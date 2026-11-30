@@ -158,6 +158,7 @@ export const ROUTE_LEDGER: Record<string, LedgerEntry> = {
   '/api/native/route-session/[id]/end': phone('app/api', 'End a shared walk and stop its link'),
   '/api/native/route-gifts': phone('app/api', 'Send a route to someone in the family'),
   '/api/native/route-gifts/[id]': phone('app/api', 'Put a received route away'),
+  '/api/native/keynote': phone('app/surfaces', 'Keynote mode: the talk you are giving in Casebook, its notes, and Next and Back'),
   '/api/native/drive': phone('app/surfaces', 'Drive: your own files, which nobody else sees, and the family’s shared folder'),
   '/api/native/drive/files': phone('app/api', 'Add a photo or a file to your own space or the shared folder'),
   '/api/native/drive/files/[id]': phone('app/api', 'Open, rename, move or delete one file in Drive'),
