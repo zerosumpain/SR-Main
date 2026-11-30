@@ -41,6 +41,10 @@ const APPS = {
 	// SR app's Drive goes this way because Drive owns the bytes — see
 	// $lib/drive/native-drive.
 	drive: { port: 5300, tokenEnv: 'DRIVE_SERVICE_TOKEN' },
+	// Casebook's gateway service lane (VPS 127.0.0.1:5450, the app itself on
+	// porkserv): signs the owner, whose own check in Casebook then applies. The
+	// SR app's keynote mode goes this way — see $lib/server/native-keynote.
+	casebook: { port: 5450, tokenEnv: 'CASEBOOK_SERVICE_TOKEN' },
 } as const satisfies Record<string, { port: number; tokenEnv: string }>;
 
 export type ExtractedApp = keyof typeof APPS;

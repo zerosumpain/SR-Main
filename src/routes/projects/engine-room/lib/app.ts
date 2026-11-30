@@ -83,6 +83,7 @@ export const AREA_COPY: Record<string, string> = {
   family: 'steps, tasks, forecasts and alarms',
   games: 'game rooms and the leaderboard',
   health: 'the health hub, activities, routes and recordings',
+  keynote: 'the talk you are giving in Casebook: its notes, Next and Back',
   me: 'who this phone belongs to',
   news: 'the news desk',
   notifications: 'what it may notify about',
