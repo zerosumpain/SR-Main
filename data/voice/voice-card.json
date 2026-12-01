@@ -1,6 +1,6 @@
 {
   "version": 3,
-  "builtAt": "corpus-516c2e0f",
+  "builtAt": "corpus-0b5374ca",
   "invariants": [
     "British English throughout: -ise not -ize, -our not -or, whilst and amongst are fine.",
     "Ordinary words. If a plain word will do, it does.",
@@ -32,7 +32,7 @@
     "words": 3198,
     "contrastPosts": 3,
     "contrastWords": 1537,
-    "sourceNote": "public-prose measured over blog posts tagged 'human' of at least 100 words (ids 6, 8, 9, 11, 13). Distinctive terms are scored against the 3 post(s) tagged 'generated' (ids 10, 12, 14) — a thin contrast, so read the z-scores as a ranking rather than a significance test. chat measured over 1980 of John's own typed turns on web conversations."
+    "sourceNote": "public-prose measured over blog posts tagged 'human' of at least 100 words (ids 6, 8, 9, 11, 13). Distinctive terms are scored against the 3 post(s) tagged 'generated' (ids 10, 12, 14) — a thin contrast, so read the z-scores as a ranking rather than a significance test. chat measured over 2003 of John's own typed turns on web conversations."
   },
   "registers": {
     "public-prose": {
@@ -232,15 +232,15 @@
         "Closing with an offer of further help."
       ],
       "measured": {
-        "posts": 1980,
-        "words": 28076,
-        "sentences": 2519,
-        "paragraphs": 2067,
+        "posts": 2003,
+        "words": 28332,
+        "sentences": 2547,
+        "paragraphs": 2090,
         "fleschReadingEase": 71.9,
         "fleschKincaidGrade": 7.7,
         "audience": "Fairly easy · 7th-grade reader",
         "sentenceWords": {
-          "median": 13,
+          "median": 12,
           "p90": 19,
           "max": 100
         },
@@ -251,15 +251,15 @@
         },
         "shortSentenceRate": 0.24,
         "rates": {
-          "contractions": 10.04,
-          "firstPerson": 20.62,
-          "emDash": 26.96,
-          "semicolon": 0.43,
-          "colon": 8.94,
-          "parenthetical": 3.67,
-          "exclamation": 1.67,
-          "question": 37.18,
-          "britishSpellings": 5.38,
+          "contractions": 10.02,
+          "firstPerson": 20.72,
+          "emDash": 26.93,
+          "semicolon": 0.42,
+          "colon": 8.86,
+          "parenthetical": 3.64,
+          "exclamation": 1.66,
+          "question": 37.1,
+          "britishSpellings": 5.33,
           "americanisms": 0.14
         },
         "distinctive": []
