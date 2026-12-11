@@ -83,10 +83,16 @@
     return [...slices.slice(0, n - 1), { key: `Other (${slices.length - n + 1})`, costUsd: rest }];
   }
   const breakdowns = $derived([
-    { name: 'By project', rows: top(spend.byProject, 8) },
+    { name: 'By repository', rows: top(spend.byRepository.map((r) => ({ key: r.label, costUsd: r.costUsd })), 8) },
     { name: 'By model', rows: top(spend.byModel, 6) },
     { name: 'By stage', rows: spend.byStage },
   ]);
+
+  // ——— per repository: every row, no "Other" fold ————————————————————
+  const repoMax = $derived(Math.max(1, ...spend.byRepository.map((r) => r.costUsd)));
+  function shortDay(day: string | null): string {
+    return day ? new Date(`${day}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }) : '—';
+  }
 
   // ——— hour-of-week: five sequential steps of one hue ——————————————————
   const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -256,6 +262,59 @@
       {/each}
     </div>
 
+    <figure class="panel repos" aria-labelledby="repo-spend-title">
+      <figcaption class="panel-hd">
+        <span class="panel-name" id="repo-spend-title">Spend by repository · {spend.byRepository.length}</span>
+        <span class="panel-meta">estimated at API list prices{filters.from || filters.to ? ' · filtered window' : ''}</span>
+      </figcaption>
+      {#if spend.byRepository.length === 0}
+        <p class="empty">No sessions in this window.</p>
+      {:else}
+        <div class="repo-scroll" role="region" aria-label="Spend by repository" tabindex="0">
+          <table class="repo-table">
+            <thead>
+              <tr>
+                <th scope="col">Repository</th>
+                <th scope="col" class="num">Spend</th>
+                <th scope="col" class="bar-col"><span class="a-sr">Share of the largest</span></th>
+                <th scope="col" class="num">Share</th>
+                <th scope="col" class="num">Sessions</th>
+                <th scope="col" class="num">Per session</th>
+                <th scope="col" class="num">Subagents</th>
+                <th scope="col">Sessions from</th>
+              </tr>
+            </thead>
+            <tbody>
+              {#each spend.byRepository as r (r.key)}
+                <tr>
+                  <th scope="row">{r.label}{#if r.partialSessions}<small> · {r.partialSessions} partial</small>{/if}</th>
+                  <td class="num strong">{gbp(r.costUsd)}</td>
+                  <td class="bar-col"><span class="track"><span class="fill" style="width: {(r.costUsd / repoMax) * 100}%"></span></span></td>
+                  <td class="num">{share(r.costUsd, t.costUsd)}</td>
+                  <td class="num">{r.sessions.toLocaleString('en-GB')}</td>
+                  <td class="num">{gbp(r.costUsd / Math.max(1, r.sessions))}</td>
+                  <td class="num">{r.subagentUsd > 0 ? gbp(r.subagentUsd) : '—'}</td>
+                  <td class="dates">{shortDay(r.first)} – {shortDay(r.last)}</td>
+                </tr>
+              {/each}
+            </tbody>
+            <tfoot>
+              <tr>
+                <th scope="row">All repositories</th>
+                <td class="num strong">{gbp(t.costUsd)}</td>
+                <td class="bar-col"></td>
+                <td class="num">100%</td>
+                <td class="num">{t.sessions.toLocaleString('en-GB')}</td>
+                <td class="num">{gbp(t.costUsd / Math.max(1, t.sessions))}</td>
+                <td class="num">{t.subagentUsd > 0 ? gbp(t.subagentUsd) : '—'}</td>
+                <td></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      {/if}
+    </figure>
+
     <FeatureLedger areas={spend.areas} groupTotals={spend.groups} sessions={spend.sessions} />
   </div>
 </section>
@@ -340,4 +399,19 @@
   .fill { display: block; height: 100%; background: var(--accent); }
   .row-val { text-align: right; color: var(--text-primary); }
   .empty { color: var(--text-muted); font-size: var(--fs-label); margin: 0; }
+
+  .repos { margin-bottom: 18px; }
+  .repo-scroll { overflow-x: auto; }
+  .repo-scroll:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .repo-table { width: 100%; border-collapse: collapse; font-family: var(--font-mono); font-size: var(--fs-label-xs); font-variant-numeric: tabular-nums; }
+  .repo-table th, .repo-table td { padding: 6px 10px 6px 0; border-bottom: 1px solid var(--line-hair); text-align: left; white-space: nowrap; vertical-align: middle; }
+  .repo-table thead th { text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-muted); font-weight: 500; border-bottom-color: var(--line-strong); }
+  .repo-table tbody th { font-weight: 500; color: var(--text-primary); }
+  .repo-table small { color: var(--text-ghost); font-size: inherit; }
+  .repo-table tfoot th, .repo-table tfoot td { border-top: 1px solid var(--line-strong); border-bottom: 0; color: var(--text-primary); }
+  .repo-table .num { text-align: right; }
+  .repo-table .strong { font-weight: 600; }
+  .repo-table .bar-col { width: 28%; min-width: 120px; }
+  .repo-table .dates { color: var(--text-muted); }
+  .a-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 </style>

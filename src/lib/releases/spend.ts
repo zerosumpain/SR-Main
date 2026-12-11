@@ -30,6 +30,8 @@
  *
  * Every cost here is an ESTIMATE: tokens × Anthropic list price, from the
  * transcript. It is what the work would have cost at API rates, not a bill.
+ * The rates, and the rule that each API response is counted once, live in
+ * scripts/claude-changelog/pricing.mjs (parser v7).
  */
 
 import { usdToGbp } from '$lib/utils/cost-format';
@@ -134,6 +136,19 @@ export interface SpendWeek {
   cumulative: number;
 }
 
+/** One repository's spend: every session credited to it, in the window. */
+export interface RepositorySpend {
+  key: string;
+  label: string;
+  costUsd: number;
+  sessions: number;
+  subagentUsd: number;
+  /** Sessions whose cost is partial because a model in them has no price. */
+  partialSessions: number;
+  first: string | null;
+  last: string | null;
+}
+
 export interface Slice {
   key: string;
   costUsd: number;
@@ -165,7 +180,8 @@ export interface SpendBand {
   areas: FeatureArea[];
   /** Ledger rows: areas folded into their family, with sessions and PRs counted once. */
   groups: FeatureGroup[];
-  byProject: Slice[];
+  /** Every repository, most expensive first — the per-repo totals. */
+  byRepository: RepositorySpend[];
   byModel: Slice[];
   byStage: Slice[];
   /** 7 rows (Mon–Sun) × 24 hours, Europe/London, by session start. */
@@ -271,6 +287,13 @@ export function groupOf(key: string): string {
   return key.includes('/') && !key.startsWith('repo:') && !key.startsWith('none:') ? key.split('/')[0] : key;
 }
 
+/** Display name of a session's repository (its project slug). */
+export function repositoryLabel(project: string): string {
+  if (project === SITE_PROJECT) return 'SR-Main';
+  if (project === 'unknown') return 'Unattributed';
+  return REPO_LABEL[project] ?? project;
+}
+
 export function areaLabel(key: string): string {
   if (AREA_LABEL[key]) return AREA_LABEL[key];
   if (key.startsWith('repo:')) {
@@ -366,7 +389,7 @@ export function buildSpendBand(
   }>();
   const linkedPrs = new Set<number>();
   const linkedReleases = new Map<number, SpendReleaseRow>();
-  const byProject = new Map<string, number>();
+  const byRepository = new Map<string, RepositorySpend>();
   const byModel = new Map<string, number>();
   const byStage = new Map<string, number>();
   const weekAcc = new Map<string, SpendWeek>();
@@ -450,7 +473,6 @@ export function buildSpendBand(
     }
 
     // ── breakdowns ──
-    byProject.set(s.project, (byProject.get(s.project) ?? 0) + cost);
     let sub = 0;
     let sawSource = false;
     for (const b of s.breakdown) {
@@ -464,6 +486,17 @@ export function buildSpendBand(
       }
     }
     if (sawSource) { subagentMeasured++; subagentUsd += sub; }
+    const repo = byRepository.get(s.project) ?? {
+      key: s.project, label: repositoryLabel(s.project), costUsd: 0, sessions: 0, subagentUsd: 0, partialSessions: 0, first: null, last: null,
+    };
+    repo.costUsd += cost;
+    repo.sessions++;
+    repo.subagentUsd += sub;
+    if (!s.costKnown) repo.partialSessions++;
+    const started = s.startedAt?.slice(0, 10) ?? null;
+    if (started && (!repo.first || started < repo.first)) repo.first = started;
+    if (started && (!repo.last || started > repo.last)) repo.last = started;
+    byRepository.set(s.project, repo);
     for (const st of s.stages) byStage.set(st.stage, (byStage.get(st.stage) ?? 0) + (st.costUsd || 0));
     cacheRead += s.tokens.cacheRead ?? 0;
     promptTokens += (s.tokens.input ?? 0) + (s.tokens.cacheRead ?? 0) + (s.tokens.cacheCreation ?? 0);
@@ -575,7 +608,7 @@ export function buildSpendBand(
     groups: [...groupAcc.entries()]
       .map(([key, g]) => ({ key, label: areaLabel(key), costUsd: g.cost, sessions: g.sessions.size, prs: g.prs.size }))
       .sort((a, b) => b.costUsd - a.costUsd),
-    byProject: slices(byProject),
+    byRepository: [...byRepository.values()].sort((a, b) => b.costUsd - a.costUsd || a.label.localeCompare(b.label)),
     byModel: slices(byModel),
     byStage: slices(byStage),
     heat,
