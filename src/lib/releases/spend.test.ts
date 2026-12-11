@@ -132,7 +132,7 @@ describe('buildSpendBand', () => {
       ['Unattributed', 1, 1],
     ]);
     const main = band.byRepository[0];
-    expect(main).toMatchObject({ key: 'strange-rambling-svelte', subagentUsd: 12, first: '2026-09-01', last: '2026-09-09' });
+    expect(main).toMatchObject({ key: 'strange-rambling-svelte', repo: 'sr-main', subagentUsd: 12, first: '2026-09-01', last: '2026-09-09' });
     expect(band.byRepository[1].partialSessions).toBe(1);
     expect(band.byRepository.reduce((n, r) => n + r.costUsd, 0)).toBe(band.totals.costUsd);
   });

@@ -139,6 +139,8 @@ export interface SpendWeek {
 /** One repository's spend: every session credited to it, in the window. */
 export interface RepositorySpend {
   key: string;
+  /** Lowercased GitHub repository name, to match the masthead's repository rows. */
+  repo: string;
   label: string;
   costUsd: number;
   sessions: number;
@@ -285,6 +287,11 @@ export function touchedAreaOf(path: string, project: string): string {
 /** The ledger row an area folds under: `projects` for `projects/engine-room`. */
 export function groupOf(key: string): string {
   return key.includes('/') && !key.startsWith('repo:') && !key.startsWith('none:') ? key.split('/')[0] : key;
+}
+
+/** GitHub repository name, lowercased, of a session's project slug. */
+export function repositoryKey(project: string): string {
+  return project === SITE_PROJECT ? 'sr-main' : project.toLowerCase();
 }
 
 /** Display name of a session's repository (its project slug). */
@@ -487,7 +494,7 @@ export function buildSpendBand(
     }
     if (sawSource) { subagentMeasured++; subagentUsd += sub; }
     const repo = byRepository.get(s.project) ?? {
-      key: s.project, label: repositoryLabel(s.project), costUsd: 0, sessions: 0, subagentUsd: 0, partialSessions: 0, first: null, last: null,
+      key: s.project, repo: repositoryKey(s.project), label: repositoryLabel(s.project), costUsd: 0, sessions: 0, subagentUsd: 0, partialSessions: 0, first: null, last: null,
     };
     repo.costUsd += cost;
     repo.sessions++;
