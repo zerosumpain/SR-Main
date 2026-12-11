@@ -72,6 +72,10 @@ vi.mock('$lib/db', () => {
 vi.mock('$lib/deepdive/session-access.server', async () => {
   const { error } = await import('@sveltejs/kit');
   return {
+    requireResearchRead: vi.fn(async () => {
+      if (!sessionRow) throw error(404, 'Session not found');
+      return { session: sessionRow };
+    }),
     requireResearchSession: vi.fn(async () => {
       if (!sessionRow) throw error(404, 'Session not found');
       return { session: sessionRow, access: { level: 'owner', own: 'owner' } };
