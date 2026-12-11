@@ -13,7 +13,7 @@ import { routeIdsFor } from '$lib/access/catalogue';
  * or `areaAccess` (lists and creates, which filter with
  * `readable`/`writable` and stamp `principalId`).
  */
-const GUARDED = /\brequireResearchSession\b|\bareaAccess\b/;
+const GUARDED = /\brequireResearchSession\b|\brequireResearchRead\b|\bareaAccess\b/;
 
 function fileFor(routeId: string): string {
   const dir = `src/routes${routeId}`;

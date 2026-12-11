@@ -4,7 +4,7 @@ import { isNotNull, or, desc } from 'drizzle-orm';
 import { resolveVisibilityMap, isProjectPublic, isProjectSlug } from '$lib/projects/visibility';
 import { isOwnerEmail } from '$lib/server/access';
 import { OWNER_ONLY_CARDS } from './owner-cards.server';
-import { PROJECT_CARDS } from './cards';
+import { PROJECT_CARDS } from '$lib/projects/cards';
 import { HERO_VIEW_COOKIE, chooseHeroView } from '$lib/landing/hero-view';
 import { HEALTH_TIMEZONE } from '$lib/constants/health-day';
 import type { PageServerLoad } from './$types';

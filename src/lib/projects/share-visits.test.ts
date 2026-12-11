@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ShareVisit } from './share-visitor';
+import type { ShareVisit } from '$lib/shares/visitor';
 
 /**
  * Writing and reading the visitor rows, with the database as a queue of

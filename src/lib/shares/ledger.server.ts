@@ -14,7 +14,7 @@
 
 import { sql } from 'drizzle-orm';
 import { db } from '$lib/db';
-import { BOT_LABEL, PREVIEW_LABEL, networkLetter } from '$lib/projects/share-visitor';
+import { BOT_LABEL, PREVIEW_LABEL, networkLetter } from '$lib/shares/visitor';
 import { canOpenSealedTokens, openSealedToken } from './seal';
 import {
   KIND_LABEL,
@@ -45,7 +45,7 @@ export interface Ledger {
   generatedAt: string;
 }
 
-/** A person rather than a link previewer or a bot, in SQL (share-visitor's isAutomated). */
+/** A person rather than a link previewer or a bot, in SQL ($lib/shares/visitor's isAutomated). */
 const HUMAN = sql.raw(`(coalesce(agent, '') <> '${BOT_LABEL}' and coalesce(agent, '') not like '${PREVIEW_LABEL} ·%')`);
 
 const iso = (d: Date | string | null | undefined): string | null => (d == null ? null : new Date(d).toISOString());

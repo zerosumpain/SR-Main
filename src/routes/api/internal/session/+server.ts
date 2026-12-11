@@ -5,7 +5,7 @@ import { isOwnerEmail, isEmailAllowedToSignIn } from '$lib/server/access';
 import { verifyViewAs } from '$lib/server/view-as';
 import { DRIVE_AUDIENCE, driveClaimsFor } from '$lib/server/session-claims';
 import { projectAccessWithShare, projectKeyForAudience, type ShareAttribution } from '$lib/projects/access-claim';
-import { readShareVisit } from '$lib/projects/share-visitor';
+import { readShareVisit } from '$lib/shares/visitor';
 import { appWebSessionCookie, verifyAppWebSession } from '$lib/server/app-web-session';
 import { isDeviceLive } from '$lib/server/native-auth';
 import type { RequestHandler } from './$types';

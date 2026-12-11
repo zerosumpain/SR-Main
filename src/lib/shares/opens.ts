@@ -3,20 +3,20 @@
 // the link: Main for project, research and live-walk links, SR-Drive for file
 // links, SR-Health for activity links, SR-Jkai-Core for conversations.
 //
-// What a row keeps is what project_share_visit keeps (./share-visitor's rules)
+// What a row keeps is what project_share_visit keeps (./visitor's rules)
 // plus two answers to "where did they come from": the referring HOST, never
 // the full address, and the page the link landed on with its query removed
 // and the token blanked. A visitor is an HMAC, a device a label like "Safari ·
 // iPhone"; nothing raw.
 //
 // Raw SQL, not the drizzle table, so the module needs only `$lib/db` and the
-// pure `$lib/projects/share-visitor` wherever it is copied. Byte-shared with
+// pure `$lib/shares/visitor` wherever it is copied. Byte-shared with
 // SR-Drive, SR-Health and SR-Jkai-Core (keep the copies identical).
 
 import { createHmac } from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import { db } from '$lib/db';
-import { agentLabel, networkPrefix, visitKey } from '$lib/projects/share-visitor';
+import { agentLabel, networkPrefix, visitKey } from '$lib/shares/visitor';
 
 export const SHARE_KINDS = ['project', 'file', 'activity', 'research', 'route', 'conversation'] as const;
 export type ShareKind = (typeof SHARE_KINDS)[number];

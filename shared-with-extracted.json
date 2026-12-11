@@ -329,15 +329,15 @@
         "zerosumpain/SR-Health",
         "zerosumpain/SR-Jkai-Core"
       ],
-      "sha256": "0fcd6dd0ff1f2b9cbfdfac6b24ae2d9629907364fb92fa7dae27bc2e57b2f458"
+      "sha256": "ae86607a60d644ff253496a67793b0b4f55fa32ad826fd6c5ee6c54d830bcc8e"
     },
-    "src/lib/projects/share-visitor.ts": {
+    "src/lib/shares/visitor.ts": {
       "peer": [
         "zerosumpain/SR-Drive",
         "zerosumpain/SR-Health",
         "zerosumpain/SR-Jkai-Core"
       ],
-      "sha256": "dc65a3898bb409eae1ea19e6a1449e2775ba96f1339825574d2788a13cb8923e"
+      "sha256": "6e259a14085d27054c5007112492848bf8d366a5a99a21e4cce6beaa060074b6"
     }
   }
 }

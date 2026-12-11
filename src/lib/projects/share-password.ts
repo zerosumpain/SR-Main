@@ -20,7 +20,7 @@ import { randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 /**
  * The projects whose app checks a link password: today only the Spine. A
  * password on any other project's link would be a promise nothing keeps, so the
- * share API refuses one. The card's `sharePassword` (src/routes/projects/cards.ts)
+ * share API refuses one. The card's `sharePassword` (src/lib/projects/cards.ts)
  * shows the Share panel's toggle and must name the same keys; a route may not
  * import another route, so the list the server reads lives here.
  */

@@ -525,7 +525,7 @@
   }
   .axis {
     font-family: var(--font-mono);
-    font-size: 11px;
+    font-size: var(--fs-label-xs);
     fill: var(--text-muted);
   }
   .hit {

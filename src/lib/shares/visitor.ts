@@ -6,7 +6,7 @@
 // a page (SR-Infra gateway/session.mjs). This file turns that into what Main
 // keeps, and keeps nothing raw: the id and the address's network are HMACs
 // under a key derived from AUTH_SECRET, the agent a label like "Safari ·
-// iPhone". Pure, so the rules are pinned by share-visitor.test.ts; the rows are
+// iPhone". Pure, so the rules are pinned by visitor.test.ts; the rows are
 // written and read in ./share-visits.
 //
 // It is an estimate and says so in the Share panel: one person on a phone and

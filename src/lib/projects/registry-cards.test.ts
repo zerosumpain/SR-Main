@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { STATIC_PROJECT_KEYS } from './registry';
-import { PROJECT_CARDS } from '../../routes/projects/cards';
+import { PROJECT_CARDS } from './cards';
 
 // Parity guard: every hardcoded card on /projects renders a public/private
 // control keyed on `card.key`. If that key is missing from

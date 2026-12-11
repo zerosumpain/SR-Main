@@ -12,7 +12,7 @@ export interface TvProject {
   blurb: string;
 }
 
-/** In row order. Addresses match the /projects cards (src/routes/projects/cards.ts). */
+/** In row order. Addresses match the /projects cards (src/lib/projects/cards.ts). */
 const TV_FRIENDLY: TvProject[] = [
   { key: 'archetype', href: '/projects/archetype/', title: 'Archetype', blurb: 'An arms race you can watch — creatures evolve while you sit back.' },
   { key: 'wildmind', href: '/wildmind/', title: 'Wildmind', blurb: 'Survivors who invent. Leave it running and see what they come up with.' },

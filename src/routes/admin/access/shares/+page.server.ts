@@ -2,7 +2,7 @@ import type { PageServerLoad } from './$types';
 import { error } from '@sveltejs/kit';
 import { isOwnerRequest } from '$lib/server/owner';
 import { loadLedger } from '$lib/shares/ledger.server';
-import { PROJECT_CARDS } from '../../../projects/cards';
+import { PROJECT_CARDS } from '$lib/projects/cards';
 
 const LIVE = 'https://strangeramblings.com';
 

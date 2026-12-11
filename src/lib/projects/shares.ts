@@ -9,7 +9,7 @@ import { and, desc, eq, sql } from 'drizzle-orm';
 import { db } from '$lib/db';
 import { projectShares, type ProjectShare } from '$lib/db/schema';
 import { hashSharePassword } from './share-password';
-import { visitStats, type ShareVisit, type ShareVisitStats } from './share-visitor';
+import { visitStats, type ShareVisit, type ShareVisitStats } from '$lib/shares/visitor';
 import { recordShareVisit, shareVisitStats } from './share-visits';
 import { noteShareOpen, referrerHost, safeSharePath } from '$lib/shares/opens';
 import { sealShareToken } from '$lib/shares/seal';

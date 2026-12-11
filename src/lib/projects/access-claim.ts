@@ -19,7 +19,7 @@
 //
 // The gateway also says who is asking (24 Oct 2026): a visitor id, network,
 // browser and whether the request opened a page, all reduced to hashes and
-// labels before they reach here ($lib/projects/share-visitor). Only a share is
+// labels before they reach here ($lib/shares/visitor). Only a share is
 // counted; the owner (viewing as someone or not) and a public project's readers
 // never are.
 
@@ -29,7 +29,7 @@ import { projectVisibility } from '$lib/db/schema';
 import { eq } from 'drizzle-orm';
 import { isProjectPublic } from './visibility';
 import { shareCookieName, validateProjectShare } from './shares';
-import type { ShareVisit } from './share-visitor';
+import type { ShareVisit } from '$lib/shares/visitor';
 
 /**
  * Which project each audience serves. Fixed here, not taken from the request:

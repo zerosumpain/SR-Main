@@ -7,7 +7,7 @@ import {
   readShareVisit,
   visitStats,
   type VisitorRow,
-} from './share-visitor';
+} from './visitor';
 
 /**
  * What Main keeps about a share link's visitor: a short browser label, a

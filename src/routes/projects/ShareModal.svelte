@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import type { SharedLink } from '$lib/projects/shares';
-  import type { ShareVisitor } from '$lib/projects/share-visitor';
+  import type { ShareVisitor } from '$lib/shares/visitor';
   import { sharePackLabel, type SharePack } from '$lib/projects/share-pack';
 
   interface Props {

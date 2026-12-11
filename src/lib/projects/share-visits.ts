@@ -1,6 +1,6 @@
 // The share-link visitor rows (project_share_visit): written where a link is
 // validated, read for the owner's Share panel. What a row holds and why is in
-// ./share-visitor; this is only the database side. Server-only.
+// $lib/shares/visitor; this is only the database side. Server-only.
 
 import { and, eq, sql } from 'drizzle-orm';
 import { db } from '$lib/db';
@@ -16,7 +16,7 @@ import {
   type ShareVisitStats,
   type VisitTotals,
   type VisitorRow,
-} from './share-visitor';
+} from '$lib/shares/visitor';
 
 /** Visitor rows a link may hold. Past it, people already counted are still updated; no one new is added. */
 export const VISITOR_ROW_CAP = 500;
@@ -71,7 +71,7 @@ export async function recordShareVisit(
       country = coalesce(excluded.country, project_share_visit.country)`);
 }
 
-/** A person rather than a link previewer or a bot (share-visitor's isAutomated, in SQL). */
+/** A person rather than a link previewer or a bot ($lib/shares/visitor's isAutomated, in SQL). */
 const human = (alias: string) =>
   sql.raw(`(coalesce(${alias}.agent, '') <> '${BOT_LABEL}' and coalesce(${alias}.agent, '') not like '${PREVIEW_LABEL} ·%')`);
 

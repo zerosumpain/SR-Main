@@ -30,7 +30,7 @@ vi.mock('$lib/db', () => {
 vi.mock('$lib/server/access', () => ({ isOwnerEmail: (e?: string | null) => e === 'owner@example.com' }));
 
 const { load } = await import('./+page.server');
-const { PROJECT_CARDS } = await import('./cards');
+const { PROJECT_CARDS } = await import('$lib/projects/cards');
 
 let headers: Record<string, string> = {};
 const run = (opts: { query?: string; cookie?: string } = {}) => {
