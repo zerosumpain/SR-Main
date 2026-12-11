@@ -2,6 +2,8 @@ import type { PageServerLoad } from './$types';
 import { error } from '@sveltejs/kit';
 import { listMembers } from '$lib/home/presence/members';
 import { firstName, sharedRouteSession } from '$lib/home/presence/route-session';
+import { env } from '$env/dynamic/private';
+import { noteShareOpenFrom } from '$lib/shares/opens';
 
 /**
  * /follow/<token> — somebody walking a route, for a person without the app.
@@ -13,11 +15,16 @@ import { firstName, sharedRouteSession } from '$lib/home/presence/route-session'
  * the route": the line, the latest position, how far along, and a first name.
  * Never the trail — a forwarded link should not say where the walk began.
  */
-export const load: PageServerLoad = async ({ params, setHeaders }) => {
+export const load: PageServerLoad = async (event) => {
+  const { params, setHeaders } = event;
   setHeaders({ 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow' });
   const shared = await sharedRouteSession(params.token);
   if (!shared) throw error(404, 'This link has ended.');
   const { session: s, last } = shared;
+  // The owner's share ledger counts the page being opened, not its 15-second refreshes.
+  if (!event.isDataRequest) {
+    noteShareOpenFrom('route', s.id, event, env.AUTH_SECRET ?? '', { token: params.token });
+  }
   const members = await listMembers().catch(() => []);
   const name = members.find((m) => m.subject === s.subject)?.displayName ?? 'They';
   const p = (s.progress ?? null) as { alongM?: number; remainingM?: number; offRoute?: boolean; offRouteM?: number; timeLeftS?: number | null } | null;

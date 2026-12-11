@@ -23,7 +23,7 @@
     },
     "src/lib/file-shares.ts": {
       "peer": "zerosumpain/SR-Drive",
-      "sha256": "81dafdf78991e04f61978feb477b6dfb0cfc74f3a0609c8ea6f3e737c72f41b2"
+      "sha256": "d4b1c0dd52b90943a5cf9daed8af5855c8b5bf112d4ecfaf456f013e67ebf840"
     },
     "src/lib/constants/apple-health-scale.ts": {
       "peer": "zerosumpain/SR-Health",
@@ -314,6 +314,30 @@
         "zerosumpain/SR-Health"
       ],
       "sha256": "ea18dfd5f77eac66891a386a3cdf1c2de00e625f615c9db9c6cd7cc882692d0f"
+    },
+    "src/lib/shares/seal.ts": {
+      "peer": [
+        "zerosumpain/SR-Drive",
+        "zerosumpain/SR-Health",
+        "zerosumpain/SR-Jkai-Core"
+      ],
+      "sha256": "7d85250169c5384d42e3ac754057fcf185bf42e62f907bf0317a2889d86c34b5"
+    },
+    "src/lib/shares/opens.ts": {
+      "peer": [
+        "zerosumpain/SR-Drive",
+        "zerosumpain/SR-Health",
+        "zerosumpain/SR-Jkai-Core"
+      ],
+      "sha256": "0fcd6dd0ff1f2b9cbfdfac6b24ae2d9629907364fb92fa7dae27bc2e57b2f458"
+    },
+    "src/lib/projects/share-visitor.ts": {
+      "peer": [
+        "zerosumpain/SR-Drive",
+        "zerosumpain/SR-Health",
+        "zerosumpain/SR-Jkai-Core"
+      ],
+      "sha256": "dc65a3898bb409eae1ea19e6a1449e2775ba96f1339825574d2788a13cb8923e"
     }
   }
 }

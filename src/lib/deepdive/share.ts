@@ -12,6 +12,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { and, eq } from 'drizzle-orm';
 import { db } from '$lib/db';
 import { researchSessions } from '$lib/db/schema';
+import { sealShareToken } from '$lib/shares/seal';
 
 type SessionRow = typeof researchSessions.$inferSelect;
 
@@ -80,7 +81,7 @@ export async function issueShare(
   const token = generateShareToken();
   await db
     .update(researchSessions)
-    .set({ shareTokenHash: hashShareToken(token), shareToken: null })
+    .set({ shareTokenHash: hashShareToken(token), shareTokenSealed: sealShareToken(token), shareToken: null })
     .where(eq(researchSessions.id, session.id));
   return { status: 'issued', token };
 }
@@ -89,7 +90,7 @@ export async function issueShare(
 export async function revokeShare(sessionId: string): Promise<void> {
   await db
     .update(researchSessions)
-    .set({ shareTokenHash: null, shareToken: null })
+    .set({ shareTokenHash: null, shareTokenSealed: null, shareToken: null })
     .where(eq(researchSessions.id, sessionId));
 }
 

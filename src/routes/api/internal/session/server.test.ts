@@ -375,7 +375,7 @@ describe('session authority claims', () => {
     // An older gateway says nothing: every request counts, no one is told apart.
     state.queue.push([]);
     await call('sr-spine', 'n'.repeat(40), { 'x-sr-session-share': 'sp-token' });
-    expect(state.shareVisits[1]).toEqual({ open: null, visitorHash: null, networkHash: '', agent: null, country: null });
+    expect(state.shareVisits[1]).toEqual({ open: null, visitorHash: null, networkHash: '', agent: null, country: null, referrer: null, path: null });
     expect(state.shareCounted).toEqual([true, true]);
   });
 

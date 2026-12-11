@@ -839,6 +839,13 @@ export const activityShareTokens = pgTable(
     useCount: integer('use_count').notNull().default(0),
     /** Metres trimmed off each end of the drawn trace. 0 shares it whole. */
     trimM: integer('trim_m').notNull().default(200),
+    /**
+     * The raw token, sealed to the owner's share-ledger key ($lib/shares/seal)
+     * so /admin/access/shares can show the link's full URL. Null for links
+     * minted before 2026-12-11 and wherever no seal key is configured. A dump
+     * alone opens nothing: the private key is never in the database.
+     */
+    tokenSealed: text('token_sealed'),
   },
   (t) => [
     uniqueIndex('activity_share_token_hash_idx').on(t.tokenHash),
@@ -1089,6 +1096,8 @@ export const researchSessions = pgTable('research_session', {
   shareToken: text('share_token').unique(),
   /** sha256 (hex) of the share link's token — the raw token is shown once. */
   shareTokenHash: text('share_token_hash').unique(),
+  /** The link's token sealed to the share-ledger key ($lib/shares/seal); null before 2026-12-11. */
+  shareTokenSealed: text('share_token_sealed'),
   parentSessionId: text('parent_session_id'),
   seedContext: jsonb('seed_context'),
   /**
@@ -1837,6 +1846,13 @@ export const projectShares = pgTable(
     // app's default. Carried as the project claim's `pack`; the Spine's 'dfe'
     // or 'school'.
     pack: text('pack'),
+    /**
+     * The raw token, sealed to the owner's share-ledger key ($lib/shares/seal)
+     * so /admin/access/shares can show the link's full URL. Null for links
+     * minted before 2026-12-11 and wherever no seal key is configured. A dump
+     * alone opens nothing: the private key is never in the database.
+     */
+    tokenSealed: text('token_sealed'),
   },
   (t) => ({
     byTokenHash: uniqueIndex('project_share_token_hash_idx').on(t.tokenHash),
@@ -1876,6 +1892,38 @@ export const projectShareVisits = pgTable(
     index('project_share_visit_share_idx').on(t.shareId),
   ],
 );
+
+// Every open of every kind of share link (11 Dec 2026), for the owner's ledger
+// at /admin/access/shares: when, by whom (hashed, as project_share_visit), on
+// what device, from where it was followed, and which page it landed on.
+// `kind` names the share table and `share_ref` its row ('project' →
+// project_share.id, 'file' → file_share_token.id, 'activity' →
+// activity_share_token.id, 'research' → research_session.id, 'route' →
+// route_session.id, 'conversation' → jkai_conversations.id). No foreign key:
+// the rows outlive a link's revocation, and the share tables live in several
+// applications. Written by whichever application validates the link
+// ($lib/shares/opens), capped per link. Nothing raw: `referrer` is a host,
+// `path` drops the query, and the token never appears in either.
+export const shareOpens = pgTable(
+  'share_open',
+  {
+    id: text('id').primaryKey().default(sql`gen_random_uuid()::text`),
+    kind: text('kind').notNull(),
+    shareRef: text('share_ref').notNull(),
+    openedAt: timestamp('opened_at', { withTimezone: true }).notNull().defaultNow(),
+    visitorHash: text('visitor_hash'),
+    networkHash: text('network_hash').notNull().default(''),
+    agent: text('agent'),
+    country: text('country'),
+    /** The host the visitor followed the link from ("mail.google.com"); null when the browser sent none. */
+    referrer: text('referrer'),
+    /** The page the link opened, query removed, token replaced by '…'. */
+    path: text('path'),
+  },
+  (t) => [index('share_open_ref_idx').on(t.kind, t.shareRef, t.openedAt), index('share_open_at_idx').on(t.openedAt)],
+);
+
+export type ShareOpen = typeof shareOpens.$inferSelect;
 
 // ==========================================
 // sr. decks — presentation capability
@@ -3777,6 +3825,13 @@ export const fileShareTokens = pgTable(
     revokedAt: timestamp('revoked_at', { withTimezone: true }),
     lastUsedAt: timestamp('last_used_at', { withTimezone: true }),
     useCount: integer('use_count').notNull().default(0),
+    /**
+     * The raw token, sealed to the owner's share-ledger key ($lib/shares/seal)
+     * so /admin/access/shares can show the link's full URL. Null for links
+     * minted before 2026-12-11 and wherever no seal key is configured. A dump
+     * alone opens nothing: the private key is never in the database.
+     */
+    tokenSealed: text('token_sealed'),
   },
   (t) => ({
     byTokenHash: uniqueIndex('file_share_token_hash_idx').on(t.tokenHash),
@@ -5885,6 +5940,8 @@ export const routeSession = pgTable(
     endReason: text('end_reason'),
     shareTokenHash: text('share_token_hash'),
     shareExpiresAt: timestamp('share_expires_at', { withTimezone: true }),
+    /** The link's token sealed to the share-ledger key ($lib/shares/seal); null before 2026-12-11. */
+    shareTokenSealed: text('share_token_sealed'),
   },
   (t) => [index('route_session_open_idx').on(t.endedAt, t.startedAt), index('route_session_share_idx').on(t.shareTokenHash)],
 );

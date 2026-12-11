@@ -42,7 +42,7 @@ describe('admin showcase routes', () => {
   });
 
   it('never opens the owner-only tree', () => {
-    for (const id of ['/admin/access', '/admin/access/security', '/admin/estate', '/admin/ops/costs', '/admin/ops/live',
+    for (const id of ['/admin/access', '/admin/access/security', '/admin/access/shares', '/admin/estate', '/admin/ops/costs', '/admin/ops/live',
       '/admin/connections', '/admin/connections/credentials', '/admin/ai/apis', '/admin/ai/datastore/[slug]', '/api/admin/access']) {
       expect(requiredFor(id, 'GET')).toBeNull();
     }

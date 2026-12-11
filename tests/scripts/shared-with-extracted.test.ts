@@ -97,6 +97,7 @@ describe('modules shared with the extracted applications', () => {
       'src/lib/nav/page-path.ts',
       'src/lib/nav/reach.ts',
       'src/lib/nav/site-nav.ts',
+      'src/lib/projects/share-visitor.ts',
       'src/lib/secrets/crypto.ts',
       'src/lib/server/access-util.ts',
       'src/lib/server/access.ts',
@@ -107,6 +108,10 @@ describe('modules shared with the extracted applications', () => {
       'src/lib/server/owner.ts',
       'src/lib/server/rate-limit.ts',
       'src/lib/server/ssrf-guard.ts',
+      // The share ledger (11 Dec 2026): every app that mints or opens a share
+      // link seals its token and logs its opens the same way.
+      'src/lib/shares/opens.ts',
+      'src/lib/shares/seal.ts',
       // The tool wire and ToolExecContext. Core and Workflows hold them at
       // src/lib/workflows/site-tools/ (SR-Infra mainPathOverrides).
       'src/lib/tools/invoke-contract.ts',

@@ -108,12 +108,14 @@ export const ADMIN_SECTIONS: AdminSection[] = [
     href: '/admin/access',
     match: (p) => p.startsWith('/admin/access'),
     items: [
-      { label: 'People', href: '/admin/access', match: (p) => p === '/admin/access' || /^\/admin\/access\/(?!app|devices|security)[^/]+$/.test(p) },
+      { label: 'People', href: '/admin/access', match: (p) => p === '/admin/access' || /^\/admin\/access\/(?!app|devices|security|shares)[^/]+$/.test(p) },
       // The fleet: every phone the household runs the app on, both lanes,
       // what each is running, and the build they install from. Was
       // /admin/access/devices (which redirects) until 2026-10-20.
       { label: 'App', href: '/admin/access/app', match: (p) => p.startsWith('/admin/access/app') || p.startsWith('/admin/access/devices') },
       { label: 'Security', href: '/admin/access/security' },
+      // Every share link of every kind, with its address and who opened it (11 Dec 2026).
+      { label: 'Shares', href: '/admin/access/shares' },
     ],
   },
 ];
