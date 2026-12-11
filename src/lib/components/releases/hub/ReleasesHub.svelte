@@ -198,6 +198,8 @@
     {busyMsg}
     onSummarise={summarise}
     onArchive={owner ? archiveRepository : undefined}
+    spendByRepository={data.mode === 'owner' ? data.spend.byRepository : null}
+    windowed={Boolean(data.filters.from || data.filters.to)}
   />
 
   <section class="filters">

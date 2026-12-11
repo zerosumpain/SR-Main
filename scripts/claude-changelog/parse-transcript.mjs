@@ -17,6 +17,7 @@ import crypto from 'node:crypto';
 import os from 'node:os';
 import path from 'node:path';
 import { FOLDER_PROJECT, canonicalProject } from '../../src/lib/releases/session-projects.mjs';
+import { costOf, normaliseModel, ratesFor, tokenTypes, usageByLine } from './pricing.mjs';
 
 // v5 (2026-10-04): subagent transcripts count toward the session (cost, stage
 // cost, touched paths), and worktree folders resolve to the repository they
@@ -24,33 +25,12 @@ import { FOLDER_PROJECT, canonicalProject } from '../../src/lib/releases/session
 // v6 (2026-11-08): pull requests in EVERY zerosumpain repository are recorded
 // as `owner/repo#N` refs (the release log now covers all site repositories),
 // and the folder fallbacks live in $lib/releases/session-projects.mjs.
-export const SCHEMA_VERSION = 6;
-
-// ── Pricing per MTok (USD). cache_read ~0.1x input; cache_write_5m ~1.25x; 1h ~2x.
-// Keyed by normalised model id prefix. Unknown Claude ids fall back to opus.
-const PRICING = {
-  'claude-opus-4-8': { in: 5, out: 25, cr: 0.5, cw5: 6.25, cw1: 10 },
-  'claude-opus-4-7': { in: 5, out: 25, cr: 0.5, cw5: 6.25, cw1: 10 },
-  'claude-opus-4-6': { in: 5, out: 25, cr: 0.5, cw5: 6.25, cw1: 10 },
-  'claude-opus-4-5': { in: 5, out: 25, cr: 0.5, cw5: 6.25, cw1: 10 },
-  'claude-opus-4': { in: 5, out: 25, cr: 0.5, cw5: 6.25, cw1: 10 },
-  'claude-sonnet-5': { in: 3, out: 15, cr: 0.3, cw5: 3.75, cw1: 6 },
-  'claude-sonnet-4': { in: 3, out: 15, cr: 0.3, cw5: 3.75, cw1: 6 },
-  'claude-haiku-4-5': { in: 1, out: 5, cr: 0.1, cw5: 1.25, cw1: 2 },
-  'claude-haiku': { in: 1, out: 5, cr: 0.1, cw5: 1.25, cw1: 2 },
-  'claude-fable-5': { in: 10, out: 50, cr: 1, cw5: 12.5, cw1: 20 },
-};
-const DEFAULT_PRICE = PRICING['claude-opus-4-8'];
-
-function priceFor(model) {
-  if (!model) return DEFAULT_PRICE;
-  const m = String(model).toLowerCase();
-  // longest-prefix match
-  const keys = Object.keys(PRICING).sort((a, b) => b.length - a.length);
-  for (const k of keys) if (m.startsWith(k)) return PRICING[k];
-  if (m.startsWith('claude')) return DEFAULT_PRICE;
-  return null; // non-Claude (e.g. glm via z.ai) — cost n/a
-}
+// v7 (2026-12-11): each API response is counted ONCE (Claude Code repeats its
+// usage on every content-block line, which about doubled token counts), and
+// costs use the published per-model rates in ./pricing.mjs — cache reads at
+// each model's own fraction, Opus 5.5 / Sonnet 5.5 / Fable 5.2 / Haiku 5.5 at
+// their real prices, an unknown model unpriced instead of charged as Opus.
+export const SCHEMA_VERSION = 7;
 
 // ── Project attribution: dominant touched top-dir → friendly slug.
 const PROJECT_MAP = {
@@ -275,24 +255,26 @@ export function extractPullRequestRefs(raw) {
 }
 
 /**
- * Add one assistant message's usage to a per-model bucket map and return its
- * cost. cache_creation splits into 5m (1.25x) and 1h (2x) writes; any
- * unattributed remainder is billed at the 5m rate.
+ * Add one API response's usage to a per-model bucket map and return its cost
+ * (0 when the model is unpriced). Buckets are per model AND rate variant, so a
+ * fast-mode or long-prompt call never shares a row with standard ones.
  */
 function addUsage(byModel, model, u) {
-  const cc5 = u.cache_creation?.ephemeral_5m_input_tokens ?? 0;
-  const cc1 = u.cache_creation?.ephemeral_1h_input_tokens ?? 0;
-  const ccOther = Math.max(0, (u.cache_creation_input_tokens || 0) - cc5 - cc1);
-  const bm = (byModel[model || '<unknown>'] ??= { input: 0, output: 0, cacheRead: 0, cw5: 0, cw1: 0 });
-  bm.input += u.input_tokens || 0;
-  bm.output += u.output_tokens || 0;
-  bm.cacheRead += u.cache_read_input_tokens || 0;
-  bm.cw5 += cc5 + ccOther;
-  bm.cw1 += cc1;
-  const p = priceFor(model);
-  if (!p) return 0;
-  return ((u.input_tokens || 0) * p.in + (u.output_tokens || 0) * p.out
-    + (u.cache_read_input_tokens || 0) * p.cr + (cc5 + ccOther) * p.cw5 + cc1 * p.cw1) / 1e6;
+  const rates = ratesFor(model, u);
+  const name = model || '<unknown>';
+  const key = rates ? `${name}\0${rates.variant}` : `${name}\0unpriced`;
+  const t = tokenTypes(u);
+  const bm = (byModel[key] ??= {
+    model: name, rates, input: 0, output: 0, cacheRead: 0, cw5: 0, cw1: 0, costUsd: 0,
+  });
+  bm.input += t.input;
+  bm.output += t.output;
+  bm.cacheRead += t.cacheRead;
+  bm.cw5 += t.cacheWrite5m;
+  bm.cw1 += t.cacheWrite1h;
+  const cost = rates ? costOf(rates, t) : 0;
+  bm.costUsd += cost;
+  return cost;
 }
 
 /**
@@ -366,6 +348,10 @@ export function parseTranscript(file, opts = {}) {
   let firstTs = null;
   let lastTs = null;
 
+  // One usage per API response, shared with the subagents below.
+  const countedIds = new Set();
+  const counted = usageByLine(events, countedIds);
+
   for (const o of events) {
     const t = o.type;
     if (t === 'ai-title' && o.aiTitle) aiTitle = o.aiTitle;
@@ -379,14 +365,16 @@ export function parseTranscript(file, opts = {}) {
       if (t === 'user') userMsgCount++;
       else {
         assistantMsgCount++;
-        const u = o.message?.usage || {};
-        tok.input += u.input_tokens || 0;
-        tok.output += u.output_tokens || 0;
-        tok.cacheRead += u.cache_read_input_tokens || 0;
-        tok.cacheCreation += u.cache_creation_input_tokens || 0;
         const model = o.message?.model;
         if (model) models.add(model);
-        addUsage(byModel, model, u);
+        const u = counted.get(o);
+        if (u) {
+          tok.input += u.input_tokens || 0;
+          tok.output += u.output_tokens || 0;
+          tok.cacheRead += u.cache_read_input_tokens || 0;
+          tok.cacheCreation += u.cache_creation_input_tokens || 0;
+          addUsage(byModel, model, u);
+        }
         for (const b of toolUses(o.message)) {
           toolCallCount++;
           const name = b.name || 'unknown';
@@ -413,22 +401,27 @@ export function parseTranscript(file, opts = {}) {
   for (const f of subFiles) {
     let sraw;
     try { sraw = fs.readFileSync(f, 'utf8'); } catch { continue; }
-    let counted = false;
+    const subEvents = [];
     for (const line of sraw.split('\n')) {
       if (!line.trim()) continue;
-      let o;
-      try { o = JSON.parse(line); } catch { continue; }
+      try { subEvents.push(JSON.parse(line)); } catch { /* skip malformed */ }
+    }
+    const subCounted = usageByLine(subEvents, countedIds);
+    let counted = false;
+    for (const o of subEvents) {
       if (o.type !== 'assistant') continue;
       if (!counted) { subagentCount++; counted = true; }
-      const u = o.message?.usage || {};
       const model = o.message?.model;
       if (model && model !== '<synthetic>') models.add(model);
-      tok.input += u.input_tokens || 0;
-      tok.output += u.output_tokens || 0;
-      tok.cacheRead += u.cache_read_input_tokens || 0;
-      tok.cacheCreation += u.cache_creation_input_tokens || 0;
-      const costUsd = addUsage(subByModel, model, u);
-      subMessages.push({ ts: o.timestamp ? Date.parse(o.timestamp) : null, costUsd });
+      const u = subCounted.get(o);
+      if (u) {
+        tok.input += u.input_tokens || 0;
+        tok.output += u.output_tokens || 0;
+        tok.cacheRead += u.cache_read_input_tokens || 0;
+        tok.cacheCreation += u.cache_creation_input_tokens || 0;
+        const costUsd = addUsage(subByModel, model, u);
+        subMessages.push({ ts: o.timestamp ? Date.parse(o.timestamp) : null, costUsd });
+      }
       for (const b of toolUses(o.message)) {
         const fp = editedPath(b);
         if (fp && isProjectFile(fp)) {
@@ -553,19 +546,16 @@ export function parseTranscript(file, opts = {}) {
       if (stage === 'result') sawResult = true;
       cur.messageCount++;
       if (ts) cur.endedAt = ts;
-      const u = o.message?.usage || {};
-      cur.tokens.input += u.input_tokens || 0;
-      cur.tokens.output += u.output_tokens || 0;
-      cur.tokens.cacheRead += u.cache_read_input_tokens || 0;
-      cur.tokens.cacheCreation += u.cache_creation_input_tokens || 0;
-      // per-stage cost (same per-message model + cache-split pricing as the session total)
-      const sp = priceFor(o.message?.model);
-      if (sp) {
-        const c5 = u.cache_creation?.ephemeral_5m_input_tokens ?? 0;
-        const c1 = u.cache_creation?.ephemeral_1h_input_tokens ?? 0;
-        const cO = Math.max(0, (u.cache_creation_input_tokens || 0) - c5 - c1);
-        cur.costUsd += ((u.input_tokens || 0) * sp.in + (u.output_tokens || 0) * sp.out
-          + (u.cache_read_input_tokens || 0) * sp.cr + (c5 + cO) * sp.cw5 + c1 * sp.cw1) / 1e6;
+      // Per-stage tokens and cost: the same once-per-response usage and
+      // per-call rates as the session total.
+      const u = counted.get(o);
+      if (u) {
+        cur.tokens.input += u.input_tokens || 0;
+        cur.tokens.output += u.output_tokens || 0;
+        cur.tokens.cacheRead += u.cache_read_input_tokens || 0;
+        cur.tokens.cacheCreation += u.cache_creation_input_tokens || 0;
+        const rates = ratesFor(o.message?.model, u);
+        if (rates) cur.costUsd += costOf(rates, tokenTypes(u));
       }
       const at = textOf(o.message).trim();
       // capture raw material relevant to the stage
@@ -639,30 +629,29 @@ export function parseTranscript(file, opts = {}) {
     .sort((a, b) => b[1] - a[1]).slice(0, 25)
     .map(([p, count]) => ({ path: p.replace(/^\/home\/[^/]+\//, ''), count }));
 
-  // ── cost breakdown per model (auditable: tokens × Anthropic API rate) ──
-  // Verified against Anthropic's published API pricing (platform.claude.com/pricing):
-  // no long-context premium applies to these models, so a flat per-token rate holds
-  // across the full 1M context window.
-  // Each row carries its `source`: the main thread or its subagents.
+  // ── cost breakdown per model (auditable: tokens × the rate each call paid) ──
+  // Rates from ./pricing.mjs. One row per model and rate variant (standard,
+  // fast, long prompt, US only), each carrying its `source`: the main thread or
+  // its subagents. A row's cost is the sum of its calls, so it is exact even
+  // where a variant depends on each call's own prompt length.
   const costBreakdown = [];
   for (const [source, buckets] of [['main', byModel], ['subagent', subByModel]]) {
-    for (const [model, b] of Object.entries(buckets)) {
-      const price = priceFor(model);
+    for (const b of Object.values(buckets)) {
       const totalTok = b.input + b.output + b.cacheRead + b.cw5 + b.cw1;
       const tokens = { input: b.input, output: b.output, cacheRead: b.cacheRead, cacheWrite5m: b.cw5, cacheWrite1h: b.cw1 };
-      if (price) {
-        const costUsd = (b.input * price.in + b.output * price.out + b.cacheRead * price.cr
-          + b.cw5 * price.cw5 + b.cw1 * price.cw1) / 1e6;
-        estCostUsd += costUsd;
+      if (b.rates) {
+        estCostUsd += b.costUsd;
+        const { variant, ...rates } = b.rates;
         costBreakdown.push({
-          model, source, known: true, tokens,
-          rates: { input: price.in, output: price.out, cacheRead: price.cr, cacheWrite5m: price.cw5, cacheWrite1h: price.cw1 },
-          costUsd: Number(costUsd.toFixed(4)),
+          model: normaliseModel(b.model), source, known: true, tokens, rates,
+          ...(variant === 'standard' ? {} : { variant }),
+          costUsd: Number(b.costUsd.toFixed(4)),
         });
       } else if (totalTok > 0) {
-        // genuinely unpriced model with real usage — flag the estimate as partial
+        // A model (or speed) with no published price here: flag the estimate as
+        // partial rather than guess a rate.
         costKnown = false;
-        costBreakdown.push({ model, source, known: false, tokens, rates: null, costUsd: 0 });
+        costBreakdown.push({ model: b.model, source, known: false, tokens, rates: null, costUsd: 0 });
       }
       // else: zero-token pseudo-model (e.g. <synthetic>) — ignore, don't flag cost as partial
     }

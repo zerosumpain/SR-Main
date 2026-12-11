@@ -45,7 +45,7 @@ afterAll(() => rmSync(dir, { recursive: true, force: true }));
 describe('subagent cost', () => {
   it('adds subagent spend to the session and to the stage open when it ran', () => {
     const id = 'aaaaaaaa-0000-0000-0000-000000000001';
-    // 1M output tokens at $25/MTok on the main thread; 2M at the same rate in a subagent.
+    // 1M output tokens at Opus 5.5's $20/MTok on the main thread; 2M at the same rate in a subagent.
     writeFileSync(
       join(dir, `${id}.jsonl`),
       [
@@ -64,15 +64,15 @@ describe('subagent cost', () => {
     );
 
     const { session, stages } = parser.parseTranscript(join(dir, `${id}.jsonl`));
-    expect(session.estCostUsd).toBeCloseTo(75, 2);
+    expect(session.estCostUsd).toBeCloseTo(60, 2);
     const bySource = Object.fromEntries(session.costBreakdown.map((c) => [c.source, c.costUsd]));
-    expect(bySource.main).toBeCloseTo(25, 2);
-    expect(bySource.subagent).toBeCloseTo(50, 2);
+    expect(bySource.main).toBeCloseTo(20, 2);
+    expect(bySource.subagent).toBeCloseTo(40, 2);
     // Stage costs still sum to the session total…
     expect(stages.reduce((sum, s) => sum + s.costUsd, 0)).toBeCloseTo(session.estCostUsd, 2);
     // …and the subagent landed in the first request's stages, not the follow-up's.
     const sub = stages.map((s) => s.metadata.subagentCostUsd);
-    expect(sub.slice(0, 2).reduce((a, b) => a + b, 0)).toBeCloseTo(50, 2);
+    expect(sub.slice(0, 2).reduce((a, b) => a + b, 0)).toBeCloseTo(40, 2);
     expect(sub.slice(2).every((v) => v === 0)).toBe(true);
     expect(session.touchedPaths.map((p) => p.path)).toContain('proj/src/a.ts');
   });
@@ -80,7 +80,7 @@ describe('subagent cost', () => {
   it('can be told to ignore subagents', () => {
     const id = 'aaaaaaaa-0000-0000-0000-000000000001';
     const { session } = parser.parseTranscript(join(dir, `${id}.jsonl`), { subagents: false });
-    expect(session.estCostUsd).toBeCloseTo(25, 2);
+    expect(session.estCostUsd).toBeCloseTo(20, 2);
   });
 });
 

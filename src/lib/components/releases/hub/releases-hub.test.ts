@@ -316,6 +316,41 @@ describe('the owner document', () => {
   });
 });
 
+describe('spend in the repository table', () => {
+  const repo = (id: string, name: string) => ({
+    id, name, url: `https://github.com/zerosumpain/${name}`, role: 'Service', revision: 'abc12345',
+    updatedAt: '2026-09-01T00:00:00Z', measuredAt: '2026-09-07T09:00:00Z', source: 'snapshot',
+    code: { lines: 1000, files: 10 }, documentation: { lines: 10, files: 1 }, tests: { lines: 100, files: 2 },
+  });
+  const withRepos = { ...footprint, repositories: [repo('main', 'SR-Main'), repo('health', 'SR-Health')] } as unknown as OwnerReleasesData['sourceFootprint'];
+  const spendRow = (id: string, project: string, costUsd: number) => ({
+    id, title: id, project, startedAt: '2026-07-29T09:00:00Z', costUsd, costKnown: true, prs: [],
+    touched: [], tokens: {}, breakdown: [], stages: [], messageCount: 20,
+  });
+  const spend = buildSpendBand(
+    [spendRow('a', 'strange-rambling-svelte', 100), spendRow('b', 'sr-health', 40), spendRow('c', 'infrastructure', 7)],
+    [],
+  );
+
+  it('gives each repository its spend and sessions, and the rest a footer row', () => {
+    const out = html(ownerData({ sourceFootprint: withRepos, spend }));
+    expect(out).toContain('>Sessions<span');
+    expect(out).toContain('>Spend<span');
+    // SR-Main's sessions are filed under the site's project slug.
+    expect(out).toMatch(/SR-Main<\/a>[\s\S]*?class="a-spend[^>]*>\s*£/);
+    expect(out).toContain('Outside these repositories');
+    expect(out).toContain('Servers &amp; ops');
+  });
+
+  it('shows an anonymous reader the table without any spend', () => {
+    const out = html(publicData({ sourceFootprint: withRepos }));
+    expect(out).toContain('SR-Health');
+    expect(out).not.toContain('>Spend<span');
+    expect(out).not.toContain('Outside these repositories');
+    expect(out).not.toContain('£');
+  });
+});
+
 describe('visual time filter', () => {
   it('normalises invalid and reversed UTC dates', () => {
     expect(parseConsoleFilters(new URL('https://example.test/releases?from=2026-09-31&to=bad')).from).toBe('');

@@ -118,6 +118,25 @@ describe('buildSpendBand', () => {
     expect(band.totals.unlinkedUsd).toBe(5);
   });
 
+  it('totals spend per repository, every repository listed, inside the window', () => {
+    const band = buildSpendBand([
+      session({ id: 'a', costUsd: 30, breakdown: [{ model: 'claude-opus-5-5', source: 'subagent', costUsd: 12 }] }),
+      session({ id: 'b', costUsd: 20, startedAt: '2026-09-09T10:00:00Z' }),
+      session({ id: 'c', project: 'sr-health', costUsd: 40, costKnown: false }),
+      session({ id: 'd', project: 'unknown', costUsd: 1 }),
+      session({ id: 'e', project: 'sr-drive', costUsd: 99, startedAt: '2026-08-01T10:00:00Z' }),
+    ], [], { from: '2026-09-01' });
+    expect(band.byRepository.map((r) => [r.label, r.costUsd, r.sessions])).toEqual([
+      ['SR-Main', 50, 2],
+      ['SR-Health', 40, 1],
+      ['Unattributed', 1, 1],
+    ]);
+    const main = band.byRepository[0];
+    expect(main).toMatchObject({ key: 'strange-rambling-svelte', repo: 'sr-main', subagentUsd: 12, first: '2026-09-01', last: '2026-09-09' });
+    expect(band.byRepository[1].partialSessions).toBe(1);
+    expect(band.byRepository.reduce((n, r) => n + r.costUsd, 0)).toBe(band.totals.costUsd);
+  });
+
   it('respects the date window and fills empty weeks', () => {
     const band = buildSpendBand(
       [

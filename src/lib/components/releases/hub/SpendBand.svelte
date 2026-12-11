@@ -83,7 +83,7 @@
     return [...slices.slice(0, n - 1), { key: `Other (${slices.length - n + 1})`, costUsd: rest }];
   }
   const breakdowns = $derived([
-    { name: 'By project', rows: top(spend.byProject, 8) },
+    { name: 'By repository', rows: top(spend.byRepository.map((r) => ({ key: r.label, costUsd: r.costUsd })), 8) },
     { name: 'By model', rows: top(spend.byModel, 6) },
     { name: 'By stage', rows: spend.byStage },
   ]);
@@ -340,4 +340,5 @@
   .fill { display: block; height: 100%; background: var(--accent); }
   .row-val { text-align: right; color: var(--text-primary); }
   .empty { color: var(--text-muted); font-size: var(--fs-label); margin: 0; }
+
 </style>

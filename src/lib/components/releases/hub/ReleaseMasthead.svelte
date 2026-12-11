@@ -13,6 +13,7 @@
   // `actions` entirely, so anything interactive has to be below the bar.
   import SectionHead from '$lib/components/shell/SectionHead.svelte';
   import { shortDate } from '$lib/releases/seam';
+  import { gbp, type RepositorySpend } from '$lib/releases/spend';
   import type { SOURCE_FOOTPRINT } from 'virtual:sr-source-footprint';
   import type { Tile } from './types';
 
@@ -31,6 +32,11 @@
     onSummarise?: (body: Record<string, unknown>, label: string) => void;
     /** Owner only. Omit and no Archive column renders. */
     onArchive?: (id: string, name: string) => void;
+    /** Owner only: Claude Code spend per repository in the page's date window.
+     *  Omit and no Spend or Sessions column renders. */
+    spendByRepository?: RepositorySpend[] | null;
+    /** Whether the page has a date window, so the column says what it counts. */
+    windowed?: boolean;
   }
 
   let {
@@ -44,6 +50,8 @@
     busyMsg = null,
     onSummarise = () => {},
     onArchive,
+    spendByRepository = null,
+    windowed = false,
   }: Props = $props();
 
   const fmt = (n: number) => n.toLocaleString('en-GB');
@@ -54,9 +62,26 @@
   // then the manifest's) is the default, and a header click re-orders the
   // rows already on the page. Clicking the active column flips direction.
   type Repository = (typeof sourceFootprint.repositories)[number];
-  type SortKey = 'name' | 'code' | 'documentation' | 'tests' | 'updated';
+
+  // Spend joins on the lowercased repository name; SR-Main's sessions are
+  // filed under the site's project slug, which repositoryKey maps to sr-main.
+  const showSpend = $derived(spendByRepository !== null);
+  const spendIndex = $derived(new Map((spendByRepository ?? []).map((r) => [r.repo, r])));
+  const spendOf = (r: Repository) => spendIndex.get(r.name.toLowerCase()) ?? null;
+  // Work credited to a project with no row here (server ops, one-off folders):
+  // one footer row, so the Spend column still adds up to the whole.
+  const unlisted = $derived.by(() => {
+    const listed = new Set(sourceFootprint.repositories.map((r) => r.name.toLowerCase()));
+    return (spendByRepository ?? []).filter((r) => !listed.has(r.repo));
+  });
+  const unlistedUsd = $derived(unlisted.reduce((n, r) => n + r.costUsd, 0));
+  const unlistedSessions = $derived(unlisted.reduce((n, r) => n + r.sessions, 0));
+
+  type SortKey = 'name' | 'code' | 'documentation' | 'tests' | 'spend' | 'sessions' | 'updated';
   const SORT_VALUE: Record<SortKey, (r: Repository) => string | number> = {
     name: (r) => r.name.toLowerCase(),
+    spend: (r) => spendOf(r)?.costUsd ?? 0,
+    sessions: (r) => spendOf(r)?.sessions ?? 0,
     code: (r) => r.code.lines,
     documentation: (r) => r.documentation.lines,
     tests: (r) => r.tests.lines,
@@ -121,7 +146,7 @@
         <div><span>Tests</span><strong>{fmt(sourceFootprint.categories.tests.lines)}</strong></div>
       </div>
       {#if sourceFootprint.repositories.length}
-        <p class="a-scroll-hint">Swipe across the table for each repository's tests, revision and last update →</p>
+        <p class="a-scroll-hint">Swipe across the table for each repository's tests, spend, revision and last update →</p>
         <div class="a-repositories" role="region" aria-label="Source lines by site repository">
           <table>
             <thead><tr>
@@ -129,6 +154,10 @@
               {@render sortable('code', 'Code')}
               {@render sortable('documentation', 'Documentation')}
               {@render sortable('tests', 'Tests')}
+              {#if showSpend}
+                {@render sortable('spend', 'Spend')}
+                {@render sortable('sessions', 'Sessions')}
+              {/if}
               <th scope="col">Revision</th>
               {@render sortable('updated', 'Updated')}
               {#if onArchive}<th scope="col"><span class="a-sr">Archive</span></th>{/if}</tr></thead>
@@ -139,6 +168,13 @@
                   <td>{fmt(repository.code.lines)}</td>
                   <td>{fmt(repository.documentation.lines)}</td>
                   <td>{fmt(repository.tests.lines)}</td>
+                  {#if showSpend}
+                    {@const spend = spendOf(repository)}
+                    <td class="a-spend" title={spend?.partialSessions ? `${spend.partialSessions} session(s) include an unpriced model` : undefined}>
+                      {spend ? gbp(spend.costUsd) : '—'}{#if spend?.partialSessions}<span class="a-partial" aria-label="partial">*</span>{/if}
+                    </td>
+                    <td>{spend ? fmt(spend.sessions) : '—'}</td>
+                  {/if}
                   <td class="a-rev">{repository.revision?.slice(0, 8) ?? 'local build'}</td>
                   <td class="a-updated">
                     {#if repository.updatedAt}<time datetime={repository.updatedAt}>{shortDate(repository.updatedAt.slice(0, 10))}</time>{:else}—{/if}
@@ -154,6 +190,18 @@
                 </tr>
               {/each}
             </tbody>
+            {#if showSpend && unlisted.length}
+              <tfoot>
+                <tr>
+                  <th scope="row">Outside these repositories<small>{unlisted.map((r) => r.label).join(' · ')}</small></th>
+                  <td></td><td></td><td></td>
+                  <td class="a-spend">{gbp(unlistedUsd)}</td>
+                  <td>{fmt(unlistedSessions)}</td>
+                  <td></td><td></td>
+                  {#if onArchive}<td></td>{/if}
+                </tr>
+              </tfoot>
+            {/if}
           </table>
         </div>
       {/if}
@@ -171,6 +219,9 @@
           The deployment chart below records SR-Main releases.
         {/if}
         Shared source copied into more than one repository is counted in each repository's row.
+        {#if showSpend}
+          Spend is the estimated Claude Code cost, at API list prices, of the sessions credited to each repository{windowed ? ' in the selected dates' : ''}.
+        {/if}
       </p>
     </div>
 
@@ -306,6 +357,11 @@
   .a-repositories td { text-align: right; font: var(--fs-label) var(--font-code); white-space: nowrap; }
   .a-repositories .a-rev, .a-repositories .a-updated { color: rgba(237, 228, 212, .58); }
   .a-repositories .a-archive .a-btn { padding: 3px 9px; }
+  .a-repositories .a-spend { color: var(--bg); font-weight: 600; }
+  .a-repositories .a-partial { color: var(--accent-on-dark); margin-left: 2px; }
+  .a-repositories tfoot th { text-align: left; font-weight: 600; border-top: 1px solid rgba(237, 228, 212, .4); border-bottom: 0; }
+  .a-repositories tfoot td { border-top: 1px solid rgba(237, 228, 212, .4); border-bottom: 0; }
+  .a-repositories tfoot th small { display: block; max-width: 46ch; white-space: normal; color: rgba(237, 228, 212, .55); font: 400 var(--fs-label-xs) var(--font-body); }
   .a-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   @media (max-width: 680px) {
     .a-counts { grid-template-columns: 1fr; }
