@@ -11,7 +11,7 @@ import { eq } from 'drizzle-orm';
 import { db } from '$lib/db';
 import { projectShares, projectShareVisits } from '$lib/db/schema';
 import { recordShareVisit, shareVisitStats, VISITOR_ROW_CAP } from './share-visits';
-import type { ShareVisit } from './share-visitor';
+import type { ShareVisit } from '$lib/shares/visitor';
 
 const KEY = 'itest-share-visits';
 

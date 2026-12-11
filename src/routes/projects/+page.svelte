@@ -11,13 +11,13 @@
   // snippet, so the controls cannot drift apart between views.
   //
   // Two sections in every view, the split the page's standfirst makes: what
-  // was built by hand (`./cards.ts`) and what an agent built from a prompt.
+  // was built by hand (`$lib/projects/cards.ts`) and what an agent built from a prompt.
   import type { PageData } from './$types';
   import HealthShell from '$lib/components/shell/HealthShell.svelte';
   import ShareModal from './ShareModal.svelte';
   import PrivateTeaser from './PrivateTeaser.svelte';
   import { countLockedClick, pickLockedLine, type LockedSaying } from './locked-lines';
-  import type { ProjectCard } from './cards';
+  import type { ProjectCard } from '$lib/projects/cards';
   import type { SharePack } from '$lib/projects/share-pack';
   import { resolveProjectCard } from '$lib/jkai/project-card';
   import ViewSwitch from '$lib/components/projects/ViewSwitch.svelte';

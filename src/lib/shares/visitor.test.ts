@@ -7,7 +7,7 @@ import {
   readShareVisit,
   visitStats,
   type VisitorRow,
-} from './share-visitor';
+} from './visitor';
 
 /**
  * What Main keeps about a share link's visitor: a short browser label, a
@@ -114,6 +114,12 @@ const SECRET = 's'.repeat(40);
 const ID = 'AbCdEfGhIjKlMnOpQrStUv';
 
 describe('reading a visit', () => {
+  it('passes the gateway referrer and path through unreduced, for the open log to reduce', () => {
+    const v = readShareVisit(headers({ 'x-sr-session-referrer': 'https://mail.google.com/mail/u/0/', 'x-sr-session-path': '/case/3' }), SECRET);
+    expect(v.referrer).toBe('https://mail.google.com/mail/u/0/');
+    expect(v.path).toBe('/case/3');
+  });
+
   it('hashes the visitor and the network and labels the agent; nothing raw survives', () => {
     const v = readShareVisit(
       headers({
@@ -159,7 +165,7 @@ describe('reading a visit', () => {
     expect(b.visitorHash).not.toBe(a.visitorHash);
     expect(bad.visitorHash).toBe(a.visitorHash);
     const none = readShareVisit(headers({}), SECRET);
-    expect(none).toEqual({ open: null, visitorHash: null, networkHash: '', agent: null, country: null });
+    expect(none).toEqual({ open: null, visitorHash: null, networkHash: '', agent: null, country: null, referrer: null, path: null });
   });
 
   it('keeps a country only as two capital letters and a network only from an address', () => {

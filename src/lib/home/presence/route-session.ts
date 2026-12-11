@@ -28,6 +28,7 @@ import { and, eq, isNull, lt, or } from 'drizzle-orm';
 import { createHash, randomBytes } from 'node:crypto';
 import { db } from '$lib/db';
 import { householdJourney, routeSession } from '$lib/db/schema';
+import { sealShareToken } from '$lib/shares/seal';
 import { isApnsConfigured, sendLiveActivity } from '$lib/server/apns';
 import {
   distanceText,
@@ -297,6 +298,7 @@ export async function startRouteSession(
     trail: [],
     startedAt: now,
     shareTokenHash: shareToken ? hashShareToken(shareToken) : null,
+    shareTokenSealed: shareToken ? sealShareToken(shareToken) : null,
     shareExpiresAt: shareToken ? new Date(now.getTime() + SESSION_MAX_MS) : null,
   });
   // The journey row is what the Live Activity machinery keys on. `fromPlaceId`

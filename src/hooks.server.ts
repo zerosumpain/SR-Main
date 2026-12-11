@@ -72,6 +72,7 @@ import { rateLimit } from '$lib/server/rate-limit';
 import { actAsDeviceMember, actAsDeviceOwner, memberDevice, nativeDevice, nativeViewAs, pairedDevice } from '$lib/server/native-gate';
 import { hasMaintenanceSecret } from '$lib/server/maintenance-auth';
 import { isPublicApiPath } from '$lib/server/public-api-paths';
+import { shareReadRequest } from '$lib/deepdive/share';
 import { hasStudioServiceToken } from '$lib/server/studio-auth';
 import { invokeLaneFor, hasJkaiServiceToken, presentsCommissionToken } from '$lib/server/invoke-auth';
 import { modelServiceAppFor } from '$lib/server/model-service-auth';
@@ -674,6 +675,16 @@ const protectionHandle: Handle = async ({ event, resolve }) => {
     pathname === '/oauth/token' ||
     pathname === '/oauth/userinfo'
   ) {
+    return resolve(event);
+  }
+
+  // A research share link's holder reading the one run it opens: GET of
+  // /api/deepdive/<id>/{data,stream,clusters,report} only, and only with that
+  // run's share cookie (set by the public /deepdive/share/<token> page). The
+  // route checks the cookie's token against the run's live link by hash
+  // (requireResearchRead), so this lets nothing through on its own: no other
+  // method, route or run.
+  if (shareReadRequest(event.request.method, pathname, event.request.headers.get('cookie'))) {
     return resolve(event);
   }
 

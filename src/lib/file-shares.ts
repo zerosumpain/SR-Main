@@ -22,6 +22,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { and, desc, eq, isNull, sql } from 'drizzle-orm';
 import { db } from '$lib/db';
 import { fileShareTokens, workflowFiles } from '$lib/db/schema';
+import { sealShareToken } from '$lib/shares/seal';
 
 /** How long a newly minted link lives. Renewable by minting another. */
 export const SHARE_TTL_DAYS = 7;
@@ -110,6 +111,7 @@ export async function createFileShare(input: CreateShareInput): Promise<CreatedS
     .values({
       fileId: file.id,
       tokenHash: hashShareToken(token),
+      tokenSealed: sealShareToken(token),
       label: input.label?.slice(0, 120) ?? null,
       createdBy: input.createdBy,
       expiresAt,
@@ -120,6 +122,8 @@ export async function createFileShare(input: CreateShareInput): Promise<CreatedS
 }
 
 export interface ResolvedShare {
+  /** The link's own row (file_share_token.id): what the share ledger logs an open against. */
+  tokenId: string;
   id: string;
   name: string;
   mimeType: string;
@@ -164,6 +168,7 @@ export async function resolveFileShare(token: string): Promise<ResolvedShare | n
     .catch(() => {});
 
   return {
+    tokenId: row.tokenId,
     id: row.id,
     name: row.name,
     mimeType: row.mimeType,

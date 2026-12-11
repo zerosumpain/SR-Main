@@ -9,8 +9,10 @@ import { and, desc, eq, sql } from 'drizzle-orm';
 import { db } from '$lib/db';
 import { projectShares, type ProjectShare } from '$lib/db/schema';
 import { hashSharePassword } from './share-password';
-import { visitStats, type ShareVisit, type ShareVisitStats } from './share-visitor';
+import { visitStats, type ShareVisit, type ShareVisitStats } from '$lib/shares/visitor';
 import { recordShareVisit, shareVisitStats } from './share-visits';
+import { noteShareOpen, referrerHost, safeSharePath } from '$lib/shares/opens';
+import { sealShareToken } from '$lib/shares/seal';
 
 /** 32 random bytes, base64url → ~43 unguessable URL-safe chars. Shown once. */
 export function generateShareToken(): string {
@@ -91,6 +93,17 @@ export async function validateProjectShare(
       visitWarnedAt = Date.now();
       console.warn(`[shares] visitor not recorded: ${err.message}`);
     });
+    // The ledger's open log: page opens only, never a page's own data requests.
+    if (opened) {
+      noteShareOpen('project', row.id, {
+        visitorHash: visit.visitorHash,
+        networkHash: visit.networkHash,
+        agent: visit.agent,
+        country: visit.country,
+        referrer: referrerHost(visit.referrer),
+        path: safeSharePath(visit.path, rawToken),
+      });
+    }
   }
   return live;
 }
@@ -117,6 +130,7 @@ export async function createShare(input: {
     .values({
       projectKey: input.projectKey,
       tokenHash: hashShareToken(token),
+      tokenSealed: sealShareToken(token),
       label: input.label?.trim()?.slice(0, 80) || null,
       createdBy: input.createdBy,
       expiresAt: input.expiresAt ?? null,

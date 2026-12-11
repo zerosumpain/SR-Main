@@ -20,6 +20,10 @@ vi.mock('drizzle-orm', () => ({ eq: () => ({}) }));
 vi.mock('$lib/deepdive/session-access.server', async () => {
   const { error } = await import('@sveltejs/kit');
   return {
+    requireResearchRead: vi.fn(async () => {
+      if (!sessionRows.length) throw error(404, 'Session not found');
+      return { session: sessionRows[0] };
+    }),
     requireResearchSession: vi.fn(async () => {
       if (!sessionRows.length) throw error(404, 'Session not found');
       return { session: sessionRows[0], access: { level: 'owner', own: 'owner' } };

@@ -15,7 +15,7 @@ import { normaliseSharePack, sharePacksFor } from '$lib/projects/share-pack';
 // visibility endpoint — the signIn allow-list means any authenticated caller is
 // the owner, so this handler does not re-check the session for access. POST
 // mints a link (returns the raw token ONCE), GET lists with each link's visitor
-// numbers ($lib/projects/share-visitor: labels and counts, never a hash),
+// numbers ($lib/shares/visitor: labels and counts, never a hash),
 // DELETE revokes.
 //
 // A link may ask for a password, on a project whose app checks one

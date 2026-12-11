@@ -1,6 +1,6 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { requireResearchSession } from '$lib/deepdive/session-access.server';
+import { requireResearchRead } from '$lib/deepdive/session-access.server';
 
 /**
  * GET /api/deepdive/[id]/report
@@ -9,7 +9,7 @@ import { requireResearchSession } from '$lib/deepdive/session-access.server';
  */
 export const GET: RequestHandler = async (event) => {
   const { params } = event;
-  const { session } = await requireResearchSession(event, params.id, 'read');
+  const { session } = await requireResearchRead(event, params.id);
 
   return json({ report: session.report ?? null });
 };

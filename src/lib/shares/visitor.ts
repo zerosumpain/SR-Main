@@ -6,7 +6,7 @@
 // a page (SR-Infra gateway/session.mjs). This file turns that into what Main
 // keeps, and keeps nothing raw: the id and the address's network are HMACs
 // under a key derived from AUTH_SECRET, the agent a label like "Safari ·
-// iPhone". Pure, so the rules are pinned by share-visitor.test.ts; the rows are
+// iPhone". Pure, so the rules are pinned by visitor.test.ts; the rows are
 // written and read in ./share-visits.
 //
 // It is an estimate and says so in the Share panel: one person on a phone and
@@ -29,6 +29,13 @@ export interface ShareVisit {
   networkHash: string;
   agent: string | null;
   country: string | null;
+  /**
+   * The request's Referer and path as the gateway sent them (11 Dec 2026),
+   * unreduced: $lib/shares/opens keeps only the host and a token-free path.
+   * Absent from a gateway that does not send them.
+   */
+  referrer?: string | null;
+  path?: string | null;
 }
 
 /** The gateway's visitor id: 16 random bytes, base64url. */
@@ -178,6 +185,8 @@ export function readShareVisit(headers: Headers, secret: string): ShareVisit {
     networkHash: network ? mac(key, `network:${network}`).slice(0, 16) : '',
     agent: agentLabel(rawAgent),
     country: /^[A-Z]{2}$/.test(country) ? country : null,
+    referrer: (headers.get('x-sr-session-referrer') ?? '').slice(0, 2048) || null,
+    path: (headers.get('x-sr-session-path') ?? '').slice(0, 2048) || null,
   };
 }
 

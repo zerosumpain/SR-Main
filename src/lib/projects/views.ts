@@ -10,7 +10,7 @@
 import type { Snippet } from 'svelte';
 import type { SharePack } from './share-pack';
 
-/** One hand-built or agent-built card, as data (the list itself is src/routes/projects/cards.ts). */
+/** One hand-built or agent-built card, as data (the list itself is src/lib/projects/cards.ts). */
 export interface ProjectCard {
   /** Visibility key. Must match the key the server reports for this project. */
   key: string;

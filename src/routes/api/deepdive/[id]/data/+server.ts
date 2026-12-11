@@ -9,7 +9,7 @@ import {
   entityMentions,
 } from '$lib/db/schema';
 import { eq, sql } from 'drizzle-orm';
-import { requireResearchSession } from '$lib/deepdive/session-access.server';
+import { requireResearchRead } from '$lib/deepdive/session-access.server';
 
 /**
  * GET /api/deepdive/[id]/data
@@ -18,7 +18,7 @@ import { requireResearchSession } from '$lib/deepdive/session-access.server';
  */
 export const GET: RequestHandler = async (event) => {
   const { params } = event;
-  const { session } = await requireResearchSession(event, params.id, 'read');
+  const { session } = await requireResearchRead(event, params.id);
 
   const report = (session.report ?? {}) as Record<string, unknown>;
   const entityCentrality = (report?.entity_centrality ?? {}) as Record<string, number>;

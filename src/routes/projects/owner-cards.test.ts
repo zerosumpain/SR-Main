@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { OWNER_ONLY_CARDS } from './owner-cards.server';
-import { PROJECT_CARDS } from './cards';
+import { PROJECT_CARDS } from '$lib/projects/cards';
 import { SHARE_PASSWORD_KEYS, sharePasswordAllowed } from '$lib/projects/share-password';
 import { SHARE_PACKS, SHARE_PACK_ID } from '$lib/projects/share-pack';
 import { STATIC_PROJECT_KEYS } from '$lib/projects/registry';

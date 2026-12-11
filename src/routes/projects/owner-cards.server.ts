@@ -15,7 +15,7 @@
 // page rendering five people's movements. An owner-only card carries no
 // visibility key at all, so there is nothing to forget and no toggle to misclick.
 
-import type { ProjectCard } from './cards';
+import type { ProjectCard } from '$lib/projects/cards';
 
 // The Local Plan Navigator left this list on 2026-10-07, and Wildmind on
 // 2026-10-17, for PROJECT_CARDS as private-by-default cards (PRIVATE_BY_DEFAULT
