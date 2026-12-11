@@ -15,6 +15,7 @@ import { db } from '$lib/db';
 import { accessUsage, researchSessions } from '$lib/db/schema';
 import { areaAccess, canRead, canWrite, type AreaAccess } from '$lib/server/area-scope';
 import type { ResearchDepth } from './depth';
+import { findSharedSession, researchShareCookieName } from './share';
 
 export type ResearchSessionRow = typeof researchSessions.$inferSelect;
 
@@ -31,6 +32,32 @@ export async function requireResearchSession(
   if (!session || !canRead(session.principalId, access)) throw error(404, 'Session not found');
   if (intent === 'write' && !canWrite(session.principalId, access)) throw error(403, 'Forbidden');
   return { session, access };
+}
+
+/**
+ * The session for a READ-ONLY route that a share link's holder may also use:
+ * the run's data, stream, clusters and report, and nothing else. Anyone the
+ * area lets read it reads it as before; failing that, the run's share cookie
+ * (set by /deepdive/share/<token>) must name this run's live link. The same
+ * 404 either way, so an id still cannot be probed for. Never use this for a
+ * write, or for any route that reads beyond the one run.
+ */
+export async function requireResearchRead(
+  event: { locals: App.Locals; cookies: { get(name: string): string | undefined } },
+  id: string,
+): Promise<{ session: ResearchSessionRow }> {
+  try {
+    const { session } = await requireResearchSession(event, id, 'read');
+    return { session };
+  } catch (err) {
+    const held = event.cookies.get(researchShareCookieName(id));
+    if (held) {
+      const shared = await findSharedSession(held);
+      if (shared && shared.id === id) return { session: shared };
+    }
+    if ((err as { status?: number })?.status === 403) throw error(404, 'Session not found');
+    throw err;
+  }
 }
 
 /** Depths a member may start. `investigation` has no wall-clock budget at all. */

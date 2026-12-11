@@ -57,6 +57,12 @@ const PUBLIC_PATHS = [
   // reach it. Only shared conversations are exposed — the rest of /jkai stays
   // owner-only (isPublicPath('/jkai') remains false: this prefix is /jkai/shared).
   '/jkai/shared',
+  // Research share links (11 Dec 2026, John: "make research share links public
+  // too"). /deepdive/share/<token> checks the token by hash and 404s anything
+  // else; the rest of /deepdive stays owner/member-only (this prefix is
+  // /deepdive/share). The desk it renders reads the run through four GET
+  // routes that a share cookie opens in the hook (shareReadRequest).
+  '/deepdive/share',
   // Service-to-service endpoints for the stealth-scrape + interactive-VNC
   // proxy. Auth is enforced by each handler via SCRAPER_SERVICE_TOKEN
   // (Bearer header) — not Google OAuth, because the caller is the VPS

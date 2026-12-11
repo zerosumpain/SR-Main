@@ -220,6 +220,7 @@
 /blog/tag/[tag]
 /cast/[ticket]
 /decks/[...path]
+/deepdive/share/[token]
 /follow/[token]
 /games/[game]
 /games/join/[code]

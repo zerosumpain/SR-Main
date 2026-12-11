@@ -5,7 +5,7 @@ import { facts } from '$lib/db/schema';
 import { eq, and, sql } from 'drizzle-orm';
 import { toVectorLiteral } from '$lib/deepdive/vector';
 import { greedyCluster, type ClusterAssignment, type ClusterItem } from '$lib/deepdive/cluster-facts';
-import { requireResearchSession } from '$lib/deepdive/session-access.server';
+import { requireResearchRead } from '$lib/deepdive/session-access.server';
 
 // Cosine-similarity threshold for two facts to be "the same cluster".
 // Reuses the `1 - (e <=> e)` idiom from credibility.ts; tuned slightly tighter
@@ -33,7 +33,7 @@ function cacheKey(sessionId: string, factCount: number): string {
 export const GET: RequestHandler = async (event) => {
 	const { params, url } = event;
 	const sessionId = params.id;
-	await requireResearchSession(event, sessionId, 'read');
+	await requireResearchRead(event, sessionId);
 	const by = url.searchParams.get('by') ?? 'similarity';
 
 	if (by !== 'similarity') {
