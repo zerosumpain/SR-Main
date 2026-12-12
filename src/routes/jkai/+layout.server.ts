@@ -49,7 +49,9 @@ export const load: LayoutServerLoad = async (event) => {
   // Night unless the reader chose paper. The cookie is Core's (`path=/jkai`,
   // same origin), so the choice made on /jkai follows him to every Main room
   // under it, rendered on the server so nothing flips after hydration.
-  const jkaiTheme = themeFromCookie(event.cookies.get(JKAI_THEME_COOKIE));
+  // jkai's own choice first; failing that, the site's (`sr_theme`), so a reader
+  // who chose paper elsewhere does not land on night here.
+  const jkaiTheme = themeFromCookie(event.cookies.get(JKAI_THEME_COOKIE) ?? event.cookies.get('sr_theme'));
   const viewer = await viewerOf(event).catch(() => null);
   if (viewer?.kind === 'member') {
     // `/jkai` itself counts: with chat open to them, the hub's own page is theirs.

@@ -20,6 +20,12 @@ import { getContext, setContext } from 'svelte';
 export type SiteTheme = 'day' | 'night';
 
 export const SITE_THEME_COOKIE = 'sr_theme';
+/** The section cookies that predate this one: [name, path]. */
+export const SECTION_THEME_COOKIES: readonly (readonly [string, string])[] = [
+  ['sr_jkai_theme', '/jkai'],
+  ['sr_health_theme', '/health'],
+];
+
 /** The attribute sr-tokens.css keys its dark values on. */
 export const SITE_THEME_ATTR = 'data-sr-theme';
 
@@ -45,6 +51,14 @@ export function provideSiteTheme(initial: SiteTheme): SiteThemeState {
       value = next;
       const year = 60 * 60 * 24 * 365;
       document.cookie = `${SITE_THEME_COOKIE}=${next}; path=/; max-age=${year}; samesite=lax`;
+      // One switch for the whole site. /jkai (Main and SR-Jkai-Core) and
+      // /health (SR-Health) each keep their own cookie on their own path, read
+      // server-side by code byte-shared with those repos; a narrower cookie
+      // wins over this one, so the site toggle writes theirs too. Same values
+      // ('day' | 'night'). FOLLOW-UP: one cookie, once those repos read it.
+      for (const [name, path] of SECTION_THEME_COOKIES) {
+        document.cookie = `${name}=${next}; path=${path}; max-age=${year}; samesite=lax`;
+      }
     },
   };
   setContext(KEY, theme);
