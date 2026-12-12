@@ -87,7 +87,7 @@
     {#snippet head()}
       <CoverBand
         kicker="Design system · the grid"
-        title={['Fourteen layouts.', 'One set of regions.']}
+        title={['Fifteen layouts.', 'One set of regions.']}
         strap="A page names its parts once — head, tools, summary, nav, main, aside. A layout decides where they sit. Changing a page's layout is one line in page-layouts.ts; the page itself does not change."
       />
     {/snippet}
