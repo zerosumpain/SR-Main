@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Layout from '$lib/components/sr/Layout.svelte';
   import EvidenceSort from '$lib/components/activity/EvidenceSort.svelte';
   import { goto, invalidateAll } from '$app/navigation';
   import { onMount, untrack } from 'svelte';
@@ -284,7 +285,9 @@
 
 <svelte:head><title>{data.connection.label} — Sources</title></svelte:head>
 
-<main class="detail-shell source-surface">
+<div class="detail-shell source-surface">
+  <Layout landmark>
+  {#snippet head()}
   <a class="back" href={data.onboardingSession ? `/jkai/sources/onboard?session=${data.onboardingSession.id}` : '/jkai/sources'}>← {data.onboardingSession ? 'Guided setup' : 'Sources'}</a>
   <header>
     <div>
@@ -294,6 +297,8 @@
     </div>
     <span class="status status-{data.connection.status}">{data.connection.status.replaceAll('_', ' ')}</span>
   </header>
+  {/snippet}
+
 
   <ActivityOnboardingStepper current={currentOnboardingStep()} />
 
@@ -475,7 +480,8 @@
     <div><p class="section-code">D / Disconnect</p><h2>Remove this source</h2><p>Reads stop immediately. A durable job removes credentials, raw objects, events and projections.</p></div>
     <button onclick={erase} disabled={busy !== null}>{busy === 'erase' ? 'Queueing deletion…' : 'Disconnect & delete'}</button>
   </section>
-</main>
+  </Layout>
+</div>
 
 <style>
   .preview-dates { display: grid; gap: 3px; font-size: var(--fs-label); }

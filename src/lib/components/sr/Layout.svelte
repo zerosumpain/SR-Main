@@ -62,10 +62,14 @@
     summary?: Snippet;
     nav?: Snippet;
     aside?: Snippet;
+    /** Mark the main region as the page's <main> landmark, for a frame that
+     *  had a <main> of its own around its children. A page that keeps its own
+     *  <main> inside leaves this off: one landmark per page. */
+    landmark?: boolean;
     children: Snippet;
   }
 
-  let { layout, sections, fallback, head, tools, summary, nav, aside, children }: Props = $props();
+  let { layout, sections, fallback, head, tools, summary, nav, aside, landmark = false, children }: Props = $props();
 
   const contents: ContentsEntry[] = [];
   setContext(CONTENTS, contents);
@@ -138,7 +142,7 @@
     {#if tools}<div class="sr-region" data-region="tools" data-sticky={sticky('tools')}>{@render tools()}</div>{/if}
     {#if summary}<div class="sr-region" data-region="summary">{@render summary()}</div>{/if}
     {#if nav}<div class="sr-region" data-region="nav" data-sticky={sticky('nav')}>{@render nav()}</div>{/if}
-    <div class="sr-region" data-region="main">{@render children()}</div>
+    <div class="sr-region" data-region="main" role={landmark ? 'main' : undefined}>{@render children()}</div>
     {#if autoContents}
       <div class="sr-region" data-region="nav" data-sticky={sticky('nav')}>
         {#if contents.length}

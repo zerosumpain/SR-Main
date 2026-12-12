@@ -1,6 +1,6 @@
 {
  "$comment": "Written by scripts/check-design-system.mjs --update / --report. Read by /admin/estate/design-system.",
- "generatedAt": "2026-12-12T19:08:53.045Z",
+ "generatedAt": "2026-12-12T21:50:37.984Z",
  "total": 1388,
  "byCategory": {
   "colour": 799,
@@ -2345,8 +2345,11 @@
    "route": "/jkai/activity",
    "file": "src/routes/jkai/activity/+page.svelte",
    "frame": null,
-   "onLayout": false,
-   "layout": null,
+   "onLayout": true,
+   "layout": {
+    "layout": "stream",
+    "sections": null
+   },
    "grid": 2,
    "offSystem": 2
   },
@@ -2354,8 +2357,11 @@
    "route": "/jkai/activity/[id]",
    "file": "src/routes/jkai/activity/[id]/+page.svelte",
    "frame": null,
-   "onLayout": false,
-   "layout": null,
+   "onLayout": true,
+   "layout": {
+    "layout": "stream",
+    "sections": null
+   },
    "grid": 2,
    "offSystem": 2
   },
@@ -2363,8 +2369,11 @@
    "route": "/jkai/builds/[id]",
    "file": "src/routes/jkai/builds/[id]/+page.svelte",
    "frame": null,
-   "onLayout": false,
-   "layout": null,
+   "onLayout": true,
+   "layout": {
+    "layout": "stream",
+    "sections": null
+   },
    "grid": 0,
    "offSystem": 0
   },
@@ -2372,8 +2381,11 @@
    "route": "/jkai/codegraph",
    "file": "src/routes/jkai/codegraph/+page.svelte",
    "frame": null,
-   "onLayout": false,
-   "layout": null,
+   "onLayout": true,
+   "layout": {
+    "layout": "stream",
+    "sections": null
+   },
    "grid": 1,
    "offSystem": 1
   },
@@ -2381,8 +2393,11 @@
    "route": "/jkai/codegraph/ask",
    "file": "src/routes/jkai/codegraph/ask/+page.svelte",
    "frame": null,
-   "onLayout": false,
-   "layout": null,
+   "onLayout": true,
+   "layout": {
+    "layout": "stream",
+    "sections": null
+   },
    "grid": 0,
    "offSystem": 0
   },
@@ -2390,8 +2405,11 @@
    "route": "/jkai/codegraph/improvement",
    "file": "src/routes/jkai/codegraph/improvement/+page.svelte",
    "frame": null,
-   "onLayout": false,
-   "layout": null,
+   "onLayout": true,
+   "layout": {
+    "layout": "stream",
+    "sections": null
+   },
    "grid": 0,
    "offSystem": 0
   },
@@ -2399,8 +2417,11 @@
    "route": "/jkai/codegraph/relevance",
    "file": "src/routes/jkai/codegraph/relevance/+page.svelte",
    "frame": null,
-   "onLayout": false,
-   "layout": null,
+   "onLayout": true,
+   "layout": {
+    "layout": "stream",
+    "sections": null
+   },
    "grid": 0,
    "offSystem": 0
   },
@@ -2408,8 +2429,11 @@
    "route": "/jkai/codegraph/review",
    "file": "src/routes/jkai/codegraph/review/+page.svelte",
    "frame": null,
-   "onLayout": false,
-   "layout": null,
+   "onLayout": true,
+   "layout": {
+    "layout": "stream",
+    "sections": null
+   },
    "grid": 0,
    "offSystem": 0
   },
@@ -2417,8 +2441,11 @@
    "route": "/jkai/codegraph/serves",
    "file": "src/routes/jkai/codegraph/serves/+page.svelte",
    "frame": null,
-   "onLayout": false,
-   "layout": null,
+   "onLayout": true,
+   "layout": {
+    "layout": "stream",
+    "sections": null
+   },
    "grid": 0,
    "offSystem": 1
   },
@@ -2426,8 +2453,11 @@
    "route": "/jkai/codegraph/sources",
    "file": "src/routes/jkai/codegraph/sources/+page.svelte",
    "frame": null,
-   "onLayout": false,
-   "layout": null,
+   "onLayout": true,
+   "layout": {
+    "layout": "stream",
+    "sections": null
+   },
    "grid": 0,
    "offSystem": 0
   },
@@ -2435,8 +2465,11 @@
    "route": "/jkai/daydreams",
    "file": "src/routes/jkai/daydreams/+page.svelte",
    "frame": null,
-   "onLayout": false,
-   "layout": null,
+   "onLayout": true,
+   "layout": {
+    "layout": "stream",
+    "sections": null
+   },
    "grid": 1,
    "offSystem": 1
   },
@@ -2444,8 +2477,11 @@
    "route": "/jkai/daydreams/briefing",
    "file": "src/routes/jkai/daydreams/briefing/+page.svelte",
    "frame": null,
-   "onLayout": false,
-   "layout": null,
+   "onLayout": true,
+   "layout": {
+    "layout": "stream",
+    "sections": null
+   },
    "grid": 0,
    "offSystem": 0
   },
@@ -2453,8 +2489,11 @@
    "route": "/jkai/daydreams/briefing/[day]",
    "file": "src/routes/jkai/daydreams/briefing/[day]/+page.svelte",
    "frame": null,
-   "onLayout": false,
-   "layout": null,
+   "onLayout": true,
+   "layout": {
+    "layout": "stream",
+    "sections": null
+   },
    "grid": 0,
    "offSystem": 0
   },
@@ -2462,8 +2501,11 @@
    "route": "/jkai/daydreams/impact",
    "file": "src/routes/jkai/daydreams/impact/+page.svelte",
    "frame": null,
-   "onLayout": false,
-   "layout": null,
+   "onLayout": true,
+   "layout": {
+    "layout": "stream",
+    "sections": null
+   },
    "grid": 6,
    "offSystem": 6
   },
@@ -2471,8 +2513,11 @@
    "route": "/jkai/daydreams/mail",
    "file": "src/routes/jkai/daydreams/mail/+page.svelte",
    "frame": null,
-   "onLayout": false,
-   "layout": null,
+   "onLayout": true,
+   "layout": {
+    "layout": "stream",
+    "sections": null
+   },
    "grid": 2,
    "offSystem": 2
   },
@@ -2480,8 +2525,11 @@
    "route": "/jkai/daydreams/solutions",
    "file": "src/routes/jkai/daydreams/solutions/+page.svelte",
    "frame": null,
-   "onLayout": false,
-   "layout": null,
+   "onLayout": true,
+   "layout": {
+    "layout": "stream",
+    "sections": null
+   },
    "grid": 2,
    "offSystem": 2
   },
@@ -2489,8 +2537,11 @@
    "route": "/jkai/daydreams/watches",
    "file": "src/routes/jkai/daydreams/watches/+page.svelte",
    "frame": null,
-   "onLayout": false,
-   "layout": null,
+   "onLayout": true,
+   "layout": {
+    "layout": "stream",
+    "sections": null
+   },
    "grid": 0,
    "offSystem": 0
   },
@@ -2498,17 +2549,23 @@
    "route": "/jkai/develop",
    "file": "src/routes/jkai/develop/+page.svelte",
    "frame": "DaydreamShell",
-   "onLayout": false,
-   "layout": null,
+   "onLayout": true,
+   "layout": {
+    "layout": "stream",
+    "sections": null
+   },
    "grid": 4,
    "offSystem": 4
   },
   {
    "route": "/jkai/develop/[id]",
    "file": "src/routes/jkai/develop/[id]/+page.svelte",
-   "frame": null,
-   "onLayout": false,
-   "layout": null,
+   "frame": "DevelopmentWorkspace",
+   "onLayout": true,
+   "layout": {
+    "layout": "stream",
+    "sections": null
+   },
    "grid": 0,
    "offSystem": 0
   },
@@ -2516,8 +2573,11 @@
    "route": "/jkai/develop/backlog",
    "file": "src/routes/jkai/develop/backlog/+page.svelte",
    "frame": "DaydreamShell",
-   "onLayout": false,
-   "layout": null,
+   "onLayout": true,
+   "layout": {
+    "layout": "stream",
+    "sections": null
+   },
    "grid": 0,
    "offSystem": 0
   },
@@ -2525,8 +2585,11 @@
    "route": "/jkai/develop/doctor",
    "file": "src/routes/jkai/develop/doctor/+page.svelte",
    "frame": "DaydreamShell",
-   "onLayout": false,
-   "layout": null,
+   "onLayout": true,
+   "layout": {
+    "layout": "stream",
+    "sections": null
+   },
    "grid": 3,
    "offSystem": 3
   },
@@ -2534,8 +2597,11 @@
    "route": "/jkai/develop/improvement",
    "file": "src/routes/jkai/develop/improvement/+page.svelte",
    "frame": "DaydreamShell",
-   "onLayout": false,
-   "layout": null,
+   "onLayout": true,
+   "layout": {
+    "layout": "stream",
+    "sections": null
+   },
    "grid": 1,
    "offSystem": 1
   },
@@ -2543,8 +2609,11 @@
    "route": "/jkai/notes",
    "file": "src/routes/jkai/notes/+page.svelte",
    "frame": null,
-   "onLayout": false,
-   "layout": null,
+   "onLayout": true,
+   "layout": {
+    "layout": "stream",
+    "sections": null
+   },
    "grid": 5,
    "offSystem": 5
   },
@@ -2552,8 +2621,11 @@
    "route": "/jkai/settings/data-access",
    "file": "src/routes/jkai/settings/data-access/+page.svelte",
    "frame": null,
-   "onLayout": false,
-   "layout": null,
+   "onLayout": true,
+   "layout": {
+    "layout": "stream",
+    "sections": null
+   },
    "grid": 2,
    "offSystem": 2
   },
@@ -2561,8 +2633,11 @@
    "route": "/jkai/sources",
    "file": "src/routes/jkai/sources/+page.svelte",
    "frame": null,
-   "onLayout": false,
-   "layout": null,
+   "onLayout": true,
+   "layout": {
+    "layout": "stream",
+    "sections": null
+   },
    "grid": 9,
    "offSystem": 9
   },
@@ -2570,8 +2645,11 @@
    "route": "/jkai/sources/connections/[id]",
    "file": "src/routes/jkai/sources/connections/[id]/+page.svelte",
    "frame": null,
-   "onLayout": false,
-   "layout": null,
+   "onLayout": true,
+   "layout": {
+    "layout": "stream",
+    "sections": null
+   },
    "grid": 7,
    "offSystem": 7
   },
@@ -2579,8 +2657,11 @@
    "route": "/jkai/sources/onboard",
    "file": "src/routes/jkai/sources/onboard/+page.svelte",
    "frame": null,
-   "onLayout": false,
-   "layout": null,
+   "onLayout": true,
+   "layout": {
+    "layout": "stream",
+    "sections": null
+   },
    "grid": 6,
    "offSystem": 6
   },
@@ -2649,15 +2730,6 @@
    "layout": null,
    "grid": 5,
    "offSystem": 6
-  },
-  {
-   "route": "/projects/engine-room/[...legacy]",
-   "file": "src/routes/projects/engine-room/[...legacy]/+page.svelte",
-   "frame": null,
-   "onLayout": false,
-   "layout": null,
-   "grid": 0,
-   "offSystem": 0
   },
   {
    "route": "/projects/engine-room/app",
@@ -2785,15 +2857,6 @@
     "layout": "stream",
     "sections": null
    },
-   "grid": 0,
-   "offSystem": 0
-  },
-  {
-   "route": "/projects/jkai",
-   "file": "src/routes/projects/jkai/+page.svelte",
-   "frame": null,
-   "onLayout": false,
-   "layout": null,
    "grid": 0,
    "offSystem": 0
   },

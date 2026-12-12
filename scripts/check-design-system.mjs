@@ -33,7 +33,7 @@
 //   node scripts/check-design-system.mjs --files a b  # per-file detail
 //   node scripts/check-design-system.mjs --summary    # totals by area
 import { readFileSync, writeFileSync, readdirSync, statSync, existsSync } from 'node:fs';
-import { join, relative, resolve } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const BASELINE = join(ROOT, 'scripts/design-system-baseline.json');
@@ -55,7 +55,7 @@ const CATS = ['colour', 'radius', 'font', 'shadow', 'measure', 'grid'];
 const ALLOWED_GRID = /^(?:none|inherit|subgrid|1fr|minmax\(0,\s*1fr\)|100%|auto|var\(--[\w-]+\))$/;
 const REPORT = join(ROOT, 'src/lib/design/system-report.json');
 /** Frames that put the page on <Layout> for it. */
-const LAYOUT_FRAMES = ['HomeFrame', 'LegalPage', 'WelcomeFrame'];
+const LAYOUT_FRAMES = ['HomeFrame', 'LegalPage', 'WelcomeFrame', 'DaydreamShell', 'DevelopmentWorkspace'];
 const ALLOWED_SHADOW = /^(?:none|inherit|var\(--(?:glow-live|accent-glow(?:-lg)?|elev-frame|elev-pop)\))$/;
 
 function walk(dir, out = []) {
@@ -227,9 +227,20 @@ function buildReport() {
     const rel = relative(ROOT, f);
     if (!rel.endsWith('/+page.svelte') || rel.startsWith('src/routes/games/')) continue;
     const text = readFileSync(f, 'utf8');
+    // A page with no markup (a redirect stub) is not a page to migrate.
+    if (!text.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<style[\s\S]*?<\/style>/g, '').replace(/<!--[\s\S]*?-->/g, '').trim()) continue;
     const frame =
-      ['PageWrap', 'PageFrame', ...LAYOUT_FRAMES, 'DaydreamShell', 'SrScope', 'HealthShell'].find((c) => new RegExp(`<${c}\\b`).test(text)) ?? null;
-    const onLayout = /<Layout\b/.test(text) || /\{#snippet head\(\)\}/.test(text) || LAYOUT_FRAMES.includes(frame ?? '');
+      ['PageWrap', 'PageFrame', ...LAYOUT_FRAMES, 'SrScope', 'HealthShell'].find((c) => new RegExp(`<${c}\\b`).test(text)) ?? null;
+    // A shell can come from the page or from a +layout.svelte above it.
+    const layouts = [];
+    for (let d = dirname(f); d.startsWith(join(ROOT, 'src/routes')); d = dirname(d)) {
+      const l = join(d, '+layout.svelte');
+      if (existsSync(l)) layouts.push(readFileSync(l, 'utf8'));
+    }
+    const shells = [text, ...layouts];
+    const onLayout = shells.some(
+      (t) => /<Layout\b/.test(t) || /\{#snippet head\(\)\}/.test(t) || LAYOUT_FRAMES.some((c) => new RegExp(`<${c}\\b`).test(t)),
+    );
     const route = routeOf(rel);
     const t = counts[rel] ?? {};
     pages.push({ route, file: rel, frame, onLayout, layout: listed[route] ?? null, grid: t.grid ?? 0, offSystem: sumOf(t) });

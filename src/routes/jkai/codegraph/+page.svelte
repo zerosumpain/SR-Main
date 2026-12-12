@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Layout from '$lib/components/sr/Layout.svelte';
   // The build-history map.
   //
   // Drawn with the SAME components as /jkai/intel — `NetworkGraph` in 2D,
@@ -170,6 +171,8 @@
 <svelte:head><title>Codegraph — map</title></svelte:head>
 
 <section class="wrap">
+  <Layout>
+  {#snippet head()}
   <header class="head">
     <h1>Build-history map</h1>
     <p class="lede">
@@ -177,6 +180,8 @@
       together. Colour is <strong>{groupLabel}</strong> — {groupQuestion}
     </p>
   </header>
+  {/snippet}
+
 
   <section class="explorer">
     <aside class="rail">
@@ -442,6 +447,7 @@
       {/if}
     </aside>
   </section>
+  </Layout>
 </section>
 
 <style>

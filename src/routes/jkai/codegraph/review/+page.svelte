@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Layout from '$lib/components/sr/Layout.svelte';
   import { enhance } from '$app/forms';
   import type { ActionData, PageData } from './$types';
 
@@ -13,6 +14,7 @@
 
 <svelte:head><title>Codegraph — review</title></svelte:head>
 
+<Layout>
 <section class="wrap">
   <h1>Review and forget</h1>
   <p class="lede">
@@ -113,6 +115,7 @@
     {/each}
   {/if}
 </section>
+</Layout>
 
 <style>
   .wrap { box-sizing: border-box; width: 100%; max-width: var(--page-max); margin: 0 auto; padding: 2rem 1.5rem 4rem; }

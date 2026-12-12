@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Layout from '$lib/components/sr/Layout.svelte';
   import { describeStartBlocker, getActivityOnboardingGuide } from '$lib/activity/onboarding';
   import type { PageData } from './$types';
 
@@ -76,7 +77,9 @@
 
 <svelte:head><title>Sources — jkai</title></svelte:head>
 
-<main class="sources-shell source-surface">
+<div class="sources-shell source-surface">
+  <Layout landmark>
+  {#snippet head()}
   <header class="sources-head">
     <p class="eyebrow">jkai · Personal data</p>
     <div class="title-row">
@@ -90,6 +93,8 @@
       </div>
     </div>
   </header>
+  {/snippet}
+
 
   <dl class="source-summary" aria-label="Sources summary">
     <div><dt>Connected</dt><dd>{data.connections.length}</dd></div>
@@ -217,7 +222,8 @@
       <div><strong>Workflows & Intel</strong><span>Stay off until you explicitly grant a category and data class.</span></div>
     </div>
   </section>
-</main>
+  </Layout>
+</div>
 
 <style>
   .source-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 24px 0 0; background: var(--chrome-bg); color: var(--chrome-ink); }

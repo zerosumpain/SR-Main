@@ -1,5 +1,6 @@
 <svelte:head><title>Notes — jkai</title></svelte:head>
 <script lang="ts">
+  import Layout from '$lib/components/sr/Layout.svelte';
   // ── The notebook ─────────────────────────────────────────────────────────
   //
   // "Open, title, text, save, close. Usable."
@@ -618,6 +619,8 @@
 <svelte:window onkeydown={onKey} />
 
 <div class="notebook">
+  <Layout>
+  {#snippet head()}
   <section class="cover">
     <div class="cover-inner">
       <div class="cover-copy">
@@ -661,6 +664,8 @@
       </div>
     </div>
   </section>
+  {/snippet}
+
 
   {#if data.loadError || error || notice}
     <div class="notices" aria-live="polite">
@@ -869,6 +874,7 @@
     <p>Owner words remain separate from model context</p>
     <p>Autosave · Markdown · Knowledge graph</p>
   </footer>
+  </Layout>
 </div>
 
 <style>

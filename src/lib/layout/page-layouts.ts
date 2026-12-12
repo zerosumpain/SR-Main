@@ -106,6 +106,39 @@ export const PAGE_LAYOUTS: Record<string, LayoutChoice> = {
   '/blog/tag/[tag]': { layout: 'stream' },
   '/follow/[token]': { layout: 'stream' },
   '/design/layouts': { layout: 'stream' },
+
+  // ——— jkai (batches B4, B5): stream on purpose, for now. Each surface pads
+  //     itself (.source-surface, .wrap, the notebook) or wraps its rooms in one
+  //     DsVocab box, so a gridded layout would pad twice or see one child. The
+  //     grid batches (B9) take that padding off; choose then (sources and
+  //     activity → ledger, codegraph → workspace, backlog → board).
+  '/jkai/activity': { layout: 'stream' },
+  '/jkai/activity/[id]': { layout: 'stream' },
+  '/jkai/builds/[id]': { layout: 'stream' },
+  '/jkai/codegraph': { layout: 'stream' },
+  '/jkai/codegraph/ask': { layout: 'stream' },
+  '/jkai/codegraph/improvement': { layout: 'stream' },
+  '/jkai/codegraph/relevance': { layout: 'stream' },
+  '/jkai/codegraph/review': { layout: 'stream' },
+  '/jkai/codegraph/serves': { layout: 'stream' },
+  '/jkai/codegraph/sources': { layout: 'stream' },
+  '/jkai/daydreams': { layout: 'stream' },
+  '/jkai/daydreams/briefing': { layout: 'stream' },
+  '/jkai/daydreams/briefing/[day]': { layout: 'stream' },
+  '/jkai/daydreams/impact': { layout: 'stream' },
+  '/jkai/daydreams/mail': { layout: 'stream' },
+  '/jkai/daydreams/solutions': { layout: 'stream' },
+  '/jkai/daydreams/watches': { layout: 'stream' },
+  '/jkai/develop': { layout: 'stream' },
+  '/jkai/develop/[id]': { layout: 'stream' },
+  '/jkai/develop/backlog': { layout: 'stream' },
+  '/jkai/develop/doctor': { layout: 'stream' },
+  '/jkai/develop/improvement': { layout: 'stream' },
+  '/jkai/notes': { layout: 'stream' },
+  '/jkai/settings/data-access': { layout: 'stream' },
+  '/jkai/sources': { layout: 'stream' },
+  '/jkai/sources/connections/[id]': { layout: 'stream' },
+  '/jkai/sources/onboard': { layout: 'stream' },
 };
 
 export const DEFAULT_LAYOUT: LayoutChoice = { layout: 'stream' };
