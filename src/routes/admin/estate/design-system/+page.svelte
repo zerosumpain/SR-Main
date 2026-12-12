@@ -63,6 +63,33 @@
   {/snippet}
 
   <section class="nm-sec">
+    <div class="nm-sec-hd">
+      <span class="sr-label-tight">Batches</span>
+      <span class="nm-sec-meta">one PR each, in order · {data.batches.filter((b) => b.complete).length}/{data.batches.length} done</span>
+    </div>
+    <ol class="batches">
+      {#each data.batches as b (b.id)}
+        <li class:complete={b.complete}>
+          <div class="step-hd">
+            <span class="n">{b.id}</span><strong>{b.title}</strong>
+            {#if b.pages}
+              <span class="bar" style="--p: {pct(b.pagesDone, b.pages)}%"></span>
+              <span class="meta">{b.pagesDone}/{b.pages} pages</span>
+            {:else}
+              <span class="meta">{b.left} left in {b.filesLeft} files</span>
+            {/if}
+            {#if b.complete}<span class="pill">done</span>{/if}
+          </div>
+          <p>{b.how}</p>
+          {#if b.next.length && !b.complete}
+            <p class="eg">Next: {b.next.join(' · ')}{b.more ? ` … and ${b.more} more` : ''}</p>
+          {/if}
+        </li>
+      {/each}
+    </ol>
+  </section>
+
+  <section class="nm-sec">
     <div class="nm-sec-hd"><span class="sr-label-tight">The plan, in order</span><span class="nm-sec-meta">each step makes the next cheaper</span></div>
     <ol class="steps">
       <li>
@@ -167,7 +194,26 @@
     color: var(--text-muted);
     font-size: max(0.6em, var(--fs-label-xs));
   }
+  .batches > li {
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line-hair);
+  }
+  .batches > li:last-child {
+    border-bottom: 0;
+  }
+  .batches > li.complete {
+    opacity: 0.6;
+  }
+  .batches p {
+    margin: 8px 0 0;
+    color: var(--text-secondary);
+  }
+  .batches .n {
+    width: auto;
+    padding: 0 6px;
+  }
   .steps,
+  .batches,
   .how {
     margin: 0;
     padding: 0;
