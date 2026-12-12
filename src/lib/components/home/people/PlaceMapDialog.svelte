@@ -180,7 +180,7 @@
     overflow: auto;
     padding: 0;
     border: 1px solid var(--line-strong);
-    border-radius: 2px;
+    border-radius: 0;
     background: var(--surface-card);
     color: var(--text-primary);
   }
@@ -207,7 +207,7 @@
     font: 500 var(--fs-label) var(--font-mono);
     padding: 5px 10px;
     border: 1px solid var(--line-strong);
-    border-radius: 2px;
+    border-radius: 0;
     background: transparent;
     color: var(--text-primary);
     cursor: pointer;

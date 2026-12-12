@@ -305,7 +305,7 @@
     color: var(--text-primary);
     background: transparent;
     border: 1px solid var(--line-strong);
-    border-radius: 2px;
+    border-radius: 0;
     padding: 8px 12px;
     cursor: pointer;
   }

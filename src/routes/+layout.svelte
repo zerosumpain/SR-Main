@@ -5,9 +5,12 @@
   import '$lib/styles/reading.css';
   import UmamiTracker from '$lib/components/UmamiTracker.svelte';
   import '$lib/styles/nm-tokens.css';
+  // The design system's vocabulary, fenced under .sr-page (PageFrame).
+  import '$lib/styles/sr-system.css';
   import { onMount, setContext } from 'svelte';
   import { beforeNavigate, onNavigate } from '$app/navigation';
   import { createVitalsStore } from '$lib/vitals/store.svelte';
+  import { provideSiteTheme } from '$lib/theme/site-theme.svelte';
 
   const store = createVitalsStore();
   setContext('vitals', store);
@@ -42,6 +45,10 @@
   });
 
   let { children, data } = $props();
+
+  // One theme state per request, read by every PageFrame below.
+  // svelte-ignore state_referenced_locally
+  provideSiteTheme(data.siteTheme ?? 'night');
 
   /** Leave view-as: the exit endpoint is never emulated, so this always reaches the owner's session. */
   async function exitViewAs() {
@@ -141,8 +148,12 @@
     z-index: 30;
     height: var(--site-nav-height);
     padding: 0;
-    background: var(--text-primary);
-    color: var(--bg);
+    /* Chrome, not text: --text-primary is ink on paper and turns cream on the
+       night ground, which made the bar a cream strip over a dark page. The
+       chrome pair is the same #1a1008 / #ede4d4 on paper, so nothing that has
+       not moved changes. */
+    background: var(--chrome-bg);
+    color: var(--chrome-ink);
     border-bottom: none;
     display: flex;
     align-items: stretch;

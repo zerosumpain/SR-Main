@@ -206,7 +206,7 @@
     background: var(--bg);
     color: var(--text-primary);
     padding: 0 4px;
-    border-radius: 2px;
+    border-radius: 0;
     white-space: nowrap;
   }
   .when {

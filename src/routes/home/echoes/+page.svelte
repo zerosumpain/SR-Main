@@ -6,7 +6,7 @@
   import { goto } from '$app/navigation';
   import type { PageData } from './$types';
   import HomeFrame from '$lib/components/home/HomeFrame.svelte';
-  import SectionHead from '$lib/components/jkai/daydream/hub/SectionHead.svelte';
+  import SectionHead from '$lib/components/sr/SectionHead.svelte';
   import StatDeck from '$lib/components/jkai/daydream/hub/StatDeck.svelte';
   import FacetBar from '$lib/components/jkai/daydream/hub/FacetBar.svelte';
   import LoadErrorCard from '$lib/components/jkai/daydream/hub/LoadErrorCard.svelte';

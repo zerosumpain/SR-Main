@@ -217,7 +217,7 @@
     background: var(--surface-card);
     color: var(--text-primary);
     border: 1px solid var(--line-strong);
-    border-radius: 2px;
+    border-radius: 0;
   }
   button {
     justify-self: start;
@@ -226,7 +226,7 @@
     background: var(--accent);
     border: 1px solid var(--accent);
     color: var(--bg);
-    border-radius: 2px;
+    border-radius: 0;
     cursor: pointer;
   }
   .cu-saved {

@@ -103,9 +103,11 @@
 </section>
 
 <style>
+  /* An ink band: chrome tokens, which stay dark on both grounds. Painting
+     it with --text-primary turned it into a cream slab on the night theme. */
   .nb {
-    background: var(--text-primary);
-    color: var(--bg);
+    background: var(--chrome-bg);
+    color: var(--chrome-ink);
   }
   .nb-inner {
     width: min(1400px, 100%);
@@ -159,7 +161,7 @@
   .nb-who a,
   .nb-who span {
     font-weight: 700;
-    color: var(--bg);
+    color: var(--chrome-ink);
     text-decoration: none;
   }
   .nb-who a:hover {
@@ -189,7 +191,7 @@
     letter-spacing: 0.06em;
     text-transform: uppercase;
     padding: 3px 8px;
-    border-radius: 2px;
+    border-radius: 0;
     white-space: nowrap;
     background: rgb(237 228 212 / 10%);
     color: rgb(237 228 212 / 80%);

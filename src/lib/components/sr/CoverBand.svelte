@@ -1,0 +1,101 @@
+<script lang="ts">
+  // A REPORT opens here: the ink cover. Kicker, the hero title broken where the
+  // design wants it broken, the strap, and the stat deck — the state of play —
+  // before any section starts arguing. The live dot appears only when the data
+  // on the page really is live.
+  import type { Snippet } from 'svelte';
+  import StatDeck, { type StatTile } from './StatDeck.svelte';
+
+  interface Props {
+    kicker: string;
+    title: string[];
+    strap?: string | null;
+    live?: string | null;
+    deck?: StatTile[];
+    /** Anything else the cover carries under the deck. */
+    children?: Snippet;
+  }
+
+  let { kicker, title, strap = null, live = null, deck = [], children = undefined }: Props = $props();
+</script>
+
+<section class="band ink cover">
+  <div class="inner">
+    <div class="cv-head">
+      <div class="cv-copy">
+        <p class="kicker">
+          {kicker}
+          {#if live}<span class="cv-live"><span class="cv-dot" aria-hidden="true"></span>{live}</span>{/if}
+        </p>
+        <h1 class="cv-title">{#each title as line, i (i)}{#if i > 0}<br />{/if}{line}{/each}</h1>
+      </div>
+      {#if strap}<p class="cv-strap">{strap}</p>{/if}
+    </div>
+    {#if deck.length}<div class="cv-deck"><StatDeck tiles={deck} dark /></div>{/if}
+    {#if children}{@render children()}{/if}
+  </div>
+</section>
+
+<style>
+  .cover {
+    padding-block: var(--band-y-hero) var(--band-y-section);
+  }
+  .cv-head {
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    gap: 28px;
+    flex-wrap: wrap;
+  }
+  .cv-copy {
+    min-width: 0;
+  }
+  .cv-title {
+    font-family: var(--font-display);
+    font-weight: var(--font-display-weight);
+    font-size: var(--fs-title-hero);
+    line-height: var(--lh-display-hero);
+    letter-spacing: var(--tracking-display);
+    text-transform: uppercase;
+    text-wrap: balance;
+    color: var(--chrome-ink);
+    margin: 0;
+  }
+  .cv-strap {
+    max-width: 40ch;
+    margin: 0;
+    font-size: var(--fs-body-sm);
+    line-height: var(--lh-strap);
+    color: var(--on-ink-70);
+    text-wrap: pretty;
+  }
+  .cv-deck {
+    margin-top: var(--head-gap);
+  }
+  .cv-live {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    margin-left: 14px;
+    color: var(--on-ink-80);
+  }
+  .cv-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: var(--radius-pill);
+    background: var(--accent-on-dark);
+    /* The one sanctioned shadow: a glow, not elevation. */
+    box-shadow: var(--glow-live);
+    animation: cv-pulse 1.6s ease-in-out infinite;
+  }
+  @keyframes cv-pulse {
+    50% {
+      opacity: 0.3;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .cv-dot {
+      animation: none;
+    }
+  }
+</style>

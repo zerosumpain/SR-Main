@@ -174,7 +174,7 @@
     position: absolute;
     inset: 0 auto 0 0;
     background: rgb(from var(--accent-ink) r g b / 16%);
-    border-radius: 2px;
+    border-radius: 0;
     z-index: -1;
   }
   .num small {

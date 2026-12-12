@@ -209,13 +209,13 @@
     border: 1px solid var(--line-strong);
     background: var(--surface-card);
     color: var(--text-primary);
-    border-radius: 2px;
+    border-radius: 0;
   }
   .nq-primary,
   .nq-secondary {
     font: 600 var(--fs-label) var(--font-mono);
     padding: 6px 10px;
-    border-radius: 2px;
+    border-radius: 0;
     cursor: pointer;
     white-space: nowrap;
   }

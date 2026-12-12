@@ -196,7 +196,7 @@
     display: inline-block;
     width: 18px;
     height: 10px;
-    border-radius: 2px;
+    border-radius: 0;
   }
   .sw.stay {
     background: rgb(from var(--text-primary) r g b / 9%);

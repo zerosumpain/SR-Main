@@ -515,7 +515,7 @@
   .places-map :global(.pm-handle.pm-edge) {
     width: 14px;
     height: 14px;
-    border-radius: 2px;
+    border-radius: 0;
     background: var(--text-primary);
     cursor: ew-resize;
   }

@@ -96,6 +96,11 @@
      * interactive thing below the fold on that page.
      */
     footerAction?: Snippet;
+    /**
+     * Controls at the right end of the shared bar (unifiedNav only) — the
+     * design system's theme toggle. Passed straight to SiteHeader's `right`.
+     */
+    navRight?: Snippet;
     children: Snippet;
   }
 
@@ -113,6 +118,7 @@
     footer = [],
     actions = undefined,
     footerAction = undefined,
+    navRight = undefined,
     children,
   }: Props = $props();
 
@@ -146,7 +152,7 @@
   <div class="hs-grain" aria-hidden="true"></div>
 
   {#if unifiedNav}
-    <SiteHeader {isOwner} {reach} showBack={navBack} />
+    <SiteHeader {isOwner} {reach} showBack={navBack} right={navRight} />
   {:else}
     <header class="hs-head">
       <div class="hs-head-left">

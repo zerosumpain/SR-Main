@@ -51,12 +51,12 @@
     background: var(--accent-tint-04);
   }
   .dk.dark .dk-tile {
-    border-color: rgba(237, 228, 212, 0.16);
-    background: rgba(237, 228, 212, 0.05);
+    border-color: var(--on-ink-16);
+    background: var(--on-ink-05);
   }
   .dk.dark .dk-tile.lit {
-    border-color: rgba(232, 134, 58, 0.4);
-    background: rgba(232, 134, 58, 0.09);
+    border-color: var(--accent-on-dark-40);
+    background: var(--accent-on-dark-09);
   }
 
   .dk-label {
@@ -68,7 +68,7 @@
     margin: 0 0 10px;
   }
   .dk.dark .dk-label {
-    color: rgba(237, 228, 212, 0.55);
+    color: var(--on-ink-55);
   }
   .dk-tile.lit .dk-label {
     color: var(--accent);
@@ -91,7 +91,7 @@
     margin-left: 2px;
   }
   .dk.dark .dk-suffix {
-    color: rgba(237, 228, 212, 0.45);
+    color: var(--on-ink-45);
   }
 
   /* Paper tones. */
@@ -129,7 +129,7 @@
     color: #d8b45e;
   }
   .dk.dark .dk-value.tone-steady {
-    color: var(--bg);
+    color: var(--chrome-ink);
   }
   .dk.dark .dk-value.tone-quiet {
     color: rgba(237, 228, 212, 0.35);
@@ -143,6 +143,6 @@
     margin: 10px 0 0;
   }
   .dk.dark .dk-sub {
-    color: rgba(237, 228, 212, 0.55);
+    color: var(--on-ink-55);
   }
 </style>

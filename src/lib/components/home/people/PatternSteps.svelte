@@ -243,7 +243,7 @@
   .wk-bar {
     width: 100%;
     background: var(--accent);
-    border-radius: 2px 2px 0 0;
+    border-radius: 0;
   }
   .wk-n,
   .wk-d {

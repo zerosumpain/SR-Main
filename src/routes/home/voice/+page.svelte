@@ -9,7 +9,7 @@
   import { goto } from '$app/navigation';
   import type { PageData } from './$types';
   import HomeFrame from '$lib/components/home/HomeFrame.svelte';
-  import SectionHead from '$lib/components/jkai/daydream/hub/SectionHead.svelte';
+  import SectionHead from '$lib/components/sr/SectionHead.svelte';
   import StatDeck from '$lib/components/jkai/daydream/hub/StatDeck.svelte';
   import RollupGrid from '$lib/components/jkai/daydream/hub/RollupGrid.svelte';
   import FacetBar from '$lib/components/jkai/daydream/hub/FacetBar.svelte';
@@ -471,7 +471,7 @@
   }
   .tbl thead tr {
     background: var(--card-bg);
-    border-bottom: 2px solid rgba(26, 16, 8, 0.2);
+    border-bottom: 2px solid var(--line-strong);
   }
   .tbl th {
     padding: 11px 12px;
@@ -489,7 +489,7 @@
     border-bottom: none;
   }
   .tbl tbody tr:hover {
-    background: rgba(26, 16, 8, 0.05);
+    background: var(--surface-sunken);
   }
   .tbl td {
     padding: 10px 12px;

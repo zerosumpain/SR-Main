@@ -2,7 +2,7 @@
   import CommuteMap from '$lib/components/home/CommuteMap.svelte';
   import YourDay from '$lib/components/home/YourDay.svelte';
   import LoadErrorCard from '$lib/components/jkai/daydream/hub/LoadErrorCard.svelte';
-  import SectionHead from '$lib/components/jkai/daydream/hub/SectionHead.svelte';
+  import SectionHead from '$lib/components/sr/SectionHead.svelte';
   import StatDeck from '$lib/components/jkai/daydream/hub/StatDeck.svelte';
   import type { DeckTile } from '$lib/components/jkai/daydream/hub/types';
   import type { PersonMovement } from '$lib/home/presence/movement';
@@ -632,13 +632,14 @@
     font: 600 var(--fs-label) var(--font-mono);
     padding: 6px 10px;
     border: 1px solid var(--line-strong);
-    border-radius: 2px;
+    border-radius: 0;
     background: transparent;
     color: var(--text-primary);
     cursor: pointer;
   }
   /* Page-specific only — `.band`, `.inner`, `.tbl`, `.lede`, `.field-label`
-     come from `.ds-vocab` (HomeFrame's DsVocab). Marks follow /home/voice's
+     come from the design system's vocabulary (sr-system.css, under HomeFrame's
+     PageFrame). Marks follow /home/voice's
      hour chart: petrol ink, accent on hover, recessive axes. */
   .chart {
     position: relative;
@@ -667,7 +668,7 @@
     flex: 1 1 auto;
     height: 8px;
     background: var(--line-hair);
-    border-radius: 2px;
+    border-radius: 0;
     overflow: hidden;
   }
   .share-bar {
@@ -877,7 +878,7 @@
     padding: 6px 12px;
     background: transparent;
     border: 1px solid var(--line-strong);
-    border-radius: 2px;
+    border-radius: 0;
     cursor: pointer;
     font-family: var(--font-mono);
     font-size: var(--fs-label-xs);

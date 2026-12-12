@@ -4,7 +4,7 @@
   // every battery HA can see, lowest first. Read live on each load.
   import type { PageData } from './$types';
   import HomeFrame from '$lib/components/home/HomeFrame.svelte';
-  import SectionHead from '$lib/components/jkai/daydream/hub/SectionHead.svelte';
+  import SectionHead from '$lib/components/sr/SectionHead.svelte';
   import LoadErrorCard from '$lib/components/jkai/daydream/hub/LoadErrorCard.svelte';
   import { ago } from '$lib/daydream/format';
   import type { Verdict } from '$lib/home/devices';

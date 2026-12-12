@@ -229,7 +229,7 @@
   .td-days {
     display: flex;
     border: 1px solid var(--line-strong);
-    border-radius: 2px;
+    border-radius: 0;
   }
   .td-days button {
     font: 500 var(--fs-label) var(--font-mono);

@@ -8,7 +8,7 @@
   import { enhance } from '$app/forms';
   import type { ActionData, PageData } from './$types';
   import HomeFrame from '$lib/components/home/HomeFrame.svelte';
-  import SectionHead from '$lib/components/jkai/daydream/hub/SectionHead.svelte';
+  import SectionHead from '$lib/components/sr/SectionHead.svelte';
   import { describeConstraint, formatPence } from '$lib/wishlist/match';
   import { SCAN_CATEGORIES } from '$lib/wishlist/sources/scan';
   import { searchQueries } from '$lib/wishlist/sources/search';
@@ -134,7 +134,7 @@
   {summary}
   footer={['strangeramblings.com/home/wishlist', 'hotukdeals · PriceRunner · HolidayPirates · Overclockers · Scan · Reddit · the web', 'The owner only, for now']}
 >
-  <section class="band flush-top">
+  <section class="band tight">
     <div class="inner">
       <form
         class="wl-add"
@@ -357,10 +357,6 @@
     gap: 0.375rem;
     margin-left: auto;
   }
-  .wl-viewbar :global(.btn[aria-pressed='true']) {
-    background: var(--text-primary);
-    color: var(--bg);
-  }
   .wl-specline {
     display: none;
   }
@@ -371,13 +367,11 @@
     margin-left: 0.375rem;
     vertical-align: middle;
     background: var(--line-strong);
-    border-radius: 2px;
   }
   .wl-meter span {
     display: block;
     height: 100%;
     background: var(--accent);
-    border-radius: 2px;
   }
   .card-actions form {
     display: inline;
