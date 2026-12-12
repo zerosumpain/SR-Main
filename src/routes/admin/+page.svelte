@@ -23,11 +23,13 @@
 </script>
 
 <PageWrap width="wide">
-  <PageHeader
-    kicker="Console"
-    title="Strange Ramblings Admin"
-    sub="At-a-glance status of every connected system. Drill into any tile for the full controls."
-  />
+  {#snippet head()}
+    <PageHeader
+      kicker="Console"
+      title="Strange Ramblings Admin"
+      sub="At-a-glance status of every connected system. Drill into any tile for the full controls."
+    />
+  {/snippet}
 
   <!-- The two boxes on the LAN. Above the stat strip deliberately: everything
        below this line is a number the site computed about itself, and all of it

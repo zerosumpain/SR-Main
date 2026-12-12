@@ -154,11 +154,13 @@
 {/snippet}
 
 <PageWrap>
-  <PageHeader
-    kicker="Admin · Connections"
-    title="ACCOUNT SYNCS"
-    sub="Every account and service probed live, right now — never a stored status column."
-  />
+  {#snippet head()}
+    <PageHeader
+      kicker="Admin · Connections"
+      title="ACCOUNT SYNCS"
+      sub="Every account and service probed live, right now — never a stored status column."
+    />
+  {/snippet}
 
   <div class="cn-bar">
     <p class="cn-headline" class:cn-bad={headlineTone === 'bad'} class:cn-warn={headlineTone === 'warn'}>

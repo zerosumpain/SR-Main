@@ -60,15 +60,17 @@
 </script>
 
 <PageWrap>
-  <PageHeader
-    kicker="Channels"
-    title="Gmail"
-    sub="Connected Gmail accounts. Disconnecting one deletes the notes, graph facts and files taken from its mail."
-  >
-    {#snippet actions()}
-      <a class="cta" href="/api/gmail/connect">Connect account</a>
-    {/snippet}
-  </PageHeader>
+  {#snippet head()}
+    <PageHeader
+      kicker="Channels"
+      title="Gmail"
+      sub="Connected Gmail accounts. Disconnecting one deletes the notes, graph facts and files taken from its mail."
+    >
+      {#snippet actions()}
+        <a class="cta" href="/api/gmail/connect">Connect account</a>
+      {/snippet}
+    </PageHeader>
+  {/snippet}
 
   {#if connected}
     <div class="banner banner-success">Connected: {connected}</div>

@@ -106,20 +106,22 @@
     'Nothing is retained until you choose it',
   ]}
 >
-  <TitleBand
-    kicker={`${def?.code ?? '?'} · ${story.sourceLabel} · ${story.domain}`}
-    title={[story.title]}
-  >
-    {#snippet aside()}
-      <p class="article-meta">
-        <time datetime={story.publishedAt}>{calendarDate(story.publishedAt)}</time>
-        {#if story.author}<span>Submitted by {story.author}</span>{/if}
-        <span>{votes ? `${story.score} points` : 'Unscored'}</span>
-        <a href={story.discussionUrl} target="_blank" rel="noopener">{story.commentCount} comments ↗</a>
-        <a href="/news">← Back to the wire</a>
-      </p>
-    {/snippet}
-  </TitleBand>
+  {#snippet head()}
+    <TitleBand
+      kicker={`${def?.code ?? '?'} · ${story.sourceLabel} · ${story.domain}`}
+      title={[story.title]}
+    >
+      {#snippet aside()}
+        <p class="article-meta">
+          <time datetime={story.publishedAt}>{calendarDate(story.publishedAt)}</time>
+          {#if story.author}<span>Submitted by {story.author}</span>{/if}
+          <span>{votes ? `${story.score} points` : 'Unscored'}</span>
+          <a href={story.discussionUrl} target="_blank" rel="noopener">{story.commentCount} comments ↗</a>
+          <a href="/news">← Back to the wire</a>
+        </p>
+      {/snippet}
+    </TitleBand>
+  {/snippet}
 
 <section class="band reader-page">
 <div class="inner">

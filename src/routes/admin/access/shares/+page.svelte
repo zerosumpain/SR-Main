@@ -105,11 +105,13 @@
 </script>
 
 <PageWrap width="wide">
-  <PageHeader
-    kicker="Access"
-    title="Share links"
-    sub="Every link the site has handed out, of every kind: the address, what it opens, who has opened it, when, and where they came from. Owner only: the addresses here work."
-  />
+  {#snippet head()}
+    <PageHeader
+      kicker="Access"
+      title="Share links"
+      sub="Every link the site has handed out, of every kind: the address, what it opens, who has opened it, when, and where they came from. Owner only: the addresses here work."
+    />
+  {/snippet}
 
   <div class="stat-row">
     <div class="stat"><span class="sr-label-tight">Links</span><strong>{totals.links}</strong></div>

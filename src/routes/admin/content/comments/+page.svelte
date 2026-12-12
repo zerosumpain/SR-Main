@@ -165,11 +165,13 @@
 <svelte:head><title>Responses — Admin</title></svelte:head>
 
 <PageWrap>
-  <PageHeader
-    kicker="Content"
-    title="Responses"
-    sub="Reader comments. Nothing a stranger writes reaches the site until it is published from here."
-  />
+  {#snippet head()}
+    <PageHeader
+      kicker="Content"
+      title="Responses"
+      sub="Reader comments. Nothing a stranger writes reaches the site until it is published from here."
+    />
+  {/snippet}
 
   <section class="nm-sec">
     <div class="nm-sec-hd">

@@ -152,16 +152,18 @@
 </script>
 
 <PageWrap width="wide">
-  <PageHeader
-    kicker="AI"
-    title="Model Routing"
-    sub="Each /jkai query is classified into a profile and answered by the model chosen for it. Picks are re-selected overnight from the OpenRouter catalogue — quality-floored so cheap-but-weak models can't win — and biased by how often each model gets the query right first time."
-  >
-    {#snippet actions()}
-      {#if running}<span class="pill">running</span>{/if}
-      <a class="btn" href="/admin/ai/models">Model catalogue →</a>
-    {/snippet}
-  </PageHeader>
+  {#snippet head()}
+    <PageHeader
+      kicker="AI"
+      title="Model Routing"
+      sub="Each /jkai query is classified into a profile and answered by the model chosen for it. Picks are re-selected overnight from the OpenRouter catalogue — quality-floored so cheap-but-weak models can't win — and biased by how often each model gets the query right first time."
+    >
+      {#snippet actions()}
+        {#if running}<span class="pill">running</span>{/if}
+        <a class="btn" href="/admin/ai/models">Model catalogue →</a>
+      {/snippet}
+    </PageHeader>
+  {/snippet}
 
   <!-- Controls -->
   <section class="nm-sec">

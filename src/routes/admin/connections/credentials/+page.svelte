@@ -241,11 +241,13 @@
 </script>
 
 <PageWrap width="standard">
-  <PageHeader
-    kicker="Integrations"
-    title="Credentials"
-    sub="Encrypted credentials for external services used across the site and in workflows."
-  />
+  {#snippet head()}
+    <PageHeader
+      kicker="Integrations"
+      title="Credentials"
+      sub="Encrypted credentials for external services used across the site and in workflows."
+    />
+  {/snippet}
   {#if data.adapters.length === 0}
     <section class="nm-sec">
       <div class="cred-empty">

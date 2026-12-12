@@ -108,21 +108,23 @@
 <svelte:head><title>Tool usage — Admin</title></svelte:head>
 
 <PageWrap width="wide">
-  <PageHeader
-    kicker="Ops"
-    title="Tool usage"
-    sub={data.audit?.storeNewestAt
-      ? `Forensic audit of jkai tool calls, read from jkai_tool_traces. Newest turn recorded ${new Date(data.audit.storeNewestAt).toLocaleString('en-GB')}.`
-      : "Forensic audit of jkai tool calls — frequency, trends, and how the toolset is actually used."}
-    summary={audit
-      ? [
-          { label: 'Tool calls', value: fmtNum(audit.totalCalls) },
-          { label: 'Distinct tools', value: fmtNum(audit.uniqueTools) },
-          { label: 'Busiest', value: `${concentration}%`, sub: busiestTool ? shortTool(busiestTool.tool) : '—' },
-          { label: 'Registry used', value: `${coverage}%`, sub: `${data.registryCount - data.neverUsed.length} of ${data.registryCount}` },
-        ]
-      : []}
-  />
+  {#snippet head()}
+    <PageHeader
+      kicker="Ops"
+      title="Tool usage"
+      sub={data.audit?.storeNewestAt
+        ? `Forensic audit of jkai tool calls, read from jkai_tool_traces. Newest turn recorded ${new Date(data.audit.storeNewestAt).toLocaleString('en-GB')}.`
+        : "Forensic audit of jkai tool calls — frequency, trends, and how the toolset is actually used."}
+      summary={audit
+        ? [
+            { label: 'Tool calls', value: fmtNum(audit.totalCalls) },
+            { label: 'Distinct tools', value: fmtNum(audit.uniqueTools) },
+            { label: 'Busiest', value: `${concentration}%`, sub: busiestTool ? shortTool(busiestTool.tool) : '—' },
+            { label: 'Registry used', value: `${coverage}%`, sub: `${data.registryCount - data.neverUsed.length} of ${data.registryCount}` },
+          ]
+        : []}
+    />
+  {/snippet}
 
   <!-- Date filter -->
   <div class="filter-row">

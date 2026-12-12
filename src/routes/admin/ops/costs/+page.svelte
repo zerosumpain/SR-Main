@@ -217,11 +217,13 @@
 </script>
 
 <PageWrap width="wide">
-  <PageHeader
-    kicker="Agent"
-    title="LLM Spend"
-    sub="Every LLM call the site and the engine make, what each activity costs, how much of the provider's bill it accounts for — and what to change."
-  />
+  {#snippet head()}
+    <PageHeader
+      kicker="Agent"
+      title="LLM Spend"
+      sub="Every LLM call the site and the engine make, what each activity costs, how much of the provider's bill it accounts for — and what to change."
+    />
+  {/snippet}
 
   <div class="filter-row">
     <span class="win-pills">

@@ -69,11 +69,13 @@
 </script>
 
 <PageWrap>
-  <PageHeader
-    kicker="People · {KIND[person.kind]}"
-    title={person.name}
-    sub={person.email ?? 'No account: they are on the household map but cannot sign in.'}
-  />
+  {#snippet head()}
+    <PageHeader
+      kicker="People · {KIND[person.kind]}"
+      title={person.name}
+      sub={person.email ?? 'No account: they are on the household map but cannot sign in.'}
+    />
+  {/snippet}
 
   {#if form && 'error' in form && form.error}<p class="result-bad" role="alert">{form.error}</p>{/if}
   {#each data.deviceWarnings as w}<p class="muted warn">{w}</p>{/each}

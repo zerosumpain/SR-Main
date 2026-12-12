@@ -14,11 +14,13 @@
 <svelte:head><title>TVs · Access</title></svelte:head>
 
 <PageWrap>
-  <PageHeader
-    kicker="Access"
-    title="TVs"
-    sub="The televisions that can host a family games party. On the TV open sr. tv (or strangeramblings.com/tv in its browser); it shows four letters. Type them here."
-  />
+  {#snippet head()}
+    <PageHeader
+      kicker="Access"
+      title="TVs"
+      sub="The televisions that can host a family games party. On the TV open sr. tv (or strangeramblings.com/tv in its browser); it shows four letters. Type them here."
+    />
+  {/snippet}
 
   <section class="nm-sec">
     <form method="POST" action="?/link" use:enhance class="tvs-link">

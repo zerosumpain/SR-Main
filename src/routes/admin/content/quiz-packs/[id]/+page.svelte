@@ -104,11 +104,13 @@
 <svelte:head><title>{pack.title} · Kelly's Quiz Night</title></svelte:head>
 
 <PageWrap>
-  <PageHeader
-    title={pack.title}
-    crumbs={[{ label: "Kelly's Quiz Night", href: '/admin/content/quiz-packs' }, { label: 'Pack' }]}
-    sub={pack.status === 'approved' ? 'On the TV — editing sends it back to draft' : pack.status === 'drafting' ? 'jkai is drafting questions…' : 'Draft'}
-  />
+  {#snippet head()}
+    <PageHeader
+      title={pack.title}
+      crumbs={[{ label: "Kelly's Quiz Night", href: '/admin/content/quiz-packs' }, { label: 'Pack' }]}
+      sub={pack.status === 'approved' ? 'On the TV — editing sends it back to draft' : pack.status === 'drafting' ? 'jkai is drafting questions…' : 'Draft'}
+    />
+  {/snippet}
 <div class="qe">
 
   {#if form && 'error' in form && form.error}<p class="qe-err" role="alert">{form.error}</p>{/if}

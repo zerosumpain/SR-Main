@@ -12,7 +12,9 @@
 </script>
 
 <PageWrap>
-  <PageHeader title="jkai approvals" />
+  {#snippet head()}
+    <PageHeader title="jkai approvals" />
+  {/snippet}
 
   <div class="nm-sec">
     <h2 class="mb-2 text-sm uppercase tracking-wide" style="color:var(--text-secondary)">Default action on approval prompts</h2>

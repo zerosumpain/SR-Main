@@ -20,7 +20,9 @@
      2026-10-03 landing overhaul; this page now holds the masthead's tagline
      and the background animation settings. -->
 <PageWrap width="wide">
-  <PageHeader kicker="Landing page" title="hero" sub="The tagline under the title, the background animation and the activity rules that pick it." />
+  {#snippet head()}
+    <PageHeader kicker="Landing page" title="hero" sub="The tagline under the title, the background animation and the activity rules that pick it." />
+  {/snippet}
 
   <HeroTaglineControls tagline={data.tagline} result={form} />
   <HeroSourcePicker sources={data.backgroundSources} slots={data.backgroundSlots} activity={data.activity} initialJob={data.backgroundJob} onselect={slot => previewSlot = slot} />

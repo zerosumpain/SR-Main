@@ -12,11 +12,13 @@
 </script>
 
 <PageWrap>
-  <PageHeader
-    kicker="Content"
-    title="Voice"
-    sub="What every automated writer is told about how John writes. Measured from his own posts, generated, and read-only here."
-  />
+  {#snippet head()}
+    <PageHeader
+      kicker="Content"
+      title="Voice"
+      sub="What every automated writer is told about how John writes. Measured from his own posts, generated, and read-only here."
+    />
+  {/snippet}
 
   {#if !data.card}
     <section class="nm-sec">

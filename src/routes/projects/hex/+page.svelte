@@ -13,11 +13,13 @@
 </svelte:head>
 
 <PageFrame type="report" path="/projects/hex">
-  <CoverBand
-    kicker="Projects · Strategy · learning · possibility"
-    title={['Hex']}
-    strap="A world to conquer. An intelligence to grow. Build an isometric hex world, choose your rivals, and make the rules. Play yourself, watch the AI compete, or train it through headless matches."
-  />
+  {#snippet head()}
+    <CoverBand
+      kicker="Projects · Strategy · learning · possibility"
+      title={['Hex']}
+      strap="A world to conquer. An intelligence to grow. Build an isometric hex world, choose your rivals, and make the rules. Play yourself, watch the AI compete, or train it through headless matches."
+    />
+  {/snippet}
   <section class="band">
     <div class="inner">
       <SectionHead kicker="A / Where it lives" title={['Not connected', 'here yet']} />

@@ -28,16 +28,18 @@
   path="/blog/tag/{data.tag}"
   footer={['strangeramblings.com/blog · journal', `Tagged ${data.tag}`, 'Most recent first']}
 >
-  <CoverBand
-    kicker="Writing · subject"
-    title={['Posts tagged', data.tag]}
-    strap={data.posts.length > 0 ? `${postCount(data.posts.length)} on this subject, newest first.` : null}
-    deck={[
-      { label: 'Posts', value: String(data.posts.length), sub: 'With this tag' },
-      { label: 'Since', value: since ?? '—', sub: 'First on it' },
-      { label: 'Latest', value: latestYear ?? '—', sub: 'Most recent year' },
-    ]}
-  />
+  {#snippet head()}
+    <CoverBand
+      kicker="Writing · subject"
+      title={['Posts tagged', data.tag]}
+      strap={data.posts.length > 0 ? `${postCount(data.posts.length)} on this subject, newest first.` : null}
+      deck={[
+        { label: 'Posts', value: String(data.posts.length), sub: 'With this tag' },
+        { label: 'Since', value: since ?? '—', sub: 'First on it' },
+        { label: 'Latest', value: latestYear ?? '—', sub: 'Most recent year' },
+      ]}
+    />
+  {/snippet}
 
   <section class="band" aria-labelledby="tag-ledger-h">
     <div class="inner">

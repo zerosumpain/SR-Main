@@ -11,7 +11,15 @@
 //           (--glow-live, --accent-glow*, --elev-frame, --elev-pop);
 //   measure a `ch` cap on max-width (decision 11: text fills its column; to
 //           shorten a line, narrow the COLUMN — a grid cell — never the text).
+//   grid    a page-local grid-template-columns (layouts, 2026-12-12): page
+//           arrangement belongs to the stock layouts ($lib/layout) and the
+//           content grids (.sr-grid in sr-layouts.css). A single column, a
+//           subgrid or a token (var(--…)) is not counted.
 //
+// Each category ratchets on its own, per file. `--update` also writes
+// src/lib/design/system-report.json, which /admin/estate/design-system reads:
+// the counts by file and area, and which pages are on <Layout> with which
+// layout.
 // Only CSS is read: <style> blocks, style="" attributes and .css files. An SVG
 // fill in markup is drawing, not styling, and is left alone.
 //
@@ -36,12 +44,18 @@ const SCAN = ['src/routes', 'src/lib/components', 'src/lib/styles'];
 const EXEMPT = [
   /^src\/lib\/styles\/sr-tokens\.css$/, // generated token values
   /^src\/lib\/styles\/sr-system\.css$/, // the system itself (night patch values)
+  /^src\/lib\/styles\/sr-layouts\.css$/, // the grid system itself
   /^src\/routes\/games\//, // game worlds: boards, pieces, team colours
   /^src\/lib\/components\/games\//,
 ];
 
 const COLOUR = /#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?)\(/g;
 const ALLOWED_RADIUS = /^(?:0|0px|50%|100px|9999px|var\(--radius-(?:pill|none)\)|inherit|0 0 0 0)$/;
+const CATS = ['colour', 'radius', 'font', 'shadow', 'measure', 'grid'];
+const ALLOWED_GRID = /^(?:none|inherit|subgrid|1fr|minmax\(0,\s*1fr\)|100%|auto|var\(--[\w-]+\))$/;
+const REPORT = join(ROOT, 'src/lib/design/system-report.json');
+/** Frames that put the page on <Layout> for it. */
+const LAYOUT_FRAMES = ['HomeFrame', 'LegalPage', 'WelcomeFrame'];
 const ALLOWED_SHADOW = /^(?:none|inherit|var\(--(?:glow-live|accent-glow(?:-lg)?|elev-frame|elev-pop)\))$/;
 
 function walk(dir, out = []) {
@@ -74,7 +88,7 @@ function clean(css) {
 
 function audit(file) {
   const css = clean(cssOf(file, readFileSync(file, 'utf8')));
-  const hits = { colour: [], radius: [], font: [], shadow: [], measure: [] };
+  const hits = { colour: [], radius: [], font: [], shadow: [], measure: [], grid: [] };
   css.split('\n').forEach((line, i) => {
     // Custom-property DEFINITIONS are the one place a literal may live — a
     // component's private palette is still a token its rules read. Count them
@@ -88,6 +102,9 @@ function audit(file) {
     const f = line.match(/font-family\s*:\s*([^;}]+)/);
     if (f && !/^(?:var\(--font-[\w-]+\)|inherit)$/.test(f[1].trim().replace(/\s*!important/, ''))) hits.font.push(`${i + 1}: ${line.trim()}`);
     if (/max-(?:width|inline-size)\s*:[^;}]*\b\d+(?:\.\d+)?ch\b/.test(line)) hits.measure.push(`${i + 1}: ${line.trim()}`);
+    for (const g of line.matchAll(/grid-template-columns\s*:\s*([^;}]+)/g)) {
+      if (!ALLOWED_GRID.test(g[1].trim().replace(/\s*!important/, ''))) hits.grid.push(`${i + 1}: ${line.trim().slice(0, 120)}`);
+    }
     const s = line.match(/box-shadow\s*:\s*([^;}]+)/);
     if (s) {
       const v = s[1].trim().replace(/\s*!important/, '');
@@ -97,7 +114,8 @@ function audit(file) {
   return hits;
 }
 
-const total = (h) => h.colour.length + h.radius.length + h.font.length + h.shadow.length + h.measure.length;
+const total = (h) => CATS.reduce((n, k) => n + h[k].length, 0);
+const tally = (h) => Object.fromEntries(CATS.map((k) => [k, h[k].length]).filter(([, n]) => n > 0));
 
 const args = process.argv.slice(2);
 const files = [];
@@ -120,39 +138,118 @@ if (args.includes('--files')) {
   for (const [rel, h] of results) {
     const n = total(h);
     sum += n;
-    console.log(`${n === 0 ? 'ok  ' : 'DRIFT'} ${rel}  colour=${h.colour.length} radius=${h.radius.length} font=${h.font.length} shadow=${h.shadow.length} measure=${h.measure.length}`);
-    for (const k of ['colour', 'radius', 'font', 'shadow', 'measure']) for (const l of h[k]) console.log(`      ${k.padEnd(6)} ${l}`);
+    console.log(`${n === 0 ? 'ok  ' : 'DRIFT'} ${rel}  ${CATS.map((k) => `${k}=${h[k].length}`).join(' ')}`);
+    for (const k of CATS) for (const l of h[k]) console.log(`      ${k.padEnd(7)} ${l}`);
   }
   console.log(`\n${sum} off-system declarations in ${results.size} file(s).`);
   process.exit(0);
 }
 
-const counts = Object.fromEntries([...results].map(([rel, h]) => [rel, total(h)]).filter(([, n]) => n > 0).sort());
-const grand = Object.values(counts).reduce((a, b) => a + b, 0);
+const counts = Object.fromEntries([...results].map(([rel, h]) => [rel, tally(h)]).filter(([, t]) => Object.keys(t).length).sort());
+const sumOf = (t) => Object.values(t).reduce((a, b) => a + b, 0);
+const grand = Object.values(counts).reduce((a, t) => a + sumOf(t), 0);
+const byCat = Object.fromEntries(CATS.map((k) => [k, Object.values(counts).reduce((a, t) => a + (t[k] ?? 0), 0)]));
 
 if (args.includes('--summary')) {
   const byArea = {};
-  for (const [rel, n] of Object.entries(counts)) {
-    const area = rel.replace(/^src\/(routes|lib\/components|lib\/styles)\/?/, '$1:').split('/').slice(0, 2).join('/');
-    byArea[area] = (byArea[area] ?? 0) + n;
+  for (const [rel, t] of Object.entries(counts)) {
+    const area = areaOf(rel);
+    byArea[area] = (byArea[area] ?? 0) + sumOf(t);
   }
   for (const [a, n] of Object.entries(byArea).sort((x, y) => y[1] - x[1])) console.log(`${String(n).padStart(6)}  ${a}`);
   console.log(`${String(grand).padStart(6)}  TOTAL in ${Object.keys(counts).length} files`);
   process.exit(0);
 }
 
-if (args.includes('--update')) {
-  writeFileSync(BASELINE, JSON.stringify({ $comment: 'check-design-system ratchet: off-system declarations per file. Only ever lower it (--update after a cleanup).', total: grand, files: counts }, null, 2) + '\n');
-  console.log(`check-design-system: baseline written — ${grand} across ${Object.keys(counts).length} files.`);
+if (args.includes('--update') || args.includes('--report')) {
+  if (args.includes('--update')) {
+    writeFileSync(
+      BASELINE,
+      JSON.stringify(
+        {
+          $comment: 'check-design-system ratchet: off-system declarations per file, per category. Only ever lower it (--update after a cleanup).',
+          total: grand,
+          byCategory: byCat,
+          files: counts,
+        },
+        null,
+        2,
+      ) + '\n',
+    );
+  }
+  writeFileSync(REPORT, JSON.stringify(buildReport(), null, 1) + '\n');
+  console.log(`check-design-system: ${args.includes('--update') ? 'baseline and ' : ''}report written — ${grand} across ${Object.keys(counts).length} files.`);
   process.exit(0);
 }
 
-const base = existsSync(BASELINE) ? JSON.parse(readFileSync(BASELINE, 'utf8')).files : {};
-const worse = Object.entries(counts).filter(([rel, n]) => n > (base[rel] ?? 0));
+const rawBase = existsSync(BASELINE) ? JSON.parse(readFileSync(BASELINE, 'utf8')).files : {};
+// An old baseline held one number per file: read it as that file's total.
+const base = Object.fromEntries(Object.entries(rawBase).map(([rel, v]) => [rel, typeof v === 'number' ? { total: v } : v]));
+const worse = [];
+for (const [rel, t] of Object.entries(counts)) {
+  const b = base[rel] ?? {};
+  if ('total' in b && !CATS.some((k) => k in b)) {
+    if (sumOf(t) > b.total) worse.push(`  ${rel}: ${b.total} -> ${sumOf(t)}`);
+    continue;
+  }
+  for (const k of Object.keys(t)) if (t[k] > (b[k] ?? 0)) worse.push(`  ${rel}: ${k} ${b[k] ?? 0} -> ${t[k]}`);
+}
 if (worse.length) {
-  console.error('check-design-system: off-system CSS went UP. Use tokens (see docs/design/design-system.md):');
-  for (const [rel, n] of worse) console.error(`  ${rel}: ${base[rel] ?? 0} -> ${n}   (detail: node scripts/check-design-system.mjs --files ${rel})`);
+  console.error('check-design-system: off-system CSS went UP. Use tokens and the stock layouts (docs/design/design-system.md, docs/design/layouts.md):');
+  for (const w of worse) console.error(`${w}   (detail: node scripts/check-design-system.mjs --files ${w.trim().split(':')[0]})`);
   process.exit(1);
 }
-const baseTotal = Object.values(base).reduce((a, b) => a + b, 0);
+const baseTotal = Object.values(base).reduce((a, b) => a + ('total' in b && !CATS.some((k) => k in b) ? b.total : sumOf(b)), 0);
 console.log(`check-design-system: OK — ${grand} off-system declarations (baseline ${baseTotal}).${grand < baseTotal ? ' Lower than the floor: run with --update to lock it in.' : ''}`);
+
+// ——— the report /admin/estate/design-system reads ———————————————————————————
+
+function areaOf(rel) {
+  return rel.replace(/^src\/(routes|lib\/components|lib\/styles)\/?/, '$1:').split('/').slice(0, 2).join('/');
+}
+
+/** Route id of a +page.svelte path: src/routes/a/(g)/[id]/+page.svelte -> /a/[id]. */
+function routeOf(rel) {
+  return (
+    rel
+      .replace(/^src\/routes/, '')
+      .replace(/\/\+page\.svelte$/, '')
+      .replace(/\/\([^/]+\)/g, '') || '/'
+  );
+}
+
+function buildReport() {
+  const registry = readFileSync(join(ROOT, 'src/lib/layout/page-layouts.ts'), 'utf8');
+  const listed = {};
+  for (const m of registry.matchAll(/'([^']+)':\s*\{\s*layout:\s*'([\w-]+)'(?:,\s*sections:\s*'([\w-]+)')?/g)) listed[m[1]] = { layout: m[2], sections: m[3] ?? null };
+  const pages = [];
+  for (const f of walk(join(ROOT, 'src/routes'))) {
+    const rel = relative(ROOT, f);
+    if (!rel.endsWith('/+page.svelte') || rel.startsWith('src/routes/games/')) continue;
+    const text = readFileSync(f, 'utf8');
+    const frame =
+      ['PageWrap', 'PageFrame', ...LAYOUT_FRAMES, 'DaydreamShell', 'SrScope', 'HealthShell'].find((c) => new RegExp(`<${c}\\b`).test(text)) ?? null;
+    const onLayout = /<Layout\b/.test(text) || /\{#snippet head\(\)\}/.test(text) || LAYOUT_FRAMES.includes(frame ?? '');
+    const route = routeOf(rel);
+    const t = counts[rel] ?? {};
+    pages.push({ route, file: rel, frame, onLayout, layout: listed[route] ?? null, grid: t.grid ?? 0, offSystem: sumOf(t) });
+  }
+  pages.sort((a, b) => a.route.localeCompare(b.route));
+  const byArea = {};
+  for (const [rel, t] of Object.entries(counts)) {
+    const a = (byArea[areaOf(rel)] ??= { total: 0 });
+    for (const [k, n] of Object.entries(t)) a[k] = (a[k] ?? 0) + n;
+    a.total += sumOf(t);
+  }
+  return {
+    $comment: 'Written by scripts/check-design-system.mjs --update / --report. Read by /admin/estate/design-system.',
+    generatedAt: new Date().toISOString(),
+    total: grand,
+    byCategory: byCat,
+    byArea,
+    files: Object.entries(counts)
+      .map(([file, t]) => ({ file, total: sumOf(t), ...t }))
+      .sort((a, b) => b.total - a.total),
+    pages,
+  };
+}

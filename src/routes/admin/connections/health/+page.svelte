@@ -117,17 +117,19 @@
 </script>
 
 <PageWrap>
-  <PageHeader
-    kicker="Health"
-    title="Connections & Sync"
-    sub="Manage Whoop and Apple Health pipelines. Backfill ranges or trigger an on-demand sync."
-  >
-    {#snippet actions()}
-      <button class="cta" onclick={syncNow} disabled={syncing}>
-        {syncing ? 'Syncing…' : 'Sync now'}
-      </button>
-    {/snippet}
-  </PageHeader>
+  {#snippet head()}
+    <PageHeader
+      kicker="Health"
+      title="Connections & Sync"
+      sub="Manage Whoop and Apple Health pipelines. Backfill ranges or trigger an on-demand sync."
+    >
+      {#snippet actions()}
+        <button class="cta" onclick={syncNow} disabled={syncing}>
+          {syncing ? 'Syncing…' : 'Sync now'}
+        </button>
+      {/snippet}
+    </PageHeader>
+  {/snippet}
 
   {#if data.justConnected}
     <div class="banner banner-success">Connected <strong>{data.justConnected}</strong> successfully.</div>

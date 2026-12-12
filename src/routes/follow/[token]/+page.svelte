@@ -44,7 +44,9 @@
 <!-- A live map view: a WORKBENCH (decision 1). Public by token, so there is
      no "one level up" to offer a reader with no account. -->
 <PageFrame type="workbench" path="/follow" navBack={false} footer={['strangeramblings.com/follow', 'Live while the walk lasts']}>
-  <TitleBand kicker="Live" title={[`${data.name} is on ${data.routeName}`]} strap="{seen}. This page updates itself and stops working when the walk ends." {summary} />
+  {#snippet head()}
+    <TitleBand kicker="Live" title={[`${data.name} is on ${data.routeName}`]} strap="{seen}. This page updates itself and stops working when the walk ends." {summary} />
+  {/snippet}
 
   <section class="band tight">
     <div class="inner">

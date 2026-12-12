@@ -101,16 +101,18 @@
 </script>
 
 <PageWrap>
-  <PageHeader
-    kicker="AI Config"
-    title="API Keys"
-    sub="One place to update OpenRouter, ElevenLabs, Tavily and Brave Search credentials. Use the in-page test buttons to verify before saving."
-  >
-    {#snippet actions()}
-      {#if saveMsg}<span class="save-msg">{saveMsg}</span>{/if}
-      <button class="cta" onclick={saveKeys} disabled={saving}>{saving ? 'Saving…' : 'Save'}</button>
-    {/snippet}
-  </PageHeader>
+  {#snippet head()}
+    <PageHeader
+      kicker="AI Config"
+      title="API Keys"
+      sub="One place to update OpenRouter, ElevenLabs, Tavily and Brave Search credentials. Use the in-page test buttons to verify before saving."
+    >
+      {#snippet actions()}
+        {#if saveMsg}<span class="save-msg">{saveMsg}</span>{/if}
+        <button class="cta" onclick={saveKeys} disabled={saving}>{saving ? 'Saving…' : 'Save'}</button>
+      {/snippet}
+    </PageHeader>
+  {/snippet}
 
   <!-- OpenRouter (primary LLM provider) -->
   <section class="nm-sec">

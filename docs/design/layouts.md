@@ -1,0 +1,119 @@
+# Layouts — the site's grid system
+
+Companion to `design-system.md` (decisions D1–D11). Specimen: `/design/layouts` (owner only).
+
+## The idea
+
+A page names its parts once, as **regions**:
+
+| Region | What goes in it |
+|---|---|
+| `head` | the CoverBand or TitleBand (always full width, above the grid) |
+| `tools` | filters, search, view switches, actions |
+| `summary` | the key-figure deck |
+| `nav` | contents, a list to pick from, filters, sub-pages |
+| `main` | the sections (the children) |
+| `aside` | notes, metadata, related, an inspector |
+
+A **layout** decides where the regions sit. Every layout speaks the same region names, so
+a page can wear any of them. **Changing a page's layout is one line in
+`src/lib/layout/page-layouts.ts`; the page does not change.**
+
+## The fifteen stock layouts
+
+| Layout | For | Regions (wide) | Main flow | Stacks under |
+|---|---|---|---|---|
+| `stream` | the default Report / Workbench: sections top to bottom, full bleed | one column | column | — |
+| `column` | one centred column of panels and forms (the admin default) | one column | column | — |
+| `companion` | detail pages: main + notes / metadata / related | `main │ aside` | column | 960px |
+| `index` | documents and catalogues: a rail to steer by | `nav │ main` | column | 900px |
+| `reader` | long reads: contents, text, notes | `nav │ main │ aside` | column | 1100px |
+| `dashboard` | figures first, then panels side by side | one column | tiles | — |
+| `ledger` | one big table, filters pinned above it | one column, sticky tools | column | — |
+| `master-detail` | pick from a list, see the item | `nav (1) │ main (2)` | column | 900px |
+| `workspace` | a tool filling the screen: list, canvas, inspector | `nav │ main │ aside`, full height | column | 900px |
+| `gallery` | things recognised by sight: photos, files (/drive) | `nav │ main │ aside`, small tiles | column + `media` grid | 900px |
+| `magazine` | a front page: one lead story large, two beside, the rest in thirds | one column | feature | — |
+| `board` | work moving through stages | one column | lanes (sideways) | — |
+| `timeline` | things in time order | `main │ aside` | spine | 960px |
+| `compare` | options side by side, one equal column each | one column | compare | — |
+| `story` | an explainer told in beats, head and body swapping sides | full bleed | alternate | — |
+
+A layout is regions + a **main flow** (how `main`'s sections are arranged:
+`column`, `tiles`, `feature`, `lanes`, `compare`, `spine` or `alternate`) + optional
+**token overrides** (the gallery carries small tiles and a narrower rail). A "section" for
+the flows is a direct child of `main` that is a `section`, `.band`, `.nm-sec` or
+`article`; anything else in main runs full width. Lanes and compare put every child in its own
+column, so a board's filters belong in `tools`.
+
+The area maps are data in `src/lib/layout/layouts.ts`. `resolveAreas` fits a layout to the
+regions a page has: an unused column closes up, a missing cell is taken by its neighbour,
+and a region the layout has no place for gets a full-width row. Every combination is tested
+(`layouts.test.ts`). `index` and `reader` build a **contents rail automatically** from the
+page's section heads when the page gives no `nav`.
+
+## Section styles
+
+How a section's head sits against its body. Each layout has a default; the registry can
+override it per page.
+
+- `split`: title on the left, strap on the right (the stream default).
+- `stacked`: strap under the title.
+- `side`: the head takes a left column and stays in view while the body runs on the right.
+  It suits settings and long documents, and works on the existing markup: a band's
+  `SectionHead`, or an admin panel's `.nm-sec-hd`. Settings pages use it (John, 2026-12-12).
+
+## Content grids (inside a section)
+
+Use `.sr-grid[data-kind]` instead of a page-local `grid-template-columns`:
+
+- `tiles`: as many equal cards as fit.
+- `cols`: a fixed count, set with `--cols`.
+- `split`: two unequal columns; `data-ratio` is `lead`, `side` or `even`.
+- `pairs`: label/value rows.
+- `deck`: ruled key figures.
+- `media`: square, cropped thumbnails (a gallery's items).
+
+## Re-theming centrally
+
+All proportions are tokens at the top of `src/lib/styles/sr-layouts.css`:
+
+- `--layout-rail`, `--layout-aside` and `--layout-gap`;
+- `--layout-panel-min` and `--layout-tile-min`;
+- the split ratios.
+
+Change one and every page on `<Layout>` follows. Later this block moves into SR-Infra
+`tokens.json` with the rest.
+
+## Using it
+
+```svelte
+<Layout>
+  {#snippet head()}<CoverBand … />{/snippet}
+  {#snippet tools()}…filters…{/snippet}
+  {#snippet aside()}…notes…{/snippet}
+  <section class="band">…</section>   <!-- main -->
+</Layout>
+```
+
+Most pages get `<Layout>` from their frame, so they only need a registry line:
+
+- `PageFrame`, `PageWrap` (admin) and `WelcomeFrame` take `head` / `tools` / `summary` /
+  `nav` / `aside`;
+- `HomeFrame` and `LegalPage` wrap their pages themselves.
+
+Preview without editing: `?layout=reader&sections=side` (open to everyone; presentation only).
+
+Asking for a change: "Give /home/devices the ledger layout" means one line in
+`page-layouts.ts`.
+
+## The ratchet and the migration board
+
+`scripts/check-design-system.mjs` counts, per file and per category, the ways a page is off
+the system. Besides colour, radius, font, shadow and ch caps, it now counts **`grid`**: a
+page-local `grid-template-columns`. A single column, `subgrid` and token values don't count.
+Each category only ever goes down.
+
+`--update` lowers the floor and also writes `src/lib/design/system-report.json`. That file
+feeds **/admin/estate/design-system**: the numbers, the plan in order, and the next files to
+take at each step.

@@ -47,11 +47,13 @@
 <!-- No in-page crumb: the top bar's back cell is the way up now, and unlike a
      hand-written link it carries the ?token= an admin session is holding. -->
 <PageWrap>
-  <PageHeader
-    kicker="Connections"
-    title="WhatsApp"
-    sub="Pair the site's WhatsApp bridge with a phone. The pairing code rotates every few seconds; this page keeps up."
-  />
+  {#snippet head()}
+    <PageHeader
+      kicker="Connections"
+      title="WhatsApp"
+      sub="Pair the site's WhatsApp bridge with a phone. The pairing code rotates every few seconds; this page keeps up."
+    />
+  {/snippet}
 
   <section class="nm-sec wa">
     <p class="status">

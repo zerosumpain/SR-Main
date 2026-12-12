@@ -208,12 +208,14 @@
     `${data.tiers.length} research depths`,
   ]}
 >
-  <TitleBand
-    kicker="jkai · source-aware enquiry"
-    title={['Ask wider.', 'Know what holds.']}
-    strap="Fast answers through full investigations, with traceable sources, extracted facts and deliberate challenge."
-    summary={summaryTiles}
-  />
+  {#snippet head()}
+    <TitleBand
+      kicker="jkai · source-aware enquiry"
+      title={['Ask wider.', 'Know what holds.']}
+      strap="Fast answers through full investigations, with traceable sources, extracted facts and deliberate challenge."
+      summary={summaryTiles}
+    />
+  {/snippet}
 
   <section class="band commission" aria-labelledby="commission-title">
     <div class="inner">

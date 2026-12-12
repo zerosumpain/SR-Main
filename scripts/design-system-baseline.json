@@ -1,99 +1,885 @@
 {
-  "$comment": "check-design-system ratchet: off-system declarations per file. Only ever lower it (--update after a cleanup).",
-  "total": 917,
+  "$comment": "check-design-system ratchet: off-system declarations per file, per category. Only ever lower it (--update after a cleanup).",
+  "total": 1388,
+  "byCategory": {
+    "colour": 799,
+    "radius": 30,
+    "font": 61,
+    "shadow": 10,
+    "measure": 17,
+    "grid": 471
+  },
   "files": {
-    "src/lib/components/JkaiMenu.svelte": 20,
-    "src/lib/components/NavMap.svelte": 33,
-    "src/lib/components/ProseContent.svelte": 1,
-    "src/lib/components/RichEditor.svelte": 1,
-    "src/lib/components/RoomMenu.svelte": 3,
-    "src/lib/components/SiteHeader.svelte": 8,
-    "src/lib/components/blog/post-paper.css": 9,
-    "src/lib/components/blog/post-prose.css": 13,
-    "src/lib/components/builds/improvement/ImprovementControls.svelte": 1,
-    "src/lib/components/builds/improvement/ImprovementPanel.svelte": 1,
-    "src/lib/components/home/PeopleMovement.svelte": 1,
-    "src/lib/components/home/people/WatchList.svelte": 1,
-    "src/lib/components/landing/AccountSyncBanner.svelte": 9,
-    "src/lib/components/landing/HeartLine.svelte": 1,
-    "src/lib/components/landing/HeroNote.svelte": 8,
-    "src/lib/components/landing/HeroNotes.svelte": 10,
-    "src/lib/components/landing/HeroPlace.svelte": 15,
-    "src/lib/components/landing/HeroSentence.svelte": 8,
-    "src/lib/components/landing/HeroTitle.svelte": 2,
-    "src/lib/components/landing/HeroViews.svelte": 1,
-    "src/lib/components/landing/LandingHero.svelte": 1,
-    "src/lib/components/landing/ShipRhythm.svelte": 3,
-    "src/lib/components/landing/notes/DayDial.svelte": 1,
-    "src/lib/components/landing/notes/DayRuler.svelte": 6,
-    "src/lib/components/landing/notes/FairCopy.svelte": 2,
-    "src/lib/components/landing/notes/InkPulse.svelte": 2,
-    "src/lib/components/landing/notes/TallyWall.svelte": 6,
-    "src/lib/components/landing/place/PlaceCloud.svelte": 1,
-    "src/lib/components/landing/place/PlaceLabels.svelte": 9,
-    "src/lib/components/landing/place/PlacePlate.svelte": 9,
-    "src/lib/components/landing/place/PlaceSkyProps.svelte": 11,
-    "src/lib/components/landing/place/PlaceWorld.svelte": 46,
-    "src/lib/components/landing/showcase/notes/NotesShowcase.svelte": 11,
-    "src/lib/components/landing/showcase/notes/SnApp.svelte": 5,
-    "src/lib/components/landing/showcase/notes/SnBuild.svelte": 5,
-    "src/lib/components/landing/showcase/notes/SnCoda.svelte": 1,
-    "src/lib/components/landing/showcase/notes/SnDaydream.svelte": 7,
-    "src/lib/components/landing/showcase/notes/SnFair.svelte": 3,
-    "src/lib/components/landing/showcase/notes/SnFigure.svelte": 2,
-    "src/lib/components/landing/showcase/notes/SnHealth.svelte": 16,
-    "src/lib/components/landing/showcase/notes/SnNum.svelte": 1,
-    "src/lib/components/landing/showcase/notes/SnPage.svelte": 3,
-    "src/lib/components/landing/showcase/notes/SnWildmind.svelte": 2,
-    "src/lib/components/landing/showcase/notes/SnWildmindSheet.svelte": 6,
-    "src/lib/components/landing/showcase/place/CityRow.svelte": 10,
-    "src/lib/components/landing/showcase/place/Fingerpost.svelte": 10,
-    "src/lib/components/landing/showcase/place/GlassArt.svelte": 50,
-    "src/lib/components/landing/showcase/place/GlassModel.svelte": 12,
-    "src/lib/components/landing/showcase/place/HouseArt.svelte": 29,
-    "src/lib/components/landing/showcase/place/ObservatoryArt.svelte": 32,
-    "src/lib/components/landing/showcase/place/PlaceScene.svelte": 15,
-    "src/lib/components/landing/showcase/place/PlaceShowcase.svelte": 4,
-    "src/lib/components/landing/showcase/place/PlaceTags.svelte": 14,
-    "src/lib/components/landing/showcase/place/WalkArt.svelte": 34,
-    "src/lib/components/landing/showcase/place/WorksArt.svelte": 40,
-    "src/lib/components/landing/showcase/sentence/Chapter.svelte": 17,
-    "src/lib/components/landing/showcase/sentence/Coda.svelte": 5,
-    "src/lib/components/landing/showcase/sentence/Footnote.svelte": 3,
-    "src/lib/components/landing/showcase/sentence/Prose.svelte": 2,
-    "src/lib/components/landing/showcase/sentence/SentenceShowcase.svelte": 3,
-    "src/lib/components/landing/showcase/sentence/SsWildmind.svelte": 8,
-    "src/lib/components/landing/showcase/sentence/Visual.svelte": 13,
-    "src/lib/components/notes-paper/DateStamp.svelte": 1,
-    "src/lib/components/notes-paper/EndMark.svelte": 1,
-    "src/lib/components/notes-paper/Tally.svelte": 1,
-    "src/lib/components/notes-paper/notes-paper.css": 30,
-    "src/lib/components/projects/ViewSwitch.svelte": 1,
-    "src/lib/components/projects/notes/NotesProjects.svelte": 10,
-    "src/lib/components/projects/notes/PnCard.svelte": 18,
-    "src/lib/components/projects/notes/PnContents.svelte": 3,
-    "src/lib/components/projects/notes/PnCover.svelte": 8,
-    "src/lib/components/projects/place/PlaceProjects.svelte": 38,
-    "src/lib/components/projects/place/PpBuilding.svelte": 30,
-    "src/lib/components/projects/place/PpPlot.svelte": 33,
-    "src/lib/components/projects/place/PpQuarter.svelte": 26,
-    "src/lib/components/projects/place/PpStreet.svelte": 32,
-    "src/lib/components/projects/sentence/SentenceProjects.svelte": 2,
-    "src/lib/components/projects/sentence/SpBand.svelte": 10,
-    "src/lib/components/projects/sentence/SpChapter.svelte": 6,
-    "src/lib/components/projects/sentence/SpEntry.svelte": 7,
-    "src/lib/components/releases/hub/ReleaseMasthead.svelte": 1,
-    "src/lib/components/tv/TvApp.svelte": 8,
-    "src/lib/components/tv/TvLink.svelte": 1,
-    "src/lib/components/tv/TvStage.svelte": 25,
-    "src/lib/styles/reading.css": 3,
-    "src/routes/+page.svelte": 9,
-    "src/routes/home/people/patterns/+page.svelte": 1,
-    "src/routes/jkai/codegraph/serves/+page.svelte": 1,
-    "src/routes/jkai/run/+page@.svelte": 1,
-    "src/routes/projects/engine-room/+page.svelte": 1,
-    "src/routes/projects/engine-room/components/art/daydream/HitRing.svelte": 1,
-    "src/routes/projects/engine-room/components/viz/Stat.svelte": 1,
-    "src/routes/projects/engine-room/daydream/questions/+page.svelte": 1
+    "src/lib/components/JkaiMenu.svelte": {
+      "colour": 19,
+      "shadow": 1
+    },
+    "src/lib/components/NavMap.svelte": {
+      "colour": 32,
+      "shadow": 1,
+      "grid": 3
+    },
+    "src/lib/components/ProseContent.svelte": {
+      "font": 1
+    },
+    "src/lib/components/RichEditor.svelte": {
+      "font": 1
+    },
+    "src/lib/components/RoomMenu.svelte": {
+      "colour": 3
+    },
+    "src/lib/components/SiteHeader.svelte": {
+      "colour": 8
+    },
+    "src/lib/components/admin/AccessEditor.svelte": {
+      "grid": 2
+    },
+    "src/lib/components/admin/ArchitectureMap.svelte": {
+      "grid": 1
+    },
+    "src/lib/components/admin/DependencyStatusPanel.svelte": {
+      "grid": 4
+    },
+    "src/lib/components/admin/GrantEditor.svelte": {
+      "grid": 1
+    },
+    "src/lib/components/admin/HeroBackgroundControls.svelte": {
+      "grid": 1
+    },
+    "src/lib/components/admin/HeroSourcePicker.svelte": {
+      "grid": 1
+    },
+    "src/lib/components/admin/HostStatusStrip.svelte": {
+      "grid": 4
+    },
+    "src/lib/components/blog/ImageStudio.svelte": {
+      "grid": 2
+    },
+    "src/lib/components/blog/MediaLibrary.svelte": {
+      "grid": 1
+    },
+    "src/lib/components/blog/PostStatsCard.svelte": {
+      "grid": 1
+    },
+    "src/lib/components/blog/post-paper.css": {
+      "colour": 8,
+      "font": 1
+    },
+    "src/lib/components/blog/post-prose.css": {
+      "colour": 2,
+      "font": 6,
+      "shadow": 5,
+      "grid": 1
+    },
+    "src/lib/components/builds/DevelopmentBuildProgress.svelte": {
+      "grid": 3
+    },
+    "src/lib/components/builds/DevelopmentCodeContext.svelte": {
+      "grid": 1
+    },
+    "src/lib/components/builds/DevelopmentPreview.svelte": {
+      "grid": 1
+    },
+    "src/lib/components/builds/DevelopmentWorkspace.svelte": {
+      "grid": 3
+    },
+    "src/lib/components/builds/backlog/BacklogEditor.svelte": {
+      "grid": 16
+    },
+    "src/lib/components/builds/backlog/BurndownChart.svelte": {
+      "grid": 1
+    },
+    "src/lib/components/builds/backlog/EpicDrill.svelte": {
+      "grid": 1
+    },
+    "src/lib/components/builds/backlog/QueueBoard.svelte": {
+      "grid": 2
+    },
+    "src/lib/components/builds/backlog/ReviewLane.svelte": {
+      "grid": 1
+    },
+    "src/lib/components/builds/improvement/ImprovementControls.svelte": {
+      "measure": 1
+    },
+    "src/lib/components/builds/improvement/ImprovementPanel.svelte": {
+      "measure": 1,
+      "grid": 7
+    },
+    "src/lib/components/builds/improvement/LoopScoreboard.svelte": {
+      "grid": 1
+    },
+    "src/lib/components/builds/improvement/NightTimeline.svelte": {
+      "grid": 2
+    },
+    "src/lib/components/home/PeopleMovement.svelte": {
+      "radius": 1,
+      "grid": 6
+    },
+    "src/lib/components/home/YourDay.svelte": {
+      "grid": 2
+    },
+    "src/lib/components/home/people/ComingUp.svelte": {
+      "grid": 2
+    },
+    "src/lib/components/home/people/KpiStrip.svelte": {
+      "grid": 1
+    },
+    "src/lib/components/home/people/NowBoard.svelte": {
+      "grid": 3
+    },
+    "src/lib/components/home/people/PatternHabits.svelte": {
+      "grid": 1
+    },
+    "src/lib/components/home/people/PatternPlaces.svelte": {
+      "grid": 1
+    },
+    "src/lib/components/home/people/PatternSteps.svelte": {
+      "grid": 5
+    },
+    "src/lib/components/home/people/PatternStepsCompare.svelte": {
+      "grid": 2
+    },
+    "src/lib/components/home/people/PatternTimeOfDay.svelte": {
+      "grid": 1
+    },
+    "src/lib/components/home/people/RoutineStrips.svelte": {
+      "grid": 3
+    },
+    "src/lib/components/home/people/TodayAhead.svelte": {
+      "grid": 2
+    },
+    "src/lib/components/home/people/WatchList.svelte": {
+      "radius": 1,
+      "grid": 1
+    },
+    "src/lib/components/jkai/ActivityOnboardingStepper.svelte": {
+      "grid": 2
+    },
+    "src/lib/components/jkai/JkaiTabBar.svelte": {
+      "grid": 1
+    },
+    "src/lib/components/jkai/daydream/BriefingFactors.svelte": {
+      "grid": 2
+    },
+    "src/lib/components/jkai/daydream/BriefingPanel.svelte": {
+      "grid": 3
+    },
+    "src/lib/components/jkai/daydream/Sparkline.svelte": {
+      "grid": 1
+    },
+    "src/lib/components/jkai/daydream/flow/FollowThrough.svelte": {
+      "grid": 1
+    },
+    "src/lib/components/jkai/daydream/flow/HowItWorks.svelte": {
+      "grid": 2
+    },
+    "src/lib/components/jkai/daydream/flow/OpportunityCard.svelte": {
+      "grid": 1
+    },
+    "src/lib/components/jkai/daydream/flow/SignOff.svelte": {
+      "grid": 3
+    },
+    "src/lib/components/jkai/daydream/hub/DaydreamShell.svelte": {
+      "grid": 1
+    },
+    "src/lib/components/jkai/daydream/hub/FactList.svelte": {
+      "grid": 2
+    },
+    "src/lib/components/jkai/daydream/hub/RollupGrid.svelte": {
+      "grid": 1
+    },
+    "src/lib/components/jkai/daydream/hub/StatDeck.svelte": {
+      "grid": 1
+    },
+    "src/lib/components/landing/AccountSyncBanner.svelte": {
+      "colour": 7,
+      "shadow": 2
+    },
+    "src/lib/components/landing/HeartLine.svelte": {
+      "colour": 1
+    },
+    "src/lib/components/landing/HeroNote.svelte": {
+      "colour": 8,
+      "grid": 4
+    },
+    "src/lib/components/landing/HeroNotes.svelte": {
+      "colour": 5,
+      "radius": 2,
+      "font": 3,
+      "grid": 5
+    },
+    "src/lib/components/landing/HeroPlace.svelte": {
+      "colour": 15
+    },
+    "src/lib/components/landing/HeroSentence.svelte": {
+      "colour": 6,
+      "radius": 1,
+      "font": 1,
+      "grid": 1
+    },
+    "src/lib/components/landing/HeroTitle.svelte": {
+      "colour": 2
+    },
+    "src/lib/components/landing/HeroViews.svelte": {
+      "radius": 1
+    },
+    "src/lib/components/landing/LandingHero.svelte": {
+      "measure": 1
+    },
+    "src/lib/components/landing/ShipRhythm.svelte": {
+      "colour": 3,
+      "grid": 3
+    },
+    "src/lib/components/landing/notes/DayDial.svelte": {
+      "font": 1
+    },
+    "src/lib/components/landing/notes/DayRuler.svelte": {
+      "colour": 4,
+      "font": 2
+    },
+    "src/lib/components/landing/notes/FairCopy.svelte": {
+      "colour": 2,
+      "grid": 3
+    },
+    "src/lib/components/landing/notes/InkPulse.svelte": {
+      "colour": 2
+    },
+    "src/lib/components/landing/notes/NotesFoot.svelte": {
+      "grid": 1
+    },
+    "src/lib/components/landing/notes/TallyWall.svelte": {
+      "colour": 4,
+      "radius": 1,
+      "font": 1,
+      "grid": 1
+    },
+    "src/lib/components/landing/place/PlaceCloud.svelte": {
+      "radius": 1
+    },
+    "src/lib/components/landing/place/PlaceLabels.svelte": {
+      "colour": 9
+    },
+    "src/lib/components/landing/place/PlacePlate.svelte": {
+      "colour": 8,
+      "font": 1
+    },
+    "src/lib/components/landing/place/PlaceSkyProps.svelte": {
+      "colour": 11
+    },
+    "src/lib/components/landing/place/PlaceWorld.svelte": {
+      "colour": 45,
+      "radius": 1
+    },
+    "src/lib/components/landing/showcase/notes/NotesShowcase.svelte": {
+      "colour": 8,
+      "radius": 1,
+      "font": 1,
+      "measure": 1
+    },
+    "src/lib/components/landing/showcase/notes/SnApp.svelte": {
+      "colour": 3,
+      "font": 1,
+      "measure": 1,
+      "grid": 4
+    },
+    "src/lib/components/landing/showcase/notes/SnBuild.svelte": {
+      "colour": 2,
+      "font": 2,
+      "measure": 1,
+      "grid": 2
+    },
+    "src/lib/components/landing/showcase/notes/SnCoda.svelte": {
+      "radius": 1,
+      "grid": 2
+    },
+    "src/lib/components/landing/showcase/notes/SnDaydream.svelte": {
+      "colour": 4,
+      "font": 2,
+      "measure": 1,
+      "grid": 4
+    },
+    "src/lib/components/landing/showcase/notes/SnFair.svelte": {
+      "colour": 3,
+      "grid": 1
+    },
+    "src/lib/components/landing/showcase/notes/SnFigure.svelte": {
+      "colour": 1,
+      "font": 1
+    },
+    "src/lib/components/landing/showcase/notes/SnHealth.svelte": {
+      "colour": 12,
+      "radius": 1,
+      "font": 2,
+      "measure": 1,
+      "grid": 3
+    },
+    "src/lib/components/landing/showcase/notes/SnNum.svelte": {
+      "font": 1
+    },
+    "src/lib/components/landing/showcase/notes/SnPage.svelte": {
+      "colour": 2,
+      "measure": 1,
+      "grid": 1
+    },
+    "src/lib/components/landing/showcase/notes/SnWildmind.svelte": {
+      "font": 1,
+      "measure": 1,
+      "grid": 1
+    },
+    "src/lib/components/landing/showcase/notes/SnWildmindSheet.svelte": {
+      "radius": 1,
+      "font": 3,
+      "shadow": 1,
+      "measure": 1
+    },
+    "src/lib/components/landing/showcase/place/CityRow.svelte": {
+      "colour": 10
+    },
+    "src/lib/components/landing/showcase/place/Fingerpost.svelte": {
+      "colour": 10,
+      "grid": 1
+    },
+    "src/lib/components/landing/showcase/place/GlassArt.svelte": {
+      "colour": 49,
+      "font": 1
+    },
+    "src/lib/components/landing/showcase/place/GlassModel.svelte": {
+      "colour": 12
+    },
+    "src/lib/components/landing/showcase/place/HouseArt.svelte": {
+      "colour": 29
+    },
+    "src/lib/components/landing/showcase/place/ObservatoryArt.svelte": {
+      "colour": 32
+    },
+    "src/lib/components/landing/showcase/place/PlaceScene.svelte": {
+      "colour": 14,
+      "font": 1,
+      "grid": 2
+    },
+    "src/lib/components/landing/showcase/place/PlaceShowcase.svelte": {
+      "colour": 4
+    },
+    "src/lib/components/landing/showcase/place/PlaceTags.svelte": {
+      "colour": 13,
+      "radius": 1,
+      "grid": 1
+    },
+    "src/lib/components/landing/showcase/place/WalkArt.svelte": {
+      "colour": 34
+    },
+    "src/lib/components/landing/showcase/place/WorksArt.svelte": {
+      "colour": 40
+    },
+    "src/lib/components/landing/showcase/sentence/Chapter.svelte": {
+      "colour": 14,
+      "radius": 1,
+      "font": 2,
+      "grid": 1
+    },
+    "src/lib/components/landing/showcase/sentence/Coda.svelte": {
+      "colour": 3,
+      "font": 2,
+      "grid": 1
+    },
+    "src/lib/components/landing/showcase/sentence/Footnote.svelte": {
+      "colour": 3,
+      "grid": 1
+    },
+    "src/lib/components/landing/showcase/sentence/Prose.svelte": {
+      "colour": 1,
+      "radius": 1
+    },
+    "src/lib/components/landing/showcase/sentence/SentenceShowcase.svelte": {
+      "colour": 2,
+      "font": 1,
+      "grid": 1
+    },
+    "src/lib/components/landing/showcase/sentence/SsWildmind.svelte": {
+      "colour": 6,
+      "radius": 1,
+      "font": 1,
+      "grid": 1
+    },
+    "src/lib/components/landing/showcase/sentence/Visual.svelte": {
+      "colour": 12,
+      "font": 1,
+      "grid": 5
+    },
+    "src/lib/components/notes-paper/DateStamp.svelte": {
+      "colour": 1
+    },
+    "src/lib/components/notes-paper/EndMark.svelte": {
+      "colour": 1
+    },
+    "src/lib/components/notes-paper/Tally.svelte": {
+      "colour": 1
+    },
+    "src/lib/components/notes-paper/notes-paper.css": {
+      "colour": 29,
+      "font": 1
+    },
+    "src/lib/components/projects/ViewSwitch.svelte": {
+      "radius": 1
+    },
+    "src/lib/components/projects/notes/NotesProjects.svelte": {
+      "colour": 9,
+      "font": 1,
+      "grid": 2
+    },
+    "src/lib/components/projects/notes/PnCard.svelte": {
+      "colour": 17,
+      "font": 1
+    },
+    "src/lib/components/projects/notes/PnContents.svelte": {
+      "colour": 1,
+      "radius": 1,
+      "font": 1,
+      "grid": 2
+    },
+    "src/lib/components/projects/notes/PnCover.svelte": {
+      "colour": 5,
+      "radius": 1,
+      "font": 2,
+      "grid": 4
+    },
+    "src/lib/components/projects/place/PlaceProjects.svelte": {
+      "colour": 36,
+      "font": 2,
+      "grid": 6
+    },
+    "src/lib/components/projects/place/PpBuilding.svelte": {
+      "colour": 30
+    },
+    "src/lib/components/projects/place/PpPlot.svelte": {
+      "colour": 33
+    },
+    "src/lib/components/projects/place/PpQuarter.svelte": {
+      "colour": 25,
+      "font": 1,
+      "grid": 2
+    },
+    "src/lib/components/projects/place/PpStreet.svelte": {
+      "colour": 31,
+      "radius": 1
+    },
+    "src/lib/components/projects/sentence/SentenceProjects.svelte": {
+      "colour": 1,
+      "font": 1
+    },
+    "src/lib/components/projects/sentence/SpBand.svelte": {
+      "colour": 6,
+      "radius": 2,
+      "font": 2,
+      "grid": 3
+    },
+    "src/lib/components/projects/sentence/SpChapter.svelte": {
+      "colour": 3,
+      "font": 3,
+      "grid": 1
+    },
+    "src/lib/components/projects/sentence/SpEntry.svelte": {
+      "colour": 3,
+      "radius": 1,
+      "font": 3,
+      "grid": 1
+    },
+    "src/lib/components/rambler/DriveReadout.svelte": {
+      "grid": 2
+    },
+    "src/lib/components/rambler/RamblerGallery.svelte": {
+      "grid": 1
+    },
+    "src/lib/components/rambler/RamblerSim.svelte": {
+      "grid": 2
+    },
+    "src/lib/components/releases/hub/CapabilityRecord.svelte": {
+      "grid": 1
+    },
+    "src/lib/components/releases/hub/FeatureLedger.svelte": {
+      "grid": 4
+    },
+    "src/lib/components/releases/hub/ReleaseCadence.svelte": {
+      "grid": 2
+    },
+    "src/lib/components/releases/hub/ReleaseMasthead.svelte": {
+      "measure": 1,
+      "grid": 1
+    },
+    "src/lib/components/releases/hub/SpendBand.svelte": {
+      "grid": 7
+    },
+    "src/lib/components/releases/hub/VersionLog.svelte": {
+      "grid": 3
+    },
+    "src/lib/components/releases/hub/WorkGroupHeader.svelte": {
+      "grid": 3
+    },
+    "src/lib/components/research/ReportPanels.svelte": {
+      "grid": 1
+    },
+    "src/lib/components/research/RunSpend.svelte": {
+      "grid": 1
+    },
+    "src/lib/components/research/SourceMix.svelte": {
+      "grid": 2
+    },
+    "src/lib/components/research/SourceTable.svelte": {
+      "grid": 2
+    },
+    "src/lib/components/research/StatTiles.svelte": {
+      "grid": 1
+    },
+    "src/lib/components/sr/CoverBand.svelte": {
+      "grid": 1
+    },
+    "src/lib/components/sr/SectionHead.svelte": {
+      "grid": 1
+    },
+    "src/lib/components/sr/StatDeck.svelte": {
+      "grid": 1
+    },
+    "src/lib/components/sr/TitleBand.svelte": {
+      "grid": 1
+    },
+    "src/lib/components/trips/DayCards.svelte": {
+      "grid": 2
+    },
+    "src/lib/components/trips/IdeaTray.svelte": {
+      "grid": 1
+    },
+    "src/lib/components/trips/StageBand.svelte": {
+      "grid": 3
+    },
+    "src/lib/components/trips/TripDetails.svelte": {
+      "grid": 5
+    },
+    "src/lib/components/trips/decisions/CompareView.svelte": {
+      "grid": 2
+    },
+    "src/lib/components/trips/decisions/ProposalCard.svelte": {
+      "grid": 1
+    },
+    "src/lib/components/trips/decisions/ProposalGroup.svelte": {
+      "grid": 1
+    },
+    "src/lib/components/trips/start/GuidedStart.svelte": {
+      "grid": 2
+    },
+    "src/lib/components/tv/TvApp.svelte": {
+      "colour": 4,
+      "radius": 4,
+      "grid": 2
+    },
+    "src/lib/components/tv/TvLink.svelte": {
+      "radius": 1
+    },
+    "src/lib/components/tv/TvStage.svelte": {
+      "colour": 25
+    },
+    "src/lib/styles/reading.css": {
+      "colour": 3
+    },
+    "src/routes/+page.svelte": {
+      "colour": 7,
+      "font": 2
+    },
+    "src/routes/admin/+page.svelte": {
+      "grid": 1
+    },
+    "src/routes/admin/access/+page.svelte": {
+      "grid": 2
+    },
+    "src/routes/admin/access/security/+page.svelte": {
+      "grid": 1
+    },
+    "src/routes/admin/access/shares/+page.svelte": {
+      "grid": 2
+    },
+    "src/routes/admin/admin.css": {
+      "grid": 2
+    },
+    "src/routes/admin/ai/apis/+page.svelte": {
+      "grid": 7
+    },
+    "src/routes/admin/ai/datastore/+page.svelte": {
+      "grid": 2
+    },
+    "src/routes/admin/ai/datastore/[slug]/+page.svelte": {
+      "grid": 2
+    },
+    "src/routes/admin/ai/model-routing/+page.svelte": {
+      "grid": 1
+    },
+    "src/routes/admin/ai/tools/+page.svelte": {
+      "grid": 1
+    },
+    "src/routes/admin/connections/+page.svelte": {
+      "grid": 2
+    },
+    "src/routes/admin/connections/catalog/+page.svelte": {
+      "grid": 3
+    },
+    "src/routes/admin/connections/credentials/+page.svelte": {
+      "grid": 1
+    },
+    "src/routes/admin/connections/gmail/+page.svelte": {
+      "grid": 1
+    },
+    "src/routes/admin/content/blog/+page.svelte": {
+      "grid": 2
+    },
+    "src/routes/admin/content/blog/[id]/+page.svelte": {
+      "grid": 1
+    },
+    "src/routes/admin/content/quiz-packs/+page.svelte": {
+      "grid": 1
+    },
+    "src/routes/admin/content/quiz-packs/[id]/+page.svelte": {
+      "grid": 3
+    },
+    "src/routes/admin/estate/+page.svelte": {
+      "grid": 1
+    },
+    "src/routes/admin/ops/advisories/+page.svelte": {
+      "grid": 1
+    },
+    "src/routes/admin/ops/live/+page.svelte": {
+      "grid": 7
+    },
+    "src/routes/admin/ops/tavily/+page.svelte": {
+      "grid": 2
+    },
+    "src/routes/admin/ops/tool-usage/+page.svelte": {
+      "grid": 1
+    },
+    "src/routes/blog/+page.svelte": {
+      "grid": 1
+    },
+    "src/routes/design/+page.svelte": {
+      "grid": 3
+    },
+    "src/routes/design/layouts/+page.svelte": {
+      "grid": 1
+    },
+    "src/routes/home/backlog/+page.svelte": {
+      "grid": 2
+    },
+    "src/routes/home/people/+page.svelte": {
+      "grid": 1
+    },
+    "src/routes/home/people/forecast/+page.svelte": {
+      "grid": 2
+    },
+    "src/routes/home/people/patterns/+page.svelte": {
+      "radius": 1,
+      "grid": 4
+    },
+    "src/routes/home/people/places/+page.svelte": {
+      "grid": 3
+    },
+    "src/routes/home/wishlist/+page.svelte": {
+      "grid": 1
+    },
+    "src/routes/jkai/activity/+page.svelte": {
+      "grid": 2
+    },
+    "src/routes/jkai/activity/[id]/+page.svelte": {
+      "grid": 2
+    },
+    "src/routes/jkai/codegraph/+page.svelte": {
+      "grid": 1
+    },
+    "src/routes/jkai/codegraph/serves/+page.svelte": {
+      "measure": 1
+    },
+    "src/routes/jkai/daydreams/+page.svelte": {
+      "grid": 1
+    },
+    "src/routes/jkai/daydreams/impact/+page.svelte": {
+      "grid": 6
+    },
+    "src/routes/jkai/daydreams/mail/+page.svelte": {
+      "grid": 2
+    },
+    "src/routes/jkai/daydreams/solutions/+page.svelte": {
+      "grid": 2
+    },
+    "src/routes/jkai/develop/+page.svelte": {
+      "grid": 4
+    },
+    "src/routes/jkai/develop/doctor/+page.svelte": {
+      "grid": 3
+    },
+    "src/routes/jkai/develop/improvement/+page.svelte": {
+      "grid": 1
+    },
+    "src/routes/jkai/notes/+page.svelte": {
+      "grid": 5
+    },
+    "src/routes/jkai/run/+page@.svelte": {
+      "colour": 1
+    },
+    "src/routes/jkai/settings/data-access/+page.svelte": {
+      "grid": 2
+    },
+    "src/routes/jkai/sources/+page.svelte": {
+      "grid": 9
+    },
+    "src/routes/jkai/sources/connections/[id]/+page.svelte": {
+      "grid": 7
+    },
+    "src/routes/jkai/sources/onboard/+page.svelte": {
+      "grid": 6
+    },
+    "src/routes/news/+page.svelte": {
+      "grid": 5
+    },
+    "src/routes/news/[source]/[id]/+page.svelte": {
+      "grid": 4
+    },
+    "src/routes/projects/engine-room/+layout.svelte": {
+      "grid": 2
+    },
+    "src/routes/projects/engine-room/+page.svelte": {
+      "measure": 1,
+      "grid": 5
+    },
+    "src/routes/projects/engine-room/app/+page.svelte": {
+      "grid": 2
+    },
+    "src/routes/projects/engine-room/app/api/+page.svelte": {
+      "grid": 5
+    },
+    "src/routes/projects/engine-room/app/privacy/+page.svelte": {
+      "grid": 3
+    },
+    "src/routes/projects/engine-room/app/surfaces/+page.svelte": {
+      "grid": 4
+    },
+    "src/routes/projects/engine-room/build/+page.svelte": {
+      "grid": 1
+    },
+    "src/routes/projects/engine-room/build/backlog/+page.svelte": {
+      "grid": 2
+    },
+    "src/routes/projects/engine-room/build/codegraph/+page.svelte": {
+      "grid": 2
+    },
+    "src/routes/projects/engine-room/build/develop/+page.svelte": {
+      "grid": 5
+    },
+    "src/routes/projects/engine-room/build/verify/+page.svelte": {
+      "grid": 3
+    },
+    "src/routes/projects/engine-room/components/OnTheSite.svelte": {
+      "grid": 1
+    },
+    "src/routes/projects/engine-room/components/PageFoot.svelte": {
+      "grid": 1
+    },
+    "src/routes/projects/engine-room/components/PartHub.svelte": {
+      "grid": 3
+    },
+    "src/routes/projects/engine-room/components/SectionNav.svelte": {
+      "grid": 1
+    },
+    "src/routes/projects/engine-room/components/art/LoopStory.svelte": {
+      "grid": 1
+    },
+    "src/routes/projects/engine-room/components/art/app/Doorway.svelte": {
+      "grid": 1
+    },
+    "src/routes/projects/engine-room/components/art/app/PermissionPrompt.svelte": {
+      "grid": 1
+    },
+    "src/routes/projects/engine-room/components/art/build/AssemblyLine.svelte": {
+      "grid": 1
+    },
+    "src/routes/projects/engine-room/components/art/build/HeartbeatClock.svelte": {
+      "grid": 2
+    },
+    "src/routes/projects/engine-room/components/art/build/IdeaRivers.svelte": {
+      "grid": 2
+    },
+    "src/routes/projects/engine-room/components/art/build/MemoryGraph.svelte": {
+      "grid": 1
+    },
+    "src/routes/projects/engine-room/components/art/build/NightShift.svelte": {
+      "grid": 2
+    },
+    "src/routes/projects/engine-room/components/art/build/ProofChain.svelte": {
+      "grid": 2
+    },
+    "src/routes/projects/engine-room/components/art/build/ReleaseTrack.svelte": {
+      "grid": 1
+    },
+    "src/routes/projects/engine-room/components/art/daydream/HitRing.svelte": {
+      "measure": 1
+    },
+    "src/routes/projects/engine-room/components/art/daydream/ImpactFunnel.svelte": {
+      "grid": 3
+    },
+    "src/routes/projects/engine-room/components/art/daydream/NoteJourney.svelte": {
+      "grid": 2
+    },
+    "src/routes/projects/engine-room/components/art/daydream/PipMeter.svelte": {
+      "grid": 1
+    },
+    "src/routes/projects/engine-room/components/art/daydream/ThoughtClock.svelte": {
+      "grid": 2
+    },
+    "src/routes/projects/engine-room/components/art/daydream/TwoRooms.svelte": {
+      "grid": 1
+    },
+    "src/routes/projects/engine-room/components/art/daydream/WeekColumns.svelte": {
+      "grid": 1
+    },
+    "src/routes/projects/engine-room/components/viz/Bars.svelte": {
+      "grid": 1
+    },
+    "src/routes/projects/engine-room/components/viz/Funnel.svelte": {
+      "grid": 1
+    },
+    "src/routes/projects/engine-room/components/viz/StackBar.svelte": {
+      "grid": 1
+    },
+    "src/routes/projects/engine-room/components/viz/Stat.svelte": {
+      "measure": 1
+    },
+    "src/routes/projects/engine-room/components/viz/Steps.svelte": {
+      "grid": 1
+    },
+    "src/routes/projects/engine-room/daydream/+page.svelte": {
+      "grid": 2
+    },
+    "src/routes/projects/engine-room/daydream/impact/+page.svelte": {
+      "grid": 3
+    },
+    "src/routes/projects/engine-room/daydream/inbox/+page.svelte": {
+      "grid": 6
+    },
+    "src/routes/projects/engine-room/daydream/questions/+page.svelte": {
+      "measure": 1,
+      "grid": 6
+    },
+    "src/routes/releases/pulls/+page.svelte": {
+      "grid": 2
+    },
+    "src/routes/research/+page.svelte": {
+      "grid": 7
+    },
+    "src/routes/research/[id]/+page.svelte": {
+      "grid": 1
+    },
+    "src/routes/trips/+page.svelte": {
+      "grid": 1
+    },
+    "src/routes/trips/[id]/+page.svelte": {
+      "grid": 6
+    },
+    "src/routes/trips/[id]/places/+page.svelte": {
+      "grid": 3
+    }
   }
 }

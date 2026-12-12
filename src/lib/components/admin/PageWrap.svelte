@@ -1,51 +1,48 @@
 <script lang="ts">
-  // The admin page body. A three-column grid so the workbench opener
-  // (PageHeader → TitleBand) can run full-bleed while everything else keeps
-  // the page's measure — no 100vw arithmetic, so no sideways scroll when the
-  // window has a scrollbar. `--admin-measure` is read by PageHeader to line the
-  // band's copy up with the content below it.
+  // The admin page body: a <Layout> (the site's grid system, $lib/layout) whose
+  // default here is `column` — one centred column of panels. The page's
+  // PageHeader goes in `head` so its ink band runs full width; filters can go
+  // in `tools`, a list in `nav`, notes in `aside`. Which layout a page wears
+  // is set in $lib/layout/page-layouts.ts, not here.
+  //
+  // `width` is kept so existing callers compile; since decision 11 every
+  // admin page fills the page measure.
+  import type { Snippet } from 'svelte';
+  import Layout from '$lib/components/sr/Layout.svelte';
+
   let {
     children,
-    width = 'standard',
+    head,
+    tools,
+    summary,
+    nav,
+    aside,
+    width: _width = 'standard',
   }: {
-    children: import('svelte').Snippet;
+    children: Snippet;
+    head?: Snippet;
+    tools?: Snippet;
+    summary?: Snippet;
+    nav?: Snippet;
+    aside?: Snippet;
     width?: 'standard' | 'wide' | 'full';
   } = $props();
 </script>
 
-<div class="page-wrap" data-width={width}>
-  {@render children()}
+<div class="page-wrap">
+  <Layout fallback="column" {head} {tools} {summary} {nav} {aside}>
+    {@render children()}
+  </Layout>
 </div>
 
 <style>
   .page-wrap {
-    /* Decision 11: admin pages fill the site's page width; 'standard' and
-       'wide' are kept as names for callers but no longer narrow the page. */
-    --admin-measure: var(--page-max);
-    display: grid;
-    grid-template-columns:
-      [full-start] minmax(var(--gutter), 1fr)
-      [content-start] minmax(0, var(--admin-measure))
-      [content-end] minmax(var(--gutter), 1fr)
-      [full-end];
-    align-content: start;
     width: 100%;
-    padding: 0 0 4rem;
     color: var(--text-primary);
     font-family: var(--font-body);
   }
-  .page-wrap[data-width='full'] {
-    --admin-measure: none;
-    grid-template-columns:
-      [full-start] var(--gutter)
-      [content-start] minmax(0, 1fr)
-      [content-end] var(--gutter)
-      [full-end];
-  }
-  .page-wrap > :global(*) {
-    grid-column: content;
-  }
-  .page-wrap > :global(.admin-opener) {
-    grid-column: full;
+  /* The opener's ink band leaves its own gap above the page's panels. */
+  .page-wrap :global(.admin-opener) {
+    margin-bottom: 0;
   }
 </style>

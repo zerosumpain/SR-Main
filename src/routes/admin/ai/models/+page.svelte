@@ -11,11 +11,13 @@
 <svelte:head><title>LLM Models — Admin</title></svelte:head>
 
 <PageWrap width="wide">
-  <PageHeader
-    kicker="AI Config"
-    title="LLM Models"
-    sub="Two providers: OpenRouter, billed per token, and Codex, billed to the ChatGPT Pro subscription via the local bridge. The site default is the one model every LLM task uses — chat, builder, research, workflow nodes, project pages. Set it and the chat alternate from the table; the best-combo score blends tool-use quality, price and token speed."
-  />
+  {#snippet head()}
+    <PageHeader
+      kicker="AI Config"
+      title="LLM Models"
+      sub="Two providers: OpenRouter, billed per token, and Codex, billed to the ChatGPT Pro subscription via the local bridge. The site default is the one model every LLM task uses — chat, builder, research, workflow nodes, project pages. Set it and the chat alternate from the table; the best-combo score blends tool-use quality, price and token speed."
+    />
+  {/snippet}
 
   <div class="model-stack">
     <OpenRouterModelBrowser
