@@ -133,11 +133,13 @@
 </script>
 
 <PageWrap width="wide">
-  <PageHeader
-    kicker="AI Config"
-    title="Tools"
-    sub="Everything the orchestrator and the workflow engine can reach for. Primitives are the general building blocks; site tools cover this site's features and connected accounts; custom tools are LLM-authored."
-  />
+  {#snippet head()}
+    <PageHeader
+      kicker="AI Config"
+      title="Tools"
+      sub="Everything the orchestrator and the workflow engine can reach for. Primitives are the general building blocks; site tools cover this site's features and connected accounts; custom tools are LLM-authored."
+    />
+  {/snippet}
 
   <div class="nm-tabs">
     <button class="nm-tab" class:active={tab === 'primitives'} onclick={() => (tab = 'primitives')}>

@@ -13,6 +13,7 @@
   import type { Snippet } from 'svelte';
   import HealthShell from '$lib/components/shell/HealthShell.svelte';
   import SrScope from './SrScope.svelte';
+  import Layout from './Layout.svelte';
   import ThemeToggle from './ThemeToggle.svelte';
   import { useSiteTheme } from '$lib/theme/site-theme.svelte';
 
@@ -26,10 +27,20 @@
     note?: string | null;
     /** Interactive control in the footer strip. */
     footerAction?: Snippet;
+    /**
+     * Regions for the grid system (`Layout`, $lib/layout). Give `head` (the
+     * CoverBand / TitleBand) and the page is laid out by the layout its route
+     * has in page-layouts.ts; the children are `main`.
+     */
+    head?: Snippet;
+    tools?: Snippet;
+    summary?: Snippet;
+    nav?: Snippet;
+    aside?: Snippet;
     children: Snippet;
   }
 
-  let { type, path, themed = true, navBack = true, footer = [], note = null, footerAction, children }: Props = $props();
+  let { type, path, themed = true, navBack = true, footer = [], note = null, footerAction, head, tools, summary, nav, aside, children }: Props = $props();
 
   const theme = useSiteTheme();
 </script>
@@ -40,6 +51,10 @@
 
 <SrScope {themed} {type} class="sr-frame">
   <HealthShell {path} unifiedNav {navBack} {footer} {note} {footerAction} navRight={themed && theme ? toggle : undefined}>
-    {@render children()}
+    {#if head}
+      <Layout {head} {tools} {summary} {nav} {aside}>{@render children()}</Layout>
+    {:else}
+      {@render children()}
+    {/if}
   </HealthShell>
 </SrScope>

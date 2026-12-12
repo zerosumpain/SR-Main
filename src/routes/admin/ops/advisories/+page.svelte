@@ -41,11 +41,13 @@
 <svelte:head><title>Security advisories — Admin</title></svelte:head>
 
 <PageWrap>
-  <PageHeader
-    kicker="Ops"
-    title="Security advisories"
-    sub="Once a week, what the estate runs is matched against the published advisories: every app's npm lockfile, and what each host's inventory says is running there (Node, Postgres, Caddy, Umami, cloudflared, Tailscale, pending OS security updates)."
-  />
+  {#snippet head()}
+    <PageHeader
+      kicker="Ops"
+      title="Security advisories"
+      sub="Once a week, what the estate runs is matched against the published advisories: every app's npm lockfile, and what each host's inventory says is running there (Node, Postgres, Caddy, Umami, cloudflared, Tailscale, pending OS security updates)."
+    />
+  {/snippet}
 
   <div class="filter-row">
     <span class="host-note">

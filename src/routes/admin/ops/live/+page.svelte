@@ -444,11 +444,13 @@
 </script>
 
 <PageWrap width="wide">
-  <PageHeader
-    kicker="Operations"
-    title="Live"
-    sub="Background activity — heartbeats, schedules, and recurring services."
-  />
+  {#snippet head()}
+    <PageHeader
+      kicker="Operations"
+      title="Live"
+      sub="Background activity — heartbeats, schedules, and recurring services."
+    />
+  {/snippet}
 
 {#if banner}
   <div class={`banner banner-${banner.kind}`}>{banner.text}</div>

@@ -417,17 +417,19 @@
 </script>
 
 <PageWrap width="wide">
-  <PageHeader
-    kicker="Datastore"
-    title={collection.name || collection.slug}
-    crumbs={[{ label: 'Datastore', href: `/admin/ai/datastore` }, { label: collection.slug }]}
-  >
-    {#snippet actions()}
-      {#if collection.isSystem}<span class="pill">system</span>{/if}
-      <span class="pill">{total} {total === 1 ? 'record' : 'records'}</span>
-      <a class="btn" href={`${collBase}/export`}>Export JSON</a>
-    {/snippet}
-  </PageHeader>
+  {#snippet head()}
+    <PageHeader
+      kicker="Datastore"
+      title={collection.name || collection.slug}
+      crumbs={[{ label: 'Datastore', href: `/admin/ai/datastore` }, { label: collection.slug }]}
+    >
+      {#snippet actions()}
+        {#if collection.isSystem}<span class="pill">system</span>{/if}
+        <span class="pill">{total} {total === 1 ? 'record' : 'records'}</span>
+        <a class="btn" href={`${collBase}/export`}>Export JSON</a>
+      {/snippet}
+    </PageHeader>
+  {/snippet}
 
   {#if collection.description}
     <p class="coll-desc">{collection.description}</p>

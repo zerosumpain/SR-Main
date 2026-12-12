@@ -24,6 +24,7 @@ export type Region = (typeof REGIONS)[number];
 
 export const LAYOUT_NAMES = [
   'stream',
+  'column',
   'companion',
   'index',
   'reader',
@@ -31,6 +32,12 @@ export const LAYOUT_NAMES = [
   'ledger',
   'master-detail',
   'workspace',
+  'gallery',
+  'magazine',
+  'board',
+  'timeline',
+  'compare',
+  'story',
 ] as const;
 export type LayoutName = (typeof LAYOUT_NAMES)[number];
 
@@ -57,9 +64,27 @@ export interface LayoutDef {
   bleed: boolean;
   /** Fill the viewport height; each region scrolls on its own. */
   fillHeight?: boolean;
-  /** `main`'s sections flow as tiles (two-up or more) rather than a column. */
-  tileSections?: boolean;
+  /** How `main`'s sections flow (see MAIN_FLOWS). */
+  flow: MainFlow;
+  /**
+   * Token overrides this layout carries, e.g. a gallery's small tiles. Set on
+   * the layout element, so they cascade to everything inside it.
+   */
+  tokens?: Record<`--${string}`, string>;
 }
+
+/**
+ * How the sections inside `main` are arranged:
+ *  - column     one under another (the default)
+ *  - tiles      side by side, wrapping, two-up or more
+ *  - feature    the first section large, the next two beside it, the rest in thirds
+ *  - lanes      one column per section, scrolling sideways (a board)
+ *  - compare    one equal column per section, in a single row, aligned
+ *  - spine      a dated line down the left, each section hung off it
+ *  - alternate  head and body swapping sides section by section
+ */
+export const MAIN_FLOWS = ['column', 'tiles', 'feature', 'lanes', 'compare', 'spine', 'alternate'] as const;
+export type MainFlow = (typeof MAIN_FLOWS)[number];
 
 export const LAYOUTS: Record<LayoutName, LayoutDef> = {
   stream: {
@@ -71,6 +96,18 @@ export const LAYOUTS: Record<LayoutName, LayoutDef> = {
     sticky: [],
     stackBelow: 0,
     bleed: true,
+    flow: 'column',
+  },
+  column: {
+    intent: 'One centred column of panels and forms, inside the page measure. The admin and tool default.',
+    suits: ['/admin/ai/keys', '/admin/connections/scraper', '/capture', '/jkai/settings/data-access'],
+    columns: ['minmax(0, 1fr)'],
+    rows: [['tools'], ['summary'], ['nav'], ['main'], ['aside']],
+    sections: 'stacked',
+    sticky: [],
+    stackBelow: 0,
+    bleed: false,
+    flow: 'column',
   },
   companion: {
     intent: 'A main column with a narrower companion beside it: notes, metadata, related, a running summary.',
@@ -85,6 +122,7 @@ export const LAYOUTS: Record<LayoutName, LayoutDef> = {
     sticky: ['aside'],
     stackBelow: 960,
     bleed: false,
+    flow: 'column',
   },
   index: {
     intent: 'A rail on the left to steer by (contents, filters, sub-pages) and the content beside it.',
@@ -100,6 +138,7 @@ export const LAYOUTS: Record<LayoutName, LayoutDef> = {
     sticky: ['nav'],
     stackBelow: 900,
     bleed: false,
+    flow: 'column',
   },
   reader: {
     intent: 'Long reading: contents on the left, the text, notes and references on the right.',
@@ -113,6 +152,7 @@ export const LAYOUTS: Record<LayoutName, LayoutDef> = {
     sticky: ['nav', 'aside'],
     stackBelow: 1100,
     bleed: false,
+    flow: 'column',
   },
   dashboard: {
     intent: 'Figures first, then panels that tile two-up or more: many small views read side by side.',
@@ -123,7 +163,7 @@ export const LAYOUTS: Record<LayoutName, LayoutDef> = {
     sticky: [],
     stackBelow: 0,
     bleed: false,
-    tileSections: true,
+    flow: 'tiles',
   },
   ledger: {
     intent: 'One big table or list at full width, with its filters pinned above it while you scroll.',
@@ -134,6 +174,7 @@ export const LAYOUTS: Record<LayoutName, LayoutDef> = {
     sticky: ['tools'],
     stackBelow: 0,
     bleed: false,
+    flow: 'column',
   },
   'master-detail': {
     intent: 'A list to pick from on the left, the picked item in full on the right.',
@@ -149,6 +190,7 @@ export const LAYOUTS: Record<LayoutName, LayoutDef> = {
     sticky: ['nav'],
     stackBelow: 900,
     bleed: false,
+    flow: 'column',
   },
   workspace: {
     intent: 'A tool filling the screen: list, canvas (a map, an editor, a graph) and inspector, each scrolling on its own.',
@@ -163,6 +205,82 @@ export const LAYOUTS: Record<LayoutName, LayoutDef> = {
     stackBelow: 900,
     bleed: false,
     fillHeight: true,
+    flow: 'column',
+  },
+  gallery: {
+    intent: 'Things you recognise by sight: photos, files, covers. Small tiles, folders on the left, the picked item on the right.',
+    suits: ['/drive', '/admin/content/hero', '/home/wishlist'],
+    columns: ['var(--layout-rail)', 'minmax(0, 1fr)', 'var(--layout-aside)'],
+    rows: [
+      ['tools', 'tools', 'tools'],
+      ['nav', 'summary', 'aside'],
+      ['nav', 'main', 'aside'],
+    ],
+    sections: 'stacked',
+    sticky: ['nav', 'aside'],
+    stackBelow: 900,
+    bleed: false,
+    flow: 'column',
+    tokens: { '--layout-tile-min': '168px', '--tile-gap': '6px', '--layout-aside': '320px', '--layout-rail': '220px' },
+  },
+  magazine: {
+    intent: 'A front page: one lead story large, two beside it, the rest in thirds. For collections where one item matters most.',
+    suits: ['/blog', '/news', '/projects', '/research'],
+    columns: ['minmax(0, 1fr)'],
+    rows: [['tools'], ['summary'], ['main'], ['aside']],
+    sections: 'stacked',
+    sticky: [],
+    stackBelow: 0,
+    bleed: false,
+    flow: 'feature',
+  },
+  board: {
+    intent: 'Work moving through stages: one lane per section, side by side, scrolling sideways when there are many.',
+    suits: ['/jkai/develop/backlog', '/trips/[id]', '/admin/ai/approvals'],
+    columns: ['minmax(0, 1fr)'],
+    rows: [['tools'], ['summary'], ['main'], ['aside']],
+    sections: 'stacked',
+    sticky: ['tools'],
+    stackBelow: 0,
+    bleed: false,
+    flow: 'lanes',
+  },
+  timeline: {
+    intent: 'Things in time order: a line down the left with each dated section hung off it.',
+    suits: ['/releases', '/jkai/activity', '/jkai/daydreams/briefing', '/admin/ops/actions'],
+    columns: ['minmax(0, 1fr)', 'var(--layout-aside)'],
+    rows: [
+      ['tools', 'tools'],
+      ['summary', 'summary'],
+      ['main', 'aside'],
+    ],
+    sections: 'side',
+    sticky: ['aside'],
+    stackBelow: 960,
+    bleed: false,
+    flow: 'spine',
+  },
+  compare: {
+    intent: 'Options weighed side by side: one equal column per section, in a single aligned row.',
+    suits: ['/admin/ai/models', '/research', '/trips'],
+    columns: ['minmax(0, 1fr)'],
+    rows: [['tools'], ['summary'], ['main'], ['aside']],
+    sections: 'stacked',
+    sticky: ['tools'],
+    stackBelow: 0,
+    bleed: false,
+    flow: 'compare',
+  },
+  story: {
+    intent: 'An explainer told in beats: heading and body swap sides section by section, full bleed.',
+    suits: ['/welcome', '/projects/hex', '/projects/engine-room'],
+    columns: ['minmax(0, 1fr)'],
+    rows: [['tools'], ['summary'], ['nav'], ['main'], ['aside']],
+    sections: 'side',
+    sticky: [],
+    stackBelow: 0,
+    bleed: true,
+    flow: 'alternate',
   },
 };
 

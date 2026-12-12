@@ -21,13 +21,39 @@ export interface LayoutChoice {
 }
 
 export const PAGE_LAYOUTS: Record<string, LayoutChoice> = {
-  // Documents: contents rail beside the text.
+  // ——— Long documents: a contents rail beside the text.
   '/privacy': { layout: 'index' },
   '/tos': { layout: 'index' },
+  '/design': { layout: 'index' },
 
-  // Home: tables and panels read side by side.
+  // ——— Overviews: figures, then panels side by side.
+  '/admin': { layout: 'dashboard' },
+  '/admin/estate': { layout: 'dashboard' },
+  '/admin/ops/costs': { layout: 'dashboard' },
   '/home/devices': { layout: 'dashboard' },
   '/home/echoes': { layout: 'dashboard' },
+  '/home/voice': { layout: 'dashboard' },
+
+  // ——— One big table or list, full width.
+  '/admin/ops/tool-usage': { layout: 'ledger' },
+  '/admin/ops/tavily': { layout: 'ledger' },
+  '/admin/ops/actions': { layout: 'ledger' },
+  '/admin/ops/advisories': { layout: 'ledger' },
+  '/admin/ai/models': { layout: 'ledger' },
+  '/admin/access/shares': { layout: 'ledger' },
+  '/admin/content/comments': { layout: 'ledger' },
+  '/releases/pulls': { layout: 'ledger' },
+  '/news': { layout: 'ledger' },
+
+  // ——— Settings and forms: headings in a left column, fields on the right
+  //     (John, 2026-12-12: "go with that for now").
+  '/admin/ai/keys': { layout: 'column', sections: 'side' },
+  '/admin/ai/apis': { layout: 'column', sections: 'side' },
+  '/admin/ai/tools': { layout: 'column', sections: 'side' },
+  '/admin/connections/scraper': { layout: 'column', sections: 'side' },
+  '/admin/connections/credentials': { layout: 'column', sections: 'side' },
+  '/admin/access/app': { layout: 'column', sections: 'side' },
+  '/admin/access/security': { layout: 'column', sections: 'side' },
 };
 
 export const DEFAULT_LAYOUT: LayoutChoice = { layout: 'stream' };

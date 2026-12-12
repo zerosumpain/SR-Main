@@ -192,12 +192,14 @@
     `Desk updated ${gatheredDate(data.feed.updatedAt)} ${gatheredTime(data.feed.updatedAt)}`,
   ]}
 >
-  <TitleBand
-    kicker={data.feed.view === 'favourites' ? 'News · saved reading list' : `News · live wire · ${NEWS_SOURCE_DEFS.length} sources`}
-    title={['Read first.', 'Decide what lasts.']}
-    strap="The technical web, the public sector and the things you follow, gathered in one place. Open a story, then keep what earns a place in your notes."
-    {summary}
-  />
+  {#snippet head()}
+    <TitleBand
+      kicker={data.feed.view === 'favourites' ? 'News · saved reading list' : `News · live wire · ${NEWS_SOURCE_DEFS.length} sources`}
+      title={['Read first.', 'Decide what lasts.']}
+      strap="The technical web, the public sector and the things you follow, gathered in one place. Open a story, then keep what earns a place in your notes."
+      {summary}
+    />
+  {/snippet}
 
   <nav class="jump" aria-label="Feed order" data-sveltekit-noscroll>
     <div class="inner">

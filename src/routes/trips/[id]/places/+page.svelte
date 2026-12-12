@@ -130,11 +130,13 @@
 <svelte:head><title>Places — {name} — Trips</title></svelte:head>
 
 <PageFrame type="workbench" path="/trips/{data.trip.id}/places" footer={['strangeramblings.com/trips', 'The research the planner found', 'The owner only']}>
-  <TitleBand kicker="Trips · {name} · Places" title={['What’s there']} strap={builtLine} {summary}>
-    {#snippet aside()}
-      <a class="btn" href={tripHref}>← Back to {name}</a>
-    {/snippet}
-  </TitleBand>
+  {#snippet head()}
+    <TitleBand kicker="Trips · {name} · Places" title={['What’s there']} strap={builtLine} {summary}>
+      {#snippet aside()}
+        <a class="btn" href={tripHref}>← Back to {name}</a>
+      {/snippet}
+    </TitleBand>
+  {/snippet}
 
   {#if !data.available}
     <section class="band tight">

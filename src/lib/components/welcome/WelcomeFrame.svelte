@@ -37,7 +37,9 @@
 </script>
 
 <PageFrame type="workbench" {path} footer={['strangeramblings.com' + path, 'Family and friends']}>
-  <TitleBand {kicker} title={[title]} strap={lede} />
+  {#snippet head()}
+    <TitleBand {kicker} title={[title]} strap={lede} />
+  {/snippet}
   <section class="band welcome">
     <div class="inner">
       <div class="stack w-col">

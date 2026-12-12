@@ -226,11 +226,13 @@
 </script>
 
 <PageWrap width="wide">
-  <PageHeader
-    kicker="Channels"
-    title="Scraper"
-    sub="Stealth Playwright runner. Manage credentials, browser profiles, target knowledge, and interactive (noVNC) sessions."
-  />
+  {#snippet head()}
+    <PageHeader
+      kicker="Channels"
+      title="Scraper"
+      sub="Stealth Playwright runner. Manage credentials, browser profiles, target knowledge, and interactive (noVNC) sessions."
+    />
+  {/snippet}
 
   <div class="nm-tabs">
     <button class="nm-tab" class:active={tab === 'credentials'} onclick={() => (tab = 'credentials')}>Credentials <span class="nm-tab-count">{credentials.length}</span></button>

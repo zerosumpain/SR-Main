@@ -658,30 +658,32 @@
 <svelte:window onkeydown={handleKeydown} />
 
 <PageWrap>
-  <PageHeader
-    kicker="Blog"
-    title={title || 'Untitled draft'}
-    crumbs={[{ label: 'Blog', href: `/admin/content/blog` }, { label: 'Edit' }]}
-  >
-    {#snippet actions()}
-      <span class="pill">{status}</span>
-      {#if saved}<span class="saved-flag">Saved</span>{/if}
-      {#if openBlockers > 0 && status !== 'published'}
-        <!-- Advisory, never a lock. A gate that refuses to publish is a gate
-             that gets worked around; one that says what is outstanding gets
-             read. -->
-        <span class="blocker-flag" title="Deterministic faults found by the pre-publish checks">
-          {openBlockers} to fix
-        </span>
-      {/if}
-      <button class="btn" onclick={togglePublish} disabled={saving}>
-        {status === 'published' ? 'Unpublish' : 'Publish'}
-      </button>
-      <button class="cta" onclick={() => save()} disabled={saving || !dirty}>
-        {saving ? 'Saving…' : 'Save'}
-      </button>
-    {/snippet}
-  </PageHeader>
+  {#snippet head()}
+    <PageHeader
+      kicker="Blog"
+      title={title || 'Untitled draft'}
+      crumbs={[{ label: 'Blog', href: `/admin/content/blog` }, { label: 'Edit' }]}
+    >
+      {#snippet actions()}
+        <span class="pill">{status}</span>
+        {#if saved}<span class="saved-flag">Saved</span>{/if}
+        {#if openBlockers > 0 && status !== 'published'}
+          <!-- Advisory, never a lock. A gate that refuses to publish is a gate
+               that gets worked around; one that says what is outstanding gets
+               read. -->
+          <span class="blocker-flag" title="Deterministic faults found by the pre-publish checks">
+            {openBlockers} to fix
+          </span>
+        {/if}
+        <button class="btn" onclick={togglePublish} disabled={saving}>
+          {status === 'published' ? 'Unpublish' : 'Publish'}
+        </button>
+        <button class="cta" onclick={() => save()} disabled={saving || !dirty}>
+          {saving ? 'Saving…' : 'Save'}
+        </button>
+      {/snippet}
+    </PageHeader>
+  {/snippet}
 
   {#if errorMsg}
     <div class="banner banner-error">{errorMsg}</div>

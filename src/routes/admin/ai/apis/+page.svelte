@@ -428,11 +428,13 @@
 </script>
 
 <PageWrap>
-  <PageHeader
-    kicker="AI"
-    title="API Registry"
-    sub="Every external API jkai can reach, the named operations it has recorded, and the credentials it can use but never read. Integrations are reusable from chat and from the “API integration” canvas node."
-  />
+  {#snippet head()}
+    <PageHeader
+      kicker="AI"
+      title="API Registry"
+      sub="Every external API jkai can reach, the named operations it has recorded, and the credentials it can use but never read. Integrations are reusable from chat and from the “API integration” canvas node."
+    />
+  {/snippet}
 
   {#if msg}
     <p class="flash" class:bad={msgBad}>{msg}</p>

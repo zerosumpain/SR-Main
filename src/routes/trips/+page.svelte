@@ -75,12 +75,14 @@
 <svelte:head><title>Trips</title></svelte:head>
 
 <PageFrame type="workbench" path="/trips" footer={['strangeramblings.com/trips', 'The planner reads up, lists what to book, works out the days', 'The owner only']}>
-  <TitleBand
-    kicker="Trips"
-    title={['Where next?']}
-    strap="Tell the planner where you’re going. It reads up on every place, lists what to book and when, and works out the days."
-    {summary}
-  />
+  {#snippet head()}
+    <TitleBand
+      kicker="Trips"
+      title={['Where next?']}
+      strap="Tell the planner where you’re going. It reads up on every place, lists what to book and when, and works out the days."
+      {summary}
+    />
+  {/snippet}
 
   <section class="band" aria-labelledby="new-h">
     <div class="inner">

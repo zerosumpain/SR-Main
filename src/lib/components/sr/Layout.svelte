@@ -115,6 +115,11 @@
       ? `--layout-areas: ${resolved.areas}; --layout-columns: ${resolved.columns}; --layout-rows: ${resolved.rowTracks}`
       : '',
   );
+  const tokens = $derived(
+    Object.entries(choice.def.tokens ?? {})
+      .map(([k, v]) => `${k}: ${v}`)
+      .join('; ') || undefined,
+  );
   const sticky = (r: Region) => choice.def.sticky.includes(r) || undefined;
 </script>
 
@@ -125,7 +130,8 @@
   data-shape={resolved.areas ? 'areas' : 'column'}
   data-bleed={choice.def.bleed || undefined}
   data-fill={choice.def.fillHeight || undefined}
-  data-tiles={choice.def.tileSections || undefined}
+  data-flow={choice.def.flow}
+  style={tokens}
 >
   {#if head}<div class="sr-region" data-region="head">{@render head()}</div>{/if}
   <div class="sr-layout-body" {style}>

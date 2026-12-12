@@ -87,7 +87,7 @@
     {#snippet head()}
       <CoverBand
         kicker="Design system · the grid"
-        title={['Eight layouts.', 'One set of regions.']}
+        title={['Fourteen layouts.', 'One set of regions.']}
         strap="A page names its parts once — head, tools, summary, nav, main, aside. A layout decides where they sit. Changing a page's layout is one line in page-layouts.ts; the page itself does not change."
       />
     {/snippet}
@@ -106,7 +106,7 @@
               <h3 class="lt-name">{name}</h3>
               <p class="lt-intent">{def.intent}</p>
               <p class="lt-meta">
-                Sections: {def.sections}{#if def.sticky.length} · sticky {def.sticky.join(', ')}{/if}{#if def.stackBelow} · one column under {def.stackBelow}px{/if}
+                Flow: {def.flow} · sections: {def.sections}{#if def.sticky.length} · sticky {def.sticky.join(', ')}{/if}{#if def.stackBelow} · one column under {def.stackBelow}px{/if}
               </p>
               <p class="lt-suits">{def.suits.join(' · ')}</p>
             </article>
@@ -163,7 +163,21 @@
           <section class="band">
             <div class="inner">
               <SectionHead level={3} kicker="C / Main" title={['A third']} />
-              <p class="d-p">Three sections, so a dashboard shows its tiling.</p>
+              <p class="d-p">Enough sections for tiles, a front page, lanes and a timeline to show.</p>
+            </div>
+          </section>
+          <section class="band">
+            <div class="inner">
+              <SectionHead level={3} kicker="D / Main" title={['Pictures']} />
+              <div class="sr-grid d-media" data-kind="media">
+                {#each Array(12) as _, i (i)}<div class="d-thumb" style="--h: {(i * 37) % 360}"></div>{/each}
+              </div>
+            </div>
+          </section>
+          <section class="band">
+            <div class="inner">
+              <SectionHead level={3} kicker="E / Main" title={['A fifth']} />
+              <p class="d-p">The last beat.</p>
             </div>
           </section>
         </Layout>
@@ -350,6 +364,12 @@
   }
   .d-p {
     margin-top: 14px;
+  }
+  .d-media {
+    margin-top: 14px;
+  }
+  .d-thumb {
+    background: color-mix(in oklch, var(--surface-card) 70%, oklch(0.6 0.08 var(--h)));
   }
   .specimens {
     display: grid;

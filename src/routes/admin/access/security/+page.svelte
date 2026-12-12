@@ -103,11 +103,13 @@
 </script>
 
 <PageWrap>
-  <PageHeader
-    kicker="Access"
-    title="Security posture"
-    sub="What is blocked and what is allowed, read live from each host. Configuration is deliberately read-only here — the only action is lifting a fail2ban ban."
-  />
+  {#snippet head()}
+    <PageHeader
+      kicker="Access"
+      title="Security posture"
+      sub="What is blocked and what is allowed, read live from each host. Configuration is deliberately read-only here — the only action is lifting a fail2ban ban."
+    />
+  {/snippet}
 
   {#if errorMsg}
     <p class="err">{errorMsg}</p>

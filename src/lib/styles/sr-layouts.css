@@ -120,31 +120,130 @@
 .sr-layout:not([data-bleed]) .sr-region .inner {
   max-width: none;
 }
+/* The jump row (in-page tabs) loses its bleed gutter the same way. */
+.sr-layout:not([data-bleed]) .sr-region .jump {
+  padding-inline: 0;
+}
 
-/* dashboard: main's sections tile, two-up or more as the width allows. */
-.sr-layout[data-tiles] [data-region='main'] {
+/* ——— main flows: how main's sections are arranged (data-flow) —————————————
+   A SECTION is a direct child of main that is a section, band, admin panel
+   (.nm-sec) or article. Anything else in main (a filter row, an error note,
+   a stat strip) runs the full width above or between them. */
+
+.sr-layout:is([data-flow='tiles'], [data-flow='feature']) [data-region='main'] > :not(:is(section, .band, .nm-sec, article)),
+.sr-layout:is([data-flow='tiles'], [data-flow='feature']) [data-region='main'] > [data-span='full'] {
+  grid-column: 1 / -1;
+}
+
+/* tiles (dashboard): two-up or more as the width allows. */
+.sr-layout[data-flow='tiles'] [data-region='main'] {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--layout-panel-min)), 1fr));
   gap: var(--layout-gap);
   align-items: start;
 }
-.sr-layout[data-tiles] [data-region='main'] > .band:nth-child(n),
-.sr-layout[data-tiles] [data-region='main'] > * > .band:nth-child(n) {
+.sr-layout:is([data-flow='tiles'], [data-flow='feature']) [data-region='main'] > .band:nth-child(n) {
   padding-top: var(--band-y-detail);
   border-top: 1px solid var(--line-strong);
 }
-.sr-layout[data-tiles] [data-region='main'] > [data-span='full'],
-.sr-layout[data-tiles] [data-region='main'] > :not(:has(.sh)) {
-  grid-column: 1 / -1;
-}
-.sr-layout[data-tiles] [data-region='main'] > :not(:has(.sh)) {
-  border-top: 0;
-  padding-top: 0;
-}
-/* Panels are half the width of a section, so their heads step down. */
-.sr-layout[data-tiles] {
+/* Panels are narrower than a page section, so their heads step down. */
+.sr-layout:is([data-flow='tiles'], [data-flow='feature'], [data-flow='lanes'], [data-flow='compare']) {
   --fs-title-section: var(--fs-title-panel, clamp(22px, 2.2vw, 30px));
 }
+
+/* feature (magazine): a lead two-thirds wide and two rows tall, the next two
+   beside it, then thirds. */
+.sr-layout[data-flow='feature'] [data-region='main'] {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--layout-gap);
+  align-items: start;
+}
+.sr-layout[data-flow='feature'] [data-region='main'] > :is(section, .band, .nm-sec, article) {
+  grid-column: span 2;
+}
+.sr-layout[data-flow='feature'] [data-region='main'] > :nth-child(1 of :is(section, .band, .nm-sec, article)) {
+  grid-column: span 4;
+  grid-row: span 2;
+  --fs-title-section: clamp(30px, 3.4vw, 48px);
+}
+@media (max-width: 900px) {
+  .sr-layout[data-flow='feature'] [data-region='main'] > :is(section, .band, .nm-sec, article):nth-child(n) {
+    grid-column: 1 / -1;
+    grid-row: auto;
+  }
+}
+
+/* lanes (board) and compare: one column per section in a single row;
+   sideways scroll when they run out of room. Put filters in `tools`, not main. */
+.sr-layout:is([data-flow='lanes'], [data-flow='compare']) [data-region='main'] {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(var(--layout-lane-min, 300px), 1fr);
+  gap: var(--layout-gap);
+  overflow-x: auto;
+  padding-bottom: 8px;
+}
+.sr-layout[data-flow='lanes'] [data-region='main'] {
+  gap: 12px;
+  align-items: start;
+}
+.sr-layout[data-flow='lanes'] [data-region='main'] > :nth-child(n):nth-child(n) {
+  padding: 14px;
+  border: 1px solid var(--line-strong);
+  background: var(--bg-section);
+}
+.sr-layout[data-flow='compare'] {
+  --layout-lane-min: 240px;
+}
+.sr-layout[data-flow='compare'] [data-region='main'] > :nth-child(n):nth-child(n) {
+  padding: 0 0 0 var(--layout-gap);
+  border-top: 0;
+  border-left: 1px solid var(--line-strong);
+}
+.sr-layout[data-flow='compare'] [data-region='main'] > :first-child:nth-child(n):nth-child(n) {
+  padding-left: 0;
+  border-left: 0;
+}
+
+/* spine (timeline): a line down the left; each section hangs off a mark. */
+.sr-layout[data-flow='spine'] [data-region='main'] {
+  position: relative;
+  padding-left: 28px;
+  border-left: 2px solid var(--line-strong);
+}
+.sr-layout[data-flow='spine'] [data-region='main'] > :is(section, .band, .nm-sec, article) {
+  position: relative;
+}
+.sr-layout[data-flow='spine'] [data-region='main'] > :is(section, .band, .nm-sec, article)::before {
+  content: '';
+  position: absolute;
+  left: -35px;
+  top: calc(var(--band-y-detail) + 4px);
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.sr-layout[data-flow='spine'] [data-region='main'] > :is(section, .band, .nm-sec, article):first-child::before {
+  top: 4px;
+}
+
+/* alternate (story): side heads, swapping sides beat by beat. */
+@media (min-width: 900px) {
+  .sr-layout[data-flow='alternate'] .band:nth-child(even of .band) > .inner:has(> .sh) {
+    grid-template-columns: minmax(0, 2.4fr) minmax(0, 1fr);
+  }
+  .sr-layout[data-flow='alternate'] .band:nth-child(even of .band) > .inner:has(> .sh) > .sh {
+    grid-column: 2;
+  }
+  .sr-layout[data-flow='alternate'] .band:nth-child(even of .band) > .inner:has(> .sh) > :not(.sh) {
+    grid-column: 1;
+  }
+}
+
+/* gallery: thumbnails, square and cropped, in the small tiles the layout's
+   tokens set. Use .sr-grid[data-kind='media'] for the items. */
 
 /* workspace: fills the screen under the site bar; each pane scrolls. */
 .sr-layout[data-fill] > .sr-layout-body {
@@ -185,26 +284,26 @@
   }
 }
 @media (max-width: 959px) {
-  .sr-layout[data-layout='companion'][data-shape='areas'] > .sr-layout-body {
+  .sr-layout:is([data-layout='companion'], [data-layout='timeline'])[data-shape='areas'] > .sr-layout-body {
     grid-template-areas: none;
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: none;
   }
-  .sr-layout[data-layout='companion'] .sr-region {
+  .sr-layout:is([data-layout='companion'], [data-layout='timeline']) .sr-region {
     grid-area: auto;
     position: static;
     max-height: none;
   }
 }
 @media (max-width: 899px) {
-  .sr-layout:is([data-layout='index'], [data-layout='master-detail'], [data-layout='workspace'])[data-shape='areas']
+  .sr-layout:is([data-layout='index'], [data-layout='master-detail'], [data-layout='workspace'], [data-layout='gallery'])[data-shape='areas']
     > .sr-layout-body {
     grid-template-areas: none;
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: none;
     height: auto;
   }
-  .sr-layout:is([data-layout='index'], [data-layout='master-detail'], [data-layout='workspace']) .sr-region {
+  .sr-layout:is([data-layout='index'], [data-layout='master-detail'], [data-layout='workspace'], [data-layout='gallery']) .sr-region {
     grid-area: auto;
     position: static;
     max-height: none;
@@ -278,6 +377,32 @@
   .sr-layout[data-sections='side'] .band > .inner:has(> .sh) > :not(.sh) {
     grid-column: 2;
   }
+  /* Admin panels: the panel's header line becomes the left column. */
+  .sr-layout[data-sections='side'] .nm-sec:has(> .nm-sec-hd) {
+    display: grid;
+    grid-template-columns: var(--layout-side-head);
+    column-gap: var(--layout-gap);
+    row-gap: 0;
+    align-items: start;
+  }
+  .sr-layout[data-sections='side'] .nm-sec:has(> .nm-sec-hd) > .nm-sec-hd {
+    grid-column: 1;
+    grid-row: 1 / span 60;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    border-bottom: 0;
+    margin: 0;
+    padding: 0;
+  }
+  .sr-layout[data-sections='side'] .nm-sec:has(> .nm-sec-hd) > :not(.nm-sec-hd) {
+    grid-column: 2;
+  }
+  /* The head spans many implicit rows to stay beside the body, so spacing
+     goes on the body's own items, never as a row gap. */
+  .sr-layout[data-sections='side'] .nm-sec:has(> .nm-sec-hd) > :not(.nm-sec-hd) + :not(.nm-sec-hd) {
+    margin-top: 12px;
+  }
 }
 
 /* ——— 3. content grids ———————————————————————————————————————————————————— */
@@ -305,6 +430,22 @@
 }
 .sr-grid[data-kind='split'][data-ratio='even'] {
   grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+/* media: square cropped thumbnails (a gallery's items). Put an <img> or a
+   figure in each cell. */
+.sr-grid[data-kind='media'] {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--layout-tile-min)), 1fr));
+}
+.sr-grid[data-kind='media'] > * {
+  aspect-ratio: 1;
+  overflow: hidden;
+  background: var(--surface-card);
+}
+.sr-grid[data-kind='media'] img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 /* pairs: label / value rows (a definition list, settings). */
 .sr-grid[data-kind='pairs'] {

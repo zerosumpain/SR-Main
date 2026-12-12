@@ -98,12 +98,14 @@
     'Merges squash; reverts open a pull request',
   ]}
 >
-  <TitleBand
-    kicker="Releases · pull requests"
-    title={['Open pull requests,', 'and what merging does']}
-    strap="Every open pull request across your repositories. Merge is offered only when checks are green, nothing conflicts and no release is already queued. The server checks all of that again when you press it."
-    {summary}
-  />
+  {#snippet head()}
+    <TitleBand
+      kicker="Releases · pull requests"
+      title={['Open pull requests,', 'and what merging does']}
+      strap="Every open pull request across your repositories. Merge is offered only when checks are green, nothing conflicts and no release is already queued. The server checks all of that again when you press it."
+      {summary}
+    />
+  {/snippet}
 
   <section class="band">
     <div class="inner">

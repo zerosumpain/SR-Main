@@ -45,11 +45,13 @@
 </script>
 
 <PageWrap>
-  <PageHeader
-    kicker="Access"
-    title="App"
-    sub="Every phone the household runs the app on: what it is running, when it was last heard from, and which build the family's phones are offered. A phone is connected, and signed out, from its person's page."
-  />
+  {#snippet head()}
+    <PageHeader
+      kicker="Access"
+      title="App"
+      sub="Every phone the household runs the app on: what it is running, when it was last heard from, and which build the family's phones are offered. A phone is connected, and signed out, from its person's page."
+    />
+  {/snippet}
 
   {#if form && 'error' in form && form.error}<p class="result-bad" role="alert">{form.error}</p>{/if}
   {#each data.warnings as w}<p class="nm-sec-error">{w}</p>{/each}

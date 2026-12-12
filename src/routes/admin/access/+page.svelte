@@ -172,11 +172,13 @@
 </script>
 
 <PageWrap>
-  <PageHeader
-    kicker="Access"
-    title="People"
-    sub="Everyone who can sign in, everyone in the household, and what each of them may do. Open a person to change their access, household details and phones."
-  />
+  {#snippet head()}
+    <PageHeader
+      kicker="Access"
+      title="People"
+      sub="Everyone who can sign in, everyone in the household, and what each of them may do. Open a person to change their access, household details and phones."
+    />
+  {/snippet}
 
   {#if errorMsg}<p class="result-bad" role="alert">{errorMsg}</p>{/if}
   {#each data.deviceWarnings as w}<p class="muted warn">{w}</p>{/each}

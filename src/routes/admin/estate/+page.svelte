@@ -137,18 +137,20 @@
 </script>
 
 <PageWrap width="wide">
-  <PageHeader
-    kicker="Estate"
-    title="Endpoints"
-    sub="Every URL across the estate and what stands in front of it — the site, both home boxes, porkserv and the external consoles — plus the site's own HTTP surface as the auth gate actually classifies it."
-  >
-    {#snippet actions()}
-      <span class="upd">updated {agoLabel(lastAt)}</span>
-      <button class="cta" onclick={refresh} disabled={refreshing}>
-        {refreshing ? 'Probing…' : 'Refresh'}
-      </button>
-    {/snippet}
-  </PageHeader>
+  {#snippet head()}
+    <PageHeader
+      kicker="Estate"
+      title="Endpoints"
+      sub="Every URL across the estate and what stands in front of it — the site, both home boxes, porkserv and the external consoles — plus the site's own HTTP surface as the auth gate actually classifies it."
+    >
+      {#snippet actions()}
+        <span class="upd">updated {agoLabel(lastAt)}</span>
+        <button class="cta" onclick={refresh} disabled={refreshing}>
+          {refreshing ? 'Probing…' : 'Refresh'}
+        </button>
+      {/snippet}
+    </PageHeader>
+  {/snippet}
 
   <!-- ---------------------------------------------------------- analysis -->
   <section class="nm-sec">

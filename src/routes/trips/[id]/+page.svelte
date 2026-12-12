@@ -442,14 +442,16 @@
 <svelte:head><title>{name.name} — Trips</title></svelte:head>
 
 <PageFrame type="workbench" path="/trips/{trip.id}" footer={['strangeramblings.com/trips', 'Plans are checked against opening times and the walks between', 'The owner only']}>
-<TitleBand kicker="Trips · {dayIndex >= 0 ? `Day ${dayIndex + 1}` : 'Trip'}" title={[name.name]} strap={coverLine} {summary}>
-  {#snippet aside()}
-    <a class="btn sm" href="/trips">← All trips</a>
-    <button class="btn sm" type="button" disabled={busy} onclick={() => call('POST', `${base}/plan`, undefined, 'Plan checked.')}>{busy ? 'Working…' : 'Re-plan now'}</button>
-    <a class="btn sm" href="/trips/{trip.id}/places">The places</a>
-    <a class="btn sm" href="#details">The details</a>
-  {/snippet}
-</TitleBand>
+{#snippet head()}
+  <TitleBand kicker="Trips · {dayIndex >= 0 ? `Day ${dayIndex + 1}` : 'Trip'}" title={[name.name]} strap={coverLine} {summary}>
+    {#snippet aside()}
+      <a class="btn sm" href="/trips">← All trips</a>
+      <button class="btn sm" type="button" disabled={busy} onclick={() => call('POST', `${base}/plan`, undefined, 'Plan checked.')}>{busy ? 'Working…' : 'Re-plan now'}</button>
+      <a class="btn sm" href="/trips/{trip.id}/places">The places</a>
+      <a class="btn sm" href="#details">The details</a>
+    {/snippet}
+  </TitleBand>
+{/snippet}
   {#if problem || notice}
     <section class="band tight banners">
       <div class="inner">

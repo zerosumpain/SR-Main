@@ -10,7 +10,9 @@
 <svelte:head><title>Activity sources — Admin</title></svelte:head>
 
 <PageWrap width="wide">
-  <PageHeader kicker="Admin · Connections" title="ACTIVITY SOURCES" sub="Provider capability, evidence quality, credentials and rollout gates." />
+  {#snippet head()}
+    <PageHeader kicker="Admin · Connections" title="ACTIVITY SOURCES" sub="Provider capability, evidence quality, credentials and rollout gates." />
+  {/snippet}
 
   <section class="master">
     <div><span>Fabric</span><strong>{data.enabled ? 'Enabled' : 'Staged off'}</strong><p>All activity jobs require this switch and an independently enabled provider.</p><span>Credential vault</span><strong class:ready={data.vaultConfigured}>{data.vaultConfigured ? 'Ready' : 'Missing'}</strong><p>Account tokens, authorization state and archives require a valid INTEGRATION_CREDENTIALS_KEY.</p></div>

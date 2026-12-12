@@ -121,11 +121,13 @@
 </script>
 
 <PageWrap>
-  <PageHeader
-    kicker="Content"
-    title="Blog Posts"
-    sub="Drafts, published posts, and tags. Create a new post inline; click any row to edit."
-  />
+  {#snippet head()}
+    <PageHeader
+      kicker="Content"
+      title="Blog Posts"
+      sub="Drafts, published posts, and tags. Create a new post inline; click any row to edit."
+    />
+  {/snippet}
 
   <section class="nm-sec">
     <div class="nm-sec-hd">

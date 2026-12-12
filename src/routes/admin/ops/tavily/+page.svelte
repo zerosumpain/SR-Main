@@ -81,11 +81,13 @@
 <svelte:head><title>Web search usage — Admin</title></svelte:head>
 
 <PageWrap width="wide">
-  <PageHeader
-    kicker="Ops"
-    title="Web search usage"
-    sub="Every search the site makes goes through the search balancer to Tavily or Brave. Which provider answered, which process asked, what it searched for, and when."
-  />
+  {#snippet head()}
+    <PageHeader
+      kicker="Ops"
+      title="Web search usage"
+      sub="Every search the site makes goes through the search balancer to Tavily or Brave. Which provider answered, which process asked, what it searched for, and when."
+    />
+  {/snippet}
 
   <div class="filter-row">
     <span class="tele-days">

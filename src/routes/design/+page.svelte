@@ -67,18 +67,20 @@
   themed
   footer={['strangeramblings.com/design', 'Tokens: SR-Infra design/tokens.json · Vocabulary: src/lib/styles/sr-system.css', 'Owner only']}
 >
-  <CoverBand
-    kicker="Design system · specimen"
-    title={['One grammar,', 'every page']}
-    strap="The /health pages, turned into parts. Everything on this page is rendered by the same components and sheet the site uses. Flip the theme in the bar: it all has to hold on both grounds."
-    live="Rendering live"
-    deck={[
-      { label: 'Page types', value: '2', sub: 'Report · Workbench' },
-      { label: 'Faces', value: '6', sub: 'one job each' },
-      { label: 'Radii', value: '0', unit: '+ pill', sub: 'nothing in between', tone: 'good' },
-      { label: 'Shadows', value: '1', sub: 'the live glow', tone: 'lit' },
-    ]}
-  />
+  {#snippet head()}
+    <CoverBand
+      kicker="Design system · specimen"
+      title={['One grammar,', 'every page']}
+      strap="The /health pages, turned into parts. Everything on this page is rendered by the same components and sheet the site uses. Flip the theme in the bar: it all has to hold on both grounds."
+      live="Rendering live"
+      deck={[
+        { label: 'Page types', value: '2', sub: 'Report · Workbench' },
+        { label: 'Faces', value: '6', sub: 'one job each' },
+        { label: 'Radii', value: '0', unit: '+ pill', sub: 'nothing in between', tone: 'good' },
+        { label: 'Shadows', value: '1', sub: 'the live glow', tone: 'lit' },
+      ]}
+    />
+  {/snippet}
 
   <section class="band" id="decisions">
     <div class="inner">

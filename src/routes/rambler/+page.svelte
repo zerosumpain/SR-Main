@@ -24,16 +24,18 @@
 </svelte:head>
 
 <PageFrame type="report" path="/rambler" footer={['strangeramblings.com/rambler', "The home page's resident", 'He never actually swears']}>
-  <CoverBand
-    kicker="Strange ramblings · the home page's resident"
-    title={['How the', 'rambler works']}
-    strap="The little man on the home page: what he does, why he does it, and what he knows about my day."
-    deck={[
-      { label: 'Drives', value: '8', sub: 'rising and wearing off' },
-      { label: 'Tempers', value: '1', sub: 'at most, per visit' },
-      { label: 'Numbers he sees', value: '0', sub: 'bands, never figures', tone: 'good' },
-    ]}
-  />
+  {#snippet head()}
+    <CoverBand
+      kicker="Strange ramblings · the home page's resident"
+      title={['How the', 'rambler works']}
+      strap="The little man on the home page: what he does, why he does it, and what he knows about my day."
+      deck={[
+        { label: 'Drives', value: '8', sub: 'rising and wearing off' },
+        { label: 'Tempers', value: '1', sub: 'at most, per visit' },
+        { label: 'Numbers he sees', value: '0', sub: 'bands, never figures', tone: 'good' },
+      ]}
+    />
+  {/snippet}
 
   <section class="band">
     <div class="inner rb">

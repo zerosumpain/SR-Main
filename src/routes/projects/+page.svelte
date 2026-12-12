@@ -250,12 +250,14 @@
   path="/projects"
   footer={['strangeramblings.com/projects', 'Built by hand, and by an agent from one prompt']}
 >
-  <CoverBand
-    kicker={`Projects · ${data.dateline}`}
-    title={['Things', 'I have built']}
-    strap="Long-form arguments you can operate rather than read, games, and tools that had a job to do. Some by hand, some by an agent from a single prompt."
-    {deck}
-  />
+  {#snippet head()}
+    <CoverBand
+      kicker={`Projects · ${data.dateline}`}
+      title={['Things', 'I have built']}
+      strap="Long-form arguments you can operate rather than read, games, and tools that had a job to do. Some by hand, some by an agent from a single prompt."
+      {deck}
+    />
+  {/snippet}
 
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions
        (the click is the link's own; Enter on a link fires it too) -->
