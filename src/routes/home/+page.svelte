@@ -5,7 +5,7 @@
   // source that is down says so in its own place.
   import type { PageData } from './$types';
   import HomeFrame from '$lib/components/home/HomeFrame.svelte';
-  import SectionHead from '$lib/components/jkai/daydream/hub/SectionHead.svelte';
+  import SectionHead from '$lib/components/sr/SectionHead.svelte';
   import StatDeck from '$lib/components/jkai/daydream/hub/StatDeck.svelte';
   import RollupGrid from '$lib/components/jkai/daydream/hub/RollupGrid.svelte';
   import LoadErrorCard from '$lib/components/jkai/daydream/hub/LoadErrorCard.svelte';

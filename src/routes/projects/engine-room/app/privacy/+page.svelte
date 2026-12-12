@@ -91,14 +91,14 @@
   .t-title { font-size: clamp(34px, 4.6vw, 68px); margin-bottom: 22px; }
   .t-title .hl, .g-title .hl { color: var(--tone-text); }
   .t-count { margin: 22px 0 0; font-size: var(--fs-body-sm); color: var(--fg-2); }
-  .t-count b { font-family: var(--er-display); font-weight: 400; font-size: 34px; color: var(--tone-text); margin-right: 6px; }
+  .t-count b { font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: 34px; color: var(--tone-text); margin-right: 6px; }
   @media (max-width: 900px) { .try { grid-template-columns: minmax(0, 1fr); } }
 
-  .g-head { max-width: 780px; margin-bottom: clamp(24px, 3vw, 40px); }
+  .g-head { margin-bottom: clamp(24px, 3vw, 40px); }
   .g-title { font-size: clamp(32px, 4.2vw, 60px); margin-bottom: 16px; }
   .grp { display: grid; grid-template-columns: minmax(14ch, 0.28fr) minmax(0, 1fr); gap: 12px 28px; padding: 22px 0; border-top: 1px solid var(--rule); }
   @media (max-width: 760px) { .grp { grid-template-columns: minmax(0, 1fr); } }
-  .grp-h { font-family: var(--er-mono); font-weight: 500; font-size: var(--fs-label-xs); letter-spacing: 0.16em; text-transform: uppercase;
+  .grp-h { font-family: var(--font-mono); font-weight: 500; font-size: var(--fs-label-xs); letter-spacing: 0.16em; text-transform: uppercase;
     color: var(--fg-2); margin: 6px 0 0; display: flex; gap: 10px; align-items: baseline; }
   .grp-h span { color: var(--tone-text); }
   .cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
@@ -107,7 +107,7 @@
   .cards.dark li { background: var(--lift); }
   .cards li:hover { transform: translateY(-4px); }
   .c-ico { width: 44px; height: 44px; margin-bottom: 6px; }
-  .cards b { font-family: var(--er-display); font-weight: 400; text-transform: uppercase; font-size: 18px; line-height: 1.1; color: var(--fg); }
+  .cards b { font-family: var(--font-display); font-weight: var(--font-display-weight); text-transform: uppercase; font-size: 18px; line-height: 1.1; color: var(--fg); }
   .c-why { font-size: var(--fs-label); line-height: 1.5; color: var(--fg-2); }
-  .c-key { font-family: var(--er-mono); font-size: var(--fs-label-xs); color: var(--fg-3); overflow-wrap: anywhere; margin-top: auto; }
+  .c-key { font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--fg-3); overflow-wrap: anywhere; margin-top: auto; }
 </style>

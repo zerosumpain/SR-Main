@@ -51,14 +51,14 @@
   .fun { display: flex; flex-direction: column; gap: 4px; }
   .row { display: grid; grid-template-columns: minmax(0, 15ch) minmax(0, 1fr) minmax(0, 7ch); gap: 18px; align-items: center; }
   .lab { display: flex; flex-direction: column; gap: 2px; text-align: right; }
-  .lab b { font-family: var(--er-display); font-weight: 400; text-transform: uppercase; font-size: clamp(16px, 1.5vw, 20px); color: var(--fg); line-height: 1; }
+  .lab b { font-family: var(--font-display); font-weight: var(--font-display-weight); text-transform: uppercase; font-size: clamp(16px, 1.5vw, 20px); color: var(--fg); line-height: 1; }
   .lab span { font-size: var(--fs-label-xs); color: var(--fg-3); line-height: 1.35; }
   .pipe { position: relative; height: clamp(46px, 5vw, 64px); }
   .band { position: absolute; inset: 0; background: var(--tone); opacity: var(--o); }
   .schematic .band { background: repeating-linear-gradient(135deg, var(--tone) 0 6px, transparent 6px 12px); opacity: 0.5; }
-  .val { font-family: var(--er-display); font-size: clamp(22px, 2.4vw, 34px); color: var(--tone-text); line-height: 1; }
+  .val { font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: clamp(22px, 2.4vw, 34px); color: var(--tone-text); line-height: 1; }
   .loss { margin: 0; display: grid; grid-template-columns: minmax(0, 15ch) minmax(0, 1fr) minmax(0, 7ch); gap: 18px; }
-  .loss span { grid-column: 2; text-align: center; font-family: var(--er-mono); font-size: var(--fs-label-xs); color: var(--fg-3); }
+  .loss span { grid-column: 2; text-align: center; font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--fg-3); }
   .note { margin: 14px 0 0; font-size: var(--fs-label); color: var(--fg-3); }
 
   .fun:global([data-armed]) .band { transform: scaleX(0); transition: transform 1s var(--er-ease) var(--d); }

@@ -16,7 +16,7 @@
   //
   // The kind mix beside it is a magnitude comparison inside ONE dimension, so
   // it takes one hue and direct labels, not six categorical ones.
-  import SectionHead from '$lib/components/shell/SectionHead.svelte';
+  import SectionHead from '$lib/components/sr/SectionHead.svelte';
   import { KIND_LABEL, type ReleaseItemKind } from '$lib/releases/types';
   import { kindHref, weekDates, weekHref, type ChartFilters } from '$lib/releases/chart-links';
   import type { CadenceWeek } from '$lib/releases/console';
@@ -57,8 +57,8 @@
   }
 </script>
 
-<section class="b">
-  <div class="b-inner">
+<section class="band tint b" id="cadence">
+  <div class="inner">
     <SectionHead {kicker} title={['How often,', 'and how much']} {strap} />
 
     <div class="b-grid">
@@ -166,25 +166,17 @@
 </section>
 
 <style>
-  .b {
-    background: var(--bg);
-    color: var(--text-primary);
-    padding: clamp(28px, 3vw, 46px) clamp(20px, 3vw, 44px);
-  }
-  .b-inner {
-    max-width: 1400px;
-    margin: 0 auto;
-  }
-  .b :global(.hd) { margin-bottom: 20px; }
 
   .b-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
     gap: 12px;
   }
+  /* A figure's frame on a Report: hairline-topped, not a boxed card (D6). */
   .b-panel {
-    border: 1px solid var(--line-strong);
-    padding: 15px 17px;
+    border: 0;
+    border-top: 1px solid var(--line-strong);
+    padding: 15px 0 0;
     margin: 0;
     min-width: 0;
   }

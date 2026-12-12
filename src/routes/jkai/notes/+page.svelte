@@ -916,8 +916,8 @@
     overflow-x: hidden;
   }
   .cover {
-    background: var(--text-primary);
-    color: var(--bg);
+    background: var(--chrome-bg);
+    color: var(--chrome-ink);
     padding: clamp(18px, 2.2vw, 30px) clamp(18px, 3.2vw, 48px) clamp(20px, 2.4vw, 30px);
   }
   .cover-inner {
@@ -933,10 +933,10 @@
     margin: 0 0 9px;
     font-family: var(--font-brand);
     font-size: var(--fs-label);
-    color: rgba(237, 228, 212, 0.58);
+    color: var(--on-ink-55);
   }
   .wordmark span { color: var(--accent-on-dark); }
-  .wordmark em { color: rgba(237, 228, 212, 0.34); font-style: normal; }
+  .wordmark em { color: var(--on-ink-30); font-style: normal; }
   .cover .kicker {
     margin: 0 0 7px;
     color: var(--accent-on-dark);
@@ -948,14 +948,14 @@
     line-height: 0.98;
     letter-spacing: -0.03em;
     text-transform: uppercase;
-    color: var(--bg);
+    color: var(--chrome-ink);
   }
   .standfirst {
-    max-width: 56ch;
+
     margin: 11px 0 0;
     font-size: var(--fs-body);
     line-height: 1.5;
-    color: rgba(237, 228, 212, 0.7);
+    color: var(--on-ink-70);
     text-wrap: pretty;
   }
   .cover-readout {
@@ -963,7 +963,7 @@
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     width: min(100%, 404px);
-    border-top: 1px solid rgba(237, 228, 212, 0.25);
+    border-top: 1px solid var(--on-ink-30);
   }
   .cover-readout .new-note { grid-column: 1 / -1; }
   /* Left column of the 2x2 keeps clear of the divider; right column clears it
@@ -975,7 +975,7 @@
   .cover-readout p:nth-of-type(2),
   .cover-readout a {
     padding-left: 14px;
-    border-left: 1px solid rgba(237, 228, 212, 0.14);
+    border-left: 1px solid var(--on-ink-14);
   }
   .cover-readout p,
   .cover-readout a {
@@ -984,23 +984,23 @@
     gap: 12px;
     margin: 0;
     padding: 8px 0;
-    border-bottom: 1px solid rgba(237, 228, 212, 0.14);
+    border-bottom: 1px solid var(--on-ink-14);
     font-family: var(--font-mono);
     font-size: var(--fs-label-xs);
     letter-spacing: 0.08em;
     text-transform: uppercase;
     white-space: nowrap;
-    color: rgba(237, 228, 212, 0.78);
+    color: var(--on-ink-80);
   }
-  .cover-readout p span { color: rgba(237, 228, 212, 0.38); }
+  .cover-readout p span { color: var(--on-ink-45); }
   .cover-readout a { color: var(--accent-on-dark); text-decoration: none; }
   .new-note {
     padding: 10px 16px;
     margin: 0 0 12px;
-    border: 1px solid var(--accent-on-dark);
+    border: 1px solid var(--chrome-ink);
     border-radius: 0;
-    background: var(--accent-on-dark);
-    color: var(--text-primary);
+    background: var(--chrome-ink);
+    color: var(--chrome-bg);
     font-family: var(--font-mono);
     font-size: var(--fs-label);
     font-weight: 600;
@@ -1008,8 +1008,10 @@
     text-transform: uppercase;
     cursor: pointer;
   }
-  .new-note:hover { background: var(--bg); border-color: var(--bg); }
-  .new-note:focus-visible { outline: 2px solid var(--bg); outline-offset: 3px; }
+  /* The cover's one committing action: the ink .cta, which on an ink band is
+     the cream fill (D5 — accent is never a button fill). */
+  .new-note:hover { background: var(--on-ink-80); border-color: var(--on-ink-80); }
+  .new-note:focus-visible { outline: 2px solid var(--accent-on-dark); outline-offset: 3px; }
 
   .notices {
     max-width: 1500px;
@@ -1112,7 +1114,7 @@
     text-transform: uppercase;
     cursor: pointer;
   }
-  .folders button.on { border-bottom-color: var(--accent); color: var(--accent); }
+  .folders button.on { border-bottom-color: var(--accent); color: var(--text-primary); }
   .items {
     display: block;
     list-style: none;
@@ -1169,7 +1171,7 @@
   .engine-mark { color: var(--accent-ink); }
   .empty-list { padding: 22px 20px; }
   .empty-list strong { font-family: var(--font-display); font-size: var(--fs-display-xs); }
-  .empty-list p { max-width: 28ch; color: var(--text-muted); line-height: 1.5; }
+  .empty-list p { color: var(--text-muted); line-height: 1.5; }
 
   .editor { min-width: 0; background: var(--bg); }
   /* Top-aligned and compact. Centred in a 650px minimum it read as a second
@@ -1186,10 +1188,13 @@
     text-align: left;
   }
   .blank-mark { margin: 0 0 10px; color: var(--accent); font-size: 1.35rem; }
-  .blank h2 { margin: 0; max-width: 20ch; font-family: var(--font-display); font-size: clamp(1.6rem, 2.8vw, 2.45rem); line-height: 0.98; text-transform: uppercase; }
-  .blank > p:not(.section-no):not(.blank-mark) { max-width: 54ch; margin: 12px 0; color: var(--text-muted); font-size: var(--fs-body); line-height: 1.5; }
-  .blank .new-note.paper { margin: 2px 0 12px; background: var(--accent); border-color: var(--accent); color: var(--bg); }
-  .blank .new-note.paper:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+  .blank h2 { margin: 0; font-family: var(--font-display); font-size: clamp(1.6rem, 2.8vw, 2.45rem); line-height: 0.98; text-transform: uppercase; }
+  .blank > p:not(.section-no):not(.blank-mark) { margin: 12px 0; color: var(--text-muted); font-size: var(--fs-body); line-height: 1.5; }
+  /* The cover's "+ New note" is the view's one filled button (D5); this repeat
+     in the empty desk is a ghost. */
+  .blank .new-note.paper { margin: 2px 0 12px; background: transparent; border-color: var(--line-strong); color: var(--text-primary); }
+  .blank .new-note.paper:hover { background: transparent; border-color: var(--accent); color: var(--accent); }
+  .blank .new-note.paper:focus-visible { outline-color: var(--accent); }
   .shortcut { font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--text-ghost); letter-spacing: 0.09em; }
 
   .editor-head {
@@ -1224,8 +1229,12 @@
     text-transform: uppercase;
     cursor: pointer;
   }
-  .editor-actions button:hover:not(:disabled), .editor-actions button.on { border-color: var(--accent); color: var(--accent); }
-  .editor-actions button.save { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+  .editor-actions button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  /* D4: a toggle that is on is an ink fill. D5: Save is the view's one ink .cta. */
+  .editor-actions button.on,
+  .editor-actions button.on:hover:not(:disabled) { background: var(--text-primary); border-color: var(--text-primary); color: var(--bg); }
+  .editor-actions button.save { background: var(--text-primary); border-color: var(--text-primary); color: var(--bg); }
+  .editor-actions button.save:hover:not(:disabled) { background: var(--text-secondary); border-color: var(--text-secondary); color: var(--bg); }
   button:disabled { opacity: 0.48; cursor: not-allowed; }
   button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
@@ -1248,11 +1257,13 @@
     line-height: 1.05;
     text-overflow: ellipsis;
   }
-  .page .title::placeholder { color: rgba(26, 16, 8, 0.22); }
+  .page .title::placeholder { color: var(--text-ghost); }
   .page .title:focus { border-bottom-color: var(--accent); }
   /* The cover's recorder sits under "+ New note" and spans the readout, so a
      spoken note is a peer of a typed one rather than a hidden alternative. */
-  .cover-rec { grid-column: 1 / -1; margin: 0 0 12px; }
+  .cover-rec { grid-column: 1 / -1; margin: 0 0 12px; min-width: 0; }
+  /* The browser's "needs HTTPS" reason is a long line: wrap it in the column. */
+  .cover-rec :global(*) { overflow-wrap: anywhere; white-space: normal; }
 
   /* Recordings — provenance under the writing surface, not content. Quiet by
      construction: the words are already in the body above. */
@@ -1266,7 +1277,7 @@
     font-size: var(--fs-label-xs);
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: rgba(237, 228, 212, 0.6);
+    color: var(--on-ink-55);
   }
   .mic-ask button {
     padding: 5px 10px;
@@ -1277,7 +1288,7 @@
     font: inherit;
     cursor: pointer;
   }
-  .mic-ask button:hover { background: var(--accent-on-dark); color: var(--text-primary); }
+  .mic-ask button:hover { border-color: var(--chrome-ink); color: var(--chrome-ink); }
 
   .out-pick { display: inline-flex; align-items: center; gap: 8px; }
   .out-pick button {
@@ -1351,31 +1362,32 @@
 
   .engine-deck {
     padding: clamp(22px, 2.8vw, 38px) clamp(22px, 3.6vw, 56px) 40px;
-    background: var(--text-primary);
-    color: var(--bg);
+    background: var(--chrome-bg);
+    color: var(--chrome-ink);
   }
-  .engine-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; padding-bottom: 15px; border-bottom: 1px solid rgba(237, 228, 212, 0.2); }
+  .engine-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; padding-bottom: 15px; border-bottom: 1px solid var(--on-ink-16); }
   .engine-head .section-no { color: var(--accent-on-dark); }
-  .engine-head h2 { color: var(--bg); }
-  .engine-head > p { max-width: 36ch; margin: 0; color: rgba(237, 228, 212, 0.55); font-size: var(--fs-label); line-height: 1.45; }
+  .engine-head h2 { color: var(--chrome-ink); }
+  .engine-head > p { margin: 0; color: var(--on-ink-55); font-size: var(--fs-label); line-height: 1.45; }
   .engine-controls { display: flex; flex-wrap: wrap; gap: 7px; margin: 18px 0 0; }
-  .engine-controls button, .support-hd button { border-color: rgba(237, 228, 212, 0.22); color: rgba(237, 228, 212, 0.78); }
+  .engine-controls button, .support-hd button { border-color: var(--on-ink-16); color: var(--on-ink-80); }
   .engine-controls button:hover:not(:disabled), .support-hd button:hover:not(:disabled) { border-color: var(--accent-on-dark); color: var(--accent-on-dark); }
-  .engine-controls .engine-primary { background: var(--accent-on-dark); border-color: var(--accent-on-dark); color: var(--text-primary); }
-  .engine-controls .danger:hover:not(:disabled) { border-color: var(--error); color: #ef8f8f; }
+  .engine-controls .engine-primary { background: var(--chrome-ink); border-color: var(--chrome-ink); color: var(--chrome-bg); }
+  .engine-controls .engine-primary:hover:not(:disabled) { background: var(--on-ink-80); border-color: var(--on-ink-80); color: var(--chrome-bg); }
+  .engine-controls .danger:hover:not(:disabled) { border-color: var(--error); color: color-mix(in srgb, var(--error) 55%, var(--chrome-ink)); }
   .engine-spacer { flex: 1; }
-  .engine-empty { margin: 30px 0 0; color: rgba(237, 228, 212, 0.45); font-style: italic; }
-  .support { margin-top: 30px; padding: 20px 22px; border: 1px solid rgba(237, 228, 212, 0.18); border-left: 3px solid var(--accent-on-dark); background: rgba(237, 228, 212, 0.035); }
+  .engine-empty { margin: 30px 0 0; color: var(--on-ink-45); font-style: italic; }
+  .support { margin-top: 30px; padding: 20px 22px; border: 1px solid var(--on-ink-16); border-left: 3px solid var(--accent-on-dark); background: var(--on-ink-05); }
   .support-hd { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; margin-bottom: 18px; }
   .support-hd span, .actions-label { font-family: var(--font-mono); font-size: var(--fs-label-xs); font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent-on-dark); }
-  .support-hd p { margin: 4px 0 0; font-size: var(--fs-label-xs); color: rgba(237, 228, 212, 0.4); }
-  .dark-md { color: rgba(237, 228, 212, 0.82); }
-  .dark-md :global(code) { background: rgba(237, 228, 212, 0.1); }
+  .support-hd p { margin: 4px 0 0; font-size: var(--fs-label-xs); color: var(--on-ink-45); }
+  .dark-md { color: var(--on-ink-80); }
+  .dark-md :global(code) { background: var(--on-ink-12); }
   .dark-md :global(a) { color: var(--accent-on-dark); }
-  .dark-md :global(blockquote) { border-left-color: var(--accent-on-dark); color: rgba(237, 228, 212, 0.65); }
+  .dark-md :global(blockquote) { border-left-color: var(--accent-on-dark); color: var(--on-ink-70); }
   .acts { margin-top: 34px; }
   .actions-label { margin: 0 0 10px; }
-  .act-list { margin: 0; gap: 0; border-top: 1px solid rgba(237, 228, 212, 0.18); }
+  .act-list { margin: 0; gap: 0; border-top: 1px solid var(--on-ink-16); }
   .act {
     display: grid;
     grid-template-columns: minmax(80px, 0.22fr) minmax(180px, 1fr) auto auto;
@@ -1383,19 +1395,19 @@
     gap: 12px 18px;
     padding: 13px 10px;
     border: 0;
-    border-left: 3px solid rgba(237, 228, 212, 0.22);
-    border-bottom: 1px solid rgba(237, 228, 212, 0.12);
+    border-left: 3px solid var(--on-ink-16);
+    border-bottom: 1px solid var(--on-ink-12);
     background: transparent;
-    color: var(--bg);
+    color: var(--chrome-ink);
   }
   .act.a-done { border-left-color: var(--good-on-dark); }
   .act.a-failed { border-left-color: var(--error); }
   .act.a-refused { border-left-color: var(--warn); }
   .act-kind { color: var(--accent-on-dark); }
   .act-copy strong { font-size: var(--fs-label); font-weight: 500; }
-  .act-copy p { margin: 5px 0 0; color: rgba(237, 228, 212, 0.55); font-size: var(--fs-label); line-height: 1.45; }
-  .act-copy p.act-error { color: #ef8f8f; }
-  .act-state { color: rgba(237, 228, 212, 0.4); }
+  .act-copy p { margin: 5px 0 0; color: var(--on-ink-55); font-size: var(--fs-label); line-height: 1.45; }
+  .act-copy p.act-error { color: color-mix(in srgb, var(--error) 55%, var(--chrome-ink)); }
+  .act-state { color: var(--on-ink-45); }
   .act a { font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--accent-on-dark); text-transform: uppercase; }
 
   .foot {
@@ -1403,9 +1415,9 @@
     justify-content: space-between;
     gap: 18px;
     padding: 20px clamp(18px, 3vw, 44px) 30px;
-    background: var(--text-primary);
-    border-top: 1px solid rgba(237, 228, 212, 0.15);
-    color: rgba(237, 228, 212, 0.4);
+    background: var(--chrome-bg);
+    border-top: 1px solid var(--on-ink-16);
+    color: var(--on-ink-45);
     font-family: var(--font-mono);
     font-size: var(--fs-label-xs);
     letter-spacing: 0.06em;

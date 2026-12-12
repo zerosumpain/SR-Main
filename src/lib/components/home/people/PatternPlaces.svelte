@@ -144,7 +144,7 @@
   .bar {
     height: 10px;
     background: var(--accent);
-    border-radius: 0 2px 2px 0;
+    border-radius: 0;
   }
   .n {
     font: var(--fs-label) var(--font-mono);

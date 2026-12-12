@@ -8,7 +8,7 @@
   // its evidence can be read against each other.
   import type { PageData } from './$types';
   import ChatMarkdown from '$lib/markdown/ChatMarkdown.svelte';
-  import SectionHead from '$lib/components/jkai/daydream/hub/SectionHead.svelte';
+  import SectionHead from '$lib/components/sr/SectionHead.svelte';
   import RollupGrid from '$lib/components/jkai/daydream/hub/RollupGrid.svelte';
   import FactList from '$lib/components/jkai/daydream/hub/FactList.svelte';
   import BriefingFactors from '$lib/components/jkai/daydream/BriefingFactors.svelte';
@@ -75,6 +75,7 @@
 <section class="band flush">
   <div class="inner">
     <SectionHead
+      strapCh={44}
       kicker="A / {dateLabel}"
       title={titleLines}
       strap="Everything the morning message was composed from, kept for the day it describes. Each figure below jumps to the facts behind it; each fact links back to the room that produced it."
@@ -94,6 +95,7 @@
   <section class="band anchored" id="sec-factors">
     <div class="inner">
       <SectionHead
+        strapCh={44}
         kicker="B / 19 factors"
         title={['The morning,', 'factor by factor']}
         strap="What the composer saw across the {factors.length} factors it watches, and the connections it drew between them. Open a card for the facts behind its line."
@@ -107,6 +109,7 @@
   <section class="band anchored" class:sunken={(i + shift) % 2 === 1} id="sec-{section.slug}">
     <div class="inner">
       <SectionHead
+        strapCh={44}
         kicker="{letter(i + shift + 1)} / Fact sheet"
         title={[section.section]}
         strap="{section.facts.length} fact{section.facts.length === 1 ? '' : 's'} from {section
@@ -120,6 +123,7 @@
 <section class="band anchored" class:sunken={(sections.length + shift) % 2 === 1} id="sec-as-sent">
   <div class="inner">
     <SectionHead
+      strapCh={44}
       kicker="{sentLetter} / As sent"
       title={['The message', 'that went out']}
       strap="The summary, verbatim. It is written freely and then checked: any number, time or unit not in the fact sheet above and the draft is replaced by the plain facts."
@@ -151,6 +155,7 @@
 <section class="band anchored" class:sunken={(sections.length + shift) % 2 === 0} id="sec-run-health">
   <div class="inner">
     <SectionHead
+      strapCh={44}
       kicker="{healthLetter} / Run health"
       title={['What did not', 'report']}
       strap="A source that failed is named with its real error rather than silently skipped, and every gap the composer declared is a section the model was forbidden to fill."
@@ -196,6 +201,7 @@
 <section class="band" class:sunken={(sections.length + shift) % 2 === 1}>
   <div class="inner">
     <SectionHead
+      strapCh={44}
       kicker="{stripLetter} / The archive"
       title={['Every day', 'kept']}
       strap="The last thirty briefings. Each is its own page at the address the morning message links to."
@@ -216,17 +222,12 @@
 </section>
 
 <style>
-  /* The composed summary — a measure, so the markdown does not run the width
-     of the shell's scroll container. */
-  .sent {
-    max-width: 78ch;
-  }
   .sent-heading {
     margin-top: clamp(24px, 3vw, 40px);
   }
   /* The "draft replaced" notice sits above the message it explains. */
   .replaced {
-    max-width: 78ch;
+
     margin-bottom: 16px;
   }
   .replaced .sent-block {
@@ -245,7 +246,7 @@
     border-left: 3px solid var(--accent);
     padding: 14px 16px;
     margin: 0;
-    max-width: 78ch;
+
     white-space: pre-wrap;
     overflow-wrap: anywhere;
   }

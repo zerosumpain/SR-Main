@@ -150,8 +150,8 @@
   @keyframes spin { from { transform: rotate(var(--from)); } to { transform: rotate(var(--to)); } }
 
   .lead { stroke: var(--tone-text); stroke-width: 1; stroke-dasharray: 3 4; opacity: 0.5; transition: opacity 0.3s; }
-  .name { font-family: var(--er-display); font-size: 22px; fill: var(--fg); text-transform: uppercase; letter-spacing: 0.01em; }
-  .cap { font-family: var(--er-mono); font-size: 13px; fill: var(--tone-text); }
+  .name { font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: 22px; fill: var(--fg); text-transform: uppercase; letter-spacing: 0.01em; }
+  .cap { font-family: var(--font-mono); font-size: 13px; fill: var(--tone-text); }
 
   .focused .g:not(.on) .body { opacity: 0.28; }
   .focused .g:not(.on) .name, .focused .g:not(.on) .cap, .focused .g:not(.on) .lead { opacity: 0.35; }

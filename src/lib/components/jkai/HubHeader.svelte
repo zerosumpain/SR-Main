@@ -457,14 +457,14 @@
     /* Above the thread rail's slide-over (30) and the phone graph sheet (40),
        below the grain overlay (100) — the menu must escape both. */
     z-index: 60;
-    background: var(--text-primary);
-    color: var(--bg);
+    background: var(--chrome-bg);
+    color: var(--chrome-ink);
     /* A hairline, not nothing. This band is the only bar a jkai surface wears —
        nothing under /jkai mounts a `.site-nav-bar` of its own any more — so the
        rule is what separates the masthead from the page rather than one ink
        band from another. Without it the header bleeds into a dark page header
        and the two read as one undifferentiated slab. */
-    border-bottom: 1px solid rgba(237, 228, 212, 0.16);
+    border-bottom: 1px solid var(--on-ink-16);
     padding-top: env(safe-area-inset-top);
   }
   .hdr-row {
@@ -487,7 +487,7 @@
   .brand {
     flex: none;
     font-size: var(--fs-body);
-    color: var(--bg);
+    color: var(--chrome-ink);
   }
   .brand::before {
     color: var(--accent-on-dark);
@@ -503,7 +503,7 @@
     display: inline-flex;
     align-items: center;
     flex: none;
-    color: rgba(237, 228, 212, 0.72);
+    color: var(--on-ink-70);
     transition: color 0.2s ease-out;
   }
   .hdr-home:hover {
@@ -520,7 +520,7 @@
     width: 1px;
     height: 18px;
     flex: none;
-    background: rgba(237, 228, 212, 0.22);
+    background: var(--on-ink-16);
   }
   .strip-slot {
     min-width: 0;
@@ -547,7 +547,7 @@
     gap: 7px;
     padding: 5px 9px;
     background: transparent;
-    border: 1px solid rgba(237, 228, 212, 0.28);
+    border: 1px solid var(--on-ink-30);
     /* Radius 0 — the cover register has no rounded chrome. */
     border-radius: 0;
     font-family: var(--font-mono);
@@ -555,13 +555,15 @@
     font-weight: 500;
     text-transform: uppercase;
     letter-spacing: 0.14em;
-    color: rgba(237, 228, 212, 0.72);
+    color: var(--on-ink-70);
     cursor: pointer;
     transition: color 0.2s ease-out, border-color 0.2s ease-out, background 0.2s ease-out;
   }
+  /* A ghost on ink, as the system's `.ink .btn`: hover relights the line and
+     label (D5 — accent is never a button fill). */
   .chip:hover {
-    color: var(--text-primary);
-    background: var(--accent-on-dark);
+    color: var(--accent-on-dark);
+    background: transparent;
     border-color: var(--accent-on-dark);
   }
   .chip:focus-visible {
@@ -571,10 +573,12 @@
   .menu-btn {
     padding: 5px 10px;
   }
+  /* Open is a selected state: an ink fill (D4), which on the ink band is the
+     cream. */
   .menu-btn.open {
-    background: var(--accent-on-dark);
-    border-color: var(--accent-on-dark);
-    color: var(--text-primary);
+    background: var(--chrome-ink);
+    border-color: var(--chrome-ink);
+    color: var(--chrome-bg);
   }
   .menu-burger {
     display: none;
@@ -623,8 +627,12 @@
   .menu-row:hover {
     background: var(--accent-tint-04);
   }
+  /* The page you are on is the selected row: an ink fill (D4). */
   .menu-row.current {
-    background: rgba(196, 87, 10, 0.1);
+    background: var(--text-primary);
+  }
+  .menu-row.current :is(.menu-label, .menu-meta) {
+    color: var(--bg);
   }
   .menu-label {
     font-family: var(--font-body);
@@ -685,8 +693,8 @@
       height: 32px;
       padding: 0 10px;
       border-radius: var(--radius-pill);
-      background: rgba(232, 134, 58, 0.14);
-      border: 1px solid rgba(232, 134, 58, 0.45);
+      background: color-mix(in srgb, var(--accent-on-dark) 14%, transparent);
+      border: 1px solid color-mix(in srgb, var(--accent-on-dark) 45%, transparent);
       font-family: var(--font-mono);
       font-size: var(--fs-label);
       font-weight: 500;
@@ -697,9 +705,9 @@
     /* Subscription quota exhausted — Codex calls are being refused. The paper
        --error is muddy on ink, so it lifts the way the accent does. */
     .spend-pill.warn {
-      background: rgba(224, 139, 139, 0.14);
-      border-color: #e08b8b;
-      color: #e08b8b;
+      background: color-mix(in srgb, var(--error) 14%, transparent);
+      border-color: color-mix(in srgb, var(--error) 55%, var(--chrome-ink));
+      color: color-mix(in srgb, var(--error) 55%, var(--chrome-ink));
     }
     .menu-btn {
       width: 44px;
@@ -709,7 +717,7 @@
       border-color: transparent;
     }
     .menu-btn.open {
-      border-color: var(--accent-on-dark);
+      border-color: var(--chrome-ink);
     }
     .menu-word,
     .menu-glyph {
@@ -733,7 +741,7 @@
       padding: 0;
       border-color: transparent;
       font-size: var(--fs-body);
-      color: var(--bg);
+      color: var(--chrome-ink);
     }
     .back-word {
       display: none;
@@ -745,10 +753,10 @@
       font-weight: 400;
       letter-spacing: 0;
       text-transform: none;
-      color: var(--bg);
+      color: var(--chrome-ink);
     }
     .menu-btn.open .menu-burger {
-      color: var(--text-primary);
+      color: var(--chrome-bg);
     }
     /* Full-height sheet rather than a dropdown. */
     .menu {
@@ -780,7 +788,7 @@
       align-items: center;
       height: 34px;
       padding: 0 16px;
-      border-top: 1px solid rgba(237, 228, 212, 0.14);
+      border-top: 1px solid var(--on-ink-14);
       overflow-x: auto;
       overflow-y: hidden;
       scrollbar-width: none;

@@ -17,6 +17,7 @@
   import NetworkGraph from '$lib/components/intel/NetworkGraph.svelte';
   import NetworkGraph3D from '$lib/components/intel/NetworkGraph3D.svelte';
   import RailSection from '$lib/components/intel/RailSection.svelte';
+  import { clusterColour } from '$lib/components/intel/graph-visual';
   import { GROUP_BY, type GroupBy } from '$lib/codegraph/network';
   import type { NetworkPayload } from '$lib/codegraph/types';
   import { mayFollow } from '$lib/member-view';
@@ -279,7 +280,7 @@
                   aria-pressed={focusCommunities.includes(c.id)}
                   onclick={() => toggleFocus(c.id)}
                 >
-                  <span class="swatch" style="--i:{c.id}"></span>
+                  <span class="swatch" style="background: {clusterColour(c.id)}"></span>
                   <span class="cl">{c.label}</span>
                   <span class="cn">{c.size}</span>
                 </button>
@@ -463,7 +464,7 @@
   }
   .lede {
     color: var(--text-secondary);
-    max-width: 74ch;
+
     margin: 0 0 1.25rem;
     font-size: var(--fs-body-sm);
   }
@@ -507,25 +508,26 @@
     display: flex;
     gap: 2px;
     padding: 2px;
-    background: rgba(28, 25, 23, 0.82);
-    border: 1px solid rgba(237, 228, 212, 0.22);
-    border-radius: 100px;
+    background: color-mix(in srgb, var(--chrome-bg) 82%, transparent);
+    border: 1px solid var(--on-ink-16);
+    border-radius: 0;
     backdrop-filter: blur(4px);
   }
   .dims button {
     padding: 3px 11px;
     border: none;
-    border-radius: 100px;
+    border-radius: 0;
     background: none;
     font-family: var(--font-mono);
     font-size: var(--fs-label-xs);
     letter-spacing: 0.06em;
-    color: rgba(237, 228, 212, 0.72);
+    color: var(--on-ink-70);
     cursor: pointer;
   }
+  /* Selected = ink (D4). On this chrome capsule the ink is the cream. */
   .dims button.on {
-    background: var(--accent);
-    color: #fff;
+    background: var(--chrome-ink);
+    color: var(--chrome-bg);
   }
   .spread {
     position: absolute;
@@ -565,8 +567,10 @@
   .group-by button.on,
   .chips button.on,
   .seg button.on {
-    border-color: var(--accent-ink);
-    color: var(--accent-ink);
+    /* Selected is ink (D4). */
+    border-color: var(--text-primary);
+    background: var(--text-primary);
+    color: var(--bg);
   }
   .q {
     width: 100%;
@@ -618,8 +622,7 @@
     width: 9px;
     height: 9px;
     flex: none;
-    border-radius: 2px;
-    background: hsl(calc(var(--i) * 47deg) 45% 52%);
+    border-radius: 0;
   }
   .cl {
     flex: 1;

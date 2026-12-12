@@ -16,7 +16,7 @@
 
 <style>
   .pm { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 18px; align-items: center; padding: 18px 0; border-top: 1px solid var(--rule); }
-  .n { grid-row: span 3; font-family: var(--er-display); font-weight: 400; font-size: clamp(44px, 5vw, 72px); line-height: 0.9; color: var(--tone-text); min-width: 2ch; text-align: right; }
+  .n { grid-row: span 3; font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: clamp(44px, 5vw, 72px); line-height: 0.9; color: var(--tone-text); min-width: 2ch; text-align: right; }
   .pips { display: flex; flex-wrap: wrap; gap: 6px; }
   .pips span { width: 18px; height: 18px; border-radius: var(--radius-pill); background: var(--tone); transition: transform 0.4s var(--er-ease) var(--d), opacity 0.4s var(--d); }
   .pm:global([data-armed]:not([data-shown])) .pips span { transform: scale(0); opacity: 0; }

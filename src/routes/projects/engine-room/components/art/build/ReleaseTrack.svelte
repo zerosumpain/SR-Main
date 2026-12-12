@@ -63,9 +63,9 @@
 <style>
   .rt { min-width: 0; }
   .pols { margin-bottom: 26px; display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 2px; border: 1px solid var(--rule); }
-  .pols button { background: transparent; border: none; padding: 9px 14px; font-family: var(--er-mono); font-size: var(--fs-label-xs); cursor: pointer;
-    color: var(--fg-2); border-radius: var(--radius-sharp); }
-  .pols button.on { background: var(--tone-text); color: var(--er-ink); }
+  .pols button { background: transparent; border: none; padding: 9px 14px; font-family: var(--font-mono); font-size: var(--fs-label-xs); cursor: pointer;
+    color: var(--fg-2); border-radius: 0; }
+  .pols button.on { background: var(--fg); color: var(--ground); }
   .road { position: relative; padding-top: 58px; }
   .tar { position: absolute; top: 40px; left: calc(50% / var(--n)); right: calc(50% / var(--n)); height: 6px; background: var(--rule); }
   .lit { position: absolute; inset: 0 auto 0 0; width: calc(100% * var(--stop) / (var(--n) - 1)); background: var(--tone-text); transition: width 1s var(--er-ease); }
@@ -81,11 +81,11 @@
   .pin { width: 18px; height: 18px; margin-top: -24px; margin-bottom: 8px; border-radius: var(--radius-pill); background: var(--er-ink); border: 3px solid var(--rule-strong); transition: border-color 0.4s, background 0.4s; }
   .reached .pin { border-color: var(--tone-text); background: var(--tone-text); }
   .stops b { font-size: var(--fs-body-sm); color: var(--fg); }
-  .stops span { font-family: var(--er-mono); font-size: var(--fs-label-xs); color: var(--fg-3); }
+  .stops span { font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--fg-3); }
   .beyond { opacity: 0.38; }
   .gate { margin: 28px 0 0; display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: baseline; font-size: var(--fs-body); color: var(--fg); }
-  .g-k { font-family: var(--er-mono); font-size: var(--fs-label-xs); letter-spacing: 0.14em; text-transform: uppercase; color: var(--fail); }
-  .text { margin: 10px 0 0; font-size: var(--fs-body-sm); line-height: 1.6; color: var(--fg-2); max-width: 70ch; }
+  .g-k { font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: 0.14em; text-transform: uppercase; color: var(--fail); }
+  .text { margin: 10px 0 0; font-size: var(--fs-body-sm); line-height: 1.6; color: var(--fg-2); }
   @media (max-width: 560px) {
     .stops b { font-size: var(--fs-label); }
     .bar { left: calc((100% / var(--n)) * (var(--stop) + 0.5) + 26px); }

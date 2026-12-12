@@ -289,11 +289,11 @@
   .ctl-row { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; }
   .ctl-run { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .sw-row { display: inline-flex; gap: 8px; align-items: center; font-size: var(--fs-nav); color: var(--text-primary); cursor: pointer; }
-  .ctl-btn { font: inherit; font-size: var(--fs-nav); padding: 6px 14px; border: 1px solid var(--text-primary); border-radius: 2px; background: var(--text-primary); color: var(--surface-rail); cursor: pointer; }
+  .ctl-btn { font: inherit; font-size: var(--fs-nav); padding: 6px 14px; border: 1px solid var(--text-primary); border-radius: 0; background: var(--text-primary); color: var(--surface-rail); cursor: pointer; }
   .ctl-btn:disabled { opacity: 0.55; cursor: default; }
   .perm { border-top: 1px solid var(--line); padding-top: 12px; }
   .perm.danger strong { color: var(--error); }
-  .perm-copy { margin: 6px 0 0; font-size: var(--fs-label-xs); line-height: 1.55; color: var(--text-muted); max-width: 78ch; }
+  .perm-copy { margin: 6px 0 0; font-size: var(--fs-label-xs); line-height: 1.55; color: var(--text-muted); }
   .perm-copy.warn { color: var(--error); }
   code, .mono { font-family: var(--font-mono); font-size: var(--fs-label-xs); }
   .ctl-sub { border-top: 1px solid var(--line); padding-top: 12px; display: flex; flex-direction: column; gap: 8px; }

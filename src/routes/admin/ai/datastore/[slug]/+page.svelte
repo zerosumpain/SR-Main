@@ -423,9 +423,9 @@
     crumbs={[{ label: 'Datastore', href: `/admin/ai/datastore` }, { label: collection.slug }]}
   >
     {#snippet actions()}
-      {#if collection.isSystem}<span class="nm-pill" data-state="info">system</span>{/if}
-      <span class="nm-pill">{total} {total === 1 ? 'record' : 'records'}</span>
-      <a class="nm-btn-ghost" href={`${collBase}/export`}>Export JSON</a>
+      {#if collection.isSystem}<span class="pill">system</span>{/if}
+      <span class="pill">{total} {total === 1 ? 'record' : 'records'}</span>
+      <a class="btn" href={`${collBase}/export`}>Export JSON</a>
     {/snippet}
   </PageHeader>
 
@@ -650,7 +650,7 @@
 </PageWrap>
 
 <style>
-  .coll-desc { margin: -0.75rem 0 1.25rem; font-size: 0.9rem; color: var(--text-secondary); max-width: 70ch; }
+  .coll-desc { margin: -0.75rem 0 1.25rem; font-size: 0.9rem; color: var(--text-secondary); }
   .result-bad { font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--error); }
   .saved-flag {
     font-family: var(--font-mono);

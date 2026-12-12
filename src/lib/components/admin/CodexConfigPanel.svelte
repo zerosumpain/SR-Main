@@ -53,14 +53,8 @@
   );
 </script>
 
-<section
-  class="p-5"
-  style="background: var(--card-bg); border: 1px solid var(--line-strong); border-radius: var(--radius-round);"
->
-  <h2
-    class="text-sm uppercase tracking-wider mb-4"
-    style="color: var(--text-ghost); font-family: var(--font-mono);"
-  >
+<section class="card plain">
+  <h2 class="card-kicker">
     Codex subscription
   </h2>
 
@@ -68,20 +62,14 @@
     <span>
       Bridge:
       {#if health.ok}
-        <span
-          class="ml-1 px-1.5 py-0.5 rounded text-[10px] uppercase tracking-wider"
-          style="background: color-mix(in srgb, var(--accent) 15%, transparent); color: var(--accent); font-family: var(--font-mono);"
-        >
+        <span class="tag t-good">
           ready
         </span>
         {#if health.codexVersion}
           <span style="color: var(--text-ghost);">(codex {health.codexVersion})</span>
         {/if}
       {:else}
-        <span
-          class="ml-1 px-1.5 py-0.5 rounded text-[10px] uppercase tracking-wider"
-          style="background: var(--error-bg); color: var(--error); font-family: var(--font-mono);"
-        >
+        <span class="tag t-urgent">
           {health.reachable ? 'not authenticated' : 'unreachable'}
         </span>
       {/if}
@@ -111,18 +99,17 @@
 
   <div class="flex flex-wrap items-center gap-2">
     <button
-      class="rounded px-4 py-2 text-sm font-medium"
-      style="background: {enabled ? 'var(--surface-elevated)' : 'var(--accent)'}; color: {enabled ? 'var(--text-primary)' : 'white'}; border: 1px solid var(--line-strong); {saving || (!health.ok && !enabled) ? 'opacity: 0.5; cursor: not-allowed;' : ''}"
+      class="btn"
       onclick={toggle}
       disabled={saving || (!health.ok && !enabled)}
     >
       {saving ? 'Saving…' : enabled ? 'Disable Codex models' : 'Enable Codex models'}
     </button>
     {#if msg}
-      <span class="text-xs" style="color: var(--accent);">{msg}</span>
+      <span class="note good">{msg}</span>
     {/if}
     {#if errorMsg}
-      <span class="text-xs" style="color: var(--error);">{errorMsg}</span>
+      <span class="err">{errorMsg}</span>
     {/if}
   </div>
 

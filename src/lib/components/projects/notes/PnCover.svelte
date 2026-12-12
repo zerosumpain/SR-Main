@@ -221,7 +221,7 @@
     vector-effect: non-scaling-stroke;
   }
   .pc-lede {
-    max-width: 60ch;
+
     margin: 22px 0 0;
     font-size: var(--fs-body-lg);
     line-height: 1.5;

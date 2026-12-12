@@ -79,8 +79,8 @@
   .rivers { min-width: 0; }
   .chips { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 6px; }
   .chip { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; padding: 10px 6px; cursor: pointer;
-    background: var(--lift); border: 1px solid var(--rule); border-radius: var(--radius-sharp); color: var(--fg-2);
-    font-family: var(--er-body); font-size: var(--fs-label); line-height: 1.3; transition: border-color 0.2s, color 0.2s, background 0.2s; }
+    background: var(--lift); border: 1px solid var(--rule); border-radius: 0; color: var(--fg-2);
+    font-family: var(--font-body); font-size: var(--fs-label); line-height: 1.3; transition: border-color 0.2s, color 0.2s, background 0.2s; }
   .chip:hover, .chip.on { border-color: var(--tone); color: var(--fg); }
   .chip.on { background: color-mix(in srgb, var(--tone) 14%, var(--lift)); }
   .c-dot { width: 10px; height: 10px; border-radius: var(--radius-pill); background: var(--tone); }

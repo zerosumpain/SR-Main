@@ -77,6 +77,6 @@
     margin: 0;
   }
   .hd.dark .hd-strap {
-    color: rgba(237, 228, 212, 0.7);
+    color: var(--on-ink-70);
   }
 </style>

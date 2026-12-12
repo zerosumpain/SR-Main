@@ -161,7 +161,7 @@
     </label>
   {/if}
 
-  <button class="cf-go" type="submit">Apply</button>
+  <button class="btn cf-go" type="submit">Apply</button>
   {#if dirty}
     <a class="cf-clear" href="/releases">Clear</a>
   {/if}
@@ -256,26 +256,8 @@
     outline-offset: 1px;
   }
 
-  .cf-go {
-    font-family: var(--font-mono);
-    font-size: var(--fs-label-xs);
-    font-weight: 700;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    padding: 9px 13px;
-    border: 1px solid var(--accent);
-    border-radius: 0;
-    background: var(--accent);
-    color: var(--bg);
-    cursor: pointer;
-    transition:
-      background 0.2s ease-out,
-      color 0.2s ease-out;
-  }
-  .cf-go:hover {
-    background: transparent;
-    color: var(--accent);
-  }
+  /* Apply is a ghost `.btn` (decision 5: accent is never a button fill). */
+  .cf-go { padding: 9px 13px; }
 
   .cf-clear,
   .cf-result {
@@ -301,7 +283,7 @@
   .cf-time-head { display: flex; align-items: center; gap: 10px 20px; flex-wrap: wrap; }
   .cf-presets { display: flex; gap: 2px; flex-wrap: wrap; }
   .cf-presets a { font: var(--fs-label-xs) var(--font-mono); color: var(--text-muted); text-decoration: none; padding: 4px 7px; border: 1px solid transparent; }
-  .cf-presets a.active { color: var(--accent); border-color: var(--accent); }
+  .cf-presets a.active { color: var(--bg); background: var(--text-primary); border-color: var(--text-primary); }
   .cf-presets a:hover { color: var(--accent); }
   .cf-presets a:focus-visible, .cf-months a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .cf-dates { display: flex; align-items: center; gap: 7px; margin-left: auto; color: var(--text-muted); font: var(--fs-label-xs) var(--font-mono); }
@@ -311,10 +293,10 @@
   .cf-months a { flex: 1 0 38px; min-width: 38px; max-width: 85px; display: flex; flex-direction: column; gap: 3px; text-align: center; text-decoration: none; color: var(--text-ghost); }
   .cf-month-track { height: 34px; display: flex; align-items: flex-end; background: var(--surface-overlay); border-bottom: 1px solid var(--line-strong); }
   .cf-month-track > span { display: block; width: 100%; min-height: 2px; background: var(--accent-ink-tint-35); }
-  .cf-months a.active .cf-month-track > span { background: var(--accent); }
+  .cf-months a.active .cf-month-track > span { background: var(--text-primary); }
   .cf-months a:hover .cf-month-track > span { background: var(--accent-ink); }
   .cf-month-label { font: var(--fs-label-xs) var(--font-mono); white-space: nowrap; }
-  .cf-months a.active .cf-month-label { color: var(--accent); font-weight: 700; }
+  .cf-months a.active .cf-month-label { color: var(--text-primary); font-weight: 700; }
   .cf-no-time { margin: 8px 0 0; color: var(--text-muted); font-size: var(--fs-label); }
   @media (max-width: 680px) {
     .cf-main { align-items: stretch; }

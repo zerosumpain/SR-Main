@@ -51,15 +51,15 @@
   .f-row { display: grid; grid-template-columns: minmax(90px, 20ch) 1fr; gap: 11px; align-items: center; }
   .f-lab { font-size: var(--fs-label); line-height: 1.3; color: var(--fg-2); text-align: right; }
   .f-track { position: relative; display: flex; align-items: center; background: var(--wash);
-    border-radius: var(--radius-sharp); overflow: hidden; }
+    border-radius: 0; overflow: hidden; }
   .f-fill { position: absolute; inset: 0 auto 0 0; background: var(--tone); opacity: 0.75;
     transition: width 0.4s cubic-bezier(0.3,0,0.2,1); }
-  .f-val { position: relative; margin-left: 10px; font-family: var(--er-mono);
+  .f-val { position: relative; margin-left: 10px; font-family: var(--font-mono);
     font-size: var(--fs-label-xs); font-weight: 600; color: var(--fg);
      }
   .f-note { margin: 2px 0 0; padding-left: calc(20ch + 11px); font-size: var(--fs-label-xs); line-height: 1.45; color: var(--fg-3); }
   .f-drop { display: flex; align-items: center; gap: 6px; margin: 3px 0 3px;
-    padding-left: calc(20ch + 11px); font-family: var(--er-mono); font-size: var(--fs-label-xs);
+    padding-left: calc(20ch + 11px); font-family: var(--font-mono); font-size: var(--fs-label-xs);
     color: var(--fg-3); }
   .f-drop b { color: var(--accent); font-weight: 600; }
   .d-arrow { color: var(--fg-3); }

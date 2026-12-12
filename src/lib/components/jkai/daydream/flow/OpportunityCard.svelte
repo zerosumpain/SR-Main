@@ -487,7 +487,7 @@
   .found p {
     margin: 0 0 8px;
     line-height: 1.6;
-    max-width: 78ch;
+
     overflow-wrap: anywhere;
   }
   .found.clamped p {
@@ -520,7 +520,7 @@
     padding: 10px 14px;
     background: var(--accent-ink-tint-06);
     border-left: 3px solid var(--accent-ink);
-    max-width: 78ch;
+
   }
   .next-k,
   .decide-k,
@@ -629,7 +629,7 @@
     text-align: left;
     padding: 10px 12px;
     border: 1px solid var(--line-strong);
-    border-radius: 2px;
+    border-radius: 0;
     background: var(--bg);
     color: var(--text-primary);
     cursor: pointer;
@@ -692,7 +692,7 @@
   .choice-more {
     padding: 0 14px;
     border: 1px solid var(--line-hair);
-    border-radius: 2px;
+    border-radius: 0;
     background: transparent;
     font-family: var(--font-mono);
     font-size: var(--fs-label-xs);

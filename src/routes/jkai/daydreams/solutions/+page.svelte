@@ -2,7 +2,7 @@
   // Solutions (2026-10-29): the register of everything a note set going —
   // trackers with their live progress first, then every step, follow-up and
   // solution, newest first, each with where it lives and how it turned out.
-  import SectionHead from '$lib/components/jkai/daydream/hub/SectionHead.svelte';
+  import SectionHead from '$lib/components/sr/SectionHead.svelte';
   import StatDeck from '$lib/components/jkai/daydream/hub/StatDeck.svelte';
   import LoadErrorCard from '$lib/components/jkai/daydream/hub/LoadErrorCard.svelte';
   import type { DeckTile } from '$lib/components/jkai/daydream/hub/types';
@@ -60,6 +60,7 @@
   <section class="band">
     <div class="inner">
       <SectionHead
+        strapCh={44}
         kicker="A / What the notes set going"
         title={['The solutions', 'register']}
         strap="Every step a note carried out for you — a tracker, a diary entry, lights off, a build — with where it lives and how it turned out. Built from the notes themselves, so it cannot disagree with them."
@@ -71,6 +72,7 @@
   <section class="band">
     <div class="inner">
       <SectionHead
+        strapCh={44}
         kicker="B / What jkai does by itself"
         title={['Done first,', 'told after']}
         strap="These steps are carried out when the note is written, and the note says so with an Undo. Undo two of a kind inside thirty days and that kind goes back to asking. Everything else waits for your tap."
@@ -116,6 +118,7 @@
   <section class="band">
     <div class="inner">
       <SectionHead
+        strapCh={44}
         kicker="C / Trackers"
         title={['Measured,', 'every day']}
         strap="A tracker follows one reading against a daily target and compares it with the 28 days before it began. A day with no reading is missing, not a miss. The result comes to you when it ends."
@@ -151,6 +154,7 @@
   <section class="band">
     <div class="inner">
       <SectionHead
+        strapCh={44}
         kicker="D / The register"
         title={['Everything,', 'newest first']}
         strap="Solutions, “Do it for me” steps and the ways a note was taken further."

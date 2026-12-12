@@ -259,9 +259,9 @@
 </script>
 
 <section class="nm-sec claim-panel">
-  <div class="nm-sec-hd">
+  <div class="nm-sec-hd claim-hd">
     <span class="sr-label-tight">Fact-check &amp; Sources</span>
-    <span style="margin-left: auto; display: flex; gap: 0.5rem; align-items: center;">
+    <span class="claim-actions">
       <label class="mode-pick">
         Insert as
         <select bind:value={mode} class="nm-text-input mode-select" disabled={isRunning}>
@@ -396,6 +396,8 @@
 
 <style>
   .claim-panel { display: flex; flex-direction: column; gap: 0.6rem; }
+  .claim-hd { flex-wrap: wrap; gap: 0.5rem; }
+  .claim-actions { margin-left: auto; display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
   .cand-tag {
     display: inline-block;
     margin-left: 0.4rem;
@@ -445,13 +447,13 @@
   .progress {
     padding: 0.6rem 0.8rem;
     border: 1px solid var(--accent);
-    background: rgba(196,87,10,0.04);
-    border-radius: 6px;
+    background: var(--accent-tint-04);
+    border-radius: 0;
     display: flex; flex-direction: column; gap: 0.5rem;
   }
   .progress-line { display: flex; align-items: center; gap: 0.5rem; }
   .progress-text { color: var(--text-primary); font-size: 0.9rem; }
-  .bar { height: 4px; background: var(--card-border); border-radius: 2px; overflow: hidden; }
+  .bar { height: 4px; background: var(--card-border); border-radius: 0; overflow: hidden; }
   .bar-fill { height: 100%; background: var(--accent); transition: width 0.25s ease-out; }
 
   .spinner {
@@ -471,21 +473,21 @@
     flex-shrink: 0; margin-right: 2px; vertical-align: middle;
   }
   .status-dot.pending { background: var(--text-ghost); }
-  .status-dot.done { background: #4a9; }
-  .status-dot.error { background: #c44; }
+  .status-dot.done { background: var(--success); }
+  .status-dot.error { background: var(--error); }
 
   .claims { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.9rem; }
   .claim {
     border: 1px solid var(--line-strong);
-    border-radius: 6px;
+    border-radius: 0;
     padding: 0.75rem 0.9rem;
     background: var(--card-bg);
     display: flex; flex-direction: column; gap: 0.55rem;
   }
   .claim-pending { opacity: 0.7; }
   .claim-searching { border-color: var(--accent); }
-  .claim-error { color: #c44; font-size: 0.85rem; }
-  .claim.has-insert { border-color: #4a9; background: rgba(74,170,118,0.04); }
+  .claim-error { color: var(--error); font-size: 0.85rem; }
+  .claim.has-insert { border-color: var(--success); background: var(--success-bg); }
 
   .claim-head { display: flex; gap: 0.6rem; align-items: flex-start; }
   .claim-num {
@@ -493,7 +495,7 @@
     width: 24px; height: 24px;
     display: flex; align-items: center; justify-content: center;
     border-radius: 50%;
-    background: var(--accent); color: white;
+    background: var(--accent); color: var(--bg);
     font-family: var(--font-mono); font-size: var(--fs-label-xs); font-weight: 700;
   }
   .claim-body { flex: 1; min-width: 0; }
@@ -505,18 +507,18 @@
   }
   .claim-meta code {
     font-family: var(--font-code); font-size: var(--fs-label-xs);
-    padding: 1px 5px; background: var(--card-border); border-radius: 3px; text-transform: none;
+    padding: 1px 5px; background: var(--card-border); border-radius: 0; text-transform: none;
   }
   .claim-snippet { font-style: italic; color: var(--text-ghost); font-size: 0.88rem; }
 
   .candidates { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.45rem; }
   .cand {
     border: 1px solid var(--line-strong);
-    border-radius: 6px;
+    border-radius: 0;
     padding: 0.55rem 0.75rem;
     display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.7rem;
   }
-  .cand.reputable { border-color: var(--accent); background: rgba(196,87,10,0.04); }
+  .cand.reputable { border-color: var(--accent); background: var(--accent-tint-04); }
   .cand-url { display: flex; flex-direction: column; flex: 1 1 60%; text-decoration: none; }
   .cand-title { color: var(--text-primary); font-weight: 600; font-size: 0.95rem; }
   .cand-domain { color: var(--text-ghost); font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: 0.1em; }
@@ -526,8 +528,8 @@
   .banner {
     padding: 0.5rem 0.75rem;
     border: 1px solid var(--line-strong);
-    border-radius: 6px;
+    border-radius: 0;
     font-size: 0.9rem;
   }
-  .banner-error { color: #c44; border-color: rgba(204,68,68,0.4); background: rgba(204,68,68,0.05); }
+  .banner-error { color: var(--error); border-color: var(--error-border); background: var(--error-bg); }
 </style>

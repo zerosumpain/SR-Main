@@ -504,7 +504,7 @@
   </div>
 
   {#if live.orchestratorJobs.length === 0 && live.activeRuns.length === 0 && live.followUps.length === 0}
-    <p class="empty">Nothing in flight.</p>
+    <p class="live-empty">Nothing in flight.</p>
   {:else}
     <ul class="flow-list">
       {#each live.orchestratorJobs as j (j.id)}
@@ -540,7 +540,7 @@
   <details class="collapsible">
     <summary>Pulse stream — last {live.recentPulses.length} events</summary>
     {#if live.recentPulses.length === 0}
-      <p class="empty">None recorded yet.</p>
+      <p class="live-empty">None recorded yet.</p>
     {:else}
       <ol class="pulse-stream">
         {#each live.recentPulses.slice(0, 50) as p, i (i)}
@@ -584,9 +584,9 @@
   </details>
 
   {#if !actionsLoaded}
-    <p class="empty">Loading…</p>
+    <p class="live-empty">Loading…</p>
   {:else if actions.length === 0}
-    <p class="empty">No actions.</p>
+    <p class="live-empty">No actions.</p>
   {:else}
     <div class="nm-table-scroll">
       <table class="nm-table">
@@ -670,9 +670,9 @@
   </details>
 
   {#if !scheduledLoaded}
-    <p class="empty">Loading…</p>
+    <p class="live-empty">Loading…</p>
   {:else if scheduled.length === 0}
-    <p class="empty">No scheduled callbacks.</p>
+    <p class="live-empty">No scheduled callbacks.</p>
   {:else}
     <div class="nm-table-scroll">
       <table class="nm-table">
@@ -731,7 +731,7 @@
 
   <h3 class="sec-title">Cron schedules</h3>
   {#if schedules.length === 0}
-    <p class="empty">No schedules.</p>
+    <p class="live-empty">No schedules.</p>
   {:else}
     <div class="nm-table-scroll">
       <table class="nm-table">
@@ -744,7 +744,7 @@
               <td>{s.lastRunAt ? fmtRelative(new Date(s.lastRunAt).getTime()) : '—'}</td>
               <td>{s.nextRunAt ? fmtRelative(new Date(s.nextRunAt).getTime()) : '—'}</td>
               <td>
-                <button class="toggle-btn" class:on={s.enabled} onclick={() => toggleSchedule(s)}>{s.enabled ? 'on' : 'off'}</button>
+                <button class="btn sm" aria-pressed={s.enabled} onclick={() => toggleSchedule(s)}>{s.enabled ? 'on' : 'off'}</button>
               </td>
             </tr>
           {/each}
@@ -755,7 +755,7 @@
 
   <h3 class="sec-title">Recent activity</h3>
   {#if feed.length === 0}
-    <p class="empty">No recent events.</p>
+    <p class="live-empty">No recent events.</p>
   {:else}
     <div class="nm-table-scroll">
       <table class="nm-table">
@@ -839,7 +839,7 @@
   .link-btn:hover { color: var(--text-primary); }
 
   .sec-title { font-family: var(--font-mono); font-size: var(--fs-label-xs); font-weight: 500; text-transform: uppercase; letter-spacing: 0.14em; color: var(--text-ghost); margin: 1.5rem 0 0.5rem; }
-  .empty { font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--text-muted); padding: 0.6rem 0.8rem; border: 1px dashed var(--line-strong); margin: 0 0 1rem; }
+  .live-empty { font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--text-muted); padding: 0.6rem 0.8rem; border: 1px dashed var(--line-strong); margin: 0 0 1rem; }
   .hint { font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--text-muted); line-height: 1.55; margin: 0.5rem 0 1rem; }
 
   .mono-tiny { font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--text-muted); white-space: nowrap; }
@@ -852,9 +852,6 @@
   .row-detail .kv > span:last-child { color: var(--text-primary); word-break: break-word; }
   .row-detail .raw { font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--text-secondary); background: var(--bg-base); border: 1px solid var(--line-strong); padding: 0.7rem; margin: 0.4rem 0; max-height: 400px; overflow: auto; }
 
-  .toggle-btn { font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: 0.12em; padding: 3px 9px; border-radius: var(--radius-pill); border: 1px solid var(--line-strong); background: var(--surface-sunken); color: var(--text-muted); cursor: pointer; }
-  .toggle-btn.on { color: var(--success); border-color: var(--success-border); background: var(--success-bg); }
-  .toggle-btn:hover { color: var(--text-primary); }
 
   .sys-grid { display: grid; gap: 0.85rem; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
   .sys-card { background: var(--surface-sunken); border: 1px solid var(--line-strong); padding: 0.95rem 1.05rem; }
@@ -935,7 +932,7 @@
   .lane-strip { display: grid; gap: 0.6rem; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); margin: 0 0 1.25rem; }
   .lane-card { text-align: left; padding: 0.7rem 0.9rem; background: var(--surface-sunken); border: 1px solid var(--line-strong); cursor: pointer; transition: border-color 120ms ease, background 120ms ease; }
   .lane-card:hover { border-color: var(--accent); background: var(--bg-base); }
-  .lane-card.active { border-color: var(--accent); border-left-width: 3px; }
+  .lane-card.active { border-color: var(--text-primary); border-left-width: 3px; }
   .lane-label { font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: 0.16em; color: var(--text-ghost); margin-bottom: 0.2rem; }
   .lane-value { font-family: var(--font-brand); font-size: 1.6rem; font-weight: 500; color: var(--text-primary); line-height: 1; letter-spacing: -0.01em; }
   .lane-unit { font-size: var(--fs-label-xs); color: var(--text-muted); margin-left: 2px; }

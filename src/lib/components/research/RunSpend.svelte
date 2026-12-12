@@ -146,9 +146,9 @@
   </div>
 
   {#if failed && !spend}
-    <p class="note">Could not read the spend for this run.</p>
+    <p class="spend-note">Could not read the spend for this run.</p>
   {:else if !spend}
-    <p class="note">Reading the meter…</p>
+    <p class="spend-note">Reading the meter…</p>
   {:else}
     <StatTiles stats={tiles} />
 
@@ -202,16 +202,16 @@
 
 <style>
   /* .nm-sec, .nm-sec-hd, .sr-label-tight, .nm-sec-meta: $lib/styles/nm-tokens.css */
-  .note { margin: 0; font-family: var(--font-mono); font-size: var(--fs-label); color: var(--text-ghost); font-style: italic; }
+  .spend-note { margin: 0; font-family: var(--font-mono); font-size: var(--fs-label); color: var(--text-ghost); font-style: italic; }
 
   .plan { margin-top: 0.5rem; }
   .plan-hd { display: flex; align-items: baseline; gap: 0.6rem; flex-wrap: wrap; }
   .plan-figures { font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--text-secondary); }
 
-  /* One measure against a known limit: one hue, a recessive track, and a 4px
-     rounded data end anchored to the left baseline. */
+  /* One measure against a known limit: one hue, a recessive track, and a
+     square data end anchored to the left baseline (radius 0, D3). */
   .meter { position: relative; height: 10px; margin-top: 0.4rem; background: var(--card-bg); border: 1px solid var(--line-hair); }
-  .fill { position: absolute; inset: 0 auto 0 0; background: var(--accent); border-radius: 0 4px 4px 0; }
+  .fill { position: absolute; inset: 0 auto 0 0; background: var(--accent); border-radius: 0; }
   .fill.tight { background: var(--warn); }
   .plan-why { margin: 0.35rem 0 0; font-size: 0.8rem; line-height: 1.4; color: var(--text-muted); }
   .plan-link { display: inline-block; margin-top: 0.35rem; font-size: 0.8rem; color: var(--accent-ink); }
@@ -222,7 +222,7 @@
   .models li { display: grid; grid-template-columns: minmax(0, 1fr) 120px auto; gap: 0.6rem; align-items: center; }
   .mdl { font-family: var(--font-mono); font-size: 0.78rem; color: var(--text-primary); overflow-wrap: anywhere; }
   .bar-cell { position: relative; height: 8px; background: var(--card-bg); }
-  .bar { position: absolute; inset: 0 auto 0 0; background: var(--accent); opacity: 0.72; border-radius: 0 2px 2px 0; }
+  .bar { position: absolute; inset: 0 auto 0 0; background: var(--accent); opacity: 0.72; border-radius: 0; }
   .figs { font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--text-secondary); white-space: nowrap; }
 
   @media (max-width: 620px) {

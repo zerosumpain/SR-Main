@@ -163,9 +163,9 @@
   .hoverdot { fill: var(--accent); stroke: var(--bg-section); stroke-width: 2; }
   .tip {
     position: absolute; top: -6px; transform: translate(-50%, -100%);
-    background: var(--text-primary); color: var(--bg);
+    background: var(--chrome-bg); color: var(--chrome-ink);
     font-family: var(--font-mono, monospace); font-size: var(--fs-label-xs, 12px);
-    padding: 3px 8px; border-radius: 2px; white-space: nowrap; pointer-events: none;
+    padding: 3px 8px; border-radius: 0; white-space: nowrap; pointer-events: none;
     display: flex; gap: 8px; z-index: 3;
   }
   .tip-label { opacity: 0.7; }

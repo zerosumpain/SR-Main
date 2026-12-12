@@ -64,7 +64,7 @@
   {:else if marked.length === 1 && proposals.length > 1}
     <p class="dx-note" role="status">Mark one more to compare them side by side.</p>
   {/if}
-  <ul class="pg-cards" class:grid role="list">
+  <ul class="pg-cards" class:pg-grid={grid} role="list">
     {#each proposals as p (p.id)}
       <li>
         <ProposalCard
@@ -90,22 +90,20 @@
   }
   .pg-h {
     margin: 0;
-    font-family: var(--fs-serif);
-    font-style: italic;
-    font-weight: 400;
-    font-size: 20px;
+    font-family: var(--font-display);
+    font-weight: var(--font-display-weight);
+    font-size: var(--fs-body-lg);
     line-height: 28px;
-    color: var(--np-ink);
+    color: var(--text-primary);
   }
   .pg-h:focus-visible {
-    outline: 2px solid var(--accent-ink);
+    outline: 2px solid var(--accent);
     outline-offset: 2px;
   }
   .pg-h:focus:not(:focus-visible) {
     outline: none;
   }
   .pg-sub {
-    font-size: 15px;
     margin-top: -6px;
   }
   .pg-cards {
@@ -115,9 +113,9 @@
     display: grid;
     gap: 12px;
   }
-  .pg-cards.grid {
+  .pg-cards.pg-grid {
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
-    gap: 18px;
+    gap: var(--tile-gap);
     align-items: start;
   }
 </style>

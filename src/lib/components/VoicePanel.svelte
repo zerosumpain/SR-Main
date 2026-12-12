@@ -88,7 +88,7 @@
   }
   /* Only the bad end is coloured. A green tick for "you wrote like yourself"
      would be noise on a page where that is the normal state. */
-  .voice[data-verdict='not his voice'] .v-pill strong { color: #8a2d3a; }
+  .voice[data-verdict='not his voice'] .v-pill strong { color: var(--error); }
   .v-verdict {
     color: var(--text-primary);
     font-style: italic;
@@ -130,5 +130,5 @@
     color: var(--text-ghost);
     min-width: 3.2em;
   }
-  .v-list li[data-severity='fail'] .v-sev { color: #8a2d3a; }
+  .v-list li[data-severity='fail'] .v-sev { color: var(--error); }
 </style>

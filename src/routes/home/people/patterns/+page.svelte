@@ -375,7 +375,7 @@
     margin: 0 0 14px;
     font-size: var(--fs-body-sm);
     color: var(--text-muted);
-    max-width: 75ch;
+
   }
   .quiet {
     font-style: italic;
@@ -463,7 +463,7 @@
     display: inline-block;
     width: 12px;
     height: 12px;
-    border-radius: 2px;
+    border-radius: 0;
     vertical-align: -1px;
   }
   .kinds,
@@ -557,7 +557,7 @@
   .wk-plot span {
     width: 100%;
     background: var(--accent-ink);
-    border-radius: 2px 2px 0 0;
+    border-radius: 0;
   }
   .wk-bars.steps .wk-plot span,
   .sw.stp {

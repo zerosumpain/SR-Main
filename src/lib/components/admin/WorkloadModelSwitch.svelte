@@ -399,7 +399,7 @@
        unbreakable sentence in a table cell that sizes to its content, which put
        the row 970px past the scroller — the same fault that hid the picker. */
     flex: 1 0 100%;
-    max-width: 78ch;
+
     white-space: normal;
     line-height: 1.5;
   }

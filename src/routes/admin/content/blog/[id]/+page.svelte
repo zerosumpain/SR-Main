@@ -664,7 +664,7 @@
     crumbs={[{ label: 'Blog', href: `/admin/content/blog` }, { label: 'Edit' }]}
   >
     {#snippet actions()}
-      <span class="nm-pill" data-state={status}>{status}</span>
+      <span class="pill">{status}</span>
       {#if saved}<span class="saved-flag">Saved</span>{/if}
       {#if openBlockers > 0 && status !== 'published'}
         <!-- Advisory, never a lock. A gate that refuses to publish is a gate
@@ -674,10 +674,10 @@
           {openBlockers} to fix
         </span>
       {/if}
-      <button class="nm-btn-ghost" onclick={togglePublish} disabled={saving}>
+      <button class="btn" onclick={togglePublish} disabled={saving}>
         {status === 'published' ? 'Unpublish' : 'Publish'}
       </button>
-      <button class="nm-save-btn" onclick={() => save()} disabled={saving || !dirty}>
+      <button class="cta" onclick={() => save()} disabled={saving || !dirty}>
         {saving ? 'Saving…' : 'Save'}
       </button>
     {/snippet}
@@ -1074,7 +1074,8 @@
     font-size: var(--fs-label-xs);
     text-transform: uppercase;
     letter-spacing: 0.18em;
-    color: var(--success);
+    /* In the title band's aside: on ink. */
+    color: var(--accent-on-dark);
   }
   .title-input {
     font-family: var(--font-display);
@@ -1157,8 +1158,9 @@
     font-size: var(--fs-label-xs);
     text-transform: uppercase;
     letter-spacing: 0.1em;
-    color: var(--warn);
-    border: 1px solid var(--warn);
+    /* In the title band's aside: on ink. */
+    color: var(--accent-on-dark);
+    border: 1px solid var(--accent-on-dark);
     padding: 0.1rem 0.4rem;
   }
 </style>

@@ -91,22 +91,22 @@
 </script>
 
 {#if !TERMINAL.includes(status) || resumable}
-  <div class="controls">
+  <div class="run-controls">
     {#if pending}
-      <span class="ctl waiting">
+      <span class="ctl-waiting">
         {status === 'pausing' ? 'Pausing' : 'Stopping'} — finishing the source in hand
       </span>
     {:else if live}
       {#if pausable}
-        <button type="button" class="ctl" disabled={!!busy} onclick={() => send('pause')}>
+        <button type="button" class="btn sm" disabled={!!busy} onclick={() => send('pause')}>
           {busy === 'pause' ? 'Pausing…' : 'Pause'}
         </button>
       {/if}
-      <button type="button" class="ctl danger" disabled={!!busy} onclick={() => send('stop')}>
+      <button type="button" class="btn sm danger" disabled={!!busy} onclick={() => send('stop')}>
         {busy === 'stop' ? 'Stopping…' : 'Stop & report'}
       </button>
     {:else if resumable}
-      <button type="button" class="ctl primary" disabled={!!busy} onclick={() => send('resume')}>
+      <button type="button" class="btn sm" disabled={!!busy} onclick={() => send('resume')}>
         {busy === 'resume' ? 'Resuming…' : 'Resume'}
       </button>
     {/if}
@@ -114,22 +114,17 @@
 {/if}
 
 {#if notice}<p class="line">{notice}</p>{/if}
-{#if error}<p class="line err">{error}</p>{/if}
+{#if error}<p class="line is-err">{error}</p>{/if}
 
 <style>
-  .controls { display: flex; gap: 0.4rem; align-items: center; }
-  .ctl {
-    font-family: var(--font-mono); font-size: var(--fs-label-xs);
-    text-transform: uppercase; letter-spacing: 0.1em;
-    background: none; border: 1px solid var(--line-strong); color: var(--text-muted);
-    cursor: pointer; padding: 3px 9px;
+  /* Buttons are the design-system ghosts (`.btn.sm`, `.danger`) from the host
+     page's `.sr-page`; only the row and the in-flight label are local. */
+  .run-controls { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .ctl-waiting {
+    font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: 0.04em;
+    border: 1px dashed var(--line-strong); color: var(--text-muted); padding: 4px 9px;
   }
-  .ctl:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
-  .ctl:disabled { opacity: 0.5; cursor: default; }
-  .ctl.primary { border-color: var(--accent); color: var(--accent); }
-  .ctl.waiting { border-style: dashed; text-transform: none; letter-spacing: 0.04em; cursor: default; }
-  .ctl.danger:hover:not(:disabled) { border-color: var(--error); color: var(--error); }
 
-  .line { margin: 0.35rem 0 0; font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--text-muted); }
-  .line.err { color: var(--error); }
+  .line { margin: 6px 0 0; font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--text-muted); }
+  .line.is-err { color: var(--error); }
 </style>

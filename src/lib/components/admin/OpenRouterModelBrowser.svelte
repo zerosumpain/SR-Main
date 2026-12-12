@@ -246,24 +246,17 @@
   }
 </script>
 
-<section
-  class="p-5"
-  style="background: var(--card-bg); border: 1px solid var(--line-strong); border-radius: var(--radius-round);"
->
+<section class="card plain orm">
   <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-    <h2
-      class="text-sm uppercase tracking-wider"
-      style="color: var(--text-ghost); font-family: var(--font-mono);"
-    >
+    <h2 class="card-kicker">
       OpenRouter models
     </h2>
     <div class="flex items-center gap-2">
-      <span class="text-[10px]" style="color: var(--text-ghost); font-family: var(--font-mono);">
+      <span class="text-xs" style="color: var(--text-ghost); font-family: var(--font-mono);">
         refreshed {fmtRefreshed(lastRefreshed)}
       </span>
       <button
-        class="rounded px-3 py-1.5 text-xs border"
-        style="border-color: var(--line-strong); color: var(--text-secondary); background: var(--surface-overlay); {refreshing ? 'opacity: 0.5; cursor: not-allowed;' : ''}"
+        class="btn sm"
         onclick={refreshCatalogue}
         disabled={refreshing}
         title="Re-pull the catalogue from OpenRouter (prices, benchmarks, new models) and recalculate scores"
@@ -275,17 +268,15 @@
 
   <!-- Current selections — set via the row actions in the table below -->
   <div class="flex flex-wrap items-center gap-2 mb-4">
-    <span class="text-[10px] uppercase tracking-wider" style="color: var(--text-ghost); font-family: var(--font-mono);">Current</span>
+    <span class="text-xs uppercase tracking-wider" style="color: var(--text-ghost); font-family: var(--font-mono);">Current</span>
     <span
-      class="px-2 py-0.5 rounded text-[11px]"
-      style="background: var(--accent); color: white; font-family: var(--font-mono);"
+      class="tag orm-picked"
       title="Site default — used by every chat/workflow/one-shot unless overridden"
     >
       default · {defaultModelId ?? '—'}
     </span>
     <span
-      class="px-2 py-0.5 rounded text-[11px] inline-flex items-center gap-1"
-      style="background: var(--surface-overlay); color: var(--text-secondary); border: 1px solid var(--line-strong); font-family: var(--font-mono);"
+      class="tag inline-flex items-center gap-1"
       title="Optional alternate the in-chat toggle flips to"
     >
       chat alt · {chatAltOpenRouterModelId ?? 'none'}
@@ -304,16 +295,14 @@
   <!-- Top-row filters: search + numeric ranges + tools toggle -->
   <div class="flex flex-wrap gap-2 mb-3 items-center">
     <input
-      class="rounded px-3 py-2 text-base flex-1 min-w-[200px]"
-      style="background: var(--surface-elevated); border: 1px solid var(--line-strong); color: var(--text-primary);"
+      class="text-input flex-1 min-w-[200px]"
       placeholder="Search name or id…"
       aria-label="Search models"
       bind:value={q}
       oninput={() => { page = 1; }}
     />
     <input
-      class="rounded px-3 py-2 text-base w-[150px]"
-      style="background: var(--surface-elevated); border: 1px solid var(--line-strong); color: var(--text-primary);"
+      class="text-input w-[150px]"
       type="number"
       placeholder="Min context"
       aria-label="Min context"
@@ -321,8 +310,7 @@
       oninput={() => { page = 1; }}
     />
     <input
-      class="rounded px-3 py-2 text-base w-[190px]"
-      style="background: var(--surface-elevated); border: 1px solid var(--line-strong); color: var(--text-primary);"
+      class="text-input w-[190px]"
       type="number"
       step="0.01"
       placeholder="Max $/1M completion"
@@ -331,8 +319,8 @@
       oninput={() => { page = 1; }}
     />
     <label
-      class="flex items-center gap-2 px-3 py-2 text-xs rounded cursor-pointer select-none"
-      style="background: var(--surface-elevated); border: 1px solid var(--line-strong); color: var(--text-secondary);"
+      class="btn sm cursor-pointer select-none"
+      aria-pressed={toolsOnly}
       title="Only models supporting tool/function calling — required for jkai agent use"
     >
       <input type="checkbox" bind:checked={toolsOnly} onchange={() => { page = 1; }} />
@@ -343,11 +331,11 @@
   <!-- Hybrid score weights — the "best combo" tuner -->
   {#if sortBy === 'score'}
     <div
-      class="flex flex-wrap items-center gap-4 mb-3 px-3 py-2 rounded"
-      style="background: var(--surface-overlay); border: 1px solid var(--line-strong);"
+      class="flex flex-wrap items-center gap-4 mb-3 px-3 py-2"
+      style="background: var(--surface-sunken); border: 1px solid var(--line-hair);"
     >
       <span
-        class="text-[10px] uppercase tracking-wider"
+        class="text-xs uppercase tracking-wider"
         style="color: var(--text-ghost); font-family: var(--font-mono);"
         title="Hybrid score = weighted blend of tool-use quality (Artificial Analysis agentic index), price (blended $/1M, log-scaled) and token speed (median tok/s). Models without a quality rating sit in the unrated bucket at the bottom — they are never fake-ranked."
       >
@@ -376,11 +364,11 @@
     {#if facetProviders.length > 0}
       <div class="flex items-start gap-2 flex-wrap">
         <div class="flex items-center gap-1 shrink-0" style="min-width: 84px;">
-          <span class="text-[10px] uppercase tracking-wider" style="color: var(--text-ghost); font-family: var(--font-mono);">Provider</span>
+          <span class="text-xs uppercase tracking-wider" style="color: var(--text-ghost); font-family: var(--font-mono);">Provider</span>
           {#if selectedProviders.size > 0}
             <button
               type="button"
-              class="text-[10px] underline"
+              class="text-xs underline"
               style="color: var(--text-ghost);"
               onclick={clearProviders}
               title="Clear provider filters"
@@ -392,10 +380,7 @@
             {@const active = selectedProviders.has(p)}
             <button
               type="button"
-              class="px-2.5 py-0.5 text-[11px] transition-colors"
-              style={active
-                ? 'border-radius: var(--radius-pill); background: var(--accent); color: white; border: 1px solid var(--accent);'
-                : 'border-radius: var(--radius-pill); background: var(--surface-overlay); color: var(--text-secondary); border: 1px solid var(--line-strong);'}
+              class="chip sm"
               aria-pressed={active}
               onclick={() => toggleProvider(p)}
             >
@@ -409,11 +394,11 @@
     {#if facetModalities.length > 0}
       <div class="flex items-start gap-2 flex-wrap">
         <div class="flex items-center gap-1 shrink-0" style="min-width: 84px;">
-          <span class="text-[10px] uppercase tracking-wider" style="color: var(--text-ghost); font-family: var(--font-mono);">Modality</span>
+          <span class="text-xs uppercase tracking-wider" style="color: var(--text-ghost); font-family: var(--font-mono);">Modality</span>
           {#if selectedModalities.size > 0}
             <button
               type="button"
-              class="text-[10px] underline"
+              class="text-xs underline"
               style="color: var(--text-ghost);"
               onclick={clearModalities}
               title="Clear modality filters"
@@ -425,10 +410,7 @@
             {@const active = selectedModalities.has(m)}
             <button
               type="button"
-              class="px-2.5 py-0.5 text-[11px] transition-colors"
-              style={active
-                ? 'border-radius: var(--radius-pill); background: var(--accent); color: white; border: 1px solid var(--accent);'
-                : 'border-radius: var(--radius-pill); background: var(--surface-overlay); color: var(--text-secondary); border: 1px solid var(--line-strong);'}
+              class="chip sm"
               aria-pressed={active}
               onclick={() => toggleModality(m)}
             >
@@ -446,12 +428,12 @@
       {#if loading}<span class="ml-2">· loading…</span>{/if}
     </span>
     {#if flash}
-      <span style="color: {flash.tone === 'ok' ? 'var(--accent)' : 'var(--error)'};">{flash.text}</span>
+      <span style="color: {flash.tone === 'ok' ? 'var(--good)' : 'var(--error)'};">{flash.text}</span>
     {/if}
   </div>
 
   <!-- Table -->
-  <div class="overflow-x-auto rounded" style="border: 1px solid var(--line-strong);">
+  <div class="overflow-x-auto" style="border: 1px solid var(--line-strong);">
     <table class="w-full border-collapse text-sm">
       <thead>
         <tr
@@ -533,21 +515,19 @@
           {@const isCurrent = isDefault || isChatAlt}
           <tr
             class="model-row"
-            style="border-bottom: 1px solid var(--line-hair); color: var(--text-primary); {isCurrent ? 'background: color-mix(in srgb, var(--accent) 8%, transparent);' : ''}"
+            style="border-bottom: 1px solid var(--line-hair); color: var(--text-primary); {isCurrent ? 'background: var(--accent-tint-08);' : ''}"
           >
             <td class="px-2 py-2" style="font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--text-secondary);">
               <code>{m.id}</code>
               {#if isDefault}
                 <span
-                  class="ml-1 px-1 py-0.5 rounded text-[9px] uppercase tracking-wider"
-                  style="background: var(--accent); color: white; font-family: var(--font-mono);"
+                  class="tag orm-picked ml-1"
                   title="Current site default"
                 >default</span>
               {/if}
               {#if isChatAlt}
                 <span
-                  class="ml-1 px-1 py-0.5 rounded text-[9px] uppercase tracking-wider"
-                  style="background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); font-family: var(--font-mono);"
+                  class="tag t-steady ml-1"
                   title="Currently set as chat alternate"
                 >chat alt</span>
               {/if}
@@ -569,8 +549,8 @@
             </td>
             <td class="px-2 py-2 text-right whitespace-nowrap">
               <button
-                class="rounded px-2 py-1 text-[10px] border"
-                style="border-color: {isDefault ? 'var(--accent)' : 'var(--card-border)'}; color: {isDefault ? 'white' : 'var(--text-secondary)'}; background: {isDefault ? 'var(--accent)' : 'var(--surface-overlay)'}; {actionBusy === `default:${m.id}` ? 'opacity: 0.5; cursor: not-allowed;' : ''}"
+                class="btn sm"
+                aria-pressed={isDefault}
                 onclick={() => setAsDefault(m.id)}
                 disabled={actionBusy === `default:${m.id}` || isDefault}
                 title="Make this the site-wide default model"
@@ -578,8 +558,8 @@
                 {actionBusy === `default:${m.id}` ? '…' : 'Set default'}
               </button>
               <button
-                class="rounded px-2 py-1 text-[10px] border ml-1"
-                style="border-color: {isChatAlt ? 'var(--accent)' : 'var(--card-border)'}; color: {isChatAlt ? 'var(--accent)' : 'var(--text-secondary)'}; background: var(--surface-overlay); {actionBusy === `chat:${m.id}` ? 'opacity: 0.5; cursor: not-allowed;' : ''}"
+                class="btn sm ml-1"
+                aria-pressed={isChatAlt}
                 onclick={() => setAsChatAlt(m.id)}
                 disabled={actionBusy === `chat:${m.id}`}
                 title={isChatAlt ? 'Clear the chat alternate' : 'Use this model as the chat alternate'}
@@ -602,16 +582,14 @@
 
   <div class="flex gap-2 mt-3">
     <button
-      class="rounded px-3 py-1.5 text-xs border"
-      style="border-color: var(--line-strong); color: var(--text-secondary); background: var(--surface-overlay); {page <= 1 ? 'opacity: 0.5; cursor: not-allowed;' : ''}"
+      class="btn sm"
       disabled={page <= 1}
       onclick={() => page--}
     >
       Prev
     </button>
     <button
-      class="rounded px-3 py-1.5 text-xs border"
-      style="border-color: var(--line-strong); color: var(--text-secondary); background: var(--surface-overlay); {page * pageSize >= total ? 'opacity: 0.5; cursor: not-allowed;' : ''}"
+      class="btn sm"
       disabled={page * pageSize >= total}
       onclick={() => page++}
     >
@@ -657,8 +635,14 @@
   .clear-x:hover {
     color: var(--error);
   }
+  /* The current default: selected, so INK (D4). */
+  .tag.orm-picked {
+    background: var(--text-primary);
+    border-color: var(--text-primary);
+    color: var(--bg);
+  }
   input[type='range'] {
-    accent-color: var(--accent);
+    accent-color: var(--text-primary);
     width: 110px;
   }
 </style>

@@ -109,7 +109,7 @@
   .slot { stroke: var(--ground); stroke-width: 4; stroke-linecap: round; opacity: 0.45; }
   .pkt { fill: var(--fg); }
   .pkt-back { fill: var(--tone); }
-  .lab { font-family: var(--er-display); font-size: 21px; fill: var(--fg); text-transform: uppercase; }
+  .lab { font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: 21px; fill: var(--fg); text-transform: uppercase; }
   .lab.hl { fill: var(--tone-text); }
-  .sm { font-family: var(--er-mono); font-size: 16px; fill: var(--fg-3); }
+  .sm { font-family: var(--font-mono); font-size: 16px; fill: var(--fg-3); }
 </style>

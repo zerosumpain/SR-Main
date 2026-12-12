@@ -127,7 +127,7 @@
     margin: 0 0 14px;
     font-size: var(--fs-body-sm);
     color: var(--text-muted);
-    max-width: 75ch;
+
   }
   .quiet {
     font-style: italic;
@@ -174,7 +174,7 @@
     position: absolute;
     inset: 0 auto 0 0;
     background: rgb(from var(--accent-ink) r g b / 16%);
-    border-radius: 2px;
+    border-radius: 0;
     z-index: -1;
   }
   .num small {

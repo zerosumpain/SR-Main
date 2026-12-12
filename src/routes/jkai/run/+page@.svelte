@@ -323,10 +323,10 @@
   }
   .rn-run {
     padding: 5px 16px;
-    background: var(--accent);
+    background: var(--text-primary);
     color: var(--bg);
-    border: 1px solid var(--accent);
-    border-radius: var(--radius-sharp);
+    border: 1px solid var(--text-primary);
+    border-radius: 0;
     font-family: var(--font-mono);
     font-size: var(--fs-label);
     font-weight: 600;
@@ -334,7 +334,7 @@
     letter-spacing: 0.05em;
     cursor: pointer;
   }
-  .rn-run:hover:not(:disabled) { background: var(--accent-hover); }
+  .rn-run:hover:not(:disabled) { background: var(--text-secondary); border-color: var(--text-secondary); }
   .rn-run:disabled { opacity: 0.5; cursor: default; }
 
   .rn-pane {
@@ -376,7 +376,7 @@
     outline: none;
     padding: 12px 14px;
     background: var(--code-bg);
-    color: #e8dece;
+    color: var(--code-text);
     font-family: var(--font-code);
     font-size: 12px;
     line-height: 1.55;
@@ -409,7 +409,7 @@
     font-family: var(--font-body);
     font-size: 0.9rem;
     color: var(--text-secondary);
-    max-width: 46ch;
+
   }
 
   .rn-frame {

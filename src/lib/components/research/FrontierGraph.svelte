@@ -122,7 +122,7 @@
   </div>
 
   {#if placed.length === 0}
-    <p class="note">No lines of enquiry opened yet.</p>
+    <p class="fr-note">No lines of enquiry opened yet.</p>
   {:else}
     <div class="scroll">
       <svg {width} {height} role="img" aria-label="Research frontier: lines of enquiry and which were abandoned">
@@ -164,15 +164,15 @@
 </div>
 
 <style>
-  .frontier { border: 1px solid rgba(26, 16, 8, 0.18); background: var(--surface-elevated, #faf6ee); padding: 0.7rem 0.8rem; }
+  .frontier { border-top: 1px solid var(--line-strong); padding: 14px 0 0; }
   .hd { display: flex; justify-content: space-between; align-items: baseline; gap: 0.6rem; flex-wrap: wrap; margin-bottom: 0.5rem; }
   .sr-label-tight { font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: 0.16em; color: var(--text-muted); }
   .legend { display: flex; gap: 0.5rem; flex-wrap: wrap; font-family: var(--font-mono); font-size: var(--fs-label-xs); }
   .key { color: var(--text-muted); }
-  .key.productive { color: var(--success, #2d7d46); }
-  .key.drifted, .key.pruned { color: var(--error, #c44); }
+  .key.productive { color: var(--success); }
+  .key.drifted, .key.pruned { color: var(--error); }
   .key.running { color: var(--accent); }
-  .note { margin: 0; font-family: var(--font-mono); font-size: var(--fs-label); color: var(--text-ghost); font-style: italic; }
+  .fr-note { margin: 0; font-family: var(--font-mono); font-size: var(--fs-label); color: var(--text-ghost); font-style: italic; }
 
   /* Wide trees scroll inside their own box; the page must never scroll sideways. */
   .scroll { overflow-x: auto; overflow-y: hidden; max-height: 320px; overflow-y: auto; }
@@ -181,17 +181,17 @@
   .edge.cut { stroke-dasharray: 3 3; opacity: 0.55; }
 
   .node { cursor: pointer; }
-  .node rect { fill: var(--bg); stroke: rgba(26, 16, 8, 0.28); stroke-width: 1.2; }
+  .node rect { fill: var(--bg); stroke: var(--line-strong); stroke-width: 1.2; }
   .node text { font-family: var(--font-mono); font-size: var(--fs-label-xs); fill: var(--text-primary); }
   .node:hover rect { stroke: var(--accent); }
   .node:focus-visible rect { stroke: var(--accent); stroke-width: 2; }
 
   .node.running rect { stroke: var(--accent); stroke-width: 2; }
-  .node.productive rect { stroke: var(--success, #2d7d46); }
+  .node.productive rect { stroke: var(--success); }
   .node.exhausted rect { stroke-dasharray: 4 3; }
   .node.stalled rect { stroke-dasharray: 2 4; opacity: 0.75; }
   .key.stalled { color: var(--text-ghost); }
-  .node.drifted rect, .node.pruned rect { stroke: var(--error, #c44); stroke-dasharray: 4 3; }
+  .node.drifted rect, .node.pruned rect { stroke: var(--error); stroke-dasharray: 4 3; }
   .node.drifted text, .node.pruned text { fill: var(--text-muted); }
-  .strike { stroke: var(--error, #c44); stroke-width: 1; opacity: 0.8; }
+  .strike { stroke: var(--error); stroke-width: 1; opacity: 0.8; }
 </style>

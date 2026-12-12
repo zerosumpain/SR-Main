@@ -1,0 +1,121 @@
+<script lang="ts">
+  // A REPORT opens here: the ink cover. Kicker, the hero title broken where the
+  // design wants it broken, the strap, and the stat deck — the state of play —
+  // before any section starts arguing. The live dot appears only when the data
+  // on the page really is live.
+  import type { Snippet } from 'svelte';
+  import StatDeck, { type StatTile } from './StatDeck.svelte';
+
+  interface Props {
+    kicker: string;
+    title: string[];
+    strap?: string | null;
+    live?: string | null;
+    deck?: StatTile[];
+    /** The title is a sentence (a research question), not a name: set it a
+     *  size down and clamp it to three lines. */
+    long?: boolean;
+    /** Anything else the cover carries under the deck. */
+    children?: Snippet;
+  }
+
+  let { kicker, title, strap = null, live = null, deck = [], long = false, children = undefined }: Props = $props();
+</script>
+
+<section class="band ink cover" class:long>
+  <div class="inner">
+    <div class="cv-head" class:split={!!strap}>
+      <div class="cv-copy">
+        <p class="kicker">
+          {kicker}
+          {#if live}<span class="cv-live"><span class="cv-dot" aria-hidden="true"></span>{live}</span>{/if}
+        </p>
+        <h1 class="cv-title">{#each title as line, i (i)}{#if i > 0}<br />{/if}{line}{/each}</h1>
+      </div>
+      {#if strap}<p class="cv-strap">{strap}</p>{/if}
+    </div>
+    {#if deck.length}<div class="cv-deck"><StatDeck tiles={deck} dark /></div>{/if}
+    {#if children}{@render children()}{/if}
+  </div>
+</section>
+
+<style>
+  .cover {
+    padding-block: var(--band-y-hero) var(--band-y-section);
+  }
+  /* Decision 11: two columns, and the strap fills its own. */
+  .cv-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: end;
+    gap: 20px clamp(28px, 4vw, 64px);
+  }
+  .cv-head.split {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+  }
+  @media (max-width: 900px) {
+    .cv-head.split {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  .cv-copy {
+    min-width: 0;
+  }
+  .cv-title {
+    font-family: var(--font-display);
+    font-weight: var(--font-display-weight);
+    font-size: var(--fs-title-hero);
+    line-height: var(--lh-display-hero);
+    letter-spacing: var(--tracking-display);
+    text-transform: uppercase;
+    text-wrap: balance;
+    color: var(--chrome-ink);
+    margin: 0;
+  }
+  .cv-strap {
+
+    margin: 0;
+    font-size: var(--fs-body-sm);
+    line-height: var(--lh-strap);
+    color: var(--on-ink-70);
+    text-wrap: pretty;
+  }
+  .cv-deck {
+    margin-top: var(--head-gap);
+  }
+  .cv-live {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    margin-left: 14px;
+    color: var(--on-ink-80);
+  }
+  .cv-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: var(--radius-pill);
+    background: var(--accent-on-dark);
+    /* The one sanctioned shadow: a glow, not elevation. */
+    box-shadow: var(--glow-live);
+    animation: cv-pulse 1.6s ease-in-out infinite;
+  }
+  @keyframes cv-pulse {
+    50% {
+      opacity: 0.3;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .cv-dot {
+      animation: none;
+    }
+  }
+  .cover.long .cv-title {
+    font-size: clamp(30px, 4.2vw, 60px);
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+  }
+</style>

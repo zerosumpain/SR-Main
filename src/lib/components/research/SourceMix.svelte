@@ -78,11 +78,11 @@
             <span class="track">
               <!-- Two segments of one hue with a 2px surface gap between them. -->
               {#if contributed > 0}
-                <span class="seg solid" style:width="{pct(contributed)}%"></span>
+                <span class="mix-seg solid" style:width="{pct(contributed)}%"></span>
               {/if}
               {#if m.count - contributed > 0}
                 <span
-                  class="seg pale"
+                  class="mix-seg pale"
                   style:width="{pct(m.count - contributed)}%"
                   style:margin-left={contributed > 0 ? '2px' : '0'}
                 ></span>
@@ -104,7 +104,7 @@
   /* .nm-sec, .nm-sec-hd, .sr-label-tight, .nm-sec-meta: $lib/styles/nm-tokens.css */
   .legend { display: flex; gap: 0.9rem; margin-bottom: 0.6rem; font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--text-muted); }
   .key { display: inline-flex; align-items: center; gap: 5px; }
-  .sw { width: 14px; height: 8px; border-radius: 2px; background: var(--accent); }
+  .sw { width: 14px; height: 8px; border-radius: 0; background: var(--accent); }
   .sw.solid { opacity: 0.85; }
   .sw.pale { opacity: 0.24; }
 
@@ -127,9 +127,9 @@
 
   .name { font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: 0.08em; color: var(--text-secondary); }
   .track { display: flex; align-items: center; height: 12px; }
-  .seg { height: 10px; border-radius: 2px; background: var(--accent); min-width: 2px; }
-  .seg.solid { opacity: 0.85; }
-  .seg.pale { opacity: 0.24; }
+  .mix-seg { height: 10px; border-radius: 0; background: var(--accent); min-width: 2px; }
+  .mix-seg.solid { opacity: 0.85; }
+  .mix-seg.pale { opacity: 0.24; }
 
   .val { display: flex; align-items: baseline; gap: 5px; justify-content: flex-end; }
   /* Text wears text tokens, never the series colour. */

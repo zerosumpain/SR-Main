@@ -97,12 +97,12 @@
             <span class="rel-title">{r.title ?? r.commits[0]?.subject ?? r.shortSha}</span>
             <span class="rel-meta">
               <span class="rel-date">{fmtDate(r.deployedAt)}</span>
-              {#if r.repo && r.repo !== 'zerosumpain/SR-Main'}<span class="chip repo">{r.repo.split('/').pop()}</span>{/if}
-              {#if r.via !== 'github-actions'}<span class="chip via">{r.via}</span>{/if}
-              {#if r.corrected}<span class="chip">diff corrected</span>{/if}
-              {#each r.kinds as k (k)}<span class="chip">{KIND_LABEL[k] ?? k}</span>{/each}
-              {#if r.summaryStatus === 'pending'}<span class="chip warn">awaiting summary</span>{/if}
-              {#if r.summaryStatus === 'failed'}<span class="chip bad">summary failed</span>{/if}
+              {#if r.repo && r.repo !== 'zerosumpain/SR-Main'}<span class="tag repo">{r.repo.split('/').pop()}</span>{/if}
+              {#if r.via !== 'github-actions'}<span class="tag t-steady via">{r.via}</span>{/if}
+              {#if r.corrected}<span class="tag">diff corrected</span>{/if}
+              {#each r.kinds as k (k)}<span class="tag">{KIND_LABEL[k] ?? k}</span>{/each}
+              {#if r.summaryStatus === 'pending'}<span class="tag t-watch">awaiting summary</span>{/if}
+              {#if r.summaryStatus === 'failed'}<span class="tag t-urgent">summary failed</span>{/if}
             </span>
           </span>
           <span class="rel-churn">
@@ -153,10 +153,10 @@
                   <div class="item">
                     <div class="item-top">
                       <span class="kind-badge" data-kind={it.kind}>{KIND_LABEL[it.kind] ?? it.kind}</span>
-                      {#if it.impact === 'user-facing'}<span class="chip pub">user-facing</span>{/if}
+                      {#if it.impact === 'user-facing'}<span class="tag t-action">user-facing</span>{/if}
                       <span class="item-title">{it.title}</span>
                       {#if it.confidence === 'low'}
-                        <span class="chip warn" title="Thin evidence — read the commits below">
+                        <span class="tag t-watch" title="Thin evidence — read the commits below">
                           low confidence
                         </span>
                       {/if}
@@ -226,7 +226,7 @@
                   <li>
                     <span class="sha">{c.short}</span>
                     <span class="c-subject">{c.subject}</span>
-                    {#if c.pr}<span class="chip">#{c.pr}</span>{/if}
+                    {#if c.pr}<span class="tag">#{c.pr}</span>{/if}
                   </li>
                 {/each}
               </ul>
@@ -273,7 +273,7 @@
        a backdrop being a backdrop rather than a control. -->
   <!-- svelte-ignore a11y_click_events_have_key_events -->
   <!-- svelte-ignore a11y_no_static_element_interactions -->
-  <div class="raw-overlay" use:portal onclick={() => (raw = null)}>
+  <div class="raw-overlay sr-portal" use:portal onclick={() => (raw = null)}>
     <div
       class="raw-modal"
       role="dialog"
@@ -294,7 +294,7 @@
             <li>
               <span class="sha">{c.short}</span>
               <span class="c-subject">{c.subject}</span>
-              {#if c.pr}<span class="chip">#{c.pr}</span>{/if}
+              {#if c.pr}<span class="tag">#{c.pr}</span>{/if}
               {#if c.body}<pre class="c-body">{c.body}</pre>{/if}
             </li>
           {/each}
@@ -455,32 +455,7 @@
     }
   }
 
-  .chip {
-    font-family: var(--font-mono);
-    font-size: var(--fs-label-xs);
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    padding: 2px 7px;
-    border: 1px solid var(--line-strong);
-    color: var(--text-muted);
-    white-space: nowrap;
-  }
-  .chip.via {
-    border-color: var(--accent-ink);
-    color: var(--accent-ink);
-  }
-  .chip.warn {
-    border-color: var(--warn);
-    color: var(--warn);
-  }
-  .chip.bad {
-    border-color: var(--error);
-    color: var(--error);
-  }
-  .chip.pub {
-    border-color: var(--accent);
-    color: var(--accent);
-  }
+  /* Read-only labels are the system's `.tag` (+ tone), from PageFrame's `.sr-page`. */
 
   /* ── the expanded body ─────────────────────────────────────────────── */
   .rel-body {
@@ -495,7 +470,7 @@
     line-height: 1.55;
     color: var(--text-secondary);
     margin: 0;
-    max-width: 78ch;
+
   }
   .prov {
     display: flex;
@@ -565,7 +540,7 @@
     line-height: 1.55;
     color: var(--text-muted);
     margin: 0;
-    max-width: 78ch;
+
     overflow-wrap: anywhere;
   }
 
@@ -785,7 +760,7 @@
     position: fixed;
     inset: 0;
     z-index: 200;
-    background: rgba(26, 16, 8, 0.62);
+    background: color-mix(in srgb, var(--chrome-bg) 62%, transparent);
     display: flex;
     align-items: center;
     justify-content: center;

@@ -72,7 +72,7 @@
   .pf-days {
     gap: 0;
     border: 1px solid var(--line-strong);
-    border-radius: 2px;
+    border-radius: 0;
   }
   .pf-days a {
     font: 500 var(--fs-label) var(--font-mono);

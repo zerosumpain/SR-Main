@@ -98,7 +98,7 @@
     <PhaseStepper {status} dark />
 
     {#if !controlsHidden}
-    <div class="controls">
+    <div class="cb-controls">
       <button
         type="button"
         class="ctl"
@@ -141,7 +141,7 @@
     </div>
     {/if}
 
-    <span class="pill pill-{pill.hue}">{pill.label}</span>
+    <span class="cb-pill pill-{pill.hue}">{pill.label}</span>
   </div>
 </header>
 
@@ -158,9 +158,9 @@
     height: 48px;
     min-height: 48px;
     padding: 0;
-    background: var(--text-primary);
-    color: var(--bg);
-    border-bottom: 1px solid rgba(237, 228, 212, 0.16);
+    background: var(--chrome-bg);
+    color: var(--chrome-ink);
+    border-bottom: 1px solid var(--on-ink-16);
     z-index: 30;
     flex-shrink: 0;
   }
@@ -173,7 +173,7 @@
     align-items: center;
     flex: none;
     height: 100%;
-    border-right: 1px solid rgba(237, 228, 212, 0.14);
+    border-right: 1px solid var(--on-ink-14);
     font-family: var(--font-mono);
     font-size: var(--fs-label-xs);
     font-weight: 500;
@@ -183,18 +183,18 @@
   }
   .nav-home {
     padding: 0 14px;
-    color: rgba(237, 228, 212, 0.72);
+    color: var(--on-ink-70);
   }
   .nav-home svg { display: block; }
   .nav-back {
     gap: 7px;
     padding: 0 14px;
-    color: rgba(237, 228, 212, 0.62);
+    color: var(--on-ink-55);
     text-decoration: none;
   }
   .nav-home:hover,
-  .nav-back:hover { color: var(--accent-on-dark); background: rgba(237, 228, 212, 0.07); }
-  .desk-label { padding: 0 14px; color: var(--bg); }
+  .nav-back:hover { color: var(--accent-on-dark); background: var(--on-ink-08); }
+  .desk-label { padding: 0 14px; color: var(--chrome-ink); }
   .topic {
     align-self: center;
     min-width: 0;
@@ -206,7 +206,7 @@
     font-weight: 600;
     line-height: 1;
     letter-spacing: 0;
-    color: var(--bg);
+    color: var(--chrome-ink);
     white-space: nowrap;
     text-overflow: ellipsis;
   }
@@ -214,23 +214,23 @@
   .compact .nav-back,
   .compact .desk-label { display: none; }
   .compact .topic { padding-left: 12px; }
-  .center { display: flex; align-items: center; align-self: stretch; justify-content: center; padding: 0 8px; border-left: 1px solid rgba(237, 228, 212, 0.14); border-right: 1px solid rgba(237, 228, 212, 0.14); }
+  .center { display: flex; align-items: center; align-self: stretch; justify-content: center; padding: 0 8px; border-left: 1px solid var(--on-ink-14); border-right: 1px solid var(--on-ink-14); }
   .right { display: flex; align-items: center; justify-content: flex-end; gap: 9px; min-width: 0; padding: 0 10px; }
 
-  .counters { display: flex; align-items: stretch; gap: 0; border-left: 1px solid rgba(237, 228, 212, 0.14); }
+  .counters { display: flex; align-items: stretch; gap: 0; border-left: 1px solid var(--on-ink-14); }
   .counter {
     font-family: var(--font-mono);
     font-size: var(--fs-label-xs);
-    color: rgba(237, 228, 212, 0.52);
+    color: var(--on-ink-55);
     letter-spacing: 0.06em;
     text-transform: uppercase;
     padding: 4px 8px;
-    border-right: 1px solid rgba(237, 228, 212, 0.14);
+    border-right: 1px solid var(--on-ink-14);
   }
-  .counter b { color: var(--bg); font-weight: 600; }
+  .counter b { color: var(--chrome-ink); font-weight: 600; }
   .counter.challenge b { color: var(--error); }
 
-  .controls { display: flex; align-items: center; gap: 4px; }
+  .cb-controls { display: flex; align-items: center; gap: 4px; }
   .ctl {
     font-size: var(--fs-nav);
     line-height: 1;
@@ -239,10 +239,10 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    border: 1px solid rgba(237, 228, 212, 0.2);
+    border: 1px solid var(--on-ink-16);
     border-radius: 0;
-    background: rgba(237, 228, 212, 0.05);
-    color: rgba(237, 228, 212, 0.75);
+    background: var(--on-ink-05);
+    color: var(--on-ink-70);
     cursor: pointer;
     transition: background 0.15s ease, border-color 0.15s ease;
   }
@@ -256,8 +256,8 @@
     top: calc(100% + 6px);
     right: 0;
     min-width: 200px;
-    background: var(--text-primary);
-    border: 1px solid rgba(237, 228, 212, 0.2);
+    background: var(--chrome-bg);
+    border: 1px solid var(--on-ink-16);
     border-radius: 0;
     padding: 4px;
     z-index: 40;
@@ -268,16 +268,16 @@
     text-align: left;
     font-family: var(--font-mono);
     font-size: var(--fs-label);
-    color: var(--bg);
+    color: var(--chrome-ink);
     background: transparent;
     border: none;
     padding: 8px 10px;
     border-radius: 0;
     cursor: pointer;
   }
-  .export-menu button:hover { background: rgba(237, 228, 212, 0.08); color: var(--accent-on-dark); }
+  .export-menu button:hover { background: var(--on-ink-08); color: var(--accent-on-dark); }
 
-  .pill {
+  .cb-pill {
     font-family: var(--font-mono);
     font-size: var(--fs-label-xs);
     letter-spacing: var(--tracking-label);
@@ -288,15 +288,15 @@
   }
   .pill-success { color: var(--good-on-dark); background: transparent; border: 1px solid var(--good-on-dark); }
   .pill-accent  { color: var(--accent-on-dark); background: transparent; border: 1px solid var(--accent-on-dark); }
-  .pill-neutral { color: rgba(237, 228, 212, 0.62); background: transparent; border: 1px solid rgba(237, 228, 212, 0.2); }
+  .pill-neutral { color: var(--on-ink-55); background: transparent; border: 1px solid var(--on-ink-16); }
   .pill-error   { color: var(--error); background: var(--error-bg); border: 1px solid var(--error-border); }
 
   @media (max-width: 1650px) {
     .counters { display: none; }
   }
   @media (max-width: 1240px) {
-    .right :global(.stepper .label) { display: none; }
-    .right :global(.stepper .connector) { width: 9px; }
+    .right:global(.stepper .label) { display: none; }
+    .right:global(.stepper .connector) { width: 9px; }
   }
   @media (max-width: 1080px) {
     .cmdbar { grid-template-columns: minmax(0, 1fr) auto; }
@@ -307,11 +307,11 @@
     .back-word { display: none; }
     .nav-home,
     .nav-back { padding: 0 11px; }
-    .right :global(.stepper) { display: none; }
-    .controls { gap: 2px; }
+    .right:global(.stepper) { display: none; }
+    .cb-controls { gap: 2px; }
     .ctl { width: 28px; height: 28px; }
     .right { gap: 6px; padding-inline: 7px; }
-    .pill { padding-inline: 7px; }
+    .cb-pill { padding-inline: 7px; }
   }
   @media (max-width: 420px) {
     .ctl { width: 26px; height: 26px; }

@@ -60,17 +60,17 @@
 </div>
 
 <style>
-  .ctl { display: inline-flex; padding: 3px; border: 1px solid var(--rule-strong); border-radius: var(--radius-pill); margin-bottom: 22px; }
-  .ctl button { border: none; background: none; color: var(--fg-2); font-family: var(--er-mono); font-size: var(--fs-label); padding: 9px 18px; border-radius: var(--radius-pill); cursor: pointer; transition: background 0.25s, color 0.25s; }
-  .ctl button.on { background: var(--tone); color: var(--er-ink); }
+  .ctl { display: inline-flex; padding: 3px; border: 1px solid var(--rule-strong); border-radius: 0; margin-bottom: 22px; }
+  .ctl button { border: none; background: none; color: var(--fg-2); font-family: var(--font-mono); font-size: var(--fs-label); padding: 9px 18px; border-radius: 0; cursor: pointer; transition: background 0.25s, color 0.25s; }
+  .ctl button.on { background: var(--fg); color: var(--ground); }
 
   .rooms { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 54px minmax(0, 1fr); align-items: stretch; }
   .room { position: relative; padding: clamp(18px, 2.4vw, 32px); border: 2px solid var(--rule-strong); min-height: 260px; display: flex; flex-direction: column; gap: 16px;
     transition: border-color 0.5s, background 0.5s, opacity 0.5s; opacity: 0.45; }
   .room.in { border-color: var(--tone-text); background: var(--wash); opacity: 1; }
   header { display: flex; flex-direction: column; gap: 4px; }
-  .r-k { font-family: var(--er-mono); font-size: var(--fs-label-xs); letter-spacing: 0.14em; text-transform: uppercase; color: var(--fg-3); }
-  header b { font-family: var(--er-display); font-weight: 400; text-transform: uppercase; font-size: clamp(22px, 2.4vw, 32px); line-height: 1; color: var(--fg); }
+  .r-k { font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: 0.14em; text-transform: uppercase; color: var(--fg-3); }
+  header b { font-family: var(--font-display); font-weight: var(--font-display-weight); text-transform: uppercase; font-size: clamp(22px, 2.4vw, 32px); line-height: 1; color: var(--fg); }
   .things { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
   .things li { font-size: var(--fs-label); padding: 5px 11px; border: 1px solid var(--rule-strong); border-radius: var(--radius-pill); color: var(--fg-2); }
   .globe { width: 76px; height: 76px; }
@@ -78,7 +78,7 @@
   .room.in .globe { animation: spin 14s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
   .tools { margin: auto 0 0; font-size: var(--fs-label); color: var(--fg-2); }
-  .tools b { font-family: var(--er-display); font-weight: 400; font-size: 34px; color: var(--tone-text); margin-right: 6px; vertical-align: -4px; }
+  .tools b { font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: 34px; color: var(--tone-text); margin-right: 6px; vertical-align: -4px; }
 
   .door { position: absolute; top: 50%; width: 36px; height: 36px; margin-top: -18px; display: grid; place-items: center; background: var(--ground);
     border: 2px solid var(--rule-strong); border-radius: var(--radius-pill); transition: border-color 0.4s; }
@@ -92,7 +92,7 @@
   .room.in .door .shackle { transform: translateY(-3px); }
 
   .wall { display: grid; place-items: center; background: repeating-linear-gradient(0deg, var(--rule-strong) 0 2px, transparent 2px 14px), var(--wash); }
-  .wall span { writing-mode: vertical-rl; font-family: var(--er-mono); font-size: var(--fs-label-xs); letter-spacing: 0.3em; text-transform: uppercase; color: var(--fg-3); background: var(--ground); padding: 8px 2px; }
+  .wall span { writing-mode: vertical-rl; font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: 0.3em; text-transform: uppercase; color: var(--fg-3); background: var(--ground); padding: 8px 2px; }
 
   .spark { position: absolute; top: 74px; left: 0; width: calc((100% - 54px) / 2); display: flex; justify-content: flex-end; padding-right: 30px; pointer-events: none;
     transition: transform 0.9s var(--er-ease); }
@@ -101,7 +101,7 @@
   @keyframes pulse { 50% { transform: scale(1.35); opacity: 0.7; } }
 
   .here { display: none; }
-  .say { margin: 22px 0 0; font-size: clamp(16px, 1.3vw, 18px); line-height: 1.55; color: var(--fg); max-width: 60ch; }
+  .say { margin: 22px 0 0; font-size: clamp(16px, 1.3vw, 18px); line-height: 1.55; color: var(--fg); }
 
   @media (max-width: 680px) {
     .rooms { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 40px auto; }

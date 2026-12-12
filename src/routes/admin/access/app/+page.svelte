@@ -228,7 +228,7 @@
                 <tr>
                   <td data-label="Phone"><a class="row-link" href={personHref(person.email)}>{phone.label}</a></td>
                   <td data-label="Pairings">
-                    {#each phone.lanes as lane (lane)}<span class="chip lane-{lane}">{LANE_LABEL[lane]}</span>{/each}
+                    {#each phone.lanes as lane (lane)}<span class="tag lane-{lane}">{LANE_LABEL[lane]}</span>{/each}
                   </td>
                   <td data-label="Channel">{phone.channel ? (CHANNEL[phone.channel] ?? phone.channel) : '—'}</td>
                   <td data-label="App" class="mono">
@@ -327,7 +327,7 @@
   .fleet { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
   .fleet th { text-align: left; font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--text-secondary); padding: 0.4rem; border-bottom: 1px solid var(--line-strong); }
   .fleet td { padding: 0.4rem; border-bottom: 1px solid var(--divider); vertical-align: top; }
-  .chip { display: inline-block; font-family: var(--font-mono); font-size: var(--fs-label-xs); padding: 0.1rem 0.4rem; border: 1px solid var(--line-strong); border-radius: 2px; margin-right: 0.3rem; }
+  .tag { display: inline-block; margin-right: 0.3rem; }
   .state[data-build='behind'] { color: var(--error); margin-left: 0.3rem; }
   .state[data-build='current'] { color: var(--success); margin-left: 0.3rem; }
   .waiting { font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--accent-ink); }

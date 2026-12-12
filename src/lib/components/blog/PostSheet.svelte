@@ -86,10 +86,13 @@
   // size, so a column holds the same number of characters at every size (the
   // grid caps it at the room there is).
   const MEASURES = {
-    proportional: { narrow: 30, default: 35, wide: 41 },
-    mono: { narrow: 34, default: 39, wide: 46 },
+    proportional: { narrow: 35, default: 35, wide: 46 },
+    mono: { narrow: 39, default: 39, wide: 52 },
   } as const;
   const measureRem = $derived(MEASURES[font === 'mono' ? 'mono' : 'proportional'][column]);
+  // Decision 11: the default column is the page (`pp-fill`), not a measure.
+  // The rem figure above still sizes Narrow and Medium.
+  const fill = $derived(column === 'default');
 
   const published = $derived(post.publishedAt ? new Date(post.publishedAt) : null);
   const London = { timeZone: 'Europe/London' } as const;
@@ -110,6 +113,7 @@
 <article
   class="np-sheet np-ruled pp-sheet"
   class:pp-preview={preview}
+  class:pp-fill={fill}
   data-np-font={font}
   style:--reader-scale={scale}
   style:--reader-measure="calc({measureRem}rem * var(--reader-scale, 1))"

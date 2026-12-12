@@ -21,6 +21,8 @@ const CHROME_MARKERS = [
   'SiteHeader',
   'PageHeader',
   'HealthShell',
+  // The design system's frame (HealthShell unifiedNav underneath).
+  'PageFrame',
   'HubHeader',
   'AdminShell',
   'AdminTopNav',

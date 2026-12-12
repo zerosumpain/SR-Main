@@ -29,7 +29,7 @@
   .band { position: relative; background: var(--ground); scroll-margin-top: var(--topH, 0px); }
   .band.deep { background: var(--er-paper-deep); }
   .band.lift { background: var(--er-paper-hi); }
-  .band.paper + :global(.band.paper) { border-top: 1px solid rgba(26, 16, 8, 0.1); }
+  .band.paper + :global(.band.paper) { border-top: 1px solid var(--line-hair); }
   .inner { max-width: var(--er-measure); margin: 0 auto; padding: 0 var(--er-gutter); position: relative; }
   .inner.bleed { max-width: none; padding: 0; }
   .pad-hero { padding: clamp(56px, 8vw, 120px) 0 clamp(48px, 6vw, 96px); }

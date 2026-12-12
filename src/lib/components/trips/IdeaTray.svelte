@@ -120,20 +120,20 @@
   <div class="tray-hd">
     <span class="tray-title">Ideas for this {afterStopId || beforeStopId ? 'gap' : 'stage'}</span>
     {#if result?.gap}<span class="tray-meta">{result.gap.freeMin} min between {result.gap.before.title} and {result.gap.after.title}</span>{/if}
-    <button class="close" type="button" onclick={onClose} aria-label="Close the ideas">Close</button>
+    <button class="btn sm close" type="button" onclick={onClose} aria-label="Close the ideas">Close</button>
   </div>
 
   {#if phase === 'looking'}
     <p class="looking" role="status"><span class="pulse" aria-hidden="true"></span> Looking for something that fits — checking places, opening times and the walk there and back ({seconds}s)…</p>
   {:else if phase === 'failed'}
     <p class="err" role="alert">{error}</p>
-    <button class="not" type="button" onclick={() => void look()}>Try again</button>
+    <button class="btn sm not" type="button" onclick={() => void look()}>Try again</button>
   {:else if result}
     {#if result.note}<p class="note">{result.note}</p>{/if}
     <ul class="cards">
       {#each shown as idea (idea.title)}
         {@const v = idea.verdict}
-        <li class="card" class:warn={!v.fits}>
+        <li class="card idea" class:t-good={v.fits} class:t-watch={!v.fits}>
           <strong class="name">{idea.title}</strong>
           {#if idea.source === 'nearby'}<span class="small">Nearby, from OpenStreetMap</span>{/if}
           {#if idea.why}<p class="why">{idea.why}</p>{/if}
@@ -145,8 +145,8 @@
           {#if !v.fits && v.reason}<p class="flag">{v.reason}</p>{/if}
           {#if v.moves.length}<p class="small">Adding it re-plans: {v.moves.map((m) => `${m.title} ${dayShort(m.from)} → ${dayShort(m.to)}`).join('; ')}.</p>{/if}
           <div class="acts">
-            <button class="add" type="button" disabled={!!adding} onclick={() => add(idea)}>{adding === idea.title ? 'Adding…' : 'Add this'}</button>
-            <button class="not" type="button" disabled={!!adding} onclick={() => (hidden = new Set([...hidden, idea.title]))}>Not this</button>
+            <button class="btn sm add" type="button" disabled={!!adding} onclick={() => add(idea)}>{adding === idea.title ? 'Adding…' : 'Add this'}</button>
+            <button class="btn sm not" type="button" disabled={!!adding} onclick={() => (hidden = new Set([...hidden, idea.title]))}>Not this</button>
           </div>
         </li>
       {/each}
@@ -154,7 +154,7 @@
     {#if result.rejected.length}
       <p class="small">Checked and turned down: {result.rejected.map((r) => `${r.title} (${r.reason})`).join('; ')}</p>
     {/if}
-    {#if !shown.length}<button class="not" type="button" onclick={() => void look()}>Try again</button>{/if}
+    {#if !shown.length}<button class="btn sm not" type="button" onclick={() => void look()}>Try again</button>{/if}
     {#if result.research.length}
       <details class="looked">
         <summary>What I looked up ({result.research.length})</summary>
@@ -171,40 +171,28 @@
 
 <style>
   .tray {
-    /* A sheet of card laid on the stage, taped at the top: it reads the same
-       on every stage's paper, the ink evening's included. */
+    /* A sunken panel laid inside the stage's card. */
     position: relative;
     margin: 14px 0 12px;
     padding: 14px 14px 12px;
-    border: 1px solid var(--line-strong);
-    border-radius: 2px;
-    background: var(--np-card, var(--surface-card));
+    border: 1px solid var(--line);
+    background: var(--surface-sunken);
     color: var(--text-primary);
-    box-shadow: 0 10px 20px -16px rgba(26, 16, 8, 0.5);
-  }
-  .tray::before {
-    content: '';
-    position: absolute;
-    top: -9px;
-    left: 50%;
-    width: min(110px, 30%);
-    height: 18px;
-    background: var(--np-tape, rgba(214, 196, 160, 0.72));
-    transform: translateX(-50%) rotate(-2deg);
-    pointer-events: none;
   }
   .tray-hd {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
     gap: 4px 10px;
-    margin-bottom: 6px;
+    margin-bottom: 8px;
   }
   .tray-title {
-    font-family: var(--fs-serif);
-    font-style: italic;
-    font-size: 19px;
-    color: var(--text-primary);
+    font-family: var(--font-mono);
+    font-size: var(--fs-label-xs);
+    font-weight: 500;
+    letter-spacing: var(--tracking-kicker);
+    text-transform: uppercase;
+    color: var(--text-secondary);
   }
   .tray-meta,
   .small {
@@ -214,13 +202,6 @@
   }
   .close {
     margin-left: auto;
-    background: none;
-    border: 0;
-    color: var(--accent-ink);
-    font-family: var(--font-mono);
-    font-size: var(--fs-label-xs);
-    cursor: pointer;
-    text-decoration: underline;
   }
   .looking {
     display: flex;
@@ -233,7 +214,7 @@
   .pulse {
     width: 10px;
     height: 10px;
-    border-radius: 100px;
+    border-radius: 50%;
     background: var(--accent);
     animation: pulse 1.2s ease-in-out infinite;
   }
@@ -247,14 +228,6 @@
       animation: none;
     }
   }
-  @media print {
-    .tray::before {
-      display: none;
-    }
-    .card {
-      transform: none;
-    }
-  }
   .cards {
     list-style: none;
     margin: 0;
@@ -263,47 +236,27 @@
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
     gap: 8px;
   }
-  .card {
-    /* An index card: a red head rule under the name, a pencil tick of
-       green (fits) or amber (doesn't) at its left edge. */
-    position: relative;
+  .idea {
     padding: 10px 12px 10px 14px;
-    border: 1px solid var(--line-strong);
-    border-radius: 2px;
-    background-color: var(--bg);
-    background-image: linear-gradient(var(--np-margin-a, rgba(196, 87, 10, 0.55)), var(--np-margin-a, rgba(196, 87, 10, 0.55)));
-    background-size: 100% 1px;
-    background-position: 0 38px;
-    background-repeat: no-repeat;
-    box-shadow: inset 3px 0 0 var(--success);
-  }
-  .card:nth-child(odd) {
-    transform: rotate(-0.5deg);
-  }
-  .card:nth-child(even) {
-    transform: rotate(0.4deg);
-  }
-  .card.warn {
-    box-shadow: inset 3px 0 0 var(--warn);
+    background: var(--bg);
   }
   .name {
     display: block;
-    height: 28px;
     line-height: 28px;
+    padding-bottom: 4px;
+    margin-bottom: 4px;
+    border-bottom: 1px solid var(--line-hair);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
     font-family: var(--font-display);
-    font-weight: 800;
+    font-weight: var(--font-display-weight);
     letter-spacing: -0.01em;
-  }
-  .why {
-    font-family: var(--fs-serif);
-    font-style: italic;
   }
   .why {
     margin: 2px 0;
     font-size: var(--fs-label);
+    color: var(--text-secondary);
   }
   .fit {
     margin: 2px 0;
@@ -321,36 +274,11 @@
   .acts {
     display: flex;
     gap: 6px;
-    margin-top: 6px;
+    margin-top: 8px;
   }
-  .add,
-  .not {
-    font-family: var(--font-mono);
-    font-size: var(--fs-label-xs);
-    padding: 3px 10px;
-    border-radius: 2px;
-    cursor: pointer;
-  }
-  .add {
-    border: 1px solid var(--accent);
-    background: var(--accent);
-    color: var(--text-on-accent, #fff);
-    font-family: var(--font-display);
-    font-weight: 800;
-    font-size: 13px;
-  }
-  .not {
-    border: 1px solid var(--line-strong);
-    background: transparent;
-    color: var(--text-secondary);
-  }
-  .note,
-  .err {
+  .tray .note,
+  .tray .err {
     margin: 4px 0;
-    font-size: var(--fs-label);
-  }
-  .err {
-    color: var(--error);
   }
   .looked {
     margin-top: 6px;

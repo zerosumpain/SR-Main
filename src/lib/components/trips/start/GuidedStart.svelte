@@ -162,7 +162,7 @@
 </script>
 
 {#if job}
-  <section class="gs-progress np-card np-card--plain" aria-labelledby="gs-p-h" tabindex="-1" bind:this={progressEl}>
+  <section class="gs-progress card plain" aria-labelledby="gs-p-h" tabindex="-1" bind:this={progressEl}>
     <p class="dx-k">{job.status === 'running' ? 'Researching' : job.status === 'done' ? 'Ready' : job.status === 'cancelled' ? 'Stopped' : 'Not finished'}</p>
     <h3 id="gs-p-h" class="gs-h">Planning {place}{f.startDate && f.endDate ? `, ${dateSpan(f.startDate, f.endDate)}` : ''}</h3>
     <JobProgress stages={job.stages ?? []} title="What the planner is doing" />
@@ -174,7 +174,7 @@
       </div>
     {:else if job.status === 'done'}
       <div class="gs-go">
-        {#if tripId}<a class="dx-btn small" href="/trips/{tripId}">Open the trip →</a>{/if}
+        {#if tripId}<a class="cta" href="/trips/{tripId}">Open the trip →</a>{/if}
         <button class="dx-link" type="button" onclick={again}>Start another</button>
       </div>
     {:else}
@@ -187,18 +187,18 @@
     {#if problem}<p class="dx-err" role="alert">{problem}</p>{/if}
   </section>
 {:else}
-  <form class="gs np-card np-card--plain" onsubmit={start} aria-labelledby="gs-h" novalidate>
+  <form class="gs card plain" onsubmit={start} aria-labelledby="gs-h" novalidate>
     <h3 id="gs-h" class="dx-vh">Start a trip, step by step</h3>
 
     <div class="gs-row">
-      <label class="gs-field wide"><span class="gs-k">Where</span><input class="gs-in" bind:value={f.destination} placeholder="Rome" autocomplete="off" required /></label>
+      <label class="gs-field wide"><span class="gs-k">Where</span><input class="text-input gs-in" bind:value={f.destination} placeholder="Rome" autocomplete="off" required /></label>
     </div>
 
     <fieldset class="gs-set">
       <legend class="gs-k">When</legend>
       <div class="gs-row">
-        <label class="gs-field"><span class="gs-sub">First day</span><input class="gs-in" type="date" bind:value={f.startDate} required /></label>
-        <label class="gs-field"><span class="gs-sub">Last day</span><input class="gs-in" type="date" bind:value={f.endDate} min={f.startDate || undefined} required /></label>
+        <label class="gs-field"><span class="gs-sub">First day</span><input class="text-input gs-in" type="date" bind:value={f.startDate} required /></label>
+        <label class="gs-field"><span class="gs-sub">Last day</span><input class="text-input gs-in" type="date" bind:value={f.endDate} min={f.startDate || undefined} required /></label>
       </div>
     </fieldset>
 
@@ -207,8 +207,8 @@
       {#if !f.travellers.length}<p class="dx-aside gs-hint">Add who is going — the planner plans for children’s ages and a sensible pace.</p>{/if}
       {#each f.travellers as p, pi (pi)}
         <div class="gs-person">
-          <label class="gs-field"><span class="gs-sub">Name</span><input id="gs-name-{pi}" class="gs-in" bind:value={p.name} /></label>
-          <label class="gs-field"><span class="gs-sub">Age, if a child</span><input class="gs-in age" type="number" min="0" max="120" inputmode="numeric" value={p.age ?? ''} oninput={(e) => (p.age = e.currentTarget.value === '' ? null : Number(e.currentTarget.value))} /></label>
+          <label class="gs-field"><span class="gs-sub">Name</span><input id="gs-name-{pi}" class="text-input gs-in" bind:value={p.name} /></label>
+          <label class="gs-field"><span class="gs-sub">Age, if a child</span><input class="text-input gs-in age" type="number" min="0" max="120" inputmode="numeric" value={p.age ?? ''} oninput={(e) => (p.age = e.currentTarget.value === '' ? null : Number(e.currentTarget.value))} /></label>
           <button class="dx-link danger" type="button" onclick={() => (f.travellers = f.travellers.filter((_, i) => i !== pi))} aria-label="Remove {p.name || 'this traveller'}">Remove</button>
         </div>
       {/each}
@@ -257,11 +257,11 @@
     </fieldset>
 
     <label class="gs-field wide"><span class="gs-k">Anything else <span class="gs-opt">(optional)</span></span>
-      <textarea class="gs-in gs-text" rows="2" bind:value={f.text} placeholder="We love food markets; no early starts; the Vatican is a must."></textarea>
+      <textarea class="text-input area gs-in gs-text" rows="2" bind:value={f.text} placeholder="We love food markets; no early starts; the Vatican is a must."></textarea>
     </label>
 
     <div class="gs-go">
-      <button class="dx-btn" type="submit" disabled={sending}>{sending ? 'Starting…' : 'Start planning →'}</button>
+      <button class="cta" type="submit" disabled={sending}>{sending ? 'Starting…' : 'Start planning →'}</button>
       <span class="dx-aside gs-hint">It reads up on the place first, then offers two or three ways to do it.</span>
     </div>
     {#if problem}<p class="dx-err" role="alert">{problem}</p>{/if}
@@ -271,23 +271,21 @@
 <style>
   .gs,
   .gs-progress {
-    --np-tilt: 0deg;
-    max-width: 880px;
     padding: 16px 20px 18px;
     display: flex;
     flex-direction: column;
     gap: 14px;
   }
   .gs-progress:focus-visible {
-    outline: 2px solid var(--accent-ink);
+    outline: 2px solid var(--accent);
     outline-offset: 2px;
   }
   .gs-h {
     margin: 0;
     font-family: var(--font-display);
-    font-weight: 800;
-    font-size: 22px;
-    letter-spacing: -0.02em;
+    font-weight: var(--font-display-weight);
+    font-size: var(--fs-display-xs);
+    letter-spacing: -0.01em;
   }
   .gs-row {
     display: flex;
@@ -307,14 +305,15 @@
     padding: 0;
     font-family: var(--font-mono);
     font-size: var(--fs-label-xs);
-    letter-spacing: 0.12em;
+    font-weight: 500;
+    letter-spacing: var(--tracking-label);
     text-transform: uppercase;
-    color: var(--np-pen-ink);
+    color: var(--text-muted);
   }
   .gs-sub {
     font-family: var(--font-mono);
     font-size: var(--fs-label-xs);
-    color: var(--np-ink-soft);
+    color: var(--text-secondary);
   }
   .gs-opt {
     text-transform: none;
@@ -331,39 +330,24 @@
     flex: 1 1 100%;
   }
   .gs-in {
-    font-family: var(--font-body);
-    font-size: 18px;
-    padding: 4px 2px;
-    border: 0;
-    border-bottom: 1px solid var(--line-strong);
-    border-radius: 0;
-    background: transparent;
-    color: var(--np-ink);
-    min-width: 0;
+    flex: 0 1 auto;
     max-width: 100%;
     box-sizing: border-box;
   }
   .gs-in.age {
     width: 6em;
   }
-  .gs-in:focus {
-    outline: none;
-    border-bottom: 2px solid var(--accent-ink);
-  }
   .gs-text {
     width: 100%;
     resize: vertical;
     line-height: 24px;
-    background: repeating-linear-gradient(to bottom, transparent 0 23px, var(--np-rule) 23px 24px);
   }
   .gs-text::placeholder,
   .gs-in::placeholder {
-    font-family: var(--fs-serif);
-    font-style: italic;
     color: var(--text-muted);
   }
   .gs-hint {
-    font-size: 15px;
+    font-size: var(--fs-label);
     line-height: 22px;
   }
   .gs-person {
@@ -389,20 +373,29 @@
     align-items: baseline;
     padding: 8px 10px;
     border: 1px solid var(--line-strong);
-    border-radius: 2px;
+    border-radius: 0;
     cursor: pointer;
   }
+  .gs-pace:hover {
+    border-color: var(--accent);
+  }
+  /* D4: the picked pace is an ink fill. */
   .gs-pace.on {
-    border-color: var(--accent-ink);
-    box-shadow: inset 0 3px 0 var(--accent);
+    background: var(--text-primary);
+    border-color: var(--text-primary);
+    color: var(--bg);
+  }
+  .gs-pace.on .dx-aside {
+    color: var(--bg);
+    opacity: 0.8;
   }
   .gs-pace:focus-within {
-    outline: 2px solid var(--accent-ink);
+    outline: 2px solid var(--accent);
     outline-offset: 2px;
   }
   .gs-pace .dx-aside {
     grid-column: 2;
-    font-size: 15px;
+    font-size: var(--fs-label);
     line-height: 20px;
   }
   .gs-notes {
@@ -415,7 +408,7 @@
     gap: 10px;
     align-items: baseline;
     padding: 5px 0;
-    border-top: 1px dashed var(--line-strong);
+    border-top: 1px solid var(--line-hair);
     cursor: pointer;
   }
   .gs-notes li:first-child .gs-note {
@@ -427,10 +420,7 @@
     align-items: center;
     gap: 10px 16px;
   }
-  .gs-go a.dx-btn {
-    text-decoration: none;
-  }
   .gs-leave {
-    font-size: 16px;
+    font-size: var(--fs-body-sm);
   }
 </style>

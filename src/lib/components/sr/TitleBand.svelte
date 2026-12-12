@@ -1,0 +1,86 @@
+<script lang="ts">
+  // A WORKBENCH opens here: the slim ink band /health/analytics is drawn in.
+  // Kicker, title, one line of standfirst, and — optionally — the KPI cells
+  // that say what state the tool is in. Thin on purpose: ink is for chrome and
+  // thin bands; a tall slab of it reads as intensity, not as a tool.
+  import type { Snippet } from 'svelte';
+  import StatDeck, { type StatTile } from './StatDeck.svelte';
+
+  interface Props {
+    kicker: string;
+    /** One or two lines. */
+    title: string[];
+    strap?: string | null;
+    /** Up to four cells on the right. */
+    summary?: StatTile[];
+    /** A control that belongs with the title — the page's one CTA. */
+    aside?: Snippet;
+  }
+
+  let { kicker, title, strap = null, summary = [], aside = undefined }: Props = $props();
+</script>
+
+<section class="band ink tb" class:has-summary={summary.length > 0}>
+  <div class="inner tb-inner">
+    <div class="tb-copy">
+      <p class="kicker">{kicker}</p>
+      <h1 class="tb-title">{#each title as line, i (i)}{#if i > 0}<br />{/if}{line}{/each}</h1>
+      {#if strap}<p class="tb-strap">{strap}</p>{/if}
+      {#if aside}<div class="tb-aside">{@render aside()}</div>{/if}
+    </div>
+    {#if summary.length}
+      <div class="tb-summary"><StatDeck tiles={summary.slice(0, 4)} dark min={120} /></div>
+    {/if}
+  </div>
+</section>
+
+<style>
+  .tb {
+    padding-block: clamp(22px, 2.6vw, 36px);
+  }
+  .tb-inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: end;
+    gap: 20px clamp(28px, 4vw, 64px);
+  }
+  .has-summary .tb-inner {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  }
+  @media (max-width: 900px) {
+    .has-summary .tb-inner {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  .tb-copy {
+    min-width: 0;
+  }
+  .tb .kicker {
+    margin-bottom: 10px;
+  }
+  .tb-title {
+    font-family: var(--font-display);
+    font-weight: var(--font-display-weight);
+    font-size: clamp(28px, 3.6vw, 46px);
+    line-height: var(--lh-display);
+    letter-spacing: var(--tracking-display);
+    text-transform: uppercase;
+    text-wrap: balance;
+    margin: 0;
+    color: var(--chrome-ink);
+  }
+  .tb-strap {
+
+    margin: 14px 0 0;
+    font-size: var(--fs-body-sm);
+    line-height: var(--lh-strap);
+    color: var(--on-ink-70);
+    text-wrap: pretty;
+  }
+  .tb-aside {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 16px;
+  }
+</style>

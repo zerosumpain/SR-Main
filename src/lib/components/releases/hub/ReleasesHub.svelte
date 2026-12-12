@@ -22,8 +22,8 @@
   // stays on paper because its mark uses petrol (`--accent-ink`), which is a
   // PAPER counter-accent with no role on an ink ground.
   import { invalidateAll } from '$app/navigation';
-  import HealthShell from '$lib/components/shell/HealthShell.svelte';
-  import SectionHead from '$lib/components/shell/SectionHead.svelte';
+  import PageFrame from '$lib/components/sr/PageFrame.svelte';
+  import SectionHead from '$lib/components/sr/SectionHead.svelte';
   import ReleaseMasthead from './ReleaseMasthead.svelte';
   import ReleaseCadence from './ReleaseCadence.svelte';
   import ReleaseFilters from './ReleaseFilters.svelte';
@@ -184,7 +184,10 @@
   );
 </script>
 
-<HealthShell path="/releases" unifiedNav maxWidth={1400} {note} {footer}>
+<!-- A REPORT (decision 1): the release log is read top to bottom — the
+     record, the cadence, the cost, the log — under the ink cover, in lettered
+     bands with no cards on the page itself. -->
+<PageFrame type="report" path="/releases" {note} {footer}>
   <ReleaseMasthead
     kicker={mastheadKicker}
     title={['Every deploy,', 'and what it carried']}
@@ -202,8 +205,8 @@
     windowed={Boolean(data.filters.from || data.filters.to)}
   />
 
-  <section class="filters">
-    <div class="filters-inner">
+  <section class="band tight filters">
+    <div class="inner">
       {#if data.mode === 'owner' && data.sampleData}
         <p class="sample-note">Local preview · synthetic sessions and releases</p>
       {/if}
@@ -255,8 +258,8 @@
     />
   {/if}
 
-  <section class="c" id="release-log">
-    <div class="c-inner">
+  <section class="band c" id="release-log">
+    <div class="inner">
       <SectionHead
         kicker={logKicker}
         title={data.mode === 'owner' ? ['From session', 'to shipped code'] : ['The log,', 'day by day']}
@@ -280,21 +283,8 @@
     </div>
   </section>
 
-</HealthShell>
+</PageFrame>
 
 <style>
-  .filters { background: var(--bg); color: var(--text-primary); padding: 10px clamp(20px, 3vw, 44px) 0; }
-  .filters-inner { max-width: 1400px; margin: 0 auto; }
-  .c {
-    background: var(--bg);
-    color: var(--text-primary);
-    padding: 0 clamp(20px, 3vw, 44px) clamp(42px, 5vw, 68px);
-  }
-  .c-inner {
-    max-width: 1400px;
-    margin: 0 auto;
-    padding-top: clamp(20px, 2.5vw, 34px);
-    border-top: 1px solid var(--line-strong);
-  }
-  .sample-note { margin: 0 0 16px; padding: 8px 10px; border-left: 3px solid var(--accent-ink); background: var(--accent-ink-tint-06); color: var(--text-secondary); font: var(--fs-label) var(--font-mono); }
+  .sample-note { margin: 0 0 16px; padding: 8px 10px; border-left: 3px solid var(--accent-ink); background: var(--accent-ink-tint-06); color: var(--text-secondary); font-family: var(--font-mono); font-size: var(--fs-label); }
 </style>

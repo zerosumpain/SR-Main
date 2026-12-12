@@ -148,7 +148,7 @@
     list-style: none;
     margin: 0;
     padding: 0;
-    max-width: 78ch;
+
   }
   .conn-tags {
     margin-top: 10px;

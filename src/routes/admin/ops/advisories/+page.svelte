@@ -40,7 +40,7 @@
 
 <svelte:head><title>Security advisories — Admin</title></svelte:head>
 
-<PageWrap width="wide">
+<PageWrap>
   <PageHeader
     kicker="Ops"
     title="Security advisories"
@@ -231,19 +231,19 @@
   .filter-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.2rem; gap: 1rem; flex-wrap: wrap; }
   .host-note { font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--text-ghost); }
   .tele-days { display: inline-flex; gap: 0.3rem; flex-wrap: wrap; }
-  .day-pill { font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: 0.05em; padding: 0.2rem 0.55rem; border: 1px solid var(--card-border); border-radius: var(--radius-round); color: var(--text-secondary); background: none; cursor: pointer; }
+  .day-pill { font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: 0.05em; padding: 0.2rem 0.55rem; border: 1px solid var(--card-border); border-radius: var(--radius-pill); color: var(--text-secondary); background: none; cursor: pointer; }
   .day-pill.active { color: var(--bg); background: var(--accent); border-color: var(--accent); }
-  .run-btn { font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: 0.05em; padding: 0.35rem 0.8rem; border: 1px solid var(--accent-ink); border-radius: var(--radius-round); color: var(--accent-ink); background: var(--bg); cursor: pointer; }
+  .run-btn { font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: 0.05em; padding: 0.35rem 0.8rem; border: 1px solid var(--accent-ink); border-radius: 0; color: var(--accent-ink); background: var(--bg); cursor: pointer; }
   .run-btn:disabled { opacity: 0.6; cursor: progress; }
 
   .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 0.6rem; margin-bottom: 1.2rem; }
-  .stat { display: flex; flex-direction: column; gap: 0.2rem; padding: 0.7rem 0.85rem; border: 1px solid var(--card-border); border-radius: var(--radius-round); background: var(--bg-section); }
+  .stat { display: flex; flex-direction: column; gap: 0.2rem; padding: 0.7rem 0.85rem; border: 1px solid var(--card-border); border-radius: 0; background: var(--bg-section); }
   .stat-v { font-family: var(--font-mono); font-size: 1.2rem; color: var(--text-primary); font-weight: 600; }
   .stat-l { font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); }
   .stat.sev-critical .stat-v, .stat.sev-high .stat-v { color: var(--error); }
   .stat.sev-moderate .stat-v { color: var(--warn); }
 
-  .nm-sec { border: 1px solid var(--card-border); border-radius: var(--radius-round); padding: 0.9rem 1rem 1rem; margin-bottom: 1.2rem; background: var(--bg); min-width: 0; }
+  .nm-sec { border: 1px solid var(--card-border); border-radius: 0; padding: 0.9rem 1rem 1rem; margin-bottom: 1.2rem; background: var(--bg); min-width: 0; }
   .warn-sec { border-color: var(--warn); }
   .nm-sec-hd { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 0.8rem; gap: 0.8rem; flex-wrap: wrap; }
   .nm-sec-meta { font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--text-ghost); }
@@ -266,7 +266,7 @@
   tr.accepted td { opacity: 0.7; }
 
   .sev-cell { white-space: nowrap; }
-  .sev { font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: 0.05em; padding: 0.1rem 0.45rem; border-radius: var(--radius-round); border: 1px solid var(--card-border); color: var(--text-secondary); }
+  .sev { font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: 0.05em; padding: 0.1rem 0.45rem; border-radius: var(--radius-pill); border: 1px solid var(--card-border); color: var(--text-secondary); }
   .sev.sev-critical { background: var(--error); border-color: var(--error); color: var(--bg); }
   .sev.sev-high { border-color: var(--error); color: var(--error); }
   .sev.sev-moderate { border-color: var(--warn); color: var(--warn); }

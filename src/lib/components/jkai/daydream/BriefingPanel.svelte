@@ -489,14 +489,14 @@
      accordion — went with the markup it styled; the day page holds that detail
      now. What is left below is the command bar and the source-configuration
      view, which is unchanged. */
-  .briefing { max-width: 1120px; margin: 0 auto; padding: 24px 20px 80px; color: var(--text-primary); }
+  .briefing { max-width: var(--page-max); margin: 0 auto; padding: 24px 20px 80px; color: var(--text-primary); }
   .briefing.embedded { max-width: none; padding: 0; }
   .eyebrow { display: block; font-family: var(--font-mono); font-size: var(--fs-label-xs); line-height: 1.35; text-transform: uppercase; letter-spacing: 0.14em; color: var(--text-muted); }
   .command-bar { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 14px 0; margin-bottom: clamp(22px, 3vw, 38px); border-top: 1px solid var(--line-strong); border-bottom: 1px solid var(--line-strong); }
   .system-state { display: flex; align-items: center; gap: 11px; }
   .system-state strong { display: block; margin-top: 2px; font-size: var(--fs-nav); font-weight: 600; }
-  .state-dot { width: 9px; height: 9px; background: var(--success, #2d7a3a); border-radius: 50%; }
-  .state-dot.paused { background: var(--warn, #b0892a); }
+  .state-dot { width: 9px; height: 9px; background: var(--success); border-radius: 50%; }
+  .state-dot.paused { background: var(--warn); }
   .command-actions { display: flex; gap: 8px; }
   .button { border: 1px solid transparent; padding: 9px 14px; font-family: var(--font-mono); font-size: var(--fs-label); cursor: pointer; }
   .button:disabled { cursor: default; opacity: 0.5; }
@@ -504,25 +504,24 @@
   .button.secondary { border-color: var(--line-strong); background: transparent; color: var(--text-primary); }
   .button.secondary:hover, .button.secondary.active { border-color: var(--accent); color: var(--accent-ink, var(--accent)); }
   .button.quiet { border-color: transparent; background: transparent; color: var(--text-muted); }
-  .flash { margin: -20px 0 24px; padding: 9px 12px; border-left: 3px solid var(--success, #2d7a3a); background: color-mix(in srgb, var(--success, #2d7a3a) 7%, transparent); font-size: var(--fs-label); }
-  .flash.error { border-color: var(--error, #c44); color: var(--error, #c44); }
+  .flash { margin: -20px 0 24px; padding: 9px 12px; border-left: 3px solid var(--success); background: color-mix(in srgb, var(--success) 7%, transparent); font-size: var(--fs-label); }
+  .flash.error { border-color: var(--error); color: var(--error); }
 
   /* ——— the briefing view ——— */
   .briefing-view { display: flex; flex-direction: column; gap: clamp(20px, 3vw, 32px); }
   /* A measure for the composed summary: without it the markdown is the widest
      descendant of the jkai shell's horizontal scroll container. */
-  .sent { max-width: 78ch; }
   .sent-heading { margin-top: clamp(20px, 2.5vw, 32px); }
   /* The WhatsApp block as the phone received it. It MUST wrap — an unwrapped
      `pre` stretches the whole room inside that same scroll container. */
-  .sent-block { font-family: var(--font-mono); font-size: var(--fs-label-xs); line-height: 1.7; color: var(--text-primary); background: var(--surface-card); border: 1px solid var(--card-border); border-left: 3px solid var(--accent); padding: 14px 16px; margin: 0; max-width: 78ch; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .sent-block { font-family: var(--font-mono); font-size: var(--fs-label-xs); line-height: 1.7; color: var(--text-primary); background: var(--surface-card); border: 1px solid var(--card-border); border-left: 3px solid var(--accent); padding: 14px 16px; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
   .strip { display: flex; flex-wrap: wrap; gap: 6px; }
 
   /* ——— the source-configuration view (unchanged) ——— */
   .profile-view { display: flex; flex-direction: column; gap: clamp(24px, 3.5vw, 40px); padding: clamp(20px, 3.5vw, 38px); border: 1px solid var(--line-strong); background: color-mix(in srgb, var(--surface-elevated) 55%, transparent); }
   .profile-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 30px; padding-bottom: 24px; border-bottom: 1px solid var(--line-strong); }
   .profile-head h2 { margin: 7px 0 10px; font-family: var(--font-display); font-size: clamp(30px, 4vw, 52px); line-height: 0.98; text-transform: uppercase; }
-  .profile-head p { max-width: 68ch; margin: 0; color: var(--text-muted); line-height: 1.5; }
+  .profile-head p { margin: 0; color: var(--text-muted); line-height: 1.5; }
   .master-switch { display: flex; align-items: center; gap: 10px; min-width: 180px; padding: 11px 13px; border: 1px solid var(--line-strong); cursor: pointer; }
   .master-switch input, .source-toggle input, .required-toggle input { width: auto; accent-color: var(--accent); }
   .master-switch span { display: flex; flex-direction: column; gap: 2px; color: var(--text-muted); font-family: var(--font-mono); font-size: var(--fs-label-xs); }
@@ -548,7 +547,7 @@
   .source-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
   .source-toggle { display: flex; align-items: center; gap: 8px; min-width: 0; font-weight: 600; cursor: pointer; }
   .connection { flex: none; color: var(--text-ghost); font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: 0.06em; }
-  .connection-native, .connection-connected { color: var(--success, #2d7a3a); }
+  .connection-native, .connection-connected { color: var(--success); }
   .connection-available { color: var(--accent-ink, var(--accent)); }
   .source-card > p { min-height: 2.7em; margin: 10px 0 14px; color: var(--text-muted); font-size: var(--fs-label); line-height: 1.4; }
   .required-toggle { display: flex; align-items: center; gap: 7px; margin-top: auto; padding-top: 10px; border-top: 1px solid var(--line-hair); color: var(--text-muted); font-family: var(--font-mono); font-size: var(--fs-label-xs); cursor: pointer; }
@@ -558,7 +557,7 @@
   .capability-note code { color: var(--accent-ink, var(--accent)); font-family: var(--font-mono); }
   .profile-actions { display: flex; align-items: center; gap: 10px; padding-top: 22px; border-top: 1px solid var(--line-strong); }
   .profile-actions > span { color: var(--text-ghost); font-size: var(--fs-label); }
-  .first-run { max-width: 720px; padding: clamp(24px, 4vw, 48px); border: 1px solid var(--line-strong); }
+  .first-run { padding: clamp(24px, 4vw, 48px); border: 1px solid var(--line-strong); }
   .first-run h2 { margin: 8px 0; font-family: var(--font-display); font-size: 42px; text-transform: uppercase; }
   .first-run p { margin: 0 0 20px; color: var(--text-muted); }
 

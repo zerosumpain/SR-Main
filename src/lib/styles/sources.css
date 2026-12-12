@@ -1,7 +1,7 @@
 /* Sources and evidence share the JKAI frame, with paper content and ruled controls. */
 .source-surface {
   box-sizing: border-box;
-  width: min(1280px, 100%);
+  width: min(var(--page-max), 100%);
   min-width: 0;
   margin: 0 auto;
   padding: clamp(24px, 3vw, 40px) clamp(16px, 3vw, 40px) 72px;

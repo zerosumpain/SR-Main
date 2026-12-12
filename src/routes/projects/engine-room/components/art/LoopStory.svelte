@@ -170,10 +170,10 @@
   .beats { list-style: none; margin: 0; padding: 0 0 20vh; }
   .beat { min-height: 62vh; display: flex; flex-direction: column; justify-content: center; gap: 12px; opacity: 0.32; transition: opacity 0.5s; }
   .beat.on { opacity: 1; }
-  .b-no { font-family: var(--er-display); font-size: clamp(44px, 5vw, 72px); line-height: 1; color: var(--tone-text); }
-  .b-title { font-family: var(--er-display); font-weight: 400; text-transform: uppercase; font-size: clamp(28px, 3.2vw, 46px); line-height: 0.95; margin: 0; color: var(--fg); }
-  .b-text { margin: 0; font-size: clamp(16px, 1.3vw, 19px); line-height: 1.6; color: var(--fg-2); max-width: 46ch; }
-  .b-more { align-self: flex-start; font-family: var(--er-mono); font-size: var(--fs-label-xs); letter-spacing: 0.1em; text-transform: uppercase;
+  .b-no { font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: clamp(44px, 5vw, 72px); line-height: 1; color: var(--tone-text); }
+  .b-title { font-family: var(--font-display); font-weight: var(--font-display-weight); text-transform: uppercase; font-size: clamp(28px, 3.2vw, 46px); line-height: 0.95; margin: 0; color: var(--fg); }
+  .b-text { margin: 0; font-size: clamp(16px, 1.3vw, 19px); line-height: 1.6; color: var(--fg-2); }
+  .b-more { align-self: flex-start; font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: 0.1em; text-transform: uppercase;
     color: var(--tone-text); text-decoration: none; border-bottom: 2px solid currentColor; padding-bottom: 2px; }
 
   @media (max-width: 860px) {
@@ -188,7 +188,7 @@
   /* ── scene system ── */
   .scene { opacity: 0; transition: opacity 0.45s; pointer-events: none; }
   .scene.on { opacity: 1; }
-  text { font-family: var(--er-mono); font-size: 14px; fill: var(--fg-2); }
+  text { font-family: var(--font-mono); font-size: 14px; fill: var(--fg-2); }
   .cap { font-size: 14px; fill: var(--fg-3); letter-spacing: 0.04em; }
   .cap.you { fill: var(--you); }
   .card rect:first-child, .q rect { fill: var(--ground); stroke: var(--fg); stroke-width: 2; }
@@ -211,7 +211,7 @@
   .scene.on .c1 { animation: pop 0.7s 1s var(--er-ease) both; }
   @keyframes pop { from { opacity: 0; transform: scale(0.7) translateY(20px); } }
   .q-k { font-size: 12px; fill: var(--fg-3); text-transform: uppercase; letter-spacing: 0.1em; }
-  .q-t { font-family: var(--er-body); font-size: 17px; font-weight: 600; fill: var(--fg); }
+  .q-t { font-family: var(--font-body); font-size: 17px; font-weight: 600; fill: var(--fg); }
   .q-t.dim { font-weight: 400; fill: var(--tone-text); }
   .scene.on .q { animation: rise 0.6s 1.4s var(--er-ease) both; }
   @keyframes rise { from { opacity: 0; transform: translateY(16px); } }
@@ -227,7 +227,7 @@
   .scene.on .b.yes rect { animation: press 0.4s 1.5s both; }
   .scene.on .b.yes text { animation: presst 0.4s 1.5s both; }
   @keyframes press { to { fill: var(--you); stroke: var(--you); } }
-  @keyframes presst { to { fill: #fff; } }
+  @keyframes presst { to { fill: var(--bg); } }
   .finger path { fill: var(--fg); stroke: var(--ground); stroke-width: 2; }
   .finger { transform: translate(420px, 420px); }
   .scene.on .finger { animation: point 1.4s 0.3s var(--er-ease) both; }
@@ -262,7 +262,7 @@
   @keyframes spin2 { to { transform: rotate(360deg); } }
   .mini-hub { fill: var(--lift); }
   .chk circle { fill: var(--tone); }
-  .chk path { fill: none; stroke: #fff; stroke-width: 3; }
+  .chk path { fill: none; stroke: var(--bg); stroke-width: 3; }
   .chk text { font-size: 14px; fill: var(--fg); }
   .scene.on .chk { animation: rise 0.5s var(--d) var(--er-ease) both; }
 
@@ -271,7 +271,7 @@
   .ph-screen { fill: var(--lift); }
   .ph-notch { fill: var(--fg); }
   .notif rect { fill: var(--tone); }
-  .notif line { stroke: #fff; stroke-width: 6; stroke-linecap: round; opacity: 0.85; }
+  .notif line { stroke: var(--bg); stroke-width: 6; stroke-linecap: round; opacity: 0.85; }
   .scene.on .notif { animation: drop 0.7s 0.5s var(--er-ease) both; }
   @keyframes drop { from { opacity: 0; transform: translateY(-40px); } }
   .app-ico { fill: var(--rule-strong); }

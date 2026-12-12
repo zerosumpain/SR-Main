@@ -262,7 +262,7 @@
     margin: 0 0 10px;
     padding: 8px 12px;
     border: 1px solid var(--accent-ink);
-    border-radius: 2px;
+    border-radius: 0;
     color: var(--accent-ink);
     font-weight: 600;
     font-size: var(--fs-body-sm);
@@ -298,7 +298,7 @@
     text-align: left;
     padding: 9px 12px;
     border: 1px solid var(--line-strong);
-    border-radius: 2px;
+    border-radius: 0;
     background: var(--bg);
     color: var(--text-primary);
     font: inherit;
@@ -357,7 +357,7 @@
     display: flex;
     flex-direction: column;
     gap: 8px;
-    max-width: 78ch;
+
   }
   .panel-k {
     margin: 0;

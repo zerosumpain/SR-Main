@@ -2,10 +2,15 @@
 <script lang="ts">
   import type { PageData } from './$types';
   import ResearchDesk from '$lib/research/ResearchDesk.svelte';
+  // The design system's scope without the site bar: the desk is a full-viewport
+  // canvas carved out of shared chrome (CHROME_EXCLUSIONS), wearing its own ink
+  // CommandBar. SrScope gives it the vocabulary fence and the site theme.
+  import SrScope from '$lib/components/sr/SrScope.svelte';
 
   let { data }: { data: PageData } = $props();
 </script>
 
+<SrScope type="workbench">
 <div class="desk-host">
   <ResearchDesk
     sessionId={data.session.id}
@@ -14,6 +19,7 @@
     initialStatus={data.session.status}
   />
 </div>
+</SrScope>
 
 <style>
   .desk-host {

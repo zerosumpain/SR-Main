@@ -16,38 +16,32 @@
   <meta name="robots" content="noindex, nofollow" />
 </svelte:head>
 
-<WelcomeFrame isOwner={false}>
-  <header class="w-hero">
-    <p class="w-kicker">The iPhone app</p>
-    <h1 class="w-title">Install SR</h1>
-    <p class="w-lede">Open this page on the iPhone itself, in Safari.</p>
-  </header>
-
+<WelcomeFrame path="/install" kicker="The iPhone app" title="Install SR" lede="Open this page on the iPhone itself, in Safari.">
   {#if data.enrolled}
-    <section class="w-card" data-card="enrolled">
-      <p class="w-done" role="status">
+    <section class="card" data-card="enrolled">
+      <p class="card-body lead" role="status">
         Got it — {data.enrolled} is on the list.
         {#if !listed}A copy that installs on it is being built; that takes about half an hour. Come back to this page then.{/if}
       </p>
     </section>
   {/if}
 
-  <section class="w-card" data-card="install">
-    <div class="w-card-hd"><h2>{data.install ? 'Install' : 'Not ready yet'}</h2></div>
+  <section class="card" data-card="install">
+    <div class="card-head"><h2 class="card-title as-text">{data.install ? 'Install' : 'Not ready yet'}</h2></div>
     {#if data.build === undefined}
-      <p class="w-error" role="alert">The app cannot be fetched right now. Try again in a few minutes.</p>
+      <p class="err" role="alert">The app cannot be fetched right now. Try again in a few minutes.</p>
     {:else if data.install && data.build}
-      <p>Version {data.build.version}, built {when(data.build.builtAt)}. It installs on: {data.build.devices.join(', ') || 'the listed phones'}.</p>
-      <div class="w-row"><a class="w-btn" href={data.install} data-action="install">Install the app</a></div>
-      {#if data.running}<p>A newer copy is being built. Installing now is fine; this page will offer the new one when it is ready.</p>{/if}
+      <p class="card-body">Version {data.build.version}, built {when(data.build.builtAt)}. It installs on: {data.build.devices.join(', ') || 'the listed phones'}.</p>
+      <div class="actions"><a class="cta" href={data.install} data-action="install">Install the app</a></div>
+      {#if data.running}<p class="card-body">A newer copy is being built. Installing now is fine; this page will offer the new one when it is ready.</p>{/if}
     {:else}
-      <p>{data.running ? 'The first copy is being built — about half an hour. Come back to this page then.' : 'No copy has been built yet. Ask John to start one.'}</p>
+      <p class="card-body">{data.running ? 'The first copy is being built — about half an hour. Come back to this page then.' : 'No copy has been built yet. Ask John to start one.'}</p>
     {/if}
   </section>
 
-  <section class="w-card" data-card="trust">
-    <div class="w-card-hd"><h2>After you tap Install</h2></div>
-    <ol class="how">
+  <section class="card" data-card="trust">
+    <div class="card-head"><h2 class="card-title as-text">After you tap Install</h2></div>
+    <ol class="w-how">
       <li><span class="w-num">01</span><span>Tap Install when the phone asks. Nothing happens here — iOS installs in the background. Go to the Home Screen and wait for the SR icon's progress ring to finish, up to a minute or two. An update replaces the app you have.</span></li>
       <li><span class="w-num">02</span><span>If it says “Unable to install”, this phone is not in this copy yet — wait for the next one.</span></li>
       <li><span class="w-num">03</span><span>The first time, it says “Developer Mode required”: Settings → Privacy &amp; Security → Developer Mode (at the bottom) → on, restart, then confirm Turn On.</span></li>
@@ -55,21 +49,3 @@
     </ol>
   </section>
 </WelcomeFrame>
-
-<style>
-  .how {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: grid;
-    gap: 0.6rem;
-  }
-  .how li {
-    display: flex;
-    gap: 0.75rem;
-    align-items: baseline;
-    font-size: var(--fs-body);
-    color: var(--text-secondary);
-    line-height: 1.45;
-  }
-</style>

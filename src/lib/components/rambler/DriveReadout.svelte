@@ -114,7 +114,7 @@
     color: var(--bg);
     background: var(--accent-ink);
     padding: 0.1rem 0.4rem;
-    border-radius: 2px;
+    border-radius: 0;
     margin-right: 0.4rem;
   }
   .showing {

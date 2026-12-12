@@ -2097,7 +2097,7 @@
   /* Low-detail stand-in, drawn below LOD_ZOOM. Same footprint and the same kind
      colour as the real card, so the shape of the desk is unchanged — it is the
      text and the liveness wrapper that go, and neither is legible at that
-     scale. Inherits the host's ::before kind bar exactly as a real card does. */
+     scale. Inherits the host's::before kind bar exactly as a real card does. */
   .desk-card-lod {
     background: var(--surface-elevated);
     border: 1px solid var(--line-hair);
@@ -2206,7 +2206,7 @@
     right: 12px;
     width: 146px;
     background: var(--surface-elevated);
-    border: 1px solid rgba(26, 16, 8, 0.18);
+    border: 1px solid var(--card-border);
     user-select: none;
   }
   .desk-minimap-head {
@@ -2217,11 +2217,11 @@
     font-size: var(--fs-label-xs);
     letter-spacing: 0.12em;
     color: var(--text-muted);
-    border-bottom: 1px solid rgba(26, 16, 8, 0.12);
+    border-bottom: 1px solid var(--line);
   }
   .desk-minimap-body { position: relative; width: 146px; height: 60px; }
   .desk-minimap-canvas { position: absolute; inset: 0; width: 146px; height: 60px; }
-  .desk-minimap-frame { position: absolute; border: 1px solid var(--accent); background: rgba(196, 87, 10, 0.08); }
+  .desk-minimap-frame { position: absolute; border: 1px solid var(--accent); background: var(--accent-tint-08); }
 
   /* Zoom controls — workflow .hifi-zoomctl chrome, anchored bottom-left. */
   .desk-zoom {
@@ -2269,15 +2269,15 @@
   }
   .synthesis-zone-label {
     display: block;
-    font-family: var(--font-mono, 'JetBrains Mono', monospace);
+    font-family: var(--font-mono);
     font-size: var(--fs-label-xs);
     letter-spacing: 0.14em;
     text-transform: uppercase;
-    color: var(--text-muted, rgba(26, 16, 8, 0.45));
+    color: var(--text-muted);
     white-space: nowrap;
     padding: 2px 6px;
-    border-left: 2px solid var(--accent, #c4570a);
-    border-top: 1px solid rgba(26, 16, 8, 0.18);
+    border-left: 2px solid var(--accent);
+    border-top: 1px solid var(--card-border);
     background: transparent;
   }
 
@@ -2288,7 +2288,7 @@
     left: 0;
     width: 2160px; /* 3 × BAND.width */
     height: 0;
-    border-top: 1px dashed rgba(26, 16, 8, 0.18);
+    border-top: 1px dashed var(--card-border);
     will-change: transform;
     pointer-events: none;
     user-select: none;
@@ -2303,17 +2303,17 @@
     align-items: stretch;
     background: var(--surface-elevated);
     border: 1.5px solid var(--card-border);
-    border-radius: 2px;
+    border-radius: 0;
     overflow: hidden;
     cursor: grab;
     user-select: none;
     /* w/h driven by inline style:width / style:height from deskNodes */
   }
   /* Let the header area remain a grab target for chat/report nodes. */
-  .desk-node-host :global(.rc-header) {
+  .desk-node-host:global(.rc-header) {
     cursor: grab;
   }
-  .desk-node-host :global(.rn-head) {
+  .desk-node-host:global(.rn-head) {
     cursor: grab;
   }
 
@@ -2355,7 +2355,7 @@
     min-height: 0;
     display: flex;
   }
-  .desk-webpage-body :global(.webpage-node) {
+  .desk-webpage-body:global(.webpage-node) {
     flex: 1;
     min-width: 0;
     min-height: 0;

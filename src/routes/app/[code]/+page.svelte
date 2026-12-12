@@ -12,28 +12,22 @@
   <meta name="robots" content="noindex, nofollow" />
 </svelte:head>
 
-<WelcomeFrame isOwner={false}>
-  <header class="w-hero">
-    <p class="w-kicker">The iPhone app</p>
-    <h1 class="w-title">Hi {data.name}.</h1>
-    <p class="w-lede">Two taps on your iPhone, then the app is built for it.</p>
-  </header>
-
+<WelcomeFrame path="/app" kicker="The iPhone app" title="Hi {data.name}." lede="Two taps on your iPhone, then the app is built for it.">
   {#if data.device === 'elsewhere'}
-    <section class="w-card" data-card="scan">
-      <div class="w-card-hd"><h2>Open this on your iPhone</h2></div>
-      <p>Point the iPhone's camera at this, and open the link in Safari.</p>
+    <section class="card" data-card="scan">
+      <div class="card-head"><h2 class="card-title as-text">Open this on your iPhone</h2></div>
+      <p class="card-body">Point the iPhone's camera at this, and open the link in Safari.</p>
       {#if data.qr}<img class="qr" src={data.qr} alt="QR code for this link" width="220" height="220" />{/if}
     </section>
   {:else if data.device === 'ios-other'}
-    <section class="w-card" data-card="safari">
-      <div class="w-card-hd"><h2>Open this in Safari</h2></div>
-      <p>This browser cannot pass the profile to Settings. Copy the address below and open it in Safari.</p>
-      <code class="link">{data.link}</code>
+    <section class="card" data-card="safari">
+      <div class="card-head"><h2 class="card-title as-text">Open this in Safari</h2></div>
+      <p class="card-body">This browser cannot pass the profile to Settings. Copy the address below and open it in Safari.</p>
+      <code class="link-code">{data.link}</code>
     </section>
   {:else}
-    <section class="w-card" data-card="steps">
-      <ol class="how">
+    <section class="card" data-card="steps">
+      <ol class="w-how">
         <li>
           <span class="w-num">01</span>
           <span>Tap the button, then <strong>Allow</strong>.</span>
@@ -47,37 +41,28 @@
           <span>You come back here. The app takes about half an hour to build for your phone — then install it from <strong>strangeramblings.com/app</strong>. The first time it opens, iOS asks you to turn on Developer Mode; that page says how.</span>
         </li>
       </ol>
-      <div class="w-row"><a class="w-btn" href="/app/{data.code}/profile" data-action="profile">Get the profile</a></div>
-      <p>Already have the app? <a href={data.open} data-action="open">Open SR</a> and this link connects the phone as you instead.</p>
+      <div class="actions"><a class="cta" href="/app/{data.code}/profile" data-action="profile">Get the profile</a></div>
+      <p class="card-body">Already have the app? <a class="link" href={data.open} data-action="open">Open SR</a> and this link connects the phone as you instead.</p>
     </section>
   {/if}
 </WelcomeFrame>
 
 <style>
-  .how {
-    list-style: none;
-    margin: 0 0 1rem;
-    padding: 0;
-    display: grid;
-    gap: 0.6rem;
+  .qr {
+    align-self: flex-start;
+    border: 1px solid var(--line-strong);
+    padding: 8px;
+    /* A QR code keeps a light well in both themes, for the camera. */
+    background: var(--chrome-ink);
+    image-rendering: pixelated;
   }
-  .how li {
-    display: flex;
-    gap: 0.75rem;
-    align-items: baseline;
-    font-size: var(--fs-body);
-    color: var(--text-secondary);
-    line-height: 1.45;
-  }
-  .qr { margin-top: 0.75rem; border: 1px solid var(--line-strong); image-rendering: pixelated; }
-  .link {
+  .link-code {
     display: block;
-    margin-top: 0.5rem;
-    font-family: var(--font-mono);
+    font-family: var(--font-code);
     font-size: var(--fs-label-xs);
     overflow-wrap: anywhere;
     background: var(--bg-section);
-    padding: 0.4rem 0.5rem;
-    border-radius: 2px;
+    padding: 6px 8px;
+    border-radius: 0;
   }
 </style>

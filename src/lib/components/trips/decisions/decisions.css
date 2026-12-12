@@ -1,77 +1,76 @@
 /* decisions.css — the shared marks of the v8 decision cards on /trips
- * (questions as sticky notes, proposals as index cards, "What changed" as a
- * tick-box ledger, the brief as labelled chips). Loaded once by the trips
- * layout beside notes-paper.css; every selector is a `dx-` class, so nothing
- * else on the site is touched. Radii are 0, 2px or 100px; no emoji; labels
- * never below the 12px floor (--fs-label-xs). Colour is never the only cue:
- * every tone also says itself in words.
+ * (questions, proposals, "What changed" as a tick-box ledger, the brief as
+ * labelled chips). Loaded once by the trips layout; every selector is a `dx-`
+ * class, so nothing else on the site is touched. On the design system since
+ * 2026-12-12 (decision 8: Trips left the notebook): every value is a token,
+ * radius 0 (pills 100px), and the buttons draw like the system's `.btn` —
+ * accent is never a button fill (D5); pressed is an ink fill (D4). No emoji;
+ * labels never below the 12px floor. Colour is never the only cue: every
+ * tone also says itself in words.
  */
 
-/* ── Pens: the buttons ── */
+/* ── Buttons: the system's ghost `.btn`, for cards that sit outside its fence ── */
 .dx-btn {
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 15px;
+  font-family: var(--font-mono);
+  font-size: var(--fs-label-xs);
+  font-weight: 500;
+  letter-spacing: var(--tracking-control);
+  text-transform: uppercase;
   line-height: 1.2;
   padding: 8px 14px;
-  border: 0;
-  border-radius: 2px;
-  background: var(--accent);
-  color: var(--text-on-accent, #fff);
+  border: 1px solid var(--line-strong);
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-primary);
   cursor: pointer;
+  white-space: nowrap;
 }
 .dx-btn.small {
   padding: 5px 10px;
-  font-size: 13px;
 }
-.dx-btn:hover:not(:disabled),
-.dx-btn:focus-visible {
-  background: var(--accent-hover);
+.dx-btn:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent);
 }
 .dx-btn:focus-visible,
 .dx-pen:focus-visible,
 .dx-link:focus-visible,
 .dx-chip-btn:focus-visible {
-  outline: 2px solid var(--accent-ink);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 .dx-btn:disabled {
-  opacity: 0.45;
+  opacity: 0.5;
   cursor: not-allowed;
 }
-/* A quieter button: ink outline. */
+/* The quieter one: hairline, muted text. */
 .dx-btn.ghost {
-  background: transparent;
-  color: var(--np-ink, var(--text-primary));
-  box-shadow: inset 0 0 0 1px var(--line-strong);
-}
-.dx-btn.ghost:hover:not(:disabled),
-.dx-btn.ghost:focus-visible {
-  background: var(--accent-ink-tint-06);
+  border-color: var(--line);
+  color: var(--text-secondary);
 }
 
-/* A dashed pill: nudges, filters, answer chips. Pressed = solid. */
+/* A chip: nudges, filters, answer chips. Pressed = ink (D4). */
 .dx-pen {
   font-family: var(--font-mono);
   font-size: var(--fs-label-xs);
-  letter-spacing: 0.03em;
+  letter-spacing: var(--tracking-chip);
   line-height: 1.4;
   padding: 4px 10px;
-  border: 1px dashed var(--np-pen-ink, var(--accent-ink));
-  border-radius: 100px;
+  border: 1px solid var(--line-strong);
+  border-radius: 0;
   background: transparent;
-  color: var(--np-pen-ink, var(--accent-ink));
+  color: var(--text-primary);
   cursor: pointer;
   text-align: left;
 }
 .dx-pen:hover:not(:disabled) {
-  border-style: solid;
-  background: var(--accent-ink-tint-06);
+  border-color: var(--accent);
+  color: var(--accent);
 }
 .dx-pen[aria-pressed='true'] {
-  border-style: solid;
-  background: var(--accent-ink-tint-12);
-  font-weight: 600;
+  background: var(--text-primary);
+  border-color: var(--text-primary);
+  color: var(--bg);
 }
 .dx-pen:disabled {
   opacity: 0.5;
@@ -85,6 +84,7 @@
   background: none;
   font-family: var(--font-mono);
   font-size: var(--fs-label-xs);
+  letter-spacing: var(--tracking-note);
   color: var(--accent-ink);
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -116,7 +116,7 @@
   padding: 1px 8px;
   border: 1px solid var(--line-strong);
   border-radius: 100px;
-  color: var(--np-ink-soft, var(--text-secondary));
+  color: var(--text-secondary);
 }
 .dx-chip.good {
   border-color: var(--accent-ink);
@@ -124,8 +124,8 @@
 }
 .dx-chip.warn {
   border-style: dashed;
-  border-color: var(--accent);
-  color: var(--np-pen-text, var(--accent-hover));
+  border-color: var(--warn-border);
+  color: var(--warn);
 }
 
 /* Mono caps over a group. */
@@ -133,16 +133,17 @@
   margin: 0;
   font-family: var(--font-mono);
   font-size: var(--fs-label-xs);
-  letter-spacing: 0.12em;
+  font-weight: 500;
+  letter-spacing: var(--tracking-kicker);
   text-transform: uppercase;
-  color: var(--np-pen-text, var(--accent-hover));
+  color: var(--text-secondary);
 }
-/* Marginalia. */
+/* A line of commentary under a heading. */
 .dx-aside {
   margin: 0;
-  font-family: var(--fs-serif);
-  font-style: italic;
-  color: var(--np-ink-soft, var(--text-secondary));
+  font-size: var(--fs-body-sm);
+  line-height: 1.55;
+  color: var(--text-secondary);
 }
 .dx-err {
   margin: 6px 0 0;
@@ -151,10 +152,8 @@
 }
 .dx-note {
   margin: 6px 0 0;
-  font-family: var(--fs-serif);
-  font-style: italic;
   font-size: var(--fs-label);
-  color: var(--np-ink-soft, var(--text-secondary));
+  color: var(--text-muted);
 }
 .dx-vh {
   position: absolute;
@@ -165,16 +164,15 @@
   white-space: nowrap;
 }
 
-/* The hand-drawn tick box of the ledgers. */
+/* The tick box of the ledgers. */
 .dx-box {
   flex: 0 0 auto;
   display: inline-block;
   width: 16px;
   height: 16px;
   margin-top: 3px;
-  border: 1.5px solid var(--np-ink, var(--text-primary));
-  border-radius: 2px;
-  transform: rotate(-2deg);
+  border: 1.5px solid var(--text-primary);
+  border-radius: 0;
 }
 .dx-box svg {
   display: block;
@@ -190,18 +188,18 @@
   stroke-linejoin: round;
 }
 .dx-box .tick {
-  stroke: var(--success);
+  stroke: var(--good);
 }
 .dx-box .cross {
   stroke: var(--accent);
 }
 
-/* A working line: a small pulsing pencil dot. */
+/* A working line: a small pulsing dot (accent = live). */
 .dx-pulse {
   display: inline-block;
   width: 8px;
   height: 8px;
-  border-radius: 100px;
+  border-radius: 50%;
   background: var(--accent);
   animation: dx-pulse 1.1s ease-in-out infinite;
 }

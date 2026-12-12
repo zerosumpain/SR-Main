@@ -108,7 +108,7 @@
   >
     {#snippet actions()}
       {#if saveMsg}<span class="save-msg">{saveMsg}</span>{/if}
-      <button class="nm-save-btn" onclick={saveKeys} disabled={saving}>{saving ? 'Saving…' : 'Save'}</button>
+      <button class="cta" onclick={saveKeys} disabled={saving}>{saving ? 'Saving…' : 'Save'}</button>
     {/snippet}
   </PageHeader>
 
@@ -211,11 +211,11 @@
     background: var(--code-bg);
     color: var(--code-text);
     padding: 0.08rem 0.38rem;
-    border-radius: 2px;
+    border-radius: 0;
   }
   .link { color: var(--accent); text-decoration: underline; }
   .test-row { display: flex; gap: 0.7rem; align-items: center; }
   .result-ok { font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--success); }
   .result-bad { font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--error); }
-  .save-msg { font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--text-muted); }
+  .save-msg { font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--on-ink-70); }
 </style>

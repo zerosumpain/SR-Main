@@ -37,6 +37,8 @@ describe('PostSheet', () => {
     // with the reader's text size so the characters to a line hold.
     expect(html).toContain('--reader-measure: calc(39rem * var(--reader-scale, 1))');
     expect(html).toContain('--reader-scale: 1');
+    // Decision 11: the default column fills the page.
+    expect(html).toMatch(/class="[^"]*\bpp-fill\b/);
   });
 
   it('gives a proportional face the narrower default column', () => {

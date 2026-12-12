@@ -54,15 +54,13 @@
   }
 </script>
 
-<section class="nm-sec" id="ask">
-  <div class="nm-sec-hd">
-    <span class="sr-label-tight">Ask jkai about this</span>
-    <span class="nm-sec-meta">answers in a jkai thread, grounded in this run</span>
-  </div>
+<section class="rail-sec" id="ask">
+  <p class="field-label">Ask jkai about this</p>
+  <p class="ask-meta">Answers in a jkai thread, grounded in this run.</p>
 
   <div class="composer">
     <input
-      class="nm-text-input"
+      class="text-input"
       type="text"
       value={value}
       oninput={(e) => (typed = e.currentTarget.value)}
@@ -70,14 +68,14 @@
       placeholder="Ask anything about this research…"
       aria-label="Ask jkai about this research"
     />
-    <button class="nm-save-btn" type="button" disabled={!value.trim()} onclick={() => ask(value)}>
+    <button class="btn" type="button" disabled={!value.trim()} onclick={() => ask(value)}>
       Ask
     </button>
   </div>
 
   <div class="chips">
     {#each suggestions as s (s.id)}
-      <button type="button" class="chip" onclick={() => ask(s.question)} title={s.question}>
+      <button type="button" class="ask-chip" onclick={() => ask(s.question)} title={s.question}>
         {s.label}
       </button>
     {/each}
@@ -85,22 +83,26 @@
 </section>
 
 <style>
-  /* .nm-sec, .nm-sec-hd, .sr-label-tight, .nm-sec-meta, .nm-text-input and
-     .nm-save-btn all come from $lib/styles/nm-tokens.css. */
-  .composer { display: flex; gap: 0.4rem; align-items: stretch; margin-bottom: 0.6rem; }
-  .composer :global(.nm-text-input) { flex: 1; min-width: 0; }
-  .composer :global(.nm-save-btn) { white-space: nowrap; }
+  /* `.text-input` and `.btn` are the design-system vocabulary from the host
+     page's `.sr-page`. A hairline-topped rail block, not a card (D6). */
+  .rail-sec { border-top: 1px solid var(--line-strong); padding-top: 14px; margin-bottom: 22px; }
+  .rail-sec .field-label { margin-bottom: 4px; }
+  .ask-meta { margin: 0 0 10px; font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--text-ghost); }
+  .composer { display: flex; gap: 6px; align-items: stretch; margin-bottom: 10px; }
+  .composer .text-input { flex: 1; min-width: 0; }
 
-  .chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
-  .chip {
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .ask-chip {
     font-family: var(--font-mono);
     font-size: var(--fs-label-xs);
     border: 1px solid var(--line-strong);
-    background: var(--bg);
+    border-radius: 0;
+    background: transparent;
     color: var(--text-secondary);
     padding: 4px 8px;
     cursor: pointer;
     text-align: left;
   }
-  .chip:hover { border-color: var(--accent); color: var(--accent); }
+  .ask-chip:hover { border-color: var(--accent); color: var(--accent); }
+  .ask-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 </style>

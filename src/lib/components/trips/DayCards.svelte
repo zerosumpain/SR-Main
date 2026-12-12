@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * The Overview's days as index cards pinned to the page: the day's number
+   * The Overview's days as cards (the system's `.card`): the day's number
    * and weekday, then its four stages in brief, each marked with that
    * stage's pencil (morning petrol, lunch orange, afternoon ochre, evening
    * ink — the same pencils as the stage bands, and always with the stage's
@@ -18,14 +18,13 @@
     marked = new Set<string>(),
   }: { days: PlannedDay[]; loadOf: (date: string) => string; onOpen: (date: string) => void; marked?: Set<string> } = $props();
 
-  const TILTS = [-0.8, 0.6, -0.4, 0.9, -0.6, 0.5];
 </script>
 
 <ol class="day-cards">
   {#each days as d, di (d.date)}
     {@const brief = dayBrief(d)}
     <li>
-      <button class="day-card np-card" class:marked={marked.has(d.date)} style:--np-tilt="{TILTS[di % TILTS.length]}deg" type="button" onclick={() => onOpen(d.date)} aria-label="Open day {di + 1}, {weekday(d.date)} {stampDate(d.date)}{marked.has(d.date) ? ' — the previewed proposal changes this day' : ''}">
+      <button class="day-card card plain" class:marked={marked.has(d.date)} type="button" onclick={() => onOpen(d.date)} aria-label="Open day {di + 1}, {weekday(d.date)} {stampDate(d.date)}{marked.has(d.date) ? ' — the previewed proposal changes this day' : ''}">
         <span class="dc-hd">
           <span class="dc-num">{di + 1}</span>
           <span class="dc-day">{weekday(d.date)}</span>
@@ -48,10 +47,10 @@
   .day-cards {
     list-style: none;
     margin: 0;
-    padding: 6px 0 0;
+    padding: 0;
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
-    gap: 22px 20px;
+    gap: var(--tile-gap);
   }
   .day-card {
     display: grid;
@@ -61,59 +60,62 @@
     box-sizing: border-box;
     text-align: left;
     font: inherit;
+    color: var(--text-primary);
     cursor: pointer;
-    transition: transform 160ms ease;
+    transition: border-color var(--t-border) var(--ease-out);
   }
   .day-card:hover,
   .day-card:focus-visible {
-    transform: rotate(0deg) translateY(-2px);
-    border-color: var(--accent-ink);
+    border-color: var(--accent);
   }
   .day-card:focus-visible {
-    outline: 2px solid var(--accent-ink);
-    outline-offset: 3px;
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
   }
-  /* The head sits above the card's red rule (44px down). */
   .dc-hd {
     display: flex;
     align-items: baseline;
     gap: 8px;
-    height: 30px;
-    margin-bottom: 4px;
+    padding-bottom: 8px;
+    margin-bottom: 8px;
+    border-bottom: 1px solid var(--line-hair);
   }
   .dc-num {
     font-family: var(--font-display);
-    font-weight: 800;
-    font-size: 28px;
+    font-weight: var(--font-display-weight);
+    font-size: var(--fs-display-xs);
     line-height: 1;
-    color: var(--accent);
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
   }
   .dc-day {
     font-family: var(--font-display);
-    font-weight: 800;
-    font-size: 18px;
+    font-weight: var(--font-display-weight);
+    font-size: var(--fs-body-lg);
     letter-spacing: -0.01em;
   }
   .dc-date {
-    font-family: var(--fs-serif);
-    font-style: italic;
-    color: var(--np-ink-soft, var(--text-secondary));
+    font-family: var(--font-mono);
+    font-size: var(--fs-label-xs);
+    letter-spacing: var(--tracking-note);
+    color: var(--text-muted);
   }
   .dc-load {
     margin-left: auto;
     font-family: var(--font-mono);
     font-size: var(--fs-label-xs);
-    letter-spacing: 0.08em;
+    letter-spacing: var(--tracking-label);
     text-transform: uppercase;
     color: var(--accent-ink);
   }
   .day-card.marked {
     outline: 2px dashed var(--accent-ink);
-    outline-offset: 3px;
+    outline-offset: 2px;
   }
   .would {
-    color: var(--np-pen-text, var(--accent-hover));
+    color: var(--accent);
   }
+  /* Each stage keeps its own mark, always beside its name. */
   .dc-stage {
     --pencil: var(--accent-ink);
     display: grid;
@@ -126,7 +128,7 @@
     --pencil: var(--accent);
   }
   .dc-stage[data-stage='afternoon'] {
-    --pencil: #8c6a12;
+    --pencil: var(--warn);
   }
   .dc-stage[data-stage='evening'] {
     --pencil: var(--text-primary);
@@ -139,32 +141,36 @@
     font-size: var(--fs-label-xs);
     letter-spacing: 0.04em;
     text-transform: uppercase;
-    color: var(--np-ink-soft, var(--text-secondary));
+    color: var(--text-secondary);
     white-space: nowrap;
   }
   .dcs-dot {
     flex: none;
     width: 8px;
     height: 8px;
-    border-radius: 100px;
+    border-radius: 50%;
     background: var(--pencil);
   }
   .dcs-what {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    color: var(--text-secondary);
   }
   .dcs-what.free {
-    font-family: var(--fs-serif);
-    font-style: italic;
-    color: var(--text-muted);
+    color: var(--text-ghost);
   }
   .dc-open {
-    margin-top: 8px;
+    margin-top: 10px;
     font-family: var(--font-mono);
     font-size: var(--fs-label-xs);
+    letter-spacing: var(--tracking-control);
+    text-transform: uppercase;
     line-height: 24px;
-    color: var(--accent-ink);
+    color: var(--text-muted);
+  }
+  .day-card:hover .dc-open {
+    color: var(--accent);
   }
   @media (prefers-reduced-motion: reduce) {
     .day-card {

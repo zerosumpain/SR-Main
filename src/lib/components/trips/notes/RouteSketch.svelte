@@ -54,7 +54,7 @@
 </script>
 
 {#if count}
-  <figure class="sketch np-graph" bind:clientWidth={width}>
+  <figure class="sketch" bind:clientWidth={width}>
     <svg viewBox="0 0 {W} {H}" role="img" aria-label="A sketch of where the {count} stops are, north up. Each day has its own colour; labels read day·stop.">
       {#each sketch.days as d (d.date)}
         <g style:--day="var(--chart-cat-{d.slot})">
@@ -92,6 +92,7 @@
   .sketch {
     margin: 0;
     padding: 8px;
+    background: var(--surface-card);
   }
   svg {
     display: block;
@@ -110,7 +111,7 @@
     stroke-dasharray: 2 6;
   }
   .stop circle {
-    fill: var(--np-card, var(--surface-card));
+    fill: var(--surface-card);
     stroke: var(--day);
     stroke-width: 2;
   }
@@ -127,7 +128,7 @@
     opacity: 0.9;
   }
   .ghost rect {
-    fill: var(--np-card, var(--surface-card));
+    fill: var(--surface-card);
     stroke: var(--text-primary);
     stroke-width: 2;
     stroke-dasharray: 3 2;
@@ -144,15 +145,16 @@
     font-family: var(--font-body);
     font-size: 13px;
     paint-order: stroke;
-    stroke: var(--np-card, var(--surface-card));
+    stroke: var(--surface-card);
     stroke-width: 4px;
     stroke-linejoin: round;
   }
   figcaption {
-    margin-top: 4px;
-    font-family: var(--fs-serif);
-    font-style: italic;
-    font-size: var(--fs-label);
-    color: var(--text-secondary);
+    margin-top: 6px;
+    font-family: var(--font-mono);
+    font-size: var(--fs-label-xs);
+    letter-spacing: var(--tracking-note);
+    line-height: var(--lh-note);
+    color: var(--text-muted);
   }
 </style>

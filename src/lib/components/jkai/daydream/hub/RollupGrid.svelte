@@ -136,9 +136,11 @@
     outline: 2px solid var(--accent);
     outline-offset: 2px;
   }
+  /* The picked cell keeps its tone rule; the fill is neutral, because accent
+     is never "selected" (D4). */
   .rg-cell.active {
     border-color: var(--tone);
-    background: var(--accent-tint-08);
+    background: var(--card-bg);
   }
 
   .rg-cell.t-urgent {

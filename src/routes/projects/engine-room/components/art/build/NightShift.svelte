@@ -79,7 +79,7 @@
 
 <style>
   .night { min-width: 0; }
-  .sky-wrap { border: 1px solid var(--rule); background: linear-gradient(180deg, #120b05 0%, var(--er-ink-2) 100%); }
+  .sky-wrap { border: 1px solid var(--rule); background: linear-gradient(180deg, var(--chrome-bg) 0%, var(--er-ink-2) 100%); }
   svg { display: block; width: 100%; height: auto; }
   .star { fill: var(--er-cream); opacity: 0.5; animation: twinkle 3s ease-in-out infinite alternate; }
   @keyframes twinkle { to { opacity: 0.12; } }
@@ -89,21 +89,21 @@
   .stn.skip { stroke-dasharray: 3 3; stroke: var(--fg-3); fill: var(--er-ink); }
   .halo { fill: var(--er-amber-ink); opacity: 0.12; }
   .moon { fill: var(--er-amber-ink); }
-  .bite { fill: #1d130a; }
+  .bite { fill: var(--er-ink-2); }
   .horizon { stroke: var(--rule-strong); stroke-width: 2; }
   .ctl { display: flex; justify-content: flex-end; margin: 12px 0 8px; }
-  .play { font-family: var(--er-mono); font-size: var(--fs-label-xs); letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer;
-    padding: 8px 14px; border-radius: var(--radius-pill); border: 1px solid var(--tone-text); background: transparent; color: var(--tone-text); }
-  .play[aria-pressed='true'] { background: var(--tone-text); color: var(--er-ink); }
+  .play { font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer;
+    padding: 8px 14px; border-radius: 0; border: 1px solid var(--tone-text); background: transparent; color: var(--tone-text); }
+  .play[aria-pressed='true'] { background: var(--fg); color: var(--ground); }
   .phases { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 4px; }
   .phases button { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px; cursor: pointer;
-    background: transparent; border: 1px solid var(--rule); border-radius: var(--radius-sharp); color: var(--fg-2);
-    font-family: var(--er-mono); font-size: var(--fs-label-xs); text-transform: capitalize; transition: border-color 0.2s, color 0.2s, background 0.2s; }
+    background: transparent; border: 1px solid var(--rule); border-radius: 0; color: var(--fg-2);
+    font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: capitalize; transition: border-color 0.2s, color 0.2s, background 0.2s; }
   .phases button:hover { color: var(--fg); border-color: var(--rule-strong); }
   .phases button.on { border-color: var(--tone-text); color: var(--fg); background: var(--wash); }
   .phases button.skip { text-decoration: line-through; opacity: 0.6; }
   .p-n { color: var(--tone-text); }
-  .text { margin: 16px 0 0; font-size: var(--fs-body); line-height: 1.6; color: var(--fg-2); min-height: 3.2em; max-width: 70ch; }
+  .text { margin: 16px 0 0; font-size: var(--fs-body); line-height: 1.6; color: var(--fg-2); min-height: 3.2em; }
   .text b { color: var(--tone-text); text-transform: capitalize; margin-right: 6px; }
   @media (max-width: 720px) { .phases { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 </style>

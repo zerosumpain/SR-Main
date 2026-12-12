@@ -38,7 +38,7 @@
     sub="Every LLM call the site makes, grouped by the thing that caused it. What could not be attributed is named below rather than padded into the list."
   >
     {#snippet actions()}
-      <span class="nm-pill">{data.totals.calls.toLocaleString()} calls · {money(data.totals.costUsd)}</span>
+      <span class="pill">{data.totals.calls.toLocaleString()} calls · {money(data.totals.costUsd)}</span>
     {/snippet}
   </PageHeader>
 
@@ -152,7 +152,7 @@
     overflow: hidden;
   }
   .known { display: block; height: 100%; background: var(--success); }
-  .line { margin: 0; font-size: 0.84rem; line-height: 1.6; color: var(--text-muted); max-width: 72ch; }
+  .line { margin: 0; font-size: 0.84rem; line-height: 1.6; color: var(--text-muted); }
   .line strong { color: var(--text); }
 
   .what { display: flex; flex-direction: column; gap: 0.15rem; min-width: 18rem; }
@@ -179,6 +179,5 @@
   .dim { color: var(--text-muted); }
   .nowrap { white-space: nowrap; }
   .mono { font-family: var(--font-mono); font-size: max(0.82em, var(--fs-label-xs)); }
-  .note { margin: 0 0 0.75rem; font-size: 0.8rem; line-height: 1.55; color: var(--text-muted); max-width: 70ch; }
   .pager { display: flex; gap: 0.5rem; margin-top: 0.8rem; }
 </style>

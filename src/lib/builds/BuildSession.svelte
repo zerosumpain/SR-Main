@@ -623,7 +623,7 @@
     min-height: 0;
     min-width: 0;
     width: 100%;
-    max-width: 1400px;
+    max-width: var(--page-max);
     margin: 0 auto;
     padding: 0 0.75rem 0.5rem;
     box-sizing: border-box;

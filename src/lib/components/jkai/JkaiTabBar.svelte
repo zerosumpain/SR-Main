@@ -63,7 +63,7 @@
       grid-template-columns: repeat(6, 1fr);
       flex: none;
       height: 56px;
-      background: var(--text-primary);
+      background: var(--chrome-bg);
       border-top: none;
       /* Reserve the home-indicator strip beneath the bar. */
       padding-bottom: env(safe-area-inset-bottom);
@@ -81,14 +81,15 @@
       padding: 0;
       cursor: pointer;
       text-decoration: none;
-      color: rgba(237, 228, 212, 0.55);
+      color: var(--on-ink-55);
       transition: color 0.2s ease-out, background 0.2s ease-out;
     }
+    /* Where you are, the way the system's jump row says it: the label at full
+       strength and an accent seam under it — a seam, not a fill (accent is
+       never a selected fill, D4). */
     .tab.active {
-      color: var(--accent-on-dark);
-      background: rgba(232, 134, 58, 0.12);
-      /* A seam, not a fill — the same 3px accent rule the sticky rails use to
-         say which one you are on. */
+      color: var(--chrome-ink);
+      background: var(--on-ink-08);
       box-shadow: inset 0 -3px 0 var(--accent-on-dark);
     }
     .tab:focus-visible {

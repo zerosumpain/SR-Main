@@ -226,7 +226,7 @@
     font-weight: 400;
     text-transform: uppercase;
     letter-spacing: 0.08em;
-    color: rgba(237, 228, 212, 0.62);
+    color: var(--on-ink-55);
     white-space: nowrap;
   }
   .unit {
@@ -255,7 +255,7 @@
     cursor: pointer;
   }
   .chunk-btn:hover {
-    color: var(--bg);
+    color: var(--chrome-ink);
   }
   .chunk-btn:focus-visible {
     outline: 1px solid var(--accent-on-dark);
@@ -271,7 +271,7 @@
   .chunk b {
     font-weight: 500;
     font-variant-numeric: tabular-nums;
-    color: var(--bg);
+    color: var(--chrome-ink);
   }
   .chunk b.accent {
     color: var(--accent-on-dark);
@@ -279,7 +279,7 @@
   /* Quota exhausted — calls are being refused, not merely running low. The
      paper --error sinks into #1a1008, so it lifts the way the accent does. */
   .chunk b.accent.warn {
-    color: #e08b8b;
+    color: color-mix(in srgb, var(--error) 55%, var(--chrome-ink));
   }
   .spend .of {
     opacity: 0.75;
@@ -292,7 +292,7 @@
     width: 52px;
     height: 5px;
     flex: none;
-    background: rgba(237, 228, 212, 0.2);
+    background: var(--on-ink-16);
   }
   .budget-fill {
     display: block;
@@ -300,7 +300,7 @@
     background: var(--accent-on-dark);
   }
   .budget-fill.warn {
-    background: #e08b8b;
+    background: color-mix(in srgb, var(--error) 55%, var(--chrome-ink));
   }
   .live-dot {
     width: 6px;

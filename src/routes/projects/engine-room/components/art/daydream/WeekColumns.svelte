@@ -45,11 +45,11 @@
 
 <style>
   .keys { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; }
-  .key { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: var(--radius-pill); border: 1px solid var(--rule-strong);
+  .key { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 0; border: 1px solid var(--rule-strong);
     background: transparent; color: var(--fg-2); font-size: var(--fs-label); cursor: pointer; transition: border-color 0.2s, color 0.2s; }
-  .key b { font-family: var(--er-mono); font-weight: 500; color: var(--fg); }
+  .key b { font-family: var(--font-mono); font-weight: 500; color: var(--fg); }
   .key.on { border-color: var(--fg); color: var(--fg); }
-  .sw { width: 14px; height: 14px; border-radius: var(--radius-sharp); }
+  .sw { width: 14px; height: 14px; border-radius: 0; }
   [data-k='useful'] .sw, .seg.useful { background: var(--tone); }
   [data-k='notUseful'] .sw, .seg.notUseful { background: var(--fg-3); }
   [data-k='undecided'] .sw, .seg.undecided { background: repeating-linear-gradient(135deg, var(--fg-3) 0 2px, transparent 2px 6px); outline: 1px solid var(--rule-strong); outline-offset: -1px; }
@@ -59,8 +59,8 @@
   .stack { display: flex; flex-direction: column; min-height: 2px; transform-origin: bottom; transition: transform 1s var(--er-ease) var(--d); }
   .cols:global([data-armed]:not([data-shown])) .stack { transform: scaleY(0); }
   .seg { display: block; transition: opacity 0.3s; }
-  .sum { text-align: center; font-family: var(--er-mono); font-size: var(--fs-label-xs); color: var(--fg-3); margin-bottom: 6px; }
-  .wk { position: absolute; bottom: -26px; left: 0; right: 0; text-align: center; font-family: var(--er-mono); font-size: var(--fs-label-xs); color: var(--fg-3); white-space: nowrap; }
+  .sum { text-align: center; font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--fg-3); margin-bottom: 6px; }
+  .wk { position: absolute; bottom: -26px; left: 0; right: 0; text-align: center; font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--fg-3); white-space: nowrap; }
   .cols { margin-bottom: 32px; }
   [data-focus='useful'] .seg:not(.useful), [data-focus='notUseful'] .seg:not(.notUseful), [data-focus='undecided'] .seg:not(.undecided) { opacity: 0.18; }
   @media (max-width: 560px) { .wk { transform: rotate(-45deg); transform-origin: top center; bottom: -34px; } .cols { margin-bottom: 44px; } }

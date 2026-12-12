@@ -7,7 +7,7 @@
   import type { PageData } from './$types';
   import DaydreamShell from '$lib/components/jkai/daydream/hub/DaydreamShell.svelte';
   import DsVocab from '$lib/components/jkai/daydream/hub/DsVocab.svelte';
-  import SectionHead from '$lib/components/jkai/daydream/hub/SectionHead.svelte';
+  import SectionHead from '$lib/components/sr/SectionHead.svelte';
   import NightTimeline from '$lib/components/builds/improvement/NightTimeline.svelte';
   import LoopScoreboard from '$lib/components/builds/improvement/LoopScoreboard.svelte';
   import { developRoomRail } from '$lib/builds/develop-nav';
@@ -125,6 +125,7 @@
 <section class="band improvement-room" id="overnight">
   <div class="inner">
     <SectionHead
+      strapCh={44}
       kicker="A / The overnight"
       title={['What it did while', 'you were asleep']}
       strap="One window, every activity that fired in it, one budget. The engine is scheduled by the heartbeat, so a pass that was scheduled and did not fire shows as a gap here rather than as a silence."
@@ -136,6 +137,7 @@
 <section class="band improvement-room">
   <div class="inner">
     <SectionHead
+      strapCh={44}
       kicker="B / Is the loop closing?"
       title={['What it built,', 'and what it used']}
       strap="Two dashboards showed everything about the self-improvement engine except whether a single thing it built was ever called. On the day this merged: 33 tools shipped, none used."
@@ -148,6 +150,7 @@
 <section class="band improvement-room">
   <div class="inner">
     <SectionHead
+      strapCh={44}
       kicker="C / The loop, end to end"
       title={['What it was asked for,', 'and what that built']}
       strap="Five stages in the order the work flows: ideas arriving on the one backlog (think-loop build notes, doctor escalations, questions you asked, your own entries), the ones waiting for your tap, the queue, the tools it keeps running, the notes the think loop writes. The first zero after a non-zero is where the loop is stuck."

@@ -35,5 +35,5 @@
   select { width: 100%; max-width: 100%; min-width: 0; min-height: 48px; box-sizing: border-box; padding: 10px 12px; background: var(--surface-elevated); color: var(--text-primary); border: 1px solid var(--line-strong); border-radius: 0; font: var(--fs-body)/1.5 var(--font-body); }
   small, p { display: block; font-size: var(--fs-label); color: var(--text-secondary); margin-top: 6px; }
   select:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-  .dark label span, .dark small, .dark p { color: rgba(237, 228, 212, .75); }
+  .dark label span, .dark small, .dark p { color: var(--on-ink-80); }
 </style>

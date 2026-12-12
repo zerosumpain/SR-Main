@@ -144,7 +144,7 @@
 </div>
 
 <style>
-  .rv { display: grid; gap: 0.9rem; max-width: 70rem; margin: 0 auto; }
+  .rv { display: grid; gap: 0.9rem; max-width: var(--page-max); margin: 0 auto; }
   .rv-head { display: flex; align-items: end; justify-content: space-between; gap: 1rem; border-bottom: 2px solid var(--text-primary); padding-bottom: 0.55rem; }
   .rv-kicker, .rv-owner { font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: 0.12em; color: var(--text-muted); }
   h2 { margin: 0.15rem 0 0; font-family: var(--font-display); font-size: 1.35rem; }

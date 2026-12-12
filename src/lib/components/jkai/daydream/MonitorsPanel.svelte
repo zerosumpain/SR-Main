@@ -144,7 +144,7 @@
 </main>
 
 <style>
-  .mo { max-width: 820px; margin: 0 auto; padding: 32px 20px 80px; color: var(--text-primary); }
+  .mo { max-width: var(--page-max); margin: 0 auto; padding: 32px 20px 80px; color: var(--text-primary); }
   .mo.embedded { max-width: none; padding: 0; }
   .mo-hdr { border-bottom: 2px solid var(--line-strong); padding-bottom: 16px; margin-bottom: 20px; }
   .mo-kicker { font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: 0.16em; color: var(--text-muted); }
@@ -161,12 +161,12 @@
   .mo-in:focus, .mo-cron:focus { border-color: var(--text-muted); }
   .mo-row { display: flex; gap: 8px; margin-top: 8px; }
   .mo-cron { flex: 1; background: var(--bg); border: 1px solid var(--line-strong); color: var(--text-primary); font-family: var(--font-mono); font-size: var(--fs-body); padding: 8px 10px; outline: none; box-sizing: border-box; }
-  .mo-go { padding: 0 18px; background: var(--accent-ink, var(--accent, #c4570a)); color: var(--bg, #fff); border: none; font-family: var(--font-mono); font-size: var(--fs-label); cursor: pointer; }
+  .mo-go { padding: 0 18px; background: var(--accent-ink, var(--accent)); color: var(--bg); border: none; font-family: var(--font-mono); font-size: var(--fs-label); cursor: pointer; }
   .mo-go:disabled { opacity: 0.5; cursor: default; }
 
   .mo-hint { font-size: var(--fs-label); color: var(--text-ghost); margin: 8px 0 0; }
-  .mo-err { color: var(--status-error, #c0392b); font-size: var(--fs-label); margin: 6px 0 0; }
-  .mo-ok { color: var(--status-success, #2a9d4a); font-size: var(--fs-label); margin: 6px 0 0; }
+  .mo-err { color: var(--status-error); font-size: var(--fs-label); margin: 6px 0 0; }
+  .mo-ok { color: var(--status-success); font-size: var(--fs-label); margin: 6px 0 0; }
   .mo-empty { color: var(--text-ghost); font-size: var(--fs-nav); }
 
   .mo-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
@@ -179,13 +179,13 @@
   .mo-actions { display: flex; gap: 10px; flex-shrink: 0; }
   .mo-link { background: transparent; border: none; color: var(--text-muted); font-family: var(--font-mono); font-size: var(--fs-label); cursor: pointer; padding: 0; text-decoration: none; }
   .mo-link:hover { color: var(--text-primary); }
-  .mo-danger:hover { color: var(--status-error, #c0392b); }
+  .mo-danger:hover { color: var(--status-error); }
   .mo-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
   .mo-chip { font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--text-ghost); background: color-mix(in srgb, var(--card-border) 18%, transparent); padding: 1px 6px; }
-  .mo-status-completed { color: var(--status-success, #2a9d4a); }
-  .mo-status-failed { color: var(--status-error, #c0392b); }
-  .mo-chip-hit { color: var(--accent-ink, var(--accent, #c4570a)); border: 1px solid currentColor; }
-  .mo-chip-snooze { color: var(--warn, #b0892a); border: 1px solid currentColor; }
+  .mo-status-completed { color: var(--status-success); }
+  .mo-status-failed { color: var(--status-error); }
+  .mo-chip-hit { color: var(--accent-ink, var(--accent)); border: 1px solid currentColor; }
+  .mo-chip-snooze { color: var(--warn); border: 1px solid currentColor; }
 
   .mo-hits { margin-top: 8px; }
   .mo-hits summary { cursor: pointer; }

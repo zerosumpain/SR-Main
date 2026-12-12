@@ -280,8 +280,9 @@
     color: var(--text-muted);
     cursor: pointer;
   }
+  /* Selected is ink (D4). */
   .seg-btn.on {
-    background: var(--accent);
+    background: var(--text-primary);
     color: var(--bg);
   }
   .seg-btn + .seg-btn {
@@ -379,7 +380,7 @@
     vertical-align: top;
   }
   tr.picked {
-    background: var(--accent-tint-04);
+    background: var(--card-bg);
   }
   .cell-title {
     display: block;

@@ -152,12 +152,14 @@
   .ln { display: block; overflow: hidden; padding-bottom: 0.03em; }
   .ln > span { display: inline-block; }
   .h-title em { font-style: normal; color: var(--tone-text); }
-  .h-lede { font-size: clamp(16px, 1.35vw, 19px); line-height: 1.6; color: var(--fg-2); max-width: 54ch; margin: 0 0 28px; }
+  .h-lede { font-size: clamp(16px, 1.35vw, 19px); line-height: 1.6; color: var(--fg-2); margin: 0 0 28px; }
   .h-cta { display: flex; gap: 10px; flex-wrap: wrap; }
-  .btn { display: inline-flex; align-items: center; gap: 8px; font-family: var(--er-mono); font-size: var(--fs-label); letter-spacing: 0.06em;
-    text-transform: uppercase; padding: 13px 20px; border-radius: var(--radius-pill); text-decoration: none; cursor: pointer;
-    background: var(--er-orange-ink); color: var(--er-ink); border: 1px solid var(--er-orange-ink); transition: background 0.2s, color 0.2s; }
-  .btn:hover { background: var(--er-cream); border-color: var(--er-cream); }
+  .btn { display: inline-flex; align-items: center; gap: 8px; font-family: var(--font-mono); font-size: var(--fs-label); letter-spacing: 0.06em;
+    text-transform: uppercase; padding: 13px 20px; border-radius: 0; text-decoration: none; cursor: pointer;
+    background: var(--fg); color: var(--ground); border: 1px solid var(--fg); transition: background 0.2s, color 0.2s; }
+  /* Beats the layout's `.er a { color: inherit }`, which otherwise paints the label in the fill's own colour. */
+  .h-cta .btn:not(.ghost) { color: var(--ground); }
+  .btn:hover { background: var(--fg-2); border-color: var(--fg-2); }
   .btn.ghost { background: transparent; color: var(--fg); border-color: var(--rule-strong); }
   .btn.ghost:hover { border-color: var(--fg); background: var(--wash); }
   .h-art { min-width: 0; }
@@ -167,7 +169,7 @@
   .figures li { padding: 22px 24px 4px 0; display: flex; flex-direction: column; gap: 8px; border-right: 1px solid var(--rule); padding-left: 24px; }
   .figures li:first-child { padding-left: 0; }
   .figures li:last-child { border-right: none; }
-  .fg-n { font-family: var(--er-display); font-weight: 400; font-size: clamp(48px, 6vw, 92px); line-height: 0.9; color: var(--tone-text); }
+  .fg-n { font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: clamp(48px, 6vw, 92px); line-height: 0.9; color: var(--tone-text); }
   .fg-l { font-size: var(--fs-body-sm); color: var(--fg-2); max-width: 26ch; }
 
   @media (max-width: 960px) {
@@ -180,9 +182,8 @@
   }
 
   /* section heads */
-  .s-head { margin-bottom: clamp(28px, 4vw, 56px); max-width: 900px; }
+  .s-head { margin-bottom: clamp(28px, 4vw, 56px); }
   .s-title { font-size: clamp(34px, 4.6vw, 72px); margin-bottom: 22px; }
-  .s-lede { max-width: 52ch; }
 
   /* doors */
   .doors { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; background: var(--rule); border: 1px solid var(--rule); }
@@ -191,16 +192,16 @@
   .door::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 6px; background: var(--tone); transform: scaleX(0.18); transform-origin: left;
     transition: transform 0.6s var(--er-ease); }
   .door:hover::after, .door:focus-visible::after { transform: scaleX(1); }
-  .door:hover { background: #fbf6ec; }
-  .d-no { font-family: var(--er-mono); font-size: var(--fs-label-xs); letter-spacing: 0.18em; text-transform: uppercase; color: var(--tone-text); }
+  .door:hover { background: var(--surface-elevated); }
+  .d-no { font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: 0.18em; text-transform: uppercase; color: var(--tone-text); }
   .d-glyph { width: clamp(96px, 10vw, 140px); aspect-ratio: 1; margin: 6px 0 4px; }
-  .d-name { font-family: var(--er-display); font-weight: 400; text-transform: uppercase; font-size: clamp(34px, 3.6vw, 54px); line-height: 0.9; }
-  .d-strap { font-family: var(--er-serif); font-style: italic; font-size: clamp(18px, 1.5vw, 21px); line-height: 1.3; color: var(--fg); }
+  .d-name { font-family: var(--font-display); font-weight: var(--font-display-weight); text-transform: uppercase; font-size: clamp(34px, 3.6vw, 54px); line-height: 0.9; }
+  .d-strap { font-family: var(--font-serif); font-style: italic; font-size: clamp(18px, 1.5vw, 21px); line-height: 1.3; color: var(--fg); }
   .d-fig { display: flex; flex-direction: column; gap: 2px; padding: 14px 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); font-size: var(--fs-label); color: var(--fg-2); }
-  .d-fig b { font-family: var(--er-display); font-weight: 400; font-size: 34px; line-height: 1; color: var(--tone-text); }
+  .d-fig b { font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: 34px; line-height: 1; color: var(--tone-text); }
   .d-asks { display: flex; flex-direction: column; gap: 8px; font-size: var(--fs-body-sm); color: var(--fg-2); }
   .d-asks span::before { content: '— '; color: var(--tone-text); }
-  .d-go { margin-top: auto; padding-top: 10px; font-family: var(--er-mono); font-size: var(--fs-label-xs); letter-spacing: 0.12em; text-transform: uppercase; color: var(--tone-text); }
+  .d-go { margin-top: auto; padding-top: 10px; font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: 0.12em; text-transform: uppercase; color: var(--tone-text); }
   .door:hover .d-go span { display: inline-block; transform: translateX(6px); transition: transform 0.4s var(--er-ease); }
   @media (max-width: 960px) { .doors { grid-template-columns: minmax(0, 1fr); } }
 
@@ -208,16 +209,16 @@
   .trust { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: clamp(28px, 5vw, 80px); align-items: center; }
   .pipe { display: grid; grid-template-columns: minmax(0, 1fr) minmax(40px, 0.7fr) minmax(0, 1fr); grid-template-rows: repeat(3, auto) auto; gap: 14px 0; align-items: center; }
   .p-src { grid-column: 1; border: 1px solid var(--rule-strong); padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; background: var(--lift); }
-  .p-src b { font-family: var(--er-display); font-weight: 400; text-transform: uppercase; font-size: 18px; color: var(--fg); }
+  .p-src b { font-family: var(--font-display); font-weight: var(--font-display-weight); text-transform: uppercase; font-size: 18px; color: var(--fg); }
   .p-src span { font-size: var(--fs-label); color: var(--fg-3); }
   .p-wire { grid-column: 2; width: 100%; height: 40px; overflow: visible; }
   .p-wire path { fill: none; stroke: var(--rule-strong); stroke-width: 2; vector-effect: non-scaling-stroke; }
   .p-wire .flow { stroke: var(--er-orange-ink); stroke-dasharray: 3 14; animation: pflow 1.4s linear infinite; vector-effect: non-scaling-stroke; }
   @keyframes pflow { to { stroke-dashoffset: -34; } }
-  .p-how { grid-column: 2; align-self: start; margin-top: -2px; text-align: center; font-family: var(--er-mono); font-size: var(--fs-label-xs); color: var(--fg-3); padding: 0 6px; transform: translateY(26px); }
+  .p-how { grid-column: 2; align-self: start; margin-top: -2px; text-align: center; font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--fg-3); padding: 0 6px; transform: translateY(26px); }
   .p-page { grid-column: 3; grid-row: 1 / 4; align-self: stretch; display: flex; flex-direction: column; justify-content: center; gap: 8px; padding: 22px;
-    border: 2px solid var(--er-orange-ink); background: rgba(232, 134, 58, 0.08); }
-  .p-page b { font-family: var(--er-display); font-weight: 400; text-transform: uppercase; font-size: clamp(24px, 2.4vw, 34px); color: var(--er-orange-ink); line-height: 1; }
+    border: 2px solid var(--er-orange-ink); background: var(--accent-on-dark-09); }
+  .p-page b { font-family: var(--font-display); font-weight: var(--font-display-weight); text-transform: uppercase; font-size: clamp(24px, 2.4vw, 34px); color: var(--er-orange-ink); line-height: 1; }
   .p-page span { font-size: var(--fs-label); color: var(--fg-2); }
   .p-fail { grid-column: 1 / -1; display: flex; gap: 14px; align-items: flex-start; margin-top: 16px; padding: 16px; border: 1px dashed var(--fail); font-size: var(--fs-label); color: var(--fg-2); line-height: 1.5; }
   .p-fail b { color: var(--fg); }

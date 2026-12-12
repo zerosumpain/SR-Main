@@ -1,11 +1,10 @@
 <script lang="ts">
   /**
    * One stage of a day in the trip studio (v4): breakfast & morning, lunch,
-   * afternoon, or dinner & evening. Each stage wears its own treatment so a
-   * day reads at a glance — morning is paper with a petrol dot grain, lunch an
-   * orange wash, afternoon a hatched rail, evening the ink ground the site's
-   * bar uses. All from the design tokens; none of the reserved categorical
-   * hues. Stops show their times, the leg that brings you there (with its
+   * afternoon, or dinner & evening. Each stage is one `.card` whose left rule
+   * and dot are the stage's own mark (2026-12-12: the four kinds of notebook
+   * paper went with the notes-paper dialect), and its name always says which
+   * stage it is. All tokens; none of the reserved categorical hues. Stops show their times, the leg that brings you there (with its
    * guidance) and, for wishes, quick edits; "Ask about this stage" pre-fills
    * the conversation.
    *
@@ -108,15 +107,15 @@
   };
 </script>
 
-<section class="band band-{stage}" aria-label="{DAY_STAGE_LABEL[stage]}, {dayName}">
-  <header class="band-hd">
+<section class="card stage stage-{stage}" aria-label="{DAY_STAGE_LABEL[stage]}, {dayName}">
+  <header class="stage-hd">
     <span class="dot" aria-hidden="true"></span>
     <h3>{DAY_STAGE_LABEL[stage]}</h3>
     {#if span}<span class="span mono">{span}</span>{/if}
     <span class="hd-acts">
-      {#if onFill}<button class="pen" type="button" disabled={!!asking} onclick={onFill}>{asking === `fill:${date}:${stage}` ? 'Finding…' : 'Fill'}</button>{/if}
-      {#if !tray}<button class="pen" type="button" onclick={() => (tray = { afterStopId: null, beforeStopId: null })}>{onFill ? 'Search further' : 'Find an idea'}</button>{/if}
-      <button class="pen" type="button" disabled={busy} onclick={() => onAsk(`For ${dayName}, ${ASK[stage]}: `)}>Ask the planner</button>
+      {#if onFill}<button class="btn sm" type="button" disabled={!!asking} onclick={onFill}>{asking === `fill:${date}:${stage}` ? 'Finding…' : 'Fill'}</button>{/if}
+      {#if !tray}<button class="btn sm" type="button" onclick={() => (tray = { afterStopId: null, beforeStopId: null })}>{onFill ? 'Search further' : 'Find an idea'}</button>{/if}
+      <button class="btn sm" type="button" disabled={busy} onclick={() => onAsk(`For ${dayName}, ${ASK[stage]}: `)}>Ask the planner</button>
     </span>
   </header>
 
@@ -162,32 +161,32 @@
       <li class="stop kind-{s.kind}" class:changed={highlight.has(s.id)} class:marked={marked.has(s.id)}>
         <span class="time mono">{hhmm(s.arriveMin)}{#if s.departMin !== s.arriveMin}<span class="t-to">–{hhmm(s.departMin)}</span>{/if}</span>
         <span class="body">
-          {#if s.kind === 'transport'}<span class="tag mono">{s.id.endsWith(':arrive') ? 'Arrive' : 'Leave'}</span>{:else if s.kind === 'meal'}<span class="tag mono">Meal</span>{/if}
+          {#if s.kind === 'transport'}<span class="tag">{s.id.endsWith(':arrive') ? 'Arrive' : 'Leave'}</span>{:else if s.kind === 'meal'}<span class="tag">Meal</span>{/if}
           <strong class="title">{s.title}</strong>
-          {#if marked.has(s.id)}<span class="tag mono would">would change</span>{/if}
-          {#if s.bookingId}<span class="tag mono">booked</span>{/if}
-          {#if s.waitSec >= 60}<span class="note"> · {waitText(s.waitSec)}</span>{/if}
+          {#if marked.has(s.id)}<span class="tag t-action would">would change</span>{/if}
+          {#if s.bookingId}<span class="tag">booked</span>{/if}
+          {#if s.waitSec >= 60}<span class="sb-note"> · {waitText(s.waitSec)}</span>{/if}
           {#if isGap(item) && !tray}
-            <button class="link gap" type="button" onclick={() => (tray = s.kind === 'stay' ? around(s.id) : { afterStopId: around(s.id).afterStopId, beforeStopId: s.id })}>Ideas for this gap</button>
+            <button class="sb-link gap" type="button" onclick={() => (tray = s.kind === 'stay' ? around(s.id) : { afterStopId: around(s.id).afterStopId, beforeStopId: s.id })}>Ideas for this gap</button>
           {/if}
-          {#each s.warnings as wn, wi (wi)}<span class="warn">{wn}</span>{/each}
+          {#each s.warnings as wn, wi (wi)}<span class="sb-warn">{wn}</span>{/each}
           {#if s.kind === 'wish' && s.wishId}
             {@const w = wishOf(s.wishId)}
             {#if w}
-              {#if w.locked || w.priority === 'must'}<span class="marks">{#if w.priority === 'must'}<span class="tag mono">must</span>{/if}{#if w.locked}<span class="tag mono">locked</span>{/if}</span>{/if}
+              {#if w.locked || w.priority === 'must'}<span class="marks">{#if w.priority === 'must'}<span class="tag">must</span>{/if}{#if w.locked}<span class="tag">locked</span>{/if}</span>{/if}
               <button class="adjust" type="button" aria-expanded={adjusting.has(s.id)} onclick={() => toggleAdjust(s.id)}>{adjusting.has(s.id) ? 'Done' : 'Adjust'}</button>
               {#if adjusting.has(s.id)}
                 <span class="edits">
                   <label>Day
-                    <select aria-label="Move {s.title} to another day" value={w.fixedDate ?? ''} disabled={busy} onchange={(e) => onPatch(w, { fixedDate: e.currentTarget.value || null }, 'Moved.')}>
+                    <select class="text-input select" aria-label="Move {s.title} to another day" value={w.fixedDate ?? ''} disabled={busy} onchange={(e) => onPatch(w, { fixedDate: e.currentTarget.value || null }, 'Moved.')}>
                       <option value="">any day</option>
                       {#each dates as d (d)}<option value={d}>{dateLabel(d)}</option>{/each}
                     </select>
                   </label>
-                  <button type="button" disabled={busy} aria-pressed={w.locked} onclick={() => onPatch(w, { locked: !w.locked }, w.locked ? 'Unlocked.' : 'Locked to this day and time.')}>{w.locked ? 'Unlock' : 'Lock day and time'}</button>
-                  <button type="button" disabled={busy} onclick={() => onPatch(w, { priority: w.priority === 'must' ? 'nice' : 'must' })}>{w.priority === 'must' ? 'Make it a nice-to-have' : 'Make it a must'}</button>
+                  <button type="button" class="btn sm" disabled={busy} aria-pressed={w.locked} onclick={() => onPatch(w, { locked: !w.locked }, w.locked ? 'Unlocked.' : 'Locked to this day and time.')}>{w.locked ? 'Unlock' : 'Lock day and time'}</button>
+                  <button type="button" class="btn sm" disabled={busy} onclick={() => onPatch(w, { priority: w.priority === 'must' ? 'nice' : 'must' })}>{w.priority === 'must' ? 'Make it a nice-to-have' : 'Make it a must'}</button>
                   {#if onSwap && !w.locked && !s.bookingId}
-                    <button type="button" class="swap" disabled={!!asking} onclick={() => onSwap({ id: s.id, wishId: s.wishId, title: s.title })}>{asking === `swap:${s.id}` ? 'Finding swaps…' : 'Swap'}</button>
+                    <button type="button" class="btn sm swap" disabled={!!asking} onclick={() => onSwap({ id: s.id, wishId: s.wishId, title: s.title })}>{asking === `swap:${s.id}` ? 'Finding swaps…' : 'Swap'}</button>
                   {/if}
                 </span>
               {/if}
@@ -208,95 +207,47 @@
 </section>
 
 <style>
-  /* Each stage is a different kind of paper on the same sheet, marked with
-     its own pencil (the same pencils as the overview's day cards):
-     breakfast & morning on a ruled index card (petrol), lunch on a sticky
-     note (orange), the afternoon on graph paper (ochre), dinner & evening on
-     the cover's ink. The stage's name always says which it is. */
-  .band {
-    --band-ink: var(--text-primary);
-    --band-soft: var(--text-secondary);
-    --band-rule: var(--line-strong);
-    --band-link: var(--accent-ink);
-    --pencil: var(--accent-ink);
-    position: relative;
+  /* One card per stage; the stage's mark is the card's left rule and dot
+     (the same marks as the overview's day cards), and its name says which. */
+  .stage {
+    --tone: var(--accent-ink);
     padding: 14px 18px 12px;
-    border: 1px solid var(--line-strong);
-    border-radius: 2px;
-    color: var(--band-ink);
   }
-  .band-morning {
-    background-color: var(--np-card, var(--surface-card));
-    background-image: repeating-linear-gradient(to bottom, transparent 0 31px, var(--np-rule, rgba(14, 91, 102, 0.16)) 31px 32px);
-    box-shadow: inset 4px 0 0 var(--pencil);
+  .stage-lunch {
+    --tone: var(--accent);
   }
-  .band-lunch {
-    --pencil: var(--accent);
-    --band-ink: #1a1008;
-    --band-soft: #5a4632;
-    --band-rule: rgba(26, 16, 8, 0.25);
-    --band-link: #8a3c06;
-    background: linear-gradient(160deg, #f7d9b4, #f2c99a);
-    border-color: transparent;
-    box-shadow: 0 10px 20px -16px rgba(26, 16, 8, 0.45);
+  .stage-afternoon {
+    --tone: var(--warn);
   }
-  .band-afternoon {
-    --pencil: #8c6a12;
-    background-color: var(--np-card, var(--surface-card));
-    background-image:
-      linear-gradient(var(--np-graph-major, rgba(14, 91, 102, 0.14)) 1px, transparent 1px),
-      linear-gradient(90deg, var(--np-graph-major, rgba(14, 91, 102, 0.14)) 1px, transparent 1px),
-      linear-gradient(var(--np-graph-minor, rgba(14, 91, 102, 0.06)) 1px, transparent 1px),
-      linear-gradient(90deg, var(--np-graph-minor, rgba(14, 91, 102, 0.06)) 1px, transparent 1px);
-    background-size:
-      80px 80px,
-      80px 80px,
-      16px 16px,
-      16px 16px;
-    border-color: rgba(14, 91, 102, 0.3);
+  .stage-evening {
+    --tone: var(--text-primary);
   }
-  .band-evening {
-    --pencil: var(--accent-on-dark);
-    --band-ink: var(--bg);
-    --band-soft: var(--on-ink-70);
-    --band-rule: var(--on-ink-30);
-    --band-link: var(--accent-on-dark);
-    background-color: var(--text-primary);
-    background-image: repeating-linear-gradient(to bottom, transparent 0 31px, var(--on-ink-05) 31px 32px);
-    border-color: var(--text-primary);
-  }
-  :global(html[data-reading-theme='night']) .band-evening,
-  :global(html[data-theme='dark']) .band-evening {
-    --band-ink: var(--chrome-ink);
-    background-color: var(--chrome-bg);
-  }
-  .band-hd {
+  .stage-hd {
     display: flex;
     align-items: baseline;
     flex-wrap: wrap;
     gap: 4px 12px;
-    margin-bottom: 6px;
+    margin-bottom: 8px;
   }
   .dot {
     align-self: center;
     width: 10px;
     height: 10px;
-    border-radius: 100px;
-    background: var(--pencil);
+    border-radius: 50%;
+    background: var(--tone);
   }
-  .band-hd h3 {
+  .stage-hd h3 {
     margin: 0;
-    font-family: var(--fs-serif);
-    font-optical-sizing: auto;
-    font-style: italic;
-    font-weight: 400;
-    font-size: 24px;
+    font-family: var(--font-display);
+    font-weight: var(--font-display-weight);
+    font-size: var(--fs-body-lg);
     line-height: 32px;
-    color: var(--band-ink);
+    letter-spacing: -0.01em;
+    color: var(--text-primary);
   }
   .span {
     font-size: var(--fs-label-xs);
-    color: var(--band-soft);
+    color: var(--text-muted);
   }
   .hd-acts {
     display: inline-flex;
@@ -304,47 +255,29 @@
     gap: 6px;
     margin-left: auto;
   }
-  .pen {
-    font-family: var(--font-mono);
-    font-size: var(--fs-label-xs);
-    letter-spacing: 0.04em;
-    padding: 3px 10px;
-    border: 1px dashed var(--band-rule);
-    border-radius: 100px;
-    background: transparent;
-    color: var(--band-link);
-    cursor: pointer;
-  }
-  .pen:hover:not(:disabled),
-  .pen:focus-visible {
-    border-style: solid;
-    border-color: var(--band-link);
-    outline: none;
-  }
-  .pen:disabled {
-    opacity: 0.5;
-  }
   .free {
     margin: 0 0 4px;
-    font-family: var(--fs-serif);
-    font-style: italic;
-    color: var(--band-soft);
+    font-size: var(--fs-body-sm);
+    color: var(--text-ghost);
   }
-  .link {
+  .sb-link {
     background: none;
     border: 0;
     padding: 0;
-    color: var(--band-link);
+    color: var(--accent-ink);
     text-decoration: underline;
+    text-underline-offset: 3px;
     cursor: pointer;
     font: inherit;
+  }
+  .sb-link:hover {
+    color: var(--accent);
   }
   .gap {
     display: inline-block;
     margin-left: 8px;
-    font-family: var(--fs-serif);
-    font-style: italic;
-    font-size: var(--fs-label);
+    font-family: var(--font-mono);
+    font-size: var(--fs-label-xs);
   }
   .stops {
     list-style: none;
@@ -357,25 +290,23 @@
     gap: 10px;
     padding: 4px 4px;
     line-height: 24px;
-    border-radius: 2px;
   }
   .stop.changed {
     animation: changed 3.5s ease-out;
   }
   /* A previewed proposal would move or take out this stop. */
   .stop.marked {
-    outline: 2px dashed var(--band-link);
+    outline: 2px dashed var(--accent-ink);
     outline-offset: -1px;
   }
   .would {
     margin-left: 6px;
     border-style: dashed;
-    color: var(--band-link);
   }
   @keyframes changed {
     0%,
     40% {
-      background: var(--accent-tint-25);
+      background: var(--accent-tint-14);
       outline: 2px solid var(--accent);
     }
     100% {
@@ -391,53 +322,37 @@
   }
   .time {
     font-size: var(--fs-label);
-    color: var(--band-soft);
+    color: var(--text-muted);
     font-variant-numeric: tabular-nums;
   }
   .title {
     font-weight: 600;
+    color: var(--text-primary);
   }
   .kind-stay .title,
   .kind-meal .title {
     font-weight: 400;
   }
   .kind-stay .title {
-    font-family: var(--fs-serif);
-    font-style: italic;
-    color: var(--band-soft);
+    color: var(--text-secondary);
   }
   .kind-transport .title {
-    color: var(--band-link);
+    color: var(--accent-ink);
   }
-  .tag {
-    font-size: var(--fs-label-xs);
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    border: 1px solid var(--band-rule);
-    border-radius: 100px;
-    padding: 0 7px;
+  .body .tag {
     margin-right: 6px;
-    color: var(--band-soft);
   }
   .marks {
     margin-left: 8px;
   }
-  .note {
-    color: var(--band-soft);
+  .sb-note {
+    color: var(--text-muted);
     font-size: var(--fs-label);
   }
-  .warn {
+  .sb-warn {
     display: block;
-    font-family: var(--fs-serif);
-    font-style: italic;
     color: var(--warn);
     font-size: var(--fs-label);
-  }
-  .band-lunch .warn {
-    color: #8a3c06;
-  }
-  .band-evening .warn {
-    color: var(--accent-on-dark);
   }
   .adjust {
     margin-left: 8px;
@@ -446,7 +361,7 @@
     background: none;
     font-family: var(--font-mono);
     font-size: var(--fs-label-xs);
-    color: var(--band-soft);
+    color: var(--text-muted);
     text-decoration: underline dotted;
     text-underline-offset: 3px;
     cursor: pointer;
@@ -454,7 +369,7 @@
   .adjust:hover,
   .adjust:focus-visible,
   .adjust[aria-expanded='true'] {
-    color: var(--band-link);
+    color: var(--accent);
   }
   .edits {
     display: flex;
@@ -462,9 +377,9 @@
     align-items: center;
     gap: 6px 10px;
     margin: 6px 0 4px;
-    padding: 6px 8px;
-    border: 1px dashed var(--band-rule);
-    border-radius: 2px;
+    padding: 8px 10px;
+    border: 1px solid var(--line-hair);
+    background: var(--surface-sunken);
   }
   .edits label {
     display: inline-flex;
@@ -472,26 +387,15 @@
     gap: 6px;
     font-family: var(--font-mono);
     font-size: var(--fs-label-xs);
-    color: var(--band-soft);
+    color: var(--text-muted);
   }
-  .edits select,
-  .edits button {
-    font-family: var(--font-mono);
+  .edits select {
+    padding: 4px 8px;
     font-size: var(--fs-label-xs);
-    padding: 2px 8px;
-    border: 1px solid var(--band-rule);
-    border-radius: 2px;
-    background: transparent;
-    color: var(--band-ink);
-    cursor: pointer;
   }
-  .edits button.swap {
-    border-color: var(--band-link);
-    color: var(--band-link);
-    font-weight: 600;
-  }
-  .band-evening .edits select option {
-    color: var(--text-primary);
+  .edits .swap {
+    border-color: var(--accent-ink);
+    color: var(--accent-ink);
   }
   .leg {
     display: grid;
@@ -500,12 +404,12 @@
     padding: 0 4px;
     font-size: var(--fs-label-xs);
     line-height: 20px;
-    color: var(--band-soft);
+    color: var(--text-muted);
   }
   .leg-line {
     justify-self: center;
     width: 0;
-    border-left: 2px dotted var(--pencil);
+    border-left: 2px dotted var(--tone);
     min-height: 20px;
     opacity: 0.7;
   }
@@ -513,11 +417,11 @@
     margin: 2px 0 4px;
     font-size: var(--fs-label);
     line-height: 22px;
-    color: var(--band-ink);
+    color: var(--text-secondary);
   }
   .guide summary {
     cursor: pointer;
-    color: var(--band-link);
+    color: var(--accent-ink);
   }
   .guide ul,
   .guide ol {
@@ -528,13 +432,13 @@
     margin: 4px 0;
   }
   .guide a {
-    color: var(--band-link);
+    color: var(--accent-ink);
   }
   .mono {
     font-family: var(--font-mono);
   }
   @media (max-width: 640px) {
-    .band {
+    .stage {
       padding: 12px 12px 10px;
     }
     .stop,
@@ -554,9 +458,6 @@
     .hd-acts {
       margin-left: 0;
       width: 100%;
-    }
-    .band-hd h3 {
-      font-size: 21px;
     }
   }
 </style>

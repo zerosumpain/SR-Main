@@ -66,10 +66,10 @@
   .targets { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1px;
     background: var(--rule); border: 1px solid var(--rule); }
   .targets li { background: var(--ground); padding: 20px; display: flex; flex-direction: column; gap: 8px; }
-  .t-no { font-family: var(--er-mono); font-size: var(--fs-label-xs); color: var(--tone-text); letter-spacing: 0.12em; }
+  .t-no { font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--tone-text); letter-spacing: 0.12em; }
   .t-ico { width: 44px; height: 44px; }
   .t-ico rect, .t-ico path { fill: none; stroke: var(--fg); stroke-width: 2.4; }
   .t-ico .ext { fill: var(--tone); stroke: var(--tone); }
-  .targets b { font-family: var(--er-display); font-weight: 400; text-transform: uppercase; font-size: 19px; line-height: 1.05; color: var(--fg); }
-  .t-kind { font-family: var(--er-mono); font-size: var(--fs-label-xs); color: var(--fg-3); }
+  .targets b { font-family: var(--font-display); font-weight: var(--font-display-weight); text-transform: uppercase; font-size: 19px; line-height: 1.05; color: var(--fg); }
+  .t-kind { font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--fg-3); }
 </style>

@@ -152,7 +152,7 @@
     padding: 8px 12px;
     background: var(--bg);
     font-family: var(--font-mono);
-    font-size: 0.75rem;
+    font-size: var(--fs-label-xs);
     color: var(--text-secondary);
   }
 </style>

@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * A question as a sticky note: one line, why it is asked, the answers as
+   * A question as an action card (`.card.t-action`): one line, why it is asked, the answers as
    * chips (the one the plan already assumes is marked), "You decide", and what
    * happens if you skip it. A deadline (a booking) is written in the corner.
    * Tapping an answer re-solves the plan on the server and the rail shows
@@ -14,13 +14,11 @@
     q,
     desk,
     today,
-    tilt = -1.2,
     onSettled,
   }: {
     q: Question;
     desk: DecisionDesk;
     today: string;
-    tilt?: number;
     /** After it is skipped (no What changed takes focus), so the list can keep focus. */
     onSettled?: () => void;
   } = $props();
@@ -36,7 +34,7 @@
   const AUDIENCE: Record<Question['audience'], string> = { owner: 'For you', parents: 'For the parents', family: 'For the whole family' };
 </script>
 
-<article class="qc np-sticky" style:--np-tilt="{tilt}deg" aria-labelledby="qc-{q.id}" aria-busy={working}>
+<article class="qc card t-action" aria-labelledby="qc-{q.id}" aria-busy={working}>
   <header class="qc-hd">
     <span class="qc-k">{AUDIENCE[q.audience]}</span>
     {#if deadline}<span class="qc-due" class:urgent={deadline.urgent}>{deadline.text}</span>{/if}
@@ -46,12 +44,12 @@
 
   <div class="qc-answers" role="group" aria-label="Answers">
     {#each q.answers as a (a.id)}
-      <button class="qc-chip" type="button" disabled={!!desk.busy} aria-describedby={a.summary ? `qs-${q.id}-${a.id}` : undefined} onclick={() => desk.answer(q, 'answer', a.id)}>
+      <button class="chip qc-chip" type="button" disabled={!!desk.busy} aria-describedby={a.summary ? `qs-${q.id}-${a.id}` : undefined} onclick={() => desk.answer(q, 'answer', a.id)}>
         {a.label}{#if q.appliedDefault && a.id === q.defaultAnswerId}<span class="qc-now">{' · in the plan now'}</span>{/if}
       </button>
       {#if a.summary}<span id="qs-{q.id}-{a.id}" class="dx-vh">{a.summary}</span>{/if}
     {/each}
-    <button class="qc-chip decide" type="button" disabled={!!desk.busy} onclick={() => desk.answer(q, 'decide')}>You decide</button>
+    <button class="chip qc-chip decide" type="button" disabled={!!desk.busy} onclick={() => desk.answer(q, 'decide')}>You decide</button>
   </div>
 
   {#if q.ifSkipped || assumed}
@@ -67,13 +65,11 @@
 </article>
 
 <style>
-  /* The sticky note keeps its own inks in every theme (notes-paper.css). */
   .qc {
     display: flex;
     flex-direction: column;
-    gap: 6px;
-    padding: 14px 16px 14px;
-    box-shadow: 0 10px 20px -16px rgba(26, 16, 8, 0.45);
+    gap: 8px;
+    padding: 14px 16px;
   }
   .qc-hd {
     display: flex;
@@ -82,37 +78,35 @@
     gap: 4px 10px;
     font-family: var(--font-mono);
     font-size: var(--fs-label-xs);
-    letter-spacing: 0.1em;
+    letter-spacing: var(--tracking-label);
     text-transform: uppercase;
-    color: #5a4632;
+    color: var(--text-muted);
   }
   .qc-due {
     letter-spacing: 0.04em;
     text-transform: none;
     padding: 0 6px;
-    border: 1px solid rgba(26, 16, 8, 0.35);
-    border-radius: 100px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-pill);
   }
   .qc-due.urgent {
-    border-color: #8a3c06;
-    color: #8a3c06;
+    border-color: var(--error);
+    color: var(--error);
     font-weight: 600;
   }
   .qc-prompt {
     margin: 0;
     font-family: var(--font-display);
-    font-weight: 800;
-    font-size: 17px;
+    font-weight: var(--font-display-weight);
+    font-size: var(--fs-body-lg);
     line-height: 1.3;
-    color: #1a1008;
+    color: var(--text-primary);
   }
   .qc-why {
     margin: 0;
-    font-family: var(--fs-serif);
-    font-style: italic;
-    font-size: 15px;
+    font-size: var(--fs-body-sm);
     line-height: 22px;
-    color: #5a4632;
+    color: var(--text-secondary);
   }
   .qc-answers {
     display: flex;
@@ -121,36 +115,15 @@
     margin-top: 2px;
   }
   .qc-chip {
-    font-family: var(--font-mono);
-    font-size: var(--fs-label-xs);
-    line-height: 1.4;
-    padding: 5px 11px;
-    border: 1px solid rgba(26, 16, 8, 0.45);
-    border-radius: 100px;
-    background: rgba(255, 250, 240, 0.55);
-    color: #1a1008;
-    cursor: pointer;
+    white-space: normal;
     text-align: left;
-  }
-  .qc-chip:hover:not(:disabled) {
-    background: rgba(255, 250, 240, 0.9);
-    border-color: #1a1008;
-  }
-  .qc-chip:focus-visible,
-  .qc-link:focus-visible {
-    outline: 2px solid #0e5b66;
-    outline-offset: 2px;
+    line-height: 1.4;
   }
   .qc-chip.decide {
     border-style: dashed;
-    background: transparent;
-  }
-  .qc-chip:disabled {
-    opacity: 0.55;
-    cursor: not-allowed;
   }
   .qc-now {
-    color: #8a3c06;
+    color: var(--accent);
   }
   .qc-skip,
   .qc-votes,
@@ -158,7 +131,7 @@
     margin: 0;
     font-size: var(--fs-label);
     line-height: 1.45;
-    color: #5a4632;
+    color: var(--text-secondary);
   }
   .qc-link {
     margin-left: 6px;
@@ -167,14 +140,18 @@
     background: none;
     font-family: var(--font-mono);
     font-size: var(--fs-label-xs);
-    color: #8a3c06;
+    color: var(--accent-ink);
     text-decoration: underline;
     text-underline-offset: 3px;
     cursor: pointer;
   }
+  .qc-link:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
   .qc-err {
     margin: 0;
     font-size: var(--fs-label);
-    color: #9e1f1f;
+    color: var(--error);
   }
 </style>

@@ -69,9 +69,9 @@
     padding: 16px 18px;
   }
   .guide.open {
-    background: var(--text-primary);
-    color: var(--bg);
-    border-color: var(--text-primary);
+    background: var(--chrome-bg);
+    color: var(--chrome-ink);
+    border-color: var(--chrome-bg);
     padding: 22px clamp(18px, 2.4vw, 28px) 24px;
   }
   .guide-head {
@@ -106,12 +106,15 @@
     text-underline-offset: 3px;
   }
   .open .guide-toggle {
-    color: var(--bg);
+    color: var(--chrome-ink);
     opacity: 0.8;
   }
   .guide-toggle:hover {
     color: var(--accent);
     opacity: 1;
+  }
+  .open .guide-toggle:hover {
+    color: var(--accent-on-dark);
   }
   .steps {
     list-style: none;
@@ -132,7 +135,7 @@
     border-bottom: 1px solid var(--line-hair);
   }
   .open .step-top {
-    border-bottom-color: rgba(237, 228, 212, 0.18);
+    border-bottom-color: var(--on-ink-16);
   }
   .num {
     font-family: var(--font-mono);
@@ -169,7 +172,7 @@
     flex-wrap: wrap;
   }
   .open .count {
-    color: rgba(237, 228, 212, 0.75);
+    color: var(--on-ink-80);
   }
   .count strong {
     font-family: var(--font-display);
@@ -179,13 +182,13 @@
     font-variant-numeric: tabular-nums;
   }
   .open .count strong {
-    color: var(--bg);
+    color: var(--chrome-ink);
   }
   .explain {
     margin: 10px 0 0;
     font-size: var(--fs-body-sm);
     line-height: 1.5;
-    color: rgba(237, 228, 212, 0.86);
+    color: var(--on-ink-80);
   }
   @media (max-width: 720px) {
     .steps {

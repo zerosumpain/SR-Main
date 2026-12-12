@@ -189,7 +189,7 @@
     cursor: pointer;
   }
   .ff-row.off { color: var(--text-ghost); }
-  .ff-swatch { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+  .ff-swatch { width: 10px; height: 10px; border-radius: 0; flex-shrink: 0; }
   .ff-swatch-src { background: var(--surface-elevated); border: 1px solid var(--card-border); }
   .ff-swatch-fact { background: var(--accent-tint-25); border: 1px solid var(--accent); }
   .ff-swatch-ent { background: var(--text-primary); }
@@ -213,7 +213,7 @@
     font-family: var(--font-mono);
     font-size: var(--fs-label-xs);
     letter-spacing: 0.12em;
-    color: var(--text-muted, rgba(26, 16, 8, 0.55));
+    color: var(--text-muted);
   }
   .ff-select {
     font-family: var(--font-mono);

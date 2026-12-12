@@ -457,7 +457,7 @@
     line-height: 1.55;
     color: var(--text-secondary);
     margin: 14px 0 8px;
-    max-width: 92ch;
+
   }
   .verdict.t-urgent {
     color: var(--error);
@@ -522,8 +522,8 @@
     position: absolute;
     top: 0;
     transform: translate(-50%, -6px);
-    background: var(--text-primary);
-    color: var(--bg);
+    background: var(--chrome-bg);
+    color: var(--chrome-ink);
     font-family: var(--font-mono);
     font-size: var(--fs-label-xs);
     letter-spacing: 0.04em;
@@ -534,10 +534,9 @@
     pointer-events: none;
     z-index: 3;
   }
-  /* No hue inside the tooltip. Its ground is `--text-primary`, which is dark
-     ink in the light theme and near-white in the dark one, so any fixed accent
-     that reads there reads as nothing in the other. The sign and the word
-     carry it — `+3 queued` against `−1 settled` needs no colour. */
+  /* No hue inside the tooltip. Its ground is the chrome ink, dark in both
+     themes; the sign and the word carry the meaning — `+3 queued` against
+     `−1 settled` needs no colour. */
 
   .legend {
     display: flex;

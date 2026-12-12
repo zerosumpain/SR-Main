@@ -199,7 +199,7 @@
     font-size: var(--fs-nav);
     line-height: 1.55;
     color: var(--text-secondary);
-    max-width: 80ch;
+
     text-wrap: pretty;
     margin: 0 0 10px;
   }
@@ -227,13 +227,13 @@
     text-transform: uppercase;
     padding: 9px 16px;
     color: var(--bg);
-    background: var(--accent);
-    border: 1px solid var(--accent);
+    background: var(--text-primary);
+    border: 1px solid var(--text-primary);
     border-radius: 0;
     cursor: pointer;
     transition: background-color var(--t-fast) var(--ease-out), border-color var(--t-fast) var(--ease-out);
   }
-  .pg-run:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
+  .pg-run:hover:not(:disabled) { background: var(--text-secondary); border-color: var(--text-secondary); }
   .pg-run:disabled { opacity: 0.45; cursor: default; }
   .pg-link { font-size: var(--fs-label); color: var(--accent-ink); }
 

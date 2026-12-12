@@ -96,6 +96,11 @@
      * interactive thing below the fold on that page.
      */
     footerAction?: Snippet;
+    /**
+     * Controls at the right end of the shared bar (unifiedNav only) — the
+     * design system's theme toggle. Passed straight to SiteHeader's `right`.
+     */
+    navRight?: Snippet;
     children: Snippet;
   }
 
@@ -113,6 +118,7 @@
     footer = [],
     actions = undefined,
     footerAction = undefined,
+    navRight = undefined,
     children,
   }: Props = $props();
 
@@ -146,7 +152,7 @@
   <div class="hs-grain" aria-hidden="true"></div>
 
   {#if unifiedNav}
-    <SiteHeader {isOwner} {reach} showBack={navBack} />
+    <SiteHeader {isOwner} {reach} showBack={navBack} right={navRight} />
   {:else}
     <header class="hs-head">
       <div class="hs-head-left">
@@ -277,9 +283,9 @@
     gap: 20px;
     flex-wrap: wrap;
     padding: 12px clamp(20px, 3vw, 44px);
-    background: var(--text-primary);
-    color: var(--bg);
-    border-bottom: 1px solid rgba(237, 228, 212, 0.16);
+    background: var(--chrome-bg);
+    color: var(--chrome-ink);
+    border-bottom: 1px solid var(--on-ink-16);
     border-radius: 0;
   }
   .hs-head-left,
@@ -321,12 +327,12 @@
   .hs-home {
     display: inline-flex;
     align-self: center;
-    color: rgba(237, 228, 212, 0.72);
+    color: var(--on-ink-70);
     text-decoration: none;
     transition: color 0.2s ease-out;
   }
   .hs-home:hover {
-    color: var(--bg);
+    color: var(--chrome-ink);
   }
   .hs-home svg {
     display: block;
@@ -343,7 +349,7 @@
     color: var(--accent-on-dark);
   }
   .hs-path {
-    color: rgba(237, 228, 212, 0.55);
+    color: var(--on-ink-55);
   }
 
   .hs-kicker,
@@ -352,7 +358,7 @@
     font-size: var(--fs-label-xs);
     letter-spacing: 0.15em;
     text-transform: uppercase;
-    color: rgba(237, 228, 212, 0.55);
+    color: var(--on-ink-55);
   }
 
   .hs-back {
@@ -360,12 +366,12 @@
     font-size: var(--fs-label-xs);
     letter-spacing: 0.15em;
     text-transform: uppercase;
-    color: rgba(237, 228, 212, 0.55);
+    color: var(--on-ink-55);
     text-decoration: none;
     transition: color 0.2s ease-out;
   }
   .hs-back:hover {
-    color: var(--bg);
+    color: var(--chrome-ink);
   }
 
   .hs-nav {
@@ -374,16 +380,16 @@
     transition: color 0.2s ease-out;
   }
   .hs-nav.muted {
-    color: rgba(237, 228, 212, 0.55);
+    color: var(--on-ink-55);
   }
   .hs-nav:hover {
-    color: var(--bg);
+    color: var(--chrome-ink);
   }
   /* The cell you are stood on: full cream with an accent seam under it. The
      shared bar cuts its current cell out of the band, which needs full-height
      cells this header does not have — this is the same signal in this register. */
   .hs-nav[aria-current='page'] {
-    color: var(--bg);
+    color: var(--chrome-ink);
     padding-bottom: 2px;
     border-bottom: 1px solid var(--accent-on-dark);
   }
@@ -392,7 +398,7 @@
     display: flex;
     align-items: center;
     gap: 7px;
-    color: rgba(237, 228, 212, 0.8);
+    color: var(--on-ink-80);
   }
   .hs-dot {
     width: 5px;
@@ -401,7 +407,7 @@
     border-radius: 100px;
     background: var(--accent-on-dark);
     /* The single sanctioned box-shadow on these pages: a glow, not elevation. */
-    box-shadow: 0 0 6px rgba(232, 134, 58, 0.55);
+    box-shadow: var(--glow-live);
     animation: hs-pulse 1.6s ease-in-out infinite;
   }
 
@@ -427,8 +433,8 @@
   }
 
   .hs-foot {
-    background: var(--text-primary);
-    color: rgba(237, 228, 212, 0.55);
+    background: var(--chrome-bg);
+    color: var(--on-ink-55);
     padding: 30px clamp(20px, 3vw, 44px) 46px;
   }
   .hs-foot-inner {
@@ -442,7 +448,7 @@
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--accent-on-dark);
-    max-width: 100ch;
+
     margin: 0 0 18px;
   }
   .hs-foot-strip {
@@ -458,7 +464,7 @@
   }
   .hs-foot-strip.with-note {
     padding-top: 18px;
-    border-top: 1px solid rgba(237, 228, 212, 0.16);
+    border-top: 1px solid var(--on-ink-16);
   }
   .hs-foot-strip p {
     margin: 0;

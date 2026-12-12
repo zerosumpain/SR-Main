@@ -51,19 +51,19 @@
   .dish { fill: var(--fg); }
   .note { fill: var(--tone); stroke: var(--fg); stroke-width: 2; }
   .nl { stroke: var(--er-ink); stroke-width: 3; }
-  .q { font-family: var(--er-display); font-size: 40px; fill: var(--fail); }
+  .q { font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: 40px; fill: var(--fail); }
   [data-v='unclear'] .beam { animation: wobble 2.4s ease-in-out infinite; }
   @keyframes wobble { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
   [data-v='holds'] .pivot { fill: var(--you); }
   [data-v='wrong'] .note { fill: var(--fail); }
 
   .opts { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
-  .opts button { display: inline-flex; align-items: center; gap: 10px; padding: 10px 18px 10px 10px; border-radius: var(--radius-pill); border: 2px solid var(--rule-strong);
-    background: var(--ground); color: var(--fg); cursor: pointer; font-family: var(--er-display); text-transform: uppercase; font-size: 16px; transition: border-color 0.2s, background 0.2s; }
-  .mark { width: 28px; height: 28px; border-radius: var(--radius-pill); display: grid; place-items: center; background: var(--wash); font-family: var(--er-mono); font-size: 15px; }
+  .opts button { display: inline-flex; align-items: center; gap: 10px; padding: 10px 18px 10px 10px; border-radius: 0; border: 2px solid var(--rule-strong);
+    background: var(--ground); color: var(--fg); cursor: pointer; font-family: var(--font-display); font-weight: var(--font-display-weight); text-transform: uppercase; font-size: 16px; transition: border-color 0.2s, background 0.2s; }
+  .mark { width: 28px; height: 28px; border-radius: var(--radius-pill); display: grid; place-items: center; background: var(--wash); font-family: var(--font-mono); font-size: 15px; }
   .opts button:hover { border-color: var(--fg); }
   .opts button.on { border-color: var(--fg); background: var(--fg); color: var(--ground); }
-  .opts button.on[data-v='holds'] .mark { background: var(--you); color: #fff; }
-  .opts button.on[data-v='wrong'] .mark { background: var(--fail); color: #fff; }
+  .opts button.on[data-v='holds'] .mark { background: var(--you); color: var(--bg); }
+  .opts button.on[data-v='wrong'] .mark { background: var(--fail); color: var(--bg); }
   .opts button.on[data-v='unclear'] .mark { background: var(--tone); color: var(--er-ink); }
 </style>

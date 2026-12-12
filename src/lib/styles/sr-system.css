@@ -1,0 +1,793 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   The site design system — the /health grammar as a shared vocabulary.
+
+   Spec and decision log: "The Health design system, extracted"
+   (Drive: Architecture/2026-12-12-sitewide-design-system-from-health.md).
+   Specimen: /design (owner only) renders every rule here in both themes.
+
+   GLOBAL, BUT FENCED. Every rule sits under `.sr-page` (the wrapper
+   `PageFrame` renders) or `.sr-portal` (put it on anything a page portals to
+   <body> — a drill, a modal, a menu). A page that has not moved onto the
+   system is untouched by this file.
+
+   Lineage: the shapes are the daydream vocabulary (`DsVocab`, the one /home
+   and /jkai/develop wore), which was already the /health register drawn as
+   classes. What changed on the way in, each one a decision in the log:
+
+   - D3  radius is 0 everywhere; pills (read-only tags) are the one 100px.
+   - D4  a SELECTED control fills with ink. Accent means now / live / primary
+         signal and is never a selected state.
+   - D5  one filled INK button per view (`.cta`) for the committing action;
+         everything else is a ghost (`.btn`). Accent is never a button fill.
+   - Night: ink bands paint with --chrome-bg / --chrome-ink, never with
+         --text-primary, which turns cream on the night ground; no raw
+         rgba(26,16,8,…) anywhere — those were paper-only values.
+
+   No colour is defined here. Every value is a token from sr-tokens.css, so
+   the theme is the tokens and nothing else.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ——— night values the shared tokens do not carry yet ———————————————————
+   sr-tokens.css is GENERATED (SR-Infra design/tokens.json) and its dark block
+   lacks these, which /health's own night sheet supplies: on the night ground
+   the paper olive (#55663a) and the burnt-brown down-trend (#8a3a08) sink
+   into the background. Same specificity as `.sr-dark`, loaded after it.
+   FOLLOW-UP: move these into tokens.json's dark values and delete this. */
+:is(.sr-dark, [data-sr-theme='dark']) {
+  --good: var(--good-on-dark);
+  --good-line: rgba(138, 154, 91, 0.7);
+  /* Lifted, not replaced: the same warm brown at the lightness the night
+     ground needs (7.0:1 on #14100c; the olive is 6.2:1). */
+  --trend-down: #d98b5f;
+}
+
+:is(.sr-page, .sr-portal) {
+  color: var(--text-primary);
+  font-family: var(--font-body);
+}
+
+/* ——— bands: the unit of a page ———————————————————————————————————————————
+   Full width, flush to the next, no margin between. Paper by default; `tint`
+   for an alternate; `ink` for chrome-weight bands (a cover, a title, a foot).
+   Ink is for CHROME and thin bands — a tall slab of ink reads as intensity. */
+
+:is(.sr-page, .sr-portal) .band {
+  padding: var(--band-y-section) var(--gutter);
+  border-top: 1px solid var(--line-hair);
+  scroll-margin-top: calc(var(--site-nav-height, 48px) + 12px);
+}
+:is(.sr-page, .sr-portal) .band.tight {
+  padding-block: var(--band-y-detail);
+}
+:is(.sr-page, .sr-portal) .band:is(.tint, .sunken) {
+  background: var(--bg-section);
+}
+:is(.sr-page, .sr-portal) .band.flush,
+:is(.sr-page, .sr-portal) .band.flush-top {
+  padding-top: 0;
+  border-top: 0;
+}
+:is(.sr-page, .sr-portal) .band.ink {
+  background: var(--chrome-bg);
+  color: var(--chrome-ink);
+  border-top: 0;
+}
+:is(.sr-page, .sr-portal) .inner {
+  max-width: var(--page-max-wide);
+  margin: 0 auto;
+  min-width: 0;
+}
+:is(.sr-page, .sr-portal) .inner.narrow {
+  max-width: var(--page-max-detail);
+}
+
+/* ——— type ———————————————————————————————————————————————————————————————— */
+
+:is(.sr-page, .sr-portal) .kicker {
+  font-family: var(--font-mono);
+  font-size: var(--fs-label-xs);
+  font-weight: 500;
+  letter-spacing: var(--tracking-kicker);
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  margin: 0 0 14px;
+}
+:is(.sr-page, .sr-portal) .ink .kicker {
+  color: var(--accent-on-dark);
+}
+:is(.sr-page, .sr-portal) .lede {
+  font-size: var(--fs-body-sm);
+  line-height: 1.6;
+  color: var(--text-secondary);
+
+  text-wrap: pretty;
+  margin: 0 0 20px;
+}
+:is(.sr-page, .sr-portal) .note {
+  font-family: var(--font-mono);
+  font-size: var(--fs-label-xs);
+  line-height: var(--lh-note);
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+
+  margin: 12px 0 0;
+}
+:is(.sr-page, .sr-portal) .note.warn {
+  color: var(--warn);
+}
+:is(.sr-page, .sr-portal) .note.good {
+  color: var(--good);
+}
+:is(.sr-page, .sr-portal) .err {
+  font-family: var(--font-mono);
+  font-size: var(--fs-label-xs);
+  line-height: 1.6;
+  letter-spacing: 0.05em;
+  color: var(--error);
+  margin: 12px 0 0;
+}
+:is(.sr-page, .sr-portal) .field-label {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: var(--fs-label-xs);
+  font-weight: 500;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin: 0 0 10px;
+}
+:is(.sr-page, .sr-portal) .dim {
+  color: var(--text-ghost);
+}
+:is(.sr-page, .sr-portal) .link {
+  color: var(--accent);
+  text-decoration: none;
+}
+:is(.sr-page, .sr-portal) .link:hover {
+  text-decoration: underline;
+}
+/* A category is a WORD in the label face, not a colour. */
+:is(.sr-page, .sr-portal) .mark {
+  font-family: var(--font-mono);
+  font-size: var(--fs-label-xs);
+  font-weight: 500;
+  letter-spacing: var(--tracking-label-wide);
+  text-transform: uppercase;
+  color: var(--tone, var(--accent-ink));
+  white-space: nowrap;
+}
+
+/* ——— controls ———————————————————————————————————————————————————————————— */
+
+:is(.sr-page, .sr-portal) .controls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 0 20px;
+  border-top: 1px solid var(--line-hair);
+  border-bottom: 1px solid var(--line-hair);
+  margin-bottom: 22px;
+}
+:is(.sr-page, .sr-portal) :is(.cta, .btn, .chip) {
+  font-family: var(--font-mono);
+  font-size: var(--fs-label-xs);
+  font-weight: 500;
+  letter-spacing: var(--tracking-control);
+  text-transform: uppercase;
+  padding: 8px 16px;
+  border-radius: 0;
+  cursor: pointer;
+  white-space: nowrap;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition:
+    background-color var(--t-colour) var(--ease-out),
+    border-color var(--t-border) var(--ease-out),
+    color var(--t-colour) var(--ease-out);
+}
+/* D5 — the one committing action in a view: filled INK. */
+:is(.sr-page, .sr-portal) .cta {
+  color: var(--bg);
+  background: var(--text-primary);
+  border: 1px solid var(--text-primary);
+}
+:is(.sr-page, .sr-portal) .cta:hover:not(:disabled) {
+  background: var(--text-secondary);
+  border-color: var(--text-secondary);
+}
+/* Everything else: a ghost. Hover turns it accent. */
+:is(.sr-page, .sr-portal) :is(.btn, .chip) {
+  color: var(--text-primary);
+  background: transparent;
+  border: 1px solid var(--line-strong);
+}
+:is(.sr-page, .sr-portal) .chip {
+  padding: 6px 12px;
+  letter-spacing: var(--tracking-chip);
+}
+:is(.sr-page, .sr-portal) :is(.btn, .chip):hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+:is(.sr-page, .sr-portal) .btn.danger:hover:not(:disabled) {
+  border-color: var(--error);
+  color: var(--error);
+}
+/* D4 — selected is an INK fill, whichever way the page marks it. */
+:is(.sr-page, .sr-portal) :is(.btn, .chip):is(.picked, [aria-pressed='true'], [aria-current='page'], [aria-selected='true'], [aria-checked='true']) {
+  background: var(--text-primary);
+  border-color: var(--text-primary);
+  color: var(--bg);
+}
+:is(.sr-page, .sr-portal) :is(.btn, .chip):is(.picked, [aria-pressed='true'], [aria-current='page'], [aria-selected='true'], [aria-checked='true']):hover:not(:disabled) {
+  color: var(--bg);
+}
+:is(.sr-page, .sr-portal) .btn.danger.picked {
+  background: var(--error);
+  border-color: var(--error);
+  color: var(--bg);
+}
+:is(.sr-page, .sr-portal) :is(.btn, .cta, .chip).sm {
+  padding: 5px 10px;
+}
+:is(.sr-page, .sr-portal) :is(.cta, .btn, .chip):disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+:is(.sr-page, .sr-portal) :is(.cta, .btn, .chip, .card-title, .seg button, .jump a):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+/* On an ink band the ghost relights to cream. */
+:is(.sr-page, .sr-portal) .ink :is(.btn, .chip) {
+  color: var(--chrome-ink);
+  border-color: var(--on-ink-30);
+}
+:is(.sr-page, .sr-portal) .ink :is(.btn, .chip):hover:not(:disabled) {
+  color: var(--accent-on-dark);
+  border-color: var(--accent-on-dark);
+}
+:is(.sr-page, .sr-portal) .ink .cta {
+  color: var(--chrome-bg);
+  background: var(--chrome-ink);
+  border-color: var(--chrome-ink);
+}
+
+/* Segmented control: one border, joined cells, the picked one in ink. */
+:is(.sr-page, .sr-portal) .seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  border: 1px solid var(--line-strong);
+}
+:is(.sr-page, .sr-portal) .seg button {
+  font-family: var(--font-mono);
+  font-size: var(--fs-label-xs);
+  letter-spacing: var(--tracking-chip);
+  text-transform: uppercase;
+  padding: 6px 12px;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: color var(--t-colour) var(--ease-out);
+}
+:is(.sr-page, .sr-portal) .seg button + button {
+  border-left: 1px solid var(--line-hair);
+}
+:is(.sr-page, .sr-portal) .seg button:hover {
+  color: var(--accent);
+}
+:is(.sr-page, .sr-portal) .seg button:is([aria-pressed='true'], [aria-selected='true'], [aria-current='page'], [aria-checked='true']) {
+  background: var(--text-primary);
+  color: var(--bg);
+}
+
+:is(.sr-page, .sr-portal) .text-input {
+  font-family: var(--font-body);
+  /* 16px: mobile Safari force-zooms a smaller field. */
+  font-size: var(--fs-body);
+  color: var(--text-primary);
+  background: var(--bg);
+  border: 1px solid var(--line-strong);
+  border-radius: 0;
+  padding: 9px 12px;
+  min-width: 0;
+  flex: 1 1 220px;
+}
+:is(.sr-page, .sr-portal) .text-input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+:is(.sr-page, .sr-portal) .text-input.area {
+  width: 100%;
+  resize: vertical;
+  line-height: 1.5;
+}
+:is(.sr-page, .sr-portal) .text-input.select {
+  flex: 0 0 auto;
+  font-family: var(--font-mono);
+  text-transform: lowercase;
+}
+:is(.sr-page, .sr-portal) .actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Jump row: a workbench's in-page anchors, under its title band. */
+:is(.sr-page, .sr-portal) .jump {
+  border-bottom: 1px solid var(--line-hair);
+  padding: 0 var(--gutter);
+}
+:is(.sr-page, .sr-portal) .jump .inner {
+  display: flex;
+  gap: 22px;
+  overflow-x: auto;
+}
+:is(.sr-page, .sr-portal) .jump :is(a, button) {
+  font-family: var(--font-mono);
+  font-size: var(--fs-label-xs);
+  letter-spacing: var(--tracking-chip);
+  text-transform: uppercase;
+  color: var(--text-muted);
+  text-decoration: none;
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  padding: 12px 0;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    color var(--t-colour) var(--ease-out),
+    border-color var(--t-border) var(--ease-out);
+}
+:is(.sr-page, .sr-portal) .jump :is(a, button):hover,
+:is(.sr-page, .sr-portal) .jump :is(a, button):is([aria-current='page'], [aria-selected='true'], .on) {
+  color: var(--text-primary);
+  border-bottom-color: var(--accent);
+}
+:is(.sr-page, .sr-portal) .jump .count {
+  margin-left: 6px;
+  color: var(--text-ghost);
+}
+
+/* ——— layout ——————————————————————————————————————————————————————————————— */
+
+:is(.sr-page, .sr-portal) .grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: var(--tile-gap);
+}
+/* The workbench's 12-column card grid (/health/analytics). */
+:is(.sr-page, .sr-portal) .grid12 {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--tile-gap);
+}
+:is(.sr-page, .sr-portal) .grid12 > .span-4 {
+  grid-column: span 4;
+}
+:is(.sr-page, .sr-portal) .grid12 > .span-6 {
+  grid-column: span 6;
+}
+:is(.sr-page, .sr-portal) .grid12 > .span-8 {
+  grid-column: span 8;
+}
+:is(.sr-page, .sr-portal) .grid12 > .span-12 {
+  grid-column: span 12;
+}
+@media (max-width: 1100px) {
+  :is(.sr-page, .sr-portal) .grid12 > :is(.span-4, .span-6, .span-8) {
+    grid-column: span 12;
+  }
+}
+:is(.sr-page, .sr-portal) .stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tile-gap);
+}
+:is(.sr-page, .sr-portal) .stack.tight {
+  gap: 8px;
+}
+:is(.sr-page, .sr-portal) .section-gap {
+  margin-top: clamp(24px, 3vw, 40px);
+}
+:is(.sr-page, .sr-portal) .anchored {
+  scroll-margin-top: 72px;
+}
+
+/* ——— cards: one shape, six tones (D6: workbenches only) ————————————————————
+   Colour is PRIORITY, not category: the tone is read from one `--tone`. */
+
+:is(.sr-page, .sr-portal) .card {
+  --tone: var(--accent-ink);
+  position: relative;
+  background: var(--surface-card);
+  border: 1px solid var(--card-border);
+  border-left: 3px solid var(--tone);
+  border-radius: 0;
+  padding: 18px 20px;
+  min-width: 0;
+}
+:is(.sr-page, .sr-portal) .card.plain {
+  border-left-width: 1px;
+  border-left-color: var(--card-border);
+}
+:is(.sr-page, .sr-portal) .card.t-urgent {
+  --tone: var(--error);
+  background: var(--error-bg);
+}
+:is(.sr-page, .sr-portal) .card.t-action {
+  --tone: var(--accent);
+  background: var(--accent-tint-04);
+}
+:is(.sr-page, .sr-portal) .card.t-watch {
+  --tone: var(--warn);
+}
+:is(.sr-page, .sr-portal) .card.t-good {
+  --tone: var(--good);
+}
+:is(.sr-page, .sr-portal) .card.t-steady {
+  --tone: var(--accent-ink);
+}
+:is(.sr-page, .sr-portal) .card.t-quiet {
+  --tone: var(--text-ghost);
+  background: transparent;
+}
+:is(.sr-page, .sr-portal) .card.open {
+  border-color: var(--tone);
+}
+:is(.sr-page, .sr-portal) .card.ruled {
+  opacity: 0.72;
+}
+:is(.sr-page, .sr-portal) .card.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+:is(.sr-page, .sr-portal) .card-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 14px;
+  margin-bottom: 12px;
+}
+:is(.sr-page, .sr-portal) .card-kicker {
+  font-family: var(--font-mono);
+  font-size: var(--fs-label-xs);
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--tone, var(--text-muted));
+  margin: 0 0 10px;
+}
+:is(.sr-page, .sr-portal) .card-title {
+  font-family: var(--font-display);
+  font-weight: var(--font-display-weight);
+  font-size: var(--fs-body-lg);
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  text-align: left;
+  color: var(--text-primary);
+  background: none;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  min-width: 0;
+  transition: color var(--t-colour) var(--ease-out);
+}
+:is(.sr-page, .sr-portal) .card-title:hover {
+  color: var(--accent);
+}
+:is(.sr-page, .sr-portal) .card-title.as-text {
+  cursor: default;
+}
+:is(.sr-page, .sr-portal) .card-title.as-text:hover {
+  color: var(--text-primary);
+}
+:is(.sr-page, .sr-portal) .card-figure {
+  font-family: var(--font-display);
+  font-weight: var(--font-display-weight);
+  font-size: var(--fs-figure);
+  line-height: var(--lh-figure);
+  letter-spacing: var(--tracking-display);
+  color: var(--tone);
+  margin: 0 0 10px;
+  overflow-wrap: anywhere;
+}
+:is(.sr-page, .sr-portal) .card-figure.sm {
+  font-size: var(--fs-display-xs);
+}
+:is(.sr-page, .sr-portal) .card-body {
+  font-size: var(--fs-body-sm);
+  line-height: 1.55;
+  color: var(--text-secondary);
+  text-wrap: pretty;
+  margin: 0;
+}
+:is(.sr-page, .sr-portal) .card-body.lead {
+  color: var(--text-primary);
+}
+:is(.sr-page, .sr-portal) .card-body.sm {
+  font-size: var(--fs-nav);
+}
+:is(.sr-page, .sr-portal) .card-body + .card-body {
+  margin-top: 10px;
+}
+:is(.sr-page, .sr-portal) .card-body.clamp {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+:is(.sr-page, .sr-portal) .card-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px 14px;
+  flex-wrap: wrap;
+  font-family: var(--font-mono);
+  font-size: var(--fs-label-xs);
+  letter-spacing: var(--tracking-note);
+  color: var(--text-muted);
+  margin-top: 14px;
+}
+:is(.sr-page, .sr-portal) .meta-item.stamp {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--text-muted);
+}
+:is(.sr-page, .sr-portal) .meta-item.warn {
+  color: var(--warn);
+}
+:is(.sr-page, .sr-portal) .meta-item.good {
+  color: var(--good);
+}
+:is(.sr-page, .sr-portal) .card-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+:is(.sr-page, .sr-portal) .card-actions form {
+  display: inline;
+}
+
+/* ——— pills (read-only) and tags ————————————————————————————————————————— */
+
+:is(.sr-page, .sr-portal) .pill {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: var(--fs-label-xs);
+  letter-spacing: var(--tracking-chip);
+  text-transform: uppercase;
+  white-space: nowrap;
+  padding: 3px 10px;
+  border: 1px solid currentcolor;
+  border-radius: var(--radius-pill);
+  color: var(--text-muted);
+  text-decoration: none;
+}
+:is(.sr-page, .sr-portal) .pill.t-urgent {
+  color: var(--error);
+}
+:is(.sr-page, .sr-portal) .pill.t-action {
+  color: var(--accent);
+  background: var(--accent-tint-08);
+}
+:is(.sr-page, .sr-portal) .pill.t-watch {
+  color: var(--warn);
+}
+:is(.sr-page, .sr-portal) .pill.t-good {
+  color: var(--good);
+}
+:is(.sr-page, .sr-portal) .pill.t-steady {
+  color: var(--accent-ink);
+}
+:is(.sr-page, .sr-portal) .pill.t-quiet {
+  color: var(--text-ghost);
+}
+:is(.sr-page, .sr-portal) .tag {
+  font-family: var(--font-mono);
+  font-size: var(--fs-label-xs);
+  letter-spacing: var(--tracking-sub);
+  text-transform: uppercase;
+  padding: 2px 8px;
+  border: 1px solid var(--card-border);
+  border-radius: 0;
+  color: var(--text-muted);
+  white-space: nowrap;
+  text-decoration: none;
+}
+:is(.sr-page, .sr-portal) .tag:is(.accent, .t-action) {
+  border-color: var(--accent-tint-35);
+  color: var(--accent);
+}
+:is(.sr-page, .sr-portal) .tag.t-watch {
+  border-color: var(--warn-border);
+  color: var(--warn);
+}
+:is(.sr-page, .sr-portal) .tag.t-good {
+  border-color: var(--good);
+  color: var(--good);
+}
+:is(.sr-page, .sr-portal) .tag.t-urgent {
+  border-color: var(--error);
+  color: var(--error);
+}
+:is(.sr-page, .sr-portal) .tag.t-steady {
+  border-color: var(--accent-ink-tint-35);
+  color: var(--accent-ink);
+}
+
+/* ——— the ledger table ——————————————————————————————————————————————————— */
+
+:is(.sr-page, .sr-portal) .tbl-wrap {
+  overflow-x: auto;
+}
+:is(.sr-page, .sr-portal) .tbl {
+  border-collapse: collapse;
+  width: 100%;
+  font-family: var(--font-mono);
+  font-size: var(--fs-label-xs);
+}
+:is(.sr-page, .sr-portal) .tbl thead tr {
+  background: var(--card-bg);
+  border-bottom: 2px solid var(--line-strong);
+}
+:is(.sr-page, .sr-portal) .tbl th {
+  padding: 11px 12px;
+  text-align: left;
+  white-space: nowrap;
+  font-weight: 500;
+  letter-spacing: var(--tracking-control);
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+:is(.sr-page, .sr-portal) .tbl tbody tr {
+  border-bottom: 1px solid var(--line-hair);
+  transition: background-color var(--t-fast) var(--ease-out);
+}
+:is(.sr-page, .sr-portal) .tbl tbody tr:last-child {
+  border-bottom: none;
+}
+:is(.sr-page, .sr-portal) .tbl tbody tr:hover {
+  background: var(--surface-sunken);
+}
+:is(.sr-page, .sr-portal) .tbl tbody tr.dim {
+  color: var(--text-ghost);
+}
+:is(.sr-page, .sr-portal) .tbl td {
+  padding: 10px 12px;
+  vertical-align: middle;
+  color: var(--text-secondary);
+}
+:is(.sr-page, .sr-portal) .tbl :is(th, td):first-child {
+  padding-left: 16px;
+}
+:is(.sr-page, .sr-portal) .tbl :is(th, td):last-child {
+  padding-right: 16px;
+}
+:is(.sr-page, .sr-portal) .tbl.compact :is(th, td) {
+  padding: 7px 10px;
+}
+:is(.sr-page, .sr-portal) .tbl :is(th, td).right {
+  text-align: right;
+  width: 1%;
+  white-space: nowrap;
+}
+:is(.sr-page, .sr-portal) .tbl td.num {
+  font-family: var(--font-code);
+  font-variant-numeric: tabular-nums;
+}
+:is(.sr-page, .sr-portal) .tbl td.nowrap {
+  white-space: nowrap;
+}
+:is(.sr-page, .sr-portal) .tbl td.cell-wrap {
+  min-width: 22ch;
+}
+:is(.sr-page, .sr-portal) .tbl td.bad {
+  color: var(--error);
+  font-weight: 700;
+}
+:is(.sr-page, .sr-portal) .cell-lead {
+  color: var(--text-primary);
+}
+:is(.sr-page, .sr-portal) .cell-title {
+  display: block;
+  font-family: var(--font-display);
+  font-weight: var(--font-display-weight);
+  font-size: var(--fs-label);
+  color: var(--text-primary);
+}
+
+/* ——— the detail, in a drill ————————————————————————————————————————————— */
+
+:is(.sr-page, .sr-portal) .detail {
+  border-top: 1px solid var(--line-hair);
+  margin-top: 16px;
+  padding-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+:is(.sr-page, .sr-portal) .detail-block {
+  min-width: 0;
+}
+:is(.sr-page, .sr-portal) .detail-line {
+  font-size: var(--fs-nav);
+  line-height: 1.6;
+  color: var(--text-secondary);
+
+  text-wrap: pretty;
+  margin: 0 0 8px;
+}
+:is(.sr-page, .sr-portal) .detail-line.said {
+  color: var(--text-primary);
+  border-left: 2px solid var(--accent-tint-35);
+  padding-left: 12px;
+}
+
+/* ——— empty / loading state ——————————————————————————————————————————————— */
+
+:is(.sr-page, .sr-portal) .empty {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 28px 0;
+}
+:is(.sr-page, .sr-portal) .empty .kicker {
+  margin: 0;
+  color: var(--text-muted);
+}
+:is(.sr-page, .sr-portal) .empty p {
+  font-size: var(--fs-body-sm);
+  line-height: 1.55;
+  color: var(--text-secondary);
+  margin: 0;
+
+}
+
+/* Read-only pills and tags on an ink band: on-ink hairline and text, never the
+   paper tone fills (which go muddy on chrome). */
+:is(.sr-page, .sr-portal) .ink :is(.pill, .tag) {
+  color: var(--on-ink-70);
+  border-color: var(--on-ink-30);
+  background: transparent;
+}
+
+/* A text input stacked under its label (a column-flex label) must not take the
+   row-flex basis as a height. */
+:is(.sr-page, .sr-portal) label > .text-input {
+  flex: none;
+}
+
+/* Status text on an ink band, and the one modal scrim. FOLLOW-UP: move into
+   SR-Infra design/tokens.json with the night patch above. */
+:root {
+  --error-on-dark: color-mix(in srgb, var(--error) 55%, var(--chrome-ink));
+  --warn-on-dark: color-mix(in srgb, var(--warn) 65%, var(--chrome-ink));
+  --scrim: color-mix(in srgb, var(--chrome-bg) 45%, transparent);
+  --font-serif: var(--fs-serif);
+}
+
+/* The theme toggle is the frame's only addition to the shared site bar
+   (SiteHeader is byte-shared, so the fit is made here). On a phone its cell
+   gives back padding so the bar's last cell still fits at 390px. */
+@media (max-width: 560px) {
+  .sr-frame .hdr-right:has(.sr-theme) {
+    padding: 0 6px;
+  }
+}

@@ -79,7 +79,7 @@
   }
 </script>
 
-<article class="pc np-card np-card--plain" class:shape class:previewing class:stale aria-labelledby="pc-{p.id}" aria-busy={working}>
+<article class="pc card plain" class:shape class:previewing class:stale aria-labelledby="pc-{p.id}" aria-busy={working}>
   <header class="pc-hd">
     <p class="dx-k">{legacy ? 'Option' : KIND[p.kind]}{#if p.scope.date && !shape}{` · ${dayLabel(p.scope.date)}`}{/if}</p>
     <svelte:element this={tag} id="pc-{p.id}" class="pc-title">{p.shape?.headline || p.title}</svelte:element>
@@ -152,7 +152,6 @@
 
 <style>
   .pc {
-    --np-tilt: 0deg;
     display: flex;
     flex-direction: column;
     gap: 8px;
@@ -161,51 +160,49 @@
   }
   .pc.previewing {
     border-color: var(--accent-ink);
-    box-shadow: inset 4px 0 0 var(--accent-ink);
+    border-left: 3px solid var(--accent-ink);
   }
   .pc.stale {
     border-color: var(--accent);
   }
   .pc-hd {
     padding-bottom: 6px;
-    border-bottom: 1px solid var(--np-margin-a);
+    border-bottom: 1px solid var(--line-hair);
   }
   .pc-title {
     margin: 2px 0 0;
     font-family: var(--font-display);
-    font-weight: 800;
-    font-size: 18px;
+    font-weight: var(--font-display-weight);
+    font-size: var(--fs-body-lg);
     line-height: 1.25;
     letter-spacing: -0.01em;
     overflow-wrap: anywhere;
   }
   .shape .pc-title {
-    font-size: clamp(20px, 2.2vw, 24px);
+    font-size: var(--fs-display-xs);
   }
   .pc-why {
     margin: 0;
-    font-family: var(--fs-serif);
-    font-style: italic;
-    font-size: 16px;
+    font-size: var(--fs-body-sm);
     line-height: 24px;
-    color: var(--np-ink-soft);
+    color: var(--text-secondary);
   }
   .pc-days {
     list-style: none;
     margin: 0;
     padding: 0;
-    background-image: repeating-linear-gradient(to bottom, transparent 0 23px, var(--np-rule) 23px 24px);
   }
   .pc-days li {
     display: grid;
     grid-template-columns: 6.5rem minmax(0, 1fr);
     gap: 8px;
     line-height: 24px;
+    border-bottom: 1px solid var(--line-hair);
   }
   .pc-date {
     font-family: var(--font-mono);
     font-size: var(--fs-label-xs);
-    color: var(--np-pen-text);
+    color: var(--accent-ink);
     white-space: nowrap;
   }
   .pc-line {
@@ -258,7 +255,7 @@
     gap: 6px;
   }
   .pc-row .dx-aside {
-    font-size: 15px;
+    font-size: var(--fs-label);
     margin-right: 2px;
   }
   @media (max-width: 420px) {

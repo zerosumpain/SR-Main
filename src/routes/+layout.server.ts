@@ -4,6 +4,7 @@ import { reachablePages } from '$lib/access/catalogue';
 import { env } from '$env/dynamic/private';
 import { viewerOf } from '$lib/server/viewer';
 import { analyticsIdentity } from '$lib/analytics/identity.server';
+import { SITE_THEME_COOKIE, themeFromCookie } from '$lib/theme/site-theme.svelte';
 
 /**
  * One thing, sitewide: is this the owner?
@@ -19,7 +20,7 @@ import { analyticsIdentity } from '$lib/analytics/identity.server';
  * doing so; this is for the chrome, which has no load of its own.
  */
 export const load: LayoutServerLoad = async (event) => {
-  const { locals, getClientAddress } = event;
+  const { locals, getClientAddress, cookies } = event;
   const isOwner = await isOwnerRequest({ locals, getClientAddress }).catch(() => false);
   // While the owner views the site as someone else, the chrome says so on every
   // page ($lib/server/view-as). Only ever set for the owner's own session.
@@ -34,6 +35,9 @@ export const load: LayoutServerLoad = async (event) => {
     navReach: isOwner ? [] : await memberReach(event),
     viewingAs,
     analytics: signedIn ? await analyticsLabel(event, isOwner) : null,
+    // Night unless paper was chosen; only pages that have moved onto the
+    // design system act on it ($lib/theme/site-theme).
+    siteTheme: themeFromCookie(cookies.get(SITE_THEME_COOKIE)),
   };
 };
 

@@ -55,13 +55,13 @@
   .dw { width: 100%; }
   svg { display: block; width: 100%; height: auto; overflow: visible; }
   .path { stroke: var(--rule-strong); stroke-width: 3; stroke-dasharray: 2 10; stroke-linecap: round; }
-  .dev { fill: #241709; }
+  .dev { fill: var(--er-ink-2); }
   .scr { fill: var(--er-paper-hi); }
-  .isl { fill: #000; }
+  .isl { fill: var(--chrome-bg); }
   .badge { fill: var(--tone); }
   [data-mode='stranger'] .badge { fill: var(--fg-3); }
-  .key-ico circle, .key-ico path { fill: none; stroke: #fff; stroke-width: 3; }
-  .q { fill: none; stroke: #fff; stroke-width: 3.5; stroke-linecap: round; }
+  .key-ico circle, .key-ico path { fill: none; stroke: var(--bg); stroke-width: 3; }
+  .q { fill: none; stroke: var(--bg); stroke-width: 3.5; stroke-linecap: round; }
   .arch { fill: none; stroke: var(--fg); stroke-width: 6; }
   .leaf { fill: var(--wash); stroke: var(--rule-strong); stroke-width: 2; }
   .scan { fill: none; stroke: var(--tone); stroke-width: 3; opacity: 0.5; }
@@ -91,13 +91,13 @@
   }
   .verdict { opacity: 0; }
   .verdict circle { stroke: var(--ground); stroke-width: 4; }
-  .verdict path { fill: none; stroke: #fff; stroke-width: 4; stroke-linecap: round; }
+  .verdict path { fill: none; stroke: var(--bg); stroke-width: 4; stroke-linecap: round; }
   .verdict.ok circle { fill: var(--tone); }
   .verdict.no circle { fill: var(--fail); }
   [data-mode='paired'] .verdict.ok, [data-mode='stranger'] .verdict.no { animation: flash 3.2s infinite; }
   @keyframes flash { 0%, 34% { opacity: 0; } 40%, 52% { opacity: 1; } 60%, 100% { opacity: 0; } }
 
-  .labels { display: grid; grid-template-columns: 1fr 1fr 1fr; margin-top: 10px; font-family: var(--er-mono); font-size: var(--fs-label-xs);
+  .labels { display: grid; grid-template-columns: 1fr 1fr 1fr; margin-top: 10px; font-family: var(--font-mono); font-size: var(--fs-label-xs);
     letter-spacing: 0.1em; text-transform: uppercase; color: var(--fg-3); }
   .labels .mid { text-align: center; color: var(--tone-text); }
   .labels .end { text-align: right; }

@@ -112,7 +112,7 @@
 <style>
   .ta-empty {
     color: var(--text-muted);
-    max-width: 70ch;
+
   }
   .ta-row {
     display: grid;
@@ -196,7 +196,7 @@
     display: inline-block;
     width: 18px;
     height: 10px;
-    border-radius: 2px;
+    border-radius: 0;
   }
   .sw.stay {
     background: rgb(from var(--text-primary) r g b / 9%);

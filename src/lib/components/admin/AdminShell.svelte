@@ -1,12 +1,18 @@
 <script lang="ts">
+  // Admin is a WORKBENCH family (design system D1). The shell wears the system
+  // through `SrScope`: the `.sr-page` fence the vocabulary sits under, and the
+  // site theme (night by default; the toggle lives at the right end of
+  // AdminTopNav). Each page opens with PageHeader, which renders the
+  // workbench's ink TitleBand.
   import { page } from '$app/state';
+  import SrScope from '$lib/components/sr/SrScope.svelte';
   import AdminTopNav from './AdminTopNav.svelte';
   import AdminSubNav from './AdminSubNav.svelte';
 
   let { children } = $props();
 </script>
 
-<div class="admin-shell">
+<SrScope type="workbench" class="admin-shell">
   <AdminTopNav />
   <AdminSubNav />
   {#if !page.data.isOwner}
@@ -17,24 +23,19 @@
   <main class="admin-content">
     {@render children()}
   </main>
-</div>
+</SrScope>
 
 <style>
-  .admin-shell {
-    min-height: 100vh;
-    background: var(--bg-base);
-    color: var(--text-primary);
-    font-family: var(--font-body);
-  }
   .admin-content {
     min-width: 0;
   }
   .showcase-note {
     margin: 0;
-    padding: 8px 16px;
-    border-bottom: 1px solid var(--border, currentColor);
+    padding: 8px var(--gutter);
+    border-bottom: 1px solid var(--line-hair);
     font-family: var(--font-mono);
-    font-size: 0.8125rem;
+    font-size: var(--fs-label-xs);
+    letter-spacing: var(--tracking-note);
     color: var(--text-secondary);
   }
 </style>

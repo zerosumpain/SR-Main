@@ -152,6 +152,7 @@
     {#if shown.length === 0}
       <p class="muted">No links match.</p>
     {:else}
+      <div class="ledger-scroll">
       <table class="ledger">
         <colgroup>
           <col style="width: 7.5rem" />
@@ -205,7 +206,7 @@
             </tr>
             {#if open[key(l)]}
               {@const chart = bars(l.opens.series, CHART_W, CHART_H)}
-              <tr class="detail">
+              <tr class="share-detail">
                 <td colspan="5">
                   <div class="facts">
                     <div><span class="sr-label-tight">Made</span>{when(l.createdAt)}{#if l.createdBy}{` by ${l.createdBy}`}{/if}</div>
@@ -318,6 +319,7 @@
           {/each}
         </tbody>
       </table>
+      </div>
     {/if}
   </section>
 </PageWrap>
@@ -344,11 +346,6 @@
   .small {
     color: var(--text-muted);
     font-size: 0.8rem;
-  }
-  .note {
-    padding: 0.6rem 0.8rem;
-    border-left: 2px solid var(--warn);
-    margin: 0.5rem 0;
   }
   .filters {
     display: flex;
@@ -495,7 +492,7 @@
   .bar.hot {
     fill: var(--accent);
   }
-  .detail > td {
+  .share-detail > td {
     background: var(--bg-section);
     padding: 1rem 1rem 1.25rem;
   }
@@ -513,6 +510,9 @@
   }
   h3.sr-label-tight {
     margin: 1rem 0 0.4rem;
+  }
+  .ledger-scroll {
+    overflow-x: auto;
   }
   .chart {
     position: relative;
@@ -535,12 +535,13 @@
     position: absolute;
     top: -0.25rem;
     transform: translate(-50%, -100%);
-    background: var(--text-primary);
-    color: var(--bg);
+    /* A tooltip is chrome: dark in both themes. */
+    background: var(--chrome-bg);
+    color: var(--chrome-ink);
     font-family: var(--font-mono);
     font-size: 0.75rem;
     padding: 0.2rem 0.45rem;
-    border-radius: 2px;
+    border-radius: 0;
     white-space: nowrap;
     pointer-events: none;
   }

@@ -126,7 +126,7 @@
     color: var(--text-secondary);
     font-size: 0.9rem;
     line-height: 1.5;
-    max-width: 62ch;
+
   }
 
   .tiles {
@@ -163,7 +163,7 @@
     font-size: 0.87rem;
     color: var(--text-secondary);
     line-height: 1.5;
-    max-width: 62ch;
+
     margin-bottom: 0.85rem;
   }
 

@@ -123,7 +123,7 @@
     sub="Manage Whoop and Apple Health pipelines. Backfill ranges or trigger an on-demand sync."
   >
     {#snippet actions()}
-      <button class="nm-save-btn" onclick={syncNow} disabled={syncing}>
+      <button class="cta" onclick={syncNow} disabled={syncing}>
         {syncing ? 'Syncing…' : 'Sync now'}
       </button>
     {/snippet}

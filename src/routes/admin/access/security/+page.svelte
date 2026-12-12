@@ -125,7 +125,7 @@
       {#if !h.reachable}
         <p class="muted">Unreachable: {h.error ?? 'no response'}</p>
       {:else}
-        <div class="grid">
+        <div class="sec-grid">
           <div class="tile">
             <span class="k">Password auth</span>
             {#if h.sshd}
@@ -232,7 +232,7 @@
 </PageWrap>
 
 <style>
-  .grid {
+  .sec-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
     gap: 0.75rem;
@@ -244,7 +244,7 @@
     gap: 0.3rem;
     padding: 0.7rem 0.8rem;
     border: 1px solid var(--border-subtle, rgba(26, 16, 8, 0.14));
-    border-radius: 2px;
+    border-radius: 0;
   }
   .k {
     font-family: var(--font-mono);
@@ -278,7 +278,7 @@
     text-transform: uppercase;
     padding: 0.12rem 0.4rem;
     border: 1px solid var(--border-subtle, rgba(26, 16, 8, 0.2));
-    border-radius: 2px;
+    border-radius: 0;
     color: var(--text-secondary);
   }
   .pill.warn { color: var(--error); border-color: var(--error); }

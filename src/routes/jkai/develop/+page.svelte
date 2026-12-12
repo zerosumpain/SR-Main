@@ -28,7 +28,7 @@
   import { page } from '$app/state';
   import { goto, invalidateAll, replaceState } from '$app/navigation';
   import DaydreamShell from '$lib/components/jkai/daydream/hub/DaydreamShell.svelte';
-  import SectionHead from '$lib/components/jkai/daydream/hub/SectionHead.svelte';
+  import SectionHead from '$lib/components/sr/SectionHead.svelte';
   import StatDeck from '$lib/components/jkai/daydream/hub/StatDeck.svelte';
   import FacetBar from '$lib/components/jkai/daydream/hub/FacetBar.svelte';
   import PromoteModal from '$lib/builds/PromoteModal.svelte';
@@ -423,6 +423,7 @@
     <section class="dv-sec dv-sec-last">
       <div class="dv-inner">
         <SectionHead
+          strapCh={44}
           kicker="03 / The archive"
           title={['Every build', 'before this']}
           strap="Sandbox apps, studio explainers, forge runs and change requests. This is where a finished build becomes a card on /projects, and where the record of what the builder actually manages is kept."
@@ -513,6 +514,7 @@
     <section class="dv-sec dv-sec-last">
       <div class="dv-inner">
         <SectionHead
+          strapCh={44}
           kicker="02 / The portfolio"
           title={['Every feature', 'commissioned']}
           strap="Newest first. The stage is the product's, not the worker's — a running process with no candidate is still Building."
@@ -586,7 +588,7 @@
      across the gap above the footer. */
   .dv-sec {
     padding: clamp(34px, 4vw, 64px) clamp(18px, 3vw, 44px);
-    border-bottom: 2px solid rgba(26, 16, 8, 0.12);
+    border-bottom: 2px solid var(--line-hair);
   }
   .dv-sec-last {
     border-bottom: none;
@@ -603,16 +605,16 @@
   .dv-form { display: grid; gap: 18px; }
   .dv-options { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; align-items: start; }
   .dv-submit { display: flex; align-items: center; justify-content: space-between; gap: 18px; }
-  .dv-submit p { margin: 0; font-size: var(--fs-nav); color: rgba(237, 228, 212, .75); max-width: 42ch; }
-  .dv-journey { border-left: 1px solid rgba(237, 228, 212, .2); padding-left: clamp(20px, 3vw, 40px); }
+  .dv-submit p { margin: 0; font-size: var(--fs-nav); color: var(--on-ink-80); }
+  .dv-journey { border-left: 1px solid var(--on-ink-16); padding-left: clamp(20px, 3vw, 40px); }
   .dv-journey ol { list-style: none; padding: 0; margin: 18px 0 0; display: grid; gap: 20px; }
   .dv-journey li { display: flex; gap: 14px; }
   .dv-journey li > span { color: var(--accent-on-dark); font: var(--fs-nav) var(--font-code); }
   .dv-journey strong { font-size: var(--fs-body); font-weight: 600; }
-  .dv-journey p { font-size: var(--fs-nav); line-height: 1.5; margin: 4px 0 0; color: rgba(237, 228, 212, .75); }
-  .dv-commission .dv-label, .dv-commission summary { color: rgba(237, 228, 212, .75); }
-  .dv-commission .dv-fold { border-color: rgba(237, 228, 212, .2); }
-  .dv-commission .dv-aside, .dv-commission .dv-check { color: rgba(237, 228, 212, .75); }
+  .dv-journey p { font-size: var(--fs-nav); line-height: 1.5; margin: 4px 0 0; color: var(--on-ink-80); }
+  .dv-commission .dv-label, .dv-commission summary { color: var(--on-ink-80); }
+  .dv-commission .dv-fold { border-color: var(--on-ink-16); }
+  .dv-commission .dv-aside, .dv-commission .dv-check { color: var(--on-ink-80); }
   .dv-commission .dv-error { color: var(--accent-on-dark); }
   .dv-overview { margin-bottom: 28px; }
   .dv-form select { min-height: 48px; }
@@ -652,8 +654,9 @@
     line-height: 1.5;
   }
 
-  /* The page's one primary control, in the system's button shape: hairline
-     box, mono label, fills accent on hover. */
+  /* The page's one committing action (D5): the ink .cta. It sits on the ink
+     cover, where the system's `.ink .cta` is the cream fill; accent is never a
+     button fill. */
   .dv-go {
     font-family: var(--font-mono);
     font-size: var(--fs-label);
@@ -661,9 +664,9 @@
     text-transform: uppercase;
     padding: 13px 22px;
     white-space: nowrap;
-    color: var(--bg);
-    background: var(--accent);
-    border: 1px solid var(--accent);
+    color: var(--chrome-bg);
+    background: var(--chrome-ink);
+    border: 1px solid var(--chrome-ink);
     border-radius: 0;
     cursor: pointer;
     transition:
@@ -671,8 +674,8 @@
       border-color var(--t-fast) var(--ease-out);
   }
   .dv-go:hover:not(:disabled) {
-    background: var(--accent-hover);
-    border-color: var(--accent-hover);
+    background: var(--on-ink-80);
+    border-color: var(--on-ink-80);
   }
   .dv-go:disabled {
     opacity: 0.55;
@@ -732,7 +735,7 @@
     line-height: 1.55;
     color: var(--text-secondary);
     margin: 20px 0 0;
-    max-width: 88ch;
+
   }
 
   /* ——— the portfolio and the archive share the ledger ——— */
@@ -772,7 +775,7 @@
     font-size: 34px;
     line-height: 0.8;
     letter-spacing: -0.03em;
-    color: rgba(26, 16, 8, 0.28);
+    color: var(--text-ghost);
     margin: 0;
   }
   .dv-cell {

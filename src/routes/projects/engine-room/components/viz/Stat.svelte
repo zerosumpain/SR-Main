@@ -30,10 +30,10 @@
 
 <style>
   .stat { border-top: 2px solid var(--tone); padding: 12px 2px 4px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-  .s-val { font-family: var(--er-display); font-weight: 400; font-size: clamp(30px, 3vw, 42px); line-height: 0.95;
+  .s-val { font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: clamp(30px, 3vw, 42px); line-height: 0.95;
     color: var(--fg); letter-spacing: -0.01em; }
   .lead .s-val { font-size: clamp(44px, 5vw, 72px); color: var(--tone-text); }
-  .s-unit { font-family: var(--er-mono); font-size: max(0.36em, var(--fs-label-xs)); font-weight: 500; color: var(--fg-3); margin-left: 4px; letter-spacing: 0; }
+  .s-unit { font-family: var(--font-mono); font-size: max(0.36em, var(--fs-label-xs)); font-weight: 500; color: var(--fg-3); margin-left: 4px; letter-spacing: 0; }
   .s-lab { font-size: var(--fs-label); line-height: 1.45; color: var(--fg-2); max-width: 30ch; }
-  .s-how { font-family: var(--er-mono); font-size: var(--fs-label-xs); line-height: 1.4; color: var(--fg-3); overflow-wrap: anywhere; }
+  .s-how { font-family: var(--font-mono); font-size: var(--fs-label-xs); line-height: 1.4; color: var(--fg-3); overflow-wrap: anywhere; }
 </style>

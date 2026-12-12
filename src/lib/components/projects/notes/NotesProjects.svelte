@@ -210,7 +210,7 @@
     text-wrap: balance;
   }
   .pn-lede {
-    max-width: 62ch;
+
     margin: 32px 0 0;
     font-family: var(--font-body);
     font-size: var(--fs-body);

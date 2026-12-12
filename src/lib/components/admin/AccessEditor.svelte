@@ -169,7 +169,7 @@
     gap: 0.2rem;
     padding: 0.6rem 0.7rem;
     border: 1px solid var(--divider);
-    border-radius: 2px;
+    border-radius: 0;
     cursor: pointer;
   }
   .role.on {
@@ -222,7 +222,7 @@
     display: inline-flex;
     flex-wrap: wrap;
     border: 1px solid var(--line-strong);
-    border-radius: 2px;
+    border-radius: 0;
   }
   .seg-opt {
     position: relative;
@@ -236,8 +236,9 @@
   .seg-opt + .seg-opt {
     border-left: 1px solid var(--divider);
   }
+  /* D4: the picked level is an INK fill. */
   .seg-opt.on {
-    background: var(--accent-ink);
+    background: var(--text-primary);
     color: var(--bg);
   }
   .seg-opt.locked {

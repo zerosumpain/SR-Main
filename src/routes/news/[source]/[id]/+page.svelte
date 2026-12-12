@@ -4,7 +4,8 @@
 </svelte:head>
 
 <script lang="ts">
-  import HealthShell from '$lib/components/shell/HealthShell.svelte';
+  import PageFrame from '$lib/components/sr/PageFrame.svelte';
+  import TitleBand from '$lib/components/sr/TitleBand.svelte';
   import type { PageData } from './$types';
   import { NEWS_SOURCE_DEFS } from '$lib/constants/news-sources';
 
@@ -93,39 +94,35 @@
   }
 </script>
 
-<HealthShell
+<!-- A WORKBENCH (decision 1): "read and act on a story" — the copy, then the
+     choices about what to keep — so it opens under the slim title band, and
+     the action rail is the one card. -->
+<PageFrame
+  type="workbench"
   path="/news/reader"
-  kicker={`${story.sourceLabel} · ${story.domain}`}
-  back={{ href: '/news', label: '← Back to the wire' }}
-  nav={[
-    { href: '/news?view=top', label: 'Top' },
-    { href: '/news?view=new', label: 'New' },
-    { href: '/news?view=best', label: 'Best' },
-  ]}
-  live={story.sourceLabel}
-  meta={[votes ? `${story.score} points` : 'Unscored', `${story.commentCount} comments`]}
   footer={[
     'strangeramblings.com/news · reading copy',
     `${story.sourceLabel} · ${story.domain}`,
     'Nothing is retained until you choose it',
   ]}
 >
-<div class="reader-page">
+  <TitleBand
+    kicker={`${def?.code ?? '?'} · ${story.sourceLabel} · ${story.domain}`}
+    title={[story.title]}
+  >
+    {#snippet aside()}
+      <p class="article-meta">
+        <time datetime={story.publishedAt}>{calendarDate(story.publishedAt)}</time>
+        {#if story.author}<span>Submitted by {story.author}</span>{/if}
+        <span>{votes ? `${story.score} points` : 'Unscored'}</span>
+        <a href={story.discussionUrl} target="_blank" rel="noopener">{story.commentCount} comments ↗</a>
+        <a href="/news">← Back to the wire</a>
+      </p>
+    {/snippet}
+  </TitleBand>
 
-  <header class="article-head">
-    <div class="source-lockup">
-      <span class="source-code">{def?.code ?? '?'}</span>
-      <span>{story.sourceLabel} · {story.domain}</span>
-    </div>
-    <h1>{story.title}</h1>
-    <p class="article-meta">
-      <time datetime={story.publishedAt}>{calendarDate(story.publishedAt)}</time>
-      {#if story.author}<span>Submitted by {story.author}</span>{/if}
-      <span>{votes ? `${story.score} points` : 'Unscored'}</span>
-      <a href={story.discussionUrl} target="_blank" rel="noopener">{story.commentCount} comments ↗</a>
-    </p>
-  </header>
-
+<section class="band reader-page">
+<div class="inner">
   {#if data.article.summary}
     <section class="article-summary" aria-labelledby="summary-title">
       <p class="rail-label">In brief</p>
@@ -167,10 +164,10 @@
       {/if}
     </article>
 
-    <aside class="action-rail" aria-labelledby="action-title">
+    <aside class="card plain action-rail" aria-labelledby="action-title">
       <div class="action-head">
-        <p class="rail-label">02 / After reading</p>
-        <h2 id="action-title">WHAT SHOULD LAST?</h2>
+        <p class="card-kicker">After reading</p>
+        <h2 id="action-title" class="card-title as-text">What should last?</h2>
         <p>Nothing is kept until you choose it.</p>
       </div>
       {#if data.can.graph}
@@ -238,29 +235,27 @@
     </aside>
   </div>
 </div>
-</HealthShell>
+</section>
+</PageFrame>
 
 <style>
   /* 100vh flat: this page wears HealthShell, not `.site-nav-bar`, so there is
      no 48px strip above it to subtract. See the sticky rails below. */
-  .reader-page { min-height: 100vh; padding: 30px clamp(20px, 4vw, 58px) 80px; }
-  .article-head { max-width: 1120px; margin: 0 auto; padding: 0 0 34px; border-bottom: 2px solid var(--text-primary); }
-  .source-lockup { display: flex; align-items: center; gap: 11px; margin-bottom: 22px; font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); }
-  .source-code { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid var(--accent); color: var(--accent); font-weight: 700; }
-  h1 { max-width: 18ch; margin: 0; font-family: var(--font-display); font-size: clamp(2.8rem, 6vw, 6rem); line-height: 0.94; letter-spacing: -0.035em; text-wrap: balance; }
-  .article-meta { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 25px 0 0; font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--text-muted); }
-  .article-meta a { color: var(--accent-ink); }
-  .article-summary { display: grid; grid-template-columns: 150px minmax(0, 700px); gap: clamp(26px, 4vw, 58px); max-width: 1120px; margin: 0 auto; padding: 24px 0; border-bottom: 1px solid var(--line-strong); }
+  .reader-page { padding-top: 0; border-top: 0; }
+  /* In the ink title band: on-ink alphas and the on-dark accent, never paper tokens. */
+  .article-meta { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 0; font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--on-ink-70); }
+  .article-meta a { color: var(--accent-on-dark); }
+  .article-summary { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: clamp(26px, 4vw, 58px); max-width: var(--page-max); margin: 0 auto; border-top: 0; padding: 24px 0; border-bottom: 1px solid var(--line-strong); }
   .article-summary .rail-label { margin: 4px 0 0; }
   .article-summary > p:last-child { margin: 0; font-family: var(--font-read); font-size: var(--fs-body-lg); font-weight: 600; line-height: 1.55; color: var(--text-secondary); text-wrap: balance; }
-  .reader-grid { display: grid; grid-template-columns: 150px minmax(0, 700px) minmax(260px, 320px); gap: clamp(26px, 4vw, 58px); max-width: 1120px; margin: 0 auto; padding-top: 36px; align-items: start; }
+  .reader-grid { display: grid; grid-template-columns: 150px minmax(0, 1fr) minmax(260px, 320px); gap: clamp(26px, 4vw, 58px); max-width: var(--page-max); margin: 0 auto; padding-top: 36px; align-items: start; }
   /* A literal, not `calc(var(--site-nav-height) + 24px)`. The header these rails
      have to clear is HealthShell's `.hs-head`, which is ~45px of padded content
      and has no fixed height — `--site-nav-height` describes a different bar that
      this page does not render, so the arithmetic was measuring the wrong header.
      72px clears the head with the same 24px gap the rails were designed with. */
   .reading-rail, .action-rail { position: sticky; top: 72px; }
-  .rail-label { margin: 0 0 14px; font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: var(--tracking-label); color: var(--accent); }
+  .rail-label { margin: 0 0 14px; font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: var(--tracking-label); color: var(--text-secondary); }
   .reading-rail dl { margin: 0 0 18px; border-top: 1px solid var(--line-strong); }
   .reading-rail dl div { display: grid; gap: 3px; padding: 10px 0; border-bottom: 1px solid var(--line-hair); }
   .reading-rail dt { font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; color: var(--text-ghost); }
@@ -274,16 +269,19 @@
   .external-only { padding: 28px; border: 1px solid var(--line-strong); background: var(--surface-sunken); }
   .external-only p { margin-top: 0; }
   .external-only a { color: var(--accent); font-family: var(--font-mono); font-size: var(--fs-label); }
-  .action-rail { border: 1px solid var(--line-strong); background: var(--surface-card); }
+  .action-rail { padding: 0; }
   .action-head { padding: 18px; border-bottom: 1px solid var(--line-strong); }
-  .action-head .rail-label { margin-bottom: 9px; }
-  .action-head h2 { margin: 0; font-family: var(--font-display); font-size: 1.45rem; line-height: 1; }
+  .action-head .card-kicker { margin-bottom: 9px; }
+  .action-head .card-title { display: block; text-transform: uppercase; }
   .action-head > p:last-child { margin: 10px 0 0; font-size: var(--fs-nav); line-height: 1.4; color: var(--text-muted); }
   .action { display: grid; grid-template-columns: 34px 1fr auto; align-items: center; gap: 10px; width: 100%; padding: 14px 13px; border: 0; border-bottom: 1px solid var(--line-hair); background: transparent; color: var(--text-primary); text-align: left; text-decoration: none; cursor: pointer; }
-  .action:hover:not(:disabled) { background: var(--accent-tint-08); }
+  .action:hover:not(:disabled) { background: var(--surface-sunken); }
+  .action:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  /* The one committing action in the view (decision 5): filled ink. */
   .action.primary { background: var(--text-primary); color: var(--bg); }
-  .action.primary:hover:not(:disabled) { background: var(--accent); }
-  .action.favourite.selected { background: var(--accent-tint-08); color: var(--accent-ink); }
+  .action.primary:hover:not(:disabled) { background: var(--text-secondary); }
+  /* Saved is a selected state: ink (decision 4). */
+  .action.favourite.selected { background: var(--text-primary); color: var(--bg); }
   .action.quiet { border-bottom: 0; }
   .action:disabled { opacity: 0.55; cursor: wait; }
   .action-code { display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid currentColor; font-family: var(--font-mono); font-size: var(--fs-label-xs); font-weight: 700; }

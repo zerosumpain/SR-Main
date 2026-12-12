@@ -44,7 +44,7 @@
 <style>
   .ask { margin: 0 0 14px; }
   .line { margin: 0 0 14px; font-size: var(--fs-body); line-height: 1.6; color: var(--fg-2); }
-  .up { font-family: var(--er-mono); font-size: var(--fs-label-xs); letter-spacing: 0.1em; text-transform: uppercase; color: var(--tone-text); text-decoration: none; }
+  .up { font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: 0.1em; text-transform: uppercase; color: var(--tone-text); text-decoration: none; }
   .up:hover { text-decoration: underline; }
   .art { margin-top: clamp(8px, 2vw, 24px); }
 </style>

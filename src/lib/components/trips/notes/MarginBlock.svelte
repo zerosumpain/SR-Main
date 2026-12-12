@@ -1,8 +1,8 @@
 <script lang="ts">
-  // One block on a /trips sheet: a mono kicker set in the margin, right up
-  // against the double red rule, and the block's content to the right of it.
-  // On a phone the margin narrows and the kicker turns to run down it
-  // (notes-paper.css's .np-kicker).
+  // One block of a /trips Workbench: a plain kicker (decision 2: workbenches
+  // are not lettered) over the block's content, a hairline between blocks.
+  // Until 2026-12-12 the kicker sat in the notebook's red-ruled margin; the
+  // name stayed so the call sites did not have to move.
   import type { Snippet } from 'svelte';
 
   let {
@@ -21,28 +21,25 @@
 </script>
 
 <svelte:element this={as} class="mb" {id} {...rest}>
-  <p class="np-kicker mb-k" aria-hidden="true">{kicker ?? ''}</p>
+  {#if kicker}<p class="kicker mb-k" aria-hidden="true">{kicker}</p>{/if}
   <div class="mb-body">{@render children()}</div>
 </svelte:element>
 
 <style>
   .mb {
-    display: grid;
-    grid-template-columns: var(--np-margin-x) minmax(0, 1fr);
-    column-gap: 28px;
-    padding: 20px 28px 20px 0;
+    padding: 22px 0;
+    border-top: 1px solid var(--line-hair);
     scroll-margin-top: calc(var(--site-nav-height, 48px) + 12px);
+    min-width: 0;
+  }
+  .mb:first-child {
+    border-top: 0;
+    padding-top: 0;
   }
   .mb-k {
-    align-self: start;
+    margin-bottom: 10px;
   }
   .mb-body {
     min-width: 0;
-  }
-  @media (max-width: 760px) {
-    .mb {
-      column-gap: 12px;
-      padding: 16px 16px 16px 0;
-    }
   }
 </style>

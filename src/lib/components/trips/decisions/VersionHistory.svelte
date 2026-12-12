@@ -97,17 +97,17 @@
     align-items: flex-start;
     gap: 10px;
     padding: 4px 0 4px 14px;
-    border-top: 1px dashed var(--line-strong);
+    border-top: 1px solid var(--line-hair);
   }
   .vh-one {
     min-width: 0;
   }
   .vh-v {
     font-weight: 600;
-    color: var(--np-ink);
+    color: var(--text-primary);
   }
   .vh-meta {
-    color: var(--np-ink-soft);
+    color: var(--text-secondary);
   }
   .vh-lines {
     margin: 4px 0;

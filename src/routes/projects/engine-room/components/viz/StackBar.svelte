@@ -49,7 +49,7 @@
 
 <style>
   .sb { display: flex; flex-direction: column; gap: 9px; }
-  .track { display: flex; width: 100%; border-radius: var(--radius-sharp); overflow: hidden;
+  .track { display: flex; width: 100%; border-radius: 0; overflow: hidden;
     border: 1px solid var(--rule); }
   .seg { border: none; border-right: 1px solid var(--ground); background: color-mix(in srgb, var(--c) 80%, transparent);
     display: grid; place-items: center; cursor: pointer; min-width: 0; padding: 0;
@@ -58,7 +58,7 @@
   .seg:disabled { cursor: default; }
   .seg:not(:disabled):hover { background: var(--c); }
   .seg.on { background: var(--c); }
-  .s-in { font-family: var(--er-mono); font-size: var(--fs-label-xs); font-weight: 600; color: #fff;
+  .s-in { font-family: var(--font-mono); font-size: var(--fs-label-xs); font-weight: 600; color: var(--bg);
      }
 
   .key { list-style: none; margin: 0; padding: 0; display: grid;
@@ -66,8 +66,8 @@
   .key li { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; font-size: var(--fs-label-xs);
     line-height: 1.45; color: var(--fg-2); padding: 2px 0; }
   .key li.on { color: var(--fg); font-weight: 500; }
-  .k-sw { width: 9px; height: 9px; border-radius: 2px; flex-shrink: 0; align-self: center; }
+  .k-sw { width: 9px; height: 9px; border-radius: 0; flex-shrink: 0; align-self: center; }
   .k-lab { min-width: 0; }
-  .k-val { font-family: var(--er-mono); font-size: var(--fs-label-xs); color: var(--fg-3); margin-left: auto; }
+  .k-val { font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--fg-3); margin-left: auto; }
   .k-note { flex-basis: 100%; padding-left: 15px; font-size: var(--fs-label-xs); color: var(--fg-3); }
 </style>

@@ -64,13 +64,13 @@
   .inst.bare { padding: 0; border: none; background: none; }
   .i-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px 18px; flex-wrap: wrap; }
   .i-id { min-width: 0; }
-  .i-kick { display: block; font-family: var(--er-mono); font-size: var(--fs-label-xs); letter-spacing: 0.16em;
+  .i-kick { display: block; font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: 0.16em;
     text-transform: uppercase; color: var(--tone-text); margin-bottom: 6px; }
-  .i-title { font-family: var(--er-display); font-weight: 400; text-transform: uppercase; font-size: clamp(19px, 1.8vw, 24px);
+  .i-title { font-family: var(--font-display); font-weight: var(--font-display-weight); text-transform: uppercase; font-size: clamp(19px, 1.8vw, 24px);
     line-height: 1.05; margin: 0; color: var(--fg); letter-spacing: -0.005em; }
   .i-ctl { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-left: auto; }
 
-  .i-read { margin: 10px 0 0; font-size: var(--fs-label); line-height: 1.55; color: var(--fg-3); max-width: 80ch; }
+  .i-read { margin: 10px 0 0; font-size: var(--fs-label); line-height: 1.55; color: var(--fg-3); }
 
   .i-body { margin-top: 18px; min-width: 0; }
   .i-body.flush { margin-left: calc(-1 * clamp(18px, 2vw, 28px)); margin-right: calc(-1 * clamp(18px, 2vw, 28px)); }
@@ -81,10 +81,9 @@
   .i-take :global(b) { color: var(--fg); }
 
   /* Shared control styles: a segmented switch and chips, used by most instruments. */
-  .inst :global(.seg) { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 2px; border: 1px solid var(--rule); border-radius: var(--radius-sharp); }
-  .inst :global(.seg button) { background: transparent; border: none; padding: 6px 11px; border-radius: var(--radius-sharp);
-    font-family: var(--er-mono); font-size: var(--fs-label-xs); cursor: pointer; color: var(--fg-2); transition: background 0.2s, color 0.2s; }
+  .inst :global(.seg) { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 2px; border: 1px solid var(--rule); border-radius: 0; }
+  .inst :global(.seg button) { background: transparent; border: none; padding: 6px 11px; border-radius: 0;
+    font-family: var(--font-mono); font-size: var(--fs-label-xs); cursor: pointer; color: var(--fg-2); transition: background 0.2s, color 0.2s; }
   .inst :global(.seg button:hover) { color: var(--fg); background: var(--wash); }
-  .inst :global(.seg button.on) { background: var(--tone); color: #fff; }
-  .inst :global([data-surface='ink'] .seg button.on), :global([data-surface='ink']) .inst :global(.seg button.on) { color: var(--er-ink); background: var(--tone-text); }
+  .inst :global(.seg button.on) { background: var(--fg); color: var(--ground); }
 </style>

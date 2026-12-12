@@ -175,19 +175,19 @@
   const nights = (s: Stay) => Math.round((Date.parse(s.toDate) - Date.parse(s.fromDate)) / 86_400_000);
 </script>
 
-{#if problem}<p class="warn" role="alert">{problem}</p>{/if}
+{#if problem}<p class="td-warn" role="alert">{problem}</p>{/if}
 
 <!-- ── The trip ── -->
 <details class="part" open={!hasPlan}>
   <summary><span class="part-h">The trip</span> <span class="part-sub">destination, dates, pace, how you get about, how full each day is</span></summary>
-  <form class="grid" onsubmit={saveIntake}>
-    <label>Destination<input class="field" bind:value={intake.destination} required /></label>
-    <label>Name<input class="field" bind:value={intake.title} /></label>
-    <label>First day<input class="field" type="date" bind:value={intake.startDate} required /></label>
-    <label>Last day<input class="field" type="date" bind:value={intake.endDate} required /></label>
-    <label>Time zone<input class="field" bind:value={intake.timeZone} required /></label>
+  <form class="form-grid" onsubmit={saveIntake}>
+    <label>Destination<input class="text-input" bind:value={intake.destination} required /></label>
+    <label>Name<input class="text-input" bind:value={intake.title} /></label>
+    <label>First day<input class="text-input" type="date" bind:value={intake.startDate} required /></label>
+    <label>Last day<input class="text-input" type="date" bind:value={intake.endDate} required /></label>
+    <label>Time zone<input class="text-input" bind:value={intake.timeZone} required /></label>
     <label
-      >Pace<select class="field" bind:value={intake.pace}>
+      >Pace<select class="text-input" bind:value={intake.pace}>
         <option value="relaxed">Relaxed</option><option value="normal">Normal</option><option value="packed">Packed</option>
       </select></label
     >
@@ -202,14 +202,14 @@
       {#each dates as d (d)}
         <label class="check day-load"
           >{dayLabel(d)}
-          <select class="field small" value={intake.dayLoads[d] ?? 'normal'} onchange={(e) => (intake.dayLoads = { ...intake.dayLoads, [d]: e.currentTarget.value })}>
+          <select class="text-input small" value={intake.dayLoads[d] ?? 'normal'} onchange={(e) => (intake.dayLoads = { ...intake.dayLoads, [d]: e.currentTarget.value })}>
             <option value="light">light</option><option value="normal">normal</option><option value="full">full</option>
           </select></label
         >
       {/each}
     </fieldset>
-    <label class="wide">Notes<textarea class="field" rows="2" bind:value={intake.notes}></textarea></label>
-    <div class="acts wide"><button class="pen-btn" type="submit" disabled={busy}>Save the trip</button></div>
+    <label class="wide">Notes<textarea class="text-input area" rows="2" bind:value={intake.notes}></textarea></label>
+    <div class="acts wide"><button class="btn" type="submit" disabled={busy}>Save the trip</button></div>
   </form>
 </details>
 
@@ -220,7 +220,7 @@
   {#if data.stays.length}
     <ul class="stays" role="list">
       {#each data.stays as s (s.id)}
-        <li class="stay np-card np-card--plain">
+        <li class="stay card plain">
           <span class="stay-name">{s.name}</span>
           <span class="stay-when">{dayLabel(s.fromDate)} · {nights(s)} {nights(s) === 1 ? 'night' : 'nights'}{s.checkInMin !== null ? ` · in ${hhmm(s.checkInMin)}` : ''}{s.checkOutMin !== null ? ` · out ${hhmm(s.checkOutMin)}` : ''}</span>
           {#if s.address}<span class="stay-addr">{s.address}</span>{/if}
@@ -233,19 +233,19 @@
   {/if}
   <details class="add" open={!data.stays.length}>
     <summary>+ Add a stay</summary>
-    <form class="grid" onsubmit={addStay}>
-      <label>Name<input class="field" bind:value={stay.name} placeholder="Hotel or flat" /></label>
+    <form class="form-grid" onsubmit={addStay}>
+      <label>Name<input class="text-input" bind:value={stay.name} placeholder="Hotel or flat" /></label>
       <label
         >Address or search
-        <span class="inline"><input class="field" bind:value={stay.query} placeholder="Via dei Cappellari 10" /><button class="pen-link" type="button" onclick={findStay}>Find</button></span>
+        <span class="inline"><input class="text-input" bind:value={stay.query} placeholder="Via dei Cappellari 10" /><button class="pen-link" type="button" onclick={findStay}>Find</button></span>
       </label>
-      <label>First night<select class="field" bind:value={stay.fromDate}>{#each dates as d (d)}<option value={d}>{dayLabel(d)}</option>{/each}</select></label>
-      <label>Nights<input class="field" type="number" min="1" max="31" bind:value={stay.nights} /></label>
-      <label>Check in<input class="field" bind:value={stay.checkIn} placeholder="15:00" /></label>
-      <label>Check out<input class="field" bind:value={stay.checkOut} placeholder="10:00" /></label>
+      <label>First night<select class="text-input" bind:value={stay.fromDate}>{#each dates as d (d)}<option value={d}>{dayLabel(d)}</option>{/each}</select></label>
+      <label>Nights<input class="text-input" type="number" min="1" max="31" bind:value={stay.nights} /></label>
+      <label>Check in<input class="text-input" bind:value={stay.checkIn} placeholder="15:00" /></label>
+      <label>Check out<input class="text-input" bind:value={stay.checkOut} placeholder="10:00" /></label>
       <div class="acts wide">
         {#if stayPlace}<span class="aside">Found: {stayPlace.address ?? stayPlace.name}</span>{:else if stayLookup}<span class="aside">{stayLookup}</span>{/if}
-        <button class="pen-btn" type="submit" disabled={busy || !stayPlace}>Add the stay</button>
+        <button class="btn" type="submit" disabled={busy || !stayPlace}>Add the stay</button>
       </div>
     </form>
   </details>
@@ -274,8 +274,8 @@
   {/if}
   <form class="add-one" onsubmit={addOne}>
     <label class="vh" for="add-place">Add a place</label>
-    <input id="add-place" class="field" bind:value={quickWish} placeholder="Add a place — “Galleria Borghese”, “a market on Saturday morning”" />
-    <button class="pen-btn small" type="submit" disabled={busy || !quickWish.trim()}>Add</button>
+    <input id="add-place" class="text-input" bind:value={quickWish} placeholder="Add a place — “Galleria Borghese”, “a market on Saturday morning”" />
+    <button class="btn sm" type="submit" disabled={busy || !quickWish.trim()}>Add</button>
   </form>
   {#if active.length === 0}
     <p class="aside">No places yet. Add one above, or tell the planner what you’d like to do.</p>
@@ -293,15 +293,15 @@
             <span class="w-place">
               {#if w.place}{w.place.name !== w.title ? w.place.name : ''}{w.place.address ? `${w.place.name !== w.title ? ' — ' : ''}${w.place.address.split(',').slice(0, 2).join(',')}` : ''}{:else}<span class="needs">needs a place</span>{/if}
             </span>
-            <span class="chips">
-              <span class="chip" class:must={w.priority === 'must'}>{w.priority === 'must' ? 'must' : 'nice to have'}</span>
-              {#if w.durationSec}<span class="chip">{Math.round(w.durationSec / 60)} min</span>{:else if w.facts?.typicalVisitSec}<span class="chip ghost">~{Math.round(w.facts.typicalVisitSec / 60)} min</span>{/if}
-              {#if w.partOfDay !== 'any'}<span class="chip">{PART[w.partOfDay] ?? w.partOfDay}</span>{/if}
-              {#if w.fixedDate}<span class="chip">{dayLabel(w.fixedDate)}{w.fixedStartMin !== null ? ` ${hhmm(w.fixedStartMin)}` : ''}</span>{/if}
-              {#if w.replacesMeal}<span class="chip">is {w.replacesMeal}</span>{/if}
-              {#if w.locked}<span class="chip">locked</span>{/if}
-              {#if w.skipped}<span class="chip">skipped</span>{/if}
-              <span class="chip ghost">{!w.facts ? 'not looked up' : w.facts.checkedAt ? `looked up ${checked(w.facts.checkedAt)}` : 'facts added by hand'}</span>
+            <span class="w-tags">
+              <span class="tag" class:t-action={w.priority === 'must'}>{w.priority === 'must' ? 'must' : 'nice to have'}</span>
+              {#if w.durationSec}<span class="tag">{Math.round(w.durationSec / 60)} min</span>{:else if w.facts?.typicalVisitSec}<span class="tag ghost">~{Math.round(w.facts.typicalVisitSec / 60)} min</span>{/if}
+              {#if w.partOfDay !== 'any'}<span class="tag">{PART[w.partOfDay] ?? w.partOfDay}</span>{/if}
+              {#if w.fixedDate}<span class="tag">{dayLabel(w.fixedDate)}{w.fixedStartMin !== null ? ` ${hhmm(w.fixedStartMin)}` : ''}</span>{/if}
+              {#if w.replacesMeal}<span class="tag">is {w.replacesMeal}</span>{/if}
+              {#if w.locked}<span class="tag">locked</span>{/if}
+              {#if w.skipped}<span class="tag">skipped</span>{/if}
+              <span class="tag ghost">{!w.facts ? 'not looked up' : w.facts.checkedAt ? `looked up ${checked(w.facts.checkedAt)}` : 'facts added by hand'}</span>
             </span>
           </span>
           <button class="pen-link" type="button" aria-expanded={editing.has(w.id)} onclick={() => toggleEdit(w.id)}>{editing.has(w.id) ? 'Done' : 'Edit'}</button>
@@ -311,22 +311,22 @@
             {#if !w.place}
               <p class="w-find">
                 Research finds a place, or set one:
-                <input class="field small" placeholder="search name" aria-label="Search for {w.title}" bind:value={placeQuery[w.id]} />
+                <input class="text-input small" placeholder="search name" aria-label="Search for {w.title}" bind:value={placeQuery[w.id]} />
                 <button class="pen-link" type="button" disabled={busy} onclick={() => findWishPlace(w)}>Set place</button>
               </p>
             {/if}
             <div class="w-edit">
-              <label>Priority<select class="field small" value={w.priority} onchange={(e) => patchWish(w, { priority: e.currentTarget.value })}><option value="must">must</option><option value="nice">nice</option></select></label>
-              <label>Minutes<input class="field small" type="number" min="5" max="720" value={w.durationSec ? Math.round(w.durationSec / 60) : ''} placeholder={w.facts?.typicalVisitSec ? String(Math.round(w.facts.typicalVisitSec / 60)) : '60'} onchange={(e) => patchWish(w, { durationMin: e.currentTarget.value === '' ? null : Number(e.currentTarget.value) })} /></label>
-              <label>Part of day<select class="field small" value={w.partOfDay} onchange={(e) => patchWish(w, { partOfDay: e.currentTarget.value })}><option value="any">any</option><option value="morning">morning</option><option value="afternoon">afternoon</option><option value="evening">evening</option></select></label>
-              <label>Day<select class="field small" value={w.fixedDate ?? ''} onchange={(e) => patchWish(w, { fixedDate: e.currentTarget.value || null })}><option value="">any day</option>{#each dates as d (d)}<option value={d}>{dayLabel(d)}</option>{/each}</select></label>
-              <label>Is the meal<select class="field small" value={w.replacesMeal ?? ''} onchange={(e) => patchWish(w, { replacesMeal: e.currentTarget.value || null })}><option value="">no</option><option value="lunch">lunch</option><option value="dinner">dinner</option></select></label>
-              <label>Fixed time<input class="field small" value={hhmm(w.fixedStartMin)} placeholder="hh:mm" onchange={(e) => patchWish(w, { fixedStartMin: e.currentTarget.value.trim() || null })} /></label>
+              <label>Priority<select class="text-input small" value={w.priority} onchange={(e) => patchWish(w, { priority: e.currentTarget.value })}><option value="must">must</option><option value="nice">nice</option></select></label>
+              <label>Minutes<input class="text-input small" type="number" min="5" max="720" value={w.durationSec ? Math.round(w.durationSec / 60) : ''} placeholder={w.facts?.typicalVisitSec ? String(Math.round(w.facts.typicalVisitSec / 60)) : '60'} onchange={(e) => patchWish(w, { durationMin: e.currentTarget.value === '' ? null : Number(e.currentTarget.value) })} /></label>
+              <label>Part of day<select class="text-input small" value={w.partOfDay} onchange={(e) => patchWish(w, { partOfDay: e.currentTarget.value })}><option value="any">any</option><option value="morning">morning</option><option value="afternoon">afternoon</option><option value="evening">evening</option></select></label>
+              <label>Day<select class="text-input small" value={w.fixedDate ?? ''} onchange={(e) => patchWish(w, { fixedDate: e.currentTarget.value || null })}><option value="">any day</option>{#each dates as d (d)}<option value={d}>{dayLabel(d)}</option>{/each}</select></label>
+              <label>Is the meal<select class="text-input small" value={w.replacesMeal ?? ''} onchange={(e) => patchWish(w, { replacesMeal: e.currentTarget.value || null })}><option value="">no</option><option value="lunch">lunch</option><option value="dinner">dinner</option></select></label>
+              <label>Fixed time<input class="text-input small" value={hhmm(w.fixedStartMin)} placeholder="hh:mm" onchange={(e) => patchWish(w, { fixedStartMin: e.currentTarget.value.trim() || null })} /></label>
               <label class="check"><input type="checkbox" checked={w.locked} onchange={(e) => patchWish(w, { locked: e.currentTarget.checked })} /> lock</label>
               <label class="check"><input type="checkbox" checked={w.skipped} onchange={(e) => patchWish(w, { skipped: e.currentTarget.checked })} /> skip</label>
             </div>
             {#if w.facts}
-              <div class="facts np-card np-card--plain">
+              <div class="facts card plain">
                 <p class="facts-h">{w.facts.checkedAt ? 'What research found' : 'Facts added by hand'} <span class="aside">{w.facts.checkedAt ? `· ${w.facts.depth === 'deep' ? 'a deeper look' : 'a brief look'}, ${checked(w.facts.checkedAt)}` : ''}{w.facts.unknown.length ? ` · ${w.facts.unknown.length} not found` : ''}</span></p>
                 {#if w.facts.summary}<p>{w.facts.summary}</p>{/if}
                 <dl>
@@ -356,13 +356,13 @@
     <h3 class="part-h">Suggestions nearby</h3>
     <p class="part-sub">Never planned until you accept one.</p>
     <ul class="suggest" role="list">
-      {#each suggestions as w, i (w.id)}
-        <li class="np-sticky" style:--np-tilt="{i % 2 ? 1.4 : -1.6}deg">
+      {#each suggestions as w (w.id)}
+        <li class="card t-quiet sugg">
           <strong>{w.title}</strong>
           {#if w.note}<p>{w.note}</p>{/if}
           {#if w.facts?.officialUrl}<a href={w.facts.officialUrl} target="_blank" rel="noopener noreferrer">website ↗</a>{/if}
           <span class="s-acts">
-            <button class="pen-btn small" type="button" disabled={busy} onclick={() => patchWish(w, { suggested: false }, 'Suggestion accepted.')}>Accept</button>
+            <button class="btn sm" type="button" disabled={busy} onclick={() => patchWish(w, { suggested: false }, 'Suggestion accepted.')}>Accept</button>
             <button class="pen-link danger" type="button" disabled={busy} onclick={() => call('DELETE', `${base}/wishes/${w.id}`, undefined, 'Suggestion rejected.')}>Reject</button>
           </span>
         </li>
@@ -406,15 +406,13 @@
     clip: rect(0 0 0 0);
     white-space: nowrap;
   }
-  .warn {
-    font-family: var(--fs-serif);
-    font-style: italic;
+  .td-warn {
     color: var(--warn);
   }
   /* Each part: a heading and its marginalia, ruled off from the next. */
   .part {
     padding: 18px 0 20px;
-    border-top: 1px dashed var(--line-strong);
+    border-top: 1px solid var(--line-hair);
   }
   .part:first-of-type {
     border-top: 0;
@@ -425,17 +423,16 @@
   .part-h {
     margin: 0;
     font-family: var(--font-display);
-    font-weight: 800;
-    font-size: 20px;
-    letter-spacing: -0.02em;
-    color: var(--np-ink, var(--text-primary));
+    font-weight: var(--font-display-weight);
+    font-size: var(--fs-body-lg);
+    letter-spacing: -0.01em;
+    color: var(--text-primary);
   }
   .part-sub,
   .aside {
     margin: 2px 0 0;
-    font-family: var(--fs-serif);
-    font-style: italic;
-    color: var(--np-ink-soft, var(--text-secondary));
+    font-size: var(--fs-body-sm);
+    color: var(--text-secondary);
   }
   .part-row {
     display: flex;
@@ -445,31 +442,7 @@
     gap: 8px 16px;
   }
 
-  /* Pens */
-  .pen-btn {
-    font-family: var(--font-display);
-    font-weight: 800;
-    font-size: 15px;
-    padding: 8px 14px;
-    border: 0;
-    border-radius: 2px;
-    background: var(--accent);
-    color: var(--text-on-accent, #fff);
-    cursor: pointer;
-  }
-  .pen-btn.small {
-    padding: 4px 10px;
-    font-size: 13px;
-  }
-  .pen-btn:hover:not(:disabled),
-  .pen-btn:focus-visible {
-    background: var(--accent-hover);
-    outline: none;
-  }
-  .pen-btn:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
-  }
+  /* Small text actions */
   .pen-link {
     padding: 0;
     border: 0;
@@ -490,52 +463,38 @@
   .pen-link.danger {
     color: var(--error);
   }
-  .field {
-    font-family: var(--font-body);
-    font-size: 15px;
-    letter-spacing: 0;
-    text-transform: none;
-    padding: 5px 2px;
-    border: 0;
-    border-bottom: 1px solid var(--line-strong);
-    border-radius: 0;
-    background: transparent;
-    color: var(--np-ink, var(--text-primary));
-    min-width: 0;
-  }
-  .field.small {
+  .text-input.small {
+    flex: 0 1 auto;
     font-size: var(--fs-label);
-    padding: 3px 2px;
+    padding: 4px 8px;
   }
-  .field:focus {
-    outline: none;
-    border-bottom: 2px solid var(--accent-ink);
-  }
-  textarea.field {
-    resize: vertical;
-    background: repeating-linear-gradient(to bottom, transparent 0 23px, var(--np-rule, rgba(14, 91, 102, 0.16)) 23px 24px);
-    line-height: 24px;
+  .form-grid .text-input,
+  .w-edit .text-input {
+    flex: 0 1 auto;
+    font-family: var(--font-body);
+    text-transform: none;
+    letter-spacing: 0;
   }
 
   /* Forms */
-  .grid {
+  .form-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
     gap: 14px 18px;
     margin-top: 14px;
   }
-  .grid label,
+  .form-grid label,
   .w-edit label {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: 6px;
     font-family: var(--font-mono);
     font-size: var(--fs-label-xs);
-    letter-spacing: 0.08em;
+    letter-spacing: var(--tracking-label);
     text-transform: uppercase;
-    color: var(--np-pen-ink, var(--accent-ink));
+    color: var(--text-muted);
   }
-  .grid .wide {
+  .form-grid .wide {
     grid-column: 1 / -1;
   }
   label.check {
@@ -546,9 +505,9 @@
     letter-spacing: 0 !important;
     font-family: var(--font-body) !important;
     font-size: var(--fs-label) !important;
-    color: var(--np-ink, var(--text-primary)) !important;
+    color: var(--text-primary) !important;
   }
-  .day-load .field {
+  .day-load .text-input {
     margin-left: 4px;
   }
   .modes {
@@ -562,9 +521,9 @@
   .modes legend {
     font-family: var(--font-mono);
     font-size: var(--fs-label-xs);
-    letter-spacing: 0.08em;
+    letter-spacing: var(--tracking-label);
     text-transform: uppercase;
-    color: var(--np-pen-ink, var(--accent-ink));
+    color: var(--text-muted);
     margin-bottom: 6px;
   }
   .acts {
@@ -578,7 +537,7 @@
     align-items: flex-end;
     gap: 10px;
   }
-  .inline .field {
+  .inline .text-input {
     flex: 1;
   }
   .add {
@@ -604,7 +563,7 @@
     display: flex;
     flex-direction: column;
     gap: 2px;
-    padding: 12px 14px !important;
+    padding: 12px 14px;
   }
   .stay-name {
     font-weight: 700;
@@ -612,13 +571,11 @@
   .stay-when {
     font-family: var(--font-mono);
     font-size: var(--fs-label-xs);
-    color: var(--np-ink-soft, var(--text-secondary));
+    color: var(--text-secondary);
   }
   .stay-addr {
-    font-family: var(--fs-serif);
-    font-style: italic;
     font-size: var(--fs-label);
-    color: var(--np-ink-soft, var(--text-secondary));
+    color: var(--text-secondary);
   }
   .stay .pen-link {
     align-self: flex-start;
@@ -633,7 +590,7 @@
     margin: 8px 0 0;
     font-family: var(--font-mono);
     font-size: var(--fs-label-xs);
-    color: var(--np-ink-soft, var(--text-secondary));
+    color: var(--text-secondary);
   }
   .bar {
     width: 120px;
@@ -650,14 +607,9 @@
     gap: 10px;
     align-items: flex-end;
     margin: 14px 0 6px;
-    max-width: 720px;
   }
-  .add-one .field {
+  .add-one .text-input {
     flex: 1;
-  }
-  .add-one .field::placeholder {
-    font-family: var(--fs-serif);
-    font-style: italic;
   }
   .wishes {
     list-style: none;
@@ -667,7 +619,7 @@
   }
   .wish {
     counter-increment: wish;
-    border-top: 1px solid var(--np-rule, var(--line-hair));
+    border-top: 1px solid var(--line-hair);
   }
   .wish:first-child {
     border-top: 0;
@@ -677,8 +629,8 @@
     color: var(--text-muted);
   }
   .wish.open {
-    background: var(--np-card, var(--surface-card));
-    box-shadow: inset 3px 0 0 var(--accent-ink);
+    background: var(--surface-card);
+    border-left: 3px solid var(--accent-ink);
   }
   .wish-row {
     display: grid;
@@ -697,7 +649,7 @@
     border: 0;
     background: none;
     color: var(--accent-ink);
-    font-size: 14px;
+    font-size: var(--fs-nav);
     line-height: 16px;
     cursor: pointer;
   }
@@ -718,38 +670,24 @@
     font-family: var(--font-mono);
     font-weight: 400;
     font-size: var(--fs-label-xs);
-    color: var(--np-pen-text, var(--accent-hover));
+    color: var(--text-muted);
   }
   .w-place {
-    font-family: var(--fs-serif);
-    font-style: italic;
     font-size: var(--fs-label);
-    color: var(--np-ink-soft, var(--text-secondary));
+    color: var(--text-secondary);
   }
   .needs {
     color: var(--warn);
   }
-  .chips {
+  .w-tags {
     display: flex;
     flex-wrap: wrap;
     gap: 4px 6px;
-    margin-top: 4px;
+    margin-top: 6px;
   }
-  .chip {
-    font-family: var(--font-mono);
-    font-size: var(--fs-label-xs);
-    padding: 0 8px;
-    border: 1px solid var(--line-strong);
-    border-radius: 100px;
-    color: var(--np-ink-soft, var(--text-secondary));
-  }
-  .chip.must {
-    border-color: var(--accent);
-    color: var(--accent-hover);
-  }
-  .chip.ghost {
+  .tag.ghost {
     border-style: dashed;
-    color: var(--text-muted);
+    color: var(--text-ghost);
   }
   .w-open {
     display: grid;
@@ -765,8 +703,8 @@
     flex-wrap: wrap;
     align-items: flex-end;
     gap: 8px;
-    font-family: var(--fs-serif);
-    font-style: italic;
+    font-size: var(--fs-label);
+    color: var(--text-secondary);
   }
   .w-edit {
     display: flex;
@@ -775,7 +713,7 @@
     gap: 10px 16px;
   }
   .facts {
-    padding: 12px 14px !important;
+    padding: 12px 14px;
     font-size: var(--fs-label);
   }
   .facts p {
@@ -794,8 +732,8 @@
     font-family: var(--font-mono);
     font-size: var(--fs-label-xs);
     text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--np-pen-ink, var(--accent-ink));
+    letter-spacing: var(--tracking-label);
+    color: var(--text-muted);
   }
   .facts dd {
     margin: 0;
@@ -810,7 +748,7 @@
     font-size: var(--fs-label-xs);
   }
 
-  /* Suggestions: sticky notes */
+  /* Suggestions: quiet cards until accepted */
   .suggest {
     list-style: none;
     margin: 14px 0 0;
@@ -823,8 +761,8 @@
     margin: 4px 0;
     font-size: var(--fs-label);
   }
-  .suggest a {
-    color: #0e5b66;
+  .sugg {
+    padding: 12px 14px;
   }
   .s-acts {
     display: flex;
@@ -835,7 +773,7 @@
 
   .guide {
     margin-top: 10px;
-    max-width: 72ch;
+
   }
   .guide ul {
     padding-left: 18px;
@@ -852,7 +790,7 @@
   .ev-at {
     font-family: var(--font-mono);
     font-size: var(--fs-label-xs);
-    color: var(--np-ink-soft, var(--text-secondary));
+    color: var(--text-secondary);
     margin-right: 6px;
   }
   @media (max-width: 640px) {

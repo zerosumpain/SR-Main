@@ -920,7 +920,7 @@
   /* The groom step keeps its two-column body, so its head stacks rather than
      pushing the standfirst to an edge that is only half the panel wide. */
   .hd.stack { display: block; }
-  .hd.stack .hd-strap { max-width: 46ch; margin-top: 12px; }
+  .hd.stack .hd-strap { margin-top: 12px; }
   .handover { margin-top: 18px; }
   .field { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
   .field > span, .composer > label { color: var(--text-muted); font-family: var(--font-mono); font-size: var(--fs-label-xs); font-weight: 600; letter-spacing: .11em; text-transform: uppercase; }
@@ -941,7 +941,7 @@
   .live-dot { width: 7px; height: 7px; background: var(--good); border-radius: 50%; flex: none; }
   .empty-ai { text-align: center; border: 1px dashed var(--line-strong); padding: 34px 20px; }
   .empty-ai h3 { margin: 8px 0 5px; font-family: var(--font-display); font-size: 1.3rem; }
-  .empty-ai p { max-width: 480px; margin: 0 auto 16px; color: var(--text-secondary); line-height: 1.5; }
+  .empty-ai p { margin: 0 auto 16px; color: var(--text-secondary); line-height: 1.5; }
   .conversation { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
   .bubble { max-width: 88%; padding: 11px 13px; border: 1px solid var(--line-hair); }
   .bubble.assistant { align-self: flex-start; background: var(--bg-section); border-left: 3px solid var(--accent); }
@@ -987,7 +987,7 @@
   .hd-left { min-width: 0; }
   .hd-kicker { font-family: var(--font-mono); font-size: var(--fs-label-xs); font-weight: 500; letter-spacing: .18em; text-transform: uppercase; color: var(--accent-ink); margin: 0 0 12px; }
   .hd-title { font-family: var(--font-display); font-size: clamp(26px, 3vw, 40px); line-height: .94; letter-spacing: -.02em; text-transform: uppercase; color: var(--text-primary); margin: 0; }
-  .hd-strap { font-size: var(--fs-body-sm); line-height: 1.55; color: var(--text-secondary); text-wrap: pretty; max-width: 42ch; margin: 0; }
+  .hd-strap { font-size: var(--fs-body-sm); line-height: 1.55; color: var(--text-secondary); text-wrap: pretty; margin: 0; }
 
   /* ── the readiness instrument ─────────────────────────────────────────── */
   .gauge { --g: var(--accent-ink); display: flex; align-items: center; gap: clamp(16px, 2vw, 28px); padding: 16px 20px; border: 1px solid var(--card-border); border-left: 3px solid var(--g); background: var(--bg-section); margin-bottom: clamp(18px, 2.2vw, 26px); }
@@ -997,7 +997,7 @@
   .gauge-of { font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: .06em; color: var(--text-ghost); margin-left: 3px; }
   .gauge-right { min-width: 0; flex: 1 1 auto; }
   .gauge-meter { display: flex; gap: 2px; max-width: 220px; margin-bottom: 8px; }
-  .gauge-bar { height: 12px; flex: 1; background: rgba(26, 16, 8, .14); }
+  .gauge-bar { height: 12px; flex: 1; background: var(--line); }
   .gauge-bar.on { background: var(--g); }
   .gauge-label { font-family: var(--font-mono); font-size: var(--fs-label-xs); font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--g); margin: 0 0 4px; }
   .gauge-reason { font-size: var(--fs-label); line-height: 1.5; color: var(--text-secondary); text-wrap: pretty; margin: 0; }
@@ -1043,11 +1043,11 @@
   .modal-error { margin: 0 0 16px; padding: 10px 12px; color: var(--error); background: var(--error-bg); border-left: 3px solid var(--error); font-size: var(--fs-label); }
   .clean-button { min-height: 36px; padding: 7px 13px; border: 1px solid var(--line-strong); border-radius: 0; background: var(--surface-overlay); color: var(--text-secondary); font-family: var(--font-body); font-size: var(--fs-label); font-weight: 650; cursor: pointer; }
   .clean-button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent-ink); }
-  .clean-button.primary { border-color: var(--accent); background: var(--accent); color: var(--bg); }
-  .clean-button.primary:hover:not(:disabled) { background: var(--accent-ink); color: var(--bg); }
+  .clean-button.primary { border-color: var(--text-primary); background: var(--text-primary); color: var(--bg); }
+  .clean-button.primary:hover:not(:disabled) { background: var(--text-secondary); border-color: var(--text-secondary); color: var(--bg); }
   .clean-button.quiet { background: transparent; }
   .clean-button.danger { color: var(--error); border-color: var(--error-border); }
-  .clean-button.danger.solid { background: var(--error); border-color: var(--error); color: white; }
+  .clean-button.danger.solid { background: var(--error); border-color: var(--error); color: var(--bg); }
   .clean-button:disabled { cursor: wait; opacity: .55; }
   .footer-actions { display: flex; width: 100%; align-items: center; gap: 8px; flex-wrap: wrap; }
   .footer-spacer { flex: 1; }

@@ -165,11 +165,11 @@
 <style>
   .mg { min-width: 0; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
-  .chips button { display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border-radius: var(--radius-pill); cursor: pointer;
-    border: 1px solid var(--rule-strong); background: transparent; color: var(--fg-2); font-family: var(--er-mono); font-size: var(--fs-label-xs); }
-  .chips button.on { background: var(--tone-text); border-color: var(--tone-text); color: var(--er-ink); }
+  .chips button { display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border-radius: 0; cursor: pointer;
+    border: 1px solid var(--rule-strong); background: transparent; color: var(--fg-2); font-family: var(--font-mono); font-size: var(--fs-label-xs); }
+  .chips button.on { background: var(--fg); border-color: var(--fg); color: var(--ground); }
   .sw { width: 16px; height: 3px; background: currentColor; }
-  .box { width: 100%; border: 1px solid var(--rule); background: radial-gradient(circle at 50% 45%, rgba(232, 134, 58, 0.08), transparent 70%); touch-action: none; }
+  .box { width: 100%; border: 1px solid var(--rule); background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--accent-on-dark) 8%, transparent), transparent 70%); touch-action: none; }
   svg { display: block; width: 100%; height: auto; user-select: none; }
   .edge { stroke: var(--rule-strong); stroke-width: 2; transition: stroke 0.3s, opacity 0.3s; }
   .edge.hot { stroke: var(--tone-text); stroke-width: 4; stroke-dasharray: 8 6; animation: march 0.8s linear infinite; }
@@ -184,7 +184,7 @@
   .gate rect, .legend .gate .mk { fill: var(--er-orange-ink); background: var(--er-orange-ink); }
   .episode circle, .legend .episode .mk { fill: var(--er-amber-ink); background: var(--er-amber-ink); }
   .lesson rect, .legend .lesson .mk { fill: var(--er-petrol-ink); background: var(--er-petrol-ink); }
-  .node text { font-family: var(--er-mono); font-size: 13px; fill: var(--fg-2); pointer-events: none; }
+  .node text { font-family: var(--font-mono); font-size: 13px; fill: var(--fg-2); pointer-events: none; }
   .legend { list-style: none; margin: 14px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px 18px; }
   .legend li { display: flex; align-items: baseline; gap: 8px; font-size: var(--fs-label); color: var(--fg-3); }
   .legend b { color: var(--fg); font-weight: 600; }

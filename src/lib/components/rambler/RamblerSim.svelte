@@ -117,7 +117,7 @@
     color: var(--text-primary);
     background: var(--bg);
     border: 1px solid var(--line-strong);
-    border-radius: 2px;
+    border-radius: 0;
     padding: 0.35rem 0.5rem;
   }
   input[type='range'] {

@@ -4,7 +4,10 @@
 </svelte:head>
 
 <script lang="ts">
-  import HealthShell from '$lib/components/shell/HealthShell.svelte';
+  import PageFrame from '$lib/components/sr/PageFrame.svelte';
+  import TitleBand from '$lib/components/sr/TitleBand.svelte';
+  import SectionHead from '$lib/components/sr/SectionHead.svelte';
+  import type { StatTile } from '$lib/components/sr/StatDeck.svelte';
   import type { PageData } from './$types';
   import type { NewsSource } from '$lib/news/types';
   import { NEWS_SOURCE_DEFS, NEWS_SOURCE_CODES, type NewsLane } from '$lib/constants/news-sources';
@@ -133,19 +136,55 @@
 
   const sourcesLive = $derived(data.feed.sources.every((item) => item.ok));
   const updating = $derived(navigating.to?.url.pathname === '/news');
-  const shellMeta = $derived([
-    `${data.feed.stories.length} stories`,
-    `gathered ${gatheredTime(data.feed.updatedAt)}`,
+  const deskTitle = $derived(
+    data.feed.view === 'top'
+      ? 'Front pages'
+      : data.feed.view === 'new'
+        ? 'Just in'
+        : data.feed.view === 'best'
+          ? 'Best of 24h'
+          : data.feed.view === 'for-you'
+            ? 'Against your graph'
+            : 'Favourites',
+  );
+
+  // The desk's state of play: when it last gathered, what is new, what was kept.
+  const summary = $derived<StatTile[]>([
+    {
+      label: data.feed.view === 'favourites' ? 'List loaded' : 'Last gathered',
+      value: gatheredTime(data.feed.updatedAt),
+      sub:
+        data.feed.view === 'favourites'
+          ? `${data.stats.favouriteCount} saved stories`
+          : `${gatheredDate(data.feed.updatedAt)}${data.feed.cached ? ' · cached' : ' · live pull'}`,
+    },
+    {
+      label: 'New since last visit',
+      value: String(data.feed.newSinceLast).padStart(2, '0'),
+      sub:
+        data.feed.view === 'favourites'
+          ? 'Not counted for a saved list'
+          : data.newSince.since
+            ? `Last looked ${gatheredTime(data.newSince.since)} ${gatheredDate(data.newSince.since)}`
+            : 'First visit on this desk',
+      tone: data.feed.view !== 'favourites' && data.feed.newSinceLast > 0 ? 'lit' : null,
+    },
+    { label: 'Kept in graph', value: String(data.stats.retainedCount).padStart(2, '0'), sub: 'Deliberately retained' },
+    {
+      label: 'On the desk',
+      value: String(data.feed.stories.length).padStart(2, '0'),
+      sub: sourcesLive ? `${data.feed.sources.length} sources live` : 'Some sources down',
+      tone: sourcesLive ? null : 'down',
+    },
   ]);
 </script>
 
+<!-- A WORKBENCH (decision 1): a desk you work — views, filters, open and keep
+     — so it opens under the slim title band. The feed views are the jump row. -->
 <div class="news-frame" data-sveltekit-preload-data="hover">
-<HealthShell
+<PageFrame
+  type="workbench"
   path="/news"
-  kicker={data.feed.view === 'favourites' ? 'Saved reading list' : `Live wire · ${NEWS_SOURCE_DEFS.length} sources`}
-  nav={[]}
-  live={sourcesLive ? NEWS_SOURCE_DEFS.map((def) => def.label).join(' · ') : null}
-  meta={shellMeta}
   footer={[
     'strangeramblings.com/news · live reading desk',
     NEWS_SOURCE_DEFS.map((def) => def.label).join(' · '),
@@ -153,83 +192,31 @@
     `Desk updated ${gatheredDate(data.feed.updatedAt)} ${gatheredTime(data.feed.updatedAt)}`,
   ]}
 >
-<div class="news-page">
-  <section class="news-lede">
-    <div class="lede-inner">
-      <div class="lede-copy">
-        <p class="eyebrow">Live desk · technical, public sector and interests</p>
-        <h1>READ FIRST.<br /><span>DECIDE WHAT LASTS.</span></h1>
-        <p class="standfirst">
-          The technical web, the public sector and the things you follow, gathered in one place. Open a story, then keep what earns a place in your notes.
-        </p>
-      </div>
+  <TitleBand
+    kicker={data.feed.view === 'favourites' ? 'News · saved reading list' : `News · live wire · ${NEWS_SOURCE_DEFS.length} sources`}
+    title={['Read first.', 'Decide what lasts.']}
+    strap="The technical web, the public sector and the things you follow, gathered in one place. Open a story, then keep what earns a place in your notes."
+    {summary}
+  />
 
-      <dl class="desk-summary" aria-label="News desk summary">
-        <div>
-          <dt>{data.feed.view === 'favourites' ? 'List loaded' : 'Last gathered'}</dt>
-          <dd><time datetime={data.feed.updatedAt}>{gatheredTime(data.feed.updatedAt)}</time></dd>
-          <small>
-            {data.feed.view === 'favourites'
-              ? `${data.stats.favouriteCount} saved stories`
-              : `${gatheredDate(data.feed.updatedAt)}${data.feed.cached ? ' · cached' : ' · live pull'}`}
-          </small>
-        </div>
-        <div>
-          <dt>New since last visit</dt>
-          <dd>{String(data.feed.newSinceLast).padStart(2, '0')}</dd>
-          <small>
-            {data.feed.view === 'favourites'
-              ? 'Not counted for a saved list'
-              : data.newSince.since
-                ? `You last looked ${gatheredTime(data.newSince.since)} ${gatheredDate(data.newSince.since)}`
-                : 'First visit on this desk'}
-          </small>
-        </div>
-        <div>
-          <dt>Kept in graph</dt>
-          <dd>{String(data.stats.retainedCount).padStart(2, '0')}</dd>
-          <small>Stories deliberately retained</small>
-        </div>
-        <div>
-          <dt>On the desk</dt>
-          <dd>{String(data.feed.stories.length).padStart(2, '0')}</dd>
-          <small>
-            {data.feed.sources.map((item) => `${item.label} ${item.ok ? item.count : 'down'}`).join(' · ')}
-          </small>
-        </div>
-      </dl>
+  <nav class="jump" aria-label="Feed order" data-sveltekit-noscroll>
+    <div class="inner">
+      <a href={feedHref('top')} aria-current={data.feed.view === 'top' ? 'page' : undefined}>Top</a>
+      <a href={feedHref('new')} aria-current={data.feed.view === 'new' ? 'page' : undefined}>New</a>
+      <a href={feedHref('best')} aria-current={data.feed.view === 'best' ? 'page' : undefined}>Best</a>
+      <a href={feedHref('for-you')} aria-current={data.feed.view === 'for-you' ? 'page' : undefined}>For you</a>
+      <a href="/news?view=favourites&sort=time" aria-current={data.feed.view === 'favourites' ? 'page' : undefined}>Saved<span class="count">{data.stats.favouriteCount}</span></a>
     </div>
-  </section>
+  </nav>
 
-  <section class="desk" aria-labelledby="desk-title" aria-busy={updating}>
-    <header class="desk-head">
-      <div>
-        <p class="section-no">01 / The wire</p>
-        <h2 id="desk-title">
-          {data.feed.view === 'top'
-            ? 'FRONT PAGES'
-            : data.feed.view === 'new'
-              ? 'JUST IN'
-              : data.feed.view === 'best'
-                ? 'BEST OF 24H'
-                : data.feed.view === 'for-you'
-                  ? 'AGAINST YOUR GRAPH'
-                  : 'FAVOURITES'}
-        </h2>
-      </div>
-      <nav class="view-tabs" aria-label="Feed order" data-sveltekit-noscroll>
-        <a href={feedHref('top')} aria-current={data.feed.view === 'top' ? 'page' : undefined}>Top</a>
-        <a href={feedHref('new')} aria-current={data.feed.view === 'new' ? 'page' : undefined}>New</a>
-        <a href={feedHref('best')} aria-current={data.feed.view === 'best' ? 'page' : undefined}>Best</a>
-        <a href={feedHref('for-you')} aria-current={data.feed.view === 'for-you' ? 'page' : undefined}>For you</a>
-        <a href="/news?view=favourites&sort=time" aria-current={data.feed.view === 'favourites' ? 'page' : undefined}>Saved {data.stats.favouriteCount}</a>
-      </nav>
-    </header>
+  <section class="band desk" aria-labelledby="desk-title" aria-busy={updating}>
+    <div class="inner">
+    <SectionHead kicker="The wire" title={[deskTitle]} id="desk-title" />
 
     <div class="desk-tools" data-sveltekit-noscroll>
       <label class="search">
         <span>Find</span>
-        <input type="search" bind:value={query} placeholder="title, tag, source…" />
+        <input type="search" bind:value={query} placeholder="title, tag, source…" aria-label="Find stories" />
       </label>
       <label class="source-pick">
         <span>From</span>
@@ -273,9 +260,12 @@
 
     {#if stories.length === 0}
       <div class="empty">
-        {data.feed.view === 'favourites' && source === 'all' && !query
-          ? 'No favourite stories yet. Add one from the reading view.'
-          : 'No stories match this view.'}
+        <p class="kicker">Nothing here</p>
+        <p>
+          {data.feed.view === 'favourites' && source === 'all' && !query
+            ? 'No favourite stories yet. Add one from the reading view.'
+            : 'No stories match this view.'}
+        </p>
       </div>
     {:else}
       <ol class="story-list">
@@ -354,64 +344,39 @@
         <p class="more-stories complete">All available stories in this view are loaded.</p>
       {/if}
     {/if}
+    </div>
   </section>
-</div>
-</HealthShell>
+</PageFrame>
 </div>
 
 <style>
-  /* 100vh flat, NOT `calc(100vh - var(--site-nav-height))`. This page wears
-     HealthShell, not `.site-nav-bar`, so there was never a 48px strip above it
-     to subtract — the old arithmetic just shortened the page by a header that
-     is not on it. HealthShell's head is sticky and in normal flow, so it takes
-     its own height out of the viewport without being told. */
-  .news-page { min-height: 100vh; background: var(--bg); }
-  .news-lede { padding: clamp(24px, 3vw, 40px) clamp(20px, 3vw, 44px); border-bottom: 1px solid rgba(237, 228, 212, 0.16); background: var(--text-primary); color: var(--bg); }
-  .lede-inner { display: grid; grid-template-columns: 1.3fr 1fr; align-items: center; gap: 36px; width: min(1280px, 100%); margin: 0 auto; }
-  .lede-copy { min-width: 0; }
-  .eyebrow, .section-no { margin: 0 0 18px; font-family: var(--font-mono); font-size: var(--fs-label-xs); font-weight: 500; letter-spacing: var(--tracking-label-wide); text-transform: uppercase; color: var(--accent); }
-  .news-lede .eyebrow { color: var(--accent-on-dark); }
-  h1 { margin: 0; max-width: 18ch; font-family: var(--font-display); font-size: clamp(2.75rem, 4.3vw, 4.5rem); font-weight: 900; line-height: 0.95; letter-spacing: -0.045em; color: var(--bg); }
-  h1 span { color: transparent; -webkit-text-stroke: 1.5px var(--bg); }
-  .standfirst { max-width: 55ch; margin: 18px 0 0; font-size: var(--fs-body); line-height: 1.55; color: rgba(237, 228, 212, 0.7); }
-  .desk-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; margin: 0; border-top: 1px solid rgba(237, 228, 212, 0.16); border-left: 1px solid rgba(237, 228, 212, 0.16); }
-  .desk-summary > div { min-width: 0; padding: 14px; border-right: 1px solid rgba(237, 228, 212, 0.16); border-bottom: 1px solid rgba(237, 228, 212, 0.16); }
-  .desk-summary dt { font-family: var(--font-mono); font-size: var(--fs-label-xs); font-weight: 500; letter-spacing: 0.15em; text-transform: uppercase; color: rgba(237, 228, 212, 0.55); }
-  .desk-summary dd { margin: 10px 0 8px; font-family: var(--font-display); font-size: 32px; font-weight: 800; line-height: 0.9; letter-spacing: -0.02em; color: var(--bg); font-variant-numeric: tabular-nums; }
-  .desk-summary small { display: block; overflow: hidden; font-family: var(--font-mono); font-size: var(--fs-label-xs); line-height: 1.35; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent-on-dark); text-overflow: ellipsis; }
-  .desk { box-sizing: border-box; width: min(1368px, 100%); margin: 0 auto; padding: 28px clamp(20px, 3vw, 44px) 64px; }
+  .desk { padding-top: clamp(28px, 3vw, 44px); }
   .desk-status { min-height: 1.5em; margin: 0; padding: 8px 0; font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--text-muted); }
-  .desk :is(a, button, input):focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-  .desk-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; padding-bottom: 16px; border-bottom: 2px solid var(--text-primary); }
-  .desk-head .section-no { margin-bottom: 7px; }
-  h2 { margin: 0; font-family: var(--font-display); font-size: clamp(2rem, 4vw, 3.25rem); line-height: 0.95; }
-  .view-tabs { display: flex; align-items: stretch; border: 1px solid var(--line-strong); }
-  .view-tabs a { padding: 9px 16px; border-right: 1px solid var(--line-strong); font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--text-muted); text-decoration: none; }
-  .view-tabs a:last-child { border-right: 0; }
-  .view-tabs a[aria-current='page'] { background: var(--accent); color: var(--bg); }
+  .desk :is(a, button, input, select):focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
   /* ONE row: search takes the slack, then the source picker, the order, and
      refresh. Lanes and sources live in a single <select> so the row's width no
      longer grows with `NEWS_SOURCE_DEFS` — the old two-row grid of a button per
      lane and per source was the clutter. */
-  .desk-tools { display: flex; align-items: stretch; border-bottom: 1px solid var(--line-strong); }
+  .desk-tools { display: flex; align-items: stretch; border-top: 1px solid var(--line-strong); border-bottom: 1px solid var(--line-strong); }
   .search { flex: 1; display: flex; align-items: center; gap: 9px; min-width: 0; padding: 0 12px 0 8px; border-right: 1px solid var(--line-strong); }
-  .search span, .source-pick span { font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-ghost); }
-  .search input { width: 100%; min-width: 0; padding: 11px 0; border: 0; outline: 0; background: transparent; color: var(--text-primary); font-family: var(--font-body); font-size: var(--fs-body); }
-  .source-pick { display: flex; align-items: center; gap: 9px; padding: 0 0 0 12px; border-right: 1px solid var(--line-strong); }
-  .source-pick { position: relative; }
+  .search span, .source-pick span { font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: var(--tracking-label); color: var(--text-ghost); }
+  .search input { width: 100%; min-width: 0; padding: 11px 0; border: 0; border-radius: 0; outline: 0; background: transparent; color: var(--text-primary); font-family: var(--font-body); font-size: var(--fs-body); }
+  .source-pick { position: relative; display: flex; align-items: center; gap: 9px; padding: 0 0 0 12px; border-right: 1px solid var(--line-strong); }
   .source-pick::after { content: ''; position: absolute; right: 14px; top: 50%; width: 6px; height: 6px; border-right: 1.5px solid var(--accent); border-bottom: 1.5px solid var(--accent); transform: translateY(-70%) rotate(45deg); pointer-events: none; }
   .source-pick select { align-self: stretch; padding: 0 34px 0 0; border: 0; border-radius: 0; background: transparent; appearance: none; color: var(--text-primary); font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer; }
   .source-pick select:hover { color: var(--accent); }
+  .source-pick option, .source-pick optgroup { background: var(--bg); color: var(--text-primary); }
   .sort-tabs { display: flex; align-items: stretch; border-right: 1px solid var(--line-strong); }
   .sort-tabs a, .refresh { display: flex; align-items: center; padding: 13px 15px; border-right: 1px solid var(--line-strong); color: var(--text-muted); font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap; text-decoration: none; }
   .sort-tabs a:last-child, .refresh { border-right: 0; }
   .refresh { font-size: var(--fs-body); }
-  .sort-tabs a:hover, .sort-tabs a[aria-current='page'], .refresh:hover { color: var(--accent); background: var(--accent-tint-04); }
+  .sort-tabs a:hover, .refresh:hover { color: var(--accent); }
+  /* Selected is an ink fill (decision 4), never the accent. */
+  .sort-tabs a[aria-current='page'] { background: var(--text-primary); color: var(--bg); }
   .story-list { margin: 0; padding: 0; list-style: none; }
-  .story { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: stretch; border-bottom: 1px solid var(--line-hair); transition: background var(--t-fast) var(--ease-out); }
-  .story:hover { background: var(--accent-tint-04); }
+  .story { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: stretch; border-bottom: 1px solid var(--line-hair); transition: background-color var(--t-fast) var(--ease-out); }
+  .story:hover { background: var(--surface-sunken); }
   .story-reader { display: grid; grid-template-columns: 28px 32px minmax(0, 1fr) 90px; align-items: center; gap: 12px; min-width: 0; min-height: 64px; padding: 8px; color: var(--text-primary); text-decoration: none; }
-  .story-reader:focus-visible, .story-action:focus-visible, .more-stories a:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
   .story-index { font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--text-ghost); font-variant-numeric: tabular-nums; }
   .story-source { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid currentColor; font-family: var(--font-mono); font-size: var(--fs-label-xs); font-weight: 700; color: var(--accent); }
   .story-source.source-lobsters { color: var(--accent-ink); }
@@ -447,17 +412,13 @@
   .story-actions { display: grid; grid-template-columns: 1fr; align-content: center; gap: 4px; padding: 8px 0 8px 8px; }
   .story-action { display: flex; align-items: center; justify-content: center; gap: 7px; padding: 5px 8px; border: 1px solid transparent; background: transparent; color: var(--text-muted); font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: 0.06em; text-transform: uppercase; text-decoration: none; white-space: nowrap; }
   .story-action span { color: var(--accent); }
-  .story-action:hover { border-color: var(--accent); background: var(--accent-tint-08); color: var(--accent-ink); }
+  .story-action:hover { border-color: var(--accent); color: var(--accent); }
   .more-stories { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 20px 8px; border-bottom: 1px solid var(--line-strong); font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-ghost); }
-  .more-stories a { padding: 11px 14px; border: 1px solid var(--line-strong); color: var(--accent-ink); text-decoration: none; }
-  .more-stories a:hover { border-color: var(--accent); background: var(--accent-tint-08); }
+  .more-stories a { padding: 11px 14px; border: 1px solid var(--line-strong); color: var(--text-primary); text-decoration: none; }
+  .more-stories a:hover { border-color: var(--accent); color: var(--accent); }
   .more-stories.complete { display: block; margin: 0; }
-  .empty { padding: 54px 12px; border-bottom: 1px solid var(--line-strong); font-size: var(--fs-body); color: var(--text-muted); }
-  @media (max-width: 1200px) {
-    .desk-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  }
+  .desk .empty { padding: 40px 8px; border-bottom: 1px solid var(--line-strong); }
   @media (max-width: 780px) {
-    .lede-inner { grid-template-columns: 1fr; gap: 24px; }
     .story { grid-template-columns: 1fr; }
     .story-reader { grid-template-columns: 32px 34px minmax(0, 1fr); gap: 10px; padding: 11px 4px 7px; }
     .story-signal { grid-column: 3; display: flex; gap: 14px; }
@@ -476,23 +437,7 @@
     .sort-tabs { order: 4; border-right: 0; }
     .sort-tabs a { padding-inline: 11px; }
   }
-  /* The title and the five feed tabs stop sharing a line at 620, not 520, and
-     the deciding word is FAVOURITES. Every other heading here is two or three
-     words and wraps, so its min-content is one short word — but FAVOURITES is a
-     single unbreakable 225px token at the 2rem floor, and beside a 322px tab
-     strip that needs 571px of band. Between 521 and 603 it did not have it, so
-     the tabs hung up to 71px off the right of a page that clips. */
-  @media (max-width: 620px) {
-    .desk-head { align-items: stretch; flex-direction: column; gap: 16px; }
-    .view-tabs a { flex: 1; padding-inline: 10px; text-align: center; }
-  }
   @media (max-width: 520px) {
-    .news-frame :global(.hs-kicker), .news-frame :global(.hs-head-right) { display: none; }
-    h1 { font-size: clamp(2.5rem, 10vw, 3.25rem); }
-    .standfirst { font-size: var(--fs-body); }
-    .desk-summary small { display: none; }
-    .desk-summary dd { margin-top: 6px; }
-    .desk { padding-top: 24px; }
     .story-reader { grid-template-columns: 30px minmax(0, 1fr); }
     .story-index { display: none; }
     .story-main { grid-column: 2; }

@@ -38,13 +38,11 @@
 </script>
 
 <div class="scope">
-  <span class="fld-label">Where to look</span>
-  <div class="modes" role="radiogroup" aria-label="Scope mode">
+  <span class="field-label">Where to look</span>
+  <div class="seg modes" role="radiogroup" aria-label="Scope mode">
     {#each MODES as m (m.value)}
       <button
         type="button"
-        class="mode"
-        class:on={scope.mode === m.value}
         role="radio"
         aria-checked={scope.mode === m.value}
         onclick={() => (scope.mode = m.value)}
@@ -55,9 +53,10 @@
 
   {#if needsDomains}
     <label class="fld">
-      <span class="fld-label">Domains — one per line</span>
+      <span class="field-label">Domains — one per line</span>
       <textarea
         bind:value={scope.includeDomains}
+        class="text-input area"
         rows="2"
         placeholder="gov.uk&#10;ons.gov.uk"
       ></textarea>
@@ -67,40 +66,36 @@
   <details class="more">
     <summary>More filters</summary>
     <label class="fld">
-      <span class="fld-label">Never use these domains</span>
-      <textarea bind:value={scope.excludeDomains} rows="2" placeholder="facebook.com"></textarea>
+      <span class="field-label">Never use these domains</span>
+      <textarea class="text-input area" bind:value={scope.excludeDomains} rows="2" placeholder="facebook.com"></textarea>
     </label>
     <label class="fld">
-      <span class="fld-label">Start from these pages</span>
+      <span class="field-label">Start from these pages</span>
       <textarea
+        class="text-input area"
         bind:value={scope.seedUrls}
         rows="2"
         placeholder="https://example.gov.uk/report"
       ></textarea>
     </label>
     <label class="fld">
-      <span class="fld-label">Only material from the last N days</span>
-      <input type="number" min="1" bind:value={scope.recencyDays} placeholder="e.g. 30" />
+      <span class="field-label">Only material from the last N days</span>
+      <input class="text-input" type="number" min="1" bind:value={scope.recencyDays} placeholder="e.g. 30" />
     </label>
   </details>
 </div>
 
 <style>
-  .scope { display: grid; gap: 0.5rem; }
-  .fld-label { display: block; font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: 0.14em; color: var(--text-muted); margin-bottom: 0.3rem; }
-  .modes { display: inline-flex; border: 1.5px solid rgba(26, 16, 8, 0.18); width: fit-content; }
-  .mode {
-    font-family: var(--font-mono); font-size: var(--fs-label); text-transform: uppercase; letter-spacing: 0.1em;
-    padding: 0.4rem 0.9rem; background: var(--bg); color: var(--text-muted); border: none; cursor: pointer;
-  }
-  .mode + .mode { border-left: 1.5px solid rgba(26, 16, 8, 0.18); }
-  .mode.on { background: var(--accent); color: #fff; }
-  .hint { margin: 0; font-size: 0.8rem; line-height: 1.4; color: var(--text-secondary); }
+  /* Design-system vocabulary (`.seg`, `.text-input`, `.field-label`) from the
+     host page's `.sr-page`; only the layout and the radio state are local. */
+  .scope { display: grid; gap: 8px; }
+  .field-label { margin-bottom: 6px; }
+  .modes { width: fit-content; }
+  /* `.seg` lights aria-pressed; these are radios, so they say aria-checked. */
+  .modes button[aria-checked='true'] { background: var(--text-primary); color: var(--bg); }
+  .hint { margin: 0; font-size: var(--fs-label); line-height: 1.4; color: var(--text-secondary); }
   .fld { display: block; }
-  textarea, input[type='number'] {
-    width: 100%; font-family: var(--font-body); font-size: 1rem; padding: 0.45rem 0.6rem;
-    background: var(--bg); border: 1px solid rgba(26, 16, 8, 0.18); color: var(--text-primary); resize: vertical;
-  }
-  .more summary { font-family: var(--font-mono); font-size: var(--fs-label); text-transform: uppercase; letter-spacing: 0.1em; color: var(--accent); cursor: pointer; padding: 0.3rem 0; }
-  .more > .fld { margin-top: 0.5rem; }
+  .fld .text-input { width: 100%; }
+  .more summary { font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: var(--tracking-label); color: var(--accent-ink); cursor: pointer; padding: 4px 0; }
+  .more > .fld { margin-top: 8px; }
 </style>

@@ -168,7 +168,7 @@
 <style>
   .rs-empty {
     color: var(--text-muted);
-    max-width: 70ch;
+
   }
   .rs-axis,
   .rs-row {

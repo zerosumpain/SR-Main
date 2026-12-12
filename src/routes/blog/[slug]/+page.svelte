@@ -1,5 +1,5 @@
 <script lang="ts">
-  import PageHeader from '$lib/components/PageHeader.svelte';
+  import PageFrame from '$lib/components/sr/PageFrame.svelte';
   import PostSheet from '$lib/components/blog/PostSheet.svelte';
   import ReadingProgress from '$lib/components/blog/ReadingProgress.svelte';
   import ReadingBeacon from '$lib/components/blog/ReadingBeacon.svelte';
@@ -31,15 +31,18 @@
   <meta name="twitter:description" content={data.post.excerpt} />
 </svelte:head>
 
-<PageHeader title="WRITING" titleHref="/blog" />
-
+<!-- A Report (decision 1) whose one band is the post: the frame, site bar and
+     footer are the system's; the sheet inside is the notes-paper dialect
+     (decision 8), whose inks are scoped by `.np-paper` INSIDE the frame so
+     they resolve against the site theme. -->
+<PageFrame type="report" path="/blog/{data.post.slug}" footer={['strangeramblings.com/blog · journal', 'Written by hand']}>
 <ReadingProgress title={data.post.title} target={articleEl} />
 
 <!-- The author reading their own post is not a reader. -->
 <ReadingBeacon slug={data.post.slug} {articleEl} enabled={!data.owner} />
 
 <!-- The desk the page lies on; the ink bar above tears onto it. -->
-<main class="np-desk np-tear pp-desk">
+<div class="np-paper np-desk pp-desk">
   <PostSheet
     post={data.post}
     readingTime={data.readingTime}
@@ -66,9 +69,5 @@
       <a href="/blog" class="pp-turn">← Back to writing</a>
     {/snippet}
   </PostSheet>
-</main>
-
-<footer class="pp-page-foot">
-  <a href="/" class="nav-link">← Home</a>
-  <a href="/admin" class="nav-link">Admin</a>
-</footer>
+</div>
+</PageFrame>

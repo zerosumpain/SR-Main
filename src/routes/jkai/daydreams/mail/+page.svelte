@@ -4,7 +4,7 @@
   // daydream made of it, and how far the reading has got. The messages
   // themselves are never shown here; each row links out to the original.
   import { enhance } from '$app/forms';
-  import SectionHead from '$lib/components/jkai/daydream/hub/SectionHead.svelte';
+  import SectionHead from '$lib/components/sr/SectionHead.svelte';
   import StatDeck from '$lib/components/jkai/daydream/hub/StatDeck.svelte';
   import LoadErrorCard from '$lib/components/jkai/daydream/hub/LoadErrorCard.svelte';
   import type { DeckTile } from '$lib/components/jkai/daydream/hub/types';
@@ -83,6 +83,7 @@
   <section class="band">
     <div class="inner">
       <SectionHead
+        strapCh={44}
         kicker="A / Money"
         title={['What the mail', 'says you spend']}
         strap="The first figure on each bill, receipt, renewal and subscription notice since {monthName(ins.window.from)}. A reading of your mail, not a reconciled account: a bill and its receipt both count."
@@ -121,6 +122,7 @@
   <section class="band">
     <div class="inner">
       <SectionHead
+        strapCh={44}
         kicker="B / Recurring"
         title={['What you are', 'signed up to']}
         strap="Senders that billed in three or more months of the last twelve, with what the year came to."
@@ -149,6 +151,7 @@
   <section class="band">
     <div class="inner">
       <SectionHead
+        strapCh={44}
         kicker="C / What moved"
         title={['Prices and', 'terms that changed']}
         strap="Every change a message announced, and every sender whose latest month ran more than a tenth above the months before it."
@@ -187,6 +190,7 @@
   <section class="band">
     <div class="inner">
       <SectionHead
+        strapCh={44}
         kicker="D / Coming up"
         title={['The next', 'ninety days']}
         strap="Payments, renewals, expiries, deliveries and dated events found in your mail, calendar and documents."
@@ -214,6 +218,7 @@
   <section class="band">
     <div class="inner">
       <SectionHead
+        strapCh={44}
         kicker="E / Waiting"
         title={['Who is waiting', 'on whom']}
         strap="Asks from the last sixty days, longest wait first. An ask stays here until it ages out: the reader does not yet know you replied."
@@ -244,6 +249,7 @@
   <section class="band">
     <div class="inner">
       <SectionHead
+        strapCh={44}
         kicker="F / Noise"
         title={['Mail that never', 'asks anything']}
         strap="Senders with six or more messages in ninety days and nothing to do in any of them. Candidates to unsubscribe from."
@@ -266,6 +272,7 @@
   <section class="band">
     <div class="inner">
       <SectionHead
+        strapCh={44}
         kicker="A / What your mail says"
         title={['The mail', 'room']}
         strap="Every thread, calendar entry and document of yours is read once and kept as facts: what it is, what it costs, what it wants and by when. Daydream thinks over those facts, never the messages. Only what cannot wait reaches your phone; the rest is here."
@@ -303,6 +310,7 @@
   <section class="band">
     <div class="inner">
       <SectionHead
+        strapCh={44}
         kicker="B / Needs something from you"
         title={['To do,', 'soonest first']}
         strap="Anything a message asked of you, with its date where it gave one. Past dates stay for a fortnight."
@@ -333,6 +341,7 @@
   <section class="band">
     <div class="inner">
       <SectionHead
+        strapCh={44}
         kicker="C / What daydream made of it"
         title={['Notes from', 'the backlog']}
         strap="The last thirty days. A note that could not wait went to your Inbox as well; the others are only here and in Sunday's digest."
@@ -360,6 +369,7 @@
   <section class="band">
     <div class="inner">
       <SectionHead
+        strapCh={44}
         kicker="D / Lately"
         title={['Read,', 'newest first']}
         strap="The forty most recent things read, marketing left out."
