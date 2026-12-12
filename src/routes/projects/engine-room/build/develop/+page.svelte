@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Layout from '$lib/components/sr/Layout.svelte';
   // Develop — a delivery's stages, its release policies and the unattended limits. The stage
   // list is the DeliveryStage type itself: DELIVERY_COPY is checked against it, so a stage
   // the builder grows appears here or the type check fails.
@@ -37,16 +38,16 @@
   const live = $derived(data.live.build?.commissions ?? null);
   let source = $state<CommissionSource>('chat');
 </script>
-
 <svelte:head><title>Develop — Build — The Engine Room</title></svelte:head>
-
+<Layout>
+{#snippet head()}
 <LeafHead part="build" title="Develop" line={C.develop.line.eng} lineEli5={C.develop.line.plain}>
   {#snippet art()}
     <p class="hint">{t(DEVELOP_COPY.line)}</p>
     <AssemblyLine {stations} />
   {/snippet}
 </LeafHead>
-
+{/snippet}
 <Band surface="deep" part="build">
   <Masthead kicker="Before anything is built" lines={['Which lane', 'does it *belong* in?']} strap={t(DEVELOP_COPY.lanes)} />
   <div class="sorter" {@attach shown()}>
@@ -134,6 +135,7 @@
 </Band>
 
 <PageFoot />
+</Layout>
 
 <style>
   .hint { margin: 0 0 18px; font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: 0.06em; color: var(--fg-3); }

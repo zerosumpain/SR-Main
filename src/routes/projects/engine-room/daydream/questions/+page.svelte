@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Layout from '$lib/components/sr/Layout.svelte';
   // Questions — the channel × outcome schedule the think loop rotates through. The clock, the
   // grid, the skip reasons and the upcoming slots are all read from the feature's own module
   // (daydream/think/questions.ts) by the layout load; nothing here is a copy.
@@ -37,15 +38,15 @@
 
   const privateChannels = $derived(f.channels.filter((c) => c.id !== 'research').map((c) => c.label));
 </script>
-
 <svelte:head><title>Questions — Daydream — The Engine Room</title></svelte:head>
-
+<Layout>
+{#snippet head()}
 <LeafHead part="daydream" title="Questions" line={C.questions.line.eng} lineEli5={C.questions.line.plain}>
   {#snippet art()}
     <ThoughtClock upcoming={f.upcoming} {channelLabel} {outcomeLabel} cadence={f.cadenceMinutes} activeHours={f.activeHours} />
   {/snippet}
 </LeafHead>
-
+{/snippet}
 <Band surface="ink" part="daydream" pad="normal" label="The rhythm">
   <div class="rhythm">
     <div class="r-words">
@@ -158,6 +159,7 @@
 </Band>
 
 <PageFoot />
+</Layout>
 
 <style>
   .rhythm { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(28px, 5vw, 80px); align-items: center; }

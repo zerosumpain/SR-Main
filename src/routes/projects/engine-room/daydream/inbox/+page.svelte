@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Layout from '$lib/components/sr/Layout.svelte';
   // Inbox — the stages every note moves through, the double-check state machine, the steps a
   // note can carry out, and what a double-check can conclude. Stage names and the plain line
   // for each are the feature's own (STAGE_LABEL and STAGE_EXPLAIN); the lists of states, kinds
@@ -54,13 +55,13 @@
   const SHELF_ORDER: ShelfBasis[] = ['stated', 'date', 'age'];
   const SHELF_HEAD: Record<ShelfBasis, string> = { stated: 'Its own estimate', date: 'A date it names', age: 'Its age' };
 </script>
-
 <svelte:head><title>Inbox — Daydream — The Engine Room</title></svelte:head>
-
+<Layout>
+{#snippet head()}
 <LeafHead part="daydream" title="Inbox" line={C.inbox.line.eng} lineEli5={C.inbox.line.plain}>
   {#snippet art()}<NoteJourney {stages} />{/snippet}
 </LeafHead>
-
+{/snippet}
 <Band surface="ink" part="daydream" label="The double-check">
   <div class="split">
     <header>
@@ -245,6 +246,7 @@
 </Band>
 
 <PageFoot />
+</Layout>
 
 <style>
   .split { display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); gap: clamp(28px, 5vw, 80px); align-items: center; }

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Layout from '$lib/components/sr/Layout.svelte';
   // Backlog — one intake, the work stages, and the nightly run that works through it. Every
   // stage, phase, cap and schedule is read from the feature (selfimprove/board.ts,
   // selfimprove/types.ts, the heartbeat registry) by the layout load.
@@ -42,15 +43,15 @@
   const waits = $derived(f.commissions.neverAutobuild.map((s) => ({ id: s, label: NEVER_AUTOBUILD_COPY[s] ?? SOURCE_COPY[s as IdeaSource] ?? s })));
   const acts = $derived(f.activities.map((a) => ({ ...a, what: ACTIVITY_COPY[a.name] })));
 </script>
-
 <svelte:head><title>Backlog — Build — The Engine Room</title></svelte:head>
-
+<Layout>
+{#snippet head()}
 <LeafHead part="build" title="Backlog" line={C.backlog.line.eng} lineEli5={C.backlog.line.plain}>
   {#snippet art()}
     <IdeaRivers {sources} note={() => t(BACKLOG_COPY.rivers)} />
   {/snippet}
 </LeafHead>
-
+{/snippet}
 <Band surface="deep" part="build">
   <Masthead kicker="The board" lines={['What happens', 'to an *idea*']} strap={t(BACKLOG_COPY.board)} />
   <Steps items={f.workStages.map((s) => ({ id: s.id, label: s.label }))} selected={stage} onselect={(id) => (stage = id)} />
@@ -96,6 +97,7 @@
 </Band>
 
 <PageFoot />
+</Layout>
 
 <style>
   .explain { margin: 22px 0 0; font-size: clamp(17px, 1.4vw, 20px); line-height: 1.55; color: var(--fg-2); }

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Layout from '$lib/components/sr/Layout.svelte';
   // Build hub. The part's claim beside the crane, then the live board on ink: how many
   // features have been asked for, how many shipped, how many lessons it keeps, and every
   // delivery by the lane it has reached. Counts only, from live.server.ts.
@@ -19,9 +20,8 @@
     (Object.keys(LANE_COPY) as DevelopmentLane[]).map((id) => ({ label: LANE_COPY[id], value: b?.lanes[id] ?? 0 })),
   );
 </script>
-
 <svelte:head><title>Build — The Engine Room</title></svelte:head>
-
+<Layout>
 <PartHub part="build">
   {#snippet art()}<BuildEmblem />{/snippet}
   <Masthead kicker="Live" lines={['Everything', 'it’s been *asked*', 'to build']} strap={eli ? BUILD_HUB_COPY.live.plain : BUILD_HUB_COPY.live.eng} />
@@ -37,6 +37,7 @@
   {/if}
 </PartHub>
 <PageFoot />
+</Layout>
 
 <style>
   .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 18px 28px; }

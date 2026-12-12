@@ -1,6 +1,6 @@
 {
  "$comment": "Written by scripts/check-design-system.mjs --update / --report. Read by /admin/estate/design-system.",
- "generatedAt": "2026-12-12T22:00:43.958Z",
+ "generatedAt": "2026-12-12T22:06:09.639Z",
  "total": 1388,
  "byCategory": {
   "colour": 799,
@@ -2738,7 +2738,7 @@
    "route": "/projects/engine-room",
    "file": "src/routes/projects/engine-room/+page.svelte",
    "frame": null,
-   "onLayout": false,
+   "onLayout": true,
    "layout": null,
    "grid": 5,
    "offSystem": 6
@@ -2747,7 +2747,7 @@
    "route": "/projects/engine-room/app",
    "file": "src/routes/projects/engine-room/app/+page.svelte",
    "frame": null,
-   "onLayout": false,
+   "onLayout": true,
    "layout": null,
    "grid": 2,
    "offSystem": 2
@@ -2756,7 +2756,7 @@
    "route": "/projects/engine-room/app/api",
    "file": "src/routes/projects/engine-room/app/api/+page.svelte",
    "frame": null,
-   "onLayout": false,
+   "onLayout": true,
    "layout": null,
    "grid": 5,
    "offSystem": 5
@@ -2765,7 +2765,7 @@
    "route": "/projects/engine-room/app/privacy",
    "file": "src/routes/projects/engine-room/app/privacy/+page.svelte",
    "frame": null,
-   "onLayout": false,
+   "onLayout": true,
    "layout": null,
    "grid": 3,
    "offSystem": 3
@@ -2774,7 +2774,7 @@
    "route": "/projects/engine-room/app/surfaces",
    "file": "src/routes/projects/engine-room/app/surfaces/+page.svelte",
    "frame": null,
-   "onLayout": false,
+   "onLayout": true,
    "layout": null,
    "grid": 4,
    "offSystem": 4
@@ -2783,7 +2783,7 @@
    "route": "/projects/engine-room/build",
    "file": "src/routes/projects/engine-room/build/+page.svelte",
    "frame": null,
-   "onLayout": false,
+   "onLayout": true,
    "layout": null,
    "grid": 1,
    "offSystem": 1
@@ -2792,7 +2792,7 @@
    "route": "/projects/engine-room/build/backlog",
    "file": "src/routes/projects/engine-room/build/backlog/+page.svelte",
    "frame": null,
-   "onLayout": false,
+   "onLayout": true,
    "layout": null,
    "grid": 2,
    "offSystem": 2
@@ -2801,7 +2801,7 @@
    "route": "/projects/engine-room/build/codegraph",
    "file": "src/routes/projects/engine-room/build/codegraph/+page.svelte",
    "frame": null,
-   "onLayout": false,
+   "onLayout": true,
    "layout": null,
    "grid": 2,
    "offSystem": 2
@@ -2810,7 +2810,7 @@
    "route": "/projects/engine-room/build/develop",
    "file": "src/routes/projects/engine-room/build/develop/+page.svelte",
    "frame": null,
-   "onLayout": false,
+   "onLayout": true,
    "layout": null,
    "grid": 5,
    "offSystem": 5
@@ -2819,7 +2819,7 @@
    "route": "/projects/engine-room/build/verify",
    "file": "src/routes/projects/engine-room/build/verify/+page.svelte",
    "frame": null,
-   "onLayout": false,
+   "onLayout": true,
    "layout": null,
    "grid": 3,
    "offSystem": 3
@@ -2828,7 +2828,7 @@
    "route": "/projects/engine-room/daydream",
    "file": "src/routes/projects/engine-room/daydream/+page.svelte",
    "frame": null,
-   "onLayout": false,
+   "onLayout": true,
    "layout": null,
    "grid": 2,
    "offSystem": 2
@@ -2837,7 +2837,7 @@
    "route": "/projects/engine-room/daydream/impact",
    "file": "src/routes/projects/engine-room/daydream/impact/+page.svelte",
    "frame": null,
-   "onLayout": false,
+   "onLayout": true,
    "layout": null,
    "grid": 3,
    "offSystem": 3
@@ -2846,7 +2846,7 @@
    "route": "/projects/engine-room/daydream/inbox",
    "file": "src/routes/projects/engine-room/daydream/inbox/+page.svelte",
    "frame": null,
-   "onLayout": false,
+   "onLayout": true,
    "layout": null,
    "grid": 6,
    "offSystem": 6
@@ -2855,7 +2855,7 @@
    "route": "/projects/engine-room/daydream/questions",
    "file": "src/routes/projects/engine-room/daydream/questions/+page.svelte",
    "frame": null,
-   "onLayout": false,
+   "onLayout": true,
    "layout": null,
    "grid": 6,
    "offSystem": 7

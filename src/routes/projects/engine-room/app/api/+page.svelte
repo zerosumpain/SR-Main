@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Layout from '$lib/components/sr/Layout.svelte';
   // Native API — the app's doorway into the site. Every endpoint is listed from the route
   // ledger (lib/routes.ts) joined to the build-time route manifest, so the list is what the
   // deployed build serves, and a new native route without a ledger entry fails the drift
@@ -44,11 +45,11 @@
   const area = $derived(picked ?? areas[0]?.area ?? null);
   const areaRoutes = $derived(native.filter((r) => areaOf(r.path) === area));
 </script>
-
 <svelte:head><title>Native API — App — The Engine Room</title></svelte:head>
-
+<Layout>
+{#snippet head()}
 <LeafHead part="app" title="Native API" line={C.api.line.eng} lineEli5={C.api.line.plain} />
-
+{/snippet}
 <!-- 1 · the door -->
 <Band surface="deep" part="app" label="One doorway">
   <Instrument kicker="The one way in" title="Who gets through the door?" bare
@@ -157,6 +158,7 @@
 </Band>
 
 <PageFoot />
+</Layout>
 
 <style>
   .door-wrap { max-width: var(--page-max); margin: 8px auto 0; }

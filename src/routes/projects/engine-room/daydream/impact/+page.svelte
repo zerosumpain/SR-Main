@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Layout from '$lib/components/sr/Layout.svelte';
   // Impact — the live score. The share of rated notes I called useful, my verdicts week by
   // week, the funnel from spotted to done, and the caps that keep the loop small. Counts come
   // from the feature's own loadImpact(), trimmed in live.server.ts to totals; the caps are
@@ -29,9 +30,9 @@
     { label: 'Result', sub: 'it came to something', value: d?.funnel.result ?? null },
   ]);
 </script>
-
 <svelte:head><title>Impact — Daydream — The Engine Room</title></svelte:head>
-
+<Layout>
+{#snippet head()}
 <LeafHead part="daydream" title="Impact" line={C.impact.line.eng} lineEli5={C.impact.line.plain}>
   {#snippet art()}
     <div class="score">
@@ -47,7 +48,7 @@
     </div>
   {/snippet}
 </LeafHead>
-
+{/snippet}
 <Band surface="ink" part="daydream" label="Verdicts by week">
   <header class="head">
     <span class="er-kicker">Live · week by week</span>
@@ -89,6 +90,7 @@
 </Band>
 
 <PageFoot />
+</Layout>
 
 <style>
   .score { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: clamp(24px, 5vw, 80px); align-items: center; }

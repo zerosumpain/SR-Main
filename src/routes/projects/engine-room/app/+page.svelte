@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Layout from '$lib/components/sr/Layout.svelte';
   // The App hub. The hero shows the whole idea in one drawing: devices, one doorway, the site.
   // The ink band counts what the app is made of, read from its own project files and the
   // site's route list, and lays out its targets as the pieces Apple ships.
@@ -21,9 +22,8 @@
   const kindOf = (t: (typeof APP.targets)[number]) =>
     t.type === 'application' ? `the ${PLATFORM[t.platform] ?? t.platform} app` : `${PLATFORM[t.platform] ?? t.platform} widgets and live updates`;
 </script>
-
 <svelte:head><title>App — The Engine Room</title></svelte:head>
-
+<Layout>
 <PartHub part="app">
   {#snippet art()}<AppEmblem {phones} {watches} />{/snippet}
 
@@ -58,6 +58,7 @@
   </div>
 </PartHub>
 <PageFoot />
+</Layout>
 
 <style>
   .l-head { margin-bottom: clamp(24px, 3vw, 40px); }

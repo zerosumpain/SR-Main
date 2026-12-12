@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Layout from '$lib/components/sr/Layout.svelte';
   // Permissions — what the app asks the phone for, generated from the Info.plist usage keys
   // and the entitlements file via app-manifest.json. Keys only, never the wording or values.
   // The hero lets a visitor answer each prompt as the phone would show it; below, every
@@ -28,11 +29,11 @@
   const perms = APP.permissions.map((k) => ({ key: k, name: ASKS_FOR[k] ?? `to use ${words(k).toLowerCase()}`, why: PERMISSION_COPY[k] ?? 'do its job', group: groupOf(k) }));
   const groups = [...new Set(perms.map((p) => p.group))].map((g) => ({ g, items: perms.filter((p) => p.group === g) }));
 </script>
-
 <svelte:head><title>Permissions — App — The Engine Room</title></svelte:head>
-
+<Layout>
+{#snippet head()}
 <LeafHead part="app" title="Permissions" line={C.privacy.line.eng} lineEli5={C.privacy.line.plain} />
-
+{/snippet}
 <Band surface="deep" part="app" label="Try the prompts">
   <div class="try">
     <div class="t-words">
@@ -85,6 +86,7 @@
 </Band>
 
 <PageFoot />
+</Layout>
 
 <style>
   .try { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: clamp(28px, 5vw, 80px); align-items: center; }

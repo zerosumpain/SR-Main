@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Layout from '$lib/components/sr/Layout.svelte';
   // The overview. Five bands, in the order a stranger needs them:
   //   1. what this is, in one breath, beside the machine itself (three meshing gears);
   //   2. live proof that it runs, as three counters;
@@ -48,12 +49,12 @@
     { k: 'App source', v: 'tabs, widgets and permissions', how: 'read from its Swift' },
   ]);
 </script>
-
 <svelte:head>
   <title>The Engine Room — Daydream, Build and the App</title>
   <meta name="description" content="A website that thinks about my life while I'm busy, builds the ideas I say yes to, and lives in my pocket. How the three unusual parts of strangeramblings.com work, with every figure read from the running code." />
 </svelte:head>
-
+<Layout>
+{#snippet head()}
 <!-- 1 · hero -->
 <Band surface="ink" pad="hero" label="The Engine Room">
   <div class="hero">
@@ -86,7 +87,7 @@
     {/each}
   </ul>
 </Band>
-
+{/snippet}
 <!-- 2 · the story -->
 <Band surface="paper" id="story" label="How a thought becomes a feature">
   <header class="s-head">
@@ -144,6 +145,7 @@
     </div>
   </div>
 </Band>
+</Layout>
 
 <style>
   /* hero */

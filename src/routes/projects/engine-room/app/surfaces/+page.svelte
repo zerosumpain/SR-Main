@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Layout from '$lib/components/sr/Layout.svelte';
   // Surfaces — everywhere the app shows up, generated from app-manifest.json (which
   // scripts/sync-app-manifest.mjs writes from the app's Swift source). The drawn phone and
   // watch change with the place picked, and the list beside them is the manifest's own.
@@ -41,11 +42,11 @@
   // A drawn tile per game: a small pattern seeded from its position, so each looks its own.
   const glyph = (i: number) => i % 5;
 </script>
-
 <svelte:head><title>Surfaces — App — The Engine Room</title></svelte:head>
-
+<Layout>
+{#snippet head()}
 <LeafHead part="app" title="Surfaces" line={C.surfaces.line.eng} lineEli5={C.surfaces.line.plain} />
-
+{/snippet}
 <Band surface="deep" part="app" label="Where it lives">
   <div class="stage-wrap">
     <div class="stage" {@attach reveal({ y: 40, duration: 1.1 })}>
@@ -106,6 +107,7 @@
 </Band>
 
 <PageFoot />
+</Layout>
 
 <style>
   .stage-wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(24px, 4vw, 64px); align-items: start; }

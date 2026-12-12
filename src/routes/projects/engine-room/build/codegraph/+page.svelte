@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Layout from '$lib/components/sr/Layout.svelte';
   // Codegraph — the build's memory. Edge kinds, verdict weights and query caps are read from
   // src/lib/codegraph by the layout load; the lesson count is live.
   //
@@ -24,11 +25,11 @@
   let edge = $state<string | null>(null);
   const share = $derived(g.maxBudget > 0 ? g.defaultBudget / g.maxBudget : 0);
 </script>
-
 <svelte:head><title>Codegraph — Build — The Engine Room</title></svelte:head>
-
+<Layout>
+{#snippet head()}
 <LeafHead part="build" title="Codegraph" line={C.codegraph.line.eng} lineEli5={C.codegraph.line.plain} />
-
+{/snippet}
 <Band surface="ink" part="build">
   <div class="stats">
     <Stat value={lessons} label="lessons it can hand the next build right now" lead />
@@ -68,6 +69,7 @@
 </Band>
 
 <PageFoot />
+</Layout>
 
 <style>
   .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 18px 24px; }

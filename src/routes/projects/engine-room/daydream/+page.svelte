@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Layout from '$lib/components/sr/Layout.svelte';
   // Daydream — the part's hub. The dreaming clock beside the claim, the live funnel on ink,
   // then the three chapters as questions.
   import PartHub from '../components/PartHub.svelte';
@@ -21,9 +22,8 @@
     { label: 'Result', sub: 'it came to something', value: d?.funnel.result ?? null },
   ]);
 </script>
-
 <svelte:head><title>Daydream — The Engine Room</title></svelte:head>
-
+<Layout>
 <PartHub part="daydream">
   {#snippet art()}<DreamEmblem cadence={f.cadenceMinutes} activeHours={f.activeHours} />{/snippet}
 
@@ -41,6 +41,7 @@
   </div>
 </PartHub>
 <PageFoot />
+</Layout>
 
 <style>
   .live { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: clamp(28px, 5vw, 80px); align-items: center; }
