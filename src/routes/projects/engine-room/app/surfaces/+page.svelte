@@ -48,7 +48,7 @@
 <LeafHead part="app" title="Surfaces" line={C.surfaces.line.eng} lineEli5={C.surfaces.line.plain} />
 {/snippet}
 <Band surface="deep" part="app" label="Where it lives">
-  <div class="stage-wrap">
+  <div class="stage-wrap sr-grid" data-kind="cols">
     <div class="stage" {@attach reveal({ y: 40, duration: 1.1 })}>
       <DeviceStage {place} onpick={(p) => (place = p)} tabs={APP.tabs.length}
         homeWidgets={APP.widgets.filter((w) => w.surface === 'home-screen').length}
@@ -58,7 +58,7 @@
     <div class="panel">
       <span class="er-kicker">Where it lives · {total} things in {PLACES.length} places</span>
       <h2 class="er-display p-title">Pick a place</h2>
-      <div class="places" role="tablist" aria-label="Place">
+      <div class="places sr-grid" data-kind="cols" role="tablist" aria-label="Place">
         {#each PLACES as p (p.id)}
           <button role="tab" aria-selected={place === p.id} class:on={place === p.id} onclick={() => (place = p.id)}>
             <span class="pl-lab">{p.label}</span><span class="pl-n">{p.rows.length}</span>
@@ -84,7 +84,7 @@
     <h2 class="er-display g-title"><Counter value={APP.games.length} /> games<br />against the family</h2>
     <p class="er-lede g-lede">Quick head-to-heads the household can start from the Games tab. A game room lives on the site for as long as the game does, and everyone’s phone watches the same room.</p>
   </div>
-  <ul class="games" {@attach cascade(':scope > li', { gap: 0.05 })}>
+  <ul class="games sr-grid" data-kind="tiles" {@attach cascade(':scope > li', { gap: 0.05 })}>
     {#each APP.games as g, i (g.id)}
       <li style="--r:{(i % 3) - 1}deg">
         <svg viewBox="0 0 60 60" aria-hidden="true" class="gl">
@@ -110,10 +110,10 @@
 </Layout>
 
 <style>
-  .stage-wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(24px, 4vw, 64px); align-items: start; }
+  .stage-wrap { display: grid; --cols: 2; gap: clamp(24px, 4vw, 64px); align-items: start; }
   .stage { position: sticky; top: calc(var(--topH, 0px) + 20px); max-width: 600px; }
   .p-title { font-size: clamp(32px, 4vw, 56px); margin-bottom: 22px; }
-  .places { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-bottom: 24px; }
+  .places { display: grid; --cols: 2; gap: 6px; margin-bottom: 24px; }
   .places button { display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: left; cursor: pointer;
     padding: 12px 14px; background: var(--er-paper-hi); border: 1px solid var(--rule); border-radius: 0;
     font-family: var(--font-body); font-size: var(--fs-nav); color: var(--fg); transition: background 0.25s, border-color 0.25s, color 0.25s; }
@@ -129,18 +129,18 @@
   .rows b { font-weight: 600; text-transform: capitalize; color: var(--fg); }
   .rows span { color: var(--fg-2); line-height: 1.5; }
   @media (max-width: 900px) {
-    .stage-wrap { grid-template-columns: minmax(0, 1fr); }
+    .stage-wrap { grid-template-columns: minmax(0, 1fr); --cols: 1; }
     .stage { position: relative; top: 0; max-width: 460px; margin: 0 auto; }
   }
   @media (max-width: 480px) {
-    .places { grid-template-columns: minmax(0, 1fr); }
+    .places { grid-template-columns: minmax(0, 1fr); --cols: 1; }
     .rows li { grid-template-columns: minmax(0, 1fr); }
   }
 
   .g-head { margin-bottom: clamp(28px, 4vw, 48px); }
   .g-title { font-size: clamp(34px, 4.8vw, 72px); margin-bottom: 18px; }
   .g-title :global(.ctr) { color: var(--tone-text); }
-  .games { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
+  .games { list-style: none; margin: 0; padding: 0; display: grid; --layout-tile-min: 170px; gap: 12px; }
   .games li { display: flex; flex-direction: column; gap: 14px; padding: 18px; border: 1px solid var(--rule); background: var(--lift);
     transition: transform 0.4s var(--er-ease), border-color 0.3s; }
   .games li:hover { transform: rotate(var(--r)) translateY(-4px); border-color: var(--tone-text); }

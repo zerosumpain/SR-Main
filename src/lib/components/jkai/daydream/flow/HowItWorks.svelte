@@ -121,7 +121,7 @@
     margin: 0;
     padding: 0;
     display: grid;
-    --cols: 4;
+    --cols: 4; --cols-phone: 2;
     gap: 18px;
   }
   .step {

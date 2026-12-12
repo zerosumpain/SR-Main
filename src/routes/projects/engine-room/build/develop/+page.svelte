@@ -74,7 +74,7 @@
 
 <Band surface="paper" part="build">
   <Masthead kicker="Unattended" lines={['Autopilot', 'on a *short lead*']} strap={t(C.develop.autopilot)} />
-  <div class="rounds" {@attach cascade(':scope > span', { gap: 0.05, y: 10 })} role="img"
+  <div class="rounds sr-grid" data-kind="tiles" data-fit {@attach cascade(':scope > span', { gap: 0.05, y: 10 })} role="img"
        aria-label="{f.autopilotRounds.default} rounds by default, {f.autopilotRounds.max} at most">
     {#each Array(f.autopilotRounds.max) as _, i}<span class:def={i < f.autopilotRounds.default}>{i + 1}</span>{/each}
   </div>
@@ -149,7 +149,7 @@
   .lanes li.home { border: 2px solid var(--tone); }
   .lanes b { font-family: var(--font-display); font-weight: var(--font-display-weight); text-transform: uppercase; font-size: clamp(18px, 1.8vw, 24px); color: var(--fg); }
   .lanes span { font-size: var(--fs-label); color: var(--fg-2); line-height: 1.45; }
-  .rounds { display: grid; grid-template-columns: repeat(auto-fit, minmax(44px, 1fr)); gap: 6px; max-width: 820px; }
+  .rounds { display: grid; --layout-tile-min: 44px; gap: 6px; max-width: 820px; }
   .rounds span { aspect-ratio: 1; display: grid; place-items: center; border: 2px solid var(--rule-strong); font-family: var(--font-mono);
     font-size: var(--fs-label); color: var(--fg-3); }
   .rounds span.def { background: var(--tone); border-color: var(--tone); color: var(--bg); }

@@ -22,7 +22,7 @@
 </script>
 
 <SnPage id="rest" page={PAGES.rest} {fair}>
-  <ul class="cd" use:scenery use:snap>
+  <ul class="cd sr-grid" data-kind="cols" use:scenery use:snap>
     {#each items as it, i (it.id)}
       <li class="cd-i">
         <svg viewBox="0 0 64 50" aria-hidden="true" focusable="false"><path d={ARROWS[i].shaft} /><path d={ARROWS[i].head} /></svg>
@@ -40,7 +40,7 @@
 <style>
   .cd {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    --cols: 3;
     gap: 32px clamp(24px, 3vw, 48px);
     margin: 64px 0 0;
     padding: 0;
@@ -93,7 +93,7 @@
   }
   @media (max-width: 900px) {
     .cd {
-      grid-template-columns: minmax(0, 1fr);
+      grid-template-columns: minmax(0, 1fr); --cols: 1;
     }
   }
 </style>

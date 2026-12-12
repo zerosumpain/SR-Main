@@ -203,7 +203,7 @@
       <span class="sr-label-tight">Current picks</span>
       <span class="nm-sec-meta">site default · {shortId(siteDefaultModelId)}</span>
     </div>
-    <div class="picks">
+    <div class="picks sr-grid" data-kind="tiles" data-fit>
       {#each profiles as p (p.id)}
         {@const a = assignments[p.id]}
         {@const pin = overrides[p.id]}
@@ -379,7 +379,7 @@
   .mr-toggle[data-on='true'] { background: var(--text-primary); border-color: var(--text-primary); }
   .mr-toggle[data-on='true']::after { transform: translateX(18px); background: var(--bg); }
 
-  .picks { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+  .picks { display: grid; --layout-tile-min: 220px; gap: 12px; }
   .pick-card { border: 1px solid var(--card-border); border-radius: 0; padding: 12px 14px; background: var(--card-bg); }
   .pick-card.is-pinned { border-color: color-mix(in srgb, var(--accent) 50%, var(--card-border)); }
   .pick-pin {

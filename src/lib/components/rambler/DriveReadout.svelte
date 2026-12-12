@@ -21,7 +21,7 @@
   });
 </script>
 
-<div class="readout">
+<div class="readout sr-grid" data-kind="cols">
   <div class="col">
     <h3>Drives</h3>
     {#each ORDER as k (k)}
@@ -51,12 +51,12 @@
 <style>
   .readout {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    --cols: 2;
     gap: 1.5rem;
   }
   @media (max-width: 640px) {
     .readout {
-      grid-template-columns: 1fr;
+      grid-template-columns: 1fr; --cols: 1;
     }
   }
   .col {

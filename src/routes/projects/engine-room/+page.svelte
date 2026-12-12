@@ -78,7 +78,7 @@
     </div>
   </div>
 
-  <ul class="figures" {@attach cascade()}>
+  <ul class="figures sr-grid" data-kind="cols" {@attach cascade()}>
     {#each figures as x (x.part)}
       <li data-part={x.part}>
         <b class="fg-n"><Counter value={x.value} /></b>
@@ -105,7 +105,7 @@
     <span class="er-kicker">Three parts, ten chapters</span>
     <h2 class="er-display s-title" {@attach reveal({ y: 40 })}>Pick a door</h2>
   </header>
-  <div class="doors" {@attach cascade(':scope > a', { gap: 0.12 })}>
+  <div class="doors sr-grid" data-kind="cols" {@attach cascade(':scope > a', { gap: 0.12 })}>
     {#each PARTS as p (p.id)}
       {@const h = headline[p.id]}
       <a class="door" href={href(p.id)} data-part={p.id}>
@@ -166,7 +166,7 @@
   .btn.ghost:hover { border-color: var(--fg); background: var(--wash); }
   .h-art { min-width: 0; }
 
-  .figures { list-style: none; margin: clamp(40px, 6vw, 88px) 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0;
+  .figures { list-style: none; margin: clamp(40px, 6vw, 88px) 0 0; padding: 0; display: grid; --cols: 3; gap: 0;
     border-top: 1px solid var(--rule); }
   .figures li { padding: 22px 24px 4px 0; display: flex; flex-direction: column; gap: 8px; border-right: 1px solid var(--rule); padding-left: 24px; }
   .figures li:first-child { padding-left: 0; }
@@ -179,7 +179,7 @@
     .h-art { max-width: 560px; }
   }
   @media (max-width: 640px) {
-    .figures { grid-template-columns: minmax(0, 1fr); }
+    .figures { grid-template-columns: minmax(0, 1fr); --cols: 1; }
     .figures li { border-right: none; border-bottom: 1px solid var(--rule); padding: 18px 0; }
   }
 
@@ -188,7 +188,7 @@
   .s-title { font-size: clamp(34px, 4.6vw, 72px); margin-bottom: 22px; }
 
   /* doors */
-  .doors { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; background: var(--rule); border: 1px solid var(--rule); }
+  .doors { display: grid; --cols: 3; gap: 1px; background: var(--rule); border: 1px solid var(--rule); }
   .door { position: relative; display: flex; flex-direction: column; gap: 12px; padding: clamp(22px, 2.6vw, 36px); text-decoration: none; color: inherit;
     background: var(--er-paper-hi); overflow: hidden; transition: background 0.4s; }
   .door::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 6px; background: var(--tone); transform: scaleX(0.18); transform-origin: left;
@@ -205,7 +205,7 @@
   .d-asks span::before { content: '— '; color: var(--tone-text); }
   .d-go { margin-top: auto; padding-top: 10px; font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: 0.12em; text-transform: uppercase; color: var(--tone-text); }
   .door:hover .d-go span { display: inline-block; transform: translateX(6px); transition: transform 0.4s var(--er-ease); }
-  @media (max-width: 960px) { .doors { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 960px) { .doors { grid-template-columns: minmax(0, 1fr); --cols: 1; } }
 
   /* trust */
   .trust { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: clamp(28px, 5vw, 80px); align-items: center; }

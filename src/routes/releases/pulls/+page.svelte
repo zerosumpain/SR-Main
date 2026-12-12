@@ -191,7 +191,7 @@
 
             <details>
               <summary>Description and files</summary>
-              <div class="pull-detail">
+              <div class="pull-detail sr-grid" data-kind="cols">
                 {#if pull.body.trim()}
                   <pre class="body">{pull.body}</pre>
                 {:else}
@@ -313,7 +313,7 @@
 
   details { grid-column: 1 / -1; }
   summary { cursor: pointer; font-family: var(--font-mono); font-size: var(--fs-label-xs); font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-secondary); }
-  .pull-detail { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; margin-top: 12px; }
+  .pull-detail { display: grid; --cols: 2; gap: 20px; margin-top: 12px; }
   .body {
     margin: 0;
     max-height: 420px;
@@ -344,7 +344,7 @@
     .pull { grid-template-columns: minmax(0, 1fr); }
     .pull-actions { flex-direction: row; align-items: center; }
     .why { max-width: none; }
-    .pull-detail { grid-template-columns: minmax(0, 1fr); }
+    .pull-detail { grid-template-columns: minmax(0, 1fr); --cols: 1; }
     .merged li { flex-direction: column; align-items: flex-start; }
   }
 </style>

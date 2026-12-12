@@ -1,14 +1,14 @@
 {
  "$comment": "Written by scripts/check-design-system.mjs --update / --report. Read by /admin/estate/design-system.",
- "generatedAt": "2026-12-12T22:18:17.108Z",
- "total": 1255,
+ "generatedAt": "2026-12-12T23:19:56.363Z",
+ "total": 1065,
  "byCategory": {
   "colour": 799,
-  "radius": 30,
-  "font": 61,
+  "radius": 0,
+  "font": 0,
   "shadow": 10,
-  "measure": 17,
-  "grid": 338
+  "measure": 14,
+  "grid": 242
  },
  "byArea": {
   "lib/components:JkaiMenu.svelte": {
@@ -22,14 +22,6 @@
    "shadow": 1,
    "grid": 2
   },
-  "lib/components:ProseContent.svelte": {
-   "total": 1,
-   "font": 1
-  },
-  "lib/components:RichEditor.svelte": {
-   "total": 1,
-   "font": 1
-  },
   "lib/components:RoomMenu.svelte": {
    "total": 3,
    "colour": 3
@@ -39,148 +31,116 @@
    "colour": 8
   },
   "lib/components:admin": {
-   "total": 11,
-   "grid": 11
+   "total": 4,
+   "grid": 4
   },
   "lib/components:blog": {
-   "total": 27,
-   "grid": 5,
+   "total": 16,
    "colour": 10,
-   "font": 7,
-   "shadow": 5
+   "shadow": 5,
+   "grid": 1
   },
   "lib/components:builds": {
-   "total": 23,
-   "grid": 21,
-   "measure": 2
+   "total": 21,
+   "grid": 21
   },
   "lib/components:home": {
-   "total": 24,
-   "radius": 2,
-   "grid": 22
+   "total": 18,
+   "grid": 18
   },
   "lib/components:jkai": {
    "total": 12,
    "grid": 12
   },
   "lib/components:landing": {
-   "total": 549,
+   "total": 496,
    "colour": 455,
    "shadow": 3,
-   "grid": 35,
-   "radius": 15,
-   "font": 32,
+   "grid": 29,
    "measure": 9
   },
   "lib/components:notes-paper": {
-   "total": 33,
-   "colour": 32,
-   "font": 1
+   "total": 32,
+   "colour": 32
   },
   "lib/components:projects": {
-   "total": 243,
-   "radius": 7,
+   "total": 217,
    "colour": 200,
-   "font": 17,
-   "grid": 19
+   "grid": 17
   },
   "lib/components:rambler": {
-   "total": 5,
-   "grid": 5
+   "total": 3,
+   "grid": 3
   },
   "lib/components:releases": {
-   "total": 18,
-   "grid": 17,
+   "total": 10,
+   "grid": 9,
    "measure": 1
   },
   "lib/components:research": {
-   "total": 5,
-   "grid": 5
+   "total": 4,
+   "grid": 4
   },
   "lib/components:sr": {
    "total": 4,
    "grid": 4
   },
   "lib/components:trips": {
-   "total": 14,
-   "grid": 14
+   "total": 8,
+   "grid": 8
   },
   "lib/components:tv": {
-   "total": 36,
+   "total": 30,
    "colour": 29,
-   "radius": 5,
-   "grid": 2
+   "grid": 1
   },
   "lib/styles:reading.css": {
    "total": 3,
    "colour": 3
   },
   "routes:+page.svelte": {
-   "total": 9,
-   "colour": 7,
-   "font": 2
-  },
-  "routes:admin/+page.svelte": {
-   "total": 1,
-   "grid": 1
-  },
-  "routes:admin/access": {
-   "total": 3,
-   "grid": 3
+   "total": 7,
+   "colour": 7
   },
   "routes:admin/admin.css": {
    "total": 2,
    "grid": 2
   },
   "routes:admin/ai": {
-   "total": 4,
-   "grid": 4
+   "total": 2,
+   "grid": 2
   },
   "routes:admin/connections": {
-   "total": 3,
-   "grid": 3
-  },
-  "routes:admin/content": {
-   "total": 5,
-   "grid": 5
-  },
-  "routes:admin/estate": {
-   "total": 1,
-   "grid": 1
+   "total": 2,
+   "grid": 2
   },
   "routes:admin/ops": {
-   "total": 11,
-   "grid": 11
-  },
-  "routes:blog/+page.svelte": {
-   "total": 1,
-   "grid": 1
+   "total": 6,
+   "grid": 6
   },
   "routes:design/+page.svelte": {
-   "total": 3,
-   "grid": 3
+   "total": 2,
+   "grid": 2
   },
   "routes:design/layouts": {
    "total": 1,
    "grid": 1
   },
   "routes:home/backlog": {
-   "total": 2,
-   "grid": 2
+   "total": 1,
+   "grid": 1
   },
   "routes:home/people": {
-   "total": 11,
-   "grid": 10,
-   "radius": 1
+   "total": 4,
+   "grid": 4
   },
   "routes:jkai/activity": {
    "total": 1,
    "grid": 1
   },
   "routes:jkai/codegraph": {
-   "total": 2,
-   "grid": 1,
-   "measure": 1
+   "total": 1,
+   "grid": 1
   },
   "routes:jkai/daydreams": {
    "total": 9,
@@ -215,49 +175,38 @@
    "grid": 3
   },
   "routes:projects/engine-room": {
-   "total": 73,
-   "grid": 69,
+   "total": 50,
+   "grid": 46,
    "measure": 4
   },
-  "routes:releases/pulls": {
-   "total": 1,
-   "grid": 1
-  },
   "routes:research/+page.svelte": {
-   "total": 6,
-   "grid": 6
+   "total": 4,
+   "grid": 4
   },
   "routes:research/[id]": {
    "total": 1,
    "grid": 1
   },
-  "routes:trips/+page.svelte": {
-   "total": 1,
-   "grid": 1
-  },
   "routes:trips/[id]": {
-   "total": 5,
-   "grid": 5
+   "total": 4,
+   "grid": 4
   }
  },
  "files": [
   {
    "file": "src/lib/components/landing/showcase/place/GlassArt.svelte",
-   "total": 50,
-   "colour": 49,
-   "font": 1
+   "total": 49,
+   "colour": 49
   },
   {
    "file": "src/lib/components/landing/place/PlaceWorld.svelte",
-   "total": 46,
-   "colour": 45,
-   "radius": 1
+   "total": 45,
+   "colour": 45
   },
   {
    "file": "src/lib/components/projects/place/PlaceProjects.svelte",
-   "total": 44,
+   "total": 42,
    "colour": 36,
-   "font": 2,
    "grid": 6
   },
   {
@@ -289,15 +238,8 @@
   },
   {
    "file": "src/lib/components/projects/place/PpStreet.svelte",
-   "total": 32,
-   "colour": 31,
-   "radius": 1
-  },
-  {
-   "file": "src/lib/components/notes-paper/notes-paper.css",
-   "total": 30,
-   "colour": 29,
-   "font": 1
+   "total": 31,
+   "colour": 31
   },
   {
    "file": "src/lib/components/projects/place/PpBuilding.svelte",
@@ -310,11 +252,15 @@
    "colour": 29
   },
   {
+   "file": "src/lib/components/notes-paper/notes-paper.css",
+   "total": 29,
+   "colour": 29
+  },
+  {
    "file": "src/lib/components/projects/place/PpQuarter.svelte",
-   "total": 28,
+   "total": 26,
    "colour": 25,
-   "font": 1,
-   "grid": 2
+   "grid": 1
   },
   {
    "file": "src/lib/components/tv/TvStage.svelte",
@@ -328,33 +274,14 @@
    "shadow": 1
   },
   {
-   "file": "src/lib/components/landing/showcase/sentence/Chapter.svelte",
-   "total": 18,
-   "colour": 14,
-   "radius": 1,
-   "font": 2,
-   "grid": 1
-  },
-  {
    "file": "src/lib/components/projects/notes/PnCard.svelte",
-   "total": 18,
-   "colour": 17,
-   "font": 1
-  },
-  {
-   "file": "src/lib/components/landing/showcase/notes/SnHealth.svelte",
    "total": 17,
-   "colour": 12,
-   "radius": 1,
-   "font": 2,
-   "measure": 1,
-   "grid": 1
+   "colour": 17
   },
   {
    "file": "src/lib/components/landing/showcase/place/PlaceScene.svelte",
-   "total": 17,
+   "total": 16,
    "colour": 14,
-   "font": 1,
    "grid": 2
   },
   {
@@ -363,18 +290,9 @@
    "colour": 15
   },
   {
-   "file": "src/lib/components/landing/showcase/place/PlaceTags.svelte",
+   "file": "src/lib/components/landing/showcase/sentence/Chapter.svelte",
    "total": 15,
-   "colour": 13,
-   "radius": 1,
-   "grid": 1
-  },
-  {
-   "file": "src/lib/components/blog/post-prose.css",
-   "total": 14,
-   "colour": 2,
-   "font": 6,
-   "shadow": 5,
+   "colour": 14,
    "grid": 1
   },
   {
@@ -383,26 +301,17 @@
    "grid": 14
   },
   {
-   "file": "src/lib/components/landing/HeroNotes.svelte",
+   "file": "src/lib/components/landing/showcase/notes/SnHealth.svelte",
    "total": 14,
-   "colour": 5,
-   "radius": 2,
-   "font": 3,
-   "grid": 4
-  },
-  {
-   "file": "src/lib/components/landing/showcase/sentence/Visual.svelte",
-   "total": 13,
    "colour": 12,
-   "font": 1
+   "measure": 1,
+   "grid": 1
   },
   {
-   "file": "src/lib/components/projects/sentence/SpBand.svelte",
-   "total": 13,
-   "colour": 6,
-   "radius": 2,
-   "font": 2,
-   "grid": 3
+   "file": "src/lib/components/landing/showcase/place/PlaceTags.svelte",
+   "total": 14,
+   "colour": 13,
+   "grid": 1
   },
   {
    "file": "src/lib/components/landing/showcase/place/GlassModel.svelte",
@@ -410,11 +319,9 @@
    "colour": 12
   },
   {
-   "file": "src/lib/components/projects/notes/NotesProjects.svelte",
+   "file": "src/lib/components/landing/showcase/sentence/Visual.svelte",
    "total": 12,
-   "colour": 9,
-   "font": 1,
-   "grid": 2
+   "colour": 12
   },
   {
    "file": "src/lib/components/landing/HeroNote.svelte",
@@ -428,34 +335,10 @@
    "colour": 11
   },
   {
-   "file": "src/lib/components/landing/showcase/notes/NotesShowcase.svelte",
-   "total": 11,
-   "colour": 8,
-   "radius": 1,
-   "font": 1,
-   "measure": 1
-  },
-  {
    "file": "src/lib/components/landing/showcase/place/Fingerpost.svelte",
    "total": 11,
    "colour": 10,
    "grid": 1
-  },
-  {
-   "file": "src/lib/components/projects/notes/PnCover.svelte",
-   "total": 11,
-   "colour": 5,
-   "radius": 1,
-   "font": 2,
-   "grid": 3
-  },
-  {
-   "file": "src/lib/components/landing/showcase/notes/SnDaydream.svelte",
-   "total": 10,
-   "colour": 4,
-   "font": 2,
-   "measure": 1,
-   "grid": 3
   },
   {
    "file": "src/lib/components/landing/showcase/place/CityRow.svelte",
@@ -463,17 +346,10 @@
    "colour": 10
   },
   {
-   "file": "src/lib/components/tv/TvApp.svelte",
+   "file": "src/lib/components/projects/notes/NotesProjects.svelte",
    "total": 10,
-   "colour": 4,
-   "radius": 4,
-   "grid": 2
-  },
-  {
-   "file": "src/lib/components/blog/post-paper.css",
-   "total": 9,
-   "colour": 8,
-   "font": 1
+   "colour": 9,
+   "grid": 1
   },
   {
    "file": "src/lib/components/landing/AccountSyncBanner.svelte",
@@ -482,12 +358,10 @@
    "shadow": 2
   },
   {
-   "file": "src/lib/components/landing/HeroSentence.svelte",
+   "file": "src/lib/components/landing/HeroNotes.svelte",
    "total": 9,
-   "colour": 6,
-   "radius": 1,
-   "font": 1,
-   "grid": 1
+   "colour": 5,
+   "grid": 4
   },
   {
    "file": "src/lib/components/landing/place/PlaceLabels.svelte",
@@ -495,24 +369,16 @@
    "colour": 9
   },
   {
-   "file": "src/lib/components/landing/place/PlacePlate.svelte",
+   "file": "src/lib/components/landing/showcase/notes/NotesShowcase.svelte",
    "total": 9,
    "colour": 8,
-   "font": 1
+   "measure": 1
   },
   {
-   "file": "src/lib/components/landing/showcase/sentence/SsWildmind.svelte",
+   "file": "src/lib/components/projects/sentence/SpBand.svelte",
    "total": 9,
    "colour": 6,
-   "radius": 1,
-   "font": 1,
-   "grid": 1
-  },
-  {
-   "file": "src/routes/+page.svelte",
-   "total": 9,
-   "colour": 7,
-   "font": 2
+   "grid": 3
   },
   {
    "file": "src/lib/components/SiteHeader.svelte",
@@ -520,72 +386,57 @@
    "colour": 8
   },
   {
-   "file": "src/lib/components/landing/showcase/notes/SnApp.svelte",
+   "file": "src/lib/components/blog/post-paper.css",
    "total": 8,
+   "colour": 8
+  },
+  {
+   "file": "src/lib/components/blog/post-prose.css",
+   "total": 8,
+   "colour": 2,
+   "shadow": 5,
+   "grid": 1
+  },
+  {
+   "file": "src/lib/components/landing/place/PlacePlate.svelte",
+   "total": 8,
+   "colour": 8
+  },
+  {
+   "file": "src/lib/components/projects/notes/PnCover.svelte",
+   "total": 8,
+   "colour": 5,
+   "grid": 3
+  },
+  {
+   "file": "src/lib/components/landing/HeroSentence.svelte",
+   "total": 7,
+   "colour": 6,
+   "grid": 1
+  },
+  {
+   "file": "src/lib/components/landing/showcase/notes/SnApp.svelte",
+   "total": 7,
    "colour": 3,
-   "font": 1,
    "measure": 1,
    "grid": 3
   },
   {
-   "file": "src/lib/components/projects/sentence/SpEntry.svelte",
-   "total": 8,
-   "colour": 3,
-   "radius": 1,
-   "font": 3,
+   "file": "src/lib/components/landing/showcase/sentence/SsWildmind.svelte",
+   "total": 7,
+   "colour": 6,
    "grid": 1
   },
   {
-   "file": "src/lib/components/landing/showcase/notes/SnBuild.svelte",
+   "file": "src/routes/+page.svelte",
    "total": 7,
-   "colour": 2,
-   "font": 2,
+   "colour": 7
+  },
+  {
+   "file": "src/lib/components/landing/showcase/notes/SnDaydream.svelte",
+   "total": 6,
+   "colour": 4,
    "measure": 1,
-   "grid": 2
-  },
-  {
-   "file": "src/lib/components/projects/sentence/SpChapter.svelte",
-   "total": 7,
-   "colour": 3,
-   "font": 3,
-   "grid": 1
-  },
-  {
-   "file": "src/lib/components/releases/hub/SpendBand.svelte",
-   "total": 7,
-   "grid": 7
-  },
-  {
-   "file": "src/routes/admin/ops/live/+page.svelte",
-   "total": 7,
-   "grid": 7
-  },
-  {
-   "file": "src/lib/components/landing/notes/DayRuler.svelte",
-   "total": 6,
-   "colour": 4,
-   "font": 2
-  },
-  {
-   "file": "src/lib/components/landing/notes/TallyWall.svelte",
-   "total": 6,
-   "colour": 4,
-   "radius": 1,
-   "font": 1
-  },
-  {
-   "file": "src/lib/components/landing/showcase/notes/SnWildmindSheet.svelte",
-   "total": 6,
-   "radius": 1,
-   "font": 3,
-   "shadow": 1,
-   "measure": 1
-  },
-  {
-   "file": "src/lib/components/landing/showcase/sentence/Coda.svelte",
-   "total": 6,
-   "colour": 3,
-   "font": 2,
    "grid": 1
   },
   {
@@ -594,33 +445,22 @@
    "grid": 6
   },
   {
-   "file": "src/routes/projects/engine-room/+page.svelte",
-   "total": 6,
-   "measure": 1,
-   "grid": 5
-  },
-  {
-   "file": "src/routes/research/+page.svelte",
-   "total": 6,
-   "grid": 6
-  },
-  {
-   "file": "src/lib/components/home/PeopleMovement.svelte",
-   "total": 5,
-   "radius": 1,
-   "grid": 4
-  },
-  {
-   "file": "src/lib/components/landing/notes/FairCopy.svelte",
+   "file": "src/lib/components/landing/showcase/notes/SnBuild.svelte",
    "total": 5,
    "colour": 2,
-   "grid": 3
+   "measure": 1,
+   "grid": 2
   },
   {
-   "file": "src/routes/home/people/patterns/+page.svelte",
+   "file": "src/lib/components/tv/TvApp.svelte",
    "total": 5,
-   "radius": 1,
-   "grid": 4
+   "colour": 4,
+   "grid": 1
+  },
+  {
+   "file": "src/routes/admin/ops/live/+page.svelte",
+   "total": 5,
+   "grid": 5
   },
   {
    "file": "src/routes/projects/engine-room/app/api/+page.svelte",
@@ -628,18 +468,7 @@
    "grid": 5
   },
   {
-   "file": "src/routes/projects/engine-room/daydream/inbox/+page.svelte",
-   "total": 5,
-   "grid": 5
-  },
-  {
-   "file": "src/routes/projects/engine-room/daydream/questions/+page.svelte",
-   "total": 5,
-   "measure": 1,
-   "grid": 4
-  },
-  {
-   "file": "src/lib/components/admin/HostStatusStrip.svelte",
+   "file": "src/lib/components/home/PeopleMovement.svelte",
    "total": 4,
    "grid": 4
   },
@@ -653,6 +482,16 @@
    "total": 4,
    "colour": 3,
    "grid": 1
+  },
+  {
+   "file": "src/lib/components/landing/notes/DayRuler.svelte",
+   "total": 4,
+   "colour": 4
+  },
+  {
+   "file": "src/lib/components/landing/notes/TallyWall.svelte",
+   "total": 4,
+   "colour": 4
   },
   {
    "file": "src/lib/components/landing/showcase/notes/SnFair.svelte",
@@ -673,24 +512,27 @@
    "colour": 4
   },
   {
+   "file": "src/lib/components/landing/showcase/sentence/Coda.svelte",
+   "total": 4,
+   "colour": 3,
+   "grid": 1
+  },
+  {
    "file": "src/lib/components/landing/showcase/sentence/Footnote.svelte",
    "total": 4,
    "colour": 3,
    "grid": 1
   },
   {
-   "file": "src/lib/components/landing/showcase/sentence/SentenceShowcase.svelte",
+   "file": "src/lib/components/projects/sentence/SpChapter.svelte",
    "total": 4,
-   "colour": 2,
-   "font": 1,
+   "colour": 3,
    "grid": 1
   },
   {
-   "file": "src/lib/components/projects/notes/PnContents.svelte",
+   "file": "src/lib/components/projects/sentence/SpEntry.svelte",
    "total": 4,
-   "colour": 1,
-   "radius": 1,
-   "font": 1,
+   "colour": 3,
    "grid": 1
   },
   {
@@ -699,12 +541,19 @@
    "grid": 4
   },
   {
-   "file": "src/routes/projects/engine-room/app/surfaces/+page.svelte",
+   "file": "src/routes/projects/engine-room/+page.svelte",
    "total": 4,
-   "grid": 4
+   "measure": 1,
+   "grid": 3
   },
   {
-   "file": "src/routes/projects/engine-room/build/develop/+page.svelte",
+   "file": "src/routes/projects/engine-room/daydream/questions/+page.svelte",
+   "total": 4,
+   "measure": 1,
+   "grid": 3
+  },
+  {
+   "file": "src/routes/research/+page.svelte",
    "total": 4,
    "grid": 4
   },
@@ -714,7 +563,7 @@
    "colour": 3
   },
   {
-   "file": "src/lib/components/admin/DependencyStatusPanel.svelte",
+   "file": "src/lib/components/admin/HostStatusStrip.svelte",
    "total": 3,
    "grid": 3
   },
@@ -724,18 +573,13 @@
    "grid": 3
   },
   {
-   "file": "src/lib/components/landing/showcase/notes/SnCoda.svelte",
+   "file": "src/lib/components/landing/showcase/sentence/SentenceShowcase.svelte",
    "total": 3,
-   "radius": 1,
-   "grid": 2
+   "colour": 2,
+   "grid": 1
   },
   {
-   "file": "src/lib/components/releases/hub/FeatureLedger.svelte",
-   "total": 3,
-   "grid": 3
-  },
-  {
-   "file": "src/lib/components/releases/hub/VersionLog.svelte",
+   "file": "src/lib/components/releases/hub/SpendBand.svelte",
    "total": 3,
    "grid": 3
   },
@@ -745,29 +589,9 @@
    "grid": 3
   },
   {
-   "file": "src/lib/components/trips/TripDetails.svelte",
-   "total": 3,
-   "grid": 3
-  },
-  {
    "file": "src/lib/styles/reading.css",
    "total": 3,
    "colour": 3
-  },
-  {
-   "file": "src/routes/admin/content/quiz-packs/[id]/+page.svelte",
-   "total": 3,
-   "grid": 3
-  },
-  {
-   "file": "src/routes/design/+page.svelte",
-   "total": 3,
-   "grid": 3
-  },
-  {
-   "file": "src/routes/home/people/places/+page.svelte",
-   "total": 3,
-   "grid": 3
   },
   {
    "file": "src/routes/jkai/develop/+page.svelte",
@@ -785,7 +609,7 @@
    "grid": 3
   },
   {
-   "file": "src/routes/projects/engine-room/app/privacy/+page.svelte",
+   "file": "src/routes/projects/engine-room/build/develop/+page.svelte",
    "total": 3,
    "grid": 3
   },
@@ -805,33 +629,12 @@
    "grid": 3
   },
   {
-   "file": "src/routes/projects/engine-room/daydream/impact/+page.svelte",
-   "total": 3,
-   "grid": 3
-  },
-  {
    "file": "src/routes/trips/[id]/+page.svelte",
    "total": 3,
    "grid": 3
   },
   {
-   "file": "src/lib/components/blog/ImageStudio.svelte",
-   "total": 2,
-   "grid": 2
-  },
-  {
-   "file": "src/lib/components/builds/improvement/ImprovementPanel.svelte",
-   "total": 2,
-   "measure": 1,
-   "grid": 1
-  },
-  {
    "file": "src/lib/components/builds/improvement/NightTimeline.svelte",
-   "total": 2,
-   "grid": 2
-  },
-  {
-   "file": "src/lib/components/home/YourDay.svelte",
    "total": 2,
    "grid": 2
   },
@@ -861,38 +664,26 @@
    "colour": 2
   },
   {
+   "file": "src/lib/components/landing/notes/FairCopy.svelte",
+   "total": 2,
+   "colour": 2
+  },
+  {
    "file": "src/lib/components/landing/notes/InkPulse.svelte",
    "total": 2,
    "colour": 2
   },
   {
-   "file": "src/lib/components/landing/showcase/notes/SnFigure.svelte",
+   "file": "src/lib/components/landing/showcase/notes/SnWildmindSheet.svelte",
    "total": 2,
-   "colour": 1,
-   "font": 1
-  },
-  {
-   "file": "src/lib/components/landing/showcase/notes/SnWildmind.svelte",
-   "total": 2,
-   "font": 1,
+   "shadow": 1,
    "measure": 1
   },
   {
-   "file": "src/lib/components/landing/showcase/sentence/Prose.svelte",
+   "file": "src/lib/components/projects/notes/PnContents.svelte",
    "total": 2,
    "colour": 1,
-   "radius": 1
-  },
-  {
-   "file": "src/lib/components/projects/sentence/SentenceProjects.svelte",
-   "total": 2,
-   "colour": 1,
-   "font": 1
-  },
-  {
-   "file": "src/lib/components/rambler/DriveReadout.svelte",
-   "total": 2,
-   "grid": 2
+   "grid": 1
   },
   {
    "file": "src/lib/components/rambler/RamblerSim.svelte",
@@ -900,15 +691,14 @@
    "grid": 2
   },
   {
-   "file": "src/lib/components/releases/hub/ReleaseCadence.svelte",
+   "file": "src/lib/components/releases/hub/FeatureLedger.svelte",
    "total": 2,
    "grid": 2
   },
   {
-   "file": "src/lib/components/releases/hub/ReleaseMasthead.svelte",
+   "file": "src/lib/components/releases/hub/VersionLog.svelte",
    "total": 2,
-   "measure": 1,
-   "grid": 1
+   "grid": 2
   },
   {
    "file": "src/lib/components/research/SourceMix.svelte",
@@ -921,17 +711,7 @@
    "grid": 2
   },
   {
-   "file": "src/lib/components/trips/DayCards.svelte",
-   "total": 2,
-   "grid": 2
-  },
-  {
    "file": "src/lib/components/trips/decisions/CompareView.svelte",
-   "total": 2,
-   "grid": 2
-  },
-  {
-   "file": "src/routes/admin/access/shares/+page.svelte",
    "total": 2,
    "grid": 2
   },
@@ -941,22 +721,17 @@
    "grid": 2
   },
   {
-   "file": "src/routes/admin/connections/catalog/+page.svelte",
+   "file": "src/routes/design/+page.svelte",
    "total": 2,
    "grid": 2
   },
   {
-   "file": "src/routes/admin/ops/tavily/+page.svelte",
+   "file": "src/routes/home/people/patterns/+page.svelte",
    "total": 2,
    "grid": 2
   },
   {
-   "file": "src/routes/home/backlog/+page.svelte",
-   "total": 2,
-   "grid": 2
-  },
-  {
-   "file": "src/routes/home/people/forecast/+page.svelte",
+   "file": "src/routes/home/people/places/+page.svelte",
    "total": 2,
    "grid": 2
   },
@@ -986,17 +761,7 @@
    "grid": 2
   },
   {
-   "file": "src/routes/projects/engine-room/app/+page.svelte",
-   "total": 2,
-   "grid": 2
-  },
-  {
-   "file": "src/routes/projects/engine-room/build/backlog/+page.svelte",
-   "total": 2,
-   "grid": 2
-  },
-  {
-   "file": "src/routes/projects/engine-room/build/codegraph/+page.svelte",
+   "file": "src/routes/projects/engine-room/app/privacy/+page.svelte",
    "total": 2,
    "grid": 2
   },
@@ -1006,52 +771,17 @@
    "grid": 2
   },
   {
-   "file": "src/routes/projects/engine-room/daydream/+page.svelte",
+   "file": "src/routes/projects/engine-room/daydream/impact/+page.svelte",
    "total": 2,
    "grid": 2
   },
   {
-   "file": "src/routes/trips/[id]/places/+page.svelte",
+   "file": "src/routes/projects/engine-room/daydream/inbox/+page.svelte",
    "total": 2,
    "grid": 2
-  },
-  {
-   "file": "src/lib/components/ProseContent.svelte",
-   "total": 1,
-   "font": 1
-  },
-  {
-   "file": "src/lib/components/RichEditor.svelte",
-   "total": 1,
-   "font": 1
-  },
-  {
-   "file": "src/lib/components/admin/AccessEditor.svelte",
-   "total": 1,
-   "grid": 1
   },
   {
    "file": "src/lib/components/admin/ArchitectureMap.svelte",
-   "total": 1,
-   "grid": 1
-  },
-  {
-   "file": "src/lib/components/admin/HeroBackgroundControls.svelte",
-   "total": 1,
-   "grid": 1
-  },
-  {
-   "file": "src/lib/components/admin/HeroSourcePicker.svelte",
-   "total": 1,
-   "grid": 1
-  },
-  {
-   "file": "src/lib/components/blog/MediaLibrary.svelte",
-   "total": 1,
-   "grid": 1
-  },
-  {
-   "file": "src/lib/components/blog/PostStatsCard.svelte",
    "total": 1,
    "grid": 1
   },
@@ -1076,9 +806,9 @@
    "grid": 1
   },
   {
-   "file": "src/lib/components/builds/improvement/ImprovementControls.svelte",
+   "file": "src/lib/components/builds/improvement/ImprovementPanel.svelte",
    "total": 1,
-   "measure": 1
+   "grid": 1
   },
   {
    "file": "src/lib/components/home/people/ComingUp.svelte",
@@ -1086,17 +816,7 @@
    "grid": 1
   },
   {
-   "file": "src/lib/components/home/people/KpiStrip.svelte",
-   "total": 1,
-   "grid": 1
-  },
-  {
    "file": "src/lib/components/home/people/NowBoard.svelte",
-   "total": 1,
-   "grid": 1
-  },
-  {
-   "file": "src/lib/components/home/people/PatternHabits.svelte",
    "total": 1,
    "grid": 1
   },
@@ -1114,11 +834,6 @@
    "file": "src/lib/components/home/people/PatternTimeOfDay.svelte",
    "total": 1,
    "grid": 1
-  },
-  {
-   "file": "src/lib/components/home/people/WatchList.svelte",
-   "total": 1,
-   "radius": 1
   },
   {
    "file": "src/lib/components/jkai/JkaiTabBar.svelte",
@@ -1156,19 +871,9 @@
    "colour": 1
   },
   {
-   "file": "src/lib/components/landing/HeroViews.svelte",
-   "total": 1,
-   "radius": 1
-  },
-  {
    "file": "src/lib/components/landing/LandingHero.svelte",
    "total": 1,
    "measure": 1
-  },
-  {
-   "file": "src/lib/components/landing/notes/DayDial.svelte",
-   "total": 1,
-   "font": 1
   },
   {
    "file": "src/lib/components/landing/notes/NotesFoot.svelte",
@@ -1176,14 +881,24 @@
    "grid": 1
   },
   {
-   "file": "src/lib/components/landing/place/PlaceCloud.svelte",
+   "file": "src/lib/components/landing/showcase/notes/SnCoda.svelte",
    "total": 1,
-   "radius": 1
+   "grid": 1
   },
   {
-   "file": "src/lib/components/landing/showcase/notes/SnNum.svelte",
+   "file": "src/lib/components/landing/showcase/notes/SnFigure.svelte",
    "total": 1,
-   "font": 1
+   "colour": 1
+  },
+  {
+   "file": "src/lib/components/landing/showcase/notes/SnWildmind.svelte",
+   "total": 1,
+   "measure": 1
+  },
+  {
+   "file": "src/lib/components/landing/showcase/sentence/Prose.svelte",
+   "total": 1,
+   "colour": 1
   },
   {
    "file": "src/lib/components/notes-paper/DateStamp.svelte",
@@ -1201,12 +916,12 @@
    "colour": 1
   },
   {
-   "file": "src/lib/components/projects/ViewSwitch.svelte",
+   "file": "src/lib/components/projects/sentence/SentenceProjects.svelte",
    "total": 1,
-   "radius": 1
+   "colour": 1
   },
   {
-   "file": "src/lib/components/rambler/RamblerGallery.svelte",
+   "file": "src/lib/components/rambler/DriveReadout.svelte",
    "total": 1,
    "grid": 1
   },
@@ -1216,9 +931,14 @@
    "grid": 1
   },
   {
-   "file": "src/lib/components/research/StatTiles.svelte",
+   "file": "src/lib/components/releases/hub/ReleaseCadence.svelte",
    "total": 1,
    "grid": 1
+  },
+  {
+   "file": "src/lib/components/releases/hub/ReleaseMasthead.svelte",
+   "total": 1,
+   "measure": 1
   },
   {
    "file": "src/lib/components/sr/CoverBand.svelte",
@@ -1241,7 +961,7 @@
    "grid": 1
   },
   {
-   "file": "src/lib/components/trips/IdeaTray.svelte",
+   "file": "src/lib/components/trips/DayCards.svelte",
    "total": 1,
    "grid": 1
   },
@@ -1256,26 +976,6 @@
    "grid": 1
   },
   {
-   "file": "src/lib/components/trips/start/GuidedStart.svelte",
-   "total": 1,
-   "grid": 1
-  },
-  {
-   "file": "src/lib/components/tv/TvLink.svelte",
-   "total": 1,
-   "radius": 1
-  },
-  {
-   "file": "src/routes/admin/+page.svelte",
-   "total": 1,
-   "grid": 1
-  },
-  {
-   "file": "src/routes/admin/access/security/+page.svelte",
-   "total": 1,
-   "grid": 1
-  },
-  {
    "file": "src/routes/admin/ai/apis/+page.svelte",
    "total": 1,
    "grid": 1
@@ -1286,37 +986,12 @@
    "grid": 1
   },
   {
-   "file": "src/routes/admin/ai/model-routing/+page.svelte",
-   "total": 1,
-   "grid": 1
-  },
-  {
-   "file": "src/routes/admin/ai/tools/+page.svelte",
-   "total": 1,
-   "grid": 1
-  },
-  {
    "file": "src/routes/admin/connections/+page.svelte",
    "total": 1,
    "grid": 1
   },
   {
-   "file": "src/routes/admin/content/blog/[id]/+page.svelte",
-   "total": 1,
-   "grid": 1
-  },
-  {
-   "file": "src/routes/admin/content/quiz-packs/+page.svelte",
-   "total": 1,
-   "grid": 1
-  },
-  {
-   "file": "src/routes/admin/estate/+page.svelte",
-   "total": 1,
-   "grid": 1
-  },
-  {
-   "file": "src/routes/admin/ops/advisories/+page.svelte",
+   "file": "src/routes/admin/connections/catalog/+page.svelte",
    "total": 1,
    "grid": 1
   },
@@ -1326,17 +1001,12 @@
    "grid": 1
   },
   {
-   "file": "src/routes/blog/+page.svelte",
-   "total": 1,
-   "grid": 1
-  },
-  {
    "file": "src/routes/design/layouts/+page.svelte",
    "total": 1,
    "grid": 1
   },
   {
-   "file": "src/routes/home/people/+page.svelte",
+   "file": "src/routes/home/backlog/+page.svelte",
    "total": 1,
    "grid": 1
   },
@@ -1349,11 +1019,6 @@
    "file": "src/routes/jkai/codegraph/+page.svelte",
    "total": 1,
    "grid": 1
-  },
-  {
-   "file": "src/routes/jkai/codegraph/serves/+page.svelte",
-   "total": 1,
-   "measure": 1
   },
   {
    "file": "src/routes/jkai/daydreams/+page.svelte",
@@ -1386,7 +1051,17 @@
    "grid": 1
   },
   {
-   "file": "src/routes/projects/engine-room/build/+page.svelte",
+   "file": "src/routes/projects/engine-room/app/surfaces/+page.svelte",
+   "total": 1,
+   "grid": 1
+  },
+  {
+   "file": "src/routes/projects/engine-room/build/backlog/+page.svelte",
+   "total": 1,
+   "grid": 1
+  },
+  {
+   "file": "src/routes/projects/engine-room/build/codegraph/+page.svelte",
    "total": 1,
    "grid": 1
   },
@@ -1401,27 +1076,12 @@
    "grid": 1
   },
   {
-   "file": "src/routes/projects/engine-room/components/art/app/Doorway.svelte",
-   "total": 1,
-   "grid": 1
-  },
-  {
-   "file": "src/routes/projects/engine-room/components/art/app/PermissionPrompt.svelte",
-   "total": 1,
-   "grid": 1
-  },
-  {
    "file": "src/routes/projects/engine-room/components/art/build/HeartbeatClock.svelte",
    "total": 1,
    "grid": 1
   },
   {
    "file": "src/routes/projects/engine-room/components/art/build/IdeaRivers.svelte",
-   "total": 1,
-   "grid": 1
-  },
-  {
-   "file": "src/routes/projects/engine-room/components/art/build/MemoryGraph.svelte",
    "total": 1,
    "grid": 1
   },
@@ -1456,22 +1116,12 @@
    "grid": 1
   },
   {
-   "file": "src/routes/projects/engine-room/components/viz/StackBar.svelte",
-   "total": 1,
-   "grid": 1
-  },
-  {
    "file": "src/routes/projects/engine-room/components/viz/Stat.svelte",
    "total": 1,
    "measure": 1
   },
   {
-   "file": "src/routes/projects/engine-room/components/viz/Steps.svelte",
-   "total": 1,
-   "grid": 1
-  },
-  {
-   "file": "src/routes/releases/pulls/+page.svelte",
+   "file": "src/routes/projects/engine-room/daydream/+page.svelte",
    "total": 1,
    "grid": 1
   },
@@ -1481,7 +1131,7 @@
    "grid": 1
   },
   {
-   "file": "src/routes/trips/+page.svelte",
+   "file": "src/routes/trips/[id]/places/+page.svelte",
    "total": 1,
    "grid": 1
   }
@@ -1497,7 +1147,7 @@
     "sections": null
    },
    "grid": 0,
-   "offSystem": 9
+   "offSystem": 7
   },
   {
    "route": "/admin",
@@ -1508,8 +1158,8 @@
     "layout": "dashboard",
     "sections": null
    },
-   "grid": 1,
-   "offSystem": 1
+   "grid": 0,
+   "offSystem": 0
   },
   {
    "route": "/admin/access",
@@ -1556,8 +1206,8 @@
     "layout": "column",
     "sections": "side"
    },
-   "grid": 1,
-   "offSystem": 1
+   "grid": 0,
+   "offSystem": 0
   },
   {
    "route": "/admin/access/shares",
@@ -1568,8 +1218,8 @@
     "layout": "ledger",
     "sections": null
    },
-   "grid": 2,
-   "offSystem": 2
+   "grid": 0,
+   "offSystem": 0
   },
   {
    "route": "/admin/access/tvs",
@@ -1652,8 +1302,8 @@
     "layout": "column",
     "sections": null
    },
-   "grid": 1,
-   "offSystem": 1
+   "grid": 0,
+   "offSystem": 0
   },
   {
    "route": "/admin/ai/models",
@@ -1676,8 +1326,8 @@
     "layout": "column",
     "sections": "side"
    },
-   "grid": 1,
-   "offSystem": 1
+   "grid": 0,
+   "offSystem": 0
   },
   {
    "route": "/admin/connections",
@@ -1700,8 +1350,8 @@
     "layout": "column",
     "sections": null
    },
-   "grid": 2,
-   "offSystem": 2
+   "grid": 1,
+   "offSystem": 1
   },
   {
    "route": "/admin/connections/credentials",
@@ -1784,8 +1434,8 @@
     "layout": "column",
     "sections": null
    },
-   "grid": 1,
-   "offSystem": 1
+   "grid": 0,
+   "offSystem": 0
   },
   {
    "route": "/admin/content/comments",
@@ -1820,8 +1470,8 @@
     "layout": "column",
     "sections": null
    },
-   "grid": 1,
-   "offSystem": 1
+   "grid": 0,
+   "offSystem": 0
   },
   {
    "route": "/admin/content/quiz-packs/[id]",
@@ -1832,8 +1482,8 @@
     "layout": "column",
     "sections": null
    },
-   "grid": 3,
-   "offSystem": 3
+   "grid": 0,
+   "offSystem": 0
   },
   {
    "route": "/admin/content/voice",
@@ -1856,8 +1506,8 @@
     "layout": "dashboard",
     "sections": null
    },
-   "grid": 1,
-   "offSystem": 1
+   "grid": 0,
+   "offSystem": 0
   },
   {
    "route": "/admin/estate/design-system",
@@ -1892,8 +1542,8 @@
     "layout": "ledger",
     "sections": null
    },
-   "grid": 1,
-   "offSystem": 1
+   "grid": 0,
+   "offSystem": 0
   },
   {
    "route": "/admin/ops/costs",
@@ -1916,8 +1566,8 @@
     "layout": "dashboard",
     "sections": null
    },
-   "grid": 7,
-   "offSystem": 7
+   "grid": 5,
+   "offSystem": 5
   },
   {
    "route": "/admin/ops/tavily",
@@ -1928,8 +1578,8 @@
     "layout": "ledger",
     "sections": null
    },
-   "grid": 2,
-   "offSystem": 2
+   "grid": 0,
+   "offSystem": 0
   },
   {
    "route": "/admin/ops/tool-usage",
@@ -1985,8 +1635,8 @@
     "layout": "stream",
     "sections": null
    },
-   "grid": 1,
-   "offSystem": 1
+   "grid": 0,
+   "offSystem": 0
   },
   {
    "route": "/blog/[slug]",
@@ -2051,8 +1701,8 @@
     "layout": "index",
     "sections": null
    },
-   "grid": 3,
-   "offSystem": 3
+   "grid": 2,
+   "offSystem": 2
   },
   {
    "route": "/design/layouts",
@@ -2099,8 +1749,8 @@
     "layout": "stream",
     "sections": null
    },
-   "grid": 2,
-   "offSystem": 2
+   "grid": 1,
+   "offSystem": 1
   },
   {
    "route": "/home/devices",
@@ -2135,8 +1785,8 @@
     "layout": "stream",
     "sections": null
    },
-   "grid": 1,
-   "offSystem": 1
+   "grid": 0,
+   "offSystem": 0
   },
   {
    "route": "/home/people/forecast",
@@ -2147,8 +1797,8 @@
     "layout": "stream",
     "sections": null
    },
-   "grid": 2,
-   "offSystem": 2
+   "grid": 0,
+   "offSystem": 0
   },
   {
    "route": "/home/people/patterns",
@@ -2159,8 +1809,8 @@
     "layout": "stream",
     "sections": null
    },
-   "grid": 4,
-   "offSystem": 5
+   "grid": 2,
+   "offSystem": 2
   },
   {
    "route": "/home/people/places",
@@ -2171,8 +1821,8 @@
     "layout": "stream",
     "sections": null
    },
-   "grid": 3,
-   "offSystem": 3
+   "grid": 2,
+   "offSystem": 2
   },
   {
    "route": "/home/voice",
@@ -2316,7 +1966,7 @@
     "sections": null
    },
    "grid": 0,
-   "offSystem": 1
+   "offSystem": 0
   },
   {
    "route": "/jkai/codegraph/sources",
@@ -2597,8 +2247,8 @@
    "frame": null,
    "onLayout": true,
    "layout": null,
-   "grid": 5,
-   "offSystem": 6
+   "grid": 3,
+   "offSystem": 4
   },
   {
    "route": "/projects/engine-room/app",
@@ -2606,8 +2256,8 @@
    "frame": null,
    "onLayout": true,
    "layout": null,
-   "grid": 2,
-   "offSystem": 2
+   "grid": 0,
+   "offSystem": 0
   },
   {
    "route": "/projects/engine-room/app/api",
@@ -2624,8 +2274,8 @@
    "frame": null,
    "onLayout": true,
    "layout": null,
-   "grid": 3,
-   "offSystem": 3
+   "grid": 2,
+   "offSystem": 2
   },
   {
    "route": "/projects/engine-room/app/surfaces",
@@ -2633,8 +2283,8 @@
    "frame": null,
    "onLayout": true,
    "layout": null,
-   "grid": 4,
-   "offSystem": 4
+   "grid": 1,
+   "offSystem": 1
   },
   {
    "route": "/projects/engine-room/build",
@@ -2642,8 +2292,8 @@
    "frame": null,
    "onLayout": true,
    "layout": null,
-   "grid": 1,
-   "offSystem": 1
+   "grid": 0,
+   "offSystem": 0
   },
   {
    "route": "/projects/engine-room/build/backlog",
@@ -2651,8 +2301,8 @@
    "frame": null,
    "onLayout": true,
    "layout": null,
-   "grid": 2,
-   "offSystem": 2
+   "grid": 1,
+   "offSystem": 1
   },
   {
    "route": "/projects/engine-room/build/codegraph",
@@ -2660,8 +2310,8 @@
    "frame": null,
    "onLayout": true,
    "layout": null,
-   "grid": 2,
-   "offSystem": 2
+   "grid": 1,
+   "offSystem": 1
   },
   {
    "route": "/projects/engine-room/build/develop",
@@ -2669,8 +2319,8 @@
    "frame": null,
    "onLayout": true,
    "layout": null,
-   "grid": 4,
-   "offSystem": 4
+   "grid": 3,
+   "offSystem": 3
   },
   {
    "route": "/projects/engine-room/build/verify",
@@ -2687,8 +2337,8 @@
    "frame": null,
    "onLayout": true,
    "layout": null,
-   "grid": 2,
-   "offSystem": 2
+   "grid": 1,
+   "offSystem": 1
   },
   {
    "route": "/projects/engine-room/daydream/impact",
@@ -2696,8 +2346,8 @@
    "frame": null,
    "onLayout": true,
    "layout": null,
-   "grid": 3,
-   "offSystem": 3
+   "grid": 2,
+   "offSystem": 2
   },
   {
    "route": "/projects/engine-room/daydream/inbox",
@@ -2705,8 +2355,8 @@
    "frame": null,
    "onLayout": true,
    "layout": null,
-   "grid": 5,
-   "offSystem": 5
+   "grid": 2,
+   "offSystem": 2
   },
   {
    "route": "/projects/engine-room/daydream/questions",
@@ -2714,8 +2364,8 @@
    "frame": null,
    "onLayout": true,
    "layout": null,
-   "grid": 4,
-   "offSystem": 5
+   "grid": 3,
+   "offSystem": 4
   },
   {
    "route": "/projects/hex",
@@ -2762,8 +2412,8 @@
     "layout": "ledger",
     "sections": null
    },
-   "grid": 1,
-   "offSystem": 1
+   "grid": 0,
+   "offSystem": 0
   },
   {
    "route": "/research",
@@ -2774,8 +2424,8 @@
     "layout": "stream",
     "sections": null
    },
-   "grid": 6,
-   "offSystem": 6
+   "grid": 4,
+   "offSystem": 4
   },
   {
    "route": "/research/[id]",
@@ -2819,8 +2469,8 @@
     "layout": "stream",
     "sections": null
    },
-   "grid": 1,
-   "offSystem": 1
+   "grid": 0,
+   "offSystem": 0
   },
   {
    "route": "/trips/[id]",
@@ -2843,8 +2493,8 @@
     "layout": "stream",
     "sections": null
    },
-   "grid": 2,
-   "offSystem": 2
+   "grid": 1,
+   "offSystem": 1
   },
   {
    "route": "/welcome",

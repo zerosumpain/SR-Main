@@ -186,7 +186,7 @@
                     <p class="hint-line">{p.llmDescription}</p>
                   </div>
                 {/if}
-                <div class="io-grid">
+                <div class="io-grid sr-grid" data-kind="cols">
                   <div>
                     <span class="sr-label-tight">Inputs</span>
                     <div class="io-line">{p.inputs.length === 0 ? 'none' : p.inputs.map((i) => `${i.name}:${i.type}`).join(', ')}</div>
@@ -243,7 +243,7 @@
                           <p class="hint-line">{n.llmDescription}</p>
                         </div>
                       {/if}
-                      <div class="io-grid">
+                      <div class="io-grid sr-grid" data-kind="cols">
                         <div>
                           <span class="sr-label-tight">Inputs</span>
                           <div class="io-line">{n.inputs.length === 0 ? 'none' : n.inputs.map((i) => `${i.name}:${i.type}`).join(', ')}</div>
@@ -424,8 +424,8 @@
   }
   .hint-line { margin: 0.3rem 0 0; font-size: 0.85rem; color: var(--text-secondary); }
 
-  .io-grid { display: grid; gap: 0.7rem; grid-template-columns: 1fr 1fr; }
-  @media (max-width: 540px) { .io-grid { grid-template-columns: 1fr; } }
+  .io-grid { display: grid; gap: 0.7rem; --cols: 2; }
+  @media (max-width: 540px) { .io-grid { grid-template-columns: 1fr; --cols: 1; } }
   .io-line {
     font-family: var(--font-mono);
     font-size: var(--fs-label-xs);

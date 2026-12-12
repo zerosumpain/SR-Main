@@ -470,7 +470,12 @@
   border-bottom: 1px solid var(--line-strong);
 }
 @media (max-width: 760px) {
-  .sr-grid:is([data-kind='cols'], [data-kind='split'], [data-kind='pairs']) {
+  .sr-grid:is([data-kind='split'], [data-kind='pairs']) {
     grid-template-columns: minmax(0, 1fr);
+  }
+  /* cols: one column on a phone, unless the grid says otherwise
+     (--cols-phone: 2 keeps a 2x2 of small figures side by side). */
+  .sr-grid[data-kind='cols'] {
+    grid-template-columns: repeat(var(--cols-phone, 1), minmax(0, 1fr));
   }
 }

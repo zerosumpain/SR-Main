@@ -19,7 +19,7 @@
   const at = $derived(items.findIndex((i) => i.id === selected));
 </script>
 
-<ol class="steps" class:railed style="--n:{items.length};{tone ? `--tone:${tone};--tone-text:${tone}` : ''}">
+<ol class="steps sr-grid" data-kind="tiles" data-fit class:railed style="--n:{items.length};{tone ? `--tone:${tone};--tone-text:${tone}` : ''}">
   {#each items as it, i (it.id)}
     <li class="step" data-state={it.state ?? 'idle'} class:past={railed && at >= 0 && i < at} class:on={selected === it.id}>
       <button class="s-btn" disabled={!onselect} onclick={() => onselect?.(it.id)}
@@ -37,7 +37,7 @@
 </ol>
 
 <style>
-  .steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 0; }
+  .steps { list-style: none; margin: 0; padding: 0; display: grid; --layout-tile-min: 118px; }
   .step { position: relative; min-width: 0; }
   .railed .step::before { content: ''; position: absolute; top: 19px; left: 0; right: 0; height: 2px; background: var(--rule); }
   .railed .step:first-child::before { left: 50%; }
@@ -67,7 +67,7 @@
   .step[data-state='skipped']::before { background: repeating-linear-gradient(90deg, var(--rule-strong) 0 4px, transparent 4px 8px) !important; }
 
   @media (max-width: 560px) {
-    .steps { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+    .steps { grid-template-columns: minmax(0, 1fr); --layout-tile-min: 100%; gap: 4px; }
     .railed .step::before { top: 0; bottom: 0; left: 19px !important; right: auto !important; width: 2px; height: auto; }
     .railed .step:first-child::before { top: 20px; }
     .railed .step:last-child::before { bottom: calc(100% - 20px); }

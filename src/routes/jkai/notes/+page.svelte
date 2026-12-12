@@ -967,7 +967,7 @@
   .cover-readout {
     flex: 0 1 404px;
     display: grid;
-    --cols: 2;
+    --cols: 2; --cols-phone: 2;
     width: min(100%, 404px);
     border-top: 1px solid var(--on-ink-30);
     gap: 0;

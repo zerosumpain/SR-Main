@@ -119,7 +119,7 @@
 
   <section>
     <h2>About this pack</h2>
-    <form method="POST" action="?/details" use:enhance class="qe-grid">
+    <form method="POST" action="?/details" use:enhance class="qe-grid sr-grid" data-kind="cols">
       <label><span>Title</span><input name="title" value={pack.title} maxlength="60" /></label>
       <label><span>Subject</span><input name="subject" value={pack.subject} maxlength="60" /></label>
       <label class="qe-wide"><span>Notes — everything jkai may ask about</span><textarea name="notes" rows="8">{pack.notes}</textarea></label>
@@ -136,7 +136,7 @@
     </label>
     {#if uploading}<p class="qe-muted">{uploading}</p>{/if}
     {#if uploadError}<p class="qe-err">{uploadError}</p>{/if}
-    <ul class="qe-photos">
+    <ul class="qe-photos sr-grid" data-kind="tiles">
       {#each pack.photos as p, i (p.id)}
         <li>
           <img src={p.url} alt={p.caption || `Photo ${i + 1}`} loading="lazy" />
@@ -176,7 +176,7 @@
         {#each questions as q, i (q.id ?? `new-${i}`)}
           <li>
             <textarea rows="2" value={q.prompt} oninput={(e) => edit(() => (q.prompt = e.currentTarget.value))} aria-label="Question {i + 1}"></textarea>
-            <div class="qe-options">
+            <div class="qe-options sr-grid" data-kind="cols">
               {#each q.options as _, k (k)}
                 <label class="qe-option" class:qe-right={q.answerIndex === k}>
                   <input type="radio" name="right-{i}" checked={q.answerIndex === k} onchange={() => edit(() => (q.answerIndex = k))} aria-label="{LETTERS[k]} is right" />
@@ -226,7 +226,7 @@
   section:first-of-type h2 { margin-top: 0; }
   .qe-err { color: var(--error); }
   .qe-muted { color: var(--text-muted); font-size: 0.9rem; margin: 0.3rem 0; }
-  .qe-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+  .qe-grid { display: grid; --cols: 2; --cols-phone: 2; gap: 0.75rem; }
   .qe-wide { grid-column: 1 / -1; }
   label { display: flex; flex-direction: column; gap: 0.3rem; }
   label > span { font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--text-muted); }
@@ -239,7 +239,7 @@
   .qe-danger { color: var(--error); }
   .qe-inline { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; margin: 0.75rem 0; }
   .qe-upload { flex-direction: row; align-items: center; gap: 0.75rem; }
-  .qe-photos { list-style: none; padding: 0; margin: 0.75rem 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 1rem; }
+  .qe-photos { list-style: none; padding: 0; margin: 0.75rem 0 0; display: grid; --layout-tile-min: 15rem; gap: 1rem; }
   .qe-photos li { display: grid; gap: 0.4rem; }
   .qe-photos img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 0; background: var(--surface-elevated); }
   .qe-caption { display: flex; gap: 0.4rem; }
@@ -247,7 +247,7 @@
   .qe-year { width: 4.5rem; }
   .qe-qs { margin: 0; padding-left: 1.4rem; display: grid; gap: 1.25rem; }
   .qe-qs > li { display: grid; gap: 0.45rem; border-top: 1px solid var(--line-strong); padding-top: 0.8rem; }
-  .qe-options { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; }
+  .qe-options { display: grid; --cols: 2; --cols-phone: 2; gap: 0.4rem; }
   .qe-option { flex-direction: row; align-items: center; gap: 0.4rem; padding: 0.2rem 0.3rem; border: 1px solid transparent; border-radius: 0; }
   .qe-option > span { font-family: var(--font-mono); font-size: var(--fs-label-xs); }
   .qe-option input:not([type='radio']) { flex: 1; min-width: 0; }
@@ -255,6 +255,6 @@
   .qe-row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
   .qe-thumb { width: 3.5rem; height: 2.6rem; object-fit: cover; border-radius: 0; }
   @media (max-width: 40rem) {
-    .qe-grid, .qe-options { grid-template-columns: 1fr; }
+    .qe-grid, .qe-options { grid-template-columns: 1fr; --cols: 1; }
   }
 </style>

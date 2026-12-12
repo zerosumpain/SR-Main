@@ -32,13 +32,13 @@
       <span class="er-kicker">What it’s made of · read from the app’s own source</span>
       <h2 class="er-display l-title">{APP.targets.length} pieces,<br />one doorway</h2>
     </header>
-    <div class="stats" {@attach cascade()}>
+    <div class="stats sr-grid" data-kind="tiles" data-fit {@attach cascade()}>
       <Stat value={endpoints} label="doorways on the site the app can knock on" lead />
       <Stat value={APP.tabs.length} label="tabs on the phone" />
       <Stat value={APP.widgets.length + APP.complications.length} label="widgets, Lock Screen and watch-face extras" />
       <Stat value={APP.intents.length} label="things you can ask Siri to do" />
     </div>
-    <ol class="targets" {@attach cascade(':scope > li', { gap: 0.1 })}>
+    <ol class="targets sr-grid" data-kind="tiles" data-fit {@attach cascade(':scope > li', { gap: 0.1 })}>
       {#each APP.targets as t, i (t.id)}
         <li>
           <span class="t-no">{String(i + 1).padStart(2, '0')}</span>
@@ -63,8 +63,8 @@
 <style>
   .l-head { margin-bottom: clamp(24px, 3vw, 40px); }
   .l-title { font-size: clamp(34px, 4.6vw, 68px); }
-  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 18px 28px; margin-bottom: clamp(32px, 4vw, 56px); }
-  .targets { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1px;
+  .stats { display: grid; --layout-tile-min: 190px; gap: 18px 28px; margin-bottom: clamp(32px, 4vw, 56px); }
+  .targets { list-style: none; margin: 0; padding: 0; display: grid; --layout-tile-min: 220px; gap: 1px;
     background: var(--rule); border: 1px solid var(--rule); }
   .targets li { background: var(--ground); padding: 20px; display: flex; flex-direction: column; gap: 8px; }
   .t-no { font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--tone-text); letter-spacing: 0.12em; }

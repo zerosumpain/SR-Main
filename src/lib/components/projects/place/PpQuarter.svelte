@@ -42,7 +42,7 @@
     </header>
 
     {#if entries.length}
-      <ul class="pq-plots">
+      <ul class="pq-plots sr-grid" data-kind="tiles">
         {#each entries as e, i (e.key)}
           <PpPlot {e} index={i} {controls} />
         {/each}
@@ -147,7 +147,7 @@
   }
   .pq-plots {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 272px), 1fr));
+    --layout-tile-min: 272px;
     gap: 20px;
     margin: 0;
     padding: 0;

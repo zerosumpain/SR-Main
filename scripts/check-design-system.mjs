@@ -5,8 +5,9 @@
 //
 //   colour  a hex / rgb() / rgba() / hsl() literal in CSS — every colour must be
 //           a token, or it cannot follow the theme (night is the default);
-//   radius  a border-radius other than 0, 50% (a dot), 100px / --radius-pill;
-//   font    a font-family that is not a role token (var(--font-*)) or inherit;
+//   radius  a border-radius other than 0, 2px, 50% (a dot), 100px / --radius-pill;
+//   font    a font-family that is not a role token (var(--font-*), --fs-serif,
+//           --prose-font) or inherit;
 //   shadow  a box-shadow that is not none, an inset seam, or a sanctioned token
 //           (--glow-live, --accent-glow*, --elev-frame, --elev-pop);
 //   measure a `ch` cap on max-width (decision 11: text fills its column; to
@@ -51,7 +52,8 @@ const EXEMPT = [
 ];
 
 const COLOUR = /#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?)\(/g;
-const ALLOWED_RADIUS = /^(?:0|0px|50%|100px|9999px|var\(--radius-(?:pill|none)\)|inherit|0 0 0 0)$/;
+// 2px is in the house rules (CLAUDE.md: "Radius 0, 2px or 100px only").
+const ALLOWED_RADIUS = /^(?:0|0px|2px|50%|100px|9999px|var\(--radius-(?:pill|none)\)|inherit|0 0 0 0)$/;
 const CATS = ['colour', 'radius', 'font', 'shadow', 'measure', 'grid'];
 const ALLOWED_GRID = /^(?:none|inherit|subgrid|1fr|minmax\(0,\s*1fr\)|100%|auto|var\(--[\w-]+\))$/;
 const REPORT = join(ROOT, 'src/lib/design/system-report.json');
@@ -114,8 +116,12 @@ function audit(file) {
       if (!vals.split(/\s+/).every((v) => ALLOWED_RADIUS.test(v))) hits.radius.push(`${i + 1}: ${line.trim()}`);
     }
     const f = line.match(/font-family\s*:\s*([^;}]+)/);
-    if (f && !/^(?:var\(--font-[\w-]+\)|inherit)$/.test(f[1].trim().replace(/\s*!important/, ''))) hits.font.push(`${i + 1}: ${line.trim()}`);
-    if (/max-(?:width|inline-size)\s*:[^;}]*\b\d+(?:\.\d+)?ch\b/.test(line)) hits.measure.push(`${i + 1}: ${line.trim()}`);
+    // Role tokens: --font-*, the field studies' --fs-serif (CLAUDE.md), and
+    // --prose-font, the reading face ProseContent sets from a role token.
+    if (f && !/^(?:var\(--(?:font-[\w-]+|fs-serif|prose-font)\)|inherit)$/.test(f[1].trim().replace(/\s*!important/, ''))) hits.font.push(`${i + 1}: ${line.trim()}`);
+    // A ch cap beside text-overflow: ellipsis is a truncation width (a table
+    // cell, a one-line label), not a reading measure.
+    if (/max-(?:width|inline-size)\s*:[^;}]*\b\d+(?:\.\d+)?ch\b/.test(line) && !/text-overflow\s*:\s*ellipsis/.test(line)) hits.measure.push(`${i + 1}: ${line.trim()}`);
     for (const g of line.matchAll(/grid-template-columns\s*:\s*([^;}]+)/g)) {
       const v = g[1].trim().replace(/\s*!important/, '');
       if (!ALLOWED_GRID.test(v) && !isComponentGrid(v)) hits.grid.push(`${i + 1}: ${line.trim().slice(0, 120)}`);

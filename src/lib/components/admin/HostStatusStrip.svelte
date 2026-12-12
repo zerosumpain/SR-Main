@@ -74,7 +74,7 @@
     </span>
   </div>
 
-  <div class="hs-grid">
+  <div class="hs-grid sr-grid" data-kind="tiles" data-fit>
     {#if !hosts}
       {#each ['homeserv', 'porkserv'] as name (name)}
         <div class="hs-card hs-loading">
@@ -173,7 +173,7 @@
   .hs-grid {
     display: grid;
     gap: 0.75rem;
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    --layout-tile-min: 300px;
   }
 
   .hs-card {

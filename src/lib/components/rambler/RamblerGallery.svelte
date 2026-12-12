@@ -99,7 +99,7 @@
   });
 </script>
 
-<ul class="gallery">
+<ul class="gallery sr-grid" data-kind="tiles">
   {#each ENTRIES as e, i (e.mode)}
     <li>
       <canvas bind:this={canvases[i]} aria-hidden="true"></canvas>
@@ -115,11 +115,12 @@
     margin: 0;
     padding: 0;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+    --layout-tile-min: 9.5rem;
     /* Each tile draws its own right and bottom rule; a 1px-gap hairline grid
        over auto-fill paints the unfilled tracks of the last row as a block. */
     border-top: 1px solid var(--line-hair);
     border-left: 1px solid var(--line-hair);
+    gap: 0;
   }
   li {
     border-right: 1px solid var(--line-hair);

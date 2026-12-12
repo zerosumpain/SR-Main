@@ -69,14 +69,14 @@
     <section class="band"><div class="inner"><LoadErrorCard kicker="The forecast did not load" message={data.forecastError} /></div></section>
   {/if}
 
-  <div class="desk">
+  <div class="desk sr-grid" data-kind="cols">
     {#if data.isOwner}
       <section class="card" aria-labelledby="score-h">
         <p class="kicker">Scorecard</p>
         <h2 id="score-h">Right, wrong, and not asked</h2>
         {#if card}
           <p class="strap">{dayLabel(`${card.from}T12:00:00Z`)} to {dayLabel(`${card.to}T12:00:00Z`)}, learning from the 28 days before each moment. Scored {dayLabel(card.generatedAt)}.</p>
-          <dl class="facts">
+          <dl class="facts sr-grid" data-kind="tiles" data-fit>
             <div><dt>Journey time, typical miss</dt><dd>{card.duration.medianError ?? '—'} min</dd><small>mean {card.duration.mae ?? '—'} min over {card.duration.estimated} trips</small></div>
             <div><dt>“Four in five arrive by”</dt><dd>{pct(card.duration.p80)}</dd><small>of trips made it; 80% is honest</small></div>
             <div><dt>“Hasn’t left” alerts</dt><dd>{card.overdue.fired}</dd><small>{card.overdue.late} went late · {card.overdue.skipped} never went</small></div>
@@ -131,8 +131,9 @@
     width: min(1400px, 100%);
     margin: 0 auto;
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    --cols: 2;
     border-left: 1px solid var(--line);
+    gap: 0;
   }
   .card {
     padding: 22px clamp(16px, 2.4vw, 32px) 26px;
@@ -145,7 +146,7 @@
   }
   @media (max-width: 900px) {
     .desk {
-      grid-template-columns: minmax(0, 1fr);
+      grid-template-columns: minmax(0, 1fr); --cols: 1;
       border-left: 0;
     }
     .card {
@@ -181,7 +182,7 @@
   }
   .facts {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    --layout-tile-min: 150px;
     gap: 12px 18px;
     margin: 0;
   }

@@ -76,7 +76,7 @@
     · {activity.steps === null ? 'No step readings today' : `${activity.steps.toLocaleString()} steps today`}
     {#if activity.slot !== 'default' && !slots.find(s => s.id === activity.slot)?.source} · Using Default{/if}
   </p>
-  <div class="slot-grid" aria-label="Animation slots">
+  <div class="slot-grid sr-grid" data-kind="cols" aria-label="Animation slots">
     {#each HERO_SLOTS as entry}
       {@const assigned = slots.find(s => s.id === entry.id)?.source}
       <button type="button" class="slot" class:default-slot={entry.id === 'default'} aria-pressed={slot === entry.id}
@@ -116,14 +116,14 @@
 </section>
 
 <style>
-  .slot-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-block: 12px; }
+  .slot-grid { display: grid; --cols: 3; gap: 10px; margin-block: 12px; }
   .slot { display: flex; flex-direction: column; gap: 7px; text-align: left; padding: 14px; min-width: 0; border: 1px solid var(--line-strong); background: var(--bg); color: var(--text-primary); cursor: pointer; }
   .slot[aria-pressed="true"] { border: 2px solid var(--accent); padding: 13px; }
   .default-slot { grid-column: 1 / -1; }
   .slot-title { font-size: var(--fs-body); font-weight: 600; }
   .slot-source { font-size: var(--fs-label); color: var(--text-muted); overflow-wrap: anywhere; }
   h3 { font-size: var(--fs-body); margin-block: 12px 0; }
-  @media (max-width: 680px) { .slot-grid { grid-template-columns: 1fr; } }
+  @media (max-width: 680px) { .slot-grid { grid-template-columns: 1fr; --cols: 1; } }
   h2 { font-family: var(--font-display); font-size: var(--fs-body-lg); }
   p { font-size: var(--fs-body); line-height: 1.6; overflow-wrap: anywhere; }
   .source-info { font-size: var(--fs-label); color: var(--text-muted); margin-block: 8px; }

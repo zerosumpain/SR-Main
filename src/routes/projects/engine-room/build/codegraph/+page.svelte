@@ -31,7 +31,7 @@
 <LeafHead part="build" title="Codegraph" line={C.codegraph.line.eng} lineEli5={C.codegraph.line.plain} />
 {/snippet}
 <Band surface="ink" part="build">
-  <div class="stats">
+  <div class="stats sr-grid" data-kind="tiles" data-fit>
     <Stat value={lessons} label="lessons it can hand the next build right now" lead />
     <Stat value={g.edgeKinds.length} label="kinds of link between things" />
     <Stat value={g.maxHops} label="hops a question may walk" />
@@ -61,7 +61,7 @@
       <span><i class="k-def"></i>by default</span><span><i class="k-max"></i>the ceiling</span>
     </div>
   </div>
-  <div class="stats">
+  <div class="stats sr-grid" data-kind="tiles" data-fit>
     <Stat value={g.defaultBudget} label="characters an answer gets by default" />
     <Stat value={g.maxBudget} label="characters at most, however it asks" />
     <Stat value={g.evidenceMaturity} label="settled uses before ranking trusts outcomes over recency" />
@@ -72,7 +72,7 @@
 </Layout>
 
 <style>
-  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 18px 24px; }
+  .stats { display: grid; --layout-tile-min: 170px; gap: 18px 24px; }
   .graph { margin-top: clamp(40px, 5vw, 72px); }
   .split { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: clamp(24px, 4vw, 64px); align-items: start; }
   .reading { margin: 0 0 18px; font-size: var(--fs-label); color: var(--fg-3); }

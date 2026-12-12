@@ -26,7 +26,7 @@
   {#snippet art()}<BuildEmblem />{/snippet}
   <Masthead kicker="Live" lines={['Everything', 'it’s been *asked*', 'to build']} strap={eli ? BUILD_HUB_COPY.live.plain : BUILD_HUB_COPY.live.eng} />
   {#if b}
-    <div class="stats">
+    <div class="stats sr-grid" data-kind="tiles" data-fit>
       <Stat value={b.deliveries} label="features asked for" lead />
       <Stat value={b.lanes.shipped ?? 0} label="shipped as pull requests or deploys" />
       <Stat value={b.lessons} label="lessons in the build’s memory" />
@@ -40,7 +40,7 @@
 </Layout>
 
 <style>
-  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 18px 28px; }
+  .stats { display: grid; --layout-tile-min: 190px; gap: 18px 28px; }
   .bar { margin-top: 36px; }
   .none { margin: 0; font-size: var(--fs-body); color: var(--fg-3); }
 </style>

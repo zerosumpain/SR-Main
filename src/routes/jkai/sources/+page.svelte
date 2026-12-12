@@ -226,7 +226,7 @@
 </div>
 
 <style>
-  .source-summary { display: grid; --cols: 3; margin: 24px 0 0; background: var(--chrome-bg); color: var(--chrome-ink); gap: 0; }
+  .source-summary { display: grid; --cols: 3; --cols-phone: 3; margin: 24px 0 0; background: var(--chrome-bg); color: var(--chrome-ink); gap: 0; }
   .source-summary div { padding: 18px; border-right: 1px solid var(--on-ink-16); }
   .source-summary dt { font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--accent-on-dark); }
   .source-summary dd { margin: 10px 0 0; font-family: var(--font-display); font-size: var(--fs-num-md); }

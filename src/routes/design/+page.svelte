@@ -101,7 +101,7 @@
   <section class="band tint" id="colour">
     <div class="inner">
       <SectionHead kicker="B / Colour" title={['Paper, ink,', 'one loud colour']} strap="No greys and no blue. Every neutral is an alpha of ink or cream. A paper token never sits on an ink band; it uses its on-dark partner." />
-      <div class="swatches">
+      <div class="swatches sr-grid" data-kind="tiles">
         {#each COLOURS as [token, role] (token)}
           <div class="swatch">
             <span class="chip-colour" style="background: var({token})"></span>
@@ -280,7 +280,7 @@
 <style>
   .swatches {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    --layout-tile-min: 220px;
     gap: var(--tile-gap);
   }
   .swatch {

@@ -113,7 +113,7 @@
     />
   {/snippet}
 
-  <div class="stat-row">
+  <div class="stat-row sr-grid" data-kind="tiles" data-fit>
     <div class="stat"><span class="sr-label-tight">Links</span><strong>{totals.links}</strong></div>
     <div class="stat"><span class="sr-label-tight">Live now</span><strong>{totals.live}</strong></div>
     <div class="stat"><span class="sr-label-tight">Opens by people</span><strong>{totals.people.toLocaleString()}</strong><small>since the open log began, 11 Dec 2026</small></div>
@@ -261,7 +261,7 @@
                     </details>
                   {/if}
 
-                  <div class="cols">
+                  <div class="cols sr-grid" data-kind="tiles" data-fit>
                     <div>
                       <h3 class="sr-label-tight">Where they came from</h3>
                       {#if l.opens.sources.length === 0}
@@ -329,7 +329,7 @@
 <style>
   .stat-row {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+    --layout-tile-min: 11rem;
     gap: 0.75rem;
     margin: 1.25rem 0;
   }
@@ -549,7 +549,7 @@
   }
   .cols {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    --layout-tile-min: 16rem;
     gap: 1.5rem;
   }
   .tally {

@@ -219,7 +219,7 @@
           <p>{data.places.length ? 'Nothing matches all of those. Take a filter off.' : data.pack.status === 'building' ? 'The list fills in as the research goes.' : 'No places yet.'}</p>
         </div>
       {:else}
-        <ul class="places" role="list">
+        <ul class="places sr-grid" data-kind="tiles" role="list">
           {#each shown as p (p.id)}
             {@const facts = placeFacts(p)}
             {@const checked = checkedText(p.checkedAt ?? p.facts?.checkedAt)}
@@ -381,7 +381,7 @@
     margin: 16px 0 0;
     padding: 0;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+    --layout-tile-min: 280px;
     gap: var(--tile-gap);
     align-items: start;
   }

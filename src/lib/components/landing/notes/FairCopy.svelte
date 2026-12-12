@@ -9,7 +9,7 @@
   let { rows }: { rows: FairRow[] } = $props();
 </script>
 
-<dl class="hn-fair" aria-label="The live numbers, typed up">
+<dl class="hn-fair sr-grid" data-kind="cols" aria-label="The live numbers, typed up">
   {#each rows as row (row.id)}
     <div class="hn-fair-r">
       <dt>{row.term}</dt>
@@ -22,7 +22,7 @@
   .hn-fair {
     display: none;
     margin: 0;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    --cols: 2; --cols-phone: 2;
     gap: 18px 32px;
     align-content: start;
   }
@@ -62,14 +62,14 @@
     .hn-fair {
       grid-row: 2 / 5;
       grid-column: 2;
-      grid-template-columns: minmax(0, 1fr);
+      grid-template-columns: minmax(0, 1fr); --cols: 1;
     }
   }
   @media (min-width: 1100px) {
     .hn-fair {
       grid-row: 2 / 4;
       grid-column: 2 / 4;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      --cols: 2;
     }
   }
   @media print {
@@ -77,7 +77,7 @@
       display: grid;
       grid-row: auto;
       grid-column: 1 / -1;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      --cols: 3;
       align-items: start;
       margin-top: 18px;
     }

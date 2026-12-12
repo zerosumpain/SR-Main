@@ -59,7 +59,7 @@
 </Band>
 
 <Band surface="paper" part="build" label="What waits for my yes">
-  <div class="split">
+  <div class="split sr-grid" data-kind="cols">
     <div>
       <Masthead kicker="Not built yet" lines={['Asked for,', 'and *waiting*']} strap={t(K.gaps)} size="md" />
       <div class="stats one">
@@ -106,11 +106,11 @@
   .b-h { font-family: var(--font-mono); font-weight: 500; font-size: var(--fs-label-xs); letter-spacing: 0.16em; text-transform: uppercase; color: var(--fg-3); margin: 0 0 18px; }
   .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 18px 24px; }
   .stats.one { grid-template-columns: minmax(0, 1fr); margin-top: 28px; max-width: 360px; }
-  .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(24px, 4vw, 64px); align-items: start; }
+  .split { display: grid; --cols: 2; gap: clamp(24px, 4vw, 64px); align-items: start; }
   .aside { margin: 0 0 20px; font-size: var(--fs-body); line-height: 1.6; color: var(--fg-2); }
   .waits { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; background: var(--rule); border: 1px solid var(--rule); }
   .waits li { display: flex; align-items: center; gap: 14px; padding: 16px 18px; background: var(--ground); font-size: var(--fs-body); color: var(--fg); }
   .lock { flex: none; width: 14px; height: 12px; border: 2px solid var(--you); border-radius: 0; position: relative; margin-top: 6px; }
   .lock::before { content: ''; position: absolute; left: 1px; bottom: 100%; width: 8px; height: 7px; border: 2px solid var(--you); border-bottom: 0; border-radius: 100px 100px 0 0; }
-  @media (max-width: 860px) { .split { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 860px) { .split { grid-template-columns: minmax(0, 1fr); --cols: 1; } }
 </style>

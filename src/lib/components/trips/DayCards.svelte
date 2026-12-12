@@ -20,7 +20,7 @@
 
 </script>
 
-<ol class="day-cards">
+<ol class="day-cards sr-grid" data-kind="tiles">
   {#each days as d, di (d.date)}
     {@const brief = dayBrief(d)}
     <li>
@@ -49,7 +49,7 @@
     margin: 0;
     padding: 0;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+    --layout-tile-min: 300px;
     gap: var(--tile-gap);
   }
   .day-card {

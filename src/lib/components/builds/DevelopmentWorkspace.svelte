@@ -503,7 +503,7 @@
 </DaydreamShell>
 
 <style>
-  .wk-journey { display: grid; --cols: 4; border-top: 1px solid var(--on-ink-16); border-bottom: 1px solid var(--on-ink-16); gap: 0; }
+  .wk-journey { display: grid; --cols: 4; --cols-phone: 4; border-top: 1px solid var(--on-ink-16); border-bottom: 1px solid var(--on-ink-16); gap: 0; }
   .wk-journey button { display: flex; gap: 12px; align-items: center; text-align: left; background: none; color: var(--on-ink-70); border: 0; padding: 14px 10px; cursor: pointer; }
   .wk-journey button[aria-current='step'] { color: var(--chrome-ink); background: var(--on-ink-08); }
   .wk-journey span { font: var(--fs-label) var(--font-code); color: var(--accent-on-dark); }

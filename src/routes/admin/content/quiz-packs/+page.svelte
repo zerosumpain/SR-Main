@@ -20,7 +20,7 @@
   {/snippet}
 
   <section class="nm-sec">
-    <form method="POST" action="?/create" class="qp-new">
+    <form method="POST" action="?/create" class="qp-new sr-grid" data-kind="cols">
       <label><span class="field-label">Title</span><input class="text-input" name="title" maxlength="60" required placeholder="Whitby, summer 2015" /></label>
       <label><span class="field-label">Subject</span><input class="text-input" name="subject" maxlength="60" placeholder="Family holidays" /></label>
       <label class="qp-wide"><span class="field-label">Notes</span><textarea class="text-input area" name="notes" rows="5" placeholder="What happened, who was there, the bits everyone remembers…"></textarea></label>
@@ -46,7 +46,7 @@
 
 <style>
   .kicker { margin-top: 1.5rem; }
-  .qp-new { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; align-items: end; }
+  .qp-new { display: grid; --cols: 2; gap: 0.75rem; align-items: end; }
   .qp-wide { grid-column: 1 / -1; }
   .qp-new .cta { justify-self: start; }
   label { display: flex; flex-direction: column; }
@@ -58,6 +58,6 @@
   .qp-muted { color: var(--text-muted); font-size: var(--fs-nav); }
   .qp-status { margin-left: auto; }
   @media (max-width: 640px) {
-    .qp-new { grid-template-columns: 1fr; }
+    .qp-new { grid-template-columns: 1fr; --cols: 1; }
   }
 </style>

@@ -40,7 +40,7 @@
       <div class="s-side">
         <span class="er-kicker">Live · the last {f.impactWindowDays} days</span>
         <p class="er-pull">Not how much it wrote, or how clever it sounded. Just whether I said it helped.</p>
-        <div class="stats">
+        <div class="stats sr-grid" data-kind="cols">
           <Stat value={d?.rated ?? null} label="notes I gave a verdict" />
           <Stat value={d?.noticed ?? null} label="notes that reached me" />
         </div>
@@ -95,7 +95,7 @@
 <style>
   .score { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: clamp(24px, 5vw, 80px); align-items: center; }
   .s-side .er-pull { margin-bottom: 26px; }
-  .stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+  .stats { display: grid; --cols: 2; --cols-phone: 2; gap: 20px; }
   .head { margin-bottom: clamp(24px, 3vw, 40px); }
   .split { display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); gap: clamp(28px, 5vw, 80px); align-items: center; }
   .head .sec-title, .split .sec-title { font-size: clamp(32px, 4.2vw, 62px); margin-bottom: 20px; }

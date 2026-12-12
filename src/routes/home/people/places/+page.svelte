@@ -146,7 +146,7 @@
           <form class="add-form" bind:this={addFormEl} method="POST" action="?/create" use:enhance={afterCreate}>
             <button class="back" type="button" onclick={closeAdd}>← All places</button>
             <h2>Add a familiar place</h2><p>{draft ? 'Drag the circle on the map to adjust it, then name it.' : 'Choose “Add on map” and tap the spot, or enter its coordinates.'}</p>
-            <div class="fields"><label>Name<input name="label" required maxlength={data.labelMax} /></label><label>Kind<select name="kind">{#each data.kinds as k}<option value={k} selected={k === 'other'}>{k}</option>{/each}</select></label>
+            <div class="fields sr-grid" data-kind="tiles" data-fit><label>Name<input name="label" required maxlength={data.labelMax} /></label><label>Kind<select name="kind">{#each data.kinds as k}<option value={k} selected={k === 'other'}>{k}</option>{/each}</select></label>
             <label>Latitude<input name="lat" type="number" step="any" min="-90" max="90" required value={draft?.lat ?? ''} /></label><label>Longitude<input name="lon" type="number" step="any" min="-180" max="180" required value={draft?.lon ?? ''} /></label><label>Radius (m)<input name="radiusM" type="number" min={data.radius.min} max={data.radius.max} required value={draft?.radiusM ?? NEW_PLACE_RADIUS_M} /></label></div>
             <button class="cta" type="submit">Save place</button><button class="btn" type="button" onclick={closeAdd}>Cancel</button>
           </form>
@@ -240,7 +240,7 @@
   .editor-panel header { padding-bottom: .8rem; margin-bottom: 1rem; border-bottom: 2px solid var(--text-primary); }
   .editor-panel h2 { margin-top: .4rem; overflow-wrap: anywhere; }
   .empty, .footnote { line-height: 1.65; color: var(--text-muted); padding: 1.2rem 1rem; } .footnote { font-size: var(--fs-label); padding-inline: 0; }
-  .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 1rem; margin: 1rem 0; }
+  .fields { display: grid; --layout-tile-min: 140px; gap: 1rem; margin: 1rem 0; }
   .add-form > button:not(.back) { margin-right: .6rem; } .error, .message { padding: 1rem; margin: 0 0 1rem; background: var(--surface-rail); border-left: 3px solid var(--accent); }
   .ledger .message { margin: 1rem; }
   /* Phone and narrow tablet: the page scrolls; the map sticks under the

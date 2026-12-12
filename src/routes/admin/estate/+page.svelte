@@ -155,7 +155,7 @@
   <!-- ---------------------------------------------------------- analysis -->
   <section class="nm-sec">
     <div class="nm-sec-hd"><span class="sr-label-tight">Analysis</span></div>
-    <div class="analysis-grid">
+    <div class="analysis-grid sr-grid" data-kind="tiles" data-fit>
       <div class="tile">
         <span class="k">Catalogued</span>
         <span class="v">{endpoints.length} endpoints</span>
@@ -508,7 +508,7 @@
   }
   .analysis-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+    --layout-tile-min: 200px;
     gap: 0.75rem;
     margin-bottom: 1rem;
   }

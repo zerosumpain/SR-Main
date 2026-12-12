@@ -47,7 +47,7 @@
   }
   .wl-mark {
     align-self: stretch;
-    border-radius: 1px;
+    border-radius: 2px;
     background: var(--warn);
   }
   li[data-severity='alert'] .wl-mark {

@@ -133,7 +133,7 @@
           <p>Nothing booked in yet. Start one above.</p>
         </div>
       {:else}
-        <ul class="cards" role="list">
+        <ul class="cards sr-grid" data-kind="tiles" role="list">
           {#each split.ahead as t, i (t.id)}
             {@const n = tripName(t)}
             {@const days = dayCount(t.startDate, t.endDate)}
@@ -252,7 +252,7 @@
     margin: 0;
     padding: 0;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
+    --layout-tile-min: 290px;
     gap: var(--tile-gap);
   }
   .trip-card {
