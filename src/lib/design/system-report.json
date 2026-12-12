@@ -1,6 +1,6 @@
 {
  "$comment": "Written by scripts/check-design-system.mjs --update / --report. Read by /admin/estate/design-system.",
- "generatedAt": "2026-12-12T21:57:31.867Z",
+ "generatedAt": "2026-12-12T22:00:43.958Z",
  "total": 1388,
  "byCategory": {
   "colour": 799,
@@ -2114,7 +2114,7 @@
    "route": "/auth-error",
    "file": "src/routes/auth-error/+page.svelte",
    "frame": "SrScope",
-   "onLayout": false,
+   "onLayout": true,
    "layout": null,
    "grid": 0,
    "offSystem": 0
@@ -2171,7 +2171,7 @@
    "route": "/capture",
    "file": "src/routes/capture/+page.svelte",
    "frame": "SrScope",
-   "onLayout": false,
+   "onLayout": true,
    "layout": null,
    "grid": 0,
    "offSystem": 0
@@ -2180,7 +2180,7 @@
    "route": "/deepdive/share/[token]",
    "file": "src/routes/deepdive/share/[token]/+page.svelte",
    "frame": "SrScope",
-   "onLayout": false,
+   "onLayout": true,
    "layout": null,
    "grid": 0,
    "offSystem": 0
@@ -2681,7 +2681,7 @@
    "route": "/login",
    "file": "src/routes/login/+page.svelte",
    "frame": "SrScope",
-   "onLayout": false,
+   "onLayout": true,
    "layout": null,
    "grid": 0,
    "offSystem": 0
@@ -2936,7 +2936,7 @@
    "route": "/research/[id]/desk",
    "file": "src/routes/research/[id]/desk/+page.svelte",
    "frame": "SrScope",
-   "onLayout": false,
+   "onLayout": true,
    "layout": null,
    "grid": 0,
    "offSystem": 0

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Layout from '$lib/components/sr/Layout.svelte';
   import { onMount } from 'svelte';
   import { queueNote, syncPendingNotes, getPendingNotes } from '$lib/capture/offline-queue';
   import SiteFooter from '$lib/components/SiteFooter.svelte';
@@ -184,12 +185,15 @@
 </svelte:head>
 
 <SrScope type="workbench" class="capture-page">
+  <Layout fallback="stream">
+  {#snippet head()}
   <TitleBand kicker="strange ramblings · quick capture" title={['Drop a note.']}>
     {#snippet aside()}
       <a href="/jkai/intel" class="btn sm">Dashboard →</a>
       <a href="/" class="btn sm">Home</a>
     {/snippet}
   </TitleBand>
+  {/snippet}
 
   <section class="band capture-band">
     <div class="inner narrow capture-main">
@@ -289,6 +293,7 @@
       </button>
     </div>
   </section>
+  </Layout>
 
   <SiteFooter variant="compact" />
 </SrScope>
