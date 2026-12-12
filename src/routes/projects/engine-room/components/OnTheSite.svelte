@@ -38,7 +38,7 @@
 {/if}
 
 <style>
-  .ots-h { font-family: var(--er-mono); font-size: var(--fs-label-xs); font-weight: 500; letter-spacing: 0.16em;
+  .ots-h { font-family: var(--font-mono); font-size: var(--fs-label-xs); font-weight: 500; letter-spacing: 0.16em;
     text-transform: uppercase; color: var(--fg-2); margin: 0 0 6px; display: flex; align-items: center; gap: 10px; }
   .ots-n { display: inline-grid; place-items: center; min-width: 26px; height: 22px; padding: 0 6px; border-radius: var(--radius-pill); background: var(--fg); color: var(--ground); font-size: var(--fs-label-xs); }
   .ots-sub { margin: 0 0 16px; font-size: var(--fs-label); color: var(--fg-3); }
@@ -46,14 +46,14 @@
   .ots-row { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(30ch, 1.6fr) 18ch; gap: 6px 22px; align-items: start;
     padding: 12px 0; border-bottom: 1px solid var(--rule); }
   .ots-sig { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-  .ots-m { font-family: var(--er-mono); font-size: var(--fs-label-xs); letter-spacing: 0.08em; color: var(--tone-text); }
+  .ots-m { font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: 0.08em; color: var(--tone-text); }
   .ots-m.pg { color: var(--fg-3); }
-  .ots-path { font-family: var(--er-mono); font-size: var(--fs-label-xs); color: var(--fg); overflow-wrap: anywhere; }
+  .ots-path { font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--fg); overflow-wrap: anywhere; }
   .ots-what { font-size: var(--fs-label); color: var(--fg-2); line-height: 1.5; }
-  .ots-who { font-family: var(--er-mono); font-size: var(--fs-label-xs); color: var(--fg-3); text-align: right; }
+  .ots-who { font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--fg-3); text-align: right; }
   .ots-who[data-who='owner'] { color: var(--you); }
-  .ots-more { margin-top: 14px; background: none; border: 1px solid var(--rule-strong); border-radius: var(--radius-pill); padding: 8px 16px; cursor: pointer;
-    font-family: var(--er-mono); font-size: var(--fs-label-xs); letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg); }
+  .ots-more { margin-top: 14px; background: none; border: 1px solid var(--rule-strong); border-radius: 0; padding: 8px 16px; cursor: pointer;
+    font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg); }
   .ots-more:hover { border-color: var(--fg); }
   .compact .ots-row { padding: 9px 0; }
   @media (max-width: 760px) {

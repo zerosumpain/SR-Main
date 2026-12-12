@@ -86,12 +86,12 @@
   .row::before { content: ''; position: absolute; inset: 0; background: var(--tone); opacity: 0.08; transform: scaleX(0); transform-origin: left;
     transition: transform 0.5s var(--er-ease); }
   .row:hover::before, .row:focus-visible::before { transform: scaleX(1); }
-  .r-no { font-family: var(--er-display); font-size: clamp(26px, 2.6vw, 40px); color: var(--tone-text); line-height: 1; position: relative; }
+  .r-no { font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: clamp(26px, 2.6vw, 40px); color: var(--tone-text); line-height: 1; position: relative; }
   .r-ask { display: flex; flex-direction: column; gap: 6px; position: relative; }
-  .r-ask b { font-family: var(--er-serif); font-weight: 500; font-size: clamp(20px, 2vw, 28px); line-height: 1.2; color: var(--fg); }
-  .r-lab { font-family: var(--er-mono); font-size: var(--fs-label-xs); letter-spacing: 0.14em; text-transform: uppercase; color: var(--fg-3); }
+  .r-ask b { font-family: var(--font-serif); font-weight: 500; font-size: clamp(20px, 2vw, 28px); line-height: 1.2; color: var(--fg); }
+  .r-lab { font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: 0.14em; text-transform: uppercase; color: var(--fg-3); }
   .r-blurb { display: flex; flex-direction: column; gap: 6px; font-size: var(--fs-body-sm); line-height: 1.5; color: var(--fg-2); position: relative; }
-  .r-inst { font-family: var(--er-mono); font-size: var(--fs-label-xs); color: var(--tone-text); line-height: 1.5; }
+  .r-inst { font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--tone-text); line-height: 1.5; }
   .r-go { color: var(--fg-3); transition: transform 0.4s var(--er-ease), color 0.3s; position: relative; justify-self: end; }
   .row:hover .r-go { transform: translateX(6px); color: var(--tone-text); }
   @media (max-width: 760px) {

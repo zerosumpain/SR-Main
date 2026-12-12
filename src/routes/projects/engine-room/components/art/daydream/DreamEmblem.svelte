@@ -77,7 +77,7 @@
   .rim { fill: none; stroke: var(--fg); stroke-width: 4; }
   .wake { fill: none; stroke: var(--tone); stroke-width: 14; stroke-linecap: butt; }
   .slot { stroke: var(--fg-3); stroke-width: 2.5; }
-  .hr { font-family: var(--er-mono); font-size: 15px; fill: var(--fg-3); }
+  .hr { font-family: var(--font-mono); font-size: 15px; fill: var(--fg-3); }
   .hand { transform-origin: 200px 230px; transform-box: view-box; animation: sweep 6s linear infinite; }
   .hand line { stroke: var(--tone-text); stroke-width: 7; stroke-linecap: round; }
   .hand circle { fill: var(--tone); }

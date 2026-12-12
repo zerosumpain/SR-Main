@@ -96,15 +96,15 @@
 
   .names { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 6px; }
   .names button { width: 100%; padding: 10px 6px; border: 1px solid var(--rule); background: transparent; color: var(--fg-2); cursor: pointer;
-    font-family: var(--er-body); font-size: var(--fs-label); display: flex; flex-direction: column; align-items: center; gap: 4px; border-radius: var(--radius-sharp); }
+    font-family: var(--font-body); font-size: var(--fs-label); display: flex; flex-direction: column; align-items: center; gap: 4px; border-radius: 0; }
   .names button.on { border-color: var(--fg); color: var(--fg); background: var(--wash); }
-  .nm-n { font-family: var(--er-mono); font-size: var(--fs-label-xs); color: var(--tone-text); }
+  .nm-n { font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--tone-text); }
   .names .broken button { border-color: var(--fail); color: var(--fail); }
   .names .dead button { opacity: 0.45; text-decoration: line-through; }
   .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
-  .snap, .mend { font-family: var(--er-mono); font-size: var(--fs-label-xs); letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer;
-    padding: 10px 16px; border-radius: var(--radius-pill); border: 1px solid var(--fail); background: transparent; color: var(--fail); }
-  .snap:hover { background: var(--fail); color: #fff; }
+  .snap, .mend { font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer;
+    padding: 10px 16px; border-radius: 0; border: 1px solid var(--fail); background: transparent; color: var(--fail); }
+  .snap:hover { background: var(--fail); color: var(--bg); }
   .mend { border-color: var(--rule-strong); color: var(--fg-2); }
   @media (max-width: 560px) {
     .names { grid-template-columns: repeat(3, minmax(0, 1fr)); }

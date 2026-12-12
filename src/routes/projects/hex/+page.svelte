@@ -1,5 +1,10 @@
 <script lang="ts">
-  import PageHeader from '$lib/components/PageHeader.svelte';
+  // The local stand-in for Hex. In production the gateway routes /projects/hex/
+  // to the standalone SR-Hex app, so this only renders where that app is not
+  // connected. A Report on the design system: the cover, then one band.
+  import PageFrame from '$lib/components/sr/PageFrame.svelte';
+  import CoverBand from '$lib/components/sr/CoverBand.svelte';
+  import SectionHead from '$lib/components/sr/SectionHead.svelte';
 </script>
 
 <svelte:head>
@@ -7,19 +12,17 @@
   <meta name="description" content="A standalone hex conquest game, reinforcement-learning lab, and custom rule forge." />
 </svelte:head>
 
-<PageHeader title="Projects" />
-<main class="hex-stub">
-  <a href="/projects">← Projects</a>
-  <p>STRATEGY · LEARNING · POSSIBILITY</p>
-  <h1>Hex</h1>
-  <h2>A world to conquer. An intelligence to grow.</h2>
-  <p>Build an isometric hex world, choose your rivals, and make the rules. Play yourself, watch the AI compete, or train it through headless matches.</p>
-  <p>The game lives in its own SR-Hex repository. This installation has not connected the standalone game yet.</p>
-</main>
-
-<style>
-  .hex-stub { max-width: 46rem; margin: 5rem auto; padding: 0 1.5rem; }
-  h1 { font-size: 5rem; margin: 1rem 0; }
-  h2 { font-size: 1.5rem; }
-  p { line-height: 1.7; }
-</style>
+<PageFrame type="report" path="/projects/hex">
+  <CoverBand
+    kicker="Projects · Strategy · learning · possibility"
+    title={['Hex']}
+    strap="A world to conquer. An intelligence to grow. Build an isometric hex world, choose your rivals, and make the rules. Play yourself, watch the AI compete, or train it through headless matches."
+  />
+  <section class="band">
+    <div class="inner">
+      <SectionHead kicker="A / Where it lives" title={['Not connected', 'here yet']} />
+      <p class="lede">The game lives in its own SR-Hex repository. This installation has not connected the standalone game yet.</p>
+      <p class="note"><a class="link" href="/projects">← Back to projects</a></p>
+    </div>
+  </section>
+</PageFrame>

@@ -74,7 +74,7 @@
 
   .phone { transition: transform 0.7s var(--er-ease); }
   .phone.near { transform: translateX(-60px) rotate(-6deg); transform-origin: 456px 150px; transform-box: view-box; }
-  .ph { fill: #241709; }
+  .ph { fill: var(--er-ink-2); }
   .ph-s { fill: var(--er-paper-hi); }
   .cam { opacity: 0; transition: opacity 0.4s; }
   .cam.on { opacity: 1; }

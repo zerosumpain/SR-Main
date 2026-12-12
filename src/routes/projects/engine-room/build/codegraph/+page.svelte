@@ -77,7 +77,7 @@
   .budget { margin-bottom: 32px; }
   .b-track { position: relative; height: 34px; border: 2px solid var(--fg); background: repeating-linear-gradient(90deg, var(--rule) 0 2px, transparent 2px 12px); }
   .b-def { position: absolute; inset: 0 auto 0 0; background: var(--tone); }
-  .b-key { display: flex; gap: 22px; margin-top: 10px; font-family: var(--er-mono); font-size: var(--fs-label-xs); color: var(--fg-3); }
+  .b-key { display: flex; gap: 22px; margin-top: 10px; font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--fg-3); }
   .b-key i { display: inline-block; width: 12px; height: 12px; margin-right: 8px; vertical-align: -1px; }
   .k-def { background: var(--tone); }
   .k-max { border: 2px solid var(--fg); }

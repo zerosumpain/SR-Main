@@ -82,16 +82,16 @@
   .tick { fill: var(--ground); }
   .ring.cool .span { opacity: 0.25; }
   .ring.hot .span { stroke: var(--tone-text); }
-  .lbl { font-family: var(--er-display); font-size: 26px; fill: var(--fg); }
-  .lbl.sm { font-family: var(--er-mono); font-size: 13px; fill: var(--fg-3); }
+  .lbl { font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: 26px; fill: var(--fg); }
+  .lbl.sm { font-family: var(--font-mono); font-size: 13px; fill: var(--fg-3); }
   .ledger { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule-strong); }
   .ledger li { border-bottom: 1px solid var(--rule); }
   .ledger button { width: 100%; display: grid; grid-template-columns: minmax(15ch, auto) minmax(0, 1fr) auto; gap: 4px 14px; align-items: baseline;
     padding: 10px 6px; background: none; border: none; color: inherit; text-align: left; cursor: pointer; font: inherit; }
   .ledger li.hot { background: var(--wash); }
-  .ledger code { font-family: var(--er-mono); font-size: var(--fs-label-xs); color: var(--tone-text); }
+  .ledger code { font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--tone-text); }
   .what { font-size: var(--fs-label); color: var(--fg-2); }
-  .ledger em { font-style: normal; font-family: var(--er-mono); font-size: var(--fs-label-xs); color: var(--fg-3); white-space: nowrap; }
+  .ledger em { font-style: normal; font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--fg-3); white-space: nowrap; }
   @media (max-width: 860px) {
     .hb { grid-template-columns: minmax(0, 1fr); }
     .ledger button { grid-template-columns: minmax(0, 1fr); gap: 2px; }

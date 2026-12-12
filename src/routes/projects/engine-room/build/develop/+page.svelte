@@ -136,21 +136,21 @@
 <PageFoot />
 
 <style>
-  .hint { margin: 0 0 18px; font-family: var(--er-mono); font-size: var(--fs-label-xs); letter-spacing: 0.06em; color: var(--fg-3); }
+  .hint { margin: 0 0 18px; font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: 0.06em; color: var(--fg-3); }
   .sorter { position: relative; }
   .fork { display: block; width: 100%; height: 110px; margin-top: 36px; }
   .fork path { fill: none; stroke: var(--tone); stroke-width: 3; vector-effect: non-scaling-stroke; }
   .brief { position: absolute; top: 0; left: 50%; transform: translateX(-50%); padding: 8px 16px; background: var(--er-ink); color: var(--er-cream);
-    font-family: var(--er-mono); font-size: var(--fs-label-xs); letter-spacing: 0.12em; text-transform: uppercase; }
+    font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: 0.12em; text-transform: uppercase; }
   .lanes { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 12px; }
   .lanes li { display: flex; flex-direction: column; gap: 6px; padding: 18px; border: 1px solid var(--rule-strong); background: var(--er-paper-hi); text-align: center; }
   .lanes li.home { border: 2px solid var(--tone); }
-  .lanes b { font-family: var(--er-display); font-weight: 400; text-transform: uppercase; font-size: clamp(18px, 1.8vw, 24px); color: var(--fg); }
+  .lanes b { font-family: var(--font-display); font-weight: var(--font-display-weight); text-transform: uppercase; font-size: clamp(18px, 1.8vw, 24px); color: var(--fg); }
   .lanes span { font-size: var(--fs-label); color: var(--fg-2); line-height: 1.45; }
   .rounds { display: grid; grid-template-columns: repeat(auto-fit, minmax(44px, 1fr)); gap: 6px; max-width: 820px; }
-  .rounds span { aspect-ratio: 1; display: grid; place-items: center; border: 2px solid var(--rule-strong); font-family: var(--er-mono);
+  .rounds span { aspect-ratio: 1; display: grid; place-items: center; border: 2px solid var(--rule-strong); font-family: var(--font-mono);
     font-size: var(--fs-label); color: var(--fg-3); }
-  .rounds span.def { background: var(--tone); border-color: var(--tone); color: #fff; }
+  .rounds span.def { background: var(--tone); border-color: var(--tone); color: var(--bg); }
   .r-key { margin: 14px 0 30px; font-size: var(--fs-body-sm); color: var(--fg-2); max-width: 70ch; }
   .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 18px 24px; }
   .stats.two { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 22px; }
@@ -158,13 +158,13 @@
   .split.top { align-items: start; }
   .aside { margin: 18px 0 0; font-size: var(--fs-body); line-height: 1.6; color: var(--fg-2); max-width: 64ch; }
   .chipset { display: flex; flex-wrap: wrap; gap: 8px; }
-  .chip { font-size: var(--fs-label); padding: 8px 14px; border-radius: var(--radius-pill); border: 1px solid var(--rule-strong); background: transparent; color: var(--fg); cursor: pointer; transition: background 0.2s, border-color 0.2s; }
+  .chip { font-size: var(--fs-label); padding: 8px 14px; border-radius: 0; border: 1px solid var(--rule-strong); background: transparent; color: var(--fg); cursor: pointer; transition: background 0.2s, border-color 0.2s; }
   .chip:hover { border-color: var(--fg); }
   .chip.on { background: var(--fg); color: var(--ground); border-color: var(--fg); }
   .say { margin: 22px 0 0; min-height: 4.8em; font-size: var(--fs-body); line-height: 1.6; color: var(--fg-2); }
   .say b { color: var(--fg); }
   .guard { margin-top: clamp(36px, 5vw, 64px); padding-top: 24px; border-top: 1px solid var(--rule); }
-  .g-h { font-family: var(--er-mono); font-weight: 500; font-size: var(--fs-label-xs); letter-spacing: 0.16em; text-transform: uppercase; color: var(--fg-3); margin: 0 0 4px; }
+  .g-h { font-family: var(--font-mono); font-weight: 500; font-size: var(--fs-label-xs); letter-spacing: 0.16em; text-transform: uppercase; color: var(--fg-3); margin: 0 0 4px; }
   .guard .stats { margin-top: 24px; }
   @media (max-width: 860px) { .split { grid-template-columns: minmax(0, 1fr); } }
   @media (max-width: 640px) {

@@ -84,20 +84,21 @@
 <PageFoot />
 
 <style>
-  .hint { margin: 0 0 18px; font-family: var(--er-mono); font-size: var(--fs-label-xs); letter-spacing: 0.06em; color: var(--fg-3); }
+  .hint { margin: 0 0 18px; font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: 0.06em; color: var(--fg-3); }
   .detail { margin-top: 26px; padding: 20px 22px; border-left: 4px solid var(--tone); background: var(--wash); }
   .detail.bad { border-left-color: var(--fail); }
-  .detail b { font-family: var(--er-display); font-weight: 400; text-transform: uppercase; font-size: clamp(22px, 2.2vw, 30px); color: var(--fg); }
+  .detail b { font-family: var(--font-display); font-weight: var(--font-display-weight); text-transform: uppercase; font-size: clamp(22px, 2.2vw, 30px); color: var(--fg); }
   .detail p { margin: 8px 0 0; font-size: var(--fs-body); line-height: 1.6; color: var(--fg-2); max-width: 72ch; }
-  .detail .st { font-family: var(--er-mono); font-size: var(--fs-label); color: var(--tone-text); }
+  .detail .st { font-family: var(--font-mono); font-size: var(--fs-label); color: var(--tone-text); }
   .detail.bad .st { color: var(--fail); }
 
-  .gates { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1px; background: var(--rule); border: 1px solid var(--rule); }
-  .gates li { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 4px 14px; align-items: center; padding: 18px; background: var(--ground); }
+  .gates { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0; border-top: 1px solid var(--rule); border-left: 1px solid var(--rule); }
+  /* Each cell draws its own right and bottom rule, so an unfilled last row paints nothing. */
+  .gates li { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 4px 14px; align-items: center; padding: 18px; background: var(--ground); border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
   .gates svg { grid-row: span 2; width: 40px; height: 40px; }
   .gates svg path { fill: none; stroke: var(--tone-text); stroke-width: 2.5; }
   .gates svg .tk { stroke: var(--fg); }
-  .gates code { font-family: var(--er-mono); font-size: var(--fs-label); color: var(--fg); }
+  .gates code { font-family: var(--font-mono); font-size: var(--fs-label); color: var(--fg); }
   .gates span { font-size: var(--fs-label); color: var(--fg-2); }
 
   .hands { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: clamp(24px, 4vw, 64px); align-items: center; }
@@ -114,6 +115,6 @@
   .arm { transform: translate(40px, 88px); animation: reach 3.2s var(--er-ease) infinite; }
   @keyframes reach { 0%, 100% { transform: translate(0, 60px); } 45% { transform: translate(52px, 96px); } 55% { transform: translate(40px, 88px); } }
   .key circle, .key path { fill: none; stroke: var(--you); stroke-width: 5; }
-  text { font-family: var(--er-mono); font-size: 15px; fill: var(--you); }
+  text { font-family: var(--font-mono); font-size: 15px; fill: var(--you); }
   @media (max-width: 860px) { .hands { grid-template-columns: minmax(0, 1fr); } }
 </style>

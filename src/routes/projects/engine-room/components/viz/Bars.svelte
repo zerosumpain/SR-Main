@@ -56,18 +56,18 @@
   .row { display: grid; grid-template-columns: minmax(90px, 21ch) 1fr; gap: 4px 11px; align-items: center; }
   .b-lab { font-size: var(--fs-label); line-height: 1.3; color: var(--fg-2); text-align: right;
     overflow: hidden; text-overflow: ellipsis; }
-  .b-track { position: relative; background: var(--wash); border-radius: var(--radius-sharp);
+  .b-track { position: relative; background: var(--wash); border-radius: 0;
     overflow: hidden; display: flex; align-items: center; }
   .b-fill { position: absolute; inset: 0 auto 0 0; background: var(--tone); opacity: 0.82;
-    border-radius: var(--radius-sharp); transition: width 0.45s cubic-bezier(0.3,0,0.2,1); }
+    border-radius: 0; transition: width 0.45s cubic-bezier(0.3,0,0.2,1); }
   .b-fill.muted { opacity: 0.32; }
   .b-thresh { position: absolute; top: -2px; bottom: -2px; width: 0; border-left: 2px dashed var(--fg-3); z-index: 2; }
-  .b-val { position: relative; z-index: 1; margin-left: 9px; font-family: var(--er-mono);
+  .b-val { position: relative; z-index: 1; margin-left: 9px; font-family: var(--font-mono);
     font-size: var(--fs-label-xs); font-weight: 500; color: var(--fg); white-space: nowrap;
      }
   .b-note { grid-column: 2; font-size: var(--fs-label-xs); line-height: 1.45; color: var(--fg-3); }
   .th-key { display: flex; align-items: center; gap: 6px; margin: 3px 0 0;
-    font-family: var(--er-mono); font-size: var(--fs-label-xs); color: var(--fg-3); }
+    font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--fg-3); }
   .th-dash { width: 15px; border-top: 2px dashed var(--fg-3); }
 
   @media (max-width: 560px) {

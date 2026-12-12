@@ -60,15 +60,15 @@
   .ots-wrap { border-top: 3px solid var(--fg); padding-top: 26px; }
   .next { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'k a' 't a' 'q a'; gap: 8px 32px; align-items: center;
     padding: clamp(40px, 5vw, 72px) 0; text-decoration: none; color: var(--fg); position: relative; }
-  .n-kick { grid-area: k; font-family: var(--er-mono); font-size: var(--fs-label-xs); letter-spacing: 0.18em; text-transform: uppercase; color: var(--tone-text); }
-  .n-title { grid-area: t; font-family: var(--er-display); text-transform: uppercase; font-size: clamp(40px, 7vw, 104px); line-height: 0.92;
+  .n-kick { grid-area: k; font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: 0.18em; text-transform: uppercase; color: var(--tone-text); }
+  .n-title { grid-area: t; font-family: var(--font-display); font-weight: var(--font-display-weight); text-transform: uppercase; font-size: clamp(40px, 7vw, 104px); line-height: 0.92;
     transition: color 0.3s; }
-  .n-ask { grid-area: q; font-family: var(--er-serif); font-style: italic; font-size: clamp(18px, 1.8vw, 24px); color: var(--fg-2); }
+  .n-ask { grid-area: q; font-family: var(--font-serif); font-style: italic; font-size: clamp(18px, 1.8vw, 24px); color: var(--fg-2); }
   .n-arrow { grid-area: a; width: clamp(56px, 7vw, 110px); color: var(--tone-text); transition: transform 0.5s var(--er-ease); }
   .n-arrow svg { width: 100%; height: auto; display: block; }
   .next:hover .n-title { color: var(--tone-text); }
   .next:hover .n-arrow { transform: translateX(12px); }
-  .prev { display: block; padding: 16px 0 18px; border-top: 1px solid var(--rule); font-family: var(--er-mono); font-size: var(--fs-label-xs);
+  .prev { display: block; padding: 16px 0 18px; border-top: 1px solid var(--rule); font-family: var(--font-mono); font-size: var(--fs-label-xs);
     letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg-3); text-decoration: none; }
   .prev:hover { color: var(--fg); }
   @media (max-width: 640px) {

@@ -168,7 +168,7 @@
   .aside { margin: 18px 0 0; font-size: var(--fs-body); line-height: 1.6; color: var(--fg-2); max-width: 60ch; }
   .card { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; background: var(--rule); border: 1px solid var(--rule); }
   .card li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: baseline; padding: 14px 18px; background: var(--lift, transparent); font-size: var(--fs-body); line-height: 1.5; color: var(--fg); }
-  .c-n { font-family: var(--er-mono); font-size: var(--fs-label-xs); color: var(--tone-text); }
+  .c-n { font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--tone-text); }
   .stats.one { grid-template-columns: minmax(0, 1fr); margin-top: 22px; }
   .stats.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   @media (max-width: 860px) { .stats.four { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -176,9 +176,9 @@
 
   .grid-wrap { overflow-x: auto; padding-bottom: 6px; }
   .grid { display: grid; grid-template-columns: max-content repeat(var(--n), minmax(58px, 1fr)); gap: 4px; align-items: end; min-width: max-content; }
-  .corner { display: flex; flex-direction: column; gap: 2px; font-family: var(--er-mono); font-size: var(--fs-label-xs); color: var(--fg-3); padding: 0 14px 8px 0; align-self: end; }
-  .col { font-family: var(--er-mono); font-size: var(--fs-label-xs); line-height: 1.25; color: var(--fg-2); text-align: center; padding-bottom: 8px; max-width: 12ch; justify-self: center; transition: color 0.2s; }
-  .row { font-family: var(--er-display); text-transform: uppercase; font-size: 18px; color: var(--fg); padding-right: 16px; align-self: center; transition: color 0.2s; }
+  .corner { display: flex; flex-direction: column; gap: 2px; font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--fg-3); padding: 0 14px 8px 0; align-self: end; }
+  .col { font-family: var(--font-mono); font-size: var(--fs-label-xs); line-height: 1.25; color: var(--fg-2); text-align: center; padding-bottom: 8px; max-width: 12ch; justify-self: center; transition: color 0.2s; }
+  .row { font-family: var(--font-display); font-weight: var(--font-display-weight); text-transform: uppercase; font-size: 18px; color: var(--fg); padding-right: 16px; align-self: center; transition: color 0.2s; }
   .col.hot, .row.hot { color: var(--tone-text); }
   .cell { position: relative; width: 100%; height: 52px; border: 2px solid var(--rule-strong); background: transparent; border-radius: 0; cursor: pointer; padding: 0;
     transition: transform 0.25s var(--er-ease), background 0.2s; }
@@ -189,9 +189,9 @@
 
   .why { margin-top: 22px; min-height: 92px; padding: 18px 22px; border-left: 4px solid var(--tone); background: var(--wash); display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; }
   .why p { flex-basis: 100%; margin: 0; font-size: var(--fs-body); line-height: 1.55; color: var(--fg-2); }
-  .why p b { color: var(--tone-text); font-family: var(--er-display); font-weight: 400; font-size: 1.25em; }
-  .w-pair { font-family: var(--er-display); font-weight: 400; text-transform: uppercase; font-size: clamp(20px, 2vw, 28px); color: var(--fg); }
+  .why p b { color: var(--tone-text); font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: 1.25em; }
+  .w-pair { font-family: var(--font-display); font-weight: var(--font-display-weight); text-transform: uppercase; font-size: clamp(20px, 2vw, 28px); color: var(--fg); }
   .w-pair span { color: var(--tone-text); }
-  .w-tag { font-family: var(--er-mono); font-size: var(--fs-label-xs); letter-spacing: 0.1em; text-transform: uppercase; padding: 3px 10px; border-radius: var(--radius-pill); border: 1px solid var(--fg-3); color: var(--fg-3); }
-  .w-tag.on { background: var(--tone); border-color: var(--tone); color: var(--er-ink); }
+  .w-tag { font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: 0.1em; text-transform: uppercase; padding: 3px 10px; border-radius: var(--radius-pill); border: 1px solid var(--fg-3); color: var(--fg-3); }
+  .w-tag.on { background: var(--fg); border-color: var(--fg); color: var(--ground); }
 </style>

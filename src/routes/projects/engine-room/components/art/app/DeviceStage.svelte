@@ -167,10 +167,10 @@
   .stage { display: block; width: 100%; height: auto; overflow: visible; animation: float 7s ease-in-out infinite; }
   @keyframes float { 50% { transform: translateY(-6px); } }
 
-  .ds-frame { fill: #241709; stroke: #5a3d22; stroke-width: 2; }
-  .btn-side { fill: #3a2614; }
-  .screen { fill: #f3ebdd; }
-  .dark { fill: #120b05; }
+  .ds-frame { fill: var(--er-ink-2); stroke: color-mix(in srgb, var(--er-bronze) 55%, var(--chrome-bg)); stroke-width: 2; }
+  .btn-side { fill: color-mix(in srgb, var(--er-bronze) 30%, var(--chrome-bg)); }
+  .screen { fill: var(--chrome-ink); }
+  .dark { fill: var(--chrome-bg); }
   .phone { transition: opacity 0.5s, transform 0.6s var(--er-ease); transform-origin: 210px 300px; transform-box: view-box; }
   .phone.dim { opacity: 0.32; transform: scale(0.94) translateX(-10px); }
 
@@ -178,37 +178,37 @@
   .scene.on { opacity: 1; pointer-events: auto; }
 
   /* app */
-  .bar-h { fill: #1a1008; }
-  .ds-card { fill: rgba(26, 16, 8, 0.08); }
-  .hero-card { fill: rgba(150, 97, 58, 0.18); }
+  .bar-h { fill: var(--chrome-bg); }
+  .ds-card { fill: color-mix(in srgb, var(--chrome-bg) 8%, transparent); }
+  .hero-card { fill: color-mix(in srgb, var(--er-bronze) 18%, transparent); }
   .spark { fill: none; stroke: var(--er-bronze); stroke-width: 4; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
   .scene.on .spark { animation: draw 1.6s 0.2s var(--er-ease) forwards; }
   @keyframes draw { to { stroke-dashoffset: 0; } }
-  .tabbar { fill: #ece2d0; }
-  .tab { fill: rgba(26, 16, 8, 0.28); }
+  .tabbar { fill: color-mix(in srgb, var(--chrome-ink) 94%, var(--chrome-bg)); }
+  .tab { fill: color-mix(in srgb, var(--chrome-bg) 28%, transparent); }
   .tab-ind { fill: var(--er-orange); animation: walk calc(var(--n) * 1.1s) steps(var(--n)) infinite; }
   @keyframes walk { to { transform: translateX(calc(var(--n) * var(--w))); } }
 
   /* lock */
-  .clock { fill: rgba(243, 235, 221, 0.9); }
-  .date { fill: rgba(243, 235, 221, 0.6); }
-  .la-card { fill: rgba(26, 16, 8, 0.72); }
+  .clock { fill: color-mix(in srgb, var(--chrome-ink) 90%, transparent); }
+  .date { fill: color-mix(in srgb, var(--chrome-ink) 60%, transparent); }
+  .la-card { fill: color-mix(in srgb, var(--chrome-bg) 72%, transparent); }
   .la-pin { fill: var(--er-amber-ink); }
-  .la-t { fill: rgba(243, 235, 221, 0.85); }
-  .la-route { stroke: rgba(243, 235, 221, 0.25); stroke-width: 6; stroke-linecap: round; }
+  .la-t { fill: color-mix(in srgb, var(--chrome-ink) 85%, transparent); }
+  .la-route { stroke: color-mix(in srgb, var(--chrome-ink) 25%, transparent); stroke-width: 6; stroke-linecap: round; }
   .la-done { stroke: var(--er-amber-ink); stroke-width: 6; stroke-linecap: round; stroke-dasharray: 180; stroke-dashoffset: 180; }
-  .la-dot { fill: #f3ebdd; }
+  .la-dot { fill: var(--chrome-ink); }
   .scene.on .la-done { animation: route 5s linear infinite; }
   .scene.on .la-dot { animation: dot 5s linear infinite; }
   @keyframes route { to { stroke-dashoffset: 0; } }
   @keyframes dot { to { transform: translateX(180px); } }
 
-  .island { fill: #000; }
+  .island { fill: var(--chrome-bg); }
   .island-hit { cursor: pointer; }
   .island-x { opacity: 0; transition: opacity 0.45s; }
   [data-place='lock'] .island-x { opacity: 1; }
   .ix-dot { fill: var(--er-amber-ink); }
-  .ix-bar { fill: rgba(243, 235, 221, 0.2); }
+  .ix-bar { fill: color-mix(in srgb, var(--chrome-ink) 20%, transparent); }
   .ix-fill { fill: var(--er-amber-ink); transform-box: fill-box; transform-origin: left; transform: scaleX(0.3); }
   [data-place='lock'] .ix-fill { animation: fill 5s linear infinite; }
   @keyframes fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
@@ -216,24 +216,24 @@
   /* home */
   .widget { opacity: 0; transition: opacity 0.5s var(--d); }
   .scene.on .widget { opacity: 1; }
-  .wg { fill: rgba(243, 235, 221, 0.92); }
+  .wg { fill: color-mix(in srgb, var(--chrome-ink) 92%, transparent); }
   .wg-bar { fill: var(--er-orange); transform-box: fill-box; transform-origin: left; }
   .wg-bar:nth-of-type(2) { fill: var(--er-amber); }
   .scene.on .wg-bar { animation: grow 0.9s var(--d) var(--er-ease) both; }
   @keyframes grow { from { transform: scaleX(0); } }
-  .wg-box { fill: none; stroke: #1a1008; stroke-width: 2.5; }
+  .wg-box { fill: none; stroke: var(--chrome-bg); stroke-width: 2.5; }
   .wg-box.tick { fill: var(--er-bronze); stroke: var(--er-bronze); }
-  .wg-line { fill: rgba(26, 16, 8, 0.25); }
-  .icon { fill: rgba(243, 235, 221, 0.5); }
+  .wg-line { fill: color-mix(in srgb, var(--chrome-bg) 25%, transparent); }
+  .icon { fill: color-mix(in srgb, var(--chrome-ink) 50%, transparent); }
 
   /* siri */
-  .bubble rect:first-child { fill: rgba(243, 235, 221, 0.12); stroke: rgba(243, 235, 221, 0.3); }
-  .b-line { fill: rgba(243, 235, 221, 0.7); }
+  .bubble rect:first-child { fill: color-mix(in srgb, var(--chrome-ink) 12%, transparent); stroke: color-mix(in srgb, var(--chrome-ink) 30%, transparent); }
+  .b-line { fill: color-mix(in srgb, var(--chrome-ink) 70%, transparent); }
   .bubble { opacity: 0; transition: opacity 0.4s var(--d); }
   .scene.on .bubble { opacity: 1; }
   .orb { animation: breathe 2.4s ease-in-out infinite; transform-origin: 210px 470px; transform-box: view-box; }
   @keyframes breathe { 50% { transform: scale(1.15); } }
-  .wave { fill: #f3ebdd; transform-box: fill-box; transform-origin: center; animation: wave 0.9s var(--d) ease-in-out infinite alternate; }
+  .wave { fill: var(--chrome-ink); transform-box: fill-box; transform-origin: center; animation: wave 0.9s var(--d) ease-in-out infinite alternate; }
   @keyframes wave { from { transform: scaleY(0.25); } }
 
   /* background */
@@ -241,27 +241,27 @@
   .ping.p2 { animation-delay: 0.8s; } .ping.p3 { animation-delay: 1.6s; }
   @keyframes ping { from { transform: scale(1); opacity: 0.9; } to { transform: scale(5); opacity: 0; } }
   .pin-big { fill: var(--er-orange-ink); }
-  .pin-hole { fill: #120b05; }
-  .mode circle { fill: none; stroke: rgba(243, 235, 221, 0.35); stroke-width: 2; }
-  .mode-arc { fill: none; stroke: #f3ebdd; stroke-width: 3; stroke-linecap: round; }
+  .pin-hole { fill: var(--chrome-bg); }
+  .mode circle { fill: none; stroke: color-mix(in srgb, var(--chrome-ink) 35%, transparent); stroke-width: 2; }
+  .mode-arc { fill: none; stroke: var(--chrome-ink); stroke-width: 3; stroke-linecap: round; }
   .scene.on .mode-arc { animation: spin 1.6s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
 
   /* watch */
   .watch { cursor: pointer; transition: transform 0.6s var(--er-ease), opacity 0.5s; transform-origin: 520px 330px; transform-box: view-box; opacity: 0.85; }
   .watch.on { transform: scale(1.32) translateX(-60px); opacity: 1; }
-  .strap { fill: #5a3d22; }
-  .crown { fill: #5a3d22; }
-  .wt-screen { fill: #000; }
-  .wt-track { fill: none; stroke: rgba(243, 235, 221, 0.18); stroke-width: 5; }
+  .strap { fill: color-mix(in srgb, var(--er-bronze) 55%, var(--chrome-bg)); }
+  .crown { fill: color-mix(in srgb, var(--er-bronze) 55%, var(--chrome-bg)); }
+  .wt-screen { fill: var(--chrome-bg); }
+  .wt-track { fill: none; stroke: color-mix(in srgb, var(--chrome-ink) 18%, transparent); stroke-width: 5; }
   .wt-ring { fill: none; stroke: var(--er-amber-ink); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 0.3;
     transform-box: fill-box; transform-origin: center; transform: rotate(-90deg); }
   .wt-ring:nth-of-type(4) { stroke: var(--er-orange-ink); }
   .watch.on .wt-ring { animation: ring 1.4s var(--d) var(--er-ease) both; }
   @keyframes ring { from { stroke-dashoffset: 1; } }
-  .wt-time { fill: rgba(243, 235, 221, 0.85); }
-  .wt-page { fill: rgba(243, 235, 221, 0.35); }
-  .wt-page.first { fill: #f3ebdd; }
+  .wt-time { fill: color-mix(in srgb, var(--chrome-ink) 85%, transparent); }
+  .wt-page { fill: color-mix(in srgb, var(--chrome-ink) 35%, transparent); }
+  .wt-page.first { fill: var(--chrome-ink); }
 
   @media (prefers-reduced-motion: reduce) {
     .spark { stroke-dashoffset: 0; }

@@ -120,14 +120,14 @@
   .wake { fill: none; stroke: var(--tone); stroke-width: 40; opacity: 0.28; }
   .tick { stroke: var(--rule-strong); stroke-width: 2; }
   .tick.on { stroke: var(--tone-text); stroke-width: 3; }
-  .hr { font-family: var(--er-mono); font-size: 18px; fill: var(--fg-3); }
-  .label { font-family: var(--er-mono); font-size: 15px; fill: var(--fg-3); letter-spacing: 0.1em; text-transform: uppercase; }
+  .hr { font-family: var(--font-mono); font-size: 18px; fill: var(--fg-3); }
+  .label { font-family: var(--font-mono); font-size: 15px; fill: var(--fg-3); letter-spacing: 0.1em; text-transform: uppercase; }
   .hand { transform-origin: 260px 260px; transform-box: view-box; }
   .hand line { stroke: var(--fg); stroke-width: 8; stroke-linecap: round; }
   .pin { fill: var(--tone); stroke: var(--fg); stroke-width: 4; }
   .mark { cursor: pointer; outline: none; }
   .mark circle { fill: var(--fg); stroke: var(--lift); stroke-width: 3; transition: fill 0.25s, transform 0.3s var(--er-ease); transform-box: fill-box; transform-origin: center; }
-  .mark text { font-family: var(--er-mono); font-size: 16px; font-weight: 600; fill: var(--ground); pointer-events: none; }
+  .mark text { font-family: var(--font-mono); font-size: 16px; font-weight: 600; fill: var(--ground); pointer-events: none; }
   .mark.asleep circle { fill: var(--lift); stroke: var(--fg-3); stroke-dasharray: 4 3; }
   .mark.asleep text { fill: var(--fg-3); }
   .mark.on circle { fill: var(--tone); stroke: var(--fg); transform: scale(1.25); }
@@ -135,8 +135,8 @@
   .mark:focus-visible circle { stroke: var(--you); stroke-width: 5; }
 
   .now { display: flex; flex-direction: column; gap: 4px; padding: 0 0 22px; margin-bottom: 18px; border-bottom: 2px solid var(--fg); }
-  .n-k { font-family: var(--er-mono); font-size: var(--fs-label-xs); letter-spacing: 0.14em; text-transform: uppercase; color: var(--tone-text); margin-bottom: 6px; }
-  .n-ch, .n-out { font-family: var(--er-display); font-weight: 400; text-transform: uppercase; font-size: clamp(30px, 3.4vw, 50px); line-height: 0.95; color: var(--fg); }
+  .n-k { font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: 0.14em; text-transform: uppercase; color: var(--tone-text); margin-bottom: 6px; }
+  .n-ch, .n-out { font-family: var(--font-display); font-weight: var(--font-display-weight); text-transform: uppercase; font-size: clamp(30px, 3.4vw, 50px); line-height: 0.95; color: var(--fg); }
   .n-out { color: var(--tone-text); }
   .n-arrow { font-size: 22px; color: var(--fg-3); line-height: 1; }
   .n-s { margin-top: 10px; font-size: var(--fs-body-sm); color: var(--fg-2); }
@@ -146,8 +146,8 @@
   .list button:hover { background: var(--wash); }
   .list button.on { border-left-color: var(--tone); background: var(--wash); color: var(--fg); }
   .list button.asleep { color: var(--fg-3); }
-  .l-n { font-family: var(--er-mono); font-size: var(--fs-label-xs); color: var(--tone-text); }
-  .list time { font-family: var(--er-mono); font-size: var(--fs-label-xs); }
+  .l-n { font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--tone-text); }
+  .list time { font-family: var(--font-mono); font-size: var(--fs-label-xs); }
   .l-q { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   @media (max-width: 860px) { .tc { grid-template-columns: minmax(0, 1fr); } }
 </style>

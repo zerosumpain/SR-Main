@@ -50,18 +50,18 @@
     padding: 0 6px 6px; border: none; background: none; cursor: pointer; font-family: inherit; color: inherit; }
   .s-btn:disabled { cursor: default; }
   .s-dot { position: relative; z-index: 1; width: 40px; height: 40px; border-radius: var(--radius-pill); display: grid; place-items: center;
-    font-family: var(--er-mono); font-size: var(--fs-label); font-weight: 600; background: var(--ground); color: var(--fg-2);
+    font-family: var(--font-mono); font-size: var(--fs-label); font-weight: 600; background: var(--ground); color: var(--fg-2);
     border: 2px solid var(--rule-strong); transition: background 0.3s, color 0.3s, border-color 0.3s, transform 0.4s var(--er-ease); }
   .s-btn:not(:disabled):hover .s-dot { border-color: var(--tone-text); transform: scale(1.06); }
   .past .s-dot { border-color: var(--tone-text); color: var(--tone-text); }
-  .on .s-dot { background: var(--tone); border-color: var(--tone); color: #fff; transform: scale(1.12); }
+  .on .s-dot { background: var(--tone); border-color: var(--tone); color: var(--bg); transform: scale(1.12); }
   .s-txt { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
   .s-txt b { font-size: var(--fs-label); font-weight: 600; color: var(--fg); line-height: 1.25; }
   .on .s-txt b { color: var(--tone-text); }
-  .s-txt em { font-style: normal; font-family: var(--er-mono); font-size: var(--fs-label-xs); color: var(--fg-3); }
+  .s-txt em { font-style: normal; font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--fg-3); }
 
   .step[data-state='done'] .s-dot { border-color: var(--tone-text); color: var(--tone-text); }
-  .step[data-state='failed'] .s-dot { background: var(--fail); border-color: var(--fail); color: #fff; }
+  .step[data-state='failed'] .s-dot { background: var(--fail); border-color: var(--fail); color: var(--bg); }
   .step[data-state='failed'] .s-txt b { color: var(--fail); }
   .step[data-state='skipped'] { opacity: 0.4; }
   .step[data-state='skipped']::before { background: repeating-linear-gradient(90deg, var(--rule-strong) 0 4px, transparent 4px 8px) !important; }

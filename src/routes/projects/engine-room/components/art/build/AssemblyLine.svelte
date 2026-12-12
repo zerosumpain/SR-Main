@@ -67,10 +67,10 @@
 <style>
   .line { min-width: 0; }
   .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
-  .count { font-family: var(--er-mono); font-size: var(--fs-label); color: var(--fg-3); }
-  .count b { font-family: var(--er-display); font-weight: 400; font-size: 32px; color: var(--tone-text); margin-right: 4px; }
-  .play { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; padding: 10px 16px; border-radius: var(--radius-pill);
-    border: 1px solid var(--tone); background: var(--tone); color: #fff; font-family: var(--er-mono); font-size: var(--fs-label-xs);
+  .count { font-family: var(--font-mono); font-size: var(--fs-label); color: var(--fg-3); }
+  .count b { font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: 32px; color: var(--tone-text); margin-right: 4px; }
+  .play { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; padding: 10px 16px; border-radius: 0;
+    border: 1px solid var(--fg); background: var(--fg); color: var(--ground); font-family: var(--font-mono); font-size: var(--fs-label-xs);
     letter-spacing: 0.08em; text-transform: uppercase; }
   .play svg { fill: currentColor; }
   .play[aria-pressed='true'] { background: transparent; color: var(--tone-text); }
@@ -105,8 +105,8 @@
 
   .card { margin-top: 26px; padding: 20px 22px; border-left: 4px solid var(--tone); background: var(--wash); min-height: 7.5em; }
   .card.mine { border-left-color: var(--you); }
-  .c-k { display: block; font-family: var(--er-mono); font-size: var(--fs-label-xs); letter-spacing: 0.14em; text-transform: uppercase; color: var(--fg-3); }
-  .c-t { display: block; font-family: var(--er-display); font-weight: 400; text-transform: uppercase; font-size: clamp(24px, 2.4vw, 34px); margin: 6px 0 8px; color: var(--fg); }
+  .c-k { display: block; font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: 0.14em; text-transform: uppercase; color: var(--fg-3); }
+  .c-t { display: block; font-family: var(--font-display); font-weight: var(--font-display-weight); text-transform: uppercase; font-size: clamp(24px, 2.4vw, 34px); margin: 6px 0 8px; color: var(--fg); }
   .card p { margin: 0; font-size: var(--fs-body); line-height: 1.6; color: var(--fg-2); max-width: 72ch; }
 
   @media (max-width: 760px) {
