@@ -65,7 +65,7 @@
 </main>
 
 <style>
-  .access-shell { width: min(1060px, calc(100% - 32px)); margin: 0 auto; padding: 38px 0 80px; color: var(--text-primary); }
+  .access-shell { width: min(var(--page-max), calc(100% - 32px)); margin: 0 auto; padding: 38px 0 80px; color: var(--text-primary); }
   .back { display: inline-block; margin-bottom: 34px; color: var(--text-muted); font-family: var(--font-mono); font-size: var(--fs-label); text-decoration: none; }
   header { padding-bottom: 28px; border-bottom: 2px solid var(--line-strong); }
   .eyebrow, .section-code { margin: 0 0 8px; color: var(--accent); font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: .12em; text-transform: uppercase; }
@@ -95,7 +95,7 @@
   .rules strong { font-size: var(--fs-label); }
   .rules span { color: var(--text-muted); font-size: var(--fs-label-xs); line-height: 1.5; }
   @media (max-width: 650px) {
-    .access-shell { width: min(100% - 20px, 1060px); }
+    .access-shell { width: calc(100% - 20px); }
     .section-head { align-items: flex-start; flex-direction: column; }
     .rules ul { grid-template-columns: 1fr; }
   }

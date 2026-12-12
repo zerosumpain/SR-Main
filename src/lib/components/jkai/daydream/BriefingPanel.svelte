@@ -557,7 +557,7 @@
   .capability-note code { color: var(--accent-ink, var(--accent)); font-family: var(--font-mono); }
   .profile-actions { display: flex; align-items: center; gap: 10px; padding-top: 22px; border-top: 1px solid var(--line-strong); }
   .profile-actions > span { color: var(--text-ghost); font-size: var(--fs-label); }
-  .first-run { max-width: 720px; padding: clamp(24px, 4vw, 48px); border: 1px solid var(--line-strong); }
+  .first-run { padding: clamp(24px, 4vw, 48px); border: 1px solid var(--line-strong); }
   .first-run h2 { margin: 8px 0; font-family: var(--font-display); font-size: 42px; text-transform: uppercase; }
   .first-run p { margin: 0 0 20px; color: var(--text-muted); }
 

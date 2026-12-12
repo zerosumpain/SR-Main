@@ -182,7 +182,7 @@
   }
 
   /* section heads */
-  .s-head { margin-bottom: clamp(28px, 4vw, 56px); max-width: 900px; }
+  .s-head { margin-bottom: clamp(28px, 4vw, 56px); }
   .s-title { font-size: clamp(34px, 4.6vw, 72px); margin-bottom: 22px; }
 
   /* doors */

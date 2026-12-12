@@ -249,7 +249,7 @@
 <style>
   .split { display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); gap: clamp(28px, 5vw, 80px); align-items: center; }
   .split .sec-title, .head .sec-title { font-size: clamp(32px, 4.2vw, 62px); margin-bottom: 20px; }
-  .head { max-width: 860px; margin-bottom: clamp(24px, 3vw, 40px); }
+  .head { margin-bottom: clamp(24px, 3vw, 40px); }
   @media (max-width: 900px) { .split { grid-template-columns: minmax(0, 1fr); } }
 
   .split.top { align-items: start; }

@@ -135,7 +135,7 @@
     .rows li { grid-template-columns: minmax(0, 1fr); }
   }
 
-  .g-head { margin-bottom: clamp(28px, 4vw, 48px); max-width: 760px; }
+  .g-head { margin-bottom: clamp(28px, 4vw, 48px); }
   .g-title { font-size: clamp(34px, 4.8vw, 72px); margin-bottom: 18px; }
   .g-title :global(.ctr) { color: var(--tone-text); }
   .games { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }

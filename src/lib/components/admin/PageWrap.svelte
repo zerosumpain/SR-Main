@@ -19,7 +19,9 @@
 
 <style>
   .page-wrap {
-    --admin-measure: 980px;
+    /* Decision 11: admin pages fill the site's page width; 'standard' and
+       'wide' are kept as names for callers but no longer narrow the page. */
+    --admin-measure: var(--page-max);
     display: grid;
     grid-template-columns:
       [full-start] minmax(var(--gutter), 1fr)
@@ -31,9 +33,6 @@
     padding: 0 0 4rem;
     color: var(--text-primary);
     font-family: var(--font-body);
-  }
-  .page-wrap[data-width='wide'] {
-    --admin-measure: 1240px;
   }
   .page-wrap[data-width='full'] {
     --admin-measure: none;

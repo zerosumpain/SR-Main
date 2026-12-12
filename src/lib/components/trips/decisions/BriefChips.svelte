@@ -326,7 +326,6 @@
   .bc-panel {
     margin-top: 12px;
     padding: 12px 14px;
-    max-width: 720px;
   }
   .bc-hd {
     display: flex;

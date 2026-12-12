@@ -168,7 +168,7 @@
   }
   .think-frame {
     width: 100%;
-    max-width: 980px;
+    max-width: var(--page-max);
     max-height: 85vh;
     background: #000;
     color: #d8d8d8;

@@ -220,7 +220,6 @@
 </PageWrap>
 
 <style>
-  .qe { max-width: 52rem; }
   h2 { font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: var(--tracking-kicker); text-transform: uppercase; margin: 2.2rem 0 0.6rem; color: var(--text-secondary); }
   section:first-of-type h2 { margin-top: 0; }
   .qe-err { color: var(--error); }

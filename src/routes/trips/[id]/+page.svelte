@@ -971,7 +971,6 @@
     border: 1px solid var(--card-border);
   }
   .sticky {
-    max-width: 640px;
     color: var(--text-secondary);
   }
   .sticky p,

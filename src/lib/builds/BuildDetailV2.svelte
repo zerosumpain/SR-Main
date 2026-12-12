@@ -439,7 +439,7 @@
 
 <style>
   .wrap {
-    max-width: 1280px;
+    max-width: var(--page-max);
     margin: 2rem auto 4rem;
     padding: 0 1.5rem;
     color: var(--text-primary);

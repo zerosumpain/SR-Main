@@ -94,7 +94,7 @@
   .t-count b { font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: 34px; color: var(--tone-text); margin-right: 6px; }
   @media (max-width: 900px) { .try { grid-template-columns: minmax(0, 1fr); } }
 
-  .g-head { max-width: 780px; margin-bottom: clamp(24px, 3vw, 40px); }
+  .g-head { margin-bottom: clamp(24px, 3vw, 40px); }
   .g-title { font-size: clamp(32px, 4.2vw, 60px); margin-bottom: 16px; }
   .grp { display: grid; grid-template-columns: minmax(14ch, 0.28fr) minmax(0, 1fr); gap: 12px 28px; padding: 22px 0; border-top: 1px solid var(--rule); }
   @media (max-width: 760px) { .grp { grid-template-columns: minmax(0, 1fr); } }

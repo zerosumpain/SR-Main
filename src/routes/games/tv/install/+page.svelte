@@ -59,7 +59,7 @@
 
 <style>
   .inst {
-    max-width: 44rem;
+    max-width: var(--page-max);
     margin: 0 auto;
     padding: 2.5rem 1.25rem 4rem;
     font-family: var(--font-body);

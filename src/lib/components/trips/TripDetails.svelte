@@ -607,7 +607,6 @@
     gap: 10px;
     align-items: flex-end;
     margin: 14px 0 6px;
-    max-width: 720px;
   }
   .add-one .text-input {
     flex: 1;

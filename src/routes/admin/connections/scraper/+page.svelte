@@ -552,7 +552,7 @@
   }
   .modal-panel {
     margin: auto;
-    width: min(calc(100vw - 2rem), 1280px);
+    width: min(calc(100vw - 2rem), var(--page-max));
     background: var(--bg);
     border: 1px solid var(--card-border);
     display: flex;

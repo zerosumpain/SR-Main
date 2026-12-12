@@ -303,7 +303,7 @@
   .capture-band { flex: 1; border-top: 0; padding-top: 24px; }
 
   .capture-band .capture-main {
-    max-width: 560px;
+    max-width: var(--page-max);
     display: flex;
     flex-direction: column;
     gap: 16px;

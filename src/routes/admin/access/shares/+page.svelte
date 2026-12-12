@@ -152,6 +152,7 @@
     {#if shown.length === 0}
       <p class="muted">No links match.</p>
     {:else}
+      <div class="ledger-scroll">
       <table class="ledger">
         <colgroup>
           <col style="width: 7.5rem" />
@@ -318,6 +319,7 @@
           {/each}
         </tbody>
       </table>
+      </div>
     {/if}
   </section>
 </PageWrap>
@@ -508,6 +510,9 @@
   }
   h3.sr-label-tight {
     margin: 1rem 0 0.4rem;
+  }
+  .ledger-scroll {
+    overflow-x: auto;
   }
   .chart {
     position: relative;

@@ -165,7 +165,7 @@
 </section>
 
 <style>
-  .wrap { max-width: var(--page-max); margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+  .wrap { box-sizing: border-box; width: 100%; max-width: var(--page-max); margin: 0 auto; padding: 2rem 1.5rem 4rem; }
   h1 { font-family: var(--font-display); font-size: var(--fs-display-sm); margin: 0 0 0.4rem; }
   h2 { font-size: 0.9rem; font-family: var(--font-mono); text-transform: uppercase; margin: 2rem 0 0.6rem; color: var(--text-secondary); }
   .lede { color: var(--text-secondary); margin: 0 0 1rem; }

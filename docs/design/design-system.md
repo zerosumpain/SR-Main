@@ -18,7 +18,7 @@ The /health grammar, applied sitewide. Spec and decision log: Drive
 | D8 | A dialect may restyle content, never chrome. Kept: field-study serif, the blog post body (notes-paper), jkai's Selawik body, game boards. Folded: Engine Room's `--er-*`, Trips (now a Workbench). |
 | D9 | Pages name font ROLES (`var(--font-display|body|mono|code|brand|read)`), never a face. |
 | D10 | The landing page (`/`) is deferred: leave it alone. |
-| D11 | **Text fills its column** (John, 2026-12-12: "responsive, full width text"). No `ch`/`rem` cap on prose, ledes, straps or notes. To shorten a line, narrow the COLUMN it sits in (a grid cell, a two-column head), never the text. Page wrappers use `--page-max`. Caps stay only on layout: a truncated table cell, an input, a tooltip, a label inside a drawing. The blog post's reader control keeps Narrow / Medium as a choice; Full is the default. |
+| D11 | **Text fills its column** (John, 2026-12-12: "responsive, full width text"). No `ch`/`rem` cap on prose, ledes, straps or notes. To shorten a line, narrow the COLUMN it sits in (a grid cell, a two-column head), never the text. Page wrappers use `--page-max`, forms included (capture, trips, wish list): a page is never one narrow column in the middle of the screen. Admin `PageWrap`'s `standard`/`wide` both resolve to `--page-max`. A Full-width blog post with no sidenotes or floated figures closes its empty note column. Caps stay only on layout, dialogs and the sign-in box: a truncated table cell, an input, a tooltip, a label inside a drawing. The blog post's reader control keeps Narrow / Medium as a choice; Full is the default. |
 
 ## The parts
 

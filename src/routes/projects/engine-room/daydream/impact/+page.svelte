@@ -94,7 +94,7 @@
   .score { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: clamp(24px, 5vw, 80px); align-items: center; }
   .s-side .er-pull { margin-bottom: 26px; }
   .stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
-  .head { max-width: 860px; margin-bottom: clamp(24px, 3vw, 40px); }
+  .head { margin-bottom: clamp(24px, 3vw, 40px); }
   .split { display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); gap: clamp(28px, 5vw, 80px); align-items: center; }
   .head .sec-title, .split .sec-title { font-size: clamp(32px, 4.2vw, 62px); margin-bottom: 20px; }
   .none { margin: 0; padding: 40px 24px; border: 1px dashed var(--rule-strong); color: var(--fg-3); font-size: var(--fs-body-sm); text-align: center; }

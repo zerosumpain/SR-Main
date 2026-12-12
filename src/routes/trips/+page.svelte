@@ -197,7 +197,6 @@
   /* The free-text path, folded under the guided start. */
   .manual {
     margin-top: 22px;
-    max-width: 880px;
   }
   .manual summary {
     cursor: pointer;

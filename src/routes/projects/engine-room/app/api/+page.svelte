@@ -193,7 +193,7 @@
   .toggle input:checked + .tg-track .tg-dot { transform: translateX(20px); }
   .toggle input:focus-visible + .tg-track { outline: 2px solid var(--you); outline-offset: 2px; }
 
-  .m-head { max-width: 780px; margin-bottom: clamp(24px, 3vw, 40px); }
+  .m-head { margin-bottom: clamp(24px, 3vw, 40px); }
   .map { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: clamp(24px, 4vw, 56px); align-items: start; }
   .bars { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
   .bars button { width: 100%; display: grid; grid-template-columns: minmax(9ch, 14ch) minmax(0, 1fr) 3ch; gap: 12px; align-items: center; padding: 8px 10px;

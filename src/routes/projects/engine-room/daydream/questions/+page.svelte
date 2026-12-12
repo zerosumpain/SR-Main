@@ -172,7 +172,7 @@
   .stats.one { grid-template-columns: minmax(0, 1fr); margin-top: 22px; }
   .stats.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   @media (max-width: 860px) { .stats.four { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  .g-head, .rooms-head { max-width: 860px; margin-bottom: clamp(24px, 3vw, 40px); }
+  .g-head, .rooms-head { margin-bottom: clamp(24px, 3vw, 40px); }
 
   .grid-wrap { overflow-x: auto; padding-bottom: 6px; }
   .grid { display: grid; grid-template-columns: max-content repeat(var(--n), minmax(58px, 1fr)); gap: 4px; align-items: end; min-width: max-content; }

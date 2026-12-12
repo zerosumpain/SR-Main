@@ -67,7 +67,7 @@
 </section>
 
 <style>
-  .wrap { width: 100%; box-sizing: border-box; padding: 14px 16px 3rem; max-width: 1200px; }
+  .wrap { width: 100%; box-sizing: border-box; padding: 14px 16px 3rem; max-width: var(--page-max); margin: 0 auto; }
   h1 { font-family: var(--font-display); font-size: var(--fs-display-sm); margin: 0 0 0.4rem; }
   h2 { font-size: var(--fs-body); font-family: var(--font-mono); text-transform: uppercase;
        letter-spacing: 0.05em; margin: 2rem 0 0.5rem; color: var(--text-secondary); }

@@ -271,7 +271,6 @@
 <style>
   .gs,
   .gs-progress {
-    max-width: 880px;
     padding: 16px 20px 18px;
     display: flex;
     flex-direction: column;

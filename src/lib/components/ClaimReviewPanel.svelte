@@ -259,9 +259,9 @@
 </script>
 
 <section class="nm-sec claim-panel">
-  <div class="nm-sec-hd">
+  <div class="nm-sec-hd claim-hd">
     <span class="sr-label-tight">Fact-check &amp; Sources</span>
-    <span style="margin-left: auto; display: flex; gap: 0.5rem; align-items: center;">
+    <span class="claim-actions">
       <label class="mode-pick">
         Insert as
         <select bind:value={mode} class="nm-text-input mode-select" disabled={isRunning}>
@@ -396,6 +396,8 @@
 
 <style>
   .claim-panel { display: flex; flex-direction: column; gap: 0.6rem; }
+  .claim-hd { flex-wrap: wrap; gap: 0.5rem; }
+  .claim-actions { margin-left: auto; display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
   .cand-tag {
     display: inline-block;
     margin-left: 0.4rem;

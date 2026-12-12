@@ -888,3 +888,10 @@ html[data-reading-theme='night'] .pp-sheet,
 .pp-sheet.pp-fill .pp-lede {
   max-width: none;
 }
+/* Decision 11: a Full-width post with nothing in its margin (no sidenotes,
+   no floated figures) closes the empty note column, so its text runs to the
+   sheet's edge instead of stopping a margin's width short. */
+.pp-sheet.pp-fill:not(:has(.sidenote-body, figure.align-left, figure.align-right)) {
+  --col-gap: 0px;
+  --note-col: 0px;
+}

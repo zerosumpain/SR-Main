@@ -326,7 +326,7 @@
   .wl-add {
     display: grid;
     gap: 0.5rem;
-    max-width: 52rem;
+    max-width: none;
   }
   .wl-add-row {
     display: flex;

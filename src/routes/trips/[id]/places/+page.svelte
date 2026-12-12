@@ -314,7 +314,6 @@
     list-style: none;
     margin: 0;
     padding: 0;
-    max-width: 880px;
   }
   .cal-row {
     display: grid;
@@ -351,7 +350,6 @@
     display: flex;
     flex-direction: column;
     gap: 14px;
-    max-width: 720px;
   }
   .adding p {
     margin: 0;
@@ -468,7 +466,6 @@
     flex-wrap: wrap;
     gap: 10px 14px;
     align-items: center;
-    max-width: 880px;
   }
   @media (max-width: 760px) {
     .cal-row {
