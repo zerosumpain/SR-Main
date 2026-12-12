@@ -1,6 +1,6 @@
 {
  "$comment": "Written by scripts/check-design-system.mjs --update / --report. Read by /admin/estate/design-system.",
- "generatedAt": "2026-12-12T17:39:15.407Z",
+ "generatedAt": "2026-12-12T19:08:53.045Z",
  "total": 1388,
  "byCategory": {
   "colour": 799,
@@ -1656,7 +1656,10 @@
    "file": "src/routes/admin/access/+page.svelte",
    "frame": "PageWrap",
    "onLayout": true,
-   "layout": null,
+   "layout": {
+    "layout": "column",
+    "sections": null
+   },
    "grid": 2,
    "offSystem": 2
   },
@@ -1665,7 +1668,10 @@
    "file": "src/routes/admin/access/[person]/+page.svelte",
    "frame": "PageWrap",
    "onLayout": true,
-   "layout": null,
+   "layout": {
+    "layout": "column",
+    "sections": "side"
+   },
    "grid": 0,
    "offSystem": 0
   },
@@ -1710,7 +1716,10 @@
    "file": "src/routes/admin/access/tvs/+page.svelte",
    "frame": "PageWrap",
    "onLayout": true,
-   "layout": null,
+   "layout": {
+    "layout": "column",
+    "sections": null
+   },
    "grid": 0,
    "offSystem": 0
   },
@@ -1731,7 +1740,10 @@
    "file": "src/routes/admin/ai/approvals/+page.svelte",
    "frame": "PageWrap",
    "onLayout": true,
-   "layout": null,
+   "layout": {
+    "layout": "column",
+    "sections": null
+   },
    "grid": 0,
    "offSystem": 0
   },
@@ -1740,7 +1752,10 @@
    "file": "src/routes/admin/ai/datastore/+page.svelte",
    "frame": "PageWrap",
    "onLayout": true,
-   "layout": null,
+   "layout": {
+    "layout": "column",
+    "sections": null
+   },
    "grid": 2,
    "offSystem": 2
   },
@@ -1749,7 +1764,10 @@
    "file": "src/routes/admin/ai/datastore/[slug]/+page.svelte",
    "frame": "PageWrap",
    "onLayout": true,
-   "layout": null,
+   "layout": {
+    "layout": "ledger",
+    "sections": null
+   },
    "grid": 2,
    "offSystem": 2
   },
@@ -1770,7 +1788,10 @@
    "file": "src/routes/admin/ai/model-routing/+page.svelte",
    "frame": "PageWrap",
    "onLayout": true,
-   "layout": null,
+   "layout": {
+    "layout": "column",
+    "sections": null
+   },
    "grid": 1,
    "offSystem": 1
   },
@@ -1803,7 +1824,10 @@
    "file": "src/routes/admin/connections/+page.svelte",
    "frame": "PageWrap",
    "onLayout": true,
-   "layout": null,
+   "layout": {
+    "layout": "dashboard",
+    "sections": null
+   },
    "grid": 2,
    "offSystem": 2
   },
@@ -1812,7 +1836,10 @@
    "file": "src/routes/admin/connections/catalog/+page.svelte",
    "frame": "PageWrap",
    "onLayout": true,
-   "layout": null,
+   "layout": {
+    "layout": "column",
+    "sections": null
+   },
    "grid": 3,
    "offSystem": 3
   },
@@ -1833,7 +1860,10 @@
    "file": "src/routes/admin/connections/gmail/+page.svelte",
    "frame": "PageWrap",
    "onLayout": true,
-   "layout": null,
+   "layout": {
+    "layout": "column",
+    "sections": null
+   },
    "grid": 1,
    "offSystem": 1
   },
@@ -1842,7 +1872,10 @@
    "file": "src/routes/admin/connections/health/+page.svelte",
    "frame": "PageWrap",
    "onLayout": true,
-   "layout": null,
+   "layout": {
+    "layout": "column",
+    "sections": null
+   },
    "grid": 0,
    "offSystem": 0
   },
@@ -1863,7 +1896,10 @@
    "file": "src/routes/admin/connections/whatsapp/+page.svelte",
    "frame": "PageWrap",
    "onLayout": true,
-   "layout": null,
+   "layout": {
+    "layout": "column",
+    "sections": null
+   },
    "grid": 0,
    "offSystem": 0
   },
@@ -1872,7 +1908,10 @@
    "file": "src/routes/admin/content/blog/+page.svelte",
    "frame": "PageWrap",
    "onLayout": true,
-   "layout": null,
+   "layout": {
+    "layout": "ledger",
+    "sections": null
+   },
    "grid": 2,
    "offSystem": 2
   },
@@ -1881,7 +1920,10 @@
    "file": "src/routes/admin/content/blog/[id]/+page.svelte",
    "frame": "PageWrap",
    "onLayout": true,
-   "layout": null,
+   "layout": {
+    "layout": "column",
+    "sections": null
+   },
    "grid": 1,
    "offSystem": 1
   },
@@ -1902,7 +1944,10 @@
    "file": "src/routes/admin/content/hero/+page.svelte",
    "frame": "PageWrap",
    "onLayout": true,
-   "layout": null,
+   "layout": {
+    "layout": "column",
+    "sections": null
+   },
    "grid": 0,
    "offSystem": 0
   },
@@ -1911,7 +1956,10 @@
    "file": "src/routes/admin/content/quiz-packs/+page.svelte",
    "frame": "PageWrap",
    "onLayout": true,
-   "layout": null,
+   "layout": {
+    "layout": "column",
+    "sections": null
+   },
    "grid": 1,
    "offSystem": 1
   },
@@ -1920,7 +1968,10 @@
    "file": "src/routes/admin/content/quiz-packs/[id]/+page.svelte",
    "frame": "PageWrap",
    "onLayout": true,
-   "layout": null,
+   "layout": {
+    "layout": "column",
+    "sections": null
+   },
    "grid": 3,
    "offSystem": 3
   },
@@ -1929,7 +1980,10 @@
    "file": "src/routes/admin/content/voice/+page.svelte",
    "frame": "PageWrap",
    "onLayout": true,
-   "layout": null,
+   "layout": {
+    "layout": "column",
+    "sections": null
+   },
    "grid": 0,
    "offSystem": 0
   },
@@ -1944,6 +1998,18 @@
    },
    "grid": 1,
    "offSystem": 1
+  },
+  {
+   "route": "/admin/estate/design-system",
+   "file": "src/routes/admin/estate/design-system/+page.svelte",
+   "frame": "PageWrap",
+   "onLayout": true,
+   "layout": {
+    "layout": "column",
+    "sections": null
+   },
+   "grid": 0,
+   "offSystem": 0
   },
   {
    "route": "/admin/ops/actions",
@@ -1986,7 +2052,10 @@
    "file": "src/routes/admin/ops/live/+page.svelte",
    "frame": "PageWrap",
    "onLayout": true,
-   "layout": null,
+   "layout": {
+    "layout": "dashboard",
+    "sections": null
+   },
    "grid": 7,
    "offSystem": 7
   },
@@ -2019,7 +2088,10 @@
    "file": "src/routes/app/+page.svelte",
    "frame": "WelcomeFrame",
    "onLayout": true,
-   "layout": null,
+   "layout": {
+    "layout": "stream",
+    "sections": null
+   },
    "grid": 0,
    "offSystem": 0
   },
@@ -2028,7 +2100,10 @@
    "file": "src/routes/app/[code]/+page.svelte",
    "frame": "WelcomeFrame",
    "onLayout": true,
-   "layout": null,
+   "layout": {
+    "layout": "stream",
+    "sections": null
+   },
    "grid": 0,
    "offSystem": 0
   },
@@ -2073,7 +2148,10 @@
    "file": "src/routes/blog/tag/[tag]/+page.svelte",
    "frame": "PageFrame",
    "onLayout": true,
-   "layout": null,
+   "layout": {
+    "layout": "stream",
+    "sections": null
+   },
    "grid": 0,
    "offSystem": 0
   },
@@ -2112,7 +2190,10 @@
    "file": "src/routes/design/layouts/+page.svelte",
    "frame": "PageFrame",
    "onLayout": true,
-   "layout": null,
+   "layout": {
+    "layout": "stream",
+    "sections": null
+   },
    "grid": 1,
    "offSystem": 1
   },
@@ -2121,7 +2202,10 @@
    "file": "src/routes/follow/[token]/+page.svelte",
    "frame": "PageFrame",
    "onLayout": true,
-   "layout": null,
+   "layout": {
+    "layout": "stream",
+    "sections": null
+   },
    "grid": 0,
    "offSystem": 0
   },
@@ -2130,7 +2214,10 @@
    "file": "src/routes/home/+page.svelte",
    "frame": "HomeFrame",
    "onLayout": true,
-   "layout": null,
+   "layout": {
+    "layout": "dashboard",
+    "sections": null
+   },
    "grid": 0,
    "offSystem": 0
   },
@@ -2139,7 +2226,10 @@
    "file": "src/routes/home/backlog/+page.svelte",
    "frame": "HomeFrame",
    "onLayout": true,
-   "layout": null,
+   "layout": {
+    "layout": "stream",
+    "sections": null
+   },
    "grid": 2,
    "offSystem": 2
   },
@@ -2172,7 +2262,10 @@
    "file": "src/routes/home/people/+page.svelte",
    "frame": "HomeFrame",
    "onLayout": true,
-   "layout": null,
+   "layout": {
+    "layout": "stream",
+    "sections": null
+   },
    "grid": 1,
    "offSystem": 1
   },
@@ -2181,7 +2274,10 @@
    "file": "src/routes/home/people/forecast/+page.svelte",
    "frame": "HomeFrame",
    "onLayout": true,
-   "layout": null,
+   "layout": {
+    "layout": "stream",
+    "sections": null
+   },
    "grid": 2,
    "offSystem": 2
   },
@@ -2190,7 +2286,10 @@
    "file": "src/routes/home/people/patterns/+page.svelte",
    "frame": "HomeFrame",
    "onLayout": true,
-   "layout": null,
+   "layout": {
+    "layout": "stream",
+    "sections": null
+   },
    "grid": 4,
    "offSystem": 5
   },
@@ -2199,7 +2298,10 @@
    "file": "src/routes/home/people/places/+page.svelte",
    "frame": "HomeFrame",
    "onLayout": true,
-   "layout": null,
+   "layout": {
+    "layout": "stream",
+    "sections": null
+   },
    "grid": 3,
    "offSystem": 3
   },
@@ -2220,7 +2322,10 @@
    "file": "src/routes/home/wishlist/+page.svelte",
    "frame": "HomeFrame",
    "onLayout": true,
-   "layout": null,
+   "layout": {
+    "layout": "ledger",
+    "sections": null
+   },
    "grid": 1,
    "offSystem": 1
   },
@@ -2229,7 +2334,10 @@
    "file": "src/routes/install/[token]/+page.svelte",
    "frame": "WelcomeFrame",
    "onLayout": true,
-   "layout": null,
+   "layout": {
+    "layout": "stream",
+    "sections": null
+   },
    "grid": 0,
    "offSystem": 0
   },
@@ -2502,7 +2610,10 @@
    "file": "src/routes/news/[source]/[id]/+page.svelte",
    "frame": "PageFrame",
    "onLayout": true,
-   "layout": null,
+   "layout": {
+    "layout": "stream",
+    "sections": null
+   },
    "grid": 4,
    "offSystem": 4
   },
@@ -2523,7 +2634,10 @@
    "file": "src/routes/projects/+page.svelte",
    "frame": "PageFrame",
    "onLayout": true,
-   "layout": null,
+   "layout": {
+    "layout": "stream",
+    "sections": null
+   },
    "grid": 0,
    "offSystem": 0
   },
@@ -2667,7 +2781,10 @@
    "file": "src/routes/projects/hex/+page.svelte",
    "frame": "PageFrame",
    "onLayout": true,
-   "layout": null,
+   "layout": {
+    "layout": "stream",
+    "sections": null
+   },
    "grid": 0,
    "offSystem": 0
   },
@@ -2685,7 +2802,10 @@
    "file": "src/routes/rambler/+page.svelte",
    "frame": "PageFrame",
    "onLayout": true,
-   "layout": null,
+   "layout": {
+    "layout": "index",
+    "sections": null
+   },
    "grid": 0,
    "offSystem": 0
   },
@@ -2715,7 +2835,10 @@
    "file": "src/routes/research/+page.svelte",
    "frame": "PageFrame",
    "onLayout": true,
-   "layout": null,
+   "layout": {
+    "layout": "stream",
+    "sections": null
+   },
    "grid": 7,
    "offSystem": 7
   },
@@ -2754,7 +2877,10 @@
    "file": "src/routes/trips/+page.svelte",
    "frame": "PageFrame",
    "onLayout": true,
-   "layout": null,
+   "layout": {
+    "layout": "stream",
+    "sections": null
+   },
    "grid": 1,
    "offSystem": 1
   },
@@ -2763,7 +2889,10 @@
    "file": "src/routes/trips/[id]/+page.svelte",
    "frame": "PageFrame",
    "onLayout": true,
-   "layout": null,
+   "layout": {
+    "layout": "stream",
+    "sections": null
+   },
    "grid": 6,
    "offSystem": 6
   },
@@ -2772,7 +2901,10 @@
    "file": "src/routes/trips/[id]/places/+page.svelte",
    "frame": "PageFrame",
    "onLayout": true,
-   "layout": null,
+   "layout": {
+    "layout": "stream",
+    "sections": null
+   },
    "grid": 3,
    "offSystem": 3
   },
@@ -2781,7 +2913,10 @@
    "file": "src/routes/welcome/+page.svelte",
    "frame": "WelcomeFrame",
    "onLayout": true,
-   "layout": null,
+   "layout": {
+    "layout": "stream",
+    "sections": null
+   },
    "grid": 0,
    "offSystem": 0
   },
@@ -2790,7 +2925,10 @@
    "file": "src/routes/welcome/[code]/+page.svelte",
    "frame": "WelcomeFrame",
    "onLayout": true,
-   "layout": null,
+   "layout": {
+    "layout": "stream",
+    "sections": null
+   },
    "grid": 0,
    "offSystem": 0
   },
@@ -2799,7 +2937,10 @@
    "file": "src/routes/welcome/app/+page.svelte",
    "frame": "WelcomeFrame",
    "onLayout": true,
-   "layout": null,
+   "layout": {
+    "layout": "stream",
+    "sections": null
+   },
    "grid": 0,
    "offSystem": 0
   }
