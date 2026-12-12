@@ -62,49 +62,47 @@
   <meta name="robots" content="noindex" />
 </svelte:head>
 
-<WelcomeFrame isOwner={data.isOwner} reach={data.navReach}>
+<WelcomeFrame
+  path="/welcome"
+  kicker={data.signedIn ? `Welcome, ${firstName}` : 'Welcome'}
+  title={data.signedIn ? 'Let’s get you set up.' : 'Come on in.'}
+  lede={data.signedIn
+    ? 'Three steps, about five minutes. Your phone does the rest.'
+    : 'strange ramblings is John’s corner of the internet — and, for family and friends, the home of the SR iPhone app and the family map. Getting in takes a couple of minutes.'}
+>
   {#if !data.signedIn}
-    <header class="w-hero">
-      <p class="w-kicker">Welcome</p>
-      <h1 class="w-title">Come on in.</h1>
-      <p class="w-lede">
-        strange ramblings is John's corner of the internet — and, for family and friends, the home of the SR iPhone
-        app and the family map. Getting in takes a couple of minutes.
-      </p>
-    </header>
-
-    <ol class="how" aria-label="How it works">
+    <ol class="w-how" aria-label="How it works">
       <li><span class="w-num">01</span><span>Ask for access, or open the invite link John sent you.</span></li>
       <li><span class="w-num">02</span><span>Sign in with Google, using the same address.</span></li>
       <li><span class="w-num">03</span><span>Come back here to set up the app.</span></li>
     </ol>
 
-    <section class="w-card" data-card="app-code">
-      <div class="w-card-hd"><h2>Got the app? Scan this</h2></div>
-      <p>
+    <section class="card" data-card="app-code">
+      <div class="card-head"><h2 class="card-title as-text">Got the app? Scan this</h2></div>
+      <p class="card-body">
         In the SR app, tap <strong>Scan the code</strong> and point the camera here. Your phone signs in with its own
         Apple ID — if John has already added you to the family, you're straight in, health and location and all.
         Anyone else gets the request below sent from the phone.
       </p>
-      <div class="qr">
+      <div class="w-qr">
         <img src={data.appQr} alt="Code for the SR app: sign in from your phone" width="260" height="260" />
       </div>
     </section>
 
-    <section class="w-card" data-card="signin">
-      <div class="w-card-hd"><h2>Invited or approved?</h2></div>
-      <p>Sign in with the Google account John knows about, and you'll land back here to get set up.</p>
+    <section class="card" data-card="signin">
+      <div class="card-head"><h2 class="card-title as-text">Invited or approved?</h2></div>
+      <p class="card-body">Sign in with the Google account John knows about, and you'll land back here to get set up.</p>
       <GoogleButton callbackUrl="/welcome" />
     </section>
 
-    <section class="w-card" data-card="request" id="request">
-      <div class="w-card-hd"><h2>Ask for access</h2></div>
+    <section class="card" data-card="request" id="request">
+      <div class="card-head"><h2 class="card-title as-text">Ask for access</h2></div>
       {#if requested}
-        <p class="w-done" role="status">
+        <p class="card-body lead" role="status">
           Thanks — John has your request. When he says yes, come back to this page and sign in with Google.
         </p>
       {:else}
-        <p>John reads every one. Use the Google address you'll sign in with.</p>
+        <p class="card-body">John reads every one. Use the Google address you'll sign in with.</p>
         <form
           method="POST"
           action="?/request"
@@ -118,9 +116,9 @@
           }}
         >
           <label class="w-field">
-            <span>Your name</span>
+            <span class="field-label">Your name</span>
             <input
-              class="w-input"
+              class="text-input"
               name="name"
               autocomplete="name"
               required
@@ -130,9 +128,9 @@
             />
           </label>
           <label class="w-field">
-            <span>Google email</span>
+            <span class="field-label">Google email</span>
             <input
-              class="w-input"
+              class="text-input"
               type="email"
               name="email"
               autocomplete="email"
@@ -144,8 +142,8 @@
             />
           </label>
           <label class="w-field">
-            <span>What's it for? (optional)</span>
-            <textarea class="w-input" name="message" maxlength="1000" aria-invalid={badField === 'message'}
+            <span class="field-label">What's it for? (optional)</span>
+            <textarea class="text-input" name="message" maxlength="1000" aria-invalid={badField === 'message'}
               >{values?.message ?? ''}</textarea
             >
           </label>
@@ -157,62 +155,56 @@
           <label class="hp" aria-hidden="true">
             Website <input name="website" tabindex="-1" autocomplete="off" />
           </label>
-          {#if requestError}<p class="w-error" role="alert">{requestError}</p>{/if}
-          <div class="w-row">
-            <button class="w-btn" disabled={sending}>{sending ? 'Sending…' : 'Send request'}</button>
+          {#if requestError}<p class="err" role="alert">{requestError}</p>{/if}
+          <div class="actions">
+            <button class="cta" disabled={sending}>{sending ? 'Sending…' : 'Send request'}</button>
           </div>
         </form>
       {/if}
     </section>
   {:else}
-    <header class="w-hero">
-      <p class="w-kicker">Welcome, {firstName}</p>
-      <h1 class="w-title">Let's get you set up.</h1>
-      <p class="w-lede">Three steps, about five minutes. Your phone does the rest.</p>
-    </header>
-
     <!-- 01 Install -->
-    <section class="w-card" data-step="install">
-      <div class="w-card-hd"><span class="w-num">01</span><h2>Install the app</h2></div>
-      <p>SR is in beta, so it comes through Apple's TestFlight app rather than the App Store.</p>
+    <section class="card" data-step="install">
+      <div class="card-head"><h2 class="card-title as-text w-title-row"><span class="w-num">01</span>Install the app</h2></div>
+      <p class="card-body">SR is in beta, so it comes through Apple's TestFlight app rather than the App Store.</p>
       {#if data.testflightUrl}
-        <div class="w-row">
-          <a class="w-btn" href={data.testflightUrl} target="_blank" rel="noopener">Open TestFlight</a>
+        <div class="actions">
+          <a class="btn" href={data.testflightUrl} target="_blank" rel="noopener">Open TestFlight</a>
         </div>
-        <p class="w-note">On your iPhone: install TestFlight first if it asks, then tap Install.</p>
+        <p class="note">On your iPhone: install TestFlight first if it asks, then tap Install.</p>
       {:else}
-        <p class="w-note">Ask John for a TestFlight invite — it goes to {data.email}.</p>
+        <p class="note">Ask John for a TestFlight invite — it goes to {data.email}.</p>
       {/if}
     </section>
 
     <!-- 02 Pair -->
-    <section class="w-card" class:is-locked={!data.canPair} data-step="pair">
-      <div class="w-card-hd"><span class="w-num">02</span><h2>Pair your phone</h2></div>
+    <section class="card" class:t-quiet={!data.canPair} data-step="pair">
+      <div class="card-head"><h2 class="card-title as-text w-title-row"><span class="w-num">02</span>Pair your phone</h2></div>
       {#if !data.canPair}
-        <p>Ask John to add you to Family Circle — this step unlocks as soon as he does.</p>
+        <p class="card-body">Ask John to add you to Family Circle — this step unlocks as soon as he does.</p>
       {:else}
-        <p>
+        <p class="card-body">
           One code connects everything — chat, news, health and location. In the app, open
           <strong>Settings → Connections → Pair with a code</strong> and point the camera at it.
         </p>
-        <p class="w-note">
+        <p class="note">
           It only works on a phone signed in as you: the app checks, and anyone else's phone is turned away. Someone
           else pairs from their own sign-in here.
         </p>
         {#if pair && left > 0}
-          <div class="qr">
+          <div class="w-qr">
             <img src={pair.qr} alt="Pairing code for {firstName}'s phone" width="260" height="260" />
           </div>
-          <p class="w-note" data-pair-for>This code is for {firstName}'s phone.</p>
+          <p class="note" data-pair-for>This code is for {firstName}'s phone.</p>
           <div class="code-row">
-            <span class="w-note">Or type</span>
+            <span class="note">Or type</span>
             <code class="code">{pair.code}</code>
           </div>
-          <p class="w-note" aria-live="polite">Good for {clock}</p>
+          <p class="note" aria-live="polite">Good for {clock}</p>
         {:else if pair}
-          <p class="w-note">That code has expired.</p>
+          <p class="note">That code has expired.</p>
         {/if}
-        {#if pairError}<p class="w-error" role="alert">{pairError}</p>{/if}
+        {#if pairError}<p class="err" role="alert">{pairError}</p>{/if}
         <form
           method="POST"
           action="?/pair"
@@ -232,8 +224,8 @@
             };
           }}
         >
-          <div class="w-row">
-            <button class={pair ? 'w-btn ghost' : 'w-btn'} disabled={pairing}>
+          <div class="actions">
+            <button class={pair ? 'btn' : 'cta'} disabled={pairing}>
               {pairing ? 'Making a code…' : pair ? 'New code' : 'Show my pairing code'}
             </button>
           </div>
@@ -242,19 +234,19 @@
     </section>
 
     <!-- 03 Location sharing -->
-    <section class="w-card" class:is-locked={!data.canPair} data-step="sharing">
-      <div class="w-card-hd"><span class="w-num">03</span><h2>Location sharing</h2></div>
+    <section class="card" class:t-quiet={!data.canPair} data-step="sharing">
+      <div class="card-head"><h2 class="card-title as-text w-title-row"><span class="w-num">03</span>Location sharing</h2></div>
       {#if !data.canPair}
-        <p>Once you're in Family Circle, you can choose whether the family map shows where you are.</p>
+        <p class="card-body">Once you're in Family Circle, you can choose whether the family map shows where you are.</p>
       {:else}
-        <p>
+        <p class="card-body">
           When it's on, the family map shows where you are and your journeys land in your own history. When it's
           off, your phone sends nothing. Change it here or in the app, any time.
         </p>
-        <p class="w-note" data-sharing={sharing === null ? 'unknown' : sharing ? 'on' : 'off'}>
+        <p class="note" data-sharing={sharing === null ? 'unknown' : sharing ? 'on' : 'off'}>
           {sharing === null ? 'Not set yet' : sharing ? 'Sharing is on' : 'Sharing is off'}
         </p>
-        {#if sharingError}<p class="w-error" role="alert">{sharingError}</p>{/if}
+        {#if sharingError}<p class="err" role="alert">{sharingError}</p>{/if}
         <form
           method="POST"
           action="?/sharing"
@@ -274,8 +266,8 @@
           }}
         >
           <input type="hidden" name="enabled" value={sharing ? 'false' : 'true'} />
-          <div class="w-row">
-            <button class={sharing ? 'w-btn ghost' : 'w-btn'} disabled={saving}>
+          <div class="actions">
+            <button class="btn" disabled={saving}>
               {saving ? 'Saving…' : sharing ? 'Turn sharing off' : 'Turn sharing on'}
             </button>
           </div>
@@ -284,28 +276,28 @@
     </section>
 
     {#if data.isOwner}
-      <p class="w-note"><a href="/admin/access/app">Every phone on the app →</a></p>
+      <p class="note"><a class="link" href="/admin/access/app">Every phone on the app →</a></p>
     {/if}
 
     {#if data.hasAppAccount}
       <!-- Your data: quiet, at the foot -->
-      <section class="w-card quiet" data-card="your-data">
-        <div class="w-card-hd"><h2>Your data</h2></div>
+      <section class="card t-quiet" data-card="your-data">
+        <div class="card-head"><h2 class="card-title as-text">Your data</h2></div>
         {#if deleted}
-          <p class="w-done" role="status">
+          <p class="card-body lead" role="status">
             Deletion requested. Uploads and sharing are stopped and the app's raw copy is removed.
             The site and Health copies are being removed with automatic retries if a service is unavailable.
             Pairing stays blocked until every store has acknowledged deletion. Apple Health on your phone,
             named places, other location sources and account membership remain; backups expire separately.
           </p>
         {:else}
-          <p>
+          <p class="card-body">
             Everything the SR app has uploaded for you lives on John's server. You can delete it all here, at any
             time.
           </p>
           {#if !confirmOpen}
-            <div class="w-row">
-              <button type="button" class="w-btn ghost" onclick={() => (confirmOpen = true)}>
+            <div class="actions">
+              <button type="button" class="btn" onclick={() => (confirmOpen = true)}>
                 Delete my uploaded data…
               </button>
             </div>
@@ -346,9 +338,9 @@
                 }}
               >
                 <label class="w-field">
-                  <span>Type “delete” to confirm</span>
+                  <span class="field-label">Type “delete” to confirm</span>
                   <input
-                    class="w-input"
+                    class="text-input"
                     name="confirm"
                     autocomplete="off"
                     autocapitalize="off"
@@ -356,14 +348,14 @@
                     bind:value={confirmWord}
                   />
                 </label>
-                {#if deleteFormError}<p class="w-error" role="alert">{deleteFormError}</p>{/if}
-                <div class="w-row">
-                  <button class="w-btn danger" disabled={deleting || confirmWord.trim().toLowerCase() !== 'delete'}>
+                {#if deleteFormError}<p class="err" role="alert">{deleteFormError}</p>{/if}
+                <div class="actions">
+                  <button class="btn danger" disabled={deleting || confirmWord.trim().toLowerCase() !== 'delete'}>
                     {deleting ? 'Deleting…' : 'Delete it all'}
                   </button>
                   <button
                     type="button"
-                    class="w-btn ghost"
+                    class="btn"
                     onclick={() => {
                       confirmOpen = false;
                       confirmWord = '';
@@ -381,55 +373,51 @@
 </WelcomeFrame>
 
 <style>
-  .how {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: grid;
-    gap: 0.6rem;
-  }
-  .how li {
+  .request {
     display: flex;
-    gap: 0.75rem;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .hp {
+    position: absolute;
+    left: -10000px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .code-row {
+    display: flex;
+    flex-wrap: wrap;
     align-items: baseline;
-    font-size: var(--fs-body);
-    color: var(--text-secondary);
-    line-height: 1.45;
+    gap: 10px;
+    justify-content: center;
   }
-  .request { display: flex; flex-direction: column; gap: 0.9rem; }
-  .hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
-  .qr {
-    align-self: center;
-    border: 1px solid var(--line-strong);
-    padding: 0.5rem;
-    background: var(--bg);
-    line-height: 0;
+  .code-row .note {
+    margin: 0;
   }
-  .qr img { width: min(260px, 70vw); height: auto; image-rendering: pixelated; }
-  .code-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.6rem; justify-content: center; }
   .code {
-    font-family: var(--font-mono);
+    font-family: var(--font-code);
     font-size: var(--fs-body-sm);
     letter-spacing: 0.08em;
-    padding: 0.3rem 0.55rem;
+    padding: 4px 9px;
     background: var(--bg);
-    border: 1px solid var(--divider);
-    border-radius: var(--radius-sharp);
+    border: 1px solid var(--line);
+    border-radius: 0;
     overflow-wrap: anywhere;
     user-select: all;
   }
-  .quiet { background: var(--bg); }
   .confirm {
     display: flex;
     flex-direction: column;
-    gap: 0.6rem;
+    gap: 10px;
     border-top: 1px solid var(--line-strong);
-    padding-top: 0.9rem;
+    padding-top: 14px;
   }
   .confirm .confirm-hd {
+    margin: 0;
     font-family: var(--font-mono);
     font-size: var(--fs-label-xs);
-    letter-spacing: 0.12em;
+    letter-spacing: var(--tracking-label);
     text-transform: uppercase;
     color: var(--text-primary);
   }
@@ -437,12 +425,20 @@
     margin: 0;
     padding-left: 1.1rem;
     display: grid;
-    gap: 0.3rem;
+    gap: 5px;
     font-size: var(--fs-body-sm);
     line-height: 1.5;
     color: var(--text-secondary);
   }
-  .confirm form { display: flex; flex-direction: column; gap: 0.8rem; margin-top: 0.4rem; }
-  .w-btn.danger { background: var(--error); border-color: var(--error); color: var(--bg); }
-  .w-btn.danger:hover:not(:disabled) { background: var(--text-primary); border-color: var(--text-primary); }
+  .confirm form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 6px;
+  }
+  /* The destructive action reads red before you hover it. */
+  .confirm .btn.danger {
+    color: var(--error);
+    border-color: var(--error);
+  }
 </style>

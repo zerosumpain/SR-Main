@@ -25,7 +25,7 @@
   const crossed = (kind: string) => kind === 'removed' || kind === 'dropped';
 </script>
 
-<section class="cl np-card np-card--plain" aria-labelledby="cl-h-{card.id}">
+<section class="cl card t-good" aria-labelledby="cl-h-{card.id}">
   <header class="cl-hd">
     <h3 id="cl-h-{card.id}" class="cl-h" tabindex="-1" bind:this={headEl}>What changed</h3>
     {#if card.planVersion}<span class="cl-v">version {card.planVersion}</span>{/if}
@@ -86,26 +86,24 @@
 
 <style>
   .cl {
-    --np-tilt: 0deg;
     padding: 12px 14px;
-    border-left: 4px solid var(--success);
   }
   .cl-hd {
     display: flex;
     align-items: baseline;
     gap: 10px;
     padding-bottom: 6px;
-    border-bottom: 1px solid var(--np-margin-a);
+    border-bottom: 1px solid var(--line-hair);
   }
   .cl-h {
     margin: 0;
     font-family: var(--font-display);
-    font-weight: 800;
-    font-size: 18px;
+    font-weight: var(--font-display-weight);
+    font-size: var(--fs-body-lg);
     letter-spacing: -0.01em;
   }
   .cl-h:focus-visible {
-    outline: 2px solid var(--accent-ink);
+    outline: 2px solid var(--accent);
     outline-offset: 2px;
   }
   .cl-h:focus:not(:focus-visible) {
@@ -114,17 +112,15 @@
   .cl-v {
     font-family: var(--font-mono);
     font-size: var(--fs-label-xs);
-    color: var(--np-ink-soft);
+    color: var(--text-secondary);
   }
   .cl-x {
     margin-left: auto;
   }
   .cl-title {
     margin: 6px 0 2px;
-    font-family: var(--fs-serif);
-    font-style: italic;
-    font-size: 16px;
-    color: var(--np-ink-soft);
+    font-size: var(--fs-body-sm);
+    color: var(--text-secondary);
   }
   .cl-day {
     margin-top: 8px;
@@ -139,7 +135,7 @@
     gap: 10px;
     align-items: flex-start;
     padding: 5px 0;
-    border-top: 1px dashed var(--line-strong);
+    border-top: 1px solid var(--line-hair);
     font-size: var(--fs-label);
     line-height: 1.45;
   }
@@ -158,7 +154,7 @@
     font-size: var(--fs-label-xs);
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: var(--np-pen-ink);
+    color: var(--accent-ink);
   }
   .cl-what {
     overflow-wrap: anywhere;
@@ -173,20 +169,18 @@
     gap: 4px;
     font-family: var(--font-mono);
     font-size: var(--fs-label-xs);
-    color: var(--np-ink-soft);
+    color: var(--text-secondary);
   }
   .cl-ba .was {
     text-decoration: line-through;
     text-decoration-color: var(--text-ghost);
   }
   .cl-ba .now {
-    color: var(--np-ink);
+    color: var(--text-primary);
   }
   .cl-why {
     flex-basis: 100%;
-    font-family: var(--fs-serif);
-    font-style: italic;
-    color: var(--np-ink-soft);
+    color: var(--text-secondary);
   }
   .cl-walk {
     margin: 6px 0 0;
@@ -197,7 +191,8 @@
   .cl-remember {
     margin-top: 8px;
     padding: 6px 8px;
-    border: 1px dashed var(--line-strong);
+    border: 1px solid var(--line-hair);
+    background: var(--surface-sunken);
   }
   .cl-acts {
     display: flex;

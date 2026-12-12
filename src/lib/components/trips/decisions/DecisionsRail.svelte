@@ -59,7 +59,6 @@
   function refocus() {
     void tick().then(() => (document.getElementById('dr-q') ?? document.getElementById('dr-h'))?.focus());
   }
-  const TILTS = [-1.4, 0.9, -0.6];
 
   let packNote = $state<string | null>(null);
   let packBusy = $state(false);
@@ -93,7 +92,7 @@
       <h3 id="dr-q" class="dx-k dr-qh" tabindex="-1">Quick questions</h3>
       <p class="dx-aside dr-sub">Each one changes the plan. Skipping is fine — each card says what happens if you do.</p>
       <div class="dr-qs">
-        {#each questions as q, qi (q.id)}<QuestionCard {q} {desk} {today} tilt={TILTS[qi % TILTS.length]} onSettled={refocus} />{/each}
+        {#each questions as q (q.id)}<QuestionCard {q} {desk} {today} onSettled={refocus} />{/each}
       </div>
     </section>
   {/if}
@@ -151,17 +150,16 @@
     gap: 10px;
     padding: 14px 16px 10px;
     margin: 0 0 -4px;
-    background: var(--text-primary);
-    color: var(--bg);
-    border-top: 6px solid var(--accent);
+    background: var(--chrome-bg);
+    color: var(--chrome-ink);
   }
   .dr-h {
     margin: 0;
     font-family: var(--font-display);
-    font-weight: 800;
-    font-size: 22px;
-    letter-spacing: -0.02em;
-    color: var(--bg);
+    font-weight: var(--font-display-weight);
+    font-size: var(--fs-display-xs);
+    letter-spacing: -0.01em;
+    color: var(--chrome-ink);
   }
   .dr-n {
     font-family: var(--font-mono);
@@ -172,15 +170,24 @@
     margin-left: auto;
     font-family: var(--font-mono);
     font-size: var(--fs-label-xs);
-    color: var(--accent-on-dark);
+    letter-spacing: var(--tracking-chip);
+    text-transform: uppercase;
+    color: var(--chrome-ink);
     background: none;
-    border: 1px dashed currentColor;
-    border-radius: 100px;
-    padding: 2px 10px;
+    border: 1px solid var(--on-ink-30);
+    border-radius: 0;
+    padding: 3px 10px;
     cursor: pointer;
   }
-  .dr-push[aria-pressed='false'] {
-    opacity: 0.7;
+  .dr-push:hover:not(:disabled) {
+    color: var(--accent-on-dark);
+    border-color: var(--accent-on-dark);
+  }
+  /* D4: on — an ink fill, which on this ink bar is the cream one. */
+  .dr-push[aria-pressed='true'] {
+    background: var(--chrome-ink);
+    border-color: var(--chrome-ink);
+    color: var(--chrome-bg);
   }
   .dr-push:disabled {
     cursor: progress;
@@ -194,7 +201,7 @@
     outline-offset: 2px;
   }
   .dr-qh:focus-visible {
-    outline: 2px solid var(--accent-ink);
+    outline: 2px solid var(--accent);
     outline-offset: 2px;
   }
   .dr-sec {
@@ -203,7 +210,6 @@
     gap: 8px;
   }
   .dr-sub {
-    font-size: 15px;
     line-height: 22px;
   }
   .dr-qs {
@@ -212,18 +218,18 @@
     padding: 4px 4px 2px;
   }
   .dr-empty {
-    font-size: 16px;
+    font-size: var(--fs-body-sm);
   }
   .dr-pack {
     padding-top: 8px;
-    border-top: 1px dashed var(--line-strong);
+    border-top: 1px solid var(--line-hair);
   }
   .dr-line {
     margin: 4px 0;
   }
   .dr-link {
     font-family: var(--font-display);
-    font-weight: 800;
+    font-weight: var(--font-display-weight);
     color: var(--accent-ink);
   }
   .dr-hl {
@@ -231,7 +237,7 @@
     padding-left: 18px;
     font-size: var(--fs-label);
     line-height: 1.5;
-    color: var(--np-ink-soft);
+    color: var(--text-secondary);
   }
   .dr-hl li::marker {
     color: var(--accent);

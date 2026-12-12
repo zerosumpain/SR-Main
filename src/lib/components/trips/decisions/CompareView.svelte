@@ -19,7 +19,7 @@
   });
 </script>
 
-<section class="cmp np-card np-card--plain" aria-label="Comparing {a.title} and {b.title}" tabindex="-1" bind:this={el}>
+<section class="cmp card plain" aria-label="Comparing {a.title} and {b.title}" tabindex="-1" bind:this={el}>
   <header class="cmp-hd">
     <p class="dx-k">Side by side</p>
     <p class="dx-aside">{differing ? `${differing} thing${differing === 1 ? '' : 's'} differ — inked in below.` : 'They come out the same.'}</p>
@@ -48,12 +48,11 @@
 
 <style>
   .cmp {
-    --np-tilt: 0deg;
     padding: 12px 14px;
     border-color: var(--accent-ink);
   }
   .cmp:focus-visible {
-    outline: 2px solid var(--accent-ink);
+    outline: 2px solid var(--accent);
     outline-offset: 2px;
   }
   .cmp-hd {
@@ -62,7 +61,7 @@
     align-items: baseline;
     gap: 4px 12px;
     padding-bottom: 6px;
-    border-bottom: 1px solid var(--np-margin-a);
+    border-bottom: 1px solid var(--line-hair);
   }
   .cmp-hd .dx-link {
     margin-left: auto;
@@ -72,19 +71,19 @@
     grid-template-columns: minmax(6rem, 0.8fr) minmax(0, 1fr) minmax(0, 1fr);
     gap: 4px 10px;
     padding: 5px 0;
-    border-bottom: 1px dashed var(--line-strong);
+    border-bottom: 1px solid var(--line-hair);
     font-size: var(--fs-label);
     line-height: 1.45;
     color: var(--text-ghost);
   }
   .cmp-row.head {
     font-family: var(--font-display);
-    font-weight: 800;
-    font-size: 15px;
-    color: var(--np-ink);
+    font-weight: var(--font-display-weight);
+    font-size: var(--fs-body-sm);
+    color: var(--text-primary);
   }
   .cmp-row.differs {
-    color: var(--np-ink);
+    color: var(--text-primary);
   }
   .cmp-row.differs .cmp-cell {
     background: linear-gradient(transparent 62%, var(--accent-tint-25) 62%);
@@ -96,7 +95,7 @@
     font-family: var(--font-mono);
     font-size: var(--fs-label-xs);
     letter-spacing: 0.04em;
-    color: var(--np-pen-ink);
+    color: var(--accent-ink);
   }
   .same {
     color: var(--text-ghost);

@@ -20,16 +20,12 @@
 
 <svelte:head><title>Sign in — Strange Ramblings</title></svelte:head>
 
-<WelcomeFrame isOwner={false}>
-  <header class="w-hero">
-    <p class="w-kicker">From the app</p>
-    <h1 class="w-title">{data.confirm ? 'Confirm it’s you' : 'Ask for an account'}</h1>
-  </header>
-  <section class="w-card" data-card="signin">
+<WelcomeFrame path="/welcome/app" kicker="From the app" title={data.confirm ? 'Confirm it’s you' : 'Ask for an account'}>
+  <section class="card" data-card="signin">
     {#if data.confirm}
-      <p>Sign in with Google as the person this phone is for. The pairing code only connects if it is theirs.</p>
+      <p class="card-body">Sign in with Google as the person this phone is for. The pairing code only connects if it is theirs.</p>
     {:else}
-      <p>Sign in with Google so John knows who you are. You go straight back to the app afterwards.</p>
+      <p class="card-body">Sign in with Google so John knows who you are. You go straight back to the app afterwards.</p>
     {/if}
     <GoogleButton {callbackUrl} authorizationParams={chooser} />
   </section>

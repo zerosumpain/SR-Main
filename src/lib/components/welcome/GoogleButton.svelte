@@ -1,6 +1,9 @@
 <script lang="ts">
-  // The "Continue with Google" button from /login, as one component so the
-  // welcome pages and the sign-in page cannot drift apart.
+  // The "Continue with Google" button, as one component so the welcome pages
+  // and the sign-in page cannot drift apart. The four-colour "G" is Google's
+  // mark and its colours are required by Google's sign-in branding rules, so
+  // they stay as SVG fills (drawing, not styling); the button around it is the
+  // system's: radius 0, a neutral ground, hairline border, accent on hover.
   import { signIn } from '@auth/sveltekit/client';
 
   let {
@@ -41,10 +44,11 @@
     color: var(--text-primary);
     background: var(--bg);
     border: 1px solid var(--line-strong);
-    border-radius: var(--radius-sharp);
+    border-radius: 0;
     cursor: pointer;
-    transition: border-color 0.15s, color 0.15s;
+    transition: border-color var(--t-border) var(--ease-out);
   }
-  .google:hover:not(:disabled) { border-color: var(--text-primary); }
+  .google:hover:not(:disabled) { border-color: var(--accent); }
+  .google:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .google:disabled { opacity: 0.6; cursor: default; }
 </style>

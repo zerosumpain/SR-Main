@@ -1,12 +1,11 @@
 <script lang="ts">
-  // The trip studio, written in the notebook (the landing page's NOTES
-  // theme): an ink cover with the trip's dates stamped on it and what is
-  // still to book ringed; a strip of day tabs; then one ruled sheet holding
-  // either the overview (the map or a hand sketch, the days as pinned index
-  // cards, what to book as a tick list, the latest revision) or one day (its
-  // four stages, each on its own kind of paper). The planner is a notepad
-  // beside the sheet on a wide screen and a sheet that slides up on a phone,
-  // so it is never more than one tap away.
+  // The trip studio, a WORKBENCH (decision 8, 2026-12-12: Trips left the
+  // notebook). A TitleBand with the trip's state (leaving, places, what is
+  // still to book); the day tabs as the jump row; then one band holding
+  // either the overview (the map or a sketch, the days as cards, what to book
+  // as a tick list, the latest revision) or one day (its four stages, one
+  // card each). The planner is a pad beside the plan on a wide screen and a
+  // sheet that slides up on a phone, so it is never more than one tap away.
   //
   // v8 (propose, research, ask): the brief sits at the top as labelled chips;
   // open trip shapes come next, as the first thing to choose; the column
@@ -33,14 +32,11 @@
   import TripDetails from '$lib/components/trips/TripDetails.svelte';
   import DayCards from '$lib/components/trips/DayCards.svelte';
   import { changedStops, groupDay } from '$lib/trips/stages';
-  import PageHeader from '$lib/components/PageHeader.svelte';
+  import PageFrame from '$lib/components/sr/PageFrame.svelte';
+  import TitleBand from '$lib/components/sr/TitleBand.svelte';
   import TripMap, { type MapDay } from '$lib/components/trips/TripMap.svelte';
   import { dayLabel } from '$lib/trips/changes';
   import { type PlannedDay, type TravelMode, type Wish } from '$lib/trips/model';
-  import DateStamp from '$lib/components/notes-paper/DateStamp.svelte';
-  import InkRing from '$lib/components/notes-paper/InkRing.svelte';
-  import Tally from '$lib/components/notes-paper/Tally.svelte';
-  import TripCover from '$lib/components/trips/notes/TripCover.svelte';
   import MarginBlock from '$lib/components/trips/notes/MarginBlock.svelte';
   import RouteSketch from '$lib/components/trips/notes/RouteSketch.svelte';
   import { countWord, dateSpan, firstChanges, stampDate, tripName, weekday } from '$lib/components/trips/notes/notes';
@@ -427,6 +423,14 @@
     !!data.profile && (data.profile.travellers.length > 0 || data.profile.constraints.length > 0 || data.profile.preferences.length > 0 || data.profile.history.length > 0),
   );
   const dayIndex = $derived(plan ? plan.days.findIndex((d) => d.date === tab) : -1);
+  const summary = $derived([
+    { label: 'Leaving', value: stampDate(trip.startDate), sub: weekday(trip.startDate) },
+    { label: 'Days', value: String(dates.length) },
+    { label: 'Places', value: String(places) },
+    toBook > 0
+      ? { label: 'To book', value: String(toBook), sub: 'not booked yet', tone: 'lit' as const }
+      : { label: 'To book', value: '0', sub: 'all booked', tone: 'good' as const },
+  ]);
   const stayName = (id: string | null) => (id ? (data.stays.find((s) => s.id === id)?.name ?? 'the stay') : null);
   function onWindowKey(e: KeyboardEvent) {
     if (e.key === 'Escape' && talkOpen) talkOpen = false;
@@ -437,62 +441,51 @@
 
 <svelte:head><title>{name.name} — Trips</title></svelte:head>
 
-<PageHeader title="Trips" />
-
-<TripCover kicker="Trip" title={name.name} line={coverLine} titleId="trip-h">
-  {#snippet actions()}
-    <a href="/trips">← All trips</a>
-    <button type="button" disabled={busy} onclick={() => call('POST', `${base}/plan`, undefined, 'Plan checked.')}>{busy ? 'Working…' : 'Re-plan now'}</button>
-    <a href="/trips/{trip.id}/places">The places</a>
-    <a href="#details">The details</a>
+<PageFrame type="workbench" path="/trips/{trip.id}" footer={['strangeramblings.com/trips', 'Plans are checked against opening times and the walks between', 'The owner only']}>
+<TitleBand kicker="Trips · {dayIndex >= 0 ? `Day ${dayIndex + 1}` : 'Trip'}" title={[name.name]} strap={coverLine} {summary}>
+  {#snippet aside()}
+    <a class="btn sm" href="/trips">← All trips</a>
+    <button class="btn sm" type="button" disabled={busy} onclick={() => call('POST', `${base}/plan`, undefined, 'Plan checked.')}>{busy ? 'Working…' : 'Re-plan now'}</button>
+    <a class="btn sm" href="/trips/{trip.id}/places">The places</a>
+    <a class="btn sm" href="#details">The details</a>
   {/snippet}
-  {#snippet marks()}
-    <div class="mark">
-      <span class="mark-k">Leaving</span>
-      <DateStamp date={stampDate(trip.startDate)} sub={weekday(trip.startDate)} datetime={trip.startDate} tilt={-4} seed={41} />
-    </div>
-    <div class="mark">
-      <span class="mark-k">Places</span>
-      <span class="mark-fig"><span class="fig">{places}</span>{#if places > 0 && places <= 20}<Tally count={places} seed={23} height={18} />{/if}</span>
-    </div>
-    <div class="mark">
-      <span class="mark-k">To book</span>
-      <span class="mark-fig">
-        {#if toBook > 0}<span class="fig"><InkRing seed={59} pad={0.32}>{toBook}</InkRing></span>{:else}<span class="fig done">✓</span><span class="mark-note">all booked</span>{/if}
-      </span>
-    </div>
-  {/snippet}
-</TripCover>
+</TitleBand>
+  {#if problem || notice}
+    <section class="band tight banners">
+      <div class="inner">
+        {#if problem}<p class="banner error" role="alert">{problem}</p>{/if}
+        {#if notice}<p class="banner" role="status">{notice}</p>{/if}
+      </div>
+    </section>
+  {/if}
 
-<main class="desk">
-  <div class="sheet np-sheet np-tear">
-    {#if problem}<p class="banner error" role="alert">{problem}</p>{/if}
-    {#if notice}<p class="banner" role="status">{notice}</p>{/if}
-
-    {#if data.decisions.brief.items.length}
-      <MarginBlock kicker="Brief" aria-labelledby="brief-h">
+  {#if data.decisions.brief.items.length}
+    <section class="band tight" aria-labelledby="brief-h">
+      <div class="inner">
+        <p class="kicker">Brief</p>
         <h2 id="brief-h" class="sheet-h small">What the planner knows</h2>
-        <p class="np-aside lede">Each fact says where it came from. Anything assumed is marked — say Right, or change it.</p>
+        <p class="lede">Each fact says where it came from. Anything assumed is marked — say Right, or change it.</p>
         <BriefChips brief={data.decisions.brief} trip={data.trip} stays={data.stays} {travellers} family={data.family} {desk} />
-      </MarginBlock>
-    {/if}
+      </div>
+    </section>
+  {/if}
 
-    {#if grouped.shapes.length}
-      <MarginBlock kicker="Choose" aria-label="Ways to do the trip">
-        <p class="np-aside lede">Each is a whole plan, checked against opening times and the walks between. Pick one — you can change anything after.</p>
+  {#if grouped.shapes.length}
+    <section class="band tint" aria-label="Ways to do the trip">
+      <div class="inner">
+        <p class="kicker">Choose</p>
+        <p class="lede">Each is a whole plan, checked against opening times and the walks between. Pick one — you can change anything after.</p>
         <ProposalGroup heading="Ways to do the trip" groupId="shapes" proposals={grouped.shapes} {desk} {previewId} onPreview={preview} grid headingLevel={2} />
-      </MarginBlock>
-    {/if}
+      </div>
+    </section>
+  {/if}
 
-    <div class="studio">
-      <div class="canvas">
-        <MarginBlock kicker={tab === 'overview' ? 'The trip' : `Day ${dayIndex + 1}`} as="nav" aria-label="Overview and days of the trip">
-          <div class="tabs" role="tablist" aria-label="Overview and days of the trip" tabindex="-1" onkeydown={onTabKey}>
+  <nav class="jump day-jump" aria-label="Overview and days of the trip">
+    <div class="inner" role="tablist" aria-label="Overview and days of the trip" tabindex="-1" onkeydown={onTabKey}>
             {#each tabs as t, ti (t)}
               <button
                 id="tab-{t}"
                 class="tab"
-                class:overview={t === 'overview'}
                 role="tab"
                 type="button"
                 aria-selected={tab === t}
@@ -501,21 +494,25 @@
                 onclick={() => selectTab(t)}
               >
                 {#if t === 'overview'}
-                  <span class="tab-num">∗</span><span class="tab-label"><span class="tab-day">Overview</span><span class="tab-date">all days</span></span>
+                  Overview<span class="count">all days</span>
                 {:else}
-                  <span class="tab-num">{ti}</span><span class="tab-label"><span class="tab-day">{weekday(t).slice(0, 3)}</span><span class="tab-date">{stampDate(t)}{#if loadOf(t) !== 'normal'} · {loadOf(t)}{/if}</span></span>
+                  <span class="tab-num">{ti}</span> {weekday(t).slice(0, 3)} {stampDate(t)}{#if loadOf(t) !== 'normal'}<span class="count">{loadOf(t)}</span>{/if}
                 {/if}
               </button>
             {/each}
-          </div>
-        </MarginBlock>
+    </div>
+  </nav>
+
+  <section class="band studio-band">
+    <div class="inner studio">
+      <div class="canvas">
 
         <div id="studio-panel" class="panel" role="tabpanel" aria-labelledby="tab-{tab}" tabindex="-1">
           {#if previewing}
             <div class="preview-bar" role="status">
               <p><strong>Previewing: {previewing.title}.</strong> The dashed ink line and hollow pins show how it would go{markedStops.size ? '; stops marked “would change” move or go' : ''}. Nothing has changed yet.</p>
               <span class="preview-acts">
-                <button class="dx-btn small" type="button" disabled={!!desk.busy} onclick={() => desk.accept(previewing).then((ok) => ok && (previewId = null))}>Use this</button>
+                <button class="btn sm" type="button" disabled={!!desk.busy} onclick={() => desk.accept(previewing).then((ok) => ok && (previewId = null))}>Use this</button>
                 <button class="dx-link" type="button" onclick={() => preview(null)}>Stop preview</button>
               </span>
             </div>
@@ -529,34 +526,34 @@
             <MarginBlock kicker="Begin">
               <h2 class="sheet-h">Nothing on the page yet</h2>
               {#if grouped.shapes.length}
-                <p class="np-aside">Choose one of the ways to do the trip above, and its days appear here.</p>
+                <p class="aside">Choose one of the ways to do the trip above, and its days appear here.</p>
               {:else if data.decisions.pack.status === 'building'}
-                <p class="np-aside">The planner is still reading up on the place. The days appear here when it is ready — it carries on if you leave.</p>
+                <p class="aside">The planner is still reading up on the place. The days appear here when it is ready — it carries on if you leave.</p>
               {:else}
-                <p class="np-aside">Tell the planner where you’re going, when, and where you’re staying — the days appear here as you talk.</p>
+                <p class="aside">Tell the planner where you’re going, when, and where you’re staying — the days appear here as you talk.</p>
               {/if}
-              <button class="pen-btn" type="button" onclick={openTalk}>Tell the planner →</button>
+              <button class="btn" type="button" onclick={openTalk}>Tell the planner →</button>
             </MarginBlock>
           {:else if tab === 'overview'}
             <MarginBlock kicker="Map" aria-labelledby="map-h">
               <h2 id="map-h" class="vh">Where everything is</h2>
-              <div class="ov-map np-taped">
+              <div class="ov-map">
                 <TripMap days={mapDays} suggestions={mapSuggestions} focus={null} {ghost}>
                   {#snippet fallback()}<RouteSketch days={mapDays} {ghost} />{/snippet}
                 </TripMap>
               </div>
-              {#if estimatedModes.length}<p class="np-aside small">Some travel times are estimated from distance ({estimatedModes.join(', ')}).</p>{/if}
+              {#if estimatedModes.length}<p class="note">Some travel times are estimated from distance ({estimatedModes.join(', ')}).</p>{/if}
             </MarginBlock>
 
             <MarginBlock kicker="Days" aria-labelledby="days-h">
               <h2 id="days-h" class="sheet-h">Day by day</h2>
-              <p class="np-aside lede">Each day in four parts. Open one to see the times, the walks between and what to do when you get there.</p>
+              <p class="lede">Each day in four parts. Open one to see the times, the walks between and what to do when you get there.</p>
               <DayCards days={plan.days} {loadOf} onOpen={(d) => selectTab(d, true)} marked={markedDates} />
             </MarginBlock>
 
             {#if plan.warnings.length || plan.dropped.length}
               <MarginBlock kicker="Note" aria-label="Worth knowing">
-                <div class="np-sticky sticky">
+                <div class="card t-watch sticky">
                   <h3 class="sticky-h">Worth knowing</h3>
                   {#each plan.warnings as wn, wi (wi)}<p>{wn}</p>{/each}
                   {#if plan.dropped.length}
@@ -569,9 +566,9 @@
 
             <MarginBlock kicker="Book" aria-labelledby="book-h">
               <h2 id="book-h" class="sheet-h">To book</h2>
-              <p class="np-aside lede">Most urgent first. Links go to the official seller — the site never books anything.</p>
+              <p class="lede">Most urgent first. Links go to the official seller — the site never books anything.</p>
               {#if data.checklist.length === 0}
-                <p class="np-aside">Nothing needs booking that research has found.</p>
+                <p class="aside">Nothing needs booking that research has found.</p>
               {:else}
                 <ul class="ticks" role="list">
                   {#each data.checklist as c (bookingKey(c))}
@@ -587,10 +584,10 @@
                         {#if c.status !== 'booked'}
                           {#if booking[bookingKey(c)]?.open}
                             <span class="book-form">
-                              <input class="field" placeholder="reference" aria-label="Booking reference" bind:value={booking[bookingKey(c)].reference} />
-                              <select class="field" aria-label="Day" bind:value={booking[bookingKey(c)].date}><option value="">day?</option>{#each dates as d (d)}<option value={d}>{dayLabel(d)}</option>{/each}</select>
-                              <input class="field time" placeholder="hh:mm" aria-label="Time" bind:value={booking[bookingKey(c)].time} />
-                              <button class="pen-btn small" type="button" disabled={busy} onclick={() => markBooked(c)}>Save</button>
+                              <input class="text-input field" placeholder="reference" aria-label="Booking reference" bind:value={booking[bookingKey(c)].reference} />
+                              <select class="text-input field" aria-label="Day" bind:value={booking[bookingKey(c)].date}><option value="">day?</option>{#each dates as d (d)}<option value={d}>{dayLabel(d)}</option>{/each}</select>
+                              <input class="text-input field time" placeholder="hh:mm" aria-label="Time" bind:value={booking[bookingKey(c)].time} />
+                              <button class="btn sm" type="button" disabled={busy} onclick={() => markBooked(c)}>Save</button>
                             </span>
                           {:else}
                             <button class="pen-link" type="button" onclick={() => openBooking(c)}>Mark booked</button>
@@ -606,7 +603,7 @@
             <MarginBlock kicker="Travel" aria-labelledby="travel-h">
               <h2 id="travel-h" class="sheet-h small">Getting there and back</h2>
               {#if !data.transport.length}
-                <p class="np-aside">No journey yet. Tell the planner your flight or train and it frames the first and last day round it.</p>
+                <p class="aside">No journey yet. Tell the planner your flight or train and it frames the first and last day round it.</p>
                 <button class="pen-link" type="button" onclick={() => ask('We fly from … at … on …, and back at … on …')}>Tell the planner →</button>
               {:else}
                 <ul class="journeys" role="list">
@@ -628,11 +625,11 @@
             <MarginBlock kicker="You" aria-labelledby="you-h">
               <h2 id="you-h" class="sheet-h small">What the planner knows about you</h2>
               {#if !data.profile}
-                <p class="np-aside">Not gathered yet — it will be on your first message.</p>
+                <p class="aside">Not gathered yet — it will be on your first message.</p>
               {:else if !hasProfile}
-                <p class="np-aside">Nothing trip-relevant found in your memory, notes or family roster yet ({checked(data.profile.gatheredAt)}). Tell the planner anything it should know.</p>
+                <p class="aside">Nothing trip-relevant found in your memory, notes or family roster yet ({checked(data.profile.gatheredAt)}). Tell the planner anything it should know.</p>
               {:else}
-                <p class="np-aside lede">From your jkai memory, notes and family roster, {checked(data.profile.gatheredAt)}. It uses this without being asked; say in the conversation if anything is wrong.</p>
+                <p class="lede">From your jkai memory, notes and family roster, {checked(data.profile.gatheredAt)}. It uses this without being asked; say in the conversation if anything is wrong.</p>
                 <dl class="profile">
                   {#if data.profile.travellers.length}<dt>Travelling</dt><dd>{data.profile.travellers.map((t) => `${t.name}${t.relation ? ` (${t.relation})` : ''}${t.notes.length ? ` — ${t.notes.join('; ')}` : ''}`).join(', ')}</dd>{/if}
                   {#if data.profile.constraints.length}<dt>Needs</dt><dd><ul>{#each data.profile.constraints as c, ci (ci)}<li>{c.text} <span class="src">{c.source}</span></li>{/each}</ul></dd>{/if}
@@ -647,7 +644,7 @@
               <MarginBlock kicker="Changes" aria-labelledby="changes-h">
                 <div class="rev-hd">
                   <h2 id="changes-h" class="sheet-h small">What changed last</h2>
-                  <DateStamp date="v{latest.version}" sub={timeOf(latest.createdAt)} tilt={3} seed={latest.version * 7} />
+                  <span class="tag">v{latest.version} · {timeOf(latest.createdAt)}</span>
                 </div>
                 <ul class="changes">
                   {#each allChanges ? latest.changes : latestShown.shown as c, ci (ci)}<li>{c}</li>{/each}
@@ -668,7 +665,7 @@
                 <header class="day-hd">
                   <div class="day-title">
                     <h2 id="day-h" class="sheet-h"><span class="day-num">{di + 1}</span> {weekday(day.date)}</h2>
-                    <p class="np-aside">{loadOf(day.date) === 'normal' ? 'A full day' : `A ${loadOf(day.date)} day`}{stay ? `, starting from ${stay}` : ''}.</p>
+                    <p class="aside">{loadOf(day.date) === 'normal' ? 'A full day' : `A ${loadOf(day.date)} day`}{stay ? `, starting from ${stay}` : ''}.</p>
                   </div>
                   <div class="day-step">
                     <button class="pen-link" type="button" disabled={di === 0} onclick={() => selectTab(di === 0 ? 'overview' : plan.days[di - 1].date, true)}>← {di === 0 ? 'Overview' : 'Day before'}</button>
@@ -676,7 +673,7 @@
                   </div>
                 </header>
                 <div class="day-ways" role="group" aria-label="Other ways to do {weekday(day.date)}">
-                  <span class="np-aside small">Other ways to do it:</span>
+                  <span class="note">Other ways to do it:</span>
                   <button class="dx-pen" type="button" disabled={!!desk.busy} onclick={() => dayVariant(day.date, 'lighter')}>{desk.busy === `day:${day.date}:lighter` ? 'Finding…' : 'Make it lighter'}</button>
                   <button class="dx-pen" type="button" disabled={!!desk.busy} onclick={() => dayVariant(day.date, 'rainy')}>{desk.busy === `day:${day.date}:rainy` ? 'Finding…' : 'Rainy-day version'}</button>
                   {#if plan.days.length > 1}
@@ -685,21 +682,21 @@
                   {#if swapDays?.date === day.date}
                     <span class="swap-days">
                       <label class="vh" for="swap-with">Swap {weekday(day.date)} with</label>
-                      <select id="swap-with" class="field" bind:value={swapDays.with}>
+                      <select id="swap-with" class="text-input field" bind:value={swapDays.with}>
                         {#each plan.days.filter((x) => x.date !== day.date) as o (o.date)}<option value={o.date}>{dayLabel(o.date)}</option>{/each}
                       </select>
-                      <button class="dx-btn small" type="button" disabled={!!desk.busy || !swapDays.with} onclick={() => swapDays && dayVariant(day.date, 'swap-days', swapDays.with)}>{desk.busy === `day:${day.date}:swap-days` ? 'Finding…' : 'Show me'}</button>
+                      <button class="btn sm" type="button" disabled={!!desk.busy || !swapDays.with} onclick={() => swapDays && dayVariant(day.date, 'swap-days', swapDays.with)}>{desk.busy === `day:${day.date}:swap-days` ? 'Finding…' : 'Show me'}</button>
                     </span>
                   {/if}
                 </div>
                 {#each day.warnings as wn, wi (wi)}<p class="warn">{wn}</p>{/each}
-                <div class="day-map np-taped">
+                <div class="day-map">
                   <TripMap days={mapDays} suggestions={[]} focus={day.date} ghost={ghost.filter((g) => !g.date || g.date === day.date)}>
                     {#snippet fallback()}<RouteSketch days={mapDays} focus={day.date} ghost={ghost.filter((g) => !g.date || g.date === day.date)} />{/snippet}
                   </TripMap>
                 </div>
                 {#if day.legs.some((l) => l.mode === 'drive' || l.mode === 'taxi')}
-                  <p class="live"><button class="pen-link" type="button" onclick={() => liveDrive(day)}>Live drive times</button> <span class="np-aside small">{liveNote[day.date] ?? ''}</span></p>
+                  <p class="live"><button class="pen-link" type="button" onclick={() => liveDrive(day)}>Live drive times</button> <span class="note">{liveNote[day.date] ?? ''}</span></p>
                 {/if}
               </MarginBlock>
               <MarginBlock kicker="Plan" aria-label="The day, in four parts">
@@ -731,7 +728,7 @@
               </MarginBlock>
             {:else}
               <MarginBlock>
-                <p class="np-aside">That day is not in the plan. <button class="pen-link" type="button" onclick={() => selectTab('overview')}>Back to the overview</button></p>
+                <p class="aside">That day is not in the plan. <button class="pen-link" type="button" onclick={() => selectTab('overview')}>Back to the overview</button></p>
               </MarginBlock>
             {/if}
           {/if}
@@ -739,7 +736,7 @@
 
         <MarginBlock kicker="Details" id="details" aria-labelledby="details-h">
           <details class="drawer">
-            <summary><span id="details-h" class="drawer-title">The details</span> <span class="np-aside small">the trip, stays, wishes and research the conversation set — edit them directly if you like</span></summary>
+            <summary><span id="details-h" class="drawer-title">The details</span> <span class="note">the trip, stays, wishes and research the conversation set — edit them directly if you like</span></summary>
             <div class="drawer-body">
               <TripDetails
                 trip={data.trip}
@@ -773,7 +770,7 @@
             shapesOpen={grouped.shapes.length}
             questionPushes={data.questionPushes}
           />
-          {#if inThread.size}<p class="np-aside small rail-more">The planner’s last reply has {inThread.size} more {inThread.size === 1 ? 'card' : 'cards'} — below, with the conversation.</p>{/if}
+          {#if inThread.size}<p class="note rail-more">The planner’s last reply has {inThread.size} more {inThread.size === 1 ? 'card' : 'cards'} — below, with the conversation.</p>{/if}
         </div>
 
       <section class="talk" class:open={talkOpen} aria-labelledby="talk-h">
@@ -787,7 +784,7 @@
           </header>
           <div class="messages" bind:this={talkEl}>
             {#if !shown.length && !pending}
-              <p class="np-aside">Tell the planner about the trip — where and when, where you’re staying, who’s going and what you want to do. It assumes what it must, and shows you.</p>
+              <p class="aside">Tell the planner about the trip — where and when, where you’re staying, who’s going and what you want to do. It assumes what it must, and shows you.</p>
             {/if}
             {#if shown.length > THREAD_TAIL}
               <button class="pen-link earlier-msgs" type="button" aria-expanded={showAll} onclick={() => (showAll = !showAll)}>{showAll ? 'Show only the latest' : `Show the whole conversation (${shown.length})`}</button>
@@ -819,7 +816,7 @@
             {/if}
             {#if !pending && (turnQuestions.length || turnGroups.length)}
               <div class="turn" role="group" aria-label="What the planner offered">
-                {#each turnQuestions as q (q.id)}<QuestionCard {q} {desk} today={data.today} tilt={-0.8} />{/each}
+                {#each turnQuestions as q (q.id)}<QuestionCard {q} {desk} today={data.today} />{/each}
                 {#each turnGroups as g (g.groupId)}
                   <ProposalGroup heading={g.heading} groupId="turn-{g.groupId}" proposals={g.proposals} {desk} {previewId} onPreview={preview} />
                 {/each}
@@ -828,27 +825,27 @@
           </div>
           {#if quick.length}
             <div class="quick">
-              {#each quick as q (q)}<button class="prompt" type="button" disabled={sending} onclick={() => send(q)}>{q}</button>{/each}
+              {#each quick as q (q)}<button class="chip prompt" type="button" disabled={sending} onclick={() => send(q)}>{q}</button>{/each}
             </div>
           {/if}
           <form class="composer" onsubmit={(e) => { e.preventDefault(); void send(draft); }}>
-            <textarea rows="3" bind:this={composer} bind:value={draft} onkeydown={onKey} placeholder="Tell the planner… “make Thursday lighter”, “somewhere for dinner near the flat”, “we land at 10:40”" aria-label="Tell the planner"></textarea>
+            <textarea class="text-input area" rows="3" bind:this={composer} bind:value={draft} onkeydown={onKey} placeholder="Tell the planner… “make Thursday lighter”, “somewhere for dinner near the flat”, “we land at 10:40”" aria-label="Tell the planner"></textarea>
             <div class="composer-go">
               <span class="hint">Enter to send · Shift + Enter for a new line</span>
-              <button class="pen-btn" type="submit" disabled={sending || !draft.trim()}>{sending ? 'Sending…' : 'Send'}</button>
+              <button class="cta" type="submit" disabled={sending || !draft.trim()}>{sending ? 'Sending…' : 'Send'}</button>
             </div>
           </form>
         </div>
       </section>
       </aside>
     </div>
-  </div>
-</main>
+  </section>
 
 {#if talkOpen}<button class="scrim" type="button" tabindex="-1" aria-label="Close the planner" onclick={() => (talkOpen = false)}></button>{/if}
 {#if !talkOpen}
   <button class="talk-fab" type="button" onclick={openTalk}><span class="fab-text">Tell the planner…</span>{#if turnQuestions.length + turnProposals.length} <span class="fab-n">{turnQuestions.length + turnProposals.length} new</span>{/if}</button>
 {/if}
+</PageFrame>
 
 <style>
   .vh {
@@ -859,147 +856,93 @@
     clip: rect(0 0 0 0);
     white-space: nowrap;
   }
-  /* ── Cover marks ── */
-  .mark {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 6px;
-  }
-  .mark-k {
-    font-family: var(--font-mono);
-    font-size: var(--fs-label-xs);
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: var(--on-ink-70);
-    white-space: nowrap;
-  }
-  .mark-fig {
-    display: flex;
-    align-items: flex-end;
-    gap: 12px;
-    min-height: 44px;
-  }
-  .fig {
-    font-family: var(--font-display);
-    font-weight: 800;
-    font-size: 40px;
-    line-height: 1;
-    letter-spacing: -0.03em;
-    color: var(--bg);
-    font-variant-numeric: tabular-nums;
-  }
-  .fig.done {
-    color: var(--accent-on-dark);
-  }
-  .mark-note {
-    font-family: var(--fs-serif);
-    font-style: italic;
-    color: var(--on-ink-70);
-    margin-bottom: 4px;
-  }
-  .mark-fig :global(.np-tally) {
-    margin-bottom: 6px;
-  }
-  .mark-fig :global(.np-ring svg) {
-    top: calc(50% - 0.62em);
-    height: 1.24em;
-  }
 
-  /* ── The sheet ── */
-  .desk {
-    padding: 0 0 72px;
-  }
-  .sheet {
-    max-width: 1480px;
-    margin: 0 auto;
-    padding: 26px 0 32px;
-    background-image: repeating-linear-gradient(to bottom, transparent 0 31px, var(--np-rule) 31px 32px);
+  /* ── The studio: the plan, and the rail beside it ── */
+  .studio-band {
+    padding-top: 26px;
   }
   .studio {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(340px, 420px);
-    gap: 8px;
+    gap: 32px;
     align-items: start;
   }
   .canvas {
     min-width: 0;
   }
   .panel:focus-visible {
-    outline: 2px solid var(--accent-ink);
-    outline-offset: -2px;
+    outline: 2px solid var(--accent);
+    outline-offset: 4px;
   }
   .sheet-h {
-    margin: 0;
+    margin: 0 0 6px;
     font-family: var(--font-display);
-    font-weight: 800;
-    font-size: clamp(26px, 3vw, 36px);
+    font-weight: var(--font-display-weight);
+    font-size: var(--fs-display-xs);
     line-height: 1.15;
-    letter-spacing: -0.03em;
+    letter-spacing: -0.01em;
   }
   .sheet-h.small {
-    font-size: clamp(20px, 2.2vw, 26px);
+    font-size: var(--fs-body-lg);
   }
-  .lede {
-    margin: 2px 0 14px;
+  .aside {
+    margin: 0 0 12px;
+    font-size: var(--fs-body-sm);
+    line-height: 1.55;
+    color: var(--text-secondary);
   }
-  .small {
-    font-size: var(--fs-label);
+  .banners {
+    padding-block: 12px;
   }
   .banner {
-    margin: 0 28px 12px calc(var(--np-margin-x) + 28px);
+    margin: 0 0 12px;
     padding: 8px 12px;
-    border: 1px solid var(--line-strong);
-    border-radius: 2px;
-    background: var(--np-card);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--accent-ink);
+    background: var(--surface-card);
     font-size: var(--fs-label);
+    color: var(--text-secondary);
+  }
+  .banners .banner:last-child {
+    margin-bottom: 0;
   }
   .banner.error {
-    border-color: var(--error);
+    border-color: var(--error-border);
+    border-left-color: var(--error);
+    background: var(--error-bg);
     color: var(--error);
   }
   .warn {
     margin: 6px 0;
-    font-family: var(--fs-serif);
-    font-style: italic;
+    font-size: var(--fs-label);
     color: var(--warn);
   }
 
-  /* ── Pens: buttons and links in the notebook's hand ── */
-  .pen-btn {
-    font-family: var(--font-display);
-    font-weight: 800;
-    font-size: 15px;
-    padding: 9px 16px;
-    border: 0;
-    border-radius: 2px;
-    background: var(--accent);
-    color: var(--text-on-accent, #fff);
-    cursor: pointer;
+  /* ── The day tabs: the jump row ── */
+  .day-jump .tab-num {
+    color: var(--text-ghost);
+    font-variant-numeric: tabular-nums;
+    margin-right: 2px;
   }
-  .pen-btn.small {
-    padding: 4px 10px;
-    font-size: 13px;
+  .day-jump [aria-selected='true'] .tab-num {
+    color: var(--accent);
   }
-  .pen-btn:hover:not(:disabled),
-  .pen-btn:focus-visible {
-    background: var(--accent-hover);
-    outline: none;
-  }
-  .pen-btn:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
-  }
+
+  /* ── Small text actions ── */
   .pen-link {
     padding: 0;
     border: 0;
     background: none;
     font-family: var(--font-mono);
     font-size: var(--fs-label-xs);
+    letter-spacing: var(--tracking-note);
     color: var(--accent-ink);
     text-decoration: underline;
     text-underline-offset: 3px;
     cursor: pointer;
+  }
+  .pen-link:hover:not(:disabled) {
+    color: var(--accent);
   }
   .pen-link:disabled {
     color: var(--text-ghost);
@@ -1009,101 +952,14 @@
   .pen-link.danger {
     color: var(--error);
   }
-  .prompt {
-    font-family: var(--font-mono);
-    font-size: var(--fs-label-xs);
-    padding: 4px 10px;
-    border: 1px dashed var(--np-pen-ink);
-    border-radius: 100px;
-    background: transparent;
-    color: var(--np-pen-ink);
-    cursor: pointer;
-    text-align: left;
-  }
-  .prompt:hover:not(:disabled),
-  .prompt:focus-visible {
-    border-style: solid;
-    background: var(--accent-ink-tint-06);
-    outline: none;
-  }
   .field {
-    font-family: var(--font-body);
+    flex: 0 1 auto;
     font-size: var(--fs-label);
-    padding: 3px 2px;
-    border: 0;
-    border-bottom: 1px solid var(--line-strong);
-    border-radius: 0;
-    background: transparent;
-    color: var(--np-ink);
-    max-width: 150px;
+    padding: 4px 8px;
+    max-width: 160px;
   }
   .field.time {
-    max-width: 70px;
-  }
-  .field:focus {
-    outline: none;
-    border-bottom: 2px solid var(--accent-ink);
-  }
-
-  /* ── The day strip: index tabs along the top of the sheet ── */
-  .tabs {
-    display: flex;
-    gap: 8px;
-    overflow-x: auto;
-    padding: 6px 2px 4px;
-    scrollbar-width: thin;
-  }
-  .tab {
-    flex: 0 0 auto;
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    padding: 8px 14px 8px 12px;
-    border: 1px solid var(--line-strong);
-    border-radius: 2px;
-    background: transparent;
-    color: var(--np-ink-soft);
-    cursor: pointer;
-    font: inherit;
-    transition: transform 120ms ease;
-  }
-  .tab:hover {
-    background: var(--np-card);
-    color: var(--np-ink);
-  }
-  .tab[aria-selected='true'] {
-    background: var(--np-card);
-    color: var(--np-ink);
-    border-color: var(--accent-ink);
-    box-shadow: inset 0 3px 0 var(--accent);
-    transform: rotate(-0.6deg);
-  }
-  .tab:focus-visible {
-    outline: 2px solid var(--accent-ink);
-    outline-offset: 2px;
-  }
-  .tab-num {
-    font-family: var(--font-display);
-    font-weight: 800;
-    font-size: 26px;
-    line-height: 1;
-    color: var(--accent);
-  }
-  .tab-label {
-    display: flex;
-    flex-direction: column;
-    text-align: left;
-    line-height: 1.2;
-  }
-  .tab-day {
-    font-family: var(--font-display);
-    font-weight: 800;
-    font-size: 15px;
-  }
-  .tab-date {
-    font-family: var(--fs-serif);
-    font-style: italic;
-    font-size: 14px;
+    max-width: 80px;
   }
 
   /* ── Overview ── */
@@ -1111,11 +967,12 @@
   .day-map {
     margin-top: 6px;
     padding: 10px;
-    background: var(--np-card);
-    border: 1px solid var(--line-strong);
+    background: var(--surface-card);
+    border: 1px solid var(--card-border);
   }
   .sticky {
     max-width: 640px;
+    color: var(--text-secondary);
   }
   .sticky p,
   .sticky ul {
@@ -1125,20 +982,21 @@
     padding-left: 18px;
   }
   .sticky-h {
-    margin: 0 0 4px;
-    font-family: var(--fs-serif);
-    font-style: italic;
-    font-weight: 400;
-    font-size: 22px;
+    margin: 0 0 6px;
+    font-family: var(--font-display);
+    font-weight: var(--font-display-weight);
+    font-size: var(--fs-body-lg);
+    color: var(--text-primary);
   }
   .sticky-k {
     font-family: var(--font-mono);
     font-size: var(--fs-label-xs);
     text-transform: uppercase;
-    letter-spacing: 0.1em;
+    letter-spacing: var(--tracking-label);
+    color: var(--text-muted);
   }
 
-  /* The booking list: a hand-ruled tick box per line. */
+  /* The booking list: a tick box per line. */
   .ticks {
     list-style: none;
     margin: 0;
@@ -1150,7 +1008,7 @@
     gap: 12px;
     align-items: start;
     padding: 10px 0;
-    border-top: 1px dashed var(--line-strong);
+    border-top: 1px solid var(--line-hair);
   }
   .tick-row:first-child {
     border-top: 0;
@@ -1159,9 +1017,8 @@
     width: 18px;
     height: 18px;
     margin-top: 3px;
-    border: 1.5px solid var(--np-ink);
-    border-radius: 2px;
-    transform: rotate(-2deg);
+    border: 1.5px solid var(--text-primary);
+    border-radius: 0;
   }
   .box svg {
     width: 26px;
@@ -1171,14 +1028,14 @@
   }
   .box path {
     fill: none;
-    stroke: var(--good, var(--success));
+    stroke: var(--good);
     stroke-width: 2.6;
     stroke-linecap: round;
     stroke-linejoin: round;
   }
   .done .c-title strong {
     text-decoration: line-through;
-    text-decoration-color: var(--np-ink-soft);
+    text-decoration-color: var(--text-muted);
   }
   .c-main {
     display: flex;
@@ -1186,12 +1043,11 @@
     min-width: 0;
   }
   .c-visit {
-    color: var(--np-ink-soft);
+    color: var(--text-secondary);
   }
   .c-why {
-    font-family: var(--fs-serif);
-    font-style: italic;
-    color: var(--np-ink-soft);
+    font-size: var(--fs-label);
+    color: var(--text-secondary);
   }
   .c-side {
     display: flex;
@@ -1210,9 +1066,9 @@
   .urg {
     font-family: var(--font-mono);
     font-size: var(--fs-label-xs);
-    letter-spacing: 0.08em;
+    letter-spacing: var(--tracking-label);
     text-transform: uppercase;
-    color: var(--np-ink-soft);
+    color: var(--text-muted);
   }
   .urg-overdue,
   .urg-now {
@@ -1222,7 +1078,7 @@
     color: var(--warn);
   }
   .urg-done {
-    color: var(--success);
+    color: var(--good);
   }
 
   .journeys {
@@ -1236,7 +1092,7 @@
     gap: 12px;
     align-items: baseline;
     padding: 8px 0;
-    border-top: 1px dashed var(--line-strong);
+    border-top: 1px solid var(--line-hair);
   }
   .journey:first-child {
     border-top: 0;
@@ -1244,9 +1100,9 @@
   .j-dir {
     font-family: var(--font-mono);
     font-size: var(--fs-label-xs);
-    letter-spacing: 0.1em;
+    letter-spacing: var(--tracking-label);
     text-transform: uppercase;
-    color: var(--np-pen-text);
+    color: var(--text-muted);
   }
   .j-main {
     display: flex;
@@ -1255,7 +1111,7 @@
   .j-when,
   .j-src {
     font-size: var(--fs-label);
-    color: var(--np-ink-soft);
+    color: var(--text-secondary);
   }
   .j-src a,
   .lookups a {
@@ -1267,13 +1123,14 @@
     grid-template-columns: max-content 1fr;
     gap: 6px 16px;
     margin: 4px 0 12px;
+    color: var(--text-secondary);
   }
   .profile dt {
     font-family: var(--font-mono);
     font-size: var(--fs-label-xs);
-    letter-spacing: 0.1em;
+    letter-spacing: var(--tracking-label);
     text-transform: uppercase;
-    color: var(--np-pen-ink);
+    color: var(--text-muted);
     padding-top: 3px;
   }
   .profile dd {
@@ -1292,14 +1149,15 @@
 
   .rev-hd {
     display: flex;
-    align-items: center;
-    gap: 18px;
+    align-items: baseline;
+    gap: 12px 18px;
     flex-wrap: wrap;
   }
   .changes {
     margin: 10px 0 6px;
     padding-left: 18px;
     line-height: 1.6;
+    color: var(--text-secondary);
   }
   .changes li::marker {
     color: var(--accent);
@@ -1314,10 +1172,10 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 6px 16px;
-    margin: 0 28px 8px calc(var(--np-margin-x) + 28px);
+    margin: 0 0 12px;
     padding: 8px 12px;
     border: 1px dashed var(--accent-ink);
-    background: var(--np-card);
+    background: var(--surface-card);
     font-size: var(--fs-label);
   }
   .preview-bar p {
@@ -1329,15 +1187,15 @@
     align-items: center;
     gap: 12px;
   }
-  .banner.inset {
-    margin: 0 28px 10px calc(var(--np-margin-x) + 28px);
-  }
   .day-ways {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 6px 8px;
     margin: 8px 0 6px;
+  }
+  .day-ways .note {
+    margin: 0;
   }
   .swap-days {
     display: inline-flex;
@@ -1358,38 +1216,38 @@
     color: var(--accent);
     margin-right: 4px;
   }
-  .day-title .np-aside {
-    margin-top: 2px;
-  }
   .day-step {
     display: flex;
     gap: 16px;
-    padding-bottom: 6px;
+    padding-bottom: 12px;
   }
   .live {
     margin: 8px 0 0;
   }
   .bands {
     display: grid;
-    gap: 16px;
+    gap: var(--tile-gap);
   }
 
-  /* ── The details drawer: the forms, on the same paper ── */
+  /* ── The details drawer ── */
   .drawer > summary {
     cursor: pointer;
-    list-style-position: outside;
+    list-style-position: inside;
   }
   .drawer-title {
     font-family: var(--font-display);
-    font-weight: 800;
-    font-size: clamp(20px, 2.2vw, 26px);
-    letter-spacing: -0.02em;
+    font-weight: var(--font-display-weight);
+    font-size: var(--fs-body-lg);
+    letter-spacing: -0.01em;
+  }
+  .drawer > summary .note {
+    display: inline;
   }
   .drawer-body {
     margin-top: 14px;
   }
 
-  /* ── v8: the rail beside the sheet — Decisions above, "Tell the planner" at its foot ── */
+  /* ── v8: the rail beside the plan — Decisions above, "Tell the planner" at its foot ── */
   .rail {
     position: sticky;
     top: calc(var(--site-nav-height, 48px) + 12px);
@@ -1398,14 +1256,13 @@
     gap: 12px;
     box-sizing: border-box;
     max-height: calc(100vh - var(--site-nav-height, 48px) - 24px);
-    padding: 20px 24px 20px 0;
   }
   .rail-scroll {
     flex: 1 1 auto;
     min-height: 140px;
     overflow-y: auto;
     overscroll-behavior: contain;
-    padding: 0 6px 8px 4px;
+    padding: 0 6px 8px 0;
   }
   .rail-more {
     margin: 10px 0 0;
@@ -1422,47 +1279,50 @@
     min-height: 0;
     display: flex;
     flex-direction: column;
-    background-color: var(--np-card);
-    background-image: repeating-linear-gradient(to bottom, transparent 0 23px, var(--np-rule) 23px 24px);
-    border: 1px solid var(--line-strong);
+    background: var(--surface-card);
+    border: 1px solid var(--card-border);
     border-top: 0;
-    box-shadow: 0 18px 36px -24px rgba(26, 16, 8, 0.4);
   }
+  /* A thin chrome bar: --chrome-bg stays dark on both grounds. */
   .talk-hd {
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
     gap: 12px;
-    padding: 16px 18px 12px;
-    background: var(--text-primary);
-    color: var(--bg);
-    border-top: 6px solid var(--accent);
+    padding: 14px 16px 12px;
+    background: var(--chrome-bg);
+    color: var(--chrome-ink);
   }
   .talk-h {
     margin: 0;
     font-family: var(--font-display);
-    font-weight: 800;
-    font-size: 22px;
-    letter-spacing: -0.02em;
-    color: var(--bg);
+    font-weight: var(--font-display-weight);
+    font-size: var(--fs-display-xs);
+    letter-spacing: -0.01em;
+    color: var(--chrome-ink);
   }
   .talk-sub {
-    margin: 2px 0 0;
-    font-family: var(--fs-serif);
-    font-style: italic;
-    font-size: 15px;
-    color: var(--accent-on-dark);
+    margin: 4px 0 0;
+    font-size: var(--fs-label);
+    line-height: 1.5;
+    color: var(--on-ink-70);
   }
   .close {
     display: none;
     padding: 4px 10px;
-    border: 1px solid var(--on-ink-45);
-    border-radius: 100px;
+    border: 1px solid var(--on-ink-30);
+    border-radius: 0;
     background: transparent;
-    color: var(--bg);
+    color: var(--chrome-ink);
     font-family: var(--font-mono);
     font-size: var(--fs-label-xs);
+    letter-spacing: var(--tracking-control);
+    text-transform: uppercase;
     cursor: pointer;
+  }
+  .close:hover {
+    border-color: var(--accent-on-dark);
+    color: var(--accent-on-dark);
   }
   .messages {
     flex: 1 1 auto;
@@ -1471,7 +1331,10 @@
     display: flex;
     flex-direction: column;
     gap: 14px;
-    padding: 14px 18px 8px;
+    padding: 14px 16px 8px;
+  }
+  .messages > .aside {
+    margin: 0;
   }
   .msg {
     max-width: 100%;
@@ -1480,6 +1343,7 @@
     margin: 0;
     white-space: pre-wrap;
     line-height: 24px;
+    color: var(--text-primary);
   }
   .who {
     display: block;
@@ -1489,7 +1353,7 @@
     color: var(--text-ghost);
     line-height: 20px;
   }
-  /* What you wrote, in petrol pen, set in from the right. */
+  /* What you wrote: set in from the right, a petrol rule beside it. */
   .msg.user {
     align-self: flex-end;
     max-width: 88%;
@@ -1497,16 +1361,13 @@
     border-left: 2px solid var(--accent-ink);
   }
   .msg.user p {
-    font-family: var(--fs-serif);
-    font-style: italic;
-    font-size: 17px;
-    color: var(--accent-ink);
+    color: var(--text-secondary);
   }
   .msg.user .who {
     color: var(--accent-ink);
   }
   .msg.assistant .who {
-    color: var(--np-pen-text);
+    color: var(--text-muted);
   }
   .msg.event {
     margin: 0;
@@ -1531,9 +1392,6 @@
   @media (prefers-reduced-motion: reduce) {
     .thinking .dots {
       animation: none;
-    }
-    .tab {
-      transition: none;
     }
   }
   .ops {
@@ -1570,37 +1428,20 @@
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
-    padding: 6px 18px 0;
+    padding: 6px 16px 0;
+  }
+  .prompt {
+    white-space: normal;
+    text-align: left;
   }
   .composer {
-    padding: 10px 18px 14px;
-    border-top: 1px solid var(--line-strong);
-    background: var(--np-card);
+    padding: 10px 16px 14px;
+    border-top: 1px solid var(--line-hair);
   }
   .composer textarea {
     display: block;
-    width: 100%;
     box-sizing: border-box;
     min-height: 72px;
-    padding: 2px;
-    border: 0;
-    background: repeating-linear-gradient(to bottom, transparent 0 23px, var(--np-rule) 23px 24px);
-    resize: vertical;
-    font-family: var(--font-body);
-    font-size: 16px;
-    line-height: 24px;
-    color: var(--np-ink);
-  }
-  .composer textarea::placeholder {
-    font-family: var(--fs-serif);
-    font-style: italic;
-    color: var(--text-muted);
-  }
-  .composer textarea:focus {
-    outline: none;
-  }
-  .composer:focus-within {
-    box-shadow: inset 0 2px 0 var(--accent-ink);
   }
   .composer-go {
     display: flex;
@@ -1615,7 +1456,7 @@
     color: var(--text-muted);
   }
 
-  /* The floating "Ask the planner" pen and the sheet's scrim, only where the pad is not on screen. */
+  /* The floating "Tell the planner" button and the sheet's scrim, only where the pad is not on screen. */
   .talk-fab,
   .scrim {
     display: none;
@@ -1632,7 +1473,10 @@
       order: -1;
       position: static;
       max-height: none;
-      padding: 12px 28px 4px calc(var(--np-margin-x) + 28px);
+      width: 100%;
+      padding-bottom: 22px;
+      margin-bottom: 22px;
+      border-bottom: 1px solid var(--line-hair);
     }
     .rail-scroll {
       overflow: visible;
@@ -1660,7 +1504,7 @@
       height: min(86dvh, 760px);
       max-height: none;
       border: 0;
-      box-shadow: 0 -20px 40px -10px rgba(26, 16, 8, 0.45);
+      box-shadow: var(--elev-pop);
     }
     .close {
       display: inline-block;
@@ -1672,9 +1516,10 @@
       z-index: 55;
       border: 0;
       padding: 0;
-      background: rgba(26, 16, 8, 0.45);
+      background: color-mix(in srgb, var(--chrome-bg) 55%, transparent);
       cursor: default;
     }
+    /* A floating layer: chrome ink, the one place elevation is allowed. */
     .talk-fab {
       display: inline-flex;
       max-width: calc(100vw - 32px);
@@ -1686,13 +1531,15 @@
       z-index: 50;
       padding: 12px 18px;
       border: 0;
-      border-radius: 100px;
-      background: var(--text-primary);
-      color: var(--bg);
-      font-family: var(--font-display);
-      font-weight: 800;
-      font-size: 15px;
-      box-shadow: 0 10px 24px -8px rgba(26, 16, 8, 0.55);
+      border-radius: 0;
+      background: var(--chrome-bg);
+      color: var(--chrome-ink);
+      font-family: var(--font-mono);
+      font-size: var(--fs-label-xs);
+      font-weight: 500;
+      letter-spacing: var(--tracking-control);
+      text-transform: uppercase;
+      box-shadow: var(--elev-pop);
       cursor: pointer;
     }
     .talk-fab:focus-visible {
@@ -1701,12 +1548,10 @@
     }
     .fab-n {
       min-width: 22px;
-      padding: 1px 6px;
-      border-radius: 100px;
-      background: var(--accent);
-      font-family: var(--font-mono);
-      font-weight: 400;
-      font-size: var(--fs-label-xs);
+      padding: 1px 8px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--accent-on-dark);
+      color: var(--accent-on-dark);
       text-align: center;
     }
     .hint {
@@ -1725,34 +1570,6 @@
     }
   }
   @media (max-width: 760px) {
-    .mark-fig :global(.np-tally) {
-      display: none;
-    }
-    .fig {
-      font-size: 32px;
-    }
-    .mark-fig {
-      min-height: 38px;
-    }
-    .mark-note {
-      display: none;
-    }
-    .sheet {
-      padding-top: 18px;
-    }
-    .banner {
-      margin: 0 16px 10px calc(var(--np-margin-x) + 12px);
-    }
-    .banner.inset {
-      margin: 0 16px 10px calc(var(--np-margin-x) + 12px);
-    }
-    .rail {
-      padding: 10px 16px 4px calc(var(--np-margin-x) + 12px);
-    }
-    .preview-bar {
-      margin-left: calc(var(--np-margin-x) + 12px);
-      margin-right: 16px;
-    }
     .tick-row {
       grid-template-columns: 22px minmax(0, 1fr);
     }
@@ -1776,7 +1593,7 @@
     .talk,
     .rail,
     .talk-fab,
-    .tabs,
+    .day-jump,
     .day-ways,
     .preview-bar {
       display: none !important;

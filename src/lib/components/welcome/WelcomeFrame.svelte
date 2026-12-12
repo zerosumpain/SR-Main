@@ -1,155 +1,146 @@
 <script lang="ts">
   /**
-   * The frame both welcome pages share: the site bar, one phone-width column,
-   * the compact footer. It carries the page's shared type — the kicker, the
-   * display headline, the lede, the numbered step card — so /welcome and an
-   * invite link read as one place.
+   * The frame the welcome and app-install pages share. Each is a small
+   * WORKBENCH (decision 1): the system's PageFrame (site bar, grain, ink
+   * footer, theme), a TitleBand that says where you are, then one band whose
+   * single column holds the page's step cards.
    *
-   * The styles are `:global` under `.welcome` on purpose: the cards are written
-   * in the pages, and Svelte would prune a scoped selector with no match here.
+   * Before 2026-12-12 this frame drew its own hero and `w-*` card / button /
+   * input classes. Those are now the system's `.card`, `.cta` / `.btn`,
+   * `.text-input` and `.note`; what is left here is only what is genuinely the
+   * welcome pages' own: the numbered step (`.w-num`), the numbered how-to list
+   * (`.w-how`), the checkbox row and the QR well. They are `:global` under
+   * `.welcome` because the cards are written in the pages, and Svelte would
+   * prune a scoped selector with no match here.
+   *
+   * The site bar is HealthShell's, which reads the viewer and their reach
+   * itself — so the pages no longer pass `isOwner` / `reach` down.
    */
   import type { Snippet } from 'svelte';
-  import SiteHeader from '$lib/components/SiteHeader.svelte';
-  import SiteFooter from '$lib/components/SiteFooter.svelte';
+  import PageFrame from '$lib/components/sr/PageFrame.svelte';
+  import TitleBand from '$lib/components/sr/TitleBand.svelte';
 
   let {
-    isOwner = false,
-    reach = [],
+    path,
+    kicker,
+    title,
+    lede = null,
     children,
-  }: { isOwner?: boolean; reach?: readonly string[]; children: Snippet } = $props();
+  }: {
+    /** Rendered after `strangeramblings.com`, e.g. `/welcome`. */
+    path: string;
+    kicker: string;
+    title: string;
+    lede?: string | null;
+    children: Snippet;
+  } = $props();
 </script>
 
-<SiteHeader title="Welcome" {isOwner} {reach} showBack={false} />
-
-<main class="welcome">
-  {@render children()}
-</main>
-
-<SiteFooter variant="compact" />
+<PageFrame type="workbench" {path} footer={['strangeramblings.com' + path, 'Family and friends']}>
+  <TitleBand {kicker} title={[title]} strap={lede} />
+  <section class="band welcome">
+    <div class="inner">
+      <div class="stack w-col">
+        {@render children()}
+      </div>
+    </div>
+  </section>
+</PageFrame>
 
 <style>
-  .welcome {
-    max-width: 36rem;
-    margin: 0 auto;
-    padding: 2.5rem 16px 3.5rem;
-    display: flex;
-    flex-direction: column;
-    gap: 1.25rem;
-    color: var(--text-primary);
-    font-family: var(--font-body);
+  .w-col {
+    max-width: 40rem;
   }
 
-  /* ── Hero ─────────────────────────────────────────────────────────────── */
-  .welcome :global(.w-kicker) {
-    font-family: var(--font-mono);
-    font-size: var(--fs-label-xs);
-    text-transform: uppercase;
-    letter-spacing: 0.18em;
-    color: var(--accent);
-    margin: 0;
-  }
-  .welcome :global(.w-title) {
-    font-family: var(--font-display);
-    font-weight: 900;
-    text-transform: uppercase;
-    letter-spacing: -0.02em;
-    line-height: 0.95;
-    font-size: clamp(2.25rem, 9vw, 3.25rem);
-    margin: 0.35rem 0 0;
-  }
-  .welcome :global(.w-lede) {
-    font-size: var(--fs-body-lg);
-    line-height: 1.5;
-    color: var(--text-secondary);
-    margin: 0.75rem 0 0;
-  }
-  .welcome :global(.w-hero) { padding-bottom: 1.25rem; border-bottom: 2px solid var(--text-primary); }
-
-  /* ── Cards ────────────────────────────────────────────────────────────── */
-  .welcome :global(.w-card) {
-    border: 1px solid var(--card-border);
-    background: var(--surface-elevated);
-    border-radius: var(--radius-sharp);
-    padding: 1.25rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-  }
-  .welcome :global(.w-card.is-locked) { background: var(--bg); border-style: dashed; }
-  .welcome :global(.w-card-hd) { display: flex; align-items: baseline; gap: 0.75rem; }
+  /* A step's number, beside its card title. */
   .welcome :global(.w-num) {
     font-family: var(--font-display);
-    font-size: var(--fs-display-xs);
-    color: var(--accent);
+    font-weight: var(--font-display-weight);
+    font-size: var(--fs-body-lg);
     line-height: 1;
+    color: var(--accent);
     min-width: 2ch;
+    font-variant-numeric: tabular-nums;
   }
-  .welcome :global(.w-card h2) {
-    font-family: var(--font-display);
-    font-weight: 900;
-    text-transform: uppercase;
-    letter-spacing: -0.01em;
-    font-size: var(--fs-display-xs);
-    line-height: 1.05;
-    margin: 0;
+  .welcome :global(.w-title-row) {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
   }
-  .welcome :global(.w-card p:not(.w-note):not(.w-error)) { margin: 0; font-size: var(--fs-body); line-height: 1.55; color: var(--text-secondary); }
-  .welcome :global(.w-note) {
-    margin: 0;
-    font-family: var(--font-mono);
-    font-size: var(--fs-label-xs);
-    letter-spacing: 0.04em;
-    color: var(--text-muted);
-  }
-  .welcome :global(.w-done) { color: var(--success); }
-  .welcome :global(.w-error) { font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--error); margin: 0; }
 
-  /* ── Controls ─────────────────────────────────────────────────────────── */
-  .welcome :global(.w-btn) {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    padding: 0.8rem 1.1rem;
-    font-family: var(--font-mono);
-    font-size: var(--fs-label);
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
-    color: var(--bg);
-    background: var(--accent);
-    border: 1px solid var(--accent);
-    border-radius: var(--radius-sharp);
-    cursor: pointer;
-    text-decoration: none;
-    transition: background 0.15s;
+  /* A numbered how-to: the number, then the sentence. */
+  .welcome :global(.w-how) {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 10px;
   }
-  .welcome :global(.w-btn:hover:not(:disabled)) { background: var(--accent-hover); border-color: var(--accent-hover); }
-  .welcome :global(.w-btn:disabled) { opacity: 0.6; cursor: default; }
-  .welcome :global(.w-btn.ghost) { background: transparent; color: var(--text-primary); border-color: var(--line-strong); }
-  .welcome :global(.w-btn.ghost:hover:not(:disabled)) { background: var(--accent-tint-08); border-color: var(--text-primary); }
-  .welcome :global(.w-row) { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
-  .welcome :global(.w-field) { display: flex; flex-direction: column; gap: 0.35rem; }
-  .welcome :global(.w-field > span) {
-    font-family: var(--font-mono);
-    font-size: var(--fs-label-xs);
-    text-transform: uppercase;
-    letter-spacing: 0.12em;
-    color: var(--text-muted);
+  .welcome :global(.w-how li) {
+    display: flex;
+    gap: 12px;
+    align-items: baseline;
+    font-size: var(--fs-body-sm);
+    color: var(--text-secondary);
+    line-height: 1.5;
   }
-  .welcome :global(.w-input) {
-    font-family: var(--font-body);
-    font-size: var(--fs-body);
-    padding: 0.7rem 0.8rem;
-    color: var(--text-primary);
-    background: var(--bg);
-    border: 1px solid var(--line-strong);
-    border-radius: var(--radius-sharp);
+
+  /* Forms */
+  .welcome :global(.w-field) {
+    display: flex;
+    flex-direction: column;
+  }
+  .welcome :global(.w-field .field-label) {
+    margin-bottom: 6px;
+  }
+  .welcome :global(.w-field .text-input) {
     width: 100%;
     box-sizing: border-box;
   }
-  .welcome :global(.w-input:focus) { outline: 2px solid var(--accent-ink); outline-offset: -1px; }
-  .welcome :global(.w-input[aria-invalid='true']) { border-color: var(--error); }
-  .welcome :global(textarea.w-input) { min-height: 5rem; resize: vertical; }
-  .welcome :global(.w-check) { display: flex; align-items: center; gap: 0.6rem; font-size: var(--fs-body-sm); color: var(--text-secondary); }
-  .welcome :global(.w-check input) { width: 1.1rem; height: 1.1rem; accent-color: var(--accent); }
+  .welcome :global(.text-input[aria-invalid='true']) {
+    border-color: var(--error);
+  }
+  .welcome :global(textarea.text-input) {
+    min-height: 5rem;
+    resize: vertical;
+  }
+  .welcome :global(.w-check) {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: var(--fs-body-sm);
+    color: var(--text-secondary);
+  }
+  .welcome :global(.w-check input) {
+    width: 1.1rem;
+    height: 1.1rem;
+    accent-color: var(--text-primary);
+  }
+
+  /* A QR code is read by a camera: it keeps a light well in both themes so
+     the code's dark modules stay dark on light, as a scanner expects. */
+  .welcome :global(.w-qr) {
+    align-self: center;
+    border: 1px solid var(--line-strong);
+    padding: 8px;
+    background: var(--chrome-ink);
+    line-height: 0;
+  }
+  .welcome :global(.w-qr img) {
+    width: min(260px, 70vw);
+    height: auto;
+    image-rendering: pixelated;
+  }
+  /* A step card: its parts spaced by the card, not each by its own margin. */
+  .welcome :global(.card) {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .welcome :global(.card > :is(.card-head, .note, .err, .card-body)) {
+    margin: 0;
+  }
+  .welcome :global(.card .card-body + .card-body) {
+    margin-top: 0;
+  }
 </style>

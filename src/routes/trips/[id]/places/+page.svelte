@@ -6,11 +6,14 @@
   // neighbourhood). "Add to the plan" asks the planner for checked ways to
   // fit a place in (on the day it sits best), shown here to choose from with
   // What changed and Undo; "Not for us" takes it off the list.
+  //
+  // A WORKBENCH (decision 8, 2026-12-12): TitleBand with the list's state,
+  // then bands — the dates, anything being fitted in, the long list as
+  // cards, the neighbourhoods, and looking further.
   import { goto, invalidateAll } from '$app/navigation';
   import { onMount } from 'svelte';
-  import PageHeader from '$lib/components/PageHeader.svelte';
-  import TripCover from '$lib/components/trips/notes/TripCover.svelte';
-  import MarginBlock from '$lib/components/trips/notes/MarginBlock.svelte';
+  import PageFrame from '$lib/components/sr/PageFrame.svelte';
+  import TitleBand from '$lib/components/sr/TitleBand.svelte';
   import PlacePhoto from '$lib/components/trips/decisions/PlacePhoto.svelte';
   import ProposalGroup from '$lib/components/trips/decisions/ProposalGroup.svelte';
   import ChangeLedger from '$lib/components/trips/decisions/ChangeLedger.svelte';
@@ -117,32 +120,40 @@
     const when = checkedText(data.pack.refreshedAt ?? data.pack.builtAt);
     return `${data.places.length} places found for ${place}, ${dateSpan(data.trip.startDate, data.trip.endDate)}.${when ? ` ${when}.` : ''}`;
   });
-  const TILTS = [-0.7, 0.5, -0.3, 0.8, -0.5, 0.3];
+  const summary = $derived([
+    { label: 'Places', value: String(data.places.length), sub: data.pack.status === 'building' ? 'still reading up' : null, tone: data.pack.status === 'building' ? ('lit' as const) : null },
+    { label: 'In the plan', value: String(data.places.filter((p) => p.status === 'planned').length) },
+    { label: 'On your dates', value: String(calendar.length), sub: calendar.length === 1 ? 'note' : 'notes' },
+  ]);
 </script>
 
 <svelte:head><title>Places — {name} — Trips</title></svelte:head>
 
-<PageHeader title="Trips" />
+<PageFrame type="workbench" path="/trips/{data.trip.id}/places" footer={['strangeramblings.com/trips', 'The research the planner found', 'The owner only']}>
+  <TitleBand kicker="Trips · {name} · Places" title={['What’s there']} strap={builtLine} {summary}>
+    {#snippet aside()}
+      <a class="btn" href={tripHref}>← Back to {name}</a>
+    {/snippet}
+  </TitleBand>
 
-<TripCover kicker="Places" title="What’s there" line={builtLine} titleId="places-cover-h">
-  {#snippet actions()}
-    <a href={tripHref}>← Back to {name}</a>
-  {/snippet}
-</TripCover>
+  {#if !data.available}
+    <section class="band tight">
+      <div class="inner">
+        <div class="empty">
+          <p class="kicker">Not yet</p>
+          <p>The research for this trip is not available yet.</p>
+          <button class="cta" type="button" disabled={looking} onclick={() => lookFurther('build')}>{looking ? 'Reading up… it carries on if you leave' : 'Read up on the place'}</button>
+          {#if lookNote}<p class="dx-note" role="status">{lookNote}</p>{/if}
+        </div>
+      </div>
+    </section>
+  {/if}
 
-<main class="desk">
-  <div class="sheet np-sheet np-tear">
-    {#if !data.available}
-      <MarginBlock kicker="Note">
-        <p class="np-aside">The research for this trip is not available yet.</p>
-        <button class="dx-btn small" type="button" disabled={looking} onclick={() => lookFurther('build')}>{looking ? 'Reading up… it carries on if you leave' : 'Read up on the place'}</button>
-        {#if lookNote}<p class="dx-note" role="status">{lookNote}</p>{/if}
-      </MarginBlock>
-    {/if}
-
-    {#if data.pack.highlights.length || calendar.length}
-      <MarginBlock kicker="Dates" aria-labelledby="dates-h">
-        <h2 id="dates-h" class="sheet-h small">On your dates</h2>
+  {#if data.pack.highlights.length || calendar.length}
+    <section class="band" aria-labelledby="dates-h">
+      <div class="inner">
+        <p class="kicker">Dates</p>
+        <h2 id="dates-h" class="blk-h">On your dates</h2>
         {#if data.pack.highlights.length}
           <ul class="hl">{#each data.pack.highlights as h, hi (hi)}<li>{h}</li>{/each}</ul>
         {/if}
@@ -157,11 +168,14 @@
             {/each}
           </ul>
         {/if}
-      </MarginBlock>
-    {/if}
+      </div>
+    </section>
+  {/if}
 
-    {#if desk.change || added.length || desk.problem || desk.note}
-      <MarginBlock kicker="Adding" aria-label="Fitting a place in">
+  {#if desk.change || added.length || desk.problem || desk.note}
+    <section class="band tint" aria-label="Fitting a place in">
+      <div class="inner">
+        <p class="kicker">Adding</p>
         <div class="adding">
           {#if desk.problem && !desk.problem.where?.startsWith('add:')}<p class="dx-err" role="alert">{desk.problem.text}</p>{/if}
           {#if desk.change}
@@ -172,19 +186,22 @@
             <ProposalGroup heading="Ways to fit in {g.proposals[0]?.title ?? 'it'}" groupId={g.groupId} proposals={g.proposals} {desk} />
           {/each}
         </div>
-      </MarginBlock>
-    {/if}
+      </div>
+    </section>
+  {/if}
 
-    <MarginBlock kicker="Places" aria-labelledby="places-h">
-      <h2 id="places-h" class="sheet-h" tabindex="-1">The long list</h2>
+  <section class="band" aria-labelledby="places-h">
+    <div class="inner">
+      <p class="kicker">Places</p>
+      <h2 id="places-h" class="blk-h" tabindex="-1">The long list</h2>
       <div class="filters" role="group" aria-label="Show only">
         {#each PACK_FILTERS as pf (pf.key)}
-          <button class="dx-pen" type="button" aria-pressed={on.includes(pf.key)} onclick={() => toggle(pf.key)}>{pf.label}</button>
+          <button class="chip" type="button" aria-pressed={on.includes(pf.key)} onclick={() => toggle(pf.key)}>{pf.label}</button>
         {/each}
         {#if areas.length}
           <label class="area">
             <span class="dx-vh">Neighbourhood</span>
-            <select class="area-in" bind:value={area}>
+            <select class="text-input select area-in" bind:value={area}>
               <option value={null}>Every neighbourhood</option>
               {#each areas as a (a)}<option value={a}>{a}</option>{/each}
             </select>
@@ -192,17 +209,20 @@
         {/if}
         <label class="rej"><input type="checkbox" bind:checked={showRejected} /> Show turned down</label>
       </div>
-      <p class="np-aside count" role="status">{shown.length === data.places.length ? `All ${shown.length} places` : `${shown.length} of ${data.places.length} places`}{on.length || area ? ' match' : ''}.</p>
+      <p class="note count" role="status">{shown.length === data.places.length ? `All ${shown.length} places` : `${shown.length} of ${data.places.length} places`}{on.length || area ? ' match' : ''}.</p>
 
       {#if !shown.length}
-        <p class="np-aside">{data.places.length ? 'Nothing matches all of those. Take a filter off.' : data.pack.status === 'building' ? 'The list fills in as the research goes.' : 'No places yet.'}</p>
+        <div class="empty">
+          <p class="kicker">Nothing here</p>
+          <p>{data.places.length ? 'Nothing matches all of those. Take a filter off.' : data.pack.status === 'building' ? 'The list fills in as the research goes.' : 'No places yet.'}</p>
+        </div>
       {:else}
         <ul class="places" role="list">
-          {#each shown as p, pi (p.id)}
+          {#each shown as p (p.id)}
             {@const facts = placeFacts(p)}
             {@const checked = checkedText(p.checkedAt ?? p.facts?.checkedAt)}
             <li>
-              <article class="pl np-card" class:planned={p.status === 'planned'} class:rejected={p.status === 'rejected'} style:--np-tilt="{TILTS[pi % TILTS.length]}deg" aria-labelledby="pl-{p.id}">
+              <article class="pl card" class:t-good={p.status === 'planned'} class:t-quiet={p.status === 'rejected'} class:plain={p.status !== 'planned' && p.status !== 'rejected'} class:rejected={p.status === 'rejected'} aria-labelledby="pl-{p.id}">
                 <p class="dx-k pl-k">{PACK_KIND_LABEL[p.kind] ?? 'Place'}{p.neighbourhood ? ` · ${p.neighbourhood}` : ''}</p>
                 <h3 id="pl-{p.id}" class="pl-h">{p.name}</h3>
                 {#if p.image}<PlacePhoto image={p.image} alt={p.name} compact />{/if}
@@ -219,7 +239,7 @@
                 {/if}
                 {#if p.status !== 'planned'}
                   <div class="pl-acts">
-                    <button class="dx-btn small" type="button" disabled={!!desk.busy} onclick={() => addToPlan(p)}>{adding === p.id ? 'Finding a slot…' : 'Add to the plan'}</button>
+                    <button class="btn sm" type="button" disabled={!!desk.busy} onclick={() => addToPlan(p)}>{adding === p.id ? 'Finding a slot…' : 'Add to the plan'}</button>
                     {#if p.status !== 'rejected'}<button class="dx-link" type="button" onclick={() => notForUs(p)}>Not for us</button>{/if}
                   </div>
                 {/if}
@@ -230,67 +250,62 @@
           {/each}
         </ul>
       {/if}
-    </MarginBlock>
+    </div>
+  </section>
 
-    {#if data.pack.neighbourhoods.length}
-      <MarginBlock kicker="Areas" aria-labelledby="areas-h">
-        <h2 id="areas-h" class="sheet-h small">Neighbourhoods</h2>
+  {#if data.pack.neighbourhoods.length}
+    <section class="band tint" aria-labelledby="areas-h">
+      <div class="inner">
+        <p class="kicker">Areas</p>
+        <h2 id="areas-h" class="blk-h">Neighbourhoods</h2>
         <dl class="areas">
           {#each data.pack.neighbourhoods as n (n.name)}
             <dt><button class="dx-link" type="button" onclick={() => (area = n.name)}>{n.name}</button></dt>
             <dd>{n.line}{#if n.places.length}<span class="dx-aside">{` — ${n.places.join(', ')}`}</span>{/if}</dd>
           {/each}
         </dl>
-      </MarginBlock>
-    {/if}
+      </div>
+    </section>
+  {/if}
 
-    {#if data.available}
-      <MarginBlock kicker="More" aria-labelledby="more-h">
-        <h2 id="more-h" class="sheet-h small">Look further</h2>
-        <p class="np-aside">The planner searches again and adds what it finds to this list. Say what for, if you like.</p>
+  {#if data.available}
+    <section class="band" aria-labelledby="more-h">
+      <div class="inner">
+        <p class="kicker">More</p>
+        <h2 id="more-h" class="blk-h">Look further</h2>
+        <p class="lede">The planner searches again and adds what it finds to this list. Say what for, if you like.</p>
         <form class="more" onsubmit={(e) => { e.preventDefault(); void lookFurther('more'); }}>
           <label class="dx-vh" for="theme">What to look for</label>
-          <input id="theme" class="more-in" bind:value={theme} placeholder="Rainy-day things for a nine-year-old" />
-          <button class="dx-btn small" type="submit" disabled={looking}>{looking ? 'Looking… it carries on if you leave' : 'Look further'}</button>
+          <input id="theme" class="text-input" bind:value={theme} placeholder="Rainy-day things for a nine-year-old" />
+          <button class="cta" type="submit" disabled={looking}>{looking ? 'Looking… it carries on if you leave' : 'Look further'}</button>
         </form>
         {#if lookNote}<p class="dx-note" role="status">{lookNote}</p>{/if}
-      </MarginBlock>
-    {/if}
-  </div>
-</main>
+      </div>
+    </section>
+  {/if}
+</PageFrame>
 
 <style>
-  .desk {
-    padding: 0 0 72px;
-  }
-  .sheet {
-    max-width: 1480px;
-    margin: 0 auto;
-    padding: 26px 0 32px;
-    background-image: repeating-linear-gradient(to bottom, transparent 0 31px, var(--np-rule) 31px 32px);
-  }
-  .sheet-h {
-    margin: 0;
+  .blk-h {
+    margin: 0 0 14px;
     font-family: var(--font-display);
-    font-weight: 800;
-    font-size: clamp(26px, 3vw, 36px);
+    font-weight: var(--font-display-weight);
+    font-size: var(--fs-display-xs);
     line-height: 1.15;
-    letter-spacing: -0.03em;
+    letter-spacing: -0.01em;
   }
-  .sheet-h.small {
-    font-size: clamp(20px, 2.2vw, 26px);
-  }
-  .sheet-h:focus-visible {
-    outline: 2px solid var(--accent-ink);
+  .blk-h:focus-visible {
+    outline: 2px solid var(--accent);
     outline-offset: 2px;
   }
-  .sheet-h:focus:not(:focus-visible) {
+  .blk-h:focus:not(:focus-visible) {
     outline: none;
   }
   .hl {
-    margin: 8px 0 10px;
+    margin: 0 0 12px;
     padding-left: 18px;
     line-height: 1.6;
+    color: var(--text-secondary);
   }
   .hl li::marker {
     color: var(--accent);
@@ -305,8 +320,8 @@
     display: grid;
     grid-template-columns: 7.5rem 5.5rem minmax(0, 1fr);
     gap: 4px 12px;
-    padding: 6px 0;
-    border-top: 1px dashed var(--line-strong);
+    padding: 8px 0;
+    border-top: 1px solid var(--line-hair);
     font-size: var(--fs-label);
     line-height: 1.5;
   }
@@ -316,18 +331,18 @@
   .cal-date {
     font-family: var(--font-mono);
     font-size: var(--fs-label-xs);
-    color: var(--np-ink-soft);
+    color: var(--text-secondary);
   }
   .cal-kind {
     font-family: var(--font-mono);
     font-size: var(--fs-label-xs);
-    letter-spacing: 0.08em;
+    letter-spacing: var(--tracking-label);
     text-transform: uppercase;
-    color: var(--np-pen-ink);
+    color: var(--accent-ink);
   }
   .cal-closure .cal-kind,
   .cal-strike .cal-kind {
-    color: var(--np-pen-text);
+    color: var(--warn);
   }
   .cal-text a {
     color: var(--accent-ink);
@@ -346,16 +361,11 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 8px;
-    margin: 10px 0 4px;
+    margin: 0 0 4px;
   }
   .area-in {
-    font-family: var(--font-mono);
     font-size: var(--fs-label-xs);
-    padding: 3px 6px;
-    border: 1px solid var(--line-strong);
-    border-radius: 2px;
-    background: var(--np-card);
-    color: var(--np-ink);
+    padding: 5px 8px;
     max-width: 100%;
   }
   .rej {
@@ -364,30 +374,22 @@
     gap: 6px;
     font-family: var(--font-mono);
     font-size: var(--fs-label-xs);
-    color: var(--np-ink-soft);
-  }
-  .count {
-    font-size: 15px;
+    color: var(--text-secondary);
   }
   .places {
     list-style: none;
-    margin: 12px 0 0;
-    padding: 6px 0 0;
+    margin: 16px 0 0;
+    padding: 0;
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
-    gap: 24px 22px;
+    gap: var(--tile-gap);
     align-items: start;
   }
   .pl {
     display: flex;
     flex-direction: column;
     gap: 6px;
-    padding: 14px 16px 14px;
-    background-image: none;
-  }
-  .pl.planned {
-    border-color: var(--accent-ink);
-    box-shadow: inset 0 4px 0 var(--accent-ink);
+    padding: 14px 16px;
   }
   .pl.rejected {
     opacity: 0.75;
@@ -397,11 +399,11 @@
   }
   .pl-h {
     margin: 0;
-    padding-bottom: 4px;
-    border-bottom: 1px solid var(--np-margin-a);
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--line-hair);
     font-family: var(--font-display);
-    font-weight: 800;
-    font-size: 19px;
+    font-weight: var(--font-display-weight);
+    font-size: var(--fs-body-lg);
     line-height: 1.25;
     overflow-wrap: anywhere;
   }
@@ -411,17 +413,16 @@
   }
   .pl-why {
     margin: 0;
-    font-family: var(--fs-serif);
-    font-style: italic;
-    font-size: 16px;
+    font-size: var(--fs-body-sm);
     line-height: 23px;
-    color: var(--np-ink-soft);
+    color: var(--text-secondary);
   }
   .pl-line {
     margin: 0;
     font-size: var(--fs-label);
     line-height: 1.45;
     overflow-wrap: anywhere;
+    color: var(--text-secondary);
   }
   .pl-line a,
   .pl-src a {
@@ -430,9 +431,9 @@
   .pl-lk {
     font-family: var(--font-mono);
     font-size: var(--fs-label-xs);
-    letter-spacing: 0.06em;
+    letter-spacing: var(--tracking-label);
     text-transform: uppercase;
-    color: var(--np-pen-ink);
+    color: var(--text-muted);
     margin-right: 4px;
   }
   .pl-src {
@@ -443,20 +444,21 @@
     overflow-wrap: anywhere;
   }
   .pl-checked {
-    color: var(--np-ink-soft);
+    color: var(--text-muted);
   }
   .pl-acts {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 8px 14px;
-    margin-top: 4px;
+    margin-top: 6px;
   }
   .areas {
     display: grid;
     grid-template-columns: max-content minmax(0, 1fr);
-    gap: 6px 16px;
-    margin: 8px 0 0;
+    gap: 8px 16px;
+    margin: 0;
+    color: var(--text-secondary);
   }
   .areas dd {
     margin: 0;
@@ -466,27 +468,9 @@
     flex-wrap: wrap;
     gap: 10px 14px;
     align-items: center;
-    margin-top: 8px;
-  }
-  .more-in {
-    flex: 1 1 260px;
-    font-family: var(--font-body);
-    font-size: 16px;
-    padding: 4px 2px;
-    border: 0;
-    border-bottom: 1px solid var(--line-strong);
-    background: transparent;
-    color: var(--np-ink);
-    min-width: 0;
-  }
-  .more-in:focus {
-    outline: none;
-    border-bottom: 2px solid var(--accent-ink);
+    max-width: 880px;
   }
   @media (max-width: 760px) {
-    .sheet {
-      padding-top: 18px;
-    }
     .cal-row {
       grid-template-columns: minmax(0, 1fr);
       gap: 0;

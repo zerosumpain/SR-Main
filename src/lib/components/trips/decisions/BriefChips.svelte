@@ -187,7 +187,7 @@
   {/if}
 
   {#if open && view}
-    <section id="bc-panel" class="bc-panel np-card np-card--plain" aria-label="{open.label}, {view.originLabel}" bind:this={panel}>
+    <section id="bc-panel" class="bc-panel card plain" aria-label="{open.label}, {view.originLabel}" bind:this={panel}>
       <header class="bc-hd">
         <p class="dx-k">{view.originLabel}</p>
         <h3 class="bc-h">{open.label}</h3>
@@ -199,10 +199,10 @@
       {#if view.editor}
         <form class="bc-form" onsubmit={(e) => { e.preventDefault(); void save(open); }}>
           {#if view.editor === 'dates'}
-            <label>First day <input class="bc-field" type="date" bind:value={f.startDate} required /></label>
-            <label>Last day <input class="bc-field" type="date" bind:value={f.endDate} min={f.startDate} required /></label>
+            <label>First day <input class="text-input bc-field" type="date" bind:value={f.startDate} required /></label>
+            <label>Last day <input class="text-input bc-field" type="date" bind:value={f.endDate} min={f.startDate} required /></label>
           {:else if view.editor === 'destination'}
-            <label class="wide">Where <input class="bc-field" bind:value={f.destination} required placeholder="Rome, Italy" /></label>
+            <label class="wide">Where <input class="text-input bc-field" bind:value={f.destination} required placeholder="Rome, Italy" /></label>
           {:else if view.editor === 'pace'}
             <fieldset class="bc-set">
               <legend>Pace</legend>
@@ -222,8 +222,8 @@
               <legend>Who is going</legend>
               {#each f.people as p, pi (pi)}
                 <div class="bc-person">
-                  <label>Name <input id="bt-name-{pi}" class="bc-field" bind:value={p.name} /></label>
-                  <label>Age <input class="bc-field age" type="number" min="0" max="120" inputmode="numeric" value={p.age ?? ''} oninput={(e) => (p.age = e.currentTarget.value === '' ? null : Number(e.currentTarget.value))} /></label>
+                  <label>Name <input id="bt-name-{pi}" class="text-input bc-field" bind:value={p.name} /></label>
+                  <label>Age <input class="text-input bc-field age" type="number" min="0" max="120" inputmode="numeric" value={p.age ?? ''} oninput={(e) => (p.age = e.currentTarget.value === '' ? null : Number(e.currentTarget.value))} /></label>
                   <button class="dx-link danger" type="button" onclick={() => (f.people = f.people.filter((_, i) => i !== pi))} aria-label="Remove {p.name || 'this traveller'}">Remove</button>
                 </div>
               {/each}
@@ -233,10 +233,10 @@
               </div>
             </fieldset>
           {:else if view.editor === 'stay'}
-            <label>Name <input class="bc-field" bind:value={f.stayName} required placeholder="The flat" /></label>
-            <label class="wide">Address or area <input class="bc-field" bind:value={f.stayPlace} placeholder="Via del Governo Vecchio 69, Rome" /></label>
-            <label>First night <input class="bc-field" type="date" bind:value={f.stayFrom} required /></label>
-            <label>Leave on <input class="bc-field" type="date" bind:value={f.stayTo} min={f.stayFrom} required /></label>
+            <label>Name <input class="text-input bc-field" bind:value={f.stayName} required placeholder="The flat" /></label>
+            <label class="wide">Address or area <input class="text-input bc-field" bind:value={f.stayPlace} placeholder="Via del Governo Vecchio 69, Rome" /></label>
+            <label>First night <input class="text-input bc-field" type="date" bind:value={f.stayFrom} required /></label>
+            <label>Leave on <input class="text-input bc-field" type="date" bind:value={f.stayTo} min={f.stayFrom} required /></label>
           {/if}
           <div class="bc-go">
             <button class="dx-btn small" type="submit" disabled={!!desk.busy}>{desk.busy === 'brief' ? 'Saving…' : 'Save'}</button>
@@ -281,39 +281,39 @@
     max-width: 100%;
     padding: 5px 12px;
     border: 1px solid var(--line-strong);
-    border-radius: 100px;
-    background: var(--np-card);
-    color: var(--np-ink);
+    border-radius: 0;
+    background: var(--surface-card);
+    color: var(--text-primary);
     font: inherit;
     text-align: left;
     cursor: pointer;
   }
   .bc-chip:hover,
   .bc-chip[aria-expanded='true'] {
-    border-color: var(--accent-ink);
+    border-color: var(--accent);
   }
   .bc-chip:focus-visible {
-    outline: 2px solid var(--accent-ink);
+    outline: 2px solid var(--accent);
     outline-offset: 2px;
   }
   .bc-label {
     font-weight: 600;
-    font-size: 15px;
+    font-size: var(--fs-body-sm);
     overflow-wrap: anywhere;
   }
   .bc-origin {
     font-family: var(--font-mono);
     font-size: var(--fs-label-xs);
     letter-spacing: 0.04em;
-    color: var(--np-ink-soft);
+    color: var(--text-secondary);
   }
-  /* An assumption: the accent, dashed, with Right / Change beside it. */
+  /* An assumption: dashed, in the watch tone, with Right / Change beside it. */
   .assumed .bc-chip {
-    border: 1px dashed var(--accent);
-    background: var(--accent-tint-08);
+    border: 1px dashed var(--warn-border);
+    background: var(--warn-bg);
   }
   .assumed .bc-origin {
-    color: var(--np-pen-text);
+    color: var(--warn);
     font-weight: 600;
   }
   .bc-quick {
@@ -322,10 +322,8 @@
   }
   .bc-missing {
     margin-top: 6px;
-    font-size: 15px;
   }
   .bc-panel {
-    --np-tilt: 0deg;
     margin-top: 12px;
     padding: 12px 14px;
     max-width: 720px;
@@ -336,13 +334,13 @@
     align-items: baseline;
     gap: 2px 10px;
     padding-bottom: 6px;
-    border-bottom: 1px solid var(--np-margin-a);
+    border-bottom: 1px solid var(--line-hair);
   }
   .bc-h {
     margin: 0;
     font-family: var(--font-display);
-    font-weight: 800;
-    font-size: 18px;
+    font-weight: var(--font-display-weight);
+    font-size: var(--fs-body-lg);
   }
   .bc-x {
     margin-left: auto;
@@ -360,35 +358,25 @@
   .bc-form label {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: 6px;
     font-family: var(--font-mono);
     font-size: var(--fs-label-xs);
-    letter-spacing: 0.06em;
-    color: var(--np-pen-ink);
+    letter-spacing: var(--tracking-label);
+    text-transform: uppercase;
+    color: var(--text-muted);
     min-width: 0;
   }
   .bc-form label.wide {
     flex: 1 1 260px;
   }
   .bc-field {
-    font-family: var(--font-body);
-    font-size: 16px;
+    flex: 0 1 auto;
+    text-transform: none;
     letter-spacing: 0;
-    padding: 4px 2px;
-    border: 0;
-    border-bottom: 1px solid var(--line-strong);
-    border-radius: 0;
-    background: transparent;
-    color: var(--np-ink);
-    min-width: 0;
     max-width: 100%;
   }
   .bc-field.age {
     width: 5em;
-  }
-  .bc-field:focus {
-    outline: none;
-    border-bottom: 2px solid var(--accent-ink);
   }
   .bc-set {
     flex: 1 1 100%;
@@ -402,9 +390,9 @@
   .bc-set legend {
     font-family: var(--font-mono);
     font-size: var(--fs-label-xs);
-    letter-spacing: 0.1em;
+    letter-spacing: var(--tracking-label);
     text-transform: uppercase;
-    color: var(--np-pen-ink);
+    color: var(--text-muted);
     margin-bottom: 4px;
   }
   .bc-form .bc-radio {
@@ -413,12 +401,13 @@
     flex-wrap: wrap;
     gap: 6px;
     font-family: var(--font-body);
-    font-size: 15px;
+    font-size: var(--fs-body-sm);
     letter-spacing: 0;
-    color: var(--np-ink);
+    text-transform: none;
+    color: var(--text-primary);
   }
   .bc-radio .dx-aside {
-    font-size: 15px;
+    font-size: var(--fs-label);
   }
   .bc-person {
     display: flex;

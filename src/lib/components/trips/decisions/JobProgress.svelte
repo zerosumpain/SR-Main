@@ -46,8 +46,8 @@
   .jp-h {
     margin: 0 0 6px;
     font-family: var(--font-display);
-    font-weight: 800;
-    font-size: 18px;
+    font-weight: var(--font-display-weight);
+    font-size: var(--fs-body-lg);
   }
   .jp-lines {
     list-style: none;
@@ -59,7 +59,7 @@
     gap: 10px;
     align-items: flex-start;
     padding: 6px 0;
-    border-top: 1px dashed var(--line-strong);
+    border-top: 1px solid var(--line-hair);
   }
   .jp-line:first-child {
     border-top: 0;
@@ -75,25 +75,23 @@
     font-weight: 600;
   }
   .state-waiting .jp-label {
-    color: var(--np-ink-soft);
+    color: var(--text-secondary);
     font-weight: 400;
   }
   .jp-state {
     font-family: var(--font-mono);
     font-size: var(--fs-label-xs);
-    color: var(--np-ink-soft);
+    color: var(--text-secondary);
   }
   .state-running .jp-state {
-    color: var(--np-pen-text);
+    color: var(--accent-ink);
   }
   .state-failed .jp-state {
     color: var(--error);
   }
   .jp-detail {
     flex-basis: 100%;
-    font-family: var(--fs-serif);
-    font-style: italic;
-    color: var(--np-ink-soft);
+    color: var(--text-secondary);
   }
   .jp-dot {
     display: flex;
