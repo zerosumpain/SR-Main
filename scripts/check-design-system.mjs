@@ -14,7 +14,8 @@
 //   grid    a page-local grid-template-columns (layouts, 2026-12-12): page
 //           arrangement belongs to the stock layouts ($lib/layout) and the
 //           content grids (.sr-grid in sr-layouts.css). A single column, a
-//           subgrid or a token (var(--…)) is not counted.
+//           subgrid, a token (var(--…)) and a component's own anatomy (a
+//           content-sized track, a data grid of 7+ columns) are not counted.
 //
 // Each category ratchets on its own, per file. `--update` also writes
 // src/lib/design/system-report.json, which /admin/estate/design-system reads:
@@ -54,6 +55,19 @@ const ALLOWED_RADIUS = /^(?:0|0px|50%|100px|9999px|var\(--radius-(?:pill|none)\)
 const CATS = ['colour', 'radius', 'font', 'shadow', 'measure', 'grid'];
 const ALLOWED_GRID = /^(?:none|inherit|subgrid|1fr|minmax\(0,\s*1fr\)|100%|auto|var\(--[\w-]+\))$/;
 const REPORT = join(ROOT, 'src/lib/design/system-report.json');
+/** A grid that is a component's own anatomy, not a page arrangement, and so
+ *  not the stock layouts' business (2026-12-12, after reading all 471):
+ *   - a track sized to its content (`auto`, `max-content`, `min-content`,
+ *     `fit-content()`): an icon | text | action row, a label column;
+ *   - a data grid of 7+ columns (`repeat(7|12|40, …)`, `repeat(var(--n), …)`):
+ *     a calendar, a heatmap, a chart's bins. */
+function isComponentGrid(v) {
+  const tracks = v.replace(/repeat\(\s*auto-(?:fit|fill)/g, 'repeat(AUTOFLOW');
+  if (/\b(?:auto|max-content|min-content)\b|fit-content\(/.test(tracks)) return true;
+  const rep = v.match(/^repeat\(\s*([^,]+),/);
+  if (rep && (/var\(/.test(rep[1]) || Number(rep[1]) >= 7)) return true;
+  return false;
+}
 /** Frames that put the page on <Layout> for it. */
 const LAYOUT_FRAMES = ['HomeFrame', 'LegalPage', 'WelcomeFrame', 'DaydreamShell', 'DevelopmentWorkspace', 'ReleasesHub'];
 const ALLOWED_SHADOW = /^(?:none|inherit|var\(--(?:glow-live|accent-glow(?:-lg)?|elev-frame|elev-pop)\))$/;
@@ -103,7 +117,8 @@ function audit(file) {
     if (f && !/^(?:var\(--font-[\w-]+\)|inherit)$/.test(f[1].trim().replace(/\s*!important/, ''))) hits.font.push(`${i + 1}: ${line.trim()}`);
     if (/max-(?:width|inline-size)\s*:[^;}]*\b\d+(?:\.\d+)?ch\b/.test(line)) hits.measure.push(`${i + 1}: ${line.trim()}`);
     for (const g of line.matchAll(/grid-template-columns\s*:\s*([^;}]+)/g)) {
-      if (!ALLOWED_GRID.test(g[1].trim().replace(/\s*!important/, ''))) hits.grid.push(`${i + 1}: ${line.trim().slice(0, 120)}`);
+      const v = g[1].trim().replace(/\s*!important/, '');
+      if (!ALLOWED_GRID.test(v) && !isComponentGrid(v)) hits.grid.push(`${i + 1}: ${line.trim().slice(0, 120)}`);
     }
     const s = line.match(/box-shadow\s*:\s*([^;}]+)/);
     if (s) {

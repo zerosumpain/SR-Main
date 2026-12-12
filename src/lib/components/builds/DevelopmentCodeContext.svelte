@@ -23,7 +23,7 @@
   {#if data}
     {#if data.snapshot}<p class="muted">{data.snapshot.scope} · <code>{data.snapshot.revision.slice(0, 12)}</code> · {new Date(data.snapshot.createdAt).toLocaleString()} · {data.snapshot.fileCount} files · {data.snapshot.unresolved} unresolved imports</p>{:else}<p>No structural snapshot is available. Index a saved workspace or continue with direct source inspection.</p>{/if}
     {#if data.status === 'stale'}<p role="status">This index describes a different revision. Refresh before relying on its relationships.</p>{/if}
-    <div class="columns">
+    <div class="columns sr-grid" data-kind="cols">
       <section><h3>Relevant files</h3>{#if !data.files.length}<p>No files resolved from this brief yet.</p>{/if}<ul>{#each data.files.slice(0, 20) as file}<li><a href="/jkai/codegraph/ask?q={encodeURIComponent(`file:${file} | hops 1`)}"><code>{file}</code></a><button aria-label={`Open source ${file}`} onclick={() => openSource(file)}>Source</button><button aria-label={`Pin ${file}`} onclick={() => { target = file; verdict = 'pin'; }}>Pin</button></li>{/each}</ul></section>
       <section><h3>Impact and checks</h3>{#if data.impact}<p>{data.impact.coverage}</p><p><strong>Depends on:</strong> {data.impact.uses.slice(0, 12).join(', ') || 'None indexed'}</p><p><strong>Used by:</strong> {data.impact.dependants.slice(0, 12).join(', ') || 'None indexed'}</p><p><strong>Suggested tests:</strong> {data.impact.tests.join(', ') || 'Coverage unknown'}</p><p><strong>Routes:</strong> {data.impact.routes.map((r: any) => r.route).join(', ') || 'None resolved'}</p>{#each data.impact.dependencies.slice(0, 8) as dependency}<p><code>{dependency.name}@{dependency.version ?? 'unknown'}</code> · {dependency.license ?? 'Licence not recorded'}</p>{/each}{:else}<p>Dependency and test coverage is unknown.</p>{/if}</section>
     </div>
@@ -38,12 +38,12 @@
   .context { border-block: 1px solid var(--line-strong); padding: 0.8rem 0; margin-block: 1rem; min-width: 0; }
   summary { font-weight: 600; cursor: pointer; } summary span { color: var(--text-secondary); font-weight: 400; margin-left: 0.5rem; }
   .muted { color: var(--text-secondary); } .actions { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
-  .columns { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; } section, article { min-width: 0; overflow-wrap: anywhere; }
+  .columns { display: grid; --cols: 2; gap: 1rem; } section, article { min-width: 0; overflow-wrap: anywhere; }
   h3 { font-size: var(--fs-body); } ul { list-style: none; padding: 0; } li { display: flex; gap: 0.5rem; justify-content: space-between; padding-block: 0.4rem; border-bottom: 1px solid var(--line); }
   li a { flex: 1; min-width: 0; } li button { flex-shrink: 0; white-space: nowrap; align-self: flex-start; }
   code, pre { font-family: var(--font-code); font-size: var(--fs-label); overflow-wrap: anywhere; } pre { white-space: pre-wrap; max-height: 20rem; overflow: auto; }
   button, input, select, textarea { font: inherit; color: var(--text-primary); background: var(--surface-card); border: 1px solid var(--line-strong); padding: 0.4rem; } button { cursor: pointer; } button:disabled { opacity: 0.5; }
   form { display: grid; gap: 0.6rem; margin-block: 0.6rem; } label { display: grid; gap: 0.3rem; } input, textarea { min-width: 0; width: 100%; box-sizing: border-box; }
   a { color: var(--accent-ink); } details details { margin-block: 0.7rem; } [role=alert] { color: var(--error); }
-  @media (max-width: 800px) { .columns { grid-template-columns: 1fr; } }
+  @media (max-width: 800px) { .columns { grid-template-columns: 1fr; --cols: 1; } }
 </style>

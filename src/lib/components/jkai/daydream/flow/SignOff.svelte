@@ -94,7 +94,7 @@
 
   {#if asking}
     <p class="so-lede">{c.spec.outcome}</p>
-    <div class="so-grid">
+    <div class="so-grid sr-grid" data-kind="cols">
       <div>
         <h4>What will happen</h4>
         <ul class="so-list do">
@@ -309,7 +309,7 @@
   }
   .so-grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    --cols: 2;
     gap: 14px 26px;
     margin-top: 16px;
   }
@@ -542,7 +542,7 @@
   }
   @media (max-width: 640px) {
     .so-grid {
-      grid-template-columns: 1fr;
+      grid-template-columns: 1fr; --cols: 1;
     }
     .timeline li {
       grid-template-columns: 1fr;

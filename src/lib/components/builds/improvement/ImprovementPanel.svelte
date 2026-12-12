@@ -306,7 +306,7 @@
         Not measured yet — run the nightly engine or press <strong>Measure now</strong>.
       </div>
     {:else}
-      <div class="prime-grid">
+      <div class="prime-grid sr-grid" data-kind="tiles" data-fit>
         <div class="stat-tile prime-tile">
           <div class="stat-num">{eff.chat.meanCalls}</div>
           <div class="stat-label">calls / chat turn</div>
@@ -406,7 +406,7 @@
               </span>
             </summary>
 
-            <div class="acceptance-grid">
+            <div class="acceptance-grid sr-grid" data-kind="cols">
               <div class="acceptance-step">
                 <div class="step-label mono"><span>1</span> Test the deployed handler</div>
                 <p>These are the generated smoke arguments. Edit them to exercise a useful real case.</p>
@@ -504,7 +504,7 @@
         The cycle now audits missing data, online services and site functionality as separate investment choices.
         A tool is only one delivery shape; each opportunity names who benefits and why it is worth connecting.
       </p>
-      <div class="frontier-grid">
+      <div class="frontier-grid sr-grid" data-kind="tiles" data-fit>
         {#each opportunities as opportunity}
           <article class="frontier-card">
             <div class="frontier-meta mono">{opportunity.kind.replace(/_/g, ' ')} · {opportunity.consumer}</div>
@@ -706,7 +706,7 @@
   </section>
 
   <!-- ── Summary statistics ─────────────────────────────────────────────── -->
-  <section class="stats">
+  <section class="stats sr-grid" data-kind="tiles" data-fit>
     <div class="stat-tile">
       <div class="stat-num">{stats.totalRuns}</div>
       <div class="stat-label">runs logged</div>
@@ -899,7 +899,7 @@
   .acceptance-card { border: 1px solid var(--line-strong); border-left: 3px solid var(--warn); background: var(--surface-sunken); padding: 0.9rem 1rem 1rem; }
   .acceptance-card.accepted { border-left-color: var(--success); }
   .acceptance-hd { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 0.8rem; }
-  .acceptance-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--line-hair); }
+  .acceptance-grid { display: grid; --cols: 3; border-top: 1px solid var(--line-hair); gap: 0; }
   .acceptance-step { min-width: 0; padding: 0.8rem 0.85rem 0 0; }
   .acceptance-step + .acceptance-step { border-left: 1px solid var(--line-hair); padding-left: 0.85rem; }
   .step-label { display: flex; align-items: center; gap: 0.45rem; font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-primary); }
@@ -916,7 +916,7 @@
   .last-test, .usage { font-size: var(--fs-label-xs) !important; color: var(--text-ghost) !important; }
   .last-test.pass { color: var(--success) !important; }
 
-  .frontier-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0.55rem; }
+  .frontier-grid { display: grid; --layout-tile-min: 210px; gap: 0.55rem; }
   .frontier-card { padding: 0.75rem 0.8rem; border: 1px solid var(--line-strong); background: var(--surface-sunken); }
   .frontier-meta { margin-bottom: 0.4rem; color: var(--accent); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: 0.1em; }
   .frontier-card strong { display: block; color: var(--text-primary); font-size: var(--fs-body-sm); }
@@ -924,7 +924,7 @@
   .frontier-card small { color: var(--text-ghost); font-size: var(--fs-label-xs); line-height: 1.45; }
 
   @media (max-width: 820px) {
-    .acceptance-grid { grid-template-columns: 1fr; }
+    .acceptance-grid { grid-template-columns: 1fr; --cols: 1; }
     .acceptance-step { padding-right: 0; }
     .acceptance-step + .acceptance-step { border-left: 0; border-top: 1px solid var(--line-hair); margin-top: 0.8rem; padding-left: 0; }
   }
@@ -999,7 +999,7 @@
   .prime-hd { display: flex; justify-content: space-between; align-items: flex-start; gap: 1.25rem; margin-bottom: 0.9rem; }
   .prime-sub { margin: 0.5rem 0 0; font-size: 0.88rem; line-height: 1.5; color: var(--text-secondary); }
   .prime-sub strong { color: var(--text-primary); font-weight: 700; }
-  .prime-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 0.6rem; }
+  .prime-grid { display: grid; --layout-tile-min: 160px; gap: 0.6rem; }
   .prime-tile { background: var(--bg); }
   .prime-tile.muted .stat-num { color: var(--text-muted); }
   .measure-btn, .revert-btn { font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: 0.12em; padding: 0.5rem 0.8rem; border: 1px solid var(--line-strong); background: var(--bg); color: var(--text-primary); cursor: pointer; white-space: nowrap; }
@@ -1067,7 +1067,7 @@
   .mono { font-family: var(--font-mono); }
 
   /* Stat tiles */
-  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.6rem; margin-bottom: 1.25rem; }
+  .stats { display: grid; --layout-tile-min: 150px; gap: 0.6rem; margin-bottom: 1.25rem; }
   .stat-tile { border: 1px solid var(--line-strong); padding: 0.85rem 0.95rem; background: var(--surface-sunken); }
   .stat-num { font-family: var(--font-display); font-size: 1.9rem; font-weight: 900; line-height: 1; color: var(--text-primary); }
   .stat-num.sched-time { font-size: 1.5rem; }

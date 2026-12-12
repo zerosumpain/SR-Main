@@ -323,7 +323,7 @@
         {#each sourceGroups as group (group.group)}
           <section class="source-group" aria-labelledby="source-group-{group.group}">
             <h3 id="source-group-{group.group}">{group.group}</h3>
-            <div class="source-grid">
+            <div class="source-grid sr-grid" data-kind="tiles" data-fit>
               {#each group.sources as source (source.key)}
                 <article class:disabled={!profile.sources[source.key].enabled} class="source-card">
                   <div class="source-card-head">
@@ -541,7 +541,7 @@
   .source-intro strong { color: var(--text-primary); }
   .source-groups { display: flex; flex-direction: column; gap: 26px; }
   .source-group > h3 { margin: 0 0 9px; color: var(--text-muted); font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: 0.14em; }
-  .source-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 9px; }
+  .source-grid { display: grid; --layout-tile-min: 240px; gap: 9px; }
   .source-card { display: flex; flex-direction: column; min-width: 0; padding: 14px; border: 1px solid var(--line-strong); background: var(--bg); }
   .source-card.disabled { opacity: 0.55; }
   .source-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
@@ -575,6 +575,6 @@
     .command-actions { align-items: stretch; flex-direction: column; }
     .command-actions .button { width: 100%; max-width: none; }
     .profile-view { padding: 18px; }
-    .memory-controls, .source-grid { grid-template-columns: 1fr; }
+    .memory-controls, .source-grid { grid-template-columns: 1fr; --layout-tile-min: 100%; }
   }
 </style>

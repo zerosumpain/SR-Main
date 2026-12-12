@@ -1,13 +1,13 @@
 {
   "$comment": "check-design-system ratchet: off-system declarations per file, per category. Only ever lower it (--update after a cleanup).",
-  "total": 1388,
+  "total": 1255,
   "byCategory": {
     "colour": 799,
     "radius": 30,
     "font": 61,
     "shadow": 10,
     "measure": 17,
-    "grid": 471
+    "grid": 338
   },
   "files": {
     "src/lib/components/JkaiMenu.svelte": {
@@ -17,7 +17,7 @@
     "src/lib/components/NavMap.svelte": {
       "colour": 32,
       "shadow": 1,
-      "grid": 3
+      "grid": 2
     },
     "src/lib/components/ProseContent.svelte": {
       "font": 1
@@ -32,16 +32,13 @@
       "colour": 8
     },
     "src/lib/components/admin/AccessEditor.svelte": {
-      "grid": 2
+      "grid": 1
     },
     "src/lib/components/admin/ArchitectureMap.svelte": {
       "grid": 1
     },
     "src/lib/components/admin/DependencyStatusPanel.svelte": {
-      "grid": 4
-    },
-    "src/lib/components/admin/GrantEditor.svelte": {
-      "grid": 1
+      "grid": 3
     },
     "src/lib/components/admin/HeroBackgroundControls.svelte": {
       "grid": 1
@@ -72,30 +69,18 @@
       "grid": 1
     },
     "src/lib/components/builds/DevelopmentBuildProgress.svelte": {
-      "grid": 3
-    },
-    "src/lib/components/builds/DevelopmentCodeContext.svelte": {
       "grid": 1
     },
     "src/lib/components/builds/DevelopmentPreview.svelte": {
       "grid": 1
     },
     "src/lib/components/builds/DevelopmentWorkspace.svelte": {
-      "grid": 3
+      "grid": 1
     },
     "src/lib/components/builds/backlog/BacklogEditor.svelte": {
-      "grid": 16
-    },
-    "src/lib/components/builds/backlog/BurndownChart.svelte": {
-      "grid": 1
+      "grid": 14
     },
     "src/lib/components/builds/backlog/EpicDrill.svelte": {
-      "grid": 1
-    },
-    "src/lib/components/builds/backlog/QueueBoard.svelte": {
-      "grid": 2
-    },
-    "src/lib/components/builds/backlog/ReviewLane.svelte": {
       "grid": 1
     },
     "src/lib/components/builds/improvement/ImprovementControls.svelte": {
@@ -103,9 +88,6 @@
     },
     "src/lib/components/builds/improvement/ImprovementPanel.svelte": {
       "measure": 1,
-      "grid": 7
-    },
-    "src/lib/components/builds/improvement/LoopScoreboard.svelte": {
       "grid": 1
     },
     "src/lib/components/builds/improvement/NightTimeline.svelte": {
@@ -113,19 +95,19 @@
     },
     "src/lib/components/home/PeopleMovement.svelte": {
       "radius": 1,
-      "grid": 6
+      "grid": 4
     },
     "src/lib/components/home/YourDay.svelte": {
       "grid": 2
     },
     "src/lib/components/home/people/ComingUp.svelte": {
-      "grid": 2
+      "grid": 1
     },
     "src/lib/components/home/people/KpiStrip.svelte": {
       "grid": 1
     },
     "src/lib/components/home/people/NowBoard.svelte": {
-      "grid": 3
+      "grid": 1
     },
     "src/lib/components/home/people/PatternHabits.svelte": {
       "grid": 1
@@ -134,10 +116,10 @@
       "grid": 1
     },
     "src/lib/components/home/people/PatternSteps.svelte": {
-      "grid": 5
+      "grid": 4
     },
     "src/lib/components/home/people/PatternStepsCompare.svelte": {
-      "grid": 2
+      "grid": 1
     },
     "src/lib/components/home/people/PatternTimeOfDay.svelte": {
       "grid": 1
@@ -149,11 +131,7 @@
       "grid": 2
     },
     "src/lib/components/home/people/WatchList.svelte": {
-      "radius": 1,
-      "grid": 1
-    },
-    "src/lib/components/jkai/ActivityOnboardingStepper.svelte": {
-      "grid": 2
+      "radius": 1
     },
     "src/lib/components/jkai/JkaiTabBar.svelte": {
       "grid": 1
@@ -162,22 +140,13 @@
       "grid": 2
     },
     "src/lib/components/jkai/daydream/BriefingPanel.svelte": {
-      "grid": 3
-    },
-    "src/lib/components/jkai/daydream/Sparkline.svelte": {
       "grid": 1
-    },
-    "src/lib/components/jkai/daydream/flow/FollowThrough.svelte": {
-      "grid": 1
-    },
-    "src/lib/components/jkai/daydream/flow/HowItWorks.svelte": {
-      "grid": 2
     },
     "src/lib/components/jkai/daydream/flow/OpportunityCard.svelte": {
       "grid": 1
     },
     "src/lib/components/jkai/daydream/flow/SignOff.svelte": {
-      "grid": 3
+      "grid": 2
     },
     "src/lib/components/jkai/daydream/hub/DaydreamShell.svelte": {
       "grid": 1
@@ -200,13 +169,13 @@
     },
     "src/lib/components/landing/HeroNote.svelte": {
       "colour": 8,
-      "grid": 4
+      "grid": 3
     },
     "src/lib/components/landing/HeroNotes.svelte": {
       "colour": 5,
       "radius": 2,
       "font": 3,
-      "grid": 5
+      "grid": 4
     },
     "src/lib/components/landing/HeroPlace.svelte": {
       "colour": 15
@@ -228,7 +197,7 @@
     },
     "src/lib/components/landing/ShipRhythm.svelte": {
       "colour": 3,
-      "grid": 3
+      "grid": 1
     },
     "src/lib/components/landing/notes/DayDial.svelte": {
       "font": 1
@@ -250,8 +219,7 @@
     "src/lib/components/landing/notes/TallyWall.svelte": {
       "colour": 4,
       "radius": 1,
-      "font": 1,
-      "grid": 1
+      "font": 1
     },
     "src/lib/components/landing/place/PlaceCloud.svelte": {
       "radius": 1
@@ -280,7 +248,7 @@
       "colour": 3,
       "font": 1,
       "measure": 1,
-      "grid": 4
+      "grid": 3
     },
     "src/lib/components/landing/showcase/notes/SnBuild.svelte": {
       "colour": 2,
@@ -296,7 +264,7 @@
       "colour": 4,
       "font": 2,
       "measure": 1,
-      "grid": 4
+      "grid": 3
     },
     "src/lib/components/landing/showcase/notes/SnFair.svelte": {
       "colour": 3,
@@ -311,7 +279,7 @@
       "radius": 1,
       "font": 2,
       "measure": 1,
-      "grid": 3
+      "grid": 1
     },
     "src/lib/components/landing/showcase/notes/SnNum.svelte": {
       "font": 1
@@ -323,8 +291,7 @@
     },
     "src/lib/components/landing/showcase/notes/SnWildmind.svelte": {
       "font": 1,
-      "measure": 1,
-      "grid": 1
+      "measure": 1
     },
     "src/lib/components/landing/showcase/notes/SnWildmindSheet.svelte": {
       "radius": 1,
@@ -403,8 +370,7 @@
     },
     "src/lib/components/landing/showcase/sentence/Visual.svelte": {
       "colour": 12,
-      "font": 1,
-      "grid": 5
+      "font": 1
     },
     "src/lib/components/notes-paper/DateStamp.svelte": {
       "colour": 1
@@ -435,13 +401,13 @@
       "colour": 1,
       "radius": 1,
       "font": 1,
-      "grid": 2
+      "grid": 1
     },
     "src/lib/components/projects/notes/PnCover.svelte": {
       "colour": 5,
       "radius": 1,
       "font": 2,
-      "grid": 4
+      "grid": 3
     },
     "src/lib/components/projects/place/PlaceProjects.svelte": {
       "colour": 36,
@@ -497,7 +463,7 @@
       "grid": 1
     },
     "src/lib/components/releases/hub/FeatureLedger.svelte": {
-      "grid": 4
+      "grid": 3
     },
     "src/lib/components/releases/hub/ReleaseCadence.svelte": {
       "grid": 2
@@ -511,15 +477,6 @@
     },
     "src/lib/components/releases/hub/VersionLog.svelte": {
       "grid": 3
-    },
-    "src/lib/components/releases/hub/WorkGroupHeader.svelte": {
-      "grid": 3
-    },
-    "src/lib/components/research/ReportPanels.svelte": {
-      "grid": 1
-    },
-    "src/lib/components/research/RunSpend.svelte": {
-      "grid": 1
     },
     "src/lib/components/research/SourceMix.svelte": {
       "grid": 2
@@ -552,7 +509,7 @@
       "grid": 3
     },
     "src/lib/components/trips/TripDetails.svelte": {
-      "grid": 5
+      "grid": 3
     },
     "src/lib/components/trips/decisions/CompareView.svelte": {
       "grid": 2
@@ -564,7 +521,7 @@
       "grid": 1
     },
     "src/lib/components/trips/start/GuidedStart.svelte": {
-      "grid": 2
+      "grid": 1
     },
     "src/lib/components/tv/TvApp.svelte": {
       "colour": 4,
@@ -587,9 +544,6 @@
     "src/routes/admin/+page.svelte": {
       "grid": 1
     },
-    "src/routes/admin/access/+page.svelte": {
-      "grid": 2
-    },
     "src/routes/admin/access/security/+page.svelte": {
       "grid": 1
     },
@@ -600,13 +554,10 @@
       "grid": 2
     },
     "src/routes/admin/ai/apis/+page.svelte": {
-      "grid": 7
-    },
-    "src/routes/admin/ai/datastore/+page.svelte": {
-      "grid": 2
+      "grid": 1
     },
     "src/routes/admin/ai/datastore/[slug]/+page.svelte": {
-      "grid": 2
+      "grid": 1
     },
     "src/routes/admin/ai/model-routing/+page.svelte": {
       "grid": 1
@@ -615,18 +566,9 @@
       "grid": 1
     },
     "src/routes/admin/connections/+page.svelte": {
-      "grid": 2
+      "grid": 1
     },
     "src/routes/admin/connections/catalog/+page.svelte": {
-      "grid": 3
-    },
-    "src/routes/admin/connections/credentials/+page.svelte": {
-      "grid": 1
-    },
-    "src/routes/admin/connections/gmail/+page.svelte": {
-      "grid": 1
-    },
-    "src/routes/admin/content/blog/+page.svelte": {
       "grid": 2
     },
     "src/routes/admin/content/blog/[id]/+page.svelte": {
@@ -678,14 +620,8 @@
     "src/routes/home/people/places/+page.svelte": {
       "grid": 3
     },
-    "src/routes/home/wishlist/+page.svelte": {
-      "grid": 1
-    },
-    "src/routes/jkai/activity/+page.svelte": {
-      "grid": 2
-    },
     "src/routes/jkai/activity/[id]/+page.svelte": {
-      "grid": 2
+      "grid": 1
     },
     "src/routes/jkai/codegraph/+page.svelte": {
       "grid": 1
@@ -697,7 +633,7 @@
       "grid": 1
     },
     "src/routes/jkai/daydreams/impact/+page.svelte": {
-      "grid": 6
+      "grid": 4
     },
     "src/routes/jkai/daydreams/mail/+page.svelte": {
       "grid": 2
@@ -706,16 +642,16 @@
       "grid": 2
     },
     "src/routes/jkai/develop/+page.svelte": {
-      "grid": 4
+      "grid": 3
     },
     "src/routes/jkai/develop/doctor/+page.svelte": {
-      "grid": 3
+      "grid": 1
     },
     "src/routes/jkai/develop/improvement/+page.svelte": {
       "grid": 1
     },
     "src/routes/jkai/notes/+page.svelte": {
-      "grid": 5
+      "grid": 2
     },
     "src/routes/jkai/run/+page@.svelte": {
       "colour": 1
@@ -724,19 +660,19 @@
       "grid": 2
     },
     "src/routes/jkai/sources/+page.svelte": {
-      "grid": 9
+      "grid": 1
     },
     "src/routes/jkai/sources/connections/[id]/+page.svelte": {
-      "grid": 7
+      "grid": 1
     },
     "src/routes/jkai/sources/onboard/+page.svelte": {
       "grid": 6
     },
     "src/routes/news/+page.svelte": {
-      "grid": 5
+      "grid": 3
     },
     "src/routes/news/[source]/[id]/+page.svelte": {
-      "grid": 4
+      "grid": 3
     },
     "src/routes/projects/engine-room/+layout.svelte": {
       "grid": 2
@@ -767,7 +703,7 @@
       "grid": 2
     },
     "src/routes/projects/engine-room/build/develop/+page.svelte": {
-      "grid": 5
+      "grid": 4
     },
     "src/routes/projects/engine-room/build/verify/+page.svelte": {
       "grid": 3
@@ -775,14 +711,8 @@
     "src/routes/projects/engine-room/components/OnTheSite.svelte": {
       "grid": 1
     },
-    "src/routes/projects/engine-room/components/PageFoot.svelte": {
-      "grid": 1
-    },
     "src/routes/projects/engine-room/components/PartHub.svelte": {
       "grid": 3
-    },
-    "src/routes/projects/engine-room/components/SectionNav.svelte": {
-      "grid": 1
     },
     "src/routes/projects/engine-room/components/art/LoopStory.svelte": {
       "grid": 1
@@ -793,25 +723,19 @@
     "src/routes/projects/engine-room/components/art/app/PermissionPrompt.svelte": {
       "grid": 1
     },
-    "src/routes/projects/engine-room/components/art/build/AssemblyLine.svelte": {
+    "src/routes/projects/engine-room/components/art/build/HeartbeatClock.svelte": {
       "grid": 1
     },
-    "src/routes/projects/engine-room/components/art/build/HeartbeatClock.svelte": {
-      "grid": 2
-    },
     "src/routes/projects/engine-room/components/art/build/IdeaRivers.svelte": {
-      "grid": 2
+      "grid": 1
     },
     "src/routes/projects/engine-room/components/art/build/MemoryGraph.svelte": {
       "grid": 1
     },
     "src/routes/projects/engine-room/components/art/build/NightShift.svelte": {
-      "grid": 2
+      "grid": 1
     },
     "src/routes/projects/engine-room/components/art/build/ProofChain.svelte": {
-      "grid": 2
-    },
-    "src/routes/projects/engine-room/components/art/build/ReleaseTrack.svelte": {
       "grid": 1
     },
     "src/routes/projects/engine-room/components/art/daydream/HitRing.svelte": {
@@ -820,19 +744,10 @@
     "src/routes/projects/engine-room/components/art/daydream/ImpactFunnel.svelte": {
       "grid": 3
     },
-    "src/routes/projects/engine-room/components/art/daydream/NoteJourney.svelte": {
-      "grid": 2
-    },
-    "src/routes/projects/engine-room/components/art/daydream/PipMeter.svelte": {
-      "grid": 1
-    },
     "src/routes/projects/engine-room/components/art/daydream/ThoughtClock.svelte": {
       "grid": 2
     },
     "src/routes/projects/engine-room/components/art/daydream/TwoRooms.svelte": {
-      "grid": 1
-    },
-    "src/routes/projects/engine-room/components/art/daydream/WeekColumns.svelte": {
       "grid": 1
     },
     "src/routes/projects/engine-room/components/viz/Bars.svelte": {
@@ -857,17 +772,17 @@
       "grid": 3
     },
     "src/routes/projects/engine-room/daydream/inbox/+page.svelte": {
-      "grid": 6
+      "grid": 5
     },
     "src/routes/projects/engine-room/daydream/questions/+page.svelte": {
       "measure": 1,
-      "grid": 6
+      "grid": 4
     },
     "src/routes/releases/pulls/+page.svelte": {
-      "grid": 2
+      "grid": 1
     },
     "src/routes/research/+page.svelte": {
-      "grid": 7
+      "grid": 6
     },
     "src/routes/research/[id]/+page.svelte": {
       "grid": 1
@@ -876,10 +791,10 @@
       "grid": 1
     },
     "src/routes/trips/[id]/+page.svelte": {
-      "grid": 6
+      "grid": 3
     },
     "src/routes/trips/[id]/places/+page.svelte": {
-      "grid": 3
+      "grid": 2
     }
   }
 }

@@ -224,7 +224,7 @@
   ]}
 >
   {#snippet masthead()}
-    <div class="wk-journey" aria-label="Build journey">
+    <div class="wk-journey sr-grid" data-kind="cols" aria-label="Build journey">
       {#each ['Brief', 'Build', 'Preview', 'Delivery'] as step, index}
         <button aria-current={tab === step ? 'step' : undefined} onclick={() => selectTab(step)}><span>0{index + 1}</span><strong>{step === 'Preview' ? 'Try & refine' : step === 'Delivery' ? 'Accept' : step}</strong></button>
       {/each}
@@ -307,17 +307,17 @@
 
         <form class="wk-form" onsubmit={(e) => { e.preventDefault(); void act('brief', { ...briefFields(), override: { lane: overrideLane, lint: overrideLint, acknowledged: shownLint && (overrideLane || overrideLint) ? acknowledgementKeys(shownLint) : [] } }); }}>
           <fieldset disabled={busy || running}>
-            <div class="wk-cols wk-brief-options"><label class="wk-field"><span class="wk-label">Product area</span><select aria-label="Product area" bind:value={area}>{#each PRODUCT_AREAS as value (value)}<option>{value}</option>{/each}</select></label>
+            <div class="wk-cols wk-brief-options sr-grid" data-kind="cols"><label class="wk-field"><span class="wk-label">Product area</span><select aria-label="Product area" bind:value={area}>{#each PRODUCT_AREAS as value (value)}<option>{value}</option>{/each}</select></label>
             <DevelopmentModelSelect bind:value={modelId} disabled={busy || running} /></div>
             <label class="wk-field"><span class="wk-label">Intended outcome</span><textarea required bind:value={outcome} rows="4"></textarea></label>
-            <div class="wk-cols">
+            <div class="wk-cols sr-grid" data-kind="cols">
               <label class="wk-field"><span class="wk-label">Constraints</span><textarea bind:value={constraints} rows="4" placeholder="Behaviour, audience, design and data constraints"></textarea></label>
               <label class="wk-field"><span class="wk-label">Target routes</span><textarea bind:value={routes} rows="4" placeholder="Existing site paths this changes, one per line, for example /blog"></textarea></label>
             </div>
             <label class="wk-field"><span class="wk-label">New routes</span><textarea bind:value={newRoutes} rows="2" placeholder="Paths this feature creates, one per line. A target route that does not exist yet belongs here."></textarea></label>
             <label class="wk-field"><span class="wk-label">Acceptance criteria</span><textarea required bind:value={criteria} rows="5" placeholder="One observable outcome per line"></textarea></label>
             <label class="wk-field"><span class="wk-label">Scope and exclusions</span><textarea bind:value={scope} rows="3"></textarea></label>
-            <div class="wk-cols">
+            <div class="wk-cols sr-grid" data-kind="cols">
               <label class="wk-field"><span class="wk-label">Dependencies to verify</span><textarea bind:value={dependencies} rows="3"></textarea></label>
               <label class="wk-field"><span class="wk-label">Assumptions</span><textarea bind:value={assumptions} rows="3"></textarea></label>
             </div>
@@ -503,7 +503,7 @@
 </DaydreamShell>
 
 <style>
-  .wk-journey { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--on-ink-16); border-bottom: 1px solid var(--on-ink-16); }
+  .wk-journey { display: grid; --cols: 4; border-top: 1px solid var(--on-ink-16); border-bottom: 1px solid var(--on-ink-16); gap: 0; }
   .wk-journey button { display: flex; gap: 12px; align-items: center; text-align: left; background: none; color: var(--on-ink-70); border: 0; padding: 14px 10px; cursor: pointer; }
   .wk-journey button[aria-current='step'] { color: var(--chrome-ink); background: var(--on-ink-08); }
   .wk-journey span { font: var(--fs-label) var(--font-code); color: var(--accent-on-dark); }
@@ -743,7 +743,7 @@
   }
   textarea { resize: vertical; }
   select { min-height: 48px; }
-  .wk-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 22px; }
+  .wk-cols { display: grid; --cols: 2; gap: 0 22px; }
   .wk-actions {
     display: flex;
     align-items: center;
@@ -889,7 +889,7 @@
        go: jkai's own header already carries `← Develop` two rows above this. */
     .wk-back { display: none; }
     .wk-cols,
-    .wk-criterion-controls { grid-template-columns: 1fr; gap: 0; }
+    .wk-criterion-controls { grid-template-columns: 1fr; --cols: 1; gap: 0; }
     .wk-narrow { max-width: none; }
     .wk-event { flex-direction: column; gap: 4px; }
   }

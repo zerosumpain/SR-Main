@@ -109,7 +109,7 @@
     {/if}
 
     {#if pending.length}
-      <ul class="offers">
+      <ul class="offers sr-grid" data-kind="tiles">
         {#each pending as o (o.kind)}
           <li>
             <button type="button" class="offer" disabled={!!busy} aria-expanded={open === o.kind} onclick={() => tap(o)}>
@@ -286,7 +286,7 @@
   }
   .offers {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+    --layout-tile-min: 260px;
     gap: 8px;
   }
   .offers li {

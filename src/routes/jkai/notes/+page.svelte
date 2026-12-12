@@ -632,7 +632,7 @@
           graph, but your words remain your own.
         </p>
       </div>
-      <div class="cover-readout">
+      <div class="cover-readout sr-grid" data-kind="cols">
         <button type="button" class="new-note" onclick={newNote}>+ New note</button>
         <div class="cover-rec">
           <NoteRecorder
@@ -967,9 +967,10 @@
   .cover-readout {
     flex: 0 1 404px;
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    --cols: 2;
     width: min(100%, 404px);
     border-top: 1px solid var(--on-ink-30);
+    gap: 0;
   }
   .cover-readout .new-note { grid-column: 1 / -1; }
   /* Left column of the 2x2 keeps clear of the divider; right column clears it
