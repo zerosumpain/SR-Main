@@ -71,7 +71,7 @@
   h1 { font-family: var(--font-display); font-size: var(--fs-display-sm); margin: 0 0 0.4rem; }
   h2 { font-size: var(--fs-body); font-family: var(--font-mono); text-transform: uppercase;
        letter-spacing: 0.05em; margin: 2rem 0 0.5rem; color: var(--text-secondary); }
-  .lede { color: var(--text-secondary); max-width: 78ch; margin: 0 0 1rem; font-size: var(--fs-body-sm); }
+  .lede { color: var(--text-secondary); margin: 0 0 1rem; font-size: var(--fs-body-sm); }
   .regime { font-family: var(--font-mono); font-size: var(--fs-label); padding: 0.5rem 0.7rem;
             border: 1px solid var(--divider); color: var(--text-secondary); margin: 0 0 1.2rem; }
   .regime.mature { border-color: var(--accent-ink); color: var(--accent-ink); }
@@ -88,12 +88,11 @@
   .score.dim { color: var(--text-secondary); }
   .meter { width: 90px; }
   .meter span { display: block; height: 6px; width: var(--w); background: var(--accent-ink); }
-  .what { max-width: 40ch; }
   .kind { font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase;
           border: 1px solid var(--divider); padding: 0 0.3rem; margin-right: 0.3rem;
           color: var(--text-secondary); }
   .num { font-family: var(--font-mono); text-align: right; white-space: nowrap; }
   .warn { color: var(--accent); }
   .why { color: var(--text-secondary); }
-  .hint { color: var(--text-secondary); font-size: var(--fs-label); max-width: 78ch; margin: 0 0 0.6rem; }
+  .hint { color: var(--text-secondary); font-size: var(--fs-label); margin: 0 0 0.6rem; }
 </style>

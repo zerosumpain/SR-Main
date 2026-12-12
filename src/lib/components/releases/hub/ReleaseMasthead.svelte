@@ -275,7 +275,7 @@
      `.btn`; everything here is a token, so it holds in both themes. */
   .a-source {
     margin: 12px 0 0;
-    max-width: 110ch;
+
     font-family: var(--font-body);
     font-size: var(--fs-label-xs);
     line-height: 1.6;

@@ -893,7 +893,7 @@
 <style>
   /* Deployed acceptance: three explicit gates, all against the live registry. */
   .acceptance-block { margin-top: 1.5rem; }
-  .acceptance-lede { max-width: 76ch; margin: 0 0 0.9rem; color: var(--text-secondary); font-size: var(--fs-body-sm); line-height: 1.6; }
+  .acceptance-lede { margin: 0 0 0.9rem; color: var(--text-secondary); font-size: var(--fs-body-sm); line-height: 1.6; }
   .acceptance-lede strong { color: var(--text-primary); }
   .acceptance-list { display: flex; flex-direction: column; gap: 0.7rem; }
   .acceptance-card { border: 1px solid var(--line-strong); border-left: 3px solid var(--warn); background: var(--surface-sunken); padding: 0.9rem 1rem 1rem; }
@@ -997,7 +997,7 @@
   /* Prime outcome */
   .prime { border: 2px solid var(--text-primary); padding: 1rem 1.1rem 1.1rem; margin-bottom: 1.25rem; background: var(--surface-sunken); }
   .prime-hd { display: flex; justify-content: space-between; align-items: flex-start; gap: 1.25rem; margin-bottom: 0.9rem; }
-  .prime-sub { margin: 0.5rem 0 0; font-size: 0.88rem; line-height: 1.5; color: var(--text-secondary); max-width: 62ch; }
+  .prime-sub { margin: 0.5rem 0 0; font-size: 0.88rem; line-height: 1.5; color: var(--text-secondary); }
   .prime-sub strong { color: var(--text-primary); font-weight: 700; }
   .prime-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 0.6rem; }
   .prime-tile { background: var(--bg); }
@@ -1037,7 +1037,7 @@
   .pat-num { font-size: var(--fs-label-xs); color: var(--text-ghost); text-align: right; }
 
   /* Policy history */
-  .policy-note { margin: 0.5rem 0 0.9rem; font-size: 0.88rem; line-height: 1.5; color: var(--text-secondary); max-width: 66ch; }
+  .policy-note { margin: 0.5rem 0 0.9rem; font-size: 0.88rem; line-height: 1.5; color: var(--text-secondary); }
   .policy-note strong { color: var(--text-primary); font-weight: 700; }
   .policy-row.live { border-left: 3px solid var(--accent); }
   .policy-head { display: flex; align-items: center; gap: 0.6rem; padding: 0.6rem 0.75rem; flex-wrap: wrap; }
@@ -1054,12 +1054,12 @@
   .status-pill.s-reverted { background: var(--error-bg); }
   .status-pill.s-none { background: var(--line); }
 
-  .wrap { max-width: 980px; margin: 2rem auto 4rem; padding: 0 1.5rem; color: var(--text-primary); font-family: var(--font-body); }
+  .wrap { max-width: var(--page-max); margin: 2rem auto 4rem; padding: 0 1.5rem; color: var(--text-primary); font-family: var(--font-body); }
   .wrap.embedded { max-width: none; margin: 0; padding: 0; }
   .page-hdr { display: flex; justify-content: space-between; align-items: flex-end; gap: 1.5rem; margin-bottom: 1.75rem; padding-bottom: 1rem; border-bottom: 2px solid var(--text-primary); }
   .kicker { font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: 0.18em; color: var(--accent); margin-bottom: 0.35rem; }
   .page-hdr h1 { margin: 0; font-family: var(--font-display); font-size: 2.2rem; font-weight: 900; line-height: 1.05; }
-  .sub { margin: 0.6rem 0 0; font-size: 0.95rem; line-height: 1.5; color: var(--text-secondary); max-width: 64ch; }
+  .sub { margin: 0.6rem 0 0; font-size: 0.95rem; line-height: 1.5; color: var(--text-secondary); }
   .sub strong { color: var(--text-primary); font-weight: 700; }
   .hdr-links { display: flex; flex-direction: column; gap: 0.4rem; align-items: flex-end; flex-shrink: 0; }
   .back-link { font-family: var(--font-mono); font-size: var(--fs-label); text-transform: uppercase; letter-spacing: 0.12em; color: var(--accent); text-decoration: none; white-space: nowrap; }

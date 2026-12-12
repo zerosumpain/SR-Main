@@ -105,7 +105,7 @@
   .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 18px 24px; }
   .stats.one { grid-template-columns: minmax(0, 1fr); margin-top: 28px; max-width: 360px; }
   .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(24px, 4vw, 64px); align-items: start; }
-  .aside { margin: 0 0 20px; font-size: var(--fs-body); line-height: 1.6; color: var(--fg-2); max-width: 62ch; }
+  .aside { margin: 0 0 20px; font-size: var(--fs-body); line-height: 1.6; color: var(--fg-2); }
   .waits { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; background: var(--rule); border: 1px solid var(--rule); }
   .waits li { display: flex; align-items: center; gap: 14px; padding: 16px 18px; background: var(--ground); font-size: var(--fs-body); color: var(--fg); }
   .lock { flex: none; width: 14px; height: 12px; border: 2px solid var(--you); border-radius: 0; position: relative; margin-top: 6px; }

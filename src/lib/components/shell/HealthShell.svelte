@@ -448,7 +448,7 @@
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--accent-on-dark);
-    max-width: 100ch;
+
     margin: 0 0 18px;
   }
   .hs-foot-strip {

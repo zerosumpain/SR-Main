@@ -305,7 +305,7 @@
   @media (max-width: 700px) { .ruling { grid-template-columns: minmax(0, 1fr); } }
   .further {
     margin-top: 40px;
-    max-width: 78ch;
+
   }
   .further-h {
     margin: 0 0 8px;

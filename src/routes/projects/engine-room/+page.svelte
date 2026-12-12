@@ -152,7 +152,7 @@
   .ln { display: block; overflow: hidden; padding-bottom: 0.03em; }
   .ln > span { display: inline-block; }
   .h-title em { font-style: normal; color: var(--tone-text); }
-  .h-lede { font-size: clamp(16px, 1.35vw, 19px); line-height: 1.6; color: var(--fg-2); max-width: 54ch; margin: 0 0 28px; }
+  .h-lede { font-size: clamp(16px, 1.35vw, 19px); line-height: 1.6; color: var(--fg-2); margin: 0 0 28px; }
   .h-cta { display: flex; gap: 10px; flex-wrap: wrap; }
   .btn { display: inline-flex; align-items: center; gap: 8px; font-family: var(--font-mono); font-size: var(--fs-label); letter-spacing: 0.06em;
     text-transform: uppercase; padding: 13px 20px; border-radius: 0; text-decoration: none; cursor: pointer;
@@ -184,7 +184,6 @@
   /* section heads */
   .s-head { margin-bottom: clamp(28px, 4vw, 56px); max-width: 900px; }
   .s-title { font-size: clamp(34px, 4.6vw, 72px); margin-bottom: 22px; }
-  .s-lede { max-width: 52ch; }
 
   /* doors */
   .doors { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; background: var(--rule); border: 1px solid var(--rule); }

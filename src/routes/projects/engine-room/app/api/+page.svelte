@@ -159,8 +159,8 @@
 <PageFoot />
 
 <style>
-  .door-wrap { max-width: 860px; margin: 8px auto 0; }
-  .say { margin: 18px 0 0; font-size: var(--fs-body); line-height: 1.6; color: var(--fg-2); max-width: 70ch; }
+  .door-wrap { max-width: var(--page-max); margin: 8px auto 0; }
+  .say { margin: 18px 0 0; font-size: var(--fs-body); line-height: 1.6; color: var(--fg-2); }
   .say b { color: var(--fg); }
 
   .pair { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: clamp(28px, 5vw, 80px); align-items: start; }

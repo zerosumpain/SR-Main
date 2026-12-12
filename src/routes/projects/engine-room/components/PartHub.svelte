@@ -70,7 +70,6 @@
   .hero.has-art { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); }
   .hero :global(.mh) { margin-bottom: 28px; }
   .art { grid-row: span 2; align-self: center; min-width: 0; }
-  .lede { max-width: 58ch; }
   @media (max-width: 900px) {
     .hero.has-art { grid-template-columns: minmax(0, 1fr); }
     .art { grid-row: auto; order: 3; margin-top: 28px; }

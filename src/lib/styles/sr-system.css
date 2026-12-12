@@ -99,7 +99,7 @@
   font-size: var(--fs-body-sm);
   line-height: 1.6;
   color: var(--text-secondary);
-  max-width: 90ch;
+
   text-wrap: pretty;
   margin: 0 0 20px;
 }
@@ -109,7 +109,7 @@
   line-height: var(--lh-note);
   letter-spacing: 0.05em;
   color: var(--text-muted);
-  max-width: 96ch;
+
   margin: 12px 0 0;
 }
 :is(.sr-page, .sr-portal) .note.warn {
@@ -729,7 +729,7 @@
   font-size: var(--fs-nav);
   line-height: 1.6;
   color: var(--text-secondary);
-  max-width: 92ch;
+
   text-wrap: pretty;
   margin: 0 0 8px;
 }
@@ -757,7 +757,7 @@
   line-height: 1.55;
   color: var(--text-secondary);
   margin: 0;
-  max-width: 60ch;
+
 }
 
 /* Read-only pills and tags on an ink band: on-ink hairline and text, never the
@@ -781,4 +781,13 @@
   --warn-on-dark: color-mix(in srgb, var(--warn) 65%, var(--chrome-ink));
   --scrim: color-mix(in srgb, var(--chrome-bg) 45%, transparent);
   --font-serif: var(--fs-serif);
+}
+
+/* The theme toggle is the frame's only addition to the shared site bar
+   (SiteHeader is byte-shared, so the fit is made here). On a phone its cell
+   gives back padding so the bar's last cell still fits at 390px. */
+@media (max-width: 560px) {
+  .sr-frame .hdr-right:has(.sr-theme) {
+    padding: 0 6px;
+  }
 }

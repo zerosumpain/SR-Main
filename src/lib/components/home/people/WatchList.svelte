@@ -72,6 +72,6 @@
   .wl-quiet {
     color: var(--text-muted);
     font-size: var(--fs-body-sm);
-    max-width: 60ch;
+
   }
 </style>

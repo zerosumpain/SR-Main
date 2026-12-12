@@ -471,7 +471,7 @@
   }
   .empty-s {
     margin: 0 auto;
-    max-width: 56ch;
+
     color: var(--text-secondary);
     line-height: 1.55;
   }

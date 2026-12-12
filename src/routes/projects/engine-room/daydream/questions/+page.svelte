@@ -165,7 +165,7 @@
   .stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 24px; }
   @media (max-width: 860px) { .rhythm { grid-template-columns: minmax(0, 1fr); } }
 
-  .aside { margin: 18px 0 0; font-size: var(--fs-body); line-height: 1.6; color: var(--fg-2); max-width: 60ch; }
+  .aside { margin: 18px 0 0; font-size: var(--fs-body); line-height: 1.6; color: var(--fg-2); }
   .card { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; background: var(--rule); border: 1px solid var(--rule); }
   .card li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: baseline; padding: 14px 18px; background: var(--lift, transparent); font-size: var(--fs-body); line-height: 1.5; color: var(--fg); }
   .c-n { font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--tone-text); }

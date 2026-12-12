@@ -70,7 +70,7 @@
     line-height: 1.05; margin: 0; color: var(--fg); letter-spacing: -0.005em; }
   .i-ctl { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-left: auto; }
 
-  .i-read { margin: 10px 0 0; font-size: var(--fs-label); line-height: 1.55; color: var(--fg-3); max-width: 80ch; }
+  .i-read { margin: 10px 0 0; font-size: var(--fs-label); line-height: 1.55; color: var(--fg-3); }
 
   .i-body { margin-top: 18px; min-width: 0; }
   .i-body.flush { margin-left: calc(-1 * clamp(18px, 2vw, 28px)); margin-right: calc(-1 * clamp(18px, 2vw, 28px)); }

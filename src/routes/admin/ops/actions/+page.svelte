@@ -152,7 +152,7 @@
     overflow: hidden;
   }
   .known { display: block; height: 100%; background: var(--success); }
-  .line { margin: 0; font-size: 0.84rem; line-height: 1.6; color: var(--text-muted); max-width: 72ch; }
+  .line { margin: 0; font-size: 0.84rem; line-height: 1.6; color: var(--text-muted); }
   .line strong { color: var(--text); }
 
   .what { display: flex; flex-direction: column; gap: 0.15rem; min-width: 18rem; }

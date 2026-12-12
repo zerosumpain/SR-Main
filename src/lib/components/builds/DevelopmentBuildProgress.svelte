@@ -199,7 +199,7 @@
     font-size: var(--fs-nav);
     line-height: 1.55;
     color: var(--text-secondary);
-    max-width: 80ch;
+
     text-wrap: pretty;
     margin: 0 0 10px;
   }

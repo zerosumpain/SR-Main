@@ -299,7 +299,7 @@
     margin: 12px 0 0;
     font-size: var(--fs-body);
     line-height: 1.55;
-    max-width: 72ch;
+
   }
   .so-lede.warn {
     color: var(--warn);

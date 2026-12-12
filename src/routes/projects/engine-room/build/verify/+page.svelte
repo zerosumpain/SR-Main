@@ -88,7 +88,7 @@
   .detail { margin-top: 26px; padding: 20px 22px; border-left: 4px solid var(--tone); background: var(--wash); }
   .detail.bad { border-left-color: var(--fail); }
   .detail b { font-family: var(--font-display); font-weight: var(--font-display-weight); text-transform: uppercase; font-size: clamp(22px, 2.2vw, 30px); color: var(--fg); }
-  .detail p { margin: 8px 0 0; font-size: var(--fs-body); line-height: 1.6; color: var(--fg-2); max-width: 72ch; }
+  .detail p { margin: 8px 0 0; font-size: var(--fs-body); line-height: 1.6; color: var(--fg-2); }
   .detail .st { font-family: var(--font-mono); font-size: var(--fs-label); color: var(--tone-text); }
   .detail.bad .st { color: var(--fail); }
 
@@ -102,7 +102,6 @@
   .gates span { font-size: var(--fs-label); color: var(--fg-2); }
 
   .hands { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: clamp(24px, 4vw, 64px); align-items: center; }
-  .rev { max-width: 60ch; }
   .door { width: 100%; max-width: 420px; height: auto; justify-self: center; overflow: visible; }
   .folder { fill: var(--er-paper-hi); stroke: var(--fg); stroke-width: 3; }
   .tab { fill: none; stroke: var(--fg); stroke-width: 3; }

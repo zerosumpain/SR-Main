@@ -124,7 +124,7 @@
   .activity-head { padding-bottom: 28px; border-bottom: 2px solid var(--line-title); }
   .eyebrow, .section-code { margin: 0 0 8px; font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
   .title-row { display: flex; align-items: end; justify-content: space-between; gap: 24px; }
-  .title-row p { max-width: 680px; margin: 14px 0 0; color: var(--text-muted); font-size: var(--fs-body); }
+  .title-row p { margin: 14px 0 0; color: var(--text-muted); font-size: var(--fs-body); }
   .title-row a { color: var(--accent); font-family: var(--font-mono); font-size: var(--fs-label); text-decoration: none; white-space: nowrap; }
   .filters { display: grid; gap: 10px; padding: 18px 0; border-bottom: 1px solid var(--line-strong); }
   .filters div { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }

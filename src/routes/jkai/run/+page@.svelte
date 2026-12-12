@@ -409,7 +409,7 @@
     font-family: var(--font-body);
     font-size: 0.9rem;
     color: var(--text-secondary);
-    max-width: 46ch;
+
   }
 
   .rn-frame {

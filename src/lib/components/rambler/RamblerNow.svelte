@@ -72,6 +72,6 @@
     line-height: 1.6;
     color: var(--text-secondary);
     margin: 0 0 1.25rem;
-    max-width: 44rem;
+
   }
 </style>

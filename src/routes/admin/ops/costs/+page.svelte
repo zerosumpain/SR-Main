@@ -740,7 +740,7 @@
   .sec-lede {
     font-size: var(--fs-body-sm);
     color: var(--text-muted);
-    max-width: 62ch;
+
     margin: 0 0 0.9rem;
   }
   .notes {
@@ -826,7 +826,7 @@
   /* 36ch, not 42: the Apply column costs the row ~5rem and at 42ch the table
      outgrew its own scroller, putting the button the column exists for just
      past the right edge. */
-  .rationale { font-size: var(--fs-body-sm); color: var(--text-muted); max-width: 36ch; }
+  .rationale { font-size: var(--fs-body-sm); color: var(--text-muted); }
 
   .routes tr.idle td { color: var(--text-ghost); }
   .routes tr.idle code { opacity: 0.7; }
@@ -846,7 +846,7 @@
     font-size: var(--fs-body-sm);
     color: var(--text-muted);
   }
-  tr.detail p { margin: 0 0 0.4rem; max-width: 76ch; }
+  tr.detail p { margin: 0 0 0.4rem; }
   tr.detail p:last-child { margin-bottom: 0; }
   .reason strong { color: var(--text-secondary); }
   /* The detail row styling is built for prose; the picker is a control strip,
@@ -918,7 +918,7 @@
     letter-spacing: 0.02em;
     margin-bottom: 0.25rem;
   }
-  .signal p { margin: 0; font-size: var(--fs-body-sm); color: var(--text-muted); max-width: 72ch; }
+  .signal p { margin: 0; font-size: var(--fs-body-sm); color: var(--text-muted); }
 
   code {
     font-family: var(--font-mono);

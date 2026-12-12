@@ -232,7 +232,7 @@
   .sources-head { padding-bottom: 28px; border-bottom: 2px solid var(--line-title); }
   .eyebrow, .section-code { margin: 0 0 8px; font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
   .title-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
-  .lede { max-width: 720px; margin: 14px 0 0; font-size: var(--fs-body); line-height: 1.55; color: var(--text-muted); }
+  .lede { margin: 14px 0 0; font-size: var(--fs-body); line-height: 1.55; color: var(--text-muted); }
   .audit-link, .section-head a { color: var(--accent); font-family: var(--font-mono); font-size: var(--fs-label); text-decoration: none; white-space: nowrap; }
   .audit-link:hover, .section-head a:hover { text-decoration: underline; text-underline-offset: 3px; }
   .fabric-state { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: start; margin: 22px 0 0; padding: 14px; border: 1px solid var(--line-strong); background: color-mix(in srgb, var(--accent) 7%, transparent); }

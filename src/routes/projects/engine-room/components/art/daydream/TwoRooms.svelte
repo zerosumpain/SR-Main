@@ -101,7 +101,7 @@
   @keyframes pulse { 50% { transform: scale(1.35); opacity: 0.7; } }
 
   .here { display: none; }
-  .say { margin: 22px 0 0; font-size: clamp(16px, 1.3vw, 18px); line-height: 1.55; color: var(--fg); max-width: 60ch; }
+  .say { margin: 22px 0 0; font-size: clamp(16px, 1.3vw, 18px); line-height: 1.55; color: var(--fg); }
 
   @media (max-width: 680px) {
     .rooms { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 40px auto; }

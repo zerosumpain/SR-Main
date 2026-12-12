@@ -115,9 +115,9 @@
 </section>
 
 <style>
-  .wrap { max-width: 900px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+  .wrap { max-width: var(--page-max); margin: 0 auto; padding: 2rem 1.5rem 4rem; }
   h1 { font-family: var(--font-display); font-size: var(--fs-display-sm); margin: 0 0 0.4rem; }
-  .lede { color: var(--text-secondary); margin: 0 0 1.25rem; max-width: 66ch; }
+  .lede { color: var(--text-secondary); margin: 0 0 1.25rem; }
   .tabs { display: flex; gap: 0.75rem; align-items: center; margin-bottom: 1.25rem; flex-wrap: wrap; }
   .tabs a { font-family: var(--font-mono); font-size: 0.8rem; color: var(--text-secondary);
             border-bottom: 2px solid transparent; padding-bottom: 2px; }

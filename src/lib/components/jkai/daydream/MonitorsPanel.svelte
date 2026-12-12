@@ -144,7 +144,7 @@
 </main>
 
 <style>
-  .mo { max-width: 820px; margin: 0 auto; padding: 32px 20px 80px; color: var(--text-primary); }
+  .mo { max-width: var(--page-max); margin: 0 auto; padding: 32px 20px 80px; color: var(--text-primary); }
   .mo.embedded { max-width: none; padding: 0; }
   .mo-hdr { border-bottom: 2px solid var(--line-strong); padding-bottom: 16px; margin-bottom: 20px; }
   .mo-kicker { font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: 0.16em; color: var(--text-muted); }

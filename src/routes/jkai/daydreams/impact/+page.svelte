@@ -377,7 +377,7 @@
   .defs dd {
     margin: 0;
     line-height: 1.55;
-    max-width: 72ch;
+
     color: var(--text-secondary);
   }
   @media (max-width: 720px) {

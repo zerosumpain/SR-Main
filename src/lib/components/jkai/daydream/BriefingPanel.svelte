@@ -489,7 +489,7 @@
      accordion — went with the markup it styled; the day page holds that detail
      now. What is left below is the command bar and the source-configuration
      view, which is unchanged. */
-  .briefing { max-width: 1120px; margin: 0 auto; padding: 24px 20px 80px; color: var(--text-primary); }
+  .briefing { max-width: var(--page-max); margin: 0 auto; padding: 24px 20px 80px; color: var(--text-primary); }
   .briefing.embedded { max-width: none; padding: 0; }
   .eyebrow { display: block; font-family: var(--font-mono); font-size: var(--fs-label-xs); line-height: 1.35; text-transform: uppercase; letter-spacing: 0.14em; color: var(--text-muted); }
   .command-bar { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 14px 0; margin-bottom: clamp(22px, 3vw, 38px); border-top: 1px solid var(--line-strong); border-bottom: 1px solid var(--line-strong); }
@@ -511,18 +511,17 @@
   .briefing-view { display: flex; flex-direction: column; gap: clamp(20px, 3vw, 32px); }
   /* A measure for the composed summary: without it the markdown is the widest
      descendant of the jkai shell's horizontal scroll container. */
-  .sent { max-width: 78ch; }
   .sent-heading { margin-top: clamp(20px, 2.5vw, 32px); }
   /* The WhatsApp block as the phone received it. It MUST wrap — an unwrapped
      `pre` stretches the whole room inside that same scroll container. */
-  .sent-block { font-family: var(--font-mono); font-size: var(--fs-label-xs); line-height: 1.7; color: var(--text-primary); background: var(--surface-card); border: 1px solid var(--card-border); border-left: 3px solid var(--accent); padding: 14px 16px; margin: 0; max-width: 78ch; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .sent-block { font-family: var(--font-mono); font-size: var(--fs-label-xs); line-height: 1.7; color: var(--text-primary); background: var(--surface-card); border: 1px solid var(--card-border); border-left: 3px solid var(--accent); padding: 14px 16px; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
   .strip { display: flex; flex-wrap: wrap; gap: 6px; }
 
   /* ——— the source-configuration view (unchanged) ——— */
   .profile-view { display: flex; flex-direction: column; gap: clamp(24px, 3.5vw, 40px); padding: clamp(20px, 3.5vw, 38px); border: 1px solid var(--line-strong); background: color-mix(in srgb, var(--surface-elevated) 55%, transparent); }
   .profile-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 30px; padding-bottom: 24px; border-bottom: 1px solid var(--line-strong); }
   .profile-head h2 { margin: 7px 0 10px; font-family: var(--font-display); font-size: clamp(30px, 4vw, 52px); line-height: 0.98; text-transform: uppercase; }
-  .profile-head p { max-width: 68ch; margin: 0; color: var(--text-muted); line-height: 1.5; }
+  .profile-head p { margin: 0; color: var(--text-muted); line-height: 1.5; }
   .master-switch { display: flex; align-items: center; gap: 10px; min-width: 180px; padding: 11px 13px; border: 1px solid var(--line-strong); cursor: pointer; }
   .master-switch input, .source-toggle input, .required-toggle input { width: auto; accent-color: var(--accent); }
   .master-switch span { display: flex; flex-direction: column; gap: 2px; color: var(--text-muted); font-family: var(--font-mono); font-size: var(--fs-label-xs); }

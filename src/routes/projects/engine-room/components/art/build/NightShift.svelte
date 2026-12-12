@@ -103,7 +103,7 @@
   .phases button.on { border-color: var(--tone-text); color: var(--fg); background: var(--wash); }
   .phases button.skip { text-decoration: line-through; opacity: 0.6; }
   .p-n { color: var(--tone-text); }
-  .text { margin: 16px 0 0; font-size: var(--fs-body); line-height: 1.6; color: var(--fg-2); min-height: 3.2em; max-width: 70ch; }
+  .text { margin: 16px 0 0; font-size: var(--fs-body); line-height: 1.6; color: var(--fg-2); min-height: 3.2em; }
   .text b { color: var(--tone-text); text-transform: capitalize; margin-right: 6px; }
   @media (max-width: 720px) { .phases { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 </style>

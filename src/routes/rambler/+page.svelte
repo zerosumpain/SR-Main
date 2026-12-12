@@ -190,7 +190,7 @@
   }
   .rb-lede {
     font-size: var(--fs-body);
-    max-width: 44rem;
+
     margin: 0;
   }
   .rb > p,
@@ -199,7 +199,7 @@
     font-size: 1.0625rem;
     line-height: 1.65;
     color: var(--text-secondary);
-    max-width: 44rem;
+
     margin: 0;
   }
   ul {
@@ -220,6 +220,6 @@
     font-size: var(--fs-body-sm);
     line-height: 1.5;
     color: var(--text-secondary);
-    max-width: 52rem;
+
   }
 </style>

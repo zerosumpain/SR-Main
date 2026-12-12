@@ -245,10 +245,10 @@
   /* In the ink title band: on-ink alphas and the on-dark accent, never paper tokens. */
   .article-meta { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 0; font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--on-ink-70); }
   .article-meta a { color: var(--accent-on-dark); }
-  .article-summary { display: grid; grid-template-columns: 150px minmax(0, 700px); gap: clamp(26px, 4vw, 58px); max-width: 1120px; margin: 0 auto; border-top: 0; padding: 24px 0; border-bottom: 1px solid var(--line-strong); }
+  .article-summary { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: clamp(26px, 4vw, 58px); max-width: 1120px; margin: 0 auto; border-top: 0; padding: 24px 0; border-bottom: 1px solid var(--line-strong); }
   .article-summary .rail-label { margin: 4px 0 0; }
   .article-summary > p:last-child { margin: 0; font-family: var(--font-read); font-size: var(--fs-body-lg); font-weight: 600; line-height: 1.55; color: var(--text-secondary); text-wrap: balance; }
-  .reader-grid { display: grid; grid-template-columns: 150px minmax(0, 700px) minmax(260px, 320px); gap: clamp(26px, 4vw, 58px); max-width: 1120px; margin: 0 auto; padding-top: 36px; align-items: start; }
+  .reader-grid { display: grid; grid-template-columns: 150px minmax(0, 1fr) minmax(260px, 320px); gap: clamp(26px, 4vw, 58px); max-width: 1120px; margin: 0 auto; padding-top: 36px; align-items: start; }
   /* A literal, not `calc(var(--site-nav-height) + 24px)`. The header these rails
      have to clear is HealthShell's `.hs-head`, which is ~45px of padded content
      and has no fixed height — `--site-nav-height` describes a different bar that

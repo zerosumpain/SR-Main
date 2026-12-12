@@ -124,7 +124,7 @@
   /* The newest post: a band, not a card (decision 6) — a hairline down its
      left in the accent, because it is the one entry that is "now". */
   .latest {
-    max-width: 72ch;
+
     padding-left: 20px;
     border-left: 2px solid var(--accent);
   }

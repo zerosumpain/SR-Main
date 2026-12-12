@@ -470,7 +470,7 @@
     line-height: 1.55;
     color: var(--text-secondary);
     margin: 0;
-    max-width: 78ch;
+
   }
   .prov {
     display: flex;
@@ -540,7 +540,7 @@
     line-height: 1.55;
     color: var(--text-muted);
     margin: 0;
-    max-width: 78ch;
+
     overflow-wrap: anywhere;
   }
 

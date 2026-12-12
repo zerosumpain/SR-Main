@@ -127,7 +127,7 @@
   .bc-lane-value { font-weight: 600; margin: 0; color: var(--accent-ink); }
   .bc-lane-value.off { color: var(--error); }
   .bc-reason,
-  .bc-text { color: var(--text-secondary); margin: 4px 0 10px; max-width: 82ch; overflow-wrap: anywhere; }
+  .bc-text { color: var(--text-secondary); margin: 4px 0 10px; overflow-wrap: anywhere; }
   .bc-elsewhere { border-top: 1px solid var(--line-strong); padding-top: 12px; margin-top: 4px; }
   .bc-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 12px; }
   .bc-run,

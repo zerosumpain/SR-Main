@@ -47,9 +47,11 @@
   ] as const;
 
   const MEASURES = [
+    // Decision 11 (text fills its column): the default is the full page
+    // width. Narrow and Medium keep a reading measure for whoever wants one.
     { key: 'narrow', label: 'Narrow' },
-    { key: 'default', label: 'Default' },
-    { key: 'wide', label: 'Wide' },
+    { key: 'wide', label: 'Medium' },
+    { key: 'default', label: 'Full' },
   ] as const;
 
   const THEMES: { key: Theme; label: string }[] = [

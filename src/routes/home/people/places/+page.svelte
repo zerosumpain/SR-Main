@@ -239,7 +239,7 @@
   .editor-panel:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
   .editor-panel header { padding-bottom: .8rem; margin-bottom: 1rem; border-bottom: 2px solid var(--text-primary); }
   .editor-panel h2 { margin-top: .4rem; overflow-wrap: anywhere; }
-  .empty, .footnote { line-height: 1.65; color: var(--text-muted); padding: 1.2rem 1rem; } .footnote { font-size: var(--fs-label); max-width: 110ch; padding-inline: 0; }
+  .empty, .footnote { line-height: 1.65; color: var(--text-muted); padding: 1.2rem 1rem; } .footnote { font-size: var(--fs-label); padding-inline: 0; }
   .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 1rem; margin: 1rem 0; }
   .add-form > button:not(.back) { margin-right: .6rem; } .error, .message { padding: 1rem; margin: 0 0 1rem; background: var(--surface-rail); border-left: 3px solid var(--accent); }
   .ledger .message { margin: 1rem; }

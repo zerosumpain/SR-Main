@@ -28,7 +28,7 @@
 
 <style>
   .legal-body {
-    max-width: 68ch;
+
     font-family: var(--font-body);
     font-size: var(--fs-body);
     line-height: 1.65;

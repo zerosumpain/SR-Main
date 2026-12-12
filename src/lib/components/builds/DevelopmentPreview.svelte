@@ -74,7 +74,7 @@
   .preview-status { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 20px 22px; border-left: 3px solid var(--accent); background: var(--surface-sunken); }
   .eyebrow { font: var(--fs-label-xs) var(--font-mono); letter-spacing: .13em; text-transform: uppercase; color: var(--accent-ink); margin: 0 0 8px; }
   h2, h3 { font-family: var(--font-display); font-size: var(--fs-body-lg); line-height: 1.2; margin: 0 0 8px; }
-  p { font-size: var(--fs-nav); line-height: 1.5; margin: 8px 0 0; max-width: 82ch; }
+  p { font-size: var(--fs-nav); line-height: 1.5; margin: 8px 0 0; }
   button, a { font-size: var(--fs-label); }
   button { min-height: 40px; padding: 9px 13px; background: transparent; border: 1px solid var(--line-strong); color: var(--text-primary); cursor: pointer; }
   button:hover:not(:disabled) { border-color: var(--accent); }

@@ -213,7 +213,7 @@
   .er :global(:focus-visible) { outline: 2px solid var(--you); outline-offset: 2px; }
 
   /* Kept for any page still on the old helpers. */
-  .er :global(.pe-route) { padding: 26px var(--er-gutter) 8px; max-width: 1180px; margin: 0 auto; }
+  .er :global(.pe-route) { padding: 26px var(--er-gutter) 8px; max-width: var(--page-max); margin: 0 auto; }
   .er :global(.pe-prose) { font-size: var(--fs-body-sm); line-height: 1.62; color: var(--fg-2); }
 
   /* ───────────────────────── chrome ───────────────────────── */
@@ -230,7 +230,7 @@
   .foot-in { max-width: var(--er-measure); margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1fr); gap: 28px 44px; }
   .foot-mark { width: 40px; height: 40px; color: var(--er-orange-ink); }
   .foot-title { font-family: var(--font-display); font-weight: var(--font-display-weight); text-transform: uppercase; font-size: 26px; line-height: 1; margin: 10px 0 8px; color: var(--fg); }
-  .foot-sub { margin: 0; font-size: var(--fs-body-sm); line-height: 1.55; color: var(--fg-3); max-width: 38ch; }
+  .foot-sub { margin: 0; font-size: var(--fs-body-sm); line-height: 1.55; color: var(--fg-3); }
   .foot-h { font-family: var(--font-mono); font-weight: 500; font-size: var(--fs-label-xs); letter-spacing: 0.16em; text-transform: uppercase; color: var(--er-orange-ink); margin: 6px 0 10px; }
   .foot-col p { margin: 0; font-size: var(--fs-label); line-height: 1.6; color: var(--fg-2); }
   .foot-base { grid-template-columns: minmax(0, 1fr); margin-top: 34px; padding-top: 18px; border-top: 1px solid var(--rule); gap: 10px; }

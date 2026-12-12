@@ -457,7 +457,7 @@
     line-height: 1.55;
     color: var(--text-secondary);
     margin: 14px 0 8px;
-    max-width: 92ch;
+
   }
   .verdict.t-urgent {
     color: var(--error);

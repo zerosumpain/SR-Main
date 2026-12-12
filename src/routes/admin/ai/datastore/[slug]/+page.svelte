@@ -650,7 +650,7 @@
 </PageWrap>
 
 <style>
-  .coll-desc { margin: -0.75rem 0 1.25rem; font-size: 0.9rem; color: var(--text-secondary); max-width: 70ch; }
+  .coll-desc { margin: -0.75rem 0 1.25rem; font-size: 0.9rem; color: var(--text-secondary); }
   .result-bad { font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--error); }
   .saved-flag {
     font-family: var(--font-mono);

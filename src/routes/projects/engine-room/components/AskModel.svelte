@@ -158,8 +158,8 @@
   .am { display: flex; flex-direction: column; min-height: 0; height: 100%; }
   .am-scroll { flex: 1; overflow-y: auto; min-height: 0; padding: 2px 2px 8px; display: flex; flex-direction: column; gap: 12px; }
   .am-intro { padding: 4px 2px; }
-  .am-lede { margin: 0 0 8px; font-size: var(--fs-label); line-height: 1.55; color: var(--text-secondary); max-width: 62ch; }
-  .am-meta { margin: 0 0 12px; font-size: var(--fs-label-xs); line-height: 1.5; color: var(--text-muted); max-width: 62ch;
+  .am-lede { margin: 0 0 8px; font-size: var(--fs-label); line-height: 1.55; color: var(--text-secondary); }
+  .am-meta { margin: 0 0 12px; font-size: var(--fs-label-xs); line-height: 1.5; color: var(--text-muted);
     padding: 7px 10px; border-left: 2px solid var(--accent-ink); background: var(--accent-ink-tint-12);
     border-radius: 0; }
   .am-suggest { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }

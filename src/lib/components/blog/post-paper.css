@@ -844,3 +844,47 @@ html[data-reading-theme='night'] .pp-sheet,
 @page {
   margin: 18mm 20mm;
 }
+
+/* ======================================================= full column (D11) */
+
+/* The reader's default column is the page: the main column takes the room
+   the measure used to leave empty, up to the site's wide page. Narrow and
+   Medium (the reader's choice) keep the measure above. */
+.pp-sheet.pp-fill {
+  grid-template-columns:
+    [bleed-start] var(--gut)
+    [rail-start] var(--rail-col)
+    [rail-end] var(--rule-gap)
+    [main-start wide-start] minmax(0, 1fr)
+    [main-end] var(--col-gap)
+    [note-start] minmax(0, var(--note-col))
+    [note-end wide-end] var(--gut)
+    [bleed-end];
+  max-width: var(--page-max-wide);
+}
+@media (max-width: 1180px) {
+  .pp-sheet.pp-fill {
+    grid-template-columns:
+      [bleed-start] var(--gut)
+      [rail-start] var(--rail-col)
+      [rail-end] var(--rule-gap)
+      [main-start wide-start note-start] minmax(0, 1fr)
+      [main-end wide-end note-end] var(--gut)
+      [bleed-end];
+    max-width: none;
+  }
+}
+@media (max-width: 760px) {
+  .pp-sheet.pp-fill {
+    grid-template-columns:
+      [bleed-start] 0px
+      [rail-start] var(--rail-col)
+      [rail-end] var(--rule-gap)
+      [main-start wide-start note-start] minmax(0, 1fr)
+      [main-end wide-end note-end] 20px
+      [bleed-end];
+  }
+}
+.pp-sheet.pp-fill .pp-lede {
+  max-width: none;
+}

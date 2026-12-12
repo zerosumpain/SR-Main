@@ -487,7 +487,7 @@
   .found p {
     margin: 0 0 8px;
     line-height: 1.6;
-    max-width: 78ch;
+
     overflow-wrap: anywhere;
   }
   .found.clamped p {
@@ -520,7 +520,7 @@
     padding: 10px 14px;
     background: var(--accent-ink-tint-06);
     border-left: 3px solid var(--accent-ink);
-    max-width: 78ch;
+
   }
   .next-k,
   .decide-k,

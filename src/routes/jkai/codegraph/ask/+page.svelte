@@ -48,9 +48,9 @@
 </section>
 
 <style>
-  .wrap { max-width: 900px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+  .wrap { max-width: var(--page-max); margin: 0 auto; padding: 2rem 1.5rem 4rem; }
   h1 { font-family: var(--font-display); font-size: var(--fs-display-sm); margin: 0 0 0.4rem; }
-  .lede { color: var(--text-secondary); margin: 0 0 1.5rem; max-width: 62ch; }
+  .lede { color: var(--text-secondary); margin: 0 0 1.5rem; }
   form { display: flex; gap: 0.5rem; margin-bottom: 1rem; }
   input { flex: 1; min-width: 0; font-family: var(--font-mono); font-size: 16px; padding: 0.6rem 0.7rem;
           border: 1px solid var(--card-border); background: var(--card-bg); color: var(--text-primary); }

@@ -464,7 +464,7 @@
   }
   .lede {
     color: var(--text-secondary);
-    max-width: 74ch;
+
     margin: 0 0 1.25rem;
     font-size: var(--fs-body-sm);
   }

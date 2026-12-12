@@ -79,7 +79,6 @@
 </PageWrap>
 
 <style>
-  .wa { max-width: 40rem; }
   .status { display: flex; align-items: center; gap: 0.5rem; margin: 0; font-family: var(--font-mono); font-size: var(--fs-label); }
   .dot { width: 0.6rem; height: 0.6rem; border-radius: 50%; background: var(--text-ghost); flex: none; }
   .dot.ok { background: var(--success); }

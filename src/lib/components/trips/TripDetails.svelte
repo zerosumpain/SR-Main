@@ -774,7 +774,7 @@
 
   .guide {
     margin-top: 10px;
-    max-width: 72ch;
+
   }
   .guide ul {
     padding-left: 18px;

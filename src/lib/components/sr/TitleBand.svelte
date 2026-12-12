@@ -70,7 +70,7 @@
     color: var(--chrome-ink);
   }
   .tb-strap {
-    max-width: 64ch;
+
     margin: 14px 0 0;
     font-size: var(--fs-body-sm);
     line-height: var(--lh-strap);

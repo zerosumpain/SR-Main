@@ -605,7 +605,7 @@
   .dv-form { display: grid; gap: 18px; }
   .dv-options { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; align-items: start; }
   .dv-submit { display: flex; align-items: center; justify-content: space-between; gap: 18px; }
-  .dv-submit p { margin: 0; font-size: var(--fs-nav); color: var(--on-ink-80); max-width: 42ch; }
+  .dv-submit p { margin: 0; font-size: var(--fs-nav); color: var(--on-ink-80); }
   .dv-journey { border-left: 1px solid var(--on-ink-16); padding-left: clamp(20px, 3vw, 40px); }
   .dv-journey ol { list-style: none; padding: 0; margin: 18px 0 0; display: grid; gap: 20px; }
   .dv-journey li { display: flex; gap: 14px; }
@@ -735,7 +735,7 @@
     line-height: 1.55;
     color: var(--text-secondary);
     margin: 20px 0 0;
-    max-width: 88ch;
+
   }
 
   /* ——— the portfolio and the archive share the ledger ——— */

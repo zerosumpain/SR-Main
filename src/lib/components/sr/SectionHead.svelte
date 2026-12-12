@@ -19,7 +19,7 @@
     strap?: string | null;
     /** On an ink band: the kicker goes accent-on-dark and the strap cream. */
     dark?: boolean;
-    /** Measure of the standfirst. */
+    /** Ignored since decision 11 (text fills its column); kept so callers still compile. */
     strapCh?: number;
     /** h2 unless the page needs another level. */
     level?: 2 | 3;
@@ -27,10 +27,10 @@
     aside?: Snippet;
   }
 
-  let { kicker, title, strap = null, dark = false, strapCh = 40, level = 2, id, aside = undefined }: Props = $props();
+  let { kicker, title, strap = null, dark = false, level = 2, id, aside = undefined }: Props = $props();
 </script>
 
-<div class="sh" class:dark>
+<div class="sh" class:dark class:split={!!(strap || aside)}>
   <div class="sh-left">
     <p class="sh-kicker">{kicker}</p>
     <svelte:element this={level === 3 ? 'h3' : 'h2'} class="sh-title" {id}>
@@ -38,7 +38,7 @@
     </svelte:element>
   </div>
   {#if strap || aside}
-    <div class="sh-right" style="max-width: {strapCh}ch">
+    <div class="sh-right">
       {#if strap}<p class="sh-strap">{strap}</p>{/if}
       {#if aside}<div class="sh-aside">{@render aside()}</div>{/if}
     </div>
@@ -46,13 +46,23 @@
 </div>
 
 <style>
+  /* Decision 11: text fills its column. The head is two columns (title,
+     then strap) and the strap fills its column; to shorten a line, narrow the
+     column, never cap the text. One column under 900px. */
   .sh {
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
     align-items: end;
-    justify-content: space-between;
-    gap: 28px;
-    flex-wrap: wrap;
+    gap: 18px clamp(28px, 4vw, 64px);
     margin-bottom: var(--head-gap);
+  }
+  .sh.split {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  @media (max-width: 900px) {
+    .sh.split {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
   .sh-left {
     min-width: 0;

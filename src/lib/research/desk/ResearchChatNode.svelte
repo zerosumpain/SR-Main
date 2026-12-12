@@ -260,7 +260,7 @@
     font-size: var(--fs-label);
     line-height: 1.5;
     color: var(--text-muted);
-    max-width: 56ch;
+
   }
   .rc-suggest { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
   .sg {

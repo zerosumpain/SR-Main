@@ -151,12 +151,12 @@
   .rounds span { aspect-ratio: 1; display: grid; place-items: center; border: 2px solid var(--rule-strong); font-family: var(--font-mono);
     font-size: var(--fs-label); color: var(--fg-3); }
   .rounds span.def { background: var(--tone); border-color: var(--tone); color: var(--bg); }
-  .r-key { margin: 14px 0 30px; font-size: var(--fs-body-sm); color: var(--fg-2); max-width: 70ch; }
+  .r-key { margin: 14px 0 30px; font-size: var(--fs-body-sm); color: var(--fg-2); }
   .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 18px 24px; }
   .stats.two { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 22px; }
   .split { display: grid; grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr); gap: clamp(24px, 4vw, 64px); }
   .split.top { align-items: start; }
-  .aside { margin: 18px 0 0; font-size: var(--fs-body); line-height: 1.6; color: var(--fg-2); max-width: 64ch; }
+  .aside { margin: 18px 0 0; font-size: var(--fs-body); line-height: 1.6; color: var(--fg-2); }
   .chipset { display: flex; flex-wrap: wrap; gap: 8px; }
   .chip { font-size: var(--fs-label); padding: 8px 14px; border-radius: 0; border: 1px solid var(--rule-strong); background: transparent; color: var(--fg); cursor: pointer; transition: background 0.2s, border-color 0.2s; }
   .chip:hover { border-color: var(--fg); }

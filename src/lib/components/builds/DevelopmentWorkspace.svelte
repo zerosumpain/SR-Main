@@ -660,7 +660,7 @@
     font-size: var(--fs-body-sm);
     line-height: 1.55;
     color: var(--text-secondary);
-    max-width: 82ch;
+
     text-wrap: pretty;
     margin: 0 0 12px;
   }
@@ -669,7 +669,7 @@
     font-size: var(--fs-nav);
     line-height: 1.5;
     color: var(--text-secondary);
-    max-width: 88ch;
+
     margin: 10px 0;
   }
   .wk-stamp {

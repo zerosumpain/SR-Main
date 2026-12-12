@@ -70,7 +70,7 @@
   header { padding-bottom: 28px; border-bottom: 2px solid var(--line-strong); }
   .eyebrow, .section-code { margin: 0 0 8px; color: var(--accent); font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: .12em; text-transform: uppercase; }
   h1 { margin: 0; font-family: var(--font-display); font-size: clamp(42px, 7vw, 72px); font-weight: 500; line-height: 1; }
-  header > p:last-child { max-width: 720px; margin: 12px 0 0; color: var(--text-muted); line-height: 1.55; }
+  header > p:last-child { margin: 12px 0 0; color: var(--text-muted); line-height: 1.55; }
   section { padding: 30px 0; border-bottom: 1px solid var(--line-strong); }
   .section-head { display: flex; align-items: end; justify-content: space-between; gap: 18px; margin-bottom: 14px; }
   h2 { margin: 0; font-family: var(--font-display); font-size: 30px; font-weight: 500; }

@@ -197,7 +197,6 @@
   .compact-cover .ds-kicker { margin-bottom: 10px; }
   .compact-cover .ds-title { overflow-wrap: anywhere; }
   .compact-cover .ds-deck { margin-top: 22px; }
-  .compact-cover .ds-standfirst { max-width: 76ch; }
   .compact-cover { overflow-x: clip; }
   @media (max-width: 760px) {
     .compact-cover .ds-cover-top { gap: 16px; }
@@ -263,7 +262,7 @@
     font-size: var(--fs-body);
     line-height: 1.55;
     color: var(--on-ink-80);
-    max-width: 62ch;
+
     text-wrap: pretty;
     margin: 0;
   }

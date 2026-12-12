@@ -358,7 +358,7 @@
     font-size: var(--fs-body-sm);
     color: var(--text-muted);
     margin: 0;
-    max-width: 46ch;
+
   }
 
   .ml-grid {

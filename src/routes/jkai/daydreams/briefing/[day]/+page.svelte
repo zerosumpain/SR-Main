@@ -222,17 +222,12 @@
 </section>
 
 <style>
-  /* The composed summary — a measure, so the markdown does not run the width
-     of the shell's scroll container. */
-  .sent {
-    max-width: 78ch;
-  }
   .sent-heading {
     margin-top: clamp(24px, 3vw, 40px);
   }
   /* The "draft replaced" notice sits above the message it explains. */
   .replaced {
-    max-width: 78ch;
+
     margin-bottom: 16px;
   }
   .replaced .sent-block {
@@ -251,7 +246,7 @@
     border-left: 3px solid var(--accent);
     padding: 14px 16px;
     margin: 0;
-    max-width: 78ch;
+
     white-space: pre-wrap;
     overflow-wrap: anywhere;
   }

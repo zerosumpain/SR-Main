@@ -112,7 +112,7 @@
 <style>
   .ta-empty {
     color: var(--text-muted);
-    max-width: 70ch;
+
   }
   .ta-row {
     display: grid;

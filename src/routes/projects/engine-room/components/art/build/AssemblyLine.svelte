@@ -107,7 +107,7 @@
   .card.mine { border-left-color: var(--you); }
   .c-k { display: block; font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: 0.14em; text-transform: uppercase; color: var(--fg-3); }
   .c-t { display: block; font-family: var(--font-display); font-weight: var(--font-display-weight); text-transform: uppercase; font-size: clamp(24px, 2.4vw, 34px); margin: 6px 0 8px; color: var(--fg); }
-  .card p { margin: 0; font-size: var(--fs-body); line-height: 1.6; color: var(--fg-2); max-width: 72ch; }
+  .card p { margin: 0; font-size: var(--fs-body); line-height: 1.6; color: var(--fg-2); }
 
   @media (max-width: 760px) {
     .belt-wrap { padding: 0 0 0 100px; }

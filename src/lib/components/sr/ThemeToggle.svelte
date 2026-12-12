@@ -22,7 +22,8 @@
       onchange?.(theme.value);
     }}
   >
-    {next === 'day' ? 'Light' : 'Night'}
+    <span class="sr-theme-glyph" aria-hidden="true"></span>
+    <span class="sr-theme-word">{next === 'day' ? 'Light' : 'Night'}</span>
   </button>
 {/if}
 
@@ -50,6 +51,26 @@
   .sr-theme:hover {
     color: var(--chrome-ink);
     border-color: var(--accent-on-dark);
+  }
+  /* On a phone the bar has no room for the word: a drawn half-filled square
+     (no emoji) stands in for it, and the aria-label still names the switch. */
+  .sr-theme-glyph {
+    display: none;
+    width: 12px;
+    height: 12px;
+    border: 1px solid currentColor;
+    background: linear-gradient(90deg, currentColor 50%, transparent 50%);
+  }
+  @media (max-width: 560px) {
+    .sr-theme {
+      padding: 5px 7px;
+    }
+    .sr-theme-glyph {
+      display: block;
+    }
+    .sr-theme-word {
+      display: none;
+    }
   }
   .sr-theme:focus-visible {
     outline: 2px solid var(--accent-on-dark);

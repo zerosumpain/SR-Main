@@ -81,7 +81,7 @@
   .pl-x {
     display: block;
     margin-top: 6px;
-    max-width: 68ch;
+
     font-family: var(--font-body);
     font-size: var(--fs-body-sm);
     line-height: 1.55;

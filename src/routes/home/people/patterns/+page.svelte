@@ -375,7 +375,7 @@
     margin: 0 0 14px;
     font-size: var(--fs-body-sm);
     color: var(--text-muted);
-    max-width: 75ch;
+
   }
   .quiet {
     font-style: italic;

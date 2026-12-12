@@ -951,7 +951,7 @@
     color: var(--chrome-ink);
   }
   .standfirst {
-    max-width: 56ch;
+
     margin: 11px 0 0;
     font-size: var(--fs-body);
     line-height: 1.5;
@@ -1171,7 +1171,7 @@
   .engine-mark { color: var(--accent-ink); }
   .empty-list { padding: 22px 20px; }
   .empty-list strong { font-family: var(--font-display); font-size: var(--fs-display-xs); }
-  .empty-list p { max-width: 28ch; color: var(--text-muted); line-height: 1.5; }
+  .empty-list p { color: var(--text-muted); line-height: 1.5; }
 
   .editor { min-width: 0; background: var(--bg); }
   /* Top-aligned and compact. Centred in a 650px minimum it read as a second
@@ -1188,8 +1188,8 @@
     text-align: left;
   }
   .blank-mark { margin: 0 0 10px; color: var(--accent); font-size: 1.35rem; }
-  .blank h2 { margin: 0; max-width: 20ch; font-family: var(--font-display); font-size: clamp(1.6rem, 2.8vw, 2.45rem); line-height: 0.98; text-transform: uppercase; }
-  .blank > p:not(.section-no):not(.blank-mark) { max-width: 54ch; margin: 12px 0; color: var(--text-muted); font-size: var(--fs-body); line-height: 1.5; }
+  .blank h2 { margin: 0; font-family: var(--font-display); font-size: clamp(1.6rem, 2.8vw, 2.45rem); line-height: 0.98; text-transform: uppercase; }
+  .blank > p:not(.section-no):not(.blank-mark) { margin: 12px 0; color: var(--text-muted); font-size: var(--fs-body); line-height: 1.5; }
   /* The cover's "+ New note" is the view's one filled button (D5); this repeat
      in the empty desk is a ghost. */
   .blank .new-note.paper { margin: 2px 0 12px; background: transparent; border-color: var(--line-strong); color: var(--text-primary); }
@@ -1368,7 +1368,7 @@
   .engine-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; padding-bottom: 15px; border-bottom: 1px solid var(--on-ink-16); }
   .engine-head .section-no { color: var(--accent-on-dark); }
   .engine-head h2 { color: var(--chrome-ink); }
-  .engine-head > p { max-width: 36ch; margin: 0; color: var(--on-ink-55); font-size: var(--fs-label); line-height: 1.45; }
+  .engine-head > p { margin: 0; color: var(--on-ink-55); font-size: var(--fs-label); line-height: 1.45; }
   .engine-controls { display: flex; flex-wrap: wrap; gap: 7px; margin: 18px 0 0; }
   .engine-controls button, .support-hd button { border-color: var(--on-ink-16); color: var(--on-ink-80); }
   .engine-controls button:hover:not(:disabled), .support-hd button:hover:not(:disabled) { border-color: var(--accent-on-dark); color: var(--accent-on-dark); }

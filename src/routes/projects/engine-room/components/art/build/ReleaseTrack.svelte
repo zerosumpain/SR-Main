@@ -85,7 +85,7 @@
   .beyond { opacity: 0.38; }
   .gate { margin: 28px 0 0; display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: baseline; font-size: var(--fs-body); color: var(--fg); }
   .g-k { font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: 0.14em; text-transform: uppercase; color: var(--fail); }
-  .text { margin: 10px 0 0; font-size: var(--fs-body-sm); line-height: 1.6; color: var(--fg-2); max-width: 70ch; }
+  .text { margin: 10px 0 0; font-size: var(--fs-body-sm); line-height: 1.6; color: var(--fg-2); }
   @media (max-width: 560px) {
     .stops b { font-size: var(--fs-label); }
     .bar { left: calc((100% / var(--n)) * (var(--stop) + 0.5) + 26px); }

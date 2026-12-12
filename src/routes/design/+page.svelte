@@ -377,7 +377,7 @@
     font-size: var(--fs-body-sm);
     line-height: var(--lh-strap);
     color: var(--text-secondary);
-    max-width: 40ch;
+
   }
   .t-body {
     font-size: var(--fs-body);

@@ -8,7 +8,9 @@
 //   radius  a border-radius other than 0, 50% (a dot), 100px / --radius-pill;
 //   font    a font-family that is not a role token (var(--font-*)) or inherit;
 //   shadow  a box-shadow that is not none, an inset seam, or a sanctioned token
-//           (--glow-live, --accent-glow*, --elev-frame, --elev-pop).
+//           (--glow-live, --accent-glow*, --elev-frame, --elev-pop);
+//   measure a `ch` cap on max-width (decision 11: text fills its column; to
+//           shorten a line, narrow the COLUMN — a grid cell — never the text).
 //
 // Only CSS is read: <style> blocks, style="" attributes and .css files. An SVG
 // fill in markup is drawing, not styling, and is left alone.
@@ -72,7 +74,7 @@ function clean(css) {
 
 function audit(file) {
   const css = clean(cssOf(file, readFileSync(file, 'utf8')));
-  const hits = { colour: [], radius: [], font: [], shadow: [] };
+  const hits = { colour: [], radius: [], font: [], shadow: [], measure: [] };
   css.split('\n').forEach((line, i) => {
     // Custom-property DEFINITIONS are the one place a literal may live — a
     // component's private palette is still a token its rules read. Count them
@@ -85,6 +87,7 @@ function audit(file) {
     }
     const f = line.match(/font-family\s*:\s*([^;}]+)/);
     if (f && !/^(?:var\(--font-[\w-]+\)|inherit)$/.test(f[1].trim().replace(/\s*!important/, ''))) hits.font.push(`${i + 1}: ${line.trim()}`);
+    if (/max-(?:width|inline-size)\s*:[^;}]*\b\d+(?:\.\d+)?ch\b/.test(line)) hits.measure.push(`${i + 1}: ${line.trim()}`);
     const s = line.match(/box-shadow\s*:\s*([^;}]+)/);
     if (s) {
       const v = s[1].trim().replace(/\s*!important/, '');
@@ -94,7 +97,7 @@ function audit(file) {
   return hits;
 }
 
-const total = (h) => h.colour.length + h.radius.length + h.font.length + h.shadow.length;
+const total = (h) => h.colour.length + h.radius.length + h.font.length + h.shadow.length + h.measure.length;
 
 const args = process.argv.slice(2);
 const files = [];
@@ -117,8 +120,8 @@ if (args.includes('--files')) {
   for (const [rel, h] of results) {
     const n = total(h);
     sum += n;
-    console.log(`${n === 0 ? 'ok  ' : 'DRIFT'} ${rel}  colour=${h.colour.length} radius=${h.radius.length} font=${h.font.length} shadow=${h.shadow.length}`);
-    for (const k of ['colour', 'radius', 'font', 'shadow']) for (const l of h[k]) console.log(`      ${k.padEnd(6)} ${l}`);
+    console.log(`${n === 0 ? 'ok  ' : 'DRIFT'} ${rel}  colour=${h.colour.length} radius=${h.radius.length} font=${h.font.length} shadow=${h.shadow.length} measure=${h.measure.length}`);
+    for (const k of ['colour', 'radius', 'font', 'shadow', 'measure']) for (const l of h[k]) console.log(`      ${k.padEnd(6)} ${l}`);
   }
   console.log(`\n${sum} off-system declarations in ${results.size} file(s).`);
   process.exit(0);

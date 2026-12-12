@@ -48,9 +48,6 @@
 </PageFrame>
 
 <style>
-  .w-col {
-    max-width: 40rem;
-  }
 
   /* A step's number, beside its card title. */
   .welcome :global(.w-num) {

@@ -18,6 +18,7 @@ The /health grammar, applied sitewide. Spec and decision log: Drive
 | D8 | A dialect may restyle content, never chrome. Kept: field-study serif, the blog post body (notes-paper), jkai's Selawik body, game boards. Folded: Engine Room's `--er-*`, Trips (now a Workbench). |
 | D9 | Pages name font ROLES (`var(--font-display|body|mono|code|brand|read)`), never a face. |
 | D10 | The landing page (`/`) is deferred: leave it alone. |
+| D11 | **Text fills its column** (John, 2026-12-12: "responsive, full width text"). No `ch`/`rem` cap on prose, ledes, straps or notes. To shorten a line, narrow the COLUMN it sits in (a grid cell, a two-column head), never the text. Page wrappers use `--page-max`. Caps stay only on layout: a truncated table cell, an input, a tooltip, a label inside a drawing. The blog post's reader control keeps Narrow / Medium as a choice; Full is the default. |
 
 ## The parts
 
@@ -28,7 +29,7 @@ The /health grammar, applied sitewide. Spec and decision log: Drive
   (AdminShell).
 - `CoverBand.svelte` (Report opener): `kicker`, `title: string[]`, `strap`, `live`, `deck: StatTile[]`.
 - `TitleBand.svelte` (Workbench opener): `kicker`, `title: string[]`, `strap`, `summary: StatTile[]` (≤4), `aside` snippet.
-- `SectionHead.svelte`: `kicker`, `title: string[]` (one entry per line), `strap`, `dark`, `strapCh`, `level`, `id`, `aside`.
+- `SectionHead.svelte`: `kicker`, `title: string[]` (one entry per line), `strap`, `dark`, `level`, `id`, `aside`. Title and strap are two equal columns, and the strap fills its own (`strapCh` is ignored since D11).
 - `StatDeck.svelte`: `tiles: { label, value, unit?, sub?, tone?: 'good'|'down'|'lit', href? }[]`, `dark`, `min`.
 
 ### The vocabulary (`src/lib/styles/sr-system.css`, fenced under `.sr-page` / `.sr-portal`)
@@ -86,7 +87,7 @@ and `--accent-on-dark`.
 
 ```sh
 node scripts/check-design-system.mjs --files <files…>   # per-file detail; aim for 0
-node scripts/check-design-system.mjs                    # ratchet: nothing may go up
+node scripts/check-design-system.mjs                    # ratchet: nothing may go up (counts ch caps too)
 node scripts/check-font-sizes.mjs                       # 12px floor
 ```
 

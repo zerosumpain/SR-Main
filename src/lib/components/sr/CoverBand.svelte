@@ -24,7 +24,7 @@
 
 <section class="band ink cover" class:long>
   <div class="inner">
-    <div class="cv-head">
+    <div class="cv-head" class:split={!!strap}>
       <div class="cv-copy">
         <p class="kicker">
           {kicker}
@@ -43,12 +43,20 @@
   .cover {
     padding-block: var(--band-y-hero) var(--band-y-section);
   }
+  /* Decision 11: two columns, and the strap fills its own. */
   .cv-head {
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
     align-items: end;
-    justify-content: space-between;
-    gap: 28px;
-    flex-wrap: wrap;
+    gap: 20px clamp(28px, 4vw, 64px);
+  }
+  .cv-head.split {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+  }
+  @media (max-width: 900px) {
+    .cv-head.split {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
   .cv-copy {
     min-width: 0;
@@ -65,7 +73,7 @@
     margin: 0;
   }
   .cv-strap {
-    max-width: 40ch;
+
     margin: 0;
     font-size: var(--fs-body-sm);
     line-height: var(--lh-strap);
