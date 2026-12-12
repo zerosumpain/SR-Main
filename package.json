@@ -134,6 +134,7 @@
     "docx": "^9.6.1",
     "drizzle-orm": "^0.45.2",
     "exceljs": "^4.4.0",
+    "file-type": "^21.3.4",
     "googleapis": "^178.0.0",
     "highlight.js": "^11.11.1",
     "ical.js": "^2.2.1",
