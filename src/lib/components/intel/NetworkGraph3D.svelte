@@ -1476,7 +1476,7 @@
     /* Opaque — it floats over the graph. */
     background: var(--surface-elevated);
     border: 1px solid var(--line-strong);
-    border-radius: var(--radius-round);
+    border-radius: 0;
     padding: 8px 10px;
     font-size: var(--fs-label);
     color: var(--text-primary);

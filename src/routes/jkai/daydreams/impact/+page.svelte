@@ -3,7 +3,7 @@
   // better? Five figures, then the twelve-week picture, where it earns its
   // keep (by area and by kind), the journey from spotted to result, what is
   // happening right now, and — in plain words — how every figure is counted.
-  import SectionHead from '$lib/components/jkai/daydream/hub/SectionHead.svelte';
+  import SectionHead from '$lib/components/sr/SectionHead.svelte';
   import StatDeck from '$lib/components/jkai/daydream/hub/StatDeck.svelte';
   import LoadErrorCard from '$lib/components/jkai/daydream/hub/LoadErrorCard.svelte';
   import AreaGlyph from '$lib/components/jkai/daydream/flow/AreaGlyph.svelte';
@@ -82,6 +82,7 @@
   <section class="band">
     <div class="inner">
       <SectionHead
+        strapCh={44}
         kicker="A / Is it worth having?"
         title={['The last', `${i.windowDays} days`]}
         strap="Every figure here comes from your own answers. A note you have not answered is not counted as a miss — it is shown as not answered, so the score cannot flatter itself."
@@ -93,6 +94,7 @@
   <section class="band">
     <div class="inner">
       <SectionHead
+        strapCh={44}
         kicker="B / Over time"
         title={['Twelve weeks,', 'old engine and new']}
         strap="Each bar is a week of notes, split by what you said about them. The dashed line is 25 September, when the old pattern engine was replaced by the question-led loop — the weeks before it are the baseline."
@@ -104,6 +106,7 @@
   <section class="band">
     <div class="inner">
       <SectionHead
+        strapCh={44}
         kicker="C / Where it earns its keep"
         title={['By area', 'and by kind']}
         strap="The share of answered notes you kept, for each part of your life and each kind of note — last 28 days, new loop only. The count is beside every bar, so one lucky note is read as one note."
@@ -138,6 +141,7 @@
   <section class="band">
     <div class="inner">
       <SectionHead
+        strapCh={44}
         kicker="D / From idea to result"
         title={['The journey', 'of a note']}
         strap="How far ideas got in this window. The first three steps follow the same notes, so the drop between them is where ideas stall; acted on and result count by the day the check was approved or the build shipped."

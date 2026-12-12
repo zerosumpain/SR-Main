@@ -13,7 +13,7 @@
   import DevelopmentBuildProgress from './DevelopmentBuildProgress.svelte';
   import DevelopmentBuildActivity from './DevelopmentBuildActivity.svelte';
   import DaydreamShell from '$lib/components/jkai/daydream/hub/DaydreamShell.svelte';
-  import SectionHead from '$lib/components/jkai/daydream/hub/SectionHead.svelte';
+  import SectionHead from '$lib/components/sr/SectionHead.svelte';
   import type { ShellTab } from '$lib/components/jkai/daydream/hub/types';
   import type { DevelopmentProgress } from '$lib/builds/development-progress';
   import { replaceState } from '$app/navigation';
@@ -279,6 +279,7 @@
       {#if tab === 'Build'}<details class="wk-fold"><summary>Code context for this build</summary><DevelopmentCodeContext {buildId} revision={deliveryState.candidate} /></details>{/if}
       {#if tab === 'Brief'}
         <SectionHead
+          strapCh={44}
           kicker="01 / The brief"
           title={['What this', 'feature must do']}
           strap="The accepted brief records what the feature must achieve. Implementation, preview and release are three separate decisions."
@@ -334,6 +335,7 @@
 
       {:else if tab === 'Build'}
         <SectionHead
+          strapCh={44}
           kicker="02 / Steering"
           title={['Guide the', 'worker mid-run']}
           strap="Instructions are saved before dispatch and survive a restart. {snapshot.build.modelId} is answering."
@@ -428,6 +430,7 @@
 
       {:else}
         <SectionHead
+          strapCh={44}
           kicker="04 / Delivery"
           title={['Into the', 'cumulative batch']}
           strap="The candidate joins previously accepted local work after integration checks. A pull request and a production release remain separate actions."
@@ -500,13 +503,13 @@
 </DaydreamShell>
 
 <style>
-  .wk-journey { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid rgba(237, 228, 212, .2); border-bottom: 1px solid rgba(237, 228, 212, .2); }
-  .wk-journey button { display: flex; gap: 12px; align-items: center; text-align: left; background: none; color: rgba(237, 228, 212, .7); border: 0; padding: 14px 10px; cursor: pointer; }
-  .wk-journey button[aria-current='step'] { color: var(--bg); background: rgba(237, 228, 212, .08); }
+  .wk-journey { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--on-ink-16); border-bottom: 1px solid var(--on-ink-16); }
+  .wk-journey button { display: flex; gap: 12px; align-items: center; text-align: left; background: none; color: var(--on-ink-70); border: 0; padding: 14px 10px; cursor: pointer; }
+  .wk-journey button[aria-current='step'] { color: var(--chrome-ink); background: var(--on-ink-08); }
   .wk-journey span { font: var(--fs-label) var(--font-code); color: var(--accent-on-dark); }
   .wk-journey strong { font-size: var(--fs-nav); font-weight: 600; }
   .wk-next { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-top: 16px; }
-  .wk-next p { color: rgba(237, 228, 212, .8); font-size: var(--fs-nav); line-height: 1.5; margin: 0; }
+  .wk-next p { color: var(--on-ink-80); font-size: var(--fs-nav); line-height: 1.5; margin: 0; }
   .wk-brief-options { align-items: start; margin-bottom: 14px; }
   .wk-review-next { border-top: 2px solid var(--line-strong); margin-top: 28px; padding-top: 20px; display: flex; align-items: center; gap: 20px; justify-content: space-between; }
   .wk-review-next .wk-h2 { margin-top: 0; }
@@ -579,14 +582,25 @@
       border-color var(--t-fast) var(--ease-out),
       color var(--t-fast) var(--ease-out);
   }
+  /* The committing action is the ink .cta (D5); accent is never a button
+     fill. On the ink cover it is the cream fill, as the system's `.ink .cta`. */
   .wk-run {
     color: var(--bg);
-    background: var(--accent);
-    border: 1px solid var(--accent);
+    background: var(--text-primary);
+    border: 1px solid var(--text-primary);
   }
   .wk-run:hover:not(:disabled) {
-    background: var(--accent-hover);
-    border-color: var(--accent-hover);
+    background: var(--text-secondary);
+    border-color: var(--text-secondary);
+  }
+  .wk-next .wk-run {
+    color: var(--chrome-bg);
+    background: var(--chrome-ink);
+    border-color: var(--chrome-ink);
+  }
+  .wk-next .wk-run:hover:not(:disabled) {
+    background: var(--on-ink-80);
+    border-color: var(--on-ink-80);
   }
   .wk-ghost {
     color: var(--text-primary);

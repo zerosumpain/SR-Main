@@ -629,7 +629,7 @@
     text-align: left;
     padding: 10px 12px;
     border: 1px solid var(--line-strong);
-    border-radius: 2px;
+    border-radius: 0;
     background: var(--bg);
     color: var(--text-primary);
     cursor: pointer;
@@ -692,7 +692,7 @@
   .choice-more {
     padding: 0 14px;
     border: 1px solid var(--line-hair);
-    border-radius: 2px;
+    border-radius: 0;
     background: transparent;
     font-family: var(--font-mono);
     font-size: var(--fs-label-xs);

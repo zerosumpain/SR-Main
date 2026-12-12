@@ -220,8 +220,8 @@
 </main>
 
 <style>
-  .source-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 24px 0 0; background: var(--text-primary); color: var(--bg); }
-  .source-summary div { padding: 18px; border-right: 1px solid rgba(237, 228, 212, .16); }
+  .source-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 24px 0 0; background: var(--chrome-bg); color: var(--chrome-ink); }
+  .source-summary div { padding: 18px; border-right: 1px solid var(--on-ink-16); }
   .source-summary dt { font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--accent-on-dark); }
   .source-summary dd { margin: 10px 0 0; font-family: var(--font-display); font-size: var(--fs-num-md); }
   .catalogue-tools { display: flex; flex-wrap: wrap; align-items: end; gap: 16px; padding: 16px; margin-bottom: 24px; background: var(--surface-rail); border-block: 1px solid var(--line-strong); }
@@ -230,23 +230,23 @@
   .catalogue-tools p { margin: 0 0 10px; font-size: var(--fs-label); color: var(--text-muted); }
 
   .sources-head { padding-bottom: 28px; border-bottom: 2px solid var(--line-title); }
-  .eyebrow, .section-code { margin: 0 0 8px; font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent, #c4570a); }
+  .eyebrow, .section-code { margin: 0 0 8px; font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
   .title-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
   .lede { max-width: 720px; margin: 14px 0 0; font-size: var(--fs-body); line-height: 1.55; color: var(--text-muted); }
-  .audit-link, .section-head a { color: var(--accent, #c4570a); font-family: var(--font-mono); font-size: var(--fs-label); text-decoration: none; white-space: nowrap; }
+  .audit-link, .section-head a { color: var(--accent); font-family: var(--font-mono); font-size: var(--fs-label); text-decoration: none; white-space: nowrap; }
   .audit-link:hover, .section-head a:hover { text-decoration: underline; text-underline-offset: 3px; }
-  .fabric-state { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: start; margin: 22px 0 0; padding: 14px; border: 1px solid var(--line-strong); background: color-mix(in srgb, var(--accent, #c4570a) 7%, transparent); }
+  .fabric-state { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: start; margin: 22px 0 0; padding: 14px; border: 1px solid var(--line-strong); background: color-mix(in srgb, var(--accent) 7%, transparent); }
   .fabric-state p { margin: 0; color: var(--text-muted); line-height: 1.5; }
   .fabric-state strong { color: var(--text-primary); }
   .head-actions { display: grid; justify-items: end; gap: 9px; }
-  .head-actions .primary-action { padding: 12px 16px; min-height: 44px; border: 1px solid var(--accent); background: var(--accent); color: var(--bg); font-family: var(--font-mono); font-size: var(--fs-label-xs); text-decoration: none; text-transform: uppercase; white-space: nowrap; }
-  .resume-card { display: grid; grid-template-columns: auto 1fr auto; gap: 16px; align-items: center; margin-top: 22px; padding: 16px; border: 1px solid var(--success, #2d7a3a); background: color-mix(in srgb, var(--success, #2d7a3a) 6%, transparent); color: inherit; text-decoration: none; }
-  .resume-card:hover strong { color: var(--success, #2d7a3a); }
-  .resume-mark { padding: 3px 6px; border: 1px solid currentColor; color: var(--success, #2d7a3a); font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; }
+  .head-actions .primary-action { padding: 12px 16px; min-height: 44px; border: 1px solid var(--text-primary); background: var(--text-primary); color: var(--bg); font-family: var(--font-mono); font-size: var(--fs-label-xs); text-decoration: none; text-transform: uppercase; white-space: nowrap; }
+  .resume-card { display: grid; grid-template-columns: auto 1fr auto; gap: 16px; align-items: center; margin-top: 22px; padding: 16px; border: 1px solid var(--success); background: color-mix(in srgb, var(--success) 6%, transparent); color: inherit; text-decoration: none; }
+  .resume-card:hover strong { color: var(--success); }
+  .resume-mark { padding: 3px 6px; border: 1px solid currentColor; color: var(--success); font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; }
   .resume-card > span:nth-child(2) { display: grid; gap: 3px; }
   .resume-card small { color: var(--text-muted); }
   .state-mark, .availability { font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: 0.09em; text-transform: uppercase; }
-  .state-mark { padding: 2px 6px; border: 1px solid currentColor; color: var(--accent, #c4570a); }
+  .state-mark { padding: 2px 6px; border: 1px solid currentColor; color: var(--accent); }
   .section { padding: 34px 0; border-bottom: 1px solid var(--line-strong); }
   .section-head { display: flex; align-items: end; justify-content: space-between; gap: 20px; margin-bottom: 18px; }
   .section-head h2 { margin: 0; font-family: var(--font-display); font-size: clamp(1.375rem, 2.5vw, 2rem); font-weight: 500; }
@@ -257,12 +257,12 @@
   .empty span { color: var(--text-muted); font-size: var(--fs-label); }
   .connections { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line-strong); }
   .connections a { display: grid; grid-template-columns: minmax(160px, 1fr) auto auto auto 20px; gap: 16px; align-items: center; padding: 13px 0; color: inherit; text-decoration: none; border-bottom: 1px solid var(--line-strong); }
-  .connections a:hover .connection-provider { color: var(--accent, #c4570a); }
+  .connections a:hover .connection-provider { color: var(--accent); }
   .connection-provider { font-weight: 600; }
   .connection-mode, .connection-health, .connection-time { font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--text-muted); text-transform: uppercase; }
   .connection-health { padding: 2px 5px; border: 1px solid currentColor; }
-  .state-active, .state-available { color: var(--success, #2d7a3a); }
-  .state-action_required, .state-error { color: var(--error, #a33); }
+  .state-active, .state-available { color: var(--success); }
+  .state-action_required, .state-error { color: var(--error); }
   .provider-group + .provider-group { margin-top: 28px; }
   .provider-group h3 { margin: 0 0 10px; font-family: var(--font-mono); font-size: var(--fs-label); letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
   .provider-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--line-strong); border-left: 1px solid var(--line-strong); }
@@ -280,10 +280,10 @@
   .mode-row { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 14px; }
   .mode-row span { padding: 2px 5px; border: 1px solid var(--line-strong); font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--text-muted); }
   .provider-note, .policy-note { margin: 12px 0 0; font-size: var(--fs-label-xs); line-height: 1.45; color: var(--text-ghost); }
-  .policy-note { color: var(--accent, #c4570a); }
-  .blocker-note { margin: 10px 0 0; font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: .06em; color: var(--accent, #c4570a); }
+  .policy-note { color: var(--accent); }
+  .blocker-note { margin: 10px 0 0; font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: .06em; color: var(--accent); }
   .card-action { margin-top: auto; padding-top: 18px; font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; }
-  .card-action a { color: var(--accent, #c4570a); text-decoration: none; }
+  .card-action a { color: var(--accent); text-decoration: none; }
   .card-action a:not(.ready) { color: var(--text-muted); }
   .card-action a:hover { text-decoration: underline; text-underline-offset: 3px; }
   .use-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 1px solid var(--line-strong); border-left: 1px solid var(--line-strong); }

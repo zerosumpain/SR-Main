@@ -123,16 +123,16 @@
     color: var(--accent-on-dark);
   }
   .dk.dark .dk-value.tone-urgent {
-    color: #e08b8b;
+    color: color-mix(in srgb, var(--error) 55%, var(--chrome-ink));
   }
   .dk.dark .dk-value.tone-watch {
-    color: #d8b45e;
+    color: color-mix(in srgb, var(--warn) 65%, var(--chrome-ink));
   }
   .dk.dark .dk-value.tone-steady {
     color: var(--chrome-ink);
   }
   .dk.dark .dk-value.tone-quiet {
-    color: rgba(237, 228, 212, 0.35);
+    color: var(--on-ink-30);
   }
 
   .dk-sub {

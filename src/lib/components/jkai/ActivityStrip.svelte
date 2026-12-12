@@ -65,7 +65,7 @@
     background: var(--surface-elevated, var(--bg));
     border: 1px solid var(--line-strong);
     border-radius: 100px;
-    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.2);
+    box-shadow: var(--elev-pop);
     text-decoration: none;
     color: var(--text-muted);
     font-size: var(--fs-label);
@@ -74,7 +74,7 @@
     width: 7px;
     height: 7px;
     border-radius: 50%;
-    background: var(--accent-ink, var(--accent, #c4570a));
+    background: var(--accent-ink, var(--accent));
     flex-shrink: 0;
     animation: as-pulse 1.4s ease-in-out infinite;
   }

@@ -399,9 +399,10 @@
     background: var(--accent-tint-14);
     color: var(--text-primary);
   }
+  /* Inside the ink-filled selected cell the count inverts back to paper. */
   .seg-btn[aria-selected='true'] .seg-n {
-    background: var(--accent);
-    color: var(--bg);
+    background: var(--bg);
+    color: var(--text-primary);
   }
 
   /* ── Past their date ── */
@@ -482,8 +483,8 @@
     z-index: 50;
     max-width: min(92vw, 520px);
     padding: 12px 18px;
-    background: var(--text-primary);
-    color: var(--bg);
+    background: var(--chrome-bg);
+    color: var(--chrome-ink);
     font-size: var(--fs-body-sm);
   }
   @media (max-width: 640px) {

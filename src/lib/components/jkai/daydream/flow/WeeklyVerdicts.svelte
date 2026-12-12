@@ -154,7 +154,7 @@
     display: inline-block;
     width: 12px;
     height: 12px;
-    border-radius: 2px;
+    border-radius: 0;
   }
   .sw.useful {
     background: var(--accent-ink);
@@ -234,8 +234,8 @@
     top: 0;
     transform: translateX(-50%);
     pointer-events: none;
-    background: var(--text-primary);
-    color: var(--bg);
+    background: var(--chrome-bg);
+    color: var(--chrome-ink);
     padding: 8px 12px;
     font-size: var(--fs-label);
     min-width: 170px;
@@ -256,8 +256,8 @@
     background: var(--accent-ink-on-dark);
   }
   .tip .sw.open {
-    border-color: var(--bg);
-    background: repeating-linear-gradient(45deg, var(--bg) 0 1px, transparent 1px 4px);
+    border-color: var(--chrome-ink);
+    background: repeating-linear-gradient(45deg, var(--chrome-ink) 0 1px, transparent 1px 4px);
   }
   .tip-f {
     margin-top: 6px !important;

@@ -206,8 +206,8 @@
 
   /* ——— cover ——— */
   .ds-cover {
-    background: var(--text-primary);
-    color: var(--bg);
+    background: var(--chrome-bg);
+    color: var(--chrome-ink);
     padding: clamp(28px, 3.4vw, 52px) clamp(18px, 3vw, 44px) clamp(26px, 3vw, 44px);
   }
   .ds-cover-top {
@@ -228,14 +228,14 @@
     font-weight: 500;
     letter-spacing: -0.01em;
     text-transform: lowercase;
-    color: rgba(237, 228, 212, 0.55);
+    color: var(--on-ink-55);
     margin: 0 0 18px;
   }
   .ds-caret {
     color: var(--accent-on-dark);
   }
   .ds-path {
-    color: rgba(237, 228, 212, 0.4);
+    color: var(--on-ink-45);
   }
 
   .ds-kicker {
@@ -262,7 +262,7 @@
   .ds-standfirst {
     font-size: var(--fs-body);
     line-height: 1.55;
-    color: rgba(237, 228, 212, 0.75);
+    color: var(--on-ink-80);
     max-width: 62ch;
     text-wrap: pretty;
     margin: 0;
@@ -285,9 +285,9 @@
     letter-spacing: 0.15em;
     text-transform: uppercase;
     padding: 9px 16px;
-    color: var(--bg);
+    color: var(--chrome-ink);
     background: transparent;
-    border: 1px solid rgba(237, 228, 212, 0.3);
+    border: 1px solid var(--on-ink-30);
     border-radius: 0;
     cursor: pointer;
     transition:
@@ -295,10 +295,11 @@
       border-color var(--t-fast) var(--ease-out),
       color var(--t-fast) var(--ease-out);
   }
+  /* A ghost on ink (D5: accent is never a button fill). */
   .ds-power:hover:not(:disabled) {
-    background: var(--accent-on-dark);
+    background: transparent;
     border-color: var(--accent-on-dark);
-    color: var(--text-primary);
+    color: var(--accent-on-dark);
   }
   .ds-power:disabled {
     opacity: 0.6;
@@ -314,11 +315,11 @@
     border-radius: var(--radius-pill);
     background: var(--accent-on-dark);
     /* A glow, not elevation — the one sanctioned shadow in this system. */
-    box-shadow: 0 0 6px rgba(232, 134, 58, 0.55);
+    box-shadow: var(--glow-live);
     animation: ds-pulse 1.6s ease-in-out infinite;
   }
   .ds-power.off .ds-dot {
-    background: rgba(237, 228, 212, 0.35);
+    background: var(--on-ink-30);
     box-shadow: none;
     animation: none;
   }
@@ -342,11 +343,11 @@
     font-size: var(--fs-label-xs);
     letter-spacing: 0.1em;
     text-transform: uppercase;
-    color: rgba(237, 228, 212, 0.7);
+    color: var(--on-ink-70);
     margin: 0;
   }
   .ds-readout-k {
-    color: rgba(237, 228, 212, 0.4);
+    color: var(--on-ink-45);
     margin-right: 8px;
   }
 
@@ -479,8 +480,8 @@
 
   /* ——— foot ——— */
   .ds-foot {
-    background: var(--text-primary);
-    color: rgba(237, 228, 212, 0.55);
+    background: var(--chrome-bg);
+    color: var(--on-ink-55);
     padding: 30px clamp(18px, 3vw, 44px) 46px;
   }
   .ds-foot-strip {

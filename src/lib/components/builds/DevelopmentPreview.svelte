@@ -78,7 +78,8 @@
   button, a { font-size: var(--fs-label); }
   button { min-height: 40px; padding: 9px 13px; background: transparent; border: 1px solid var(--line-strong); color: var(--text-primary); cursor: pointer; }
   button:hover:not(:disabled) { border-color: var(--accent); }
-  .primary { flex-shrink: 0; background: var(--accent); border-color: var(--accent); color: var(--bg); }
+  /* D5: the committing action is the ink .cta; accent is never a button fill. */
+  .primary { flex-shrink: 0; background: var(--text-primary); border-color: var(--text-primary); color: var(--bg); }
   button:disabled { opacity: .5; cursor: default; }
   a { color: var(--accent-ink); text-underline-offset: 3px; }
   .hint { color: var(--text-secondary); margin: 12px 0; }

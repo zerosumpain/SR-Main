@@ -90,9 +90,10 @@
     border-color: var(--text-primary);
     color: var(--bg);
   }
+  /* Still selected on hover: ink stays ink (D4), stepped like the .cta. */
   .fb-chip.on:hover {
-    background: var(--accent);
-    border-color: var(--accent);
+    background: var(--text-secondary);
+    border-color: var(--text-secondary);
     color: var(--bg);
   }
   .fb-chip:focus-visible {

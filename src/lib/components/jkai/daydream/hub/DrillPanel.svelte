@@ -97,7 +97,7 @@
     align-items: center;
     justify-content: center;
     padding: clamp(12px, 3vw, 32px);
-    background: rgba(26, 16, 8, 0.45);
+    background: color-mix(in srgb, var(--chrome-bg) 45%, transparent);
   }
   .dp-panel {
     --tone: var(--accent-ink);
@@ -106,7 +106,7 @@
     width: min(860px, 100%);
     max-height: 100%;
     background: var(--surface-elevated);
-    border: 2px solid rgba(26, 16, 8, 0.22);
+    border: 2px solid var(--line-strong);
     border-left: 4px solid var(--tone);
     border-radius: 0;
     outline: none;

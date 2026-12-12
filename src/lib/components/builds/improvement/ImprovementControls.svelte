@@ -244,7 +244,7 @@
   .ctl-row { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; }
   .ctl-run { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .sw-row { display: inline-flex; gap: 8px; align-items: center; font-size: var(--fs-nav); color: var(--text-primary); cursor: pointer; }
-  .ctl-btn { font: inherit; font-size: var(--fs-nav); padding: 6px 14px; border: 1px solid var(--text-primary); border-radius: 2px; background: var(--text-primary); color: var(--surface-rail); cursor: pointer; }
+  .ctl-btn { font: inherit; font-size: var(--fs-nav); padding: 6px 14px; border: 1px solid var(--text-primary); border-radius: 0; background: var(--text-primary); color: var(--surface-rail); cursor: pointer; }
   .ctl-btn:disabled { opacity: 0.55; cursor: default; }
   .ctl-sub { border-top: 1px solid var(--line); padding-top: 12px; }
   .ctl-sub summary { cursor: pointer; }

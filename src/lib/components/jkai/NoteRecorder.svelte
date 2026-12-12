@@ -218,21 +218,21 @@
 
   /* On the ink cover the hairlines and text invert — same control, dark ground. */
   .rec.ink .rec-btn {
-    border-color: rgba(237, 228, 212, 0.32);
-    color: var(--bg);
+    border-color: var(--on-ink-30);
+    color: var(--chrome-ink);
   }
   .rec.ink .rec-btn:hover:not(:disabled) {
-    background: var(--bg);
-    border-color: var(--bg);
-    color: var(--text-primary);
+    background: var(--chrome-ink);
+    border-color: var(--chrome-ink);
+    color: var(--chrome-bg);
   }
   .rec.ink .rec-stop {
     border-color: var(--accent-on-dark);
     color: var(--accent-on-dark);
   }
-  .rec.ink .rec-busy { color: rgba(237, 228, 212, 0.72); }
-  .rec.ink .rec-cancel { color: rgba(237, 228, 212, 0.5); }
-  .rec.ink .rec-spin { border-color: rgba(237, 228, 212, 0.28); border-top-color: var(--accent-on-dark); }
+  .rec.ink .rec-busy { color: var(--on-ink-70); }
+  .rec.ink .rec-cancel { color: var(--on-ink-55); }
+  .rec.ink .rec-spin { border-color: var(--on-ink-30); border-top-color: var(--accent-on-dark); }
 
   @media (prefers-reduced-motion: reduce) {
     .rec-dot, .rec-spin { animation: none; }

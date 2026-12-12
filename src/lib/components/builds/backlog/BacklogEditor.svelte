@@ -997,7 +997,7 @@
   .gauge-of { font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: .06em; color: var(--text-ghost); margin-left: 3px; }
   .gauge-right { min-width: 0; flex: 1 1 auto; }
   .gauge-meter { display: flex; gap: 2px; max-width: 220px; margin-bottom: 8px; }
-  .gauge-bar { height: 12px; flex: 1; background: rgba(26, 16, 8, .14); }
+  .gauge-bar { height: 12px; flex: 1; background: var(--line); }
   .gauge-bar.on { background: var(--g); }
   .gauge-label { font-family: var(--font-mono); font-size: var(--fs-label-xs); font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--g); margin: 0 0 4px; }
   .gauge-reason { font-size: var(--fs-label); line-height: 1.5; color: var(--text-secondary); text-wrap: pretty; margin: 0; }
@@ -1043,11 +1043,11 @@
   .modal-error { margin: 0 0 16px; padding: 10px 12px; color: var(--error); background: var(--error-bg); border-left: 3px solid var(--error); font-size: var(--fs-label); }
   .clean-button { min-height: 36px; padding: 7px 13px; border: 1px solid var(--line-strong); border-radius: 0; background: var(--surface-overlay); color: var(--text-secondary); font-family: var(--font-body); font-size: var(--fs-label); font-weight: 650; cursor: pointer; }
   .clean-button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent-ink); }
-  .clean-button.primary { border-color: var(--accent); background: var(--accent); color: var(--bg); }
-  .clean-button.primary:hover:not(:disabled) { background: var(--accent-ink); color: var(--bg); }
+  .clean-button.primary { border-color: var(--text-primary); background: var(--text-primary); color: var(--bg); }
+  .clean-button.primary:hover:not(:disabled) { background: var(--text-secondary); border-color: var(--text-secondary); color: var(--bg); }
   .clean-button.quiet { background: transparent; }
   .clean-button.danger { color: var(--error); border-color: var(--error-border); }
-  .clean-button.danger.solid { background: var(--error); border-color: var(--error); color: white; }
+  .clean-button.danger.solid { background: var(--error); border-color: var(--error); color: var(--bg); }
   .clean-button:disabled { cursor: wait; opacity: .55; }
   .footer-actions { display: flex; width: 100%; align-items: center; gap: 8px; flex-wrap: wrap; }
   .footer-spacer { flex: 1; }

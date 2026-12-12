@@ -798,7 +798,7 @@
 
   .seg { display: inline-flex; border: 1px solid var(--line-strong); }
   .seg-btn { background: none; border: none; padding: 0.25rem 0.6rem; font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); cursor: pointer; }
-  .seg-btn.on { background: var(--accent); color: var(--bg); }
+  .seg-btn.on { background: var(--text-primary); color: var(--bg); }
 
   @media (max-width: 640px) {
     .row-tags { display: none; }

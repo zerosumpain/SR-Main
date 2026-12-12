@@ -4,7 +4,7 @@
   import { page } from '$app/state';
   import DaydreamShell from '$lib/components/jkai/daydream/hub/DaydreamShell.svelte';
   import DsVocab from '$lib/components/jkai/daydream/hub/DsVocab.svelte';
-  import SectionHead from '$lib/components/jkai/daydream/hub/SectionHead.svelte';
+  import SectionHead from '$lib/components/sr/SectionHead.svelte';
   import StatDeck from '$lib/components/jkai/daydream/hub/StatDeck.svelte';
   import type { DeckTile } from '$lib/components/jkai/daydream/hub/types';
   import QueueBoard from '$lib/components/builds/backlog/QueueBoard.svelte';
@@ -116,6 +116,7 @@
 <section class="band">
   <div class="inner wide">
     <SectionHead
+      strapCh={44}
       kicker="A / The board"
       title={['Everything it wants', 'to do next']}
       strap="Every feature the engine is holding, grouped into the areas they belong to and ordered the way it will reach for them. Switch the board between epics and the deliverables inside them, review a card’s brief to accept it (only accepted briefs get built), drag one to park it, and open any card to name it, rank it or take it out."
@@ -139,6 +140,7 @@
   <section class="band sunken" id="review">
     <div class="inner">
       <SectionHead
+        strapCh={44}
         kicker="B / Needs review"
         title={['The ones it', 'would not decide']}
         strap="Grouping runs on every arrival and applies what it can prove. These are the residue: close enough to something queued or already shipped to be worth raising, not close enough to act on. Rule on them in a batch — a hundred single decisions is a hundred rebuilds of this room."
@@ -154,6 +156,7 @@
   <section class="band" id="burndown">
     <div class="inner">
       <SectionHead
+        strapCh={44}
         kicker="C / Burndown"
         title={['Is the pile', 'actually shrinking?']}
         strap="A queue of four hundred reads the same whether it has been flat all year or doubled this fortnight, and those are different problems. Two exhibits: how many were open at the end of each day, and what went in against what came out. Reconstructed from the records rather than snapshotted, so it says which half of the curve it can prove."

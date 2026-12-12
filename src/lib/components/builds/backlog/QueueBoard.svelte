@@ -547,8 +547,9 @@
     color: var(--text-muted);
     cursor: pointer;
   }
+  /* Selected is ink (D4). */
   .seg-btn.on {
-    background: var(--accent);
+    background: var(--text-primary);
     color: var(--bg);
   }
   .seg-btn + .seg-btn {
@@ -572,10 +573,11 @@
   .chip:hover {
     border-color: var(--line-strong);
   }
+  /* Selected is ink (D4). */
   .chip.on {
-    border-color: var(--accent);
-    background: var(--accent-tint-08);
-    color: var(--accent);
+    border-color: var(--text-primary);
+    background: var(--text-primary);
+    color: var(--bg);
   }
   .chip .n,
   .seg-btn .n {
@@ -583,7 +585,7 @@
     color: var(--text-ghost);
   }
   .chip.on .n {
-    color: var(--accent);
+    color: var(--bg);
   }
   .seg-btn.on .n {
     color: var(--bg);

@@ -140,8 +140,8 @@
     border-radius: 0;
     cursor: pointer;
   }
-  .bc-run { color: var(--bg); background: var(--accent); border: 1px solid var(--accent); }
-  .bc-run:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
+  .bc-run { color: var(--bg); background: var(--text-primary); border: 1px solid var(--text-primary); }
+  .bc-run:hover:not(:disabled) { background: var(--text-secondary); border-color: var(--text-secondary); }
   .bc-ghost { color: var(--text-primary); background: transparent; border: 1px solid var(--line-strong); }
   .bc-ghost:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
   .bc-run:disabled,
