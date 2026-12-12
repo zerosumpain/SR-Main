@@ -83,9 +83,9 @@
 </div>
 
 <style>
-  /* Notes paper: the progress rail is a line of orange pencil along the top
-     of the screen; the bar is a strip torn from the page, ruled along its
-     foot, the title in Inter 800 and the figure in mono. Its slide in is functional (it says the title
+  /* Chrome, so the system's register (decision 8): the progress rail is a
+     line of accent along the top of the screen; the bar is the site bar's
+     ink, slid over it, the title in the display face and the figure in mono. Its slide in is functional (it says the title
      has gone), sits outside the reading column, and stops for a reader who
      has asked for stillness. */
   .progress-rail {
@@ -101,7 +101,7 @@
 
   .progress-fill {
     height: 100%;
-    background: var(--accent);
+    background: var(--accent-on-dark);
     transition: width 0.08s linear;
   }
 
@@ -111,10 +111,9 @@
     left: 0;
     right: 0;
     z-index: 55;
-    background: var(--np-paper, var(--bg));
-    box-shadow:
-      inset 0 -1px 0 var(--np-rule, rgba(14, 91, 102, 0.16)),
-      0 10px 18px -16px rgba(26, 16, 8, 0.45);
+    background: var(--chrome-bg);
+    color: var(--chrome-ink);
+    border-bottom: 1px solid var(--on-ink-16);
     transform: translateY(-100%);
     transition: transform 0.2s ease-out;
   }
@@ -140,25 +139,24 @@
     min-height: 44px;
     font-family: var(--font-brand);
     font-size: var(--fs-body);
-    color: var(--accent-hover);
+    color: var(--accent-on-dark);
     text-decoration: none;
     flex: none;
   }
 
   .sb-mark:focus-visible {
-    outline: 2px solid var(--accent-hover);
+    outline: 2px solid var(--accent-on-dark);
     outline-offset: 4px;
-    border-radius: 2px;
   }
 
   .sb-title {
     flex: 1;
     min-width: 0;
     font-family: var(--font-display);
-    font-weight: 800;
+    font-weight: var(--font-display-weight);
     font-size: var(--fs-body-sm);
     letter-spacing: -0.01em;
-    color: var(--text-primary);
+    color: var(--chrome-ink);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -170,7 +168,7 @@
     font-size: var(--fs-label-xs);
     letter-spacing: 0.08em;
     font-variant-numeric: tabular-nums;
-    color: var(--np-pen-ink, var(--accent-ink));
+    color: var(--on-ink-70);
   }
 
   @media (prefers-reduced-motion: reduce) {

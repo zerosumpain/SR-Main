@@ -212,7 +212,7 @@
   background: var(--np-card);
   box-shadow:
     0 0 0 1px var(--line-strong),
-    0 16px 28px -20px rgba(26, 16, 8, 0.45);
+    0 16px 28px -20px color-mix(in srgb, var(--chrome-bg) 45%, transparent);
   transform: rotate(-0.8deg);
   font-family: var(--fs-serif);
   font-optical-sizing: auto;
@@ -294,7 +294,7 @@
 
 .pp-prose :not(pre) > code {
   padding: 0 0.3em;
-  border-radius: 2px;
+  border-radius: 0;
   background: var(--np-card);
   box-shadow: inset 0 0 0 1px var(--line);
   font-family: var(--font-code);
@@ -306,7 +306,7 @@
 .pp-prose mark,
 .pp-prose mark.hl {
   padding: 0 0.15em;
-  border-radius: 2px;
+  border-radius: 0;
   background: color-mix(in srgb, var(--accent) 22%, transparent);
   color: inherit;
 }
@@ -458,7 +458,7 @@
   background: var(--np-card);
   box-shadow:
     0 0 0 1px var(--line-strong),
-    0 14px 26px -20px rgba(26, 16, 8, 0.45);
+    0 14px 26px -20px color-mix(in srgb, var(--chrome-bg) 45%, transparent);
 }
 .pp-prose figure img,
 .pp-prose figure video {

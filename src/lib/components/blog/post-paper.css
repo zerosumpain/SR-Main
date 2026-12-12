@@ -31,7 +31,7 @@
 
 .pp-sheet {
   /* The feint as a solid colour on this paper, for the opaque bands. */
-  --pp-feint: color-mix(in srgb, rgb(14 91 102) 16%, var(--np-paper));
+  --pp-feint: color-mix(in srgb, var(--accent-ink) 16%, var(--np-paper));
   --pp-band: repeating-linear-gradient(
     to bottom,
     var(--np-paper) 0 var(--np-y),
@@ -52,7 +52,7 @@
   --pp-kick: 22px;
   /* The shadow at the edge of a box that scrolls sideways (code, a table on
      a phone), where more of it is hidden. */
-  --pp-scroll-shade: rgba(26, 16, 8, 0.24);
+  --pp-scroll-shade: color-mix(in srgb, var(--chrome-bg) 24%, transparent);
   /* Card stock that covers the shadow until the box is scrolled (the covers
      scroll with the content, the shadows stay put). */
   --pp-scroll-bg:
@@ -66,18 +66,31 @@
 }
 /* The orange that WRITES on the paper (kickers, section numbers, the date),
    a shade darker than the kit's so small mono caps clear 4.5:1 with room to
-   spare: about 5.9:1 on paper and 6.1:1 on sepia, the contents pages' pen. */
+   spare (was #8f3c06: about 5.9:1 on paper and 6.1:1 on sepia). Mixed from
+   tokens, so it follows the theme the feint and the ink follow. */
 .pp-sheet {
-  --np-pen-text: #8f3c06;
+  --np-pen-text: color-mix(in srgb, var(--accent-hover) 85%, var(--text-primary));
 }
-html[data-reading-theme='sepia'] .pp-sheet {
-  --pp-feint: color-mix(in srgb, rgb(14 91 102) 15%, var(--np-paper));
-}
-/* Night paper keeps the kit's own (lighter) pen. */
-html[data-reading-theme='night'] .pp-sheet {
+/* Night paper — the reader's night, or the site's (the frame's `.sr-dark`,
+   which re-declares the tokens below <html> and so outranks the reader's
+   choice) — keeps the kit's own lighter pen, a fainter feint and a deeper
+   scroll shadow. */
+html[data-reading-theme='night'] .pp-sheet,
+.sr-dark .pp-sheet {
   --np-pen-text: var(--accent);
-  --pp-feint: color-mix(in srgb, rgb(127 184 192) 13%, var(--np-paper));
-  --pp-scroll-shade: rgba(0, 0, 0, 0.7);
+  --pp-feint: color-mix(in srgb, var(--accent-ink) 13%, var(--np-paper));
+  --pp-scroll-shade: color-mix(in srgb, var(--chrome-bg) 70%, transparent);
+}
+/* The kit's desk, card and inks are paper values (notes-paper.css keys its
+   night ones on the READER's theme only). On the site's night ground they
+   take the system's tokens, so the sheet is never a cream island. */
+.sr-dark .pp-desk {
+  --np-desk: var(--chrome-bg);
+  --np-card: var(--surface-card);
+  --np-rule: var(--accent-ink-tint-22);
+  --np-margin-a: var(--accent-tint-50);
+  --np-margin-b: var(--accent-tint-35);
+  --np-tape: var(--on-ink-16);
 }
 
 /* ------------------------------------------------------------ the desk */
@@ -329,9 +342,9 @@ html[data-reading-theme='night'] .pp-sheet {
   position: relative;
   margin: 0 0 calc(var(--np-l) + var(--np-snap, 0px));
   padding: 0;
-  box-shadow:
-    0 0 0 1px var(--line-strong),
-    0 16px 30px -22px rgba(26, 16, 8, 0.45);
+  /* A hairline, not a drop shadow: elevation is not the system's (D8 keeps
+     the paper's marks, not its lighting). */
+  outline: 1px solid var(--line-strong);
 }
 .pp-cover img {
   display: block;
@@ -486,7 +499,6 @@ html[data-reading-theme='night'] .pp-sheet {
   width: 15px;
   height: 15px;
   background: linear-gradient(225deg, transparent 0 50%, var(--surface-rail-deep) 50%);
-  box-shadow: -1px 1px 2px rgba(26, 16, 8, 0.12);
 }
 .pp-turn::after {
   content: '';
@@ -497,27 +509,12 @@ html[data-reading-theme='night'] .pp-sheet {
   color: var(--text-primary);
 }
 
-/* Below the sheet, on the desk. */
-.pp-page-foot {
-  display: flex;
-  gap: 1.5rem;
-  padding: 0.5rem var(--gut, 16px) 1.5rem;
-  border-top: 1px dashed var(--text-secondary);
-}
-.pp-page-foot a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-}
-
 /* ------------------------------------------------------------ focus */
 
 .pp-sheet :is(a, button, summary, input, textarea):focus-visible,
-.pp-prose > :is(table, pre)[tabindex]:focus-visible,
-.pp-page-foot a:focus-visible {
+.pp-prose > :is(table, pre)[tabindex]:focus-visible {
   outline: 2px solid var(--accent-hover);
   outline-offset: 4px;
-  border-radius: 2px;
 }
 
 /* ================================================================ widths */
@@ -801,7 +798,6 @@ html[data-reading-theme='night'] .pp-sheet {
   .pp-foot-main,
   .pp-endmark,
   .pp-banner,
-  .pp-page-foot,
   .pp-read > svg.np-tally,
   .pp-cover::before,
   .pp-prose > figure::before,

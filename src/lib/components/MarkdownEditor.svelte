@@ -492,7 +492,7 @@
 <style>
   .editor-wrapper {
     border: 1px solid var(--line-strong);
-    border-radius: var(--radius-sharp);
+    border-radius: 0;
     overflow: hidden;
     display: flex;
     flex-direction: column;
@@ -529,7 +529,7 @@
     width: 28px;
     height: 28px;
     border: none;
-    border-radius: 4px;
+    border-radius: 0;
     background: transparent;
     color: var(--text-secondary);
     cursor: pointer;
@@ -562,7 +562,7 @@
     letter-spacing: 0.15em;
     padding: 3px 8px;
     border: 1px solid var(--line-strong);
-    border-radius: 4px;
+    border-radius: 0;
     background: transparent;
     color: var(--text-ghost);
     cursor: pointer;

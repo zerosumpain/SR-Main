@@ -284,7 +284,7 @@
       linear-gradient(var(--np-margin-a, var(--accent)), var(--np-margin-a, var(--accent))) 0 2.6rem / 100% 1px no-repeat,
       var(--np-card, var(--surface-card));
     border: 1px solid var(--line-strong);
-    box-shadow: 0 14px 28px -16px rgba(26, 16, 8, 0.45);
+    box-shadow: var(--elev-pop);
     text-align: left;
   }
 
@@ -313,7 +313,7 @@
     padding: 0 0.5rem;
     background: transparent;
     border: 1px solid transparent;
-    border-radius: 100px;
+    border-radius: 0;
     color: var(--text-secondary);
     font-family: var(--font-mono);
     font-size: var(--fs-label-xs);
@@ -325,11 +325,12 @@
     border-color: var(--line-strong);
   }
 
-  /* The chosen option is ringed in the orange pen, as a choice is ringed on
-     a form; the word itself stays ink. */
+  /* The chosen option is filled with ink (decision 4: selected is ink,
+     never the accent). */
   .rc-opt.active {
-    border: 1.5px solid var(--np-pen, var(--accent));
-    color: var(--text-primary);
+    background: var(--text-primary);
+    border-color: var(--text-primary);
+    color: var(--bg);
     font-weight: 500;
   }
 
@@ -357,10 +358,8 @@
   .rc-reset:focus-visible {
     outline: 2px solid var(--accent-hover);
     outline-offset: 4px;
-    border-radius: 2px;
   }
 
-  /* The options keep their pill outline shape when focused. */
   .rc-opt:focus-visible {
     outline: 2px solid var(--accent-hover);
     outline-offset: 4px;

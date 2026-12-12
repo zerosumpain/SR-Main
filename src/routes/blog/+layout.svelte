@@ -1,17 +1,15 @@
 <script lang="ts">
-  // Every public /blog page (the index, a tag, a post, a share-link preview)
-  // is written on the landing page's notes paper. The kit's stylesheet loads
-  // here, once, for all of them, and `.np-paper` carries its inks (the feint,
-  // the margin rule, the pens) so a page only has to say WHERE its sheet, rules
-  // and margin go. The wrapper sets custom properties and nothing else: no
-  // background, no box, no landmark, so each page keeps its own <main>,
-  // headings and chrome. The owner's editor lives under /admin and never
-  // loads this.
+  // The notes-paper kit's stylesheet loads here, once, for every /blog page.
+  // Only the post body wears it now (decision 8: the notes-paper is the blog
+  // POST's content dialect; the index, tag and frame are the system's). The
+  // `.np-paper` scope that carries the kit's inks is set by the pages that use
+  // it (the post and the share-link preview), INSIDE their PageFrame, so the
+  // inks resolve against the site theme's tokens rather than the paper ones
+  // outside the frame. The owner's editor lives under /admin and never loads
+  // this.
   import '$lib/components/notes-paper/notes-paper.css';
 
   let { children } = $props();
 </script>
 
-<div class="np-paper">
-  {@render children()}
-</div>
+{@render children()}

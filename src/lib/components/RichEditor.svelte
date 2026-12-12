@@ -1073,7 +1073,7 @@
 <style>
   .editor-wrapper {
     border: 1px solid var(--line-strong);
-    border-radius: var(--radius-sharp);
+    border-radius: 0;
     overflow: hidden;
     display: flex;
     flex-direction: column;
@@ -1098,7 +1098,7 @@
   .tool-btn {
     display: inline-flex; align-items: center; justify-content: center;
     min-width: 28px; height: 28px; padding: 0 6px;
-    border: none; border-radius: 4px;
+    border: none; border-radius: 0;
     background: transparent; color: var(--text-secondary);
     cursor: pointer;
     font-family: var(--font-mono); font-size: var(--fs-label-xs);
@@ -1110,7 +1110,7 @@
   .tool-divider { width: 1px; height: 16px; background: var(--card-border); margin: 0 4px; }
   .tool-select {
     height: 28px; padding: 0 4px;
-    border: 1px solid var(--line-strong); border-radius: 4px;
+    border: 1px solid var(--line-strong); border-radius: 0;
     background: transparent; color: var(--text-secondary);
     font-family: var(--font-mono); font-size: var(--fs-label-xs);
     cursor: pointer;
@@ -1203,7 +1203,7 @@
   .rich-host :global(mark),
   .rich-host :global(mark.hl) {
     background: color-mix(in srgb, var(--accent) 22%, transparent);
-    color: inherit; padding: 0.05em 0.15em; border-radius: 2px;
+    color: inherit; padding: 0.05em 0.15em; border-radius: 0;
   }
   .rich-host :global(mark.hl-warm) { background: color-mix(in srgb, var(--warn, #b4632e) 22%, transparent); }
   .rich-host :global(mark.hl-cool) { background: color-mix(in srgb, var(--accent-ink) 18%, transparent); }
@@ -1300,7 +1300,7 @@
   :global(.sg-remove) {
     background: var(--accent-tint-25); /* warm marker-pen highlight */
     text-decoration: none;
-    border-radius: var(--radius-sharp);
+    border-radius: 0;
     padding: 0 1px;
     cursor: pointer;
     transition: background 0.2s var(--ease-out);

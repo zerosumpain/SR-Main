@@ -51,7 +51,7 @@
 
   onMount(() => {
     const still = matchMedia('(prefers-reduced-motion: reduce)');
-    let ink = readInk();
+    let ink = readInk(canvases[0]);
     let inkAt = 0;
     let raf = 0;
     const start = performance.now();
@@ -59,7 +59,7 @@
       raf = requestAnimationFrame(frame);
       if (now - inkAt > 1000) {
         inkAt = now;
-        ink = readInk();
+        ink = readInk(canvases[0]);
       }
       const t = still.matches ? 1.3 : (now - start) / 1000;
       const dpr = window.devicePixelRatio || 1;
@@ -116,12 +116,14 @@
     padding: 0;
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
-    gap: 1px;
-    background: var(--line-hair);
-    border: 1px solid var(--line-hair);
+    /* Each tile draws its own right and bottom rule; a 1px-gap hairline grid
+       over auto-fill paints the unfilled tracks of the last row as a block. */
+    border-top: 1px solid var(--line-hair);
+    border-left: 1px solid var(--line-hair);
   }
   li {
-    background: var(--bg);
+    border-right: 1px solid var(--line-hair);
+    border-bottom: 1px solid var(--line-hair);
     display: grid;
     gap: 0.2rem;
     padding: 0.5rem 0.6rem 0.75rem;

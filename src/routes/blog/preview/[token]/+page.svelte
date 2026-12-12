@@ -11,7 +11,7 @@
 </svelte:head>
 
 <script lang="ts">
-  import PageHeader from '$lib/components/PageHeader.svelte';
+  import PageFrame from '$lib/components/sr/PageFrame.svelte';
   import PostSheet from '$lib/components/blog/PostSheet.svelte';
   import { stripReferences } from '$lib/blog/references';
 
@@ -34,20 +34,18 @@
   );
 </script>
 
-<PageHeader title={data.post.title.toUpperCase()} titleHref="/blog">
-  {#snippet meta()}
-    <!-- Inside the ink `.site-nav-bar`: the accent has to be its on-dark
-         partner or the chip sits at 2.6:1 on #1a1008. -->
-    <span class="uppercase tracking-[0.2em] px-2 py-0.5 rounded-[var(--radius-round)]" style="font-size: var(--fs-label-xs); font-family: var(--font-mono); background: rgba(232, 134, 58, 0.14); color: var(--accent-on-dark); border: 1px solid var(--accent-on-dark);">
-      Draft
-    </span>
-  {/snippet}
-</PageHeader>
+<!-- The frame says it is a draft in its note strip; the sheet stamps it too. -->
+<PageFrame
+  type="report"
+  path="/blog/preview"
+  footer={['strangeramblings.com/blog · draft preview', 'Not published', 'Not indexed']}
+  note="Draft preview"
+>
 
 <!-- The same sheet /blog/[slug] renders, so what the author reviews here is
      what publishes: same body, same faces, same sources. A preview adds the
      draft stamp and note, and has no reading beacon and no responses. -->
-<main class="np-desk np-tear pp-desk">
+<div class="np-paper np-desk pp-desk">
   <PostSheet
     post={data.post}
     {readingTime}
@@ -64,12 +62,8 @@
       <a href="/blog" class="pp-turn">← Back to writing</a>
     {/snippet}
   </PostSheet>
-</main>
-
-<footer class="pp-page-foot">
-  <a href="/" class="nav-link">← Home</a>
-  <a href="/admin" class="nav-link">Admin</a>
-</footer>
+</div>
+</PageFrame>
 
 <style>
   .pp-draft-note {

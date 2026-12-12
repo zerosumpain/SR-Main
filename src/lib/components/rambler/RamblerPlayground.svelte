@@ -66,7 +66,7 @@
       }
       if (!world) return;
       r.update(still.matches ? 0 : dt);
-      const ink = readInk();
+      const ink = readInk(canvas);
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, w, h);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -120,7 +120,7 @@
     letter-spacing: 0.1em;
     padding: 0.5rem 0.8rem;
     border: 1px solid var(--line-strong);
-    border-radius: 2px;
+    border-radius: 0;
     background: var(--bg);
     color: var(--text-primary);
     cursor: pointer;

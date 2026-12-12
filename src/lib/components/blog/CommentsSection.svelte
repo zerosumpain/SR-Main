@@ -384,9 +384,7 @@
     margin: 0 0 calc(var(--np-l, 32px) + var(--np-snap, 0px));
     padding: 18px 20px;
     background: var(--np-card, var(--surface-card));
-    box-shadow:
-      0 0 0 1px var(--line-strong),
-      0 14px 26px -20px rgba(26, 16, 8, 0.4);
+    box-shadow: inset 0 0 0 1px var(--line-strong);
   }
 
   .c-replying {
@@ -438,7 +436,6 @@
   .c-textarea:focus-visible {
     outline: 2px solid var(--accent-hover);
     outline-offset: 4px;
-    border-radius: 2px;
     border-color: var(--np-pen-ink, var(--accent-ink));
   }
 
@@ -481,9 +478,10 @@
   .c-submit {
     min-height: 44px;
     padding: 0 1.1rem;
-    background: var(--np-pen-ink, var(--accent-ink));
-    border: 1px solid var(--np-pen-ink, var(--accent-ink));
-    color: var(--np-paper, var(--bg));
+    /* The view's one filled button: ink (decision 5). */
+    background: var(--text-primary);
+    border: 1px solid var(--text-primary);
+    color: var(--bg);
     font-family: var(--font-mono);
     font-size: var(--fs-label-xs);
     text-transform: uppercase;
@@ -492,8 +490,8 @@
   }
 
   .c-submit:hover:not(:disabled) {
-    background: var(--text-primary);
-    border-color: var(--text-primary);
+    background: var(--text-secondary);
+    border-color: var(--text-secondary);
   }
 
   .c-submit:disabled {
@@ -524,7 +522,6 @@
   .comments :is(button, input, textarea):focus-visible {
     outline: 2px solid var(--accent-hover);
     outline-offset: 4px;
-    border-radius: 2px;
   }
 
   @media print {

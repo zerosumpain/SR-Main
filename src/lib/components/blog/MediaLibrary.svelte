@@ -271,7 +271,7 @@
   .ml-ovl {
     position: fixed;
     inset: 0;
-    background: rgba(26, 16, 8, 0.5);
+    background: color-mix(in srgb, var(--chrome-bg) 50%, transparent);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -289,7 +289,7 @@
     flex-direction: column;
     background: var(--surface-elevated);
     border: 1px solid var(--line-strong);
-    border-radius: var(--radius-sharp);
+    border-radius: 0;
     padding: 18px 20px 20px;
   }
 
@@ -322,7 +322,7 @@
     height: 28px;
     background: transparent;
     border: 1px solid var(--line-strong);
-    border-radius: var(--radius-sharp);
+    border-radius: 0;
     color: var(--text-secondary);
     cursor: pointer;
   }
@@ -374,7 +374,7 @@
     flex-direction: column;
     gap: 6px;
     border: 1px solid var(--card-border);
-    border-radius: var(--radius-sharp);
+    border-radius: 0;
     padding: 8px;
     background: var(--bg);
   }
@@ -438,7 +438,7 @@
     padding: 3px 8px;
     background: transparent;
     border: 1px solid var(--card-border);
-    border-radius: var(--radius-sharp);
+    border-radius: 0;
     color: var(--text-secondary);
     cursor: pointer;
   }

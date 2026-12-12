@@ -127,9 +127,7 @@
     padding: 12px 14px 10px;
     background: var(--np-card, var(--surface-card));
     --rail-fs: max(var(--fs-label-xs), calc(var(--fs-label-xs) * var(--np-scale, 1)));
-    box-shadow:
-      0 0 0 1px var(--line-strong),
-      0 12px 24px -18px rgba(26, 16, 8, 0.4);
+    box-shadow: inset 0 0 0 1px var(--line-strong);
     /* The rail scrolls independently on a long outline; a horizontal scrollbar
        here would clip the text, so wrapping is on and overflow-x is never set.
        (An overflow-x:auto on a container clips BOTH axes.) */
@@ -206,7 +204,6 @@
   .rail-toggle:focus-visible {
     outline: 2px solid var(--accent-hover);
     outline-offset: 4px;
-    border-radius: 2px;
   }
 
   @media (max-width: 1180px) {
@@ -217,7 +214,7 @@
       overflow: visible;
       margin-bottom: var(--np-l, 32px);
       padding: 0 0 var(--np-snap, 0px);
-      box-shadow: 0 0 0 1px var(--line-strong);
+      box-shadow: inset 0 0 0 1px var(--line-strong);
       background: var(--np-card, var(--surface-card));
     }
 
