@@ -105,7 +105,7 @@
       strap="Estimated at API list prices from each Claude Code transcript, subagents included where recorded. Shipped spend is the share whose pull requests reached a release; the rest is review, operations, exploration and unshipped work."
     />
 
-    <div class="tiles">
+    <div class="tiles sr-grid" data-kind="tiles" data-fit>
       {#each tiles as tile (tile.label)}
         <div class="tile">
           <span class="tile-label">{tile.label}</span>
@@ -116,14 +116,14 @@
     </div>
 
     {#if spend.insights.length}
-      <ul class="insights" aria-label="Insights">
+      <ul class="insights sr-grid" data-kind="tiles" data-fit aria-label="Insights">
         {#each spend.insights as line, i (i)}
           <li>{line}</li>
         {/each}
       </ul>
     {/if}
 
-    <div class="sp-grid">
+    <div class="sp-grid sr-grid" data-kind="cols">
       <figure class="panel wide">
         <figcaption class="panel-hd">
           <span class="panel-name">Spend by week · {weeks.length} week{weeks.length === 1 ? '' : 's'}</span>
@@ -263,7 +263,7 @@
 <style>
   .d :global(.hd) { margin-bottom: 20px; }
 
-  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); border: 1px solid var(--line-strong); margin-bottom: 14px; }
+  .tiles { display: grid; --layout-tile-min: 150px; border: 1px solid var(--line-strong); margin-bottom: 14px; gap: 0; }
   .tile { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-right: 1px solid var(--line-hair); border-bottom: 1px solid var(--line-hair); min-width: 0; }
   .tile-label, .tile-note, .panel-name, .panel-meta, .key, .readout, .axis, .peak, .row-lbl, .row-val, .heat-day, .heat-axis, .heat-legend {
     font-family: var(--font-mono); font-size: var(--fs-label-xs); font-variant-numeric: tabular-nums;
@@ -272,13 +272,13 @@
   .tile-value { font-family: var(--font-display, var(--font-body)); font-weight: 800; font-size: clamp(1.4rem, 2.2vw, 1.9rem); line-height: 1.1; font-variant-numeric: tabular-nums; }
   .tile-note { color: var(--text-ghost); }
 
-  .insights { list-style: none; margin: 0 0 16px; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 0 24px; }
+  .insights { list-style: none; margin: 0 0 16px; padding: 0; display: grid; --layout-tile-min: 320px; gap: 0 24px; }
   .insights li { font-size: var(--fs-body-sm); line-height: 1.5; color: var(--text-secondary); padding: 8px 0 8px 14px; border-top: 1px solid var(--line-hair); position: relative; }
   .insights li::before { content: ''; position: absolute; left: 0; top: 15px; width: 6px; height: 6px; background: var(--accent); }
 
-  .sp-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
-  @media (max-width: 1100px) { .sp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  @media (max-width: 700px) { .sp-grid { grid-template-columns: minmax(0, 1fr); } }
+  .sp-grid { display: grid; --cols: 3; gap: 12px; margin-bottom: 18px; }
+  @media (max-width: 1100px) { .sp-grid { --cols: 2; } }
+  @media (max-width: 700px) { .sp-grid { grid-template-columns: minmax(0, 1fr); --cols: 1; } }
   /* A figure's frame on a Report: hairline-topped, not a boxed card (D6). */
   .panel { border-top: 1px solid var(--line-strong); padding: 15px 0 0; margin: 0; min-width: 0; }
   .panel.wide { grid-column: span 2; }

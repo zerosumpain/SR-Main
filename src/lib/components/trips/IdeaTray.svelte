@@ -130,7 +130,7 @@
     <button class="btn sm not" type="button" onclick={() => void look()}>Try again</button>
   {:else if result}
     {#if result.note}<p class="note">{result.note}</p>{/if}
-    <ul class="cards">
+    <ul class="cards sr-grid" data-kind="tiles" data-fit>
       {#each shown as idea (idea.title)}
         {@const v = idea.verdict}
         <li class="card idea" class:t-good={v.fits} class:t-watch={!v.fits}>
@@ -233,7 +233,7 @@
     margin: 0;
     padding: 0;
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+    --layout-tile-min: 210px;
     gap: 8px;
   }
   .idea {

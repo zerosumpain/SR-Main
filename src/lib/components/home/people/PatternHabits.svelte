@@ -79,7 +79,7 @@
 <h3>Outings</h3>
 {#if o.about}
   <p class="strap">From leaving home to coming back, when the trail saw most of it. {o.counted} outings in all; these {o.about.outings} are {who} out and about, so not school, work or a holiday.</p>
-  <dl class="stats">
+  <dl class="stats sr-grid" data-kind="tiles" data-fit>
     <div><dt>Median length</dt><dd>{mins(o.about.medianMinutes)}</dd></div>
     <div><dt>Past {LONG_OUTING_MINS / 60} hours</dt><dd>{pct(o.about.longShare)}</dd></div>
     <div><dt>On foot</dt><dd>{mins(o.about.medianOnFoot)}</dd><small>median; {pct(o.about.walkShare)} walk an hour or more</small></div>
@@ -242,7 +242,7 @@
   }
   .stats {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    --layout-tile-min: 130px;
     gap: 12px;
     margin: 0 0 14px;
   }

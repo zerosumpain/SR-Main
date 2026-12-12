@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Layout from '$lib/components/sr/Layout.svelte';
   import '$lib/styles/sources.css';
   import type { PageData } from './$types';
   let { data }: { data: PageData } = $props();
@@ -24,15 +25,19 @@
 
 <svelte:head><title>Activity evidence — jkai</title></svelte:head>
 
-<main class="event-shell source-surface">
+<div class="event-shell source-surface">
+  <Layout landmark>
+  {#snippet head()}
   <a class="back" href="/jkai/activity">← Activity</a>
   <header>
     <p class="eyebrow">{data.event.type.replaceAll('.', ' · ')}</p>
     <h1>{shown((data.event.object as Record<string, unknown>).label ?? (data.event.object as Record<string, unknown>).kind)}</h1>
     <p>{data.connection.label} · {data.event.source}</p>
   </header>
+  {/snippet}
 
-  <section class="time-grid">
+
+  <section class="time-grid sr-grid" data-kind="cols">
     <div><span>Occurred</span><strong>{stamp(data.event.occurredAt)}</strong><small>{data.event.occurredAt ? 'Supplied by the evidence source.' : 'The source did not provide an occurrence time.'}</small></div>
     <div><span>Observed</span><strong>{stamp(data.event.observedAt)}</strong><small>When jkai received or observed this record.</small></div>
     <div><span>Evidence</span><strong>{data.event.evidenceMode.replaceAll('_', ' ')}</strong><small>This quality follows the event into every projection.</small></div>
@@ -51,14 +56,15 @@
     <dl>{#each entries(data.event.provenance) as [key, value]}<div><dt>{key}</dt><dd>{shown(value)}</dd></div>{/each}</dl>
     <p class="fine">The normalized event contains metadata only. Raw provider content, when present, is held separately and needs an independent grant.</p>
   </section>
-</main>
+  </Layout>
+</div>
 
 <style>
   .back { display: inline-block; margin-bottom: 34px; color: var(--text-muted); font-family: var(--font-mono); font-size: var(--fs-label); text-decoration: none; }
   header { padding-bottom: 26px; border-bottom: 2px solid var(--line-title); }
   .eyebrow, .section-code { margin: 0 0 8px; color: var(--accent); font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: .12em; text-transform: uppercase; }
   header p:last-child { margin: 10px 0 0; color: var(--text-muted); }
-  .time-grid { display: grid; grid-template-columns: repeat(3, 1fr); padding: 0; border-left: 1px solid var(--line-strong); }
+  .time-grid { display: grid; --cols: 3; padding: 0; border-left: 1px solid var(--line-strong); gap: 0; }
   .time-grid div { display: grid; align-content: start; gap: 6px; padding: 14px; border-right: 1px solid var(--line-strong); border-bottom: 1px solid var(--line-strong); }
   .time-grid span, dt { color: var(--text-ghost); font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; }
   .time-grid strong { font-size: var(--fs-label); line-height: 1.4; }
@@ -70,7 +76,7 @@
   .empty, .fine { margin: 0; color: var(--text-muted); font-size: var(--fs-label); }
   .fine { margin-top: 13px; line-height: 1.5; }
   @media (max-width: 650px) {
-      .time-grid { grid-template-columns: 1fr; }
+      .time-grid { grid-template-columns: 1fr; --cols: 1; }
     dl div { grid-template-columns: 1fr; gap: 4px; }
   }
 </style>

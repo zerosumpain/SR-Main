@@ -45,7 +45,7 @@
     {/if}
   </div>
 
-  <ol class="steps">
+  <ol class="steps sr-grid" data-kind="cols">
     {#each STAGES as s, i (s)}
       <li class="step">
         <div class="step-top">
@@ -121,7 +121,7 @@
     margin: 0;
     padding: 0;
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    --cols: 4; --cols-phone: 2;
     gap: 18px;
   }
   .step {
@@ -192,7 +192,7 @@
   }
   @media (max-width: 720px) {
     .steps {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      --cols: 2;
     }
     .arrow {
       display: none;

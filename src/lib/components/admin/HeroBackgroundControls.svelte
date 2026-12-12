@@ -47,7 +47,7 @@
       <label><input type="checkbox" name="enabled" bind:checked={draft.enabled} /> Play on page load</label>
       <label><input type="checkbox" name="overlayTitle" bind:checked={draft.overlayTitle} /> Layer over title after fading</label>
     </div>
-    <div class="fields">
+    <div class="fields sr-grid" data-kind="tiles" data-fit>
       {#each fields as field}
         <label class="nm-field"><span class="sr-label-tight">{field.label}</span>
           <input class="nm-text-input" type="number" name={field.key} min={field.min} max={field.max}
@@ -86,7 +86,7 @@
   h2 { font-family: var(--font-display); font-size: var(--fs-body-lg); }
   p { font-size: var(--fs-body); line-height: 1.6; }
   .asset-info { color: var(--text-muted); font-size: var(--fs-label); margin-block: 8px; }
-  .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-block: 20px; }
+  .fields { display: grid; --layout-tile-min: 200px; gap: 16px; margin-block: 20px; }
   .nm-field { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
   .checks, .actions { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
   .checks { margin-top: 16px; }

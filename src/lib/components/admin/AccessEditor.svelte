@@ -67,7 +67,7 @@
   {#if showRoles}
     <fieldset class="block">
       <legend class="sr-label-tight">Role</legend>
-      <div class="roles">
+      <div class="roles sr-grid" data-kind="tiles">
         <label class="role" class:on={role === null}>
           <input type="radio" name="{name}-role" checked={role === null} onchange={() => (role = null)} />
           <span class="role-name">No role</span>
@@ -160,7 +160,7 @@
   }
   .roles {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+    --layout-tile-min: 12rem;
     gap: 0.5rem;
   }
   .role {

@@ -405,7 +405,7 @@
     {#if step === 'brief'}
       <section class="step-pane brief-pane" aria-labelledby="brief-heading">
         <h2 class="editor-heading" id="brief-heading">{embedded ? 'Define deliverable' : 'Define the first deliverable'}</h2>
-        <div class="classification">
+        <div class="classification sr-grid" data-kind="cols">
           <fieldset><legend>Category</legend><div class="choices">
             {#each BACKLOG_KINDS as option}<button type="button" class="clean-button" class:chosen={kind === option} aria-pressed={kind === option} disabled={item?.backlogStatus === 'shipped'} onclick={() => kind = option}>{option}</button>{/each}
           </div></fieldset>
@@ -711,7 +711,7 @@
 
         <details class="advanced" open={g.openQuestions.length > 0}>
               <summary>Scope, delivery and uncertainty</summary>
-              <div class="advanced-grid">
+              <div class="advanced-grid sr-grid" data-kind="cols">
                 <label class="field"><span>Constraints</span><textarea class="control" rows="4" value={listValue(g.constraints)} oninput={(event) => updateDraft('constraints', lines(event.currentTarget.value))}></textarea></label>
                 <label class="field"><span>Non-goals</span><textarea class="control" rows="4" value={listValue(g.nonGoals)} oninput={(event) => updateDraft('nonGoals', lines(event.currentTarget.value))}></textarea></label>
                 <label class="field"><span>Dependencies</span><textarea class="control" rows="4" value={listValue(g.dependencies)} oninput={(event) => updateDraft('dependencies', lines(event.currentTarget.value))}></textarea></label>
@@ -1021,7 +1021,7 @@
   .advanced { grid-column: 1 / -1; }
   .advanced, .record, .danger-zone { border: 1px solid var(--line-hair); }
   .advanced summary, .record summary, .danger-zone summary { padding: 11px 12px; cursor: pointer; color: var(--text-secondary); font-weight: 650; background: var(--bg-section); }
-  .advanced-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 12px; padding: 14px; }
+  .advanced-grid { display: grid; --cols: 2; gap: 14px 12px; padding: 14px; }
   .advanced-grid .full { grid-column: 1 / -1; }
   .relation-review article { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line-hair); }
   .relation-review article:first-of-type { margin-top: 2px; }
@@ -1069,7 +1069,7 @@
     .journey button { grid-template-columns: 24px 1fr; padding: 9px 7px; gap: 2px 6px; }
     .journey button > span { width: 22px; height: 22px; }
     .journey small { display: none; }
-    .identity, .advanced-grid, .c-pair { grid-template-columns: 1fr; }
+    .identity, .advanced-grid, .c-pair { grid-template-columns: 1fr; --cols: 1; }
     .advanced, .advanced-grid .full { grid-column: auto; }
     .c-row { grid-template-columns: 1fr; padding: 16px; }
     .c-num { grid-row: auto; font-size: 22px; }
@@ -1079,7 +1079,7 @@
     .footer-actions .clean-button { flex: 1 1 auto; }
   }
   .editor-heading { margin: 0 0 12px; font-family: var(--font-display); font-size: 1.35rem; }
-  .classification { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .classification { display: grid; --cols: 2; gap: 12px; }
   .classification fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
   .classification legend { font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: .08em; margin-bottom: 6px; color: var(--text-muted); }
   .choices { display: flex; gap: 4px; flex-wrap: wrap; }
@@ -1097,5 +1097,5 @@
   .control { font-size: var(--fs-body); padding: 7px 9px; background: var(--surface-card); }
   .c-row textarea.control { overflow: auto; max-height: 180px; }
   .model-callout { padding: 10px 12px; }
-  @media (max-width: 640px) { .classification, .c-row { grid-template-columns: 1fr; } }
+  @media (max-width: 640px) { .classification, .c-row { grid-template-columns: 1fr; --cols: 1; } }
 </style>

@@ -187,7 +187,7 @@
         First-party beacon · a session that reached the article and stayed
       </p>
     {:else}
-      <div class="tiles">
+      <div class="tiles sr-grid" data-kind="tiles" data-fit>
         <div class="tile">
           <div class="tile-figure">{num(reads.reads)}</div>
           <div class="tile-label">Reads</div>
@@ -254,7 +254,7 @@
       <p class="muted-note">No pageviews recorded yet.</p>
       <p class="src-caption">Umami · every load of the post's URL</p>
     {:else}
-      <div class="tiles">
+      <div class="tiles sr-grid" data-kind="tiles" data-fit>
         <div class="tile">
           <div class="tile-figure">{num(umami!.stats30d.pageviews)}</div>
           <div class="tile-label">Pageviews</div>
@@ -336,7 +336,7 @@
 
   .tiles {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
+    --layout-tile-min: 132px;
     gap: 0.5rem;
     margin: 0.75rem 0 0.6rem;
   }

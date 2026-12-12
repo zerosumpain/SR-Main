@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Layout from '$lib/components/sr/Layout.svelte';
   // Questions — the channel × outcome schedule the think loop rotates through. The clock, the
   // grid, the skip reasons and the upcoming slots are all read from the feature's own module
   // (daydream/think/questions.ts) by the layout load; nothing here is a copy.
@@ -37,17 +38,17 @@
 
   const privateChannels = $derived(f.channels.filter((c) => c.id !== 'research').map((c) => c.label));
 </script>
-
 <svelte:head><title>Questions — Daydream — The Engine Room</title></svelte:head>
-
+<Layout>
+{#snippet head()}
 <LeafHead part="daydream" title="Questions" line={C.questions.line.eng} lineEli5={C.questions.line.plain}>
   {#snippet art()}
     <ThoughtClock upcoming={f.upcoming} {channelLabel} {outcomeLabel} cadence={f.cadenceMinutes} activeHours={f.activeHours} />
   {/snippet}
 </LeafHead>
-
+{/snippet}
 <Band surface="ink" part="daydream" pad="normal" label="The rhythm">
-  <div class="rhythm">
+  <div class="rhythm sr-grid" data-kind="cols">
     <div class="r-words">
       <span class="er-kicker">The rhythm</span>
       <h2 class="er-display r-title">Small, often,<br />and only when<br />I’m awake</h2>
@@ -100,7 +101,7 @@
 </Band>
 
 <Band surface="ink" part="daydream" label="Right now">
-  <div class="rhythm">
+  <div class="rhythm sr-grid" data-kind="cols">
     <div class="r-words">
       <span class="er-kicker">Right now</span>
       <h2 class="er-display r-title" {@attach reveal({ y: 30 })}>It reads my day<br />before it thinks</h2>
@@ -144,7 +145,7 @@
 </Band>
 
 <Band surface="paper" part="daydream" label="One interest at a time">
-  <div class="rhythm">
+  <div class="rhythm sr-grid" data-kind="cols">
     <div class="r-words">
       <span class="er-kicker">On the web</span>
       <h2 class="er-display r-title" {@attach reveal({ y: 30 })}>One interest<br />at a time</h2>
@@ -158,12 +159,13 @@
 </Band>
 
 <PageFoot />
+</Layout>
 
 <style>
-  .rhythm { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(28px, 5vw, 80px); align-items: center; }
+  .rhythm { display: grid; --cols: 2; gap: clamp(28px, 5vw, 80px); align-items: center; }
   .rhythm .r-title, .g-head .g-title, .rooms-head .g-title { font-size: clamp(32px, 4.2vw, 62px); margin-bottom: 20px; }
   .stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 24px; }
-  @media (max-width: 860px) { .rhythm { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 860px) { .rhythm { grid-template-columns: minmax(0, 1fr); --cols: 1; } }
 
   .aside { margin: 18px 0 0; font-size: var(--fs-body); line-height: 1.6; color: var(--fg-2); }
   .card { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; background: var(--rule); border: 1px solid var(--rule); }

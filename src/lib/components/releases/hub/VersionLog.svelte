@@ -164,7 +164,7 @@
                     {#if it.summary}<p class="item-sum">{it.summary}</p>{/if}
 
                     {#if it.includes.length || it.excludes.length}
-                      <div class="scope">
+                      <div class="scope sr-grid" data-kind="tiles" data-fit>
                         {#if it.includes.length}
                           <div class="scope-col">
                             <span class="scope-hd">Includes</span>
@@ -546,7 +546,7 @@
 
   .scope {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    --layout-tile-min: 240px;
     gap: 14px;
   }
   .scope-hd {

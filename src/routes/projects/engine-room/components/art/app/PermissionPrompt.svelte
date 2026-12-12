@@ -36,7 +36,7 @@
         <span class="ic"><PermIcon name={cur.key} /></span>
         <b class="t">Allow the app {cur.name}?</b>
         <span class="w">It needs this to {cur.why}.</span>
-        <div class="bt">
+        <div class="bt sr-grid" data-kind="cols">
           <button onclick={() => answer('deny')}>Don’t allow</button>
           <button class="ok" onclick={() => answer('allow')}>Allow</button>
         </div>
@@ -62,7 +62,7 @@
   .ic { width: 40px; height: 40px; margin-bottom: 10px; --fg: var(--chrome-bg); --tone-text: color-mix(in srgb, var(--accent) 60%, var(--chrome-bg)); }
   .t { font-family: var(--font-body); font-weight: 700; font-size: var(--fs-nav); line-height: 1.3; margin-bottom: 6px; text-transform: none; }
   .w { font-size: var(--fs-label-xs); line-height: 1.45; color: color-mix(in srgb, var(--chrome-bg) 72%, transparent); }
-  .bt { margin-top: auto; display: grid; grid-template-columns: 1fr 1fr; width: calc(100% + 32px); height: 17.4%; min-height: 40px; }
+  .bt { margin-top: auto; display: grid; --cols: 2; --cols-phone: 2; width: calc(100% + 32px); height: 17.4%; min-height: 40px; gap: 0; }
   .bt button { background: none; border: none; cursor: pointer; font-family: var(--font-body); font-size: var(--fs-nav); color: color-mix(in srgb, var(--accent-ink) 55%, var(--chrome-bg)); }
   .bt button.ok { font-weight: 700; }
   .bt button:hover { background: color-mix(in srgb, var(--er-petrol) 8%, transparent); }

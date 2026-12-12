@@ -61,7 +61,7 @@
   <div class="inner">
     <SectionHead {kicker} title={['How often,', 'and how much']} {strap} />
 
-    <div class="b-grid">
+    <div class="b-grid sr-grid" data-kind="tiles" data-fit>
       <figure class="b-panel wide">
         <figcaption class="b-panel-hd">
           <span class="b-panel-name">Weekly record · latest {cadence.length} week{cadence.length === 1 ? '' : 's'} in view</span>
@@ -169,7 +169,7 @@
 
   .b-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    --layout-tile-min: 320px;
     gap: 12px;
   }
   /* A figure's frame on a Report: hairline-topped, not a boxed card (D6). */

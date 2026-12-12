@@ -1,5 +1,6 @@
 <svelte:head><title>Notes — jkai</title></svelte:head>
 <script lang="ts">
+  import Layout from '$lib/components/sr/Layout.svelte';
   // ── The notebook ─────────────────────────────────────────────────────────
   //
   // "Open, title, text, save, close. Usable."
@@ -618,6 +619,8 @@
 <svelte:window onkeydown={onKey} />
 
 <div class="notebook">
+  <Layout>
+  {#snippet head()}
   <section class="cover">
     <div class="cover-inner">
       <div class="cover-copy">
@@ -629,7 +632,7 @@
           graph, but your words remain your own.
         </p>
       </div>
-      <div class="cover-readout">
+      <div class="cover-readout sr-grid" data-kind="cols">
         <button type="button" class="new-note" onclick={newNote}>+ New note</button>
         <div class="cover-rec">
           <NoteRecorder
@@ -661,6 +664,8 @@
       </div>
     </div>
   </section>
+  {/snippet}
+
 
   {#if data.loadError || error || notice}
     <div class="notices" aria-live="polite">
@@ -869,6 +874,7 @@
     <p>Owner words remain separate from model context</p>
     <p>Autosave · Markdown · Knowledge graph</p>
   </footer>
+  </Layout>
 </div>
 
 <style>
@@ -961,9 +967,10 @@
   .cover-readout {
     flex: 0 1 404px;
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    --cols: 2; --cols-phone: 2;
     width: min(100%, 404px);
     border-top: 1px solid var(--on-ink-30);
+    gap: 0;
   }
   .cover-readout .new-note { grid-column: 1 / -1; }
   /* Left column of the 2x2 keeps clear of the divider; right column clears it

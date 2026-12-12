@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Layout from '$lib/components/sr/Layout.svelte';
   import EvidenceSort from '$lib/components/activity/EvidenceSort.svelte';
   import '$lib/styles/sources.css';
   import type { PageData } from './$types';
@@ -48,7 +49,9 @@
 
 <svelte:head><title>Activity — jkai</title></svelte:head>
 
-<main class="activity-shell source-surface">
+<div class="activity-shell source-surface">
+  <Layout landmark>
+  {#snippet head()}
   <header class="activity-head">
     <p class="eyebrow">jkai · Evidence audit</p>
     <div class="title-row">
@@ -59,6 +62,8 @@
       <a href="/jkai/sources">Manage sources →</a>
     </div>
   </header>
+  {/snippet}
+
 
   <section class="filters" aria-label="Activity filters">
     <div>
@@ -118,7 +123,8 @@
       </ol>
     {/if}
   </section>
-</main>
+  </Layout>
+</div>
 
 <style>
   .activity-head { padding-bottom: 28px; border-bottom: 2px solid var(--line-title); }

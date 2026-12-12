@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Layout from '$lib/components/sr/Layout.svelte';
   import EvidenceSort from '$lib/components/activity/EvidenceSort.svelte';
   import { goto, invalidateAll } from '$app/navigation';
   import { onMount, untrack } from 'svelte';
@@ -284,7 +285,9 @@
 
 <svelte:head><title>{data.connection.label} — Sources</title></svelte:head>
 
-<main class="detail-shell source-surface">
+<div class="detail-shell source-surface">
+  <Layout landmark>
+  {#snippet head()}
   <a class="back" href={data.onboardingSession ? `/jkai/sources/onboard?session=${data.onboardingSession.id}` : '/jkai/sources'}>← {data.onboardingSession ? 'Guided setup' : 'Sources'}</a>
   <header>
     <div>
@@ -294,6 +297,8 @@
     </div>
     <span class="status status-{data.connection.status}">{data.connection.status.replaceAll('_', ' ')}</span>
   </header>
+  {/snippet}
+
 
   <ActivityOnboardingStepper current={currentOnboardingStep()} />
 
@@ -411,7 +416,7 @@
         </button>
       {/if}
     </div>
-    <div class="facts">
+    <div class="facts sr-grid" data-kind="cols">
       <div><span>Last success</span><strong>{when(data.connection.lastSyncSucceededAt)}</strong></div>
       <div><span>Last attempt</span><strong>{when(data.connection.lastSyncStartedAt)}</strong></div>
       <div><span>Evidence</span><strong>{data.provider.evidenceModes.map((mode) => mode.replaceAll('_', ' ')).join(' · ')}</strong></div>
@@ -475,7 +480,8 @@
     <div><p class="section-code">D / Disconnect</p><h2>Remove this source</h2><p>Reads stop immediately. A durable job removes credentials, raw objects, events and projections.</p></div>
     <button onclick={erase} disabled={busy !== null}>{busy === 'erase' ? 'Queueing deletion…' : 'Disconnect & delete'}</button>
   </section>
-</main>
+  </Layout>
+</div>
 
 <style>
   .preview-dates { display: grid; gap: 3px; font-size: var(--fs-label); }
@@ -497,7 +503,7 @@
   .permission-actions { display: flex; flex-wrap: wrap; gap: 7px; }
   .permission-actions button.secondary { border-color: var(--line-strong); color: var(--text-muted); }
   button:disabled { opacity: .45; cursor: default; }
-  .facts { display: grid; grid-template-columns: repeat(2, 1fr); border-top: 1px solid var(--line-strong); border-left: 1px solid var(--line-strong); }
+  .facts { display: grid; --cols: 2; border-top: 1px solid var(--line-strong); border-left: 1px solid var(--line-strong); gap: 0; }
   .facts div { display: grid; gap: 5px; min-height: 75px; padding: 13px; border-right: 1px solid var(--line-strong); border-bottom: 1px solid var(--line-strong); }
   .facts span { color: var(--text-ghost); font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; }
   .facts strong { font-size: var(--fs-label); line-height: 1.45; }
@@ -560,7 +566,7 @@
   .danger > button { color: var(--error); border-color: currentColor; white-space: nowrap; }
   @media (max-width: 650px) {
       header, .section-head, .danger, .authorize, .onboarding-callout, .complete-panel { align-items: flex-start; flex-direction: column; }
-    .facts { grid-template-columns: 1fr; }
+    .facts { grid-template-columns: 1fr; --cols: 1; }
     .jobs li { grid-template-columns: 1fr auto; }
     .jobs time { grid-column: 1 / -1; }
     .upload-row { grid-template-columns: 1fr; align-items: start; }

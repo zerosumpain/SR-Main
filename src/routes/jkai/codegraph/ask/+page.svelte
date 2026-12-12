@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Layout from '$lib/components/sr/Layout.svelte';
   import type { PageData } from './$types';
   let { data }: { data: PageData } = $props();
   let q = $state(data.q);
@@ -16,6 +17,7 @@
 
 <svelte:head><title>Codegraph — ask</title></svelte:head>
 
+<Layout>
 <section class="wrap">
   <h1>Ask the graph</h1>
   <p class="lede">
@@ -46,6 +48,7 @@
     <pre>{data.block}</pre>
   {/if}
 </section>
+</Layout>
 
 <style>
   .wrap { box-sizing: border-box; width: 100%; max-width: var(--page-max); margin: 0 auto; padding: 2rem 1.5rem 4rem; }

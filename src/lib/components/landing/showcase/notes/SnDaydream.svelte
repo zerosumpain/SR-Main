@@ -114,7 +114,7 @@
     </div>
 
     <!-- Four small readings in a row: the floor runs along their tops. -->
-    <div class="dd-four" use:scenery>
+    <div class="dd-four sr-grid" data-kind="cols" use:scenery>
       <div class="dd-small" use:snap>
         <svg class="dd-clock" viewBox="0 0 80 80" aria-hidden="true" focusable="false">
           <defs>
@@ -244,7 +244,7 @@
   .dd-four {
     grid-area: fr;
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    --cols: 4; --cols-phone: 2;
     column-gap: clamp(24px, 3vw, 48px);
     row-gap: 32px;
     align-items: start;
@@ -586,7 +586,7 @@
         'ru ru ru ru ru ru ru ru ru ru ru ru';
     }
     .dd-four {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      --cols: 2;
     }
   }
   @media (max-width: 760px) {

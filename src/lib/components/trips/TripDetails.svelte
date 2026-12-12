@@ -180,7 +180,7 @@
 <!-- ── The trip ── -->
 <details class="part" open={!hasPlan}>
   <summary><span class="part-h">The trip</span> <span class="part-sub">destination, dates, pace, how you get about, how full each day is</span></summary>
-  <form class="form-grid" onsubmit={saveIntake}>
+  <form class="form-grid sr-grid" data-kind="tiles" data-fit onsubmit={saveIntake}>
     <label>Destination<input class="text-input" bind:value={intake.destination} required /></label>
     <label>Name<input class="text-input" bind:value={intake.title} /></label>
     <label>First day<input class="text-input" type="date" bind:value={intake.startDate} required /></label>
@@ -218,7 +218,7 @@
   <h3 class="part-h">Where you stay</h3>
   <p class="part-sub">Each day starts and ends here.</p>
   {#if data.stays.length}
-    <ul class="stays" role="list">
+    <ul class="stays sr-grid" data-kind="tiles" role="list">
       {#each data.stays as s (s.id)}
         <li class="stay card plain">
           <span class="stay-name">{s.name}</span>
@@ -233,7 +233,7 @@
   {/if}
   <details class="add" open={!data.stays.length}>
     <summary>+ Add a stay</summary>
-    <form class="form-grid" onsubmit={addStay}>
+    <form class="form-grid sr-grid" data-kind="tiles" data-fit onsubmit={addStay}>
       <label>Name<input class="text-input" bind:value={stay.name} placeholder="Hotel or flat" /></label>
       <label
         >Address or search
@@ -355,7 +355,7 @@
   <section class="part">
     <h3 class="part-h">Suggestions nearby</h3>
     <p class="part-sub">Never planned until you accept one.</p>
-    <ul class="suggest" role="list">
+    <ul class="suggest sr-grid" data-kind="tiles" role="list">
       {#each suggestions as w (w.id)}
         <li class="card t-quiet sugg">
           <strong>{w.title}</strong>
@@ -479,7 +479,7 @@
   /* Forms */
   .form-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+    --layout-tile-min: 200px;
     gap: 14px 18px;
     margin-top: 14px;
   }
@@ -556,7 +556,7 @@
     margin: 12px 0 0;
     padding: 0;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+    --layout-tile-min: 300px;
     gap: 12px;
   }
   .stay {
@@ -754,7 +754,7 @@
     margin: 14px 0 0;
     padding: 0;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+    --layout-tile-min: 240px;
     gap: 18px;
   }
   .suggest p {

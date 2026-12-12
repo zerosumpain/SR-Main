@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Layout from '$lib/components/sr/Layout.svelte';
   import { describeStartBlocker, getActivityOnboardingGuide } from '$lib/activity/onboarding';
   import type { PageData } from './$types';
 
@@ -76,7 +77,9 @@
 
 <svelte:head><title>Sources — jkai</title></svelte:head>
 
-<main class="sources-shell source-surface">
+<div class="sources-shell source-surface">
+  <Layout landmark>
+  {#snippet head()}
   <header class="sources-head">
     <p class="eyebrow">jkai · Personal data</p>
     <div class="title-row">
@@ -90,8 +93,10 @@
       </div>
     </div>
   </header>
+  {/snippet}
 
-  <dl class="source-summary" aria-label="Sources summary">
+
+  <dl class="source-summary sr-grid" data-kind="cols" aria-label="Sources summary">
     <div><dt>Connected</dt><dd>{data.connections.length}</dd></div>
     <div><dt>Ready to connect</dt><dd>{data.providers.filter((provider) => provider.canStart).length}</dd></div>
     <div><dt>In the catalogue</dt><dd>{data.providers.length}</dd></div>
@@ -165,7 +170,7 @@
       {#if providers.length > 0}
         <div class="provider-group">
           <h3>{group.label}</h3>
-          <div class="provider-grid">
+          <div class="provider-grid sr-grid" data-kind="cols">
             {#each providers as provider (provider.id)}
               {@const guide = getActivityOnboardingGuide(provider.id, provider.modes[0])}
               <article class="provider-card">
@@ -210,17 +215,18 @@
       </div>
       <a href="/jkai/settings/data-access">Open data access →</a>
     </div>
-    <div class="use-grid">
+    <div class="use-grid sr-grid" data-kind="cols">
       <div><strong>jkai</strong><span>Searches bounded event metadata when your question needs it.</span></div>
       <div><strong>Daydream</strong><span>Receives daily aggregates with coverage and evidence quality.</span></div>
       <div><strong>Briefing</strong><span>May surface small changes without exposing raw account content.</span></div>
       <div><strong>Workflows & Intel</strong><span>Stay off until you explicitly grant a category and data class.</span></div>
     </div>
   </section>
-</main>
+  </Layout>
+</div>
 
 <style>
-  .source-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 24px 0 0; background: var(--chrome-bg); color: var(--chrome-ink); }
+  .source-summary { display: grid; --cols: 3; --cols-phone: 3; margin: 24px 0 0; background: var(--chrome-bg); color: var(--chrome-ink); gap: 0; }
   .source-summary div { padding: 18px; border-right: 1px solid var(--on-ink-16); }
   .source-summary dt { font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--accent-on-dark); }
   .source-summary dd { margin: 10px 0 0; font-family: var(--font-display); font-size: var(--fs-num-md); }
@@ -265,7 +271,7 @@
   .state-action_required, .state-error { color: var(--error); }
   .provider-group + .provider-group { margin-top: 28px; }
   .provider-group h3 { margin: 0 0 10px; font-family: var(--font-mono); font-size: var(--fs-label); letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
-  .provider-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--line-strong); border-left: 1px solid var(--line-strong); }
+  .provider-grid { display: grid; --cols: 3; border-top: 1px solid var(--line-strong); border-left: 1px solid var(--line-strong); gap: 0; }
   .provider-card { min-height: 0; display: flex; flex-direction: column; padding: 20px; background: var(--surface-card); border-right: 1px solid var(--line-strong); border-bottom: 1px solid var(--line-strong); }
   .provider-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
   .provider-code { width: 44px; height: 32px; display: grid; place-items: center; border: 1px solid var(--line-strong); font-family: var(--font-mono); font-size: var(--fs-label-xs); }
@@ -286,17 +292,17 @@
   .card-action a { color: var(--accent); text-decoration: none; }
   .card-action a:not(.ready) { color: var(--text-muted); }
   .card-action a:hover { text-decoration: underline; text-underline-offset: 3px; }
-  .use-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 1px solid var(--line-strong); border-left: 1px solid var(--line-strong); }
+  .use-grid { display: grid; --cols: 2; border-top: 1px solid var(--line-strong); border-left: 1px solid var(--line-strong); gap: 0; }
   .use-grid div { display: grid; gap: 6px; padding: 20px; background: var(--surface-card); border-right: 1px solid var(--line-strong); border-bottom: 1px solid var(--line-strong); }
   .use-grid strong { font-family: var(--font-mono); font-size: var(--fs-label); text-transform: uppercase; letter-spacing: 0.08em; }
   .use-grid span { color: var(--text-muted); font-size: var(--fs-label); line-height: 1.5; }
   @media (max-width: 820px) {
-    .provider-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .provider-grid { --cols: 2; }
     .title-row { align-items: flex-start; flex-direction: column; }
     .head-actions { justify-items: start; }
   }
   @media (max-width: 620px) {
-      .provider-grid, .use-grid { grid-template-columns: 1fr; }
+      .provider-grid, .use-grid { grid-template-columns: 1fr; --cols: 1; }
     .connections a { grid-template-columns: 1fr auto; gap: 7px 12px; }
     .connection-mode, .connection-time { grid-column: 1; }
     .connection-health { grid-column: 2; grid-row: 1; }

@@ -24,7 +24,7 @@
 
   <section class="catalogue">
     <div class="section-head"><span>Provider catalogue</span><a href="/jkai/sources">Open user view →</a></div>
-    <div class="providers">
+    <div class="providers sr-grid" data-kind="cols">
       {#each data.providers as provider (provider.id)}
         <article>
           <div class="provider-head"><strong>{provider.name}</strong><span>{provider.availability.replaceAll('_', ' ')}</span></div>
@@ -68,7 +68,7 @@
   .catalogue { margin-top: 28px; }
   .section-head { display: flex; justify-content: space-between; gap: 16px; margin-bottom: 9px; font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; color: var(--text-muted); }
   .section-head a { color: var(--accent, #c4570a); text-decoration: none; }
-  .providers { display: grid; grid-template-columns: repeat(2, 1fr); border-top: 1px solid var(--line-strong); border-left: 1px solid var(--line-strong); }
+  .providers { display: grid; --cols: 2; border-top: 1px solid var(--line-strong); border-left: 1px solid var(--line-strong); gap: 0; }
   article { display: flex; flex-direction: column; min-height: 330px; padding: 16px; border-right: 1px solid var(--line-strong); border-bottom: 1px solid var(--line-strong); }
   .provider-head { display: flex; justify-content: space-between; gap: 12px; }
   .provider-head strong { font-family: var(--font-display); font-size: 24px; font-weight: 500; }
@@ -87,7 +87,7 @@
   article > .policy { color: var(--accent, #c4570a); }
   article form { margin-top: auto; padding-top: 14px; }
   @media (max-width: 720px) {
-    .providers { grid-template-columns: 1fr; }
+    .providers { grid-template-columns: 1fr; --cols: 1; }
     .master { align-items: flex-start; flex-direction: column; }
   }
 </style>

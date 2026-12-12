@@ -69,7 +69,7 @@
     <!-- Content -->
     <div class="tile-group">
       <div class="tile-group-label">Content</div>
-      <div class="tile-row">
+      <div class="tile-row sr-grid" data-kind="tiles" data-fit>
         <a class="nm-tile" href={`/admin/content/blog`}>
           <div class="nm-tile-eyebrow">Blog</div>
           <div class="nm-tile-title">Posts</div>
@@ -97,7 +97,7 @@
     <!-- Connections -->
     <div class="tile-group">
       <div class="tile-group-label">Connections</div>
-      <div class="tile-row">
+      <div class="tile-row sr-grid" data-kind="tiles" data-fit>
         <a class="nm-tile" href={`/admin/connections/health`}>
           <div class="nm-tile-eyebrow">Health</div>
           <div class="nm-tile-title">Whoop · Apple</div>
@@ -149,7 +149,7 @@
     <!-- AI -->
     <div class="tile-group">
       <div class="tile-group-label">AI</div>
-      <div class="tile-row">
+      <div class="tile-row sr-grid" data-kind="tiles" data-fit>
         <a class="nm-tile" href={`/admin/ai/keys`}>
           <div class="nm-tile-eyebrow">Keys</div>
           <div class="nm-tile-title">API Providers</div>
@@ -180,7 +180,7 @@
     <!-- Ops -->
     <div class="tile-group">
       <div class="tile-group-label">Ops</div>
-      <div class="tile-row">
+      <div class="tile-row sr-grid" data-kind="tiles" data-fit>
         <a class="nm-tile" href={`/admin/ops/costs`}>
           <div class="nm-tile-eyebrow">Costs</div>
           <div class="nm-tile-title">Spend</div>
@@ -211,7 +211,7 @@
     <!-- Access -->
     <div class="tile-group">
       <div class="tile-group-label">Access</div>
-      <div class="tile-row">
+      <div class="tile-row sr-grid" data-kind="tiles" data-fit>
         <a class="nm-tile" href={`/admin/access`}>
           <div class="nm-tile-eyebrow">Access</div>
           <div class="nm-tile-title">Login Allow-list</div>
@@ -253,7 +253,7 @@
   .tile-row {
     display: grid;
     gap: 0.75rem;
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    --layout-tile-min: 260px;
   }
   .status-line {
     display: inline-flex;

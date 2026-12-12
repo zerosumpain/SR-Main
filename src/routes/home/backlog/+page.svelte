@@ -135,7 +135,7 @@
           : 'Nothing here yet. On a phone with the SR app, share a link, a video or an idea to SR.'}
       </p>
     {:else}
-      <ul class="bl-grid">
+      <ul class="bl-grid sr-grid" data-kind="tiles">
         {#each shown as item (item.id)}
           <li class="bl-card" class:mine={item.forId === data.me.id && item.status === 'new'} class:off={item.status !== 'new'}>
             <a class="bl-thumb" href={item.url ?? undefined} target="_blank" rel="noopener noreferrer" tabindex={item.url ? 0 : -1}>
@@ -248,7 +248,7 @@
     margin: 0;
     padding: 0;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    --layout-tile-min: 280px;
     gap: 16px;
   }
   .bl-card {

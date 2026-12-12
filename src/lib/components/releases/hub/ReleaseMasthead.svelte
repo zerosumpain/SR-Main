@@ -141,7 +141,7 @@
     />
 
     <div class="a-footprint">
-      <div class="a-counts" aria-label="Source line counts by type">
+      <div class="a-counts sr-grid" data-kind="cols" aria-label="Source line counts by type">
         <div><span>Code</span><strong>{fmt(sourceFootprint.categories.code.lines)}</strong></div>
         <div><span>Documentation</span><strong>{fmt(sourceFootprint.categories.documentation.lines)}</strong></div>
         <div><span>Tests</span><strong>{fmt(sourceFootprint.categories.tests.lines)}</strong></div>
@@ -282,7 +282,7 @@
     color: var(--text-muted);
   }
 
-  .a-counts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--card-border); }
+  .a-counts { display: grid; --cols: 3; border: 1px solid var(--card-border); gap: 0; }
   .a-counts > div { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; min-width: 0; padding: 11px 14px; }
   .a-counts > div + div { border-left: 1px solid var(--card-border); }
   .a-counts span { color: var(--text-muted); font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: var(--tracking-label); }
@@ -315,7 +315,7 @@
   .a-repositories tfoot th small { display: block; max-width: 46ch; white-space: normal; color: var(--text-muted); font-family: var(--font-body); font-weight: 400; font-size: var(--fs-label-xs); }
   .a-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   @media (max-width: 680px) {
-    .a-counts { grid-template-columns: 1fr; }
+    .a-counts { grid-template-columns: 1fr; --cols: 1; }
     .a-counts > div + div { border-left: 0; border-top: 1px solid var(--card-border); }
     .a-scroll-hint { display: block; color: var(--text-muted); font-family: var(--font-mono); font-size: var(--fs-label-xs); margin: 10px 0 0; }
   }

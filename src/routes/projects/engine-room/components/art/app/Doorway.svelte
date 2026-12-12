@@ -44,7 +44,7 @@
     <g class="verdict ok" transform="translate(360 150)"><circle r="18" /><path d="M-8 0 L-2 6 L9 -6" /></g>
     <g class="verdict no" transform="translate(360 150)"><circle r="18" /><path d="M-7 -7 L7 7 M7 -7 L-7 7" /></g>
   </svg>
-  <div class="labels" aria-hidden="true">
+  <div class="labels sr-grid" data-kind="cols" aria-hidden="true">
     <span>{mode === 'paired' ? 'A paired phone' : 'Anything else'}</span>
     <span class="mid">The one door</span>
     <span class="end">The site, area by area</span>
@@ -97,8 +97,10 @@
   [data-mode='paired'] .verdict.ok, [data-mode='stranger'] .verdict.no { animation: flash 3.2s infinite; }
   @keyframes flash { 0%, 34% { opacity: 0; } 40%, 52% { opacity: 1; } 60%, 100% { opacity: 0; } }
 
-  .labels { display: grid; grid-template-columns: 1fr 1fr 1fr; margin-top: 10px; font-family: var(--font-mono); font-size: var(--fs-label-xs);
-    letter-spacing: 0.1em; text-transform: uppercase; color: var(--fg-3); }
+  .labels { display: grid; --cols: 3; --cols-phone: 3; margin-top: 10px; font-family: var(--font-mono); font-size: var(--fs-label-xs);
+    letter-spacing: 0.1em; text-transform: uppercase; color: var(--fg-3);
+    gap: 0;
+  }
   .labels .mid { text-align: center; color: var(--tone-text); }
   .labels .end { text-align: right; }
   @media (prefers-reduced-motion: reduce) {

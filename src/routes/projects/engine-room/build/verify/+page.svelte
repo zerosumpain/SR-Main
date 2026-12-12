@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Layout from '$lib/components/sr/Layout.svelte';
   // Verification — the chain a repo build walks, and the gates it runs. Phases come from the
   // RepoVerificationPhase type (VERIFY_COPY is checked against it) and gate names from
   // codegraph/gates.ts.
@@ -31,9 +32,9 @@
     return j > i ? 'This step never runs, because an earlier link is broken.' : j === i ? t(X.snapped) : 'This step passed before the break.';
   });
 </script>
-
 <svelte:head><title>Verification — Build — The Engine Room</title></svelte:head>
-
+<Layout>
+{#snippet head()}
 <LeafHead part="build" title="Verification" line={C.verify.line.eng} lineEli5={C.verify.line.plain}>
   {#snippet art()}
     <p class="hint">{t(X.chain)}</p>
@@ -45,7 +46,7 @@
     </div>
   {/snippet}
 </LeafHead>
-
+{/snippet}
 <Band surface="ink" part="build">
   <Masthead kicker="The gate" lines={['What “passing”', '*means*']} strap={t(X.gates)} />
   <ul class="gates" {@attach cascade()}>
@@ -82,6 +83,7 @@
 </Band>
 
 <PageFoot />
+</Layout>
 
 <style>
   .hint { margin: 0 0 18px; font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: 0.06em; color: var(--fg-3); }

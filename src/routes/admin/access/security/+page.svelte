@@ -127,7 +127,7 @@
       {#if !h.reachable}
         <p class="muted">Unreachable: {h.error ?? 'no response'}</p>
       {:else}
-        <div class="sec-grid">
+        <div class="sec-grid sr-grid" data-kind="tiles" data-fit>
           <div class="tile">
             <span class="k">Password auth</span>
             {#if h.sshd}
@@ -236,7 +236,7 @@
 <style>
   .sec-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    --layout-tile-min: 200px;
     gap: 0.75rem;
     margin-bottom: 1rem;
   }

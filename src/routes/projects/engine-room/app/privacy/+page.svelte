@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Layout from '$lib/components/sr/Layout.svelte';
   // Permissions — what the app asks the phone for, generated from the Info.plist usage keys
   // and the entitlements file via app-manifest.json. Keys only, never the wording or values.
   // The hero lets a visitor answer each prompt as the phone would show it; below, every
@@ -28,11 +29,11 @@
   const perms = APP.permissions.map((k) => ({ key: k, name: ASKS_FOR[k] ?? `to use ${words(k).toLowerCase()}`, why: PERMISSION_COPY[k] ?? 'do its job', group: groupOf(k) }));
   const groups = [...new Set(perms.map((p) => p.group))].map((g) => ({ g, items: perms.filter((p) => p.group === g) }));
 </script>
-
 <svelte:head><title>Permissions — App — The Engine Room</title></svelte:head>
-
+<Layout>
+{#snippet head()}
 <LeafHead part="app" title="Permissions" line={C.privacy.line.eng} lineEli5={C.privacy.line.plain} />
-
+{/snippet}
 <Band surface="deep" part="app" label="Try the prompts">
   <div class="try">
     <div class="t-words">
@@ -53,7 +54,7 @@
   {#each groups as gr (gr.g)}
     <section class="grp">
       <h3 class="grp-h">{gr.g} <span>{gr.items.length}</span></h3>
-      <ul class="cards" {@attach cascade(':scope > li', { gap: 0.06 })}>
+      <ul class="cards sr-grid" data-kind="tiles" {@attach cascade(':scope > li', { gap: 0.06 })}>
         {#each gr.items as p (p.key)}
           <li>
             <span class="c-ico"><PermIcon name={p.key} /></span>
@@ -73,7 +74,7 @@
     <h2 class="er-display g-title"><span class="hl"><Counter value={APP.entitlements.length} /></span> things Apple<br />had to allow first</h2>
     <p class="er-lede">These aren’t questions for me. They’re capabilities Apple has to approve before the app can ship at all, written into its signature.</p>
   </header>
-  <ul class="cards dark" {@attach cascade(':scope > li', { gap: 0.06 })}>
+  <ul class="cards dark sr-grid" data-kind="tiles" {@attach cascade(':scope > li', { gap: 0.06 })}>
     {#each APP.entitlements as e (e)}
       <li>
         <span class="c-ico"><PermIcon name={e} /></span>
@@ -85,6 +86,7 @@
 </Band>
 
 <PageFoot />
+</Layout>
 
 <style>
   .try { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: clamp(28px, 5vw, 80px); align-items: center; }
@@ -101,7 +103,7 @@
   .grp-h { font-family: var(--font-mono); font-weight: 500; font-size: var(--fs-label-xs); letter-spacing: 0.16em; text-transform: uppercase;
     color: var(--fg-2); margin: 6px 0 0; display: flex; gap: 10px; align-items: baseline; }
   .grp-h span { color: var(--tone-text); }
-  .cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+  .cards { list-style: none; margin: 0; padding: 0; display: grid; --layout-tile-min: 220px; gap: 12px; }
   .cards li { display: flex; flex-direction: column; gap: 8px; padding: 20px; border: 1px solid var(--rule); border-top: 3px solid var(--tone); background: var(--er-paper-hi);
     transition: transform 0.4s var(--er-ease), border-color 0.3s; }
   .cards.dark li { background: var(--lift); }

@@ -35,7 +35,7 @@
 </script>
 
 <section class="pg" aria-label="Build progress and token usage">
-  <ol class="pg-ladder" aria-label="Feature delivery process">
+  <ol class="pg-ladder sr-grid" data-kind="cols" aria-label="Feature delivery process">
     {#each steps as step, i (step.label)}
       <li><button onclick={() => navigate(step.tab)}>
         <span class="pg-index">{String(i + 1).padStart(2, '0')}</span>
@@ -128,7 +128,7 @@
   .pg-ladder {
     list-style: none;
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    --cols: 5;
     gap: 1px;
     background: var(--card-border);
     border: 1px solid var(--card-border);
@@ -312,11 +312,11 @@
   summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
   @media (max-width: 900px) {
-    .pg-ladder { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .pg-ladder { --cols: 2; }
     .pg-pair { grid-template-columns: 1fr; }
   }
   @media (max-width: 520px) {
-    .pg-ladder { grid-template-columns: 1fr; }
+    .pg-ladder { grid-template-columns: 1fr; --cols: 1; }
     .pg-panel { padding: 15px 16px; }
   }
 </style>

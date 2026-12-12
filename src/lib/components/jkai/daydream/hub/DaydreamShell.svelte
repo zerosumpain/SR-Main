@@ -18,6 +18,8 @@
   // what state the engine is in before a single tab is opened.
   import type { Snippet } from 'svelte';
   import type { ShellTab } from './types';
+  import Layout from '$lib/components/sr/Layout.svelte';
+  import type { LayoutName } from '$lib/layout/layouts';
 
   interface Props {
     /** Rendered after `strangeramblings.com` — `/jkai/daydreams`. */
@@ -59,6 +61,13 @@
      *  a snippet's name shadows the page's own bindings and the daydream page
      *  already has a `deck` — the triage cards. */
     masthead?: Snippet;
+    /** Layout regions a room may hand over (see docs/design/layouts.md). */
+    tools?: Snippet;
+    summary?: Snippet;
+    nav?: Snippet;
+    aside?: Snippet;
+    /** The layout when the route is not in the registry. */
+    fallback?: LayoutName;
     /** The mono strip at the bottom. */
     footer?: string[];
     children: Snippet;
@@ -80,12 +89,22 @@
     ontab = undefined,
     actions = undefined,
     masthead = undefined,
+    tools = undefined,
+    summary = undefined,
+    nav = undefined,
+    aside = undefined,
+    fallback = undefined,
     footer = [],
     children,
   }: Props = $props();
 </script>
 
 <div class="ds" class:compact-cover={compactCover}>
+  <!-- The cover and the rail are the layout's head, the room is its main
+       (decision: stock layouts, 2026-12-12). The rail stays sticky: the head
+       region is display: contents, so it sticks to the jkai scroller as before. -->
+  <Layout {fallback} {tools} {summary} {nav} {aside} landmark>
+  {#snippet head()}
   <!-- ——— the cover ——————————————————————————————————————————————— -->
   <section class="ds-cover">
     <div class="ds-inner">
@@ -167,10 +186,10 @@
       {#if actions}<div class="ds-rail-actions">{@render actions()}</div>{/if}
     </div>
   </nav>
+  {/snippet}
 
-  <main class="ds-main">
     {@render children()}
-  </main>
+  </Layout>
 
   {#if footer.length}
     <footer class="ds-foot">

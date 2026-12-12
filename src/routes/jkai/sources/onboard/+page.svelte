@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Layout from '$lib/components/sr/Layout.svelte';
   import { goto, invalidateAll } from '$app/navigation';
   import { untrack } from 'svelte';
   import ActivityOnboardingStepper from '$lib/components/jkai/ActivityOnboardingStepper.svelte';
@@ -296,7 +297,9 @@
 
 <svelte:head><title>Add a source — jkai</title></svelte:head>
 
-<main class="onboard-shell source-surface">
+<div class="onboard-shell source-surface">
+  <Layout landmark>
+  {#snippet head()}
   <div class="topline">
     <a href="/jkai/sources">← Sources</a>
     {#if sessionId}<span>Progress saved automatically</span>{/if}
@@ -307,6 +310,8 @@
     <h1>Make your activity useful.</h1>
     <p>Start with what you want jkai to understand. You will see the evidence, choose the data, and grant each use separately.</p>
   </header>
+  {/snippet}
+
 
   <ActivityOnboardingStepper current={step} />
 
@@ -465,7 +470,8 @@
       <div><a href="/jkai/sources">Return to Sources →</a><a href="/jkai/sources/onboard?restart=1">Start another setup</a></div>
     </aside>
   {/if}
-</main>
+  </Layout>
+</div>
 
 <style>
   .topline { display: flex; justify-content: space-between; gap: 18px; margin-bottom: 34px; font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; }

@@ -3,7 +3,7 @@
   let { cells }: { cells: Array<{ label: string; value: string; sub: string; note?: string | null; tone?: 'good' | 'watch' | null }> } = $props();
 </script>
 
-<dl class="ks">
+<dl class="ks sr-grid" data-kind="tiles" data-fit>
   {#each cells as c (c.label)}
     <div>
       <dt>{c.label}</dt>
@@ -18,9 +18,10 @@
   .ks {
     margin: 0;
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+    --layout-tile-min: 170px;
     border-bottom: 1px solid var(--line-strong);
     background: var(--bg);
+    gap: 0;
   }
   .ks div {
     padding: 14px clamp(16px, 2vw, 22px);

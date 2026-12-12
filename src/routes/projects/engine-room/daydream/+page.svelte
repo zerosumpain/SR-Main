@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Layout from '$lib/components/sr/Layout.svelte';
   // Daydream — the part's hub. The dreaming clock beside the claim, the live funnel on ink,
   // then the three chapters as questions.
   import PartHub from '../components/PartHub.svelte';
@@ -21,9 +22,8 @@
     { label: 'Result', sub: 'it came to something', value: d?.funnel.result ?? null },
   ]);
 </script>
-
 <svelte:head><title>Daydream — The Engine Room</title></svelte:head>
-
+<Layout>
 <PartHub part="daydream">
   {#snippet art()}<DreamEmblem cadence={f.cadenceMinutes} activeHours={f.activeHours} />{/snippet}
 
@@ -32,7 +32,7 @@
       <span class="er-kicker">Live · the last {f.impactWindowDays} days</span>
       <h2 class="er-display lv-title">From noticed<br />to useful</h2>
       <p class="er-lede">{eli ? C.live.plain : C.live.eng}</p>
-      <div class="stats">
+      <div class="stats sr-grid" data-kind="cols">
         <Stat value={d?.hitRate == null ? null : Math.round(d.hitRate * 100)} unit={d?.hitRate == null ? undefined : '%'} label="of the notes I rated were useful" lead />
         <Stat value={d ? d.checks.running + d.checks.awaiting : null} label="double-checks open right now" />
       </div>
@@ -41,10 +41,11 @@
   </div>
 </PartHub>
 <PageFoot />
+</Layout>
 
 <style>
   .live { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: clamp(28px, 5vw, 80px); align-items: center; }
   .live .lv-title { font-size: clamp(34px, 4.4vw, 66px); margin-bottom: 20px; }
-  .stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 28px; }
+  .stats { display: grid; --cols: 2; --cols-phone: 2; gap: 18px; margin-top: 28px; }
   @media (max-width: 900px) { .live { grid-template-columns: minmax(0, 1fr); } }
 </style>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Layout from '$lib/components/sr/Layout.svelte';
   import type { PageData } from './$types';
   let { data }: { data: PageData } = $props();
 
@@ -8,6 +9,7 @@
 
 <svelte:head><title>Codegraph — relevance</title></svelte:head>
 
+<Layout>
 <section class="wrap">
   <h1>What would be served, and why</h1>
   <p class="lede">
@@ -65,6 +67,7 @@
     </tbody>
   </table>
 </section>
+</Layout>
 
 <style>
   .wrap { width: 100%; box-sizing: border-box; padding: 14px 16px 3rem; max-width: var(--page-max); margin: 0 auto; }

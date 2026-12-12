@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Layout from '$lib/components/sr/Layout.svelte';
   import PageFrame from '$lib/components/sr/PageFrame.svelte';
   import PostSheet from '$lib/components/blog/PostSheet.svelte';
   import ReadingProgress from '$lib/components/blog/ReadingProgress.svelte';
@@ -36,6 +37,7 @@
      (decision 8), whose inks are scoped by `.np-paper` INSIDE the frame so
      they resolve against the site theme. -->
 <PageFrame type="report" path="/blog/{data.post.slug}" footer={['strangeramblings.com/blog · journal', 'Written by hand']}>
+<Layout>
 <ReadingProgress title={data.post.title} target={articleEl} />
 
 <!-- The author reading their own post is not a reader. -->
@@ -70,4 +72,5 @@
     {/snippet}
   </PostSheet>
 </div>
+</Layout>
 </PageFrame>

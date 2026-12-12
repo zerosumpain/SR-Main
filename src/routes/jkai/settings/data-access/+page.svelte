@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Layout from '$lib/components/sr/Layout.svelte';
   import type { PageData } from './$types';
   let { data }: { data: PageData } = $props();
 
@@ -19,13 +20,17 @@
 
 <svelte:head><title>Data access — jkai</title></svelte:head>
 
-<main class="access-shell">
+<div class="access-shell">
+  <Layout landmark>
+  {#snippet head()}
   <a class="back" href="/jkai/sources">← Sources</a>
   <header>
     <p class="eyebrow">jkai · Personal data</p>
     <h1>Data access</h1>
     <p>Every source has separate permissions for each consumer and data class. A connection-level change takes effect before background cleanup.</p>
   </header>
+  {/snippet}
+
 
   <section>
     <div class="section-head">
@@ -62,7 +67,8 @@
       <li><strong>Delete means derived data too.</strong><span>Disconnect queues credential, event and projection erasure.</span></li>
     </ul>
   </section>
-</main>
+  </Layout>
+</div>
 
 <style>
   .access-shell { width: min(var(--page-max), calc(100% - 32px)); margin: 0 auto; padding: 38px 0 80px; color: var(--text-primary); }

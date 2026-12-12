@@ -111,7 +111,7 @@
         title={['By area', 'and by kind']}
         strap="The share of answered notes you kept, for each part of your life and each kind of note — last 28 days, new loop only. The count is beside every bar, so one lucky note is read as one note."
       />
-      <div class="split">
+      <div class="split sr-grid" data-kind="cols">
         {#each [{ title: 'By area', rows: i.byArea, glyph: true }, { title: 'By kind', rows: i.byKind, glyph: false }] as col (col.title)}
           <div class="col">
             <h3 class="col-h">{col.title}</h3>
@@ -157,7 +157,7 @@
         {/each}
       </ol>
 
-      <div class="now">
+      <div class="now sr-grid" data-kind="cols">
         <div class="now-col">
           <h3 class="col-h">Double-checks</h3>
           <p><strong>{i.checks.awaiting}</strong> waiting for your OK · <strong>{i.checks.running}</strong> running · <strong>{i.checks.completed}</strong> reported back</p>
@@ -209,7 +209,7 @@
 <style>
   .split {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    --cols: 2;
     gap: 20px 40px;
   }
   .col-h {
@@ -324,7 +324,7 @@
   }
   .now {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    --cols: 2;
     gap: 16px 40px;
     margin-top: 28px;
     padding-top: 18px;
@@ -383,7 +383,7 @@
   @media (max-width: 720px) {
     .split,
     .now {
-      grid-template-columns: 1fr;
+      grid-template-columns: 1fr; --cols: 1;
     }
     .funnel li {
       grid-template-columns: 1fr 44px;

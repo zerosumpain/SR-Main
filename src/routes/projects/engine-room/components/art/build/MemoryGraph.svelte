@@ -152,7 +152,7 @@
     </svg>
   </div>
 
-  <ul class="legend">
+  <ul class="legend sr-grid" data-kind="tiles">
     {#each KINDS as [k]}
       <li class={k}><span class="mk"></span><b>{LABEL[k]}</b> {nodeCopy[k]}</li>
     {/each}
@@ -185,7 +185,7 @@
   .episode circle, .legend .episode .mk { fill: var(--er-amber-ink); background: var(--er-amber-ink); }
   .lesson rect, .legend .lesson .mk { fill: var(--er-petrol-ink); background: var(--er-petrol-ink); }
   .node text { font-family: var(--font-mono); font-size: 13px; fill: var(--fg-2); pointer-events: none; }
-  .legend { list-style: none; margin: 14px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px 18px; }
+  .legend { list-style: none; margin: 14px 0 0; padding: 0; display: grid; --layout-tile-min: 220px; gap: 8px 18px; }
   .legend li { display: flex; align-items: baseline; gap: 8px; font-size: var(--fs-label); color: var(--fg-3); }
   .legend b { color: var(--fg); font-weight: 600; }
   .mk { flex-shrink: 0; width: 12px; height: 12px; border-radius: var(--radius-pill); align-self: center; }

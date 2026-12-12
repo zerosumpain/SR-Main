@@ -210,7 +210,7 @@
             show up on the next open.
           </p>
         {:else}
-          <ul class="ml-grid">
+          <ul class="ml-grid sr-grid" data-kind="tiles">
             {#each items as item (item.id)}
               <li class="ml-item">
                 <button
@@ -366,7 +366,7 @@
     margin: 0;
     padding: 0;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    --layout-tile-min: 180px;
     gap: 14px;
   }
   .ml-item {

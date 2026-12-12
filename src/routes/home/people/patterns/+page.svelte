@@ -117,7 +117,7 @@
     <KpiStrip cells={kpis} />
   {/if}
 
-  <div class="desk">
+  <div class="desk sr-grid" data-kind="cols">
     {#if !report}
       <section class="card wide">
         <p class="kicker">Not built yet</p>
@@ -268,7 +268,7 @@
         {#each shown as p (p.subject)}
           <div class="wk">
             <span class="wk-name">{p.displayName}</span>
-            <div class="wk-charts">
+            <div class="wk-charts sr-grid" data-kind="cols">
               <div class="wk-bars" aria-label={`${p.displayName}: hours out by week`} role="img">
                 {#each p.weekly as w (w.week)}<span class="wk-plot" class:away={w.away} title={`Week of ${dayLabel(`${w.week}T12:00:00Z`)}: ${w.awayHours} h out, ${w.trips} journeys, ${w.places} places${w.away ? ', with days far from home' : ''}`}><span style:height={`${(w.awayHours / weekPeak) * 100}%`}></span></span>{/each}
               </div>
@@ -332,8 +332,9 @@
     width: min(1400px, 100%);
     margin: 0 auto;
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    --cols: 2;
     border-left: 1px solid var(--line);
+    gap: 0;
   }
   .card {
     padding: 22px clamp(16px, 2.4vw, 32px) 26px;
@@ -346,7 +347,7 @@
   }
   @media (max-width: 900px) {
     .desk {
-      grid-template-columns: minmax(0, 1fr);
+      grid-template-columns: minmax(0, 1fr); --cols: 1;
       border-left: 0;
     }
     .card {
@@ -441,7 +442,7 @@
   }
   .aw-bar span {
     min-width: 2px;
-    border-radius: 1px;
+    border-radius: 2px;
   }
   .aw-legend,
   .wk-key {
@@ -540,7 +541,7 @@
   }
   .wk-charts {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    --cols: 2; --cols-phone: 2;
     gap: 14px;
   }
   .wk-bars {

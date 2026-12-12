@@ -5,8 +5,9 @@
 //
 //   colour  a hex / rgb() / rgba() / hsl() literal in CSS — every colour must be
 //           a token, or it cannot follow the theme (night is the default);
-//   radius  a border-radius other than 0, 50% (a dot), 100px / --radius-pill;
-//   font    a font-family that is not a role token (var(--font-*)) or inherit;
+//   radius  a border-radius other than 0, 2px, 50% (a dot), 100px / --radius-pill;
+//   font    a font-family that is not a role token (var(--font-*), --fs-serif,
+//           --prose-font) or inherit;
 //   shadow  a box-shadow that is not none, an inset seam, or a sanctioned token
 //           (--glow-live, --accent-glow*, --elev-frame, --elev-pop);
 //   measure a `ch` cap on max-width (decision 11: text fills its column; to
@@ -14,7 +15,8 @@
 //   grid    a page-local grid-template-columns (layouts, 2026-12-12): page
 //           arrangement belongs to the stock layouts ($lib/layout) and the
 //           content grids (.sr-grid in sr-layouts.css). A single column, a
-//           subgrid or a token (var(--…)) is not counted.
+//           subgrid, a token (var(--…)) and a component's own anatomy (a
+//           content-sized track, a data grid of 7+ columns) are not counted.
 //
 // Each category ratchets on its own, per file. `--update` also writes
 // src/lib/design/system-report.json, which /admin/estate/design-system reads:
@@ -33,7 +35,7 @@
 //   node scripts/check-design-system.mjs --files a b  # per-file detail
 //   node scripts/check-design-system.mjs --summary    # totals by area
 import { readFileSync, writeFileSync, readdirSync, statSync, existsSync } from 'node:fs';
-import { join, relative, resolve } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const BASELINE = join(ROOT, 'scripts/design-system-baseline.json');
@@ -50,12 +52,26 @@ const EXEMPT = [
 ];
 
 const COLOUR = /#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?)\(/g;
-const ALLOWED_RADIUS = /^(?:0|0px|50%|100px|9999px|var\(--radius-(?:pill|none)\)|inherit|0 0 0 0)$/;
+// 2px is in the house rules (CLAUDE.md: "Radius 0, 2px or 100px only").
+const ALLOWED_RADIUS = /^(?:0|0px|2px|50%|100px|9999px|var\(--radius-(?:pill|none)\)|inherit|0 0 0 0)$/;
 const CATS = ['colour', 'radius', 'font', 'shadow', 'measure', 'grid'];
 const ALLOWED_GRID = /^(?:none|inherit|subgrid|1fr|minmax\(0,\s*1fr\)|100%|auto|var\(--[\w-]+\))$/;
 const REPORT = join(ROOT, 'src/lib/design/system-report.json');
+/** A grid that is a component's own anatomy, not a page arrangement, and so
+ *  not the stock layouts' business (2026-12-12, after reading all 471):
+ *   - a track sized to its content (`auto`, `max-content`, `min-content`,
+ *     `fit-content()`): an icon | text | action row, a label column;
+ *   - a data grid of 7+ columns (`repeat(7|12|40, …)`, `repeat(var(--n), …)`):
+ *     a calendar, a heatmap, a chart's bins. */
+function isComponentGrid(v) {
+  const tracks = v.replace(/repeat\(\s*auto-(?:fit|fill)/g, 'repeat(AUTOFLOW');
+  if (/\b(?:auto|max-content|min-content)\b|fit-content\(/.test(tracks)) return true;
+  const rep = v.match(/^repeat\(\s*([^,]+),/);
+  if (rep && (/var\(/.test(rep[1]) || Number(rep[1]) >= 7)) return true;
+  return false;
+}
 /** Frames that put the page on <Layout> for it. */
-const LAYOUT_FRAMES = ['HomeFrame', 'LegalPage', 'WelcomeFrame'];
+const LAYOUT_FRAMES = ['HomeFrame', 'LegalPage', 'WelcomeFrame', 'DaydreamShell', 'DevelopmentWorkspace', 'ReleasesHub'];
 const ALLOWED_SHADOW = /^(?:none|inherit|var\(--(?:glow-live|accent-glow(?:-lg)?|elev-frame|elev-pop)\))$/;
 
 function walk(dir, out = []) {
@@ -100,10 +116,15 @@ function audit(file) {
       if (!vals.split(/\s+/).every((v) => ALLOWED_RADIUS.test(v))) hits.radius.push(`${i + 1}: ${line.trim()}`);
     }
     const f = line.match(/font-family\s*:\s*([^;}]+)/);
-    if (f && !/^(?:var\(--font-[\w-]+\)|inherit)$/.test(f[1].trim().replace(/\s*!important/, ''))) hits.font.push(`${i + 1}: ${line.trim()}`);
-    if (/max-(?:width|inline-size)\s*:[^;}]*\b\d+(?:\.\d+)?ch\b/.test(line)) hits.measure.push(`${i + 1}: ${line.trim()}`);
+    // Role tokens: --font-*, the field studies' --fs-serif (CLAUDE.md), and
+    // --prose-font, the reading face ProseContent sets from a role token.
+    if (f && !/^(?:var\(--(?:font-[\w-]+|fs-serif|prose-font)\)|inherit)$/.test(f[1].trim().replace(/\s*!important/, ''))) hits.font.push(`${i + 1}: ${line.trim()}`);
+    // A ch cap beside text-overflow: ellipsis is a truncation width (a table
+    // cell, a one-line label), not a reading measure.
+    if (/max-(?:width|inline-size)\s*:[^;}]*\b\d+(?:\.\d+)?ch\b/.test(line) && !/text-overflow\s*:\s*ellipsis/.test(line)) hits.measure.push(`${i + 1}: ${line.trim()}`);
     for (const g of line.matchAll(/grid-template-columns\s*:\s*([^;}]+)/g)) {
-      if (!ALLOWED_GRID.test(g[1].trim().replace(/\s*!important/, ''))) hits.grid.push(`${i + 1}: ${line.trim().slice(0, 120)}`);
+      const v = g[1].trim().replace(/\s*!important/, '');
+      if (!ALLOWED_GRID.test(v) && !isComponentGrid(v)) hits.grid.push(`${i + 1}: ${line.trim().slice(0, 120)}`);
     }
     const s = line.match(/box-shadow\s*:\s*([^;}]+)/);
     if (s) {
@@ -227,9 +248,20 @@ function buildReport() {
     const rel = relative(ROOT, f);
     if (!rel.endsWith('/+page.svelte') || rel.startsWith('src/routes/games/')) continue;
     const text = readFileSync(f, 'utf8');
+    // A page with no markup (a redirect stub) is not a page to migrate.
+    if (!text.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<style[\s\S]*?<\/style>/g, '').replace(/<!--[\s\S]*?-->/g, '').trim()) continue;
     const frame =
-      ['PageWrap', 'PageFrame', ...LAYOUT_FRAMES, 'DaydreamShell', 'SrScope', 'HealthShell'].find((c) => new RegExp(`<${c}\\b`).test(text)) ?? null;
-    const onLayout = /<Layout\b/.test(text) || /\{#snippet head\(\)\}/.test(text) || LAYOUT_FRAMES.includes(frame ?? '');
+      ['PageWrap', 'PageFrame', ...LAYOUT_FRAMES, 'SrScope', 'HealthShell'].find((c) => new RegExp(`<${c}\\b`).test(text)) ?? null;
+    // A shell can come from the page or from a +layout.svelte above it.
+    const layouts = [];
+    for (let d = dirname(f); d.startsWith(join(ROOT, 'src/routes')); d = dirname(d)) {
+      const l = join(d, '+layout.svelte');
+      if (existsSync(l)) layouts.push(readFileSync(l, 'utf8'));
+    }
+    const shells = [text, ...layouts];
+    const onLayout = shells.some(
+      (t) => /<Layout\b/.test(t) || /\{#snippet head\(\)\}/.test(t) || LAYOUT_FRAMES.some((c) => new RegExp(`<${c}\\b`).test(t)),
+    );
     const route = routeOf(rel);
     const t = counts[rel] ?? {};
     pages.push({ route, file: rel, frame, onLayout, layout: listed[route] ?? null, grid: t.grid ?? 0, offSystem: sumOf(t) });

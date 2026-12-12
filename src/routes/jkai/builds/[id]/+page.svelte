@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Layout from '$lib/components/sr/Layout.svelte';
   import BuildDetailV2 from '$lib/builds/BuildDetailV2.svelte';
   import BuildSession from '$lib/builds/BuildSession.svelte';
 
@@ -6,6 +7,7 @@
 
 </script>
 
+<Layout>
 {#if data?.workspaceHref}
   <p class="bd-signpost">
     This build is a site development feature. The brief, its preview and its
@@ -19,6 +21,7 @@
 {:else}
   <BuildDetailV2 {data} />
 {/if}
+</Layout>
 
 <style>
   /* A thin band above the console, in the jkai admin register the rest of this

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Layout from '$lib/components/sr/Layout.svelte';
   import type { PageData } from './$types';
   let { data }: { data: PageData } = $props();
   const n = (v: unknown) => (v === null || v === undefined ? '—' : String(v));
@@ -6,6 +7,7 @@
 
 <svelte:head><title>Codegraph — serves</title></svelte:head>
 
+<Layout>
 <section class="wrap">
   <h1>Is this actually being used?</h1>
   <p class="lede">
@@ -163,6 +165,7 @@
     </ul>
   {/if}
 </section>
+</Layout>
 
 <style>
   .wrap { box-sizing: border-box; width: 100%; max-width: var(--page-max); margin: 0 auto; padding: 2rem 1.5rem 4rem; }

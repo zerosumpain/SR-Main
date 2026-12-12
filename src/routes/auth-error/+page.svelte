@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Layout from '$lib/components/sr/Layout.svelte';
   // The auth gate's failure page: a small WORKBENCH (decision 1) — the title
   // band, then one band with the way back. Like /login it wears the system's
   // scope but not the site bar (carved out in `site-nav.ts`).
@@ -15,7 +16,10 @@
 </svelte:head>
 
 <SrScope type="workbench">
+  <Layout fallback="stream">
+  {#snippet head()}
   <TitleBand kicker="Strange Ramblings · Sign in" title={['Access denied']} />
+  {/snippet}
   <section class="band">
     <div class="inner">
       <p class="lede">
@@ -31,5 +35,6 @@
       </div>
     </div>
   </section>
+  </Layout>
   <SiteFooter variant="compact" />
 </SrScope>

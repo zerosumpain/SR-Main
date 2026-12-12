@@ -47,7 +47,7 @@
     A tool that becomes a daily measurement has a caller that never stops asking.
   </p>
 
-  <div class="tiles">
+  <div class="tiles sr-grid" data-kind="tiles" data-fit>
     <div class="tile">
       <div class="tile-num mono">{t.shippedRecently}</div>
       <div class="tile-label">built</div>
@@ -131,7 +131,7 @@
 
   .tiles {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+    --layout-tile-min: 9rem;
     gap: 0.75rem;
     margin-bottom: 1rem;
   }

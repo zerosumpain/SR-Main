@@ -172,7 +172,7 @@
       <span class="sr-label-tight">Tavily monthly allowance</span>
       <span class="nm-sec-meta">{account?.plan ? `${account.plan} plan` : 'account'}</span>
     </div>
-    <div class="stat-grid">
+    <div class="stat-grid sr-grid" data-kind="tiles" data-fit>
       <div class="stat">
         <span class="stat-v">{account ? `${fmt(account.used)}${account.limit ? ` / ${fmt(account.limit)}` : ''}` : '—'}</span>
         <span class="stat-l">used, per Tavily</span>
@@ -208,7 +208,7 @@
       <p class="empty-note">No {data.provider ? PROVIDER_NAME[data.provider] : 'search'} requests recorded in the last {data.days} day{data.days === 1 ? '' : 's'}.</p>
     </section>
   {:else}
-    <div class="stat-grid">
+    <div class="stat-grid sr-grid" data-kind="tiles" data-fit>
       <div class="stat"><span class="stat-v">{fmt(audit.totals.credits)}</span><span class="stat-l">credits, last {data.days}d</span></div>
       <div class="stat"><span class="stat-v">{fmt(audit.totals.searches)}</span><span class="stat-l">searches</span></div>
       <div class="stat"><span class="stat-v">{fmt(audit.totals.extracts)}</span><span class="stat-l">extracts</span></div>
@@ -245,7 +245,7 @@
       </div>
     </section>
 
-    <div class="two-col">
+    <div class="two-col sr-grid" data-kind="tiles" data-fit>
       <!-- By trigger -->
       <section class="nm-sec">
         <div class="nm-sec-hd"><span class="sr-label-tight">On whose behalf</span><span class="nm-sec-meta">top 25</span></div>
@@ -366,7 +366,7 @@
   .proc-id a { color: var(--accent-ink); }
   .host-note { font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--text-ghost); }
 
-  .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.6rem; margin-bottom: 1.2rem; }
+  .stat-grid { display: grid; --layout-tile-min: 150px; gap: 0.6rem; margin-bottom: 1.2rem; }
   .nm-sec .stat-grid { margin-bottom: 0.4rem; }
   .stat { display: flex; flex-direction: column; gap: 0.2rem; padding: 0.7rem 0.85rem; border: 1px solid var(--card-border); border-radius: 0; background: var(--bg-section); }
   .stat-v { font-family: var(--font-mono); font-size: 1.2rem; color: var(--text-primary); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -375,7 +375,7 @@
 
   .nm-sec { min-width: 0; }
   .nm-sec-meta a { color: var(--accent-ink); }
-  .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 0 1.2rem; }
+  .two-col { display: grid; --layout-tile-min: 340px; gap: 0 1.2rem; }
 
   .nm-table .num { text-align: right; white-space: nowrap; }
   .nm-table .when { white-space: nowrap; color: var(--text-ghost); }

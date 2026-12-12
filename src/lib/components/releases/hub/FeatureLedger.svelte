@@ -215,7 +215,7 @@
     {:else if matches.length === 0}
       <p class="hint">No session matches.</p>
     {:else}
-      <div class="found-stats">
+      <div class="found-stats sr-grid" data-kind="tiles" data-fit>
         <div><span class="fs-label">Cumulative cost</span><span class="fs-value">{gbp(found.total)}</span></div>
         <div><span class="fs-label">Sessions</span><span class="fs-value">{matches.length}</span></div>
         <div><span class="fs-label">Released PRs</span><span class="fs-value">{found.prs}</span></div>
@@ -367,7 +367,7 @@
   .clear:focus-visible, .more:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .hint { color: var(--text-muted); margin: 6px 0 8px; }
 
-  .found-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 8px; margin-bottom: 12px; }
+  .found-stats { display: grid; --layout-tile-min: 100px; gap: 8px; margin-bottom: 12px; }
   .found-stats div { display: flex; flex-direction: column; gap: 3px; border-top: 1px solid var(--line-hair); padding-top: 6px; }
   .fs-label { text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-muted); }
   .fs-value { font-weight: 800; font-size: 1.35rem; font-variant-numeric: tabular-nums; }

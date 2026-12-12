@@ -46,15 +46,22 @@
 </svelte:head>
 
 <PageFrame type="report" path="/blog" footer={['strangeramblings.com/blog · journal', 'Most recent first', 'Written by hand']}>
+  <!-- The cover waits on the same promise as the body, so it can be the
+       layout's head: the deck shows blanks until the posts arrive. -->
+  {#snippet head()}
+    {#await data.posts}
+      <CoverBand {...COVER} deck={deck(null)} />
+    {:then posts}
+      <CoverBand {...COVER} deck={deck(posts)} />
+    {/await}
+  {/snippet}
   {#await data.posts}
-    <CoverBand {...COVER} deck={deck(null)} />
     <section class="band" aria-busy="true">
       <div class="inner">
         <div class="empty"><p class="kicker">Loading</p><p>Fetching the run of posts.</p></div>
       </div>
     </section>
   {:then posts}
-    <CoverBand {...COVER} deck={deck(posts)} />
 
     {#if posts.length === 0}
       <section class="band">
@@ -103,7 +110,7 @@
         <section class="band" aria-labelledby="subjects-h">
           <div class="inner">
             <SectionHead id="subjects-h" kicker="C / Subjects" title={['What it', 'covers']} strap="Most written about first. Each one opens its own list." />
-            <ul class="subjects" role="list">
+            <ul class="subjects sr-grid" data-kind="tiles" role="list">
               {#each tags as s (s.tag)}
                 <li>
                   <a class="subject" href="/blog/tag/{encodeURIComponent(s.tag)}">
@@ -165,11 +172,12 @@
   /* The subjects: a ruled list, two or three to a row on a wide screen. */
   .subjects {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
+    --layout-tile-min: 240px;
     margin: 0;
     padding: 0;
     column-gap: 28px;
     list-style: none;
+    row-gap: 0;
   }
   .subjects li {
     border-top: 1px solid var(--line);

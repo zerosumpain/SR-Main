@@ -249,7 +249,7 @@
       </div>
     </div>
 
-    <div class="prime-grid">
+    <div class="prime-grid sr-grid" data-kind="tiles" data-fit>
       <div class="stat-tile prime-tile">
         <div class="stat-num">{prime.fixedLastNight}</div>
         <div class="stat-label">fixed last night</div>
@@ -442,7 +442,7 @@
 
   {#if showTech}
   <!-- ── Summary statistics ─────────────────────────────────────────────── -->
-  <section class="stats">
+  <section class="stats sr-grid" data-kind="tiles" data-fit>
     <div class="stat-tile">
       <div class="stat-num">{stats.totalRuns}</div>
       <div class="stat-label">runs logged</div>
@@ -707,7 +707,7 @@
   .prime-num[data-tone='bad'] { color: var(--error); }
   .prime-num[data-tone='good'] { color: var(--success); }
   .prime-cap { display: block; margin-top: 0.25rem; font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: 0.12em; color: var(--text-muted); }
-  .prime-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 0.6rem; }
+  .prime-grid { display: grid; --layout-tile-min: 160px; gap: 0.6rem; }
   .prime-tile { background: var(--bg); }
 
   .spark-row { display: flex; align-items: center; gap: 0.75rem; margin-top: 0.8rem; }
@@ -725,7 +725,7 @@
   .mono { font-family: var(--font-code); }
 
   /* Stat tiles */
-  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.6rem; margin-bottom: 1.25rem; }
+  .stats { display: grid; --layout-tile-min: 150px; gap: 0.6rem; margin-bottom: 1.25rem; }
   .stat-tile { border: 1px solid var(--line-strong); padding: 0.85rem 0.95rem; background: var(--surface-sunken); }
   .stat-num { font-family: var(--font-display); font-size: 1.9rem; font-weight: 900; line-height: 1; color: var(--text-primary); }
   .stat-num.sched-time { font-size: 1.5rem; }

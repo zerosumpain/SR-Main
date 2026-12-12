@@ -360,7 +360,7 @@
             placeholder="For example: compare two weeks of health data and save the comparison."
           ></textarea>
         </label>
-        <div class="dv-options">
+        <div class="dv-options sr-grid" data-kind="cols">
           <label class="dv-field dv-area">
             <span class="dv-label">Product area</span>
             <select aria-label="Product area" bind:value={area} disabled={busy}>
@@ -603,7 +603,7 @@
   .dv-commission { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(260px, 1fr); gap: clamp(24px, 4vw, 64px); }
   .dv-compose { min-width: 0; }
   .dv-form { display: grid; gap: 18px; }
-  .dv-options { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+  .dv-options { display: grid; --cols: 2; gap: 18px; align-items: start; }
   .dv-submit { display: flex; align-items: center; justify-content: space-between; gap: 18px; }
   .dv-submit p { margin: 0; font-size: var(--fs-nav); color: var(--on-ink-80); }
   .dv-journey { border-left: 1px solid var(--on-ink-16); padding-left: clamp(20px, 3vw, 40px); }
@@ -958,7 +958,7 @@
     .dv-journey { display: none; }
   }
   @media (max-width: 600px) {
-    .dv-options { grid-template-columns: minmax(0, 1fr); }
+    .dv-options { grid-template-columns: minmax(0, 1fr); --cols: 1; }
     .dv-submit { flex-direction: column; align-items: stretch; }
   }
 

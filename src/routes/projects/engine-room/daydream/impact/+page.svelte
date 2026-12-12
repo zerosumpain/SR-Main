@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Layout from '$lib/components/sr/Layout.svelte';
   // Impact — the live score. The share of rated notes I called useful, my verdicts week by
   // week, the funnel from spotted to done, and the caps that keep the loop small. Counts come
   // from the feature's own loadImpact(), trimmed in live.server.ts to totals; the caps are
@@ -29,9 +30,9 @@
     { label: 'Result', sub: 'it came to something', value: d?.funnel.result ?? null },
   ]);
 </script>
-
 <svelte:head><title>Impact — Daydream — The Engine Room</title></svelte:head>
-
+<Layout>
+{#snippet head()}
 <LeafHead part="daydream" title="Impact" line={C.impact.line.eng} lineEli5={C.impact.line.plain}>
   {#snippet art()}
     <div class="score">
@@ -39,7 +40,7 @@
       <div class="s-side">
         <span class="er-kicker">Live · the last {f.impactWindowDays} days</span>
         <p class="er-pull">Not how much it wrote, or how clever it sounded. Just whether I said it helped.</p>
-        <div class="stats">
+        <div class="stats sr-grid" data-kind="cols">
           <Stat value={d?.rated ?? null} label="notes I gave a verdict" />
           <Stat value={d?.noticed ?? null} label="notes that reached me" />
         </div>
@@ -47,7 +48,7 @@
     </div>
   {/snippet}
 </LeafHead>
-
+{/snippet}
 <Band surface="ink" part="daydream" label="Verdicts by week">
   <header class="head">
     <span class="er-kicker">Live · week by week</span>
@@ -89,11 +90,12 @@
 </Band>
 
 <PageFoot />
+</Layout>
 
 <style>
   .score { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: clamp(24px, 5vw, 80px); align-items: center; }
   .s-side .er-pull { margin-bottom: 26px; }
-  .stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+  .stats { display: grid; --cols: 2; --cols-phone: 2; gap: 20px; }
   .head { margin-bottom: clamp(24px, 3vw, 40px); }
   .split { display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); gap: clamp(28px, 5vw, 80px); align-items: center; }
   .head .sec-title, .split .sec-title { font-size: clamp(32px, 4.2vw, 62px); margin-bottom: 20px; }

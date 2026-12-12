@@ -11,6 +11,7 @@
 </svelte:head>
 
 <script lang="ts">
+  import Layout from '$lib/components/sr/Layout.svelte';
   import PageFrame from '$lib/components/sr/PageFrame.svelte';
   import PostSheet from '$lib/components/blog/PostSheet.svelte';
   import { stripReferences } from '$lib/blog/references';
@@ -41,6 +42,7 @@
   footer={['strangeramblings.com/blog · draft preview', 'Not published', 'Not indexed']}
   note="Draft preview"
 >
+<Layout>
 
 <!-- The same sheet /blog/[slug] renders, so what the author reviews here is
      what publishes: same body, same faces, same sources. A preview adds the
@@ -63,6 +65,7 @@
     {/snippet}
   </PostSheet>
 </div>
+</Layout>
 </PageFrame>
 
 <style>

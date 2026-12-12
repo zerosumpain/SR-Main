@@ -201,7 +201,7 @@
     {:else if !day}
       <p class="lede" role="status">Reading your day…</p>
     {:else if track}
-      <dl class="figs" aria-busy={loading}>
+      <dl class="figs sr-grid" data-kind="cols" aria-busy={loading}>
         <div><dt>Recorded</dt><dd class="num">{kilometres(track.totals.metres)}</dd></div>
         <div><dt>Moving</dt><dd class="num">{duration(track.totals.movingSeconds)}</dd></div>
         <div><dt>Steps</dt><dd class="num">{steps != null ? steps.toLocaleString('en-GB') : '—'}</dd></div>
@@ -354,7 +354,7 @@
   }
   .figs {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    --cols: 5; --cols-phone: 3;
     gap: 0;
     margin: 0;
     border-top: 1px solid var(--line-hair);
@@ -489,7 +489,7 @@
   }
   @media (max-width: 719px) {
     .figs {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      --cols: 3;
     }
     .figs dd {
       font-size: 1.1rem;

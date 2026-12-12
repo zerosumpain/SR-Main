@@ -803,7 +803,7 @@
           <span class="ap-phase">{autopilotSummary}</span>
         {/if}
       </div>
-      <div class="ap-modes">
+      <div class="ap-modes sr-grid" data-kind="tiles" data-fit>
         {#each AUTOPILOT_MODES as m (m.key)}
           <button
             class="ap-mode"
@@ -1105,7 +1105,7 @@
 
   .ap-modes {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+    --layout-tile-min: 13rem;
     gap: 0.5rem;
   }
 

@@ -143,7 +143,7 @@
   <!-- Step 2 — the theme -->
   <div class="is-group">
     <span class="sr-label-tight">Theme</span>
-    <div class="is-styles">
+    <div class="is-styles sr-grid" data-kind="tiles" data-fit>
       {#each IMAGE_STYLES as s (s.key)}
         <button
           class="is-style"
@@ -196,7 +196,7 @@
   </div>
 
   {#if results.length > 0}
-    <div class="is-results">
+    <div class="is-results sr-grid" data-kind="tiles" data-fit>
       {#each results as image (image.url)}
         <figure class="is-result">
           <img src={image.url} alt="Generated: {subject.slice(0, 80)}" loading="lazy" />
@@ -246,7 +246,7 @@
 
   .is-styles {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+    --layout-tile-min: 12rem;
     gap: 0.4rem;
   }
 
@@ -376,7 +376,7 @@
 
   .is-results {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    --layout-tile-min: 16rem;
     gap: 0.85rem;
     margin-top: 1rem;
   }

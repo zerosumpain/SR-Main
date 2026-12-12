@@ -517,7 +517,7 @@
         <p class="tv-empty">{backlogError ?? 'Nothing to watch yet. Share a YouTube, TikTok or Instagram video to SR from a phone and it turns up here.'}</p>
         <div class="tv-actions"><button type="button" data-tv data-tv-first onclick={() => go('menu')}>Back to the menu</button></div>
       {:else}
-        <div class="tv-videos">
+        <div class="tv-videos sr-grid" data-kind="cols">
           {#each backlog as item, i (item.id)}
             <button type="button" class="tv-video" data-tv data-tv-first={i === 0 ? '' : undefined} data-backlog={item.id} onclick={() => play(item)}>
               <span class="tv-thumb">
@@ -954,7 +954,7 @@
   /* Family backlog: thumbnails four across, scrolling under the remote. */
   .tv-videos {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    --cols: 4; --cols-phone: 4;
     gap: 1.6cqw;
     overflow-y: auto;
     padding: 0.7cqw 0.6cqw;

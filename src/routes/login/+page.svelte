@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Layout from '$lib/components/sr/Layout.svelte';
   // The sign-in page: a small WORKBENCH (decision 1) — the title band, then
   // one band with the one action. It wears the system's scope (theme, the
   // `.sr-page` fence) but NOT the site bar: /login is carved out of the shared
@@ -18,7 +19,10 @@
 </svelte:head>
 
 <SrScope type="workbench" class="auth-page">
+  <Layout fallback="stream">
+  {#snippet head()}
   <TitleBand kicker="Strange Ramblings" title={['Sign in']} strap="Access is by invitation. Sign in with the Google account John knows about." />
+  {/snippet}
   <section class="band">
     <div class="inner">
       <div class="auth-col">
@@ -27,6 +31,7 @@
       </div>
     </div>
   </section>
+  </Layout>
   <SiteFooter variant="compact" />
 </SrScope>
 

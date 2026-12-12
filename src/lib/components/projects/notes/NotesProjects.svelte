@@ -55,7 +55,7 @@
 
           <div class="pn-body pn-cards-at">
             {#if hand.length}
-              <ul class="pn-cards" role="list" use:snap>
+              <ul class="pn-cards sr-grid" data-kind="tiles" role="list" use:snap>
                 {#each hand as e (e.key)}<PnCard {e} {controls} />{/each}
               </ul>
             {:else}
@@ -75,7 +75,7 @@
             </header>
             <div class="pn-body pn-cards-at">
               {#if agent.length}
-                <ul class="pn-cards" role="list" use:snap>
+                <ul class="pn-cards sr-grid" data-kind="tiles" role="list" use:snap>
                   {#each agent as e (e.key)}<PnCard {e} {controls} />{/each}
                 </ul>
               {:else}
@@ -248,7 +248,7 @@
   }
   .pn-cards {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+    --layout-tile-min: 300px;
     align-items: start;
     gap: 64px 40px;
     margin: 0;

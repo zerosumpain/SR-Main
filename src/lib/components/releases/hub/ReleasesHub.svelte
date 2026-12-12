@@ -188,6 +188,7 @@
      record, the cadence, the cost, the log — under the ink cover, in lettered
      bands with no cards on the page itself. -->
 <PageFrame type="report" path="/releases" {note} {footer}>
+  {#snippet head()}
   <ReleaseMasthead
     kicker={mastheadKicker}
     title={['Every deploy,', 'and what it carried']}
@@ -204,7 +205,9 @@
     spendByRepository={data.mode === 'owner' ? data.spend.byRepository : null}
     windowed={Boolean(data.filters.from || data.filters.to)}
   />
+  {/snippet}
 
+  {#snippet tools()}
   <section class="band tight filters">
     <div class="inner">
       {#if data.mode === 'owner' && data.sampleData}
@@ -240,6 +243,7 @@
       {/if}
     </div>
   </section>
+  {/snippet}
 
   <ReleaseCadence
     kicker={`B / Cadence · ${plural(data.cadence.length, 'week', 'weeks')}`}

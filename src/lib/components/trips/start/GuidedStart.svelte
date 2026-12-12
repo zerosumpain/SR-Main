@@ -220,7 +220,7 @@
 
     <fieldset class="gs-set">
       <legend class="gs-k">Pace</legend>
-      <div class="gs-paces">
+      <div class="gs-paces sr-grid" data-kind="tiles" data-fit>
         {#each PACES as pc (pc.v)}
           <label class="gs-pace" class:on={f.pace === pc.v}>
             <input type="radio" name="gs-pace" value={pc.v} bind:group={f.pace} />
@@ -363,7 +363,7 @@
   }
   .gs-paces {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+    --layout-tile-min: 180px;
     gap: 10px;
   }
   .gs-pace {

@@ -107,7 +107,7 @@
       </div>
     </div>
 
-    <div class="ds-grid">
+    <div class="ds-grid sr-grid" data-kind="tiles" data-fit>
       {#each overview.dependencies as dependency (dependency.id)}
         <article class="ds-card" data-rag={dependency.state}>
           <div class="ds-card-head">
@@ -136,7 +136,7 @@
           </div>
           <div class="ds-tape-labels"><span>30 days ago</span><span>today</span></div>
 
-          <div class="ds-metrics">
+          <div class="ds-metrics sr-grid" data-kind="cols">
             <div>
               <span>30d uptime</span>
               <strong>{percent(dependency.availablePct)}</strong>
@@ -261,7 +261,7 @@
 
   .ds-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(310px, 100%), 1fr));
+    --layout-tile-min: 310px;
     gap: 0.75rem;
   }
   .ds-card {
@@ -324,7 +324,7 @@
 
   .ds-metrics {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
+    --cols: 2; --cols-phone: 2;
     gap: 0.45rem;
     padding: 0.5rem 0;
     border-top: 1px solid var(--line);
@@ -376,7 +376,7 @@
 
   @media (max-width: 640px) {
     .ds-heading { align-items: flex-start; }
-    .ds-metrics { grid-template-columns: 1fr 1fr; }
+    .ds-metrics { --cols: 2; }
     .ds-method { width: 100%; margin-left: 0; }
   }
 </style>

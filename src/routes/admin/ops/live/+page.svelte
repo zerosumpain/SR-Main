@@ -457,7 +457,7 @@
 {/if}
 
 <!-- Lane-aligned stat strip -->
-<div class="lane-strip">
+<div class="lane-strip sr-grid" data-kind="tiles" data-fit>
   <button class="lane-card" class:active={activeTab === 'heartbeat'} onclick={() => activeTab = 'heartbeat'}>
     <div class="lane-label">Heartbeat</div>
     <div class="lane-value">{actions.filter((a) => a.status === 'active').length}</div>
@@ -803,7 +803,7 @@
   <details class="collapsible">
     <summary>System schedulers ({systemCatalogue.length})</summary>
     <p class="hint">Recurring services with hardcoded cadences. To change, edit the file and redeploy.</p>
-    <div class="sys-grid">
+    <div class="sys-grid sr-grid" data-kind="tiles" data-fit>
       {#each systemCatalogue as sys}
         <article class="sys-card">
           <header>
@@ -855,7 +855,7 @@
   .row-detail .raw { font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--text-secondary); background: var(--bg-base); border: 1px solid var(--line-strong); padding: 0.7rem; margin: 0.4rem 0; max-height: 400px; overflow: auto; }
 
 
-  .sys-grid { display: grid; gap: 0.85rem; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
+  .sys-grid { display: grid; gap: 0.85rem; --layout-tile-min: 320px; }
   .sys-card { background: var(--surface-sunken); border: 1px solid var(--line-strong); padding: 0.95rem 1.05rem; }
   .sys-card header { display: flex; justify-content: space-between; align-items: baseline; gap: 0.6rem; margin-bottom: 0.5rem; }
   .sys-card h3 { font-family: var(--font-brand); font-weight: 500; font-size: 1.05rem; margin: 0; text-transform: lowercase; letter-spacing: -0.005em; color: var(--text-primary); }
@@ -931,7 +931,7 @@
   .pill + .pill { margin-left: 4px; }
 
   /* Lane-aligned compact stat strip */
-  .lane-strip { display: grid; gap: 0.6rem; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); margin: 0 0 1.25rem; }
+  .lane-strip { display: grid; gap: 0.6rem; --layout-tile-min: 180px; margin: 0 0 1.25rem; }
   .lane-card { text-align: left; padding: 0.7rem 0.9rem; background: var(--surface-sunken); border: 1px solid var(--line-strong); cursor: pointer; transition: border-color 120ms ease, background 120ms ease; }
   .lane-card:hover { border-color: var(--accent); background: var(--bg-base); }
   .lane-card.active { border-color: var(--text-primary); border-left-width: 3px; }

@@ -252,7 +252,7 @@
             <span class="step-no">02</span>
             <span>Depth of enquiry</span>
           </div>
-          <div class="tiers" role="radiogroup" aria-label="Research depth">
+          <div class="tiers sr-grid" data-kind="cols" role="radiogroup" aria-label="Research depth">
             {#each data.tiers as t, i (t.depth)}
               <button
                 type="button"
@@ -429,7 +429,7 @@
 
   .depth-block { align-items: start; }
   /* Four tiers as one joined grid; the picked one is an ink fill (decision 4). */
-  .tiers { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--line-strong); border-left: 1px solid var(--line-strong); }
+  .tiers { display: grid; --cols: 4; --cols-phone: 2; border-top: 1px solid var(--line-strong); border-left: 1px solid var(--line-strong); gap: 0; }
   .tier { position: relative; display: grid; grid-template-rows: auto auto auto 1fr; gap: 5px; min-height: 150px; padding: 14px; border: 0; border-radius: 0; border-right: 1px solid var(--line-strong); border-bottom: 1px solid var(--line-strong); background: transparent; color: var(--text-primary); font-family: var(--font-body); text-align: left; cursor: pointer; transition: background-color var(--t-fast) var(--ease-out), color var(--t-fast) var(--ease-out); }
   .tier:hover { background: var(--surface-sunken); }
   .tier:focus-visible, .gnd:focus-visible, .define-toggle:focus-visible, .run-link:focus-visible, .del-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
@@ -497,7 +497,7 @@
   .empty p:last-child { margin: 0; }
 
   @media (max-width: 900px) {
-    .tiers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .tiers { --cols: 2; }
     .tier { min-height: 138px; }
   }
   @media (max-width: 720px) {
@@ -528,7 +528,7 @@
     .del-trash { opacity: 1; }
   }
   @media (max-width: 360px) {
-    .tiers { grid-template-columns: 1fr; }
+    .tiers { grid-template-columns: 1fr; --cols: 1; }
     .tier { min-height: 118px; }
   }
 </style>

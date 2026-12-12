@@ -304,7 +304,7 @@
     <section class="band"><div class="inner"><LoadErrorCard kicker="The forecast did not load" message="Routines and estimates could not be read just now. Live locations above are unaffected; refresh to try again." /></div></section>
   {/if}
 
-  <div class="desk">
+  <div class="desk sr-grid" data-kind="cols">
     {#if isOwner}
       <section class="card" aria-labelledby="coming-h">
         <p class="kicker">Coming up</p>
@@ -393,8 +393,9 @@
     width: min(1400px, 100%);
     margin: 0 auto;
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    --cols: 2;
     border-left: 1px solid var(--line);
+    gap: 0;
   }
   .card {
     padding: 22px clamp(16px, 2.4vw, 32px) 26px;
@@ -407,7 +408,7 @@
   }
   @media (max-width: 900px) {
     .desk {
-      grid-template-columns: minmax(0, 1fr);
+      grid-template-columns: minmax(0, 1fr); --cols: 1;
       border-left: 0;
     }
     .card {
