@@ -24,6 +24,7 @@ import { forgeSchedulesActivity } from './activities/forge-schedules';
 import { modelRouting } from './activities/model-routing';
 import { voiceDrift } from './activities/voice-drift';
 import { wishlistSweep } from './activities/wishlist-sweep';
+import { securityAdvisories } from './activities/security-advisories';
 
 /**
  * The full set of available heartbeat activity handlers. The engine looks
@@ -59,6 +60,7 @@ const handlers: ActivityHandler[] = [
   modelRouting,
   voiceDrift,
   wishlistSweep,
+  securityAdvisories,
 ];
 
 const byName = new Map(handlers.map((h) => [h.name, h]));

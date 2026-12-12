@@ -195,6 +195,16 @@ export const NOTIFICATION_CATEGORIES: readonly NotificationCategory[] = [
     minIntervalSeconds: 0,
   },
   {
+    id: 'security',
+    label: 'Security advisories',
+    description: 'The weekly check of what the site runs against published vulnerabilities.',
+    whatsapp: true,
+    native: true,
+    // Weekly by construction, and each run's message is deduped on its run id;
+    // a floor here would only ever swallow a manual re-run's result.
+    minIntervalSeconds: 0,
+  },
+  {
     id: 'system',
     label: 'Everything else',
     description: 'Anything that has not been given a category of its own yet.',
