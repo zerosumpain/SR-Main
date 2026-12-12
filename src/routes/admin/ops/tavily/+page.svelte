@@ -90,11 +90,11 @@
   <div class="filter-row">
     <span class="tele-days">
       {#each [1, 7, 30, 90] as d (d)}
-        <a class="day-pill" class:active={data.days === d} href={href({ days: d })} data-sveltekit-noscroll>{d}d</a>
+        <a class="chip sm" class:picked={data.days === d} href={href({ days: d })} data-sveltekit-noscroll>{d}d</a>
       {/each}
       <span class="pill-gap"></span>
       {#each [null, 'tavily', 'brave'] as const as p (p ?? 'all')}
-        <a class="day-pill" class:active={data.provider === p} href={href({ provider: p })} data-sveltekit-noscroll>{p ? PROVIDER_NAME[p] : 'Both'}</a>
+        <a class="chip sm" class:picked={data.provider === p} href={href({ provider: p })} data-sveltekit-noscroll>{p ? PROVIDER_NAME[p] : 'Both'}</a>
       {/each}
     </span>
     <span class="host-note">
@@ -362,20 +362,16 @@
   .tele-days { display: inline-flex; gap: 0.3rem; flex-wrap: wrap; }
   .pill-gap { width: 0.6rem; }
   .proc-id a { color: var(--accent-ink); }
-  .day-pill { font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: 0.05em; padding: 0.2rem 0.55rem; border: 1px solid var(--card-border); border-radius: var(--radius-round); color: var(--text-secondary); text-decoration: none; }
-  .day-pill.active { color: var(--bg); background: var(--accent); border-color: var(--accent); }
   .host-note { font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--text-ghost); }
 
   .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.6rem; margin-bottom: 1.2rem; }
   .nm-sec .stat-grid { margin-bottom: 0.4rem; }
-  .stat { display: flex; flex-direction: column; gap: 0.2rem; padding: 0.7rem 0.85rem; border: 1px solid var(--card-border); border-radius: var(--radius-round); background: var(--bg-section); }
+  .stat { display: flex; flex-direction: column; gap: 0.2rem; padding: 0.7rem 0.85rem; border: 1px solid var(--card-border); border-radius: 0; background: var(--bg-section); }
   .stat-v { font-family: var(--font-mono); font-size: 1.2rem; color: var(--text-primary); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .stat-l { font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); }
   .warn { color: var(--warn); }
 
-  .nm-sec { border: 1px solid var(--card-border); border-radius: var(--radius-round); padding: 0.9rem 1rem 1rem; margin-bottom: 1.2rem; background: var(--bg); min-width: 0; }
-  .nm-sec-hd { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 0.8rem; gap: 0.8rem; }
-  .nm-sec-meta { font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--text-ghost); }
+  .nm-sec { min-width: 0; }
   .nm-sec-meta a { color: var(--accent-ink); }
   .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 0 1.2rem; }
 
@@ -393,13 +389,13 @@
   tr.failed td { opacity: 0.75; }
 
   .bar-col { min-width: 160px; white-space: nowrap; }
-  .hbar-track { display: inline-block; vertical-align: middle; width: calc(100% - 3.2rem); height: 12px; background: var(--bg-section); border-radius: 2px; overflow: hidden; }
-  .hbar-fill { display: block; height: 100%; background: var(--accent); border-radius: 0 2px 2px 0; }
+  .hbar-track { display: inline-block; vertical-align: middle; width: calc(100% - 3.2rem); height: 12px; background: var(--bg-section); border-radius: 0; overflow: hidden; }
+  .hbar-fill { display: block; height: 100%; background: var(--accent); border-radius: 0; }
   .hbar-val { display: inline-block; width: 2.8rem; text-align: right; font-size: var(--fs-label-xs); color: var(--text-primary); }
 
   .spark { display: flex; align-items: flex-end; gap: 2px; height: 70px; }
   .spark-col { flex: 1; height: 100%; display: flex; align-items: flex-end; min-width: 3px; }
-  .spark-bar { width: 100%; background: var(--accent); border-radius: 2px 2px 0 0; opacity: 0.85; }
+  .spark-bar { width: 100%; background: var(--accent); border-radius: 0; opacity: 0.85; }
   .spark-cap { font-size: var(--fs-label-xs); color: var(--text-ghost); margin-top: 0.4rem; }
 
   .empty-note { font-size: var(--fs-label); color: var(--text-muted); margin: 0.2rem 0 0.8rem; }

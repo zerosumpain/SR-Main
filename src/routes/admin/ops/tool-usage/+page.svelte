@@ -114,13 +114,21 @@
     sub={data.audit?.storeNewestAt
       ? `Forensic audit of jkai tool calls, read from jkai_tool_traces. Newest turn recorded ${new Date(data.audit.storeNewestAt).toLocaleString('en-GB')}.`
       : "Forensic audit of jkai tool calls — frequency, trends, and how the toolset is actually used."}
+    summary={audit
+      ? [
+          { label: 'Tool calls', value: fmtNum(audit.totalCalls) },
+          { label: 'Distinct tools', value: fmtNum(audit.uniqueTools) },
+          { label: 'Busiest', value: `${concentration}%`, sub: busiestTool ? shortTool(busiestTool.tool) : '—' },
+          { label: 'Registry used', value: `${coverage}%`, sub: `${data.registryCount - data.neverUsed.length} of ${data.registryCount}` },
+        ]
+      : []}
   />
 
   <!-- Date filter -->
   <div class="filter-row">
     <span class="tele-days">
       {#each [7, 30, 90] as d (d)}
-        <a class="day-pill" class:active={data.days === d} href={`?days=${d}`} data-sveltekit-noscroll>{d}d</a>
+        <a class="chip" class:picked={data.days === d} aria-current={data.days === d ? 'true' : undefined} href={`?days=${d}`} data-sveltekit-noscroll>{d}d</a>
       {/each}
     </span>
     <span class="host-note">
@@ -135,14 +143,7 @@
       <p class="empty-note">No tool calls recorded in this window.</p>
     </section>
   {:else}
-    <!-- Stat tiles -->
-    <div class="stat-grid">
-      <div class="stat"><span class="stat-v">{fmtNum(audit.totalCalls)}</span><span class="stat-l">tool calls</span></div>
-      <div class="stat"><span class="stat-v">{fmtNum(audit.uniqueTools)}</span><span class="stat-l">distinct tools</span></div>
-      <div class="stat"><span class="stat-v mono">{busiestTool ? shortTool(busiestTool.tool) : '—'}</span><span class="stat-l">busiest ({concentration}%)</span></div>
-      <div class="stat"><span class="stat-v">{coverage}%</span><span class="stat-l">registry used ({data.registryCount - data.neverUsed.length}/{data.registryCount})</span></div>
-    </div>
-
+    <!-- The stat tiles are the title band's summary. -->
     <!-- Top tools -->
     <section class="nm-sec">
       <div class="nm-sec-hd"><span class="sr-label-tight">Most-called tools</span><span class="nm-sec-meta">last {data.days}d</span></div>
@@ -187,9 +188,9 @@
       {:else}
         <div class="chips">
           {#each data.neverUsed.slice(0, 60) as name (name)}
-            <span class="chip mono">{name}</span>
+            <span class="tag mono">{name}</span>
           {/each}
-          {#if data.neverUsed.length > 60}<span class="chip more">+{data.neverUsed.length - 60} more</span>{/if}
+          {#if data.neverUsed.length > 60}<span class="tag dim">+{data.neverUsed.length - 60} more</span>{/if}
         </div>
         <p class="empty-note small">Candidates for review — registered but unused. Some are situational (deploy, delete), so judge before pruning.</p>
       {/if}
@@ -200,12 +201,12 @@
       <div class="nm-sec-hd"><span class="sr-label-tight">Self-improvement suggestions</span><span class="nm-sec-meta">AI analysis</span></div>
       {#if renderedSuggestions}
         <div class="suggestions chat-markdown">{@html renderedSuggestions}</div>
-        <button class="nm-save-btn ghost" onclick={genSuggestions} disabled={loadingSuggestions}>
+        <button class="btn" onclick={genSuggestions} disabled={loadingSuggestions}>
           {loadingSuggestions ? 'Analysing…' : 'Regenerate'}
         </button>
       {:else}
         <p class="empty-note">Ask the model to read this window's usage and suggest how to improve the toolset and how it's used.</p>
-        <button class="nm-save-btn" onclick={genSuggestions} disabled={loadingSuggestions}>
+        <button class="cta" onclick={genSuggestions} disabled={loadingSuggestions}>
           {loadingSuggestions ? 'Analysing…' : 'Generate suggestions'}
         </button>
       {/if}
@@ -269,9 +270,9 @@
           <summary class="sr-label-tight">{clean.length} tool{clean.length === 1 ? '' : 's'} with no failures</summary>
           <div class="chips">
             {#each clean.slice(0, 60) as t (t.tool)}
-              <span class="chip mono">{shortTool(t.tool)} <span class="chip-n">{t.calls}</span></span>
+              <span class="tag mono">{shortTool(t.tool)} <span class="chip-n">{t.calls}</span></span>
             {/each}
-            {#if clean.length > 60}<span class="chip more">+{clean.length - 60} more</span>{/if}
+            {#if clean.length > 60}<span class="tag dim">+{clean.length - 60} more</span>{/if}
           </div>
         </details>
       {/if}
@@ -294,47 +295,34 @@
 <style>
   .filter-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.2rem; gap: 1rem; }
   .tele-days { display: inline-flex; gap: 0.3rem; }
-  .day-pill { font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: 0.05em; padding: 0.2rem 0.55rem; border: 1px solid var(--card-border); border-radius: var(--radius-round); color: var(--text-secondary); text-decoration: none; }
-  .day-pill.active { color: var(--bg); background: var(--accent); border-color: var(--accent); }
   .host-note { font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--text-ghost); }
 
-  .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.6rem; margin-bottom: 1.2rem; }
-  .stat { display: flex; flex-direction: column; gap: 0.2rem; padding: 0.7rem 0.85rem; border: 1px solid var(--card-border); border-radius: var(--radius-round); background: var(--bg-section); }
-  .stat-v { font-family: var(--font-mono); font-size: 1.2rem; color: var(--text-primary); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .stat-v.mono { font-size: 0.95rem; }
-  .stat-l { font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); }
-
-  .nm-sec { border: 1px solid var(--card-border); border-radius: var(--radius-round); padding: 0.9rem 1rem 1rem; margin-bottom: 1.2rem; background: var(--bg); }
-  .nm-sec-hd { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 0.8rem; }
-  .nm-sec-meta { font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--text-ghost); }
-  .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.2rem; }
-  .two-col .nm-sec { margin-bottom: 1.2rem; }
+  /* Sections are admin's shared `.nm-sec` (admin.css: the plain card). */
 
   /* horizontal bars */
   .hbars { display: flex; flex-direction: column; gap: 5px; }
   .hbar-row { display: grid; grid-template-columns: 130px 1fr 40px; align-items: center; gap: 8px; }
   .hbar-name { font-size: var(--fs-label-xs); color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .hbar-track { height: 14px; background: var(--bg-section); border-radius: 2px; overflow: hidden; }
-  .hbar-fill { display: block; height: 100%; background: var(--accent); border-radius: 0 2px 2px 0; }
+  .hbar-track { height: 14px; background: var(--bg-section); border-radius: 0; overflow: hidden; }
+  .hbar-fill { display: block; height: 100%; background: var(--accent); border-radius: 0; }
   .hbar-val { font-size: var(--fs-label-xs); color: var(--text-primary); text-align: right; }
 
   /* per-day spark */
   .spark { display: flex; align-items: flex-end; gap: 2px; height: 70px; }
   .spark-col { flex: 1; height: 100%; display: flex; align-items: flex-end; min-width: 3px; }
-  .spark-bar { width: 100%; background: var(--accent); border-radius: 2px 2px 0 0; opacity: 0.85; }
+  .spark-bar { width: 100%; background: var(--accent); border-radius: 0; opacity: 0.85; }
   .spark-cap { font-size: var(--fs-label-xs); color: var(--text-ghost); margin-top: 0.4rem; }
 
   /* hour histogram */
   .hours { display: flex; align-items: flex-end; gap: 3px; height: 80px; }
   .hour-col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; }
-  .hour-bar { width: 100%; background: var(--accent-ink); border-radius: 2px 2px 0 0; opacity: 0.85; }
+  .hour-bar { width: 100%; background: var(--accent-ink); border-radius: 0; opacity: 0.85; }
   .hour-bar.zero { background: var(--card-border); opacity: 0.5; }
   .hour-lbl { font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--text-ghost); margin-top: 3px; height: 10px; }
 
-  /* chips */
+  /* read-only tool names: the vocabulary's `.tag` */
   .chips { display: flex; flex-wrap: wrap; gap: 5px; }
-  .chip { font-size: var(--fs-label-xs); color: var(--text-secondary); border: 1px solid var(--card-border); border-radius: var(--radius-round); padding: 2px 7px; background: var(--bg-section); }
-  .chip.more { color: var(--text-ghost); }
+  .chips .tag { text-transform: none; letter-spacing: 0; }
 
   .empty-note { font-size: var(--fs-label); color: var(--text-muted); margin: 0.2rem 0 0.8rem; }
   .empty-note.small { font-size: var(--fs-label-xs); margin-top: 0.6rem; }
@@ -342,15 +330,12 @@
 
   .mono { font-family: var(--font-mono); }
 
-  .nm-save-btn { font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: 0.1em; padding: 7px 13px; background: var(--accent); color: #fff; border: 1px solid var(--accent); border-radius: var(--radius-round); cursor: pointer; }
-  .nm-save-btn.ghost { background: transparent; color: var(--text-secondary); border-color: var(--card-border); }
-  .nm-save-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
   .suggestions { font-size: var(--fs-label); line-height: 1.55; color: var(--text-primary); margin-bottom: 0.9rem; }
   .suggestions :global(h2), .suggestions :global(h3) { font-size: 0.95rem; margin: 0.9em 0 0.3em; }
   .suggestions :global(ul) { padding-left: 1.2em; margin: 0.4em 0; }
   .suggestions :global(li) { margin: 0.25em 0; }
-  .suggestions :global(code) { font-family: var(--font-mono); font-size: max(0.9em, var(--fs-label-xs)); background: var(--card-bg); padding: 0.05em 0.3em; border-radius: 2px; }
+  .suggestions :global(code) { font-family: var(--font-mono); font-size: max(0.9em, var(--fs-label-xs)); background: var(--card-bg); padding: 0.05em 0.3em; border-radius: 0; }
   .suggestions :global(strong) { font-weight: 700; }
 
   /* Error rates. `.nm-table` comes from admin.css, which IS loaded under

@@ -35,7 +35,7 @@
   }
 </script>
 
-<table class="grid">
+<table class="grant-grid">
   <thead>
     <tr>
       <th scope="col" class="area-col"><span class="sr-label-tight">Area</span></th>
@@ -97,18 +97,18 @@
 </div>
 
 <style>
-  .grid {
+  .grant-grid {
     width: 100%;
     border-collapse: collapse;
     font-size: 0.85rem;
   }
-  .grid th,
-  .grid td {
+  .grant-grid th,
+  .grant-grid td {
     padding: 0.35rem 0.4rem;
     border-bottom: 1px solid var(--divider);
     text-align: center;
   }
-  .grid .area-col {
+  .grant-grid .area-col {
     text-align: left;
     font-weight: 400;
   }

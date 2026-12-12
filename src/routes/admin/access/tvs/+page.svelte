@@ -1,5 +1,7 @@
 <script lang="ts">
   import { enhance } from '$app/forms';
+  import PageWrap from '$lib/components/admin/PageWrap.svelte';
+  import PageHeader from '$lib/components/admin/PageHeader.svelte';
   import type { ActionData, PageData } from './$types';
 
   let { data, form }: { data: PageData; form: ActionData } = $props();
@@ -11,44 +13,46 @@
 
 <svelte:head><title>TVs · Access</title></svelte:head>
 
-<main class="tvs">
-  <h1>TVs</h1>
-  <p class="lead">
-    The televisions that can host a family games party. On the TV open <strong>sr. tv</strong> (or
-    <code>strangeramblings.com/tv</code> in its browser); it shows four letters. Type them here.
-    Installing the app: <a href="/games/tv/install">the install steps</a>.
-  </p>
+<PageWrap>
+  <PageHeader
+    kicker="Access"
+    title="TVs"
+    sub="The televisions that can host a family games party. On the TV open sr. tv (or strangeramblings.com/tv in its browser); it shows four letters. Type them here."
+  />
 
-  <form method="POST" action="?/link" use:enhance class="tvs-link">
-    <label>
-      <span>Code on the TV</span>
-      <input name="code" autocomplete="off" autocapitalize="characters" maxlength="6" required value={form && 'code' in form ? form.code : ''} />
-    </label>
-    <label>
-      <span>Name</span>
-      <input name="name" maxlength="40" placeholder="Living room TV" value={form && 'name' in form ? form.name : ''} />
-    </label>
-    <button type="submit">Link this TV</button>
-  </form>
-  {#if form && 'error' in form && form.error}<p class="err" role="alert">{form.error}</p>{/if}
-  {#if form && 'ok' in form && form.ok}<p class="ok" role="status">Done.</p>{/if}
+  <section class="nm-sec">
+    <form method="POST" action="?/link" use:enhance class="tvs-link">
+      <label>
+        <span class="field-label">Code on the TV</span>
+        <input class="text-input tvs-code" name="code" autocomplete="off" autocapitalize="characters" maxlength="6" required value={form && 'code' in form ? form.code : ''} />
+      </label>
+      <label>
+        <span class="field-label">Name</span>
+        <input class="text-input" name="name" maxlength="40" placeholder="Living room TV" value={form && 'name' in form ? form.name : ''} />
+      </label>
+      <button class="cta" type="submit">Link this TV</button>
+    </form>
+    {#if form && 'error' in form && form.error}<p class="err" role="alert">{form.error}</p>{/if}
+    {#if form && 'ok' in form && form.ok}<p class="note good" role="status">Done.</p>{/if}
+    <p class="note">Installing the app: <a class="link" href="/games/tv/install">the install steps</a>.</p>
+  </section>
 
-  <h2>Linked</h2>
+  <h2 class="kicker">Linked</h2>
   {#if live.length === 0}
     <p class="muted">No TV is linked yet.</p>
   {:else}
     <ul class="tvs-list">
       {#each live as tv (tv.id)}
-        <li>
+        <li class="card plain">
           <form method="POST" action="?/rename" use:enhance class="tvs-row">
             <input type="hidden" name="id" value={tv.id} />
-            <input name="name" value={tv.name} maxlength="40" aria-label="Name" />
-            <button type="submit">Rename</button>
+            <input class="text-input" name="name" value={tv.name} maxlength="40" aria-label="Name" />
+            <button class="btn" type="submit">Rename</button>
           </form>
           <p class="muted">Linked {when(tv.linkedAt)} · last seen {when(tv.lastSeenAt)}</p>
           <form method="POST" action="?/revoke" use:enhance>
             <input type="hidden" name="id" value={tv.id} />
-            <button type="submit" class="danger">Unlink</button>
+            <button type="submit" class="btn sm danger">Unlink</button>
           </form>
         </li>
       {/each}
@@ -56,31 +60,24 @@
   {/if}
 
   {#if gone.length}
-    <h2>Unlinked</h2>
+    <h2 class="kicker">Unlinked</h2>
     <ul class="tvs-list">
       {#each gone as tv (tv.id)}
         <li class="muted">{tv.name} · unlinked {when(tv.revokedAt)}</li>
       {/each}
     </ul>
   {/if}
-</main>
+</PageWrap>
 
 <style>
-  .tvs { max-width: 44rem; margin: 0 auto; padding: 2rem 1rem 4rem; font-family: var(--font-body); }
-  h1 { font-family: var(--font-display); font-size: 1.75rem; margin: 0 0 0.75rem; }
-  h2 { font-family: var(--font-mono); font-size: 0.8rem; letter-spacing: 0.12em; text-transform: uppercase; margin: 2rem 0 0.75rem; color: var(--text-muted); }
-  .lead { line-height: 1.6; margin: 0 0 1.5rem; }
+  .kicker { margin-top: 1.5rem; }
   .tvs-link { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: flex-end; }
-  label { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.9rem; }
-  label span { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; }
-  input { font: inherit; padding: 0.5rem 0.6rem; border: 1px solid var(--line-strong); border-radius: 2px; background: var(--surface-elevated); color: inherit; }
-  input[name='code'] { width: 7rem; font-family: var(--font-mono); letter-spacing: 0.2em; text-transform: uppercase; }
-  button { font: inherit; padding: 0.5rem 0.9rem; border-radius: 2px; border: 1px solid var(--accent-ink); background: var(--accent-ink); color: var(--bg); cursor: pointer; }
-  button.danger { background: transparent; color: var(--error); border-color: var(--error); }
-  .tvs-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 1rem; }
-  .tvs-list li { border-top: 1px solid var(--line-strong); padding-top: 0.75rem; display: grid; gap: 0.4rem; }
+  label { display: flex; flex-direction: column; }
+  label .field-label { margin-bottom: 6px; }
+  label .text-input { flex: none; }
+  .tvs-code { width: 7rem; flex: none; font-family: var(--font-mono); letter-spacing: 0.2em; text-transform: uppercase; }
+  .tvs-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.75rem; }
+  .tvs-list li.card { display: grid; gap: 0.6rem; }
   .tvs-row { display: flex; gap: 0.5rem; }
-  .muted { color: var(--text-muted); font-size: 0.9rem; margin: 0; }
-  .err { color: var(--error); }
-  .ok { color: var(--success); }
+  .muted { color: var(--text-muted); font-size: var(--fs-nav); margin: 0; }
 </style>

@@ -158,15 +158,15 @@
     sub="Each /jkai query is classified into a profile and answered by the model chosen for it. Picks are re-selected overnight from the OpenRouter catalogue — quality-floored so cheap-but-weak models can't win — and biased by how often each model gets the query right first time."
   >
     {#snippet actions()}
-      {#if running}<span class="mr-pill" data-state="running">running</span>{/if}
-      <a class="nm-btn-ghost" href="/admin/ai/models">Model catalogue →</a>
+      {#if running}<span class="pill">running</span>{/if}
+      <a class="btn" href="/admin/ai/models">Model catalogue →</a>
     {/snippet}
   </PageHeader>
 
   <!-- Controls -->
   <section class="nm-sec">
     <div class="nm-sec-hd"><span class="sr-label-tight">Routing</span></div>
-    <div class="controls">
+    <div class="mr-controls">
       <div class="ctl-block">
         <span class="ctl-label">Auto-routing</span>
         <button
@@ -354,9 +354,10 @@
 </PageWrap>
 
 <style>
-  .controls { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+  .mr-controls { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
   .ctl-block { display: flex; flex-direction: column; gap: 6px; }
   .ctl-block.grow { flex: 1; min-width: 220px; }
+  .ctl-block > .nm-save-btn { align-self: flex-start; }
   .ctl-label { font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-ghost); }
   .ctl-state, .ctl-value { font-size: var(--fs-label); color: var(--text-secondary); }
   .ctl-value.mono, .mono { font-family: var(--font-mono); }
@@ -373,16 +374,11 @@
     content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px;
     border-radius: 50%; background: var(--text-ghost); transition: transform 140ms, background 140ms;
   }
-  .mr-toggle[data-on='true'] { background: var(--accent); border-color: var(--accent); }
-  .mr-toggle[data-on='true']::after { transform: translateX(18px); background: #fff; }
-
-  .mr-pill {
-    font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: 0.08em;
-    padding: 3px 8px; border-radius: var(--radius-pill); border: 1px solid var(--accent); color: var(--accent);
-  }
+  .mr-toggle[data-on='true'] { background: var(--text-primary); border-color: var(--text-primary); }
+  .mr-toggle[data-on='true']::after { transform: translateX(18px); background: var(--bg); }
 
   .picks { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
-  .pick-card { border: 1px solid var(--card-border); border-radius: var(--radius-4, 4px); padding: 12px 14px; background: var(--card-bg); }
+  .pick-card { border: 1px solid var(--card-border); border-radius: 0; padding: 12px 14px; background: var(--card-bg); }
   .pick-card.is-pinned { border-color: color-mix(in srgb, var(--accent) 50%, var(--card-border)); }
   .pick-pin {
     font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: 0.06em;
@@ -418,7 +414,7 @@
   .pg { display: flex; flex-direction: column; gap: 5px; font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-ghost); }
   .mr-num {
     width: 72px; padding: 5px 7px; font-size: var(--fs-label-xs); font-family: var(--font-mono);
-    background: var(--surface-elevated); border: 1px solid var(--card-border); border-radius: var(--radius-4, 4px); color: var(--text-primary);
+    background: var(--surface-elevated); border: 1px solid var(--card-border); border-radius: 0; color: var(--text-primary);
   }
   .mr-num.wide { width: 100px; }
 

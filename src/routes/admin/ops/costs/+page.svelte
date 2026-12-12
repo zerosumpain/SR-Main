@@ -226,7 +226,7 @@
   <div class="filter-row">
     <span class="win-pills">
       {#each data.windows as d (d)}
-        <a class="day-pill" class:active={data.days === d} href={`?days=${d}`} data-sveltekit-noscroll>
+        <a class="chip sm" class:picked={data.days === d} href={`?days=${d}`} data-sveltekit-noscroll>
           {d === 1 ? 'today' : `${d}d`}
         </a>
       {/each}
@@ -729,22 +729,6 @@
     margin-bottom: 1.25rem;
   }
   .win-pills { display: flex; gap: 0.35rem; }
-  .day-pill {
-    font-family: var(--font-mono);
-    font-size: var(--fs-label-xs);
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
-    padding: 0.3rem 0.65rem;
-    border: 1px solid var(--card-border);
-    color: var(--text-muted);
-    text-decoration: none;
-  }
-  .day-pill:hover { color: var(--accent); border-color: var(--accent); }
-  .day-pill.active {
-    color: var(--accent);
-    border-color: var(--accent);
-    background: var(--accent-tint-08);
-  }
   .host-note,
   .spark-cap {
     font-family: var(--font-mono);
@@ -781,7 +765,7 @@
   .spark-bar {
     width: 100%;
     background: var(--accent);
-    border-radius: 2px 2px 0 0;
+    border-radius: 0;
   }
   .spark-cap { margin-top: 0.4rem; }
 
@@ -797,10 +781,10 @@
     flex: 0 0 68px;
     height: 6px;
     background: var(--bg-section);
-    border-radius: 2px;
+    border-radius: 0;
     overflow: hidden;
   }
-  .bar-fill { display: block; height: 100%; background: var(--accent); border-radius: 2px; }
+  .bar-fill { display: block; height: 100%; background: var(--accent); border-radius: 0; }
 
   .cov { display: inline-flex; align-items: center; gap: 0.5rem; justify-content: flex-end; }
   .cov-bar {
@@ -809,10 +793,10 @@
     /* The track IS the "billed but unattributed" segment — a 2px gap is not
        needed because the two are separated by the fill's own edge. */
     background: var(--accent-ink-tint-22);
-    border-radius: 2px;
+    border-radius: 0;
     overflow: hidden;
   }
-  .cov-fill { display: block; height: 100%; background: var(--accent); border-radius: 2px; }
+  .cov-fill { display: block; height: 100%; background: var(--accent); border-radius: 0; }
   .cov-legend {
     display: flex;
     gap: 1.25rem;
@@ -823,7 +807,7 @@
     letter-spacing: 0.04em;
   }
   .cov-legend span { display: inline-flex; align-items: center; gap: 0.4rem; }
-  .swatch { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+  .swatch { width: 10px; height: 10px; border-radius: 0; display: inline-block; }
   .swatch.recorded { background: var(--accent); }
   .swatch.unaccounted { background: var(--accent-ink-tint-22); border: 1px solid var(--accent-ink-tint-35); }
 
@@ -951,14 +935,6 @@
   }
   code.sess { max-width: 26rem; display: inline-block; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
 
-  .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.85rem; }
-  .chip {
-    font-size: var(--fs-label-xs);
-    letter-spacing: 0.04em;
-    padding: 0.22rem 0.5rem;
-    border: 1px solid var(--card-border);
-    color: var(--text-muted);
-  }
 
   .empty-note { font-size: var(--fs-body-sm); color: var(--text-muted); margin: 0; }
   .empty-note.small { font-size: var(--fs-label-xs); margin-top: 0.6rem; }

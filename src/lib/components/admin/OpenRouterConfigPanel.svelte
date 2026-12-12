@@ -23,14 +23,8 @@
   }
 </script>
 
-<section
-  class="p-5"
-  style="background: var(--card-bg); border: 1px solid var(--line-strong); border-radius: var(--radius-round);"
->
-  <h2
-    class="text-sm uppercase tracking-wider mb-4"
-    style="color: var(--text-ghost); font-family: var(--font-mono);"
-  >
+<section class="card plain">
+  <h2 class="card-kicker">
     OpenRouter API key
   </h2>
 
@@ -39,18 +33,12 @@
     <span>
       API key:
       {#if configured}
-        <span
-          class="ml-1 px-1.5 py-0.5 rounded text-[10px] uppercase tracking-wider"
-          style="background: color-mix(in srgb, var(--accent) 15%, transparent); color: var(--accent); font-family: var(--font-mono);"
-        >
+        <span class="tag t-good">
           configured
         </span>
         <span style="color: var(--text-ghost);">({source})</span>
       {:else}
-        <span
-          class="ml-1 px-1.5 py-0.5 rounded text-[10px] uppercase tracking-wider"
-          style="background: var(--error-bg); color: var(--error); font-family: var(--font-mono);"
-        >
+        <span class="tag t-urgent">
           not configured
         </span>
       {/if}
@@ -64,10 +52,9 @@
 
   <div class="flex flex-col gap-3">
     <label class="flex flex-col gap-1">
-      <span class="text-xs" style="color: var(--text-secondary);">Update API key</span>
+      <span class="field-label">Update API key</span>
       <input
-        class="rounded px-3 py-2 text-base"
-        style="background: var(--surface-elevated); border: 1px solid var(--line-strong); color: var(--text-primary); font-family: var(--font-mono);"
+        class="text-input"
         type="password"
         bind:value={keyInput}
         placeholder="sk-or-..."
@@ -77,18 +64,17 @@
 
     <div class="flex flex-wrap items-center gap-2">
       <button
-        class="rounded px-4 py-2 text-sm font-medium"
-        style="background: var(--accent); color: white; {saving || keyInput.length === 0 ? 'opacity: 0.5; cursor: not-allowed;' : ''}"
+        class="cta"
         onclick={saveKey}
         disabled={saving || keyInput.length === 0}
       >
         {saving ? 'Saving…' : 'Save key'}
       </button>
       {#if msg}
-        <span class="text-xs" style="color: var(--accent);">{msg}</span>
+        <span class="note good">{msg}</span>
       {/if}
       {#if errorMsg}
-        <span class="text-xs" style="color: var(--error);">{errorMsg}</span>
+        <span class="err">{errorMsg}</span>
       {/if}
     </div>
   </div>

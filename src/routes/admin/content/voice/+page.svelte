@@ -114,7 +114,6 @@
 </PageWrap>
 
 <style>
-  .note { color: var(--text-secondary); font-size: 0.9rem; margin: 0; }
   .tensions { margin: 0; padding-left: 1.1rem; color: var(--text-secondary); font-size: 0.9rem; }
   .tensions li { padding: 3px 0; }
   .reg { border-bottom: 1px solid var(--divider); }

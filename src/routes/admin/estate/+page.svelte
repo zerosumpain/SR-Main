@@ -144,7 +144,7 @@
   >
     {#snippet actions()}
       <span class="upd">updated {agoLabel(lastAt)}</span>
-      <button class="nm-save-btn" onclick={refresh} disabled={refreshing}>
+      <button class="cta" onclick={refresh} disabled={refreshing}>
         {refreshing ? 'Probing…' : 'Refresh'}
       </button>
     {/snippet}
@@ -497,10 +497,11 @@
 </PageWrap>
 
 <style>
+  /* In the title band's aside: on ink. */
   .upd {
     font-family: var(--font-mono);
     font-size: var(--fs-label-xs);
-    color: var(--text-ghost);
+    color: var(--on-ink-55);
     align-self: center;
   }
   .analysis-grid {
@@ -515,7 +516,7 @@
     gap: 0.3rem;
     padding: 0.7rem 0.8rem;
     border: 1px solid var(--border-subtle, rgba(26, 16, 8, 0.14));
-    border-radius: 2px;
+    border-radius: 0;
     min-width: 0;
   }
   .k {
@@ -540,12 +541,6 @@
   .finding.error { border-left-color: var(--error); }
   .finding.warn { border-left-color: var(--warn); }
   .finding.ok { border-left-color: var(--success); }
-  .note {
-    margin: 0.75rem 0 0;
-    font-size: 0.78rem;
-    line-height: 1.5;
-    color: var(--text-muted);
-  }
   .filters {
     display: flex;
     align-items: center;

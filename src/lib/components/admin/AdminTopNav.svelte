@@ -4,6 +4,7 @@
   import { activeSection, isSectionActive, reachableSections } from './admin-nav';
   import JkaiMenu from '../JkaiMenu.svelte';
   import RoomMenu from '../RoomMenu.svelte';
+  import ThemeToggle from '$lib/components/sr/ThemeToggle.svelte';
   import { homeHoverOpen, mapHoverLeave } from '$lib/nav/nav-map.svelte';
   import { JKAI_ITEM, visibleItems } from '$lib/nav/site-nav';
 
@@ -131,6 +132,9 @@
       <path d="M2.5 7.5L7.5 2.5M7.5 2.5H3.5M7.5 2.5V6.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="square" />
     </svg>
   </a>
+
+  <!-- Night ↔ paper (D7): the one toggle, at the right end of the bar. -->
+  <div class="admin-theme"><ThemeToggle /></div>
 </header>
 
 <style>
@@ -148,7 +152,7 @@
     flex-shrink: 0;
     display: inline-flex;
     align-items: center;
-    border-right: 1px solid rgba(237, 228, 212, 0.14);
+    border-right: 1px solid var(--on-ink-14);
     text-decoration: none;
     white-space: nowrap;
     transition: color 0.2s var(--ease-out), background 0.2s var(--ease-out);
@@ -156,11 +160,11 @@
 
   .admin-home {
     padding: 0 14px;
-    color: rgba(237, 228, 212, 0.72);
+    color: var(--on-ink-70);
   }
   .admin-home:hover {
-    color: var(--bg);
-    background: rgba(237, 228, 212, 0.07);
+    color: var(--chrome-ink);
+    background: var(--on-ink-08);
   }
   .admin-home svg {
     display: block;
@@ -174,11 +178,11 @@
     font-weight: 500;
     text-transform: uppercase;
     letter-spacing: var(--tracking-label);
-    color: rgba(237, 228, 212, 0.62);
+    color: var(--on-ink-55);
   }
   .admin-back:hover {
     color: var(--accent-on-dark);
-    background: rgba(237, 228, 212, 0.07);
+    background: var(--on-ink-08);
   }
   .back-arrow {
     font-size: var(--fs-label);
@@ -192,8 +196,8 @@
     align-items: center;
     gap: 0.5rem;
     padding: 0 20px;
-    border-right: 1px solid rgba(237, 228, 212, 0.14);
-    color: var(--bg);
+    border-right: 1px solid var(--on-ink-14);
+    color: var(--chrome-ink);
     text-decoration: none;
   }
   .admin-wordmark::before {
@@ -232,21 +236,21 @@
     flex: none;
     padding: 0 16px;
     border: none;
-    border-right: 1px solid rgba(237, 228, 212, 0.14);
+    border-right: 1px solid var(--on-ink-14);
     border-radius: 0;
     letter-spacing: var(--tracking-label);
-    color: rgba(237, 228, 212, 0.62);
+    color: var(--on-ink-55);
     white-space: nowrap;
   }
   .admin-sections :global(.nav-link::after) {
     display: none;
   }
   .admin-sections :global(.nav-link:first-child) {
-    border-left: 1px solid rgba(237, 228, 212, 0.14);
+    border-left: 1px solid var(--on-ink-14);
   }
   .admin-sections :global(.nav-link:hover) {
-    color: var(--bg);
-    background: rgba(232, 134, 58, 0.14);
+    color: var(--chrome-ink);
+    background: var(--on-ink-08);
   }
   .admin-sections :global(.nav-link[aria-current='page']) {
     color: var(--text-primary);
@@ -263,19 +267,42 @@
     align-items: center;
     gap: 0.4rem;
     padding: 0 18px;
-    border-left: 1px solid rgba(237, 228, 212, 0.14);
+    border-left: 1px solid var(--on-ink-14);
     font-family: var(--font-mono);
     font-size: var(--fs-label-xs);
     font-weight: 500;
     text-transform: uppercase;
     letter-spacing: var(--tracking-label);
-    color: rgba(237, 228, 212, 0.7);
+    color: var(--on-ink-70);
     text-decoration: none;
     transition: color 0.2s var(--ease-out), background 0.2s var(--ease-out);
   }
   .view-site:hover {
-    color: var(--bg);
-    background: rgba(232, 134, 58, 0.14);
+    color: var(--chrome-ink);
+    background: var(--on-ink-08);
+  }
+
+  .admin-theme {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    padding: 0 14px;
+    border-left: 1px solid var(--on-ink-14);
+  }
+
+  /* MEASURED, at 1440 on a sub-page: home 44 + room 70 + back 90 + wordmark
+     265 + jkai 61 + view-site 133 + theme 92 left the sections strip 685 of
+     the 868 it needs, so Architecture and Access scrolled out of sight. The
+     theme toggle is the newest cell and has to live somewhere: below 1700px
+     `.view-site` goes (its destination is the home icon's, see the phone
+     note below) and the section cells tighten. */
+  @media (max-width: 1700px) {
+    .view-site {
+      display: none;
+    }
+    .admin-sections :global(.nav-link) {
+      padding: 0 12px;
+    }
   }
 
   /* The strip scrolls rather than wrapping on a phone — a second row would
@@ -293,8 +320,9 @@
       display: none;
     }
     .admin-home,
-    .admin-back {
-      padding: 0 12px;
+    .admin-back,
+    .admin-theme {
+      padding: 0 10px;
     }
 
     /* MEASURED, at 375px: home 39 + back 38 + wordmark 172 + view-site 85 =
@@ -310,11 +338,20 @@
           as the home icon two cells to its left, which is present at every
           width now and was not before. It is kept on a wide screen, where
           the label is worth its 85px and nothing is competing for them. */
-    .admin-wordmark {
-      max-width: 38vw;
-    }
     .view-site {
       display: none;
+    }
+
+    /* 2026-12-12, the theme toggle (D7) joined the bar: at 390 home 36 +
+       room 60 + back 31 + wordmark 148 + jkai 49 + theme 84 = 408, wider than
+       the phone, with the sections strip at zero again. The wordmark goes on a
+       phone — its destination, /admin, is the Overview cell in the strip it
+       was starving — and the toggle cell tightens. */
+    .admin-wordmark {
+      display: none;
+    }
+    .admin-theme {
+      padding: 0 6px;
     }
   }
 </style>

@@ -248,7 +248,7 @@
   />
   {#if data.adapters.length === 0}
     <section class="nm-sec">
-      <div class="empty">
+      <div class="cred-empty">
         No integration adapters registered yet. Adapters are added when workflow nodes
         (Apple Calendar, Trello, etc.) are installed and imported by the application.
       </div>
@@ -271,7 +271,7 @@
         </div>
 
         {#if creds.length === 0}
-          <div class="empty">No credentials yet for this integration.</div>
+          <div class="cred-empty">No credentials yet for this integration.</div>
         {:else}
           <div class="cred-list">
             {#each creds as c (c.id)}
@@ -501,13 +501,13 @@
     text-transform: uppercase;
     letter-spacing: 0.12em;
     color: var(--text-muted);
-    background: rgba(26, 16, 8, 0.04);
+    background: var(--surface-sunken);
     border: 1px solid var(--card-border);
     padding: 2px 7px;
   }
 
   /* ——— Empty state ——— */
-  .empty {
+  .cred-empty {
     padding: 1.5rem;
     text-align: center;
     font-family: var(--font-mono);
@@ -556,7 +556,7 @@
     background: var(--code-bg, rgba(26, 16, 8, 0.06));
     color: var(--code-text, var(--text-secondary));
     padding: 0.08rem 0.38rem;
-    border-radius: 2px;
+    border-radius: 0;
   }
   .cred-kind.muted { opacity: 0.65; }
   .cred-meta {

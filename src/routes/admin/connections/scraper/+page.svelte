@@ -546,7 +546,8 @@
   .modal-scrim {
     position: fixed; inset: 0; z-index: 60;
     display: flex; flex-direction: column;
-    background: rgba(26, 16, 8, 0.55);
+    /* A scrim is chrome: the ink ground at half strength, dark in both themes. */
+    background: color-mix(in srgb, var(--chrome-bg) 55%, transparent);
     backdrop-filter: blur(2px);
   }
   .modal-panel {

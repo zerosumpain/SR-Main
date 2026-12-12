@@ -320,7 +320,7 @@
         <img src={minted.qr} alt="Invite link QR code" width="180" height="180" />
         <div class="minted-meta">
           <span class="sr-label-tight">Send this link. It is shown once.</span>
-          <code class="link">{minted.link}</code>
+          <code class="invite-link">{minted.link}</code>
           <div class="add-row">
             <button class="nm-btn-ghost" onclick={copyLink}>{copied ? 'Copied' : 'Copy link'}</button>
             <button class="nm-btn-ghost" onclick={() => (minted = null)}>Done</button>
@@ -427,7 +427,7 @@
     color: var(--text-secondary);
     border: 1px solid var(--divider);
     padding: 0.05rem 0.4rem;
-    border-radius: 2px;
+    border-radius: 0;
   }
   .added {
     font-family: var(--font-mono);
@@ -452,12 +452,12 @@
     font-size: var(--fs-label-xs);
     padding: 0.25rem 0.6rem;
     border: 1px solid var(--line-strong);
-    border-radius: 2px;
+    border-radius: 0;
     color: var(--text-secondary);
     cursor: pointer;
   }
   .pick input { position: absolute; opacity: 0; pointer-events: none; }
-  .pick.on { background: var(--accent-ink); border-color: var(--accent-ink); color: var(--bg); }
+  .pick.on { background: var(--text-primary); border-color: var(--text-primary); color: var(--bg); }
   .pick:focus-within { outline: 2px solid var(--accent-ink); outline-offset: 1px; }
   .decided { list-style: none; margin: 0.6rem 0 0; padding: 0; color: var(--text-ghost); font-size: var(--fs-label); }
   .decided li { display: flex; gap: 0.6rem; align-items: center; padding: 0.2rem 0; }
@@ -488,7 +488,7 @@
     letter-spacing: 0.08em;
     padding: 0.05rem 0.4rem;
     border: 1px solid var(--line-strong);
-    border-radius: 2px;
+    border-radius: 0;
     color: var(--text-primary);
   }
   .badge[data-kind='owner'] { color: var(--accent); border-color: var(--accent); }
@@ -537,13 +537,13 @@
   }
   .minted img { image-rendering: pixelated; border: 1px solid var(--line-strong); }
   .minted-meta { display: flex; flex-direction: column; gap: 0.45rem; min-width: 0; flex: 1; }
-  .link {
+  .invite-link {
     font-family: var(--font-mono);
     font-size: var(--fs-label-xs);
     background: var(--code-bg);
     color: var(--code-text);
     padding: 0.35rem 0.5rem;
-    border-radius: 2px;
+    border-radius: 0;
     overflow-wrap: anywhere;
     user-select: all;
   }

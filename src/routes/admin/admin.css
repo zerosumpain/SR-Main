@@ -1,4 +1,15 @@
-/* Shared admin styles. Loaded by /admin/+layout.svelte. */
+/* Shared admin styles. Loaded by /admin/+layout.svelte.
+ *
+ * Admin is a WORKBENCH family on the design system (docs/design/design-system.md):
+ * AdminShell wraps everything in SrScope (`.sr-page`, night by default), and
+ * every value here is a token so it follows the theme. The `.nm-*` class names
+ * stay — 30-odd pages use them — but they now speak the system's grammar:
+ * radius 0, selected = INK fill (D4), the committing button a filled ink
+ * `.cta` (D5), sections a plain `.card`.
+ *
+ * This file is loaded globally once admin has been visited, so anything that
+ * restyles a class OTHER surfaces also use (nm-tokens.css's `.nm-sec`,
+ * `.nm-save-btn`, …) is fenced under `.admin-shell`. */
 
 /* ---------- Toolbar / actions ---------- */
 .admin-toolbar {
@@ -50,8 +61,8 @@
   margin-bottom: 1.25rem;
 }
 .stat-card {
-  background: var(--surface-sunken);
-  border: 1px solid var(--line-strong);
+  background: var(--surface-card);
+  border: 1px solid var(--card-border);
   padding: 0.85rem 1rem;
   display: flex;
   flex-direction: column;
@@ -67,12 +78,11 @@
 }
 .stat-card-value {
   font-variant-numeric: tabular-nums;
-  font-family: var(--font-brand);
-  font-size: 1.65rem;
-  font-weight: 500;
-  line-height: 1;
-  letter-spacing: -0.01em;
-  text-transform: lowercase;
+  font-family: var(--font-display);
+  font-weight: var(--font-display-weight);
+  font-size: var(--fs-display-xs);
+  line-height: var(--lh-figure);
+  letter-spacing: var(--tracking-display);
   color: var(--text-primary);
 }
 .stat-card-meta {
@@ -151,15 +161,14 @@
 }
 .nm-tab[aria-current="page"],
 .nm-tab.active {
-  color: var(--accent);
+  color: var(--text-primary);
   border-bottom-color: var(--accent);
 }
 .nm-tab-count {
   display: inline-block;
   padding: 0 5px;
   font-size: var(--fs-label-xs);
-  background: var(--accent-tint-08);
-  color: var(--accent);
+  color: var(--text-ghost);
   letter-spacing: 0.05em;
 }
 
@@ -195,7 +204,7 @@
 .nm-pill[data-state="running"],
 .nm-pill[data-state="pending"],
 .nm-pill[data-state="syncing"] {
-  border-color: rgba(196, 87, 10, 0.5);
+  border-color: var(--accent-tint-50);
   color: var(--accent);
   background: var(--accent-tint-08);
 }
@@ -253,17 +262,16 @@
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
-  padding: 1rem 1.1rem;
-  background: var(--surface-sunken);
-  border: 1px solid var(--line-strong);
+  padding: 18px 20px;
+  background: var(--surface-card);
+  border: 1px solid var(--card-border);
+  border-left: 3px solid var(--accent-ink);
   text-decoration: none;
   color: inherit;
-  transition: border-color 120ms ease, background 120ms ease, transform 120ms ease;
+  transition: border-color var(--t-border) var(--ease-out);
 }
 .nm-tile:hover {
   border-color: var(--accent);
-  background: var(--bg);
-  transform: translateY(-1px);
 }
 .nm-tile-eyebrow {
   font-family: var(--font-mono);
@@ -274,16 +282,18 @@
   color: var(--text-ghost);
 }
 .nm-tile-title {
-  font-family: var(--font-brand);
-  font-size: 1.1rem;
-  font-weight: 500;
+  font-family: var(--font-display);
+  font-weight: var(--font-display-weight);
+  font-size: var(--fs-body-lg);
   letter-spacing: -0.01em;
-  text-transform: lowercase;
   color: var(--text-primary);
-  line-height: 1.05;
+  line-height: 1.15;
+}
+.nm-tile:hover .nm-tile-title {
+  color: var(--accent);
 }
 .nm-tile-sub {
-  font-size: 0.8rem;
+  font-size: var(--fs-nav);
   line-height: 1.45;
   color: var(--text-secondary);
 }
@@ -384,7 +394,7 @@
   display: inline-block;
   width: 32px;
   height: 18px;
-  background: rgba(26, 16, 8, 0.18);
+  background: var(--line-strong);
   border: 1px solid var(--line-strong);
   cursor: pointer;
   transition: background 120ms ease, border-color 120ms ease;
@@ -400,8 +410,8 @@
   transition: transform 120ms ease;
 }
 .nm-toggle[aria-checked="true"] {
-  background: var(--accent);
-  border-color: var(--accent);
+  background: var(--text-primary);
+  border-color: var(--text-primary);
 }
 .nm-toggle[aria-checked="true"]::after {
   transform: translateX(13px);
@@ -422,14 +432,99 @@
   -webkit-appearance: none;
   width: 14px;
   height: 14px;
-  background: var(--accent);
-  border: 1px solid var(--accent-hover);
+  background: var(--text-primary);
+  border: 1px solid var(--text-primary);
   cursor: pointer;
 }
 .nm-range::-moz-range-thumb {
   width: 14px;
   height: 14px;
-  background: var(--accent);
-  border: 1px solid var(--accent-hover);
+  background: var(--text-primary);
+  border: 1px solid var(--text-primary);
   cursor: pointer;
+}
+
+/* ---------- The nm kit, in the system's grammar (admin only) ----------
+ * nm-tokens.css is shared with /jkai and the canvas, so it is not edited; these
+ * rules restate its classes for admin. Fenced under `.admin-shell`. */
+
+/* A section is the Workbench's one card, plain (no tone rule). */
+.admin-shell .nm-sec {
+  background: var(--surface-card);
+  border: 1px solid var(--card-border);
+  border-radius: 0;
+}
+.admin-shell .nm-sec .nm-sec {
+  background: var(--surface-sunken);
+}
+.admin-shell .nm-sec-hd {
+  border-bottom-color: var(--line-hair);
+}
+
+/* D5 — the committing action: a filled INK button, never accent. */
+.admin-shell .nm-save-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 500;
+  letter-spacing: var(--tracking-control);
+  padding: 8px 16px;
+  background: var(--text-primary);
+  color: var(--bg);
+  border: 1px solid var(--text-primary);
+  border-radius: 0;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.admin-shell .nm-save-btn:hover:not(:disabled) {
+  background: var(--text-secondary);
+  border-color: var(--text-secondary);
+}
+
+/* Everything else is a ghost; hover turns it accent; selected is ink (D4). */
+.admin-shell .nm-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 500;
+  letter-spacing: var(--tracking-control);
+  padding: 8px 16px;
+  color: var(--text-primary);
+  border: 1px solid var(--line-strong);
+  border-radius: 0;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.admin-shell .nm-btn-ghost:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.admin-shell .nm-btn-ghost[data-active="true"],
+.admin-shell .nm-btn-ghost[aria-pressed="true"] {
+  background: var(--text-primary);
+  border-color: var(--text-primary);
+  color: var(--bg);
+}
+.admin-shell :is(.nm-save-btn, .nm-btn-ghost):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* On an ink band (the title band) both relight, as `.cta` / `.btn` do. */
+.admin-shell .ink .nm-save-btn {
+  background: var(--chrome-ink);
+  border-color: var(--chrome-ink);
+  color: var(--chrome-bg);
+}
+.admin-shell .ink .nm-btn-ghost {
+  color: var(--chrome-ink);
+  border-color: var(--on-ink-30);
+}
+.admin-shell .ink .nm-btn-ghost:hover:not(:disabled) {
+  color: var(--accent-on-dark);
+  border-color: var(--accent-on-dark);
+}
+
+.admin-shell .nm-text-input {
+  border-radius: 0;
 }

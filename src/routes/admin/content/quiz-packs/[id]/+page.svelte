@@ -6,6 +6,8 @@
   import { enhance } from '$app/forms';
   import { invalidateAll } from '$app/navigation';
   import type { ActionData, PageData } from './$types';
+  import PageWrap from '$lib/components/admin/PageWrap.svelte';
+  import PageHeader from '$lib/components/admin/PageHeader.svelte';
 
   let { data, form }: { data: PageData; form: ActionData } = $props();
 
@@ -101,12 +103,13 @@
 
 <svelte:head><title>{pack.title} · Kelly's Quiz Night</title></svelte:head>
 
-<main class="qe">
-  <p class="qe-kicker"><a href="/admin/content/quiz-packs">Kelly's Quiz Night</a></p>
-  <h1>{pack.title}</h1>
-  <p class="qe-state" class:qe-on={pack.status === 'approved'}>
-    {pack.status === 'approved' ? 'On the TV — editing sends it back to draft' : pack.status === 'drafting' ? 'jkai is drafting questions…' : 'Draft'}
-  </p>
+<PageWrap>
+  <PageHeader
+    title={pack.title}
+    crumbs={[{ label: "Kelly's Quiz Night", href: '/admin/content/quiz-packs' }, { label: 'Pack' }]}
+    sub={pack.status === 'approved' ? 'On the TV — editing sends it back to draft' : pack.status === 'drafting' ? 'jkai is drafting questions…' : 'Draft'}
+  />
+<div class="qe">
 
   {#if form && 'error' in form && form.error}<p class="qe-err" role="alert">{form.error}</p>{/if}
   {#if form && 'warning' in form && form.warning}<p class="qe-err" role="status">{form.warning}</p>{/if}
@@ -118,7 +121,7 @@
       <label><span>Title</span><input name="title" value={pack.title} maxlength="60" /></label>
       <label><span>Subject</span><input name="subject" value={pack.subject} maxlength="60" /></label>
       <label class="qe-wide"><span>Notes — everything jkai may ask about</span><textarea name="notes" rows="8">{pack.notes}</textarea></label>
-      <button type="submit">Save</button>
+      <button class="btn" type="submit">Save</button>
     </form>
   </section>
 
@@ -139,7 +142,7 @@
             <input type="hidden" name="photoId" value={p.id} />
             <input name="caption" value={p.caption} maxlength="200" placeholder="Rory and Gran on Whitby pier" aria-label="Caption" />
             <input name="year" value={p.year ?? ''} inputmode="numeric" maxlength="4" placeholder="Year" aria-label="Year" class="qe-year" />
-            <button type="submit">Save</button>
+            <button class="btn" type="submit">Save</button>
           </form>
           <form method="POST" action="?/removePhoto" use:enhance>
             <input type="hidden" name="photoId" value={p.id} />
@@ -153,7 +156,7 @@
   <section>
     <h2>Questions · {questions.length}</h2>
     <form method="POST" action="?/draft" use:enhance class="qe-inline">
-      <button type="submit" disabled={pack.status === 'drafting' || dirty}>{questions.length ? 'Draft more with jkai' : 'Draft questions with jkai'}</button>
+      <button class="btn" type="submit" disabled={pack.status === 'drafting' || dirty}>{questions.length ? 'Draft more with jkai' : 'Draft questions with jkai'}</button>
       {#if dirty}<span class="qe-muted">Save your edits first.</span>{/if}
     </form>
 
@@ -197,62 +200,59 @@
         {/each}
       </ol>
       <div class="qe-inline">
-        <button type="button" class="qe-ghost" onclick={addQuestion}>Add a question</button>
-        <button type="submit" disabled={!dirty}>Save questions</button>
+        <button type="button" class="btn" onclick={addQuestion}>Add a question</button>
+        <button class="cta" type="submit" disabled={!dirty}>Save questions</button>
       </div>
     </form>
   </section>
 
   <section class="qe-inline">
     {#if pack.status === 'approved'}
-      <form method="POST" action="?/unapprove" use:enhance><button type="submit" class="qe-ghost">Take off the TV</button></form>
+      <form method="POST" action="?/unapprove" use:enhance><button type="submit" class="btn">Take off the TV</button></form>
     {:else}
-      <form method="POST" action="?/approve" use:enhance><button type="submit" disabled={dirty || pack.status === 'drafting'}>Approve for the TV</button></form>
+      <form method="POST" action="?/approve" use:enhance><button class="btn" type="submit" disabled={dirty || pack.status === 'drafting'}>Approve for the TV</button></form>
     {/if}
     <form method="POST" action="?/delete" onsubmit={(e) => { if (!confirm('Delete this pack and its photos?')) e.preventDefault(); }}>
       <button type="submit" class="qe-link qe-danger">Delete pack</button>
     </form>
   </section>
-</main>
+</div>
+</PageWrap>
 
 <style>
-  .qe { max-width: 52rem; margin: 0 auto; padding: 2rem 1rem 5rem; font-family: var(--font-body); }
-  .qe-kicker { margin: 0; font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.12em; text-transform: uppercase; }
-  .qe-kicker a { color: var(--text-muted); }
-  h1 { font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: 1.75rem; margin: 0.3rem 0 0.4rem; }
-  h2 { font-family: var(--font-mono); font-size: 0.8rem; letter-spacing: 0.12em; text-transform: uppercase; margin: 2.2rem 0 0.6rem; color: var(--text-muted); }
-  .qe-state { margin: 0 0 1rem; color: var(--text-muted); }
-  .qe-on { color: var(--success); }
+  .qe { max-width: 52rem; }
+  h2 { font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: var(--tracking-kicker); text-transform: uppercase; margin: 2.2rem 0 0.6rem; color: var(--text-secondary); }
+  section:first-of-type h2 { margin-top: 0; }
   .qe-err { color: var(--error); }
   .qe-muted { color: var(--text-muted); font-size: 0.9rem; margin: 0.3rem 0; }
   .qe-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
   .qe-wide { grid-column: 1 / -1; }
   label { display: flex; flex-direction: column; gap: 0.3rem; }
-  label > span { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; }
-  input, textarea, select { font: inherit; font-size: 1rem; padding: 0.45rem 0.55rem; border: 1px solid var(--line-strong); border-radius: 2px; background: var(--surface-elevated); color: inherit; }
+  label > span { font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--text-muted); }
+  input, textarea, select { font: inherit; font-size: var(--fs-body); padding: 0.45rem 0.55rem; border: 1px solid var(--line-strong); border-radius: 0; background: var(--bg); color: inherit; }
+  input:focus, textarea:focus, select:focus { outline: none; border-color: var(--accent); }
   textarea { resize: vertical; }
-  button { justify-self: start; font: inherit; padding: 0.45rem 0.9rem; border-radius: 2px; border: 1px solid var(--accent-ink); background: var(--accent-ink); color: var(--bg); cursor: pointer; }
-  button:disabled { opacity: 0.5; cursor: default; }
-  .qe-ghost { background: transparent; color: var(--accent-ink); }
-  .qe-link { background: none; border: none; padding: 0.2rem 0.3rem; color: var(--accent-ink); text-decoration: underline; }
+  .qe-grid > :global(.btn) { justify-self: start; }
+  .qe-link { font: inherit; background: none; border: none; padding: 0.2rem 0.3rem; color: var(--accent-ink); text-decoration: underline; cursor: pointer; }
+  .qe-link:disabled { opacity: 0.5; cursor: default; }
   .qe-danger { color: var(--error); }
   .qe-inline { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; margin: 0.75rem 0; }
   .qe-upload { flex-direction: row; align-items: center; gap: 0.75rem; }
   .qe-photos { list-style: none; padding: 0; margin: 0.75rem 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 1rem; }
   .qe-photos li { display: grid; gap: 0.4rem; }
-  .qe-photos img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 2px; background: var(--surface-elevated); }
+  .qe-photos img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 0; background: var(--surface-elevated); }
   .qe-caption { display: flex; gap: 0.4rem; }
   .qe-caption input:first-of-type { flex: 1; min-width: 0; }
   .qe-year { width: 4.5rem; }
   .qe-qs { margin: 0; padding-left: 1.4rem; display: grid; gap: 1.25rem; }
   .qe-qs > li { display: grid; gap: 0.45rem; border-top: 1px solid var(--line-strong); padding-top: 0.8rem; }
   .qe-options { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; }
-  .qe-option { flex-direction: row; align-items: center; gap: 0.4rem; padding: 0.2rem 0.3rem; border: 1px solid transparent; border-radius: 2px; }
-  .qe-option > span { font-family: var(--font-mono); font-size: 0.8rem; }
+  .qe-option { flex-direction: row; align-items: center; gap: 0.4rem; padding: 0.2rem 0.3rem; border: 1px solid transparent; border-radius: 0; }
+  .qe-option > span { font-family: var(--font-mono); font-size: var(--fs-label-xs); }
   .qe-option input:not([type='radio']) { flex: 1; min-width: 0; }
   .qe-right { border-color: var(--success); }
   .qe-row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
-  .qe-thumb { width: 3.5rem; height: 2.6rem; object-fit: cover; border-radius: 2px; }
+  .qe-thumb { width: 3.5rem; height: 2.6rem; object-fit: cover; border-radius: 0; }
   @media (max-width: 40rem) {
     .qe-grid, .qe-options { grid-template-columns: 1fr; }
   }
