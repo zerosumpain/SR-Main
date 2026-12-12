@@ -1,0 +1,49 @@
+// Advisories that were read, judged not to apply here, and written down.
+//
+// An accepted finding still appears on /admin/ops/advisories, greyed and with
+// its reason. It is not counted as open and never notifies. That is the whole
+// difference, and it is why this is a reviewed file and not a button: a
+// "dismiss" click carries no reason, and next year nobody knows whether it was
+// judged or just silenced.
+//
+// Narrow every entry with `scope` (a repo or host name) unless the reason
+// genuinely holds everywhere. "SR-Main has no remote functions" says nothing
+// about SR-Drive. Each entry names the day it was checked; a review older than
+// the code it describes is the thing to distrust first.
+
+export interface Acceptance {
+  id: string;
+  /** A repo ("SR-Main") or host ("strangeserv"); omitted = everywhere. */
+  scope?: string;
+  reason: string;
+  reviewed: string;
+}
+
+export const ACCEPTED: Acceptance[] = [
+  // cross-spawn — all three are Windows-only (cmd.exe quoting / batch files).
+  { id: 'GHSA-ghv9-86vm-4v8m', reason: 'Windows-only command injection; nothing in the estate runs on Windows.', reviewed: '2026-12-12' },
+  { id: 'GHSA-m6qr-m48x-3xhh', reason: 'Windows-only argument injection; nothing in the estate runs on Windows.', reviewed: '2026-12-12' },
+  { id: 'GHSA-w3gc-668g-rf8f', reason: 'Windows-only command injection; nothing in the estate runs on Windows.', reviewed: '2026-12-12' },
+
+  // Umami: no upstream fix exists for this one.
+  {
+    id: 'GHSA-3xx8-742v-m4mq',
+    scope: 'strangeserv',
+    reason:
+      'No upstream fix. The cache token is only usable against the dashboard API, and Caddy :3000 forward_auths every non-tracker path to the site login (401 for /api/websites and /share/* from outside, checked).',
+    reviewed: '2026-12-12',
+  },
+
+  // SvelteKit advisories fixed only in 3.x. Each needs a feature SR-Main does
+  // not use; the other Kit apps have NOT been checked and are not covered.
+  { id: 'GHSA-pfhg-q3qv-9q6r', scope: 'SR-Main', reason: 'Needs a catch-all route with use:enhance; SR-Main has none, and //evil.com/x is a 404.', reviewed: '2026-12-12' },
+  { id: 'GHSA-27mw-82g8-phjj', scope: 'SR-Main', reason: 'Needs a prerendered page setting cache-control from untrusted input; SR-Main prerenders nothing.', reviewed: '2026-12-12' },
+  { id: 'GHSA-3r8g-jcqq-3p5j', scope: 'SR-Main', reason: 'Remote-functions form parsing; SR-Main uses no remote functions.', reviewed: '2026-12-12' },
+  { id: 'GHSA-6cf5-gc4q-fm3x', scope: 'SR-Main', reason: 'Remote-functions query.batch; SR-Main uses no remote functions.', reviewed: '2026-12-12' },
+  { id: 'GHSA-pxg6-pf52-xh8x', scope: 'SR-Main', reason: 'cookie <0.7 via Kit 2.x; cookie names, paths and domains are never taken from input.', reviewed: '2026-12-12' },
+];
+
+export function acceptanceFor(id: string, aliases: string[], scope: string, list: Acceptance[] = ACCEPTED): Acceptance | null {
+  const ids = new Set([id, ...aliases]);
+  return list.find((a) => ids.has(a.id) && (!a.scope || a.scope === scope)) ?? null;
+}

@@ -57,6 +57,7 @@ export const PAGE_ONLY: readonly PageOnlyEntry[] = [
 
   { key: 'notify:access', reason: 'Somebody asking to join the site; approving changes who can sign in and stays on the access page.' },
   { key: 'notify:chat', reason: 'jkai\'s own reply-ready notifications; the thread is the feature, and it is already where the owner is.' },
+  { key: 'notify:security', reason: 'The weekly advisory check names which versions the estate runs and which are vulnerable; that stays on the owner-only /admin/ops/advisories page, not in a chat tool.' },
 ];
 
 /**

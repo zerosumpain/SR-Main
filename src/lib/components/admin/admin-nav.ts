@@ -85,6 +85,7 @@ export const ADMIN_SECTIONS: AdminSection[] = [
       { label: 'Costs', href: '/admin/ops/costs' },
       { label: 'Tool usage', href: '/admin/ops/tool-usage' },
       { label: 'Web search', href: '/admin/ops/tavily' },
+      { label: 'Advisories', href: '/admin/ops/advisories' },
       { label: 'Live', href: '/admin/ops/live' },
     ],
   },
