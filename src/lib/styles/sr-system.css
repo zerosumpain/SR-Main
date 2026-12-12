@@ -216,12 +216,12 @@
   color: var(--error);
 }
 /* D4 — selected is an INK fill, whichever way the page marks it. */
-:is(.sr-page, .sr-portal) :is(.btn, .chip):is(.picked, [aria-pressed='true'], [aria-current='page'], [aria-selected='true']) {
+:is(.sr-page, .sr-portal) :is(.btn, .chip):is(.picked, [aria-pressed='true'], [aria-current='page'], [aria-selected='true'], [aria-checked='true']) {
   background: var(--text-primary);
   border-color: var(--text-primary);
   color: var(--bg);
 }
-:is(.sr-page, .sr-portal) :is(.btn, .chip):is(.picked, [aria-pressed='true'], [aria-current='page'], [aria-selected='true']):hover:not(:disabled) {
+:is(.sr-page, .sr-portal) :is(.btn, .chip):is(.picked, [aria-pressed='true'], [aria-current='page'], [aria-selected='true'], [aria-checked='true']):hover:not(:disabled) {
   color: var(--bg);
 }
 :is(.sr-page, .sr-portal) .btn.danger.picked {
@@ -280,7 +280,7 @@
 :is(.sr-page, .sr-portal) .seg button:hover {
   color: var(--accent);
 }
-:is(.sr-page, .sr-portal) .seg button:is([aria-pressed='true'], [aria-selected='true'], [aria-current='page']) {
+:is(.sr-page, .sr-portal) .seg button:is([aria-pressed='true'], [aria-selected='true'], [aria-current='page'], [aria-checked='true']) {
   background: var(--text-primary);
   color: var(--bg);
 }
@@ -758,4 +758,27 @@
   color: var(--text-secondary);
   margin: 0;
   max-width: 60ch;
+}
+
+/* Read-only pills and tags on an ink band: on-ink hairline and text, never the
+   paper tone fills (which go muddy on chrome). */
+:is(.sr-page, .sr-portal) .ink :is(.pill, .tag) {
+  color: var(--on-ink-70);
+  border-color: var(--on-ink-30);
+  background: transparent;
+}
+
+/* A text input stacked under its label (a column-flex label) must not take the
+   row-flex basis as a height. */
+:is(.sr-page, .sr-portal) label > .text-input {
+  flex: none;
+}
+
+/* Status text on an ink band, and the one modal scrim. FOLLOW-UP: move into
+   SR-Infra design/tokens.json with the night patch above. */
+:root {
+  --error-on-dark: color-mix(in srgb, var(--error) 55%, var(--chrome-ink));
+  --warn-on-dark: color-mix(in srgb, var(--warn) 65%, var(--chrome-ink));
+  --scrim: color-mix(in srgb, var(--chrome-bg) 45%, transparent);
+  --font-serif: var(--fs-serif);
 }

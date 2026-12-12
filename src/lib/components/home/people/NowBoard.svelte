@@ -134,7 +134,7 @@
     font: var(--fs-display-xs) var(--font-display);
   }
   .nb-empty {
-    color: rgb(237 228 212 / 72%);
+    color: var(--on-ink-70);
   }
   ul {
     list-style: none;
@@ -147,7 +147,7 @@
     gap: 4px 16px;
     align-items: baseline;
     padding: 11px 0;
-    border-top: 1px solid rgb(237 228 212 / 16%);
+    border-top: 1px solid var(--on-ink-16);
   }
   @media (max-width: 560px) {
     .nb-row {
@@ -175,7 +175,7 @@
     display: block;
     margin-top: 2px;
     font-size: var(--fs-label);
-    color: rgb(237 228 212 / 72%);
+    color: var(--on-ink-70);
   }
   .nb-eta {
     font: var(--fs-body-lg) var(--font-display);
@@ -193,19 +193,19 @@
     padding: 3px 8px;
     border-radius: 0;
     white-space: nowrap;
-    background: rgb(237 228 212 / 10%);
-    color: rgb(237 228 212 / 80%);
+    background: var(--on-ink-08);
+    color: var(--on-ink-80);
   }
   .nb-pill[data-tone='home'] {
-    background: rgb(138 154 91 / 22%);
+    background: color-mix(in srgb, var(--good-on-dark) 22%, transparent);
     color: var(--good-on-dark);
   }
   .nb-pill[data-tone='moving'] {
-    background: rgb(127 184 192 / 20%);
+    background: color-mix(in srgb, var(--accent-ink-on-dark) 20%, transparent);
     color: var(--accent-ink-on-dark);
   }
   .nb-pill[data-tone='watch'] {
-    background: rgb(232 134 58 / 22%);
+    background: color-mix(in srgb, var(--accent-on-dark) 22%, transparent);
     color: var(--accent-on-dark);
   }
 </style>

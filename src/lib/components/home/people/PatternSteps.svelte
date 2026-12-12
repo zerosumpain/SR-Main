@@ -212,7 +212,7 @@
     display: block;
     height: 100%;
     background: var(--accent);
-    border-radius: 0 2px 2px 0;
+    border-radius: 0;
   }
   .lift-bar span.neg {
     background: var(--text-ghost);

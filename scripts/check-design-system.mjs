@@ -61,9 +61,13 @@ function cssOf(file, text) {
   return parts.join('\n');
 }
 
-/** Drop comments and the fallbacks inside var(--x, fallback), which are inert. */
+/** Drop comments, the fallbacks inside var(--x, fallback), which are inert, and
+ *  relative colours built FROM a token (`rgb(from var(--accent) r g b / 8%)`),
+ *  which follow the theme like the token does. */
 function clean(css) {
-  return css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/var\((--[\w-]+)\s*,[^()]*(?:\([^()]*\)[^()]*)*\)/g, 'var($1)');
+  return css
+    .replace(/\b(?:rgba?|hsla?|oklch|oklab)\(\s*from\s+var\(--[\w-]+\)[^()]*\)/g, 'var(--derived)')
+    .replace(/\/\*[\s\S]*?\*\//g, '').replace(/var\((--[\w-]+)\s*,[^()]*(?:\([^()]*\)[^()]*)*\)/g, 'var($1)');
 }
 
 function audit(file) {

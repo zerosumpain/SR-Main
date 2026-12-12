@@ -313,11 +313,11 @@
     opacity: 0.55;
   }
   .h-ecg-grid line {
-    stroke: rgba(26, 16, 8, 0.06);
+    stroke: var(--divider);
     stroke-width: 1;
   }
   .h-ecg-grid line.major {
-    stroke: rgba(26, 16, 8, 0.1);
+    stroke: var(--line-hair);
   }
   /* The scan cursor — the live leading edge of the sweep. */
   .h-ecg-scan {
@@ -331,7 +331,7 @@
       var(--accent) 80%,
       transparent
     );
-    box-shadow: 0 0 12px 2px rgba(196, 87, 10, 0.45);
+    box-shadow: var(--accent-glow-lg);
     opacity: 0.38;
     transform: translateX(-1px);
     pointer-events: none;

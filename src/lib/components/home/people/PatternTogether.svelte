@@ -100,7 +100,7 @@
     text-align: center;
     background: var(--surface-rail);
     color: var(--text-primary);
-    border-radius: 1px;
+    border-radius: 0;
   }
   td strong {
     display: block;

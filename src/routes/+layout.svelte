@@ -103,7 +103,7 @@
     margin-left: auto;
     padding: 4px 12px;
     border: 1px solid var(--bg);
-    border-radius: 2px;
+    border-radius: 0;
     background: transparent;
     color: var(--bg);
     font: inherit;

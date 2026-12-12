@@ -12,14 +12,17 @@
     strap?: string | null;
     live?: string | null;
     deck?: StatTile[];
+    /** The title is a sentence (a research question), not a name: set it a
+     *  size down and clamp it to three lines. */
+    long?: boolean;
     /** Anything else the cover carries under the deck. */
     children?: Snippet;
   }
 
-  let { kicker, title, strap = null, live = null, deck = [], children = undefined }: Props = $props();
+  let { kicker, title, strap = null, live = null, deck = [], long = false, children = undefined }: Props = $props();
 </script>
 
-<section class="band ink cover">
+<section class="band ink cover" class:long>
   <div class="inner">
     <div class="cv-head">
       <div class="cv-copy">
@@ -97,5 +100,14 @@
     .cv-dot {
       animation: none;
     }
+  }
+  .cover.long .cv-title {
+    font-size: clamp(30px, 4.2vw, 60px);
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    overflow: hidden;
+    overflow-wrap: anywhere;
   }
 </style>

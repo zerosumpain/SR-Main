@@ -110,7 +110,7 @@
     font-size: var(--fs-label-xs);
     letter-spacing: var(--tracking-label);
     text-transform: uppercase;
-    color: rgba(237, 228, 212, 0.62);
+    color: color-mix(in srgb, var(--chrome-ink) 62%, transparent);
     white-space: nowrap;
   }
   .live-txt {
