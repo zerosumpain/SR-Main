@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Layout from '$lib/components/sr/Layout.svelte';
   /**
    * The frame /privacy and /tos share. Each is a REPORT (decision 1): reading,
    * not a tool. The system's PageFrame (site bar, grain, ink footer, theme),
@@ -20,6 +21,10 @@
 </script>
 
 <PageFrame type="report" {path} footer={['strangeramblings.com' + path, `Last updated ${updated}`]}>
-  <CoverBand kicker="Strange Ramblings · last updated {updated}" title={[title]} {strap} />
-  {@render children()}
+  <Layout>
+    {#snippet head()}
+      <CoverBand kicker="Strange Ramblings · last updated {updated}" title={[title]} {strap} />
+    {/snippet}
+    {@render children()}
+  </Layout>
 </PageFrame>

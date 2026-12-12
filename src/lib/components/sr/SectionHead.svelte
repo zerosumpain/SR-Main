@@ -12,6 +12,7 @@
   // The headline is an ARRAY OF LINES: where it folds is a typographic choice,
   // and passing a `<br>` through a prop would mean `{@html}` on copy.
   import type { Snippet } from 'svelte';
+  import { registerContents } from './Layout.svelte';
 
   interface Props {
     kicker: string;
@@ -28,12 +29,17 @@
   }
 
   let { kicker, title, strap = null, dark = false, level = 2, id, aside = undefined }: Props = $props();
+
+  // Inside a Layout, a top-level head is listed in the page's contents (the
+  // index / reader layouts' rail) and gets an id to link to.
+  // svelte-ignore state_referenced_locally
+  const anchor = level === 2 ? registerContents({ id, label: title.join(' '), kicker }) : id;
 </script>
 
 <div class="sh" class:dark class:split={!!(strap || aside)}>
   <div class="sh-left">
     <p class="sh-kicker">{kicker}</p>
-    <svelte:element this={level === 3 ? 'h3' : 'h2'} class="sh-title" {id}>
+    <svelte:element this={level === 3 ? 'h3' : 'h2'} class="sh-title" id={anchor}>
       {#each title as line, i (i)}{#if i > 0}<br />{/if}{line}{/each}
     </svelte:element>
   </div>

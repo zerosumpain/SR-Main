@@ -7,6 +7,7 @@
   import '$lib/styles/nm-tokens.css';
   // The design system's vocabulary, fenced under .sr-page (PageFrame).
   import '$lib/styles/sr-system.css';
+  import '$lib/styles/sr-layouts.css';
   import { onMount, setContext } from 'svelte';
   import { beforeNavigate, onNavigate } from '$app/navigation';
   import { createVitalsStore } from '$lib/vitals/store.svelte';

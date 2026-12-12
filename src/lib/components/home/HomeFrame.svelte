@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Layout from '$lib/components/sr/Layout.svelte';
   // The /home family's page frame — House is a WORKBENCH (decision 1), so it
   // opens under the design system's slim ink title band, carries a jump row
   // when a page has in-page views, and lays its content out in the system's
@@ -63,24 +64,27 @@
   } = $props();
 </script>
 
+{#snippet jump()}
+  <nav class="jump" aria-label="Views">
+    <div class="inner">
+      {#each tabs as t (t.id)}
+        <button
+          type="button"
+          aria-current={active === t.id ? 'page' : undefined}
+          onclick={() => ontab?.(t.id)}
+        >
+          {t.label}{#if t.count}<span class="count">{t.count}</span>{/if}
+        </button>
+      {/each}
+    </div>
+  </nav>
+{/snippet}
+
 <PageFrame type="workbench" {path} themed {navBack} {footer}>
-  <TitleBand {kicker} {title} strap={standfirst} {summary} />
-
-  {#if tabs.length}
-    <nav class="jump" aria-label="Views">
-      <div class="inner">
-        {#each tabs as t (t.id)}
-          <button
-            type="button"
-            aria-current={active === t.id ? 'page' : undefined}
-            onclick={() => ontab?.(t.id)}
-          >
-            {t.label}{#if t.count}<span class="count">{t.count}</span>{/if}
-          </button>
-        {/each}
-      </div>
-    </nav>
-  {/if}
-
-  {@render children()}
+  <Layout tools={tabs.length ? jump : undefined}>
+    {#snippet head()}
+      <TitleBand {kicker} {title} strap={standfirst} {summary} />
+    {/snippet}
+    {@render children()}
+  </Layout>
 </PageFrame>
