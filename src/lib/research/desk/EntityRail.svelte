@@ -25,8 +25,8 @@
     /* Hairline band behind the entity cards — visual zone marker, no chips. */
     position: relative;
     height: 100px;
-    border: 1px solid rgba(26, 16, 8, 0.10);
-    background: rgba(26, 16, 8, 0.025);
+    border: 1px solid var(--line-hair);
+    background: var(--surface-sunken);
     box-sizing: border-box;
     display: flex;
     align-items: flex-start;
@@ -35,18 +35,18 @@
     pointer-events: none;
   }
   .rail-label {
-    font-family: var(--font-mono, 'JetBrains Mono', monospace);
+    font-family: var(--font-mono);
     font-size: var(--fs-label-xs);
     letter-spacing: 0.14em;
     text-transform: uppercase;
-    color: var(--text-muted, rgba(26, 16, 8, 0.45));
+    color: var(--text-muted);
     line-height: 1;
   }
   .rail-badge {
-    font-family: var(--font-mono, 'JetBrains Mono', monospace);
+    font-family: var(--font-mono);
     font-size: var(--fs-label-xs);
     letter-spacing: 0.08em;
-    color: var(--text-muted, rgba(26, 16, 8, 0.45));
+    color: var(--text-muted);
     line-height: 1;
   }
 </style>

@@ -270,7 +270,7 @@
     color: var(--text-primary);
     background: var(--bg);
     border: 1px solid var(--card-border);
-    border-radius: 4px;
+    border-radius: 0;
     padding: 6px 9px;
     cursor: pointer;
   }
@@ -317,7 +317,7 @@
     color: var(--text-primary);
     background: var(--bg);
     border: 1px solid var(--card-border);
-    border-radius: 4px;
+    border-radius: 0;
     padding: 1px 6px;
     text-decoration: none;
     max-width: 220px;
@@ -340,7 +340,7 @@
     color: var(--text-primary);
     background: var(--bg);
     border: 1px solid var(--card-border);
-    border-radius: 4px;
+    border-radius: 0;
     padding: 7px 9px;
     outline: none;
   }
@@ -351,7 +351,7 @@
     color: var(--bg);
     background: var(--accent);
     border: none;
-    border-radius: 4px;
+    border-radius: 0;
     padding: 7px 14px;
     cursor: pointer;
   }

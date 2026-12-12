@@ -11,7 +11,9 @@
   // The ops row lives in the page body and not in `HealthShell`'s `actions`
   // snippet: with `unifiedNav` the shell renders `SiteHeader` and drops
   // `actions` entirely, so anything interactive has to be below the bar.
-  import SectionHead from '$lib/components/shell/SectionHead.svelte';
+  import CoverBand from '$lib/components/sr/CoverBand.svelte';
+  import SectionHead from '$lib/components/sr/SectionHead.svelte';
+  import type { StatTile } from '$lib/components/sr/StatDeck.svelte';
   import { shortDate } from '$lib/releases/seam';
   import { gbp, type RepositorySpend } from '$lib/releases/spend';
   import type { SOURCE_FOOTPRINT } from 'virtual:sr-source-footprint';
@@ -55,6 +57,12 @@
   }: Props = $props();
 
   const fmt = (n: number) => n.toLocaleString('en-GB');
+
+  // The record's headline figures are the cover's stat deck (a Report opens on
+  // its state of play). The lettered kicker goes on the first section, A,
+  // because a cover's kicker is a plain label (decision 2).
+  const deck = $derived(tiles.map((t): StatTile => ({ label: t.label, value: t.value, sub: t.note ?? null })));
+  const coverKicker = $derived(queue ? 'Releases · console · full read' : 'Releases · the public record');
   /** The snapshot is ours, but an href is still only ever a web address. */
   const liveHref = (url: string | undefined) => (url && /^https:\/\//.test(url) ? url : null);
 
@@ -121,25 +129,18 @@
   </th>
 {/snippet}
 
-<section class="a">
-  <div class="a-inner">
-    <SectionHead dark {kicker} {title} strap={strap} strapCh={44} />
+<CoverBand kicker={coverKicker} {title} {strap} deck={deck} />
 
-    <div class="a-grid">
-      {#each tiles as tile (tile.label)}
-        <div class="a-tile">
-          <p class="a-label">{tile.label}</p>
-          <p class="a-value">{tile.value}</p>
-          {#if tile.note}<p class="a-note">{tile.note}</p>{/if}
-        </div>
-      {/each}
-    </div>
+<section class="band a" id="record">
+  <div class="inner">
+    <SectionHead
+      {kicker}
+      title={sourceFootprint.repositories.length ? ['Where the', 'site lives'] : ['SR-Main', 'source']}
+      strap="Physical lines, including comments and blank lines. Dependencies, vendored files and build output are excluded."
+      strapCh={48}
+    />
 
     <div class="a-footprint">
-      <div class="a-footprint-head">
-        <h3>{sourceFootprint.repositories.length ? 'Where the site lives' : 'SR-Main source'}</h3>
-        <p>Physical lines, including comments and blank lines. Dependencies, vendored files and build output are excluded.</p>
-      </div>
       <div class="a-counts" aria-label="Source line counts by type">
         <div><span>Code</span><strong>{fmt(sourceFootprint.categories.code.lines)}</strong></div>
         <div><span>Documentation</span><strong>{fmt(sourceFootprint.categories.documentation.lines)}</strong></div>
@@ -182,7 +183,7 @@
                   {#if onArchive}
                     <td class="a-archive">
                       {#if repository.id !== 'main'}
-                        <button type="button" class="a-btn ghost" disabled={busy} onclick={() => onArchive(repository.id, repository.name)}
+                        <button type="button" class="btn sm danger a-btn" disabled={busy} onclick={() => onArchive(repository.id, repository.name)}
                           aria-label="Archive {repository.name} on GitHub">Archive</button>
                       {/if}
                     </td>
@@ -243,7 +244,7 @@
           {#if queue.pending > 0}
             <button
               type="button"
-              class="a-btn"
+              class="cta"
               disabled={busy}
               onclick={() => onSummarise({ limit: 25 }, 'summarising…')}
             >
@@ -253,7 +254,7 @@
           {#if queue.failed > 0}
             <button
               type="button"
-              class="a-btn ghost"
+              class="btn"
               disabled={busy}
               onclick={() => onSummarise({ limit: 25, retryFailed: true }, 'retrying…')}
             >
@@ -261,7 +262,7 @@
             </button>
           {/if}
           <!-- Owner only, like the rest of this block: the merge/revert desk. -->
-          <a class="a-btn ghost" href="/releases/pulls">Pull requests →</a>
+          <a class="btn" href="/releases/pulls">Pull requests →</a>
         </div>
       </div>
     {/if}
@@ -269,104 +270,54 @@
 </section>
 
 <style>
-  .a {
-    background: var(--text-primary);
-    color: var(--bg);
-    padding: clamp(30px, 3.5vw, 52px) clamp(20px, 3vw, 44px) clamp(28px, 3.5vw, 46px);
-  }
-  .a-inner {
-    max-width: 1400px;
-    margin: 0 auto;
-  }
-
-  /* Cell OUTLINES, not a 1px gap over the ground — `auto-fit` paints unfilled
-     tracks and the gap trick leaves hairlines hanging in mid-air. */
-  .a-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-    gap: 8px;
-  }
-  .a-tile {
-    border: 1px solid rgba(237, 228, 212, 0.16);
-    padding: 12px 14px;
-    min-width: 0;
-  }
-  .a-label {
-    font-family: var(--font-mono);
-    font-size: var(--fs-label-xs);
-    font-weight: 500;
-    letter-spacing: 0.15em;
-    text-transform: uppercase;
-    color: rgba(237, 228, 212, 0.55);
-    margin: 0 0 7px;
-  }
-  .a-value {
-    font-family: var(--font-display);
-    font-size: 30px;
-    line-height: 0.86;
-    letter-spacing: -0.02em;
-    font-variant-numeric: tabular-nums;
-    margin: 0;
-    overflow-wrap: anywhere;
-  }
-  .a-note {
-    font-family: var(--font-mono);
-    font-size: var(--fs-label-xs);
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: rgba(237, 228, 212, 0.45);
-    margin: 6px 0 0;
-  }
-
+  /* Section A on paper: the record's footprint as a ledger, not an ink slab
+     (ink is for the cover and thin bands). Buttons are the system's `.cta` /
+     `.btn`; everything here is a token, so it holds in both themes. */
   .a-source {
-    margin: 10px 0 0;
+    margin: 12px 0 0;
     max-width: 110ch;
     font-family: var(--font-body);
     font-size: var(--fs-label-xs);
     line-height: 1.6;
-    color: var(--bg);
-    opacity: 0.7;
+    color: var(--text-muted);
   }
 
-  .a-footprint { margin-top: 20px; padding-top: 17px; border-top: 1px solid rgba(237, 228, 212, 0.22); }
-  .a-footprint-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px 30px; flex-wrap: wrap; }
-  .a-footprint-head h3 { font: 500 var(--fs-label) var(--font-mono); letter-spacing: .14em; text-transform: uppercase; margin: 0; }
-  .a-footprint-head p { color: rgba(237, 228, 212, .72); font: var(--fs-label) var(--font-body); margin: 0; }
-  .a-counts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid rgba(237, 228, 212, .2); margin-top: 12px; }
+  .a-counts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--card-border); }
   .a-counts > div { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; min-width: 0; padding: 11px 14px; }
-  .a-counts > div + div { border-left: 1px solid rgba(237, 228, 212, .2); }
-  .a-counts span { color: rgba(237, 228, 212, .68); font: var(--fs-label-xs) var(--font-mono); text-transform: uppercase; letter-spacing: .1em; }
-  .a-counts strong { font: 600 clamp(1.2rem, 2vw, 1.8rem) var(--font-code); font-variant-numeric: tabular-nums; }
+  .a-counts > div + div { border-left: 1px solid var(--card-border); }
+  .a-counts span { color: var(--text-muted); font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: var(--tracking-label); }
+  .a-counts strong { font-family: var(--font-code); font-weight: 600; font-size: clamp(1.2rem, 2vw, 1.8rem); font-variant-numeric: tabular-nums; }
   .a-repositories { overflow-x: auto; margin-top: 10px; }
   .a-scroll-hint { display: none; }
-  .a-repositories:focus-visible { outline: 2px solid var(--accent-on-dark); outline-offset: 2px; }
+  .a-repositories:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .a-repositories table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-  .a-repositories th, .a-repositories td { padding: 7px 11px; border-bottom: 1px solid rgba(237, 228, 212, .16); }
-  .a-repositories thead th { color: rgba(237, 228, 212, .65); font: 500 var(--fs-label-xs) var(--font-mono); letter-spacing: .1em; text-transform: uppercase; text-align: right; white-space: nowrap; }
+  .a-repositories th, .a-repositories td { padding: 7px 11px; border-bottom: 1px solid var(--line-hair); }
+  .a-repositories thead tr { background: var(--card-bg); border-bottom: 2px solid var(--line-strong); }
+  .a-repositories thead th { color: var(--text-muted); font-family: var(--font-mono); font-weight: 500; font-size: var(--fs-label-xs); letter-spacing: var(--tracking-control); text-transform: uppercase; text-align: right; white-space: nowrap; }
   .a-repositories thead th:first-child { text-align: left; }
   .a-sort { all: unset; cursor: pointer; display: inline-flex; gap: 5px; align-items: baseline; }
-  .a-sort:hover, .a-sort.on { color: var(--bg); }
-  .a-sort:focus-visible { outline: 2px solid var(--accent-on-dark); outline-offset: 2px; }
+  .a-sort:hover, .a-sort.on { color: var(--text-primary); }
+  .a-sort:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .a-sort-mark { opacity: .55; }
-  .a-sort.on .a-sort-mark { opacity: 1; color: var(--accent-on-dark); }
+  .a-sort.on .a-sort-mark { opacity: 1; color: var(--accent); }
+  .a-repositories tbody tr:hover { background: var(--surface-sunken); }
   .a-repositories tbody th { text-align: left; font-weight: 600; min-width: 190px; }
-  .a-repositories tbody th a { color: var(--bg); text-underline-offset: 3px; }
-  .a-repositories tbody th a:hover { color: var(--accent-on-dark); }
-  .a-repositories tbody th small .a-live { color: var(--accent-on-dark); font-weight: 400; }
-  .a-repositories tbody th small { display: block; color: rgba(237, 228, 212, .55); font: var(--fs-label-xs) var(--font-body); }
-  .a-repositories td { text-align: right; font: var(--fs-label) var(--font-code); white-space: nowrap; }
-  .a-repositories .a-rev, .a-repositories .a-updated { color: rgba(237, 228, 212, .58); }
-  .a-repositories .a-archive .a-btn { padding: 3px 9px; }
-  .a-repositories .a-spend { color: var(--bg); font-weight: 600; }
-  .a-repositories .a-partial { color: var(--accent-on-dark); margin-left: 2px; }
-  .a-repositories tfoot th { text-align: left; font-weight: 600; border-top: 1px solid rgba(237, 228, 212, .4); border-bottom: 0; }
-  .a-repositories tfoot td { border-top: 1px solid rgba(237, 228, 212, .4); border-bottom: 0; }
-  .a-repositories tfoot th small { display: block; max-width: 46ch; white-space: normal; color: rgba(237, 228, 212, .55); font: 400 var(--fs-label-xs) var(--font-body); }
+  .a-repositories tbody th a { color: var(--text-primary); text-underline-offset: 3px; }
+  .a-repositories tbody th a:hover { color: var(--accent); }
+  .a-repositories tbody th small .a-live { color: var(--accent-ink); font-weight: 400; }
+  .a-repositories tbody th small { display: block; color: var(--text-muted); font-family: var(--font-body); font-size: var(--fs-label-xs); font-weight: 400; }
+  .a-repositories td { text-align: right; font-family: var(--font-code); font-size: var(--fs-label); color: var(--text-secondary); white-space: nowrap; }
+  .a-repositories .a-rev, .a-repositories .a-updated { color: var(--text-ghost); }
+  .a-repositories .a-spend { color: var(--text-primary); font-weight: 600; }
+  .a-repositories .a-partial { color: var(--accent); margin-left: 2px; }
+  .a-repositories tfoot th { text-align: left; font-weight: 600; border-top: 1px solid var(--line-strong); border-bottom: 0; }
+  .a-repositories tfoot td { border-top: 1px solid var(--line-strong); border-bottom: 0; }
+  .a-repositories tfoot th small { display: block; max-width: 46ch; white-space: normal; color: var(--text-muted); font-family: var(--font-body); font-weight: 400; font-size: var(--fs-label-xs); }
   .a-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   @media (max-width: 680px) {
     .a-counts { grid-template-columns: 1fr; }
-    .a-counts > div + div { border-left: 0; border-top: 1px solid rgba(237, 228, 212, .2); }
-    .a-scroll-hint { display: block; color: rgba(237, 228, 212, .62); font: var(--fs-label-xs) var(--font-mono); margin: 10px 0 0; }
+    .a-counts > div + div { border-left: 0; border-top: 1px solid var(--card-border); }
+    .a-scroll-hint { display: block; color: var(--text-muted); font-family: var(--font-mono); font-size: var(--fs-label-xs); margin: 10px 0 0; }
   }
 
   .a-ops {
@@ -375,20 +326,20 @@
     justify-content: space-between;
     gap: 20px;
     flex-wrap: wrap;
-    margin-top: 14px;
-    padding-top: 14px;
-    border-top: 1px solid rgba(237, 228, 212, 0.16);
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line-strong);
   }
   .a-ops-state {
     font-family: var(--font-mono);
     font-size: var(--fs-label-xs);
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: rgba(237, 228, 212, 0.7);
+    color: var(--text-secondary);
     margin: 0;
   }
   .a-flag {
-    color: var(--accent-on-dark);
+    color: var(--accent);
     font-weight: 700;
   }
   .a-flag.bad {
@@ -397,44 +348,13 @@
   .a-ops-actions {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 8px;
     flex-wrap: wrap;
   }
   .a-busy {
     font-family: var(--font-mono);
     font-size: var(--fs-label-xs);
     letter-spacing: 0.08em;
-    color: rgba(237, 228, 212, 0.55);
-  }
-
-  .a-btn {
-    font-family: var(--font-mono);
-    font-size: var(--fs-label-xs);
-    font-weight: 700;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    padding: 9px 16px;
-    border: 1px solid var(--accent-on-dark);
-    border-radius: 0;
-    background: var(--accent-on-dark);
-    color: var(--text-primary);
-    cursor: pointer;
-    transition:
-      background 0.2s ease-out,
-      color 0.2s ease-out;
-  }
-  a.a-btn { text-decoration: none; display: inline-block; }
-  .a-btn.ghost {
-    background: transparent;
-    color: var(--accent-on-dark);
-  }
-  .a-btn:hover:not(:disabled) {
-    background: var(--bg);
-    border-color: var(--bg);
-    color: var(--text-primary);
-  }
-  .a-btn:disabled {
-    opacity: 0.5;
-    cursor: default;
+    color: var(--text-muted);
   }
 </style>

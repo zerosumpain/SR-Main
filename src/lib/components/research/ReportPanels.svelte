@@ -274,7 +274,8 @@
 {/if}
 
 <style>
-  .nm-sec { border: 1px solid var(--line-strong); background: var(--surface-elevated); padding: 0.8rem 0.9rem; margin-bottom: 1rem; }
+  /* Hairline-topped blocks, not cards: they sit on a Report (D6). */
+  .nm-sec { border: 0; border-top: 1px solid var(--line-strong); background: transparent; padding: 14px 0 0; margin-bottom: 20px; }
   .nm-sec-hd { display: flex; justify-content: space-between; align-items: baseline; gap: 0.6rem; margin-bottom: 0.6rem; padding-bottom: 0.4rem; border-bottom: 1px solid var(--line-hair); }
   .sr-label-tight { font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: 0.16em; color: var(--text-muted); }
   .count { font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--text-ghost); }

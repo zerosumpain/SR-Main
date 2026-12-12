@@ -47,30 +47,30 @@
     box-sizing: border-box;
     text-align: left;
     display: block;
-    background: var(--surface-elevated, #faf6ee);
-    border: 2px solid var(--text-primary, #1a1008);
-    border-radius: var(--radius-round);
+    background: var(--surface-elevated);
+    border: 2px solid var(--text-primary);
+    border-radius: 0;
     padding: 9px 12px 11px;
     cursor: pointer;
     overflow: hidden;
-    font-family: var(--font-mono, 'JetBrains Mono', monospace);
+    font-family: var(--font-mono);
     transition: border-color 140ms ease;
   }
   .group-header-card:hover {
-    border-color: var(--accent, #c4570a);
+    border-color: var(--accent);
   }
   .group-header-card:focus-visible {
     outline: none;
-    border-color: var(--accent, #c4570a);
+    border-color: var(--accent);
   }
   .group-header-card.focused {
-    border-color: var(--accent, #c4570a);
+    border-color: var(--accent);
   }
   .ghc-bar {
     height: 4px;
     width: 34px;
-    background: var(--accent, #c4570a);
-    border-radius: 2px;
+    background: var(--accent);
+    border-radius: 0;
     margin-bottom: 8px;
   }
   .ghc-row {
@@ -84,7 +84,7 @@
     font-size: var(--fs-body);
     line-height: 1.15;
     letter-spacing: -0.01em;
-    color: var(--text-primary, #1a1008);
+    color: var(--text-primary);
     /* keep a long title to ~2 lines */
     display: -webkit-box;
     -webkit-line-clamp: 2;
@@ -93,18 +93,18 @@
     overflow: hidden;
   }
   .ghc-count {
-    font-family: var(--font-mono, 'JetBrains Mono', monospace);
+    font-family: var(--font-mono);
     font-size: var(--fs-label);
     font-weight: 700;
-    color: var(--accent, #c4570a);
+    color: var(--accent);
     flex: 0 0 auto;
   }
   .ghc-summary {
     margin: 7px 0 0;
-    font-family: var(--font-body, 'DM Sans', sans-serif);
+    font-family: var(--font-body);
     font-size: var(--fs-label);
     line-height: 1.4;
-    color: var(--text-secondary, rgba(26, 16, 8, 0.78));
+    color: var(--text-secondary);
     display: -webkit-box;
     -webkit-line-clamp: 3;
     line-clamp: 3;
@@ -118,10 +118,10 @@
     font-size: var(--fs-label-xs);
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: var(--text-ghost, rgba(26, 16, 8, 0.45));
+    color: var(--text-ghost);
   }
   .group-header-card:hover .ghc-hint,
   .group-header-card.focused .ghc-hint {
-    color: var(--accent, #c4570a);
+    color: var(--accent);
   }
 </style>

@@ -2,6 +2,12 @@
   import { onMount } from 'svelte';
   import { queueNote, syncPendingNotes, getPendingNotes } from '$lib/capture/offline-queue';
   import SiteFooter from '$lib/components/SiteFooter.svelte';
+  // The design system's scope, not PageFrame: /capture is a separate PWA carved
+  // out of the shared site bar (CHROME_EXCLUSIONS in $lib/nav/site-nav), so it
+  // takes the vocabulary and the theme without the chrome. A WORKBENCH
+  // (decision 1): one tool, one committing action.
+  import SrScope from '$lib/components/sr/SrScope.svelte';
+  import TitleBand from '$lib/components/sr/TitleBand.svelte';
 
   let title = $state('');
   let content = $state('');
@@ -177,323 +183,218 @@
   <title>Capture — Strange Ramblings</title>
 </svelte:head>
 
-<div class="capture-page">
-  <header class="capture-hdr">
-    <a href="/" class="brand">strange ramblings</a>
-    <a href="/jkai/intel" class="capture-hdr-link">Dashboard →</a>
-  </header>
+<SrScope type="workbench" class="capture-page">
+  <TitleBand kicker="strange ramblings · quick capture" title={['Drop a note.']}>
+    {#snippet aside()}
+      <a href="/jkai/intel" class="btn sm">Dashboard →</a>
+      <a href="/" class="btn sm">Home</a>
+    {/snippet}
+  </TitleBand>
 
-  <main class="capture-main">
-    <div class="kicker">Quick capture</div>
-    <h1 class="display capture-title">drop a note.</h1>
-
-    <div class="mode-row">
-      <button
-        type="button"
-        class="nm-btn-ghost"
-        data-active={mode === 'text'}
-        onclick={() => { mode = 'text'; }}
-      >Text</button>
-      <button type="button" class="nm-btn-ghost" onclick={capturePhoto}>Camera</button>
-      <button
-        type="button"
-        class="nm-btn-ghost"
-        data-active={mode === 'audio'}
-        onclick={() => { mode = 'audio'; }}
-      >Audio</button>
-    </div>
-
-    {#if !online}
-      <div class="banner banner-warn">Offline — notes will be queued and synced when connected</div>
-    {/if}
-    {#if pendingCount > 0}
-      <div class="banner banner-info">
-        {pendingCount} note{pendingCount > 1 ? 's' : ''} pending sync
-        {#if syncing}<span class="muted">· syncing…</span>{/if}
+  <section class="band capture-band">
+    <div class="inner narrow capture-main">
+      <div class="seg mode-row" role="group" aria-label="Capture mode">
+        <button type="button" aria-pressed={mode === 'text'} onclick={() => { mode = 'text'; }}>Text</button>
+        <button type="button" aria-pressed={false} onclick={capturePhoto}>Camera</button>
+        <button type="button" aria-pressed={mode === 'audio'} onclick={() => { mode = 'audio'; }}>Audio</button>
       </div>
-    {/if}
 
-    {#if mode === 'audio'}
-      <div class="audio-pad">
-        {#if recording}
-          <div class="audio-dur display">{formatDuration(recordingDuration)}</div>
-          <div class="audio-dot" aria-hidden="true"></div>
-          <button type="button" class="nm-save-btn audio-stop" onclick={stopRecording}>Stop recording</button>
-        {:else}
-          <p class="audio-hint">Tap to start recording a voice memo</p>
-          <button type="button" class="audio-record" onclick={startRecording} aria-label="Start recording">
-            <span class="audio-record-dot"></span>
-          </button>
-        {/if}
-      </div>
-    {/if}
-
-    {#if file}
-      <div class="file-row">
-        <div class="file-meta">
-          <span class="file-kind">{file.type.startsWith('image/') ? 'IMG' : file.type.startsWith('audio/') ? 'AUD' : 'FILE'}</span>
-          <span class="file-name">{file.name}</span>
-          <span class="file-size">{(file.size / 1024).toFixed(0)} KB</span>
+      {#if !online}
+        <div class="banner banner-warn">Offline — notes will be queued and synced when connected</div>
+      {/if}
+      {#if pendingCount > 0}
+        <div class="banner banner-info">
+          {pendingCount} note{pendingCount > 1 ? 's' : ''} pending sync
+          {#if syncing}<span class="muted">· syncing…</span>{/if}
         </div>
-        <button type="button" class="nm-link-btn danger" onclick={clearFile}>Remove</button>
+      {/if}
+
+      {#if mode === 'audio'}
+        <div class="audio-pad">
+          {#if recording}
+            <div class="audio-dur">{formatDuration(recordingDuration)}</div>
+            <div class="audio-dot" aria-hidden="true"></div>
+            <button type="button" class="btn danger" onclick={stopRecording}>Stop recording</button>
+          {:else}
+            <p class="audio-hint">Tap to start recording a voice memo</p>
+            <button type="button" class="audio-record" onclick={startRecording} aria-label="Start recording">
+              <span class="audio-record-dot"></span>
+            </button>
+          {/if}
+        </div>
+      {/if}
+
+      {#if file}
+        <div class="file-row">
+          <div class="file-meta">
+            <span class="tag t-action">{file.type.startsWith('image/') ? 'IMG' : file.type.startsWith('audio/') ? 'AUD' : 'FILE'}</span>
+            <span class="file-name">{file.name}</span>
+            <span class="file-size">{(file.size / 1024).toFixed(0)} KB</span>
+          </div>
+          <button type="button" class="btn sm danger" onclick={clearFile}>Remove</button>
+        </div>
+      {/if}
+
+      <div class="fld">
+        <label for="capture-title" class="field-label">Title (optional)</label>
+        <input
+          id="capture-title"
+          type="text"
+          class="text-input"
+          bind:value={title}
+          placeholder="Give it a name…"
+        />
       </div>
-    {/if}
 
-    <div class="nm-field">
-      <label for="capture-title" class="sr-label-tight">Title (optional)</label>
-      <input
-        id="capture-title"
-        type="text"
-        class="nm-text-input"
-        bind:value={title}
-        placeholder="Give it a name…"
-      />
-    </div>
-
-    <div class="nm-field nm-field-grow">
-      <label for="capture-content" class="sr-label-tight">Content</label>
-      <textarea
-        id="capture-content"
-        class="nm-textarea capture-textarea"
-        bind:value={content}
-        placeholder={file ? 'Add context for the attachment (optional)…' : 'Type or paste your note…'}
-        rows="8"
-      ></textarea>
-    </div>
-
-    <div class="format-row">
-      <span class="sr-label-tight">Format</span>
-      <div class="format-chips">
-        {#each formats as f}
-          <button
-            type="button"
-            class="nm-btn-ghost format-chip"
-            data-active={format === f.value}
-            onclick={() => { format = f.value; }}
-          >{f.label}</button>
-        {/each}
+      <div class="fld fld-grow">
+        <label for="capture-content" class="field-label">Content</label>
+        <textarea
+          id="capture-content"
+          class="text-input area capture-textarea"
+          bind:value={content}
+          placeholder={file ? 'Add context for the attachment (optional)…' : 'Type or paste your note…'}
+          rows="8"
+        ></textarea>
       </div>
+
+      <div class="fld">
+        <span class="field-label">Format</span>
+        <div class="format-chips">
+          {#each formats as f}
+            <button
+              type="button"
+              class="chip"
+              aria-pressed={format === f.value}
+              onclick={() => { format = f.value; }}
+            >{f.label}</button>
+          {/each}
+        </div>
+      </div>
+
+      {#if error}
+        <div class="banner banner-error">{error}</div>
+      {/if}
+      {#if success}
+        <div class="banner banner-success">{success}</div>
+      {/if}
+
+      <!-- The view's one committing action (decision 5). -->
+      <button
+        type="button"
+        class="cta capture-submit"
+        onclick={submit}
+        disabled={submitting || (!content && !file)}
+      >
+        {submitting ? 'Submitting…' : 'Capture →'}
+      </button>
     </div>
-
-    {#if error}
-      <div class="banner banner-error">{error}</div>
-    {/if}
-    {#if success}
-      <div class="banner banner-success">{success}</div>
-    {/if}
-
-    <button
-      type="button"
-      class="nm-save-btn capture-submit"
-      onclick={submit}
-      disabled={submitting || (!content && !file)}
-    >
-      {submitting ? 'Submitting…' : 'Capture →'}
-    </button>
-  </main>
+  </section>
 
   <SiteFooter variant="compact" />
-</div>
+</SrScope>
 
 <style>
-  .capture-page {
-    min-height: 100vh;
+  /* Controls, type and bands are the design-system vocabulary under SrScope's
+     `.sr-page`; what is here is the capture form's own layout. */
+  :global(.capture-page) {
     display: flex;
     flex-direction: column;
-    background: var(--bg);
-    color: var(--text-primary);
   }
+  .capture-band { flex: 1; border-top: 0; padding-top: 24px; }
 
-  .capture-hdr {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 18px 20px;
-    border-bottom: 1px solid var(--line-hair);
-  }
-  .capture-hdr .brand { font-size: 18px; }
-  .capture-hdr-link {
-    font-family: var(--font-mono);
-    font-size: var(--fs-label-xs);
-    text-transform: uppercase;
-    letter-spacing: 0.14em;
-    color: var(--text-muted);
-    transition: color 0.18s ease-out;
-  }
-  .capture-hdr-link:hover { color: var(--accent); }
-
-  .capture-main {
-    flex: 1;
-    width: 100%;
+  .capture-band .capture-main {
     max-width: 560px;
-    margin: 0 auto;
-    padding: 2rem 1.25rem 3rem;
     display: flex;
     flex-direction: column;
-    gap: 1rem;
+    gap: 16px;
   }
 
-  .kicker {
-    font-family: var(--font-mono);
-    font-size: var(--fs-label-xs);
-    text-transform: uppercase;
-    letter-spacing: 0.18em;
-    color: var(--text-ghost);
-  }
-  .capture-title {
-    font-size: clamp(36px, 9vw, 56px);
-    color: var(--text-primary);
-    margin: 0 0 0.25rem;
-  }
-
-  .mode-row {
-    display: flex;
-    gap: 0.5rem;
-    margin-bottom: 0.5rem;
-  }
-  .mode-row .nm-btn-ghost { flex: 1; padding: 10px 14px; font-size: var(--fs-label-xs); }
+  .mode-row { display: flex; }
+  .mode-row button { flex: 1; padding-block: 10px; }
 
   .banner {
     font-family: var(--font-mono);
     font-size: var(--fs-label-xs);
-    padding: 0.6rem 0.8rem;
+    padding: 10px 12px;
     border: 1px solid var(--line-strong);
     background: var(--surface-sunken);
     color: var(--text-primary);
     display: flex;
     align-items: center;
-    gap: 0.5rem;
+    gap: 8px;
   }
-  .banner-success {
-    border-color: var(--success-border);
-    background: var(--success-bg);
-    color: var(--success);
-  }
-  .banner-error {
-    border-color: var(--error-border);
-    background: var(--error-bg);
-    color: var(--error);
-  }
-  .banner-warn {
-    border-color: var(--warn-border);
-    background: var(--warn-bg);
-    color: var(--warn);
-  }
-  .banner-info {
-    border-color: var(--info-border);
-    background: var(--info-bg);
-    color: var(--info);
-  }
-  .banner .muted { color: var(--text-ghost); margin-left: 0.25rem; }
+  .banner-success { border-color: var(--success-border); background: var(--success-bg); color: var(--success); }
+  .banner-error { border-color: var(--error-border); background: var(--error-bg); color: var(--error); }
+  .banner-warn { border-color: var(--warn-border); background: var(--warn-bg); color: var(--warn); }
+  .banner-info { border-color: var(--info-border); background: var(--info-bg); color: var(--info); }
+  .banner .muted { color: var(--text-ghost); margin-left: 4px; }
 
   .audio-pad {
     border: 1px solid var(--line-strong);
     background: var(--surface-sunken);
-    padding: 1.5rem 1rem;
+    padding: 24px 16px;
     text-align: center;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 0.85rem;
+    gap: 14px;
   }
-  .audio-dur { font-size: 2.5rem; color: var(--error); margin: 0; }
+  .audio-dur {
+    font-family: var(--font-display);
+    font-weight: var(--font-display-weight);
+    font-size: var(--fs-figure);
+    font-variant-numeric: tabular-nums;
+    color: var(--error);
+  }
   .audio-dot {
     width: 12px;
     height: 12px;
-    border-radius: 999px;
+    border-radius: 50%;
     background: var(--error);
     animation: capture-pulse 1.2s ease-in-out infinite;
   }
-  .audio-hint {
-    font-family: var(--font-mono);
-    font-size: var(--fs-label-xs);
-    color: var(--text-muted);
-    margin: 0;
-  }
+  .audio-hint { font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--text-muted); margin: 0; }
   .audio-record {
     width: 64px;
     height: 64px;
-    border-radius: 999px;
+    border-radius: 50%;
     background: var(--error);
-    border: 2px solid var(--accent);
+    border: 2px solid var(--text-primary);
     cursor: pointer;
     display: inline-flex;
     align-items: center;
     justify-content: center;
   }
-  .audio-record-dot {
-    width: 22px;
-    height: 22px;
-    border-radius: 999px;
-    background: var(--bg);
-  }
-  .audio-stop { padding: 10px 20px; }
+  .audio-record:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .audio-record-dot { width: 22px; height: 22px; border-radius: 50%; background: var(--bg); }
 
   @keyframes capture-pulse {
     0%, 100% { opacity: 1; transform: scale(1); }
     50% { opacity: 0.55; transform: scale(0.8); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .audio-dot { animation: none; }
   }
 
   .file-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 0.75rem;
+    gap: 12px;
     border: 1px solid var(--line-strong);
     background: var(--surface-sunken);
-    padding: 0.55rem 0.75rem;
+    padding: 9px 12px;
   }
-  .file-meta {
-    display: flex;
-    align-items: baseline;
-    gap: 0.55rem;
-    font-family: var(--font-mono);
-    font-size: var(--fs-label-xs);
-    min-width: 0;
-  }
-  .file-kind {
-    font-size: var(--fs-label-xs);
-    color: var(--accent);
-    border: 1px solid var(--accent-tint-35);
-    padding: 1px 6px;
-    text-transform: uppercase;
-    letter-spacing: 0.12em;
-  }
-  .file-name {
-    color: var(--text-primary);
-    text-overflow: ellipsis;
-    overflow: hidden;
-    white-space: nowrap;
-    min-width: 0;
-    flex: 1;
-  }
-  .file-size { color: var(--text-ghost); font-size: var(--fs-label-xs); }
+  .file-meta { display: flex; align-items: baseline; gap: 9px; font-family: var(--font-mono); font-size: var(--fs-label-xs); min-width: 0; }
+  .file-name { color: var(--text-primary); text-overflow: ellipsis; overflow: hidden; white-space: nowrap; min-width: 0; flex: 1; }
+  .file-size { color: var(--text-ghost); }
 
-  .nm-field-grow { flex: 1; }
-  .capture-textarea {
-    width: 100%;
-    min-height: 180px;
-    font-family: var(--font-body);
-    font-size: var(--fs-nav);
-    line-height: 1.5;
-    resize: vertical;
-  }
+  .fld { display: flex; flex-direction: column; }
+  .fld .field-label { margin-bottom: 6px; }
+  .fld-grow { flex: 1; }
+  .fld .text-input { width: 100%; flex: none; }
+  .capture-textarea { min-height: 180px; }
+  .format-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 
-  .format-row {
-    display: flex;
-    flex-direction: column;
-    gap: 0.4rem;
-  }
-  .format-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.4rem;
-  }
-  .format-chip { padding: 5px 12px; font-size: var(--fs-label-xs); }
-
-  .capture-submit {
-    padding: 14px;
-    font-size: var(--fs-label-xs);
-    margin-top: 0.5rem;
-  }
+  .capture-submit { justify-content: center; padding: 14px; margin-top: 8px; }
 </style>

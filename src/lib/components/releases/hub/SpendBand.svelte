@@ -15,7 +15,7 @@
   //  - the hour-of-week grid is SEQUENTIAL → one hue stepped light to dark.
   // Weekly and cumulative are different scales, so they are two views of one
   // panel, never two axes on one.
-  import SectionHead from '$lib/components/shell/SectionHead.svelte';
+  import SectionHead from '$lib/components/sr/SectionHead.svelte';
   import FeatureLedger from './FeatureLedger.svelte';
   import { chartHref, weekDates, type ChartFilters } from '$lib/releases/chart-links';
   import { gbp, type SpendBand, type SpendWeek } from '$lib/releases/spend';
@@ -97,8 +97,8 @@
   }
 </script>
 
-<section class="d" id="spend">
-  <div class="d-inner">
+<section class="band d" id="spend">
+  <div class="inner">
     <SectionHead
       {kicker}
       title={['What the work', 'cost']}
@@ -123,7 +123,7 @@
       </ul>
     {/if}
 
-    <div class="grid">
+    <div class="sp-grid">
       <figure class="panel wide">
         <figcaption class="panel-hd">
           <span class="panel-name">Spend by week · {weeks.length} week{weeks.length === 1 ? '' : 's'}</span>
@@ -156,7 +156,7 @@
         </div>
 
         {#if weeks.length === 0}
-          <p class="empty">No sessions in this window.</p>
+          <p class="sp-empty">No sessions in this window.</p>
         {:else}
           <div class="plot">
             <span class="peak">{gbp(view === 'weekly' ? peak : cumPeak)}</span>
@@ -185,9 +185,9 @@
                   onblur={() => (hover = null)}
                 >
                   {#if view === 'weekly'}
-                    <span class="seg unrecorded" style="height: {(w.unrecorded / peak) * 100}%"></span>
-                    <span class="seg other" style="height: {(w.unlinked / peak) * 100}%"></span>
-                    <span class="seg shipped" style="height: {(w.linked / peak) * 100}%"></span>
+                    <span class="sp-seg unrecorded" style="height: {(w.unrecorded / peak) * 100}%"></span>
+                    <span class="sp-seg other" style="height: {(w.unlinked / peak) * 100}%"></span>
+                    <span class="sp-seg shipped" style="height: {(w.linked / peak) * 100}%"></span>
                   {/if}
                 </a>
               {/each}
@@ -240,7 +240,7 @@
             <span class="panel-meta">estimated $</span>
           </figcaption>
           {#if b.rows.length === 0}
-            <p class="empty">Nothing recorded.</p>
+            <p class="sp-empty">Nothing recorded.</p>
           {:else}
             <div class="rows">
               {#each b.rows as r (r.key)}
@@ -261,8 +261,6 @@
 </section>
 
 <style>
-  .d { background: var(--bg); color: var(--text-primary); padding: clamp(28px, 3vw, 46px) clamp(20px, 3vw, 44px); }
-  .d-inner { max-width: 1400px; margin: 0 auto; border-top: 1px solid var(--line-strong); padding-top: clamp(20px, 2.5vw, 34px); }
   .d :global(.hd) { margin-bottom: 20px; }
 
   .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); border: 1px solid var(--line-strong); margin-bottom: 14px; }
@@ -278,10 +276,11 @@
   .insights li { font-size: var(--fs-body-sm); line-height: 1.5; color: var(--text-secondary); padding: 8px 0 8px 14px; border-top: 1px solid var(--line-hair); position: relative; }
   .insights li::before { content: ''; position: absolute; left: 0; top: 15px; width: 6px; height: 6px; background: var(--accent); }
 
-  .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
-  @media (max-width: 1100px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  @media (max-width: 700px) { .grid { grid-template-columns: minmax(0, 1fr); } }
-  .panel { border: 1px solid var(--line-strong); padding: 15px 17px; margin: 0; min-width: 0; }
+  .sp-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
+  @media (max-width: 1100px) { .sp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 700px) { .sp-grid { grid-template-columns: minmax(0, 1fr); } }
+  /* A figure's frame on a Report: hairline-topped, not a boxed card (D6). */
+  .panel { border-top: 1px solid var(--line-strong); padding: 15px 0 0; margin: 0; min-width: 0; }
   .panel.wide { grid-column: span 2; }
   @media (max-width: 1100px) { .panel.wide { grid-column: 1 / -1; } }
   .panel-hd { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 8px; }
@@ -299,7 +298,7 @@
   .swatch { width: 10px; height: 10px; }
   .swatch.shipped { background: var(--accent); }
   .swatch.other { background: var(--accent-ink); }
-  .swatch.unrecorded, .seg.unrecorded { background: var(--text-ghost); }
+  .swatch.unrecorded, .sp-seg.unrecorded { background: var(--text-ghost); }
   .readout { margin-left: auto; color: var(--text-secondary); }
 
   .plot { position: relative; padding-left: 46px; }
@@ -313,10 +312,10 @@
   .cols.overlay .col:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
   .col[aria-current='true'] { background: var(--accent-tint-25); }
   .col:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .seg { display: block; width: 100%; }
-  .seg.shipped { background: var(--accent); }
-  .seg.other { background: var(--accent-ink); }
-  .seg[style*='height: 0%'] { display: none; }
+  .sp-seg { display: block; width: 100%; }
+  .sp-seg.shipped { background: var(--accent); }
+  .sp-seg.other { background: var(--accent-ink); }
+  .sp-seg[style*='height: 0%'] { display: none; }
   .axis { display: flex; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-top: 10px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-ghost); }
   .axis-note { color: var(--text-muted); }
 
@@ -339,6 +338,6 @@
   .track { height: 10px; background: var(--accent-tint-14); }
   .fill { display: block; height: 100%; background: var(--accent); }
   .row-val { text-align: right; color: var(--text-primary); }
-  .empty { color: var(--text-muted); font-size: var(--fs-label); margin: 0; }
+  .sp-empty { color: var(--text-muted); font-size: var(--fs-label); margin: 0; }
 
 </style>

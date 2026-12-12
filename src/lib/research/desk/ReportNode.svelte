@@ -548,7 +548,7 @@
     background: transparent;
     border: 1px solid var(--card-border);
     color: var(--text-primary);
-    border-radius: 3px;
+    border-radius: 0;
     padding: 4px 8px;
     cursor: pointer;
   }
@@ -571,7 +571,7 @@
     margin: 0;
   }
   .rn-error {
-    color: #8b3a1a;
+    color: var(--trend-down);
   }
   .rn-exec p {
     font-family: var(--font-mono);
@@ -598,7 +598,7 @@
   }
   .rn-cluster {
     border: 1px solid var(--card-border);
-    border-radius: 3px;
+    border-radius: 0;
     padding: 4px 6px;
     margin-bottom: 4px;
   }
@@ -635,7 +635,7 @@
   .rn-chip {
     font-size: var(--fs-label);
     padding: 2px 6px;
-    border-radius: 3px;
+    border-radius: 0;
     border: 1px solid var(--chip);
     color: var(--chip);
     background: transparent;
@@ -644,7 +644,7 @@
     font-size: var(--fs-label);
     padding: 2px 6px;
     border: 1px solid var(--card-border);
-    border-radius: 3px;
+    border-radius: 0;
   }
   .rn-ent i {
     color: var(--accent);
@@ -666,7 +666,7 @@
     margin: 2px 0 0;
   }
   .rn-tension {
-    color: #8b3a1a;
+    color: var(--trend-down);
   }
   .rn-fu-q {
     display: block;
@@ -702,10 +702,10 @@
     font-family: var(--font-code);
     font-size: var(--fs-body);
     line-height: 1.45;
-    background: var(--bg-section, #111);
+    background: var(--bg-section);
     border: 1px solid var(--card-border);
     color: var(--text-primary);
-    border-radius: 3px;
+    border-radius: 0;
     padding: 6px 8px;
     resize: vertical;
     width: 100%;
@@ -730,7 +730,7 @@
   }
   .rn-custom-output {
     border: 1px solid var(--card-border);
-    border-radius: 3px;
+    border-radius: 0;
     padding: 8px;
     display: flex;
     flex-direction: column;
@@ -745,7 +745,7 @@
     font-size: var(--fs-label-xs);
     padding: 2px 6px;
     border: 1px solid var(--card-border);
-    border-radius: 3px;
+    border-radius: 0;
     color: var(--text-primary);
     text-decoration: none;
   }

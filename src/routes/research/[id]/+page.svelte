@@ -5,7 +5,7 @@
   import ReportPanels, { type ReportView } from '$lib/components/research/ReportPanels.svelte';
   import ActionsRow from '$lib/components/research/ActionsRow.svelte';
   import Markdown from '$lib/components/research/Markdown.svelte';
-  import StatTiles, { type Stat } from '$lib/components/research/StatTiles.svelte';
+  import type { Stat } from '$lib/components/research/StatTiles.svelte';
   import SessionNetwork from '$lib/components/research/SessionNetwork.svelte';
   import ResearchTimeline from '$lib/components/research/ResearchTimeline.svelte';
   import SourceMix from '$lib/components/research/SourceMix.svelte';
@@ -13,7 +13,10 @@
   import AskJkaiPanel from '$lib/components/research/AskJkaiPanel.svelte';
   import RunControls from '$lib/components/research/RunControls.svelte';
   import RunSpend from '$lib/components/research/RunSpend.svelte';
-  import HealthShell from '$lib/components/shell/HealthShell.svelte';
+  import PageFrame from '$lib/components/sr/PageFrame.svelte';
+  import CoverBand from '$lib/components/sr/CoverBand.svelte';
+  import SectionHead from '$lib/components/sr/SectionHead.svelte';
+  import StatDeck, { type StatTile } from '$lib/components/sr/StatDeck.svelte';
   import { goto, invalidateAll } from '$app/navigation';
 
   let { data }: { data: PageData } = $props();
@@ -109,6 +112,44 @@
     }
     return out;
   });
+
+  /** The evidence tiles in the design system's deck: a state colours the sub line. */
+  const deckTiles = $derived(
+    tiles.map(
+      (t): StatTile => ({
+        label: t.label,
+        value: typeof t.value === 'number' ? t.value.toLocaleString('en-GB') : t.value,
+        sub: t.note ?? (t.tone === 'warn' ? 'worth a look' : null),
+        tone: t.tone === 'good' ? 'good' : t.tone ? 'down' : null,
+        href: t.href ?? null,
+      }),
+    ),
+  );
+
+  /** The cover's state of play — the run as it stands. */
+  const coverDeck = $derived<StatTile[]>([
+    {
+      label: 'State',
+      value: status,
+      sub: paused && data.session.resumeFrom ? `Resume at ${data.session.resumeFrom}` : 'Current run status',
+      tone: status === 'complete' ? 'good' : status === 'failed' ? 'down' : !settled ? 'lit' : null,
+    },
+    {
+      label: 'Sources',
+      value: String(settled ? data.counts.sources : stats.sourcesFound || liveSourceCount),
+      sub: `${data.counts.domains} domains represented`,
+    },
+    { label: 'Key material', value: String(data.counts.keySources), sub: 'Sources feeding the report' },
+    {
+      label: 'Elapsed',
+      value: finished || paused ? fmtMs(durationMs) : fmtMs(elapsedMs),
+      sub: data.tier.budgetMs && !settled ? `${fmtMs(data.tier.budgetMs)} budget` : formatDate(data.session.createdAt),
+    },
+  ]);
+
+  const statusTone = $derived(
+    status === 'complete' ? 't-good' : status === 'failed' ? 't-urgent' : paused ? 't-steady' : 't-action',
+  );
 
   /** What the Ask panel opens with, pushed from the network or a report panel. */
   let pendingQuestion = $state<string | null>(null);
@@ -291,71 +332,44 @@
 
 <svelte:head><title>{data.session.topic} — Research</title></svelte:head>
 
-<HealthShell
+<!-- A REPORT (decision 1): it reads top to bottom — the run, the answer, the
+     evidence behind it — so it opens on the ink cover and its sections are
+     lettered (decision 2) bands with no cards (decision 6). -->
+<PageFrame
+  type="report"
   path="/research/report"
-  unifiedNav
   footer={[
     `research/${data.session.id.slice(0, 8)} · ${data.session.depth}`,
     `${data.counts.sources} sources · ${data.counts.facts} facts`,
     `${status} · ${fmtMs(durationMs)}`,
   ]}
 >
-  <div class="report-page">
-    <section class="report-lede">
-      <div class="lede-inner">
-        <div class="report-copy">
-          <p class="eyebrow">
-            jkai · Research · {data.tier.label}{#if data.tier.grounded}{' · '}{data.tier.groundingLabel}{/if}
-          </p>
-          <h1 title={data.session.topic}>{data.session.topic}</h1>
-          <div class="report-meta-line">
-            <p class="standfirst" title={data.session.scopeLabel}>{data.session.scopeLabel}</p>
-            <a class="desk-link" href="/research/{data.session.id}/desk">Open desk →</a>
-          </div>
-        </div>
-
-        <dl class="report-ledger" aria-label="Research report summary">
-          <div>
-            <dt>State</dt>
-            <dd class:state-done={status === 'complete'} class:state-failed={status === 'failed'}>{status}</dd>
-            <small>{paused && data.session.resumeFrom ? `Resume at ${data.session.resumeFrom}` : 'Current run status'}</small>
-          </div>
-          <div>
-            <dt>Sources</dt>
-            <dd>{settled ? data.counts.sources : stats.sourcesFound || liveSourceCount}</dd>
-            <small>{data.counts.domains} domains represented</small>
-          </div>
-          <div>
-            <dt>Key material</dt>
-            <dd>{data.counts.keySources}</dd>
-            <small>Sources feeding the report</small>
-          </div>
-          <div>
-            <dt>Elapsed</dt>
-            <dd>{finished || paused ? fmtMs(durationMs) : fmtMs(elapsedMs)}</dd>
-            <small>{data.tier.budgetMs && !settled ? `${fmtMs(data.tier.budgetMs)} budget` : formatDate(data.session.createdAt)}</small>
-          </div>
-        </dl>
+  <div class="rp-cover">
+    <CoverBand
+      long
+      kicker={`jkai · Research · ${data.tier.label}${data.tier.grounded ? ` · ${data.tier.groundingLabel}` : ''}`}
+      title={[data.session.topic]}
+      strap={data.session.scopeLabel}
+      live={!settled ? 'Running' : null}
+      deck={coverDeck}
+    >
+      <div class="rp-cover-foot">
+        <a class="btn sm" href="/research/{data.session.id}/desk">Open desk →</a>
       </div>
-    </section>
+    </CoverBand>
+  </div>
 
-    <main class="wrap">
-      <section class="run-section" aria-labelledby="run-title">
-        <header class="section-head">
-          <div>
-            <p class="section-no">01 / Run ledger</p>
-            <h2 id="run-title">STATE &amp; SPEND</h2>
-          </div>
-          <p>The live counters, controls and cost trail for this investigation.</p>
-        </header>
+      <section class="band run-section" aria-labelledby="run-title">
+        <div class="inner">
+        <SectionHead
+          kicker="A / Run ledger"
+          title={['State', '& spend']}
+          id="run-title"
+          strap="The live counters, controls and cost trail for this investigation."
+        />
 
         <div class="statusbar">
-          <span
-            class="pill"
-            class:done={status === 'complete'}
-            class:failed={status === 'failed'}
-            class:held={paused}
-          >{status}</span>
+          <span class="tag {statusTone}">{status}</span>
           {#if paused && data.session.resumeFrom}
             <span class="metric">will pick up at <b>{data.session.resumeFrom}</b></span>
           {/if}
@@ -382,18 +396,18 @@
             pausable={data.session.depth === 'investigation'}
             onChanged={onControlChanged}
           />
-          <button type="button" class="reason-toggle" class:on={showReasoning} onclick={() => (showReasoning = !showReasoning)}>
+          <button type="button" class="btn sm" aria-pressed={showReasoning} onclick={() => (showReasoning = !showReasoning)}>
             {showReasoning ? 'Hide' : 'Show'} reasoning
           </button>
         </div>
 
         {#if errorMessage}
-          <div class="err-line">{errorMessage}</div>
+          <p class="err-line" role="alert">{errorMessage}</p>
         {/if}
 
         {#if showReasoning}
           <section class="reasoning">
-            <div class="sr-label-tight">Model reasoning</div>
+            <p class="field-label">Model reasoning</p>
             {#if reasoning}
               <pre>{reasoning}</pre>
             {:else}
@@ -432,16 +446,17 @@
              neither was visible: model tokens through OpenRouter, and Tavily credits
              against a fixed monthly allowance. -->
         <RunSpend sessionId={data.session.id} live={!settled} final={finished} />
+        </div>
       </section>
 
-      <section class="answer-group" aria-labelledby="answer-title">
-        <header class="section-head">
-          <div>
-            <p class="section-no">02 / Readout</p>
-            <h2 id="answer-title">WHAT THE EVIDENCE SAYS</h2>
-          </div>
-          <p>The synthesis first; actions and follow-up stay beside the answer.</p>
-        </header>
+      <section class="band answer-group" aria-labelledby="answer-title">
+        <div class="inner">
+        <SectionHead
+          kicker="B / Readout"
+          title={['What the', 'evidence says']}
+          id="answer-title"
+          strap="The synthesis first; actions and follow-up stay beside the answer."
+        />
 
         <!-- The answer and the two things you do with it, side by side. Asking jkai
              and exporting are the actions a reader reaches for while still looking at
@@ -490,21 +505,22 @@
             </aside>
           {/if}
         </div>
+        </div>
       </section>
 
       {#if settled || leads.length || data.sources.length}
-        <section class="evidence-group" aria-labelledby="evidence-title">
-          <header class="section-head">
-            <div>
-              <p class="section-no">03 / Evidence base</p>
-              <h2 id="evidence-title">TRACE THE CLAIMS</h2>
-            </div>
-            <p>Material, relationships, challenges and sources behind the readout.</p>
-          </header>
+        <section class="band tint evidence-group" aria-labelledby="evidence-title">
+          <div class="inner">
+          <SectionHead
+            kicker="C / Evidence base"
+            title={['Trace', 'the claims']}
+            id="evidence-title"
+            strap="Material, relationships, challenges and sources behind the readout."
+          />
 
           <div class="evidence-stack">
             {#if settled}
-              <StatTiles stats={tiles} />
+              <StatDeck tiles={deckTiles} min={140} />
             {/if}
 
             {#if leads.length}
@@ -563,63 +579,38 @@
               />
             {/if}
           </div>
+          </div>
         </section>
       {/if}
 
       {#if logLines.length}
-        <details class="activity">
-          <summary>Activity ({logLines.length})</summary>
-          <ul>
-            {#each logLines as line, i (i)}<li>{line}</li>{/each}
-          </ul>
-        </details>
+        <section class="band tight">
+          <div class="inner">
+            <details class="activity">
+              <summary>Activity ({logLines.length})</summary>
+              <ul>
+                {#each logLines as line, i (i)}<li>{line}</li>{/each}
+              </ul>
+            </details>
+          </div>
+        </section>
       {/if}
-    </main>
-  </div>
-</HealthShell>
+</PageFrame>
 
 <style>
-  .report-page { min-height: 100vh; background: var(--bg); color: var(--text-primary); font-family: var(--font-body); }
-  .report-lede { padding: clamp(28px, 3.5vw, 48px) clamp(20px, 3vw, 44px); background: var(--text-primary); color: var(--bg); border-bottom: 1px solid rgba(237, 228, 212, 0.16); }
-  .lede-inner { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(420px, 0.85fr); align-items: end; gap: clamp(32px, 5vw, 72px); width: min(1400px, 100%); margin: 0 auto; }
-  .report-copy { min-width: 0; }
-  .eyebrow, .section-no { margin: 0 0 12px; font-family: var(--font-mono); font-size: var(--fs-label-xs); font-weight: 500; letter-spacing: var(--tracking-label-wide); text-transform: uppercase; color: var(--accent); }
-  .report-lede .eyebrow { color: var(--accent-on-dark); }
-  h1 { display: -webkit-box; max-width: 100%; margin: 0; overflow: hidden; overflow-wrap: anywhere; font-family: var(--font-display); font-size: clamp(2.2rem, 4.4vw, 4.6rem); font-weight: 900; line-height: 0.92; letter-spacing: -0.035em; color: var(--bg); text-overflow: ellipsis; text-wrap: balance; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-  .report-meta-line { display: flex; align-items: baseline; justify-content: space-between; gap: 18px; margin-top: 16px; }
-  .standfirst { min-width: 0; margin: 0; overflow: hidden; font-family: var(--font-mono); font-size: var(--fs-label-xs); line-height: 1.45; letter-spacing: 0.06em; text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; color: rgba(237, 228, 212, 0.62); }
-  .desk-link { flex: none; color: var(--accent-on-dark); font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: var(--tracking-label); text-decoration: none; text-transform: uppercase; }
-  .desk-link:hover { color: var(--bg); }
-  .report-ledger { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; margin: 0; border-top: 1px solid rgba(237, 228, 212, 0.16); border-left: 1px solid rgba(237, 228, 212, 0.16); }
-  .report-ledger > div { min-width: 0; padding: 13px 14px; border-right: 1px solid rgba(237, 228, 212, 0.16); border-bottom: 1px solid rgba(237, 228, 212, 0.16); background: rgba(237, 228, 212, 0.04); }
-  .report-ledger dt { font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: var(--tracking-label-wide); text-transform: uppercase; color: rgba(237, 228, 212, 0.52); }
-  .report-ledger dd { margin: 7px 0 4px; overflow: hidden; font-family: var(--font-display); font-size: clamp(1.4rem, 2.1vw, 2rem); line-height: 0.95; letter-spacing: -0.025em; text-transform: uppercase; color: var(--bg); text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
-  .report-ledger dd.state-done { color: var(--good-on-dark); }
-  .report-ledger dd.state-failed { color: var(--error); }
-  .report-ledger small { display: block; overflow: hidden; font-family: var(--font-mono); font-size: var(--fs-label-xs); line-height: 1.3; letter-spacing: 0.05em; text-transform: uppercase; color: var(--accent-on-dark); text-overflow: ellipsis; white-space: nowrap; }
+  /* A research topic is a sentence, not a two-word headline: at the cover's
+     hero size a long question runs five lines of capitals, so the cover's
+     title steps down a size here and holds to three lines. */
+  .rp-cover :global(.cv-strap) { font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: 0.06em; text-transform: uppercase; }
+  .rp-cover-foot { display: flex; justify-content: flex-end; margin-top: 16px; }
 
-  /* Wider than a reading page because the evidence views are dashboards. The
-     synthesis keeps a bounded column through the answer/action grid. */
-  .wrap { width: min(1280px, 100%); margin: 0 auto; padding: 44px clamp(20px, 4vw, 52px) 72px; }
-  .run-section, .answer-group { margin-bottom: 60px; }
-  .section-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; padding-bottom: 14px; border-bottom: 2px solid var(--text-primary); }
-  .section-head .section-no { margin-bottom: 6px; }
-  .section-head h2 { margin: 0; font-family: var(--font-display); font-size: clamp(2rem, 3.4vw, 3.25rem); line-height: 0.92; letter-spacing: -0.03em; }
-  .section-head > p { max-width: 38ch; margin: 0 0 3px; font-size: var(--fs-body-sm); line-height: 1.5; color: var(--text-muted); text-align: right; }
-
-  .statusbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-height: 48px; margin-bottom: 16px; padding: 9px 0; border-bottom: 1px solid var(--line-strong); font-family: var(--font-mono); font-size: var(--fs-label); }
-  .pill { padding: 4px 9px; border: 1px solid var(--accent); color: var(--accent); font-size: var(--fs-label-xs); letter-spacing: var(--tracking-label); text-transform: uppercase; }
-  .pill.done { border-color: var(--success); color: var(--success); }
-  .pill.failed { border-color: var(--error); color: var(--error); }
-  .pill.held { border-color: var(--accent-ink); color: var(--accent-ink); }
+  .statusbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-height: 48px; margin-bottom: 16px; padding: 9px 0; border-top: 1px solid var(--line-strong); border-bottom: 1px solid var(--line-strong); font-family: var(--font-mono); font-size: var(--fs-label); }
   .metric { color: var(--text-secondary); }
   .metric b { color: var(--text-primary); }
   .spacer { margin-left: auto; }
   .budget { color: var(--text-ghost); }
-  .reason-toggle { padding: 5px 9px; border: 1px solid var(--line-strong); background: transparent; color: var(--text-muted); font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer; }
-  .reason-toggle:hover, .reason-toggle.on { border-color: var(--accent); color: var(--accent); }
-  .err-line { margin-bottom: 20px; padding: 10px 12px; border-left: 3px solid var(--error); background: var(--error-bg); color: var(--error); font-family: var(--font-mono); font-size: var(--fs-label); }
-  .reasoning { margin-bottom: 16px; padding: 14px; border: 1px dashed var(--line-strong); background: var(--surface-sunken); }
+  .err-line { margin: 0 0 20px; padding: 10px 12px; border-left: 3px solid var(--error); background: var(--error-bg); color: var(--error); font-family: var(--font-mono); font-size: var(--fs-label); }
+  .reasoning { margin-bottom: 16px; padding: 14px 0; border-top: 1px dashed var(--line-strong); border-bottom: 1px dashed var(--line-strong); }
   .reasoning pre { max-height: 300px; margin: 8px 0 0; overflow-y: auto; white-space: pre-wrap; word-break: break-word; color: var(--text-secondary); font-family: var(--font-code); font-size: var(--fs-label); line-height: 1.55; }
   .gnd-line, .paused-line { margin: 0 0 16px; padding: 8px 10px; border-left: 3px solid var(--accent); background: var(--accent-tint-04); color: var(--text-muted); font-size: var(--fs-label); line-height: 1.45; }
   .gnd-line.unsourced { border-left-color: var(--warn); color: var(--text-secondary); }
@@ -627,42 +618,28 @@
 
   /* Answer left, actions right. The rail collapses under the answer before the
      answer gets too narrow to read. */
-  .main-grid { display: grid; grid-template-columns: minmax(0, 1fr) 310px; gap: 24px; align-items: start; margin-top: 20px; }
+  .main-grid { display: grid; grid-template-columns: minmax(0, 1fr) 310px; gap: 32px; align-items: start; }
   .col-answer { min-width: 0; }
   .col-rail { position: sticky; top: 72px; min-width: 0; }
-  .answer { padding: 0 18px 0 0; border-right: 1px solid var(--line-hair); }
-  .note { color: var(--text-muted); font-size: var(--fs-body); line-height: 1.6; font-style: italic; }
+  .answer { padding: 0 24px 0 0; border-right: 1px solid var(--line-hair); }
+  .answer .note { margin: 0; font-family: var(--font-body); font-size: var(--fs-body); line-height: 1.6; font-style: italic; max-width: none; letter-spacing: 0; }
   .working-note { padding: 28px; border: 1px dashed var(--line-strong); text-align: center; }
 
-  .evidence-group { margin-bottom: 42px; }
-  .evidence-stack { display: grid; gap: 20px; padding-top: 20px; }
+  /* The evidence panels are shared components that still wear the nm section
+     box; on a Report they are hairline-topped blocks, not cards (D6). */
+  .evidence-stack { display: grid; gap: 28px; }
+  .evidence-stack :global(section.nm-sec) { background: transparent; border: 0; border-top: 1px solid var(--line-strong); padding: 14px 0 0; margin-bottom: 0; }
+  .col-rail :global(section.nm-sec), .run-section :global(section.nm-sec) { background: transparent; border: 0; border-top: 1px solid var(--line-strong); padding: 14px 0 0; }
   .frontier-panel { margin: 0; }
-  .activity { margin-top: 34px; padding-top: 18px; border-top: 1px solid var(--line-strong); }
-  .activity summary { color: var(--accent); font-family: var(--font-mono); font-size: var(--fs-label); letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer; }
+  .activity summary { color: var(--accent-ink); font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: var(--tracking-label); text-transform: uppercase; cursor: pointer; }
   .activity ul { display: grid; gap: 4px; margin: 10px 0 0; padding-left: 20px; color: var(--text-secondary); font-family: var(--font-code); font-size: var(--fs-label); }
 
-  @media (max-width: 980px) {
-    .lede-inner { grid-template-columns: 1fr; gap: 28px; }
-    .report-ledger { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  }
   @media (max-width: 900px) {
     .main-grid { grid-template-columns: minmax(0, 1fr); }
     .col-rail { position: static; }
     .answer { padding-right: 0; border-right: 0; }
   }
   @media (max-width: 720px) {
-    .report-lede { padding-inline: 20px; }
-    h1 { font-size: clamp(2rem, 9.5vw, 3rem); -webkit-line-clamp: 3; }
-    .report-meta-line { margin-top: 12px; }
-    .report-ledger { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .wrap { padding-top: 32px; }
-    .run-section, .answer-group { margin-bottom: 48px; }
-    .section-head { align-items: flex-start; flex-direction: column; gap: 14px; }
-    .section-head > p { max-width: none; text-align: left; }
     .spacer { margin-left: 0; }
-  }
-  @media (max-width: 480px) {
-    .report-ledger > div { padding: 10px; }
-    .report-ledger small { display: none; }
   }
 </style>

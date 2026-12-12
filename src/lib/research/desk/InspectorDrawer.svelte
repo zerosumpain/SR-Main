@@ -342,7 +342,7 @@
   .scrim {
     position: absolute;
     inset: 0;
-    background: rgba(26, 16, 8, 0.18);
+    background: var(--line-strong);
     pointer-events: auto;
   }
   .drawer {
@@ -360,9 +360,9 @@
   .d-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-bottom: 1px solid var(--card-border); }
   .d-kind {
     font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: 0.12em;
-    padding: 3px 8px; border-radius: var(--radius-sharp); color: var(--text-muted); border: 1px solid var(--card-border);
+    padding: 3px 8px; border-radius: 0; color: var(--text-muted); border: 1px solid var(--card-border);
   }
-  .d-kind-entity { background: #1a1008; color: #ede4d4; border-color: #1a1008; }
+  .d-kind-entity { background: var(--text-primary); color: var(--bg); border-color: var(--text-primary); }
   .d-kind-source { color: var(--accent); border-color: var(--accent-tint-35); }
   .d-kind.challenge { color: var(--error); border-color: var(--error); background: var(--error-bg); }
   .d-close { background: none; border: none; color: var(--text-muted); font-size: var(--fs-body); cursor: pointer; }
@@ -379,7 +379,7 @@
 
   .d-credbadge {
     font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: 0.08em;
-    padding: 2px 6px; border-radius: var(--radius-sharp); border: 1px solid var(--card-border);
+    padding: 2px 6px; border-radius: 0; border: 1px solid var(--card-border);
   }
   .d-credscore { font-family: var(--font-mono); font-size: var(--fs-label); color: var(--text-muted); }
 
@@ -398,9 +398,9 @@
   .d-sec { margin-top: 22px; }
   .d-sec h3 { font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: 0.12em; color: var(--text-ghost); margin: 0 0 8px; }
   .d-related { list-style: none; margin: 0; padding: 0; }
-  .d-rel { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; background: var(--card-bg); border: 1px solid var(--card-border); border-radius: var(--radius-sharp); padding: 6px 8px; margin-bottom: 6px; cursor: pointer; }
+  .d-rel { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 0; padding: 6px 8px; margin-bottom: 6px; cursor: pointer; }
   .d-rel:hover { border-color: var(--accent); }
-  .d-rel-kind { font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: 0.08em; padding: 1px 5px; border-radius: var(--radius-sharp); border: 1px solid var(--card-border); color: var(--text-muted); }
+  .d-rel-kind { font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: 0.08em; padding: 1px 5px; border-radius: 0; border: 1px solid var(--card-border); color: var(--text-muted); }
   .d-rel-label { flex: 1; min-width: 0; font-family: var(--font-body); font-size: var(--fs-label); color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .d-rel-note { flex: 0 0 auto; font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--text-muted); white-space: nowrap; }
 
@@ -408,8 +408,8 @@
   .d-err { font-family: var(--font-mono); font-size: var(--fs-label); color: var(--error); margin: 0 0 8px; }
   .d-explore {
     width: 100%; font-family: var(--font-mono); font-size: var(--fs-label); letter-spacing: 0.04em;
-    padding: 10px; border: 1px solid var(--accent); border-radius: var(--radius-sharp);
-    background: var(--accent); color: #faf6ee; cursor: pointer;
+    padding: 10px; border: 1px solid var(--accent); border-radius: 0;
+    background: var(--accent); color: var(--bg); cursor: pointer;
   }
   .d-explore:hover:not(:disabled) { background: var(--accent-hover); }
   .d-explore:disabled { opacity: 0.45; cursor: default; }
@@ -422,21 +422,21 @@
   .d-confirm-label { font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-ghost); }
   .d-confirm-note {
     font-family: var(--font-body); font-size: var(--fs-body); color: var(--text-primary);
-    background: var(--card-bg); border: 1px solid var(--card-border); border-radius: var(--radius-sharp);
+    background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 0;
     padding: 6px 8px; resize: vertical; min-height: 38px;
   }
   .d-confirm-note:focus { outline: none; border-color: var(--accent); }
   .d-confirm-actions { display: flex; gap: 8px; margin-top: 2px; }
   .d-cancel {
     flex: 0 0 auto; font-family: var(--font-mono); font-size: var(--fs-label);
-    padding: 8px 12px; border: 1px solid var(--card-border); border-radius: var(--radius-sharp);
+    padding: 8px 12px; border: 1px solid var(--card-border); border-radius: 0;
     background: var(--card-bg); color: var(--text-muted); cursor: pointer;
   }
   .d-cancel:hover { color: var(--text-primary); border-color: var(--text-muted); }
   .d-start {
     flex: 1; font-family: var(--font-mono); font-size: var(--fs-label); letter-spacing: 0.04em;
-    padding: 8px 12px; border: 1px solid var(--accent); border-radius: var(--radius-sharp);
-    background: var(--accent); color: #faf6ee; cursor: pointer;
+    padding: 8px 12px; border: 1px solid var(--accent); border-radius: 0;
+    background: var(--accent); color: var(--bg); cursor: pointer;
   }
   .d-start:hover { background: var(--accent-hover); }
 
@@ -464,7 +464,7 @@
     border: 1px solid var(--accent-tint-35);
     background: transparent;
     padding: 2px 7px;
-    border-radius: var(--radius-sharp);
+    border-radius: 0;
     cursor: pointer;
     transition: background 0.14s ease;
   }
@@ -487,13 +487,13 @@
     height: 11px;
     background: linear-gradient(
       90deg,
-      rgba(26, 16, 8, 0.06) 25%,
-      rgba(26, 16, 8, 0.13) 50%,
-      rgba(26, 16, 8, 0.06) 75%
+      var(--card-bg) 25%,
+      var(--line) 50%,
+      var(--card-bg) 75%
     );
     background-size: 200% 100%;
     animation: d-summary-shimmer 1.4s ease infinite;
-    border-radius: 2px;
+    border-radius: 0;
   }
   .d-summary-skeleton span:nth-child(1) { width: 100%; }
   .d-summary-skeleton span:nth-child(2) { width: 88%; }

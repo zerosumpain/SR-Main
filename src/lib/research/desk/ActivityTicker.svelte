@@ -120,10 +120,10 @@
     display: flex;
     align-items: stretch;
     height: 76px;          /* ~6 feed lines × 13px */
-    background: #1a1008;
-    border-top: 1px solid rgba(250, 246, 238, 0.12);
-    color: #ede4d4;
-    font-family: var(--font-mono, 'JetBrains Mono', monospace);
+    background: var(--chrome-bg);
+    border-top: 1px solid var(--on-ink-12);
+    color: var(--chrome-ink);
+    font-family: var(--font-mono);
     font-size: var(--fs-label);
     letter-spacing: 0.02em;
     overflow: hidden;
@@ -139,7 +139,7 @@
     justify-content: center;
     gap: 4px;
     padding: 0 10px;
-    border-right: 1px solid rgba(250, 246, 238, 0.10);
+    border-right: 1px solid var(--on-ink-08);
     flex-shrink: 0;
     min-width: 84px;
   }
@@ -152,14 +152,14 @@
   }
 
   /* State colours */
-  .conn-live .conn-label     { color: var(--success, #4caf81); }
-  .conn-live .sparkline      { color: var(--success, #4caf81); }
-  .conn-reconnecting .conn-label { color: var(--warn, #e6a817); }
-  .conn-reconnecting .sparkline  { color: var(--warn, #e6a817); }
-  .conn-connecting .conn-label   { color: rgba(237, 228, 212, 0.55); }
-  .conn-connecting .sparkline    { color: rgba(237, 228, 212, 0.25); }
-  .conn-idle .conn-label     { color: rgba(237, 228, 212, 0.40); }
-  .conn-idle .sparkline      { color: rgba(237, 228, 212, 0.20); }
+  .conn-live .conn-label     { color: var(--good-on-dark); }
+  .conn-live .sparkline      { color: var(--good-on-dark); }
+  .conn-reconnecting .conn-label { color: var(--accent-on-dark); }
+  .conn-reconnecting .sparkline  { color: var(--accent-on-dark); }
+  .conn-connecting .conn-label   { color: var(--on-ink-55); }
+  .conn-connecting .sparkline    { color: var(--on-ink-30); }
+  .conn-idle .conn-label     { color: var(--on-ink-45); }
+  .conn-idle .sparkline      { color: var(--on-ink-16); }
 
   /* Pulse when live */
   .conn-live .conn-label {
@@ -200,12 +200,12 @@
   }
 
   /* Tone colours */
-  .tone-fact      { color: var(--accent, #c8a26b); opacity: 1; }
-  .tone-challenge { color: #e05c5c; opacity: 1; }
-  .tone-entity    { color: var(--success, #4caf81); opacity: 1; }
-  .tone-link      { color: rgba(237, 228, 212, 0.65); }
-  .tone-source    { color: rgba(237, 228, 212, 0.85); }
-  .tone-log       { color: rgba(237, 228, 212, 0.45); }
+  .tone-fact      { color: var(--accent-on-dark); opacity: 1; }
+  .tone-challenge { color: var(--accent-on-dark); opacity: 1; }
+  .tone-entity    { color: var(--good-on-dark); opacity: 1; }
+  .tone-link      { color: var(--on-ink-70); }
+  .tone-source    { color: var(--on-ink-80); }
+  .tone-log       { color: var(--on-ink-45); }
 
   /* Live blink on the outer dot when active */
   .ticker.live .pulse-zone { /* outer state already handled by conn-* classes */ }

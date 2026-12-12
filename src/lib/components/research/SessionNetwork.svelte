@@ -117,16 +117,16 @@
   </div>
 
   {#if loading}
-    <p class="note">Analysing the network…</p>
+    <p class="nw-note">Analysing the network…</p>
   {:else if error}
-    <p class="note err">{error}</p>
+    <p class="nw-note is-err">{error}</p>
   {:else if nodes.length === 0}
-    <p class="note">This run produced no entities to draw.</p>
+    <p class="nw-note">This run produced no entities to draw.</p>
   {:else if edges.length === 0}
     <!-- Worth saying out loud rather than drawing a field of loose dots and
          letting the reader wonder what they did wrong. Runs from before the
          relationship-extraction fix genuinely have no edges. -->
-    <p class="note">
+    <p class="nw-note">
       {nodes.length} entities, but no relationships were extracted — so there is no network to draw.
       Only the deepest tier extracts relationships.
     </p>
@@ -137,14 +137,14 @@
         {#each communities as c (c.id)}
           <button
             type="button"
-            class="chip"
+            class="nw-chip"
             class:on={focusCommunities.includes(c.id)}
             onclick={() => toggleCommunity(c.id)}
             title="Bring this cluster forward"
           >{c.label} <b>{c.size}</b></button>
         {/each}
         {#if focusCommunities.length}
-          <button type="button" class="chip clear" onclick={() => (focusCommunities = [])}>Clear</button>
+          <button type="button" class="nw-chip clear" onclick={() => (focusCommunities = [])}>Clear</button>
         {/if}
       </div>
     {/if}
@@ -164,7 +164,7 @@
     </div>
 
     {#if selected}
-      <div class="detail">
+      <div class="nw-detail">
         <div class="detail-hd">
           <span class="ico" aria-hidden="true">{selected.icon}</span>
           <strong>{selected.name}</strong>
@@ -209,18 +209,18 @@
   .expand:hover { border-color: var(--accent); color: var(--accent); }
 
   .clusters { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; margin-bottom: 0.6rem; }
-  .chip { font-family: var(--font-mono); font-size: var(--fs-label-xs); border: 1px solid var(--line-strong); background: transparent; color: var(--text-secondary); padding: 2px 7px; cursor: pointer; }
-  .chip:hover { border-color: var(--accent); color: var(--accent); }
-  .chip.on { border-color: var(--accent); color: var(--accent); background: var(--accent-tint-14); }
-  .chip b { color: var(--text-ghost); font-weight: 500; }
-  .chip.clear { color: var(--text-ghost); }
+  .nw-chip { font-family: var(--font-mono); font-size: var(--fs-label-xs); border: 1px solid var(--line-strong); background: transparent; color: var(--text-secondary); padding: 2px 7px; cursor: pointer; }
+  .nw-chip:hover { border-color: var(--accent); color: var(--accent); }
+  .nw-chip.on { border-color: var(--accent); color: var(--accent); background: var(--accent-tint-14); }
+  .nw-chip b { color: var(--text-ghost); font-weight: 500; }
+  .nw-chip.clear { color: var(--text-ghost); }
 
   /* The graph fills a frame with an explicit height: NetworkGraph is height:100%
      and would collapse to its min-height in an auto-height parent. */
   .graph-frame { height: 440px; border: 1px solid var(--line-hair); transition: height 0.2s ease; }
   .graph-frame.expanded { height: 78vh; }
 
-  .detail { margin-top: 0.6rem; border-top: 1px solid var(--line-hair); padding-top: 0.6rem; }
+  .nw-detail { margin-top: 0.6rem; border-top: 1px solid var(--line-hair); padding-top: 0.6rem; }
   .detail-hd { display: flex; align-items: baseline; gap: 0.5rem; }
   .ico { color: var(--accent); }
   .detail-type { font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-ghost); }
@@ -238,7 +238,7 @@
   .ask-link { display: inline-block; margin-top: 0.6rem; font-family: var(--font-mono); font-size: var(--fs-label); background: none; border: none; color: var(--accent); cursor: pointer; padding: 0; }
   .ask-link:hover { text-decoration: underline; }
 
-  .note { margin: 0; font-family: var(--font-mono); font-size: var(--fs-label); color: var(--text-ghost); font-style: italic; }
-  .note.err { color: var(--error); font-style: normal; }
+  .nw-note { margin: 0; font-family: var(--font-mono); font-size: var(--fs-label); color: var(--text-ghost); font-style: italic; }
+  .nw-note.is-err { color: var(--error); font-style: normal; }
   .hint { margin: 0.5rem 0 0; font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--text-ghost); }
 </style>

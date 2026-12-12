@@ -57,6 +57,8 @@
   <link rel="manifest" href="/capture-manifest.json" />
 </svelte:head>
 
-<div class="min-h-screen bg-gray-950 text-gray-100 flex flex-col">
+<!-- No colour here: the page inside wears the design system's scope (SrScope),
+     which paints the ground and takes the site theme. -->
+<div class="min-h-screen flex flex-col">
   {@render children()}
 </div>

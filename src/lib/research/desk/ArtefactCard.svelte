@@ -173,8 +173,8 @@
 
 <style>
   .ac {
-    --card-surface: #faf6ee;
-    --hairline: rgba(26, 16, 8, 0.18);
+    --card-surface: var(--surface-card);
+    --hairline: var(--line-strong);
 
     display: flex;
     flex-direction: column;
@@ -241,14 +241,14 @@
     letter-spacing: 0.1em;
     padding: 1px 5px;
     border: 1px solid currentColor;
-    border-radius: 2px;
+    border-radius: 0;
   }
 
   /* confidence bar */
   .ac-conf {
     height: 3px;
     width: 100%;
-    background: rgba(26, 16, 8, 0.1);
+    background: var(--divider);
     display: block;
   }
   .ac-conf i { display: block; height: 100%; }
@@ -261,10 +261,10 @@
 
   /* challenge variant — red tab + tint */
   .ac[data-variant='challenge'] {
-    border-color: #b3261e;
+    border-color: var(--error);
   }
   .ac.unfiled[data-variant='challenge'] {
-    border: 1.5px dashed #b3261e;
+    border: 1.5px dashed var(--error);
   }
   .ac-tab {
     align-self: flex-start;
@@ -272,8 +272,8 @@
     font-size: var(--fs-label-xs);
     letter-spacing: 0.14em;
     padding: 1px 6px;
-    background: #b3261e;
-    color: #faf6ee;
+    background: var(--error);
+    color: var(--bg);
   }
 
   /* entity variant — black chip, display-face name */
@@ -284,7 +284,7 @@
     background: var(--text-primary);
     color: var(--bg);
   }
-  .ac[data-variant='entity'] .ac-entity-type { color: rgba(237, 228, 212, 0.6); }
+  .ac[data-variant='entity'] .ac-entity-type { color: var(--on-ink-55); }
   .ac-entity-name {
     font-family: var(--font-display);
     font-size: var(--fs-body);
@@ -293,7 +293,7 @@
   }
   .ac-entity-desc {
     font-size: var(--fs-label);
-    color: rgba(237, 228, 212, 0.7);
+    color: var(--on-ink-70);
     line-height: 1.3;
     overflow: hidden;
     display: -webkit-box;
@@ -368,13 +368,13 @@
     height: 80px;
     background: linear-gradient(
       90deg,
-      rgba(26, 16, 8, 0.06) 25%,
-      rgba(26, 16, 8, 0.12) 50%,
-      rgba(26, 16, 8, 0.06) 75%
+      var(--card-bg) 25%,
+      var(--line) 50%,
+      var(--card-bg) 75%
     );
     background-size: 200% 100%;
     animation: ac-shimmer 1.4s ease infinite;
-    border-radius: 2px;
+    border-radius: 0;
     margin-bottom: 2px;
   }
 
@@ -388,9 +388,9 @@
     width: 100%;
     height: 80px;
     overflow: hidden;
-    border-radius: 2px;
+    border-radius: 0;
     margin-bottom: 2px;
-    background: rgba(26, 16, 8, 0.05);
+    background: var(--surface-sunken);
   }
 
   .ac-thumb img {
@@ -405,7 +405,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background: rgba(26, 16, 8, 0.07);
+    background: var(--card-bg);
     height: 40px;
   }
 

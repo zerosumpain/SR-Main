@@ -132,8 +132,8 @@
   }
 </script>
 
-<section class="nm-sec">
-  <div class="nm-sec-hd"><span class="sr-label-tight">Do something with this</span></div>
+<section class="rail-sec">
+  <p class="field-label">Do something with this</p>
 
   <div class="actions">
 <!-- "Ask jkai about it" now lives in AskJkaiPanel above, which asks a real
@@ -146,21 +146,21 @@
       {#if confirmingCommit}
         <span class="confirm">
           Merges into the knowledge graph everything else reads.
-          <button class="act" type="button" disabled={busy === 'intel'} onclick={commitToGraph}>
+          <button class="btn sm" type="button" disabled={busy === 'intel'} onclick={commitToGraph}>
             {busy === 'intel' ? 'Merging…' : 'Commit'}
           </button>
-          <button class="act" type="button" onclick={() => (confirmingCommit = false)}>Cancel</button>
+          <button class="btn sm" type="button" onclick={() => (confirmingCommit = false)}>Cancel</button>
         </span>
       {:else if graph?.pending}
         <span class="state">Queued for the knowledge graph</span>
       {:else if graph?.committed}
         <span class="state">In the knowledge graph</span>
-        <button class="act" type="button" onclick={() => (confirmingCommit = true)}>Re-commit</button>
+        <button class="btn sm" type="button" onclick={() => (confirmingCommit = true)}>Re-commit</button>
       {:else}
         {#if graph?.lastError}
           <span class="state">The last commit did not land: {graph.lastError}</span>
         {/if}
-        <button class="act" type="button" onclick={() => (confirmingCommit = true)}>
+        <button class="btn sm" type="button" onclick={() => (confirmingCommit = true)}>
           {graph && graph.entities > 0
             ? `Commit ${graph.entities} entities, ${graph.relationships} links`
             : 'Commit to knowledge graph'}
@@ -169,60 +169,51 @@
     {/if}
 
     {#if depth === 'investigation'}
-      <a class="act" href="/research/{sessionId}/desk">Open the desk</a>
+      <a class="btn sm" href="/research/{sessionId}/desk">Open the desk</a>
     {/if}
 
-    <a class="act" href="/api/deepdive/{sessionId}/export/md" download>Markdown</a>
-    <a class="act" href="/api/deepdive/{sessionId}/export/docx" download>Word</a>
+    <a class="btn sm" href="/api/deepdive/{sessionId}/export/md" download>Markdown</a>
+    <a class="btn sm" href="/api/deepdive/{sessionId}/export/docx" download>Word</a>
 
     {#if token}
-      <button class="act" type="button" onclick={copyShare}>Copy share link</button>
-      <button class="act danger" type="button" disabled={busy === 'share'} onclick={unshare}>
+      <button class="btn sm" type="button" onclick={copyShare}>Copy share link</button>
+      <button class="btn sm danger" type="button" disabled={busy === 'share'} onclick={unshare}>
         {busy === 'share' ? 'Revoking…' : 'Revoke link'}
       </button>
     {:else if confirmingShare}
       <span class="confirm">
         {linkLive ? 'A new link replaces the current one, which stops working.' : 'Anyone with the link can read this.'}
-        <button class="act" type="button" disabled={busy === 'share'} onclick={share}>
+        <button class="btn sm" type="button" disabled={busy === 'share'} onclick={share}>
           {busy === 'share' ? 'Creating…' : linkLive ? 'Replace link' : 'Create link'}
         </button>
-        <button class="act" type="button" onclick={() => (confirmingShare = false)}>Cancel</button>
+        <button class="btn sm" type="button" onclick={() => (confirmingShare = false)}>Cancel</button>
       </span>
     {:else if linkLive}
       <span class="state">Shared by link</span>
-      <button class="act" type="button" onclick={() => (confirmingShare = true)}>New link…</button>
-      <button class="act danger" type="button" disabled={busy === 'share'} onclick={unshare}>
+      <button class="btn sm" type="button" onclick={() => (confirmingShare = true)}>New link…</button>
+      <button class="btn sm danger" type="button" disabled={busy === 'share'} onclick={unshare}>
         {busy === 'share' ? 'Revoking…' : 'Revoke link'}
       </button>
     {:else}
-      <button class="act" type="button" onclick={() => (confirmingShare = true)}>Share publicly…</button>
+      <button class="btn sm" type="button" onclick={() => (confirmingShare = true)}>Share publicly…</button>
     {/if}
   </div>
 
   {#if message}<p class="msg">{message}</p>{/if}
-  {#if error}<p class="err">{error}</p>{/if}
+  {#if error}<p class="act-err">{error}</p>{/if}
 </section>
 
 <style>
-  .nm-sec { border: 1px solid var(--line-strong); background: var(--surface-elevated); padding: 0.8rem 0.9rem; margin-bottom: 1rem; }
-  .nm-sec-hd { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 0.6rem; padding-bottom: 0.4rem; border-bottom: 1px solid var(--line-hair); }
-  .sr-label-tight { font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: 0.16em; color: var(--text-muted); }
-
-  .actions { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
-  .act {
-    font-family: var(--font-mono); font-size: var(--fs-label); text-transform: uppercase; letter-spacing: 0.1em;
-    padding: 0.4rem 0.7rem; background: var(--bg); border: 1px solid var(--line-strong);
-    color: var(--text-primary); text-decoration: none; cursor: pointer;
-  }
-  .act:hover { border-color: var(--accent); color: var(--accent); }
-  .act:disabled { opacity: 0.5; cursor: not-allowed; }
-  .act.danger:hover { border-color: var(--error); color: var(--error); }
-  .confirm { display: inline-flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; font-size: 0.85rem; color: var(--text-secondary); }
+  /* A rail block, not a card: the report page it sits on is a Report (D6), so
+     it is a hairline-topped block. Buttons are the system's ghosts (`.btn`). */
+  .rail-sec { border-top: 1px solid var(--line-strong); padding-top: 14px; margin-bottom: 22px; }
+  .actions { gap: 6px; }
+  .confirm { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: var(--fs-label); color: var(--text-secondary); }
   .state {
-    font-family: var(--font-mono); font-size: var(--fs-label); text-transform: uppercase;
-    letter-spacing: 0.1em; color: var(--text-muted); padding: 0.4rem 0;
+    font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase;
+    letter-spacing: var(--tracking-control); color: var(--text-muted); padding: 6px 0;
   }
 
-  .msg { margin: 0.6rem 0 0; font-size: 0.85rem; color: var(--success); }
-  .err { margin: 0.6rem 0 0; font-family: var(--font-mono); font-size: var(--fs-label); color: var(--error); }
+  .msg { margin: 10px 0 0; font-size: var(--fs-label); color: var(--success); }
+  .act-err { margin: 10px 0 0; font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--error); }
 </style>

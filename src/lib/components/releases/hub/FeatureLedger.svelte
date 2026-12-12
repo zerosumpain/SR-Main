@@ -191,7 +191,7 @@
         <input type="search" placeholder="e.g. releases, whoop, #966" bind:value={query} autocomplete="off" />
       </label>
       {#each selected as key (key)}
-        <button type="button" class="chip" onclick={() => (selected = toggle(selected, key))} aria-label="Remove {labelOf.get(key) ?? groups.find((g) => g.key === key)?.label ?? key}">
+        <button type="button" class="chip sm picked" onclick={() => (selected = toggle(selected, key))} aria-label="Remove {labelOf.get(key) ?? groups.find((g) => g.key === key)?.label ?? key}">
           {labelOf.get(key) ?? groups.find((g) => g.key === key)?.label ?? key}<span aria-hidden="true">×</span>
         </button>
       {/each}
@@ -348,9 +348,10 @@
 <style>
   .ledger { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 12px; align-items: start; }
   @media (max-width: 1100px) { .ledger { grid-template-columns: minmax(0, 1fr); } }
-  .panel { border: 1px solid var(--line-strong); padding: 15px 17px; margin: 0; min-width: 0; }
+  /* A figure's frame on a Report: hairline-topped, not a boxed card (D6). */
+  .panel { border-top: 1px solid var(--line-strong); padding: 15px 0 0; margin: 0; min-width: 0; }
   .panel-hd { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 10px; }
-  .panel-name, .panel-meta, .hint, .fs-label, .s-date, .s-proj, .s-basis, .s-cost, .s-of, .s-prs, .dot-readout, .peak, th, td, .chip, .clear, .more {
+  .panel-name, .panel-meta, .hint, .fs-label, .s-date, .s-proj, .s-basis, .s-cost, .s-of, .s-prs, .dot-readout, .peak, th, td, .clear, .more {
     font-family: var(--font-mono); font-size: var(--fs-label-xs); font-variant-numeric: tabular-nums;
   }
   .panel-name { text-transform: uppercase; letter-spacing: 0.15em; font-weight: 500; }
@@ -360,10 +361,10 @@
   .search { flex: 1 1 220px; }
   .search input { width: 100%; box-sizing: border-box; border: 1px solid var(--line-strong); background: transparent; color: var(--text-primary); font: var(--fs-body-sm) var(--font-body); padding: 7px 9px; border-radius: 0; }
   .search input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-  .chip { display: inline-flex; gap: 6px; align-items: center; border: 1px solid var(--accent); background: var(--accent-tint-08); color: var(--text-primary); padding: 5px 8px; border-radius: 100px; cursor: pointer; }
+  /* A picked filter is the system's `.chip.picked`: an ink fill (D4), radius 0. */
   .clear, .more { border: 1px solid var(--line-strong); background: transparent; color: var(--text-muted); padding: 5px 9px; cursor: pointer; }
   .more { margin-top: 10px; }
-  .chip:focus-visible, .clear:focus-visible, .more:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .clear:focus-visible, .more:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .hint { color: var(--text-muted); margin: 6px 0 8px; }
 
   .found-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 8px; margin-bottom: 12px; }
@@ -403,7 +404,7 @@
   thead th { text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-ghost); font-weight: 500; border-bottom-color: var(--line-strong); }
   th.area { font-weight: 600; font-family: var(--font-body); font-size: var(--fs-body-sm); white-space: normal; min-width: 11rem; }
   tr.child th.area { font-weight: 400; color: var(--text-secondary); }
-  tr.picked { background: var(--accent-tint-08); }
+  tr.picked { background: var(--surface-sunken); }
   .indent { padding-left: 18px; }
   .num { text-align: right; }
   .strong { color: var(--text-primary); font-weight: 600; }

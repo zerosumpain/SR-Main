@@ -517,8 +517,8 @@ describe('weeklyCadence', () => {
    const owner = html(ownerData({ items: [base.items[0], drive] }));
    expect(owner).toContain('All repositories');
    expect(owner).toContain('SR-Drive (72)');
-   expect(owner).toMatch(/class="chip repo[ "]/);
-   expect(owner).toMatch(/chip repo[^>]*>SR-Drive</);
+   expect(owner).toMatch(/class="tag repo[ "]/);
+   expect(owner).toMatch(/tag repo[^>]*>SR-Drive</);
    expect(html(publicData())).not.toContain('All repositories');
  });
 

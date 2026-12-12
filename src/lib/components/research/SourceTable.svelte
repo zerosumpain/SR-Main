@@ -165,7 +165,7 @@
   </div>
 
   {#if canSave && (saveNote || saveError || driveFolder)}
-    <p class="drive-line" class:err={!!saveError}>
+    <p class="drive-line" class:is-err={!!saveError}>
       {#if saveError}
         {saveError}
       {:else if saveNote}
@@ -180,7 +180,7 @@
   {/if}
 
   {#if filtered.length === 0}
-    <p class="note">No sources.</p>
+    <p class="src-note">No sources.</p>
   {:else}
     {#if key.length}
       <div class="band-hd">
@@ -279,7 +279,7 @@
   .clear.keep { border-color: var(--accent); color: var(--accent); margin-left: auto; }
 
   .drive-line { margin: 0 0 0.6rem; font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--text-muted); line-height: 1.5; }
-  .drive-line.err { color: var(--error); }
+  .drive-line.is-err { color: var(--error); }
   .drive-line a { color: var(--accent); }
   .drive-line code { font-family: var(--font-code); color: var(--text-secondary); }
 
@@ -328,13 +328,13 @@
   /* Magnitude column: one hue, and the number is always present so the bar is
      never the only thing carrying the value. */
   .contrib { position: relative; display: flex; align-items: center; justify-content: flex-end; gap: 4px; min-height: 18px; }
-  .bar { position: absolute; left: 0; right: auto; height: 8px; background: var(--accent); opacity: 0.72; border-radius: 2px; }
+  .bar { position: absolute; left: 0; right: auto; height: 8px; background: var(--accent); opacity: 0.72; border-radius: 0; }
   .n { font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--text-secondary); position: relative; }
   .n.none { color: var(--text-ghost); }
 
   .more { margin-top: 0.6rem; font-family: var(--font-mono); font-size: var(--fs-label); background: none; border: none; color: var(--accent); cursor: pointer; padding: 0; }
   .more:hover { text-decoration: underline; }
-  .note { margin: 0; font-family: var(--font-mono); font-size: var(--fs-label); color: var(--text-ghost); font-style: italic; }
+  .src-note { margin: 0; font-family: var(--font-mono); font-size: var(--fs-label); color: var(--text-ghost); font-style: italic; }
 
   @media (max-width: 620px) {
     .src { grid-template-columns: 1fr 52px; }
