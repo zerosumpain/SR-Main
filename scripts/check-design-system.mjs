@@ -55,7 +55,7 @@ const CATS = ['colour', 'radius', 'font', 'shadow', 'measure', 'grid'];
 const ALLOWED_GRID = /^(?:none|inherit|subgrid|1fr|minmax\(0,\s*1fr\)|100%|auto|var\(--[\w-]+\))$/;
 const REPORT = join(ROOT, 'src/lib/design/system-report.json');
 /** Frames that put the page on <Layout> for it. */
-const LAYOUT_FRAMES = ['HomeFrame', 'LegalPage', 'WelcomeFrame', 'DaydreamShell', 'DevelopmentWorkspace'];
+const LAYOUT_FRAMES = ['HomeFrame', 'LegalPage', 'WelcomeFrame', 'DaydreamShell', 'DevelopmentWorkspace', 'ReleasesHub'];
 const ALLOWED_SHADOW = /^(?:none|inherit|var\(--(?:glow-live|accent-glow(?:-lg)?|elev-frame|elev-pop)\))$/;
 
 function walk(dir, out = []) {

@@ -46,15 +46,22 @@
 </svelte:head>
 
 <PageFrame type="report" path="/blog" footer={['strangeramblings.com/blog · journal', 'Most recent first', 'Written by hand']}>
+  <!-- The cover waits on the same promise as the body, so it can be the
+       layout's head: the deck shows blanks until the posts arrive. -->
+  {#snippet head()}
+    {#await data.posts}
+      <CoverBand {...COVER} deck={deck(null)} />
+    {:then posts}
+      <CoverBand {...COVER} deck={deck(posts)} />
+    {/await}
+  {/snippet}
   {#await data.posts}
-    <CoverBand {...COVER} deck={deck(null)} />
     <section class="band" aria-busy="true">
       <div class="inner">
         <div class="empty"><p class="kicker">Loading</p><p>Fetching the run of posts.</p></div>
       </div>
     </section>
   {:then posts}
-    <CoverBand {...COVER} deck={deck(posts)} />
 
     {#if posts.length === 0}
       <section class="band">

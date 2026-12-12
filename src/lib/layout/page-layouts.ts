@@ -107,6 +107,20 @@ export const PAGE_LAYOUTS: Record<string, LayoutChoice> = {
   '/follow/[token]': { layout: 'stream' },
   '/design/layouts': { layout: 'stream' },
 
+  // ——— Pages with their own opener (batch B6). The landing's hero and the
+  //     blog's cover are head now; the post and its preview are one integrated
+  //     sheet (its own contents and references), so reader would mean
+  //     splitting PostSheet into regions: a redesign, not a migration.
+  //     /releases is shaped for ledger (masthead → head, filters → tools) but
+  //     cannot render locally (the dev database lacks releases.repo): try
+  //     https://strangeramblings.com/releases?layout=ledger before choosing it.
+  '/': { layout: 'stream' },
+  '/blog': { layout: 'stream' },
+  '/blog/[slug]': { layout: 'stream' },
+  '/blog/preview/[token]': { layout: 'stream' },
+  '/research/[id]': { layout: 'stream' },
+  '/releases': { layout: 'stream' },
+
   // ——— jkai (batches B4, B5): stream on purpose, for now. Each surface pads
   //     itself (.source-surface, .wrap, the notebook) or wraps its rooms in one
   //     DsVocab box, so a gridded layout would pad twice or see one child. The

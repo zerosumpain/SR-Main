@@ -344,6 +344,7 @@
     `${status} · ${fmtMs(durationMs)}`,
   ]}
 >
+  {#snippet head()}
   <div class="rp-cover">
     <CoverBand
       long
@@ -358,6 +359,7 @@
       </div>
     </CoverBand>
   </div>
+  {/snippet}
 
       <section class="band run-section" aria-labelledby="run-title">
         <div class="inner">

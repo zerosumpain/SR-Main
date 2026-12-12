@@ -11,6 +11,7 @@
 </svelte:head>
 
 <script lang="ts">
+  import Layout from '$lib/components/sr/Layout.svelte';
   import { getContext, onMount } from 'svelte';
   import AccountSyncBanner from '$lib/components/landing/AccountSyncBanner.svelte';
   import HeroViews from '$lib/components/landing/HeroViews.svelte';
@@ -142,6 +143,10 @@
 
 <PageHeader title="strange ramblings" titleHref="/" />
 
+<!-- The banner and the hero are the layout's head; the showcase below is main.
+     The rambler stays outside: it walks over the whole page. -->
+<Layout>
+{#snippet head()}
 <!-- Owner-only: an account that has stopped syncing, and work sitting mergeable
      on GitHub. Both null for every visitor, in which case the component renders
      nothing at all. -->
@@ -171,6 +176,7 @@
       : null}
   />
 </section>
+{/snippet}
 
 <!-- Everything below the hero follows its view: the showcase is told in the
      same style (each view's own chunk, swapped with the hero), and the
@@ -219,6 +225,7 @@
     </nav>
   </footer>
 </div>
+</Layout>
 
 <Rambler day={data.day} facts={ramblerFacts} valleyVersion={data.showcase.wildmind?.mapVersion ?? null} />
 

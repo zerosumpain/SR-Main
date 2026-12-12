@@ -1,6 +1,6 @@
 {
  "$comment": "Written by scripts/check-design-system.mjs --update / --report. Read by /admin/estate/design-system.",
- "generatedAt": "2026-12-12T21:50:37.984Z",
+ "generatedAt": "2026-12-12T21:57:31.867Z",
  "total": 1388,
  "byCategory": {
   "colour": 799,
@@ -1634,8 +1634,11 @@
    "route": "/",
    "file": "src/routes/+page.svelte",
    "frame": null,
-   "onLayout": false,
-   "layout": null,
+   "onLayout": true,
+   "layout": {
+    "layout": "stream",
+    "sections": null
+   },
    "grid": 0,
    "offSystem": 9
   },
@@ -2120,8 +2123,11 @@
    "route": "/blog",
    "file": "src/routes/blog/+page.svelte",
    "frame": "PageFrame",
-   "onLayout": false,
-   "layout": null,
+   "onLayout": true,
+   "layout": {
+    "layout": "stream",
+    "sections": null
+   },
    "grid": 1,
    "offSystem": 1
   },
@@ -2129,8 +2135,11 @@
    "route": "/blog/[slug]",
    "file": "src/routes/blog/[slug]/+page.svelte",
    "frame": "PageFrame",
-   "onLayout": false,
-   "layout": null,
+   "onLayout": true,
+   "layout": {
+    "layout": "stream",
+    "sections": null
+   },
    "grid": 0,
    "offSystem": 0
   },
@@ -2138,8 +2147,11 @@
    "route": "/blog/preview/[token]",
    "file": "src/routes/blog/preview/[token]/+page.svelte",
    "frame": "PageFrame",
-   "onLayout": false,
-   "layout": null,
+   "onLayout": true,
+   "layout": {
+    "layout": "stream",
+    "sections": null
+   },
    "grid": 0,
    "offSystem": 0
   },
@@ -2875,9 +2887,12 @@
   {
    "route": "/releases",
    "file": "src/routes/releases/+page.svelte",
-   "frame": null,
-   "onLayout": false,
-   "layout": null,
+   "frame": "ReleasesHub",
+   "onLayout": true,
+   "layout": {
+    "layout": "stream",
+    "sections": null
+   },
    "grid": 0,
    "offSystem": 0
   },
@@ -2909,8 +2924,11 @@
    "route": "/research/[id]",
    "file": "src/routes/research/[id]/+page.svelte",
    "frame": "PageFrame",
-   "onLayout": false,
-   "layout": null,
+   "onLayout": true,
+   "layout": {
+    "layout": "stream",
+    "sections": null
+   },
    "grid": 1,
    "offSystem": 1
   },
