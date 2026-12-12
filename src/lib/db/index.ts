@@ -8,6 +8,17 @@ const pool = new Pool({
   max: 5,
 });
 
+// An IDLE client the server drops (a Postgres restart, a minor-version
+// upgrade, a failover) is reported as an 'error' event on the pool, and an
+// EventEmitter with no 'error' listener throws it as an uncaught exception.
+// On 2026-12-12 a 7-second app-db recreate crashed both the web and the worker
+// this way; systemd restarted them 11s later. The pool already discards the
+// dead client and the next query opens a fresh one, so logging is all this
+// needs to do.
+pool.on('error', (err) => {
+  console.warn('[db] idle client dropped by the server:', err.message);
+});
+
 export const db = drizzle(pool, { schema });
 
 /**
