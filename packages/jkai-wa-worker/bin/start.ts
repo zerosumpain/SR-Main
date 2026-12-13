@@ -6,7 +6,7 @@
  * restarting it drops the socket. So it gets its own process, like the builder
  * and the Codex bridge.
  *
- * It serves a small HTTP contract — /health, /qr, /send, /typing, /send-media —
+ * It serves a small HTTP contract — /health, /qr, /send, /typing, /send-media, /unpair —
  * so the site delegates to it by pointing `WHATSAPP_BRIDGE_URL` at it and
  * changing nothing else.
  *
@@ -36,6 +36,7 @@ type Service = {
   sendMessage(to: string, text: string): Promise<{ sent: boolean; messageId?: string; error?: string }>;
   sendAttachment?(to: string, att: unknown, caption?: string): Promise<{ sent: boolean; messageId?: string; error?: string }>;
   sendTyping?(to: string): Promise<void>;
+  unpair(): Promise<{ loggedOut: boolean; archived: string | null }>;
 };
 
 async function main(): Promise<void> {
@@ -86,7 +87,11 @@ async function main(): Promise<void> {
       }
       if (req.method === 'GET' && path === '/qr') {
         const s = wa.getState();
-        return json(res, 200, { status: s.status, qr: s.qrCode ?? null });
+        return json(res, 200, { status: s.status, qr: s.qrCode ?? null, connectedNumber: s.connectedNumber ?? null });
+      }
+      if (req.method === 'POST' && path === '/unpair') {
+        // Log out of whichever account this is paired to and offer a new QR.
+        return json(res, 200, await wa.unpair());
       }
       if (req.method === 'POST' && path === '/send') {
         const b = await readBody(req);
@@ -138,7 +143,7 @@ async function main(): Promise<void> {
   server.listen(PORT, HOST, () => {
     console.log(`[wa-worker] listening on ${HOST}:${PORT} (role=${process.env.JKAI_SERVICE_ROLE})`);
     if (!process.env.WA_WORKER_TOKEN) {
-      console.warn('[wa-worker] WA_WORKER_TOKEN is not set — /send, /send-media, /qr and /typing are open to any local process');
+      console.warn('[wa-worker] WA_WORKER_TOKEN is not set — /send, /send-media, /qr, /typing and /unpair are open to any local process');
     }
   });
 }

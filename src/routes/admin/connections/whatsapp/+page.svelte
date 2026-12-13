@@ -34,6 +34,28 @@
     return QRCode.toString(text, { type: 'svg', margin: 1, width: 300 });
   }
 
+  let unpairing = $state(false);
+  let unpairMsg = $state('');
+
+  async function unpair(): Promise<void> {
+    const who = wa.connectedNumber ? `+${wa.connectedNumber}` : 'the current WhatsApp account';
+    if (!confirm(`Unlink the site from ${who}? WhatsApp sends stop until a phone scans the new QR.`)) return;
+    unpairing = true;
+    unpairMsg = '';
+    try {
+      const res = await fetch('/api/admin/whatsapp/unpair', { method: 'POST' });
+      const body = (await res.json().catch(() => ({}))) as { loggedOut?: boolean; error?: string };
+      if (!res.ok) unpairMsg = `Unpair failed: ${body.error ?? res.status}`;
+      else
+        unpairMsg = body.loggedOut
+          ? 'Unlinked — the device is gone from that phone. Scan the new QR with the right one.'
+          : 'Session dropped. It was not connected, so also remove "strange-rambling" from the old phone\'s Linked devices.';
+      await poll();
+    } finally {
+      unpairing = false;
+    }
+  }
+
   onMount(() => {
     poll();
     // A WhatsApp pairing code rotates roughly every 20 seconds.
@@ -73,10 +95,20 @@
         The code rotates every few seconds; this page keeps up.
       </p>
     {:else if wa.status === 'connected'}
-      <p class="how">Paired — nothing to scan.</p>
+      <p class="how">Paired{wa.connectedNumber ? ` to +${wa.connectedNumber}` : ''} — nothing to scan.</p>
     {:else}
       <p class="how muted">Waiting for a pairing code…</p>
     {/if}
+
+    {#if wa.status !== 'unreachable' && wa.status !== 'loading'}
+      <div class="actions">
+        <button class="nm-link-btn danger" onclick={unpair} disabled={unpairing}>
+          {unpairing ? 'Unpairing…' : wa.status === 'connected' ? 'Unpair & re-pair' : 'Reset pairing'}
+        </button>
+        <span class="muted">Unlinks the site from its WhatsApp account and shows a fresh QR — use it if the wrong number is paired.</span>
+      </div>
+    {/if}
+    {#if unpairMsg}<p class="note">{unpairMsg}</p>{/if}
   </section>
 </PageWrap>
 
@@ -90,5 +122,6 @@
      cream in both themes. */
   .qr { background: var(--chrome-ink); padding: 1rem; width: max-content; max-width: 100%; border: 1px solid var(--line); margin-top: 1rem; }
   .qr :global(svg) { display: block; max-width: 100%; height: auto; }
+  .actions { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-top: 1.25rem; font-size: var(--fs-body-sm); }
   .how { font-size: var(--fs-body-sm); line-height: 1.6; margin: 1rem 0 0; color: var(--text-secondary); }
 </style>
