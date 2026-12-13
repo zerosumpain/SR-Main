@@ -221,7 +221,7 @@ export const LAYOUTS: Record<LayoutName, LayoutDef> = {
     stackBelow: 900,
     bleed: false,
     flow: 'column',
-    tokens: { '--layout-tile-min': '168px', '--tile-gap': '6px', '--layout-aside': '320px', '--layout-rail': '220px' },
+    tokens: { '--layout-tile-min': 'var(--layout-picture-min)', '--tile-gap': '6px', '--layout-aside': '320px', '--layout-rail': '220px' },
   },
   magazine: {
     intent: 'A front page: one lead story large, two beside it, the rest in thirds. For collections where one item matters most.',

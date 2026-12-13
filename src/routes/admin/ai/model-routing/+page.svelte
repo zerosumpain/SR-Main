@@ -379,7 +379,7 @@
   .mr-toggle[data-on='true'] { background: var(--text-primary); border-color: var(--text-primary); }
   .mr-toggle[data-on='true']::after { transform: translateX(18px); background: var(--bg); }
 
-  .picks { display: grid; --layout-tile-min: 220px; gap: 12px; }
+  .picks { display: grid; --layout-tile-min: var(--layout-figure-min); gap: 12px; }
   .pick-card { border: 1px solid var(--card-border); border-radius: 0; padding: 12px 14px; background: var(--card-bg); }
   .pick-card.is-pinned { border-color: color-mix(in srgb, var(--accent) 50%, var(--card-border)); }
   .pick-pin {

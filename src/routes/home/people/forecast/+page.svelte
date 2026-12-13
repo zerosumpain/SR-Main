@@ -182,7 +182,7 @@
   }
   .facts {
     display: grid;
-    --layout-tile-min: 150px;
+    --layout-tile-min: var(--layout-figure-min);
     gap: 12px 18px;
     margin: 0;
   }

@@ -360,7 +360,8 @@
 
 :is(.sr-page, .sr-portal) .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  /* Cards: the studio's card size (was a fixed 300px). */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--layout-card-min)), 1fr));
   gap: var(--tile-gap);
 }
 /* The workbench's 12-column card grid (/health/analytics). */

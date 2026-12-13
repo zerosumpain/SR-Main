@@ -242,7 +242,7 @@
   }
   .stats {
     display: grid;
-    --layout-tile-min: 130px;
+    --layout-tile-min: var(--layout-figure-min);
     gap: 12px;
     margin: 0 0 14px;
   }

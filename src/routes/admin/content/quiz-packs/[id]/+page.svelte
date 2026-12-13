@@ -239,7 +239,7 @@
   .qe-danger { color: var(--error); }
   .qe-inline { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; margin: 0.75rem 0; }
   .qe-upload { flex-direction: row; align-items: center; gap: 0.75rem; }
-  .qe-photos { list-style: none; padding: 0; margin: 0.75rem 0 0; display: grid; --layout-tile-min: 15rem; gap: 1rem; }
+  .qe-photos { list-style: none; padding: 0; margin: 0.75rem 0 0; display: grid; --layout-tile-min: var(--layout-card-min); gap: 1rem; }
   .qe-photos li { display: grid; gap: 0.4rem; }
   .qe-photos img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 0; background: var(--surface-elevated); }
   .qe-caption { display: flex; gap: 0.4rem; }

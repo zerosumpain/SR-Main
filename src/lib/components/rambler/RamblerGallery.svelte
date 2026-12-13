@@ -127,7 +127,7 @@
     margin: 0;
     padding: 0;
     display: grid;
-    --layout-tile-min: 9.5rem;
+    --layout-tile-min: var(--layout-picture-min);
     /* Each tile draws its own right and bottom rule; a 1px-gap hairline grid
        over auto-fill paints the unfilled tracks of the last row as a block. */
     border-top: 1px solid var(--line-hair);

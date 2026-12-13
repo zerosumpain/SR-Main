@@ -18,7 +18,7 @@
   .ks {
     margin: 0;
     display: grid;
-    --layout-tile-min: 170px;
+    --layout-tile-min: var(--layout-figure-min);
     border-bottom: 1px solid var(--line-strong);
     background: var(--bg);
     gap: 0;

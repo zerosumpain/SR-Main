@@ -58,7 +58,7 @@
    .sr-grid's own whatever order the sheets load in. */
 .stat-grid {
   display: grid;
-  --layout-tile-min: 160px;
+  --layout-tile-min: var(--layout-figure-min);
   margin-bottom: 1.25rem;
 }
 .stat-grid.sr-grid {

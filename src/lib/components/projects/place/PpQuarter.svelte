@@ -147,7 +147,7 @@
   }
   .pq-plots {
     display: grid;
-    --layout-tile-min: 272px;
+    --layout-tile-min: var(--layout-card-min);
     gap: 20px;
     margin: 0;
     padding: 0;

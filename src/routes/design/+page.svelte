@@ -280,7 +280,7 @@
 <style>
   .swatches {
     display: grid;
-    --layout-tile-min: 220px;
+    --layout-tile-min: var(--layout-figure-min);
     gap: var(--tile-gap);
   }
   .swatch {

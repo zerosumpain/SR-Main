@@ -246,7 +246,7 @@
 
   .is-styles {
     display: grid;
-    --layout-tile-min: 12rem;
+    --layout-tile-min: var(--layout-figure-min);
     gap: 0.4rem;
   }
 
@@ -376,7 +376,7 @@
 
   .is-results {
     display: grid;
-    --layout-tile-min: 16rem;
+    --layout-tile-min: var(--layout-card-min);
     gap: 0.85rem;
     margin-top: 1rem;
   }

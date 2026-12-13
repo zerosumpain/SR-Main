@@ -169,7 +169,7 @@
 
   .b-grid {
     display: grid;
-    --layout-tile-min: 320px;
+    --layout-tile-min: var(--layout-card-min);
     gap: 12px;
   }
   /* A figure's frame on a Report: hairline-topped, not a boxed card (D6). */

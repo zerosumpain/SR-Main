@@ -140,7 +140,7 @@
   .g-head { margin-bottom: clamp(28px, 4vw, 48px); }
   .g-title { font-size: clamp(34px, 4.8vw, 72px); margin-bottom: 18px; }
   .g-title :global(.ctr) { color: var(--tone-text); }
-  .games { list-style: none; margin: 0; padding: 0; display: grid; --layout-tile-min: 170px; gap: 12px; }
+  .games { list-style: none; margin: 0; padding: 0; display: grid; --layout-tile-min: var(--layout-figure-min); gap: 12px; }
   .games li { display: flex; flex-direction: column; gap: 14px; padding: 18px; border: 1px solid var(--rule); background: var(--lift);
     transition: transform 0.4s var(--er-ease), border-color 0.3s; }
   .games li:hover { transform: rotate(var(--r)) translateY(-4px); border-color: var(--tone-text); }

@@ -58,9 +58,13 @@ describe('design studio settings', () => {
   });
 
   it('marks draft layout tokens to beat the inline ones', () => {
-    expect(layoutTokensCss(normaliseStudio({ layoutTokens: { gallery: { '--layout-tile-min': '120px' } } }))).toBe(
-      ".sr-layout[data-layout='gallery'] { --layout-tile-min: 120px !important; }",
+    expect(layoutTokensCss(normaliseStudio({ layoutTokens: { gallery: { '--layout-picture-min': '120px' } } }))).toBe(
+      ".sr-layout[data-layout='gallery'] { --layout-picture-min: 120px !important; }",
     );
+  });
+
+  it('reads a tile size saved before the section types as the cards size', () => {
+    expect(normaliseStudio({ tokens: { '--layout-tile-min': '300px' } }).tokens).toEqual({ '--layout-card-min': '300px' });
   });
 
   it('matches grid kinds, with * for every variant', () => {

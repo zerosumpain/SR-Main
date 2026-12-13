@@ -37,7 +37,7 @@
 </ol>
 
 <style>
-  .steps { list-style: none; margin: 0; padding: 0; display: grid; --layout-tile-min: 118px; }
+  .steps { list-style: none; margin: 0; padding: 0; display: grid; --layout-tile-min: var(--layout-chip-min); }
   .step { position: relative; min-width: 0; }
   .railed .step::before { content: ''; position: absolute; top: 19px; left: 0; right: 0; height: 2px; background: var(--rule); }
   .railed .step:first-child::before { left: 50%; }

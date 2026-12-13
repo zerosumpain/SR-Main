@@ -154,7 +154,7 @@
     font-size: var(--fs-label); color: var(--fg-3); }
   .rounds span.def { background: var(--tone); border-color: var(--tone); color: var(--bg); }
   .r-key { margin: 14px 0 30px; font-size: var(--fs-body-sm); color: var(--fg-2); }
-  .stats { display: grid; --layout-tile-min: 170px; gap: 18px 24px; }
+  .stats { display: grid; --layout-tile-min: var(--layout-figure-min); gap: 18px 24px; }
   .stats.two { --cols: 2; --cols-phone: 2; margin-bottom: 22px; }
   .split { display: grid; gap: clamp(24px, 4vw, 64px); }
   .split.top { align-items: start; }

@@ -172,3 +172,23 @@ colours and CSS lengths), and `<Layout>` reads the page layouts and layout token
 here does not touch the code. To make one permanent, move it into the tokens or the registry.
 
 The phone breakpoint (760px) is a media query and cannot be a token.
+
+
+## Section types
+
+What a grid of tiles holds sets how narrow a tile may get. Each kind has its own token,
+and the design studio has a slider for each:
+
+| Type | Token | Default | Holds |
+|---|---|---|---|
+| Cards | `--layout-card-min` | 280px | projects, posts, trips, panels (`.sr-grid` tiles and `.grid` by default) |
+| Figures | `--layout-figure-min` | 160px | stat tiles, short facts |
+| Small tiles | `--layout-chip-min` | 150px | tags, keys, steps |
+| Pictures | `--layout-picture-min` | 168px | galleries, image grids, the `media` kind |
+| Label column | `--layout-label` | 180px | a label beside its text (`labelled` kind) |
+| Three panes | `--layout-trio-start` / `--layout-trio-end` | 220 / 300px | list, main, side (`trio` kind) |
+
+A tile grid picks its type with `--layout-tile-min: var(--layout-figure-min)` (never a
+pixel value: a literal size escapes the studio). `--layout-tile-min` itself defaults to
+the cards token. A grid written by hand can use the tokens directly:
+`repeat(auto-fit, minmax(min(100%, var(--layout-card-min)), 1fr))`.

@@ -367,7 +367,7 @@
   .clear:focus-visible, .more:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .hint { color: var(--text-muted); margin: 6px 0 8px; }
 
-  .found-stats { display: grid; --layout-tile-min: 100px; gap: 8px; margin-bottom: 12px; }
+  .found-stats { display: grid; --layout-tile-min: var(--layout-figure-min); gap: 8px; margin-bottom: 12px; }
   .found-stats div { display: flex; flex-direction: column; gap: 3px; border-top: 1px solid var(--line-hair); padding-top: 6px; }
   .fs-label { text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-muted); }
   .fs-value { font-weight: 800; font-size: 1.35rem; font-variant-numeric: tabular-nums; }

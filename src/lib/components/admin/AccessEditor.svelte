@@ -160,7 +160,7 @@
   }
   .roles {
     display: grid;
-    --layout-tile-min: 12rem;
+    --layout-tile-min: var(--layout-figure-min);
     gap: 0.5rem;
   }
   .role {

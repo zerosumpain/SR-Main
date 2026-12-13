@@ -173,7 +173,7 @@
   .hs-grid {
     display: grid;
     gap: 0.75rem;
-    --layout-tile-min: 300px;
+    --layout-tile-min: var(--layout-card-min);
   }
 
   .hs-card {

@@ -316,7 +316,7 @@
   }
   .pp-post {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 196px), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--layout-figure-min)), 1fr));
     gap: 10px 12px;
     margin: 0;
     padding: 0;
@@ -412,7 +412,7 @@
       margin: 0 0 12px;
     }
     .pp-key {
-      --layout-tile-min: 150px;
+      --layout-tile-min: var(--layout-chip-min);
       gap: 4px 12px;
       margin-top: 20px;
       padding: 0;

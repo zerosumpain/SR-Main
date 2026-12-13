@@ -72,7 +72,7 @@
 </Layout>
 
 <style>
-  .stats { display: grid; --layout-tile-min: 170px; gap: 18px 24px; }
+  .stats { display: grid; --layout-tile-min: var(--layout-figure-min); gap: 18px 24px; }
   .graph { margin-top: clamp(40px, 5vw, 72px); }
   .split { display: grid; gap: clamp(24px, 4vw, 64px); align-items: start; }
   .reading { margin: 0 0 18px; font-size: var(--fs-label); color: var(--fg-3); }

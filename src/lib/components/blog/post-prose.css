@@ -521,7 +521,7 @@
 .pp-prose > figure.gallery {
   display: grid;
   /* Two across on a phone rather than a stack of full-width pictures. */
-  grid-template-columns: repeat(auto-fit, minmax(min(8rem, 100%), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(var(--layout-picture-min), 100%), 1fr));
   gap: 10px;
 }
 .pp-prose > figure.gallery img {

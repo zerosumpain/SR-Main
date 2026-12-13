@@ -86,7 +86,7 @@
   h2 { font-family: var(--font-display); font-size: var(--fs-body-lg); }
   p { font-size: var(--fs-body); line-height: 1.6; }
   .asset-info { color: var(--text-muted); font-size: var(--fs-label); margin-block: 8px; }
-  .fields { display: grid; --layout-tile-min: 200px; gap: 16px; margin-block: 20px; }
+  .fields { display: grid; --layout-tile-min: var(--layout-figure-min); gap: 16px; margin-block: 20px; }
   .nm-field { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
   .checks, .actions { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
   .checks { margin-top: 16px; }

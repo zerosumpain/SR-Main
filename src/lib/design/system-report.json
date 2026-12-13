@@ -1,14 +1,14 @@
 {
  "$comment": "Written by scripts/check-design-system.mjs --update / --report. Read by /admin/estate/design-system.",
- "generatedAt": "2026-12-13T08:20:48.026Z",
- "total": 181,
+ "generatedAt": "2026-12-13T10:56:24.694Z",
+ "total": 171,
  "byCategory": {
   "colour": 119,
   "radius": 0,
   "font": 0,
   "shadow": 10,
   "measure": 14,
-  "grid": 38
+  "grid": 28
  },
  "byArea": {
   "lib/components:JkaiMenu.svelte": {
@@ -31,22 +31,21 @@
    "colour": 8
   },
   "lib/components:blog": {
-   "total": 16,
+   "total": 15,
    "colour": 10,
-   "shadow": 5,
-   "grid": 1
+   "shadow": 5
   },
   "lib/components:builds": {
-   "total": 3,
-   "grid": 3
+   "total": 2,
+   "grid": 2
   },
   "lib/components:home": {
    "total": 4,
    "grid": 4
   },
   "lib/components:jkai": {
-   "total": 4,
-   "grid": 4
+   "total": 3,
+   "grid": 3
   },
   "lib/components:landing": {
    "total": 25,
@@ -56,16 +55,16 @@
    "measure": 9
   },
   "lib/components:projects": {
-   "total": 5,
-   "grid": 5
+   "total": 4,
+   "grid": 4
   },
   "lib/components:releases": {
    "total": 1,
    "measure": 1
   },
   "lib/components:trips": {
-   "total": 2,
-   "grid": 2
+   "total": 1,
+   "grid": 1
   },
   "lib/components:tv": {
    "total": 30,
@@ -88,26 +87,14 @@
    "total": 1,
    "grid": 1
   },
-  "routes:jkai/activity": {
-   "total": 1,
-   "grid": 1
-  },
-  "routes:jkai/codegraph": {
-   "total": 1,
-   "grid": 1
-  },
   "routes:jkai/run": {
    "total": 1,
    "colour": 1
   },
-  "routes:news/[source]": {
-   "total": 2,
-   "grid": 2
-  },
   "routes:projects/engine-room": {
-   "total": 8,
+   "total": 7,
    "measure": 4,
-   "grid": 4
+   "grid": 3
   }
  },
  "files": [
@@ -147,10 +134,9 @@
   },
   {
    "file": "src/lib/components/blog/post-prose.css",
-   "total": 8,
+   "total": 7,
    "colour": 2,
-   "shadow": 5,
-   "grid": 1
+   "shadow": 5
   },
   {
    "file": "src/routes/+page.svelte",
@@ -184,11 +170,6 @@
    "grid": 2
   },
   {
-   "file": "src/lib/components/jkai/daydream/BriefingFactors.svelte",
-   "total": 2,
-   "grid": 2
-  },
-  {
    "file": "src/lib/components/landing/HeroNotes.svelte",
    "total": 2,
    "grid": 2
@@ -205,28 +186,18 @@
    "grid": 2
   },
   {
-   "file": "src/lib/components/projects/place/PlaceProjects.svelte",
-   "total": 2,
-   "grid": 2
-  },
-  {
-   "file": "src/routes/news/[source]/[id]/+page.svelte",
-   "total": 2,
-   "grid": 2
-  },
-  {
    "file": "src/routes/projects/engine-room/+page.svelte",
    "total": 2,
    "measure": 1,
    "grid": 1
   },
   {
-   "file": "src/lib/components/builds/backlog/EpicDrill.svelte",
+   "file": "src/lib/components/home/people/ComingUp.svelte",
    "total": 1,
    "grid": 1
   },
   {
-   "file": "src/lib/components/home/people/ComingUp.svelte",
+   "file": "src/lib/components/jkai/daydream/BriefingFactors.svelte",
    "total": 1,
    "grid": 1
   },
@@ -301,6 +272,11 @@
    "grid": 1
   },
   {
+   "file": "src/lib/components/projects/place/PlaceProjects.svelte",
+   "total": 1,
+   "grid": 1
+  },
+  {
    "file": "src/lib/components/projects/sentence/SpBand.svelte",
    "total": 1,
    "grid": 1
@@ -316,11 +292,6 @@
    "grid": 1
   },
   {
-   "file": "src/lib/components/trips/decisions/ProposalGroup.svelte",
-   "total": 1,
-   "grid": 1
-  },
-  {
    "file": "src/routes/admin/ai/datastore/[slug]/+page.svelte",
    "total": 1,
    "grid": 1
@@ -331,27 +302,12 @@
    "grid": 1
   },
   {
-   "file": "src/routes/jkai/activity/[id]/+page.svelte",
-   "total": 1,
-   "grid": 1
-  },
-  {
-   "file": "src/routes/jkai/codegraph/+page.svelte",
-   "total": 1,
-   "grid": 1
-  },
-  {
    "file": "src/routes/jkai/run/+page@.svelte",
    "total": 1,
    "colour": 1
   },
   {
    "file": "src/routes/projects/engine-room/app/api/+page.svelte",
-   "total": 1,
-   "grid": 1
-  },
-  {
-   "file": "src/routes/projects/engine-room/app/privacy/+page.svelte",
    "total": 1,
    "grid": 1
   },
@@ -390,7 +346,8 @@
     "split/even": 2,
     "cols": 3,
     "split": 2,
-    "tiles": 1
+    "tiles": 1,
+    "chips": 1
    },
    "grid": 0,
    "offSystem": 7
@@ -405,7 +362,9 @@
     "sections": null
    },
    "grids": {
+    "figures": 1,
     "tiles": 8,
+    "cards": 3,
     "cols": 2
    },
    "grid": 0,
@@ -421,6 +380,7 @@
     "sections": null
    },
    "grids": {
+    "figures": 2,
     "cols": 2,
     "tiles": 1
    },
@@ -437,6 +397,7 @@
     "sections": "side"
    },
    "grids": {
+    "figures": 2,
     "cols": 3,
     "tiles": 1
    },
@@ -452,7 +413,9 @@
     "layout": "column",
     "sections": "side"
    },
-   "grids": {},
+   "grids": {
+    "figures": 1
+   },
    "grid": 0,
    "offSystem": 0
   },
@@ -466,6 +429,7 @@
     "sections": "side"
    },
    "grids": {
+    "figures": 2,
     "tiles": 1
    },
    "grid": 0,
@@ -481,7 +445,9 @@
     "sections": null
    },
    "grids": {
-    "tiles": 2
+    "figures": 2,
+    "tiles": 2,
+    "cards": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -495,7 +461,9 @@
     "layout": "column",
     "sections": null
    },
-   "grids": {},
+   "grids": {
+    "figures": 1
+   },
    "grid": 0,
    "offSystem": 0
   },
@@ -509,6 +477,7 @@
     "sections": "side"
    },
    "grids": {
+    "figures": 1,
     "cols": 3
    },
    "grid": 0,
@@ -523,7 +492,9 @@
     "layout": "column",
     "sections": null
    },
-   "grids": {},
+   "grids": {
+    "figures": 1
+   },
    "grid": 0,
    "offSystem": 0
   },
@@ -537,6 +508,7 @@
     "sections": null
    },
    "grids": {
+    "figures": 1,
     "cols": 1
    },
    "grid": 0,
@@ -552,6 +524,7 @@
     "sections": null
    },
    "grids": {
+    "figures": 1,
     "cols": 1
    },
    "grid": 1,
@@ -567,6 +540,7 @@
     "sections": "side"
    },
    "grids": {
+    "figures": 1,
     "cols": 1
    },
    "grid": 0,
@@ -582,6 +556,7 @@
     "sections": null
    },
    "grids": {
+    "figures": 2,
     "tiles": 1
    },
    "grid": 0,
@@ -596,7 +571,9 @@
     "layout": "ledger",
     "sections": null
    },
-   "grids": {},
+   "grids": {
+    "figures": 1
+   },
    "grid": 0,
    "offSystem": 0
   },
@@ -610,6 +587,7 @@
     "sections": "side"
    },
    "grids": {
+    "figures": 1,
     "cols": 2
    },
    "grid": 0,
@@ -624,7 +602,9 @@
     "layout": "dashboard",
     "sections": null
    },
-   "grids": {},
+   "grids": {
+    "figures": 1
+   },
    "grid": 0,
    "offSystem": 0
   },
@@ -638,6 +618,7 @@
     "sections": null
    },
    "grids": {
+    "figures": 1,
     "cols": 1
    },
    "grid": 0,
@@ -652,7 +633,9 @@
     "layout": "column",
     "sections": "side"
    },
-   "grids": {},
+   "grids": {
+    "figures": 1
+   },
    "grid": 0,
    "offSystem": 0
   },
@@ -665,7 +648,9 @@
     "layout": "column",
     "sections": null
    },
-   "grids": {},
+   "grids": {
+    "figures": 1
+   },
    "grid": 0,
    "offSystem": 0
   },
@@ -678,7 +663,9 @@
     "layout": "column",
     "sections": null
    },
-   "grids": {},
+   "grids": {
+    "figures": 1
+   },
    "grid": 0,
    "offSystem": 0
   },
@@ -692,6 +679,7 @@
     "sections": "side"
    },
    "grids": {
+    "figures": 1,
     "cols": 4
    },
    "grid": 0,
@@ -706,7 +694,9 @@
     "layout": "column",
     "sections": null
    },
-   "grids": {},
+   "grids": {
+    "figures": 1
+   },
    "grid": 0,
    "offSystem": 0
   },
@@ -719,7 +709,9 @@
     "layout": "ledger",
     "sections": null
    },
-   "grids": {},
+   "grids": {
+    "figures": 1
+   },
    "grid": 0,
    "offSystem": 0
   },
@@ -733,8 +725,11 @@
     "sections": null
    },
    "grids": {
+    "figures": 4,
     "cols": 1,
-    "tiles": 6
+    "tiles": 6,
+    "cards": 1,
+    "pictures": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -748,7 +743,9 @@
     "layout": "ledger",
     "sections": null
    },
-   "grids": {},
+   "grids": {
+    "figures": 1
+   },
    "grid": 0,
    "offSystem": 0
   },
@@ -762,6 +759,7 @@
     "sections": null
    },
    "grids": {
+    "figures": 2,
     "cols": 1,
     "tiles": 1
    },
@@ -778,6 +776,7 @@
     "sections": null
    },
    "grids": {
+    "figures": 1,
     "cols": 1
    },
    "grid": 0,
@@ -793,8 +792,10 @@
     "sections": null
    },
    "grids": {
+    "figures": 1,
     "cols": 2,
-    "tiles": 1
+    "tiles": 1,
+    "cards": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -808,7 +809,9 @@
     "layout": "column",
     "sections": null
    },
-   "grids": {},
+   "grids": {
+    "figures": 1
+   },
    "grid": 0,
    "offSystem": 0
   },
@@ -822,6 +825,7 @@
     "sections": null
    },
    "grids": {
+    "figures": 2,
     "tiles": 1,
     "split/aside": 1
    },
@@ -838,6 +842,7 @@
     "sections": null
    },
    "grids": {
+    "figures": 1,
     "deck": 1
    },
    "grid": 0,
@@ -853,8 +858,8 @@
     "sections": null
    },
    "grids": {
-    "split/even": 1,
-    "cols": 1
+    "figures": 1,
+    "split/rail": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -868,7 +873,9 @@
     "layout": "ledger",
     "sections": null
    },
-   "grids": {},
+   "grids": {
+    "figures": 1
+   },
    "grid": 0,
    "offSystem": 0
   },
@@ -882,6 +889,7 @@
     "sections": null
    },
    "grids": {
+    "figures": 2,
     "tiles": 1
    },
    "grid": 0,
@@ -897,6 +905,7 @@
     "sections": null
    },
    "grids": {
+    "figures": 1,
     "tiles": 1
    },
    "grid": 0,
@@ -912,7 +921,9 @@
     "sections": null
    },
    "grids": {
-    "tiles": 2
+    "figures": 2,
+    "tiles": 2,
+    "cards": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -927,7 +938,9 @@
     "sections": null
    },
    "grids": {
-    "tiles": 3
+    "figures": 2,
+    "tiles": 3,
+    "cards": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -941,7 +954,9 @@
     "layout": "ledger",
     "sections": null
    },
-   "grids": {},
+   "grids": {
+    "figures": 1
+   },
    "grid": 0,
    "offSystem": 0
   },
@@ -992,6 +1007,7 @@
    },
    "grids": {
     "tiles": 1,
+    "cards": 1,
     "cols": 1,
     "split": 1
    },
@@ -1007,7 +1023,9 @@
     "layout": "stream",
     "sections": null
    },
-   "grids": {},
+   "grids": {
+    "pictures": 1
+   },
    "grid": 0,
    "offSystem": 0
   },
@@ -1020,7 +1038,9 @@
     "layout": "stream",
     "sections": null
    },
-   "grids": {},
+   "grids": {
+    "pictures": 1
+   },
    "grid": 0,
    "offSystem": 0
   },
@@ -1071,6 +1091,8 @@
    },
    "grids": {
     "tiles": 1,
+    "figures": 1,
+    "cards": 1,
     "cols": 1,
     "split": 1
    },
@@ -1093,7 +1115,8 @@
     "cols": 2,
     "split": 2,
     "split/side": 1,
-    "pairs": 1
+    "pairs": 1,
+    "cards": 1
    },
    "grid": 1,
    "offSystem": 1
@@ -1137,7 +1160,8 @@
    },
    "grids": {
     "split": 1,
-    "tiles": 1
+    "tiles": 1,
+    "cards": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -1167,6 +1191,7 @@
     "sections": null
    },
    "grids": {
+    "cards": 1,
     "cols": 1
    },
    "grid": 0,
@@ -1185,7 +1210,9 @@
     "cols": 3,
     "split/even": 1,
     "split/side": 1,
-    "tiles": 1
+    "tiles": 1,
+    "figures": 1,
+    "cards": 3
    },
    "grid": 0,
    "offSystem": 0
@@ -1201,7 +1228,8 @@
    },
    "grids": {
     "cols": 1,
-    "tiles": 2
+    "tiles": 2,
+    "figures": 2
    },
    "grid": 0,
    "offSystem": 0
@@ -1218,7 +1246,9 @@
    "grids": {
     "cols": 2,
     "tiles": 3,
-    "split": 1
+    "figures": 2,
+    "split": 1,
+    "cards": 2
    },
    "grid": 0,
    "offSystem": 0
@@ -1234,7 +1264,8 @@
    },
    "grids": {
     "split/rail": 1,
-    "tiles": 1
+    "tiles": 1,
+    "chips": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -1249,6 +1280,7 @@
     "sections": null
    },
    "grids": {
+    "cards": 1,
     "cols": 1
    },
    "grid": 0,
@@ -1307,10 +1339,11 @@
     "sections": null
    },
    "grids": {
-    "cols": 2
+    "cols": 2,
+    "labelled": 1
    },
-   "grid": 1,
-   "offSystem": 1
+   "grid": 0,
+   "offSystem": 0
   },
   {
    "route": "/jkai/builds/[id]",
@@ -1322,7 +1355,9 @@
     "sections": null
    },
    "grids": {
-    "cols": 1
+    "cols": 1,
+    "cards": 5,
+    "figures": 2
    },
    "grid": 0,
    "offSystem": 0
@@ -1337,10 +1372,11 @@
     "sections": null
    },
    "grids": {
-    "cols": 1
+    "cols": 1,
+    "trio": 1
    },
-   "grid": 1,
-   "offSystem": 1
+   "grid": 0,
+   "offSystem": 0
   },
   {
    "route": "/jkai/codegraph/ask",
@@ -1443,7 +1479,8 @@
    },
    "grids": {
     "cols": 4,
-    "tiles": 1
+    "tiles": 1,
+    "cards": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -1459,7 +1496,8 @@
    },
    "grids": {
     "cols": 2,
-    "tiles": 1
+    "tiles": 1,
+    "cards": 3
    },
    "grid": 0,
    "offSystem": 0
@@ -1475,6 +1513,7 @@
    },
    "grids": {
     "cols": 2,
+    "cards": 2,
     "tiles": 1
    },
    "grid": 0,
@@ -1491,7 +1530,8 @@
    },
    "grids": {
     "cols": 4,
-    "split/rail": 1
+    "split/rail": 1,
+    "cards": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -1585,7 +1625,9 @@
    },
    "grids": {
     "cols": 7,
-    "split/aside": 1
+    "cards": 1,
+    "split/aside": 1,
+    "labelled": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -1601,7 +1643,8 @@
    },
    "grids": {
     "cols": 1,
-    "tiles": 2
+    "tiles": 2,
+    "figures": 2
    },
    "grid": 0,
    "offSystem": 0
@@ -1617,7 +1660,8 @@
    },
    "grids": {
     "cols": 3,
-    "tiles": 4
+    "tiles": 4,
+    "figures": 4
    },
    "grid": 0,
    "offSystem": 0
@@ -1735,10 +1779,11 @@
     "sections": null
    },
    "grids": {
-    "split/rail": 1
+    "split/rail": 1,
+    "trio": 1
    },
-   "grid": 2,
-   "offSystem": 2
+   "grid": 0,
+   "offSystem": 0
   },
   {
    "route": "/privacy",
@@ -1766,6 +1811,7 @@
     "sections": null
    },
    "grids": {
+    "cards": 2,
     "cols": 1,
     "split": 1
    },
@@ -1781,6 +1827,7 @@
    "grids": {
     "cols": 4,
     "tiles": 1,
+    "cards": 1,
     "split/even": 3
    },
    "grid": 1,
@@ -1795,6 +1842,8 @@
    "grids": {
     "cols": 2,
     "tiles": 3,
+    "cards": 1,
+    "figures": 2,
     "split/even": 1
    },
    "grid": 0,
@@ -1809,8 +1858,10 @@
    "grids": {
     "cols": 3,
     "tiles": 2,
+    "cards": 1,
     "split/side": 2,
-    "split/even": 1
+    "split/even": 1,
+    "chips": 1
    },
    "grid": 1,
    "offSystem": 1
@@ -1824,10 +1875,13 @@
    "grids": {
     "cols": 3,
     "tiles": 3,
-    "split/even": 1
+    "cards": 1,
+    "split/even": 1,
+    "figures": 1,
+    "labelled": 1
    },
-   "grid": 1,
-   "offSystem": 1
+   "grid": 0,
+   "offSystem": 0
   },
   {
    "route": "/projects/engine-room/app/surfaces",
@@ -1837,7 +1891,9 @@
    "layout": null,
    "grids": {
     "cols": 4,
-    "tiles": 2
+    "tiles": 2,
+    "cards": 1,
+    "figures": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -1851,6 +1907,8 @@
    "grids": {
     "cols": 2,
     "tiles": 3,
+    "cards": 2,
+    "figures": 2,
     "split/even": 1
    },
    "grid": 0,
@@ -1865,7 +1923,10 @@
    "grids": {
     "cols": 3,
     "tiles": 4,
-    "split/even": 1
+    "cards": 1,
+    "figures": 1,
+    "split/even": 1,
+    "chips": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -1879,7 +1940,9 @@
    "grids": {
     "cols": 2,
     "tiles": 4,
-    "split/even": 1
+    "cards": 1,
+    "split/even": 1,
+    "figures": 2
    },
    "grid": 0,
    "offSystem": 0
@@ -1893,7 +1956,9 @@
    "grids": {
     "cols": 3,
     "tiles": 4,
-    "split/even": 2
+    "cards": 1,
+    "split/even": 2,
+    "figures": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -1907,7 +1972,9 @@
    "grids": {
     "cols": 2,
     "tiles": 2,
-    "split/even": 1
+    "cards": 1,
+    "split/even": 1,
+    "figures": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -1921,6 +1988,7 @@
    "grids": {
     "cols": 3,
     "tiles": 1,
+    "cards": 1,
     "split/side": 1,
     "split/even": 1
    },
@@ -1936,6 +2004,7 @@
    "grids": {
     "cols": 3,
     "tiles": 1,
+    "cards": 1,
     "split/even": 1,
     "split/side": 2
    },
@@ -1951,7 +2020,9 @@
    "grids": {
     "cols": 5,
     "tiles": 3,
-    "split/side": 6
+    "cards": 2,
+    "split/side": 6,
+    "figures": 1
    },
    "grid": 1,
    "offSystem": 1
@@ -1965,6 +2036,7 @@
    "grids": {
     "cols": 9,
     "tiles": 1,
+    "cards": 2,
     "split/even": 1
    },
    "grid": 0,
@@ -1999,6 +2071,7 @@
     "split/rail": 1,
     "cols": 2,
     "tiles": 1,
+    "pictures": 1,
     "split": 1
    },
    "grid": 0,
@@ -2016,6 +2089,8 @@
    "grids": {
     "tiles": 5,
     "cols": 3,
+    "cards": 3,
+    "figures": 2,
     "split/side": 1,
     "split": 1
    },
@@ -2066,7 +2141,8 @@
     "split/aside": 1,
     "cols": 1,
     "split": 1,
-    "tiles": 1
+    "tiles": 1,
+    "figures": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -2107,7 +2183,9 @@
     "sections": null
    },
    "grids": {
-    "tiles": 2
+    "tiles": 2,
+    "cards": 1,
+    "figures": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -2124,7 +2202,9 @@
    "grids": {
     "split/aside": 1,
     "tiles": 6,
-    "split/rail": 1
+    "split/rail": 1,
+    "cards": 4,
+    "figures": 2
    },
    "grid": 0,
    "offSystem": 0
@@ -2139,7 +2219,8 @@
     "sections": null
    },
    "grids": {
-    "tiles": 1
+    "tiles": 1,
+    "cards": 2
    },
    "grid": 0,
    "offSystem": 0

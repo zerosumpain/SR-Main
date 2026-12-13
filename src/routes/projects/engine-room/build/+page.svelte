@@ -40,7 +40,7 @@
 </Layout>
 
 <style>
-  .stats { display: grid; --layout-tile-min: 190px; gap: 18px 28px; }
+  .stats { display: grid; --layout-tile-min: var(--layout-figure-min); gap: 18px 28px; }
   .bar { margin-top: 36px; }
   .none { margin: 0; font-size: var(--fs-body); color: var(--fg-3); }
 </style>

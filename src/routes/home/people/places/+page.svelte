@@ -240,7 +240,7 @@
   .editor-panel header { padding-bottom: .8rem; margin-bottom: 1rem; border-bottom: 2px solid var(--text-primary); }
   .editor-panel h2 { margin-top: .4rem; overflow-wrap: anywhere; }
   .empty, .footnote { line-height: 1.65; color: var(--text-muted); padding: 1.2rem 1rem; } .footnote { font-size: var(--fs-label); padding-inline: 0; }
-  .fields { display: grid; --layout-tile-min: 140px; gap: 1rem; margin: 1rem 0; }
+  .fields { display: grid; --layout-tile-min: var(--layout-chip-min); gap: 1rem; margin: 1rem 0; }
   .add-form > button:not(.back) { margin-right: .6rem; } .error, .message { padding: 1rem; margin: 0 0 1rem; background: var(--surface-rail); border-left: 3px solid var(--accent); }
   .ledger .message { margin: 1rem; }
   /* Phone and narrow tablet: the page scrolls; the map sticks under the

@@ -329,7 +329,7 @@
 <style>
   .stat-row {
     display: grid;
-    --layout-tile-min: 11rem;
+    --layout-tile-min: var(--layout-figure-min);
     gap: 0.75rem;
     margin: 1.25rem 0;
   }
@@ -549,7 +549,7 @@
   }
   .cols {
     display: grid;
-    --layout-tile-min: 16rem;
+    --layout-tile-min: var(--layout-card-min);
     gap: 1.5rem;
   }
   .tally {

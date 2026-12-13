@@ -268,7 +268,7 @@
   }
   .td-grid {
     display: grid;
-    --layout-tile-min: 260px;
+    --layout-tile-min: var(--layout-card-min);
     gap: 14px 18px;
   }
   .td-grid.big {

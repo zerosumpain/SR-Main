@@ -233,7 +233,7 @@
     margin: 0;
     padding: 0;
     display: grid;
-    --layout-tile-min: 210px;
+    --layout-tile-min: var(--layout-figure-min);
     gap: 8px;
   }
   .idea {

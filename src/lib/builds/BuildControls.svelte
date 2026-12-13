@@ -549,10 +549,8 @@
      the leftover cell renders as a stray coloured block. */
   .bc-grid {
     display: grid;
-    /* 380px, not 300: at a 1400px shell a 300px minimum yields four columns for
-       three cards, leaving a dead column. `min(100%, …)` keeps it to one column
-       on a phone rather than overflowing. */
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+    /* Cards: the studio's card size; min(100%) keeps a phone to one column. */
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--layout-card-min)), 1fr));
     gap: 0.75rem;
     align-items: start;
   }
@@ -723,17 +721,17 @@
 
   .bc-budget {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--layout-figure-min)), 1fr));
     gap: 0.9rem;
   }
   .bc-radios {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--layout-card-min)), 1fr));
     gap: 0.3rem;
   }
   .bc-toolsets {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--layout-card-min)), 1fr));
     gap: 0.2rem;
     max-height: 320px;
     overflow-y: auto;

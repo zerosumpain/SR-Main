@@ -95,7 +95,7 @@
     <section class="band">
       <div class="inner">
         <SectionHead kicker="A / Catalogue" title={['The stock layouts']} strap="Each drawn from its real area map, every region present. A layout handed a page with fewer regions closes the gaps; one handed a region it has no place for gives it a full-width row." />
-        <div class="sr-grid" data-kind="tiles" style="--layout-tile-min: 300px">
+        <div class="sr-grid" data-kind="tiles" style="--layout-tile-min: var(--layout-card-min)">
           {#each LAYOUT_NAMES as name (name)}
             {@const t = thumb(name)}
             {@const def = LAYOUTS[name]}

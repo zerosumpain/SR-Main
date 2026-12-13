@@ -1105,7 +1105,7 @@
 
   .ap-modes {
     display: grid;
-    --layout-tile-min: 13rem;
+    --layout-tile-min: var(--layout-figure-min);
     gap: 0.5rem;
   }
 

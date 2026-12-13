@@ -366,7 +366,7 @@
     margin: 0;
     padding: 0;
     display: grid;
-    --layout-tile-min: 180px;
+    --layout-tile-min: var(--layout-picture-min);
     gap: 14px;
   }
   .ml-item {

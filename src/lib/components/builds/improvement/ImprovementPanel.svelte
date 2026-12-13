@@ -916,7 +916,7 @@
   .last-test, .usage { font-size: var(--fs-label-xs) !important; color: var(--text-ghost) !important; }
   .last-test.pass { color: var(--success) !important; }
 
-  .frontier-grid { display: grid; --layout-tile-min: 210px; gap: 0.55rem; }
+  .frontier-grid { display: grid; --layout-tile-min: var(--layout-figure-min); gap: 0.55rem; }
   .frontier-card { padding: 0.75rem 0.8rem; border: 1px solid var(--line-strong); background: var(--surface-sunken); }
   .frontier-meta { margin-bottom: 0.4rem; color: var(--accent); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: 0.1em; }
   .frontier-card strong { display: block; color: var(--text-primary); font-size: var(--fs-body-sm); }
@@ -999,7 +999,7 @@
   .prime-hd { display: flex; justify-content: space-between; align-items: flex-start; gap: 1.25rem; margin-bottom: 0.9rem; }
   .prime-sub { margin: 0.5rem 0 0; font-size: 0.88rem; line-height: 1.5; color: var(--text-secondary); }
   .prime-sub strong { color: var(--text-primary); font-weight: 700; }
-  .prime-grid { display: grid; --layout-tile-min: 160px; gap: 0.6rem; }
+  .prime-grid { display: grid; --layout-tile-min: var(--layout-figure-min); gap: 0.6rem; }
   .prime-tile { background: var(--bg); }
   .prime-tile.muted .stat-num { color: var(--text-muted); }
   .measure-btn, .revert-btn { font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: 0.12em; padding: 0.5rem 0.8rem; border: 1px solid var(--line-strong); background: var(--bg); color: var(--text-primary); cursor: pointer; white-space: nowrap; }
@@ -1067,7 +1067,7 @@
   .mono { font-family: var(--font-mono); }
 
   /* Stat tiles */
-  .stats { display: grid; --layout-tile-min: 150px; gap: 0.6rem; margin-bottom: 1.25rem; }
+  .stats { display: grid; --layout-tile-min: var(--layout-figure-min); gap: 0.6rem; margin-bottom: 1.25rem; }
   .stat-tile { border: 1px solid var(--line-strong); padding: 0.85rem 0.95rem; background: var(--surface-sunken); }
   .stat-num { font-family: var(--font-display); font-size: 1.9rem; font-weight: 900; line-height: 1; color: var(--text-primary); }
   .stat-num.sched-time { font-size: 1.5rem; }
