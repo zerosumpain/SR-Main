@@ -380,7 +380,7 @@
     <p>This proposal is managed in Daydream. Its approval, progress and outcome stay with the original suggestion.</p>
     <a class="clean-button primary" href={`/jkai/daydreams?commission=${encodeURIComponent(item.commissionId)}`}>Open Daydream improvement</a>
   {:else}
-    <nav class="journey" class:with-discuss={!creating} aria-label="Feature editor steps">
+    <nav class="journey sr-grid" data-kind="cols" class:with-discuss={!creating} aria-label="Feature editor steps">
       <button type="button" class:active={step === 'brief'} onclick={() => go('brief')}>
         <span>1</span><b>Definition</b><small>Frame the need</small>
       </button>
@@ -822,12 +822,12 @@
   }
   .journey {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    --cols: 3; --cols-phone: 3; gap: 0;
     border: 1px solid var(--line-hair);
     margin-bottom: 22px;
   }
   .journey.with-discuss {
-    grid-template-columns: repeat(4, 1fr);
+    --cols: 4; --cols-phone: 4;
   }
 
   /* ── the thread ───────────────────────────────────────────────────────── */
@@ -916,7 +916,6 @@
   /* No 860px column any more. The panel is set to the /health measure and the
      brief uses it, the same way the contract on step 4 does. */
   .brief-pane { display: flex; flex-direction: column; gap: clamp(18px, 2.2vw, 26px); }
-  .c-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; min-width: 0; }
   /* The groom step keeps its two-column body, so its head stacks rather than
      pushing the standfirst to an edge that is only half the panel wide. */
   .hd.stack { display: block; }
@@ -1069,7 +1068,7 @@
     .journey button { grid-template-columns: 24px 1fr; padding: 9px 7px; gap: 2px 6px; }
     .journey button > span { width: 22px; height: 22px; }
     .journey small { display: none; }
-    .identity, .advanced-grid, .c-pair { grid-template-columns: 1fr; --cols: 1; }
+    .identity, .advanced-grid { grid-template-columns: 1fr; --cols: 1; }
     .advanced, .advanced-grid .full { grid-column: auto; }
     .c-row { grid-template-columns: 1fr; padding: 16px; }
     .c-num { grid-row: auto; font-size: 22px; }

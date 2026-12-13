@@ -51,7 +51,7 @@
   </div>
 
   {#if focus}
-    <div class="st-focus">
+    <div class="st-focus sr-grid" data-kind="split">
       <div>
         <h3>{focus.displayName}: the days that walk</h3>
         {#if lifts.length}
@@ -164,16 +164,12 @@
     font: 12px var(--font-mono);
     color: var(--text-muted);
   }
+  /* sr-grid split (3:2); it stacks under 760px, the system's phone width. */
   .st-focus {
-    display: grid;
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
     gap: 24px;
     margin-top: 18px;
   }
   @media (max-width: 700px) {
-    .st-focus {
-      grid-template-columns: minmax(0, 1fr);
-    }
     .st-row {
       grid-template-columns: 56px minmax(0, 1fr) 96px;
     }

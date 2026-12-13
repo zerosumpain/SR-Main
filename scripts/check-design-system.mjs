@@ -62,10 +62,31 @@ const REPORT = join(ROOT, 'src/lib/design/system-report.json');
  *   - a track sized to its content (`auto`, `max-content`, `min-content`,
  *     `fit-content()`): an icon | text | action row, a label column;
  *   - a data grid of 7+ columns (`repeat(7|12|40, …)`, `repeat(var(--n), …)`):
- *     a calendar, a heatmap, a chart's bins. */
+ *     a calendar, a heatmap, a chart's bins;
+ *   - a gutter (2026-12-13): a fixed track of 140px or less (or a ch-bounded
+ *     one) beside flexible ones, as a time, icon, label or figure column in a
+ *     row. It is a content-sized track written as a number. A wider fixed
+ *     track is a sidebar, which is arrangement and still counts. */
+function isGutterTrack(t) {
+  const m = t.match(/^([\d.]+)(px|rem|em)$/);
+  if (m) return Number(m[1]) * (m[2] === 'px' ? 1 : 16) <= 140;
+  return /^minmax\([^,]+,\s*[\d.]+ch\)$|^minmax\(0,\s*[\d.]+ch\)$|^minmax\([\d.]+ch,\s*[\d.]+ch\)$/.test(t);
+}
+function splitTracks(v) {
+  const out = []; let depth = 0, cur = '';
+  for (const c of v) {
+    if (c === '(') depth++;
+    if (c === ')') depth--;
+    if (c === ' ' && depth === 0) { if (cur) out.push(cur); cur = ''; } else cur += c;
+  }
+  if (cur) out.push(cur);
+  return out;
+}
 function isComponentGrid(v) {
   const tracks = v.replace(/repeat\(\s*auto-(?:fit|fill)/g, 'repeat(AUTOFLOW');
   if (/\b(?:auto|max-content|min-content)\b|fit-content\(/.test(tracks)) return true;
+  const parts = splitTracks(v.trim());
+  if (parts.length > 1 && parts.some(isGutterTrack) && parts.every((t) => isGutterTrack(t) || /fr\)?$/.test(t))) return true;
   const rep = v.match(/^repeat\(\s*([^,]+),/);
   if (rep && (/var\(/.test(rep[1]) || Number(rep[1]) >= 7)) return true;
   return false;

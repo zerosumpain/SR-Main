@@ -322,7 +322,7 @@
       <p class="section-code">Step 1 / Purpose</p>
       <h2 id="purpose-title">What should this source help with?</h2>
       <p class="section-copy">Pick one or more. This only shapes recommendations; it does not grant jkai access.</p>
-      <div class="choice-grid">
+      <div class="choice-grid sr-grid" data-kind="cols">
         {#each ACTIVITY_ONBOARDING_OUTCOMES as outcome (outcome.id)}
           <button
             class:selected={outcomes.includes(outcome.id)}
@@ -342,7 +342,7 @@
       <p class="section-code">Step 2 / Source</p>
       <h2 id="source-title">Start with one source</h2>
       <p class="section-copy">These are ranked against your goals. Add another source later; each keeps its own permissions and evidence limits.</p>
-      <div class="recommendations">
+      <div class="recommendations sr-grid" data-kind="cols">
         {#each recommendations as recommendation, index (recommendation.provider.id)}
           <article>
             <div class="recommendation-top">
@@ -438,7 +438,7 @@
       <p class="section-code">Step 4 / Select data</p>
       <h2 id="data-title">Which parts may become usable?</h2>
       <p class="section-copy">This limits the permission choices available after connection. jkai still keeps the minimum source provenance needed for preview, audit and deletion.</p>
-      <div class="data-choices">
+      <div class="data-choices sr-grid" data-kind="cols">
         {#each selectedProvider.dataClasses as dataClass (dataClass)}
           <button
             class:selected={selectedDataClasses.includes(dataClass)}
@@ -487,7 +487,7 @@
   .message { margin: 18px 0 0; padding: 11px 13px; border-left: 3px solid var(--accent); color: var(--text-muted); }
   button { border-radius: 0; cursor: pointer; }
   button:disabled { opacity: .45; cursor: default; }
-  .choice-grid, .data-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 1px solid var(--line-strong); border-left: 1px solid var(--line-strong); }
+  .choice-grid, .data-choices { display: grid; --cols: 2; --cols-phone: 2; gap: 0; border-top: 1px solid var(--line-strong); border-left: 1px solid var(--line-strong); }
   .choice-grid button, .data-choices button { min-height: 150px; display: grid; align-content: start; gap: 7px; padding: 17px; border: 0; border-right: 1px solid var(--line-strong); border-bottom: 1px solid var(--line-strong); background: transparent; color: inherit; text-align: left; }
   /* Selected is ink (D4): the picked card fills, its copy inverts. */
   .choice-grid button.selected, .data-choices button.selected { background: var(--text-primary); color: var(--bg); }
@@ -502,7 +502,7 @@
   .actions button:not(.secondary) { border-color: var(--text-primary); background: var(--text-primary); color: var(--bg); min-height: 44px; }
   .actions button.secondary { border-color: var(--line-strong); color: var(--text-muted); }
   .actions a { font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; }
-  .recommendations { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 1px solid var(--line-strong); border-left: 1px solid var(--line-strong); }
+  .recommendations { display: grid; --cols: 2; --cols-phone: 2; gap: 0; border-top: 1px solid var(--line-strong); border-left: 1px solid var(--line-strong); }
   .recommendations article { min-height: 310px; display: flex; flex-direction: column; padding: 18px; border-right: 1px solid var(--line-strong); border-bottom: 1px solid var(--line-strong); }
   .recommendation-top { display: flex; justify-content: space-between; gap: 12px; }
   .rank, .availability, .provider-heading > span { color: var(--text-ghost); font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; }
@@ -564,7 +564,7 @@
   .saved-panel > div:last-child { display: grid; justify-items: end; gap: 8px; }
   .saved-panel a { color: var(--success); font-family: var(--font-mono); font-size: var(--fs-label-xs); text-decoration: none; text-transform: uppercase; }
   @media (max-width: 700px) {
-      .choice-grid, .recommendations, .data-choices, .connect-grid { grid-template-columns: 1fr; }
+      .choice-grid, .recommendations, .data-choices, .connect-grid { grid-template-columns: minmax(0, 1fr); --cols: 1; }
     .connect-grid > div + div { border-top: 1px solid var(--line-strong); border-left: 0; }
     .provider-heading, .saved-panel { align-items: flex-start; flex-direction: column; }
     .key-row { flex-direction: column; }

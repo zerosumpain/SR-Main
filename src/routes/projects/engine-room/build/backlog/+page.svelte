@@ -62,7 +62,7 @@
   <div class="split sr-grid" data-kind="cols">
     <div>
       <Masthead kicker="Not built yet" lines={['Asked for,', 'and *waiting*']} strap={t(K.gaps)} size="md" />
-      <div class="stats one">
+      <div class="stats one sr-grid" data-kind="tiles" data-fit>
         <Stat value={f.commissions.gapDrainMinutes} unit="min" label="between sweeps for any ask a restart left behind" />
       </div>
     </div>
@@ -81,7 +81,7 @@
   <NightShift {phases} />
   <div class="budget">
     <h3 class="b-h">The night’s budget, and it may not go over</h3>
-    <div class="stats">
+    <div class="stats sr-grid" data-kind="tiles" data-fit>
       <Stat value={f.night.maxCostUsd} prefix="$" places={2} label="the most a night may spend on models" lead />
       <Stat value={f.night.maxLlmCalls} label="model calls, at most" />
       <Stat value={f.night.maxWallMinutes} unit="min" label="on the clock, at most" />
@@ -104,8 +104,8 @@
   .explain b { color: var(--tone-text); margin-right: 6px; }
   .budget { margin-top: clamp(36px, 5vw, 64px); padding-top: 24px; border-top: 1px solid var(--rule); }
   .b-h { font-family: var(--font-mono); font-weight: 500; font-size: var(--fs-label-xs); letter-spacing: 0.16em; text-transform: uppercase; color: var(--fg-3); margin: 0 0 18px; }
-  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 18px 24px; }
-  .stats.one { grid-template-columns: minmax(0, 1fr); margin-top: 28px; max-width: 360px; }
+  .stats { display: grid; --layout-tile-min: 170px; gap: 18px 24px; }
+  .stats.one { grid-template-columns: minmax(0, 1fr); --layout-tile-min: 100%; margin-top: 28px; max-width: 360px; }
   .split { display: grid; --cols: 2; gap: clamp(24px, 4vw, 64px); align-items: start; }
   .aside { margin: 0 0 20px; font-size: var(--fs-body); line-height: 1.6; color: var(--fg-2); }
   .waits { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; background: var(--rule); border: 1px solid var(--rule); }

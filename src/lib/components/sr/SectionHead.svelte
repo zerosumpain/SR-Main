@@ -36,7 +36,7 @@
   const anchor = level === 2 ? registerContents({ id, label: title.join(' '), kicker }) : id;
 </script>
 
-<div class="sh" class:dark class:split={!!(strap || aside)}>
+<div class="sh sr-grid" data-kind="cols" class:dark class:split={!!(strap || aside)}>
   <div class="sh-left">
     <p class="sh-kicker">{kicker}</p>
     <svelte:element this={level === 3 ? 'h3' : 'h2'} class="sh-title" id={anchor}>
@@ -57,17 +57,17 @@
      column, never cap the text. One column under 900px. */
   .sh {
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
+    --cols: 1;
     align-items: end;
     gap: 18px clamp(28px, 4vw, 64px);
     margin-bottom: var(--head-gap);
   }
   .sh.split {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    --cols: 2;
   }
   @media (max-width: 900px) {
     .sh.split {
-      grid-template-columns: minmax(0, 1fr);
+      grid-template-columns: minmax(0, 1fr); --cols: 1;
     }
   }
   .sh-left {

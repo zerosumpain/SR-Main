@@ -54,7 +54,7 @@
       <h2 class="er-display r-title">Small, often,<br />and only when<br />I’m awake</h2>
       <p class="er-lede">{t(C.questions.why)}</p>
     </div>
-    <div class="stats" {@attach cascade()}>
+    <div class="stats sr-grid" data-kind="cols" {@attach cascade()}>
       <Stat value={f.cadenceMinutes} unit="min" label="between one thought and the next" lead />
       <Stat value={`${f.activeHours.start}–${f.activeHours.end}`} label="the waking hours it thinks in, UK time" />
       <Stat value={f.maxToolCalls} label="tool calls a single thought may make, at most" />
@@ -114,7 +114,7 @@
           <li><span class="c-n" aria-hidden="true">{i + 1}</span><span>{t(row)}</span></li>
         {/each}
       </ol>
-      <div class="stats one">
+      <div class="stats one sr-grid" data-kind="cols">
         <Stat value={f.capabilitiesKnown} label="things the site already does, listed in every prompt" />
       </div>
     </div>
@@ -127,7 +127,7 @@
     <h2 class="er-display g-title" {@attach reveal({ y: 30 })}>Tested once,<br />not twice</h2>
     <p class="er-lede">{t(C.questions.correlate)}</p>
   </header>
-  <div class="stats four" {@attach cascade()}>
+  <div class="stats four sr-grid" data-kind="cols" {@attach cascade()}>
     <Stat value={f.correlate.series} label="day series it can test against each other" lead />
     <Stat value={`${f.correlate.minDays}–${f.correlate.maxDays}`} unit="days" label="of history a single test may span" />
     <Stat value={f.correlate.retestDays} unit="days" label="before a tested pair may be tested again without new data" />
@@ -151,7 +151,7 @@
       <h2 class="er-display r-title" {@attach reveal({ y: 30 })}>One interest<br />at a time</h2>
       <p class="er-lede">{t(C.questions.interests)}</p>
     </div>
-    <div class="stats" {@attach cascade()}>
+    <div class="stats sr-grid" data-kind="cols" {@attach cascade()}>
       <Stat value={f.interests.restDays} unit="days" label="an interest rests after a visit" lead />
       <Stat value={f.interests.declinedRestDays} unit="days" label="it rests after I’ve said no to it twice" />
     </div>
@@ -164,16 +164,16 @@
 <style>
   .rhythm { display: grid; --cols: 2; gap: clamp(28px, 5vw, 80px); align-items: center; }
   .rhythm .r-title, .g-head .g-title, .rooms-head .g-title { font-size: clamp(32px, 4.2vw, 62px); margin-bottom: 20px; }
-  .stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 24px; }
+  .stats { display: grid; --cols: 2; --cols-phone: 2; gap: 28px 24px; }
   @media (max-width: 860px) { .rhythm { grid-template-columns: minmax(0, 1fr); --cols: 1; } }
 
   .aside { margin: 18px 0 0; font-size: var(--fs-body); line-height: 1.6; color: var(--fg-2); }
   .card { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; background: var(--rule); border: 1px solid var(--rule); }
   .card li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: baseline; padding: 14px 18px; background: var(--lift, transparent); font-size: var(--fs-body); line-height: 1.5; color: var(--fg); }
   .c-n { font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--tone-text); }
-  .stats.one { grid-template-columns: minmax(0, 1fr); margin-top: 22px; }
-  .stats.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  @media (max-width: 860px) { .stats.four { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .stats.one { grid-template-columns: minmax(0, 1fr); --cols: 1; margin-top: 22px; }
+  .stats.four { --cols: 4; }
+  @media (max-width: 860px) { .stats.four { --cols: 2; } }
   .g-head, .rooms-head { margin-bottom: clamp(24px, 3vw, 40px); }
 
   .grid-wrap { overflow-x: auto; padding-bottom: 6px; }

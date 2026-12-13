@@ -49,7 +49,7 @@
 {/snippet}
 <Band surface="ink" part="build">
   <Masthead kicker="The gate" lines={['What “passing”', '*means*']} strap={t(X.gates)} />
-  <ul class="gates" {@attach cascade()}>
+  <ul class="gates sr-grid" data-kind="tiles" {@attach cascade()}>
     {#each f.gates as g (g)}
       <li>
         <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3 L35 9 V20 C35 29 28 35 20 37 C12 35 5 29 5 20 V9 Z" /><path class="tk" d="M13 20 L18 25 L28 14" /></svg>
@@ -94,7 +94,7 @@
   .detail .st { font-family: var(--font-mono); font-size: var(--fs-label); color: var(--tone-text); }
   .detail.bad .st { color: var(--fail); }
 
-  .gates { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0; border-top: 1px solid var(--rule); border-left: 1px solid var(--rule); }
+  .gates { list-style: none; margin: 0; padding: 0; display: grid; --layout-tile-min: 220px; gap: 0; border-top: 1px solid var(--rule); border-left: 1px solid var(--rule); }
   /* Each cell draws its own right and bottom rule, so an unfilled last row paints nothing. */
   .gates li { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 4px 14px; align-items: center; padding: 18px; background: var(--ground); border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
   .gates svg { grid-row: span 2; width: 40px; height: 40px; }
