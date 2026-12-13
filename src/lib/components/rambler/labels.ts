@@ -33,4 +33,12 @@ export const CHOICE_LABEL: Record<Choice, string> = {
   puddle: 'Puddles',
   snowman: 'Snowman',
   umbrella: 'Umbrella walk',
+  forage: 'Forage',
+  chop: 'Chop wood',
+  fire: 'Light a fire',
+  fish: 'Fish',
+  notes: 'Project list',
+  watch: 'Watch a rabbit',
+  drink: 'Drink at the water',
+  trick: 'Show off',
 };

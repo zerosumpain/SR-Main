@@ -89,7 +89,49 @@ export interface Snowman {
   born: number;
 }
 
-export type PropKind = 'sofa' | 'tv' | 'table' | 'mat' | 'puddle';
+export type PropKind = 'sofa' | 'tv' | 'table' | 'mat' | 'puddle' | 'stump' | 'bush' | 'fire' | 'water' | 'rabbit' | 'log';
+
+/** The scenery each valley act brings with it. */
+const PROP_FOR: Partial<Record<Act, PropKind>> = {
+  tv: 'tv',
+  sofa: 'sofa',
+  nap: 'sofa',
+  tea: 'table',
+  eat: 'table',
+  meditate: 'mat',
+  puddle: 'puddle',
+  chop: 'stump',
+  pick: 'bush',
+  kindle: 'fire',
+  warm: 'fire',
+  fish: 'water',
+  reel: 'water',
+  drink: 'water',
+  skim: 'water',
+  crouch: 'rabbit',
+  notes: 'log',
+};
+/** Acts whose scenery stays for the act after them (the fire he lit, the water he fished). */
+const KEEPS_PROP: Act[] = ['dig', 'roll', 'kindle', 'fish'];
+/** His tricks, and how long each runs. */
+const TRICKS: [Act, number, number][] = [
+  ['flip', 3.4, 3.4],
+  ['handstand', 4, 5.5],
+  ['juggle', 5, 7],
+  ['skim', 4, 4],
+];
+/** Seconds a fire he leaves keeps burning. */
+const EMBERS = 90;
+/** Least seconds between showing off for a visitor. */
+const SHOW_OFF_GAP = 50;
+
+/** A fire he lit and walked away from, still going. */
+export interface Hearth {
+  key: number;
+  x: number;
+  /** Session clock when it goes out. */
+  out: number;
+}
 
 export class Resident {
   x = 0;
@@ -124,6 +166,14 @@ export class Resident {
   prop: { x: number; y: number; kind: PropKind } | null = null;
   flowers: Flower[] = [];
   snowmen: Snowman[] = [];
+  /** The last fire he lit, burning down after he leaves it. */
+  hearth: Hearth | null = null;
+  /** What came up on the line this time. */
+  catch: 'fish' | 'boot' | null = null;
+  /** Berries left on the bush he is picking, and logs split at the block. */
+  berries = 0;
+  split = 0;
+  private showedOff = -Infinity;
   mood: Mood = CALM;
   drives: Drives = startDrives(CALM.input);
   /** The pose to draw this frame. */
@@ -326,11 +376,16 @@ export class Resident {
     this.lookUntil = this.clock + 2;
   }
 
-  /** Wave at a visitor, if he is somewhere he can stop. */
+  /** Wave at a visitor, if he is somewhere he can stop; now and then, show off a bit after. */
   greet() {
     const c = this.cur;
     if (!c || this.inCar || this.riding || (c.type !== 'go' && c.type !== 'do')) return;
     this.steps.unshift(c.type === 'do' ? { type: 'do', act: c.act, dur: Math.max(1, c.dur - c.t) } : { type: 'go', x: c.x, gait: c.gait });
+    const awake = this.mode !== 'sleep' && this.mode !== 'nap';
+    if (awake && this.clock - this.showedOff > SHOW_OFF_GAP && this.drives.d.energy > 0.35 && this.random() < 0.4) {
+      this.showedOff = this.clock;
+      this.steps.unshift({ type: 'do', act: this.random() < 0.6 ? 'flip' : 'handstand', dur: 1.7 + this.random() * 1.7, say: () => ({ text: SPECIAL.showOff, kind: 'say' }) });
+    }
     this.cur = { type: 'wave', t: 0, stage: 0, vy: 0, x0: this.x, y0: this.y };
   }
 
@@ -523,6 +578,40 @@ export class Resident {
       case 'puddle':
         settle('puddle', 4, 6);
         break;
+      case 'forage':
+        this.berries = 6;
+        settle('pick', 6, 9);
+        break;
+      case 'chop':
+        this.split = 0;
+        settle('chop', 6, 9);
+        break;
+      case 'fire':
+        // Bow drill until it takes, then sit with it.
+        settle('kindle', 2.6, 3.4);
+        settle('warm', 9, 13);
+        break;
+      case 'fish':
+        // Mostly a fish. Now and then a boot.
+        this.catch = this.random() < 0.7 ? 'fish' : 'boot';
+        settle('fish', 7, 11);
+        this.steps.push({ type: 'do', act: 'reel', dur: 2.2 });
+        this.steps.push({ type: 'do', act: this.catch === 'fish' ? 'celebrate' : 'mad', dur: this.catch === 'fish' ? 2.2 : 1.6, say: () => ({ text: this.catch === 'fish' ? SPECIAL.fish : SPECIAL.boot, kind: 'say' }) });
+        break;
+      case 'notes':
+        settle('notes', 8, 12);
+        break;
+      case 'watch':
+        settle('crouch', 7, 10);
+        break;
+      case 'drink':
+        settle('drink', 3.5, 5);
+        break;
+      case 'trick': {
+        const [act, a, b] = TRICKS[Math.floor(this.random() * TRICKS.length) % TRICKS.length];
+        this.steps.push({ type: 'do', act, dur: a + this.random() * (b - a) });
+        break;
+      }
       case 'visit': {
         // Facing the interesting part, or straight on when it is under him.
         const face = to?.anchor.face || undefined;
@@ -698,9 +787,11 @@ export class Resident {
         this.actDur = s.dur;
         this.animT = 0;
         this.nextAside = this.clock + 3 + this.random() * 4;
-        const kind: PropKind | null =
-          s.act === 'tv' ? 'tv' : s.act === 'sofa' || s.act === 'nap' ? 'sofa' : s.act === 'tea' || s.act === 'eat' ? 'table' : s.act === 'meditate' ? 'mat' : s.act === 'puddle' ? 'puddle' : null;
-        if (kind) this.prop = { x: this.x, y: this.floor.y, kind };
+        const kind = PROP_FOR[s.act] ?? null;
+        // Scenery a step carries on with stays where it was put.
+        if (kind && !(this.prop?.kind === kind && Math.abs(this.prop.x - this.x) < 1)) this.prop = { x: this.x, y: this.floor.y, kind };
+        // Sitting back down at his own fire: no need for a second one.
+        if (s.act === 'warm' && this.hearth) this.hearth = null;
         if (s.act === 'umbrella') this.cloud = { x: this.x, kind: 'rain', until: this.clock + s.dur + 1 };
         if (s.dir) this.dir = s.dir;
         // A visit counts once he is there, not when he sets off.
@@ -733,6 +824,8 @@ export class Resident {
       face: this.face(),
       look: this.clock < this.lookUntil ? this.look : 0,
     });
+    if (this.mode === 'reel' && this.catch && this.pose.props.rod !== undefined) this.pose = { ...this.pose, props: { ...this.pose.props, catch: this.catch } };
+    if (this.hearth && this.clock > this.hearth.out) this.hearth = null;
   }
 
   /** Front on when he has stopped and his face is the point; from behind on a rope. */
@@ -819,6 +912,9 @@ export class Resident {
         this.actT = c.t;
         this.animT += dt;
         this.settled(c);
+        // Berries come off the bush; logs come off the block on each downstroke.
+        if (c.act === 'pick') this.berries = Math.max(0, 6 - Math.floor(c.t / 1.3));
+        if (c.act === 'chop') this.split = Math.floor((c.t + 0.4) / 1.1);
         // Now and then a remark about what he is doing.
         if (this.clock > this.nextAside && !this.bubble) {
           this.nextAside = this.clock + 9 + this.random() * 8;
@@ -826,7 +922,10 @@ export class Resident {
         }
         if (c.t >= c.dur) {
           if (c.act === 'plant') this.activity === 'snowman' ? this.buildSnowman() : this.plant();
-          if (this.prop && c.act !== 'dig' && c.act !== 'roll') this.prop = null;
+          // He leaves the fire going behind him; a rabbit he was watching bolts.
+          if (c.act === 'warm') this.hearth = { key: this.floor!.keys[0], x: this.x + this.dir * 20 * this.scale, out: this.clock + EMBERS };
+          if (c.act === 'crouch' && this.random() < 0.5 && !this.bubble) this.speak({ text: SPECIAL.bolted, kind: 'say' }, 1.8);
+          if (this.prop && !KEEPS_PROP.includes(c.act)) this.prop = null;
           done();
         }
         break;

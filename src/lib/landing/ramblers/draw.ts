@@ -38,6 +38,19 @@ const PUDDLE = '#7fa8d8';
 const PUDDLE_L = '#b9d3f0';
 const SNOW = '#f4f6f8';
 const SNOW_D = '#cfd6de';
+const LEAF = '#4f8a3a';
+const LEAF_D = '#36662a';
+const LEAF_L = '#6fae4f';
+const BERRY = '#b0243a';
+const STONE = '#8c8780';
+const STONE_D = '#6e6a64';
+const FLAME = '#f08a24';
+const FLAME_L = '#ffd77a';
+const FLAME_D = '#d2402a';
+const SMOKE = '#d9d2c8';
+const RABBIT = '#a08a72';
+const RABBIT_D = '#7d6a56';
+const RABBIT_L = '#efe6da';
 const TV_COLOURS = ['#2f8f86', '#e8863a', '#3a5f9a', '#d9a521', '#8a5bb0', '#f2ede4'];
 
 /** Which comic accent each mode wears. */
@@ -56,6 +69,8 @@ export const ACCENT: Partial<Record<Mode, Accent>> = {
 
 /** Modes where he sits on a seat four prop units up. */
 const SEATED = new Set<Mode>(['tv', 'sofa', 'tea', 'eat', 'nap']);
+/** Modes where he sits on a log two prop units up. */
+const ON_LOG = new Set<Mode>(['warm', 'notes']);
 
 export function pixels(ctx: CanvasRenderingContext2D, px: Pixel[], ox: number, oy: number, P: number, ink?: Ink) {
   for (const [x, y, c] of px) {
@@ -323,6 +338,113 @@ function drawDirt(ctx: CanvasRenderingContext2D, ox: number, oy: number, Q: numb
   }
 }
 
+/** A log to sit on, under him. */
+function drawLogSeat(ctx: CanvasRenderingContext2D, ox: number, oy: number, Q: number) {
+  block(ctx, ox, oy, Q, -3, 2, -1, 0, WOOD);
+  block(ctx, ox, oy, Q, -3, 2, -1, -1, WOOD_D);
+  block(ctx, ox, oy, Q, 3, 3, -1, 0, '#c9a46a');
+}
+
+/** The chopping block ahead of him, a log on it, chips on the downstroke, and the split pile behind. */
+function drawStump(ctx: CanvasRenderingContext2D, ox: number, oy: number, Q: number, dir: number, t: number, split: number) {
+  const bx = ox + 7 * Q * dir;
+  block(ctx, bx, oy, Q, -2, 2, -3, 0, WOOD_D);
+  block(ctx, bx, oy, Q, -2, 2, -3, -3, '#c9a46a');
+  const u = (t % 1.1) / 1.1;
+  if (u < 0.68) block(ctx, bx, oy, Q, -1, 1, -6, -4, WOOD);
+  else {
+    // Split: two halves falling apart, chips in the air.
+    block(ctx, bx, oy, Q, -3, -2, -5, -4, WOOD);
+    block(ctx, bx, oy, Q, 2, 3, -5, -4, WOOD);
+    const k = Math.min(1, (u - 0.68) / 0.3);
+    for (let i = 0; i < 3; i++) block(ctx, bx + Math.round((i - 1) * 4 * k * Q), oy, Q, 0, 0, -6 - Math.round(3 * Math.sin(Math.PI * k)), -6 - Math.round(3 * Math.sin(Math.PI * k)), '#c9a46a', 1 - k);
+  }
+  const px = ox - 8 * Q * dir;
+  for (let i = 0; i < Math.min(5, split); i++) {
+    const row = i < 3 ? 0 : 1;
+    const col = i < 3 ? i * 2 - 2 : (i - 3) * 2 - 1;
+    block(ctx, px, oy, Q, col, col + 1, -row, -row, i % 2 ? WOOD : WOOD_D);
+  }
+}
+
+/** A berry bush ahead, emptying as he picks. */
+function drawBush(ctx: CanvasRenderingContext2D, ox: number, oy: number, Q: number, dir: number, berries: number) {
+  const bx = ox + 7 * Q * dir;
+  const rows: [number, number][] = [[-3, 3], [-4, 4], [-4, 4], [-4, 4], [-3, 3], [-2, 2]];
+  rows.forEach(([a, b], i) => block(ctx, bx, oy, Q, a, b, -i, -i, i % 2 ? LEAF : LEAF_D));
+  block(ctx, bx, oy, Q, -1, 1, -6, -6, LEAF_L);
+  const spots: [number, number][] = [[-2, -2], [2, -3], [0, -4], [-3, -4], [3, -1], [1, -2]];
+  for (let i = 0; i < Math.min(berries, spots.length); i++) block(ctx, bx, oy, Q, spots[i][0], spots[i][0], spots[i][1], spots[i][1], BERRY);
+}
+
+/** A ring of stones, a few sticks, and the fire: sparks first, then flames, smoke off the top. */
+function drawFire(ctx: CanvasRenderingContext2D, fx: number, oy: number, Q: number, t: number, lit: number) {
+  block(ctx, fx, oy, Q, -3, 3, 0, 0, STONE_D);
+  block(ctx, fx, oy, Q, -3, -3, -1, -1, STONE);
+  block(ctx, fx, oy, Q, 3, 3, -1, -1, STONE);
+  block(ctx, fx, oy, Q, -2, 2, -1, -1, WOOD_D);
+  if (lit <= 0) {
+    // Not caught yet: a few sparks off the drill.
+    for (let i = 0; i < 3; i++) {
+      const u = (t * 2.2 + i / 3) % 1;
+      block(ctx, fx + Math.round(Math.sin(i * 2.1 + t * 5) * 2 * Q), oy, Q, 0, 0, -2 - Math.round(u * 3), -2 - Math.round(u * 3), FLAME_L, 1 - u);
+    }
+    return;
+  }
+  const h = Math.max(1, Math.round(5 * lit));
+  for (let y = 0; y < h; y++) {
+    const w = Math.max(0, Math.round((h - y) * 0.6) - (Math.sin(t * 13 + y * 1.7) > 0.4 ? 1 : 0));
+    const sway = Math.round(Math.sin(t * 7 + y) * 0.6);
+    block(ctx, fx, oy, Q, -w + sway, w + sway, -2 - y, -2 - y, y > h - 2 ? FLAME_L : y === 0 ? FLAME_D : FLAME);
+  }
+  block(ctx, fx, oy, Q, 0, 0, -2, -1, FLAME_L);
+  // Smoke, and a warm glow on the ground.
+  for (let k = 0; k < 2; k++) {
+    const u = (t * 0.5 + k * 0.5) % 1;
+    block(ctx, fx + Math.round(Math.sin(u * 5 + k) * Q), oy, Q, 0, 0, -2 - h - Math.round(u * 6), -2 - h - Math.round(u * 6), SMOKE, (1 - u) * 0.7 * lit);
+  }
+  block(ctx, fx, oy, Q, -6, 6, 0, 0, FLAME_L, 0.12 * lit);
+}
+
+/** A pool ahead: rippling, a stone skipping across it when he throws one. */
+function drawWater(ctx: CanvasRenderingContext2D, ox: number, oy: number, Q: number, dir: number, t: number, skim: boolean) {
+  const wx = ox + 14 * Q * dir;
+  block(ctx, wx, oy, Q, -7, 7, 0, 0, PUDDLE);
+  block(ctx, wx, oy, Q, -5, 5, 0, 0, PUDDLE_L);
+  const r = (t * 0.6) % 1;
+  block(ctx, wx, oy, Q, -Math.round(1 + r * 5), -Math.round(1 + r * 5), 0, 0, '#ffffff', 0.5 * (1 - r));
+  block(ctx, wx, oy, Q, Math.round(1 + r * 5), Math.round(1 + r * 5), 0, 0, '#ffffff', 0.5 * (1 - r));
+  if (!skim) return;
+  const T = t % 2;
+  if (T < 0.9) return;
+  // Three skips, each shorter, a splash at each touch.
+  const k = (T - 0.9) / 1.1;
+  const x = -10 + 26 * (1 - (1 - k) ** 1.6);
+  const hops = 3;
+  const ph = (k * hops) % 1;
+  const y = -Math.round(3 * (1 - k) * Math.sin(Math.PI * ph)) - 1;
+  block(ctx, wx, oy, Q, Math.round(x) * dir, Math.round(x) * dir, y, y, STONE_D);
+  if (ph < 0.15 && k > 0.05) block(ctx, wx, oy, Q, Math.round(x) * dir - 1, Math.round(x) * dir + 1, -1, -1, PUDDLE_L, 0.8);
+}
+
+/** A rabbit ahead, facing him: nibbling, ears up now and then, and off when he is done. */
+function drawRabbit(ctx: CanvasRenderingContext2D, ox: number, oy: number, Q: number, dir: number, t: number, left: number) {
+  const run = left < 0.9 ? 1 - left / 0.9 : 0;
+  const rx = ox + Math.round((10 + 24 * run) * dir) * Q;
+  const hop = run ? Math.round(2 * Math.abs(Math.sin(run * 14))) : 0;
+  const f = run ? dir : -dir;
+  const at = (x0: number, x1: number, y0: number, y1: number, c: string) =>
+    block(ctx, rx, oy, Q, Math.min(x0 * f, x1 * f), Math.max(x0 * f, x1 * f), y0 - hop, y1 - hop, c);
+  at(-1, 2, -2, 0, RABBIT);
+  at(-1, -1, -1, -1, RABBIT_L);
+  at(2, 3, -3, -2, RABBIT);
+  at(3, 3, -2, -2, '#24170c');
+  const ears = !run && t % 3 > 2.2 ? 2 : 1;
+  at(2, 2, -3 - ears, -4, RABBIT_D);
+  at(-2, -2, -1, -1, RABBIT_L);
+  if (!run && t % 1 < 0.5) at(4, 4, -2, -2, RABBIT_D);
+}
+
 function sweat(ctx: CanvasRenderingContext2D, hx: number, hy: number, Q: number, t: number, dir: number) {
   ctx.fillStyle = '#7fb8e8';
   for (let k = 0; k < 2; k++) {
@@ -435,6 +557,12 @@ export function drawWorld(ctx: CanvasRenderingContext2D, w: World, r: Resident, 
     if (prop.kind === 'tv') drawTv(ctx, px + 26 * Q * way, py, Q, r.animT, way);
   }
   if (prop?.kind === 'mat') block(ctx, snap(prop.x), Math.round(prop.y) - Q, Q, -9, 9, 0, 0, MAT);
+  // A fire he left behind, burning down.
+  const hearth = r.hearth;
+  if (hearth && !(prop?.kind === 'fire')) {
+    const floor = w.floors.find((q) => q.keys.includes(hearth.key));
+    if (floor) drawFire(ctx, snap(hearth.x), floor.y - Q, Q, r.clock, Math.max(0.2, Math.min(1, (hearth.out - r.clock) / 40)));
+  }
 
   if (r.car) {
     const cy = Math.round(r.car.floor.y) - Q;
@@ -448,11 +576,21 @@ export function drawWorld(ctx: CanvasRenderingContext2D, w: World, r: Resident, 
   }
 
   const ox = snap(r.x);
-  const seated = SEATED.has(r.mode) && prop ? 4 * Q : 0;
+  const seated = SEATED.has(r.mode) && prop ? 4 * Q : ON_LOG.has(r.mode) && prop ? 2 * Q : 0;
   const oy = Math.round(r.y) - P - seated;
   const dir = r.mode === 'sleep' || r.mode === 'nap' ? 1 : r.dir;
   if (prop?.kind === 'table' && (r.mode === 'tea' || r.mode === 'eat')) drawTable(ctx, ox, Math.round(r.y) - Q, Q, r.dir, r.mode === 'eat', r.animT);
   if (prop?.kind === 'puddle') drawPuddle(ctx, ox, Math.round(r.y) - Q, Q, r.pose?.lift ?? 0, r.animT);
+  const ground = Math.round(r.y) - Q;
+  if (prop && ON_LOG.has(r.mode)) drawLogSeat(ctx, ox, ground, Q);
+  if (prop?.kind === 'stump') drawStump(ctx, ox, ground, Q, r.dir, r.animT, r.split);
+  if (prop?.kind === 'bush') drawBush(ctx, ox, ground, Q, r.dir, r.berries);
+  if (prop?.kind === 'fire') {
+    const lit = r.mode === 'warm' ? 1 : r.mode === 'kindle' ? Math.max(0, (r.actT - r.actDur * 0.65) / (r.actDur * 0.35)) : 0.6;
+    drawFire(ctx, snap(prop.x) + 10 * Q * r.dir, ground, Q, r.clock, lit);
+  }
+  if (prop?.kind === 'water') drawWater(ctx, ox, ground, Q, r.dir, r.animT, r.mode === 'skim');
+  if (prop?.kind === 'rabbit' && r.mode === 'crouch') drawRabbit(ctx, ox, ground, Q, r.dir, r.animT, r.actDur - r.actT);
   if (!r.pose) return null;
   const fig = render(r.pose, dir, {
     scarf: r.mood.scarf ? (r.pose.view === 'side' ? r.anim.scarf : true) : undefined,

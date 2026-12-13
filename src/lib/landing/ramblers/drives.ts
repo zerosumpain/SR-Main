@@ -79,6 +79,15 @@ export const CHOICES = [
   'puddle',
   'snowman',
   'umbrella',
+  // The valley's work, after JKai in Wildmind.
+  'forage',
+  'chop',
+  'fire',
+  'fish',
+  'notes',
+  'watch',
+  'drink',
+  'trick',
 ] as const;
 export type Choice = (typeof CHOICES)[number];
 
@@ -115,6 +124,17 @@ export const EFFECTS: Record<Choice, Effect> = {
   snowman: { r: { curious: 0.6, restless: 0.35, attention: 0.3 }, cost: 0.35 },
   // The dry-day umbrella gag is curiosity with a punchline.
   umbrella: { r: { curious: 0.3, restless: 0.2 }, cost: 0.1 },
+  // JKai's day in the valley: food off the bushes, wood for the fire, the fire
+  // itself, a line in the water, the project list, and the rabbits.
+  forage: { r: { appetite: 0.5, curious: 0.35, restless: 0.2 }, cost: 0.2 },
+  chop: { r: { restless: 0.8, stress: 0.55, work: 0.25 }, cost: 0.45 },
+  fire: { r: { stress: 0.35, attention: 0.4, sleep: 0.1 }, cost: 0.05, still: true },
+  fish: { r: { attention: 0.55, stress: 0.4, curious: 0.25, appetite: 0.15 }, cost: 0.05, still: true },
+  notes: { r: { work: 0.7, curious: 0.3 }, cost: 0.05, tires: 0.6, still: true },
+  watch: { r: { curious: 0.55, attention: 0.4 }, cost: 0.05, still: true },
+  drink: { r: { appetite: 0.25, attention: 0.15 }, cost: 0.05, still: true },
+  // Showing off: a backflip, a handstand, juggling, a stone across the water.
+  trick: { r: { restless: 0.55, curious: 0.35, stress: 0.2 }, cost: 0.3 },
 };
 
 const clamp = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -281,14 +301,14 @@ export function rebase(prev: Drives, i: DriveInput): Drives {
 /** Place and weather: how possible each choice is right now, 0 to about 1. */
 /** How the context leans each choice: he copes, mirrors or makes up for it. */
 const LEAN: Partial<Record<Context, Partial<Record<Choice, number>>>> = {
-  fuming: { meditate: 1.2, run: 1.5, study: 0.4 },
+  fuming: { meditate: 1.2, run: 1.5, study: 0.4, chop: 1.6, trick: 0.3 },
   workStress: { meditate: 1.2, tea: 1.5, wander: 1.3, study: 0.7, think: 0.8 },
-  onEdge: { meditate: 1.6, tea: 1.2 },
-  exerting: { run: 1.8, workout: 1.8, cycle: 1.5, sofa: 0.6 },
-  focused: { study: 1.6, think: 1.6 },
+  onEdge: { meditate: 1.6, tea: 1.2, fish: 1.3 },
+  exerting: { run: 1.8, workout: 1.8, cycle: 1.5, sofa: 0.6, chop: 1.2, trick: 1.2 },
+  focused: { study: 1.6, think: 1.6, notes: 1.6 },
   deskBound: { wander: 1.4, run: 1.4, study: 0.6 },
-  outAndAbout: { wander: 1.5, garden: 1.5, cycle: 1.5 },
-  windingDown: { sofa: 1.4, tv: 1.4, sleep: 1.4 },
+  outAndAbout: { wander: 1.5, garden: 1.5, cycle: 1.5, forage: 1.5, watch: 1.3 },
+  windingDown: { sofa: 1.4, tv: 1.4, sleep: 1.4, fire: 1.4 },
 };
 
 export function gate(a: Choice, s: Drives): number {
@@ -335,6 +355,25 @@ function place(a: Choice, s: Drives): number {
       return wet || i.sky === 'snow' ? 0 : 0.6;
     case 'meditate':
       return i.day.mindful ? 1.5 : 1;
+    case 'forage':
+      return (dark ? 0.05 : 1) * (i.sky === 'snow' ? 0.3 : 1) * (s.d.appetite > 0.3 ? 1.2 : 0.6);
+    case 'chop':
+      // Wood for the fire: more of it the colder it gets.
+      return (night ? 0.05 : 1) * (0.6 + 0.8 * s.cold);
+    case 'fire':
+      // The hearth: cold evenings, mostly. Hard to keep lit in the rain.
+      return (0.25 + 2.5 * s.cold) * (dark ? 1.6 : h >= 17 ? 1.2 : 0.6) * (wet ? 0.5 : 1) * (s.hot > 0.3 ? 0.1 : 1);
+    case 'fish':
+      return (night ? 0.1 : dark ? 0.35 : 1) * (i.sky === 'rain' ? 1.3 : 1);
+    case 'notes':
+      return (i.weekday && h >= 9 && h < 17.5 ? 1.1 : 0.8) * (night ? 0.3 : 1);
+    case 'watch':
+      // Rabbits are out at dawn and dusk.
+      return night ? 0.05 : Math.max(0.6, 1.6 * Math.max(gauss(h, 7, 1.2), gauss(h, 19, 1.2)));
+    case 'drink':
+      return (dark ? 0.2 : 1) * (0.5 + s.hot);
+    case 'trick':
+      return (night ? 0.1 : 1) * (s.d.energy > 0.55 ? 1 : 0.25) * (wet ? 0.6 : 1);
     default:
       return 1;
   }
@@ -452,14 +491,19 @@ export function reasonFor(s: Drives, o: Scored): Reason | undefined {
   if (o.a === 'stargaze') return 'clearNight';
   if (o.a === 'puddle') return i.sky === 'thunderstorm' ? 'storm' : 'rain';
   if (o.a === 'snowman') return 'snow';
+  if ((o.a === 'fire' || o.a === 'chop') && s.cold > 0.4) return 'cold';
+  if (o.a === 'fire' && (i.hour >= 19.5 || i.hour < 7)) return 'dusk';
+  if (o.a === 'fish' && i.sky === 'rain') return 'rain';
+  if (o.a === 'drink' && s.hot > 0.3) return 'sun';
   if (o.a === 'garden' && i.sky === 'clear' && i.hour >= 7 && i.hour <= 19.5) return 'sun';
   if (o.a === 'cycle' && i.day.cycled) return 'cycled';
   const ctx = s.context;
   if (ctx === 'exerting' && (o.a === 'run' || o.a === 'workout' || o.a === 'cycle')) return 'exerting';
   if (ctx === 'focused' && (o.a === 'study' || o.a === 'think')) return 'focused';
   if (ctx === 'deskBound' && (o.top === 'restless' || o.a === 'wander' || o.a === 'run')) return 'deskBound';
-  if (ctx === 'outAndAbout' && (o.a === 'wander' || o.a === 'garden' || o.a === 'cycle')) return 'outAndAbout';
-  if (ctx === 'windingDown' && (o.a === 'sofa' || o.a === 'tv' || o.a === 'sleep')) return 'windingDown';
+  if (ctx === 'focused' && o.a === 'notes') return 'focused';
+  if (ctx === 'outAndAbout' && (o.a === 'wander' || o.a === 'garden' || o.a === 'cycle' || o.a === 'forage')) return 'outAndAbout';
+  if (ctx === 'windingDown' && (o.a === 'sofa' || o.a === 'tv' || o.a === 'sleep' || o.a === 'fire')) return 'windingDown';
   if (o.top === 'stress' && ctx) {
     if (ctx === 'fuming') return 'fuming';
     if (ctx === 'workStress') return 'deskStress';

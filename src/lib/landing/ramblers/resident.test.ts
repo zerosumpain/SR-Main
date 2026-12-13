@@ -107,6 +107,96 @@ describe('Resident', () => {
     expect(r.flowers).toHaveLength(1);
   });
 
+  it('lights a fire, sits by it, and leaves it burning when he goes', () => {
+    const w = buildWorld(RECTS, OPTS);
+    const r = new Resident(seeded(13));
+    r.setWorld(w);
+    r.start('fire');
+    const seen = new Set<string>();
+    for (let i = 0; i < 60 * 120 && !r.hearth; i++) {
+      r.update(1 / 60);
+      seen.add(r.mode);
+      if ((r.mode === 'kindle' || r.mode === 'warm') && r.actT < r.actDur) expect(r.prop?.kind).toBe('fire');
+    }
+    expect(seen.has('kindle') && seen.has('warm')).toBe(true);
+    expect(r.hearth).not.toBeNull();
+    // It burns down and goes out on its own.
+    for (let i = 0; i < 60 * 100; i++) r.update(1 / 60);
+    expect(r.hearth).toBeNull();
+  });
+
+  it('chops at the block and splits logs as he goes', () => {
+    const w = buildWorld(RECTS, OPTS);
+    const r = new Resident(seeded(14));
+    r.setWorld(w);
+    r.start('chop');
+    let most = 0;
+    for (let i = 0; i < 60 * 60 && r.activity === 'chop'; i++) {
+      r.update(1 / 60);
+      if (r.mode === 'chop' && r.actT < r.actDur) {
+        expect(r.prop?.kind).toBe('stump');
+        most = Math.max(most, r.split);
+      }
+    }
+    expect(most).toBeGreaterThanOrEqual(4);
+  });
+
+  it('fishes, reels in a fish or a boot, and says which', () => {
+    for (const seed of [15, 16, 17, 18]) {
+      const w = buildWorld(RECTS, OPTS);
+      const r = new Resident(seeded(seed));
+      r.setWorld(w);
+      r.start('fish');
+      const got = r.catch;
+      let reeled = false;
+      let said = '';
+      for (let i = 0; i < 60 * 60 && r.activity === 'fish'; i++) {
+        r.update(1 / 60);
+        if (r.mode === 'reel') {
+          reeled = true;
+          expect(r.pose?.props.catch).toBe(got);
+        }
+        if (reeled && r.bubble && r.activity === 'fish') said = r.bubble.text;
+      }
+      expect(reeled).toBe(true);
+      expect(said).toMatch(got === 'fish' ? /get in/ : /boot/);
+    }
+  });
+
+  it('does a trick when he chooses to show off', () => {
+    const tricks = new Set<string>();
+    for (const seed of [21, 22, 23, 24, 25, 26, 27, 28]) {
+      const w = buildWorld(RECTS, OPTS);
+      const r = new Resident(seeded(seed));
+      r.setWorld(w);
+      r.start('trick');
+      for (let i = 0; i < 60 * 40 && r.activity === 'trick'; i++) {
+        r.update(1 / 60);
+        if (['flip', 'handstand', 'juggle', 'skim'].includes(r.mode)) tricks.add(r.mode);
+      }
+    }
+    expect(tricks.size).toBeGreaterThanOrEqual(3);
+  });
+
+  it('shows off for a visitor now and then, but not every time', () => {
+    const w = buildWorld(RECTS, OPTS);
+    const r = new Resident(seeded(31));
+    r.setWorld(w);
+    let flips = 0;
+    let greets = 0;
+    for (let i = 0; i < 60 * 60 * 10; i++) {
+      if (i % (60 * 20) === 0) {
+        r.greet();
+        greets++;
+      }
+      const was = r.mode;
+      r.update(1 / 60);
+      if ((r.mode === 'flip' || r.mode === 'handstand') && was !== r.mode && r.activity !== 'trick') flips++;
+    }
+    expect(flips).toBeGreaterThan(0);
+    expect(flips).toBeLessThan(greets);
+  });
+
   it('gets caught by a cloud, then puts his umbrella up', () => {
     const w = buildWorld(RECTS, OPTS);
     const r = new Resident(seeded(12));

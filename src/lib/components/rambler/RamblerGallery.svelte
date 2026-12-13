@@ -44,8 +44,20 @@
     { mode: 'flex', label: 'Flex', view: 'front', note: 'the health record' },
     { mode: 'phone', label: 'On the phone', view: 'side', note: 'the app' },
     { mode: 'clap', label: 'Applaud', view: 'front', note: 'a ship, a good day in the valley' },
+    { mode: 'chop', label: 'Chop wood', view: 'side', note: 'restless, wound up, a cold day' },
+    { mode: 'kindle', label: 'Light a fire', view: 'side', note: 'a cold evening' },
+    { mode: 'warm', label: 'Sit by the fire', view: 'side', note: 'then he leaves it burning' },
+    { mode: 'pick', label: 'Forage', view: 'side', note: 'peckish, out and about' },
+    { mode: 'fish', label: 'Fish', view: 'side', note: 'a tired brain, a wet day' },
+    { mode: 'notes', label: 'Project list', view: 'side', note: 'working hours, in the zone' },
+    { mode: 'crouch', label: 'Watch a rabbit', view: 'side', note: 'dawn and dusk' },
+    { mode: 'drink', label: 'Drink at the water', view: 'side', note: 'a hot day' },
+    { mode: 'flip', label: 'Backflip', view: 'side', note: 'energy to spare, or a mouse nearby' },
+    { mode: 'handstand', label: 'Handstand', view: 'side', note: 'showing off' },
+    { mode: 'juggle', label: 'Juggle', view: 'front', note: 'three crab apples' },
+    { mode: 'skim', label: 'Skim a stone', view: 'side', note: 'showing off, near water' },
   ];
-  const SEATED = new Set<Mode>(['tea', 'eat', 'sofa', 'study']);
+  const SEATED = new Set<Mode>(['tea', 'eat', 'sofa', 'study', 'warm', 'notes']);
 
   let canvases: HTMLCanvasElement[] = $state([]);
 

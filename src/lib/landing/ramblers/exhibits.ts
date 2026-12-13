@@ -397,7 +397,7 @@ function wildmind(f: () => ExhibitFacts, random: () => number): Beat[] {
         return say(`${p.name.toLowerCase()} is ${p.doing}. ${DOING_QUIP[p.doing] ?? 'fair enough'}`);
       },
     },
-    { mode: 'point', dur: 3, say: () => say(pick(['that one looks a lot like me', "he's got my walk", 'i taught them that'], random)) },
+    { mode: 'point', dur: 3, say: () => say(pick(['that one looks a lot like me', "he's got my walk", 'i taught them that', 'he chops wood. i chop wood', 'his project list is longer than mine', 'say hello to wren for me'], random)) },
     {
       mode: 'lookout',
       dur: 5,

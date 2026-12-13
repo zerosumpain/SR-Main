@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Activity } from './resident';
 import { aside, want, wrap, type Reason } from './talk';
 
-const ACTIVITIES: Activity[] = ['wander', 'run', 'lookout', 'stargaze', 'study', 'think', 'workout', 'drive', 'cycle', 'sleep', 'nap', 'garden', 'tv', 'sofa', 'tea', 'eat', 'meditate', 'puddle', 'snowman', 'umbrella', 'stressed', 'anxious', 'mad', 'surprised', 'fidget', 'shiver', 'yawn', 'celebrate', 'fan'];
+const ACTIVITIES: Activity[] = ['wander', 'run', 'lookout', 'stargaze', 'study', 'think', 'workout', 'drive', 'cycle', 'sleep', 'nap', 'garden', 'tv', 'sofa', 'tea', 'eat', 'meditate', 'puddle', 'snowman', 'umbrella', 'stressed', 'anxious', 'mad', 'surprised', 'fidget', 'shiver', 'yawn', 'celebrate', 'fan', 'forage', 'chop', 'fire', 'fish', 'notes', 'watch', 'drink', 'trick'];
 const REASONS: Reason[] = ['rain', 'storm', 'snow', 'sun', 'cold', 'night', 'dusk', 'pulseUp', 'calm', 'exercised', 'climbed', 'cycled', 'walked', 'mindful', 'outdoors', 'quietDay', 'busyDay', 'clearNight', 'shortNight', 'lunchDip', 'sleepy', 'sitting', 'brainFull', 'lowRecovery', 'wound', 'teaTime', 'hungry', 'workday', 'deskStress', 'fuming', 'onEdge', 'exerting', 'focused', 'deskBound', 'outAndAbout', 'windingDown'];
 
 describe('talk', () => {

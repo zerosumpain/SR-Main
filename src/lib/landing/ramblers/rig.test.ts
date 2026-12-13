@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FRONT_MODES, GAITS, car, figure, gait, pose, render, stride, type Mode, type View } from './rig';
 
-const ALL: Mode[] = ['idle', 'look', 'walk', 'run', 'lookout', 'stargaze', 'study', 'think', 'sleep', 'nap', 'skip', 'pushup', 'fall', 'hop', 'land', 'wave', 'jump', 'wall', 'mantle', 'aim', 'rope', 'dig', 'plant', 'roll', 'tv', 'sofa', 'tea', 'eat', 'meditate', 'cycle', 'puddle', 'fan', 'yawn', 'stressed', 'anxious', 'mad', 'surprised', 'fidget', 'shiver', 'celebrate', 'umbrella'];
+const ALL: Mode[] = ['idle', 'look', 'walk', 'run', 'lookout', 'stargaze', 'study', 'think', 'sleep', 'nap', 'skip', 'pushup', 'fall', 'hop', 'land', 'wave', 'jump', 'wall', 'mantle', 'aim', 'rope', 'dig', 'plant', 'roll', 'tv', 'sofa', 'tea', 'eat', 'meditate', 'cycle', 'puddle', 'fan', 'yawn', 'stressed', 'anxious', 'mad', 'surprised', 'fidget', 'shiver', 'celebrate', 'umbrella', 'chop', 'pick', 'kindle', 'warm', 'fish', 'reel', 'notes', 'crouch', 'drink', 'flip', 'handstand', 'juggle', 'skim'];
 const lowest = (mode: Mode, t: number, view: View = 'side') => Math.max(...figure(mode, t, 1, view).px.map(([, y]) => y));
 const DEG = Math.PI / 180;
 

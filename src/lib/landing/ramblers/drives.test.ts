@@ -119,7 +119,8 @@ describe('combinations', () => {
     expect(s.context).toBe('exerting');
     expect(states(s).stressed).toBe(false);
     const o = Object.fromEntries(score(s).map((x) => [x.a, x.p]));
-    expect((o.run ?? 0) + (o.workout ?? 0)).toBeGreaterThan(0.2);
+    // He moves in sympathy: a run, a workout, the woodpile or a backflip.
+    expect((o.run ?? 0) + (o.workout ?? 0) + (o.chop ?? 0) + (o.trick ?? 0)).toBeGreaterThan(0.3);
   });
 
   it('sees calm and still in working hours as focus, and leans to the desk', () => {
