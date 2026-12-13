@@ -34,8 +34,13 @@ export const GET: RequestHandler = async () => {
           note: 'this bridge does not expose a QR endpoint — pairing happens where the session lives',
         });
       }
-      const body = (await res.json()) as { status?: string; qr?: string | null };
-      return json({ source: 'bridge', status: body.status ?? 'unknown', qr: body.qr ?? null });
+      const body = (await res.json()) as { status?: string; qr?: string | null; connectedNumber?: string | null };
+      return json({
+        source: 'bridge',
+        status: body.status ?? 'unknown',
+        qr: body.qr ?? null,
+        connectedNumber: body.connectedNumber ?? null,
+      });
     } catch (err) {
       return json({
         source: 'bridge',

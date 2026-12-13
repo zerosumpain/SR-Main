@@ -1,7 +1,7 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 
-/** Routes that act as the owner (send, or reveal the pairing QR). /health stays open for probes. */
-export const PROTECTED_ROUTES: ReadonlySet<string> = new Set(['/send', '/send-media', '/qr', '/typing']);
+/** Routes that act as the owner (send, reveal the pairing QR, unpair). /health stays open for probes. */
+export const PROTECTED_ROUTES: ReadonlySet<string> = new Set(['/send', '/send-media', '/qr', '/typing', '/unpair']);
 
 function digest(value: string): Buffer {
   return createHash('sha256').update(value, 'utf8').digest();

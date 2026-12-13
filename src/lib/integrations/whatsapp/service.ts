@@ -6,7 +6,7 @@ import makeWASocket, {
 	downloadMediaMessage
 } from '@whiskeysockets/baileys';
 import { Boom } from '@hapi/boom';
-import { mkdirSync, renameSync } from 'fs';
+import { existsSync, mkdirSync, renameSync } from 'fs';
 import { useAtomicMultiFileAuthState } from './auth-state';
 import { readBuffer } from '$lib/jkai/media/storage';
 import type { JkaiAttachment } from '$lib/db/schema';
@@ -33,6 +33,10 @@ export class WhatsAppService {
 	private maxReconnectAttempts = 5;
 	private saveCreds: (() => Promise<void>) | null = null;
 	private credsWriteQueue: Promise<void> = Promise.resolve();
+	/** Where the session lives, remembered from connect() so unpair() can archive it. */
+	private authDir: string | null = null;
+	/** Set while unpair() runs, so the close handler leaves archive + reconnect to it. */
+	private unpairing = false;
 
 	// Delegated mode: when a bridge URL is set we don't run our own Baileys
 	// client (which would fight the owning process for the paired session and
@@ -109,6 +113,7 @@ export class WhatsAppService {
 
 		this.status = 'connecting';
 		this.qrCode = null;
+		this.authDir = authDir;
 
 		mkdirSync(authDir, { recursive: true });
 
@@ -174,6 +179,11 @@ export class WhatsAppService {
 				this.connectedNumber = null;
 				this.qrCode = null; // a dead socket's QR can never be scanned
 				this.sock = null;
+
+				if (this.unpairing) {
+					// unpair() owns this close: it archives the session and reconnects.
+					return;
+				}
 
 				if (isLoggedOut) {
 					// The creds belong to a device WhatsApp has removed; they will 401
@@ -312,6 +322,53 @@ export class WhatsAppService {
 				});
 			}
 		});
+	}
+
+	/**
+	 * Unlink this device from whichever WhatsApp account it is paired with, then
+	 * offer a fresh QR.
+	 *
+	 * Built after the session was paired to the wrong account and the only way out
+	 * was a shell on the VPS. A live socket is logged out properly, so the device
+	 * also disappears from that phone's Linked devices; a dead one can only be
+	 * dropped locally. Either way the session is archived (never deleted) and the
+	 * next connect() starts unpaired, which is what puts a QR on
+	 * /admin/connections/whatsapp.
+	 */
+	async unpair(): Promise<{ loggedOut: boolean; archived: string | null }> {
+		if (this.delegated) throw new Error('this process does not own the WhatsApp session');
+		const authDir = this.authDir ?? 'data/whatsapp-auth';
+		this.unpairing = true;
+		let loggedOut = false;
+		try {
+			const sock = this.sock;
+			if (sock && this.status === 'connected') {
+				try {
+					await sock.logout('unpaired from /admin/connections/whatsapp');
+					loggedOut = true;
+				} catch (err) {
+					console.error('[whatsapp] Unpair: logout failed, dropping the session locally:', err);
+				}
+			}
+			if (this.sock) this.sock.end(undefined);
+			this.sock = null;
+			this.status = 'disconnected';
+			this.qrCode = null;
+			this.connectedNumber = null;
+			this.reconnectAttempts = 0;
+
+			let archived: string | null = null;
+			if (existsSync(authDir)) {
+				archived = `${authDir}-unpaired-${new Date().toISOString().replace(/[:.]/g, '-')}`;
+				renameSync(authDir, archived);
+			}
+			console.log(`[whatsapp] Unpaired (logged out: ${loggedOut}); session archived to ${archived ?? '(none)'}`);
+			return { loggedOut, archived };
+		} finally {
+			this.unpairing = false;
+			// Fresh, unpaired connect: offers QR codes until one is scanned.
+			setTimeout(() => this.connect(authDir), 1000);
+		}
 	}
 
 	async disconnect(): Promise<void> {

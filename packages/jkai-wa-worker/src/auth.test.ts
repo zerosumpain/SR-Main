@@ -4,7 +4,7 @@ import { workerRequestAllowed } from './auth';
 describe('wa-worker bearer token', () => {
   const token = 'fixture-token-0123456789';
 
-  it.each(['/send', '/send-media', '/qr', '/typing'])('requires the token on %s once it is configured', (path) => {
+  it.each(['/send', '/send-media', '/qr', '/typing', '/unpair'])('requires the token on %s once it is configured', (path) => {
     expect(workerRequestAllowed(path, undefined, token)).toBe(false);
     expect(workerRequestAllowed(path, 'Bearer wrong', token)).toBe(false);
     expect(workerRequestAllowed(path, token, token)).toBe(false); // scheme is required
