@@ -86,6 +86,12 @@ function isComponentGrid(v) {
   const tracks = v.replace(/repeat\(\s*auto-(?:fit|fill)/g, 'repeat(AUTOFLOW');
   if (/\b(?:auto|max-content|min-content)\b|fit-content\(/.test(tracks)) return true;
   const parts = splitTracks(v.trim());
+  // 7+ tracks in all (`7rem repeat(24, 1fr)`, a label then six columns): a data grid.
+  const count = parts.reduce((n, t) => { const r = t.match(/^repeat\(\s*(\d+)\s*,/); return n + (r ? Number(r[1]) : 1); }, 0);
+  if (count >= 7) return true;
+  // Sized by tokens (`var(--margin) minmax(0, 1fr)`, `repeat(auto-fill,
+  // minmax(var(--rg-min), 1fr))`): the sizes are already on the system.
+  if (/var\(--/.test(v) && parts.every((t) => /^var\(--[\w-]+\)$/.test(t) || /fr\)?$/.test(t) || /^repeat\(\s*auto-f(?:it|ill),\s*minmax\((?:min\()?[^,]*var\(--[\w-]+\)/.test(t))) return true;
   if (parts.length > 1 && parts.some(isGutterTrack) && parts.every((t) => isGutterTrack(t) || /fr\)?$/.test(t))) return true;
   const rep = v.match(/^repeat\(\s*([^,]+),/);
   if (rep && (/var\(/.test(rep[1]) || Number(rep[1]) >= 7)) return true;

@@ -30,7 +30,7 @@
 
 <section class="pq" id={quarter.anchor} data-q={quarter.id} aria-labelledby="{quarter.anchor}-h">
   <div class="pq-in">
-    <header class="pq-head">
+    <header class="pq-head sr-grid" data-kind="split" data-ratio="aside">
       <div>
         <p class="pq-k">District {num} · built {quarter.built}</p>
         <h2 id="{quarter.anchor}-h">{quarter.name}</h2>
@@ -100,7 +100,7 @@
   }
   .pq-head {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 420px);
+    --split-aside: minmax(0, 420px);
     align-items: end;
     gap: 16px 48px;
     margin-bottom: clamp(24px, 3vw, 36px);

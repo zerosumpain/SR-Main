@@ -46,7 +46,7 @@
 </script>
 
 <section class="nb" aria-labelledby="nb-title">
-  <div class="nb-inner">
+  <div class="nb-inner sr-grid" data-kind="split" data-ratio="side">
     <div class="nb-map">
       <p class="nb-kicker">Now</p>
       <h2 id="nb-title">Everyone, right now</h2>
@@ -114,7 +114,6 @@
     margin: 0 auto;
     padding: 22px clamp(16px, 3vw, 44px) 26px;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr);
     gap: 28px;
   }
   @media (max-width: 900px) {

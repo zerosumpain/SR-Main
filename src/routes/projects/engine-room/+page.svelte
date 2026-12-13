@@ -57,7 +57,7 @@
 {#snippet head()}
 <!-- 1 · hero -->
 <Band surface="ink" pad="hero" label="The Engine Room">
-  <div class="hero">
+  <div class="hero sr-grid" data-kind="split" data-ratio="even">
     <div class="h-words">
       <span class="er-kicker" {@attach reveal({ y: 10 })}>A field study of strangeramblings.com</span>
       <h1 class="er-display h-title">
@@ -125,7 +125,7 @@
 
 <!-- 4 · trust -->
 <Band surface="ink" label="How these pages stay true">
-  <div class="trust">
+  <div class="trust sr-grid" data-kind="split" data-ratio="even">
     <header class="t-head">
       <span class="er-kicker">Why you can believe the numbers</span>
       <h2 class="er-display s-title" {@attach reveal({ y: 40 })}>Nothing here<br />is typed by hand</h2>
@@ -149,7 +149,7 @@
 
 <style>
   /* hero */
-  .hero { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); gap: clamp(28px, 4vw, 72px); align-items: center; }
+  .hero { display: grid; gap: clamp(28px, 4vw, 72px); align-items: center; }
   .h-title { font-size: clamp(42px, 5.6vw, 92px); display: flex; flex-direction: column; margin-bottom: 28px; }
   .ln { display: block; overflow: hidden; padding-bottom: 0.03em; }
   .ln > span { display: inline-block; }
@@ -208,7 +208,7 @@
   @media (max-width: 960px) { .doors { grid-template-columns: minmax(0, 1fr); --cols: 1; } }
 
   /* trust */
-  .trust { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: clamp(28px, 5vw, 80px); align-items: center; }
+  .trust { display: grid; gap: clamp(28px, 5vw, 80px); align-items: center; }
   .pipe { display: grid; grid-template-columns: minmax(0, 1fr) minmax(40px, 0.7fr) minmax(0, 1fr); grid-template-rows: repeat(3, auto) auto; gap: 14px 0; align-items: center; }
   .p-src { grid-column: 1; border: 1px solid var(--rule-strong); padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; background: var(--lift); }
   .p-src b { font-family: var(--font-display); font-weight: var(--font-display-weight); text-transform: uppercase; font-size: 18px; color: var(--fg); }

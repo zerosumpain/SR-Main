@@ -60,7 +60,7 @@
 <span class="fn" class:open {id} role="note" aria-label="Footnote {n}" data-tone={tone}>
   <span class="fn-card">
     <span class="fn-head">{n} · {head}</span>
-    <span class="fn-grid">
+    <span class="fn-grid sr-grid" data-kind="split" data-ratio="even">
       <span class="fn-copy">
         <span class="fn-text">{text}</span>
         <a class="fn-link" {href}>{cta} <span aria-hidden="true">→</span></a>
@@ -206,7 +206,6 @@
   }
   .fn-grid {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
     gap: 6px 32px;
     align-items: start;
   }

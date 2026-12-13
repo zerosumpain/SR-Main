@@ -127,7 +127,7 @@
 
     {#if selected}
       {@const ours = routinesOf(selected)}
-      <div class="rs-inspect" aria-live="polite">
+      <div class="rs-inspect sr-grid" data-kind="split" data-ratio="even" aria-live="polite">
         <div class="rs-inspect-copy">
           <p class="rs-kicker">Selected route</p>
           <h3>{selected.person} · {selected.from} → {selected.to}</h3>
@@ -254,7 +254,6 @@
     background: var(--surface-rail);
     border-left: 3px solid var(--accent-ink);
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
     gap: 20px;
   }
   .rs-kicker {

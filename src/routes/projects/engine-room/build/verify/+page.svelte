@@ -61,7 +61,7 @@
 </Band>
 
 <Band surface="paper" part="build">
-  <div class="hands">
+  <div class="hands sr-grid" data-kind="split" data-ratio="even">
     <div>
       <Masthead kicker="Hands off" lines={['What it may', 'never touch *alone*']} strap={t(C.verify.rails)} size="md" />
       <p class="er-prose rev">{t(X.reviewer)}</p>
@@ -103,7 +103,7 @@
   .gates code { font-family: var(--font-mono); font-size: var(--fs-label); color: var(--fg); }
   .gates span { font-size: var(--fs-label); color: var(--fg-2); }
 
-  .hands { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: clamp(24px, 4vw, 64px); align-items: center; }
+  .hands { display: grid; gap: clamp(24px, 4vw, 64px); align-items: center; }
   .door { width: 100%; max-width: 420px; height: auto; justify-self: center; overflow: visible; }
   .folder { fill: var(--er-paper-hi); stroke: var(--fg); stroke-width: 3; }
   .tab { fill: none; stroke: var(--fg); stroke-width: 3; }

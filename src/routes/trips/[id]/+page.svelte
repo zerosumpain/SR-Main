@@ -506,7 +506,7 @@
   </nav>
 
   <section class="band studio-band">
-    <div class="inner studio">
+    <div class="inner studio sr-grid" data-kind="split" data-ratio="aside">
       <div class="canvas">
 
         <div id="studio-panel" class="panel" role="tabpanel" aria-labelledby="tab-{tab}" tabindex="-1">
@@ -865,7 +865,7 @@
   }
   .studio {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(340px, 420px);
+    --split-aside: minmax(340px, 420px);
     gap: 32px;
     align-items: start;
   }

@@ -104,7 +104,7 @@
     </div>
 
     {#if picked}
-      <article class="bl-spot" aria-live="polite">
+      <article class="bl-spot sr-grid" data-kind="split" aria-live="polite">
         {#if picked.thumbnailUrl}
           <img src={picked.thumbnailUrl} alt="" referrerpolicy="no-referrer" loading="lazy" />
         {:else}
@@ -216,7 +216,6 @@
   }
   .bl-spot {
     display: grid;
-    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
     gap: 24px;
     padding: 16px;
     background: var(--surface-card);

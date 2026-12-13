@@ -44,7 +44,7 @@
 </Band>
 
 <Band surface="paper" part="build">
-  <div class="split">
+  <div class="split sr-grid" data-kind="split" data-ratio="even">
     <Masthead kicker="Ranking" lines={['A lesson is', 'worth what it *did*']} strap={t(C.codegraph.ranking)} size="md" />
     <div>
       <p class="reading">The multiplier a lesson gets from the verdict of the build it came from. A lesson from a verified build counts in full.</p>
@@ -74,7 +74,7 @@
 <style>
   .stats { display: grid; --layout-tile-min: 170px; gap: 18px 24px; }
   .graph { margin-top: clamp(40px, 5vw, 72px); }
-  .split { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: clamp(24px, 4vw, 64px); align-items: start; }
+  .split { display: grid; gap: clamp(24px, 4vw, 64px); align-items: start; }
   .reading { margin: 0 0 18px; font-size: var(--fs-label); color: var(--fg-3); }
   .budget { margin-bottom: 32px; }
   .b-track { position: relative; height: 34px; border: 2px solid var(--fg); background: repeating-linear-gradient(90deg, var(--rule) 0 2px, transparent 2px 12px); }

@@ -368,7 +368,7 @@
         <div><h2 id="connect-title">Prepare {selectedProvider.name}</h2><p>{guide.actionDescription}</p></div>
         <span class:ready={selectedProvider.canStart}>{describeStartBlocker(selectedProvider.startBlocker)}</span>
       </div>
-      <div class="connect-grid">
+      <div class="connect-grid sr-grid" data-kind="split">
         <div>
           <h3>Readiness</h3>
           <ol class="readiness" aria-label="What {selectedProvider.name} needs before it can connect">
@@ -451,7 +451,7 @@
           </button>
         {/each}
       </div>
-      <aside class="next-note">
+      <aside class="next-note sr-grid" data-kind="split" data-ratio="rail">
         <strong>Still off after this step</strong>
         <span>jkai, Daydream, Briefing, workflows, Intel and external tools receive nothing until you review evidence and grant them access separately.</span>
       </aside>
@@ -517,7 +517,7 @@
   .recommendations article > button { margin-top: auto; padding: 8px 0; border: 0; border-top: 1px solid var(--line-strong); background: transparent; color: var(--accent); font-family: var(--font-mono); font-size: var(--fs-label-xs); text-align: left; text-transform: uppercase; }
   .provider-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; }
   .provider-heading p { margin: 8px 0 22px; color: var(--text-muted); line-height: 1.5; }
-  .connect-grid { display: grid; grid-template-columns: 1.15fr .85fr; border: 1px solid var(--line-strong); }
+  .connect-grid { display: grid; gap: 0; border: 1px solid var(--line-strong); }
   .connect-grid > div { padding: 20px; }
   .connect-grid > div + div { border-left: 1px solid var(--line-strong); }
   .connect-grid h3 { margin-bottom: 14px; font-family: var(--font-mono); font-size: var(--fs-label); letter-spacing: .08em; text-transform: uppercase; }
@@ -555,7 +555,7 @@
   .boundary > div + div { margin-top: 22px; }
   .boundary strong { display: block; margin-bottom: 5px; font-size: var(--fs-label); }
   .data-choices { margin-top: 20px; }
-  .next-note { display: grid; grid-template-columns: 190px 1fr; gap: 14px; margin-top: 18px; padding: 14px; border: 1px solid var(--line-strong); }
+  .next-note { display: grid; --split-aside: 190px; gap: 14px; margin-top: 18px; padding: 14px; border: 1px solid var(--line-strong); }
   .next-note strong { font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; }
   .next-note span { color: var(--text-muted); font-size: var(--fs-label); line-height: 1.5; }
   .saved-panel { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 20px; border: 1px solid var(--success); background: color-mix(in srgb, var(--success) 7%, transparent); }

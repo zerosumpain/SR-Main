@@ -35,7 +35,7 @@
 {#snippet head()}
 <LeafHead part="daydream" title="Impact" line={C.impact.line.eng} lineEli5={C.impact.line.plain}>
   {#snippet art()}
-    <div class="score">
+    <div class="score sr-grid" data-kind="split" data-ratio="even">
       <HitRing rate={d?.hitRate ?? null} rated={d?.rated ?? null} windowDays={f.impactWindowDays} />
       <div class="s-side">
         <span class="er-kicker">Live · the last {f.impactWindowDays} days</span>
@@ -63,7 +63,7 @@
 </Band>
 
 <Band surface="paper" part="daydream" label="The funnel">
-  <div class="split">
+  <div class="split sr-grid" data-kind="split" data-ratio="side">
     <header>
       <span class="er-kicker">From spotted to done</span>
       <h2 class="er-display sec-title" {@attach reveal({ y: 30 })}>Most fall away,<br />on purpose</h2>
@@ -74,7 +74,7 @@
 </Band>
 
 <Band surface="ink" part="daydream" label="The caps">
-  <div class="split">
+  <div class="split sr-grid" data-kind="split" data-ratio="side">
     <header>
       <span class="er-kicker">On a short lead</span>
       <h2 class="er-display sec-title" {@attach reveal({ y: 30 })}>Kept small<br />by design</h2>
@@ -93,11 +93,11 @@
 </Layout>
 
 <style>
-  .score { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: clamp(24px, 5vw, 80px); align-items: center; }
+  .score { display: grid; gap: clamp(24px, 5vw, 80px); align-items: center; }
   .s-side .er-pull { margin-bottom: 26px; }
   .stats { display: grid; --cols: 2; --cols-phone: 2; gap: 20px; }
   .head { margin-bottom: clamp(24px, 3vw, 40px); }
-  .split { display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); gap: clamp(28px, 5vw, 80px); align-items: center; }
+  .split { display: grid; gap: clamp(28px, 5vw, 80px); align-items: center; }
   .head .sec-title, .split .sec-title { font-size: clamp(32px, 4.2vw, 62px); margin-bottom: 20px; }
   .none { margin: 0; padding: 40px 24px; border: 1px dashed var(--rule-strong); color: var(--fg-3); font-size: var(--fs-body-sm); text-align: center; }
   @media (max-width: 900px) { .score, .split { grid-template-columns: minmax(0, 1fr); } }

@@ -188,7 +188,7 @@
   <section class="band sunken">
     <div class="inner">
       <SectionHead kicker="E / How this is measured" title={['What each', 'figure means']} />
-      <dl class="defs">
+      <dl class="defs sr-grid" data-kind="split" data-ratio="rail">
         <dt>Spotted</dt>
         <dd>A note that reached you — on this page or as a message. Notes jkai wrote and then threw away (because it could not back them up, or had said it before) are not counted.</dd>
         <dt>Worth knowing</dt>
@@ -367,7 +367,7 @@
   }
   .defs {
     display: grid;
-    grid-template-columns: minmax(150px, 220px) 1fr;
+    --split-aside: minmax(150px, 220px);
     gap: 12px 28px;
     margin: 0;
   }

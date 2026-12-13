@@ -27,7 +27,7 @@
 </script>
 
 <SnPage id="ap" page={PAGES.app} {fair}>
-  <div class="ap">
+  <div class="ap sr-grid" data-kind="split">
     <div class="ap-l">
       <div class="ap-hl" use:scenery use:snap>
         <SnFigure f={fig(app.nativeEndpoints)} unit="doorways from the app into the site" mark="ring" tone="ink" size="xl" seed={31} />
@@ -117,7 +117,7 @@
      left, the receipt and the note back to Daydream on the right. */
   .ap {
     display: grid;
-    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: 0;
     column-gap: clamp(32px, 5vw, 80px);
     align-items: start;
     margin-top: 64px;

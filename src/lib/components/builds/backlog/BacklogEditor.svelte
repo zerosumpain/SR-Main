@@ -463,7 +463,7 @@
         </aside>
       </section>
     {:else if step === 'groom'}
-      <section class="step-pane groom-pane" aria-labelledby="groom-heading">
+      <section class="step-pane groom-pane sr-grid" data-kind="split" data-ratio="aside" aria-labelledby="groom-heading">
         <div class="groom-main">
           <div class="hd stack">
             <div class="hd-left">
@@ -933,7 +933,7 @@
   .model-callout strong { color: var(--text-primary); }
   .model-callout p { margin: 3px 0 0; color: var(--text-secondary); font-size: var(--fs-label); line-height: 1.5; }
 
-  .groom-pane { display: grid; grid-template-columns: minmax(0, 1fr) 310px; gap: 24px; }
+  .groom-pane { display: grid; --split-aside: 310px; gap: 24px; }
   .groom-main { min-width: 0; }
   .groom-side { display: flex; flex-direction: column; gap: 12px; border-left: 1px solid var(--line-hair); padding-left: 18px; }
   .model-chip { display: flex; align-items: center; gap: 7px; padding: 7px 9px; border: 1px solid var(--line-hair); color: var(--text-muted); font-family: var(--font-mono); font-size: var(--fs-label-xs); overflow-wrap: anywhere; }

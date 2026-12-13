@@ -227,7 +227,7 @@
       />
 
       <div class="launch">
-        <div class="launch-block question-block">
+        <div class="launch-block question-block sr-grid" data-kind="split" data-ratio="rail">
           <div class="block-label">
             <span class="step-no">01</span>
             <label for="research-topic">The question</label>
@@ -247,7 +247,7 @@
           />
         </div>
 
-        <div class="launch-block depth-block">
+        <div class="launch-block depth-block sr-grid" data-kind="split" data-ratio="rail">
           <div class="block-label">
             <span class="step-no">02</span>
             <span>Depth of enquiry</span>
@@ -296,7 +296,7 @@
           {/if}
         </div>
 
-        <div class="launch-block scope-block">
+        <div class="launch-block scope-block sr-grid" data-kind="split" data-ratio="rail">
           <div class="define-row">
             <div class="block-label">
               <span class="step-no">03</span>
@@ -419,7 +419,7 @@
   /* Layout and the page's own instruments only; controls, type and bands come
      from the design-system vocabulary under PageFrame's `.sr-page`. */
   .launch { border-top: 1px solid var(--line-strong); border-bottom: 1px solid var(--line-strong); }
-  .launch-block { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 22px; padding: 18px 0; border-bottom: 1px solid var(--line); }
+  .launch-block { display: grid; --split-aside: 160px; gap: 22px; padding: 18px 0; border-bottom: 1px solid var(--line); }
   .launch-block:last-of-type { border-bottom: 0; }
   .block-label { display: flex; align-items: baseline; gap: 12px; font-family: var(--font-mono); font-size: var(--fs-label-xs); font-weight: 500; letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--text-muted); }
   .step-no { color: var(--accent); font-variant-numeric: tabular-nums; }
