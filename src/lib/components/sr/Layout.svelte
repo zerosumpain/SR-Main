@@ -45,13 +45,14 @@
     LAYOUTS,
     isLayoutName,
     isSectionStyle,
+    layoutStyleDecls,
     resolveAreas,
     type LayoutName,
     type Region,
     type SectionStyle,
   } from '$lib/layout/layouts';
   import { DEFAULT_LAYOUT, PAGE_LAYOUTS } from '$lib/layout/page-layouts';
-  import { layoutDecls, type StudioSettings } from '$lib/design/studio';
+  import type { StudioSettings } from '$lib/design/studio';
 
   interface Props {
     /** Force a layout (the specimen page). Pages leave this to the registry. */
@@ -137,7 +138,7 @@
       ? `--layout-areas: ${resolved.areas}; --layout-columns: ${resolved.columns}; --layout-rows: ${resolved.rowTracks}`
       : '',
   );
-  const tokens = $derived(layoutDecls(choice.name, studio()?.layoutTokens?.[choice.name]).join('; ') || undefined);
+  const tokens = $derived(layoutStyleDecls(choice.name, studio()?.layoutTokens?.[choice.name]).join('; ') || undefined);
   const sticky = (r: Region) => choice.def.sticky.includes(r) || undefined;
 </script>
 

@@ -5,7 +5,8 @@ import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import { applyPermanent } from '../../../scripts/studio-make-permanent.mjs';
-import { STOCK_ACCENT, normaliseStudio, permanentExport } from './studio';
+import { STOCK_ACCENT, normaliseStudio } from './studio';
+import { permanentExport } from './studio-permanent';
 
 const FILES = [
   'src/lib/styles/sr-layouts.css',
@@ -63,7 +64,7 @@ describe('studio-make-permanent', () => {
     const appCss = files.get('src/app.css')!;
     expect(appCss).toContain('--accent: #5cb8ff;');
     // Only the reading and jkai night block moved.
-    expect(appCss.split('\n').filter((l, i) => l !== before.get('src/app.css')!.split('\n')[i])).toHaveLength(2);
+    expect(appCss.split('\n').filter((l: string, i: number) => l !== before.get('src/app.css')!.split('\n')[i])).toHaveLength(2);
 
     const layouts = files.get('src/lib/layout/layouts.ts')!;
     expect(layouts).toContain("'--layout-picture-min': '120px'");

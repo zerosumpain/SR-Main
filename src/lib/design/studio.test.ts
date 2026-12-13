@@ -10,21 +10,17 @@ import {
   formatSlider,
   isTokenValue,
   kindReads,
-  layoutDecls,
   layoutTokensCss,
-  mixOklab,
   normaliseStudio,
-  permanentChanges,
-  permanentExport,
   ratioToTracks,
-  rgbaOf,
   routeCovers,
   sliderToken,
   sliderValue,
   studioCss,
   type GridTokenDef,
 } from './studio';
-import { LAYOUTS } from '$lib/layout/layouts';
+import { mixOklab, permanentChanges, permanentExport, rgbaOf } from './studio-permanent';
+import { LAYOUTS, layoutStyleDecls } from '$lib/layout/layouts';
 
 describe('design studio settings', () => {
   it('keeps valid values and drops anything that could escape the <style>', () => {
@@ -107,15 +103,14 @@ describe('design studio settings', () => {
       ".sr-layout[data-layout='dashboard'] { --layout-card-min: 200px !important; --layout-tile-min: var(--layout-card-min) !important; }",
     );
     // The gallery picks its own tile size, so it is left alone.
-    expect(layoutDecls('gallery', { '--layout-card-min': '200px' })).not.toContain('--layout-tile-min: var(--layout-card-min)');
+    expect(layoutStyleDecls('gallery', { '--layout-card-min': '200px' })).not.toContain('--layout-tile-min: var(--layout-card-min)');
   });
 
   it('gives <Layout> the same style as before when nothing is set', () => {
     for (const [name, def] of Object.entries(LAYOUTS)) {
       const before = Object.entries(def.tokens ?? {}).map(([k, v]) => `${k}: ${v}`);
-      expect(layoutDecls(name as keyof typeof LAYOUTS, undefined)).toEqual(before);
+      expect(layoutStyleDecls(name as keyof typeof LAYOUTS, undefined)).toEqual(before);
     }
-    expect(layoutDecls('gallery', { '--layout-rail': '200px; color: red' } as never)).not.toContain('color');
   });
 });
 

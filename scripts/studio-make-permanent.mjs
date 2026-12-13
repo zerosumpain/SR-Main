@@ -4,7 +4,7 @@
 //
 // The studio (/admin/estate/design-system/studio, History tab, "Make it
 // permanent") downloads a file of edits, written by `permanentExport` in
-// src/lib/design/studio.ts. This applies them to this checkout:
+// src/lib/design/studio-permanent.ts. This applies them to this checkout:
 //
 //   css-token     a custom property in a CSS rule (src/lib/styles/sr-layouts.css
 //                 :root; the night accent's copy in src/app.css)
@@ -26,6 +26,10 @@
 //
 // Then: npm test, open a pull request, and once the release is live choose
 // "Start again from the original design" in the studio and publish.
+
+// @ts-nocheck — a standalone node script run by `node`, never bundled, like
+// scripts/studio-gate.mjs: studio-make-permanent.test.ts imports applyPermanent
+// from it, which would otherwise pull it into svelte-check as untyped JS.
 import { copyFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';

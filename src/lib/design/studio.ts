@@ -8,7 +8,6 @@
  * validator here first, because the root layout writes it into a <style>.
  */
 import { LAYOUTS, LAYOUT_NAMES, type LayoutName } from '$lib/layout/layouts';
-import { PAGE_LAYOUTS } from '$lib/layout/page-layouts';
 
 export const STUDIO_KEY = 'design.studio';
 
@@ -457,9 +456,9 @@ export function accentFor(s: StudioSettings, routeId: string): { day?: string; n
   };
 }
 
-const DAY_TINTS = [4, 8, 14, 20, 25, 35, 50];
-const NIGHT_TINTS = [5, 10, 17, 24, 30, 42, 58];
-const TINT_NAMES = ['04', '08', '14', '20', '25', '35', '50'];
+export const DAY_TINTS = [4, 8, 14, 20, 25, 35, 50];
+export const NIGHT_TINTS = [5, 10, 17, 24, 30, 42, 58];
+export const TINT_NAMES = ['04', '08', '14', '20', '25', '35', '50'];
 
 function accentVars(hex: string, theme: 'day' | 'night'): string[] {
   const tints = theme === 'day' ? DAY_TINTS : NIGHT_TINTS;
@@ -531,19 +530,6 @@ export function layoutScopeDecls(layout: LayoutName, tokens: Partial<Record<Grid
   return out;
 }
 
-/**
- * The inline style <Layout> puts on a layout: the layout's own tokens, then
- * the published studio ones for it. Same output as before the studio when
- * nothing is set.
- */
-export function layoutDecls(layout: LayoutName, studio: Partial<Record<GridToken, string>> | undefined): string[] {
-  const own: Record<string, string> = { ...(LAYOUTS[layout]?.tokens ?? {}) };
-  const merged: Record<string, string> = { ...own };
-  for (const [k, v] of Object.entries(studio ?? {})) if (isTokenValue(k as GridToken, v)) merged[k] = v;
-  if (merged['--layout-card-min'] && !own['--layout-tile-min']) merged['--layout-tile-min'] = 'var(--layout-card-min)';
-  return Object.entries(merged).map(([k, v]) => `${k}: ${v}`);
-}
-
 /** CSS for draft layout tokens in the preview (saved ones are merged by <Layout>). */
 export function layoutTokensCss(s: StudioSettings): string {
   const rules: string[] = [];
@@ -568,208 +554,5 @@ export function contrast(a: string, b: string): number {
 /** The grounds the accent sits on: paper and night (sr-tokens.css). */
 export const GROUNDS = { day: '#ede4d4', night: '#14100c' } as const;
 
-// ——— make permanent ——————————————————————————————————————————————————————
-//
-// Published settings are a runtime override: the code still holds the stock
-// values. `permanentChanges` turns settings into the edits that would put
-// them in the code instead, and `scripts/studio-make-permanent.mjs` applies
-// an export of them to a checkout. Once that release is live the override is
-// redundant: "Start again from the original design" and publish.
-
-/** Plain names for the layouts, for someone who has never seen the code. */
-export const LAYOUT_LABELS: Record<LayoutName, string> = {
-  stream: 'Full width',
-  column: 'Single column',
-  companion: 'Main with notes',
-  index: 'Contents and text',
-  reader: 'Contents, text and notes',
-  dashboard: 'Dashboard',
-  ledger: 'List or table',
-  'master-detail': 'List and detail',
-  workspace: 'Three panes',
-  gallery: 'Picture grid',
-  magazine: 'Front page',
-  board: 'Board of columns',
-  timeline: 'Timeline',
-  compare: 'Side by side',
-  story: 'Story',
-};
-
-/** One edit to the code. `from` is what the file holds today (null: nothing, or not checked). */
-export type PermanentEdit =
-  | { kind: 'css-token'; repo: 'SR-Main'; file: string; selector: string; token: string; from: string | null; to: string; say: string }
-  | { kind: 'json-token'; repo: 'SR-Infra'; file: string; path: string[]; from: string | null; to: string; say: string }
-  | { kind: 'layout-token'; repo: 'SR-Main'; file: string; layout: LayoutName; token: string; from: string | null; to: string; say: string }
-  | { kind: 'page-layout'; repo: 'SR-Main'; file: string; route: string; from: LayoutName | null; to: LayoutName; say: string };
-
-export interface PermanentChanges {
-  edits: PermanentEdit[];
-  /** Settings the code has no place for yet: they stay studio settings. */
-  stays: string[];
-}
-
-export interface PermanentExport extends PermanentChanges {
-  kind: 'sr-design-studio/permanent';
-  version: 1;
-  /** When the settings were published (the studio's updatedAt). */
-  publishedAt: string | null;
-  settings: StudioSettings;
-}
-
-const INFRA_TOKENS = 'design/tokens.json';
-const LAYOUTS_FILE = 'src/lib/layout/layouts.ts';
-const REGISTRY_FILE = 'src/lib/layout/page-layouts.ts';
-/** The night accent is also declared for the reading and jkai night themes. */
-const NIGHT_BLOCK = { file: 'src/app.css', selector: "html[data-reading-theme='night']" } as const;
 /** The stock accents (SR-Infra tokens.json: color.accent light / dark). */
 export const STOCK_ACCENT = { day: '#c4570a', night: '#e07b2a' } as const;
-/** The stock values SR-Infra holds for the tokens it owns. */
-const INFRA_PATHS: Partial<Record<GridToken, { path: string[]; from: string }>> = {
-  '--tile-gap': { path: ['space', 'tile-gap'], from: '{sp-14}' },
-};
-
-function rgb(hex: string): [number, number, number] {
-  return [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as [number, number, number];
-}
-/** `rgba(r, g, b, a)` written the way tokens.json writes it. */
-export function rgbaOf(hex: string, pct: number): string {
-  return `rgba(${rgb(hex).join(', ')}, ${Math.round(pct) / 100})`;
-}
-
-// sRGB <-> OKLab (Björn Ottosson's matrices), for color-mix(in oklab, …).
-const lin = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
-const gam = (c: number) => (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055);
-function toOklab(hex: string): [number, number, number] {
-  const [r, g, b] = rgb(hex).map((x) => lin(x / 255));
-  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
-  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
-  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
-  return [
-    0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
-    1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
-    0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
-  ];
-}
-function fromOklab([L, A, B]: [number, number, number]): string {
-  const l = (L + 0.3963377774 * A + 0.2158037573 * B) ** 3;
-  const m = (L - 0.1055613458 * A - 0.0638541728 * B) ** 3;
-  const s = (L - 0.0894841775 * A - 1.291485548 * B) ** 3;
-  const out = [
-    4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
-    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
-    -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
-  ];
-  return `#${out.map((c) => Math.round(Math.min(1, Math.max(0, gam(c))) * 255).toString(16).padStart(2, '0')).join('')}`;
-}
-/** `color-mix(in oklab, a pct%, b)` as a hex colour. */
-export function mixOklab(a: string, b: string, pct: number): string {
-  const x = toOklab(a);
-  const y = toOklab(b);
-  const t = pct / 100;
-  return fromOklab([0, 1, 2].map((i) => x[i] * t + y[i] * (1 - t)) as [number, number, number]);
-}
-
-/** The literal values the studio's accent formulas come to (accentVars, onDarkVars). */
-function accentEdits(hex: string, theme: 'day' | 'night'): PermanentEdit[] {
-  const side = theme === 'day' ? 'light' : 'dark';
-  const name = theme === 'day' ? 'Highlight colour on light pages' : 'Highlight colour on dark pages';
-  const hover = theme === 'day' ? mixOklab(hex, '#000000', 82) : mixOklab(hex, '#ffffff', 80);
-  const tints = theme === 'day' ? DAY_TINTS : NIGHT_TINTS;
-  const json = (path: string[], to: string, from: string | null = null): PermanentEdit => ({
-    kind: 'json-token',
-    repo: 'SR-Infra',
-    file: INFRA_TOKENS,
-    path,
-    from,
-    to,
-    say: `${name}: ${path.join('.')} ${to}`,
-  });
-  const edits: PermanentEdit[] = [
-    { ...json(['color', 'accent', side], hex, STOCK_ACCENT[theme]), say: `${name}: ${STOCK_ACCENT[theme]} → ${hex}` },
-    json(['color', 'accent-hover', side], hover),
-    ...TINT_NAMES.map((n, i) => json(['color', `accent-tint-${n}`, side], rgbaOf(hex, tints[i]))),
-  ];
-  if (theme === 'day') {
-    edits.push(json(['shadow', 'accent-glow', 'css'], `0 0 6px ${rgbaOf(hex, 50)}`));
-  } else {
-    // The night pop is also the accent on ink bands of a paper page, and the
-    // reading and jkai night themes declare their own copy in app.css.
-    edits.push(
-      json(['color', 'accent-on-dark', 'light'], hex),
-      json(['color', 'accent-on-dark-09', 'light'], rgbaOf(hex, 9)),
-      json(['color', 'accent-on-dark-40', 'light'], rgbaOf(hex, 40)),
-      { kind: 'css-token', repo: 'SR-Main', ...NIGHT_BLOCK, token: '--accent', from: STOCK_ACCENT.night, to: hex, say: `${name}, reading and jkai night: ${STOCK_ACCENT.night} → ${hex}` },
-      { kind: 'css-token', repo: 'SR-Main', ...NIGHT_BLOCK, token: '--accent-hover', from: null, to: hover, say: `${name}, reading and jkai night: hover ${hover}` },
-    );
-  }
-  return edits;
-}
-
-function tokenSay(t: GridTokenDef, from: string | null, to: string, where = ''): string {
-  const read = (v: string | null) => {
-    if (v === null) return t.defaultLabel?.toLowerCase() ?? formatSlider(t, defaultAt(t));
-    const n = sliderValue(t, v);
-    return n === null ? v : formatSlider(t, n);
-  };
-  return `${t.label}${where}: ${read(from)} → ${read(to)}`;
-}
-
-/** The edits that would make these settings the code's own. */
-export function permanentChanges(raw: StudioSettings): PermanentChanges {
-  const s = normaliseStudio(raw);
-  const edits: PermanentEdit[] = [];
-  for (const t of GRID_TOKENS as readonly GridTokenDef[]) {
-    const to = s.tokens[t.name as GridToken];
-    if (!to) continue;
-    const infra = INFRA_PATHS[t.name as GridToken];
-    if (t.sheet === 'infra' && infra) {
-      edits.push({ kind: 'json-token', repo: 'SR-Infra', file: INFRA_TOKENS, path: infra.path, from: infra.from, to, say: tokenSay(t, null, to) });
-    } else {
-      edits.push({ kind: 'css-token', repo: 'SR-Main', file: SHEETS.layouts, selector: ':root', token: t.name, from: t.initial, to, say: tokenSay(t, null, to) });
-    }
-  }
-  for (const layout of LAYOUT_NAMES) {
-    const tokens = s.layoutTokens[layout];
-    if (!tokens) continue;
-    for (const t of GRID_TOKENS as readonly GridTokenDef[]) {
-      const to = tokens[t.name as GridToken];
-      if (!to) continue;
-      const from = LAYOUTS[layout].tokens?.[t.name] ?? null;
-      edits.push({
-        kind: 'layout-token',
-        repo: 'SR-Main',
-        file: LAYOUTS_FILE,
-        layout,
-        token: t.name,
-        from,
-        to,
-        say: tokenSay(t, from, to, ` on pages laid out as ${LAYOUT_LABELS[layout]}`),
-      });
-    }
-  }
-  for (const [route, to] of Object.entries(s.pageLayouts).sort(([a], [b]) => a.localeCompare(b))) {
-    const from = PAGE_LAYOUTS[route]?.layout ?? null;
-    if (from === to) continue;
-    edits.push({
-      kind: 'page-layout',
-      repo: 'SR-Main',
-      file: REGISTRY_FILE,
-      route,
-      from,
-      to,
-      say: `${route}: ${from ? LAYOUT_LABELS[from] : 'its frame’s usual layout'} → ${LAYOUT_LABELS[to]}`,
-    });
-  }
-  if (s.accent.day && s.accent.day !== STOCK_ACCENT.day) edits.push(...accentEdits(s.accent.day, 'day'));
-  if (s.accent.night && s.accent.night !== STOCK_ACCENT.night) edits.push(...accentEdits(s.accent.night, 'night'));
-  const stays = s.pageAccents.map(
-    (p) => `The colour for ${p.route}${p.day ? ` (light ${p.day})` : ''}${p.night ? ` (dark ${p.night})` : ''}: the code has no colour per page yet, so it stays a studio setting.`,
-  );
-  return { edits, stays };
-}
-
-/** The file "Make permanent" downloads: the settings and the edits they make. */
-export function permanentExport(s: StudioSettings): PermanentExport {
-  const settings = normaliseStudio(s);
-  return { kind: 'sr-design-studio/permanent', version: 1, publishedAt: settings.updatedAt ?? null, settings, ...permanentChanges(settings) };
-}

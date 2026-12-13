@@ -17,7 +17,6 @@
   import type { LayoutName } from '$lib/layout/layouts';
   import {
     GRID_TOKENS,
-    LAYOUT_LABELS,
     TOKEN_GROUPS,
     defaultAt,
     formatSlider,
@@ -25,15 +24,14 @@
     layoutScopeDecls,
     layoutTokensCss,
     normaliseStudio,
-    permanentExport,
     sliderToken,
     sliderValue,
     studioCss,
     type GridToken,
     type GridTokenDef,
-    type PermanentEdit,
     type StudioSettings,
   } from '$lib/design/studio';
+  import { LAYOUT_LABELS, permanentExport, type PermanentEdit } from '$lib/design/studio-permanent';
 
   let { data } = $props();
   type Page = (typeof data.pages)[number];
@@ -200,7 +198,7 @@
   const layoutByName = $derived(Object.fromEntries(data.layouts.map((l) => [l.name, l])));
   function reach(c: Control): Page[] {
     const all = data.pages.filter(
-      (p) => (p.onLayout && layoutByName[layoutOf(p)]?.reads.includes(c.name)) || Object.keys(p.grids).some((k) => kindReads(c.kinds, k)),
+      (p) => (p.onLayout && layoutByName[layoutOf(p)]?.reads.includes(c.name as GridToken)) || Object.keys(p.grids).some((k) => kindReads(c.kinds, k)),
     );
     return layoutMode && scopeLayout ? all.filter((p) => p.onLayout && layoutOf(p) === scopeLayout) : all;
   }
