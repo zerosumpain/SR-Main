@@ -35,6 +35,7 @@
     type StudioSettings,
   } from '$lib/design/studio';
   import { LAYOUT_LABELS, permanentExport, type PermanentEdit } from '$lib/design/studio-permanent';
+  import { accentsCovering, movedTokens, probeValues, routeFor, shownTokens } from '$lib/design/studio-filter';
 
   let { data } = $props();
   type Page = (typeof data.pages)[number];
@@ -242,10 +243,16 @@
   const groups = $derived(
     [...new Set(previewable.map((p) => p.group))].sort((a, b) => Number(a === 'Other') - Number(b === 'Other') || a.localeCompare(b)),
   );
-  const current = $derived(data.pages.find((p) => p.route === path) ?? null);
+  const routes = $derived(data.pages.map((p) => p.route));
+  /** The page in the preview, by its report route (a followed link may be `/blog/[slug]`). */
+  const current = $derived.by(() => {
+    const r = routeFor(path, routes);
+    return r ? (data.pages.find((p) => p.route === r) ?? null) : null;
+  });
+  const routeId = $derived(current?.route ?? path);
   const src = $derived.by(() => {
-    const o = draft.pageLayouts[path];
-    return o && o !== saved.pageLayouts[path] ? `${path}?layout=${o}` : path;
+    const o = draft.pageLayouts[routeId];
+    return o && o !== saved.pageLayouts[routeId] ? `${path}?layout=${o}` : path;
   });
   /** The layout of the page in the preview, if it is on one. */
   const scopeLayout = $derived(current?.onLayout ? (layoutOf(current) as LayoutName) : null);
@@ -311,7 +318,7 @@
           : `:root:root { ${highlight.name}: ${v} !important; }`;
     }
     const pick = pointing ? `.sr-grid:hover, .grid:hover, [data-region]:hover { outline: 3px solid var(--accent) !important; outline-offset: 2px !important; cursor: crosshair !important; }` : '';
-    el.textContent = [studioCss(s, path), layoutTokensCss(s), probe, outline, pick].join('\n');
+    el.textContent = [studioCss(s, routeId), layoutTokensCss(s), probe, outline, pick].join('\n');
     mark(d);
     applyGround(d);
   }
@@ -368,13 +375,127 @@
     const d = doc();
     try {
       const p = frame?.contentWindow?.location.pathname;
-      if (p && p !== path && data.pages.some((x) => x.route === p)) path = p;
+      if (p && p !== path) path = p;
     } catch {
       /* not same-origin: leave the path */
     }
     d?.addEventListener('click', onPreviewClick, true);
     paint();
+    loads++;
   }
+
+  // ——— only what changes this page ————————————————————————————————————————————
+
+  // On by default: the full list is one click away, and remembered.
+  const ONLY_KEY = 'sr-design-studio-only-page';
+  let onlyPage = $state(true);
+  onMount(() => {
+    try {
+      onlyPage = localStorage.getItem(ONLY_KEY) !== 'all';
+    } catch {
+      /* private mode: stay on */
+    }
+  });
+  function setOnly(on: boolean) {
+    onlyPage = on;
+    try {
+      localStorage.setItem(ONLY_KEY, on ? 'page' : 'all');
+    } catch {
+      /* not kept */
+    }
+  }
+  /** Filtering needs a page the report knows. */
+  const filtering = $derived(onlyPage && current !== null);
+
+  // What moved in the preview: each spacing token pushed to its slider's ends,
+  // once per page, layout, width and scope (not on every paint). Until it has
+  // run, the report decides.
+  let loads = $state(0);
+  let checking = $state(false);
+  let live = $state<{ key: string; moved: Set<string> } | null>(null);
+  /** Controls pointed at in the preview, shown whatever the check said. */
+  let revealed = $state<string[]>([]);
+  const liveKey = $derived(`${path}|${current ? layoutOf(current) : ''}|${width}|${layoutMode ? scopeLayout : ''}|${loads}`);
+  $effect(() => {
+    const k = liveKey;
+    untrack(() => (revealed = []));
+    checking = true;
+    // Let the page finish drawing what it fetches after load.
+    const t = setTimeout(() => untrack(() => void checkLive(k)), 900);
+    return () => clearTimeout(t);
+  });
+  // Where things are, not what they compute to: a gap between one child, or
+  // a grid inside a closed <details>, changes a value and moves nothing.
+  const box = (e: Element) => {
+    const r = e.getBoundingClientRect();
+    return `${Math.round(r.x)},${Math.round(r.y)},${Math.round(r.width)},${Math.round(r.height)}`;
+  };
+  function fingerprint(els: HTMLElement[]): string[] {
+    return els.map((e) => [box(e), ...[...e.children].map(box)].join(' '));
+  }
+  /**
+   * Push each token to its slider's ends, as the studio would apply it, and
+   * note what moved. One token at a time, put back before the browser can
+   * paint, then a pause so the studio stays responsive on a long page.
+   */
+  const STILL = '*, *::before, *::after { transition: none !important; animation: none !important; }\n';
+  async function checkLive(k: string, tries = 0): Promise<void> {
+    const d = doc();
+    const win = d?.defaultView;
+    if (!d?.body || !d.head || !win) {
+      checking = false;
+      return;
+    }
+    const started = performance.now();
+    const size = d.body.getElementsByTagName('*').length;
+    // Every grid on screen, and the flex rows a gap token could space.
+    const els = [...d.body.querySelectorAll<HTMLElement>('*')].filter((e) => {
+      const cs = win.getComputedStyle(e);
+      if (!/grid|flex/.test(cs.display) || !e.getClientRects().length) return false;
+      return cs.display.includes('grid') || cs.columnGap !== 'normal' || cs.rowGap !== 'normal';
+    });
+    const sheet = d.createElement('style');
+    const probes: Record<string, { base: string[]; runs: string[][] }> = {};
+    for (const c of CONTROLS) {
+      if (liveKey !== k || doc() !== d) return; // the page changed: its own check will run
+      const sx = win.scrollX;
+      const sy = win.scrollY;
+      // A transition would leave a box where it started when measured at once.
+      d.head.appendChild(sheet);
+      sheet.textContent = STILL;
+      const base = fingerprint(els);
+      const runs = probeValues(c).map((v) => {
+        const t = sliderToken(c, v) ?? `${v}px`;
+        sheet.textContent =
+          STILL +
+          (layoutMode && scopeLayout
+            ? `.sr-layout[data-layout='${scopeLayout}'] { ${layoutScopeDecls(scopeLayout, { [c.name]: t }).map((x) => `${x} !important`).join('; ')}; }`
+            : `:root:root { ${c.name}: ${t} !important; }`);
+        return fingerprint(els);
+      });
+      probes[c.name] = { base, runs };
+      // Back, still without transitions, and only then let them run again.
+      sheet.textContent = STILL;
+      fingerprint(els.slice(0, 1));
+      sheet.remove();
+      win.scrollTo(sx, sy);
+      await new Promise((r) => setTimeout(r, 0));
+    }
+    // Still drawing what it fetched: look again at what it came to.
+    if (d.body.getElementsByTagName('*').length !== size && tries < 2) return checkLive(k, tries + 1);
+    live = { key: k, moved: movedTokens(probes) };
+    checking = false;
+    if (import.meta.env.DEV) console.debug(`[studio] checked ${els.length} boxes against ${CONTROLS.length} settings in ${Math.round(performance.now() - started)} ms`);
+  }
+  const shown = $derived(
+    current
+      ? shownTokens(CONTROLS, current, layoutByName[layoutOf(current)]?.reads, live?.key === liveKey ? live.moved : null, revealed)
+      : new Set(CONTROLS.map((c) => c.name)),
+  );
+  const visibleControls = $derived(filtering ? CONTROLS.filter((c) => shown.has(c.name)) : CONTROLS);
+  const hiddenControls = $derived(CONTROLS.length - visibleControls.length);
+  const pageAccentsHere = $derived(current ? accentsCovering(draft.pageAccents, current.route) : []);
+  const pageName = $derived(current?.name ?? path);
 
   /** "Point at something": a click in the preview finds the control for it. */
   function onPreviewClick(e: MouseEvent) {
@@ -414,6 +535,7 @@
     pointing = false;
     if (!token) return;
     tab = 'spacing';
+    if (filtering && !shown.has(token)) revealed = [...revealed, token];
     flashToken = token;
     setTimeout(() => document.getElementById(`ctl-${token}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
     setTimeout(() => (flashToken = null), 1800);
@@ -555,6 +677,28 @@
         {/each}
       </div>
 
+      {#if tab !== 'history'}
+        <div class="scope only">
+          <div class="seg" role="group" aria-label="Which settings to show">
+            <button type="button" class:on={onlyPage} aria-pressed={onlyPage} onclick={() => setOnly(true)}>What changes this page</button>
+            <button type="button" class:on={!onlyPage} aria-pressed={!onlyPage} onclick={() => setOnly(false)}>Everything</button>
+          </div>
+          <p class="help" aria-live="polite">
+            {#if onlyPage && !current}
+              This page is not in the design report, so everything shows.
+            {:else if !onlyPage}
+              Showing every setting, including ones that do nothing on {pageName}.
+            {:else if tab === 'spacing'}
+              {#if checking && live?.key !== liveKey}Checking what changes {pageName}…{:else if hiddenControls}{hiddenControls} setting{hiddenControls === 1 ? '' : 's'} that do nothing on {pageName} {hiddenControls === 1 ? 'is' : 'are'} hidden.{:else}Every setting here changes {pageName}.{/if}
+            {:else if tab === 'colour'}
+              {#if draft.pageAccents.length - pageAccentsHere.length}{draft.pageAccents.length - pageAccentsHere.length} colour{draft.pageAccents.length - pageAccentsHere.length === 1 ? '' : 's'} for other parts of the site {draft.pageAccents.length - pageAccentsHere.length === 1 ? 'is' : 'are'} hidden.{:else}Nothing is hidden: these are the colours {pageName} uses.{/if}
+            {:else}
+              Other pages' layouts are hidden.
+            {/if}
+          </p>
+        </div>
+      {/if}
+
       {#if kept}
         <div class="kept" role="status">
           <p>
@@ -582,6 +726,8 @@
           </div>
         {/if}
         {#each GROUPS as g (g)}
+          {@const here = visibleControls.filter((x) => x.group === g)}
+          {#if here.length || (!layoutMode && SCALE_LIST.some((d) => d.group === g)) || (g === 'Text' && layoutMode)}
           <h3 class="group">{g}</h3>
           {#if g === 'Text' && layoutMode}<p class="intro">Text size and room around sections change every page, so they are not offered for one layout.</p>{/if}
           {#each layoutMode ? [] : SCALE_LIST.filter((d) => d.group === g) as d (d.id)}
@@ -605,7 +751,7 @@
             </div>
           {/each}
           {#if g === 'What sections hold'}<p class="intro">Each kind of section has its own size. Every grid of that kind on the site follows it.</p>{/if}
-        {#each CONTROLS.filter((x) => x.group === g) as c (c.name)}
+        {#each here as c (c.name)}
           {@const pages = reach(c)}
           <div id="ctl-{c.name}">
             <StudioSlider
@@ -652,9 +798,13 @@
             </StudioSlider>
           </div>
         {/each}
+          {/if}
         {/each}
+        {#if filtering && !visibleControls.length}
+          <p class="intro">None of the section and column settings change {pageName} as it looks now{layoutMode ? '' : '; text size and room above still do'}. <button type="button" class="link" onclick={() => setOnly(false)}>Show everything</button></p>
+        {/if}
       {:else if tab === 'colour'}
-        <ColourPanel bind:draft areas={data.areas} pages={data.pages} rooms={data.rooms} {commit} onshow={(r) => (path = r)} />
+        <ColourPanel bind:draft areas={data.areas} pages={data.pages} rooms={data.rooms} {commit} onshow={(r) => (path = r)} only={filtering ? (current?.route ?? null) : null} {pageName} />
       {:else if tab === 'layout'}
         {#if current?.onLayout}
           {@const now = layoutOf(current)}
@@ -675,6 +825,9 @@
           <p class="intro">Choose a page to preview (at the top of the preview) to change its layout.</p>
         {/if}
 
+        {#if filtering}
+          <p class="intro">Choosing layouts for other pages, and which pages use which, are under <button type="button" class="link" onclick={() => setOnly(false)}>Everything</button>.</p>
+        {:else}
         <section class="colour">
           <h3>Another page</h3>
           <input class="search" placeholder="Find a page by name" bind:value={findPage} aria-label="Find a page" />
@@ -704,6 +857,7 @@
             {/if}
           {/each}
         </section>
+        {/if}
       {:else}
         <p class="intro">Every time you publish, the version before is kept here. Restore one, look at it in the preview, then publish to bring it back.</p>
         <ul class="history">
@@ -749,6 +903,7 @@
     <section class="stage" aria-label="Preview">
       <div class="stage-bar">
         <select bind:value={path} aria-label="Page to preview" class="page-pick">
+          {#if !previewable.some((p) => p.route === path)}<option value={path}>{current ? `${current.name} (${path})` : path}</option>{/if}
           {#each groups as g (g)}
             <optgroup label={g}>
               {#each previewable.filter((p) => p.group === g) as p (p.route)}<option value={p.route}>{p.name}</option>{/each}
