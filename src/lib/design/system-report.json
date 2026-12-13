@@ -1,14 +1,14 @@
 {
  "$comment": "Written by scripts/check-design-system.mjs --update / --report. Read by /admin/estate/design-system.",
- "generatedAt": "2026-12-13T07:45:38.587Z",
- "total": 226,
+ "generatedAt": "2026-12-13T08:20:48.026Z",
+ "total": 181,
  "byCategory": {
   "colour": 119,
   "radius": 0,
   "font": 0,
   "shadow": 10,
   "measure": 14,
-  "grid": 83
+  "grid": 38
  },
  "byArea": {
   "lib/components:JkaiMenu.svelte": {
@@ -37,40 +37,35 @@
    "grid": 1
   },
   "lib/components:builds": {
-   "total": 9,
-   "grid": 9
+   "total": 3,
+   "grid": 3
   },
   "lib/components:home": {
-   "total": 7,
-   "grid": 7
+   "total": 4,
+   "grid": 4
   },
   "lib/components:jkai": {
-   "total": 8,
-   "grid": 8
+   "total": 4,
+   "grid": 4
   },
   "lib/components:landing": {
-   "total": 27,
+   "total": 25,
    "colour": 7,
    "shadow": 3,
-   "grid": 8,
+   "grid": 6,
    "measure": 9
   },
   "lib/components:projects": {
-   "total": 7,
-   "grid": 7
+   "total": 5,
+   "grid": 5
   },
   "lib/components:releases": {
-   "total": 3,
-   "measure": 1,
-   "grid": 2
-  },
-  "lib/components:sr": {
-   "total": 2,
-   "grid": 2
+   "total": 1,
+   "measure": 1
   },
   "lib/components:trips": {
-   "total": 3,
-   "grid": 3
+   "total": 2,
+   "grid": 2
   },
   "lib/components:tv": {
    "total": 30,
@@ -85,19 +80,7 @@
    "total": 7,
    "colour": 7
   },
-  "routes:admin/admin.css": {
-   "total": 2,
-   "grid": 2
-  },
   "routes:admin/ai": {
-   "total": 1,
-   "grid": 1
-  },
-  "routes:admin/ops": {
-   "total": 1,
-   "grid": 1
-  },
-  "routes:design/+page.svelte": {
    "total": 1,
    "grid": 1
   },
@@ -113,38 +96,18 @@
    "total": 1,
    "grid": 1
   },
-  "routes:jkai/daydreams": {
-   "total": 2,
-   "grid": 2
-  },
-  "routes:jkai/develop": {
-   "total": 3,
-   "grid": 3
-  },
   "routes:jkai/run": {
    "total": 1,
    "colour": 1
-  },
-  "routes:jkai/settings": {
-   "total": 1,
-   "grid": 1
-  },
-  "routes:jkai/sources": {
-   "total": 1,
-   "grid": 1
   },
   "routes:news/[source]": {
    "total": 2,
    "grid": 2
   },
   "routes:projects/engine-room": {
-   "total": 19,
-   "grid": 15,
-   "measure": 4
-  },
-  "routes:research/+page.svelte": {
-   "total": 1,
-   "grid": 1
+   "total": 8,
+   "measure": 4,
+   "grid": 4
   }
  },
  "files": [
@@ -190,11 +153,6 @@
    "grid": 1
   },
   {
-   "file": "src/lib/components/builds/backlog/BacklogEditor.svelte",
-   "total": 7,
-   "grid": 7
-  },
-  {
    "file": "src/routes/+page.svelte",
    "total": 7,
    "colour": 7
@@ -206,22 +164,12 @@
    "grid": 1
   },
   {
-   "file": "src/lib/components/home/PeopleMovement.svelte",
-   "total": 4,
-   "grid": 4
-  },
-  {
    "file": "src/lib/components/RoomMenu.svelte",
    "total": 3,
    "colour": 3
   },
   {
-   "file": "src/lib/components/projects/notes/PnCover.svelte",
-   "total": 3,
-   "grid": 3
-  },
-  {
-   "file": "src/lib/components/projects/place/PlaceProjects.svelte",
+   "file": "src/lib/components/home/PeopleMovement.svelte",
    "total": 3,
    "grid": 3
   },
@@ -231,12 +179,12 @@
    "colour": 3
   },
   {
-   "file": "src/lib/components/jkai/daydream/BriefingFactors.svelte",
+   "file": "src/lib/components/builds/backlog/BacklogEditor.svelte",
    "total": 2,
    "grid": 2
   },
   {
-   "file": "src/lib/components/jkai/daydream/hub/FactList.svelte",
+   "file": "src/lib/components/jkai/daydream/BriefingFactors.svelte",
    "total": 2,
    "grid": 2
   },
@@ -252,17 +200,12 @@
    "measure": 1
   },
   {
-   "file": "src/lib/components/trips/decisions/CompareView.svelte",
+   "file": "src/lib/components/projects/notes/PnCover.svelte",
    "total": 2,
    "grid": 2
   },
   {
-   "file": "src/routes/admin/admin.css",
-   "total": 2,
-   "grid": 2
-  },
-  {
-   "file": "src/routes/jkai/develop/+page.svelte",
+   "file": "src/lib/components/projects/place/PlaceProjects.svelte",
    "total": 2,
    "grid": 2
   },
@@ -272,29 +215,9 @@
    "grid": 2
   },
   {
-   "file": "src/routes/projects/engine-room/+layout.svelte",
-   "total": 2,
-   "grid": 2
-  },
-  {
    "file": "src/routes/projects/engine-room/+page.svelte",
    "total": 2,
    "measure": 1,
-   "grid": 1
-  },
-  {
-   "file": "src/routes/projects/engine-room/app/api/+page.svelte",
-   "total": 2,
-   "grid": 2
-  },
-  {
-   "file": "src/routes/projects/engine-room/build/develop/+page.svelte",
-   "total": 2,
-   "grid": 2
-  },
-  {
-   "file": "src/lib/components/builds/DevelopmentBuildProgress.svelte",
-   "total": 1,
    "grid": 1
   },
   {
@@ -308,37 +231,12 @@
    "grid": 1
   },
   {
-   "file": "src/lib/components/home/people/PatternSteps.svelte",
-   "total": 1,
-   "grid": 1
-  },
-  {
-   "file": "src/lib/components/home/people/RoutineStrips.svelte",
-   "total": 1,
-   "grid": 1
-  },
-  {
-   "file": "src/lib/components/jkai/JkaiTabBar.svelte",
-   "total": 1,
-   "grid": 1
-  },
-  {
    "file": "src/lib/components/jkai/daydream/BriefingPanel.svelte",
    "total": 1,
    "grid": 1
   },
   {
-   "file": "src/lib/components/jkai/daydream/flow/SignOff.svelte",
-   "total": 1,
-   "grid": 1
-  },
-  {
    "file": "src/lib/components/jkai/daydream/hub/DaydreamShell.svelte",
-   "total": 1,
-   "grid": 1
-  },
-  {
-   "file": "src/lib/components/landing/HeroNote.svelte",
    "total": 1,
    "grid": 1
   },
@@ -388,11 +286,6 @@
    "grid": 1
   },
   {
-   "file": "src/lib/components/landing/showcase/place/PlaceTags.svelte",
-   "total": 1,
-   "grid": 1
-  },
-  {
    "file": "src/lib/components/landing/showcase/sentence/Coda.svelte",
    "total": 1,
    "grid": 1
@@ -418,22 +311,7 @@
    "measure": 1
   },
   {
-   "file": "src/lib/components/releases/hub/SpendBand.svelte",
-   "total": 1,
-   "grid": 1
-  },
-  {
-   "file": "src/lib/components/releases/hub/VersionLog.svelte",
-   "total": 1,
-   "grid": 1
-  },
-  {
-   "file": "src/lib/components/sr/CoverBand.svelte",
-   "total": 1,
-   "grid": 1
-  },
-  {
-   "file": "src/lib/components/sr/TitleBand.svelte",
+   "file": "src/lib/components/trips/decisions/CompareView.svelte",
    "total": 1,
    "grid": 1
   },
@@ -444,16 +322,6 @@
   },
   {
    "file": "src/routes/admin/ai/datastore/[slug]/+page.svelte",
-   "total": 1,
-   "grid": 1
-  },
-  {
-   "file": "src/routes/admin/ops/live/+page.svelte",
-   "total": 1,
-   "grid": 1
-  },
-  {
-   "file": "src/routes/design/+page.svelte",
    "total": 1,
    "grid": 1
   },
@@ -473,32 +341,12 @@
    "grid": 1
   },
   {
-   "file": "src/routes/jkai/daydreams/+page.svelte",
-   "total": 1,
-   "grid": 1
-  },
-  {
-   "file": "src/routes/jkai/daydreams/impact/+page.svelte",
-   "total": 1,
-   "grid": 1
-  },
-  {
-   "file": "src/routes/jkai/develop/improvement/+page.svelte",
-   "total": 1,
-   "grid": 1
-  },
-  {
    "file": "src/routes/jkai/run/+page@.svelte",
    "total": 1,
    "colour": 1
   },
   {
-   "file": "src/routes/jkai/settings/data-access/+page.svelte",
-   "total": 1,
-   "grid": 1
-  },
-  {
-   "file": "src/routes/jkai/sources/connections/[id]/+page.svelte",
+   "file": "src/routes/projects/engine-room/app/api/+page.svelte",
    "total": 1,
    "grid": 1
   },
@@ -508,39 +356,9 @@
    "grid": 1
   },
   {
-   "file": "src/routes/projects/engine-room/components/OnTheSite.svelte",
-   "total": 1,
-   "grid": 1
-  },
-  {
-   "file": "src/routes/projects/engine-room/components/PartHub.svelte",
-   "total": 1,
-   "grid": 1
-  },
-  {
-   "file": "src/routes/projects/engine-room/components/art/build/IdeaRivers.svelte",
-   "total": 1,
-   "grid": 1
-  },
-  {
-   "file": "src/routes/projects/engine-room/components/art/build/NightShift.svelte",
-   "total": 1,
-   "grid": 1
-  },
-  {
-   "file": "src/routes/projects/engine-room/components/art/build/ProofChain.svelte",
-   "total": 1,
-   "grid": 1
-  },
-  {
    "file": "src/routes/projects/engine-room/components/art/daydream/HitRing.svelte",
    "total": 1,
    "measure": 1
-  },
-  {
-   "file": "src/routes/projects/engine-room/components/art/daydream/ThoughtClock.svelte",
-   "total": 1,
-   "grid": 1
   },
   {
    "file": "src/routes/projects/engine-room/components/viz/Stat.svelte",
@@ -556,11 +374,6 @@
    "file": "src/routes/projects/engine-room/daydream/questions/+page.svelte",
    "total": 1,
    "measure": 1
-  },
-  {
-   "file": "src/routes/research/+page.svelte",
-   "total": 1,
-   "grid": 1
   }
  ],
  "pages": [
@@ -576,7 +389,8 @@
    "grids": {
     "split/even": 2,
     "cols": 3,
-    "split": 2
+    "split": 2,
+    "tiles": 1
    },
    "grid": 0,
    "offSystem": 7
@@ -591,7 +405,7 @@
     "sections": null
    },
    "grids": {
-    "tiles": 7,
+    "tiles": 8,
     "cols": 2
    },
    "grid": 0,
@@ -607,6 +421,7 @@
     "sections": null
    },
    "grids": {
+    "cols": 2,
     "tiles": 1
    },
    "grid": 0,
@@ -622,6 +437,7 @@
     "sections": "side"
    },
    "grids": {
+    "cols": 3,
     "tiles": 1
    },
    "grid": 0,
@@ -692,7 +508,9 @@
     "layout": "column",
     "sections": "side"
    },
-   "grids": {},
+   "grids": {
+    "cols": 3
+   },
    "grid": 0,
    "offSystem": 0
   },
@@ -718,7 +536,9 @@
     "layout": "column",
     "sections": null
    },
-   "grids": {},
+   "grids": {
+    "cols": 1
+   },
    "grid": 0,
    "offSystem": 0
   },
@@ -731,7 +551,9 @@
     "layout": "ledger",
     "sections": null
    },
-   "grids": {},
+   "grids": {
+    "cols": 1
+   },
    "grid": 1,
    "offSystem": 1
   },
@@ -744,7 +566,9 @@
     "layout": "column",
     "sections": "side"
    },
-   "grids": {},
+   "grids": {
+    "cols": 1
+   },
    "grid": 0,
    "offSystem": 0
   },
@@ -867,7 +691,9 @@
     "layout": "column",
     "sections": "side"
    },
-   "grids": {},
+   "grids": {
+    "cols": 4
+   },
    "grid": 0,
    "offSystem": 0
   },
@@ -907,6 +733,7 @@
     "sections": null
    },
    "grids": {
+    "cols": 1,
     "tiles": 6
    },
    "grid": 0,
@@ -1021,7 +848,10 @@
    "file": "src/routes/admin/estate/design-system/studio/+page.svelte",
    "frame": "PageWrap",
    "onLayout": true,
-   "layout": null,
+   "layout": {
+    "layout": "column",
+    "sections": null
+   },
    "grids": {
     "split/even": 1,
     "cols": 1
@@ -1066,7 +896,9 @@
     "layout": "dashboard",
     "sections": null
    },
-   "grids": {},
+   "grids": {
+    "tiles": 1
+   },
    "grid": 0,
    "offSystem": 0
   },
@@ -1082,8 +914,8 @@
    "grids": {
     "tiles": 2
    },
-   "grid": 1,
-   "offSystem": 1
+   "grid": 0,
+   "offSystem": 0
   },
   {
    "route": "/admin/ops/tavily",
@@ -1160,7 +992,8 @@
    },
    "grids": {
     "tiles": 1,
-    "cols": 1
+    "cols": 1,
+    "split": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -1201,7 +1034,8 @@
     "sections": null
    },
    "grids": {
-    "cols": 1
+    "cols": 1,
+    "split": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -1237,10 +1071,11 @@
    },
    "grids": {
     "tiles": 1,
-    "cols": 1
+    "cols": 1,
+    "split": 1
    },
-   "grid": 1,
-   "offSystem": 1
+   "grid": 0,
+   "offSystem": 0
   },
   {
    "route": "/design/layouts",
@@ -1256,7 +1091,7 @@
     "tiles": 2,
     "media": 1,
     "cols": 2,
-    "split": 1,
+    "split": 2,
     "split/side": 1,
     "pairs": 1
    },
@@ -1456,7 +1291,9 @@
     "layout": "stream",
     "sections": null
    },
-   "grids": {},
+   "grids": {
+    "cols": 1
+   },
    "grid": 0,
    "offSystem": 0
   },
@@ -1470,7 +1307,7 @@
     "sections": null
    },
    "grids": {
-    "cols": 1
+    "cols": 2
    },
    "grid": 1,
    "offSystem": 1
@@ -1484,7 +1321,9 @@
     "layout": "stream",
     "sections": null
    },
-   "grids": {},
+   "grids": {
+    "cols": 1
+   },
    "grid": 0,
    "offSystem": 0
   },
@@ -1497,7 +1336,9 @@
     "layout": "stream",
     "sections": null
    },
-   "grids": {},
+   "grids": {
+    "cols": 1
+   },
    "grid": 1,
    "offSystem": 1
   },
@@ -1510,7 +1351,9 @@
     "layout": "stream",
     "sections": null
    },
-   "grids": {},
+   "grids": {
+    "cols": 1
+   },
    "grid": 0,
    "offSystem": 0
   },
@@ -1523,7 +1366,9 @@
     "layout": "stream",
     "sections": null
    },
-   "grids": {},
+   "grids": {
+    "cols": 1
+   },
    "grid": 0,
    "offSystem": 0
   },
@@ -1536,7 +1381,9 @@
     "layout": "stream",
     "sections": null
    },
-   "grids": {},
+   "grids": {
+    "cols": 1
+   },
    "grid": 0,
    "offSystem": 0
   },
@@ -1549,7 +1396,9 @@
     "layout": "stream",
     "sections": null
    },
-   "grids": {},
+   "grids": {
+    "cols": 1
+   },
    "grid": 0,
    "offSystem": 0
   },
@@ -1562,7 +1411,9 @@
     "layout": "stream",
     "sections": null
    },
-   "grids": {},
+   "grids": {
+    "cols": 1
+   },
    "grid": 0,
    "offSystem": 0
   },
@@ -1575,7 +1426,9 @@
     "layout": "stream",
     "sections": null
    },
-   "grids": {},
+   "grids": {
+    "cols": 1
+   },
    "grid": 0,
    "offSystem": 0
   },
@@ -1589,11 +1442,11 @@
     "sections": null
    },
    "grids": {
-    "tiles": 1,
-    "cols": 2
+    "cols": 4,
+    "tiles": 1
    },
-   "grid": 1,
-   "offSystem": 1
+   "grid": 0,
+   "offSystem": 0
   },
   {
    "route": "/jkai/daydreams/briefing",
@@ -1605,8 +1458,8 @@
     "sections": null
    },
    "grids": {
-    "tiles": 1,
-    "cols": 1
+    "cols": 2,
+    "tiles": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -1621,7 +1474,8 @@
     "sections": null
    },
    "grids": {
-    "cols": 1
+    "cols": 2,
+    "tiles": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -1636,11 +1490,11 @@
     "sections": null
    },
    "grids": {
-    "cols": 3,
+    "cols": 4,
     "split/rail": 1
    },
-   "grid": 1,
-   "offSystem": 1
+   "grid": 0,
+   "offSystem": 0
   },
   {
    "route": "/jkai/daydreams/mail",
@@ -1652,7 +1506,7 @@
     "sections": null
    },
    "grids": {
-    "cols": 1
+    "cols": 2
    },
    "grid": 0,
    "offSystem": 0
@@ -1667,7 +1521,7 @@
     "sections": null
    },
    "grids": {
-    "cols": 1
+    "cols": 2
    },
    "grid": 0,
    "offSystem": 0
@@ -1682,7 +1536,7 @@
     "sections": null
    },
    "grids": {
-    "cols": 1
+    "cols": 2
    },
    "grid": 0,
    "offSystem": 0
@@ -1697,10 +1551,11 @@
     "sections": null
    },
    "grids": {
-    "cols": 2
+    "cols": 3,
+    "split/aside": 1
    },
-   "grid": 2,
-   "offSystem": 2
+   "grid": 0,
+   "offSystem": 0
   },
   {
    "route": "/jkai/develop/[id]",
@@ -1712,9 +1567,9 @@
     "sections": null
    },
    "grids": {
-    "cols": 7,
+    "cols": 8,
     "split/rail": 1,
-    "split/aside": 1
+    "split/aside": 3
    },
    "grid": 0,
    "offSystem": 0
@@ -1729,7 +1584,7 @@
     "sections": null
    },
    "grids": {
-    "cols": 4,
+    "cols": 7,
     "split/aside": 1
    },
    "grid": 0,
@@ -1745,6 +1600,7 @@
     "sections": null
    },
    "grids": {
+    "cols": 1,
     "tiles": 2
    },
    "grid": 0,
@@ -1760,11 +1616,11 @@
     "sections": null
    },
    "grids": {
-    "tiles": 4,
-    "cols": 2
+    "cols": 3,
+    "tiles": 4
    },
-   "grid": 1,
-   "offSystem": 1
+   "grid": 0,
+   "offSystem": 0
   },
   {
    "route": "/jkai/notes",
@@ -1776,7 +1632,7 @@
     "sections": null
    },
    "grids": {
-    "cols": 1,
+    "cols": 2,
     "split/rail": 1
    },
    "grid": 0,
@@ -1791,9 +1647,11 @@
     "layout": "stream",
     "sections": null
    },
-   "grids": {},
-   "grid": 1,
-   "offSystem": 1
+   "grids": {
+    "cols": 2
+   },
+   "grid": 0,
+   "offSystem": 0
   },
   {
    "route": "/jkai/sources",
@@ -1805,7 +1663,7 @@
     "sections": null
    },
    "grids": {
-    "cols": 3
+    "cols": 4
    },
    "grid": 0,
    "offSystem": 0
@@ -1820,10 +1678,10 @@
     "sections": null
    },
    "grids": {
-    "cols": 1
+    "cols": 2
    },
-   "grid": 1,
-   "offSystem": 1
+   "grid": 0,
+   "offSystem": 0
   },
   {
    "route": "/jkai/sources/onboard",
@@ -1835,7 +1693,7 @@
     "sections": null
    },
    "grids": {
-    "cols": 3,
+    "cols": 4,
     "split": 1,
     "split/rail": 1
    },
@@ -1892,7 +1750,8 @@
     "sections": null
    },
    "grids": {
-    "cols": 1
+    "cols": 1,
+    "split": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -1907,7 +1766,8 @@
     "sections": null
    },
    "grids": {
-    "cols": 1
+    "cols": 1,
+    "split": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -1919,8 +1779,9 @@
    "onLayout": true,
    "layout": null,
    "grids": {
-    "split/even": 3,
-    "cols": 2
+    "cols": 4,
+    "tiles": 1,
+    "split/even": 3
    },
    "grid": 1,
    "offSystem": 2
@@ -1932,7 +1793,9 @@
    "onLayout": true,
    "layout": null,
    "grids": {
-    "tiles": 2
+    "cols": 2,
+    "tiles": 3,
+    "split/even": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -1944,13 +1807,13 @@
    "onLayout": true,
    "layout": null,
    "grids": {
+    "cols": 3,
+    "tiles": 2,
     "split/side": 2,
-    "split/even": 1,
-    "cols": 1,
-    "tiles": 1
+    "split/even": 1
    },
-   "grid": 2,
-   "offSystem": 2
+   "grid": 1,
+   "offSystem": 1
   },
   {
    "route": "/projects/engine-room/app/privacy",
@@ -1959,9 +1822,9 @@
    "onLayout": true,
    "layout": null,
    "grids": {
-    "split/even": 1,
-    "tiles": 2,
-    "cols": 1
+    "cols": 3,
+    "tiles": 3,
+    "split/even": 1
    },
    "grid": 1,
    "offSystem": 1
@@ -1973,8 +1836,8 @@
    "onLayout": true,
    "layout": null,
    "grids": {
-    "cols": 2,
-    "tiles": 1
+    "cols": 4,
+    "tiles": 2
    },
    "grid": 0,
    "offSystem": 0
@@ -1986,7 +1849,9 @@
    "onLayout": true,
    "layout": null,
    "grids": {
-    "tiles": 2
+    "cols": 2,
+    "tiles": 3,
+    "split/even": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -1998,8 +1863,8 @@
    "onLayout": true,
    "layout": null,
    "grids": {
-    "cols": 1,
-    "tiles": 3,
+    "cols": 3,
+    "tiles": 4,
     "split/even": 1
    },
    "grid": 0,
@@ -2012,7 +1877,8 @@
    "onLayout": true,
    "layout": null,
    "grids": {
-    "tiles": 3,
+    "cols": 2,
+    "tiles": 4,
     "split/even": 1
    },
    "grid": 0,
@@ -2025,11 +1891,12 @@
    "onLayout": true,
    "layout": null,
    "grids": {
-    "tiles": 1,
+    "cols": 3,
+    "tiles": 4,
     "split/even": 2
    },
-   "grid": 2,
-   "offSystem": 2
+   "grid": 0,
+   "offSystem": 0
   },
   {
    "route": "/projects/engine-room/build/verify",
@@ -2038,7 +1905,8 @@
    "onLayout": true,
    "layout": null,
    "grids": {
-    "tiles": 1,
+    "cols": 2,
+    "tiles": 2,
     "split/even": 1
    },
    "grid": 0,
@@ -2051,8 +1919,10 @@
    "onLayout": true,
    "layout": null,
    "grids": {
+    "cols": 3,
+    "tiles": 1,
     "split/side": 1,
-    "cols": 1
+    "split/even": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -2064,8 +1934,9 @@
    "onLayout": true,
    "layout": null,
    "grids": {
+    "cols": 3,
+    "tiles": 1,
     "split/even": 1,
-    "cols": 1,
     "split/side": 2
    },
    "grid": 0,
@@ -2078,9 +1949,9 @@
    "onLayout": true,
    "layout": null,
    "grids": {
-    "split/side": 6,
-    "tiles": 2,
-    "cols": 3
+    "cols": 5,
+    "tiles": 3,
+    "split/side": 6
    },
    "grid": 1,
    "offSystem": 1
@@ -2092,7 +1963,8 @@
    "onLayout": true,
    "layout": null,
    "grids": {
-    "cols": 7,
+    "cols": 9,
+    "tiles": 1,
     "split/even": 1
    },
    "grid": 0,
@@ -2108,7 +1980,8 @@
     "sections": null
    },
    "grids": {
-    "cols": 1
+    "cols": 1,
+    "split": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -2125,7 +1998,8 @@
    "grids": {
     "split/rail": 1,
     "cols": 2,
-    "tiles": 1
+    "tiles": 1,
+    "split": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -2142,7 +2016,8 @@
    "grids": {
     "tiles": 5,
     "cols": 3,
-    "split/side": 1
+    "split/side": 1,
+    "split": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -2173,10 +2048,10 @@
    },
    "grids": {
     "split/rail": 3,
-    "cols": 2
+    "cols": 3
    },
-   "grid": 1,
-   "offSystem": 1
+   "grid": 0,
+   "offSystem": 0
   },
   {
    "route": "/research/[id]",
@@ -2190,6 +2065,7 @@
    "grids": {
     "split/aside": 1,
     "cols": 1,
+    "split": 1,
     "tiles": 1
    },
    "grid": 0,
@@ -2215,7 +2091,8 @@
     "sections": null
    },
    "grids": {
-    "cols": 1
+    "cols": 1,
+    "split": 1
    },
    "grid": 0,
    "offSystem": 0

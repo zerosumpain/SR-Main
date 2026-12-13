@@ -44,7 +44,7 @@
     {/each}
   </ol>
 
-  <div class="pg-pair">
+  <div class="pg-pair sr-grid" data-kind="split" data-ratio="aside">
     <div class="pg-panel pg-result" class:blocked={position.failed || position.stopped}>
       <p class="pg-eyebrow">Result / next action</p>
       <!-- A heading, not a styled paragraph: `development-inspection-preview`
@@ -84,7 +84,7 @@
     </aside>
   </div>
 
-  <div class="pg-pair">
+  <div class="pg-pair sr-grid" data-kind="split" data-ratio="aside">
     <section class="pg-panel" aria-label="Current work">
       <p class="pg-eyebrow">Work / latest report</p>
       {#if current && position.busy}
@@ -169,7 +169,8 @@
   /* ——— the ledger pairs ——— */
   .pg-pair {
     display: grid;
-    grid-template-columns: minmax(0, 1.7fr) minmax(260px, 1fr);
+    /* 1.7 : 1, the aside never under 260px */
+    --split-aside: minmax(260px, 0.588fr);
     gap: 1px;
     background: var(--card-border);
     border: 1px solid var(--card-border);

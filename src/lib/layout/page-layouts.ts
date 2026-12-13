@@ -81,6 +81,7 @@ export const PAGE_LAYOUTS: Record<string, LayoutChoice> = {
   '/admin/content/quiz-packs/[id]': { layout: 'column' },
   '/admin/content/voice': { layout: 'column' },
   '/admin/estate/design-system': { layout: 'column' },
+  '/admin/estate/design-system/studio': { layout: 'column' },
 
   // ——— Sections top to bottom, full bleed (stream, chosen on purpose):
   //     single-purpose flows, short pages, and wide data surfaces that a

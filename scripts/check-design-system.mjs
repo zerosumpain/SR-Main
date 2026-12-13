@@ -140,9 +140,40 @@ function clean(css) {
     .replace(/\/\*[\s\S]*?\*\//g, '').replace(/var\((--[\w-]+)\s*,[^()]*(?:\([^()]*\)[^()]*)*\)/g, 'var($1)');
 }
 
+/** For each line of the CSS, the selector of the rule it sits in. */
+function selectorsByLine(css) {
+  const out = [];
+  const stack = [];
+  let line = 0;
+  let start = 0;
+  for (let i = 0; i < css.length; i++) {
+    const c = css[i];
+    if (c === '\n') { out[line] ??= stack.at(-1) ?? ''; line++; }
+    else if (c === '{') { stack.push(css.slice(start, i).trim()); start = i + 1; if (!/^@/.test(stack.at(-1))) out[line] = stack.at(-1); }
+    else if (c === '}') { stack.pop(); start = i + 1; }
+    else if (c === ';') start = i + 1;
+  }
+  out[line] ??= stack.at(-1) ?? '';
+  return out;
+}
+/**
+ * A row's anatomy (2026-12-13): the grid of one item in a list or table (a
+ * li, tr, button or label, or a class named *-row / *-rows / *-hd / *-head)
+ * with at least one track of fixed size, like a time | name | figure row.
+ * It lays out one row's cells, not the page, so it is not counted; the list
+ * those rows sit in still is.
+ */
+function isRowGrid(selector, v) {
+  const last = selector.split(',').map((x) => x.trim().split(/[\s>+~]+/).at(-1) ?? '');
+  const rowish = last.some((c) => /^(?:li|tr|button|label|dt|dd)\b/.test(c) || /\.[\w-]*(?:-row|-rows|-hd|-head)\b|\.row\b/.test(c));
+  if (!rowish) return false;
+  return splitTracks(v).some((t) => !/^(?:minmax\(0,\s*[\d.]+fr\)|[\d.]+fr)$/.test(t));
+}
+
 function audit(file) {
   const css = clean(cssOf(file, readFileSync(file, 'utf8')));
   const hits = { colour: [], radius: [], font: [], shadow: [], measure: [], grid: [] };
+  const selectors = selectorsByLine(css);
   css.split('\n').forEach((line, i) => {
     // Custom-property DEFINITIONS are the one place a literal may live — a
     // component's private palette is still a token its rules read. Count them
@@ -162,7 +193,7 @@ function audit(file) {
     if (/max-(?:width|inline-size)\s*:[^;}]*\b\d+(?:\.\d+)?ch\b/.test(line) && !/text-overflow\s*:\s*ellipsis/.test(line)) hits.measure.push(`${i + 1}: ${line.trim()}`);
     for (const g of line.matchAll(/grid-template-columns\s*:\s*([^;}]+)/g)) {
       const v = g[1].trim().replace(/\s*!important/, '');
-      if (!ALLOWED_GRID.test(v) && !isComponentGrid(v)) hits.grid.push(`${i + 1}: ${line.trim().slice(0, 120)}`);
+      if (!ALLOWED_GRID.test(v) && !isComponentGrid(v) && !isRowGrid(selectors[i] ?? '', v)) hits.grid.push(`${i + 1}: ${line.trim().slice(0, 120)}`);
     }
     const s = line.match(/box-shadow\s*:\s*([^;}]+)/);
     if (s) {

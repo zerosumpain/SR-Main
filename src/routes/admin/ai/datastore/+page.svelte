@@ -84,7 +84,7 @@
 
   <section class="nm-sec">
     <div class="nm-sec-hd"><span class="sr-label-tight">New collection</span></div>
-    <div class="nm-form-row">
+    <div class="nm-form-row sr-grid" data-kind="cols">
       <label class="nm-field">
         <span class="sr-label-tight">Slug</span>
         <input

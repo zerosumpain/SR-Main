@@ -202,7 +202,7 @@
   <div class="inner">
     <div class="list-head">
       <h2 class="list-title">{FILTERS.find((f) => f.id === filter)?.label ?? 'All'}</h2>
-      <div class="seg" role="tablist" aria-label="Show">
+      <div class="seg sr-grid" data-kind="cols" role="tablist" aria-label="Show">
         {#each FILTERS as f (f.id)}
           <button type="button" role="tab" class="seg-btn" aria-selected={filter === f.id} title={f.hint} onclick={() => pick(f.id)}>
             {f.label}
@@ -360,9 +360,11 @@
     line-height: 1;
     text-transform: uppercase;
   }
+  /* Flex on a wide screen; an .sr-grid cols of four on a phone. */
   .seg {
     display: flex;
     flex-wrap: wrap;
+    gap: 0;
     border: 1px solid var(--text-primary);
   }
   .seg-btn {
@@ -491,7 +493,8 @@
     .seg {
       width: 100%;
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      --cols: 4;
+      --cols-phone: 4;
     }
     .seg-btn {
       flex-direction: column;

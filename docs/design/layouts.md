@@ -121,7 +121,19 @@ page-local `grid-template-columns` that arranges the page. A single column, `sub
 values, and a component's own anatomy (a content-sized track such as `1fr auto`, or a data
 grid of 7+ columns such as a calendar, or a gutter: a fixed track of 140px or less beside
 flexible ones, like a time, icon or label column in a row) don't count. A wider fixed track
-is a sidebar and still counts. Tracks sized only by tokens, and 7+ tracks in all, don't count. A `ch` cap paired with
+is a sidebar and still counts. Tracks sized only by tokens, and 7+ tracks in all, don't count.
+Nor does a row's anatomy: the grid of one item of a list or table (a `li`, `tr`, `button`
+or `label`, or a class named `*-row`, `*-rows`, `*-hd` or `*-head`) with at least one track
+of fixed size. It lays out one row's cells; the list the rows sit in still counts.
+
+The illustration dialect: colour literals in the landing drawings
+(`components/landing/`, except the account banner), the place, notes and sentence field
+studies (`components/projects/{place,notes,sentence}/`) and `notes-paper/` are the drawing
+itself and don't count. Every other category still does.
+
+A grid that is flex on a wide screen and a grid at one breakpoint can still be an `.sr-grid`.
+Give the flex rule its own `gap` (`.sr-grid`'s gap reaches flex children too) and set the
+kind's tokens inside the breakpoint, including `--cols-phone`. A `ch` cap paired with
 `text-overflow: ellipsis` is a truncation width and doesn't count as measure. Each category
 only ever goes down.
 

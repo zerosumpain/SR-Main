@@ -273,7 +273,7 @@
 
     <section class="nm-sec">
       <div class="nm-sec-hd"><span class="sr-label-tight">Add credential</span></div>
-      <div class="nm-form-row">
+      <div class="nm-form-row sr-grid" data-kind="cols">
         <label class="nm-field">
           <span class="sr-label-tight">Domain</span>
           <input class="nm-text-input" type="text" placeholder="example.gov.uk" bind:value={newDomain} />
@@ -283,7 +283,7 @@
           <input class="nm-text-input" type="text" bind:value={newLabel} />
         </label>
       </div>
-      <div class="nm-form-row">
+      <div class="nm-form-row sr-grid" data-kind="cols">
         <label class="nm-field">
           <span class="sr-label-tight">Login URL <em>— optional</em></span>
           <input class="nm-text-input" type="text" bind:value={newLoginUrl} />
@@ -357,7 +357,7 @@
 
     <section class="nm-sec">
       <div class="nm-sec-hd"><span class="sr-label-tight">Add knowledge row</span></div>
-      <div class="nm-form-row">
+      <div class="nm-form-row sr-grid" data-kind="cols">
         <label class="nm-field">
           <span class="sr-label-tight">Domain</span>
           <input class="nm-text-input" type="text" placeholder="example.gov.uk" bind:value={tkDomain} />
@@ -386,7 +386,7 @@
     <section class="nm-sec">
       <div class="nm-sec-hd"><span class="sr-label-tight">Launch interactive session</span></div>
       <p class="muted">Use when a target site needs a human to solve a CAPTCHA / log in. Cookies persist in the profile so subsequent headless scrapes ride the same session.</p>
-      <div class="nm-form-row">
+      <div class="nm-form-row sr-grid" data-kind="cols">
         <label class="nm-field">
           <span class="sr-label-tight">Profile</span>
           <input class="nm-text-input" type="text" placeholder="civilservicejobs-gov-uk" bind:value={sessionProfile} />

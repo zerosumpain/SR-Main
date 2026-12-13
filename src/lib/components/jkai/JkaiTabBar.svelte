@@ -17,7 +17,7 @@
   }
 </script>
 
-<nav class="tab-bar" aria-label="jkai sections">
+<nav class="tab-bar sr-grid" data-kind="cols" aria-label="jkai sections">
   <a class="tab" class:active={onChat} href="/jkai">
     <span class="glyph" aria-hidden="true">◉</span>
     <span class="label">chat</span>
@@ -60,7 +60,9 @@
        second row, which is why the bar looked 112px tall on a phone. */
     .tab-bar {
       display: grid;
-      grid-template-columns: repeat(6, 1fr);
+      --cols: 6;
+      --cols-phone: 6;
+      gap: 0;
       flex: none;
       height: 56px;
       background: var(--chrome-bg);

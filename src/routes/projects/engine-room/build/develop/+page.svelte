@@ -79,7 +79,7 @@
     {#each Array(f.autopilotRounds.max) as _, i}<span class:def={i < f.autopilotRounds.default}>{i + 1}</span>{/each}
   </div>
   <p class="r-key">{t(DEVELOP_COPY.rounds)}</p>
-  <div class="stats">
+  <div class="stats sr-grid" data-kind="tiles" data-fit>
     <Stat value={f.autopilotRounds.default} label="rounds by default before it stops and asks" lead />
     <Stat value={f.autopilotRounds.max} label="rounds at most, whatever I set" />
     <Stat value={f.budget.maxIterations} label="agent iterations per build" />
@@ -108,7 +108,7 @@
   <div class="guard">
     <h3 class="g-h">What the card checks before it may start</h3>
     <p class="aside">{t(K.guards)}</p>
-    <div class="stats">
+    <div class="stats sr-grid" data-kind="tiles" data-fit>
       <Stat value={live?.running ?? null} label="of my commissioned builds running right now" lead />
       <Stat value={k.maxLive} label="running at once, at most" />
       <Stat value={k.quotaCeiling.fiveHourPct} unit="%" label="of the five-hour ChatGPT window, and it won’t start" />
@@ -125,7 +125,7 @@
   <div class="split top sr-grid" data-kind="split" data-ratio="even">
     <Masthead kicker="Back in the thread" lines={['It tells me', 'how it’s *going*']} strap={t(K.back)} size="md" />
     <div>
-      <div class="stats two">
+      <div class="stats two sr-grid" data-kind="cols">
         <Stat value={k.pushesPerDay} label="phone buzzes a day about builds, at most" lead />
         <Stat value={k.pushGapMinutes} unit="min" label="between buzzes about the same build" />
       </div>
@@ -154,8 +154,8 @@
     font-size: var(--fs-label); color: var(--fg-3); }
   .rounds span.def { background: var(--tone); border-color: var(--tone); color: var(--bg); }
   .r-key { margin: 14px 0 30px; font-size: var(--fs-body-sm); color: var(--fg-2); }
-  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 18px 24px; }
-  .stats.two { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 22px; }
+  .stats { display: grid; --layout-tile-min: 170px; gap: 18px 24px; }
+  .stats.two { --cols: 2; --cols-phone: 2; margin-bottom: 22px; }
   .split { display: grid; gap: clamp(24px, 4vw, 64px); }
   .split.top { align-items: start; }
   .aside { margin: 18px 0 0; font-size: var(--fs-body); line-height: 1.6; color: var(--fg-2); }

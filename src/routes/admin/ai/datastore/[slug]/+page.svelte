@@ -609,7 +609,7 @@
     </div>
     {#if settingsOpen}
       {#if settingsError}<div class="banner banner-error">{settingsError}</div>{/if}
-      <div class="nm-form-row">
+      <div class="nm-form-row sr-grid" data-kind="cols">
         <label class="nm-field">
           <span class="sr-label-tight">Name</span>
           <input class="nm-text-input" type="text" bind:value={nameText} />

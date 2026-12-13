@@ -54,11 +54,15 @@
 }
 
 /* ---------- Stat cards ---------- */
+/* .sr-grid tiles (data-fit); the gap is on .stat-grid.sr-grid so it out-ranks
+   .sr-grid's own whatever order the sheets load in. */
 .stat-grid {
   display: grid;
-  gap: 0.75rem;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  --layout-tile-min: 160px;
   margin-bottom: 1.25rem;
+}
+.stat-grid.sr-grid {
+  gap: 0.75rem;
 }
 .stat-card {
   background: var(--surface-card);
@@ -368,13 +372,17 @@
 }
 
 /* ---------- Form rows ---------- */
+/* .sr-grid cols: two fields side by side, still two on a phone down to 640px. */
 .nm-form-row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  --cols: 2;
+  --cols-phone: 2;
+}
+.nm-form-row.sr-grid {
   gap: 0.75rem;
 }
 @media (max-width: 640px) {
-  .nm-form-row { grid-template-columns: 1fr; }
+  .nm-form-row { --cols-phone: 1; }
 }
 
 .nm-field {

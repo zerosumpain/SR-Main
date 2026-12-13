@@ -1,13 +1,13 @@
 {
   "$comment": "check-design-system ratchet: off-system declarations per file, per category. Only ever lower it (--update after a cleanup).",
-  "total": 226,
+  "total": 181,
   "byCategory": {
     "colour": 119,
     "radius": 0,
     "font": 0,
     "shadow": 10,
     "measure": 14,
-    "grid": 83
+    "grid": 38
   },
   "files": {
     "src/lib/components/JkaiMenu.svelte": {
@@ -33,28 +33,16 @@
       "shadow": 5,
       "grid": 1
     },
-    "src/lib/components/builds/DevelopmentBuildProgress.svelte": {
-      "grid": 1
-    },
     "src/lib/components/builds/backlog/BacklogEditor.svelte": {
-      "grid": 7
+      "grid": 2
     },
     "src/lib/components/builds/backlog/EpicDrill.svelte": {
       "grid": 1
     },
     "src/lib/components/home/PeopleMovement.svelte": {
-      "grid": 4
+      "grid": 3
     },
     "src/lib/components/home/people/ComingUp.svelte": {
-      "grid": 1
-    },
-    "src/lib/components/home/people/PatternSteps.svelte": {
-      "grid": 1
-    },
-    "src/lib/components/home/people/RoutineStrips.svelte": {
-      "grid": 1
-    },
-    "src/lib/components/jkai/JkaiTabBar.svelte": {
       "grid": 1
     },
     "src/lib/components/jkai/daydream/BriefingFactors.svelte": {
@@ -63,21 +51,12 @@
     "src/lib/components/jkai/daydream/BriefingPanel.svelte": {
       "grid": 1
     },
-    "src/lib/components/jkai/daydream/flow/SignOff.svelte": {
-      "grid": 1
-    },
     "src/lib/components/jkai/daydream/hub/DaydreamShell.svelte": {
       "grid": 1
-    },
-    "src/lib/components/jkai/daydream/hub/FactList.svelte": {
-      "grid": 2
     },
     "src/lib/components/landing/AccountSyncBanner.svelte": {
       "colour": 7,
       "shadow": 2
-    },
-    "src/lib/components/landing/HeroNote.svelte": {
-      "grid": 1
     },
     "src/lib/components/landing/HeroNotes.svelte": {
       "grid": 2
@@ -113,9 +92,6 @@
     "src/lib/components/landing/showcase/place/Fingerpost.svelte": {
       "grid": 1
     },
-    "src/lib/components/landing/showcase/place/PlaceTags.svelte": {
-      "grid": 1
-    },
     "src/lib/components/landing/showcase/sentence/Coda.svelte": {
       "grid": 1
     },
@@ -126,10 +102,10 @@
       "grid": 1
     },
     "src/lib/components/projects/notes/PnCover.svelte": {
-      "grid": 3
+      "grid": 2
     },
     "src/lib/components/projects/place/PlaceProjects.svelte": {
-      "grid": 3
+      "grid": 2
     },
     "src/lib/components/projects/sentence/SpBand.svelte": {
       "grid": 1
@@ -137,20 +113,8 @@
     "src/lib/components/releases/hub/ReleaseMasthead.svelte": {
       "measure": 1
     },
-    "src/lib/components/releases/hub/SpendBand.svelte": {
-      "grid": 1
-    },
-    "src/lib/components/releases/hub/VersionLog.svelte": {
-      "grid": 1
-    },
-    "src/lib/components/sr/CoverBand.svelte": {
-      "grid": 1
-    },
-    "src/lib/components/sr/TitleBand.svelte": {
-      "grid": 1
-    },
     "src/lib/components/trips/decisions/CompareView.svelte": {
-      "grid": 2
+      "grid": 1
     },
     "src/lib/components/trips/decisions/ProposalGroup.svelte": {
       "grid": 1
@@ -168,16 +132,7 @@
     "src/routes/+page.svelte": {
       "colour": 7
     },
-    "src/routes/admin/admin.css": {
-      "grid": 2
-    },
     "src/routes/admin/ai/datastore/[slug]/+page.svelte": {
-      "grid": 1
-    },
-    "src/routes/admin/ops/live/+page.svelte": {
-      "grid": 1
-    },
-    "src/routes/design/+page.svelte": {
       "grid": 1
     },
     "src/routes/design/layouts/+page.svelte": {
@@ -189,31 +144,10 @@
     "src/routes/jkai/codegraph/+page.svelte": {
       "grid": 1
     },
-    "src/routes/jkai/daydreams/+page.svelte": {
-      "grid": 1
-    },
-    "src/routes/jkai/daydreams/impact/+page.svelte": {
-      "grid": 1
-    },
-    "src/routes/jkai/develop/+page.svelte": {
-      "grid": 2
-    },
-    "src/routes/jkai/develop/improvement/+page.svelte": {
-      "grid": 1
-    },
     "src/routes/jkai/run/+page@.svelte": {
       "colour": 1
     },
-    "src/routes/jkai/settings/data-access/+page.svelte": {
-      "grid": 1
-    },
-    "src/routes/jkai/sources/connections/[id]/+page.svelte": {
-      "grid": 1
-    },
     "src/routes/news/[source]/[id]/+page.svelte": {
-      "grid": 2
-    },
-    "src/routes/projects/engine-room/+layout.svelte": {
       "grid": 2
     },
     "src/routes/projects/engine-room/+page.svelte": {
@@ -221,34 +155,13 @@
       "grid": 1
     },
     "src/routes/projects/engine-room/app/api/+page.svelte": {
-      "grid": 2
+      "grid": 1
     },
     "src/routes/projects/engine-room/app/privacy/+page.svelte": {
       "grid": 1
     },
-    "src/routes/projects/engine-room/build/develop/+page.svelte": {
-      "grid": 2
-    },
-    "src/routes/projects/engine-room/components/OnTheSite.svelte": {
-      "grid": 1
-    },
-    "src/routes/projects/engine-room/components/PartHub.svelte": {
-      "grid": 1
-    },
-    "src/routes/projects/engine-room/components/art/build/IdeaRivers.svelte": {
-      "grid": 1
-    },
-    "src/routes/projects/engine-room/components/art/build/NightShift.svelte": {
-      "grid": 1
-    },
-    "src/routes/projects/engine-room/components/art/build/ProofChain.svelte": {
-      "grid": 1
-    },
     "src/routes/projects/engine-room/components/art/daydream/HitRing.svelte": {
       "measure": 1
-    },
-    "src/routes/projects/engine-room/components/art/daydream/ThoughtClock.svelte": {
-      "grid": 1
     },
     "src/routes/projects/engine-room/components/viz/Stat.svelte": {
       "measure": 1
@@ -258,9 +171,6 @@
     },
     "src/routes/projects/engine-room/daydream/questions/+page.svelte": {
       "measure": 1
-    },
-    "src/routes/research/+page.svelte": {
-      "grid": 1
     }
   }
 }

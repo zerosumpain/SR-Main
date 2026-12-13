@@ -21,7 +21,7 @@
 </script>
 
 <section class="band ink tb" class:has-summary={summary.length > 0}>
-  <div class="inner tb-inner">
+  <div class="inner tb-inner" class:sr-grid={summary.length > 0} data-kind="split" data-ratio="even">
     <div class="tb-copy">
       <p class="kicker">{kicker}</p>
       <h1 class="tb-title">{#each title as line, i (i)}{#if i > 0}<br />{/if}{line}{/each}</h1>
@@ -38,14 +38,14 @@
   .tb {
     padding-block: clamp(22px, 2.6vw, 36px);
   }
+  /* With a summary it is an .sr-grid split (even); without, one column. */
   .tb-inner {
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
     align-items: end;
     gap: 20px clamp(28px, 4vw, 64px);
   }
-  .has-summary .tb-inner {
-    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  .tb-inner:not(.sr-grid) {
+    grid-template-columns: minmax(0, 1fr);
   }
   @media (max-width: 900px) {
     .has-summary .tb-inner {

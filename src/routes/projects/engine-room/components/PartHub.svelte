@@ -25,7 +25,7 @@
 </script>
 
 <Band surface="paper" part={part} pad="hero">
-  <div class="hero" class:has-art={!!art}>
+  <div class="hero" class:has-art={!!art} class:sr-grid={!!art} data-kind="split" data-ratio="even">
     <Masthead level={1} size="xl" kicker={`Part ${p.no} of ${PARTS.length} · ${p.name}`} lines={p.headline} />
     {#if art}<div class="art">{@render art()}</div>{/if}
     <p class="lede er-lede">{p.lede}</p>
@@ -66,8 +66,8 @@
 </Band>
 
 <style>
-  .hero { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 clamp(24px, 4vw, 64px); align-items: end; }
-  .hero.has-art { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); }
+  .hero { display: grid; gap: 0 clamp(24px, 4vw, 64px); align-items: end; }
+  .hero:not(.has-art) { grid-template-columns: minmax(0, 1fr); }
   .hero :global(.mh) { margin-bottom: 28px; }
   .art { grid-row: span 2; align-self: center; min-width: 0; }
   @media (max-width: 900px) {

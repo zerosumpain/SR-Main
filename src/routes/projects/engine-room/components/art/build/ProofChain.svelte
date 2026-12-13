@@ -94,7 +94,7 @@
   .whole .site circle { fill: var(--tone); stroke: var(--tone); }
   .whole .site path { stroke: var(--er-ink); }
 
-  .names { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 6px; }
+  .names { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(var(--cols-at, var(--cols)), minmax(0, 1fr)); gap: 6px; }
   .names button { width: 100%; padding: 10px 6px; border: 1px solid var(--rule); background: transparent; color: var(--fg-2); cursor: pointer;
     font-family: var(--font-body); font-size: var(--fs-label); display: flex; flex-direction: column; align-items: center; gap: 4px; border-radius: 0; }
   .names button.on { border-color: var(--fg); color: var(--fg); background: var(--wash); }
@@ -107,6 +107,6 @@
   .snap:hover { background: var(--fail); color: var(--bg); }
   .mend { border-color: var(--rule-strong); color: var(--fg-2); }
   @media (max-width: 560px) {
-    .names { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .names { --cols-at: 3; }
   }
 </style>

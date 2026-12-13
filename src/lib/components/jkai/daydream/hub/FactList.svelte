@@ -15,7 +15,7 @@
   let { rows, columns = 1 }: Props = $props();
 </script>
 
-<dl class="fl" class:two={columns === 2}>
+<dl class="fl sr-grid" data-kind="tiles" data-fit class:two={columns === 2}>
   {#each rows as r, i (r.label + i)}
     <div class="fl-row t-{r.tone ?? 'steady'}">
       <dt class="fl-k">{r.label}</dt>
@@ -30,13 +30,13 @@
 <style>
   .fl {
     display: grid;
-    grid-template-columns: 1fr;
+    --layout-tile-min: 100%;
     gap: 0;
     margin: 0;
     border-top: 1px solid var(--line-hair);
   }
   .fl.two {
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    --layout-tile-min: 280px;
     column-gap: 24px;
   }
   .fl-row {

@@ -649,7 +649,7 @@
 
     <div class="sform">
       <div class="nm-sec-hd"><span class="sr-label-tight">{editing ? `Edit “${sHandle}”` : 'Add a credential'}</span></div>
-      <div class="nm-form-row">
+      <div class="nm-form-row sr-grid" data-kind="cols">
         <label class="nm-field">
           <span class="sr-label-tight">Handle</span>
           <input class="nm-text-input" type="text" bind:value={sHandle} placeholder="openrouter" readonly={editing} />
@@ -660,7 +660,7 @@
         </label>
       </div>
 
-      <div class="nm-form-row">
+      <div class="nm-form-row sr-grid" data-kind="cols">
         <label class="nm-field">
           <span class="sr-label-tight">Source</span>
           <select class="nm-text-input" bind:value={sSource}>
@@ -683,7 +683,7 @@
         {/if}
       </div>
 
-      <div class="nm-form-row">
+      <div class="nm-form-row sr-grid" data-kind="cols">
         <label class="nm-field">
           <span class="sr-label-tight">How it is sent</span>
           <select class="nm-text-input" bind:value={sInjKind}>

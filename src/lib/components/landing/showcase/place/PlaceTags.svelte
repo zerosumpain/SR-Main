@@ -60,7 +60,7 @@
   const pos = (n: number) => String(Math.round(n * 10) / 10);
 </script>
 
-<div class="sp-tags">
+<div class="sp-tags sr-grid" data-kind="tiles">
   {#each tags as t (t.id)}
     <div
       class="sp-tag"
@@ -133,7 +133,9 @@
 
   /* ------------------------------------------------------------ the labels */
 
+  /* An overlay on the picture; on a phone, an .sr-grid of tiles under it. */
   .sp-tags {
+    display: block;
     position: absolute;
     inset: 0;
     z-index: 2;
@@ -413,7 +415,7 @@
       position: relative;
       z-index: 2;
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      --layout-tile-min: 150px;
       gap: 18px 16px;
       margin-top: 22px;
       pointer-events: auto;

@@ -44,7 +44,7 @@
   {/if}
 
   <!-- Top stat strip -->
-  <div class="stat-grid">
+  <div class="stat-grid sr-grid" data-kind="tiles" data-fit>
     {#if data.agent.todayCost !== null}
       <div class="stat-card">
         <div class="stat-card-label">Today's Spend</div>

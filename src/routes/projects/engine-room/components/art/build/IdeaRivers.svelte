@@ -95,7 +95,7 @@
   .caption { margin: 6px 0 0; text-align: center; font-size: var(--fs-body-sm); color: var(--fg-2); min-height: 1.6em; }
   .caption b { color: var(--tone-text); }
   @media (max-width: 720px) {
-    .chips { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .chips { --n: 2; }
     .chip { flex-direction: row; text-align: left; }
   }
 </style>

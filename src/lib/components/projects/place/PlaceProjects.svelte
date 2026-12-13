@@ -66,7 +66,7 @@
             <p class="pp-say">One building to a project, one quarter to a kind. Every door opens its project.</p>
           </div>
         </div>
-        <dl class="pp-key" aria-label="The key">
+        <dl class="pp-key sr-grid" data-kind="tiles" aria-label="The key">
           {#each qs as q (q.quarter.id)}
             <div>
               <dt><span class="pp-key-art" aria-hidden="true"><PpBuilding f={KEY_ART[q.quarter.id]} fit="keep" /></span>{q.quarter.building}</dt>
@@ -232,6 +232,7 @@
     grid-area: key;
     align-self: start;
     display: grid;
+    --layout-tile-min: 100%;
     gap: 6px;
     margin: 12px 0 0;
     padding: 4px 0 4px 16px;
@@ -411,7 +412,7 @@
       margin: 0 0 12px;
     }
     .pp-key {
-      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      --layout-tile-min: 150px;
       gap: 4px 12px;
       margin-top: 20px;
       padding: 0;
