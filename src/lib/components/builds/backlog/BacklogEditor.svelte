@@ -544,7 +544,7 @@
 
             <div class="side-block compact-spec">
               <h3>Draft at a glance</h3>
-              <dl>
+              <dl class="sr-grid" data-kind="cols">
                 <div><dt>Criteria</dt><dd>{draft.acceptanceCriteria.length}</dd></div>
                 <div><dt>Checks</dt><dd>{draft.validation.length}</dd></div>
                 <div><dt>Effort</dt><dd>{draft.effort}</dd></div>
@@ -753,7 +753,7 @@
         {#if item}
           <details class="record">
             <summary>Record and lifecycle</summary>
-            <dl>
+            <dl class="sr-grid" data-kind="cols">
               <div><dt>Identifier</dt><dd><code>{item.slug}</code></dd></div>
               <div><dt>State</dt><dd>{STAGE_META[item.stage].label} · {STAGE_META[item.stage].question}</dd></div>
               <div><dt>Route</dt><dd>{kind} → {item.lane} lane</dd></div>
@@ -967,7 +967,7 @@
   .side-block h3 { margin: 0 0 8px; font-family: var(--font-display); font-size: var(--fs-body); }
   .side-block ul { margin: 0; padding-left: 18px; color: var(--text-secondary); font-size: var(--fs-label); line-height: 1.5; }
   .questions { border-left: 3px solid var(--warn); background: var(--warn-bg); }
-  .compact-spec dl { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; margin: 0; }
+  .compact-spec dl { display: grid; --cols: 2; --cols-phone: 2; gap: 7px; margin: 0; }
   .compact-spec dl div { padding: 7px; background: var(--bg-section); }
   .compact-spec dt { color: var(--text-ghost); font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; }
   .compact-spec dd { margin: 2px 0 0; color: var(--text-primary); font-weight: 650; }
@@ -1030,7 +1030,7 @@
   .provenance { display: flex; flex-wrap: wrap; gap: 4px 9px; color: var(--text-ghost); font-family: var(--font-mono); font-size: var(--fs-label-xs); }
   .provenance strong { color: var(--text-secondary); overflow-wrap: anywhere; }
   .record, .danger-zone { margin-top: 18px; }
-  .record dl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; margin: 0; }
+  .record dl { display: grid; --cols: 3; --cols-phone: 2; gap: 0; margin: 0; }
   .record dl div { padding: 10px 12px; border-top: 1px solid var(--line-hair); }
   .record dt { color: var(--text-ghost); font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; }
   .record dd { margin: 3px 0 0; color: var(--text-secondary); font-size: var(--fs-label); overflow-wrap: anywhere; }
@@ -1062,7 +1062,7 @@
   @media (max-width: 850px) {
     .groom-pane { grid-template-columns: 1fr; }
     .groom-side { border-left: 0; border-top: 1px solid var(--line-hair); padding: 16px 0 0; }
-    .record dl { grid-template-columns: repeat(2, 1fr); }
+    .record dl { --cols: 2; }
   }
   @media (max-width: 640px) {
     .journey button { grid-template-columns: 24px 1fr; padding: 9px 7px; gap: 2px 6px; }

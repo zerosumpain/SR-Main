@@ -366,7 +366,8 @@
   .proc-id a { color: var(--accent-ink); }
   .host-note { font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--text-ghost); }
 
-  .stat-grid { display: grid; --layout-tile-min: 150px; gap: 0.6rem; margin-bottom: 1.2rem; }
+  .stat-grid { display: grid; --layout-tile-min: 150px; margin-bottom: 1.2rem; }
+  .stat-grid.sr-grid { gap: 0.6rem; }
   .nm-sec .stat-grid { margin-bottom: 0.4rem; }
   .stat { display: flex; flex-direction: column; gap: 0.2rem; padding: 0.7rem 0.85rem; border: 1px solid var(--card-border); border-radius: 0; background: var(--bg-section); }
   .stat-v { font-family: var(--font-mono); font-size: 1.2rem; color: var(--text-primary); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

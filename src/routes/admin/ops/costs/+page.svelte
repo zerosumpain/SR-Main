@@ -241,7 +241,7 @@
   </div>
 
   <!-- ── Headline ───────────────────────────────────────────────────────── -->
-  <div class="stat-grid">
+  <div class="stat-grid sr-grid" data-kind="tiles" data-fit>
     <div class="stat-card">
       <div class="stat-card-label">{data.days === 1 ? 'Today' : `Last ${data.days} days`}</div>
       <div class="stat-card-value">{usd(win.cost)}</div>

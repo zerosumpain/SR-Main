@@ -121,7 +121,19 @@ page-local `grid-template-columns` that arranges the page. A single column, `sub
 values, and a component's own anatomy (a content-sized track such as `1fr auto`, or a data
 grid of 7+ columns such as a calendar, or a gutter: a fixed track of 140px or less beside
 flexible ones, like a time, icon or label column in a row) don't count. A wider fixed track
-is a sidebar and still counts. Tracks sized only by tokens, and 7+ tracks in all, don't count. A `ch` cap paired with
+is a sidebar and still counts. Tracks sized only by tokens, and 7+ tracks in all, don't count.
+Nor does a row's anatomy: the grid of one item of a list or table (a `li`, `tr`, `button`
+or `label`, or a class named `*-row`, `*-rows`, `*-hd` or `*-head`) with at least one track
+of fixed size. It lays out one row's cells; the list the rows sit in still counts.
+
+The illustration dialect: colour literals in the landing drawings
+(`components/landing/`, except the account banner), the place, notes and sentence field
+studies (`components/projects/{place,notes,sentence}/`) and `notes-paper/` are the drawing
+itself and don't count. Every other category still does.
+
+A grid that is flex on a wide screen and a grid at one breakpoint can still be an `.sr-grid`.
+Give the flex rule its own `gap` (`.sr-grid`'s gap reaches flex children too) and set the
+kind's tokens inside the breakpoint, including `--cols-phone`. A `ch` cap paired with
 `text-overflow: ellipsis` is a truncation width and doesn't count as measure. Each category
 only ever goes down.
 
@@ -135,3 +147,28 @@ breakpoint shapes into token overrides. A breakpoint's one-column override shoul
 `--update` lowers the floor and also writes `src/lib/design/system-report.json`. That file
 feeds **/admin/estate/design-system**: the numbers, the plan in order, and the next files to
 take at each step.
+
+
+## The design studio
+
+`/admin/estate/design-system/studio` changes the system sitewide without a release:
+
+- **Grid tokens:** `--layout-gap`, `--tile-gap`, `--layout-tile-min`, `--layout-rail`,
+  `--layout-aside`, `--layout-panel-min`, and the split and side-heading ratios.
+- **Tokens inside one layout.**
+- **Each page's layout,** over the registry in `page-layouts.ts`.
+- **The accent per theme:** day for paper, night for every dark ground (the night theme,
+  jkai and reading night, ink bands). Pages or sections can carry their own accent.
+
+Each control shows the pages it reaches, computed from the report's per-page grid use (a
+page's own `.sr-grid` kinds and its imports', dynamic `import()` included).
+
+The preview draws the draft on any site page at 1440/1000/760/390, on the page's own ground or
+forced to night or paper. Admin pages refuse to be framed.
+
+Saved settings live in `app_settings` (`design.studio`) with the last ten versions. The root
+layout writes them as one `<style id="sr-studio">` (`studioCss`, values validated to hex
+colours and CSS lengths), and `<Layout>` reads the page layouts and layout tokens. A change
+here does not touch the code. To make one permanent, move it into the tokens or the registry.
+
+The phone breakpoint (760px) is a media query and cannot be a token.

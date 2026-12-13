@@ -95,7 +95,7 @@
   .play { font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer;
     padding: 8px 14px; border-radius: 0; border: 1px solid var(--tone-text); background: transparent; color: var(--tone-text); }
   .play[aria-pressed='true'] { background: var(--fg); color: var(--ground); }
-  .phases { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 4px; }
+  .phases { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(var(--n-at, var(--n)), minmax(0, 1fr)); gap: 4px; }
   .phases button { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px; cursor: pointer;
     background: transparent; border: 1px solid var(--rule); border-radius: 0; color: var(--fg-2);
     font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: capitalize; transition: border-color 0.2s, color 0.2s, background 0.2s; }
@@ -105,5 +105,5 @@
   .p-n { color: var(--tone-text); }
   .text { margin: 16px 0 0; font-size: var(--fs-body); line-height: 1.6; color: var(--fg-2); min-height: 3.2em; }
   .text b { color: var(--tone-text); text-transform: capitalize; margin-right: 6px; }
-  @media (max-width: 720px) { .phases { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  @media (max-width: 720px) { .phases { --n-at: 4; } }
 </style>

@@ -60,7 +60,7 @@
 
   <section class="rules">
     <p class="section-code">B / Standing rules</p>
-    <ul>
+    <ul class="sr-grid" data-kind="cols">
       <li><strong>Raw content is independent.</strong><span>Allowing activity metadata never grants post, comment or search text.</span></li>
       <li><strong>Location is independent.</strong><span>Precise location cannot be implied by another source permission.</span></li>
       <li><strong>Unknown stays unknown.</strong><span>A private, stale or snapshot-only source never becomes zero activity.</span></li>
@@ -96,13 +96,13 @@
   .empty { padding: 18px; border: 1px dashed var(--line-strong); }
   .empty p { margin: 0 0 7px; }
   .empty a { color: var(--accent); font-size: var(--fs-label); }
-  .rules ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, 1fr); border-top: 1px solid var(--line-strong); border-left: 1px solid var(--line-strong); }
+  .rules ul { list-style: none; margin: 0; padding: 0; display: grid; --cols: 2; --cols-phone: 2; gap: 0; border-top: 1px solid var(--line-strong); border-left: 1px solid var(--line-strong); }
   .rules li { display: grid; gap: 5px; padding: 15px; border-right: 1px solid var(--line-strong); border-bottom: 1px solid var(--line-strong); }
   .rules strong { font-size: var(--fs-label); }
   .rules span { color: var(--text-muted); font-size: var(--fs-label-xs); line-height: 1.5; }
   @media (max-width: 650px) {
     .access-shell { width: calc(100% - 20px); }
     .section-head { align-items: flex-start; flex-direction: column; }
-    .rules ul { grid-template-columns: 1fr; }
+    .rules ul { --cols-phone: 1; }
   }
 </style>

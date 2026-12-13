@@ -181,9 +181,10 @@
     border-top: 2px solid var(--text-primary);
   }
   .improvement-room { padding-block: clamp(20px, 2.5vw, 32px); }
-  .improvement-room :global(.sh) { align-items: start; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; padding-bottom: 16px; border-bottom: 2px solid var(--line-strong); margin-bottom: 20px; }
+  /* SectionHead is an .sr-grid cols: two here, side by side down to 640px. */
+  .improvement-room :global(.sh.sr-grid) { align-items: start; display: grid; --cols: 2; --cols-phone: 2; gap: 20px; padding-bottom: 16px; border-bottom: 2px solid var(--line-strong); margin-bottom: 20px; }
   .improvement-room :global(.sh-title) { font-size: clamp(22px, 2.2vw, 30px); line-height: 1.05; }
   .improvement-room :global(.sh-kicker) { color: var(--accent-ink); margin-bottom: 8px; }
   .improvement-room :global(.sh-strap) { font-size: var(--fs-nav); }
-  @media (max-width: 640px) { .improvement-room :global(.sh) { grid-template-columns: 1fr; gap: 12px; } }
+  @media (max-width: 640px) { .improvement-room :global(.sh.sr-grid) { --cols-phone: 1; gap: 12px; } }
 </style>

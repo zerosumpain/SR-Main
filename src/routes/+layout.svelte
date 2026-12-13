@@ -12,6 +12,8 @@
   import { beforeNavigate, onNavigate } from '$app/navigation';
   import { createVitalsStore } from '$lib/vitals/store.svelte';
   import { provideSiteTheme } from '$lib/theme/site-theme.svelte';
+  import { page } from '$app/state';
+  import { studioCss } from '$lib/design/studio';
 
   const store = createVitalsStore();
   setContext('vitals', store);
@@ -51,12 +53,31 @@
   // svelte-ignore state_referenced_locally
   provideSiteTheme(data.siteTheme ?? 'night');
 
+  // The design studio's overrides for this route (/admin/estate/design-system/studio).
+  const studioStyle = $derived.by(() => {
+    if (!data.designStudio) return '';
+    let routeId = '';
+    try {
+      routeId = page.route?.id ?? '';
+    } catch {
+      routeId = '';
+    }
+    const css = studioCss(data.designStudio, routeId);
+    return css ? `<style id="sr-studio">${css}</style>` : '';
+  });
+
   /** Leave view-as: the exit endpoint is never emulated, so this always reaches the owner's session. */
   async function exitViewAs() {
     await fetch('/api/admin/access/view-as', { method: 'DELETE' }).catch(() => {});
     window.location.assign('/admin/access');
   }
 </script>
+
+<svelte:head>
+  <!-- Validated by $lib/design/studio before it gets here: hex colours and CSS lengths only. -->
+  <!-- eslint-disable-next-line svelte/no-at-html-tags -->
+  {@html studioStyle}
+</svelte:head>
 
 <UmamiTracker tag="main" identity={data.analytics ?? null} replay />
 

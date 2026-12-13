@@ -50,6 +50,7 @@
     type SectionStyle,
   } from '$lib/layout/layouts';
   import { DEFAULT_LAYOUT, PAGE_LAYOUTS } from '$lib/layout/page-layouts';
+  import type { StudioSettings } from '$lib/design/studio';
 
   interface Props {
     /** Force a layout (the specimen page). Pages leave this to the registry. */
@@ -92,8 +93,19 @@
     }
   }
 
+  /** The owner's design studio settings (root layout data), if any. */
+  function studio(): StudioSettings | null {
+    try {
+      return (page.data?.designStudio as StudioSettings | undefined) ?? null;
+    } catch {
+      return null;
+    }
+  }
+
   const choice = $derived.by(() => {
-    const listed = PAGE_LAYOUTS[routeId()] ?? (fallback ? { layout: fallback } : DEFAULT_LAYOUT);
+    const chosen = studio()?.pageLayouts?.[routeId()];
+    const listed = (isLayoutName(chosen) ? { ...PAGE_LAYOUTS[routeId()], layout: chosen } : null) ??
+      PAGE_LAYOUTS[routeId()] ?? (fallback ? { layout: fallback } : DEFAULT_LAYOUT);
     const q = preview('layout');
     const qs = preview('sections');
     const name: LayoutName = layout ?? (isLayoutName(q) ? q : listed.layout);
@@ -120,7 +132,7 @@
       : '',
   );
   const tokens = $derived(
-    Object.entries(choice.def.tokens ?? {})
+    Object.entries({ ...(choice.def.tokens ?? {}), ...(studio()?.layoutTokens?.[choice.name] ?? {}) })
       .map(([k, v]) => `${k}: ${v}`)
       .join('; ') || undefined,
   );

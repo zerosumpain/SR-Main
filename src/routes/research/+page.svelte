@@ -274,7 +274,7 @@
                what it is; offering a second search here would be an unasked bill on
                top of the one the tier already runs. -->
           {#if depth === 'instant'}
-            <div class="grounding" role="radiogroup" aria-label="Web search">
+            <div class="grounding sr-grid" data-kind="cols" role="radiogroup" aria-label="Web search">
               <span class="gnd-label">Web search</span>
               {#each GROUNDING_OPTIONS as g (g.mode)}
                 <button
@@ -520,7 +520,7 @@
   }
   @media (max-width: 480px) {
     .tier { min-height: 132px; padding: 12px; }
-    .grounding { display: grid; grid-template-columns: 1fr 1fr; }
+    .grounding { display: grid; --cols: 2; --cols-phone: 2; }
     .gnd-label { grid-column: 1 / -1; padding: 9px 12px; border-right: 1px solid var(--line-strong); border-bottom: 0; }
     .gnd { min-width: 0; border-right: 0; }
     .gnd:nth-child(3) { border-right: 1px solid var(--line-strong); }

@@ -695,7 +695,7 @@
       <span class="sr-label-tight">Title</span>
       <input class="nm-text-input title-input" type="text" bind:value={title} placeholder="Post title" />
     </label>
-    <div class="nm-form-row">
+    <div class="nm-form-row sr-grid" data-kind="cols">
       <label class="nm-field">
         <span class="sr-label-tight">Slug</span>
         <div class="slug-row">

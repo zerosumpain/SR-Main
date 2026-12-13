@@ -11,6 +11,8 @@ export interface ReportPage {
   frame: string | null;
   onLayout: boolean;
   layout: { layout: string; sections: string | null } | null;
+  /** .sr-grid kinds the page renders (its own and its imports'), `kind` or `kind/ratio` -> count. */
+  grids?: Record<string, number>;
   grid: number;
   offSystem: number;
 }

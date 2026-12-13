@@ -346,7 +346,7 @@
     {#if data.member}
       <p class="dv-note">A read-only view of what jkai is building for this site. Briefs, questions and costs stay John's.</p>
     {:else}
-    <div class="dv-commission">
+    <div class="dv-commission sr-grid" data-kind="split" data-ratio="aside">
       <div class="dv-compose">
       <form class="dv-form" onsubmit={(e) => { e.preventDefault(); void create(); }}>
         <label class="dv-field dv-outcome">
@@ -600,7 +600,7 @@
   }
 
   /* ——— commission ——— */
-  .dv-commission { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(260px, 1fr); gap: clamp(24px, 4vw, 64px); }
+  .dv-commission { display: grid; --split-aside: minmax(260px, 0.588fr); gap: clamp(24px, 4vw, 64px); }
   .dv-compose { min-width: 0; }
   .dv-form { display: grid; gap: 18px; }
   .dv-options { display: grid; --cols: 2; gap: 18px; align-items: start; }

@@ -291,7 +291,7 @@
         ? 'They sign in with Google using exactly this address.'
         : 'A one-time link to /welcome, good for 14 days. Leave the email blank and whoever you send it to can use it.'}
     </p>
-    <div class="nm-form-row">
+    <div class="nm-form-row sr-grid" data-kind="cols">
       <label class="nm-field">
         <span class="sr-label-tight">Name</span>
         <input class="nm-text-input" type="text" bind:value={addName} placeholder="e.g. Jane" />
@@ -393,7 +393,7 @@
 {#snippet roleEditor()}
   {#if editingRole}
     <div class="editor">
-      <div class="nm-form-row">
+      <div class="nm-form-row sr-grid" data-kind="cols">
         <label class="nm-field">
           <span class="sr-label-tight">Name</span>
           <input class="nm-text-input" type="text" bind:value={editingRole.label} placeholder="e.g. Research readers" />

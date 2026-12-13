@@ -66,7 +66,7 @@
   </main>
 
   <footer class="foot" data-surface="ink">
-    <div class="foot-in">
+    <div class="foot-in sr-grid" data-kind="cols">
       <div class="foot-brand">
         <svg class="foot-mark" viewBox="0 0 48 48" aria-hidden="true">
           <circle cx="24" cy="24" r="15" fill="none" stroke="currentColor" stroke-width="5" stroke-dasharray="6 3.4" />
@@ -87,9 +87,9 @@
           the database every few minutes, and the app’s make-up from its own source.</p>
       </div>
     </div>
-    <div class="foot-in foot-base">
+    <div class="foot-in foot-base sr-grid" data-kind="cols">
       <details class="sources-foot"><summary>Technologies and specifications referenced ({REFERENCES.length})</summary>
-        <ul>{#each REFERENCES as r}<li><a href={r.url} target="_blank" rel="noopener">{r.name} ↗</a> {r.what}</li>{/each}</ul>
+        <ul class="sr-grid" data-kind="tiles">{#each REFERENCES as r}<li><a href={r.url} target="_blank" rel="noopener">{r.name} ↗</a> {r.what}</li>{/each}</ul>
       </details>
       <p class="foot-disc"><code>/projects/engine-room</code> · Companion studies:
         <a href="/projects/policy-engine">The Policy Engine</a> · <a href="/projects/dfe-data-strategy">Keystone</a> ·
@@ -227,18 +227,18 @@
   .content { position: relative; z-index: 1; min-width: 0; }
 
   .foot { background: var(--er-ink); padding: clamp(40px, 5vw, 72px) var(--er-gutter) 28px; margin-top: 0; }
-  .foot-in { max-width: var(--er-measure); margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1fr); gap: 28px 44px; }
+  .foot-in { max-width: var(--er-measure); margin: 0 auto; display: grid; --cols: 3; gap: 28px 44px; }
   .foot-mark { width: 40px; height: 40px; color: var(--er-orange-ink); }
   .foot-title { font-family: var(--font-display); font-weight: var(--font-display-weight); text-transform: uppercase; font-size: 26px; line-height: 1; margin: 10px 0 8px; color: var(--fg); }
   .foot-sub { margin: 0; font-size: var(--fs-body-sm); line-height: 1.55; color: var(--fg-3); }
   .foot-h { font-family: var(--font-mono); font-weight: 500; font-size: var(--fs-label-xs); letter-spacing: 0.16em; text-transform: uppercase; color: var(--er-orange-ink); margin: 6px 0 10px; }
   .foot-col p { margin: 0; font-size: var(--fs-label); line-height: 1.6; color: var(--fg-2); }
-  .foot-base { grid-template-columns: minmax(0, 1fr); margin-top: 34px; padding-top: 18px; border-top: 1px solid var(--rule); gap: 10px; }
+  .foot-base { --cols: 1; margin-top: 34px; padding-top: 18px; border-top: 1px solid var(--rule); gap: 10px; }
   .foot code { font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--fg-2); }
   .foot a { color: var(--er-petrol-ink); }
   .foot-disc { margin: 0; font-size: var(--fs-label-xs); color: var(--fg-3); }
   .sources-foot summary { cursor: pointer; font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: 0.1em; color: var(--fg-3); padding: 4px 0; }
-  .sources-foot ul { margin: 10px 0 4px; padding-left: 18px; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 6px 22px; list-style: square; }
+  .sources-foot ul { margin: 10px 0 4px; padding-left: 18px; display: grid; --layout-tile-min: 300px; gap: 6px 22px; list-style: square; }
   .sources-foot li { font-size: var(--fs-label-xs); line-height: 1.45; color: var(--fg-3); }
   .sources-foot a { text-decoration: none; border-bottom: 1px dashed currentColor; }
   @media (max-width: 900px) { .foot-in { grid-template-columns: minmax(0, 1fr); } }

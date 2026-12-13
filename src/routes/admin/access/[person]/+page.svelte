@@ -163,7 +163,7 @@
     {#if person.household}
       {@const m = person.household}
       <form method="POST" action="?/household" use:enhance={keep}>
-        <div class="nm-form-row">
+        <div class="nm-form-row sr-grid" data-kind="cols">
           <label class="nm-field">
             <span class="sr-label-tight">Name</span>
             <input class="nm-text-input" name="displayName" value={m.displayName} maxlength="60" required autocomplete="off" />
@@ -180,7 +180,7 @@
             />
           </label>
         </div>
-        <div class="nm-form-row">
+        <div class="nm-form-row sr-grid" data-kind="cols">
           <label class="nm-field">
             <span class="sr-label-tight">Location from</span>
             <select class="nm-text-input" name="source">
@@ -198,7 +198,7 @@
           The app takes their location from their phone only: with sharing off they show as not sharing, never picked up
           from Life360 instead.
         </p>
-        <div class="nm-form-row">
+        <div class="nm-form-row sr-grid" data-kind="cols">
           <label class="nm-field">
             <span class="sr-label-tight">WhatsApp number</span>
             <input class="nm-text-input" name="whatsapp" type="tel" value={m.whatsapp ?? ''} placeholder="07… or +44…" autocomplete="off" />

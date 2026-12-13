@@ -124,7 +124,7 @@
     </div>
     <p class="muted">Primary LLM provider — powers the /jkai orchestrator, deep-dive research, and all chat models (GLM via <code>z-ai/*</code> slugs). Also embeddings (pgvector fact dedup) and image generation (FLUX). Pick models + browse catalogue at <a class="link" href={`/admin/ai/models`}>/admin/ai/models</a>.</p>
 
-    <div class="nm-form-row">
+    <div class="nm-form-row sr-grid" data-kind="cols">
       <label class="nm-field">
         <span class="sr-label-tight">API Key</span>
         <input class="nm-text-input" type="password" bind:value={openrouterApiKey}
