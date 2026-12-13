@@ -179,7 +179,7 @@
   .grid-wrap { overflow-x: auto; padding-bottom: 6px; }
   .grid { display: grid; grid-template-columns: max-content repeat(var(--n), minmax(58px, 1fr)); gap: 4px; align-items: end; min-width: max-content; }
   .corner { display: flex; flex-direction: column; gap: 2px; font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--fg-3); padding: 0 14px 8px 0; align-self: end; }
-  .col { font-family: var(--font-mono); font-size: var(--fs-label-xs); line-height: 1.25; color: var(--fg-2); text-align: center; padding-bottom: 8px; max-width: 12ch; justify-self: center; transition: color 0.2s; }
+  .col { font-family: var(--font-mono); font-size: var(--fs-label-xs); line-height: 1.25; color: var(--fg-2); text-align: center; padding-bottom: 8px; justify-self: center; transition: color 0.2s; }
   .row { font-family: var(--font-display); font-weight: var(--font-display-weight); text-transform: uppercase; font-size: 18px; color: var(--fg); padding-right: 16px; align-self: center; transition: color 0.2s; }
   .col.hot, .row.hot { color: var(--tone-text); }
   .cell { position: relative; width: 100%; height: 52px; border: 2px solid var(--rule-strong); background: transparent; border-radius: 0; cursor: pointer; padding: 0;

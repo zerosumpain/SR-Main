@@ -312,7 +312,7 @@
   .a-repositories .a-partial { color: var(--accent); margin-left: 2px; }
   .a-repositories tfoot th { text-align: left; font-weight: 600; border-top: 1px solid var(--line-strong); border-bottom: 0; }
   .a-repositories tfoot td { border-top: 1px solid var(--line-strong); border-bottom: 0; }
-  .a-repositories tfoot th small { display: block; max-width: 46ch; white-space: normal; color: var(--text-muted); font-family: var(--font-body); font-weight: 400; font-size: var(--fs-label-xs); }
+  .a-repositories tfoot th small { display: block; white-space: normal; color: var(--text-muted); font-family: var(--font-body); font-weight: 400; font-size: var(--fs-label-xs); }
   .a-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   @media (max-width: 680px) {
     .a-counts { grid-template-columns: 1fr; --cols: 1; }

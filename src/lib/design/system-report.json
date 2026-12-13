@@ -1,14 +1,14 @@
 {
  "$comment": "Written by scripts/check-design-system.mjs --update / --report. Read by /admin/estate/design-system.",
- "generatedAt": "2026-12-13T10:56:24.694Z",
- "total": 171,
+ "generatedAt": "2026-12-13T11:40:36.186Z",
+ "total": 90,
  "byCategory": {
-  "colour": 119,
+  "colour": 62,
   "radius": 0,
   "font": 0,
-  "shadow": 10,
-  "measure": 14,
-  "grid": 28
+  "shadow": 2,
+  "measure": 0,
+  "grid": 26
  },
  "byArea": {
   "lib/components:JkaiMenu.svelte": {
@@ -30,15 +30,6 @@
    "total": 8,
    "colour": 8
   },
-  "lib/components:blog": {
-   "total": 15,
-   "colour": 10,
-   "shadow": 5
-  },
-  "lib/components:builds": {
-   "total": 2,
-   "grid": 2
-  },
   "lib/components:home": {
    "total": 4,
    "grid": 4
@@ -48,36 +39,20 @@
    "grid": 3
   },
   "lib/components:landing": {
-   "total": 25,
-   "colour": 7,
-   "shadow": 3,
-   "grid": 6,
-   "measure": 9
+   "total": 6,
+   "grid": 6
   },
   "lib/components:projects": {
    "total": 4,
    "grid": 4
-  },
-  "lib/components:releases": {
-   "total": 1,
-   "measure": 1
   },
   "lib/components:trips": {
    "total": 1,
    "grid": 1
   },
   "lib/components:tv": {
-   "total": 30,
-   "colour": 29,
+   "total": 1,
    "grid": 1
-  },
-  "lib/styles:reading.css": {
-   "total": 3,
-   "colour": 3
-  },
-  "routes:+page.svelte": {
-   "total": 7,
-   "colour": 7
   },
   "routes:admin/ai": {
    "total": 1,
@@ -87,13 +62,8 @@
    "total": 1,
    "grid": 1
   },
-  "routes:jkai/run": {
-   "total": 1,
-   "colour": 1
-  },
   "routes:projects/engine-room": {
-   "total": 7,
-   "measure": 4,
+   "total": 3,
    "grid": 3
   }
  },
@@ -106,48 +76,15 @@
    "grid": 2
   },
   {
-   "file": "src/lib/components/tv/TvStage.svelte",
-   "total": 25,
-   "colour": 25
-  },
-  {
    "file": "src/lib/components/JkaiMenu.svelte",
    "total": 20,
    "colour": 19,
    "shadow": 1
   },
   {
-   "file": "src/lib/components/landing/AccountSyncBanner.svelte",
-   "total": 9,
-   "colour": 7,
-   "shadow": 2
-  },
-  {
    "file": "src/lib/components/SiteHeader.svelte",
    "total": 8,
    "colour": 8
-  },
-  {
-   "file": "src/lib/components/blog/post-paper.css",
-   "total": 8,
-   "colour": 8
-  },
-  {
-   "file": "src/lib/components/blog/post-prose.css",
-   "total": 7,
-   "colour": 2,
-   "shadow": 5
-  },
-  {
-   "file": "src/routes/+page.svelte",
-   "total": 7,
-   "colour": 7
-  },
-  {
-   "file": "src/lib/components/tv/TvApp.svelte",
-   "total": 5,
-   "colour": 4,
-   "grid": 1
   },
   {
    "file": "src/lib/components/RoomMenu.svelte",
@@ -160,36 +97,14 @@
    "grid": 3
   },
   {
-   "file": "src/lib/styles/reading.css",
-   "total": 3,
-   "colour": 3
-  },
-  {
-   "file": "src/lib/components/builds/backlog/BacklogEditor.svelte",
-   "total": 2,
-   "grid": 2
-  },
-  {
    "file": "src/lib/components/landing/HeroNotes.svelte",
    "total": 2,
    "grid": 2
   },
   {
-   "file": "src/lib/components/landing/showcase/notes/SnWildmindSheet.svelte",
-   "total": 2,
-   "shadow": 1,
-   "measure": 1
-  },
-  {
    "file": "src/lib/components/projects/notes/PnCover.svelte",
    "total": 2,
    "grid": 2
-  },
-  {
-   "file": "src/routes/projects/engine-room/+page.svelte",
-   "total": 2,
-   "measure": 1,
-   "grid": 1
   },
   {
    "file": "src/lib/components/home/people/ComingUp.svelte",
@@ -210,46 +125,6 @@
    "file": "src/lib/components/jkai/daydream/hub/DaydreamShell.svelte",
    "total": 1,
    "grid": 1
-  },
-  {
-   "file": "src/lib/components/landing/LandingHero.svelte",
-   "total": 1,
-   "measure": 1
-  },
-  {
-   "file": "src/lib/components/landing/showcase/notes/NotesShowcase.svelte",
-   "total": 1,
-   "measure": 1
-  },
-  {
-   "file": "src/lib/components/landing/showcase/notes/SnApp.svelte",
-   "total": 1,
-   "measure": 1
-  },
-  {
-   "file": "src/lib/components/landing/showcase/notes/SnBuild.svelte",
-   "total": 1,
-   "measure": 1
-  },
-  {
-   "file": "src/lib/components/landing/showcase/notes/SnDaydream.svelte",
-   "total": 1,
-   "measure": 1
-  },
-  {
-   "file": "src/lib/components/landing/showcase/notes/SnHealth.svelte",
-   "total": 1,
-   "measure": 1
-  },
-  {
-   "file": "src/lib/components/landing/showcase/notes/SnPage.svelte",
-   "total": 1,
-   "measure": 1
-  },
-  {
-   "file": "src/lib/components/landing/showcase/notes/SnWildmind.svelte",
-   "total": 1,
-   "measure": 1
   },
   {
    "file": "src/lib/components/landing/showcase/place/Fingerpost.svelte",
@@ -282,12 +157,12 @@
    "grid": 1
   },
   {
-   "file": "src/lib/components/releases/hub/ReleaseMasthead.svelte",
+   "file": "src/lib/components/trips/decisions/CompareView.svelte",
    "total": 1,
-   "measure": 1
+   "grid": 1
   },
   {
-   "file": "src/lib/components/trips/decisions/CompareView.svelte",
+   "file": "src/lib/components/tv/TvApp.svelte",
    "total": 1,
    "grid": 1
   },
@@ -302,9 +177,9 @@
    "grid": 1
   },
   {
-   "file": "src/routes/jkai/run/+page@.svelte",
+   "file": "src/routes/projects/engine-room/+page.svelte",
    "total": 1,
-   "colour": 1
+   "grid": 1
   },
   {
    "file": "src/routes/projects/engine-room/app/api/+page.svelte",
@@ -312,24 +187,9 @@
    "grid": 1
   },
   {
-   "file": "src/routes/projects/engine-room/components/art/daydream/HitRing.svelte",
-   "total": 1,
-   "measure": 1
-  },
-  {
-   "file": "src/routes/projects/engine-room/components/viz/Stat.svelte",
-   "total": 1,
-   "measure": 1
-  },
-  {
    "file": "src/routes/projects/engine-room/daydream/inbox/+page.svelte",
    "total": 1,
    "grid": 1
-  },
-  {
-   "file": "src/routes/projects/engine-room/daydream/questions/+page.svelte",
-   "total": 1,
-   "measure": 1
   }
  ],
  "pages": [
@@ -350,7 +210,7 @@
     "chips": 1
    },
    "grid": 0,
-   "offSystem": 7
+   "offSystem": 0
   },
   {
    "route": "/admin",
@@ -362,10 +222,11 @@
     "sections": null
    },
    "grids": {
-    "figures": 1,
+    "figures": 2,
     "tiles": 8,
     "cards": 3,
-    "cols": 2
+    "cols": 2,
+    "chips": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -380,9 +241,10 @@
     "sections": null
    },
    "grids": {
-    "figures": 2,
+    "figures": 3,
     "cols": 2,
-    "tiles": 1
+    "tiles": 1,
+    "chips": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -397,9 +259,10 @@
     "sections": "side"
    },
    "grids": {
-    "figures": 2,
+    "figures": 3,
     "cols": 3,
-    "tiles": 1
+    "tiles": 1,
+    "chips": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -414,7 +277,8 @@
     "sections": "side"
    },
    "grids": {
-    "figures": 1
+    "figures": 2,
+    "chips": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -429,8 +293,9 @@
     "sections": "side"
    },
    "grids": {
-    "figures": 2,
-    "tiles": 1
+    "figures": 3,
+    "tiles": 1,
+    "chips": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -445,9 +310,10 @@
     "sections": null
    },
    "grids": {
-    "figures": 2,
+    "figures": 3,
     "tiles": 2,
-    "cards": 1
+    "cards": 1,
+    "chips": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -462,7 +328,8 @@
     "sections": null
    },
    "grids": {
-    "figures": 1
+    "figures": 2,
+    "chips": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -477,8 +344,9 @@
     "sections": "side"
    },
    "grids": {
-    "figures": 1,
-    "cols": 3
+    "figures": 2,
+    "cols": 3,
+    "chips": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -493,7 +361,8 @@
     "sections": null
    },
    "grids": {
-    "figures": 1
+    "figures": 2,
+    "chips": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -508,8 +377,9 @@
     "sections": null
    },
    "grids": {
-    "figures": 1,
-    "cols": 1
+    "figures": 2,
+    "cols": 1,
+    "chips": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -524,8 +394,9 @@
     "sections": null
    },
    "grids": {
-    "figures": 1,
-    "cols": 1
+    "figures": 2,
+    "cols": 1,
+    "chips": 1
    },
    "grid": 1,
    "offSystem": 1
@@ -540,8 +411,9 @@
     "sections": "side"
    },
    "grids": {
-    "figures": 1,
-    "cols": 1
+    "figures": 2,
+    "cols": 1,
+    "chips": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -556,8 +428,9 @@
     "sections": null
    },
    "grids": {
-    "figures": 2,
-    "tiles": 1
+    "figures": 3,
+    "tiles": 1,
+    "chips": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -572,7 +445,8 @@
     "sections": null
    },
    "grids": {
-    "figures": 1
+    "figures": 2,
+    "chips": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -587,8 +461,9 @@
     "sections": "side"
    },
    "grids": {
-    "figures": 1,
-    "cols": 2
+    "figures": 2,
+    "cols": 2,
+    "chips": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -603,7 +478,8 @@
     "sections": null
    },
    "grids": {
-    "figures": 1
+    "figures": 2,
+    "chips": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -618,8 +494,9 @@
     "sections": null
    },
    "grids": {
-    "figures": 1,
-    "cols": 1
+    "figures": 2,
+    "cols": 1,
+    "chips": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -634,7 +511,8 @@
     "sections": "side"
    },
    "grids": {
-    "figures": 1
+    "figures": 2,
+    "chips": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -649,7 +527,8 @@
     "sections": null
    },
    "grids": {
-    "figures": 1
+    "figures": 2,
+    "chips": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -664,7 +543,8 @@
     "sections": null
    },
    "grids": {
-    "figures": 1
+    "figures": 2,
+    "chips": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -679,8 +559,9 @@
     "sections": "side"
    },
    "grids": {
-    "figures": 1,
-    "cols": 4
+    "figures": 2,
+    "cols": 4,
+    "chips": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -695,7 +576,8 @@
     "sections": null
    },
    "grids": {
-    "figures": 1
+    "figures": 2,
+    "chips": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -710,7 +592,8 @@
     "sections": null
    },
    "grids": {
-    "figures": 1
+    "figures": 2,
+    "chips": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -725,9 +608,10 @@
     "sections": null
    },
    "grids": {
-    "figures": 4,
+    "figures": 5,
     "cols": 1,
     "tiles": 6,
+    "chips": 1,
     "cards": 1,
     "pictures": 1
    },
@@ -744,7 +628,8 @@
     "sections": null
    },
    "grids": {
-    "figures": 1
+    "figures": 2,
+    "chips": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -759,9 +644,10 @@
     "sections": null
    },
    "grids": {
-    "figures": 2,
+    "figures": 3,
     "cols": 1,
-    "tiles": 1
+    "tiles": 1,
+    "chips": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -776,8 +662,9 @@
     "sections": null
    },
    "grids": {
-    "figures": 1,
-    "cols": 1
+    "figures": 2,
+    "cols": 1,
+    "chips": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -792,10 +679,11 @@
     "sections": null
    },
    "grids": {
-    "figures": 1,
+    "figures": 2,
     "cols": 2,
     "tiles": 1,
-    "cards": 1
+    "cards": 1,
+    "chips": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -810,7 +698,8 @@
     "sections": null
    },
    "grids": {
-    "figures": 1
+    "figures": 2,
+    "chips": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -825,9 +714,10 @@
     "sections": null
    },
    "grids": {
-    "figures": 2,
+    "figures": 3,
     "tiles": 1,
-    "split/aside": 1
+    "split/aside": 1,
+    "chips": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -842,8 +732,9 @@
     "sections": null
    },
    "grids": {
-    "figures": 1,
-    "deck": 1
+    "figures": 2,
+    "deck": 1,
+    "chips": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -874,7 +765,8 @@
     "sections": null
    },
    "grids": {
-    "figures": 1
+    "figures": 2,
+    "chips": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -889,8 +781,9 @@
     "sections": null
    },
    "grids": {
-    "figures": 2,
-    "tiles": 1
+    "figures": 3,
+    "tiles": 1,
+    "chips": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -905,8 +798,9 @@
     "sections": null
    },
    "grids": {
-    "figures": 1,
-    "tiles": 1
+    "figures": 2,
+    "tiles": 1,
+    "chips": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -921,9 +815,10 @@
     "sections": null
    },
    "grids": {
-    "figures": 2,
+    "figures": 3,
     "tiles": 2,
-    "cards": 1
+    "cards": 1,
+    "chips": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -938,9 +833,10 @@
     "sections": null
    },
    "grids": {
-    "figures": 2,
+    "figures": 3,
     "tiles": 3,
-    "cards": 1
+    "cards": 1,
+    "chips": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -955,7 +851,8 @@
     "sections": null
    },
    "grids": {
-    "figures": 1
+    "figures": 2,
+    "chips": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -969,7 +866,10 @@
     "layout": "stream",
     "sections": null
    },
-   "grids": {},
+   "grids": {
+    "figures": 1,
+    "chips": 1
+   },
    "grid": 0,
    "offSystem": 0
   },
@@ -982,7 +882,10 @@
     "layout": "stream",
     "sections": null
    },
-   "grids": {},
+   "grids": {
+    "figures": 1,
+    "chips": 1
+   },
    "grid": 0,
    "offSystem": 0
   },
@@ -992,7 +895,10 @@
    "frame": "SrScope",
    "onLayout": true,
    "layout": null,
-   "grids": {},
+   "grids": {
+    "figures": 1,
+    "chips": 1
+   },
    "grid": 0,
    "offSystem": 0
   },
@@ -1009,7 +915,9 @@
     "tiles": 1,
     "cards": 1,
     "cols": 1,
-    "split": 1
+    "split": 1,
+    "figures": 1,
+    "chips": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -1055,7 +963,9 @@
    },
    "grids": {
     "cols": 1,
-    "split": 1
+    "split": 1,
+    "figures": 1,
+    "chips": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -1066,7 +976,10 @@
    "frame": "SrScope",
    "onLayout": true,
    "layout": null,
-   "grids": {},
+   "grids": {
+    "figures": 1,
+    "chips": 1
+   },
    "grid": 0,
    "offSystem": 0
   },
@@ -1091,8 +1004,9 @@
    },
    "grids": {
     "tiles": 1,
-    "figures": 1,
+    "figures": 2,
     "cards": 1,
+    "chips": 1,
     "cols": 1,
     "split": 1
    },
@@ -1116,7 +1030,9 @@
     "split": 2,
     "split/side": 1,
     "pairs": 1,
-    "cards": 1
+    "cards": 1,
+    "figures": 1,
+    "chips": 1
    },
    "grid": 1,
    "offSystem": 1
@@ -1130,7 +1046,10 @@
     "layout": "stream",
     "sections": null
    },
-   "grids": {},
+   "grids": {
+    "figures": 1,
+    "chips": 1
+   },
    "grid": 0,
    "offSystem": 0
   },
@@ -1144,6 +1063,8 @@
     "sections": null
    },
    "grids": {
+    "figures": 2,
+    "chips": 2,
     "cols": 1
    },
    "grid": 0,
@@ -1161,7 +1082,9 @@
    "grids": {
     "split": 1,
     "tiles": 1,
-    "cards": 1
+    "cards": 1,
+    "figures": 1,
+    "chips": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -1176,7 +1099,9 @@
     "sections": null
    },
    "grids": {
-    "cols": 1
+    "cols": 1,
+    "figures": 1,
+    "chips": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -1192,6 +1117,8 @@
    },
    "grids": {
     "cards": 1,
+    "figures": 2,
+    "chips": 2,
     "cols": 1
    },
    "grid": 0,
@@ -1211,8 +1138,9 @@
     "split/even": 1,
     "split/side": 1,
     "tiles": 1,
-    "figures": 1,
-    "cards": 3
+    "figures": 3,
+    "cards": 3,
+    "chips": 2
    },
    "grid": 0,
    "offSystem": 0
@@ -1229,7 +1157,8 @@
    "grids": {
     "cols": 1,
     "tiles": 2,
-    "figures": 2
+    "figures": 3,
+    "chips": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -1246,9 +1175,10 @@
    "grids": {
     "cols": 2,
     "tiles": 3,
-    "figures": 2,
+    "figures": 3,
     "split": 1,
-    "cards": 2
+    "cards": 2,
+    "chips": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -1265,7 +1195,8 @@
    "grids": {
     "split/rail": 1,
     "tiles": 1,
-    "chips": 1
+    "chips": 2,
+    "figures": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -1281,6 +1212,8 @@
    },
    "grids": {
     "cards": 1,
+    "figures": 2,
+    "chips": 2,
     "cols": 1
    },
    "grid": 0,
@@ -1296,7 +1229,9 @@
     "sections": null
    },
    "grids": {
-    "cols": 1
+    "cols": 1,
+    "figures": 1,
+    "chips": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -1310,7 +1245,10 @@
     "layout": "stream",
     "sections": null
    },
-   "grids": {},
+   "grids": {
+    "figures": 1,
+    "chips": 1
+   },
    "grid": 0,
    "offSystem": 0
   },
@@ -1479,6 +1417,8 @@
    },
    "grids": {
     "cols": 4,
+    "figures": 1,
+    "chips": 1,
     "tiles": 1,
     "cards": 1
    },
@@ -1496,6 +1436,8 @@
    },
    "grids": {
     "cols": 2,
+    "figures": 1,
+    "chips": 1,
     "tiles": 1,
     "cards": 3
    },
@@ -1513,6 +1455,8 @@
    },
    "grids": {
     "cols": 2,
+    "figures": 1,
+    "chips": 1,
     "cards": 2,
     "tiles": 1
    },
@@ -1530,6 +1474,8 @@
    },
    "grids": {
     "cols": 4,
+    "figures": 1,
+    "chips": 1,
     "split/rail": 1,
     "cards": 1
    },
@@ -1546,7 +1492,9 @@
     "sections": null
    },
    "grids": {
-    "cols": 2
+    "cols": 2,
+    "figures": 1,
+    "chips": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -1561,7 +1509,9 @@
     "sections": null
    },
    "grids": {
-    "cols": 2
+    "cols": 2,
+    "figures": 1,
+    "chips": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -1576,7 +1526,9 @@
     "sections": null
    },
    "grids": {
-    "cols": 2
+    "cols": 2,
+    "figures": 1,
+    "chips": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -1592,7 +1544,9 @@
    },
    "grids": {
     "cols": 3,
-    "split/aside": 1
+    "split/aside": 1,
+    "figures": 1,
+    "chips": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -1627,7 +1581,9 @@
     "cols": 7,
     "cards": 1,
     "split/aside": 1,
-    "labelled": 1
+    "chips": 2,
+    "labelled": 3,
+    "figures": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -1750,7 +1706,10 @@
    "frame": "SrScope",
    "onLayout": true,
    "layout": null,
-   "grids": {},
+   "grids": {
+    "figures": 1,
+    "chips": 1
+   },
    "grid": 0,
    "offSystem": 0
   },
@@ -1764,7 +1723,9 @@
     "sections": null
    },
    "grids": {
-    "cols": 1
+    "cols": 1,
+    "figures": 1,
+    "chips": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -1780,7 +1741,9 @@
    },
    "grids": {
     "split/rail": 1,
-    "trio": 1
+    "trio": 1,
+    "figures": 1,
+    "chips": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -1796,7 +1759,9 @@
    },
    "grids": {
     "cols": 1,
-    "split": 1
+    "split": 1,
+    "figures": 1,
+    "chips": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -1813,7 +1778,9 @@
    "grids": {
     "cards": 2,
     "cols": 1,
-    "split": 1
+    "split": 1,
+    "figures": 1,
+    "chips": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -1831,7 +1798,7 @@
     "split/even": 3
    },
    "grid": 1,
-   "offSystem": 2
+   "offSystem": 1
   },
   {
    "route": "/projects/engine-room/app",
@@ -2040,7 +2007,7 @@
     "split/even": 1
    },
    "grid": 0,
-   "offSystem": 1
+   "offSystem": 0
   },
   {
    "route": "/projects/hex",
@@ -2053,7 +2020,9 @@
    },
    "grids": {
     "cols": 1,
-    "split": 1
+    "split": 1,
+    "figures": 1,
+    "chips": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -2072,7 +2041,9 @@
     "cols": 2,
     "tiles": 1,
     "pictures": 1,
-    "split": 1
+    "split": 1,
+    "figures": 1,
+    "chips": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -2090,9 +2061,10 @@
     "tiles": 5,
     "cols": 3,
     "cards": 3,
-    "figures": 2,
+    "figures": 3,
     "split/side": 1,
-    "split": 1
+    "split": 1,
+    "chips": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -2107,7 +2079,9 @@
     "sections": null
    },
    "grids": {
-    "cols": 2
+    "cols": 2,
+    "figures": 1,
+    "chips": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -2123,7 +2097,9 @@
    },
    "grids": {
     "split/rail": 3,
-    "cols": 3
+    "cols": 3,
+    "figures": 1,
+    "chips": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -2139,10 +2115,11 @@
    },
    "grids": {
     "split/aside": 1,
+    "figures": 2,
+    "chips": 1,
     "cols": 1,
     "split": 1,
-    "tiles": 1,
-    "figures": 1
+    "tiles": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -2168,7 +2145,9 @@
    },
    "grids": {
     "cols": 1,
-    "split": 1
+    "split": 1,
+    "figures": 1,
+    "chips": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -2185,7 +2164,8 @@
    "grids": {
     "tiles": 2,
     "cards": 1,
-    "figures": 1
+    "figures": 2,
+    "chips": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -2201,10 +2181,11 @@
    },
    "grids": {
     "split/aside": 1,
+    "figures": 3,
+    "chips": 1,
     "tiles": 6,
     "split/rail": 1,
-    "cards": 4,
-    "figures": 2
+    "cards": 4
    },
    "grid": 0,
    "offSystem": 0
@@ -2220,7 +2201,9 @@
    },
    "grids": {
     "tiles": 1,
-    "cards": 2
+    "cards": 2,
+    "figures": 1,
+    "chips": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -2234,7 +2217,10 @@
     "layout": "stream",
     "sections": null
    },
-   "grids": {},
+   "grids": {
+    "figures": 1,
+    "chips": 1
+   },
    "grid": 0,
    "offSystem": 0
   },
@@ -2247,7 +2233,10 @@
     "layout": "stream",
     "sections": null
    },
-   "grids": {},
+   "grids": {
+    "figures": 1,
+    "chips": 1
+   },
    "grid": 0,
    "offSystem": 0
   },
@@ -2260,7 +2249,10 @@
     "layout": "stream",
     "sections": null
    },
-   "grids": {},
+   "grids": {
+    "figures": 1,
+    "chips": 1
+   },
    "grid": 0,
    "offSystem": 0
   }

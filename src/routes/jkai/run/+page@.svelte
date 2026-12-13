@@ -416,7 +416,7 @@
     flex: 1 1 auto;
     width: 100%;
     border: none;
-    background: #fff;
+    background: var(--fixed-paper);
     min-height: 0;
   }
   .rn-console {

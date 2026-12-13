@@ -375,7 +375,7 @@
         {/snippet}
       </SectionHead>
 
-      <StatDeck tiles={deckTiles} min={210} />
+      <StatDeck tiles={deckTiles} />
       <p class="note">
         {latest.llmCalls} model call{latest.llmCalls === 1 ? '' : 's'} · ${(latest.costUsd ?? 0).toFixed(3)} · run {fmt(latest.startedAt)}
       </p>

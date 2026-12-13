@@ -522,7 +522,7 @@
 
           <div class="evidence-stack">
             {#if settled}
-              <StatDeck tiles={deckTiles} min={140} />
+              <StatDeck tiles={deckTiles} size="chips" />
             {/if}
 
             {#if leads.length}

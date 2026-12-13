@@ -51,7 +51,7 @@ export const GRID_TOKENS = [
     kind: 'length',
     initial: '160px',
     help: 'The narrowest stat tile or short fact.',
-    kinds: ['figures'],
+    kinds: ['figures', 'deck'],
     allLayouts: false,
   },
   {

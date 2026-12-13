@@ -29,7 +29,7 @@
       {#if aside}<div class="tb-aside">{@render aside()}</div>{/if}
     </div>
     {#if summary.length}
-      <div class="tb-summary"><StatDeck tiles={summary.slice(0, 4)} dark min={120} /></div>
+      <div class="tb-summary"><StatDeck tiles={summary.slice(0, 4)} dark size="chips" /></div>
     {/if}
   </div>
 </section>

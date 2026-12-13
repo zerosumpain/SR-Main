@@ -228,7 +228,12 @@ for (const f of files) {
   const rel = relative(ROOT, f);
   if (EXEMPT.some((re) => re.test(rel))) continue;
   const h = audit(f);
-  if (ILLUSTRATION.some((re) => re.test(rel))) h.colour = [];
+  // In a drawing the colours and the line lengths are the picture (a sticky
+  // note, a ruled sheet), so neither counts. Shadows, radii and grids still do.
+  if (ILLUSTRATION.some((re) => re.test(rel))) {
+    h.colour = [];
+    h.measure = [];
+  }
   results.set(rel, h);
 }
 

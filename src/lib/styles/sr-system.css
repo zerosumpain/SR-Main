@@ -784,6 +784,20 @@
   --font-serif: var(--fs-serif);
 }
 
+/* Fixed colours: the few things that must NOT follow the theme or the
+   studio's accent. Print (ink on white paper), the white behind a QR code or
+   a framed document, a video's letterbox, the owner's sticky note and the
+   reading-night site bar, pinned to the ink they were drawn in. Use these, not
+   a literal, so every exception is named in one place. */
+:root {
+  --fixed-paper: #fff;
+  --fixed-black: #000;
+  --fixed-ink: #1a1008;
+  --fixed-cream: #ede4d4;
+  --fixed-rule: #b8ada0;
+  --fixed-petrol: #0e5b66;
+}
+
 /* The theme toggle is the frame's only addition to the shared site bar
    (SiteHeader is byte-shared, so the fit is made here). On a phone its cell
    gives back padding so the bar's last cell still fits at 390px. */

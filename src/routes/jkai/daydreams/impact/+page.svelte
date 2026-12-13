@@ -87,7 +87,7 @@
         title={['The last', `${i.windowDays} days`]}
         strap="Every figure here comes from your own answers. A note you have not answered is not counted as a miss — it is shown as not answered, so the score cannot flatter itself."
       />
-      <StatDeck {tiles} min={180} />
+      <StatDeck {tiles} />
     </div>
   </section>
 

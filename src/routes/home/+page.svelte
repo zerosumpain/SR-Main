@@ -191,7 +191,7 @@
       {#if data.houseError}
         <LoadErrorCard kicker="The Echo signals did not load" message={data.houseError} />
       {:else}
-        <StatDeck tiles={echoTiles} min={220} />
+        <StatDeck tiles={echoTiles} />
       {/if}
       <p class="more"><a class="link" href="/home/echoes">Temperature history, schedule and listening →</a></p>
     </div>
