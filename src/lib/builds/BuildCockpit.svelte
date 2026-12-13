@@ -282,7 +282,7 @@
   /* --- Stat tiles --- */
   .tiles {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--layout-figure-min)), 1fr));
     gap: 1px;
     background: var(--card-border);
     border: 2px solid var(--text-primary);
@@ -357,7 +357,7 @@
   /* --- Panels --- */
   .grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--layout-card-min)), 1fr));
     gap: 1px;
     background: var(--card-border);
     border: 2px solid var(--text-primary);

@@ -231,7 +231,12 @@
   height: 13px;
   margin-left: -6px;
   border-radius: 100px;
-  background: radial-gradient(circle at 35% 35%, #f6b37a 0 2px, var(--accent-on-dark) 3px, #b2561a 100%);
+  background: radial-gradient(
+    circle at 35% 35%,
+    color-mix(in srgb, var(--accent-on-dark) 55%, var(--fixed-paper)) 0 2px,
+    var(--accent-on-dark) 3px,
+    color-mix(in srgb, var(--accent-on-dark) 75%, var(--fixed-black)) 100%
+  );
 }
 .pp-prose > aside.pull-quote p {
   padding: 0;
@@ -422,7 +427,7 @@
   color: var(--text-secondary);
 }
 .pp-prose > section.interactive {
-  box-shadow: 0 0 0 1px var(--line-strong);
+  outline: 1px solid var(--line-strong);
   outline: 1px dashed color-mix(in srgb, var(--accent-ink) 45%, transparent);
   outline-offset: -7px;
 }
@@ -521,13 +526,13 @@
 .pp-prose > figure.gallery {
   display: grid;
   /* Two across on a phone rather than a stack of full-width pictures. */
-  grid-template-columns: repeat(auto-fit, minmax(min(8rem, 100%), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(var(--layout-picture-min), 100%), 1fr));
   gap: 10px;
 }
 .pp-prose > figure.gallery img {
   height: 100%;
   object-fit: cover;
-  box-shadow: 0 0 0 1px var(--line);
+  outline: 1px solid var(--line);
 }
 .pp-prose > figure.gallery img:nth-of-type(odd) {
   transform: rotate(-0.7deg);
@@ -570,7 +575,7 @@
   display: block;
   max-width: 100%;
   height: auto;
-  box-shadow: 0 0 0 1px var(--line-strong);
+  outline: 1px solid var(--line-strong);
 }
 .pp-prose > video,
 .pp-prose > iframe {
@@ -584,7 +589,7 @@
   width: 100%;
   border-collapse: collapse;
   background: var(--np-card);
-  box-shadow: 0 0 0 1px var(--line-strong);
+  outline: 1px solid var(--line-strong);
   font-size: calc(var(--fs-body-sm) * var(--np-scale));
   line-height: var(--np-l);
 }
@@ -650,7 +655,7 @@ html[data-reading-theme='night'] .pp-prose :is(.hljs-string, .hljs-regexp, .hljs
 /* Details: a folded slip. Opening it moves only what is below it. */
 .pp-prose > details {
   background: var(--np-card);
-  box-shadow: 0 0 0 1px var(--line-strong);
+  outline: 1px solid var(--line-strong);
 }
 .pp-prose details > summary {
   position: relative;

@@ -375,7 +375,7 @@
         {/snippet}
       </SectionHead>
 
-      <StatDeck tiles={deckTiles} min={210} />
+      <StatDeck tiles={deckTiles} />
       <p class="note">
         {latest.llmCalls} model call{latest.llmCalls === 1 ? '' : 's'} · ${(latest.costUsd ?? 0).toFixed(3)} · run {fmt(latest.startedAt)}
       </p>
@@ -541,7 +541,7 @@
   .source-intro strong { color: var(--text-primary); }
   .source-groups { display: flex; flex-direction: column; gap: 26px; }
   .source-group > h3 { margin: 0 0 9px; color: var(--text-muted); font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: 0.14em; }
-  .source-grid { display: grid; --layout-tile-min: 240px; gap: 9px; }
+  .source-grid { display: grid; --layout-tile-min: var(--layout-card-min); gap: 9px; }
   .source-card { display: flex; flex-direction: column; min-width: 0; padding: 14px; border: 1px solid var(--line-strong); background: var(--bg); }
   .source-card.disabled { opacity: 0.55; }
   .source-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }

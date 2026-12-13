@@ -263,7 +263,7 @@
 <style>
   .d :global(.hd) { margin-bottom: 20px; }
 
-  .tiles { display: grid; --layout-tile-min: 150px; border: 1px solid var(--line-strong); margin-bottom: 14px; gap: 0; }
+  .tiles { display: grid; --layout-tile-min: var(--layout-figure-min); border: 1px solid var(--line-strong); margin-bottom: 14px; gap: 0; }
   .tile { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-right: 1px solid var(--line-hair); border-bottom: 1px solid var(--line-hair); min-width: 0; }
   .tile-label, .tile-note, .panel-name, .panel-meta, .key, .readout, .axis, .peak, .row-lbl, .row-val, .heat-day, .heat-axis, .heat-legend {
     font-family: var(--font-mono); font-size: var(--fs-label-xs); font-variant-numeric: tabular-nums;
@@ -272,7 +272,7 @@
   .tile-value { font-family: var(--font-display, var(--font-body)); font-weight: 800; font-size: clamp(1.4rem, 2.2vw, 1.9rem); line-height: 1.1; font-variant-numeric: tabular-nums; }
   .tile-note { color: var(--text-ghost); }
 
-  .insights { list-style: none; margin: 0 0 16px; padding: 0; display: grid; --layout-tile-min: 320px; gap: 0 24px; }
+  .insights { list-style: none; margin: 0 0 16px; padding: 0; display: grid; --layout-tile-min: var(--layout-card-min); gap: 0 24px; }
   .insights li { font-size: var(--fs-body-sm); line-height: 1.5; color: var(--text-secondary); padding: 8px 0 8px 14px; border-top: 1px solid var(--line-hair); position: relative; }
   .insights li::before { content: ''; position: absolute; left: 0; top: 15px; width: 6px; height: 6px; background: var(--accent); }
 

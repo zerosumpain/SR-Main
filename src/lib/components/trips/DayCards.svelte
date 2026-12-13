@@ -49,7 +49,7 @@
     margin: 0;
     padding: 0;
     display: grid;
-    --layout-tile-min: 300px;
+    --layout-tile-min: var(--layout-card-min);
     gap: var(--tile-gap);
   }
   .day-card {

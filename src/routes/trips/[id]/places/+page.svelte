@@ -381,7 +381,7 @@
     margin: 16px 0 0;
     padding: 0;
     display: grid;
-    --layout-tile-min: 280px;
+    --layout-tile-min: var(--layout-card-min);
     gap: var(--tile-gap);
     align-items: start;
   }

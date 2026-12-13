@@ -360,7 +360,8 @@
 
 :is(.sr-page, .sr-portal) .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  /* Cards: the studio's card size (was a fixed 300px). */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--layout-card-min)), 1fr));
   gap: var(--tile-gap);
 }
 /* The workbench's 12-column card grid (/health/analytics). */
@@ -781,6 +782,20 @@
   --warn-on-dark: color-mix(in srgb, var(--warn) 65%, var(--chrome-ink));
   --scrim: color-mix(in srgb, var(--chrome-bg) 45%, transparent);
   --font-serif: var(--fs-serif);
+}
+
+/* Fixed colours: the few things that must NOT follow the theme or the
+   studio's accent. Print (ink on white paper), the white behind a QR code or
+   a framed document, a video's letterbox, the owner's sticky note and the
+   reading-night site bar, pinned to the ink they were drawn in. Use these, not
+   a literal, so every exception is named in one place. */
+:root {
+  --fixed-paper: #fff;
+  --fixed-black: #000;
+  --fixed-ink: #1a1008;
+  --fixed-cream: #ede4d4;
+  --fixed-rule: #b8ada0;
+  --fixed-petrol: #0e5b66;
 }
 
 /* The theme toggle is the frame's only addition to the shared site bar

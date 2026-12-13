@@ -129,7 +129,7 @@
         <p class="card-body">The backlog could not be read, so nothing below is drawn from it: {data.error}</p>
       </div>
     {:else}
-      <StatDeck {tiles} min={210} />
+      <StatDeck {tiles} />
       {#if actionError}<p class="err" role="alert">{actionError}</p>{/if}
       <QueueBoard epics={data.epics} {busy} {act} bind:openSlug={openFromReview} readonly={data.member} />
     {/if}

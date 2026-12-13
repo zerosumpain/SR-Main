@@ -415,7 +415,7 @@
       position: relative;
       z-index: 2;
       display: grid;
-      --layout-tile-min: 150px;
+      --layout-tile-min: var(--layout-chip-min);
       gap: 18px 16px;
       margin-top: 22px;
       pointer-events: auto;

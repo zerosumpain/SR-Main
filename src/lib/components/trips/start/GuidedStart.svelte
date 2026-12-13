@@ -363,7 +363,7 @@
   }
   .gs-paces {
     display: grid;
-    --layout-tile-min: 180px;
+    --layout-tile-min: var(--layout-figure-min);
     gap: 10px;
   }
   .gs-pace {

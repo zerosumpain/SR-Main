@@ -126,7 +126,7 @@ Nor does a row's anatomy: the grid of one item of a list or table (a `li`, `tr`,
 or `label`, or a class named `*-row`, `*-rows`, `*-hd` or `*-head`) with at least one track
 of fixed size. It lays out one row's cells; the list the rows sit in still counts.
 
-The illustration dialect: colour literals in the landing drawings
+The illustration dialect: colour literals and text-width caps in the landing drawings
 (`components/landing/`, except the account banner), the place, notes and sentence field
 studies (`components/projects/{place,notes,sentence}/`) and `notes-paper/` are the drawing
 itself and don't count. Every other category still does.
@@ -172,3 +172,34 @@ colours and CSS lengths), and `<Layout>` reads the page layouts and layout token
 here does not touch the code. To make one permanent, move it into the tokens or the registry.
 
 The phone breakpoint (760px) is a media query and cannot be a token.
+
+
+## Section types
+
+What a grid of tiles holds sets how narrow a tile may get. Each kind has its own token,
+and the design studio has a slider for each:
+
+| Type | Token | Default | Holds |
+|---|---|---|---|
+| Cards | `--layout-card-min` | 280px | projects, posts, trips, panels (`.sr-grid` tiles and `.grid` by default) |
+| Figures | `--layout-figure-min` | 160px | stat tiles, short facts |
+| Small tiles | `--layout-chip-min` | 150px | tags, keys, steps |
+| Pictures | `--layout-picture-min` | 168px | galleries, image grids, the `media` kind |
+| Label column | `--layout-label` | 180px | a label beside its text (`labelled` kind) |
+| Three panes | `--layout-trio-start` / `--layout-trio-end` | 220 / 300px | list, main, side (`trio` kind) |
+
+A tile grid picks its type with `--layout-tile-min: var(--layout-figure-min)` (never a
+pixel value: a literal size escapes the studio). `--layout-tile-min` itself defaults to
+the cards token. A grid written by hand can use the tokens directly:
+`repeat(auto-fit, minmax(min(100%, var(--layout-card-min)), 1fr))`.
+
+
+## Fixed colours
+
+A few things must not follow the theme or the studio's accent: print (ink on white
+paper), the white behind a QR code or a framed document, a video's letterbox, the owner's
+sticky note on a post, and the reading-night site bar. They use the named fixed colours in
+`sr-system.css` (`--fixed-paper`, `--fixed-black`, `--fixed-ink`, `--fixed-cream`,
+`--fixed-rule`, `--fixed-petrol`), never a literal, so every exception is in one place.
+
+StatDeck (both of them) takes `size="figures" | "chips"`, not a pixel width.

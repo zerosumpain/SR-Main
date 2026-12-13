@@ -51,7 +51,7 @@
 </div>
 
 <style>
-  .tiles { display: grid; --layout-tile-min: 118px; gap: 0.5rem; margin-bottom: 1rem; }
+  .tiles { display: grid; --layout-tile-min: var(--layout-figure-min); gap: 0.5rem; margin-bottom: 1rem; }
   .tile { border: 1px solid var(--line-strong); background: var(--surface-elevated); padding: 0.65rem 0.7rem; display: block; text-decoration: none; }
   .tile.linked { cursor: pointer; }
   .tile.linked:hover { border-color: var(--accent); }

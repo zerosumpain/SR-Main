@@ -508,7 +508,7 @@
     padding: 0 4px;
     border-radius: 2px;
     background: var(--bg);
-    box-shadow: 0 0 3px 1px var(--bg);
+    outline: 2px solid var(--bg);
   }
   .wm-pl {
     --x: var(--lx);

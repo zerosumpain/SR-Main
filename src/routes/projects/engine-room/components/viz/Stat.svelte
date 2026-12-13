@@ -34,6 +34,6 @@
     color: var(--fg); letter-spacing: -0.01em; }
   .lead .s-val { font-size: clamp(44px, 5vw, 72px); color: var(--tone-text); }
   .s-unit { font-family: var(--font-mono); font-size: max(0.36em, var(--fs-label-xs)); font-weight: 500; color: var(--fg-3); margin-left: 4px; letter-spacing: 0; }
-  .s-lab { font-size: var(--fs-label); line-height: 1.45; color: var(--fg-2); max-width: 30ch; }
+  .s-lab { font-size: var(--fs-label); line-height: 1.45; color: var(--fg-2); }
   .s-how { font-family: var(--font-mono); font-size: var(--fs-label-xs); line-height: 1.4; color: var(--fg-3); overflow-wrap: anywhere; }
 </style>

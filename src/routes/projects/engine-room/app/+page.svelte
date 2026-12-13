@@ -63,8 +63,8 @@
 <style>
   .l-head { margin-bottom: clamp(24px, 3vw, 40px); }
   .l-title { font-size: clamp(34px, 4.6vw, 68px); }
-  .stats { display: grid; --layout-tile-min: 190px; gap: 18px 28px; margin-bottom: clamp(32px, 4vw, 56px); }
-  .targets { list-style: none; margin: 0; padding: 0; display: grid; --layout-tile-min: 220px; gap: 1px;
+  .stats { display: grid; --layout-tile-min: var(--layout-figure-min); gap: 18px 28px; margin-bottom: clamp(32px, 4vw, 56px); }
+  .targets { list-style: none; margin: 0; padding: 0; display: grid; --layout-tile-min: var(--layout-figure-min); gap: 1px;
     background: var(--rule); border: 1px solid var(--rule); }
   .targets li { background: var(--ground); padding: 20px; display: flex; flex-direction: column; gap: 8px; }
   .t-no { font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--tone-text); letter-spacing: 0.12em; }

@@ -131,7 +131,7 @@
 
   .tiles {
     display: grid;
-    --layout-tile-min: 9rem;
+    --layout-tile-min: var(--layout-figure-min);
     gap: 0.75rem;
     margin-bottom: 1rem;
   }

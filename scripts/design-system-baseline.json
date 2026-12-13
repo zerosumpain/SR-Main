@@ -1,13 +1,13 @@
 {
   "$comment": "check-design-system ratchet: off-system declarations per file, per category. Only ever lower it (--update after a cleanup).",
-  "total": 181,
+  "total": 90,
   "byCategory": {
-    "colour": 119,
+    "colour": 62,
     "radius": 0,
     "font": 0,
-    "shadow": 10,
-    "measure": 14,
-    "grid": 38
+    "shadow": 2,
+    "measure": 0,
+    "grid": 26
   },
   "files": {
     "src/lib/components/JkaiMenu.svelte": {
@@ -25,20 +25,6 @@
     "src/lib/components/SiteHeader.svelte": {
       "colour": 8
     },
-    "src/lib/components/blog/post-paper.css": {
-      "colour": 8
-    },
-    "src/lib/components/blog/post-prose.css": {
-      "colour": 2,
-      "shadow": 5,
-      "grid": 1
-    },
-    "src/lib/components/builds/backlog/BacklogEditor.svelte": {
-      "grid": 2
-    },
-    "src/lib/components/builds/backlog/EpicDrill.svelte": {
-      "grid": 1
-    },
     "src/lib/components/home/PeopleMovement.svelte": {
       "grid": 3
     },
@@ -46,7 +32,7 @@
       "grid": 1
     },
     "src/lib/components/jkai/daydream/BriefingFactors.svelte": {
-      "grid": 2
+      "grid": 1
     },
     "src/lib/components/jkai/daydream/BriefingPanel.svelte": {
       "grid": 1
@@ -54,40 +40,8 @@
     "src/lib/components/jkai/daydream/hub/DaydreamShell.svelte": {
       "grid": 1
     },
-    "src/lib/components/landing/AccountSyncBanner.svelte": {
-      "colour": 7,
-      "shadow": 2
-    },
     "src/lib/components/landing/HeroNotes.svelte": {
       "grid": 2
-    },
-    "src/lib/components/landing/LandingHero.svelte": {
-      "measure": 1
-    },
-    "src/lib/components/landing/showcase/notes/NotesShowcase.svelte": {
-      "measure": 1
-    },
-    "src/lib/components/landing/showcase/notes/SnApp.svelte": {
-      "measure": 1
-    },
-    "src/lib/components/landing/showcase/notes/SnBuild.svelte": {
-      "measure": 1
-    },
-    "src/lib/components/landing/showcase/notes/SnDaydream.svelte": {
-      "measure": 1
-    },
-    "src/lib/components/landing/showcase/notes/SnHealth.svelte": {
-      "measure": 1
-    },
-    "src/lib/components/landing/showcase/notes/SnPage.svelte": {
-      "measure": 1
-    },
-    "src/lib/components/landing/showcase/notes/SnWildmind.svelte": {
-      "measure": 1
-    },
-    "src/lib/components/landing/showcase/notes/SnWildmindSheet.svelte": {
-      "shadow": 1,
-      "measure": 1
     },
     "src/lib/components/landing/showcase/place/Fingerpost.svelte": {
       "grid": 1
@@ -105,32 +59,16 @@
       "grid": 2
     },
     "src/lib/components/projects/place/PlaceProjects.svelte": {
-      "grid": 2
+      "grid": 1
     },
     "src/lib/components/projects/sentence/SpBand.svelte": {
       "grid": 1
     },
-    "src/lib/components/releases/hub/ReleaseMasthead.svelte": {
-      "measure": 1
-    },
     "src/lib/components/trips/decisions/CompareView.svelte": {
       "grid": 1
     },
-    "src/lib/components/trips/decisions/ProposalGroup.svelte": {
-      "grid": 1
-    },
     "src/lib/components/tv/TvApp.svelte": {
-      "colour": 4,
       "grid": 1
-    },
-    "src/lib/components/tv/TvStage.svelte": {
-      "colour": 25
-    },
-    "src/lib/styles/reading.css": {
-      "colour": 3
-    },
-    "src/routes/+page.svelte": {
-      "colour": 7
     },
     "src/routes/admin/ai/datastore/[slug]/+page.svelte": {
       "grid": 1
@@ -138,39 +76,14 @@
     "src/routes/design/layouts/+page.svelte": {
       "grid": 1
     },
-    "src/routes/jkai/activity/[id]/+page.svelte": {
-      "grid": 1
-    },
-    "src/routes/jkai/codegraph/+page.svelte": {
-      "grid": 1
-    },
-    "src/routes/jkai/run/+page@.svelte": {
-      "colour": 1
-    },
-    "src/routes/news/[source]/[id]/+page.svelte": {
-      "grid": 2
-    },
     "src/routes/projects/engine-room/+page.svelte": {
-      "measure": 1,
       "grid": 1
     },
     "src/routes/projects/engine-room/app/api/+page.svelte": {
       "grid": 1
     },
-    "src/routes/projects/engine-room/app/privacy/+page.svelte": {
-      "grid": 1
-    },
-    "src/routes/projects/engine-room/components/art/daydream/HitRing.svelte": {
-      "measure": 1
-    },
-    "src/routes/projects/engine-room/components/viz/Stat.svelte": {
-      "measure": 1
-    },
     "src/routes/projects/engine-room/daydream/inbox/+page.svelte": {
       "grid": 1
-    },
-    "src/routes/projects/engine-room/daydream/questions/+page.svelte": {
-      "measure": 1
     }
   }
 }

@@ -98,12 +98,12 @@
 
   .g-head { margin-bottom: clamp(24px, 3vw, 40px); }
   .g-title { font-size: clamp(32px, 4.2vw, 60px); margin-bottom: 16px; }
-  .grp { display: grid; grid-template-columns: minmax(14ch, 0.28fr) minmax(0, 1fr); gap: 12px 28px; padding: 22px 0; border-top: 1px solid var(--rule); }
+  .grp { display: grid; grid-template-columns: var(--layout-label) minmax(0, 1fr); gap: 12px 28px; padding: 22px 0; border-top: 1px solid var(--rule); }
   @media (max-width: 760px) { .grp { grid-template-columns: minmax(0, 1fr); } }
   .grp-h { font-family: var(--font-mono); font-weight: 500; font-size: var(--fs-label-xs); letter-spacing: 0.16em; text-transform: uppercase;
     color: var(--fg-2); margin: 6px 0 0; display: flex; gap: 10px; align-items: baseline; }
   .grp-h span { color: var(--tone-text); }
-  .cards { list-style: none; margin: 0; padding: 0; display: grid; --layout-tile-min: 220px; gap: 12px; }
+  .cards { list-style: none; margin: 0; padding: 0; display: grid; --layout-tile-min: var(--layout-figure-min); gap: 12px; }
   .cards li { display: flex; flex-direction: column; gap: 8px; padding: 20px; border: 1px solid var(--rule); border-top: 3px solid var(--tone); background: var(--er-paper-hi);
     transition: transform 0.4s var(--er-ease), border-color 0.3s; }
   .cards.dark li { background: var(--lift); }

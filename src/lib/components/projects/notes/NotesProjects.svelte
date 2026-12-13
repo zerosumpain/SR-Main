@@ -248,7 +248,7 @@
   }
   .pn-cards {
     display: grid;
-    --layout-tile-min: 300px;
+    --layout-tile-min: var(--layout-card-min);
     align-items: start;
     gap: 64px 40px;
     margin: 0;

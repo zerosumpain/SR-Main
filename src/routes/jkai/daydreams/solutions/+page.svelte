@@ -65,7 +65,7 @@
         title={['The solutions', 'register']}
         strap="Every step a note carried out for you — a tracker, a diary entry, lights off, a build — with where it lives and how it turned out. Built from the notes themselves, so it cannot disagree with them."
       />
-      <StatDeck {tiles} min={170} />
+      <StatDeck {tiles} />
     </div>
   </section>
 

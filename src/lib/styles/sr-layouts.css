@@ -25,7 +25,16 @@
   --layout-aside: 340px; /* companion / reader notes, workspace inspector */
   --layout-gap: clamp(24px, 3vw, 48px); /* between regions */
   --layout-panel-min: 520px; /* dashboard: narrowest panel before it wraps */
-  --layout-tile-min: 280px; /* .sr-grid tiles: narrowest card */
+  /* Section types: what a grid of tiles holds sets how narrow a tile may get.
+     A component picks one with --layout-tile-min: var(--layout-figure-min). */
+  --layout-card-min: 280px; /* cards: projects, posts, trips, panels */
+  --layout-figure-min: 160px; /* figures: stat tiles, short facts, small cards */
+  --layout-chip-min: 150px; /* small tiles: tags, keys, steps */
+  --layout-picture-min: 168px; /* pictures: a gallery's thumbnails */
+  --layout-tile-min: var(--layout-card-min); /* .sr-grid tiles: cards unless told */
+  --layout-label: 180px; /* labelled: the label column beside its text */
+  --layout-trio-start: 220px; /* trio: the list or meta column */
+  --layout-trio-end: 300px; /* trio: the side column */
   --layout-sticky-top: calc(var(--site-nav-height, 48px) + 16px);
   --layout-split-lead: minmax(0, 3fr) minmax(0, 2fr);
   --layout-split-side: minmax(0, 2fr) minmax(0, 3fr);
@@ -451,7 +460,17 @@
 /* media: square cropped thumbnails (a gallery's items). Put an <img> or a
    figure in each cell. */
 .sr-grid[data-kind='media'] {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--layout-tile-min)), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--layout-picture-min)), 1fr));
+}
+/* labelled: a label column beside its text (a definition list's rows, a
+   setting and its controls). The label is --layout-label wide. */
+.sr-grid[data-kind='labelled'] {
+  grid-template-columns: var(--layout-label) minmax(0, 1fr);
+}
+/* trio: three panes, a list or meta column, the main one, a side column
+   (an explorer, a reader with its notes). */
+.sr-grid[data-kind='trio'] {
+  grid-template-columns: var(--layout-trio-start) minmax(0, 1fr) var(--layout-trio-end);
 }
 .sr-grid[data-kind='media'] > * {
   aspect-ratio: 1;
@@ -471,7 +490,7 @@
 }
 /* deck: a ruled row of key figures. */
 .sr-grid[data-kind='deck'] {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--layout-figure-min)), 1fr));
   gap: 0;
   border-top: 1px solid var(--line-strong);
   border-left: 1px solid var(--line-strong);

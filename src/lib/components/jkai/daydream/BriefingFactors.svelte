@@ -158,7 +158,7 @@
   }
   .factor-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--layout-card-min)), 1fr));
     gap: 10px;
   }
   .factor {

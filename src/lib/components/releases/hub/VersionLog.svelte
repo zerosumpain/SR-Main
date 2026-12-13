@@ -546,7 +546,7 @@
 
   .scope {
     display: grid;
-    --layout-tile-min: 240px;
+    --layout-tile-min: var(--layout-card-min);
     gap: 14px;
   }
   .scope-hd {

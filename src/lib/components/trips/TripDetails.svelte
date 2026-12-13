@@ -479,7 +479,7 @@
   /* Forms */
   .form-grid {
     display: grid;
-    --layout-tile-min: 200px;
+    --layout-tile-min: var(--layout-figure-min);
     gap: 14px 18px;
     margin-top: 14px;
   }
@@ -556,7 +556,7 @@
     margin: 12px 0 0;
     padding: 0;
     display: grid;
-    --layout-tile-min: 300px;
+    --layout-tile-min: var(--layout-card-min);
     gap: 12px;
   }
   .stay {
@@ -754,7 +754,7 @@
     margin: 14px 0 0;
     padding: 0;
     display: grid;
-    --layout-tile-min: 240px;
+    --layout-tile-min: var(--layout-card-min);
     gap: 18px;
   }
   .suggest p {

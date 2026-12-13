@@ -71,7 +71,7 @@
   .time-grid small { color: var(--text-ghost); font-size: var(--fs-label-xs); line-height: 1.4; }
   section:not(.time-grid) { padding: 28px 0; border-bottom: 1px solid var(--line-strong); }
   dl { margin: 0; border-top: 1px solid var(--line-strong); }
-  dl div { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 18px; padding: 10px 0; border-bottom: 1px solid var(--line-strong); }
+  dl div { display: grid; grid-template-columns: var(--layout-label) minmax(0, 1fr); gap: 18px; padding: 10px 0; border-bottom: 1px solid var(--line-strong); }
   dd { margin: 0; font-family: var(--font-code); font-size: var(--fs-label); overflow-wrap: anywhere; }
   .empty, .fine { margin: 0; color: var(--text-muted); font-size: var(--fs-label); }
   .fine { margin-top: 13px; line-height: 1.5; }

@@ -67,6 +67,14 @@ const COLOUR = /#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?)\(/g;
 const ALLOWED_RADIUS = /^(?:0|0px|2px|50%|100px|9999px|var\(--radius-(?:pill|none)\)|inherit|0 0 0 0)$/;
 const CATS = ['colour', 'radius', 'font', 'shadow', 'measure', 'grid'];
 const ALLOWED_GRID = /^(?:none|inherit|subgrid|1fr|minmax\(0,\s*1fr\)|100%|auto|var\(--[\w-]+\))$/;
+const SECTION_TOKENS = [
+  ['--layout-card-min', 'cards'],
+  ['--layout-figure-min', 'figures'],
+  ['--layout-chip-min', 'chips'],
+  ['--layout-picture-min', 'pictures'],
+  ['--layout-label', 'labelled'],
+  ['--layout-trio-start', 'trio'],
+];
 const REPORT = join(ROOT, 'src/lib/design/system-report.json');
 /** A grid that is a component's own anatomy, not a page arrangement, and so
  *  not the stock layouts' business (2026-12-12, after reading all 471):
@@ -102,7 +110,7 @@ function isComponentGrid(v) {
   if (count >= 7) return true;
   // Sized by tokens (`var(--margin) minmax(0, 1fr)`, `repeat(auto-fill,
   // minmax(var(--rg-min), 1fr))`): the sizes are already on the system.
-  if (/var\(--/.test(v) && parts.every((t) => /^var\(--[\w-]+\)$/.test(t) || /fr\)?$/.test(t) || /^repeat\(\s*auto-f(?:it|ill),\s*minmax\((?:min\()?[^,]*var\(--[\w-]+\)/.test(t))) return true;
+  if (/var\(--/.test(v) && parts.every((t) => /^var\(--[\w-]+\)$/.test(t) || /fr\)?$/.test(t) || /^repeat\(\s*auto-f(?:it|ill),\s*minmax\((?:min\(\s*100%\s*,\s*)?(?:min\()?[^,]*var\(--[\w-]+\)/.test(t))) return true;
   if (parts.length > 1 && parts.some(isGutterTrack) && parts.every((t) => isGutterTrack(t) || /fr\)?$/.test(t))) return true;
   const rep = v.match(/^repeat\(\s*([^,]+),/);
   if (rep && (/var\(/.test(rep[1]) || Number(rep[1]) >= 7)) return true;
@@ -220,7 +228,12 @@ for (const f of files) {
   const rel = relative(ROOT, f);
   if (EXEMPT.some((re) => re.test(rel))) continue;
   const h = audit(f);
-  if (ILLUSTRATION.some((re) => re.test(rel))) h.colour = [];
+  // In a drawing the colours and the line lengths are the picture (a sticky
+  // note, a ruled sheet), so neither counts. Shadows, radii and grids still do.
+  if (ILLUSTRATION.some((re) => re.test(rel))) {
+    h.colour = [];
+    h.measure = [];
+  }
   results.set(rel, h);
 }
 
@@ -325,7 +338,23 @@ function fileNode(abs) {
     const k = ratio ? `${kind}/${ratio}` : kind;
     own[k] = (own[k] ?? 0) + 1;
   }
+  // Section types picked by token (`--layout-tile-min: var(--layout-figure-min)`,
+  // a label column), and the shared `.grid` of cards.
+  // The system's own stylesheets and the layout registry define the tokens
+  // for everyone; a page reaches a type only through a component using it.
+  const system = /src\/(?:app\.css|lib\/styles\/|lib\/layout\/)/.test(abs);
+  if (!system) for (const [token, kind] of SECTION_TOKENS) {
+    const n = text.split(`var(${token})`).length - 1;
+    if (n) own[kind] = (own[kind] ?? 0) + n;
+  }
+  const cards = (text.match(/class="grid[\s"]/g) ?? []).length;
+  if (cards) own.cards = (own.cards ?? 0) + cards;
   const deps = [];
+  // Side-effect stylesheet imports (`import './post-prose.css'`).
+  for (const m of text.matchAll(/import\s+'((?:\$lib|\.{1,2})\/[^']+\.css)'/g)) {
+    const css = m[1].startsWith('$lib') ? join(ROOT, 'src/lib', m[1].slice(5)) : join(dirname(abs), m[1]);
+    if (existsSync(css)) deps.push(css);
+  }
   // Static imports and re-exports, and literal dynamic import('./X.svelte')
   // (lazy views count: they render on the page).
   for (const m of text.matchAll(/(?:(?:import|export)\s+(?:type\s+)?[\w{}\s,*$]+\s+from\s+|import\(\s*)'((?:\$lib|\.{1,2})\/[^']+)'/g)) {

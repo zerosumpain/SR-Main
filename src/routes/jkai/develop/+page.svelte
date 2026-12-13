@@ -520,7 +520,7 @@
           strap="Newest first. The stage is the product's, not the worker's — a running process with no candidate is still Building."
         />
 
-        <div class="dv-overview"><StatDeck {tiles} min={196} /></div>
+        <div class="dv-overview"><StatDeck {tiles} /></div>
         <div class="dv-facets">
           <FacetBar label="Area" facets={areaFacets} active={filter} onpick={(id) => (filter = id)} />
         </div>

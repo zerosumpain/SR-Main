@@ -35,7 +35,7 @@
   });
 </script>
 
-<div class="tv-screen">
+<div class="tv-screen sr-dark">
   {#if art}<div class="tv-art" class:tv-art-quiet={quiet} style="background-image: url({art})" aria-hidden="true"></div>{/if}
   <div class="tv-stage">
     {@render children()}
@@ -43,32 +43,14 @@
 </div>
 
 <style>
-  /* The site's own night: browns and creams, the burnt-orange accent (the
-     tokens /jkai's night uses). The app's pixel SR stays as the logo. Behind
+  /* The site's own night (.sr-dark): browns and creams, the night accent. The app's pixel SR stays as the logo. Behind
      everything, a generated painting (static/tv-art, made by
      scripts/tv-art.mjs), dimmed under a wash so it is a mood, not a picture. */
   .tv-screen {
-    --chrome-bg: #0b0806;
-    --chrome-ink: #ece3d6;
-    --tv-surface: #1e1913;
-    --tv-ink-2: #cdc2b2;
-    --accent: #e07b2a;
-    --accent-hover: #f0913f;
-    --accent-on-dark: #e07b2a;
-    --accent-ink: #3fa3b0;
-    --success: #5eb36c;
-    --warn: #d4ab4a;
-    --error: #e06a6a;
-    --on-ink-05: rgba(236, 227, 214, 0.05);
-    --on-ink-08: rgba(236, 227, 214, 0.08);
-    --on-ink-12: rgba(236, 227, 214, 0.12);
-    --on-ink-14: rgba(236, 227, 214, 0.14);
-    --on-ink-16: rgba(236, 227, 214, 0.16);
-    --on-ink-30: rgba(236, 227, 214, 0.3);
-    --on-ink-45: rgba(236, 227, 214, 0.45);
-    --on-ink-55: rgba(236, 227, 214, 0.6);
-    --on-ink-70: rgba(236, 227, 214, 0.7);
-    --on-ink-80: rgba(236, 227, 214, 0.8);
+    /* The night palette comes from .sr-dark (sr-tokens.css), so the studio's
+       dark accent reaches the TV too; two TV names map onto it. */
+    --tv-surface: var(--surface-card);
+    --tv-ink-2: var(--text-secondary);
     position: fixed;
     inset: 0;
     display: grid;
@@ -92,8 +74,13 @@
     position: absolute;
     inset: 0;
     background:
-      linear-gradient(90deg, rgba(11, 8, 6, 0.85) 0%, rgba(11, 8, 6, 0.35) 55%, rgba(11, 8, 6, 0.15) 100%),
-      linear-gradient(0deg, rgba(11, 8, 6, 0.6) 0%, transparent 40%);
+      linear-gradient(
+        90deg,
+        color-mix(in srgb, var(--chrome-bg) 85%, transparent) 0%,
+        color-mix(in srgb, var(--chrome-bg) 35%, transparent) 55%,
+        color-mix(in srgb, var(--chrome-bg) 15%, transparent) 100%
+      ),
+      linear-gradient(0deg, color-mix(in srgb, var(--chrome-bg) 60%, transparent) 0%, transparent 40%);
   }
   .tv-art.tv-art-quiet {
     opacity: 0.12;

@@ -277,7 +277,7 @@
         title={['The mail', 'room']}
         strap="Every thread, calendar entry and document of yours is read once and kept as facts: what it is, what it costs, what it wants and by when. Daydream thinks over those facts, never the messages. Only what cannot wait reaches your phone; the rest is here."
       />
-      <StatDeck {tiles} min={170} />
+      <StatDeck {tiles} />
       <div class="status">
         <p class="meta">
           {#if deck.lastRun?.at}Last read {ago(deck.lastRun.at)}{:else}Not read yet{/if}{#if deck.lastRun?.stopped} · {STOPPED[deck.lastRun.stopped] ?? deck.lastRun.stopped}{/if}{#if deck.lastRun?.error} · {deck.lastRun.error}{/if}

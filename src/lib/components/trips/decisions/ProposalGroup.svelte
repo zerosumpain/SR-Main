@@ -114,7 +114,7 @@
     gap: 12px;
   }
   .pg-cards.pg-grid {
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--layout-card-min)), 1fr));
     gap: var(--tile-gap);
     align-items: start;
   }

@@ -336,7 +336,7 @@
 
   .tiles {
     display: grid;
-    --layout-tile-min: 132px;
+    --layout-tile-min: var(--layout-figure-min);
     gap: 0.5rem;
     margin: 0.75rem 0 0.6rem;
   }

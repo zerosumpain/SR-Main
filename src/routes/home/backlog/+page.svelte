@@ -247,7 +247,7 @@
     margin: 0;
     padding: 0;
     display: grid;
-    --layout-tile-min: 280px;
+    --layout-tile-min: var(--layout-card-min);
     gap: 16px;
   }
   .bl-card {

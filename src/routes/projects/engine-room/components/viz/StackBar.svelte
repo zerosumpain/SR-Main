@@ -62,7 +62,7 @@
      }
 
   .key { list-style: none; margin: 0; padding: 0; display: grid;
-    --layout-tile-min: 210px; gap: 3px 14px; }
+    --layout-tile-min: var(--layout-figure-min); gap: 3px 14px; }
   .key li { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; font-size: var(--fs-label-xs);
     line-height: 1.45; color: var(--fg-2); padding: 2px 0; }
   .key li.on { color: var(--fg); font-weight: 500; }

@@ -236,7 +236,7 @@
 <style>
   .sec-grid {
     display: grid;
-    --layout-tile-min: 200px;
+    --layout-tile-min: var(--layout-figure-min);
     gap: 0.75rem;
     margin-bottom: 1rem;
   }

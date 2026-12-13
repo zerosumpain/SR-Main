@@ -94,7 +94,7 @@
   .detail .st { font-family: var(--font-mono); font-size: var(--fs-label); color: var(--tone-text); }
   .detail.bad .st { color: var(--fail); }
 
-  .gates { list-style: none; margin: 0; padding: 0; display: grid; --layout-tile-min: 220px; gap: 0; border-top: 1px solid var(--rule); border-left: 1px solid var(--rule); }
+  .gates { list-style: none; margin: 0; padding: 0; display: grid; --layout-tile-min: var(--layout-figure-min); gap: 0; border-top: 1px solid var(--rule); border-left: 1px solid var(--rule); }
   /* Each cell draws its own right and bottom rule, so an unfilled last row paints nothing. */
   .gates li { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 4px 14px; align-items: center; padding: 18px; background: var(--ground); border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
   .gates svg { grid-row: span 2; width: 40px; height: 40px; }

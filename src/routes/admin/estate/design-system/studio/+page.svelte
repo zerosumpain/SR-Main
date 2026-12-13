@@ -74,22 +74,33 @@
     step: number;
     fallback: number;
     defaultLabel?: string;
-    /** What to outline in the preview. */
-    outline: string;
+    /** Which heading the slider sits under. */
+    group: 'Space' | 'What sections hold' | 'Columns';
+    /** What to outline in the preview: a selector, or found by what the
+     *  grid computes to ('tile': a tile size; 'track': a column width). */
+    outline?: string;
+    probe?: 'tile' | 'track';
     /** A little drawing of the setting. */
     picture: 'gap' | 'cards' | 'cardgap' | 'rail' | 'aside' | 'balance' | 'heading' | 'panels';
   }
   const CONTROLS: Control[] = [
-    { token: '--layout-gap', label: 'Space between parts of a page', help: 'The breathing room between a page’s columns and big blocks.', kind: 'px', min: 8, max: 96, step: 2, fallback: 36, defaultLabel: 'Grows with the screen', outline: ".sr-layout [data-region='main'], .sr-layout [data-region='nav'], .sr-layout [data-region='aside'], .sr-grid[data-kind='split'], .sr-grid[data-kind='pairs']", picture: 'gap' },
-    { token: '--tile-gap', label: 'Space between cards', help: 'The gap between cards, figures and tiles laid out in a grid.', kind: 'px', min: 0, max: 48, step: 1, fallback: 14, outline: ".sr-grid[data-kind='tiles'], .sr-grid[data-kind='cols'], .sr-grid[data-kind='media'], .sr-grid[data-kind='deck']", picture: 'cardgap' },
-    { token: '--layout-tile-min', label: 'Card size', help: 'Smaller cards fit more to a row; bigger cards fit fewer. Some pages choose their own.', kind: 'px', min: 120, max: 480, step: 10, fallback: 280, outline: ".sr-grid[data-kind='tiles'], .sr-grid[data-kind='media']", picture: 'cards' },
-    { token: '--layout-rail', label: 'Left column width', help: 'The contents or list down the left of pages that have one.', kind: 'px', min: 160, max: 420, step: 4, fallback: 248, outline: ".sr-layout [data-region='nav'], .sr-grid[data-kind='split'][data-ratio='rail'] > :first-child", picture: 'rail' },
-    { token: '--layout-aside', label: 'Right column width', help: 'The notes or details down the right of pages that have them.', kind: 'px', min: 200, max: 520, step: 4, fallback: 340, outline: ".sr-layout [data-region='aside'], .sr-grid[data-kind='split'][data-ratio='aside'] > :last-child", picture: 'aside' },
-    { token: '--layout-split-lead', label: 'Two-column balance', help: 'How much of the width the first of two columns takes.', kind: 'pct', min: 50, max: 80, step: 1, fallback: 60, outline: ".sr-grid[data-kind='split']:not([data-ratio])", picture: 'balance' },
-    { token: '--layout-split-side', label: 'Two columns, narrow first', help: 'The same, where the narrow column comes first.', kind: 'pct', min: 20, max: 50, step: 1, fallback: 40, outline: ".sr-grid[data-kind='split'][data-ratio='side']", picture: 'balance' },
-    { token: '--layout-side-head', label: 'Headings beside text', help: 'On settings pages, how wide the column of headings is.', kind: 'pct', min: 15, max: 45, step: 1, fallback: 29, outline: ".sr-layout[data-sections='side'] [data-region='main'] > *", picture: 'heading' },
-    { token: '--layout-panel-min', label: 'Dashboard panel size', help: 'How narrow a dashboard panel may get before panels stack.', kind: 'px', min: 320, max: 800, step: 10, fallback: 520, outline: ".sr-layout[data-layout='dashboard'] [data-region='main'] > *", picture: 'panels' },
+    { group: 'Space', token: '--layout-gap', label: 'Space between parts of a page', help: 'The breathing room between a page’s columns and big blocks.', kind: 'px', min: 8, max: 96, step: 2, fallback: 36, defaultLabel: 'Grows with the screen', outline: ".sr-layout [data-region='main'], .sr-layout [data-region='nav'], .sr-layout [data-region='aside'], .sr-grid[data-kind='split'], .sr-grid[data-kind='pairs']", picture: 'gap' },
+    { group: 'Space', token: '--tile-gap', label: 'Space between cards', help: 'The gap between cards, figures and tiles laid out in a grid.', kind: 'px', min: 0, max: 48, step: 1, fallback: 14, outline: ".sr-grid[data-kind='tiles'], .sr-grid[data-kind='cols'], .sr-grid[data-kind='media'], .sr-grid[data-kind='deck'], .grid", picture: 'cardgap' },
+    { group: 'What sections hold', token: '--layout-card-min', label: 'Cards', help: 'Project, post and trip cards, and panels. Smaller cards fit more to a row.', kind: 'px', min: 160, max: 480, step: 10, fallback: 280, probe: 'tile', picture: 'cards' },
+    { group: 'What sections hold', token: '--layout-figure-min', label: 'Figures', help: 'Stat tiles and short facts: a number with a label.', kind: 'px', min: 100, max: 320, step: 5, fallback: 160, probe: 'tile', picture: 'cards' },
+    { group: 'What sections hold', token: '--layout-chip-min', label: 'Small tiles', help: 'Tags, keys and steps.', kind: 'px', min: 60, max: 260, step: 5, fallback: 150, probe: 'tile', picture: 'cards' },
+    { group: 'What sections hold', token: '--layout-picture-min', label: 'Pictures', help: 'Thumbnails in galleries and image grids.', kind: 'px', min: 80, max: 400, step: 4, fallback: 168, probe: 'tile', picture: 'cards' },
+    { group: 'What sections hold', token: '--layout-label', label: 'Labels beside text', help: 'The label column of rows like “Started: Tuesday”, settings and a story’s details.', kind: 'px', min: 80, max: 320, step: 4, fallback: 180, probe: 'track', picture: 'rail' },
+    { group: 'What sections hold', token: '--layout-trio-start', label: 'Three panes: first pane', help: 'The list or details pane where a section has three side by side.', kind: 'px', min: 120, max: 400, step: 4, fallback: 220, probe: 'track', picture: 'rail' },
+    { group: 'What sections hold', token: '--layout-trio-end', label: 'Three panes: last pane', help: 'The side pane where a section has three side by side.', kind: 'px', min: 160, max: 480, step: 4, fallback: 300, probe: 'track', picture: 'aside' },
+    { group: 'Columns', token: '--layout-rail', label: 'Left column width', help: 'The contents or list down the left of pages that have one.', kind: 'px', min: 160, max: 420, step: 4, fallback: 248, outline: ".sr-layout [data-region='nav'], .sr-grid[data-kind='split'][data-ratio='rail'] > :first-child", picture: 'rail' },
+    { group: 'Columns', token: '--layout-aside', label: 'Right column width', help: 'The notes or details down the right of pages that have them.', kind: 'px', min: 200, max: 520, step: 4, fallback: 340, outline: ".sr-layout [data-region='aside'], .sr-grid[data-kind='split'][data-ratio='aside'] > :last-child", picture: 'aside' },
+    { group: 'Columns', token: '--layout-split-lead', label: 'Two-column balance', help: 'How much of the width the first of two columns takes.', kind: 'pct', min: 50, max: 80, step: 1, fallback: 60, outline: ".sr-grid[data-kind='split']:not([data-ratio])", picture: 'balance' },
+    { group: 'Columns', token: '--layout-split-side', label: 'Two columns, narrow first', help: 'The same, where the narrow column comes first.', kind: 'pct', min: 20, max: 50, step: 1, fallback: 40, outline: ".sr-grid[data-kind='split'][data-ratio='side']", picture: 'balance' },
+    { group: 'Columns', token: '--layout-side-head', label: 'Headings beside text', help: 'On settings pages, how wide the column of headings is.', kind: 'pct', min: 15, max: 45, step: 1, fallback: 29, outline: ".sr-layout[data-sections='side'] [data-region='main'] > *", picture: 'heading' },
+    { group: 'Columns', token: '--layout-panel-min', label: 'Dashboard panel size', help: 'On dashboard pages, how narrow a panel may get before panels stack.', kind: 'px', min: 320, max: 800, step: 10, fallback: 520, outline: ".sr-layout[data-layout='dashboard'] [data-region='main'] > *", picture: 'panels' },
   ];
+  const GROUPS = ['Space', 'What sections hold', 'Columns'] as const;
   const tokenDef = (name: string) => data.tokens.find((t) => t.name === name) as Token;
 
   function valueOf(c: Control): number | null {
@@ -154,7 +165,7 @@
     return o && o !== saved.pageLayouts[path] ? `${path}?layout=${o}` : path;
   });
 
-  let highlight = $state<string | null>(null);
+  let highlight = $state<Control | null>(null);
   let pointing = $state(false);
   let flashToken = $state<string | null>(null);
 
@@ -178,13 +189,55 @@
       d.head.appendChild(el);
     }
     const s = normaliseStudio(draft);
-    const outline = highlight
-      ? `${highlight} { outline: 3px dashed var(--accent) !important; outline-offset: 2px !important; }`
-      : '';
-    const pick = pointing ? `.sr-grid:hover, [data-region]:hover { outline: 3px solid var(--accent) !important; outline-offset: 2px !important; cursor: crosshair !important; }` : '';
-    el.textContent = [studioCss(s, path), layoutTokensCss(s), outline, pick].join('\n');
+    const ring = 'outline: 3px dashed var(--accent) !important; outline-offset: 2px !important;';
+    const outline = `[data-studio-hl] { ${ring} }`;
+    // A probe: nudge the token by half a pixel and find what computes to it.
+    const probe = highlight?.probe ? `:root:root { ${highlight.token}: ${(valueOf(highlight) ?? highlight.fallback) + 0.5}px !important; }` : '';
+    const pick = pointing ? `.sr-grid:hover, .grid:hover, [data-region]:hover { outline: 3px solid var(--accent) !important; outline-offset: 2px !important; cursor: crosshair !important; }` : '';
+    el.textContent = [studioCss(s, path), layoutTokensCss(s), probe, outline, pick].join('\n');
+    mark(d);
     if (ground === 'night') d.documentElement.setAttribute('data-sr-theme', 'dark');
     else if (ground === 'day') d.documentElement.removeAttribute('data-sr-theme');
+  }
+  /** Tag the grids a probe found, so the outline rule can draw them. */
+  function mark(d: Document) {
+    for (const e of d.querySelectorAll('[data-studio-hl]')) e.removeAttribute('data-studio-hl');
+    const c = highlight;
+    if (!c) return;
+    if (c.outline) {
+      try {
+        for (const e of d.querySelectorAll(c.outline)) e.setAttribute('data-studio-hl', '');
+      } catch {
+        /* a selector the page cannot parse: no outline */
+      }
+      reveal(d);
+      return;
+    }
+    const target = `${(valueOf(c) ?? c.fallback) + 0.5}px`;
+    const win = d.defaultView;
+    if (!win) return;
+    for (const e of d.querySelectorAll<HTMLElement>('body *')) {
+      const cs = win.getComputedStyle(e);
+      if (cs.display !== 'grid') continue;
+      if (c.probe === 'track') {
+        if (cs.gridTemplateColumns.split(' ').includes(target)) e.setAttribute('data-studio-hl', '');
+        continue;
+      }
+      const own = cs.getPropertyValue('--layout-tile-min').trim();
+      const tiles = e.matches(".sr-grid[data-kind='tiles'], .grid") || own !== win.getComputedStyle(e.parentElement ?? e).getPropertyValue('--layout-tile-min').trim();
+      if ((own === target && tiles) || (c.token === '--layout-picture-min' && e.matches(".sr-grid[data-kind='media']"))) e.setAttribute('data-studio-hl', '');
+    }
+    reveal(d);
+  }
+  /** If nothing outlined is on screen, bring the first one into view. */
+  function reveal(d: Document) {
+    const found = [...d.querySelectorAll<HTMLElement>('[data-studio-hl]')];
+    const h = d.defaultView?.innerHeight ?? 0;
+    const seen = found.some((e) => {
+      const r = e.getBoundingClientRect();
+      return r.bottom > 0 && r.top < h;
+    });
+    if (found.length && !seen) found[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
   $effect(() => {
     key(draft);
@@ -213,21 +266,34 @@
     e.preventDefault();
     e.stopPropagation();
     const t = e.target as Element | null;
-    const grid = t?.closest?.('.sr-grid') as HTMLElement | null;
-    const region = t?.closest?.('[data-region]') as HTMLElement | null;
+    const win = doc()?.defaultView;
+    const root = win?.getComputedStyle(doc()!.documentElement);
+    const px = (tk: string) => root?.getPropertyValue(tk).trim();
     let token: GridToken | null = null;
-    if (grid) {
-      const k = grid.dataset.kind;
-      const r = grid.dataset.ratio;
-      if (k === 'tiles' || k === 'media') token = '--layout-tile-min';
+    // The nearest grid: a section type by what it computes to, else its kind.
+    let g = t?.closest?.('*') as HTMLElement | null;
+    while (g && win && win.getComputedStyle(g).display !== 'grid') g = g.parentElement;
+    if (g && win) {
+      const cs = win.getComputedStyle(g);
+      const tracks = cs.gridTemplateColumns.split(' ');
+      const tile = cs.getPropertyValue('--layout-tile-min').trim();
+      const k = g.dataset.kind;
+      const r = g.dataset.ratio;
+      const typed = (['--layout-label', '--layout-trio-start', '--layout-trio-end'] as GridToken[]).find((tk) => tracks.includes(px(tk) ?? '-'));
+      if (typed) token = typed;
+      else if (k === 'media') token = '--layout-picture-min';
       else if (k === 'split' && r === 'rail') token = '--layout-rail';
       else if (k === 'split' && r === 'aside') token = '--layout-aside';
       else if (k === 'split' && r === 'side') token = '--layout-split-side';
       else if (k === 'split' && !r) token = '--layout-split-lead';
-      else token = '--tile-gap';
-    } else if (region) {
-      const r = region.dataset.region;
-      token = r === 'nav' ? '--layout-rail' : r === 'aside' ? '--layout-aside' : '--layout-gap';
+      else if (tracks.length > 1 || k === 'tiles') {
+        token = (['--layout-figure-min', '--layout-chip-min', '--layout-picture-min', '--layout-card-min'] as GridToken[]).find((tk) => px(tk) === tile) ?? '--tile-gap';
+      }
+    }
+    if (!token) {
+      const region = t?.closest?.('[data-region]') as HTMLElement | null;
+      const rr = region?.dataset.region;
+      token = rr === 'nav' ? '--layout-rail' : rr === 'aside' ? '--layout-aside' : rr ? '--layout-gap' : null;
     }
     pointing = false;
     if (!token) return;
@@ -330,7 +396,10 @@
 
       {#if tab === 'spacing'}
         <p class="intro">Drag a slider and watch the page on the right. Hover a slider to see the parts it changes outlined.</p>
-        {#each CONTROLS as c (c.token)}
+        {#each GROUPS as g (g)}
+          <h3 class="group">{g}</h3>
+          {#if g === 'What sections hold'}<p class="intro">Each kind of section has its own size. Every grid of that kind on the site follows it.</p>{/if}
+        {#each CONTROLS.filter((x) => x.group === g) as c (c.token)}
           {@const pages = reach(c)}
           <div id="ctl-{c.token}">
             <StudioSlider
@@ -347,7 +416,7 @@
               flash={flashToken === c.token}
               onchange={(v) => setValue(c, v)}
               oncommit={commit}
-              onhighlight={(on) => (highlight = on ? c.outline : null)}
+              onhighlight={(on) => (highlight = on ? c : null)}
               onshow={() => (showing = { title: c.label, pages })}
             >
               {#snippet picture(v)}
@@ -375,6 +444,7 @@
               {/snippet}
             </StudioSlider>
           </div>
+        {/each}
         {/each}
       {:else if tab === 'colour'}
         <ColourPanel bind:draft areas={data.areas} pages={data.pages} rooms={data.rooms} {commit} onshow={(r) => (path = r)} />
@@ -617,6 +687,16 @@
     line-height: 1.5;
     color: var(--text-muted);
     border-bottom: 1px solid var(--line-hair);
+  }
+  .group {
+    margin: 0;
+    padding: 18px 16px 6px;
+    font-family: var(--font-mono);
+    font-size: var(--fs-label-xs);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    border-top: 1px solid var(--line-strong);
   }
   .pic {
     width: 100%;

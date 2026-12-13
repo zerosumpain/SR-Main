@@ -476,7 +476,7 @@
   }
   .explorer {
     display: grid;
-    grid-template-columns: 250px minmax(0, 1fr) 260px;
+    grid-template-columns: var(--layout-trio-start) minmax(0, 1fr) var(--layout-trio-end);
     gap: 10px;
     /*
      * A DEFINITE height, viewport-relative — copied from intel, including the

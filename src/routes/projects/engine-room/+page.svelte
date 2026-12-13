@@ -172,7 +172,7 @@
   .figures li:first-child { padding-left: 0; }
   .figures li:last-child { border-right: none; }
   .fg-n { font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: clamp(48px, 6vw, 92px); line-height: 0.9; color: var(--tone-text); }
-  .fg-l { font-size: var(--fs-body-sm); color: var(--fg-2); max-width: 26ch; }
+  .fg-l { font-size: var(--fs-body-sm); color: var(--fg-2); }
 
   @media (max-width: 960px) {
     .hero { grid-template-columns: minmax(0, 1fr); }

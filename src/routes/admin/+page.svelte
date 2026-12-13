@@ -253,7 +253,7 @@
   .tile-row {
     display: grid;
     gap: 0.75rem;
-    --layout-tile-min: 260px;
+    --layout-tile-min: var(--layout-card-min);
   }
   .status-line {
     display: inline-flex;

@@ -16,14 +16,15 @@
   // cover or title band. One component for both registers — on ink (a cover)
   // and on paper (inside a band) — because a deck appears in both on one page.
   //
-  // Grid: auto-fit tracks, minmax(170px), the tile gap. NEVER a 1px-gap
+  // Grid: auto-fit tracks at the figures size (the studio's "Figures"), or the
+  // small-tiles size for a deck squeezed beside a title; the tile gap. NEVER a 1px-gap
   // hairline grid over auto-fit: unfilled tracks paint as stray rules (the
   // handoff's own trap note). Each tile carries its own border instead.
 
-  let { tiles, dark = false, min = 170 }: { tiles: StatTile[]; dark?: boolean; min?: number } = $props();
+  let { tiles, dark = false, size = 'figures' }: { tiles: StatTile[]; dark?: boolean; size?: 'figures' | 'chips' } = $props();
 </script>
 
-<dl class="deck" class:dark style="--min: {min}px">
+<dl class="deck" class:dark style="--min: {size === 'chips' ? 'var(--layout-chip-min)' : 'var(--layout-figure-min)'}">
   {#each tiles as t (t.label)}
     <div class="tile" class:lit={t.tone === 'lit'} class:linked={!!t.href}>
       <!-- A <dl> may only hold div/dt/dd, so a linked tile is a div whose

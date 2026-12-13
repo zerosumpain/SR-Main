@@ -108,7 +108,7 @@
   ]}
 >
   {#snippet masthead()}
-    <StatDeck dark tiles={coverTiles} min={150} />
+    <StatDeck dark tiles={coverTiles} size="chips" />
   {/snippet}
 
   <DsVocab>

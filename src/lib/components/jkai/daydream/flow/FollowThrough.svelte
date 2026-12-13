@@ -286,7 +286,7 @@
   }
   .offers {
     display: grid;
-    --layout-tile-min: 260px;
+    --layout-tile-min: var(--layout-card-min);
     gap: 8px;
   }
   .offers li {

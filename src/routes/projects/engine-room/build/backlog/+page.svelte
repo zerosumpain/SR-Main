@@ -104,7 +104,7 @@
   .explain b { color: var(--tone-text); margin-right: 6px; }
   .budget { margin-top: clamp(36px, 5vw, 64px); padding-top: 24px; border-top: 1px solid var(--rule); }
   .b-h { font-family: var(--font-mono); font-weight: 500; font-size: var(--fs-label-xs); letter-spacing: 0.16em; text-transform: uppercase; color: var(--fg-3); margin: 0 0 18px; }
-  .stats { display: grid; --layout-tile-min: 170px; gap: 18px 24px; }
+  .stats { display: grid; --layout-tile-min: var(--layout-figure-min); gap: 18px 24px; }
   .stats.one { grid-template-columns: minmax(0, 1fr); --layout-tile-min: 100%; margin-top: 28px; max-width: 360px; }
   .split { display: grid; --cols: 2; gap: clamp(24px, 4vw, 64px); align-items: start; }
   .aside { margin: 0 0 20px; font-size: var(--fs-body); line-height: 1.6; color: var(--fg-2); }

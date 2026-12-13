@@ -97,7 +97,7 @@
         strap="Temperature, light and motion from the Echoes that have the sensors. Home Assistant asks Amazon every five minutes, so a brief movement between two asks is never seen."
       />
       {#if roomTiles.length}
-        <StatDeck tiles={roomTiles} min={220} />
+        <StatDeck tiles={roomTiles} />
       {:else}
         <div class="card quiet"><p class="card-body">No room readings yet. The first land within five minutes of the sync starting.</p></div>
       {/if}

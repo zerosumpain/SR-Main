@@ -566,7 +566,7 @@
         title={['Journeys,', 'and pace']}
         strap="Inferred from speed, so a best guess. Pace counts walks of 500 m or more at 3.2–9 km/h."
       />
-      <div class="deck modes wide"><StatDeck tiles={modeTiles} min={120} /></div>
+      <div class="deck modes wide"><StatDeck tiles={modeTiles} size="chips" /></div>
       <!-- On a phone: the same four figures as a list, and pace as one line. -->
       <ul class="mode-list narrow">
         {#each modeTiles as t (t.key)}
@@ -578,7 +578,7 @@
         {/each}
       </ul>
       {#if stats.walkingPace}
-        <div class="deck paces wide"><StatDeck tiles={paceTiles} min={90} /></div>
+        <div class="deck paces wide"><StatDeck tiles={paceTiles} size="chips" /></div>
         <p class="pace-line narrow">
           Pace <strong>{kmh(stats.walkingPace.medianMps)} km/h</strong> · brisk {kmh(stats.walkingPace.p75Mps)} ·
           {stats.walkingPace.n} walk{stats.walkingPace.n === 1 ? '' : 's'}

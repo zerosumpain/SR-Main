@@ -250,7 +250,7 @@
               title={['How much, and', 'when']}
               strap="Days and hours are the house's clock (Europe/London). Missed means Alexa opened its reply with a sorry or a hmm. Times are when Home Assistant heard of it, seconds after it was said."
             />
-            <StatDeck {tiles} min={200} />
+            <StatDeck {tiles} />
 
             {#if data.series.length >= 2}
               <div class="chart">

@@ -421,7 +421,7 @@
   }
   .set-grid {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 190px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) var(--layout-label);
     gap: 16px clamp(14px, 2vw, 26px);
     margin: 16px 0 14px;
     align-items: start;

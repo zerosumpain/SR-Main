@@ -13,14 +13,15 @@
     tiles: DeckTile[];
     /** On the `#1a1008` bands. Changes every colour, not just the text. */
     dark?: boolean;
-    /** Minimum tile width; 3-up decks want more than 5-up ones. */
-    min?: number;
+    /** The section type: figures (the studio's "Figures"), or small tiles
+     *  for a deck that must fit five across. */
+    size?: 'figures' | 'chips';
   }
 
-  let { tiles, dark = false, min = 200 }: Props = $props();
+  let { tiles, dark = false, size = 'figures' }: Props = $props();
 </script>
 
-<div class="dk" class:dark style="--dk-min: {min}px">
+<div class="dk" class:dark style="--dk-min: {size === 'chips' ? 'var(--layout-chip-min)' : 'var(--layout-figure-min)'}">
   {#each tiles as t (t.key)}
     <div class="dk-tile" class:lit={t.lit}>
       <p class="dk-label">{t.label}</p>
@@ -35,7 +36,7 @@
 <style>
   .dk {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(var(--dk-min), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--dk-min)), 1fr));
     gap: 12px;
   }
 

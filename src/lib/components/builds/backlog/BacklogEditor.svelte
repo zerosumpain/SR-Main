@@ -1002,7 +1002,7 @@
   .gauge-reason { font-size: var(--fs-label); line-height: 1.5; color: var(--text-secondary); text-wrap: pretty; margin: 0; }
 
   /* ── identity row ─────────────────────────────────────────────────────── */
-  .identity { display: grid; grid-template-columns: minmax(0, 1fr) 200px 130px; gap: 16px; margin-bottom: clamp(20px, 2.4vw, 30px); padding-bottom: clamp(20px, 2.4vw, 30px); border-bottom: 2px solid var(--line-strong); }
+  .identity { display: grid; grid-template-columns: minmax(0, 1fr) var(--layout-label) var(--layout-chip-min); gap: 16px; margin-bottom: clamp(20px, 2.4vw, 30px); padding-bottom: clamp(20px, 2.4vw, 30px); border-bottom: 2px solid var(--line-strong); }
 
   .contract { display: flex; flex-direction: column; gap: 1px; background: var(--card-border); border: 1px solid var(--card-border); margin-bottom: clamp(20px, 2.4vw, 30px); }
   .c-row { display: grid; grid-template-columns: 44px minmax(0, 260px) minmax(0, 2.2fr); gap: clamp(14px, 1.8vw, 26px); align-items: start; padding: 20px; background: var(--surface-elevated); }
@@ -1057,7 +1057,7 @@
   @media (max-width: 1080px) {
     .c-row { grid-template-columns: 44px minmax(0, 1fr); row-gap: 14px; }
     .c-num { grid-row: span 2; }
-    .identity { grid-template-columns: minmax(0, 1fr) 200px; }
+    .identity { grid-template-columns: minmax(0, 1fr) var(--layout-label); }
   }
   @media (max-width: 850px) {
     .groom-pane { grid-template-columns: 1fr; }

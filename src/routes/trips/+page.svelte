@@ -252,7 +252,7 @@
     margin: 0;
     padding: 0;
     display: grid;
-    --layout-tile-min: 290px;
+    --layout-tile-min: var(--layout-card-min);
     gap: var(--tile-gap);
   }
   .trip-card {

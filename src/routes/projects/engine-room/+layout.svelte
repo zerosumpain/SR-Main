@@ -238,7 +238,7 @@
   .foot a { color: var(--er-petrol-ink); }
   .foot-disc { margin: 0; font-size: var(--fs-label-xs); color: var(--fg-3); }
   .sources-foot summary { cursor: pointer; font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: 0.1em; color: var(--fg-3); padding: 4px 0; }
-  .sources-foot ul { margin: 10px 0 4px; padding-left: 18px; display: grid; --layout-tile-min: 300px; gap: 6px 22px; list-style: square; }
+  .sources-foot ul { margin: 10px 0 4px; padding-left: 18px; display: grid; --layout-tile-min: var(--layout-card-min); gap: 6px 22px; list-style: square; }
   .sources-foot li { font-size: var(--fs-label-xs); line-height: 1.45; color: var(--fg-3); }
   .sources-foot a { text-decoration: none; border-bottom: 1px dashed currentColor; }
   @media (max-width: 900px) { .foot-in { grid-template-columns: minmax(0, 1fr); } }

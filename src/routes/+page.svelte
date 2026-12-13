@@ -311,7 +311,7 @@
     letter-spacing: -0.02em;
   }
   .writing-date {
-    color: rgba(237, 228, 212, 0.6);
+    color: var(--on-ink-55);
   }
   .writing-all {
     display: inline-flex;
@@ -364,7 +364,7 @@
      the ridge's crest. */
   .below[data-view='place'] .writing {
     background: none;
-    border: 1px solid rgba(127, 184, 192, 0.45);
+    border: 1px solid color-mix(in srgb, var(--accent-ink-on-dark) 45%, transparent);
   }
   .below[data-view='place'] .writing-k {
     color: var(--accent-ink-on-dark);
@@ -479,12 +479,12 @@
     .below,
     .below[data-view] {
       background: none;
-      color: #1a1008;
+      color: var(--fixed-ink);
     }
     .below[data-view] .writing {
       background: none;
-      color: #1a1008;
-      border: 1px solid #1a1008;
+      color: var(--fixed-ink);
+      border: 1px solid var(--fixed-ink);
     }
     .below[data-view] .writing-k,
     .below[data-view] .writing-post,
@@ -492,11 +492,11 @@
     .below[data-view] .writing-all,
     .below[data-view] .foot-brand,
     .below[data-view] .foot-links > :global(.nav-link) {
-      color: #1a1008;
+      color: var(--fixed-ink);
     }
     .below[data-view] .site-foot {
       background: none;
-      border-top: 1px solid #1a1008;
+      border-top: 1px solid var(--fixed-ink);
     }
   }
 </style>

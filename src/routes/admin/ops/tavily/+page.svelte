@@ -366,7 +366,7 @@
   .proc-id a { color: var(--accent-ink); }
   .host-note { font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--text-ghost); }
 
-  .stat-grid { display: grid; --layout-tile-min: 150px; margin-bottom: 1.2rem; }
+  .stat-grid { display: grid; --layout-tile-min: var(--layout-figure-min); margin-bottom: 1.2rem; }
   .stat-grid.sr-grid { gap: 0.6rem; }
   .nm-sec .stat-grid { margin-bottom: 0.4rem; }
   .stat { display: flex; flex-direction: column; gap: 0.2rem; padding: 0.7rem 0.85rem; border: 1px solid var(--card-border); border-radius: 0; background: var(--bg-section); }
@@ -376,7 +376,7 @@
 
   .nm-sec { min-width: 0; }
   .nm-sec-meta a { color: var(--accent-ink); }
-  .two-col { display: grid; --layout-tile-min: 340px; gap: 0 1.2rem; }
+  .two-col { display: grid; --layout-tile-min: var(--layout-card-min); gap: 0 1.2rem; }
 
   .nm-table .num { text-align: right; white-space: nowrap; }
   .nm-table .when { white-space: nowrap; color: var(--text-ghost); }

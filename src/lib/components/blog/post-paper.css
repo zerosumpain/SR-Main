@@ -449,7 +449,7 @@ html[data-reading-theme='night'] .pp-sheet,
 }
 
 /* The owner's strip: a sticky note on the page. Fixed light in every
-   reading theme, so its inks are fixed too (petrol #0e5b66 is 5:1 on it). */
+   reading theme, so its inks are fixed too (the fixed petrol is 5:1 on it). */
 .pp-owner {
   align-self: flex-start;
   margin: var(--np-l) 0 calc(var(--np-l) + var(--np-snap, 0px));
@@ -468,7 +468,7 @@ html[data-reading-theme='night'] .pp-sheet,
   display: inline-block;
   min-height: 44px;
   line-height: 44px;
-  color: #0e5b66;
+  color: var(--fixed-petrol);
   text-decoration: underline;
   text-underline-offset: 4px;
 }
@@ -691,14 +691,14 @@ html[data-reading-theme='night'] .pp-sheet,
      client-side navigation. */
   html:has(.pp-sheet),
   html:has(.pp-sheet) body {
-    background: #fff !important;
+    background: var(--fixed-paper) !important;
   }
   html:has(.pp-sheet) body::after {
     display: none !important;
   }
   .pp-desk {
     padding: 0;
-    background: #fff !important;
+    background: var(--fixed-paper) !important;
   }
   /* Paper sizes, not the reader's screen sizes: the chosen text size and
      the thirty-two pixel pitch would print double-spaced. The pitch becomes
@@ -754,10 +754,10 @@ html[data-reading-theme='night'] .pp-sheet,
   /* A table keeps its row rules, in ink, whatever the theme drew them in. */
   .pp-prose :is(th, td) {
     background: none !important;
-    border-bottom: 1px solid #b8ada0;
+    border-bottom: 1px solid var(--fixed-rule);
   }
   .pp-prose th {
-    border-bottom-color: #1a1008;
+    border-bottom-color: var(--fixed-ink);
   }
   .pp-prose > pre {
     white-space: pre-wrap;
@@ -775,14 +775,14 @@ html[data-reading-theme='night'] .pp-sheet,
     min-height: 0;
     padding: 0;
     background: none !important;
-    color: #1a1008;
+    color: var(--fixed-ink);
   }
   .pp-sheet *,
   .pp-sheet ::before,
   .pp-sheet ::after,
   .pp-sheet ::marker {
     border-image: none !important;
-    color: #1a1008 !important;
+    color: var(--fixed-ink) !important;
   }
   .pp-set,
   .pp-prose > :is(h1, h2, h3, h4, h5, h6, aside.standfirst) {
@@ -835,7 +835,7 @@ html[data-reading-theme='night'] .pp-sheet,
     box-shadow: none;
   }
   .pp-prose a {
-    text-decoration-color: #1a1008;
+    text-decoration-color: var(--fixed-ink);
   }
 }
 

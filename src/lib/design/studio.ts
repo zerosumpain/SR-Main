@@ -35,13 +35,68 @@ export const GRID_TOKENS = [
     kinds: ['tiles', 'cols', 'media', 'deck'],
     allLayouts: false,
   },
+  // Section types: what a grid of tiles holds sets how narrow a tile may get.
   {
-    name: '--layout-tile-min',
-    label: 'Narrowest tile',
+    name: '--layout-card-min',
+    label: 'Cards',
     kind: 'length',
     initial: '280px',
-    help: 'How narrow a tile may get before tiles wrap to a new row (tiles, media). Many grids set their own.',
-    kinds: ['tiles', 'media'],
+    help: 'The narrowest card (projects, posts, trips, panels) before cards wrap.',
+    kinds: ['tiles', 'cards'],
+    allLayouts: false,
+  },
+  {
+    name: '--layout-figure-min',
+    label: 'Figures',
+    kind: 'length',
+    initial: '160px',
+    help: 'The narrowest stat tile or short fact.',
+    kinds: ['figures', 'deck'],
+    allLayouts: false,
+  },
+  {
+    name: '--layout-chip-min',
+    label: 'Small tiles',
+    kind: 'length',
+    initial: '150px',
+    help: 'Tags, keys and steps.',
+    kinds: ['chips'],
+    allLayouts: false,
+  },
+  {
+    name: '--layout-picture-min',
+    label: 'Pictures',
+    kind: 'length',
+    initial: '168px',
+    help: 'A gallery’s thumbnails (galleries, image grids, the media kind).',
+    kinds: ['pictures', 'media'],
+    allLayouts: false,
+  },
+  {
+    name: '--layout-label',
+    label: 'Label column',
+    kind: 'length',
+    initial: '180px',
+    help: 'A label beside its text: definition rows, settings, a reader’s meta column.',
+    kinds: ['labelled'],
+    allLayouts: false,
+  },
+  {
+    name: '--layout-trio-start',
+    label: 'Three panes: first',
+    kind: 'length',
+    initial: '220px',
+    help: 'The list or meta pane of a three-pane section.',
+    kinds: ['trio'],
+    allLayouts: false,
+  },
+  {
+    name: '--layout-trio-end',
+    label: 'Three panes: last',
+    kind: 'length',
+    initial: '300px',
+    help: 'The side pane of a three-pane section.',
+    kinds: ['trio'],
     allLayouts: false,
   },
   {
@@ -171,6 +226,11 @@ export function tracksToRatio(v: string): [number, number] | null {
 function cleanTokens(raw: unknown): Partial<Record<GridToken, string>> {
   const out: Partial<Record<GridToken, string>> = {};
   if (!raw || typeof raw !== 'object') return out;
+  // Saved before the section types: the one tile size was the cards'.
+  const legacy = raw as Record<string, unknown>;
+  if (legacy['--layout-tile-min'] !== undefined && legacy['--layout-card-min'] === undefined) {
+    raw = { ...legacy, '--layout-card-min': legacy['--layout-tile-min'] };
+  }
   for (const name of GRID_TOKEN_NAMES) {
     const v = (raw as Record<string, unknown>)[name];
     if (isTokenValue(name, v)) out[name] = v.trim();

@@ -36,7 +36,7 @@
     border-top: 1px solid var(--line-hair);
   }
   .fl.two {
-    --layout-tile-min: 280px;
+    --layout-tile-min: var(--layout-card-min);
     column-gap: 24px;
   }
   .fl-row {

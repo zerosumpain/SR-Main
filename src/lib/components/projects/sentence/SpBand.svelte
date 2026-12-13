@@ -293,7 +293,7 @@
   }
   @media (min-width: 640px) {
     .sb-note {
-      grid-template-columns: 1.6em 9em minmax(0, 1fr);
+      grid-template-columns: 1.6em var(--layout-label) minmax(0, 1fr);
       column-gap: 4px;
     }
     .sb-nn {

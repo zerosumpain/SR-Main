@@ -820,7 +820,7 @@
   .tv-menu-join img {
     width: 7cqw;
     height: 7cqw;
-    background: #fff;
+    background: var(--fixed-paper);
     padding: 0.3cqw;
   }
   .tv-menu-join p {
@@ -1013,7 +1013,7 @@
   .tv-player {
     position: absolute;
     inset: 0;
-    background: #000;
+    background: var(--fixed-black);
   }
   .tv-player video {
     width: 100%;
@@ -1030,7 +1030,7 @@
     display: flex;
     flex-direction: column;
     gap: 1cqw;
-    background: linear-gradient(transparent, rgba(11, 10, 28, 0.92) 40%);
+    background: linear-gradient(transparent, color-mix(in srgb, var(--chrome-bg) 92%, transparent) 40%);
     transition: opacity 400ms ease;
   }
   .tv-player-bar.tv-hidden {
@@ -1208,7 +1208,7 @@
     inset: 0;
     display: grid;
     place-items: center;
-    background: rgba(11, 10, 28, 0.82);
+    background: color-mix(in srgb, var(--chrome-bg) 82%, transparent);
   }
   .tv-sheet {
     width: 52cqw;

@@ -172,7 +172,7 @@
   /* The subjects: a ruled list, two or three to a row on a wide screen. */
   .subjects {
     display: grid;
-    --layout-tile-min: 240px;
+    --layout-tile-min: var(--layout-card-min);
     margin: 0;
     padding: 0;
     column-gap: 28px;

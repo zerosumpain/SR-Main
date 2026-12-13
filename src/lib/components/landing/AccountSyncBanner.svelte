@@ -69,7 +69,7 @@
     align-items: center;
     gap: 10px;
     padding: 8px clamp(24px, 5vw, 64px);
-    border-bottom: 1px solid rgba(237, 228, 212, 0.16);
+    border-bottom: 1px solid var(--on-ink-16);
     box-shadow: inset 3px 0 0 var(--accent-on-dark);
     background: var(--text-primary);
     text-decoration: none;
@@ -77,7 +77,7 @@
     transition: background 0.15s ease;
   }
   .asb:hover {
-    background: #241608;
+    background: color-mix(in srgb, var(--accent-on-dark) 10%, var(--text-primary));
   }
   .asb-dot {
     width: 7px;
@@ -85,7 +85,7 @@
     flex-shrink: 0;
     border-radius: var(--radius-pill, 100px);
     background: var(--accent-on-dark);
-    box-shadow: 0 0 6px rgba(232, 134, 58, 0.55);
+    box-shadow: var(--glow-live);
   }
   .asb-text {
     font-family: var(--font-mono);
@@ -103,17 +103,17 @@
     white-space: nowrap;
   }
 
-  /* Ready, not broken. Same geometry, the other half of the site palette —
-     petrol lifted for the ink ground the way the accent is (#0e5b66 scores
-     worse than the orange does on #1a1008). */
+  /* Ready, not broken. Same geometry, the other half of the site palette:
+     petrol lifted for the ink ground, the way the accent is. Steady, not
+     glowing: the glow means live. */
   .asb--ready {
-    box-shadow: inset 3px 0 0 #3fa3b0;
+    box-shadow: inset 3px 0 0 var(--accent-ink-on-dark);
   }
   .asb--ready .asb-dot {
-    background: #3fa3b0;
-    box-shadow: 0 0 6px rgba(63, 163, 176, 0.5);
+    background: var(--accent-ink-on-dark);
+    box-shadow: none;
   }
   .asb--ready .asb-cta {
-    color: #3fa3b0;
+    color: var(--accent-ink-on-dark);
   }
 </style>

@@ -262,7 +262,7 @@
   .solve b { font-family: var(--font-display); font-weight: var(--font-display-weight); text-transform: uppercase; font-size: 22px; color: var(--tone-text); }
   .solve p { margin: 0; font-size: var(--fs-label); line-height: 1.55; color: var(--fg-2); }
   .reasons { display: flex; flex-wrap: wrap; gap: 8px; }
-  .lanes { display: grid; --layout-tile-min: 190px; gap: 12px; }
+  .lanes { display: grid; --layout-tile-min: var(--layout-figure-min); gap: 12px; }
   .lane { border-top: 4px solid var(--fg-3); padding: 14px 0 0; display: flex; flex-direction: column; gap: 12px; }
   .lane[data-k='me'] { border-top-color: var(--you); }
   .lane[data-k='it'] { border-top-color: var(--tone); }
@@ -281,7 +281,7 @@
   .say b { color: var(--fg); }
 
   /* Each cell draws its own right and bottom rule, so an unfilled last row paints nothing. */
-  .acts { display: grid; --layout-tile-min: 240px; gap: 0; border-top: 1px solid var(--rule); border-left: 1px solid var(--rule); }
+  .acts { display: grid; --layout-tile-min: var(--layout-card-min); gap: 0; border-top: 1px solid var(--rule); border-left: 1px solid var(--rule); }
   .act { border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule); background: var(--lift); padding: 24px; display: flex; flex-direction: column; gap: 12px; transition: background 0.4s; }
   .act.tried { background: var(--er-paper-hi); }
   .a-ico { position: relative; width: 64px; height: 64px; }
