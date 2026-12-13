@@ -20,7 +20,8 @@
     defaultLabel?: string;
     /** The words of the link that clears the value. */
     resetLabel?: string;
-    reach: number;
+    /** How many pages it changes; words where the pages cannot be listed. */
+    reach: number | string;
     onchange: (v: number | null) => void;
     /** Committed (thumb released): one undo step. */
     oncommit?: () => void;
@@ -64,7 +65,11 @@
   />
   <p class="help">{help}</p>
   <div class="ft">
-    <button type="button" class="link" onclick={onshow}>Changes {reach} page{reach === 1 ? '' : 's'}</button>
+    {#if typeof reach === 'number'}
+      <button type="button" class="link" onclick={onshow}>Changes {reach} page{reach === 1 ? '' : 's'}</button>
+    {:else}
+      <span class="reach">{reach}</span>
+    {/if}
     {#if value !== null}
       <button type="button" class="link" onclick={() => { onchange(null); oncommit?.(); }}>{resetLabel}</button>
     {/if}
@@ -122,6 +127,10 @@
     display: flex;
     flex-wrap: wrap;
     gap: 6px 16px;
+  }
+  .reach {
+    font-size: var(--fs-label);
+    color: var(--text-muted);
   }
   .link {
     font: inherit;

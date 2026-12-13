@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import { applyPermanent } from '../../../scripts/studio-make-permanent.mjs';
-import { STOCK_ACCENT, normaliseStudio } from './studio';
+import { SCALES, STOCK_ACCENT, normaliseStudio } from './studio';
 import { permanentExport } from './studio-permanent';
 
 const FILES = [
@@ -27,7 +27,15 @@ function infraTokens(): string {
     'accent-on-dark-40': { light: 'rgba(232, 134, 58, 0.4)', note: 'lit tile border on ink' },
   };
   for (const n of ['04', '08', '14', '20', '25', '35', '50']) color[`accent-tint-${n}`] = both('x', 'y');
-  return `${JSON.stringify({ color, space: { 'sp-14': '14px', 'tile-gap': '{sp-14}' }, shadow: { 'accent-glow': { css: 'x' } } }, null, 2)}\n`;
+  const fontSize: Record<string, unknown> = {};
+  const space: Record<string, unknown> = { 'sp-14': '14px', 'tile-gap': '{sp-14}' };
+  for (const s of SCALES) {
+    for (const [token, stock] of Object.entries(s.tokens)) {
+      const value = stock.includes('clamp(') ? { css: stock, swift: '20px' } : stock.replace(/^var\(--(sp-\d+)\)$/, '{$1}');
+      (token.startsWith('--fs-') ? fontSize : space)[token.slice(2)] = value;
+    }
+  }
+  return `${JSON.stringify({ color, fontSize, space, shadow: { 'accent-glow': { css: 'x' } } }, null, 2)}\n`;
 }
 
 function checkout(): Map<string, string> {
@@ -42,6 +50,7 @@ const SETTINGS = normaliseStudio({
   pageLayouts: { '/blog': 'reader', '/not-listed': 'ledger' },
   accent: { day: '#2f4aa8', night: '#5cb8ff' },
   pageAccents: [{ route: '/health', night: '#22ccaa' }],
+  scales: { text: 1.1, room: 0.8 },
 });
 
 function syntaxErrors(file: string, text: string): string[] {
@@ -89,6 +98,11 @@ describe('studio-make-permanent', () => {
     expect(tokens.color['accent-tint-14'].dark).toBe('rgba(92, 184, 255, 0.17)');
     expect(tokens.color['accent-on-dark-09']).toEqual({ light: 'rgba(92, 184, 255, 0.09)', note: 'lit tile fill on ink' });
     expect(tokens.space['tile-gap']).toBe('18px');
+    expect(tokens.fontSize['fs-body']).toBe('1.1rem');
+    expect(tokens.space.gutter).toEqual({ css: 'clamp(16px, 2.4vw, 35.2px)', swift: '20px' });
+    expect(tokens.space['tile-pad']).toBe('14.4px');
+    expect(studio).toContain("'--fs-body': '1.1rem',");
+    expect(studio).toContain("'--tile-pad': '14.4px',");
 
     for (const f of ['src/lib/layout/layouts.ts', 'src/lib/layout/page-layouts.ts', 'src/lib/design/studio.ts']) {
       expect(syntaxErrors(f, files.get(f)!), f).toEqual([]);

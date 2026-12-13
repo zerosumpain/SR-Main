@@ -17,6 +17,7 @@
   import type { LayoutName } from '$lib/layout/layouts';
   import {
     GRID_TOKENS,
+    SCALES,
     TOKEN_GROUPS,
     defaultAt,
     formatSlider,
@@ -29,6 +30,8 @@
     studioCss,
     type GridToken,
     type GridTokenDef,
+    type ScaleDef,
+    type ScaleId,
     type StudioSettings,
   } from '$lib/design/studio';
   import { LAYOUT_LABELS, permanentExport, type PermanentEdit } from '$lib/design/studio-permanent';
@@ -191,6 +194,20 @@
     if (t) draft.tokens[name] = t;
   }
   const fmt = (c: Control) => (v: number) => formatSlider(c, v);
+
+  // Text size and room: one number each, as a percentage of the original.
+  const SCALE_LIST = SCALES as readonly ScaleDef[];
+  const GROUPS = ['Text', ...TOKEN_GROUPS] as const;
+  const scaleOf = (d: ScaleDef) => {
+    const k = draft.scales?.[d.id as ScaleId];
+    return k === undefined ? null : Math.round(k * 100);
+  };
+  function setScale(d: ScaleDef, v: number | null) {
+    const id = d.id as ScaleId;
+    if (!draft.scales) draft.scales = {};
+    if (v === null || v === 100) delete draft.scales[id];
+    else draft.scales[id] = v / 100;
+  }
 
   function layoutOf(p: Page): string {
     return draft.pageLayouts[p.route] ?? p.layout ?? (p.route.startsWith('/admin') ? 'column' : 'stream');
@@ -425,7 +442,7 @@
   const changes = $derived.by(() => {
     const s = normaliseStudio(draft);
     const inLayouts = Object.values(s.layoutTokens).reduce((a, t) => a + Object.keys(t ?? {}).length, 0);
-    const n = Object.keys(s.tokens).length + inLayouts + Object.keys(s.pageLayouts).length + (s.accent.day ? 1 : 0) + (s.accent.night ? 1 : 0) + s.pageAccents.length;
+    const n = Object.keys(s.tokens).length + Object.keys(s.scales).length + inLayouts + Object.keys(s.pageLayouts).length + (s.accent.day ? 1 : 0) + (s.accent.night ? 1 : 0) + s.pageAccents.length;
     return n;
   });
   const when = (iso?: string) =>
@@ -436,6 +453,8 @@
     const parts: string[] = [];
     const t = Object.keys(s.tokens).length;
     if (t) parts.push(`${t} spacing setting${t > 1 ? 's' : ''}`);
+    if (s.scales?.text || s.scales?.headings) parts.push('text size');
+    if (s.scales?.room) parts.push('room around sections');
     const lt = Object.keys(s.layoutTokens).length;
     if (lt) parts.push(`spacing for ${lt} layout${lt > 1 ? 's' : ''}`);
     if (s.accent.day || s.accent.night) parts.push('highlight colours');
@@ -454,8 +473,7 @@
   /** One line per change, leaving out the shades an accent brings with it. */
   const permanentLines = $derived(
     permanent.edits
-      .filter((e) => e.kind !== 'json-token' || e.path[1] === 'accent' || e.path[0] === 'space')
-      .filter((e) => e.kind !== 'css-token' || e.selector === ':root')
+      .filter((e) => !e.follows)
       .map((e) => ({ say: sayEdit(e), code: e.repo === 'SR-Main' ? 'This site’s code' : 'The shared design tokens' })),
   );
   function sayEdit(e: PermanentEdit): string {
@@ -463,7 +481,6 @@
       const name = data.pages.find((p) => p.route === e.route)?.name ?? e.route;
       return `${name}: ${e.from ? LAYOUT_LABELS[e.from] : 'its usual layout'} becomes ${LAYOUT_LABELS[e.to]}`;
     }
-    if (e.kind === 'json-token' && e.path[1] === 'accent') return `${e.say}, with the shades that go with it`;
     return e.say;
   }
   async function copyPermanent() {
@@ -533,7 +550,7 @@
     <!-- ————— the controls ————— -->
     <aside class="panel" aria-label="Design controls">
       <div class="tabs" role="tablist">
-        {#each [['spacing', 'Spacing'], ['colour', 'Colour'], ['layout', 'Layout'], ['history', 'History']] as const as [id, label] (id)}
+        {#each [['spacing', 'Sizes'], ['colour', 'Colour'], ['layout', 'Layout'], ['history', 'History']] as const as [id, label] (id)}
           <button type="button" role="tab" aria-selected={tab === id} class:on={tab === id} onclick={() => (tab = id)}>{label}</button>
         {/each}
       </div>
@@ -552,7 +569,7 @@
       {/if}
 
       {#if tab === 'spacing'}
-        <p class="intro">Drag a slider and watch the page on the right. Hover a slider to see the parts it changes outlined.</p>
+        <p class="intro">Drag a slider and watch the page on the right. Hover a spacing slider to see the parts it changes outlined.</p>
         {#if scopeLayout}
           <div class="scope">
             <div class="seg" role="group" aria-label="Which pages the sliders change">
@@ -564,8 +581,29 @@
             {/if}
           </div>
         {/if}
-        {#each TOKEN_GROUPS as g (g)}
+        {#each GROUPS as g (g)}
           <h3 class="group">{g}</h3>
+          {#if g === 'Text' && layoutMode}<p class="intro">Text size and room around sections change every page, so they are not offered for one layout.</p>{/if}
+          {#each layoutMode ? [] : SCALE_LIST.filter((d) => d.group === g) as d (d.id)}
+            <div id="ctl-{d.id}">
+              <StudioSlider
+                label={d.label}
+                help={d.help}
+                value={scaleOf(d)}
+                fallback={100}
+                min={Math.round(d.min * 100)}
+                max={Math.round(d.max * 100)}
+                step={Math.round(d.step * 100)}
+                format={(v) => `${v}%`}
+                defaultLabel="As designed"
+                reach={d.reach}
+                onchange={(v) => setScale(d, v)}
+                oncommit={commit}
+                onhighlight={() => (highlight = null)}
+                onshow={() => {}}
+              />
+            </div>
+          {/each}
           {#if g === 'What sections hold'}<p class="intro">Each kind of section has its own size. Every grid of that kind on the site follows it.</p>{/if}
         {#each CONTROLS.filter((x) => x.group === g) as c (c.name)}
           {@const pages = reach(c)}
