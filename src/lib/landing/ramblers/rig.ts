@@ -60,12 +60,28 @@ export type Mode =
   | 'phone'
   | 'clap'
   | 'flex'
-  | 'pulse';
+  | 'pulse'
+  // The valley's work, after JKai in Wildmind: chop, forage, light a fire and
+  // sit by it, fish, write up the project list, watch a rabbit.
+  | 'chop'
+  | 'pick'
+  | 'kindle'
+  | 'warm'
+  | 'fish'
+  | 'reel'
+  | 'notes'
+  | 'crouch'
+  | 'drink'
+  // Tricks.
+  | 'flip'
+  | 'handstand'
+  | 'juggle'
+  | 'skim';
 
 export type View = 'side' | 'front' | 'back';
 
 /** Modes drawn front on once he has settled into them. */
-export const FRONT_MODES: readonly Mode[] = ['idle', 'look', 'think', 'yawn', 'meditate', 'wave', 'stressed', 'anxious', 'mad', 'surprised', 'fidget', 'shiver', 'celebrate', 'fan', 'clap', 'flex', 'pulse'];
+export const FRONT_MODES: readonly Mode[] = ['idle', 'look', 'think', 'yawn', 'meditate', 'wave', 'stressed', 'anxious', 'mad', 'surprised', 'fidget', 'shiver', 'celebrate', 'fan', 'clap', 'flex', 'pulse', 'juggle'];
 
 export interface Build {
   thigh: number;
@@ -167,6 +183,19 @@ export interface Props {
   telescope?: boolean;
   /** A phone held up in front of his face, its screen lit. */
   phone?: boolean;
+  /** A hatchet, its handle along the forearm at this angle. */
+  axe?: number;
+  /** A berry on its way to his mouth. */
+  berry?: boolean;
+  /** A rod: how far the tip has dipped, 0 to 1, and what is on the line. */
+  rod?: number;
+  catch?: 'fish' | 'boot';
+  /** A notebook on his knee and a pencil going. */
+  notebook?: boolean;
+  /** A flat stone in his hand, about to go. */
+  stone?: boolean;
+  /** Three crab apples in the air (front view), the juggle's clock. */
+  cones?: number;
 }
 
 /**
@@ -616,6 +645,160 @@ function sidePose(mode: Mode, t: number, b: Build, ctx: PoseContext): Pose {
       p.face = 'happy';
       break;
     }
+    case 'chop': {
+      // A hatchet up over the shoulder, then down onto the block in front.
+      const u = (t % 1.1) / 1.1;
+      const a = u < 0.6 ? mix(70, 172, ease(u / 0.6)) : mix(172, 62, ease(Math.min(1, (u - 0.6) / 0.14)));
+      p.armA = [a - 12, a];
+      p.armB = [a - 18, a - 6];
+      p.lean = u < 0.6 ? -4 : 16;
+      p.legA = [16, 0];
+      p.legB = [-10, 0];
+      p.props.axe = a;
+      p.face = u > 0.6 && u < 0.85 ? 'strain' : 'neutral';
+      break;
+    }
+    case 'pick': {
+      // Into the bush, a berry or two, and now and then one straight in his mouth.
+      const T = t % 3;
+      const eat = T > 2.3;
+      const s = Math.sin(t * 5);
+      p.lean = eat ? 2 : 10;
+      p.armA = eat ? [28, 158] : [78 + 8 * s, 70 + 10 * s];
+      p.armB = eat ? [20, 60] : [64, 40];
+      p.props.berry = eat;
+      p.face = eat ? 'happy' : 'neutral';
+      break;
+    }
+    case 'kindle': {
+      // Squatting at the fire, working a bow drill: the near hand saws back and forth.
+      const s = Math.sin(t * 14);
+      p.hipY = b.thigh - 1;
+      p.legA = [100, -10];
+      p.legB = [-16, -95];
+      p.lean = 32;
+      p.armA = [62 + 14 * s, 20 + 14 * s];
+      p.armB = [48, 10];
+      p.face = 'strain';
+      break;
+    }
+    case 'warm':
+      // Sat on a log by the fire, hands out to it.
+      p.hipY = 0;
+      p.legA = [86, 4];
+      p.legB = [80, 0];
+      p.armA = [66 + 3 * Math.sin(t * 2.2), 92];
+      p.armB = [58, 86];
+      p.lean = 6;
+      p.face = t % 5 < 0.15 ? 'blink' : 'calm';
+      break;
+    case 'fish':
+    case 'reel': {
+      // Rod out over the water; a bite dips the tip, then he heaves it in.
+      const reel = mode === 'reel';
+      p.armA = reel ? [128 + 8 * Math.sin(t * 9), 150] : [52, 112];
+      p.armB = reel ? [118, 140] : [40, 100];
+      p.lean = reel ? -10 : 2;
+      p.legA = [10, 0];
+      p.legB = [-8, 0];
+      p.props.rod = reel ? 0 : Math.max(0, Math.sin(t * 1.3)) ** 6;
+      p.face = reel ? 'happy' : t % 6 < 0.15 ? 'blink' : 'neutral';
+      break;
+    }
+    case 'notes': {
+      // Sat with the notebook on his knee: the project list, a line at a time.
+      const look = t % 7 > 5.6;
+      p.hipY = 0;
+      p.legA = [86, 4];
+      p.legB = [80, 0];
+      p.armA = [34, look ? 100 : 96 + 8 * Math.sin(t * 9)];
+      p.armB = [18, 92];
+      p.lean = look ? 0 : 12;
+      p.headDy = look ? 0 : 0.6;
+      p.props.notebook = true;
+      p.face = look ? 'think' : 'neutral';
+      break;
+    }
+    case 'crouch':
+      // Down low and very still, watching something small.
+      p.legA = [104, -6];
+      p.legB = [94, -16];
+      p.lean = 24;
+      p.armA = [62, 40];
+      p.armB = [56, 36];
+      p.face = t % 4 < 0.15 ? 'blink' : 'think';
+      break;
+    case 'drink':
+      // Kneeling at the water, a handful at a time.
+      p.hipY = b.thigh;
+      p.legA = [75, 0];
+      p.legB = [-20, -90];
+      p.lean = t % 2.4 < 1.2 ? 40 : 18;
+      p.armA = t % 2.4 < 1.2 ? [70, 40] : [30, 150];
+      p.armB = [40, 20];
+      p.face = t % 2.4 < 1.2 ? 'neutral' : 'calm';
+      break;
+    case 'flip': {
+      // A standing backflip: crouch, up and over, land in a squash.
+      const T = t % 1.7;
+      if (T < 0.3) {
+        p.legA = [60, -60];
+        p.legB = [50, -65];
+        p.armA = [-30, -10];
+        p.armB = [-40, -20];
+        p.lean = 18;
+        p.face = 'think';
+      } else if (T < 1.15) {
+        const k = (T - 0.3) / 0.85;
+        p.rot = -360 * ease(k);
+        const h = 16;
+        p.dx = -h * Math.sin(p.rot * DEG);
+        p.dy = -h + h * Math.cos(p.rot * DEG);
+        p.lift = 14 * Math.sin(Math.PI * k);
+        p.legA = [110, -20];
+        p.legB = [100, -30];
+        p.armA = [160, 170];
+        p.armB = [150, 165];
+        p.face = 'happy';
+      } else {
+        const k = Math.min(1, (T - 1.15) / 0.2);
+        p.legA = [mix(60, 4, k), mix(-60, 0, k)];
+        p.legB = [mix(50, -4, k), mix(-65, 0, k)];
+        p.armA = [mix(50, 168, k), 176];
+        p.armB = [mix(40, 150, k), 170];
+        p.lean = mix(22, 0, k);
+        p.face = 'happy';
+      }
+      break;
+    }
+    case 'handstand': {
+      // Up on his hands, legs wobbling for balance, the shirt doing its best.
+      const s = Math.sin(t * 2.4);
+      p.rot = 180 + 7 * s;
+      p.ground = true;
+      p.armA = [178, 178];
+      p.armB = [176, 176];
+      p.armAk = 1.45;
+      p.armBk = 1.45;
+      p.headDy = 3;
+      p.legA = [10 + 14 * s, 6];
+      p.legB = [-12 + 14 * s, -8];
+      p.face = 'strain';
+      break;
+    }
+    case 'skim': {
+      // Side-arm, low: wind up, and let the stone go across the water.
+      const T = t % 2;
+      const go = T > 0.9;
+      p.lean = go ? 18 : -6;
+      p.legA = go ? [30, -10] : [8, 0];
+      p.legB = [-14, 0];
+      p.armA = go ? [100, 96] : [-40, -10];
+      p.armB = go ? [-30, -20] : [40, 70];
+      p.props.stone = !go;
+      p.face = go ? 'happy' : 'think';
+      break;
+    }
     case 'stressed':
     case 'mad': {
       const fast = mode === 'mad' ? 3 : 1.6;
@@ -776,6 +959,16 @@ function frontPose(mode: Mode, t: number, b: Build, ctx: PoseContext): Pose {
       p.armB = [-8, mix(-98, -58, apart)];
       p.lift = apart < 0.2 ? 1 : 0;
       p.face = 'happy';
+      break;
+    }
+    case 'juggle': {
+      // Three crab apples, a plain cascade: each hand dips to catch and lifts to throw.
+      const a = Math.sin(t * TAU * 1.5);
+      p.armA = [12, 62 + 26 * a];
+      p.armB = [12, 62 - 26 * a];
+      p.props.cones = t;
+      p.look = Math.sin(t * TAU * 0.75) * 0.6;
+      p.face = 'think';
       break;
     }
     case 'flex': {
@@ -1039,6 +1232,52 @@ function drawSide(p: Pose, dir: 1 | -1, b: Build, pal: Palette, ex: Extras): Fig
   if (pr.phone) {
     for (let j = -5; j <= 0; j++) for (let i = 0; i <= 2; i++) put(hand[0] + i, hand[1] + j - 1, j === -5 || j === 0 || i === 0 ? '#2a2420' : '#9fd3e0');
   }
+  if (pr.axe !== undefined) {
+    // The handle runs on from the hand along the forearm; the head sits across its end.
+    const [ux, uy] = vec(pr.axe, 1);
+    const end: Pair = [hand[0] + ux * 6, hand[1] + uy * 6];
+    line(hand[0] - ux, hand[1] - uy, end[0], end[1], '#7a5230', 1);
+    const [nx, ny] = [uy, -ux];
+    for (let i = -1; i <= 2; i++) {
+      put(end[0] + nx * i, end[1] + ny * i, '#8c8780');
+      put(end[0] + nx * i - ux, end[1] + ny * i - uy, i === 2 ? '#bfbab2' : '#8c8780');
+    }
+  }
+  if (pr.berry) {
+    put(hand[0] + 1, hand[1] - 2, '#b0243a');
+    put(hand[0] + 2, hand[1] - 2, '#7d1a2a');
+  }
+  if (pr.rod !== undefined) {
+    // A long rod forward and up from his hands; the line drops to the float.
+    const tip: Pair = [hand[0] + 14, hand[1] - 9 + 4 * pr.rod];
+    line(hand[0] - 2, hand[1] + 1, tip[0], tip[1], '#7a5230');
+    if (pr.catch) {
+      for (let j = 1; j <= 5; j++) put(tip[0], tip[1] + j, '#d9d2c8');
+      if (pr.catch === 'fish') {
+        for (let j = 0; j <= 4; j++) put(tip[0], tip[1] + 6 + j, j === 4 ? '#5b8fa8' : '#8fb8c9');
+        put(tip[0] - 1, tip[1] + 10, '#5b8fa8');
+        put(tip[0] + 1, tip[1] + 10, '#5b8fa8');
+        put(tip[0] + 1, tip[1] + 7, '#24170c');
+      } else {
+        for (let j = 0; j <= 3; j++) put(tip[0], tip[1] + 6 + j, '#3b2a1e');
+        put(tip[0] + 1, tip[1] + 9, '#3b2a1e');
+        put(tip[0] + 2, tip[1] + 9, '#3b2a1e');
+      }
+    } else {
+      // Down to the floor's water ahead (drawn by the world), plus the float.
+      line(tip[0], tip[1], tip[0] + 1, -1, '#d9d2c8');
+      put(tip[0] + 1, -2 + Math.round(pr.rod * 2), '#d2402a');
+    }
+  }
+  if (pr.notebook) {
+    for (let i = -1; i <= 3; i++) for (let j = 0; j <= 1; j++) put(hand[0] + i, hand[1] + 2 + j, j ? '#e6dccb' : '#f4ecdf');
+    put(hand[0] - 1, hand[1] + 2, '#7a2f0a');
+    line(hand[0], hand[1] + 1, hand[0] + 1, hand[1] - 2, '#e8b21f');
+  }
+  if (pr.stone) {
+    put(hand[0], hand[1] + 1, '#8c8780');
+    put(hand[0] + 1, hand[1] + 1, '#6e6a64');
+  }
   if (pr.telescope) {
     line(hand[0] - 2, hand[1] + 1, hand[0] + 6, hand[1] - 5, '#3a5f9a', 2);
     put(hand[0] + 7, hand[1] - 6, '#bfe3e6');
@@ -1140,8 +1379,22 @@ function drawFront(p: Pose, dir: 1 | -1, b: Build, pal: Palette, ex: Extras): Fi
   put(hx + 6 + Math.round(tip[0]), hy - 1 + Math.round(tip[1] * 0.5), pal.hair);
   if (!back) for (const [c, r, k] of frontFace(p.face, p.look)) put(hx + Math.min(10, c + turn), hy + r, pal[k]);
   // Arms last: they cross the body and reach the head.
-  limb(-4.6 * sq, shY, -1, p.armA, b.upper, b.fore, pal.shirtL, pal.skin, 2, 1, p.armAk);
+  const handA = limb(-4.6 * sq, shY, -1, p.armA, b.upper, b.fore, pal.shirtL, pal.skin, 2, 1, p.armAk);
   const hand = limb(4.6 * sq, shY, 1, ex.umbrella ? [170, 178] : p.armB, b.upper, b.fore, pal.shirtD, pal.skinD, 2, 1, p.armBk);
+  if (p.props.cones !== undefined) {
+    // Each apple crosses from one hand to the other on an arc, a third of a cycle apart.
+    for (let i = 0; i < 3; i++) {
+      const s = (((p.props.cones * 3 + (i * 2) / 3) % 2) + 2) % 2;
+      const [from, to] = s < 1 ? [handA, hand] : [hand, handA];
+      const k = s % 1;
+      const cx = Math.round(mix(from[0], to[0], k));
+      const cy = Math.round(mix(from[1], to[1], k) - 108 * k * (1 - k)) - 2;
+      put(cx, cy, '#e8735a');
+      put(cx + 1, cy, '#c8402a');
+      put(cx, cy + 1, '#c8402a');
+      put(cx + 1, cy + 1, '#9a2a1c');
+    }
+  }
   const f = finish(R.map, p, dir, pal);
   return {
     px: f.px,

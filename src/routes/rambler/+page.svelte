@@ -46,6 +46,13 @@
         the ledges he climbs. He turns side on to get about and faces you when his face is the point, which is most of the
         interesting bits.
       </p>
+      <p>
+        He's also the same JKai who lives in Wildmind's valley, so he keeps the valley's habits when he's out here - he chops
+        wood for a fire and sits by it on cold evenings, picks berries, fishes (mostly fish, now and then a boot), watches the
+        rabbits at dawn and dusk and keeps adding to a project list that only ever gets longer. When he's got the energy he
+        shows off a bit too, with a backflip, a handstand or some juggling, and if your mouse wanders near him there's a fair
+        chance he'll do one for you.
+      </p>
       <RamblerGallery />
     </div>
   </section>
