@@ -1,0 +1,54 @@
+/**
+ * "Chime in when useful" for a WhatsApp group: one cheap, fast call that says
+ * whether jkai, unaddressed, has something clearly worth adding.
+ *
+ * Runs on the chat context router's workload — a fast non-reasoning model,
+ * the same shape of yes/no-ish call — and is biased hard towards NO: a group
+ * assistant that speaks too often is worse than one that waits to be asked.
+ * Any failure is a NO. The bridge also enforces a cooldown after a chime-in.
+ */
+import { getLLMClient } from '$lib/llm/client';
+import { withActivity } from '$lib/context/activity';
+import { resolveContextRouterModel } from '$lib/server/models/workload-settings';
+import { thinkingRequestParams } from '$lib/models/thinking';
+
+const TIMEOUT_MS = 8_000;
+
+const SYSTEM = [
+	'You decide whether jkai, an AI assistant sitting in a WhatsApp group, should reply to the latest message WITHOUT being asked.',
+	'Answer YES only when the latest message asks a factual question nobody has answered, or asks for help jkai could clearly give (looking something up, a quick calculation, a fact check), and a reply would be welcome.',
+	'Answer NO for chat, jokes, plans between people, personal or emotional conversation, anything already answered, and whenever in doubt.',
+	'Reply with exactly YES or NO.',
+].join('\n');
+
+export async function shouldChimeIn(recent: ReadonlyArray<{ role: string; content: string }>): Promise<boolean> {
+	if (!recent.length) return false;
+	const transcript = recent
+		.map((m) => (m.role === 'assistant' ? `[jkai]: ${m.content}` : m.content))
+		.join('\n')
+		.slice(-4000);
+	try {
+		const ctx = await resolveContextRouterModel();
+		const { client, model } = await getLLMClient(ctx);
+		const res = await withActivity('whatsapp-chime-in', () =>
+			client.chat.completions.create(
+				{
+					model,
+					messages: [
+						{ role: 'system', content: SYSTEM },
+						{ role: 'user', content: `Recent messages, oldest first. The last one is the latest.\n\n${transcript}` },
+					],
+					temperature: 0,
+					max_tokens: 5,
+					...thinkingRequestParams(ctx.provider, 'off', ctx.modelId),
+				} as Parameters<typeof client.chat.completions.create>[0],
+				{ signal: AbortSignal.timeout(TIMEOUT_MS) },
+			),
+		);
+		const content = (res as { choices?: Array<{ message?: { content?: string | null } }> }).choices?.[0]?.message?.content ?? '';
+		return /^\s*yes\b/i.test(content);
+	} catch (err) {
+		console.warn('[whatsapp] chime-in check failed, staying quiet:', err instanceof Error ? err.message : err);
+		return false;
+	}
+}

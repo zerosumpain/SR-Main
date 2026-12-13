@@ -56,3 +56,14 @@ describe('resolveSender', () => {
     expect(r.number).toBeNull();
   });
 });
+
+describe('resolveGroupParticipant', () => {
+	it('reads a phone participant, then the alternate address, then the LID map, and fails closed', async () => {
+		const { resolveGroupParticipant } = await import('./sender');
+		expect((await resolveGroupParticipant({ remoteJid: 'g@g.us', participant: '447700900123@s.whatsapp.net' })).number).toBe('447700900123');
+		expect((await resolveGroupParticipant({ remoteJid: 'g@g.us', participant: '1@lid', participantAlt: '447700900124@s.whatsapp.net' })).number).toBe('447700900124');
+		expect((await resolveGroupParticipant({ remoteJid: 'g@g.us', participant: '1@lid' }, async () => '447700900125@s.whatsapp.net')).number).toBe('447700900125');
+		expect((await resolveGroupParticipant({ remoteJid: 'g@g.us', participant: '1@lid' }, async () => null)).number).toBeNull();
+		expect((await resolveGroupParticipant({ remoteJid: 'g@g.us' })).number).toBeNull();
+	});
+});

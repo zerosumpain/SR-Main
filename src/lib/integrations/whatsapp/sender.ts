@@ -81,3 +81,29 @@ export async function resolveSender(
 	}
 	return { number: null, isLid: true };
 }
+
+/**
+ * The phone number of whoever wrote a GROUP message. The group is the
+ * `remoteJid`; the author is `participant` (a phone JID or a LID), with the
+ * phone JID in `participantAlt` when WhatsApp addressed them by LID. Same fail
+ * closed rule as a DM: a LID that cannot be resolved is unknown.
+ */
+export async function resolveGroupParticipant(
+	key: SenderKey,
+	lookupPn?: (lid: string) => Promise<string | null | undefined>,
+): Promise<ResolvedSender> {
+	const participant = key.participant ?? '';
+	if (participant.endsWith(PN_SUFFIX)) return { number: normaliseNumber(participant), isLid: false };
+	for (const alt of [key.participantAlt, key.senderPn]) {
+		if (alt && alt.endsWith(PN_SUFFIX)) return { number: normaliseNumber(alt), isLid: true };
+	}
+	if (participant.endsWith('@lid') && lookupPn) {
+		try {
+			const pn = await lookupPn(participant);
+			if (pn && pn.endsWith(PN_SUFFIX)) return { number: normaliseNumber(pn), isLid: true };
+		} catch {
+			// unknown
+		}
+	}
+	return { number: null, isLid: participant.endsWith('@lid') };
+}

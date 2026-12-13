@@ -17,7 +17,7 @@ describe('chatTurn', () => {
       [{ role: 'user', content: 'earlier', createdAt: new Date('2026-10-01T10:00:00.000Z'), attachments: [{ id: 'h1', diskPath: '/x' } as never] }],
       { conversationId: 'c1', modelContext, priceSnapshot: null },
     );
-    expect(out).toEqual({ response: 'hi', memory: { k: 1 }, identityVersion: null, confirm: null });
+    expect(out).toEqual({ response: 'hi', memory: { k: 1 }, identityVersion: null, confirm: null, audienceApplied: false });
     const [app, path, body] = post.mock.calls[0];
     expect(app).toBe('jkai-core');
     expect(path).toBe('/api/jkai/service/turn');

@@ -12,7 +12,7 @@ import { readBuffer } from '$lib/jkai/media/storage';
 import type { JkaiAttachment } from '$lib/db/schema';
 import { whatsappBridgeHeaders, whatsappBridgeUrl } from '$lib/config/whatsapp-bridge';
 import { ownsWhatsAppSession } from '$lib/server/service-role';
-import { isAllowedSender, normaliseAllowList, resolveSender } from './sender';
+import { isAllowedSender, normaliseAllowList, normaliseNumber, resolveGroupParticipant, resolveSender } from './sender';
 import type {
 	WhatsAppServiceStatus,
 	WhatsAppServiceState,
@@ -21,6 +21,8 @@ import type {
 } from './types';
 
 type MessageHandler = (msg: WhatsAppInboundMessage) => void;
+/** Who may reach the handler: decided before media is downloaded. */
+export type AdmitFn = (info: { from: string; groupId?: string; groupName?: string; pushName?: string }) => Promise<boolean>;
 
 export class WhatsAppService {
 	private sock: ReturnType<typeof makeWASocket> | null = null;
@@ -29,6 +31,7 @@ export class WhatsAppService {
 	private connectedNumber: string | null = null;
 	private allowedNumbers: Set<string> = new Set();
 	private messageHandler: MessageHandler | null = null;
+	private admitFn: AdmitFn | null = null;
 	private reconnectAttempts = 0;
 	private maxReconnectAttempts = 5;
 	private saveCreds: (() => Promise<void>) | null = null;
@@ -71,6 +74,39 @@ export class WhatsAppService {
 	/** Fails closed: an empty allow-list admits nobody (see `./sender`). */
 	isAllowed(number: string): boolean {
 		return isAllowedSender(this.allowedNumbers, number);
+	}
+
+	/**
+	 * Who may reach the message handler at all, decided BEFORE any media is
+	 * downloaded. Set by the bridge from the contacts panel; without it the
+	 * boot-time allow-list decides, for DMs only, as it always did.
+	 */
+	setAdmit(fn: AdmitFn): void {
+		this.admitFn = fn;
+	}
+
+	/** Whether a JID is this device's own account (by phone number or LID). */
+	private isMe(jid: string | null | undefined): boolean {
+		if (!jid) return false;
+		const user = (this.sock as any)?.user;
+		const mine = [user?.id, user?.lid].filter(Boolean).map((j: string) => normaliseNumber(j));
+		const n = normaliseNumber(jid);
+		return !!n && mine.includes(n);
+	}
+
+	private groupNames = new Map<string, { name: string; at: number }>();
+
+	private async groupName(jid: string): Promise<string | undefined> {
+		const hit = this.groupNames.get(jid);
+		if (hit && Date.now() - hit.at < 60 * 60_000) return hit.name;
+		try {
+			const meta = await (this.sock as any)?.groupMetadata?.(jid);
+			const name = typeof meta?.subject === 'string' ? meta.subject : '';
+			this.groupNames.set(jid, { name, at: Date.now() });
+			return name || undefined;
+		} catch {
+			return hit?.name;
+		}
 	}
 
 	onMessage(handler: MessageHandler): void {
@@ -275,7 +311,59 @@ export class WhatsAppService {
 				const isGroup = remoteJid.endsWith('@g.us');
 				const isLid = remoteJid.endsWith('@lid');
 
-				if (isGroup) continue; // Skip group messages for now
+				if (isGroup) {
+					// Who wrote it, as a phone number — fail closed like a DM.
+					const author = await resolveGroupParticipant(msg.key, (lid) =>
+						(this.sock as any)?.signalRepository?.lidMapping?.getPNForLID?.(lid) ?? Promise.resolve(null),
+					);
+					if (!author.number) {
+						console.log('[whatsapp] Ignored a group message whose author could not be resolved to a number');
+						continue;
+					}
+					const ctx =
+						content.extendedTextMessage?.contextInfo ??
+						content.imageMessage?.contextInfo ??
+						content.videoMessage?.contextInfo ??
+						content.documentMessage?.contextInfo ??
+						content.audioMessage?.contextInfo;
+					const mentioned: string[] = Array.isArray(ctx?.mentionedJid) ? ctx.mentionedJid : [];
+					const groupName = await this.groupName(remoteJid);
+					const pushName = typeof msg.pushName === 'string' ? msg.pushName : undefined;
+					// The bridge decides from the contacts panel (and lists the
+					// group and member there); no admit hook → groups stay ignored.
+					const admitted = this.admitFn ? await this.admitFn({ from: author.number, groupId: remoteJid, groupName, pushName }) : false;
+					if (!admitted) continue;
+					if (mediaKind) {
+						try {
+							mediaBuffer = (await downloadMediaMessage(msg, 'buffer', {}, {
+								logger: undefined as any,
+								reuploadRequest: this.sock!.updateMediaMessage,
+							})) as Buffer;
+						} catch (err) {
+							console.warn('[whatsapp] media download failed:', err);
+						}
+					}
+					this.messageHandler({
+						from: author.number,
+						// Replies go to the group, never to the author privately.
+						replyJid: remoteJid,
+						text,
+						timestamp: msg.messageTimestamp as number,
+						messageId: msg.key.id || '',
+						isGroup: true,
+						groupId: remoteJid,
+						groupName,
+						pushName,
+						mentionsMe: mentioned.some((j) => this.isMe(j)),
+						repliesToMe: this.isMe(ctx?.participant),
+						mediaKind,
+						mediaMimeType,
+						mediaFilename,
+						mediaBuffer,
+						mediaDuration,
+					});
+					continue;
+				}
 
 				// Who sent it, as a PHONE NUMBER, checked against the allow-list
 				// before anything else is done with the message (media included).
@@ -290,7 +378,10 @@ export class WhatsAppService {
 					continue;
 				}
 				const from = sender.number;
-				if (!this.isAllowed(from)) {
+				const admitted = this.admitFn
+					? await this.admitFn({ from, pushName: typeof msg.pushName === 'string' ? msg.pushName : undefined })
+					: this.isAllowed(from);
+				if (!admitted) {
 					console.log(`[whatsapp] Blocked message from unapproved ${isLid ? 'LID sender' : 'number'}`);
 					continue;
 				}

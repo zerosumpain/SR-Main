@@ -1,7 +1,7 @@
 import { db } from '$lib/db';
 import { orchestratorChats, conversations, jkaiAttachments } from '$lib/db/schema';
 import type { JkaiAttachment } from '$lib/db/schema';
-import { eq, asc, desc } from 'drizzle-orm';
+import { and, eq, asc, desc } from 'drizzle-orm';
 import { chatTurn } from '$lib/jkai/chat/turn';
 import { assistantTurnMetadata } from '$lib/jkai/chat/turn-metadata';
 import type { HistoryMessage } from '$lib/jkai/chat/conversation-history';
@@ -11,6 +11,14 @@ import type { WhatsAppInboundMessage, WhatsAppSendResult } from './types';
 import { resolveChatTurnModel } from '$lib/server/models/workload-settings';
 import { WHATSAPP_CONFIRM_BY_CODE, WHATSAPP_TOOL_WHITELIST } from './tool-whitelist';
 import { isOwnerNumber } from '$lib/config/owner-number';
+import { groupDisposition, planTurn, type TurnPlan } from './contact-policy';
+import { getContact, getGroup, noteGroupSeen, noteParticipantSeen } from './contacts.server';
+import { shouldChimeIn } from './chime-in.server';
+
+/** History a shared (contact or group) turn sees: the latest rows only. */
+const SHARED_HISTORY_ROWS = 40;
+/** After an unprompted chime-in, a group is left alone this long. */
+const CHIME_IN_COOLDOWN_MS = 10 * 60_000;
 
 /** What a non-owner sender is told: nothing about the owner, nothing run. */
 export const NON_OWNER_REPLY = 'This number only answers its owner.';
@@ -51,7 +59,7 @@ export class OrchestratorBridge {
 		const [existing] = await db
 			.select({ id: conversations.id })
 			.from(conversations)
-			.where(eq(conversations.whatsappPhoneNumber, phoneNumber))
+			.where(and(eq(conversations.whatsappPhoneNumber, phoneNumber), eq(conversations.principalId, 'owner')))
 			.limit(1);
 
 		if (existing) return existing.id;
@@ -72,21 +80,247 @@ export class OrchestratorBridge {
 		return created.id;
 	}
 
-	async handleMessage(msg: WhatsAppInboundMessage): Promise<void> {
-		const { from, text, replyJid } = msg;
-		const replyTo = replyJid || from;
+	/**
+	 * Who may reach handleMessage, decided by the socket before any media is
+	 * downloaded. The owner's DMs always; a contact's DM if they are Guest or
+	 * Trusted; a group message only in an enabled group and not from a blocked
+	 * member. Every group, and every member who writes in one, is recorded so
+	 * the contacts panel can list them for John to enable, name and tier.
+	 */
+	async admit(info: { from: string; groupId?: string; groupName?: string; pushName?: string }): Promise<boolean> {
+		const owner = isOwnerNumber(info.from);
+		try {
+			if (info.groupId) {
+				await noteGroupSeen(info.groupId, info.groupName);
+				if (!owner) await noteParticipantSeen(info.from, info.pushName, info.groupId);
+				const group = await getGroup(info.groupId);
+				if (!group?.enabled) return false;
+				if (owner) return true;
+				return (await getContact(info.from))?.tier !== 'blocked';
+			}
+			if (owner) return true;
+			const contact = await getContact(info.from);
+			return contact?.tier === 'guest' || contact?.tier === 'trusted';
+		} catch (err) {
+			// Fail closed for everyone but the owner's own DMs.
+			console.error('[whatsapp] admit check failed:', err instanceof Error ? err.message : err);
+			return owner && !info.groupId;
+		}
+	}
 
-		// Owner only. The allow-list decides who the socket listens to; it does
-		// not make anyone the owner, and every turn below runs with the owner's
-		// tools, memory and private reads (the thread row carries no member
-		// principal). An allow-listed non-owner number is refused here, before
-		// the intercepts (daydream feedback is not owner-gated) and before any
-		// conversation row or chatTurn.
-		if (!isOwnerNumber(from)) {
-			console.log('[whatsapp] Refused a message from an allow-listed number that is not the owner');
-			await this.sendFn(replyTo, NON_OWNER_REPLY).catch(() => {});
+	async handleMessage(msg: WhatsAppInboundMessage): Promise<void> {
+		const { from, replyJid } = msg;
+		const replyTo = replyJid || from;
+		const isOwner = isOwnerNumber(from);
+
+		if (msg.isGroup && msg.groupId) {
+			await this.handleGroupMessage(msg, isOwner);
 			return;
 		}
+
+		// Everyone but the owner runs a SHARED-AUDIENCE turn on their own thread
+		// (./contact-policy): never the owner's tools, memory or private reads.
+		// Someone with no Guest or Trusted tier is refused here, before the
+		// intercepts (daydream feedback is not owner-gated) and before any
+		// conversation row or chatTurn.
+		if (!isOwner) {
+			const contact = await getContact(from).catch(() => null);
+			const plan = planTurn({ isOwner: false, number: from, contact, group: null, pushName: msg.pushName });
+			if (plan.kind !== 'shared') {
+				console.log(`[whatsapp] Refused a DM from a number that is not the owner (${plan.kind === 'ignore' ? plan.reason : plan.kind})`);
+				await this.sendFn(replyTo, NON_OWNER_REPLY).catch(() => {});
+				return;
+			}
+			await this.recordAndReply(msg, plan, replyTo, { store: false });
+			return;
+		}
+
+		await this.handleOwnerMessage(msg, replyTo);
+	}
+
+	private lastChimeIn = new Map<string, number>();
+
+	private async handleGroupMessage(msg: WhatsAppInboundMessage, isOwner: boolean): Promise<void> {
+		const groupJid = msg.groupId!;
+		const [group, contact] = await Promise.all([getGroup(groupJid), isOwner ? Promise.resolve(null) : getContact(msg.from)]);
+		const plan = planTurn({ isOwner, number: msg.from, contact, group, groupJid, pushName: msg.pushName });
+		if (plan.kind !== 'shared' || !group) return;
+
+		const disposition = groupDisposition(group, {
+			text: msg.text ?? '',
+			mentionsMe: !!msg.mentionsMe,
+			repliesToMe: !!msg.repliesToMe,
+		});
+		if (disposition === 'store') {
+			await this.recordAndReply(msg, plan, groupJid, { store: true });
+			return;
+		}
+		if (disposition === 'consider') {
+			const convId = await this.recordAndReply(msg, plan, groupJid, { store: true });
+			const last = this.lastChimeIn.get(groupJid) ?? 0;
+			if (!convId || Date.now() - last < CHIME_IN_COOLDOWN_MS) return;
+			const recent = await this.getConversationHistory(convId, 12);
+			if (!(await shouldChimeIn(recent.map((r) => ({ role: r.role, content: r.content }))))) return;
+			this.lastChimeIn.set(groupJid, Date.now());
+			await this.runSharedTurn(convId, plan, groupJid);
+			return;
+		}
+		await this.recordAndReply(msg, plan, groupJid, { store: false });
+	}
+
+	/**
+	 * Save the inbound message on the audience's thread and, unless `store`,
+	 * answer it with a shared-audience turn. Group rows are prefixed with the
+	 * speaker so the model can tell people apart. Returns the thread id.
+	 */
+	private async recordAndReply(
+		msg: WhatsAppInboundMessage,
+		plan: Extract<TurnPlan, { kind: 'shared' }>,
+		replyTo: string,
+		opts: { store: boolean },
+	): Promise<string | null> {
+		try {
+			const convId = await this.ensureThread(plan.address, plan.threadPrincipalId);
+			const body = this.displayText(msg);
+			const content = msg.isGroup ? `[${plan.speaker}]: ${body}` : body;
+			const [userMsg] = await db
+				.insert(orchestratorChats)
+				.values({ conversationId: convId, role: 'user', content, metadata: { channel: 'whatsapp', speaker: plan.speaker } })
+				.returning({ id: orchestratorChats.id });
+			if (opts.store) return convId;
+			const attachment = await this.saveInboundMedia(msg, convId, userMsg.id);
+			await this.runSharedTurn(convId, plan, replyTo, attachment);
+			return convId;
+		} catch (err) {
+			console.error('[whatsapp-bridge] shared message failed:', err instanceof Error ? err.message : err);
+			return null;
+		}
+	}
+
+	/** Run one shared-audience turn on a thread whose latest row is the message to answer. */
+	private async runSharedTurn(
+		convId: string,
+		plan: Extract<TurnPlan, { kind: 'shared' }>,
+		replyTo: string,
+		attachment: JkaiAttachment | null = null,
+	): Promise<void> {
+		try {
+			await this.typingFn?.(replyTo);
+			const history = await this.getConversationHistory(convId, SHARED_HISTORY_ROWS);
+			const current = history[history.length - 1];
+			const modelContext = await resolveChatTurnModel();
+			const turn = await chatTurn(
+				{ text: current?.content ?? '', attachments: attachment ? [attachment] : [] },
+				history.slice(0, -1),
+				{
+					modelContext,
+					priceSnapshot: null,
+					conversationId: convId,
+					// Sent as the whitelist too, so even a Core that ignored the
+					// audience could not offer more — and its reply is dropped below.
+					toolWhitelist: plan.allow,
+					envelope: { surface: 'whatsapp' },
+					audience: {
+						threadPrincipalId: plan.threadPrincipalId,
+						label: plan.label,
+						speaker: plan.speaker,
+						neverShare: plan.neverShare,
+						allow: plan.allow,
+					},
+				},
+			);
+			await this.typingDoneFn?.(replyTo);
+			if (!turn.audienceApplied) {
+				// An older Core ran this as an owner turn, with the owner's memory
+				// in its prompt. Nothing it wrote may reach anyone else.
+				console.error('[whatsapp-bridge] Core did not apply the shared audience — reply withheld');
+				return;
+			}
+			const [assistantMsg] = await db
+				.insert(orchestratorChats)
+				.values({ conversationId: convId, role: 'assistant', content: turn.response, metadata: assistantTurnMetadata(turn, 'whatsapp') })
+				.returning({ id: orchestratorChats.id });
+			await this.sendReply(replyTo, turn.response, assistantMsg?.id);
+		} catch (err) {
+			await this.typingDoneFn?.(replyTo);
+			console.error('[whatsapp-bridge] shared turn failed:', err instanceof Error ? err.message : err);
+		}
+	}
+
+	/** The thread for an address and principal, created on first use. */
+	private async ensureThread(address: string, principalId: string): Promise<string> {
+		const [existing] = await db
+			.select({ id: conversations.id })
+			.from(conversations)
+			.where(and(eq(conversations.whatsappPhoneNumber, address), eq(conversations.principalId, principalId)))
+			.limit(1);
+		if (existing) return existing.id;
+		const modelContext = await resolveChatTurnModel();
+		const [created] = await db
+			.insert(conversations)
+			.values({
+				source: 'whatsapp',
+				whatsappPhoneNumber: address,
+				principalId,
+				modelProvider: modelContext.provider,
+				modelId: modelContext.modelId,
+			})
+			.returning({ id: conversations.id });
+		return created.id;
+	}
+
+	private displayText(msg: WhatsAppInboundMessage): string {
+		return !msg.text && msg.mediaKind
+			? msg.mediaKind === 'audio' ? '[voice note]'
+				: msg.mediaKind === 'image' ? '[image]'
+				: msg.mediaKind === 'video' ? '[video]'
+				: `[document: ${msg.mediaFilename ?? 'file'}]`
+			: msg.text;
+	}
+
+	private async saveInboundMedia(msg: WhatsAppInboundMessage, convId: string, messageId: string): Promise<JkaiAttachment | null> {
+		if (!msg.mediaKind || !msg.mediaBuffer || !msg.mediaMimeType) return null;
+		const ext = extensionForMime(msg.mediaMimeType);
+		const { diskPath, sizeBytes } = await saveBuffer(msg.mediaBuffer, ext);
+		const [row] = await db.insert(jkaiAttachments).values({
+			conversationId: convId,
+			messageId,
+			source: 'whatsapp',
+			kind: msg.mediaKind === 'document' ? 'document' : msg.mediaKind,
+			mimeType: msg.mediaMimeType,
+			originalName: msg.mediaFilename ?? null,
+			sizeBytes,
+			diskPath,
+			duration: msg.mediaDuration ?? null,
+			metadata: { whatsappMessageId: msg.messageId },
+		}).returning();
+		return row;
+	}
+
+	/** Send a reply, with any attachments the turn generated. */
+	private async sendReply(replyTo: string, responseText: string, assistantMsgId: string | undefined): Promise<void> {
+		const generatedAtts = assistantMsgId
+			? await db.select().from(jkaiAttachments).where(eq(jkaiAttachments.messageId, assistantMsgId))
+			: [];
+		if (generatedAtts.length === 0 || !this.sendAttachmentFn) {
+			await this.sendFn(replyTo, responseText);
+			return;
+		}
+		let captionSent = false;
+		for (const att of generatedAtts) {
+			if (!captionSent && (att.kind === 'image' || att.kind === 'document')) {
+				await this.sendAttachmentFn(replyTo, att, responseText);
+				captionSent = true;
+			} else {
+				await this.sendAttachmentFn(replyTo, att);
+			}
+		}
+		if (!captionSent) await this.sendFn(replyTo, responseText);
+	}
+
+	/** John's own DM: his turn, with his tools and reply codes, as it always was. */
+	private async handleOwnerMessage(msg: WhatsAppInboundMessage, replyTo: string): Promise<void> {
+		const { from, text } = msg;
 
 		if (this.isResetCommand(text)) {
 			await this.clearConversation(from);
@@ -232,12 +466,22 @@ export class OrchestratorBridge {
 
 	private async getConversationHistory(
 		conversationId: string,
+		latest?: number,
 	): Promise<HistoryMessage[]> {
-		const rows = await db
-			.select()
-			.from(orchestratorChats)
-			.where(eq(orchestratorChats.conversationId, conversationId))
-			.orderBy(asc(orchestratorChats.createdAt));
+		const rows = latest
+			? (
+					await db
+						.select()
+						.from(orchestratorChats)
+						.where(eq(orchestratorChats.conversationId, conversationId))
+						.orderBy(desc(orchestratorChats.createdAt))
+						.limit(latest)
+				).reverse()
+			: await db
+					.select()
+					.from(orchestratorChats)
+					.where(eq(orchestratorChats.conversationId, conversationId))
+					.orderBy(asc(orchestratorChats.createdAt));
 
 		return rows.map((r) => ({
 			role: r.role,
@@ -252,7 +496,7 @@ export class OrchestratorBridge {
 		const [conv] = await db
 			.select({ id: conversations.id })
 			.from(conversations)
-			.where(eq(conversations.whatsappPhoneNumber, phoneNumber))
+			.where(and(eq(conversations.whatsappPhoneNumber, phoneNumber), eq(conversations.principalId, 'owner')))
 			.limit(1);
 
 		if (conv) {

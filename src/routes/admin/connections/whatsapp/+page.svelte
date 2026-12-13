@@ -74,7 +74,11 @@
       kicker="Connections"
       title="WhatsApp"
       sub="Pair the site's WhatsApp bridge with a phone. The pairing code rotates every few seconds; this page keeps up."
-    />
+    >
+      {#snippet actions()}
+        <a class="cta" href="/admin/connections/whatsapp/contacts">Contacts and groups</a>
+      {/snippet}
+    </PageHeader>
   {/snippet}
 
   <section class="nm-sec wa">
