@@ -35,8 +35,13 @@ export class WhatsAppService {
 	private credsWriteQueue: Promise<void> = Promise.resolve();
 	/** Where the session lives, remembered from connect() so unpair() can archive it. */
 	private authDir: string | null = null;
-	/** Set while unpair() runs, so the close handler leaves archive + reconnect to it. */
-	private unpairing = false;
+	/**
+	 * Sockets unpair() has taken over. Baileys buffers events, so a logged-out
+	 * socket's 'close' arrives AFTER unpair() has archived the session (seen live
+	 * on the first unpair) — and its handler would then archive again and mark
+	 * the NEW connection disconnected. Every event from a retired socket is ignored.
+	 */
+	private retiredSockets = new WeakSet<object>();
 
 	// Delegated mode: when a bridge URL is set we don't run our own Baileys
 	// client (which would fight the owning process for the paired session and
@@ -151,7 +156,9 @@ export class WhatsAppService {
 			});
 		});
 
+		const sock = this.sock;
 		this.sock.ev.on('connection.update', (update: any) => {
+			if (this.retiredSockets.has(sock)) return; // unpair() owns its end
 			const { connection, lastDisconnect, qr } = update;
 
 			if (qr) {
@@ -179,11 +186,6 @@ export class WhatsAppService {
 				this.connectedNumber = null;
 				this.qrCode = null; // a dead socket's QR can never be scanned
 				this.sock = null;
-
-				if (this.unpairing) {
-					// unpair() owns this close: it archives the session and reconnects.
-					return;
-				}
 
 				if (isLoggedOut) {
 					// The creds belong to a device WhatsApp has removed; they will 401
@@ -338,10 +340,10 @@ export class WhatsAppService {
 	async unpair(): Promise<{ loggedOut: boolean; archived: string | null }> {
 		if (this.delegated) throw new Error('this process does not own the WhatsApp session');
 		const authDir = this.authDir ?? 'data/whatsapp-auth';
-		this.unpairing = true;
 		let loggedOut = false;
 		try {
 			const sock = this.sock;
+			if (sock) this.retiredSockets.add(sock);
 			if (sock && this.status === 'connected') {
 				try {
 					await sock.logout('unpaired from /admin/connections/whatsapp');
@@ -365,7 +367,6 @@ export class WhatsAppService {
 			console.log(`[whatsapp] Unpaired (logged out: ${loggedOut}); session archived to ${archived ?? '(none)'}`);
 			return { loggedOut, archived };
 		} finally {
-			this.unpairing = false;
 			// Fresh, unpaired connect: offers QR codes until one is scanned.
 			setTimeout(() => this.connect(authDir), 1000);
 		}
