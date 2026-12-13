@@ -51,6 +51,17 @@ const EXEMPT = [
   /^src\/lib\/components\/games\//,
 ];
 
+// The illustration dialect (John, 2026-12-13): the landing drawings, the
+// place world and the field studies that draw the same worlds. Their colours
+// ARE the drawing, as the game worlds' are, so colour is not counted there.
+// Every other category still is, and chrome inside them (the account banner)
+// is not illustration.
+const ILLUSTRATION = [
+  /^src\/lib\/components\/landing\/(?!AccountSyncBanner\.svelte$)/,
+  /^src\/lib\/components\/projects\/(?:place|notes|sentence)\//,
+  /^src\/lib\/components\/notes-paper\//,
+];
+
 const COLOUR = /#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?)\(/g;
 // 2px is in the house rules (CLAUDE.md: "Radius 0, 2px or 100px only").
 const ALLOWED_RADIUS = /^(?:0|0px|2px|50%|100px|9999px|var\(--radius-(?:pill|none)\)|inherit|0 0 0 0)$/;
@@ -178,6 +189,7 @@ for (const f of files) {
   const rel = relative(ROOT, f);
   if (EXEMPT.some((re) => re.test(rel))) continue;
   const h = audit(f);
+  if (ILLUSTRATION.some((re) => re.test(rel))) h.colour = [];
   results.set(rel, h);
 }
 
@@ -266,6 +278,52 @@ function routeOf(rel) {
   );
 }
 
+/** The .sr-grid kinds a page renders: its own and those of every file it
+ *  reaches through static imports ($lib or relative, barrels included), as
+ *  `kind` or `kind/ratio` -> count. Read by the design studio to show which
+ *  pages a grid change reaches. */
+function fileNode(abs) {
+  const memo = (fileNode.memo ??= new Map());
+  if (memo.has(abs)) return memo.get(abs);
+  const text = readFileSync(abs, 'utf8');
+  const own = {};
+  for (const m of text.matchAll(/<[a-z][^<>]*?\bsr-grid\b[^<>]*>/g)) {
+    const kind = m[0].match(/data-kind="([\w-]+)"/)?.[1];
+    if (!kind) continue;
+    const ratio = m[0].match(/data-ratio="([\w-]+)"/)?.[1];
+    const k = ratio ? `${kind}/${ratio}` : kind;
+    own[k] = (own[k] ?? 0) + 1;
+  }
+  const deps = [];
+  // Static imports and re-exports, and literal dynamic import('./X.svelte')
+  // (lazy views count: they render on the page).
+  for (const m of text.matchAll(/(?:(?:import|export)\s+(?:type\s+)?[\w{}\s,*$]+\s+from\s+|import\(\s*)'((?:\$lib|\.{1,2})\/[^']+)'/g)) {
+    if (/^(?:import|export)\s+type\b/.test(m[0])) continue;
+    const base = m[1].startsWith('$lib') ? join(ROOT, 'src/lib', m[1].slice(5)) : join(dirname(abs), m[1]);
+    const target = [base, `${base}.ts`, `${base}.js`, join(base, 'index.ts'), join(base, 'index.js')].find(
+      (c) => /\.(svelte|ts|js)$/.test(c) && !/\.(server|test)\.ts$/.test(c) && existsSync(c) && statSync(c).isFile(),
+    );
+    if (target) deps.push(target);
+  }
+  const node = { own, deps };
+  memo.set(abs, node);
+  return node;
+}
+function gridsOf(roots) {
+  const seen = new Set();
+  const out = {};
+  const stack = [...roots];
+  while (stack.length) {
+    const f = stack.pop();
+    if (seen.has(f) || !existsSync(f)) continue;
+    seen.add(f);
+    const { own, deps } = fileNode(f);
+    for (const [k, n] of Object.entries(own)) out[k] = (out[k] ?? 0) + n;
+    stack.push(...deps);
+  }
+  return out;
+}
+
 function buildReport() {
   const registry = readFileSync(join(ROOT, 'src/lib/layout/page-layouts.ts'), 'utf8');
   const listed = {};
@@ -281,17 +339,19 @@ function buildReport() {
       ['PageWrap', 'PageFrame', ...LAYOUT_FRAMES, 'SrScope', 'HealthShell'].find((c) => new RegExp(`<${c}\\b`).test(text)) ?? null;
     // A shell can come from the page or from a +layout.svelte above it.
     const layouts = [];
+    const layoutFiles = [];
     for (let d = dirname(f); d.startsWith(join(ROOT, 'src/routes')); d = dirname(d)) {
       const l = join(d, '+layout.svelte');
-      if (existsSync(l)) layouts.push(readFileSync(l, 'utf8'));
+      if (existsSync(l)) { layouts.push(readFileSync(l, 'utf8')); layoutFiles.push(l); }
     }
     const shells = [text, ...layouts];
+    const grids = gridsOf([f, ...layoutFiles]);
     const onLayout = shells.some(
       (t) => /<Layout\b/.test(t) || /\{#snippet head\(\)\}/.test(t) || LAYOUT_FRAMES.some((c) => new RegExp(`<${c}\\b`).test(t)),
     );
     const route = routeOf(rel);
     const t = counts[rel] ?? {};
-    pages.push({ route, file: rel, frame, onLayout, layout: listed[route] ?? null, grid: t.grid ?? 0, offSystem: sumOf(t) });
+    pages.push({ route, file: rel, frame, onLayout, layout: listed[route] ?? null, grids, grid: t.grid ?? 0, offSystem: sumOf(t) });
   }
   pages.sort((a, b) => a.route.localeCompare(b.route));
   const byArea = {};

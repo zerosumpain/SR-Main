@@ -105,7 +105,8 @@ export const ADMIN_SECTIONS: AdminSection[] = [
       { label: 'Estate', href: '/admin/estate', match: (p) => p === '/admin/estate' },
       // The design system's migration board: the ratchet's numbers and the
       // next files to take (12 Dec 2026).
-      { label: 'Design system', href: '/admin/estate/design-system' },
+      { label: 'Design system', href: '/admin/estate/design-system', match: (p) => p === '/admin/estate/design-system' },
+      { label: 'Design studio', href: '/admin/estate/design-system/studio' },
     ],
   },
   {

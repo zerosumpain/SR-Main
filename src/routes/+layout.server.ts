@@ -5,6 +5,7 @@ import { env } from '$env/dynamic/private';
 import { viewerOf } from '$lib/server/viewer';
 import { analyticsIdentity } from '$lib/analytics/identity.server';
 import { SITE_THEME_COOKIE, themeFromCookie } from '$lib/theme/site-theme.svelte';
+import { loadStudio } from '$lib/design/studio.server';
 
 /**
  * One thing, sitewide: is this the owner?
@@ -38,6 +39,10 @@ export const load: LayoutServerLoad = async (event) => {
     // Night unless paper was chosen; only pages that have moved onto the
     // design system act on it ($lib/theme/site-theme).
     siteTheme: themeFromCookie(cookies.get(SITE_THEME_COOKIE)),
+    // The owner's design studio overrides (grid tokens, accents, page
+    // layouts), applied by the root layout's <style> and by <Layout>. Cached
+    // per process; empty on any failure.
+    designStudio: await loadStudio(),
   };
 };
 
