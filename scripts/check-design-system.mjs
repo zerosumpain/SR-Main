@@ -34,10 +34,19 @@
 //   node scripts/check-design-system.mjs --update     # record the new floor
 //   node scripts/check-design-system.mjs --files a b  # per-file detail
 //   node scripts/check-design-system.mjs --summary    # totals by area
+//   node scripts/check-design-system.mjs --report     # rewrite the report only
+//   node scripts/check-design-system.mjs --check-report  # gate: fail if the report is stale
+//
+// The report is generated, so the gate checks it is fresh (gate-structural.sh):
+// the design studio's "changes N pages" and /admin/estate/design-system read
+// it, and nothing else regenerates it. `generatedAt` is left out of the
+// comparison, and the output is ordered by name throughout, so the same tree
+// gives the same report on any machine.
 import { readFileSync, writeFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const ROOT = resolve(import.meta.dirname, '..');
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const BASELINE = join(ROOT, 'scripts/design-system-baseline.json');
 const SCAN = ['src/routes', 'src/lib/components', 'src/lib/styles'];
 
@@ -122,7 +131,7 @@ const ALLOWED_SHADOW = /^(?:none|inherit|var\(--(?:glow-live|accent-glow(?:-lg)?
 
 function walk(dir, out = []) {
   if (!existsSync(dir)) return out;
-  for (const e of readdirSync(dir)) {
+  for (const e of readdirSync(dir).sort()) {
     const full = join(dir, e);
     if (statSync(full).isDirectory()) walk(full, out);
     else if (/\.(svelte|css)$/.test(e)) out.push(full);
@@ -265,6 +274,20 @@ if (args.includes('--summary')) {
   process.exit(0);
 }
 
+if (args.includes('--check-report')) {
+  const prev = existsSync(REPORT) ? JSON.parse(readFileSync(REPORT, 'utf8')) : null;
+  const next = buildReport();
+  if (prev && JSON.stringify({ ...prev, generatedAt: '' }) === JSON.stringify({ ...next, generatedAt: '' })) {
+    console.log(`check-design-report: OK — ${next.pages.length} pages, in step with the code.`);
+    process.exit(0);
+  }
+  console.error(
+    'check-design-report: src/lib/design/system-report.json is STALE (the design studio and /admin/estate/design-system read it).\n' +
+      '  Run: node scripts/check-design-system.mjs --report   then commit the result.',
+  );
+  process.exit(1);
+}
+
 if (args.includes('--update') || args.includes('--report')) {
   if (args.includes('--update')) {
     writeFileSync(
@@ -281,7 +304,11 @@ if (args.includes('--update') || args.includes('--report')) {
       ) + '\n',
     );
   }
-  writeFileSync(REPORT, JSON.stringify(buildReport(), null, 1) + '\n');
+  // Same content as before: keep the old time, so a re-run makes no diff.
+  const report = buildReport();
+  const prev = existsSync(REPORT) ? JSON.parse(readFileSync(REPORT, 'utf8')) : null;
+  if (prev && JSON.stringify({ ...prev, generatedAt: '' }) === JSON.stringify({ ...report, generatedAt: '' })) report.generatedAt = prev.generatedAt;
+  writeFileSync(REPORT, JSON.stringify(report, null, 1) + '\n');
   console.log(`check-design-system: ${args.includes('--update') ? 'baseline and ' : ''}report written — ${grand} across ${Object.keys(counts).length} files.`);
   process.exit(0);
 }
@@ -340,9 +367,10 @@ function fileNode(abs) {
   }
   // Section types picked by token (`--layout-tile-min: var(--layout-figure-min)`,
   // a label column), and the shared `.grid` of cards.
-  // The system's own stylesheets and the layout registry define the tokens
+  // The system's own stylesheets, the layout registry and the design studio
+  // ($lib/design, which <Layout> and the root layout import) define the tokens
   // for everyone; a page reaches a type only through a component using it.
-  const system = /src\/(?:app\.css|lib\/styles\/|lib\/layout\/)/.test(abs);
+  const system = /src\/(?:app\.css|lib\/styles\/|lib\/layout\/|lib\/design\/)/.test(abs);
   if (!system) for (const [token, kind] of SECTION_TOKENS) {
     const n = text.split(`var(${token})`).length - 1;
     if (n) own[kind] = (own[kind] ?? 0) + n;
@@ -381,7 +409,7 @@ function gridsOf(roots) {
     for (const [k, n] of Object.entries(own)) out[k] = (out[k] ?? 0) + n;
     stack.push(...deps);
   }
-  return out;
+  return Object.fromEntries(Object.entries(out).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
 }
 
 function buildReport() {
@@ -413,7 +441,7 @@ function buildReport() {
     const t = counts[rel] ?? {};
     pages.push({ route, file: rel, frame, onLayout, layout: listed[route] ?? null, grids, grid: t.grid ?? 0, offSystem: sumOf(t) });
   }
-  pages.sort((a, b) => a.route.localeCompare(b.route));
+  pages.sort((a, b) => a.route.localeCompare(b.route, 'en') || (a.file < b.file ? -1 : a.file > b.file ? 1 : 0));
   const byArea = {};
   for (const [rel, t] of Object.entries(counts)) {
     const a = (byArea[areaOf(rel)] ??= { total: 0 });

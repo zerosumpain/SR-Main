@@ -2,29 +2,10 @@ import { fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { designReport as report } from '$lib/design/report';
 import { LAYOUTS, LAYOUT_NAMES } from '$lib/layout/layouts';
-import { GRID_TOKENS, GRID_TOKEN_NAMES } from '$lib/design/studio';
+import { GRID_TOKEN_NAMES, LAYOUT_LABELS } from '$lib/design/studio';
 import { loadStudioWithHistory, saveStudio } from '$lib/design/studio.server';
 import { isOwnerRequest } from '$lib/server/owner';
 import { ROOMS, SECTIONS, SITE_ITEMS, activeSection, roomFor } from '$lib/nav/site-nav';
-
-/** Plain names for the layouts, for someone who has never seen the code. */
-const LAYOUT_LABELS: Record<string, string> = {
-  stream: 'Full width',
-  column: 'Single column',
-  companion: 'Main with notes',
-  index: 'Contents and text',
-  reader: 'Contents, text and notes',
-  dashboard: 'Dashboard',
-  ledger: 'List or table',
-  'master-detail': 'List and detail',
-  workspace: 'Three panes',
-  gallery: 'Picture grid',
-  magazine: 'Front page',
-  board: 'Board of columns',
-  timeline: 'Timeline',
-  compare: 'Side by side',
-  story: 'Story',
-};
 
 /** How wide each column is drawn in a layout's thumbnail. */
 function trackWeight(t: string): number {
@@ -87,7 +68,6 @@ export const load: PageServerLoad = async () => {
   return {
     settings: current,
     history: history.map((h) => ({ savedAt: h.savedAt, settings: h.settings })),
-    tokens: GRID_TOKENS.map((t) => ({ ...t, kinds: [...t.kinds] })),
     layouts,
     rooms: ROOMS.map((r) => r.label),
     // The parts of the site an accent can be given to, by their nav names.

@@ -18,6 +18,8 @@
     format: (v: number) => string;
     /** What the default is called when it is not one number ("Grows with the screen"). */
     defaultLabel?: string;
+    /** The words of the link that clears the value. */
+    resetLabel?: string;
     reach: number;
     onchange: (v: number | null) => void;
     /** Committed (thumb released): one undo step. */
@@ -28,7 +30,7 @@
     flash?: boolean;
   }
 
-  let { label, help, value, fallback, min, max, step = 1, format, defaultLabel, reach, onchange, oncommit, onhighlight, onshow, picture, flash = false }: Props = $props();
+  let { label, help, value, fallback, min, max, step = 1, format, defaultLabel, resetLabel = 'Use the default', reach, onchange, oncommit, onhighlight, onshow, picture, flash = false }: Props = $props();
 
   const shown = $derived(value ?? fallback);
   const id = `s-${Math.random().toString(36).slice(2, 8)}`;
@@ -64,7 +66,7 @@
   <div class="ft">
     <button type="button" class="link" onclick={onshow}>Changes {reach} page{reach === 1 ? '' : 's'}</button>
     {#if value !== null}
-      <button type="button" class="link" onclick={() => { onchange(null); oncommit?.(); }}>Use the default</button>
+      <button type="button" class="link" onclick={() => { onchange(null); oncommit?.(); }}>{resetLabel}</button>
     {/if}
   </div>
 </div>

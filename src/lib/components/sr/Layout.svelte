@@ -37,7 +37,8 @@
   // the layout from `$lib/layout/page-layouts.ts` by route. The page never
   // names a grid, so changing its layout is a one-line edit there.
   //
-  // `?layout=` and `&sections=` on the URL preview another layout.
+  // `?layout=` and `&sections=` on the URL preview another layout, for the
+  // owner only.
   import { setContext, type Snippet } from 'svelte';
   import { page } from '$app/state';
   import {
@@ -50,7 +51,7 @@
     type SectionStyle,
   } from '$lib/layout/layouts';
   import { DEFAULT_LAYOUT, PAGE_LAYOUTS } from '$lib/layout/page-layouts';
-  import type { StudioSettings } from '$lib/design/studio';
+  import { layoutDecls, type StudioSettings } from '$lib/design/studio';
 
   interface Props {
     /** Force a layout (the specimen page). Pages leave this to the registry. */
@@ -85,8 +86,13 @@
       return '';
     }
   }
+  // The preview is the owner's (the design studio's frame, the specimen
+  // page): a visitor's `?layout=` is ignored, so a link cannot dress a page
+  // up as something it is not. `isOwner` is the root layout's, false on a
+  // prerendered page.
   function preview(key: string): string | null {
     try {
+      if (page.data?.isOwner !== true) return null;
       return page.url.searchParams.get(key);
     } catch {
       return null;
@@ -131,11 +137,7 @@
       ? `--layout-areas: ${resolved.areas}; --layout-columns: ${resolved.columns}; --layout-rows: ${resolved.rowTracks}`
       : '',
   );
-  const tokens = $derived(
-    Object.entries({ ...(choice.def.tokens ?? {}), ...(studio()?.layoutTokens?.[choice.name] ?? {}) })
-      .map(([k, v]) => `${k}: ${v}`)
-      .join('; ') || undefined,
-  );
+  const tokens = $derived(layoutDecls(choice.name, studio()?.layoutTokens?.[choice.name]).join('; ') || undefined);
   const sticky = (r: Region) => choice.def.sticky.includes(r) || undefined;
 </script>
 

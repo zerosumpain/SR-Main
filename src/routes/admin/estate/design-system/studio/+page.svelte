@@ -7,27 +7,38 @@
   // part of the page to find its control.
   //
   // What it saves is applied by the root layout and <Layout> ($lib/design/studio).
+  import { onMount, untrack } from 'svelte';
   import { enhance } from '$app/forms';
-  import { invalidateAll } from '$app/navigation';
+  import { beforeNavigate, invalidateAll } from '$app/navigation';
   import PageWrap from '$lib/components/admin/PageWrap.svelte';
   import StudioSlider from '$lib/components/admin/studio/StudioSlider.svelte';
   import LayoutThumb from '$lib/components/admin/studio/LayoutThumb.svelte';
   import ColourPanel from '$lib/components/admin/studio/ColourPanel.svelte';
   import type { LayoutName } from '$lib/layout/layouts';
   import {
+    GRID_TOKENS,
+    LAYOUT_LABELS,
+    TOKEN_GROUPS,
+    defaultAt,
+    formatSlider,
     kindReads,
+    layoutScopeDecls,
     layoutTokensCss,
     normaliseStudio,
-    ratioToTracks,
+    permanentExport,
+    sliderToken,
+    sliderValue,
     studioCss,
-    tracksToRatio,
     type GridToken,
+    type GridTokenDef,
+    type PermanentEdit,
     type StudioSettings,
   } from '$lib/design/studio';
 
   let { data } = $props();
   type Page = (typeof data.pages)[number];
-  type Token = (typeof data.tokens)[number];
+  type Control = GridTokenDef;
+  const CONTROLS = GRID_TOKENS as readonly Control[];
 
   // ——— the draft, undo and redo ———————————————————————————————————————————
 
@@ -36,6 +47,8 @@
   // svelte-ignore state_referenced_locally
   let draft = $state<StudioSettings>(structuredClone(data.settings));
   const key = (s: StudioSettings) => JSON.stringify(normaliseStudio(s));
+  /** The settings without the moment they were published. */
+  const content = (s: StudioSettings) => key({ ...s, updatedAt: undefined });
   const dirty = $derived(key(draft) !== key(saved));
   // svelte-ignore state_referenced_locally
   let past = $state<string[]>([key(data.settings)]);
@@ -62,79 +75,134 @@
     future = future.slice(1);
   }
 
+  // ——— an unpublished draft survives a reload ———————————————————————————————
+
+  // Kept on this computer until it is published or thrown away. On load a
+  // draft from before is offered back, unless it is what is published anyway.
+  const DRAFT_KEY = 'sr-design-studio-draft';
+  interface Kept {
+    draft: StudioSettings;
+    /** When the published settings it was made over were published. */
+    base: string | null;
+    at: string;
+  }
+  let kept = $state<Kept | null>(null);
+  let mounted = $state(false);
+
+  function forget() {
+    try {
+      localStorage.removeItem(DRAFT_KEY);
+    } catch {
+      /* storage refused: nothing kept */
+    }
+  }
+  onMount(() => {
+    try {
+      const raw = localStorage.getItem(DRAFT_KEY);
+      const k = raw ? (JSON.parse(raw) as Kept) : null;
+      if (k?.draft && content(k.draft) !== content(saved)) kept = { draft: normaliseStudio(k.draft), base: k.base ?? null, at: String(k.at ?? '') };
+      else if (raw) forget();
+    } catch {
+      forget();
+    }
+    mounted = true;
+  });
+  // Write the draft down as it changes, once any offer is settled (so the
+  // offer is not overwritten by the published settings the page opens on).
+  $effect(() => {
+    const d = key(draft);
+    const s = key(saved);
+    if (!mounted || kept) return;
+    untrack(() => {
+      if (d === s) return forget();
+      try {
+        localStorage.setItem(DRAFT_KEY, JSON.stringify({ draft: JSON.parse(d), base: saved.updatedAt ?? null, at: new Date().toISOString() }));
+      } catch {
+        /* storage full or refused: the leave warning still stands */
+      }
+    });
+  });
+  function restoreKept() {
+    if (!kept) return;
+    draft = { ...normaliseStudio(kept.draft), updatedAt: saved.updatedAt };
+    kept = null;
+    commit();
+  }
+  function dropKept() {
+    kept = null;
+    forget();
+  }
+
+  // Leaving with changes not published: a link in the site asks first, and
+  // so does the browser on a reload or a closed tab.
+  beforeNavigate(({ cancel, type }) => {
+    if (!dirty || type === 'leave') return;
+    if (!confirm('Your changes are not published. Leave the design studio anyway? They are kept on this computer and offered back when you return.')) cancel();
+  });
+  function onBeforeUnload(e: BeforeUnloadEvent) {
+    if (!dirty) return;
+    e.preventDefault();
+    e.returnValue = '';
+  }
+
   // ——— the spacing controls, in plain words ——————————————————————————————
 
-  interface Control {
-    token: GridToken;
-    label: string;
-    help: string;
-    kind: 'px' | 'pct';
-    min: number;
-    max: number;
-    step: number;
-    fallback: number;
-    defaultLabel?: string;
-    /** Which heading the slider sits under. */
-    group: 'Space' | 'What sections hold' | 'Columns';
-    /** What to outline in the preview: a selector, or found by what the
-     *  grid computes to ('tile': a tile size; 'track': a column width). */
-    outline?: string;
-    probe?: 'tile' | 'track';
-    /** A little drawing of the setting. */
-    picture: 'gap' | 'cards' | 'cardgap' | 'rail' | 'aside' | 'balance' | 'heading' | 'panels';
-  }
-  const CONTROLS: Control[] = [
-    { group: 'Space', token: '--layout-gap', label: 'Space between parts of a page', help: 'The breathing room between a page’s columns and big blocks.', kind: 'px', min: 8, max: 96, step: 2, fallback: 36, defaultLabel: 'Grows with the screen', outline: ".sr-layout [data-region='main'], .sr-layout [data-region='nav'], .sr-layout [data-region='aside'], .sr-grid[data-kind='split'], .sr-grid[data-kind='pairs']", picture: 'gap' },
-    { group: 'Space', token: '--tile-gap', label: 'Space between cards', help: 'The gap between cards, figures and tiles laid out in a grid.', kind: 'px', min: 0, max: 48, step: 1, fallback: 14, outline: ".sr-grid[data-kind='tiles'], .sr-grid[data-kind='cols'], .sr-grid[data-kind='media'], .sr-grid[data-kind='deck'], .grid", picture: 'cardgap' },
-    { group: 'What sections hold', token: '--layout-card-min', label: 'Cards', help: 'Project, post and trip cards, and panels. Smaller cards fit more to a row.', kind: 'px', min: 160, max: 480, step: 10, fallback: 280, probe: 'tile', picture: 'cards' },
-    { group: 'What sections hold', token: '--layout-figure-min', label: 'Figures', help: 'Stat tiles and short facts: a number with a label.', kind: 'px', min: 100, max: 320, step: 5, fallback: 160, probe: 'tile', picture: 'cards' },
-    { group: 'What sections hold', token: '--layout-chip-min', label: 'Small tiles', help: 'Tags, keys and steps.', kind: 'px', min: 60, max: 260, step: 5, fallback: 150, probe: 'tile', picture: 'cards' },
-    { group: 'What sections hold', token: '--layout-picture-min', label: 'Pictures', help: 'Thumbnails in galleries and image grids.', kind: 'px', min: 80, max: 400, step: 4, fallback: 168, probe: 'tile', picture: 'cards' },
-    { group: 'What sections hold', token: '--layout-label', label: 'Labels beside text', help: 'The label column of rows like “Started: Tuesday”, settings and a story’s details.', kind: 'px', min: 80, max: 320, step: 4, fallback: 180, probe: 'track', picture: 'rail' },
-    { group: 'What sections hold', token: '--layout-trio-start', label: 'Three panes: first pane', help: 'The list or details pane where a section has three side by side.', kind: 'px', min: 120, max: 400, step: 4, fallback: 220, probe: 'track', picture: 'rail' },
-    { group: 'What sections hold', token: '--layout-trio-end', label: 'Three panes: last pane', help: 'The side pane where a section has three side by side.', kind: 'px', min: 160, max: 480, step: 4, fallback: 300, probe: 'track', picture: 'aside' },
-    { group: 'Columns', token: '--layout-rail', label: 'Left column width', help: 'The contents or list down the left of pages that have one.', kind: 'px', min: 160, max: 420, step: 4, fallback: 248, outline: ".sr-layout [data-region='nav'], .sr-grid[data-kind='split'][data-ratio='rail'] > :first-child", picture: 'rail' },
-    { group: 'Columns', token: '--layout-aside', label: 'Right column width', help: 'The notes or details down the right of pages that have them.', kind: 'px', min: 200, max: 520, step: 4, fallback: 340, outline: ".sr-layout [data-region='aside'], .sr-grid[data-kind='split'][data-ratio='aside'] > :last-child", picture: 'aside' },
-    { group: 'Columns', token: '--layout-split-lead', label: 'Two-column balance', help: 'How much of the width the first of two columns takes.', kind: 'pct', min: 50, max: 80, step: 1, fallback: 60, outline: ".sr-grid[data-kind='split']:not([data-ratio])", picture: 'balance' },
-    { group: 'Columns', token: '--layout-split-side', label: 'Two columns, narrow first', help: 'The same, where the narrow column comes first.', kind: 'pct', min: 20, max: 50, step: 1, fallback: 40, outline: ".sr-grid[data-kind='split'][data-ratio='side']", picture: 'balance' },
-    { group: 'Columns', token: '--layout-side-head', label: 'Headings beside text', help: 'On settings pages, how wide the column of headings is.', kind: 'pct', min: 15, max: 45, step: 1, fallback: 29, outline: ".sr-layout[data-sections='side'] [data-region='main'] > *", picture: 'heading' },
-    { group: 'Columns', token: '--layout-panel-min', label: 'Dashboard panel size', help: 'On dashboard pages, how narrow a panel may get before panels stack.', kind: 'px', min: 320, max: 800, step: 10, fallback: 520, outline: ".sr-layout[data-layout='dashboard'] [data-region='main'] > *", picture: 'panels' },
-  ];
-  const GROUPS = ['Space', 'What sections hold', 'Columns'] as const;
-  const tokenDef = (name: string) => data.tokens.find((t) => t.name === name) as Token;
+  // Every page, or only the pages that wear the previewed page's layout.
+  let scope = $state<'site' | 'layout'>('site');
 
+  /** The tokens the sliders are changing: sitewide, or one layout's. */
+  function scoped(): Partial<Record<GridToken, string>> | undefined {
+    return layoutMode && scopeLayout ? draft.layoutTokens[scopeLayout] : draft.tokens;
+  }
   function valueOf(c: Control): number | null {
-    const v = draft.tokens[c.token];
-    if (!v) return null;
-    if (c.kind === 'px') {
-      const m = v.match(/^([\d.]+)px$/);
-      return m ? Number(m[1]) : null;
+    return sliderValue(c, scoped()?.[c.name as GridToken]);
+  }
+  /** Where the slider sits when this scope sets nothing. */
+  function fallbackOf(c: Control): number {
+    if (layoutMode && scopeLayout) {
+      const own = layoutByName[scopeLayout]?.tokens?.[c.name];
+      return sliderValue(c, own) ?? sliderValue(c, draft.tokens[c.name as GridToken]) ?? defaultAt(c);
     }
-    const r = tracksToRatio(v);
-    return r ? Math.round((r[0] / (r[0] + r[1])) * 100) : null;
+    return defaultAt(c);
+  }
+  function defaultLabelOf(c: Control): string | undefined {
+    if (!layoutMode || !scopeLayout) return c.defaultLabel;
+    const own = layoutByName[scopeLayout]?.tokens?.[c.name];
+    return own ? undefined : 'Same as every page';
   }
   function setValue(c: Control, v: number | null) {
-    if (v === null) {
-      delete draft.tokens[c.token];
+    const name = c.name as GridToken;
+    if (layoutMode && scopeLayout) {
+      const L = scopeLayout;
+      if (v === null) {
+        if (draft.layoutTokens[L]) {
+          delete draft.layoutTokens[L]![name];
+          if (!Object.keys(draft.layoutTokens[L]!).length) delete draft.layoutTokens[L];
+        }
+        return;
+      }
+      const t = sliderToken(c, v);
+      if (t) draft.layoutTokens[L] = { ...(draft.layoutTokens[L] ?? {}), [name]: t };
       return;
     }
-    if (c.kind === 'px') draft.tokens[c.token] = `${v}px`;
-    else {
-      const tracks = ratioToTracks(v / 10, (100 - v) / 10);
-      if (tracks) draft.tokens[c.token] = tracks;
+    if (v === null) {
+      delete draft.tokens[name];
+      return;
     }
+    const t = sliderToken(c, v);
+    if (t) draft.tokens[name] = t;
   }
-  const fmt = (c: Control) => (v: number) => (c.kind === 'px' ? `${v} px` : `${v} : ${100 - v}`);
+  const fmt = (c: Control) => (v: number) => formatSlider(c, v);
 
   function layoutOf(p: Page): string {
     return draft.pageLayouts[p.route] ?? p.layout ?? (p.route.startsWith('/admin') ? 'column' : 'stream');
   }
   const layoutByName = $derived(Object.fromEntries(data.layouts.map((l) => [l.name, l])));
   function reach(c: Control): Page[] {
-    const t = tokenDef(c.token);
-    return data.pages.filter(
-      (p) => (p.onLayout && layoutByName[layoutOf(p)]?.reads.includes(t.name)) || Object.keys(p.grids).some((k) => kindReads(t.kinds, k)),
+    const all = data.pages.filter(
+      (p) => (p.onLayout && layoutByName[layoutOf(p)]?.reads.includes(c.name)) || Object.keys(p.grids).some((k) => kindReads(c.kinds, k)),
     );
+    return layoutMode && scopeLayout ? all.filter((p) => p.onLayout && layoutOf(p) === scopeLayout) : all;
   }
 
   // ——— preview ——————————————————————————————————————————————————————————————
@@ -164,6 +232,9 @@
     const o = draft.pageLayouts[path];
     return o && o !== saved.pageLayouts[path] ? `${path}?layout=${o}` : path;
   });
+  /** The layout of the page in the preview, if it is on one. */
+  const scopeLayout = $derived(current?.onLayout ? (layoutOf(current) as LayoutName) : null);
+  const layoutMode = $derived(scope === 'layout' && scopeLayout !== null);
 
   let highlight = $state<Control | null>(null);
   let pointing = $state(false);
@@ -176,6 +247,30 @@
       return null;
     }
   }
+
+  // The preview's own theme, kept the first time Dark or Light overrides it,
+  // so "As designed" can put it back. A page is dark by the site's night
+  // theme, or by the reading or jkai night themes (all on <html>). A new
+  // page in the frame is a new document, so it starts with nothing kept.
+  const THEME_ATTRS = ['data-sr-theme', 'data-reading-theme', 'data-jkai-theme'] as const;
+  const ownTheme = new WeakMap<Document, Record<string, string | null>>();
+  function applyGround(d: Document) {
+    const html = d.documentElement;
+    if (ground === 'page') {
+      const own = ownTheme.get(d);
+      if (!own) return;
+      for (const [a, v] of Object.entries(own)) {
+        if (v === null) html.removeAttribute(a);
+        else html.setAttribute(a, v);
+      }
+      ownTheme.delete(d);
+      return;
+    }
+    if (!ownTheme.has(d)) ownTheme.set(d, Object.fromEntries(THEME_ATTRS.map((a) => [a, html.getAttribute(a)])));
+    if (ground === 'night') html.setAttribute('data-sr-theme', 'dark');
+    else for (const a of THEME_ATTRS) html.removeAttribute(a);
+  }
+
   /** Draw the draft (and any outline) into the preview. */
   function paint() {
     const d = doc();
@@ -192,12 +287,18 @@
     const ring = 'outline: 3px dashed var(--accent) !important; outline-offset: 2px !important;';
     const outline = `[data-studio-hl] { ${ring} }`;
     // A probe: nudge the token by half a pixel and find what computes to it.
-    const probe = highlight?.probe ? `:root:root { ${highlight.token}: ${(valueOf(highlight) ?? highlight.fallback) + 0.5}px !important; }` : '';
+    let probe = '';
+    if (highlight?.probe) {
+      const v = `${(valueOf(highlight) ?? fallbackOf(highlight)) + 0.5}px`;
+      probe =
+        layoutMode && scopeLayout
+          ? `.sr-layout[data-layout='${scopeLayout}'] { ${layoutScopeDecls(scopeLayout, { [highlight.name]: v }).map((x) => `${x} !important`).join('; ')}; }`
+          : `:root:root { ${highlight.name}: ${v} !important; }`;
+    }
     const pick = pointing ? `.sr-grid:hover, .grid:hover, [data-region]:hover { outline: 3px solid var(--accent) !important; outline-offset: 2px !important; cursor: crosshair !important; }` : '';
     el.textContent = [studioCss(s, path), layoutTokensCss(s), probe, outline, pick].join('\n');
     mark(d);
-    if (ground === 'night') d.documentElement.setAttribute('data-sr-theme', 'dark');
-    else if (ground === 'day') d.documentElement.removeAttribute('data-sr-theme');
+    applyGround(d);
   }
   /** Tag the grids a probe found, so the outline rule can draw them. */
   function mark(d: Document) {
@@ -213,7 +314,7 @@
       reveal(d);
       return;
     }
-    const target = `${(valueOf(c) ?? c.fallback) + 0.5}px`;
+    const target = `${(valueOf(c) ?? fallbackOf(c)) + 0.5}px`;
     const win = d.defaultView;
     if (!win) return;
     for (const e of d.querySelectorAll<HTMLElement>('body *')) {
@@ -225,7 +326,7 @@
       }
       const own = cs.getPropertyValue('--layout-tile-min').trim();
       const tiles = e.matches(".sr-grid[data-kind='tiles'], .grid") || own !== win.getComputedStyle(e.parentElement ?? e).getPropertyValue('--layout-tile-min').trim();
-      if ((own === target && tiles) || (c.token === '--layout-picture-min' && e.matches(".sr-grid[data-kind='media']"))) e.setAttribute('data-studio-hl', '');
+      if ((own === target && tiles) || (c.name === '--layout-picture-min' && e.matches(".sr-grid[data-kind='media']"))) e.setAttribute('data-studio-hl', '');
     }
     reveal(d);
   }
@@ -325,7 +426,8 @@
   let showing = $state<{ title: string; pages: Page[] } | null>(null);
   const changes = $derived.by(() => {
     const s = normaliseStudio(draft);
-    const n = Object.keys(s.tokens).length + Object.keys(s.pageLayouts).length + (s.accent.day ? 1 : 0) + (s.accent.night ? 1 : 0) + s.pageAccents.length;
+    const inLayouts = Object.values(s.layoutTokens).reduce((a, t) => a + Object.keys(t ?? {}).length, 0);
+    const n = Object.keys(s.tokens).length + inLayouts + Object.keys(s.pageLayouts).length + (s.accent.day ? 1 : 0) + (s.accent.night ? 1 : 0) + s.pageAccents.length;
     return n;
   });
   const when = (iso?: string) =>
@@ -336,13 +438,56 @@
     const parts: string[] = [];
     const t = Object.keys(s.tokens).length;
     if (t) parts.push(`${t} spacing setting${t > 1 ? 's' : ''}`);
+    const lt = Object.keys(s.layoutTokens).length;
+    if (lt) parts.push(`spacing for ${lt} layout${lt > 1 ? 's' : ''}`);
     if (s.accent.day || s.accent.night) parts.push('highlight colours');
     if (s.pageAccents.length) parts.push(`colours for ${s.pageAccents.length} part${s.pageAccents.length > 1 ? 's' : ''} of the site`);
     const l = Object.keys(s.pageLayouts).length;
     if (l) parts.push(`${l} page layout${l > 1 ? 's' : ''}`);
     return parts.length ? parts.join(', ') : 'the original design';
   }
+
+  // ——— make permanent ————————————————————————————————————————————————————————
+
+  // What is published, as edits to the code ($lib/design/studio). The script
+  // scripts/studio-make-permanent.mjs applies the file this downloads.
+  const permanent = $derived(permanentExport(saved));
+  const permanentJson = $derived(JSON.stringify(permanent, null, 2));
+  /** One line per change, leaving out the shades an accent brings with it. */
+  const permanentLines = $derived(
+    permanent.edits
+      .filter((e) => e.kind !== 'json-token' || e.path[1] === 'accent' || e.path[0] === 'space')
+      .filter((e) => e.kind !== 'css-token' || e.selector === ':root')
+      .map((e) => ({ say: sayEdit(e), code: e.repo === 'SR-Main' ? 'This site’s code' : 'The shared design tokens' })),
+  );
+  function sayEdit(e: PermanentEdit): string {
+    if (e.kind === 'page-layout') {
+      const name = data.pages.find((p) => p.route === e.route)?.name ?? e.route;
+      return `${name}: ${e.from ? LAYOUT_LABELS[e.from] : 'its usual layout'} becomes ${LAYOUT_LABELS[e.to]}`;
+    }
+    if (e.kind === 'json-token' && e.path[1] === 'accent') return `${e.say}, with the shades that go with it`;
+    return e.say;
+  }
+  async function copyPermanent() {
+    try {
+      await navigator.clipboard.writeText(permanentJson);
+      message = 'Copied.';
+    } catch {
+      message = 'Could not copy: use Download instead.';
+    }
+  }
+  function downloadPermanent() {
+    const blob = new Blob([permanentJson + '\n'], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `design-studio-${(saved.updatedAt ?? new Date().toISOString()).slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
 </script>
+
+<svelte:window onbeforeunload={onBeforeUnload} />
 
 <svelte:head><title>Design studio — Admin</title></svelte:head>
 
@@ -360,6 +505,7 @@
             draft = structuredClone(result.data.saved as StudioSettings);
             past = [key(draft)];
             future = [];
+            forget();
             message = 'Published. Every page now looks like the preview.';
             await invalidateAll();
           } else message = result.type === 'failure' ? String(result.data?.error ?? 'Not published.') : 'Not published.';
@@ -379,7 +525,7 @@
         <button type="button" class="ghost" onclick={redo} disabled={!future.length} title="Redo">
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m13 5 4 4-4 4M16.5 9H8a5 5 0 0 0 0 10h2" /></svg>Redo
         </button>
-        <button type="button" class="ghost" disabled={!dirty} onclick={() => { draft = structuredClone(saved); commit(); }}>Throw away changes</button>
+        <button type="button" class="ghost" disabled={!dirty} onclick={() => { draft = $state.snapshot(saved); commit(); }}>Throw away changes</button>
         <button type="submit" class="publish" disabled={!dirty}>Publish to the site</button>
       </div>
     </form>
@@ -394,26 +540,51 @@
         {/each}
       </div>
 
+      {#if kept}
+        <div class="kept" role="status">
+          <p>
+            You have changes from {when(kept.at)} that were never published.
+            {#if kept.base !== (saved.updatedAt ?? null)}The site has been published since you made them.{/if}
+          </p>
+          <div class="kept-actions">
+            <button type="button" class="link" onclick={restoreKept}>Bring them back</button>
+            <button type="button" class="link" onclick={dropKept}>Throw them away</button>
+          </div>
+        </div>
+      {/if}
+
       {#if tab === 'spacing'}
         <p class="intro">Drag a slider and watch the page on the right. Hover a slider to see the parts it changes outlined.</p>
-        {#each GROUPS as g (g)}
+        {#if scopeLayout}
+          <div class="scope">
+            <div class="seg" role="group" aria-label="Which pages the sliders change">
+              <button type="button" class:on={!layoutMode} aria-pressed={!layoutMode} onclick={() => (scope = 'site')}>Every page</button>
+              <button type="button" class:on={layoutMode} aria-pressed={layoutMode} onclick={() => (scope = 'layout')}>Only {LAYOUT_LABELS[scopeLayout]} pages</button>
+            </div>
+            {#if layoutMode}
+              <p class="help">These sliders now change only the pages laid out as <strong>{LAYOUT_LABELS[scopeLayout]}</strong>, like the one in the preview. Anything left alone follows every page.</p>
+            {/if}
+          </div>
+        {/if}
+        {#each TOKEN_GROUPS as g (g)}
           <h3 class="group">{g}</h3>
           {#if g === 'What sections hold'}<p class="intro">Each kind of section has its own size. Every grid of that kind on the site follows it.</p>{/if}
-        {#each CONTROLS.filter((x) => x.group === g) as c (c.token)}
+        {#each CONTROLS.filter((x) => x.group === g) as c (c.name)}
           {@const pages = reach(c)}
-          <div id="ctl-{c.token}">
+          <div id="ctl-{c.name}">
             <StudioSlider
               label={c.label}
               help={c.help}
               value={valueOf(c)}
-              fallback={c.fallback}
+              fallback={fallbackOf(c)}
               min={c.min}
               max={c.max}
               step={c.step}
               format={fmt(c)}
-              defaultLabel={c.defaultLabel}
+              defaultLabel={defaultLabelOf(c)}
+              resetLabel={layoutMode ? 'Same as every page' : undefined}
               reach={pages.length}
-              flash={flashToken === c.token}
+              flash={flashToken === c.name}
               onchange={(v) => setValue(c, v)}
               oncommit={commit}
               onhighlight={(on) => (highlight = on ? c : null)}
@@ -510,6 +681,31 @@
           {/each}
         </ul>
         <button type="button" class="btn" onclick={() => { draft = normaliseStudio({}); commit(); }}>Start again from the original design</button>
+
+        <section class="colour permanent">
+          <h3>Make it permanent</h3>
+          <p class="help">
+            What you publish here is laid over the site’s code, which still holds the original design. To make the published
+            design the code’s own, so there is one design and not two:
+          </p>
+          {#if permanentLines.length || permanent.stays.length}
+            <ol class="steps">
+              <li>Download this file and hand it to a coding session. It runs <code>scripts/studio-make-permanent.mjs</code> on the file in a copy of the code and opens a pull request.</li>
+              <li>Once that release is live, come back here, choose <strong>Start again from the original design</strong> and publish. The site looks the same; the values now come from the code.</li>
+            </ol>
+            {#if dirty}<p class="m">This is what is on the site now, not the changes you have not published.</p>{/if}
+            <ul class="list perm">
+              {#each permanentLines as l, i (i)}<li><span>{l.say}</span><span class="m">{l.code}</span></li>{/each}
+              {#each permanent.stays as line, i (i)}<li><span>{line}</span></li>{/each}
+            </ul>
+            <div class="perm-actions">
+              <button type="button" class="btn" onclick={downloadPermanent}>Download</button>
+              <button type="button" class="btn" onclick={copyPermanent}>Copy</button>
+            </div>
+          {:else}
+            <p class="m">Nothing to make permanent: the site is on the original design.</p>
+          {/if}
+        </section>
       {/if}
     </aside>
 
@@ -845,6 +1041,65 @@
   }
   .history ~ .btn {
     margin: 14px 16px 16px;
+  }
+  .help {
+    margin: 4px 0 8px;
+    font-size: var(--fs-label);
+    line-height: 1.5;
+    color: var(--text-muted);
+  }
+  .kept {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--line-strong);
+    background: var(--accent-tint-08);
+    font-size: var(--fs-label);
+    line-height: 1.5;
+  }
+  .kept p {
+    margin: 0 0 8px;
+  }
+  .kept-actions,
+  .perm-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+  }
+  .scope {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--line-hair);
+  }
+  .scope .help {
+    margin: 10px 0 0;
+  }
+  .permanent {
+    border-top: 1px solid var(--line-strong);
+  }
+  .steps {
+    margin: 0 0 10px;
+    padding-left: 20px;
+    font-size: var(--fs-label);
+    line-height: 1.5;
+  }
+  .steps li + li {
+    margin-top: 6px;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: var(--fs-label-xs);
+    overflow-wrap: anywhere;
+  }
+  .list.perm li {
+    display: grid;
+    gap: 2px;
+    justify-content: stretch;
+    border-bottom: 1px solid var(--line-hair);
+    overflow-wrap: anywhere;
+  }
+  .list.perm .m {
+    margin: 0;
+  }
+  .perm-actions {
+    margin-top: 12px;
   }
 
   /* ——— the preview ——— */
