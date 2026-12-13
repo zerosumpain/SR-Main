@@ -29,7 +29,7 @@
   const SOURCES = ['daydream', 'my questions', 'its own faults'];
 </script>
 
-<div class="story">
+<div class="story sr-grid" data-kind="split" data-ratio="even">
   <div class="stage" data-part={beat.part}>
     <div class="stage-in">
       <div class="dots" aria-hidden="true">
@@ -159,7 +159,7 @@
 </div>
 
 <style>
-  .story { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: clamp(24px, 5vw, 80px); align-items: start; }
+  .story { display: grid; gap: clamp(24px, 5vw, 80px); align-items: start; }
   .stage { position: sticky; top: calc(var(--topH, 0px) + 24px); }
   .stage-in { position: relative; border: 1px solid var(--rule); background: var(--lift); padding: clamp(14px, 2vw, 26px); }
   .dots { display: flex; gap: 6px; margin-bottom: 10px; }

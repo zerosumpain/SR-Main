@@ -89,7 +89,7 @@
 </Band>
 
 <Band surface="ink" part="build" label="Asking for a build in chat">
-  <div class="split top">
+  <div class="split top sr-grid" data-kind="split" data-ratio="even">
     <header>
       <Masthead kicker="In conversation" lines={['Ask for it', 'in *chat*']} strap={t(K.line)} size="md" />
       <p class="aside">{t(K.card)}</p>
@@ -122,7 +122,7 @@
 </Band>
 
 <Band surface="paper" part="build" label="How a commissioned build reports back">
-  <div class="split top">
+  <div class="split top sr-grid" data-kind="split" data-ratio="even">
     <Masthead kicker="Back in the thread" lines={['It tells me', 'how it’s *going*']} strap={t(K.back)} size="md" />
     <div>
       <div class="stats two">
@@ -156,7 +156,7 @@
   .r-key { margin: 14px 0 30px; font-size: var(--fs-body-sm); color: var(--fg-2); }
   .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 18px 24px; }
   .stats.two { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 22px; }
-  .split { display: grid; grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr); gap: clamp(24px, 4vw, 64px); }
+  .split { display: grid; gap: clamp(24px, 4vw, 64px); }
   .split.top { align-items: start; }
   .aside { margin: 18px 0 0; font-size: var(--fs-body); line-height: 1.6; color: var(--fg-2); }
   .chipset { display: flex; flex-wrap: wrap; gap: 8px; }

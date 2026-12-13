@@ -675,7 +675,7 @@
     </div>
   {/if}
 
-  <div class="workspace">
+  <div class="workspace sr-grid" data-kind="split" data-ratio="rail">
     <aside class="library" aria-label="Notebook library">
       <div class="library-head">
         <div>
@@ -1032,7 +1032,7 @@
     max-width: 1500px;
     margin: 0 auto;
     display: grid;
-    grid-template-columns: minmax(320px, 0.42fr) minmax(0, 1fr);
+    --split-aside: minmax(320px, 0.42fr); gap: 0;
     min-height: 520px;
     border-left: 1px solid var(--line-hair);
     border-right: 1px solid var(--line-hair);

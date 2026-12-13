@@ -35,7 +35,7 @@
 <LeafHead part="app" title="Permissions" line={C.privacy.line.eng} lineEli5={C.privacy.line.plain} />
 {/snippet}
 <Band surface="deep" part="app" label="Try the prompts">
-  <div class="try">
+  <div class="try sr-grid" data-kind="split" data-ratio="even">
     <div class="t-words">
       <span class="er-kicker">Asked of me · try it</span>
       <h2 class="er-display t-title">Every time<br />it has to <span class="hl">ask</span></h2>
@@ -89,7 +89,7 @@
 </Layout>
 
 <style>
-  .try { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: clamp(28px, 5vw, 80px); align-items: center; }
+  .try { display: grid; gap: clamp(28px, 5vw, 80px); align-items: center; }
   .t-title { font-size: clamp(34px, 4.6vw, 68px); margin-bottom: 22px; }
   .t-title .hl, .g-title .hl { color: var(--tone-text); }
   .t-count { margin: 22px 0 0; font-size: var(--fs-body-sm); color: var(--fg-2); }

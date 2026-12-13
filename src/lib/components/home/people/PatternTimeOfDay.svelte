@@ -127,7 +127,7 @@
   <li class="td-scale">Share of each hour at {kind.label.toLowerCase()} · <b>{hrs(hoursAt(kind.slots))}</b> in all{people.length > 1 ? ' between them' : ''}</li>
 </ul>
 
-<div class="td-grid" class:big bind:clientWidth={w}>
+<div class="td-grid sr-grid" data-kind="tiles" class:big bind:clientWidth={w}>
   {#each series as s (s.p.subject)}
     <figure class="td-panel">
       <figcaption>
@@ -268,11 +268,11 @@
   }
   .td-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    --layout-tile-min: 260px;
     gap: 14px 18px;
   }
   .td-grid.big {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr); --layout-tile-min: 100%;
   }
   .td-panel {
     margin: 0;

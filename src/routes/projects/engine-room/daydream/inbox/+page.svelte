@@ -63,7 +63,7 @@
 </LeafHead>
 {/snippet}
 <Band surface="ink" part="daydream" label="The double-check">
-  <div class="split">
+  <div class="split sr-grid" data-kind="split" data-ratio="side">
     <header>
       <span class="er-kicker">The double-check</span>
       <h2 class="er-display sec-title" {@attach reveal({ y: 30 })}>Asking it to<br />argue with itself</h2>
@@ -141,7 +141,7 @@
 </Band>
 
 <Band surface="ink" part="daydream" label="Solutions">
-  <div class="split top">
+  <div class="split top sr-grid" data-kind="split" data-ratio="side">
     <header>
       <span class="er-kicker">Solutions</span>
       <h2 class="er-display sec-title" {@attach reveal({ y: 30 })}>One press,<br />and the site<br />does it</h2>
@@ -165,7 +165,7 @@
 </Band>
 
 <Band surface="paper" part="daydream" label="Why?">
-  <div class="split">
+  <div class="split sr-grid" data-kind="split" data-ratio="side">
     <header>
       <span class="er-kicker">Why?</span>
       <h2 class="er-display sec-title" {@attach reveal({ y: 30 })}>Three kinds<br />of no</h2>
@@ -184,7 +184,7 @@
 </Band>
 
 <Band surface="ink" part="daydream" label="What the double-check can conclude">
-  <div class="split">
+  <div class="split sr-grid" data-kind="split" data-ratio="side">
     <header>
       <span class="er-kicker">Arguing back</span>
       <h2 class="er-display sec-title" {@attach reveal({ y: 30 })}>Three honest<br />answers</h2>
@@ -201,7 +201,7 @@
 </Band>
 
 <Band surface="paper" part="daydream" label="Found again">
-  <div class="split top">
+  <div class="split top sr-grid" data-kind="split" data-ratio="side">
     <header>
       <span class="er-kicker">Found again</span>
       <h2 class="er-display sec-title" {@attach reveal({ y: 30 })}>Said once,<br />then only<br />what changed</h2>
@@ -219,7 +219,7 @@
 </Band>
 
 <Band surface="ink" part="daydream" label="Past its date">
-  <div class="split top">
+  <div class="split top sr-grid" data-kind="split" data-ratio="side">
     <header>
       <span class="er-kicker">Past its date</span>
       <h2 class="er-display sec-title" {@attach reveal({ y: 30 })}>Old news<br />files itself</h2>
@@ -249,7 +249,7 @@
 </Layout>
 
 <style>
-  .split { display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); gap: clamp(28px, 5vw, 80px); align-items: center; }
+  .split { display: grid; gap: clamp(28px, 5vw, 80px); align-items: center; }
   .split .sec-title, .head .sec-title { font-size: clamp(32px, 4.2vw, 62px); margin-bottom: 20px; }
   .head { margin-bottom: clamp(24px, 3vw, 40px); }
   @media (max-width: 900px) { .split { grid-template-columns: minmax(0, 1fr); } }

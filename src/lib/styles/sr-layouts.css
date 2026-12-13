@@ -425,16 +425,28 @@
 .sr-grid[data-kind='cols'] {
   grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr));
 }
-/* split: two unequal columns — data-ratio lead (3:2), side (2:3) or even. */
-.sr-grid[data-kind='split'] {
+/* split: two columns — data-ratio lead (3:2, the default), side (2:3) or
+   even. Held at the specificity of one class (:where) so a component's own
+   breakpoint rule (grid-template-columns: minmax(0, 1fr)) stacks it earlier
+   than the phone width without a tie. */
+.sr-grid:where([data-kind='split']) {
   grid-template-columns: var(--layout-split-lead);
   gap: var(--layout-gap);
 }
-.sr-grid[data-kind='split'][data-ratio='side'] {
+.sr-grid:where([data-kind='split'][data-ratio='side']) {
   grid-template-columns: var(--layout-split-side);
 }
-.sr-grid[data-kind='split'][data-ratio='even'] {
+.sr-grid:where([data-kind='split'][data-ratio='even']) {
   grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+/* aside / rail: a flexible column beside a fixed one (an inspector, a
+   filter pane, a key). The fixed column is --split-aside wide: aside puts it
+   second (default --layout-aside), rail first (default --layout-rail). */
+.sr-grid:where([data-kind='split'][data-ratio='aside']) {
+  grid-template-columns: minmax(0, 1fr) var(--split-aside, var(--layout-aside));
+}
+.sr-grid:where([data-kind='split'][data-ratio='rail']) {
+  grid-template-columns: var(--split-aside, var(--layout-rail)) minmax(0, 1fr);
 }
 /* media: square cropped thumbnails (a gallery's items). Put an <img> or a
    figure in each cell. */
@@ -470,7 +482,8 @@
   border-bottom: 1px solid var(--line-strong);
 }
 @media (max-width: 760px) {
-  .sr-grid:is([data-kind='split'], [data-kind='pairs']) {
+  .sr-grid:where([data-kind='split']),
+  .sr-grid[data-kind='pairs'] {
     grid-template-columns: minmax(0, 1fr);
   }
   /* cols: one column on a phone, unless the grid says otherwise

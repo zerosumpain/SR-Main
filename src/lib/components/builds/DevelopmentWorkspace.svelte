@@ -403,7 +403,7 @@
               {:else}
                 <p class="wk-stamp wk-none">Not assessed yet. Record your test result, or use Review and continue below.</p>
               {/if}
-              <div class="wk-criterion-controls">
+              <div class="wk-criterion-controls sr-grid" data-kind="split" data-ratio="rail">
                 <label class="wk-field wk-narrow"><span class="wk-label">Verdict</span><select aria-label="Verdict for {criterion.text}" bind:value={verdicts[criterion.id]}><option value="unverified">Not exercised</option><option value="passed">Passed</option><option value="failed">Failed</option><option value="blocked">Blocked</option></select></label>
                 <label class="wk-field"><span class="wk-label">Evidence</span><textarea aria-label="Evidence for {criterion.text}" bind:value={evidence[criterion.id]} rows="2" placeholder="What was tested, observed or blocked"></textarea></label>
               </div>
@@ -791,7 +791,7 @@
     text-transform: uppercase;
     margin: 0 0 12px;
   }
-  .wk-criterion-controls { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 0 22px; align-items: start; }
+  .wk-criterion-controls { display: grid; --split-aside: 280px; gap: 0 22px; align-items: start; }
   .wk-criterion .wk-actions { margin-bottom: 0; }
   .wk-lesson { font-size: var(--fs-nav); line-height: 1.5; margin: 0 0 12px; }
   .wk-lesson .wk-stamp { display: block; margin-top: 5px; }

@@ -41,7 +41,7 @@
 {/snippet}
 
 <SnPage id="bd" page={PAGES.build} spot="desk" {fair}>
-  <div class="bd">
+  <div class="bd sr-grid" data-kind="split">
     <div class="bd-l">
       <div class="bd-hl" use:scenery use:snap>
         <SnFigure f={fig(b.releases, 0, 'no count')} unit={plural(b.releases, 'release', 'releases')} seed={41} />
@@ -101,7 +101,7 @@
 <style>
   .bd {
     display: grid;
-    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: 0;
     column-gap: clamp(24px, 3vw, 48px);
     align-items: start;
     margin-top: 64px;

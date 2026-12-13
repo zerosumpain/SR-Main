@@ -67,6 +67,10 @@ override it per page.
 
 Use `.sr-grid[data-kind]` instead of a page-local `grid-template-columns`:
 
+- `split`: two columns. `data-ratio` lead (3:2, the default), side (2:3), even, or a fixed
+  column: `aside` (fixed second) and `rail` (fixed first), `--split-aside` wide. A component's
+  own breakpoint rule can stack it earlier than the phone width (the split rules sit at one
+  class of specificity). Uneven ratios snap to the nearest of these.
 - `tiles`: as many equal cards as fit, at least `--layout-tile-min` wide. Add `data-fit`
   to stretch the cards when there are fewer than fit (auto-fit).
 - `cols`: a fixed count, set with `--cols`. One column on a phone (760px and under) unless
@@ -115,13 +119,16 @@ Asking for a change: "Give /home/devices the ledger layout" means one line in
 the system. Besides colour, radius, font, shadow and ch caps, it now counts **`grid`**: a
 page-local `grid-template-columns` that arranges the page. A single column, `subgrid`, token
 values, and a component's own anatomy (a content-sized track such as `1fr auto`, or a data
-grid of 7+ columns such as a calendar) don't count. A `ch` cap paired with
+grid of 7+ columns such as a calendar, or a gutter: a fixed track of 140px or less beside
+flexible ones, like a time, icon or label column in a row) don't count. A wider fixed track
+is a sidebar and still counts. Tracks sized only by tokens, and 7+ tracks in all, don't count. A `ch` cap paired with
 `text-overflow: ellipsis` is a truncation width and doesn't count as measure. Each category
 only ever goes down.
 
 Converting a grid: put `sr-grid` and a `data-kind` on the element, swap the rule's
 `grid-template-columns` for the token (`--cols: 3` / `--layout-tile-min: 240px`), keep the
-rule's own gap (state `gap: 0` if it had none, since `.sr-grid` brings one), and turn
+rule's own gap (state `gap: 0` if it had none, since `.sr-grid` brings one, even to a flex
+element: only convert a class whose base rule is already a grid), and turn
 breakpoint shapes into token overrides. A breakpoint's one-column override should set
 `--cols: 1` too: it ties with `.sr-grid` on specificity.
 

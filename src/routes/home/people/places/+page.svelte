@@ -134,7 +134,7 @@
     {#if form && 'note' in form && form.note}<p class="message" role="status">{form.note}</p>{/if}
     {#if form && 'removed' in form}<p class="message" role="status">Place removed from your active places.</p>{/if}
     {#if form && 'error' in form}<p class="error" role="alert">{form.error}</p>{/if}
-    <div class="workspace">
+    <div class="workspace sr-grid" data-kind="split" data-ratio="rail">
       <div class="pane" bind:this={paneEl}>
         {#if selected && draft}
           <section class="editor-panel" bind:this={panelEl} tabindex="-1" aria-label={`Edit ${name(selected)}`}>
@@ -209,7 +209,7 @@
   /* The workspace: the list (or one place's editor) beside a map that never
      leaves the screen. Desktop fits it to the viewport and scrolls the pane,
      not the page; a phone pins the map under the site bar instead. */
-  .workspace { display: grid; grid-template-columns: minmax(340px, 440px) minmax(0, 1fr); border: 1px solid var(--line-strong); border-top: 2px solid var(--text-primary);
+  .workspace { display: grid; --split-aside: minmax(340px, 440px); gap: 0; border: 1px solid var(--line-strong); border-top: 2px solid var(--text-primary);
     height: max(560px, calc(100dvh - var(--site-nav-height, 64px) - 32px)); scroll-margin-top: calc(var(--site-nav-height, 64px) + 16px); }
   .pane { overflow-y: auto; overscroll-behavior: contain; min-width: 0; border-right: 1px solid var(--line-strong); background: var(--surface-card); }
   .map-pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; }

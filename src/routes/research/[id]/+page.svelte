@@ -463,7 +463,7 @@
         <!-- The answer and the two things you do with it, side by side. Asking jkai
              and exporting are the actions a reader reaches for while still looking at
              the summary, so they sit next to it rather than at the foot of the page. -->
-        <div class="main-grid">
+        <div class="main-grid sr-grid" data-kind="split" data-ratio="aside">
           <div class="col-answer">
             <section class="answer">
               {#if summary}
@@ -620,7 +620,7 @@
 
   /* Answer left, actions right. The rail collapses under the answer before the
      answer gets too narrow to read. */
-  .main-grid { display: grid; grid-template-columns: minmax(0, 1fr) 310px; gap: 32px; align-items: start; }
+  .main-grid { display: grid; --split-aside: 310px; gap: 32px; align-items: start; }
   .col-answer { min-width: 0; }
   .col-rail { position: sticky; top: 72px; min-width: 0; }
   .answer { padding: 0 24px 0 0; border-right: 1px solid var(--line-hair); }

@@ -97,7 +97,7 @@
           <div class="hs-role">{h.role}</div>
 
           {#if h.vitals}
-            <div class="hs-metrics">
+            <div class="hs-metrics sr-grid" data-kind="cols">
               <div class="hs-metric">
                 <span class="hs-m-label">load</span>
                 <span class="hs-m-value">{h.vitals.load[1]?.toFixed(2) ?? '—'}</span>
@@ -221,7 +221,8 @@
 
   .hs-metrics {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    --cols: 4;
+    --cols-phone: 4;
     gap: 0.5rem;
     padding-top: 0.15rem;
   }
@@ -276,9 +277,9 @@
     color: var(--warn);
   }
 
-  .compact .hs-metrics { grid-template-columns: repeat(2, 1fr); }
+  .compact .hs-metrics { --cols: 2; --cols-phone: 2; }
 
   @media (max-width: 560px) {
-    .hs-metrics { grid-template-columns: repeat(2, 1fr); }
+    .hs-metrics { --cols: 2; --cols-phone: 2; }
   }
 </style>

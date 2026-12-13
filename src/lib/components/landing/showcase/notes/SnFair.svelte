@@ -12,7 +12,7 @@
 
 <dl class="fc" aria-label={label}>
   {#each rows as r, i (i)}
-    <div class="fc-r"><dt>{r.k}</dt><dd>{r.v}</dd></div>
+    <div class="fc-r sr-grid" data-kind="split" data-ratio="even"><dt>{r.k}</dt><dd>{r.v}</dd></div>
   {/each}
 </dl>
 
@@ -24,7 +24,7 @@
   }
   .fc-r {
     display: grid;
-    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    gap: 0;
     column-gap: 24px;
   }
   dt {

@@ -32,7 +32,7 @@
           {#if marked.has(d.date)}<span class="dc-load would">would change</span>{:else if loadOf(d.date) !== 'normal'}<span class="dc-load">{loadOf(d.date)} day</span>{/if}
         </span>
         {#each DAY_STAGES as st (st)}
-          <span class="dc-stage" data-stage={st}>
+          <span class="dc-stage sr-grid" data-kind="split" data-ratio="rail" data-stage={st}>
             <span class="dcs-label"><span class="dcs-dot" aria-hidden="true"></span>{DAY_STAGE_LABEL[st]}</span>
             <span class="dcs-what" class:free={!brief[st].length}>{brief[st].join(' · ') || 'free'}</span>
           </span>
@@ -119,7 +119,7 @@
   .dc-stage {
     --pencil: var(--accent-ink);
     display: grid;
-    grid-template-columns: 9.6rem minmax(0, 1fr);
+    --split-aside: 9.6rem;
     gap: 8px;
     font-size: var(--fs-label);
     line-height: 24px;

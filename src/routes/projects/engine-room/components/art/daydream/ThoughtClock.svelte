@@ -62,7 +62,7 @@
   }
 </script>
 
-<div class="tc">
+<div class="tc sr-grid" data-kind="split" data-ratio="even">
   <svg viewBox="0 0 520 520" {@attach watch} role="img"
     aria-label="A twenty-four hour clock. It thinks from {activeHours.start}:00 to {activeHours.end}:00, once every {cadence} minutes. The next question is {cur ? `${channelLabel.get(cur.channel)} towards ${outcomeLabel.get(cur.outcome)} at ${time(cur.at)}` : 'unknown'}.">
     <circle class="face" cx={CX} cy={CY} r={R + 34} />
@@ -114,7 +114,7 @@
 </div>
 
 <style>
-  .tc { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.85fr); gap: clamp(24px, 4vw, 64px); align-items: center; }
+  .tc { display: grid; gap: clamp(24px, 4vw, 64px); align-items: center; }
   svg { display: block; width: 100%; max-width: 560px; height: auto; margin: 0 auto; overflow: visible; }
   .face { fill: var(--lift); stroke: var(--fg); stroke-width: 3; }
   .wake { fill: none; stroke: var(--tone); stroke-width: 40; opacity: 0.28; }

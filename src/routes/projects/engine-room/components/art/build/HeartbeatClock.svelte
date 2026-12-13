@@ -38,7 +38,7 @@
   }
 </script>
 
-<div class="hb">
+<div class="hb sr-grid" data-kind="split" data-ratio="even">
   <svg viewBox="0 0 400 400" role="img" aria-label="A twenty-four hour dial with one ring per scheduled activity" {@attach shown()}>
     <circle class="face" cx={C} cy={C} r={R0 + acts.length * STEP + 14} />
     {#each [0, 6, 12, 18] as h}
@@ -73,7 +73,7 @@
 </div>
 
 <style>
-  .hb { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: clamp(20px, 4vw, 56px); align-items: center; }
+  .hb { display: grid; gap: clamp(20px, 4vw, 56px); align-items: center; }
   svg { width: 100%; max-width: 440px; height: auto; display: block; margin: 0 auto; }
   .face { fill: var(--wash); stroke: var(--rule); }
   .hr { stroke: var(--rule); stroke-width: 1; }

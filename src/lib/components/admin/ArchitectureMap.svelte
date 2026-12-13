@@ -167,7 +167,7 @@
   });
 </script>
 
-<div class="arch" class:expanded bind:this={panelEl}>
+<div class="arch sr-grid" data-kind="split" data-ratio="aside" class:expanded bind:this={panelEl}>
   <div class="map-col">
     <div class="toolbar">
       <div class="zoom-ctl">
@@ -267,7 +267,7 @@
 <style>
   .arch {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 232px;
+    --split-aside: 232px;
     gap: 18px;
     align-items: start;
   }

@@ -67,7 +67,7 @@
 
 <!-- 2 · pairing -->
 <Band surface="ink" part="app" label="Pairing a phone">
-  <div class="pair">
+  <div class="pair sr-grid" data-kind="split" data-ratio="side">
     <div class="p-words">
       <span class="er-kicker">Getting in · step by step</span>
       <h2 class="er-display p-title">Pairing<br />a phone</h2>
@@ -90,7 +90,7 @@
 
 <!-- 3 · coming back -->
 <Band surface="paper" part="app" label="Notifications">
-  <div class="push">
+  <div class="push sr-grid" data-kind="split" data-ratio="side">
     <div class="phone-wrap" {@attach shown()}>
       <svg viewBox="0 0 300 520" class="lock" role="img" aria-label={privateMode ? 'A private notification that only says there is something to see.' : 'A notification showing its detail.'}>
         <defs><linearGradient id="api-wall" x1="0" y1="0" x2="0.3" y2="1"><stop offset="0" stop-color="#3a2410" /><stop offset="1" stop-color="#96613a" /></linearGradient></defs>
@@ -133,7 +133,7 @@
     <h2 class="er-display p-title"><span class="hl"><Counter value={native.length} /></span> doorways,<br />{areas.length} areas</h2>
     <p class="er-lede">Each bar is one area of the site the phone can reach, drawn as long as the number of endpoints in it. Pick one to see every endpoint, who may use it and what it’s for.</p>
   </header>
-  <div class="map">
+  <div class="map sr-grid" data-kind="split" data-ratio="even">
     <ul class="bars" {@attach cascade(':scope > li', { gap: 0.03, y: 10 })}>
       {#each areas as a (a.area)}
         <li>
@@ -165,7 +165,7 @@
   .say { margin: 18px 0 0; font-size: var(--fs-body); line-height: 1.6; color: var(--fg-2); }
   .say b { color: var(--fg); }
 
-  .pair { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: clamp(28px, 5vw, 80px); align-items: start; }
+  .pair { display: grid; gap: clamp(28px, 5vw, 80px); align-items: start; }
   .p-title { font-size: clamp(34px, 4.6vw, 68px); margin-bottom: 26px; }
   .p-title .hl { color: var(--tone-text); }
   .p-stats { display: grid; gap: 22px; }
@@ -176,7 +176,7 @@
   .p-nav button.go { background: var(--fg); color: var(--ground); border-color: var(--fg); }
   .p-nav button:disabled { opacity: 0.35; cursor: default; }
 
-  .push { display: grid; grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr); gap: clamp(28px, 5vw, 80px); align-items: center; }
+  .push { display: grid; gap: clamp(28px, 5vw, 80px); align-items: center; }
   .phone-wrap { max-width: 300px; justify-self: center; width: 100%; }
   .lock { display: block; width: 100%; height: auto; }
   .dig { fill: color-mix(in srgb, var(--chrome-ink) 85%, transparent); }
@@ -196,7 +196,7 @@
   .toggle input:focus-visible + .tg-track { outline: 2px solid var(--you); outline-offset: 2px; }
 
   .m-head { margin-bottom: clamp(24px, 3vw, 40px); }
-  .map { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: clamp(24px, 4vw, 56px); align-items: start; }
+  .map { display: grid; gap: clamp(24px, 4vw, 56px); align-items: start; }
   .bars { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
   .bars button { width: 100%; display: grid; grid-template-columns: minmax(9ch, 14ch) minmax(0, 1fr) 3ch; gap: 12px; align-items: center; padding: 8px 10px;
     background: transparent; border: 1px solid transparent; border-radius: 0; cursor: pointer; color: var(--fg-2); font-family: var(--font-body); font-size: var(--fs-label); text-align: left; }

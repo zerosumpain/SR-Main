@@ -49,7 +49,7 @@
       <button onclick={() => reload++}>Reload preview</button>
       <a href={href} target="_blank" rel="noopener noreferrer">Open in new tab ↗</a>
     </div>
-    <div class="test-layout">
+    <div class="test-layout sr-grid" data-kind="split" data-ratio="aside">
       <div class="preview-stage">
         <div class="frame" class:phone>{#key `${href}:${reload}`}<iframe title="Isolated feature preview" src={href} sandbox="allow-scripts allow-forms allow-same-origin allow-downloads"></iframe>{/key}</div>
       </div>
@@ -90,7 +90,7 @@
   .devices button + button { border-left: 0; }
   button[aria-pressed='true'] { background: var(--text-primary); color: var(--bg); }
   .preview-toolbar a { padding: 12px 0; }
-  .test-layout { display: grid; grid-template-columns: minmax(0, 1fr) 270px; border: 1px solid var(--line-strong); }
+  .test-layout { display: grid; --split-aside: 270px; gap: 0; border: 1px solid var(--line-strong); }
   .preview-stage { min-width: 0; background: var(--surface-rail); }
   .frame { height: clamp(440px, 65vh, 760px); width: 100%; background: var(--bg); margin: 0 auto; }
   .frame.phone { max-width: 390px; border-inline: 1px solid var(--line-strong); }

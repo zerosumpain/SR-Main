@@ -37,7 +37,7 @@
   const hhmm = (h: number) => `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.round((h % 1) * 60)).padStart(2, '0')}`;
 </script>
 
-<div class="sim">
+<div class="sim sr-grid" data-kind="split" data-ratio="rail">
   <div class="controls">
     <label class="field"><span>Time <output>{hhmm(hour)}</output></span><input type="range" min="0" max="23.75" step="0.25" bind:value={hour} /></label>
     <label class="field"><span>Day</span>
@@ -81,7 +81,7 @@
 <style>
   .sim {
     display: grid;
-    grid-template-columns: 15rem 1fr;
+    --split-aside: 15rem;
     gap: 2rem;
   }
   @media (max-width: 820px) {

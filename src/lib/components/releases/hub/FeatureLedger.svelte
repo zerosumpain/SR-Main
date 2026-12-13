@@ -178,7 +178,7 @@
   }
 </script>
 
-<div class="ledger">
+<div class="ledger sr-grid" data-kind="split" data-ratio="side">
   <figure class="panel finder" aria-labelledby="finder-title">
     <figcaption class="panel-hd">
       <span class="panel-name" id="finder-title">Cost of a feature</span>
@@ -346,7 +346,7 @@
 {/snippet}
 
 <style>
-  .ledger { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 12px; align-items: start; }
+  .ledger { display: grid; gap: 12px; align-items: start; }
   @media (max-width: 1100px) { .ledger { grid-template-columns: minmax(0, 1fr); } }
   /* A figure's frame on a Report: hairline-topped, not a boxed card (D6). */
   .panel { border-top: 1px solid var(--line-strong); padding: 15px 0 0; margin: 0; min-width: 0; }

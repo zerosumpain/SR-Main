@@ -126,7 +126,7 @@
 <section class="band reader-page">
 <div class="inner">
   {#if data.article.summary}
-    <section class="article-summary" aria-labelledby="summary-title">
+    <section class="article-summary sr-grid" data-kind="split" data-ratio="rail" aria-labelledby="summary-title">
       <p class="rail-label">In brief</p>
       <p id="summary-title">{data.article.summary}</p>
     </section>
@@ -247,7 +247,7 @@
   /* In the ink title band: on-ink alphas and the on-dark accent, never paper tokens. */
   .article-meta { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 0; font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--on-ink-70); }
   .article-meta a { color: var(--accent-on-dark); }
-  .article-summary { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: clamp(26px, 4vw, 58px); max-width: var(--page-max); margin: 0 auto; border-top: 0; padding: 24px 0; border-bottom: 1px solid var(--line-strong); }
+  .article-summary { display: grid; --split-aside: 150px; gap: clamp(26px, 4vw, 58px); max-width: var(--page-max); margin: 0 auto; border-top: 0; padding: 24px 0; border-bottom: 1px solid var(--line-strong); }
   .article-summary .rail-label { margin: 4px 0 0; }
   .article-summary > p:last-child { margin: 0; font-family: var(--font-read); font-size: var(--fs-body-lg); font-weight: 600; line-height: 1.55; color: var(--text-secondary); text-wrap: balance; }
   .reader-grid { display: grid; grid-template-columns: 150px minmax(0, 1fr) minmax(260px, 320px); gap: clamp(26px, 4vw, 58px); max-width: var(--page-max); margin: 0 auto; padding-top: 36px; align-items: start; }

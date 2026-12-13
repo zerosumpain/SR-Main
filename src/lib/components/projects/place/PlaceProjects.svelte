@@ -47,11 +47,11 @@
 <div class="pp">
   <section class="pp-sky" aria-labelledby="pp-h">
     <div class="pp-in">
-      <div class="pp-top">
+      <div class="pp-top sr-grid" data-kind="split" data-ratio="aside">
         <p class="pp-eye">Field studies · games · tools</p>
         <div class="pp-switch">{@render switcher()}</div>
         <h1 id="pp-h">THINGS I'VE BUILT.<br /><span>SOME OF THEM WORK.</span></h1>
-        <div class="pp-lede">
+        <div class="pp-lede sr-grid" data-kind="split" data-ratio="even">
           <p class="pp-stand">
             Interactive field studies, strategy games and data tools, several of them digging into how government and
             education data fits together.
@@ -156,7 +156,7 @@
   .pp-top {
     position: relative;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 300px);
+    --split-aside: minmax(0, 300px);
     grid-template-areas:
       'eye eye'
       'h1 key'
@@ -196,7 +196,6 @@
   .pp-lede {
     grid-area: lede;
     display: grid;
-    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
     gap: 16px 32px;
     align-items: start;
     margin-top: 18px;
@@ -389,7 +388,7 @@
 
   @media (max-width: 1099px) {
     .pp-top {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 260px);
+      --split-aside: minmax(0, 260px);
       gap: 0 32px;
     }
     .pp-lede {

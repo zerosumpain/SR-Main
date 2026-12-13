@@ -872,7 +872,6 @@
 
   /* Heartbeat tab */
   .layer-explainer { background: var(--surface-sunken); border: 1px solid var(--line-strong); padding: 1rem 1.1rem; margin: 0.5rem 0 1.5rem; }
-  .layer-grid { display: grid; gap: 0.6rem; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 0.5rem 0 0.8rem; }
   .layer-card { padding: 0.7rem 0.8rem; border-left: 3px solid var(--line-strong); background: var(--bg-base); }
   .layer-card .layer-cad { font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: 0.12em; color: var(--text-ghost); margin-bottom: 0.3rem; }
   .layer-card .layer-name { font-family: var(--font-brand); font-size: 1.1rem; font-weight: 500; text-transform: lowercase; letter-spacing: -0.005em; color: var(--text-primary); margin-bottom: 0.3rem; }
