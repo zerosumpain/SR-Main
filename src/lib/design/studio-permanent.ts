@@ -14,15 +14,19 @@ import {
   DAY_TINTS,
   GRID_TOKENS,
   NIGHT_TINTS,
+  SCALES,
   SHEETS,
   STOCK_ACCENT,
   TINT_NAMES,
   defaultAt,
   formatSlider,
   normaliseStudio,
+  scaleValue,
   sliderValue,
   type GridToken,
   type GridTokenDef,
+  type ScaleDef,
+  type ScaleId,
   type StudioSettings,
 } from './studio';
 
@@ -46,11 +50,27 @@ export const LAYOUT_LABELS: Record<LayoutName, string> = {
 };
 
 /** One edit to the code. `from` is what the file holds today (null: nothing, or not checked). */
-export type PermanentEdit =
-  | { kind: 'css-token'; repo: 'SR-Main'; file: string; selector: string; token: string; from: string | null; to: string; say: string }
-  | { kind: 'json-token'; repo: 'SR-Infra'; file: string; path: string[]; from: string | null; to: string; say: string }
-  | { kind: 'layout-token'; repo: 'SR-Main'; file: string; layout: LayoutName; token: string; from: string | null; to: string; say: string }
-  | { kind: 'page-layout'; repo: 'SR-Main'; file: string; route: string; from: LayoutName | null; to: LayoutName; say: string };
+interface EditBase {
+  say: string;
+  /** Goes with the edit before it (an accent's shades, the rest of a scale): one setting, one line to read. */
+  follows?: true;
+}
+export type PermanentEdit = EditBase &
+  (
+    | { kind: 'css-token'; repo: 'SR-Main'; file: string; selector: string; token: string; from: string | null; to: string }
+    | {
+        kind: 'json-token';
+        repo: 'SR-Infra';
+        file: string;
+        path: string[];
+        from: string | null;
+        to: string;
+        /** The same token as the studio's SCALES table writes it, to move with it. */
+        css?: { token: string; from: string };
+      }
+    | { kind: 'layout-token'; repo: 'SR-Main'; file: string; layout: LayoutName; token: string; from: string | null; to: string }
+    | { kind: 'page-layout'; repo: 'SR-Main'; file: string; route: string; from: LayoutName | null; to: LayoutName }
+  );
 
 export interface PermanentChanges {
   edits: PermanentEdit[];
@@ -131,9 +151,18 @@ function accentEdits(hex: string, theme: 'day' | 'night'): PermanentEdit[] {
     from,
     to,
     say: `${name}: ${path.join('.')} ${to}`,
+    follows: true,
   });
   const edits: PermanentEdit[] = [
-    { ...json(['color', 'accent', side], hex, STOCK_ACCENT[theme]), say: `${name}: ${STOCK_ACCENT[theme]} → ${hex}` },
+    {
+      kind: 'json-token',
+      repo: 'SR-Infra',
+      file: INFRA_TOKENS,
+      path: ['color', 'accent', side],
+      from: STOCK_ACCENT[theme],
+      to: hex,
+      say: `${name}: ${STOCK_ACCENT[theme]} → ${hex}, with the shades that go with it`,
+    },
     json(['color', 'accent-hover', side], hover),
     ...TINT_NAMES.map((n, i) => json(['color', `accent-tint-${n}`, side], rgbaOf(hex, tints[i]))),
   ];
@@ -146,8 +175,8 @@ function accentEdits(hex: string, theme: 'day' | 'night'): PermanentEdit[] {
       json(['color', 'accent-on-dark', 'light'], hex),
       json(['color', 'accent-on-dark-09', 'light'], rgbaOf(hex, 9)),
       json(['color', 'accent-on-dark-40', 'light'], rgbaOf(hex, 40)),
-      { kind: 'css-token', repo: 'SR-Main', ...NIGHT_BLOCK, token: '--accent', from: STOCK_ACCENT.night, to: hex, say: `${name}, reading and jkai night: ${STOCK_ACCENT.night} → ${hex}` },
-      { kind: 'css-token', repo: 'SR-Main', ...NIGHT_BLOCK, token: '--accent-hover', from: null, to: hover, say: `${name}, reading and jkai night: hover ${hover}` },
+      { kind: 'css-token', repo: 'SR-Main', ...NIGHT_BLOCK, token: '--accent', from: STOCK_ACCENT.night, to: hex, say: `${name}, reading and jkai night: ${STOCK_ACCENT.night} → ${hex}`, follows: true },
+      { kind: 'css-token', repo: 'SR-Main', ...NIGHT_BLOCK, token: '--accent-hover', from: null, to: hover, say: `${name}, reading and jkai night: hover ${hover}`, follows: true },
     );
   }
   return edits;
@@ -210,6 +239,25 @@ export function permanentChanges(raw: StudioSettings): PermanentChanges {
   }
   if (s.accent.day && s.accent.day !== STOCK_ACCENT.day) edits.push(...accentEdits(s.accent.day, 'day'));
   if (s.accent.night && s.accent.night !== STOCK_ACCENT.night) edits.push(...accentEdits(s.accent.night, 'night'));
+  for (const def of SCALES as readonly ScaleDef[]) {
+    const k = s.scales[def.id as ScaleId];
+    if (k === undefined || k === 1) continue;
+    Object.entries(def.tokens).forEach(([token, stock], i) => {
+      const to = scaleValue(stock, k);
+      edits.push({
+        kind: 'json-token',
+        repo: 'SR-Infra',
+        file: INFRA_TOKENS,
+        // A fluid size is { css, swift } in tokens.json: the web value moves, the app's stays.
+        path: [token.startsWith('--fs-') ? 'fontSize' : 'space', token.slice(2), ...(stock.includes('clamp(') ? ['css'] : [])],
+        from: stock.replace(/^var\(--(sp-\d+)\)$/, '{$1}'),
+        to,
+        css: { token, from: stock },
+        say: i === 0 ? `${def.label}: ${Math.round(k * 100)}% of the original, every size that goes with it` : `${def.label}: ${token} ${to}`,
+        ...(i === 0 ? {} : { follows: true as const }),
+      });
+    });
+  }
   const stays = s.pageAccents.map(
     (p) => `The colour for ${p.route}${p.day ? ` (light ${p.day})` : ''}${p.night ? ` (dark ${p.night})` : ''}: the code has no colour per page yet, so it stays a studio setting.`,
   );

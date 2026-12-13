@@ -3,17 +3,20 @@ import { describe, expect, it } from 'vitest';
 import {
   GRID_TOKENS,
   GRID_TOKEN_NAMES,
+  SCALES,
   STOCK_ACCENT,
   accentFor,
   contrast,
   defaultAt,
   formatSlider,
+  isScale,
   isTokenValue,
   kindReads,
   layoutTokensCss,
   normaliseStudio,
   ratioToTracks,
   routeCovers,
+  scaleValue,
   sliderToken,
   sliderValue,
   studioCss,
@@ -205,6 +208,62 @@ describe('make permanent', () => {
     const e = permanentExport(normaliseStudio({ tokens: { '--layout-gap': '30px' }, updatedAt: '2026-12-13T10:00:00.000Z' }));
     expect(e).toMatchObject({ kind: 'sr-design-studio/permanent', version: 1, publishedAt: '2026-12-13T10:00:00.000Z' });
     expect(e.edits[0].say).toBe('Space between parts of a page: grows with the screen → 30 px');
+  });
+});
+
+describe('text size and room', () => {
+  it('keeps a scale only as a bounded number, and drops the original', () => {
+    expect(isScale('text', 1.1)).toBe(true);
+    expect(isScale('text', 0.9)).toBe(false); // body text only goes larger
+    expect(isScale('headings', 0.8)).toBe(true);
+    expect(isScale('room', 2)).toBe(false);
+    expect(isScale('nope', 1)).toBe(false);
+    expect(isScale('text', '1.1')).toBe(false);
+    expect(isScale('text', Number.NaN)).toBe(false);
+    const s = normaliseStudio({ scales: { text: 1.104, headings: 1, room: '0.8; } body { display: none', other: 1.1 } });
+    expect(s.scales).toEqual({ text: 1.1 });
+    expect(normaliseStudio({}).scales).toEqual({});
+  });
+
+  it('writes nothing at the original sizes', () => {
+    expect(studioCss(normaliseStudio({ scales: { text: 1, headings: 1, room: 1 } }), '/')).toBe('');
+  });
+
+  it('scales every length in a stock value', () => {
+    expect(scaleValue('1rem', 1.1)).toBe('1.1rem');
+    expect(scaleValue('0.9375rem', 1.1)).toBe('1.0313rem');
+    expect(scaleValue('clamp(38px, 6vw, 84px)', 1.1)).toBe('clamp(41.8px, 6.6vw, 92.4px)');
+    expect(scaleValue('var(--sp-18)', 0.8)).toBe('14.4px');
+    const css = studioCss(normaliseStudio({ scales: { text: 1.1, headings: 0.9, room: 0.8 } }), '/');
+    expect(css).toContain('--fs-body: 1.1rem');
+    expect(css).toContain('--fs-label-xs: 0.825rem');
+    expect(css).toContain('--fs-title-hero: clamp(34.2px, 5.4vw, 75.6px)');
+    expect(css).toContain('--band-y-section: clamp(35.2px, 4vw, 60.8px)');
+    expect(css).toContain('--tile-pad: 14.4px');
+    expect(css).not.toContain('<');
+  });
+
+  it('knows the stock sizes the token sheet declares', () => {
+    const tokens = readFileSync('src/lib/styles/sr-tokens.css', 'utf8');
+    for (const s of SCALES) {
+      for (const [name, stock] of Object.entries(s.tokens)) {
+        expect(tokens.match(new RegExp(`^\\s*${name}:\\s*([^;]+);`, 'm'))?.[1].trim(), name).toBe(stock);
+      }
+    }
+    // var(--sp-N) is read as N px.
+    expect(tokens).toMatch(/--sp-18: 18px;/);
+  });
+
+  it('makes a scale permanent as the sizes it comes to', () => {
+    const { edits } = permanentChanges(normaliseStudio({ scales: { text: 1.1, room: 0.8 } }));
+    const lead = edits.filter((e) => !e.follows);
+    expect(lead.map((e) => e.say)).toEqual([
+      'Body text: 110% of the original, every size that goes with it',
+      'Room around sections: 80% of the original, every size that goes with it',
+    ]);
+    expect(edits).toContainEqual(expect.objectContaining({ path: ['fontSize', 'fs-body'], from: '1rem', to: '1.1rem', css: { token: '--fs-body', from: '1rem' } }));
+    expect(edits).toContainEqual(expect.objectContaining({ path: ['space', 'gutter', 'css'], to: 'clamp(16px, 2.4vw, 35.2px)' }));
+    expect(edits).toContainEqual(expect.objectContaining({ path: ['space', 'tile-pad'], from: '{sp-18}', to: '14.4px' }));
   });
 });
 

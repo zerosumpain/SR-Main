@@ -181,6 +181,12 @@ export function applyPermanent(files, exp, { infra = false } = {}) {
       const r = step(e, () => setJsonToken(json, e.path, e.from, e.to));
       if (r.error) continue;
       // Move the studio's record of the stock value with it.
+      if (e.css) {
+        const ts = read(STUDIO);
+        const line = `${quote(e.css.token)}: ${quote(e.css.from)},`;
+        if (!ts.includes(line)) problems.push(`${e.say}: ${line} not found in ${STUDIO}`);
+        else out.set(STUDIO, ts.replace(line, `${quote(e.css.token)}: ${quote(e.to)},`));
+      }
       if (e.path.join('.') === 'space.tile-gap') {
         const s = step(e, () => setStudioInitial(read(STUDIO), '--tile-gap', e.to));
         if (s.text) out.set(STUDIO, s.text);
@@ -230,7 +236,7 @@ function main(argv) {
   const changed = [...next].filter(([f, t]) => files.get(f) !== t);
   for (const [f] of changed) console.log(`${dry ? 'would change' : 'changed'}  ${f.startsWith('infra:') ? join(infraDir, f.slice(6)) : f}`);
   // One line per setting: an accent's shades and copies come with it.
-  const main = exp.edits.filter((e) => skipped.includes(e.say) && e.from !== null);
+  const main = exp.edits.filter((e) => skipped.includes(e.say) && !e.follows);
   for (const e of main) console.log(`left alone (needs --infra <SR-Infra checkout>)  ${e.say}`);
   if (skipped.length > main.length) console.log(`  and ${skipped.length - main.length} values that go with them`);
   for (const s of exp.stays ?? []) console.log(`stays a studio setting  ${s}`);

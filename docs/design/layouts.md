@@ -170,6 +170,19 @@ and the report is ordered by name throughout, so the same tree gives the same fi
   (`layoutTokens`). A cards size given to one layout restates
   `--layout-tile-min: var(--layout-card-min)` there, because a custom property resolves where it
   is declared and the root's would otherwise win.
+- **Text size and room,** one number each (`SCALES` in `studio.ts`), multiplying a family of
+  tokens rather than a slider per token: body text (`--fs-body-lg` to `--fs-label-xs`, 100 to
+  130%, larger only, because smaller would take labels under the 12px floor and make phones zoom
+  into forms), headings and big numbers (`--fs-title-*`, `--fs-figure`, `--fs-display-*`,
+  `--fs-num-*`, 80 to 125%), and room around sections (`--gutter`, `--band-y-*`, `--head-gap`,
+  `--card-gap`, `--split-gap`, `--tile-pad*`, `--panel-pad`, `--panel-gap`, 70 to 130%). A scale
+  is a bounded number (`isScale`); each stock value is scaled as written (`clamp(28px, 3.6vw,
+  46px)` at 110% is `clamp(30.8px, 3.96vw, 50.6px)`) and 100% writes nothing. They reach what
+  reads the tokens: about three quarters of the site's font sizes, and every band, cover and
+  section head. A size written as a literal does not move. Two contexts in `sr-layouts.css` set
+  their own `--fs-title-section` and keep it. Not offered: the raw `--sp-*` scale (six
+  declarations read it, so a slider would move almost nothing) and corner radius (fixed at 0,
+  2px and 100px by the house rules, and mostly written as literals).
 - **Each page's layout,** over the registry in `page-layouts.ts`.
 - **The accent per theme:** day for paper, night for every dark ground (the night theme,
   jkai and reading night, ink bands). Pages or sections can carry their own accent.
@@ -203,11 +216,13 @@ node scripts/studio-make-permanent.mjs design-studio-2026-12-13.json [--infra ..
 
 It edits `sr-layouts.css` (grid tokens), `layouts.ts` (a layout's tokens), `page-layouts.ts`
 (layouts, then regenerates the report) and the stock values `studio.ts` keeps. Each edit names
-the value it replaces; if the code has moved since the export, nothing is written. The accent
-and `--tile-gap` belong to SR-Infra's `design/tokens.json`, which SR-Health and the iOS app
+the value it replaces; if the code has moved since the export, nothing is written. The accent,
+`--tile-gap`, and the sizes a text or room scale comes to belong to SR-Infra's
+`design/tokens.json`, which SR-Health and the iOS app
 share, so they change only with `--infra <SR-Infra checkout>`: the script edits `tokens.json`,
 rebuilds it and copies `design/dist/sr-tokens.css` here (commit SR-Infra too), and moves the
-night accent's copy in `app.css` with it. Accents for one page or section have no place in the
+night accent's copy in `app.css` and the studio's own record of each value with it. A fluid size
+is `{ css, swift }` there: the web value moves, the app's stays. Accents for one page or section have no place in the
 code yet and stay studio settings.
 
 Then run the tests and open a pull request. **Once that release is live, open the studio,

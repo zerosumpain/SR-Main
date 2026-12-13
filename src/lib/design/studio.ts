@@ -319,6 +319,131 @@ export function formatSlider(t: GridTokenDef, v: number): string {
   return t.unit === 'px' ? `${v} px` : `${v} : ${100 - v}`;
 }
 
+// ——— scales: text size and room ——————————————————————————————————————————
+//
+// Three levers that are one number each, multiplying a family of tokens
+// rather than adding eighteen sliders. A scale of 1 writes nothing, so the
+// site's CSS is what it was. The stock values are the token sheet's
+// (sr-tokens.css, from SR-Infra; studio.test.ts reads it), scaled as written
+// (`clamp(28px, 3.6vw, 46px)` at 1.1 is `clamp(30.8px, 3.96vw, 50.6px)`), so
+// what the studio applies is what "Make permanent" would write.
+//
+// Left out on purpose: the raw spacing scale (--sp-*), which six declarations
+// read, so a slider for it would move almost nothing; and corner radius, which
+// the house rules fix at 0, 2px and 100px.
+
+export const SCALES = [
+  {
+    id: 'text',
+    group: 'Text',
+    label: 'Body text',
+    help: 'Paragraphs, labels, buttons and menus. It only goes larger: smaller would take labels under the 12 px floor and make phones zoom into forms.',
+    min: 1,
+    max: 1.3,
+    step: 0.05,
+    reach: 'Text on every page',
+    tokens: {
+      '--fs-body-lg': '1.125rem',
+      '--fs-body': '1rem',
+      '--fs-body-sm': '0.9375rem',
+      '--fs-nav': '0.875rem',
+      '--fs-label': '0.8125rem',
+      '--fs-label-xs': '0.75rem',
+    },
+  },
+  {
+    id: 'headings',
+    group: 'Text',
+    label: 'Headings and big numbers',
+    help: 'Page and section titles, and the large figures on stat tiles.',
+    min: 0.8,
+    max: 1.25,
+    step: 0.05,
+    reach: 'Headings on every page',
+    tokens: {
+      '--fs-title-hero': 'clamp(38px, 6vw, 84px)',
+      '--fs-title-section': 'clamp(28px, 3.6vw, 46px)',
+      '--fs-figure': '2.125rem',
+      '--fs-display-hero': '6.5rem',
+      '--fs-display-xl': '8.25rem',
+      '--fs-display-lg': '6.5rem',
+      '--fs-display-md': '4.5rem',
+      '--fs-display-sm': '2.25rem',
+      '--fs-display-xs': '1.375rem',
+      '--fs-num-xl': '5.5rem',
+      '--fs-num-lg': '3.375rem',
+      '--fs-num-md': '1.4375rem',
+    },
+  },
+  {
+    id: 'room',
+    group: 'Space',
+    label: 'Room around sections',
+    help: 'The space above, below and either side of each band of a page, under its heading, and inside tiles and panels.',
+    min: 0.7,
+    max: 1.3,
+    step: 0.05,
+    reach: 'Pages built from bands: most of the site',
+    tokens: {
+      '--gutter': 'clamp(20px, 3vw, 44px)',
+      '--band-y-hero': 'clamp(30px, 3.6vw, 52px)',
+      '--band-y-section': 'clamp(44px, 5vw, 76px)',
+      '--band-y-detail': 'clamp(30px, 3.6vw, 48px)',
+      '--head-gap': 'clamp(28px, 3.5vw, 44px)',
+      '--card-gap': 'clamp(18px, 2vw, 28px)',
+      '--split-gap': 'clamp(24px, 3vw, 44px)',
+      '--tile-pad': 'var(--sp-18)',
+      '--tile-pad-paper': 'var(--sp-20)',
+      '--panel-pad': 'var(--sp-22)',
+      '--panel-gap': 'var(--sp-16)',
+    },
+  },
+] as const satisfies readonly ScaleDef[];
+
+export interface ScaleDef {
+  id: string;
+  group: (typeof TOKEN_GROUPS)[number] | 'Text';
+  label: string;
+  help: string;
+  min: number;
+  max: number;
+  step: number;
+  /** What it reaches, in words: which pages cannot be listed. */
+  reach: string;
+  /** Token -> its stock value in the sheet. */
+  tokens: Record<string, string>;
+}
+export type ScaleId = (typeof SCALES)[number]['id'];
+export const SCALE_IDS = SCALES.map((s) => s.id) as readonly ScaleId[];
+
+/** A scale is a bounded number, kept to two places. */
+export function isScale(id: string, v: unknown): v is number {
+  const def = (SCALES as readonly ScaleDef[]).find((s) => s.id === id);
+  return !!def && typeof v === 'number' && Number.isFinite(v) && v >= def.min && v <= def.max;
+}
+
+/**
+ * A stock value multiplied by a scale: every length in it (px, rem, em, vw),
+ * a spacing step `var(--sp-N)` read as its N px.
+ */
+export function scaleValue(stock: string, k: number): string {
+  const n = (x: number) => String(Math.round(x * 10000) / 10000);
+  return stock
+    .replace(/var\(--sp-(\d+)\)/g, '$1px')
+    .replace(/(\d*\.?\d+)(px|rem|em|vw)\b/g, (_, x: string, u: string) => `${n(Number(x) * k)}${u}`);
+}
+
+/** The declarations a set of scales comes to (none at 1). */
+export function scaleDecls(scales: StudioSettings['scales']): string[] {
+  const out: string[] = [];
+  for (const s of SCALES as readonly ScaleDef[]) {
+    const k = scales?.[s.id as ScaleId];
+    if (k === undefined || k === 1 || !isScale(s.id, k)) continue;
+    for (const [name, stock] of Object.entries(s.tokens)) out.push(`${name}: ${scaleValue(stock, k)}`);
+  }
+  return out;
+}
+
 export interface PageAccent {
   /** A route id ('/health') or a section: it applies to the route and everything under it. */
   route: string;
@@ -337,6 +462,8 @@ export interface StudioSettings {
   accent: { day?: string; night?: string };
   /** Per page or section accents, over the sitewide one. Most specific wins. */
   pageAccents: PageAccent[];
+  /** Text size and room, as multiples of the stock sizes (see SCALES). */
+  scales: Partial<Record<ScaleId, number>>;
   updatedAt?: string;
 }
 
@@ -345,7 +472,7 @@ export function kindReads(kinds: readonly string[], key: string): boolean {
   return kinds.some((k) => (k.endsWith('*') ? key.split('/')[0] === k.slice(0, -1) : k === key));
 }
 
-export const EMPTY_STUDIO: StudioSettings = { tokens: {}, layoutTokens: {}, pageLayouts: {}, accent: {}, pageAccents: [] };
+export const EMPTY_STUDIO: StudioSettings = { tokens: {}, layoutTokens: {}, pageLayouts: {}, accent: {}, pageAccents: [], scales: {} };
 
 // ——— validation ——————————————————————————————————————————————————————————
 
@@ -429,12 +556,22 @@ export function normaliseStudio(raw: unknown): StudioSettings {
       if (e.day || e.night) pageAccents.push(e);
     }
   }
+  const scales: StudioSettings['scales'] = {};
+  if (r.scales && typeof r.scales === 'object') {
+    for (const id of SCALE_IDS) {
+      const v = (r.scales as Record<string, unknown>)[id];
+      if (!isScale(id, v)) continue;
+      const k = Math.round(v * 100) / 100;
+      if (k !== 1) scales[id] = k;
+    }
+  }
   return {
     tokens: cleanTokens(r.tokens),
     layoutTokens,
     pageLayouts,
     accent,
     pageAccents,
+    scales,
     updatedAt: typeof r.updatedAt === 'string' ? r.updatedAt : undefined,
   };
 }
@@ -502,6 +639,7 @@ export function studioCss(s: StudioSettings, routeId: string): string {
     const v = s.tokens[name];
     if (v && isTokenValue(name, v)) rootVars.push(`${name}: ${v}`);
   }
+  rootVars.push(...scaleDecls(s.scales));
   const { day, night } = accentFor(s, routeId);
   if (day && isHex(day)) rootVars.push(...accentVars(day, 'day'));
   // The night pop is also the accent on any ink band of a paper page.
