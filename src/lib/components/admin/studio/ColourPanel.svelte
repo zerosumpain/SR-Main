@@ -4,6 +4,7 @@
   // a colour of its own for any part of the site.
   import Swatches from '$lib/components/admin/studio/Swatches.svelte';
   import { GROUNDS, STOCK_ACCENT, contrast, type StudioSettings } from '$lib/design/studio';
+  import { accentsCovering, areasCovering } from '$lib/design/studio-filter';
 
   interface Props {
     draft: StudioSettings;
@@ -14,8 +15,20 @@
     commit: () => void;
     /** Preview a page. */
     onshow: (route: string) => void;
+    /** Only the colours in force on this route (the page in the preview), or null for all. */
+    only?: string | null;
+    /** The previewed page's name. */
+    pageName?: string;
   }
-  let { draft = $bindable(), areas, pages, rooms, commit, onshow }: Props = $props();
+  let { draft = $bindable(), areas, pages, rooms, commit, onshow, only = null, pageName = 'this page' }: Props = $props();
+
+  // With a page in view: its own colours, and the parts of the site it is in as the quick way to add one.
+  const here = $derived(only === null ? null : new Set(accentsCovering(draft.pageAccents, only)));
+  const offers = $derived(only === null ? [] : areasCovering(areas, only, draft.pageAccents));
+  function addFor(route: string) {
+    draft.pageAccents.push({ route, night: accent('night'), day: accent('day') });
+    commit();
+  }
 
   const STOCK = STOCK_ACCENT;
   const DAY = [
@@ -96,6 +109,7 @@
     <h3>A different colour for one part of the site</h3>
     <p class="help">Give a section its own highlight, for example Health in green. It covers every page in that section.</p>
     {#each draft.pageAccents as pa, i (pa.route)}
+      {#if !here || here.has(i)}
       <div class="area">
         <div class="area-hd">
           <strong>{areaName(pa.route)}</strong>
@@ -107,7 +121,19 @@
         <p class="m">Light pages</p>
         <Swatches label="{areaName(pa.route)} light colour" colours={DAY} value={pa.day ?? accent('day')} onpick={(h) => { draft.pageAccents[i].day = h; commit(); }} />
       </div>
+      {/if}
     {/each}
+    {#if only !== null}
+      {#if offers.length}
+        <div class="offers">
+          {#each offers as a (a.route)}
+            <button type="button" class="btn" onclick={() => addFor(a.route)}>Give {a.label} its own colour</button>
+          {/each}
+        </div>
+      {:else if !here?.size}
+        <p class="help">{pageName} is not in a part of the site that can have a colour of its own.</p>
+      {/if}
+    {:else}
     <div class="add">
       <select bind:value={newArea} aria-label="Part of the site">
         <option value="">Choose a part of the site…</option>
@@ -121,6 +147,7 @@
       </select>
       <button type="button" class="btn" disabled={!newArea} onclick={addArea}>Add</button>
     </div>
+    {/if}
   </section>
 
 <style>
@@ -191,6 +218,12 @@
     background: transparent;
     color: inherit;
     cursor: pointer;
+  }
+  .offers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
   }
   .btn:disabled {
     opacity: 0.45;

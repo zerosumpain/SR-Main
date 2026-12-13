@@ -195,10 +195,30 @@ forced to night or paper; "As designed" puts back the theme the page had. Admin 
 be framed. A draft not yet published is kept in the browser (`localStorage`) and offered back
 on the next visit; leaving with one asks first.
 
+"What changes this page" (on by default, remembered in the browser; "Everything" is the other
+half of the switch) narrows the panel to the page in the preview, and says how many settings it
+hides. It follows a link clicked inside the preview (a client-side navigation fires no load
+event, so the studio watches the preview's location; a dynamic page goes by its route,
+`/blog/[slug]`), the layout chosen in the draft, the device width and the one-layout switch.
+
+- **Sizes.** The preview is asked, not the report: once per page, layout, width and scope, each
+  spacing token is pushed to its slider's two ends as the studio would apply it, and a token
+  shows if any rendered grid, or flex row with a gap, or a child of one, moved. Each token is
+  measured against the page at rest just before it, with transitions off, and put back before
+  the browser paints, so nothing flickers; a page still drawing is looked at again. The report
+  decides until that has run (`studio-filter.ts`). It reads the page as it is on screen: a grid
+  inside a closed `<details>`, or one a click would show, does not count, and the narrower
+  widths drop what stacks. Text size and room always show. "Point at something" shows a hidden
+  control it finds.
+- **Colour.** The sitewide accents, the page or section colours whose route covers the page,
+  and a button to give the page, or each part of the site it is in, a colour of its own.
+- **Layout.** Only this page's layout; other pages and the layout-by-page list are under
+  "Everything".
+
 Saved settings live in `app_settings` (`design.studio`) with the last ten versions. The root
 layout writes them as one `<style id="sr-studio">` (`studioCss`, values validated to hex
 colours and CSS lengths), and `<Layout>` reads the page layouts and layout tokens
-(`layoutDecls`).
+(`layoutStyleDecls` in `layouts.ts`).
 
 The phone breakpoint (760px) is a media query and cannot be a token.
 
