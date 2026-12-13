@@ -328,9 +328,19 @@ async function writeSummary(id: number, rawSummary: ReleaseSummary, model: strin
 
 /** Summarise one release. Returns what happened; never throws for LLM failures. */
 export async function summariseRelease(id: number, opts: { force?: boolean } = {}): Promise<'ok' | 'skipped' | 'failed'> {
+  return (await summariseReleaseDetailed(id, opts)).result;
+}
+
+/** As `summariseRelease`, plus the last error text when it failed, so a batch
+ *  can tell the owner WHY (a Codex usage limit reads very differently from a
+ *  malformed reply) instead of only how many. */
+async function summariseReleaseDetailed(
+  id: number,
+  opts: { force?: boolean } = {},
+): Promise<{ result: 'ok' | 'skipped' | 'failed'; error?: string }> {
   const [row] = await db.select().from(releases).where(eq(releases.id, id)).limit(1);
-  if (!row) return 'skipped';
-  if (!opts.force && row.summaryStatus === 'ok') return 'skipped';
+  if (!row) return { result: 'skipped' };
+  if (!opts.force && row.summaryStatus === 'ok') return { result: 'skipped' };
 
   const evidence = {
     commits: (row.commits as CommitFact[]) ?? [],
@@ -344,7 +354,7 @@ export async function summariseRelease(id: number, opts: { force?: boolean } = {
       'none',
       'ok',
     );
-    return 'ok';
+    return { result: 'ok' };
   }
 
   // Resolved AND passed to the call below. It used to be resolved here and only
@@ -375,7 +385,7 @@ export async function summariseRelease(id: number, opts: { force?: boolean } = {
       const summary = normaliseSummary(raw, evidence);
       if (!summary.items.length) throw new Error('model returned no usable items');
       await writeSummary(id, summary, model, 'ok');
-      return 'ok';
+      return { result: 'ok' };
     } catch (err) {
       lastError = err instanceof Error ? err.message : String(err);
       console.error(
@@ -392,7 +402,7 @@ export async function summariseRelease(id: number, opts: { force?: boolean } = {
   } catch (writeErr) {
     console.error('[releases] fallback write failed:', writeErr);
   }
-  return 'failed';
+  return { result: 'failed', error: lastError.slice(0, 500) };
 }
 
 /**
@@ -430,16 +440,46 @@ export async function countPending(includeFailed = false): Promise<number> {
   return row?.n ?? 0;
 }
 
+export interface PendingBatchResult {
+  processed: number;
+  ok: number;
+  failed: number;
+  remaining: number;
+  /** The first failure's error text, when any release in the batch failed. */
+  error?: string;
+}
+
+// One batch at a time per process. The page's button used to fire one long
+// request per click; when Cloudflare cut it off at 100s the server carried on,
+// and a second click selected the SAME oldest pending rows and paid for them
+// twice. Concurrent callers now share the batch in flight (the advisory scan's
+// shape, $lib/advisories/scan.server.ts).
+let inFlight: Promise<PendingBatchResult> | null = null;
+
 /**
  * Summarise up to `limit` un-summarised releases, oldest first (so the log fills
  * in chronological order during a backfill). Concurrency is deliberately low:
  * the site shares one OpenRouter key with chat, and a backfill must never
  * rate-limit an interactive /jkai conversation.
+ *
+ * A call made while a batch is running gets that batch's result rather than
+ * starting a second one over the same rows.
  */
-export async function summarisePending(
+export function summarisePending(
   limit: number,
   opts: { includeFailed?: boolean } = {},
-): Promise<{ processed: number; ok: number; failed: number; remaining: number }> {
+): Promise<PendingBatchResult> {
+  if (inFlight) return inFlight;
+  inFlight = runPendingBatch(limit, opts).finally(() => {
+    inFlight = null;
+  });
+  return inFlight;
+}
+
+async function runPendingBatch(
+  limit: number,
+  opts: { includeFailed?: boolean },
+): Promise<PendingBatchResult> {
   const statuses = opts.includeFailed ? ['pending', 'failed'] : ['pending'];
   const rows = await db
     .select({ id: releases.id, stranded: sql<boolean>`${STRANDED_OK}` })
@@ -452,14 +492,16 @@ export async function summarisePending(
   // A stranded row is already `ok`, so it needs force or summariseRelease returns
   // early and the queue spins on it forever without the count ever falling.
   const results = await Promise.all(
-    rows.map((r) => run(() => summariseRelease(r.id, { force: opts.includeFailed || r.stranded }))),
+    rows.map((r) => run(() => summariseReleaseDetailed(r.id, { force: opts.includeFailed || r.stranded }))),
   );
+  const error = results.find((r) => r.result === 'failed')?.error;
 
   return {
     processed: results.length,
-    ok: results.filter((r) => r === 'ok').length,
-    failed: results.filter((r) => r === 'failed').length,
+    ok: results.filter((r) => r.result === 'ok').length,
+    failed: results.filter((r) => r.result === 'failed').length,
     remaining: await countPending(opts.includeFailed),
+    ...(error ? { error } : {}),
   };
 }
 
