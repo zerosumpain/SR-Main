@@ -78,26 +78,102 @@
     }
   }
 
+  /** One summariser request. Throws a sentence the owner can act on. */
+  async function postSummarise(body: Record<string, unknown>) {
+    const res = await fetch('/api/releases/summarise', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    const result = await res.json().catch(() => null);
+    if (res.status === 524) {
+      // Cloudflare's page, not ours: the edge gave up at 100s but the server
+      // carries on and writes what it finishes.
+      throw new Error('Cloudflare timed out at 100s. The server is still working; reload in a minute');
+    }
+    if (!res.ok || !result) throw new Error(result?.message || `HTTP ${res.status}`);
+    return result as {
+      processed?: number;
+      summarised?: number;
+      failed?: number;
+      remaining?: number;
+      error?: string;
+      result?: string;
+    };
+  }
+
+  function settle(msg: string, linger: boolean) {
+    busyMsg = msg;
+    clearTimeout(clearTimer);
+    // A failure stays on screen until the next action; a success clears.
+    if (!linger) clearTimer = setTimeout(() => (busyMsg = null), 4000);
+  }
+
+  /** Regenerate one release. */
   async function summarise(body: Record<string, unknown>, label: string) {
     busy = true;
     busyMsg = label;
     try {
-      const res = await fetch('/api/releases/summarise', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(body),
-      });
-      const result = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(result?.message || `HTTP ${res.status}`);
-      busyMsg = result.remaining ? `${result.remaining} still pending` : 'done';
+      const result = await postSummarise(body);
       await invalidateAll();
+      settle(result.remaining ? `${fmt(result.remaining)} still pending` : 'done', false);
     } catch (err) {
-      busyMsg = err instanceof Error ? err.message : 'failed';
+      settle(err instanceof Error ? err.message : 'failed', true);
     } finally {
       busy = false;
-      clearTimeout(clearTimer);
-      clearTimer = setTimeout(() => (busyMsg = null), 4000);
     }
+  }
+
+  // Six releases at three at a time is two model rounds, about 30s: well inside
+  // the 100s Cloudflare allows a request. One click used to send 25 in one
+  // request, which ran 85-110s and so often came back as "HTTP 524" with the
+  // count never refreshed, although the server had done the work.
+  const DRAIN_BATCH = 6;
+  let draining = $state(false);
+  // Plain `let`: only the loop reads it, the template never does.
+  let stopRequested = false;
+
+  /** Work through the whole queue in small batches until it is empty, the
+   *  owner presses Stop, or a batch summarises nothing (a usage limit or a
+   *  model outage will not clear on the next batch, so it stops and says why). */
+  async function drain(retryFailed: boolean) {
+    busy = true;
+    draining = true;
+    stopRequested = false;
+    clearTimeout(clearTimer);
+    busyMsg = retryFailed ? 'retrying…' : 'summarising…';
+    let done = 0;
+    let failed = 0;
+    let remaining = 0;
+    let lastError: string | null = null;
+    try {
+      while (!stopRequested) {
+        const r = await postSummarise({ limit: DRAIN_BATCH, ...(retryFailed ? { retryFailed: true } : {}) });
+        done += r.summarised ?? 0;
+        failed += r.failed ?? 0;
+        remaining = r.remaining ?? 0;
+        if (r.error) lastError = r.error;
+        busyMsg = `${fmt(done)} summarised${failed ? `, ${fmt(failed)} failed` : ''} · ${fmt(remaining)} left`;
+        await invalidateAll();
+        if (!remaining || !r.processed || !r.summarised) break;
+      }
+      const tally = `${fmt(done)} summarised${failed ? `, ${fmt(failed)} failed` : ''}`;
+      if (lastError && !done) settle(`Stopped: ${lastError}`, true);
+      else if (stopRequested) settle(`Stopped · ${tally} · ${fmt(remaining)} left`, false);
+      else if (failed) settle(`${tally}. Last error: ${lastError ?? 'unknown'}`, true);
+      else settle(remaining ? `${tally} · ${fmt(remaining)} left` : `${tally} · queue empty`, false);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'failed';
+      settle(done ? `${fmt(done)} summarised, then: ${msg}` : msg, true);
+    } finally {
+      busy = false;
+      draining = false;
+    }
+  }
+
+  function stopDrain() {
+    stopRequested = true;
+    busyMsg = 'stopping after this batch…';
   }
 
   // ——— A ————————————————————————————————————————————————————————————
@@ -200,7 +276,9 @@
       : null}
     {busy}
     {busyMsg}
-    onSummarise={summarise}
+    {draining}
+    onDrain={drain}
+    onStop={stopDrain}
     onArchive={owner ? archiveRepository : undefined}
     spendByRepository={data.mode === 'owner' ? data.spend.byRepository : null}
     windowed={Boolean(data.filters.from || data.filters.to)}

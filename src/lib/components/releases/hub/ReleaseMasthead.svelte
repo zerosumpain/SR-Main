@@ -29,9 +29,13 @@
     queue?: { pending: number; failed: number } | null;
     busy?: boolean;
     busyMsg?: string | null;
+    /** A drain is running: Summarise becomes Stop. */
+    draining?: boolean;
     /** Hoisted to the hub so the batch buttons and the per-release Regenerate
-     *  share one in-flight flag and one error surface. */
-    onSummarise?: (body: Record<string, unknown>, label: string) => void;
+     *  share one in-flight flag and one error surface. Works through the whole
+     *  queue in small batches; `retryFailed` includes the failed ones. */
+    onDrain?: (retryFailed: boolean) => void;
+    onStop?: () => void;
     /** Owner only. Omit and no Archive column renders. */
     onArchive?: (id: string, name: string) => void;
     /** Owner only: Claude Code spend per repository in the page's date window.
@@ -50,7 +54,9 @@
     queue = null,
     busy = false,
     busyMsg = null,
-    onSummarise = () => {},
+    draining = false,
+    onDrain = () => {},
+    onStop = () => {},
     onArchive,
     spendByRepository = null,
     windowed = false,
@@ -230,10 +236,10 @@
       <div class="a-ops">
         <p class="a-ops-state">
           {#if queue.pending > 0}
-            <span class="a-flag">{queue.pending}</span> release{queue.pending === 1 ? '' : 's'} awaiting
-            a summary{#if queue.failed}, <span class="a-flag bad">{queue.failed}</span> failed{/if}.
+            <span class="a-flag">{fmt(queue.pending)}</span> release{queue.pending === 1 ? '' : 's'} awaiting
+            a summary{#if queue.failed}, <span class="a-flag bad">{fmt(queue.failed)}</span> failed{/if}.
           {:else if queue.failed > 0}
-            <span class="a-flag bad">{queue.failed}</span> summar{queue.failed === 1 ? 'y' : 'ies'} failed
+            <span class="a-flag bad">{fmt(queue.failed)}</span> summar{queue.failed === 1 ? 'y' : 'ies'} failed
             on the last pass.
           {:else}
             Every release in this view has been summarised.
@@ -241,25 +247,19 @@
         </p>
         <div class="a-ops-actions">
           {#if busyMsg}<span class="a-busy">{busyMsg}</span>{/if}
-          {#if queue.pending > 0}
-            <button
-              type="button"
-              class="cta"
-              disabled={busy}
-              onclick={() => onSummarise({ limit: 25 }, 'summarising…')}
-            >
-              {busy ? 'Working…' : `Summarise ${Math.min(queue.pending, 25)}`}
-            </button>
-          {/if}
-          {#if queue.failed > 0}
-            <button
-              type="button"
-              class="btn"
-              disabled={busy}
-              onclick={() => onSummarise({ limit: 25, retryFailed: true }, 'retrying…')}
-            >
-              Retry {queue.failed} failed
-            </button>
+          {#if draining}
+            <button type="button" class="btn" onclick={onStop}>Stop</button>
+          {:else}
+            {#if queue.pending > 0}
+              <button type="button" class="cta" disabled={busy} onclick={() => onDrain(false)}>
+                {busy ? 'Working…' : `Summarise all ${fmt(queue.pending)}`}
+              </button>
+            {/if}
+            {#if queue.failed > 0}
+              <button type="button" class="btn" disabled={busy} onclick={() => onDrain(true)}>
+                Retry {fmt(queue.failed)} failed
+              </button>
+            {/if}
           {/if}
           <!-- Owner only, like the rest of this block: the merge/revert desk. -->
           <a class="btn" href="/releases/pulls">Pull requests →</a>

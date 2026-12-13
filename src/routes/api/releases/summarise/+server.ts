@@ -8,6 +8,12 @@
 //   { limit: 5 }                 → summarise the oldest N pending releases
 //   { limit: 5, retryFailed: 1 } → also retry the ones whose last pass failed
 //
+// Keep a browser's batches SMALL. Every request crosses Cloudflare, which ends
+// it with a 524 at 100s while the server keeps working; 25 releases at three at
+// a time take 85-110s, so the old "Summarise 25" button often ended in "HTTP
+// 524" and never showed what it had done. The page drains the queue in batches
+// of six (~30s) instead. A request made while a batch runs shares that batch.
+//
 // Auth: a valid `Authorization: Bearer RELEASE_LOG_SECRET` (used by the backfill
 // script, which has no session) OR an owner session/LAN bypass. Unlike the
 // ingest route this never falls open when the secret is unset — it spends money
@@ -49,6 +55,7 @@ export const POST: RequestHandler = async (event) => {
     summarised: result.ok,
     failed: result.failed,
     remaining: result.remaining,
+    ...(result.error ? { error: result.error } : {}),
   });
 };
 
