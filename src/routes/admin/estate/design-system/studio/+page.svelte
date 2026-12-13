@@ -370,11 +370,31 @@
     paint();
   });
 
+  // A link followed inside the preview is usually a client-side navigation:
+  // no load event, so watch where it is.
+  let seenAt = '';
+  onMount(() => {
+    const t = setInterval(() => {
+      let here = '';
+      try {
+        here = frame?.contentWindow?.location.pathname ?? '';
+      } catch {
+        return;
+      }
+      if (!here || here === seenAt || frame?.contentDocument?.readyState !== 'complete') return;
+      const first = seenAt === '';
+      seenAt = here;
+      if (!first) loaded();
+    }, 400);
+    return () => clearInterval(t);
+  });
+
   /** After the preview loads a page (a link may have been followed in it). */
   function loaded() {
     const d = doc();
     try {
       const p = frame?.contentWindow?.location.pathname;
+      if (p) seenAt = p;
       if (p && p !== path) path = p;
     } catch {
       /* not same-origin: leave the path */

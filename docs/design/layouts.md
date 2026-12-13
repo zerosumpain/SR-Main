@@ -197,7 +197,8 @@ on the next visit; leaving with one asks first.
 
 "What changes this page" (on by default, remembered in the browser; "Everything" is the other
 half of the switch) narrows the panel to the page in the preview, and says how many settings it
-hides. It follows a link clicked inside the preview (a dynamic page by its route,
+hides. It follows a link clicked inside the preview (a client-side navigation fires no load
+event, so the studio watches the preview's location; a dynamic page goes by its route,
 `/blog/[slug]`), the layout chosen in the draft, the device width and the one-layout switch.
 
 - **Sizes.** The preview is asked, not the report: once per page, layout, width and scope, each
