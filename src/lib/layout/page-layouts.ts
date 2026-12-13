@@ -8,7 +8,8 @@
  * section-head style (`split`, `stacked`, `side`).
  *
  * Preview without editing: add `?layout=<name>` (and `&sections=<style>`)
- * to a page's URL.
+ * to a page's URL, signed in as the owner (anyone else gets the page as
+ * listed). The design studio previews and publishes the same choice.
  *
  * Only pages built on `<Layout>` respond; the rest are listed in
  * docs/design/layouts.md as still to move.

@@ -59,6 +59,7 @@
     "gate:schema-imports": "node scripts/check-schema-imports.mjs",
     "gate:schema-drift": "node scripts/check-schema-drift.mjs",
     "gate:app-registry": "node scripts/sync-app-registry.mjs --check",
+    "gate:design-report": "node scripts/check-design-system.mjs --check-report",
     "gate:check": "npm run gate:sync && npm run gate:check:only",
     "gate:sync": "svelte-kit sync",
     "gate:check:only": "NODE_OPTIONS=--max-old-space-size=8192 svelte-check --tsconfig ./tsconfig.json --threshold error",

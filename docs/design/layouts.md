@@ -108,7 +108,8 @@ Most pages get `<Layout>` from their frame, so they only need a registry line:
   `nav` / `aside`;
 - `HomeFrame` and `LegalPage` wrap their pages themselves.
 
-Preview without editing: `?layout=reader&sections=side` (open to everyone; presentation only).
+Preview without editing: `?layout=reader&sections=side`, signed in as the owner. Anyone else
+gets the page as the registry lists it, so a link cannot dress a page up as another.
 
 Asking for a change: "Give /home/devices the ledger layout" means one line in
 `page-layouts.ts`.
@@ -144,18 +145,31 @@ element: only convert a class whose base rule is already a grid), and turn
 breakpoint shapes into token overrides. A breakpoint's one-column override should set
 `--cols: 1` too: it ties with `.sr-grid` on specificity.
 
-`--update` lowers the floor and also writes `src/lib/design/system-report.json`. That file
-feeds **/admin/estate/design-system**: the numbers, the plan in order, and the next files to
-take at each step.
+`--update` lowers the floor and also writes `src/lib/design/system-report.json` (`--report`
+writes only the report). That file feeds **/admin/estate/design-system** (the numbers, the plan
+in order, and the next files to take at each step) and the design studio's "changes N pages".
+The gate checks it is fresh (`npm run gate:design-report`, in `gate-structural.sh`): a change
+that moves a page's grids, its layout or its counts fails until the report is regenerated with
+`node scripts/check-design-system.mjs --report` and committed. `generatedAt` is not compared,
+and the report is ordered by name throughout, so the same tree gives the same file anywhere.
 
 
 ## The design studio
 
 `/admin/estate/design-system/studio` changes the system sitewide without a release:
 
-- **Grid tokens:** `--layout-gap`, `--tile-gap`, `--layout-tile-min`, `--layout-rail`,
-  `--layout-aside`, `--layout-panel-min`, and the split and side-heading ratios.
-- **Tokens inside one layout.**
+- **Grid tokens,** one slider each: `--layout-gap`, `--tile-gap`, the section types
+  (`--layout-card-min`, `--layout-figure-min`, `--layout-chip-min`, `--layout-picture-min`,
+  `--layout-label`, `--layout-trio-start`, `--layout-trio-end`), `--layout-rail`,
+  `--layout-aside`, `--layout-panel-min`, and the split and side-heading ratios. `GRID_TOKENS`
+  in `src/lib/design/studio.ts` is the one list: each token's stock value, the sheet that
+  declares it, and its slider in plain words (`studio.test.ts` fails if a stock value and its
+  sheet disagree). `--layout-tile-min` is not a control: it follows the cards size.
+- **Tokens inside one layout:** with a page on `<Layout>` in the preview, the Spacing tab offers
+  "Only <layout> pages", and the same sliders then change only the pages wearing that layout
+  (`layoutTokens`). A cards size given to one layout restates
+  `--layout-tile-min: var(--layout-card-min)` there, because a custom property resolves where it
+  is declared and the root's would otherwise win.
 - **Each page's layout,** over the registry in `page-layouts.ts`.
 - **The accent per theme:** day for paper, night for every dark ground (the night theme,
   jkai and reading night, ink bands). Pages or sections can carry their own accent.
@@ -163,15 +177,42 @@ take at each step.
 Each control shows the pages it reaches, computed from the report's per-page grid use (a
 page's own `.sr-grid` kinds and its imports', dynamic `import()` included).
 
-The preview draws the draft on any site page at 1440/1000/760/390, on the page's own ground or
-forced to night or paper. Admin pages refuse to be framed.
+The preview draws the draft on any site page at 1440/1100/820/390, on the page's own ground or
+forced to night or paper; "As designed" puts back the theme the page had. Admin pages refuse to
+be framed. A draft not yet published is kept in the browser (`localStorage`) and offered back
+on the next visit; leaving with one asks first.
 
 Saved settings live in `app_settings` (`design.studio`) with the last ten versions. The root
 layout writes them as one `<style id="sr-studio">` (`studioCss`, values validated to hex
-colours and CSS lengths), and `<Layout>` reads the page layouts and layout tokens. A change
-here does not touch the code. To make one permanent, move it into the tokens or the registry.
+colours and CSS lengths), and `<Layout>` reads the page layouts and layout tokens
+(`layoutDecls`).
 
 The phone breakpoint (760px) is a media query and cannot be a token.
+
+### Making it permanent
+
+What the studio publishes is laid over the code, which still holds the original values: two
+sources of truth until the published values move into the code. The History tab's "Make it
+permanent" lists them in plain words and downloads them as a file (`permanentExport` in
+`studio.ts`). In a checkout:
+
+```bash
+node scripts/studio-make-permanent.mjs design-studio-2026-12-13.json --dry-run
+node scripts/studio-make-permanent.mjs design-studio-2026-12-13.json [--infra ../SR-Infra]
+```
+
+It edits `sr-layouts.css` (grid tokens), `layouts.ts` (a layout's tokens), `page-layouts.ts`
+(layouts, then regenerates the report) and the stock values `studio.ts` keeps. Each edit names
+the value it replaces; if the code has moved since the export, nothing is written. The accent
+and `--tile-gap` belong to SR-Infra's `design/tokens.json`, which SR-Health and the iOS app
+share, so they change only with `--infra <SR-Infra checkout>`: the script edits `tokens.json`,
+rebuilds it and copies `design/dist/sr-tokens.css` here (commit SR-Infra too), and moves the
+night accent's copy in `app.css` with it. Accents for one page or section have no place in the
+code yet and stay studio settings.
+
+Then run the tests and open a pull request. **Once that release is live, open the studio,
+choose "Start again from the original design" and publish:** the site looks the same, and the
+values now come from the code alone.
 
 
 ## Section types

@@ -7,156 +7,317 @@
  * Client-safe: no server imports. Every value that reaches CSS passes a
  * validator here first, because the root layout writes it into a <style>.
  */
-import { LAYOUT_NAMES, type LayoutName } from '$lib/layout/layouts';
+import { LAYOUTS, LAYOUT_NAMES, type LayoutName } from '$lib/layout/layouts';
 
 export const STUDIO_KEY = 'design.studio';
 
+/** Where a token's stock value is declared, for "Make permanent". */
+export const SHEETS = {
+  layouts: 'src/lib/styles/sr-layouts.css',
+  /** sr-tokens.css is generated from SR-Infra: its source is design/tokens.json there. */
+  infra: 'SR-Infra design/tokens.json',
+} as const;
+
 /**
- * The grid tokens the studio can change, with what reads each one: `kinds`
- * are .sr-grid kinds (`split/aside` one variant, `split*` every split),
- * `allLayouts` the page layouts' own region gap.
+ * The grid tokens the studio can change: ONE entry per token, holding both
+ * what the code needs (the stock value, what reads it) and the slider the
+ * studio draws for it, in plain words.
+ *
+ *  - `initial`   the value declared in `sheet` today (studio.test.ts reads the
+ *                sheet and fails if they part company);
+ *  - `kinds`     the .sr-grid kinds that read it (`split/aside` one variant,
+ *                `split*` every split); `allLayouts`: every page layout's
+ *                region gap reads it;
+ *  - `unit`      px: the slider is a length in pixels; pct: the share of the
+ *                width the first of two columns takes;
+ *  - `at`        where the slider sits while the stock value is in force, for
+ *                a stock value that is not one number (a clamp(), a var());
+ *                otherwise it is read from `initial` (`defaultAt`);
+ *  - `outline`   what to outline in the preview: a selector, or `probe`, found
+ *                by what the grid computes to ('tile': a tile size; 'track':
+ *                a column width).
  */
 export const GRID_TOKENS = [
   {
     name: '--layout-gap',
-    label: 'Region gap',
     kind: 'length',
     initial: 'clamp(24px, 3vw, 48px)',
-    help: 'Between a page layout’s regions (rail, main, aside) and inside split and pairs grids.',
+    sheet: 'layouts',
     kinds: ['split*', 'pairs'],
     allLayouts: true,
+    group: 'Space',
+    label: 'Space between parts of a page',
+    help: 'The breathing room between a page’s columns and big blocks.',
+    unit: 'px', min: 8, max: 96, step: 2, at: 36,
+    defaultLabel: 'Grows with the screen',
+    outline: ".sr-layout [data-region='main'], .sr-layout [data-region='nav'], .sr-layout [data-region='aside'], .sr-grid[data-kind='split'], .sr-grid[data-kind='pairs']",
+    picture: 'gap',
   },
   {
     name: '--tile-gap',
-    label: 'Grid gap',
     kind: 'length',
-    initial: '14px',
-    help: 'The default gap of every .sr-grid that does not set its own.',
+    initial: 'var(--sp-14)',
+    sheet: 'infra',
     kinds: ['tiles', 'cols', 'media', 'deck'],
     allLayouts: false,
+    group: 'Space',
+    label: 'Space between cards',
+    help: 'The gap between cards, figures and tiles laid out in a grid.',
+    unit: 'px', min: 0, max: 48, step: 1, at: 14,
+    outline: ".sr-grid[data-kind='tiles'], .sr-grid[data-kind='cols'], .sr-grid[data-kind='media'], .sr-grid[data-kind='deck'], .grid",
+    picture: 'cardgap',
   },
   // Section types: what a grid of tiles holds sets how narrow a tile may get.
   {
     name: '--layout-card-min',
-    label: 'Cards',
     kind: 'length',
     initial: '280px',
-    help: 'The narrowest card (projects, posts, trips, panels) before cards wrap.',
+    sheet: 'layouts',
     kinds: ['tiles', 'cards'],
     allLayouts: false,
+    group: 'What sections hold',
+    label: 'Cards',
+    help: 'Project, post and trip cards, and panels. Smaller cards fit more to a row.',
+    unit: 'px', min: 160, max: 480, step: 10,
+    probe: 'tile',
+    picture: 'cards',
   },
   {
     name: '--layout-figure-min',
-    label: 'Figures',
     kind: 'length',
     initial: '160px',
-    help: 'The narrowest stat tile or short fact.',
+    sheet: 'layouts',
     kinds: ['figures', 'deck'],
     allLayouts: false,
+    group: 'What sections hold',
+    label: 'Figures',
+    help: 'Stat tiles and short facts: a number with a label.',
+    unit: 'px', min: 100, max: 320, step: 5,
+    probe: 'tile',
+    picture: 'cards',
   },
   {
     name: '--layout-chip-min',
-    label: 'Small tiles',
     kind: 'length',
     initial: '150px',
-    help: 'Tags, keys and steps.',
+    sheet: 'layouts',
     kinds: ['chips'],
     allLayouts: false,
+    group: 'What sections hold',
+    label: 'Small tiles',
+    help: 'Tags, keys and steps.',
+    unit: 'px', min: 60, max: 260, step: 5,
+    probe: 'tile',
+    picture: 'cards',
   },
   {
     name: '--layout-picture-min',
-    label: 'Pictures',
     kind: 'length',
     initial: '168px',
-    help: 'A gallery’s thumbnails (galleries, image grids, the media kind).',
+    sheet: 'layouts',
     kinds: ['pictures', 'media'],
     allLayouts: false,
+    group: 'What sections hold',
+    label: 'Pictures',
+    help: 'Thumbnails in galleries and image grids.',
+    unit: 'px', min: 80, max: 400, step: 4,
+    probe: 'tile',
+    picture: 'cards',
   },
   {
     name: '--layout-label',
-    label: 'Label column',
     kind: 'length',
     initial: '180px',
-    help: 'A label beside its text: definition rows, settings, a reader’s meta column.',
+    sheet: 'layouts',
     kinds: ['labelled'],
     allLayouts: false,
+    group: 'What sections hold',
+    label: 'Labels beside text',
+    help: 'The label column of rows like “Started: Tuesday”, settings and a story’s details.',
+    unit: 'px', min: 80, max: 320, step: 4,
+    probe: 'track',
+    picture: 'rail',
   },
   {
     name: '--layout-trio-start',
-    label: 'Three panes: first',
     kind: 'length',
     initial: '220px',
-    help: 'The list or meta pane of a three-pane section.',
+    sheet: 'layouts',
     kinds: ['trio'],
     allLayouts: false,
+    group: 'What sections hold',
+    label: 'Three panes: first pane',
+    help: 'The list or details pane where a section has three side by side.',
+    unit: 'px', min: 120, max: 400, step: 4,
+    probe: 'track',
+    picture: 'rail',
   },
   {
     name: '--layout-trio-end',
-    label: 'Three panes: last',
     kind: 'length',
     initial: '300px',
-    help: 'The side pane of a three-pane section.',
+    sheet: 'layouts',
     kinds: ['trio'],
     allLayouts: false,
+    group: 'What sections hold',
+    label: 'Three panes: last pane',
+    help: 'The side pane where a section has three side by side.',
+    unit: 'px', min: 160, max: 480, step: 4,
+    probe: 'track',
+    picture: 'aside',
   },
   {
     name: '--layout-rail',
-    label: 'Rail width',
     kind: 'length',
     initial: '248px',
-    help: 'The contents or list column on the left of index, reader and workspace layouts, and split/rail.',
+    sheet: 'layouts',
     kinds: ['split/rail'],
     allLayouts: false,
+    group: 'Columns',
+    label: 'Left column width',
+    help: 'The contents or list down the left of pages that have one.',
+    unit: 'px', min: 160, max: 420, step: 4,
+    outline: ".sr-layout [data-region='nav'], .sr-grid[data-kind='split'][data-ratio='rail'] > :first-child",
+    picture: 'rail',
   },
   {
     name: '--layout-aside',
-    label: 'Aside width',
     kind: 'length',
     initial: '340px',
-    help: 'The notes or inspector column on the right of companion, reader and workspace layouts, and split/aside.',
+    sheet: 'layouts',
     kinds: ['split/aside'],
     allLayouts: false,
-  },
-  {
-    name: '--layout-panel-min',
-    label: 'Narrowest panel',
-    kind: 'length',
-    initial: '520px',
-    help: 'The dashboard layout’s narrowest panel before panels wrap.',
-    kinds: [],
-    allLayouts: false,
+    group: 'Columns',
+    label: 'Right column width',
+    help: 'The notes or details down the right of pages that have them.',
+    unit: 'px', min: 200, max: 520, step: 4,
+    outline: ".sr-layout [data-region='aside'], .sr-grid[data-kind='split'][data-ratio='aside'] > :last-child",
+    picture: 'aside',
   },
   {
     name: '--layout-split-lead',
-    label: 'Split ratio (lead)',
     kind: 'ratio',
     initial: 'minmax(0, 3fr) minmax(0, 2fr)',
-    help: 'The default split: a wider first column.',
+    sheet: 'layouts',
     kinds: ['split'],
     allLayouts: false,
+    group: 'Columns',
+    label: 'Two-column balance',
+    help: 'How much of the width the first of two columns takes.',
+    unit: 'pct', min: 50, max: 80, step: 1,
+    outline: ".sr-grid[data-kind='split']:not([data-ratio])",
+    picture: 'balance',
   },
   {
     name: '--layout-split-side',
-    label: 'Split ratio (side)',
     kind: 'ratio',
     initial: 'minmax(0, 2fr) minmax(0, 3fr)',
-    help: 'split/side: a wider second column.',
+    sheet: 'layouts',
     kinds: ['split/side'],
     allLayouts: false,
+    group: 'Columns',
+    label: 'Two columns, narrow first',
+    help: 'The same, where the narrow column comes first.',
+    unit: 'pct', min: 20, max: 50, step: 1,
+    outline: ".sr-grid[data-kind='split'][data-ratio='side']",
+    picture: 'balance',
   },
   {
     name: '--layout-side-head',
-    label: 'Side headings ratio',
     kind: 'ratio',
     initial: 'minmax(0, 1fr) minmax(0, 2.4fr)',
-    help: 'Pages with side headings (settings pages): heading column to content column.',
+    sheet: 'layouts',
     kinds: [],
     allLayouts: false,
+    group: 'Columns',
+    label: 'Headings beside text',
+    help: 'On settings pages, how wide the column of headings is.',
+    unit: 'pct', min: 15, max: 45, step: 1,
+    outline: ".sr-layout[data-sections='side'] [data-region='main'] > *",
+    picture: 'heading',
   },
-] as const;
+  {
+    name: '--layout-panel-min',
+    kind: 'length',
+    initial: '520px',
+    sheet: 'layouts',
+    kinds: [],
+    allLayouts: false,
+    group: 'Columns',
+    label: 'Dashboard panel size',
+    help: 'On dashboard pages, how narrow a panel may get before panels stack.',
+    unit: 'px', min: 320, max: 800, step: 10,
+    outline: ".sr-layout[data-layout='dashboard'] [data-region='main'] > *",
+    picture: 'panels',
+  },
+] as const satisfies readonly GridTokenDef[];
+
+export interface GridTokenDef {
+  name: `--${string}`;
+  kind: 'length' | 'ratio';
+  initial: string;
+  sheet: keyof typeof SHEETS;
+  kinds: readonly string[];
+  allLayouts: boolean;
+  /** Which heading the slider sits under. */
+  group: (typeof TOKEN_GROUPS)[number];
+  label: string;
+  help: string;
+  unit: 'px' | 'pct';
+  min: number;
+  max: number;
+  step: number;
+  at?: number;
+  /** What the stock value is called when it is not one number. */
+  defaultLabel?: string;
+  outline?: string;
+  probe?: 'tile' | 'track';
+  /** The little drawing beside the slider. */
+  picture: 'gap' | 'cards' | 'cardgap' | 'rail' | 'aside' | 'balance' | 'heading' | 'panels';
+}
+
+export const TOKEN_GROUPS = ['Space', 'What sections hold', 'Columns'] as const;
 
 export type GridToken = (typeof GRID_TOKENS)[number]['name'];
 export const GRID_TOKEN_NAMES = GRID_TOKENS.map((t) => t.name) as readonly GridToken[];
+
+/** A token's definition by name. */
+export function tokenDef(name: string): GridTokenDef | undefined {
+  return (GRID_TOKENS as readonly GridTokenDef[]).find((t) => t.name === name);
+}
+
+/** Where a token's slider sits while the stock value is in force. */
+export function defaultAt(t: GridTokenDef): number {
+  if (t.at !== undefined) return t.at;
+  if (t.unit === 'px') {
+    const m = t.initial.match(/^([\d.]+)px$/);
+    return m ? Number(m[1]) : t.min;
+  }
+  const r = tracksToRatio(t.initial);
+  return r ? Math.round((r[0] / (r[0] + r[1])) * 100) : t.min;
+}
+
+/** A token value as its slider reads it, or null if the slider cannot show it. */
+export function sliderValue(t: GridTokenDef, v: string | undefined): number | null {
+  if (!v) return null;
+  if (t.unit === 'px') {
+    const m = v.match(/^([\d.]+)px$/);
+    return m ? Number(m[1]) : null;
+  }
+  const r = tracksToRatio(v);
+  return r ? Math.round((r[0] / (r[0] + r[1])) * 100) : null;
+}
+
+/** A slider position as the token value it stands for. */
+export function sliderToken(t: GridTokenDef, v: number): string | null {
+  if (t.unit === 'px') return `${v}px`;
+  return ratioToTracks(v / 10, (100 - v) / 10);
+}
+
+/** How a slider value reads: "24 px", "60 : 40". */
+export function formatSlider(t: GridTokenDef, v: number): string {
+  return t.unit === 'px' ? `${v} px` : `${v} : ${100 - v}`;
+}
 
 export interface PageAccent {
   /** A route id ('/health') or a section: it applies to the route and everything under it. */
@@ -295,9 +456,9 @@ export function accentFor(s: StudioSettings, routeId: string): { day?: string; n
   };
 }
 
-const DAY_TINTS = [4, 8, 14, 20, 25, 35, 50];
-const NIGHT_TINTS = [5, 10, 17, 24, 30, 42, 58];
-const TINT_NAMES = ['04', '08', '14', '20', '25', '35', '50'];
+export const DAY_TINTS = [4, 8, 14, 20, 25, 35, 50];
+export const NIGHT_TINTS = [5, 10, 17, 24, 30, 42, 58];
+export const TINT_NAMES = ['04', '08', '14', '20', '25', '35', '50'];
 
 function accentVars(hex: string, theme: 'day' | 'night'): string[] {
   const tints = theme === 'day' ? DAY_TINTS : NIGHT_TINTS;
@@ -351,13 +512,29 @@ export function studioCss(s: StudioSettings, routeId: string): string {
   return rules.join('\n').replace(/</g, '');
 }
 
+/**
+ * The declarations that put token overrides on one page layout's element.
+ * `--layout-tile-min` is declared on :root as `var(--layout-card-min)`, and a
+ * custom property resolves where it is declared: an element below inherits
+ * the root's 280px, not the formula. So a cards size given to one layout has
+ * to restate the formula there too, unless the layout picks its own tile size
+ * (the gallery's pictures).
+ */
+export function layoutScopeDecls(layout: LayoutName, tokens: Partial<Record<GridToken, string>> | undefined): string[] {
+  const out = Object.entries(tokens ?? {})
+    .filter(([k, v]) => isTokenValue(k as GridToken, v))
+    .map(([k, v]) => `${k}: ${v}`);
+  if (out.length && tokens?.['--layout-card-min'] && !LAYOUTS[layout]?.tokens?.['--layout-tile-min']) {
+    out.push('--layout-tile-min: var(--layout-card-min)');
+  }
+  return out;
+}
+
 /** CSS for draft layout tokens in the preview (saved ones are merged by <Layout>). */
 export function layoutTokensCss(s: StudioSettings): string {
   const rules: string[] = [];
   for (const [layout, tokens] of Object.entries(s.layoutTokens)) {
-    const vars = Object.entries(tokens ?? {})
-      .filter(([k, v]) => isTokenValue(k as GridToken, v))
-      .map(([k, v]) => `${k}: ${v} !important`);
+    const vars = layoutScopeDecls(layout as LayoutName, tokens).map((d) => `${d} !important`);
     if (vars.length) rules.push(`.sr-layout[data-layout='${layout}'] { ${vars.join('; ')}; }`);
   }
   return rules.join('\n').replace(/</g, '');
@@ -376,3 +553,6 @@ export function contrast(a: string, b: string): number {
 }
 /** The grounds the accent sits on: paper and night (sr-tokens.css). */
 export const GROUNDS = { day: '#ede4d4', night: '#14100c' } as const;
+
+/** The stock accents (SR-Infra tokens.json: color.accent light / dark). */
+export const STOCK_ACCENT = { day: '#c4570a', night: '#e07b2a' } as const;

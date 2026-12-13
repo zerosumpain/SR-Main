@@ -3,7 +3,7 @@
   // pages, picked from swatches with a sample and a readability verdict, and
   // a colour of its own for any part of the site.
   import Swatches from '$lib/components/admin/studio/Swatches.svelte';
-  import { GROUNDS, contrast, type StudioSettings } from '$lib/design/studio';
+  import { GROUNDS, STOCK_ACCENT, contrast, type StudioSettings } from '$lib/design/studio';
 
   interface Props {
     draft: StudioSettings;
@@ -17,7 +17,7 @@
   }
   let { draft = $bindable(), areas, pages, rooms, commit, onshow }: Props = $props();
 
-  const STOCK = { day: '#c4570a', night: '#e07b2a' } as const;
+  const STOCK = STOCK_ACCENT;
   const DAY = [
     { hex: '#c4570a', name: 'Burnt orange (the original)' },
     { hex: '#b3361f', name: 'Brick' },

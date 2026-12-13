@@ -382,3 +382,20 @@ export function isLayoutName(v: unknown): v is LayoutName {
 export function isSectionStyle(v: unknown): v is SectionStyle {
   return typeof v === 'string' && (SECTION_STYLES as readonly string[]).includes(v);
 }
+
+/**
+ * The inline style <Layout> puts on a layout: its own tokens, then the design
+ * studio's for it (already validated by `normaliseStudio` on the server).
+ * `--layout-tile-min` is declared on :root as `var(--layout-card-min)`, and a
+ * custom property resolves where it is declared, so a layout given its own
+ * cards size restates the formula, unless it picks its own tile size (the
+ * gallery). With nothing from the studio this is the layout's own tokens, as
+ * before. Here rather than in $lib/design/studio so every page's <Layout> does
+ * not load the studio.
+ */
+export function layoutStyleDecls(name: LayoutName, studio: Record<string, string> | undefined): string[] {
+  const own: Record<string, string> = { ...(LAYOUTS[name]?.tokens ?? {}) };
+  const merged: Record<string, string> = { ...own, ...(studio ?? {}) };
+  if (merged['--layout-card-min'] && !own['--layout-tile-min']) merged['--layout-tile-min'] = 'var(--layout-card-min)';
+  return Object.entries(merged).map(([k, v]) => `${k}: ${v}`);
+}
