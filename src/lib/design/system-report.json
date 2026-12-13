@@ -1,6 +1,6 @@
 {
  "$comment": "Written by scripts/check-design-system.mjs --update / --report. Read by /admin/estate/design-system.",
- "generatedAt": "2026-12-13T19:42:49.564Z",
+ "generatedAt": "2026-12-13T22:21:26.054Z",
  "total": 90,
  "byCategory": {
   "colour": 62,
@@ -578,6 +578,20 @@
    "grids": {
     "chips": 1,
     "figures": 2
+   },
+   "grid": 0,
+   "offSystem": 0
+  },
+  {
+   "route": "/admin/connections/whatsapp/contacts",
+   "file": "src/routes/admin/connections/whatsapp/contacts/+page.svelte",
+   "frame": "PageWrap",
+   "onLayout": true,
+   "layout": null,
+   "grids": {
+    "chips": 1,
+    "figures": 2,
+    "tiles": 1
    },
    "grid": 0,
    "offSystem": 0

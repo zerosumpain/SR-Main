@@ -40,6 +40,56 @@
 
 <svelte:head><title>WhatsApp contacts · Connections</title></svelte:head>
 
+{#snippet capBoxes(on: string[], level: string | null)}
+  <fieldset class="capset">
+    <legend class="sr-label-tight">Can share</legend>
+    {#each data.capabilities as cap}
+      {@const allowed = capAllowed(cap, level)}
+      <label class="cap" class:off={!allowed} title={allowed ? cap.description : 'Trusted only'}>
+        <input type="checkbox" name="cap_{cap.id}" checked={allowed && on.includes(cap.id)} disabled={!allowed} />
+        {cap.label}
+      </label>
+    {/each}
+  </fieldset>
+{/snippet}
+
+{#snippet contactForm(c: Contact)}
+  <form method="POST" action="?/saveContact" use:enhance={keep} class="card">
+    <input type="hidden" name="number" value={c.number} />
+    <input type="hidden" name="prevTier" value={c.tier} />
+    <div class="row">
+      <label class="field">
+        <span class="sr-label-tight">Alias</span>
+        <input class="nm-text-input" name="alias" value={c.alias} placeholder={c.pushName ?? 'Name jkai uses'} maxlength="60" />
+      </label>
+      <label class="field">
+        <span class="sr-label-tight">Tier</span>
+        <select class="nm-text-input" name="tier" value={c.tier}>
+          <option value="trusted">Trusted</option>
+          <option value="guest">Guest</option>
+          <option value="unlisted">Unlisted</option>
+          <option value="blocked">Blocked</option>
+        </select>
+      </label>
+      <div class="meta">
+        <span class="num">+{c.number}</span>
+        {#if c.pushName}<span>calls themselves “{c.pushName}”</span>{/if}
+        <span>last seen {when(c.lastSeenAt)}{c.lastSeenGroup ? ` in ${c.lastSeenGroup}` : ''}</span>
+      </div>
+    </div>
+    <p class="help">{TIER_HELP[c.tier]} Changing the tier resets the ticks to that tier's defaults.</p>
+    {#if c.level}{@render capBoxes(c.on, c.level)}{/if}
+    <label class="field wide">
+      <span class="sr-label-tight">Never share with them</span>
+      <textarea class="nm-text-input" name="neverShare" rows="2" maxlength="2000" placeholder="e.g. Anything about work, or where I am.">{c.neverShare}</textarea>
+    </label>
+    <div class="actions">
+      <button class="nm-save-btn" type="submit">Save</button>
+      <button class="row-link danger" type="submit" formaction="?/deleteContact">Remove</button>
+    </div>
+  </form>
+{/snippet}
+
 <PageWrap>
   {#snippet head()}
     <PageHeader
@@ -62,62 +112,12 @@
       <li><strong>Groups</strong> start switched off. Each has a ceiling (Guest or Trusted); a reply uses only what <em>both</em> the group and the person asking may have.</li>
       <li><strong>Never offered</strong> to anyone else, whatever is ticked: your email, memory, notes, files, location history, and controlling the house.</li>
     </ul>
-    <dl class="caps">
+    <dl class="caps sr-grid" data-kind="tiles">
       {#each data.capabilities as cap}
         <div><dt>{cap.label}{#if cap.minLevel === 'trusted'} <span class="tag">Trusted</span>{/if}</dt><dd>{cap.description}</dd></div>
       {/each}
     </dl>
   </section>
-
-  {#snippet capBoxes(on: string[], level: string | null)}
-    <fieldset class="capset">
-      <legend class="sr-label-tight">Can share</legend>
-      {#each data.capabilities as cap}
-        {@const allowed = capAllowed(cap, level)}
-        <label class="cap" class:off={!allowed} title={allowed ? cap.description : 'Trusted only'}>
-          <input type="checkbox" name="cap_{cap.id}" checked={allowed && on.includes(cap.id)} disabled={!allowed} />
-          {cap.label}
-        </label>
-      {/each}
-    </fieldset>
-  {/snippet}
-
-  {#snippet contactForm(c: Contact)}
-    <form method="POST" action="?/saveContact" use:enhance={keep} class="card">
-      <input type="hidden" name="number" value={c.number} />
-      <input type="hidden" name="prevTier" value={c.tier} />
-      <div class="row">
-        <label class="field">
-          <span class="sr-label-tight">Alias</span>
-          <input class="nm-text-input" name="alias" value={c.alias} placeholder={c.pushName ?? 'Name jkai uses'} maxlength="60" />
-        </label>
-        <label class="field">
-          <span class="sr-label-tight">Tier</span>
-          <select class="nm-text-input" name="tier" value={c.tier}>
-            <option value="trusted">Trusted</option>
-            <option value="guest">Guest</option>
-            <option value="unlisted">Unlisted</option>
-            <option value="blocked">Blocked</option>
-          </select>
-        </label>
-        <div class="meta">
-          <span class="num">+{c.number}</span>
-          {#if c.pushName}<span>calls themselves “{c.pushName}”</span>{/if}
-          <span>last seen {when(c.lastSeenAt)}{c.lastSeenGroup ? ` in ${c.lastSeenGroup}` : ''}</span>
-        </div>
-      </div>
-      <p class="help">{TIER_HELP[c.tier]} Changing the tier resets the ticks to that tier's defaults.</p>
-      {#if c.level}{@render capBoxes(c.on, c.level)}{/if}
-      <label class="field wide">
-        <span class="sr-label-tight">Never share with them</span>
-        <textarea class="nm-text-input" name="neverShare" rows="2" maxlength="2000" placeholder="e.g. Anything about work, or where I am.">{c.neverShare}</textarea>
-      </label>
-      <div class="actions">
-        <button class="nm-save-btn" type="submit">Save</button>
-        <button class="row-link danger" type="submit" formaction="?/deleteContact">Remove</button>
-      </div>
-    </form>
-  {/snippet}
 
   <section class="nm-sec">
     <div class="nm-sec-hd"><span class="sr-label-tight">Groups</span></div>
@@ -216,7 +216,7 @@
   .banner.ok { border-color: var(--success); color: var(--success); }
   .banner.err { border-color: var(--error); color: var(--error); }
   .rules { margin: 0.5rem 0 1rem; padding-left: 1.1rem; font-size: var(--fs-body-sm); line-height: 1.6; color: var(--text-secondary); }
-  .caps { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 0.6rem 1.25rem; margin: 0; }
+  .caps { --layout-tile-min: 16rem; gap: 0.6rem 1.25rem; margin: 0; }
   .caps dt { font-weight: 600; font-size: var(--fs-body-sm); }
   .caps dd { margin: 0.1rem 0 0; font-size: var(--fs-body-sm); color: var(--text-secondary); }
   .tag { font-family: var(--font-mono); font-size: var(--fs-label); color: var(--accent-ink); border: 1px solid var(--accent-ink); padding: 0 0.3rem; border-radius: 2px; font-weight: 400; }
