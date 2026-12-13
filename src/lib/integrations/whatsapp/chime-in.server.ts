@@ -6,6 +6,7 @@
  * the same shape of yes/no-ish call — and is biased hard towards NO: a group
  * assistant that speaks too often is worse than one that waits to be asked.
  * Any failure is a NO. The bridge also enforces a cooldown after a chime-in.
+ * Costs are tagged 'context-router' — the workload whose model it runs on.
  */
 import { getLLMClient } from '$lib/llm/client';
 import { withActivity } from '$lib/context/activity';
@@ -30,7 +31,7 @@ export async function shouldChimeIn(recent: ReadonlyArray<{ role: string; conten
 	try {
 		const ctx = await resolveContextRouterModel();
 		const { client, model } = await getLLMClient(ctx);
-		const res = await withActivity('whatsapp-chime-in', () =>
+		const res = await withActivity('context-router', () =>
 			client.chat.completions.create(
 				{
 					model,
