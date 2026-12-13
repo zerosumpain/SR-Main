@@ -45,10 +45,21 @@ vi.mock('$lib/db/schema', () => ({
 }));
 
 vi.mock('drizzle-orm', () => ({
+	and: vi.fn(),
 	eq: vi.fn(),
 	asc: vi.fn(),
 	desc: vi.fn(),
+	sql: vi.fn(),
 }));
+
+// The contacts panel: nobody but the owner is configured in these tests.
+vi.mock('$lib/integrations/whatsapp/contacts.server', () => ({
+	getContact: vi.fn().mockResolvedValue(null),
+	getGroup: vi.fn().mockResolvedValue(null),
+	noteGroupSeen: vi.fn(),
+	noteParticipantSeen: vi.fn(),
+}));
+vi.mock('$lib/integrations/whatsapp/chime-in.server', () => ({ shouldChimeIn: vi.fn().mockResolvedValue(false) }));
 
 // Mock resolveDefaultModel
 vi.mock('$lib/server/models/settings', () => ({

@@ -1,0 +1,168 @@
+/**
+ * The WhatsApp contacts and groups John has configured
+ * (/admin/connections/whatsapp/contacts), read by the session-owning process
+ * on every inbound message, and the "seen" bookkeeping that puts a new group
+ * or an unknown group member on that page for him to name and tier.
+ *
+ * Reads are cached briefly: the panel saves in the web process and the
+ * WhatsApp worker is another process, so a change reaches the worker within
+ * CACHE_MS without any reload plumbing.
+ */
+import { db } from '$lib/db';
+import { whatsappContact, whatsappGroup } from '$lib/db/schema';
+import { eq, sql } from 'drizzle-orm';
+import {
+	cleanOverrides,
+	cleanTriggers,
+	isEngagement,
+	isLevel,
+	isTier,
+	type ContactPolicy,
+	type GroupPolicy,
+} from './contact-policy';
+import { normaliseNumber } from './sender';
+
+const CACHE_MS = 10_000;
+/** Seen-at stamps are written at most this often per row. */
+const SEEN_WRITE_MS = 10 * 60_000;
+
+let cache: { at: number; contacts: Map<string, ContactPolicy>; groups: Map<string, GroupPolicy> } | null = null;
+const lastSeenWrite = new Map<string, number>();
+
+export function invalidateWhatsAppContacts(): void {
+	cache = null;
+}
+
+async function load(): Promise<NonNullable<typeof cache>> {
+	if (cache && Date.now() - cache.at < CACHE_MS) return cache;
+	const [contactRows, groupRows] = await Promise.all([db.select().from(whatsappContact), db.select().from(whatsappGroup)]);
+	const contacts = new Map<string, ContactPolicy>();
+	for (const r of contactRows) {
+		contacts.set(r.number, {
+			number: r.number,
+			alias: r.alias,
+			tier: isTier(r.tier) ? r.tier : 'blocked',
+			capabilities: cleanOverrides(r.capabilities),
+			neverShare: r.neverShare,
+		});
+	}
+	const groups = new Map<string, GroupPolicy>();
+	for (const r of groupRows) {
+		groups.set(r.jid, {
+			jid: r.jid,
+			name: r.name,
+			enabled: r.enabled,
+			engagement: isEngagement(r.engagement) ? r.engagement : 'addressed',
+			// Unreadable → the lower level, never the higher.
+			ceiling: isLevel(r.ceiling) ? r.ceiling : 'guest',
+			capabilities: cleanOverrides(r.capabilities),
+			triggers: cleanTriggers(r.triggers),
+			neverShare: r.neverShare,
+		});
+	}
+	cache = { at: Date.now(), contacts, groups };
+	return cache;
+}
+
+export async function getContact(number: string): Promise<ContactPolicy | null> {
+	return (await load()).contacts.get(normaliseNumber(number)) ?? null;
+}
+
+export async function getGroup(jid: string): Promise<GroupPolicy | null> {
+	return (await load()).groups.get(jid) ?? null;
+}
+
+function due(key: string): boolean {
+	const now = Date.now();
+	if (now - (lastSeenWrite.get(key) ?? 0) < SEEN_WRITE_MS) return false;
+	lastSeenWrite.set(key, now);
+	return true;
+}
+
+/** A group jkai is in: listed (disabled) the first time, its name kept current. */
+export async function noteGroupSeen(jid: string, name: string | null | undefined): Promise<void> {
+	if (!due(`g:${jid}`)) return;
+	const clean = (name ?? '').trim().slice(0, 120);
+	try {
+		await db
+			.insert(whatsappGroup)
+			.values({ jid, name: clean, lastSeenAt: new Date() })
+			.onConflictDoUpdate({
+				target: whatsappGroup.jid,
+				set: { lastSeenAt: new Date(), ...(clean ? { name: clean } : {}) },
+			});
+		invalidateWhatsAppContacts();
+	} catch (err) {
+		console.warn('[whatsapp] could not record group:', err instanceof Error ? err.message : err);
+	}
+}
+
+/** Someone who wrote in a group: listed as 'unlisted' the first time, never re-tiered. */
+export async function noteParticipantSeen(number: string, pushName: string | null | undefined, groupJid: string): Promise<void> {
+	const n = normaliseNumber(number);
+	if (!n || !due(`c:${n}`)) return;
+	const push = (pushName ?? '').replace(/[\r\n]+/g, ' ').trim().slice(0, 60) || null;
+	try {
+		await db
+			.insert(whatsappContact)
+			.values({ number: n, tier: 'unlisted', pushName: push, lastSeenAt: new Date(), lastSeenGroup: groupJid })
+			.onConflictDoUpdate({
+				target: whatsappContact.number,
+				set: { lastSeenAt: new Date(), lastSeenGroup: groupJid, ...(push ? { pushName: push } : {}) },
+			});
+		invalidateWhatsAppContacts();
+	} catch (err) {
+		console.warn('[whatsapp] could not record group member:', err instanceof Error ? err.message : err);
+	}
+}
+
+// ── Panel writes ────────────────────────────────────────────────────────────
+
+export async function listContactsAndGroups() {
+	const [contacts, groups] = await Promise.all([
+		db.select().from(whatsappContact).orderBy(sql`${whatsappContact.alias} = ''`, whatsappContact.alias, whatsappContact.number),
+		db.select().from(whatsappGroup).orderBy(sql`${whatsappGroup.lastSeenAt} desc nulls last`),
+	]);
+	return { contacts, groups };
+}
+
+export async function saveContact(input: ContactPolicy & { isNew?: boolean }): Promise<void> {
+	const number = normaliseNumber(input.number);
+	if (!number) throw new Error('A phone number is required');
+	const values = {
+		alias: input.alias.trim().slice(0, 60),
+		tier: input.tier,
+		capabilities: cleanOverrides(input.capabilities),
+		neverShare: input.neverShare.trim().slice(0, 2000),
+		updatedAt: new Date(),
+	};
+	await db.insert(whatsappContact).values({ number, ...values }).onConflictDoUpdate({ target: whatsappContact.number, set: values });
+	invalidateWhatsAppContacts();
+}
+
+export async function deleteContact(number: string): Promise<void> {
+	await db.delete(whatsappContact).where(eq(whatsappContact.number, normaliseNumber(number)));
+	invalidateWhatsAppContacts();
+}
+
+export async function saveGroup(input: Omit<GroupPolicy, 'name'> & { name?: string }): Promise<void> {
+	await db
+		.update(whatsappGroup)
+		.set({
+			...(input.name !== undefined ? { name: input.name.trim().slice(0, 120) } : {}),
+			enabled: input.enabled,
+			engagement: input.engagement,
+			ceiling: input.ceiling,
+			capabilities: cleanOverrides(input.capabilities),
+			triggers: cleanTriggers(input.triggers),
+			neverShare: input.neverShare.trim().slice(0, 2000),
+			updatedAt: new Date(),
+		})
+		.where(eq(whatsappGroup.jid, input.jid));
+	invalidateWhatsAppContacts();
+}
+
+export async function deleteGroup(jid: string): Promise<void> {
+	await db.delete(whatsappGroup).where(eq(whatsappGroup.jid, jid));
+	invalidateWhatsAppContacts();
+}

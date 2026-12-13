@@ -2770,6 +2770,54 @@ export const whatsappConfig = pgTable('whatsapp_config', {
 export type WhatsAppConfig = typeof whatsappConfig.$inferSelect;
 export type NewWhatsAppConfig = typeof whatsappConfig.$inferInsert;
 
+/**
+ * Who jkai talks to on WhatsApp, and what it may do for them
+ * ($lib/integrations/whatsapp/contact-policy). One row per phone number
+ * (digits only). `tier`: 'unlisted' (seen in a group, never set by John —
+ * answered at Guest level in groups only), 'blocked', 'guest', 'trusted'. The
+ * owner's number is never a row: the owner is always the owner.
+ * `capabilities` holds only John's overrides of the tier defaults.
+ * Edited at /admin/connections/whatsapp/contacts.
+ */
+export const whatsappContact = pgTable('whatsapp_contact', {
+  number: text('number').primaryKey(),
+  alias: text('alias').notNull().default(''),
+  tier: text('tier').notNull().default('unlisted'),
+  capabilities: jsonb('capabilities').$type<Record<string, boolean>>().notNull().default(sql`'{}'::jsonb`),
+  neverShare: text('never_share').notNull().default(''),
+  /** The name they gave WhatsApp, as last seen — a hint, never trusted as an alias. */
+  pushName: text('push_name'),
+  lastSeenAt: timestamp('last_seen_at', { withTimezone: true }),
+  lastSeenGroup: text('last_seen_group'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+export type WhatsAppContact = typeof whatsappContact.$inferSelect;
+
+/**
+ * A WhatsApp group jkai has seen. Disabled until John enables it. `ceiling`
+ * caps every reply in the group ('guest' | 'trusted'), whoever asks — the owner
+ * included — because everyone in it reads the answer. `engagement`:
+ * 'addressed' (mention, reply or trigger word), 'chime_in' (also when a cheap
+ * model judges a reply clearly useful) or 'listen' (never replies).
+ */
+export const whatsappGroup = pgTable('whatsapp_group', {
+  jid: text('jid').primaryKey(),
+  name: text('name').notNull().default(''),
+  enabled: boolean('enabled').notNull().default(false),
+  engagement: text('engagement').notNull().default('addressed'),
+  ceiling: text('ceiling').notNull().default('guest'),
+  capabilities: jsonb('capabilities').$type<Record<string, boolean>>().notNull().default(sql`'{}'::jsonb`),
+  triggers: jsonb('triggers').$type<string[]>().notNull().default(sql`'["jkai"]'::jsonb`),
+  neverShare: text('never_share').notNull().default(''),
+  lastSeenAt: timestamp('last_seen_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+export type WhatsAppGroup = typeof whatsappGroup.$inferSelect;
+
 // ==========================================
 // Channels (site-level messaging channels: WhatsApp, Email, ...)
 // ==========================================

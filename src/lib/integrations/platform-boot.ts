@@ -64,6 +64,9 @@ async function bootWhatsApp() {
         },
       );
       service.onMessage((msg) => bridge.handleMessage(msg));
+      // Who may reach the bridge — the owner, contacts and enabled groups from
+      // /admin/connections/whatsapp/contacts — decided before media downloads.
+      service.setAdmit((info) => bridge.admit(info));
     }
 
     await service.connect(config?.authDir || 'data/whatsapp-auth');

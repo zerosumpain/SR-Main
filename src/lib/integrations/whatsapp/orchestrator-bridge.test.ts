@@ -4,6 +4,10 @@ const h = vi.hoisted(() => ({
   turns: [] as Array<{ options: Record<string, unknown> }>,
   confirm: null as null | { tool: string; args: Record<string, unknown>; prompt: string },
   asked: [] as unknown[][],
+  audienceApplied: true,
+  contacts: new Map<string, unknown>(),
+  groups: new Map<string, unknown>(),
+  chime: false,
 }));
 
 /** Any drizzle chain, resolving to `rows` when awaited. */
@@ -20,7 +24,7 @@ vi.mock('$lib/db', () => ({
 vi.mock('$lib/jkai/chat/turn', () => ({
   chatTurn: vi.fn(async (_input: unknown, _history: unknown, options: Record<string, unknown>) => {
     h.turns.push({ options });
-    return { response: 'hello', memory: null, confirm: h.confirm };
+    return { response: 'hello', memory: null, confirm: h.confirm, audienceApplied: options.audience ? h.audienceApplied : false };
   }),
 }));
 vi.mock('$lib/server/models/workload-settings', () => ({
@@ -34,12 +38,100 @@ vi.mock('./reply-code.server', () => ({
     return 'Reply 4831 within 5 minutes to confirm:\nTurn it off?\nAnything else cancels it.';
   },
 }));
+vi.mock('./contacts.server', () => ({
+  getContact: async (n: string) => h.contacts.get(n) ?? null,
+  getGroup: async (j: string) => h.groups.get(j) ?? null,
+  noteGroupSeen: vi.fn(async () => {}),
+  noteParticipantSeen: vi.fn(async () => {}),
+}));
+vi.mock('./chime-in.server', () => ({ shouldChimeIn: async () => h.chime }));
 vi.mock('$lib/jkai/media/storage', () => ({ saveBuffer: async () => ({ diskPath: '/x', sizeBytes: 0 }) }));
 
 const { OrchestratorBridge } = await import('./orchestrator-bridge');
 const { WHATSAPP_CONFIRM_BY_CODE, WHATSAPP_TOOL_WHITELIST } = await import('./tool-whitelist');
 
-beforeEach(() => { h.turns = []; h.confirm = null; h.asked = []; });
+beforeEach(() => {
+  h.turns = []; h.confirm = null; h.asked = []; h.audienceApplied = true; h.chime = false;
+  h.contacts.clear(); h.groups.clear();
+});
+
+const GROUP = '120363000000000001@g.us';
+const group = (over: Record<string, unknown> = {}) => ({
+  jid: GROUP, name: 'Pub', enabled: true, engagement: 'addressed', ceiling: 'guest', capabilities: {}, triggers: ['jkai'], neverShare: '', ...over,
+});
+const sam = { number: '447700900456', alias: 'Sam', tier: 'guest', capabilities: {}, neverShare: '' };
+
+function recorder() {
+  const sent: Array<[string, string]> = [];
+  const bridge = new OrchestratorBridge(async (to, text) => { sent.push([to, text]); return { sent: true }; });
+  return { sent, bridge };
+}
+
+describe('shared-audience turns (contacts and groups)', () => {
+  it("runs a guest's DM on their own thread with only the guest tools, and never a reply code", async () => {
+    h.contacts.set(sam.number, sam);
+    const { sent, bridge } = recorder();
+    await bridge.handleMessage({ from: sam.number, text: 'what is the weather?', timestamp: 0, messageId: 'm', isGroup: false, pushName: 'Sammy' });
+    expect(h.turns).toHaveLength(1);
+    const o = h.turns[0].options as any;
+    expect(o.audience).toMatchObject({ threadPrincipalId: 'u_wa-447700900456', speaker: 'Sam' });
+    expect(o.toolWhitelist).toEqual(o.audience.allow);
+    expect(o.toolWhitelist).toContain('research_web_search');
+    expect(o.toolWhitelist).not.toContain('gmail_search');
+    expect(o.confirmByCode).toBeUndefined();
+    expect(sent).toEqual([[sam.number, 'hello']]);
+  });
+
+  it('withholds the reply when Core did not apply the audience', async () => {
+    h.contacts.set(sam.number, sam);
+    h.audienceApplied = false;
+    const { sent, bridge } = recorder();
+    await bridge.handleMessage({ from: sam.number, text: 'hi', timestamp: 0, messageId: 'm', isGroup: false });
+    expect(h.turns).toHaveLength(1);
+    expect(sent).toEqual([]);
+  });
+
+  it('caps John at the group ceiling and replies to the group, only when addressed', async () => {
+    h.groups.set(GROUP, group());
+    const { sent, bridge } = recorder();
+    const base = { from: '447700900123', timestamp: 0, messageId: 'm', isGroup: true, groupId: GROUP, replyJid: GROUP };
+    await bridge.handleMessage({ ...base, text: 'anyone fancy the pub?' });
+    expect(h.turns).toHaveLength(0);
+    await bridge.handleMessage({ ...base, text: 'jkai, when does it close?' });
+    expect(h.turns).toHaveLength(1);
+    const o = h.turns[0].options as any;
+    expect(o.audience.threadPrincipalId).toBe('u_wag-120363000000000001');
+    expect(o.audience.speaker).toBe('John (the owner)');
+    expect(o.toolWhitelist).not.toContain('apple_calendar_list');
+    expect(o.confirmByCode).toBeUndefined();
+    expect(sent).toEqual([[GROUP, 'hello']]);
+  });
+
+  it('chimes in unaddressed only when the check says so', async () => {
+    h.groups.set(GROUP, group({ engagement: 'chime_in' }));
+    const { bridge } = recorder();
+    const msg = { from: sam.number, text: 'what year did that come out?', timestamp: 0, messageId: 'm', isGroup: true, groupId: GROUP, replyJid: GROUP };
+    await bridge.handleMessage(msg);
+    expect(h.turns).toHaveLength(0);
+    h.chime = true;
+    await bridge.handleMessage(msg);
+    expect(h.turns).toHaveLength(1);
+  });
+
+  it('admits the owner, configured contacts and enabled groups only', async () => {
+    const { bridge } = recorder();
+    expect(await bridge.admit({ from: '447700900123' })).toBe(true);
+    expect(await bridge.admit({ from: sam.number })).toBe(false);
+    h.contacts.set(sam.number, sam);
+    expect(await bridge.admit({ from: sam.number })).toBe(true);
+    expect(await bridge.admit({ from: sam.number, groupId: GROUP })).toBe(false);
+    h.groups.set(GROUP, group());
+    expect(await bridge.admit({ from: sam.number, groupId: GROUP })).toBe(true);
+    h.contacts.set(sam.number, { ...sam, tier: 'blocked' });
+    expect(await bridge.admit({ from: sam.number, groupId: GROUP })).toBe(false);
+    expect(await bridge.admit({ from: '447700900123', groupId: GROUP })).toBe(true);
+  });
+});
 
 describe('OrchestratorBridge', () => {
   it('runs every WhatsApp turn on the explicit WhatsApp tool list', async () => {

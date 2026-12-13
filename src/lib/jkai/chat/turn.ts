@@ -83,6 +83,20 @@ export interface RemoteTurnOptions {
   envelope?: Pick<TurnEnvelope, 'surface' | 'locale' | 'tz' | 'refs'>;
   /** Cost-attribution tag Core wraps the turn in, e.g. 'delegation'. */
   activity?: string;
+  /**
+   * WhatsApp only: a shared-audience turn — a contact's DM or a group, never
+   * John's own (`$lib/integrations/whatsapp/contact-policy`). Core runs it on
+   * its own persona with none of the owner's context, on this thread, with only
+   * `allow`; and says so with `audience: true`, without which the caller must
+   * not send the reply anywhere.
+   */
+  audience?: {
+    threadPrincipalId: string;
+    label: string;
+    speaker: string;
+    neverShare: string;
+    allow: string[];
+  };
 }
 
 export interface RemoteTurn {
@@ -93,6 +107,8 @@ export interface RemoteTurn {
   identityVersion: string | null;
   /** The one call Core froze for John's reply code (WhatsApp only), or null. */
   confirm: FrozenCall | null;
+  /** Core applied `options.audience`. False from a Core that predates it. */
+  audienceApplied: boolean;
 }
 
 /** A tool call Core did not run because it waits for John's reply code. */
@@ -122,7 +138,7 @@ export async function chatTurn(
   opts: { timeoutMs?: number; port?: number } = {},
 ): Promise<RemoteTurn> {
   const attachmentIds = (input.attachments ?? []).map((a) => a.id);
-  const res = await postToExtracted<{ response?: unknown; memory?: unknown; identityVersion?: unknown; confirm?: unknown }>(
+  const res = await postToExtracted<{ response?: unknown; memory?: unknown; identityVersion?: unknown; confirm?: unknown; audience?: unknown }>(
     'jkai-core',
     '/api/jkai/service/turn',
     { input: { text: input.text, ...(attachmentIds.length ? { attachmentIds } : {}) }, history: history.map(toWire), options },
@@ -134,6 +150,7 @@ export async function chatTurn(
     memory: (res.memory as MemoryTurnStamp | null) ?? null,
     identityVersion: typeof res.identityVersion === 'string' && res.identityVersion ? res.identityVersion.slice(0, 120) : null,
     confirm: coerceFrozenCall(res.confirm),
+    audienceApplied: res.audience === true,
   };
 }
 

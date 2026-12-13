@@ -1,0 +1,239 @@
+<script lang="ts">
+  import type { PageData, ActionData } from './$types';
+  import { enhance } from '$app/forms';
+  import PageWrap from '$lib/components/admin/PageWrap.svelte';
+  import PageHeader from '$lib/components/admin/PageHeader.svelte';
+
+  let { data, form }: { data: PageData; form: ActionData } = $props();
+
+  type Cap = PageData['capabilities'][number];
+  type Contact = PageData['contacts'][number];
+
+  const listed = $derived(data.contacts.filter((c) => c.tier !== 'unlisted'));
+  const seen = $derived(data.contacts.filter((c) => c.tier === 'unlisted'));
+
+  const TIER_HELP: Record<string, string> = {
+    trusted: 'Answered in DMs and groups, with the capabilities you tick.',
+    guest: 'Answered in DMs and groups: web, news and charts only.',
+    unlisted: 'Seen in a group. Answered there at Guest level; DMs ignored.',
+    blocked: 'Never answered, anywhere.',
+  };
+  const ENGAGEMENT_HELP: Record<string, string> = {
+    addressed: 'Replies only when @mentioned, replied to, or a trigger word is used.',
+    chime_in: 'Also replies unprompted when a quick check judges it clearly useful (at most every 10 minutes).',
+    listen: 'Never replies. Messages are kept as context only.',
+  };
+
+  function capAllowed(cap: Cap, level: string | null): boolean {
+    return level === 'trusted' || (level === 'guest' && cap.minLevel === 'guest');
+  }
+
+  function when(iso: string | null): string {
+    if (!iso) return 'never';
+    return new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  }
+
+  const keep = () => async ({ update }: { update: (o?: { reset?: boolean }) => Promise<void> }) => {
+    await update({ reset: false });
+  };
+</script>
+
+<svelte:head><title>WhatsApp contacts · Connections</title></svelte:head>
+
+{#snippet capBoxes(on: string[], level: string | null)}
+  <fieldset class="capset">
+    <legend class="sr-label-tight">Can share</legend>
+    {#each data.capabilities as cap}
+      {@const allowed = capAllowed(cap, level)}
+      <label class="cap" class:off={!allowed} title={allowed ? cap.description : 'Trusted only'}>
+        <input type="checkbox" name="cap_{cap.id}" checked={allowed && on.includes(cap.id)} disabled={!allowed} />
+        {cap.label}
+      </label>
+    {/each}
+  </fieldset>
+{/snippet}
+
+{#snippet contactForm(c: Contact)}
+  <form method="POST" action="?/saveContact" use:enhance={keep} class="card">
+    <input type="hidden" name="number" value={c.number} />
+    <input type="hidden" name="prevTier" value={c.tier} />
+    <div class="row">
+      <label class="field">
+        <span class="sr-label-tight">Alias</span>
+        <input class="nm-text-input" name="alias" value={c.alias} placeholder={c.pushName ?? 'Name jkai uses'} maxlength="60" />
+      </label>
+      <label class="field">
+        <span class="sr-label-tight">Tier</span>
+        <select class="nm-text-input" name="tier" value={c.tier}>
+          <option value="trusted">Trusted</option>
+          <option value="guest">Guest</option>
+          <option value="unlisted">Unlisted</option>
+          <option value="blocked">Blocked</option>
+        </select>
+      </label>
+      <div class="meta">
+        <span class="num">+{c.number}</span>
+        {#if c.pushName}<span>calls themselves “{c.pushName}”</span>{/if}
+        <span>last seen {when(c.lastSeenAt)}{c.lastSeenGroup ? ` in ${c.lastSeenGroup}` : ''}</span>
+      </div>
+    </div>
+    <p class="help">{TIER_HELP[c.tier]} Changing the tier resets the ticks to that tier's defaults.</p>
+    {#if c.level}{@render capBoxes(c.on, c.level)}{/if}
+    <label class="field wide">
+      <span class="sr-label-tight">Never share with them</span>
+      <textarea class="nm-text-input" name="neverShare" rows="2" maxlength="2000" placeholder="e.g. Anything about work, or where I am.">{c.neverShare}</textarea>
+    </label>
+    <div class="actions">
+      <button class="nm-save-btn" type="submit">Save</button>
+      <button class="row-link danger" type="submit" formaction="?/deleteContact">Remove</button>
+    </div>
+  </form>
+{/snippet}
+
+<PageWrap>
+  {#snippet head()}
+    <PageHeader
+      kicker="Connections · WhatsApp"
+      title="Contacts and groups"
+      sub="Who jkai answers on WhatsApp, and what it may share with them. Anyone but you gets jkai without your memory, email, notes or files — only the capabilities ticked here."
+    />
+  {/snippet}
+
+  {#if form && 'error' in form && form.error}
+    <p class="banner err">{form.error}</p>
+  {:else if form && 'saved' in form && form.saved}
+    <p class="banner ok">Saved. The WhatsApp worker picks it up within ten seconds.</p>
+  {/if}
+
+  <section class="nm-sec">
+    <div class="nm-sec-hd"><span class="sr-label-tight">How sharing works</span></div>
+    <ul class="rules">
+      <li><strong>You</strong> always get full jkai in your own chat. In a group you are capped like everyone else, because everyone reads the reply.</li>
+      <li><strong>Groups</strong> start switched off. Each has a ceiling (Guest or Trusted); a reply uses only what <em>both</em> the group and the person asking may have.</li>
+      <li><strong>Never offered</strong> to anyone else, whatever is ticked: your email, memory, notes, files, location history, and controlling the house.</li>
+    </ul>
+    <dl class="caps sr-grid" data-kind="tiles">
+      {#each data.capabilities as cap}
+        <div><dt>{cap.label}{#if cap.minLevel === 'trusted'} <span class="tag">Trusted</span>{/if}</dt><dd>{cap.description}</dd></div>
+      {/each}
+    </dl>
+  </section>
+
+  <section class="nm-sec">
+    <div class="nm-sec-hd"><span class="sr-label-tight">Groups</span></div>
+    {#if data.groups.length === 0}
+      <p class="help">No groups yet. Add jkai's number to a WhatsApp group and it appears here, switched off, the first time anyone writes there.</p>
+    {/if}
+    {#each data.groups as g (g.jid)}
+      <form method="POST" action="?/saveGroup" use:enhance={keep} class="card" class:disabled={!g.enabled}>
+        <input type="hidden" name="jid" value={g.jid} />
+        <input type="hidden" name="prevCeiling" value={g.ceiling} />
+        <div class="row">
+          <div class="grp">
+            <strong>{g.name || 'Unnamed group'}</strong>
+            <span class="meta">last message {when(g.lastSeenAt)}</span>
+          </div>
+          <label class="cap toggle"><input type="checkbox" name="enabled" checked={g.enabled} /> jkai active here</label>
+        </div>
+        <div class="row">
+          <label class="field">
+            <span class="sr-label-tight">Ceiling</span>
+            <select class="nm-text-input" name="ceiling" value={g.ceiling}>
+              <option value="guest">Guest</option>
+              <option value="trusted">Trusted</option>
+            </select>
+          </label>
+          <label class="field">
+            <span class="sr-label-tight">Speaks</span>
+            <select class="nm-text-input" name="engagement" value={g.engagement}>
+              <option value="addressed">When addressed</option>
+              <option value="chime_in">Chime in when useful</option>
+              <option value="listen">Listen only</option>
+            </select>
+          </label>
+          <label class="field">
+            <span class="sr-label-tight">Trigger words</span>
+            <input class="nm-text-input" name="triggers" value={g.triggers} placeholder="jkai" />
+          </label>
+        </div>
+        <p class="help">{ENGAGEMENT_HELP[g.engagement]} Changing the ceiling resets the ticks to its defaults.</p>
+        {@render capBoxes(g.on, g.ceiling)}
+        <label class="field wide">
+          <span class="sr-label-tight">Never share in this group</span>
+          <textarea class="nm-text-input" name="neverShare" rows="2" maxlength="2000" placeholder="e.g. Nothing about the kids' schools.">{g.neverShare}</textarea>
+        </label>
+        <div class="actions">
+          <button class="nm-save-btn" type="submit">Save</button>
+          <button class="row-link danger" type="submit" formaction="?/deleteGroup">Forget</button>
+        </div>
+      </form>
+    {/each}
+  </section>
+
+  <section class="nm-sec">
+    <div class="nm-sec-hd"><span class="sr-label-tight">Contacts</span></div>
+    {#each listed as c (c.number)}
+      {@render contactForm(c)}
+    {/each}
+    <form method="POST" action="?/saveContact" use:enhance={keep} class="card add">
+      <input type="hidden" name="prevTier" value="" />
+      <div class="row">
+        <label class="field">
+          <span class="sr-label-tight">Number</span>
+          <input class="nm-text-input" name="number" placeholder="447700900123" inputmode="tel" required />
+        </label>
+        <label class="field">
+          <span class="sr-label-tight">Alias</span>
+          <input class="nm-text-input" name="alias" maxlength="60" />
+        </label>
+        <label class="field">
+          <span class="sr-label-tight">Tier</span>
+          <select class="nm-text-input" name="tier">
+            <option value="guest">Guest</option>
+            <option value="trusted">Trusted</option>
+            <option value="blocked">Blocked</option>
+          </select>
+        </label>
+        <input type="hidden" name="neverShare" value="" />
+        <button class="nm-save-btn" type="submit">Add contact</button>
+      </div>
+    </form>
+  </section>
+
+  {#if seen.length}
+    <section class="nm-sec">
+      <div class="nm-sec-hd"><span class="sr-label-tight">Seen in groups ({seen.length})</span></div>
+      <p class="help">People who wrote in a group jkai is in. They get Guest answers in enabled groups. Give them an alias and a tier, or block them.</p>
+      {#each seen as c (c.number)}
+        {@render contactForm(c)}
+      {/each}
+    </section>
+  {/if}
+</PageWrap>
+
+<style>
+  .banner { margin: 0 0 1rem; padding: 0.6rem 0.8rem; border: 1px solid var(--line); font-size: var(--fs-body-sm); }
+  .banner.ok { border-color: var(--success); color: var(--success); }
+  .banner.err { border-color: var(--error); color: var(--error); }
+  .rules { margin: 0.5rem 0 1rem; padding-left: 1.1rem; font-size: var(--fs-body-sm); line-height: 1.6; color: var(--text-secondary); }
+  .caps { --layout-tile-min: 16rem; gap: 0.6rem 1.25rem; margin: 0; }
+  .caps dt { font-weight: 600; font-size: var(--fs-body-sm); }
+  .caps dd { margin: 0.1rem 0 0; font-size: var(--fs-body-sm); color: var(--text-secondary); }
+  .tag { font-family: var(--font-mono); font-size: var(--fs-label); color: var(--accent-ink); border: 1px solid var(--accent-ink); padding: 0 0.3rem; border-radius: 2px; font-weight: 400; }
+  .card { border: 1px solid var(--line); padding: 0.9rem 1rem; margin-top: 0.9rem; display: flex; flex-direction: column; gap: 0.6rem; }
+  .card.disabled { opacity: 0.75; }
+  .row { display: flex; flex-wrap: wrap; gap: 0.75rem 1rem; align-items: flex-end; }
+  .field { display: flex; flex-direction: column; gap: 0.25rem; min-width: 11rem; }
+  .field.wide { width: 100%; }
+  .field textarea { width: 100%; resize: vertical; }
+  .meta { display: flex; flex-direction: column; gap: 0.1rem; font-family: var(--font-mono); font-size: var(--fs-label); color: var(--text-muted); }
+  .num { color: var(--text-secondary); }
+  .grp { display: flex; flex-direction: column; gap: 0.15rem; margin-right: auto; }
+  .help { margin: 0; font-size: var(--fs-body-sm); color: var(--text-secondary); }
+  .capset { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; }
+  .capset legend { margin-bottom: 0.3rem; }
+  .cap { display: inline-flex; align-items: center; gap: 0.35rem; font-size: var(--fs-body-sm); }
+  .cap.off { color: var(--text-ghost); }
+  .toggle { font-weight: 600; }
+  .actions { display: flex; gap: 1rem; align-items: center; }
+</style>

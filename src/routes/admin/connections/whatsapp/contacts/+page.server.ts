@@ -1,0 +1,139 @@
+import type { Actions, PageServerLoad, RequestEvent } from './$types';
+import { error, fail } from '@sveltejs/kit';
+import { isOwnerRequest } from '$lib/server/owner';
+import {
+	CAPABILITIES,
+	effectiveCapabilities,
+	isEngagement,
+	isLevel,
+	isTier,
+	type Level,
+} from '$lib/integrations/whatsapp/contact-policy';
+import {
+	deleteContact,
+	deleteGroup,
+	listContactsAndGroups,
+	saveContact,
+	saveGroup,
+} from '$lib/integrations/whatsapp/contacts.server';
+import { normaliseNumber } from '$lib/integrations/whatsapp/sender';
+import { isOwnerNumber } from '$lib/config/owner-number';
+
+/**
+ * Who jkai talks to on WhatsApp and what it may share with them
+ * ($lib/integrations/whatsapp/contact-policy). Owner-only on every load and
+ * action: phone numbers reach the browser here, as input values only.
+ */
+async function ownerOr403(event: RequestEvent | Parameters<PageServerLoad>[0]) {
+	if (!(await isOwnerRequest(event as RequestEvent))) error(403, 'Forbidden');
+}
+
+/** A tier's level for capabilities: unlisted is a guest in groups; blocked has none. */
+function levelFor(tier: string): Level | null {
+	return tier === 'trusted' ? 'trusted' : tier === 'guest' || tier === 'unlisted' ? 'guest' : null;
+}
+
+export const load: PageServerLoad = async (event) => {
+	await ownerOr403(event);
+	const { contacts, groups } = await listContactsAndGroups();
+	return {
+		capabilities: CAPABILITIES.map(({ id, label, description, minLevel }) => ({ id, label, description, minLevel })),
+		contacts: contacts.map((c) => {
+			const level = levelFor(c.tier);
+			return {
+				number: c.number,
+				alias: c.alias,
+				tier: isTier(c.tier) ? c.tier : 'blocked',
+				pushName: c.pushName,
+				neverShare: c.neverShare,
+				lastSeenAt: c.lastSeenAt?.toISOString() ?? null,
+				lastSeenGroup: groups.find((g) => g.jid === c.lastSeenGroup)?.name || null,
+				level,
+				on: level ? [...effectiveCapabilities(level, c.capabilities)] : [],
+			};
+		}),
+		groups: groups.map((g) => {
+			const ceiling: Level = isLevel(g.ceiling) ? g.ceiling : 'guest';
+			return {
+				jid: g.jid,
+				name: g.name,
+				enabled: g.enabled,
+				engagement: isEngagement(g.engagement) ? g.engagement : 'addressed',
+				ceiling,
+				triggers: (g.triggers ?? []).join(', '),
+				neverShare: g.neverShare,
+				lastSeenAt: g.lastSeenAt?.toISOString() ?? null,
+				on: [...effectiveCapabilities(ceiling, g.capabilities)],
+			};
+		}),
+	};
+};
+
+/** Overrides are stored only where the ticked state differs from the level's default. */
+function overridesFrom(data: FormData, level: Level | null): Record<string, boolean> {
+	if (!level) return {};
+	const defaults = effectiveCapabilities(level, {});
+	const out: Record<string, boolean> = {};
+	for (const c of CAPABILITIES) {
+		const ticked = data.get(`cap_${c.id}`) === 'on';
+		if (ticked !== defaults.has(c.id)) out[c.id] = ticked;
+	}
+	return out;
+}
+
+const text = (data: FormData, key: string) => String(data.get(key) ?? '');
+
+export const actions: Actions = {
+	saveContact: async (event) => {
+		await ownerOr403(event);
+		const data = await event.request.formData();
+		const number = normaliseNumber(text(data, 'number'));
+		const tier = text(data, 'tier');
+		if (!number || number.length < 7 || number.length > 15) return fail(400, { error: 'Enter a full number with its country code, e.g. 447700900123.' });
+		if (isOwnerNumber(number)) return fail(400, { error: 'That is your own number — you always have full access.' });
+		if (!isTier(tier)) return fail(400, { error: `Unknown tier: ${tier}` });
+		// A tier change re-applies that tier's defaults; otherwise keep the ticks.
+		const tierChanged = text(data, 'prevTier') !== tier;
+		await saveContact({
+			number,
+			alias: text(data, 'alias'),
+			tier,
+			capabilities: tierChanged ? {} : overridesFrom(data, levelFor(tier)),
+			neverShare: text(data, 'neverShare'),
+		});
+		return { saved: number };
+	},
+	deleteContact: async (event) => {
+		await ownerOr403(event);
+		const data = await event.request.formData();
+		await deleteContact(text(data, 'number'));
+		return { saved: 'deleted' };
+	},
+	saveGroup: async (event) => {
+		await ownerOr403(event);
+		const data = await event.request.formData();
+		const jid = text(data, 'jid');
+		const engagement = text(data, 'engagement');
+		const ceiling = text(data, 'ceiling');
+		if (!jid.endsWith('@g.us')) return fail(400, { error: 'Unknown group' });
+		if (!isEngagement(engagement)) return fail(400, { error: `Unknown engagement: ${engagement}` });
+		if (!isLevel(ceiling)) return fail(400, { error: `Unknown ceiling: ${ceiling}` });
+		const ceilingChanged = text(data, 'prevCeiling') !== ceiling;
+		await saveGroup({
+			jid,
+			enabled: data.get('enabled') === 'on',
+			engagement,
+			ceiling,
+			capabilities: ceilingChanged ? {} : overridesFrom(data, ceiling),
+			triggers: text(data, 'triggers').split(','),
+			neverShare: text(data, 'neverShare'),
+		});
+		return { saved: jid };
+	},
+	deleteGroup: async (event) => {
+		await ownerOr403(event);
+		const data = await event.request.formData();
+		await deleteGroup(text(data, 'jid'));
+		return { saved: 'deleted' };
+	},
+};

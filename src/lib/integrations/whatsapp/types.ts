@@ -14,6 +14,13 @@ export interface WhatsAppInboundMessage {
   messageId: string;
   isGroup: boolean;
   groupId?: string;
+  /** Group messages: the group's subject, when the socket could read it. */
+  groupName?: string;
+  /** The name the sender gave WhatsApp — a hint only, never an identity. */
+  pushName?: string;
+  /** Group messages: jkai was @mentioned, or this replies to one of its messages. */
+  mentionsMe?: boolean;
+  repliesToMe?: boolean;
   // Media fields (populated when the WhatsApp message is a media message)
   mediaKind?: 'image' | 'audio' | 'video' | 'document';
   mediaMimeType?: string;
