@@ -2787,6 +2787,10 @@ export const whatsappContact = pgTable('whatsapp_contact', {
   neverShare: text('never_share').notNull().default(''),
   /** John's note on how jkai should come across in their DMs — tone only. */
   persona: text('persona').notNull().default(''),
+  /** John's own instructions for their DMs — a per-chat system prompt. */
+  instructions: text('instructions').notNull().default(''),
+  /** 'brief' | 'normal' | 'detailed'. */
+  replyLength: text('reply_length').notNull().default('normal'),
   /** The name they gave WhatsApp, as last seen — a hint, never trusted as an alias. */
   pushName: text('push_name'),
   lastSeenAt: timestamp('last_seen_at', { withTimezone: true }),
@@ -2817,6 +2821,15 @@ export const whatsappGroup = pgTable('whatsapp_group', {
   persona: text('persona').notNull().default(''),
   /** Whether jkai keeps memories of this group (whatsapp_chat_memory). */
   memory: boolean('memory').notNull().default(true),
+  /** John's own instructions for this group — a per-chat system prompt. */
+  instructions: text('instructions').notNull().default(''),
+  /** 'brief' | 'normal' | 'detailed'. */
+  replyLength: text('reply_length').notNull().default('normal'),
+  /** After jkai speaks, who it keeps talking to: 'off' | 'speaker' | 'anyone'. */
+  followOn: text('follow_on').notNull().default('anyone'),
+  followOnMinutes: integer('follow_on_minutes').notNull().default(5),
+  /** After an unprompted chime-in, the group is left alone this many minutes. */
+  chimeCooldownMinutes: integer('chime_cooldown_minutes').notNull().default(10),
   lastSeenAt: timestamp('last_seen_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),

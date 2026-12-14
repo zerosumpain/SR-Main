@@ -5,7 +5,9 @@ import {
 	CAPABILITIES,
 	effectiveCapabilities,
 	isEngagement,
+	isFollowOn,
 	isLevel,
+	isReplyLength,
 	isTier,
 	type Level,
 } from '$lib/integrations/whatsapp/contact-policy';
@@ -59,6 +61,8 @@ export const load: PageServerLoad = async (event) => {
 				pushName: c.pushName,
 				neverShare: c.neverShare,
 				persona: c.persona,
+				instructions: c.instructions,
+				replyLength: isReplyLength(c.replyLength) ? c.replyLength : 'normal',
 				lastSeenAt: c.lastSeenAt?.toISOString() ?? null,
 				lastSeenGroup: groups.find((g) => g.jid === c.lastSeenGroup)?.name || null,
 				level,
@@ -77,6 +81,11 @@ export const load: PageServerLoad = async (event) => {
 				neverShare: g.neverShare,
 				persona: g.persona,
 				memory: g.memory,
+				instructions: g.instructions,
+				replyLength: isReplyLength(g.replyLength) ? g.replyLength : 'normal',
+				followOn: isFollowOn(g.followOn) ? g.followOn : 'anyone',
+				followOnMinutes: g.followOnMinutes,
+				chimeCooldownMinutes: g.chimeCooldownMinutes,
 				memories: (memories.get(g.jid) ?? []).map((m) => ({ id: m.id, content: m.content, source: m.source, createdAt: m.createdAt.toISOString() })),
 				lastSeenAt: g.lastSeenAt?.toISOString() ?? null,
 				on: [...effectiveCapabilities(ceiling, g.capabilities)],
@@ -117,6 +126,8 @@ export const actions: Actions = {
 			capabilities: tierChanged ? {} : overridesFrom(data, levelFor(tier)),
 			neverShare: text(data, 'neverShare'),
 			persona: text(data, 'persona'),
+			instructions: text(data, 'instructions'),
+			replyLength: isReplyLength(text(data, 'replyLength')) ? (text(data, 'replyLength') as 'brief' | 'normal' | 'detailed') : 'normal',
 		});
 		return { saved: number };
 	},
@@ -136,6 +147,8 @@ export const actions: Actions = {
 		if (!isEngagement(engagement)) return fail(400, { error: `Unknown engagement: ${engagement}` });
 		if (!isLevel(ceiling)) return fail(400, { error: `Unknown ceiling: ${ceiling}` });
 		const ceilingChanged = text(data, 'prevCeiling') !== ceiling;
+		const replyLength = text(data, 'replyLength');
+		const followOn = text(data, 'followOn');
 		await saveGroup({
 			jid,
 			enabled: data.get('enabled') === 'on',
@@ -146,6 +159,11 @@ export const actions: Actions = {
 			neverShare: text(data, 'neverShare'),
 			persona: text(data, 'persona'),
 			memory: data.get('memory') === 'on',
+			instructions: text(data, 'instructions'),
+			replyLength: isReplyLength(replyLength) ? replyLength : 'normal',
+			followOn: isFollowOn(followOn) ? followOn : 'anyone',
+			followOnMinutes: Number(text(data, 'followOnMinutes')),
+			chimeCooldownMinutes: Number(text(data, 'chimeCooldownMinutes')),
 		});
 		return { saved: jid };
 	},

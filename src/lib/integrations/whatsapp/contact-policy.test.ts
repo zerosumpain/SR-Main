@@ -5,8 +5,9 @@ import {
 	cleanTriggers,
 	effectiveCapabilities,
 	groupDisposition,
-	inConversationWithJkai,
-	FOLLOW_ON_MS,
+	followOnDecision,
+	composeInstructions,
+	rowSpeaker,
 	mentionsTrigger,
 	planTurn,
 	type ContactPolicy,
@@ -166,17 +167,37 @@ describe('groupDisposition', () => {
 	});
 });
 
-describe('inConversationWithJkai', () => {
-	const now = Date.parse('2026-12-14T09:00:00Z');
-	const at = (msAgo: number) => new Date(now - msAgo);
-	it('is true just after jkai spoke, with few messages since', () => {
-		expect(inConversationWithJkai([{ role: 'assistant', createdAt: at(60_000) }, { role: 'user', createdAt: at(0) }], now)).toBe(true);
+describe('followOnDecision', () => {
+	const now = Date.parse('2026-12-14T12:00:00Z');
+	const at = (s: number) => new Date(now - s * 1000);
+	const u = (who: string, text: string, s = 0) => ({ role: 'user', content: `[${who}]: ${text}`, createdAt: at(s) });
+	const j = (text: string, s = 10) => ({ role: 'assistant', content: text, createdAt: at(s) });
+	const anyone = { mode: 'anyone' as const, windowMinutes: 5 };
+
+	it('replies, with no check, when the person jkai answered carries on', () => {
+		// The 2026-12-14 drop: "Awesome. Ok what can you do?" right after jkai answered John.
+		const recent = [u('John (the owner)', 'So now I don’t need to call you out?', 20), j('Right — just chat normally.'), u('John (the owner)', 'Awesome. Ok what can you do?')];
+		expect(followOnDecision(recent, anyone, now)).toBe('reply');
+		expect(followOnDecision(recent, { mode: 'speaker', windowMinutes: 5 }, now)).toBe('reply');
 	});
-	it('is false once the window has passed, the group moved on, or jkai never spoke', () => {
-		expect(inConversationWithJkai([{ role: 'assistant', createdAt: at(FOLLOW_ON_MS + 1) }, { role: 'user' }], now)).toBe(false);
-		const chatter = Array.from({ length: 5 }, () => ({ role: 'user' }));
-		expect(inConversationWithJkai([{ role: 'assistant', createdAt: at(1000) }, ...chatter], now)).toBe(false);
-		expect(inConversationWithJkai([{ role: 'user' }, { role: 'user' }], now)).toBe(false);
+	it('checks when someone else speaks (anyone), ignores them (speaker)', () => {
+		const recent = [u('John (the owner)', 'hey jkai', 20), j('hi!'), u('Gracie', 'haha who is this')];
+		expect(followOnDecision(recent, anyone, now)).toBe('check');
+		expect(followOnDecision(recent, { mode: 'speaker', windowMinutes: 5 }, now)).toBe('none');
+	});
+	it('stops after the window, when off, or once the group has moved on', () => {
+		const recent = [u('John (the owner)', 'hey jkai', 400), j('hi!', 360), u('John (the owner)', 'ok')];
+		expect(followOnDecision(recent, anyone, now)).toBe('none');
+		expect(followOnDecision([u('A', 'x', 20), j('y'), u('A', 'z')], { mode: 'off', windowMinutes: 5 }, now)).toBe('none');
+		const chatter = Array.from({ length: 7 }, () => u('A', 'z'));
+		expect(followOnDecision([u('A', 'x', 20), j('y'), ...chatter], anyone, now)).toBe('none');
+		expect(followOnDecision([u('A', 'x')], anyone, now)).toBe('none');
+	});
+	it('reads speakers and composes instructions', () => {
+		expect(rowSpeaker('[John (the owner)]: hi')).toBe('John (the owner)');
+		expect(rowSpeaker('no prefix')).toBeNull();
+		expect(composeInstructions('Speak French.', 'brief')).toMatch(/^Keep replies short[\s\S]*Speak French\.$/);
+		expect(composeInstructions('', 'normal')).toBe('');
 	});
 });
 

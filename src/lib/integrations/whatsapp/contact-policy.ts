@@ -151,6 +151,9 @@ export interface ContactPolicy {
 	neverShare: string;
 	/** John's note on how jkai should come across in their DMs (tone only). */
 	persona?: string;
+	/** John's own instructions for their DMs — a per-chat system prompt. */
+	instructions?: string;
+	replyLength?: ReplyLength;
 }
 
 export interface GroupPolicy {
@@ -166,6 +169,14 @@ export interface GroupPolicy {
 	persona?: string;
 	/** Whether jkai keeps memories of this group — bound to it, never shared. */
 	memory?: boolean;
+	/** John's own instructions for this group — a per-chat system prompt. */
+	instructions?: string;
+	replyLength?: ReplyLength;
+	/** Who jkai keeps talking to after it speaks, and for how long. */
+	followOn?: FollowOn;
+	followOnMinutes?: number;
+	/** After an unprompted chime-in, the group is left alone this long. */
+	chimeCooldownMinutes?: number;
 }
 
 /** The thread a shared turn runs on — the audience's, never the owner's. */
@@ -192,6 +203,8 @@ export type TurnPlan =
 			neverShare: string;
 			/** The personality note for this chat ('' for none). */
 			persona: string;
+			/** John's instructions for this chat, with the reply-length line ('' for none). */
+			instructions: string;
 			/**
 			 * The ONLY chat whose memories this turn may read or add to: the
 			 * group's own thread principal, or null when memory is off. Never
@@ -211,6 +224,17 @@ export function speakerName(opts: { isOwner: boolean; contact: ContactPolicy | n
 	if (alias) return alias;
 	const push = oneLine(opts.pushName ?? '', 40);
 	return push ? `"${push}" (not in John's contacts)` : "someone not in John's contacts";
+}
+
+const LENGTH_LINE: Record<ReplyLength, string> = {
+	brief: 'Keep replies short: a sentence or two, like a person texting. No lists unless asked.',
+	normal: '',
+	detailed: 'Give full, thorough answers when the question warrants it.',
+};
+
+/** John's instructions plus the reply-length line, as one block for Core. */
+export function composeInstructions(instructions: string | undefined, length: ReplyLength | undefined): string {
+	return [LENGTH_LINE[length ?? 'normal'], (instructions ?? '').trim()].filter(Boolean).join('\n\n');
 }
 
 function joinNeverShare(...parts: string[]): string {
@@ -251,6 +275,7 @@ export function planTurn(input: {
 			speaker,
 			neverShare: contact.neverShare.trim(),
 			persona: (contact.persona ?? '').trim(),
+			instructions: composeInstructions(contact.instructions, contact.replyLength),
 			memoryChat: null,
 		};
 	}
@@ -284,6 +309,7 @@ export function planTurn(input: {
 		neverShare: joinNeverShare(group.neverShare, isOwner ? '' : (contact?.neverShare ?? '')),
 		// The group's manner, not the asker's: everyone reads the reply.
 		persona: (group.persona ?? '').trim(),
+		instructions: composeInstructions(group.instructions, group.replyLength),
 		memoryChat: group.memory ? groupThreadPrincipal(group.jid) : null,
 	};
 }
@@ -304,33 +330,70 @@ export function groupDisposition(
 	return group.engagement === 'chime_in' ? 'consider' : 'store';
 }
 
-/** How long after jkai last spoke in a group its follow-ups count as a conversation with it. */
-export const FOLLOW_ON_MS = 5 * 60_000;
+/** Who jkai keeps talking to after it speaks: nobody, the person it answered, or anyone. */
+export type FollowOn = 'off' | 'speaker' | 'anyone';
+export const FOLLOW_ONS: readonly FollowOn[] = ['off', 'speaker', 'anyone'];
+export function isFollowOn(v: unknown): v is FollowOn {
+	return typeof v === 'string' && (FOLLOW_ONS as readonly string[]).includes(v);
+}
+
+export type ReplyLength = 'brief' | 'normal' | 'detailed';
+export const REPLY_LENGTHS: readonly ReplyLength[] = ['brief', 'normal', 'detailed'];
+export function isReplyLength(v: unknown): v is ReplyLength {
+	return typeof v === 'string' && (REPLY_LENGTHS as readonly string[]).includes(v);
+}
+
+/** Defaults for a group's conversation settings. */
+export const DEFAULT_FOLLOW_ON_MINUTES = 5;
+export const DEFAULT_CHIME_COOLDOWN_MINUTES = 10;
+
 /** Messages from others since jkai spoke, beyond which the group has moved on. */
-const FOLLOW_ON_MAX_ROWS = 4;
+const FOLLOW_ON_MAX_ROWS = 6;
+
+/** The speaker of a stored group row (`[Name]: text`), or null. */
+export function rowSpeaker(content: string): string | null {
+	const m = /^\[([^\]\n]{1,120})\]:\s/.exec(content ?? '');
+	return m ? m[1] : null;
+}
 
 /**
- * Whether jkai is mid-conversation in a group: it spoke within FOLLOW_ON_MS
- * and no more than a few messages have come since. Then an unaddressed
- * message ("nowt, just introducing you to Gracie") may be meant for it, and
- * is checked as a follow-on rather than dropped. `recent` is oldest first and
- * includes the message being considered.
+ * After jkai speaks in a group, what to do with an unaddressed message:
+ * - 'reply'  — the person jkai was answering carries on and nobody else has
+ *              cut in: they are talking to it. No model gets a veto.
+ * - 'check'  — someone else spoke in the window (mode 'anyone' only): reply
+ *              unless a quick check finds it is clearly not for jkai.
+ * - 'none'   — not in a conversation with jkai (or follow-on is off).
+ * `recent` is oldest first and ends with the message being considered.
  */
-export function inConversationWithJkai(
-	recent: ReadonlyArray<{ role: string; createdAt?: Date | string | null }>,
+export function followOnDecision(
+	recent: ReadonlyArray<{ role: string; content: string; createdAt?: Date | string | null }>,
+	opts: { mode: FollowOn; windowMinutes: number },
 	now: number = Date.now(),
-): boolean {
-	let since = 0;
+): 'reply' | 'check' | 'none' {
+	if (opts.mode === 'off' || opts.windowMinutes <= 0 || !recent.length) return 'none';
+	let lastAssistant = -1;
 	for (let i = recent.length - 1; i >= 0; i--) {
-		const row = recent[i];
-		if (row.role !== 'assistant') {
-			if (++since > FOLLOW_ON_MAX_ROWS) return false;
-			continue;
+		if (recent[i].role === 'assistant') {
+			lastAssistant = i;
+			break;
 		}
-		const at = row.createdAt ? new Date(row.createdAt).getTime() : NaN;
-		return Number.isFinite(at) && now - at <= FOLLOW_ON_MS;
 	}
-	return false;
+	if (lastAssistant < 0) return 'none';
+	const at = recent[lastAssistant].createdAt ? new Date(recent[lastAssistant].createdAt!).getTime() : NaN;
+	if (!Number.isFinite(at) || now - at > opts.windowMinutes * 60_000) return 'none';
+	const since = recent.slice(lastAssistant + 1).filter((r) => r.role !== 'assistant');
+	if (!since.length || since.length > FOLLOW_ON_MAX_ROWS) return 'none';
+	// Who jkai was answering: the last person to speak before its reply.
+	let partner: string | null = null;
+	for (let i = lastAssistant - 1; i >= 0; i--) {
+		if (recent[i].role !== 'assistant') {
+			partner = rowSpeaker(recent[i].content);
+			break;
+		}
+	}
+	const speakers = new Set(since.map((r) => rowSpeaker(r.content)));
+	if (partner && speakers.size === 1 && speakers.has(partner)) return 'reply';
+	return opts.mode === 'anyone' ? 'check' : 'none';
 }
 
 /** A trigger word as a whole word, case-insensitive ("jkai," matches; "jkaiser" does not). */
