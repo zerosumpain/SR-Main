@@ -31,6 +31,7 @@
    * `--accent` scores 2.6:1 on #1a1008), and cream-alpha for the hairlines.
    */
   import type { Snippet } from 'svelte';
+  import DesignCog from './DesignCog.svelte';
   import JkaiMenu from './JkaiMenu.svelte';
   import RoomMenu from './RoomMenu.svelte';
   import { homeHoverOpen, mapHoverLeave } from '$lib/nav/nav-map.svelte';
@@ -210,6 +211,9 @@
     <JkaiMenu item={jkaiCell} {path} />
   {/if}
 
+  <!-- The owner's way into the design studio, opened on this page. -->
+  <DesignCog allowed={isOwner} />
+
   {#if right}
     <div class="hdr-right">{@render right()}</div>
   {/if}
@@ -227,19 +231,19 @@
     display: inline-flex;
     align-items: center;
     flex: none;
-    border-right: 1px solid rgba(237, 228, 212, 0.14);
+    border-right: 1px solid color-mix(in srgb, var(--chrome-ink, #ede4d4) 14%, transparent);
     text-decoration: none;
     white-space: nowrap;
   }
 
   .hdr-home {
     padding: 0 14px;
-    color: rgba(237, 228, 212, 0.72);
+    color: color-mix(in srgb, var(--chrome-ink, #ede4d4) 72%, transparent);
     transition: color 0.2s var(--ease-out), background 0.2s var(--ease-out);
   }
   .hdr-home:hover {
     color: var(--chrome-ink, var(--bg));
-    background: rgba(237, 228, 212, 0.07);
+    background: color-mix(in srgb, var(--chrome-ink, #ede4d4) 7%, transparent);
   }
   /* Cut out of the strip, like any other current cell. */
   .hdr-home[aria-current='page'] {
@@ -266,12 +270,12 @@
     font-weight: 500;
     text-transform: uppercase;
     letter-spacing: var(--tracking-label);
-    color: rgba(237, 228, 212, 0.62);
+    color: color-mix(in srgb, var(--chrome-ink, #ede4d4) 62%, transparent);
     transition: color 0.2s var(--ease-out), background 0.2s var(--ease-out);
   }
   .hdr-back:hover {
     color: var(--accent-on-dark);
-    background: rgba(237, 228, 212, 0.07);
+    background: color-mix(in srgb, var(--chrome-ink, #ede4d4) 7%, transparent);
   }
   .back-arrow {
     font-size: var(--fs-label);
@@ -331,12 +335,12 @@
     font-weight: 500;
     text-transform: uppercase;
     letter-spacing: var(--tracking-label);
-    color: rgba(237, 228, 212, 0.62);
+    color: color-mix(in srgb, var(--chrome-ink, #ede4d4) 62%, transparent);
     transition: color 0.2s var(--ease-out), background 0.2s var(--ease-out);
   }
   .nav-cell:hover {
     color: var(--chrome-ink, var(--bg));
-    background: rgba(237, 228, 212, 0.07);
+    background: color-mix(in srgb, var(--chrome-ink, #ede4d4) 7%, transparent);
   }
   /* The current cell is cut out of the band: page ground behind it and an
      accent seam on its bottom edge. "You are stood here", without a filled
@@ -359,7 +363,7 @@
     align-items: center;
     flex: none;
     padding: 0 16px;
-    border-left: 1px solid rgba(237, 228, 212, 0.14);
+    border-left: 1px solid color-mix(in srgb, var(--chrome-ink, #ede4d4) 14%, transparent);
     gap: 12px;
     min-width: 0;
   }

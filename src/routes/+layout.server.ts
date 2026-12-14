@@ -29,6 +29,7 @@ export const load: LayoutServerLoad = async (event) => {
   // Any session at all, owner or member. The home page's top-left cell reads
   // it: a signed-out visitor is shown none of the gated sections, so without a
   // "Sign in" there they have no route in.
+  const studio = await loadStudio();
   const signedIn = isOwner || !!(await locals.auth().catch(() => null))?.user;
   return {
     isOwner,
@@ -38,11 +39,12 @@ export const load: LayoutServerLoad = async (event) => {
     analytics: signedIn ? await analyticsLabel(event, isOwner) : null,
     // Night unless paper was chosen; only pages that have moved onto the
     // design system act on it ($lib/theme/site-theme).
-    siteTheme: themeFromCookie(cookies.get(SITE_THEME_COOKIE)),
-    // The owner's design studio overrides (grid tokens, accents, page
-    // layouts), applied by the root layout's <style> and by <Layout>. Cached
-    // per process; empty on any failure.
-    designStudio: await loadStudio(),
+    // A visitor with no cookie sees the studio's first-visit ground.
+    siteTheme: cookies.get(SITE_THEME_COOKIE) ? themeFromCookie(cookies.get(SITE_THEME_COOKIE)) : (studio.mode ?? 'night'),
+    // The owner's design studio overrides (tokens, colours, type, page
+    // layouts; sitewide and per section or page), applied by the root
+    // layout's <style> and by <Layout>. Cached per process; empty on any failure.
+    designStudio: studio,
   };
 };
 

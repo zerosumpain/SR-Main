@@ -61,6 +61,7 @@ describe('modules shared with the extracted applications', () => {
     expect(Object.keys(manifest.files).sort()).toEqual([
       'src/lib/access/catalogue.ts',
       'src/lib/access/effective.ts',
+      'src/lib/components/DesignCog.svelte',
       'src/lib/components/JkaiMenu.svelte',
       'src/lib/components/NavMap.svelte',
       'src/lib/components/RoomMenu.svelte',

@@ -19,6 +19,7 @@ import {
   STOCK_ACCENT,
   TINT_NAMES,
   defaultAt,
+  describeLayer,
   formatSlider,
   normaliseStudio,
   scaleValue,
@@ -94,6 +95,7 @@ const NIGHT_BLOCK = { file: 'src/app.css', selector: "html[data-reading-theme='n
 /** The stock values SR-Infra holds for the tokens it owns. */
 const INFRA_PATHS: Partial<Record<GridToken, { path: string[]; from: string }>> = {
   '--tile-gap': { path: ['space', 'tile-gap'], from: '{sp-14}' },
+  '--page-max-wide': { path: ['layout', 'page-max-wide', 'css'], from: '1500px' },
 };
 
 function rgb(hex: string): [number, number, number] {
@@ -258,9 +260,15 @@ export function permanentChanges(raw: StudioSettings): PermanentChanges {
       });
     });
   }
-  const stays = s.pageAccents.map(
-    (p) => `The colour for ${p.route}${p.day ? ` (light ${p.day})` : ''}${p.night ? ` (dark ${p.night})` : ''}: the code has no colour per page yet, so it stays a studio setting.`,
-  );
+  // What the code has no place for yet stays a studio setting.
+  const stays: string[] = [];
+  const site = describeLayer({ ...s, tokens: {}, scales: {}, accent: {} });
+  if (site.length) stays.push(`Every page’s ${site.join(', ')}: the code has no setting for ${site.length > 1 ? 'these' : 'this'} yet, so ${site.length > 1 ? 'they stay' : 'it stays'} in the studio.`);
+  if (s.mode === 'day') stays.push('Light for first-time visitors: it stays in the studio.');
+  for (const sc of s.scopes) {
+    const what = describeLayer(sc);
+    if (what.length) stays.push(`${sc.route}${sc.exact ? '' : ' and the pages under it'}: its own ${what.join(', ')}. The code has no design per page yet, so it stays in the studio.`);
+  }
   return { edits, stays };
 }
 

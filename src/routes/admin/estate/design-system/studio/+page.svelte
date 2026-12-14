@@ -1,6 +1,8 @@
 <script lang="ts">
   // The design studio, for someone who has never seen the code: the site in
-  // a live preview, with sliders, swatches and drawn layouts beside it. Every
+  // a live preview, with themes, colour schemes, type, sliders, swatches and
+  // drawn layouts beside it. Every change goes to the part of the site chosen
+  // at the top of the panel: every page, a section, or one page. Every
   // change shows at once on the page in the preview (on a computer, tablet or
   // phone, light or dark); nothing reaches the site until "Publish". Hover a
   // control to see what it changes; switch on "Point at something" and click
@@ -14,17 +16,30 @@
   import StudioSlider from '$lib/components/admin/studio/StudioSlider.svelte';
   import LayoutThumb from '$lib/components/admin/studio/LayoutThumb.svelte';
   import ColourPanel from '$lib/components/admin/studio/ColourPanel.svelte';
+  import ThemePanel from '$lib/components/admin/studio/ThemePanel.svelte';
+  import TypePanel from '$lib/components/admin/studio/TypePanel.svelte';
+  import { FONTS } from '$lib/design/themes';
   import type { LayoutName } from '$lib/layout/layouts';
   import {
     GRID_TOKENS,
     SCALES,
     TOKEN_GROUPS,
     defaultAt,
+    describeLayer,
+    emptyLayer,
+    fontsHref,
     formatSlider,
     kindReads,
+    layerIsEmpty,
     layoutScopeDecls,
     layoutTokensCss,
+    mergeLayers,
     normaliseStudio,
+    resolveLayer,
+    routeCovers,
+    scopeCovers,
+    scopeSpecificity,
+    scopesFor,
     sliderToken,
     sliderValue,
     studioCss,
@@ -32,10 +47,12 @@
     type GridTokenDef,
     type ScaleDef,
     type ScaleId,
+    type Scope,
     type StudioSettings,
+    type ThemeLayer,
   } from '$lib/design/studio';
   import { LAYOUT_LABELS, permanentExport, type PermanentEdit } from '$lib/design/studio-permanent';
-  import { accentsCovering, movedTokens, probeValues, routeFor, shownTokens } from '$lib/design/studio-filter';
+  import { movedTokens, probeValues, routeFor, shownTokens } from '$lib/design/studio-filter';
 
   let { data } = $props();
   type Page = (typeof data.pages)[number];
@@ -149,12 +166,13 @@
 
   // ——— the spacing controls, in plain words ——————————————————————————————
 
-  // Every page, or only the pages that wear the previewed page's layout.
+  // Every page, or only the pages that wear the previewed page's layout
+  // (offered while changes go to every page; a section or page has its own).
   let scope = $state<'site' | 'layout'>('site');
 
-  /** The tokens the sliders are changing: sitewide, or one layout's. */
+  /** The tokens the sliders are changing: the chosen part of the site's, or one layout's. */
   function scoped(): Partial<Record<GridToken, string>> | undefined {
-    return layoutMode && scopeLayout ? draft.layoutTokens[scopeLayout] : draft.tokens;
+    return layoutMode && scopeLayout ? draft.layoutTokens[scopeLayout] : layer.tokens;
   }
   function valueOf(c: Control): number | null {
     return sliderValue(c, scoped()?.[c.name as GridToken]);
@@ -165,9 +183,12 @@
       const own = layoutByName[scopeLayout]?.tokens?.[c.name];
       return sliderValue(c, own) ?? sliderValue(c, draft.tokens[c.name as GridToken]) ?? defaultAt(c);
     }
+    // A section or page left alone shows what it wears from the rest of the site.
+    if (target) return sliderValue(c, inherited.tokens[c.name as GridToken]) ?? defaultAt(c);
     return defaultAt(c);
   }
   function defaultLabelOf(c: Control): string | undefined {
+    if (target && inherited.tokens[c.name as GridToken]) return 'Same as the rest of the site';
     if (!layoutMode || !scopeLayout) return c.defaultLabel;
     const own = layoutByName[scopeLayout]?.tokens?.[c.name];
     return own ? undefined : 'Same as every page';
@@ -187,12 +208,14 @@
       if (t) draft.layoutTokens[L] = { ...(draft.layoutTokens[L] ?? {}), [name]: t };
       return;
     }
-    if (v === null) {
-      delete draft.tokens[name];
-      return;
-    }
-    const t = sliderToken(c, v);
-    if (t) draft.tokens[name] = t;
+    edit((l) => {
+      if (v === null) {
+        delete l.tokens[name];
+        return;
+      }
+      const t = sliderToken(c, v);
+      if (t) l.tokens[name] = t;
+    }, false);
   }
   const fmt = (c: Control) => (v: number) => formatSlider(c, v);
 
@@ -200,14 +223,18 @@
   const SCALE_LIST = SCALES as readonly ScaleDef[];
   const GROUPS = ['Text', ...TOKEN_GROUPS] as const;
   const scaleOf = (d: ScaleDef) => {
-    const k = draft.scales?.[d.id as ScaleId];
+    const k = layer.scales?.[d.id as ScaleId];
     return k === undefined ? null : Math.round(k * 100);
   };
+  /** Where a scale sits when the chosen part of the site leaves it alone. */
+  const scaleFallback = (d: ScaleDef) => Math.round((inherited.scales?.[d.id as ScaleId] ?? 1) * 100);
   function setScale(d: ScaleDef, v: number | null) {
     const id = d.id as ScaleId;
-    if (!draft.scales) draft.scales = {};
-    if (v === null || v === 100) delete draft.scales[id];
-    else draft.scales[id] = v / 100;
+    edit((l) => {
+      if (!l.scales) l.scales = {};
+      if (v === null || (v === 100 && !target)) delete l.scales[id];
+      else l.scales[id] = v / 100;
+    }, false);
   }
 
   function layoutOf(p: Page): string {
@@ -218,6 +245,7 @@
     const all = data.pages.filter(
       (p) => (p.onLayout && layoutByName[layoutOf(p)]?.reads.includes(c.name as GridToken)) || Object.keys(p.grids).some((k) => kindReads(c.kinds, k)),
     );
+    if (target) return all.filter((p) => scopeCovers(target!, p.route));
     return layoutMode && scopeLayout ? all.filter((p) => p.onLayout && layoutOf(p) === scopeLayout) : all;
   }
 
@@ -232,7 +260,8 @@
   let device = $state<(typeof DEVICES)[number]['id']>('computer');
   const width = $derived(DEVICES.find((d) => d.id === device)!.w);
   let ground = $state<'page' | 'night' | 'day'>('page');
-  let path = $state('/');
+  // svelte-ignore state_referenced_locally
+  let path = $state(data.initialPage ?? '/');
   let frame = $state<HTMLIFrameElement | null>(null);
   let boxW = $state(800);
   let boxH = $state(700);
@@ -256,7 +285,86 @@
   });
   /** The layout of the page in the preview, if it is on one. */
   const scopeLayout = $derived(current?.onLayout ? (layoutOf(current) as LayoutName) : null);
-  const layoutMode = $derived(scope === 'layout' && scopeLayout !== null);
+  // ——— where a change goes: every page, a section, or one page ————————————————
+
+  type Target = Pick<Scope, 'route' | 'exact'>;
+  /** 'site', 'route', 'page', or `section:<route>` for a part of the site the page is in. */
+  type Kind = string;
+  let kind = $state<Kind>('site');
+  /** A scope chosen from the list, kept while the preview stays inside it. */
+  let pinned = $state<Target | null>(null);
+  /** The parts of the site the previewed page is in, widest first (Home, then People). */
+  const areasHere = $derived(data.sections.filter((a) => routeCovers(a.route, path)).sort((a, b) => a.route.length - b.route.length));
+  const options = $derived.by(() => {
+    const o: { kind: Kind; label: string; target: Target | null; sub: string }[] = [
+      { kind: 'site', label: 'Every page', target: null, sub: 'The whole site.' },
+    ];
+    for (const a of areasHere)
+      o.push({ kind: `section:${a.route}`, label: a.label, target: { route: a.route, exact: false }, sub: `Every page in ${a.label} (${a.route} and under).` });
+    if (routeId !== path)
+      o.push({ kind: 'route', label: `Every ${current?.name ?? 'page like this'}`, target: { route: routeId, exact: true }, sub: `Every page of this kind (${routeId}).` });
+    o.push({ kind: 'page', label: 'This page', target: { route: path, exact: true }, sub: `Only this page: ${pathName}${pathName === path ? "" : ` (${path})`}.` });
+    return o;
+  });
+  const target = $derived.by<Target | null>(() => {
+    if (pinned && scopeCovers(pinned, routeId, path)) return pinned;
+    const hit = options.find((o) => o.kind === kind);
+    if (hit) return hit.target;
+    // The preview moved out of what was chosen: never widen to every page by
+    // surprise; take the same kind of choice here, else this page.
+    if (kind === 'site') return null;
+    return (kind.startsWith('section:') ? options.find((o) => o.kind.startsWith('section:')) : undefined)?.target ?? options.at(-1)!.target;
+  });
+  const same = (a: Target, b: Target) => a.route === b.route && a.exact === b.exact;
+  /** What the chosen layer sets (read-only view; `edit` changes it). */
+  const layer = $derived<ThemeLayer>(target ? (draft.scopes.find((sc) => same(sc, target)) ?? emptyLayer()) : draft);
+  /** What the page would wear without the chosen layer. */
+  const inherited = $derived.by<ThemeLayer>(() => {
+    if (!target) return emptyLayer();
+    const s = normaliseStudio(draft);
+    const rank = scopeSpecificity(target);
+    return scopesFor(s, routeId, path)
+      .filter((sc) => !same(sc, target) && scopeSpecificity(sc) < rank)
+      .reduce<ThemeLayer>((acc, sc) => mergeLayers(acc, sc), s);
+  });
+  /** Change the chosen layer, creating it if this is its first change. */
+  function edit(fn: (l: ThemeLayer) => void, record = true) {
+    if (!target) fn(draft);
+    else {
+      let i = draft.scopes.findIndex((sc) => same(sc, target));
+      if (i < 0) {
+        draft.scopes.push({ ...emptyLayer(), ...target });
+        i = draft.scopes.length - 1;
+      }
+      fn(draft.scopes[i]);
+      if (record && layerIsEmpty(draft.scopes[i])) draft.scopes.splice(i, 1);
+    }
+    if (record) commit();
+  }
+  function scopeName(sc: Target): string {
+    if (!sc.exact) return SECTION_NAMES[sc.route] ?? data.pages.find((p) => p.route === sc.route)?.name ?? sc.route;
+    const named = data.pages.find((p) => p.route === sc.route)?.name;
+    if (sc.route.includes('[')) return `Every ${named ?? sc.route}`;
+    return named ?? sc.route;
+  }
+  // svelte-ignore state_referenced_locally
+  const SECTION_NAMES: Record<string, string> = Object.fromEntries(data.sections.map((x) => [x.route, x.label]));
+  function editScope(sc: Scope) {
+    if (!sc.route.includes('[')) path = sc.route;
+    pinned = { route: sc.route, exact: sc.exact };
+    if (!scopeCovers(pinned, routeFor(path, routes) ?? path, path)) pinned = null;
+  }
+  function removeScope(sc: Scope) {
+    draft.scopes = draft.scopes.filter((x) => !same(x, sc));
+    pinned = null;
+    commit();
+  }
+  /** Every face, so the Theme and Type tabs can show each sample in its own font. */
+  const ALL_FONTS = `https://fonts.googleapis.com/css2?${[...new Set(FONTS.map((f) => f.google).filter(Boolean))].map((g) => `family=${g}`).join('&')}&display=swap`;
+  /** The page in the preview, by name, with its path when it is one of many. */
+  const pathName = $derived(current ? (current.route === path ? current.name : `${current.name} (${path})`) : path);
+
+  const layoutMode = $derived(scope === 'layout' && scopeLayout !== null && !target);
 
   let highlight = $state<Control | null>(null);
   let pointing = $state(false);
@@ -318,7 +426,19 @@
           : `:root:root { ${highlight.name}: ${v} !important; }`;
     }
     const pick = pointing ? `.sr-grid:hover, .grid:hover, [data-region]:hover { outline: 3px solid var(--accent) !important; outline-offset: 2px !important; cursor: crosshair !important; }` : '';
-    el.textContent = [studioCss(s, routeId), layoutTokensCss(s), probe, outline, pick].join('\n');
+    el.textContent = [studioCss(s, routeId, path), layoutTokensCss(s), probe, outline, pick].join('\n');
+    // The draft's faces, loaded into the preview (the saved ones came with the page).
+    const href = fontsHref(resolveLayer(s, routeId, path));
+    let link = d.getElementById('sr-studio-draft-fonts') as HTMLLinkElement | null;
+    if (href) {
+      if (!link) {
+        link = d.createElement('link');
+        link.id = 'sr-studio-draft-fonts';
+        link.rel = 'stylesheet';
+        d.head.appendChild(link);
+      }
+      if (link.getAttribute('href') !== href) link.href = href;
+    } else link?.remove();
     mark(d);
     applyGround(d);
   }
@@ -395,7 +515,7 @@
     try {
       const p = frame?.contentWindow?.location.pathname;
       if (p) seenAt = p;
-      if (p && p !== path) path = p;
+      if (p && p !== path && p !== '/admin/estate/design-system/studio') path = p;
     } catch {
       /* not same-origin: leave the path */
     }
@@ -514,7 +634,6 @@
   );
   const visibleControls = $derived(filtering ? CONTROLS.filter((c) => shown.has(c.name)) : CONTROLS);
   const hiddenControls = $derived(CONTROLS.length - visibleControls.length);
-  const pageAccentsHere = $derived(current ? accentsCovering(draft.pageAccents, current.route) : []);
   const pageName = $derived(current?.name ?? path);
 
   /** "Point at something": a click in the preview finds the control for it. */
@@ -579,30 +698,25 @@
 
   // ——— panels ———————————————————————————————————————————————————————————————
 
-  let tab = $state<'spacing' | 'colour' | 'layout' | 'history'>('spacing');
+  let tab = $state<'theme' | 'colour' | 'type' | 'spacing' | 'layout' | 'history'>('theme');
   let showing = $state<{ title: string; pages: Page[] } | null>(null);
   const changes = $derived.by(() => {
     const s = normaliseStudio(draft);
     const inLayouts = Object.values(s.layoutTokens).reduce((a, t) => a + Object.keys(t ?? {}).length, 0);
-    const n = Object.keys(s.tokens).length + Object.keys(s.scales).length + inLayouts + Object.keys(s.pageLayouts).length + (s.accent.day ? 1 : 0) + (s.accent.night ? 1 : 0) + s.pageAccents.length;
-    return n;
+    return describeLayer(s).length + s.scopes.length + inLayouts + Object.keys(s.pageLayouts).length + (s.mode === 'day' ? 1 : 0);
   });
   const when = (iso?: string) =>
     iso && !iso.startsWith('1970')
       ? new Date(iso).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
       : 'the original design';
   function describe(s: StudioSettings): string {
-    const parts: string[] = [];
-    const t = Object.keys(s.tokens).length;
-    if (t) parts.push(`${t} spacing setting${t > 1 ? 's' : ''}`);
-    if (s.scales?.text || s.scales?.headings) parts.push('text size');
-    if (s.scales?.room) parts.push('room around sections');
+    const parts = describeLayer(s);
+    if (s.scopes.length) parts.push(`own designs for ${s.scopes.length} part${s.scopes.length > 1 ? 's' : ''} of the site`);
     const lt = Object.keys(s.layoutTokens).length;
     if (lt) parts.push(`spacing for ${lt} layout${lt > 1 ? 's' : ''}`);
-    if (s.accent.day || s.accent.night) parts.push('highlight colours');
-    if (s.pageAccents.length) parts.push(`colours for ${s.pageAccents.length} part${s.pageAccents.length > 1 ? 's' : ''} of the site`);
     const l = Object.keys(s.pageLayouts).length;
     if (l) parts.push(`${l} page layout${l > 1 ? 's' : ''}`);
+    if (s.mode === 'day') parts.push('light on first visit');
     return parts.length ? parts.join(', ') : 'the original design';
   }
 
@@ -646,7 +760,10 @@
 
 <svelte:window onbeforeunload={onBeforeUnload} />
 
-<svelte:head><title>Design studio — Admin</title></svelte:head>
+<svelte:head>
+  <title>Design studio — Admin</title>
+  <link rel="stylesheet" href={ALL_FONTS} />
+</svelte:head>
 
 <PageWrap>
   {#snippet tools()}
@@ -691,13 +808,50 @@
   <div class="studio sr-grid" data-kind="split" data-ratio="rail">
     <!-- ————— the controls ————— -->
     <aside class="panel" aria-label="Design controls">
+      <div class="where">
+        <p class="where-hd">Changes apply to</p>
+        <div class="where-opts" role="radiogroup" aria-label="Where changes apply">
+          {#each options as o (o.kind)}
+            {@const on = o.target === null ? !target : !!target && same(target, o.target)}
+            <button type="button" role="radio" aria-checked={on} class:on onclick={() => { pinned = null; kind = o.kind; }}>{o.label}</button>
+          {/each}
+          {#if pinned && target && !options.some((o) => o.target && same(o.target, target))}
+            <button type="button" role="radio" aria-checked="true" class="on">{scopeName(target)}</button>
+          {/if}
+        </div>
+        <p class="where-sub">
+          {#if !target}
+            Every page on the site{draft.scopes.length ? ', except where a section or page has its own design' : ''}.
+          {:else}
+            {options.find((o) => o.target && same(o.target, target))?.sub ?? `Only ${scopeName(target)}.`}
+            {#if !layerIsEmpty(layer)}It has its own {describeLayer(layer).join(', ')}.{:else}Nothing set here yet: it looks like the rest of the site.{/if}
+          {/if}
+        </p>
+        {#if draft.scopes.length}
+          <details class="own">
+            <summary>{draft.scopes.length} part{draft.scopes.length > 1 ? 's' : ''} of the site with {draft.scopes.length > 1 ? 'their' : 'its'} own design</summary>
+            <ul class="list">
+              {#each draft.scopes as sc (sc.route + sc.exact)}
+                <li>
+                  <span><strong>{scopeName(sc)}</strong> <span class="m">{sc.exact ? 'page' : 'section'} · {describeLayer(sc).join(', ') || 'nothing yet'}</span></span>
+                  <span class="own-act">
+                    <button type="button" class="link" onclick={() => editScope(sc)}>Edit</button>
+                    <button type="button" class="link danger" onclick={() => removeScope(sc)}>Remove</button>
+                  </span>
+                </li>
+              {/each}
+            </ul>
+          </details>
+        {/if}
+      </div>
+
       <div class="tabs" role="tablist">
-        {#each [['spacing', 'Sizes'], ['colour', 'Colour'], ['layout', 'Layout'], ['history', 'History']] as const as [id, label] (id)}
+        {#each [['theme', 'Theme'], ['colour', 'Colour'], ['type', 'Type'], ['spacing', 'Sizes'], ['layout', 'Layout'], ['history', 'History']] as const as [id, label] (id)}
           <button type="button" role="tab" aria-selected={tab === id} class:on={tab === id} onclick={() => (tab = id)}>{label}</button>
         {/each}
       </div>
 
-      {#if tab !== 'history'}
+      {#if tab === 'spacing' || tab === 'layout'}
         <div class="scope only">
           <div class="seg" role="group" aria-label="Which settings to show">
             <button type="button" class:on={onlyPage} aria-pressed={onlyPage} onclick={() => setOnly(true)}>What changes this page</button>
@@ -710,8 +864,6 @@
               Showing every setting, including ones that do nothing on {pageName}.
             {:else if tab === 'spacing'}
               {#if checking && live?.key !== liveKey}Checking what changes {pageName}…{:else if hiddenControls}{hiddenControls} setting{hiddenControls === 1 ? '' : 's'} that do nothing on {pageName} {hiddenControls === 1 ? 'is' : 'are'} hidden.{:else}Every setting here changes {pageName}.{/if}
-            {:else if tab === 'colour'}
-              {#if draft.pageAccents.length - pageAccentsHere.length}{draft.pageAccents.length - pageAccentsHere.length} colour{draft.pageAccents.length - pageAccentsHere.length === 1 ? '' : 's'} for other parts of the site {draft.pageAccents.length - pageAccentsHere.length === 1 ? 'is' : 'are'} hidden.{:else}Nothing is hidden: these are the colours {pageName} uses.{/if}
             {:else}
               Other pages' layouts are hidden.
             {/if}
@@ -732,9 +884,13 @@
         </div>
       {/if}
 
-      {#if tab === 'spacing'}
+      {#if tab === 'theme'}
+        <ThemePanel {layer} {inherited} {edit} {commit} site={!target} mode={draft.mode} onmode={(m) => { if (m === 'night') delete draft.mode; else draft.mode = m; commit(); }} />
+      {:else if tab === 'type'}
+        <TypePanel {layer} {inherited} {edit} {commit} site={!target} />
+      {:else if tab === 'spacing'}
         <p class="intro">Drag a slider and watch the page on the right. Hover a spacing slider to see the parts it changes outlined.</p>
-        {#if scopeLayout}
+        {#if scopeLayout && !target}
           <div class="scope">
             <div class="seg" role="group" aria-label="Which pages the sliders change">
               <button type="button" class:on={!layoutMode} aria-pressed={!layoutMode} onclick={() => (scope = 'site')}>Every page</button>
@@ -756,13 +912,13 @@
                 label={d.label}
                 help={d.help}
                 value={scaleOf(d)}
-                fallback={100}
+                fallback={scaleFallback(d)}
                 min={Math.round(d.min * 100)}
                 max={Math.round(d.max * 100)}
                 step={Math.round(d.step * 100)}
                 format={(v) => `${v}%`}
-                defaultLabel="As designed"
-                reach={d.reach}
+                defaultLabel={target && inherited.scales?.[d.id as ScaleId] !== undefined ? 'Same as the rest of the site' : 'As designed'}
+                reach={target ? `${scopeName(target)} only` : d.reach}
                 onchange={(v) => setScale(d, v)}
                 oncommit={commit}
                 onhighlight={() => (highlight = null)}
@@ -824,7 +980,7 @@
           <p class="intro">None of the section and column settings change {pageName} as it looks now{layoutMode ? '' : '; text size and room above still do'}. <button type="button" class="link" onclick={() => setOnly(false)}>Show everything</button></p>
         {/if}
       {:else if tab === 'colour'}
-        <ColourPanel bind:draft areas={data.areas} pages={data.pages} rooms={data.rooms} {commit} onshow={(r) => (path = r)} only={filtering ? (current?.route ?? null) : null} {pageName} />
+        <ColourPanel {layer} {inherited} {edit} {commit} site={!target} />
       {:else if tab === 'layout'}
         {#if current?.onLayout}
           {@const now = layoutOf(current)}
@@ -962,7 +1118,7 @@
           style="width: {width}px; height: {Math.round(boxH / scale)}px; transform: scale({scale})"
         ></iframe>
       </div>
-      <p class="m foot">Preview only, nothing is live until you publish. {changes ? `${changes} change${changes > 1 ? 's' : ''} from the original design.` : 'This is the original design.'}</p>
+      <p class="m foot">Preview only, nothing is live until you publish. Showing {pathName}. {changes ? `${changes} change${changes > 1 ? 's' : ''} from the original design.` : 'This is the original design.'}</p>
     </section>
   </div>
 
@@ -1311,6 +1467,68 @@
   }
   .perm-actions {
     margin-top: 12px;
+  }
+
+  /* ——— where changes apply ——— */
+  .where {
+    padding: 12px 16px 14px;
+    border-bottom: 1px solid var(--line-strong);
+    background: var(--accent-tint-04);
+  }
+  .where-hd {
+    margin: 0 0 8px;
+    font-family: var(--font-mono);
+    font-size: var(--fs-label-xs);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  .where-opts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .where-opts button {
+    font: inherit;
+    font-size: var(--fs-label);
+    padding: 6px 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: 2px;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+  }
+  .where-opts button.on {
+    background: var(--text-primary);
+    color: var(--bg);
+    border-color: var(--text-primary);
+  }
+  .where-sub {
+    margin: 8px 0 0;
+    font-size: var(--fs-label);
+    line-height: 1.45;
+    color: var(--text-muted);
+  }
+  .own {
+    margin-top: 10px;
+    border-top: 1px solid var(--line-hair);
+  }
+  .own .list li {
+    align-items: baseline;
+  }
+  .own .m {
+    margin: 0;
+  }
+  .own-act {
+    display: inline-flex;
+    gap: 10px;
+    flex: none;
+  }
+  .link.danger {
+    color: var(--error);
+  }
+  .tabs {
+    flex-wrap: wrap;
   }
 
   /* ——— the preview ——— */

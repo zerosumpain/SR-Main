@@ -3,6 +3,7 @@
   import { getContext, onMount } from 'svelte';
   import HubTokenStrip from './HubTokenStrip.svelte';
   import JkaiMenu from '../JkaiMenu.svelte';
+  import DesignCog from '../DesignCog.svelte';
   import RoomMenu from '../RoomMenu.svelte';
   import { homeHoverOpen, mapHoverLeave } from '$lib/nav/nav-map.svelte';
   import { hub, setBpm, closeHubMenu, toggleHubMenu } from '$lib/jkai/hub-bus.svelte';
@@ -417,6 +418,7 @@
              as on every other bar. -->
         <span class="hub-jkai"><JkaiMenu item={jkaiCell} path={page.url.pathname} /></span>
       {/if}
+      <span class="hub-design"><DesignCog allowed={!member} /></span>
     </div>
   </div>
 
@@ -536,6 +538,11 @@
   }
   /* Flush with the bar's right edge and its full height, like the site bar's. */
   .hub-jkai {
+    display: flex;
+    align-self: stretch;
+  }
+  /* The owner's design cog closes the bar (an empty span for anyone else). */
+  .hub-design {
     display: flex;
     align-self: stretch;
     margin-right: -16px;

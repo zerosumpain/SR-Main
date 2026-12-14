@@ -15,7 +15,7 @@
 //                 SR-Health and the iOS app, so the change reaches them too.
 //
 // It also moves the studio's own record of the stock values
-// (GRID_TOKENS `initial`, STOCK_ACCENT in studio.ts) so the studio and its
+// (GRID_TOKENS `initial` in studio.ts, STOCK_ACCENT in themes.ts) so the studio and its
 // tests agree with the sheets, and regenerates the design report when the
 // registry changes. Each edit names the value it expects to replace: if the
 // code has moved since the export, nothing is written.
@@ -37,6 +37,9 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const STUDIO = 'src/lib/design/studio.ts';
+const THEMES = 'src/lib/design/themes.ts';
+/** SR-Infra token paths that are a studio grid token, so its `initial` moves with them. */
+const GRID_PATHS = { 'space.tile-gap': '--tile-gap', 'layout.page-max-wide.css': '--page-max-wide' };
 const SR_TOKENS = 'src/lib/styles/sr-tokens.css';
 const INFRA_TOKENS = 'design/tokens.json';
 
@@ -187,16 +190,17 @@ export function applyPermanent(files, exp, { infra = false } = {}) {
         if (!ts.includes(line)) problems.push(`${e.say}: ${line} not found in ${STUDIO}`);
         else out.set(STUDIO, ts.replace(line, `${quote(e.css.token)}: ${quote(e.to)},`));
       }
-      if (e.path.join('.') === 'space.tile-gap') {
-        const s = step(e, () => setStudioInitial(read(STUDIO), '--tile-gap', e.to));
+      const grid = GRID_PATHS[e.path.join('.')];
+      if (grid) {
+        const s = step(e, () => setStudioInitial(read(STUDIO), grid, e.to));
         if (s.text) out.set(STUDIO, s.text);
       }
       const accent = e.path[1] === 'accent' && e.path[0] === 'color' ? (e.path[2] === 'light' ? 'day' : 'night') : null;
       if (accent) {
-        const ts = read(STUDIO);
+        const ts = read(THEMES);
         const re = new RegExp(`(STOCK_ACCENT = \\{[^}]*\\b${accent}: )'#[0-9a-f]{6}'`);
-        if (!re.test(ts)) problems.push(`${e.say}: STOCK_ACCENT not found in ${STUDIO}`);
-        else out.set(STUDIO, ts.replace(re, `$1'${e.to}'`));
+        if (!re.test(ts)) problems.push(`${e.say}: STOCK_ACCENT not found in ${THEMES}`);
+        else out.set(THEMES, ts.replace(re, `$1'${e.to}'`));
       }
     } else problems.push(`unknown edit kind ${e.kind}`);
   }
@@ -219,6 +223,7 @@ function main(argv) {
   const files = new Map();
   for (const e of exp.edits ?? []) if (e.repo === 'SR-Main') files.set(e.file, readFileSync(join(ROOT, e.file), 'utf8'));
   files.set(STUDIO, readFileSync(join(ROOT, STUDIO), 'utf8'));
+  files.set(THEMES, readFileSync(join(ROOT, THEMES), 'utf8'));
   if (infraDir) {
     const src = join(infraDir, INFRA_TOKENS);
     if (!existsSync(src)) {

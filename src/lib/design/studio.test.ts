@@ -8,6 +8,7 @@ import {
   accentFor,
   contrast,
   defaultAt,
+  fontsHref,
   formatSlider,
   isScale,
   isTokenValue,
@@ -15,7 +16,9 @@ import {
   layoutTokensCss,
   normaliseStudio,
   ratioToTracks,
+  resolveLayer,
   routeCovers,
+  scopeCovers,
   scaleValue,
   sliderToken,
   sliderValue,
@@ -43,7 +46,8 @@ describe('design studio settings', () => {
     expect(s.tokens).toEqual({ '--layout-gap': 'clamp(16px, 2vw, 32px)', '--layout-split-lead': 'minmax(0, 2fr) minmax(0, 1fr)' });
     expect(s.accent).toEqual({ day: '#c4570a' });
     expect(s.pageLayouts).toEqual({ '/blog': 'reader' });
-    expect(s.pageAccents).toEqual([{ route: '/health', night: '#22ccaa' }]);
+    // Accents saved per section before scopes become section scopes.
+    expect(s.scopes.map((x) => [x.route, x.exact, x.accent])).toEqual([['/health', false, { night: '#22ccaa' }]]);
   });
 
   it('accepts lengths and ratios, not other text', () => {
@@ -154,6 +158,81 @@ describe('design studio controls', () => {
     expect(defaultAt(lead)).toBe(60);
     expect(formatSlider(lead, 60)).toBe('60 : 40');
     expect(sliderToken(lead, 70)).toBe('minmax(0, 7fr) minmax(0, 3fr)');
+  });
+  it('drops fonts, numbers and colours it does not know', () => {
+    const s = normaliseStudio({
+      type: { display: 'playfair', body: 'comic-sans', mono: 'syne', weight: 850, scale: 110, tracking: 1 },
+      palette: { day: { ground: '#FFFFFF', ink: 'black' }, night: { chrome: '#000000;}' } },
+      highlight: '#ffd400',
+      tints: 9,
+      grain: 0.5,
+      scheme: 'nope',
+      mode: 'day',
+    });
+    expect(s.type).toEqual({ display: 'playfair' });
+    expect(s.palette).toEqual({ day: { ground: '#ffffff' } });
+    expect(s.highlight).toBe('#ffd400');
+    expect(s.tints).toBeUndefined();
+    expect(s.grain).toBe(0.5);
+    expect(s.scheme).toBeUndefined();
+    expect(s.mode).toBe('day');
+  });
+
+  it('layers a section and a single page over the site, most specific winning', () => {
+    const s = normaliseStudio({
+      accent: { night: '#111111' },
+      tokens: { '--tile-gap': '10px' },
+      scopes: [
+        { route: '/blog/a-post', exact: true, accent: { night: '#444444' } },
+        { route: '/blog/[slug]', exact: true, type: { display: 'lora' } },
+        { route: '/blog', exact: false, accent: { night: '#222222' }, tokens: { '--tile-gap': '20px' } },
+        { route: '/empty', exact: false },
+      ],
+    });
+    expect(s.scopes).toHaveLength(3);
+    const post = resolveLayer(s, '/blog/[slug]', '/blog/a-post');
+    expect(post.accent.night).toBe('#444444');
+    expect(post.type.display).toBe('lora');
+    expect(post.tokens['--tile-gap']).toBe('20px');
+    const other = resolveLayer(s, '/blog/[slug]', '/blog/other');
+    expect(other.accent.night).toBe('#222222');
+    expect(resolveLayer(s, '/blog', '/blog').type.display).toBeUndefined();
+    expect(accentFor(s, '/news')).toEqual({ day: undefined, night: '#111111' });
+    expect(scopeCovers({ route: '/blog', exact: true }, '/blog/[slug]', '/blog/x')).toBe(false);
+    expect(scopeCovers({ route: '/blog', exact: false }, '/blog/[slug]', '/blog/x')).toBe(true);
+  });
+
+  it('paints a palette, type and finish only where they are set', () => {
+    const s = normaliseStudio({
+      scopes: [
+        {
+          route: '/health',
+          exact: false,
+          palette: { night: { ground: '#000000', ink: '#ffffff', chromeInk: '#eeeeee' } },
+          type: { display: 'syne', weight: 700 },
+          scales: { text: 1.1 },
+          second: { night: '#5cb8ff' },
+          highlight: '#ffd400',
+          grain: 0,
+        },
+      ],
+    });
+    expect(studioCss(s, '/blog')).toBe('');
+    const css = studioCss(s, '/health');
+    expect(css).toContain("--font-display: 'Syne', system-ui, sans-serif");
+    expect(css).toContain('--font-display-weight: 700');
+    expect(css).toContain('--fs-body: 1.1rem');
+    expect(css).toContain('--bg: #000000');
+    expect(css).toContain('--text-primary: #ffffff');
+    expect(css).toContain('--chrome-ink: #eeeeee');
+    expect(css).toContain('--accent-ink: #5cb8ff');
+    expect(css).toContain('::selection');
+    expect(css).toContain('body::after { opacity: 0; }');
+    // Night palette only: nothing on the paper ground.
+    expect(css).not.toContain(":root:not([data-reading-theme='sepia'])");
+    expect(css).not.toContain('<');
+    expect(fontsHref(resolveLayer(s, '/health'))).toBe('https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&display=swap');
+    expect(fontsHref(resolveLayer(s, '/blog'))).toBeNull();
   });
 });
 

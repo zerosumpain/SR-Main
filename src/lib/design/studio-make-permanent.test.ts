@@ -14,6 +14,7 @@ const FILES = [
   'src/lib/layout/layouts.ts',
   'src/lib/layout/page-layouts.ts',
   'src/lib/design/studio.ts',
+  'src/lib/design/themes.ts',
 ];
 
 /** The parts of SR-Infra's design/tokens.json the studio writes to. */
@@ -35,7 +36,8 @@ function infraTokens(): string {
       (token.startsWith('--fs-') ? fontSize : space)[token.slice(2)] = value;
     }
   }
-  return `${JSON.stringify({ color, fontSize, space, shadow: { 'accent-glow': { css: 'x' } } }, null, 2)}\n`;
+  const layout = { 'page-max-wide': { css: '1500px' } };
+  return `${JSON.stringify({ color, fontSize, space, layout, shadow: { 'accent-glow': { css: 'x' } } }, null, 2)}\n`;
 }
 
 function checkout(): Map<string, string> {
@@ -45,7 +47,7 @@ function checkout(): Map<string, string> {
 }
 
 const SETTINGS = normaliseStudio({
-  tokens: { '--layout-rail': '220px', '--layout-gap': '30px', '--tile-gap': '18px', '--layout-split-lead': 'minmax(0, 7fr) minmax(0, 3fr)' },
+  tokens: { '--layout-rail': '220px', '--layout-gap': '30px', '--tile-gap': '18px', '--page-max-wide': '1600px', '--layout-split-lead': 'minmax(0, 7fr) minmax(0, 3fr)' },
   layoutTokens: { gallery: { '--layout-picture-min': '120px' }, dashboard: { '--layout-card-min': '240px' } },
   pageLayouts: { '/blog': 'reader', '/not-listed': 'ledger' },
   accent: { day: '#2f4aa8', night: '#5cb8ff' },
@@ -86,7 +88,8 @@ describe('studio-make-permanent', () => {
     const studio = files.get('src/lib/design/studio.ts')!;
     expect(studio).toContain("initial: '220px',");
     expect(studio).toContain("initial: '18px',");
-    expect(studio).toContain("STOCK_ACCENT = { day: '#2f4aa8', night: '#5cb8ff' }");
+    expect(studio).toContain("initial: '1600px',");
+    expect(files.get('src/lib/design/themes.ts')!).toContain("STOCK_ACCENT = { day: '#2f4aa8', night: '#5cb8ff' }");
     // --layout-gap is a plain length now: no "grows with the screen", no fixed spot.
     const gap = studio.slice(studio.indexOf("name: '--layout-gap'"), studio.indexOf("name: '--tile-gap'"));
     expect(gap).toContain("initial: '30px',");
@@ -98,13 +101,14 @@ describe('studio-make-permanent', () => {
     expect(tokens.color['accent-tint-14'].dark).toBe('rgba(92, 184, 255, 0.17)');
     expect(tokens.color['accent-on-dark-09']).toEqual({ light: 'rgba(92, 184, 255, 0.09)', note: 'lit tile fill on ink' });
     expect(tokens.space['tile-gap']).toBe('18px');
+    expect(tokens.layout['page-max-wide'].css).toBe('1600px');
     expect(tokens.fontSize['fs-body']).toBe('1.1rem');
     expect(tokens.space.gutter).toEqual({ css: 'clamp(16px, 2.4vw, 35.2px)', swift: '20px' });
     expect(tokens.space['tile-pad']).toBe('14.4px');
     expect(studio).toContain("'--fs-body': '1.1rem',");
     expect(studio).toContain("'--tile-pad': '14.4px',");
 
-    for (const f of ['src/lib/layout/layouts.ts', 'src/lib/layout/page-layouts.ts', 'src/lib/design/studio.ts']) {
+    for (const f of ['src/lib/layout/layouts.ts', 'src/lib/layout/page-layouts.ts', 'src/lib/design/studio.ts', 'src/lib/design/themes.ts']) {
       expect(syntaxErrors(f, files.get(f)!), f).toEqual([]);
     }
   });

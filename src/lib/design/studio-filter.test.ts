@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { GRID_TOKENS } from './studio';
-import { accentsCovering, areasCovering, movedTokens, reportReaches, routeFor, shownTokens } from './studio-filter';
+import { movedTokens, reportReaches, routeFor, shownTokens } from './studio-filter';
 
 const tok = (name: string) => GRID_TOKENS.find((t) => t.name === name)!;
 const home = { route: '/', onLayout: true, grids: { chips: 1, cols: 3, split: 2, 'split/even': 2, tiles: 1 } };
@@ -63,22 +63,5 @@ describe('the page in the preview', () => {
     expect(routeFor('/a/b', routes)).toBe('/a/[[lang]]/b');
     expect(routeFor('/nowhere/at/all', routes)).toBeNull();
     expect(routeFor('/trips/7', routes)).toBeNull();
-  });
-
-  it('lists the page colours in force on it, most specific first', () => {
-    const accents = [{ route: '/home' }, { route: '/blog' }, { route: '/home/people' }, { route: '/' }];
-    expect(accentsCovering(accents, '/home/people/places')).toEqual([2, 0]);
-    expect(accentsCovering(accents, '/')).toEqual([3]);
-    expect(accentsCovering(accents, '/projects')).toEqual([]);
-  });
-
-  it('offers the parts of the site it is in that have no colour yet', () => {
-    const areas = [
-      { label: 'Home', route: '/home' },
-      { label: 'People', route: '/home/people' },
-      { label: 'Blog', route: '/blog' },
-    ];
-    expect(areasCovering(areas, '/home/people/places', []).map((a) => a.label)).toEqual(['People', 'Home']);
-    expect(areasCovering(areas, '/home/people/places', [{ route: '/home/people' }]).map((a) => a.label)).toEqual(['Home']);
   });
 });

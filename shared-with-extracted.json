@@ -189,7 +189,14 @@
         "zerosumpain/SR-Drive",
         "zerosumpain/SR-Health"
       ],
-      "sha256": "26470553f158672587f62fc0472f94d193fb79ac57807694daf7430643e12fc2"
+      "sha256": "145db2967bd8880acc2f109cb6340f3c4ed3c8e27110e2f76d4dcbd467001a3f"
+    },
+    "src/lib/components/DesignCog.svelte": {
+      "peer": [
+        "zerosumpain/SR-Drive",
+        "zerosumpain/SR-Health"
+      ],
+      "sha256": "3e87f4150fe38b9b71620b64940cde48504dffe44b44f7bbe728547fb705213c"
     },
     "src/lib/components/JkaiMenu.svelte": {
       "peer": [
