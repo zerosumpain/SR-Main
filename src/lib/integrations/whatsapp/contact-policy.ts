@@ -285,6 +285,35 @@ export function groupDisposition(
 	return group.engagement === 'chime_in' ? 'consider' : 'store';
 }
 
+/** How long after jkai last spoke in a group its follow-ups count as a conversation with it. */
+export const FOLLOW_ON_MS = 5 * 60_000;
+/** Messages from others since jkai spoke, beyond which the group has moved on. */
+const FOLLOW_ON_MAX_ROWS = 4;
+
+/**
+ * Whether jkai is mid-conversation in a group: it spoke within FOLLOW_ON_MS
+ * and no more than a few messages have come since. Then an unaddressed
+ * message ("nowt, just introducing you to Gracie") may be meant for it, and
+ * is checked as a follow-on rather than dropped. `recent` is oldest first and
+ * includes the message being considered.
+ */
+export function inConversationWithJkai(
+	recent: ReadonlyArray<{ role: string; createdAt?: Date | string | null }>,
+	now: number = Date.now(),
+): boolean {
+	let since = 0;
+	for (let i = recent.length - 1; i >= 0; i--) {
+		const row = recent[i];
+		if (row.role !== 'assistant') {
+			if (++since > FOLLOW_ON_MAX_ROWS) return false;
+			continue;
+		}
+		const at = row.createdAt ? new Date(row.createdAt).getTime() : NaN;
+		return Number.isFinite(at) && now - at <= FOLLOW_ON_MS;
+	}
+	return false;
+}
+
 /** A trigger word as a whole word, case-insensitive ("jkai," matches; "jkaiser" does not). */
 export function mentionsTrigger(text: string, triggers: readonly string[]): boolean {
 	const t = (text ?? '').toLowerCase();

@@ -15,14 +15,25 @@ import { thinkingRequestParams } from '$lib/models/thinking';
 
 const TIMEOUT_MS = 8_000;
 
+const FOLLOW_ON_SYSTEM = [
+	'You decide whether jkai, an AI assistant in a WhatsApp group, should answer the latest message. jkai spoke a moment ago.',
+	'Answer YES when the latest message carries on the conversation with jkai: it answers a question jkai asked, replies to what jkai said, or talks to jkai (including introducing someone to it).',
+	'Answer NO when people have turned to talking among themselves and the message is not for jkai.',
+	'Reply with exactly YES or NO.',
+].join('\n');
+
 const SYSTEM = [
 	'You decide whether jkai, an AI assistant sitting in a WhatsApp group, should reply to the latest message WITHOUT being asked.',
-	'Answer YES only when the latest message asks a factual question nobody has answered, or asks for help jkai could clearly give (looking something up, a quick calculation, a fact check), and a reply would be welcome.',
+	'Answer YES when the latest message is plainly spoken to jkai even without its name (a greeting to it, "you there?", "you good?").',
+	'Answer YES when the latest message asks a factual question nobody has answered, or asks for help jkai could clearly give (looking something up, a quick calculation, a fact check), and a reply would be welcome.',
 	'Answer NO for chat, jokes, plans between people, personal or emotional conversation, anything already answered, and whenever in doubt.',
 	'Reply with exactly YES or NO.',
 ].join('\n');
 
-export async function shouldChimeIn(recent: ReadonlyArray<{ role: string; content: string }>): Promise<boolean> {
+export async function shouldChimeIn(
+	recent: ReadonlyArray<{ role: string; content: string }>,
+	opts: { followOn?: boolean } = {},
+): Promise<boolean> {
 	if (!recent.length) return false;
 	const transcript = recent
 		.map((m) => (m.role === 'assistant' ? `[jkai]: ${m.content}` : m.content))
@@ -36,7 +47,7 @@ export async function shouldChimeIn(recent: ReadonlyArray<{ role: string; conten
 				{
 					model,
 					messages: [
-						{ role: 'system', content: SYSTEM },
+						{ role: 'system', content: opts.followOn ? FOLLOW_ON_SYSTEM : SYSTEM },
 						{ role: 'user', content: `Recent messages, oldest first. The last one is the latest.\n\n${transcript}` },
 					],
 					temperature: 0,

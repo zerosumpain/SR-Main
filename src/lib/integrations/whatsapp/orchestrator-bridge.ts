@@ -11,7 +11,7 @@ import type { WhatsAppInboundMessage, WhatsAppSendResult } from './types';
 import { resolveChatTurnModel } from '$lib/server/models/workload-settings';
 import { WHATSAPP_CONFIRM_BY_CODE, WHATSAPP_TOOL_WHITELIST } from './tool-whitelist';
 import { isOwnerNumber } from '$lib/config/owner-number';
-import { groupDisposition, planTurn, type TurnPlan } from './contact-policy';
+import { groupDisposition, inConversationWithJkai, planTurn, type TurnPlan } from './contact-policy';
 import { getContact, getGroup, noteGroupSeen, noteParticipantSeen } from './contacts.server';
 import { shouldChimeIn } from './chime-in.server';
 
@@ -151,21 +151,26 @@ export class OrchestratorBridge {
 			mentionsMe: !!msg.mentionsMe,
 			repliesToMe: !!msg.repliesToMe,
 		});
-		if (disposition === 'store') {
-			await this.recordAndReply(msg, plan, groupJid, { store: true });
+		if (disposition === 'reply') {
+			await this.recordAndReply(msg, plan, groupJid, { store: false });
 			return;
 		}
-		if (disposition === 'consider') {
-			const convId = await this.recordAndReply(msg, plan, groupJid, { store: true });
-			const last = this.lastChimeIn.get(groupJid) ?? 0;
-			if (!convId || Date.now() - last < CHIME_IN_COOLDOWN_MS) return;
-			const recent = await this.getConversationHistory(convId, 12);
-			if (!(await shouldChimeIn(recent.map((r) => ({ role: r.role, content: r.content }))))) return;
-			this.lastChimeIn.set(groupJid, Date.now());
-			await this.runSharedTurn(convId, plan, groupJid);
+		const convId = await this.recordAndReply(msg, plan, groupJid, { store: true });
+		if (!convId || group.engagement === 'listen') return;
+		const recent = await this.getConversationHistory(convId, 12);
+		const transcript = recent.map((r) => ({ role: r.role, content: r.content }));
+		// jkai just spoke: a follow-up may well be for it, addressed or not, so
+		// the conversation flows. Not a chime-in, so no cooldown either way.
+		if (inConversationWithJkai(recent)) {
+			if (await shouldChimeIn(transcript, { followOn: true })) await this.runSharedTurn(convId, plan, groupJid);
 			return;
 		}
-		await this.recordAndReply(msg, plan, groupJid, { store: false });
+		if (disposition !== 'consider') return;
+		const last = this.lastChimeIn.get(groupJid) ?? 0;
+		if (Date.now() - last < CHIME_IN_COOLDOWN_MS) return;
+		if (!(await shouldChimeIn(transcript))) return;
+		this.lastChimeIn.set(groupJid, Date.now());
+		await this.runSharedTurn(convId, plan, groupJid);
 	}
 
 	/**

@@ -5,6 +5,8 @@ import {
 	cleanTriggers,
 	effectiveCapabilities,
 	groupDisposition,
+	inConversationWithJkai,
+	FOLLOW_ON_MS,
 	mentionsTrigger,
 	planTurn,
 	type ContactPolicy,
@@ -142,6 +144,20 @@ describe('groupDisposition', () => {
 		expect(groupDisposition(group(), msg)).toBe('store');
 		expect(groupDisposition(group({ engagement: 'chime_in' }), msg)).toBe('consider');
 		expect(groupDisposition(group({ engagement: 'listen' }), { ...msg, mentionsMe: true })).toBe('store');
+	});
+});
+
+describe('inConversationWithJkai', () => {
+	const now = Date.parse('2026-12-14T09:00:00Z');
+	const at = (msAgo: number) => new Date(now - msAgo);
+	it('is true just after jkai spoke, with few messages since', () => {
+		expect(inConversationWithJkai([{ role: 'assistant', createdAt: at(60_000) }, { role: 'user', createdAt: at(0) }], now)).toBe(true);
+	});
+	it('is false once the window has passed, the group moved on, or jkai never spoke', () => {
+		expect(inConversationWithJkai([{ role: 'assistant', createdAt: at(FOLLOW_ON_MS + 1) }, { role: 'user' }], now)).toBe(false);
+		const chatter = Array.from({ length: 5 }, () => ({ role: 'user' }));
+		expect(inConversationWithJkai([{ role: 'assistant', createdAt: at(1000) }, ...chatter], now)).toBe(false);
+		expect(inConversationWithJkai([{ role: 'user' }, { role: 'user' }], now)).toBe(false);
 	});
 });
 

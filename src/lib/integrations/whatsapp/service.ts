@@ -33,7 +33,6 @@ export class WhatsAppService {
 	private messageHandler: MessageHandler | null = null;
 	private admitFn: AdmitFn | null = null;
 	private reconnectAttempts = 0;
-	private maxReconnectAttempts = 5;
 	private saveCreds: (() => Promise<void>) | null = null;
 	private credsWriteQueue: Promise<void> = Promise.resolve();
 	/** Where the session lives, remembered from connect() so unpair() can archive it. */
@@ -247,15 +246,16 @@ export class WhatsAppService {
 					// offering codes indefinitely so /admin/connections/whatsapp always
 					// has one, instead of going dark after ~15 minutes.
 					setTimeout(() => this.connect(authDir), 5000);
-				} else if (this.reconnectAttempts < this.maxReconnectAttempts) {
+				} else {
+					// Paired and dropped (a WhatsApp 503, a network blip): keep trying,
+					// backing off to once a minute. Giving up after five tries left the
+					// bot offline for four hours on 2026-12-14 until a deploy restarted it.
 					this.reconnectAttempts++;
-					const delay = Math.min(1000 * Math.pow(2, this.reconnectAttempts), 30000);
+					const delay = Math.min(1000 * Math.pow(2, this.reconnectAttempts), 60_000);
 					console.log(
 						`[whatsapp] Reconnecting in ${delay}ms (attempt ${this.reconnectAttempts})`
 					);
 					setTimeout(() => this.connect(authDir), delay);
-				} else {
-					console.log('[whatsapp] Max reconnect attempts reached');
 				}
 			}
 		});
