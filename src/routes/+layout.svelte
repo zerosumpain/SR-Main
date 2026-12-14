@@ -13,7 +13,7 @@
   import { createVitalsStore } from '$lib/vitals/store.svelte';
   import { provideSiteTheme } from '$lib/theme/site-theme.svelte';
   import { page } from '$app/state';
-  import { studioCss } from '$lib/design/studio';
+  import { fontsHref, resolveLayer, studioCss } from '$lib/design/studio';
 
   const store = createVitalsStore();
   setContext('vitals', store);
@@ -53,18 +53,23 @@
   // svelte-ignore state_referenced_locally
   provideSiteTheme(data.siteTheme ?? 'night');
 
-  // The design studio's overrides for this route (/admin/estate/design-system/studio).
+  // The design studio's overrides for this page (/admin/estate/design-system/studio):
+  // the sitewide layer and any section or page layer over it.
+  const studioPage = $derived.by(() => {
+    try {
+      return { routeId: page.route?.id ?? '', path: page.url?.pathname ?? '' };
+    } catch {
+      return { routeId: '', path: '' };
+    }
+  });
   const studioStyle = $derived.by(() => {
     if (!data.designStudio) return '';
-    let routeId = '';
-    try {
-      routeId = page.route?.id ?? '';
-    } catch {
-      routeId = '';
-    }
-    const css = studioCss(data.designStudio, routeId);
+    const css = studioCss(data.designStudio, studioPage.routeId, studioPage.path);
     return css ? `<style id="sr-studio">${css}</style>` : '';
   });
+  const studioFonts = $derived(
+    data.designStudio ? fontsHref(resolveLayer(data.designStudio, studioPage.routeId, studioPage.path)) : null,
+  );
 
   /** Leave view-as: the exit endpoint is never emulated, so this always reaches the owner's session. */
   async function exitViewAs() {
@@ -74,7 +79,9 @@
 </script>
 
 <svelte:head>
-  <!-- Validated by $lib/design/studio before it gets here: hex colours and CSS lengths only. -->
+  <!-- From the studio's fixed font list ($lib/design/themes); Google Fonts is in the CSP already. -->
+  {#if studioFonts}<link rel="stylesheet" href={studioFonts} />{/if}
+  <!-- Validated by $lib/design/studio before it gets here: hex colours, numbers, font stacks and CSS lengths only. -->
   <!-- eslint-disable-next-line svelte/no-at-html-tags -->
   {@html studioStyle}
 </svelte:head>

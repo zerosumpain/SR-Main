@@ -1,4 +1,5 @@
 <script lang="ts">
+  import DesignCog from '$lib/components/DesignCog.svelte';
   import { page } from '$app/state';
 
   import { activeSection, isSectionActive, reachableSections } from './admin-nav';
@@ -135,6 +136,8 @@
 
   <!-- Night ↔ paper (D7): the one toggle, at the right end of the bar. -->
   <div class="admin-theme"><ThemeToggle /></div>
+
+  <DesignCog />
 </header>
 
 <style>

@@ -1,9 +1,9 @@
 {
  "$comment": "Written by scripts/check-design-system.mjs --update / --report. Read by /admin/estate/design-system.",
- "generatedAt": "2026-12-13T22:21:26.054Z",
- "total": 90,
+ "generatedAt": "2026-12-14T07:35:01.687Z",
+ "total": 82,
  "byCategory": {
-  "colour": 62,
+  "colour": 54,
   "radius": 0,
   "font": 0,
   "shadow": 2,
@@ -25,10 +25,6 @@
   "lib/components:RoomMenu.svelte": {
    "total": 3,
    "colour": 3
-  },
-  "lib/components:SiteHeader.svelte": {
-   "total": 8,
-   "colour": 8
   },
   "lib/components:home": {
    "total": 4,
@@ -80,11 +76,6 @@
    "total": 20,
    "colour": 19,
    "shadow": 1
-  },
-  {
-   "file": "src/lib/components/SiteHeader.svelte",
-   "total": 8,
-   "colour": 8
   },
   {
    "file": "src/lib/components/RoomMenu.svelte",
@@ -763,6 +754,7 @@
     "sections": null
    },
    "grids": {
+    "cols": 5,
     "figures": 1,
     "split/rail": 1
    },

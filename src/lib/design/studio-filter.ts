@@ -11,7 +11,7 @@
  * Studio-only, so not in $lib/design/studio (that one is in every page's
  * bundle through the root layout).
  */
-import { kindReads, routeCovers } from './studio';
+import { kindReads } from './studio';
 
 export interface FilterPage {
   route: string;
@@ -117,20 +117,4 @@ function matchSegments(segs: string[], want: string[]): number {
     fixed++;
   }
   return i === want.length ? fixed : -1;
-}
-
-/** The page accents in force on a route: their indices in the list, most specific first. */
-export function accentsCovering(pageAccents: readonly { route: string }[], route: string): number[] {
-  return pageAccents
-    .map((p, i) => ({ i, route: p.route }))
-    .filter((p) => routeCovers(p.route, route))
-    .sort((a, b) => b.route.length - a.route.length)
-    .map((p) => p.i);
-}
-
-/** The parts of the site a route is in that could have a colour of their own, most specific first. */
-export function areasCovering<A extends { route: string }>(areas: readonly A[], route: string, taken: readonly { route: string }[]): A[] {
-  return areas
-    .filter((a) => routeCovers(a.route, route) && !taken.some((t) => t.route === a.route))
-    .sort((a, b) => b.route.length - a.route.length);
 }

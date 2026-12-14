@@ -156,16 +156,43 @@ and the report is ordered by name throughout, so the same tree gives the same fi
 
 ## The design studio
 
-`/admin/estate/design-system/studio` changes the system sitewide without a release:
+`/admin/estate/design-system/studio` changes the system without a release. The owner reaches
+it from the **cog** at the right of every bar (`DesignCog.svelte`, in SiteHeader, AdminTopNav
+and the jkai HubHeader; byte-shared with SR-Drive and SR-Health), which opens the studio on
+the page it was pressed on (`?page=/path`).
 
-- **Grid tokens,** one slider each: `--layout-gap`, `--tile-gap`, the section types
+### Where a change goes
+
+Every setting except page layouts and one-layout tokens is made in a **layer**. The whole site
+is one; any **part of the site** (a section or nav room item: a route and everything under it),
+**every page of one kind** (a route id such as `/blog/[slug]`) or **one page** (a path) can
+carry its own over it (`scopes`). The bar at the top of the panel picks the layer; each field
+falls through to the layer below when it is unset, and the most specific layer wins (part of
+the site by depth, then a route's pages, then one path). Accents saved per section before
+scopes (`pageAccents`) are read as section scopes. When the preview leaves the chosen part of
+the site, the choice narrows (the same kind of part here, else this page), never widens to
+every page.
+
+### What a layer can set
+
+- **Theme:** whole looks (a scheme, a type pairing and the finish in one press) and twelve
+  colour schemes (`$lib/design/themes`), each a light and a dark palette with an accent and a
+  second colour. Paper grain strength. Sitewide only: the ground a first-time visitor sees.
+- **Colour:** the accent and the second colour (`--accent-ink`) per ground: day for paper,
+  night for every dark ground (the night theme, jkai and reading night, ink bands). The
+  highlighter (selected and `<mark>` text), wash strength (the accent tints), and the five page
+  colours by hand: page, cards, text, top bar, top bar text. Lines, muted text and shades are
+  mixed from these (`paletteVars`), and contrast is shown as you go.
+- **Type:** pairings, a face per role (`--font-display`, `--font-body`, `--font-mono`) from a
+  fixed list loaded from Google Fonts (already in the CSP), headline weight and tracking.
+- **Grid tokens,** one slider each: `--page-max-wide` (page width), `--layout-gap`, `--tile-gap`, the section types
   (`--layout-card-min`, `--layout-figure-min`, `--layout-chip-min`, `--layout-picture-min`,
   `--layout-label`, `--layout-trio-start`, `--layout-trio-end`), `--layout-rail`,
   `--layout-aside`, `--layout-panel-min`, and the split and side-heading ratios. `GRID_TOKENS`
   in `src/lib/design/studio.ts` is the one list: each token's stock value, the sheet that
   declares it, and its slider in plain words (`studio.test.ts` fails if a stock value and its
   sheet disagree). `--layout-tile-min` is not a control: it follows the cards size.
-- **Tokens inside one layout:** with a page on `<Layout>` in the preview, the Spacing tab offers
+- **Tokens inside one layout:** while changes go to every page, with a page on `<Layout>` in the preview, the Sizes tab offers
   "Only <layout> pages", and the same sliders then change only the pages wearing that layout
   (`layoutTokens`). A cards size given to one layout restates
   `--layout-tile-min: var(--layout-card-min)` there, because a custom property resolves where it
@@ -182,10 +209,9 @@ and the report is ordered by name throughout, so the same tree gives the same fi
   section head. A size written as a literal does not move. Two contexts in `sr-layouts.css` set
   their own `--fs-title-section` and keep it. Not offered: the raw `--sp-*` scale (six
   declarations read it, so a slider would move almost nothing) and corner radius (fixed at 0,
-  2px and 100px by the house rules, and mostly written as literals).
-- **Each page's layout,** over the registry in `page-layouts.ts`.
-- **The accent per theme:** day for paper, night for every dark ground (the night theme,
-  jkai and reading night, ink bands). Pages or sections can carry their own accent.
+  2px and 100px by the house rules, and mostly written as literals). A section or page can set a
+  scale back to 100% to undo the site's.
+- **Each page's layout,** over the registry in `page-layouts.ts` (per page already, not layered).
 
 Each control shows the pages it reaches, computed from the report's per-page grid use (a
 page's own `.sr-grid` kinds and its imports', dynamic `import()` included).
@@ -210,14 +236,15 @@ event, so the studio watches the preview's location; a dynamic page goes by its 
   inside a closed `<details>`, or one a click would show, does not count, and the narrower
   widths drop what stacks. Text size and room always show. "Point at something" shows a hidden
   control it finds.
-- **Colour.** The sitewide accents, the page or section colours whose route covers the page,
-  and a button to give the page, or each part of the site it is in, a colour of its own.
+- **Colour, Theme and Type** show the chosen layer and what it wears from the layers below,
+  so nothing there is hidden.
 - **Layout.** Only this page's layout; other pages and the layout-by-page list are under
   "Everything".
 
 Saved settings live in `app_settings` (`design.studio`) with the last ten versions. The root
-layout writes them as one `<style id="sr-studio">` (`studioCss`, values validated to hex
-colours and CSS lengths), and `<Layout>` reads the page layouts and layout tokens
+layout resolves the layers for the page and writes them as one `<style id="sr-studio">`
+(`studioCss`; values validated to hex colours, numbers, font ids and CSS lengths) plus a font
+`<link>` (`fontsHref`), and `<Layout>` reads the page layouts and layout tokens
 (`layoutStyleDecls` in `layouts.ts`).
 
 The phone breakpoint (760px) is a media query and cannot be a token.
@@ -235,15 +262,16 @@ node scripts/studio-make-permanent.mjs design-studio-2026-12-13.json [--infra ..
 ```
 
 It edits `sr-layouts.css` (grid tokens), `layouts.ts` (a layout's tokens), `page-layouts.ts`
-(layouts, then regenerates the report) and the stock values `studio.ts` keeps. Each edit names
+(layouts, then regenerates the report) and the stock values `studio.ts` and `themes.ts` keep. Each edit names
 the value it replaces; if the code has moved since the export, nothing is written. The accent,
-`--tile-gap`, and the sizes a text or room scale comes to belong to SR-Infra's
+`--tile-gap`, the page width, and the sizes a text or room scale comes to belong to SR-Infra's
 `design/tokens.json`, which SR-Health and the iOS app
 share, so they change only with `--infra <SR-Infra checkout>`: the script edits `tokens.json`,
 rebuilds it and copies `design/dist/sr-tokens.css` here (commit SR-Infra too), and moves the
 night accent's copy in `app.css` and the studio's own record of each value with it. A fluid size
-is `{ css, swift }` there: the web value moves, the app's stays. Accents for one page or section have no place in the
-code yet and stay studio settings.
+is `{ css, swift }` there: the web value moves, the app's stays. Anything set for one part of the site or one page,
+and the palette, second colour, type, highlighter, wash strength, grain and first-visit ground,
+have no place in the code yet and stay studio settings: the file lists them.
 
 Then run the tests and open a pull request. **Once that release is live, open the studio,
 choose "Start again from the original design" and publish:** the site looks the same, and the

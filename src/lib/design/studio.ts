@@ -1,13 +1,17 @@
 /**
- * The design studio: the owner's live overrides of the grid system and the
- * accent, kept in `app_settings` ('design.studio') and applied sitewide by the
- * root layout as one <style> (see `studioCss`). Edited at
+ * The design studio: the owner's live overrides of the grid system, the
+ * colours, the type and the finish, kept in `app_settings` ('design.studio')
+ * and applied by the root layout as one <style> (see `studioCss`). Edited at
  * /admin/estate/design-system/studio.
+ *
+ * Everything is set in LAYERS: the whole site is one, and any section or
+ * single page can carry its own over it (`scopes`), most specific winning.
  *
  * Client-safe: no server imports. Every value that reaches CSS passes a
  * validator here first, because the root layout writes it into a <style>.
  */
 import { LAYOUTS, LAYOUT_NAMES, type LayoutName } from '$lib/layout/layouts';
+import { PALETTE_KEYS, SCHEMES, STOCK_ACCENT, STOCK_PALETTE, STOCK_SECOND, fontById, type Ground, type Palette } from './themes';
 
 export const STUDIO_KEY = 'design.studio';
 
@@ -66,6 +70,20 @@ export const GRID_TOKENS = [
     unit: 'px', min: 0, max: 48, step: 1, at: 14,
     outline: ".sr-grid[data-kind='tiles'], .sr-grid[data-kind='cols'], .sr-grid[data-kind='media'], .sr-grid[data-kind='deck'], .grid",
     picture: 'cardgap',
+  },
+  {
+    name: '--page-max-wide',
+    kind: 'length',
+    initial: '1500px',
+    sheet: 'infra',
+    kinds: [],
+    allLayouts: true,
+    group: 'Space',
+    label: 'Page width',
+    help: 'The widest a page’s content gets on a big screen.',
+    unit: 'px', min: 960, max: 2200, step: 20,
+    outline: '.sr-layout, .sr-page .inner',
+    picture: 'panels',
   },
   // Section types: what a grid of tiles holds sets how narrow a tile may get.
   {
@@ -434,7 +452,7 @@ export function scaleValue(stock: string, k: number): string {
 }
 
 /** The declarations a set of scales comes to (none at 1). */
-export function scaleDecls(scales: StudioSettings['scales']): string[] {
+export function scaleDecls(scales: ThemeLayer['scales'] | undefined): string[] {
   const out: string[] = [];
   for (const s of SCALES as readonly ScaleDef[]) {
     const k = scales?.[s.id as ScaleId];
@@ -444,26 +462,66 @@ export function scaleDecls(scales: StudioSettings['scales']): string[] {
   return out;
 }
 
-export interface PageAccent {
-  /** A route id ('/health') or a section: it applies to the route and everything under it. */
-  route: string;
-  day?: string;
-  night?: string;
+// ——— the settings ————————————————————————————————————————————————————————
+
+export type DayNight = { day?: string; night?: string };
+
+/** How the type is set: faces by role, headline weight and tracking, text size. */
+export interface TypeSettings {
+  display?: string;
+  body?: string;
+  mono?: string;
+  /** Headline weight, 300 to 900. */
+  weight?: number;
+  /** Headline letter spacing in em, -0.06 to 0.12. */
+  tracking?: number;
 }
 
-export interface StudioSettings {
-  /** Sitewide grid token overrides. */
+/**
+ * One layer of design: everything the studio can set. The whole site is one
+ * layer (the settings themselves); a section or a single page can carry a
+ * layer of its own over it (`scopes`). Any field left unset falls through to
+ * the layer below, and finally to the stock system.
+ */
+export interface ThemeLayer {
+  /** Grid and page token overrides. */
   tokens: Partial<Record<GridToken, string>>;
+  /** Text size and room, as multiples of the stock sizes (see SCALES). */
+  scales: Partial<Record<ScaleId, number>>;
+  /** The accent per ground: day is the paper ground, night every dark one. */
+  accent: DayNight;
+  /** The second colour (--accent-ink): information, "fact", the second chart series. */
+  second: DayNight;
+  /** The colours the page is painted from, per ground. */
+  palette: { day?: Palette; night?: Palette };
+  /** The colour scheme this layer's palette came from (a label only). */
+  scheme?: string;
+  /** The highlighter colour of selected and marked text. */
+  highlight?: string;
+  /** How strong the accent's washes are, 0.4 to 2 (1 is the stock). */
+  tints?: number;
+  /** Paper texture strength, 0 to 1 (1 is the stock). */
+  grain?: number;
+  type: TypeSettings;
+}
+
+/** A layer for part of the site: a section (the route and everything under it) or one page. */
+export interface Scope extends ThemeLayer {
+  /** A route id ('/blog/[slug]') or a path ('/blog/a-post'). */
+  route: string;
+  /** One page only; otherwise the route and every page under it. */
+  exact: boolean;
+}
+
+export interface StudioSettings extends ThemeLayer {
+  /** Sections and pages with a design of their own, over the sitewide one. */
+  scopes: Scope[];
   /** Token overrides inside one page layout (on top of the layout's own). */
   layoutTokens: Partial<Record<LayoutName, Partial<Record<GridToken, string>>>>;
   /** Route id -> layout, over the registry in page-layouts.ts. */
   pageLayouts: Record<string, LayoutName>;
-  /** The accent per theme: day is the paper ground, night every dark one. */
-  accent: { day?: string; night?: string };
-  /** Per page or section accents, over the sitewide one. Most specific wins. */
-  pageAccents: PageAccent[];
-  /** Text size and room, as multiples of the stock sizes (see SCALES). */
-  scales: Partial<Record<ScaleId, number>>;
+  /** The ground a first-time visitor sees, before they choose one. Night unless set. */
+  mode?: 'day' | 'night';
   updatedAt?: string;
 }
 
@@ -472,7 +530,10 @@ export function kindReads(kinds: readonly string[], key: string): boolean {
   return kinds.some((k) => (k.endsWith('*') ? key.split('/')[0] === k.slice(0, -1) : k === key));
 }
 
-export const EMPTY_STUDIO: StudioSettings = { tokens: {}, layoutTokens: {}, pageLayouts: {}, accent: {}, pageAccents: [], scales: {} };
+export function emptyLayer(): ThemeLayer {
+  return { tokens: {}, scales: {}, accent: {}, second: {}, palette: {}, type: {} };
+}
+export const EMPTY_STUDIO: StudioSettings = { ...emptyLayer(), scopes: [], layoutTokens: {}, pageLayouts: {} };
 
 // ——— validation ——————————————————————————————————————————————————————————
 
@@ -484,6 +545,9 @@ const ROUTE = /^\/[\w\-/[\]().@]*$/;
 
 export function isHex(v: unknown): v is string {
   return typeof v === 'string' && HEX.test(v);
+}
+export function isRoute(v: unknown): v is string {
+  return typeof v === 'string' && v.length <= 200 && ROUTE.test(v);
 }
 
 export function isTokenValue(name: GridToken, v: unknown): v is string {
@@ -526,92 +590,281 @@ function cleanTokens(raw: unknown): Partial<Record<GridToken, string>> {
   return out;
 }
 
-/** Whatever came from the database or a form, reduced to valid settings. */
-export function normaliseStudio(raw: unknown): StudioSettings {
-  const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
-  const layoutTokens: StudioSettings['layoutTokens'] = {};
-  if (r.layoutTokens && typeof r.layoutTokens === 'object') {
-    for (const name of LAYOUT_NAMES) {
-      const t = cleanTokens((r.layoutTokens as Record<string, unknown>)[name]);
-      if (Object.keys(t).length) layoutTokens[name] = t;
-    }
-  }
-  const pageLayouts: Record<string, LayoutName> = {};
-  if (r.pageLayouts && typeof r.pageLayouts === 'object') {
-    for (const [route, name] of Object.entries(r.pageLayouts as Record<string, unknown>)) {
-      if (ROUTE.test(route) && (LAYOUT_NAMES as readonly string[]).includes(name as string)) pageLayouts[route] = name as LayoutName;
-    }
-  }
-  const a = (r.accent && typeof r.accent === 'object' ? r.accent : {}) as Record<string, unknown>;
-  const accent: StudioSettings['accent'] = {};
-  if (isHex(a.day)) accent.day = a.day.toLowerCase();
-  if (isHex(a.night)) accent.night = a.night.toLowerCase();
-  const pageAccents: PageAccent[] = [];
-  if (Array.isArray(r.pageAccents)) {
-    for (const p of r.pageAccents.slice(0, 100)) {
-      if (!p || typeof p !== 'object' || !ROUTE.test((p as PageAccent).route ?? '')) continue;
-      const e: PageAccent = { route: (p as PageAccent).route };
-      if (isHex((p as PageAccent).day)) e.day = (p as PageAccent).day!.toLowerCase();
-      if (isHex((p as PageAccent).night)) e.night = (p as PageAccent).night!.toLowerCase();
-      if (e.day || e.night) pageAccents.push(e);
-    }
-  }
-  const scales: StudioSettings['scales'] = {};
-  if (r.scales && typeof r.scales === 'object') {
-    for (const id of SCALE_IDS) {
-      const v = (r.scales as Record<string, unknown>)[id];
-      if (!isScale(id, v)) continue;
-      const k = Math.round(v * 100) / 100;
-      if (k !== 1) scales[id] = k;
-    }
-  }
-  return {
-    tokens: cleanTokens(r.tokens),
-    layoutTokens,
-    pageLayouts,
-    accent,
-    pageAccents,
-    scales,
-    updatedAt: typeof r.updatedAt === 'string' ? r.updatedAt : undefined,
-  };
+const obj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
+
+function cleanPair(raw: unknown): DayNight {
+  const r = obj(raw);
+  const out: DayNight = {};
+  if (isHex(r.day)) out.day = r.day.toLowerCase();
+  if (isHex(r.night)) out.night = r.night.toLowerCase();
+  return out;
 }
 
-// ——— applying ————————————————————————————————————————————————————————————
+function cleanPalette(raw: unknown): Palette | undefined {
+  const r = obj(raw);
+  const out: Palette = {};
+  for (const k of PALETTE_KEYS) if (isHex(r[k])) out[k] = (r[k] as string).toLowerCase();
+  return Object.keys(out).length ? out : undefined;
+}
 
-/** Does a page accent's route cover this route id? */
+/** A number in range, rounded to `dp` places, else nothing. */
+function num(v: unknown, min: number, max: number, dp = 2): number | undefined {
+  if (typeof v !== 'number' || !Number.isFinite(v) || v < min || v > max) return undefined;
+  const f = 10 ** dp;
+  return Math.round(v * f) / f;
+}
+
+function cleanType(raw: unknown): TypeSettings {
+  const r = obj(raw);
+  const out: TypeSettings = {};
+  for (const role of ['display', 'body', 'mono'] as const) {
+    const f = fontById(typeof r[role] === 'string' ? (r[role] as string) : undefined);
+    if (f && f.roles.includes(role)) out[role] = f.id;
+  }
+  const w = num(r.weight, 300, 900, 0);
+  if (w !== undefined && w % 100 === 0) out.weight = w;
+  const tr = num(r.tracking, -0.06, 0.12, 3);
+  if (tr !== undefined) out.tracking = tr;
+  return out;
+}
+
+/** Scales, dropped at 1 sitewide (nothing to say); a section or page keeps 1 to undo the site's. */
+function cleanScales(raw: unknown, keepOne: boolean): ThemeLayer['scales'] {
+  const r = obj(raw);
+  const out: ThemeLayer['scales'] = {};
+  for (const id of SCALE_IDS) {
+    const v = r[id];
+    if (!isScale(id, v)) continue;
+    const k = Math.round(v * 100) / 100;
+    if (k !== 1 || keepOne) out[id] = k;
+  }
+  return out;
+}
+
+function cleanLayer(raw: unknown, scope = false): ThemeLayer {
+  const r = obj(raw);
+  const pal = obj(r.palette);
+  const palette: ThemeLayer['palette'] = {};
+  const day = cleanPalette(pal.day);
+  const night = cleanPalette(pal.night);
+  if (day) palette.day = day;
+  if (night) palette.night = night;
+  const layer: ThemeLayer = {
+    tokens: cleanTokens(r.tokens),
+    scales: cleanScales(r.scales, scope),
+    accent: cleanPair(r.accent),
+    second: cleanPair(r.second),
+    palette,
+    type: cleanType(r.type),
+  };
+  if (typeof r.scheme === 'string' && SCHEMES.some((s) => s.id === r.scheme)) layer.scheme = r.scheme;
+  if (isHex(r.highlight)) layer.highlight = r.highlight.toLowerCase();
+  const tints = num(r.tints, 0.4, 2);
+  if (tints !== undefined) layer.tints = tints;
+  const grain = num(r.grain, 0, 1);
+  if (grain !== undefined) layer.grain = grain;
+  return layer;
+}
+
+/** Does this layer change nothing? */
+export function layerIsEmpty(l: ThemeLayer): boolean {
+  return (
+    !Object.keys(l.tokens).length &&
+    !Object.keys(l.scales).length &&
+    !l.accent.day &&
+    !l.accent.night &&
+    !l.second.day &&
+    !l.second.night &&
+    !l.palette.day &&
+    !l.palette.night &&
+    !Object.keys(l.type).length &&
+    l.highlight === undefined &&
+    l.tints === undefined &&
+    l.grain === undefined
+  );
+}
+
+/** Whatever came from the database or a form, reduced to valid settings. */
+export function normaliseStudio(raw: unknown): StudioSettings {
+  const r = obj(raw);
+  const layoutTokens: StudioSettings['layoutTokens'] = {};
+  for (const name of LAYOUT_NAMES) {
+    const t = cleanTokens(obj(r.layoutTokens)[name]);
+    if (Object.keys(t).length) layoutTokens[name] = t;
+  }
+  const pageLayouts: Record<string, LayoutName> = {};
+  for (const [route, name] of Object.entries(obj(r.pageLayouts))) {
+    if (isRoute(route) && (LAYOUT_NAMES as readonly string[]).includes(name as string)) pageLayouts[route] = name as LayoutName;
+  }
+
+  const scopes: Scope[] = [];
+  const add = (route: string, exact: boolean, layer: ThemeLayer) => {
+    if (layerIsEmpty(layer) || scopes.some((s) => s.route === route && s.exact === exact)) return;
+    scopes.push({ route, exact, ...layer });
+  };
+  if (Array.isArray(r.scopes)) {
+    for (const sc of r.scopes.slice(0, 200)) {
+      const o = obj(sc);
+      if (isRoute(o.route)) add(o.route, o.exact === true, cleanLayer(o, true));
+    }
+  }
+  // Saved before scopes: per-section accents were their own list.
+  if (Array.isArray(r.pageAccents)) {
+    for (const pa of r.pageAccents.slice(0, 100)) {
+      const o = obj(pa);
+      if (isRoute(o.route)) add(o.route, false, { ...emptyLayer(), accent: cleanPair(o) });
+    }
+  }
+
+  const out: StudioSettings = { ...cleanLayer(r), scopes, layoutTokens, pageLayouts };
+  if (r.mode === 'day' || r.mode === 'night') out.mode = r.mode;
+  if (typeof r.updatedAt === 'string') out.updatedAt = r.updatedAt;
+  return out;
+}
+
+// ——— which layers a page wears ———————————————————————————————————————————
+
+/** Does a section's route cover this route id or path? */
 export function routeCovers(prefix: string, routeId: string): boolean {
   if (prefix === '/') return routeId === '/';
   return routeId === prefix || routeId.startsWith(prefix.endsWith('/') ? prefix : `${prefix}/`);
 }
 
-/** The accent in force on a route: the most specific page accent, else the sitewide one. */
-export function accentFor(s: StudioSettings, routeId: string): { day?: string; night?: string } {
-  const hits = s.pageAccents.filter((p) => routeCovers(p.route, routeId)).sort((a, b) => b.route.length - a.route.length);
+/** Does a scope apply to the page with this route id and path? */
+export function scopeCovers(sc: Pick<Scope, 'route' | 'exact'>, routeId: string, pathname = routeId): boolean {
+  if (sc.exact) return sc.route === routeId || sc.route === pathname;
+  return routeCovers(sc.route, routeId) || routeCovers(sc.route, pathname);
+}
+
+/** How specific a scope is: sections by depth, then a route's pages, then one path. */
+export function scopeSpecificity(sc: Pick<Scope, 'route' | 'exact'>): number {
+  if (!sc.exact) return sc.route.length;
+  return 1000 + (sc.route.includes('[') ? 0 : 500);
+}
+
+/** The scopes a page wears, least specific first. */
+export function scopesFor(s: StudioSettings, routeId: string, pathname = routeId): Scope[] {
+  return s.scopes.filter((sc) => scopeCovers(sc, routeId, pathname)).sort((a, b) => scopeSpecificity(a) - scopeSpecificity(b));
+}
+
+/** `top` over `base`: every field `top` sets wins. */
+export function mergeLayers(base: ThemeLayer, top: ThemeLayer): ThemeLayer {
+  const palette: ThemeLayer['palette'] = {};
+  for (const g of ['day', 'night'] as const) {
+    const m = { ...(base.palette[g] ?? {}), ...(top.palette[g] ?? {}) };
+    if (Object.keys(m).length) palette[g] = m;
+  }
   return {
-    day: hits.find((h) => h.day)?.day ?? s.accent.day,
-    night: hits.find((h) => h.night)?.night ?? s.accent.night,
+    tokens: { ...base.tokens, ...top.tokens },
+    scales: { ...base.scales, ...top.scales },
+    accent: { ...base.accent, ...top.accent },
+    second: { ...base.second, ...top.second },
+    palette,
+    scheme: top.scheme ?? base.scheme,
+    highlight: top.highlight ?? base.highlight,
+    tints: top.tints ?? base.tints,
+    grain: top.grain ?? base.grain,
+    type: { ...base.type, ...top.type },
   };
 }
+
+/** The design in force on a page: the sitewide layer, then each scope over it. */
+export function resolveLayer(s: StudioSettings, routeId: string, pathname = routeId): ThemeLayer {
+  return scopesFor(s, routeId, pathname).reduce<ThemeLayer>((acc, sc) => mergeLayers(acc, sc), s);
+}
+
+/** The accent in force on a route: the most specific scope's, else the sitewide one. */
+export function accentFor(s: StudioSettings, routeId: string, pathname = routeId): DayNight {
+  const { day, night } = resolveLayer(s, routeId, pathname).accent;
+  return { day, night };
+}
+
+// ——— applying ————————————————————————————————————————————————————————————
 
 export const DAY_TINTS = [4, 8, 14, 20, 25, 35, 50];
 export const NIGHT_TINTS = [5, 10, 17, 24, 30, 42, 58];
 export const TINT_NAMES = ['04', '08', '14', '20', '25', '35', '50'];
+const pct = (n: number) => `${Math.round(Math.min(95, n) * 10) / 10}%`;
+const mixT = (hex: string, n: number) => `color-mix(in srgb, ${hex} ${pct(n)}, transparent)`;
 
-function accentVars(hex: string, theme: 'day' | 'night'): string[] {
+function accentVars(hex: string, theme: Ground, k = 1): string[] {
   const tints = theme === 'day' ? DAY_TINTS : NIGHT_TINTS;
   return [
     `--accent: ${hex}`,
     `--accent-hover: color-mix(in oklab, ${hex} ${theme === 'day' ? '82%, black' : '80%, white'})`,
-    ...TINT_NAMES.map((n, i) => `--accent-tint-${n}: color-mix(in srgb, ${hex} ${tints[i]}%, transparent)`),
-    `--accent-glow: 0 0 6px color-mix(in srgb, ${hex} 50%, transparent)`,
+    ...TINT_NAMES.map((n, i) => `--accent-tint-${n}: ${mixT(hex, tints[i] * k)}`),
+    `--accent-glow: 0 0 6px ${mixT(hex, 50)}`,
+    `--status-run: ${hex}`,
   ];
 }
 function onDarkVars(hex: string): string[] {
+  return [`--accent-on-dark: ${hex}`, `--accent-on-dark-09: ${mixT(hex, 9)}`, `--accent-on-dark-40: ${mixT(hex, 40)}`, `--glow-live: 0 0 6px ${mixT(hex, 55)}`];
+}
+function secondVars(hex: string, theme: Ground, k = 1): string[] {
+  const t = theme === 'day' ? [6, 12, 22, 35] : [8, 14, 24, 38];
   return [
-    `--accent-on-dark: ${hex}`,
-    `--accent-on-dark-09: color-mix(in srgb, ${hex} 9%, transparent)`,
-    `--accent-on-dark-40: color-mix(in srgb, ${hex} 40%, transparent)`,
+    `--accent-ink: ${hex}`,
+    `--accent-ink-hover: color-mix(in oklab, ${hex} ${theme === 'day' ? '82%, black' : '80%, white'})`,
+    ...['06', '12', '22', '35'].map((n, i) => `--accent-ink-tint-${n}: ${mixT(hex, t[i] * k)}`),
+    `--info: ${hex}`,
+    `--status-ok: ${hex}`,
   ];
+}
+
+/** Ground, surface and ink, and every tone the site mixes from them. */
+function paletteVars(pal: Palette, theme: Ground): string[] {
+  const out: string[] = [];
+  if (pal.ground || pal.ink || pal.surface) {
+    const stock = STOCK_PALETTE[theme];
+    const g = pal.ground ?? stock.ground;
+    const i = pal.ink ?? stock.ink;
+    const surface = pal.surface ?? (pal.ground ? `color-mix(in oklab, ${g}, ${theme === 'day' ? 'white 35%' : `${i} 7%`})` : stock.surface);
+    const mix = (n: number) => `color-mix(in oklab, ${g}, ${i} ${pct(n)})`;
+    out.push(
+      `--bg: ${g}`,
+      `--bg-base: ${g}`,
+      `--surface-card: ${surface}`,
+      `--surface-elevated: ${mix(theme === 'day' ? 4 : 5)}`,
+      `--surface-shell: ${mix(theme === 'day' ? 2.5 : 1.5)}`,
+      `--surface-rail: ${mix(theme === 'day' ? 6 : 4)}`,
+      `--surface-rail-deep: ${mix(theme === 'day' ? 8 : 5)}`,
+      `--surface-sunken: ${mixT(i, 3.5)}`,
+      `--surface-overlay: ${mixT(i, 5)}`,
+      `--bg-section: ${mixT(i, 4)}`,
+      `--card-bg: ${mixT(i, theme === 'day' ? 7 : 6)}`,
+      `--card-border: ${mixT(i, 18)}`,
+      `--divider: ${mixT(i, theme === 'day' ? 8 : 10)}`,
+      `--text-primary: ${i}`,
+      `--text-secondary: color-mix(in oklab, ${i}, ${g} 20%)`,
+      `--text-muted: ${mixT(i, theme === 'day' ? 65 : 62)}`,
+      `--text-ghost: ${mixT(i, theme === 'day' ? 45 : 40)}`,
+      `--line-hair: ${mixT(i, 10)}`,
+      `--line: ${mixT(i, 14)}`,
+      `--line-strong: ${mixT(i, theme === 'day' ? 16 : 20)}`,
+      `--chart-reference: ${mixT(i, 35)}`,
+    );
+  }
+  if (pal.chrome || pal.chromeInk) {
+    const stock = STOCK_PALETTE[theme];
+    const c = pal.chrome ?? stock.chrome;
+    const ci = pal.chromeInk ?? stock.chromeInk;
+    out.push(`--chrome-bg: ${c}`, `--chrome-ink: ${ci}`, `--code-bg: ${c}`, `--code-text: ${ci}`);
+    for (const n of [5, 8, 12, 14, 16, 30, 45, 55, 70, 80]) out.push(`--on-ink-${String(n).padStart(2, '0')}: ${mixT(ci, n)}`);
+  }
+  return out;
+}
+
+function typeVars(t: TypeSettings): string[] {
+  const out: string[] = [];
+  const d = fontById(t.display);
+  const b = fontById(t.body);
+  const m = fontById(t.mono);
+  if (d) out.push(`--font-display: ${d.stack}`);
+  if (b) out.push(`--font-body: ${b.stack}`, `--font-sans: ${b.stack}`);
+  if (m) out.push(`--font-mono: ${m.stack}`, `--font-code: ${m.stack}`, `--font-brand: ${m.stack}`);
+  if (t.weight) out.push(`--font-display-weight: ${t.weight}`);
+  if (t.tracking !== undefined) out.push(`--tracking-display: ${t.tracking}em`);
+  return out;
 }
 
 /**
@@ -627,27 +880,61 @@ const DARK = [
   'html .sr-dark',
   'html .jkai-night',
 ].join(',\n');
+/** The paper ground, leaving the blog's sepia reading theme alone. Loses to DARK. */
+const DAY = ":root:not([data-reading-theme='sepia'])";
 
 /**
- * The CSS the root layout writes for a route. Empty when nothing is set.
- * `draft` marks the output for the studio's preview (same rules, later in
- * the document, so they win over the saved ones).
+ * The CSS the root layout writes for a page. Empty when nothing is set. Every
+ * value has been through a validator above (hex, number, font id or length).
  */
-export function studioCss(s: StudioSettings, routeId: string): string {
+export function studioCss(s: StudioSettings, routeId: string, pathname = routeId): string {
+  const L = resolveLayer(s, routeId, pathname);
+  const k = L.tints ?? 1;
   const rootVars: string[] = [];
   for (const name of GRID_TOKEN_NAMES) {
-    const v = s.tokens[name];
+    const v = L.tokens[name];
     if (v && isTokenValue(name, v)) rootVars.push(`${name}: ${v}`);
   }
-  rootVars.push(...scaleDecls(s.scales));
-  const { day, night } = accentFor(s, routeId);
-  if (day && isHex(day)) rootVars.push(...accentVars(day, 'day'));
+  rootVars.push(...scaleDecls(L.scales));
+  rootVars.push(...typeVars(L.type));
+  // A tint strength alone still needs an accent to tint: the stock one.
+  const day = L.accent.day ?? (L.tints !== undefined ? STOCK_ACCENT.day : undefined);
+  const night = L.accent.night ?? (L.tints !== undefined ? STOCK_ACCENT.night : undefined);
+  if (day) rootVars.push(...accentVars(day, 'day', k));
   // The night pop is also the accent on any ink band of a paper page.
-  if (night && isHex(night)) rootVars.push(...onDarkVars(night));
+  if (night) rootVars.push(...onDarkVars(night));
+  const secondDay = L.second.day ?? (L.tints !== undefined && L.second.night ? STOCK_SECOND.day : undefined);
+  if (secondDay) rootVars.push(...secondVars(secondDay, 'day', k));
+  if (L.second.night) rootVars.push(`--accent-ink-on-dark: ${L.second.night}`);
+
   const rules: string[] = [];
   if (rootVars.length) rules.push(`:root:root {\n  ${rootVars.join(';\n  ')};\n}`);
-  if (night && isHex(night)) rules.push(`${DARK} {\n  ${[...accentVars(night, 'night'), ...onDarkVars(night)].join(';\n  ')};\n}`);
+  const dayPal = L.palette.day ? paletteVars(L.palette.day, 'day') : [];
+  if (dayPal.length) rules.push(`${DAY} {\n  ${dayPal.join(';\n  ')};\n}`);
+  const darkVars = [
+    ...(night ? [...accentVars(night, 'night', k), ...onDarkVars(night)] : []),
+    ...(L.second.night ? secondVars(L.second.night, 'night', k) : []),
+    ...(L.palette.night ? paletteVars(L.palette.night, 'night') : []),
+  ];
+  if (darkVars.length) rules.push(`${DARK} {\n  ${darkVars.join(';\n  ')};\n}`);
+  if (L.palette.night?.ground) {
+    // jkai paints its canvas with a literal night ground; follow the palette.
+    rules.push(`html[data-jkai-theme='night']:root, html[data-jkai-theme='night']:root body { background: ${L.palette.night.ground}; }`);
+  }
+  if (L.highlight) {
+    rules.push(`:root ::selection { background: ${mixT(L.highlight, 40)}; color: inherit; }`);
+    rules.push(`:root mark { background: ${mixT(L.highlight, 45)}; color: inherit; }`);
+  }
+  if (L.grain !== undefined) rules.push(`html:root:root body::after { opacity: ${Math.round(L.grain * 0.4 * 100) / 100}; }`);
   return rules.join('\n').replace(/</g, '');
+}
+
+/** The Google Fonts stylesheet for the faces a page's design needs, if any. */
+export function fontsHref(L: Pick<ThemeLayer, 'type'>): string | null {
+  const families = [L.type.display, L.type.body, L.type.mono]
+    .map((id) => fontById(id)?.google)
+    .filter((g, i, all): g is string => !!g && all.indexOf(g) === i);
+  return families.length ? `https://fonts.googleapis.com/css2?${families.map((f) => `family=${f}`).join('&')}&display=swap` : null;
 }
 
 /**
@@ -678,6 +965,23 @@ export function layoutTokensCss(s: StudioSettings): string {
   return rules.join('\n').replace(/</g, '');
 }
 
+/** What a layer changes, in plain words ("colours, type and 2 spacing settings"). */
+export function describeLayer(l: ThemeLayer): string[] {
+  const parts: string[] = [];
+  const scheme = l.scheme ? SCHEMES.find((s) => s.id === l.scheme)?.name : null;
+  if (l.palette.day || l.palette.night) parts.push(scheme ? `${scheme} colours` : 'page colours');
+  if (l.accent.day || l.accent.night) parts.push('highlight colour');
+  if (l.second.day || l.second.night) parts.push('second colour');
+  if (l.highlight || l.tints !== undefined) parts.push('highlights');
+  if (Object.keys(l.type).length) parts.push('type');
+  if (l.scales.text || l.scales.headings) parts.push('text size');
+  if (l.scales.room) parts.push('room around sections');
+  if (l.grain !== undefined) parts.push('texture');
+  const t = Object.keys(l.tokens).length;
+  if (t) parts.push(`${t} spacing setting${t > 1 ? 's' : ''}`);
+  return parts;
+}
+
 // ——— contrast ————————————————————————————————————————————————————————————
 
 function luminance(hex: string): number {
@@ -690,7 +994,7 @@ export function contrast(a: string, b: string): number {
   return Math.round(((x + 0.05) / (y + 0.05)) * 10) / 10;
 }
 /** The grounds the accent sits on: paper and night (sr-tokens.css). */
-export const GROUNDS = { day: '#ede4d4', night: '#14100c' } as const;
+export const GROUNDS = { day: STOCK_PALETTE.day.ground, night: STOCK_PALETTE.night.ground } as const;
 
-/** The stock accents (SR-Infra tokens.json: color.accent light / dark). */
-export const STOCK_ACCENT = { day: '#c4570a', night: '#e07b2a' } as const;
+/** The stock accents (SR-Infra tokens.json: color.accent light / dark), declared in themes.ts. */
+export { STOCK_ACCENT };

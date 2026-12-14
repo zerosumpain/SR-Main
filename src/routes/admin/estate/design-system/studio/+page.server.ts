@@ -2,7 +2,7 @@ import { fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { designReport as report } from '$lib/design/report';
 import { LAYOUTS, LAYOUT_NAMES } from '$lib/layout/layouts';
-import { GRID_TOKEN_NAMES } from '$lib/design/studio';
+import { GRID_TOKENS, GRID_TOKEN_NAMES, isRoute } from '$lib/design/studio';
 import { LAYOUT_LABELS } from '$lib/design/studio-permanent';
 import { loadStudioWithHistory, saveStudio } from '$lib/design/studio.server';
 import { isOwnerRequest } from '$lib/server/owner';
@@ -37,10 +37,17 @@ function nameFor(route: string): string {
   return owner && owner.toLowerCase() !== last.toLowerCase() ? `${owner} · ${name}` : name;
 }
 
+/** A same-site page path the preview may open, or null (never the studio itself, never another origin). */
+function previewPath(raw: string | null): string | null {
+  if (!raw || !isRoute(raw) || raw.startsWith('//')) return null;
+  if (raw.startsWith('/admin/estate/design-system/studio')) return null;
+  return raw;
+}
+
 // The design studio: change the grid tokens, page layouts and accents
 // sitewide, with a live preview and the pages each change reaches. What it
 // saves is applied by the root layout (studioCss) and <Layout>.
-export const load: PageServerLoad = async () => {
+export const load: PageServerLoad = async ({ url }) => {
   const { current, history } = await loadStudioWithHistory();
   const layouts = LAYOUT_NAMES.map((name) => {
     const def = LAYOUTS[name];
@@ -48,6 +55,7 @@ export const load: PageServerLoad = async () => {
     const reads = GRID_TOKEN_NAMES.filter(
       (t) =>
         t === '--layout-gap' ||
+        GRID_TOKENS.find((g) => g.name === t)?.allLayouts ||
         text.includes(t) ||
         (t === '--layout-panel-min' && name === 'dashboard') ||
         (t === '--layout-side-head' && def.sections === 'side'),
@@ -70,12 +78,13 @@ export const load: PageServerLoad = async () => {
     settings: current,
     history: history.map((h) => ({ savedAt: h.savedAt, settings: h.settings })),
     layouts,
-    rooms: ROOMS.map((r) => r.label),
-    // The parts of the site an accent can be given to, by their nav names.
-    areas: [
-      ...ROOMS.flatMap((r) => r.items.filter((i) => !i.external && i.href.startsWith('/')).map((i) => ({ label: i.label, route: i.href, group: r.label }))),
-      ...SECTIONS.filter((x) => x.rootHref.startsWith('/')).map((x) => ({ label: x.label, route: x.rootHref, group: 'Sections' })),
-    ].filter((a, i, all) => all.findIndex((b) => b.route === a.route) === i),
+    // The parts of the site a change can be given to, by their nav names.
+    sections: [
+      ...SECTIONS.filter((x) => x.rootHref.startsWith('/')).map((x) => ({ label: x.label, route: x.rootHref })),
+      ...ROOMS.flatMap((r) => r.items.filter((i) => !i.external && i.href.startsWith('/')).map((i) => ({ label: i.label, route: i.href }))),
+    ].filter((a, i, all) => a.route !== '/' && isRoute(a.route) && all.findIndex((b) => b.route === a.route) === i),
+    // The page the navbar's design cog was pressed on, previewed first.
+    initialPage: previewPath(url.searchParams.get('page')),
     pages: report.pages.map((p) => ({
       route: p.route,
       name: nameFor(p.route),

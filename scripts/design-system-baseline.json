@@ -1,8 +1,8 @@
 {
   "$comment": "check-design-system ratchet: off-system declarations per file, per category. Only ever lower it (--update after a cleanup).",
-  "total": 90,
+  "total": 82,
   "byCategory": {
-    "colour": 62,
+    "colour": 54,
     "radius": 0,
     "font": 0,
     "shadow": 2,
@@ -21,9 +21,6 @@
     },
     "src/lib/components/RoomMenu.svelte": {
       "colour": 3
-    },
-    "src/lib/components/SiteHeader.svelte": {
-      "colour": 8
     },
     "src/lib/components/home/PeopleMovement.svelte": {
       "grid": 3
