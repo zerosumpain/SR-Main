@@ -16,6 +16,7 @@
   import StudioSlider from '$lib/components/admin/studio/StudioSlider.svelte';
   import LayoutThumb from '$lib/components/admin/studio/LayoutThumb.svelte';
   import ColourPanel from '$lib/components/admin/studio/ColourPanel.svelte';
+  import PagePicker from '$lib/components/admin/studio/PagePicker.svelte';
   import ThemePanel from '$lib/components/admin/studio/ThemePanel.svelte';
   import TypePanel from '$lib/components/admin/studio/TypePanel.svelte';
   import { FONTS } from '$lib/design/themes';
@@ -260,18 +261,25 @@
   let device = $state<(typeof DEVICES)[number]['id']>('computer');
   const width = $derived(DEVICES.find((d) => d.id === device)!.w);
   let ground = $state<'page' | 'night' | 'day'>('page');
+  // The page the cog asked for (`?page=`), else the home page. The address the
+  // preview loads; the settings go by its route (`current`).
   // svelte-ignore state_referenced_locally
-  let path = $state(data.initialPage ?? '/');
+  const asked = data.requested;
+  let path = $state(asked && 'path' in asked ? asked.path : '/');
+  // svelte-ignore state_referenced_locally
+  let askedNote = $state(asked && 'error' in asked ? asked.error : '');
+  /** What the preview loads for a route: itself, or the real item the picker has for it. */
+  function previewPath(route: string): string | null {
+    return data.picker.find((e) => e.route === route)?.path ?? null;
+  }
+  function showRoute(route: string) {
+    const p = previewPath(route);
+    if (p) path = p;
+  }
   let frame = $state<HTMLIFrameElement | null>(null);
   let boxW = $state(800);
   let boxH = $state(700);
   const scale = $derived(Math.min(1, boxW / width));
-  const previewable = $derived(
-    data.pages.filter((p) => !p.route.includes('[') && !/^\/(admin|login)(\/|$)/.test(p.route)).sort((a, b) => a.name.localeCompare(b.name)),
-  );
-  const groups = $derived(
-    [...new Set(previewable.map((p) => p.group))].sort((a, b) => Number(a === 'Other') - Number(b === 'Other') || a.localeCompare(b)),
-  );
   const routes = $derived(data.pages.map((p) => p.route));
   /** The page in the preview, by its report route (a followed link may be `/blog/[slug]`). */
   const current = $derived.by(() => {
@@ -350,7 +358,8 @@
   // svelte-ignore state_referenced_locally
   const SECTION_NAMES: Record<string, string> = Object.fromEntries(data.sections.map((x) => [x.route, x.label]));
   function editScope(sc: Scope) {
-    if (!sc.route.includes('[')) path = sc.route;
+    const to = previewPath(sc.route) ?? (sc.route.includes('[') ? null : sc.route);
+    if (to && (routeFor(path, routes) ?? path) !== sc.route) path = to;
     pinned = { route: sc.route, exact: sc.exact };
     if (!scopeCovers(pinned, routeFor(path, routes) ?? path, path)) pinned = null;
   }
@@ -1027,7 +1036,7 @@
               <details>
                 <summary><span class="sum-thumb"><LayoutThumb rows={l.rows} weights={l.weights} flow={l.flow} width={44} /></span> {l.label} <span class="m">{using.length} page{using.length > 1 ? 's' : ''}</span></summary>
                 <ul class="list">
-                  {#each using as p (p.route)}<li><button type="button" class="link" onclick={() => (path = p.route)} disabled={p.route.includes('[')}>{p.name}</button></li>{/each}
+                  {#each using as p (p.route)}<li><button type="button" class="link" onclick={() => showRoute(p.route)} disabled={!previewPath(p.route)}>{p.name}</button></li>{/each}
                 </ul>
               </details>
             {/if}
@@ -1077,15 +1086,19 @@
 
     <!-- ————— the preview ————— -->
     <section class="stage" aria-label="Preview">
+      {#if askedNote}<p class="asked" role="status">{askedNote}</p>{/if}
       <div class="stage-bar">
-        <select bind:value={path} aria-label="Page to preview" class="page-pick">
-          {#if !previewable.some((p) => p.route === path)}<option value={path}>{current ? `${current.name} (${path})` : path}</option>{/if}
-          {#each groups as g (g)}
-            <optgroup label={g}>
-              {#each previewable.filter((p) => p.group === g) as p (p.route)}<option value={p.route}>{p.name}</option>{/each}
-            </optgroup>
-          {/each}
-        </select>
+        <PagePicker
+          entries={data.picker}
+          route={current?.route ?? null}
+          {path}
+          name={current?.name ?? path}
+          notListed={data.notListed}
+          onpick={(e) => {
+            path = e.path;
+            askedNote = '';
+          }}
+        />
         <div class="seg" role="group" aria-label="Screen">
           {#each DEVICES as d (d.id)}
             <button type="button" class:on={device === d.id} aria-pressed={device === d.id} onclick={() => (device = d.id)} title={d.label}>
@@ -1128,7 +1141,7 @@
         <div class="area-hd"><strong>{showing.title} changes these pages</strong><button type="button" class="link" onclick={() => (showing = null)}>Close</button></div>
         <ul class="list cols">
           {#each showing.pages as p (p.route)}
-            <li><button type="button" class="link" disabled={p.route.includes('[') || p.route.startsWith('/admin')} onclick={() => { path = p.route; showing = null; }}>{p.name}</button></li>
+            <li><button type="button" class="link" disabled={!previewPath(p.route)} onclick={() => { showRoute(p.route); showing = null; }}>{p.name}</button></li>
           {/each}
         </ul>
       </div>
@@ -1544,9 +1557,12 @@
     gap: 8px;
     margin-bottom: 8px;
   }
-  .page-pick {
-    flex: 1 1 200px;
-    font-weight: 600;
+  .asked {
+    margin: 0 0 8px;
+    padding: 8px 12px;
+    font-size: var(--fs-label);
+    border: 1px solid var(--line-strong);
+    border-left: 2px solid var(--accent);
   }
   .seg {
     display: inline-flex;

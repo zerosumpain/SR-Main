@@ -217,9 +217,33 @@ Each control shows the pages it reaches, computed from the report's per-page gri
 page's own `.sr-grid` kinds and its imports', dynamic `import()` included).
 
 The preview draws the draft on any site page at 1440/1100/820/390, on the page's own ground or
-forced to night or paper; "As designed" puts back the theme the page had. Admin pages refuse to
-be framed. A draft not yet published is kept in the browser (`localStorage`) and offered back
-on the next visit; leaving with one asks first.
+forced to night or paper; "As designed" puts back the theme the page had. A draft not yet
+published is kept in the browser (`localStorage`) and offered back on the next visit; leaving
+with one asks first.
+
+The page picker (`PagePicker.svelte`, a search box over a listbox, grouped by room) lists every
+page in the report the preview can show, and under it the ones it cannot, with why
+(`src/lib/design/studio-pages.ts`; `studio-pages.test.ts` checks both and that no two names are
+the same). Names follow the nav: the section, then the page's own nav label or plain words for
+the rest of its path ("House · Wish list", "Writing · One post"); where two would still match,
+the path is added. A dynamic page is previewed with a real item, the newest of its kind
+(`studio-pages.server.ts`), and is left out while there is none. The picker chooses a route;
+the preview loads the item's address. Left out:
+
+- **Admin and `/login`.** `hooks.server.ts` sends `X-Frame-Options: DENY` for them. Relaxing
+  it to same-origin for the owner alone was considered and refused: builder previews and
+  generated pages are same-origin too, and neither a `Referer` nor a query parameter proves
+  the frame is the studio's.
+- **Private links** (`/app/[code]`, `/welcome/[code]`, `/install/[token]`, `/follow/[token]`,
+  `/blog/preview/[token]`, `/deepdive/share/[token]`): a real one would put a live secret in a
+  URL, and some are spent by opening.
+- **Pages another app serves** (`docs/module-ownership.json`, today `/projects/hex`): the
+  studio's settings do not reach them.
+- **Games** are not in the report at all.
+
+The cog's `?page=` is taken only as a path on this site and matched to its route, so a blog
+post opens with that post in the preview; a page the preview cannot show opens the home page
+with a line saying why.
 
 "What changes this page" (on by default, remembered in the browser; "Everything" is the other
 half of the switch) narrows the panel to the page in the preview, and says how many settings it

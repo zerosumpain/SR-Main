@@ -6,7 +6,13 @@ import { GRID_TOKENS, GRID_TOKEN_NAMES, isRoute } from '$lib/design/studio';
 import { LAYOUT_LABELS } from '$lib/design/studio-permanent';
 import { loadStudioWithHistory, saveStudio } from '$lib/design/studio.server';
 import { isOwnerRequest } from '$lib/server/owner';
-import { ROOMS, SECTIONS, SITE_ITEMS, activeSection, roomFor } from '$lib/nav/site-nav';
+import { ROOMS, SECTIONS } from '$lib/nav/site-nav';
+import { WHY, buildPicker, pageGroup, pageNames, requestedPage, type OwnedPaths } from '$lib/design/studio-pages';
+import { samplePaths } from '$lib/design/studio-pages.server';
+import ownership from '../../../../../../docs/module-ownership.json';
+
+/** Which app serves which paths in production; a page another app serves never gets these settings. */
+const MODULES = (ownership as { modules: OwnedPaths[] }).modules;
 
 /** How wide each column is drawn in a layout's thumbnail. */
 function trackWeight(t: string): number {
@@ -16,38 +22,11 @@ function trackWeight(t: string): number {
   return fr ? Number(fr[1]) * 3.2 : 3.2;
 }
 
-/** A page's name as the nav says it, else its last words. */
-function nameFor(route: string): string {
-  const all = [...SITE_ITEMS, ...SECTIONS.flatMap((s) => s.items)];
-  const exact = all.find((i) => i.href === route);
-  if (exact) return exact.label;
-  const section = SECTIONS.find((s) => s.rootHref === route);
-  if (section) return section.label;
-  if (route === '/') return 'Home page';
-  const words = route
-    .split('/')
-    .filter(Boolean)
-    .filter((w) => !w.startsWith('['))
-    .slice(-2)
-    .map((w) => w.replace(/[-_]/g, ' '));
-  const last = words.at(-1) ?? route;
-  const owner = activeSection(route)?.label;
-  const base = last.charAt(0).toUpperCase() + last.slice(1);
-  const name = route.includes('[') ? `${base}: one item` : base;
-  return owner && owner.toLowerCase() !== last.toLowerCase() ? `${owner} · ${name}` : name;
-}
-
-/** A same-site page path the preview may open, or null (never the studio itself, never another origin). */
-function previewPath(raw: string | null): string | null {
-  if (!raw || !isRoute(raw) || raw.startsWith('//')) return null;
-  if (raw.startsWith('/admin/estate/design-system/studio')) return null;
-  return raw;
-}
-
 // The design studio: change the grid tokens, page layouts and accents
 // sitewide, with a live preview and the pages each change reaches. What it
 // saves is applied by the root layout (studioCss) and <Layout>.
-export const load: PageServerLoad = async ({ url }) => {
+export const load: PageServerLoad = async (event) => {
+  const { url } = event;
   const { current, history } = await loadStudioWithHistory();
   const layouts = LAYOUT_NAMES.map((name) => {
     const def = LAYOUTS[name];
@@ -74,6 +53,9 @@ export const load: PageServerLoad = async ({ url }) => {
       reads,
     };
   });
+  const routes = report.pages.map((p) => p.route);
+  const names = pageNames(routes);
+  const { entries, left } = buildPicker(routes, await samplePaths(event), MODULES);
   return {
     settings: current,
     history: history.map((h) => ({ savedAt: h.savedAt, settings: h.settings })),
@@ -83,12 +65,17 @@ export const load: PageServerLoad = async ({ url }) => {
       ...SECTIONS.filter((x) => x.rootHref.startsWith('/')).map((x) => ({ label: x.label, route: x.rootHref })),
       ...ROOMS.flatMap((r) => r.items.filter((i) => !i.external && i.href.startsWith('/')).map((i) => ({ label: i.label, route: i.href }))),
     ].filter((a, i, all) => a.route !== '/' && isRoute(a.route) && all.findIndex((b) => b.route === a.route) === i),
-    // The page the navbar's design cog was pressed on, previewed first.
-    initialPage: previewPath(url.searchParams.get('page')),
+    // The page the navbar's design cog was pressed on (`?page=/the/path`),
+    // previewed first: its route and address, or why it cannot be.
+    requested: requestedPage(url.searchParams.get('page'), routes, MODULES, names),
+    // The preview's list: every page it can show (a dynamic one with a real
+    // item), and the ones it cannot, with why.
+    picker: entries,
+    notListed: left.map((l) => ({ ...l, why: WHY[l.why] })),
     pages: report.pages.map((p) => ({
       route: p.route,
-      name: nameFor(p.route),
-      group: p.route.startsWith('/admin') ? 'Admin' : (roomFor(p.route)?.label ?? 'Other'),
+      name: names[p.route],
+      group: pageGroup(p.route),
       onLayout: p.onLayout,
       layout: p.layout?.layout ?? null,
       sections: p.layout?.sections ?? null,
