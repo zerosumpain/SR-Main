@@ -65,7 +65,13 @@ const config = {
 			directives: cspDirectives,
 			reportOnly: cspReportOnly
 		},
-		serviceWorker: { register: false }
+		serviceWorker: { register: false },
+		// A tab open across a release keeps the old code on every in-app
+		// navigation, so a change shipped today is missing until a reload. Every
+		// five minutes the client asks /_app/version.json (static, public) whether
+		// a new build is live; the root layout then makes the next link a full
+		// page load ($app/state `updated`).
+		version: { pollInterval: 5 * 60 * 1000 }
 	},
 	vitePlugin: {
 		dynamicCompileOptions: ({ filename }) =>
