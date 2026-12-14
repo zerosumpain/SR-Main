@@ -2785,6 +2785,8 @@ export const whatsappContact = pgTable('whatsapp_contact', {
   tier: text('tier').notNull().default('unlisted'),
   capabilities: jsonb('capabilities').$type<Record<string, boolean>>().notNull().default(sql`'{}'::jsonb`),
   neverShare: text('never_share').notNull().default(''),
+  /** John's note on how jkai should come across in their DMs — tone only. */
+  persona: text('persona').notNull().default(''),
   /** The name they gave WhatsApp, as last seen — a hint, never trusted as an alias. */
   pushName: text('push_name'),
   lastSeenAt: timestamp('last_seen_at', { withTimezone: true }),
@@ -2811,12 +2813,37 @@ export const whatsappGroup = pgTable('whatsapp_group', {
   capabilities: jsonb('capabilities').$type<Record<string, boolean>>().notNull().default(sql`'{}'::jsonb`),
   triggers: jsonb('triggers').$type<string[]>().notNull().default(sql`'["jkai"]'::jsonb`),
   neverShare: text('never_share').notNull().default(''),
+  /** John's note on how jkai should come across in this group — tone only. */
+  persona: text('persona').notNull().default(''),
+  /** Whether jkai keeps memories of this group (whatsapp_chat_memory). */
+  memory: boolean('memory').notNull().default(true),
   lastSeenAt: timestamp('last_seen_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
 export type WhatsAppGroup = typeof whatsappGroup.$inferSelect;
+
+/**
+ * What jkai remembers about ONE WhatsApp chat. `chat` is that chat's thread
+ * principal (`u_wag-<id>` for a group), and is the only key memories are ever
+ * read or written by: a group's memories reach that group's turns and nothing
+ * else — not the owner's memory, not another group, not a DM.
+ * `source`: 'auto' (noted from the conversation) or 'owner' (added on the panel).
+ */
+export const whatsappChatMemory = pgTable(
+  'whatsapp_chat_memory',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    chat: text('chat').notNull(),
+    content: text('content').notNull(),
+    source: text('source').notNull().default('auto'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('whatsapp_chat_memory_chat_idx').on(t.chat)],
+);
+
+export type WhatsAppChatMemory = typeof whatsappChatMemory.$inferSelect;
 
 // ==========================================
 // Channels (site-level messaging channels: WhatsApp, Email, ...)

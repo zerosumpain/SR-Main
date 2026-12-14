@@ -96,6 +96,10 @@ export interface RemoteTurnOptions {
     speaker: string;
     neverShare: string;
     allow: string[];
+    /** John's personality note for this chat — tone only. */
+    persona?: string;
+    /** What jkai remembers about THIS chat only (whatsapp_chat_memory, keyed by the chat). */
+    memories?: string[];
   };
 }
 

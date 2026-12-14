@@ -44,6 +44,7 @@ async function load(): Promise<NonNullable<typeof cache>> {
 			tier: isTier(r.tier) ? r.tier : 'blocked',
 			capabilities: cleanOverrides(r.capabilities),
 			neverShare: r.neverShare,
+			persona: r.persona,
 		});
 	}
 	const groups = new Map<string, GroupPolicy>();
@@ -58,6 +59,8 @@ async function load(): Promise<NonNullable<typeof cache>> {
 			capabilities: cleanOverrides(r.capabilities),
 			triggers: cleanTriggers(r.triggers),
 			neverShare: r.neverShare,
+			persona: r.persona,
+			memory: r.memory,
 		});
 	}
 	cache = { at: Date.now(), contacts, groups };
@@ -134,6 +137,7 @@ export async function saveContact(input: ContactPolicy & { isNew?: boolean }): P
 		tier: input.tier,
 		capabilities: cleanOverrides(input.capabilities),
 		neverShare: input.neverShare.trim().slice(0, 2000),
+		persona: (input.persona ?? '').trim().slice(0, 2000),
 		updatedAt: new Date(),
 	};
 	await db.insert(whatsappContact).values({ number, ...values }).onConflictDoUpdate({ target: whatsappContact.number, set: values });
@@ -156,6 +160,8 @@ export async function saveGroup(input: Omit<GroupPolicy, 'name'> & { name?: stri
 			capabilities: cleanOverrides(input.capabilities),
 			triggers: cleanTriggers(input.triggers),
 			neverShare: input.neverShare.trim().slice(0, 2000),
+			persona: (input.persona ?? '').trim().slice(0, 2000),
+			memory: input.memory ?? true,
 			updatedAt: new Date(),
 		})
 		.where(eq(whatsappGroup.jid, input.jid));

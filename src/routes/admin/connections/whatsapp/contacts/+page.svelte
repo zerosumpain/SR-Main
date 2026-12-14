@@ -83,6 +83,10 @@
       <span class="sr-label-tight">Never share with them</span>
       <textarea class="nm-text-input" name="neverShare" rows="2" maxlength="2000" placeholder="e.g. Anything about work, or where I am.">{c.neverShare}</textarea>
     </label>
+    <label class="field wide">
+      <span class="sr-label-tight">Personality with them</span>
+      <textarea class="nm-text-input" name="persona" rows="2" maxlength="2000" placeholder="e.g. Warm and chatty; she likes a bit of banter.">{c.persona}</textarea>
+    </label>
     <div class="actions">
       <button class="nm-save-btn" type="submit">Save</button>
       <button class="row-link danger" type="submit" formaction="?/deleteContact">Remove</button>
@@ -110,6 +114,8 @@
     <ul class="rules">
       <li><strong>You</strong> always get full jkai in your own chat. In a group you are capped like everyone else, because everyone reads the reply.</li>
       <li><strong>Groups</strong> start switched off. Each has a ceiling (Guest or Trusted); a reply uses only what <em>both</em> the group and the person asking may have.</li>
+      <li><strong>Personality</strong> notes change how jkai comes across in that chat, never what it may share. In a group, the group's note applies.</li>
+      <li><strong>Group memories</strong> stay in their group: used only in that group's replies, never in your chats, other groups, DMs or your own jkai memory.</li>
       <li><strong>Never offered</strong> to anyone else, whatever is ticked: your email, memory, notes, files, location history, and controlling the house.</li>
     </ul>
     <dl class="caps sr-grid" data-kind="tiles">
@@ -162,9 +168,40 @@
           <span class="sr-label-tight">Never share in this group</span>
           <textarea class="nm-text-input" name="neverShare" rows="2" maxlength="2000" placeholder="e.g. Nothing about the kids' schools.">{g.neverShare}</textarea>
         </label>
+        <label class="field wide">
+          <span class="sr-label-tight">Personality in this group</span>
+          <textarea class="nm-text-input" name="persona" rows="2" maxlength="2000" placeholder="e.g. Dry, quick and a bit cheeky. Short replies. Join in the jokes.">{g.persona}</textarea>
+        </label>
+        <label class="cap toggle"><input type="checkbox" name="memory" checked={g.memory} /> Remember things in this group</label>
         <div class="actions">
           <button class="nm-save-btn" type="submit">Save</button>
           <button class="row-link danger" type="submit" formaction="?/deleteGroup">Forget</button>
+        </div>
+      </form>
+      <form method="POST" action="?/addMemory" use:enhance class="card mem" class:disabled={!g.memory}>
+        <input type="hidden" name="jid" value={g.jid} />
+        <span class="sr-label-tight">What jkai remembers in {g.name || 'this group'}</span>
+        <p class="help">Used only in this group, never in your own chats, other groups or DMs. Noted after jkai replies here{g.memory ? '' : ' (off: nothing new is noted and none of these are used)'}.</p>
+        {#if g.memories.length}
+          <ul class="memlist">
+            {#each g.memories as m (m.id)}
+              <li>
+                <span>{m.content}</span>
+                {#if m.source === 'owner'}<span class="tag">yours</span>{/if}
+                <button class="row-link danger" type="submit" name="id" value={m.id} formaction="?/deleteMemory">Delete</button>
+              </li>
+            {/each}
+          </ul>
+        {:else}
+          <p class="help">Nothing yet.</p>
+        {/if}
+        <div class="row">
+          <label class="field grow">
+            <span class="sr-label-tight">Add a memory</span>
+            <input class="nm-text-input" name="content" maxlength="300" placeholder="e.g. Gracie is vegan." />
+          </label>
+          <button class="nm-save-btn" type="submit">Remember</button>
+          {#if g.memories.length}<button class="row-link danger" type="submit" formaction="?/clearMemories">Clear all</button>{/if}
         </div>
       </form>
     {/each}
@@ -236,4 +273,8 @@
   .cap.off { color: var(--text-ghost); }
   .toggle { font-weight: 600; }
   .actions { display: flex; gap: 1rem; align-items: center; }
+  .card.mem { margin-top: 0; border-top: 0; }
+  .memlist { margin: 0; padding-left: 1.1rem; display: flex; flex-direction: column; gap: 0.3rem; font-size: var(--fs-body-sm); }
+  .memlist li span:first-child { margin-right: 0.5rem; }
+  .field.grow { flex: 1; }
 </style>
