@@ -8,6 +8,8 @@ const h = vi.hoisted(() => ({
   contacts: new Map<string, unknown>(),
   groups: new Map<string, unknown>(),
   chime: false,
+  chimeOpts: [] as unknown[],
+  rows: [{ id: 'conv-1' }] as unknown[],
 }));
 
 /** Any drizzle chain, resolving to `rows` when awaited. */
@@ -19,7 +21,7 @@ function chain(rows: unknown[]): unknown {
 }
 
 vi.mock('$lib/db', () => ({
-  db: { select: () => chain([{ id: 'conv-1' }]), insert: () => chain([{ id: 'msg-1' }]), delete: () => chain([]) },
+  db: { select: () => chain(h.rows), insert: () => chain([{ id: 'msg-1' }]), delete: () => chain([]) },
 }));
 vi.mock('$lib/jkai/chat/turn', () => ({
   chatTurn: vi.fn(async (_input: unknown, _history: unknown, options: Record<string, unknown>) => {
@@ -44,7 +46,12 @@ vi.mock('./contacts.server', () => ({
   noteGroupSeen: vi.fn(async () => {}),
   noteParticipantSeen: vi.fn(async () => {}),
 }));
-vi.mock('./chime-in.server', () => ({ shouldChimeIn: async () => h.chime }));
+vi.mock('./chime-in.server', () => ({
+  shouldChimeIn: async (_recent: unknown, opts?: unknown) => {
+    h.chimeOpts.push(opts ?? null);
+    return h.chime;
+  },
+}));
 vi.mock('$lib/jkai/media/storage', () => ({ saveBuffer: async () => ({ diskPath: '/x', sizeBytes: 0 }) }));
 
 const { OrchestratorBridge } = await import('./orchestrator-bridge');
@@ -52,6 +59,7 @@ const { WHATSAPP_CONFIRM_BY_CODE, WHATSAPP_TOOL_WHITELIST } = await import('./to
 
 beforeEach(() => {
   h.turns = []; h.confirm = null; h.asked = []; h.audienceApplied = true; h.chime = false;
+  h.chimeOpts = []; h.rows = [{ id: 'conv-1' }];
   h.contacts.clear(); h.groups.clear();
 });
 
@@ -114,6 +122,30 @@ describe('shared-audience turns (contacts and groups)', () => {
     await bridge.handleMessage(msg);
     expect(h.turns).toHaveLength(0);
     h.chime = true;
+    await bridge.handleMessage(msg);
+    expect(h.turns).toHaveLength(1);
+  });
+
+  it('keeps the conversation going after it has spoken, even when not addressed', async () => {
+    h.groups.set(GROUP, group());
+    const { sent, bridge } = recorder();
+    const msg = { from: '447700900123', text: 'nowt, just introducing you to Gracie', timestamp: 0, messageId: 'm', isGroup: true, groupId: GROUP, replyJid: GROUP };
+    // jkai has not spoken: an unaddressed message in an "addressed" group is only stored.
+    await bridge.handleMessage(msg);
+    expect(h.chimeOpts).toEqual([]);
+    // jkai spoke a moment ago: the follow-up is checked as a follow-on and answered.
+    h.rows = [
+      { id: 'conv-1', role: 'user', content: '[John]: hey jkai', createdAt: new Date() },
+      { id: 'conv-1', role: 'assistant', content: "What's up?", createdAt: new Date() },
+      { id: 'conv-1', role: 'user', content: '[John]: nowt', createdAt: new Date() },
+    ];
+    h.chime = true;
+    await bridge.handleMessage(msg);
+    expect(h.chimeOpts).toEqual([{ followOn: true }]);
+    expect(h.turns).toHaveLength(1);
+    expect(sent).toEqual([[GROUP, 'hello']]);
+    // Never in a listen-only group.
+    h.groups.set(GROUP, group({ engagement: 'listen' }));
     await bridge.handleMessage(msg);
     expect(h.turns).toHaveLength(1);
   });
