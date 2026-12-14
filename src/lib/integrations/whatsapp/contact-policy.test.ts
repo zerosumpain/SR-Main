@@ -133,6 +133,25 @@ describe('planTurn in a group', () => {
 	});
 });
 
+describe('personality and group-bound memory in the plan', () => {
+	it("uses the group's manner and memory, never the asker's", () => {
+		const p = planTurn({
+			isOwner: false,
+			number: '2',
+			contact: contact({ persona: 'formal' }),
+			group: group({ persona: 'silly', memory: true }),
+			groupJid: '120363000000000001@g.us',
+		});
+		expect(p).toMatchObject({ kind: 'shared', persona: 'silly', memoryChat: 'u_wag-120363000000000001' });
+	});
+	it('has no memory when the group has it off, nor in a DM', () => {
+		const g = planTurn({ isOwner: true, number: '1', contact: null, group: group(), groupJid: 'g' });
+		expect(g).toMatchObject({ kind: 'shared', memoryChat: null });
+		const dm = planTurn({ isOwner: false, number: '2', contact: contact({ persona: 'warm' }), group: null });
+		expect(dm).toMatchObject({ kind: 'shared', persona: 'warm', memoryChat: null });
+	});
+});
+
 describe('groupDisposition', () => {
 	const msg = { text: 'what time is it', mentionsMe: false, repliesToMe: false };
 	it('replies when addressed, by mention, reply or trigger word', () => {

@@ -17,6 +17,13 @@ import {
 	saveGroup,
 } from '$lib/integrations/whatsapp/contacts.server';
 import { normaliseNumber } from '$lib/integrations/whatsapp/sender';
+import { groupThreadPrincipal } from '$lib/integrations/whatsapp/contact-policy';
+import {
+	addChatMemory,
+	clearChatMemories,
+	deleteChatMemories,
+	listChatMemories,
+} from '$lib/integrations/whatsapp/chat-memory.server';
 import { isOwnerNumber } from '$lib/config/owner-number';
 
 /**
@@ -36,6 +43,11 @@ function levelFor(tier: string): Level | null {
 export const load: PageServerLoad = async (event) => {
 	await ownerOr403(event);
 	const { contacts, groups } = await listContactsAndGroups();
+	const memories = new Map(
+		await Promise.all(
+			groups.map(async (g) => [g.jid, await listChatMemories(groupThreadPrincipal(g.jid)).catch(() => [])] as const),
+		),
+	);
 	return {
 		capabilities: CAPABILITIES.map(({ id, label, description, minLevel }) => ({ id, label, description, minLevel })),
 		contacts: contacts.map((c) => {
@@ -46,6 +58,7 @@ export const load: PageServerLoad = async (event) => {
 				tier: isTier(c.tier) ? c.tier : 'blocked',
 				pushName: c.pushName,
 				neverShare: c.neverShare,
+				persona: c.persona,
 				lastSeenAt: c.lastSeenAt?.toISOString() ?? null,
 				lastSeenGroup: groups.find((g) => g.jid === c.lastSeenGroup)?.name || null,
 				level,
@@ -62,6 +75,9 @@ export const load: PageServerLoad = async (event) => {
 				ceiling,
 				triggers: (g.triggers ?? []).join(', '),
 				neverShare: g.neverShare,
+				persona: g.persona,
+				memory: g.memory,
+				memories: (memories.get(g.jid) ?? []).map((m) => ({ id: m.id, content: m.content, source: m.source, createdAt: m.createdAt.toISOString() })),
 				lastSeenAt: g.lastSeenAt?.toISOString() ?? null,
 				on: [...effectiveCapabilities(ceiling, g.capabilities)],
 			};
@@ -100,6 +116,7 @@ export const actions: Actions = {
 			tier,
 			capabilities: tierChanged ? {} : overridesFrom(data, levelFor(tier)),
 			neverShare: text(data, 'neverShare'),
+			persona: text(data, 'persona'),
 		});
 		return { saved: number };
 	},
@@ -127,13 +144,44 @@ export const actions: Actions = {
 			capabilities: ceilingChanged ? {} : overridesFrom(data, ceiling),
 			triggers: text(data, 'triggers').split(','),
 			neverShare: text(data, 'neverShare'),
+			persona: text(data, 'persona'),
+			memory: data.get('memory') === 'on',
 		});
 		return { saved: jid };
 	},
 	deleteGroup: async (event) => {
 		await ownerOr403(event);
 		const data = await event.request.formData();
-		await deleteGroup(text(data, 'jid'));
+		const jid = text(data, 'jid');
+		await deleteGroup(jid);
+		// A group's memories go with it.
+		if (jid.endsWith('@g.us')) await clearChatMemories(groupThreadPrincipal(jid));
 		return { saved: 'deleted' };
+	},
+	addMemory: async (event) => {
+		await ownerOr403(event);
+		const data = await event.request.formData();
+		const jid = text(data, 'jid');
+		if (!jid.endsWith('@g.us')) return fail(400, { error: 'Unknown group' });
+		await addChatMemory(groupThreadPrincipal(jid), text(data, 'content'), 'owner');
+		return { saved: jid };
+	},
+	deleteMemory: async (event) => {
+		await ownerOr403(event);
+		const data = await event.request.formData();
+		const jid = text(data, 'jid');
+		if (!jid.endsWith('@g.us')) return fail(400, { error: 'Unknown group' });
+		const id = text(data, 'id');
+		if (!/^[0-9a-f-]{36}$/i.test(id)) return fail(400, { error: 'Unknown memory' });
+		await deleteChatMemories(groupThreadPrincipal(jid), [id]);
+		return { saved: jid };
+	},
+	clearMemories: async (event) => {
+		await ownerOr403(event);
+		const data = await event.request.formData();
+		const jid = text(data, 'jid');
+		if (!jid.endsWith('@g.us')) return fail(400, { error: 'Unknown group' });
+		await clearChatMemories(groupThreadPrincipal(jid));
+		return { saved: jid };
 	},
 };

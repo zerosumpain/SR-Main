@@ -149,6 +149,8 @@ export interface ContactPolicy {
 	tier: ContactTier;
 	capabilities: Readonly<Record<string, boolean>>;
 	neverShare: string;
+	/** John's note on how jkai should come across in their DMs (tone only). */
+	persona?: string;
 }
 
 export interface GroupPolicy {
@@ -160,6 +162,10 @@ export interface GroupPolicy {
 	capabilities: Readonly<Record<string, boolean>>;
 	triggers: readonly string[];
 	neverShare: string;
+	/** John's note on how jkai should come across in this group (tone only). */
+	persona?: string;
+	/** Whether jkai keeps memories of this group — bound to it, never shared. */
+	memory?: boolean;
 }
 
 /** The thread a shared turn runs on — the audience's, never the owner's. */
@@ -184,6 +190,14 @@ export type TurnPlan =
 			label: string;
 			speaker: string;
 			neverShare: string;
+			/** The personality note for this chat ('' for none). */
+			persona: string;
+			/**
+			 * The ONLY chat whose memories this turn may read or add to: the
+			 * group's own thread principal, or null when memory is off. Never
+			 * another group's, a contact's or the owner's.
+			 */
+			memoryChat: string | null;
 	  };
 
 function oneLine(s: string, max: number): string {
@@ -236,6 +250,8 @@ export function planTurn(input: {
 			label: `a private chat with ${speaker}`,
 			speaker,
 			neverShare: contact.neverShare.trim(),
+			persona: (contact.persona ?? '').trim(),
+			memoryChat: null,
 		};
 	}
 
@@ -266,6 +282,9 @@ export function planTurn(input: {
 		label: name ? `a WhatsApp group called "${name}"` : 'a WhatsApp group',
 		speaker,
 		neverShare: joinNeverShare(group.neverShare, isOwner ? '' : (contact?.neverShare ?? '')),
+		// The group's manner, not the asker's: everyone reads the reply.
+		persona: (group.persona ?? '').trim(),
+		memoryChat: group.memory ? groupThreadPrincipal(group.jid) : null,
 	};
 }
 

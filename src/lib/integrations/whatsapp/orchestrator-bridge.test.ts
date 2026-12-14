@@ -10,6 +10,8 @@ const h = vi.hoisted(() => ({
   chime: false,
   chimeOpts: [] as unknown[],
   rows: [{ id: 'conv-1' }] as unknown[],
+  memChat: 'u_wag-120363000000000001',
+  noted: [] as string[],
 }));
 
 /** Any drizzle chain, resolving to `rows` when awaited. */
@@ -52,6 +54,10 @@ vi.mock('./chime-in.server', () => ({
     return h.chime;
   },
 }));
+vi.mock('./chat-memory.server', () => ({
+  listChatMemories: async (chat: string) => (chat === h.memChat ? [{ content: 'Gracie is vegan' }] : []),
+  noteChatMemories: vi.fn(async (chat: string) => { h.noted.push(chat); }),
+}));
 vi.mock('$lib/jkai/media/storage', () => ({ saveBuffer: async () => ({ diskPath: '/x', sizeBytes: 0 }) }));
 
 const { OrchestratorBridge } = await import('./orchestrator-bridge');
@@ -59,7 +65,7 @@ const { WHATSAPP_CONFIRM_BY_CODE, WHATSAPP_TOOL_WHITELIST } = await import('./to
 
 beforeEach(() => {
   h.turns = []; h.confirm = null; h.asked = []; h.audienceApplied = true; h.chime = false;
-  h.chimeOpts = []; h.rows = [{ id: 'conv-1' }];
+  h.chimeOpts = []; h.rows = [{ id: 'conv-1' }]; h.noted = [];
   h.contacts.clear(); h.groups.clear();
 });
 
@@ -148,6 +154,29 @@ describe('shared-audience turns (contacts and groups)', () => {
     h.groups.set(GROUP, group({ engagement: 'listen' }));
     await bridge.handleMessage(msg);
     expect(h.turns).toHaveLength(1);
+  });
+
+  it("sends the group's personality and only its own memories, and notes new ones for that group", async () => {
+    const { bridge } = recorder();
+    const msg = { from: '447700900123', text: 'jkai, what should we cook?', timestamp: 0, messageId: 'm', isGroup: true, groupId: GROUP, replyJid: GROUP };
+    h.groups.set(GROUP, group({ persona: 'cheeky', memory: true }));
+    await bridge.handleMessage(msg);
+    const a = (h.turns[0].options as any).audience;
+    expect(a).toMatchObject({ persona: 'cheeky', memories: ['Gracie is vegan'] });
+    expect(h.noted).toEqual(['u_wag-120363000000000001']);
+    // Memory off: none sent, none noted.
+    h.groups.set(GROUP, group({ persona: 'cheeky', memory: false }));
+    await bridge.handleMessage(msg);
+    expect((h.turns[1].options as any).audience.memories).toEqual([]);
+    expect(h.noted).toHaveLength(1);
+  });
+
+  it("never sends a group's memories in a contact's DM", async () => {
+    h.contacts.set(sam.number, { ...sam, persona: 'formal' });
+    const { bridge } = recorder();
+    await bridge.handleMessage({ from: sam.number, text: 'hi', timestamp: 0, messageId: 'm', isGroup: false });
+    expect((h.turns[0].options as any).audience).toMatchObject({ persona: 'formal', memories: [] });
+    expect(h.noted).toEqual([]);
   });
 
   it('admits the owner, configured contacts and enabled groups only', async () => {

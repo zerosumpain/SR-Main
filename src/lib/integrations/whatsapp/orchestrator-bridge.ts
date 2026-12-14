@@ -14,6 +14,7 @@ import { isOwnerNumber } from '$lib/config/owner-number';
 import { groupDisposition, inConversationWithJkai, planTurn, type TurnPlan } from './contact-policy';
 import { getContact, getGroup, noteGroupSeen, noteParticipantSeen } from './contacts.server';
 import { shouldChimeIn } from './chime-in.server';
+import { listChatMemories, noteChatMemories } from './chat-memory.server';
 
 /** History a shared (contact or group) turn sees: the latest rows only. */
 const SHARED_HISTORY_ROWS = 40;
@@ -214,6 +215,10 @@ export class OrchestratorBridge {
 			const history = await this.getConversationHistory(convId, SHARED_HISTORY_ROWS);
 			const current = history[history.length - 1];
 			const modelContext = await resolveChatTurnModel();
+			// This chat's own memories, by its own key — never anyone else's.
+			const memories = plan.memoryChat
+				? (await listChatMemories(plan.memoryChat).catch(() => [])).map((m) => m.content)
+				: [];
 			const turn = await chatTurn(
 				{ text: current?.content ?? '', attachments: attachment ? [attachment] : [] },
 				history.slice(0, -1),
@@ -231,6 +236,8 @@ export class OrchestratorBridge {
 						speaker: plan.speaker,
 						neverShare: plan.neverShare,
 						allow: plan.allow,
+						persona: plan.persona,
+						memories,
 					},
 				},
 			);
@@ -246,6 +253,11 @@ export class OrchestratorBridge {
 				.values({ conversationId: convId, role: 'assistant', content: turn.response, metadata: assistantTurnMetadata(turn, 'whatsapp') })
 				.returning({ id: orchestratorChats.id });
 			await this.sendReply(replyTo, turn.response, assistantMsg?.id);
+			if (plan.memoryChat) {
+				// Fire-and-forget: note what is worth keeping, for this chat only.
+				const recentRows = [...history, { role: 'assistant', content: turn.response }].slice(-16);
+				void noteChatMemories(plan.memoryChat, recentRows.map((r) => ({ role: r.role, content: r.content })));
+			}
 		} catch (err) {
 			await this.typingDoneFn?.(replyTo);
 			console.error('[whatsapp-bridge] shared turn failed:', err instanceof Error ? err.message : err);
