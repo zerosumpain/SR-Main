@@ -230,10 +230,7 @@ the path is added. A dynamic page is previewed with a real item, the newest of i
 (`studio-pages.server.ts`), and is left out while there is none. The picker chooses a route;
 the preview loads the item's address. Left out:
 
-- **Admin and `/login`.** `hooks.server.ts` sends `X-Frame-Options: DENY` for them. Relaxing
-  it to same-origin for the owner alone was considered and refused: builder previews and
-  generated pages are same-origin too, and neither a `Referer` nor a query parameter proves
-  the frame is the studio's.
+- **`/login`** never opens in a frame, and **the studio** does not open in its own preview.
 - **Private links** (`/app/[code]`, `/welcome/[code]`, `/install/[token]`, `/follow/[token]`,
   `/blog/preview/[token]`, `/deepdive/share/[token]`): a real one would put a live secret in a
   URL, and some are spent by opening.
@@ -244,6 +241,39 @@ the preview loads the item's address. Left out:
 The cog's `?page=` is taken only as a path on this site and matched to its route, so a blog
 post opens with that post in the preview; a page the preview cannot show opens the home page
 with a line saying why.
+
+**Admin pages in the preview.** Admin and sign-in pages refuse to be framed: `X-Frame-Options:
+DENY` *and* `frame-ancestors 'none'`. The second matters: every page carries the site CSP's
+`frame-ancestors 'self'`, which browsers obey instead of `X-Frame-Options`, so until 2026-12 the
+DENY was ignored and any same-origin page could frame them. `$lib/server/frame-policy.ts` makes
+the decision (a pure function, tested whole) and `hooks.server.ts` applies it. The one opening:
+an admin page (never `/login`, never the studio) may be framed by this origin when the request
+is the owner's, carries a valid studio frame ticket (`?sr_frame=`, `$lib/server/frame-ticket.ts`:
+HMAC under `AUTH_SECRET` over a purpose, an expiry and a nonce, ten minutes, the same shape as
+`preview-ticket` and `vnc-ticket`), and the browser marks it a same-origin iframe load
+(`Sec-Fetch-Dest: iframe`, `Sec-Fetch-Site: same-origin`). That response is sent with
+`Referrer-Policy: no-referrer`. The studio's load mints the ticket for the owner only and
+renews it every four minutes (`?/frameTicket`).
+
+Why that is safe against the content this origin serves:
+
+- **Generated apps, rendered web pages (`/api/webframe/render`) and Drive files** are served
+  with CSP `sandbox` and no `allow-same-origin`: an opaque origin, which fails
+  `frame-ancestors 'self'` even holding a valid ticket, and has no session.
+- **Builder previews** are on their own origins (`preview-528x.` hosts), which `'self'` does
+  not match.
+- **First-party bundles, `static/` and the extracted apps** run as same-origin script with the
+  owner's session. They could already call any admin action directly, so a frame gives them
+  nothing; without a ticket they are refused like anyone else.
+- A ticket opens nothing on its own: the owner's session is checked on the same request.
+
+A link followed inside an admin preview is usually a client-side navigation and needs no
+ticket. A full load of an admin page is refused; the studio sees the refusal (the frame's
+document is unreadable), renews the ticket and loads that page once, and otherwise shows its
+own message in place of the browser's error page. The probe behind "What changes this page"
+only writes a `<style>` element and reads layout, and "Point at something" swallows the click
+(`preventDefault`, `stopPropagation` in the capture phase), so neither can press a button or
+submit a form in a previewed admin page.
 
 "What changes this page" (on by default, remembered in the browser; "Everything" is the other
 half of the switch) narrows the panel to the page in the preview, and says how many settings it

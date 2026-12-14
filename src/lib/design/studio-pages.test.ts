@@ -56,9 +56,19 @@ describe('the picker', () => {
     expect(left.find((l) => l.route === '/trips/[id]')?.why).toBe('no-item');
   });
 
-  it('leaves out admin, private links and pages another app serves', () => {
-    expect(exclusion('/admin/estate', modules)).toBe('framing');
-    expect(exclusion('/login', modules)).toBe('framing');
+  it('lists admin pages, under Admin, with a real item for a dynamic one', () => {
+    const { entries } = buildPicker(routes, { '/admin/content/blog/[id]': '/admin/content/blog/12' }, modules);
+    const admin = entries.filter((e) => e.group === 'Admin');
+    expect(admin.map((e) => e.route)).toEqual(expect.arrayContaining(['/admin', '/admin/estate', '/admin/content/blog/[id]']));
+    expect(admin.find((e) => e.route === '/admin/content/blog/[id]')?.path).toBe('/admin/content/blog/12');
+    expect(entries.at(-1)?.group).toBe('Admin');
+    expect(exclusion('/admin/estate', modules)).toBeNull();
+    expect(baseName('/admin/content/quiz-packs/[id]')).toBe('Admin · Content · Quiz packs · One pack');
+  });
+
+  it('leaves out sign-in, the studio itself, private links and pages another app serves', () => {
+    expect(exclusion('/login', modules)).toBe('sign-in');
+    expect(exclusion('/admin/estate/design-system/studio', modules)).toBe('studio');
     expect(exclusion('/welcome/[code]', modules)).toBe('private');
     expect(servedBy('/projects/hex', modules)).toBe('hex');
     expect(exclusion('/projects/hex', modules)).toBe('app');
@@ -75,6 +85,9 @@ describe('the page a link to the studio asks for', () => {
     expect(ask('/projects')).toEqual({ route: '/projects', path: '/projects' });
     expect(ask('/blog/a-post/')).toEqual({ route: '/blog/[slug]', path: '/blog/a-post' });
     expect(ask('/news/hn/123?x=1#y')).toEqual({ route: '/news/[source]/[id]', path: '/news/hn/123' });
+    // An admin page, from its cog: that page, static or dynamic.
+    expect(ask('/admin/estate')).toEqual({ route: '/admin/estate', path: '/admin/estate' });
+    expect(ask('/admin/content/blog/12')).toEqual({ route: '/admin/content/blog/[id]', path: '/admin/content/blog/12' });
     expect(ask(null)).toBeNull();
     expect(ask('')).toBeNull();
   });
@@ -83,7 +96,8 @@ describe('the page a link to the studio asks for', () => {
     for (const bad of ['https://evil.example/x', '//evil.example/x', '/\\evil.example', 'javascript:alert(1)', 'projects']) {
       expect(ask(bad)).toHaveProperty('error');
     }
-    expect((ask('/admin/estate') as { error: string }).error).toMatch(/cannot be shown in the preview/);
+    expect((ask('/login') as { error: string }).error).toMatch(/cannot be shown in the preview/);
+    expect((ask('/admin/estate/design-system/studio') as { error: string }).error).toMatch(/studio itself/);
     expect((ask('/no/such/page') as { error: string }).error).toMatch(/not a page the studio knows/);
   });
 });

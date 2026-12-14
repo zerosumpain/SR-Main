@@ -6,6 +6,8 @@ import { GRID_TOKENS, GRID_TOKEN_NAMES, isRoute } from '$lib/design/studio';
 import { LAYOUT_LABELS } from '$lib/design/studio-permanent';
 import { loadStudioWithHistory, saveStudio } from '$lib/design/studio.server';
 import { isOwnerRequest } from '$lib/server/owner';
+import { issueFrameTicket } from '$lib/server/frame-ticket';
+import { env } from '$env/dynamic/private';
 import { ROOMS, SECTIONS } from '$lib/nav/site-nav';
 import { WHY, buildPicker, pageGroup, pageNames, requestedPage, type OwnedPaths } from '$lib/design/studio-pages';
 import { samplePaths } from '$lib/design/studio-pages.server';
@@ -68,6 +70,9 @@ export const load: PageServerLoad = async (event) => {
     // The page the navbar's design cog was pressed on (`?page=/the/path`),
     // previewed first: its route and address, or why it cannot be.
     requested: requestedPage(url.searchParams.get('page'), routes, MODULES, names),
+    // Lets the preview show admin pages (hooks.server.ts opens one to a
+    // same-origin frame for the owner with it). Minted for the owner only.
+    frameTicket: await frameTicketFor(event),
     // The preview's list: every page it can show (a dynamic one with a real
     // item), and the ones it cannot, with why.
     picker: entries,
@@ -85,7 +90,18 @@ export const load: PageServerLoad = async (event) => {
   };
 };
 
+/** A studio frame ticket, for the owner only; null if this is not the owner or no key is set. */
+async function frameTicketFor(event: Parameters<typeof isOwnerRequest>[0]): Promise<string | null> {
+  if (!env.AUTH_SECRET || !(await isOwnerRequest(event).catch(() => false))) return null;
+  return issueFrameTicket(env.AUTH_SECRET);
+}
+
 export const actions: Actions = {
+  // A fresh frame ticket: the studio asks before the one it has runs out.
+  frameTicket: async (event) => {
+    const ticket = await frameTicketFor(event);
+    return ticket ? { ticket } : fail(403, { error: 'Owner only.' });
+  },
   save: async ({ request, locals, getClientAddress }) => {
     if (!(await isOwnerRequest({ locals, getClientAddress }).catch(() => false))) return fail(403, { error: 'Owner only.' });
     const form = await request.formData();
