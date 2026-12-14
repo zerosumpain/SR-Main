@@ -11,15 +11,20 @@ import type { WhatsAppInboundMessage, WhatsAppSendResult } from './types';
 import { resolveChatTurnModel } from '$lib/server/models/workload-settings';
 import { WHATSAPP_CONFIRM_BY_CODE, WHATSAPP_TOOL_WHITELIST } from './tool-whitelist';
 import { isOwnerNumber } from '$lib/config/owner-number';
-import { groupDisposition, inConversationWithJkai, planTurn, type TurnPlan } from './contact-policy';
+import {
+	DEFAULT_CHIME_COOLDOWN_MINUTES,
+	DEFAULT_FOLLOW_ON_MINUTES,
+	followOnDecision,
+	groupDisposition,
+	planTurn,
+	type TurnPlan,
+} from './contact-policy';
 import { getContact, getGroup, noteGroupSeen, noteParticipantSeen } from './contacts.server';
 import { shouldChimeIn } from './chime-in.server';
 import { listChatMemories, noteChatMemories } from './chat-memory.server';
 
 /** History a shared (contact or group) turn sees: the latest rows only. */
 const SHARED_HISTORY_ROWS = 40;
-/** After an unprompted chime-in, a group is left alone this long. */
-const CHIME_IN_COOLDOWN_MS = 10 * 60_000;
 
 /** What a non-owner sender is told: nothing about the owner, nothing run. */
 export const NON_OWNER_REPLY = 'This number only answers its owner.';
@@ -160,15 +165,25 @@ export class OrchestratorBridge {
 		if (!convId || group.engagement === 'listen') return;
 		const recent = await this.getConversationHistory(convId, 12);
 		const transcript = recent.map((r) => ({ role: r.role, content: r.content }));
-		// jkai just spoke: a follow-up may well be for it, addressed or not, so
-		// the conversation flows. Not a chime-in, so no cooldown either way.
-		if (inConversationWithJkai(recent)) {
+		// jkai just spoke: keep the conversation going. The person it answered
+		// carrying on is talking to it — no model gets a veto over that. Someone
+		// else speaking gets a check biased to reply. No chime-in cooldown here.
+		const follow = followOnDecision(recent, {
+			mode: group.followOn ?? 'anyone',
+			windowMinutes: group.followOnMinutes ?? DEFAULT_FOLLOW_ON_MINUTES,
+		});
+		if (follow === 'reply') {
+			await this.runSharedTurn(convId, plan, groupJid);
+			return;
+		}
+		if (follow === 'check') {
 			if (await shouldChimeIn(transcript, { followOn: true })) await this.runSharedTurn(convId, plan, groupJid);
 			return;
 		}
 		if (disposition !== 'consider') return;
 		const last = this.lastChimeIn.get(groupJid) ?? 0;
-		if (Date.now() - last < CHIME_IN_COOLDOWN_MS) return;
+		const cooldownMs = (group.chimeCooldownMinutes ?? DEFAULT_CHIME_COOLDOWN_MINUTES) * 60_000;
+		if (Date.now() - last < cooldownMs) return;
 		if (!(await shouldChimeIn(transcript))) return;
 		this.lastChimeIn.set(groupJid, Date.now());
 		await this.runSharedTurn(convId, plan, groupJid);
@@ -204,7 +219,39 @@ export class OrchestratorBridge {
 	}
 
 	/** Run one shared-audience turn on a thread whose latest row is the message to answer. */
+	/** Threads with a shared turn running, and the follow-up queued behind it (if any). */
+	private inFlight = new Map<string, { plan: Extract<TurnPlan, { kind: 'shared' }>; replyTo: string } | null>();
+
+	/**
+	 * One shared turn at a time per thread. Messages that should be answered
+	 * while jkai is still writing get ONE more reply between them afterwards,
+	 * rather than a reply each, or none.
+	 */
 	private async runSharedTurn(
+		convId: string,
+		plan: Extract<TurnPlan, { kind: 'shared' }>,
+		replyTo: string,
+		attachment: JkaiAttachment | null = null,
+	): Promise<void> {
+		if (this.inFlight.has(convId)) {
+			this.inFlight.set(convId, { plan, replyTo });
+			return;
+		}
+		this.inFlight.set(convId, null);
+		try {
+			await this.runSharedTurnOnce(convId, plan, replyTo, attachment);
+			for (let i = 0; i < 3; i++) {
+				const next = this.inFlight.get(convId);
+				if (!next) break;
+				this.inFlight.set(convId, null);
+				await this.runSharedTurnOnce(convId, next.plan, next.replyTo);
+			}
+		} finally {
+			this.inFlight.delete(convId);
+		}
+	}
+
+	private async runSharedTurnOnce(
 		convId: string,
 		plan: Extract<TurnPlan, { kind: 'shared' }>,
 		replyTo: string,
@@ -212,6 +259,9 @@ export class OrchestratorBridge {
 	): Promise<void> {
 		try {
 			await this.typingFn?.(replyTo);
+			// The reply is stamped with when jkai read the thread, so messages
+			// that arrive while it writes sort AFTER it and are answered next.
+			const readAt = new Date();
 			const history = await this.getConversationHistory(convId, SHARED_HISTORY_ROWS);
 			const current = history[history.length - 1];
 			const modelContext = await resolveChatTurnModel();
@@ -237,6 +287,7 @@ export class OrchestratorBridge {
 						neverShare: plan.neverShare,
 						allow: plan.allow,
 						persona: plan.persona,
+						instructions: plan.instructions,
 						memories,
 					},
 				},
@@ -250,7 +301,7 @@ export class OrchestratorBridge {
 			}
 			const [assistantMsg] = await db
 				.insert(orchestratorChats)
-				.values({ conversationId: convId, role: 'assistant', content: turn.response, metadata: assistantTurnMetadata(turn, 'whatsapp') })
+				.values({ conversationId: convId, role: 'assistant', content: turn.response, metadata: assistantTurnMetadata(turn, 'whatsapp'), createdAt: readAt })
 				.returning({ id: orchestratorChats.id });
 			await this.sendReply(replyTo, turn.response, assistantMsg?.id);
 			if (plan.memoryChat) {

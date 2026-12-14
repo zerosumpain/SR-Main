@@ -139,30 +139,51 @@ describe('shared-audience turns (contacts and groups)', () => {
     // jkai has not spoken: an unaddressed message in an "addressed" group is only stored.
     await bridge.handleMessage(msg);
     expect(h.chimeOpts).toEqual([]);
-    // jkai spoke a moment ago: the follow-up is checked as a follow-on and answered.
+    // jkai answered John a moment ago and John carries on: answered, with NO
+    // model check — a small model once vetoed "what can you do?" here.
     h.rows = [
       { id: 'conv-1', role: 'user', content: '[John]: hey jkai', createdAt: new Date() },
       { id: 'conv-1', role: 'assistant', content: "What's up?", createdAt: new Date() },
       { id: 'conv-1', role: 'user', content: '[John]: nowt', createdAt: new Date() },
     ];
+    h.chime = false;
+    await bridge.handleMessage(msg);
+    expect(h.chimeOpts).toEqual([]);
+    expect(h.turns).toHaveLength(1);
+    expect(sent).toEqual([[GROUP, 'hello']]);
+    // Someone else cuts in: checked (inverse question), answered unless clearly not for jkai.
+    h.rows = [...h.rows.slice(0, 2), { id: 'conv-1', role: 'user', content: '[Gracie]: hi!', createdAt: new Date() }];
     h.chime = true;
     await bridge.handleMessage(msg);
     expect(h.chimeOpts).toEqual([{ followOn: true }]);
-    expect(h.turns).toHaveLength(1);
-    expect(sent).toEqual([[GROUP, 'hello']]);
+    expect(h.turns).toHaveLength(2);
+    // Follow-on off: nothing, however recent.
+    h.groups.set(GROUP, group({ followOn: 'off' }));
+    await bridge.handleMessage(msg);
+    expect(h.turns).toHaveLength(2);
     // Never in a listen-only group.
     h.groups.set(GROUP, group({ engagement: 'listen' }));
     await bridge.handleMessage(msg);
-    expect(h.turns).toHaveLength(1);
+    expect(h.turns).toHaveLength(2);
+  });
+
+  it('answers messages that arrive while it is writing once, together, afterwards', async () => {
+    h.groups.set(GROUP, group());
+    const { bridge } = recorder();
+    const msg = { from: '447700900123', text: 'jkai, hello', timestamp: 0, messageId: 'm', isGroup: true, groupId: GROUP, replyJid: GROUP };
+    await Promise.all([bridge.handleMessage(msg), bridge.handleMessage(msg), bridge.handleMessage(msg)]);
+    // One turn for the first, one more covering the two that came in meanwhile.
+    expect(h.turns).toHaveLength(2);
   });
 
   it("sends the group's personality and only its own memories, and notes new ones for that group", async () => {
     const { bridge } = recorder();
     const msg = { from: '447700900123', text: 'jkai, what should we cook?', timestamp: 0, messageId: 'm', isGroup: true, groupId: GROUP, replyJid: GROUP };
-    h.groups.set(GROUP, group({ persona: 'cheeky', memory: true }));
+    h.groups.set(GROUP, group({ persona: 'cheeky', memory: true, instructions: 'Speak French.', replyLength: 'brief' }));
     await bridge.handleMessage(msg);
     const a = (h.turns[0].options as any).audience;
     expect(a).toMatchObject({ persona: 'cheeky', memories: ['Gracie is vegan'] });
+    expect(a.instructions).toMatch(/^Keep replies short[\s\S]*Speak French\.$/);
     expect(h.noted).toEqual(['u_wag-120363000000000001']);
     // Memory off: none sent, none noted.
     h.groups.set(GROUP, group({ persona: 'cheeky', memory: false }));

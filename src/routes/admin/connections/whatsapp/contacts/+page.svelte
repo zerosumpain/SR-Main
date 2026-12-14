@@ -20,8 +20,14 @@
   };
   const ENGAGEMENT_HELP: Record<string, string> = {
     addressed: 'Replies only when @mentioned, replied to, or a trigger word is used.',
-    chime_in: 'Also replies unprompted when a quick check judges it clearly useful (at most every 10 minutes).',
+    chime_in: 'Also replies unprompted when a quick check judges it clearly useful (at most once per chime-in gap).',
     listen: 'Never replies. Messages are kept as context only.',
+  };
+
+  const FOLLOW_HELP: Record<string, string> = {
+    anyone: 'After it speaks, it carries on with whoever it was answering, and checks before answering anyone else.',
+    speaker: 'After it speaks, it carries on only with the person it was answering.',
+    off: 'It never carries on unprompted; address it every time.',
   };
 
   function capAllowed(cap: Cap, level: string | null): boolean {
@@ -87,6 +93,18 @@
       <span class="sr-label-tight">Personality with them</span>
       <textarea class="nm-text-input" name="persona" rows="2" maxlength="2000" placeholder="e.g. Warm and chatty; she likes a bit of banter.">{c.persona}</textarea>
     </label>
+    <label class="field wide">
+      <span class="sr-label-tight">Instructions for their DMs</span>
+      <textarea class="nm-text-input" name="instructions" rows="3" maxlength="4000" placeholder="e.g. She is learning Spanish; reply in simple Spanish with English in brackets.">{c.instructions}</textarea>
+    </label>
+    <label class="field">
+      <span class="sr-label-tight">Reply length</span>
+      <select class="nm-text-input" name="replyLength" value={c.replyLength}>
+        <option value="brief">Brief, like texting</option>
+        <option value="normal">Normal</option>
+        <option value="detailed">Detailed</option>
+      </select>
+    </label>
     <div class="actions">
       <button class="nm-save-btn" type="submit">Save</button>
       <button class="row-link danger" type="submit" formaction="?/deleteContact">Remove</button>
@@ -141,38 +159,83 @@
           </div>
           <label class="cap toggle"><input type="checkbox" name="enabled" checked={g.enabled} /> jkai active here</label>
         </div>
-        <div class="row">
-          <label class="field">
-            <span class="sr-label-tight">Ceiling</span>
-            <select class="nm-text-input" name="ceiling" value={g.ceiling}>
-              <option value="guest">Guest</option>
-              <option value="trusted">Trusted</option>
-            </select>
+        <fieldset class="sect">
+          <legend class="sr-label-tight">When it speaks</legend>
+          <div class="row">
+            <label class="field">
+              <span class="sr-label-tight">Speaks</span>
+              <select class="nm-text-input" name="engagement" value={g.engagement}>
+                <option value="addressed">When addressed</option>
+                <option value="chime_in">Chime in when useful</option>
+                <option value="listen">Listen only</option>
+              </select>
+            </label>
+            <label class="field">
+              <span class="sr-label-tight">Trigger words</span>
+              <input class="nm-text-input" name="triggers" value={g.triggers} placeholder="jkai" />
+            </label>
+            <label class="field">
+              <span class="sr-label-tight">Keeps talking with</span>
+              <select class="nm-text-input" name="followOn" value={g.followOn}>
+                <option value="anyone">Anyone in the conversation</option>
+                <option value="speaker">Only the person it answered</option>
+                <option value="off">Nobody (address it every time)</option>
+              </select>
+            </label>
+            <label class="field narrow">
+              <span class="sr-label-tight">For (minutes)</span>
+              <input class="nm-text-input" type="number" name="followOnMinutes" min="0" max="30" value={g.followOnMinutes} />
+            </label>
+            <label class="field narrow">
+              <span class="sr-label-tight">Chime-in gap (min)</span>
+              <input class="nm-text-input" type="number" name="chimeCooldownMinutes" min="0" max="240" value={g.chimeCooldownMinutes} />
+            </label>
+          </div>
+          <p class="help">{ENGAGEMENT_HELP[g.engagement]} {FOLLOW_HELP[g.followOn]}</p>
+        </fieldset>
+
+        <fieldset class="sect">
+          <legend class="sr-label-tight">Personality and instructions</legend>
+          <div class="row">
+            <label class="field">
+              <span class="sr-label-tight">Reply length</span>
+              <select class="nm-text-input" name="replyLength" value={g.replyLength}>
+                <option value="brief">Brief, like texting</option>
+                <option value="normal">Normal</option>
+                <option value="detailed">Detailed</option>
+              </select>
+            </label>
+          </div>
+          <label class="field wide">
+            <span class="sr-label-tight">Personality</span>
+            <textarea class="nm-text-input" name="persona" rows="2" maxlength="2000" placeholder="e.g. Dry, quick and a bit cheeky. Join in the jokes.">{g.persona}</textarea>
           </label>
-          <label class="field">
-            <span class="sr-label-tight">Speaks</span>
-            <select class="nm-text-input" name="engagement" value={g.engagement}>
-              <option value="addressed">When addressed</option>
-              <option value="chime_in">Chime in when useful</option>
-              <option value="listen">Listen only</option>
-            </select>
+          <label class="field wide">
+            <span class="sr-label-tight">Instructions (system prompt for this group)</span>
+            <textarea class="nm-text-input" name="instructions" rows="4" maxlength="4000" placeholder="e.g. This is my running club. Help plan routes and times, keep track of who is coming, and never lecture anyone about pace.">{g.instructions}</textarea>
           </label>
-          <label class="field">
-            <span class="sr-label-tight">Trigger words</span>
-            <input class="nm-text-input" name="triggers" value={g.triggers} placeholder="jkai" />
+          <p class="help">Both shape how it behaves here. Neither can give it tools or let it share more than the capabilities below.</p>
+        </fieldset>
+
+        <fieldset class="sect">
+          <legend class="sr-label-tight">What it can use and share</legend>
+          <div class="row">
+            <label class="field">
+              <span class="sr-label-tight">Ceiling</span>
+              <select class="nm-text-input" name="ceiling" value={g.ceiling}>
+                <option value="guest">Guest</option>
+                <option value="trusted">Trusted</option>
+              </select>
+            </label>
+          </div>
+          <p class="help">Changing the ceiling resets the ticks to its defaults.</p>
+          {@render capBoxes(g.on, g.ceiling)}
+          <label class="field wide">
+            <span class="sr-label-tight">Never share in this group</span>
+            <textarea class="nm-text-input" name="neverShare" rows="2" maxlength="2000" placeholder="e.g. Nothing about the kids' schools.">{g.neverShare}</textarea>
           </label>
-        </div>
-        <p class="help">{ENGAGEMENT_HELP[g.engagement]} Changing the ceiling resets the ticks to its defaults.</p>
-        {@render capBoxes(g.on, g.ceiling)}
-        <label class="field wide">
-          <span class="sr-label-tight">Never share in this group</span>
-          <textarea class="nm-text-input" name="neverShare" rows="2" maxlength="2000" placeholder="e.g. Nothing about the kids' schools.">{g.neverShare}</textarea>
-        </label>
-        <label class="field wide">
-          <span class="sr-label-tight">Personality in this group</span>
-          <textarea class="nm-text-input" name="persona" rows="2" maxlength="2000" placeholder="e.g. Dry, quick and a bit cheeky. Short replies. Join in the jokes.">{g.persona}</textarea>
-        </label>
-        <label class="cap toggle"><input type="checkbox" name="memory" checked={g.memory} /> Remember things in this group</label>
+          <label class="cap toggle"><input type="checkbox" name="memory" checked={g.memory} /> Remember things in this group</label>
+        </fieldset>
         <div class="actions">
           <button class="nm-save-btn" type="submit">Save</button>
           <button class="row-link danger" type="submit" formaction="?/deleteGroup">Forget</button>
@@ -277,4 +340,7 @@
   .memlist { margin: 0; padding-left: 1.1rem; display: flex; flex-direction: column; gap: 0.3rem; font-size: var(--fs-body-sm); }
   .memlist li span:first-child { margin-right: 0.5rem; }
   .field.grow { flex: 1; }
+  .field.narrow { min-width: 7rem; width: 8rem; }
+  .sect { border: 0; border-top: 1px solid var(--line); padding: 0.6rem 0 0; margin: 0; display: flex; flex-direction: column; gap: 0.6rem; }
+  .sect legend { padding: 0 0.4rem 0 0; }
 </style>

@@ -14,9 +14,15 @@ import { eq, sql } from 'drizzle-orm';
 import {
 	cleanOverrides,
 	cleanTriggers,
+	DEFAULT_CHIME_COOLDOWN_MINUTES,
+	DEFAULT_FOLLOW_ON_MINUTES,
 	isEngagement,
+	isFollowOn,
 	isLevel,
+	isReplyLength,
 	isTier,
+	type FollowOn,
+	type ReplyLength,
 	type ContactPolicy,
 	type GroupPolicy,
 } from './contact-policy';
@@ -45,6 +51,8 @@ async function load(): Promise<NonNullable<typeof cache>> {
 			capabilities: cleanOverrides(r.capabilities),
 			neverShare: r.neverShare,
 			persona: r.persona,
+			instructions: r.instructions,
+			replyLength: isReplyLength(r.replyLength) ? r.replyLength : 'normal',
 		});
 	}
 	const groups = new Map<string, GroupPolicy>();
@@ -61,6 +69,11 @@ async function load(): Promise<NonNullable<typeof cache>> {
 			neverShare: r.neverShare,
 			persona: r.persona,
 			memory: r.memory,
+			instructions: r.instructions,
+			replyLength: isReplyLength(r.replyLength) ? r.replyLength : 'normal',
+			followOn: isFollowOn(r.followOn) ? r.followOn : 'anyone',
+			followOnMinutes: r.followOnMinutes,
+			chimeCooldownMinutes: r.chimeCooldownMinutes,
 		});
 	}
 	cache = { at: Date.now(), contacts, groups };
@@ -138,6 +151,8 @@ export async function saveContact(input: ContactPolicy & { isNew?: boolean }): P
 		capabilities: cleanOverrides(input.capabilities),
 		neverShare: input.neverShare.trim().slice(0, 2000),
 		persona: (input.persona ?? '').trim().slice(0, 2000),
+		instructions: (input.instructions ?? '').trim().slice(0, 4000),
+		replyLength: (input.replyLength ?? 'normal') as ReplyLength,
 		updatedAt: new Date(),
 	};
 	await db.insert(whatsappContact).values({ number, ...values }).onConflictDoUpdate({ target: whatsappContact.number, set: values });
@@ -162,10 +177,19 @@ export async function saveGroup(input: Omit<GroupPolicy, 'name'> & { name?: stri
 			neverShare: input.neverShare.trim().slice(0, 2000),
 			persona: (input.persona ?? '').trim().slice(0, 2000),
 			memory: input.memory ?? true,
+			instructions: (input.instructions ?? '').trim().slice(0, 4000),
+			replyLength: (input.replyLength ?? 'normal') as ReplyLength,
+			followOn: (input.followOn ?? 'anyone') as FollowOn,
+			followOnMinutes: clampMinutes(input.followOnMinutes, DEFAULT_FOLLOW_ON_MINUTES, 30),
+			chimeCooldownMinutes: clampMinutes(input.chimeCooldownMinutes, DEFAULT_CHIME_COOLDOWN_MINUTES, 240),
 			updatedAt: new Date(),
 		})
 		.where(eq(whatsappGroup.jid, input.jid));
 	invalidateWhatsAppContacts();
+}
+
+function clampMinutes(v: number | undefined, fallback: number, max: number): number {
+	return typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.min(max, Math.round(v))) : fallback;
 }
 
 export async function deleteGroup(jid: string): Promise<void> {

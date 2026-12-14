@@ -16,9 +16,10 @@ import { thinkingRequestParams } from '$lib/models/thinking';
 const TIMEOUT_MS = 8_000;
 
 const FOLLOW_ON_SYSTEM = [
-	'You decide whether jkai, an AI assistant in a WhatsApp group, should answer the latest message. jkai spoke a moment ago.',
-	'Answer YES when the latest message carries on the conversation with jkai: it answers a question jkai asked, replies to what jkai said, or talks to jkai (including introducing someone to it).',
-	'Answer NO when people have turned to talking among themselves and the message is not for jkai.',
+	'jkai, an AI assistant in a WhatsApp group, spoke a moment ago. Someone else has now written.',
+	'Is the latest message clearly people talking among themselves, and NOT meant for jkai?',
+	'Answer NO if it might be for jkai: a question, a reply or reaction to what jkai said, a follow-up, or anything addressed to the group as a whole.',
+	'Answer YES only when it is plainly aimed at another person or is chat jkai has no part in.',
 	'Reply with exactly YES or NO.',
 ].join('\n');
 
@@ -58,6 +59,8 @@ export async function shouldChimeIn(
 			),
 		);
 		const content = (res as { choices?: Array<{ message?: { content?: string | null } }> }).choices?.[0]?.message?.content ?? '';
+		// Follow-on asks the inverse ("clearly not for jkai?"): reply unless YES.
+		if (opts.followOn) return !/^\s*yes\b/i.test(content);
 		return /^\s*yes\b/i.test(content);
 	} catch (err) {
 		console.warn('[whatsapp] chime-in check failed, staying quiet:', err instanceof Error ? err.message : err);

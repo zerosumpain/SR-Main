@@ -98,6 +98,8 @@ export interface RemoteTurnOptions {
     allow: string[];
     /** John's personality note for this chat — tone only. */
     persona?: string;
+    /** John's own instructions for this chat — a per-chat system prompt. */
+    instructions?: string;
     /** What jkai remembers about THIS chat only (whatsapp_chat_memory, keyed by the chat). */
     memories?: string[];
   };
