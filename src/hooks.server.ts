@@ -83,9 +83,8 @@ import Google from '@auth/sveltekit/providers/google';
 import { isRedirect, redirect, type Handle } from '@sveltejs/kit';
 import { sequence } from '@sveltejs/kit/hooks';
 import { env } from '$env/dynamic/private';
-import { isOwnerRequest } from '$lib/server/owner';
-import { FRAME_TICKET_PARAM, verifyFrameTicket } from '$lib/server/frame-ticket';
-import { framePolicy, mayOpenForStudio, withFrameAncestors } from '$lib/server/frame-policy';
+import { withFrameAncestors } from '$lib/server/frame-policy';
+import { frameDecisionFor, studioFrameHandle } from '$lib/server/frame-handle';
 import { runsService } from '$lib/server/service-role';
 import { initEventLoopMonitor, startBlockReporter, startMemoryLog } from '$lib/server/runtime-monitor';
 
@@ -1183,17 +1182,10 @@ const securityHeadersHandle: Handle = async ({ event, resolve }) => {
   // browser, so DENY alone was never enforced (see $lib/server/frame-policy).
   // The one opening is an admin page in the design studio's preview: owner,
   // studio frame ticket, same-origin iframe load.
-  const framePath = event.url.pathname;
-  const ticket = event.url.searchParams.get(FRAME_TICKET_PARAM);
-  const ticketValid =
-    mayOpenForStudio(framePath, !!ticket) && verifyFrameTicket(ticket, env.AUTH_SECRET) && (await isOwnerRequest(event).catch(() => false));
-  const frame = framePolicy({
-    path: framePath,
-    isOwner: ticketValid,
-    ticketValid,
-    dest: event.request.headers.get('sec-fetch-dest'),
-    site: event.request.headers.get('sec-fetch-site'),
-  });
+  // Owner and ticket were checked BEFORE the response was built
+  // (studioFrameHandle): the session cannot be asked now, because Auth.js
+  // re-sets its cookie and SvelteKit refuses that after the response exists.
+  const frame = frameDecisionFor(event);
   response.headers.set('X-Frame-Options', frame.xFrameOptions);
   if (frame.frameAncestors) {
     for (const name of ['Content-Security-Policy', 'Content-Security-Policy-Report-Only']) {
@@ -1254,7 +1246,7 @@ const securityHeadersHandle: Handle = async ({ event, resolve }) => {
 
 // Header handling is outermost so auth redirects and early public/service
 // responses cannot bypass it.
-export const handle = sequence(securityHeadersHandle, authHandle, protectionHandle);
+export const handle = sequence(securityHeadersHandle, authHandle, studioFrameHandle(() => env.AUTH_SECRET), protectionHandle);
 
 // One lightweight retry timer per web process. Database receipts make duplicate
 // workers safe; no health/location payload is logged on failure.

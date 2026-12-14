@@ -275,6 +275,22 @@ only writes a `<style>` element and reads layout, and "Point at something" swall
 (`preventDefault`, `stopPropagation` in the capture phase), so neither can press a button or
 submit a form in a previewed admin page.
 
+**Ask the session before the response exists.** The owner and ticket checks run in
+`studioFrameHandle` (`$lib/server/frame-handle.ts`), between the Auth.js handle and the route,
+and the header layer only reads what it stored. #1375 asked `locals.auth()` after `resolve()`:
+Auth.js re-sets the session cookie on that call, SvelteKit throws "Cannot use `cookies.set(...)`
+after the response has been generated", and the owner check read the throw as "not the owner".
+Every framed admin page was refused in production, while the dev server's private-address
+bypass hid it. A refused request carrying a ticket logs one line,
+`[frame] refused <path> for the design studio preview: <why>` (ticket invalid or expired, not
+the owner, or the wrong `Sec-Fetch-Dest` / `Sec-Fetch-Site`), never the ticket. The studio's
+message says which cause it can see (no ticket issued, renewal failed, or turned down by the
+server) and links to the page in its own tab.
+
+The preview frame is created after hydration. A server-rendered frame can finish loading before
+hydration, and Svelte replays that load through an inline `onload` attribute, which the
+production CSP blocks, so the studio never learnt about the first load.
+
 "What changes this page" (on by default, remembered in the browser; "Everything" is the other
 half of the switch) narrows the panel to the page in the preview, and says how many settings it
 hides. It follows a link clicked inside the preview (a client-side navigation fires no load
