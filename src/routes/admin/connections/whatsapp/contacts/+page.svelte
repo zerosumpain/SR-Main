@@ -97,14 +97,16 @@
       <span class="sr-label-tight">Instructions for their DMs</span>
       <textarea class="nm-text-input" name="instructions" rows="3" maxlength="4000" placeholder="e.g. She is learning Spanish; reply in simple Spanish with English in brackets.">{c.instructions}</textarea>
     </label>
-    <label class="field">
-      <span class="sr-label-tight">Reply length</span>
-      <select class="nm-text-input" name="replyLength" value={c.replyLength}>
-        <option value="brief">Brief, like texting</option>
-        <option value="normal">Normal</option>
-        <option value="detailed">Detailed</option>
-      </select>
-    </label>
+    <div class="fields sr-grid" data-kind="tiles">
+      <label class="field">
+        <span class="sr-label-tight">Reply length</span>
+        <select class="nm-text-input" name="replyLength" value={c.replyLength}>
+          <option value="brief">Brief</option>
+          <option value="normal">Normal</option>
+          <option value="detailed">Detailed</option>
+        </select>
+      </label>
+    </div>
     <div class="actions">
       <button class="nm-save-btn" type="submit">Save</button>
       <button class="row-link danger" type="submit" formaction="?/deleteContact">Remove</button>
@@ -159,14 +161,14 @@
           </div>
           <label class="cap toggle"><input type="checkbox" name="enabled" checked={g.enabled} /> jkai active here</label>
         </div>
-        <fieldset class="sect">
-          <legend class="sr-label-tight">When it speaks</legend>
-          <div class="row">
+        <div class="sect">
+          <h3 class="sect-hd sr-label-tight">When it speaks</h3>
+          <div class="fields sr-grid" data-kind="tiles">
             <label class="field">
               <span class="sr-label-tight">Speaks</span>
               <select class="nm-text-input" name="engagement" value={g.engagement}>
                 <option value="addressed">When addressed</option>
-                <option value="chime_in">Chime in when useful</option>
+                <option value="chime_in">Chime in</option>
                 <option value="listen">Listen only</option>
               </select>
             </label>
@@ -175,32 +177,32 @@
               <input class="nm-text-input" name="triggers" value={g.triggers} placeholder="jkai" />
             </label>
             <label class="field">
-              <span class="sr-label-tight">Keeps talking with</span>
+              <span class="sr-label-tight">Follows up with</span>
               <select class="nm-text-input" name="followOn" value={g.followOn}>
-                <option value="anyone">Anyone in the conversation</option>
-                <option value="speaker">Only the person it answered</option>
-                <option value="off">Nobody (address it every time)</option>
+                <option value="anyone">Anyone</option>
+                <option value="speaker">Only who it answered</option>
+                <option value="off">Nobody</option>
               </select>
             </label>
-            <label class="field narrow">
+            <label class="field">
               <span class="sr-label-tight">For (minutes)</span>
               <input class="nm-text-input" type="number" name="followOnMinutes" min="0" max="30" value={g.followOnMinutes} />
             </label>
-            <label class="field narrow">
+            <label class="field">
               <span class="sr-label-tight">Chime-in gap (min)</span>
               <input class="nm-text-input" type="number" name="chimeCooldownMinutes" min="0" max="240" value={g.chimeCooldownMinutes} />
             </label>
           </div>
           <p class="help">{ENGAGEMENT_HELP[g.engagement]} {FOLLOW_HELP[g.followOn]}</p>
-        </fieldset>
+        </div>
 
-        <fieldset class="sect">
-          <legend class="sr-label-tight">Personality and instructions</legend>
-          <div class="row">
+        <div class="sect">
+          <h3 class="sect-hd sr-label-tight">Personality and instructions</h3>
+          <div class="fields sr-grid" data-kind="tiles">
             <label class="field">
               <span class="sr-label-tight">Reply length</span>
               <select class="nm-text-input" name="replyLength" value={g.replyLength}>
-                <option value="brief">Brief, like texting</option>
+                <option value="brief">Brief</option>
                 <option value="normal">Normal</option>
                 <option value="detailed">Detailed</option>
               </select>
@@ -215,11 +217,11 @@
             <textarea class="nm-text-input" name="instructions" rows="4" maxlength="4000" placeholder="e.g. This is my running club. Help plan routes and times, keep track of who is coming, and never lecture anyone about pace.">{g.instructions}</textarea>
           </label>
           <p class="help">Both shape how it behaves here. Neither can give it tools or let it share more than the capabilities below.</p>
-        </fieldset>
+        </div>
 
-        <fieldset class="sect">
-          <legend class="sr-label-tight">What it can use and share</legend>
-          <div class="row">
+        <div class="sect">
+          <h3 class="sect-hd sr-label-tight">What it can use and share</h3>
+          <div class="fields sr-grid" data-kind="tiles">
             <label class="field">
               <span class="sr-label-tight">Ceiling</span>
               <select class="nm-text-input" name="ceiling" value={g.ceiling}>
@@ -235,7 +237,7 @@
             <textarea class="nm-text-input" name="neverShare" rows="2" maxlength="2000" placeholder="e.g. Nothing about the kids' schools.">{g.neverShare}</textarea>
           </label>
           <label class="cap toggle"><input type="checkbox" name="memory" checked={g.memory} /> Remember things in this group</label>
-        </fieldset>
+        </div>
         <div class="actions">
           <button class="nm-save-btn" type="submit">Save</button>
           <button class="row-link danger" type="submit" formaction="?/deleteGroup">Forget</button>
@@ -336,11 +338,13 @@
   .cap.off { color: var(--text-ghost); }
   .toggle { font-weight: 600; }
   .actions { display: flex; gap: 1rem; align-items: center; }
-  .card.mem { margin-top: 0; border-top: 0; }
+  .card.mem { margin-top: 0.5rem; }
   .memlist { margin: 0; padding-left: 1.1rem; display: flex; flex-direction: column; gap: 0.3rem; font-size: var(--fs-body-sm); }
   .memlist li span:first-child { margin-right: 0.5rem; }
   .field.grow { flex: 1; }
-  .field.narrow { min-width: 7rem; width: 8rem; }
-  .sect { border: 0; border-top: 1px solid var(--line); padding: 0.6rem 0 0; margin: 0; display: flex; flex-direction: column; gap: 0.6rem; }
-  .sect legend { padding: 0 0.4rem 0 0; }
+  .sect { border-top: 1px solid var(--line); padding-top: 0.75rem; display: flex; flex-direction: column; gap: 0.6rem; }
+  .sect-hd { margin: 0; }
+  .fields { --layout-tile-min: 11rem; gap: 0.75rem 1rem; align-items: end; }
+  .fields .field { min-width: 0; }
+  .field :is(input, select) { width: 100%; box-sizing: border-box; }
 </style>
