@@ -15,6 +15,11 @@ declare global {
 			viewer?: Promise<Viewer>;
 			/** Set when the owner is viewing the site as someone else ($lib/server/view-as). */
 			viewingAs?: ViewingAs;
+			/**
+			 * Set by `studioFrameHandle` for an admin page asked for with a studio
+			 * frame ticket, before the response is built; read by the header layer.
+			 */
+			studioFrame?: { ticketValid: boolean; owner: boolean };
 		}
 		// interface PageData {}
 		// interface PageState {}

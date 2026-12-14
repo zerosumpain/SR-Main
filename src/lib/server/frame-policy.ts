@@ -79,6 +79,23 @@ export function framePolicy(req: FrameRequest): FrameDecision {
   return OPEN;
 }
 
+/**
+ * Why a request that carries a studio frame ticket is refused, in words for a
+ * log line, or null when it is not refused (or is not an admin page at all).
+ * Checked in the order the studio could fix them: the page, the ticket, who
+ * is asking, then what the browser says the load is.
+ */
+export function frameRefusalReason(req: FrameRequest): string | null {
+  if (!req.path.startsWith('/admin')) return null;
+  if (framePolicy(req).xFrameOptions === 'SAMEORIGIN') return null;
+  if (under(STUDIO_PATH, req.path)) return 'the studio never opens inside its own preview';
+  if (!req.ticketValid) return 'frame ticket invalid or expired';
+  if (!req.isOwner) return 'not the owner (no owner session on this request)';
+  if (req.dest !== null && req.dest !== 'iframe') return `Sec-Fetch-Dest is ${req.dest}, not iframe`;
+  if (req.site !== null && req.site !== 'same-origin') return `Sec-Fetch-Site is ${req.site}, not same-origin`;
+  return 'refused';
+}
+
 /** `csp` with its `frame-ancestors` set to `value` (added if it had none). */
 export function withFrameAncestors(csp: string, value: string): string {
   const parts = csp

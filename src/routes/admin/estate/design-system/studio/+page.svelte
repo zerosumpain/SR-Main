@@ -295,13 +295,18 @@
   // The load mints one; it lives ten minutes, so it is renewed every four.
   // svelte-ignore state_referenced_locally
   let frameTicket = $state<string | null>(data.frameTicket);
+  /** Whether the last attempt to get a fresh ticket failed, so a refusal can say so. */
+  let renewFailed = false;
   async function renewTicket(): Promise<string | null> {
     try {
       const res = await fetch('?/frameTicket', { method: 'POST', body: new FormData(), headers: { 'x-sveltekit-action': 'true' } });
       const result = deserialize(await res.text());
-      if (result.type === 'success' && typeof result.data?.ticket === 'string') frameTicket = result.data.ticket;
+      if (result.type === 'success' && typeof result.data?.ticket === 'string') {
+        frameTicket = result.data.ticket;
+        renewFailed = false;
+      } else renewFailed = true;
     } catch {
-      /* keep the one we have; a refusal says so */
+      renewFailed = true;
     }
     return frameTicket;
   }
@@ -325,7 +330,7 @@
 
   // A page that refused to open: the browser shows its own error page, which
   // the studio cannot read (contentDocument is null). Say so in plain words.
-  let refused = $state<string | null>(null);
+  let refused = $state<{ text: string; open: string | null } | null>(null);
   /** The last link clicked in the preview, so a refused full load of an admin page can be retried with a ticket. */
   let clicked: { path: string; at: number } | null = null;
   let retried = '';
@@ -346,7 +351,7 @@
     const target = recent ?? path;
     const name = data.pages.find((p) => p.route === (routeFor(target, routes) ?? target))?.name ?? target;
     if (target === STUDIO_ROUTE) {
-      refused = 'The studio does not open inside its own preview.';
+      refused = { text: 'The studio does not open inside its own preview.', open: null };
       return;
     }
     if (needsFrameTicket(target) && retried !== target) {
@@ -359,8 +364,24 @@
         return;
       }
     }
-    refused = `${name} would not open in the preview. Choose another page, or open it in its own tab.`;
+    // Say which cause it was, where the studio can tell.
+    const why = !needsFrameTicket(target)
+      ? 'It refused to open inside another page.'
+      : !frameTicket
+        ? 'The studio was not given a pass for admin pages (no frame ticket was issued), so it could not ask. That happens when the studio is not sure you are the owner: sign in again and reload.'
+        : renewFailed
+          ? 'Asking the server for a fresh pass failed, so the page was asked for with an old one.'
+          : `The server turned the pass down. Its log has a line starting "[frame] refused ${target}" that says why.`;
+    refused = { text: `${name} would not open in the preview. ${why}`, open: target };
   }
+
+  // The preview frame is created after hydration, never by the server. Its
+  // load event is how the studio learns a page arrived (or was refused), and a
+  // server-rendered frame can finish loading before hydration: Svelte then
+  // replays the event through an inline onload attribute, which the
+  // production CSP blocks, so that first load was lost and a refused admin
+  // page showed nothing at all. (`mounted` is set once the draft check above
+  // has run, after hydration.)
   /** The layout of the page in the preview, if it is on one. */
   const scopeLayout = $derived(current?.onLayout ? (layoutOf(current) as LayoutName) : null);
   // ——— where a change goes: every page, a section, or one page ————————————————
@@ -1200,17 +1221,22 @@
         </button>
       </div>
       <div class="screen" bind:clientWidth={boxW} bind:clientHeight={boxH}>
-        <iframe
-          bind:this={frame}
-          {src}
-          title="Preview: {current?.name ?? path}"
-          onload={loaded}
-          style="width: {width}px; height: {Math.round(boxH / scale)}px; transform: scale({scale})"
-        ></iframe>
+        {#if mounted}
+          <iframe
+            bind:this={frame}
+            {src}
+            title="Preview: {current?.name ?? path}"
+            onload={loaded}
+            style="width: {width}px; height: {Math.round(boxH / scale)}px; transform: scale({scale})"
+          ></iframe>
+        {/if}
         {#if refused}
           <div class="refused" role="status">
-            <p>{refused}</p>
-            <button type="button" class="link" onclick={() => { refused = null; retried = ''; path = '/'; if (frame) frame.src = frameSrc('/', frameTicket); }}>Show the home page</button>
+            <p>{refused.text}</p>
+            <p class="refused-do">
+              {#if refused.open}<a class="link" href={refused.open} target="_blank" rel="noopener">Open it in its own tab</a>{/if}
+              <button type="button" class="link" onclick={() => { refused = null; retried = ''; path = '/'; if (frame) frame.src = frameSrc('/', frameTicket); }}>Show the home page</button>
+            </p>
           </div>
         {/if}
       </div>
@@ -1685,6 +1711,11 @@
   }
   .refused p {
     margin: 0;
+  }
+  .refused-do {
+    display: flex;
+    gap: 16px;
+    align-items: baseline;
   }
   iframe {
     display: block;
