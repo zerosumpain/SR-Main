@@ -24,7 +24,7 @@ import { secretsMatch } from '$lib/server/secrets';
  *  - It expires in minutes, and the response it opens is sent with
  *    `Referrer-Policy: no-referrer`, so the page cannot pass it on.
  */
-export { FRAME_TICKET_PARAM } from '$lib/design/frame-param';
+export { FRAME_TICKET_PARAM } from '$lib/constants/frame-ticket-param';
 export const FRAME_TICKET_TTL_SECONDS = 10 * 60;
 
 const PURPOSE = 'studio-frame';

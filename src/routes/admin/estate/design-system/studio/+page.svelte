@@ -11,7 +11,7 @@
   // What it saves is applied by the root layout and <Layout> ($lib/design/studio).
   import { onMount, untrack } from 'svelte';
   import { deserialize, enhance } from '$app/forms';
-  import { FRAME_TICKET_PARAM } from '$lib/design/frame-param';
+  import { FRAME_TICKET_PARAM } from '$lib/constants/frame-ticket-param';
   import { STUDIO_ROUTE, needsFrameTicket } from '$lib/design/studio-pages';
   import { beforeNavigate, invalidateAll } from '$app/navigation';
   import PageWrap from '$lib/components/admin/PageWrap.svelte';
