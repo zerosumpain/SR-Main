@@ -12,7 +12,7 @@
   import { beforeNavigate, onNavigate } from '$app/navigation';
   import { createVitalsStore } from '$lib/vitals/store.svelte';
   import { provideSiteTheme } from '$lib/theme/site-theme.svelte';
-  import { page } from '$app/state';
+  import { page, updated } from '$app/state';
   import { fontsHref, resolveLayer, studioCss } from '$lib/design/studio';
 
   const store = createVitalsStore();
@@ -24,6 +24,13 @@
     return () => {
       store.stopPolling();
     };
+  });
+
+  // A release went live since this tab loaded (svelte.config.js polls for
+  // it): make the next link a full page load, so it arrives on the new code
+  // rather than rendering new data with the old components.
+  beforeNavigate(({ willUnload, to }) => {
+    if (updated.current && !willUnload && to?.url) location.href = to.url.href;
   });
 
   // Subtle cross-fade between pages via the View Transitions API. Falls back to
