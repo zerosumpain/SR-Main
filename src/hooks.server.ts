@@ -83,6 +83,9 @@ import Google from '@auth/sveltekit/providers/google';
 import { isRedirect, redirect, type Handle } from '@sveltejs/kit';
 import { sequence } from '@sveltejs/kit/hooks';
 import { env } from '$env/dynamic/private';
+import { isOwnerRequest } from '$lib/server/owner';
+import { FRAME_TICKET_PARAM, verifyFrameTicket } from '$lib/server/frame-ticket';
+import { framePolicy, mayOpenForStudio, withFrameAncestors } from '$lib/server/frame-policy';
 import { runsService } from '$lib/server/service-role';
 import { initEventLoopMonitor, startBlockReporter, startMemoryLog } from '$lib/server/runtime-monitor';
 
@@ -1174,19 +1177,34 @@ const securityHeadersHandle: Handle = async ({ event, resolve }) => {
   // sensitive surfaces (admin, auth, APIs) keep hard DENY, except the two
   // long-standing same-origin API carve-outs: the jkai build proxy and /drive
   // file downloads (PDF viewer).
+  //
+  // A refusal is DENY *and* `frame-ancestors 'none'`: the page CSP's
+  // `frame-ancestors 'self'` overrides X-Frame-Options in every current
+  // browser, so DENY alone was never enforced (see $lib/server/frame-policy).
+  // The one opening is an admin page in the design studio's preview: owner,
+  // studio frame ticket, same-origin iframe load.
   const framePath = event.url.pathname;
-  if (
-    framePath.startsWith('/api/jkai/proxy/') ||
-    framePath === '/api/webframe/render' ||
-    (framePath.startsWith('/api/files/') && framePath.endsWith('/download'))
-  ) {
-    response.headers.set('X-Frame-Options', 'SAMEORIGIN');
-  } else if (framePath.startsWith('/admin') || framePath.startsWith('/api') || framePath.startsWith('/login')) {
-    response.headers.set('X-Frame-Options', 'DENY');
-  } else {
-    response.headers.set('X-Frame-Options', 'SAMEORIGIN');
+  const ticket = event.url.searchParams.get(FRAME_TICKET_PARAM);
+  const ticketValid =
+    mayOpenForStudio(framePath, !!ticket) && verifyFrameTicket(ticket, env.AUTH_SECRET) && (await isOwnerRequest(event).catch(() => false));
+  const frame = framePolicy({
+    path: framePath,
+    isOwner: ticketValid,
+    ticketValid,
+    dest: event.request.headers.get('sec-fetch-dest'),
+    site: event.request.headers.get('sec-fetch-site'),
+  });
+  response.headers.set('X-Frame-Options', frame.xFrameOptions);
+  if (frame.frameAncestors) {
+    for (const name of ['Content-Security-Policy', 'Content-Security-Policy-Report-Only']) {
+      const csp = response.headers.get(name);
+      if (csp) response.headers.set(name, withFrameAncestors(csp, frame.frameAncestors));
+    }
+    if (!response.headers.has('Content-Security-Policy')) {
+      response.headers.set('Content-Security-Policy', `frame-ancestors ${frame.frameAncestors}`);
+    }
   }
-  response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  response.headers.set('Referrer-Policy', frame.noReferrer ? 'no-referrer' : 'strict-origin-when-cross-origin');
   // The phone's API is never cached — except the Drive previews, whose
   // private, ETag-keyed headers are what let the app keep a tile instead of
   // fetching it again (SR-Drive sets them; the relay refuses anything public).

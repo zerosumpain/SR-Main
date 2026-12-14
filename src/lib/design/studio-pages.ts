@@ -31,6 +31,10 @@ export const KINDS: Record<string, string> = {
   '/welcome/[code]': 'One invitation',
   '/install/[token]': 'One install link',
   '/follow/[token]': 'One follow link',
+  '/admin/access/[person]': 'One person',
+  '/admin/ai/datastore/[slug]': 'One collection',
+  '/admin/content/blog/[id]': 'One post',
+  '/admin/content/quiz-packs/[id]': 'One pack',
 };
 
 /**
@@ -89,6 +93,12 @@ export function pageGroup(route: string): string {
   return roomFor(route)?.label ?? 'Other';
 }
 
+/** The design studio's own route. */
+export const STUDIO_ROUTE = '/admin/estate/design-system/studio';
+
+/** Admin pages open in the preview only with the studio's frame ticket. */
+export const needsFrameTicket = (path: string) => /^\/admin(\/|$)/.test(path);
+
 export interface OwnedPaths {
   id: string;
   paths: string[];
@@ -108,11 +118,12 @@ export function servedBy(route: string, modules: readonly OwnedPaths[]): string 
   return best.id === 'main' ? null : best.id;
 }
 
-export type Excluded = 'framing' | 'app' | 'private' | 'no-item';
+export type Excluded = 'sign-in' | 'studio' | 'app' | 'private' | 'no-item';
 
 /** Why a page cannot be in the preview, in plain words. */
 export const WHY: Record<Excluded, string> = {
-  framing: 'Admin and sign-in pages refuse to open inside another page, so nothing can trick a click on them.',
+  'sign-in': 'The sign-in page never opens inside another page, so nothing can trick a click on it.',
+  studio: 'This is the studio itself.',
   app: "It is served by another app, which does not use this site's design settings.",
   private: 'It opens with a private link or a pairing code.',
   'no-item': 'There is nothing of that kind to show yet.',
@@ -120,7 +131,10 @@ export const WHY: Record<Excluded, string> = {
 
 /** Why a route is left out, or null if the preview can show it. */
 export function exclusion(route: string, modules: readonly OwnedPaths[]): Exclude<Excluded, 'no-item'> | null {
-  if (/^\/(admin|login)(\/|$)/.test(route)) return 'framing';
+  if (/^\/login(\/|$)/.test(route)) return 'sign-in';
+  // Admin pages open in the preview with a frame ticket (hooks.server.ts,
+  // $lib/server/frame-policy), but never the studio inside its own preview.
+  if (route === STUDIO_ROUTE) return 'studio';
   if (servedBy(route, modules)) return 'app';
   if (PRIVATE_LINKS.includes(route)) return 'private';
   return null;
@@ -154,7 +168,7 @@ export function buildPicker(
     if (why) left.push({ route, name: names[route], why });
     else entries.push({ route, path: route.includes('[') ? samples[route] : route, name: names[route], group: pageGroup(route) });
   }
-  const order = [...ROOMS.map((r) => r.label), 'Other'];
+  const order = [...ROOMS.map((r) => r.label), 'Other', 'Admin'];
   entries.sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group) || a.name.localeCompare(b.name, 'en'));
   return { entries, left };
 }

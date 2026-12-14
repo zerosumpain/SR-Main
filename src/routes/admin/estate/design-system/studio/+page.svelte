@@ -10,7 +10,9 @@
   //
   // What it saves is applied by the root layout and <Layout> ($lib/design/studio).
   import { onMount, untrack } from 'svelte';
-  import { enhance } from '$app/forms';
+  import { deserialize, enhance } from '$app/forms';
+  import { FRAME_TICKET_PARAM } from '$lib/design/frame-param';
+  import { STUDIO_ROUTE, needsFrameTicket } from '$lib/design/studio-pages';
   import { beforeNavigate, invalidateAll } from '$app/navigation';
   import PageWrap from '$lib/components/admin/PageWrap.svelte';
   import StudioSlider from '$lib/components/admin/studio/StudioSlider.svelte';
@@ -287,10 +289,78 @@
     return r ? (data.pages.find((p) => p.route === r) ?? null) : null;
   });
   const routeId = $derived(current?.route ?? path);
-  const src = $derived.by(() => {
-    const o = draft.pageLayouts[routeId];
-    return o && o !== saved.pageLayouts[routeId] ? `${path}?layout=${o}` : path;
+  // ——— admin pages in the preview ——————————————————————————————————————————
+  // An admin page refuses to be framed unless the URL carries a frame ticket
+  // and the request is the owner's (hooks.server.ts, $lib/server/frame-policy).
+  // The load mints one; it lives ten minutes, so it is renewed every four.
+  // svelte-ignore state_referenced_locally
+  let frameTicket = $state<string | null>(data.frameTicket);
+  async function renewTicket(): Promise<string | null> {
+    try {
+      const res = await fetch('?/frameTicket', { method: 'POST', body: new FormData(), headers: { 'x-sveltekit-action': 'true' } });
+      const result = deserialize(await res.text());
+      if (result.type === 'success' && typeof result.data?.ticket === 'string') frameTicket = result.data.ticket;
+    } catch {
+      /* keep the one we have; a refusal says so */
+    }
+    return frameTicket;
+  }
+  onMount(() => {
+    const t = setInterval(() => void renewTicket(), 4 * 60 * 1000);
+    return () => clearInterval(t);
   });
+  /** The address the preview loads for `p`: the draft layout, and for an admin page the ticket. */
+  function frameSrc(p: string, ticket: string | null): string {
+    const q = new URLSearchParams();
+    const r = routeFor(p, routes) ?? p;
+    const o = draft.pageLayouts[r];
+    if (o && o !== saved.pageLayouts[r]) q.set('layout', o);
+    if (needsFrameTicket(p) && ticket) q.set(FRAME_TICKET_PARAM, ticket);
+    const qs = q.toString();
+    return qs ? `${p}?${qs}` : p;
+  }
+  // Reading the ticket untracked: a renewed ticket is for the next page, it
+  // does not reload this one.
+  const src = $derived(frameSrc(path, untrack(() => frameTicket)));
+
+  // A page that refused to open: the browser shows its own error page, which
+  // the studio cannot read (contentDocument is null). Say so in plain words.
+  let refused = $state<string | null>(null);
+  /** The last link clicked in the preview, so a refused full load of an admin page can be retried with a ticket. */
+  let clicked: { path: string; at: number } | null = null;
+  let retried = '';
+  function onPreviewLink(e: MouseEvent) {
+    const a = (e.target as Element | null)?.closest?.('a[href]') as HTMLAnchorElement | null;
+    if (!a) return;
+    try {
+      const u = new URL(a.href);
+      if (u.origin === location.origin) clicked = { path: u.pathname, at: Date.now() };
+    } catch {
+      /* not a URL */
+    }
+  }
+  async function onRefused() {
+    // Which page it was: a link just followed in the preview, else the one asked for.
+    const recent = clicked && Date.now() - clicked.at < 10_000 ? clicked.path : null;
+    clicked = null;
+    const target = recent ?? path;
+    const name = data.pages.find((p) => p.route === (routeFor(target, routes) ?? target))?.name ?? target;
+    if (target === STUDIO_ROUTE) {
+      refused = 'The studio does not open inside its own preview.';
+      return;
+    }
+    if (needsFrameTicket(target) && retried !== target) {
+      // Once: a fresh ticket, then load it as the page in the preview.
+      retried = target;
+      const t = await renewTicket();
+      if (t && frame) {
+        if (target !== path) path = target;
+        frame.src = frameSrc(target, t);
+        return;
+      }
+    }
+    refused = `${name} would not open in the preview. Choose another page, or open it in its own tab.`;
+  }
   /** The layout of the page in the preview, if it is on one. */
   const scopeLayout = $derived(current?.onLayout ? (layoutOf(current) as LayoutName) : null);
   // ——— where a change goes: every page, a section, or one page ————————————————
@@ -521,6 +591,13 @@
   /** After the preview loads a page (a link may have been followed in it). */
   function loaded() {
     const d = doc();
+    if (!d) {
+      void onRefused();
+      return;
+    }
+    refused = null;
+    retried = '';
+    d.addEventListener('click', onPreviewLink, true);
     try {
       const p = frame?.contentWindow?.location.pathname;
       if (p) seenAt = p;
@@ -1130,6 +1207,12 @@
           onload={loaded}
           style="width: {width}px; height: {Math.round(boxH / scale)}px; transform: scale({scale})"
         ></iframe>
+        {#if refused}
+          <div class="refused" role="status">
+            <p>{refused}</p>
+            <button type="button" class="link" onclick={() => { refused = null; retried = ''; path = '/'; if (frame) frame.src = frameSrc('/', frameTicket); }}>Show the home page</button>
+          </div>
+        {/if}
       </div>
       <p class="m foot">Preview only, nothing is live until you publish. Showing {pathName}. {changes ? `${changes} change${changes > 1 ? 's' : ''} from the original design.` : 'This is the original design.'}</p>
     </section>
@@ -1579,6 +1662,7 @@
     border-color: var(--text-primary);
   }
   .screen {
+    position: relative;
     display: flex;
     /* A phone or tablet sits in the middle; a wider page (scaled down) starts at the left. */
     justify-content: safe center;
@@ -1587,6 +1671,20 @@
     overflow: hidden;
     border: 1px solid var(--line-strong);
     background: var(--surface-card);
+  }
+  .refused {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 8px;
+    padding: 32px;
+    background: var(--bg);
+  }
+  .refused p {
+    margin: 0;
   }
   iframe {
     display: block;
