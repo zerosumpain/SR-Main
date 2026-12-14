@@ -22,6 +22,7 @@ import {
 import { getContact, getGroup, noteGroupSeen, noteParticipantSeen } from './contacts.server';
 import { shouldChimeIn } from './chime-in.server';
 import { listChatMemories, noteChatMemories } from './chat-memory.server';
+import { getSharedPrompt } from './shared-prompt.server';
 
 /** History a shared (contact or group) turn sees: the latest rows only. */
 const SHARED_HISTORY_ROWS = 40;
@@ -269,6 +270,7 @@ export class OrchestratorBridge {
 			const memories = plan.memoryChat
 				? (await listChatMemories(plan.memoryChat).catch(() => [])).map((m) => m.content)
 				: [];
+			const basePrompt = await getSharedPrompt();
 			const turn = await chatTurn(
 				{ text: current?.content ?? '', attachments: attachment ? [attachment] : [] },
 				history.slice(0, -1),
@@ -286,6 +288,7 @@ export class OrchestratorBridge {
 						speaker: plan.speaker,
 						neverShare: plan.neverShare,
 						allow: plan.allow,
+						basePrompt,
 						persona: plan.persona,
 						instructions: plan.instructions,
 						memories,

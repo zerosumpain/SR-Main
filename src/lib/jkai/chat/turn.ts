@@ -96,6 +96,8 @@ export interface RemoteTurnOptions {
     speaker: string;
     neverShare: string;
     allow: string[];
+    /** John's base prompt for every shared chat ('' → Core's default). */
+    basePrompt?: string;
     /** John's personality note for this chat — tone only. */
     persona?: string;
     /** John's own instructions for this chat — a per-chat system prompt. */
