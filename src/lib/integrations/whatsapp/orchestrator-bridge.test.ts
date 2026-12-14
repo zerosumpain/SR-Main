@@ -58,6 +58,7 @@ vi.mock('./chat-memory.server', () => ({
   listChatMemories: async (chat: string) => (chat === h.memChat ? [{ content: 'Gracie is vegan' }] : []),
   noteChatMemories: vi.fn(async (chat: string) => { h.noted.push(chat); }),
 }));
+vi.mock('./shared-prompt.server', () => ({ getSharedPrompt: async () => 'You are Moss.' }));
 vi.mock('$lib/jkai/media/storage', () => ({ saveBuffer: async () => ({ diskPath: '/x', sizeBytes: 0 }) }));
 
 const { OrchestratorBridge } = await import('./orchestrator-bridge');
@@ -182,7 +183,7 @@ describe('shared-audience turns (contacts and groups)', () => {
     h.groups.set(GROUP, group({ persona: 'cheeky', memory: true, instructions: 'Speak French.', replyLength: 'brief' }));
     await bridge.handleMessage(msg);
     const a = (h.turns[0].options as any).audience;
-    expect(a).toMatchObject({ persona: 'cheeky', memories: ['Gracie is vegan'] });
+    expect(a).toMatchObject({ basePrompt: 'You are Moss.', persona: 'cheeky', memories: ['Gracie is vegan'] });
     expect(a.instructions).toMatch(/^Keep replies short[\s\S]*Speak French\.$/);
     expect(h.noted).toEqual(['u_wag-120363000000000001']);
     // Memory off: none sent, none noted.

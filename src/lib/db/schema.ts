@@ -2763,6 +2763,12 @@ export const whatsappConfig = pgTable('whatsapp_config', {
   enabled: boolean('enabled').notNull().default(false),
   allowedNumbers: jsonb('allowed_numbers').notNull().default(sql`'[]'::jsonb`),
   soulMd: text('soul_md').notNull().default(''),
+  /**
+   * John's base prompt for every shared-audience WhatsApp chat (contacts and
+   * groups); '' → Core's default. Edited on /admin/connections/whatsapp.
+   * (`soul_md` above is a pre-extraction leftover nothing reads.)
+   */
+  sharedPrompt: text('shared_prompt').notNull().default(''),
   authDir: text('auth_dir').notNull().default('data/whatsapp-auth'),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });

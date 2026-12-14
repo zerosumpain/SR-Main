@@ -60,6 +60,7 @@ vi.mock('$lib/integrations/whatsapp/contacts.server', () => ({
 	noteParticipantSeen: vi.fn(),
 }));
 vi.mock('$lib/integrations/whatsapp/chime-in.server', () => ({ shouldChimeIn: vi.fn().mockResolvedValue(false) }));
+vi.mock('$lib/integrations/whatsapp/shared-prompt.server', () => ({ getSharedPrompt: vi.fn().mockResolvedValue('') }));
 
 // Mock resolveDefaultModel
 vi.mock('$lib/server/models/settings', () => ({

@@ -2,6 +2,12 @@
   import { onMount, onDestroy } from 'svelte';
   import PageWrap from '$lib/components/admin/PageWrap.svelte';
   import PageHeader from '$lib/components/admin/PageHeader.svelte';
+  import { enhance } from '$app/forms';
+  import type { PageData, ActionData } from './$types';
+
+  let { data, form }: { data: PageData; form: ActionData } = $props();
+  const bp = $derived(data.basePrompt);
+  const isCustom = $derived(!!bp.custom);
 
   type Status = {
     source?: string;
@@ -114,6 +120,37 @@
     {/if}
     {#if unpairMsg}<p class="note">{unpairMsg}</p>{/if}
   </section>
+
+  <section class="nm-sec">
+    <div class="nm-sec-hd"><span class="sr-label-tight">WhatsApp persona</span></div>
+    <p class="how">
+      jkai's own base prompt for WhatsApp contacts and groups. It is separate from jkai's main persona: editing it
+      never changes jkai anywhere else, and your own WhatsApp chat with it keeps the main jkai.
+      Each chat's personality, instructions, memories, never-share note and tools are added after this, on the
+      <a href="/admin/connections/whatsapp/contacts">contacts and groups</a> page.
+    </p>
+    <form method="POST" action="?/saveBasePrompt" use:enhance={() => async ({ update }) => { await update({ reset: false }); }} class="bp">
+      <p class="status">
+        <strong>{isCustom ? 'Your edited persona' : 'Default persona'}</strong>
+        {#if !bp.default && !isCustom}<span class="muted">· could not load the default from jkai just now</span>{/if}
+      </p>
+      {#key bp.custom}
+        <textarea class="nm-text-input" name="basePrompt" rows="10" maxlength={bp.max}>{bp.custom || bp.default || ''}</textarea>
+      {/key}
+      <div class="actions">
+        <button class="nm-save-btn" type="submit">Save</button>
+        {#if isCustom}<button class="nm-link-btn danger" type="submit" formaction="?/resetBasePrompt">Reset to default</button>{/if}
+        {#if form?.promptSaved}<span class="muted">Saved. New messages use it within a few seconds.</span>{/if}
+      </div>
+    </form>
+    {#if bp.groundRules}
+      <div class="fixed">
+        <span class="sr-label-tight">Always added after it (not editable)</span>
+        <pre>{bp.groundRules}</pre>
+        <p class="how muted">These stay whatever you write above. What jkai can use and share is enforced in code, so no prompt can widen it.</p>
+      </div>
+    {/if}
+  </section>
 </PageWrap>
 
 <style>
@@ -128,4 +165,8 @@
   .qr :global(svg) { display: block; max-width: 100%; height: auto; }
   .actions { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-top: 1.25rem; font-size: var(--fs-body-sm); }
   .how { font-size: var(--fs-body-sm); line-height: 1.6; margin: 1rem 0 0; color: var(--text-secondary); }
+  .bp { display: flex; flex-direction: column; gap: 0.6rem; margin-top: 1rem; }
+  .bp textarea { width: 100%; resize: vertical; font-family: var(--font-mono); font-size: var(--fs-body-sm); line-height: 1.5; }
+  .fixed { margin-top: 1.25rem; border-top: 1px solid var(--line); padding-top: 0.75rem; }
+  .fixed pre { white-space: pre-wrap; font-family: var(--font-mono); font-size: var(--fs-body-sm); color: var(--text-secondary); margin: 0.5rem 0 0; }
 </style>
