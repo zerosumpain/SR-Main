@@ -20,13 +20,12 @@ import {
 } from '$lib/integrations/whatsapp/contacts.server';
 import { normaliseNumber } from '$lib/integrations/whatsapp/sender';
 import { groupThreadPrincipal } from '$lib/integrations/whatsapp/contact-policy';
-import {
-	addChatMemory,
-	clearChatMemories,
-	deleteChatMemories,
-	listChatMemories,
-} from '$lib/integrations/whatsapp/chat-memory.server';
+import { clearChatMemories, deleteChatMemories } from '$lib/integrations/whatsapp/chat-memory.server';
 import { isOwnerNumber } from '$lib/config/owner-number';
+import { cleanEngineSettings, ENGINE_FEATURES } from '$lib/integrations/whatsapp/group/settings';
+import { ENGINE_DEFAULT_PROMPT, GROUND_RULES } from '$lib/integrations/whatsapp/group/prompt';
+import { NOTE_KINDS, AGREEMENT_STATUSES, londonLocalToDate } from '$lib/integrations/whatsapp/group/upkeep';
+import * as groupStore from '$lib/integrations/whatsapp/group/store.server';
 
 /**
  * Who jkai talks to on WhatsApp and what it may share with them
@@ -45,13 +44,28 @@ function levelFor(tier: string): Level | null {
 export const load: PageServerLoad = async (event) => {
 	await ownerOr403(event);
 	const { contacts, groups } = await listContactsAndGroups();
-	const memories = new Map(
+	// Each group's own memory, read by its own key only.
+	const memory = new Map(
 		await Promise.all(
-			groups.map(async (g) => [g.jid, await listChatMemories(groupThreadPrincipal(g.jid)).catch(() => [])] as const),
+			groups.map(async (g) => {
+				const chat = groupThreadPrincipal(g.jid);
+				const [notes, agreements, episodes, messages] = await Promise.all([
+					groupStore.listNotes(chat).catch(() => []),
+					groupStore.listAgreements(chat).catch(() => []),
+					groupStore.listEpisodes(chat, 12).catch(() => []),
+					groupStore.messageCount(chat).catch(() => 0),
+				]);
+				return [g.jid, { notes, agreements, episodes, messages }] as const;
+			}),
 		),
 	);
 	return {
 		capabilities: CAPABILITIES.map(({ id, label, description, minLevel }) => ({ id, label, description, minLevel })),
+		engineFeatures: ENGINE_FEATURES,
+		engineDefaultPrompt: ENGINE_DEFAULT_PROMPT,
+		groundRules: GROUND_RULES,
+		noteKinds: NOTE_KINDS,
+		agreementStatuses: AGREEMENT_STATUSES,
 		contacts: contacts.map((c) => {
 			const level = levelFor(c.tier);
 			return {
@@ -88,7 +102,45 @@ export const load: PageServerLoad = async (event) => {
 				followOn: isFollowOn(g.followOn) ? g.followOn : 'anyone',
 				followOnMinutes: g.followOnMinutes,
 				chimeCooldownMinutes: g.chimeCooldownMinutes,
-				memories: (memories.get(g.jid) ?? []).map((m) => ({ id: m.id, content: m.content, source: m.source, createdAt: m.createdAt.toISOString() })),
+				engine: (() => {
+					const e = cleanEngineSettings({
+						basePrompt: g.basePrompt,
+						humour: g.humour,
+						spice: g.spice as 'cheeky',
+						roast: g.roast,
+						emoji: g.emoji as 'some',
+						language: g.language,
+						featuresOff: g.featuresOff,
+						unpromptedPerWeek: g.unpromptedPerWeek,
+						nudges: g.nudges,
+						quietStart: g.quietStart,
+						quietEnd: g.quietEnd,
+						unpromptedPaused: g.unpromptedPaused,
+					});
+					return { ...e, mutedUntil: g.mutedUntil?.toISOString() ?? null };
+				})(),
+				memories: (memory.get(g.jid)?.notes ?? []).map((m) => ({ id: m.id, content: m.content, source: m.source, kind: m.kind, subject: m.subject, pinned: m.pinned, createdAt: m.createdAt.toISOString() })),
+				agreements: (memory.get(g.jid)?.agreements ?? []).map((a) => ({
+					id: a.id,
+					what: a.what,
+					who: a.who,
+					dueAt: a.dueAt?.toISOString() ?? null,
+					place: a.place,
+					open: a.open,
+					status: a.status,
+					nudges: a.nudges,
+				})),
+				episodes: (memory.get(g.jid)?.episodes ?? []).map((e) => ({
+					id: e.id,
+					startedAt: e.startedAt.toISOString(),
+					endedAt: e.endedAt.toISOString(),
+					summary: e.summary,
+					topics: e.topics,
+					mood: e.mood,
+					highlights: e.highlights,
+					messageCount: e.messageCount,
+				})),
+				messageCount: memory.get(g.jid)?.messages ?? 0,
 				lastSeenAt: g.lastSeenAt?.toISOString() ?? null,
 				on: [...effectiveCapabilities(ceiling, g.capabilities)],
 			};
@@ -168,6 +220,20 @@ export const actions: Actions = {
 			followOn: isFollowOn(followOn) ? followOn : 'anyone',
 			followOnMinutes: Number(text(data, 'followOnMinutes')),
 			chimeCooldownMinutes: Number(text(data, 'chimeCooldownMinutes')),
+			engine: cleanEngineSettings({
+				basePrompt: text(data, 'basePrompt'),
+				humour: Number(text(data, 'humour')),
+				spice: text(data, 'spice') as 'cheeky',
+				roast: text(data, 'roast'),
+				emoji: text(data, 'emoji') as 'some',
+				language: text(data, 'language'),
+				featuresOff: ENGINE_FEATURES.filter((f) => data.get(`feat_${f.id}`) !== 'on').map((f) => f.id),
+				unpromptedPerWeek: Number(text(data, 'unpromptedPerWeek')),
+				nudges: data.get('nudges') === 'on',
+				quietStart: Number(text(data, 'quietStart')),
+				quietEnd: Number(text(data, 'quietEnd')),
+				unpromptedPaused: data.get('unpromptedPaused') === 'on',
+			}),
 		});
 		return { saved: jid };
 	},
@@ -176,8 +242,8 @@ export const actions: Actions = {
 		const data = await event.request.formData();
 		const jid = text(data, 'jid');
 		await deleteGroup(jid);
-		// A group's memories go with it.
-		if (jid.endsWith('@g.us')) await clearChatMemories(groupThreadPrincipal(jid));
+		// Everything the engine kept for it goes with it: transcript, notes, diary, agreements.
+		if (jid.endsWith('@g.us')) await groupStore.clearChat(groupThreadPrincipal(jid));
 		return { saved: 'deleted' };
 	},
 	addMemory: async (event) => {
@@ -185,7 +251,15 @@ export const actions: Actions = {
 		const data = await event.request.formData();
 		const jid = text(data, 'jid');
 		if (!jid.endsWith('@g.us')) return fail(400, { error: 'Unknown group' });
-		await addChatMemory(groupThreadPrincipal(jid), text(data, 'content'), 'owner');
+		const content = text(data, 'content').replace(/\s+/g, ' ').trim();
+		if (!content) return fail(400, { error: 'Write the memory first.' });
+		const kind = (NOTE_KINDS as readonly string[]).includes(text(data, 'kind')) ? text(data, 'kind') : 'fact';
+		await groupStore.addNote(groupThreadPrincipal(jid), {
+			kind,
+			subject: kind === 'person' ? text(data, 'subject').trim().slice(0, 60) : '',
+			content,
+			source: 'owner',
+		});
 		return { saved: jid };
 	},
 	deleteMemory: async (event) => {
@@ -206,4 +280,61 @@ export const actions: Actions = {
 		await clearChatMemories(groupThreadPrincipal(jid));
 		return { saved: jid };
 	},
+	pinMemory: async (event) => {
+		await ownerOr403(event);
+		const data = await event.request.formData();
+		const { jid, id } = groupItem(data);
+		if (!jid || !id) return fail(400, { error: 'Unknown memory' });
+		await groupStore.updateNote(groupThreadPrincipal(jid), id, { pinned: data.get('pinned') === 'true' });
+		return { saved: jid };
+	},
+	addAgreement: async (event) => {
+		await ownerOr403(event);
+		const data = await event.request.formData();
+		const jid = text(data, 'jid');
+		if (!jid.endsWith('@g.us')) return fail(400, { error: 'Unknown group' });
+		const what = text(data, 'what').replace(/\s+/g, ' ').trim().slice(0, 200);
+		if (!what) return fail(400, { error: 'Say what was agreed.' });
+		await groupStore.addAgreement(groupThreadPrincipal(jid), {
+			what,
+			who: text(data, 'who').split(',').map((w) => w.trim()).filter(Boolean).slice(0, 8),
+			dueAt: londonLocalToDate(text(data, 'due')),
+			place: text(data, 'place').trim().slice(0, 120),
+			open: text(data, 'open').trim().slice(0, 200),
+			source: 'owner',
+		});
+		return { saved: jid };
+	},
+	setAgreementStatus: async (event) => {
+		await ownerOr403(event);
+		const data = await event.request.formData();
+		const { jid, id } = groupItem(data);
+		const status = text(data, 'status');
+		if (!jid || !id || !(AGREEMENT_STATUSES as readonly string[]).includes(status)) return fail(400, { error: 'Unknown agreement' });
+		await groupStore.updateAgreement(groupThreadPrincipal(jid), id, { status });
+		return { saved: jid };
+	},
+	deleteAgreement: async (event) => {
+		await ownerOr403(event);
+		const data = await event.request.formData();
+		const { jid, id } = groupItem(data);
+		if (!jid || !id) return fail(400, { error: 'Unknown agreement' });
+		await groupStore.deleteAgreement(groupThreadPrincipal(jid), id);
+		return { saved: jid };
+	},
+	deleteEpisode: async (event) => {
+		await ownerOr403(event);
+		const data = await event.request.formData();
+		const { jid, id } = groupItem(data);
+		if (!jid || !id) return fail(400, { error: 'Unknown diary entry' });
+		await groupStore.deleteEpisode(groupThreadPrincipal(jid), id);
+		return { saved: jid };
+	},
 };
+
+/** A group and one of its rows, from a form — null parts when malformed. */
+function groupItem(data: FormData): { jid: string | null; id: string | null } {
+	const jid = text(data, 'jid');
+	const id = text(data, 'id');
+	return { jid: jid.endsWith('@g.us') ? jid : null, id: /^[0-9a-f-]{36}$/i.test(id) ? id : null };
+}

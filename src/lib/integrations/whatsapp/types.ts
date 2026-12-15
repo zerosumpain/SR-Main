@@ -21,6 +21,10 @@ export interface WhatsAppInboundMessage {
   /** Group messages: jkai was @mentioned, or this replies to one of its messages. */
   mentionsMe?: boolean;
   repliesToMe?: boolean;
+  /** Group messages: the author's participant JID as WhatsApp sent it (for reactions). */
+  participantJid?: string;
+  /** The text of the message this one replies to, when it quotes one. */
+  quotedText?: string;
   // Media fields (populated when the WhatsApp message is a media message)
   mediaKind?: 'image' | 'audio' | 'video' | 'document';
   mediaMimeType?: string;

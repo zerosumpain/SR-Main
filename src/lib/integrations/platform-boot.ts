@@ -61,8 +61,11 @@ async function bootWhatsApp() {
           sendAttachmentFn: (to, att, caption) => service.sendAttachment(to, att, caption),
           typingFn: (to) => service.sendTyping(to),
           typingDoneFn: (to) => service.sendTypingDone(to),
+          reactFn: (jid, target, emoji) => service.sendReaction(jid, target, emoji),
+          pollFn: (jid, poll) => service.sendPoll(jid, poll),
         },
       );
+      bridge.startGroupScheduler();
       service.onMessage((msg) => bridge.handleMessage(msg));
       // Who may reach the bridge — the owner, contacts and enabled groups from
       // /admin/connections/whatsapp/contacts — decided before media downloads.

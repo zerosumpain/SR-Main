@@ -2835,6 +2835,33 @@ export const whatsappGroup = pgTable('whatsapp_group', {
   replyLength: text('reply_length').notNull().default('normal'),
   /** Read-only: jkai may not write, save or offer to change anything from this group. */
   readOnly: boolean('read_only').notNull().default(false),
+  /** The group engine's own base prompt for this group ('' = the engine default). */
+  basePrompt: text('base_prompt').notNull().default(''),
+  /** 0 (straight) – 3 (unhinged). */
+  humour: integer('humour').notNull().default(2),
+  /** 'clean' | 'cheeky' | 'adult'. */
+  spice: text('spice').notNull().default('cheeky'),
+  /** Who is fair game for a roast, and any lines not to cross. */
+  roast: text('roast').notNull().default(''),
+  /** 'none' | 'some' | 'lots'. */
+  emoji: text('emoji').notNull().default('some'),
+  /** Reply language ('' = whatever the group writes in). */
+  language: text('language').notNull().default(''),
+  /** Engine features switched OFF for this group (search, polls, reactions, games, awards, recaps, translation). */
+  featuresOff: jsonb('features_off').$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+  /** Unprompted messages a week (agreement reminders do not count). 0 = none. */
+  unpromptedPerWeek: integer('unprompted_per_week').notNull().default(2),
+  /** Agreement reminders on or off. */
+  nudges: boolean('nudges').notNull().default(true),
+  /** Quiet hours, Europe/London, whole hours: nothing unprompted from start to end. */
+  quietStart: integer('quiet_start').notNull().default(22),
+  quietEnd: integer('quiet_end').notNull().default(9),
+  /** "jkai quiet": no chime-ins or unprompted messages until then. */
+  mutedUntil: timestamp('muted_until', { withTimezone: true }),
+  /** "jkai stop nudging": the group paused unprompted messages (only ever stricter than the panel). */
+  unpromptedPaused: boolean('unprompted_paused').notNull().default(false),
+  /** The diary has been written up to here (advanced after every attempt, so a failure never loops). */
+  diaryUpTo: timestamp('diary_up_to', { withTimezone: true }),
   /** After jkai speaks, who it keeps talking to: 'off' | 'speaker' | 'anyone'. */
   followOn: text('follow_on').notNull().default('anyone'),
   followOnMinutes: integer('follow_on_minutes').notNull().default(5),
@@ -2861,12 +2888,118 @@ export const whatsappChatMemory = pgTable(
     chat: text('chat').notNull(),
     content: text('content').notNull(),
     source: text('source').notNull().default('auto'),
+    /** 'fact' | 'person' | 'joke' | 'quote' — see the group engine. */
+    kind: text('kind').notNull().default('fact'),
+    /** For a 'person' note: whose it is. */
+    subject: text('subject').notNull().default(''),
+    /** Pinned notes are always in the prompt and never removed automatically. */
+    pinned: boolean('pinned').notNull().default(false),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index('whatsapp_chat_memory_chat_idx').on(t.chat)],
 );
 
 export type WhatsAppChatMemory = typeof whatsappChatMemory.$inferSelect;
+
+/**
+ * The WhatsApp group engine's transcript: every message in an enabled group,
+ * keyed by the chat (`u_wag-<id>`). The engine reads its own chat's rows and
+ * nothing else does but the contacts panel. Not a jkai conversation: groups
+ * never touch jkai_conversations / orchestrator_chats.
+ * `role`: 'member' (someone in the group, John included) or 'jkai'.
+ */
+export const whatsappGroupMessage = pgTable(
+  'whatsapp_group_message',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    chat: text('chat').notNull(),
+    role: text('role').notNull(),
+    /** How the speaker is named to the model ('' for jkai). */
+    speaker: text('speaker').notNull().default(''),
+    /** The sender's number, null for jkai. Never shown to the model. */
+    number: text('number'),
+    content: text('content').notNull(),
+    /** 'text' | 'media' | 'reaction' | 'poll' | 'nudge'. */
+    kind: text('kind').notNull().default('text'),
+    /** WhatsApp's message id and participant, for reactions. */
+    waId: text('wa_id'),
+    waParticipant: text('wa_participant'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('whatsapp_group_message_chat_idx').on(t.chat, t.createdAt)],
+);
+
+export type WhatsAppGroupMessage = typeof whatsappGroupMessage.$inferSelect;
+
+/** A diary entry for one stretch of a group's conversation, written after a lull. */
+export const whatsappGroupEpisode = pgTable(
+  'whatsapp_group_episode',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    chat: text('chat').notNull(),
+    startedAt: timestamp('started_at', { withTimezone: true }).notNull(),
+    endedAt: timestamp('ended_at', { withTimezone: true }).notNull(),
+    summary: text('summary').notNull(),
+    topics: jsonb('topics').$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+    mood: text('mood').notNull().default(''),
+    highlights: jsonb('highlights').$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+    messageCount: integer('message_count').notNull().default(0),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('whatsapp_group_episode_chat_idx').on(t.chat, t.endedAt)],
+);
+
+export type WhatsAppGroupEpisode = typeof whatsappGroupEpisode.$inferSelect;
+
+/**
+ * Something people in a group agreed to — a plan, a promise, a date. jkai may
+ * remind the group of it, in the group only. Never a calendar entry.
+ * `status`: 'open' (details still to settle) | 'settled' | 'done' | 'dropped'.
+ */
+export const whatsappGroupAgreement = pgTable(
+  'whatsapp_group_agreement',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    chat: text('chat').notNull(),
+    what: text('what').notNull(),
+    who: jsonb('who').$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+    dueAt: timestamp('due_at', { withTimezone: true }),
+    place: text('place').notNull().default(''),
+    /** What is still to decide ('' when nothing is). */
+    open: text('open').notNull().default(''),
+    status: text('status').notNull().default('open'),
+    source: text('source').notNull().default('auto'),
+    lastNudgedAt: timestamp('last_nudged_at', { withTimezone: true }),
+    nudges: integer('nudges').notNull().default(0),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('whatsapp_group_agreement_chat_idx').on(t.chat, t.status)],
+);
+
+export type WhatsAppGroupAgreement = typeof whatsappGroupAgreement.$inferSelect;
+
+/**
+ * Every message jkai sent to a group unprompted, for the weekly budget and the
+ * back-off. `kind`: 'agreement' | 'starter' | 'awards' | 'recap'.
+ * `answeredAt`: when a member next spoke (null while unanswered).
+ */
+export const whatsappGroupNudge = pgTable(
+  'whatsapp_group_nudge',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    chat: text('chat').notNull(),
+    kind: text('kind').notNull(),
+    refId: text('ref_id'),
+    content: text('content').notNull(),
+    sentAt: timestamp('sent_at', { withTimezone: true }).notNull().defaultNow(),
+    answeredAt: timestamp('answered_at', { withTimezone: true }),
+  },
+  (t) => [index('whatsapp_group_nudge_chat_idx').on(t.chat, t.sentAt)],
+);
+
+export type WhatsAppGroupNudge = typeof whatsappGroupNudge.$inferSelect;
 
 // ==========================================
 // Channels (site-level messaging channels: WhatsApp, Email, ...)

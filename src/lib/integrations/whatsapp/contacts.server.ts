@@ -25,8 +25,10 @@ import {
 	type ReplyLength,
 	type ContactPolicy,
 	type GroupPolicy,
+	type GroupEngineSettings,
 } from './contact-policy';
 import { normaliseNumber } from './sender';
+import { cleanEngineSettings } from './group/settings';
 
 const CACHE_MS = 10_000;
 /** Seen-at stamps are written at most this often per row. */
@@ -76,6 +78,22 @@ async function load(): Promise<NonNullable<typeof cache>> {
 			followOn: isFollowOn(r.followOn) ? r.followOn : 'anyone',
 			followOnMinutes: r.followOnMinutes,
 			chimeCooldownMinutes: r.chimeCooldownMinutes,
+			engine: {
+				basePrompt: r.basePrompt,
+				humour: r.humour,
+				spice: r.spice as GroupEngineSettings['spice'],
+				roast: r.roast,
+				emoji: r.emoji as GroupEngineSettings['emoji'],
+				language: r.language,
+				featuresOff: Array.isArray(r.featuresOff) ? r.featuresOff : [],
+				unpromptedPerWeek: r.unpromptedPerWeek,
+				nudges: r.nudges,
+				quietStart: r.quietStart,
+				quietEnd: r.quietEnd,
+				mutedUntil: r.mutedUntil,
+				unpromptedPaused: r.unpromptedPaused,
+			},
+			diaryUpTo: r.diaryUpTo,
 		});
 	}
 	cache = { at: Date.now(), contacts, groups };
@@ -186,6 +204,7 @@ export async function saveGroup(input: Omit<GroupPolicy, 'name'> & { name?: stri
 			followOn: (input.followOn ?? 'anyone') as FollowOn,
 			followOnMinutes: clampMinutes(input.followOnMinutes, DEFAULT_FOLLOW_ON_MINUTES, 30),
 			chimeCooldownMinutes: clampMinutes(input.chimeCooldownMinutes, DEFAULT_CHIME_COOLDOWN_MINUTES, 240),
+			...(input.engine ? engineColumns(cleanEngineSettings(input.engine)) : {}),
 			updatedAt: new Date(),
 		})
 		.where(eq(whatsappGroup.jid, input.jid));
@@ -199,4 +218,48 @@ function clampMinutes(v: number | undefined, fallback: number, max: number): num
 export async function deleteGroup(jid: string): Promise<void> {
 	await db.delete(whatsappGroup).where(eq(whatsappGroup.jid, jid));
 	invalidateWhatsAppContacts();
+}
+
+/** The group row's engine columns from clean settings (muting is set by the engine, not the panel). */
+function engineColumns(e: GroupEngineSettings) {
+	return {
+		basePrompt: e.basePrompt,
+		humour: e.humour,
+		spice: e.spice,
+		roast: e.roast,
+		emoji: e.emoji,
+		language: e.language,
+		featuresOff: e.featuresOff,
+		unpromptedPerWeek: e.unpromptedPerWeek,
+		nudges: e.nudges,
+		quietStart: e.quietStart,
+		quietEnd: e.quietEnd,
+		unpromptedPaused: e.unpromptedPaused,
+	};
+}
+
+/** Mute or unmute a group ("jkai quiet"). */
+export async function setGroupMutedUntil(jid: string, until: Date | null): Promise<void> {
+	await db.update(whatsappGroup).set({ mutedUntil: until, updatedAt: new Date() }).where(eq(whatsappGroup.jid, jid));
+	invalidateWhatsAppContacts();
+}
+
+/**
+ * "jkai stop nudging" / "jkai nudge again", said in the group. Only a pause
+ * flag: the group can quieten jkai, never turn on more than John set.
+ */
+export async function setGroupUnprompted(jid: string, on: boolean): Promise<void> {
+	await db.update(whatsappGroup).set({ unpromptedPaused: !on, updatedAt: new Date() }).where(eq(whatsappGroup.jid, jid));
+	invalidateWhatsAppContacts();
+}
+
+/** The group engine wrote (or tried to write) its diary up to here. */
+export async function setGroupDiaryUpTo(jid: string, at: Date): Promise<void> {
+	await db.update(whatsappGroup).set({ diaryUpTo: at }).where(eq(whatsappGroup.jid, jid));
+	invalidateWhatsAppContacts();
+}
+
+/** Every group's policy (cached like getGroup), for the group engine's scheduler. */
+export async function listGroupPolicies(): Promise<GroupPolicy[]> {
+	return [...(await load()).groups.values()];
 }

@@ -323,6 +323,41 @@ export const resolveChatMaintenanceModel = () => resolveById('chat-maintenance')
 /** The per-turn context router in front of every /jkai reply. Ignores the session pin. */
 export const resolveContextRouterModel = () => resolveById('context-router');
 
+/**
+ * The WhatsApp group engine. OpenRouter only, at every step: a pin, then the
+ * router's `general` choice, then the site's alternative OpenRouter model,
+ * then the constant — each skipped if it is a Codex model, because group text
+ * is untrusted and a Codex agent runs as a CLI on the host.
+ */
+export async function resolveWhatsAppGroupModel(): Promise<ModelContext> {
+  const def = SITE_WORKLOADS.find((w) => w.id === 'whatsapp-group')!;
+  const ok = (ctx: ModelContext | null | undefined): ctx is ModelContext => !!ctx && ctx.provider === 'openrouter';
+  const pinned = await getSetting<{ modelId?: string } | null>(def.key).catch(() => null);
+  if (pinned?.modelId) {
+    const ctx = coerceModelContext({ modelId: pinned.modelId });
+    if (ok(ctx)) return ctx;
+  }
+  try {
+    const { isRoutingEnabled, resolveModelForProfile } = await import('$lib/routing/events');
+    if (await isRoutingEnabled()) {
+      const r = await resolveModelForProfile('general');
+      if (r.source !== 'default') {
+        const ctx = coerceModelContext({ modelId: r.modelId });
+        if (ok(ctx)) return ctx;
+      }
+    }
+  } catch (err) {
+    console.warn(`[models] whatsapp-group routing lookup failed (${(err as Error).message}); falling back`);
+  }
+  const { resolveChatAltOpenRouterModel } = await import('./settings');
+  const alt = await resolveChatAltOpenRouterModel().catch(() => null);
+  if (alt) {
+    const ctx = coerceModelContext({ modelId: alt.modelId });
+    if (ok(ctx)) return ctx;
+  }
+  return coerceModelContext({ modelId: def.fallbackModelId! });
+}
+
 /** Intel's read side: preprocessing, briefs, recall and conflation repair. */
 export const resolveIntelAnalysisModel = () => resolveById('intel-analysis');
 

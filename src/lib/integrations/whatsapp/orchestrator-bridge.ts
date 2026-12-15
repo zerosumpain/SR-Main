@@ -19,7 +19,8 @@ import {
 	planTurn,
 	type TurnPlan,
 } from './contact-policy';
-import { getContact, getGroup, noteGroupSeen, noteParticipantSeen } from './contacts.server';
+import { getContact, getGroup, listGroupPolicies, noteGroupSeen, noteParticipantSeen } from './contacts.server';
+import { GroupEngine, type GroupIO } from './group/engine.server';
 import { shouldChimeIn } from './chime-in.server';
 import { listChatMemories, noteChatMemories } from './chat-memory.server';
 import { getSharedPrompt } from './shared-prompt.server';
@@ -34,6 +35,9 @@ type SendFn = (to: string, text: string) => Promise<WhatsAppSendResult>;
 type SendAttachmentFn = (to: string, att: JkaiAttachment, caption?: string) => Promise<WhatsAppSendResult>;
 type TypingFn = (to: string) => Promise<void>;
 
+/** How often the group engine's scheduler looks at each group. */
+const GROUP_TICK_MS = 5 * 60_000;
+
 /**
  * WhatsApp orchestrator bridge — now reads/writes via the unified
  * jkai_conversations + orchestrator_chats tables (source='whatsapp').
@@ -45,15 +49,52 @@ export class OrchestratorBridge {
 	private typingFn: TypingFn | null;
 	private typingDoneFn: TypingFn | null;
 
+	/** Groups run on their own engine — never Core, jkai's tools or its memory (./group). */
+	private groupEngine: GroupEngine;
+	private groupTimer: ReturnType<typeof setInterval> | null = null;
+
 	constructor(sendFn: SendFn, opts?: {
 		sendAttachmentFn?: SendAttachmentFn;
 		typingFn?: TypingFn;
 		typingDoneFn?: TypingFn;
+		reactFn?: GroupIO['react'];
+		pollFn?: GroupIO['poll'];
 	}) {
 		this.sendFn = sendFn;
 		this.sendAttachmentFn = opts?.sendAttachmentFn || null;
 		this.typingFn = opts?.typingFn || null;
 		this.typingDoneFn = opts?.typingDoneFn || null;
+		this.groupEngine = new GroupEngine({
+			send: (jid, text) => this.sendFn(jid, text),
+			react: opts?.reactFn,
+			poll: opts?.pollFn,
+			typing: opts?.typingFn,
+			typingDone: opts?.typingDoneFn,
+		});
+	}
+
+	/**
+	 * The group engine's clock: diary entries after a lull, agreement
+	 * reminders and the occasional conversation starter. Started once, by the
+	 * process that owns the WhatsApp socket.
+	 */
+	startGroupScheduler(): void {
+		if (this.groupTimer) return;
+		// One pass at a time: a slow pass must never overlap the next and send twice.
+		let running = false;
+		const run = () => {
+			if (running) return;
+			running = true;
+			void listGroupPolicies()
+				.then((groups) => this.groupEngine.tick(groups))
+				.catch((err) => console.warn('[wa-group] scheduler pass failed:', err instanceof Error ? err.message : err))
+				.finally(() => {
+					running = false;
+				});
+		};
+		this.groupTimer = setInterval(run, GROUP_TICK_MS);
+		this.groupTimer.unref?.();
+		setTimeout(run, 60_000).unref?.();
 	}
 
 	isResetCommand(text: string): boolean {
@@ -147,24 +188,46 @@ export class OrchestratorBridge {
 
 	private lastChimeIn = new Map<string, number>();
 
+	/**
+	 * A group message, on the group engine. Nothing here reaches Core: the
+	 * message goes into the group's own transcript, and a reply (if one is
+	 * due) is written by the engine with the group's own prompt and memory.
+	 */
 	private async handleGroupMessage(msg: WhatsAppInboundMessage, isOwner: boolean): Promise<void> {
 		const groupJid = msg.groupId!;
 		const [group, contact] = await Promise.all([getGroup(groupJid), isOwner ? Promise.resolve(null) : getContact(msg.from)]);
 		const plan = planTurn({ isOwner, number: msg.from, contact, group, groupJid, pushName: msg.pushName });
 		if (plan.kind !== 'shared' || !group) return;
+		const engine = this.groupEngine;
+		try {
+			await engine.record(group, msg, plan.speaker);
+		} catch (err) {
+			console.error('[wa-group] could not record a message:', err instanceof Error ? err.message : err);
+			return;
+		}
+		// A listen-only group never hears from jkai, commands included.
+		if (group.engagement === 'listen') return;
+		if (await engine.handleCommand(group, msg.text ?? '').catch(() => false)) return;
 
+		const ctx = {
+			speaker: plan.speaker,
+			speakerReadOnly: !isOwner && contact?.readOnly === true,
+			speakerNeverShare: isOwner ? '' : (contact?.neverShare ?? ''),
+			target: msg.messageId ? { id: msg.messageId, participant: msg.participantJid } : null,
+		};
 		const disposition = groupDisposition(group, {
 			text: msg.text ?? '',
 			mentionsMe: !!msg.mentionsMe,
 			repliesToMe: !!msg.repliesToMe,
 		});
 		if (disposition === 'reply') {
-			await this.recordAndReply(msg, plan, groupJid, { store: false });
+			await engine.reply(group, ctx);
 			return;
 		}
-		const convId = await this.recordAndReply(msg, plan, groupJid, { store: true });
-		if (!convId || group.engagement === 'listen') return;
-		const recent = await this.getConversationHistory(convId, 12);
+		// "jkai quiet": only an explicit mention gets through until it lapses.
+		const muted = group.engine?.mutedUntil && group.engine.mutedUntil.getTime() > Date.now();
+		if (muted) return;
+		const recent = await engine.flowRows(group, 12);
 		const transcript = recent.map((r) => ({ role: r.role, content: r.content }));
 		// jkai just spoke: keep the conversation going. The person it answered
 		// carrying on is talking to it — no model gets a veto over that. Someone
@@ -174,20 +237,20 @@ export class OrchestratorBridge {
 			windowMinutes: group.followOnMinutes ?? DEFAULT_FOLLOW_ON_MINUTES,
 		});
 		if (follow === 'reply') {
-			await this.runSharedTurn(convId, plan, groupJid);
+			await engine.reply(group, ctx);
 			return;
 		}
 		if (follow === 'check') {
-			if (await shouldChimeIn(transcript, { followOn: true })) await this.runSharedTurn(convId, plan, groupJid);
+			if (await shouldChimeIn(transcript, { followOn: true, groupModel: true })) await engine.reply(group, ctx);
 			return;
 		}
 		if (disposition !== 'consider') return;
 		const last = this.lastChimeIn.get(groupJid) ?? 0;
 		const cooldownMs = (group.chimeCooldownMinutes ?? DEFAULT_CHIME_COOLDOWN_MINUTES) * 60_000;
 		if (Date.now() - last < cooldownMs) return;
-		if (!(await shouldChimeIn(transcript))) return;
+		if (!(await shouldChimeIn(transcript, { groupModel: true }))) return;
 		this.lastChimeIn.set(groupJid, Date.now());
-		await this.runSharedTurn(convId, plan, groupJid);
+		await engine.reply(group, ctx);
 	}
 
 	/**

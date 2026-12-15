@@ -356,6 +356,8 @@ export class WhatsAppService {
 						pushName,
 						mentionsMe: mentioned.some((j) => this.isMe(j)),
 						repliesToMe: this.isMe(ctx?.participant),
+						participantJid: typeof msg.key.participant === 'string' ? msg.key.participant : undefined,
+						quotedText: quotedTextOf(ctx?.quotedMessage),
 						mediaKind,
 						mediaMimeType,
 						mediaFilename,
@@ -541,6 +543,32 @@ export class WhatsAppService {
 		}
 	}
 
+	/** React to a message in a chat with one emoji ('' removes jkai's reaction). */
+	async sendReaction(chatJid: string, target: { id: string; participant?: string }, emoji: string): Promise<WhatsAppSendResult> {
+		if (!this.sock || this.status !== 'connected') return { sent: false, error: 'WhatsApp not connected' };
+		try {
+			const result = await this.sock.sendMessage(chatJid, {
+				react: { text: emoji, key: { remoteJid: chatJid, id: target.id, participant: target.participant, fromMe: false } },
+			});
+			return { sent: true, messageId: result?.key?.id || undefined };
+		} catch (err: unknown) {
+			return { sent: false, error: err instanceof Error ? err.message : 'Unknown error' };
+		}
+	}
+
+	/** A native WhatsApp poll. Results show in WhatsApp; jkai does not read the votes. */
+	async sendPoll(chatJid: string, poll: { question: string; options: string[]; multi?: boolean }): Promise<WhatsAppSendResult> {
+		if (!this.sock || this.status !== 'connected') return { sent: false, error: 'WhatsApp not connected' };
+		try {
+			const result = await this.sock.sendMessage(chatJid, {
+				poll: { name: poll.question, values: poll.options, selectableCount: poll.multi ? poll.options.length : 1 },
+			});
+			return { sent: true, messageId: result?.key?.id || undefined };
+		} catch (err: unknown) {
+			return { sent: false, error: err instanceof Error ? err.message : 'Unknown error' };
+		}
+	}
+
 	async sendImage(to: string, att: JkaiAttachment, caption?: string): Promise<WhatsAppSendResult> {
 		if (!this.sock || this.status !== 'connected') return { sent: false, error: 'WhatsApp not connected' };
 		try {
@@ -645,4 +673,11 @@ export function getWhatsAppService(): WhatsAppService {
 		_instance = new WhatsAppService();
 	}
 	return _instance;
+}
+
+/** The text of a quoted message, if it had any (trimmed for the transcript). */
+function quotedTextOf(q: any): string | undefined {
+	if (!q || typeof q !== 'object') return undefined;
+	const t = q.conversation || q.extendedTextMessage?.text || q.imageMessage?.caption || q.videoMessage?.caption || q.pollCreationMessage?.name || q.pollCreationMessageV3?.name;
+	return typeof t === 'string' && t.trim() ? t.trim().slice(0, 300) : undefined;
 }
