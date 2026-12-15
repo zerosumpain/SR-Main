@@ -2797,6 +2797,8 @@ export const whatsappContact = pgTable('whatsapp_contact', {
   instructions: text('instructions').notNull().default(''),
   /** 'brief' | 'normal' | 'detailed'. */
   replyLength: text('reply_length').notNull().default('normal'),
+  /** Read-only: jkai may not write, save or offer to change anything from their DMs. */
+  readOnly: boolean('read_only').notNull().default(false),
   /** The name they gave WhatsApp, as last seen — a hint, never trusted as an alias. */
   pushName: text('push_name'),
   lastSeenAt: timestamp('last_seen_at', { withTimezone: true }),
@@ -2831,6 +2833,8 @@ export const whatsappGroup = pgTable('whatsapp_group', {
   instructions: text('instructions').notNull().default(''),
   /** 'brief' | 'normal' | 'detailed'. */
   replyLength: text('reply_length').notNull().default('normal'),
+  /** Read-only: jkai may not write, save or offer to change anything from this group. */
+  readOnly: boolean('read_only').notNull().default(false),
   /** After jkai speaks, who it keeps talking to: 'off' | 'speaker' | 'anyone'. */
   followOn: text('follow_on').notNull().default('anyone'),
   followOnMinutes: integer('follow_on_minutes').notNull().default(5),
