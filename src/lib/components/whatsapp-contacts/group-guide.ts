@@ -1,0 +1,236 @@
+/**
+ * The guidance on the WhatsApp contacts page: what a group's settings add up to
+ * in plain words, what is left to set up, and a few starting styles. Pure, so
+ * the page and its tests share it.
+ */
+
+export type Engagement = 'addressed' | 'chime_in' | 'listen';
+export type FollowOn = 'anyone' | 'speaker' | 'off';
+export type ReplyLength = 'brief' | 'normal' | 'detailed';
+export type Spice = 'clean' | 'cheeky' | 'adult';
+export type Emoji = 'none' | 'some' | 'lots';
+
+/** Every field of the group form, as the editor holds it. */
+export interface GroupDraft {
+	enabled: boolean;
+	engagement: Engagement;
+	triggers: string;
+	followOn: FollowOn;
+	followOnMinutes: number;
+	chimeCooldownMinutes: number;
+	replyLength: ReplyLength;
+	humour: number;
+	spice: Spice;
+	emoji: Emoji;
+	language: string;
+	persona: string;
+	roast: string;
+	instructions: string;
+	basePrompt: string;
+	featuresOn: Record<string, boolean>;
+	unpromptedPerWeek: number;
+	quietStart: number;
+	quietEnd: number;
+	nudges: boolean;
+	neverShare: string;
+	memory: boolean;
+	readOnly: boolean;
+	unpromptedPaused: boolean;
+}
+
+export const HUMOUR = [
+	{ value: '0', label: 'Straight', help: 'No jokes. Answers and nothing else.', sample: 'The Crown opens at 12. Food until 9.' },
+	{ value: '1', label: 'Light', help: 'The odd wry line when it fits.', sample: 'The Crown opens at 12 — plenty of time to be late.' },
+	{ value: '2', label: 'Plenty', help: 'Joins in the banter and calls back old jokes.', sample: 'The Crown opens at 12. Sam, that gives you three hours to pick a shirt.' },
+	{ value: '3', label: 'Unhinged', help: 'Chaotic, playful, always going for the laugh.', sample: 'The Crown opens at 12. I have alerted the staff. They are bracing.' },
+] as const;
+
+export const SPICE = [
+	{ value: 'clean', label: 'Clean', help: 'Nothing you would mind a parent reading.' },
+	{ value: 'cheeky', label: 'Cheeky', help: 'Innuendo and mild swearing, nothing crude.' },
+	{ value: 'adult', label: 'Adult', help: 'Anything goes between consenting adults.' },
+] as const;
+
+export const EMOJI = [
+	{ value: 'none', label: 'None', help: 'Plain text only.' },
+	{ value: 'some', label: 'Some', help: 'One now and then, where it adds something.' },
+	{ value: 'lots', label: 'Lots', help: 'Freely, like the rest of the group.' },
+] as const;
+
+export const LENGTH = [
+	{ value: 'brief', label: 'Brief', help: 'A line or two, like a person texting.' },
+	{ value: 'normal', label: 'Normal', help: 'A short paragraph when it needs one.' },
+	{ value: 'detailed', label: 'Detailed', help: 'Full answers, lists when useful.' },
+] as const;
+
+export const ENGAGEMENT = [
+	{ value: 'addressed', label: 'When asked', help: 'Replies when someone says a trigger word, @mentions it or replies to it.' },
+	{ value: 'chime_in', label: 'Joins in', help: 'Also speaks up unasked when a quick check says it would clearly help or land a joke.' },
+	{ value: 'listen', label: 'Listens', help: 'Never speaks. It still keeps notes, agreements and a diary if memory is on.' },
+] as const;
+
+export const FOLLOW_ON = [
+	{ value: 'anyone', label: 'Anyone', help: 'Keeps talking with whoever carries the thread, checking it is still wanted.' },
+	{ value: 'speaker', label: 'Just them', help: 'Keeps talking only with the person it answered.' },
+	{ value: 'off', label: 'Nobody', help: 'Must be addressed every time.' },
+] as const;
+
+/** Examples the owner can drop into a text box, per field. */
+export const EXAMPLES: Record<'persona' | 'roast' | 'instructions' | 'neverShare', string[]> = {
+	persona: [
+		'Dry, quick and a bit cheeky. Joins in the jokes but knows when to be useful.',
+		'Warm and encouraging, like the friend who remembers everyone’s birthday.',
+		'A sardonic pub quizmaster who keeps score of everything.',
+	],
+	roast: [
+		'Everyone is fair game, but keep it affectionate. Nothing about family or health.',
+		'Gentle teasing only, and only of people who joke back.',
+		'No roasting at all.',
+	],
+	instructions: [
+		'This is a friends’ chat. Help plan nights out, settle arguments with facts, and keep track of who said they would come.',
+		'This is a family group. Keep plans clear: who, when and where. Be patient with questions.',
+		'This is a club. Help organise sessions, chase replies kindly and never lecture anyone.',
+	],
+	neverShare: ['Anything about work.', 'Where anyone lives or is right now.', 'Money and salaries.'],
+};
+
+/** A starting style: settings it sets, and words it fills only where the owner has left a box empty. */
+export interface Preset {
+	id: string;
+	label: string;
+	blurb: string;
+	set: Partial<GroupDraft>;
+	fill: Partial<Pick<GroupDraft, 'persona' | 'roast' | 'instructions'>>;
+	featuresOff: string[];
+}
+
+export const PRESETS: Preset[] = [
+	{
+		id: 'banter',
+		label: 'Mates and banter',
+		blurb: 'Joins in, funny, cheeky, keeps the running jokes going.',
+		set: { engagement: 'chime_in', followOn: 'anyone', humour: 2, spice: 'cheeky', emoji: 'some', replyLength: 'brief', unpromptedPerWeek: 2, nudges: true, memory: true },
+		fill: { persona: EXAMPLES.persona[0], roast: EXAMPLES.roast[0], instructions: EXAMPLES.instructions[0] },
+		featuresOff: [],
+	},
+	{
+		id: 'organiser',
+		label: 'Family organiser',
+		blurb: 'Answers when asked, clear and kind, keeps plans on track.',
+		set: { engagement: 'addressed', followOn: 'speaker', humour: 1, spice: 'clean', emoji: 'some', replyLength: 'normal', unpromptedPerWeek: 1, nudges: true, memory: true },
+		fill: { persona: EXAMPLES.persona[1], roast: EXAMPLES.roast[2], instructions: EXAMPLES.instructions[1] },
+		featuresOff: ['awards', 'games'],
+	},
+	{
+		id: 'club',
+		label: 'Club or team',
+		blurb: 'Polls, reminders and a weekly recap; light on jokes.',
+		set: { engagement: 'addressed', followOn: 'anyone', humour: 1, spice: 'clean', emoji: 'some', replyLength: 'brief', unpromptedPerWeek: 2, nudges: true, memory: true },
+		fill: { persona: EXAMPLES.persona[1], roast: EXAMPLES.roast[1], instructions: EXAMPLES.instructions[2] },
+		featuresOff: ['awards'],
+	},
+	{
+		id: 'quiet',
+		label: 'Quiet helper',
+		blurb: 'Only when asked, brief, nothing unprompted.',
+		set: { engagement: 'addressed', followOn: 'off', humour: 0, spice: 'clean', emoji: 'none', replyLength: 'brief', unpromptedPerWeek: 0, nudges: false },
+		fill: {},
+		featuresOff: ['awards', 'recaps', 'starters', 'games'],
+	},
+];
+
+/** Apply a style: settings always, words only into empty boxes. */
+export function applyPreset(d: GroupDraft, p: Preset, featureIds: readonly string[]): GroupDraft {
+	const next: GroupDraft = { ...d, ...p.set, featuresOn: Object.fromEntries(featureIds.map((id) => [id, !p.featuresOff.includes(id)])) };
+	for (const [k, v] of Object.entries(p.fill) as [keyof Preset['fill'], string][]) {
+		if (!next[k].trim()) next[k] = v;
+	}
+	return next;
+}
+
+export interface Step {
+	id: string;
+	label: string;
+	done: boolean;
+	help: string;
+	/** The editor tab that fixes it. */
+	tab: 'overview' | 'voice' | 'behaviour' | 'memory';
+	optional?: boolean;
+}
+
+/** What is left to make a group good to have jkai in. */
+export function setupSteps(d: GroupDraft, counts: { notes: number; messages: number }): Step[] {
+	const speaks = d.engagement !== 'listen';
+	const remembers = d.memory && !d.readOnly;
+	return [
+		{ id: 'on', label: 'Switch it on', done: d.enabled, help: 'Nothing happens in this group until it is on.', tab: 'overview' },
+		{ id: 'voice', label: 'Give it a personality', done: !!(d.persona.trim() || d.basePrompt.trim()), help: 'One or two lines on how it should come across. Pick a style above to start.', tab: 'voice' },
+		{ id: 'purpose', label: 'Tell it what the group is for', done: !!d.instructions.trim(), help: 'Who is in it and what they use it for, so it helps with the right things.', tab: 'voice' },
+		{ id: 'roast', label: 'Set roast rules', done: !speaks || d.humour < 2 || !!d.roast.trim(), help: 'With humour turned up, say who can be teased and what is off limits.', tab: 'voice' },
+		{ id: 'memory', label: 'Let it remember', done: remembers, help: 'Notes, running jokes, plans and a diary make it feel part of the group.', tab: 'behaviour', optional: true },
+		{ id: 'teach', label: 'Teach it something', done: !remembers || counts.notes > 0, help: 'Add a note or two: nicknames, running jokes, who is who.', tab: 'memory', optional: true },
+		{ id: 'unprompted', label: 'Allow the odd nudge', done: d.readOnly || !speaks || d.unpromptedPerWeek > 0 || d.nudges, help: 'Reminders of plans and the occasional conversation starter keep a group alive.', tab: 'behaviour', optional: true },
+	];
+}
+
+export function hour(h: number): string {
+	return `${String(h).padStart(2, '0')}:00`;
+}
+
+/** The group's settings, said the way a person would. */
+export function describe(d: GroupDraft, featureLabels: Record<string, string>): string[] {
+	if (!d.enabled) return ['Switched off. jkai reads nothing and says nothing here.'];
+	const triggers = d.triggers.split(',').map((t) => t.trim()).filter(Boolean);
+	const name = triggers.length ? triggers.map((t) => `“${t}”`).join(' or ') : 'its name';
+	const lines: string[] = [];
+	if (d.engagement === 'listen') lines.push('Listens only and never speaks.');
+	else {
+		lines.push(
+			d.engagement === 'chime_in'
+				? `Replies when someone says ${name}, mentions or replies to it, and joins in unasked when it clearly helps (at most once every ${d.chimeCooldownMinutes} min).`
+				: `Replies when someone says ${name}, mentions or replies to it.`,
+		);
+		if (d.followOn !== 'off' && d.followOnMinutes > 0)
+			lines.push(`Keeps the conversation going with ${d.followOn === 'anyone' ? 'whoever carries it' : 'the person it answered'} for ${d.followOnMinutes} min.`);
+		const humour = HUMOUR[Math.max(0, Math.min(3, d.humour))].label.toLowerCase();
+		lines.push(`Sounds ${humour === 'straight' ? 'straight' : `${humour} on humour`}, ${d.spice}, with ${d.emoji === 'none' ? 'no' : d.emoji} emoji; ${d.replyLength} replies${d.language.trim() ? ` in ${d.language.trim()}` : ''}.`);
+		const on = Object.entries(d.featuresOn).filter(([, v]) => v).map(([k]) => featureLabels[k] ?? k);
+		if (on.length) lines.push(`Can use: ${on.join(', ')}.`);
+	}
+	if (d.readOnly) lines.push('Read-only: keeps no notes, plans or diary and sends nothing unprompted.');
+	else {
+		if (d.memory) lines.push('Remembers people, jokes and plans, and writes a diary after each lull. All of it stays in this group.');
+		else lines.push('Remembers only the recent chat.');
+		const unprompted: string[] = [];
+		if (d.unpromptedPaused) unprompted.push('Unprompted messages are paused by the group.');
+		else if (d.engagement !== 'listen') {
+			if (d.nudges && d.memory) unprompted.push('reminds the group of plans it made');
+			if (d.unpromptedPerWeek > 0) unprompted.push(`starts up to ${d.unpromptedPerWeek} conversation${d.unpromptedPerWeek === 1 ? '' : 's'} a week`);
+			if (unprompted.length) lines.push(`On its own, it ${unprompted.join(' and ')}, never between ${hour(d.quietStart)} and ${hour(d.quietEnd)}.`);
+			else lines.push('Never speaks first.');
+		} else lines.push(...unprompted);
+	}
+	if (d.neverShare.trim()) lines.push('Has topics it must never mention here.');
+	return lines;
+}
+
+export type GroupStatus = { label: string; tone: 'off' | 'quiet' | 'on' | 'warn' };
+
+export function groupStatus(g: { enabled: boolean; engagement: string; readOnly: boolean; mutedUntil: string | null; unpromptedPaused: boolean }, now = new Date()): GroupStatus {
+	if (!g.enabled) return { label: 'Off', tone: 'off' };
+	if (g.mutedUntil && new Date(g.mutedUntil) > now) return { label: 'Muted', tone: 'warn' };
+	if (g.engagement === 'listen') return { label: 'Listening', tone: 'quiet' };
+	return { label: g.engagement === 'chime_in' ? 'Joins in' : 'When asked', tone: 'on' };
+}
+
+/** Things people in the group can say to jkai. */
+export function groupCommands(triggers: string): { say: string; does: string }[] {
+	const name = triggers.split(',').map((t) => t.trim()).find(Boolean) ?? 'jkai';
+	return [
+		{ say: `${name} quiet`, does: 'Mutes it for a day. It still answers if mentioned directly.' },
+		{ say: `${name} come back`, does: 'Ends the mute early.' },
+		{ say: `${name} stop nudging`, does: 'Pauses all unprompted messages until you resume them here.' },
+		{ say: `${name} nudge again`, does: 'Resumes them, within the limits set here.' },
+	];
+}
