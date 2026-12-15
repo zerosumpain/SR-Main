@@ -53,6 +53,7 @@ async function load(): Promise<NonNullable<typeof cache>> {
 			persona: r.persona,
 			instructions: r.instructions,
 			replyLength: isReplyLength(r.replyLength) ? r.replyLength : 'normal',
+			readOnly: r.readOnly,
 		});
 	}
 	const groups = new Map<string, GroupPolicy>();
@@ -71,6 +72,7 @@ async function load(): Promise<NonNullable<typeof cache>> {
 			memory: r.memory,
 			instructions: r.instructions,
 			replyLength: isReplyLength(r.replyLength) ? r.replyLength : 'normal',
+			readOnly: r.readOnly,
 			followOn: isFollowOn(r.followOn) ? r.followOn : 'anyone',
 			followOnMinutes: r.followOnMinutes,
 			chimeCooldownMinutes: r.chimeCooldownMinutes,
@@ -153,6 +155,7 @@ export async function saveContact(input: ContactPolicy & { isNew?: boolean }): P
 		persona: (input.persona ?? '').trim().slice(0, 2000),
 		instructions: (input.instructions ?? '').trim().slice(0, 4000),
 		replyLength: (input.replyLength ?? 'normal') as ReplyLength,
+		readOnly: input.readOnly === true,
 		updatedAt: new Date(),
 	};
 	await db.insert(whatsappContact).values({ number, ...values }).onConflictDoUpdate({ target: whatsappContact.number, set: values });
@@ -179,6 +182,7 @@ export async function saveGroup(input: Omit<GroupPolicy, 'name'> & { name?: stri
 			memory: input.memory ?? true,
 			instructions: (input.instructions ?? '').trim().slice(0, 4000),
 			replyLength: (input.replyLength ?? 'normal') as ReplyLength,
+			readOnly: input.readOnly === true,
 			followOn: (input.followOn ?? 'anyone') as FollowOn,
 			followOnMinutes: clampMinutes(input.followOnMinutes, DEFAULT_FOLLOW_ON_MINUTES, 30),
 			chimeCooldownMinutes: clampMinutes(input.chimeCooldownMinutes, DEFAULT_CHIME_COOLDOWN_MINUTES, 240),

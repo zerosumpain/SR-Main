@@ -37,6 +37,8 @@ export interface Capability {
 	/** On by default at these levels (overrides flip it). */
 	defaultOn: readonly Level[];
 	tools: readonly string[];
+	/** Its tools save something (even only into the chat): off in a read-only chat. */
+	writes?: boolean;
 }
 
 /**
@@ -68,6 +70,7 @@ export const CAPABILITIES: readonly Capability[] = [
 		minLevel: 'trusted',
 		defaultOn: ['trusted'],
 		tools: ['write_document', 'generate_image', 'generate_audio_tts'],
+		writes: true,
 	},
 	{
 		id: 'calendar',
@@ -154,6 +157,8 @@ export interface ContactPolicy {
 	/** John's own instructions for their DMs — a per-chat system prompt. */
 	instructions?: string;
 	replyLength?: ReplyLength;
+	/** Read-only: nothing written or saved from their DMs, and nothing offered. */
+	readOnly?: boolean;
 }
 
 export interface GroupPolicy {
@@ -172,6 +177,8 @@ export interface GroupPolicy {
 	/** John's own instructions for this group — a per-chat system prompt. */
 	instructions?: string;
 	replyLength?: ReplyLength;
+	/** Read-only: nothing written or saved from this group, and nothing offered. */
+	readOnly?: boolean;
 	/** Who jkai keeps talking to after it speaks, and for how long. */
 	followOn?: FollowOn;
 	followOnMinutes?: number;
@@ -211,6 +218,8 @@ export type TurnPlan =
 			 * another group's, a contact's or the owner's.
 			 */
 			memoryChat: string | null;
+			/** Nothing may be written or saved for this turn (and none is offered). */
+			readOnly: boolean;
 	  };
 
 function oneLine(s: string, max: number): string {
@@ -232,9 +241,21 @@ const LENGTH_LINE: Record<ReplyLength, string> = {
 	detailed: 'Give full, thorough answers when the question warrants it.',
 };
 
+/**
+ * Said first in a read-only chat. The tools already cannot write anywhere; this
+ * stops jkai OFFERING to ("shall I pop that in the calendar?").
+ */
+export const READ_ONLY_LINE =
+	"This chat is READ-ONLY. You cannot add, change, book, save, remind or schedule anything — not John's calendar, reminders, tasks, notes, memory, home or any other service — and you must never offer or suggest doing so, even when it seems the natural next step. If someone asks, say you can't do that from this chat and John will have to do it himself.";
+
 /** John's instructions plus the reply-length line, as one block for Core. */
-export function composeInstructions(instructions: string | undefined, length: ReplyLength | undefined): string {
-	return [LENGTH_LINE[length ?? 'normal'], (instructions ?? '').trim()].filter(Boolean).join('\n\n');
+export function composeInstructions(instructions: string | undefined, length: ReplyLength | undefined, readOnly = false): string {
+	return [readOnly ? READ_ONLY_LINE : '', LENGTH_LINE[length ?? 'normal'], (instructions ?? '').trim()].filter(Boolean).join('\n\n');
+}
+
+/** A read-only chat loses every capability whose tools save anything. */
+function dropWriters(caps: string[], readOnly: boolean): string[] {
+	return readOnly ? caps.filter((id) => !CAP_BY_ID.get(id)?.writes) : caps;
 }
 
 function joinNeverShare(...parts: string[]): string {
@@ -263,7 +284,8 @@ export function planTurn(input: {
 			return { kind: 'ignore', reason: contact ? `contact is ${contact.tier}` : 'unknown number' };
 		}
 		const level: Level = contact.tier;
-		const caps = [...effectiveCapabilities(level, contact.capabilities)].sort();
+		const readOnly = contact.readOnly === true;
+		const caps = dropWriters([...effectiveCapabilities(level, contact.capabilities)].sort(), readOnly);
 		return {
 			kind: 'shared',
 			level,
@@ -275,8 +297,9 @@ export function planTurn(input: {
 			speaker,
 			neverShare: contact.neverShare.trim(),
 			persona: (contact.persona ?? '').trim(),
-			instructions: composeInstructions(contact.instructions, contact.replyLength),
+			instructions: composeInstructions(contact.instructions, contact.replyLength, readOnly),
 			memoryChat: null,
+			readOnly,
 		};
 	}
 
@@ -292,10 +315,15 @@ export function planTurn(input: {
 		: effectiveCapabilities(askerLevel, contact && contact.tier !== 'unlisted' ? contact.capabilities : null);
 	const level = minLevel(group.ceiling, askerLevel);
 	const groupCaps = effectiveCapabilities(group.ceiling, group.capabilities);
-	const caps = [...groupCaps]
-		.filter((id) => askerCaps.has(id))
-		.filter((id) => levelRank(CAP_BY_ID.get(id)!.minLevel) <= levelRank(level))
-		.sort();
+	// Read-only if the group is, or if the asker is a contact John made read-only.
+	const readOnly = group.readOnly === true || (!isOwner && contact?.readOnly === true);
+	const caps = dropWriters(
+		[...groupCaps]
+			.filter((id) => askerCaps.has(id))
+			.filter((id) => levelRank(CAP_BY_ID.get(id)!.minLevel) <= levelRank(level))
+			.sort(),
+		readOnly,
+	);
 	const name = oneLine(group.name, 80);
 	return {
 		kind: 'shared',
@@ -309,8 +337,10 @@ export function planTurn(input: {
 		neverShare: joinNeverShare(group.neverShare, isOwner ? '' : (contact?.neverShare ?? '')),
 		// The group's manner, not the asker's: everyone reads the reply.
 		persona: (group.persona ?? '').trim(),
-		instructions: composeInstructions(group.instructions, group.replyLength),
-		memoryChat: group.memory ? groupThreadPrincipal(group.jid) : null,
+		instructions: composeInstructions(group.instructions, group.replyLength, readOnly),
+		// A read-only turn neither reads nor adds memories: nothing is kept.
+		memoryChat: group.memory && !readOnly ? groupThreadPrincipal(group.jid) : null,
+		readOnly,
 	};
 }
 

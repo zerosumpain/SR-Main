@@ -63,6 +63,7 @@ export const load: PageServerLoad = async (event) => {
 				persona: c.persona,
 				instructions: c.instructions,
 				replyLength: isReplyLength(c.replyLength) ? c.replyLength : 'normal',
+				readOnly: c.readOnly,
 				lastSeenAt: c.lastSeenAt?.toISOString() ?? null,
 				lastSeenGroup: groups.find((g) => g.jid === c.lastSeenGroup)?.name || null,
 				level,
@@ -83,6 +84,7 @@ export const load: PageServerLoad = async (event) => {
 				memory: g.memory,
 				instructions: g.instructions,
 				replyLength: isReplyLength(g.replyLength) ? g.replyLength : 'normal',
+				readOnly: g.readOnly,
 				followOn: isFollowOn(g.followOn) ? g.followOn : 'anyone',
 				followOnMinutes: g.followOnMinutes,
 				chimeCooldownMinutes: g.chimeCooldownMinutes,
@@ -128,6 +130,7 @@ export const actions: Actions = {
 			persona: text(data, 'persona'),
 			instructions: text(data, 'instructions'),
 			replyLength: isReplyLength(text(data, 'replyLength')) ? (text(data, 'replyLength') as 'brief' | 'normal' | 'detailed') : 'normal',
+			readOnly: data.get('readOnly') === 'on',
 		});
 		return { saved: number };
 	},
@@ -161,6 +164,7 @@ export const actions: Actions = {
 			memory: data.get('memory') === 'on',
 			instructions: text(data, 'instructions'),
 			replyLength: isReplyLength(replyLength) ? replyLength : 'normal',
+			readOnly: data.get('readOnly') === 'on',
 			followOn: isFollowOn(followOn) ? followOn : 'anyone',
 			followOnMinutes: Number(text(data, 'followOnMinutes')),
 			chimeCooldownMinutes: Number(text(data, 'chimeCooldownMinutes')),

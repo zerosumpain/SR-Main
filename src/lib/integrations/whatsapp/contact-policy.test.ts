@@ -10,6 +10,7 @@ import {
 	rowSpeaker,
 	mentionsTrigger,
 	planTurn,
+	READ_ONLY_LINE,
 	type ContactPolicy,
 	type GroupPolicy,
 } from './contact-policy';
@@ -150,6 +151,46 @@ describe('personality and group-bound memory in the plan', () => {
 		expect(g).toMatchObject({ kind: 'shared', memoryChat: null });
 		const dm = planTurn({ isOwner: false, number: '2', contact: contact({ persona: 'warm' }), group: null });
 		expect(dm).toMatchObject({ kind: 'shared', persona: 'warm', memoryChat: null });
+	});
+});
+
+describe('read-only chats', () => {
+	const shared = (p: ReturnType<typeof planTurn>) => {
+		if (p.kind !== 'shared') throw new Error(`expected shared, got ${p.kind}`);
+		return p;
+	};
+
+	it('a read-only DM loses every tool that saves anything, and is told never to offer', () => {
+		const p = shared(planTurn({ isOwner: false, number: '447700900123', contact: contact({ tier: 'trusted', readOnly: true }), group: null }));
+		expect(p.readOnly).toBe(true);
+		expect(p.capabilities).not.toContain('media');
+		expect(p.allow).not.toContain('write_document');
+		expect(p.allow).not.toContain('generate_image');
+		expect(p.allow).toContain('apple_calendar_list'); // reading is still fine
+		expect(p.instructions.startsWith(READ_ONLY_LINE)).toBe(true);
+	});
+
+	it('a read-only group keeps no memories, whoever asks — John included', () => {
+		const g = group({ ceiling: 'trusted', memory: true, readOnly: true });
+		const john = shared(planTurn({ isOwner: true, number: '1', contact: null, group: g, groupJid: g.jid }));
+		expect(john.readOnly).toBe(true);
+		expect(john.memoryChat).toBeNull();
+		expect(john.allow).not.toContain('generate_audio_tts');
+		expect(john.instructions).toContain('READ-ONLY');
+	});
+
+	it('a read-only contact makes their own turns in a normal group read-only', () => {
+		const g = group({ ceiling: 'trusted', memory: true });
+		const p = shared(planTurn({ isOwner: false, number: '2', contact: contact({ tier: 'trusted', readOnly: true }), group: g, groupJid: g.jid }));
+		expect(p.readOnly).toBe(true);
+		expect(p.memoryChat).toBeNull();
+	});
+
+	it('chats are not read-only unless John says so', () => {
+		const p = shared(planTurn({ isOwner: false, number: '447700900123', contact: contact({ tier: 'trusted' }), group: null }));
+		expect(p.readOnly).toBe(false);
+		expect(p.instructions).not.toContain('READ-ONLY');
+		expect(p.allow).toContain('write_document');
 	});
 });
 

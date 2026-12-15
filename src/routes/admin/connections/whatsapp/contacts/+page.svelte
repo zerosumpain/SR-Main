@@ -39,6 +39,9 @@
     return new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   }
 
+  const READ_ONLY_HELP =
+    'jkai can still look things up, but writes nothing anywhere — no calendar entries, reminders, memories or files — and won\'t offer to.';
+
   const keep = () => async ({ update }: { update: (o?: { reset?: boolean }) => Promise<void> }) => {
     await update({ reset: false });
   };
@@ -85,6 +88,8 @@
     </div>
     <p class="help">{TIER_HELP[c.tier]} Changing the tier resets the ticks to that tier's defaults.</p>
     {#if c.level}{@render capBoxes(c.on, c.level)}{/if}
+    <label class="cap toggle"><input type="checkbox" name="readOnly" checked={c.readOnly} /> Read-only: never add, change or save anything from their chats</label>
+    <p class="help">{READ_ONLY_HELP}</p>
     <label class="field wide">
       <span class="sr-label-tight">Never share with them</span>
       <textarea class="nm-text-input" name="neverShare" rows="2" maxlength="2000" placeholder="e.g. Anything about work, or where I am.">{c.neverShare}</textarea>
@@ -237,6 +242,8 @@
             <textarea class="nm-text-input" name="neverShare" rows="2" maxlength="2000" placeholder="e.g. Nothing about the kids' schools.">{g.neverShare}</textarea>
           </label>
           <label class="cap toggle"><input type="checkbox" name="memory" checked={g.memory} /> Remember things in this group</label>
+          <label class="cap toggle"><input type="checkbox" name="readOnly" checked={g.readOnly} /> Read-only: never add, change or save anything from this group</label>
+          <p class="help">{READ_ONLY_HELP}</p>
         </div>
         <div class="actions">
           <button class="nm-save-btn" type="submit">Save</button>
