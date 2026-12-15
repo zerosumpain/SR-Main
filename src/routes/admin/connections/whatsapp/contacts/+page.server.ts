@@ -17,6 +17,7 @@ import {
 	listContactsAndGroups,
 	saveContact,
 	saveGroup,
+	setGroupMutedUntil,
 } from '$lib/integrations/whatsapp/contacts.server';
 import { normaliseNumber } from '$lib/integrations/whatsapp/sender';
 import { groupThreadPrincipal } from '$lib/integrations/whatsapp/contact-policy';
@@ -191,6 +192,15 @@ export const actions: Actions = {
 		const data = await event.request.formData();
 		await deleteContact(text(data, 'number'));
 		return { saved: 'deleted' };
+	},
+	/** End a group's "jkai quiet" early. */
+	unmuteGroup: async (event) => {
+		await ownerOr403(event);
+		const data = await event.request.formData();
+		const jid = text(data, 'jid');
+		if (!jid.endsWith('@g.us')) return fail(400, { error: 'Unknown group' });
+		await setGroupMutedUntil(jid, null);
+		return { saved: jid };
 	},
 	saveGroup: async (event) => {
 		await ownerOr403(event);
