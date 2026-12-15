@@ -169,6 +169,14 @@ export const DEFAULT_DAYDREAM_REVIEW_MODEL_ID = 'codex/gpt-5.6-luna';
  */
 export const DEFAULT_NOTE_REVIEW_MODEL_ID = 'codex/gpt-5.6-luna';
 
+/**
+ * The WhatsApp group engine's LAST resort — below a pin, the router's
+ * `general` assignment and the site's alternative OpenRouter model. Must be an
+ * OpenRouter id: group text is written by people outside the household and is
+ * never handed to a Codex agent.
+ */
+export const DEFAULT_WHATSAPP_GROUP_MODEL_ID = '~deepseek/deepseek-v4-flash-latest';
+
 // Bare GLM ids from the direct-z.ai era → OpenRouter slugs. Persisted state
 // (jkai_conversations/jkai_builds rows, saved workflow node configs, client
 // localStorage) can still carry bare ids; coerce instead of 400ing at OpenRouter.

@@ -12,9 +12,11 @@ const ROOT = resolve(__dirname, '../../..');
  * reviewers) are not jkai speaking and are not matched.
  *
  * Allowed: Main's copy of the member allow-list, whose persona constant is
- * not what a member's turn runs on (Core's `surfaces/member.md` is).
+ * not what a member's turn runs on (Core's `surfaces/member.md` is); and the
+ * WhatsApp group engine, which John asked to run entirely apart from Core
+ * (2026-12-15) — its prompt must NOT come from Core, so it is written here.
  */
-const ALLOWED = new Set(['src/lib/jkai/member-chat/policy.ts']);
+const ALLOWED = new Set(['src/lib/jkai/member-chat/policy.ts', 'src/lib/integrations/whatsapp/group/prompt.ts']);
 const PERSONA = /You are (a |an )?(jkai|JKai|JKAI)\b|You are a heartbeat-driven assistant/;
 
 function walk(dir: string): string[] {

@@ -10,7 +10,7 @@
  */
 import { getLLMClient } from '$lib/llm/client';
 import { withActivity } from '$lib/context/activity';
-import { resolveContextRouterModel } from '$lib/server/models/workload-settings';
+import { resolveContextRouterModel, resolveWhatsAppGroupModel } from '$lib/server/models/workload-settings';
 import { thinkingRequestParams } from '$lib/models/thinking';
 
 const TIMEOUT_MS = 8_000;
@@ -33,7 +33,12 @@ const SYSTEM = [
 
 export async function shouldChimeIn(
 	recent: ReadonlyArray<{ role: string; content: string }>,
-	opts: { followOn?: boolean } = {},
+	/**
+	 * `groupModel`: run on the group engine's own route (OpenRouter only,
+	 * booked to 'whatsapp-group'), so a group's words never reach a Codex agent
+	 * even if the context router is pinned to one.
+	 */
+	opts: { followOn?: boolean; groupModel?: boolean } = {},
 ): Promise<boolean> {
 	if (!recent.length) return false;
 	const transcript = recent
@@ -41,9 +46,10 @@ export async function shouldChimeIn(
 		.join('\n')
 		.slice(-4000);
 	try {
-		const ctx = await resolveContextRouterModel();
+		const ctx = opts.groupModel ? await resolveWhatsAppGroupModel() : await resolveContextRouterModel();
+		if (opts.groupModel && ctx.provider !== 'openrouter') return false;
 		const { client, model } = await getLLMClient(ctx);
-		const res = await withActivity('context-router', () =>
+		const call = () =>
 			client.chat.completions.create(
 				{
 					model,
@@ -56,8 +62,9 @@ export async function shouldChimeIn(
 					...thinkingRequestParams(ctx.provider, 'off', ctx.modelId),
 				} as Parameters<typeof client.chat.completions.create>[0],
 				{ signal: AbortSignal.timeout(TIMEOUT_MS) },
-			),
-		);
+			);
+		// Booked to the workload whose model ran it (literal tags, as the registry test requires).
+		const res = opts.groupModel ? await withActivity('whatsapp-group', call) : await withActivity('context-router', call);
 		const content = (res as { choices?: Array<{ message?: { content?: string | null } }> }).choices?.[0]?.message?.content ?? '';
 		// Follow-on asks the inverse ("clearly not for jkai?"): reply unless YES.
 		if (opts.followOn) return !/^\s*yes\b/i.test(content);

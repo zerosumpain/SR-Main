@@ -1,0 +1,266 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+
+const h = vi.hoisted(() => ({
+	rows: [] as Array<Record<string, any>>,
+	notes: [] as Array<Record<string, any>>,
+	agreements: [] as Array<Record<string, any>>,
+	nudges: [] as Array<Record<string, any>>,
+	episodes: [] as Array<Record<string, any>>,
+	deletedNotes: [] as string[],
+	updatedNotes: [] as Array<[string, unknown]>,
+	addedNotes: [] as Array<Record<string, unknown>>,
+	recordedNudges: [] as Array<Record<string, unknown>>,
+	updatedAgreements: [] as Array<[string, unknown]>,
+	answers: [] as string[],
+	prompts: [] as Array<{ system: string; user: string }>,
+	searches: [] as string[],
+	muted: [] as unknown[],
+	unprompted: [] as boolean[],
+	diaryUpTo: [] as Date[],
+}));
+
+vi.mock('./llm.server', () => ({
+	groupCompletion: vi.fn(async (system: string, user: string) => {
+		h.prompts.push({ system, user });
+		await new Promise((r) => setTimeout(r, 5));
+		return h.answers.shift() ?? '{"reply": null}';
+	}),
+}));
+vi.mock('$lib/deepdive/web-search', () => ({
+	search: vi.fn(async (q: string) => {
+		h.searches.push(q);
+		return { results: [{ title: 'Result', url: 'https://example.com', content: 'It closes at 11.' }] };
+	}),
+}));
+vi.mock('../contacts.server', () => ({
+	setGroupMutedUntil: vi.fn(async (_j: string, until: unknown) => { h.muted.push(until); }),
+	setGroupUnprompted: vi.fn(async (_j: string, on: boolean) => { h.unprompted.push(on); }),
+	setGroupDiaryUpTo: vi.fn(async (_j: string, at: Date) => { h.diaryUpTo.push(at); }),
+}));
+vi.mock('./store.server', () => {
+	let n = 0;
+	return {
+		appendMessage: vi.fn(async (_chat: string, m: Record<string, any>) => {
+			const row = { id: `r${++n}`, speaker: '', kind: 'text', createdAt: m.createdAt ?? new Date(), ...m };
+			h.rows.push(row);
+			return row;
+		}),
+		recentMessages: vi.fn(async (_chat: string, k: number) => h.rows.slice(-k)),
+		messagesBetween: vi.fn(async () => h.rows),
+		lastMessageAt: vi.fn(async (_c: string, role?: string) => {
+			const r = [...h.rows].reverse().find((x) => !role || x.role === role);
+			return r?.createdAt ?? null;
+		}),
+		markNudgesAnswered: vi.fn(async () => {}),
+		loadPromptMemory: vi.fn(async () => ({ pinned: [], people: [], jokes: ['the karaoke incident'], quotes: [], facts: [], agreements: [], episodes: [] })),
+		listNotes: vi.fn(async () => h.notes),
+		addNote: vi.fn(async (_c: string, note: Record<string, unknown>) => { h.addedNotes.push(note); }),
+		updateNote: vi.fn(async (_c: string, id: string, patch: unknown) => { h.updatedNotes.push([id, patch]); }),
+		deleteNotes: vi.fn(async (_c: string, ids: string[]) => { h.deletedNotes.push(...ids); }),
+		listAgreements: vi.fn(async () => h.agreements),
+		addAgreement: vi.fn(async () => {}),
+		updateAgreement: vi.fn(async (_c: string, id: string, patch: unknown) => { h.updatedAgreements.push([id, patch]); }),
+		lastEpisodeEnd: vi.fn(async () => null),
+		addEpisode: vi.fn(async (_c: string, e: Record<string, any>) => { h.episodes.push(e); }),
+		listEpisodes: vi.fn(async () => []),
+		recentNudges: vi.fn(async () => h.nudges),
+		recordNudge: vi.fn(async (_c: string, n: Record<string, unknown>) => { h.recordedNudges.push(n); }),
+		episodesSince: vi.fn(async () => 0),
+	};
+});
+
+const { GroupEngine, unpromptedBrief } = await import('./engine.server');
+
+const JID = '120363000000000001@g.us';
+const group = (over: Record<string, unknown> = {}) =>
+	({ jid: JID, name: 'Pub', enabled: true, engagement: 'chime_in', ceiling: 'guest', capabilities: {}, triggers: ['jkai'], neverShare: '', memory: true, ...over }) as any;
+
+function engine() {
+	const sent: Array<[string, string]> = [];
+	const reacted: string[] = [];
+	const polls: string[] = [];
+	const e = new GroupEngine({
+		send: async (jid, text) => { sent.push([jid, text]); return { sent: true, messageId: 'w1' }; },
+		react: async (_j, _t, emoji) => { reacted.push(emoji); return { sent: true }; },
+		poll: async (_j, p) => { polls.push(p.question); return { sent: true }; },
+	});
+	return { e, sent, reacted, polls };
+}
+
+const msg = (text: string, from = '447700900456') => ({ from, text, timestamp: 0, messageId: 'm1', isGroup: true, groupId: JID, participantJid: 'p@lid' });
+
+beforeEach(async () => {
+	// Let the previous test's background memory upkeep finish before resetting.
+	await new Promise((r) => setTimeout(r, 60));
+	h.rows = []; h.notes = []; h.agreements = []; h.nudges = []; h.episodes = [];
+	h.deletedNotes = []; h.updatedNotes = []; h.addedNotes = []; h.recordedNudges = []; h.updatedAgreements = [];
+	h.answers = []; h.prompts = []; h.searches = []; h.muted = []; h.unprompted = []; h.diaryUpTo = [];
+});
+
+describe('a reply', () => {
+	it('sends the reply, the reaction and the poll the model chose, and keeps each in the transcript', async () => {
+		const { e, sent, reacted, polls } = engine();
+		await e.record(group(), msg('where shall we go?'), 'Sam');
+		h.answers.push('{"reply":"Somewhere with chairs.","react":"😂","poll":{"question":"Where?","options":["The Crown","The Swan"]},"search":null}');
+		await e.reply(group(), { speaker: 'Sam', speakerReadOnly: false, target: { id: 'm1', participant: 'p@lid' } });
+		expect(sent).toEqual([[JID, 'Somewhere with chairs.']]);
+		expect(reacted).toEqual(['😂']);
+		expect(polls).toEqual(['Where?']);
+		expect(h.rows.map((r) => [r.role, r.kind])).toEqual([['member', 'text'], ['jkai', 'reaction'], ['jkai', 'text'], ['jkai', 'poll']]);
+		// The prompt is the engine's own, with the group's memory and the transcript.
+		expect(h.prompts[0].system).toContain('Ground rules');
+		expect(h.prompts[0].system).toContain('the karaoke incident');
+		expect(h.prompts[0].user).toContain('Sam]: where shall we go?');
+	});
+
+	it('searches once when asked, then answers with the results and no further search', async () => {
+		const { e, sent } = engine();
+		await e.record(group(), msg('when does the pub close?'), 'Sam');
+		h.answers.push('{"reply":null,"search":"pub closing time"}', '{"reply":"11, apparently.","search":"again"}');
+		await e.reply(group(), { speaker: 'Sam', speakerReadOnly: false });
+		expect(h.searches).toEqual(['pub closing time']);
+		expect(h.prompts[1].system).toContain('"search": always null.');
+		expect(h.prompts[1].user).toContain('It closes at 11.');
+		expect(sent).toEqual([[JID, '11, apparently.']]);
+	});
+
+	it('never searches when the group switched search off', async () => {
+		const { e } = engine();
+		await e.record(group(), msg('when does it close?'), 'Sam');
+		h.answers.push('{"reply":null,"search":"closing"}');
+		await e.reply(group({ engine: { featuresOff: ['search'] } }), { speaker: 'Sam', speakerReadOnly: false });
+		expect(h.searches).toEqual([]);
+	});
+
+	it('answers messages that arrive while it is writing once, together, afterwards', async () => {
+		const { e } = engine();
+		await e.record(group(), msg('jkai hello'), 'Sam');
+		await Promise.all([1, 2, 3].map(() => e.reply(group(), { speaker: 'Sam', speakerReadOnly: false })));
+		// One pass for the first, one more for the two that came in meanwhile (plus memory upkeep calls, which only follow a send).
+		expect(h.prompts.filter((p) => p.system.includes('Ground rules'))).toHaveLength(2);
+	});
+
+	it('keeps no memory when memory is off or the group is read-only', async () => {
+		for (const over of [{ memory: false }, { readOnly: true }]) {
+			h.prompts = [];
+			const { e } = engine();
+			await e.record(group(over), msg('jkai hi'), 'Sam');
+			h.answers.push('{"reply":"hi"}');
+			await e.reply(group(over), { speaker: 'Sam', speakerReadOnly: false });
+			await new Promise((r) => setTimeout(r, 30));
+			expect(h.prompts).toHaveLength(1);
+			expect(h.prompts[0].system).not.toContain('the karaoke incident');
+		}
+	});
+});
+
+describe('memory upkeep', () => {
+	it("never removes or rewrites John's own or pinned notes, and skips duplicates", async () => {
+		h.notes = [
+			{ id: 'n1', kind: 'fact', subject: '', content: 'Owner note', source: 'owner', pinned: false },
+			{ id: 'n2', kind: 'fact', subject: '', content: 'Pinned note', source: 'auto', pinned: true },
+			{ id: 'n3', kind: 'fact', subject: '', content: 'Old note', source: 'auto', pinned: false },
+		];
+		const { e } = engine();
+		await e.record(group(), msg('jkai remember the pub quiz is Thursdays'), 'Sam');
+		h.answers.push(
+			'{"reply":"Noted."}',
+			JSON.stringify({ notes_add: [{ kind: 'fact', content: 'Old note' }, { kind: 'fact', content: 'Pub quiz is on Thursdays' }], notes_update: [{ n: 1, content: 'x' }, { n: 3, content: 'Newer note' }], notes_remove: [1, 2] }),
+		);
+		await e.reply(group(), { speaker: 'Sam', speakerReadOnly: false });
+		await new Promise((r) => setTimeout(r, 50));
+		expect(h.deletedNotes).toEqual([]);
+		expect(h.updatedNotes).toEqual([['n3', { content: 'Newer note' }]]);
+		expect(h.addedNotes).toEqual([{ kind: 'fact', subject: '', content: 'Pub quiz is on Thursdays' }]);
+	});
+});
+
+describe('commands', () => {
+	it('"jkai quiet" mutes for a day and says so', async () => {
+		const { e, sent } = engine();
+		expect(await e.handleCommand(group(), 'jkai quiet')).toBe(true);
+		expect(h.muted).toHaveLength(1);
+		expect(sent[0][1]).toMatch(/quiet/i);
+		expect(await e.handleCommand(group(), 'jkai what is the time')).toBe(false);
+	});
+});
+
+describe('the scheduler', () => {
+	it('writes a diary entry after a lull', async () => {
+		const old = new Date(Date.now() - 2 * 3_600_000);
+		h.rows = Array.from({ length: 8 }, (_, i) => ({ id: `x${i}`, role: 'member', speaker: 'Sam', content: `msg ${i}`, kind: 'text', createdAt: new Date(old.getTime() + i * 1000) }));
+		h.answers.push(JSON.stringify({ episode: { summary: 'They chatted.', topics: ['chat'], mood: 'easy', highlights: [] } }));
+		const { e } = engine();
+		await e.tick([group({ engine: { unpromptedPerWeek: 0, nudges: false } })]);
+		expect(h.prompts[0].system).toContain('diary entry');
+		expect(h.episodes).toHaveLength(1);
+		expect(h.episodes[0]).toMatchObject({ summary: 'They chatted.', messageCount: 8 });
+		expect(h.diaryUpTo).toEqual([h.rows[7].createdAt]);
+	});
+
+	it('moves the diary marker on even when the model writes no entry, and starts after it', async () => {
+		const old = new Date(Date.now() - 2 * 3_600_000);
+		h.rows = Array.from({ length: 8 }, (_, i) => ({ id: `x${i}`, role: 'member', speaker: 'Sam', content: `msg ${i}`, kind: 'text', createdAt: new Date(old.getTime() + i * 1000) }));
+		h.answers.push('{"episode": null}');
+		const { e } = engine();
+		const g = group({ engine: { unpromptedPerWeek: 0, nudges: false } });
+		await e.tick([g]);
+		expect(h.episodes).toHaveLength(0);
+		expect(h.diaryUpTo).toHaveLength(1);
+		const { messagesBetween } = await import('./store.server');
+		await e.tick([{ ...g, diaryUpTo: h.diaryUpTo[0] }]);
+		expect(vi.mocked(messagesBetween).mock.calls.at(-1)?.[1]).toEqual(h.diaryUpTo[0]);
+	});
+
+	it('does not ask again for hours after the model declines an unprompted message', async () => {
+		const now = new Date('2027-01-05T14:00:00Z');
+		h.rows = [{ id: 'x', role: 'member', speaker: 'Sam', content: 'hi', kind: 'text', createdAt: new Date(now.getTime() - 4 * 86_400_000) }];
+		h.answers.push('{"reply": null}');
+		const { e, sent } = engine();
+		await e.tick([group({ memory: false })], now);
+		await e.tick([group({ memory: false })], new Date(now.getTime() + 5 * 60_000));
+		expect(sent).toEqual([]);
+		expect(h.prompts).toHaveLength(1);
+	});
+
+	it('sends nothing unprompted while the group has paused it', async () => {
+		const now = new Date('2027-01-05T14:00:00Z');
+		h.rows = [{ id: 'x', role: 'member', speaker: 'Sam', content: 'hi', kind: 'text', createdAt: new Date(now.getTime() - 4 * 86_400_000) }];
+		const { e } = engine();
+		await e.tick([group({ memory: false, engine: { unpromptedPaused: true } })], now);
+		expect(h.prompts).toHaveLength(0);
+	});
+
+	it('sends an agreement reminder in the group, logs it and marks the agreement', async () => {
+		const now = new Date('2027-01-05T14:00:00Z');
+		h.rows = [{ id: 'x', role: 'member', speaker: 'Sam', content: 'see you then', kind: 'text', createdAt: new Date(now.getTime() - 86_400_000) }];
+		h.agreements = [{ id: 'a1', what: 'Drinks', who: ['Sam'], dueAt: new Date('2027-01-11T19:00:00Z'), place: '', open: 'venue', status: 'open', lastNudgedAt: null, nudges: 0 }];
+		h.answers.push('{"reply":"A week to drinks — venue still TBD."}');
+		const { e, sent } = engine();
+		await e.tick([group({ memory: false })], now);
+		expect(sent).toEqual([[JID, 'A week to drinks — venue still TBD.']]);
+		expect(h.recordedNudges).toEqual([{ kind: 'agreement', refId: 'a1', content: 'A week to drinks — venue still TBD.' }]);
+		expect(h.updatedAgreements[0][0]).toBe('a1');
+		expect(h.prompts[0].system).toContain('Nobody has spoken to you');
+		expect(h.prompts[0].system).toContain('still undecided: venue');
+	});
+
+	it('stays silent in a read-only or listen-only group', async () => {
+		const now = new Date('2027-01-05T14:00:00Z');
+		h.rows = [{ id: 'x', role: 'member', speaker: 'Sam', content: 'hi', kind: 'text', createdAt: new Date(now.getTime() - 5 * 86_400_000) }];
+		const { e, sent } = engine();
+		await e.tick([group({ readOnly: true }), group({ engagement: 'listen' })], now);
+		expect(sent).toEqual([]);
+	});
+});
+
+describe('unpromptedBrief', () => {
+	it('names what is still open a week out', () => {
+		const b = unpromptedBrief({ kind: 'agreement', agreementId: 'a', when: 'week' }, {
+			agreement: { what: 'Drinks', who: ['Sam'], dueAt: new Date('2027-01-11T19:00:00Z'), place: '', open: 'venue' },
+			lastMember: null,
+			now: new Date('2027-01-05T14:00:00Z'),
+		});
+		expect(b).toContain('still undecided: venue');
+	});
+});

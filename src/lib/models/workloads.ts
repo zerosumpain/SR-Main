@@ -45,6 +45,7 @@ import {
   DEFAULT_AUDIO_MODEL_ID,
   DEFAULT_DESIGN_REVIEW_MODEL_ID,
   DEFAULT_NOTE_REVIEW_MODEL_ID,
+  DEFAULT_WHATSAPP_GROUP_MODEL_ID,
 } from '$lib/constants/default-models';
 
 /** Where the setting lives, which decides how a change is applied. */
@@ -419,6 +420,19 @@ export const SITE_WORKLOADS: WorkloadDef[] = [
     catalogue: 'tools',
     reason:
       'Nobody reads this output directly; it only has to be faithful. A cheap fast model is the obvious pin, and it is separated from the chat turn itself precisely so pinning one does not move the other.',
+  },
+  {
+    id: 'whatsapp-group',
+    scope: 'site',
+    label: 'WhatsApp groups',
+    blurb: 'The WhatsApp group engine: replies, memory diaries, reminders and conversation starters in enabled groups.',
+    key: 'jkai.whatsapp.group_model',
+    fallbackModelId: DEFAULT_WHATSAPP_GROUP_MODEL_ID,
+    requires: 'openrouter',
+    catalogue: 'tools',
+    followsSessionPin: false,
+    reason:
+      'Groups run entirely apart from jkai (no Core, tools, memory or graph), and their text is written by people outside the household, so it must never reach a Codex agent running on the host: OpenRouter only. Unpinned it takes the router\'s general pick when that is an OpenRouter model, else the site\'s alternative OpenRouter model, else this fallback.',
   },
   {
     id: 'context-router',

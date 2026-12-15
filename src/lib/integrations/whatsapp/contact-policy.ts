@@ -184,6 +184,28 @@ export interface GroupPolicy {
 	followOnMinutes?: number;
 	/** After an unprompted chime-in, the group is left alone this long. */
 	chimeCooldownMinutes?: number;
+	/** The group engine's tailoring (./group/settings). All optional: defaults apply. */
+	engine?: Partial<GroupEngineSettings>;
+	/** The group engine's diary is written up to here. */
+	diaryUpTo?: Date | null;
+}
+
+/** How the group engine behaves in one group. Defaults in ./group/settings. */
+export interface GroupEngineSettings {
+	basePrompt: string;
+	humour: number;
+	spice: 'clean' | 'cheeky' | 'adult';
+	roast: string;
+	emoji: 'none' | 'some' | 'lots';
+	language: string;
+	featuresOff: string[];
+	unpromptedPerWeek: number;
+	nudges: boolean;
+	quietStart: number;
+	quietEnd: number;
+	mutedUntil: Date | null;
+	/** Paused from the chat ("jkai stop nudging"): no unprompted messages at all. */
+	unpromptedPaused: boolean;
 }
 
 /** The thread a shared turn runs on — the audience's, never the owner's. */

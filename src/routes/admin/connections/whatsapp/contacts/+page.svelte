@@ -39,6 +39,8 @@
     return new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   }
 
+  const KIND_LABEL: Record<string, string> = { person: 'People', joke: 'Running jokes', quote: 'Hall of fame', fact: 'Things to know' };
+
   const READ_ONLY_HELP =
     'jkai can still look things up, but writes nothing anywhere — no calendar entries, reminders, memories or files — and won\'t offer to.';
 
@@ -137,11 +139,11 @@
   <section class="nm-sec">
     <div class="nm-sec-hd"><span class="sr-label-tight">How sharing works</span></div>
     <ul class="rules">
-      <li><strong>You</strong> always get full jkai in your own chat. In a group you are capped like everyone else, because everyone reads the reply.</li>
-      <li><strong>Groups</strong> start switched off. Each has a ceiling (Guest or Trusted); a reply uses only what <em>both</em> the group and the person asking may have.</li>
-      <li><strong>Personality</strong> notes change how jkai comes across in that chat, never what it may share. In a group, the group's note applies.</li>
-      <li><strong>Group memories</strong> stay in their group: used only in that group's replies, never in your chats, other groups, DMs or your own jkai memory.</li>
-      <li><strong>Never offered</strong> to anyone else, whatever is ticked: your email, memory, notes, files, location history, and controlling the house.</li>
+      <li><strong>You</strong> always get full jkai in your own chat.</li>
+      <li><strong>Groups</strong> start switched off, and run on their own engine, entirely apart from jkai: no access to your calendar, email, files, memory, graph or tools, and no MCP. They can search the public web if you leave that on, and nothing else.</li>
+      <li><strong>Each group</strong> has its own prompt, tone, memory, agreements and diary, kept with that group and used nowhere else. Forgetting a group deletes all of it.</li>
+      <li><strong>Unprompted messages</strong> stay inside the group: reminders of things the group agreed, and the occasional conversation starter, within the weekly limit and quiet hours you set. Never a calendar entry. In the group, "jkai quiet" mutes it for a day and "jkai stop nudging" turns the unprompted messages off.</li>
+      <li><strong>Contacts' DMs</strong> run on jkai with only the capabilities ticked on their card below. Never offered to anyone else, whatever is ticked: your email, memory, notes, files, location history, and controlling the house.</li>
     </ul>
     <dl class="caps sr-grid" data-kind="tiles">
       {#each data.capabilities as cap}
@@ -202,7 +204,7 @@
         </div>
 
         <div class="sect">
-          <h3 class="sect-hd sr-label-tight">Personality and instructions</h3>
+          <h3 class="sect-hd sr-label-tight">Voice and tone</h3>
           <div class="fields sr-grid" data-kind="tiles">
             <label class="field">
               <span class="sr-label-tight">Reply length</span>
@@ -212,70 +214,227 @@
                 <option value="detailed">Detailed</option>
               </select>
             </label>
+            <label class="field">
+              <span class="sr-label-tight">Humour</span>
+              <select class="nm-text-input" name="humour" value={String(g.engine.humour)}>
+                <option value="0">Straight</option>
+                <option value="1">Light</option>
+                <option value="2">Plenty</option>
+                <option value="3">Unhinged</option>
+              </select>
+            </label>
+            <label class="field">
+              <span class="sr-label-tight">Spice</span>
+              <select class="nm-text-input" name="spice" value={g.engine.spice}>
+                <option value="clean">Clean</option>
+                <option value="cheeky">Cheeky</option>
+                <option value="adult">Adult</option>
+              </select>
+            </label>
+            <label class="field">
+              <span class="sr-label-tight">Emoji</span>
+              <select class="nm-text-input" name="emoji" value={g.engine.emoji}>
+                <option value="none">None</option>
+                <option value="some">Some</option>
+                <option value="lots">Lots</option>
+              </select>
+            </label>
+            <label class="field">
+              <span class="sr-label-tight">Language</span>
+              <input class="nm-text-input" name="language" maxlength="60" value={g.engine.language} placeholder="Whatever they write in" />
+            </label>
           </div>
           <label class="field wide">
             <span class="sr-label-tight">Personality</span>
             <textarea class="nm-text-input" name="persona" rows="2" maxlength="2000" placeholder="e.g. Dry, quick and a bit cheeky. Join in the jokes.">{g.persona}</textarea>
           </label>
           <label class="field wide">
-            <span class="sr-label-tight">Instructions (system prompt for this group)</span>
+            <span class="sr-label-tight">Roast rules</span>
+            <textarea class="nm-text-input" name="roast" rows="2" maxlength="1000" placeholder="e.g. Everyone is fair game except about family. Keep it affectionate.">{g.engine.roast}</textarea>
+          </label>
+          <label class="field wide">
+            <span class="sr-label-tight">Instructions for this group</span>
             <textarea class="nm-text-input" name="instructions" rows="4" maxlength="4000" placeholder="e.g. This is my running club. Help plan routes and times, keep track of who is coming, and never lecture anyone about pace.">{g.instructions}</textarea>
           </label>
-          <p class="help">Both shape how it behaves here. Neither can give it tools or let it share more than the capabilities below.</p>
+          <details class="base">
+            <summary class="sr-label-tight">Base prompt for this group{g.engine.basePrompt ? ' (custom)' : ' (default)'}</summary>
+            <label class="field wide">
+              <span class="help">Who jkai is in this group. Leave empty for the default shown. The ground rules below always apply.</span>
+              <textarea class="nm-text-input mono" name="basePrompt" rows="6" maxlength="8000" placeholder={data.engineDefaultPrompt}>{g.engine.basePrompt}</textarea>
+            </label>
+            <pre class="rules-text">{data.groundRules}</pre>
+          </details>
         </div>
 
         <div class="sect">
-          <h3 class="sect-hd sr-label-tight">What it can use and share</h3>
+          <h3 class="sect-hd sr-label-tight">What it does</h3>
+          <div class="feats sr-grid" data-kind="tiles">
+            {#each data.engineFeatures as f (f.id)}
+              <label class="cap" title={f.description}>
+                <input type="checkbox" name="feat_{f.id}" checked={!g.engine.featuresOff.includes(f.id)} />
+                {f.label}
+              </label>
+            {/each}
+          </div>
           <div class="fields sr-grid" data-kind="tiles">
             <label class="field">
-              <span class="sr-label-tight">Ceiling</span>
-              <select class="nm-text-input" name="ceiling" value={g.ceiling}>
-                <option value="guest">Guest</option>
-                <option value="trusted">Trusted</option>
-              </select>
+              <span class="sr-label-tight">Unprompted a week</span>
+              <input class="nm-text-input" type="number" name="unpromptedPerWeek" min="0" max="14" value={g.engine.unpromptedPerWeek} />
+            </label>
+            <label class="field">
+              <span class="sr-label-tight">Quiet from (hour)</span>
+              <input class="nm-text-input" type="number" name="quietStart" min="0" max="23" value={g.engine.quietStart} />
+            </label>
+            <label class="field">
+              <span class="sr-label-tight">Quiet until (hour)</span>
+              <input class="nm-text-input" type="number" name="quietEnd" min="0" max="23" value={g.engine.quietEnd} />
             </label>
           </div>
-          <p class="help">Changing the ceiling resets the ticks to its defaults.</p>
-          {@render capBoxes(g.on, g.ceiling)}
+          <label class="cap toggle"><input type="checkbox" name="nudges" checked={g.engine.nudges} /> Remind the group of things it agreed (a week before, if details are open, and on the day)</label>
+          <p class="help">Conversation starters, awards and recaps share the weekly limit; reminders don't. Nothing unprompted in quiet hours (UK time), and it backs off when ignored.{g.engine.mutedUntil && new Date(g.engine.mutedUntil) > new Date() ? ` Muted in the group until ${when(g.engine.mutedUntil)}.` : ''}</p>
           <label class="field wide">
-            <span class="sr-label-tight">Never share in this group</span>
+            <span class="sr-label-tight">Never mention in this group</span>
             <textarea class="nm-text-input" name="neverShare" rows="2" maxlength="2000" placeholder="e.g. Nothing about the kids' schools.">{g.neverShare}</textarea>
           </label>
-          <label class="cap toggle"><input type="checkbox" name="memory" checked={g.memory} /> Remember things in this group</label>
-          <label class="cap toggle"><input type="checkbox" name="readOnly" checked={g.readOnly} /> Read-only: never add, change or save anything from this group</label>
-          <p class="help">{READ_ONLY_HELP}</p>
+          <label class="cap toggle"><input type="checkbox" name="memory" checked={g.memory} /> Remember this group: notes, agreements and a diary</label>
+          <label class="cap toggle"><input type="checkbox" name="readOnly" checked={g.readOnly} /> Read-only: no notes, agreements or diary, and nothing unprompted (the recent chat is still kept so it can follow along)</label>
+          {#if g.engine.unpromptedPaused}
+            <label class="cap toggle"><input type="checkbox" name="unpromptedPaused" checked /> Paused by the group ("jkai stop nudging"): nothing unprompted. Untick to resume.</label>
+          {/if}
+          <input type="hidden" name="ceiling" value={g.ceiling} />
         </div>
         <div class="actions">
           <button class="nm-save-btn" type="submit">Save</button>
           <button class="row-link danger" type="submit" formaction="?/deleteGroup">Forget</button>
         </div>
       </form>
-      <form method="POST" action="?/addMemory" use:enhance class="card mem" class:disabled={!g.memory}>
-        <input type="hidden" name="jid" value={g.jid} />
+      <div class="card mem" class:disabled={!g.memory || g.readOnly}>
         <span class="sr-label-tight">What jkai remembers in {g.name || 'this group'}</span>
-        <p class="help">Used only in this group, never in your own chats, other groups or DMs. Noted after jkai replies here{g.memory ? '' : ' (off: nothing new is noted and none of these are used)'}.</p>
+        <p class="help">Kept with this group and used only here. {g.messageCount} messages in its transcript.{g.memory && !g.readOnly ? '' : ' Memory is off: nothing new is kept and none of this is used.'}</p>
+
+        <h4 class="sub sr-label-tight">Notes</h4>
         {#if g.memories.length}
+          {#each data.noteKinds as kind (kind)}
+            {@const notes = g.memories.filter((m) => m.kind === kind)}
+            {#if notes.length}
+              <p class="kind sr-label-tight">{KIND_LABEL[kind] ?? kind}</p>
+              <ul class="memlist">
+                {#each notes as m (m.id)}
+                  <li>
+                    <span>{#if m.subject}<strong>{m.subject}:</strong> {/if}{m.content}</span>
+                    {#if m.source === 'owner'}<span class="tag">yours</span>{/if}
+                    {#if m.pinned}<span class="tag">pinned</span>{/if}
+                    <form method="POST" action="?/pinMemory" use:enhance={keep} class="inline">
+                      <input type="hidden" name="jid" value={g.jid} />
+                      <input type="hidden" name="id" value={m.id} />
+                      <input type="hidden" name="pinned" value={m.pinned ? 'false' : 'true'} />
+                      <button class="row-link" type="submit">{m.pinned ? 'Unpin' : 'Pin'}</button>
+                    </form>
+                    <form method="POST" action="?/deleteMemory" use:enhance={keep} class="inline">
+                      <input type="hidden" name="jid" value={g.jid} />
+                      <button class="row-link danger" type="submit" name="id" value={m.id}>Delete</button>
+                    </form>
+                  </li>
+                {/each}
+              </ul>
+            {/if}
+          {/each}
+        {:else}
+          <p class="help">Nothing yet.</p>
+        {/if}
+        <form method="POST" action="?/addMemory" use:enhance class="fields sr-grid" data-kind="tiles">
+          <input type="hidden" name="jid" value={g.jid} />
+          <label class="field">
+            <span class="sr-label-tight">Kind</span>
+            <select class="nm-text-input" name="kind">
+              {#each data.noteKinds as kind (kind)}<option value={kind}>{KIND_LABEL[kind] ?? kind}</option>{/each}
+            </select>
+          </label>
+          <label class="field">
+            <span class="sr-label-tight">About (people)</span>
+            <input class="nm-text-input" name="subject" maxlength="60" placeholder="Name" />
+          </label>
+          <label class="field">
+            <span class="sr-label-tight">Note</span>
+            <input class="nm-text-input" name="content" maxlength="300" placeholder="e.g. Never let Sam pick the pub." />
+          </label>
+          <div class="field end"><button class="nm-save-btn" type="submit">Remember</button></div>
+        </form>
+
+        <h4 class="sub sr-label-tight">Agreements</h4>
+        {#if g.agreements.length}
           <ul class="memlist">
-            {#each g.memories as m (m.id)}
-              <li>
-                <span>{m.content}</span>
-                {#if m.source === 'owner'}<span class="tag">yours</span>{/if}
-                <button class="row-link danger" type="submit" name="id" value={m.id} formaction="?/deleteMemory">Delete</button>
+            {#each g.agreements as a (a.id)}
+              <li class:done={a.status === 'done' || a.status === 'dropped'}>
+                <span>
+                  <strong>{a.what}</strong>{a.who.length ? ` (${a.who.join(', ')})` : ''}{a.dueAt ? ` · ${when(a.dueAt)}` : ''}{a.place ? ` · ${a.place}` : ''}{a.open ? ` · still to decide: ${a.open}` : ''}{a.nudges ? ` · reminded ${a.nudges}×` : ''}
+                </span>
+                <form method="POST" action="?/setAgreementStatus" use:enhance={keep} class="inline">
+                  <input type="hidden" name="jid" value={g.jid} />
+                  <input type="hidden" name="id" value={a.id} />
+                  <select class="nm-text-input small" name="status" value={a.status} onchange={(e) => (e.currentTarget as HTMLSelectElement).form?.requestSubmit()}>
+                    {#each data.agreementStatuses as st (st)}<option value={st}>{st}</option>{/each}
+                  </select>
+                </form>
+                <form method="POST" action="?/deleteAgreement" use:enhance={keep} class="inline">
+                  <input type="hidden" name="jid" value={g.jid} />
+                  <button class="row-link danger" type="submit" name="id" value={a.id}>Delete</button>
+                </form>
               </li>
             {/each}
           </ul>
         {:else}
-          <p class="help">Nothing yet.</p>
+          <p class="help">None yet. Plans the group makes are picked up from the conversation.</p>
         {/if}
-        <div class="row">
-          <label class="field grow">
-            <span class="sr-label-tight">Add a memory</span>
-            <input class="nm-text-input" name="content" maxlength="300" placeholder="e.g. Gracie is vegan." />
+        <form method="POST" action="?/addAgreement" use:enhance class="fields sr-grid" data-kind="tiles">
+          <input type="hidden" name="jid" value={g.jid} />
+          <label class="field">
+            <span class="sr-label-tight">What</span>
+            <input class="nm-text-input" name="what" maxlength="200" placeholder="e.g. Drinks" />
           </label>
-          <button class="nm-save-btn" type="submit">Remember</button>
-          {#if g.memories.length}<button class="row-link danger" type="submit" formaction="?/clearMemories">Clear all</button>{/if}
-        </div>
-      </form>
+          <label class="field">
+            <span class="sr-label-tight">Who</span>
+            <input class="nm-text-input" name="who" placeholder="Names, comma-separated" />
+          </label>
+          <label class="field">
+            <span class="sr-label-tight">When (UK)</span>
+            <input class="nm-text-input" type="datetime-local" name="due" />
+          </label>
+          <label class="field">
+            <span class="sr-label-tight">Still to decide</span>
+            <input class="nm-text-input" name="open" maxlength="200" placeholder="e.g. venue" />
+          </label>
+          <div class="field end"><button class="nm-save-btn" type="submit">Add</button></div>
+        </form>
+
+        <h4 class="sub sr-label-tight">Diary</h4>
+        {#if g.episodes.length}
+          <ul class="diary">
+            {#each g.episodes as e (e.id)}
+              <li>
+                <div class="diary-hd">
+                  <span class="meta">{when(e.startedAt)} – {when(e.endedAt)} · {e.messageCount} messages{e.mood ? ` · ${e.mood}` : ''}</span>
+                  <form method="POST" action="?/deleteEpisode" use:enhance={keep} class="inline">
+                    <input type="hidden" name="jid" value={g.jid} />
+                    <button class="row-link danger" type="submit" name="id" value={e.id}>Delete</button>
+                  </form>
+                </div>
+                <p>{e.summary}</p>
+                {#if e.topics.length}<p class="meta">{e.topics.join(' · ')}</p>{/if}
+                {#each e.highlights as hl}<p class="hl">“{hl}”</p>{/each}
+              </li>
+            {/each}
+          </ul>
+        {:else}
+          <p class="help">Written after each lull in the conversation (45 minutes quiet).</p>
+        {/if}
+        {#if g.memories.length}
+          <form method="POST" action="?/clearMemories" use:enhance class="actions">
+            <input type="hidden" name="jid" value={g.jid} />
+            <button class="row-link danger" type="submit">Clear all notes</button>
+          </form>
+        {/if}
+      </div>
     {/each}
   </section>
 
@@ -346,6 +505,21 @@
   .toggle { font-weight: 600; }
   .actions { display: flex; gap: 1rem; align-items: center; }
   .card.mem { margin-top: 0.5rem; }
+  .sub { margin: 0.75rem 0 0; }
+  .kind { margin: 0.4rem 0 0; color: var(--text-secondary); }
+  .inline { display: inline; }
+  .memlist li.done span { color: var(--text-secondary); text-decoration: line-through; }
+  .diary { list-style: none; margin: 0.4rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.6rem; }
+  .diary li { border-left: 2px solid var(--line); padding-left: 0.6rem; }
+  .diary p { margin: 0.2rem 0 0; font-size: var(--fs-body-sm); }
+  .diary .hl { font-style: italic; color: var(--text-secondary); }
+  .diary-hd { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; }
+  .feats { --layout-tile-min: 11rem; gap: 0.3rem 1rem; }
+  .field.end { justify-content: flex-end; }
+  details.base summary { cursor: pointer; }
+  .rules-text { white-space: pre-wrap; font-size: var(--fs-body-sm); color: var(--text-secondary); margin: 0.5rem 0 0; }
+  .mono { font-family: var(--font-mono); }
+  .small { width: auto; }
   .memlist { margin: 0; padding-left: 1.1rem; display: flex; flex-direction: column; gap: 0.3rem; font-size: var(--fs-body-sm); }
   .memlist li span:first-child { margin-right: 0.5rem; }
   .field.grow { flex: 1; }
