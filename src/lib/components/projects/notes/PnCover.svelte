@@ -129,8 +129,8 @@
   .pc {
     --gut: clamp(16px, 4vw, 64px);
     position: relative;
-    color: var(--bg);
-    background-color: var(--text-primary);
+    color: var(--chrome-ink);
+    background-color: var(--chrome-bg);
     /* The cover is ruled too, faintly, behind everything. */
     background-image: repeating-linear-gradient(to bottom, transparent 0 31px, var(--on-ink-05) 31px 32px);
     background-position: 0 14px;
@@ -192,12 +192,12 @@
     line-height: 0.92;
     letter-spacing: -0.04em;
     text-transform: uppercase;
-    color: var(--bg);
+    color: var(--chrome-ink);
   }
   /* The second line in outline, as the page always had it. */
   .pc-out {
     color: transparent;
-    -webkit-text-stroke: 1.5px var(--bg);
+    -webkit-text-stroke: 1.5px var(--chrome-ink);
   }
   /* "Some", looped in the orange pen. */
   .pc-some {
@@ -373,7 +373,7 @@
     letter-spacing: -0.03em;
     font-variant-numeric: tabular-nums;
     text-align: right;
-    color: var(--bg);
+    color: var(--chrome-ink);
   }
   .pc-marks {
     align-self: center;

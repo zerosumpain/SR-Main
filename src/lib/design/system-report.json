@@ -1,6 +1,6 @@
 {
  "$comment": "Written by scripts/check-design-system.mjs --update / --report. Read by /admin/estate/design-system.",
- "generatedAt": "2026-12-15T23:35:22.325Z",
+ "generatedAt": "2026-12-17T11:52:11.388Z",
  "total": 82,
  "byCategory": {
   "colour": 54,
@@ -1777,7 +1777,7 @@
    "route": "/projects",
    "file": "src/routes/projects/+page.svelte",
    "frame": "PageFrame",
-   "onLayout": true,
+   "onLayout": false,
    "layout": {
     "layout": "stream",
     "sections": null
@@ -1785,9 +1785,11 @@
    "grids": {
     "cards": 2,
     "chips": 1,
-    "cols": 1,
     "figures": 1,
-    "split": 1
+    "labelled": 1,
+    "split/aside": 2,
+    "split/even": 1,
+    "tiles": 4
    },
    "grid": 0,
    "offSystem": 0

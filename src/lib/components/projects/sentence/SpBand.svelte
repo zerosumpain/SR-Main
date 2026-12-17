@@ -92,8 +92,8 @@
     --gut: clamp(16px, 4vw, 64px);
     --say: clamp(21px, 2.05vw, 30px);
     --say-lh: 1.32;
-    background: var(--text-primary);
-    color: var(--bg);
+    background: var(--chrome-bg);
+    color: var(--chrome-ink);
     padding-bottom: clamp(36px, 5vh, 56px);
   }
   .sb-in {
@@ -137,7 +137,7 @@
      quieter than the claim. */
   .sb-out {
     color: transparent;
-    -webkit-text-stroke: 1.5px var(--bg);
+    -webkit-text-stroke: 1.5px var(--chrome-ink);
   }
   @supports not (-webkit-text-stroke: 1px black) {
     .sb-out {
@@ -202,7 +202,7 @@
     font-weight: 700;
     font-size: max(0.88em, var(--fs-label-xs));
     letter-spacing: -0.025em;
-    color: var(--bg);
+    color: var(--chrome-ink);
   }
   .sb-nb {
     white-space: nowrap;
@@ -309,7 +309,7 @@
     background-repeat: no-repeat;
   }
   .sb-nl a:hover {
-    color: var(--bg);
+    color: var(--chrome-ink);
     background-image: linear-gradient(var(--tone), var(--tone));
   }
   .sb-nl a:focus-visible {
