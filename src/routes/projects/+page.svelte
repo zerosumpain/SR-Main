@@ -2,27 +2,30 @@
   import { isProjectPublic } from '$lib/projects/visibility';
   // Projects — the index of everything built on this site.
   //
-  // A REPORT on the design system (docs/design/design-system.md): the ink
-  // cover with the bench tallied, then two lettered sections — A, what was
-  // built by hand (`$lib/projects/cards.ts`), and B, what an agent built from
-  // one prompt. An index is a gallery of links, so each project is one paper
-  // tile (`.card.plain`), the same shape for every entry; the bands and the
-  // heads are the Report's.
+  // Read three ways, like the landing page: as a sentence, as a place, or as
+  // notes ($lib/components/projects/<view>/), inside the design system's
+  // PageFrame (the bar, the theme, the scope). The views are the page's
+  // illustration dialect (docs/design/design-system.md D8): they draw their
+  // own paper and sky, so the opener is the view's, not a CoverBand. This file keeps everything the
+  // views share and none of the drawing: which cards this viewer may see (the
+  // server decided), the owner's visibility toggles, Share and Remove, and the
+  // "read it as" switch. Every view takes the same props
+  // ($lib/projects/views) and renders the owner's controls through ONE
+  // snippet, so the controls cannot drift apart between views.
   //
-  // It used to read three ways (sentence / place / notes, the landing page's
-  // switch). Those views drew their own paper and sky, which cannot follow the
-  // site theme; the design system folds them into this one page.
+  // Two sections in every view, the split the page's standfirst makes: what
+  // was built by hand (`$lib/projects/cards.ts`) and what an agent built from a prompt.
   import type { PageData } from './$types';
   import PageFrame from '$lib/components/sr/PageFrame.svelte';
-  import CoverBand from '$lib/components/sr/CoverBand.svelte';
-  import SectionHead from '$lib/components/sr/SectionHead.svelte';
-  import type { StatTile } from '$lib/components/sr/StatDeck.svelte';
   import ShareModal from './ShareModal.svelte';
   import PrivateTeaser from './PrivateTeaser.svelte';
   import { countLockedClick, pickLockedLine, type LockedSaying } from './locked-lines';
   import type { ProjectCard } from '$lib/projects/cards';
   import type { SharePack } from '$lib/projects/share-pack';
   import { resolveProjectCard } from '$lib/jkai/project-card';
+  import ViewSwitch from '$lib/components/projects/ViewSwitch.svelte';
+  import ProjectsFoot from '$lib/components/projects/ProjectsFoot.svelte';
+  import { ProjectsView } from '$lib/components/projects/projects-view.svelte';
   import { countEntries, toEntries, type ProjectEntry } from '$lib/projects/views';
 
   let { data }: { data: PageData } = $props();
@@ -53,28 +56,14 @@
   const entries = $derived(toEntries(shownCards, projects.map(agentCard), data.authenticated ? isPub : () => true));
   const counts = $derived(countEntries(entries.hand, entries.agent));
 
-  const showAgent = $derived(projects.length > 0 || data.authenticated);
+  // The view on screen. Follows the route's data until the visitor picks.
+  const view = new ProjectsView(() => ({ choice: data.view, component: data.viewComponent }));
+  const View = $derived(view.component);
 
-  // The state of play on the cover: the bench, tallied by kind.
-  const deck = $derived<StatTile[]>([
-    { label: 'On the bench', value: String(counts.bench), sub: data.authenticated && counts.hidden ? `${counts.hidden} hidden from the public` : 'projects', tone: 'lit' },
-    { label: 'Field studies', value: String(counts.studies), sub: 'arguments you operate' },
-    { label: 'Games', value: String(counts.games), sub: 'and simulations' },
-    { label: 'Tools', value: String(counts.tools), sub: 'each had a job' },
-    { label: 'By an agent', value: String(counts.agent), sub: 'one prompt in' },
-  ]);
-
-  /** The card's chips, split from its `a · b · c` strip. */
-  const chipList = (chips: string) =>
-    chips
-      .split('·')
-      .map((c) => c.trim())
-      .filter(Boolean);
-
-  // The public sees private cards LOCKED: the tiles draw them as ordinary
+  // The public sees private cards LOCKED: every view draws them as ordinary
   // links, so one click listener here, ahead of the link, stops the visit and
   // sends the rambler instead. Keyed on href because that is all an anchor
-  // carries, on every tile. `teaser` counts up so a second click replays him;
+  // carries, in every view. `teaser` counts up so a second click replays him;
   // the click count (kept for the tab) sets how fed up he is.
   const lockedHrefs = $derived(new Set([...entries.hand, ...entries.agent].filter((e) => e.locked).map((e) => e.href)));
   let teaser = $state(0);
@@ -175,29 +164,27 @@
   <meta property="og:url" content="https://strangeramblings.com/projects" />
 </svelte:head>
 
-<!-- The owner's controls for one tile. The public gets nothing here at all. -->
+<!-- The owner's controls for one entry, in every view. The public gets
+     nothing here at all. -->
 {#snippet controls(e: ProjectEntry)}
   {#if data.authenticated}
     {@const build = e.section === 'agent' ? builds.get(e.key) : undefined}
-    <div class="card-actions pj-ctl">
+    <span class="owner-controls">
       {#if e.ownerOnly}
         <!-- No toggle and no Share: this card has no `project_visibility` key,
              so the toggle would 400, and a share link would hand out the page. -->
-        <span class="pill t-urgent">Owner only</span>
+        <span class="ctl-chip private">Owner only</span>
       {:else}
-        {#if !isPub(e.key)}<span class="pill t-urgent">Private</span>{/if}
+        {#if !isPub(e.key)}<span class="ctl-chip private">Private</span>{/if}
         <button
-          class="btn sm"
-          type="button"
+          class="ctl"
           onclick={() => (shareModal = { key: e.key, href: e.href, title: e.title, shareBase: e.shareBase, sharePassword: e.sharePassword, sharePacks: e.sharePacks })}
           title="Create a secure share link — opens this project for a recipient even while private"
         >
           Share
         </button>
         <button
-          class="btn sm"
-          type="button"
-          aria-pressed={isPub(e.key)}
+          class="ctl"
           onclick={() => toggleVisibility(e.key)}
           disabled={toggling === e.key}
           title={isPub(e.key)
@@ -209,103 +196,40 @@
       {/if}
       {#if build}
         <button
-          class="btn sm danger"
-          type="button"
+          class="ctl danger"
           onclick={() => removeProject(build.id, build.slug!, build.source)}
           disabled={removing === build.id}
         >
           {removing === build.id ? 'Removing…' : build.source === 'repo' ? 'Remove card' : 'Remove'}
         </button>
       {/if}
-    </div>
+    </span>
   {/if}
 {/snippet}
 
-<!-- One project: a paper tile. The title is the link; its ::after is
-     stretched over the tile so the whole tile takes the click, and the
-     owner's controls sit above that layer. -->
-{#snippet tile(e: ProjectEntry)}
-  {@const chips = chipList(e.chips)}
-  <li class="card plain pj" class:pj-private={!e.isPublic}>
-    <p class="card-kicker pj-kind">
-      <span>{e.kind}</span>
-      {#if e.product}<span class="tag t-steady">Product</span>{/if}
-      {#if e.locked}<span class="tag">Private</span>{/if}
-    </p>
-    {#if e.tag}<p class="pj-tag">{e.tag}</p>{/if}
-    <h3 class="pj-h">
-      <a class="card-title pj-link" href={e.href} data-sveltekit-reload={e.separateApp ? '' : undefined} aria-label={e.label} rel={e.external ? 'noopener' : undefined}>{e.title}</a>
-    </h3>
-    <p class="card-body pj-blurb">{e.blurb}</p>
-    {#if chips.length}
-      <p class="card-meta"><span class="vh">Notes: </span>{chips.join(' · ')}</p>
-    {/if}
-    {@render controls(e)}
-    <span class="pj-open" aria-hidden="true">{e.external ? 'Open ↗' : 'Open →'}</span>
-  </li>
+{#snippet switcher()}
+  <ViewSwitch page={view} />
 {/snippet}
 
-<PageFrame
-  type="report"
-  path="/projects"
-  footer={['strangeramblings.com/projects', 'Built by hand, and by an agent from one prompt']}
->
-  {#snippet head()}
-    <CoverBand
-      kicker={`Projects · ${data.dateline}`}
-      title={['Things', 'I have built']}
-      strap="Long-form arguments you can operate rather than read, games, and tools that had a job to do. Some by hand, some by an agent from a single prompt."
-      {deck}
-    />
-  {/snippet}
-
+<!-- No footer strip from the frame: the page closes with the home page's
+     footer, in the view on screen (ProjectsFoot). No `head`: each view draws
+     its own opener, with the "read it as" switch in it. -->
+<PageFrame type="report" path="/projects">
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions
        (the click is the link's own; Enter on a link fires it too) -->
-  <div onclickcapture={stopLocked}>
-    <section class="band" id="by-hand" aria-labelledby="pj-hand-h">
-      <div class="inner">
-        <SectionHead
-          id="pj-hand-h"
-          kicker="A / Built by hand"
-          title={['The field studies', '& tools']}
-          strap="Long-form arguments you can operate rather than read, and a few tools that had a job to do."
-        />
-        {#if entries.hand.length}
-          <ul class="grid pj-grid" role="list">
-            {#each entries.hand as e (e.key)}{@render tile(e)}{/each}
-          </ul>
-        {:else}
-          <div class="empty">
-            <p class="kicker">Nothing published yet</p>
-            <p>The hand-built projects appear here once one is public.</p>
-          </div>
-        {/if}
-      </div>
-    </section>
-
-    {#if showAgent}
-      <section class="band tint" id="by-agent" aria-labelledby="pj-agent-h">
-        <div class="inner">
-          <SectionHead
-            id="pj-agent-h"
-            kicker="B / By an agent"
-            title={['Written by', 'an agent']}
-            strap="One prompt in, a working page out. The iteration count is how many passes it took."
-          />
-          {#if entries.agent.length}
-            <ul class="grid pj-grid" role="list">
-              {#each entries.agent as e (e.key)}{@render tile(e)}{/each}
-            </ul>
-          {:else}
-            <div class="empty">
-              <p class="kicker">Nothing here yet</p>
-              <p>No agent-built project is on the index. Only the owner sees this section while it is empty.</p>
-            </div>
-          {/if}
-        </div>
-      </section>
-    {/if}
+  <div class="pv" onclickcapture={stopLocked}>
+    <View
+      hand={entries.hand}
+      agent={entries.agent}
+      showAgent={projects.length > 0 || data.authenticated}
+      {counts}
+      owner={data.authenticated}
+      dateline={data.dateline}
+      {controls}
+      {switcher}
+    />
   </div>
+  <ProjectsFoot view={view.view} owner={data.authenticated} />
 </PageFrame>
 
 {#key teaser}
@@ -325,81 +249,75 @@
 {/if}
 
 <style>
-  .pj-grid {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-  }
-  /* A tile: kicker, tag, title, blurb, notes, then the owner's row and the
-     "open" mark pinned to the foot so a row of tiles ends on one line. */
-  .pj {
-    display: flex;
-    flex-direction: column;
-    transition: border-color var(--t-base) var(--ease-out);
-  }
-  .pj:hover,
-  .pj:focus-within {
-    border-color: var(--line-strong);
-  }
-  /* The owner's view: a card the public cannot see has a dashed edge. */
-  .pj-private {
-    border-style: dashed;
-  }
-  .pj-kind {
-    display: flex;
-    flex-wrap: wrap;
+  /* The owner's controls, shared by every view. A view recolours them for its
+     own paper or sky through --pc-ctl-ink (words), --pc-ctl-line (the box)
+     and --pc-ctl-hot (hover). */
+  .owner-controls {
+    display: inline-flex;
     align-items: center;
-    gap: 6px 10px;
-  }
-  .pj-tag {
-    margin: -4px 0 12px;
-    font-family: var(--font-mono);
-    font-size: var(--fs-label-xs);
-    letter-spacing: var(--tracking-note);
-    color: var(--text-muted);
-  }
-  .pj-h {
-    margin: 0 0 10px;
-    font-size: var(--fs-body-lg);
-  }
-  .pj-link {
-    display: inline;
-    font-size: inherit;
-    text-decoration: none;
-  }
-  .pj-link::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-  }
-  .pj-blurb {
-    flex: 1 0 auto;
-  }
-  .pj-ctl {
+    flex-wrap: wrap;
+    gap: 8px;
     position: relative;
     z-index: 2;
   }
-  .pj-open {
-    align-self: flex-end;
-    margin-top: 14px;
+  .ctl,
+  .ctl-chip {
     font-family: var(--font-mono);
     font-size: var(--fs-label-xs);
     letter-spacing: var(--tracking-label);
     text-transform: uppercase;
-    color: var(--text-muted);
-    transition: color var(--t-base) var(--ease-out);
   }
-  .pj:hover .pj-open,
-  .pj:focus-within .pj-open {
-    color: var(--accent);
+  .ctl {
+    color: var(--pc-ctl-ink, var(--text-secondary));
+    background: none;
+    border: 1px solid var(--pc-ctl-line, var(--card-border));
+    border-radius: 0;
+    padding: 4px 8px;
+    cursor: pointer;
+    transition:
+      border-color var(--t-base) var(--ease-out),
+      color var(--t-base) var(--ease-out);
   }
-  .vh {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+  .ctl:hover {
+    border-color: var(--pc-ctl-hot, var(--accent));
+    color: var(--pc-ctl-hot, var(--accent));
+  }
+  .ctl:focus-visible {
+    outline: 2px solid var(--pc-ctl-hot, var(--accent));
+    outline-offset: 2px;
+  }
+  .ctl:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+  .ctl.danger {
+    color: var(--error);
+    border-color: var(--error);
+  }
+  .ctl.danger:hover {
+    background: var(--error-bg);
+  }
+  .ctl-chip {
+    padding: 3px 7px;
+  }
+  .ctl-chip.private {
+    color: var(--error);
+    background: var(--error-bg);
+  }
+
+  /* Named only while a swap runs, so the views crossfade and the nav and
+     footer stay still. */
+  :global(html.projects-swapping) .pv {
+    view-transition-name: projects-view;
+  }
+  :global(html.projects-swapping::view-transition-old(root)),
+  :global(html.projects-swapping::view-transition-new(root)) {
+    animation: none;
+  }
+  :global(html.projects-swapping::view-transition-group(projects-view)),
+  :global(html.projects-swapping::view-transition-old(projects-view)),
+  :global(html.projects-swapping::view-transition-new(projects-view)) {
+    animation-duration: 180ms;
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
   }
 </style>
