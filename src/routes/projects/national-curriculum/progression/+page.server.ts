@@ -12,7 +12,7 @@ export const load: PageServerLoad = async ({ url }) => {
   const strands = ds.strands.filter((t) => t.subjects.includes(subject.id)).sort((a, b) => a.name.localeCompare(b.name));
   const strand = strands.find((t) => t.id === filters.strand) ?? strands[0];
   const byYear = (yearCoverage(ds)[subject.id]?.withYears ?? 0) > 0;
-  const by = byYear && url.searchParams.get('by') === 'year' ? 'year' : 'ks';
+  const by: 'ks' | 'year' = byYear && url.searchParams.get('by') === 'year' ? 'year' : 'ks';
   const scoped = { ...filters, subject: subject.id, strand: strand.id, ks: null, year: null };
   const grid = progression(ds, subject.id, strand.id, by, scoped);
   const counts = facetCounts(ds, { ...scoped, strand: null });

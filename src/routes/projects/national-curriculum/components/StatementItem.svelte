@@ -14,7 +14,7 @@
 <li class="st">
   <p class="st-text">
     {#if st.connector}<span class="st-conn">{st.connector}</span>{/if}
-    <a class="st-link" href="{ROUTE}/statement/{st.id}">{st.text}</a>
+    <a class="st-link" href="{ROUTE}/{st.id}">{st.text}</a>
   </p>
   <div class="st-meta">
     {#each st.ks as k (k)}<span class="pill">{short(k)}</span>{/each}
@@ -28,7 +28,7 @@
   {#if st.subs.length}
     <ul class="st-subs">
       {#each st.subs.slice(0, 8) as sub, i (i)}<li>{sub}</li>{/each}
-      {#if st.subs.length > 8}<li class="dim"><a class="link" href="{ROUTE}/statement/{st.id}">and {st.subs.length - 8} more</a></li>{/if}
+      {#if st.subs.length > 8}<li class="dim"><a class="link" href="{ROUTE}/{st.id}">and {st.subs.length - 8} more</a></li>{/if}
     </ul>
   {/if}
 </li>

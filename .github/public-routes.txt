@@ -257,9 +257,9 @@
 /projects/jkai
 /projects/jkai/[slug]/[...path]
 /projects/national-curriculum
+/projects/national-curriculum/[id]
 /projects/national-curriculum/export
 /projects/national-curriculum/progression
-/projects/national-curriculum/statement/[id]
 /rambler
 /rss.xml
 /sitemap.xml

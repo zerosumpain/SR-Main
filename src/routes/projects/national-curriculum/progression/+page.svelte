@@ -109,7 +109,7 @@
                         <ul class="cell">
                           {#each cell as st (st.id)}
                             <li class:non={!st.statutory}>
-                              <a href="{ROUTE}/statement/{st.id}">{st.text}</a>
+                              <a href="{ROUTE}/{st.id}">{st.text}</a>
                               {#if !st.statutory || st.tier === 'higher'}
                                 <span class="flags">{#if !st.statutory}<span class="tag t-watch">Non-statutory</span>{/if}{#if st.tier === 'higher'}<span class="tag accent">Higher</span>{/if}</span>
                               {/if}

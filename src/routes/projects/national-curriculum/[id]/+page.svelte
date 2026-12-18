@@ -6,8 +6,8 @@
   import TitleBand from '$lib/components/sr/TitleBand.svelte';
   import SectionHead from '$lib/components/sr/SectionHead.svelte';
   import { filterSearch, EMPTY_FILTERS, ROUTE } from '$lib/curriculum/query';
-  import ProjectNav from '../../components/ProjectNav.svelte';
-  import Provenance from '../../components/Provenance.svelte';
+  import ProjectNav from '../components/ProjectNav.svelte';
+  import Provenance from '../components/Provenance.svelte';
   import type { PageData } from './$types';
 
   let { data }: { data: PageData } = $props();
@@ -42,7 +42,7 @@
 
 <PageFrame
   type="workbench"
-  path="/projects/national-curriculum/statement"
+  path="/projects/national-curriculum"
   footer={['strangeramblings.com/projects/national-curriculum', `Dataset release ${data.release.tag}`, data.release.attribution]}
 >
   {#snippet head()}
@@ -168,8 +168,8 @@
       {/if}
 
       <nav class="pager" aria-label="Neighbouring statements">
-        {#if data.prev}<a class="btn" href="{ROUTE}/statement/{data.prev.id}" rel="prev">← {short(data.prev.text)}</a>{:else}<span></span>{/if}
-        {#if data.next}<a class="btn" href="{ROUTE}/statement/{data.next.id}" rel="next">{short(data.next.text)} →</a>{/if}
+        {#if data.prev}<a class="btn" href="{ROUTE}/{data.prev.id}" rel="prev">← {short(data.prev.text)}</a>{:else}<span></span>{/if}
+        {#if data.next}<a class="btn" href="{ROUTE}/{data.next.id}" rel="next">{short(data.next.text)} →</a>{/if}
       </nav>
     </div>
   </section>

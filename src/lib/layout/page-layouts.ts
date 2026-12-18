@@ -105,7 +105,7 @@ export const PAGE_LAYOUTS: Record<string, LayoutChoice> = {
   '/welcome/app': { layout: 'stream' },
   '/projects': { layout: 'stream' },
   // One statement, with where it sits and how to cite it beside it.
-  '/projects/national-curriculum/statement/[id]': { layout: 'companion' },
+  '/projects/national-curriculum/[id]': { layout: 'companion' },
   '/projects/hex': { layout: 'stream' },
   // The curriculum's progression grid is a wide table: a rail would cramp it.
   '/projects/national-curriculum/progression': { layout: 'stream' },

@@ -1,6 +1,6 @@
 {
  "$comment": "Written by scripts/check-design-system.mjs --update / --report. Read by /admin/estate/design-system.",
- "generatedAt": "2026-12-18T15:02:47.231Z",
+ "generatedAt": "2026-12-18T15:29:25.875Z",
  "total": 82,
  "byCategory": {
   "colour": 54,
@@ -2055,12 +2055,12 @@
    "offSystem": 0
   },
   {
-   "route": "/projects/national-curriculum/progression",
-   "file": "src/routes/projects/national-curriculum/progression/+page.svelte",
+   "route": "/projects/national-curriculum/[id]",
+   "file": "src/routes/projects/national-curriculum/[id]/+page.svelte",
    "frame": "PageFrame",
    "onLayout": true,
    "layout": {
-    "layout": "stream",
+    "layout": "companion",
     "sections": null
    },
    "grids": {
@@ -2072,12 +2072,12 @@
    "offSystem": 0
   },
   {
-   "route": "/projects/national-curriculum/statement/[id]",
-   "file": "src/routes/projects/national-curriculum/statement/[id]/+page.svelte",
+   "route": "/projects/national-curriculum/progression",
+   "file": "src/routes/projects/national-curriculum/progression/+page.svelte",
    "frame": "PageFrame",
    "onLayout": true,
    "layout": {
-    "layout": "companion",
+    "layout": "stream",
     "sections": null
    },
    "grids": {
