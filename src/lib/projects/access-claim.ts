@@ -1,6 +1,7 @@
 // The project visibility/share decision Main signs for an extracted project
 // application (SR-Policy-Engine, SR-DfE-Data-Strategy, SR-Data-Standard-Designer,
-// SR-DataSpine, SR-Spine, Supply Chain Monitor, Local Plan Navigator, Wildmind, Casebook).
+// SR-DataSpine, SR-Spine, Supply Chain Monitor, Local Plan Navigator, Wildmind, Casebook,
+// SR-Curriculum).
 //
 // Those applications used to read `project_visibility` and `project_share`
 // themselves and bump the share's use count from their own process. Now the
@@ -45,6 +46,7 @@ export const PROJECT_AUDIENCES: Readonly<Record<string, string>> = Object.freeze
   'sr-local-plan-navigator': 'local-plan-navigator',
   'sr-wildmind': 'wildmind',
   'sr-casebook': 'casebook',
+  'sr-national-curriculum': 'national-curriculum',
 });
 
 export type ProjectAccess = 'public' | 'owner' | 'share' | 'none';

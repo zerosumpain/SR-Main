@@ -88,8 +88,9 @@ export const PROJECT_CARDS: ProjectCard[] = [
     tag: 'Interactive · Open data',
     title: 'National Curriculum Explorer — the 2028 Draft, Statement by Statement',
     blurb:
-      'The draft national curriculum for England that DfE published on 30 November 2026, read from the open dataset Oak National Academy released with it. Browse all 2,055 content statements by subject, strand and sub-strand; filter by key stage, year, statutory status and pupil tier; search across statements, sub-statements and examples; see how a strand builds from age 5 to 16; and download any view as CSV or JSON.',
+      'The draft national curriculum for England for 2028, read from the open dataset Oak National Academy released on 30 November 2026. Browse all 2,055 content statements by subject, strand and sub-strand; filter by key stage, year and pupil tier; search across statements, sub-statements and examples; see how a strand builds from age 5 to 16; and download any view as CSV or JSON.',
     chips: 'DfE · Oak National Academy · OGL v3 · 2,055 statements',
+    separateApp: true,
   },
   {
     key: 'data-standard-designer',

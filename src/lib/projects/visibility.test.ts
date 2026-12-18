@@ -215,6 +215,17 @@ describe('private-by-default static key (local-plan-navigator)', () => {
   });
 });
 
+describe('public-by-default static key (national-curriculum)', () => {
+  // The National Curriculum Explorer reads open government data (OGL v3): it is
+  // public on registering, and the owner's toggle can still hide it.
+  it('is a static key that defaults public with no project_visibility row', () => {
+    expect(isStaticProjectKey('national-curriculum')).toBe(true);
+    expect(defaultsPublic('national-curriculum')).toBe(true);
+    expect(isProjectPublic({}, 'national-curriculum')).toBe(true);
+    expect(isProjectPublic({ 'national-curriculum': false }, 'national-curriculum')).toBe(false);
+  });
+});
+
 describe('private-by-default static key (casebook)', () => {
   // Casebook holds working evidence packs, some of them private drafts: it must
   // never go public by registering, only by the owner's toggle.

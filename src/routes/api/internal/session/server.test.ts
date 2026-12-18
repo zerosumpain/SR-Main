@@ -59,6 +59,7 @@ vi.mock('$env/dynamic/private', () => ({
       'sr-local-plan-navigator': 'l'.repeat(40),
       'sr-wildmind': 'w'.repeat(40),
       'sr-casebook': 'c'.repeat(40),
+      'sr-national-curriculum': 'k'.repeat(40),
       'sr-spine': 'n'.repeat(40),
     }),
   },
@@ -281,6 +282,16 @@ describe('session authority claims', () => {
     state.shareValid = false;
     state.queue.push([]);
     expect((await (await call('sr-casebook', 'c'.repeat(40))).json()).claims.project).toEqual({ key: 'casebook', access: 'none' });
+  });
+
+  it('the National Curriculum Explorer asks about its own, public-by-default project', async () => {
+    state.email = null;
+    state.queue.push([]); // no visibility row: public by default
+    const open = await (await call('sr-national-curriculum', 'k'.repeat(40))).json();
+    expect(open.claims.project).toEqual({ key: 'national-curriculum', access: 'public' });
+
+    state.queue.push([{ projectKey: 'national-curriculum', isPublic: false }]);
+    expect((await (await call('sr-national-curriculum', 'k'.repeat(40))).json()).claims.project).toEqual({ key: 'national-curriculum', access: 'none' });
   });
 
   it('a Spine share carries its link\'s password verifier as pass, and only a share does', async () => {
