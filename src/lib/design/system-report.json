@@ -1,6 +1,6 @@
 {
  "$comment": "Written by scripts/check-design-system.mjs --update / --report. Read by /admin/estate/design-system.",
- "generatedAt": "2026-12-17T11:52:11.388Z",
+ "generatedAt": "2026-12-18T15:02:47.231Z",
  "total": 82,
  "byCategory": {
   "colour": 54,
@@ -2032,6 +2032,58 @@
     "cols": 1,
     "figures": 1,
     "split": 1
+   },
+   "grid": 0,
+   "offSystem": 0
+  },
+  {
+   "route": "/projects/national-curriculum",
+   "file": "src/routes/projects/national-curriculum/+page.svelte",
+   "frame": "PageFrame",
+   "onLayout": true,
+   "layout": {
+    "layout": "index",
+    "sections": null
+   },
+   "grids": {
+    "chips": 1,
+    "cols": 1,
+    "figures": 1,
+    "tiles": 1
+   },
+   "grid": 0,
+   "offSystem": 0
+  },
+  {
+   "route": "/projects/national-curriculum/progression",
+   "file": "src/routes/projects/national-curriculum/progression/+page.svelte",
+   "frame": "PageFrame",
+   "onLayout": true,
+   "layout": {
+    "layout": "stream",
+    "sections": null
+   },
+   "grids": {
+    "chips": 1,
+    "cols": 1,
+    "figures": 1
+   },
+   "grid": 0,
+   "offSystem": 0
+  },
+  {
+   "route": "/projects/national-curriculum/statement/[id]",
+   "file": "src/routes/projects/national-curriculum/statement/[id]/+page.svelte",
+   "frame": "PageFrame",
+   "onLayout": true,
+   "layout": {
+    "layout": "companion",
+    "sections": null
+   },
+   "grids": {
+    "chips": 1,
+    "cols": 1,
+    "figures": 1
    },
    "grid": 0,
    "offSystem": 0

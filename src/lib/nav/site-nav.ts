@@ -504,6 +504,9 @@ const GROUPING_SEGMENTS: (string | RegExp)[] = [
   // A shared, read-only policy assessment lives one level under a namespace with
   // no page of its own — the same shape as /jkai/shared above it.
   '/projects/policy-analysis/shared',
+  // A curriculum statement's address: /statement is a namespace for ids, so
+  // a statement's back link reaches the explorer.
+  '/projects/national-curriculum/statement',
   '/jkai/trace',
   '/jkai/settings',
   // Provider ids and the `connections` namespace have no page of their own.

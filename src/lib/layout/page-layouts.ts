@@ -27,6 +27,8 @@ export const PAGE_LAYOUTS: Record<string, LayoutChoice> = {
   '/tos': { layout: 'index' },
   '/design': { layout: 'index' },
   '/rambler': { layout: 'index' },
+  // The national curriculum explorer steers from a subject and strand rail.
+  '/projects/national-curriculum': { layout: 'index' },
 
   // ——— Overviews: figures, then panels side by side.
   '/admin': { layout: 'dashboard' },
@@ -102,7 +104,11 @@ export const PAGE_LAYOUTS: Record<string, LayoutChoice> = {
   '/welcome/[code]': { layout: 'stream' },
   '/welcome/app': { layout: 'stream' },
   '/projects': { layout: 'stream' },
+  // One statement, with where it sits and how to cite it beside it.
+  '/projects/national-curriculum/statement/[id]': { layout: 'companion' },
   '/projects/hex': { layout: 'stream' },
+  // The curriculum's progression grid is a wide table: a rail would cramp it.
+  '/projects/national-curriculum/progression': { layout: 'stream' },
   '/research': { layout: 'stream' },
   '/news/[source]/[id]': { layout: 'stream' },
   '/blog/tag/[tag]': { layout: 'stream' },
