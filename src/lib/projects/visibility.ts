@@ -58,6 +58,7 @@ export const STATIC_PROJECT_KEYS = [
   'wildmind',
   'casebook',
   'hometowns',
+  'national-curriculum',
 ] as const;
 
 const STATIC_KEYS: ReadonlySet<string> = new Set(STATIC_PROJECT_KEYS);
