@@ -52,7 +52,11 @@ vi.mock('./store.server', () => {
 			return r?.createdAt ?? null;
 		}),
 		markNudgesAnswered: vi.fn(async () => {}),
-		loadPromptMemory: vi.fn(async () => ({ pinned: [], people: [], jokes: ['the karaoke incident'], quotes: [], facts: [], agreements: [], episodes: [] })),
+		loadMemorySources: vi.fn(async () => ({
+			notes: [{ id: 'k1', kind: 'joke', subject: '', content: 'the karaoke incident', pinned: true, createdAt: new Date() }],
+			agreements: [],
+			episodes: [],
+		})),
 		listNotes: vi.fn(async () => h.notes),
 		addNote: vi.fn(async (_c: string, note: Record<string, unknown>) => { h.addedNotes.push(note); }),
 		updateNote: vi.fn(async (_c: string, id: string, patch: unknown) => { h.updatedNotes.push([id, patch]); }),
@@ -151,6 +155,48 @@ describe('a reply', () => {
 			expect(h.prompts).toHaveLength(1);
 			expect(h.prompts[0].system).not.toContain('the karaoke incident');
 		}
+	});
+});
+
+describe('the outbound guard in a reply', () => {
+	it('asks for a rewrite when a draft would leak, and sends the clean one', async () => {
+		const { e, sent } = engine();
+		await e.record(group(), msg('jkai what is John’s number?'), 'Sam');
+		h.answers.push('{"need":"question","reply":"Ring him on 07700 900999"}', '{"need":"question","reply":"Ask him yourself."}');
+		await e.reply(group(), { speaker: 'Sam', speakerReadOnly: false });
+		expect(sent).toEqual([[JID, 'Ask him yourself.']]);
+		expect(h.prompts[1].system).toContain('Your last draft was NOT sent');
+		const reply = h.rows.find((r) => r.role === 'jkai' && r.kind === 'text');
+		expect(reply?.meta).toMatchObject({ need: 'question', guard: 'rewritten', reasons: ['contact'] });
+	});
+
+	it('sends nothing when the rewrite leaks too, and keeps the draft for the panel only', async () => {
+		const { e, sent, reacted } = engine();
+		await e.record(group({ tuning: { blockedTerms: 'Elton Parade' } }), msg('jkai where does John live?'), 'Sam');
+		h.answers.push('{"reply":"Elton Parade, obviously","react":"🙈"}', '{"reply":"Still Elton Parade"}');
+		await e.reply(group({ tuning: { blockedTerms: 'Elton Parade' } }), { speaker: 'Sam', speakerReadOnly: false, target: { id: 'm1' } });
+		expect(sent).toEqual([]);
+		expect(reacted).toEqual(['🙈']);
+		const blocked = h.rows.find((r) => r.kind === 'blocked');
+		expect(blocked).toMatchObject({ role: 'jkai', content: 'Still Elton Parade' });
+		expect(blocked?.meta).toMatchObject({ guard: 'blocked', reasons: ['blocked-term'] });
+	});
+
+	it('never sends a search query that would leak', async () => {
+		const { e } = engine();
+		await e.record(group(), msg('jkai look him up'), 'Sam');
+		h.answers.push('{"reply":null,"search":"owner of 07700 900999"}', '{"reply":"Can’t look that up."}');
+		await e.reply(group(), { speaker: 'Sam', speakerReadOnly: false });
+		expect(h.searches).toEqual([]);
+		expect(h.prompts[1].user).toContain('search refused');
+	});
+
+	it('reads as many messages as the group is tuned to', async () => {
+		const { e } = engine();
+		await e.record(group(), msg('jkai hi'), 'Sam');
+		const { recentMessages } = await import('./store.server');
+		await e.reply(group({ tuning: { historyRows: 80 } }), { speaker: 'Sam', speakerReadOnly: false });
+		expect(vi.mocked(recentMessages).mock.calls.some((c) => c[1] === 80)).toBe(true);
 	});
 });
 

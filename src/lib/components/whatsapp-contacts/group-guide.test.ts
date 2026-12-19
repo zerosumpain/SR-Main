@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_TUNING, cleanTuning } from '$lib/integrations/whatsapp/group/tuning';
 import { PRESETS, applyPreset, describe as say, groupCommands, groupStatus, setupSteps, type GroupDraft } from './group-guide';
 
 const FEATS = ['search', 'reactions', 'polls', 'games', 'translation', 'awards', 'recaps', 'starters'];
@@ -7,7 +8,7 @@ function draft(over: Partial<GroupDraft> = {}): GroupDraft {
 		enabled: true, engagement: 'addressed', triggers: 'jkai', followOn: 'anyone', followOnMinutes: 5, chimeCooldownMinutes: 30,
 		replyLength: 'normal', humour: 2, spice: 'cheeky', emoji: 'some', language: '', persona: '', roast: '', instructions: '', basePrompt: '',
 		featuresOn: Object.fromEntries(FEATS.map((f) => [f, true])), unpromptedPerWeek: 2, quietStart: 22, quietEnd: 9, nudges: true,
-		neverShare: '', memory: true, readOnly: false, unpromptedPaused: false, ...over,
+		neverShare: '', memory: true, readOnly: false, unpromptedPaused: false, tuning: structuredClone(DEFAULT_TUNING), ...over,
 	};
 }
 
@@ -18,6 +19,20 @@ describe('group guide', () => {
 		expect(next).toMatchObject({ humour: 0, unpromptedPerWeek: 0, nudges: false, engagement: 'addressed' });
 		expect(next.featuresOn.starters).toBe(false);
 		expect(next.featuresOn.search).toBe(true);
+	});
+
+	it('a preset sets memory weight but keeps voice by need and blocked terms', () => {
+		const mine = cleanTuning({ blockedTerms: 'Acme', needs: { banter: { on: false } } });
+		const next = applyPreset(draft({ tuning: mine }), PRESETS.find((p) => p.id === 'quiet')!, FEATS);
+		expect(next.tuning).toMatchObject({ memoryWeight: 'off', callbacks: 'never', blockedTerms: 'Acme' });
+		expect(next.tuning.needs.banter.on).toBe(false);
+	});
+
+	it('says how much memory shapes replies, and the blocked terms', () => {
+		const lines = say(draft({ tuning: cleanTuning({ blockedTerms: 'a1\nb2' }) }), {});
+		expect(lines.join(' ')).toContain('only the memories that fit what is being talked about now');
+		expect(lines.join(' ')).toContain('Changes its voice to fit what the chat needs');
+		expect(lines).toContain('Never sends 2 blocked terms.');
 	});
 
 	it('a preset fills empty boxes', () => {

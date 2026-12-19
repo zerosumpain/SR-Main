@@ -1,0 +1,141 @@
+# WhatsApp group control: voice by need, memory that follows the chat, and a guard you can see
+
+2026-12-19. Owner brief: a much better dashboard for how jkai behaves in each
+WhatsApp group; real assurances that nothing can leak; personality tailored to
+what the conversation needs; memory should play a smaller part, led by recent
+conversation topics rather than the core memories it happened to select; all of
+it tuned from the panel.
+
+Builds on `2026-12-15-whatsapp-group-engine.md` (the engine itself).
+
+## What was wrong
+
+- `loadPromptMemory` put **every** person note and **every** fact into every
+  reply (up to 150 notes), plus the five latest jokes and quotes, under "use it
+  naturally". In a group with a long history, memory outweighed the chat.
+- The voice was one setting for every moment: the same humour for banter and
+  for someone sharing bad news.
+- The separation from jkai was real but invisible: the panel said so in prose
+  and the only enforcement was a build test.
+
+## What changes
+
+### Tuning (`group/tuning.ts`, column `whatsapp_group.tuning`, jsonb, default `{}`)
+
+One JSON column, cleaned on every read, so later controls need no migration.
+
+- **Voice by need**: `banter`, `plans`, `question`, `support`, `debate`, each
+  on/off with a humour level (or the group's own) and a note. The prompt asks
+  the model to read the room and use the matching voice; it returns
+  `"need"` in its JSON, which is logged per reply. "Someone struggling always
+  beats a joke" is fixed text.
+- **Memory weight**: `off | light (default) | balanced | rich`; **callbacks**:
+  `never | rare (default) | often`; **history**: 20/40/80 messages;
+  **topic window**: diary entries from the last N days count as current.
+- **Blocked terms**: words the guard refuses outright.
+
+### Recall (`group/recall.ts`, pure)
+
+Current topics come from the recent member messages (latest weigh most; words
+said in several messages or matching a recent diary topic are boosted) and the
+diary topics inside the window. Then:
+
+| Weight | People notes | Facts | Diary | Plans |
+|---|---|---|---|---|
+| off | none | none | none | due within 14 days |
+| light | people speaking (2 each, 6 max) | matching the topic, 3 | 2 in window + 1 older matching | due within 30 days |
+| balanced | speaking (3 each) + 2 matching | matching, 6 | 3 + 2 | all live |
+| rich | all | all | 3 + 2 | all live |
+
+Pinned notes are always in. Jokes and quotes: none at `never`, one *matching*
+at `rare`, up to three at `often`. Below `rich` the memory block is headed as
+background that must not steer the conversation.
+
+### The outbound guard (`group/guard.ts`, pure)
+
+Every reply, poll and web-search query is checked before it leaves:
+
+- phone numbers (9–15 digits) and email addresses nobody in the group wrote;
+- the group's blocked terms, even if a member said them first;
+- recited private text: 7 consecutive words from the instructions,
+  never-mention list, base prompt, roast rules or need notes (12 from the fixed
+  ground rules, so "I can't do that from here" stays allowed), or a
+  never-mention line verbatim;
+- key/token/password shapes; IP addresses not in the chat; internal host names.
+
+A refused draft is rewritten once with the reason; if the rewrite fails too,
+only a reaction (if any) is sent. The draft is stored as a `blocked` row in
+`whatsapp_group_message` with `meta` (reasons, detail). `store.server` excludes
+`blocked` rows from every read the engine makes, so the model never sees them.
+A refused search query is not sent; the model is told the search was refused.
+
+### Per-reply record (`whatsapp_group_message.meta`, jsonb, nullable)
+
+need read, notes used / total, diary entries used, top topics, searched, guard
+result (`passed | rewritten | blocked`), unprompted kind.
+
+### Editable prompts (`group/templates.ts`, stored in `tuning.prompts`)
+
+Every piece of text the engine writes is a named template with a default:
+ground rules, each tone line (humour, spice, emoji, length, roast fallback,
+read-only), the words around voice by need, the current-topic line, the memory
+headings per weight and callback lines, the unprompted frame and each brief
+(week/day reminder, starter, awards, recap, with `{placeholders}`), the
+memory-upkeep guidance and the answers to in-chat commands. A group's override
+replaces the default for that group only; empty or unchanged means the default
+(only differences are stored). The base prompt keeps its own column.
+
+Fixed and shown read-only: the reply JSON contract, the upkeep JSON format and
+the diary format, because the engine parses them.
+
+Prompt text cannot widen reach: that is code (boundary test, OpenRouter-only
+route, guard). A rewritten ground rule is still checked for recital at 12
+words; other rewritten templates join the guard's private texts at 7.
+
+### One composer (`group/compose.ts`, pure)
+
+`composeTurn` builds settings, tuning, recall, prompt input and the guard
+context; the engine replies with it and the panel previews with it, so the
+preview is the real prompt.
+
+## The panel
+
+- **Overview**: tiles for safety (checks passing, replies stopped), memory per
+  reply (notes the next reply would use, and the recent average), voice lately
+  (needs read in the log).
+- **Voice**: a "Voice by need" section, one card per need.
+- **Memory**: memory weight, callbacks, history, topic window, and a live
+  "What the next reply would read" panel (current topics, notes used of total,
+  each chosen item and why). It recomputes as settings change, before saving.
+- **Prompts** (new): the next reply in full (live, with unsaved changes), the
+  base prompt, then every template by section with a Rewritten marker, a
+  reset per template and a reset-all; the fixed formats read-only.
+- **Safety** (new): checks computed on page load
+  (`group-assurance.server.ts`, outside the engine because it reads jkai's
+  table):
+  1. the model route resolves to OpenRouter (live `resolveWhatsAppGroupModel`);
+  2. no jkai tools/memory/graph/MCP (the boundary test; marked "every release");
+  3. `jkai_conversations` has no thread with this group's key;
+  4. the next reply's saved prompt contains none of another group's notes;
+  5. the owner's number is not in the prompt;
+  6. guard counts over the last 30 messages;
+  7. search sends only a checked query;
+  8. memory keyed to this group.
+
+  Plus the blocked-terms box, the log of sent/rewritten/refused messages with
+  need and memory use, and the full prompt of the next reply.
+- The group list flags any failing check.
+
+## Decision log
+
+| Fork | Options | Chosen | Why | Reversible |
+|---|---|---|---|---|
+| Where new settings live | columns / one jsonb | one jsonb `tuning` | cleaned on read; future controls need no migration | yes |
+| Need detection | classifier call / the reply model | the reply model, in the same JSON | no extra call or latency; logged per reply | yes |
+| Memory default | keep rich / light | light | the owner's brief: memory plays too large a part | per group |
+| Guard on failure | send anyway / drop / rewrite once | rewrite once, then drop | a leak is worse than silence; one retry keeps replies flowing | yes |
+| Refused drafts | discard / log | log as `blocked` rows, excluded from engine reads | the owner can see what was stopped | yes |
+| Preview | server only / shared pure code | shared pure composer, run in the browser | live with unsaved changes, identical to the engine | yes |
+| Safety checks | static prose / computed | computed per page load | "real assurances" | yes |
+| Editable prompts | some / all text | all text except the parsed JSON formats | the owner asked for the raw prompts, editable | per template |
+| Prompt overrides scope | global / per group | per group, in `tuning` | the panel is per group; no migration | yes |

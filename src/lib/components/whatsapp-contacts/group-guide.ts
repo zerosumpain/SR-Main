@@ -3,6 +3,7 @@
  * in plain words, what is left to set up, and a few starting styles. Pure, so
  * the page and its tests share it.
  */
+import { NEEDS, type GroupTuning } from '$lib/integrations/whatsapp/group/tuning';
 
 export type Engagement = 'addressed' | 'chime_in' | 'listen';
 export type FollowOn = 'anyone' | 'speaker' | 'off';
@@ -36,7 +37,36 @@ export interface GroupDraft {
 	memory: boolean;
 	readOnly: boolean;
 	unpromptedPaused: boolean;
+	/** Voice by need, memory weight and the guard's blocked terms (whatsapp_group.tuning). */
+	tuning: GroupTuning;
 }
+
+export const MEMORY_WEIGHT = [
+	{ value: 'off', label: 'Off', help: 'Only pinned notes and plans coming up in the next fortnight. Replies come from the chat alone.' },
+	{ value: 'light', label: 'Light', help: 'The chat leads. Notes on the people talking, and anything that bears on what they are talking about now. Nothing else.' },
+	{ value: 'balanced', label: 'Balanced', help: 'A little more background: a few more notes and diary entries, still chosen by the current topic.' },
+	{ value: 'rich', label: 'Everything', help: 'Every note on every person and every fact, every reply. The old behaviour: memory can take over.' },
+] as const;
+
+export const CALLBACKS = [
+	{ value: 'never', label: 'Never', help: 'Running jokes and quotes stay out of replies.' },
+	{ value: 'rare', label: 'Rarely', help: 'At most one, and only when it fits what is being said right now.' },
+	{ value: 'often', label: 'Often', help: 'Up to three, even if the chat has moved on.' },
+] as const;
+
+export const HISTORY = [
+	{ value: '20', label: '20', help: 'The last 20 messages: quick to move on.' },
+	{ value: '40', label: '40', help: 'The last 40 messages: a normal evening’s chat.' },
+	{ value: '80', label: '80', help: 'The last 80 messages: keeps long threads in view.' },
+] as const;
+
+export const NEED_HUMOUR = [
+	{ value: '', label: 'Group' },
+	{ value: '0', label: 'None' },
+	{ value: '1', label: 'Light' },
+	{ value: '2', label: 'Plenty' },
+	{ value: '3', label: 'Max' },
+] as const;
 
 export const HUMOUR = [
 	{ value: '0', label: 'Straight', help: 'No jokes. Answers and nothing else.', sample: 'The Crown opens at 12. Food until 9.' },
@@ -100,9 +130,11 @@ export interface Preset {
 	id: string;
 	label: string;
 	blurb: string;
-	set: Partial<GroupDraft>;
+	set: Partial<Omit<GroupDraft, 'tuning'>>;
 	fill: Partial<Pick<GroupDraft, 'persona' | 'roast' | 'instructions'>>;
 	featuresOff: string[];
+	/** Memory weight and callbacks for the style (voice by need and blocked terms are left alone). */
+	tune: Pick<GroupTuning, 'memoryWeight' | 'callbacks'>;
 }
 
 export const PRESETS: Preset[] = [
@@ -113,6 +145,7 @@ export const PRESETS: Preset[] = [
 		set: { engagement: 'chime_in', followOn: 'anyone', humour: 2, spice: 'cheeky', emoji: 'some', replyLength: 'brief', unpromptedPerWeek: 2, nudges: true, memory: true },
 		fill: { persona: EXAMPLES.persona[0], roast: EXAMPLES.roast[0], instructions: EXAMPLES.instructions[0] },
 		featuresOff: [],
+		tune: { memoryWeight: 'light', callbacks: 'rare' },
 	},
 	{
 		id: 'organiser',
@@ -121,6 +154,7 @@ export const PRESETS: Preset[] = [
 		set: { engagement: 'addressed', followOn: 'speaker', humour: 1, spice: 'clean', emoji: 'some', replyLength: 'normal', unpromptedPerWeek: 1, nudges: true, memory: true },
 		fill: { persona: EXAMPLES.persona[1], roast: EXAMPLES.roast[2], instructions: EXAMPLES.instructions[1] },
 		featuresOff: ['awards', 'games'],
+		tune: { memoryWeight: 'balanced', callbacks: 'never' },
 	},
 	{
 		id: 'club',
@@ -129,6 +163,7 @@ export const PRESETS: Preset[] = [
 		set: { engagement: 'addressed', followOn: 'anyone', humour: 1, spice: 'clean', emoji: 'some', replyLength: 'brief', unpromptedPerWeek: 2, nudges: true, memory: true },
 		fill: { persona: EXAMPLES.persona[1], roast: EXAMPLES.roast[1], instructions: EXAMPLES.instructions[2] },
 		featuresOff: ['awards'],
+		tune: { memoryWeight: 'balanced', callbacks: 'never' },
 	},
 	{
 		id: 'quiet',
@@ -137,12 +172,18 @@ export const PRESETS: Preset[] = [
 		set: { engagement: 'addressed', followOn: 'off', humour: 0, spice: 'clean', emoji: 'none', replyLength: 'brief', unpromptedPerWeek: 0, nudges: false },
 		fill: {},
 		featuresOff: ['awards', 'recaps', 'starters', 'games'],
+		tune: { memoryWeight: 'off', callbacks: 'never' },
 	},
 ];
 
 /** Apply a style: settings always, words only into empty boxes. */
 export function applyPreset(d: GroupDraft, p: Preset, featureIds: readonly string[]): GroupDraft {
-	const next: GroupDraft = { ...d, ...p.set, featuresOn: Object.fromEntries(featureIds.map((id) => [id, !p.featuresOff.includes(id)])) };
+	const next: GroupDraft = {
+		...d,
+		...p.set,
+		featuresOn: Object.fromEntries(featureIds.map((id) => [id, !p.featuresOff.includes(id)])),
+		tuning: { ...d.tuning, ...p.tune },
+	};
 	for (const [k, v] of Object.entries(p.fill) as [keyof Preset['fill'], string][]) {
 		if (!next[k].trim()) next[k] = v;
 	}
@@ -195,12 +236,25 @@ export function describe(d: GroupDraft, featureLabels: Record<string, string>): 
 			lines.push(`Keeps the conversation going with ${d.followOn === 'anyone' ? 'whoever carries it' : 'the person it answered'} for ${d.followOnMinutes} min.`);
 		const humour = HUMOUR[Math.max(0, Math.min(3, d.humour))].label.toLowerCase();
 		lines.push(`Sounds ${humour === 'straight' ? 'straight' : `${humour} on humour`}, ${d.spice}, with ${d.emoji === 'none' ? 'no' : d.emoji} emoji; ${d.replyLength} replies${d.language.trim() ? ` in ${d.language.trim()}` : ''}.`);
+		const needs = NEEDS.filter((n) => d.tuning.needs[n.id]?.on);
+		if (d.tuning.adaptive && needs.length)
+			lines.push(`Changes its voice to fit what the chat needs: ${needs.map((n) => n.label.toLowerCase()).join(', ')}.`);
 		const on = Object.entries(d.featuresOn).filter(([, v]) => v).map(([k]) => featureLabels[k] ?? k);
 		if (on.length) lines.push(`Can use: ${on.join(', ')}.`);
 	}
 	if (d.readOnly) lines.push('Read-only: keeps no notes, plans or diary and sends nothing unprompted.');
 	else {
-		if (d.memory) lines.push('Remembers people, jokes and plans, and writes a diary after each lull. All of it stays in this group.');
+		if (d.memory) {
+			lines.push('Remembers people, jokes and plans, and writes a diary after each lull. All of it stays in this group.');
+			const w = d.tuning.memoryWeight;
+			lines.push(
+				w === 'off'
+					? 'Replies come from the chat alone: only pinned notes and near plans are read.'
+					: w === 'rich'
+						? `Reads everything it remembers on every reply, and the last ${d.tuning.historyRows} messages.`
+						: `Reads the last ${d.tuning.historyRows} messages, and only the memories that fit what is being talked about now${d.tuning.callbacks === 'never' ? ', with no callbacks' : ''}.`,
+			);
+		}
 		else lines.push('Remembers only the recent chat.');
 		const unprompted: string[] = [];
 		if (d.unpromptedPaused) unprompted.push('Unprompted messages are paused by the group.');
@@ -212,6 +266,8 @@ export function describe(d: GroupDraft, featureLabels: Record<string, string>): 
 		} else lines.push(...unprompted);
 	}
 	if (d.neverShare.trim()) lines.push('Has topics it must never mention here.');
+	const blocked = d.tuning.blockedTerms.split('\n').filter((t) => t.trim()).length;
+	if (blocked) lines.push(`Never sends ${blocked} blocked term${blocked === 1 ? '' : 's'}.`);
 	return lines;
 }
 

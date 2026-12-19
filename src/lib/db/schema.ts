@@ -2867,6 +2867,12 @@ export const whatsappGroup = pgTable('whatsapp_group', {
   followOnMinutes: integer('follow_on_minutes').notNull().default(5),
   /** After an unprompted chime-in, the group is left alone this many minutes. */
   chimeCooldownMinutes: integer('chime_cooldown_minutes').notNull().default(10),
+  /**
+   * The group engine's finer controls (group/tuning.ts): voice by need, how much
+   * memory shapes a reply, and the outbound guard's blocked terms. Cleaned on
+   * every read; '{}' means the defaults.
+   */
+  tuning: jsonb('tuning').$type<Record<string, unknown>>().notNull().default(sql`'{}'::jsonb`),
   lastSeenAt: timestamp('last_seen_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
@@ -2920,11 +2926,17 @@ export const whatsappGroupMessage = pgTable(
     /** The sender's number, null for jkai. Never shown to the model. */
     number: text('number'),
     content: text('content').notNull(),
-    /** 'text' | 'media' | 'reaction' | 'poll' | 'nudge'. */
+    /** 'text' | 'media' | 'reaction' | 'poll' | 'nudge' | 'blocked'. */
     kind: text('kind').notNull().default('text'),
     /** WhatsApp's message id and participant, for reactions. */
     waId: text('wa_id'),
     waParticipant: text('wa_participant'),
+    /**
+     * For a jkai row: how the reply was made — the need it read, how much memory
+     * it saw, and the outbound guard's verdict. A 'blocked' row is a reply the
+     * guard refused: kept for the panel's log, never sent and never shown to the model.
+     */
+    meta: jsonb('meta').$type<Record<string, unknown>>(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index('whatsapp_group_message_chat_idx').on(t.chat, t.createdAt)],

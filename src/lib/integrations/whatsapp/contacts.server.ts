@@ -29,6 +29,7 @@ import {
 } from './contact-policy';
 import { normaliseNumber } from './sender';
 import { cleanEngineSettings } from './group/settings';
+import { cleanTuning } from './group/tuning';
 
 const CACHE_MS = 10_000;
 /** Seen-at stamps are written at most this often per row. */
@@ -93,6 +94,7 @@ async function load(): Promise<NonNullable<typeof cache>> {
 				mutedUntil: r.mutedUntil,
 				unpromptedPaused: r.unpromptedPaused,
 			},
+			tuning: r.tuning,
 			diaryUpTo: r.diaryUpTo,
 		});
 	}
@@ -205,6 +207,7 @@ export async function saveGroup(input: Omit<GroupPolicy, 'name'> & { name?: stri
 			followOnMinutes: clampMinutes(input.followOnMinutes, DEFAULT_FOLLOW_ON_MINUTES, 30),
 			chimeCooldownMinutes: clampMinutes(input.chimeCooldownMinutes, DEFAULT_CHIME_COOLDOWN_MINUTES, 240),
 			...(input.engine ? engineColumns(cleanEngineSettings(input.engine)) : {}),
+			...(input.tuning !== undefined ? { tuning: cleanTuning(input.tuning) as unknown as Record<string, unknown> } : {}),
 			updatedAt: new Date(),
 		})
 		.where(eq(whatsappGroup.jid, input.jid));

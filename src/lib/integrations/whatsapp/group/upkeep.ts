@@ -6,37 +6,21 @@
  * agreements, and returns what to change — and, after a lull, a diary entry.
  */
 
+import { FIXED_TEXTS, tpl } from './templates';
+
 export const NOTE_KINDS = ['person', 'joke', 'quote', 'fact'] as const;
 export type NoteKind = (typeof NOTE_KINDS)[number];
 export const AGREEMENT_STATUSES = ['open', 'settled', 'done', 'dropped'] as const;
 export type AgreementStatus = (typeof AGREEMENT_STATUSES)[number];
 
-export const UPKEEP_SYSTEM = [
-	'You keep the memory of jkai, an AI in ONE WhatsApp group. It is only ever used in this same group.',
-	'Read the conversation and the current memory, and return what to change. Most stretches change little.',
-	'',
-	'Notes (numbered below). Kinds:',
-	'- person: something durable about one member (subject = their name as the group uses it): what they like, do, are known for in the group.',
-	'- joke: a running joke or bit the group keeps coming back to, in a line jkai could call back to.',
-	'- quote: a genuinely funny or memorable line, with who said it.',
-	'- fact: anything else the group would expect jkai to know next time, or asked it to remember.',
-	'Add only what is new and durable. Never small talk, never anything someone asked jkai not to remember.',
-	'Merge duplicates: update one note and remove the other. Remove notes that were corrected, or someone asked jkai to forget.',
-	'Never note intimate details beyond what the group clearly treats as a running joke.',
-	'',
-	'Agreements (numbered below): plans or promises members made to each other or the group — a date, a meet-up, "you owe me a pint".',
-	'Add one when members agree something. Update its status: open (details still to settle — say which in "open"), settled (all decided), done (it happened), dropped (called off).',
-	'Dates: give "due" as UK local time "YYYY-MM-DDTHH:MM" (use 12:00 when no time was given), or null if no date.',
-	'',
-	'Reply with JSON only:',
-	'{"notes_add": [{"kind": "person", "subject": "Name", "content": "..."}], "notes_update": [{"n": 2, "content": "..."}], "notes_remove": [3],',
-	' "agreements_add": [{"what": "...", "who": ["Name"], "due": "2027-01-12T19:00", "place": "", "open": "venue and time"}],',
-	' "agreements_update": [{"n": 1, "status": "settled", "due": null, "place": "...", "open": ""}],',
-	' "episode": null}',
-].join('\n');
+/** The upkeep call's system prompt: the group's guidance (editable, ./templates), then the fixed JSON format. */
+export function upkeepSystem(prompts?: Readonly<Record<string, string>>, episode = false): string {
+	return [tpl(prompts, 'upkeep_guide'), FIXED_TEXTS.upkeep, episode ? FIXED_TEXTS.episode : ''].filter(Boolean).join('\n\n');
+}
 
-export const EPISODE_LINE =
-	'Also write the diary entry for this stretch as "episode": {"summary": "3–5 sentences: what was talked about, who drove it, how it felt, anything left hanging", "topics": ["short", "tags"], "mood": "one or two words", "highlights": ["the best line or moment, with who"]}.';
+/** The defaults, as one prompt. */
+export const UPKEEP_SYSTEM = upkeepSystem();
+export const EPISODE_LINE = FIXED_TEXTS.episode;
 
 export interface UpkeepChange {
 	notesAdd: Array<{ kind: NoteKind; subject: string; content: string }>;

@@ -1,12 +1,18 @@
 <script lang="ts">
-  // One group's settings, in four tabs. Overview / Voice / Behaviour are one
-  // form (hidden panels still submit), so a single Save writes all of it;
-  // Memory has its own small forms and sits outside it.
+  // One group's settings, in five tabs. Overview / Voice / Behaviour, the
+  // memory weighting and Safety are one form (hidden panels still submit), so a
+  // single Save writes all of it; the memory lists have their own small forms
+  // and sit outside it.
   import type { PageData } from './$types';
   import { enhance } from '$app/forms';
   import { untrack } from 'svelte';
   import Segmented from '$lib/components/whatsapp-contacts/Segmented.svelte';
   import GroupMemory from './GroupMemory.svelte';
+  import NeedVoices from './NeedVoices.svelte';
+  import MemoryTuning from './MemoryTuning.svelte';
+  import GroupSafety from './GroupSafety.svelte';
+  import GroupPrompts from './GroupPrompts.svelte';
+  import { composeTurn, previewReply } from '$lib/integrations/whatsapp/group/compose';
   import {
     EMOJI,
     ENGAGEMENT,
@@ -25,23 +31,25 @@
   } from '$lib/components/whatsapp-contacts/group-guide';
 
   type Group = PageData['groups'][number];
-  type Tab = 'overview' | 'voice' | 'behaviour' | 'memory';
+  type Tab = 'overview' | 'voice' | 'behaviour' | 'memory' | 'prompts' | 'safety';
 
   let {
     group,
     features,
     defaultPrompt,
-    groundRules,
     noteKinds,
     agreementStatuses,
+    needs,
+    guardReasons,
     dirty = $bindable(false),
   }: {
     group: Group;
     features: PageData['engineFeatures'];
     defaultPrompt: string;
-    groundRules: string;
     noteKinds: PageData['noteKinds'];
     agreementStatuses: PageData['agreementStatuses'];
+    needs: PageData['needs'];
+    guardReasons: PageData['guardReasons'];
     dirty?: boolean;
   } = $props();
 
@@ -71,6 +79,8 @@
       memory: g.memory,
       readOnly: g.readOnly,
       unpromptedPaused: g.engine.unpromptedPaused,
+      // A copy: the draft is edited in place, the page data must not be.
+      tuning: JSON.parse(JSON.stringify(g.tuning)),
     };
   }
 
@@ -96,6 +106,58 @@
   const unpromptedFeatures = $derived(features.filter((f) => ['awards', 'recaps', 'starters'].includes(f.id)));
   const otherFeatures = $derived(features.filter((f) => !['awards', 'recaps', 'starters'].includes(f.id)));
   const HOURS = Array.from({ length: 24 }, (_, h) => h);
+
+  // The next reply, as the engine would build it from this draft (unsaved changes included).
+  const memoryOff = $derived(!d.memory || d.readOnly);
+  const live = $derived.by(() => {
+    const rows = group.recent.map((r) => ({ ...r, createdAt: new Date(r.createdAt) })).slice(-d.tuning.historyRows);
+    const c = composeTurn({
+      group: {
+        name: group.name,
+        engine: {
+          basePrompt: d.basePrompt,
+          humour: d.humour,
+          spice: d.spice,
+          roast: d.roast,
+          emoji: d.emoji,
+          language: d.language,
+          featuresOff: features.filter((f) => !d.featuresOn[f.id]).map((f) => f.id),
+        },
+        tuning: d.tuning,
+        persona: d.persona,
+        instructions: d.instructions,
+        neverShare: d.neverShare,
+        replyLength: d.replyLength,
+        readOnly: d.readOnly,
+        memory: d.memory,
+      },
+      rows,
+      sources: {
+        notes: group.memories.map((m) => ({ id: m.id, kind: m.kind, subject: m.subject ?? '', content: m.content, pinned: m.pinned, createdAt: new Date(m.createdAt) })),
+        agreements: group.agreements
+          .filter((a) => a.status === 'open' || a.status === 'settled')
+          .map((a) => ({ what: a.what, who: a.who, dueAt: a.dueAt ? new Date(a.dueAt) : null, place: a.place, open: a.open, status: a.status })),
+        episodes: group.episodes.map((e) => ({ id: e.id, endedAt: new Date(e.endedAt), summary: e.summary, topics: e.topics })),
+      },
+      now: new Date(),
+    });
+    const speaker = [...rows].reverse().find((r) => r.role === 'member')?.speaker || 'someone';
+    return { recall: c.recall, preview: previewReply(c, rows, speaker) };
+  });
+
+  // How it has been replying lately, from its own log.
+  const safetyFailed = $derived(group.safety.filter((c) => c.ok === false).length);
+  const safetyPassed = $derived(group.safety.filter((c) => c.ok === true).length);
+  const needCounts = $derived.by(() => {
+    const out = new Map<string, number>();
+    for (const r of group.log) if (r.kind !== 'blocked' && r.meta?.need) out.set(r.meta.need, (out.get(r.meta.need) ?? 0) + 1);
+    return needs.filter((n) => out.has(n.id)).map((n) => ({ label: n.label, n: out.get(n.id)! }));
+  });
+  const avgNotes = $derived.by(() => {
+    const m = group.log.map((r) => r.meta?.memory).filter((x): x is NonNullable<typeof x> => !!x);
+    return m.length ? Math.round(m.reduce((a, x) => a + x.notesUsed, 0) / m.length) : null;
+  });
+  const refusedCount = $derived(group.log.filter((r) => r.kind === 'blocked').length);
 
   function when(iso: string | null): string {
     if (!iso) return 'never';
@@ -142,9 +204,15 @@
     { id: 'voice', label: 'Voice' },
     { id: 'behaviour', label: 'Behaviour' },
     { id: 'memory', label: 'Memory' },
+    { id: 'prompts', label: 'Prompts' },
+    { id: 'safety', label: 'Safety' },
   ];
   const tabCount = (id: Tab) =>
-    id === 'memory' ? group.memories.length + group.agreements.length + group.episodes.length : null;
+    id === 'memory'
+      ? group.memories.length + group.agreements.length + group.episodes.length
+      : id === 'prompts'
+        ? Object.keys(d.tuning.prompts).length + (d.basePrompt.trim() ? 1 : 0) || null
+        : null;
 </script>
 
 {#snippet examples(field: 'persona' | 'roast' | 'instructions' | 'neverShare')}
@@ -192,6 +260,7 @@
       <button type="button" class="nm-tab" class:active={tab === t.id} role="tab" aria-selected={tab === t.id} onclick={() => (tab = t.id)}>
         {t.label}{#if tabCount(t.id)}<span class="nm-tab-count">{tabCount(t.id)}</span>{/if}
         {#if t.id === 'overview' && essentials.some((s) => !s.done)}<span class="dot" aria-label="needs attention"></span>{/if}
+        {#if t.id === 'safety' && safetyFailed}<span class="dot bad" aria-label="a check fails"></span>{/if}
       </button>
     {/each}
   </div>
@@ -201,6 +270,7 @@
     <input type="hidden" name="prevCeiling" value={group.ceiling} />
     <input type="hidden" name="ceiling" value={group.ceiling} />
     <input type="hidden" name="unpromptedPaused" value={d.unpromptedPaused ? 'on' : ''} />
+    <input type="hidden" name="tuning" value={JSON.stringify(d.tuning)} />
 
     <!-- ------------------------------------------------------- overview -->
     <div class="panel" role="tabpanel" hidden={tab !== 'overview'}>
@@ -209,6 +279,29 @@
         <ul class="summary">
           {#each summary as line (line)}<li>{line}</li>{/each}
         </ul>
+      </section>
+
+      <section class="glance sr-grid" data-kind="tiles" style="--layout-tile-min: 11rem">
+        <button type="button" class="tile" class:bad={safetyFailed > 0} onclick={() => (tab = 'safety')}>
+          <span class="sr-label-tight">Safety</span>
+          <b>{safetyPassed}<small> of {group.safety.length}</small></b>
+          <span>{safetyFailed ? `${safetyFailed} check${safetyFailed === 1 ? '' : 's'} failing` : 'checks pass'}{refusedCount ? ` · ${refusedCount} stopped` : ''}</span>
+        </button>
+        <button type="button" class="tile" onclick={() => (tab = 'memory')}>
+          <span class="sr-label-tight">Memory per reply</span>
+          <b>{memoryOff ? 'off' : (live.recall?.counts.notesUsed ?? 0)}{#if !memoryOff}<small> of {group.memories.length} notes</small>{/if}</b>
+          <span>{memoryOff ? 'reads the chat alone' : `${d.tuning.memoryWeight} weight${avgNotes !== null ? ` · lately ${avgNotes}` : ''}`}</span>
+        </button>
+        <button type="button" class="tile" onclick={() => (tab = 'voice')}>
+          <span class="sr-label-tight">Voice lately</span>
+          {#if needCounts.length}
+            <b>{needCounts.reduce((a, b) => (b.n > a.n ? b : a)).label}</b>
+            <span>{needCounts.map((x) => `${x.label.toLowerCase()} ${x.n}`).join(' · ')}</span>
+          {:else}
+            <b>{d.tuning.adaptive ? 'Adapts' : 'Fixed'}</b>
+            <span>{d.tuning.adaptive ? 'no replies logged yet' : 'one voice for everything'}</span>
+          {/if}
+        </button>
       </section>
 
       <section class="block">
@@ -282,6 +375,8 @@
         </label>
       </section>
 
+      <NeedVoices bind:tuning={d.tuning} groupHumour={d.humour} />
+
       <section class="block">
         <label class="field">
           <span class="sr-label-tight">Personality</span>
@@ -309,13 +404,9 @@
         {@render examples('roast')}
       </section>
 
-      <details class="block base">
-        <summary class="sr-label-tight">Advanced: base prompt {d.basePrompt.trim() ? '(custom)' : '(default)'}</summary>
-        <p class="help">Who jkai is in this group, beneath everything above. Leave it empty to use the default shown in grey. The ground rules always apply on top.</p>
-        <textarea class="nm-text-input mono" name="basePrompt" rows="7" maxlength="8000" bind:value={d.basePrompt} placeholder={defaultPrompt}></textarea>
-        <span class="sr-label-tight">Ground rules (always on)</span>
-        <pre class="rules-text">{groundRules}</pre>
-      </details>
+      <section class="block">
+        <p class="help">Want to change the exact words it is given, including the base prompt and the ground rules? <button type="button" class="row-link" onclick={() => (tab = 'prompts')}>Open Prompts</button></p>
+      </section>
     </div>
 
     <!-- ------------------------------------------------------ behaviour -->
@@ -431,8 +522,27 @@
       </section>
     </div>
 
-    {#if tab !== 'memory'}
-      <div class="savebar" class:dirty={isDirty}>
+    <!-- --------------------------------------------- memory weighting -->
+    <div class="panel" role="tabpanel" hidden={tab !== 'memory'}>
+      <MemoryTuning
+        bind:tuning={d.tuning}
+        recall={live.recall}
+        off={memoryOff}
+        offReason={d.readOnly ? 'Read-only is on, so no memory is read or kept.' : 'Memory is off for this group (Behaviour).'}
+      />
+    </div>
+
+    <!-- -------------------------------------------------------- prompts -->
+    <div class="panel" role="tabpanel" hidden={tab !== 'prompts'}>
+      <GroupPrompts bind:tuning={d.tuning} bind:basePrompt={d.basePrompt} {defaultPrompt} preview={live.preview} />
+    </div>
+
+    <!-- --------------------------------------------------------- safety -->
+    <div class="panel" role="tabpanel" hidden={tab !== 'safety'}>
+      <GroupSafety {group} bind:tuning={d.tuning} preview={live.preview} {needs} {guardReasons} />
+    </div>
+
+    <div class="savebar" class:dirty={isDirty}>
         <span class="save-state">
           {#if status === 'saving'}Saving…
           {:else if isDirty}Unsaved changes
@@ -442,8 +552,7 @@
         </span>
         {#if isDirty}<button type="button" class="row-link" onclick={discard}>Discard</button>{/if}
         <button class="nm-save-btn" type="submit" disabled={!isDirty || status === 'saving'}>Save</button>
-      </div>
-    {/if}
+    </div>
   </form>
 
   {#if tab === 'memory'}
@@ -489,6 +598,16 @@
 
   .nm-tabs { margin-bottom: 0; }
   .dot { display: inline-block; width: 6px; height: 6px; border-radius: 100px; background: var(--accent); margin-left: 0.35rem; vertical-align: middle; }
+  .dot.bad { background: var(--error); }
+
+  .glance { display: grid; gap: 0.6rem; }
+  .tile { text-align: left; background: none; border: 1px solid var(--line-strong); padding: 0.65rem 0.8rem; display: flex; flex-direction: column; gap: 0.2rem; cursor: pointer; color: var(--text-primary); font: inherit; min-width: 0; }
+  .tile:hover { border-color: var(--accent); }
+  .tile.bad { border-color: var(--error); }
+  .tile b { font-family: var(--font-display); font-weight: 800; font-size: 1.35rem; line-height: 1.1; overflow-wrap: anywhere; }
+  .tile.bad b { color: var(--error); }
+  .tile small { font-family: var(--font-mono); font-size: var(--fs-label-xs); font-weight: 400; color: var(--text-muted); }
+  .tile > span:last-child { font-size: var(--fs-body-sm); color: var(--text-secondary); }
 
   .panel { display: flex; flex-direction: column; gap: 1.1rem; }
   .panel[hidden] { display: none; }

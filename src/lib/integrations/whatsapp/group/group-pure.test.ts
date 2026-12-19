@@ -29,7 +29,7 @@ describe('parseAction', () => {
 	const all = { featuresOff: [] as string[] };
 	it('reads the JSON action', () => {
 		const a = parseAction('{"reply":"ha","react":"😂","poll":{"question":"Where?","options":["A","B","A"]},"search":null}', all, { canSearch: true });
-		expect(a).toEqual({ reply: 'ha', react: '😂', poll: { question: 'Where?', options: ['A', 'B'], multi: false }, search: null });
+		expect(a).toEqual({ reply: 'ha', react: '😂', poll: { question: 'Where?', options: ['A', 'B'], multi: false }, search: null, need: null });
 	});
 	it('takes plain text as the reply, but never sends broken JSON', () => {
 		expect(parseAction('just words', all, { canSearch: true }).reply).toBe('just words');
@@ -37,7 +37,7 @@ describe('parseAction', () => {
 	});
 	it('drops what the group switched off, and search when not allowed', () => {
 		const a = parseAction('{"reply":null,"react":"👍","poll":{"question":"Q","options":["a","b"]},"search":"x"}', { featuresOff: ['reactions', 'polls'] }, { canSearch: false });
-		expect(a).toEqual({ reply: null, react: null, poll: null, search: null });
+		expect(a).toEqual({ reply: null, react: null, poll: null, search: null, need: null });
 	});
 	it('needs two poll options and one real emoji', () => {
 		expect(parseAction('{"poll":{"question":"Q","options":["only"]}}', all, { canSearch: true }).poll).toBeNull();

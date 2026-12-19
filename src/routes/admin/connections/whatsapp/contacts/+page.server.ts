@@ -27,6 +27,44 @@ import { cleanEngineSettings, ENGINE_FEATURES } from '$lib/integrations/whatsapp
 import { ENGINE_DEFAULT_PROMPT, GROUND_RULES } from '$lib/integrations/whatsapp/group/prompt';
 import { NOTE_KINDS, AGREEMENT_STATUSES, londonLocalToDate } from '$lib/integrations/whatsapp/group/upkeep';
 import * as groupStore from '$lib/integrations/whatsapp/group/store.server';
+import { cleanTuning, NEEDS } from '$lib/integrations/whatsapp/group/tuning';
+import { composeTurn, previewReply } from '$lib/integrations/whatsapp/group/compose';
+import { GUARD_REASONS } from '$lib/integrations/whatsapp/group/guard';
+import { groupAssurance, groupModelRoute } from '$lib/integrations/whatsapp/group-assurance.server';
+import type { WhatsAppGroup } from '$lib/db/schema';
+
+/** Messages of a group's chat the panel's preview reads (the most a reply can be tuned to). */
+const PREVIEW_ROWS = 80;
+/** jkai's own latest messages, for the safety log. */
+const LOG_ROWS = 30;
+
+/** A stored group row in the shape the engine's composer reads. */
+function composeGroup(g: WhatsAppGroup) {
+	return {
+		name: g.name,
+		engine: {
+			basePrompt: g.basePrompt,
+			humour: g.humour,
+			spice: g.spice as 'cheeky',
+			roast: g.roast,
+			emoji: g.emoji as 'some',
+			language: g.language,
+			featuresOff: g.featuresOff,
+			unpromptedPerWeek: g.unpromptedPerWeek,
+			nudges: g.nudges,
+			quietStart: g.quietStart,
+			quietEnd: g.quietEnd,
+			unpromptedPaused: g.unpromptedPaused,
+		},
+		tuning: g.tuning,
+		persona: g.persona,
+		instructions: g.instructions,
+		neverShare: g.neverShare,
+		replyLength: isReplyLength(g.replyLength) ? g.replyLength : ('normal' as const),
+		readOnly: g.readOnly,
+		memory: g.memory,
+	};
+}
 
 /**
  * Who jkai talks to on WhatsApp and what it may share with them
@@ -50,16 +88,57 @@ export const load: PageServerLoad = async (event) => {
 		await Promise.all(
 			groups.map(async (g) => {
 				const chat = groupThreadPrincipal(g.jid);
-				const [notes, agreements, episodes, messages] = await Promise.all([
+				const [notes, agreements, episodes, messages, rows, log] = await Promise.all([
 					groupStore.listNotes(chat).catch(() => []),
 					groupStore.listAgreements(chat).catch(() => []),
-					groupStore.listEpisodes(chat, 12).catch(() => []),
+					groupStore.listEpisodes(chat, 60).catch(() => []),
 					groupStore.messageCount(chat).catch(() => 0),
+					groupStore.recentMessages(chat, PREVIEW_ROWS).catch(() => []),
+					groupStore.recentJkaiRows(chat, LOG_ROWS).catch(() => []),
 				]);
-				return [g.jid, { notes, agreements, episodes, messages }] as const;
+				return [g.jid, { notes, agreements, episodes, messages, rows, log }] as const;
 			}),
 		),
 	);
+
+	// The safety checks: the saved prompt of each group's next reply, against every other group's notes.
+	const route = await groupModelRoute();
+	const now = new Date();
+	const safety = new Map(
+		await Promise.all(
+			groups.map(async (g) => {
+				const m = memory.get(g.jid)!;
+				const chat = groupThreadPrincipal(g.jid);
+				const live = m.agreements.filter((a) => a.status === 'open' || a.status === 'settled');
+				const cg = composeGroup(g);
+				const tuning = cleanTuning(g.tuning);
+				const rows = m.rows.slice(-tuning.historyRows);
+				const c = composeTurn({ group: cg, rows, sources: { notes: m.notes, agreements: live, episodes: m.episodes }, now });
+				const speaker = [...rows].reverse().find((r) => r.role === 'member')?.speaker || 'someone';
+				const { system, user } = previewReply(c, rows, speaker);
+				const sent = m.log.filter((r) => r.kind !== 'blocked');
+				const checks = await groupAssurance({
+					chat,
+					route,
+					settings: c.settings,
+					readOnly: g.readOnly,
+					memory: g.memory,
+					prompt: `${system}\n${user}`,
+					otherNotes: groups
+						.filter((o) => o.jid !== g.jid)
+						.flatMap((o) => (memory.get(o.jid)?.notes ?? []).map((n) => ({ group: o.name || 'another group', content: n.content }))),
+					promptEdits: [...Object.keys(c.tuning.prompts), ...(c.settings.basePrompt ? ['base'] : [])],
+					guardLog: {
+						replies: m.log.length,
+						refused: m.log.filter((r) => r.kind === 'blocked').length,
+						rewritten: sent.filter((r) => (r.meta as { guard?: string } | null)?.guard === 'rewritten').length,
+					},
+				});
+				return [g.jid, checks] as const;
+			}),
+		),
+	);
+
 	return {
 		capabilities: CAPABILITIES.map(({ id, label, description, minLevel }) => ({ id, label, description, minLevel })),
 		engineFeatures: ENGINE_FEATURES,
@@ -67,6 +146,9 @@ export const load: PageServerLoad = async (event) => {
 		groundRules: GROUND_RULES,
 		noteKinds: NOTE_KINDS,
 		agreementStatuses: AGREEMENT_STATUSES,
+		needs: NEEDS,
+		guardReasons: GUARD_REASONS,
+		model: route,
 		contacts: contacts.map((c) => {
 			const level = levelFor(c.tier);
 			return {
@@ -142,6 +224,26 @@ export const load: PageServerLoad = async (event) => {
 					messageCount: e.messageCount,
 				})),
 				messageCount: memory.get(g.jid)?.messages ?? 0,
+				tuning: cleanTuning(g.tuning),
+				// The recent chat, for the panel's live preview: who said what, never a number.
+				recent: (memory.get(g.jid)?.rows ?? []).map((r) => ({ role: r.role, speaker: r.speaker, content: r.content, kind: r.kind, createdAt: r.createdAt.toISOString() })),
+				log: (memory.get(g.jid)?.log ?? []).map((r) => ({
+					id: r.id,
+					kind: r.kind,
+					content: r.content,
+					createdAt: r.createdAt.toISOString(),
+					meta: (r.meta ?? null) as {
+						need?: string | null;
+						memory?: { notesUsed: number; notes: number; episodesUsed: number } | null;
+						topics?: string[];
+						searched?: boolean;
+						guard?: 'passed' | 'rewritten' | 'blocked';
+						reasons?: string[];
+						detail?: string[];
+						unprompted?: string;
+					} | null,
+				})),
+				safety: safety.get(g.jid) ?? [],
 				lastSeenAt: g.lastSeenAt?.toISOString() ?? null,
 				on: [...effectiveCapabilities(ceiling, g.capabilities)],
 			};
@@ -244,6 +346,8 @@ export const actions: Actions = {
 				quietEnd: Number(text(data, 'quietEnd')),
 				unpromptedPaused: data.get('unpromptedPaused') === 'on',
 			}),
+			// Absent only from an old form: then the stored tuning is left as it is.
+			tuning: tuningFrom(data),
 		});
 		return { saved: jid };
 	},
@@ -341,6 +445,21 @@ export const actions: Actions = {
 		return { saved: jid };
 	},
 };
+
+/** The submitted tuning, or undefined (stored tuning kept) when absent or unreadable — never a silent reset. */
+function tuningFrom(data: FormData) {
+	if (!data.has('tuning')) return undefined;
+	const raw = parseJson(text(data, 'tuning'));
+	return raw && typeof raw === 'object' ? cleanTuning(raw) : undefined;
+}
+
+function parseJson(v: string): unknown {
+	try {
+		return JSON.parse(v);
+	} catch {
+		return null;
+	}
+}
 
 /** A group and one of its rows, from a form — null parts when malformed. */
 function groupItem(data: FormData): { jid: string | null; id: string | null } {
