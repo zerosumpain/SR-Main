@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { dealPrompt, readCandidates, readDeals, MAX_CANDIDATES } from './deals';
+import { dealPrompt, pageNamesProvider, readCandidates, readDeals, MAX_CANDIDATES } from './deals';
 
 const cited = [
   { url: 'https://www.simdeals.example/plans/30gb', title: 'SIM-only plans' },
@@ -17,10 +17,11 @@ describe('readDeals', () => {
     expect(r.sources.map((s) => s.title)).toEqual(['SIM-only plans', 'energy.example']);
   });
 
-  it('drops a deal whose page was not among those retrieved, and counts it', () => {
+  it('hands a deal whose page the search did not cite back to be opened, not shown', () => {
     const r = readDeals('{"summary":"","deals":[{"provider":"Ghost","plan":"x","monthly_gbp":1,"url":"https://made-up.example/deal"}]}', cited)!;
     expect(r.deals).toEqual([]);
-    expect(r.dropped).toBe(1);
+    expect(r.unchecked.map((d) => d.url)).toEqual(['https://made-up.example/deal']);
+    expect(r.dropped).toBe(0);
   });
 
   it('drops a deal with no link or a non-web link', () => {
@@ -36,6 +37,18 @@ describe('readDeals', () => {
 
   it('returns null when there is no JSON to read', () => {
     expect(readDeals('I could not find anything.', cited)).toBeNull();
+  });
+});
+
+describe('pageNamesProvider', () => {
+  const page = '<html><head><script>var lebara=1</script><title>SIM deals</title></head><body><h1>Lebara 30GB</h1><p>£8 a month</p></body></html>';
+  it('finds the provider in the page text, by full name or first word', () => {
+    expect(pageNamesProvider(page, 'Lebara')).toBe(true);
+    expect(pageNamesProvider(page, 'Lebara Mobile')).toBe(true);
+  });
+  it('does not count a name that is only in a script, or a different provider', () => {
+    expect(pageNamesProvider('<script>giffgaff</script><p>Lebara</p>', 'giffgaff')).toBe(false);
+    expect(pageNamesProvider(page, 'Smarty')).toBe(false);
   });
 });
 

@@ -9,10 +9,12 @@
 // uses for research (the grounded route `research_web_search` takes). No
 // transaction, account, date or description goes anywhere.
 //
-// The honesty rule: a deal is shown only if its link is one of the pages the
-// search actually retrieved. A model that names a plausible tariff without a
-// page behind it is dropped and counted, never shown. Everything kept is
-// labelled as found, with the day it was found — not verified.
+// The honesty rule: a deal is shown only with a real page behind it: one the
+// search cited, or, when the route reports no citations (Codex puts its links
+// in the text), one Main opens itself and finds naming the provider. A model
+// that names a plausible tariff without such a page is dropped and counted.
+// Everything kept is labelled as found, with the day it was found: a page that
+// names the provider is not proof of the price.
 
 export const DEAL_KINDS = ['energy', 'mobile', 'broadband', 'tv', 'music', 'insurance', 'gym'] as const;
 export type DealKind = (typeof DEAL_KINDS)[number];
@@ -97,7 +99,7 @@ export function readCandidates(body: unknown): DealCandidate[] | string {
 
 export const DEALS_SYSTEM =
   'You find current UK consumer deals for a household deciding whether to switch supplier. ' +
-  'Search the live web before answering. Use only pages you actually retrieved: never invent a provider, a price or a URL. ' +
+  'Search the live web before answering. Give each deal the address of its own page (the provider\'s plan page, or a comparison page listing it): that page is opened and checked, and a deal it does not back is discarded. Never invent a provider, a price or a URL. ' +
   'A price must be the one the page states now, in pounds per month; if the page gives none, use null. ' +
   'Reply with JSON only, no prose around it, in exactly this shape: ' +
   '{"summary": string, "deals": [{"provider": string, "plan": string, "monthly_gbp": number|null, "contract": string|null, "url": string, "note": string|null}]}. ' +
@@ -126,19 +128,24 @@ function hostOf(url: string): string | null {
 const str = (v: unknown, max: number): string | null => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : null);
 
 /**
- * Read the model's answer against the pages it retrieved. A deal survives only
- * if its link is on a host the search cited; the rest are counted as dropped.
+ * Read the model's answer against the pages it retrieved. A deal survives
+ * outright if its link is on a host the search cited. The rest come back as
+ * `unchecked`, for the caller to open (`pageNamesProvider`): the Codex route
+ * reports no citations today (it puts its links in the text), so the page
+ * itself has to be the proof. A suggestion with no usable link is dropped.
  */
-export function readDeals(text: string, citations: Array<{ url: string; title?: string | null }>): { summary: string; deals: Deal[]; dropped: number; sources: Array<{ url: string; title: string }> } | null {
+export function readDeals(
+  text: string,
+  citations: Array<{ url: string; title?: string | null }>,
+): { summary: string; deals: Deal[]; unchecked: Deal[]; dropped: number; sources: Array<{ url: string; title: string }> } | null {
   // The outermost braces: a code fence or a stray sentence around the JSON
   // does not matter.
-  const body = text;
-  const start = body.indexOf('{');
-  const end = body.lastIndexOf('}');
+  const start = text.indexOf('{');
+  const end = text.lastIndexOf('}');
   if (start < 0 || end <= start) return null;
   let parsed: unknown;
   try {
-    parsed = JSON.parse(body.slice(start, end + 1));
+    parsed = JSON.parse(text.slice(start, end + 1));
   } catch {
     return null;
   }
@@ -151,25 +158,47 @@ export function readDeals(text: string, citations: Array<{ url: string; title?: 
   const cited = new Set(sources.map((s) => hostOf(s.url)));
 
   const deals: Deal[] = [];
+  const unchecked: Deal[] = [];
   let dropped = 0;
   for (const raw of Array.isArray(o.deals) ? o.deals.slice(0, 3) : []) {
     const d = raw as Record<string, unknown>;
     const url = str(d.url, 500);
     const host = url ? hostOf(url) : null;
     const provider = str(d.provider, 80);
-    if (!url || !host || !provider || !cited.has(host)) {
+    if (!url || !host || !provider) {
       dropped += 1;
       continue;
     }
     const gbp = typeof d.monthly_gbp === 'number' && Number.isFinite(d.monthly_gbp) && d.monthly_gbp > 0 && d.monthly_gbp < 10_000 ? d.monthly_gbp : null;
-    deals.push({
+    const deal: Deal = {
       provider,
       plan: str(d.plan, 120) ?? '',
       monthlyMinor: gbp == null ? null : Math.round(gbp * 100),
       contract: str(d.contract, 60),
       url,
       note: str(d.note, 240),
-    });
+    };
+    (cited.has(host) ? deals : unchecked).push(deal);
   }
-  return { summary: str(o.summary, 400) ?? '', deals, dropped, sources };
+  return { summary: str(o.summary, 400) ?? '', deals, unchecked, dropped, sources };
+}
+
+/**
+ * Does this page, as fetched, name the provider? The page's text with tags,
+ * scripts and styles stripped, matched on the provider's name (or its first
+ * word of three letters or more, so "Lebara Mobile" is found as "Lebara").
+ */
+export function pageNamesProvider(html: string, provider: string): boolean {
+  const textOf = (h: string) =>
+    h
+      .replace(/<(script|style|noscript)[\s\S]*?<\/\1>/gi, ' ')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/&amp;/g, '&')
+      .replace(/\s+/g, ' ')
+      .toLowerCase();
+  const page = textOf(html);
+  const name = provider.toLowerCase().replace(/\s+/g, ' ').trim();
+  if (name && page.includes(name)) return true;
+  const first = name.split(/[^a-z0-9&]+/).find((w) => w.length >= 3);
+  return !!first && new RegExp(`\\b${first.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(page);
 }

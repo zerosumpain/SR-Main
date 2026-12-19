@@ -11,13 +11,35 @@
 // so pressing again re-reads nothing that is fresh.
 
 import { withActivity } from '$lib/context/activity';
-import { DEALS_SYSTEM, dealPrompt, readDeals, type DealCandidate, type DealResult } from './deals';
+import { guardedPublicFetch } from '$lib/server/safe-fetch';
+import { DEALS_SYSTEM, dealPrompt, pageNamesProvider, readDeals, type Deal, type DealCandidate, type DealResult } from './deals';
 
 const HOLD_MS = 24 * 3600_000;
 const CONCURRENCY = 3;
 const held = new Map<string, { at: number; value: DealResult }>();
 
 /** Same supplier, kind and price band → same answer for a day. */
+/**
+ * Open a deal's page and check it names the provider. The guarded fetch pins
+ * DNS to a public address and re-checks every redirect, so a link the model
+ * wrote cannot reach anything on this machine or its network. Anything but a
+ * readable HTML page that names the provider counts as unproven.
+ */
+async function pageBacksDeal(d: Deal): Promise<boolean> {
+  try {
+    const res = await guardedPublicFetch(d.url, {
+      timeoutMs: 8_000,
+      maxBytes: 1_500_000,
+      headers: { accept: 'text/html', 'user-agent': 'Mozilla/5.0 (compatible; deal-check/1.0)' },
+      readBody: (status, h) => status === 200 && /html/i.test(h.get('content-type') ?? ''),
+    });
+    if (!res.ok || !res.body.byteLength) return false;
+    return pageNamesProvider(new TextDecoder().decode(res.body), d.provider);
+  } catch {
+    return false;
+  }
+}
+
 const holdKey = (c: DealCandidate) => `${c.kind}|${c.name.toLowerCase()}|${Math.round(c.monthlyMinor / 100)}`;
 
 async function researchOne(c: DealCandidate, now: Date): Promise<DealResult> {
@@ -40,7 +62,20 @@ async function researchOne(c: DealCandidate, now: Date): Promise<DealResult> {
     );
     const read = readDeals(text, citations);
     if (!read) return { ...base, summary: '', deals: [], sources: [], dropped: 0, error: 'The search answered in a form that could not be read.' };
-    return { ...base, ...read, error: null };
+    // Deals whose page the search did not cite: open the page and look.
+    const checked = await Promise.all(read.unchecked.map(async (d) => ((await pageBacksDeal(d)) ? d : null)));
+    const opened = checked.filter((d): d is Deal => d !== null);
+    const deals = [...read.deals, ...opened];
+    const sources = [...read.sources];
+    for (const d of opened) if (!sources.some((s) => s.url === d.url)) sources.push({ url: d.url, title: new URL(d.url).hostname.replace(/^www\./, '') });
+    return {
+      ...base,
+      summary: read.summary,
+      deals,
+      sources,
+      dropped: read.dropped + (read.unchecked.length - opened.length),
+      error: null,
+    };
   } catch (e) {
     return { ...base, summary: '', deals: [], sources: [], dropped: 0, error: e instanceof Error ? e.message.slice(0, 300) : String(e) };
   }
