@@ -92,6 +92,10 @@ export function sampleTransactions(now: Date, days: number): { 'acc-current': Ra
     if ((dow === 5 || dow === 6) && r() < 0.35) card.push(mk(d, 'DEBIT', 25 + r() * 55, 'THE OLD MILL KITCHEN', 'PURCHASE', ['Food & Dining', 'Restaurants'], 'The Old Mill Kitchen'));
     if (r() < 0.05) card.push(mk(d, 'DEBIT', 40 + r() * 30, 'PUMP & GO FUEL', 'PURCHASE', ['Transport', 'Fuel'], 'Pump & Go'));
     if (r() < 0.02) acc.push(mk(d, 'DEBIT', 50, 'CASH MACHINE HIGH ST', 'ATM', []));
+    // Many banks send no classification at all: these two arrive "Uncategorised",
+    // as most of a real statement does, for the payee look-up to fill in.
+    if ((dow === 2 || dow === 4) && r() < 0.5) card.push(mk(d, 'DEBIT', 2.8 + r() * 4, 'SQ *HARBOURSIDE BAKERY', 'PURCHASE', []));
+    if (dom === 14) card.push(mk(d, 'DEBIT', 8.99, 'PAYPAL *PIXELCLOUD', 'PURCHASE', []));
     if (i === Math.floor(days / 3)) card.push(mk(d, 'DEBIT', 486, 'HALLWAY FURNISHINGS', 'PURCHASE', ['Home', 'Furniture'], 'Hallway Furnishings'));
     if (r() < 0.02) card.push(mk(d, 'CREDIT', 22.5, 'RIVERMART REFUND', 'CREDIT', ['Shopping', 'Online'], 'Rivermart'));
 
