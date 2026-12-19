@@ -98,14 +98,16 @@
         <nav class="glist" aria-label="Groups">
           {#each groups as g (g.jid)}
             {@const st = groupStatus({ enabled: g.enabled, engagement: g.engagement, readOnly: g.readOnly, mutedUntil: g.engine.mutedUntil, unpromptedPaused: g.engine.unpromptedPaused })}
+            {@const failing = g.safety.filter((c) => c.ok === false).length}
             <button type="button" class="gitem" class:on={g.jid === selected?.jid} aria-current={g.jid === selected?.jid} onclick={() => pick(g.jid)}>
               <span class="gname">{g.name || 'Unnamed group'}</span>
               <span class="gmeta">
                 <span class="status s-{st.tone}"><span class="led"></span>{st.label}</span>
                 <span>{ago(g.lastSeenAt)}</span>
               </span>
-              {#if g.readOnly || g.memories.length || g.agreements.length}
+              {#if failing || g.readOnly || g.memories.length || g.agreements.length}
                 <span class="gfacts">
+                  {#if failing}<span class="gbad">{failing} safety check{failing === 1 ? '' : 's'} failing</span>{/if}
                   {#if g.readOnly}<span>read-only</span>{/if}
                   {#if g.memories.length}<span>{g.memories.length} notes</span>{/if}
                   {#if g.agreements.length}<span>{g.agreements.length} plans</span>{/if}
@@ -123,9 +125,10 @@
                 group={selected}
                 features={data.engineFeatures}
                 defaultPrompt={data.engineDefaultPrompt}
-                groundRules={data.groundRules}
                 noteKinds={data.noteKinds}
                 agreementStatuses={data.agreementStatuses}
+                needs={data.needs}
+                guardReasons={data.guardReasons}
                 bind:dirty
               />
             {/key}
@@ -191,7 +194,7 @@
     <section class="how sr-grid" data-kind="tiles" style="--layout-tile-min: 18rem">
       <div class="how-card">
         <h3>Groups are walled off</h3>
-        <p>A group runs on its own engine, entirely apart from your jkai: no calendar, email, files, memory, graph, tools or MCP. It can search the public web if you leave that on, and nothing else.</p>
+        <p>A group runs on its own engine, entirely apart from your jkai: no calendar, email, files, memory, graph, tools or MCP, on a hosted model that can never run on your servers. It can search the public web if you leave that on, and nothing else.</p>
       </div>
       <div class="how-card">
         <h3>Each group remembers alone</h3>
@@ -200,6 +203,14 @@
       <div class="how-card">
         <h3>Speaking first, sparingly</h3>
         <p>Reminders of plans the group made, and the occasional conversation starter, recap or awards post, within the weekly limit and quiet hours you set. It backs off when ignored and never adds anything to a calendar.</p>
+      </div>
+      <div class="how-card">
+        <h3>Checked before it is sent</h3>
+        <p>Every reply, poll and search query passes a guard first. Contact details nobody in the group wrote, terms you block, your instructions recited back, keys and internal addresses are refused. Each group's Safety tab shows the checks, live, and everything that was stopped.</p>
+      </div>
+      <div class="how-card">
+        <h3>The chat leads, memory follows</h3>
+        <p>A reply reads the recent chat first. Notes and diary entries come in only when they fit what is being talked about now or who is talking, as much as each group's memory weight allows.</p>
       </div>
       <div class="how-card">
         <h3>The group stays in charge</h3>
@@ -228,6 +239,7 @@
   .gitem.on { border-color: var(--text-primary); border-left: 3px solid var(--accent); background: var(--accent-tint-08); }
   .gname { font-weight: 600; font-size: var(--fs-body-sm); }
   .gmeta { display: flex; justify-content: space-between; gap: 0.5rem; font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--text-muted); }
+  .gbad { color: var(--error); }
   .gfacts { display: flex; flex-wrap: wrap; gap: 0.6rem; font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--text-ghost); }
   .status { display: inline-flex; align-items: center; gap: 0.35rem; text-transform: uppercase; letter-spacing: 0.08em; }
   .led { width: 7px; height: 7px; border-radius: 100px; background: var(--text-ghost); }

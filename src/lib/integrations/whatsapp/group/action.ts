@@ -2,15 +2,19 @@
  * Reading what the model asked to do, and the group's own commands. PURE.
  */
 import { hasFeature, type GroupEngineSettings } from './settings';
+import { isNeedId, type NeedId } from './tuning';
+import { templateDefault } from './templates';
 
 export interface EngineAction {
 	reply: string | null;
 	react: string | null;
 	poll: { question: string; options: string[]; multi: boolean } | null;
 	search: string | null;
+	/** The need the model read in the conversation (voice by need), when it named a known one. */
+	need?: NeedId | null;
 }
 
-const NONE: EngineAction = { reply: null, react: null, poll: null, search: null };
+const NONE: EngineAction = { reply: null, react: null, poll: null, search: null, need: null };
 
 /** One emoji (a grapheme with an emoji in it), else null. */
 export function cleanEmoji(v: unknown): string | null {
@@ -59,7 +63,8 @@ export function parseAction(raw: string, s: Pick<GroupEngineSettings, 'featuresO
 		if (question && options.length >= 2) poll = { question, options, multi: p.multi === true };
 	}
 	const search = opts.canSearch && hasFeature(s, 'search') ? str(j.search, 200) : null;
-	return { reply, react, poll, search };
+	const need = isNeedId(j.need) ? j.need : null;
+	return { reply, react, poll, search, need };
 }
 
 export type GroupCommand = 'mute' | 'unmute' | 'stop-unprompted' | 'start-unprompted';
@@ -81,9 +86,18 @@ export function parseCommand(text: string, names: readonly string[] = ['jkai']):
 	return null;
 }
 
+/** Which template answers each command (./templates; a group may reword them). */
+export const COMMAND_TEMPLATE: Record<GroupCommand, string> = {
+	mute: 'cmd_mute',
+	unmute: 'cmd_unmute',
+	'stop-unprompted': 'cmd_stop',
+	'start-unprompted': 'cmd_start',
+};
+
+/** The default answers. */
 export const COMMAND_REPLY: Record<GroupCommand, string> = {
-	mute: "Going quiet for a day. Mention me if you need me.",
-	unmute: 'Back in the room.',
-	'stop-unprompted': "No more nudges from me. I'll speak when spoken to.",
-	'start-unprompted': "Nudges back on — I'll keep it occasional.",
+	mute: templateDefault('cmd_mute'),
+	unmute: templateDefault('cmd_unmute'),
+	'stop-unprompted': templateDefault('cmd_stop'),
+	'start-unprompted': templateDefault('cmd_start'),
 };

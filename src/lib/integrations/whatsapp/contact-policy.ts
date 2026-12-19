@@ -186,6 +186,8 @@ export interface GroupPolicy {
 	chimeCooldownMinutes?: number;
 	/** The group engine's tailoring (./group/settings). All optional: defaults apply. */
 	engine?: Partial<GroupEngineSettings>;
+	/** Voice by need, memory weight, guard terms (./group/tuning), as stored: cleaned on use. */
+	tuning?: unknown;
 	/** The group engine's diary is written up to here. */
 	diaryUpTo?: Date | null;
 }

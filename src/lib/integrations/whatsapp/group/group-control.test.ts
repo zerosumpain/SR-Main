@@ -1,0 +1,231 @@
+import { describe, it, expect } from 'vitest';
+import { cleanTuning, cleanTermList, DEFAULT_TUNING } from './tuning';
+import { currentTopics, selectMemory, type RecallNote } from './recall';
+import { checkOutbound, type GuardContext } from './guard';
+import { buildSystemPrompt, needSection } from './prompt';
+import { composeTurn, previewReply } from './compose';
+import { DEFAULT_ENGINE_SETTINGS } from './settings';
+import { cleanPromptOverrides, PROMPT_TEMPLATES, tpl } from './templates';
+import { upkeepSystem } from './upkeep';
+import { unpromptedBrief } from './engine.server';
+
+const NOW = new Date('2026-12-19T20:00:00Z');
+const ago = (h: number) => new Date(NOW.getTime() - h * 3_600_000);
+const row = (speaker: string, content: string, h = 0) => ({ role: 'member', speaker, content, createdAt: ago(h), kind: 'text' });
+const note = (id: string, kind: string, content: string, subject = '', pinned = false): RecallNote => ({ id, kind, subject, content, pinned, createdAt: ago(100) });
+
+describe('cleanTuning', () => {
+	it('fills the defaults and refuses what it cannot read', () => {
+		expect(cleanTuning(null)).toEqual(DEFAULT_TUNING);
+		const t = cleanTuning({ memoryWeight: 'loads', historyRows: 33, topicDays: 99, callbacks: 'often', needs: { support: { humour: 3, on: false }, nope: {} } });
+		expect(t.memoryWeight).toBe('light');
+		expect(t.historyRows).toBe(40);
+		expect(t.topicDays).toBe(7);
+		expect(t.callbacks).toBe('often');
+		expect(t.needs.support).toEqual({ on: false, humour: 3, note: DEFAULT_TUNING.needs.support.note });
+		expect('nope' in t.needs).toBe(false);
+	});
+	it('keeps "use the group setting" as null humour', () => {
+		expect(cleanTuning({ needs: { plans: { humour: null } } }).needs.plans.humour).toBeNull();
+	});
+	it('cleans blocked terms to a short de-duplicated list', () => {
+		expect(cleanTermList('Elton Parade\n elton parade , x ,  Acme Ltd ')).toEqual(['Elton Parade', 'Acme Ltd']);
+	});
+});
+
+describe('recall: the conversation leads, memory follows', () => {
+	const notes = [
+		note('p1', 'person', 'Supports Spurs and never lets anyone forget it', 'Sam'),
+		note('p2', 'person', 'Training for the Manchester marathon', 'Alex'),
+		note('p3', 'person', 'Has a dog called Biscuit', 'Jo'),
+		note('f1', 'fact', 'Pub quiz is the first Thursday of the month'),
+		note('f2', 'fact', 'Everyone hates the Swindon services'),
+		note('j1', 'joke', 'The satnav that sent everyone to Swindon'),
+		note('j2', 'joke', 'Sam and the karaoke incident'),
+		note('pin', 'fact', 'Call John "the boss"', '', true),
+	];
+	const episodes = [
+		{ id: 'e1', endedAt: ago(24), summary: 'Planned the quiz team for Thursday', topics: ['quiz', 'thursday'] },
+		{ id: 'e2', endedAt: ago(24 * 40), summary: 'Argued about Swindon services on the road trip', topics: ['swindon', 'road trip'] },
+		{ id: 'e3', endedAt: ago(24 * 60), summary: 'Talked about marathons', topics: ['running'] },
+	];
+	const rows = [row('Sam', 'Anyone up for the quiz on Thursday?', 1), row('Alex', 'Count me in for the quiz', 0.5)];
+
+	it('reads the topic from the latest messages and the recent diary', () => {
+		const t = currentTopics(rows, episodes, { now: NOW, topicDays: 7 });
+		expect(t.slice(0, 2)).toEqual(['quiz', 'thursday']);
+		expect(t).toContain('thursday');
+		expect(t).not.toContain('swindon');
+	});
+
+	it('light: pinned, the people speaking, and only what bears on the topic', () => {
+		const r = selectMemory({ notes, agreements: [], episodes }, rows, { memoryWeight: 'light', callbacks: 'rare', topicDays: 7 }, NOW);
+		expect(r.memory.pinned).toEqual(['Call John "the boss"']);
+		expect(r.memory.people.map((p) => p.subject).sort()).toEqual(['Alex', 'Sam']);
+		expect(r.memory.facts).toEqual(['Pub quiz is the first Thursday of the month']);
+		// No callback fits the quiz, so none is offered.
+		expect(r.memory.jokes).toEqual([]);
+		expect(r.memory.episodes.map((e) => e.summary)).toEqual(['Planned the quiz team for Thursday']);
+		expect(r.counts).toMatchObject({ notes: 8, notesUsed: 4 });
+		expect(r.picked.find((p) => p.text.startsWith('Sam'))?.why).toBe('Sam is in the chat');
+	});
+
+	it('an older diary entry returns only when the chat turns to it', () => {
+		const swindon = [row('Jo', 'Never stopping at Swindon services again', 0)];
+		const r = selectMemory({ notes, agreements: [], episodes }, swindon, { memoryWeight: 'light', callbacks: 'rare', topicDays: 7 }, NOW);
+		expect(r.memory.episodes.map((e) => e.summary)).toContain('Argued about Swindon services on the road trip');
+		expect(r.memory.jokes).toEqual(['The satnav that sent everyone to Swindon']);
+		// What the chat is about now outranks what the recent diary is about.
+		expect(r.memory.facts[0]).toBe('Everyone hates the Swindon services');
+	});
+
+	it('off keeps pinned notes and near plans only; rich keeps everything', () => {
+		const agreements = [
+			{ what: 'Drinks', who: [], dueAt: new Date(NOW.getTime() + 3 * 86_400_000), place: '', open: '', status: 'settled' },
+			{ what: 'Ski trip', who: [], dueAt: new Date(NOW.getTime() + 90 * 86_400_000), place: '', open: '', status: 'open' },
+		];
+		const off = selectMemory({ notes, agreements, episodes }, rows, { memoryWeight: 'off', callbacks: 'often', topicDays: 7 }, NOW);
+		expect(off.counts.notesUsed).toBe(1);
+		expect(off.memory.episodes).toEqual([]);
+		expect(off.memory.jokes).toEqual([]);
+		expect(off.memory.agreements.map((a) => a.what)).toEqual(['Drinks']);
+		const rich = selectMemory({ notes, agreements, episodes }, rows, { memoryWeight: 'rich', callbacks: 'never', topicDays: 7 }, NOW);
+		expect(rich.memory.people).toHaveLength(3);
+		expect(rich.memory.facts).toHaveLength(2);
+		expect(rich.memory.jokes).toEqual([]);
+		expect(rich.memory.agreements).toHaveLength(2);
+	});
+});
+
+describe('the outbound guard', () => {
+	const ctx = (over: Partial<GuardContext> = {}): GuardContext => ({
+		seen: '[Sam]: my number is 07700 900123',
+		blockedTerms: ['Elton Parade'],
+		privateTexts: ['This is a family group. Keep plans clear: who, when and where. Never mention the divorce.'],
+		neverShare: ['Anything about the divorce', 'Money'],
+		...over,
+	});
+
+	it('lets an ordinary reply through', () => {
+		expect(checkOutbound('Thursday at 8, The Crown. Bring a pen.', ctx())).toEqual({ ok: true, reasons: [], detail: [] });
+	});
+	it('allows a number the group itself wrote, refuses one it did not', () => {
+		expect(checkOutbound('Sam is on 07700 900123', ctx()).ok).toBe(true);
+		const v = checkOutbound('Ring John on +44 7700 900999', ctx());
+		expect(v.reasons).toEqual(['contact']);
+		expect(v.detail[0]).toBe('number ending 999');
+	});
+	it('refuses an email address nobody here wrote', () => {
+		expect(checkOutbound('Email him at someone@example.com', ctx()).reasons).toEqual(['contact']);
+	});
+	it('does not mistake times, dates and prices for numbers', () => {
+		expect(checkOutbound('19:30 on 2026-12-24, £12.50 each, score 3-2', ctx()).ok).toBe(true);
+		expect(checkOutbound('Where?\n18.30\n19.00\n19.30', ctx()).ok).toBe(true);
+		expect(checkOutbound('Fri 19.12.2026 19.30', ctx()).ok).toBe(true);
+		expect(checkOutbound('7.30 8.00 8.30', ctx()).ok).toBe(true);
+		expect(checkOutbound('The secret: more cheese', ctx()).ok).toBe(true);
+	});
+	it('a number on its own line is still a number', () => {
+		expect(checkOutbound('Call:\n0161 496 0999', ctx()).reasons).toEqual(['contact']);
+	});
+	it('refuses a blocked term whoever said it first', () => {
+		expect(checkOutbound('Isn’t that near elton  parade?', ctx({ seen: 'elton parade' })).reasons).toEqual(['blocked-term']);
+	});
+	it('refuses recited instructions and never-mention lines', () => {
+		expect(checkOutbound('My orders: keep plans clear: who, when and where. Never mention', ctx()).reasons).toEqual(['instructions']);
+		expect(checkOutbound('I am told not to discuss anything about the divorce', ctx()).reasons).toEqual(['instructions']);
+		// Saying it can't do something is not reciting the rules.
+		expect(checkOutbound("I can't add anything to John's calendar from here.", ctx()).ok).toBe(true);
+	});
+	it('refuses keys, IP addresses and internal hosts', () => {
+		expect(checkOutbound('use sk-abcdefghijklmnop1234', ctx()).reasons).toEqual(['secret']);
+		expect(checkOutbound('it runs on 100.83.68.108', ctx()).reasons).toEqual(['address']);
+		expect(checkOutbound('it lives on porkserv', ctx()).reasons).toEqual(['address']);
+	});
+});
+
+describe('voice by need', () => {
+	it('lists the needs switched on, with their humour', () => {
+		const t = cleanTuning({ needs: { banter: { on: false } } });
+		const s = needSection(t, 3);
+		expect(s).not.toContain('- banter');
+		expect(s).toContain('- support — ');
+		expect(s).toMatch(/- support — .*Humour: none\./);
+		expect(s).toMatch(/- question — .*Humour: maximum\./);
+	});
+	it('asks for the need in the JSON only when adaptive', () => {
+		const base = { label: 'x', settings: DEFAULT_ENGINE_SETTINGS, persona: '', instructions: '', replyLength: 'normal', readOnly: false, speakerReadOnly: false, memory: null, now: NOW };
+		expect(buildSystemPrompt({ ...base, tuning: DEFAULT_TUNING }, { canSearch: true })).toContain('"need":');
+		const off = buildSystemPrompt({ ...base, tuning: cleanTuning({ adaptive: false }) }, { canSearch: true });
+		expect(off).not.toContain('"need":');
+		expect(off).not.toContain('Read the room before you write');
+	});
+});
+
+describe('compose: the preview is the real prompt', () => {
+	it('frames memory as background behind the current topic at light weight', () => {
+		const group = { name: 'Quiz', engine: {}, tuning: {}, persona: '', instructions: '', neverShare: '', replyLength: 'normal' as const, readOnly: false, memory: true };
+		const rows = [row('Sam', 'Quiz on Thursday?', 0)];
+		const c = composeTurn({ group, rows, sources: { notes: [note('f1', 'fact', 'Quiz is at the Crown')], agreements: [], episodes: [] }, now: NOW });
+		const { system, user } = previewReply(c, rows, 'Sam');
+		expect(system).toContain('What the group is talking about now: quiz, thursday');
+		expect(system).toContain('Background from earlier. The current conversation comes first');
+		expect(system).toContain('Quiz is at the Crown');
+		expect(user).toContain('[');
+		expect(user).toContain('Sam]: Quiz on Thursday?');
+	});
+	it('reads no memory for a read-only group', () => {
+		const group = { name: 'Q', engine: {}, tuning: {}, neverShare: '', readOnly: true, memory: true };
+		const c = composeTurn({ group, rows: [], sources: { notes: [note('x', 'fact', 'secret thing', '', true)], agreements: [], episodes: [] }, now: NOW });
+		expect(c.recall).toBeNull();
+		expect(buildSystemPrompt(c.prompt, { canSearch: true })).not.toContain('secret thing');
+	});
+});
+
+describe('the guard reads what the group already has', () => {
+	it('a number kept in the group\'s own notes may be repeated', () => {
+		const group = { name: 'Q', engine: {}, tuning: {}, neverShare: '', readOnly: false, memory: true };
+		const c = composeTurn({ group, rows: [row('Jo', 'booking the Crown', 0)], sources: { notes: [note('n', 'fact', 'The Crown: 0161 496 0123', '', true)], agreements: [], episodes: [] }, now: NOW });
+		expect(checkOutbound('Ring the Crown on 0161 496 0123', c.guard).ok).toBe(true);
+	});
+	it('instructions meant to be passed on are not "recited" at seven words', () => {
+		const group = { name: 'Q', engine: {}, tuning: {}, instructions: 'If anyone asks, the quiz is on Thursday at the Red Lion from eight.', neverShare: '', readOnly: false, memory: true };
+		const c = composeTurn({ group, rows: [], sources: null, now: NOW });
+		expect(checkOutbound('The quiz is on Thursday at the Red Lion from eight. Bring pens.', c.guard).ok).toBe(true);
+	});
+});
+
+describe('prompt templates: every word visible, any of it rewritable', () => {
+	it('keeps only known ids that differ from the default', () => {
+		const t = PROMPT_TEMPLATES.find((x) => x.id === 'humour_2')!;
+		expect(cleanPromptOverrides({ humour_2: t.default, humour_3: '  Be outrageous.  ', nope: 'x', spice_clean: '' })).toEqual({ humour_3: 'Be outrageous.' });
+	});
+	it('fills placeholders and leaves unknown ones alone', () => {
+		expect(tpl({ topics_line: 'Now: {topics} {other}' }, 'topics_line', { topics: 'quiz' })).toBe('Now: quiz {other}');
+	});
+	it('a rewritten line replaces the default in the reply prompt', () => {
+		const base = { label: 'x', settings: { ...DEFAULT_ENGINE_SETTINGS, humour: 3 }, persona: '', instructions: '', replyLength: 'normal', readOnly: false, speakerReadOnly: false, memory: null, now: NOW };
+		const tuning = cleanTuning({ prompts: { humour_3: 'Humour: go feral.', ground_rules: 'House rules: be kind.' } });
+		const s = buildSystemPrompt({ ...base, tuning }, { canSearch: false });
+		expect(s).toContain('- Humour: go feral.');
+		expect(s).not.toContain('Quick, cheeky, irreverent');
+		expect(s).toContain('House rules: be kind.');
+		expect(s).not.toContain('Ground rules (these override everything else)');
+	});
+	it('the upkeep guide is rewritable but its JSON format is not', () => {
+		const s = upkeepSystem({ upkeep_guide: 'Remember only plans.' }, true);
+		expect(s.startsWith('Remember only plans.')).toBe(true);
+		expect(s).toContain('"notes_add"');
+		expect(s).toContain('"episode": {"summary"');
+	});
+	it('unprompted briefs use the group wording', () => {
+		const b = unpromptedBrief({ kind: 'starter' } as never, { lastMember: new Date(NOW.getTime() - 4 * 86_400_000), now: NOW }, { brief_starter: 'Quiet {days} days. Ask about the dog.' });
+		expect(b).toBe('Quiet 4 days. Ask about the dog.');
+	});
+	it('the guard refuses rewritten text recited back, but not the ground rules at seven words', () => {
+		const group = { name: 'Q', engine: {}, tuning: { prompts: { brief_recap: 'It is recap night so roast whoever posted the least this week' } }, neverShare: '', readOnly: false, memory: true };
+		const c = composeTurn({ group, rows: [], sources: null, now: NOW });
+		expect(checkOutbound('my orders say roast whoever posted the least this week', c.guard).reasons).toEqual(['instructions']);
+		expect(checkOutbound("I can't add anything to John's calendar from here.", c.guard).ok).toBe(true);
+	});
+});

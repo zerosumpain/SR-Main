@@ -15,8 +15,8 @@ import {
 	type WhatsAppGroupEpisode,
 	type WhatsAppGroupMessage,
 } from '$lib/db/schema';
-import { and, asc, desc, eq, gt, gte, inArray, isNull, lt, ne, or, sql } from 'drizzle-orm';
-import type { PromptMemory } from './prompt';
+import { and, asc, desc, eq, gt, gte, inArray, isNull, lt, ne, sql } from 'drizzle-orm';
+import type { RecallAgreement, RecallEpisode, RecallNote } from './recall';
 
 const GROUP_CHAT = /^u_wag-[A-Za-z0-9_-]{1,60}$/;
 
@@ -30,11 +30,16 @@ export interface NewMessage {
 	speaker?: string;
 	number?: string | null;
 	content: string;
-	kind?: 'text' | 'media' | 'reaction' | 'poll' | 'nudge';
+	kind?: 'text' | 'media' | 'reaction' | 'poll' | 'nudge' | 'blocked';
 	waId?: string | null;
 	waParticipant?: string | null;
+	/** How a jkai row was made (need, memory used, guard verdict). */
+	meta?: Record<string, unknown> | null;
 	createdAt?: Date;
 }
+
+/** A reply the guard refused is kept for the panel only: no read the engine makes ever sees it. */
+const sent = () => ne(whatsappGroupMessage.kind, 'blocked');
 
 export async function appendMessage(chat: string, m: NewMessage): Promise<WhatsAppGroupMessage> {
 	assertGroupChat(chat);
@@ -49,6 +54,7 @@ export async function appendMessage(chat: string, m: NewMessage): Promise<WhatsA
 			kind: m.kind ?? 'text',
 			waId: m.waId ?? null,
 			waParticipant: m.waParticipant ?? null,
+			meta: m.meta ?? null,
 			...(m.createdAt ? { createdAt: m.createdAt } : {}),
 		})
 		.returning();
@@ -61,7 +67,7 @@ export async function recentMessages(chat: string, n: number): Promise<WhatsAppG
 	const rows = await db
 		.select()
 		.from(whatsappGroupMessage)
-		.where(eq(whatsappGroupMessage.chat, chat))
+		.where(and(eq(whatsappGroupMessage.chat, chat), sent()))
 		.orderBy(desc(whatsappGroupMessage.createdAt))
 		.limit(n);
 	return rows.reverse();
@@ -75,6 +81,7 @@ export async function messagesBetween(chat: string, after: Date | null, until: D
 		.where(
 			and(
 				eq(whatsappGroupMessage.chat, chat),
+				sent(),
 				after ? gt(whatsappGroupMessage.createdAt, after) : undefined,
 				lt(whatsappGroupMessage.createdAt, until),
 			),
@@ -88,7 +95,7 @@ export async function lastMessageAt(chat: string, role?: 'member' | 'jkai'): Pro
 	const [row] = await db
 		.select({ at: whatsappGroupMessage.createdAt })
 		.from(whatsappGroupMessage)
-		.where(and(eq(whatsappGroupMessage.chat, chat), role ? eq(whatsappGroupMessage.role, role) : undefined, ne(whatsappGroupMessage.kind, 'reaction')))
+		.where(and(eq(whatsappGroupMessage.chat, chat), role ? eq(whatsappGroupMessage.role, role) : undefined, ne(whatsappGroupMessage.kind, 'reaction'), sent()))
 		.orderBy(desc(whatsappGroupMessage.createdAt))
 		.limit(1);
 	return row?.at ?? null;
@@ -146,26 +153,6 @@ export async function listEpisodes(chat: string, limit = 50): Promise<WhatsAppGr
 export async function deleteEpisode(chat: string, id: string): Promise<void> {
 	assertGroupChat(chat);
 	await db.delete(whatsappGroupEpisode).where(and(eq(whatsappGroupEpisode.chat, chat), eq(whatsappGroupEpisode.id, id)));
-}
-
-/** Words worth matching an older diary entry on (4+ letters, not filler). */
-export function keywords(text: string): string[] {
-	const stop = new Set(['that', 'this', 'with', 'what', 'when', 'have', 'from', 'your', 'about', 'there', 'would', 'could', 'should', 'jkai', 'just', 'like', 'they', 'them', 'were', 'will', 'been', 'into', 'than', 'then', 'some', 'more', 'know', 'think']);
-	return [...new Set((text.toLowerCase().match(/\p{L}{4,}/gu) ?? []).filter((w) => !stop.has(w)))].slice(0, 8);
-}
-
-/** Older diary entries mentioning words from the message (beyond the latest few). */
-async function relevantEpisodes(chat: string, text: string, skipIds: string[]): Promise<WhatsAppGroupEpisode[]> {
-	const words = keywords(text);
-	if (!words.length) return [];
-	const conds = words.map((w) => sql`(${whatsappGroupEpisode.summary} ILIKE ${'%' + w + '%'} OR ${whatsappGroupEpisode.topics}::text ILIKE ${'%' + w + '%'})`);
-	const rows = await db
-		.select()
-		.from(whatsappGroupEpisode)
-		.where(and(eq(whatsappGroupEpisode.chat, chat), or(...conds)))
-		.orderBy(desc(whatsappGroupEpisode.endedAt))
-		.limit(6);
-	return rows.filter((r) => !skipIds.includes(r.id)).slice(0, 2);
 }
 
 // ── agreements ───────────────────────────────────────────────────────────
@@ -240,21 +227,35 @@ export async function episodesSince(chat: string, since: Date): Promise<number> 
 
 // ── the memory a turn sees ───────────────────────────────────────────────
 
-/** Everything the group's prompt carries from memory, for a reply to `text`. */
-export async function loadPromptMemory(chat: string, text: string): Promise<PromptMemory> {
+/** How many diary entries recall chooses from. */
+const RECALL_EPISODES = 60;
+
+/**
+ * Everything recall may choose from for one group: its notes, live
+ * agreements and latest diary entries. Which of it a reply sees is decided
+ * by ./recall (pure), from what is being talked about now.
+ */
+export async function loadMemorySources(chat: string): Promise<{ notes: RecallNote[]; agreements: RecallAgreement[]; episodes: RecallEpisode[] }> {
 	assertGroupChat(chat);
-	const [notes, agreements, latest] = await Promise.all([listNotes(chat), listAgreements(chat, { live: true }), listEpisodes(chat, 3)]);
-	const older = await relevantEpisodes(chat, text, latest.map((e) => e.id)).catch(() => []);
-	const unpinned = notes.filter((n) => !n.pinned);
+	const [notes, agreements, episodes] = await Promise.all([listNotes(chat), listAgreements(chat, { live: true }), listEpisodes(chat, RECALL_EPISODES)]);
 	return {
-		pinned: notes.filter((n) => n.pinned).map((n) => (n.subject ? `${n.subject}: ${n.content}` : n.content)),
-		people: unpinned.filter((n) => n.kind === 'person').map((n) => ({ subject: n.subject || 'someone', content: n.content })),
-		jokes: unpinned.filter((n) => n.kind === 'joke').slice(-5).map((n) => n.content),
-		quotes: unpinned.filter((n) => n.kind === 'quote').slice(-5).map((n) => n.content),
-		facts: unpinned.filter((n) => n.kind === 'fact').map((n) => n.content),
+		notes: notes.map((n) => ({ id: n.id, kind: n.kind, subject: n.subject, content: n.content, pinned: n.pinned, createdAt: n.createdAt })),
 		agreements: agreements.map((a) => ({ what: a.what, who: a.who, dueAt: a.dueAt, place: a.place, open: a.open, status: a.status })),
-		episodes: [...older.reverse(), ...latest.reverse()].map((e) => ({ endedAt: e.endedAt, summary: e.summary, topics: e.topics })),
+		episodes: episodes.map((e) => ({ id: e.id, endedAt: e.endedAt, summary: e.summary, topics: e.topics })),
 	};
+}
+
+// ── the panel's logs ─────────────────────────────────────────────────────
+
+/** jkai's latest rows in this group, sent or refused, newest first — what it said and how. */
+export async function recentJkaiRows(chat: string, n: number): Promise<WhatsAppGroupMessage[]> {
+	assertGroupChat(chat);
+	return db
+		.select()
+		.from(whatsappGroupMessage)
+		.where(and(eq(whatsappGroupMessage.chat, chat), eq(whatsappGroupMessage.role, 'jkai'), ne(whatsappGroupMessage.kind, 'reaction')))
+		.orderBy(desc(whatsappGroupMessage.createdAt))
+		.limit(n);
 }
 
 /** Everything the engine keeps for one group, gone (the group was forgotten on the panel). */
@@ -269,6 +270,6 @@ export async function clearChat(chat: string): Promise<void> {
 
 export async function messageCount(chat: string): Promise<number> {
 	assertGroupChat(chat);
-	const [row] = await db.select({ n: sql<number>`count(*)::int` }).from(whatsappGroupMessage).where(eq(whatsappGroupMessage.chat, chat));
+	const [row] = await db.select({ n: sql<number>`count(*)::int` }).from(whatsappGroupMessage).where(and(eq(whatsappGroupMessage.chat, chat), sent()));
 	return row?.n ?? 0;
 }
