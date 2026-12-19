@@ -132,6 +132,8 @@ export const HOOK_BYPASSES: string[] = [
  */
 export const HOOK_EXACT_BYPASSES: string[] = [
   '/api/internal/session', // POST only, audience-bound session authority key
+  '/api/internal/spend', // POST only, SPEND_READ_TOKEN, refused through Cloudflare
+  '/api/internal/spend/deals', // POST only, SPEND_READ_TOKEN, refused through Cloudflare
   '/health', // the public health landing; every /health/* child is owner-only
   '/api/platform/jkai/today', // GET only, service token; the jkai desk's Today (hooks match it with ===)
   // The two orchestrator paths a chat turn needs, opened to a paired iPhone's
@@ -216,6 +218,10 @@ export const BYPASS_GUARDS: Record<string, string> = {
   '/api/deepdive/reindex-facts': 'loopback + MAINTENANCE_SECRET',
   '/api/trails/segments': 'POST only · loopback + MAINTENANCE_SECRET (GET stays gated)',
   '/api/jkai/studio': 'POST only · STUDIO_SERVICE_TOKEN',
+  '/api/internal/spend':
+    "POST only · SPEND_READ_TOKEN (constant-time, 32+) · refused when the request carries CF-Connecting-IP, so loopback only; the owner's normalised bank transactions for SR-Spend",
+  '/api/internal/spend/deals':
+    'POST only · SPEND_READ_TOKEN · loopback only (refused with CF-Connecting-IP); grounded deal searches for at most 8 named suppliers, held a day',
   '/api/platform/tools/invoke':
     'POST only · JKAI_INVOKE_TOKEN; destructive tools need JKAI_INVOKE_DESTRUCTIVE_TOKEN, unset by default',
   '/api/platform/tools/catalogue': 'GET only · JKAI_INVOKE_TOKEN; tool names and their destructive flag',

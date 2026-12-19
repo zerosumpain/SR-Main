@@ -21,4 +21,24 @@ import type { ProjectCard } from '$lib/projects/cards';
 // 2026-10-17, for PROJECT_CARDS as private-by-default cards (PRIVATE_BY_DEFAULT
 // in $lib/projects/visibility), so the owner can hand them out with a /projects
 // share link.
-export const OWNER_ONLY_CARDS: ProjectCard[] = [];
+//
+// Spend (2026-12-19) is the opposite case: a bank statement has no audience,
+// so it has no share link to hand out and belongs here for good. The page is
+// its own app (zerosumpain/SR-Spend, behind a gateway), which refuses anyone
+// but the owner itself; Main keeps this card and the bank reading
+// (/api/internal/spend).
+export const OWNER_ONLY_CARDS: ProjectCard[] = [
+  {
+    key: 'spend',
+    href: '/projects/spend',
+    label: 'Open Spend',
+    kind: 'Tool',
+    tag: 'Private · Live bank data',
+    title: 'Spend — Where the Money Goes',
+    blurb:
+      'Every account and card linked through TrueLayer, read live: month by month, by category and payee, what comes round again and what the bank has scheduled, the costliest days and the largest payments, with every transaction searchable. Transfers between your own accounts are set aside so nothing counts twice.',
+    chips: 'TrueLayer · open banking · owner only · independent app',
+    ownerOnly: true,
+    separateApp: true,
+  },
+];

@@ -38,6 +38,8 @@
 /api/games/tv/party/stream
 /api/health/workflow-engine
 /api/internal/session
+/api/internal/spend
+/api/internal/spend/deals
 /api/jkai/codegraph/ingest
 /api/jkai/codegraph/query
 /api/jkai/cors/[...url]

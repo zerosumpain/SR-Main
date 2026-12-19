@@ -565,6 +565,12 @@ const protectionHandle: Handle = async ({ event, resolve }) => {
   // This read-only authority validates view-as itself; POST does not mutate data.
   if (pathname === '/api/internal/session' && event.request.method === 'POST') return resolve(event);
 
+  // SR-Spend reading the owner's bank through Main ($lib/server/spend-auth),
+  // and asking for cheaper deals on its regular payments. POST only; each
+  // handler checks SPEND_READ_TOKEN and refuses any request that came through
+  // Cloudflare, so the lane exists on loopback alone. Exact paths, not a tree.
+  if ((pathname === '/api/internal/spend' || pathname === '/api/internal/spend/deals') && event.request.method === 'POST') return resolve(event);
+
   // View as ($lib/server/view-as): the owner sees the site as one person on the
   // allow-list. Before every gate below — the dev LAN bypass included — so the
   // public pages, the owner gates and the member gate all answer for that
@@ -1167,7 +1173,7 @@ const securityHeadersHandle: Handle = async ({ event, resolve }) => {
   if (defaultsToNoStore(event.url.pathname, response.headers)) {
     response.headers.set('Cache-Control', 'private, no-store');
   }
-  if (event.url.pathname.startsWith('/api/native/') || event.url.pathname === '/api/internal/session') {
+  if (event.url.pathname.startsWith('/api/native/') || event.url.pathname === '/api/internal/session' || event.url.pathname.startsWith('/api/internal/spend')) {
     response.headers.set('Cache-Control', 'private, no-store');
   }
   // Framing policy: pages default to SAMEORIGIN (cross-origin embedding stays
