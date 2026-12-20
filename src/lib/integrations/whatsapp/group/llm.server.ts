@@ -7,16 +7,24 @@
 import { getLLMClient } from '$lib/llm/client';
 import { withActivity } from '$lib/context/activity';
 import { resolveWhatsAppGroupModel } from '$lib/server/models/workload-settings';
-import { thinkingRequestParams } from '$lib/models/thinking';
+import { thinkingRequestParams, type ThinkingLevel } from '$lib/models/thinking';
+
+/**
+ * Room for the thinking itself. Reasoning tokens are spent out of `max_tokens`,
+ * so a thinking call sized for its answer alone comes back cut short or empty.
+ */
+const THINKING_ROOM: Partial<Record<ThinkingLevel, number>> = { low: 2000, medium: 4000, high: 8000 };
 
 export async function groupCompletion(
 	system: string,
 	user: string,
-	opts: { maxTokens: number; temperature?: number; timeoutMs?: number },
+	opts: { maxTokens: number; temperature?: number; timeoutMs?: number; thinking?: ThinkingLevel },
 ): Promise<string> {
 	const ctx = await resolveWhatsAppGroupModel();
 	if (ctx.provider !== 'openrouter') throw new Error('the group engine runs on OpenRouter models only');
 	const { client, model } = await getLLMClient(ctx);
+	const thinking = opts.thinking ?? 'off';
+	const room = THINKING_ROOM[thinking] ?? 0;
 	const res = await withActivity('whatsapp-group', () =>
 		client.chat.completions.create(
 			{
@@ -26,10 +34,10 @@ export async function groupCompletion(
 					{ role: 'user', content: user },
 				],
 				temperature: opts.temperature ?? 0.8,
-				max_tokens: opts.maxTokens,
-				...thinkingRequestParams(ctx.provider, 'off', ctx.modelId),
+				max_tokens: opts.maxTokens + room,
+				...thinkingRequestParams(ctx.provider, thinking, ctx.modelId),
 			} as Parameters<typeof client.chat.completions.create>[0],
-			{ signal: AbortSignal.timeout(opts.timeoutMs ?? 60_000) },
+			{ signal: AbortSignal.timeout(opts.timeoutMs ?? (room ? 150_000 : 60_000)) },
 		),
 	);
 	return (res as { choices?: Array<{ message?: { content?: string | null } }> }).choices?.[0]?.message?.content ?? '';

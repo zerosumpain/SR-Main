@@ -78,7 +78,19 @@ export const PROMPT_TEMPLATES: readonly PromptTemplate[] = [
 	{ id: 'emoji_lots', section: 'tone', label: 'Emoji: lots', help: '', default: 'Emoji are welcome.' },
 	{ id: 'length_brief', section: 'tone', label: 'Length: brief', help: '', default: 'Length: a sentence or two, like a text.' },
 	{ id: 'length_normal', section: 'tone', label: 'Length: normal', help: '', default: 'Length: short; a few sentences at most unless the question needs more.' },
-	{ id: 'length_detailed', section: 'tone', label: 'Length: detailed', help: '', default: 'Length: as long as the question deserves.' },
+	{ id: 'length_detailed', section: 'tone', label: 'Length: detailed', help: '', default: 'Length: let the moment decide. One line when one line lands; several short paragraphs when a message deserves a proper, thought-through answer. Never pad.', rows: 2 },
+	{
+		id: 'craft',
+		section: 'tone',
+		label: 'Craft',
+		help: 'How it makes a reply worth reading. Added to every reply.',
+		default: [
+			'Craft: before you write, work out what would actually be worth reading here. Consider a few different angles and take the one they would not see coming; the first idea is usually the one anyone would have had.',
+			'Build on what was just said and take it somewhere: a sharper observation, an unexpected connection, a bit that develops over a few lines. Cleverness beats speed.',
+			'Read your own earlier messages in the conversation and do not repeat yourself: no joke, theme, sign-off, emoji or sentence shape you have already used lately. If you have made a point before, it is spent.',
+		].join(' '),
+		rows: 6,
+	},
 	{ id: 'roast_default', section: 'tone', label: 'Roasting, when no roast rules are set', help: '', default: 'Roasting: only gently, and only people who are joking along.' },
 	{ id: 'read_only', section: 'tone', label: 'Read-only line', help: 'Added when the group, or the person speaking, is read-only.', default: 'This chat is READ-ONLY for anything outside it: never suggest adding, booking, scheduling or saving anything anywhere, even when it seems the natural next step.', rows: 3 },
 

@@ -291,3 +291,11 @@ describe('prompt templates: every word visible, any of it rewritable', () => {
 		expect(checkOutbound("I can't add anything to John's calendar from here.", c.guard).ok).toBe(true);
 	});
 });
+
+describe('thinking and craft', () => {
+	it('thinks by default, keeps a stored level and refuses an unknown one', () => {
+		expect(cleanTuning({}).thinking).toBe('medium');
+		expect(cleanTuning({ thinking: 'off' }).thinking).toBe('off');
+		expect(cleanTuning({ thinking: 'max' }).thinking).toBe('medium');
+	});
+});
