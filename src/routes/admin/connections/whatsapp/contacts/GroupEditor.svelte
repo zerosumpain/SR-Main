@@ -109,6 +109,16 @@
 
   // The next reply, as the engine would build it from this draft (unsaved changes included).
   const memoryOff = $derived(!d.memory || d.readOnly);
+  // Topics worth offering as "finished": live plans and the latest diary topics, not yet closed.
+  const finishSuggestions = $derived.by(() => {
+    const closed = new Set(d.tuning.finishedTopics.split('\n').map((t) => t.trim().toLowerCase()).filter(Boolean));
+    const plans = group.agreements.filter((a) => a.status === 'open' || a.status === 'settled').map((a) => a.what);
+    const topics = [...group.episodes].sort((a, b) => b.endedAt.localeCompare(a.endedAt)).slice(0, 4).flatMap((e) => e.topics);
+    return [...new Set([...plans, ...topics].map((t) => t.trim()).filter((t) => t.length >= 2 && t.length <= 80))]
+      .filter((t) => !closed.has(t.toLowerCase()))
+      .slice(0, 10);
+  });
+
   const live = $derived.by(() => {
     const rows = group.recent.map((r) => ({ ...r, createdAt: new Date(r.createdAt) })).slice(-d.tuning.historyRows);
     const c = composeTurn({
@@ -527,6 +537,7 @@
       <MemoryTuning
         bind:tuning={d.tuning}
         recall={live.recall}
+        suggestions={finishSuggestions}
         off={memoryOff}
         offReason={d.readOnly ? 'Read-only is on, so no memory is read or kept.' : 'Memory is off for this group (Behaviour).'}
       />

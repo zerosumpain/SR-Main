@@ -8,7 +8,7 @@
 import type { GroupPolicy } from '../contact-policy';
 import { cleanEngineSettings, type GroupEngineSettings } from './settings';
 import { cleanTermList, cleanTuning, NEEDS, type GroupTuning } from './tuning';
-import { selectMemory, type Recall, type RecallAgreement, type RecallEpisode, type RecallNote, type RecallRow } from './recall';
+import { finishedInForce, liveRows, selectMemory, type Recall, type RecallPurpose, type RecallAgreement, type RecallEpisode, type RecallNote, type RecallRow } from './recall';
 import { buildSystemPrompt, replyUserMessage, type PromptInput, type TranscriptRow } from './prompt';
 import { neverShareLines, type GuardContext } from './guard';
 import { tpl } from './templates';
@@ -42,11 +42,13 @@ export function composeTurn(input: {
 	speakerReadOnly?: boolean;
 	speakerNeverShare?: string;
 	now: Date;
+	/** An unprompted message reads memory for something new to say, not for a live chat. */
+	purpose?: RecallPurpose;
 }): Composed {
 	const { group, now } = input;
 	const settings = cleanEngineSettings(group.engine);
 	const tuning = cleanTuning(group.tuning);
-	const recall = input.sources && memoryOn(group) ? selectMemory(input.sources, input.rows, tuning, now) : null;
+	const recall = input.sources && memoryOn(group) ? selectMemory(input.sources, input.rows, tuning, now, input.purpose ?? 'reply') : null;
 	const neverShare = [group.neverShare ?? '', input.speakerNeverShare ?? ''].map((t) => t.trim()).filter(Boolean).join('\n');
 	const prompt: PromptInput = {
 		label: groupLabel(group),
@@ -61,6 +63,8 @@ export function composeTurn(input: {
 		now,
 		tuning,
 		topics: recall?.topics ?? [],
+		finished: recall ? recall.finished : finishedInForce(tuning.finishedTopics, liveRows(input.rows, now, tuning.liveHours)),
+		unprompted: input.purpose === 'unprompted',
 	};
 	// What the group already has: its recent chat and the memory this reply is given.
 	const m = recall?.memory;
@@ -68,6 +72,7 @@ export function composeTurn(input: {
 		? [
 				...m.pinned,
 				...m.people.map((p) => `${p.subject}: ${p.content}`),
+				...(m.lately ?? []).map((n) => `${n.subject}: ${n.content}`),
 				...m.facts,
 				...m.jokes,
 				...m.quotes,
@@ -89,5 +94,8 @@ export function composeTurn(input: {
 
 /** The exact system prompt and user message of the next reply to `speaker`. */
 export function previewReply(c: Composed, rows: readonly TranscriptRow[], speaker: string): { system: string; user: string } {
-	return { system: buildSystemPrompt(c.prompt, { canSearch: true }), user: replyUserMessage(rows, speaker) };
+	return {
+		system: buildSystemPrompt(c.prompt, { canSearch: true }),
+		user: replyUserMessage(rows, speaker, { now: c.prompt.now, hours: c.tuning.liveHours, prompts: c.tuning.prompts }),
+	};
 }

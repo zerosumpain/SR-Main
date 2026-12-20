@@ -11,9 +11,10 @@
     agreementStatuses,
   }: { group: Group; noteKinds: PageData['noteKinds']; agreementStatuses: PageData['agreementStatuses'] } = $props();
 
-  const KIND_LABEL: Record<string, string> = { person: 'People', joke: 'Running jokes', quote: 'Hall of fame', fact: 'Things to know' };
+  const KIND_LABEL: Record<string, string> = { person: 'People', news: 'Lately', joke: 'Running jokes', quote: 'Hall of fame', fact: 'Things to know' };
   const KIND_HINT: Record<string, string> = {
     person: 'e.g. Goes by “Big Dave”; always late; supports Spurs.',
+    news: 'e.g. Job interview on Monday; off to Lisbon next week.',
     joke: 'e.g. The time the satnav sent everyone to Swindon.',
     quote: 'e.g. “I’ll only have one.”',
     fact: 'e.g. Pub quiz is the first Thursday of the month.',
@@ -73,7 +74,7 @@
         <select class="nm-text-input" name="kind" bind:value={newKind} aria-label="Kind of note">
           {#each noteKinds as k (k)}<option value={k}>{KIND_LABEL[k] ?? k}</option>{/each}
         </select>
-        {#if newKind === 'person'}
+        {#if newKind === 'person' || newKind === 'news'}
           <input class="nm-text-input who" name="subject" maxlength="60" placeholder="Who" aria-label="Who" />
         {/if}
         <input class="nm-text-input grow" name="content" maxlength="300" placeholder={KIND_HINT[newKind]} aria-label="Note" required />

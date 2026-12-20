@@ -17,7 +17,8 @@ import { groupThreadPrincipal } from '../contact-policy';
 import type { WhatsAppInboundMessage, WhatsAppSendResult } from '../types';
 import { setGroupDiaryUpTo, setGroupMutedUntil, setGroupUnprompted } from '../contacts.server';
 import { cleanEngineSettings, type GroupEngineSettings } from './settings';
-import { cleanTuning } from './tuning';
+import { cleanTermList, cleanTuning, type GroupTuning } from './tuning';
+import { touchesTopic } from './recall';
 import { buildSystemPrompt, londonTime, renderTranscript, replyUserMessage, GROUND_RULES, ENGINE_DEFAULT_PROMPT, type TranscriptRow } from './prompt';
 import { composeTurn, groupLabel, memoryOn, type Composed } from './compose';
 import { checkOutbound, GUARD_REASONS, type GuardContext, type GuardVerdict } from './guard';
@@ -32,6 +33,8 @@ import * as store from './store.server';
 export const MAX_GROUP_NOTES = 150;
 /** Diary entries written per scheduler pass, at most. */
 const MAX_EPISODES_PER_TICK = 3;
+/** Member messages between memory upkeeps while a chat is running. */
+export const LEARN_EVERY = 12;
 
 export interface GroupIO {
 	send(jid: string, text: string): Promise<WhatsAppSendResult>;
@@ -109,6 +112,8 @@ export class GroupEngine {
 	/** An unprompted message the model declined: not asked again until then (chat:kind → ms). */
 	private declinedUntil = new Map<string, number>();
 	private upkeepChain = new Map<string, Promise<void>>();
+	/** Member messages since the last upkeep, per chat (in memory: a restart only delays learning). */
+	private sinceUpkeep = new Map<string, number>();
 
 	constructor(private io: GroupIO) {}
 
@@ -129,6 +134,19 @@ export class GroupEngine {
 			waParticipant: msg.participantJid ?? null,
 		});
 		void store.markNudgesAnswered(chat, row.createdAt).catch(() => {});
+		// Keep learning while the chat runs, not only after jkai speaks or a lull:
+		// every LEARN_EVERY member messages, the latest stretch goes through upkeep.
+		if (memoryOn(group)) {
+			const n = (this.sinceUpkeep.get(chat) ?? 0) + 1;
+			this.sinceUpkeep.set(chat, n);
+			if (n >= LEARN_EVERY) {
+				this.sinceUpkeep.set(chat, 0);
+				void store
+					.recentMessages(chat, LEARN_EVERY * 2)
+					.then((recent) => this.queueUpkeep(chat, recent, false, cleanTuning(group.tuning)))
+					.catch(() => {});
+			}
+		}
 		return row;
 	}
 
@@ -185,7 +203,7 @@ export class GroupEngine {
 			const rows = await store.recentMessages(chat, cleanTuning(group.tuning).historyRows);
 			const sources = memoryOn(group) ? await store.loadMemorySources(chat).catch(() => null) : null;
 			const c = composeTurn({ group, rows, sources, speakerReadOnly: ctx.speakerReadOnly, speakerNeverShare: ctx.speakerNeverShare, now: readAt });
-			const transcript = replyUserMessage(toPromptRows(rows), ctx.speaker);
+			const transcript = replyUserMessage(toPromptRows(rows), ctx.speaker, { now: readAt, hours: c.tuning.liveHours, prompts: c.tuning.prompts });
 			const guard: GuardContext = { ...c.guard };
 			let system = buildSystemPrompt(c.prompt, { canSearch: true });
 			let action = parseAction(await groupCompletion(system, transcript, { maxTokens: 900 }), c.settings, { canSearch: true });
@@ -210,7 +228,8 @@ export class GroupEngine {
 			const sent = await this.perform(group, checked.action, { target: ctx.target ?? null, reactingTo: ctx.speaker, at: readAt, meta });
 			if (sent && memoryOn(group)) {
 				const recent = await store.recentMessages(chat, 16);
-				this.queueUpkeep(chat, recent, false, c.tuning.prompts);
+				this.queueUpkeep(chat, recent, false, c.tuning);
+				this.sinceUpkeep.set(chat, 0);
 			}
 		} catch (err) {
 			await this.io.typingDone?.(group.jid);
@@ -299,9 +318,9 @@ export class GroupEngine {
 	// ── memory upkeep ───────────────────────────────────────────────────────
 
 	/** Upkeep runs one at a time per group, in order. */
-	private queueUpkeep(chat: string, rows: Awaited<ReturnType<typeof store.recentMessages>>, episode: boolean, prompts?: Record<string, string>): Promise<void> {
+	private queueUpkeep(chat: string, rows: Awaited<ReturnType<typeof store.recentMessages>>, episode: boolean, tuning: GroupTuning): Promise<void> {
 		const prev = this.upkeepChain.get(chat) ?? Promise.resolve();
-		const next = prev.then(() => this.upkeep(chat, rows, episode, prompts)).catch((err) => {
+		const next = prev.then(() => this.upkeep(chat, rows, episode, tuning)).catch((err) => {
 			console.warn('[wa-group] memory upkeep failed:', err instanceof Error ? err.message : err);
 		});
 		this.upkeepChain.set(chat, next);
@@ -311,8 +330,10 @@ export class GroupEngine {
 		return next;
 	}
 
-	private async upkeep(chat: string, rows: Awaited<ReturnType<typeof store.recentMessages>>, episode: boolean, prompts?: Record<string, string>): Promise<void> {
+	private async upkeep(chat: string, rows: Awaited<ReturnType<typeof store.recentMessages>>, episode: boolean, tuning: GroupTuning): Promise<void> {
 		if (!rows.length) return;
+		const prompts = tuning.prompts;
+		const finished = cleanTermList(tuning.finishedTopics);
 		const [notes, agreements] = await Promise.all([store.listNotes(chat), store.listAgreements(chat, { live: true })]);
 		const noteList = notes.length
 			? notes.map((n, i) => `${i + 1}. [${n.kind}${n.subject ? `: ${n.subject}` : ''}${n.pinned ? ', pinned' : ''}] ${n.content}`).join('\n')
@@ -326,8 +347,13 @@ export class GroupEngine {
 			`Current time: ${londonTime(new Date())} (UK).`,
 			`Notes:\n${noteList}`,
 			`Agreements:\n${agreementList}`,
+			finished.length
+				? `Finished topics (John closed these): add no notes or agreements about them, mark agreements about them dropped, and leave them out of the diary unless members clearly revived them: ${finished.join('; ')}`
+				: '',
 			`Conversation, oldest first:\n${renderTranscript(toPromptRows(rows))}`,
-		].join('\n\n');
+		]
+			.filter(Boolean)
+			.join('\n\n');
 		const raw = await groupCompletion(upkeepSystem(prompts, episode), user, { maxTokens: 1500, temperature: 0.2 });
 		const change = parseUpkeep(raw, { notes: notes.length, agreements: agreements.length });
 
@@ -345,15 +371,20 @@ export class GroupEngine {
 		const known = new Set(notes.map((n) => n.content.toLowerCase()));
 		for (const a of change.notesAdd) {
 			if (known.has(a.content.toLowerCase())) continue;
+			if (finished.some((t) => touchesTopic(`${a.subject} ${a.content}`, t))) continue;
 			known.add(a.content.toLowerCase());
-			await store.addNote(chat, { kind: a.kind, subject: a.kind === 'person' ? a.subject : '', content: a.content });
+			await store.addNote(chat, { kind: a.kind, subject: a.kind === 'person' || a.kind === 'news' ? a.subject : '', content: a.content });
 		}
 		await this.trimNotes(chat);
 
-		// Agreements.
+		// Agreements. A plan on a finished topic is dropped, whatever the model says.
+		for (const a of agreements) {
+			if (finished.some((t) => touchesTopic(`${a.what} ${a.place} ${a.open}`, t))) await store.updateAgreement(chat, a.id, { status: 'dropped' });
+		}
 		const whats = new Set(agreements.map((a) => a.what.toLowerCase()));
 		for (const a of change.agreementsAdd) {
 			if (whats.has(a.what.toLowerCase())) continue;
+			if (finished.some((t) => touchesTopic(`${a.what} ${a.place} ${a.open}`, t))) continue;
 			whats.add(a.what.toLowerCase());
 			await store.addAgreement(chat, { what: a.what, who: a.who, dueAt: a.due, place: a.place, open: a.open });
 		}
@@ -413,14 +444,16 @@ export class GroupEngine {
 			const since = group.diaryUpTo ?? (await store.lastEpisodeEnd(chat));
 			const stretches = splitStretches(await store.messagesBetween(chat, since, now), now);
 			for (const stretch of stretches.slice(0, MAX_EPISODES_PER_TICK)) {
-				await this.queueUpkeep(chat, stretch, true, cleanTuning(group.tuning).prompts);
+				await this.queueUpkeep(chat, stretch, true, cleanTuning(group.tuning));
 				await setGroupDiaryUpTo(group.jid, stretch[stretch.length - 1].createdAt);
 			}
 		}
 
+		const finished = cleanTermList(cleanTuning(group.tuning).finishedTopics);
 		const [nudges, agreements, episodesThisWeek] = await Promise.all([
 			store.recentNudges(chat, now),
-			store.listAgreements(chat, { live: true }),
+			// A plan on a topic John closed gets no reminders.
+			store.listAgreements(chat, { live: true }).then((rows) => rows.filter((a) => !finished.some((t) => touchesTopic(`${a.what} ${a.place} ${a.open}`, t)))),
 			store.episodesSince(chat, new Date(now.getTime() - 7 * 86_400_000)),
 		]);
 		const decision = decideUnprompted({
@@ -453,7 +486,7 @@ export class GroupEngine {
 		if (!brief) return;
 		const rows = await store.recentMessages(chat, 30);
 		const sources = memoryOn(group) ? await store.loadMemorySources(chat).catch(() => null) : null;
-		const c = composeTurn({ group, rows, sources, now });
+		const c = composeTurn({ group, rows, sources, now, purpose: 'unprompted' });
 		const system = buildSystemPrompt(
 			{ ...c.prompt, settings: { ...settings, featuresOff: [...settings.featuresOff, 'search', 'reactions', ...(d.kind === 'awards' ? [] : ['polls'])] } },
 			{ canSearch: false },

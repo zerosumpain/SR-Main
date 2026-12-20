@@ -8,7 +8,7 @@
 
 import { FIXED_TEXTS, tpl } from './templates';
 
-export const NOTE_KINDS = ['person', 'joke', 'quote', 'fact'] as const;
+export const NOTE_KINDS = ['person', 'news', 'joke', 'quote', 'fact'] as const;
 export type NoteKind = (typeof NOTE_KINDS)[number];
 export const AGREEMENT_STATUSES = ['open', 'settled', 'done', 'dropped'] as const;
 export type AgreementStatus = (typeof AGREEMENT_STATUSES)[number];

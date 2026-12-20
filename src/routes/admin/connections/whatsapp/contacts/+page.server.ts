@@ -370,7 +370,7 @@ export const actions: Actions = {
 		const kind = (NOTE_KINDS as readonly string[]).includes(text(data, 'kind')) ? text(data, 'kind') : 'fact';
 		await groupStore.addNote(groupThreadPrincipal(jid), {
 			kind,
-			subject: kind === 'person' ? text(data, 'subject').trim().slice(0, 60) : '',
+			subject: kind === 'person' || kind === 'news' ? text(data, 'subject').trim().slice(0, 60) : '',
 			content,
 			source: 'owner',
 		});

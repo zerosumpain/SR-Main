@@ -73,7 +73,7 @@ vi.mock('./store.server', () => {
 	};
 });
 
-const { GroupEngine, unpromptedBrief } = await import('./engine.server');
+const { GroupEngine, unpromptedBrief, LEARN_EVERY } = await import('./engine.server');
 
 const JID = '120363000000000001@g.us';
 const group = (over: Record<string, unknown> = {}) =>
@@ -218,6 +218,33 @@ describe('memory upkeep', () => {
 		expect(h.deletedNotes).toEqual([]);
 		expect(h.updatedNotes).toEqual([['n3', { content: 'Newer note' }]]);
 		expect(h.addedNotes).toEqual([{ kind: 'fact', subject: '', content: 'Pub quiz is on Thursdays' }]);
+	});
+	it('keeps learning while the chat runs: an upkeep every LEARN_EVERY member messages, without jkai speaking', async () => {
+		const { e } = engine();
+		h.answers.push(JSON.stringify({ notes_add: [{ kind: 'news', subject: 'Alex', content: 'Job interview on Monday' }] }));
+		for (let i = 0; i < LEARN_EVERY - 1; i++) await e.record(group(), msg(`message ${i}`), 'Alex');
+		await new Promise((r) => setTimeout(r, 30));
+		expect(h.prompts).toHaveLength(0);
+		await e.record(group(), msg('got an interview Monday!'), 'Alex');
+		await new Promise((r) => setTimeout(r, 50));
+		expect(h.prompts).toHaveLength(1);
+		expect(h.addedNotes).toEqual([{ kind: 'news', subject: 'Alex', content: 'Job interview on Monday' }]);
+	});
+
+	it('drops plans on a finished topic and learns nothing new about it', async () => {
+		h.agreements = [
+			{ id: 'a1', what: 'Book the hotel for Edinburgh', who: [], dueAt: null, place: '', open: 'which hotel', status: 'open' },
+			{ id: 'a2', what: 'Darts night', who: [], dueAt: null, place: '', open: '', status: 'open' },
+		];
+		const g = group({ tuning: { finishedTopics: 'hotel booking' } });
+		const { e } = engine();
+		await e.record(g, msg('jkai darts?'), 'Sam');
+		h.answers.push('{"reply":"Always."}', JSON.stringify({ notes_add: [{ kind: 'fact', content: 'Jo still has to book the hotel' }, { kind: 'fact', content: 'Darts on Fridays' }] }));
+		await e.reply(g, { speaker: 'Sam', speakerReadOnly: false });
+		await new Promise((r) => setTimeout(r, 50));
+		expect(h.prompts[1].user).toContain('Finished topics (John closed these)');
+		expect(h.updatedAgreements).toEqual([['a1', { status: 'dropped' }]]);
+		expect(h.addedNotes.map((n) => n.content)).toEqual(['Darts on Fridays']);
 	});
 });
 
