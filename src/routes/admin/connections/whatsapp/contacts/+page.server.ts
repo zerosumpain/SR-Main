@@ -211,6 +211,8 @@ export const load: PageServerLoad = async (event) => {
 					place: a.place,
 					open: a.open,
 					status: a.status,
+					kind: a.kind,
+					outcome: a.outcome,
 					nudges: a.nudges,
 				})),
 				episodes: (memory.get(g.jid)?.episodes ?? []).map((e) => ({
@@ -370,7 +372,7 @@ export const actions: Actions = {
 		const kind = (NOTE_KINDS as readonly string[]).includes(text(data, 'kind')) ? text(data, 'kind') : 'fact';
 		await groupStore.addNote(groupThreadPrincipal(jid), {
 			kind,
-			subject: kind === 'person' ? text(data, 'subject').trim().slice(0, 60) : '',
+			subject: kind === 'person' || kind === 'news' ? text(data, 'subject').trim().slice(0, 60) : '',
 			content,
 			source: 'owner',
 		});
@@ -415,6 +417,7 @@ export const actions: Actions = {
 			dueAt: londonLocalToDate(text(data, 'due')),
 			place: text(data, 'place').trim().slice(0, 120),
 			open: text(data, 'open').trim().slice(0, 200),
+			kind: text(data, 'kind') === 'bet' ? 'bet' : 'plan',
 			source: 'owner',
 		});
 		return { saved: jid };

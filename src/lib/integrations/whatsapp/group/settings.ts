@@ -17,10 +17,14 @@ export const ENGINE_FEATURES: readonly EngineFeature[] = [
 	{ id: 'search', label: 'Web search', description: 'Look things up on the public web when asked (one search, no jkai tools).' },
 	{ id: 'reactions', label: 'Reactions', description: 'React with an emoji instead of a message when a message needs no reply.' },
 	{ id: 'polls', label: 'Polls', description: 'Start a native WhatsApp poll when the group is deciding something.' },
-	{ id: 'games', label: 'Games', description: 'Would-you-rather, two truths and a lie, a quiz on the group itself — on request.' },
+	{ id: 'games', label: 'Games', description: 'A quiz on the group itself (from what it remembers), would-you-rather, two truths and a lie — on request, keeping score.' },
+	{ id: 'predictions', label: 'Predictions', description: 'Keep bold predictions and bets on record, and call them in when they are due (a reminder, not budgeted).' },
 	{ id: 'translation', label: 'Translation', description: 'Translate between languages when asked.' },
 	{ id: 'awards', label: 'Monthly awards', description: 'A tongue-in-cheek awards post with a poll, first Sunday of the month (counts as unprompted).' },
 	{ id: 'recaps', label: 'Weekly recap', description: 'A short "previously on" recap of a busy week (counts as unprompted).' },
+	{ id: 'superlatives', label: 'Weekly superlatives', description: 'Friday awards counted from the chat: most messages, night owl, voice notes (counts as unprompted).' },
+	{ id: 'onthisday', label: 'On this day', description: 'Bring back a good moment from the diary a month or a year ago (counts as unprompted).' },
+	{ id: 'hooks', label: 'Topical hooks', description: 'When the group is quiet, look up news on its interests and start from that (needs Web search; counts as unprompted).' },
 	{ id: 'starters', label: 'Conversation starters', description: 'Start a conversation when the group has been quiet for a few days (counts as unprompted).' },
 ];
 

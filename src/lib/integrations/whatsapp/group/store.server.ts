@@ -168,16 +168,18 @@ export async function listAgreements(chat: string, opts: { live?: boolean } = {}
 
 export async function addAgreement(
 	chat: string,
-	a: { what: string; who: string[]; dueAt: Date | null; place: string; open: string; source?: 'auto' | 'owner' },
+	a: { what: string; who: string[]; dueAt: Date | null; place: string; open: string; kind?: 'plan' | 'bet'; source?: 'auto' | 'owner' },
 ): Promise<void> {
 	assertGroupChat(chat);
-	await db.insert(whatsappGroupAgreement).values({ chat, ...a, status: a.open ? 'open' : 'settled', source: a.source ?? 'auto' });
+	const kind = a.kind ?? 'plan';
+	// A bet stays open until it is settled, whatever its stake says.
+	await db.insert(whatsappGroupAgreement).values({ chat, ...a, kind, status: kind === 'bet' || a.open ? 'open' : 'settled', source: a.source ?? 'auto' });
 }
 
 export async function updateAgreement(
 	chat: string,
 	id: string,
-	patch: Partial<Pick<WhatsAppGroupAgreement, 'what' | 'who' | 'dueAt' | 'place' | 'open' | 'status' | 'lastNudgedAt' | 'nudges'>>,
+	patch: Partial<Pick<WhatsAppGroupAgreement, 'what' | 'who' | 'dueAt' | 'place' | 'open' | 'status' | 'outcome' | 'lastNudgedAt' | 'nudges'>>,
 ): Promise<void> {
 	assertGroupChat(chat);
 	await db
@@ -216,6 +218,45 @@ export async function markNudgesAnswered(chat: string, at: Date): Promise<void> 
 		.where(and(eq(whatsappGroupNudge.chat, chat), isNull(whatsappGroupNudge.answeredAt), lt(whatsappGroupNudge.sentAt, at)));
 }
 
+/** Episodes that ended between two instants, for "on this day". */
+export async function episodesEndedBetween(chat: string, from: Date, to: Date): Promise<WhatsAppGroupEpisode[]> {
+	assertGroupChat(chat);
+	return db
+		.select()
+		.from(whatsappGroupEpisode)
+		.where(and(eq(whatsappGroupEpisode.chat, chat), gte(whatsappGroupEpisode.endedAt, from), lt(whatsappGroupEpisode.endedAt, to)))
+		.orderBy(asc(whatsappGroupEpisode.endedAt))
+		.limit(50);
+}
+
+/** Members' messages since an instant (reactions aside). */
+export async function memberCountSince(chat: string, since: Date): Promise<number> {
+	assertGroupChat(chat);
+	const [row] = await db
+		.select({ n: sql<number>`count(*)::int` })
+		.from(whatsappGroupMessage)
+		.where(and(eq(whatsappGroupMessage.chat, chat), eq(whatsappGroupMessage.role, 'member'), ne(whatsappGroupMessage.kind, 'reaction'), gte(whatsappGroupMessage.createdAt, since)))
+		.limit(1);
+	return row?.n ?? 0;
+}
+
+/** Members' messages since an instant, oldest first: who, when and a short slice of what (superlatives). */
+export async function memberRowsSince(chat: string, since: Date, limit = 4000) {
+	assertGroupChat(chat);
+	return db
+		.select({
+			role: whatsappGroupMessage.role,
+			speaker: whatsappGroupMessage.speaker,
+			content: sql<string>`left(${whatsappGroupMessage.content}, 1200)`,
+			createdAt: whatsappGroupMessage.createdAt,
+			kind: whatsappGroupMessage.kind,
+		})
+		.from(whatsappGroupMessage)
+		.where(and(eq(whatsappGroupMessage.chat, chat), eq(whatsappGroupMessage.role, 'member'), ne(whatsappGroupMessage.kind, 'reaction'), gte(whatsappGroupMessage.createdAt, since)))
+		.orderBy(asc(whatsappGroupMessage.createdAt))
+		.limit(limit);
+}
+
 export async function episodesSince(chat: string, since: Date): Promise<number> {
 	assertGroupChat(chat);
 	const [row] = await db
@@ -240,8 +281,8 @@ export async function loadMemorySources(chat: string): Promise<{ notes: RecallNo
 	const [notes, agreements, episodes] = await Promise.all([listNotes(chat), listAgreements(chat, { live: true }), listEpisodes(chat, RECALL_EPISODES)]);
 	return {
 		notes: notes.map((n) => ({ id: n.id, kind: n.kind, subject: n.subject, content: n.content, pinned: n.pinned, createdAt: n.createdAt })),
-		agreements: agreements.map((a) => ({ what: a.what, who: a.who, dueAt: a.dueAt, place: a.place, open: a.open, status: a.status })),
-		episodes: episodes.map((e) => ({ id: e.id, endedAt: e.endedAt, summary: e.summary, topics: e.topics })),
+		agreements: agreements.map((a) => ({ what: a.what, who: a.who, dueAt: a.dueAt, place: a.place, open: a.open, status: a.status, kind: a.kind, createdAt: a.createdAt })),
+		episodes: episodes.map((e) => ({ id: e.id, endedAt: e.endedAt, summary: e.summary, topics: e.topics, highlights: e.highlights })),
 	};
 }
 

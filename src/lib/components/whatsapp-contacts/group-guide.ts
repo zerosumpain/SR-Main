@@ -60,6 +60,14 @@ export const HISTORY = [
 	{ value: '80', label: '80', help: 'The last 80 messages: keeps long threads in view.' },
 ] as const;
 
+export const LIVE_HOURS = [
+	{ value: '1', label: '1h', help: 'Only the last hour counts: it moves on fast.' },
+	{ value: '2', label: '2h', help: 'The last two hours.' },
+	{ value: '4', label: '4h', help: 'The last four hours: anything older is finished unless someone raises it.' },
+	{ value: '8', label: '8h', help: 'The last eight hours: a whole day’s chat stays live.' },
+	{ value: '24', label: '24h', help: 'The last day: slow groups.' },
+] as const;
+
 export const NEED_HUMOUR = [
 	{ value: '', label: 'Group' },
 	{ value: '0', label: 'None' },

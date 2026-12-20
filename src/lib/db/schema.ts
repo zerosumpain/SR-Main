@@ -2981,6 +2981,10 @@ export const whatsappGroupAgreement = pgTable(
     /** What is still to decide ('' when nothing is). */
     open: text('open').notNull().default(''),
     status: text('status').notNull().default('open'),
+    /** 'plan' (something agreed) or 'bet' (a prediction on record: `what` is the claim, `open` the stake, `dueAt` when it settles). */
+    kind: text('kind').notNull().default('plan'),
+    /** How a bet came out (who was right), once settled. */
+    outcome: text('outcome').notNull().default(''),
     source: text('source').notNull().default('auto'),
     lastNudgedAt: timestamp('last_nudged_at', { withTimezone: true }),
     nudges: integer('nudges').notNull().default(0),
@@ -2994,7 +2998,7 @@ export type WhatsAppGroupAgreement = typeof whatsappGroupAgreement.$inferSelect;
 
 /**
  * Every message jkai sent to a group unprompted, for the weekly budget and the
- * back-off. `kind`: 'agreement' | 'starter' | 'awards' | 'recap'.
+ * back-off. `kind`: 'agreement' | 'verdict' | 'starter' | 'hook' | 'onthisday' | 'superlatives' | 'awards' | 'recap'.
  * `answeredAt`: when a member next spoke (null while unanswered).
  */
 export const whatsappGroupNudge = pgTable(

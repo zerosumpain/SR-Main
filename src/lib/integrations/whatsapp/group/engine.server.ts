@@ -16,8 +16,9 @@ import type { GroupPolicy } from '../contact-policy';
 import { groupThreadPrincipal } from '../contact-policy';
 import type { WhatsAppInboundMessage, WhatsAppSendResult } from '../types';
 import { setGroupDiaryUpTo, setGroupMutedUntil, setGroupUnprompted } from '../contacts.server';
-import { cleanEngineSettings, type GroupEngineSettings } from './settings';
-import { cleanTuning } from './tuning';
+import { cleanEngineSettings, hasFeature, type GroupEngineSettings } from './settings';
+import { cleanTermList, cleanTuning, type GroupTuning } from './tuning';
+import { touchesTopic } from './recall';
 import { buildSystemPrompt, londonTime, renderTranscript, replyUserMessage, GROUND_RULES, ENGINE_DEFAULT_PROMPT, type TranscriptRow } from './prompt';
 import { composeTurn, groupLabel, memoryOn, type Composed } from './compose';
 import { checkOutbound, GUARD_REASONS, type GuardContext, type GuardVerdict } from './guard';
@@ -25,6 +26,7 @@ import { COMMAND_TEMPLATE, parseAction, parseCommand, type EngineAction } from '
 import { decideUnprompted, splitStretches, type Unprompted } from './schedule';
 import { parseUpkeep, upkeepSystem } from './upkeep';
 import { tpl } from './templates';
+import { anniversaryEpisode, pickInterest, weekSuperlatives } from './fun';
 import { groupCompletion } from './llm.server';
 import * as store from './store.server';
 
@@ -32,6 +34,8 @@ import * as store from './store.server';
 export const MAX_GROUP_NOTES = 150;
 /** Diary entries written per scheduler pass, at most. */
 const MAX_EPISODES_PER_TICK = 3;
+/** Member messages between memory upkeeps while a chat is running. */
+export const LEARN_EVERY = 12;
 
 export interface GroupIO {
 	send(jid: string, text: string): Promise<WhatsAppSendResult>;
@@ -58,6 +62,8 @@ interface TurnMeta {
 	memory?: { notesUsed: number; notes: number; episodesUsed: number } | null;
 	topics?: string[];
 	searched?: boolean;
+	/** A game round (a quiz on the group): the next reply stays in the game. */
+	game?: boolean;
 	guard: 'passed' | 'rewritten' | 'blocked';
 	reasons?: string[];
 	detail?: string[];
@@ -109,6 +115,8 @@ export class GroupEngine {
 	/** An unprompted message the model declined: not asked again until then (chat:kind → ms). */
 	private declinedUntil = new Map<string, number>();
 	private upkeepChain = new Map<string, Promise<void>>();
+	/** Member messages since the last upkeep, per chat (in memory: a restart only delays learning). */
+	private sinceUpkeep = new Map<string, number>();
 
 	constructor(private io: GroupIO) {}
 
@@ -129,6 +137,19 @@ export class GroupEngine {
 			waParticipant: msg.participantJid ?? null,
 		});
 		void store.markNudgesAnswered(chat, row.createdAt).catch(() => {});
+		// Keep learning while the chat runs, not only after jkai speaks or a lull:
+		// every LEARN_EVERY member messages, the latest stretch goes through upkeep.
+		if (memoryOn(group)) {
+			const n = (this.sinceUpkeep.get(chat) ?? 0) + 1;
+			this.sinceUpkeep.set(chat, n);
+			if (n >= LEARN_EVERY) {
+				this.sinceUpkeep.set(chat, 0);
+				void store
+					.recentMessages(chat, LEARN_EVERY * 2)
+					.then((recent) => this.queueUpkeep(chat, recent, false, cleanTuning(group.tuning)))
+					.catch(() => {});
+			}
+		}
 		return row;
 	}
 
@@ -185,7 +206,7 @@ export class GroupEngine {
 			const rows = await store.recentMessages(chat, cleanTuning(group.tuning).historyRows);
 			const sources = memoryOn(group) ? await store.loadMemorySources(chat).catch(() => null) : null;
 			const c = composeTurn({ group, rows, sources, speakerReadOnly: ctx.speakerReadOnly, speakerNeverShare: ctx.speakerNeverShare, now: readAt });
-			const transcript = replyUserMessage(toPromptRows(rows), ctx.speaker);
+			const transcript = replyUserMessage(toPromptRows(rows), ctx.speaker, { now: readAt, hours: c.tuning.liveHours, prompts: c.tuning.prompts });
 			const guard: GuardContext = { ...c.guard };
 			let system = buildSystemPrompt(c.prompt, { canSearch: true });
 			let action = parseAction(await groupCompletion(system, transcript, { maxTokens: 900 }), c.settings, { canSearch: true });
@@ -205,12 +226,20 @@ export class GroupEngine {
 				parseAction(await groupCompletion(system + line, user, { maxTokens: 900 }), c.settings, { canSearch: false }),
 			);
 			await this.io.typingDone?.(group.jid);
-			const meta: TurnMeta = { need: checked.action.need ?? action.need ?? null, memory: memoryMeta(c), topics: c.recall?.topics.slice(0, 6), searched, ...checked.meta };
+			const meta: TurnMeta = {
+				need: checked.action.need ?? action.need ?? null,
+				memory: memoryMeta(c),
+				topics: c.recall?.topics.slice(0, 6),
+				searched,
+				...(c.prompt.game ? { game: true } : {}),
+				...checked.meta,
+			};
 			if (checked.blocked) await this.recordBlocked(chat, checked.blocked, meta, readAt);
 			const sent = await this.perform(group, checked.action, { target: ctx.target ?? null, reactingTo: ctx.speaker, at: readAt, meta });
 			if (sent && memoryOn(group)) {
 				const recent = await store.recentMessages(chat, 16);
-				this.queueUpkeep(chat, recent, false, c.tuning.prompts);
+				this.queueUpkeep(chat, recent, false, c.tuning);
+				this.sinceUpkeep.set(chat, 0);
 			}
 		} catch (err) {
 			await this.io.typingDone?.(group.jid);
@@ -299,9 +328,9 @@ export class GroupEngine {
 	// ── memory upkeep ───────────────────────────────────────────────────────
 
 	/** Upkeep runs one at a time per group, in order. */
-	private queueUpkeep(chat: string, rows: Awaited<ReturnType<typeof store.recentMessages>>, episode: boolean, prompts?: Record<string, string>): Promise<void> {
+	private queueUpkeep(chat: string, rows: Awaited<ReturnType<typeof store.recentMessages>>, episode: boolean, tuning: GroupTuning): Promise<void> {
 		const prev = this.upkeepChain.get(chat) ?? Promise.resolve();
-		const next = prev.then(() => this.upkeep(chat, rows, episode, prompts)).catch((err) => {
+		const next = prev.then(() => this.upkeep(chat, rows, episode, tuning)).catch((err) => {
 			console.warn('[wa-group] memory upkeep failed:', err instanceof Error ? err.message : err);
 		});
 		this.upkeepChain.set(chat, next);
@@ -311,23 +340,30 @@ export class GroupEngine {
 		return next;
 	}
 
-	private async upkeep(chat: string, rows: Awaited<ReturnType<typeof store.recentMessages>>, episode: boolean, prompts?: Record<string, string>): Promise<void> {
+	private async upkeep(chat: string, rows: Awaited<ReturnType<typeof store.recentMessages>>, episode: boolean, tuning: GroupTuning): Promise<void> {
 		if (!rows.length) return;
+		const prompts = tuning.prompts;
+		const finished = cleanTermList(tuning.finishedTopics);
 		const [notes, agreements] = await Promise.all([store.listNotes(chat), store.listAgreements(chat, { live: true })]);
 		const noteList = notes.length
 			? notes.map((n, i) => `${i + 1}. [${n.kind}${n.subject ? `: ${n.subject}` : ''}${n.pinned ? ', pinned' : ''}] ${n.content}`).join('\n')
 			: '(none)';
 		const agreementList = agreements.length
 			? agreements
-					.map((a, i) => `${i + 1}. [${a.status}] ${a.what}${a.who.length ? ` (${a.who.join(', ')})` : ''}${a.dueAt ? ` — ${londonTime(a.dueAt)}` : ''}${a.place ? ` at ${a.place}` : ''}${a.open ? `; open: ${a.open}` : ''}`)
+					.map((a, i) => `${i + 1}. [${a.kind === 'bet' ? 'bet, ' : ''}${a.status}] ${a.what}${a.who.length ? ` (${a.who.join(', ')})` : ''}${a.dueAt ? ` — ${londonTime(a.dueAt)}` : ''}${a.place ? ` at ${a.place}` : ''}${a.open ? `; open: ${a.open}` : ''}`)
 					.join('\n')
 			: '(none)';
 		const user = [
 			`Current time: ${londonTime(new Date())} (UK).`,
 			`Notes:\n${noteList}`,
 			`Agreements:\n${agreementList}`,
+			finished.length
+				? `Finished topics (John closed these): add no notes or agreements about them, mark agreements about them dropped, and leave them out of the diary unless members clearly revived them: ${finished.join('; ')}`
+				: '',
 			`Conversation, oldest first:\n${renderTranscript(toPromptRows(rows))}`,
-		].join('\n\n');
+		]
+			.filter(Boolean)
+			.join('\n\n');
 		const raw = await groupCompletion(upkeepSystem(prompts, episode), user, { maxTokens: 1500, temperature: 0.2 });
 		const change = parseUpkeep(raw, { notes: notes.length, agreements: agreements.length });
 
@@ -345,17 +381,22 @@ export class GroupEngine {
 		const known = new Set(notes.map((n) => n.content.toLowerCase()));
 		for (const a of change.notesAdd) {
 			if (known.has(a.content.toLowerCase())) continue;
+			if (finished.some((t) => touchesTopic(`${a.subject} ${a.content}`, t))) continue;
 			known.add(a.content.toLowerCase());
-			await store.addNote(chat, { kind: a.kind, subject: a.kind === 'person' ? a.subject : '', content: a.content });
+			await store.addNote(chat, { kind: a.kind, subject: a.kind === 'person' || a.kind === 'news' ? a.subject : '', content: a.content });
 		}
 		await this.trimNotes(chat);
 
-		// Agreements.
+		// Agreements. A plan on a finished topic is dropped, whatever the model says.
+		for (const a of agreements) {
+			if (finished.some((t) => touchesTopic(`${a.what} ${a.place} ${a.open}`, t))) await store.updateAgreement(chat, a.id, { status: 'dropped' });
+		}
 		const whats = new Set(agreements.map((a) => a.what.toLowerCase()));
 		for (const a of change.agreementsAdd) {
 			if (whats.has(a.what.toLowerCase())) continue;
+			if (finished.some((t) => touchesTopic(`${a.what} ${a.place} ${a.open}`, t))) continue;
 			whats.add(a.what.toLowerCase());
-			await store.addAgreement(chat, { what: a.what, who: a.who, dueAt: a.due, place: a.place, open: a.open });
+			await store.addAgreement(chat, { kind: a.kind, what: a.what, who: a.who, dueAt: a.due, place: a.place, open: a.open });
 		}
 		for (const u of change.agreementsUpdate) {
 			const row = agreements[u.n - 1];
@@ -365,6 +406,7 @@ export class GroupEngine {
 				...(u.due !== undefined ? { dueAt: u.due } : {}),
 				...(u.place !== undefined ? { place: u.place } : {}),
 				...(u.open !== undefined ? { open: u.open } : {}),
+				...(u.outcome !== undefined ? { outcome: u.outcome } : {}),
 			});
 		}
 
@@ -413,15 +455,22 @@ export class GroupEngine {
 			const since = group.diaryUpTo ?? (await store.lastEpisodeEnd(chat));
 			const stretches = splitStretches(await store.messagesBetween(chat, since, now), now);
 			for (const stretch of stretches.slice(0, MAX_EPISODES_PER_TICK)) {
-				await this.queueUpkeep(chat, stretch, true, cleanTuning(group.tuning).prompts);
+				await this.queueUpkeep(chat, stretch, true, cleanTuning(group.tuning));
 				await setGroupDiaryUpTo(group.jid, stretch[stretch.length - 1].createdAt);
 			}
 		}
 
-		const [nudges, agreements, episodesThisWeek] = await Promise.all([
+		const tuning = cleanTuning(group.tuning);
+		const finished = cleanTermList(tuning.finishedTopics);
+		const dead = (text: string) => finished.some((t) => touchesTopic(text, t));
+		const weekAgo = new Date(now.getTime() - 7 * 86_400_000);
+		const [nudges, agreements, episodesThisWeek, memberMessagesThisWeek, anniversary] = await Promise.all([
 			store.recentNudges(chat, now),
-			store.listAgreements(chat, { live: true }),
-			store.episodesSince(chat, new Date(now.getTime() - 7 * 86_400_000)),
+			// A plan on a topic John closed gets no reminders.
+			store.listAgreements(chat, { live: true }).then((rows) => rows.filter((a) => !finished.some((t) => touchesTopic(`${a.what} ${a.place} ${a.open}`, t)))),
+			store.episodesSince(chat, weekAgo),
+			hasFeature(settings, 'superlatives') ? store.memberCountSince(chat, weekAgo) : Promise.resolve(0),
+			hasFeature(settings, 'onthisday') && memoryOn(group) ? this.anniversary(chat, now, dead) : Promise.resolve(null),
 		]);
 		const decision = decideUnprompted({
 			now,
@@ -431,10 +480,62 @@ export class GroupEngine {
 			lastMemberAt: lastMember,
 			lastMessageAt: lastAny,
 			nudges: nudges.map((n) => ({ kind: n.kind, refId: n.refId, sentAt: n.sentAt, answeredAt: n.answeredAt })),
-			agreements: agreements.map((a) => ({ id: a.id, status: a.status, dueAt: a.dueAt, open: a.open, lastNudgedAt: a.lastNudgedAt, nudges: a.nudges })),
+			agreements: agreements.map((a) => ({ id: a.id, status: a.status, dueAt: a.dueAt, open: a.open, lastNudgedAt: a.lastNudgedAt, nudges: a.nudges, kind: a.kind })),
 			episodesThisWeek,
+			memberMessagesThisWeek,
+			anniversary: !!anniversary,
+			hasInterests: cleanTermList(tuning.interests).length > 0,
 		});
-		if (decision) await this.sendUnprompted(group, settings, decision, now, { agreements, lastMember });
+		if (decision) await this.sendUnprompted(group, settings, decision, now, { agreements, lastMember, anniversary, nudges });
+	}
+
+	/** A diary entry from this day a year or a month ago worth bringing back, if any. */
+	private async anniversary(chat: string, now: Date, dead: (text: string) => boolean) {
+		const around = async (back: (d: Date) => void) => {
+			const at = new Date(now);
+			back(at);
+			return store.episodesEndedBetween(chat, new Date(at.getTime() - 2 * 86_400_000), new Date(at.getTime() + 2 * 86_400_000));
+		};
+		const [year, month] = await Promise.all([around((d) => d.setUTCFullYear(d.getUTCFullYear() - 1)), around((d) => d.setUTCMonth(d.getUTCMonth() - 1))]);
+		return anniversaryEpisode([...year, ...month], now, dead);
+	}
+
+	/**
+	 * What only some unprompted messages need, gathered before the brief: the
+	 * week's counts, the anniversary entry, the news on one interest. Null when
+	 * there turns out to be nothing to say.
+	 */
+	private async extras(
+		group: GroupPolicy,
+		d: Unprompted,
+		now: Date,
+		facts: { anniversary: Awaited<ReturnType<GroupEngine['anniversary']>>; nudges: Awaited<ReturnType<typeof store.recentNudges>> },
+		guard: GuardContext,
+	): Promise<{ extra: UnpromptedExtra; refId: string | null } | null> {
+		const chat = this.chatKey(group.jid);
+		if (d.kind === 'superlatives') {
+			const stats = weekSuperlatives(await store.memberRowsSince(chat, new Date(now.getTime() - 7 * 86_400_000)), now);
+			return stats ? { extra: { stats }, refId: null } : null;
+		}
+		if (d.kind === 'onthisday') {
+			if (!facts.anniversary) return null;
+			const e = facts.anniversary.episode;
+			return { extra: { anniversary: { ago: facts.anniversary.ago, endedAt: e.endedAt, summary: e.summary, highlights: e.highlights } }, refId: e.id };
+		}
+		if (d.kind === 'hook') {
+			const interest = pickInterest(
+				cleanTermList(cleanTuning(group.tuning).interests),
+				facts.nudges.filter((n) => n.kind === 'hook').map((n) => ({ refId: n.refId, sentAt: n.sentAt })),
+			);
+			if (!interest) return null;
+			const query = `${interest} latest news this week`;
+			// The query leaves for a search provider: through the guard, like a reply's.
+			if (!checkOutbound(query, guard).ok) return null;
+			const results = await webSearch(query);
+			if (results.startsWith('(')) return null;
+			return { extra: { hook: { interest, results } }, refId: interest };
+		}
+		return { extra: {}, refId: null };
 	}
 
 	private async sendUnprompted(
@@ -442,18 +543,31 @@ export class GroupEngine {
 		settings: GroupEngineSettings,
 		d: Unprompted,
 		now: Date,
-		facts: { agreements: Awaited<ReturnType<typeof store.listAgreements>>; lastMember: Date | null },
+		facts: {
+			agreements: Awaited<ReturnType<typeof store.listAgreements>>;
+			lastMember: Date | null;
+			anniversary: Awaited<ReturnType<GroupEngine['anniversary']>>;
+			nudges: Awaited<ReturnType<typeof store.recentNudges>>;
+		},
 	): Promise<void> {
 		const chat = this.chatKey(group.jid);
-		const agreement = d.kind === 'agreement' ? facts.agreements.find((a) => a.id === d.agreementId) : undefined;
+		const agreement = d.kind === 'agreement' || d.kind === 'verdict' ? facts.agreements.find((a) => a.id === d.agreementId) : undefined;
 		const declineKey = `${chat}:${d.kind}:${agreement?.id ?? ''}`;
 		if ((this.declinedUntil.get(declineKey) ?? 0) > now.getTime()) return;
 		const prompts = cleanTuning(group.tuning).prompts;
-		const brief = unpromptedBrief(d, { agreement, lastMember: facts.lastMember, now }, prompts);
-		if (!brief) return;
 		const rows = await store.recentMessages(chat, 30);
 		const sources = memoryOn(group) ? await store.loadMemorySources(chat).catch(() => null) : null;
-		const c = composeTurn({ group, rows, sources, now });
+		const c = composeTurn({ group, rows, sources, now, purpose: 'unprompted' });
+		const got = await this.extras(group, d, now, facts, c.guard);
+		if (!got) {
+			this.declinedUntil.set(declineKey, now.getTime() + 6 * 3_600_000);
+			return;
+		}
+		// Whatever the brief quotes (web results, an old diary entry) is material the guard may see repeated.
+		const material = [got.extra.hook?.results, got.extra.anniversary?.summary, ...(got.extra.anniversary?.highlights ?? []), ...(got.extra.stats ?? [])].filter(Boolean).join('\n');
+		if (material) c.guard.seen = `${c.guard.seen}\n${material}`;
+		const brief = unpromptedBrief(d, { agreement, lastMember: facts.lastMember, now, ...got.extra }, prompts);
+		if (!brief) return;
 		const system = buildSystemPrompt(
 			{ ...c.prompt, settings: { ...settings, featuresOff: [...settings.featuresOff, 'search', 'reactions', ...(d.kind === 'awards' ? [] : ['polls'])] } },
 			{ canSearch: false },
@@ -473,17 +587,42 @@ export class GroupEngine {
 		}
 		const sent = await this.perform(group, { ...action, react: null, search: null }, { target: null, reactingTo: '', at: now, nudge: true, meta });
 		if (!sent) return;
-		await store.recordNudge(chat, { kind: d.kind, refId: agreement?.id ?? null, content: action.reply ?? action.poll?.question ?? '' });
+		await store.recordNudge(chat, { kind: d.kind, refId: agreement?.id ?? got.refId, content: action.reply ?? action.poll?.question ?? '' });
 		if (agreement) await store.updateAgreement(chat, agreement.id, { lastNudgedAt: now, nudges: agreement.nudges + 1 });
 	}
+}
+
+/** What some unprompted messages carry besides the facts every one has. */
+export interface UnpromptedExtra {
+	stats?: string[];
+	anniversary?: { ago: string; endedAt: Date; summary: string; highlights?: string[] };
+	hook?: { interest: string; results: string };
 }
 
 /** What the unprompted message is for, in the model's terms (the group's own wording, ./templates). Null when there is nothing to say. */
 export function unpromptedBrief(
 	d: Unprompted,
-	f: { agreement?: { what: string; who: string[]; dueAt: Date | null; place: string; open: string }; lastMember: Date | null; now: Date },
+	f: { agreement?: { what: string; who: string[]; dueAt: Date | null; place: string; open: string; createdAt?: Date }; lastMember: Date | null; now: Date } & UnpromptedExtra,
 	prompts?: Readonly<Record<string, string>>,
 ): string | null {
+	if (d.kind === 'verdict') {
+		const a = f.agreement;
+		if (!a) return null;
+		return tpl(prompts, 'brief_verdict', {
+			who: a.who.length ? a.who.join(' and ') : 'Someone',
+			what: a.what,
+			made: a.createdAt ? londonTime(a.createdAt) : 'a while ago',
+			when: a.dueAt ? londonTime(a.dueAt) : 'now',
+			stake: a.open ? ` (the stake: ${a.open})` : '',
+		});
+	}
+	if (d.kind === 'superlatives') return f.stats?.length ? tpl(prompts, 'brief_superlatives', { stats: f.stats.map((s) => `- ${s}`).join('\n') }) : null;
+	if (d.kind === 'onthisday') {
+		const e = f.anniversary;
+		if (!e) return null;
+		return tpl(prompts, 'brief_onthisday', { ago: e.ago, date: londonTime(e.endedAt), summary: e.summary, highlights: e.highlights?.length ? e.highlights.join(' | ') : '(none noted)' });
+	}
+	if (d.kind === 'hook') return f.hook ? tpl(prompts, 'brief_hook', { interest: f.hook.interest, results: f.hook.results }) : null;
 	if (d.kind === 'agreement') {
 		const a = f.agreement;
 		if (!a) return null;

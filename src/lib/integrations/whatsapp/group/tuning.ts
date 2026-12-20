@@ -69,6 +69,10 @@ export type Callbacks = 'never' | 'rare' | 'often';
 export const CALLBACKS: readonly Callbacks[] = ['never', 'rare', 'often'];
 /** Messages of recent chat a reply reads. */
 export const HISTORY_WINDOWS = [20, 40, 80] as const;
+/** Hours of chat that count as the live conversation; anything older is finished unless raised again. */
+export const LIVE_WINDOWS = [1, 2, 4, 8, 24] as const;
+export const MAX_FINISHED_TOPICS = 30;
+export const MAX_INTERESTS = 20;
 
 export interface GroupTuning {
 	/** Pick a voice per reply from what the conversation needs. */
@@ -79,8 +83,16 @@ export interface GroupTuning {
 	callbacks: Callbacks;
 	/** Messages of recent chat each reply reads. */
 	historyRows: number;
-	/** Diary entries from the last this-many days count as the current conversation. */
-	topicDays: number;
+	/**
+	 * Only messages from the last this-many hours are the live conversation. A
+	 * topic that has not come up in that time is finished: memory about it stays
+	 * out of replies, and jkai does not raise it again on its own.
+	 */
+	liveHours: number;
+	/** Topics the owner has called finished (one per line): never raised by jkai, never remembered further. */
+	finishedTopics: string;
+	/** What the group cares about (one per line), for topical hooks: each is a web search when the group is quiet. */
+	interests: string;
 	/** Words or phrases the outbound guard never lets out (one per line), on top of the fixed checks. */
 	blockedTerms: string;
 	/** The group's own wording for any prompt template (./templates), by id. Absent = the default. */
@@ -95,7 +107,9 @@ export const DEFAULT_TUNING: GroupTuning = {
 	memoryWeight: 'light',
 	callbacks: 'rare',
 	historyRows: 40,
-	topicDays: 7,
+	liveHours: 4,
+	finishedTopics: '',
+	interests: '',
 	blockedTerms: '',
 	prompts: {},
 };
@@ -122,14 +136,16 @@ export function cleanTuning(raw: unknown): GroupTuning {
 		};
 	}
 	const rows = Number(r.historyRows);
-	const days = Number(r.topicDays);
+	const hours = Number(r.liveHours);
 	return {
 		adaptive: typeof r.adaptive === 'boolean' ? r.adaptive : d.adaptive,
 		needs,
 		memoryWeight: (MEMORY_WEIGHTS as readonly unknown[]).includes(r.memoryWeight) ? (r.memoryWeight as MemoryWeight) : d.memoryWeight,
 		callbacks: (CALLBACKS as readonly unknown[]).includes(r.callbacks) ? (r.callbacks as Callbacks) : d.callbacks,
 		historyRows: (HISTORY_WINDOWS as readonly number[]).includes(rows) ? rows : d.historyRows,
-		topicDays: Number.isInteger(days) && days >= 1 && days <= 30 ? days : d.topicDays,
+		liveHours: (LIVE_WINDOWS as readonly number[]).includes(hours) ? hours : d.liveHours,
+		finishedTopics: typeof r.finishedTopics === 'string' ? cleanTermList(r.finishedTopics).slice(0, MAX_FINISHED_TOPICS).join('\n') : d.finishedTopics,
+		interests: typeof r.interests === 'string' ? cleanTermList(r.interests).slice(0, MAX_INTERESTS).join('\n') : d.interests,
 		blockedTerms: typeof r.blockedTerms === 'string' ? cleanTermList(r.blockedTerms).join('\n') : d.blockedTerms,
 		prompts: cleanPromptOverrides(r.prompts),
 	};

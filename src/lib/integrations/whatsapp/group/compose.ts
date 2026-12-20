@@ -8,10 +8,12 @@
 import type { GroupPolicy } from '../contact-policy';
 import { cleanEngineSettings, type GroupEngineSettings } from './settings';
 import { cleanTermList, cleanTuning, NEEDS, type GroupTuning } from './tuning';
-import { selectMemory, type Recall, type RecallAgreement, type RecallEpisode, type RecallNote, type RecallRow } from './recall';
+import { finishedInForce, liveRows, selectMemory, type Recall, type RecallPurpose, type RecallAgreement, type RecallEpisode, type RecallNote, type RecallRow } from './recall';
 import { buildSystemPrompt, replyUserMessage, type PromptInput, type TranscriptRow } from './prompt';
 import { neverShareLines, type GuardContext } from './guard';
 import { tpl } from './templates';
+import { hasFeature } from './settings';
+import { gameOn } from './fun';
 
 export function groupLabel(group: Pick<GroupPolicy, 'name'>): string {
 	const name = (group.name ?? '').replace(/\s+/g, ' ').trim().slice(0, 80);
@@ -42,11 +44,16 @@ export function composeTurn(input: {
 	speakerReadOnly?: boolean;
 	speakerNeverShare?: string;
 	now: Date;
+	/** An unprompted message reads memory for something new to say, not for a live chat. */
+	purpose?: RecallPurpose;
 }): Composed {
 	const { group, now } = input;
 	const settings = cleanEngineSettings(group.engine);
 	const tuning = cleanTuning(group.tuning);
-	const recall = input.sources && memoryOn(group) ? selectMemory(input.sources, input.rows, tuning, now) : null;
+	// A reply turns into a game round when someone asked for one or one is under way.
+	const game = input.purpose === undefined && hasFeature(settings, 'games') && gameOn(input.rows, now);
+	const purpose: RecallPurpose = input.purpose ?? (game ? 'game' : 'reply');
+	const recall = input.sources && memoryOn(group) ? selectMemory(input.sources, input.rows, tuning, now, purpose) : null;
 	const neverShare = [group.neverShare ?? '', input.speakerNeverShare ?? ''].map((t) => t.trim()).filter(Boolean).join('\n');
 	const prompt: PromptInput = {
 		label: groupLabel(group),
@@ -61,6 +68,9 @@ export function composeTurn(input: {
 		now,
 		tuning,
 		topics: recall?.topics ?? [],
+		finished: recall ? recall.finished : finishedInForce(tuning.finishedTopics, liveRows(input.rows, now, tuning.liveHours)),
+		unprompted: purpose === 'unprompted',
+		game,
 	};
 	// What the group already has: its recent chat and the memory this reply is given.
 	const m = recall?.memory;
@@ -68,11 +78,13 @@ export function composeTurn(input: {
 		? [
 				...m.pinned,
 				...m.people.map((p) => `${p.subject}: ${p.content}`),
+				...(m.lately ?? []).map((n) => `${n.subject}: ${n.content}`),
 				...m.facts,
 				...m.jokes,
 				...m.quotes,
 				...m.agreements.map((a) => `${a.what} ${a.place} ${a.open}`),
-				...m.episodes.map((e) => e.summary),
+				...(m.bets ?? []).map((b) => `${b.who.join(', ')} ${b.what} ${b.stake}`),
+				...m.episodes.map((e) => [e.summary, ...(e.highlights ?? [])].join('\n')),
 			]
 		: [];
 	const guard: GuardContext = {
@@ -89,5 +101,8 @@ export function composeTurn(input: {
 
 /** The exact system prompt and user message of the next reply to `speaker`. */
 export function previewReply(c: Composed, rows: readonly TranscriptRow[], speaker: string): { system: string; user: string } {
-	return { system: buildSystemPrompt(c.prompt, { canSearch: true }), user: replyUserMessage(rows, speaker) };
+	return {
+		system: buildSystemPrompt(c.prompt, { canSearch: true }),
+		user: replyUserMessage(rows, speaker, { now: c.prompt.now, hours: c.tuning.liveHours, prompts: c.tuning.prompts }),
+	};
 }

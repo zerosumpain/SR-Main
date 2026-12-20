@@ -70,10 +70,13 @@ vi.mock('./store.server', () => {
 		recentNudges: vi.fn(async () => h.nudges),
 		recordNudge: vi.fn(async (_c: string, n: Record<string, unknown>) => { h.recordedNudges.push(n); }),
 		episodesSince: vi.fn(async () => 0),
+		memberCountSince: vi.fn(async () => 0),
+		memberRowsSince: vi.fn(async () => h.rows.filter((r) => r.role === 'member')),
+		episodesEndedBetween: vi.fn(async () => []),
 	};
 });
 
-const { GroupEngine, unpromptedBrief } = await import('./engine.server');
+const { GroupEngine, unpromptedBrief, LEARN_EVERY } = await import('./engine.server');
 
 const JID = '120363000000000001@g.us';
 const group = (over: Record<string, unknown> = {}) =>
@@ -219,6 +222,33 @@ describe('memory upkeep', () => {
 		expect(h.updatedNotes).toEqual([['n3', { content: 'Newer note' }]]);
 		expect(h.addedNotes).toEqual([{ kind: 'fact', subject: '', content: 'Pub quiz is on Thursdays' }]);
 	});
+	it('keeps learning while the chat runs: an upkeep every LEARN_EVERY member messages, without jkai speaking', async () => {
+		const { e } = engine();
+		h.answers.push(JSON.stringify({ notes_add: [{ kind: 'news', subject: 'Alex', content: 'Job interview on Monday' }] }));
+		for (let i = 0; i < LEARN_EVERY - 1; i++) await e.record(group(), msg(`message ${i}`), 'Alex');
+		await new Promise((r) => setTimeout(r, 30));
+		expect(h.prompts).toHaveLength(0);
+		await e.record(group(), msg('got an interview Monday!'), 'Alex');
+		await new Promise((r) => setTimeout(r, 50));
+		expect(h.prompts).toHaveLength(1);
+		expect(h.addedNotes).toEqual([{ kind: 'news', subject: 'Alex', content: 'Job interview on Monday' }]);
+	});
+
+	it('drops plans on a finished topic and learns nothing new about it', async () => {
+		h.agreements = [
+			{ id: 'a1', what: 'Book the hotel for Edinburgh', who: [], dueAt: null, place: '', open: 'which hotel', status: 'open' },
+			{ id: 'a2', what: 'Darts night', who: [], dueAt: null, place: '', open: '', status: 'open' },
+		];
+		const g = group({ tuning: { finishedTopics: 'hotel booking' } });
+		const { e } = engine();
+		await e.record(g, msg('jkai darts?'), 'Sam');
+		h.answers.push('{"reply":"Always."}', JSON.stringify({ notes_add: [{ kind: 'fact', content: 'Jo still has to book the hotel' }, { kind: 'fact', content: 'Darts on Fridays' }] }));
+		await e.reply(g, { speaker: 'Sam', speakerReadOnly: false });
+		await new Promise((r) => setTimeout(r, 50));
+		expect(h.prompts[1].user).toContain('Finished topics (John closed these)');
+		expect(h.updatedAgreements).toEqual([['a1', { status: 'dropped' }]]);
+		expect(h.addedNotes.map((n) => n.content)).toEqual(['Darts on Fridays']);
+	});
 });
 
 describe('commands', () => {
@@ -297,6 +327,52 @@ describe('the scheduler', () => {
 		const { e, sent } = engine();
 		await e.tick([group({ readOnly: true }), group({ engagement: 'listen' })], now);
 		expect(sent).toEqual([]);
+	});
+});
+
+describe('the lighter material', () => {
+	it('a topical hook searches only the interest, through the guard, and logs which one', async () => {
+		const now = new Date('2027-01-05T14:00:00Z');
+		h.rows = [{ id: 'x', role: 'member', speaker: 'Sam', content: 'night all', kind: 'text', createdAt: new Date(now.getTime() - 30 * 3_600_000) }];
+		h.answers.push('{"reply":"Spurs sacked another manager. Dan, thoughts?"}');
+		const { e, sent } = engine();
+		await e.tick([group({ memory: false, tuning: { interests: 'Spurs\nF1' } })], now);
+		expect(h.searches).toEqual(['Spurs latest news this week']);
+		expect(h.prompts[0].system).toContain('One of the things they care about is Spurs');
+		expect(h.prompts[0].system).toContain('It closes at 11.');
+		expect(sent).toEqual([[JID, 'Spurs sacked another manager. Dan, thoughts?']]);
+		expect(h.recordedNudges).toEqual([{ kind: 'hook', refId: 'Spurs', content: 'Spurs sacked another manager. Dan, thoughts?' }]);
+	});
+
+	it('a hook whose interest the guard refuses is never searched', async () => {
+		const now = new Date('2027-01-05T14:00:00Z');
+		h.rows = [{ id: 'x', role: 'member', speaker: 'Sam', content: 'night all', kind: 'text', createdAt: new Date(now.getTime() - 30 * 3_600_000) }];
+		const { e, sent } = engine();
+		await e.tick([group({ memory: false, tuning: { interests: 'Project Falcon', blockedTerms: 'falcon' } })], now);
+		expect(h.searches).toEqual([]);
+		expect(sent).toEqual([]);
+	});
+
+	it('calls in a bet that has come due, and marks it', async () => {
+		const now = new Date('2027-01-05T14:00:00Z');
+		h.rows = [{ id: 'x', role: 'member', speaker: 'Sam', content: 'ha', kind: 'text', createdAt: new Date(now.getTime() - 5 * 3_600_000) }];
+		h.agreements = [{ id: 'b1', kind: 'bet', what: 'It snows by Christmas', who: ['Dan'], dueAt: new Date('2027-01-04T12:00:00Z'), place: '', open: 'a pint', status: 'open', lastNudgedAt: null, nudges: 0, createdAt: new Date('2026-11-01T12:00:00Z') }];
+		h.answers.push('{"reply":"Dan said snow by Christmas. Dan owes a pint."}');
+		const { e, sent } = engine();
+		await e.tick([group({ memory: false })], now);
+		expect(h.prompts[0].system).toContain('Dan said "It snows by Christmas"');
+		expect(sent).toHaveLength(1);
+		expect(h.recordedNudges[0]).toMatchObject({ kind: 'verdict', refId: 'b1' });
+		expect(h.updatedAgreements[0][0]).toBe('b1');
+	});
+
+	it('marks a game round so the next reply stays in the game', async () => {
+		const { e } = engine();
+		await e.record(group(), msg('jkai quiz us on the group'), 'Sam');
+		h.answers.push('{"reply":"Q1: who sent everyone to Swindon?"}');
+		await e.reply(group(), { speaker: 'Sam', speakerReadOnly: false });
+		expect(h.prompts[0].system).toContain('keep a running score');
+		expect(h.rows.find((r) => r.role === 'jkai')?.meta?.game).toBe(true);
 	});
 });
 

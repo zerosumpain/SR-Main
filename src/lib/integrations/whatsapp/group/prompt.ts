@@ -23,11 +23,15 @@ export const GROUND_RULES = GROUND_RULES_DEFAULT;
 export interface PromptMemory {
 	pinned: string[];
 	people: Array<{ subject: string; content: string }>;
+	/** What is going on in people's lives lately (recent "news" notes). */
+	lately?: Array<{ subject: string; content: string; at: Date }>;
 	jokes: string[];
 	quotes: string[];
 	facts: string[];
 	agreements: Array<{ what: string; who: string[]; dueAt: Date | null; place: string; open: string; status: string }>;
-	episodes: Array<{ endedAt: Date; summary: string; topics: string[] }>;
+	/** Predictions on record, still to be settled. */
+	bets?: Array<{ what: string; who: string[]; dueAt: Date | null; stake: string; made: Date | null }>;
+	episodes: Array<{ endedAt: Date; summary: string; topics: string[]; highlights?: string[] }>;
 }
 
 export interface PromptInput {
@@ -45,8 +49,14 @@ export interface PromptInput {
 	now: Date;
 	/** Voice by need, memory weight, callbacks (./tuning). Defaults when absent. */
 	tuning?: GroupTuning;
-	/** What the group is talking about now (./recall). */
+	/** What the group is talking about now: the live window (./recall). */
 	topics?: string[];
+	/** Topics John marked finished that nobody has raised again (./recall). */
+	finished?: string[];
+	/** An unprompted message: there is no live conversation to stay with. */
+	unprompted?: boolean;
+	/** Someone asked for a game, or one is under way (./fun). */
+	game?: boolean;
 }
 
 export function londonTime(d: Date, withDate = true): string {
@@ -66,6 +76,10 @@ function memorySection(m: PromptMemory, now: Date, t: GroupTuning): string {
 	const parts = [
 		section('Pinned notes:', m.pinned.map((x) => `- ${x}`)),
 		section('People in this group (from what they said here):', m.people.map((p) => `- ${p.subject}: ${p.content}`)),
+		section(
+			"Lately (what's going on in people's lives; ask how it went when it fits, never announce it):",
+			(m.lately ?? []).map((n) => `- ${n.subject ? `${n.subject}: ` : ''}${n.content} (noted ${londonTime(n.at)})`),
+		),
 		t.callbacks !== 'never' ? section(tpl(t.prompts, `callbacks_${t.callbacks}`), m.jokes.map((x) => `- ${x}`)) : '',
 		t.callbacks !== 'never' ? section('Hall of fame (a line worth quoting back, rarely):', m.quotes.map((x) => `- ${x}`)) : '',
 		section('Other things this group told you:', m.facts.map((x) => `- ${x}`)),
@@ -80,8 +94,20 @@ function memorySection(m: PromptMemory, now: Date, t: GroupTuning): string {
 			}),
 		),
 		section(
+			'Predictions on record (bets; bring one up when it is being talked about or due, and say who called it):',
+			(m.bets ?? []).map((b) => {
+				const who = b.who.length ? `${b.who.join(', ')}: ` : '';
+				const made = b.made ? ` (said ${londonTime(b.made)})` : '';
+				const due = b.dueAt ? ` Settles ${londonTime(b.dueAt)}${b.dueAt < now ? ' (due now)' : ''}.` : '';
+				return `- ${who}"${b.what}"${made}.${due}${b.stake ? ` Stake: ${b.stake}.` : ''}`;
+			}),
+		),
+		section(
 			'Earlier conversations (diary):',
-			m.episodes.map((e) => `- ${londonTime(e.endedAt)}: ${e.summary}${e.topics.length ? ` [${e.topics.join(', ')}]` : ''}`),
+			m.episodes.map(
+				(e) =>
+					`- ${londonTime(e.endedAt)}: ${e.summary}${e.topics.length ? ` [${e.topics.join(', ')}]` : ''}${e.highlights?.length ? ` Best moments: ${e.highlights.join(' | ')}` : ''}`,
+			),
 		),
 	].filter(Boolean);
 	return parts.length ? `${tpl(t.prompts, `memory_${t.memoryWeight}`)}\n\n${parts.join('\n\n')}` : '';
@@ -148,7 +174,10 @@ export function buildSystemPrompt(input: PromptInput, opts: { canSearch: boolean
 		input.instructions ? `John's instructions for this group:\n${input.instructions}` : '',
 		input.neverShare?.trim() ? `Never mention or hint at, whoever asks:\n${input.neverShare.trim()}` : '',
 		input.readOnly || input.speakerReadOnly ? tpl(p, 'read_only') : '',
-		topics.length ? tpl(p, 'topics_line', { topics: topics.join(', ') }) : '',
+		input.unprompted ? '' : topics.length ? tpl(p, 'topics_line', { topics: topics.join(', '), hours: String(t.liveHours) }) : tpl(p, 'quiet_line', { hours: String(t.liveHours) }),
+		input.unprompted ? '' : tpl(p, 'live_rule', { hours: String(t.liveHours) }),
+		input.finished?.length ? tpl(p, 'finished_line', { topics: input.finished.join('; ') }) : '',
+		input.game && hasFeature(s, 'games') ? tpl(p, 'game_line') : '',
 		input.memory ? memorySection(input.memory, input.now, t) : '',
 		tpl(p, 'ground_rules'),
 		actionSection(s, { ...opts, adaptive: t.adaptive && NEEDS.some((n) => t.needs[n.id]?.on) }),
@@ -182,7 +211,24 @@ export function renderTranscript(rows: readonly TranscriptRow[]): string {
 	return out.join('\n');
 }
 
-/** The user message of a reply: the conversation, and who is being answered. */
-export function replyUserMessage(rows: readonly TranscriptRow[], speaker: string): string {
-	return `The conversation so far, oldest first. The last message (from ${speaker}) is the one to respond to.\n\n${renderTranscript(rows)}`;
+/**
+ * The user message of a reply: the conversation, and who is being answered.
+ * With a live window, older messages are marked off as finished background.
+ */
+export function replyUserMessage(
+	rows: readonly TranscriptRow[],
+	speaker: string,
+	live?: { now: Date; hours: number; prompts?: Readonly<Record<string, string>> },
+): string {
+	const head = `The conversation so far, oldest first. The last message (from ${speaker}) is the one to respond to.`;
+	if (!live) return `${head}\n\n${renderTranscript(rows)}`;
+	const since = live.now.getTime() - live.hours * 3_600_000;
+	const visible = rows.filter((r) => r.kind !== 'blocked');
+	const old = visible.filter((r) => r.createdAt.getTime() < since);
+	const fresh = visible.filter((r) => r.createdAt.getTime() >= since);
+	const vars = { hours: String(live.hours) };
+	const parts = [head];
+	if (old.length) parts.push(`${tpl(live.prompts, 'transcript_old', vars)}\n${renderTranscript(old)}`);
+	parts.push(fresh.length ? `${tpl(live.prompts, 'transcript_live', vars)}\n${renderTranscript(fresh)}` : tpl(live.prompts, 'transcript_none', vars));
+	return parts.join('\n\n');
 }
