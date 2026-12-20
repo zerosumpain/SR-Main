@@ -18,7 +18,7 @@ export const NEEDS = [
 		id: 'banter',
 		label: 'Banter',
 		when: 'The group is joking around or winding each other up.',
-		note: 'Match their energy. Be quick and properly funny, then get out of the way.',
+		note: 'Match their energy and be properly funny: the unexpected angle, not the first joke that comes to mind.',
 		humour: null,
 	},
 	{
@@ -71,6 +71,13 @@ export const CALLBACKS: readonly Callbacks[] = ['never', 'rare', 'often'];
 export const HISTORY_WINDOWS = [20, 40, 80] as const;
 /** Hours of chat that count as the live conversation; anything older is finished unless raised again. */
 export const LIVE_WINDOWS = [1, 2, 4, 8, 24] as const;
+/**
+ * How hard the model thinks before a reply ($lib/models/thinking, the levels
+ * OpenRouter takes). Off is fastest; higher is slower and costs more, and buys
+ * replies that were worked out rather than blurted.
+ */
+export type ReplyThinking = 'off' | 'low' | 'medium' | 'high';
+export const REPLY_THINKING: readonly ReplyThinking[] = ['off', 'low', 'medium', 'high'];
 export const MAX_FINISHED_TOPICS = 30;
 export const MAX_INTERESTS = 20;
 
@@ -81,6 +88,8 @@ export interface GroupTuning {
 	memoryWeight: MemoryWeight;
 	/** How often a running joke or quote may come back. */
 	callbacks: Callbacks;
+	/** How hard the model thinks before it replies. */
+	thinking: ReplyThinking;
 	/** Messages of recent chat each reply reads. */
 	historyRows: number;
 	/**
@@ -106,6 +115,7 @@ export const DEFAULT_TUNING: GroupTuning = {
 	needs: Object.fromEntries(NEEDS.map((n) => [n.id, { on: true, humour: n.humour, note: n.note }])) as Record<NeedId, NeedVoice>,
 	memoryWeight: 'light',
 	callbacks: 'rare',
+	thinking: 'medium',
 	historyRows: 40,
 	liveHours: 4,
 	finishedTopics: '',
@@ -142,6 +152,7 @@ export function cleanTuning(raw: unknown): GroupTuning {
 		needs,
 		memoryWeight: (MEMORY_WEIGHTS as readonly unknown[]).includes(r.memoryWeight) ? (r.memoryWeight as MemoryWeight) : d.memoryWeight,
 		callbacks: (CALLBACKS as readonly unknown[]).includes(r.callbacks) ? (r.callbacks as Callbacks) : d.callbacks,
+		thinking: (REPLY_THINKING as readonly unknown[]).includes(r.thinking) ? (r.thinking as ReplyThinking) : d.thinking,
 		historyRows: (HISTORY_WINDOWS as readonly number[]).includes(rows) ? rows : d.historyRows,
 		liveHours: (LIVE_WINDOWS as readonly number[]).includes(hours) ? hours : d.liveHours,
 		finishedTopics: typeof r.finishedTopics === 'string' ? cleanTermList(r.finishedTopics).slice(0, MAX_FINISHED_TOPICS).join('\n') : d.finishedTopics,

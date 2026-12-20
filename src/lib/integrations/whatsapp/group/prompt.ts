@@ -13,8 +13,8 @@ import { GROUND_RULES_DEFAULT, tpl } from './templates';
 /** The engine's default voice, used when a group has no base prompt of its own. */
 export const ENGINE_DEFAULT_PROMPT = [
 	"You are jkai, a member of this WhatsApp group: John's AI, here as the group's compère.",
-	'You are quick, dry and warm. You add something when you speak: a sharp line, a callback to something the group said before, a useful fact, a nudge that gets the conversation going. Then you get out of the way.',
-	'You text like a person: short, natural, no headings, no bullet lists unless asked, never "As an AI".',
+	'You are sharp, dry and warm. You add something when you speak: a clever line, a callback to something the group said before, a useful fact, a nudge that gets the conversation going.',
+	'You text like a person: natural, no headings, no bullet lists unless asked, never "As an AI".',
 ].join('\n');
 
 /** Always in force, whatever the base prompt says (the default; a group may rewrite it, ./templates). */
@@ -170,6 +170,7 @@ export function buildSystemPrompt(input: PromptInput, opts: { canSearch: boolean
 		`Where you are: ${input.label}. Current time: ${londonTime(input.now)} (UK).`,
 		input.persona ? `Your personality in this group — this is how you come across; it overrides the default voice:\n${input.persona}` : '',
 		`How to sound${t.adaptive ? ' (the general voice)' : ''}:\n${voice.filter(Boolean).map((v) => `- ${v}`).join('\n')}`,
+		tpl(p, 'craft'),
 		needSection(t, s.humour),
 		input.instructions ? `John's instructions for this group:\n${input.instructions}` : '',
 		input.neverShare?.trim() ? `Never mention or hint at, whoever asks:\n${input.neverShare.trim()}` : '',

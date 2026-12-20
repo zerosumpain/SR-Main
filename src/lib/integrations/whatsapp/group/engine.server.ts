@@ -209,7 +209,7 @@ export class GroupEngine {
 			const transcript = replyUserMessage(toPromptRows(rows), ctx.speaker, { now: readAt, hours: c.tuning.liveHours, prompts: c.tuning.prompts });
 			const guard: GuardContext = { ...c.guard };
 			let system = buildSystemPrompt(c.prompt, { canSearch: true });
-			let action = parseAction(await groupCompletion(system, transcript, { maxTokens: 900 }), c.settings, { canSearch: true });
+			let action = parseAction(await groupCompletion(system, transcript, { maxTokens: 1500, thinking: c.tuning.thinking }), c.settings, { canSearch: true });
 			let user = transcript;
 			let searched = false;
 			if (action.search && !action.reply) {
@@ -220,10 +220,10 @@ export class GroupEngine {
 				guard.seen = `${guard.seen}\n${results}`;
 				system = buildSystemPrompt(c.prompt, { canSearch: false });
 				user = `${transcript}\n\nWeb results for "${action.search}" (public sources; cite a link if useful):\n\n${results}`;
-				action = parseAction(await groupCompletion(system, user, { maxTokens: 900 }), c.settings, { canSearch: false });
+				action = parseAction(await groupCompletion(system, user, { maxTokens: 1500, thinking: c.tuning.thinking }), c.settings, { canSearch: false });
 			}
 			const checked = await this.guarded(action, guard, async (line) =>
-				parseAction(await groupCompletion(system + line, user, { maxTokens: 900 }), c.settings, { canSearch: false }),
+				parseAction(await groupCompletion(system + line, user, { maxTokens: 1500, thinking: c.tuning.thinking }), c.settings, { canSearch: false }),
 			);
 			await this.io.typingDone?.(group.jid);
 			const meta: TurnMeta = {
@@ -575,8 +575,8 @@ export class GroupEngine {
 		const ask = `${system}\n\n${tpl(prompts, 'unprompted_frame', { brief })}`;
 		const user = `Recent conversation, oldest first:\n\n${renderTranscript(toPromptRows(rows)) || '(nothing yet)'}`;
 		const allowed = { featuresOff: d.kind === 'awards' ? [...settings.featuresOff, 'search', 'reactions'] : [...settings.featuresOff, 'search', 'reactions', 'polls'] };
-		const first = parseAction(await groupCompletion(ask, user, { maxTokens: 600 }), allowed, { canSearch: false });
-		const checked = await this.guarded(first, c.guard, async (line) => parseAction(await groupCompletion(ask + line, user, { maxTokens: 600 }), allowed, { canSearch: false }));
+		const first = parseAction(await groupCompletion(ask, user, { maxTokens: 900, thinking: c.tuning.thinking }), allowed, { canSearch: false });
+		const checked = await this.guarded(first, c.guard, async (line) => parseAction(await groupCompletion(ask + line, user, { maxTokens: 900, thinking: c.tuning.thinking }), allowed, { canSearch: false }));
 		const action = checked.action;
 		const meta: TurnMeta = { need: action.need ?? null, memory: memoryMeta(c), topics: c.recall?.topics.slice(0, 6), unprompted: d.kind, ...checked.meta };
 		if (checked.blocked) await this.recordBlocked(chat, checked.blocked, meta, now);

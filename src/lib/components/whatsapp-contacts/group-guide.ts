@@ -98,7 +98,14 @@ export const EMOJI = [
 export const LENGTH = [
 	{ value: 'brief', label: 'Brief', help: 'A line or two, like a person texting.' },
 	{ value: 'normal', label: 'Normal', help: 'A short paragraph when it needs one.' },
-	{ value: 'detailed', label: 'Detailed', help: 'Full answers, lists when useful.' },
+	{ value: 'detailed', label: 'As needed', help: 'A line when a line lands, a few paragraphs when it deserves them.' },
+] as const;
+
+export const THINKING = [
+	{ value: 'off', label: 'Off', help: 'Fastest. Says the first thing that comes to mind.' },
+	{ value: 'low', label: 'A little', help: 'A moment of thought before it replies.' },
+	{ value: 'medium', label: 'Properly', help: 'Works the reply out first. A few seconds slower.' },
+	{ value: 'high', label: 'Hard', help: 'Slowest and dearest; for groups that want its best.' },
 ] as const;
 
 export const ENGAGEMENT = [

@@ -20,6 +20,7 @@
     FOLLOW_ON,
     HUMOUR,
     LENGTH,
+    THINKING,
     PRESETS,
     SPICE,
     applyPreset,
@@ -390,6 +391,7 @@
           <Segmented name="spice" label="Spice" options={SPICE} bind:value={d.spice} />
           <Segmented name="emoji" label="Emoji" options={EMOJI} bind:value={d.emoji} />
           <Segmented name="replyLength" label="Reply length" options={LENGTH} bind:value={d.replyLength} />
+          <Segmented name="thinking" label="Thinks before replying" options={THINKING} bind:value={d.tuning.thinking} />
         </div>
         <div class="sample">
           <span class="sr-label-tight">Sounds a bit like</span>
