@@ -177,6 +177,13 @@ export const DEFAULT_NOTE_REVIEW_MODEL_ID = 'codex/gpt-5.6-luna';
  */
 export const DEFAULT_WHATSAPP_GROUP_MODEL_ID = '~deepseek/deepseek-v4-flash-latest';
 
+/**
+ * The model the group engine asks for when it has an Anthropic key of its own
+ * (WHATSAPP_GROUP_ANTHROPIC_API_KEY): a bare Anthropic id, sent straight to
+ * Anthropic and billed there. WHATSAPP_GROUP_ANTHROPIC_MODEL overrides it.
+ */
+export const DEFAULT_WHATSAPP_GROUP_ANTHROPIC_MODEL_ID = 'claude-haiku-5-5';
+
 // Bare GLM ids from the direct-z.ai era → OpenRouter slugs. Persisted state
 // (jkai_conversations/jkai_builds rows, saved workflow node configs, client
 // localStorage) can still carry bare ids; coerce instead of 400ing at OpenRouter.
