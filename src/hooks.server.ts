@@ -566,10 +566,10 @@ const protectionHandle: Handle = async ({ event, resolve }) => {
   if (pathname === '/api/internal/session' && event.request.method === 'POST') return resolve(event);
 
   // SR-Spend reading the owner's bank through Main ($lib/server/spend-auth),
-  // asking for cheaper deals on its regular payments, and looking payees up. POST only; each
+  // asking for cheaper deals on its regular payments, looking payees up, and reading the inbox for receipts. POST only; each
   // handler checks SPEND_READ_TOKEN and refuses any request that came through
   // Cloudflare, so the lane exists on loopback alone. Exact paths, not a tree.
-  if ((pathname === '/api/internal/spend' || pathname === '/api/internal/spend/deals' || pathname === '/api/internal/spend/lookup') && event.request.method === 'POST') return resolve(event);
+  if ((pathname === '/api/internal/spend' || pathname === '/api/internal/spend/deals' || pathname === '/api/internal/spend/lookup' || pathname === '/api/internal/spend/mail') && event.request.method === 'POST') return resolve(event);
 
   // View as ($lib/server/view-as): the owner sees the site as one person on the
   // allow-list. Before every gate below — the dev LAN bypass included — so the
