@@ -21,6 +21,13 @@
 //    page loads would spend the allowance the 20:00 spend canvas runs on.
 //    Results are also held for ten minutes in-process, so moving between
 //    windows and filters does not go back to the bank.
+//
+// And one limit shapes the windows: UK banks give the last 90 days only,
+// except in the few minutes after the account is linked. Older history comes
+// back 403, which is NOT a dead token. So the newest 90 days are read first,
+// older slices newest-first after them, and a refusal there stops the reading
+// and moves the window's start up, instead of losing the account and telling
+// the owner to re-link (which it did until December 2026).
 
 import { callCatalogApi } from '$lib/tools/tools/apis';
 import {
@@ -66,10 +73,15 @@ class BankError extends Error {
   constructor(
     message: string,
     readonly status: number | null,
+    /** TrueLayer's own error code, such as `sca_exceeded`, when it sent one. */
+    readonly code: string | null = null,
   ) {
-    super(message);
+    super(code ? `${message} (${code})` : message);
   }
 }
+
+/** Days the bank gives without a fresh sign-in, counting today. */
+export const OPEN_HISTORY_DAYS = 90;
 
 interface CallOpts {
   path: string;
@@ -86,7 +98,10 @@ async function get(opts: CallOpts): Promise<{ results: Array<Record<string, unkn
     headers: opts.psuIp ? { 'X-PSU-IP': opts.psuIp } : undefined,
   });
   const data = (res.data ?? {}) as { status?: number; json?: unknown; truncated?: boolean };
-  if (!res.success) throw new BankError(res.error ?? `HTTP ${data.status ?? '?'}`, data.status ?? null);
+  if (!res.success) {
+    const code = (data.json as { error?: unknown } | undefined)?.error;
+    throw new BankError(res.error ?? `HTTP ${data.status ?? '?'}`, data.status ?? null, typeof code === 'string' ? code.slice(0, 60) : null);
+  }
   if (data.truncated) return { results: [], truncated: true };
   const results = (data.json as { results?: unknown } | undefined)?.results;
   return { results: Array.isArray(results) ? (results as Array<Record<string, unknown>>) : [], truncated: false };
@@ -97,34 +112,76 @@ const isAuthDead = (e: unknown) =>
 
 const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
-/** All transactions for one source over the window, slicing to stay under the cap. */
+/** `n` days before `d`, but not before `floor`. */
+const daysBack = (d: string, n: number, floor: string) => {
+  const back = new Date(Date.parse(`${d}T00:00:00Z`) - n * 86_400_000).toISOString().slice(0, 10);
+  return back < floor ? floor : back;
+};
+const dayBefore = (d: string) => new Date(Date.parse(`${d}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+
+/**
+ * All transactions for one source over the window, slicing to stay under the
+ * cap. The open 90 days are read first and any failure there is a real one.
+ * Older slices follow newest-first; the first the bank refuses ends the
+ * reading, and `readFrom` says where the history this source gave begins.
+ */
 async function transactionsFor(
   source: SpendSource,
   window: { from: string; to: string },
+  openFrom: string,
   psuIp: string | null,
   warnings: string[],
-): Promise<SpendTx[]> {
+): Promise<{ txs: SpendTx[]; readFrom: string; refused: boolean }> {
   const base = source.kind === 'card' ? `/data/v1/cards/${encodeURIComponent(source.id)}` : `/data/v1/accounts/${encodeURIComponent(source.id)}`;
-  const queue = sliceRange(window.from, window.to, SLICE_DAYS);
   const byId = new Map<string, SpendTx>();
+  const recentFrom = window.from > openFrom ? window.from : openFrom;
+
   // Sequential on purpose: one source's slices one after another keeps the
   // bank's per-connection rate limit out of the picture.
-  while (queue.length) {
-    const r = queue.shift()!;
-    const { results, truncated } = await get({ path: `${base}/transactions`, query: { from: r.from, to: r.to }, psuIp });
-    if (truncated) {
-      const halves = halveRange(r);
-      if (halves) queue.unshift(...halves);
-      else warnings.push(`${source.name}: ${r.from} had more transactions than one response holds; some are missing.`);
-      continue;
-    }
-    for (const raw of results) {
-      const tx = fromTrueLayerTx(raw, source.id);
-      if (tx) byId.set(tx.id, tx);
+  async function read(queue: Array<{ from: string; to: string }>, newestFirst: boolean): Promise<void> {
+    while (queue.length) {
+      const r = queue.shift()!;
+      const { results, truncated } = await get({ path: `${base}/transactions`, query: { from: r.from, to: r.to }, psuIp });
+      if (truncated) {
+        const halves = halveRange(r);
+        if (halves) queue.unshift(...(newestFirst ? [halves[1], halves[0]] : halves));
+        else warnings.push(`${source.name}: ${r.from} had more transactions than one response holds; some are missing.`);
+        continue;
+      }
+      for (const raw of results) {
+        const tx = fromTrueLayerTx(raw, source.id);
+        if (tx) byId.set(tx.id, tx);
+      }
     }
   }
-  return [...byId.values()];
+
+  await read(sliceRange(recentFrom, window.to, SLICE_DAYS), false);
+  let readFrom = recentFrom;
+  let refused = false;
+  if (window.from < recentFrom) {
+    // Month-long steps counted back from the open days, so each step is whole.
+    const older: Array<{ from: string; to: string }> = [];
+    for (let to = dayBefore(recentFrom); to >= window.from; ) {
+      const from = daysBack(to, SLICE_DAYS - 1, window.from);
+      older.push({ from, to });
+      to = dayBefore(from);
+    }
+    for (const slice of older) {
+      try {
+        await read([slice], true);
+        readFrom = slice.from;
+      } catch (e) {
+        if (e instanceof BankError && (e.status === 403 || e.code === 'sca_exceeded')) refused = true;
+        else warnings.push(`${source.name}: history before ${dayFmtLong(readFrom)} could not be read (${msg(e)}).`);
+        break;
+      }
+    }
+  }
+  return { txs: [...byId.values()], readFrom, refused };
 }
+
+const dayFmtLong = (d: string) =>
+  new Date(`${d}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 
 async function commitmentsFor(source: SpendSource, psuIp: string | null): Promise<{ list: Commitment[]; failed: string[] }> {
   const base = `/data/v1/accounts/${encodeURIComponent(source.id)}`;
@@ -145,7 +202,9 @@ export async function loadSpend(opts: { days: number; fresh?: boolean; psuIp: st
   const hit = cache.get(opts.days);
   if (!opts.fresh && hit && Date.now() - hit.at < CACHE_MS) return hit.value;
 
-  const window = windowFor(opts.now ?? new Date(), opts.days);
+  const now = opts.now ?? new Date();
+  const window = windowFor(now, opts.days);
+  const openFrom = windowFor(now, OPEN_HISTORY_DAYS).from;
   const warnings: string[] = [];
   const empty = (error: string, authDead = false): SpendLoad => ({
     ...window,
@@ -179,20 +238,22 @@ export async function loadSpend(opts: { days: number; fresh?: boolean; psuIp: st
   else warnings.push(`Cards could not be read (${msg(cards.reason)}).`);
 
   // ── Transactions and scheduled payments, sources side by side.
-  const txs: SpendTx[] = [];
+  let txs: SpendTx[] = [];
   const commitments: Commitment[] = [];
   let authDead = false;
+  // Where each source's history begins; the window starts at the latest of them.
+  const starts: string[] = [];
+  let refused = false;
   await Promise.all(
     sources.map(async (s) => {
       try {
-        txs.push(...(await transactionsFor(s, window, opts.psuIp, warnings)));
+        const got = await transactionsFor(s, window, openFrom, opts.psuIp, warnings);
+        txs.push(...got.txs);
+        starts.push(got.readFrom);
+        if (got.refused) refused = true;
       } catch (e) {
         if (isAuthDead(e)) authDead = true;
-        warnings.push(
-          opts.days > 90 && e instanceof BankError && e.status === 403
-            ? `${s.name}: the bank refused history older than 90 days. Try 90 days, or re-link to reset the window.`
-            : `${s.name}: transactions could not be read (${msg(e)}).`,
-        );
+        warnings.push(`${s.name}: transactions could not be read (${msg(e)}).`);
       }
       if (s.kind === 'account') {
         const { list, failed } = await commitmentsFor(s, opts.psuIp);
@@ -204,8 +265,21 @@ export async function loadSpend(opts: { days: number; fresh?: boolean; psuIp: st
 
   if (!txs.length && authDead) return empty('The bank turned the TrueLayer token down. Re-link it at /admin/connections.', true);
 
+  // A window is only as long as its shortest account's history: a month that
+  // one account cannot reach would otherwise read as a month it spent nothing.
+  const from = starts.reduce((a, b) => (b > a ? b : a), window.from);
+  if (from > window.from) {
+    txs = txs.filter((t) => t.day >= from);
+    warnings.push(
+      refused
+        ? `Your bank gives only the last ${OPEN_HISTORY_DAYS} days, except in the few minutes after the account is linked, so this shows ${dayFmtLong(from)} onward.`
+        : `History before ${dayFmtLong(from)} could not be read, so this shows ${dayFmtLong(from)} onward.`,
+    );
+  }
+
   const value: SpendLoad = {
-    ...window,
+    from,
+    to: window.to,
     sources,
     txs: txs.sort((a, b) => b.ts.localeCompare(a.ts)),
     commitments,
