@@ -16,6 +16,8 @@ const ALLOWED: Record<string, string> = {
 	'$lib/db/schema': 'its own tables',
 	'drizzle-orm': 'queries',
 	'$lib/llm/client': 'the house rule: every model call through the client',
+	'@anthropic-ai/sdk': 'the Anthropic route: a plain Messages call on the engine\'s own key, no tools (llm.server.ts only)',
+	'$lib/constants/default-models': 'the Anthropic route\'s default model id',
 	'$lib/context/activity': 'cost booking to the whatsapp-group workload',
 	'$lib/server/models/workload-settings': 'resolveWhatsAppGroupModel (OpenRouter only)',
 	'$lib/models/thinking': 'turning reasoning off on the request',
