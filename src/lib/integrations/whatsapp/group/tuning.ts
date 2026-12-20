@@ -72,6 +72,7 @@ export const HISTORY_WINDOWS = [20, 40, 80] as const;
 /** Hours of chat that count as the live conversation; anything older is finished unless raised again. */
 export const LIVE_WINDOWS = [1, 2, 4, 8, 24] as const;
 export const MAX_FINISHED_TOPICS = 30;
+export const MAX_INTERESTS = 20;
 
 export interface GroupTuning {
 	/** Pick a voice per reply from what the conversation needs. */
@@ -90,6 +91,8 @@ export interface GroupTuning {
 	liveHours: number;
 	/** Topics the owner has called finished (one per line): never raised by jkai, never remembered further. */
 	finishedTopics: string;
+	/** What the group cares about (one per line), for topical hooks: each is a web search when the group is quiet. */
+	interests: string;
 	/** Words or phrases the outbound guard never lets out (one per line), on top of the fixed checks. */
 	blockedTerms: string;
 	/** The group's own wording for any prompt template (./templates), by id. Absent = the default. */
@@ -106,6 +109,7 @@ export const DEFAULT_TUNING: GroupTuning = {
 	historyRows: 40,
 	liveHours: 4,
 	finishedTopics: '',
+	interests: '',
 	blockedTerms: '',
 	prompts: {},
 };
@@ -141,6 +145,7 @@ export function cleanTuning(raw: unknown): GroupTuning {
 		historyRows: (HISTORY_WINDOWS as readonly number[]).includes(rows) ? rows : d.historyRows,
 		liveHours: (LIVE_WINDOWS as readonly number[]).includes(hours) ? hours : d.liveHours,
 		finishedTopics: typeof r.finishedTopics === 'string' ? cleanTermList(r.finishedTopics).slice(0, MAX_FINISHED_TOPICS).join('\n') : d.finishedTopics,
+		interests: typeof r.interests === 'string' ? cleanTermList(r.interests).slice(0, MAX_INTERESTS).join('\n') : d.interests,
 		blockedTerms: typeof r.blockedTerms === 'string' ? cleanTermList(r.blockedTerms).join('\n') : d.blockedTerms,
 		prompts: cleanPromptOverrides(r.prompts),
 	};

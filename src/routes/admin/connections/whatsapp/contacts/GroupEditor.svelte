@@ -103,8 +103,24 @@
   const commands = $derived(groupCommands(d.triggers));
   const muted = $derived(!!group.engine.mutedUntil && new Date(group.engine.mutedUntil) > new Date());
   const openAgreements = $derived(group.agreements.filter((a) => a.status === 'open' || a.status === 'settled').length);
-  const unpromptedFeatures = $derived(features.filter((f) => ['awards', 'recaps', 'starters'].includes(f.id)));
-  const otherFeatures = $derived(features.filter((f) => !['awards', 'recaps', 'starters'].includes(f.id)));
+  const SPEAKING_FIRST = ['superlatives', 'onthisday', 'hooks', 'awards', 'recaps', 'starters'];
+  const unpromptedFeatures = $derived(features.filter((f) => SPEAKING_FIRST.includes(f.id)));
+  const otherFeatures = $derived(features.filter((f) => !SPEAKING_FIRST.includes(f.id)));
+  const interestList = $derived(d.tuning.interests.split('\n').map((t) => t.trim()).filter(Boolean));
+  // Interests worth offering: topics the diary keeps coming back to, not already listed or closed.
+  const interestSuggestions = $derived.by(() => {
+    const have = new Set([...interestList, ...d.tuning.finishedTopics.split('\n')].map((t) => t.trim().toLowerCase()).filter(Boolean));
+    const n = new Map<string, number>();
+    for (const e of group.episodes) for (const t of e.topics) n.set(t.trim(), (n.get(t.trim()) ?? 0) + 1);
+    return [...n.entries()]
+      .filter(([t, c]) => c >= 2 && t.length >= 2 && t.length <= 80 && !have.has(t.toLowerCase()))
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 8)
+      .map(([t]) => t);
+  });
+  function addInterest(t: string) {
+    d.tuning.interests = [...interestList, t].join('\n');
+  }
   const HOURS = Array.from({ length: 24 }, (_, h) => h);
 
   // The next reply, as the engine would build it from this draft (unsaved changes included).
@@ -497,6 +513,21 @@
             </label>
           {/each}
         </div>
+        {#if d.featuresOn.hooks}
+          <label class="field">
+            <span class="sr-label-tight">Interests for topical hooks</span>
+            <textarea class="nm-text-input" rows="3" maxlength="1600" bind:value={d.tuning.interests} placeholder="One per line, e.g. Tottenham Hotspur, Glastonbury, Formula 1"></textarea>
+            <span class="help">
+              {#if !d.featuresOn.search}Web search is off, so no hooks are sent.{:else if !interestList.length}Add a few: nothing is looked up until there is at least one.{:else}After a quiet day, it searches the news on one of these (in turn) and starts from whatever would get people talking. Only the interest itself is searched.{/if}
+            </span>
+          </label>
+          {#if interestSuggestions.length}
+            <div class="chips">
+              <span class="sr-label-tight">From the diary</span>
+              {#each interestSuggestions as t (t)}<button type="button" class="chip-add" onclick={() => addInterest(t)}>+ {t}</button>{/each}
+            </div>
+          {/if}
+        {/if}
         <div class="row">
           <label class="field narrow">
             <span class="sr-label-tight">Quiet from</span>
@@ -588,6 +619,10 @@
 </div>
 
 <style>
+  .chips { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; }
+  .chips .sr-label-tight { margin-right: 0.3rem; }
+  .chip-add { max-width: 100%; overflow-wrap: anywhere; text-align: left; }
+  .chip-add { border: 1px dashed var(--accent-ink); color: var(--accent-ink); border-radius: 100px; padding: 0.1rem 0.6rem; font-size: var(--fs-body-sm); background: none; font-family: inherit; cursor: pointer; }
   .ed { display: flex; flex-direction: column; gap: 0.9rem; min-width: 0; }
   .ed-hd { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 0.75rem; }
   .ed-title h2 { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: var(--fs-h3, 1.4rem); line-height: 1.1; }

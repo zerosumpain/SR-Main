@@ -169,3 +169,12 @@ topic is dead."
   its guidance says to learn generously.
 - **The panel** shows what was kept out and why ("not raised in the last 4h",
   "finished: …").
+
+## 2026-12-20: lighter material
+
+- **Bets** (`predictions` switch): upkeep records bold, checkable claims as agreements with `kind = 'bet'` (`what` the claim, `open` the stake, `due` when it settles) and settles them with `status: done` plus `outcome`. Recall shows a bet only when it is being talked about, due within a week, or for a game. Once due (up to a fortnight after), the scheduler sends one unbudgeted "verdict" message in the daytime. Bets never get plan reminders. New columns `whatsapp_group_agreement.kind` and `.outcome` (no new table, so no GRANT).
+- **Weekly superlatives** (Friday from 16:00, 40+ member messages): counted in `fun.ts` from the week's rows, so the figures are real before the model writes them up.
+- **On this day**: a diary entry from exactly a year or a month ago, with best moments, not on a finished topic; at most one every 14 days.
+- **Topical hooks**: after a quiet day, one of the group's `tuning.interests` (in turn) is searched as "<interest> latest news this week". The query goes through the outbound guard and only the interest leaves. The results go into the brief and into the guard's `seen`. Needs both the `hooks` and `search` switches; at most one every 4 days.
+- **Games**: when the latest member message asks for a quiz or game, or jkai ran a round in the last 45 minutes (`meta.game`), recall uses purpose `game`: people, Lately, jokes, quotes and the diary's best moments, whatever the topic. Finished topics stay out. `game_line` is added to the prompt.
+- Superlatives, on this day and hooks spend from the weekly unprompted budget.

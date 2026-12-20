@@ -27,7 +27,7 @@ export const TEMPLATE_SECTIONS: Record<TemplateSection, { label: string; help: s
 	tone: { label: 'Tone lines', help: 'The line each tone setting adds. The setting picks the line; you can rewrite what it says.' },
 	needs: { label: 'Voice by need', help: 'The words around the need cards (the cards themselves are on the Voice tab).' },
 	memory: { label: 'Memory framing', help: 'The live window and finished topics, and how memory is introduced at each weight.' },
-	unprompted: { label: 'Speaking first', help: 'The briefs for messages it starts itself: reminders, starters, awards and recaps.' },
+	unprompted: { label: 'Speaking first', help: 'The briefs for messages it starts itself: reminders, bets to settle, topical hooks, on this day, superlatives, starters, awards and recaps.' },
 	upkeep: { label: 'Keeping memory', help: 'The instructions for the call that writes notes, plans and the diary after a conversation.' },
 	commands: { label: 'Answers to commands', help: 'What it says when the group tells it to go quiet or stop nudging.' },
 };
@@ -58,6 +58,9 @@ export const UPKEEP_GUIDE_DEFAULT = [
 	'',
 	'Agreements (numbered below): plans or promises members made to each other or the group — a date, a meet-up, "you owe me a pint".',
 	'Add one when members agree something. Update its status: open (details still to settle — say which in "open"), settled (all decided), done (it happened), dropped (called off).',
+	'',
+	'Bets: when someone makes a bold, checkable prediction or a bet ("Spurs finish top four", "he\'ll be late", "a tenner says it rains"), add it as an agreement with "kind": "bet": "what" = the claim in their words, "who" = who made it (and who took it on), "due" = when it can be settled (your best guess), "open" = the stake, if any. Not idle opinions: only claims that will be clearly right or wrong.',
+	'When the conversation settles a bet, update it: "status": "done" and "outcome" = what happened and who was right.',
 ].join('\n');
 
 export const PROMPT_TEMPLATES: readonly PromptTemplate[] = [
@@ -118,6 +121,15 @@ export const PROMPT_TEMPLATES: readonly PromptTemplate[] = [
 		vars: ['topics'],
 		rows: 2,
 	},
+	{
+		id: 'game_line',
+		section: 'memory',
+		label: 'A game is on',
+		help: 'Added when someone asks for a quiz or game, or one is under way. Memory is then chosen for the game, not the topic.',
+		default:
+			'Someone wants a game, or one is under way. For a quiz on the group, ask about the group itself from the memory below (people, Lately, running jokes, hall of fame, the diary\'s best moments): one question at a time, wait for guesses, then reveal and keep a running score in the chat. Make the questions funny and fair, about things the group said here. Nothing sensitive, nothing from a finished topic, nothing from outside this chat. Other games (would-you-rather, two truths and a lie) work the same way: one round at a time.',
+		rows: 4,
+	},
 	{ id: 'transcript_old', section: 'memory', label: 'Transcript: before the live window', help: 'Marks off older messages in the conversation it reads.', default: '— Earlier, more than {hours} hours ago: background only, these topics are finished —', vars: ['hours'] },
 	{ id: 'transcript_live', section: 'memory', label: 'Transcript: the live window', help: '', default: '— The live conversation (the last {hours} hours) —', vars: ['hours'] },
 	{ id: 'transcript_none', section: 'memory', label: 'Transcript: nothing live', help: '', default: '— Nothing has been said in the last {hours} hours —', vars: ['hours'] },
@@ -173,6 +185,42 @@ export const PROMPT_TEMPLATES: readonly PromptTemplate[] = [
 		default: "It is the monthly awards. Announce two or three tongue-in-cheek award categories drawn from this month's diary, notes and hall of fame, with a nominee or two each, and put ONE category to a vote with \"poll\". Affectionate, never cruel.",
 		rows: 3,
 	},
+	{
+		id: 'brief_verdict',
+		section: 'unprompted',
+		label: 'A bet to settle',
+		help: 'When a prediction on record reaches its date.',
+		default: 'A bet is due to be settled: {who} said "{what}" back on {made}{stake}. It was meant to be decided by {when}. Call it in: ask the group who won, or say what happened if the chat already settled it. Gloat on the winner\'s behalf; be gracious about the loser. If it plainly has not been decided yet, reply null.',
+		vars: ['who', 'what', 'made', 'when', 'stake'],
+		rows: 3,
+	},
+	{
+		id: 'brief_hook',
+		section: 'unprompted',
+		label: 'Topical hook',
+		help: 'Something in the news about one of the group\'s interests (needs Web search and a list of interests).',
+		default: 'The group has been quiet for a while. One of the things they care about is {interest}. Here is what is in the news about it (public web results):\n{results}\nIf one item would genuinely get these people talking, bring it up the way a friend would: a quick take, a wind-up, or a question for whoever cares most. Link it if useful. If nothing here is fresh or interesting, reply null.',
+		vars: ['interest', 'results'],
+		rows: 5,
+	},
+	{
+		id: 'brief_onthisday',
+		section: 'unprompted',
+		label: 'On this day',
+		help: 'A moment from the diary a month or a year ago.',
+		default: 'On this day {ago} ({date}), the group was on about this: {summary}\nBest moments: {highlights}\nIf it was genuinely funny or memorable, bring it back in one short line ("{ago} today, ..."). If it was dull, sensitive or about a finished topic, reply null.',
+		vars: ['ago', 'date', 'summary', 'highlights'],
+		rows: 4,
+	},
+	{
+		id: 'brief_superlatives',
+		section: 'unprompted',
+		label: 'Weekly superlatives',
+		help: 'Counted from the chat itself, so the numbers are real.',
+		default: 'It is Friday: hand out this week\'s superlatives. These are counted from the chat itself, so they are true:\n{stats}\nPick the three or four funniest, give each a ridiculous award name, and keep it to one short message. Affectionate, never cruel; no one is singled out for something sensitive.',
+		vars: ['stats'],
+		rows: 4,
+	},
 	{ id: 'brief_recap', section: 'unprompted', label: 'Weekly recap', help: '', default: 'It is the weekly recap: a short, funny "previously on" summary of this week from the diary — three or four lines, best moments only.', rows: 2 },
 
 	{ id: 'upkeep_guide', section: 'upkeep', label: 'What to remember', help: 'The JSON format it must answer in is added after this and cannot be edited.', default: UPKEEP_GUIDE_DEFAULT, rows: 14 },
@@ -223,8 +271,8 @@ export const FIXED_TEXTS = {
 		'',
 		'Reply with JSON only:',
 		'{"notes_add": [{"kind": "person", "subject": "Name", "content": "..."}], "notes_update": [{"n": 2, "content": "..."}], "notes_remove": [3],',
-		' "agreements_add": [{"what": "...", "who": ["Name"], "due": "2027-01-12T19:00", "place": "", "open": "venue and time"}],',
-		' "agreements_update": [{"n": 1, "status": "settled", "due": null, "place": "...", "open": ""}],',
+		' "agreements_add": [{"kind": "plan", "what": "...", "who": ["Name"], "due": "2027-01-12T19:00", "place": "", "open": "venue and time"}],',
+		' "agreements_update": [{"n": 1, "status": "settled", "due": null, "place": "...", "open": "", "outcome": ""}],',
 		' "episode": null}',
 	].join('\n'),
 	episode:

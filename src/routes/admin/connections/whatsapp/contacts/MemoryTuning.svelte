@@ -31,6 +31,7 @@
     quote: 'Hall of fame',
     episode: 'Diary',
     agreement: 'Plans',
+    bet: 'Bets',
   };
   const groups = $derived.by(() => {
     const out = new Map<Picked['section'], Picked[]>();
@@ -159,6 +160,7 @@
   .topics .sr-label-tight { margin-right: 0.3rem; }
   .chip { border: 1px solid var(--accent-ink); color: var(--accent-ink); border-radius: 100px; padding: 0.1rem 0.6rem; font-size: var(--fs-body-sm); background: none; font-family: inherit; }
   button.chip { cursor: pointer; }
+  .chip { max-width: 100%; overflow-wrap: anywhere; text-align: left; }
   .chip.closed { border-color: var(--text-muted); color: var(--text-secondary); text-decoration: line-through; }
   .chip.add { border-style: dashed; }
   textarea { width: 100%; box-sizing: border-box; resize: vertical; }

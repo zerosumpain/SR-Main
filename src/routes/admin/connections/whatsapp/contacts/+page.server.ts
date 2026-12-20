@@ -211,6 +211,8 @@ export const load: PageServerLoad = async (event) => {
 					place: a.place,
 					open: a.open,
 					status: a.status,
+					kind: a.kind,
+					outcome: a.outcome,
 					nudges: a.nudges,
 				})),
 				episodes: (memory.get(g.jid)?.episodes ?? []).map((e) => ({
@@ -415,6 +417,7 @@ export const actions: Actions = {
 			dueAt: londonLocalToDate(text(data, 'due')),
 			place: text(data, 'place').trim().slice(0, 120),
 			open: text(data, 'open').trim().slice(0, 200),
+			kind: text(data, 'kind') === 'bet' ? 'bet' : 'plan',
 			source: 'owner',
 		});
 		return { saved: jid };

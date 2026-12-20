@@ -25,6 +25,7 @@
   let kind = $state<string>('all');
   let find = $state('');
   let newKind = $state<string>('person');
+  let newPlanKind = $state<'plan' | 'bet'>('plan');
 
   const off = $derived(!group.memory || group.readOnly);
   const q = $derived(find.trim().toLowerCase());
@@ -129,14 +130,20 @@
 
   {#if section === 'plans'}
     <details class="add">
-      <summary class="sr-label-tight">Add a plan</summary>
+      <summary class="sr-label-tight">Add a plan or a bet</summary>
       <form method="POST" action="?/addAgreement" use:enhance class="plan-form sr-grid" data-kind="tiles" style="--layout-tile-min: 12rem">
         <input type="hidden" name="jid" value={group.jid} />
-        <label class="field"><span class="sr-label-tight">What</span><input class="nm-text-input" name="what" maxlength="200" placeholder="e.g. Drinks for Sam’s birthday" required /></label>
+        <label class="field"><span class="sr-label-tight">Kind</span>
+          <select class="nm-text-input" name="kind" bind:value={newPlanKind}>
+            <option value="plan">Plan</option>
+            <option value="bet">Bet or prediction</option>
+          </select>
+        </label>
+        <label class="field"><span class="sr-label-tight">{newPlanKind === 'bet' ? 'The claim' : 'What'}</span><input class="nm-text-input" name="what" maxlength="200" placeholder={newPlanKind === 'bet' ? 'e.g. Spurs finish top four' : 'e.g. Drinks for Sam’s birthday'} required /></label>
         <label class="field"><span class="sr-label-tight">Who</span><input class="nm-text-input" name="who" placeholder="Names, comma-separated" /></label>
-        <label class="field"><span class="sr-label-tight">When (UK)</span><input class="nm-text-input" type="datetime-local" name="due" /></label>
-        <label class="field"><span class="sr-label-tight">Still to decide</span><input class="nm-text-input" name="open" maxlength="200" placeholder="e.g. venue" /></label>
-        <div class="field end"><button class="nm-save-btn" type="submit">Add plan</button></div>
+        <label class="field"><span class="sr-label-tight">{newPlanKind === 'bet' ? 'Settles (UK)' : 'When (UK)'}</span><input class="nm-text-input" type="datetime-local" name="due" /></label>
+        <label class="field"><span class="sr-label-tight">{newPlanKind === 'bet' ? 'Stake' : 'Still to decide'}</span><input class="nm-text-input" name="open" maxlength="200" placeholder={newPlanKind === 'bet' ? 'e.g. loser buys a round' : 'e.g. venue'} /></label>
+        <div class="field end"><button class="nm-save-btn" type="submit">{newPlanKind === 'bet' ? 'Add bet' : 'Add plan'}</button></div>
       </form>
     </details>
     {#if group.agreements.length}
@@ -144,14 +151,15 @@
         {#each [...livePlans, ...pastPlans] as a (a.id)}
           <li class="plan" class:past={a.status === 'done' || a.status === 'dropped'}>
             <div class="plan-main">
-              <strong>{a.what}</strong>
+              <strong>{#if a.kind === 'bet'}<span class="bet-tag">Bet</span> {/if}{a.what}</strong>
               <p class="plan-meta">
-                {#if a.dueAt}<span>{when(a.dueAt)}</span>{/if}
+                {#if a.dueAt}<span>{a.kind === 'bet' ? 'settles ' : ''}{when(a.dueAt)}</span>{/if}
                 {#if a.place}<span>{a.place}</span>{/if}
                 {#if a.who.length}<span>{a.who.join(', ')}</span>{/if}
                 {#if a.nudges}<span>reminded {a.nudges}×</span>{/if}
               </p>
-              {#if a.open}<p class="open">Still to decide: {a.open}</p>{/if}
+              {#if a.open}<p class="open">{a.kind === 'bet' ? 'Stake' : 'Still to decide'}: {a.open}</p>{/if}
+              {#if a.outcome}<p class="outcome">Outcome: {a.outcome}</p>{/if}
             </div>
             <div class="plan-acts">
               <form method="POST" action="?/setAgreementStatus" use:enhance={keep}>
@@ -170,7 +178,7 @@
         {/each}
       </ul>
     {:else}
-      <p class="empty-state">No plans yet. When the group agrees to do something, jkai notes it here and reminds them nearer the time.</p>
+      <p class="empty-state">No plans or bets yet. When the group agrees to do something, jkai notes it here and reminds them nearer the time; bold predictions go on record and are called in when they are due.</p>
     {/if}
   {/if}
 
@@ -246,6 +254,8 @@
   .plan-main { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
   .plan-meta { margin: 0; display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--text-muted); }
   .open { margin: 0; font-size: var(--fs-body-sm); color: var(--warn); }
+  .outcome { margin: 0; font-size: var(--fs-body-sm); color: var(--text-secondary); }
+  .bet-tag { font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent-ink); border: 1px solid var(--accent-ink); border-radius: 2px; padding: 0 0.3rem; vertical-align: middle; }
   .plan-acts { display: flex; gap: 0.75rem; align-items: center; }
   .status { width: auto; }
   .status.s-open { border-color: var(--warn); }

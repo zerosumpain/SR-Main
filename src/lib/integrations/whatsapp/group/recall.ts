@@ -26,6 +26,8 @@ export interface RecallEpisode {
 	endedAt: Date;
 	summary: string;
 	topics: string[];
+	/** The best lines or moments (games and "on this day" use them). */
+	highlights?: string[];
 }
 export interface RecallAgreement {
 	what: string;
@@ -34,6 +36,9 @@ export interface RecallAgreement {
 	place: string;
 	open: string;
 	status: string;
+	/** 'plan' (default) or 'bet': a prediction on record, `what` the claim and `open` the stake. */
+	kind?: string;
+	createdAt?: Date;
 }
 export interface RecallRow {
 	role: string;
@@ -41,11 +46,13 @@ export interface RecallRow {
 	content: string;
 	createdAt: Date;
 	kind?: string;
+	/** How a jkai row was made (a game round is marked). */
+	meta?: unknown;
 }
 
 /** One item the reply will see, and why — for the panel's preview. */
 export interface Picked {
-	section: 'pinned' | 'person' | 'news' | 'joke' | 'quote' | 'fact' | 'episode' | 'agreement';
+	section: 'pinned' | 'person' | 'news' | 'joke' | 'quote' | 'fact' | 'episode' | 'agreement' | 'bet';
 	text: string;
 	why: string;
 }
@@ -67,8 +74,15 @@ export interface Recall {
 	counts: { notes: number; notesUsed: number; episodes: number; episodesUsed: number };
 }
 
-/** What a turn is for: a reply reads the live chat; an unprompted message starts something new. */
-export type RecallPurpose = 'reply' | 'unprompted';
+/**
+ * What a turn is for: a reply reads the live chat; an unprompted message
+ * starts something new; a game (a quiz on the group) wants the group's
+ * memorable material whatever the topic.
+ */
+export type RecallPurpose = 'reply' | 'unprompted' | 'game';
+
+/** At least `n` items for a game, unless the weight allows none (memory off). */
+const forGame = (lim: number, n: number) => (lim === 0 ? 0 : Math.max(lim, n));
 
 /** How long a "lately" note stays news. */
 export const LATELY_DAYS = 21;
@@ -204,6 +218,9 @@ export function selectMemory(
 	const skipped: Skipped[] = [];
 	const at = (d: Date) => d.getTime();
 	const rich = tuning.memoryWeight === 'rich';
+	const game = purpose === 'game';
+	/** Everything of a kind, up to the weight's limit: rich always, a game too. */
+	const broad = rich || game;
 
 	/** Items about a finished topic stay out (and are listed, so the panel can show it working). */
 	const dead = (text: string): boolean => {
@@ -223,10 +240,10 @@ export function selectMemory(
 	const perPerson = new Map<string, number>();
 	let others = 0;
 	for (const { item: n, score } of ranked(loose.filter((n) => n.kind === 'person'), (n) => relevance(`${n.subject} ${n.content}`, stems), (n) => at(n.createdAt))) {
-		if (people.length >= lim.people) break;
+		if (people.length >= (game ? forGame(lim.people, 12) : lim.people)) break;
 		const who = firstName(n.subject);
 		const active = !!who && speaking.has(who);
-		if (!rich) {
+		if (!broad) {
 			if (active) {
 				if ((perPerson.get(who) ?? 0) >= lim.perPerson) continue;
 			} else if (score === 0 || others >= lim.otherPeople) continue;
@@ -234,7 +251,7 @@ export function selectMemory(
 		if (active) perPerson.set(who, (perPerson.get(who) ?? 0) + 1);
 		else others++;
 		people.push({ subject: n.subject || 'someone', content: n.content });
-		picked.push({ section: 'person', text: noteText(n), why: rich ? 'everything (rich)' : active ? `${n.subject} is in the chat` : 'fits the topic' });
+		picked.push({ section: 'person', text: noteText(n), why: game ? 'quiz material' : rich ? 'everything (rich)' : active ? `${n.subject} is in the chat` : 'fits the topic' });
 	}
 
 	// Lately: what is going on in people's lives. A reply sees it for whoever is
@@ -242,31 +259,31 @@ export function selectMemory(
 	const lately: Array<{ subject: string; content: string; at: Date }> = [];
 	const fresh = loose.filter((n) => n.kind === 'news' && at(now) - at(n.createdAt) <= LATELY_DAYS * 86_400_000);
 	for (const { item: n, score } of ranked(fresh, (n) => relevance(`${n.subject} ${n.content}`, stems), (n) => at(n.createdAt))) {
-		if (lately.length >= lim.lately) break;
+		if (lately.length >= (game ? forGame(lim.lately, 8) : lim.lately)) break;
 		const active = speaking.has(firstName(n.subject));
 		if (purpose === 'reply' && !rich && !active && score === 0) continue;
 		lately.push({ subject: n.subject, content: n.content, at: n.createdAt });
-		picked.push({ section: 'news', text: noteText(n), why: purpose === 'unprompted' ? 'something to ask about' : active ? `${n.subject} is in the chat` : score ? 'fits the topic' : 'everything (rich)' });
+		picked.push({ section: 'news', text: noteText(n), why: game ? 'quiz material' : purpose === 'unprompted' ? 'something to ask about' : active ? `${n.subject} is in the chat` : score ? 'fits the topic' : 'everything (rich)' });
 	}
 
 	// Facts: only those that bear on the live topic (all of them at rich).
 	const facts: string[] = [];
 	for (const { item: n, score } of ranked(loose.filter((n) => n.kind === 'fact'), (n) => relevance(n.content, stems), (n) => at(n.createdAt))) {
-		if (facts.length >= lim.facts) break;
-		if (!rich && score === 0) continue;
+		if (facts.length >= (game ? forGame(lim.facts, 6) : lim.facts)) break;
+		if (!broad && score === 0) continue;
 		facts.push(n.content);
-		picked.push({ section: 'fact', text: n.content, why: rich ? 'everything (rich)' : 'fits the topic' });
+		picked.push({ section: 'fact', text: n.content, why: game ? 'quiz material' : rich ? 'everything (rich)' : 'fits the topic' });
 	}
 
 	// Running jokes and quotes: callbacks are rare by default and must fit, except at "often".
-	const cb = tuning.memoryWeight === 'off' ? 0 : CALLBACK_LIMIT[tuning.callbacks];
+	const cb = tuning.memoryWeight === 'off' ? 0 : game ? forGame(CALLBACK_LIMIT[tuning.callbacks], 5) : CALLBACK_LIMIT[tuning.callbacks];
 	const pickCallbacks = (kind: 'joke' | 'quote') => {
 		const out: string[] = [];
 		for (const { item: n, score } of ranked(loose.filter((x) => x.kind === kind), (x) => relevance(x.content, stems), (x) => at(x.createdAt))) {
 			if (out.length >= cb) break;
-			if (score === 0 && tuning.callbacks !== 'often') continue;
+			if (score === 0 && tuning.callbacks !== 'often' && !game) continue;
 			out.push(n.content);
-			picked.push({ section: kind, text: n.content, why: score ? 'fits the topic' : 'recent (callbacks: often)' });
+			picked.push({ section: kind, text: n.content, why: game ? 'quiz material' : score ? 'fits the topic' : 'recent (callbacks: often)' });
 		}
 		return out;
 	};
@@ -280,25 +297,41 @@ export function selectMemory(
 	const newestFirst = [...src.episodes].sort((a, b) => at(b.endedAt) - at(a.endedAt)).filter((e) => !dead(`${e.summary} ${e.topics.join(' ')}`));
 	const recent = newestFirst.filter((e) => at(e.endedAt) >= liveSince).slice(0, lim.liveEpisodes);
 	if (purpose === 'unprompted' && !recent.length && newestFirst[0] && lim.liveEpisodes) recent.push(newestFirst[0]);
-	const older = ranked(
-		newestFirst.filter((e) => !recent.includes(e)),
-		(e) => relevance(`${e.summary} ${e.topics.join(' ')}`, stems),
-		(e) => at(e.endedAt),
-	)
-		.filter((x) => x.score > 0)
-		.slice(0, lim.olderEpisodes)
-		.map((x) => x.item);
+	const older = game
+		? // A game draws on the diary's best moments, newest first.
+			newestFirst.filter((e) => !recent.includes(e) && e.highlights?.length).slice(0, forGame(lim.olderEpisodes, 5))
+		: ranked(
+				newestFirst.filter((e) => !recent.includes(e)),
+				(e) => relevance(`${e.summary} ${e.topics.join(' ')}`, stems),
+				(e) => at(e.endedAt),
+			)
+				.filter((x) => x.score > 0)
+				.slice(0, lim.olderEpisodes)
+				.map((x) => x.item);
 	for (const e of recent) picked.push({ section: 'episode', text: e.summary, why: at(e.endedAt) >= liveSince ? `in the last ${tuning.liveHours}h` : 'the latest, to follow up on' });
-	for (const e of older) picked.push({ section: 'episode', text: e.summary, why: 'fits the topic' });
+	for (const e of older) picked.push({ section: 'episode', text: e.summary, why: game ? 'best moments, for the game' : 'fits the topic' });
 	const episodes = [...older, ...recent].sort((a, b) => at(a.endedAt) - at(b.endedAt));
 
 	// Plans: one is in a reply when the live chat is about it, or it is close.
 	// Otherwise it waits for its own reminders, rather than being dragged in.
 	const soon = at(now) + lim.agreementHours * 3_600_000;
 	const agreements: RecallAgreement[] = [];
+	const bets: RecallAgreement[] = [];
 	for (const a of src.agreements) {
 		const text = `${a.what} ${a.place} ${a.open}`;
 		if (dead(text)) continue;
+		if (a.kind === 'bet') {
+			// A bet is in when it is being talked about, nearly due, or for a game.
+			const due = !!a.dueAt && at(a.dueAt) <= at(now) + 7 * 86_400_000;
+			const fits = relevance(text, stems) > 0;
+			if (!fits && !due && !game) {
+				skipped.push({ text: a.what, why: `bet, not raised in the last ${tuning.liveHours}h` });
+				continue;
+			}
+			bets.push(a);
+			picked.push({ section: 'bet', text: a.what, why: fits ? 'being talked about' : game ? 'quiz material' : 'due soon' });
+			continue;
+		}
 		const close = !!a.dueAt && at(a.dueAt) <= soon && at(a.dueAt) >= at(now) - 12 * 3_600_000;
 		const fits = relevance(text, stems) > 0;
 		if (!close && !fits) {
@@ -319,7 +352,8 @@ export function selectMemory(
 			quotes,
 			facts,
 			agreements: agreements.map((a) => ({ what: a.what, who: a.who, dueAt: a.dueAt, place: a.place, open: a.open, status: a.status })),
-			episodes: episodes.map((e) => ({ endedAt: e.endedAt, summary: e.summary, topics: e.topics })),
+			bets: bets.map((a) => ({ what: a.what, who: a.who, dueAt: a.dueAt, stake: a.open, made: a.createdAt ?? null })),
+			episodes: episodes.map((e) => ({ endedAt: e.endedAt, summary: e.summary, topics: e.topics, ...(game && e.highlights?.length ? { highlights: e.highlights } : {}) })),
 		},
 		topics,
 		finished,

@@ -12,6 +12,9 @@ export const NOTE_KINDS = ['person', 'news', 'joke', 'quote', 'fact'] as const;
 export type NoteKind = (typeof NOTE_KINDS)[number];
 export const AGREEMENT_STATUSES = ['open', 'settled', 'done', 'dropped'] as const;
 export type AgreementStatus = (typeof AGREEMENT_STATUSES)[number];
+/** A plan (agreed between members) or a bet (a prediction on record, settled later). */
+export const AGREEMENT_KINDS = ['plan', 'bet'] as const;
+export type AgreementKind = (typeof AGREEMENT_KINDS)[number];
 
 /** The upkeep call's system prompt: the group's guidance (editable, ./templates), then the fixed JSON format. */
 export function upkeepSystem(prompts?: Readonly<Record<string, string>>, episode = false): string {
@@ -26,8 +29,8 @@ export interface UpkeepChange {
 	notesAdd: Array<{ kind: NoteKind; subject: string; content: string }>;
 	notesUpdate: Array<{ n: number; content: string }>;
 	notesRemove: number[];
-	agreementsAdd: Array<{ what: string; who: string[]; due: Date | null; place: string; open: string }>;
-	agreementsUpdate: Array<{ n: number; status?: AgreementStatus; due?: Date | null; place?: string; open?: string }>;
+	agreementsAdd: Array<{ kind: AgreementKind; what: string; who: string[]; due: Date | null; place: string; open: string }>;
+	agreementsUpdate: Array<{ n: number; status?: AgreementStatus; due?: Date | null; place?: string; open?: string; outcome?: string }>;
 	episode: { summary: string; topics: string[]; mood: string; highlights: string[] } | null;
 }
 
@@ -96,6 +99,7 @@ export function parseUpkeep(raw: string, counts: { notes: number; agreements: nu
 	const agreementsAdd = arr('agreements_add')
 		.map(obj)
 		.map((o) => ({
+			kind: o.kind === 'bet' ? ('bet' as const) : ('plan' as const),
 			what: clean(o.what, 200),
 			who: list(o.who, 8, 60),
 			due: londonLocalToDate(o.due),
@@ -115,6 +119,7 @@ export function parseUpkeep(raw: string, counts: { notes: number; agreements: nu
 				...('due' in o ? { due: londonLocalToDate(o.due) } : {}),
 				...(typeof o.place === 'string' ? { place: clean(o.place, 120) } : {}),
 				...(typeof o.open === 'string' ? { open: clean(o.open, 200) } : {}),
+				...(typeof o.outcome === 'string' && clean(o.outcome, 200) ? { outcome: clean(o.outcome, 200) } : {}),
 			};
 		})
 		.filter((o): o is UpkeepChange['agreementsUpdate'][number] => o.n !== null)

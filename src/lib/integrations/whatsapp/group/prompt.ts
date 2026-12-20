@@ -29,7 +29,9 @@ export interface PromptMemory {
 	quotes: string[];
 	facts: string[];
 	agreements: Array<{ what: string; who: string[]; dueAt: Date | null; place: string; open: string; status: string }>;
-	episodes: Array<{ endedAt: Date; summary: string; topics: string[] }>;
+	/** Predictions on record, still to be settled. */
+	bets?: Array<{ what: string; who: string[]; dueAt: Date | null; stake: string; made: Date | null }>;
+	episodes: Array<{ endedAt: Date; summary: string; topics: string[]; highlights?: string[] }>;
 }
 
 export interface PromptInput {
@@ -53,6 +55,8 @@ export interface PromptInput {
 	finished?: string[];
 	/** An unprompted message: there is no live conversation to stay with. */
 	unprompted?: boolean;
+	/** Someone asked for a game, or one is under way (./fun). */
+	game?: boolean;
 }
 
 export function londonTime(d: Date, withDate = true): string {
@@ -90,8 +94,20 @@ function memorySection(m: PromptMemory, now: Date, t: GroupTuning): string {
 			}),
 		),
 		section(
+			'Predictions on record (bets; bring one up when it is being talked about or due, and say who called it):',
+			(m.bets ?? []).map((b) => {
+				const who = b.who.length ? `${b.who.join(', ')}: ` : '';
+				const made = b.made ? ` (said ${londonTime(b.made)})` : '';
+				const due = b.dueAt ? ` Settles ${londonTime(b.dueAt)}${b.dueAt < now ? ' (due now)' : ''}.` : '';
+				return `- ${who}"${b.what}"${made}.${due}${b.stake ? ` Stake: ${b.stake}.` : ''}`;
+			}),
+		),
+		section(
 			'Earlier conversations (diary):',
-			m.episodes.map((e) => `- ${londonTime(e.endedAt)}: ${e.summary}${e.topics.length ? ` [${e.topics.join(', ')}]` : ''}`),
+			m.episodes.map(
+				(e) =>
+					`- ${londonTime(e.endedAt)}: ${e.summary}${e.topics.length ? ` [${e.topics.join(', ')}]` : ''}${e.highlights?.length ? ` Best moments: ${e.highlights.join(' | ')}` : ''}`,
+			),
 		),
 	].filter(Boolean);
 	return parts.length ? `${tpl(t.prompts, `memory_${t.memoryWeight}`)}\n\n${parts.join('\n\n')}` : '';
@@ -161,6 +177,7 @@ export function buildSystemPrompt(input: PromptInput, opts: { canSearch: boolean
 		input.unprompted ? '' : topics.length ? tpl(p, 'topics_line', { topics: topics.join(', '), hours: String(t.liveHours) }) : tpl(p, 'quiet_line', { hours: String(t.liveHours) }),
 		input.unprompted ? '' : tpl(p, 'live_rule', { hours: String(t.liveHours) }),
 		input.finished?.length ? tpl(p, 'finished_line', { topics: input.finished.join('; ') }) : '',
+		input.game && hasFeature(s, 'games') ? tpl(p, 'game_line') : '',
 		input.memory ? memorySection(input.memory, input.now, t) : '',
 		tpl(p, 'ground_rules'),
 		actionSection(s, { ...opts, adaptive: t.adaptive && NEEDS.some((n) => t.needs[n.id]?.on) }),

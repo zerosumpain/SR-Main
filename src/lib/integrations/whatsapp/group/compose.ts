@@ -12,6 +12,8 @@ import { finishedInForce, liveRows, selectMemory, type Recall, type RecallPurpos
 import { buildSystemPrompt, replyUserMessage, type PromptInput, type TranscriptRow } from './prompt';
 import { neverShareLines, type GuardContext } from './guard';
 import { tpl } from './templates';
+import { hasFeature } from './settings';
+import { gameOn } from './fun';
 
 export function groupLabel(group: Pick<GroupPolicy, 'name'>): string {
 	const name = (group.name ?? '').replace(/\s+/g, ' ').trim().slice(0, 80);
@@ -48,7 +50,10 @@ export function composeTurn(input: {
 	const { group, now } = input;
 	const settings = cleanEngineSettings(group.engine);
 	const tuning = cleanTuning(group.tuning);
-	const recall = input.sources && memoryOn(group) ? selectMemory(input.sources, input.rows, tuning, now, input.purpose ?? 'reply') : null;
+	// A reply turns into a game round when someone asked for one or one is under way.
+	const game = input.purpose === undefined && hasFeature(settings, 'games') && gameOn(input.rows, now);
+	const purpose: RecallPurpose = input.purpose ?? (game ? 'game' : 'reply');
+	const recall = input.sources && memoryOn(group) ? selectMemory(input.sources, input.rows, tuning, now, purpose) : null;
 	const neverShare = [group.neverShare ?? '', input.speakerNeverShare ?? ''].map((t) => t.trim()).filter(Boolean).join('\n');
 	const prompt: PromptInput = {
 		label: groupLabel(group),
@@ -64,7 +69,8 @@ export function composeTurn(input: {
 		tuning,
 		topics: recall?.topics ?? [],
 		finished: recall ? recall.finished : finishedInForce(tuning.finishedTopics, liveRows(input.rows, now, tuning.liveHours)),
-		unprompted: input.purpose === 'unprompted',
+		unprompted: purpose === 'unprompted',
+		game,
 	};
 	// What the group already has: its recent chat and the memory this reply is given.
 	const m = recall?.memory;
@@ -77,7 +83,8 @@ export function composeTurn(input: {
 				...m.jokes,
 				...m.quotes,
 				...m.agreements.map((a) => `${a.what} ${a.place} ${a.open}`),
-				...m.episodes.map((e) => e.summary),
+				...(m.bets ?? []).map((b) => `${b.who.join(', ')} ${b.what} ${b.stake}`),
+				...m.episodes.map((e) => [e.summary, ...(e.highlights ?? [])].join('\n')),
 			]
 		: [];
 	const guard: GuardContext = {
