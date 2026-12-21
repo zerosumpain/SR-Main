@@ -12,7 +12,9 @@ const h = vi.hoisted(() => ({
 	recordedNudges: [] as Array<Record<string, unknown>>,
 	updatedAgreements: [] as Array<[string, unknown]>,
 	answers: [] as string[],
-	prompts: [] as Array<{ system: string; user: string }>,
+	prompts: [] as Array<{ system: string; user: string; images: string[] }>,
+	looks: [] as string[],
+	seen: 0,
 	searches: [] as string[],
 	muted: [] as unknown[],
 	unprompted: [] as boolean[],
@@ -20,8 +22,15 @@ const h = vi.hoisted(() => ({
 }));
 
 vi.mock('./llm.server', () => ({
-	groupCompletion: vi.fn(async (system: string, user: string) => {
-		h.prompts.push({ system, user });
+	groupCompletion: vi.fn(async (system: string, user: string, opts: { needsImages?: boolean; images?: Array<{ label: string; jpeg: Buffer }> }) => {
+		if (opts.needsImages) {
+			h.seen++;
+			await new Promise((r) => setTimeout(r, 15));
+			const a = h.looks.shift();
+			if (a === undefined) throw new Error('declined');
+			return a;
+		}
+		h.prompts.push({ system, user, images: (opts.images ?? []).map((i) => i.label) });
 		await new Promise((r) => setTimeout(r, 5));
 		return h.answers.shift() ?? '{"reply": null}';
 	}),
@@ -45,6 +54,7 @@ vi.mock('./store.server', () => {
 			h.rows.push(row);
 			return row;
 		}),
+		setMessageContent: vi.fn(async (_c: string, id: string, content: string) => { h.rows.find((r) => r.id === id)!.content = content; }),
 		recentMessages: vi.fn(async (_chat: string, k: number) => h.rows.slice(-k)),
 		messagesBetween: vi.fn(async () => h.rows),
 		lastMessageAt: vi.fn(async (_c: string, role?: string) => {
@@ -102,6 +112,7 @@ beforeEach(async () => {
 	await new Promise((r) => setTimeout(r, 60));
 	h.rows = []; h.notes = []; h.agreements = []; h.nudges = []; h.episodes = [];
 	h.deletedNotes = []; h.updatedNotes = []; h.addedNotes = []; h.recordedNudges = []; h.updatedAgreements = [];
+	h.looks = []; h.seen = 0;
 	h.answers = []; h.prompts = []; h.searches = []; h.muted = []; h.unprompted = []; h.diaryUpTo = [];
 });
 
@@ -411,5 +422,86 @@ describe('unpromptedBrief', () => {
 			now: new Date('2027-01-05T14:00:00Z'),
 		});
 		expect(b).toContain('still undecided: venue');
+	});
+});
+
+describe('pictures', () => {
+	const photo = async () => {
+		const { createCanvas } = await import('@napi-rs/canvas');
+		return createCanvas(2400, 1200).encode('png');
+	};
+	const picture = async (id: string, text = '', over: Record<string, unknown> = {}) =>
+		({ ...msg(text), messageId: id, mediaKind: 'image' as const, mediaMimeType: 'image/png', mediaBuffer: await photo(), ...over });
+
+	it('describes a picture in the transcript and shows it to the reply', async () => {
+		const { e, sent } = engine();
+		h.looks.push('A dog in a [hat].\nThe sign says "NO DOGS".');
+		h.answers.push('{"reply":"He cannot read."}');
+		await e.record(group(), await picture('p1', 'jkai thoughts?'), 'Sam');
+		expect(h.rows[0].content).toBe('[image] jkai thoughts?');
+		await e.reply(group(), { speaker: 'Sam', speakerReadOnly: false, target: { id: 'p1' } });
+		expect(h.rows[0].content).toBe('[image: A dog in a hat. The sign says "NO DOGS".] jkai thoughts?');
+		expect(h.prompts[0].user).toContain('NO DOGS');
+		expect(h.prompts[0].images).toHaveLength(1);
+		expect(h.prompts[0].images[0]).toMatch(/sent by Sam \(the latest message is about this one\)/);
+		expect(h.prompts[0].system).toContain('You can see pictures');
+		expect(sent).toEqual([[JID, 'He cannot read.']]);
+	});
+
+	it('looks again at a picture someone replies to, without paying to describe it twice', async () => {
+		const { e } = engine();
+		h.looks.push('A menu.');
+		await e.record(group(), await picture('p1'), 'Sam');
+		await e.looked(group());
+		for (let i = 0; i < 8; i++) await e.record(group(), { ...msg(`chat ${i}`), messageId: `t${i}` }, 'Alex');
+		const fetch = vi.fn(async () => null);
+		await e.record(group(), { ...msg('jkai what is the soup?'), messageId: 'q', quotedId: 'p1', quotedImage: fetch }, 'Alex');
+		expect(h.rows.at(-1)!.content).toBe('(replying to [image: A menu.]) jkai what is the soup?');
+		await e.reply(group(), { speaker: 'Alex', speakerReadOnly: false, target: { id: 'q' }, quotedId: 'p1' });
+		expect(h.prompts[0].images).toHaveLength(1);
+		expect(fetch).not.toHaveBeenCalled();
+		expect(h.seen).toBe(1);
+	});
+
+	it('fetches a replied-to picture it no longer has', async () => {
+		const { e } = engine();
+		h.looks.push('A bus timetable.');
+		await e.record(group(), { ...msg('jkai when is the last one?'), messageId: 'q', quotedId: 'old', quotedImage: photo }, 'Alex');
+		await e.reply(group(), { speaker: 'Alex', speakerReadOnly: false, target: { id: 'q' }, quotedId: 'old' });
+		expect(h.rows[0].content).toBe('(replying to [image: A bus timetable.]) jkai when is the last one?');
+		expect(h.prompts[0].images).toHaveLength(1);
+	});
+
+	it('never looks when pictures are off or the group is listen-only', async () => {
+		const { e } = engine();
+		const off = group({ engine: { featuresOff: ['images'] } });
+		await e.record(off, await picture('p1'), 'Sam');
+		await e.record(group({ engagement: 'listen' }), await picture('p2'), 'Sam');
+		await e.reply(off, { speaker: 'Sam', speakerReadOnly: false, target: { id: 'p1' } });
+		expect(h.seen).toBe(0);
+		expect(h.prompts[0].images).toEqual([]);
+		expect(h.prompts[0].system).toContain('You cannot see pictures');
+	});
+
+	it('still answers when a picture cannot be opened or described', async () => {
+		const { e, sent } = engine();
+		h.answers.push('{"reply":"That one would not open."}');
+		await e.record(group(), await picture('bad', '', { mediaBuffer: Buffer.from('not a picture') }), 'Sam');
+		await e.record(group(), await picture('p1'), 'Sam');
+		await e.reply(group(), { speaker: 'Sam', speakerReadOnly: false, target: { id: 'p1' } });
+		expect(h.rows.slice(0, 2).map((r) => r.content)).toEqual(['[image]', '[image]']);
+		expect(h.prompts[0].images).toHaveLength(1);
+		expect(sent).toHaveLength(1);
+	});
+
+	it('keeps one group\'s pictures out of another', async () => {
+		const { PictureShelf, preparePicture } = await import('./look.server');
+		const jpeg = (await preparePicture(await photo()))!;
+		expect(jpeg.readUInt16BE(0)).toBe(0xffd8);
+		const shelf = new PictureShelf();
+		const now = new Date();
+		shelf.put('a', { waId: 'p1', speaker: 'Sam', at: now, jpeg, description: '' });
+		expect(shelf.forReply('b', ['p1'], ['p1'], now)).toEqual([]);
+		expect(shelf.forReply('a', ['p1'], [], new Date(now.getTime() + 3 * 3_600_000))).toEqual([]);
 	});
 });

@@ -283,6 +283,7 @@ export class OrchestratorBridge {
 			speakerReadOnly: !isOwner && contact?.readOnly === true,
 			speakerNeverShare: isOwner ? '' : (contact?.neverShare ?? ''),
 			target: msg.messageId ? { id: msg.messageId, participant: msg.participantJid } : null,
+			quotedId: msg.quotedId,
 		};
 		const disposition = groupDisposition(group, {
 			text: msg.text ?? '',
@@ -296,6 +297,8 @@ export class OrchestratorBridge {
 		// "jkai quiet": only an explicit mention gets through until it lapses.
 		const muted = group.engine?.mutedUntil && group.engine.mutedUntil.getTime() > Date.now();
 		if (muted) return;
+		// Whether to join in depends on what the picture shows.
+		await engine.looked(group);
 		const recent = await engine.flowRows(group, 12);
 		const transcript = recent.map((r) => ({ role: r.role, content: r.content }));
 		// jkai just spoke: keep the conversation going. The person it answered

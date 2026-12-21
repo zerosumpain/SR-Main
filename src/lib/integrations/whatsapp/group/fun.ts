@@ -64,7 +64,7 @@ export function weekSuperlatives(rows: readonly FunRow[], now: Date): string[] |
 	add('Most messages', leader(most, 5), 'messages');
 	add('Night owl, messages between midnight and 5am', leader(tally(week, (r) => londonHour(r.createdAt) < 5), 2), 'late-night messages');
 	add('Voice notes', leader(tally(week, (r) => r.content.includes('[voice note]')), 2), 'voice notes');
-	add('Photos and videos', leader(tally(week, (r) => r.content.includes('[image]') || r.content.includes('[video]')), 3), 'photos and videos');
+	add('Photos and videos', leader(tally(week, (r) => /^(?:\(replying to .*\) )?\[(?:image|video)[\]:]/.test(r.content)), 3), 'photos and videos');
 	add('Questions asked', leader(tally(week, (r) => r.content.trim().endsWith('?')), 4), 'questions');
 	add('Laughter', leader(tally(week, (r) => LAUGH.test(r.content)), 4), 'laughs');
 	const revived = new Set(week.filter((r, i) => i > 0 && r.createdAt.getTime() - week[i - 1].createdAt.getTime() >= REVIVE_GAP));

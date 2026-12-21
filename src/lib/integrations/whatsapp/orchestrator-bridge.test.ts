@@ -68,6 +68,7 @@ vi.mock('./group/engine.server', () => ({
   GroupEngine: class {
     async record(_g: unknown, _m: unknown, speaker: string) { h.recorded.push(speaker); }
     async handleCommand() { return h.command; }
+    async looked() {}
     async reply(_g: unknown, ctx: { speaker: string; speakerReadOnly: boolean }) { h.replies.push(ctx); }
     async flowRows() { return h.flow; }
   },

@@ -15,6 +15,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { DEFAULT_WHATSAPP_GROUP_ANTHROPIC_MODEL_ID } from '$lib/constants/default-models';
 import { getLLMClient } from '$lib/llm/client';
+import { getModelCapabilities } from '$lib/server/models/capabilities';
 import { withActivity } from '$lib/context/activity';
 import { resolveWhatsAppGroupModel } from '$lib/server/models/workload-settings';
 import { thinkingRequestParams, type ThinkingLevel } from '$lib/models/thinking';
@@ -25,7 +26,16 @@ import { thinkingRequestParams, type ThinkingLevel } from '$lib/models/thinking'
  */
 const THINKING_ROOM: Partial<Record<ThinkingLevel, number>> = { low: 2000, medium: 4000, high: 8000 };
 
+/** A picture for the model to look at, with a line saying which one it is. */
+export interface GroupImage {
+	label: string;
+	jpeg: Buffer;
+}
+
 export interface GroupCompletionOptions {
+	images?: readonly GroupImage[];
+	/** The call is pointless without its pictures: fail rather than drop them. */
+	needsImages?: boolean;
 	maxTokens: number;
 	temperature?: number;
 	timeoutMs?: number;
@@ -58,7 +68,20 @@ async function anthropicCompletion(apiKey: string, system: string, user: string,
 			model,
 			max_tokens: opts.maxTokens + room,
 			system,
-			messages: [{ role: 'user', content: user }],
+			messages: [
+				{
+					role: 'user',
+					content: opts.images?.length
+						? [
+								...opts.images.flatMap((p) => [
+									{ type: 'text' as const, text: p.label },
+									{ type: 'image' as const, source: { type: 'base64' as const, media_type: 'image/jpeg' as const, data: p.jpeg.toString('base64') } },
+								]),
+								{ type: 'text' as const, text: user },
+							]
+						: user,
+				},
+			],
 			thinking: thinking === 'off' ? { type: 'disabled' } : { type: 'adaptive' },
 			output_config: { effort: ANTHROPIC_EFFORT[thinking] },
 		}),
@@ -79,12 +102,21 @@ export async function groupCompletion(system: string, user: string, opts: GroupC
 			console.warn(`[whatsapp-group] Anthropic route failed${status} (${(err as Error).message}); using OpenRouter for this call`);
 		}
 	}
-	return openRouterCompletion(system, user, opts);
+	try {
+		return await openRouterCompletion(system, user, opts);
+	} catch (err) {
+		// The transcript still says what each picture shows, so answer from that.
+		if (!opts.images?.length || opts.needsImages) throw err;
+		console.warn(`[whatsapp-group] call with pictures failed (${(err as Error).message}); trying without them`);
+		return groupCompletion(system, user, { ...opts, images: undefined });
+	}
 }
 
 async function openRouterCompletion(system: string, user: string, opts: GroupCompletionOptions): Promise<string> {
 	const ctx = await resolveWhatsAppGroupModel();
 	if (ctx.provider !== 'openrouter') throw new Error('the group engine runs on OpenRouter models only');
+	const images = getModelCapabilities(ctx).image ? (opts.images ?? []) : [];
+	if (opts.needsImages && !images.length) throw new Error(`${ctx.modelId} cannot look at pictures`);
 	const { client, model } = await getLLMClient(ctx);
 	const thinking = opts.thinking ?? 'off';
 	const room = THINKING_ROOM[thinking] ?? 0;
@@ -94,7 +126,18 @@ async function openRouterCompletion(system: string, user: string, opts: GroupCom
 				model,
 				messages: [
 					{ role: 'system', content: system },
-					{ role: 'user', content: user },
+					{
+						role: 'user',
+						content: images.length
+							? [
+									...images.flatMap((p) => [
+										{ type: 'text', text: p.label },
+										{ type: 'image_url', image_url: { url: `data:image/jpeg;base64,${p.jpeg.toString('base64')}` } },
+									]),
+									{ type: 'text', text: user },
+								]
+							: user,
+					},
 				],
 				temperature: opts.temperature ?? 0.8,
 				max_tokens: opts.maxTokens + room,

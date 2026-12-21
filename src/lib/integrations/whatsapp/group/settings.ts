@@ -15,6 +15,7 @@ export interface EngineFeature {
 /** Everything the engine can do beyond plain replies. All on unless switched off. */
 export const ENGINE_FEATURES: readonly EngineFeature[] = [
 	{ id: 'search', label: 'Web search', description: 'Look things up on the public web when asked (one search, no jkai tools).' },
+	{ id: 'images', label: 'See pictures', description: 'Look at pictures people send and answer questions about them. A short description stays in the transcript; the picture itself is not saved.' },
 	{ id: 'reactions', label: 'Reactions', description: 'React with an emoji instead of a message when a message needs no reply.' },
 	{ id: 'polls', label: 'Polls', description: 'Start a native WhatsApp poll when the group is deciding something.' },
 	{ id: 'games', label: 'Games', description: 'A quiz on the group itself (from what it remembers), would-you-rather, two truths and a lie — on request, keeping score.' },
