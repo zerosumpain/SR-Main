@@ -608,6 +608,17 @@ export class WhatsAppService {
 		}
 	}
 
+	/** A picture made here, straight from memory. */
+	async sendPicture(chatJid: string, png: Buffer, caption: string): Promise<WhatsAppSendResult> {
+		if (!this.sock || this.status !== 'connected') return { sent: false, error: 'WhatsApp not connected' };
+		try {
+			const result = await this.sock.sendMessage(chatJid, { image: png, mimetype: 'image/png', caption });
+			return { sent: true, messageId: result?.key?.id || undefined };
+		} catch (err: unknown) {
+			return { sent: false, error: err instanceof Error ? err.message : 'Unknown error' };
+		}
+	}
+
 	async sendImage(to: string, att: JkaiAttachment, caption?: string): Promise<WhatsAppSendResult> {
 		if (!this.sock || this.status !== 'connected') return { sent: false, error: 'WhatsApp not connected' };
 		try {

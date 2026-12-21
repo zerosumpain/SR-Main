@@ -3,6 +3,7 @@ import { error, fail } from '@sveltejs/kit';
 import { isOwnerRequest } from '$lib/server/owner';
 import { listContactsAndGroups } from '$lib/integrations/whatsapp/contacts.server';
 import { listGames, saveSettings, sendCommand } from '$lib/integrations/whatsapp/life/store.server';
+import { townOf } from '$lib/integrations/whatsapp/life/picture';
 import { newState, SEASON_DAYS, type LifeState } from '$lib/integrations/whatsapp/life/types';
 import { personOf, tieLine } from '$lib/integrations/whatsapp/life/world';
 
@@ -25,6 +26,9 @@ function summary(s: LifeState) {
 		players: s.players.filter((p) => !p.left).map((p) => ({ name: p.name, character: personOf(s, p.id)?.name ?? '', job: personOf(s, p.id)?.job ?? '' })),
 		ties: s.ties.filter((t) => personOf(s, t.a)?.active && personOf(s, t.b)?.active).map((t) => tieLine(s, t)),
 		chronicle: s.chronicle.slice(-12).reverse(),
+		// Names, homes and moods, as the group's own pictures show them.
+		picture: s.people.length ? townOf(s) : null,
+		album: s.album ?? [],
 		waiting: s.outbox.length,
 		fails: s.fails,
 	};

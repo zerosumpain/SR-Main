@@ -3,6 +3,7 @@
   import { enhance } from '$app/forms';
   import PageWrap from '$lib/components/admin/PageWrap.svelte';
   import PageHeader from '$lib/components/admin/PageHeader.svelte';
+  import TownPicture from './TownPicture.svelte';
 
   let { data, form }: { data: PageData; form: ActionData } = $props();
 
@@ -73,6 +74,8 @@
         {#if 'error' in form && form.error}<p class="err" role="alert">{form.error}</p>{/if}
         {#if 'done' in form && form.done}<p class="how" role="status">{form.done}</p>{/if}
       {/if}
+
+      {#if g.picture}<TownPicture town={g.picture} album={g.album} id={`t${data.groups.indexOf(g)}`} />{/if}
 
       {#if g.players.length}
         <div class="story">

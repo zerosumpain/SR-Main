@@ -12,6 +12,8 @@
  */
 import { london } from './clock';
 import { HELP, parseLifeCommand, type LifeCommand } from './commands';
+import { drawMap, drawScene } from './draw';
+import { makePicture, readLook, townOf } from './picture';
 import { castBrief, eveningBrief, finaleBrief, morningBrief, reviewBrief, type Brief } from './prompts';
 import { castingQuestions, ROMANCE_OPTIONS } from './questions';
 import {
@@ -25,6 +27,8 @@ import {
 export interface LifeIO {
 	send(jid: string, text: string): Promise<{ sent: boolean; messageId?: string }>;
 	poll?(jid: string, poll: { question: string; options: string[] }): Promise<{ sent: boolean; messageId?: string; pollSecret?: string }>;
+	/** Draw an SVG and send it. Throws, or says unsent, when it cannot. */
+	picture?(jid: string, svg: string, caption: string): Promise<{ sent: boolean; messageId?: string }>;
 	react?(jid: string, target: { id: string; participant?: string }, emoji: string): Promise<unknown>;
 	typing?(jid: string): Promise<void>;
 	typingDone?(jid: string): Promise<void>;
@@ -163,6 +167,15 @@ export class LifeEngine {
 				break;
 			case 'who': say(s.people.length ? whoIsWho(s) : `In so far: ${activePlayers(s).map((p) => p.name).join(', ') || 'nobody yet'}.`); break;
 			case 'me': if (me) say(lifeCard(s, me.id)); break;
+			case 'map': if (s.people.length) s.outbox.push({ text: `*${s.town}*: who is what to whom`, picture: 'map' }); break;
+			case 'look': {
+				if (!me) break;
+				const look = readLook(c.text, s.looks?.[me.id]);
+				if (!look) { say('Say how to paint you: *!look red coat, curly ginger hair, glasses, top hat*. Hair can be short, long, curly, bun, spiky or bald; hats are cap, beanie, top hat, sun, chef or crown.'); break; }
+				s.looks = { ...s.looks, [me.id]: look };
+				if (msg.target && this.deps.io.react) await this.deps.io.react(set.jid, msg.target, '🎨').catch(() => {});
+				break;
+			}
 			case 'help': say(HELP); break;
 			case 'romance': {
 				if (!me) break;
@@ -294,8 +307,8 @@ export class LifeEngine {
 		next.castDate = london(now).date;
 		// The answers have done their work; the characters are what is kept.
 		for (const p of next.players) p.answers = [];
-		next.outbox.push({ text: `*Welcome to ${next.town}*\n\n${intro}` }, { text: whoIsWho(next) }, {
-			text: 'Not happy with who you are to someone? *!veto* and their name undoes any family or romance between you. *!me* shows your own character. The first episode is tomorrow morning.',
+		next.outbox.push({ text: `*Welcome to ${next.town}*\n\n${intro}`, picture: 'map' }, { text: whoIsWho(next) }, {
+			text: 'Not happy with who you are to someone? *!veto* and their name undoes any family or romance between you. *!me* shows your own character, and *!look red coat, glasses* changes how you are painted. The first episode is tomorrow morning.',
 		});
 		return next;
 	}
@@ -388,7 +401,7 @@ export class LifeEngine {
 			const base = structuredClone(s);
 			const vote = isVoteDay(n);
 			const targets = vote ? activePlayers(base).map((p) => p.id) : pickTargets(base, n);
-			const { value: day } = await this.draft(base, morningBrief(base, n, targets, vote), 1500, (raw) => {
+			const { value: { day, raw } } = await this.draft(base, morningBrief(base, n, targets, vote), 1500, (raw) => {
 				const problems: string[] = [];
 				const scene = cleanProse(raw.scene, 1400);
 				if (scene.length < 80) problems.push('"scene" is missing or too short');
@@ -410,11 +423,13 @@ export class LifeEngine {
 						made.dilemmas.push({ id: `d${i + 1}`, kind: 'personal', for: [id], text, options: [], answers: {} });
 					});
 				}
-				return { problems, prose: [made.title, scene, ...made.dilemmas.flatMap((d) => [d.text, ...d.options])].join('\n'), value: made, judge: base };
+				return { problems, prose: [made.title, scene, ...made.dilemmas.flatMap((d) => [d.text, ...d.options])].join('\n'), value: { day: made, raw: raw.picture }, judge: base };
 			});
 			base.phase = 'running';
 			base.day = day;
-			base.outbox.push({ text: `*Day ${n}: ${day.title}*\n\n${day.scene}` });
+			const picture = makePicture(base, { n, when: 'morning', title: day.title, text: day.scene, spot: vote ? [] : targets }, raw);
+			base.album = [...(base.album ?? []), picture];
+			base.outbox.push({ text: `*Day ${n}: ${day.title}*`, picture }, { text: day.scene });
 			for (const d of day.dilemmas) {
 				if (d.kind === 'vote') base.outbox.push({ text: d.text, options: d.options, ref: { on: 'dilemma', id: d.id } });
 				else base.outbox.push({ text: `*${nameOf(base, d.for[0])}*: ${d.text}\n\n_Swipe to reply with what you do. Everyone else, feel free to interfere._`, ref: { on: 'dilemma', id: d.id } });
@@ -450,12 +465,14 @@ export class LifeEngine {
 					if (!lines.length) problems.push('"chronicle" needs at least one line');
 					next.chronicle.push(...lines.map((line) => ({ n: day.n, line })));
 					next.threads = strings(raw.threads, 8, 200);
-					return { problems, prose: `${outcome}\n${cliff}`, value: { next, outcome, cliff }, judge: next };
+					return { problems, prose: `${outcome}\n${cliff}`, value: { next, outcome, cliff, raw: raw.picture }, judge: next };
 				});
-				const { next, outcome, cliff } = value;
+				const { next, outcome, cliff, raw } = value;
+				const picture = makePicture(next, { n: day.n, when: 'evening', title: day.title, text: outcome, spot: [] }, raw);
+				next.album = [...(next.album ?? []), picture];
 				if (day.n % YEAR_DAYS === 0) ageAll(next);
 				const last = day.n >= SEASON_DAYS;
-				next.outbox.push({ text: [`*Day ${day.n}, that evening*`, outcome, cliff && !last ? `_${cliff}_` : ''].filter(Boolean).join('\n\n') });
+				next.outbox.push({ text: `*Day ${day.n}, that evening*`, picture }, { text: [outcome, cliff && !last ? `_${cliff}_` : ''].filter(Boolean).join('\n\n') });
 				close(next);
 				return last ? this.finale(next) : next;
 			},
@@ -524,7 +541,7 @@ export class LifeEngine {
 		await this.deps.store.saveState(jid, s);
 		while (s.outbox.length) {
 			const out = s.outbox[0];
-			const r = await this.deliver(jid, out).catch((err) => {
+			const r = await this.deliver(jid, s, out).catch((err) => {
 				console.warn('[wa-life] send failed:', err instanceof Error ? err.message : err);
 				return { sent: false } as { sent: boolean; messageId?: string; pollSecret?: string };
 			});
@@ -537,7 +554,16 @@ export class LifeEngine {
 		return true;
 	}
 
-	private async deliver(jid: string, out: Outgoing): Promise<{ sent: boolean; messageId?: string; pollSecret?: string }> {
+	private async deliver(jid: string, s: LifeState, out: Outgoing): Promise<{ sent: boolean; messageId?: string; pollSecret?: string }> {
+		if (out.picture && this.deps.io.picture) {
+			// The words matter more than the picture: if it fails, the caption goes as text.
+			try {
+				const r = await this.deps.io.picture(jid, out.picture === 'map' ? drawMap(townOf(s)) : drawScene(townOf(s), out.picture), out.text);
+				if (r.sent) return r;
+			} catch (err) {
+				console.warn('[wa-life] picture failed:', err instanceof Error ? err.message : err);
+			}
+		}
 		if (out.options && this.deps.io.poll) return this.deps.io.poll(jid, { question: out.text, options: out.options });
 		const options = out.options ? `\n${out.options.map((o, i) => `${String.fromCharCode(65 + i)}. ${o}`).join('\n')}` : '';
 		return this.deps.io.send(jid, out.text + options);

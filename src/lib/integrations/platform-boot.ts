@@ -63,6 +63,7 @@ async function bootWhatsApp() {
           typingDoneFn: (to) => service.sendTypingDone(to),
           reactFn: (jid, target, emoji) => service.sendReaction(jid, target, emoji),
           pollFn: (jid, poll) => service.sendPoll(jid, poll),
+          pictureFn: (jid, png, caption) => service.sendPicture(jid, png, caption),
         },
       );
       bridge.startGroupScheduler();
