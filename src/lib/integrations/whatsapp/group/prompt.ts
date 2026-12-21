@@ -133,9 +133,10 @@ export function actionSection(s: GroupEngineSettings, opts: { canSearch: boolean
 	const lines = [
 		'Reply with ONE JSON object and nothing else:',
 		opts.adaptive
-			? '{"need": "which need you read", "reply": "text to send, or null", "react": "one emoji or null", "poll": null, "search": null}'
-			: '{"reply": "text to send, or null", "react": "one emoji or null", "poll": null, "search": null}',
+			? '{"need": "which need you read", "reply": "text to send, or null", "more": [], "react": "one emoji or null", "poll": null, "search": null}'
+			: '{"reply": "text to send, or null", "more": [], "react": "one emoji or null", "poll": null, "search": null}',
 		'- "reply": your message. null to say nothing (fine when a reaction says it all, or when nothing is worth adding).',
+		'- "more": up to two further messages, sent a moment after "reply" as separate WhatsApp messages. Use it when a thought lands better split: a punchline on its own, a second question, an afterthought. Usually []. You cannot send anything later unprompted, so never promise a follow-up ("question 2 coming") unless it is in "more" now.',
 	];
 	if (opts.adaptive) lines.push(`- "need": one of ${NEEDS.map((n) => n.id).join(', ')}, or "general".`);
 	if (hasFeature(s, 'reactions')) lines.push('- "react": an emoji reaction to the latest message, instead of or as well as a reply. Use it when a message deserves acknowledgement but no words.');
