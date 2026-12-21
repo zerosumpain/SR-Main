@@ -406,6 +406,7 @@ export const SECTIONS: NavSection[] = [
     match: (p) => under('/whatsapp', p),
     items: [
       { label: 'Groups and people', href: '/whatsapp', ownerOnly: true, match: (p) => p === '/whatsapp' },
+      { label: 'Other Lives', href: '/whatsapp/lives', ownerOnly: true },
       { label: 'Connection', href: '/whatsapp/connection', ownerOnly: true },
     ],
   },

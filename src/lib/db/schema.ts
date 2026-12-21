@@ -2881,6 +2881,26 @@ export const whatsappGroup = pgTable('whatsapp_group', {
 export type WhatsAppGroup = typeof whatsappGroup.$inferSelect;
 
 /**
+ * Other Lives, the life simulator played in a WhatsApp group
+ * (integrations/whatsapp/life). One row per group: the switch and hours are set
+ * on /whatsapp/lives; `state` is the whole season and is written only by the
+ * WhatsApp worker. Kept out of the datastore so jkai's tools cannot read it.
+ */
+export const whatsappLife = pgTable('whatsapp_life', {
+  jid: text('jid').primaryKey(),
+  enabled: boolean('enabled').notNull().default(false),
+  paused: boolean('paused').notNull().default(false),
+  /** Europe/London hours: the day opens, and is settled. */
+  openHour: integer('open_hour').notNull().default(9),
+  settleHour: integer('settle_hour').notNull().default(19),
+  /** 'next' | 'reset': asked for on the panel, done on the engine's next pass. */
+  command: text('command'),
+  state: jsonb('state').$type<Record<string, unknown>>().notNull().default(sql`'{}'::jsonb`),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
  * What jkai remembers about ONE WhatsApp chat. `chat` is that chat's thread
  * principal (`u_wag-<id>` for a group), and is the only key memories are ever
  * read or written by: a group's memories reach that group's turns and nothing

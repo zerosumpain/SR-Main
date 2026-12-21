@@ -8,6 +8,7 @@ import makeWASocket, {
 import { Boom } from '@hapi/boom';
 import { existsSync, mkdirSync, renameSync } from 'fs';
 import { useAtomicMultiFileAuthState } from './auth-state';
+import { readPollVote } from './poll-vote';
 import { readBuffer } from '$lib/jkai/media/storage';
 import type { JkaiAttachment } from '$lib/db/schema';
 import { whatsappBridgeHeaders, whatsappBridgeUrl } from '$lib/config/whatsapp-bridge';
@@ -17,6 +18,7 @@ import type {
 	WhatsAppServiceStatus,
 	WhatsAppServiceState,
 	WhatsAppInboundMessage,
+	WhatsAppPollVote,
 	WhatsAppSendResult
 } from './types';
 
@@ -31,6 +33,7 @@ export class WhatsAppService {
 	private connectedNumber: string | null = null;
 	private allowedNumbers: Set<string> = new Set();
 	private messageHandler: MessageHandler | null = null;
+	private pollVoteHandler: ((vote: WhatsAppPollVote) => void) | null = null;
 	private admitFn: AdmitFn | null = null;
 	private reconnectAttempts = 0;
 	private saveCreds: (() => Promise<void>) | null = null;
@@ -110,6 +113,36 @@ export class WhatsAppService {
 
 	onMessage(handler: MessageHandler): void {
 		this.messageHandler = handler;
+	}
+
+	/** Votes on polls in admitted groups. */
+	onPollVote(handler: (vote: WhatsAppPollVote) => void): void {
+		this.pollVoteHandler = handler;
+	}
+
+	private async takePollVote(msg: any): Promise<void> {
+		const groupId = msg.key.remoteJid || '';
+		const update = msg.message.pollUpdateMessage;
+		const pollId = update?.pollCreationMessageKey?.id;
+		if (!this.pollVoteHandler || !groupId.endsWith('@g.us') || !pollId || !update.vote) return;
+		const author = await resolveGroupParticipant(msg.key, (lid) =>
+			(this.sock as any)?.signalRepository?.lidMapping?.getPNForLID?.(lid) ?? Promise.resolve(null),
+		);
+		if (!author.number || !this.admitFn || !(await this.admitFn({ from: author.number, groupId }))) return;
+		const me = (this.sock as any)?.user;
+		this.pollVoteHandler({
+			from: author.number,
+			groupId,
+			pollId,
+			read: (secret, options) =>
+				readPollVote(update.vote, {
+					pollId,
+					secret,
+					options,
+					creators: [me?.id, me?.lid],
+					voters: [msg.key.participant, msg.key.participantAlt, `${author.number}@s.whatsapp.net`],
+				}),
+		});
 	}
 
 	toJid(phoneNumber: string): string {
@@ -268,6 +301,10 @@ export class WhatsAppService {
 				if (!msg.message || msg.key.fromMe) continue;
 
 				const content = msg.message;
+				if (content.pollUpdateMessage) {
+					await this.takePollVote(msg).catch((err) => console.warn('[whatsapp] poll vote not taken:', err instanceof Error ? err.message : err));
+					continue;
+				}
 
 				// Extract text from standard text messages
 				const plainText =
@@ -357,6 +394,7 @@ export class WhatsAppService {
 						mentionsMe: mentioned.some((j) => this.isMe(j)),
 						repliesToMe: this.isMe(ctx?.participant),
 						participantJid: typeof msg.key.participant === 'string' ? msg.key.participant : undefined,
+						quotedId: typeof ctx?.stanzaId === 'string' ? ctx.stanzaId : undefined,
 						quotedText: quotedTextOf(ctx?.quotedMessage),
 						mediaKind,
 						mediaMimeType,
@@ -556,14 +594,15 @@ export class WhatsAppService {
 		}
 	}
 
-	/** A native WhatsApp poll. Results show in WhatsApp; jkai does not read the votes. */
+	/** A native WhatsApp poll. Votes come back through onPollVote, readable with the secret returned here. */
 	async sendPoll(chatJid: string, poll: { question: string; options: string[]; multi?: boolean }): Promise<WhatsAppSendResult> {
 		if (!this.sock || this.status !== 'connected') return { sent: false, error: 'WhatsApp not connected' };
 		try {
 			const result = await this.sock.sendMessage(chatJid, {
 				poll: { name: poll.question, values: poll.options, selectableCount: poll.multi ? poll.options.length : 1 },
 			});
-			return { sent: true, messageId: result?.key?.id || undefined };
+			const secret = result?.message?.messageContextInfo?.messageSecret;
+			return { sent: true, messageId: result?.key?.id || undefined, ...(secret ? { pollSecret: Buffer.from(secret).toString('base64') } : {}) };
 		} catch (err: unknown) {
 			return { sent: false, error: err instanceof Error ? err.message : 'Unknown error' };
 		}

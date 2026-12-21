@@ -76,6 +76,7 @@ export const PAGE_LAYOUTS: Record<string, LayoutChoice> = {
   '/admin/connections/gmail': { layout: 'column' },
   '/admin/connections/health': { layout: 'column' },
   '/whatsapp/connection': { layout: 'column' },
+  '/whatsapp/lives': { layout: 'column' },
   '/admin/content/blog/[id]': { layout: 'column' },
   '/admin/content/hero': { layout: 'column' },
   '/admin/content/quiz-packs': { layout: 'column' },
