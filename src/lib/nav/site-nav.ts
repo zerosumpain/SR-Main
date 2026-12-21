@@ -219,6 +219,7 @@ export const ROOMS: NavRoom[] = [
       },
       { label: 'Trips', href: '/trips', ownerOnly: true, meta: 'Plan the days away' },
       { label: 'Wish list', href: '/home/wishlist', ownerOnly: true, meta: 'Things to buy, watched for a price' },
+      { label: 'WhatsApp', href: '/whatsapp', ownerOnly: true, meta: 'jkai in your group chats' },
     ],
   },
   {
@@ -397,6 +398,19 @@ export const SECTIONS: NavSection[] = [
     items: [],
   },
   {
+    // jkai's WhatsApp, moved out of /admin/connections on 2026-12-21.
+    id: 'whatsapp',
+    label: 'WhatsApp',
+    rootHref: '/whatsapp',
+    ownerOnly: true,
+    match: (p) => under('/whatsapp', p),
+    items: [
+      { label: 'Groups and people', href: '/whatsapp', ownerOnly: true, match: (p) => p === '/whatsapp' },
+      { label: 'Other Lives', href: '/whatsapp/lives', ownerOnly: true },
+      { label: 'Connection', href: '/whatsapp/connection', ownerOnly: true },
+    ],
+  },
+  {
     id: 'health',
     label: 'Health',
     rootHref: '/health',
@@ -497,7 +511,6 @@ const GROUPING_SEGMENTS: (string | RegExp)[] = [
   '/admin/ai',
   '/admin/content',
   '/admin/ops',
-  '/admin/connections/whatsapp',
   '/blog/preview',
   '/blog/tag',
   '/jkai/shared',

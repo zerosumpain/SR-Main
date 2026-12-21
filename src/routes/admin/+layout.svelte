@@ -1,7 +1,7 @@
 <script lang="ts">
   import '../../app.css';
   import '$lib/styles/nm-tokens.css';
-  import './admin.css';
+  import '$lib/styles/admin.css';
 
   import { page } from '$app/stores';
   import AdminShell from '$lib/components/admin/AdminShell.svelte';

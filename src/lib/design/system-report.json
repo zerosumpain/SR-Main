@@ -1,6 +1,6 @@
 {
  "$comment": "Written by scripts/check-design-system.mjs --update / --report. Read by /admin/estate/design-system.",
- "generatedAt": "2026-12-19T23:16:14.575Z",
+ "generatedAt": "2026-12-21T21:06:50.293Z",
  "total": 82,
  "byCategory": {
   "colour": 54,
@@ -216,7 +216,7 @@
     "cards": 3,
     "chips": 1,
     "cols": 2,
-    "figures": 2,
+    "figures": 1,
     "tiles": 8
    },
    "grid": 0,
@@ -234,7 +234,7 @@
    "grids": {
     "chips": 1,
     "cols": 2,
-    "figures": 3,
+    "figures": 2,
     "tiles": 1
    },
    "grid": 0,
@@ -252,7 +252,7 @@
    "grids": {
     "chips": 1,
     "cols": 3,
-    "figures": 3,
+    "figures": 2,
     "tiles": 1
    },
    "grid": 0,
@@ -269,7 +269,7 @@
    },
    "grids": {
     "chips": 1,
-    "figures": 2
+    "figures": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -285,7 +285,7 @@
    },
    "grids": {
     "chips": 1,
-    "figures": 3,
+    "figures": 2,
     "tiles": 1
    },
    "grid": 0,
@@ -303,7 +303,7 @@
    "grids": {
     "cards": 1,
     "chips": 1,
-    "figures": 3,
+    "figures": 2,
     "tiles": 2
    },
    "grid": 0,
@@ -320,7 +320,7 @@
    },
    "grids": {
     "chips": 1,
-    "figures": 2
+    "figures": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -337,7 +337,7 @@
    "grids": {
     "chips": 1,
     "cols": 3,
-    "figures": 2
+    "figures": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -353,7 +353,7 @@
    },
    "grids": {
     "chips": 1,
-    "figures": 2
+    "figures": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -370,7 +370,7 @@
    "grids": {
     "chips": 1,
     "cols": 1,
-    "figures": 2
+    "figures": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -387,7 +387,7 @@
    "grids": {
     "chips": 1,
     "cols": 1,
-    "figures": 2
+    "figures": 1
    },
    "grid": 1,
    "offSystem": 1
@@ -404,7 +404,7 @@
    "grids": {
     "chips": 1,
     "cols": 1,
-    "figures": 2
+    "figures": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -420,7 +420,7 @@
    },
    "grids": {
     "chips": 1,
-    "figures": 3,
+    "figures": 2,
     "tiles": 1
    },
    "grid": 0,
@@ -437,7 +437,7 @@
    },
    "grids": {
     "chips": 1,
-    "figures": 2
+    "figures": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -454,7 +454,7 @@
    "grids": {
     "chips": 1,
     "cols": 2,
-    "figures": 2
+    "figures": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -470,7 +470,7 @@
    },
    "grids": {
     "chips": 1,
-    "figures": 2
+    "figures": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -487,7 +487,7 @@
    "grids": {
     "chips": 1,
     "cols": 1,
-    "figures": 2
+    "figures": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -503,7 +503,7 @@
    },
    "grids": {
     "chips": 1,
-    "figures": 2
+    "figures": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -519,7 +519,7 @@
    },
    "grids": {
     "chips": 1,
-    "figures": 2
+    "figures": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -535,7 +535,7 @@
    },
    "grids": {
     "chips": 1,
-    "figures": 2
+    "figures": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -552,39 +552,7 @@
    "grids": {
     "chips": 1,
     "cols": 4,
-    "figures": 2
-   },
-   "grid": 0,
-   "offSystem": 0
-  },
-  {
-   "route": "/admin/connections/whatsapp",
-   "file": "src/routes/admin/connections/whatsapp/+page.svelte",
-   "frame": "PageWrap",
-   "onLayout": true,
-   "layout": {
-    "layout": "column",
-    "sections": null
-   },
-   "grids": {
-    "chips": 1,
-    "figures": 2
-   },
-   "grid": 0,
-   "offSystem": 0
-  },
-  {
-   "route": "/admin/connections/whatsapp/contacts",
-   "file": "src/routes/admin/connections/whatsapp/contacts/+page.svelte",
-   "frame": "PageWrap",
-   "onLayout": true,
-   "layout": null,
-   "grids": {
-    "cards": 1,
-    "chips": 1,
-    "figures": 2,
-    "split/rail": 1,
-    "tiles": 15
+    "figures": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -600,7 +568,7 @@
    },
    "grids": {
     "chips": 1,
-    "figures": 2
+    "figures": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -618,7 +586,7 @@
     "cards": 1,
     "chips": 1,
     "cols": 1,
-    "figures": 5,
+    "figures": 4,
     "pictures": 1,
     "tiles": 6
    },
@@ -636,7 +604,7 @@
    },
    "grids": {
     "chips": 1,
-    "figures": 2
+    "figures": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -653,7 +621,7 @@
    "grids": {
     "chips": 1,
     "cols": 1,
-    "figures": 3,
+    "figures": 2,
     "tiles": 1
    },
    "grid": 0,
@@ -671,7 +639,7 @@
    "grids": {
     "chips": 1,
     "cols": 1,
-    "figures": 2
+    "figures": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -689,7 +657,7 @@
     "cards": 1,
     "chips": 1,
     "cols": 2,
-    "figures": 2,
+    "figures": 1,
     "tiles": 1
    },
    "grid": 0,
@@ -706,7 +674,7 @@
    },
    "grids": {
     "chips": 1,
-    "figures": 2
+    "figures": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -722,7 +690,7 @@
    },
    "grids": {
     "chips": 1,
-    "figures": 3,
+    "figures": 2,
     "split/aside": 1,
     "tiles": 1
    },
@@ -741,7 +709,7 @@
    "grids": {
     "chips": 1,
     "deck": 1,
-    "figures": 2
+    "figures": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -757,7 +725,6 @@
    },
    "grids": {
     "cols": 5,
-    "figures": 1,
     "split/rail": 1
    },
    "grid": 0,
@@ -774,7 +741,7 @@
    },
    "grids": {
     "chips": 1,
-    "figures": 2
+    "figures": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -790,7 +757,7 @@
    },
    "grids": {
     "chips": 1,
-    "figures": 3,
+    "figures": 2,
     "tiles": 1
    },
    "grid": 0,
@@ -807,7 +774,7 @@
    },
    "grids": {
     "chips": 1,
-    "figures": 2,
+    "figures": 1,
     "tiles": 1
    },
    "grid": 0,
@@ -825,7 +792,7 @@
    "grids": {
     "cards": 1,
     "chips": 1,
-    "figures": 3,
+    "figures": 2,
     "tiles": 2
    },
    "grid": 0,
@@ -843,7 +810,7 @@
    "grids": {
     "cards": 1,
     "chips": 1,
-    "figures": 3,
+    "figures": 2,
     "tiles": 3
    },
    "grid": 0,
@@ -860,7 +827,7 @@
    },
    "grids": {
     "chips": 1,
-    "figures": 2
+    "figures": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -2257,6 +2224,54 @@
    "onLayout": true,
    "layout": {
     "layout": "stream",
+    "sections": null
+   },
+   "grids": {
+    "chips": 1,
+    "figures": 1
+   },
+   "grid": 0,
+   "offSystem": 0
+  },
+  {
+   "route": "/whatsapp",
+   "file": "src/routes/whatsapp/+page.svelte",
+   "frame": "PageWrap",
+   "onLayout": true,
+   "layout": null,
+   "grids": {
+    "cards": 1,
+    "chips": 1,
+    "figures": 1,
+    "split/rail": 1,
+    "tiles": 15
+   },
+   "grid": 0,
+   "offSystem": 0
+  },
+  {
+   "route": "/whatsapp/connection",
+   "file": "src/routes/whatsapp/connection/+page.svelte",
+   "frame": "PageWrap",
+   "onLayout": true,
+   "layout": {
+    "layout": "column",
+    "sections": null
+   },
+   "grids": {
+    "chips": 1,
+    "figures": 1
+   },
+   "grid": 0,
+   "offSystem": 0
+  },
+  {
+   "route": "/whatsapp/lives",
+   "file": "src/routes/whatsapp/lives/+page.svelte",
+   "frame": "PageWrap",
+   "onLayout": true,
+   "layout": {
+    "layout": "column",
     "sections": null
    },
    "grids": {

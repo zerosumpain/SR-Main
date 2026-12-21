@@ -1,6 +1,6 @@
 /**
  * The WhatsApp contacts and groups John has configured
- * (/admin/connections/whatsapp/contacts), read by the session-owning process
+ * (/whatsapp), read by the session-owning process
  * on every inbound message, and the "seen" bookkeeping that puts a new group
  * or an unknown group member on that page for him to name and tier.
  *

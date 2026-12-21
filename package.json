@@ -117,6 +117,7 @@
     "@dimforge/rapier2d-compat": "0.19.3",
     "@hapi/boom": "^9.1.4",
     "@mozilla/readability": "^0.6.0",
+    "@napi-rs/canvas": "^0.1.80",
     "@openai/codex-sdk": "^0.174.0",
     "@sveltejs/adapter-node": "^5.5.4",
     "@tiptap/core": "^3.30.5",

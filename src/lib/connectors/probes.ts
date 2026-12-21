@@ -651,7 +651,7 @@ async function probeOpenRouter(): Promise<ConnectorReport> {
 // WhatsApp — the delivery channel for the briefing and every alert, including
 // the alert that would tell you this is down.
 // ---------------------------------------------------------------------------
-const WHATSAPP_FIX_PAGE = '/admin/connections/whatsapp';
+const WHATSAPP_FIX_PAGE = '/whatsapp/connection';
 /** `Reconnect` only when there is something to reconnect — a primary button on
  *  a healthy row trains you to ignore the primary button. */
 function whatsappActions(broken: boolean): ConnectorReport['actions'] {
@@ -676,7 +676,7 @@ async function probeWhatsApp(): Promise<ConnectorReport> {
         // Pairing lives here: the page polls the worker's /qr. Before the
         // session moved onto the worker there was nowhere on the site to scan
         // a QR, which is fine until the day you need to.
-        fixUrl: '/admin/connections/whatsapp',
+        fixUrl: '/whatsapp/connection',
       };
     }
     const base = bridge.replace(/\/+$/, '').replace(/\/send$/, '');

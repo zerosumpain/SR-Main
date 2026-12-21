@@ -228,6 +228,9 @@ export const ADMIN_ROUTE_REDIRECTS: Record<string, string> = {
   // the 308 and opens that run on the ledger.
   '/admin/ai/improvement': '/jkai/develop/improvement',
   '/admin/ai/doctor': '/jkai/develop/doctor',
+  // WhatsApp left admin for its own place in the Life room (2026-12-21).
+  '/admin/connections/whatsapp/contacts': '/whatsapp',
+  '/admin/connections/whatsapp': '/whatsapp/connection',
   '/admin/deepdive': '/admin/ai/keys',
   '/admin/login': '/login?callbackUrl=/admin',
 };

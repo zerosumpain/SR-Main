@@ -1,6 +1,6 @@
 /**
  * jkai's WhatsApp persona: the base prompt for every WhatsApp chat that is not
- * John's own — contacts and groups — editable on /admin/connections/whatsapp.
+ * John's own — contacts and groups — editable on /whatsapp/connection.
  * It is its OWN prompt, not jkai's main persona (Core's soul): shared turns
  * never load the soul, and editing this never touches jkai anywhere else.
  *

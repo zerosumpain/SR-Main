@@ -1,4 +1,4 @@
-/* Shared admin styles. Loaded by /admin/+layout.svelte.
+/* Shared admin styles. Loaded by /admin and /whatsapp (their +layout.svelte).
  *
  * Admin is a WORKBENCH family on the design system (docs/design/design-system.md):
  * AdminShell wraps everything in SrScope (`.sr-page`, night by default), and

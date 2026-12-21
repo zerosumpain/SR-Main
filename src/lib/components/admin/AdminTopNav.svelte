@@ -39,8 +39,8 @@
    * THE RULE: every ADMIN_SECTIONS entry's `href` IS its own first sub-nav
    * item, and the sections strip is permanently on screen. So a page that
    * appears in either strip has one honest parent, `/admin`. Only a page BELOW
-   * the sub-nav — a post editor, a datastore collection, the WhatsApp pairing
-   * page — walks up to the strip entry that owns it.
+   * the sub-nav — a post editor, a datastore
+   * collection — walks up to the strip entry that owns it.
    */
   const back = $derived.by((): { href: string; label: string } | null => {
     const clean = path.length > 1 ? path.replace(/\/+$/, '') : path;

@@ -307,4 +307,11 @@ describe('rooms', () => {
       '/jkai/notes',
     ]);
   });
+
+  it('offers WhatsApp to the owner in the Life room, and to nobody else', () => {
+    expect(ROOMS.find((r) => r.id === 'life')?.items.map((i) => i.href)).toContain('/whatsapp');
+    expect(subnavFor('/whatsapp', true).map((i) => i.href)).toEqual(['/whatsapp', '/whatsapp/lives', '/whatsapp/connection']);
+    expect(subnavFor('/whatsapp', false)).toEqual([]);
+    expect(visibleRooms(false).flatMap((r) => r.items.map((i) => i.href))).not.toContain('/whatsapp');
+  });
 });

@@ -182,7 +182,7 @@
         "zerosumpain/SR-Drive",
         "zerosumpain/SR-Health"
       ],
-      "sha256": "828016ea049d20a8dcec04f72959506c1f19cff65e88044933c7c45dcef564e0"
+      "sha256": "defa5d417e7db2dfd08dd9e3d995a72e972ae3e314e451ebacc2d9df286ad708"
     },
     "src/lib/components/SiteHeader.svelte": {
       "peer": [

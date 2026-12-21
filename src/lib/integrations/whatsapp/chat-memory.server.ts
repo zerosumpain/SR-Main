@@ -10,7 +10,7 @@
  * chat-maintenance workload reads the recent messages and the current list and
  * returns what to add (asked to remember, or durable facts the group would
  * expect it to know) and what to drop (corrected, asked to forget). John sees,
- * adds and deletes them on /admin/connections/whatsapp/contacts.
+ * adds and deletes them on /whatsapp.
  */
 import { db } from '$lib/db';
 import { whatsappChatMemory } from '$lib/db/schema';
