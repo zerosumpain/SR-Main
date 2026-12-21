@@ -5,8 +5,11 @@ import { describe, expect, it, vi } from 'vitest';
 import { aesEncryptGCM, hmacSign, proto } from '@whiskeysockets/baileys';
 import { readPollVote } from '../poll-vote';
 import { parseLifeCommand } from './commands';
+import { drawMap, drawScene } from './draw';
 import { LifeEngine, type LifeInbound } from './engine.server';
+import { makePicture, readLook, townOf } from './picture';
 import type { Brief } from './prompts';
+import { townPng } from '../town-png.server';
 import { newState, SEASON_DAYS, type LifeSettings, type LifeState } from './types';
 import { applyCast, applyChanges, cleanProse, enforceRomance, matchOption, touchesLine, vetoPair } from './world';
 
@@ -87,6 +90,48 @@ describe('the rules of the town', () => {
 		applyChanges(s, { people: [{ id: 'p1', money: 99, mood: -99, tend: { chaos: 9 } }] });
 		expect(s.people[0]).toMatchObject({ money: 8, mood: 2 });
 		expect(s.people[0].tend.chaos).toBe(1);
+	});
+});
+
+describe('the picture', () => {
+	const at = { n: 3, when: 'morning' as const, title: 'The <Hedge> & Co', text: 'Maureen parks the van by the church in the rain. A dog has the loaves.', spot: ['p1'] };
+
+	it('works the scene out from the words when the model says nothing useful', () => {
+		const pic = makePicture(town(), at, { place: 'the moon', there: ['p99', 7], props: 'lots', weather: null });
+		expect(pic).toMatchObject({ place: 'church', weather: 'rain', there: ['p1', 'n1'], spot: ['p1'], props: ['van', 'dog', 'bread'] });
+	});
+	it('takes the model\'s word from the fixed lists, and always shows whose move it is', () => {
+		const pic = makePicture(town(), at, { place: 'pub', there: ['p2', 'nobody'], props: ['cake', 'rocket'], weather: 'snow' });
+		expect(pic).toMatchObject({ place: 'pub', weather: 'snow', there: ['p1', 'p2'], props: ['cake'] });
+	});
+	it('never carries a secret, and escapes what it prints', () => {
+		const s = town();
+		s.people[0].secret = 'BURIED IT';
+		s.people[0].name = '<script>';
+		const svg = drawScene(townOf(s), makePicture(s, at)) + drawMap(townOf(s));
+		expect(JSON.stringify(townOf(s))).not.toContain('BURIED IT');
+		expect(svg).not.toMatch(/BURIED IT|<script|<Hedge/);
+		expect(svg).not.toMatch(/NaN|undefined/);
+	});
+	it('draws a full town, and leaves out anyone who has gone', () => {
+		const s = town();
+		for (let i = 2; i <= 23; i++) s.people.push({ ...s.people[3], id: `n${i}`, name: `Extra ${i}`, home: `${i} High Street`, age: i * 3 });
+		const pic = makePicture(s, { ...at, text: s.people.map((p) => p.name).join(' ') });
+		s.people[0].active = false;
+		const svg = drawScene(townOf(s), pic);
+		expect(svg).not.toMatch(/NaN|undefined/);
+		expect(townOf(s).people.some((p) => p.id === 'p1')).toBe(false);
+	});
+	it('becomes a real PNG', async () => {
+		const png = await townPng(drawMap(townOf(town())));
+		expect(png.subarray(1, 4).toString()).toBe('PNG');
+		expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 900]);
+	});
+	it('reads how someone wants to be painted', () => {
+		expect(readLook('red coat, curly ginger hair, glasses and a top hat')).toEqual({ coat: 'red', hair: 'curly', hairColour: 'ginger', glasses: true, hat: 'top' });
+		expect(readLook('no glasses, no hat', { glasses: true, hat: 'cap', beard: true })).toEqual({ glasses: false, hat: 'none', beard: true });
+		expect(readLook('blue')).toEqual({ coat: 'blue' });
+		expect(readLook('something nice')).toBeNull();
 	});
 });
 

@@ -1,4 +1,5 @@
 /** What the storyteller is told. PURE. */
+import { PLACES, PROPS, WEATHERS } from './picture';
 import { SEASON_DAYS, TIE_KINDS, type Day, type LifeState } from './types';
 import { activePlayers, nameOf, tieLine } from './world';
 
@@ -52,6 +53,8 @@ export interface Brief {
 	user: string;
 }
 
+const PICTURE = `"picture": what an illustration of this would show. "place": one of ${PLACES.join(', ')}. "weather": one of ${WEATHERS.join(', ')}. "there": ids of the people physically present, at most 6 (not someone who only phones or is talked about). "props": up to 4 of ${PROPS.join(', ')}, only ones the words mention.`;
+const PICTURE_SHAPE = '"picture": {"place": "street", "weather": "clear", "there": ["p1"], "props": []}';
 const JSON_ONLY = 'Reply with ONE JSON object and nothing else.';
 
 export function castBrief(s: LifeState): Brief {
@@ -87,9 +90,10 @@ export function morningBrief(s: LifeState, n: number, targets: readonly string[]
 				: `"dilemmas": exactly ${targets.length}, one for each of ${names.join(' and ')}: {"for": "p1", "text": "speaks to them as \\"you\\", under 300 characters, and ends in an open question like \"What do you do?\""}. Set out the bind and stop: never list the choices ("do you X or Y"), and never tell them what they feel, know they will do, or have already decided. A dilemma has no right answer. Press on how they have played so far: if they always bail people out, someone has started to rely on it.`,
 			'The whole group reads all of this. A secret listed below is for you alone unless WHAT HAS HAPPENED shows it came out: circle it, let it nearly slip, but never state it here.',
 			'"title": the episode title, 2 to 6 words.',
+			PICTURE,
 			'',
 			JSON_ONLY,
-			'{"title": "", "scene": "", "dilemmas": []}',
+			`{"title": "", "scene": "", "dilemmas": [], ${PICTURE_SHAPE}}`,
 		].join('\n'),
 		user: facts(s),
 	};
@@ -114,10 +118,11 @@ export function eveningBrief(s: LifeState, day: Day): Brief {
 			'"changes": every lasting thing the outcome says, and nothing it does not. If the outcome says two people split up, "ties" must say {"kind": "ex"}. Steps are relative: money and mood -3 to 3, warmth -3 to 3, tend -1 to 1 (from what the player chose). Leave out whatever did not change. "arrivals" only for a new person who will stay (at most one, rarely): a baby has "age": 0 and "parents": [their ids]. Players\' characters never die or leave town.',
 			`Kinds of tie: ${TIE_KINDS.join(', ')}.`,
 			'"chronicle": 1 to 3 short lines, the facts to remember in a month. Players can read these: never put a secret in one unless today\'s outcome told the whole group. "threads": every loose end still open after today, at most 8, dropping the ones settled.',
+			PICTURE,
 			day.n % 7 === 0 ? birthday : '',
 			'',
 			JSON_ONLY,
-			'{"outcome": "", "cliffhanger": "", "changes": {"people": [{"id": "p1", "money": -1, "mood": 2, "job": "only if it changed", "home": "only if it changed", "want": "only if it changed", "secret": "only if it changed", "tend": {"risk": 1}}], "ties": [{"a": "p1", "b": "n2", "kind": "only if it changed", "warmth": -2}], "arrivals": [{"name": "", "age": 30, "job": "", "trait": "", "parents": [], "tie": {"to": "p1", "kind": "friend"}}]}, "chronicle": [""], "threads": [""]}',
+			'{"outcome": "", "cliffhanger": "", "changes": {"people": [{"id": "p1", "money": -1, "mood": 2, "job": "only if it changed", "home": "only if it changed", "want": "only if it changed", "secret": "only if it changed", "tend": {"risk": 1}}], "ties": [{"a": "p1", "b": "n2", "kind": "only if it changed", "warmth": -2}], "arrivals": [{"name": "", "age": 30, "job": "", "trait": "", "parents": [], "tie": {"to": "p1", "kind": "friend"}}]}, "chronicle": [""], "threads": [""], ' + PICTURE_SHAPE + '}',
 		].filter(Boolean).join('\n'),
 		user: [
 			facts(s),

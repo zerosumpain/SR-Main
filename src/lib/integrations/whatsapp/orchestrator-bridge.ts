@@ -23,6 +23,7 @@ import { getContact, getGroup, listGroupPolicies, noteGroupSeen, noteParticipant
 import { GroupEngine, type GroupIO } from './group/engine.server';
 import { LifeEngine } from './life/engine.server';
 import { groupCompletion } from './group/llm.server';
+import { townPng } from './town-png.server';
 import * as lifeStore from './life/store.server';
 import { shouldChimeIn } from './chime-in.server';
 import { listChatMemories, noteChatMemories } from './chat-memory.server';
@@ -67,6 +68,7 @@ export class OrchestratorBridge {
 		typingDoneFn?: TypingFn;
 		reactFn?: GroupIO['react'];
 		pollFn?: GroupIO['poll'];
+		pictureFn?: (jid: string, png: Buffer, caption: string) => Promise<{ sent: boolean; messageId?: string }>;
 	}) {
 		this.sendFn = sendFn;
 		this.sendAttachmentFn = opts?.sendAttachmentFn || null;
@@ -79,8 +81,10 @@ export class OrchestratorBridge {
 			typing: opts?.typingFn,
 			typingDone: opts?.typingDoneFn,
 		});
+		const pictureFn = opts?.pictureFn;
 		this.life = new LifeEngine({
 			io: {
+				picture: pictureFn && (async (jid, svg, caption) => pictureFn(jid, await townPng(svg), caption)),
 				send: (jid, text) => this.sendFn(jid, text),
 				react: opts?.reactFn,
 				poll: opts?.pollFn,

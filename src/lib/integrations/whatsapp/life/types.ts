@@ -3,6 +3,8 @@
  * season. Everything true about the town is HERE, written only by code
  * (./world); the model writes prose and proposes changes, which ./world checks.
  */
+import type { Look, Picture } from './picture';
+
 export type Romance = 'any' | 'npc' | 'none';
 export type Phase = 'lobby' | 'casting' | 'cast' | 'running' | 'finished';
 
@@ -93,6 +95,8 @@ export interface Outgoing {
 	/** Set = a poll, with `text` as its question. */
 	options?: string[];
 	ref?: OutRef;
+	/** Sent as a picture with `text` as its caption; as plain text if it cannot be drawn. */
+	picture?: Picture | 'map';
 }
 
 export interface LifeState {
@@ -125,6 +129,10 @@ export interface LifeState {
 	asleep: boolean;
 	fails: number;
 	retryAt: string | null;
+	/** How players asked to be painted, by person id. */
+	looks?: Record<string, Look>;
+	/** Every picture of the season, oldest first. */
+	album?: Picture[];
 }
 
 export const SEASON_DAYS = 42;
