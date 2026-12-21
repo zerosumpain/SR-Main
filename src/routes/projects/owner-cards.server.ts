@@ -27,6 +27,10 @@ import type { ProjectCard } from '$lib/projects/cards';
 // its own app (zerosumpain/SR-Spend, behind a gateway), which refuses anyone
 // but the owner itself; Main keeps this card and the bank reading
 // (/api/internal/spend).
+//
+// Flipper (2026-12-21) is a workbench for one person's own device. It is also
+// its own app (zerosumpain/SR-Flipper) and refuses anyone but the owner; Main
+// keeps only this card.
 export const OWNER_ONLY_CARDS: ProjectCard[] = [
   {
     key: 'spend',
@@ -38,6 +42,19 @@ export const OWNER_ONLY_CARDS: ProjectCard[] = [
     blurb:
       'Every account and card linked through TrueLayer, read live: month by month, by category and payee, what comes round again and what the bank has scheduled, the costliest days and the largest payments, with every transaction searchable. Transfers between your own accounts are set aside so nothing counts twice.',
     chips: 'TrueLayer · open banking · owner only · independent app',
+    ownerOnly: true,
+    separateApp: true,
+  },
+  {
+    key: 'flipper',
+    href: '/projects/flipper',
+    label: 'Open Flipper',
+    kind: 'Tool',
+    tag: 'Private · Talks to the device over USB',
+    title: 'Flipper — Workbench',
+    blurb:
+      'A workbench for the Flipper Zero. It connects when the device is plugged in, installs firmware and apps, moves files, backs up settings, and shows the screen live. It also keeps version numbers beside the latest and lists new releases from the repositories worth watching.',
+    chips: 'WebSerial · firmware · app catalogue · owner only · independent app',
     ownerOnly: true,
     separateApp: true,
   },
