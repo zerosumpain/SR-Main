@@ -99,3 +99,4 @@ tests/security/permissions-policy.test.ts
 tests/skills/tool-names-exist.test.ts
 src/routes/projects/engine-room/lib/drift.test.ts
 src/lib/integrations/whatsapp/group/group-boundary.test.ts
+src/lib/integrations/whatsapp/life/life.test.ts

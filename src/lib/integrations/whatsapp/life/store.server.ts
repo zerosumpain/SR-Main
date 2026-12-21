@@ -45,7 +45,7 @@ export async function liveGames(): Promise<LifeSettings[]> {
 
 export async function loadState(jid: string): Promise<LifeState> {
 	const [row] = await db.select({ state: whatsappLife.state }).from(whatsappLife).where(eq(whatsappLife.jid, jid)).limit(1);
-	const s = row?.state as LifeState | undefined;
+	const s = row?.state as unknown as LifeState | undefined;
 	return s?.v === 1 ? s : newState();
 }
 
