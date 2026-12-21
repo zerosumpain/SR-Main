@@ -81,7 +81,10 @@ function outboundText(a: EngineAction): string {
 
 /** The line that asks the model to try again without what the guard refused. */
 function rewriteLine(v: GuardVerdict): string {
-	return `\n\nYour last draft was NOT sent: it contained ${v.reasons.map((r) => GUARD_REASONS[r].toLowerCase()).join('; ')}. Write it again without that, or reply null.`;
+	// John's own blocked terms and closed topics are named, so the model can steer round them.
+	const named = v.detail.filter((d) => d.startsWith('blocked term') || d.startsWith('finished topic'));
+	const which = named.length ? ` (${[...new Set(named)].join(', ')})` : '';
+	return `\n\nYour last draft was NOT sent: it contained ${v.reasons.map((r) => GUARD_REASONS[r].toLowerCase()).join('; ')}${which}. Write a different reply that still answers the latest message but leaves that out entirely: no mention, no hint, no synonym, and do not say that you are avoiding it. Reply null only if there is nothing else to say.`;
 }
 
 function displayText(msg: WhatsAppInboundMessage): string {

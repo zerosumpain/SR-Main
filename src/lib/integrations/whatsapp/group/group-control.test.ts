@@ -157,6 +157,13 @@ describe('the live window: a topic nobody raised in 4 hours is finished', () => 
 		expect(selectMemory(src, [row('Sam', 'darts?', 0)], tune, NOW).memory.lately).toEqual([]);
 		expect(selectMemory(src, [row('Alex', 'Morning', 0)], tune, NOW).memory.lately).toHaveLength(1);
 	});
+	it('the prompt names the banned words, so a reply can steer round them', () => {
+		const group = { name: 'Q', engine: {}, tuning: { blockedTerms: 'hotel\nhotels' }, neverShare: '', readOnly: false, memory: true };
+		const rows = [row('Sam', 'tell me about hotels, I dare you', 0)];
+		const { system } = previewReply(composeTurn({ group, rows, sources: src, now: NOW }), rows, 'Sam');
+		expect(system).toContain('never write them');
+		expect(system).toContain('hotel, hotels.');
+	});
 	it('the prompt names the rule, the closed topics, and marks off the old transcript', () => {
 		const group = { name: 'Q', engine: {}, tuning: { finishedTopics: 'hotel booking' }, neverShare: '', readOnly: false, memory: true };
 		const rows = [row('Jo', 'Which hotel then?', 26), row('Sam', 'Who is watching the darts?', 0.2)];
