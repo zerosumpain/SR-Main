@@ -68,7 +68,7 @@ async function bootWhatsApp() {
       bridge.startGroupScheduler();
       service.onMessage((msg) => bridge.handleMessage(msg));
       // Who may reach the bridge — the owner, contacts and enabled groups from
-      // /admin/connections/whatsapp/contacts — decided before media downloads.
+      // /whatsapp — decided before media downloads.
       service.setAdmit((info) => bridge.admit(info));
     }
 

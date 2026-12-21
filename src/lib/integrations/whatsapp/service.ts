@@ -243,7 +243,7 @@ export class WhatsAppService {
 					setTimeout(() => this.connect(authDir), 500);
 				} else if (!pairedAtConnect) {
 					// Unpaired: the only "failure" is a QR nobody scanned yet. Keep
-					// offering codes indefinitely so /admin/connections/whatsapp always
+					// offering codes indefinitely so /whatsapp/connection always
 					// has one, instead of going dark after ~15 minutes.
 					setTimeout(() => this.connect(authDir), 5000);
 				} else {
@@ -428,7 +428,7 @@ export class WhatsAppService {
 	 * also disappears from that phone's Linked devices; a dead one can only be
 	 * dropped locally. Either way the session is archived (never deleted) and the
 	 * next connect() starts unpaired, which is what puts a QR on
-	 * /admin/connections/whatsapp.
+	 * /whatsapp/connection.
 	 */
 	async unpair(): Promise<{ loggedOut: boolean; archived: string | null }> {
 		if (this.delegated) throw new Error('this process does not own the WhatsApp session');
@@ -439,7 +439,7 @@ export class WhatsAppService {
 			if (sock) this.retiredSockets.add(sock);
 			if (sock && this.status === 'connected') {
 				try {
-					await sock.logout('unpaired from /admin/connections/whatsapp');
+					await sock.logout('unpaired from /whatsapp/connection');
 					loggedOut = true;
 				} catch (err) {
 					console.error('[whatsapp] Unpair: logout failed, dropping the session locally:', err);

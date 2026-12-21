@@ -49,7 +49,7 @@
   };
 </script>
 
-<svelte:head><title>WhatsApp contacts · Connections</title></svelte:head>
+<svelte:head><title>Groups and people · WhatsApp</title></svelte:head>
 
 <svelte:window
   onbeforeunload={(e) => {
@@ -60,7 +60,7 @@
 <PageWrap>
   {#snippet head()}
     <PageHeader
-      kicker="Connections · WhatsApp"
+      kicker="WhatsApp"
       title="Groups and people"
       sub="Set how jkai joins in each group chat, and who it answers. Groups run on their own, entirely apart from your jkai."
       summary={[

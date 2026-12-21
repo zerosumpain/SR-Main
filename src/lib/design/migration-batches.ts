@@ -31,7 +31,7 @@ export const MIGRATION_BATCHES: MigrationBatch[] = [
     id: 'B1',
     title: 'Choose layouts: admin',
     how: 'Registry lines only. These pages are already on <Layout> through PageWrap; preview each with ?layout= and pick.',
-    routes: ['/admin'],
+    routes: ['/admin', '/whatsapp'],
     except: ['/admin/estate/design-system'],
     needsLayout: true,
     needsChoice: true,

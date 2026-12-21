@@ -70,19 +70,19 @@
   onDestroy(() => { if (timer) clearInterval(timer); });
 </script>
 
-<svelte:head><title>WhatsApp · Connections</title></svelte:head>
+<svelte:head><title>Connection · WhatsApp</title></svelte:head>
 
 <!-- No in-page crumb: the top bar's back cell is the way up now, and unlike a
      hand-written link it carries the ?token= an admin session is holding. -->
 <PageWrap>
   {#snippet head()}
     <PageHeader
-      kicker="Connections"
-      title="WhatsApp"
+      kicker="WhatsApp"
+      title="Connection"
       sub="Pair the site's WhatsApp bridge with a phone. The pairing code rotates every few seconds; this page keeps up."
     >
       {#snippet actions()}
-        <a class="cta" href="/admin/connections/whatsapp/contacts">Contacts and groups</a>
+        <a class="cta" href="/whatsapp">Contacts and groups</a>
       {/snippet}
     </PageHeader>
   {/snippet}
@@ -127,7 +127,7 @@
       jkai's own base prompt for WhatsApp contacts and groups. It is separate from jkai's main persona: editing it
       never changes jkai anywhere else, and your own WhatsApp chat with it keeps the main jkai.
       Each chat's personality, instructions, memories, never-share note and tools are added after this, on the
-      <a href="/admin/connections/whatsapp/contacts">contacts and groups</a> page.
+      <a href="/whatsapp">contacts and groups</a> page.
     </p>
     <form method="POST" action="?/saveBasePrompt" use:enhance={() => async ({ update }) => { await update({ reset: false }); }} class="bp">
       <p class="status">

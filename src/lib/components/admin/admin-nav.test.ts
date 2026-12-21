@@ -13,3 +13,10 @@ describe('folded control pages', () => {
     expect(hrefs).not.toContain('/admin/ai/doctor');
   });
 });
+
+describe('WhatsApp, moved out of admin', () => {
+  it('sends the old addresses to /whatsapp', () => {
+    expect(resolveAdminRedirect('/admin/connections/whatsapp/contacts')).toBe('/whatsapp');
+    expect(resolveAdminRedirect('/admin/connections/whatsapp')).toBe('/whatsapp/connection');
+  });
+});

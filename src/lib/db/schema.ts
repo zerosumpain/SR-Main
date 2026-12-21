@@ -2765,7 +2765,7 @@ export const whatsappConfig = pgTable('whatsapp_config', {
   soulMd: text('soul_md').notNull().default(''),
   /**
    * John's base prompt for every shared-audience WhatsApp chat (contacts and
-   * groups); '' → Core's default. Edited on /admin/connections/whatsapp.
+   * groups); '' → Core's default. Edited on /whatsapp/connection.
    * (`soul_md` above is a pre-extraction leftover nothing reads.)
    */
   sharedPrompt: text('shared_prompt').notNull().default(''),
@@ -2783,7 +2783,7 @@ export type NewWhatsAppConfig = typeof whatsappConfig.$inferInsert;
  * answered at Guest level in groups only), 'blocked', 'guest', 'trusted'. The
  * owner's number is never a row: the owner is always the owner.
  * `capabilities` holds only John's overrides of the tier defaults.
- * Edited at /admin/connections/whatsapp/contacts.
+ * Edited at /whatsapp.
  */
 export const whatsappContact = pgTable('whatsapp_contact', {
   number: text('number').primaryKey(),
