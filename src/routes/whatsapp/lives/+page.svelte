@@ -80,7 +80,7 @@
             <span class="sr-label-tight">{g.town || 'Players so far'}</span>
             <ul>
               {#each g.players as p (p.name)}
-                <li><strong>{p.character || p.name}</strong>{#if p.job}, {p.job}{/if}{#if p.character}<span class="muted"> · {p.name}</span>{/if}</li>
+                <li><strong>{p.character || p.name}</strong>{#if p.job}, {p.job}{/if}{#if p.character}<span class="muted">{` · ${p.name}`}</span>{/if}</li>
               {/each}
             </ul>
             {#if g.ties.length}<ul class="muted">{#each g.ties as t, i (i)}<li>{t}</li>{/each}</ul>{/if}

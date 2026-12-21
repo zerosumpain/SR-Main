@@ -13,15 +13,24 @@
   import { page } from '$app/state';
   import SiteHeader from '$lib/components/SiteHeader.svelte';
   import SrScope from '$lib/components/sr/SrScope.svelte';
+  import { isItemActive, subnavFor } from '$lib/nav/site-nav';
   import ThemeToggle from '$lib/components/sr/ThemeToggle.svelte';
 
   let { children } = $props();
+  const path = $derived(page.url.pathname);
+  const cells = $derived(subnavFor(path, !!page.data.isOwner));
 </script>
 
 <SrScope type="workbench" class="admin-shell">
   <SiteHeader isOwner={!!page.data.isOwner}>
-    {#snippet right()}<ThemeToggle />{/snippet}
+    {#snippet right()}<span class="theme"><ThemeToggle /></span>{/snippet}
   </SiteHeader>
+  <!-- On a phone the bar has no room left for the section's own pages. -->
+  <nav class="phone-nav" aria-label="WhatsApp pages">
+    {#each cells as c (c.href)}
+      <a href={c.href} class="section-tab" aria-current={isItemActive(c, path) ? 'page' : undefined}>{c.label}</a>
+    {/each}
+  </nav>
   <main>
     {@render children()}
   </main>
@@ -30,5 +39,28 @@
 <style>
   main {
     min-width: 0;
+  }
+  .theme {
+    display: inline-flex;
+    align-items: center;
+  }
+  .phone-nav {
+    display: none;
+  }
+  @media (max-width: 640px) {
+    .theme {
+      display: none;
+    }
+    .phone-nav {
+      display: flex;
+      gap: 0.35rem;
+      padding: 7px 16px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      border-bottom: 1px solid var(--line-hair);
+    }
+    .phone-nav a {
+      flex: none;
+    }
   }
 </style>
