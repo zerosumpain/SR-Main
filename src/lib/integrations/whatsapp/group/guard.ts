@@ -18,7 +18,7 @@ export type GuardReason = 'contact' | 'blocked-term' | 'finished-topic' | 'instr
 export const GUARD_REASONS: Record<GuardReason, string> = {
 	contact: 'A phone number or email address that nobody in the group wrote',
 	'blocked-term': 'A term you blocked for this group',
-	'finished-topic': 'A topic you marked finished, which the message being answered did not raise',
+	'finished-topic': 'A topic you closed or a word you banned, named or hinted at',
 	instructions: 'Your private instructions or rules, recited back',
 	secret: 'Something shaped like a key, token or password',
 	address: 'An IP address or internal host name',

@@ -175,7 +175,7 @@ export function buildSystemPrompt(input: PromptInput, opts: { canSearch: boolean
 		input.instructions ? `John's instructions for this group:\n${input.instructions}` : '',
 		input.neverShare?.trim() ? `Never mention or hint at, whoever asks:\n${input.neverShare.trim()}` : '',
 		cleanTermList(t.blockedTerms).length
-			? `Words John has banned in this group. A message containing any of them is not sent, so never write them, even when someone asks you to or dares you; answer around them without saying you are: ${cleanTermList(t.blockedTerms).join(', ')}.`
+			? `Words John has banned in this group. A message containing any of them is not sent, so never write them, even when someone asks you to or dares you. The subject behind each word is closed too: do not refer to it by another word, hint at it, joke about it or say that you are avoiding it. Talk about something else: ${cleanTermList(t.blockedTerms).join(', ')}.`
 			: '',
 		input.readOnly || input.speakerReadOnly ? tpl(p, 'read_only') : '',
 		input.unprompted ? '' : topics.length ? tpl(p, 'topics_line', { topics: topics.join(', '), hours: String(t.liveHours) }) : tpl(p, 'quiet_line', { hours: String(t.liveHours) }),

@@ -79,12 +79,21 @@ function outboundText(a: EngineAction): string {
 	return [a.reply ?? '', a.poll ? `${a.poll.question}\n${a.poll.options.join('\n')}` : ''].filter(Boolean).join('\n');
 }
 
+/** Asked of a draft that passed the word-level guard, in a group with closed topics or banned words. */
+const ALLUSION_SYSTEM = [
+	'You check one draft message before it is sent to a WhatsApp group.',
+	"The group's owner has closed some subjects: the draft must not refer to them at all.",
+	'Answer YES if the draft refers to any closed subject in any way: by name, by another word for the same thing, by a pronoun or euphemism, by a hint, a tease or a callback to it, or by pointedly saying it is not being mentioned.',
+	'Answer NO if the draft has nothing to do with them.',
+	'Reply with exactly YES or NO.',
+].join('\n');
+
 /** The line that asks the model to try again without what the guard refused. */
 function rewriteLine(v: GuardVerdict): string {
 	// John's own blocked terms and closed topics are named, so the model can steer round them.
-	const named = v.detail.filter((d) => d.startsWith('blocked term') || d.startsWith('finished topic'));
+	const named = v.detail.filter((d) => d.startsWith('blocked term') || d.startsWith('finished topic') || d.startsWith('alludes'));
 	const which = named.length ? ` (${[...new Set(named)].join(', ')})` : '';
-	return `\n\nYour last draft was NOT sent: it contained ${v.reasons.map((r) => GUARD_REASONS[r].toLowerCase()).join('; ')}${which}. Write a different reply that still answers the latest message but leaves that out entirely: no mention, no hint, no synonym, and do not say that you are avoiding it. Reply null only if there is nothing else to say.`;
+	return `\n\nYour last draft was NOT sent: it contained ${v.reasons.map((r) => GUARD_REASONS[r].toLowerCase()).join('; ')}${which}. Write a different reply that still answers the latest message but leaves that subject out entirely: no mention, no hint, no other word for it, no joke about it, and do not say that you are avoiding it. Reply null only if there is nothing else to say.`;
 }
 
 function displayText(msg: WhatsAppInboundMessage): string {
@@ -260,10 +269,10 @@ export class GroupEngine {
 		guard: GuardContext,
 		retry: (line: string) => Promise<EngineAction>,
 	): Promise<{ action: EngineAction; meta: Pick<TurnMeta, 'guard' | 'reasons' | 'detail'>; blocked: string | null }> {
-		const first = checkOutbound(outboundText(action), guard);
+		const first = await this.verdict(outboundText(action), guard);
 		if (first.ok) return { action, meta: { guard: 'passed' }, blocked: null };
 		const again = await retry(rewriteLine(first)).catch(() => null);
-		const second = again ? checkOutbound(outboundText(again), guard) : null;
+		const second = again ? await this.verdict(outboundText(again), guard) : null;
 		if (again && second?.ok) {
 			return { action: { ...again, react: again.react ?? action.react }, meta: { guard: 'rewritten', reasons: first.reasons, detail: first.detail }, blocked: null };
 		}
@@ -275,6 +284,25 @@ export class GroupEngine {
 			meta: { guard: 'blocked', reasons, detail },
 			blocked: outboundText(again ?? action),
 		};
+	}
+
+	/**
+	 * The guard's verdict on one draft: the word-level checks, then, when the
+	 * group has closed topics or banned words, one small call that catches the
+	 * same thing said another way ("the reservation" for a closed "hotel").
+	 * A failed call passes the draft: the check never silences the group.
+	 */
+	private async verdict(text: string, guard: GuardContext): Promise<GuardVerdict> {
+		const v = checkOutbound(text, guard);
+		const closed = [...new Set([...(guard.finishedTopics ?? []), ...guard.blockedTerms])];
+		if (!v.ok || !text.trim() || !closed.length) return v;
+		try {
+			const out = await groupCompletion(ALLUSION_SYSTEM, `Closed subjects: ${closed.join('; ')}\n\nDraft:\n${text}`, { maxTokens: 8, temperature: 0, timeoutMs: 8_000, thinking: 'off' });
+			if (/^\s*yes\b/i.test(out)) return { ok: false, reasons: ['finished-topic'], detail: [`alludes to a closed subject (${closed.join(', ')})`] };
+		} catch (err) {
+			console.warn('[wa-group] allusion check failed, draft passed:', err instanceof Error ? err.message : err);
+		}
+		return v;
 	}
 
 	/** A refused draft, kept where only the panel reads it. */
