@@ -877,6 +877,10 @@ jobs:
         with:
           fetch-depth: 0
 
+      # Before anything is downloaded or staged: see the script for why.
+      - name: Check the disk can hold a release
+        run: ./scripts/check-release-disk.sh
+
       # ── the fast path: fetch and promote the candidate here ──────────────
       #
       # The pull request already built this exact tree. Everything below is a
