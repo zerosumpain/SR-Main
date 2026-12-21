@@ -61,6 +61,12 @@ export async function appendMessage(chat: string, m: NewMessage): Promise<WhatsA
 	return row;
 }
 
+/** Put a picture's description into the message that brought it. */
+export async function setMessageContent(chat: string, id: string, content: string): Promise<void> {
+	assertGroupChat(chat);
+	await db.update(whatsappGroupMessage).set({ content: content.slice(0, 8000) }).where(and(eq(whatsappGroupMessage.chat, chat), eq(whatsappGroupMessage.id, id)));
+}
+
 /** The latest `n` messages, oldest first. */
 export async function recentMessages(chat: string, n: number): Promise<WhatsAppGroupMessage[]> {
 	assertGroupChat(chat);

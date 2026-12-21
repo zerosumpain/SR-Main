@@ -28,6 +28,7 @@ import { parseUpkeep, upkeepSystem } from './upkeep';
 import { tpl } from './templates';
 import { anniversaryEpisode, pickInterest, weekSuperlatives } from './fun';
 import { groupCompletion } from './llm.server';
+import { describePicture, PictureShelf, preparePicture } from './look.server';
 import * as store from './store.server';
 
 /** Notes kept per group; the oldest automatic, unpinned ones go first. */
@@ -54,6 +55,8 @@ export interface ReplyContext {
 	speakerNeverShare?: string;
 	/** The message being answered, for a reaction. */
 	target?: { id: string; participant?: string } | null;
+	/** The message that one replies to: it may be a picture. */
+	quotedId?: string;
 }
 
 export { groupLabel };
@@ -64,6 +67,8 @@ interface TurnMeta {
 	memory?: { notesUsed: number; notes: number; episodesUsed: number } | null;
 	topics?: string[];
 	searched?: boolean;
+	/** How many pictures it was looking at. */
+	pictures?: number;
 	/** A game round (a quiz on the group): the next reply stays in the game. */
 	game?: boolean;
 	guard: 'passed' | 'rewritten' | 'blocked';
@@ -75,6 +80,11 @@ interface TurnMeta {
 function memoryMeta(c: Composed): TurnMeta['memory'] {
 	return c.recall ? { notesUsed: c.recall.counts.notesUsed, notes: c.recall.counts.notes, episodesUsed: c.recall.counts.episodesUsed } : null;
 }
+
+/** The longest a reply waits for a picture to be described; it sees the picture itself either way. */
+const LOOK_WAIT_MS = 20_000;
+/** A picture this many messages back is still part of the conversation. */
+const PICTURE_ROWS = 6;
 
 /** The pause before a follow-up message. */
 const FOLLOW_GAP_MS = 2500;
@@ -101,14 +111,23 @@ function rewriteLine(v: GuardVerdict): string {
 	return `\n\nYour last draft was NOT sent: it contained ${v.reasons.map((r) => GUARD_REASONS[r].toLowerCase()).join('; ')}${which}. Write a different reply that still answers the latest message but leaves that subject out entirely: no mention, no hint, no other word for it, no joke about it, and do not say that you are avoiding it. Reply null only if there is nothing else to say.`;
 }
 
-function displayText(msg: WhatsAppInboundMessage): string {
+/** A message as the transcript keeps it. `seen` is what its pictures turned out to show. */
+function displayText(msg: WhatsAppInboundMessage, seen: { own?: string; quoted?: string } = {}): string {
 	const body = !msg.text && msg.mediaKind
 		? msg.mediaKind === 'audio' ? '[voice note]'
-			: msg.mediaKind === 'image' ? '[image]'
 			: msg.mediaKind === 'video' ? '[video]'
 			: `[document: ${msg.mediaFilename ?? 'file'}]`
 		: msg.text;
-	return msg.quotedText ? `(replying to "${msg.quotedText.slice(0, 160)}") ${body}` : body;
+	const own = isPicture(msg) ? [imageTag(seen.own), msg.text].filter(Boolean).join(' ') : body;
+	const quoted = [msg.quotedImage ? imageTag(seen.quoted) : '', msg.quotedText ? `"${msg.quotedText.slice(0, 160)}"` : ''].filter(Boolean).join(' ');
+	return quoted ? `(replying to ${quoted}) ${own}` : own;
+}
+
+const imageTag = (description?: string): string => (description ? `[image: ${description}]` : '[image]');
+
+/** A photo, or a picture sent as a file. */
+function isPicture(msg: WhatsAppInboundMessage): boolean {
+	return msg.mediaKind === 'image' || (msg.mediaKind === 'document' && /^image\//.test(msg.mediaMimeType ?? ''));
 }
 
 function toPromptRows(rows: ReadonlyArray<{ role: string; speaker: string; content: string; createdAt: Date; kind: string }>): TranscriptRow[] {
@@ -135,6 +154,10 @@ export class GroupEngine {
 	/** Member messages since the last upkeep, per chat (in memory: a restart only delays learning). */
 	private sinceUpkeep = new Map<string, number>();
 
+	private shelf = new PictureShelf();
+	/** Pictures still being looked at, per chat. */
+	private looking = new Map<string, Promise<void>>();
+
 	constructor(private io: GroupIO) {}
 
 	chatKey(jid: string): string {
@@ -148,12 +171,13 @@ export class GroupEngine {
 			role: 'member',
 			speaker,
 			number: msg.from,
-			content: displayText(msg),
+			content: displayText(msg, { quoted: this.shelf.get(chat, msg.quotedId)?.description }),
 			kind: msg.mediaKind && !msg.text ? 'media' : 'text',
 			waId: msg.messageId || null,
 			waParticipant: msg.participantJid ?? null,
 		});
 		void store.markNudgesAnswered(chat, row.createdAt).catch(() => {});
+		this.look(group, chat, row, msg, speaker);
 		// Keep learning while the chat runs, not only after jkai speaks or a lull:
 		// every LEARN_EVERY member messages, the latest stretch goes through upkeep.
 		if (memoryOn(group)) {
@@ -168,6 +192,50 @@ export class GroupEngine {
 			}
 		}
 		return row;
+	}
+
+	/**
+	 * Look at the picture a message brings or replies to, without holding the
+	 * message up: the transcript line gains its description when it is ready.
+	 * A listen-only group, or one with pictures switched off, is left alone.
+	 */
+	private look(group: GroupPolicy, chat: string, row: { id: string; createdAt: Date }, msg: WhatsAppInboundMessage, speaker: string): void {
+		if (group.engagement === 'listen' || !hasFeature(cleanEngineSettings(group.engine), 'images')) return;
+		const own = isPicture(msg) ? msg.mediaBuffer : undefined;
+		const quoted = msg.quotedId && !this.shelf.get(chat, msg.quotedId) ? msg.quotedImage : undefined;
+		if (!own && !quoted) return;
+		const see = async (raw: Buffer | null, waId: string, by: string): Promise<string> => {
+			const jpeg = raw && (await preparePicture(raw));
+			if (!jpeg) return '';
+			const kept = { waId, speaker: by, at: row.createdAt, jpeg, description: '' };
+			this.shelf.put(chat, kept);
+			kept.description = await describePicture(jpeg).catch((err) => {
+				console.warn('[wa-group] a picture could not be described:', err instanceof Error ? err.message : err);
+				return '';
+			});
+			return kept.description;
+		};
+		const work = (async () => {
+			const [mine, theirs] = await Promise.all([
+				own ? see(own, msg.messageId, speaker) : '',
+				quoted ? quoted().then((b) => see(b, msg.quotedId!, ''), () => '') : (this.shelf.get(chat, msg.quotedId)?.description ?? ''),
+			]);
+			if (mine || (quoted && theirs)) await store.setMessageContent(chat, row.id, displayText(msg, { own: mine, quoted: theirs }));
+		})().catch((err) => console.warn('[wa-group] looking at a picture failed:', err instanceof Error ? err.message : err));
+		const all = Promise.all([this.looking.get(chat), work]).then(() => {});
+		this.looking.set(chat, all);
+		void all.finally(() => {
+			if (this.looking.get(chat) === all) this.looking.delete(chat);
+		});
+	}
+
+	/** Wait for pictures being looked at, but never long enough to stall the chat. */
+	async looked(group: GroupPolicy): Promise<void> {
+		const work = this.looking.get(this.chatKey(group.jid));
+		if (!work) return;
+		let timer: ReturnType<typeof setTimeout> | undefined;
+		await Promise.race([work, new Promise<void>((done) => { timer = setTimeout(done, LOOK_WAIT_MS); })]);
+		clearTimeout(timer);
 	}
 
 	/** The latest rows in the shape the bridge's flow checks read (`[Name]: text`, assistant for jkai). */
@@ -219,14 +287,19 @@ export class GroupEngine {
 		const chat = this.chatKey(group.jid);
 		try {
 			await this.io.typing?.(group.jid);
+			await this.looked(group);
 			const readAt = new Date();
 			const rows = await store.recentMessages(chat, cleanTuning(group.tuning).historyRows);
 			const sources = memoryOn(group) ? await store.loadMemorySources(chat).catch(() => null) : null;
 			const c = composeTurn({ group, rows, sources, speakerReadOnly: ctx.speakerReadOnly, speakerNeverShare: ctx.speakerNeverShare, now: readAt });
 			const transcript = replyUserMessage(toPromptRows(rows), ctx.speaker, { now: readAt, hours: c.tuning.liveHours, prompts: c.tuning.prompts });
+			const images = hasFeature(c.settings, 'images')
+				? this.shelf.forReply(chat, [ctx.target?.id, ctx.quotedId], rows.slice(-PICTURE_ROWS).map((r) => r.waId), readAt)
+				: [];
+			const call = { maxTokens: 1500, thinking: c.tuning.thinking, images };
 			const guard: GuardContext = { ...c.guard };
 			let system = buildSystemPrompt(c.prompt, { canSearch: true });
-			let action = parseAction(await groupCompletion(system, transcript, { maxTokens: 1500, thinking: c.tuning.thinking }), c.settings, { canSearch: true });
+			let action = parseAction(await groupCompletion(system, transcript, call), c.settings, { canSearch: true });
 			let user = transcript;
 			let searched = false;
 			if (action.search && !action.reply) {
@@ -237,10 +310,10 @@ export class GroupEngine {
 				guard.seen = `${guard.seen}\n${results}`;
 				system = buildSystemPrompt(c.prompt, { canSearch: false });
 				user = `${transcript}\n\nWeb results for "${action.search}" (public sources; cite a link if useful):\n\n${results}`;
-				action = parseAction(await groupCompletion(system, user, { maxTokens: 1500, thinking: c.tuning.thinking }), c.settings, { canSearch: false });
+				action = parseAction(await groupCompletion(system, user, call), c.settings, { canSearch: false });
 			}
 			const checked = await this.guarded(action, guard, async (line) =>
-				parseAction(await groupCompletion(system + line, user, { maxTokens: 1500, thinking: c.tuning.thinking }), c.settings, { canSearch: false }),
+				parseAction(await groupCompletion(system + line, user, call), c.settings, { canSearch: false }),
 			);
 			await this.io.typingDone?.(group.jid);
 			const meta: TurnMeta = {
@@ -248,6 +321,7 @@ export class GroupEngine {
 				memory: memoryMeta(c),
 				topics: c.recall?.topics.slice(0, 6),
 				searched,
+				...(images.length ? { pictures: images.length } : {}),
 				...(c.prompt.game ? { game: true } : {}),
 				...checked.meta,
 			};

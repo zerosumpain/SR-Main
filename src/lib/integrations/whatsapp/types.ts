@@ -27,6 +27,8 @@ export interface WhatsAppInboundMessage {
   quotedId?: string;
   /** The text of the message this one replies to, when it quotes one. */
   quotedText?: string;
+  /** Set when the message this one replies to is a picture: fetches it, null when it is gone. */
+  quotedImage?: () => Promise<Buffer | null>;
   // Media fields (populated when the WhatsApp message is a media message)
   mediaKind?: 'image' | 'audio' | 'video' | 'document';
   mediaMimeType?: string;

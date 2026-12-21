@@ -396,6 +396,7 @@ export class WhatsAppService {
 						participantJid: typeof msg.key.participant === 'string' ? msg.key.participant : undefined,
 						quotedId: typeof ctx?.stanzaId === 'string' ? ctx.stanzaId : undefined,
 						quotedText: quotedTextOf(ctx?.quotedMessage),
+						quotedImage: ctx?.quotedMessage?.imageMessage ? () => this.quotedPicture(remoteJid, ctx) : undefined,
 						mediaKind,
 						mediaMimeType,
 						mediaFilename,
@@ -606,6 +607,16 @@ export class WhatsAppService {
 		} catch (err: unknown) {
 			return { sent: false, error: err instanceof Error ? err.message : 'Unknown error' };
 		}
+	}
+
+	/** The picture a message replies to. WhatsApp's copy lasts a couple of weeks. */
+	private async quotedPicture(chatJid: string, ctx: any): Promise<Buffer | null> {
+		if (!this.sock) return null;
+		const key = { remoteJid: chatJid, id: ctx.stanzaId, participant: ctx.participant, fromMe: this.isMe(ctx.participant) };
+		return (await downloadMediaMessage({ key, message: ctx.quotedMessage } as any, 'buffer', {}, {
+			logger: undefined as any,
+			reuploadRequest: this.sock.updateMediaMessage,
+		})) as Buffer;
 	}
 
 	/** A picture made here, straight from memory. */
