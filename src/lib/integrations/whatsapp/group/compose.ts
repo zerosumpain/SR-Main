@@ -8,7 +8,7 @@
 import type { GroupPolicy } from '../contact-policy';
 import { cleanEngineSettings, type GroupEngineSettings } from './settings';
 import { cleanTermList, cleanTuning, NEEDS, type GroupTuning } from './tuning';
-import { finishedInForce, liveRows, selectMemory, type Recall, type RecallPurpose, type RecallAgreement, type RecallEpisode, type RecallNote, type RecallRow } from './recall';
+import { beingAnswered, finishedInForce, selectMemory, type Recall, type RecallPurpose, type RecallAgreement, type RecallEpisode, type RecallNote, type RecallRow } from './recall';
 import { buildSystemPrompt, replyUserMessage, type PromptInput, type TranscriptRow } from './prompt';
 import { neverShareLines, type GuardContext } from './guard';
 import { tpl } from './templates';
@@ -68,7 +68,7 @@ export function composeTurn(input: {
 		now,
 		tuning,
 		topics: recall?.topics ?? [],
-		finished: recall ? recall.finished : finishedInForce(tuning.finishedTopics, liveRows(input.rows, now, tuning.liveHours)),
+		finished: cleanTermList(tuning.finishedTopics),
 		unprompted: purpose === 'unprompted',
 		game,
 	};
@@ -90,6 +90,8 @@ export function composeTurn(input: {
 	const guard: GuardContext = {
 		seen: [...input.rows.map((r) => r.content), ...remembered].join('\n'),
 		blockedTerms: cleanTermList(tuning.blockedTerms),
+		// Unprompted, nothing is being answered: every finished topic is off limits.
+		finishedTopics: finishedInForce(tuning.finishedTopics, purpose === 'unprompted' ? [] : beingAnswered(input.rows)),
 		// The owner's own words, never to be recited: the defaults are public code, rewrites are not.
 		instructions: prompt.instructions,
 		privateTexts: [neverShare, settings.basePrompt, settings.roast, ...NEEDS.map((n) => tuning.needs[n.id].note), ...Object.entries(tuning.prompts).filter(([id]) => id !== 'ground_rules').map(([, v]) => v)],

@@ -5,8 +5,8 @@
  * The live conversation leads, and it is short: only what members said in the
  * last few hours (the group's live window, 4 by default). A topic that has not
  * come up in that time is finished, so memory about it stays out unless
- * someone raises it again. Topics John has marked finished stay out even
- * then, until a member brings them up in the live window. Pinned notes are
+ * someone raises it again. Topics John has marked finished stay out for good,
+ * whoever mentions them (the outbound guard holds jkai to that). Pinned notes are
  * always in. Lately notes (what is going on in people's lives) are what a
  * quiet group's conversation starters draw on.
  */
@@ -67,7 +67,7 @@ export interface Recall {
 	memory: PromptMemory;
 	/** What the group is talking about now (the live window), most prominent first. Empty when nobody has. */
 	topics: string[];
-	/** Finished topics in force: marked finished and not raised again in the live window. */
+	/** The topics John marked finished: their memory stays out, whoever mentions them. */
 	finished: string[];
 	picked: Picked[];
 	skipped: Skipped[];
@@ -165,12 +165,24 @@ export function touchesTopic(text: string, topic: string): boolean {
 }
 
 /**
- * The finished topics in force: those marked finished that nobody has raised in
- * the live window. A member bringing one back makes it live again; jkai never does.
+ * The member messages a reply is answering: everything said since jkai last
+ * spoke (the latest member message when that is nothing).
  */
-export function finishedInForce(finishedTopics: string, live: readonly RecallRow[]): string[] {
-	const liveText = live.map((r) => r.content).join('\n');
-	return cleanTermList(finishedTopics).filter((t) => !touchesTopic(liveText, t));
+export function beingAnswered<T extends RecallRow>(rows: readonly T[]): T[] {
+	const said = rows.filter((r) => r.kind !== 'reaction' && r.kind !== 'blocked');
+	const lastJkai = said.map((r) => r.role).lastIndexOf('jkai');
+	const after = said.slice(lastJkai + 1).filter((r) => r.role === 'member');
+	return after.length ? after : said.filter((r) => r.role === 'member').slice(-1);
+}
+
+/**
+ * The finished topics jkai may not touch in this reply: every one, except a
+ * topic the message being answered raises itself (then jkai may follow briefly).
+ * A mention hours ago, or jkai's own, opens nothing.
+ */
+export function finishedInForce(finishedTopics: string, answering: readonly RecallRow[]): string[] {
+	const text = answering.map((r) => r.content).join('\n');
+	return cleanTermList(finishedTopics).filter((t) => !touchesTopic(text, t));
 }
 
 /** The first word of a speaker's name, for matching a person note ("Sam (the owner)" → "sam"). */
@@ -213,7 +225,7 @@ export function selectMemory(
 	const live = liveRows(rows, now, tuning.liveHours);
 	const topics = currentTopics(rows, { now, liveHours: tuning.liveHours });
 	const stems = new Set(topics.map(stem));
-	const finished = finishedInForce(tuning.finishedTopics, live);
+	const finished = cleanTermList(tuning.finishedTopics);
 	const picked: Picked[] = [];
 	const skipped: Skipped[] = [];
 	const at = (d: Date) => d.getTime();
