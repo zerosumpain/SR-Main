@@ -173,6 +173,18 @@ describe('the outbound guard in a reply', () => {
 		expect(reply?.meta).toMatchObject({ need: 'question', guard: 'rewritten', reasons: ['contact'] });
 	});
 
+	it('catches a closed topic said another way, and sends the rewrite', async () => {
+		const g = group({ memory: false, tuning: { finishedTopics: 'hotel' } });
+		const { e, sent } = engine();
+		await e.record(g, msg('jkai you alive?'), 'Sam');
+		h.answers.push('{"reply":"More alive than the reservation."}', 'YES', '{"reply":"Annoyingly, yes."}', 'NO');
+		await e.reply(g, { speaker: 'Sam', speakerReadOnly: false });
+		expect(sent).toEqual([[JID, 'Annoyingly, yes.']]);
+		expect(h.prompts[1].user).toContain('Closed subjects: hotel');
+		expect(h.prompts[2].system).toContain('alludes to a closed subject (hotel)');
+		expect(h.rows.find((r) => r.role === 'jkai' && r.kind === 'text')?.meta).toMatchObject({ guard: 'rewritten', reasons: ['finished-topic'] });
+	});
+
 	it('sends nothing when the rewrite leaks too, and keeps the draft for the panel only', async () => {
 		const { e, sent, reacted } = engine();
 		await e.record(group({ tuning: { blockedTerms: 'Elton Parade' } }), msg('jkai where does John live?'), 'Sam');
@@ -242,10 +254,11 @@ describe('memory upkeep', () => {
 		const g = group({ tuning: { finishedTopics: 'hotel booking' } });
 		const { e } = engine();
 		await e.record(g, msg('jkai darts?'), 'Sam');
-		h.answers.push('{"reply":"Always."}', JSON.stringify({ notes_add: [{ kind: 'fact', content: 'Jo still has to book the hotel' }, { kind: 'fact', content: 'Darts on Fridays' }] }));
+		h.answers.push('{"reply":"Always."}', 'NO', JSON.stringify({ notes_add: [{ kind: 'fact', content: 'Jo still has to book the hotel' }, { kind: 'fact', content: 'Darts on Fridays' }] }));
 		await e.reply(g, { speaker: 'Sam', speakerReadOnly: false });
 		await new Promise((r) => setTimeout(r, 50));
-		expect(h.prompts[1].user).toContain('Finished topics (John closed these)');
+		expect(h.prompts[1].user).toContain('Closed subjects: hotel booking');
+		expect(h.prompts[2].user).toContain('Finished topics (John closed these)');
 		expect(h.updatedAgreements).toEqual([['a1', { status: 'dropped' }]]);
 		expect(h.addedNotes.map((n) => n.content)).toEqual(['Darts on Fridays']);
 	});

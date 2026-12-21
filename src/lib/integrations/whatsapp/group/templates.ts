@@ -129,7 +129,7 @@ export const PROMPT_TEMPLATES: readonly PromptTemplate[] = [
 		section: 'memory',
 		label: 'Topics John closed',
 		help: 'Listed when you mark topics finished on the Memory tab.',
-		default: 'Finished topics, closed by John. Never raise them, ask about them or joke about them. If a member brings one up, follow briefly and move on: {topics}.',
+		default: 'Finished topics, closed by John. Never raise them, ask about them, joke about them, hint at them or refer to them by another word. If a member brings one up, answer in one plain line with no teasing and move on; if they tell you to drop it, drop it with no parting shot: {topics}.',
 		vars: ['topics'],
 		rows: 2,
 	},
