@@ -123,15 +123,28 @@ describe('the live window: a topic nobody raised in 4 hours is finished', () => 
 		const r = selectMemory(src, [row('Jo', 'Right, the Edinburgh hotel. Anyone booked?', 0.5)], tune, NOW);
 		expect(r.memory.agreements.map((a) => a.what)).toEqual([hotel.what]);
 	});
-	it('a topic John closed stays out entirely, until a member brings it back', () => {
+	it('a topic John closed stays out entirely, even when a member brings it back', () => {
 		const closed = { ...tune, finishedTopics: 'hotel booking' };
 		const r = selectMemory(src, [row('Sam', 'Is the hotel booking done?', 5), row('Sam', 'darts tonight', 0)], closed, NOW);
 		expect(r.finished).toEqual(['hotel booking']);
 		expect(r.memory.facts).toEqual([]);
 		expect(r.skipped.some((x) => x.why === 'finished: hotel booking')).toBe(true);
 		const back = selectMemory(src, [row('Sam', 'Did the hotel booking ever happen?', 0)], closed, NOW);
-		expect(back.finished).toEqual([]);
-		expect(back.memory.agreements).toHaveLength(1);
+		expect(back.finished).toEqual(['hotel booking']);
+		expect(back.memory.agreements).toEqual([]);
+	});
+	it('the guard refuses a reply on a closed topic unless the message being answered raised it', () => {
+		const group = { name: 'Q', engine: {}, tuning: { finishedTopics: 'hotel' }, neverShare: '', readOnly: false, memory: true };
+		const jkai = { role: 'jkai', speaker: '', content: 'Is the hotel booked yet?', createdAt: ago(0.4) };
+		// Raised an hour ago and by jkai itself: neither opens it for a reply about the darts.
+		const darts = [row('Sam', 'you are still on the hotels', 1), jkai, row('Sam', 'darts tonight?', 0)];
+		const shut = composeTurn({ group, rows: darts, sources: src, now: NOW }).guard;
+		expect(checkOutbound('Darts at 8. Hotels can wait.', shut).reasons).toEqual(['finished-topic']);
+		expect(checkOutbound('Darts at 8.', shut).ok).toBe(true);
+		const asked = composeTurn({ group, rows: [...darts, row('Jo', 'which hotel was it?', 0)], sources: src, now: NOW }).guard;
+		expect(checkOutbound('The hotel is not my department any more.', asked).ok).toBe(true);
+		const unprompted = composeTurn({ group, rows: [row('Jo', 'which hotel was it?', 0)], sources: src, now: NOW, purpose: 'unprompted' }).guard;
+		expect(checkOutbound('Morning. Hotel booked yet?', unprompted).ok).toBe(false);
 	});
 	it('matches a finished topic on two of its words, so one shared word is not enough', () => {
 		expect(touchesTopic('Book the hotel for Edinburgh', 'hotel booking')).toBe(true);
