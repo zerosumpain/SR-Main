@@ -90,6 +90,7 @@ tests/scripts/hometowns-deploy-page.test.ts
 tests/scripts/jkai-builder-unit.test.ts
 tests/scripts/no-local-prompts.test.ts
 tests/scripts/pr-extraction.test.ts
+tests/scripts/release-disk.test.ts
 tests/scripts/rollback.test.ts
 tests/scripts/select-tests.test.ts
 tests/scripts/shared-with-extracted.test.ts
