@@ -42,6 +42,8 @@ export interface GroupIO {
 	react?(jid: string, target: { id: string; participant?: string }, emoji: string): Promise<WhatsAppSendResult>;
 	poll?(jid: string, poll: { question: string; options: string[]; multi?: boolean }): Promise<WhatsAppSendResult>;
 	typing?(jid: string): Promise<void>;
+	/** The pause before each follow-up message (tests set 0). */
+	followGapMs?: number;
 	typingDone?(jid: string): Promise<void>;
 }
 
@@ -74,9 +76,12 @@ function memoryMeta(c: Composed): TurnMeta['memory'] {
 	return c.recall ? { notesUsed: c.recall.counts.notesUsed, notes: c.recall.counts.notes, episodesUsed: c.recall.counts.episodesUsed } : null;
 }
 
+/** The pause before a follow-up message. */
+const FOLLOW_GAP_MS = 2500;
+
 /** Everything the action would send as text, for the guard. */
 function outboundText(a: EngineAction): string {
-	return [a.reply ?? '', a.poll ? `${a.poll.question}\n${a.poll.options.join('\n')}` : ''].filter(Boolean).join('\n');
+	return [a.reply ?? '', ...(a.more ?? []), a.poll ? `${a.poll.question}\n${a.poll.options.join('\n')}` : ''].filter(Boolean).join('\n');
 }
 
 /** Asked of a draft that passed the word-level guard, in a group with closed topics or banned words. */
@@ -280,7 +285,7 @@ export class GroupEngine {
 		const detail = [...first.detail, ...(second?.detail ?? [])];
 		console.warn('[wa-group] guard refused a reply:', reasons.join(', '));
 		return {
-			action: { reply: null, poll: null, search: null, react: action.react, need: action.need },
+			action: { reply: null, more: [], poll: null, search: null, react: action.react, need: action.need },
 			meta: { guard: 'blocked', reasons, detail },
 			blocked: outboundText(again ?? action),
 		};
@@ -332,6 +337,15 @@ export class GroupEngine {
 			if (r.sent) {
 				any = true;
 				await store.appendMessage(chat, { role: 'jkai', content: action.reply, kind: opts.nudge ? 'nudge' : 'text', waId: r.messageId ?? null, meta: opts.meta ? { ...opts.meta } : null, createdAt: opts.at });
+				// Follow-ups: each its own message, a beat apart, like someone typing a second thought.
+				for (const [i, text] of (action.more ?? []).entries()) {
+					await this.io.typing?.(group.jid);
+					await new Promise((done) => setTimeout(done, this.io.followGapMs ?? FOLLOW_GAP_MS));
+					const f = await this.io.send(group.jid, text);
+					if (!f.sent) break;
+					await store.appendMessage(chat, { role: 'jkai', content: text, kind: 'text', waId: f.messageId ?? null, meta: { followUp: true }, createdAt: new Date(opts.at.getTime() + i + 1) });
+				}
+				if (action.more?.length) await this.io.typingDone?.(group.jid);
 			}
 		}
 		if (action.poll && this.io.poll) {

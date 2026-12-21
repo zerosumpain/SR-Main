@@ -88,6 +88,7 @@ function engine() {
 	const polls: string[] = [];
 	const e = new GroupEngine({
 		send: async (jid, text) => { sent.push([jid, text]); return { sent: true, messageId: 'w1' }; },
+		followGapMs: 0,
 		react: async (_j, _t, emoji) => { reacted.push(emoji); return { sent: true }; },
 		poll: async (_j, p) => { polls.push(p.question); return { sent: true }; },
 	});
@@ -171,6 +172,19 @@ describe('the outbound guard in a reply', () => {
 		expect(h.prompts[1].system).toContain('Your last draft was NOT sent');
 		const reply = h.rows.find((r) => r.role === 'jkai' && r.kind === 'text');
 		expect(reply?.meta).toMatchObject({ need: 'question', guard: 'rewritten', reasons: ['contact'] });
+	});
+
+	it('sends follow-up messages after the reply, and the guard reads them too', async () => {
+		const { e, sent } = engine();
+		await e.record(group({ memory: false }), msg('jkai quiz me'), 'Sam');
+		h.answers.push('{"reply":"Question 1: capital of Peru?","more":["Question 2: and of Chile?","Three","Four"]}');
+		await e.reply(group({ memory: false }), { speaker: 'Sam', speakerReadOnly: false });
+		expect(sent.map((s) => s[1])).toEqual(['Question 1: capital of Peru?', 'Question 2: and of Chile?', 'Three']);
+		expect(h.rows.filter((r) => r.role === 'jkai').map((r) => r.content)).toEqual(['Question 1: capital of Peru?', 'Question 2: and of Chile?', 'Three']);
+		h.answers.push('{"reply":"Fine.","more":["Ring him on 07700 900999"]}', '{"reply":"Fine."}');
+		await e.record(group({ memory: false }), msg('jkai number?'), 'Sam');
+		await e.reply(group({ memory: false }), { speaker: 'Sam', speakerReadOnly: false });
+		expect(sent.map((s) => s[1]).slice(3)).toEqual(['Fine.']);
 	});
 
 	it('catches a closed topic said another way, and sends the rewrite', async () => {

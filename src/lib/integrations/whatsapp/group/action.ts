@@ -7,12 +7,17 @@ import { templateDefault } from './templates';
 
 export interface EngineAction {
 	reply: string | null;
+	/** Further messages sent straight after the reply, each its own WhatsApp message (at most two). */
+	more?: string[];
 	react: string | null;
 	poll: { question: string; options: string[]; multi: boolean } | null;
 	search: string | null;
 	/** The need the model read in the conversation (voice by need), when it named a known one. */
 	need?: NeedId | null;
 }
+
+/** How many messages may follow a reply in one turn. */
+export const MAX_FOLLOW_UPS = 2;
 
 const NONE: EngineAction = { reply: null, react: null, poll: null, search: null, need: null };
 
@@ -52,6 +57,9 @@ export function parseAction(raw: string, s: Pick<GroupEngineSettings, 'featuresO
 		return text.startsWith('{') || text.startsWith('```') ? NONE : { ...NONE, reply: text.slice(0, 4000) };
 	}
 	const reply = str(j.reply, 4000);
+	// Follow-ups only ever trail a reply; a model that put them first still speaks.
+	const extra = (Array.isArray(j.more) ? j.more : []).map((m) => str(m, 2000)).filter((m): m is string => !!m).slice(0, MAX_FOLLOW_UPS);
+	const more = reply ? extra : extra.slice(1);
 	const react = hasFeature(s, 'reactions') ? cleanEmoji(j.react) : null;
 	let poll: EngineAction['poll'] = null;
 	if (hasFeature(s, 'polls') && j.poll && typeof j.poll === 'object') {
@@ -64,7 +72,7 @@ export function parseAction(raw: string, s: Pick<GroupEngineSettings, 'featuresO
 	}
 	const search = opts.canSearch && hasFeature(s, 'search') ? str(j.search, 200) : null;
 	const need = isNeedId(j.need) ? j.need : null;
-	return { reply, react, poll, search, need };
+	return { reply: reply ?? extra[0] ?? null, ...(more.length ? { more } : {}), react, poll, search, need };
 }
 
 export type GroupCommand = 'mute' | 'unmute' | 'stop-unprompted' | 'start-unprompted';
