@@ -7,6 +7,7 @@
   import { enhance } from '$app/forms';
   import { untrack } from 'svelte';
   import Segmented from '$lib/components/whatsapp-contacts/Segmented.svelte';
+  import GroupChat from './GroupChat.svelte';
   import GroupMemory from './GroupMemory.svelte';
   import NeedVoices from './NeedVoices.svelte';
   import MemoryTuning from './MemoryTuning.svelte';
@@ -32,7 +33,7 @@
   } from '$lib/components/whatsapp-contacts/group-guide';
 
   type Group = PageData['groups'][number];
-  type Tab = 'overview' | 'voice' | 'behaviour' | 'memory' | 'prompts' | 'safety';
+  type Tab = 'chat' | 'character' | 'abilities' | 'memory' | 'advanced';
 
   let {
     group,
@@ -87,7 +88,7 @@
 
   let d = $state<GroupDraft>(untrack(() => draftOf(group)));
   let savedAs = $state(untrack(() => JSON.stringify(draftOf(group))));
-  let tab = $state<Tab>('overview');
+  let tab = $state<Tab>('chat');
   let status = $state<'idle' | 'saving' | 'saved' | 'error'>('idle');
   let presetNote = $state('');
 
@@ -99,8 +100,7 @@
   const featureLabels = $derived(Object.fromEntries(features.map((f) => [f.id, f.label])));
   const summary = $derived(describe(d, featureLabels));
   const steps = $derived(setupSteps(d, { notes: group.memories.length, messages: group.messageCount }));
-  const essentials = $derived(steps.filter((s) => !s.optional));
-  const doneCount = $derived(steps.filter((s) => s.done).length);
+  const todo = $derived(steps.filter((s) => !s.optional && !s.done));
   const commands = $derived(groupCommands(d.triggers));
   const muted = $derived(!!group.engine.mutedUntil && new Date(group.engine.mutedUntil) > new Date());
   const openAgreements = $derived(group.agreements.filter((a) => a.status === 'open' || a.status === 'settled').length);
@@ -174,17 +174,6 @@
 
   // How it has been replying lately, from its own log.
   const safetyFailed = $derived(group.safety.filter((c) => c.ok === false).length);
-  const safetyPassed = $derived(group.safety.filter((c) => c.ok === true).length);
-  const needCounts = $derived.by(() => {
-    const out = new Map<string, number>();
-    for (const r of group.log) if (r.kind !== 'blocked' && r.meta?.need) out.set(r.meta.need, (out.get(r.meta.need) ?? 0) + 1);
-    return needs.filter((n) => out.has(n.id)).map((n) => ({ label: n.label, n: out.get(n.id)! }));
-  });
-  const avgNotes = $derived.by(() => {
-    const m = group.log.map((r) => r.meta?.memory).filter((x): x is NonNullable<typeof x> => !!x);
-    return m.length ? Math.round(m.reduce((a, x) => a + x.notesUsed, 0) / m.length) : null;
-  });
-  const refusedCount = $derived(group.log.filter((r) => r.kind === 'blocked').length);
 
   function when(iso: string | null): string {
     if (!iso) return 'never';
@@ -195,7 +184,7 @@
     const p = PRESETS.find((x) => x.id === id);
     if (!p) return;
     d = applyPreset(d, p, features.map((f) => f.id));
-    presetNote = `“${p.label}” applied. Look over Voice and Behaviour, then save.`;
+    presetNote = `“${p.label}” applied. Look it over, try a message on the Chat tab, then save.`;
   }
 
   function insert(field: 'persona' | 'roast' | 'instructions' | 'neverShare', text: string) {
@@ -227,17 +216,16 @@
   };
 
   const TABS: { id: Tab; label: string }[] = [
-    { id: 'overview', label: 'Overview' },
-    { id: 'voice', label: 'Voice' },
-    { id: 'behaviour', label: 'Behaviour' },
+    { id: 'chat', label: 'Chat' },
+    { id: 'character', label: 'Character' },
+    { id: 'abilities', label: 'Abilities' },
     { id: 'memory', label: 'Memory' },
-    { id: 'prompts', label: 'Prompts' },
-    { id: 'safety', label: 'Safety' },
+    { id: 'advanced', label: 'Advanced' },
   ];
   const tabCount = (id: Tab) =>
     id === 'memory'
       ? group.memories.length + group.agreements.length + group.episodes.length
-      : id === 'prompts'
+      : id === 'advanced'
         ? Object.keys(d.tuning.prompts).length + (d.basePrompt.trim() ? 1 : 0) || null
         : null;
 </script>
@@ -286,8 +274,8 @@
     {#each TABS as t (t.id)}
       <button type="button" class="nm-tab" class:active={tab === t.id} role="tab" aria-selected={tab === t.id} onclick={() => (tab = t.id)}>
         {t.label}{#if tabCount(t.id)}<span class="nm-tab-count">{tabCount(t.id)}</span>{/if}
-        {#if t.id === 'overview' && essentials.some((s) => !s.done)}<span class="dot" aria-label="needs attention"></span>{/if}
-        {#if t.id === 'safety' && safetyFailed}<span class="dot bad" aria-label="a check fails"></span>{/if}
+        {#if t.id === 'chat' && todo.length}<span class="dot" aria-label="needs attention"></span>{/if}
+        {#if t.id === 'advanced' && safetyFailed}<span class="dot bad" aria-label="a check fails"></span>{/if}
       </button>
     {/each}
   </div>
@@ -299,66 +287,50 @@
     <input type="hidden" name="unpromptedPaused" value={d.unpromptedPaused ? 'on' : ''} />
     <input type="hidden" name="tuning" value={JSON.stringify(d.tuning)} />
 
-    <!-- ------------------------------------------------------- overview -->
-    <div class="panel" role="tabpanel" hidden={tab !== 'overview'}>
-      <section class="block">
-        <h3 class="sr-label-tight">How jkai behaves here</h3>
-        <ul class="summary">
-          {#each summary as line (line)}<li>{line}</li>{/each}
-        </ul>
-      </section>
-
-      <section class="glance sr-grid" data-kind="tiles" style="--layout-tile-min: 11rem">
-        <button type="button" class="tile" class:bad={safetyFailed > 0} onclick={() => (tab = 'safety')}>
-          <span class="sr-label-tight">Safety</span>
-          <b>{safetyPassed}<small> of {group.safety.length}</small></b>
-          <span>{safetyFailed ? `${safetyFailed} check${safetyFailed === 1 ? '' : 's'} failing` : 'checks pass'}{refusedCount ? ` · ${refusedCount} stopped` : ''}</span>
-        </button>
-        <button type="button" class="tile" onclick={() => (tab = 'memory')}>
-          <span class="sr-label-tight">Memory per reply</span>
-          <b>{memoryOff ? 'off' : (live.recall?.counts.notesUsed ?? 0)}{#if !memoryOff}<small> of {group.memories.length} notes</small>{/if}</b>
-          <span>{memoryOff ? 'reads the chat alone' : `${d.tuning.memoryWeight} weight${avgNotes !== null ? ` · lately ${avgNotes}` : ''}`}</span>
-        </button>
-        <button type="button" class="tile" onclick={() => (tab = 'voice')}>
-          <span class="sr-label-tight">Voice lately</span>
-          {#if needCounts.length}
-            <b>{needCounts.reduce((a, b) => (b.n > a.n ? b : a)).label}</b>
-            <span>{needCounts.map((x) => `${x.label.toLowerCase()} ${x.n}`).join(' · ')}</span>
-          {:else}
-            <b>{d.tuning.adaptive ? 'Adapts' : 'Fixed'}</b>
-            <span>{d.tuning.adaptive ? 'no replies logged yet' : 'one voice for everything'}</span>
-          {/if}
-        </button>
-      </section>
-
-      <section class="block">
-        <div class="block-hd">
-          <h3 class="sr-label-tight">Getting the most from it</h3>
-          <span class="meta">{doneCount} of {steps.length} done</span>
-        </div>
-        <div class="progress" aria-hidden="true"><span style="width: {(doneCount / steps.length) * 100}%"></span></div>
-        <ol class="steps">
-          {#each steps as s (s.id)}
-            <li class:done={s.done}>
-              <span class="tick" aria-hidden="true">{#if s.done}<svg viewBox="0 0 16 16"><path d="M3 8.5l3 3 7-7" /></svg>{/if}</span>
-              <div class="step-body">
-                <strong>{s.label}</strong>{#if s.optional}<span class="opt">optional</span>{/if}
-                {#if !s.done}<p>{s.help}</p>{/if}
-              </div>
-              {#if !s.done}
+    <!-- ----------------------------------------------------------- chat -->
+    <div class="panel" role="tabpanel" hidden={tab !== 'chat'}>
+      {#if todo.length}
+        <section class="block">
+          <h3 class="sr-label-tight">Still to set up</h3>
+          <ul class="todo">
+            {#each todo as s (s.id)}
+              <li>
+                <span><strong>{s.label}.</strong> {s.help}</span>
                 {#if s.id === 'on'}
                   <button type="button" class="row-link" onclick={() => (d.enabled = true)}>Switch on</button>
                 {:else}
                   <button type="button" class="row-link" onclick={() => (tab = s.tab)}>Set up</button>
                 {/if}
-              {/if}
-            </li>
-          {/each}
-        </ol>
-      </section>
-
+              </li>
+            {/each}
+          </ul>
+        </section>
+      {/if}
+      <GroupChat {group} bind:draft={d} dirty={isDirty} {guardReasons} />
+      <details class="more">
+        <summary>Everything it does here, in plain words</summary>
+        <ul class="summary">
+          {#each summary as line (line)}<li>{line}</li>{/each}
+        </ul>
+      </details>
+      <details class="more">
+        <summary>What the group can say to it</summary>
       <section class="block">
-        <h3 class="sr-label-tight">Start from a style</h3>
+        <dl class="cmds sr-grid" data-kind="tiles" style="--layout-tile-min: 15rem">
+          {#each commands as c (c.say)}
+            <div><dt>“{c.say}”</dt><dd>{c.does}</dd></div>
+          {/each}
+        </dl>
+        <p class="help">Commands only ever make jkai quieter than you set it here.</p>
+      </section>
+      </details>
+    </div>
+
+    <!-- ------------------------------------------------------ character -->
+    <div class="panel" role="tabpanel" hidden={tab !== 'character'}>
+      <details class="more" open={!group.persona && !group.engine.basePrompt}>
+        <summary>Start from a style</summary>
+      <section class="block">
         <p class="help">Sets tone and behaviour in one go. Words you have already written are kept; empty boxes get an example to edit.</p>
         <div class="presets sr-grid" data-kind="tiles" style="--layout-tile-min: 12rem">
           {#each PRESETS as p (p.id)}
@@ -370,75 +342,7 @@
         </div>
         {#if presetNote}<p class="note-ok">{presetNote}</p>{/if}
       </section>
-
-      <section class="block">
-        <h3 class="sr-label-tight">What the group can say</h3>
-        <dl class="cmds sr-grid" data-kind="tiles" style="--layout-tile-min: 15rem">
-          {#each commands as c (c.say)}
-            <div><dt>“{c.say}”</dt><dd>{c.does}</dd></div>
-          {/each}
-        </dl>
-        <p class="help">Commands only ever make jkai quieter than you set it here.</p>
-      </section>
-    </div>
-
-    <!-- ---------------------------------------------------------- voice -->
-    <div class="panel" role="tabpanel" hidden={tab !== 'voice'}>
-      <section class="block">
-        <h3 class="sr-label-tight">Tone</h3>
-        <div class="grid2 sr-grid" data-kind="tiles" style="--layout-tile-min: 22rem">
-          <Segmented name="humour" label="Humour" options={HUMOUR} bind:value={() => String(d.humour), (v) => (d.humour = Number(v))} />
-          <Segmented name="spice" label="Spice" options={SPICE} bind:value={d.spice} />
-          <Segmented name="emoji" label="Emoji" options={EMOJI} bind:value={d.emoji} />
-          <Segmented name="replyLength" label="Reply length" options={LENGTH} bind:value={d.replyLength} />
-          <Segmented name="thinking" label="Thinks before replying" options={THINKING} bind:value={d.tuning.thinking} />
-        </div>
-        <div class="sample">
-          <span class="sr-label-tight">Sounds a bit like</span>
-          <p>{HUMOUR[Math.max(0, Math.min(3, d.humour))].sample}</p>
-        </div>
-        <label class="field narrow">
-          <span class="sr-label-tight">Language</span>
-          <input class="nm-text-input" name="language" maxlength="60" bind:value={d.language} placeholder="Whatever they write in" />
-        </label>
-      </section>
-
-      <NeedVoices bind:tuning={d.tuning} groupHumour={d.humour} />
-
-      <section class="block">
-        <label class="field">
-          <span class="sr-label-tight">Personality</span>
-          <span class="help">How it comes across: one or two lines is plenty.</span>
-          <textarea class="nm-text-input" name="persona" rows="2" maxlength="2000" bind:value={d.persona} placeholder="e.g. Dry, quick and a bit cheeky."></textarea>
-        </label>
-        {@render examples('persona')}
-      </section>
-
-      <section class="block">
-        <label class="field">
-          <span class="sr-label-tight">What the group is for</span>
-          <span class="help">Who is in it, what they use it for, and how jkai can help. This shapes most of what it does.</span>
-          <textarea class="nm-text-input" name="instructions" rows="4" maxlength="4000" bind:value={d.instructions} placeholder="e.g. My running club. Help plan routes and times and keep track of who is coming."></textarea>
-        </label>
-        {@render examples('instructions')}
-      </section>
-
-      <section class="block">
-        <label class="field">
-          <span class="sr-label-tight">Roast rules</span>
-          <span class="help">Who can be teased, and what is off limits.{d.humour >= 2 && !d.roast.trim() ? ' Worth setting with humour this high.' : ''}</span>
-          <textarea class="nm-text-input" name="roast" rows="2" maxlength="1000" bind:value={d.roast} placeholder="e.g. Everyone is fair game except about family."></textarea>
-        </label>
-        {@render examples('roast')}
-      </section>
-
-      <section class="block">
-        <p class="help">Want to change the exact words it is given, including the base prompt and the ground rules? <button type="button" class="row-link" onclick={() => (tab = 'prompts')}>Open Prompts</button></p>
-      </section>
-    </div>
-
-    <!-- ------------------------------------------------------ behaviour -->
-    <div class="panel" role="tabpanel" hidden={tab !== 'behaviour'}>
+      </details>
       <section class="block">
         <h3 class="sr-label-tight">When it speaks</h3>
         <div class="cards3 sr-grid" data-kind="tiles" style="--layout-tile-min: 12rem">
@@ -455,15 +359,48 @@
             <span class="sr-label-tight">Trigger words</span>
             <input class="nm-text-input" name="triggers" bind:value={d.triggers} placeholder="jkai" />
           </label>
-          {#if d.engagement === 'chime_in'}
-            <label class="field narrow">
-              <span class="sr-label-tight">Joins in at most every (min)</span>
-              <input class="nm-text-input" type="number" name="chimeCooldownMinutes" min="0" max="240" bind:value={d.chimeCooldownMinutes} />
-            </label>
-          {:else}
-            <input type="hidden" name="chimeCooldownMinutes" value={d.chimeCooldownMinutes} />
-          {/if}
         </div>
+      </section>
+      <section class="block">
+        <h3 class="sr-label-tight">Tone</h3>
+        <div class="grid2 sr-grid" data-kind="tiles" style="--layout-tile-min: 22rem">
+          <Segmented name="humour" label="Humour" options={HUMOUR} bind:value={() => String(d.humour), (v) => (d.humour = Number(v))} />
+          <Segmented name="spice" label="Spice" options={SPICE} bind:value={d.spice} />
+          <Segmented name="emoji" label="Emoji" options={EMOJI} bind:value={d.emoji} />
+          <Segmented name="replyLength" label="Reply length" options={LENGTH} bind:value={d.replyLength} />
+        </div>
+        <div class="sample">
+          <span class="sr-label-tight">Sounds a bit like</span>
+          <p>{HUMOUR[Math.max(0, Math.min(3, d.humour))].sample}</p>
+        </div>
+      </section>
+      <section class="block">
+        <label class="field">
+          <span class="sr-label-tight">Personality</span>
+          <span class="help">How it comes across: one or two lines is plenty.</span>
+          <textarea class="nm-text-input" name="persona" rows="2" maxlength="2000" bind:value={d.persona} placeholder="e.g. Dry, quick and a bit cheeky."></textarea>
+        </label>
+        {@render examples('persona')}
+      </section>
+      <section class="block">
+        <label class="field">
+          <span class="sr-label-tight">What the group is for</span>
+          <span class="help">Who is in it, what they use it for, and how jkai can help. This shapes most of what it does.</span>
+          <textarea class="nm-text-input" name="instructions" rows="4" maxlength="4000" bind:value={d.instructions} placeholder="e.g. My running club. Help plan routes and times and keep track of who is coming."></textarea>
+        </label>
+        {@render examples('instructions')}
+      </section>
+      <section class="block">
+        <label class="field">
+          <span class="sr-label-tight">Roast rules</span>
+          <span class="help">Who can be teased, and what is off limits.{d.humour >= 2 && !d.roast.trim() ? ' Worth setting with humour this high.' : ''}</span>
+          <textarea class="nm-text-input" name="roast" rows="2" maxlength="1000" bind:value={d.roast} placeholder="e.g. Everyone is fair game except about family."></textarea>
+        </label>
+        {@render examples('roast')}
+      </section>
+      <details class="more">
+        <summary>Fine-tuning: moods, follow-ups, thinking time, language</summary>
+        <div class="fine">
         <div class="row">
           <Segmented name="followOn" label="After it replies, keeps talking with" options={FOLLOW_ON} bind:value={d.followOn} />
           {#if d.followOn !== 'off'}
@@ -475,8 +412,28 @@
             <input type="hidden" name="followOnMinutes" value={d.followOnMinutes} />
           {/if}
         </div>
-      </section>
+        <div class="row">
+          {#if d.engagement === 'chime_in'}
+            <label class="field narrow">
+              <span class="sr-label-tight">Joins in at most every (min)</span>
+              <input class="nm-text-input" type="number" name="chimeCooldownMinutes" min="0" max="240" bind:value={d.chimeCooldownMinutes} />
+            </label>
+          {:else}
+            <input type="hidden" name="chimeCooldownMinutes" value={d.chimeCooldownMinutes} />
+          {/if}
+        <label class="field narrow">
+          <span class="sr-label-tight">Language</span>
+          <input class="nm-text-input" name="language" maxlength="60" bind:value={d.language} placeholder="Whatever they write in" />
+        </label>
+        </div>
+        <Segmented name="thinking" label="Thinks before replying" options={THINKING} bind:value={d.tuning.thinking} />
+          <NeedVoices bind:tuning={d.tuning} groupHumour={d.humour} />
+        </div>
+      </details>
+    </div>
 
+    <!-- ------------------------------------------------------ abilities -->
+    <div class="panel" role="tabpanel" hidden={tab !== 'abilities'}>
       <section class="block">
         <h3 class="sr-label-tight">What it can do when asked</h3>
         <div class="feats sr-grid" data-kind="tiles" style="--layout-tile-min: 16rem">
@@ -488,7 +445,6 @@
           {/each}
         </div>
       </section>
-
       <section class="block" class:muted-block={d.readOnly || d.engagement === 'listen'}>
         <h3 class="sr-label-tight">Speaking first</h3>
         {#if d.readOnly}
@@ -546,17 +502,7 @@
           <p class="help grow">Nothing unprompted between {hour(d.quietStart)} and {hour(d.quietEnd)}, UK time.</p>
         </div>
       </section>
-
       <section class="block">
-        <h3 class="sr-label-tight">Memory and privacy</h3>
-        <label class="feat" class:on={d.memory}>
-          <input type="checkbox" name="memory" bind:checked={d.memory} />
-          <span><strong>Remember this group</strong><span>Notes on people and running jokes, plans, and a diary after each lull. Kept with this group and used nowhere else.</span></span>
-        </label>
-        <label class="feat warnable" class:on={d.readOnly}>
-          <input type="checkbox" name="readOnly" bind:checked={d.readOnly} />
-          <span><strong>Read-only</strong><span>Keeps no notes, plans or diary and sends nothing unprompted. It still follows the recent chat so it can reply.</span></span>
-        </label>
         <label class="field">
           <span class="sr-label-tight">Never mention in this group</span>
           <textarea class="nm-text-input" name="neverShare" rows="2" maxlength="2000" bind:value={d.neverShare} placeholder="One topic per line"></textarea>
@@ -565,25 +511,32 @@
       </section>
     </div>
 
-    <!-- --------------------------------------------- memory weighting -->
+    <!-- --------------------------------------------------------- memory -->
     <div class="panel" role="tabpanel" hidden={tab !== 'memory'}>
+      <section class="block">
+        <h3 class="sr-label-tight">What it keeps</h3>
+        <label class="feat" class:on={d.memory}>
+          <input type="checkbox" name="memory" bind:checked={d.memory} />
+          <span><strong>Remember this group</strong><span>Notes on people and running jokes, plans, and a diary after each lull. Kept with this group and used nowhere else.</span></span>
+        </label>
+        <label class="feat warnable" class:on={d.readOnly}>
+          <input type="checkbox" name="readOnly" bind:checked={d.readOnly} />
+          <span><strong>Read-only</strong><span>Keeps no notes, plans or diary and sends nothing unprompted. It still follows the recent chat so it can reply.</span></span>
+        </label>
+      </section>
       <MemoryTuning
         bind:tuning={d.tuning}
         recall={live.recall}
         suggestions={finishSuggestions}
         off={memoryOff}
-        offReason={d.readOnly ? 'Read-only is on, so no memory is read or kept.' : 'Memory is off for this group (Behaviour).'}
+        offReason={d.readOnly ? 'Read-only is on, so no memory is read or kept.' : 'Memory is off for this group (switch it on above).'}
       />
     </div>
 
-    <!-- -------------------------------------------------------- prompts -->
-    <div class="panel" role="tabpanel" hidden={tab !== 'prompts'}>
-      <GroupPrompts bind:tuning={d.tuning} bind:basePrompt={d.basePrompt} {defaultPrompt} preview={live.preview} />
-    </div>
-
-    <!-- --------------------------------------------------------- safety -->
-    <div class="panel" role="tabpanel" hidden={tab !== 'safety'}>
+    <!-- ------------------------------------------------------- advanced -->
+    <div class="panel" role="tabpanel" hidden={tab !== 'advanced'}>
       <GroupSafety {group} bind:tuning={d.tuning} preview={live.preview} {needs} {guardReasons} />
+      <GroupPrompts bind:tuning={d.tuning} bind:basePrompt={d.basePrompt} {defaultPrompt} preview={live.preview} />
     </div>
 
     <div class="savebar" class:dirty={isDirty}>
@@ -603,7 +556,7 @@
     <GroupMemory {group} {noteKinds} {agreementStatuses} />
   {/if}
 
-  {#if tab === 'overview'}
+  {#if tab === 'advanced'}
     <form
       class="danger"
       method="POST"
@@ -648,37 +601,24 @@
   .dot { display: inline-block; width: 6px; height: 6px; border-radius: 100px; background: var(--accent); margin-left: 0.35rem; vertical-align: middle; }
   .dot.bad { background: var(--error); }
 
-  .glance { display: grid; gap: 0.6rem; }
-  .tile { text-align: left; background: none; border: 1px solid var(--line-strong); padding: 0.65rem 0.8rem; display: flex; flex-direction: column; gap: 0.2rem; cursor: pointer; color: var(--text-primary); font: inherit; min-width: 0; }
-  .tile:hover { border-color: var(--accent); }
-  .tile.bad { border-color: var(--error); }
-  .tile b { font-family: var(--font-display); font-weight: 800; font-size: 1.35rem; line-height: 1.1; overflow-wrap: anywhere; }
-  .tile.bad b { color: var(--error); }
-  .tile small { font-family: var(--font-mono); font-size: var(--fs-label-xs); font-weight: 400; color: var(--text-muted); }
-  .tile > span:last-child { font-size: var(--fs-body-sm); color: var(--text-secondary); }
-
   .panel { display: flex; flex-direction: column; gap: 1.1rem; }
   .panel[hidden] { display: none; }
   .block { display: flex; flex-direction: column; gap: 0.55rem; padding-bottom: 1.1rem; border-bottom: 1px solid var(--line-hair); }
   .block:last-child { border-bottom: 0; }
   .block h3 { margin: 0; }
-  .block-hd { display: flex; justify-content: space-between; align-items: baseline; }
   .muted-block :is(.feat, .budget, .row) { opacity: 0.55; }
+
+  .todo { list-style: none; margin: 0; padding: 0; }
+  .todo .row-link { color: var(--accent-ink); text-decoration: underline; text-underline-offset: 3px; }
+  .todo li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.2rem 1rem; padding: 0.45rem 0; border-bottom: 1px solid var(--line-hair); font-size: var(--fs-body-sm); }
+  .more { border: 1px solid var(--line-hair); padding: 0.6rem 0.8rem; }
+  .more > summary { cursor: pointer; font-size: var(--fs-body-sm); font-weight: 600; }
+  .more[open] > summary { margin-bottom: 0.7rem; }
+  .more .block { padding-bottom: 0; }
+  .fine { display: flex; flex-direction: column; gap: 1.1rem; }
 
   .summary { margin: 0; padding-left: 1.1rem; font-size: var(--fs-body); line-height: 1.55; display: flex; flex-direction: column; gap: 0.2rem; }
 
-  .progress { height: 4px; background: var(--line-hair); }
-  .progress span { display: block; height: 100%; background: var(--success); }
-  .steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-  .steps li { display: grid; grid-template-columns: 1.4rem 1fr auto; gap: 0.6rem; align-items: start; padding: 0.5rem 0; border-bottom: 1px solid var(--line-hair); }
-  .steps li:last-child { border-bottom: 0; }
-  .tick { width: 1.1rem; height: 1.1rem; border: 1px solid var(--line-strong); border-radius: 100px; display: grid; place-items: center; margin-top: 0.1rem; }
-  .steps li.done .tick { background: var(--success); border-color: var(--success); }
-  .tick svg { width: 0.75rem; height: 0.75rem; fill: none; stroke: var(--bg); stroke-width: 2; }
-  .step-body strong { font-size: var(--fs-body-sm); }
-  .steps li.done .step-body strong { color: var(--text-secondary); font-weight: 500; }
-  .step-body p { margin: 0.15rem 0 0; font-size: var(--fs-body-sm); color: var(--text-secondary); }
-  .opt { margin-left: 0.45rem; font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-ghost); }
 
   .presets { display: grid; gap: 0.6rem; }
   .preset { text-align: left; background: none; border: 1px solid var(--line-strong); padding: 0.7rem 0.8rem; display: flex; flex-direction: column; gap: 0.25rem; cursor: pointer; color: var(--text-primary); font: inherit; }
@@ -728,9 +668,6 @@
   .budget input[type='range'] { width: 100%; max-width: 26rem; accent-color: var(--accent); }
   .budget b { color: var(--accent); font-family: var(--font-mono); }
 
-  details.base summary { cursor: pointer; }
-  .rules-text { white-space: pre-wrap; font-size: var(--fs-body-sm); color: var(--text-secondary); margin: 0; }
-  .mono { font-family: var(--font-mono); }
 
   .savebar {
     display: flex;

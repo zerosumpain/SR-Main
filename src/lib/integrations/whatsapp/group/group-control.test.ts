@@ -250,7 +250,7 @@ describe('compose: the preview is the real prompt', () => {
 		const rows = [row('Sam', 'Quiz on Thursday?', 0)];
 		const c = composeTurn({ group, rows, sources: { notes: [note('f1', 'fact', 'Quiz is at the Crown')], agreements: [], episodes: [] }, now: NOW });
 		const { system, user } = previewReply(c, rows, 'Sam');
-		expect(system).toContain('What the group is talking about now (the last 4 hours): quiz, thursday');
+		expect(system).toContain('Stay with what people are talking about now');
 		expect(system).toContain('Background from earlier. The current conversation comes first');
 		expect(system).toContain('Quiz is at the Crown');
 		expect(user).toContain('[');
@@ -317,5 +317,14 @@ describe('thinking and craft', () => {
 		expect(cleanTuning({}).thinking).toBe('medium');
 		expect(cleanTuning({ thinking: 'off' }).thinking).toBe('off');
 		expect(cleanTuning({ thinking: 'max' }).thinking).toBe('medium');
+	});
+});
+
+describe('defaults the panel stored', () => {
+	it('follows a new default where the old one was only ever a default', () => {
+		const t = cleanTuning({ needs: { banter: { on: true, humour: null, note: 'Match their energy and be properly funny: the unexpected angle, not the first joke that comes to mind.' }, plans: { on: true, humour: 1, note: 'My own words.' } } });
+		expect(t.needs.banter.note).toMatch(/^Join in with their joke/);
+		expect(t.needs.plans.note).toBe('My own words.');
+		expect(t.needs.chat).toMatchObject({ on: true, humour: 1 });
 	});
 });

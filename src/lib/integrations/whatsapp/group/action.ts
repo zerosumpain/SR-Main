@@ -77,16 +77,35 @@ export function parseAction(raw: string, s: Pick<GroupEngineSettings, 'featuresO
 
 export type GroupCommand = 'mute' | 'unmute' | 'stop-unprompted' | 'start-unprompted';
 
+const COUNT: Record<string, number> = { a: 1, an: 1, one: 1, two: 2, three: 3, five: 5, ten: 10, fifteen: 15, twenty: 20, thirty: 30, 'a few': 5, 'a couple of': 2, 'half an': 0.5 };
+const QUIET_FOR = new RegExp(
+	`^(?:please )?(?:be |go |stay |keep )?(?:quiet|shush|shut up|pipe down|hush|zip it)(?: (?:and )?(?:don'?t|do not|stop) (?:reply|replying|talk|talking|speak|say anything))?(?: for)? (\\d{1,3}|${Object.keys(COUNT).sort((a, b) => b.length - a.length).join('|')}) (min|minute|hour|hr)s?(?: please)?$`,
+);
+
+/** How long "jkai be quiet for ten minutes" asks for; null when it names no time ("a day" is the default). */
+export function muteSpell(text: string): { minutes: number; label: string } | null {
+	const t = (text ?? '').toLowerCase().replace(/’/g, "'").replace(/[^\p{L}\p{N}\s']/gu, ' ').replace(/\s+/g, ' ').trim();
+	const m = QUIET_FOR.exec(t.replace(/^\S+ /, ''));
+	if (!m) return null;
+	const n = COUNT[m[1]] ?? Number(m[1]);
+	const hours = m[2].startsWith('h');
+	// "A minute" is never one minute.
+	const minutes = Math.min(24 * 60, Math.max(5, hours ? n * 60 : n));
+	const label = minutes % 60 === 0 ? (minutes === 60 ? 'an hour' : `${minutes / 60} hours`) : `${minutes} minutes`;
+	return { minutes, label };
+}
+
 /**
  * The group's own controls, said in the chat: "jkai quiet" (a day's silence
  * unless addressed), "jkai you can talk", "jkai stop nudging", "jkai nudge
  * again". Only when the message starts by naming jkai — never a guess.
  */
 export function parseCommand(text: string, names: readonly string[] = ['jkai']): GroupCommand | null {
-	const t = (text ?? '').toLowerCase().replace(/[^\p{L}\p{N}\s']/gu, ' ').replace(/\s+/g, ' ').trim();
+	const t = (text ?? '').toLowerCase().replace(/’/g, "'").replace(/[^\p{L}\p{N}\s']/gu, ' ').replace(/\s+/g, ' ').trim();
 	const name = names.map((n) => n.toLowerCase()).find((n) => t === n || t.startsWith(`${n} `));
 	if (!name) return null;
 	const rest = t.slice(name.length).trim();
+	if (QUIET_FOR.test(rest)) return 'mute';
 	if (/^(be |go |stay )?(quiet|shush|shut up|pipe down|hush|zip it)( for (a|the) day| today)?$/.test(rest)) return 'mute';
 	if (/^(you can talk( again)?|unmute|you can speak( again)?|come back)$/.test(rest)) return 'unmute';
 	if (/^(stop|no more) (nudging|nudges|reminders|reminding us|prompting)( us)?$/.test(rest)) return 'stop-unprompted';

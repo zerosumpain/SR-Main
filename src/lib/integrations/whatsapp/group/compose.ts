@@ -14,6 +14,7 @@ import { neverShareLines, type GuardContext } from './guard';
 import { tpl } from './templates';
 import { hasFeature } from './settings';
 import { gameOn } from './fun';
+import { habitLines } from './habits';
 
 export function groupLabel(group: Pick<GroupPolicy, 'name'>): string {
 	const name = (group.name ?? '').replace(/\s+/g, ' ').trim().slice(0, 80);
@@ -71,6 +72,7 @@ export function composeTurn(input: {
 		finished: cleanTermList(tuning.finishedTopics),
 		unprompted: purpose === 'unprompted',
 		game,
+		habits: habitLines(input.rows, { emoji: settings.emoji, game }),
 	};
 	// What the group already has: its recent chat and the memory this reply is given.
 	const m = recall?.memory;

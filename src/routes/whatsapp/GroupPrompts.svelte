@@ -51,7 +51,7 @@
     </div>
     <p class="help">
       Every piece of text jkai is given in this group, in the order it is used. Rewrite any of it for this group only; empty or unchanged means the
-      default. Wording changes how it talks, never what it can reach: that is fixed in code and checked on the Safety tab.
+      default. Wording changes how it talks, never what it can reach: that is fixed in code and checked above.
     </p>
     {#if edited}<button type="button" class="row-link danger" onclick={resetAll}>Put everything back to the defaults</button>{/if}
   </section>
