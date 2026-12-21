@@ -2,16 +2,16 @@
  * "Chime in when useful" for a WhatsApp group: one cheap, fast call that says
  * whether jkai, unaddressed, has something clearly worth adding.
  *
- * Runs on the chat context router's workload — a fast non-reasoning model,
- * the same shape of yes/no-ish call — and is biased hard towards NO: a group
- * assistant that speaks too often is worse than one that waits to be asked.
+ * For a group it runs on the group engine's own model route and leans YES:
+ * a message that could be meant for jkai, or is about it, gets a reply without
+ * its name; only people plainly talking to each other are left alone.
  * Any failure is a NO. The bridge also enforces a cooldown after a chime-in.
- * Costs are tagged 'context-router' — the workload whose model it runs on.
  */
 import { getLLMClient } from '$lib/llm/client';
 import { withActivity } from '$lib/context/activity';
 import { resolveContextRouterModel, resolveWhatsAppGroupModel } from '$lib/server/models/workload-settings';
 import { thinkingRequestParams } from '$lib/models/thinking';
+import { groupCompletion } from './group/llm.server';
 
 const TIMEOUT_MS = 8_000;
 
@@ -24,17 +24,17 @@ const FOLLOW_ON_SYSTEM = [
 ].join('\n');
 
 const SYSTEM = [
-	'You decide whether jkai, an AI assistant sitting in a WhatsApp group, should reply to the latest message WITHOUT being asked.',
-	'Answer YES when the latest message is plainly spoken to jkai even without its name (a greeting to it, "you there?", "you good?").',
-	'Answer YES when the latest message asks a factual question nobody has answered, or asks for help jkai could clearly give (looking something up, a quick calculation, a fact check), and a reply would be welcome.',
-	'Answer NO for chat, jokes, plans between people, personal or emotional conversation, anything already answered, and whenever in doubt.',
+	'You decide whether jkai, an AI assistant who is a member of a WhatsApp group, should reply to the latest message even though nobody used its name.',
+	'Answer YES when the latest message is, or could reasonably be, meant for jkai or about jkai: speaking to it without its name ("you there?", "go on then", a dare or a challenge), talking about it ("he\'s gone quiet", "the bot is broken", "I\'ve killed him"), reacting to something it said or to its silence, or carrying on a thread it was part of.',
+	'Answer YES when the latest message asks the group a question, asks for a fact, an opinion or help, or is an opening anyone in the group could pick up.',
+	'Answer NO only when the message is plainly one person talking to another person (named, or clearly answering them) about something jkai has no part in, or is a bare acknowledgement that needs no answer ("ok", "lol", "night").',
 	'Reply with exactly YES or NO.',
 ].join('\n');
 
 export async function shouldChimeIn(
 	recent: ReadonlyArray<{ role: string; content: string }>,
 	/**
-	 * `groupModel`: run on the group engine's own route (OpenRouter only,
+	 * `groupModel`: run on the group engine's own route (./group/llm.server,
 	 * booked to 'whatsapp-group'), so a group's words never reach a Codex agent
 	 * even if the context router is pinned to one.
 	 */
@@ -45,6 +45,18 @@ export async function shouldChimeIn(
 		.map((m) => (m.role === 'assistant' ? `[jkai]: ${m.content}` : m.content))
 		.join('\n')
 		.slice(-4000);
+	const system = opts.followOn ? FOLLOW_ON_SYSTEM : SYSTEM;
+	const user = `Recent messages, oldest first. The last one is the latest.\n\n${transcript}`;
+	if (opts.groupModel) {
+		// The group engine's own route (Haiku through Anthropic when keyed, else OpenRouter): never a Codex agent.
+		try {
+			const content = await groupCompletion(system, user, { maxTokens: 8, temperature: 0, timeoutMs: TIMEOUT_MS, thinking: 'off' });
+			return opts.followOn ? !/^\s*yes\b/i.test(content) : /^\s*yes\b/i.test(content);
+		} catch (err) {
+			console.warn('[whatsapp] chime-in check failed, staying quiet:', err instanceof Error ? err.message : err);
+			return false;
+		}
+	}
 	try {
 		const ctx = opts.groupModel ? await resolveWhatsAppGroupModel() : await resolveContextRouterModel();
 		if (opts.groupModel && ctx.provider !== 'openrouter') return false;
