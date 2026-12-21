@@ -37,6 +37,12 @@
 </SrScope>
 
 <style>
+  /* "whatsapp" is too long for the site bar on a phone: let it give way rather
+     than push the bar off the screen. Here, not in SiteHeader, because other
+     apps hold a copy of that file. */
+  @media (max-width: 640px) {
+    :global(header.site-nav-bar .hdr-title) { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  }
   main {
     min-width: 0;
   }

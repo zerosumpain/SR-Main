@@ -389,12 +389,6 @@
     .hdr-title {
       padding: 0 12px;
       max-width: 38vw;
-      /* A long name gives way rather than pushing the bar off the screen. */
-      flex: 0 1 auto;
-      min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
     }
     .hdr-right {
       padding: 0 12px;
