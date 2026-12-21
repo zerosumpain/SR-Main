@@ -29,6 +29,7 @@ import { NOTE_KINDS, AGREEMENT_STATUSES, londonLocalToDate } from '$lib/integrat
 import * as groupStore from '$lib/integrations/whatsapp/group/store.server';
 import { cleanTuning, NEEDS } from '$lib/integrations/whatsapp/group/tuning';
 import { composeTurn, previewReply } from '$lib/integrations/whatsapp/group/compose';
+import { rehearse } from '$lib/integrations/whatsapp/group/rehearse.server';
 import { GUARD_REASONS } from '$lib/integrations/whatsapp/group/guard';
 import { groupAssurance, groupModelRoute } from '$lib/integrations/whatsapp/group-assurance.server';
 import type { WhatsAppGroup } from '$lib/db/schema';
@@ -308,50 +309,43 @@ export const actions: Actions = {
 	},
 	saveGroup: async (event) => {
 		await ownerOr403(event);
+		const f = groupFrom(await event.request.formData());
+		if ('error' in f) return fail(400, { error: f.error });
+		await saveGroup(f.group);
+		return { saved: f.group.jid };
+	},
+	/** What jkai would say to a message on the settings in the form. Sends and stores nothing. */
+	tryReply: async (event) => {
+		await ownerOr403(event);
 		const data = await event.request.formData();
-		const jid = text(data, 'jid');
-		const engagement = text(data, 'engagement');
-		const ceiling = text(data, 'ceiling');
-		if (!jid.endsWith('@g.us')) return fail(400, { error: 'Unknown group' });
-		if (!isEngagement(engagement)) return fail(400, { error: `Unknown engagement: ${engagement}` });
-		if (!isLevel(ceiling)) return fail(400, { error: `Unknown ceiling: ${ceiling}` });
-		const ceilingChanged = text(data, 'prevCeiling') !== ceiling;
-		const replyLength = text(data, 'replyLength');
-		const followOn = text(data, 'followOn');
-		await saveGroup({
-			jid,
-			enabled: data.get('enabled') === 'on',
-			engagement,
-			ceiling,
-			capabilities: ceilingChanged ? {} : overridesFrom(data, ceiling),
-			triggers: text(data, 'triggers').split(','),
-			neverShare: text(data, 'neverShare'),
-			persona: text(data, 'persona'),
-			memory: data.get('memory') === 'on',
-			instructions: text(data, 'instructions'),
-			replyLength: isReplyLength(replyLength) ? replyLength : 'normal',
-			readOnly: data.get('readOnly') === 'on',
-			followOn: isFollowOn(followOn) ? followOn : 'anyone',
-			followOnMinutes: Number(text(data, 'followOnMinutes')),
-			chimeCooldownMinutes: Number(text(data, 'chimeCooldownMinutes')),
-			engine: cleanEngineSettings({
-				basePrompt: text(data, 'basePrompt'),
-				humour: Number(text(data, 'humour')),
-				spice: text(data, 'spice') as 'cheeky',
-				roast: text(data, 'roast'),
-				emoji: text(data, 'emoji') as 'some',
-				language: text(data, 'language'),
-				featuresOff: ENGINE_FEATURES.filter((f) => data.get(`feat_${f.id}`) !== 'on').map((f) => f.id),
-				unpromptedPerWeek: Number(text(data, 'unpromptedPerWeek')),
-				nudges: data.get('nudges') === 'on',
-				quietStart: Number(text(data, 'quietStart')),
-				quietEnd: Number(text(data, 'quietEnd')),
-				unpromptedPaused: data.get('unpromptedPaused') === 'on',
-			}),
-			// Absent only from an old form: then the stored tuning is left as it is.
-			tuning: tuningFrom(data),
-		});
-		return { saved: jid };
+		const f = groupFrom(data);
+		if ('error' in f) return fail(400, { error: f.error });
+		const said = text(data, 'tryText').trim().slice(0, 1000);
+		if (!said) return fail(400, { error: 'Write a message first.' });
+		const { groups } = await listContactsAndGroups();
+		const stored = groups.find((g) => g.jid === f.group.jid);
+		if (!stored) return fail(400, { error: 'Unknown group' });
+		const chat = groupThreadPrincipal(stored.jid);
+		const tuning = f.group.tuning ?? cleanTuning(stored.tuning);
+		const [rows, notes, agreements, episodes] = await Promise.all([
+			groupStore.recentMessages(chat, tuning.historyRows),
+			groupStore.listNotes(chat).catch(() => []),
+			groupStore.listAgreements(chat).catch(() => []),
+			groupStore.listEpisodes(chat, 60).catch(() => []),
+		]);
+		try {
+			const rehearsal = await rehearse({
+				group: { ...f.group, name: stored.name, tuning },
+				rows,
+				sources: { notes, agreements: agreements.filter((a) => a.status === 'open' || a.status === 'settled'), episodes },
+				speaker: 'John',
+				text: said,
+			});
+			return { rehearsal };
+		} catch (err) {
+			console.warn('[wa-group] try-out failed:', err instanceof Error ? err.message : err);
+			return fail(502, { error: 'The model didn’t answer. Try again in a moment.' });
+		}
 	},
 	deleteGroup: async (event) => {
 		await ownerOr403(event);
@@ -448,6 +442,55 @@ export const actions: Actions = {
 		return { saved: jid };
 	},
 };
+
+/** A group's settings as the form holds them: what Save stores and what a try-out runs on. */
+function groupFrom(data: FormData) {
+	const jid = text(data, 'jid');
+	const engagement = text(data, 'engagement');
+	const ceiling = text(data, 'ceiling');
+	if (!jid.endsWith('@g.us')) return { error: 'Unknown group' };
+	if (!isEngagement(engagement)) return { error: `Unknown engagement: ${engagement}` };
+	if (!isLevel(ceiling)) return { error: `Unknown ceiling: ${ceiling}` };
+	const ceilingChanged = text(data, 'prevCeiling') !== ceiling;
+	const replyLength = text(data, 'replyLength');
+	const followOn = text(data, 'followOn');
+	return {
+		ok: true as const,
+		group: {
+			jid,
+			enabled: data.get('enabled') === 'on',
+			engagement,
+			ceiling,
+			capabilities: ceilingChanged ? {} : overridesFrom(data, ceiling),
+			triggers: text(data, 'triggers').split(','),
+			neverShare: text(data, 'neverShare'),
+			persona: text(data, 'persona'),
+			memory: data.get('memory') === 'on',
+			instructions: text(data, 'instructions'),
+			replyLength: isReplyLength(replyLength) ? replyLength : 'normal',
+			readOnly: data.get('readOnly') === 'on',
+			followOn: isFollowOn(followOn) ? followOn : 'anyone',
+			followOnMinutes: Number(text(data, 'followOnMinutes')),
+			chimeCooldownMinutes: Number(text(data, 'chimeCooldownMinutes')),
+			engine: cleanEngineSettings({
+				basePrompt: text(data, 'basePrompt'),
+				humour: Number(text(data, 'humour')),
+				spice: text(data, 'spice') as 'cheeky',
+				roast: text(data, 'roast'),
+				emoji: text(data, 'emoji') as 'some',
+				language: text(data, 'language'),
+				featuresOff: ENGINE_FEATURES.filter((f) => data.get(`feat_${f.id}`) !== 'on').map((f) => f.id),
+				unpromptedPerWeek: Number(text(data, 'unpromptedPerWeek')),
+				nudges: data.get('nudges') === 'on',
+				quietStart: Number(text(data, 'quietStart')),
+				quietEnd: Number(text(data, 'quietEnd')),
+				unpromptedPaused: data.get('unpromptedPaused') === 'on',
+			}),
+			// Absent only from an old form: then the stored tuning is left as it is.
+			tuning: tuningFrom(data),
+		},
+	};
+}
 
 /** The submitted tuning, or undefined (stored tuning kept) when absent or unreadable — never a silent reset. */
 function tuningFrom(data: FormData) {

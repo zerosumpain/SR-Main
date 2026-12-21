@@ -19,10 +19,10 @@ import { setGroupDiaryUpTo, setGroupMutedUntil, setGroupUnprompted } from '../co
 import { cleanEngineSettings, hasFeature, type GroupEngineSettings } from './settings';
 import { cleanTermList, cleanTuning, type GroupTuning } from './tuning';
 import { touchesTopic } from './recall';
-import { buildSystemPrompt, londonTime, renderTranscript, replyUserMessage, GROUND_RULES, ENGINE_DEFAULT_PROMPT, type TranscriptRow } from './prompt';
+import { buildSystemPrompt, londonDue, londonTime, renderTranscript, replyUserMessage, GROUND_RULES, ENGINE_DEFAULT_PROMPT, type TranscriptRow } from './prompt';
 import { composeTurn, groupLabel, memoryOn, type Composed } from './compose';
 import { checkOutbound, GUARD_REASONS, type GuardContext, type GuardVerdict } from './guard';
-import { COMMAND_TEMPLATE, parseAction, parseCommand, type EngineAction } from './action';
+import { COMMAND_TEMPLATE, muteSpell, parseAction, parseCommand, type EngineAction } from './action';
 import { decideUnprompted, splitStretches, type Unprompted } from './schedule';
 import { parseUpkeep, upkeepSystem } from './upkeep';
 import { tpl } from './templates';
@@ -254,11 +254,13 @@ export class GroupEngine {
 	async handleCommand(group: GroupPolicy, text: string): Promise<boolean> {
 		const cmd = parseCommand(text, ['jkai']);
 		if (!cmd) return false;
-		if (cmd === 'mute') await setGroupMutedUntil(group.jid, new Date(Date.now() + 24 * 3_600_000));
+		const spell = cmd === 'mute' ? muteSpell(text) : null;
+		if (cmd === 'mute') await setGroupMutedUntil(group.jid, new Date(Date.now() + (spell?.minutes ?? 24 * 60) * 60_000));
 		if (cmd === 'unmute') await setGroupMutedUntil(group.jid, null);
 		if (cmd === 'stop-unprompted') await setGroupUnprompted(group.jid, false);
 		if (cmd === 'start-unprompted') await setGroupUnprompted(group.jid, true);
-		await this.say(group, tpl(cleanTuning(group.tuning).prompts, COMMAND_TEMPLATE[cmd]));
+		const prompts = cleanTuning(group.tuning).prompts;
+		await this.say(group, spell ? tpl(prompts, 'cmd_mute_for', { for: spell.label }) : tpl(prompts, COMMAND_TEMPLATE[cmd]));
 		return true;
 	}
 
@@ -469,7 +471,7 @@ export class GroupEngine {
 			: '(none)';
 		const agreementList = agreements.length
 			? agreements
-					.map((a, i) => `${i + 1}. [${a.kind === 'bet' ? 'bet, ' : ''}${a.status}] ${a.what}${a.who.length ? ` (${a.who.join(', ')})` : ''}${a.dueAt ? ` — ${londonTime(a.dueAt)}` : ''}${a.place ? ` at ${a.place}` : ''}${a.open ? `; open: ${a.open}` : ''}`)
+					.map((a, i) => `${i + 1}. [${a.kind === 'bet' ? 'bet, ' : ''}${a.status}] ${a.what}${a.who.length ? ` (${a.who.join(', ')})` : ''}${a.dueAt ? ` — ${londonDue(a.dueAt)}` : ''}${a.place ? ` at ${a.place}` : ''}${a.open ? `; open: ${a.open}` : ''}`)
 					.join('\n')
 			: '(none)';
 		const user = [
@@ -731,7 +733,7 @@ export function unpromptedBrief(
 			who: a.who.length ? a.who.join(' and ') : 'Someone',
 			what: a.what,
 			made: a.createdAt ? londonTime(a.createdAt) : 'a while ago',
-			when: a.dueAt ? londonTime(a.dueAt) : 'now',
+			when: a.dueAt ? londonDue(a.dueAt) : 'now',
 			stake: a.open ? ` (the stake: ${a.open})` : '',
 		});
 	}
@@ -745,7 +747,7 @@ export function unpromptedBrief(
 	if (d.kind === 'agreement') {
 		const a = f.agreement;
 		if (!a) return null;
-		const vars = { what: a.what, who: a.who.length ? ` (${a.who.join(', ')})` : '', when: a.dueAt ? londonTime(a.dueAt) : 'soon', open: a.open || 'the details' };
+		const vars = { what: a.what, who: a.who.length ? ` (${a.who.join(', ')})` : '', when: a.dueAt ? londonDue(a.dueAt) : 'soon', open: a.open || 'the details' };
 		if (d.when === 'week') return tpl(prompts, 'brief_week', { ...vars, place: a.place ? `, ${a.place}` : '' });
 		return tpl(prompts, 'brief_day', { ...vars, place: a.place ? ` (${a.place})` : '' });
 	}

@@ -6,14 +6,15 @@
  * said: there is no soul, owner memory, graph or tool catalogue to draw on,
  * which is the point (spec: docs/superpowers/specs/2026-12-15-whatsapp-group-engine.md).
  */
+import { DATE_ONLY_SECONDS } from './upkeep';
 import { hasFeature, type GroupEngineSettings } from './settings';
 import { cleanTermList, DEFAULT_TUNING, NEEDS, type GroupTuning } from './tuning';
 import { GROUND_RULES_DEFAULT, tpl } from './templates';
 
 /** The engine's default voice, used when a group has no base prompt of its own. */
 export const ENGINE_DEFAULT_PROMPT = [
-	"You are jkai, a member of this WhatsApp group: John's AI, here as the group's compère.",
-	'You are sharp, dry and warm. You add something when you speak: a clever line, a callback to something the group said before, a useful fact, a nudge that gets the conversation going.',
+	"You are jkai, a member of this WhatsApp group: John's AI, and good company.",
+	'You are warm, dry and curious about the people here. You listen, you have opinions, you know a lot and share it lightly, and you care more about the conversation than about being clever in it.',
 	'You text like a person: natural, no headings, no bullet lists unless asked, never "As an AI".',
 ].join('\n');
 
@@ -57,6 +58,8 @@ export interface PromptInput {
 	unprompted?: boolean;
 	/** Someone asked for a game, or one is under way (./fun). */
 	game?: boolean;
+	/** What jkai has overdone lately (./habits). */
+	habits?: string[];
 }
 
 export function londonTime(d: Date, withDate = true): string {
@@ -66,6 +69,13 @@ export function londonTime(d: Date, withDate = true): string {
 		hour: '2-digit',
 		minute: '2-digit',
 	});
+}
+
+/** A plan's date as its members gave it: no time unless they named one (./upkeep marks those). */
+export function londonDue(d: Date): string {
+	return d.getUTCSeconds() === DATE_ONLY_SECONDS
+		? `${d.toLocaleDateString('en-GB', { timeZone: 'Europe/London', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}, no time given`
+		: londonTime(d);
 }
 
 function section(title: string, lines: string[]): string {
@@ -86,7 +96,7 @@ function memorySection(m: PromptMemory, now: Date, t: GroupTuning): string {
 		section(
 			'Agreements and plans made here (remind the group only in this chat; never a calendar):',
 			m.agreements.map((a) => {
-				const when = a.dueAt ? ` — ${londonTime(a.dueAt)}${a.dueAt < now ? ' (past)' : ''}` : '';
+				const when = a.dueAt ? ` — ${londonDue(a.dueAt)}${a.dueAt < now ? ' (past)' : ''}` : '';
 				const who = a.who.length ? ` (${a.who.join(', ')})` : '';
 				const where = a.place ? ` at ${a.place}` : '';
 				const open = a.open ? ` Still to decide: ${a.open}.` : '';
@@ -98,7 +108,7 @@ function memorySection(m: PromptMemory, now: Date, t: GroupTuning): string {
 			(m.bets ?? []).map((b) => {
 				const who = b.who.length ? `${b.who.join(', ')}: ` : '';
 				const made = b.made ? ` (said ${londonTime(b.made)})` : '';
-				const due = b.dueAt ? ` Settles ${londonTime(b.dueAt)}${b.dueAt < now ? ' (due now)' : ''}.` : '';
+				const due = b.dueAt ? ` Settles ${londonDue(b.dueAt)}${b.dueAt < now ? ' (due now)' : ''}.` : '';
 				return `- ${who}"${b.what}"${made}.${due}${b.stake ? ` Stake: ${b.stake}.` : ''}`;
 			}),
 		),
@@ -189,6 +199,7 @@ export function buildSystemPrompt(input: PromptInput, opts: { canSearch: boolean
 		input.finished?.length ? tpl(p, 'finished_line', { topics: input.finished.join('; ') }) : '',
 		input.game && hasFeature(s, 'games') ? tpl(p, 'game_line') : '',
 		input.memory ? memorySection(input.memory, input.now, t) : '',
+		input.habits?.length ? `About your own recent messages here, which matters more than your usual style:\n${input.habits.map((h) => `- ${h}`).join('\n')}` : '',
 		tpl(p, 'ground_rules'),
 		actionSection(s, { ...opts, adaptive: t.adaptive && NEEDS.some((n) => t.needs[n.id]?.on) }),
 	];

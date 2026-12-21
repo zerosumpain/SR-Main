@@ -70,7 +70,7 @@
       </div>
     {/each}
   </div>
-  <p class="help">Someone struggling always wins over a joke, whatever is set here. Each reply records which need it read; see the Safety tab's log.</p>
+  <p class="help">Someone struggling always wins over a joke, whatever is set here. Each reply records which need it read; see the log on the Advanced tab.</p>
 </section>
 
 <style>

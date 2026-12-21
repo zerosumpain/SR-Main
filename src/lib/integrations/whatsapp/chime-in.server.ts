@@ -18,7 +18,7 @@ const TIMEOUT_MS = 8_000;
 const FOLLOW_ON_SYSTEM = [
 	'jkai, an AI assistant in a WhatsApp group, spoke a moment ago. Someone else has now written.',
 	'Is the latest message clearly people talking among themselves, and NOT meant for jkai?',
-	'Answer NO if it might be for jkai: a question, a reply or reaction to what jkai said, a follow-up, or anything addressed to the group as a whole.',
+	'Answer NO if it might be for jkai: a question, a reply or reaction to what jkai said, a follow-up, more on the subject it was just talking about, or anything addressed to the group as a whole.',
 	'Answer YES only when it is plainly aimed at another person or is chat jkai has no part in.',
 	'Reply with exactly YES or NO.',
 ].join('\n');
@@ -26,7 +26,7 @@ const FOLLOW_ON_SYSTEM = [
 const SYSTEM = [
 	'You decide whether jkai, an AI assistant who is a member of a WhatsApp group, should reply to the latest message even though nobody used its name.',
 	'Answer YES when the latest message is, or could reasonably be, meant for jkai or about jkai: speaking to it without its name ("you there?", "go on then", a dare or a challenge), talking about it ("he\'s gone quiet", "the bot is broken", "I\'ve killed him"), reacting to something it said or to its silence, or carrying on a thread it was part of.',
-	'Answer YES when the latest message asks the group a question, asks for a fact, an opinion or help, or is an opening anyone in the group could pick up.',
+	'Answer YES when the latest message asks the group a question, asks for a fact, an opinion or help, or shares something with the group that a friend would respond to: news, a photo, a plan, a memory, an opinion.',
 	'Answer NO only when the message is plainly one person talking to another person (named, or clearly answering them) about something jkai has no part in, or is a bare acknowledgement that needs no answer ("ok", "lol", "night").',
 	'Reply with exactly YES or NO.',
 ].join('\n');

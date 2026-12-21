@@ -1,6 +1,9 @@
 <script lang="ts">
   import type { PageData, ActionData } from './$types';
+  import { untrack } from 'svelte';
   import { enhance } from '$app/forms';
+  import { replaceState } from '$app/navigation';
+  import { page } from '$app/state';
   import PageWrap from '$lib/components/admin/PageWrap.svelte';
   import PageHeader from '$lib/components/admin/PageHeader.svelte';
   import GroupEditor from './GroupEditor.svelte';
@@ -9,9 +12,10 @@
 
   let { data, form }: { data: PageData; form: ActionData } = $props();
 
-  type Tab = 'groups' | 'people' | 'seen' | 'how';
+  type Tab = 'groups' | 'people' | 'how';
   let tab = $state<Tab>('groups');
-  let picked = $state<string | null>(null);
+  // The group is in the address, so a link or a reload comes back to it.
+  let picked = $state<string | null>(untrack(() => page.url.searchParams.get('group')));
   let dirty = $state(false);
   let addOpen = $state(false);
 
@@ -22,14 +26,13 @@
     [...data.groups].sort((a, b) => Number(b.enabled) - Number(a.enabled) || (b.lastSeenAt ?? '').localeCompare(a.lastSeenAt ?? '')),
   );
   const selected = $derived(groups.find((g) => g.jid === picked) ?? groups[0]);
-  const activeCount = $derived(data.groups.filter((g) => g.enabled).length);
-  const plans = $derived(data.groups.reduce((n, g) => n + g.agreements.filter((a) => a.status === 'open' || a.status === 'settled').length, 0));
 
   function pick(jid: string) {
     if (jid === selected?.jid) return;
     if (dirty && !confirm('You have unsaved changes to this group. Leave them?')) return;
     dirty = false;
     picked = jid;
+    replaceState(`?group=${encodeURIComponent(jid)}`, {});
   }
   function go(t: Tab) {
     if (t !== 'groups' && tab === 'groups' && dirty && !confirm('You have unsaved changes to this group. Leave them?')) return;
@@ -62,13 +65,7 @@
     <PageHeader
       kicker="WhatsApp"
       title="Groups and people"
-      sub="Set how jkai joins in each group chat, and who it answers. Groups run on their own, entirely apart from your jkai."
-      summary={[
-        { label: 'Groups active', value: String(activeCount), sub: `of ${data.groups.length}`, tone: activeCount ? 'lit' : null },
-        { label: 'People', value: String(listed.length), sub: `${listed.filter((c) => c.tier === 'trusted').length} trusted` },
-        { label: 'Seen in groups', value: String(seen.length), sub: seen.length ? 'to sort out' : 'all sorted' },
-        { label: 'Plans on the go', value: String(plans), sub: 'across groups' },
-      ]}
+      sub="See how jkai is getting on in each group, change how it behaves, and choose who it answers."
     />
   {/snippet}
 
@@ -78,8 +75,7 @@
 
   <div class="nm-tabs" role="tablist">
     <button type="button" class="nm-tab" class:active={tab === 'groups'} role="tab" aria-selected={tab === 'groups'} onclick={() => go('groups')}>Groups <span class="nm-tab-count">{data.groups.length}</span></button>
-    <button type="button" class="nm-tab" class:active={tab === 'people'} role="tab" aria-selected={tab === 'people'} onclick={() => go('people')}>People <span class="nm-tab-count">{listed.length}</span></button>
-    <button type="button" class="nm-tab" class:active={tab === 'seen'} role="tab" aria-selected={tab === 'seen'} onclick={() => go('seen')}>Seen in groups <span class="nm-tab-count">{seen.length}</span></button>
+    <button type="button" class="nm-tab" class:active={tab === 'people'} role="tab" aria-selected={tab === 'people'} onclick={() => go('people')}>People {#if seen.length}<span class="nm-tab-count">{seen.length} to sort</span>{:else}<span class="nm-tab-count">{listed.length}</span>{/if}</button>
     <button type="button" class="nm-tab" class:active={tab === 'how'} role="tab" aria-selected={tab === 'how'} onclick={() => go('how')}>How it works</button>
   </div>
 
@@ -139,7 +135,17 @@
   {/if}
 
   {#if tab === 'people'}
+    {#if seen.length}
+      <section class="stack sort">
+        <h2>To sort out</h2>
+        <p class="lead">They wrote in a group jkai is in. Until you choose, it answers them there as guests and ignores their direct messages.</p>
+        {#each seen as c (c.number)}
+          <ContactCard {c} capabilities={data.capabilities} />
+        {/each}
+      </section>
+    {/if}
     <section class="stack">
+      <h2>People it answers</h2>
       <p class="lead">People jkai answers in its direct messages, and what it may do for them. You always get full jkai in your own chat. Nobody else ever gets your email, memory, notes, files, location history or the house.</p>
       <div class="addbox" class:open={addOpen}>
         {#if !addOpen}
@@ -174,18 +180,7 @@
       {#each listed as c (c.number)}
         <ContactCard {c} capabilities={data.capabilities} />
       {:else}
-        <p class="empty-line">Nobody yet. Add someone above, or sort out people seen in your groups.</p>
-      {/each}
-    </section>
-  {/if}
-
-  {#if tab === 'seen'}
-    <section class="stack">
-      <p class="lead">People who wrote in a group jkai is in but who you haven't sorted yet. In groups that are on, jkai answers them as guests; it ignores their direct messages. Make them a guest, trust them, or block them.</p>
-      {#each seen as c (c.number)}
-        <ContactCard {c} capabilities={data.capabilities} />
-      {:else}
-        <p class="empty-line">Everyone is sorted.</p>
+        <p class="empty-line">Nobody yet. Add someone above.</p>
       {/each}
     </section>
   {/if}
@@ -206,7 +201,7 @@
       </div>
       <div class="how-card">
         <h3>Checked before it is sent</h3>
-        <p>Every reply, poll and search query passes a guard first. Contact details nobody in the group wrote, terms you block, your instructions recited back, keys and internal addresses are refused. Each group's Safety tab shows the checks, live, and everything that was stopped.</p>
+        <p>Every reply, poll and search query passes a guard first. Contact details nobody in the group wrote, terms you block, your instructions recited back, keys and internal addresses are refused. Each group's Advanced tab shows the checks, live, and everything that was stopped.</p>
       </div>
       <div class="how-card">
         <h3>The chat leads, memory follows</h3>
@@ -257,6 +252,8 @@
   .empty ol { margin: 0; padding-left: 1.2rem; line-height: 1.7; color: var(--text-secondary); }
 
   .stack { display: flex; flex-direction: column; gap: 0.6rem; }
+  .stack h2 { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 1.2rem; }
+  .sort { margin-bottom: 1.6rem; }
   .lead { margin: 0 0 0.4rem; font-size: var(--fs-body); color: var(--text-secondary); max-width: 52rem; }
   .empty-line { margin: 0; color: var(--text-muted); font-size: var(--fs-body-sm); }
   .addbox.open { border: 1px solid var(--line-strong); padding: 0.8rem 0.9rem; }

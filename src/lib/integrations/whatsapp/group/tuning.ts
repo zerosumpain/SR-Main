@@ -15,10 +15,17 @@ import { cleanPromptOverrides } from './templates';
 /** What a conversation can need from jkai. The model names one per reply. */
 export const NEEDS = [
 	{
+		id: 'chat',
+		label: 'Just talking',
+		when: 'Someone is sharing something: their day, a photo, a memory, a plan they like, an opinion. This is most of a conversation.',
+		note: 'Be interested. Respond to the actual thing they said, with one thing of substance: what you make of it, something you know about it, or now and then the one question a friend would ask. Pick up the detail that matters to them. No bit, no scoring points.',
+		humour: 1,
+	},
+	{
 		id: 'banter',
 		label: 'Banter',
-		when: 'The group is joking around or winding each other up.',
-		note: 'Match their energy and be properly funny: the unexpected angle, not the first joke that comes to mind.',
+		when: 'The group is plainly joking around or winding each other up, not merely being casual.',
+		note: 'Join in with their joke rather than starting your own. One good line, then leave room for them.',
 		humour: null,
 	},
 	{
@@ -50,6 +57,11 @@ export const NEEDS = [
 		humour: 1,
 	},
 ] as const satisfies readonly { id: string; label: string; when: string; note: string; humour: number | null }[];
+
+/** Notes that used to be the default. The panel stores every note, so a stored one is not proof anybody chose it. */
+const SUPERSEDED_NOTES: ReadonlySet<string> = new Set([
+	'Match their energy and be properly funny: the unexpected angle, not the first joke that comes to mind.',
+]);
 
 export type NeedId = (typeof NEEDS)[number]['id'];
 export const NEED_IDS: readonly NeedId[] = NEEDS.map((n) => n.id);
@@ -142,7 +154,7 @@ export function cleanTuning(raw: unknown): GroupTuning {
 		needs[n.id] = {
 			on: typeof v.on === 'boolean' ? v.on : def.on,
 			humour: 'humour' in v ? humourOrNull(v.humour, def.humour) : def.humour,
-			note: typeof v.note === 'string' ? v.note.replace(/\s+/g, ' ').trim().slice(0, 400) : def.note,
+			note: typeof v.note === 'string' && !SUPERSEDED_NOTES.has(v.note.trim()) ? v.note.replace(/\s+/g, ' ').trim().slice(0, 400) : def.note,
 		};
 	}
 	const rows = Number(r.historyRows);
