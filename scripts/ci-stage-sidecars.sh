@@ -45,7 +45,7 @@ for entry in "${SIDECARS[@]}"; do
 
   if [ ! -d "$PKG" ]; then warn "$NAME: $PKG missing — manifest and tree disagree"; FAILED=$((FAILED+1)); continue; fi
 
-  # Built by the prebuild job on porkserv (`npm run $SCRIPT`) and delivered in
+  # Built by the prebuild job (`npm run $SCRIPT`) and delivered in
   # the release artifact. Nothing is built here: this job has no node_modules.
   BUNDLE="$PKG/dist/start.js"
   if [ ! -f "$BUNDLE" ]; then

@@ -4,12 +4,15 @@ name: CI
 # or rebuild on the separate builder; deploy on the VPS. Splitting them is
 # deliberate:
 #
-#  - PR code belongs in a disposable VM, never on either self-hosted machine.
+#  - PR code belongs in a disposable VM, never on the self-hosted machine. That
+#    is production, and it refuses anything but this workflow on master by
+#    itself (scripts/runner-lock.sh), because the conditions in this file are
+#    only as good as the copy of it a branch brings along.
 #    This public repository's hosted runner can package the measured ~5.3GB
 #    build, and the build needs only public bundle variables, not secrets.
 #  - The PR artifact is content-addressed by Git tree. Master promotes it only
 #    after verifying the source tree, production public-env hash, and successful
-#    gate. Otherwise porkserv performs the known-safe fresh-build fallback.
+#    gate. Otherwise `prebuild` performs the known-safe fresh-build fallback.
 #  - The VPS only downloads, stages and atomically selects a verified payload.
 #
 # `needs: gate` is what enforces the gate at the workflow level: a red gate
@@ -782,43 +785,29 @@ jobs:
   # checks, where a real `npm ci` and a 6GB-heap build are needed and must not
   # happen on the box serving the site.
   prebuild:
-    name: Prebuild (porkserv)
+    name: Prebuild
     if: >-
       github.ref == 'refs/heads/master' &&
       (github.event_name == 'workflow_dispatch' || github.event_name == 'push') &&
       needs.level.outputs.candidate_certified != 'true'
-    # porkserv, not the VPS. This job used to run `npm ci` and a 6GB-heap build
-    # on the box that serves strangeramblings.com, so every deploy was a memory
-    # and disk spike on production — which is how a full VPS disk took CI down
-    # with "runner lost communication". porkserv has 64GB and ~300GB spare and
-    # serves nothing.
+    # GitHub's runner, like the pull request's own build, and never the VPS: an
+    # `npm ci` and a 6GB-heap build on the box that serves the site filled its
+    # disk and took CI down with "runner lost communication".
     #
-    # SR-MAIN IS A PUBLIC REPO. This runner may only ever run jobs carrying the
-    # master guard above. A job that also ran on `pull_request` would let any
-    # stranger open a PR and execute arbitrary code on that box, so `gate` must
-    # never be pointed at it — and gate is free on GitHub-hosted anyway.
+    # It ran on porkserv until 2026-12-22. That put a second machine within reach
+    # of a public repository's workflow, for a build that needs nothing from it
+    # and that took 16 minutes there against 2-3 here.
     needs: level
-    runs-on: [self-hosted, builder]
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
 
-      # ASSERTED, not just printed. This runner is self-hosted, so its Node is
-      # whatever was installed on the box — measured at 22.23.2 while every
-      # hosted job pinned 22.22.3. That only ever affects the fallback build,
-      # and the difference has never broken anything, but "the build that runs
-      # when the fast path failed is the one no gate has tested" is a bad
-      # property to leave implicit. .nvmrc is now the single pin.
-      - name: Runtime versions
-        run: |
-          node --version && npm --version
-          WANT="v$(tr -d ' \n' < .nvmrc)"
-          GOT="$(node --version)"
-          if [ "$GOT" != "$WANT" ]; then
-            echo "::warning::porkserv is on $GOT but .nvmrc pins $WANT — the fallback build runs on an untested runtime."
-          fi
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .nvmrc
 
       # `$env/static/public` values are INLINED INTO THE BUNDLE at build time,
       # and the runner's checkout has no .env — so without this the production
@@ -880,9 +869,8 @@ jobs:
         run: npm run build:release-sidecars
 
       # One artifact carries everything the VPS needs. Deliberately routed
-      # through GitHub rather than rsynced porkserv -> VPS: it keeps the number
-      # of write paths into production at exactly one, the release job, and
-      # needs no inbound credential on the VPS for a second machine.
+      # through GitHub: the number of write paths into production stays at
+      # exactly one, the release job.
       - name: Upload the release payload
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
@@ -1009,7 +997,7 @@ jobs:
           CANDIDATE_ENV_FILE: .build-env
         run: ./scripts/ci-promote-candidate.sh
 
-      # A rejection means something DIFFERENT here than on porkserv, and the
+      # A rejection means something DIFFERENT here than in prebuild, and the
       # script cannot know which caller it has. There, `promoted=false` means
       # "build it fresh instead" and the job carries on. Here there is no
       # node_modules and no build step to fall back to, so carrying on would
@@ -1020,10 +1008,10 @@ jobs:
         run: |
           echo "::error::The gate-certified candidate was rejected on the VPS, and this job cannot build a replacement."
           echo "Re-run with the fallback path: gh workflow run CI --ref master after deleting the candidate artifact,"
-          echo "or push an empty commit so the tree hash changes and prebuild rebuilds on porkserv."
+          echo "or push an empty commit so the tree hash changes and prebuild rebuilds it."
           exit 1
 
-      # ── the fallback path: porkserv built it, collect the payload ─────────
+      # ── the fallback path: prebuild built it, collect the payload ─────────
       - name: Download the release payload
         if: needs.prebuild.result == 'success'
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4

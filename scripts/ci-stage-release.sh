@@ -3,7 +3,7 @@
 # VPS.
 #
 # Runs in the `release` job. It deliberately builds and verifies NOTHING: the
-# build happens on porkserv and this job has no node_modules. ci-prebuild.sh
+# build happens on another machine and this job has no node_modules. ci-prebuild.sh
 # does the verification, on the machine that can actually import the bundle.
 #
 # Expects: cwd = repo root, with build/ restored from the release artifact.
