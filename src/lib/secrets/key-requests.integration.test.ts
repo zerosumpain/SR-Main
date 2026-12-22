@@ -6,7 +6,7 @@
  * the form opened" survives a server that does not keep its clock in UTC, and
  * that afterwards the key is in no table at all except as ciphertext.
  *
- * Excluded from the merge gate. Run it against a throwaway database:
+ * Pull requests run it in CI's integration job. By hand, against a throwaway database:
  *   DATABASE_URL=postgresql://…/keys_local npx vitest run src/lib/secrets/key-requests.integration.test.ts
  * It writes only rows named `itest-keys…` and deletes them again.
  */

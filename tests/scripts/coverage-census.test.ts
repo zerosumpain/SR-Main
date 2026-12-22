@@ -93,7 +93,12 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 // the valley is told once: two watchers, a crash between telling and
 // remembering, and a deploy all meet on the ledger's primary key. Its valley and
 // its owner are made up, and its rows go after each test.
-const INTEGRATION_FILES = 50;
+// A key typed into jkai's form (secrets/key-requests.integration, 2026-12-22)
+// proves Main finds and answers the gate row Core writes, that a key stored
+// before the form opened is told from one the form itself wrote whatever the
+// server's time zone, and that what was typed is afterwards in no table except
+// encrypted. Its rows are named `itest-keys…` and are removed each case.
+const INTEGRATION_FILES = 51;
 
 function tracked(pattern: string): string[] {
 	return execFileSync('git', ['ls-files', pattern], { cwd: ROOT, encoding: 'utf8' })
