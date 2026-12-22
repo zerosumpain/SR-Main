@@ -80,7 +80,7 @@ vi.mock('$lib/db', () => ({
 const { POST } = await import('./+server');
 const { invokeRemoteTool, RemoteInvokeError } = await import('$lib/tools/remote');
 const { sealPrincipal } = await import('$lib/tools/principal-seal');
-const { CONFIRM_ACTION, confirmSubject, presenceStatement } = await import('$lib/tools/presence-proof');
+const { CONFIRM_ACTION, confirmSubject, presenceStatement } = await import('$lib/security/presence-proof');
 
 const STANDARD = 's'.repeat(48);
 const KEY = 'k'.repeat(40);

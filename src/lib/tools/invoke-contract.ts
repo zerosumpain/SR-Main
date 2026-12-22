@@ -255,12 +255,12 @@ const PRINCIPAL_ID_PATTERN = /^(owner|u_[A-Za-z0-9_-]{1,64})$/;
 const TOOL_NAME_PATTERN = /^[A-Za-z0-9_.:-]{1,128}$/;
 const NONCE_PATTERN = /^[A-Za-z0-9_-]{16,64}$/;
 const PURPOSE_PATTERN = /^[a-z][a-z0-9-]{0,39}$/;
-/** 64 raw signature bytes, base64url: `PresenceProof.sig` in `./presence-proof`. */
+/** 64 raw signature bytes, base64url: `PresenceProof.sig` in `$lib/security/presence-proof`. */
 const PRESENCE_SIG_PATTERN = /^[A-Za-z0-9_-]{86}$/;
 
 /**
  * The yes a paired iPhone signed behind Face ID, for the card this call was
- * asked with (`./presence-proof`). Carried inside the seal so a receiver can
+ * asked with (`$lib/security/presence-proof`). Carried inside the seal so a receiver can
  * check it against the key that phone registered, rather than take the
  * sender's word that somebody was there. A CLAIM until then: it opens nothing
  * by being present (see `principalRefusal`, `presenceVerified`).

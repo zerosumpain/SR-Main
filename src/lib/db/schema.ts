@@ -7454,7 +7454,7 @@ export const nativeCredentials = pgTable('native_credentials', {
   /**
    * The public half of the P-256 key in this phone's Secure Enclave, which
    * signs only after Face ID: how the site knows its owner, and not just his
-   * phone, said yes (`$lib/tools/presence-proof`). Written once per pairing by
+   * phone, said yes (`$lib/security/presence-proof`). Written once per pairing by
    * `$lib/server/presence` and never replaced, so a stolen token cannot put
    * its own key here; pairing again makes a new row and a new key.
    */

@@ -3,7 +3,7 @@ import type { RequestHandler } from './$types';
 import { withDevice } from '$lib/server/native-handler';
 import { notifyOwner } from '$lib/server/notify';
 import { presenceKeyOf, registerPresenceKey } from '$lib/server/presence';
-import { isPresenceKey } from '$lib/tools/presence-proof';
+import { isPresenceKey } from '$lib/security/presence-proof';
 
 /**
  * /api/native/presence — the key that lets this iPhone say yes with Face ID.

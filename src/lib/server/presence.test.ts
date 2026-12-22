@@ -25,7 +25,7 @@ vi.mock('$lib/db', () => ({
 
 const DEVICE = '11111111-2222-4333-8444-555555555555';
 const { presenceKeyOf, presenceRefusal, registerPresenceKey } = await import('./presence');
-const { presenceStatement } = await import('$lib/tools/presence-proof');
+const { presenceStatement } = await import('$lib/security/presence-proof');
 
 const pair = () => {
 	const { publicKey, privateKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' });

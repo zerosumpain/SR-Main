@@ -17,7 +17,7 @@ import type { ToolExecContext, ToolResult } from '$lib/tools/registry-internal';
 import { coerceModelContext } from '$lib/constants/default-models';
 import { env } from '$env/dynamic/private';
 import { createNonceLedger } from '$lib/tools/principal-seal';
-import { provedOnThePhone } from '$lib/server/presence';
+import { provedOnThePhone } from '$lib/tools/phone-presence';
 import { intakePrincipal, principalEnforceMode } from '$lib/tools/principal-intake';
 import { type PrincipalClaims } from '$lib/tools/invoke-contract';
 import { declaredTier } from '$lib/tools/declared-tier';
