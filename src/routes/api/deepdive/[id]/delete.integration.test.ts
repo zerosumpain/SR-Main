@@ -12,8 +12,8 @@ suite('DELETE /api/deepdive/[id] (integration)', () => {
   function makeEvent(id: string) {
     return {
       params: { id },
-      // No session reads as anonymous, which the research guard treats as the owner.
-      locals: { auth: async () => null },
+      // The research guard refuses an anonymous request, so this stands in for a verified service caller.
+      locals: { auth: async () => null, serviceAreas: ['research'] },
       request: new Request(`http://localhost/api/deepdive/${id}`, { method: 'DELETE' }),
     } as unknown as Parameters<typeof DELETE_handler>[0];
   }
