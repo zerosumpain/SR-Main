@@ -1,8 +1,8 @@
 // How /projects is drawn, kept in app_settings under one key: read by that page's
 // load and set from /admin/content/hero. No row means the default, as with the
-// tagline (./landing-tagline).
+// tagline ($lib/server/landing-tagline).
 import { deleteSetting, getSetting, setSetting } from '$lib/server/models/settings';
-import { DEFAULT_PROJECTS_VIEW, parseProjectsView, type ProjectsView } from '$lib/projects/view-choice';
+import { DEFAULT_PROJECTS_VIEW, parseProjectsView, type ProjectsView } from './view-choice';
 
 export const PROJECTS_VIEW_KEY = 'projects.view';
 

@@ -10,7 +10,7 @@ import { isShowcase } from '$lib/server/showcase';
 import { landingTaglineSchema } from '$lib/server/landing-tagline-schema';
 import { getSavedLandingTagline, saveLandingTagline } from '$lib/server/landing-tagline';
 import { LANDING_TAGLINE_MAX } from '$lib/constants/landing-tagline';
-import { getProjectsView, saveProjectsView } from '$lib/server/projects-view';
+import { getProjectsView, saveProjectsView } from '$lib/projects/view-setting.server';
 import { parseProjectsView } from '$lib/projects/view-choice';
 
 export const load: PageServerLoad = async (event) => {

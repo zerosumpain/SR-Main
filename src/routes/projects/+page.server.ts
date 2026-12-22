@@ -6,7 +6,7 @@ import { isOwnerEmail } from '$lib/server/access';
 import { OWNER_ONLY_CARDS } from '$lib/projects/owner-cards.server';
 import { PROJECT_CARDS } from '$lib/projects/cards';
 import { OLD_VIEW_COOKIE, chooseProjectsView } from '$lib/projects/view-choice';
-import { getProjectsView } from '$lib/server/projects-view';
+import { getProjectsView } from '$lib/projects/view-setting.server';
 import { HEALTH_TIMEZONE } from '$lib/constants/health-day';
 import { mostUsed } from '$lib/nav/usage.server';
 import { placeKey, shortName } from '$lib/nav/owner-places';
