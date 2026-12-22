@@ -1,8 +1,8 @@
 // local-days.ts — deploys per day in the owner's day (Europe/London), for the
-// landing sentence. The release record buckets by UTC day, which is right for
-// the /releases charts but a day out for the hour after midnight BST, when the
-// landing page's London dateline already says tomorrow and "shipped N today"
-// would still be counting yesterday's deploys. Pure, so the boundary is a test.
+// front page. The release record buckets by UTC day, which is right for
+// the /releases charts but a day out for the hour after midnight BST, when
+// London already says tomorrow and "released today" would still be counting
+// yesterday's deploys. Pure, so the boundary is a test.
 
 import { localToday } from '$lib/constants/health-day';
 

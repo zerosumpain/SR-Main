@@ -7,6 +7,7 @@
  * anything; everything is a function of the depth, so the slices meet.
  */
 import { disc, mix, shape } from './brush';
+import type { Pt } from './cuts/cut';
 import type { Again, Ctx, Moment, Painting, Size } from './clock';
 import { fade, type Palette } from './palette';
 import { clamp, lerp, noise, whole } from './maths';
@@ -109,12 +110,36 @@ export const FOOT = 90;
 const drift = (y: number, t: number, reach: number): number =>
   reach * clamp((y - 80) / 500) * (Math.sin(y * 0.0062 - t * 0.55) * 0.72 + Math.sin(y * 0.0147 + t * 0.34) * 0.28);
 
-function strip(x: Ctx, c: Palette, o: { left: number; wide: number; from: number; to: number; end: number; t: number; reach: number; small: boolean; paper: string; salt: number }): void {
-  const { left, wide, from, to, end, t, reach } = o;
+/** The orange strip lands in one cut and widens into the next poster in another. It hangs like this for both, whatever the current was doing. */
+const HELD = 4;
+const smooth = (v: number): number => clamp(v) ** 2 * (3 - 2 * clamp(v));
+const reachOf = (w: number, small: boolean): number => (small ? 7 : Math.min(26, w * 0.016));
+const heldAt = (y: number, w: number, small: boolean): number => drift(y + 90, HELD, reachOf(w, small));
+/** Up to here in the cut into this poster an arm of the spiral stands in for the orange strip (./cuts/agents). */
+export const LANDED = 0.84;
+/** And this far into the cut out of it, the strip hangs still and the page opens along its edges (./cuts/lines). */
+export const SETTLED = 0.05;
+/** How many points its torn end has. */
+export const teethOf = (small: boolean): number => (small ? 7 : 11);
+
+interface Printed {
+  left: number;
+  wide: number;
+  from: number;
+  to: number;
+  end: number;
+  small: boolean;
+  paper: string;
+  salt: number;
+  /** How far the current has it, at a depth. */
+  push: (y: number) => number;
+}
+function strip(x: Ctx, c: Palette, o: Printed & { /** How much of its shading is left: flat paper for a cut. */ round: number }): void {
+  const { left, wide, from, to, end, push } = o;
   const last = Math.min(to + 30, end);
   if (last <= from) return;
-  const push = (y: number) => drift(y + o.salt * 90, t, reach);
   const STEP = 7;
+  const there = x.globalAlpha;
   for (let k = 0, y = from - (from % STEP); y < last && k < 900; k++, y += STEP) {
     const b = Math.min(y + STEP + 0.6, last);
     const [p, q] = [push(y), push(b)];
@@ -122,11 +147,27 @@ function strip(x: Ctx, c: Palette, o: { left: number; wide: number; from: number
     shape(x, [left + p, y, left + wide + p, y, left + wide + q, b, left + q, b]);
     // It darkens where it turns away from the light, which is what makes it look like paper.
     const lean = clamp((q - p) * 0.09 * (STEP / Math.max(1, b - y)) + 0.03, 0, 0.22);
-    x.globalAlpha = lean;
+    x.globalAlpha = there * lean * o.round;
     x.fillStyle = c.ink;
     shape(x, [left + p, y, left + wide + p, y, left + wide + q, b, left + q, b]);
-    x.globalAlpha = 1;
+    x.globalAlpha = there;
   }
+  print(x, c, o);
+  if (end <= to + 30) {
+    // Torn off by hand.
+    const q = push(end);
+    const teeth = teethOf(o.small);
+    const jag = [left + q, end - 1];
+    for (let i = 0; i <= teeth; i++) jag.push(left + q + (wide * i) / teeth, end + (i % 2 ? 15 : 2));
+    jag.push(left + q + wide, end - 1);
+    x.fillStyle = mix(o.paper, c.ink, clamp((push(end) - push(end - STEP)) * 0.09 + 0.03, 0, 0.22) * o.round);
+    shape(x, jag);
+  }
+}
+/** What is printed on it. */
+function print(x: Ctx, c: Palette, o: Printed): void {
+  const { left, wide, from, to, end, push } = o;
+  const last = Math.min(to + 30, end);
   // A made-up pattern of line lengths. It is not real code, and it isn't meant to be read.
   const row = o.small ? 12 : 16;
   const tall = o.small ? 4.5 : 6.5;
@@ -145,20 +186,31 @@ function strip(x: Ctx, c: Palette, o: { left: number; wide: number; from: number
       x.fillRect(a + one + 7 * unit, y, Math.min((16 + noise(r, 17 + o.salt) * 78) * unit, left + push(y) + wide - 14 * unit - a - one - 7 * unit), tall);
     }
   }
-  if (end <= to + 30) {
-    // Torn off by hand.
-    const q = push(end);
-    const teeth = o.small ? 7 : 11;
-    const jag = [left + q, end - 1];
-    for (let i = 0; i <= teeth; i++) jag.push(left + q + (wide * i) / teeth, end + (i % 2 ? 15 : 2));
-    jag.push(left + q + wide, end - 1);
-    x.fillStyle = mix(o.paper, c.ink, clamp((push(end) - push(end - STEP)) * 0.09 + 0.03, 0, 0.22));
-    shape(x, jag);
-  }
 }
+/** The print on the orange strip as it hangs for a cut, from one depth to another. `w` is the width of the sea. */
+export function printHeld(x: Ctx, c: Palette, o: { w: number; from: number; to: number; end: number; small: boolean }): void {
+  const [left, wide] = HANG[o.small ? 'small' : 'wide'].tests;
+  print(x, c, { ...o, left: left * o.w, wide: wide * o.w, paper: c.orange, salt: 1, push: (y) => heldAt(y, o.w, o.small) });
+}
+/** Where a strip goes to. If it is longer than the sea is deep, it goes on past the bottom of the drawing. */
+const endOf = (share: number, floor: number, air: number, deep: number): number => (share >= 1 && floor >= DEEPEST ? deep + 99 : air + share * (deep - FOOT - air));
 
 export const sea: Painting<SeaSlice> = {
   atOnce: true,
+  /** The orange strip, all of it, from whichever slice is asked: its box, and its two edges. */
+  mark({ w, h }, _lay, d, { small }) {
+    const kind = small ? 'small' : 'wide';
+    const [left, wide] = HANG[kind].tests.map((v) => v * w);
+    const slot = DECK[kind].y;
+    const end = d.tests === null ? slot : Math.max(slot, endOf(d.tests, d.floor, AIR[kind], SLICES * h));
+    const n = Math.max(1, Math.ceil((end - slot) / 34));
+    const up = d.i * h;
+    const edge = (X: number) => Array.from({ length: n + 1 }, (_, i): Pt => {
+      const y = lerp(slot, end, i / n);
+      return [X + heldAt(y, w, small), y - up];
+    });
+    return { x: left, y: slot - up, w: wide, h: end - slot, lines: [edge(left), edge(left + wide)] };
+  },
   paint(x: Ctx, size: Size, _lay: null, m: Moment, d: SeaSlice): Again {
     const { w, h } = size;
     const c = m.colours;
@@ -203,12 +255,19 @@ export const sea: Painting<SeaSlice> = {
     if (d.floor > 3600) angler(x, w, yOf((m.small ? 3230 : 3050) / d.floor), top, bottom, t, c, m.small);
     const at = HANG[m.small ? 'small' : 'wide'];
     const slot = DECK[m.small ? 'small' : 'wide'].y;
-    const reach = m.still ? w * 0.006 : m.small ? 7 : Math.min(26, w * 0.016);
-    // Longer than the sea is deep: it goes on past the bottom of the drawing.
-    const down = (share: number) => (share >= 1 && d.floor >= DEEPEST ? deep + 99 : yOf(share));
+    const reach = m.still ? w * 0.006 : reachOf(w, m.small);
+    const down = (share: number) => endOf(share, d.floor, air, deep);
     if (d.i === 0) piles(x, w, air, at.lines[0] + at.lines[1], d.tests === null ? at.lines[0] : at.tests[0], c, m.small);
-    if (d.tests !== null) strip(x, c, { left: w * at.tests[0], wide: w * at.tests[1], from: Math.max(slot, top - 14), to: bottom, end: down(d.tests), t, reach, small: m.small, paper: c.orange, salt: 1 });
-    strip(x, c, { left: w * at.lines[0], wide: w * at.lines[1], from: Math.max(slot, top - 14), to: bottom, end: down(d.lines), t, reach, small: m.small, paper: c.cream, salt: 0 });
+    const hung = { from: Math.max(slot, top - 14), to: bottom, small: m.small };
+    const there = clamp((m.into - LANDED + 0.05) / 0.05);
+    if (d.tests !== null && there > 0) {
+      // Taken hold of at both ends of its stay: as it lands, and before it widens.
+      const held = m.still ? 0 : Math.max(clamp((1 - m.into) / 0.06), smooth(m.out / SETTLED));
+      x.globalAlpha = there;
+      strip(x, c, { ...hung, left: w * at.tests[0], wide: w * at.tests[1], end: down(d.tests), paper: c.orange, salt: 1, round: 1 - held, push: (y) => lerp(drift(y + 90, t, reach), heldAt(y, w, m.small), held) });
+      x.globalAlpha = 1;
+    }
+    strip(x, c, { ...hung, left: w * at.lines[0], wide: w * at.lines[1], end: down(d.lines), paper: c.cream, salt: 0, round: 1, push: (y) => drift(y, t, reach) });
     if (d.i === 0) {
       const each = [at.lines, ...(d.tests === null ? [] : [at.tests])];
       each.forEach(([left, wide], k) => printer(x, w * left, w * wide, t + k * 0.7, c, m.small));
@@ -219,6 +278,8 @@ export const sea: Painting<SeaSlice> = {
 };
 
 const DECK = { wide: { y: 58, thick: 13 }, small: { y: 40, thick: 9 } } as const;
+/** How far down the drawing the strips come out. */
+export const SLOT = { wide: DECK.wide.y, small: DECK.small.y } as const;
 /** A pier, out from the right of the page as far as the strips, on legs that go down into the water. */
 function piles(x: Ctx, w: number, air: number, to: number, from: number, c: Palette, small: boolean): void {
   const { y, thick } = DECK[small ? 'small' : 'wide'];

@@ -1,14 +1,14 @@
 <svelte:options css="injected" />
 
 <script lang="ts">
-  // /projects read as notes: the landing page's notebook, turned to the
-  // workbench. The default view, so the one most visitors see.
+  // /projects read as notes: a notebook, turned to the workbench. The
+  // default view, so the one most visitors see.
   //
   // The ink cover (PnCover) carries the title, today's stamp, the bench ringed
   // and tallied by kind, and the hand-built count on a pinned card. Its edge
   // is torn over the first page; turn it and the pages are cream exercise
   // book, ruled in faint petrol with the double red-orange margin, kickers in
-  // the margin as the landing's showcase has them.
+  // the margin.
   //
   //   page 1  BUILT BY HAND: the field studies and tools, a contents page of
   //           every project (PnContents), then the hand-built projects as
@@ -23,7 +23,7 @@
   // same sheet and nothing moves on its own.
   import type { ProjectsViewProps } from '$lib/projects/views';
   import { inkRing, rng } from '$lib/landing/notes-ink';
-  import { snap } from '$lib/components/landing/showcase/notes/snap';
+  import { snap } from './snap';
   import PnCover from './PnCover.svelte';
   import PnContents from './PnContents.svelte';
   import PnCard from './PnCard.svelte';

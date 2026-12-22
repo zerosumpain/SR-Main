@@ -147,8 +147,8 @@ async function resolveLocation(): Promise<VitalsLocation> {
  * lookup only; never expose them to clients. Falls back to the last known
  * location, then a neutral default, and never throws.
  *
- * Single-flight: however many callers arrive while the cache is cold (the
- * landing page's load, /api/vitals/state, several visitors at once), one
+ * Single-flight: however many callers arrive while the cache is cold
+ * (several visitors at once), one
  * Home Assistant query and at most one reverse geocode run, and they all
  * receive its answer.
  */

@@ -21,7 +21,7 @@
     <Key colour="text" w={3} h={16}>A notch every {full(track / 25)} km. The whole track is {full(track)}.</Key>
   {/snippet}
   <div class="fold" style={hole}>
-    <div class="line"><Drawing painting={walk} data={far} touch /></div>
+    <div class="line" data-cut-from data-cut-to><Drawing painting={walk} data={far} touch /></div>
     <div class="words">
       <Figure value={far} unit="km" hero />
       <p class="say">on foot so far this year{#if steps !== null}, in <b>{full(steps)}</b> {plural(steps, 'step')}{/if}.{#if beside}{' '}{beside}{/if}</p>

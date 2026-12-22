@@ -1,6 +1,6 @@
-// wildmind.server.ts — the landing page's one read of Wildmind's public
-// snapshot, for the SSR first frame (showcase.server.ts) and the poll
-// (/api/landing/wildmind).
+// wildmind.server.ts — the site's one read of Wildmind's public
+// snapshot, for the front page's valley (showcase.server.ts), the rambler's
+// poll (/api/landing/wildmind) and the phone (wildmind-native.server.ts).
 //
 // The address is WILDMIND_SNAPSHOT_URL, set only where the site runs (the
 // VPS's runtime env, the local preview's compose file). There is no default
@@ -40,8 +40,9 @@ import type { WildmindGlass } from './wildmind-glass';
 import { forNotes } from './notes-sheet.server';
 
 /**
- * A view that wants the valley drawn its own way on the server: the notes
- * (the map pencilled, the words placed), the place (the model under glass).
+ * The valley drawn on the server, for a caller that asks with ?view=: 'notes'
+ * (the map pencilled, the words placed) or 'place' (the model under glass). No
+ * page of this site has asked since the front page's views went (2026-12-22).
  */
 export type WildmindView = 'notes' | 'place';
 export const WILDMIND_VIEWS: readonly WildmindView[] = ['notes', 'place'];
@@ -66,7 +67,7 @@ export interface WildmindRead {
   traced?: Traced | null;
 }
 
-/** The place view's model for a read's terrain, once per version (and per trace resolution). */
+/** The model under glass for a read's terrain, once per version (and per trace resolution). */
 function glassFor(terrain: WildmindTerrain, version: string, traced: Traced | null | undefined): WildmindGlass | null {
   if (!traced) return null;
   return glassCached(terrain, version, traced.frame.per / terrain.step)?.glass ?? null;
@@ -135,7 +136,7 @@ export async function loadWildmind(now: Date, base = env.WILDMIND_SNAPSHOT_URL):
   // The terrain lives in `held` and the read; the snapshot itself need not carry it twice.
   const { terrain: _, ...rest } = snap;
   // Traced inside the read, so the memo's page budget covers it; the model under glass
-  // is built only when the place view first asks for this version (finish).
+  // is built only when someone first asks for this version (finish).
   const d = drawingFor(snap, terrain, now.getTime());
   return { snap: { ...rest, terrainVersion: d.version }, terrain: d.terrain, fetchedAt: now.getTime(), traced: d.traced };
 }
@@ -249,7 +250,7 @@ export function pinnedFixtureState(cookies: Pick<Cookies, 'get'>, isDev = dev): 
 /**
  * Wildmind for the page: null only when it is not configured (no chapter),
  * otherwise always an answer, `offline` when it has never been read. Never throws.
- * `view` 'notes' draws the map for the notes view on the server (forNotes),
+ * `view` 'notes' pencils the map on the server (forNotes),
  * 'place' builds the model under glass instead of the map.
  * In a local preview with LANDING_SHOWCASE_FIXTURE=1 and no address, the
  * recorded day-16 fixture stands in (LANDING_WILDMIND_STATE, or the state a

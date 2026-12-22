@@ -77,7 +77,7 @@ export interface ShowcaseItem {
 export interface ShowcasePayload {
   totals: ShowcaseTotals;
   cadence: CadenceDay[];
-  /** Deploys per LONDON day, for the landing sentence's "today" (see ./local-days). */
+  /** Deploys per LONDON day, for the front page's month of releases (see ./local-days). */
   localCadence: LocalDayCount[];
   kindMix: KindSlice[];
   items: ShowcaseItem[];

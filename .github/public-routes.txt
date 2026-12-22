@@ -238,7 +238,6 @@
 /install/[token]/app.ipa
 /install/[token]/manifest.plist
 /login
-/now
 /oauth/jwks
 /oauth/token
 /oauth/userinfo

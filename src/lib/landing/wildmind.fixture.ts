@@ -11,7 +11,7 @@
 // days), JKai takes a slow walk round his camp, and Wren works at hers.
 // LANDING_WILDMIND_STATE picks the chapter's state (live, resting, paused,
 // between-lives, stale, offline) for screenshots of each, and two more for
-// the place view's model: `asleep` (a clear night in the valley, both of
+// the model under glass: `asleep` (a clear night in the valley, both of
 // them asleep) and `young` (a valley only a day old, from the between-lives
 // recording: a small first patch on a bare board).
 
@@ -102,7 +102,7 @@ export function wildmindFixture(now: number, state?: string): WildmindShowcase {
   return project(snap, fetchedAt, now, traceCached(ground.terrain!, ground.terrainVersion));
 }
 
-/** The place view's model of the fixture's valley in the given state (the young valley's own for `young`). */
+/** The model under glass of the fixture's valley in the given state (the young valley's own for `young`). */
 export function fixtureGlass(state?: string): WildmindGlass | null {
   const ground = state === 'young' && youngBase?.terrain ? youngBase : base;
   if (state === 'offline' || !ground?.terrain) return null;

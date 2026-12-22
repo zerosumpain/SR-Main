@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 
 /** Files with their own owner or their own ground; each still to be moved. */
 const LEFT_ALONE = [
-  /^src\/(routes|lib|lib\/components)\/now\//,
+  /^src\/(lib|lib\/components)\/now\//,
   /^src\/(routes|lib|lib\/components)\/games\//,
   /^src\/lib\/components\/admin\/studio\//,
   // On the ink bar, where the accent itself is the readable one.

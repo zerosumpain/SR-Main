@@ -1,8 +1,8 @@
 <svelte:options css="injected" />
 
 <script lang="ts">
-  // The ink band at the top of /projects read as a sentence: the masthead as
-  // the home page sets it, the switch top-right, a line that beats once per
+  // The ink band at the top of /projects read as a sentence: the masthead,
+  // the switch top-right, a line that beats once per
   // project, then the whole bench in one serif sentence. Each count in it is
   // coloured, carries a footnote numeral and goes to the first of its
   // entries; the footnotes underneath list every one of them by name, each a
@@ -318,7 +318,7 @@
     border-radius: 2px;
   }
 
-  /* Desktop: the margin column beside the sentence, as on the home page. */
+  /* Desktop: the margin column beside the sentence. */
   @media (min-width: 900px) {
     .sb-body {
       --margin: clamp(176px, 15vw, 224px);

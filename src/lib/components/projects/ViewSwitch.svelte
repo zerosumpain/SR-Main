@@ -1,10 +1,9 @@
 <script lang="ts">
-  // "read it as: sentence · place · notes" for /projects, the landing hero's
-  // switch in the same words and type. The view decides where it sits and
-  // what colour it is, through three inherited custom properties:
-  // --pvs-dim (the label and the dots), --pvs-ink (the words), --pvs-on (the
-  // chosen word). The defaults are the landing's on-ink colours.
-  import { HERO_VIEWS } from '$lib/landing/hero-view';
+  // "read it as: sentence · place · notes" for /projects. The view decides
+  // where it sits and what colour it is, through three inherited custom
+  // properties: --pvs-dim (the label and the dots), --pvs-ink (the words),
+  // --pvs-on (the chosen word). The defaults are the on-ink colours.
+  import { HERO_VIEWS } from '$lib/projects/view-choice';
   import type { ProjectsView } from './projects-view.svelte';
 
   let { page }: { page: ProjectsView } = $props();
@@ -12,10 +11,10 @@
   // Read only through the switch's aria-describedby.
   let how = $derived(
     page.source === 'cookie'
-      ? `Kept as you chose it, here and on the home page. Choose ${page.auto} to go back to the default.`
+      ? `Kept as you chose it. Choose ${page.auto} to go back to the default.`
       : page.source === 'query'
         ? 'Set by the link you followed, for this visit only.'
-        : 'The notes are the default. Choose another to keep it, here and on the home page.',
+        : 'The notes are the default. Choose another to keep it.',
   );
 </script>
 

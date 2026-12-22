@@ -23,7 +23,7 @@
 
 <Poster id="window" ground={town ? groundFor(light, now.weather) : 'sky'} label="Where I am, to the nearest town" quiet={town ? null : vitals === undefined ? 'Just going to the window to look.' : 'No town to report, so no weather either.'}>
   <div class="view" style="--ground: {wide.ground}px; --ground-s: {small.ground}px; --deepest: {wide.deepest}">
-    <div class="scene"><Drawing painting={sky} data={now} /></div>
+    <div class="scene" data-cut-from data-cut-to><Drawing painting={sky} data={now} /></div>
     <h3 style="--em: {name.em}">{#each name.lines as line, i (i)}{#if i}{' '}{/if}<span>{line}</span>{/each}</h3>
     <div class="now">
       {#if weather}

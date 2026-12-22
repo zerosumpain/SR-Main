@@ -3,7 +3,7 @@
 // at y = h), as layered path strings a component fills. Pure, and seeded by
 // the project's key, so a project keeps its building.
 
-import { seeded } from '$lib/landing/place-city';
+import { seeded } from './seeded';
 import type { ProjectEntry, ProjectFamily } from '$lib/projects/views';
 
 /* ------------------------------------------------------------ buildings */

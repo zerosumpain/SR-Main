@@ -53,7 +53,7 @@ describe('what a visitor is sent', () => {
   });
 
   it('still draws every page they can open exactly as the owner sees it', async () => {
-    for (const [route, path] of [['/', '/'], ['/blog', '/blog'], ['/now', '/now'], ['/projects', '/projects']]) {
+    for (const [route, path] of [['/', '/'], ['/blog', '/blog'], ['/rambler', '/rambler'], ['/projects', '/projects']]) {
       expect(studioCss(await at(path), route, path), path).toBe(studioCss(s, route, path));
     }
     for (const slug of ['hello', 'shown']) expect(studioCss(await post(slug), '/blog/[slug]', `/blog/${slug}`), slug).toBe(studioCss(s, '/blog/[slug]', `/blog/${slug}`));
@@ -89,7 +89,7 @@ describe('what a visitor is sent', () => {
 
 describe('whether a page opens', () => {
   it('is yes for a fixed page, a published post or a used tag, and no for the rest', async () => {
-    expect(await pageOpens('/now', {})).toBe(true);
+    expect(await pageOpens('/rambler', {})).toBe(true);
     expect(await pageOpens('/blog/[slug]', { slug: 'hello' })).toBe(true);
     expect(await pageOpens('/blog/tag/[tag]', { tag: 'data' })).toBe(true);
     for (const [id, params] of [[null, {}], ['/blog/[slug]', { slug: 'a-secret-draft' }], ['/blog/tag/[tag]', { tag: 'secret' }], ['/follow/[token]', { token: 'x' }]] as const) expect(await pageOpens(id, params), String(id)).toBe(false);

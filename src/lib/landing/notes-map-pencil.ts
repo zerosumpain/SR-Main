@@ -1,4 +1,4 @@
-// notes-map-pencil.ts — the notes view's Wildmind map, drawn into the
+// notes-map-pencil.ts — Wildmind's map in pencil, drawn into the
 // exercise book: the traced ground pencilled smooth, the three layouts the
 // page can be in, the scale bar and the hand-drawn neat line round it. Where
 // the words go is notes-map-words.ts.

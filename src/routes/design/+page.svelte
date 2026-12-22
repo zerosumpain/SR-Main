@@ -51,7 +51,7 @@
     ['D7', 'Night by default, one toggle; a page takes it once it has moved onto the system.'],
     ['D8', 'Dialects may restyle content, never chrome.'],
     ['D9', 'Six faces, one job each; pages name roles, never faces.'],
-    ['D10', 'The landing page keeps its own look: three views, always ink and paper.'],
+    ['D10', 'The landing page is a wall of posters in a flat palette of its own: one figure each, and the drawing is the count.'],
   ];
 
   let seg = $state<'day' | 'week' | 'month'>('week');

@@ -176,7 +176,7 @@
   /* The bar's height, and the ONE declaration of it. `src/app.css` used to
      carry a second `--site-nav-height: 56px` at the same specificity, decided
      purely by stylesheet order, while twelve places did arithmetic on the token
-     — the landing hero and the admin sub-nav's sticky
+     — the front page's posters and the admin sub-nav's sticky
      offset, a blog post's heading scroll-margin. Two values for one measurement is a
      bug waiting for a stylesheet to be reordered. */
   :global(:root) {

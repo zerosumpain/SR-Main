@@ -1,5 +1,5 @@
 /**
- * The reads behind /now and the landing page's live strip. Aggregates only;
+ * The reads behind the front page's posters and /api/now. Aggregates only;
  * see now.ts for what may and may not be shown. Each part is memoised,
  * timeboxed and failure-tolerant on its own, so one dead source is a dash on
  * one tile, never a slow page.
@@ -34,7 +34,6 @@ export async function publicPageNames(): Promise<PageNames> {
     ['/health', { label: 'Health', href: '/health' }],
     ['/blog', { label: 'Writing', href: '/blog' }],
     ['/rambler', { label: 'The rambler', href: '/rambler' }],
-    ['/now', { label: 'Now', href: '/now' }],
   ]);
   for (const c of PROJECT_CARDS) {
     if (isProjectPublic(visibility, c.key)) names.set(c.href.replace(/(.)\/$/, '$1'), { label: c.title.split(/\s+[—–]\s+/)[0], href: c.href });

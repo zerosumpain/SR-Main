@@ -3,7 +3,7 @@
  * owner are doing, as numbers anyone may read. Shapes and pure helpers only;
  * the reads are in now.server.ts.
  *
- * The landing showcase's rules hold here too ($lib/landing/showcase):
+ * The rules, which $lib/landing/showcase holds to as well:
  *   - counts, totals and shares only. Never a note, a workflow's name, a
  *     person, a coordinate or an address; a place is a town;
  *   - null means "not answering" and is drawn as a dash, never as 0;
@@ -117,19 +117,6 @@ export function minusDays(all: readonly DailyView[], mine: readonly DailyView[])
 export function hereWords(here: number | null): { value: string; sub: string } {
   if (here === null) return { value: '—', sub: "the counter isn't answering" };
   return here < 2 ? { value: '1', sub: 'just you, by the look of it' } : { value: compact(here), sub: 'people reading, you included' };
-}
-
-/** The five figures the landing page's strip shows, in order. `value` is null when its source is not answering. */
-export function stripFigures(f: NowFigures): { label: string; value: string | null; sub: string }[] {
-  const here = hereWords(f.site.here);
-  const some = (n: number | null | undefined) => (n === null || n === undefined ? null : compact(n));
-  return [
-    { label: 'Here now', value: f.site.here === null ? null : here.value, sub: here.sub },
-    { label: 'Page views', value: some(f.site.day?.views), sub: 'in 24 hours' },
-    { label: 'AI calls', value: some(f.machines?.callsYesterday), sub: 'yesterday' },
-    { label: 'Workflow runs', value: some(f.machines?.runsWeek), sub: 'in the last week' },
-    { label: 'Stories gathered', value: some(f.news?.day), sub: 'yesterday' },
-  ];
 }
 
 /** "99%", and never "100%" while anything is short of it. */

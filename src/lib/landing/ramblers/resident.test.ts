@@ -307,18 +307,18 @@ describe('Resident', () => {
   describe('visiting the page', () => {
     // Two sections: one round the floor at 400, one round the floor at 700.
     const sections = [
-      { topic: 'health' as Topic, box: { x1: 100, x2: 1100, top: 390, bottom: 650 }, focus: { x: 800, y: 500 } },
-      { topic: 'build' as Topic, box: { x1: 100, x2: 1100, top: 690, bottom: 880 }, focus: { x: 300, y: 760 } },
+      { topic: 'writing' as Topic, box: { x1: 100, x2: 1100, top: 390, bottom: 650 }, focus: { x: 800, y: 500 } },
+      { topic: 'footer' as Topic, box: { x1: 100, x2: 1100, top: 690, bottom: 880 }, focus: { x: 300, y: 760 } },
     ];
     const setup = (seed = 3) => {
       const r = new Resident(seeded(seed));
       r.setWorld(buildWorld(RECTS, OPTS));
-      r.setExhibits(sections, (t) => visitBeats(t, () => ({ health: { kmYear: 1704 } }), seeded(seed)));
+      r.setExhibits(sections, (t) => visitBeats(t, () => ({ posts: ['Short one'] }), new Map(), seeded(seed)));
       return r;
     };
 
     it('finds where to stand at each section', () => {
-      expect(setup().exhibitTopics).toEqual(['health', 'build']);
+      expect(setup().exhibitTopics).toEqual(['writing', 'footer']);
     });
 
     it('goes to the section the visitor is reading, and talks about it there', () => {
@@ -329,36 +329,35 @@ describe('Resident', () => {
       for (let i = 0; i < 60 * 90 && !arrived; i++) {
         r.update(1 / 60);
         if (r.bubble) said.push(r.bubble.text);
-        if (r.topic === 'health' && r.mode === 'flex') arrived = true;
+        if (r.topic === 'writing' && r.mode === 'study') arrived = true;
       }
       expect(arrived).toBe(true);
       expect(r.floor?.y).toBe(400);
       expect(Math.abs(r.x - 800)).toBeLessThan(2);
-      // The first line of the visit is about the figure on show.
       for (let i = 0; i < 30; i++) r.update(1 / 60);
-      expect(r.bubble?.text).toMatch(/1,704 km|steps|posing/);
+      expect(r.bubble?.text).toMatch(/short one|doors|jk writes|have a read/);
     });
 
     it('carries on with a visit when the page re-lays itself out', () => {
       const r = setup();
       r.setView(300, 800);
-      for (let i = 0; i < 60 * 90 && !(r.topic === 'health' && r.mode === 'flex'); i++) r.update(1 / 60);
-      expect(r.mode).toBe('flex');
+      for (let i = 0; i < 60 * 90 && !(r.topic === 'writing' && r.mode === 'study'); i++) r.update(1 / 60);
+      expect(r.mode).toBe('study');
       // A rebuild mid-beat (as the sections' figures count up).
       r.setWorld(buildWorld(RECTS, OPTS));
-      r.setExhibits(sections, (t) => visitBeats(t, () => ({}), seeded(3)));
+      r.setExhibits(sections, (t) => visitBeats(t, () => ({}), new Map(), seeded(3)));
       const modes = new Set<string>();
       for (let i = 0; i < 60 * 12; i++) {
         r.update(1 / 60);
-        if (r.topic === 'health') modes.add(r.mode);
+        if (r.topic === 'writing') modes.add(r.mode);
       }
-      expect(modes.has('pushup')).toBe(true);
+      expect(modes.has('point')).toBe(true);
     });
 
     it('does not visit a section off screen', () => {
       const r = setup();
       r.setView(0, 300);
-      expect(r.visit('build')).toBe(false);
+      expect(r.visit('footer')).toBe(false);
       const r2 = setup();
       r2.setView(0, 300);
       for (let i = 0; i < 60 * 30; i++) r2.update(1 / 60);
@@ -372,7 +371,7 @@ describe('Resident', () => {
       // Let any climb finish first.
       for (let i = 0; i < 60 * 10 && r.mode !== 'idle' && r.mode !== 'walk' && r.mode !== 'run'; i++) r.update(1 / 60);
       const floor = r.floor;
-      r.react(cueBeats('view', () => 0));
+      r.react(cueBeats('tuck', () => 0));
       let surprised = false;
       for (let i = 0; i < 60 * 3 && !surprised; i++) {
         r.update(1 / 60);
@@ -380,7 +379,7 @@ describe('Resident', () => {
       }
       expect(surprised).toBe(true);
       expect(r.floor).toBe(floor);
-      expect(r.bubble?.text).toBe('ooh. redecorating');
+      expect(r.bubble?.text).toBe('not the cupboard. i will be good');
     });
 
     it('holds still with the page, and carries on after', () => {

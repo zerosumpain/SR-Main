@@ -2,7 +2,7 @@ import { json } from '@sveltejs/kit';
 import { loadNow } from '$lib/now/now.server';
 import type { RequestHandler } from './$types';
 
-// Public: the figures /now and the landing strip print, for a page left open.
+// Public: the figures the front page prints, for a page left open.
 // Aggregates only ($lib/now/now). Thirty seconds at the edge, so a busy page
 // is one read, not one per reader.
 export const GET: RequestHandler = async () =>

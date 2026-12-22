@@ -1,4 +1,4 @@
-// showcase.server.ts — the figures behind the landing page's showcase: what
+// showcase.server.ts — figures about what the site does, for the front page: what
 // Daydream did this week and how useful it has been, the health record as
 // totals and bands, and what the app is made of.
 //
@@ -48,7 +48,7 @@ import {
   type ThinkWeekRow,
 } from './showcase-data';
 import type { AppShowcase, DaydreamShowcase, HealthShowcase, ShowcaseData } from './showcase';
-import { wildmindShowcase, type WildmindView } from './wildmind.server';
+import { wildmindShowcase } from './wildmind.server';
 
 export type { ShowcaseData };
 
@@ -88,11 +88,10 @@ const thinkWeek = memoised<DaydreamShowcase['week']>(
 );
 
 /**
- * Impact, cut to its public numbers. Shared with capabilities.server.ts's hit
- * rate. Held for the day: rating a note is done by hand, so a live count would
- * say when.
+ * Impact, cut to its public numbers. Held for the day: rating a note is done by
+ * hand, so a live count would say when.
  */
-export const daydreamImpact = memoised<DaydreamShowcase['impact']>(
+const daydreamImpact = memoised<DaydreamShowcase['impact']>(
   async (now) => {
     // Counts only: the read never selects a title, a link or a note's evidence.
     const { loadImpactCounts } = await import('$lib/daydream/impact.server');
@@ -227,14 +226,7 @@ function wantsFixture(): boolean {
 export interface LoadShowcaseOptions {
   /** The page's own rambler reading, so the bands cost no second query. */
   day?: Promise<DayFlags>;
-  /** The view the page is rendered in: the notes and the place get Wildmind drawn their way on the server. */
-  view?: string;
-  /** Dev only: the preview fixture's Wildmind state this browser pinned with ?wm= (wildmind.server.ts). */
-  wildmindState?: string;
 }
-
-/** The Wildmind drawing a page view wants from the server: the notes' pencilled map, the place's model under glass. */
-const wildmindView = (view: string | undefined): WildmindView | null => (view === 'notes' || view === 'place' ? view : null);
 
 export async function loadShowcase(now = new Date(), opts: LoadShowcaseOptions = {}): Promise<ShowcaseData> {
   const rules = daydreamRules();
@@ -244,7 +236,7 @@ export async function loadShowcase(now = new Date(), opts: LoadShowcaseOptions =
   if (wantsFixture()) {
     const { showcaseFixture } = await import('./showcase.fixture');
     const f = showcaseFixture(localToday(now));
-    const wildmind = await wildmindShowcase(now, null, wildmindView(opts.view), opts.wildmindState);
+    const wildmind = await wildmindShowcase(now);
     return { daydream: { ...f.daydream, rules }, health: f.health, app: appFacts(), fixture: true, ...(wildmind ? { wildmind } : {}) };
   }
 
@@ -255,7 +247,7 @@ export async function loadShowcase(now = new Date(), opts: LoadShowcaseOptions =
     kmYear(now),
     whoopMonth(now),
     bands(now, opts.day),
-    wildmindShowcase(now, null, wildmindView(opts.view), opts.wildmindState),
+    wildmindShowcase(now),
   ]);
 
   return {

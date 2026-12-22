@@ -5,7 +5,8 @@
   // slips and the tongue they flick are canvas.
   import type { NowNews } from '$lib/now/now';
   import { eachWords, full, plural, tally } from '$lib/now/maths';
-  import { grooves, rim, SLIP_CAP, sourceDots } from '$lib/now/record';
+  import { grooves, label, rim, SLIP_CAP, sourceDots } from '$lib/now/record';
+  import { useStage } from '$lib/now/stage.svelte';
   import Change from './Change.svelte';
   import Drawing from './Drawing.svelte';
   import Figure from './Figure.svelte';
@@ -14,6 +15,7 @@
 
   let { news }: { news: Omit<NowNews, 'talked'> | null } = $props();
 
+  const stage = useStage();
   // A little below nine o'clock, clear of the figure.
   const left = rim(Math.PI - 0.2);
   const above = rim(-Math.PI / 2);
@@ -42,11 +44,14 @@
       <path d="M0-384A384 384 0 0 1 192-332.5L75-130A150 150 0 0 0 0-150Z" />
       <path d="M0 384A384 384 0 0 1-192 332.5L-75 130A150 150 0 0 0 0 150Z" />
     </g>
-    <g class="turn">
-      <circle r="138" fill="var(--c-orange)" />
-      {#each holes.dots as d, i (i)}<circle cx={d.x} cy={d.y} r={holes.r} fill="var(--c-ink)" />{/each}
-    </g>
-    <circle r="16" fill="var(--p-ground)" />
+    <!-- Once the page is awake the label is a painting, because the next poster comes out of it. -->
+    {#if !stage?.live}
+      <g class="turn">
+        <circle r="138" fill="var(--c-orange)" />
+        {#each holes.dots as d, i (i)}<circle cx={d.x} cy={d.y} r={holes.r} fill="var(--c-ink)" />{/each}
+      </g>
+      <circle r="16" fill="var(--p-ground)" />
+    {/if}
   </svg>
 {/snippet}
 
@@ -63,8 +68,9 @@
       </div>
       <p class="sub">I opened {full(news?.readMonth)} {plural(news?.readMonth, 'story', 'stories')} myself in the 30 days to last midnight.{#if gap}{' '}The record turns once a minute and a turn stands for a day, so the slips go by a lot faster than the news did. In real time it was one every {gap}, on average.{/if}</p>
     </div>
-    <div class="record">
+    <div class="record" data-cut-part="record">
       {@render disc()}
+      {#if stage?.live}<div class="middle" data-cut-from="label"><Drawing painting={label} data={news?.feeds ?? 0} /></div>{/if}
       <div class="rim wide"><Drawing painting={left} data={news?.day ?? 0} touch /></div>
       <div class="rim phone"><Drawing painting={above} data={news?.day ?? 0} touch /></div>
     </div>
@@ -81,9 +87,13 @@
   .disc { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
   /* As much wider than the disc as RIM_ROOM says. */
   .rim { position: absolute; inset: -12%; }
+  /* As wide as LABEL says. */
+  .middle { position: absolute; inset: 36.2%; }
   .phone { display: none; }
   .turn { transform-origin: 0 0; animation: turn 60s linear infinite; }
   .wonky { animation-duration: 1.8s; }
+  /* Under the label as it grows, nobody can see the grooves wobble, and it is the dearest thing here to draw. */
+  :global([data-leaving]) .wonky { animation-play-state: paused; }
   @keyframes turn { to { transform: rotate(-360deg); } }
   @media (max-width: 820px) {
     .deck { --hero-fit: calc(100cqi - 2 * var(--pad)); --hero-max: 13rem; display: block; min-height: 0; padding-bottom: 100cqi; }

@@ -5,6 +5,7 @@
  * page which day it is standing on.
  */
 import type { Again, Ctx, Moment, Painting, Size } from './clock';
+import { OVER, risen, turns } from './cuts/days';
 import { clamp, easeOut, lerp, noise, tally, whole } from './maths';
 
 /** Past this many dots a poster is a grey smear, so a dot starts to stand for several views. */
@@ -73,16 +74,25 @@ function column(x: Ctx, l: DaysLay, i: number, dots: number): void {
   x.setLineDash([]);
 }
 
+/** The columns as boxes, a line high at least: where the cut into the next poster starts from ($lib/now/cuts/days). */
+export const columnsOf = (l: DaysLay): { x: number; y: number; w: number; h: number }[] =>
+  l.dots.map((n, i) => {
+    const [w, h] = [l.across * l.pitch, Math.max(2, Math.ceil(n / l.across) * l.pitch)];
+    return { x: (i + 0.5) * l.cw - w / 2, y: l.base - h, w, h };
+  });
+
 export const dayDots: Painting<number[], DaysLay> = {
   lay: (size, counts, was) => layDays(size, counts, was),
+  mark: ({ w, h }, l) => ({ x: 0, y: 0, w, h, spots: columnsOf(l) }),
   paint(x: Ctx, { h }: Size, l: DaysLay, m: Moment): Again {
     const c = m.colours;
     const last = l.dots.length - 1;
     const falling = !m.still && m.age < l.settled;
     const adding = !m.still && m.changed < 1.6;
     // A day nobody came is still a day: a short mark on the ground.
+    // It comes with the first dots: until then this is still the front of somebody's coat.
     x.fillStyle = c.line;
-    l.dots.forEach((_, i) => x.fillRect((i + 0.06) * l.cw, l.base + 2, l.cw * 0.88, 2));
+    if (m.still || m.age > 0) l.dots.forEach((_, i) => x.fillRect((i + 0.06) * l.cw, l.base + 2, l.cw * 0.88, 2));
     l.dots.forEach((n, i) => {
       x.fillStyle = x.strokeStyle = i === last ? c.mark : c.text;
       if (!falling) {
@@ -144,13 +154,25 @@ export function walker(tell: (spot: Spot) => void): Painting<WalkData, DaysLay> 
   let began: number | null = null;
   let picked: number | null = null;
   let last: { x: number; y: number } | null = null;
+  let lit = 0;
+  /** The day it was on when the cut began, and where it stood. */
+  let lifted: { day: number; x: number; y: number } | null = null;
   return {
+    cuts: true,
     lay: (size, d, was) => layDays(size, d.counts, was),
     paint(x: Ctx, _size: Size, l: DaysLay, m: Moment, d: WalkData): Again {
       const days = d.counts.length;
       const best = bestDay(d.counts);
       if (!days || best < 0 || !d.counts[best]) return false;
       if (!m.still && m.age < l.settled + 0.2) return true;
+      if (m.sheet && last) {
+        lifted ??= { day: Math.min(days - 1, lit), ...last };
+        // It carries on from there if the reader comes back.
+        began = m.t - lifted.day;
+        ride(x, l, m, lifted);
+        return true;
+      }
+      lifted = null;
       if (d.pick !== null) picked = d.pick;
       else if (picked !== null) {
         // Carry on from the day they left it on.
@@ -171,7 +193,7 @@ export function walker(tell: (spot: Spot) => void): Painting<WalkData, DaysLay> 
       last = far && last ? { x: lerp(last.x, to.x, 0.3), y: lerp(last.y, to.y, 0.3) } : to;
       const c = m.colours;
       x.strokeStyle = c.mark2;
-      const lit = hop > 0.5 ? Math.min(days - 1, day + 1) : day;
+      lit = hop > 0.5 ? Math.min(days - 1, day + 1) : day;
       for (let k = standing === null ? 3 : 0; k >= 0; k--) {
         if (lit - k < 0 || !l.dots[lit - k]) continue;
         x.globalAlpha = 1 - k * 0.27;
@@ -185,6 +207,31 @@ export function walker(tell: (spot: Spot) => void): Painting<WalkData, DaysLay> 
       return m.still ? false : hop > 0 || far || start > 0 ? true : 'calm';
     },
   };
+}
+
+/** Its column fills up under it, and takes it out through the top of the window. */
+function ride(x: Ctx, l: DaysLay, m: Moment, on: { day: number; x: number; y: number }): void {
+  const cols = columnsOf(l);
+  const late = turns(cols.map((c) => c.h));
+  const top = (m.sheet?.y ?? 0) - OVER;
+  const filled = (i: number) => lerp(l.base, top, risen(m.out, late[i]));
+  // The lit column loses its colour on the way.
+  x.strokeStyle = m.colours.mark2;
+  x.globalAlpha = 1 - clamp(m.out / 0.12);
+  if (x.globalAlpha > 0 && l.dots[on.day]) {
+    column(x, l, on.day, l.dots[on.day]);
+    const { x: X, w } = cols[on.day];
+    x.clearRect(X - 1, filled(on.day), w + 2, l.base - filled(on.day));
+  }
+  x.globalAlpha = 1;
+  const at = topOf(l, on.day);
+  const size = m.small ? 1 : 1.5;
+  const settle = easeOut(m.out / 0.05);
+  const stands = lerp(on.y, at.y, settle);
+  const y = Math.min(stands, filled(on.day));
+  // Carried off, it kicks.
+  const going = clamp((stands - y) / 60);
+  figure(x, lerp(on.x, at.x, settle), y - 3, size, m.colours.mark, going * (0.5 + 0.5 * Math.sin(m.out * 90)), m.t);
 }
 
 /** Kicked up where it lands. Dust, not dots: every dot is a view, and none of them goes missing. */

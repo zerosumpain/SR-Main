@@ -32,7 +32,7 @@
       deck={[
         { label: 'Drives', value: '8', sub: 'rising and wearing off' },
         { label: 'Tempers', value: '1', sub: 'at most, per visit' },
-        { label: 'Numbers he sees', value: '0', sub: 'bands, never figures', tone: 'good' },
+        { label: 'Private numbers', value: '0', sub: 'only what the page prints', tone: 'good' },
       ]}
     />
   {/snippet}
@@ -40,7 +40,7 @@
   <section class="band">
     <div class="inner rb">
       <SectionHead kicker="A / The repertoire" title={["Everything", "he does"]} />
-      <p class="lede rb-lede">The little man wandering about the home page isn't picking things at random. He has a body clock, a few needs that build up and wear off, and a loose connection to my actual day, so when he puts the kettle on at eleven or falls asleep on the sofa after a bad night, there's a reason behind it. This page shows how that works, and what he does and doesn't know.</p>
+      <p class="lede rb-lede">The little man on the home page isn't picking things at random. He has a body clock, a few needs that build up and wear off, and a loose connection to my actual day, so when he puts the kettle on at eleven or falls asleep on the sofa after a bad night, there's a reason behind it. This page shows how that works, and what he does and doesn't know.</p>
       <p>
         He's drawn fresh every frame from a little skeleton, so his feet stay planted when he walks and his hands actually reach
         the ledges he climbs. He turns side on to get about and faces you when his face is the point, which is most of the
@@ -105,9 +105,15 @@
     <div class="inner rb">
       <SectionHead kicker="E / Movement" title={["How he", "gets about"]} />
       <p>
-        He treats parts of the home page as floors. Small gaps he jumps, the side of a box he climbs like a climbing wall, and
-        anywhere else he fires a grappling hook and goes up the rope, reeling it in after him so nothing's left on the page. If
-        you scroll away he comes looking for you. Here he is on a little model page.
+        The home page is a wall of posters with a pole down its right-hand side and a ledge on it for each one. He goes up and down
+        that as you scroll, hand over hand, exactly as fast as one poster turns into the next, so the length of rope above him is
+        how far you've come. Stop half way between two and he's stuck there holding on. Press a ledge a long way off and he slides.
+      </p>
+      <p>
+        At the bottom, by the doors, he gets off and has the floor to himself. There he treats parts of the page as floors: small
+        gaps he jumps, the side of a box he climbs like a climbing wall, and anywhere else he fires a grappling hook and goes up the
+        rope, reeling it in after him so nothing's left on the page. If you scroll away he comes looking for you. Here he is on a
+        little model page.
       </p>
       <RamblerPlayground />
     </div>
@@ -117,24 +123,26 @@
     <div class="inner rb">
       <SectionHead kicker="F / The page" title={["What he makes", "of the page"]} />
       <p>
-        The home page isn't only floors to him. Each part of it is something to go and have a look at, and when you stop to
-        read one he wanders over and has his say about it, using the figures that part is already showing and nothing else.
+        When you stop at a poster he gives you a moment, then has his say about it, using the figures that poster is already
+        printing and nothing else. He has a handful of things to say about each and goes through them all before he repeats one.
       </p>
       <ul>
-        <li>At the top he puts a hand on his chest and feels for my pulse, in time with the real one when it's fresh.</li>
-        <li>At Daydream he has a think of his own and compares notes. His ideas are mostly about biscuits.</li>
-        <li>At the health record he flexes, has a go at a push-up and comments on how I slept.</li>
-        <li>At the app he gets his phone out, and can never find a signal.</li>
-        <li>At the shipping record he points out how much has gone out and gives it a round of applause.</li>
-        <li>
-          At Wildmind he sits on the edge and watches the valley, says who's up to what, and claps or holds his head depending on
-          how they're getting on. If they invent something while he's watching, he celebrates.
-        </li>
-        <li>At the writing he picks a title and reads it, and at the very bottom he tells you that's the lot.</li>
+        <li>At the crowd he waves back, and would like to know who brought biscuits.</li>
+        <li>At the news and the calls he gets his phone out. Nobody has rung.</li>
+        <li>At the argument board he holds his head.</li>
+        <li>At the questions he has a think of his own. His was about tea.</li>
+        <li>At the releases he gives them a round of applause.</li>
+        <li>At my heart rate he puts a hand on his chest and feels for his own, in time with mine when there's a fresh reading.</li>
+        <li>At the valley he keeps quiet about the one who looks like him.</li>
+        <li>At the doors he picks one of the two newest posts and reads it, and at the very bottom he tells you that's the lot.</li>
       </ul>
       <p>
-        He notices you too. Switch how the page reads and he asks who moved everything, turn on the fair copy and he's rude about
-        my handwriting, and press any of the hold buttons and he holds still with the page.
+        If a figure isn't answering he says so, or talks about something else. He doesn't make one up.
+      </p>
+      <p>
+        He notices you too. He stops talking the moment you scroll, he keeps his speech bubble off whatever there is to read, and if
+        there's nowhere to put it he keeps it to himself. Press Hold still and he holds still with the page, and if your device asks
+        for less movement he never starts.
       </p>
     </div>
   </section>

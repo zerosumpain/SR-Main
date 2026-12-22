@@ -51,7 +51,7 @@
         </div>
       {/if}
     </div>
-    <div class="people"><Drawing painting={crowd} data={people} touch /></div>
+    <div class="people" data-cut-from data-cut-part="hats"><Drawing painting={crowd} data={people} touch /></div>
   </div>
 </Poster>
 

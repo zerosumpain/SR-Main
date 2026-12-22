@@ -1,5 +1,5 @@
 // steps-today.server.ts — today's steps as a strip of quarter-hours, for the
-// landing sentence's steps footnote: midnight on the left, 23:59 on the right.
+// front page's step count: midnight at one end, 23:59 at the other.
 //
 // Reads the same Apple Health `step_count` samples, over the same local day
 // (heroDayBounds, the health timezone), that the step total has always used, so

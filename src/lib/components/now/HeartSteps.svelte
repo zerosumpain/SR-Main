@@ -3,7 +3,7 @@
   // are never in /api/now. The pulse is printed only when readPulse says
   // 'fresh'; otherwise there is no reading, and nothing here may say how long
   // that has been so.
-  import type { Pulse } from '$lib/landing/sentence';
+  import type { Pulse } from '$lib/now/pulse';
   import { body, prints, ROUND } from '$lib/now/heart';
   import { full, plural } from '$lib/now/maths';
   import { readAt } from '$lib/now/vitals';
@@ -22,7 +22,7 @@
 <Poster id="me" ground="ink" label="Me, today">
   {#snippet key()}{#if steps}<Key colour="text" w={9} h={14} round>One footprint, {full(each)} steps. Once round, {full(each * ROUND)}.</Key>{/if}{/snippet}
   <div class="me">
-    <div class="body">
+    <div class="body" data-cut-from data-cut-to data-cut-part="heart">
       <Drawing painting={body} data={{ bpm, steps }} />
       <div class="rate" class:none={bpm === null}>
         {#if pulse.state === 'fresh'}

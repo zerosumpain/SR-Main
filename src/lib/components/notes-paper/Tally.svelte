@@ -1,6 +1,6 @@
 <script lang="ts">
   // A count drawn as tally marks: five-bar gates, then the odd strokes, in the
-  // landing's pen (notes-ink's inkTally). Reads as `label` to a screen reader,
+  // notebook's pen (notes-ink's inkTally). Reads as `label` to a screen reader,
   // or not at all when the count is already said in words beside it.
   //
   //   <Tally count={readingTime} label="{readingTime} minute read" />

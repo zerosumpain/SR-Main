@@ -1,20 +1,24 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-// The landing page's load, with every reader faked: this checks only that the
-// masthead's tagline reaches the page (the owner's line, or the default when
-// the store has none or cannot be read). The store's own fallbacks are tested
-// in $lib/server/landing-tagline.test.ts.
+// The front page's load, with every reader faked: the tagline, who is sent the
+// desk, what a visitor's data may hold, and that nothing which fails or hangs
+// takes the page down. The tagline store's own fallbacks are tested in
+// $lib/server/landing-tagline.test.ts.
 
 vi.mock('$app/environment', () => ({ dev: false, browser: false, building: false }));
-vi.mock('$lib/landing/steps-today.server', () => ({ stepsToday: async () => null }));
-vi.mock('$lib/landing/ramblers/day.server', () => ({ ramblerDay: async () => ({}) }));
-vi.mock('$lib/releases/public', () => ({ getReleaseShowcase: async () => null }));
-vi.mock('$lib/landing/capabilities.server', () => ({ loadCapabilityFacts: async () => ({}) }));
-vi.mock('$lib/landing/showcase.server', () => ({ loadShowcase: async () => ({}) }));
-vi.mock('$lib/landing/sun.server', () => ({ ownerSun: async () => null }));
+vi.mock('virtual:sr-source-footprint', () => ({ SOURCE_FOOTPRINT: { categories: { tests: { lines: 9 } } } }));
+const stepsToday = vi.fn();
+vi.mock('$lib/landing/steps-today.server', () => ({ stepsToday }));
+const ramblerDay = vi.fn();
+vi.mock('$lib/landing/ramblers/day.server', () => ({ ramblerDay }));
+const getReleaseShowcase = vi.fn();
+vi.mock('$lib/releases/public', () => ({ getReleaseShowcase }));
+const loadShowcase = vi.fn();
+vi.mock('$lib/landing/showcase.server', () => ({ loadShowcase }));
 const loadNow = vi.fn();
 vi.mock('$lib/now/now.server', () => ({ loadNow }));
-vi.mock('$lib/blog', () => ({ getAllPosts: async () => [] }));
+const getAllPosts = vi.fn();
+vi.mock('$lib/blog', () => ({ getAllPosts }));
 const owner = vi.fn(async () => false);
 vi.mock('$lib/server/owner', () => ({ isOwnerRequest: owner }));
 const loadDesk = vi.fn();
@@ -30,10 +34,11 @@ const { DEFAULT_LANDING_TAGLINE } = await import('$lib/constants/landing-tagline
 // Imported fresh per test: the tagline store remembers its last good line.
 let load: typeof import('./+page.server').load;
 
+let vitals: () => Promise<Response>;
 function event() {
   const headers: Record<string, string> = {};
   return {
-    fetch: async () => new Response('{}'),
+    fetch: () => vitals(),
     locals: {},
     getClientAddress: () => '203.0.113.9',
     cookies: { get: () => undefined },
@@ -50,7 +55,9 @@ async function run() {
 }
 
 beforeEach(async () => {
-  loadNow.mockReset().mockRejectedValue(new Error('no database'));
+  // Every source is down unless a test says otherwise.
+  for (const read of [loadNow, loadShowcase, getReleaseShowcase, stepsToday, ramblerDay, getAllPosts]) read.mockReset().mockRejectedValue(new Error('no database'));
+  vitals = async () => new Response('', { status: 503 });
   getSetting.mockReset();
   vi.resetModules();
   ({ load } = await import('./+page.server'));
@@ -122,29 +129,49 @@ describe('landing load: the owner’s desk', () => {
   });
 });
 
-describe('landing load: the live strip', () => {
-  const NOW = {
-    at: '',
-    site: { here: 2, day: { views: 90, visitors: 30 }, month: null, daily: [{ date: '2026-12-20', count: 9 }], top: [{ label: 'Hex', href: '/projects/hex', views: 4 }] },
-    machines: { callsYesterday: 700, runsWeek: 41, jkaiSteps: 12 },
-    news: { total: 5000, readMonth: 33, talked: [] },
-    built: null,
-  };
+describe('landing load: what is sent', () => {
   beforeEach(() => {
     getSetting.mockResolvedValue(null);
     owner.mockReset().mockResolvedValue(false);
   });
+  const PRINTED = ['day', 'daydream', 'figures', 'health', 'posts', 'releases', 'steps', 'tagline', 'testLines', 'valley', 'vitals', 'vitalsNow'];
 
-  it('sends five numbers, not the whole of /now', async () => {
-    loadNow.mockResolvedValue(NOW);
-    expect((await run()).data).toMatchObject({ nowStrip: { here: 2, views: 90, calls: 700, runs: 41, stories: 5000 } });
-    expect(Object.keys(((await run()).data as unknown as { nowStrip: object }).nowStrip)).toHaveLength(5);
+  it('is a page of dashes, and not an error, when every source is down', async () => {
+    const { data } = await run();
+    expect(data).toMatchObject({ figures: { site: { here: null, day: null }, machines: null, news: null, built: null }, vitalsNow: null, steps: null, health: null, daydream: null, valley: null, releases: null, posts: [] });
   });
 
-  it('never holds the page for them', async () => {
+  it('is what the page prints, and no more of the sources than that', async () => {
+    loadShowcase.mockResolvedValue({
+      daydream: { week: { questions: 7, areas: 'SECRET' }, impact: { hitRate: 0.2, rated: 5, shipped: 'SECRET' }, rules: { cadenceMinutes: 45, windowDays: 28, loopStart: 'SECRET' } },
+      health: { kmYear: 10, stepsYear: 20, bestDay: 'SECRET', bands: { sleep: 'SECRET' } },
+      app: { tabs: 'SECRET' },
+      wildmind: { state: 'live', day: 3, generation: 2, invented: 1, placesFound: 4, map: 'SECRET', people: [{ name: 'SECRET' }] },
+    });
+    vitals = async () => Response.json({ town: 'Sampleton', recovery: 'SECRET', strain: 'SECRET', weather: null, sun: null, dayPhase: 'day', pulse: 60, sources: { weather: false, recovery: 'SECRET' } });
+    getAllPosts.mockResolvedValue([1, 2, 3].map((n) => ({ slug: `p${n}`, title: `Post ${n}`, publishedAt: null, contentMd: 'SECRET' })));
+    const { data } = await run();
+    expect(Object.keys(data).sort()).toEqual(PRINTED);
+    expect(JSON.stringify(data)).not.toContain('SECRET');
+    expect(data).toMatchObject({ valley: { day: 3, generation: 2, invented: 1, places: 4 }, posts: [{ slug: 'p1' }, { slug: 'p2' }], vitals: null, vitalsNow: { town: 'Sampleton', pulse: 0 } });
+  });
+
+  it('says nothing about the valley while its box is not answering', async () => {
+    loadShowcase.mockResolvedValue({ daydream: { week: null, impact: null, rules: {} }, health: {}, wildmind: { state: 'offline', day: 3 } });
+    expect((await run()).data).toMatchObject({ valley: null });
+  });
+
+  it('is not held up by a source that hangs, or by the weather', async () => {
     loadNow.mockReturnValue(new Promise(() => {}));
+    let answer!: (r: Response) => void;
+    vitals = () => new Promise((done) => (answer = done));
     const t0 = Date.now();
-    expect((await run()).data).toMatchObject({ nowStrip: null });
-    expect(Date.now() - t0).toBeLessThan(1500);
+    const data = (await run()).data as unknown as { figures: { machines: unknown }; vitalsNow: unknown; vitals: Promise<unknown> };
+    expect(Date.now() - t0).toBeLessThan(3000);
+    expect(data.figures.machines).toBeNull();
+    // Still on its way: the page streams it in.
+    expect(data.vitalsNow).toBeUndefined();
+    answer(new Response('', { status: 503 }));
+    expect(await data.vitals).toBeNull();
   });
 });

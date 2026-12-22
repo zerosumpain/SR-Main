@@ -1,7 +1,6 @@
 <script lang="ts">
   // A date, rubber-stamped onto the paper: Inter 800 in a hand-inked box,
-  // turned a few degrees, with an optional mono line under it. The paper twin
-  // of the landing hero's stamp (which is set on the ink cover). Text in the
+  // turned a few degrees, with an optional mono line under it. Text in the
   // darker orange, so it clears 4.5:1 on the cream.
   //
   //   <DateStamp date="28 Sept 2026" sub="eleven minute read" datetime="2026-09-28" />

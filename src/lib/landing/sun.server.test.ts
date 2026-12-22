@@ -37,11 +37,12 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe('ownerSun', () => {
-  it('answers null for the cold-start default, so the page draws its old sky', async () => {
-    const { ownerSun, getVitalsLocation, isColdFallback } = await fresh();
-    expect(isColdFallback(await getVitalsLocation())).toBe(true);
-    expect(await ownerSun(NOW, { wait: true })).toBeNull();
+describe('sunAt', () => {
+  it('answers null for the cold-start default, so London’s light is never passed off as his', async () => {
+    const { sunAt, getVitalsLocation, isColdFallback } = await fresh();
+    const loc = await getVitalsLocation();
+    expect(isColdFallback(loc)).toBe(true);
+    expect(sunAt(loc, NOW.getTime())).toBeNull();
   });
 
   it("works out the sun from Home Assistant's position, rounded first, and sends two keys", async () => {
@@ -52,21 +53,20 @@ describe('ownerSun', () => {
       return new Response(JSON.stringify({ address: { city: 'Tokyo' } }));
     });
     vi.stubGlobal('fetch', fetchMock);
-    const { ownerSun, sunAt, getVitalsLocation, isColdFallback } = await fresh();
+    const { sunAt, getVitalsLocation, isColdFallback } = await fresh();
     const { sunFrom } = await import('./sun');
 
-    const sun = await ownerSun(new Date('2026-10-10T03:00:00Z'), { wait: true });
-    expect(sun).not.toBeNull();
-    expect(Object.keys(sun!).sort()).toEqual(['alt', 'rising']);
-    // Tokyo's midday, from the half-degree point, not the exact one.
-    expect(sun).toEqual(sunFrom(35.5, 140, Date.parse('2026-10-10T03:00:00Z')));
-    expect(sun!.alt).toBeGreaterThan(40);
-    const json = JSON.stringify(sun);
-    expect(json).not.toMatch(/35\.|139|140|lat|lon|Tokyo/);
-
-    const loc = await getVitalsLocation();
+    // Two readers at once on a cold cache share the one read.
+    const [loc] = await Promise.all([getVitalsLocation(), getVitalsLocation()]);
+    expect(fetchMock.mock.calls.filter(([u]) => u.startsWith('http://ha.test/'))).toHaveLength(1);
     expect(isColdFallback(loc)).toBe(false);
-    expect(sunAt(loc, NOW.getTime())).toEqual(sunFrom(35.5, 140, NOW.getTime()));
+    const midday = Date.parse('2026-10-10T03:00:00Z');
+    const sun = sunAt(loc, midday)!;
+    expect(Object.keys(sun).sort()).toEqual(['alt', 'rising']);
+    // Tokyo's midday, from the half-degree point, not the exact one.
+    expect(sun).toEqual(sunFrom(35.5, 140, midday));
+    expect(sun.alt).toBeGreaterThan(40);
+    expect(JSON.stringify(sun)).not.toMatch(/35\.|139|140|lat|lon|Tokyo/);
   });
 
   it('a position Home Assistant gave once is still used (with no town) after it goes quiet', async () => {
@@ -75,67 +75,6 @@ describe('ownerSun', () => {
     // Equal to the fallback by value, but a real reading: only the fallback itself is unknown.
     expect(isColdFallback(known)).toBe(false);
     expect(sunAt(known, NOW.getTime())).not.toBeNull();
-  });
-
-  it('gives up after its budget and answers null', async () => {
-    vi.useFakeTimers();
-    const { ownerSun } = await fresh();
-    const slow = () => new Promise<VitalsLocation>(() => {});
-    const p = ownerSun(NOW, { wait: true, peek: () => null, locate: slow });
-    await vi.advanceTimersByTimeAsync(401);
-    expect(await p).toBeNull();
-  });
-
-  it('answers null when the location read fails', async () => {
-    const { ownerSun } = await fresh();
-    const down = () => Promise.reject(new Error('down'));
-    expect(await ownerSun(NOW, { wait: true, peek: () => null, locate: down })).toBeNull();
-  });
-
-  it('never waits for a view that does not draw the sky', async () => {
-    const { ownerSun } = await fresh();
-    const locate = vi.fn(() => new Promise<VitalsLocation>(() => {}));
-    expect(await ownerSun(NOW, { peek: () => null, locate })).toBeNull();
-    expect(locate).not.toHaveBeenCalled();
-  });
-
-  it('uses a known position at once, even one past its ten minutes', async () => {
-    const { ownerSun } = await fresh();
-    const { sunFrom } = await import('./sun');
-    const locate = vi.fn(() => new Promise<VitalsLocation>(() => {}));
-    const known: VitalsLocation = { lat: 53.48, lon: -2.24, town: 'Manchester' };
-    expect(await ownerSun(NOW, { wait: true, peek: () => known, locate })).toEqual(sunFrom(53.5, -2, NOW.getTime()));
-    expect(locate).not.toHaveBeenCalled();
-  });
-
-  it('shares one Home Assistant read between callers on a cold cache', async () => {
-    ha.config = { url: 'http://ha.test', token: 't' };
-    const fetchMock = vi.fn(async (url: string) => {
-      if (url.startsWith('http://ha.test/api/states/'))
-        return new Response(JSON.stringify({ attributes: { latitude: 53.4808, longitude: -2.2426 } }));
-      return new Response(JSON.stringify({ address: { city: 'Manchester' } }));
-    });
-    vi.stubGlobal('fetch', fetchMock);
-    const { ownerSun, getVitalsLocation } = await fresh();
-
-    // Two page loads and the vitals endpoint, all at once on a cold cache.
-    const [a, b, loc] = await Promise.all([
-      ownerSun(NOW, { wait: true }),
-      ownerSun(NOW, { wait: true }),
-      getVitalsLocation(),
-    ]);
-    const haCalls = fetchMock.mock.calls.filter(([u]) => String(u).startsWith('http://ha.test/'));
-    const geocodes = fetchMock.mock.calls.filter(([u]) => String(u).includes('nominatim'));
-    expect(haCalls).toHaveLength(1);
-    expect(geocodes).toHaveLength(1);
-    expect(a).not.toBeNull();
-    expect(b).toEqual(a);
-    expect(loc.town).toBe('Manchester');
-
-    // Warm: no further reads.
-    await ownerSun(NOW, { wait: true });
-    await getVitalsLocation();
-    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });
 

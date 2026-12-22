@@ -7,6 +7,7 @@
 import { disc } from './brush';
 import type { Again, Ctx, Moment, Painting, Size } from './clock';
 import { ratioFor } from './clock';
+import type { Pt } from './cuts/cut';
 import type { Palette } from './palette';
 import { clamp, easeOut, lerp, noise, tally } from './maths';
 
@@ -18,6 +19,8 @@ export const ARMS = 240;
 export const DOTS = 30_000;
 /** Once round, in seconds. Slow enough to be noticed late. */
 const TURN = 170;
+/** How far round it is. By the clock on the wall and not the page's own, so that a cut can find the orange arm. */
+export const spiralTurn = (now: number): number => -Math.PI / 2 + (now / 1000 / TURN) * Math.PI * 2;
 /** How far round an arm goes from the middle to the rim. */
 const TWIST = 2.3;
 const UNFURL = 2.2;
@@ -38,15 +41,23 @@ export function dotOn(k: number, n: number, arms: number, twist = TWIST): { out:
   const out = clamp((Math.floor(k / arms) + 0.5) / Math.max(1, n / arms));
   return { out, a: (arm / arms) * Math.PI * 2 + out * twist, arm };
 }
-const radius = (out: number): number => 0.115 + 0.85 * out ** 0.86;
+const HUB = 0.115;
+const radius = (out: number): number => HUB + 0.85 * out ** 0.86;
+/** The edge of the drawing's circle. */
+export const rimOf = (size: Size): number => Math.min(size.w, size.h) / 2 - 2;
+/** How far round an arm has gone by the time it is `far` out, as a share of the rim. Past the rim it goes on, straighter. */
+export function twistAt(far: number): number {
+  const out = (Math.max(0, far - HUB) / 0.85) ** (1 / 0.86);
+  return TWIST * (out < 1 ? out : 1 + (out - 1) * 0.3);
+}
 
 /** Paints the dots around 0,0. `every` leaves most of them out while the arms are still moving. */
-function dots(x: Ctx, lay: Pick<SpiralLay, 'n' | 'arms' | 'r' | 'dot'>, c: Palette, open: number, every = 1): number {
+function dots(x: Ctx, lay: Pick<SpiralLay, 'n' | 'arms' | 'r' | 'dot'>, c: Palette, open: number, every = 1, which: readonly boolean[] = [false, true]): number {
   const { n, arms, r, dot } = lay;
   const fat = Math.min(1.7, Math.sqrt(every));
   const turned = TWIST * open;
   let drawn = 0;
-  for (const hot of [false, true]) {
+  for (const hot of which) {
     x.fillStyle = hot ? c.mark : c.text;
     for (let row = 0; row * arms < n; row += every) {
       for (let arm = hot ? 0 : 1; arm < (hot ? 1 : arms); arm++) {
@@ -70,7 +81,7 @@ export const spiral: Painting<AgentWork, SpiralLay> = {
   lay(size: Size, d, was, m) {
     const n = tally(d.toolCalls, DOTS).marks;
     const arms = Math.max(1, tally(d.sessions, ARMS).marks);
-    const r = Math.min(size.w, size.h) / 2 - 2;
+    const r = rimOf(size);
     const lay: SpiralLay = { n, arms, r, dot: clamp((r * 1.55) / Math.sqrt(Math.max(1, n)) * 0.42, 0.8, 11), sheet: null };
     if (!n || r <= 0 || typeof OffscreenCanvas === 'undefined') return lay;
     const ratio = ratioFor(size, typeof devicePixelRatio === 'number' ? devicePixelRatio : 1);
@@ -79,8 +90,16 @@ export const spiral: Painting<AgentWork, SpiralLay> = {
     const y = sheet.getContext('2d') as unknown as Ctx | null;
     if (!y) return lay;
     y.setTransform(ratio, 0, 0, ratio, sheet.width / 2, sheet.height / 2);
-    dots(y, lay, m.colours, 1);
+    dots(y, lay, m.colours, 1, 1, [false]);
     return { ...lay, sheet };
+  },
+  /** With its orange arm, if there is one, as it lies before any turning. */
+  mark({ w, h }, { n, r }) {
+    const arm = Array.from({ length: 41 }, (_, i): Pt => {
+      const far = r * radius(i / 40);
+      return [w / 2 + Math.cos((i / 40) * TWIST) * far, h / 2 + Math.sin((i / 40) * TWIST) * far];
+    });
+    return { x: 0, y: 0, w, h, ...(n > 0 && { lines: [arm] }) };
   },
   paint(x: Ctx, size: Size, lay: SpiralLay, m: Moment): Again {
     const { n, arms, r, sheet } = lay;
@@ -91,9 +110,13 @@ export const spiral: Painting<AgentWork, SpiralLay> = {
     x.translate(size.w / 2, size.h / 2);
     rim(x, r, c, open);
     // It unwinds as it opens, then carries on slowly the same way.
-    x.rotate(-Math.PI / 2 + (m.still ? 0 : (m.t / TURN) * Math.PI * 2 - (1 - open) * 1.4));
-    if (n && (open < 1 || !sheet)) dots(x, lay, c, open, Math.max(1, Math.ceil(n / 5200)));
+    x.rotate(m.still ? -Math.PI / 2 : spiralTurn(m.now) - (1 - open) * 1.4);
+    // Once it comes loose the orange arm is not here: it is uncoiled over both posters (./cuts/agents). It is there already by then, on top of this one.
+    const loose = m.out > 0.03;
+    const which = loose ? [false] : [false, true];
+    if (n && (open < 1 || !sheet)) dots(x, lay, c, open, Math.max(1, Math.ceil(n / 5200)), which);
     if (n && open >= 1 && sheet) x.drawImage(sheet, -sheet.width / 2 / (sheet.width / (r * 2)), -r, r * 2, r * 2);
+    if (n && open >= 1 && sheet && !loose) dots(x, lay, c, 1, 1, [true]);
     // Calls on their way out along the arms, for the look of the thing.
     if (n && open >= 1 && !m.still) {
       const settle = clamp((m.age - UNFURL) / 1.5);

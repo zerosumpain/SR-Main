@@ -3,8 +3,9 @@
 // coarser grid of Q = 2P, which keeps them in proportion to him.
 
 import { accents, INK, PAPER, type Accent } from './accents';
+import type { Animator } from './animator';
 import type { Resident } from './resident';
-import { car, GLYPHS, PALETTE, render, type Mode, type Pixel } from './rig';
+import { car, GLYPHS, PALETTE, render, type Mode, type Pixel, type Pose } from './rig';
 import { wrap, type Line } from './talk';
 import type { World } from './world';
 
@@ -463,7 +464,7 @@ function stars(ctx: CanvasRenderingContext2D, ox: number, oy: number, Q: number,
 }
 
 /** Accent marks with a paper halo round the ink ones, so they read on dark ground too. */
-export function paintAccent(ctx: CanvasRenderingContext2D, marks: Pixel[], ox: number, oy: number, P: number, ink: Ink) {
+function haloed(marks: Pixel[]): Pixel[] {
   const taken = new Set(marks.map(([x, y]) => `${x},${y}`));
   const halo: Pixel[] = [];
   for (const [x, y, c] of marks)
@@ -480,8 +481,10 @@ export function paintAccent(ctx: CanvasRenderingContext2D, marks: Pixel[], ox: n
           halo.push([x + a, y + b, PAPER]);
         }
       }
-  pixels(ctx, halo, ox, oy, P, ink);
-  pixels(ctx, marks, ox, oy, P, ink);
+  return [...halo, ...marks];
+}
+export function paintAccent(ctx: CanvasRenderingContext2D, marks: Pixel[], ox: number, oy: number, P: number, ink: Ink) {
+  pixels(ctx, haloed(marks), ox, oy, P, ink);
 }
 
 const BUBBLE_SIZE = 12;
@@ -639,4 +642,33 @@ export function drawWorld(ctx: CanvasRenderingContext2D, w: World, r: Resident, 
   const x1 = Math.min(...xs);
   const y1 = Math.min(...ys);
   return { x: ox + x1 * P, y: oy + y1 * P, w: (Math.max(...xs) - x1 + 1) * P, h: (Math.max(...ys) - y1 + 1) * P };
+}
+
+/** The room round his feet that the rail's canvas has, in his own pixels: arms out, marks over his head, legs over the edge. */
+export const ROOM = { side: 17, up: 58, down: 15 } as const;
+const inks = new Map<string, number>();
+/** `#rrggbb` or a palette name as one number, the way an ImageData has it. */
+function numberOf(c: string, ink: Ink): number {
+  const hex = c === INK ? ink.ink : c === PAPER ? ink.paper : c;
+  let n = inks.get(hex);
+  if (n === undefined) inks.set(hex, (n = (0xff000000 | (parseInt(hex.slice(5, 7), 16) << 16) | (parseInt(hex.slice(3, 5), 16) << 8) | parseInt(hex.slice(1, 3), 16)) >>> 0));
+  return n;
+}
+/**
+ * Him alone, for the rail, where he has no props and no weather: one art pixel
+ * to a canvas pixel, all put down at once. The page scales the canvas up. The
+ * two inks must be `#rrggbb`.
+ */
+export function drawFigure(ctx: CanvasRenderingContext2D, him: { pose: Pose | null; mode: Mode; t: number; anim: Animator }, ink: Ink, o: { dir: 1 | -1; scarf: boolean; bpm: number | null }) {
+  if (!him.pose) return;
+  const fig = render(him.pose, o.dir, { scarf: o.scarf ? (him.pose.view === 'side' ? him.anim.scarf : true) : undefined, hairTip: him.anim.hairTip });
+  const accent = ACCENT[him.mode];
+  const [w, h] = [ROOM.side * 2, ROOM.up + ROOM.down];
+  const image = ctx.createImageData(w, h);
+  const to = new Uint32Array(image.data.buffer);
+  for (const [x, y, c] of accent ? [...fig.px, ...haloed(accents(accent, him.t, fig.head, fig.crown, o.dir, o.bpm ?? 60))] : fig.px) {
+    const [X, Y] = [Math.round(x) + ROOM.side, Math.round(y) + ROOM.up - 1];
+    if (X >= 0 && X < w && Y >= 0 && Y < h) to[Y * w + X] = numberOf(c, ink);
+  }
+  ctx.putImageData(image, 0, 0);
 }

@@ -5,7 +5,7 @@ import { resolveVisibilityMap, isProjectPublic, isProjectSlug } from '$lib/proje
 import { isOwnerEmail } from '$lib/server/access';
 import { OWNER_ONLY_CARDS } from '$lib/projects/owner-cards.server';
 import { PROJECT_CARDS } from '$lib/projects/cards';
-import { HERO_VIEW_COOKIE, chooseHeroView } from '$lib/landing/hero-view';
+import { HERO_VIEW_COOKIE, chooseHeroView } from '$lib/projects/view-choice';
 import { HEALTH_TIMEZONE } from '$lib/constants/health-day';
 import { mostUsed } from '$lib/nav/usage.server';
 import { placeKey, shortName } from '$lib/nav/owner-places';
@@ -24,7 +24,7 @@ async function ownerFavourites() {
 
 export const load: PageServerLoad = async (event) => {
   const session = await event.locals.auth();
-  // Which way the index reads: the landing page's own choice (a ?view= link,
+  // Which way the index reads: the visitor's own choice (a ?view= link,
   // then the sr_hero_view cookie, then the notes), so the first paint already
   // shows it. The HTML depends on that cookie (and on who is signed in), so
   // keep it out of every shared cache, as the home page does.

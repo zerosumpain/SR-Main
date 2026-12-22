@@ -3,6 +3,7 @@
  * waving. And the sheets: one small page for each page read.
  */
 import type { Again, Ctx, Moment, Painting, Size } from './clock';
+import { curve, type Pt } from './cuts/cut';
 import { bump, clamp, easeOut, lerp, noise, overshoot, tally, whole } from './maths';
 
 export interface CrowdData {
@@ -31,6 +32,8 @@ interface Person {
 }
 export interface CrowdLay {
   people: Person[];
+  /** Who is walking up to the reader while the poster is left, and the coat they have on when they get here. */
+  comes: { id: number; coat: 'ink' | 'cream' } | null;
   w: number;
 }
 const DEPTH = [0.62, 1.3] as const;
@@ -53,7 +56,7 @@ export function rowsOf(n: number, rows: number): { count: number; scale: number 
 export function layCrowd(size: Size, d: CrowdData, was: CrowdLay | null, small: boolean): CrowdLay {
   const { w, h } = size;
   const { per, marks } = tally(d.visitors, crowdCap(small));
-  if (!marks) return { people: [], w };
+  if (!marks) return { people: [], w, comes: null };
   const rows = rowsOf(marks, Math.min(small ? 10 : 6, Math.round(Math.sqrt((marks * h) / w) * 1.05) || 1));
   // The widest a figure can be with every row still inside the poster, and no giants when hardly anyone came.
   const unit = Math.min(h * 0.4, w * 0.24, ...rows.filter((r) => r.count).map((r) => (w * 1.03) / (r.count * r.scale)));
@@ -83,8 +86,38 @@ export function layCrowd(size: Size, d: CrowdData, was: CrowdLay | null, small: 
   const near = people.filter((p) => p.row >= Math.floor(rows.length / 3) && p.x > w * 0.06 && p.x < w * 0.94);
   const pool = near.length >= waving ? near : people;
   [...pool].sort((a, b) => noise(a.id, 7) - noise(b.id, 7)).slice(0, waving).forEach((p) => (p.here = true));
-  return { people, w };
+  return { people, w, comes: was?.comes ?? null };
 }
+
+const COATS = ['ink', 'petrol', 'rust', 'deep', 'ink', 'petrol', 'rust'] as const;
+const coatOf = (p: Person) => (p.here ? 'paper' : COATS[Math.floor(p.coat * COATS.length)]);
+/** Somebody near the front and the middle, already in the right coat if there is one. */
+export function whoComes({ people, w }: CrowdLay, coat: 'ink' | 'paper'): Person | null {
+  const front = Math.max(0, ...people.map((p) => p.row));
+  const cost = (p: Person) => Math.abs(p.x / w - 0.5) + (front - p.row) * 0.3 + (coatOf(p) === coat ? 0 : 1);
+  return people.reduce<Person | null>((best, p) => (!best || cost(p) < cost(best) ? p : best), null);
+}
+const [HEAD, WIDE, NECK] = [0.27, 0.82, 1.12];
+/** The outline of somebody whose coat is `wide` across and whose head starts at `top`: coat, head, hat and arm, all the same way round. */
+export function someone(X: number, top: number, wide: number, foot: number, hat = 0.5, waves = false): Pt[][] {
+  const r = (wide / WIDE) * HEAD;
+  const Y = top + r;
+  const [a, b, neck, turn] = [X - wide / 2, X + wide / 2, Y + r * NECK, wide * 0.42];
+  const rect = (x: number, y: number, w: number, h: number): Pt[] => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
+  const out: Pt[][] = [
+    [...curve(a + turn, neck + turn, turn, turn, 0.5, 0.75, 18), ...curve(b - turn, neck + turn, turn, turn, 0.75, 1, 18), [b, foot], [a, foot]],
+    curve(X, Y, r, r, 0, 1, 36),
+  ];
+  if (hat > 0.72) out.push(curve(X, Y - r * 1.02, r * 0.42, r * 0.42, 0, 1, 20));
+  else if (hat < 0.16) out.push(rect(X - r * 0.8, Y - r * 1.6, r * 1.6, r * 1.1), rect(X - r * 1.35, Y - r * 0.72, r * 2.7, r * 0.3));
+  if (waves) {
+    const [from, to] = armOf(X, Y, wide / WIDE, 0);
+    const [fat, up] = [(wide / WIDE) * 0.085, Math.atan2(to[1] - from[1], to[0] - from[0]) / (Math.PI * 2)];
+    out.push([...curve(...to, fat, fat, up - 0.25, up + 0.25, 10), ...curve(...from, fat, fat, up + 0.25, up + 0.75, 10)]);
+  }
+  return out;
+}
+const armOf = (X: number, Y: number, u: number, beat: number): [Pt, Pt] => [[X + u * WIDE * 0.36, Y + u * HEAD * 2], [X + u * WIDE * 0.62 + beat * u * 0.09, Y - u * HEAD * 0.9]];
 
 const WAVE_EVERY = 10;
 /** A handful at a time bob, look round or lift a hat, whatever the size of the crowd. */
@@ -103,10 +136,29 @@ export function fidgets(t: number, n: number): Map<number, number> {
 
 export const crowd: Painting<CrowdData, CrowdLay> = {
   lay: (size, d, was, m) => layCrowd(size, d, was, m.small),
+  /** By night the next ground is ink, by day it is pale. Asked once, as a cut begins, and then it is the same person until it is over. */
+  mark({ w, h }, lay, _d, { dark }) {
+    const coat = dark ? 'ink' : 'paper';
+    const p = whoComes(lay, coat);
+    lay.comes = p && { id: p.id, coat: dark ? 'ink' : 'cream' };
+    const u = p?.u ?? Math.min(h * 0.4, w * 0.24);
+    const [X, Y] = p ? [p.x, p.y] : [w / 2, h - u * 1.75];
+    const [wide, r] = [u * WIDE, u * HEAD];
+    return {
+      x: X - wide / 2, y: Y - r, w: wide, h: h - Y + r,
+      lines: someone(X, Y - r, wide, Y + h * 2, p?.hat, p?.here),
+      ...(p?.here && { spots: [{ x: armOf(X, Y, u, 0)[0][0], y: armOf(X, Y, u, 0)[0][1], w: 0, h: 0 }] }),
+    };
+  },
   paint(x: Ctx, size: Size, lay: CrowdLay, m: Moment): Again {
     const { w, h } = size;
     const c = m.colours;
-    const coats = [c.ink, c.petrol, c.rust, c.deep, c.ink, c.petrol, c.rust];
+    // Whoever is coming stands still for a moment and comes to the front in the right coat. Then the cut has them, and the rest make way.
+    const comes = m.out > 0 && lay.comes ? (lay.people.find((p) => p.id === lay.comes?.id) ?? null) : null;
+    const steady = clamp(1 - m.out / 0.025);
+    const front = { X: 0, Y: 0, beat: 0 };
+    // Already there, in the right coat as near as makes no difference.
+    const ready = !!comes && comes.row === lay.people[lay.people.length - 1].row && coatOf(comes) === (lay.comes?.coat === 'ink' ? 'ink' : 'paper');
     const moved = m.still ? 1 : easeOut(m.changed / 0.9);
     // Every ten seconds a wave goes round, as it does when a crowd has been left standing.
     const wave = m.still ? -w : ((m.t % WAVE_EVERY) / 2.6) * w * 1.3 - w * 0.15;
@@ -115,25 +167,40 @@ export const crowd: Painting<CrowdData, CrowdLay> = {
     const busy = m.still ? null : fidgets(m.t, lay.people.length);
     lay.people.forEach((p, i) => {
       const up = m.still ? 1 : easeOut((m.age - p.late * 0.7 - p.row * 0.06) / 0.9);
-      if (up <= 0) return;
-      const beat = Math.sin(m.t * 4.2 + p.late * 6);
+      if (up <= 0 || (p === comes && m.out > 0.05)) return;
+      const calm = p === comes ? steady : 1;
+      const beat = calm * Math.sin(m.t * 4.2 + p.late * 6);
       let lift = bump(p.x - wave, w * 0.055) * p.u * 0.34;
       if (p.here && !m.still) lift += Math.abs(Math.sin(m.t * 2.1 + p.late * 6)) * p.u * 0.13;
       if (m.at) lift += bump(Math.hypot(m.at.x - p.x, m.at.y - p.y), Math.max(50, p.u)) * p.u * 0.3;
-      const X = lerp(p.fromX, p.x, moved);
-      const Y = lerp(p.fromY, p.y, moved) + (1 - up) * h * 0.9 - lift;
+      let X = lerp(p.fromX, p.x, moved);
+      if (comes && p !== comes) X += aside(X - comes.x, comes.u, m.out, w);
+      const Y = lerp(p.fromY, p.y, moved) + (1 - up) * h * 0.9 - lift * calm;
       // Nobody can stand perfectly still for a day.
-      const sway = m.still ? 0 : Math.sin(m.t * 0.8 + p.late * 40) * Math.min(2.2, p.u * 0.035);
-      person(x, p, X + sway, Y, h, p.here ? c.paper : coats[Math.floor(p.coat * coats.length)], c.ground, m.still ? 0 : beat, p.here ? 0 : (busy?.get(i) ?? 0));
+      const sway = m.still ? 0 : calm * Math.sin(m.t * 0.8 + p.late * 40) * Math.min(2.2, p.u * 0.035);
+      person(x, p, X + sway, Y, h, c[ready && p === comes && lay.comes ? lay.comes.coat : coatOf(p)], c.ground, m.still ? 0 : beat, p.here ? 0 : calm * (busy?.get(i) ?? 0));
+      if (p === comes) Object.assign(front, { X: X + sway, Y, beat });
     });
+    if (comes && lay.comes && !ready && m.out <= 0.05) {
+      const { X, Y, beat } = front;
+      x.globalAlpha = 1 - steady;
+      person(x, comes, X, Y, h, c[lay.comes.coat], c.ground, beat, 0);
+      x.globalAlpha = 1;
+    }
     if (!lay.people.length) nobody(x, size, m);
     return m.age < 2 || m.changed < 1.2 || wave < w * 1.15 ? true : 'calm';
   },
 };
 
+/** How far somebody `off` to one side shuffles to let a coat past that is getting wider. */
+function aside(off: number, u: number, out: number, w: number): number {
+  const room = lerp(0, w * 0.5, clamp(out / 0.7)) + u * 0.4 * clamp(out * 8);
+  return Math.sign(off) * Math.max(0, room - Math.abs(off)) * 0.45;
+}
+
 function person(x: Ctx, p: Person, X: number, Y: number, h: number, colour: string, edge: string, beat: number, fidget: number): void {
-  const r = p.u * 0.27;
-  const wide = p.u * 0.82;
+  const r = p.u * HEAD;
+  const wide = p.u * WIDE;
   const line = Math.max(1.5, p.u * 0.045);
   // The one with a hat lifts it, the others look one way or hop.
   const hatted = p.hat < 0.16;
@@ -149,15 +216,16 @@ function person(x: Ctx, p: Person, X: number, Y: number, h: number, colour: stri
       x.lineWidth = width;
       x.strokeStyle = ink;
       x.beginPath();
-      x.moveTo(X + wide * 0.36, Y + r * 2);
-      x.lineTo(X + wide * 0.62 + beat * p.u * 0.09, Y - r * 0.9);
+      const [from, to] = armOf(X, Y, p.u, beat);
+      x.moveTo(...from);
+      x.lineTo(...to);
       x.stroke();
     }
     x.lineWidth = line;
     x.strokeStyle = edge;
   }
   x.beginPath();
-  x.roundRect(X - wide / 2, Y + r * 1.12, wide, h, [wide * 0.42, wide * 0.42, 0, 0]);
+  x.roundRect(X - wide / 2, Y + r * NECK, wide, h, [wide * 0.42, wide * 0.42, 0, 0]);
   x.stroke();
   x.fill();
   x.beginPath();

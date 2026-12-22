@@ -3,8 +3,8 @@
 <script lang="ts">
   // One project's building ($lib/projects/place `facade`), drawn in its own
   // box: on the skyline, on its plot and in the key. A picture only; whatever
-  // holds it carries the link and the words. The colours are the home page's
-  // daylight city (pale stone, blue glass, slate metal) with the site's
+  // holds it carries the link and the words. The colours are a city by
+  // daylight (pale stone, blue glass, slate metal) with the site's
   // orange for the funfair and the cranes, and petrol for a finished product.
   import type { Facade } from './place';
 
@@ -40,7 +40,7 @@
 
 <style>
   .pb {
-    /* Materials: the daylight city's (place-city DAY_FRAME), one set per family. */
+    /* Materials: a city by daylight, one set per family. */
     --b: #cbbfa8;
     --r: #6f9a96;
     --g: #4f6f8f;

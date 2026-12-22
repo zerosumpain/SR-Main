@@ -2143,7 +2143,7 @@
     top: 0;
     left: 0;
     will-change: transform;
-    transition: opacity 360ms ease;
+    transition: opacity var(--t-slow) ease;
   }
 
   /* Pile headers — one unified GroupHeaderCard per group; click to spread/focus.
@@ -2154,10 +2154,10 @@
     left: 0;
     will-change: transform;
     z-index: 200; /* headers above fanned cards, below dragged (1000) */
-    transition: transform 720ms cubic-bezier(0.4, 0.0, 0.2, 1), opacity 360ms ease;
+    transition: transform 720ms cubic-bezier(0.4, 0.0, 0.2, 1), opacity var(--t-slow) ease;
   }
   @media (prefers-reduced-motion: reduce) {
-    .desk-pile-host { transition: opacity 360ms ease; }
+    .desk-pile-host { transition: opacity var(--t-slow) ease; }
   }
 
   /* Group-focus dimming: everything not in the focused group recedes so the

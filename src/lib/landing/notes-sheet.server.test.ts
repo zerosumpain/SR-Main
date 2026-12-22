@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import recorded from './fixtures/wildmind-day16.json';
-import { forNotes, notesSheet, resetNotesSheet } from './notes-sheet.server';
+import { forNotes, notesSheet, resetNotesSheet, tagWords } from './notes-sheet.server';
 import { offlineShowcase, parseSnapshot, project } from './wildmind';
 import { traceGrid } from './wildmind-trace.server';
 
@@ -52,5 +52,17 @@ describe('forNotes', () => {
     const w = live();
     const coarse = { ...w, map: { ...w.map!, version: 'coarse', w: Math.round(w.map!.w / 2), h: Math.round(w.map!.h / 2), metresPerUnit: 4 } };
     expect(notesSheet(coarse)!.sheet.mark).toBeLessThan(0.6);
+  });
+});
+
+describe('tagWords', () => {
+  const jkai = { name: 'JKai', doing: 'walking' as const, alive: true };
+  it('says what someone is doing, in the past tense once the valley is not answering or is paused', () => {
+    expect(tagWords(jkai)).toBe('JKai is walking');
+    expect(tagWords(jkai, true)).toBe('JKai was walking');
+    expect(tagWords({ ...jkai, name: 'Wren', doing: 'at work' }, true)).toBe('Wren was at work');
+  });
+  it('has one tense for the dead', () => {
+    for (const past of [false, true]) expect(tagWords({ ...jkai, alive: false }, past)).toBe('JKai died here');
   });
 });

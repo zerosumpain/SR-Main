@@ -1,7 +1,7 @@
-// wildmind-glass.ts — Wildmind's valley as the place view draws it: an
-// architect's planning model under a glass vitrine in a gallery window, a
-// layer of card for every step of height (showcase-place-wildmind.ts lays out
-// the gallery round it, GlassArt.svelte draws it).
+// wildmind-glass.ts — Wildmind's valley as an architect's planning model under
+// glass, a layer of card for every step of height, for
+// /api/landing/wildmind?view=place. The front page drew it until 2026-12-22;
+// the endpoint still answers.
 //
 // The model is worked out on the server, once per terrain version
 // (wildmind-glass.server.ts): the cards' outlines, already tilted toward the

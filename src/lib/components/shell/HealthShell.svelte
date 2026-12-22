@@ -24,6 +24,7 @@
   // shadows either, except the live dot's glow — which is a glow, not
   // elevation.
   import type { Snippet } from 'svelte';
+  import { page } from '$app/state';
   import SiteHeader from '$lib/components/SiteHeader.svelte';
   import JkaiMenu from '$lib/components/JkaiMenu.svelte';
   import RoomMenu from '$lib/components/RoomMenu.svelte';
@@ -125,6 +126,15 @@
   const here = $derived(currentPath());
   const isOwner = $derived(currentIsOwner());
   const reach = $derived(currentReach());
+  // As PageHeader reads it: on the home page a signed-out visitor's first cell
+  // is the way in. Outside a request, "signed in" changes nothing.
+  const signedIn = $derived.by(() => {
+    try {
+      return page.data?.signedIn !== false;
+    } catch {
+      return true;
+    }
+  });
   const jkaiCell = $derived(visibleItems([JKAI_ITEM], isOwner, reach)[0] ?? null);
 
   // `undefined` means "not passed" and takes the manifest's answer; an explicit
@@ -152,7 +162,7 @@
   <div class="hs-grain" aria-hidden="true"></div>
 
   {#if unifiedNav}
-    <SiteHeader {isOwner} {reach} showBack={navBack} right={navRight} />
+    <SiteHeader {isOwner} {signedIn} {reach} showBack={navBack} right={navRight} />
   {:else}
     <header class="hs-head">
       <div class="hs-head-left">

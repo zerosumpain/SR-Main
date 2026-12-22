@@ -10,7 +10,7 @@
 // measured in the browser. Shapes come from the entry's key, so a project
 // keeps its building from one visit to the next.
 
-import { seeded } from '$lib/landing/place-city';
+import { seeded } from './seeded';
 import { facade, VARIANTS, type Facade, type Variant } from './facade';
 import type { ProjectCounts, ProjectEntry, ProjectFamily } from '$lib/projects/views';
 

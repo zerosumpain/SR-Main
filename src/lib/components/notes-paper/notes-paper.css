@@ -1,12 +1,11 @@
-/* notes-paper.css — the landing page's notes theme, lifted into a neutral
- * kit so other surfaces (the blog first) can be written on the same
- * exercise-book paper. The landing's own components (HeroNotes, the notes
- * showcase) keep their private copies of these values; nothing here touches
- * them, and every selector below is an `np-` class or a custom property, so
- * this sheet can stay in the document after a client-side navigation away
- * from the page that loaded it without restyling anything else.
+/* notes-paper.css — the site's exercise-book paper, as a neutral kit any
+ * surface can be written on (the blog, /trips). It began as the landing page's
+ * notes theme, which was retired on 2026-12-22; /projects read as notes keeps
+ * its own copies of these values. Nothing here touches them: every selector
+ * below is an `np-` class or a custom property, so this sheet can stay in the
+ * document after a client-side navigation away from the page that loaded it without restyling anything else.
  *
- * THE RECIPE (measured off src/lib/components/landing/showcase/notes):
+ * THE RECIPE:
  *   paper      var(--bg) #ede4d4, on a desk of var(--surface-rail-deep)
  *   rules      1px of rgba(14, 91, 102, 0.16) (faint petrol), one per 32px,
  *              sat just under the writing's baseline
@@ -60,7 +59,7 @@
   --np-card: var(--surface-card);
   --np-ink: var(--text-primary);
   --np-ink-soft: var(--text-secondary);
-  /* The feint: the landing's petrol rule, exactly. */
+  /* The feint: petrol, faint. */
   --np-rule: rgba(14, 91, 102, 0.16);
   /* The margin's double rule. */
   --np-margin-a: rgba(196, 87, 10, 0.55);
@@ -72,7 +71,7 @@
   --np-pen: var(--accent);
   --np-pen-text: var(--accent-hover);
   --np-pen-ink: var(--accent-ink);
-  /* Graph paper, the landing's health-page inset. */
+  /* Graph paper, for an inset. */
   --np-graph-major: rgba(14, 91, 102, 0.14);
   --np-graph-minor: rgba(14, 91, 102, 0.06);
   /* Masking tape, for a picture taped onto the page. */
@@ -108,8 +107,8 @@ html[data-reading-theme='night'] .np-paper {
   --np-s: calc(1.125rem * var(--np-scale));
   --np-l: calc(2rem * var(--np-scale));
   --np-k: 0.39;
-  /* Just under the baseline: a tenth of the type size below it, the same
-     1.6px the landing's 16px copy sits above its rule. Whole pixels, so the
+  /* Just under the baseline: a tenth of the type size below it, 1.6px
+     for 16px copy. Whole pixels, so the
      feint is one crisp device line rather than two half-lit ones. */
   --np-y: round(calc(var(--np-l) / 2 + (var(--np-k) + 0.1) * var(--np-s)), 1px);
   --np-lines: repeating-linear-gradient(
@@ -218,7 +217,7 @@ html[data-reading-theme='night'] .np-paper {
   pointer-events: none;
 }
 /* The sheet lying on the desk: on a wide screen the paper stops and casts
-   the landing's soft shadow. */
+   a soft shadow. */
 .np-desk {
   background: var(--np-desk);
 }
@@ -229,7 +228,7 @@ html[data-reading-theme='night'] .np-paper {
 }
 
 /* The ink cover's torn edge laid over the top of the first page, and the
-   shadow where the cover lifts (the landing's hero-to-showcase join). */
+   shadow where the cover lifts. */
 .np-tear {
   position: relative;
 }
@@ -317,7 +316,7 @@ html[data-reading-theme='night'] .np-tear::after {
 .np-card--plain {
   background-image: none;
 }
-/* The pin: the landing's orange drawing pin, a pill-radius dot. */
+/* The pin: an orange drawing pin, a pill-radius dot. */
 .np-pin {
   position: absolute;
   top: -6px;

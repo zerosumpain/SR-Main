@@ -127,7 +127,7 @@ Nor does a row's anatomy: the grid of one item of a list or table (a `li`, `tr`,
 or `label`, or a class named `*-row`, `*-rows`, `*-hd` or `*-head`) with at least one track
 of fixed size. It lays out one row's cells; the list the rows sit in still counts.
 
-The illustration dialect: colour literals and text-width caps in the landing drawings
+The illustration dialect: colour literals and text-width caps in the rambler
 (`components/landing/`, except the account banner), the place, notes and sentence field
 studies (`components/projects/{place,notes,sentence}/`) and `notes-paper/` are the drawing
 itself and don't count. Every other category still does.

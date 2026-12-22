@@ -1,5 +1,5 @@
-// wildmind-glass.server.ts — Wildmind's seen terrain as a planning model, for
-// the place view's gallery window (wildmind-glass.ts has the shape, and why).
+// wildmind-glass.server.ts — Wildmind's seen terrain as a planning model
+// (wildmind-glass.ts has the shape, and why).
 //
 // From the public snapshot's height grid (round((h + 2) × 10) a byte, unseen
 // cells zeroed) the model is built as a stack of cards: the lowest is

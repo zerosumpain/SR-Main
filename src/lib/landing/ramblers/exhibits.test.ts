@@ -1,127 +1,74 @@
 import { describe, expect, it } from 'vitest';
-import { anchorFor, cueBeats, figure, quoted, TOPICS, valleyMood, valleyNews, visitBeats, type Cue, type ExhibitFacts, type ValleyFacts } from './exhibits';
+import { actFor, anchorFor, cueBeats, everyLine, quoted, remark, TOPICS, visitBeats, type Cue, type ExhibitFacts, type Said } from './exhibits';
 import { wrap } from './talk';
 import { buildWorld } from './world';
 
-const VALLEY: ValleyFacts = {
-  state: 'live',
-  day: 14,
-  season: 'autumn',
-  weather: 'rain',
-  people: [
-    { name: 'JKai', doing: 'at work', alive: true, thinking: false },
-    { name: 'Wren', doing: 'thinking it over', alive: true, thinking: true },
-  ],
-  invented: 23,
-  latest: ['Reed Basket'],
-  generation: 4,
-  lastCause: 'starvation',
-  met: false,
-};
-
 const FULL: ExhibitFacts = {
-  bpm: 72,
-  stepsToday: 8412,
-  deploysToday: 3,
-  daydream: { questions: 61, hours: 12.5, struckOut: 7, hitRate: 0.62, shipped: 9 },
-  health: { stepsYear: 2_431_009, kmYear: 1704.2, daysOver10k: 121, sleep: 'low', recovery: 'high' },
-  app: { tabs: 5, watchPages: 4, widgets: 6, games: ['Word Ladder', 'Snap'] },
-  build: { releases: 1172, linesWritten: 2_300_118, deploysPerDay: 4.2, fromDaydream: 9 },
-  valley: VALLEY,
+  here: 3, visitors: 1016, views: 2032, month: 24_310, today: 209, best: 1409,
+  top: [{ label: 'Local Plan Navigator', views: 499 }, { label: 'National Curriculum Explorer', views: 83 }],
+  stories: 1325, feeds: 13, opened: 49, argued: { source: 'A Very Long News Source Indeed', comments: 1257 },
+  callsYesterday: 2265, callsWeek: 11_993, models: [{ name: 'claude haiku 4.5', share: 0.38 }, { name: 'others', share: 0.12 }],
+  runs: 1349, jobs: 14, clean: 0.994, questions: 173, worth: 0.58, tools: 1173, toolsClean: 0.98, sessions: 134, toolCalls: 125_945,
+  lines: 2_431_009, tests: 178_274, released: 12, releases: 1180, town: 'Stockton-on-Tees and Thornaby', sky: 'Thunderstorm', temp: -3, wind: 109,
+  km: 1781, steps: 2_411_324, bpm: 164, stepsToday: 13_022, valleyDay: 3963, generation: 128, invented: 1235, places: 192,
   posts: ['A much bigger bucket than the one I had before: notes on storage', 'Short one'],
 };
-
+const NOUGHT = Object.fromEntries(Object.entries(FULL).map(([k, v]) => [k, typeof v === 'number' ? 0 : v])) as ExhibitFacts;
+const ONE = Object.fromEntries(Object.entries(FULL).map(([k, v]) => [k, typeof v === 'number' ? 1 : v])) as ExhibitFacts;
 const EMPTY: ExhibitFacts = {};
-
 const ROLLS = [0, 0.3, 0.6, 0.99];
-const CUES: Cue[] = ['view', 'fair', 'unfair', 'hold', 'unhold', 'tuck', 'explain', 'back'];
-
-function lines(facts: ExhibitFacts): string[] {
-  const out: string[] = [];
-  for (const roll of ROLLS)
-    for (const t of TOPICS)
-      for (const b of visitBeats(t, () => facts, () => roll)) {
-        const l = b.say?.();
-        if (l) out.push(l.text);
-      }
-  return out;
-}
+const CUES: Cue[] = ['hold', 'unhold', 'tuck', 'explain', 'back', 'slid', 'hanging'];
 
 describe('exhibits', () => {
-  it('has a visit for every section, each beat a real pose for a real while', () => {
-    for (const t of TOPICS)
-      for (const f of [FULL, EMPTY]) {
-        const beats = visitBeats(t, () => f, () => 0.5);
-        expect(beats.length).toBeGreaterThan(0);
-        for (const b of beats) {
-          expect(b.dur).toBeGreaterThan(0.5);
-          expect(b.dur).toBeLessThan(10);
-        }
-      }
-  });
-
-  it('keeps to the voice card in every line: lower case, no exclamation marks, no colons', () => {
-    const all = [...lines(FULL), ...lines(EMPTY), ...CUES.flatMap((c) => ROLLS.flatMap((r) => cueBeats(c, () => r).map((b) => b.say?.()?.text ?? '')))];
-    expect(all.length).toBeGreaterThan(40);
+  it('keeps to the voice card in every line: lower case, no exclamation marks, no colons, three short rows', () => {
+    const all = [FULL, NOUGHT, ONE, EMPTY].flatMap((f) => TOPICS.flatMap((t) => everyLine(t, f)));
+    all.push(...CUES.flatMap((c) => ROLLS.flatMap((r) => cueBeats(c, () => r).map((b) => b.say?.()?.text ?? ''))));
+    expect(new Set(all).size).toBeGreaterThan(110);
     for (const text of all) {
       expect(text).not.toMatch(/[!:]/);
       expect(text).toBe(text.toLowerCase());
-      expect(text).not.toMatch(/undefined|null|nan/);
-      expect(wrap(text).length).toBeLessThanOrEqual(3);
+      expect(text).not.toMatch(/undefined|null|nan\b|infinity/);
+      expect(wrap(text).length, text).toBeLessThanOrEqual(3);
     }
   });
 
-  it('never says a missing figure as a number', () => {
-    for (const text of lines(EMPTY)) expect(text).not.toMatch(/\d/);
+  it('never says a missing figure as a number, and always has something to say without one', () => {
+    for (const t of TOPICS) {
+      const lines = everyLine(t, EMPTY);
+      expect(lines.length, t).toBeGreaterThanOrEqual(3);
+      for (const text of lines) expect(text).not.toMatch(/\d/);
+    }
   });
 
-  it('talks about what the section shows', () => {
-    const health = lines({ health: { kmYear: 1704.2 } });
-    expect(health.some((t) => t.includes('1,704 km'))).toBe(true);
-    const build = lines({ build: { releases: 1172 } });
-    expect(build.some((t) => t.includes('1,172 releases'))).toBe(true);
-    const hero = visitBeats('hero', () => ({ bpm: 112 }), () => 0);
-    expect(hero[0].mode).toBe('pulse');
-    expect(hero[0].say?.()?.text).toMatch(/^112 a minute/);
+  it('says one of a thing properly', () => {
+    for (const t of TOPICS) for (const text of everyLine(t, ONE)) expect(text).not.toMatch(/\b1 (\w+ )?(visitors|pages|views|stories|sources|comments|calls|jobs|kinds|questions|goes|sessions|lines|steps|places|versions)\b/);
   });
 
-  it('only feels for a pulse when there is a fresh one', () => {
-    expect(visitBeats('hero', () => ({}), () => 0).some((b) => b.mode === 'pulse')).toBe(false);
-    expect(visitBeats('hero', () => ({ bpm: 64 }), () => 0).some((b) => b.mode === 'pulse')).toBe(true);
+  it('starts with what is on the poster, and says everything once before anything twice', () => {
+    for (const t of TOPICS) {
+      const said: Said = new Map();
+      const all = everyLine(t, FULL);
+      const heard = all.map(() => remark(t, FULL, said)!.text);
+      expect(new Set(heard).size, t).toBe(all.length);
+      if (all.some((l) => /\d/.test(l))) expect(heard[0]).toMatch(/\d/);
+      // And when he starts again it is not with the one he has just said.
+      for (let i = 0; i < 20; i++) expect(remark(t, FULL, new Map(said), Math.random)!.text).not.toBe(heard.at(-1));
+    }
   });
 
-  it('reads a figure as the beat starts, not when the visit is planned', () => {
-    let valley: ValleyFacts = { ...VALLEY, people: [{ ...VALLEY.people[0], doing: 'asleep' }] };
-    const beats = visitBeats('wildmind', () => ({ valley }), () => 0);
-    valley = { ...valley, people: [{ ...valley.people[0], doing: 'eating' }] };
-    expect(beats[1].say?.()?.text).toBe('jkai is eating. now i am hungry');
+  it('says a figure as it is when he says it, not when he set off', () => {
+    const f: ExhibitFacts = { bpm: 72 };
+    const [first] = visitBeats('me', () => f, new Map(), () => 0);
+    f.bpm = 81;
+    expect(first.mode).toBe('pulse');
+    expect(first.say?.()?.text).toBe('81 a minute. mine is drawn on');
   });
 
-  it('watches the valley and judges how it is going', () => {
-    expect(valleyMood(VALLEY)).toBe('good');
-    expect(valleyMood({ ...VALLEY, people: [{ ...VALLEY.people[0], alive: false }] })).toBe('bad');
-    expect(valleyMood({ ...VALLEY, state: 'resting' })).toBe('quiet');
-    const last = (v: ValleyFacts) => visitBeats('wildmind', () => ({ valley: v }), () => 0).at(-1)!;
-    expect(last(VALLEY).mode).toBe('clap');
-    expect(last({ ...VALLEY, people: [{ ...VALLEY.people[0], alive: false }] }).mode).toBe('stressed');
+  it('has something to do at every poster', () => {
+    for (const t of TOPICS) for (const r of ROLLS) expect(actFor(t, () => r)).toBeTruthy();
   });
 
-  it('reacts to news from the valley while he watches', () => {
-    expect(valleyNews(VALLEY, VALLEY)).toBeNull();
-    const invented = valleyNews(VALLEY, { ...VALLEY, invented: 24, latest: ['Clay Pot'] })!;
-    expect(invented[0].mode).toBe('celebrate');
-    expect(invented[0].say?.()?.text).toBe('a clay pot. get in');
-    const died = valleyNews(VALLEY, { ...VALLEY, people: [{ ...VALLEY.people[0], alive: false }, VALLEY.people[1]] })!;
-    expect(died[0].say?.()?.text).toBe('oh no. jkai');
-    expect(valleyNews(VALLEY, { ...VALLEY, met: true })![0].mode).toBe('clap');
-    // Nothing is news when the valley was not running.
-    expect(valleyNews({ ...VALLEY, state: 'stale' }, { ...VALLEY, invented: 30 })).toBeNull();
-  });
-
-  it('says figures the way he would and quotes titles short', () => {
-    expect(figure(8412)).toBe('8,412');
-    expect(figure(24_310)).toBe('24k');
-    expect(figure(2_431_009)).toBe('2.4m');
+  it('quotes titles short', () => {
     expect(quoted('Short one')).toBe('"short one"');
     expect(quoted('A much bigger bucket than the one I had before: notes')).toBe('"a much bigger bucket than..."');
   });
@@ -137,13 +84,10 @@ describe('exhibits', () => {
     );
     const box = { x1: 100, x2: 900, top: 280, bottom: 800 };
     const a = anchorFor(w, box, { x: 400, y: 450 })!;
-    expect(a.floor.y).toBe(300);
-    expect(a.x).toBe(400);
-    expect(a.face).toBe(0);
+    expect([a.floor.y, a.x, a.face]).toEqual([300, 400, 0]);
     // Off the end of the floor: he stands at its end and faces it.
     const b = anchorFor(w, box, { x: 800, y: 350 })!;
-    expect(b.floor.y).toBe(300);
-    expect(b.face).toBe(1);
+    expect([b.floor.y, b.face]).toEqual([300, 1]);
     // Nothing runs through a box below everything.
     expect(anchorFor(w, { x1: 0, x2: 1200, top: 900, bottom: 1000 }, { x: 600, y: 950 })).toBeNull();
   });

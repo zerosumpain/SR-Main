@@ -28,16 +28,17 @@
 <Poster id="how" ground="ink" label="The small print" tall={false}>
   <div class="closing">
     <h3 class="title">What moves, and what doesn't</h3>
-    <ul class="dials">
+    <!-- The dials are what a heart or a sun turns into, so they do not fade in with the words; `late` is what does. -->
+    <ul class="dials" data-cut-keep>
       {#each dials as d (d.when)}
         <li>
-          <div class="face"><Drawing painting={dial} data={d.data} /></div>
-          <h4>{d.when}</h4>
-          <p class="sub">{d.what}</p>
+          <div class="face" data-cut-to={d.data.kind}><Drawing painting={dial} data={d.data} /></div>
+          <h4 data-cut-part="late">{d.when}</h4>
+          <p class="sub" data-cut-part="late">{d.what}</p>
         </li>
       {/each}
     </ul>
-    <div class="foot">
+    <div class="foot" data-cut-part="late">
       <div class="from">
         <h4>Where it comes from</h4>
         <p class="say">Nothing here is typed by hand. Each figure is a query, each query leaves out names, and if a source is down you get a dash, not a guess.</p>

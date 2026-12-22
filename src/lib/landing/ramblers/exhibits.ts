@@ -1,23 +1,27 @@
-// The page's sections as things the rambler visits: the hero, Daydream, the
-// health record, the app, the shipping record, Wildmind's valley, the writing
-// strip and the footer. Each view marks its own version of a section with
-// `data-rambler="<topic>"` (and, optionally, the interesting part of it with
-// `data-rambler-focus`); the overlay reads the boxes, and this module decides
-// where he stands to look at one (anchorFor) and what he does and says there
-// (visitBeats). The visitor's own clicks get a reaction too (cueBeats).
+// What the rambler makes of the page: for each poster on the wall (and the
+// four doors and the footer after it) what he does when he gets there and what
+// he says. On the wall he stands on the rail (climber.ts) and makes one remark
+// at a time (remark); at the doors he walks about and pays a visit
+// (visitBeats, anchorFor). The visitor's own clicks get a reaction (cueBeats).
 //
-// Every line is built from figures the section is already showing, in jk's
-// voice (talk.ts): dry, British, lower case, no `!` and no `:`, the owner as
-// "jk". Lines are read when their beat starts, not when the visit is planned,
-// so a figure that changes while he watches (Wildmind's valley) is current.
-// Pure apart from the random source.
+// He may use a figure only if it is printed on the poster he is standing at,
+// written the way the poster writes it, and he works nothing out from it: the
+// page is public, and the rules in $lib/now/now hold for him as well. A test
+// checks every number he can say against the page itself. A figure that is not
+// answering is never said as 0; he says something without one.
+//
+// The voice is jk's (talk.ts): dry, British, lower case, no `!` and no `:`, the
+// owner as "jk". A line is read as he says it, so a figure that has just
+// changed is current. Pure apart from the random source.
 
-import type { WildmindShowcase } from '../wildmind';
+import { full, plural } from '$lib/now/maths';
+import { percent } from '$lib/now/now';
 import type { Mode } from './rig';
 import type { Line } from './talk';
 import type { Floor, World } from './world';
 
-export const TOPICS = ['hero', 'daydream', 'health', 'app', 'build', 'wildmind', 'writing', 'footer'] as const;
+/** The posters by their address on the page, then what comes after them. */
+export const TOPICS = ['top', 'crowd', 'days', 'read', 'news', 'talk', 'calls', 'models', 'cloth', 'ask', 'agents', 'lines', 'released', 'window', 'walk', 'me', 'valley', 'how', 'writing', 'footer'] as const;
 export type Topic = (typeof TOPICS)[number];
 
 export const isTopic = (s: string | null | undefined): s is Topic => !!s && (TOPICS as readonly string[]).includes(s);
@@ -29,455 +33,302 @@ export interface Beat {
   say?: () => Line | null;
 }
 
-type Band = 'low' | 'mid' | 'high' | null;
+type N = number | null | undefined;
 
-/** A person in Wildmind's valley, as the page shows them. */
-export interface ValleyPerson {
-  name: string;
-  /** A fixed word from wildmind.ts DOING ("asleep", "at work"...). */
-  doing: string;
-  alive: boolean;
-  thinking: boolean;
-}
-
-/** Wildmind's valley, cut down to what he talks about. */
-export interface ValleyFacts {
-  state: 'live' | 'resting' | 'paused' | 'between-lives' | 'stale' | 'offline';
-  day: number | null;
-  season: string | null;
-  weather: string | null;
-  people: ValleyPerson[];
-  invented: number | null;
-  latest: string[];
-  generation: number | null;
-  /** What the last life died of, as wildmind.ts CAUSE words ("hunger"). */
-  lastCause: string | null;
-  met: boolean | null;
-}
-
-/** What the sections are showing, all optional: a missing figure is never said as 0. */
+/** What the posters print. Everything may be missing, and missing is not nought. */
 export interface ExhibitFacts {
-  bpm?: number | null;
-  stepsToday?: number | null;
-  deploysToday?: number | null;
-  daydream?: { questions?: number | null; hours?: number | null; struckOut?: number | null; hitRate?: number | null; shipped?: number | null } | null;
-  health?: { stepsYear?: number | null; kmYear?: number | null; daysOver10k?: number | null; sleep?: Band; recovery?: Band } | null;
-  app?: { tabs?: number | null; watchPages?: number | null; widgets?: number | null; games?: string[] } | null;
-  build?: { releases?: number | null; linesWritten?: number | null; deploysPerDay?: number | null; fromDaydream?: number | null } | null;
-  valley?: ValleyFacts | null;
-  /** Titles in the writing strip, newest first. */
+  here?: N;
+  visitors?: N;
+  views?: N;
+  month?: N;
+  today?: N;
+  best?: N;
+  top?: { label: string; views: number }[];
+  stories?: N;
+  feeds?: N;
+  opened?: N;
+  /** Comments on the most discussed story, and who had it. */
+  argued?: { source: string; comments: number } | null;
+  callsYesterday?: N;
+  callsWeek?: N;
+  models?: { name: string; share: number }[];
+  runs?: N;
+  jobs?: N;
+  clean?: N;
+  questions?: N;
+  worth?: N;
+  tools?: N;
+  toolsClean?: N;
+  sessions?: N;
+  toolCalls?: N;
+  lines?: N;
+  tests?: N;
+  released?: N;
+  releases?: N;
+  town?: string | null;
+  sky?: string | null;
+  temp?: N;
+  wind?: N;
+  km?: N;
+  steps?: N;
+  bpm?: N;
+  stepsToday?: N;
+  valleyDay?: N;
+  generation?: N;
+  invented?: N;
+  places?: N;
+  /** Titles behind the writing door, newest first. */
   posts?: string[];
 }
 
 /** What the visitor did that he reacts to. */
-export type Cue = 'view' | 'fair' | 'unfair' | 'hold' | 'unhold' | 'tuck' | 'explain' | 'back';
+export type Cue = 'hold' | 'unhold' | 'tuck' | 'explain' | 'back' | 'slid' | 'hanging';
 
 const pick = <T>(xs: readonly T[], random: () => number): T => xs[Math.floor(random() * xs.length) % xs.length];
-const has = (n: number | null | undefined): n is number => typeof n === 'number' && Number.isFinite(n);
+const has = (n: N): n is number => typeof n === 'number' && Number.isFinite(n);
+const some = (n: N): n is number => has(n) && n > 0;
+const none = (n: N) => n === 0;
 const say = (text: string): Line => ({ text, kind: 'say' });
-const think = (text: string): Line => ({ text, kind: 'think' });
 
-/** 12,431 and 1.2m: a figure as he would say it. */
-export function figure(n: number): string {
-  const a = Math.abs(n);
-  if (a >= 1_000_000) return `${Math.round(n / 100_000) / 10}m`;
-  if (a >= 10_000) return `${Math.round(n / 1000)}k`;
-  return Math.round(n).toLocaleString('en-GB');
-}
-
-/** A title quoted short enough for a bubble, cut at a word. */
-export function quoted(title: string, max = 26): string {
-  const t = title.trim().toLowerCase().replace(/[!:]/g, '');
-  if (t.length <= max) return `"${t}"`;
+/** Somebody else's words in his voice, short enough for a bubble, cut at a word. */
+export function short(words: string, max = 26): string {
+  const t = words.trim().toLowerCase().replace(/[!:]/g, '');
+  if (t.length <= max) return t;
   const cut = t.slice(0, max);
   const at = cut.lastIndexOf(' ');
-  return `"${(at > 10 ? cut.slice(0, at) : cut).replace(/[\s,.;-]+$/, '')}..."`;
+  return `${(at > 10 ? cut.slice(0, at) : cut).replace(/[\s,.;-]+$/, '')}...`;
 }
+export const quoted = (title: string, max = 26): string => `"${short(title, max)}"`;
 
-/**
- * Of a list of candidate lines (null where the figure is missing), one at
- * random; the fallback when none can be said.
- */
-function oneOf(random: () => number, lines: Array<string | null | false | undefined>, fallback: string): string {
-  const ok = lines.filter((l): l is string => typeof l === 'string' && l.length > 0);
-  return ok.length ? pick(ok, random) : fallback;
-}
+// ---------------------------------------------------------------- what he says
 
-// ---------------------------------------------------------------- the visits
+/** A line, or nothing where the figure for it is missing. The order is not the order he says them in. */
+type Lines = (f: ExhibitFacts) => (string | false | null | undefined)[];
 
-function hero(f: () => ExhibitFacts, random: () => number): Beat[] {
-  const beats: Beat[] = [];
-  const bpm = f().bpm;
-  if (has(bpm))
-    beats.push({
-      mode: 'pulse',
-      dur: 5,
-      say: () => {
-        const b = f().bpm;
-        if (!has(b)) return say('lost the beat. hang on');
-        if (b >= 100) return say(`${b} a minute. jk is either running or reading emails`);
-        if (b < 58) return say(`${b} a minute. jk is very relaxed. or asleep`);
-        return say(oneOf(random, [`jk's heart, live. ${b} a minute`, `${b} bpm. i'm keeping time`, `that's jk's actual pulse. no pressure`], 'keeping time'));
-      },
-    });
-  beats.push({
-    mode: 'point',
-    dur: 3.2,
-    say: () => {
-      const x = f();
-      return say(
-        oneOf(
-          random,
-          [
-            has(x.stepsToday) && x.stepsToday > 0 && `${figure(x.stepsToday)} steps today. i've done laps of this page`,
-            has(x.deploysToday) && x.deploysToday > 1 && `${x.deploysToday} deploys today. show-off`,
-            has(x.deploysToday) && x.deploysToday === 1 && 'one deploy today. steady',
-            'strange ramblings. i am the strange bit',
-            'this is the front. i live here',
-          ],
-          'i live here',
-        ),
-      );
-    },
-  });
-  if (!has(bpm)) beats.push({ mode: 'idle', dur: 2, say: () => say(pick(['make yourself at home', 'mind the numbers, they move'], random)) });
-  return beats;
-}
-
-function daydream(f: () => ExhibitFacts, random: () => number): Beat[] {
-  const d = () => f().daydream ?? {};
-  return [
-    {
-      mode: 'think',
-      dur: 5.5,
-      say: () => {
-        const x = d();
-        return think(
-          oneOf(
-            random,
-            [
-              has(x.questions) && x.questions > 0 && `${figure(x.questions)} questions this week. mine was biscuits`,
-              has(x.hours) && x.hours > 0 && `${x.hours} hours of thinking. i managed four minutes`,
-              has(x.struckOut) && x.struckOut > 0 && `its own auditor struck out ${figure(x.struckOut)}. harsh`,
-            ],
-            'the site daydreams. so do i, mostly about tea',
-          ),
-        );
-      },
-    },
-    {
-      mode: 'point',
-      dur: 3.2,
-      say: () => {
-        const x = d();
-        return say(
-          oneOf(
-            random,
-            [
-              has(x.hitRate) && `${Math.round(x.hitRate * 100)}% of its ideas were useful. beats mine`,
-              has(x.shipped) && x.shipped > 0 && `${figure(x.shipped)} of its daydreams shipped. none of mine have`,
-            ],
-            'it thinks so jk does not have to',
-          ),
-        );
-      },
-    },
-    { mode: 'fidget', dur: 2, say: () => say(pick(['had a thought once. lost it', 'what was i saying'], random)) },
-  ];
-}
-
-function health(f: () => ExhibitFacts, random: () => number): Beat[] {
-  const h = () => f().health ?? {};
-  return [
-    {
-      mode: 'flex',
-      dur: 3.6,
-      say: () => {
-        const x = h();
-        return say(
-          oneOf(
-            random,
-            [
-              has(x.kmYear) && x.kmYear > 0 && `${figure(x.kmYear)} km on foot this year. i get carried`,
-              has(x.stepsYear) && x.stepsYear > 0 && `${figure(x.stepsYear)} steps this year. i'm on about nine`,
-              has(x.daysOver10k) && x.daysOver10k > 0 && `${x.daysOver10k} days over ten thousand steps. show-off`,
-            ],
-            'all jk. i just do the posing',
-          ),
-        );
-      },
-    },
-    {
-      mode: 'idle',
-      dur: 3,
-      say: () => {
-        const x = h();
-        return say(
-          oneOf(
-            random,
-            [
-              x.sleep === 'low' && 'jk slept badly. i can tell from here',
-              x.sleep === 'high' && 'jk slept like a log. smug about it',
-              x.recovery === 'high' && "recovery's in the green. gym, then",
-              x.recovery === 'low' && "recovery's in the red. sofa, then",
-              x.recovery === 'mid' && 'recovery is middling. like me',
-            ],
-            'numbers going the right way. mostly',
-          ),
-        );
-      },
-    },
-    { mode: 'pushup', dur: 3.5, say: () => say(pick(['solidarity', 'one for jk', 'right, my turn'], random)) },
-    { mode: 'fan', dur: 2.2 },
-  ];
-}
-
-function app(f: () => ExhibitFacts, random: () => number): Beat[] {
-  const a = () => f().app ?? {};
-  return [
-    {
-      mode: 'phone',
-      dur: 4,
-      say: () => {
-        const x = a();
-        const game = x.games?.length ? pick(x.games, random).toLowerCase() : null;
-        return say(
-          oneOf(
-            random,
-            [
-              has(x.tabs) && x.tabs > 0 && `${x.tabs} tabs. i'm in none of them`,
-              game && `they play ${game} on it. i lose`,
-              has(x.widgets) && x.widgets > 0 && `${x.widgets} widgets. i'd make a good widget`,
-              has(x.watchPages) && x.watchPages > 0 && `${x.watchPages} pages on the watch. tiny writing`,
-            ],
-            "there's an app for jk. none for me",
-          ),
-        );
-      },
-    },
-    { mode: 'point', dur: 3, say: () => say(pick(["jk's whole day, in a pocket", 'it talks to this page, you know'], random)) },
-    { mode: 'phone', dur: 2.6, say: () => say(pick(['no signal up here', 'one bar. typical'], random)) },
-  ];
-}
-
-function build(f: () => ExhibitFacts, random: () => number): Beat[] {
-  const b = () => f().build ?? {};
-  return [
-    {
-      mode: 'point',
-      dur: 3.6,
-      say: () => {
-        const x = b();
-        const today = f().deploysToday;
-        return say(
-          oneOf(
-            random,
-            [
-              has(x.releases) && x.releases > 0 && `${figure(x.releases)} releases. it ships itself`,
-              has(x.linesWritten) && x.linesWritten > 0 && `${figure(x.linesWritten)} lines written. i read none of them`,
-              has(today) && today === 0 && 'nothing shipped yet today. tea first',
-              has(today) && today > 0 && `${today} out the door today. i shipped a brew`,
-            ],
-            'it rewrites itself. i can barely rewrite a list',
-          ),
-        );
-      },
-    },
-    {
-      mode: 'clap',
-      dur: 2.6,
-      say: () => {
-        const x = b();
-        return say(
-          oneOf(
-            random,
-            [
-              has(x.deploysPerDay) && x.deploysPerDay > 0 && `${x.deploysPerDay} a day. relentless`,
-              has(x.fromDaydream) && x.fromDaydream > 0 && `${figure(x.fromDaydream)} were its own ideas. cheeky`,
-            ],
-            'ship it',
-          ),
-        );
-      },
-    },
-    { mode: 'fidget', dur: 2, say: () => say(pick(["who's checking all this", 'does jk know about this'], random)) },
-  ];
-}
-
-const DOING_QUIP: Record<string, string> = {
-  asleep: 'lightweight',
-  'at work': 'rather them than me',
-  'thinking it over': 'relatable',
-  talking: 'gossiping, probably',
-  eating: 'now i am hungry',
-  walking: 'off for a mooch. good lad',
-  riding: 'giddy up',
-  'standing about': 'my favourite hobby',
-  busy: 'busy busy',
+/** What he does while he talks. All of it fits on a ledge no wider than he is. */
+const ACTS: Record<Topic, readonly Mode[]> = {
+  top: ['wave', 'point', 'idle'],
+  crowd: ['wave', 'look', 'idle'],
+  days: ['point', 'think', 'idle'],
+  read: ['point', 'fidget', 'idle'],
+  news: ['phone', 'think', 'yawn'],
+  talk: ['stressed', 'surprised', 'fidget'],
+  calls: ['phone', 'point', 'idle'],
+  models: ['think', 'fidget', 'point'],
+  cloth: ['point', 'clap', 'idle'],
+  ask: ['think', 'fidget', 'idle'],
+  agents: ['clap', 'point', 'fidget'],
+  lines: ['point', 'surprised', 'yawn'],
+  released: ['clap', 'celebrate', 'point'],
+  window: ['point', 'idle', 'look'],
+  walk: ['point', 'yawn', 'fan'],
+  me: ['pulse'],
+  valley: ['clap', 'point', 'think'],
+  how: ['point', 'fidget', 'idle'],
+  writing: ['study', 'point'],
+  footer: ['idle', 'point'],
 };
 
-/** How the valley is going, from the outside. */
-export function valleyMood(v: ValleyFacts | null | undefined): 'good' | 'bad' | 'quiet' {
-  if (!v || v.state !== 'live') return 'quiet';
-  if (v.people.some((p) => !p.alive)) return 'bad';
-  return 'good';
+const SAYS: Record<Topic, Lines> = {
+  top: (f) => [
+    has(f.here) && f.here < 2 && 'just you and me, then',
+    some(f.here) && f.here >= 2 && `${full(f.here)} of you here. nobody touch anything`,
+    'strange ramblings. i am the strange bit',
+    'mind the hole. it opens',
+    'going down. hold on to something',
+    'i live on this pole. rent is reasonable',
+  ],
+  crowd: (f) => [
+    some(f.visitors) && `${full(f.visitors)} ${plural(f.visitors, 'visitor')}. not one brought biscuits`,
+    some(f.visitors) && f.visitors > 1 && 'the one in the hat knows something',
+    some(f.views) && `${full(f.views)} ${plural(f.views, 'page')} read. some of them on purpose`,
+    none(f.visitors) && 'nobody. i did tidy up as well',
+    !has(f.visitors) && 'the counter has gone for a lie down',
+    'that is a lot of coats',
+    'i would wave, but there is only the one pole',
+  ],
+  days: (f) => [
+    some(f.month) && `${full(f.month)} dots. i did not put them there`,
+    some(f.best) && `${full(f.best)} on the best day. it peaked`,
+    some(f.today) && `${full(f.today)} today, and it is not over`,
+    has(f.month) && none(f.today) && 'none yet today. early doors',
+    none(f.month) && 'not one. tough crowd',
+    'four weeks of it. i felt every one',
+    'somebody sat and counted these',
+    'he walks along the top all day. show-off',
+  ],
+  read: (f) => [
+    f.top?.[0] && `${short(f.top[0].label, 22)} is winning. it is not a race`,
+    f.top?.[0] && `${full(f.top[0].views)} ${plural(f.top[0].views, 'view')} for the big pile. i have read the top sheet`,
+    f.top && f.top.length > 1 && `spare a thought for ${short(f.top.at(-1)!.label, 22)}`,
+    f.top && !f.top.length && 'nobody has read anything. same',
+    'lift with your knees',
+    'i am told paper is quite retro',
+    'i lean on the short ones',
+  ],
+  news: (f) => [
+    some(f.stories) && `${full(f.stories)} ${plural(f.stories, 'story', 'stories')} in a day. slow down, world`,
+    some(f.opened) && `jk opened ${full(f.opened)} in a month. i saw that`,
+    none(f.opened) && 'jk opened none of it. busy, apparently',
+    some(f.feeds) && `${full(f.feeds)} ${plural(f.feeds, 'source')}. all of them certain`,
+    none(f.stories) && 'no news. good, is it',
+    'side two is worse',
+    'it does not do requests',
+    'i only wanted the weather',
+  ],
+  talk: (f) => [
+    f.argued && some(f.argued.comments) && `${full(f.argued.comments)} ${plural(f.argued.comments, 'comment')}. nobody changed their mind`,
+    f.argued && `${short(f.argued.source, 20)} is at it again`,
+    f.argued === null && 'nobody is arguing. suspicious',
+    'the next train is an argument',
+    'i do not read the comments. doctor said',
+    'clack clack clack. all day, this',
+  ],
+  calls: (f) => [
+    some(f.callsYesterday) && `${full(f.callsYesterday)} ${plural(f.callsYesterday, 'call')}. and it still asks me nothing`,
+    some(f.callsWeek) && `${full(f.callsWeek)} in the week. chatty, for a website`,
+    none(f.callsYesterday) && 'not one call. it must have known',
+    'it is made of the thing it counts. clever',
+    'i would have picked up. eventually',
+    'have you tried asking it nicely',
+  ],
+  models: (f) => [
+    f.models?.[0] && f.models.length > 1 && `${percent(f.models[0].share)} of it is ${short(f.models[0].name, 20)}. teacher's pet`,
+    f.models && f.models.length > 1 && `${short(f.models.at(-1)!.name, 20)} got ${percent(f.models.at(-1)!.share)}. bless`,
+    f.models && !f.models.length && 'nobody is thinking. same here',
+    'i am not on the list. i did ask',
+    'do not lean on the pipes',
+    'it all comes out in the wash',
+  ],
+  cloth: (f) => [
+    some(f.runs) && `${full(f.runs)} ${plural(f.runs, 'job')} ran. i ran none of them`,
+    has(f.clean) && some(f.runs) && f.clean < 1 && `${percent(f.clean)} with no errors. the rest is character`,
+    has(f.clean) && some(f.runs) && f.clean === 1 && `${percent(f.clean)} with no errors. i do not trust it`,
+    some(f.jobs) && `${full(f.jobs)} ${plural(f.jobs, 'kind')} of job. i have none`,
+    none(f.runs) && 'no jobs all week. living the dream',
+    'nice curtains',
+    'do not pull that one',
+    'mind your sleeves',
+  ],
+  ask: (f) => [
+    some(f.questions) && `${full(f.questions)} ${plural(f.questions, 'question')}. mine was about tea`,
+    has(f.worth) && `${percent(f.worth)} worth knowing. beats my average`,
+    some(f.tools) && `${full(f.tools)} ${plural(f.tools, 'time')} it needed a tool. i have a rope`,
+    has(f.toolsClean) && some(f.tools) && `${percent(f.toolsClean)} of them worked. do not ask about the others`,
+    none(f.questions) && 'no questions yet. it is warming up',
+    'one asks, one answers. i just hang about',
+    'i had a question. gone now',
+    'they never look at each other',
+  ],
+  agents: (f) => [
+    some(f.sessions) && `${full(f.sessions)} ${plural(f.sessions, 'session')}. jk calls this working`,
+    some(f.toolCalls) && `${full(f.toolCalls)} ${plural(f.toolCalls, 'tool call')}. one of them drew me`,
+    none(f.sessions) && 'nobody at work. finally, some peace',
+    'do not stare at it. i did, once',
+    'they write it, jk argues. teamwork',
+    'round and round. i know the feeling',
+  ],
+  lines: (f) => [
+    some(f.lines) && `${full(f.lines)} ${plural(f.lines, 'line')}. i am in there somewhere`,
+    some(f.tests) && `${full(f.tests)} ${plural(f.tests, 'line')} just checking the others`,
+    'that is a long way down. after you',
+    'i did not bring trunks',
+    'nobody has read it all. be honest',
+    'if the monster asks, i was never here',
+  ],
+  released: (f) => [
+    some(f.released) && f.released > 1 && `${full(f.released)} new versions today. it cannot sit still`,
+    f.released === 1 && '1 new version today. steady',
+    none(f.released) && 'nothing out today. it is only resting',
+    some(f.releases) && `${full(f.releases)} since the first. still not finished`,
+    'it was fine how it was',
+    'new version. same me',
+    'they never ask me first',
+  ],
+  window: (f) => [
+    !!f.town && `${short(f.town, 18)}. that is as much as you are getting`,
+    has(f.temp) && f.temp < 8 && `${degrees(f.temp)}. i am not dressed for it`,
+    has(f.temp) && f.temp >= 8 && `${degrees(f.temp)}. shorts, if you are from there`,
+    !!f.sky && `${f.sky.toLowerCase()}, it says. i can see that`,
+    has(f.wind) && f.wind >= 1 && `${full(f.wind)} km/h of wind. hold on to your hat`,
+    f.town === null && 'curtains are shut. come back later',
+    'i like a window. no draught',
+    'somebody ought to wash this',
+    'weather. there was some yesterday as well',
+  ],
+  walk: (f) => [
+    some(f.km) && `${full(f.km)} km on foot. i do mine up and down`,
+    some(f.steps) && `${full(f.steps)} ${plural(f.steps, 'step')} this year. jk never brought me back a thing`,
+    none(f.km) && 'back to nought. happy new year',
+    'could have got the bus',
+    'my legs ache just looking at it',
+    'all that way and no souvenirs',
+  ],
+  me: (f) => [
+    has(f.bpm) && `${full(f.bpm)} a minute. mine is drawn on`,
+    has(f.bpm) && 'still going, then. good',
+    !has(f.bpm) && 'no reading. the watch is having a think',
+    some(f.stepsToday) && `${full(f.stepsToday)} ${plural(f.stepsToday, 'step')} today. i counted along`,
+    none(f.stepsToday) && 'no steps yet today. no judgement',
+    'that is jk, that. the round one',
+    'shoes off next time',
+  ],
+  valley: (f) => [
+    some(f.valleyDay) && `day ${full(f.valleyDay)} in there. nobody has told them`,
+    some(f.invented) && `${full(f.invented)} inventions. still no kettle`,
+    some(f.generation) && f.generation > 1 && `${full(f.generation)} generations. they grow up so fast`,
+    some(f.places) && `${full(f.places)} ${plural(f.places, 'place')} found. i have found one pole`,
+    'one of them has my walk',
+    'i chop wood down there. do not tell jk',
+    'looks nice from up here',
+  ],
+  how: () => ['small print. i am in it somewhere', 'if it is a dash, nobody knows. me included', 'that is the end of my pole', 'jk checked it. twice, he says', 'nobody reads this bit. thank you'],
+  writing: (f) => {
+    const posts = (f.posts ?? []).slice(0, 2).map((p) => quoted(p));
+    return [...posts.flatMap((t) => [`${t}. jk wrote that`, `i read ${t} twice. still lost`]), 'four doors. i have tried them all', 'jk writes things down. i read them', 'go on, have a read'];
+  },
+  footer: () => ["you've reached the bottom. well done", 'that is the lot', 'end of the line', "that's how i work, that link", 'right. back up, is it'],
+};
+const degrees = (n: number) => `${n < 0 ? 'minus ' : ''}${Math.abs(n)}°`;
+
+/** What he has said already, by the place of the line in its list, because the figure in it may have changed since. */
+export type Said = Map<Topic, number[]>;
+
+/**
+ * Something to say here that he has not said yet; once he has said it all he
+ * starts again, though never with the one he said last. Null only if a topic
+ * has nothing at all to say.
+ */
+export function remark(topic: Topic, f: ExhibitFacts, said: Said, random: () => number = Math.random): Line | null {
+  const lines = SAYS[topic](f);
+  const can = lines.flatMap((l, i) => (l ? [i] : []));
+  const before = said.get(topic) ?? [];
+  let fresh = can.filter((i) => !before.includes(i));
+  // The first thing he says about a poster is about what is on it, if there is anything on it.
+  if (!before.length && fresh.some((i) => /\d/.test(lines[i] as string))) fresh = fresh.filter((i) => /\d/.test(lines[i] as string));
+  const again = !fresh.length;
+  const from = fresh.length ? fresh : can.length > 1 ? can.filter((i) => i !== before.at(-1)) : can;
+  if (!from.length) return null;
+  const i = pick(from, random);
+  said.set(topic, again ? [i] : [...before, i]);
+  return say(lines[i] as string);
 }
 
-/** The valley as the page holds it, cut down to what he talks about. */
-export function valleyFrom(w: WildmindShowcase | null | undefined): ValleyFacts | null {
-  if (!w) return null;
-  return {
-    state: w.state,
-    day: w.day,
-    season: w.season,
-    weather: w.weather,
-    people: w.people.map((p) => ({ name: p.name, doing: p.doing, alive: p.alive, thinking: p.thinking })),
-    invented: w.invented,
-    latest: w.latest,
-    generation: w.generation,
-    lastCause: w.earlierLives[0]?.cause ?? null,
-    met: w.met ?? null,
-  };
-}
+/** What he does while he says it. */
+export const actFor = (topic: Topic, random: () => number = Math.random): Mode => pick(ACTS[topic], random);
 
-/** Something that happened in the valley between two looks, worth a reaction while he watches. */
-export function valleyNews(prev: ValleyFacts | null, next: ValleyFacts | null, random: () => number = Math.random): Beat[] | null {
-  if (!prev || !next || prev.state !== 'live' || next.state !== 'live') return null;
-  const died = next.people.find((p) => !p.alive && prev.people.some((q) => q.name === p.name && q.alive));
-  if (died) return [{ mode: 'surprised', dur: 1.4, say: () => say(`oh no. ${died.name.toLowerCase()}`) }, { mode: 'stressed', dur: 2.4 }];
-  if (has(next.invented) && has(prev.invented) && next.invented > prev.invented) {
-    const what = next.latest[0];
-    return [{ mode: 'celebrate', dur: 2.4, say: () => say(what ? `a ${what.toLowerCase()}. get in` : pick(['they invented something. get in', 'new invention. clever lot'], random)) }];
-  }
-  if (prev.met === false && next.met === true) return [{ mode: 'clap', dur: 2.4, say: () => say("they've met. lovely") }];
-  return null;
-}
+/** Everything he could say here with these figures. For the tests. */
+export const everyLine = (topic: Topic, f: ExhibitFacts): string[] => SAYS[topic](f).filter((l): l is string => !!l);
 
-function wildmind(f: () => ExhibitFacts, random: () => number): Beat[] {
-  const v = () => f().valley ?? null;
-  const person = (x: ValleyFacts) => {
-    const live = x.people.filter((p) => p.alive);
-    return live.length ? pick(live, random) : null;
-  };
-  return [
-    {
-      mode: 'lookout',
-      dur: 5.5,
-      say: () => {
-        const x = v();
-        if (!x) return say('the valley. they have claude for brains');
-        if (x.state === 'resting' || x.state === 'paused') return say("they're having a breather. fair");
-        if (x.state === 'between-lives') return say('between lives. awkward');
-        if (x.state === 'stale' || x.state === 'offline') return say("the valley's gone quiet. hello");
-        return say(
-          oneOf(
-            random,
-            [
-              has(x.day) && x.season && `day ${x.day} in there. ${x.season.toLowerCase()}`,
-              (x.weather === 'rain' || x.weather === 'storm') && 'raining in there as well',
-              x.weather === 'snow' && 'snow in the valley. jealous',
-              x.met === false && "they haven't met yet. go on",
-            ],
-            'two of them, claude for brains',
-          ),
-        );
-      },
-    },
-    {
-      mode: 'lookout',
-      dur: 5.5,
-      say: () => {
-        const x = v();
-        const p = x && x.state === 'live' ? person(x) : null;
-        if (!p) {
-          const gone = x?.people.find((q) => !q.alive);
-          return say(gone ? `oh. ${gone.name.toLowerCase()}. not again` : 'nobody about');
-        }
-        if (p.thinking) return say(`${p.name.toLowerCase()} is having a think. that's claude in there`);
-        return say(`${p.name.toLowerCase()} is ${p.doing}. ${DOING_QUIP[p.doing] ?? 'fair enough'}`);
-      },
-    },
-    { mode: 'point', dur: 3, say: () => say(pick(['that one looks a lot like me', "he's got my walk", 'i taught them that', 'he chops wood. i chop wood', 'his project list is longer than mine', 'say hello to wren for me'], random)) },
-    {
-      mode: 'lookout',
-      dur: 5,
-      say: () => {
-        const x = v();
-        if (!x) return null;
-        const latest = x.latest[0];
-        return say(
-          oneOf(
-            random,
-            [
-              latest && `they made a ${latest.toLowerCase()}. i'd have made tea`,
-              has(x.invented) && x.invented > 0 && `${figure(x.invented)} inventions. i invented a sandwich`,
-              has(x.generation) && x.generation > 1 && `life number ${x.generation}. they keep at it`,
-              x.lastCause && `the last lot died of ${x.lastCause}. grim`,
-            ],
-            'doing better than me, to be fair',
-          ),
-        );
-      },
-    },
-    {
-      // How they are doing, as he sees it: applause, or his head in his hands.
-      mode: valleyMood(v()) === 'bad' ? 'stressed' : 'clap',
-      dur: 2.4,
-      say: () => {
-        const m = valleyMood(v());
-        if (m === 'bad') return say('that is not going well');
-        if (m === 'quiet') return null;
-        return say(pick(['doing better than me, to be fair', 'go on, lads', 'proper little lives'], random));
-      },
-    },
-  ];
-}
-
-function writing(f: () => ExhibitFacts, random: () => number): Beat[] {
-  const title = () => {
-    const posts = f().posts ?? [];
-    return posts.length ? quoted(pick(posts.slice(0, 3), random)) : null;
-  };
-  return [
-    {
-      mode: 'study',
-      dur: 6,
-      say: () => {
-        const t = title();
-        return say(t ? oneOf(random, [`${t}. jk wrote that`, `i read ${t} twice. still lost`, `${t}. a page-turner`], '') : 'jk writes things down. i read them');
-      },
-    },
-    { mode: 'point', dur: 2.6, say: () => say(pick(['more on the blog. ish', 'go on, have a read'], random)) },
-  ];
-}
-
-function footer(_f: () => ExhibitFacts, random: () => number): Beat[] {
-  return [
-    { mode: 'idle', dur: 2.6, say: () => say(pick(["you've reached the bottom. well done", 'that is the lot', 'end of the line'], random)) },
-    { mode: 'point', dur: 2.6, say: () => say(pick(["that's how i work, that link", 'the car is mine. do not tell jk'], random)) },
-  ];
-}
-
-const VISITS: Record<Topic, (f: () => ExhibitFacts, random: () => number) => Beat[]> = { hero, daydream, health, app, build, wildmind, writing, footer };
-
-/** What he does on a visit to `topic`. `facts` is read again as each beat starts. */
-export function visitBeats(topic: Topic, facts: () => ExhibitFacts, random: () => number = Math.random): Beat[] {
-  return VISITS[topic](facts, random);
+/** What he does on a visit to `topic`, off the rail. `facts` is read again as each beat starts. */
+export function visitBeats(topic: Topic, facts: () => ExhibitFacts, said: Said = new Map(), random: () => number = Math.random): Beat[] {
+  return ACTS[topic].slice(0, 2).map((mode, i) => ({ mode, dur: i ? 3 : 5, say: () => remark(topic, facts(), said, random) }));
 }
 
 /** His reaction to something the visitor did. */
 export function cueBeats(cue: Cue, random: () => number = Math.random): Beat[] {
   const line = (xs: string[]) => () => say(pick(xs, random));
   switch (cue) {
-    case 'view':
-      return [
-        { mode: 'surprised', dur: 1.3, say: line(['ooh. redecorating', 'who moved everything', 'new wallpaper', 'i liked the old one']) },
-        { mode: 'idle', dur: 1.2 },
-      ];
-    case 'fair':
-      return [{ mode: 'clap', dur: 2, say: line(["neater. jk's writing is worse", 'oh, that is legible']) }];
-    case 'unfair':
-      return [{ mode: 'idle', dur: 2, say: line(['back to the scribbles', 'proper doctor handwriting']) }];
     case 'hold':
       return [{ mode: 'idle', dur: 1.6, say: line(['holding still. not breathing either', 'statues, is it']) }];
     case 'unhold':
@@ -488,10 +339,16 @@ export function cueBeats(cue: Cue, random: () => number = Math.random): Beat[] {
       return [{ mode: 'point', dur: 2, say: line(["that's all about me, that", 'go on, read up on me']) }];
     case 'back':
       return [{ mode: 'wave', dur: 1.6, say: line(['missed me', 'right, where was i']) }];
+    case 'slid':
+      // The visitor jumped several posters and he had to follow.
+      return [{ mode: 'fan', dur: 2, say: line(['express service', 'my hands are warm now', 'warn me next time', 'missed all the good ones']) }];
+    case 'hanging':
+      // The visitor has stopped half way through a cut, and so has he.
+      return [{ mode: 'wall', dur: 2, say: line(['up or down. my arms', 'half a poster. brave choice', 'take your time. i am only hanging here', 'this is not a stop']) }];
   }
 }
 
-// ---------------------------------------------------------------- where he stands
+// ---------------------------------------------------------------- where he stands, off the rail
 
 export interface Box {
   x1: number;
