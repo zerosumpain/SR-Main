@@ -199,7 +199,10 @@ export async function notifyOwner(input: NotifyInput): Promise<NotifyResult> {
         )
         .limit(1);
       if (recent.length > 0) {
-        return { raised: false, reason: input.dedupeKey ? 'duplicate' : 'throttled' };
+        // The same event raised twice at once: the other call may have landed since the check
+        // above, and the caller still needs to be told which row it is.
+        const same = input.eventId && recent[0].id === input.eventId ? { id: input.eventId } : {};
+        return { raised: false, reason: input.dedupeKey ? 'duplicate' : 'throttled', ...same };
       }
     }
 

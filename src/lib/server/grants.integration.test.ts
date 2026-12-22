@@ -74,7 +74,8 @@ describe.skipIf(!process.env.DATABASE_URL)('grants resolve from groups and one-o
     expect([...((await loadMember(B))?.grants ?? [])]).toEqual(['research:all']);
 
     await saveGroup({ id: group.id, label: group.label, grants: ['research:all', 'jkai.intel:self'] });
-    expect([...((await loadMember(B))?.grants ?? [])].sort()).toEqual(['jkai.intel:self', 'research:all']);
+    // Recall follows from intel ($lib/access/roles, DERIVED_AREAS).
+    expect([...((await loadMember(B))?.grants ?? [])].sort()).toEqual(['jkai.intel:self', 'jkai.knowledge:self', 'research:all']);
   });
 
   it("losing the last intel level stops their Gmail being swept", async () => {

@@ -29,8 +29,10 @@ suite('GET /api/deepdive/[id]/clusters (integration)', () => {
 	function makeEvent(id: string, by = 'similarity') {
 		return {
 			params: { id },
-			// No session reads as anonymous, which the research guard treats as the owner.
-			locals: { auth: async () => null },
+			// The research guard refuses an anonymous request, so this stands in for a verified service caller.
+			locals: { auth: async () => null, serviceAreas: ['research'] },
+			// No share cookie: a session nobody may read stays a 404.
+			cookies: { get: () => undefined },
 			url: new URL(`http://localhost/api/deepdive/${id}/clusters?by=${by}`),
 		} as unknown as Parameters<typeof GET_handler>[0];
 	}
