@@ -51,12 +51,12 @@ import path from 'node:path';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
 /**
- * Integration tests the merge gate never runs — they need a database, so they
- * are excluded there and run in the nightly, where each self-skips if its own
- * dependency is absent.
+ * Integration tests need a real database. Since 2026-12-22 pull requests run them
+ * in their own CI job, one file at a time, and the nightly runs them with
+ * everything else. Each self-skips if its own dependency is absent.
  *
- * RAISING THIS NUMBER IS A DECISION, not a formality: every file added here is
- * a file no pull request will ever execute.
+ * The count is still pinned: `npm run gate:test` and the /jkai/develop broker
+ * leave these files out, so the suffix should be chosen, not picked up by habit.
  */
 // Family places adds the isolated stop/geocoder persistence checks. The nightly
 // enables them explicitly against its disposable loopback PostgreSQL service.
@@ -88,7 +88,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 // Releases from every repository (releases/cross-repo.integration, 2026-11-08)
 // prove a session links only to its own repository's release when two repos
 // share a PR number, and that the owner console filters by repository; rows
-// carry an id prefix and are removed each run. The nightly runs it, not merges.
+// carry an id prefix and are removed each run.
 const INTEGRATION_FILES = 49;
 
 function tracked(pattern: string): string[] {
@@ -102,9 +102,9 @@ describe('coverage census', () => {
 		const found = tracked('*.integration.test.ts');
 		expect(
 			found.length,
-			`Integration tests are excluded from the merge gate entirely. If this number ` +
-				`went up, a pull request will never run the new file — decide that deliberately ` +
-				`and update INTEGRATION_FILES.`
+			`Integration tests run only where there is a database: CI's integration job and ` +
+				`the nightly, not the local gate. If the new file needs one, update ` +
+				`INTEGRATION_FILES and the count in nightly.yml; if not, drop the suffix.`
 		).toBe(INTEGRATION_FILES);
 	});
 

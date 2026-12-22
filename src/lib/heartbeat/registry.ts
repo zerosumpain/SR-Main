@@ -25,6 +25,7 @@ import { modelRouting } from './activities/model-routing';
 import { voiceDrift } from './activities/voice-drift';
 import { wishlistSweep } from './activities/wishlist-sweep';
 import { securityAdvisories } from './activities/security-advisories';
+import { nightlySuite } from './activities/nightly-suite';
 
 /**
  * The full set of available heartbeat activity handlers. The engine looks
@@ -61,6 +62,7 @@ const handlers: ActivityHandler[] = [
   voiceDrift,
   wishlistSweep,
   securityAdvisories,
+  nightlySuite,
 ];
 
 const byName = new Map(handlers.map((h) => [h.name, h]));

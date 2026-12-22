@@ -190,6 +190,14 @@ try {
 	// cannot match the `from`-bearing form's tail.
 	const BARE_RE = /(?:^|\n)\s*import\s+['"]([^'"]+)['"]/g;
 
+	// Tests whose real subject is a file they READ or a process they SPAWN. An
+	// import graph cannot see that coupling, so these run whatever changed. Found
+	// here rather than kept in a committed list: that list was only ever this
+	// pattern's output, and adding such a test without regenerating it failed CI.
+	const FS_COUPLED_RE =
+		/readFileSync|readdirSync|readFile\(|execSync|execFileSync|spawnSync|statSync|existsSync|globSync/;
+	const alwaysRun = [];
+
 	const deps = new Map();
 	for (const f of files) {
 		let text;
@@ -198,6 +206,7 @@ try {
 		} catch {
 			continue;
 		}
+		if (f.endsWith('.test.ts') && FS_COUPLED_RE.test(text)) alwaysRun.push(f);
 		const set = new Set();
 		for (const re of [SPEC_RE, MOCK_RE, BARE_RE]) {
 			re.lastIndex = 0;
@@ -253,25 +262,12 @@ try {
 	const isTest = (f) => f.endsWith('.test.ts');
 	const selected = new Set([...seen].filter(isTest));
 
-	// ── always-run: coupling no import graph can see ───────────────────────────
-	// Tests whose real subject is a file they READ off disk or shell out to,
-	// rather than import. tests/scripts/always-run.test.ts regenerates this list
-	// and fails if it drifts.
-	const alwaysRunList = path.join(ROOT, 'tests/always-run.txt');
-	if (existsSync(alwaysRunList)) {
-		for (const line of readFileSync(alwaysRunList, 'utf8').split('\n')) {
-			const f = line.trim();
-			if (f && !f.startsWith('#')) {
-				if (!universe.has(f)) full(`always-run list names a file that does not exist: ${f}`);
-				selected.add(f);
-			}
-		}
-	} else {
-		full('always-run list is missing');
-	}
+	// None at all means the pattern or the walk broke, not that there are none.
+	if (!alwaysRun.length) full('found no filesystem-coupled tests');
+	for (const f of alwaysRun) selected.add(f);
 
-	// Integration tests are excluded from the gate entirely (they need a database
-	// and credentials, and run in the nightly instead).
+	// Integration tests are never part of a selection. CI runs all of them, in
+	// their own job (scripts/gate-integration.sh).
 	for (const f of [...selected]) if (f.includes('.integration.test.ts')) selected.delete(f);
 
 	if (!selected.size) full('selection is empty');

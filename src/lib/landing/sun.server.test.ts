@@ -153,6 +153,10 @@ describe('/api/vitals/state', () => {
       }),
     );
     vi.spyOn(console, 'error').mockImplementation(() => {});
+    // A fixed time: the body carries timestamps, and one ending 2.247 or 53.4
+    // read as Manchester's position below.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(NOW);
     await fresh();
     const { GET } = await import('../../routes/api/vitals/state/+server');
     const res = await GET({} as Parameters<typeof GET>[0]);

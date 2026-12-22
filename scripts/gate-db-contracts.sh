@@ -1,15 +1,10 @@
 #!/usr/bin/env bash
-# The database contracts: integration tests the merge gate DOES run, against a
-# real Postgres, outside the ordinary `--exclude '**/*.integration.test.ts'`
-# suite.
+# The database contracts: the integration tests the /jkai/develop broker runs in
+# its isolated verification (verifyRuntime), in the preview container against its
+# disposable pgvector database. Without them a candidate that broke either one
+# passed isolated verification and went red in CI.
 #
-# One script, two callers, so the list cannot drift between them:
-#   .github/workflows/ci.yml       `Memory and evidence database contracts`
-#                                  (test shard 1, after the main suite)
-#   development-workspace-broker   verifyRuntime, in the preview container
-#                                  against its disposable pgvector database
-# Before this file the broker ran neither, so a /jkai/develop candidate that
-# broke either contract passed isolated verification and went red in CI.
+# CI runs these two with every other integration test: scripts/gate-integration.sh.
 #
 # Both need only DATABASE_URL with the schema pushed — no loopback host, no
 # fixed database name (contrast src/lib/home/presence/feed-checks.test.ts) —

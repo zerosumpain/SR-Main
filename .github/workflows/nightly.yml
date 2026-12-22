@@ -10,9 +10,13 @@ name: Nightly full suite
 # dependency graph entirely), and modules loaded by a computed string at
 # runtime. Nothing catches those at PR time. This does, within twelve hours.
 #
-# It also runs the 49 *.integration.test.ts files the merge gate has never
-# once executed. They are excluded there because they need a database; they get
-# one here, and each already skips itself when its dependency is absent.
+# It also runs the 49 *.integration.test.ts files. Pull requests run those too,
+# in ci.yml's integration job, one file at a time; here they run in parallel
+# with everything else. Each skips itself when its dependency is absent.
+#
+# A red run reaches the owner's phone and WhatsApp through the site's
+# `nightly-suite` heartbeat activity, not only the GitHub issue opened below:
+# the last issue sat open for 85 days.
 #
 # DELIBERATELY A SEPARATE FILE, not another trigger on ci.yml. The gate job
 # there has no `if:` condition, so any trigger added to that workflow fires it —
@@ -66,12 +70,21 @@ jobs:
     steps:
       - name: Start Postgres in the background
         run: |
-          nohup docker run --rm --name ci-postgres \
-            -e POSTGRES_USER=app \
-            -e POSTGRES_PASSWORD=test \
-            -e POSTGRES_DB=strange_rambling \
-            -p 5432:5432 \
-            pgvector/pgvector:pg16 > /tmp/ci-postgres.log 2>&1 &
+          # The pull is retried: one dropped Docker Hub download used to fail the
+          # whole job, two minutes later, before any test had run.
+          nohup bash -c '
+            for attempt in 1 2 3; do
+              timeout 45 docker pull -q pgvector/pgvector:pg16 && break
+              echo "pull attempt $attempt/3 failed"
+              sleep 2
+            done
+            exec docker run --rm --name ci-postgres \
+              -e POSTGRES_USER=app \
+              -e POSTGRES_PASSWORD=test \
+              -e POSTGRES_DB=strange_rambling \
+              -p 5432:5432 \
+              pgvector/pgvector:pg16
+          ' > /tmp/ci-postgres.log 2>&1 &
           echo "postgres pulling/booting in the background"
 
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -79,7 +92,6 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version-file: .nvmrc
-          cache: npm
 
       # Same step ci.yml runs before `npm ci`, and it was missing here for the
       # whole life of this workflow. Three suites need a working bubblewrap —
@@ -100,14 +112,14 @@ jobs:
       # then restarts it, dropping anything already connected.
       - name: Wait for Postgres
         run: |
-          for i in $(seq 1 90); do
+          for i in $(seq 1 150); do
             if psql "$DATABASE_URL" -c 'select 1' >/dev/null 2>&1; then
               echo "postgres accepting queries after ${i}s"
               exit 0
             fi
             sleep 1
           done
-          echo "::error::Postgres did not accept a query within 90s"
+          echo "::error::Postgres did not accept a query within 150s"
           docker logs ci-postgres 2>&1 | tail -40 || true
           exit 1
 
@@ -123,9 +135,6 @@ jobs:
       - name: Type check
         run: npm run gate:check
 
-      # The whole suite, integration tests included. Sequential rather than
-      # concurrent with the type check: nothing is waiting on this run, and
-      # keeping the two apart means a failure here is unambiguous.
       # The whole suite, integration tests included. Sequential rather than
       # concurrent with the type check: nothing is waiting on this run, and
       # keeping the two apart means a failure here is unambiguous.
@@ -241,7 +250,6 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version-file: .nvmrc
-          cache: npm
 
       # Same three attempts as the gate. The advisory service is a live
       # dependency and a transient outage must not open an issue.
@@ -251,12 +259,15 @@ jobs:
           set +e
           for attempt in 1 2 3; do
             echo "Audit attempt $attempt/3"
-            if timeout 60 npm audit --omit=dev --audit-level=high > /tmp/audit.txt 2>&1; then
+            timeout 60 npm audit --omit=dev --audit-level=high > /tmp/audit.txt 2>&1
+            # Read here, not after an `if`: a finished `if` whose condition failed
+            # is itself 0, so a timeout used to be reported as an advisory.
+            last=$?
+            if [ "$last" = "0" ]; then
               cat /tmp/audit.txt
               echo "clean=true" >> "$GITHUB_OUTPUT"
               exit 0
             fi
-            last=$?
           done
           cat /tmp/audit.txt
           # Distinguish "found advisories" from "could not reach the service".

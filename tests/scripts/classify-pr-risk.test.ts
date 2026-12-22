@@ -133,7 +133,6 @@ describe('the floor', () => {
 		['this classifier', 'scripts/classify-pr-risk.sh'],
 		['the gate level classifier', 'scripts/gate-level.sh'],
 		['the test selector', 'scripts/select-tests.mjs'],
-		['the always-run list', 'tests/always-run.txt'],
 		['the workflow definitions', '.github/workflows/ci.yml'],
 		['CODEOWNERS', '.github/CODEOWNERS'],
 	];
