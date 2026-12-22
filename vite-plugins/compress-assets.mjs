@@ -1,9 +1,10 @@
 /**
  * Precompress the built client at Brotli level 9 instead of Kit's fixed 11.
  *
- * Every pull request waits on the build, and level 11 was most of the adapter's
- * 47 seconds. Measured on one real build (841 files, 23 MB) on 2026-12-22: about
- * 88s of CPU at 11 against 5s at 9, for files 9% larger in total.
+ * Every pull request waits on the build. Measured on 2026-12-22: about 88s of CPU
+ * at 11 against 5s at 9 for one real build (841 files, 23 MB), which on a CI
+ * runner, where it shares the adapter step with other work, is about 9s of
+ * waiting. The files are 9% larger in total.
  *
  * It replaces the adapter's `compress` step rather than turning `precompress`
  * off, because the adapter also reads that option when deciding whether to SERVE

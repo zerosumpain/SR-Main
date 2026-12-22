@@ -70,12 +70,21 @@ jobs:
     steps:
       - name: Start Postgres in the background
         run: |
-          nohup docker run --rm --name ci-postgres \
-            -e POSTGRES_USER=app \
-            -e POSTGRES_PASSWORD=test \
-            -e POSTGRES_DB=strange_rambling \
-            -p 5432:5432 \
-            pgvector/pgvector:pg16 > /tmp/ci-postgres.log 2>&1 &
+          # The pull is retried: one dropped Docker Hub download used to fail the
+          # whole job, two minutes later, before any test had run.
+          nohup bash -c '
+            for attempt in 1 2 3; do
+              timeout 45 docker pull -q pgvector/pgvector:pg16 && break
+              echo "pull attempt $attempt/3 failed"
+              sleep 2
+            done
+            exec docker run --rm --name ci-postgres \
+              -e POSTGRES_USER=app \
+              -e POSTGRES_PASSWORD=test \
+              -e POSTGRES_DB=strange_rambling \
+              -p 5432:5432 \
+              pgvector/pgvector:pg16
+          ' > /tmp/ci-postgres.log 2>&1 &
           echo "postgres pulling/booting in the background"
 
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -103,14 +112,14 @@ jobs:
       # then restarts it, dropping anything already connected.
       - name: Wait for Postgres
         run: |
-          for i in $(seq 1 90); do
+          for i in $(seq 1 150); do
             if psql "$DATABASE_URL" -c 'select 1' >/dev/null 2>&1; then
               echo "postgres accepting queries after ${i}s"
               exit 0
             fi
             sleep 1
           done
-          echo "::error::Postgres did not accept a query within 90s"
+          echo "::error::Postgres did not accept a query within 150s"
           docker logs ci-postgres 2>&1 | tail -40 || true
           exit 1
 
