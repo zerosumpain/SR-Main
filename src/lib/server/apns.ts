@@ -83,6 +83,12 @@ export interface PushMessage {
   /** Server-only current consent check. Never serialized into APNs payloads. */
   authorizeTargets?: (emails: readonly string[]) => Promise<readonly string[]>;
   /**
+   * What a phone that can prove its owner said yes gets INSTEAD of this: the
+   * same alert, with an Approve button (`native_credentials.presence_key`).
+   * Chosen phone by phone in `push-devices`. Never serialized into APNs payloads.
+   */
+  forProvenPhone?: PushMessage;
+  /**
    * A SILENT background push: nothing on the lock screen — no alert, sound or
    * badge — just `aps: { content-available: 1 }` and `userInfo`, sent as push
    * type `background` at priority 5 (Apple refuses 10 for one). iOS wakes the

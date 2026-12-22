@@ -157,6 +157,41 @@ describe('privatePush — game pushes', () => {
   });
 });
 
+describe('a chat turn waiting on a yes', () => {
+  const buttons = { title: 'jkai wants to send an email', body: 'To Alex: dinner on Friday?', category: 'sr.gate.confirm', level: 'time-sensitive' as const,
+    tier: 'minimal' as const, userInfo: { id: 'e1', category: 'chat', url: '/jkai?c=c1', gate: 'confirm', jobId: 'j1', confirmId: 'k1', conversationId: 'c1' } };
+  const message = { title: buttons.title, body: `Answer this on the website. ${buttons.body}`, category: 'sr.alert', tier: 'minimal' as const,
+    userInfo: { id: 'e1', category: 'chat', viewOnly: '1' }, forProvenPhone: buttons };
+  const sentTo = async (extra: Record<string, unknown>) => {
+    const send = vi.fn(async (_token: string, _message: unknown, _env?: string | null) => ({ ok: true, status: 200 }));
+    await deliver([{ ...target('a', 'sam@example.test'), ...extra }], message, send, async () => {});
+    return send.mock.calls[0][1] as { category?: string; userInfo?: Record<string, unknown>; forProvenPhone?: unknown; body: string };
+  };
+
+  it('gives the buttons to a phone with a Face ID key, and to no other', async () => {
+    expect(await sentTo({ canProve: true, notificationDetails: true })).toEqual(buttons);
+    const old = await sentTo({ notificationDetails: true });
+    expect(old.category).toBe('sr.alert');
+    expect(old.userInfo).not.toHaveProperty('confirmId');
+  });
+
+  it('on a phone that hides details, keeps the buttons working and the words hidden', async () => {
+    const hidden = await sentTo({ canProve: true });
+    expect(hidden.category).toBe('sr.gate.confirm');
+    expect(hidden.userInfo).toEqual({ category: 'chat', url: '/jkai?c=c1', gate: 'confirm', jobId: 'j1', confirmId: 'k1', conversationId: 'c1', hidden: '1' });
+    expect(JSON.stringify(hidden)).not.toMatch(/Alex|dinner|email/);
+  });
+
+  it('takes the buttons off what cannot be answered unread: a hidden plan, question, or light confirm on an older app', () => {
+    for (const category of ['sr.gate.plan', 'sr.gate.clarify', 'sr.gate.confirm']) {
+      const p = privatePush({ ...buttons, category, userInfo: { ...buttons.userInfo, planId: 'p1', clarifyId: 'q1', questionId: 'q2' } });
+      expect(p.category, category).toBe('sr.alert');
+      expect(p.userInfo, category).toEqual({ category: 'chat', url: '/jkai?c=c1', conversationId: 'c1', hidden: '1' });
+      expect(JSON.stringify(p), category).not.toMatch(/Alex|dinner|email/);
+    }
+  });
+});
+
 describe('privatePush — anything else', () => {
   it('hides the words but keeps how urgent it is and how long Apple keeps trying', () => {
     const p = privatePush({ title: 'Sam left school', body: 'Private Place', category: 'household', level: 'time-sensitive', ttlSeconds: 900,

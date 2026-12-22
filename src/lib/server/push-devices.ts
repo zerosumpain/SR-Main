@@ -27,6 +27,8 @@ export interface PushTarget {
   notificationDetails?: boolean;
   /** Their owner's setting; absent is the default, `minimal`. */
   notifyLevel?: NotifyLevel;
+  /** It has registered a Face ID key, so a yes from it is believed (`./presence`). */
+  canProve?: boolean;
 }
 
 export interface PushOutcome {
@@ -118,6 +120,7 @@ async function targets(emails: readonly string[] | null): Promise<PushTarget[]> 
       apnsToken: nativeCredentials.apnsToken,
       apnsEnv: nativeCredentials.apnsEnv,
       notificationDetails: nativeCredentials.notificationDetails,
+      presenceKey: nativeCredentials.presenceKey,
     })
     .from(nativeCredentials)
     .where(
@@ -130,9 +133,13 @@ async function targets(emails: readonly string[] | null): Promise<PushTarget[]> 
       ),
     );
   const live = rows.filter((r): r is typeof r & { apnsToken: string } => !!r.apnsToken);
-  if (!live.length) return live;
+  if (!live.length) return [];
   const levels = await notifyLevels();
-  return live.map((r) => ({ ...r, notifyLevel: levels.get(r.ownerEmail.trim().toLowerCase()) }));
+  return live.map(({ presenceKey, ...r }) => ({
+    ...r,
+    canProve: !!presenceKey,
+    notifyLevel: levels.get(r.ownerEmail.trim().toLowerCase()),
+  }));
 }
 
 /**
@@ -154,7 +161,8 @@ export async function deliver(
       continue;
     }
     const env = t.apnsEnv === 'sandbox' ? 'sandbox' : t.apnsEnv === 'production' ? 'production' : null;
-    const result = await send(t.apnsToken, t.notificationDetails === true ? message : privatePush(message), env);
+    const own = (t.canProve && message.forProvenPhone) || message;
+    const result = await send(t.apnsToken, t.notificationDetails === true ? own : privatePush(own, t.canProve), env);
     if (result.ok) {
       outcome.sent++;
       outcome.reached.add(t.ownerEmail.trim().toLowerCase());
@@ -205,9 +213,22 @@ const GAME_PRIVATE: Record<string, { title: string; body: string }> = {
   finished: { title: 'A game is over', body: 'Open the app to see who won.' },
 };
 const ALARM_KEYS = ['alarmId', 'kind', 'at', 'messageId', 'roomId', 'game'] as const;
+/**
+ * A chat turn waiting on an answer. Nobody can answer what they cannot read, so
+ * a hidden plan or question loses its buttons and keeps only its thread, which
+ * is where a tap goes. A hidden confirmation keeps them on a phone that can
+ * prove a yes: there Approve opens the app on the card, which shows the whole
+ * thing before Face ID is asked for, and Reject is always safe.
+ */
+const GATE_PRIVATE: Record<string, { title: string; body: string }> = {
+  'sr.gate.confirm': { title: 'jkai needs a yes or no', body: 'Open the app to see what it wants to do.' },
+  'sr.gate.plan': { title: 'jkai has a plan for you', body: 'Open the app to read it.' },
+  'sr.gate.clarify': { title: 'jkai has a question', body: 'Open the app to answer it.' },
+};
+const GATE_KEYS = ['gate', 'jobId', 'confirmId', 'conversationId'] as const;
 
 /** Keep names, counts, locations and arbitrary metadata off private previews. */
-export function privatePush(message: PushMessage): PushMessage {
+export function privatePush(message: PushMessage, canProve = false): PushMessage {
   // A silent background push shows nothing on the lock screen, so there is no
   // preview to keep private — and turning it into an alert would make it ring.
   if (message.background) return message;
@@ -217,6 +238,17 @@ export function privatePush(message: PushMessage): PushMessage {
   const kind = message.userInfo?.kind;
   const batPhone =
     (message.category === 'family-alarm' && kind === 'quiet') || (message.category === 'family-msg' && kind === 'bat-phone');
+  const gate = message.category ? GATE_PRIVATE[message.category] : undefined;
+  if (gate) {
+    const answerable = canProve && message.category === 'sr.gate.confirm';
+    for (const key of answerable ? GATE_KEYS : (['conversationId'] as const)) {
+      if (message.userInfo?.[key] != null) userInfo[key] = message.userInfo[key];
+    }
+    // The app reads the card in full before it asks for Face ID.
+    userInfo.hidden = '1';
+    return { ...gate, category: answerable ? message.category : 'sr.alert', threadId: message.threadId, collapseId: message.collapseId,
+      level: message.level, sound: message.sound, relevance: message.relevance, ttlSeconds: message.ttlSeconds, userInfo };
+  }
   const alarm = batPhone
     ? BAT_PHONE_PRIVATE
     : message.category === 'game'
