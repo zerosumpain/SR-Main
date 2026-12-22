@@ -62,7 +62,7 @@ export interface ActivityFact {
   window: string | null;
 }
 
-/** Native endpoints grouped by the first path segment after /api/native. */
+/** The native endpoints these pages list, by the first path segment after /api/native. */
 export interface EndpointArea {
   area: string;
   endpoints: number;
@@ -94,9 +94,10 @@ function routes(): RouteFact[] {
   return out.sort((a, b) => a.path.localeCompare(b.path));
 }
 
+/** Counted from the list a page can show, so no total is ever bigger than its own list. */
 function nativeAreas(): EndpointArea[] {
   const by = new Map<string, EndpointArea>();
-  for (const r of ROUTE_MANIFEST) {
+  for (const r of routes()) {
     if (r.kind !== 'api' || !r.path.startsWith('/api/native/')) continue;
     const area = r.path.split('/')[3]?.replace(/^\[.*\]$/, 'other') || 'other';
     const a = by.get(area) ?? { area, endpoints: 0, methods: 0 };

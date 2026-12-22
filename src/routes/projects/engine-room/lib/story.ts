@@ -1,8 +1,8 @@
 // story.ts — the words for the overview's scroll story: how one thought becomes a feature.
 //
 // Same rules as the other copy modules. Words only, no figures (drift.test.ts checks), and
-// every line has its engineering twin. The scenes are drawn in components/art/LoopStory.svelte
-// and read their figures from facts.
+// every line has its engineering twin. Each beat is a poster in components/posters/, which
+// draws it and reads its figures from facts.
 
 import type { Twin } from './daydream';
 import type { PartId } from './nav';
@@ -50,9 +50,15 @@ export const STORY: Beat[] = [
 
 /** The overview's other words. */
 export const OVERVIEW_COPY = {
+  /** On the cover, beside the word. */
+  hook: {
+    plain: 'Most of this site is an ordinary website. Three parts of it aren’t.',
+    eng: 'Three subsystems here are worth explaining. The rest is ordinary engineering.',
+  },
+  /** Over the three doors, where a reader picks one. */
   hero: {
-    plain: 'Most of this site is an ordinary website. Three parts of it aren’t. While I’m busy it thinks about my life and writes down what it notices, the ideas I like it builds into itself, and all of it lives in my pocket. These pages show how, with every figure read from the code that runs it.',
-    eng: 'Three subsystems worth explaining. An idle-cycle reasoning loop over my own data, an autonomous delivery pipeline that changes the site’s code behind a brief, a preview and CI, and a native app that reaches the site through one guarded API. Everything else here is ordinary engineering and isn’t covered.',
+    plain: 'While I’m busy it thinks about my life and writes down what it notices, the ideas I like it builds into itself, and all of it lives in my pocket. These pages show how, with every figure read from the code that runs it.',
+    eng: 'An idle-cycle reasoning loop over my own data, an autonomous delivery pipeline that changes the site’s code behind a brief, a preview and CI, and a native app that reaches the site through one guarded API.',
   },
   trust: {
     plain: 'The last version of these pages was written by hand, and it went out of date as fast as I changed the site. This one doesn’t copy anything. If a feature changes and nobody updates the words, the site refuses to build rather than let the page lie.',

@@ -1,16 +1,15 @@
 <script lang="ts">
-  // LeafHead — the opening band of a chapter.
+  // LeafHead — the opening band of a chapter, on its part's colour.
   //
-  // The feature's own name is the H1, set huge, because that is the word a reader will meet
-  // on the real site. Beside it, the question the chapter answers and one sentence of answer.
-  // An optional art snippet sits under the headline at full width: the chapter's explainer,
-  // seen before any instrument.
+  // The feature's own name is the H1, set as wide as the page, because that is the word a
+  // reader will meet on the real site. Under it, the question the chapter answers and one
+  // sentence of answer. The optional art is the chapter's explainer, seen before any
+  // instrument.
   import type { Snippet } from 'svelte';
   import { app } from '../lib/appState.svelte';
   import { partById, href, type PartId } from '../lib/nav';
-  import { reveal } from '../lib/motion';
   import Band from './kit/Band.svelte';
-  import Masthead from './kit/Masthead.svelte';
+  import Word from './kit/Word.svelte';
 
   interface Props {
     part: PartId;
@@ -28,23 +27,25 @@
   const eli = $derived(app.narrative === 'eli5');
 </script>
 
-<Band surface="paper" part={part} pad="hero">
-  <Masthead level={1} size="xl"
-    kicker={`Part ${p.no} · ${p.name}${i >= 0 ? ` — chapter ${i + 1} of ${p.leaves.length}` : ''}`}
-    lines={[title]}>
-    {#snippet aside()}
-      {#if leaf}<p class="er-pull ask">{leaf.ask}</p>{/if}
-      <p class="line">{eli && lineEli5 ? lineEli5 : line}</p>
-      <a class="up" href={href(p.id)}>← All of {p.name}</a>
-    {/snippet}
-  </Masthead>
-  {#if art}<div class="art" {@attach reveal({ y: 30, delay: 0.15 })}>{@render art()}</div>{/if}
+<Band ground="part" {part} pad="hero">
+  <header class="lh">
+    <p class="label">{p.name}{#if i >= 0}, chapter {i + 1} of {p.leaves.length}{/if}</p>
+    <Word text={title} cap="40svh" />
+    <div class="lh-words">
+      {#if leaf}<p class="title lh-ask">{leaf.ask}</p>{/if}
+      <div class="lh-line">
+        <p class="say">{eli && lineEli5 ? lineEli5 : line}</p>
+        <p class="sub"><a href={href(p.id)}>All of {p.name}</a></p>
+      </div>
+    </div>
+  </header>
+  {#if art}<div class="lh-art">{@render art()}</div>{/if}
 </Band>
 
 <style>
-  .ask { margin: 0 0 14px; }
-  .line { margin: 0 0 14px; font-size: var(--fs-body); line-height: 1.6; color: var(--fg-2); }
-  .up { font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: 0.1em; text-transform: uppercase; color: var(--tone-text); text-decoration: none; }
-  .up:hover { text-decoration: underline; }
-  .art { margin-top: clamp(8px, 2vw, 24px); }
+  .lh { display: grid; gap: clamp(18px, 2vw, 30px); }
+  .lh-words { display: flex; flex-wrap: wrap; gap: 16px clamp(28px, 4cqi, 64px); padding-top: clamp(14px, 1.6vw, 24px); border-top: 4px solid var(--p-text); }
+  .lh-ask { --title: clamp(1.75rem, 3.4cqi, 3.25rem); flex: 1 1 340px; min-width: 0; line-height: 0.98; }
+  .lh-line { flex: 1.2 1 340px; min-width: 0; display: grid; gap: 10px; align-content: start; }
+  .lh-art { margin-top: clamp(32px, 4vw, 64px); }
 </style>

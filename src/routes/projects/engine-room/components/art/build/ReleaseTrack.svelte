@@ -33,62 +33,33 @@
 </script>
 
 <div class="rt" class:open={reach.stop === STOPS.length - 1} style="--stop:{reach.stop};--n:{STOPS.length}">
-  <div class="seg pols" role="group" aria-label="Release policy">
-    {#each policies as p (p.id)}
-      <button class:on={selected === p.id} aria-pressed={selected === p.id} onclick={() => onselect(p.id)}>{p.label}</button>
-    {/each}
+  <div class="er-chips" role="group" aria-label="Release policy">
+    {#each policies as p (p.id)}<button class="er-btn quiet" aria-pressed={selected === p.id} onclick={() => onselect(p.id)}>{p.label}</button>{/each}
   </div>
 
   <div class="road">
-    <div class="tar" aria-hidden="true"><span class="lit"></span></div>
-    <span class="car" aria-hidden="true">
-      <svg viewBox="0 0 40 34"><rect x="2" y="2" width="36" height="30" rx="2" /><path d="M2 13h36M20 2v30" /></svg>
-    </span>
-    <span class="bar" aria-hidden="true"></span>
-    <ol class="stops">
-      {#each STOPS as s, i (s.id)}
-        <li class:reached={i <= reach.stop} class:beyond={i > reach.stop}>
-          <span class="pin"></span>
-          <b>{s.label}</b>
-          <span>{s.sub}</span>
-        </li>
-      {/each}
-    </ol>
+    <svg class="van" viewBox="0 0 170 110" aria-hidden="true">
+      <path d="M0 0H108V24H140L170 58V92H0Z" fill="var(--c-orange)" /><path d="M118 34H136L154 56H118Z" fill="var(--c-ink)" /><path d="M24 24H78V66H24Z" fill="var(--c-paper)" />
+      <circle cx="38" cy="92" r="18" fill="var(--c-cream)" /><circle cx="132" cy="92" r="18" fill="var(--c-cream)" /><circle cx="38" cy="92" r="7" fill="var(--c-ink)" /><circle cx="132" cy="92" r="7" fill="var(--c-ink)" />
+    </svg>
+    <svg class="bar" viewBox="0 0 60 150" aria-hidden="true"><path d="M0 20H16V150H0Z" fill="var(--c-cream)" /><g class="arm"><path d="M0 24H60V46H0Z" fill="var(--c-paper)" /><path d="M8 24H26L18 46H0ZM40 24H58L50 46H32Z" fill="var(--c-burnt)" /></g></svg>
+    <ol>{#each STOPS as s, i (s.id)}<li class:beyond={i > reach.stop}><b>{s.label}</b><span>{s.sub}</span></li>{/each}</ol>
   </div>
 
-  <p class="gate"><span class="g-k">At the barrier</span>{reach.gate}</p>
-  <p class="text">{text}</p>
+  <p class="say"><b>{reach.gate}</b> {text}</p>
 </div>
 
 <style>
-  .rt { min-width: 0; }
-  .pols { margin-bottom: 26px; display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 2px; border: 1px solid var(--rule); }
-  .pols button { background: transparent; border: none; padding: 9px 14px; font-family: var(--font-mono); font-size: var(--fs-label-xs); cursor: pointer;
-    color: var(--fg-2); border-radius: 0; }
-  .pols button.on { background: var(--fg); color: var(--ground); }
-  .road { position: relative; padding-top: 58px; }
-  .tar { position: absolute; top: 40px; left: calc(50% / var(--n)); right: calc(50% / var(--n)); height: 6px; background: var(--rule); }
-  .lit { position: absolute; inset: 0 auto 0 0; width: calc(100% * var(--stop) / (var(--n) - 1)); background: var(--tone-text); transition: width 1s var(--er-ease); }
-  .car { position: absolute; top: 0; width: 44px; left: calc((100% / var(--n)) * (var(--stop) + 0.5)); transform: translateX(-50%); transition: left 1s var(--er-ease); }
-  .car svg { display: block; width: 100%; }
-  .car rect { fill: var(--er-amber); stroke: var(--er-ink); stroke-width: 2; }
-  .car path { fill: none; stroke: var(--er-ink); stroke-width: 2; }
-  .bar { position: absolute; top: 18px; height: 44px; width: 6px; background: repeating-linear-gradient(180deg, var(--fail) 0 8px, var(--er-cream) 8px 16px);
-    left: calc((100% / var(--n)) * (var(--stop) + 0.5) + 34px); transition: left 1s var(--er-ease), opacity 0.4s; }
-  .rt.open .bar { opacity: 0; }
-  .stops { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
-  .stops li { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; padding: 0 4px; transition: opacity 0.4s; }
-  .pin { width: 18px; height: 18px; margin-top: -24px; margin-bottom: 8px; border-radius: var(--radius-pill); background: var(--er-ink); border: 3px solid var(--rule-strong); transition: border-color 0.4s, background 0.4s; }
-  .reached .pin { border-color: var(--tone-text); background: var(--tone-text); }
-  .stops b { font-size: var(--fs-body-sm); color: var(--fg); }
-  .stops span { font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--fg-3); }
-  .beyond { opacity: 0.38; }
-  .gate { margin: 28px 0 0; display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: baseline; font-size: var(--fs-body); color: var(--fg); }
-  .g-k { font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: 0.14em; text-transform: uppercase; color: var(--fail); }
-  .text { margin: 10px 0 0; font-size: var(--fs-body-sm); line-height: 1.6; color: var(--fg-2); }
-  @media (max-width: 560px) {
-    .stops b { font-size: var(--fs-label); }
-    .bar { left: calc((100% / var(--n)) * (var(--stop) + 0.5) + 26px); }
-    .car { width: 34px; }
-  }
+  .rt { display: grid; gap: 28px; }
+  .road { position: relative; padding-top: 132px; }
+  .van { position: absolute; top: 20px; width: 150px; left: calc((100% / var(--n)) * (var(--stop) + 0.5)); transform: translateX(-60%); transition: left 1.1s cubic-bezier(0.5, 0, 0.2, 1); }
+  .bar { position: absolute; top: -14px; height: 132px; left: calc((100% / var(--n)) * (var(--stop) + 0.5) + 76px); transition: left 1.1s cubic-bezier(0.5, 0, 0.2, 1); overflow: visible; }
+  .arm { transform-origin: 8px 35px; transition: transform 0.6s cubic-bezier(0.3, 1.4, 0.6, 1); }
+  .open .arm { transform: rotate(-80deg); }
+  ol { list-style: none; margin: 0 calc(-1 * var(--gutter)); padding: 26px var(--gutter); display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); background: var(--c-deep); color: var(--c-paper); }
+  li { display: grid; gap: 4px; align-content: start; padding: 0 6px; text-align: center; font-size: var(--fs-body-sm); line-height: 1.3; transition: opacity 0.4s; }
+  li b { font-family: var(--font-display); font-weight: 800; font-size: clamp(1.0625rem, 2.4cqi, 2.25rem); line-height: 1; letter-spacing: -0.035em; }
+  .beyond { opacity: 0.72; }
+  .rt .say { min-height: 3em; }
+  @container (max-width: 640px) { .road { padding-top: 80px; } .van { width: 84px; top: 26px; } .bar { height: 80px; top: 0; left: calc((100% / var(--n)) * (var(--stop) + 0.5) + 36px); } }
 </style>

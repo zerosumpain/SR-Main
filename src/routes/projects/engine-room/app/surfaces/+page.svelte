@@ -6,12 +6,13 @@
   import LeafHead from '../../components/LeafHead.svelte';
   import PageFoot from '../../components/PageFoot.svelte';
   import Band from '../../components/kit/Band.svelte';
-  import Counter from '../../components/kit/Counter.svelte';
+  import Masthead from '../../components/kit/Masthead.svelte';
+  import Split from '../../components/kit/Split.svelte';
+  import Wall from '../../components/kit/Wall.svelte';
   import DeviceStage, { type Place } from '../../components/art/app/DeviceStage.svelte';
   import { APP, APP_COPY as C, TAB_COPY, MORE_COPY, WATCH_COPY, SURFACE_COPY, BACKGROUND_COPY } from '../../lib/app';
   import { app } from '../../lib/appState.svelte';
   import { words } from '../../lib/format';
-  import { cascade, reveal } from '../../lib/motion';
 
   const eli = $derived(app.narrative === 'eli5');
   const t = (x: { plain: string; eng: string }) => (eli ? x.plain : x.eng);
@@ -39,113 +40,66 @@
   const current = $derived(PLACES.find((p) => p.id === place)!);
   const total = $derived(PLACES.reduce((a, p) => a + p.rows.length, 0));
 
-  // A drawn tile per game: a small pattern seeded from its position, so each looks its own.
-  const glyph = (i: number) => i % 5;
+  // A drawn tile per game: a small pattern from its position, so each looks its own.
+  const GAME_GROUND = ['orange', 'petrol', 'cream', 'olive', 'pale'];
 </script>
 <svelte:head><title>Surfaces — App — The Engine Room</title></svelte:head>
-<Layout>
+<Wall><Layout>
 {#snippet head()}
 <LeafHead part="app" title="Surfaces" line={C.surfaces.line.eng} lineEli5={C.surfaces.line.plain} />
 {/snippet}
-<Band surface="deep" part="app" label="Where it lives">
-  <div class="stage-wrap sr-grid" data-kind="cols">
-    <div class="stage" {@attach reveal({ y: 40, duration: 1.1 })}>
+<Band ground="pale" label="Where it lives">
+  <div class="stage-wrap">
+    <div class="stage">
       <DeviceStage {place} onpick={(p) => (place = p)} tabs={APP.tabs.length}
         homeWidgets={APP.widgets.filter((w) => w.surface === 'home-screen').length}
         complications={APP.complications.length} intents={APP.intents.length}
         watchPages={APP.watchPages.length} backgroundModes={APP.backgroundModes.length} />
     </div>
     <div class="panel">
-      <span class="er-kicker">Where it lives · {total} things in {PLACES.length} places</span>
-      <h2 class="er-display p-title">Pick a place</h2>
-      <div class="places sr-grid" data-kind="cols" role="tablist" aria-label="Place">
-        {#each PLACES as p (p.id)}
-          <button role="tab" aria-selected={place === p.id} class:on={place === p.id} onclick={() => (place = p.id)}>
-            <span class="pl-lab">{p.label}</span><span class="pl-n">{p.rows.length}</span>
-          </button>
-        {/each}
+      <Masthead stack kicker={`Where it lives: ${total} things in ${PLACES.length} places`} lines={['Pick a place']} />
+      <div class="er-chips" role="tablist" aria-label="Place">
+        {#each PLACES as p (p.id)}<button class="er-btn quiet" role="tab" aria-selected={place === p.id} onclick={() => (place = p.id)}>{p.label}, {p.rows.length}</button>{/each}
       </div>
       <div class="detail" role="tabpanel" aria-live="polite">
-        {#key place}
-          <h3 class="d-title" {@attach reveal({ y: 12, duration: 0.5 })}>{current.label}</h3>
-          {#if current.note}<p class="d-note">{current.note}</p>{/if}
-          <ul class="rows" {@attach cascade(':scope > li', { y: 10, gap: 0.04, duration: 0.4 })}>
-            {#each current.rows as r (r.name)}<li><b>{r.name}</b>{#if r.what}<span>{r.what}</span>{/if}</li>{/each}
-          </ul>
-        {/key}
+        <h3 class="title">{current.label}</h3>
+        {#if current.note}<p class="say">{current.note}</p>{/if}
+        <ul class="er-list">{#each current.rows as r (r.name)}<li><b>{r.name}</b>{#if r.what}<p>{r.what}</p>{/if}</li>{/each}</ul>
       </div>
     </div>
   </div>
 </Band>
 
-<Band surface="ink" part="app" label="Family games">
-  <div class="g-head">
-    <span class="er-kicker">Also in the app · listed from its own catalogue</span>
-    <h2 class="er-display g-title"><Counter value={APP.games.length} /> games<br />against the family</h2>
-    <p class="er-lede g-lede">Quick head-to-heads the household can start from the Games tab. A game room lives on the site for as long as the game does, and everyone’s phone watches the same room.</p>
-  </div>
-  <ul class="games sr-grid" data-kind="tiles" {@attach cascade(':scope > li', { gap: 0.05 })}>
+<Band ground="ink" label="Family games" fade>
+  <Masthead kicker="Also in the app, listed from its own catalogue" lines={[`${APP.games.length} games`, 'against the family']} strap="Quick head-to-heads the household can start from the Games tab. A game room lives on the site for as long as the game does, and everyone’s phone watches the same room." />
+  <ul class="games sr-grid" data-kind="tiles">
     {#each APP.games as g, i (g.id)}
-      <li style="--r:{(i % 3) - 1}deg">
-        <svg viewBox="0 0 60 60" aria-hidden="true" class="gl">
-          {#if glyph(i) === 0}
-            <circle cx="30" cy="30" r="20" /><circle class="f" cx="30" cy="30" r="8" />
-          {:else if glyph(i) === 1}
-            {#each [0, 1, 2] as c}<rect class:f={c === 1} x={8 + c * 16} y="20" width="13" height="20" rx="2" />{/each}
-          {:else if glyph(i) === 2}
-            <path d="M10 46 L30 12 L50 46Z" /><circle class="f" cx="30" cy="34" r="5" />
-          {:else if glyph(i) === 3}
-            {#each [0, 1, 2, 3] as c}<rect class:f={c === 0 || c === 3} x={12 + (c % 2) * 20} y={12 + Math.floor(c / 2) * 20} width="16" height="16" rx="2" />{/each}
-          {:else}
-            <rect x="12" y="12" width="36" height="36" rx="6" /><circle class="f" cx="22" cy="22" r="4" /><circle class="f" cx="38" cy="38" r="4" /><circle class="f" cx="30" cy="30" r="4" />
-          {/if}
+      <li data-ground={GAME_GROUND[(i * 2 + Math.floor(i / 5)) % GAME_GROUND.length]}>
+        <svg viewBox="0 0 120 120" aria-hidden="true">
+          {#if i % 5 === 0}<circle cx="60" cy="60" r="52" fill="var(--p-text)" /><circle cx="60" cy="60" r="22" fill="var(--p-mark)" />
+          {:else if i % 5 === 1}<path d="M6 34H40V86H6ZM80 34H114V86H80Z" fill="var(--p-text)" /><path d="M43 24H77V96H43Z" fill="var(--p-mark)" />
+          {:else if i % 5 === 2}<path d="M4 108L60 8L116 108Z" fill="var(--p-text)" /><circle cx="60" cy="78" r="16" fill="var(--p-mark)" />
+          {:else if i % 5 === 3}<path d="M8 8H58V58H8ZM62 62H112V112H62Z" fill="var(--p-mark)" /><path d="M62 8H112V58H62ZM8 62H58V112H8Z" fill="var(--p-text)" />
+          {:else}<path d="M10 10H110V110H10Z" fill="var(--p-text)" /><circle cx="36" cy="36" r="11" fill="var(--p-mark)" /><circle cx="60" cy="60" r="11" fill="var(--p-mark)" /><circle cx="84" cy="84" r="11" fill="var(--p-mark)" />{/if}
         </svg>
-        <b>{g.title}</b>
+        <p class="er-name">{g.title}</p>
       </li>
     {/each}
   </ul>
 </Band>
 
 <PageFoot />
-</Layout>
+</Layout></Wall>
 
 <style>
-  .stage-wrap { display: grid; --cols: 2; gap: clamp(24px, 4vw, 64px); align-items: start; }
-  .stage { position: sticky; top: calc(var(--topH, 0px) + 20px); max-width: 600px; }
-  .p-title { font-size: clamp(32px, 4vw, 56px); margin-bottom: 22px; }
-  .places { display: grid; --cols: 2; gap: 6px; margin-bottom: 24px; }
-  .places button { display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: left; cursor: pointer;
-    padding: 12px 14px; background: var(--er-paper-hi); border: 1px solid var(--rule); border-radius: 0;
-    font-family: var(--font-body); font-size: var(--fs-nav); color: var(--fg); transition: background 0.25s, border-color 0.25s, color 0.25s; }
-  .places button:hover { border-color: var(--tone-text); }
-  .places button.on { background: var(--fg); border-color: var(--fg); color: var(--ground); }
-  .pl-n { font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: 20px; color: var(--tone-text); }
-  .places button.on .pl-n { color: var(--er-bronze-ink); }
-  .detail { border-top: 3px solid var(--tone); padding-top: 16px; }
-  .d-title { font-family: var(--font-display); font-weight: var(--font-display-weight); text-transform: uppercase; font-size: 24px; margin: 0 0 8px; }
-  .d-note { margin: 0 0 14px; font-family: var(--font-serif); font-style: italic; font-size: 19px; line-height: 1.4; color: var(--fg); }
-  .rows { list-style: none; margin: 0; padding: 0; }
-  .rows li { display: grid; grid-template-columns: minmax(12ch, 18ch) minmax(0, 1fr); gap: 4px 16px; padding: 10px 0; border-bottom: 1px solid var(--rule); font-size: var(--fs-label); }
-  .rows b { font-weight: 600; text-transform: capitalize; color: var(--fg); }
-  .rows span { color: var(--fg-2); line-height: 1.5; }
-  @media (max-width: 900px) {
-    .stage-wrap { grid-template-columns: minmax(0, 1fr); --cols: 1; }
-    .stage { position: relative; top: 0; max-width: 460px; margin: 0 auto; }
-  }
-  @media (max-width: 480px) {
-    .places { grid-template-columns: minmax(0, 1fr); --cols: 1; }
-    .rows li { grid-template-columns: minmax(0, 1fr); }
-  }
-
-  .g-head { margin-bottom: clamp(28px, 4vw, 48px); }
-  .g-title { font-size: clamp(34px, 4.8vw, 72px); margin-bottom: 18px; }
-  .g-title :global(.ctr) { color: var(--tone-text); }
-  .games { list-style: none; margin: 0; padding: 0; display: grid; --layout-tile-min: var(--layout-figure-min); gap: 12px; }
-  .games li { display: flex; flex-direction: column; gap: 14px; padding: 18px; border: 1px solid var(--rule); background: var(--lift);
-    transition: transform 0.4s var(--er-ease), border-color 0.3s; }
-  .games li:hover { transform: rotate(var(--r)) translateY(-4px); border-color: var(--tone-text); }
-  .gl { width: 54px; height: 54px; }
-  .gl :global(*) { fill: none; stroke: var(--fg-2); stroke-width: 3; }
-  .gl :global(.f) { fill: var(--tone-text); stroke: var(--tone-text); }
-  .games b { font-family: var(--font-display); font-weight: var(--font-display-weight); text-transform: uppercase; font-size: 17px; line-height: 1.1; color: var(--fg); }
+  .stage-wrap { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 40px clamp(32px, 5cqi, 80px); }
+  .stage { flex: 1 1 400px; min-width: 0; max-width: 640px; position: sticky; top: calc(var(--topH, 0px) + 20px); }
+  .panel { flex: 1.1 1 400px; min-width: 0; display: grid; gap: 28px; }
+  .detail { --title: clamp(1.75rem, 3.4cqi, 3.25rem); display: grid; gap: 14px; }
+  @container (max-width: 860px) { .stage { position: static; flex-basis: 100%; margin: 0 auto; } .panel { flex-basis: 100%; } }
+  .games { list-style: none; margin: 0; padding: 0; --layout-tile-min: var(--layout-figure-min); gap: 12px; }
+  .games li { padding: 20px; display: grid; gap: 22px; align-content: space-between; transition: transform 0.3s var(--er-ease); }
+  .games li:hover { transform: rotate(-2deg); }
+  .games svg { width: 90px; }
+  .games p { margin: 0; }
 </style>

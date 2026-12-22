@@ -1,77 +1,40 @@
 <script lang="ts">
-  // ImpactFunnel — the notes it wrote, poured through the four questions that matter: did I
-  // look, did it help, did I act on it, did it come to anything. Each band is as wide as its
-  // count and tapers into the next, so the loss between stages is a shape, not arithmetic.
+  // ImpactFunnel — the notes it wrote, taken through the four questions that matter: did I
+  // look, did it help, did I act on it, did it come to anything. Every row is the notes that
+  // got that far, one mark each, so the loss between two rows is there to be counted.
   //
-  // Labels and figures are HTML beside the shape, so they stay legible on a phone. With no
-  // live figures (a cold database) the shape is drawn as a schematic and every count is a
-  // dash, never a zero.
-  import { shown } from '../../../lib/motion';
-  import Counter from '../../kit/Counter.svelte';
+  // With no live figures (a cold database) every count is a dash, never a zero.
+  import Figure from '$lib/components/now/Figure.svelte';
+  import { eachWords, tally } from '$lib/now/maths';
+  import { useStage } from '$lib/now/stage.svelte';
 
   interface Stage { label: string; sub: string; value: number | null }
   let { stages }: { stages: Stage[] } = $props();
 
+  const arrive = useStage()?.arrive;
+  const per = $derived(tally(Math.max(0, ...stages.map((s) => s.value ?? 0)), 240).per);
   const known = $derived(stages.every((s) => s.value != null));
-  const top = $derived(Math.max(1, ...stages.map((s) => s.value ?? 0)));
-  // Width as a share of the column. A schematic steps down evenly; a real one is to scale,
-  // with a floor so a tiny count still shows as a sliver rather than vanishing.
-  const width = (i: number) => {
-    if (!known) return 100 - i * (70 / Math.max(1, stages.length - 1));
-    return Math.max(4, ((stages[i].value ?? 0) / top) * 100);
-  };
-  const shape = (i: number) => {
-    const w = width(i), n = i < stages.length - 1 ? width(i + 1) : w * 0.85;
-    return `polygon(${50 - w / 2}% 0, ${50 + w / 2}% 0, ${50 + n / 2}% 100%, ${50 - n / 2}% 100%)`;
-  };
-  const drop = (i: number) => {
-    const a = stages[i].value, b = stages[i + 1]?.value;
-    return a != null && b != null && a > 0 ? Math.round(((a - b) / a) * 100) : null;
-  };
 </script>
 
-<div class="fun" class:schematic={!known} {@attach shown({ amount: 0.25 })}
-  role="img" aria-label={stages.map((s) => `${s.label}: ${s.value ?? 'not available'}`).join(', ')}>
+<div class="fun">
   {#each stages as s, i (s.label)}
-    <div class="row" style="--d:{i * 0.12}s">
-      <div class="lab"><b>{s.label}</b><span>{s.sub}</span></div>
-      <div class="pipe"><div class="band" style="clip-path:{shape(i)}; --o:{1 - i * 0.13}"></div>
-        {#if i === 0}<span class="drip d1"></span><span class="drip d2"></span><span class="drip d3"></span>{/if}
-      </div>
-      <div class="val"><Counter value={s.value} /></div>
+    <div class="row" {@attach arrive}>
+      <p class="val"><Figure value={s.value} /></p>
+      <p class="lab"><b>{s.label}</b> {s.sub}</p>
+      <p class="marks" aria-hidden="true">{#each Array(Math.ceil((s.value ?? 0) / per)) as _, k (k)}<i class:lit={i >= 2} style="--k: {Math.min(k, 60)}"></i>{/each}</p>
     </div>
-    {#if i < stages.length - 1 && drop(i) != null}
-      <p class="loss"><span>{drop(i)}% go no further</span></p>
-    {/if}
   {/each}
-  {#if !known}<p class="note">The live counts aren’t available right now, so this is the shape of the funnel without its figures.</p>{/if}
+  <p class="sub">{known ? `${eachWords('mark', per, 'note', 'notes')}.` : 'The live counts aren’t available right now, so these are the questions without their answers.'}</p>
 </div>
 
 <style>
-  .fun { display: flex; flex-direction: column; gap: 4px; }
-  .row { display: grid; grid-template-columns: minmax(0, 15ch) minmax(0, 1fr) minmax(0, 7ch); gap: 18px; align-items: center; }
-  .lab { display: flex; flex-direction: column; gap: 2px; text-align: right; }
-  .lab b { font-family: var(--font-display); font-weight: var(--font-display-weight); text-transform: uppercase; font-size: clamp(16px, 1.5vw, 20px); color: var(--fg); line-height: 1; }
-  .lab span { font-size: var(--fs-label-xs); color: var(--fg-3); line-height: 1.35; }
-  .pipe { position: relative; height: clamp(46px, 5vw, 64px); }
-  .band { position: absolute; inset: 0; background: var(--tone); opacity: var(--o); }
-  .schematic .band { background: repeating-linear-gradient(135deg, var(--tone) 0 6px, transparent 6px 12px); opacity: 0.5; }
-  .val { font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: clamp(22px, 2.4vw, 34px); color: var(--tone-text); line-height: 1; }
-  .loss { margin: 0; display: grid; grid-template-columns: minmax(0, 15ch) minmax(0, 1fr) minmax(0, 7ch); gap: 18px; }
-  .loss span { grid-column: 2; text-align: center; font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--fg-3); }
-  .note { margin: 14px 0 0; font-size: var(--fs-label); color: var(--fg-3); }
-
-  .fun:global([data-armed]) .band { transform: scaleX(0); transition: transform 1s var(--er-ease) var(--d); }
-  .fun:global([data-armed][data-shown]) .band { transform: none; }
-
-  .drip { position: absolute; left: 50%; top: 0; width: 8px; height: 8px; margin-left: -4px; border-radius: var(--radius-pill); background: var(--fg); opacity: 0;
-    animation: drip 3.2s linear infinite; }
-  .d2 { animation-delay: 1.07s; margin-left: -14px; } .d3 { animation-delay: 2.13s; margin-left: 6px; }
-  @keyframes drip { 0% { transform: translateY(-20px); opacity: 0; } 15% { opacity: 0.8; } 100% { transform: translateY(420px); opacity: 0; } }
-
-  @media (max-width: 560px) {
-    .row, .loss { grid-template-columns: minmax(0, 1fr) minmax(0, 6ch); gap: 6px 12px; }
-    .lab { grid-column: 1 / -1; text-align: left; flex-direction: row; gap: 10px; align-items: baseline; }
-    .loss span { grid-column: 1; }
-  }
+  .fun { display: grid; }
+  .row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px 20px; align-items: center; padding: 14px 0 18px; border-top: 4px solid var(--p-text); }
+  .val { margin: 0; min-width: 2.2ch; font-size: clamp(3rem, 5.4cqi, 5.25rem); line-height: 1; }
+  .lab { margin: 0; font-size: var(--fs-body); line-height: 1.35; }
+  .lab b { display: block; font-family: var(--font-display); font-weight: 800; font-size: clamp(1.5rem, 2.4cqi, 2.25rem); line-height: 1; letter-spacing: -0.035em; }
+  .marks { grid-column: 1 / -1; margin: 0; display: flex; flex-wrap: wrap; gap: 4px; min-height: 18px; }
+  .marks i { width: 18px; height: 18px; background: var(--p-soft); transition: transform 0.4s cubic-bezier(0.3, 1.5, 0.6, 1) calc(var(--k) * 12ms); }
+  .marks .lit { background: var(--p-mark); }
+  .row:global([data-wait]) i { transform: scale(0); }
 </style>

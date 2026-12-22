@@ -1,14 +1,14 @@
 {
  "$comment": "Written by scripts/check-design-system.mjs --update / --report. Read by /admin/estate/design-system.",
- "generatedAt": "2026-12-22T16:14:21.291Z",
- "total": 45,
+ "generatedAt": "2026-12-22T17:27:35.981Z",
+ "total": 42,
  "byCategory": {
   "colour": 23,
   "radius": 0,
   "font": 0,
   "shadow": 2,
   "measure": 0,
-  "grid": 20
+  "grid": 17
  },
  "byArea": {
   "lib/components:JkaiMenu.svelte": {
@@ -53,10 +53,6 @@
   "routes:design/layouts": {
    "total": 1,
    "grid": 1
-  },
-  "routes:projects/engine-room": {
-   "total": 3,
-   "grid": 3
   }
  },
  "files": [
@@ -135,21 +131,6 @@
   },
   {
    "file": "src/routes/design/layouts/+page.svelte",
-   "total": 1,
-   "grid": 1
-  },
-  {
-   "file": "src/routes/projects/engine-room/+page.svelte",
-   "total": 1,
-   "grid": 1
-  },
-  {
-   "file": "src/routes/projects/engine-room/app/api/+page.svelte",
-   "total": 1,
-   "grid": 1
-  },
-  {
-   "file": "src/routes/projects/engine-room/daydream/inbox/+page.svelte",
    "total": 1,
    "grid": 1
   }
@@ -1682,14 +1663,9 @@
    "frame": null,
    "onLayout": true,
    "layout": null,
-   "grids": {
-    "cards": 1,
-    "cols": 4,
-    "split/even": 3,
-    "tiles": 1
-   },
-   "grid": 1,
-   "offSystem": 1
+   "grids": {},
+   "grid": 0,
+   "offSystem": 0
   },
   {
    "route": "/projects/engine-room/app",
@@ -1698,11 +1674,8 @@
    "onLayout": true,
    "layout": null,
    "grids": {
-    "cards": 1,
-    "cols": 2,
-    "figures": 2,
-    "split/even": 1,
-    "tiles": 3
+    "figures": 1,
+    "tiles": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -1713,16 +1686,9 @@
    "frame": null,
    "onLayout": true,
    "layout": null,
-   "grids": {
-    "cards": 1,
-    "chips": 1,
-    "cols": 3,
-    "split/even": 1,
-    "split/side": 2,
-    "tiles": 2
-   },
-   "grid": 1,
-   "offSystem": 1
+   "grids": {},
+   "grid": 0,
+   "offSystem": 0
   },
   {
    "route": "/projects/engine-room/app/privacy",
@@ -1731,12 +1697,7 @@
    "onLayout": true,
    "layout": null,
    "grids": {
-    "cards": 1,
-    "cols": 3,
-    "figures": 1,
-    "labelled": 1,
-    "split/even": 1,
-    "tiles": 3
+    "tiles": 2
    },
    "grid": 0,
    "offSystem": 0
@@ -1748,10 +1709,8 @@
    "onLayout": true,
    "layout": null,
    "grids": {
-    "cards": 1,
-    "cols": 4,
     "figures": 1,
-    "tiles": 2
+    "tiles": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -1762,13 +1721,7 @@
    "frame": null,
    "onLayout": true,
    "layout": null,
-   "grids": {
-    "cards": 2,
-    "cols": 2,
-    "figures": 2,
-    "split/even": 1,
-    "tiles": 3
-   },
+   "grids": {},
    "grid": 0,
    "offSystem": 0
   },
@@ -1778,14 +1731,7 @@
    "frame": null,
    "onLayout": true,
    "layout": null,
-   "grids": {
-    "cards": 1,
-    "chips": 1,
-    "cols": 3,
-    "figures": 1,
-    "split/even": 1,
-    "tiles": 4
-   },
+   "grids": {},
    "grid": 0,
    "offSystem": 0
   },
@@ -1795,13 +1741,7 @@
    "frame": null,
    "onLayout": true,
    "layout": null,
-   "grids": {
-    "cards": 1,
-    "cols": 2,
-    "figures": 2,
-    "split/even": 1,
-    "tiles": 4
-   },
+   "grids": {},
    "grid": 0,
    "offSystem": 0
   },
@@ -1811,13 +1751,7 @@
    "frame": null,
    "onLayout": true,
    "layout": null,
-   "grids": {
-    "cards": 1,
-    "cols": 3,
-    "figures": 1,
-    "split/even": 2,
-    "tiles": 4
-   },
+   "grids": {},
    "grid": 0,
    "offSystem": 0
   },
@@ -1828,11 +1762,8 @@
    "onLayout": true,
    "layout": null,
    "grids": {
-    "cards": 1,
-    "cols": 2,
     "figures": 1,
-    "split/even": 1,
-    "tiles": 2
+    "tiles": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -1843,13 +1774,7 @@
    "frame": null,
    "onLayout": true,
    "layout": null,
-   "grids": {
-    "cards": 1,
-    "cols": 3,
-    "split/even": 1,
-    "split/side": 1,
-    "tiles": 1
-   },
+   "grids": {},
    "grid": 0,
    "offSystem": 0
   },
@@ -1859,13 +1784,7 @@
    "frame": null,
    "onLayout": true,
    "layout": null,
-   "grids": {
-    "cards": 1,
-    "cols": 3,
-    "split/even": 1,
-    "split/side": 2,
-    "tiles": 1
-   },
+   "grids": {},
    "grid": 0,
    "offSystem": 0
   },
@@ -1876,14 +1795,11 @@
    "onLayout": true,
    "layout": null,
    "grids": {
-    "cards": 2,
-    "cols": 5,
-    "figures": 1,
-    "split/side": 6,
-    "tiles": 3
+    "cards": 1,
+    "tiles": 2
    },
-   "grid": 1,
-   "offSystem": 1
+   "grid": 0,
+   "offSystem": 0
   },
   {
    "route": "/projects/engine-room/daydream/questions",
@@ -1891,12 +1807,7 @@
    "frame": null,
    "onLayout": true,
    "layout": null,
-   "grids": {
-    "cards": 2,
-    "cols": 9,
-    "split/even": 1,
-    "tiles": 1
-   },
+   "grids": {},
    "grid": 0,
    "offSystem": 0
   },
