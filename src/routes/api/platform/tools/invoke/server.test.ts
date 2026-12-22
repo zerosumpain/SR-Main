@@ -412,9 +412,9 @@ describe('POST /api/platform/tools/invoke', () => {
     };
     const mine = makePhone();
     /** What the phone signs for a card, and what Core then carries in the seal. */
-    const yes = (card: string, by = mine, over: { job?: string; at?: number; always?: boolean } = {}) => {
+    const yes = (card: string, by = mine, over: { job?: string; at?: number } = {}) => {
       const at = over.at ?? Date.now();
-      const statement = presenceStatement(CONFIRM_ACTION, confirmSubject(over.job ?? 'job-1', card, over.always), at)!;
+      const statement = presenceStatement(CONFIRM_ACTION, confirmSubject(over.job ?? 'job-1', card), at)!;
       return { card, at, sig: sign('sha256', Buffer.from(statement), { key: by.privateKey, dsaEncoding: 'ieee-p1363' }).toString('base64url') };
     };
     const commission = (presence?: ReturnType<typeof yes>, principal: Record<string, unknown> = {}) =>
@@ -445,9 +445,7 @@ describe('POST /api/platform/tools/invoke', () => {
       await commission({ ...yes('card-3'), card: 'card-4' });
       await commission(yes('card-5', mine, { job: 'job-2' }));
       await commission(yes('card-6', mine, { at: Date.now() - 6 * 60_000 }));
-      // "Always" is part of what was signed: it cannot be added afterwards.
-      await commission({ ...yes('card-7'), always: true } as never);
-      expect(verified()).toEqual([false, false, false, false, false, false]);
+      expect(verified()).toEqual([false, false, false, false, false]);
     });
 
     it('is not when the phone has no key, or was removed', async () => {

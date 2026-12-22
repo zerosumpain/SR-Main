@@ -4,6 +4,7 @@ vi.mock('./integrations', () => ({ listIntegrations: vi.fn(async () => [
   { key: 'billing-credit', name: 'Billing credit balance', description: 'Current account credits', api: 'billing', method: 'GET', params: [], outputs: [] },
   { key: 'weather-forecast', name: 'Weather forecast', api: 'weather', method: 'GET', params: [{ name: 'city', in: 'query', required: true }], outputs: [] },
   { key: 'calendar-events', name: 'Calendar events', api: 'calendar', method: 'GET', params: [], outputs: [] },
+  { key: 'parcel-booking', name: 'Parcel collection booking', api: 'courier', method: 'POST', params: [], outputs: [] },
 ]) }));
 import { discoverIntegrations } from './integration-discovery';
 import { listIntegrations } from './integrations';
@@ -22,6 +23,12 @@ describe('saved-operation discovery across domains', () => {
     expect(match.key).toBe(key);
     expect(match.call).toMatchObject({ tool: 'api_integration_call', args: { key } });
     expect(match.inputSchema.additionalProperties).toBe(false);
+  });
+  it('names the tool John approves for one that writes, wherever it is found', async () => {
+    const [match] = await discoverIntegrations('book a parcel collection');
+    expect(match).toMatchObject({ key: 'parcel-booking', writes: true, call: { tool: 'api_integration_send' } });
+    const extended = await dispatchMetaTool({ operation: 'list', query: 'book a parcel collection' }, { emit: () => {} });
+    expect(extended).toEqual(expect.arrayContaining([expect.objectContaining({ name: 'api_integration_send', destructive: true })]));
   });
   it('does not route a train request to training tools in the actual registry', () => {
     const registry = getTools(); expect(registry.length).toBeGreaterThan(150);

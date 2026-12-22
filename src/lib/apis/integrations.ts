@@ -357,6 +357,8 @@ function substitutePath(path: string, values: Record<string, string>): string {
 export interface CallIntegrationResult {
   success: boolean;
   error?: string;
+  /** Not a plain look-up, so nothing was sent (`opts.lookup`). */
+  declined?: true;
   integration: string;
   api: string;
   method: string;
@@ -381,6 +383,8 @@ export async function callIntegration(opts: {
   /** Required for POST/PUT/PATCH/DELETE — remote state changes are opt-in. */
   confirmWrite?: boolean;
   dryRun?: boolean;
+  /** Hold the request to a plain look-up, which nobody approves (`api_integration_call`). */
+  lookup?: import('$lib/tools/tools/apis').LookupOnly;
 }): Promise<CallIntegrationResult> {
   const integration = await getIntegration(opts.key);
   if (!integration) {
@@ -416,6 +420,11 @@ export async function callIntegration(opts: {
   }
 
   const method = integration.method.toUpperCase();
+  if (WRITE_METHODS.has(method) && opts.lookup) {
+    throw new IntegrationError(
+      `integration "${integration.key}" is a ${method} (it changes remote state), not a look-up. Use ${opts.lookup.sendTool}, which John approves before it runs.`,
+    );
+  }
   if (WRITE_METHODS.has(method) && !opts.confirmWrite && !opts.dryRun) {
     throw new IntegrationError(
       `integration "${integration.key}" is a ${method} (it changes remote state). Re-run with confirmWrite:true — ` +
@@ -445,9 +454,10 @@ export async function callIntegration(opts: {
     query,
     headers: Object.keys(headers).length ? headers : undefined,
     body: Object.keys(bodyObj).length ? bodyObj : undefined,
+    lookup: opts.lookup,
   });
 
-  const data = (result.data ?? {}) as { status?: number; url?: string; json?: unknown; text?: string };
+  const data = (result.data ?? {}) as { status?: number; url?: string; json?: unknown; text?: string; declined?: boolean };
 
   if (!result.success) {
     // Only demote on evidence the OPERATION is broken. A 4xx from bad params, a
@@ -455,13 +465,15 @@ export async function callIntegration(opts: {
     // demoting on those let anyone who could force one failed call destroy the
     // "verified" evidence the owner reads in the register.
     const status = data.status ?? 0;
-    const operationLooksBroken = status >= 500 || status === 404 || status === 0;
+    // Nor is a look-up we declined to make: nothing was sent.
+    const operationLooksBroken = !data.declined && (status >= 500 || status === 404 || status === 0);
     if (operationLooksBroken && !/secret|bound to|scoped to|may only authenticate/i.test(result.error ?? '')) {
       void noteTest(integration.key, 'failed', result.error ?? 'call failed');
     }
     return {
       success: false,
       error: result.error,
+      ...(data.declined ? { declined: true as const } : {}),
       integration: integration.key,
       api: integration.api,
       method,

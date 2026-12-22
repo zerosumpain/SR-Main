@@ -19,7 +19,8 @@ import { parameterSchema } from '$lib/apis/integration-contract';
 // the secret registry only for owner-allowed hosts, and scrubbed from responses.
 
 import { register } from '../registry-internal';
-import type { ToolDefinition, ToolResult } from '../registry-internal';
+import type { ToolDefinition, ToolExecContext, ToolResult } from '../registry-internal';
+import { isOwnerPresent } from './api-lookup-policy';
 import { toToolError } from './_datastore-errors';
 import {
   IntegrationError,
@@ -135,7 +136,9 @@ export async function handleIntegrationSave(args: Record<string, unknown>): Prom
   }
 }
 
-async function runIntegration(args: Record<string, unknown>, includeSample: boolean): Promise<ToolResult> {
+/** `send`: John has approved this run. Otherwise it is held to a plain look-up. */
+async function runIntegration(args: Record<string, unknown>, ctx: ToolExecContext | undefined, how: { send?: boolean; sample?: boolean }): Promise<ToolResult> {
+  const includeSample = how.sample === true;
   try {
     const key = String(args.key ?? '').trim();
     if (!key) return { success: false, error: '"key" (integration key or name) is required' };
@@ -143,9 +146,12 @@ async function runIntegration(args: Record<string, unknown>, includeSample: bool
     const result = await callIntegration({
       key,
       params: (args.params as Record<string, unknown> | undefined) ?? {},
-      confirmWrite: args.confirmWrite === true,
+      ...(how.send
+        ? { confirmWrite: true }
+        : { lookup: { ownerPresent: isOwnerPresent(ctx?.principal), sendTool: 'api_integration_send' } }),
     });
 
+    if (result.declined) return { success: false, error: result.error, data: { integration: result.integration, outcome: 'declined' } };
     if (!result.success) {
       return {
         success: false,
@@ -176,12 +182,16 @@ async function runIntegration(args: Record<string, unknown>, includeSample: bool
   }
 }
 
-export async function handleIntegrationTest(args: Record<string, unknown>): Promise<ToolResult> {
-  return runIntegration(args, true);
+export async function handleIntegrationTest(args: Record<string, unknown>, ctx?: ToolExecContext): Promise<ToolResult> {
+  return runIntegration(args, ctx, { sample: true });
 }
 
-export async function handleIntegrationCall(args: Record<string, unknown>): Promise<ToolResult> {
-  return runIntegration(args, false);
+export async function handleIntegrationCall(args: Record<string, unknown>, ctx?: ToolExecContext): Promise<ToolResult> {
+  return runIntegration(args, ctx, {});
+}
+
+export async function handleIntegrationSend(args: Record<string, unknown>, ctx?: ToolExecContext): Promise<ToolResult> {
+  return runIntegration(args, ctx, { send: true, sample: args.sample === true });
 }
 
 export async function handleIntegrationDelete(args: Record<string, unknown>): Promise<ToolResult> {
@@ -238,42 +248,57 @@ export const apiIntegrationTools: ToolDefinition[] = [
   },
   {
     name: 'api_integration_test',
-    effect: 'destructive',
+    effect: 'mutate',
+    confirm: 'never',
     description:
-      'Run a recorded integration once to prove it works, and store the result as evidence (a pass marks it "verified" and is shown in the register). Returns the named outputs plus a trimmed raw sample so you can refine the output expressions against the real response shape. Use this immediately after api_integration_save.',
+      'Run a recorded look-up once to prove it works, and store the result as evidence (a pass marks it "verified" and is shown in the register). Returns the named outputs plus a trimmed raw sample so you can refine the output expressions against the real response shape. Use this immediately after api_integration_save. Look-ups (GET) only: an integration that changes something is proved with api_integration_send and sample:true, because testing it really does change something.',
     parameters: {
       type: 'object',
       properties: {
         key: { type: 'string', description: 'Integration key or name.' },
         params: { type: 'object', description: 'Values for the integration\'s params.' },
-        confirmWrite: { type: 'boolean', description: 'Required for POST/PUT/PATCH/DELETE integrations — they change remote state.' },
       },
       required: ['key'],
     },
     category: 'APIs',
     toolset: 'apis',
-    // Testing a write integration really does write to the remote API.
-    destructive: true,
-    handler: (args) => handleIntegrationTest(args),
+    handler: (args, ctx) => handleIntegrationTest(args, ctx),
   },
   {
     name: 'api_integration_call',
-    effect: 'destructive',
-    destructive: true,
+    effect: 'read',
     description:
-      'Call a recorded integration and get its named outputs — the cheapest way to answer a question an integration already covers (no path/auth/JSON-shape reasoning needed). Use api_integration_list to find the key.',
+      'Look something up with a recorded integration and get its named outputs — the cheapest way to answer a question an integration already covers (no path/auth/JSON-shape reasoning needed). Reads only, so it runs at once with no approval; an integration that changes something is api_integration_send. Use api_integration_list to find the key.',
     parameters: {
       type: 'object',
       properties: {
         key: { type: 'string', description: 'Integration key or name.' },
         params: { type: 'object', description: 'Values for the integration\'s params.' },
-        confirmWrite: { type: 'boolean', description: 'Required for POST/PUT/PATCH/DELETE integrations — they change remote state.' },
       },
       required: ['key'],
     },
     category: 'APIs',
     toolset: 'apis',
-    handler: (args) => handleIntegrationCall(args),
+    handler: (args, ctx) => handleIntegrationCall(args, ctx),
+  },
+  {
+    name: 'api_integration_send',
+    effect: 'destructive',
+    destructive: true,
+    description:
+      'Run a recorded integration that changes something (POST, PUT, PATCH or DELETE). John approves it before it goes, so say what it will do first. For one that only reads, api_integration_call runs without asking.',
+    parameters: {
+      type: 'object',
+      properties: {
+        key: { type: 'string', description: 'Integration key or name.' },
+        params: { type: 'object', description: 'Values for the integration\'s params.' },
+        sample: { type: 'boolean', description: 'Also return a trimmed raw sample, to prove a new integration and refine its outputs.' },
+      },
+      required: ['key'],
+    },
+    category: 'APIs',
+    toolset: 'apis',
+    handler: (args, ctx) => handleIntegrationSend(args, ctx),
   },
   {
     name: 'api_integration_delete',

@@ -268,8 +268,6 @@ const PRESENCE_SIG_PATTERN = /^[A-Za-z0-9_-]{86}$/;
 export interface PresenceClaim {
 	/** The confirmation card's id; the job is the principal's own `jobId`. */
 	card: string;
-	/** "Always" was ticked on the card, so the signature covers that too. */
-	always?: boolean;
 	at: number;
 	sig: string;
 }
@@ -376,12 +374,11 @@ export function coercePrincipalClaims(raw: unknown): PrincipalClaims | null {
 
 function coercePresenceClaim(raw: unknown): PresenceClaim | null {
 	if (!isPlainObject(raw)) return null;
-	const { card, always, at, sig } = raw;
+	const { card, at, sig } = raw;
 	if (typeof card !== 'string' || !ID_PATTERN.test(card)) return null;
-	if (always !== undefined && typeof always !== 'boolean') return null;
 	if (typeof at !== 'number' || !Number.isSafeInteger(at) || at <= 0) return null;
 	if (typeof sig !== 'string' || !PRESENCE_SIG_PATTERN.test(sig)) return null;
-	return { card, ...(always ? { always } : {}), at, sig };
+	return { card, at, sig };
 }
 
 /**

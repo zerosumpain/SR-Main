@@ -35,12 +35,11 @@ describe('a yes with Face ID', () => {
 		expect(verifyPresence({ key: mine.key, action: 'confirm', subject, proof: prove(mine.privateKey, 'confirm', subject, NOW), now: NOW })).toEqual({ ok: true });
 	});
 
-	it('is refused for another card, another job, another action, or with "always" added afterwards', () => {
+	it('is refused for another card, another job or another action', () => {
 		const proof = prove(mine.privateKey, 'confirm', subject, NOW);
 		for (const [action, other] of [
 			['confirm', confirmSubject(JOB, 'ffffffff-aaaa-4bbb-8ccc-dddddddddddd')],
 			['confirm', confirmSubject('00000000-1111-4222-8333-944455556666', CARD)],
-			['confirm', confirmSubject(JOB, CARD, true)],
 			['doctor.apply', subject],
 		] as const) {
 			expect(verifyPresence({ key: mine.key, action, subject: other, proof, now: NOW })).toEqual({ ok: false, reason: 'invalid' });
@@ -101,6 +100,5 @@ describe('what crosses the wire', () => {
 		expect(presenceStatement('confirm', confirmSubject('job-1', 'card-1'), 1_766_440_000_000)).toBe(
 			'sr-presence-v1\nconfirm\njob-1/card-1/approved\n1766440000000',
 		);
-		expect(confirmSubject('job-1', 'card-1', true)).toBe('job-1/card-1/approved+always');
 	});
 });

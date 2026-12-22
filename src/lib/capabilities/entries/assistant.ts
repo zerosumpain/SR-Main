@@ -191,12 +191,12 @@ export const ASSISTANT_ENTRIES: CapabilityEntry[] = [
   {
     id: 'apis',
     title: 'APIs and integrations',
-    blurb: 'API catalogue + integration register — search catalogued external data sources, call them for live data (SSRF-guarded), authenticate with owner-registered secret handles you can use but never read (api_secrets_list), and RECORD a working call as a reusable named integration (api_integration_save/test) that also appears in the no-code canvas node',
+    blurb: 'API catalogue + integration register — search catalogued external data sources, look things up on them for live data with no approval (api_call), send to them once John approves (api_send), authenticate with owner-registered secret handles you can use but never read (api_secrets_list), and RECORD a working call as a reusable named integration (api_integration_save/test) that also appears in the no-code canvas node',
     app: 'main',
     repo: 'SR-Main',
     status: 'live',
     toolsets: ['apis'],
-    tools: ['api_search', 'api_call', 'api_secrets_list', 'api_register', 'api_integration_list', 'api_integration_save', 'api_integration_test', 'api_integration_call', 'api_integration_delete', 'request_credential', 'update_credential'],
+    tools: ['api_search', 'api_call', 'api_send', 'api_secrets_list', 'api_register', 'api_integration_list', 'api_integration_save', 'api_integration_test', 'api_integration_call', 'api_integration_send', 'api_integration_delete', 'request_credential', 'update_credential'],
     alwaysOn: ['api_search', 'api_call'],
     // Spending words (PayPal, transactions, receipts, refunds) belong to `money`:
     // its ledger has already joined those feeds. This is the way to the raw ones.

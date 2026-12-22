@@ -44,6 +44,7 @@ export const PAGE_ONLY: readonly PageOnlyEntry[] = [
   { key: 'native:me', reason: 'The phone checking its own token; not a person-facing feature.' },
   { key: 'native:notifications', reason: 'The phone collecting its notification inbox and routing settings; routing is changed on the phone, per person.' },
   { key: 'native:pair', reason: 'Pairing a phone mints a credential; credentials are never handled by a tool.' },
+  { key: 'native:presence', reason: 'The phone handing over the public half of the key its Face ID opens; what proves the owner said yes is never handled by a tool.' },
   { key: 'native:push', reason: 'The phone registering its push token; not a person-facing feature.' },
   { key: 'native:register', reason: 'A person asking to join, and taking the request back; approving access changes who can sign in and stays on the access page.' },
   { key: 'native:review-demo', reason: 'The store reviewer\'s demo switch; not a person-facing feature.' },

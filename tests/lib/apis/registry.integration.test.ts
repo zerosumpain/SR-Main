@@ -26,6 +26,7 @@ import {
   deleteSecret,
 } from '$lib/secrets/registry';
 import { handleApiRegister, handleApiCall, findApiEntry } from '$lib/tools/tools/apis';
+import { ownerActionPrincipal } from '$lib/tools/in-process-principal';
 import { saveIntegration, callIntegration, deleteIntegration } from '$lib/apis/integrations';
 import { runSeeds } from '$lib/selfimprove/seed-apis';
 import { getOpenRouterApiKey } from '$lib/server/models/settings';
@@ -183,7 +184,14 @@ d('API secret registry + integration register (integration)', () => {
     expect(entry).not.toBeNull();
     apiKey = entry!.key;
 
-    const call = await handleApiCall({ api: apiKey, url: 'https://openrouter.ai/api/v1/credits' });
+    // His key goes out only while he is in the conversation.
+    const alone = await handleApiCall({ api: apiKey, url: 'https://openrouter.ai/api/v1/credits' });
+    expect(alone).toMatchObject({ success: false, data: { declined: true } });
+
+    const call = await handleApiCall(
+      { api: apiKey, url: 'https://openrouter.ai/api/v1/credits' },
+      { emit: () => {}, principal: ownerActionPrincipal('test') },
+    );
     expect(call.success).toBe(true);
     const data = call.data as { status: number; json: { data: { total_credits: number; total_usage: number } } };
     expect(data.status).toBe(200);

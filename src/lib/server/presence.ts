@@ -112,7 +112,7 @@ export async function provedOnThePhone(principal: ToolPrincipal, now = Date.now(
 	const verdict = verifyPresence({
 		key: await presenceKeyOf(deviceId),
 		action: CONFIRM_ACTION,
-		subject: confirmSubject(jobId, presence.card, presence.always === true),
+		subject: confirmSubject(jobId, presence.card),
 		proof: presence,
 		now,
 	});

@@ -4,8 +4,9 @@
 // (seeded by the self-improvement engine) is the registry of external data
 // sources. This toolset lets the model:
 //   - api_search : rank catalogued APIs against a question/capability (no LLM)
-//   - api_call   : execute a request against a CATALOGUED API only, SSRF-guarded,
-//                  with auth resolved server-side from env-var references
+//   - api_call   : look something up on a CATALOGUED API only, SSRF-guarded, with
+//                  auth resolved server-side. Reads; never asks (./api-lookup-policy)
+//   - api_send   : the same call when it changes something. Always asks
 //   - api_register: add/update a candidate catalogue entry
 //
 // Raw secrets are never stored in records — only env-var *names*; the value is
@@ -13,7 +14,8 @@
 
 import { Agent, fetch as undiciFetch } from 'undici';
 import { register } from '../registry-internal';
-import type { ToolDefinition, ToolResult } from '../registry-internal';
+import type { ToolDefinition, ToolExecContext, ToolResult } from '../registry-internal';
+import { isOwnerPresent, lookupRefusal } from './api-lookup-policy';
 import { assertPublicUrl, resolvePinnedUrl } from '$lib/server/ssrf-guard';
 import {
   DatastoreError,
@@ -215,21 +217,49 @@ export function composeApiUrl(
 }
 
 /**
- * The single SSRF-guarded call core shared by the `api_call` site tool and the
- * `api-call` workflow node: enforce host+path containment, inject env-ref auth,
- * fetch through the pinned guard, roll catalogue status, and parse the body.
+ * Set by a tool nobody approves: this call must be a plain look-up
+ * (`lookupRefusal`). Checked here, on the request as it will be sent, so a saved
+ * integration that was edited after it was read is held to the same rule.
+ */
+export interface LookupOnly {
+  ownerPresent: boolean;
+  /** The tool to name when it is not a look-up. */
+  sendTool: string;
+}
+
+/**
+ * The single SSRF-guarded call core shared by the `api_call`/`api_send` site
+ * tools and the `api-call` workflow node: enforce host+path containment, inject
+ * env-ref auth, fetch through the pinned guard, roll catalogue status, and parse
+ * the body.
  */
 async function executeApiCall(
   key: string,
   entry: ApiEntry,
   url: string,
-  opts: { method?: string; headers?: Record<string, string>; body?: unknown },
+  opts: { method?: string; headers?: Record<string, string>; body?: unknown; lookup?: LookupOnly },
 ): Promise<ToolResult> {
   if (!entry.baseUrl || !urlIsWithinBase(url, entry.baseUrl)) {
     return {
       success: false,
       error: `url must be on the API's catalogued host and path (${entry.baseUrl}). Refusing to call outside it.`,
     };
+  }
+
+  if (opts.lookup) {
+    const refusal = lookupRefusal(
+      {
+        method: opts.method,
+        url,
+        headers: opts.headers,
+        body: opts.body,
+        carriesKey: (entry.auth?.kind ?? 'none') !== 'none',
+        ownerPresent: opts.lookup.ownerPresent,
+      },
+      opts.lookup.sendTool,
+    );
+    // `declined`: nothing was sent, so nobody may read this as the service failing.
+    if (refusal) return { success: false, error: refusal, data: { declined: true } };
   }
 
   let auth: ResolvedApiAuth;
@@ -341,6 +371,8 @@ export async function callCatalogApi(params: {
   body?: unknown;
   headers?: Record<string, string>;
   query?: Record<string, unknown>;
+  /** Hold this call to a plain look-up; see `LookupOnly`. */
+  lookup?: LookupOnly;
 }): Promise<ToolResult> {
   try {
     const api = String(params.api ?? '').trim();
@@ -365,6 +397,7 @@ export async function callCatalogApi(params: {
       method: params.method,
       headers: params.headers,
       body: params.body,
+      lookup: params.lookup,
     });
   } catch (err) {
     return toToolError(err, 'api error');
@@ -664,7 +697,7 @@ async function markStatus(key: string, status: 'verified' | 'broken'): Promise<v
   }
 }
 
-export async function handleApiCall(args: Record<string, unknown>): Promise<ToolResult> {
+async function callFromArgs(args: Record<string, unknown>, lookup?: LookupOnly): Promise<ToolResult> {
   try {
     const api = String(args.api ?? '').trim();
     const url = String(args.url ?? '').trim();
@@ -680,10 +713,21 @@ export async function handleApiCall(args: Record<string, unknown>): Promise<Tool
       method: args.method as string | undefined,
       headers: (args.headers as Record<string, string> | undefined) ?? {},
       body: args.body,
+      lookup,
     });
   } catch (err) {
     return toToolError(err, 'api error');
   }
+}
+
+/** `api_call`: a look-up, which nobody has to approve. */
+export function handleApiCall(args: Record<string, unknown>, ctx?: ToolExecContext): Promise<ToolResult> {
+  return callFromArgs(args, { ownerPresent: isOwnerPresent(ctx?.principal), sendTool: 'api_send' });
+}
+
+/** `api_send`: a call that changes something. Its approval is the destructive tier's. */
+export function handleApiSend(args: Record<string, unknown>): Promise<ToolResult> {
+  return callFromArgs(args);
 }
 
 // ---------------------------------------------------------------------------
@@ -921,24 +965,43 @@ export const apiTools: ToolDefinition[] = [
   },
   {
     name: 'api_call',
-    effect: 'destructive',
-    destructive: true,
+    effect: 'read',
     description:
-      'Call a catalogued external API to fetch live data. The url MUST extend the catalogue entry\'s baseUrl; requests are SSRF-guarded (no internal hosts) and auth is injected server-side from env-var references. Cite the API you used in your answer. Use api_search first to pick the right "api" key.',
+      'Look something up on a catalogued external API. Reads only (GET), so it runs at once with no approval; to send or change something use api_send. The url MUST extend the catalogue entry\'s baseUrl; requests are SSRF-guarded (no internal hosts) and auth is injected server-side. Cite the API you used in your answer. Use api_search first to pick the right "api" key.',
     parameters: {
       type: 'object',
       properties: {
         api: { type: 'string', description: 'Catalogue key or name of the API to call (from api_search).' },
         url: { type: 'string', description: 'Full request URL — must start with the catalogued baseUrl.' },
-        method: { type: 'string', description: 'HTTP method (default GET).' },
-        body: { description: 'Optional request body (object -> JSON, or a string) for non-GET methods.' },
-        headers: { type: 'object', description: 'Optional extra request headers.' },
+        method: { type: 'string', description: 'GET (default) or HEAD.' },
+        headers: { type: 'object', description: 'Optional: Accept, Accept-Language or User-Agent.' },
       },
       required: ['api', 'url'],
     },
     category: 'APIs',
     toolset: 'apis',
-    handler: (args) => handleApiCall(args),
+    handler: (args, ctx) => handleApiCall(args, ctx),
+  },
+  {
+    name: 'api_send',
+    effect: 'destructive',
+    destructive: true,
+    description:
+      'Send something to a catalogued external API: a POST, PUT, PATCH or DELETE, or anything api_call says is not a plain look-up. John approves the exact request before it goes, so say what it will do first. The url MUST extend the catalogue entry\'s baseUrl. Never for reading data — api_call does that without asking.',
+    parameters: {
+      type: 'object',
+      properties: {
+        api: { type: 'string', description: 'Catalogue key or name of the API to call (from api_search).' },
+        url: { type: 'string', description: 'Full request URL — must start with the catalogued baseUrl.' },
+        method: { type: 'string', enum: ['POST', 'PUT', 'PATCH', 'DELETE', 'GET', 'HEAD'], description: 'HTTP method.' },
+        body: { description: 'Request body (object -> JSON, or a string).' },
+        headers: { type: 'object', description: 'Optional extra request headers.' },
+      },
+      required: ['api', 'url', 'method'],
+    },
+    category: 'APIs',
+    toolset: 'apis',
+    handler: (args) => handleApiSend(args),
   },
   {
     name: 'api_secrets_list',

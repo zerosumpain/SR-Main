@@ -131,8 +131,8 @@ export function verifyPresence(input: {
 	}
 }
 
-/** The gate a chat turn stopped at, as the phone signs it: the job, the card, and whether "always" was ticked. */
+/** The confirmation a chat turn stopped at, as the phone signs it: its job, its card, and that the answer was yes. */
 export const CONFIRM_ACTION = 'confirm';
-export function confirmSubject(jobId: string, confirmId: string, remember = false): string {
-	return `${jobId}/${confirmId}/approved${remember ? '+always' : ''}`;
+export function confirmSubject(jobId: string, confirmId: string): string {
+	return `${jobId}/${confirmId}/approved`;
 }

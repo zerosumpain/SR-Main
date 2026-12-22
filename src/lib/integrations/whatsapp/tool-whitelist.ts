@@ -38,7 +38,8 @@ export const WHATSAPP_READ_TOOLS = [
 	'skill_view',
 	'evidence_read',
 	'capabilities_snapshot',
-	// Web and news (api_call is left out: it accepts non-GET methods)
+	// Web and news (api_call is left out: it only reads since 2026-12-22, but
+	// nobody has chosen to open the API catalogue to WhatsApp)
 	'fetch_url',
 	'research_web_search',
 	'news_search',
