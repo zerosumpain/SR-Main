@@ -159,7 +159,7 @@ describe('privatePush — game pushes', () => {
 
 describe('a chat turn waiting on a yes', () => {
   const buttons = { title: 'jkai wants to send an email', body: 'To Alex: dinner on Friday?', category: 'sr.gate.confirm', level: 'time-sensitive' as const,
-    tier: 'minimal' as const, userInfo: { id: 'e1', category: 'chat', url: '/jkai?c=c1', gate: 'confirm', jobId: 'j1', confirmId: 'k1', conversationId: 'c1' } };
+    tier: 'minimal' as const, userInfo: { id: 'e1', category: 'chat', url: '/jkai?c=c1', gate: 'confirm', jobId: 'j1', confirmId: 'k1', conversationId: 'c1', whole: '1' } };
   const message = { title: buttons.title, body: `Answer this on the website. ${buttons.body}`, category: 'sr.alert', tier: 'minimal' as const,
     userInfo: { id: 'e1', category: 'chat', viewOnly: '1' }, forProvenPhone: buttons };
   const sentTo = async (extra: Record<string, unknown>) => {
@@ -175,6 +175,7 @@ describe('a chat turn waiting on a yes', () => {
     expect(old.userInfo).not.toHaveProperty('confirmId');
   });
 
+  // Nor is it told the alert was the whole card: he has not read it.
   it('on a phone that hides details, keeps the buttons working and the words hidden', async () => {
     const hidden = await sentTo({ canProve: true });
     expect(hidden.category).toBe('sr.gate.confirm');

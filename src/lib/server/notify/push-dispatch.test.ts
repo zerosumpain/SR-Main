@@ -110,7 +110,11 @@ describe('messageFor', () => {
         expect(m.body).toBe(r.body);
         expect(m.userInfo).toMatchObject({ gate: 'confirm', jobId: 'job-1', confirmId: 'c-1', conversationId: 'conv-1' });
         expect(m).toMatchObject({ tier: 'minimal', level: 'time-sensitive', collapseId: r.id });
+        expect(m.userInfo).not.toHaveProperty('whole');
       }
+      // Passed on as Core says it: the alert is the whole card, so Approve may
+      // go straight to Face ID.
+      expect(messageFor(row({ data: { ...confirm, whole: '1' } })).forProvenPhone!.userInfo).toMatchObject({ whole: '1' });
     });
 
     it('a light mutates confirm keeps its buttons', () => {

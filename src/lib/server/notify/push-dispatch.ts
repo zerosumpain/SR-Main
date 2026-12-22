@@ -72,7 +72,9 @@ function str(value: unknown): string | undefined {
 function gateMessage(row: LedgerRow, gate: string, data: Record<string, unknown>): PushMessage {
   const userInfo: Record<string, string> = { id: row.id, category: row.category };
   if (row.url) userInfo.url = row.url;
-  for (const key of ['gate', 'jobId', 'planId', 'confirmId', 'clarifyId', 'questionId', 'conversationId']) {
+  // `whole`: the alert says everything the card does, so the app may ask for
+  // Face ID at once. A phone that hides details is never sent it (`privatePush`).
+  for (const key of ['gate', 'jobId', 'planId', 'confirmId', 'clarifyId', 'questionId', 'conversationId', 'whole']) {
     const v = str(data[key]);
     if (v) userInfo[key] = v;
   }
