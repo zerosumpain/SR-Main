@@ -14,19 +14,18 @@ import { asTally, ranked, withVisit, type Tally } from '$lib/nav/usage';
 export const NAV_USAGE_KEY = 'nav.usage';
 
 /**
- * Where the ranking starts before it has seen anything: the owner's own most
- * opened places in the six weeks to 21 December 2026, from Umami. Each is
+ * What fills the row before there are visits to rank, in menu order. Each is
  * worth less than a single real visit, so habit replaces them within days.
  */
 const FIRST_GUESS = [
-  '/projects/national-curriculum',
-  '/projects/casebook',
-  '/projects/spend',
-  '/jkai/daydreams',
-  '/admin/connections',
-  '/releases',
-  '/projects/spine',
   '/news',
+  '/jkai/daydreams',
+  '/projects/casebook',
+  '/projects/national-curriculum',
+  '/projects/spend',
+  '/projects/spine',
+  '/releases',
+  '/admin/connections',
 ];
 
 async function read(): Promise<Tally> {

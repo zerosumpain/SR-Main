@@ -50,7 +50,7 @@
 
 <svelte:window bind:innerWidth={width} />
 
-<Poster id="talk" ground="orange" label="Most discussed, last 24 hours" tall={lines.length > 2} quiet={talked ? null : 'The board is blank until the news comes back.'}>
+<Poster id="talk" ground="orange" label="Most discussed, yesterday" tall={lines.length > 2} quiet={talked ? null : 'The board is blank until the news comes back.'}>
   {#snippet key()}
     {#if most && stage?.live}
       <Key colour="ink" round><span class="wide">{eachWords('lamp', lampWorth(most, false), 'comment', 'comments')}</span><span class="phone">{eachWords('lamp', lampWorth(most, true), 'comment', 'comments')}</span></Key>

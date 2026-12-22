@@ -1,6 +1,6 @@
 <script lang="ts">
   // The news coming in, as a record on a turntable: a slip on the rim for each
-  // story of the last day, a groove for every so many kept, a hole in the
+  // story of yesterday's, a groove for every so many kept, a hole in the
   // middle for each source. The disc turns in CSS, which costs nothing; the
   // slips and the tongue they flick are canvas.
   import type { NowNews } from '$lib/now/now';
@@ -50,12 +50,12 @@
   </svg>
 {/snippet}
 
-<Poster id="news" ground="petrol" label="News coming in, last 24 hours" quiet={news ? null : 'The record goes back on when the news does.'}>
+<Poster id="news" ground="petrol" label="News that came in, yesterday" quiet={news ? null : 'The record goes back on when the news does.'}>
   <div class="deck">
     <div class="words">
       <Change value={news?.day} say={(by) => (by > 0 ? `+${full(by)} ${plural(by, 'story', 'stories')}` : null)} />
       <div class="hero"><Figure value={news?.day} hero /></div>
-      <p class="say">{plural(news?.day, 'story', 'stories')} came in. {#if news?.day}<b>{full(news.feeds)}</b> {plural(news.feeds, 'source has', 'sources have')} sent something this week, and the site reads the headlines so I can pretend to have.{:else}Either nothing has happened or nobody has told me.{/if}</p>
+      <p class="say">{plural(news?.day, 'story', 'stories')} came in. {#if news?.day}<b>{full(news.feeds)}</b> {plural(news.feeds, 'source has', 'sources have')} sent something in the week to midnight, and the site reads the headlines so I can pretend to have.{:else}Either nothing has happened or nobody has told me.{/if}</p>
       <div class="keys">
         {#if news?.day}<Key colour="text" w={18} h={6}>{eachWords('slip on the rim', slip, 'story', 'stories')}</Key>{/if}
         {#if news?.total}<Key colour="pale" w={18} h={3}>{eachWords('groove', lines.per, 'story kept', 'stories kept')}, {full(news.total)} in all</Key>{/if}

@@ -62,7 +62,8 @@ const DAY_SEC = 86_400;
 /**
  * The last seven days of thinks that ran (ok or error, never skipped: a skip
  * records that the owner was busy, so it is never counted or shown). Pulses
- * are kept fourteen days, so a week is always whole. Aggregates only.
+ * are kept fourteen days, so a week is always whole. Aggregates only, and held
+ * for the day: a think that never came would say the owner was busy.
  */
 const thinkWeek = memoised<DaydreamShowcase['week']>(
   async (now) => {
@@ -83,13 +84,13 @@ const thinkWeek = memoised<DaydreamShowcase['week']>(
       .where(and(eq(heartbeatActions.name, THINK_ACTION), inArray(heartbeatPulses.outcome, [...THINK_RAN_OUTCOMES]), gte(heartbeatPulses.ts, since)));
     return projectWeek(row as ThinkWeekRow | undefined);
   },
-  { name: 'daydream week', ttlMs: 5 * MIN, budgetMs: BUDGET_MS, fallback: null },
+  { name: 'daydream week', ttlMs: 5 * MIN, budgetMs: BUDGET_MS, fallback: null, holdBy: localToday },
 );
 
 /**
  * Impact, cut to its public numbers. Shared with capabilities.server.ts's hit
- * rate, so the front door runs `loadImpactCounts()` at most once every five minutes
- * however many sections print a figure from it.
+ * rate. Held for the day: rating a note is done by hand, so a live count would
+ * say when.
  */
 export const daydreamImpact = memoised<DaydreamShowcase['impact']>(
   async (now) => {
@@ -97,7 +98,7 @@ export const daydreamImpact = memoised<DaydreamShowcase['impact']>(
     const { loadImpactCounts } = await import('$lib/daydream/impact.server');
     return projectImpact(await loadImpactCounts(now));
   },
-  { name: 'daydream impact', ttlMs: 5 * MIN, budgetMs: BUDGET_MS, fallback: null },
+  { name: 'daydream impact', ttlMs: 5 * MIN, budgetMs: BUDGET_MS, fallback: null, holdBy: localToday },
 );
 
 function daydreamRules(): DaydreamShowcase['rules'] {

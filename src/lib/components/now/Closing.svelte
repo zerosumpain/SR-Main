@@ -12,8 +12,8 @@
 
   const dials = $derived<{ data: DialData; when: string; what: string }[]>([
     { data: { kind: 'poll', next }, when: 'Every 30 seconds', what: "Who's here. The page asks again each time the hand comes round, and stops asking when you look at another tab." },
-    { data: { kind: 'every', ms: 5 * 60_000 }, when: 'Every five minutes', what: 'Visitors, page views and stories. The checks in between find the same numbers, which is why so little seems to happen.' },
-    { data: { kind: 'day' }, when: 'At midnight', what: "AI calls, workflow runs, jkai's tools and agent sessions. I can set those off myself, so they stop at last midnight and don't say what I'm doing now." },
+    { data: { kind: 'every', ms: 5 * 60_000 }, when: 'Every five minutes', what: 'Visitors and page views. The checks in between find the same numbers, which is why so little seems to happen.' },
+    { data: { kind: 'day' }, when: 'At midnight', what: "AI calls, workflow runs, jkai's tools, agent sessions and the news. I can set those off myself, so they stop at last midnight and don't say what I'm doing now." },
     { data: { kind: 'once' }, when: 'When you load the page', what: 'Releases, daydreams, the valley, the weather, my walking, my steps and my heart rate. They sit still while you watch.' },
   ]);
   const links = [

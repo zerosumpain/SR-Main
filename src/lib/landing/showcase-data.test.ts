@@ -46,6 +46,22 @@ describe('memoised', () => {
     expect(load).toHaveBeenCalledTimes(2);
   });
 
+  it('keeps an answer while holdBy says the same, however old, and reads again when it changes', async () => {
+    const load = vi.fn(async (now: Date) => now.getTime());
+    const read = memoised(load, { ...opts, holdBy: (now) => (now.getTime() < 50_000 ? 'monday' : 'tuesday') });
+    expect(await read(at(0))).toBe(0);
+    expect(await read(at(49_999))).toBe(0);
+    expect(await read(at(50_000))).toBe(50_000);
+    expect(load).toHaveBeenCalledTimes(2);
+  });
+
+  it('never holds a null for the day', async () => {
+    const answers = [null, 5];
+    const read = memoised(async () => answers.shift() ?? null, { ...opts, holdBy: () => 'monday' });
+    expect(await read(at(0))).toBeNull();
+    expect(await read(at(1000))).toBe(5);
+  });
+
   it('shares one read between concurrent callers', async () => {
     const load = vi.fn(() => later(10, 3));
     const read = memoised(load, opts);

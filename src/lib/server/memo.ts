@@ -31,6 +31,13 @@ export interface MemoOptions<T> {
    */
   staleMs?: number;
   /**
+   * Keep an answer for as long as this key stays the same, however old it gets
+   * (localToday: until midnight in London). For a public figure the owner can
+   * move by hand: re-read during the day, it would say when he did. An answer
+   * of null is never kept this way.
+   */
+  holdBy?: (now: Date) => string;
+  /**
    * A monotonic millisecond clock that times each read, so an answer is
    * dated from when it landed, not when it was asked for (a read slower than
    * the TTL still earns memo hits). Injectable for tests.
@@ -51,7 +58,7 @@ export function memoised<T>(load: (now: Date) => Promise<T>, opts: MemoOptions<T
   const staleMs = Math.max(opts.staleMs ?? opts.ttlMs, opts.ttlMs);
   const clock = opts.clock ?? (() => performance.now());
   const log = opts.log ?? ((line: string) => console.error(line));
-  let last: { at: number; value: T } | null = null;
+  let last: { at: number; value: T; key?: string } | null = null;
   let failedAt: number | null = null;
   let inflight: Promise<T> | null = null;
   /** Bumped by reset, so a read that lands after it is dropped. */
@@ -60,6 +67,7 @@ export function memoised<T>(load: (now: Date) => Promise<T>, opts: MemoOptions<T
   const read = (now: Date): Promise<T> => {
     const t = now.getTime();
     const age = last ? t - last.at : Infinity;
+    if (last?.key !== undefined && last.key === opts.holdBy?.(now)) return Promise.resolve(last.value);
     if (last && age < opts.ttlMs) return Promise.resolve(last.value);
     if (failedAt !== null && t - failedAt < retryMs) return Promise.resolve(last?.value ?? opts.fallback);
     if (!inflight) {
@@ -71,7 +79,7 @@ export function memoised<T>(load: (now: Date) => Promise<T>, opts: MemoOptions<T
         .then(() => load(now))
         .then((value) => {
           if (gen === generation) {
-            last = { at: landed(), value };
+            last = { at: landed(), value, key: value === null ? undefined : opts.holdBy?.(now) };
             failedAt = null;
           }
           return value;

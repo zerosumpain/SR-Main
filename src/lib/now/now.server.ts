@@ -4,7 +4,7 @@
  * timeboxed and failure-tolerant on its own, so one dead source is a dash on
  * one tile, never a slow page.
  */
-import { and, desc, eq, gte, lt, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, lt, sql } from 'drizzle-orm';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import { db } from '$lib/db';
 import { agentActions, claudeSessions, conversations, jkaiToolTraces, newsReads, newsStories, projectVisibility, workflowRuns, workflows } from '$lib/db/schema';
@@ -12,6 +12,7 @@ import { countedRuns } from '$lib/workflows-client/day.server';
 import { getAllPosts } from '$lib/blog';
 import { localToday } from '$lib/constants/health-day';
 import { NEWS_SOURCE_LABELS, NEWS_SOURCES, type NewsSource } from '$lib/constants/news-sources';
+import { getOwnerEmails } from '$lib/server/access';
 import { memoised } from '$lib/server/memo';
 import { PROJECT_CARDS } from '$lib/projects/cards';
 import { isProjectPublic, resolveVisibilityMap } from '$lib/projects/visibility';
@@ -19,7 +20,6 @@ import { getUmami } from '$lib/umami/client';
 import { fillDays, minusDays, minusViews, modelShares, topPages, without, type NowBuilt, type NowFigures, type NowMachines, type NowNews, type NowSite, type PageNames } from './now';
 
 const MIN = 60_000;
-const DAY = 86_400_000;
 const BUDGET_MS = 1500;
 const WINDOW_DAYS = 28;
 
@@ -125,10 +125,10 @@ const machines = memoised<NowMachines | null>(
       jkaiClean: jkai?.steps ? Math.max(0, 1 - jkai.errors / jkai.steps) : null,
     };
   },
-  { name: 'now: machines', ttlMs: 10 * MIN, staleMs: 60 * MIN, budgetMs: BUDGET_MS, fallback: null },
+  { name: 'now: machines', ttlMs: 10 * MIN, staleMs: 60 * MIN, budgetMs: BUDGET_MS, fallback: null, holdBy: localToday },
 );
 
-/** Counts from the session log: never a title, a project, a start time or a cost. */
+/** Counts from the session log, held for the day because a session begun yesterday goes on counting: never a title, a project, a start time or a cost. */
 const built = memoised<NowBuilt | null>(
   async () => {
     const [row] = await db
@@ -137,29 +137,30 @@ const built = memoised<NowBuilt | null>(
       .where(daysTo(claudeSessions.startedAt, 28));
     return row?.sessions ? row : null;
   },
-  { name: 'now: built', ttlMs: 30 * MIN, staleMs: 120 * MIN, budgetMs: BUDGET_MS, fallback: null },
+  { name: 'now: built', ttlMs: 30 * MIN, staleMs: 120 * MIN, budgetMs: BUDGET_MS, fallback: null, holdBy: localToday },
 );
 
 const isSource = (s: string): s is NewsSource => (NEWS_SOURCES as readonly string[]).includes(s);
 
+// Stories are fetched when someone opens the desk, so these are held for the day too.
 const news = memoised<NowNews | null>(
-  async (now) => {
-    const day = new Date(now.getTime() - DAY);
+  async () => {
     const [[counts], [read], talked] = await Promise.all([
       db
         .select({
           total: sql<number>`count(*)::int`,
-          day: sql<number>`(count(*) filter (where ${newsStories.firstSeenAt} >= ${day.toISOString()}::timestamptz))::int`,
-          feeds: sql<number>`(count(distinct ${newsStories.source}) filter (where ${newsStories.firstSeenAt} >= ${new Date(now.getTime() - 7 * DAY).toISOString()}::timestamptz))::int`,
+          day: sql<number>`(count(*) filter (where ${newsStories.firstSeenAt} >= ${DAY_START} - interval '1 day'))::int`,
+          feeds: sql<number>`(count(distinct ${newsStories.source}) filter (where ${newsStories.firstSeenAt} >= ${DAY_START} - interval '7 days'))::int`,
         })
-        .from(newsStories),
-      db.select({ n: sql<number>`count(*)::int` }).from(newsReads).where(daysTo(newsReads.readAt, 30)),
+        .from(newsStories)
+        .where(lt(newsStories.firstSeenAt, DAY_START)),
+      db.select({ n: sql<number>`count(*)::int` }).from(newsReads).where(and(inArray(newsReads.ownerKey, getOwnerEmails()), daysTo(newsReads.firstReadAt, 30))),
       // Ranked by the public's own comment counts, never by my interests: the
       // order must not say what I am following.
       db
         .select({ title: newsStories.title, url: newsStories.url, source: newsStories.source, comments: newsStories.commentCount })
         .from(newsStories)
-        .where(gte(newsStories.firstSeenAt, day))
+        .where(daysTo(newsStories.firstSeenAt, 1))
         .orderBy(desc(newsStories.commentCount), desc(newsStories.firstSeenAt))
         .limit(5),
     ]);
@@ -173,7 +174,7 @@ const news = memoised<NowNews | null>(
         .map((s) => ({ ...s, source: isSource(s.source) ? NEWS_SOURCE_LABELS[s.source] : s.source })),
     };
   },
-  { name: 'now: news', ttlMs: 5 * MIN, staleMs: 60 * MIN, budgetMs: BUDGET_MS, fallback: null },
+  { name: 'now: news', ttlMs: 5 * MIN, staleMs: 60 * MIN, budgetMs: BUDGET_MS, fallback: null, holdBy: localToday },
 );
 
 export async function loadNow(now = new Date()): Promise<NowFigures> {

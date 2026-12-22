@@ -10,9 +10,10 @@
  *   - nothing that says whether anyone is out, asleep or away, or at a
  *     keyboard. This feed is public and can be polled, so a rolling total
  *     gives away the moment each thing happens: anything I can set off by hand
- *     (AI calls, workflow runs, jkai, agent sessions, stories I opened) stops
- *     at last midnight in London. Only what other people or the clock do runs
- *     up to now: visits, stories gathered, releases.
+ *     (AI calls, workflow runs, jkai, agent sessions, stories I opened, notes I
+ *     rated) stops at last midnight in London and is held until the next one
+ *     (`holdBy`). So do the stories gathered: the desk fetches when someone
+ *     opens it. Only visits and releases run up to now.
  *
  * Decided on 21 December 2026, so the next figure does not reopen it:
  *   ask John first: what the AI costs, how many emails are read, a count of
@@ -51,14 +52,14 @@ export interface NowMachines {
   jkaiClean: number | null;
 }
 export interface NowNews {
-  /** Stories gathered in the last 24 hours, and kept in all. */
+  /** Stories gathered yesterday, and kept in all by last midnight. */
   day: number;
   total: number;
-  /** Feeds that brought something in this week. */
+  /** Feeds that brought something in, in the 7 days to last midnight. */
   feeds: number;
-  /** Stories I opened in the 30 days to last midnight. */
+  /** Stories I opened for the first time in the 30 days to last midnight. */
   readMonth: number;
-  /** The most discussed stories of the last day: public headlines, picked by the public's comments. */
+  /** The most discussed of yesterday's stories: public headlines, picked by the public's comments. */
   talked: { title: string; url: string; source: string; comments: number }[];
 }
 export interface NowBuilt {
@@ -127,7 +128,7 @@ export function stripFigures(f: NowFigures): { label: string; value: string | nu
     { label: 'Page views', value: some(f.site.day?.views), sub: 'in 24 hours' },
     { label: 'AI calls', value: some(f.machines?.callsYesterday), sub: 'yesterday' },
     { label: 'Workflow runs', value: some(f.machines?.runsWeek), sub: 'in the last week' },
-    { label: 'Stories gathered', value: some(f.news?.day), sub: 'in 24 hours' },
+    { label: 'Stories gathered', value: some(f.news?.day), sub: 'yesterday' },
   ];
 }
 
