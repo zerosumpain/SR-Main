@@ -1,6 +1,6 @@
 <script lang="ts">
   // The top five on one split-flap board. Each story is one run of flaps:
-  // time, source, headline, replies. The lines stay where they are and what is
+  // time, source, headline, and the figure the desk is ordered by. The lines stay where they are and what is
   // on them changes, so a new view, filter or order turns the flaps over. As on
   // the front page the flaps are a picture: the headline is a real link lying
   // over them, and is printed underneath whenever they had to cut it short.
@@ -10,15 +10,18 @@
   import { NEWS_SOURCE_CODES } from '$lib/constants/news-sources';
   import Drawing from '$lib/components/now/Drawing.svelte';
   import { flaps, lamps } from '$lib/now/flaps';
+  import { full, plural } from '$lib/now/maths';
   import { useStage } from '$lib/now/stage.svelte';
-  import { boardLine, boardNotice, flapTime, LINES, PHONE, WIDE } from './board';
+  import { boardLine, boardNotice, figureOf, flapTime, heatOf, LINES, PHONE, WIDE, type Measure } from './board';
   import StoryNotes from './StoryNotes.svelte';
 
   interface Props {
     stories: NewsStory[];
     /** When the desk was gathered. */
     now: string;
-    /** The most replies to anything on the desk: every row of lamps is to this scale. */
+    /** What the figure at the end of a line is. */
+    by: Measure;
+    /** The highest of those on the desk: every row of lamps is to this scale. */
     most: number;
     correlations: Record<string, StoryCorrelation>;
     read: Set<string>;
@@ -27,7 +30,7 @@
     /** The controls, in the head of the board. */
     head: Snippet;
   }
-  let { stories, now, most, correlations, read, kept, onread, head }: Props = $props();
+  let { stories, now, by, most, correlations, read, kept, onread, head }: Props = $props();
 
   const stage = useStage();
   let small = $state(false);
@@ -35,14 +38,16 @@
   const lines = $derived(
     Array.from({ length: LINES }, (_, i) => {
       const story = stories[i] ?? null;
-      const words = story && { title: story.title, time: flapTime(story.publishedAt, now), code: NEWS_SOURCE_CODES[story.source] ?? '?', comments: story.commentCount };
+      const words = story && { title: story.title, time: flapTime(story.publishedAt, now), code: NEWS_SOURCE_CODES[story.source] ?? '?', figure: figureOf(story, by) };
       const set = !stories.length && i === 1 ? boardNotice('Nothing on this line. Try another platform.', small) : boardLine(words, small);
       return {
         story,
         // Both boards are worked out here, so the server can print the right one for either.
         cut: { wide: boardLine(words, false).cut, phone: boardLine(words, true).cut },
         data: { rows: set.rows, figures: set.figures, cols: (small ? PHONE : WIDE).cols, line: i, face },
-        lamps: { comments: story?.commentCount ?? 0, most, line: i },
+        lamps: { comments: story ? figureOf(story, by) : 0, most, line: i },
+        // The one that is not on the flaps.
+        other: story && (by === 'heat' ? (story.score ? `${full(story.score)} ${plural(story.score, 'point')}` : undefined) : heatOf(story) ? `heat ${heatOf(story)}` : undefined),
       };
     }),
   );
@@ -76,7 +81,7 @@
           {#if l.story}
             {@const s = l.story}
             <a href={s.url} target="_blank" rel="noopener" onclick={() => onread(s)} onauxclick={(e) => { if (e.button === 1) onread(s); }}>
-              <span class="written" class:sr-only={stage?.live}>{s.title}</span>
+              <span class="written" class:sr-only={stage?.live}>{s.title}</span><span class="sr-only">, {full(figureOf(s, by))} {by}</span>
             </a>
           {/if}
         </div>
@@ -84,7 +89,7 @@
         <div class="under">
           {#if l.story}
             {#if l.cut.wide || l.cut.phone}<p class="whole" class:wide={l.cut.wide} class:phone={l.cut.phone} aria-hidden="true">{l.story.title}</p>{/if}
-            <StoryNotes story={l.story} why={correlations[l.story.key]} read={read.has(l.story.key)} kept={kept.has(l.story.key)} />
+            <StoryNotes story={l.story} why={correlations[l.story.key]} read={read.has(l.story.key)} kept={kept.has(l.story.key)} figures={l.other || undefined} />
           {/if}
         </div>
       </li>

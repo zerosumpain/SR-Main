@@ -3,7 +3,6 @@
   // where it is from, what it means to me, and the two other ways into it.
   import type { NewsStory } from '$lib/news/types';
   import type { StoryCorrelation } from '$lib/news/desk';
-  import { NEWS_SOURCE_DEFS } from '$lib/constants/news-sources';
   import { full, plural } from '$lib/now/maths';
 
   interface Props {
@@ -11,14 +10,14 @@
     why?: StoryCorrelation;
     read: boolean;
     kept: boolean;
+    /** The figures the line does not show large, said first. */
+    figures?: string;
   }
-  let { story, why, read, kept }: Props = $props();
-  /** Does this source have votes at all? A syndicated feed does not. */
-  const votes = $derived(NEWS_SOURCE_DEFS.find((def) => def.id === story.source)?.kind !== 'feed');
+  let { story, why, read, kept, figures }: Props = $props();
   const said = $derived([
+    figures,
     story.domain.replace(/^www\./, ''),
     story.author,
-    votes ? `${full(story.score)} ${plural(story.score, 'point')}` : null,
     story.alsoOn.length ? `also on ${story.alsoOn.map((a) => a.sourceLabel).join(' and ')}` : null,
     story.tags[0],
   ].filter(Boolean).join(', '));
@@ -33,7 +32,7 @@
   </p>
   <p class="ways">
     <a href="/news/{story.source}/{story.id}" aria-label="Read and summarise: {story.title}">Summary</a>
-    <a href={story.discussionUrl} target="_blank" rel="noopener" aria-label="Open comments for: {story.title}">Comments <span aria-hidden="true">↗</span></a>
+    <a href={story.discussionUrl} target="_blank" rel="noopener" aria-label="Open comments for: {story.title}">{story.commentCount ? `${full(story.commentCount)} ${plural(story.commentCount, 'comment')}` : 'Comments'} <span aria-hidden="true">↗</span></a>
   </p>
 </div>
 

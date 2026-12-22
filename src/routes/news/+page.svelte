@@ -16,7 +16,7 @@
   import { NEWS_SOURCE_DEFS, NEWS_SOURCE_CODES, type NewsLane } from '$lib/constants/news-sources';
   import { matchesNewsQuery, newsQueryTerms } from '$lib/news/search';
   import { navigating } from '$app/state';
-  import { flapCode, flapTime, pickBoard } from './board';
+  import { figureOf, flapCode, flapTime, heatOf, measureOf, pickBoard } from './board';
   import Board from './Board.svelte';
   import StoryNotes from './StoryNotes.svelte';
 
@@ -91,7 +91,7 @@
   });
 
   function feedHref(view: 'top' | 'new' | 'best' | 'for-you'): string {
-    const sort = view === 'best' ? 'heat' : view === 'new' ? 'time' : data.sort;
+    const sort = view === 'best' ? 'heat' : view === 'new' ? 'time' : 'points';
     return `/news?view=${view}&sort=${sort}&limit=${data.limit}`;
   }
 
@@ -152,17 +152,19 @@
   const picked = $derived(pickBoard(stories, data.feed.view, data.sort));
   const boardIs = $derived(
     data.feed.view === 'for-you' ? 'The five closest to your graph'
-      : picked.talked ? 'The five with the most replies'
-        : data.sort === 'heat' || (data.sort === 'time' && (data.feed.view === 'top' || data.feed.view === 'best')) ? 'The five with the most heat'
-        : data.sort === 'points' ? 'The five with the most points'
+      : data.sort === 'heat' ? 'The five with the most heat'
+        : data.sort === 'points' || data.feed.view === 'top' || data.feed.view === 'best' ? 'The five with the most points'
           : saved ? 'The five newest you saved' : 'The five newest',
   );
   const orderIs = $derived(
     data.feed.view === 'for-you' ? 'closest to your graph first' : data.sort === 'heat' ? 'most heat first' : data.sort === 'points' ? 'most points first' : 'newest first',
   );
   // One scale for every row of lamps on the page, so any two can be compared.
-  const most = $derived(Math.max(0, ...data.feed.stories.map((s) => s.commentCount)));
-  const lit = (comments: number, small: boolean) => Math.min(lampCap(small), Math.ceil(comments / lampWorth(most, small)));
+  // The figure on every line and the lamps under it are what the desk is ordered by.
+  const by = $derived(measureOf(data.sort));
+  const most = $derived(Math.max(0, ...data.feed.stories.map((s) => figureOf(s, by))));
+  const lit = (n: number, small: boolean) => Math.min(lampCap(small), Math.ceil(n / lampWorth(most, small)));
+  const units = $derived(by === 'heat' ? (['degree of heat', 'degrees of heat'] as const) : (['point', 'points'] as const));
 
   /** The desk's state of play: when it last gathered, what is new, what was kept. */
   const facts = $derived([
@@ -180,6 +182,14 @@
     { label: 'On desk', value: full(data.feed.stories.length), sub: sourcesLive ? `${data.feed.sources.length} sources live` : 'Some sources down' },
   ]);
 </script>
+
+<!-- A figure on its own flaps, with what it is under it. In the second colour when the list is in its order. -->
+{#snippet figure(name: string, value: string | null, n: number, ordered: boolean)}
+  <div>
+    <dt>{name}</dt>
+    <dd class="tiles" class:by={ordered} class:blank={value === null} style="--n: {n}">{#if value === null}<span aria-hidden="true">{'–'.padStart(n)}</span><span class="sr-only">none</span>{:else}{value.trim().padStart(n)}{/if}</dd>
+  </div>
+{/snippet}
 
 <!-- A wall of the front page's posters ($lib/components/now), without the cuts
      from one to the next: this is a page to work, so nothing may move the
@@ -248,12 +258,12 @@
     {/snippet}
 
     <h2 class="sr-only">{boardIs}</h2>
-    <Board stories={picked.top} now={data.feed.updatedAt} {most} correlations={data.correlations} read={readKeys} kept={keptKeys} onread={markRead} head={controls} />
+    <Board stories={picked.top} now={data.feed.updatedAt} {by} {most} correlations={data.correlations} read={readKeys} kept={keptKeys} onread={markRead} head={controls} />
 
     <div class="keys">
       {#if picked.top.length}<p class="key-words">{boardIs}.</p>{/if}
       {#if most && picked.top.length}
-        <Key colour="ink" round><span class="wide">{eachWords('lamp', lampWorth(most, false), 'reply', 'replies')}</span><span class="phone">{eachWords('lamp', lampWorth(most, true), 'reply', 'replies')}</span></Key>
+        <Key colour="ink" round><span class="wide">{eachWords('lamp', lampWorth(most, false), ...units)}</span><span class="phone">{eachWords('lamp', lampWorth(most, true), ...units)}</span></Key>
       {/if}
       <HoldStill />
     </div>
@@ -292,8 +302,8 @@
     {:else}
       <ol class="lines">
         {#each picked.rest as story (story.key)}
-          <li class="story" style="--lit: {lit(story.commentCount, false)}; --lit-small: {lit(story.commentCount, true)}">
-            <span class="tiles" style="--n: 5"><time datetime={story.publishedAt}>{flapTime(story.publishedAt, data.feed.updatedAt)}</time></span>
+          <li class="story" style="--lit: {lit(figureOf(story, by), false)}; --lit-small: {lit(figureOf(story, by), true)}">
+            <span class="tiles" class:by={data.sort === 'time'} style="--n: 5"><time datetime={story.publishedAt}>{flapTime(story.publishedAt, data.feed.updatedAt)}</time></span>
             <span class="tiles story-source" style="--n: 3" title={story.sourceLabel}>{flapCode(sourceCode(story.source))}</span>
             <div class="story-main">
               <!-- The line opens the article itself (John, 2026-11-09); the reader
@@ -307,7 +317,10 @@
               >{story.title}</a></h3>
               <StoryNotes {story} why={data.correlations[story.key]} read={readKeys.has(story.key)} kept={keptKeys.has(story.key)} />
             </div>
-            <span class="tiles replies" class:blank={!story.commentCount} style="--n: 5"><span aria-hidden="true">{countFlaps(story.commentCount)}</span><span class="sr-only">{full(story.commentCount)} {plural(story.commentCount, 'reply', 'replies')}</span></span>
+            <dl class="figures">
+              {@render figure('points', votes(story.source) || story.score ? (countFlaps(story.score).trim() || '0') : null, 5, data.sort === 'points')}
+              {@render figure('heat', heatOf(story) ? String(heatOf(story)) : null, 3, data.sort === 'heat')}
+            </dl>
           </li>
         {/each}
       </ol>
@@ -388,16 +401,20 @@
   /* A run of flaps with no canvas: the face is fixed width, so a striped mask cuts one box into a tile a letter. */
   .tiles {
     --each: calc(1ch + 0.4em);
-    position: relative; flex: none; box-sizing: border-box; width: calc(var(--n) * var(--each)); overflow: hidden;
+    position: relative; flex: none; box-sizing: border-box; width: calc(var(--n) * var(--each) - 2px); overflow: hidden;
     padding-block: 0.4em; text-indent: calc(0.2em - 1px);
     font-family: var(--font-mono); font-size: var(--fs-body-sm); font-weight: 600; line-height: 1.15; letter-spacing: 0.4em; white-space: pre; font-variant-ligatures: none;
-    color: var(--c-orange);
+    color: var(--c-cream);
     background: linear-gradient(color-mix(in srgb, var(--c-cream) 21%, var(--c-ink)) 50%, color-mix(in srgb, var(--c-cream) 14%, var(--c-ink)) 0);
     mask: repeating-linear-gradient(90deg, black 0 calc(var(--each) - 2px), transparent 0 var(--each));
   }
   .tiles::after { content: ''; position: absolute; inset: 50% 0 auto; height: 1px; background: var(--c-ink); opacity: 0.45; }
-  .blank { opacity: 0.3; }
-  .story-source { color: var(--c-cream); }
+  .blank { opacity: 0.4; }
+  .by { color: var(--c-orange); }
+  .figures { flex: none; display: flex; gap: 14px; margin: 0; }
+  .figures > div { display: flex; flex-direction: column-reverse; align-items: flex-end; gap: 3px; }
+  .figures dt { font-size: var(--fs-label-xs); line-height: 1.2; color: var(--p-soft); }
+  .figures dd { display: block; font-size: var(--fs-display-xs); }
   .more-stories { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; margin-top: 24px; }
 
   @media (max-width: 1240px) {
@@ -421,10 +438,11 @@
     .sort-tabs { order: 4; border-top: 2px solid var(--p-line); }
     .sort-tabs a { padding-inline: 12px; }
     .lines { --pitch: calc((100cqi - 2 * var(--pad)) / 60); }
-    .story { flex-wrap: wrap; gap: 6px 10px; padding: 12px 0 8px; }
+    .story { flex-wrap: wrap; align-items: flex-start; gap: 6px 10px; padding: 12px 0 8px; }
     .story::before { background-size: var(--pitch) 3px; }
     .story::after { width: calc(var(--lit-small) * var(--pitch)); background-size: var(--pitch) 5px; }
     .story-main { order: 1; flex: 1 0 100%; }
-    .replies { margin-inline-start: auto; }
+    .figures { gap: 10px; margin-inline-start: auto; }
+    .figures dd { font-size: var(--fs-body-lg); }
   }
 </style>

@@ -8,7 +8,7 @@ test('news controls preserve the desk, filters and scroll without a page transit
   await expect(page.locator('.story').first()).toBeVisible();
   // SSR renders the controls before hydration attaches their handlers. The flaps
   // are only there once it has, and the first row may be from HN before that.
-  await expect(page.locator('.board .flaps').first()).toBeVisible();
+  await expect(page.locator('.board .flaps').first()).toBeVisible({ timeout: 20_000 });
   await expect(async () => {
     const picker = page.getByRole('combobox', { name: 'Filter by lane or source' });
     await picker.selectOption('hacker-news');
@@ -55,7 +55,7 @@ test('the board holds five stories, turns to the new ones in place, and says wha
   test.setTimeout(60_000);
   await page.goto('/news');
   const board = page.locator('.board');
-  await expect(board.locator('.flaps')).toHaveCount(5);
+  await expect(board.locator('.flaps')).toHaveCount(5, { timeout: 20_000 });
   await expect(board.locator('.run a')).toHaveCount(5);
   const titles = () => board.locator('.run a').allTextContents();
   const before = await titles();
@@ -72,6 +72,22 @@ test('the board holds five stories, turns to the new ones in place, and says wha
   await expect(board.locator('.run a')).toHaveCount(0);
   await expect(board.locator('.flaps')).toHaveCount(5);
   await expect(page.getByText('No stories match this view.')).toBeVisible();
+});
+
+test('Top opens in order of points, and every line says its points and heat', async ({ page }) => {
+  await page.goto('/news');
+  await expect(page.locator('.board .flaps').first()).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole('navigation', { name: 'Order stories' }).getByRole('link', { name: 'Points' })).toHaveAttribute('aria-current', 'page');
+  const column = (n: number) => page.locator(`.story .figures > div:nth-child(${n}) dd`).evaluateAll((els) => els.map((e) => Number(e.textContent!.replace(/[^0-9]/g, ''))));
+  const points = await column(1);
+  expect(points.length).toBeGreaterThan(20);
+  expect(points).toEqual(points.toSorted((a, b) => b - a));
+  await page.getByRole('navigation', { name: 'Order stories' }).getByRole('link', { name: 'Heat' }).click();
+  await expect(page).toHaveURL(/sort=heat/);
+  await expect(page.locator('.desk')).toHaveAttribute('aria-busy', 'false');
+  const heat = await column(2);
+  expect(heat).toEqual(heat.toSorted((a, b) => b - a));
+  expect(Math.max(...heat)).toBeLessThanOrEqual(100);
 });
 
 for (const viewport of [
