@@ -184,7 +184,8 @@ export const CREDENTIAL_REQUEST_SPECS: Record<string, CredentialRequestSpec> = {
       // the default GET+HEAD binding would reject every route request with a
       // permissions error that reads nothing like "wrong method".
       allowedMethods: ['POST', 'GET', 'HEAD'],
-      allowedPathPrefixes: ['/openrouteservice/v2/'],
+      // Routes, place names and heights: three services behind the one key.
+      allowedPathPrefixes: ['/openrouteservice/v2/', '/pelias/v1/', '/openelevationservice/v0/'],
       notes: 'Route planning for /health/activities — used by the planner page and the route_plan tool.',
     },
   },
