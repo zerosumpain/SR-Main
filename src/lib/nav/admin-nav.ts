@@ -56,7 +56,7 @@ export const ADMIN_SECTIONS: AdminSection[] = [
     [
       { label: 'Posts', href: '/admin/content/blog', blurb: 'Write, edit and publish.' },
       { label: 'Responses', href: '/admin/content/comments', blurb: 'What readers wrote, held until you publish it.' },
-      { label: 'Front page', href: '/admin/content/hero', blurb: 'The tagline under the title.' },
+      { label: 'Front page', href: '/admin/content/hero', blurb: 'The tagline under the title, and how the projects page looks.' },
       { label: 'Writing voice', href: '/admin/content/voice', blurb: 'What every automated writer is told about how you write.' },
       { label: 'Quiz packs', href: '/admin/content/quiz-packs', blurb: 'Questions for quiz night on the TV.' },
     ],

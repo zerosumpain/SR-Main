@@ -10,16 +10,18 @@ import { isShowcase } from '$lib/server/showcase';
 import { landingTaglineSchema } from '$lib/server/landing-tagline-schema';
 import { getSavedLandingTagline, saveLandingTagline } from '$lib/server/landing-tagline';
 import { LANDING_TAGLINE_MAX } from '$lib/constants/landing-tagline';
+import { getProjectsView, saveProjectsView } from '$lib/projects/view-setting.server';
+import { parseProjectsView } from '$lib/projects/view-choice';
 
 export const load: PageServerLoad = async (event) => {
   // Showcase ($lib/server/showcase): not today's step count, nor the activity
   // slot it selects — both are the owner's day.
   const showcase = await isShowcase(event);
-  const [backgroundSettings, backgroundAsset, backgroundSources, selected, backgroundJob, backgroundSlots, activityRules, activity, tagline] = await Promise.all([
+  const [backgroundSettings, backgroundAsset, backgroundSources, selected, backgroundJob, backgroundSlots, activityRules, activity, tagline, projectsView] = await Promise.all([
     getHeroBackgroundSettings(), getHeroBackgroundAsset(), heroSourceOptions(), selectedHero(), heroPreparation(), heroSlotAssignments(), getHeroActivityRules(), getHeroActivity(),
-    getSavedLandingTagline(),
+    getSavedLandingTagline(), getProjectsView(),
   ]);
-  return { backgroundSlots, activityRules, tagline,
+  return { backgroundSlots, activityRules, tagline, projectsView,
     activity: showcase ? { slot: 'default' as const, steps: null } : activity, backgroundSettings, backgroundAsset, backgroundSources, backgroundJob,
     backgroundSource: selected ? { sourceId: selected.sourceId, sourceName: selected.sourceName } : null };
 };
@@ -40,6 +42,13 @@ export const actions: Actions = {
     }
     await saveLandingTagline(parsed.data);
     return { taglineSaved: true, taglineReset: parsed.data === '' };
+  },
+  // How /projects is drawn, for everyone.
+  projects: async ({ request }) => {
+    const view = parseProjectsView((await request.formData()).get('view'));
+    if (!view) return fail(400, { projectsError: 'Choose one of the four looks.' });
+    await saveProjectsView(view);
+    return { projectsSaved: true };
   },
   activity: async ({ request }) => {
     const form = await request.formData();

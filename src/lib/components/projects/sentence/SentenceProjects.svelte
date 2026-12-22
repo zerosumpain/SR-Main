@@ -3,7 +3,7 @@
 <script lang="ts">
   // /projects read as a sentence.
   //
-  //   ink    the masthead and the switch, a line that beats once per project,
+  //   ink    the masthead, a line that beats once per project,
   //          then the whole bench in one serif sentence: each count coloured,
   //          footnoted and linked to its entries, the footnotes naming every
   //          one (SpBand)
@@ -21,13 +21,13 @@
   import SpBand from './SpBand.svelte';
   import SpChapter from './SpChapter.svelte';
 
-  let { hand, agent, showAgent, counts, owner, dateline, controls, switcher }: ProjectsViewProps = $props();
+  let { hand, agent, showAgent, counts, owner, dateline, controls }: ProjectsViewProps = $props();
 
   let chapters = $derived(showAgent ? 2 : 1);
 </script>
 
 <div class="sp">
-  <SpBand {hand} {agent} {counts} {owner} {dateline} {switcher} />
+  <SpBand {hand} {agent} {counts} {owner} {dateline} />
 
   <div class="sp-paper">
     <div class="sp-bridge">

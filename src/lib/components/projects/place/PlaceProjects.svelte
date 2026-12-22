@@ -20,7 +20,7 @@
   import PpQuarter from './PpQuarter.svelte';
   import PpStreet from './PpStreet.svelte';
 
-  let { hand, agent, showAgent, counts, owner, dateline, controls, switcher }: ProjectsViewProps = $props();
+  let { hand, agent, showAgent, counts, owner, dateline, controls }: ProjectsViewProps = $props();
 
   let qs = $derived(quarters(hand, agent, showAgent));
   let wide = $derived(street(hand, agent, showAgent, counts, owner, 'wide'));
@@ -49,7 +49,6 @@
     <div class="pp-in">
       <div class="pp-top sr-grid" data-kind="split" data-ratio="aside">
         <p class="pp-eye">Field studies · games · tools</p>
-        <div class="pp-switch">{@render switcher()}</div>
         <h1 id="pp-h">THINGS I'VE BUILT.<br /><span>SOME OF THEM WORK.</span></h1>
         <div class="pp-lede sr-grid" data-kind="split" data-ratio="even">
           <p class="pp-stand">
@@ -148,10 +147,6 @@
     overflow-x: clip;
     color: rgb(var(--ink));
     background: linear-gradient(180deg, #87b9e6 0%, #aed0ee 48%, #d3e6f4 100%);
-    /* The switch, in ink on the sky (ViewSwitch). */
-    --pvs-dim: rgba(26, 16, 8, 0.72);
-    --pvs-ink: rgba(26, 16, 8, 0.86);
-    --pvs-on: #6e2c06;
   }
   .pp-top {
     position: relative;
@@ -173,12 +168,6 @@
     letter-spacing: 0.16em;
     text-transform: uppercase;
     color: #6e2c06;
-  }
-  .pp-switch {
-    position: absolute;
-    top: clamp(20px, 3.5vh, 36px);
-    right: 0;
-    white-space: nowrap;
   }
   h1 {
     grid-area: h1;
@@ -400,16 +389,10 @@
     .pp-top {
       grid-template-columns: minmax(0, 1fr);
       grid-template-areas:
-        'switch'
         'eye'
         'h1'
         'lede'
         'key';
-    }
-    .pp-switch {
-      position: static;
-      justify-self: end;
-      margin: 0 0 12px;
     }
     .pp-key {
       --layout-tile-min: var(--layout-chip-min);

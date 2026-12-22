@@ -3,7 +3,6 @@
   // the floor for every one of them. The room behind the front page's
   // Projects door has these blocks in it; this is that room. With the scroll
   // effects on, the O is the ball that drops out as the page is scrolled (./cuts).
-  import type { Snippet } from 'svelte';
   import HoldStill from '$lib/components/now/HoldStill.svelte';
   import Track from '$lib/components/now/Track.svelte';
   import type { ProjectEntry } from '$lib/projects/views';
@@ -14,9 +13,8 @@
   interface Props {
     entries: ProjectEntry[];
     families: { family: Family; count: number }[];
-    switcher: Snippet;
   }
-  let { entries, families, switcher }: Props = $props();
+  let { entries, families }: Props = $props();
 
   const kinds = $derived(entries.map((e) => e.family));
   const cols = $derived(columnsFor(kinds, 13));
@@ -29,7 +27,7 @@
 
 <Track id="pj-top">
   <section class="poster pw" data-ground="petrol" aria-labelledby="pw-t">
-    <div class="pw-top">{@render switcher()}<div class="pw-ctl"><ScrollEffects /><HoldStill /></div></div>
+    <div class="pw-top"><ScrollEffects /><HoldStill /></div>
     <h1 id="pw-t">
       <span class="sr-only">Projects</span>
       <span class="pw-a" aria-hidden="true">Pr<svg class="pw-o" viewBox="0 0 100 100" data-cut-from data-cut-part="o"><circle cx="50" cy="50" r="50" fill="var(--c-orange)" /></svg></span><span class="pw-b" aria-hidden="true">jects</span>
@@ -55,9 +53,8 @@
 </Track>
 
 <style>
-  .pw { --wide: calc(100cqi - 2 * var(--gutter)); --high: calc(100svh - var(--site-nav-height) - var(--bar, 0px)); --pvs-dim: var(--p-soft); --pvs-ink: var(--p-text); --pvs-on: var(--p-text); container-type: inline-size; overflow: clip; box-sizing: border-box; display: flex; flex-direction: column; min-height: var(--high); }
-  .pw-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 24px; padding: clamp(14px, 1.6vw, 24px) var(--gutter) clamp(18px, 2vw, 30px); }
-  .pw-ctl { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pw { --wide: calc(100cqi - 2 * var(--gutter)); --high: calc(100svh - var(--site-nav-height) - var(--bar, 0px)); container-type: inline-size; overflow: clip; box-sizing: border-box; display: flex; flex-direction: column; min-height: var(--high); }
+  .pw-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; padding: clamp(14px, 1.6vw, 24px) var(--gutter) clamp(18px, 2vw, 30px); }
   /* PROJECTS is 4.95 times as wide as its letters are big. A line is as high as its capitals. */
   /* Its letters' own boxes reach well above them, over the buttons: it takes no pointer. */
   h1 { --size: calc(var(--wide) / 4.96); display: flex; align-items: flex-end; margin: 0 var(--gutter); height: calc(var(--size) * 0.727); font-family: var(--font-display); font-weight: 800; font-size: var(--size); line-height: calc(var(--size) * 0.74); letter-spacing: -0.045em; text-transform: uppercase; white-space: nowrap; pointer-events: none; }

@@ -5,7 +5,8 @@ import { resolveVisibilityMap, isProjectPublic, isProjectSlug } from '$lib/proje
 import { isOwnerEmail } from '$lib/server/access';
 import { OWNER_ONLY_CARDS } from '$lib/projects/owner-cards.server';
 import { PROJECT_CARDS } from '$lib/projects/cards';
-import { HERO_VIEW_COOKIE, chooseHeroView } from '$lib/projects/view-choice';
+import { OLD_VIEW_COOKIE, chooseProjectsView } from '$lib/projects/view-choice';
+import { getProjectsView } from '$lib/projects/view-setting.server';
 import { HEALTH_TIMEZONE } from '$lib/constants/health-day';
 import { mostUsed } from '$lib/nav/usage.server';
 import { placeKey, shortName } from '$lib/nav/owner-places';
@@ -24,11 +25,9 @@ async function ownerFavourites() {
 
 export const load: PageServerLoad = async (event) => {
   const session = await event.locals.auth();
-  // Which way the index reads: the visitor's own choice (a ?view= link,
-  // then the sr_projects_view cookie, then the posters), so the first paint already
-  // shows it. The HTML depends on that cookie (and on who is signed in), so
-  // keep it out of every shared cache, as the home page does.
-  const view = chooseHeroView({ query: event.url.searchParams.get('view'), cookie: event.cookies.get(HERO_VIEW_COOKIE) });
+  // The HTML depends on who is signed in, so keep it out of every shared
+  // cache, as the home page does.
+  if (event.cookies.get(OLD_VIEW_COOKIE)) event.cookies.delete(OLD_VIEW_COOKIE, { path: '/' });
   event.setHeaders({ 'cache-control': 'private, no-cache' });
   // "Sun 11 Oct", in the owner's day, for a view's dateline or date stamp.
   const dateline = new Date()
@@ -38,7 +37,8 @@ export const load: PageServerLoad = async (event) => {
   // signed-in guest (non-owner) sees the same public listing as the public.
   const authenticated = isOwnerEmail(session?.user?.email);
 
-  const [published, visRows] = await Promise.all([
+  const [savedView, published, visRows] = await Promise.all([
+    getProjectsView(),
     db
       .select({
         id: jkaiBuilds.id,
@@ -66,6 +66,8 @@ export const load: PageServerLoad = async (event) => {
       .from(projectVisibility),
   ]);
 
+  // One look for everyone, from /admin/content/hero; the owner's ?view= link shows him another.
+  const view = chooseProjectsView({ saved: savedView, query: event.url.searchParams.get('view'), owner: authenticated });
   const visibility = resolveVisibilityMap(visRows);
 
   // A git-target build parks its PR URL / branch ref in `publishedSlug`, so

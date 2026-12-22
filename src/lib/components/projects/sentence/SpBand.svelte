@@ -2,13 +2,12 @@
 
 <script lang="ts">
   // The ink band at the top of /projects read as a sentence: the masthead,
-  // the switch top-right, a line that beats once per
+  // a line that beats once per
   // project, then the whole bench in one serif sentence. Each count in it is
   // coloured, carries a footnote numeral and goes to the first of its
   // entries; the footnotes underneath list every one of them by name, each a
   // link to its paragraph further down. The dateline and the count hang in a
   // margin column on a desktop and fold in above the sentence on a phone.
-  import type { Snippet } from 'svelte';
   import { benchSentence, splitTitle } from './sentence';
   import { sayCount, type ProjectCounts, type ProjectEntry, type ProjectFamily } from '$lib/projects/views';
   import SpLine from './SpLine.svelte';
@@ -19,14 +18,12 @@
     counts,
     owner,
     dateline,
-    switcher,
   }: {
     hand: ProjectEntry[];
     agent: ProjectEntry[];
     counts: ProjectCounts;
     owner: boolean;
     dateline: string;
-    switcher: Snippet;
   } = $props();
 
   let all = $derived([...hand, ...agent]);
@@ -47,7 +44,6 @@
 
 <header class="sb">
   <div class="sb-in sb-top">
-    <div class="sb-switch">{@render switcher()}</div>
     <h1 class="sb-title">Things I’ve built.<br /><span class="sb-out">Some of them work.</span></h1>
     <p class="sb-lede">Field studies, games and data tools, several of them digging into how government and education data fits together.</p>
   </div>
@@ -114,14 +110,10 @@
     border: 0;
   }
 
-  /* The masthead: the switch top-right, then the two lines and the lede. */
+  /* The masthead: the two lines and the lede. */
   .sb-top {
     display: grid;
-    padding-top: clamp(16px, 2.6vh, 28px);
-  }
-  .sb-switch {
-    justify-self: end;
-    margin-bottom: clamp(10px, 2vh, 22px);
+    padding-top: clamp(28px, 5vh, 52px);
   }
   .sb-title {
     margin: 0;

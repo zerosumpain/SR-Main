@@ -8,7 +8,6 @@
   //
   // All of it is static ink: every stroke's wobble is seeded (notes-ink), so
   // the server and the browser draw the same marks and nothing moves.
-  import type { Snippet } from 'svelte';
   import { GATE_PITCH, inkLine, inkRing, inkTally, rng } from '$lib/landing/notes-ink';
   import { benchAside, handAside, tallyRows } from './notes';
   import type { ProjectCounts } from '$lib/projects/views';
@@ -20,14 +19,12 @@
     showAgent,
     owner,
     dateline,
-    switcher,
   }: {
     counts: ProjectCounts;
     handCount: number;
     showAgent: boolean;
     owner: boolean;
     dateline: string;
-    switcher: Snippet;
   } = $props();
 
   const STAMP = [
@@ -53,8 +50,6 @@
 
 <section class="pc" aria-labelledby="pn-title">
   <div class="pc-in">
-    <div class="pc-switch">{@render switcher()}</div>
-
     <div class="pc-grid">
       <div class="pc-mast">
         <div class="pc-h">
@@ -151,18 +146,12 @@
     white-space: nowrap;
     border: 0;
   }
-  .pc-switch {
-    display: flex;
-    justify-content: flex-end;
-    min-height: 22px;
-  }
-
   .pc-grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: 'mast' 'bench' 'tally' 'card' 'foot';
     row-gap: 24px;
-    margin-top: 12px;
+    margin-top: 34px;
   }
   .pc-mast {
     grid-area: mast;

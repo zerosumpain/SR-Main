@@ -1,8 +1,8 @@
-// The /projects index read four ways: as posters, as a sentence, as a place, or as
+// The /projects index drawn four ways: as posters, as a sentence, as a place, or as
 // notes. This is the contract every view takes (identically), plus the pure helpers that turn the page's cards
 // into it. No DOM and no Svelte runtime, so views.test.ts can pin the rules.
 //
-// The choice itself, its cookie and its default are in ./view-choice.
+// Which one is drawn is a setting: ./view-choice.
 // A visitor who reads the home page as a place walks into a town of projects.
 
 import type { Snippet } from 'svelte';
@@ -120,12 +120,6 @@ export interface ProjectsViewProps {
    * recolour it through `--pc-ctl-ink`, `--pc-ctl-line`, `--pc-ctl-hot`.
    */
   controls: Snippet<[ProjectEntry]>;
-  /**
-   * The "read it as: sentence · place · notes" switch. A view renders it once,
-   * in its top band, and colours it through `--pvs-dim` (the label and dots),
-   * `--pvs-ink` (the words) and `--pvs-on` (the chosen word).
-   */
-  switcher: Snippet;
 }
 
 /** The family a card belongs to, from its eyebrow (`Field Study №6`, `Game`, `Tool`…). */

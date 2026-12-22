@@ -3,9 +3,9 @@
   // own drawing rather than on a generic strip: petrol again under the posters, a hairline under the sentence,
   // the night shore under the place, a torn dashed edge on the notes. The
   // links are the front page's, less the rambler's two, which stay where he is.
-  import type { HeroView } from '$lib/projects/view-choice';
+  import type { ProjectsView } from '$lib/projects/view-choice';
 
-  let { view, owner }: { view: HeroView; owner: boolean } = $props();
+  let { view, owner }: { view: ProjectsView; owner: boolean } = $props();
 </script>
 
 <footer class="pf" data-view={view} data-ground={view === 'posters' ? 'petrol' : undefined}>

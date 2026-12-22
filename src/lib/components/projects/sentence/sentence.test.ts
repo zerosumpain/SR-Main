@@ -130,7 +130,6 @@ describe('SentenceProjects (server render)', async () => {
         owner,
         dateline: 'Sun 11 Oct',
         controls: createRawSnippet((x: () => ProjectEntry) => ({ render: () => `<span class="ctl-test">${x().key}</span>` })),
-        switcher: createRawSnippet(() => ({ render: () => '<div class="switch-test"></div>' })),
       },
     }).body;
   };
@@ -138,7 +137,6 @@ describe('SentenceProjects (server render)', async () => {
   it('reads for the public with no agent chapter at all', () => {
     const html = view([card('marbler', 'Game'), card('scs', 'Field Study №6')], [], false);
     expect(html.match(/<h1\b/g)?.length).toBe(1);
-    expect(html.match(/class="switch-test"/g)?.length).toBe(1);
     expect(html).not.toContain('Built by an agent alone');
     expect(html).not.toContain('ctl-test');
     expect(html).not.toContain('only I can see');
