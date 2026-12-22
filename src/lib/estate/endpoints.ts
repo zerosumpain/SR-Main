@@ -363,16 +363,6 @@ export const ENDPOINTS: EstateEndpoint[] = [
     probeId: 'portainer',
   },
   {
-    id: 'pork-runner',
-    label: 'CI build runner',
-    address: 'porkserv-builder (label: builder)',
-    host: 'porkserv',
-    exposure: 'lan',
-    auth: 'service-token',
-    note: 'Self-hosted GitHub Actions runner. Only runs jobs guarded by refs/heads/master — SR-Main is public, so a pull_request job here would let a stranger execute code on the box.',
-    configuredIn: '~/porkserv/runner.yml',
-  },
-  {
     id: 'pork-vitals',
     label: 'Vitals agent',
     url: `http://${TAILNET.porkserv}:9101/vitals`,

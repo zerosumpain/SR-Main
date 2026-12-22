@@ -15,7 +15,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'path';
 
 /**
- * The build moved to porkserv and the release job stayed on the VPS, so the two
+ * The build moved off the VPS and the release job stayed on the VPS, so the two
  * halves now run on different MACHINES. Only one of them has node_modules.
  *
  * That distinction cost a failed deploy: ci-prebuild.sh runs
@@ -147,7 +147,7 @@ describe('the prebuild/release split across two machines', () => {
     // production.
     expect(release).toContain('!cancelled()');
 
-    // The fallback payload is collected only when porkserv actually produced
+    // The fallback payload is collected only when prebuild actually produced
     // one; otherwise a stale build/ in the reused workspace could be staged.
     expect(release).toMatch(/name: Download the release payload[\s\S]*?if: needs\.prebuild\.result == 'success'/);
 

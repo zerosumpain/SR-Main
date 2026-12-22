@@ -3,7 +3,7 @@
 #
 # Placing it on the VPS is ci-stage-release.sh's job. The split exists because
 # the extraction check below imports the BUILT server chunks, which import from
-# node_modules — and since the build moved to porkserv the release job has none.
+# node_modules, and the release job has none.
 # Running it there failed with "Cannot find package 'marked'".
 #
 # Runs in the `prebuild` job, which deliberately does NOT depend on the gate:

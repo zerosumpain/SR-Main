@@ -43,8 +43,50 @@ concurrency:
 permissions:
   contents: read
   issues: write
+  # `runner-lock-verdict` reads this run's own jobs.
+  actions: read
 
 jobs:
+  # ── the lock on the production runner ────────────────────────────────────────
+  #
+  # A job the machine must REFUSE (scripts/runner-lock.sh), sent every night
+  # because the runner updates itself and a lock that stopped working would look
+  # exactly like one that is. If it is let in, all it does is say so.
+  runner-lock:
+    name: Runner lock (must be refused)
+    runs-on: [self-hosted, srmain]
+    timeout-minutes: 5
+    continue-on-error: true
+    permissions: {}
+    steps:
+      - name: Say that the lock did not hold
+        run: echo "::error::This job reached a step on the production runner."
+
+  runner-lock-verdict:
+    name: Runner lock held
+    needs: runner-lock
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # From the job's own record: with continue-on-error, `needs` calls a refused
+      # job a success. Its step must never have run, and the job must have failed,
+      # so a job that was skipped or never described does not count as refused.
+      - name: Check that it was refused
+        env:
+          GH_TOKEN: ${{ github.token }}
+          JOBS_URL: repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}/jobs
+        run: |
+          JOB="$(gh api "$JOBS_URL" --jq '.jobs[] | select(.name == "Runner lock (must be refused)")')"
+          jq '{conclusion, steps: [.steps[] | {name, conclusion}]}' <<< "$JOB"
+          CONCLUSION="$(jq -r '.conclusion' <<< "$JOB")"
+          RAN="$(jq -r '.steps[] | select(.name == "Say that the lock did not hold") | .conclusion' <<< "$JOB")"
+          if [ "$CONCLUSION" != "failure" ] || [ "$RAN" = "success" ]; then
+            echo "::error::The production runner did not refuse this job. Anyone who can get a branch or an approved pull request to run could run code on it. See scripts/runner-lock.sh."
+            exit 1
+          fi
+          echo "The production runner refused the job."
+
   full:
     name: Full suite (everything the gate skips)
     runs-on: ubuntu-latest
