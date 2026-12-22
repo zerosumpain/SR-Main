@@ -1,5 +1,5 @@
 {
-  "version": "c1-93c7bc74",
+  "version": "c1-f3e6c577",
   "capabilities": [
     {
       "id": "discovery",
@@ -789,7 +789,7 @@
         "health_activities"
       ],
       "keywords": [
-        "sleep|heart|readiness|train(?:ing)?|health|hrv|recovery|workout|exercise|strain|\\brun\\b|\\bruns\\b|cycling|fitness|activity"
+        "sleep|heart|readiness|train(?:ing)?|health|hrv|recovery|workout|exercise|strain|\\brun\\b|\\bruns\\b|\\bwalks?\\b|\\bwalking\\b|\\bhik(?:e|es|ing)\\b|cycling|fitness|activity"
       ],
       "domain": "health",
       "pages": [

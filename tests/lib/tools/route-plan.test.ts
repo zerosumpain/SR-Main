@@ -3,10 +3,10 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 vi.mock('$lib/server/extracted-app', () => ({
   getFromExtracted: vi.fn(),
   postToExtracted: vi.fn(),
-  ExtractedAppError: class ExtractedAppError extends Error {},
+  ExtractedAppError: class ExtractedAppError extends Error { detail?: string; },
 }));
 
-import { getFromExtracted, postToExtracted } from '$lib/server/extracted-app';
+import { ExtractedAppError, getFromExtracted, postToExtracted } from '$lib/server/extracted-app';
 import { ORS_PROFILES, ORS_ROUND_TRIP_MAX_M } from '$lib/constants/planner-sports';
 import { executeSiteTool } from '$lib/tools/executor';
 import { getTool } from '$lib/tools/registry';
@@ -82,6 +82,32 @@ describe('route_plan', () => {
       distanceKm: 10.4, durationMin: 55, ascentM: 143, climbPerKm: 14,
       retracedPercent: 8, outAndBackSections: 1, longestSpurM: 210, offRoadPercent: 42,
     });
+  });
+
+  it('starts from a place by name, and says what the name was read as', async () => {
+    mockedPost.mockResolvedValue(response({ startLabel: 'South Park, Darlington, England' }) as never);
+    // Every other field filled in blank, which is how a model sends a loop.
+    const result = await executeSiteTool('route_plan', {
+      startPlace: 'South Park, Darlington', finishPlace: '', startLat: 0, startLng: 0, finishLat: 0, finishLng: 0, sport: 'walk',
+    });
+    const body = mockedPost.mock.calls[0][2] as Record<string, unknown>;
+    expect(body.startPlace).toBe('South Park, Darlington');
+    for (const k of ['startLat', 'startLng', 'finishPlace', 'finishLat', 'finishLng']) expect(body).not.toHaveProperty(k);
+    expect((result as { data: { start: string } }).data.start).toBe('South Park, Darlington, England');
+  });
+
+  it('asks for a start rather than planning from 0,0', async () => {
+    const result = await executeSiteTool('route_plan', { startLat: 0, startLng: 0, startPlace: '', sport: 'walk' });
+    expect(result).toMatchObject({ success: false });
+    expect(mockedPost).not.toHaveBeenCalled();
+  });
+
+  it("passes on the planner's own reason for refusing", async () => {
+    mockedPost.mockRejectedValue(
+      Object.assign(new ExtractedAppError('health/api/trails/plan returned 400'), { detail: 'Could not find “Nowhere Park”.' }),
+    );
+    const result = await executeSiteTool('route_plan', { startPlace: 'Nowhere Park', sport: 'walk' });
+    expect((result as { error: string }).error).toContain('Nowhere Park');
   });
 
   it('never puts geometry in the transcript', async () => {
