@@ -23,7 +23,6 @@ import {
   briefQuestions,
   type GroomedBrief,
 } from '$lib/jkai/development-brief';
-import { isSameIdea } from '$lib/selfimprove/same-idea';
 import type { BacklogItemData } from '$lib/selfimprove/types';
 import { troubleSentence, wentWrong, workflowHref, type WorkflowDay } from '$lib/workflows-client/day';
 import type { DoctorStoryCard } from '$lib/workflows-client/doctor-client';
@@ -49,7 +48,8 @@ export interface WaitingAnswer {
   text?: string;
   /** The phone signs this one with Face ID (`asksFaceId`, `waitingSubject`). */
   faceId?: true;
-  /** What it opens a chat with. The app sends it; nothing here does. */
+  /** What it asks jkai, in the item's own `thread` or a new one. The app sends
+   *  it, after the site has taken the answer. `op: 'ask'` is only that. */
   ask?: string;
   /** While it is being carried out, when that takes a while. */
   busy?: string;
@@ -106,6 +106,10 @@ const rows = (...all: [string, string | null | undefined][]): WaitingRow[] =>
   all.map(([label, value]) => ({ label, value: (value ?? '').trim() })).filter((r) => r.value);
 const bullets = (list: readonly string[] | undefined): string => (list ?? []).map((s) => s.trim()).filter(Boolean).join('\n');
 const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
+/** A model's list, a line each, without its dashes. */
+const lines = (text: string): string[] => text.split('\n').map((l) => l.replace(/^\s*(?:[-*•]|\d+[.)])\s+/, '').trim()).filter(Boolean);
+/** `zerosumpain/SR-Health`, as he says it. */
+const short = (repo: string): string => repo.replace(/^.*\//, '');
 
 // ── jkai, stopped mid-turn ─────────────────────────────────────────────────
 
@@ -171,9 +175,12 @@ export function gateItem(g: GateRow, now: Date): WaitingItem | null {
   // The turn died holding for him (a restart, usually). Nothing can take the
   // answer any more, so it says that instead of offering a button that fails.
   if (g.status !== 'interrupted' || !thread || now.getTime() - Date.parse(at) > CUT_FOR) return null;
+  // A plan's title is the question; what it was for is the line under it.
+  const what = said.kind === 'plan' && said.detail ? said.detail : said.title;
   return {
-    id: `cut:${g.jobId}`, kind: 'cut', part: 'stopped', title: said.title, at, thread, rows: [], answers: [],
-    detail: 'jkai was cut off while it waited for you. Ask again in the chat.',
+    id: `cut:${g.jobId}`, kind: 'cut', part: 'stopped', title: oneLine(what, 120), at, thread, rows: [],
+    detail: 'jkai was cut off while it waited for you',
+    answers: [{ op: 'ask', label: 'Ask it again', tone: 'yes', ask: `You were cut off while you waited for my answer on this: ${oneLine(what, 300)} Please pick it up again from there.` }],
   };
 }
 
@@ -285,9 +292,20 @@ const DROP: WaitingAnswer = { op: 'drop', label: 'Drop it', tone: 'no' };
  * about its own answers is only there so the phone can ask in time, and a test
  * holds the two together.
  */
-export const asksFaceId = (id: string, op: string): boolean => id.startsWith('build:') && op !== 'drop';
+export const asksFaceId = (id: string, op: string): boolean => id.startsWith('build:') && op !== 'drop' && op !== 'ask';
 
 export type BuildRow = DevelopSource & { revision: number };
+
+/** What a brief is for, in a sentence. The nightly lane sends the whole brief
+ *  as the outcome, headings and all, and says it on one line of that. */
+export function wouldDo(outcome: string): string {
+  const said = /^Desired outcome:\s*(\S.*)$/m.exec(outcome)?.[1];
+  return (said ?? outcome.replace(/^#+ .*$/gm, '')).trim();
+}
+
+/** Autopilot's reason, without its preamble. */
+const stopped = (reason: string | null | undefined): string | null =>
+  reason ? capital(reason.replace(/^Autopilot will not accept this brief on its own[.:]\s*/, '').trim()) || null : null;
 
 export function buildItem(s: BuildRow, now: Date): WaitingItem | null {
   const { state } = s;
@@ -300,37 +318,51 @@ export function buildItem(s: BuildRow, now: Date): WaitingItem | null {
 
   const title = oneLine(s.title ?? '', 120) || 'Untitled build';
   const base = { id: `build:${s.buildId}`, kind: 'build' as const, part: 'stopped' as const, title, at: touched.toISOString(), version: String(s.revision) };
-  const why = state.acceptedAt ? null : (state.autopilot?.stopReason ?? null);
+  const does = wouldDo(state.brief.outcome);
+  const why = state.acceptedAt ? null : stopped(state.autopilot?.stopReason);
   const checks = state.criteria.length
     ? `${state.criteria.filter((c) => criterionResult(c, state.candidate).verdict === 'passed').length} of ${state.criteria.length} met`
     : null;
 
   if (awaiting) {
     const url = state.release?.prUrl;
-    return { ...base, detail: oneLine(awaiting), rows: rows(['Checks', checks]), answers: [], ...(url ? { link: { label: 'Open the pull request', url } } : {}) };
+    // Only what autopilot can be told to leave alone can be taken off the list.
+    return { ...base, detail: oneLine(awaiting), rows: rows(['What it does', does], ['Checks', checks]),
+      answers: state.autopilot ? [{ ...DROP, label: 'Leave it' }] : [], ...(url ? { link: { label: 'Open the pull request', url } } : {}) };
   }
 
   const question = state.decisions.find((d) => !d.answer)?.question;
   if (question) {
-    return { ...base, detail: oneLine(question), rows: rows(['Its question', question], ['Checks', checks]),
+    return { ...base, detail: oneLine(question), rows: rows(['Its question', question], ['What it does', does], ['Checks', checks]),
       answers: [{ op: 'answer', label: 'Answer and carry on', text: 'Your answer', ...GOES }, DROP] };
   }
 
   if (!state.brief.acceptedAt) {
-    const asked = briefQuestions(state);
-    const elsewhere = state.brief.lint?.lane && state.brief.lint.lane.lane !== 'site';
+    const asked = briefQuestions(state).flatMap(lines);
+    const what = rows(['What it would do', does], ['Done when', bullets(state.criteria.map((c) => c.text))]);
+    const lane = state.brief.lint?.lane;
+    if (lane && lane.lane !== 'site') {
+      // Answering its questions would only have it stop here again: the builder
+      // works on the site and nowhere else.
+      const home = lane.repo ? short(lane.repo) : 'another repository';
+      return {
+        ...base,
+        detail: `It belongs in ${home}, and only the site can be built from here`,
+        rows: [...what, ...rows(['Why', lane.reason.replaceAll(/\bzerosumpain\//g, '')])],
+        answers: [
+          { op: 'ask', label: 'Talk it over with jkai', tone: 'yes', ask: `The build “${title}” has been stuck because it belongs in ${home} and builds only work on the site. What it would do: ${oneLine(does, 400)} Is it still worth having, and what would it take to do it there?` },
+          { op: 'build', label: 'Build it on the site anyway', busy: 'Checking the brief', faceId: true },
+          DROP,
+        ],
+      };
+    }
     return {
       ...base,
       detail: oneLine(asked[0] ?? why ?? 'Its brief is ready to read'),
-      rows: rows(
-        ['What it would do', state.brief.outcome],
-        ['Done when', bullets(state.criteria.map((c) => c.text))],
-        [asked.length > 1 ? 'Its questions' : 'Its question', bullets(asked)],
-        ['Why it stopped', why],
-      ),
+      rows: [...rows([asked.length > 1 ? 'Its questions' : 'Its question', bullets(asked)]), ...what, ...(asked.length ? [] : rows(['Why it stopped', why]))],
       answers: [
         ...(asked.length ? [{ op: 'answer', label: 'Answer and carry on', text: 'Your answer', busy: 'jkai is rewriting the brief', ...GOES }] : []),
-        { op: 'build', label: elsewhere ? 'Build it on the site anyway' : 'Build it as it stands', busy: 'Checking the brief', faceId: true, ...(asked.length ? {} : { tone: 'yes' as const }) },
+        { op: 'build', label: 'Build it as it stands', busy: 'Checking the brief', faceId: true, ...(asked.length ? {} : { tone: 'yes' as const }) },
         DROP,
       ],
     };
@@ -338,16 +370,16 @@ export function buildItem(s: BuildRow, now: Date): WaitingItem | null {
 
   const preview = state.preview.url ? { link: { label: 'Open the preview', url: state.preview.url } } : {};
   if (step.step === 'Release it') {
-    return { ...base, detail: 'Built and accepted. It opens a pull request and goes no further on its own', rows: rows(['What it does', state.brief.outcome], ['Checks', checks]), answers: [{ op: 'release', label: 'Release it', ...GOES }], ...preview };
+    return { ...base, detail: 'Built and accepted. It opens a pull request and goes no further on its own', rows: rows(['What it does', does], ['Checks', checks]), answers: [{ op: 'release', label: 'Release it', ...GOES }, DROP], ...preview };
   }
   if (step.step === 'See why the checks failed') {
-    return { ...base, detail: 'Its checks failed on the pull request', rows: rows(['What it does', state.brief.outcome], ['Checks', checks]),
-      answers: [{ op: 'ask', label: 'Ask jkai to look', ask: `The build “${title}” has a pull request whose checks failed. Tell me why in a line or two, and what it would take to put right.` }, DROP],
+    return { ...base, detail: 'Its checks failed on the pull request', rows: rows(['What it does', does], ['Checks', checks]),
+      answers: [{ op: 'ask', label: 'Ask jkai to look', tone: 'yes', ask: `The build “${title}” has a pull request whose checks failed. Tell me why in a line or two, and what it would take to put right.` }, DROP],
       ...(state.release?.prUrl ? { link: { label: 'Open the pull request', url: state.release.prUrl } } : {}) };
   }
   return {
     ...base, detail: oneLine(why ?? step.step),
-    rows: rows(['What it does', state.brief.outcome], ['Why it stopped', why], ['Checks', checks]),
+    rows: rows(['What it does', does], ['Why it stopped', why], ['Checks', checks]),
     answers: [{ op: 'carry', label: 'Carry on building', ...GOES }, DROP], ...preview,
   };
 }
@@ -371,22 +403,63 @@ export const noteItem = (n: NoteRow): WaitingItem => ({
 
 /** Kinds the nightly run can do something with. An `engine` idea is a note about itself. */
 const BUILDABLE = new Set<BacklogItemData['kind']>(['feature', 'tool', 'source', 'watch']);
+/** What the backlog keeps against one he said no to here, so it stays gone. */
+export const TURNED_DOWN = 'Turned down on the phone.';
 
 const asks = (i: BacklogItemData): number => i.citations?.length ?? 0;
 
+/** Words every other idea has in its title. */
+const COMMON = new Set(
+  ('a an and as at by for from in into it of on or our out the their to up via when with your '
+    + 'add automate automated build create enable expose improve integrate integration make new provide set surface '
+    + 'api apis app assistant data daydream feature feed jkai news page signal site source tool uk').split(' '),
+);
+const subject = (title: string): Set<string> =>
+  new Set(title.toLowerCase().split(/[^a-z0-9]+/).map((w) => (w.length > 4 ? w.replace(/s$/, '') : w)).filter((w) => w.length > 1 && !COMMON.has(w)));
+
+/**
+ * Are these two about one thing? Looser than `isSameIdea`, which decides what
+ * is MERGED and so must be sure: “Event discovery via Ticketmaster” and “Add
+ * Ticketmaster as a Daydream event-discovery source” pass that as two. Nothing
+ * is lost here by being wrong. The other one waits its turn.
+ */
+function alike(a: Set<string>, b: Set<string>): boolean {
+  let shared = 0;
+  for (const w of a) if (b.has(w)) shared++;
+  return shared >= 2 && shared / Math.min(a.size, b.size) >= 0.6;
+}
+
+const candidate = (i: BacklogItemData, maxAttempts: number): boolean =>
+  i.status === 'open' && BUILDABLE.has(i.kind) && !i.buildRef && !i.commissionId && !i.foldedInto && !i.grooming?.acceptedAt && i.attempts < maxAttempts;
+/** Decided already: built, building, in the queue, or turned down here. */
+const settled = (i: BacklogItemData): boolean => i.status === 'shipped' || !!i.buildRef || !!i.grooming?.acceptedAt || i.parkedReason === TURNED_DOWN;
+
 /**
  * The ideas worth putting to him, best first: what matters most, then what
- * keeps coming up, then the newest. One that is building, has been said yes
- * to, or has used up its tries is not a question. Nor is a second idea with
- * the same name as one already on the list.
+ * keeps coming up, then the newest. One that is about the same thing as
+ * another on the list, or as something already decided, is left out.
+ * `all` is the whole backlog, whatever its state.
  */
-export function bestIdeas(all: readonly BacklogItemData[], maxAttempts: number): BacklogItemData[] {
-  const open = all
-    .filter((i) => i.status === 'open' && BUILDABLE.has(i.kind) && !i.buildRef && !i.commissionId && !i.foldedInto && !i.grooming?.acceptedAt && i.attempts < maxAttempts)
+export function bestIdeas(all: readonly BacklogItemData[], maxAttempts: number, wanted: number): { ideas: BacklogItemData[]; more: number } {
+  const open = all.filter((i) => candidate(i, maxAttempts))
     .sort((a, b) => a.priority - b.priority || asks(b) - asks(a) || (b.createdAt ?? '').localeCompare(a.createdAt ?? ''));
-  const kept: BacklogItemData[] = [];
-  for (const i of open) if (!kept.some((k) => isSameIdea(k.title, i.title))) kept.push(i);
-  return kept;
+  const seen = all.filter(settled).map((i) => subject(i.title));
+  const ideas: BacklogItemData[] = [];
+  let at = 0;
+  // Only as far as it has to go: there are hundreds, and this is a page load.
+  for (; at < open.length && ideas.length < wanted; at++) {
+    const about = subject(open[at].title);
+    if (seen.some((s) => alike(s, about))) continue;
+    seen.push(about);
+    ideas.push(open[at]);
+  }
+  return { ideas, more: open.length - at };
+}
+
+/** The others still open about the same thing: “not now” is about all of them. */
+export function likeIt(item: BacklogItemData, all: readonly BacklogItemData[], maxAttempts: number): BacklogItemData[] {
+  const about = subject(item.title);
+  return all.filter((i) => i.slug !== item.slug && candidate(i, maxAttempts) && alike(about, subject(i.title)));
 }
 
 const LATER: WaitingAnswer = { op: 'later', label: 'Not now' };
@@ -399,17 +472,31 @@ function raised(i: BacklogItemData): string | null {
   return `${n} times since ${since}`;
 }
 
-/** Which brief he read, so tonight's build is the one he said yes to. */
+/** The question-miner files its ideas as “[tool for jkai] why Value: what
+ *  Integration path: how”. */
+function parts(detail: string): { why: string; value: string; how: string } {
+  const [said, how = ''] = detail.replace(/^\s*\[[^\]]{1,60}\]\s*/, '').split(/\s*Integration path:\s*/, 2);
+  const [why, value = ''] = said.split(/\s*\bValue:\s*/, 2);
+  return { why, value, how };
+}
+
+/** Which brief he read, so tonight's build is the one he said yes to. Plain
+ *  characters only, as everything Face ID may sign has to be. */
 export const ideaVersion = (i: Pick<BacklogItemData, 'grooming'>): string | undefined =>
-  i.grooming ? `${i.grooming.revision}@${i.grooming.groomedAt}` : undefined;
+  i.grooming ? `${i.grooming.revision}:${i.grooming.groomedAt}` : undefined;
 
 /** An idea on its own, or with the brief jkai has written for it. */
 export function ideaItem(i: BacklogItemData): WaitingItem {
   const base = { id: `idea:${i.slug}`, kind: 'idea' as const, part: 'later' as const, title: oneLine(i.title, 140), at: i.createdAt };
   const brief = i.grooming;
   if (!brief) {
-    return { ...base, detail: orNull(oneLine(i.detail)), rows: rows(['The idea', i.detail], ['Come up', raised(i)]),
-      answers: [{ op: 'brief', label: 'Yes, plan it', tone: 'yes', busy: 'jkai is writing the plan' }, LATER, NO] };
+    const { why, value, how } = parts(i.detail ?? '');
+    return {
+      ...base,
+      detail: orNull(oneLine(value || why)),
+      rows: value ? rows(['What you would get', value], ['Why', why], ['How', how], ['Come up', raised(i)]) : rows(['The idea', why], ['Come up', raised(i)]),
+      answers: [{ op: 'brief', label: 'Yes, plan it', tone: 'yes', busy: 'jkai is writing the plan' }, LATER, NO],
+    };
   }
   const blocked = briefBlocked(brief);
   return {

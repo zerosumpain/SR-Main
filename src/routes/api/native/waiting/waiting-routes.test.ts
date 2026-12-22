@@ -63,5 +63,6 @@ it('sends the best few ideas unless asked for more', async () => {
   await get('');
   await get('?ideas=12');
   await get('?ideas=lots');
-  expect(m.load.mock.calls).toEqual([[{}], [{ ideas: 12 }], [{}]]);
+  await get('?held=1');
+  expect(m.load.mock.calls).toEqual([[{}], [{ ideas: 12 }], [{}], [{ held: true }]]);
 });

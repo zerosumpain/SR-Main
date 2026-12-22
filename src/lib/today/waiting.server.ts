@@ -26,7 +26,7 @@ import type { BacklogItemData } from '$lib/selfimprove/types';
 import { loadWorkflowDay } from '$lib/workflows-client/day.server';
 import { actOnDoctorFinding, doctorOverview } from '$lib/workflows-client/doctor-client';
 import {
-  assemble, bestIdeas, briefBlocked, buildItem, connectionItem, flowItems, gateItem, ideaItem, ideaVersion, noteItem, withFixes,
+  TURNED_DOWN, assemble, bestIdeas, briefBlocked, buildItem, connectionItem, flowItems, gateItem, ideaItem, ideaVersion, likeIt, noteItem, withFixes,
   type BuildRow, type GateRow, type WaitingItem, type WaitingList,
 } from './waiting';
 
@@ -47,7 +47,8 @@ function inTime<T>(p: Promise<T>): Promise<T> {
   return Promise.race([p, late]).finally(() => clearTimeout(timer));
 }
 
-/** The owner's turns that are holding for an answer, and those that died holding. */
+/** The owner's turns that are holding for an answer, and those that died
+ *  holding and have not been picked up again in the same conversation. */
 async function openGates(): Promise<GateRow[]> {
   const res = await db.execute(sql`SELECT g.job_id, g.gate_key, g.kind, g.conversation_id, g.payload, g.opened_at, t.status
     FROM jkai_gates g JOIN jkai_turns t USING (job_id)
@@ -55,6 +56,8 @@ async function openGates(): Promise<GateRow[]> {
       AND g.kind IN (${sql.join(GATE_KINDS.map((k) => sql`${k}`), sql`, `)})
       AND t.status IN ('gated', 'running', 'interrupted')
       AND g.opened_at > now() - interval '2 days'
+      AND NOT (t.status = 'interrupted' AND EXISTS (
+        SELECT 1 FROM jkai_turns n WHERE n.conversation_id = t.conversation_id AND n.started_at > t.started_at))
     ORDER BY g.opened_at LIMIT 30`);
   return (res.rows as Array<Record<string, unknown>>).map((r) => {
     // The call's raw arguments ride along for the trace. The card already says
@@ -86,10 +89,24 @@ async function oneBuild(id: string): Promise<BuildRow | null> {
   return found ? buildRow(found) : null;
 }
 
-export async function loadWaiting(opts: { ideas?: number; now?: Date } = {}): Promise<WaitingList> {
+/**
+ * Answers a model is still working on, by item: a brief can take longer than
+ * the phone, or Cloudflare, will hold a request open for. The work goes on
+ * without them, a second tap joins it rather than paying for it twice, and the
+ * list has the result when it lands.
+ */
+const underWay = new Map<string, Promise<WaitingReply>>();
+const HOLD_MS = 70_000;
+const asItStands = (item: WaitingItem): WaitingItem =>
+  underWay.has(item.id) ? { ...item, detail: 'jkai is writing this up now', answers: [] } : item;
+
+/** `held`: only what is held up, for a front page that says so in a line. It
+ *  leaves out the slow and the long: the doctor's notes and the ideas. */
+export async function loadWaiting(opts: { ideas?: number; held?: boolean; now?: Date } = {}): Promise<WaitingList> {
   const now = opts.now ?? new Date();
   const wanted = Math.min(IDEAS_MAX, Math.max(1, Math.round(opts.ideas ?? IDEAS_SENT)));
   const missing: string[] = [];
+  const later = <T>(read: () => Promise<T>, none: T): Promise<T> => (opts.held ? Promise.resolve(none) : read());
   const read = <T>(what: string, p: Promise<T>, otherwise: T): Promise<T> =>
     inTime(p).catch((err) => {
       console.error(`[waiting] ${what} not read:`, said(err));
@@ -100,13 +117,15 @@ export async function loadWaiting(opts: { ideas?: number; now?: Date } = {}): Pr
     read('what jkai is asking', openGates(), []),
     read('your connections', connectorAttention().then((r) => r.items), []),
     read('your workflows', loadWorkflowDay(now), null),
-    read('the workflow doctor', doctorOverview().then((o) => o.stories), []),
+    read('the workflow doctor', later(() => doctorOverview().then((o) => o.stories), []), []),
     read('your builds', recentBuilds(), []),
-    read('daydream', loadDaydreamSummary({ limit: 20, now }).then((s) => s.waiting), []),
-    read('the ideas', listBacklog('open'), [] as BacklogItemData[]),
+    read('daydream', later(() => loadDaydreamSummary({ limit: 20, now }).then((s) => s.waiting), []), []),
+    // All of them, not only the open ones: what has been built or turned down
+    // is how an idea with other words for it is known not to be new.
+    read('the ideas', later(() => listBacklog(undefined, { strict: true }), [] as BacklogItemData[]), []),
   ]);
   const { flows, fixes } = withFixes(flowItems(day), doctor, links.length > 0);
-  const ideas = bestIdeas(backlog, MAX_ATTEMPTS);
+  const { ideas, more } = bestIdeas(backlog, MAX_ATTEMPTS, wanted);
   return assemble(
     [
       ...gates.map((g) => gateItem(g, now)).filter((i): i is WaitingItem => !!i),
@@ -115,9 +134,9 @@ export async function loadWaiting(opts: { ideas?: number; now?: Date } = {}): Pr
       ...builds.map((b) => buildItem(b, now)).filter((i): i is WaitingItem => !!i),
       ...fixes,
       ...notes.map(noteItem),
-      ...ideas.slice(0, wanted).map(ideaItem),
-    ],
-    { moreIdeas: Math.max(0, ideas.length - wanted), missing },
+      ...ideas.map(ideaItem),
+    ].map(asItStands),
+    { moreIdeas: more, missing },
   );
 }
 
@@ -150,6 +169,21 @@ const CHANGED = 'That has changed since you read it. Have another look.';
  */
 export function waitingSubject(a: Pick<WaitingAnswerInput, 'id' | 'op' | 'version' | 'text'>): string {
   return [a.id, a.op, a.version ?? '-', a.text ? createHash('sha256').update(a.text, 'utf8').digest('hex') : '-'].join('/');
+}
+
+/** Carry out an answer a model has to write something for: once, and to the
+ *  end, whether or not the phone is still there. */
+async function writing(item: WaitingItem, work: () => Promise<WaitingReply>): Promise<WaitingReply> {
+  let going = underWay.get(item.id);
+  if (!going) {
+    going = work().finally(() => underWay.delete(item.id));
+    underWay.set(item.id, going);
+    going.catch((err) => console.error(`[waiting] ${item.id} failed:`, said(err)));
+  }
+  let timer: ReturnType<typeof setTimeout>;
+  const late = new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), HOLD_MS); });
+  const reply = await Promise.race([going, late]).finally(() => clearTimeout(timer));
+  return reply ?? done('jkai is still writing. It will be here when it’s done.', asItStands(item));
 }
 
 export async function answerWaiting(a: WaitingAnswerInput, now = new Date()): Promise<WaitingReply> {
@@ -198,9 +232,11 @@ async function answerIdea(slug: string, a: WaitingAnswerInput): Promise<WaitingR
   switch (a.op) {
     case 'brief': {
       if (item.grooming) return done('Here is the plan.', ideaItem(item));
-      const { backlogPorts } = await import('$lib/selfimprove/follow-ports.server');
-      const grooming = await backlogPorts().groom({ slug, title: item.title, detail: item.detail ?? '', kind: item.kind, priority: item.priority });
-      return done('Here is the plan.', ideaItem(await saveBriefDraft(slug, grooming as unknown as NonNullable<BacklogItemData['grooming']>)));
+      return writing(ideaItem(item), async () => {
+        const { backlogPorts } = await import('$lib/selfimprove/follow-ports.server');
+        const grooming = await backlogPorts().groom({ slug, title: item.title, detail: item.detail ?? '', kind: item.kind, priority: item.priority });
+        return done('Here is the plan.', ideaItem(await saveBriefDraft(slug, grooming as unknown as NonNullable<BacklogItemData['grooming']>)));
+      });
     }
     case 'accept': {
       if (!item.grooming) return no(409, 'Its plan is not written yet.', ideaItem(item));
@@ -213,10 +249,11 @@ async function answerIdea(slug: string, a: WaitingAnswerInput): Promise<WaitingR
       return done(ahead ? `Queued behind ${ahead} other${ahead === 1 ? '' : 's'}. One is built a night.` : 'Queued for tonight. It stops at a pull request.');
     }
     case 'later':
-      await setPriority(slug, item.priority + 1);
+      // And the others about the same thing, or the next one up is this again.
+      for (const i of [item, ...likeIt(item, await listBacklog('open'), MAX_ATTEMPTS)]) await setPriority(i.slug, i.priority + 1);
       return done('Moved down the list.');
     case 'no':
-      await setParked(slug, true, 'Turned down on the phone.');
+      await setParked(slug, true, TURNED_DOWN);
       return done('Gone. jkai will not suggest it again.', {
         id: a.id, kind: 'idea', part: 'later', title: item.title, detail: 'You said no', at: null, rows: [], answers: [{ op: 'undo', label: 'Undo' }],
       });
@@ -271,14 +308,16 @@ async function answerBuild(id: string, a: WaitingAnswerInput, now: Date): Promis
     case 'answer': {
       if (!a.text) return no(400, 'It needs your answer in words.', item);
       const question = row.state.decisions.find((d) => !d.answer);
-      const failed = question
-        ? await develop(id, { action: 'answer', decisionId: question.id, answer: a.text, revision: row.revision })
-        : await develop(id, { action: 'groom', ...briefBody(row), message: a.text });
-      if (failed) return refuse(failed);
-      const next = await again();
-      if (next.row?.state.decisions.some((d) => !d.answer)) return done('Thanks. It has another question.', next.item);
-      const stuck = await go();
-      return stuck ? refuse(stuck) : done(question ? 'Answered. It is carrying on.' : 'jkai has rewritten the brief and starts in about ten minutes.');
+      const carryOn = async (failed: string | null, message: string): Promise<WaitingReply> => {
+        if (failed) return refuse(failed);
+        const next = await again();
+        if (next.row?.state.decisions.some((d) => !d.answer)) return done('Thanks. It has another question.', next.item);
+        const stuck = await go();
+        return stuck ? refuse(stuck) : done(message);
+      };
+      if (question) return carryOn(await develop(id, { action: 'answer', decisionId: question.id, answer: a.text, revision: row.revision }), 'Answered. It is carrying on.');
+      return writing(item, async () =>
+        carryOn(await develop(id, { action: 'groom', ...briefBody(row), message: a.text }), 'jkai has rewritten the brief, and starts on it in about ten minutes.'));
     }
     case 'build': {
       const lint = row.state.brief.lint;
@@ -302,7 +341,7 @@ async function answerBuild(id: string, a: WaitingAnswerInput, now: Date): Promis
       const next = await again();
       if (next.row && next.item) await develop(id, { action: 'autopilot', enabled: false, revision: next.row.revision });
       const left = (await again()).item;
-      return left ? no(409, 'It would not stop from here. Stop it on the website.', left) : done('Dropped. The work so far is kept.');
+      return left ? no(409, 'It would not stop from here. Stop it on the website.', left) : done('Off the list. The work so far is kept.');
     }
     default:
       return no(400, 'That is not one of its answers.', item);

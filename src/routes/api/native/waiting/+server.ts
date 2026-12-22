@@ -9,10 +9,12 @@ import { loadWaiting } from '$lib/today/waiting.server';
  *   → { count, items, moreIdeas, missing }
  *
  * `count` is what is held up; ideas are on the list and never in the count.
- * `?ideas=` asks for more of them. A source that could not be read is named in
- * `missing`, so the phone never says "nothing" when it does not know.
+ * `?ideas=` asks for more of them, and `?held=1` for none: only what is held
+ * up, quickly, for the app's front page. A source that could not be read is
+ * named in `missing`, so the phone never says "nothing" when it does not know.
  */
 export const GET: RequestHandler = withDevice(async ({ url }) => {
+  if (url.searchParams.get('held') === '1') return loadWaiting({ held: true });
   const ideas = Number(url.searchParams.get('ideas'));
   return loadWaiting(Number.isFinite(ideas) && ideas > 0 ? { ideas } : {});
 });

@@ -128,6 +128,28 @@ describe('a build', () => {
 });
 
 describe('an idea', () => {
+  it('is written up once however often he taps, and outlives the phone', async () => {
+    vi.useFakeTimers();
+    try {
+      m.item = idea();
+      m.open = [m.item];
+      let finish = (_: unknown) => {};
+      m.groom.mockReturnValue(new Promise((resolve) => { finish = resolve; }));
+      const first = ask('idea:digest', 'brief'), second = ask('idea:digest', 'brief');
+      await vi.advanceTimersByTimeAsync(71_000);
+      const still = { status: 200, body: { ok: true, message: expect.stringMatching(/still writing/), item: { id: 'idea:digest', answers: [] } } };
+      expect(await first).toMatchObject(still);
+      expect(await second).toMatchObject(still);
+      expect(m.groom).toHaveBeenCalledOnce();
+      expect((await loadWaiting({ now })).items).toMatchObject([{ id: 'idea:digest', detail: 'jkai is writing this up now', answers: [] }]);
+      finish(brief());
+      await vi.advanceTimersByTimeAsync(1);
+      expect(m.draft).toHaveBeenCalledOnce();
+      expect((await loadWaiting({ now })).items[0].answers).toHaveLength(3);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
   it('is planned and kept as a draft, which is not a yes', async () => {
     m.item = idea();
     m.groom.mockResolvedValue(brief());
@@ -139,22 +161,23 @@ describe('an idea', () => {
   it('is queued on the plan he read, behind whatever is already queued', async () => {
     m.item = idea({ grooming: brief() });
     m.open = [m.item, idea({ slug: 'other', grooming: brief({ acceptedAt: at }) }), idea({ slug: 'building', buildRef: 'delivery:1', grooming: brief({ acceptedAt: at }) })];
-    expect(await ask('idea:digest', 'accept', { version: `2@${at}` })).toMatchObject({ status: 200, body: { message: 'Queued behind 1 other. One is built a night.' } });
+    expect(await ask('idea:digest', 'accept', { version: `2:${at}` })).toMatchObject({ status: 200, body: { message: 'Queued behind 1 other. One is built a night.' } });
     expect(m.update).toHaveBeenCalledWith('digest', expect.objectContaining({ grooming: (m.item as BacklogItemData).grooming }));
   });
   it('is not queued on another plan, on no plan, or on one the builder would refuse', async () => {
     m.item = idea({ grooming: brief() });
-    expect(await ask('idea:digest', 'accept', { version: '1@x' })).toMatchObject({ status: 409 });
+    expect(await ask('idea:digest', 'accept', { version: '1:x' })).toMatchObject({ status: 409 });
     m.item = idea();
     expect(await ask('idea:digest', 'accept')).toMatchObject({ status: 409 });
     m.item = idea({ grooming: brief({ lint: { revision: 2, at, lane: { lane: 'other-repo', repo: 'x/y', reason: 'It is the chat.', source: 'grooming' }, findings: [], routesChecked: true } }) });
-    expect(await ask('idea:digest', 'accept', { version: `2@${at}` })).toMatchObject({ status: 409, body: { error: expect.stringContaining('x/y') } });
+    expect(await ask('idea:digest', 'accept', { version: `2:${at}` })).toMatchObject({ status: 409, body: { error: expect.stringContaining('x/y') } });
     expect(m.update).not.toHaveBeenCalled();
   });
   it('goes down the list, or off it with a way back', async () => {
-    m.item = idea();
+    m.item = idea({ title: 'Weekly paper digest' });
+    m.open = [m.item, idea({ slug: 'twin', title: 'A digest of the weekly paper', priority: 3 }), idea({ slug: 'other', title: 'Tide tables' })];
     await ask('idea:digest', 'later');
-    expect(m.priority).toHaveBeenCalledWith('digest', 2);
+    expect(m.priority.mock.calls).toEqual([['digest', 2], ['twin', 4]]);
     expect(await ask('idea:digest', 'no')).toMatchObject({ status: 200, body: { item: { answers: [{ op: 'undo' }] } } });
     expect(m.park).toHaveBeenLastCalledWith('digest', true, expect.any(String));
     m.item = idea({ status: 'abandoned' });
@@ -187,6 +210,12 @@ describe('a workflow', () => {
 
 it('knows nothing of an item it did not send', async () => {
   for (const id of ['gate:job:confirm:c', 'note:1', 'link:apple', 'x', 'idea:']) expect((await ask(id, 'yes')).status, id).toBe(404);
+});
+
+it('reads only what is held up for the front page', async () => {
+  m.open = [idea()];
+  expect(await loadWaiting({ now, held: true })).toEqual({ count: 0, items: [], moreIdeas: 0, missing: [] });
+  expect(m.doctor).not.toHaveBeenCalled();
 });
 
 it('names what it could not read instead of saying there is nothing', async () => {
