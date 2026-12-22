@@ -15,17 +15,24 @@ const release = {
   GITHUB_EVENT_NAME: 'push',
   GITHUB_WORKFLOW_REF: 'me/site/.github/workflows/ci.yml@refs/heads/master',
 };
-/** Runs it with an empty PATH, which is also the proof that it needs nothing from one. */
+/**
+ * Stands in for the runner's worker, which goes on to an `if: always()` step
+ * whatever the lock's exit code was. Allowed means that step ran. The empty PATH
+ * is the proof that the lock needs nothing from one.
+ */
 function lock(job: Record<string, string | undefined>, file = allow) {
-  const result = spawnSync('/bin/bash', ['-e', resolve('scripts/runner-lock.sh')], {
-    encoding: 'utf8', env: { PATH: '', RUNNER_LOCK_ALLOW_FILE: file, ...job } as NodeJS.ProcessEnv,
+  const worker = `/bin/bash -e '${resolve('scripts/runner-lock.sh')}' < /dev/null; echo "exit $?, NEXT STEP RAN"`;
+  const result = spawnSync('/bin/bash', ['-c', worker], {
+    encoding: 'utf8', timeout: 10_000, env: { PATH: '', RUNNER_LOCK_ALLOW_FILE: file, ...job } as NodeJS.ProcessEnv,
   });
-  return { allowed: result.status === 0, out: result.stdout + result.stderr };
+  const allowed = result.stdout.includes('NEXT STEP RAN');
+  expect(result.signal).toBe(allowed ? null : 'SIGKILL');
+  return { allowed, out: result.stdout + result.stderr };
 }
 
 describe('the runner lock', () => {
   it('allows a release from master, by push or by hand', () => {
-    expect(lock(release)).toEqual({ allowed: true, out: expect.stringContaining('is allowed') });
+    expect(lock(release)).toEqual({ allowed: true, out: expect.stringContaining('exit 0') });
     expect(lock({ ...release, GITHUB_EVENT_NAME: 'workflow_dispatch' }).allowed).toBe(true);
     // The last line of the allow file, which has no newline after it.
     expect(lock({ ...release, GITHUB_REPOSITORY: 'me/app', GITHUB_WORKFLOW_REF: 'me/app/.github/workflows/release.yml@refs/heads/master' }).allowed).toBe(true);

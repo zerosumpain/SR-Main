@@ -4,8 +4,14 @@
 # Those machines include production. A workflow's own "only on master" condition
 # cannot protect them, because a pull request or a pushed branch brings its own
 # copy of the workflow. So the machine checks for itself: GitHub's runner runs
-# this before a job's first step and before any container, and refuses the job
-# when it exits non-zero.
+# this before a job's first step, before any container and before any action's own
+# `pre` step.
+#
+# FAILING IS NOT ENOUGH. GitHub's documentation says a non-zero exit stops the job.
+# It only marks the job failed: a step with `if: always()` still ran, on both
+# machines, when this was tried on 2026-12-22. So a refusal kills the parent
+# process, the Runner.Worker that would have gone on to the next step. The
+# runner's listener survives, reports the job as failed and takes the next one.
 #
 # It allows a job only for a repository and workflow named in the allow file, at
 # master's copy of that workflow, started by a push or by hand. Everything else is
@@ -27,10 +33,15 @@ ALLOW_FILE="${RUNNER_LOCK_ALLOW_FILE:-/etc/sr-runner-lock/allowed}"
 
 refuse() {
   echo "::error::Refused by this machine's runner lock: $1"
+  # Returning would hand control back to the job, so do not, until there is
+  # nothing left to return to. If the kill ever fails this waits here for good.
+  while kill -KILL "$PPID" 2>/dev/null || [[ -d "/proc/$PPID" ]]; do :; done
   exit 1
 }
 
 check() {
+  # A cancelled job must not be able to interrupt this either.
+  trap '' INT TERM HUP
   local repo="${GITHUB_REPOSITORY:-}" ref="${GITHUB_REF:-}" event="${GITHUB_EVENT_NAME:-}" workflow="${GITHUB_WORKFLOW_REF:-}"
   [[ -n "$repo" && -n "$ref" && -n "$event" && -n "$workflow" ]] || refuse 'the job did not say what it is'
   [[ "$ref" == refs/heads/master ]] || refuse "only master may run here, not $ref"
@@ -65,6 +76,10 @@ install_lock() {
 
 if [[ "${1:-}" == install && $# -eq 4 ]]; then
   install_lock "$2" "$3" "$4"
+elif [[ $# -gt 0 || -t 0 ]]; then
+  # By hand: a refusal would kill the shell it was typed into.
+  echo "usage: sudo $0 install <runner-unit> <owner/repo> <workflow-file>" >&2
+  exit 2
 else
   check
 fi

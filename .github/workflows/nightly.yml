@@ -59,7 +59,10 @@ jobs:
     continue-on-error: true
     permissions: {}
     steps:
+      # always(), because a step without it is skipped after any failure and
+      # would make a lock that merely fails look like one that holds.
       - name: Say that the lock did not hold
+        if: always()
         run: echo "::error::This job reached a step on the production runner."
 
   runner-lock-verdict:
