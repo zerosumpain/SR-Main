@@ -116,6 +116,7 @@ export const ROUTE_LEDGER: Record<string, LedgerEntry> = {
   '/api/native/register/apple': phone('app/api', 'Ask to join with Sign in with Apple'),
   '/api/native/account': phone('app/privacy', 'Delete my account and its data from the phone'),
   '/api/native/push': phone('app/api', 'Register this phone for notifications'),
+  '/api/native/presence': phone('app/api', 'Register the key my phone signs a yes with, once it has seen my face'),
   '/api/native/notifications': phone('app/api', 'What the phone hasn’t raised yet, and the inbox'),
   '/api/native/notifications/routes': phone('app/api', 'Where each kind of notification goes'),
   '/api/native/today': phone('app/surfaces', 'The first screen, in one request'),

@@ -20,7 +20,7 @@ export const BUILDING_ENTRIES: CapabilityEntry[] = [
   {
     id: 'develop',
     title: 'Commissioning a site build',
-    blurb: 'Commission a build of the site itself (SR-Main) from web chat — quote the card (develop_quote), commission it (develop_commission, confirmed, browser only) and follow it (develop_status). Stops at a preview or a draft pull request',
+    blurb: 'Commission a build of the site itself (SR-Main) from chat — quote the card (develop_quote), commission it (develop_commission, confirmed in a browser or on the phone with Face ID) and follow it (develop_status). Stops at a preview or a draft pull request',
     app: 'main',
     repo: 'SR-Main',
     status: 'live',

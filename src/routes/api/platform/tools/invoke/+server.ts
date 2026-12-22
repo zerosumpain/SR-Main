@@ -17,6 +17,7 @@ import type { ToolExecContext, ToolResult } from '$lib/tools/registry-internal';
 import { coerceModelContext } from '$lib/constants/default-models';
 import { env } from '$env/dynamic/private';
 import { createNonceLedger } from '$lib/tools/principal-seal';
+import { provedOnThePhone } from '$lib/server/presence';
 import { intakePrincipal, principalEnforceMode } from '$lib/tools/principal-intake';
 import { type PrincipalClaims } from '$lib/tools/invoke-contract';
 import { declaredTier } from '$lib/tools/declared-tier';
@@ -190,7 +191,8 @@ export const POST: RequestHandler = async ({ request }) => {
 	 * The commission lane, both ways round, refused in the RESULT for the same
 	 * reason as the destructive one below. The commission token runs only a
 	 * commission-lane tool; a commission-lane tool runs only on that token
-	 * (and `executeTool` then also wants an attended owner browser session).
+	 * (and `executeTool` then also wants the owner himself: a browser session,
+	 * or his phone with a Face ID signature this route has checked).
 	 */
 	const declaredLane = (() => {
 		const declared = registry.getTool(name);
@@ -204,9 +206,10 @@ export const POST: RequestHandler = async ({ request }) => {
 			success: false,
 			error:
 				`${name} commissions a build, and the commission lane to this site is closed to this caller. ` +
-				`Commission it from /jkai in a browser, where the confirmation can be shown.`,
+				`Commission it from /jkai, where the confirmation can be shown.`,
 		});
 	}
+	const presenceVerified = declaredLane === 'commission' && (await provedOnThePhone(claims));
 
 	if (lane !== 'destructive') {
 		const declared = registry.getTool(name);
@@ -241,7 +244,7 @@ export const POST: RequestHandler = async ({ request }) => {
 		// that will not serialise throws in `json()`. The framed path already
 		// turned both into a failed result; the debug path should not answer 500
 		// where it answers cleanly.
-		return single(await runTool(registry, name, args, execContextFrom(context, claims, jobId, lane, () => {})));
+		return single(await runTool(registry, name, args, execContextFrom(context, claims, jobId, lane, presenceVerified, () => {})));
 	}
 
 	const encoder = new TextEncoder();
@@ -263,7 +266,7 @@ export const POST: RequestHandler = async ({ request }) => {
 				registry,
 				name,
 				args,
-				execContextFrom(context, claims, jobId, lane, (text) => write(statusLine(text))),
+				execContextFrom(context, claims, jobId, lane, presenceVerified, (text) => write(statusLine(text))),
 			);
 			write(resultLine(result));
 			if (!closed) controller.close();
@@ -299,6 +302,7 @@ function execContextFrom(
 	claims: PrincipalClaims,
 	jobId: string | undefined,
 	lane: 'standard' | 'destructive' | 'commission',
+	presenceVerified: boolean,
 	emit: (text: string) => void,
 ): ToolExecContext {
 	const raw = context.modelContext;
@@ -340,6 +344,8 @@ function execContextFrom(
 		// The credential this route checked, so `executeTool` can open the
 		// commission lane for exactly the calls that carried its token.
 		credentialLane: lane,
+		// And the signature it checked, for a build approved on the phone.
+		...(presenceVerified ? { presenceVerified } : {}),
 		emit,
 	};
 }

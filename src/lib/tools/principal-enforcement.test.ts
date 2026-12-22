@@ -157,6 +157,26 @@ describe('executeTool enforces the principal', () => {
 		}
 	});
 
+	it('opens it to a paired phone only when the receiver has checked its Face ID', async () => {
+		const phone: ToolPrincipal = { ...OWNER_ATTENDED, via: 'device', deviceId: 'dev_1' };
+		const lane = { credentialLane: 'commission' as const };
+		expect((await run(PROBES.commission, ctx(phone, { ...lane, presenceVerified: true }))).ran).toBe(true);
+		// A claim is not a check: carrying a signature opens nothing by itself.
+		const claimed = { ...phone, presence: { card: 'c1', at: 1_766_440_000_000, sig: 'A'.repeat(86) } };
+		expect((await run(PROBES.commission, ctx(claimed, lane))).ran).toBe(false);
+		// Nor does the check open the lane without its credential, or for anyone else.
+		expect((await run(PROBES.commission, ctx(phone, { presenceVerified: true }))).ran).toBe(false);
+		for (const [label, p] of [
+			['siri', { ...phone, surface: 'siri' }],
+			['watch', { ...phone, surface: 'watch' }],
+			['a member', { ...phone, principalId: 'u_kid', allowedTools: [PROBES.commission] }],
+			['no job', { ...phone, jobId: undefined }],
+			['heartbeat', unattendedPrincipal('heartbeat', [PROBES.commission], 'heartbeat')],
+		] as Array<[string, ToolPrincipal]>) {
+			expect((await run(PROBES.commission, ctx(p, { ...lane, presenceVerified: true }))).ran, label).toBe(false);
+		}
+	});
+
 	it('opens the commission lane for the credential plus an attended owner browser session only', async () => {
 		const c = { credentialLane: 'commission' as const };
 		expect((await run(PROBES.commission, ctx(OWNER_ATTENDED, c))).ran).toBe(true);

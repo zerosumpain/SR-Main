@@ -128,7 +128,7 @@ export const PAIRING_COPY = {
   scan: {
     label: 'The phone reads it',
     plain: 'The phone scans the code with its camera and sends it back. That proves the phone was in front of a screen I was signed in to.',
-    eng: 'The app redeems the code over the native API. Possession of a live code is the proof of presence; nothing else about the phone is trusted yet.',
+    eng: 'The app redeems the code over the native API. Possession of a live code is what connects it; nothing else about the phone is trusted yet.',
   },
   key: {
     label: 'A key of its own',

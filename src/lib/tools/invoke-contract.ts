@@ -159,8 +159,8 @@ export function coerceInvokeRequest(body: unknown): InvokeRequest {
  * - `confirm`: 'never', 'light' (a one-tap card, owner attended only), or
  *   'always' (the destructive card).
  * - `lane`: 'standard', 'destructive' (needs the destructive invoke token), or
- *   'commission' (needs the commission token AND an attended owner session in
- *   a browser; see `principalRefusal`).
+ *   'commission' (needs the commission token AND the owner himself: in a
+ *   browser, or on his phone with Face ID; see `principalRefusal`).
  */
 export const TOOL_EFFECTS = ['read', 'mutate', 'destructive'] as const;
 export type ToolEffect = (typeof TOOL_EFFECTS)[number];
@@ -255,6 +255,24 @@ const PRINCIPAL_ID_PATTERN = /^(owner|u_[A-Za-z0-9_-]{1,64})$/;
 const TOOL_NAME_PATTERN = /^[A-Za-z0-9_.:-]{1,128}$/;
 const NONCE_PATTERN = /^[A-Za-z0-9_-]{16,64}$/;
 const PURPOSE_PATTERN = /^[a-z][a-z0-9-]{0,39}$/;
+/** 64 raw signature bytes, base64url: `PresenceProof.sig` in `./presence-proof`. */
+const PRESENCE_SIG_PATTERN = /^[A-Za-z0-9_-]{86}$/;
+
+/**
+ * The yes a paired iPhone signed behind Face ID, for the card this call was
+ * asked with (`./presence-proof`). Carried inside the seal so a receiver can
+ * check it against the key that phone registered, rather than take the
+ * sender's word that somebody was there. A CLAIM until then: it opens nothing
+ * by being present (see `principalRefusal`, `presenceVerified`).
+ */
+export interface PresenceClaim {
+	/** The confirmation card's id; the job is the principal's own `jobId`. */
+	card: string;
+	/** "Always" was ticked on the card, so the signature covers that too. */
+	always?: boolean;
+	at: number;
+	sig: string;
+}
 
 /**
  * Who a tool call is for — what the issuer decided and the receiver enforces.
@@ -275,6 +293,8 @@ export interface ToolPrincipal {
 	allowedTools?: string[];
 	/** A short label for logs, e.g. 'heartbeat', 'daydream-think'. */
 	purpose?: string;
+	/** Set when the card was approved on a paired iPhone with Face ID. */
+	presence?: PresenceClaim;
 }
 
 /** A principal as sealed for one call to one receiver. */
@@ -346,7 +366,22 @@ export function coercePrincipalClaims(raw: unknown): PrincipalClaims | null {
 		if (typeof raw.purpose !== 'string' || !PURPOSE_PATTERN.test(raw.purpose)) return null;
 		claims.purpose = raw.purpose;
 	}
+	if (raw.presence !== undefined) {
+		const presence = coercePresenceClaim(raw.presence);
+		if (!presence) return null;
+		claims.presence = presence;
+	}
 	return claims;
+}
+
+function coercePresenceClaim(raw: unknown): PresenceClaim | null {
+	if (!isPlainObject(raw)) return null;
+	const { card, always, at, sig } = raw;
+	if (typeof card !== 'string' || !ID_PATTERN.test(card)) return null;
+	if (always !== undefined && typeof always !== 'boolean') return null;
+	if (typeof at !== 'number' || !Number.isSafeInteger(at) || at <= 0) return null;
+	if (typeof sig !== 'string' || !PRESENCE_SIG_PATTERN.test(sig)) return null;
+	return { card, ...(always ? { always } : {}), at, sig };
 }
 
 /**
@@ -357,10 +392,11 @@ export function coercePrincipalClaims(raw: unknown): PrincipalClaims | null {
  * 1. The commission lane opens only for a call that arrived on the commission
  *    credential (`opts.commissionCredential`, which only the receiver that saw
  *    `JKAI_INVOKE_COMMISSION_TOKEN` may set) AND whose principal is the owner,
- *    attended, in a browser session ('session'). A paired phone has no proof
- *    of presence yet, and the bridge, heartbeat, WhatsApp, the service turn,
- *    Siri and Watch never can. Nothing else opens it, the destructive token
- *    included.
+ *    attended, either in a browser session ('session') or on a paired phone
+ *    whose Face ID signature the receiver has checked ITSELF
+ *    (`opts.presenceVerified`, never the claim alone). The bridge, heartbeat,
+ *    WhatsApp, the service turn, Siri and Watch never can. Nothing else opens
+ *    it, the destructive token included.
  * 2. A list, when there is one, is a hard limit.
  * 3. A member reaches only flagged read tools on the closed member list, and
  *    only with a list.
@@ -376,7 +412,7 @@ export function coercePrincipalClaims(raw: unknown): PrincipalClaims | null {
 export function principalRefusal(
 	principal: ToolPrincipal,
 	tool: { name: string; tier: ToolTier },
-	opts: { commissionCredential?: boolean } = {},
+	opts: { commissionCredential?: boolean; presenceVerified?: boolean } = {},
 ): string | null {
 	const p = normalisePrincipal(principal);
 	const { name, tier } = tool;
@@ -384,10 +420,11 @@ export function principalRefusal(
 		if (opts.commissionCredential !== true) {
 			return `${name} commissions work on the commission lane, which this caller does not hold.`;
 		}
-		if (p.principalId !== 'owner' || p.via !== 'session' || !p.attended) {
+		const present = p.via === 'session' || (p.via === 'device' && opts.presenceVerified === true);
+		if (p.principalId !== 'owner' || !present || !p.attended) {
 			return (
-				`${name} commissions a build, which is only open to John in /jkai in a browser — ` +
-				`not from ${p.via === 'device' ? 'the phone yet' : `a ${p.via} call`}.`
+				`${name} commissions a build, which only John can approve: in /jkai in a browser, or on his iPhone with Face ID — ` +
+				`not from ${p.via === 'device' ? 'the phone without it' : `a ${p.via} call`}.`
 			);
 		}
 		if (p.allowedTools && !p.allowedTools.includes(name)) {

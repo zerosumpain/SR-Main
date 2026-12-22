@@ -62,6 +62,7 @@ export function sealPrincipal(
 		...(p.deviceId ? { deviceId: p.deviceId } : {}),
 		...(p.allowedTools ? { allowedTools: [...p.allowedTools] } : {}),
 		...(p.purpose ? { purpose: p.purpose } : {}),
+		...(p.presence ? { presence: { ...p.presence } } : {}),
 		iat: now,
 		exp: now + Math.min(opts.ttlMs ?? PRINCIPAL_TTL_MS, PRINCIPAL_MAX_TTL_MS),
 		nonce: randomBytes(18).toString('base64url'),

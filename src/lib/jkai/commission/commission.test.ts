@@ -45,8 +45,19 @@ describe('commissionRefusal', () => {
     expect(commissionRefusal({ source: 'chat', principal: undefined, releasePolicy: 'preview_only', target: 'sr-main' })).toMatch(/Not from/);
   });
 
-  it('refuses a paired phone from chat, even attended', () => {
-    expect(commissionRefusal({ source: 'chat', principal: { ...OWNER, via: 'device' }, releasePolicy: 'preview_only', target: 'sr-main' })).toMatch(/phone/);
+  it('refuses a paired phone from chat, even attended, until its Face ID has been checked', () => {
+    const phone = { source: 'chat', principal: { ...OWNER, via: 'device' }, releasePolicy: 'preview_only', target: 'sr-main' } as const;
+    expect(commissionRefusal(phone)).toMatch(/without Face ID/);
+    expect(commissionRefusal({ ...phone, present: false })).toMatch(/without Face ID/);
+    expect(commissionRefusal({ ...phone, present: true })).toBeNull();
+  });
+
+  it('lets presence open nothing for anybody else', () => {
+    for (const via of ['whatsapp', 'heartbeat', 'service', 'bridge'] as const) {
+      expect(commissionRefusal({ source: 'chat', present: true, principal: { ...OWNER, via }, releasePolicy: 'preview_only', target: 'sr-main' }), via).not.toBeNull();
+    }
+    expect(commissionRefusal({ source: 'chat', present: true, principal: { ...OWNER, via: 'device', principalId: 'u_kid' }, releasePolicy: 'preview_only', target: 'sr-main' })).not.toBeNull();
+    expect(commissionRefusal({ source: 'chat', present: true, principal: { ...OWNER, via: 'device' }, releasePolicy: 'production', target: 'sr-main' })).toMatch(/production/);
   });
 
   it('refuses a member', () => {

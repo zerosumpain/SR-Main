@@ -156,6 +156,7 @@
 /api/native/notifications
 /api/native/notifications/routes
 /api/native/pair
+/api/native/presence
 /api/native/push
 /api/native/register
 /api/native/register/apple

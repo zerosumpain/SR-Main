@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeAll, afterAll, beforeEach } from 'vitest';
+import { generateKeyPairSync, sign } from 'node:crypto';
 import http from 'node:http';
 import { Readable } from 'node:stream';
 import type { AddressInfo } from 'node:net';
@@ -68,9 +69,18 @@ vi.mock('$lib/jkai/principal/record.server', () => ({
   recordInvocationPrincipal: (rec: Record<string, unknown>) => principals.recorded.push(rec),
 }));
 
+/** The approval keys phones have registered, by device: the row this route reads. */
+const phones = vi.hoisted(() => new Map<string, string>());
+vi.mock('$lib/db', () => ({
+  db: {
+    select: () => ({ from: () => ({ where: () => ({ limit: async () => [...phones.values()].map((key) => ({ key })) }) }) }),
+  },
+}));
+
 const { POST } = await import('./+server');
 const { invokeRemoteTool, RemoteInvokeError } = await import('$lib/tools/remote');
 const { sealPrincipal } = await import('$lib/tools/principal-seal');
+const { CONFIRM_ACTION, confirmSubject, presenceStatement } = await import('$lib/tools/presence-proof');
 
 const STANDARD = 's'.repeat(48);
 const KEY = 'k'.repeat(40);
@@ -390,6 +400,77 @@ describe('POST /api/platform/tools/invoke', () => {
     it('stamps the other lanes as what they are', async () => {
       await invokeRemoteTool('site_blog_list', {}, session, target());
       expect(calls[0].ctx?.credentialLane).toBe('standard');
+    });
+  });
+
+  describe('a build approved on the phone', () => {
+    const DEVICE = '11111111-2222-4333-8444-555555555555';
+    const makePhone = () => {
+      const { publicKey, privateKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' });
+      const jwk = publicKey.export({ format: 'jwk' });
+      return { privateKey, key: Buffer.concat([Buffer.from([4]), Buffer.from(jwk.x!, 'base64url'), Buffer.from(jwk.y!, 'base64url')]).toString('base64url') };
+    };
+    const mine = makePhone();
+    /** What the phone signs for a card, and what Core then carries in the seal. */
+    const yes = (card: string, by = mine, over: { job?: string; at?: number; always?: boolean } = {}) => {
+      const at = over.at ?? Date.now();
+      const statement = presenceStatement(CONFIRM_ACTION, confirmSubject(over.job ?? 'job-1', card, over.always), at)!;
+      return { card, at, sig: sign('sha256', Buffer.from(statement), { key: by.privateKey, dsaEncoding: 'ieee-p1363' }).toString('base64url') };
+    };
+    const commission = (presence?: ReturnType<typeof yes>, principal: Record<string, unknown> = {}) =>
+      invokeRemoteTool(
+        'develop_commission',
+        { outcome: 'x' },
+        { principal: { principalId: 'owner', via: 'device', attended: true, jobId: 'job-1', deviceId: DEVICE, ...(presence ? { presence } : {}), ...principal } } as never,
+        { url: base, token: COMMISSION, audience: 'sr-main' },
+      );
+    const verified = () => calls.map((c) => c.ctx?.presenceVerified === true);
+
+    beforeEach(() => {
+      mutableEnv.JKAI_INVOKE_COMMISSION_TOKEN = COMMISSION;
+      phones.clear();
+      phones.set(DEVICE, mine.key);
+    });
+
+    it('is marked present when the signature is the phone’s own, for this card on this job', async () => {
+      await commission(yes('card-1'));
+      expect(verified()).toEqual([true]);
+      // The signature stops at the route: a tool is told it was checked, never handed it.
+      expect(calls[0].ctx?.principal?.presence).toBeUndefined();
+    });
+
+    it('is not when there is no signature, another key’s, another card’s, another job’s, or an old one', async () => {
+      await commission();
+      await commission(yes('card-2', makePhone()));
+      await commission({ ...yes('card-3'), card: 'card-4' });
+      await commission(yes('card-5', mine, { job: 'job-2' }));
+      await commission(yes('card-6', mine, { at: Date.now() - 6 * 60_000 }));
+      // "Always" is part of what was signed: it cannot be added afterwards.
+      await commission({ ...yes('card-7'), always: true } as never);
+      expect(verified()).toEqual([false, false, false, false, false, false]);
+    });
+
+    it('is not when the phone has no key, or was removed', async () => {
+      phones.clear();
+      await commission(yes('card-8'));
+      expect(verified()).toEqual([false]);
+    });
+
+    it('starts one build, not two, on one yes', async () => {
+      const once = yes('card-9');
+      await commission(once);
+      await commission(once);
+      expect(verified()).toEqual([true, false]);
+    });
+
+    it('is not asked of a browser session, and never marks one', async () => {
+      await commission(yes('card-10'), { via: 'session' });
+      expect(verified()).toEqual([false]);
+    });
+
+    it('refuses a seal whose signature is malformed, rather than ignoring it', async () => {
+      await expect(commission({ card: 'card-11', at: Date.now(), sig: 'nope' })).rejects.toThrow(/401/);
+      expect(calls).toHaveLength(0);
     });
   });
 
