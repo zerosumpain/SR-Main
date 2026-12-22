@@ -17,7 +17,6 @@ const card = (key: string, kind: string, extra: Partial<ProjectCard> = {}): Proj
 });
 
 const controls = createRawSnippet((e: () => ProjectEntry) => ({ render: () => `<span class="ctl-test">${e().key}</span>` }));
-const switcher = createRawSnippet(() => ({ render: () => '<div class="switch-test"></div>' }));
 
 function page(opts: { hand?: ProjectCard[]; agent?: ProjectCard[]; owner?: boolean; showAgent?: boolean; hidden?: string[] }) {
   const hand = opts.hand ?? [card('hex', 'Game'), card('scs', 'Field Study №6', { product: true }), card('keystone', 'Tool')];
@@ -31,16 +30,14 @@ function page(opts: { hand?: ProjectCard[]; agent?: ProjectCard[]; owner?: boole
       owner: opts.owner ?? false,
       dateline: 'Sun 11 Oct',
       controls,
-      switcher,
     },
   }).body;
 }
 
 describe('NotesProjects', () => {
-  it('draws one h1, the switch once, and a card link with its accessible name per project', () => {
+  it('draws one h1, and a card link with its accessible name per project', () => {
     const html = page({});
     expect(html.match(/<h1/g)?.length).toBe(1);
-    expect(html.match(/switch-test/g)?.length).toBe(1);
     expect(html).toContain('aria-label="Open hex"');
     expect(html.match(/class="ctl-test"/g)?.length).toBe(3);
     expect(html).toContain('Sun 11 Oct');

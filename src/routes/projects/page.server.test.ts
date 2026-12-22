@@ -27,17 +27,25 @@ vi.mock('$lib/db', () => {
     },
   };
 });
+let saved: unknown = null;
+vi.mock('$lib/server/models/settings', () => ({
+  getSetting: async (key: string) => {
+    if (saved instanceof Error) throw saved;
+    return key === 'projects.view' ? saved : null;
+  },
+}));
 vi.mock('$lib/server/access', () => ({ isOwnerEmail: (e?: string | null) => e === 'owner@example.com' }));
 
 const { load } = await import('./+page.server');
 const { PROJECT_CARDS } = await import('$lib/projects/cards');
 
 let headers: Record<string, string> = {};
+let dropped: string[] = [];
 const run = (opts: { query?: string; cookie?: string } = {}) => {
   const url = new URL(`https://strangeramblings.com/projects${opts.query ? `?view=${opts.query}` : ''}`);
   return (load as any)({
     url,
-    cookies: { get: (name: string) => (name === 'sr_projects_view' ? opts.cookie : undefined) },
+    cookies: { get: (name: string) => (name === 'sr_projects_view' ? opts.cookie : undefined), delete: (name: string) => dropped.push(name) },
     setHeaders: (h: Record<string, string>) => Object.assign(headers, h),
     locals: { auth: async () => (email ? { user: { email } } : null) },
   });
@@ -48,6 +56,8 @@ describe('/projects index load', () => {
     email = null;
     visRows = [];
     headers = {};
+    saved = null;
+    dropped = [];
   });
 
   // A private card goes to the public LOCKED: the card shows, opening it does not.
@@ -80,14 +90,31 @@ describe('/projects index load', () => {
     expect(data.cards).toHaveLength(PROJECT_CARDS.length);
   });
 
-  it("reads the visitor's view choice: a ?view= link, then the cookie, then the posters", async () => {
-    expect((await run()).view).toMatchObject({ view: 'posters', source: 'auto' });
-    expect((await run({ cookie: 'place' })).view).toMatchObject({ view: 'place', source: 'cookie' });
-    expect((await run({ cookie: 'place', query: 'sentence' })).view).toMatchObject({ view: 'sentence', source: 'query' });
-    expect((await run({ cookie: 'nonsense' })).view).toMatchObject({ view: 'posters', source: 'auto' });
+  it('draws the view the owner set, for everyone, and the posters until he sets one', async () => {
+    expect((await run()).view).toBe('posters');
+    saved = { view: 'place' };
+    expect((await run()).view).toBe('place');
+    saved = { view: 'nonsense' };
+    expect((await run()).view).toBe('posters');
+    saved = new Error('no database');
+    expect((await run()).view).toBe('posters');
   });
 
-  it('keeps the page out of shared caches, because it differs by cookie and viewer', async () => {
+  it('shows another view by link to the owner alone', async () => {
+    expect((await run({ query: 'notes' })).view).toBe('posters');
+    email = 'owner@example.com';
+    expect((await run({ query: 'notes' })).view).toBe('notes');
+  });
+
+  it("ignores the old switch's cookie, and deletes it", async () => {
+    expect((await run({ cookie: 'place' })).view).toBe('posters');
+    expect(dropped).toEqual(['sr_projects_view']);
+    dropped = [];
+    await run();
+    expect(dropped).toEqual([]);
+  });
+
+  it('keeps the page out of shared caches, because it differs by viewer', async () => {
     await run();
     expect(headers['cache-control']).toBe('private, no-cache');
   });

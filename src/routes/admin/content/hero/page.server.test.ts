@@ -21,11 +21,11 @@ vi.mock('$lib/server/models/settings', () => ({ getSetting, setSetting, deleteSe
 
 const { actions, load } = await import('./+page.server');
 
-function post(form: Record<string, string>) {
+function post(form: Record<string, string>, name: 'tagline' | 'projects' = 'tagline') {
   const body = new FormData();
   for (const [k, v] of Object.entries(form)) body.set(k, v);
-  const request = new Request('https://strangeramblings.com/admin/content/hero?/tagline', { method: 'POST', body });
-  return actions.tagline!({ request } as unknown as Parameters<NonNullable<typeof actions.tagline>>[0]);
+  const request = new Request('https://strangeramblings.com/admin/content/hero?/' + name, { method: 'POST', body });
+  return actions[name]!({ request } as unknown as Parameters<NonNullable<typeof actions.tagline>>[0]);
 }
 
 beforeEach(() => {
@@ -63,6 +63,27 @@ describe('hero admin: tagline action', () => {
     expect(result.data.taglineError).toMatch(/invisible characters/);
     expect(result.data.taglineValue).toBe('abc\u202Edef');
     expect(setSetting).not.toHaveBeenCalled();
+  });
+});
+
+describe('hero admin: how /projects is drawn', () => {
+  it('saves a view for everyone', async () => {
+    expect(await post({ view: 'place' }, 'projects')).toEqual({ projectsSaved: true });
+    expect(setSetting).toHaveBeenCalledWith('projects.view', { view: 'place' });
+  });
+
+  it('keeps no row for the posters, the default', async () => {
+    expect(await post({ view: 'posters' }, 'projects')).toEqual({ projectsSaved: true });
+    expect(deleteSetting).toHaveBeenCalledWith('projects.view');
+    expect(setSetting).not.toHaveBeenCalled();
+  });
+
+  it('refuses anything else', async () => {
+    for (const form of [{ view: 'nope' }, {}] as Record<string, string>[]) {
+      expect(await post(form, 'projects')).toMatchObject({ status: 400 });
+    }
+    expect(setSetting).not.toHaveBeenCalled();
+    expect(deleteSetting).not.toHaveBeenCalled();
   });
 });
 

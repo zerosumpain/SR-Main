@@ -48,10 +48,8 @@
       family's use apart from everyone else's. Your email address is never sent.
     </p>
     <p>
-      If you choose how the projects page reads (posters, sentence, place or notes), a one-word
-      <code>sr_projects_view</code> cookie remembers that choice for a year and holds nothing else. Choose
-      the posters, which is what everyone sees by default, and the cookie is deleted. If you turn on that
-      page's scroll effects, your browser keeps one word to remember it; that is never sent to me.
+      If you turn on the projects page's scroll effects, your browser keeps one word to remember it; that is
+      never sent to me.
     </p>
     <p>
       Pages reach you through Cloudflare, and the site runs on a server rented from Hetzner in the EU, so

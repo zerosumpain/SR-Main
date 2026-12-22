@@ -12,7 +12,7 @@
   import FamilyPoster from './FamilyPoster.svelte';
   import { FAMILIES } from './posters';
 
-  let { hand, agent, showAgent, owner, controls, switcher }: ProjectsViewProps = $props();
+  let { hand, agent, showAgent, owner, controls }: ProjectsViewProps = $props();
   const all = $derived([...hand, ...agent]);
   const hung = $derived(
     FAMILIES.map((family) => ({ family, entries: all.filter((e) => e.family === family.id) })).filter((h) => h.entries.length || (h.family.id === 'agent' && showAgent)),
@@ -20,7 +20,7 @@
 </script>
 
 <Posters cuts={WALL} plain>
-  <Cover entries={all} families={hung.filter((h) => h.entries.length).map((h) => ({ family: h.family, count: h.entries.length }))} {switcher} />
+  <Cover entries={all} families={hung.filter((h) => h.entries.length).map((h) => ({ family: h.family, count: h.entries.length }))} />
   {#each hung as h, i (h.family.id)}
     <FamilyPoster family={h.family} entries={h.entries} next={hung[i + 1]?.family ?? null} {owner} {controls} />
   {/each}

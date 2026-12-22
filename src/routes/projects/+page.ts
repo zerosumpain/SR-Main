@@ -1,9 +1,8 @@
-import { loadProjectsView } from '$lib/components/projects/projects-view.svelte';
+import { loadProjectsView } from '$lib/components/projects/load-view';
 import type { PageLoad } from './$types';
 
-// The chosen view arrives with the page, so the server renders it and the
-// client hydrates it with nothing to wait for; the others load only when
-// the visitor reaches for the switch (see projects-view.svelte.ts).
+// The view arrives with the page, so the server renders it and the client
+// hydrates it with nothing to wait for.
 export const load: PageLoad = async ({ data }) => {
-  return { ...data, viewComponent: await loadProjectsView(data.view.view) };
+  return { ...data, viewComponent: await loadProjectsView(data.view) };
 };

@@ -1,6 +1,6 @@
 <script lang="ts">
   // The projects people actually open, one press from the top of the page, in
-  // whichever of the four views is on. For the owner it is his own habit; for
+  // whichever of the four views is set. For the owner it is his own habit; for
   // anyone else it is what other readers opened this month.
   let { items, owner, edge = false }: { items: { label: string; href: string; external?: boolean }[]; owner: boolean; /** Lined up with the page's own edge, as the posters are. */ edge?: boolean } = $props();
 </script>

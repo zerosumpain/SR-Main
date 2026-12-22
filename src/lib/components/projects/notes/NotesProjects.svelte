@@ -28,13 +28,13 @@
   import PnContents from './PnContents.svelte';
   import PnCard from './PnCard.svelte';
 
-  let { hand, agent, showAgent, counts, owner, dateline, controls, switcher }: ProjectsViewProps = $props();
+  let { hand, agent, showAgent, counts, owner, dateline, controls }: ProjectsViewProps = $props();
 
   const END = inkRing(rng(71), 14, 14, 9, 8.5, 1.18, 0.06);
 </script>
 
 <div class="pn">
-  <PnCover {counts} handCount={hand.length} {showAgent} {owner} {dateline} {switcher} />
+  <PnCover {counts} handCount={hand.length} {showAgent} {owner} {dateline} />
 
   <div class="pn-desk">
     <span class="pn-tear" aria-hidden="true"></span>

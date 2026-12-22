@@ -2,14 +2,14 @@
   import { isProjectPublic } from '$lib/projects/visibility';
   // Projects — the index of everything built on this site.
   //
-  // Read four ways: as posters, as a sentence, as a place, or as
-  // notes ($lib/components/projects/<view>/), inside the design system's
+  // Drawn one of four ways: as posters, which is the site's look, or as a
+  // sentence, a place or notes ($lib/components/projects/<view>/). The owner
+  // sets which at /admin/content/hero. It sits inside the design system's
   // PageFrame (the bar, the theme, the scope). The views are the page's
   // illustration dialect (docs/design/design-system.md D8): they draw their
   // own paper and sky, so the opener is the view's, not a CoverBand. This file keeps everything the
   // views share and none of the drawing: which cards this viewer may see (the
-  // server decided), the owner's visibility toggles, Share and Remove, and the
-  // "read it as" switch. Every view takes the same props
+  // server decided), the owner's visibility toggles, Share and Remove. Every view takes the same props
   // ($lib/projects/views) and renders the owner's controls through ONE
   // snippet, so the controls cannot drift apart between views.
   //
@@ -23,10 +23,8 @@
   import type { ProjectCard } from '$lib/projects/cards';
   import type { SharePack } from '$lib/projects/share-pack';
   import { resolveProjectCard } from '$lib/jkai/project-card';
-  import ViewSwitch from '$lib/components/projects/ViewSwitch.svelte';
   import MostOpened from '$lib/components/projects/MostOpened.svelte';
   import ProjectsFoot from '$lib/components/projects/ProjectsFoot.svelte';
-  import { ProjectsView } from '$lib/components/projects/projects-view.svelte';
   import { countEntries, toEntries, type ProjectEntry } from '$lib/projects/views';
 
   let { data }: { data: PageData } = $props();
@@ -57,9 +55,7 @@
   const entries = $derived(toEntries(shownCards, projects.map(agentCard), data.authenticated ? isPub : () => true));
   const counts = $derived(countEntries(entries.hand, entries.agent));
 
-  // The view on screen. Follows the route's data until the visitor picks.
-  const view = new ProjectsView(() => ({ choice: data.view, component: data.viewComponent }));
-  const View = $derived(view.component);
+  const View = $derived(data.viewComponent);
 
   // The public sees private cards LOCKED: every view draws them as ordinary
   // links, so one click listener here, ahead of the link, stops the visit and
@@ -208,15 +204,11 @@
   {/if}
 {/snippet}
 
-{#snippet switcher()}
-  <ViewSwitch page={view} />
-{/snippet}
-
 <!-- No footer strip from the frame: the page closes with a footer of
      its own, in the view on screen (ProjectsFoot). No `head`: each view draws
-     its own opener, with the "read it as" switch in it. -->
+     its own opener. -->
 <PageFrame type="report" path="/projects">
-  <MostOpened items={data.most} owner={data.authenticated} edge={view.view === 'posters'} />
+  <MostOpened items={data.most} owner={data.authenticated} edge={data.view === 'posters'} />
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions
        (the click is the link's own; Enter on a link fires it too) -->
   <div class="pv" style:--bar={data.most.length ? '58px' : '0px'} onclickcapture={stopLocked}>
@@ -228,10 +220,9 @@
       owner={data.authenticated}
       dateline={data.dateline}
       {controls}
-      {switcher}
     />
   </div>
-  <ProjectsFoot view={view.view} owner={data.authenticated} />
+  <ProjectsFoot view={data.view} owner={data.authenticated} />
 </PageFrame>
 
 {#key teaser}
@@ -305,21 +296,5 @@
   .ctl-chip.private {
     color: var(--error);
     background: var(--error-bg);
-  }
-
-  /* Named only while a swap runs, so the views crossfade and the nav and
-     footer stay still. */
-  :global(html.projects-swapping) .pv {
-    view-transition-name: projects-view;
-  }
-  :global(html.projects-swapping::view-transition-old(root)),
-  :global(html.projects-swapping::view-transition-new(root)) {
-    animation: none;
-  }
-  :global(html.projects-swapping::view-transition-group(projects-view)),
-  :global(html.projects-swapping::view-transition-old(projects-view)),
-  :global(html.projects-swapping::view-transition-new(projects-view)) {
-    animation-duration: 180ms;
-    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
   }
 </style>
