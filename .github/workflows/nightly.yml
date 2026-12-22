@@ -90,6 +90,37 @@ jobs:
           fi
           echo "The production runner refused the job."
 
+  # local-plan-navigator is the other public repository with runners of its own,
+  # and tests their locks itself (its runner-lock.yml). It has no way to reach the
+  # owner, so its result is read here, where a red run already does. An old result
+  # is as bad as a red one: GitHub turns schedules off in a public repository after
+  # 60 days without activity.
+  runner-lock-elsewhere:
+    name: Runner locks held (local-plan-navigator)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Read the latest result
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUNS_URL: repos/zerosumpain/local-plan-navigator/actions/workflows/runner-lock.yml/runs?branch=master&status=completed&per_page=20
+        run: |
+          RUN="$(gh api "$RUNS_URL" --jq '[.workflow_runs[] | select(.conclusion != "cancelled")][0] // empty')"
+          if [ -z "$RUN" ]; then
+            echo "::error::local-plan-navigator has no finished runner lock test."
+            exit 1
+          fi
+          jq '{conclusion, updated_at, html_url}' <<< "$RUN"
+          if [ "$(jq -r '.conclusion' <<< "$RUN")" != "success" ]; then
+            echo "::error::A local-plan-navigator runner did not refuse its test job: $(jq -r '.html_url' <<< "$RUN")"
+            exit 1
+          fi
+          if ! jq -e '(now - (.updated_at | fromdate)) < 172800' <<< "$RUN" > /dev/null; then
+            echo "::error::local-plan-navigator last tested its runner locks more than two days ago. Its schedule may be off: gh workflow enable runner-lock.yml -R zerosumpain/local-plan-navigator"
+            exit 1
+          fi
+          echo "Both local-plan-navigator runners refused their test jobs."
+
   full:
     name: Full suite (everything the gate skips)
     runs-on: ubuntu-latest
