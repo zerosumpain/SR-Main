@@ -64,6 +64,9 @@ export const PATCH: RequestHandler = async ({ request }) => {
     if (patch.status === 'active') {
       // Re-anchor next_run_at so a paused-then-resumed action runs soon.
       allowed.nextRunAt = new Date(Date.now() + 1000);
+      // A fresh failure budget: with the old count kept, one more failure
+      // paused it again.
+      allowed.consecutiveFailures = 0;
     }
   }
   if (typeof patch.cadenceSeconds === 'number') {

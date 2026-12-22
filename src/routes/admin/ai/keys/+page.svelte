@@ -31,17 +31,21 @@
 
       const fileBody: Record<string, string> = { embeddingModel };
       if (tavilyApiKey) fileBody.tavilyApiKey = tavilyApiKey;
-      if (elevenlabsApiKey) fileBody.elevenlabsApiKey = elevenlabsApiKey;
-      pending.push(fetch(`/api/admin/deepdive/keys`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(fileBody),
-      }));
+      // Only when something here changed: production cannot write keys.json, and
+      // an unchanged save must not report the database keys as failed.
+      if (tavilyApiKey || embeddingModel !== data.keys.embeddingModel) {
+        pending.push(fetch(`/api/admin/deepdive/keys`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(fileBody),
+        }));
+      }
 
-      // Both of these live in the database (app_settings), not keys.json.
+      // These live in the database (app_settings), not keys.json.
       const settingsBody: Record<string, string> = {};
       if (openrouterApiKey) settingsBody.openrouterApiKey = openrouterApiKey;
       if (braveApiKey) settingsBody.braveApiKey = braveApiKey;
+      if (elevenlabsApiKey) settingsBody.elevenlabsApiKey = elevenlabsApiKey;
       if (Object.keys(settingsBody).length) {
         pending.push(fetch(`/api/admin/models/settings`, {
           method: 'POST',

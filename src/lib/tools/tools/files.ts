@@ -1,7 +1,8 @@
 import { register } from '../registry-internal';
 import { db } from '$lib/db';
 import { workflowFiles } from '$lib/db/schema';
-import { and, eq, like, desc } from 'drizzle-orm';
+import { and, eq, ilike, like, or, desc, sql } from 'drizzle-orm';
+import { FILE_TYPES, typePatterns } from './files-filter';
 import { readBuffer } from '$lib/file-store/storage';
 import { extractText, ExtractError, kindFromMime } from '$lib/jkai/extract';
 import { searchFiles } from '$lib/file-index/search';
@@ -17,6 +18,8 @@ register({
     type: 'object',
     properties: {
       prefix: { type: 'string', description: 'Optional name prefix filter, e.g. "reports/"' },
+      type: { type: 'string', enum: [...FILE_TYPES], description: 'Only this kind of file; "document" is PDF, Word and the like. Most files are photos and videos, so set it when asked for anything else. Default "any".' },
+      offset: { type: 'number', description: 'Skip this many rows, to page past the limit. Default 0.' },
       limit: { type: 'number', description: 'Max rows to return (default 50, max 200)' },
     },
   },
@@ -36,10 +39,24 @@ register({
     // The owner's files only: a member's live under members/<id>/ with their
     // own principal_id, and the agent is John's (see $lib/drive/namespace).
     const owner = eq(workflowFiles.principalId, 'owner');
-    const rows = prefix
-      ? await base.where(and(owner, like(workflowFiles.name, `${prefix}%`))).orderBy(desc(workflowFiles.updatedAt)).limit(limit)
-      : await base.where(owner).orderBy(desc(workflowFiles.updatedAt)).limit(limit);
-    return { success: true, data: { files: rows, count: rows.length } };
+    const patterns = typePatterns(args.type);
+    const where = and(
+      owner,
+      prefix ? like(workflowFiles.name, `${prefix}%`) : undefined,
+      patterns
+        ? or(
+            ...patterns.mime.map((p) => ilike(workflowFiles.mimeType, p)),
+            ...patterns.name.map((p) => ilike(workflowFiles.name, p)),
+          )
+        : undefined,
+    );
+    const offset = Math.max(Math.trunc(Number(args.offset) || 0), 0);
+    const [rows, [{ total }]] = await Promise.all([
+      base.where(where).orderBy(desc(workflowFiles.updatedAt)).limit(limit).offset(offset),
+      db.select({ total: sql<number>`count(*)::int` }).from(workflowFiles).where(where),
+    ]);
+    // `total` is what matched; without it a full page read as "that is all".
+    return { success: true, data: { files: rows, count: rows.length, total, offset } };
   },
 });
 

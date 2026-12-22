@@ -8,8 +8,8 @@
 // (`./chat-tools`) — overhaul plan 2026-10-28, P2-2.
 
 import { localDay } from './day';
-import { formatLedger, sameMerchant } from './ledger';
-import { loadLedger } from './ledger.server';
+import { formatLedger, sameMerchant, staleFeedNote } from './ledger';
+import { latestLedgerDays, loadLedger } from './ledger.server';
 
 function clampInt(raw: unknown, lo: number, hi: number, dflt: number): number {
   const n = Number(raw);
@@ -22,12 +22,14 @@ export async function spendTool(args: Record<string, unknown>, now = new Date())
   const floor = localDay(new Date(now.getTime() - days * 86_400_000));
   // Reconciled BEFORE the merchant filter: a receipt for "Apple" must still
   // find the bank line, and a top-up its PayPal payments (`ledger.ts`).
-  const lines = await loadLedger(floor);
+  const [lines, latest] = await Promise.all([loadLedger(floor), latestLedgerDays()]);
+  const stale = staleFeedNote(latest, localDay(now));
   const needle = q.toLowerCase();
   const text = formatLedger(lines, {
     days,
     since: floor,
     filter: q ? (l) => l.merchant.toLowerCase().includes(needle) || sameMerchant(l.merchant, q) : undefined,
   });
-  return text || `No verified spend in the last ${days} days${q ? ` matching "${q}"` : ''}. Absence of evidence, not of spending.`;
+  const answer = text || `No verified spend in the last ${days} days${q ? ` matching "${q}"` : ''}. Absence of evidence, not of spending.`;
+  return stale ? `${stale}\n\n${answer}` : answer;
 }

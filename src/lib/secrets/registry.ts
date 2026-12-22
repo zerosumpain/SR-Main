@@ -140,10 +140,10 @@ const REF_SOURCES: Record<string, { label: string; resolve: () => Promise<string
     },
   },
   elevenlabs: {
-    label: 'ElevenLabs API key (keys.json / env ELEVENLABS_API_KEY)',
+    label: 'ElevenLabs API key (app_settings elevenlabs.api_key → keys.json / env ELEVENLABS_API_KEY)',
     resolve: async () => {
-      const { loadKeys } = await import('$lib/llm/keys');
-      return loadKeys().elevenlabsApiKey;
+      const { getElevenLabsKey } = await import('$lib/llm/keys');
+      return getElevenLabsKey();
     },
   },
   companies_house: {
