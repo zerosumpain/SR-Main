@@ -5,10 +5,12 @@
   // layout the cuts run on ($lib/now/stack; the cuts are in $lib/now/cuts).
   // See Track, Poster, Figure and Drawing for the parts.
   import { onMount, type Snippet } from 'svelte';
+  import type { Cuts } from '$lib/now/cuts/choose';
   import { provideStage } from '$lib/now/stage.svelte';
   import { useSiteTheme } from '$lib/theme/site-theme.svelte';
 
-  let { children }: { children: Snippet } = $props();
+  /** The page's own cuts, by the id of the poster being left. Without any it gets the plain ones. */
+  let { cuts, children }: { cuts?: Cuts; children: Snippet } = $props();
 
   const stage = provideStage();
   const theme = useSiteTheme();
@@ -16,7 +18,7 @@
   let sheet = $state<HTMLCanvasElement>();
 
   onMount(() => {
-    const stop = stage.start(root!, sheet!);
+    const stop = stage.start(root!, sheet!, cuts);
     // Loops drawn in CSS rest while their poster is off screen.
     const off = new IntersectionObserver((es) => es.forEach((e) => e.target.toggleAttribute('data-off', !e.isIntersecting)), { rootMargin: '60px' });
     for (const p of root!.querySelectorAll('.poster')) off.observe(p);
