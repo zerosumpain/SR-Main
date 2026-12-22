@@ -39,6 +39,10 @@ export type LedgerRole =
   | 'charge'
   /** A bank line moving money to PayPal, covering PayPal payments. */
   | 'paypal_topup'
+  /** A bank line paying off his own credit card, or moving money to his own
+   *  savings. Shown apart and never in a total: a repayment covers things
+   *  already bought, and a transfer has bought nothing. */
+  | 'own_account'
   /** An email matched to a ledger line — the same payment, seen again. */
   | 'receipt_confirms'
   /** An email with no ledger line: a heads-up, a card that is not connected,
@@ -59,7 +63,8 @@ export interface LedgerLine extends SpendRow {
   role: LedgerRole;
   /** In the spend total for its day. True for charges and for unmatched
    *  emails (the only record of that spend); false for paperwork about a
-   *  ledger line and for top-ups that fund PayPal payments. */
+   *  ledger line, for top-ups that fund PayPal payments, and for money moved
+   *  to his own cards or savings. */
   counts: boolean;
   /** Backed by a bank or PayPal line. An unmatched email never is. */
   confirmed: boolean;
@@ -89,6 +94,27 @@ export function spendSource(sourceNoteId: string): SpendSource {
 export function isPayPalBankLine(row: Pick<SpendRow, 'sourceNoteId' | 'merchant'>): boolean {
   if (spendSource(row.sourceNoteId) !== 'bank') return false;
   return /pay\s*pal|^pp\s*\*/i.test(row.merchant);
+}
+
+/** Lenders whose name on a UK bank statement means a credit card being paid. */
+const CARD_ISSUER = /^(mbna|newday|american express|amex\b|barclaycard|capital one|vanquis|aqua\b|marbles\b|fluid\b|jaja|zable)/i;
+/** The same for names that are also a bank or a town: the whole payee, or it proves nothing. */
+const CARD_ISSUER_WHOLE = /^(virgin money|halifax|tesco bank|sainsbury'?s bank|john lewis money|post office money)( (plc|ltd|limited))?$/i;
+/** "ACC-NWESTMSTR 5468…", "NW WORLD MASTERCAR", "M&S CREDIT CARD": statements cut names short. */
+const CARD_WORDS = /\bcredit card\b|\bmastercard?\b|\bacc-\w*(mstr|visa)\b/i;
+const OWN_SAVINGS = /^to a\/c \d+ .*\bsavings?\b.*\bxfer\b/i;
+
+/** A bank line that pays off a credit card. Only the bank's own lines: a shop
+ *  called "Halifax Bakery", or an email from a lender, is not one. */
+export function isCardRepayment(row: Pick<SpendRow, 'sourceNoteId' | 'merchant'>): boolean {
+  if (spendSource(row.sourceNoteId) !== 'bank') return false;
+  const m = row.merchant.trim();
+  return CARD_ISSUER.test(m) || CARD_ISSUER_WHOLE.test(m) || CARD_WORDS.test(m);
+}
+
+/** A bank line that only moves money to his own card or savings. */
+export function isOwnAccountLine(row: Pick<SpendRow, 'sourceNoteId' | 'merchant'>): boolean {
+  return isCardRepayment(row) || (spendSource(row.sourceNoteId) === 'bank' && OWN_SAVINGS.test(row.merchant.trim()));
 }
 
 const MERCHANT_NOISE = new Set([
@@ -156,8 +182,8 @@ export function reconcileSpend(rows: SpendRow[], opts: { paypalConnected: boolea
     .map((r) => {
       const source = spendSource(r.sourceNoteId);
       const topup = opts.paypalConnected && isPayPalBankLine(r);
-      const role: LedgerRole = source === 'receipt' ? 'receipt_unmatched' : topup ? 'paypal_topup' : 'charge';
-      return { ...r, source, role, counts: role !== 'paypal_topup', confirmed: source !== 'receipt', pairedWith: [] };
+      const role: LedgerRole = source === 'receipt' ? 'receipt_unmatched' : topup ? 'paypal_topup' : isOwnAccountLine(r) ? 'own_account' : 'charge';
+      return { ...r, source, role, counts: role !== 'paypal_topup' && role !== 'own_account', confirmed: source !== 'receipt', pairedWith: [] };
     })
     .sort((a, b) => (a.day === b.day ? a.id.localeCompare(b.id) : a.day < b.day ? 1 : -1));
 
@@ -194,7 +220,7 @@ export function reconcileSpend(rows: SpendRow[], opts: { paypalConnected: boolea
   // charges with two receipts stay two charges; a second pass lets a leftover
   // email (an invoice AND a receipt for one payment) attach to a line that is
   // already confirmed — it is still paperwork, never a second payment.
-  const ledger = lines.filter((l) => l.role === 'charge' || l.role === 'paypal_topup');
+  const ledger = lines.filter((l) => l.role === 'charge' || l.role === 'paypal_topup' || l.role === 'own_account');
   const receipts = lines.filter((l) => l.source === 'receipt').reverse();
   const score = (r: LedgerLine, l: LedgerLine): number | null => {
     if (l.amountMinor !== r.amountMinor || l.currency !== r.currency) return null;
@@ -202,7 +228,7 @@ export function reconcileSpend(rows: SpendRow[], opts: { paypalConnected: boolea
     if (gap > RECEIPT_WINDOW_DAYS) return null;
     // A top-up is only a fall-back target: the receipt is for the merchant,
     // and PayPal's own line for that merchant is the better match.
-    return (sameMerchant(r.merchant, l.merchant) ? 0 : 100) + (l.role === 'paypal_topup' ? 50 : 0) + gap;
+    return (sameMerchant(r.merchant, l.merchant) ? 0 : 100) + (l.role === 'charge' ? 0 : 50) + gap;
   };
   const pair = (r: LedgerLine, allowTaken: boolean) => {
     let best: LedgerLine | null = null;
@@ -238,6 +264,7 @@ export const LEDGER_TAGS = {
   bank: '[bank]',
   paypal: '[PayPal]',
   topup: '[bank→PayPal top-up]',
+  own: '[own card or savings]',
   receipt: '[email]',
 } as const;
 
@@ -254,7 +281,7 @@ export function money(minor: number, currency: string): string {
 
 /** The rule as the model reads it, at the head of every spend result. */
 export const LEDGER_RULE =
-  'The bank is the ledger: only [bank] and [PayPal] lines are payments. An [email] is a heads-up or a receipt — it confirms a payment, it is never a second one. PayPal is topped up from the bank, so a [bank→PayPal top-up] funds PayPal payments and is not a purchase of its own. Two payments means two ledger lines.';
+  'The bank is the ledger: only [bank] and [PayPal] lines are payments. An [email] is a heads-up or a receipt — it confirms a payment, it is never a second one. PayPal is topped up from the bank, so a [bank→PayPal top-up] funds PayPal payments and is not a purchase of its own. An [own card or savings] line pays off his own credit card or moves money to his own savings: it is never spending, so give it separately and leave it out of every total. What was bought ON a credit card is not in this ledger unless an [email] shows it. Two payments means two ledger lines.';
 
 /**
  * The spend tool's text. `filter` narrows what is SHOWN, never what is
@@ -289,6 +316,7 @@ export function formatLedger(
   if (!shown.length) return '';
 
   const payments = shown.filter((l) => l.role === 'charge');
+  const own = shown.filter((l) => l.role === 'own_account');
   const unmatched = shown.filter((l) => l.role === 'receipt_unmatched');
   const ledgerAny = lines.some((l) => l.source !== 'receipt');
 
@@ -311,6 +339,15 @@ export function formatLedger(
     }
   }
 
+  if (own.length) {
+    const cur = own[0].currency;
+    const sum = (ls: LedgerLine[]) => money(ls.filter((l) => l.currency === cur).reduce((n, l) => n + l.amountMinor, 0), cur);
+    const cards = own.filter(isCardRepayment);
+    const saved = own.filter((l) => !isCardRepayment(l));
+    if (cards.length) out.push(`Paid off his own credit cards (NOT spending, not in the totals above): ${cards.length}× ${sum(cards)}`);
+    if (saved.length) out.push(`Moved to his own savings (NOT spending, not in the totals above): ${saved.length}× ${sum(saved)}`);
+  }
+
   const describe = (l: LedgerLine): string => {
     const head = `  ${l.day} ${l.merchant} ${money(l.amountMinor, l.currency)}`;
     const paired = l.pairedWith.map((id) => byId.get(id)).filter((x): x is LedgerLine => !!x);
@@ -320,6 +357,8 @@ export function formatLedger(
         return paired.length
           ? `${head} ${LEDGER_TAGS.topup} — funds ${paired.length} PayPal payment${paired.length === 1 ? '' : 's'} (${paired.map(ref).join('; ')}). Not a purchase.`
           : `${head} ${LEDGER_TAGS.topup} — the PayPal payments it covers are outside this window. Not a purchase.`;
+      case 'own_account':
+        return `${head} ${LEDGER_TAGS.own} — ${isCardRepayment(l) ? 'a credit card repayment' : 'a move to his own savings'}. Not spending.`;
       case 'receipt_confirms':
         return `${head} ${LEDGER_TAGS.receipt} — about the ledger line ${paired.map(ref).join('; ')}. The same payment, not another.`;
       case 'receipt_unmatched':
@@ -334,7 +373,7 @@ export function formatLedger(
     }
   };
 
-  const ledgerShown = shown.filter((l) => l.role === 'charge' || l.role === 'paypal_topup' || l.role === 'receipt_confirms');
+  const ledgerShown = shown.filter((l) => l.role === 'charge' || l.role === 'paypal_topup' || l.role === 'own_account' || l.role === 'receipt_confirms');
   if (ledgerShown.length) {
     out.push('Lines, newest first:');
     for (const l of ledgerShown.slice(0, max)) out.push(describe(l));
