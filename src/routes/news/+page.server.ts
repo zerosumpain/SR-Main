@@ -17,9 +17,12 @@ export const load: PageServerLoad = async (event) => {
   const { url, locals } = event;
   const view = parseNewsView(url.searchParams.get('view'));
   const can = await newsCapabilities(event);
+  // Top is a ranking, so on this page it opens as one (John, 2026-12-22). The
+  // phone asks with its own default, which `parseNewsSort` keeps.
+  const asked = url.searchParams.get('sort') ?? (view === 'top' ? 'points' : null);
   const desk = await loadNewsDesk({
     view,
-    sort: parseNewsSort(url.searchParams.get('sort'), view),
+    sort: parseNewsSort(asked, view),
     limit: normalizeNewsLimit(url.searchParams.get('limit')),
     force: url.searchParams.has('fresh'),
     ownerKey: await newsOwnerKey(locals),

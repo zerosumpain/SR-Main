@@ -15,19 +15,26 @@ const LEAD = TIME + 1 + CODE + 1;
 export const WIDE = { cols: 60, rows: 2 } as const;
 export const PHONE = { cols: 24, rows: 4 } as const;
 
+/** What the big figure on a line counts, on the board and in the list, and what the lamps are to scale with. */
+export type Measure = 'points' | 'heat';
+export const measureOf = (sort: NewsSort): Measure => (sort === 'heat' ? 'heat' : 'points');
+/** Heat is kept as 0 to 1 and read out of a hundred. */
+export const heatOf = (s: Pick<NewsStory, 'heat'>): number => Math.round(Math.min(1, Math.max(0, s.heat)) * 100);
+export const figureOf = (s: Pick<NewsStory, 'heat' | 'score'>, by: Measure): number => (by === 'heat' ? heatOf(s) : s.score);
+
 /**
  * The five for the board, and the rest in the order they came. `stories` is
  * already filtered and in order. Time is not a judgement, so on the two views
- * that are about what matters a desk in time order puts up the five with the
- * most replies, as the front page's board does. Not heat: a feed without votes
- * has its newest item at full heat, so five of those would hold the board all
- * day. Heat does break ties, which is every story in a lane nobody replies in.
+ * that are about what matters a desk in time order still puts up the five with
+ * the most points. Heat breaks ties, which is every story in a lane that has no
+ * votes; it does not choose, because the newest item of a feed without votes is
+ * always at full heat and five of those would hold the board all day.
  */
-export function pickBoard(stories: readonly NewsStory[], view: NewsView, sort: NewsSort): { top: NewsStory[]; rest: NewsStory[]; talked: boolean } {
-  const talked = sort === 'time' && (view === 'top' || view === 'best');
-  const top = (talked ? stories.toSorted((a, b) => b.commentCount - a.commentCount || b.heat - a.heat) : [...stories]).slice(0, LINES);
+export function pickBoard(stories: readonly NewsStory[], view: NewsView, sort: NewsSort): { top: NewsStory[]; rest: NewsStory[] } {
+  const ranked = sort === 'time' && (view === 'top' || view === 'best') ? stories.toSorted((a, b) => b.score - a.score || b.heat - a.heat) : stories;
+  const top = ranked.slice(0, LINES);
   const up = new Set(top.map((s) => s.key));
-  return { top, rest: stories.filter((s) => !up.has(s.key)), talked: talked && top.some((s) => s.commentCount > 0) };
+  return { top, rest: stories.filter((s) => !up.has(s.key)) };
 }
 
 const london = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', ...o });
@@ -55,13 +62,13 @@ export interface Line {
   cut: boolean;
 }
 /** One story on one run of flaps. Always the same number of rows, so a line that changes turns over and never moves the page. */
-export function boardLine(s: { title: string; time: string; code: string; comments: number } | null, small: boolean): Line {
+export function boardLine(s: { title: string; time: string; code: string; figure: number } | null, small: boolean): Line {
   const { cols, rows } = small ? PHONE : WIDE;
   const figures: [number, number][] = [[0, LEAD - 1], [cols - COUNT_FLAPS, cols]];
   const blank = ' '.repeat(cols);
   if (!s) return { rows: Array.from({ length: rows }, () => blank), figures, cut: false };
   const lead = `${s.time} ${flapCode(s.code)} `;
-  const count = countFlaps(s.comments).slice(-COUNT_FLAPS);
+  const count = countFlaps(s.figure).slice(-COUNT_FLAPS);
   const across = small ? cols : cols - LEAD - 1 - COUNT_FLAPS;
   const set = boardRows(s.title, across, small ? rows - 1 : rows);
   const words = set.rows.map((r) => r + ' '.repeat(across - [...r].length));

@@ -1,22 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import type { NewsStory } from '$lib/news/types';
-import { boardLine, boardNotice, flapTime, PHONE, pickBoard, WIDE } from './board';
+import { boardLine, boardNotice, figureOf, flapTime, heatOf, measureOf, PHONE, pickBoard, WIDE } from './board';
 
-const story = (n: number, commentCount: number, heat = 0) => ({ key: `s${n}`, title: `Story ${n}`, commentCount, heat }) as NewsStory;
+const story = (n: number, score: number, heat = 0) => ({ key: `s${n}`, title: `Story ${n}`, score, heat }) as NewsStory;
 const eight = [1, 90, 3, 80, 2, 70, 60, 50].map((c, i) => story(i, c));
 const keys = (s: NewsStory[]) => s.map((x) => x.key).join(' ');
 
 describe('which five go up', () => {
-  it('is the five most talked about when the desk is only in time order, and loses nobody', () => {
-    const { top, rest, talked } = pickBoard(eight, 'top', 'time');
+  it('is the five with the most points when the desk is only in time order, and loses nobody', () => {
+    const { top, rest } = pickBoard(eight, 'top', 'time');
     expect(keys(top)).toBe('s1 s3 s5 s6 s7');
     expect(keys(rest)).toBe('s0 s2 s4');
-    expect(talked).toBe(true);
   });
-  it('goes by heat where nobody replies, and does not say they were talked about', () => {
-    const { top, talked } = pickBoard([0.1, 0.9, 0.3, 0.8, 0.2, 0.7].map((h, i) => story(i, 0, h)), 'top', 'time');
+  it('goes by heat where nothing has votes', () => {
+    const { top } = pickBoard([0.1, 0.9, 0.3, 0.8, 0.2, 0.7].map((h, i) => story(i, 0, h)), 'top', 'time');
     expect(keys(top)).toBe('s1 s3 s5 s2 s4');
-    expect(talked).toBe(false);
   });
   it('is the first five wherever the order already means something', () => {
     for (const [view, sort] of [['new', 'time'], ['favourites', 'time'], ['for-you', 'time'], ['top', 'heat'], ['best', 'points']] as const) {
@@ -29,25 +27,36 @@ describe('which five go up', () => {
   });
 });
 
+describe('the figure on a line', () => {
+  it('is what the desk is ordered by, and points when that is time', () => {
+    expect((['time', 'points', 'heat'] as const).map(measureOf)).toEqual(['points', 'points', 'heat']);
+    expect(figureOf({ score: 641, heat: 0.9234 }, 'points')).toBe(641);
+    expect(figureOf({ score: 641, heat: 0.9234 }, 'heat')).toBe(92);
+  });
+  it('reads heat out of a hundred, never over', () => {
+    expect([0, 0.004, 1, 1.2, -1].map((heat) => heatOf({ heat }))).toEqual([0, 0, 100, 100, 0]);
+  });
+});
+
 describe('a line of flaps', () => {
   const titles = ['Short', 'x'.repeat(200), 'word '.repeat(60), '“Quoted” — café 🙃 №5', '', '🙃'];
   it('is always the same size, whatever the story', () => {
-    for (const small of [true, false]) for (const title of titles) for (const comments of [0, 7, 1059, 123_456, 2_300_000]) {
+    for (const small of [true, false]) for (const title of titles) for (const figure of [0, 7, 1059, 123_456, 2_300_000]) {
       const { cols, rows } = small ? PHONE : WIDE;
-      for (const line of [boardLine({ title, time: '14:32', code: 'HN', comments }, small), boardLine(null, small), boardNotice(title, small)]) {
+      for (const line of [boardLine({ title, time: '14:32', code: 'HN', figure }, small), boardLine(null, small), boardNotice(title, small)]) {
         expect(line.rows).toHaveLength(rows);
         expect(line.rows.map((r) => [...r].length)).toEqual(Array(rows).fill(cols));
       }
     }
   });
-  it('puts time, source, headline and replies in their own places', () => {
-    const wide = boardLine({ title: 'A new kind of kettle', time: '14:32', code: 'ARS', comments: 1059 }, false);
+  it('puts time, source, headline and figure in their own places', () => {
+    const wide = boardLine({ title: 'A new kind of kettle', time: '14:32', code: 'ARS', figure: 1059 }, false);
     expect(wide.rows[0]).toMatch(/^14:32 ARS A NEW KIND OF KETTLE +1,059$/);
     expect(wide.cut).toBe(false);
-    const phone = boardLine({ title: 'A new kind of kettle', time: 'MON  ', code: 'L', comments: 3 }, true);
+    const phone = boardLine({ title: 'A new kind of kettle', time: 'MON  ', code: 'L', figure: 3 }, true);
     expect(phone.rows[0]).toMatch(/^MON {3}L +3$/);
     expect(phone.rows[1].trim()).toBe('A NEW KIND OF KETTLE');
-    expect(boardLine({ title: 'word '.repeat(60), time: '14:32', code: 'HN', comments: 0 }, false).cut).toBe(true);
+    expect(boardLine({ title: 'word '.repeat(60), time: '14:32', code: 'HN', figure: 0 }, false).cut).toBe(true);
   });
 });
 
