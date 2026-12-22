@@ -298,7 +298,7 @@
   .sev.medium { color: var(--warn); }
   .sev.low { color: var(--text-muted); }
 
-  .row-link { font-family: var(--font-mono); font-size: var(--fs-label); background: none; border: none; color: var(--accent); cursor: pointer; white-space: nowrap; padding: 0; }
+  .row-link { font-family: var(--font-mono); font-size: var(--fs-label); background: none; border: none; color: var(--accent-text); cursor: pointer; white-space: nowrap; padding: 0; }
   .row-link:hover { text-decoration: underline; }
   .row-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 0.25rem; }
 

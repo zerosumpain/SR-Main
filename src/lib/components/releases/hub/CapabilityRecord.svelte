@@ -88,7 +88,7 @@
     font-weight: 500;
     letter-spacing: 0.16em;
     text-transform: uppercase;
-    color: var(--accent);
+    color: var(--accent-text);
     margin: 0;
   }
   .day-year,
@@ -131,7 +131,7 @@
     position: absolute;
     left: 0;
     top: 13px;
-    color: var(--accent);
+    color: var(--accent-text);
     font-family: var(--font-brand);
     opacity: 0;
     transform: translateX(-6px);
@@ -157,7 +157,7 @@
     padding-top: 3px;
   }
   .item-kind[data-kind='feature'] {
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .item-body {
     min-width: 0;

@@ -82,7 +82,7 @@
   }
   .fb-chip:hover {
     border-color: var(--accent);
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .fb-chip.on {
     font-weight: 500;

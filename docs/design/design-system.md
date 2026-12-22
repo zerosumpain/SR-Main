@@ -10,14 +10,14 @@ The /health grammar, applied sitewide. Spec and decision log: Drive
 | --- | --- |
 | D1 | Every page is a **Report** (`CoverBand` → lettered `SectionHead`s → bands) or a **Workbench** (`TitleBand` → optional jump row → cards). |
 | D2 | Lettered kickers (`A / PEOPLE`) on Reports only. A Workbench uses plain kickers. |
-| D3 | Radius 0 everywhere. Pills (read-only tags) are 100px. Dots may be 50%. |
+| D3 | **Corners, card style and line width come from the design studio; as designed, corners are square and cards flat.** A card, panel, tile or picture reads `--radius-card`, a button `--radius-control`, a box you type in `--radius-field`; a card also reads `--card-shadow`, and lines `--border-w`. Never type a radius or a shadow. Pills (read-only tags) are 100px, dots 50%. |
 | D4 | A selected state is an **ink** fill (`--text-primary` ground, `--bg` text). Accent means now / live / primary signal, never "selected". |
-| D5 | One filled ink button per view (`.cta`) for the committing action; everything else is a ghost (`.btn`). Accent is never a button fill. |
+| D5 | One filled ink button per view (`.cta`) for the committing action; everything else is a ghost (`.btn`). Accent is never a button fill. The studio may restyle the main button (`--cta-*`); a page never does. |
 | D6 | Reports have no cards (bands and hairlines). Workbenches use the one `.card`. |
 | D7 | **Night by default**, one toggle in the site bar. A page takes the theme once its insides are all tokens. |
 | D8 | A dialect may restyle content, never chrome. Kept: field-study serif, the blog post body (notes-paper), jkai's Selawik body, game boards, and the /projects views (sentence / place / notes, the landing page's own, chosen by the `sr_hero_view` cookie). Their ink covers use `--chrome-bg`/`--chrome-ink` so they stay ink at night. Folded: Engine Room's `--er-*`, Trips (now a Workbench). |
-| D9 | Pages name font ROLES (`var(--font-display|body|mono|code|brand|read)`), never a face. |
-| D10 | The landing page (`/`) is deferred: leave it alone. |
+| D9 | Pages name font ROLES (`var(--font-display|body|mono|code|brand|read)`), never a face. Mono is for labels of up to four words, figures, ids and code: if it has a verb, it is body text. Orange as WORDS is `--accent-text`, which passes on paper; `--accent` is for fills, rules and marks. |
+| D10 | The landing page (`/`) keeps its own look: three views (sentence, place, notes), always ink and paper, no theme toggle. In the notes view every gap is a multiple of the 32px rule, with 64px above each page's heading. Facts are in the body face, upright; Fraunces italic is for the jokes. Live figures go in `NowStrip`, once, under the hero. What a visitor may see is decided in `+page.server.ts` and `/api/landing/vitals`, which never say when the owner is using jkai. |
 | D11 | **Text fills its column** (John, 2026-12-12: "responsive, full width text"). No `ch`/`rem` cap on prose, ledes, straps or notes. To shorten a line, narrow the COLUMN it sits in (a grid cell, a two-column head), never the text. Page wrappers use `--page-max`, forms included (capture, trips, wish list): a page is never one narrow column in the middle of the screen. Admin `PageWrap`'s `standard`/`wide` both resolve to `--page-max`. A Full-width blog post with no sidenotes or floated figures closes its empty note column. Caps stay only on layout, dialogs and the sign-in box: a truncated table cell, an input, a tooltip, a label inside a drawing. The blog post's reader control keeps Narrow / Medium as a choice; Full is the default. |
 
 ## The parts
@@ -76,9 +76,9 @@ page's own (a chart, a map), and write it in tokens.
 | white `#fff` | `var(--bg)` or `var(--chrome-ink)` (there is no white) |
 | a category colour | `var(--chart-cat-1..4)`, legend-only |
 | a mix you need | `color-mix(in srgb, var(--token) N%, transparent)` |
-| `border-radius: 2px/4px/8px` | `0` (pills `var(--radius-pill)`) |
+| `border-radius: 0/2px/4px/8px` | `var(--radius-card)`, `var(--radius-control)` or `var(--radius-field)` by what it is (pills `var(--radius-pill)`) |
 | `font-family: 'X'` | the role token |
-| `box-shadow` for elevation | remove it, or `var(--elev-pop)` on a floating layer only |
+| `box-shadow` for elevation | `var(--card-shadow, none)` on a card (none as designed), `var(--elev-pop)` on a floating layer, else remove it |
 
 On an ink band never use paper tokens (`--text-muted`, `--line`, `--accent`): use `--on-ink-*`
 and `--accent-on-dark`.
@@ -93,3 +93,26 @@ node scripts/check-font-sizes.mjs                       # 12px floor
 
 Look at it in BOTH themes: the local preview runs night by default; set the `sr_theme=day`
 cookie for paper.
+
+## The design studio
+
+`/admin/estate/design-system/studio` changes the design on the real pages. It keeps a draft on the
+owner's computer; nothing reaches the site until Publish. The studio itself always wears the
+original design, so no draft can make it hard to use.
+
+- Every setting is described once, in `src/lib/design/settings.ts`: its name, its section, its
+  range, how to read it from a layer and write it to one. The panels, the search, the inspector,
+  the All table, the publish list and the design-token file all come from there. A new setting goes
+  there first, and its control carries the setting's `ctl-…` id so search can go to it.
+- Clicking a part of the page reads the rule that wins for each property (`inspect.ts`), finds the
+  setting behind its token, and tries it before saying it moves the part. What a page types for
+  itself is listed with a note to copy.
+- Check pushes each family of settings a long way and counts what did not move (`score.ts`). A page
+  scores by using the tokens above; "By hand" is the count from `check-design-system.mjs`.
+- A saved version is not on the site. "Try on the site" sets a cookie that the root layout reads for
+  the owner only; a visitor holding the same cookie gets the published design.
+- Export gives a studio file, design tokens (`$type`/`$value` JSON) or CSS. Import takes the first
+  two, checks every value, and puts them in the draft.
+- The parts are in `src/lib/components/admin/studio/`: `studio.svelte.ts` (what they share),
+  `draft.svelte.ts` (undo and the kept copy), `Stage` and `StudioFrame` (the preview), and a file
+  for each panel. The preview never shows `/login` or the studio.

@@ -150,12 +150,12 @@
   .sc-name small {
     display: block;
     font: var(--fs-label-xs) var(--font-mono);
-    color: var(--accent);
+    color: var(--accent-text);
     text-transform: uppercase;
     letter-spacing: 0.06em;
   }
   .sc-row.lit .sc-name {
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .sc-bars {
     position: relative;
@@ -228,7 +228,7 @@
     white-space: nowrap;
   }
   .sc-wk tr.lit th {
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .sc-wk td {
     padding: 4px;

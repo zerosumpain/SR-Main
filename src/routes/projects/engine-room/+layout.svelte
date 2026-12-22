@@ -198,7 +198,7 @@
   .er :global(.er-kicker) { display: block; font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: 0.18em;
     text-transform: uppercase; color: var(--tone-text); margin: 0 0 12px; }
   .er :global(.er-display) { font-family: var(--font-display); font-weight: var(--font-display-weight); text-transform: uppercase;
-    line-height: 0.92; letter-spacing: -0.015em; color: var(--fg); }
+    line-height: 0.92; letter-spacing: calc(var(--tracking-display) * 0.75); color: var(--fg); }
   :global(:where(.er .er-display)) { margin: 0; }
   .er :global(.er-display .hl) { color: var(--tone-text); }
   .er :global(.er-lede) { font-size: clamp(17px, 1.5vw, 20px); line-height: 1.55; color: var(--fg-2); margin: 0; }

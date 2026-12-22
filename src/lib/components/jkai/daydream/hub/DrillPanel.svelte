@@ -197,7 +197,7 @@
       border-color var(--t-fast) var(--ease-out);
   }
   .dp-chip:hover {
-    color: var(--accent);
+    color: var(--accent-text);
     border-color: var(--accent-tint-35);
   }
   .dp-chip:focus-visible {

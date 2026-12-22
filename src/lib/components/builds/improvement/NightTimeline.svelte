@@ -80,7 +80,7 @@
     font-size: var(--fs-label-xs);
     letter-spacing: 0.18em;
     text-transform: uppercase;
-    color: var(--accent);
+    color: var(--accent-text);
   }
 
   .nt-grid { max-height: 28rem; overflow-y: auto; scrollbar-gutter: stable; list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--text-primary); }
@@ -101,7 +101,7 @@
     background: var(--accent-tint-08);
   }
   .nt-cell.dear .nt-name {
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .nt-cell.bad .nt-name {
     color: var(--error);
@@ -111,7 +111,7 @@
     margin: 0 0 4px;
     font-family: var(--font-mono);
     font-size: var(--fs-label-xs);
-    color: var(--accent);
+    color: var(--accent-text);
     font-variant-numeric: tabular-nums;
   }
   .nt-name {
@@ -120,8 +120,8 @@
     font-size: var(--fs-body);
     line-height: 1.3;
     overflow-wrap: anywhere;
-    letter-spacing: -0.02em;
-    text-transform: uppercase;
+    letter-spacing: var(--tracking-display);
+    text-transform: var(--case-title);
     color: var(--text-primary);
   }
   .nt-link {

@@ -34,7 +34,7 @@ await context.route('**/api/jkai/development/*', async route => {
 try {
   await page.goto(`${base}/jkai/build`, { waitUntil: 'networkidle' });
   assert.equal(new URL(page.url()).pathname, '/jkai/develop');
-  await expect(page.getByRole('button', { name: 'Shape this idea →' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Draft the brief' })).toBeDisabled();
   const area = await page.getByLabel('Product area', { exact: true }).boundingBox();
   const model = await page.getByLabel('Build model', { exact: true }).boundingBox();
   assert.ok(Math.abs(area.y - model.y) < 2, 'starting selectors align at their top edges');
@@ -42,8 +42,8 @@ try {
   await page.screenshot({ path: `${screenshots}/start-desktop.png`, fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({ path: `${screenshots}/start-phone.png`, fullPage: true });
-  await page.getByLabel('Intended outcome', { exact: true }).fill('Synthetic build journey: generate a sausage');
-  await page.getByRole('button', { name: 'Shape this idea →' }).click();
+  await page.getByLabel('What should we build?', { exact: true }).fill('Synthetic build journey: generate a sausage');
+  await page.getByRole('button', { name: 'Draft the brief' }).click();
   await expect(page.getByText('Synthetic proposal for browser testing; no model was called.')).toBeVisible();
   assert.ok(id, 'created build reached grooming');
   await page.getByRole('button', { name: 'Accept brief', exact: true }).click();

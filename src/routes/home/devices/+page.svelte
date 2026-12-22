@@ -47,14 +47,14 @@
   footer={['strangeramblings.com/home/devices', `Read from Home Assistant ${ago(data.readAt)}`, 'The owner, and people given Home access']}
 >
   {#if data.loadError}
-    <section class="band"><div class="inner"><LoadErrorCard kicker="Home Assistant could not be read" message={data.loadError} /></div></section>
+    <section class="band" data-span="full"><div class="inner"><LoadErrorCard kicker="Home Assistant could not be read" message={data.loadError} /></div></section>
   {/if}
 
   <section class="band">
     <div class="inner">
       <SectionHead
         kicker="A / Integrations"
-        title={attention ? ['What needs', 'looking at'] : ['Everything is', 'answering']}
+        title={[data.loadError ? 'Not known' : attention ? 'What needs looking at' : 'Everything is answering']}
         strap="Down means the integration itself is not running, or none of its entities answer. Degraded is a quarter or more unavailable. An Alexa alarm or timer sensor reads unavailable whenever nothing is set, so those are not counted."
       />
       <div class="tbl-wrap">
@@ -90,8 +90,8 @@
     <div class="inner">
       <SectionHead
         kicker="B / Batteries"
-        title={['What will', 'go flat']}
-        strap="Every battery level Home Assistant reports — phones through Life360, the doorbell, sensors — lowest first. A zero can mean a dead battery or a device that has stopped reporting one."
+        title={['What will go flat']}
+        strap="Phones, the doorbell and sensors, lowest first. A zero can mean a flat battery, or a device that has stopped saying."
       />
       <div class="tbl-wrap">
         <table class="tbl">

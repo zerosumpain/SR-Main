@@ -308,7 +308,7 @@
   .sh { width: min(560px, 100%); max-height: 84vh; overflow-y: auto; background: var(--surface-elevated);
     border: 2px solid var(--card-border); border-radius: 0; padding: 18px 20px 20px; }
   .sh-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-  .sh-eyebrow { font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); }
+  .sh-eyebrow { font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent-text); }
   .sh-title { margin: 2px 0 0; font-size: 19px; font-weight: 600; color: var(--text-primary); line-height: 1.2; word-break: break-word; }
   .sh-x { flex-shrink: 0; background: none; border: 1px solid var(--card-border); border-radius: 0; width: 28px; height: 28px; cursor: pointer; color: var(--text-secondary); font-size: var(--fs-label); }
   .sh-x:hover { color: var(--text-primary); }
@@ -325,16 +325,16 @@
   .sh-pack { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin: 2px 0; font-size: var(--fs-label); color: var(--text-primary); }
   .sh-pass { flex: 1 0 100%; margin: 2px 0; }
   .sh-pass-tog { display: inline-flex; align-items: center; gap: 7px; font-size: var(--fs-label); color: var(--text-primary); cursor: pointer; }
-  .sh-pass-tog input { accent-color: var(--accent); margin: 0; }
+  .sh-pass-tog input { accent-color: var(--accent-ink); margin: 0; }
   .sh-show { flex-shrink: 0; background: none; border: 1px solid var(--card-border); border-radius: 0; padding: 0 11px; font-size: var(--fs-label-xs); color: var(--text-secondary); cursor: pointer; }
   .sh-show:hover { color: var(--text-primary); }
 
   .sh-fresh { margin-top: 12px; padding: 11px 13px; border-radius: 0; background: color-mix(in srgb, var(--accent) 8%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent); }
-  .sh-fresh-lab { font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent); }
+  .sh-fresh-lab { font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent-text); }
   .sh-urlrow { display: flex; gap: 6px; margin: 6px 0 5px; }
   .sh-url { flex: 1; min-width: 0; background: var(--bg); border: 1px solid var(--card-border); border-radius: 0; padding: 7px 9px; font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--text-primary); }
   .sh-copy { flex-shrink: 0; background: none; color: var(--text-primary); border: 1px solid var(--line-strong); border-radius: 0; padding: 0 12px; font-size: var(--fs-label-xs); font-weight: 600; cursor: pointer; transition: background var(--t-fast) var(--ease-out); }
-  .sh-copy:hover { border-color: var(--accent); color: var(--accent); }
+  .sh-copy:hover { border-color: var(--accent); color: var(--accent-text); }
   .sh-once { font-size: var(--fs-label-xs); color: var(--text-secondary); }
   .sh-fresh-pw { display: block; margin-bottom: 2px; color: var(--text-primary); }
 
@@ -351,7 +351,7 @@
   .sh-active { background: var(--success-bg); color: var(--success); }
   .sh-revoked { background: var(--surface-overlay); color: var(--text-secondary); }
   .sh-expired { background: var(--warn-bg); color: var(--warn); }
-  .sh-pw { background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); }
+  .sh-pw { background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent-text); }
   .sh-pack-badge { background: var(--surface-overlay); color: var(--text-primary); }
   .sh-fwd { background: var(--warn-bg); color: var(--warn); }
   .sh-row-meta { margin-top: 3px; font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--text-secondary); padding-right: 64px; }

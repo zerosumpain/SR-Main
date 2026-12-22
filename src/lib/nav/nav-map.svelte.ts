@@ -101,10 +101,75 @@ export function readLately(): string[] {
 }
 
 export function recordVisit(href: string): void {
-  if (!browser) return;
+  if (!browser || window.top !== window.self) return; // a studio preview is not a visit
   try {
     localStorage.setItem(LATELY_KEY, JSON.stringify(latelyWith(readLately(), href)));
   } catch {
     /* not remembered; nothing depends on it */
   }
+}
+
+// "Most used" is the owner's, kept on the server so the phone and the desk
+// agree. Served by SR-Main at one address whichever app drew the bar. Like
+// Lately it is a convenience: when it fails the map draws without it.
+const USAGE_API = '/api/nav/usage';
+export type UsedPlace = { label: string; href: string; context: string; external: boolean };
+export const mostUsed = $state({ places: [] as UsedPlace[], all: [] as UsedPlace[] });
+let askedAt = 0;
+
+/** Read the ranking, at most once a minute. */
+export async function loadMostUsed(): Promise<void> {
+  if (!browser || Date.now() - askedAt < 60_000) return;
+  askedAt = Date.now();
+  try {
+    const res = await fetch(USAGE_API, { headers: { accept: 'application/json' } });
+    if (!res.ok) return;
+    const body = (await res.json()) as { top?: UsedPlace[]; places?: UsedPlace[] };
+    if (Array.isArray(body.top)) mostUsed.places = body.top;
+    if (Array.isArray(body.places)) mostUsed.all = body.places;
+  } catch {
+    /* no ranking today */
+  }
+}
+
+// What each place has to say for itself today, for the owner: "2 waiting for
+// you" beside Daydreams. Counts only, never a title. A place it does not name
+// keeps its fixed line, and so does every place when the read fails.
+const PULSE_API = '/api/nav/pulse';
+export type PulseLine = { text: string; needsYou: boolean };
+export const navPulse = $state({ places: {} as Record<string, PulseLine> });
+let pulseAt = 0;
+
+/** Read the live lines, at most twice a minute. */
+export async function loadPulse(): Promise<void> {
+  if (!browser || Date.now() - pulseAt < 30_000) return;
+  pulseAt = Date.now();
+  try {
+    const res = await fetch(PULSE_API, { headers: { accept: 'application/json' } });
+    const body = res.ok ? ((await res.json()) as { places?: Record<string, PulseLine> }) : null;
+    navPulse.places = body?.places ?? {};
+  } catch {
+    navPulse.places = {};
+  }
+}
+
+let counted = '';
+
+/**
+ * Count an owner's visit. `keepalive`, because the page is usually leaving.
+ * Moving about inside one place is one visit: the first two parts of the
+ * address name the place, and the server files deeper pages under it. Admin
+ * is many places under one address, so there the whole path is the place.
+ */
+export function countVisit(href: string): void {
+  const path = href.split(/[?#]/)[0];
+  const place = path.startsWith('/admin/') ? path : path.split('/').slice(0, 3).join('/');
+  if (!browser || window.top !== window.self || place === counted) return;
+  counted = place;
+  void fetch(USAGE_API, {
+    method: 'POST',
+    keepalive: true,
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ href }),
+  }).catch(() => {});
 }

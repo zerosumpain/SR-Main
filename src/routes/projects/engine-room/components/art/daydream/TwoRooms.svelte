@@ -66,7 +66,7 @@
 
   .rooms { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 54px minmax(0, 1fr); align-items: stretch; }
   .room { position: relative; padding: clamp(18px, 2.4vw, 32px); border: 2px solid var(--rule-strong); min-height: 260px; display: flex; flex-direction: column; gap: 16px;
-    transition: border-color 0.5s, background 0.5s, opacity 0.5s; opacity: 0.45; }
+    transition: border-color 0.5s, background 0.5s, opacity 0.5s; opacity: 0.78; }
   .room.in { border-color: var(--tone-text); background: var(--wash); opacity: 1; }
   header { display: flex; flex-direction: column; gap: 4px; }
   .r-k { font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: 0.14em; text-transform: uppercase; color: var(--fg-3); }

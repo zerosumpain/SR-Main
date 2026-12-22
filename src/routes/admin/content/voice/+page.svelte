@@ -1,4 +1,4 @@
-<svelte:head><title>Voice — Admin</title></svelte:head>
+<svelte:head><title>Writing voice — Admin</title></svelte:head>
 <script lang="ts">
   import PageWrap from '$lib/components/admin/PageWrap.svelte';
   import PageHeader from '$lib/components/admin/PageHeader.svelte';
@@ -14,8 +14,7 @@
 <PageWrap>
   {#snippet head()}
     <PageHeader
-      kicker="Content"
-      title="Voice"
+      title="Writing voice"
       sub="What every automated writer is told about how John writes. Measured from his own posts, generated, and read-only here."
     />
   {/snippet}

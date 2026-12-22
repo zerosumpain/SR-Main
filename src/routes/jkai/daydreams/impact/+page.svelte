@@ -1,408 +1,441 @@
 <script lang="ts">
-  // Impact (spec 2026-09-28): is daydream worth having, and is it getting
-  // better? Five figures, then the twelve-week picture, where it earns its
-  // keep (by area and by kind), the journey from spotted to result, what is
-  // happening right now, and — in plain words — how every figure is counted.
-  import SectionHead from '$lib/components/sr/SectionHead.svelte';
-  import StatDeck from '$lib/components/jkai/daydream/hub/StatDeck.svelte';
+  // What came of it: Impact and Solutions, which asked one question on two
+  // pages. First what the notes led to, because that is the answer; then the
+  // figures; then what jkai may do by itself; then how it is counted, folded.
+  //
+  // A member sees the figures only: `data.owner` is null and nothing with a
+  // note's title in it was read.
   import LoadErrorCard from '$lib/components/jkai/daydream/hub/LoadErrorCard.svelte';
   import AreaGlyph from '$lib/components/jkai/daydream/flow/AreaGlyph.svelte';
+  import OutcomeList from '$lib/components/jkai/daydream/flow/OutcomeList.svelte';
   import WeeklyVerdicts from '$lib/components/jkai/daydream/flow/WeeklyVerdicts.svelte';
-  import type { DeckTile } from '$lib/components/jkai/daydream/hub/types';
+  import { invalidateAll } from '$app/navigation';
+  import { postThought } from '$lib/daydream/feed-client';
+  import { pct } from '$lib/daydream/format';
   import type { Breakdown } from '$lib/daydream/impact';
-  import { ago, pct, stamp } from '$lib/daydream/format';
-  import { mayFollow } from '$lib/member-view';
+  import { impactSentence } from '$lib/daydream/outcomes';
   import type { PageData } from './$types';
 
   let { data }: { data: PageData } = $props();
   const i = $derived(data.impact);
+  const o = $derived(data.owner);
 
-  function hours(h: number | null): string {
-    if (h == null) return '—';
-    if (h < 1) return `${Math.max(1, Math.round(h * 60))} min`;
-    if (h < 48) return `${Math.round(h)} h`;
-    return `${Math.round(h / 24)} days`;
-  }
-  function delta(now: number | null, before: number | null): string {
-    if (now == null) return 'answer a few notes to see this';
-    if (before == null) return 'nothing to compare with yet';
-    const d = Math.round((now - before) * 100);
-    return d === 0 ? 'level with the 28 days before' : `${d > 0 ? '▲' : '▼'} ${Math.abs(d)} points on the 28 days before`;
-  }
+  const running = $derived(o?.trackers.filter((t) => !t.stoppedAt && !t.reportedAt) ?? []);
+  const ended = $derived(o?.trackers.filter((t) => t.stoppedAt || t.reportedAt).reverse() ?? []);
 
-  const tiles = $derived<DeckTile[]>(
-    i
-      ? [
-          {
-            key: 'hit',
-            label: 'Worth knowing',
-            value: i.current.hitRate == null ? '—' : String(Math.round(i.current.hitRate * 100)),
-            suffix: i.current.hitRate == null ? null : '%',
-            sub: delta(i.current.hitRate, i.previous.hitRate),
-            tone: i.current.hitRate != null && i.previous.hitRate != null && i.current.hitRate < i.previous.hitRate ? 'watch' : 'good',
-            lit: true,
-          },
-          { key: 'spotted', label: 'Spotted', value: String(i.current.noticed), sub: `${i.previous.noticed} in the 28 days before`, tone: 'steady' },
-          {
-            key: 'answered',
-            label: 'Answered',
-            value: pct(i.current.decidedShare),
-            sub: `${i.current.rated} of ${i.current.noticed} notes`,
-            tone: i.current.decidedShare != null && i.current.decidedShare < 0.5 ? 'watch' : 'steady',
-          },
-          { key: 'wait', label: 'Time to answer', value: hours(i.current.medianHoursToDecide), sub: 'typical, from note to your answer', tone: 'quiet' },
-          { key: 'acted', label: 'Acted on', value: String(i.funnel.actedOn), sub: `${i.funnel.result} came back with a result`, tone: i.funnel.actedOn ? 'steady' : 'quiet' },
-        ]
-      : [],
-  );
+  const LIST = 12;
+  let showing = $state(LIST);
 
-  const funnel = $derived(
+  const sentence = $derived(i ? impactSentence({ windowDays: i.windowDays, noticed: i.current.noticed, rated: i.current.rated, useful: i.current.useful, led: o?.led ?? 0 }) : '');
+  /** The change in what he keeps, once both windows have answers. */
+  const trend = $derived.by(() => {
+    if (!i || i.current.hitRate == null || i.previous.hitRate == null) return '';
+    const d = Math.round((i.current.hitRate - i.previous.hitRate) * 100);
+    const now = `You kept ${pct(i.current.hitRate)} of what you answered`;
+    return d === 0 ? `${now}, the same as the ${i.windowDays} days before.` : `${now}, ${Math.abs(d)} points ${d > 0 ? 'up' : 'down'} on the ${i.windowDays} days before.`;
+  });
+
+  const steps = $derived(
     i
       ? [
           { k: 'Spotted', v: i.funnel.spotted, s: 'notes that reached you' },
-          { k: 'Answered', v: i.funnel.decided, s: 'you gave a verdict' },
-          { k: 'Worth knowing', v: i.funnel.useful, s: 'you kept it' },
-          { k: 'Acted on', v: i.funnel.actedOn, s: 'a check approved or a build accepted' },
-          { k: 'Result', v: i.funnel.result, s: 'a report back, or a build shipped' },
+          { k: 'Answered', v: i.funnel.decided, s: 'you said one way or the other' },
+          { k: 'Kept', v: i.funnel.useful, s: 'worth knowing' },
+          { k: 'Acted on', v: i.funnel.actedOn, s: 'a double-check approved or a build accepted' },
+          { k: 'Came back', v: i.funnel.result, s: 'a report, or a build that shipped' },
         ]
       : [],
   );
-  const funnelMax = $derived(Math.max(1, ...funnel.map((f) => f.v)));
+  const most = $derived(Math.max(1, ...steps.map((f) => f.v)));
+  const rate = (b: Breakdown): number | null => (b.rated ? b.useful / b.rated : null);
 
-  function rowRate(b: Breakdown): number | null {
-    return b.rated ? b.useful / b.rated : null;
+  let busy = $state<string | null>(null);
+  let failed = $state<string | null>(null);
+  async function send(key: string, body: Record<string, unknown>) {
+    busy = key;
+    failed = null;
+    const r = await postThought(body);
+    if (r.ok) await invalidateAll();
+    else failed = 'That was not saved. Try it again.';
+    busy = null;
+  }
+
+  function day(iso: string): string {
+    const d = new Date(`${iso}T12:00:00Z`);
+    return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'Europe/London' });
   }
 </script>
 
-<svelte:head><title>Impact — Daydream</title></svelte:head>
-
 {#if data.loadError || !i}
-  <section class="band"><div class="inner"><LoadErrorCard kicker="Impact did not load" message={data.loadError ?? 'No figures.'} /></div></section>
+  <section class="band"><div class="inner"><LoadErrorCard kicker="This page did not load" message={data.loadError ?? 'There are no figures yet.'} /></div></section>
 {:else}
   <section class="band">
     <div class="inner">
-      <SectionHead
-        strapCh={44}
-        kicker="A / Is it worth having?"
-        title={['The last', `${i.windowDays} days`]}
-        strap="Every figure here comes from your own answers. A note you have not answered is not counted as a miss — it is shown as not answered, so the score cannot flatter itself."
-      />
-      <StatDeck {tiles} />
+      <p class="sum">{sentence}</p>
+      {#if trend}<p class="sub">{trend}</p>{/if}
+      {#if failed}<p class="err" role="alert">{failed}</p>{/if}
     </div>
   </section>
 
-  <section class="band">
+  {#if o}
+    {#if o.trackers.length}
+      <section class="band" aria-labelledby="track">
+        <div class="inner">
+          <h2 id="track">Being tracked</h2>
+          <ul class="tracks sr-grid" data-kind="cols">
+            {#each [...running, ...ended] as t (t.id)}
+              {@const over = !!(t.stoppedAt || t.reportedAt)}
+              <li id="tracker-{t.id}" class:over>
+                <p class="t-head"><strong>{t.label}</strong> <span>{t.stoppedAt ? 'Stopped' : t.reportedAt ? 'Finished' : `${t.progress.daysLeft} day${t.progress.daysLeft === 1 ? '' : 's'} left`}</span></p>
+                <div class="t-bar" aria-hidden="true"><span style="width: {Math.min(100, (t.progress.daysIn / t.days) * 100)}%"></span></div>
+                <p>{t.line}</p>
+                <p class="dim">
+                  {day(t.startDay)} to {day(t.endDay)}, from <a href="/jkai/daydreams?note={encodeURIComponent(t.thoughtId)}">{t.noteTitle}</a>
+                  {#if !over}<button type="button" class="link" disabled={busy === t.id} onclick={() => send(t.id, { action: 'stop_tracker', trackerId: t.id })}>Stop tracking</button>{/if}
+                </p>
+              </li>
+            {/each}
+          </ul>
+        </div>
+      </section>
+    {/if}
+
+    <section class="band" aria-labelledby="led">
+      <div class="inner">
+        <h2 id="led">What it led to</h2>
+        {#if o.list.length}
+          <OutcomeList list={o.list.slice(0, showing)} />
+          {#if o.list.length > showing}<button type="button" class="btn more" onclick={() => (showing = o.list.length)}>Show all {o.list.length}</button>{/if}
+        {:else}
+          <p class="dim">Nothing yet. When you press what a note offers to do, or a double-check reports back, it is listed here.</p>
+        {/if}
+      </div>
+    </section>
+  {/if}
+
+  <section class="band" aria-labelledby="far">
     <div class="inner">
-      <SectionHead
-        strapCh={44}
-        kicker="B / Over time"
-        title={['Twelve weeks,', 'old engine and new']}
-        strap="Each bar is a week of notes, split by what you said about them. The dashed line is 25 September, when the old pattern engine was replaced by the question-led loop — the weeks before it are the baseline."
-      />
+      <h2 id="far">How far the notes got, last {i.windowDays} days</h2>
+      <ol class="steps">
+        {#each steps as f (f.k)}
+          <li>
+            <span class="k">{f.k}</span>
+            <span class="bar" aria-hidden="true"><span style="width: {f.v ? Math.max(1, (f.v / most) * 100) : 0}%"></span></span>
+            <span class="v">{f.v}</span>
+            <span class="s">{f.s}</span>
+          </li>
+        {/each}
+      </ol>
+    </div>
+  </section>
+
+  <section class="band" aria-labelledby="weeks">
+    <div class="inner">
+      <h2 id="weeks">Twelve weeks</h2>
       <WeeklyVerdicts weeks={i.weeks} loopStart={i.loopStart} />
     </div>
   </section>
 
-  <section class="band">
-    <div class="inner">
-      <SectionHead
-        strapCh={44}
-        kicker="C / Where it earns its keep"
-        title={['By area', 'and by kind']}
-        strap="The share of answered notes you kept, for each part of your life and each kind of note — last 28 days, new loop only. The count is beside every bar, so one lucky note is read as one note."
-      />
-      <div class="split sr-grid" data-kind="cols">
-        {#each [{ title: 'By area', rows: i.byArea, glyph: true }, { title: 'By kind', rows: i.byKind, glyph: false }] as col (col.title)}
-          <div class="col">
-            <h3 class="col-h">{col.title}</h3>
-            {#if col.rows.length === 0}
-              <p class="none">No notes from the new loop in this window.</p>
-            {:else}
-              <ul class="rows">
+  {#if i.byArea.length || i.byKind.length}
+    <section class="band" aria-labelledby="where">
+      <div class="inner">
+        <h2 id="where">What you keep</h2>
+        <div class="split sr-grid" data-kind="cols">
+          {#each [{ title: 'By part of your life', rows: i.byArea, glyph: true }, { title: 'By kind of note', rows: i.byKind, glyph: false }] as col (col.title)}
+            <div>
+              <h3>{col.title}</h3>
+              <ul class="rates">
                 {#each col.rows as b (b.key)}
-                  {@const r = rowRate(b)}
+                  {@const r = rate(b)}
                   <li>
-                    <span class="r-label">{#if col.glyph}<AreaGlyph area={b.key} size={15} />{/if}{b.label}</span>
-                    <span class="r-bar" aria-hidden="true">
-                      {#if r != null}<span class="r-fill" style="width: {Math.max(2, r * 100)}%"></span>{/if}
-                    </span>
-                    <span class="r-v">{r == null ? 'not answered' : pct(r)}</span>
-                    <span class="r-n">{b.useful} kept of {b.rated} answered · {b.noticed} spotted</span>
+                    <span class="k">{#if col.glyph}<AreaGlyph area={b.key} size={15} />{/if}{b.label}</span>
+                    <span class="bar" aria-hidden="true">{#if r}<span style="width: {r * 100}%"></span>{/if}</span>
+                    <span class="s">{b.rated ? `${b.useful} of ${b.rated} answered` : `${b.noticed} spotted, none answered`}</span>
                   </li>
                 {/each}
               </ul>
-            {/if}
-          </div>
-        {/each}
-      </div>
-    </div>
-  </section>
-
-  <section class="band">
-    <div class="inner">
-      <SectionHead
-        strapCh={44}
-        kicker="D / From idea to result"
-        title={['The journey', 'of a note']}
-        strap="How far ideas got in this window. The first three steps follow the same notes, so the drop between them is where ideas stall; acted on and result count by the day the check was approved or the build shipped."
-      />
-      <ol class="funnel">
-        {#each funnel as f, idx (f.k)}
-          <li>
-            <span class="f-k"><span class="f-num">{String(idx + 1).padStart(2, '0')}</span>{f.k}</span>
-            <span class="f-bar"><span class="f-fill" style="width: {Math.max(f.v ? 2 : 0, (f.v / funnelMax) * 100)}%"></span></span>
-            <span class="f-v">{f.v}</span>
-            <span class="f-s">{f.s}{#if idx > 0 && funnel[idx - 1].v}<span class="f-conv"> · {pct(f.v / funnel[idx - 1].v)} of the step before</span>{/if}</span>
-          </li>
-        {/each}
-      </ol>
-
-      <div class="now sr-grid" data-kind="cols">
-        <div class="now-col">
-          <h3 class="col-h">Double-checks</h3>
-          <p><strong>{i.checks.awaiting}</strong> waiting for your OK · <strong>{i.checks.running}</strong> running · <strong>{i.checks.completed}</strong> reported back</p>
-          {#if !data.member}<a href="/jkai/daydreams">Open the Inbox</a>{/if}
-        </div>
-        <div class="now-col">
-          <h3 class="col-h">Build ideas it proposed</h3>
-          <p><strong>{i.builds.proposed}</strong> waiting to be accepted · <strong>{i.builds.accepted}</strong> accepted · <strong>{i.builds.shipped}</strong> shipped</p>
-          <a href="/jkai/develop/backlog">Open the build backlog</a>
+            </div>
+          {/each}
         </div>
       </div>
+    </section>
+  {/if}
 
-      {#if data.results.length}
-        <h3 class="col-h results-h">Latest results</h3>
-        <ul class="results">
-          {#each data.results as r (r.href)}
+  {#if o}
+    <section class="band" aria-labelledby="self">
+      <div class="inner">
+        <h2 id="self">What it may do by itself</h2>
+        <p class="dim">Each of these can be undone from the note. Undo two of a kind inside thirty days and jkai goes back to asking.</p>
+        <ul class="ladder">
+          {#each o.ladder as r (r.kind)}
             <li>
-              <span class="res-kind">{r.kind === 'check' ? 'Report back' : 'Shipped'}</span>
-              {#if mayFollow(r.href, 'memberReach' in data ? data.memberReach : undefined)}<a href={r.href}>{r.title}</a>{:else}<span>{r.title}</span>{/if}
-              <span class="res-at" title={stamp(r.at)}>{ago(r.at)}</span>
+              <div>
+                <p><strong>{r.label}</strong> {r.does} {r.undo}</p>
+                {#if r.note}<p class="dim">{r.note}</p>{/if}
+                {#if r.acted}<p class="dim">{r.acted} in the last 30 days{r.undone ? `, ${r.undone} undone` : ''}.</p>{/if}
+              </div>
+              <div class="seg" role="group" aria-label={r.label}>
+                <button type="button" aria-pressed={r.level !== 'do'} disabled={busy === r.kind} onclick={() => r.level === 'do' && send(r.kind, { action: 'set_autonomy', kind: r.kind, level: 'ask' })}>Ask me</button>
+                <button type="button" aria-pressed={r.level === 'do'} disabled={busy === r.kind} onclick={() => r.level !== 'do' && send(r.kind, { action: 'set_autonomy', kind: r.kind, level: 'do' })}>Do it</button>
+              </div>
             </li>
           {/each}
         </ul>
-      {/if}
-    </div>
-  </section>
+        <details>
+          <summary>What it always asks about</summary>
+          <ul class="asks">
+            {#each o.askOnly as a (a.label)}<li><strong>{a.label}</strong> {a.why}</li>{/each}
+          </ul>
+        </details>
+      </div>
+    </section>
+  {/if}
 
-  <section class="band sunken">
+  <section class="band">
     <div class="inner">
-      <SectionHead kicker="E / How this is measured" title={['What each', 'figure means']} />
-      <dl class="defs sr-grid" data-kind="split" data-ratio="rail">
-        <dt>Spotted</dt>
-        <dd>A note that reached you — on this page or as a message. Notes jkai wrote and then threw away (because it could not back them up, or had said it before) are not counted.</dd>
-        <dt>Worth knowing</dt>
-        <dd>Of the notes you answered, the share you marked “worth knowing”. Unanswered notes are left out rather than counted as misses; “Answered” tells you how much of the picture that is.</dd>
-        <dt>Time to answer</dt>
-        <dd>The middle value of how long a note waited for your answer. Half were quicker, half slower.</dd>
-        <dt>Acted on</dt>
-        <dd>A double-check you approved, or a build idea you accepted into the build backlog, in this window.</dd>
-        <dt>Result</dt>
-        <dd>A double-check that came back with its report, or a build idea that shipped.</dd>
-        <dt>Old engine vs new loop</dt>
-        <dd>Until 25 September 2026 notes came from a pattern engine; since then from one question at a time. The twelve-week chart includes both so the change can be judged. Area and kind use the new loop only.</dd>
-      </dl>
+      <details>
+        <summary>How this is counted</summary>
+        <dl>
+          <dt>Spotted</dt>
+          <dd>A note that reached you, here or as a message. Notes jkai wrote and threw away, because it could not back them up or had said it before, are left out.</dd>
+          <dt>Kept</dt>
+          <dd>Notes you marked worth knowing, out of the ones you answered. A note you have not answered is not counted as a miss.</dd>
+          <dt>Acted on</dt>
+          <dd>A double-check you approved, or a build idea you accepted, in this window. These count by the day you did it, so they can belong to an older note.</dd>
+          <dt>Led to something</dt>
+          <dd>Notes, checks and builds with something to show for it: a tracker, a diary entry, a report, a build. A draft or a brief is listed but not counted, and neither is anything you took back.</dd>
+          <dt>The dashed line</dt>
+          <dd>On 25 September 2026 the old pattern engine was replaced by one question at a time. The twelve weeks include both until the old ones drop off.</dd>
+        </dl>
+      </details>
     </div>
   </section>
 {/if}
 
 <style>
-  .split {
-    display: grid;
-    --cols: 2;
-    gap: 20px 40px;
+  .band {
+    --band-y-section: 28px;
   }
-  .col-h {
-    margin: 0 0 10px;
-    font-family: var(--font-mono);
-    font-size: var(--fs-label-xs);
-    font-weight: 500;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
+  .sum {
+    margin: 0;
+    font-size: var(--fs-body-lg);
+    font-weight: 600;
+    line-height: 1.45;
+  }
+  .sub {
+    margin: 4px 0 0;
     color: var(--text-secondary);
   }
-  .none {
-    color: var(--text-muted);
+  h2 {
+    margin: 0 0 12px;
+    font-family: var(--font-display);
+    font-weight: var(--font-display-weight);
+    font-size: var(--fs-display-xs);
+    line-height: 1.2;
+    letter-spacing: var(--tracking-display);
   }
-  .rows {
+  h3 {
+    margin: 0 0 8px;
+    font-family: inherit;
+    font-size: var(--fs-body);
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  p {
+    margin: 0 0 6px;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+  }
+  a {
+    color: inherit;
+    text-underline-offset: 3px;
+  }
+  .dim,
+  .s {
+    font-size: var(--fs-body-sm);
+    color: var(--text-secondary);
+  }
+  ul,
+  ol {
     list-style: none;
     margin: 0;
     padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
   }
-  .rows li {
+  .link {
+    margin-left: 10px;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    color: var(--text-secondary);
+    text-decoration: underline;
+    text-decoration-color: var(--line-strong);
+    text-underline-offset: 4px;
+    cursor: pointer;
+  }
+  .link:hover:not(:disabled),
+  summary:hover {
+    color: var(--accent-text);
+  }
+  :is(.link, summary):focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .more {
+    margin-top: 16px;
+  }
+
+  .tracks {
     display: grid;
-    grid-template-columns: minmax(110px, 0.9fr) minmax(80px, 1.4fr) 56px;
-    grid-template-rows: auto auto;
-    align-items: center;
-    column-gap: 12px;
+    --cols: 2;
+    --cols-phone: 1;
+    gap: 14px 20px;
   }
-  .r-label {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-weight: 600;
-    font-size: var(--fs-body-sm);
+  .tracks li {
+    min-width: 0;
+    padding: 14px 16px;
+    background: var(--surface-card);
+    border: 1px solid var(--line-strong);
+    scroll-margin-top: 90px;
   }
-  .r-bar {
-    height: 12px;
+  .tracks li:target {
+    border-color: var(--accent);
+  }
+  .tracks .over {
+    border-color: var(--line);
+    background: none;
+  }
+  .t-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .t-head span {
+    flex: none;
+    color: var(--text-secondary);
+  }
+  .t-bar,
+  .bar {
+    height: 10px;
     background: var(--surface-sunken);
-    border: 1px solid var(--line-hair);
   }
-  .r-fill {
+  .t-bar {
+    margin: 0 0 10px;
+  }
+  .t-bar span,
+  .bar span {
     display: block;
     height: 100%;
     background: var(--accent-ink);
   }
-  .r-v {
-    font-family: var(--font-mono);
-    font-size: var(--fs-label);
-    text-align: right;
-    font-variant-numeric: tabular-nums;
-  }
-  .r-n {
-    grid-column: 2 / span 2;
-    font-size: var(--fs-label-xs);
-    font-family: var(--font-mono);
-    color: var(--text-muted);
-  }
-  .funnel {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
-  .funnel li {
+
+  .steps li {
     display: grid;
-    grid-template-columns: 200px 1fr 48px;
-    grid-template-rows: auto auto;
+    grid-template-columns: 96px minmax(0, 1fr) 44px minmax(0, 300px);
     align-items: center;
-    column-gap: 14px;
+    gap: 2px 16px;
+    padding: 7px 0;
   }
-  .f-k {
-    display: inline-flex;
-    gap: 8px;
-    align-items: baseline;
-    font-family: var(--font-display);
-    text-transform: uppercase;
-    font-size: var(--fs-body);
+  .steps .bar {
+    height: 16px;
   }
-  .f-num {
-    font-family: var(--font-mono);
-    font-size: var(--fs-label-xs);
-    color: var(--text-muted);
+  .steps .k {
+    font-weight: 600;
   }
-  .f-bar {
-    height: 18px;
-    background: var(--surface-sunken);
-  }
-  .f-fill {
-    display: block;
-    height: 100%;
-    background: var(--text-primary);
-  }
-  .funnel li:last-child .f-fill {
-    background: var(--success);
-  }
-  .f-v {
-    font-family: var(--font-display);
-    font-size: var(--fs-display-xs);
+  .steps .v {
+    font-weight: 600;
     text-align: right;
     font-variant-numeric: tabular-nums;
   }
-  .f-s {
-    grid-column: 2 / span 2;
-    font-size: var(--fs-label);
-    color: var(--text-muted);
-  }
-  .f-conv {
-    color: var(--text-secondary);
-  }
-  .now {
+
+  .split {
     display: grid;
     --cols: 2;
-    gap: 16px 40px;
-    margin-top: 28px;
-    padding-top: 18px;
-    border-top: 1px solid var(--line-hair);
+    --cols-phone: 1;
+    gap: 24px 48px;
   }
-  .now p {
-    margin: 0 0 6px;
-    line-height: 1.6;
-  }
-  .now a,
-  .results a {
-    color: var(--accent-ink);
-  }
-  .results-h {
-    margin-top: 26px;
-  }
-  .results {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-  }
-  .results li {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 4px 14px;
-    padding: 8px 0;
-    border-top: 1px solid var(--line-hair);
-  }
-  .res-kind,
-  .res-at {
-    font-family: var(--font-mono);
-    font-size: var(--fs-label-xs);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--text-muted);
-  }
-  .res-at {
-    margin-left: auto;
-  }
-  .defs {
+  .rates li {
     display: grid;
-    --split-aside: minmax(150px, 220px);
-    gap: 12px 28px;
-    margin: 0;
+    grid-template-columns: 124px minmax(0, 1fr) 150px;
+    align-items: center;
+    gap: 2px 14px;
+    padding: 6px 0;
   }
-  .defs dt {
-    font-weight: 700;
+  .rates .k {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
   }
-  .defs dd {
-    margin: 0;
-    line-height: 1.55;
 
+  .ladder li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 28px;
+    padding: 12px 0;
+    border-top: 1px solid var(--line);
+  }
+  .ladder p {
+    margin: 0;
+  }
+  .ladder strong {
+    margin-right: 6px;
+  }
+  .ladder .seg {
+    flex: none;
+  }
+
+  details {
+    padding: 12px 0;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+  }
+  summary {
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .asks li {
+    padding: 6px 0;
+    line-height: 1.55;
     color: var(--text-secondary);
   }
-  @media (max-width: 720px) {
-    .split,
-    .now {
-      grid-template-columns: 1fr; --cols: 1;
+  .asks strong {
+    margin-right: 6px;
+    color: var(--text-primary);
+  }
+  dl {
+    margin: 12px 0 0;
+  }
+  dt {
+    font-weight: 600;
+  }
+  dd {
+    margin: 0 0 12px;
+    line-height: 1.55;
+    color: var(--text-secondary);
+  }
+  @media (max-width: 760px) {
+    .steps li {
+      grid-template-columns: 96px minmax(0, 1fr) 36px;
     }
-    .funnel li {
-      grid-template-columns: 1fr 44px;
+    .steps .s {
+      grid-column: 1 / -1;
     }
-    .f-k {
-      grid-column: 1 / span 2;
+    .rates li {
+      grid-template-columns: 112px minmax(0, 1fr);
     }
-    .f-bar {
-      grid-column: 1;
+    .rates .s {
+      grid-column: 2;
     }
-    .f-s {
-      grid-column: 1 / span 2;
+    .ladder li {
+      flex-direction: column;
+      align-items: flex-start;
     }
-    .defs {
-      grid-template-columns: 1fr;
-      gap: 4px;
-    }
-    .defs dd {
-      margin-bottom: 10px;
+    .link,
+    .more,
+    .ladder .seg button {
+      min-height: 44px;
     }
   }
 </style>

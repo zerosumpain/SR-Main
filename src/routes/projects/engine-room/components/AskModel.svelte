@@ -170,7 +170,7 @@
 
   .msg { display: flex; flex-direction: column; gap: 4px; }
   .msg .role { font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-ghost); }
-  .msg.user .role { color: var(--accent); }
+  .msg.user .role { color: var(--accent-text); }
   .msg .body { font-size: var(--fs-label); line-height: 1.6; color: var(--text-primary); }
   .msg.user .body { color: var(--text-secondary); }
   .msg .body :global(p) { margin: 0 0 8px; }
@@ -192,7 +192,7 @@
   .src:hover { background: var(--card-bg); }
   .src[data-t='guardrails'] { border-color: var(--error-border); color: var(--error); }
   .src[data-t='models'], .src[data-t='tools'] { border-color: var(--accent-ink-tint-35); color: var(--accent-ink); }
-  .src[data-t='building'], .src[data-t='shipping'] { border-color: var(--accent-tint-35); color: var(--accent); }
+  .src[data-t='building'], .src[data-t='shipping'] { border-color: var(--accent-tint-35); color: var(--accent-text); }
 
   .am-input { display: flex; gap: 8px; margin-top: 10px; }
   .am-input input { flex: 1; font-family: var(--font-body); font-size: var(--fs-label); color: var(--text-primary); background: var(--surface-card); border: 1px solid var(--line-strong); border-radius: 0; padding: 9px 12px; outline: none; }

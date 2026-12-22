@@ -1,13 +1,14 @@
 import type { LayoutServerLoad } from './$types';
 import { getSetting } from '$lib/server/models/settings';
 import { SETTINGS_ENABLED_KEY, errMsg } from '$lib/daydream/types';
+import { plainError } from '$lib/daydream/plain-error';
 import { emptyHubCounts, loadHubCounts } from '$lib/daydream/hub-counts.server';
 import { countActiveMonitors } from '$lib/monitors/monitors.server';
 
 // Owner-gated by hooks (the whole /jkai area is owner-only).
 //
-// What EVERY room needs and nothing more: the rail badges, the cover deck, the
-// readout, the on/off. COUNT queries plus two pulse reads. A room's own data —
+// What EVERY room needs and nothing more: the rail badges, the cover's one
+// live line, the on/off. COUNT queries plus two pulse reads. A room's own data —
 // sixty thought rows, the family trail, a hypothesis board — is loaded by that
 // room's `+page.server.ts` and by nothing else, which is the whole reason the
 // rooms are routes.
@@ -24,6 +25,6 @@ export const load: LayoutServerLoad = async () => {
     return { counts, enabled: enabled !== false, hubError: null as string | null };
   } catch (err) {
     console.error('[daydream] hub counts failed:', errMsg(err));
-    return { counts: { ...emptyHubCounts(), activeWatches }, enabled: enabled !== false, hubError: errMsg(err) };
+    return { counts: { ...emptyHubCounts(), activeWatches }, enabled: enabled !== false, hubError: plainError(err) };
   }
 };

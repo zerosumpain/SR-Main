@@ -1,3 +1,4 @@
+import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import report from './system-report.json';
 import ownership from '../../../docs/module-ownership.json';
@@ -21,13 +22,21 @@ describe('page names', () => {
     expect(baseName('/home')).toBe('House · Now');
     expect(baseName('/home/wishlist')).toBe('House · Wish list');
     expect(baseName('/home/people/forecast')).toBe('House · People · Forecast');
-    expect(baseName('/jkai/daydreams/impact')).toBe('Daydreams · Impact');
+    expect(baseName('/jkai/daydreams/impact')).toBe('Daydreams · What came of it');
     expect(baseName('/projects/engine-room/daydream/impact')).toBe('Projects · Engine room · Daydream · Impact');
     expect(baseName('/blog/[slug]')).toBe('Writing · One post');
     expect(baseName('/research/[id]/desk')).toBe("Research · One run's desk");
     expect(baseName('/tos')).toBe('Terms of service');
     // These two were both "App".
     expect(baseName('/app')).not.toBe(baseName('/welcome/app'));
+  });
+
+  it('leaves out every page that starts a sign-in as it loads', () => {
+    // The preview opens each page it lists, and Check opens them all.
+    for (const r of routes) {
+      const file = `src/routes${r === '/' ? '' : r}/+page.svelte`;
+      if (existsSync(file) && /onMount\(\(\) => \{\s*signIn\(/.test(readFileSync(file, 'utf8'))) expect(exclusion(r, modules), r).not.toBeNull();
+    }
   });
 
   it('says which path when two names would still be the same', () => {
@@ -69,6 +78,7 @@ describe('the picker', () => {
   it('leaves out sign-in, the studio itself, private links and pages another app serves', () => {
     expect(exclusion('/login', modules)).toBe('sign-in');
     expect(exclusion('/admin/estate/design-system/studio', modules)).toBe('studio');
+    expect(exclusion('/welcome/app', modules)).toBe('signs-in');
     expect(exclusion('/welcome/[code]', modules)).toBe('private');
     expect(servedBy('/projects/hex', modules)).toBe('hex');
     expect(exclusion('/projects/hex', modules)).toBe('app');

@@ -12,7 +12,7 @@ export const FAMILY_WORD: Record<ProjectFamily, string> = {
   study: 'field study',
   game: 'game',
   tool: 'tool',
-  agent: 'by an agent',
+  agent: 'agent, alone',
 };
 
 /**
@@ -72,6 +72,21 @@ export function cardId(key: string): string {
   return `pn-${key.replace(/[^a-z0-9_-]+/gi, '-')}`;
 }
 
+/**
+ * As much of a project's description as a card holds: whole sentences, the
+ * first always, more only while they stay under `room` letters. The rest is on
+ * the project's own page, so nothing here is cut mid word.
+ */
+export function cardBlurb(blurb: string, room = 190): string {
+  const [first, ...rest] = blurb.split(/(?<=[.!?])\s+(?=[A-Z])/);
+  let out = first;
+  for (const s of rest) {
+    if (out.length + 1 + s.length > room) break;
+    out += ` ${s}`;
+  }
+  return out;
+}
+
 /** The project's chips, split back into the separate notes they are (`a · b · c`). */
 export function chipList(chips: string): string[] {
   return chips
@@ -112,8 +127,8 @@ export function tallyRows(counts: ProjectCounts, showAgent: boolean): TallyRow[]
     rows.push({
       family: 'agent',
       count: counts.agent,
-      label: 'by an agent',
-      spoken: `${sayCount(counts.agent)} by an agent`,
+      label: 'agent, alone',
+      spoken: `${sayCount(counts.agent)} by an agent alone`,
       aside: counts.agent ? 'from a single prompt.' : 'none yet.',
     });
   }
@@ -129,6 +144,6 @@ export function benchAside(counts: ProjectCounts, owner: boolean): string {
 /** The pinned card's line under the hand-built count. */
 export function handAside(agentCount: number, showAgent: boolean): string {
   if (!showAgent) return 'every one of them.';
-  if (agentCount === 0) return 'and none by an agent, yet.';
-  return `and ${sayCount(agentCount)} by an agent.`;
+  if (agentCount === 0) return 'one of me, and a lot of agents.';
+  return `and ${sayCount(agentCount)} an agent built alone.`;
 }

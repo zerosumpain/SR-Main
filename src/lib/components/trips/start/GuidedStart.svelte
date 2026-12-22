@@ -285,7 +285,7 @@
     font-family: var(--font-display);
     font-weight: var(--font-display-weight);
     font-size: var(--fs-display-xs);
-    letter-spacing: -0.01em;
+    letter-spacing: var(--tracking-display);
   }
   .gs-row {
     display: flex;

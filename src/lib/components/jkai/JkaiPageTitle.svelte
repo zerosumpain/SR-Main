@@ -72,7 +72,7 @@
     text-overflow: ellipsis;
   }
   .pt-mark {
-    color: var(--accent);
+    color: var(--accent-text);
     opacity: 0.7;
   }
   .pt-meta {

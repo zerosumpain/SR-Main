@@ -637,6 +637,7 @@
   }
   /* The current default: selected, so INK (D4). */
   .tag.orm-picked {
+    white-space: nowrap;
     background: var(--text-primary);
     border-color: var(--text-primary);
     color: var(--bg);

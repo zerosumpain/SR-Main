@@ -8,13 +8,31 @@
   import SrScope from '$lib/components/sr/SrScope.svelte';
   import AdminTopNav from './AdminTopNav.svelte';
   import AdminSubNav from './AdminSubNav.svelte';
-
+  import type { Attention } from './attention';
   let { children } = $props();
+
+  type Sent = Attention | Promise<Attention | null> | null | undefined;
+  const now = (sent: Sent): Attention | null => (sent instanceof Promise ? null : (sent ?? null));
+
+  // Named so that no page can send a field over it: Connections has an `attention`.
+  // The marks come with the page when a reading is to hand, and just after it
+  // when not. The last ones stay up until then, so the menu does not blink.
+  let attention = $state.raw<Attention>(now(page.data.menuMarks as Sent) ?? {});
+  $effect(() => {
+    const sent = page.data.menuMarks as Sent;
+    let current = true;
+    void Promise.resolve(sent).then((marks) => {
+      if (current && marks) attention = marks;
+    });
+    return () => {
+      current = false;
+    };
+  });
 </script>
 
 <SrScope type="workbench" class="admin-shell">
-  <AdminTopNav />
-  <AdminSubNav />
+  <AdminTopNav {attention} />
+  <AdminSubNav {attention} />
   {#if !page.data.isOwner}
     <!-- Admin showcase ($lib/server/showcase): what is shown is redacted in
          each load, and the server refuses every change. -->

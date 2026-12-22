@@ -6,6 +6,8 @@
 // are the Inbox's counts; the rules are `think/relevance.ts` (pure, tested).
 // Read-only, no model call, no query of its own.
 
+import { localToday } from '$lib/constants/health-day';
+import { londonDay } from './format';
 import { loadNativeDetail } from './think/notes.server';
 import type { NativeNoteDetail } from './think/notes';
 import { WAITING_LABEL, matchNotes, waitingOnYou, type WaitingReason } from './think/relevance';
@@ -37,6 +39,8 @@ export interface DaydreamSummary {
     waitingOnYou: number;
     /** Plain unrated notes — reported, never volunteered as "needs you". */
     unrated: number;
+    /** Those of them that arrived today, London time. */
+    newToday: number;
     inMotion: number;
   };
   waiting: WaitingSummaryNote[];
@@ -64,10 +68,13 @@ export async function loadDaydreamSummary(opts: { q?: string | null; limit?: num
   const { notes } = await loadNativeDetail({ limit: READ_LIMIT, now });
   const waiting = waitingOnYou(notes);
   const q = opts.q?.trim();
+  const unrated = notes.filter((n) => n.stage === 'spotted' && !n.feedback);
+  const today = localToday(now);
   return {
     counts: {
       waitingOnYou: waiting.length,
-      unrated: notes.filter((n) => n.stage === 'spotted' && !n.feedback).length,
+      unrated: unrated.length,
+      newToday: unrated.filter((n) => londonDay(n.createdAt) === today).length,
       inMotion: notes.filter((n) => n.bucket === 'motion').length,
     },
     waiting: waiting.slice(0, limit).map(({ note, reason }) => ({ ...brief(note), reason, reasonLabel: WAITING_LABEL[reason] })),

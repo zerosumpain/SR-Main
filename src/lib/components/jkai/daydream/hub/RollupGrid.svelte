@@ -20,9 +20,11 @@
     min?: number;
     /** Tighter padding and a smaller figure, for a wall of twenty. */
     dense?: boolean;
+    /** On a phone, one short row each instead of a stack of near-empty cards. */
+    rows?: boolean;
   }
 
-  let { cells, min = 180, dense = false }: Props = $props();
+  let { cells, min = 180, dense = false, rows = false }: Props = $props();
 
   function path(series: Array<number | null>): string {
     const vals = series.filter((v): v is number => v != null && Number.isFinite(v));
@@ -49,7 +51,7 @@
   }
 </script>
 
-<div class="rg" class:dense style="--rg-min: {min}px">
+<div class="rg" class:dense class:rows style="--rg-min: {min}px">
   {#each cells as c (c.key)}
     {#if c.href}
       <a class="rg-cell t-{c.tone ?? 'steady'}" class:active={c.active} href={c.href} title={c.title ?? undefined}>
@@ -104,10 +106,11 @@
     min-width: 0;
     min-height: 118px;
     padding: 14px 16px 12px;
-    background: var(--surface-card);
-    border: 1px solid var(--card-border);
-    border-top: 3px solid var(--tone);
-    border-radius: 0;
+    background: var(--card-fill, var(--surface-card));
+    border: var(--border-w) solid var(--card-line, var(--card-border));
+    border-top: var(--card-edge) solid var(--tone);
+    border-radius: var(--radius-card);
+    box-shadow: var(--card-shadow, none);
     color: var(--text-primary);
     text-align: left;
     text-decoration: none;
@@ -147,7 +150,7 @@
     --tone: var(--error);
   }
   .rg-cell.t-action {
-    --tone: var(--accent);
+    --tone: var(--accent-text);
   }
   .rg-cell.t-watch {
     --tone: var(--warn);
@@ -191,7 +194,7 @@
     font-family: var(--font-mono);
     font-size: var(--fs-label-xs);
     letter-spacing: 0.08em;
-    color: var(--text-ghost);
+    color: var(--text-muted);
     white-space: nowrap;
   }
 
@@ -199,7 +202,7 @@
     font-family: var(--font-display);
     font-size: 28px;
     line-height: 0.95;
-    letter-spacing: -0.02em;
+    letter-spacing: var(--tracking-display);
     color: var(--tone);
     margin: 0;
     overflow-wrap: anywhere;
@@ -209,6 +212,10 @@
   }
   .rg-cell.t-steady .rg-value {
     color: var(--text-primary);
+  }
+  /* --tone is a hairline here, which is right for the stripe and unreadable as a figure. */
+  .rg-cell.t-quiet .rg-value {
+    color: var(--text-muted);
   }
   .rg-suffix {
     font-size: 15px;
@@ -242,5 +249,30 @@
     font-size: var(--fs-label-xs);
     line-height: 1.4;
     color: var(--text-muted);
+  }
+  @media (max-width: 520px) {
+    .rg.rows {
+      grid-auto-rows: auto;
+      gap: 6px;
+    }
+    .rg.rows .rg-cell {
+      flex-direction: row;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 2px 12px;
+      min-height: 0;
+      padding: 10px 14px;
+      border-top-width: var(--border-w);
+      border-left: var(--card-edge) solid var(--tone);
+    }
+    .rg.rows .rg-top {
+      flex: 1 1 6em;
+    }
+    .rg.rows .rg-value {
+      font-size: var(--fs-body-lg);
+    }
+    .rg.rows .rg-sub {
+      flex: 0 1 auto;
+    }
   }
 </style>

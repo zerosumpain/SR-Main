@@ -366,13 +366,13 @@
   .source-pick { position: relative; display: flex; align-items: center; gap: 9px; padding: 0 0 0 12px; border-right: 1px solid var(--line-strong); }
   .source-pick::after { content: ''; position: absolute; right: 14px; top: 50%; width: 6px; height: 6px; border-right: 1.5px solid var(--accent); border-bottom: 1.5px solid var(--accent); transform: translateY(-70%) rotate(45deg); pointer-events: none; }
   .source-pick select { align-self: stretch; padding: 0 34px 0 0; border: 0; border-radius: 0; background: transparent; appearance: none; color: var(--text-primary); font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer; }
-  .source-pick select:hover { color: var(--accent); }
+  .source-pick select:hover { color: var(--accent-text); }
   .source-pick option, .source-pick optgroup { background: var(--bg); color: var(--text-primary); }
   .sort-tabs { display: flex; align-items: stretch; border-right: 1px solid var(--line-strong); }
   .sort-tabs a, .refresh { display: flex; align-items: center; padding: 13px 15px; border-right: 1px solid var(--line-strong); color: var(--text-muted); font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap; text-decoration: none; }
   .sort-tabs a:last-child, .refresh { border-right: 0; }
   .refresh { font-size: var(--fs-body); }
-  .sort-tabs a:hover, .refresh:hover { color: var(--accent); }
+  .sort-tabs a:hover, .refresh:hover { color: var(--accent-text); }
   /* Selected is an ink fill (decision 4), never the accent. */
   .sort-tabs a[aria-current='page'] { background: var(--text-primary); color: var(--bg); }
   .story-list { margin: 0; padding: 0; list-style: none; }
@@ -380,7 +380,7 @@
   .story:hover { background: var(--surface-sunken); }
   .story-reader { display: grid; grid-template-columns: 28px 32px minmax(0, 1fr) 90px; align-items: center; gap: 12px; min-width: 0; min-height: 64px; padding: 8px; color: var(--text-primary); text-decoration: none; }
   .story-index { font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--text-ghost); font-variant-numeric: tabular-nums; }
-  .story-source { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid currentColor; font-family: var(--font-mono); font-size: var(--fs-label-xs); font-weight: 700; color: var(--accent); }
+  .story-source { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid currentColor; font-family: var(--font-mono); font-size: var(--fs-label-xs); font-weight: 700; color: var(--accent-text); }
   .story-source.source-lobsters { color: var(--accent-ink); }
   .story-main { display: grid; gap: 5px; min-width: 0; }
   .story-main strong { font-size: var(--fs-body-lg); line-height: 1.3; font-weight: 600; }
@@ -413,11 +413,11 @@
   .story-signal b { color: var(--text-primary); font-weight: 600; font-variant-numeric: tabular-nums; }
   .story-actions { display: grid; grid-template-columns: 1fr; align-content: center; gap: 4px; padding: 8px 0 8px 8px; }
   .story-action { display: flex; align-items: center; justify-content: center; gap: 7px; padding: 5px 8px; border: 1px solid transparent; background: transparent; color: var(--text-muted); font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: 0.06em; text-transform: uppercase; text-decoration: none; white-space: nowrap; }
-  .story-action span { color: var(--accent); }
-  .story-action:hover { border-color: var(--accent); color: var(--accent); }
+  .story-action span { color: var(--accent-text); }
+  .story-action:hover { border-color: var(--accent); color: var(--accent-text); }
   .more-stories { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 20px 8px; border-bottom: 1px solid var(--line-strong); font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-ghost); }
   .more-stories a { padding: 11px 14px; border: 1px solid var(--line-strong); color: var(--text-primary); text-decoration: none; }
-  .more-stories a:hover { border-color: var(--accent); color: var(--accent); }
+  .more-stories a:hover { border-color: var(--accent); color: var(--accent-text); }
   .more-stories.complete { display: block; margin: 0; }
   .desk .empty { padding: 40px 8px; border-bottom: 1px solid var(--line-strong); }
   @media (max-width: 780px) {

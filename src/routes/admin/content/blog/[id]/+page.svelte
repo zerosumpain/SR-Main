@@ -660,9 +660,8 @@
 <PageWrap>
   {#snippet head()}
     <PageHeader
-      kicker="Blog"
       title={title || 'Untitled draft'}
-      crumbs={[{ label: 'Blog', href: `/admin/content/blog` }, { label: 'Edit' }]}
+      crumbs={[{ label: 'Posts', href: `/admin/content/blog` }, { label: 'Edit' }]}
     >
       {#snippet actions()}
         <span class="pill">{status}</span>
@@ -1082,8 +1081,8 @@
   .title-input {
     font-family: var(--font-display);
     font-size: 1.2rem;
-    letter-spacing: -0.01em;
-    text-transform: uppercase;
+    letter-spacing: var(--tracking-display);
+    text-transform: var(--case-title);
   }
   .slug-row { display: flex; gap: 0.4rem; }
   .slug-row .nm-text-input { flex: 1; }

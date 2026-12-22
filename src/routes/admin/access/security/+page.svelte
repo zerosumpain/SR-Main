@@ -105,8 +105,7 @@
 <PageWrap>
   {#snippet head()}
     <PageHeader
-      kicker="Access"
-      title="Security posture"
+      title="Security"
       sub="What is blocked and what is allowed, read live from each host. Configuration is deliberately read-only here — the only action is lifting a fail2ban ban."
     />
   {/snippet}
@@ -287,6 +286,6 @@
   .muted { margin: 0 0 0.75rem; font-size: 0.85rem; color: var(--text-secondary); }
   .muted-inline { font-size: 0.8rem; color: var(--text-muted); }
   .err { margin: 0 0 1rem; font-size: 0.85rem; color: var(--error); }
-  .link { color: var(--accent); text-decoration: none; }
+  .link { color: var(--accent-text); text-decoration: none; }
   .link:hover { text-decoration: underline; }
 </style>

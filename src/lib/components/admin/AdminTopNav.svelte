@@ -2,66 +2,43 @@
   import DesignCog from '$lib/components/DesignCog.svelte';
   import { page } from '$app/state';
 
-  import { activeSection, isSectionActive, reachableSections } from './admin-nav';
+  import { placeOf, reachableSections } from './admin-nav';
+  import { sectionMark, totalMark, type Attention } from './attention';
+  import AttentionMark from './AttentionMark.svelte';
   import JkaiMenu from '../JkaiMenu.svelte';
   import RoomMenu from '../RoomMenu.svelte';
   import ThemeToggle from '$lib/components/sr/ThemeToggle.svelte';
   import { homeHoverOpen, mapHoverLeave } from '$lib/nav/nav-map.svelte';
   import { JKAI_ITEM, visibleItems } from '$lib/nav/site-nav';
 
+  let { attention = {} }: { attention?: Attention } = $props();
+
   const path = $derived(page.url.pathname);
-  // The owner sees every section; an admin-showcase visitor only the pages
-  // their grants open (root layout's `navReach`).
   /** The jkai cell every bar carries; a showcase visitor gets it only where their grants reach. */
   const jkaiCell = $derived(
     visibleItems([JKAI_ITEM], !!page.data.isOwner, (page.data.navReach as string[] | undefined) ?? [])[0] ?? null,
   );
+  // The owner sees every section; an admin-showcase visitor only the pages
+  // their grants open (root layout's `navReach`).
   const sections = $derived(reachableSections(page.data.isOwner ? null : ((page.data.navReach as string[] | undefined) ?? [])));
+  /** The overview is the wordmark's cell, so the strip holds the other seven. */
+  const overview = $derived(sections.find((s) => s.id === 'overview'));
+  const strip = $derived(sections.filter((s) => s.id !== 'overview'));
+  const here = $derived(placeOf(path, sections));
 
   /**
-   * The way back, one level up.
+   * The way back, for a page BELOW the tabs: a post editor, a datastore
+   * collection, one person. It goes to the tab that owns the page.
    *
-   * Admin answers this from its OWN manifest rather than from
-   * `$lib/nav/site-nav`'s `parentHref()`. Not because that function 404s —
-   * checked, it does not: `SECTIONS` has no /admin entry so it falls through to
-   * generic path-walking, but its `GROUPING_SEGMENTS` already lists
-   * `/admin/ai`, `/admin/content` and `/admin/ops`, so `/admin/ops/costs`
-   * correctly reaches `/admin`. Two other answers are the reason:
-   *
-   *  * `parentHref('/admin')` is `/` — which is exactly what the home icon two
-   *    cells to the left already is. Here that case has no back cell at all.
-   *  * `parentHref` sends `/admin/access/security` to `/admin/access` and
-   *    `/admin/connections/gmail` to `/admin/connections`. Both targets are
-   *    entries in the SAME sub-nav strip sitting directly under this bar — a
-   *    sideways move dressed up as an up-move. `admin-nav.ts` is the only file
-   *    that knows which paths are in that strip, so it has to decide.
-   *
-   * THE RULE: every ADMIN_SECTIONS entry's `href` IS its own first sub-nav
-   * item, and the sections strip is permanently on screen. So a page that
-   * appears in either strip has one honest parent, `/admin`. Only a page BELOW
-   * the sub-nav — a post editor, a datastore
-   * collection — walks up to the strip entry that owns it.
+   * A page that is itself a tab has no back cell. Its parent is /admin, which
+   * the wordmark beside it already is. Admin asks its own manifest and not
+   * `parentHref()`, which would send /admin/access/security "up" to
+   * /admin/access: another section's page.
    */
   const back = $derived.by((): { href: string; label: string } | null => {
     const clean = path.length > 1 ? path.replace(/\/+$/, '') : path;
-    if (clean === '/admin') return null;
-
-    const section = activeSection(clean, sections);
-    if (section) {
-      const inStrip = clean === section.href || section.items.some((i) => i.href === clean);
-      if (!inStrip) {
-        // Deepest strip entry that genuinely owns this path.
-        const owner = [section.href, ...section.items.map((i) => i.href)]
-          .filter((h) => clean.startsWith(h + '/'))
-          .sort((a, b) => b.length - a.length)[0];
-        if (owner) {
-          const label = section.items.find((i) => i.href === owner)?.label ?? section.label;
-          return { href: owner, label };
-        }
-      }
-    }
-
-    return { href: '/admin', label: 'Admin' };
+    if (!here?.item || here.item.href === clean) return null;
+    return { href: here.item.href, label: here.item.label };
   });
 </script>
 
@@ -102,26 +79,24 @@
     </a>
   {/if}
 
-  <a
-    href={'/admin'}
-    class="brand admin-wordmark"
-    aria-label="Strange Ramblings admin — dashboard"
-  >
-    <span class="wordmark-text">strange ramblings</span><span class="admin-tag">admin</span>
-  </a>
+  {#if overview}
+    <a
+      href="/admin"
+      class="brand admin-wordmark"
+      title="Admin overview"
+      aria-current={here?.section.id === 'overview' ? 'page' : undefined}
+    >admin<AttentionMark mark={totalMark(attention)} onInk={here?.section.id !== 'overview'} /></a>
+  {/if}
 
   <nav class="admin-sections" aria-label="Admin sections">
-    {#each sections as s, i (s.id)}
-      <a
-        href={s.href}
-        class="nav-link"
-        data-index={String(i + 1).padStart(2, '0')}
-        aria-current={isSectionActive(s, page.url.pathname) ? 'page' : undefined}
-      >
-        {s.label}
+    {#each strip as s (s.id)}
+      <a href={s.href} class="nav-link" aria-current={here?.section.id === s.id ? 'page' : undefined}>
+        {s.label}<AttentionMark mark={sectionMark(s, attention)} onInk={here?.section.id !== s.id} />
       </a>
     {/each}
   </nav>
+
+  <span class="admin-gap" aria-hidden="true"></span>
 
   {#if jkaiCell}
     <JkaiMenu item={jkaiCell} path={page.url.pathname} />
@@ -197,8 +172,7 @@
     font-size: var(--fs-body-sm);
     display: inline-flex;
     align-items: center;
-    gap: 0.5rem;
-    padding: 0 20px;
+    padding: 0 18px;
     border-right: 1px solid var(--on-ink-14);
     color: var(--chrome-ink);
     text-decoration: none;
@@ -207,23 +181,24 @@
     color: var(--accent-on-dark);
     opacity: 1;
   }
-  .wordmark-text {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+  .admin-wordmark:hover {
+    color: var(--chrome-ink);
+    background: var(--on-ink-08);
   }
-  .admin-tag {
-    font-family: var(--font-mono);
-    font-size: var(--fs-label-xs);
-    font-weight: 500;
-    text-transform: uppercase;
-    letter-spacing: 0.22em;
-    color: var(--accent-on-dark);
+  .admin-wordmark[aria-current='page'] {
+    color: var(--text-primary);
+    background: var(--bg);
+    box-shadow: inset 0 -3px 0 var(--accent);
+  }
+  .admin-wordmark[aria-current='page']::before {
+    color: var(--accent);
   }
 
+  /* Pushes jkai, the theme and the cog to the right, whether or not the strip is drawn. */
+  .admin-gap {
+    flex: 1 1 0;
+  }
   .admin-sections {
-    margin-left: auto;
     display: flex;
     align-items: stretch;
     min-width: 0;
@@ -248,9 +223,6 @@
   .admin-sections :global(.nav-link::after) {
     display: none;
   }
-  .admin-sections :global(.nav-link:first-child) {
-    border-left: 1px solid var(--on-ink-14);
-  }
   .admin-sections :global(.nav-link:hover) {
     color: var(--chrome-ink);
     background: var(--on-ink-08);
@@ -259,9 +231,6 @@
     color: var(--text-primary);
     background: var(--bg);
     box-shadow: inset 0 -3px 0 var(--accent);
-  }
-  .admin-sections :global(.nav-link[aria-current='page']::before) {
-    color: var(--accent);
   }
 
   .view-site {
@@ -293,68 +262,60 @@
     border-left: 1px solid var(--on-ink-14);
   }
 
-  /* MEASURED, at 1440 on a sub-page: home 44 + room 70 + back 90 + wordmark
-     265 + jkai 61 + view-site 133 + theme 92 left the sections strip 685 of
-     the 868 it needs, so Architecture and Access scrolled out of sight. The
-     theme toggle is the newest cell and has to live somewhere: below 1700px
-     `.view-site` goes (its destination is the home icon's, see the phone
-     note below) and the section cells tighten. */
+  .admin-home:focus-visible,
+  .admin-back:focus-visible,
+  .admin-wordmark:focus-visible,
+  .admin-sections :global(.nav-link:focus-visible) {
+    outline: 2px solid var(--accent-on-dark);
+    outline-offset: -2px;
+  }
+
+  /* `.view-site` goes where the home icon goes, so it is the first to give way. */
   @media (max-width: 1700px) {
     .view-site {
       display: none;
     }
     .admin-sections :global(.nav-link) {
-      padding: 0 12px;
+      padding: 0 13px;
     }
   }
 
-  /* The strip scrolls rather than wrapping on a phone — a second row would
-     double the height of a bar that is meant to be one 48px band. */
-  @media (max-width: 640px) {
-    .admin-wordmark {
-      padding: 0 14px;
+  /* Room for a mark on several sections, and a back cell, at once. */
+  @media (max-width: 1400px) {
+    .admin-sections :global(.nav-link) {
+      padding: 0 10px;
     }
-    .admin-tag {
+  }
+
+  /* Narrower than this the seven sections and a back cell do not all fit, and a
+     strip that scrolls hides whichever is last. AdminSubNav's section cell
+     takes over at the same width. */
+  @media (max-width: 1239px) {
+    .admin-sections {
       display: none;
     }
-    /* Same trade SiteHeader makes: the back cell keeps its arrow, drops its
-       word, and the sections strip gets the width back. */
+  }
+
+  @media (max-width: 640px) {
+    .admin-wordmark {
+      padding: 0 12px;
+    }
+    /* The arrow alone, as SiteHeader's back cell does. */
     .back-word {
       display: none;
     }
     .admin-home,
-    .admin-back,
-    .admin-theme {
+    .admin-back {
       padding: 0 10px;
-    }
-
-    /* MEASURED, at 375px: home 39 + back 38 + wordmark 172 + view-site 85 =
-       334 of 375, which left `.admin-sections` — Overview, Content,
-       Connections, AI, Ops, Estate, Access, i.e. the whole of admin's
-       wayfinding — at ZERO pixels, and pushed the document into horizontal
-       scroll. Two cells give the width back:
-
-        * The wordmark is capped the way SiteHeader caps its title cell
-          (38vw, ellipsis), because on a phone the brand is not the thing
-          you came to the bar for.
-        * `.view-site` goes. Its destination is `/` — the SAME destination
-          as the home icon two cells to its left, which is present at every
-          width now and was not before. It is kept on a wide screen, where
-          the label is worth its 85px and nothing is competing for them. */
-    .view-site {
-      display: none;
-    }
-
-    /* 2026-12-12, the theme toggle (D7) joined the bar: at 390 home 36 +
-       room 60 + back 31 + wordmark 148 + jkai 49 + theme 84 = 408, wider than
-       the phone, with the sections strip at zero again. The wordmark goes on a
-       phone — its destination, /admin, is the Overview cell in the strip it
-       was starving — and the toggle cell tightens. */
-    .admin-wordmark {
-      display: none;
     }
     .admin-theme {
       padding: 0 6px;
+    }
+  }
+  /* The smallest phones: the studio is a section of its own in the menu below. */
+  @media (max-width: 370px) {
+    .admin-top-nav :global(.design-cog) {
+      display: none;
     }
   }
 </style>

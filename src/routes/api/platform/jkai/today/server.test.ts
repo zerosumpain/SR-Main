@@ -63,6 +63,8 @@ vi.mock('$lib/briefing/dashboard.server', () => ({
   listBriefingDays: () => maybe('briefing', [{ id: '2026-10-28', title: '', startedAt: '', status: 'complete' }]),
   loadBriefingDay: async () => ({ id: '2026-10-28', title: 'Briefing — Wed 28 Oct', markdown: 'm', startedAt: '2026-10-28T06:00:00Z', detail: { headline: 'Synthetic headline', dateLabel: 'Wed 28 Oct', generatedAt: '2026-10-28T06:00:05Z', verification: { verified: true } } }),
 }));
+const WORKFLOWS = { ran: 2, failed: 1, running: 0, waiting: [], rows: [], next: null, schedulesOn: 3 };
+vi.mock('$lib/workflows-client/day.server', () => ({ loadWorkflowDay: () => maybe('workflows', WORKFLOWS) }));
 vi.mock('$lib/connectors/watch-store', () => ({ connectorAttention: () => maybe('connections', { items: [] }) }));
 vi.mock('$lib/news/desk', () => ({ loadNewsDesk: () => { h.newsCalled = true; return Promise.resolve(null); } }));
 vi.mock('$lib/server/native-health', () => ({ getNativeHealthSummary: () => Promise.reject(new Error('not asked')) }));
@@ -107,7 +109,8 @@ describe('GET /api/platform/jkai/today', () => {
     const res = (await call(TOKEN)) as Response;
     expect(res.status).toBe(200);
     const body = await res.json();
-    expect(Object.keys(body)).toEqual(['generatedAt', 'connections', 'lastThread', 'needsYou', 'briefing']);
+    expect(Object.keys(body)).toEqual(['generatedAt', 'connections', 'lastThread', 'needsYou', 'briefing', 'workflows']);
+    expect(body.workflows).toEqual(WORKFLOWS);
     expect(h.newsCalled).toBe(false);
     expect(body.needsYou).toEqual({
       daydream: {
@@ -134,10 +137,12 @@ describe('GET /api/platform/jkai/today', () => {
     expect(body.connections).toEqual({ needsAttention: 0, items: [] });
   });
 
-  it('lets one section fail alone', async () => {
+  it('lets a section fail alone', async () => {
     h.fail.add('summary');
+    h.fail.add('workflows');
     const body = await ((await call(TOKEN)) as Response).json();
     expect(body.needsYou).toBeNull();
+    expect(body.workflows).toBeNull();
     expect(body.briefing).not.toBeNull();
     expect(body.lastThread).not.toBeNull();
     expect(console.error).toHaveBeenCalledWith('[today] needsYou unavailable', expect.any(Error));

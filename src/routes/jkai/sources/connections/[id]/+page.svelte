@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { askHref, passAsk } from '$lib/nav/go';
   import Layout from '$lib/components/sr/Layout.svelte';
   import EvidenceSort from '$lib/components/activity/EvidenceSort.svelte';
   import { goto, invalidateAll } from '$app/navigation';
@@ -128,11 +129,6 @@
     return outcomeId
       ? getActivityOnboardingOutcome(outcomeId).jkaiPrompt
       : 'Summarise my activity from my connected sources and point out one grounded pattern.';
-  }
-
-  /** Hand the question to the chat and send it: jkai's `activity` toolset answers from the grants just saved. */
-  function askJkaiHref(): string {
-    return `/jkai?q=${encodeURIComponent(payoffPrompt())}&send=1`;
   }
 
   function previewLabel(activityEvent: PageData['previewEvents'][number]): string {
@@ -455,7 +451,8 @@
     <section class="complete-panel">
       <div><p class="section-code">Step 8 / Payoff</p><h2>This source is ready to be useful</h2><p>Ask jkai now. It reads only what you granted above, and says when a source is unavailable instead of guessing. You can change permissions or disconnect at any time.</p></div>
       <div class="complete-actions">
-        <a class="primary" href={askJkaiHref()}>Ask jkai: “{payoffPrompt()}” →</a>
+        <!-- Asked and sent: jkai's `activity` toolset answers from the grants just saved. -->
+        <a class="primary" href={askHref(payoffPrompt())} onclick={() => passAsk(payoffPrompt())}>Ask jkai: “{payoffPrompt()}” →</a>
         <a href="/jkai/activity?connection={data.connection.id}&sort={data.ordering.sort}&direction={data.ordering.direction}&then={data.ordering.then ?? ''}">Review the evidence</a>
         <a href="/jkai/sources/onboard?restart=1">Set up another source</a>
         <a href="/jkai/sources">Back to Sources</a>
@@ -489,7 +486,7 @@
   .preview-limit { margin-top: 12px; }
   .back { display: inline-block; margin-bottom: 34px; color: var(--text-muted); font-family: var(--font-mono); font-size: var(--fs-label); text-decoration: none; }
   header { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; padding-bottom: 28px; border-bottom: 2px solid var(--line-title); }
-  .eyebrow, .section-code { margin: 0 0 8px; color: var(--accent); font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: .12em; text-transform: uppercase; }
+  .eyebrow, .section-code { margin: 0 0 8px; color: var(--accent-text); font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: .12em; text-transform: uppercase; }
   header p:last-child { margin: 11px 0 0; color: var(--text-muted); }
   .status { padding: 4px 7px; border: 1px solid currentColor; font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; color: var(--text-muted); }
   .status-active { color: var(--success); }
@@ -497,9 +494,9 @@
   .message { margin: 16px 0 0; padding: 10px; border-left: 3px solid var(--accent); color: var(--text-muted); font-size: var(--fs-label); }
   section { padding: 30px 0; border-bottom: 1px solid var(--line-strong); }
   .section-head { display: flex; justify-content: space-between; align-items: end; gap: 16px; margin-bottom: 15px; }
-  h2 { margin: 0; font-family: var(--font-display); font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 500; }
-  .section-head > button, .permission-actions button, .danger > button { padding: 7px 10px; border: 1px solid var(--accent); border-radius: 0; background: transparent; color: var(--accent); font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; cursor: pointer; }
-  .section-head > a { color: var(--accent); font-family: var(--font-mono); font-size: var(--fs-label-xs); text-decoration: none; text-transform: uppercase; }
+  h2 { margin: 0; font-family: var(--font-display); font-size: clamp(1.5rem, 3vw, 2rem); font-weight: var(--font-display-weight); }
+  .section-head > button, .permission-actions button, .danger > button { padding: 7px 10px; border: 1px solid var(--accent); border-radius: 0; background: transparent; color: var(--accent-text); font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; cursor: pointer; }
+  .section-head > a { color: var(--accent-text); font-family: var(--font-mono); font-size: var(--fs-label-xs); text-decoration: none; text-transform: uppercase; }
   .permission-actions { display: flex; flex-wrap: wrap; gap: 7px; }
   .permission-actions button.secondary { border-color: var(--line-strong); color: var(--text-muted); }
   button:disabled { opacity: .45; cursor: default; }
@@ -522,11 +519,11 @@
   .export-help summary { color: var(--text-primary); font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; cursor: pointer; }
   .export-help ol { margin: 12px 0 0; padding-left: 21px; color: var(--text-muted); font-size: var(--fs-label); line-height: 1.65; }
   .export-help p { margin: 10px 0; color: var(--text-ghost); font-size: var(--fs-label-xs); }
-  .export-help a { color: var(--accent); font-family: var(--font-mono); font-size: var(--fs-label-xs); text-decoration: none; text-transform: uppercase; }
+  .export-help a { color: var(--accent-text); font-family: var(--font-mono); font-size: var(--fs-label-xs); text-decoration: none; text-transform: uppercase; }
   .upload-row { display: grid; grid-template-columns: minmax(180px, 1fr) auto; gap: 9px 14px; align-items: center; padding: 14px; border: 1px solid var(--line-strong); }
   .upload-row label { grid-column: 1 / -1; color: var(--text-ghost); font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; }
   .upload-row input { min-width: 0; font-size: var(--fs-label); color: var(--text-muted); }
-  .upload-row button, .confirm-import { padding: 8px 11px; border: 1px solid var(--accent); border-radius: 0; background: transparent; color: var(--accent); font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; cursor: pointer; }
+  .upload-row button, .confirm-import { padding: 8px 11px; border: 1px solid var(--accent); border-radius: 0; background: transparent; color: var(--accent-text); font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; cursor: pointer; }
   .import-list { list-style: none; display: grid; gap: 12px; margin: 15px 0 0; padding: 0; }
   .import-list > li { padding: 14px; border: 1px solid var(--line-strong); }
   .import-title { display: flex; justify-content: space-between; gap: 12px; align-items: center; }
@@ -549,7 +546,7 @@
   .danger { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
   .authorize, .onboarding-callout { display: flex; align-items: center; justify-content: space-between; gap: 24px; background: color-mix(in srgb, var(--accent) 6%, transparent); }
   .authorize p:last-child, .onboarding-callout p:last-child { margin: 7px 0 0; color: var(--text-muted); font-size: var(--fs-label); line-height: 1.5; }
-  .authorize > button, .onboarding-callout > button { padding: 8px 11px; border: 1px solid var(--accent); border-radius: 0; background: transparent; color: var(--accent); font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; white-space: nowrap; cursor: pointer; }
+  .authorize > button, .onboarding-callout > button { padding: 8px 11px; border: 1px solid var(--accent); border-radius: 0; background: transparent; color: var(--accent-text); font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; white-space: nowrap; cursor: pointer; }
   .preview > ol { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line-strong); }
   .preview > ol li { display: grid; grid-template-columns: 1fr auto auto; gap: 14px; align-items: center; padding: 11px 0; border-bottom: 1px solid var(--line-strong); }
   .preview li > span:first-child { display: grid; gap: 3px; }

@@ -228,7 +228,7 @@
   .ff-select:hover,
   .ff-select:focus-visible {
     border-color: var(--accent);
-    color: var(--accent);
+    color: var(--accent-text);
     outline: none;
   }
 
@@ -256,7 +256,7 @@
   .ff-arrange-btn:hover:not(:disabled),
   .ff-arrange-btn:focus-visible:not(:disabled) {
     border-color: var(--accent);
-    color: var(--accent);
+    color: var(--accent-text);
     outline: none;
   }
   .ff-arrange-btn:disabled {

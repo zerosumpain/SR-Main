@@ -91,8 +91,8 @@
   .checks, .actions { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
   .checks { margin-top: 16px; }
   .checks label { display: flex; gap: 8px; align-items: center; }
-  .checks input { accent-color: var(--accent); }
-  .save { color: var(--accent); border-color: var(--accent); }
+  .checks input { accent-color: var(--accent-ink); }
+  .save { color: var(--accent-text); border-color: var(--accent); }
   .animation-preview { position: relative; isolation: isolate; overflow: hidden; min-height: 360px;
     display: flex; align-items: center; padding: clamp(16px, 3vw, 36px); border: 1px solid var(--line-strong); margin-top: 20px; }
   .preview-title { position: relative; z-index: 1; min-width: 0; }

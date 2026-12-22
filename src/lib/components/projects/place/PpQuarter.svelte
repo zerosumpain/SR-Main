@@ -56,7 +56,7 @@
           <path class="l-flag" d="M120,22 l16,6 l-16,6 Z" />
         </svg>
         <p>
-          Nothing is built here yet. What an agent builds from a prompt goes up here once it is published; until then only
+          Nothing is built here yet. What an agent builds alone from one prompt goes up here once it is published; until then only
           you can see the empty plot.
         </p>
       </div>
@@ -74,7 +74,7 @@
     --low: #1b3b6a;
     position: relative;
     scroll-margin-top: 56px;
-    padding: clamp(56px, 7vw, 96px) 0 0;
+    padding: 64px 0 0;
     background: linear-gradient(180deg, var(--top) 0, var(--low) 100%);
     color: rgb(var(--on));
   }
@@ -119,10 +119,10 @@
   h2 {
     margin: 0;
     font-family: var(--font-display);
-    font-weight: 800;
+    font-weight: var(--font-display-weight);
     font-size: clamp(30px, 4vw, 52px);
     line-height: 1;
-    letter-spacing: -0.03em;
+    letter-spacing: calc(var(--tracking-display) * 1.5);
   }
   .pq-strap {
     padding-left: 16px;

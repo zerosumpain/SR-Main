@@ -69,7 +69,7 @@
   }
   .np-stamp-d {
     font-family: var(--font-display);
-    font-weight: 800;
+    font-weight: var(--font-display-weight);
     font-size: 19px;
     line-height: 1.1;
     letter-spacing: 0.02em;
@@ -82,7 +82,7 @@
     white-space: nowrap;
   }
   :global(html[data-reading-theme='night']) .np-stamp {
-    color: var(--accent);
+    color: var(--accent-text);
   }
   @media (max-width: 760px) {
     .np-stamp {

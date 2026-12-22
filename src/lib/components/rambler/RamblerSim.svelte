@@ -121,7 +121,7 @@
     padding: 0.35rem 0.5rem;
   }
   input[type='range'] {
-    accent-color: var(--accent);
+    accent-color: var(--accent-ink);
     width: 100%;
   }
   .out {
@@ -154,7 +154,7 @@
     text-align: center;
   }
   .hh.now {
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .rl {
     font-size: var(--fs-label-xs);

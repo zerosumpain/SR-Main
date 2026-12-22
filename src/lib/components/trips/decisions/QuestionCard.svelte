@@ -123,7 +123,7 @@
     border-style: dashed;
   }
   .qc-now {
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .qc-skip,
   .qc-votes,

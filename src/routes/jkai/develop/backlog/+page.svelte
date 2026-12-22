@@ -49,7 +49,7 @@
       label: 'Epics on the board',
       value: String(data.epics.length),
       tone: 'steady',
-      sub: `${deliverables} deliverables grouped into them`,
+      sub: `${deliverables} pieces of work inside them`,
     },
     {
       key: 'open',
@@ -57,33 +57,33 @@
       value: String(totals.open),
       tone: totals.open ? 'action' : 'good',
       lit: totals.open > 0,
-      sub: `${totals.untried} never once attempted`,
+      sub: `${totals.untried} never tried`,
     },
     {
       key: 'tied',
-      label: 'Tied on one priority',
+      label: 'Sharing a priority',
       value: String(totals.tiedOnPriority),
       suffix: totals.open ? `/${totals.open}` : null,
       tone: totals.tiedOnPriority > totals.open / 2 ? 'watch' : 'steady',
       sub:
         totals.tiedPriority == null
           ? 'nothing open'
-          : `all at P${totals.tiedPriority} — the field pickWork ranks on`,
+          : `all at priority ${totals.tiedPriority}, so nothing decides what is built first`,
     },
     {
       key: 'review',
-      label: 'Waiting on a ruling',
+      label: 'Waiting for you',
       value: String(pending),
       tone: pending ? 'watch' : 'good',
       lit: pending > 0,
-      sub: pending ? 'matches too weak to apply automatically' : 'nothing needs a second look',
+      sub: pending ? 'look alike, but not surely the same' : 'nothing to decide',
     },
     {
       key: 'served',
       label: 'Already served',
       value: String(totals.alreadyServed),
       tone: totals.alreadyServed ? 'urgent' : 'good',
-      sub: totals.alreadyServed ? 'a shipped sibling looks to cover these' : 'no duplicates found',
+      sub: totals.alreadyServed ? 'something already live seems to do this' : 'no duplicates found',
     },
   ]);
 </script>
@@ -95,9 +95,10 @@
      cap for this page only. -->
 <DaydreamShell
   path="/jkai/develop/backlog"
-  kicker="jkai · Build process · Backlog"
-  title={['Everything queued', 'to build next']}
-  standfirst="One queue for every idea the site has about itself — the think loop's build notes, the workflow doctor's escalations, the questions you ask and what you add yourself — deduped as it arrives. Nothing costly is built until you accept its brief."
+  kicker="Develop"
+  title={['Backlog']}
+  compactCover
+  standfirst="Ideas for changing this site, from daydreams, the workflow doctor, questions you ask in chat, and you. Nothing big is built until you accept its brief."
   readout={[
     { label: 'Open', value: String(totals.open) },
     { label: 'Epics', value: String(data.epics.length) },
@@ -119,10 +120,10 @@
       strapCh={44}
       kicker="A / The board"
       title={['Everything it wants', 'to do next']}
-      strap="Every feature the engine is holding, grouped into the areas they belong to and ordered the way it will reach for them. Switch the board between epics and the deliverables inside them, review a card’s brief to accept it (only accepted briefs get built), drag one to park it, and open any card to name it, rank it or take it out."
+      strap="Every feature waiting to be built, by area, in the order it will be picked up. Open a card to accept its brief, change its priority or take it out; drag it to park it. Only accepted briefs get built."
     />
 
-    <p><a href="/jkai/develop">Commission and review a whole-site feature →</a> · <a href="/jkai/develop/doctor">What the doctor escalated →</a></p>
+    <p class="more-links"><a class="link" href="/jkai/develop">Ask for a whole feature →</a><a class="link" href="/jkai/develop/doctor">What the doctor passed on →</a></p>
 
     {#if data.error}
       <div class="card t-urgent">
@@ -169,6 +170,7 @@
 </DaydreamShell>
 
 <style>
+  .more-links { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 0 0 20px; }
   /* Full width for the board band only; the review lane and the burndown keep
      the vocabulary's measure. */
   .band > .inner.wide {

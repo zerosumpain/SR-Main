@@ -41,7 +41,7 @@
     <div class="pn-paper">
       <section class="pn-page" aria-labelledby="pn-hand-h" use:snap>
         <div class="pn-in">
-          <p class="pn-k">Built by hand</p>
+          <p class="pn-k">With agents</p>
           <header class="pn-body">
             <h2 id="pn-hand-h">The field studies &amp; tools</h2>
             <p class="pn-lede">Long-form arguments you can operate rather than read, and a few tools that had a job to do.</p>
@@ -68,9 +68,9 @@
       {#if showAgent}
         <section class="pn-page" aria-labelledby="pn-agent-h" use:snap>
           <div class="pn-in">
-            <p class="pn-k">By an agent</p>
+            <p class="pn-k">Agent, alone</p>
             <header class="pn-body">
-              <h2 id="pn-agent-h">Written by an agent</h2>
+              <h2 id="pn-agent-h">Built by an agent alone</h2>
               <p class="pn-lede">One prompt in, a working page out. The iteration count is how many passes it took.</p>
             </header>
             <div class="pn-body pn-cards-at">
@@ -152,8 +152,8 @@
     height: 30px;
     pointer-events: none;
     background:
-      linear-gradient(135deg, var(--text-primary) 25%, transparent 25%) -6px 0 / 12px 12px repeat-x,
-      linear-gradient(225deg, var(--text-primary) 25%, transparent 25%) -6px 0 / 12px 12px repeat-x,
+      linear-gradient(135deg, var(--chrome-bg) 25%, transparent 25%) -6px 0 / 12px 12px repeat-x,
+      linear-gradient(225deg, var(--chrome-bg) 25%, transparent 25%) -6px 0 / 12px 12px repeat-x,
       linear-gradient(rgba(26, 16, 8, 0.18), transparent) 0 0 / 100% 26px no-repeat;
   }
 
@@ -168,14 +168,14 @@
     );
   }
   .pn-page {
-    padding-bottom: calc(64px + var(--snap, 0px));
+    padding-bottom: calc(32px + var(--snap, 0px));
   }
   .pn-in {
     display: grid;
     grid-template-columns: var(--mg) minmax(0, 1fr);
     max-width: 1312px;
     margin: 0 auto;
-    padding: 96px var(--gut) 0;
+    padding: 64px var(--gut) 0;
     box-sizing: border-box;
   }
   /* The kicker sits in the margin, on the heading's line, right up against the red rule. */
@@ -202,10 +202,10 @@
     max-width: 820px;
     margin: 0;
     font-family: var(--font-display);
-    font-weight: 800;
+    font-weight: var(--font-display-weight);
     font-size: 34px;
     line-height: 32px;
-    letter-spacing: -0.035em;
+    letter-spacing: calc(var(--tracking-display) * 1.75);
     color: var(--text-primary);
     text-wrap: balance;
   }
@@ -242,15 +242,15 @@
     scroll-margin-top: 80px;
   }
 
-  /* The cards, pinned to the sheet: two blank rules above them. */
+  /* The cards, pinned to the sheet: a blank rule above them. */
   .pn-cards-at {
-    margin-top: 64px;
+    margin-top: 32px;
   }
   .pn-cards {
     display: grid;
     --layout-tile-min: var(--layout-card-min);
     align-items: start;
-    gap: 64px 40px;
+    gap: 32px 28px;
     margin: 0;
     padding: 12px 0 var(--snap, 0px);
     list-style: none;
@@ -263,7 +263,7 @@
   /* The end of the notebook: a small ringed full stop and a line. */
   .pn-end .pn-in {
     padding-top: 0;
-    padding-bottom: 64px;
+    padding-bottom: 32px;
   }
   .pn-end .pn-body {
     display: flex;
@@ -274,7 +274,7 @@
     width: 28px;
     height: 28px;
     flex: none;
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .pn-endmark circle {
     fill: currentColor;
@@ -298,6 +298,10 @@
     .pn-lede {
       margin-top: 0;
       font-size: var(--fs-body-lg);
+    }
+    /* Four across: a card is a glance, not a page. */
+    .pn-cards {
+      --layout-tile-min: 230px;
     }
   }
   /* Wide enough that a long kicker can run left into the gutter on one line. */
@@ -327,7 +331,11 @@
       font-size: 16px;
     }
     .pn-cards {
-      gap: 48px;
+      gap: 24px;
+    }
+    /* The cards follow at once, and say the same. */
+    .pn-ct {
+      display: none;
     }
   }
 

@@ -30,9 +30,9 @@
     wmPage,
   } from '$lib/landing/showcase-notes-wildmind';
   import { fig, plural, scribbles } from '$lib/landing/showcase-notes';
-  import { scenery } from '$lib/landing/ramblers/scenery';
   import SnPage from './SnPage.svelte';
   import SnFigure from './SnFigure.svelte';
+  import SnFold from './SnFold.svelte';
   import SnNum from './SnNum.svelte';
   import SnWildmindSheet from './SnWildmindSheet.svelte';
   import { reveal } from './reveal';
@@ -65,7 +65,7 @@
 <SnPage id="wm" {page} {fair}>
   <SnWildmindSheet {w} {map} {sheet} people={poll.people} held={poll.held} onhold={() => poll.hold()} watch={poll.watch} />
 
-  <div class="wm-read" use:scenery use:snap use:poll.interact>
+  <div class="wm-read" use:snap use:poll.interact>
     <div class="wm-hl">
       <SnFigure
         f={fig(w.invented)}
@@ -75,8 +75,8 @@
         size="xl"
         seed={641}
       />
-      {#if latest}<p class="sn-a">{#each latest as part, i (i)}{#if part.name}<span class="wm-name">{part.t}</span>{:else}{part.t}{/if}{/each}</p>{/if}
-      {#if habit}<p class="sn-a" class:wm-gap={!!latest}>{habit}</p>{/if}
+      {#if latest}<p class="sn-t">{#each latest as part, i (i)}{#if part.name}<span class="wm-name">{part.t}</span>{:else}{part.t}{/if}{/each}</p>{/if}
+      {#if habit}<p class="sn-t" class:wm-gap={!!latest}>{habit}</p>{/if}
     </div>
 
     <div class="wm-md">
@@ -92,7 +92,7 @@
           {#if w.refused}<span class="wm-x" aria-hidden="true">×</span>{/if}<SnNum f={fig(w.refused)} />
           <span class="sn-u">{plural(w.refused, 'idea turned down', 'ideas turned down')}</span>
         </p>
-        {#if refused}<p class="sn-a">{refused}</p>{/if}
+        {#if refused}<p class="sn-t">{refused}</p>{/if}
       </div>
 
       <div class="wm-small">
@@ -100,12 +100,13 @@
           <SnNum f={fig(found)} />
           <span class="sn-u">{plural(found, 'place found', 'places found')}</span>
         </p>
-        {#if places}<p class="sn-a">{places}</p>{/if}
+        {#if places}<p class="sn-t">{places}</p>{/if}
       </div>
     </div>
 
     <div class="wm-tr">
-      <p class="sn-l">The family tree</p>
+      <SnFold label="The family tree">
+      <p class="sn-l wm-tr-l">The family tree</p>
       {#if tree}
         <ol class="wm-tree" style:counter-reset="wm-life {tree.start - 1}">
           {#each tree.items as it, i (i)}
@@ -115,10 +116,11 @@
               style:counter-set={it.n != null ? `wm-life ${it.n}` : undefined}>{it.text}{#if it.kind === 'living'}<span class="wm-dot" aria-hidden="true"></span>{/if}</li>
           {/each}
         </ol>
-        <p class="sn-a wm-gap">{tree.note}</p>
+        <p class="sn-t wm-gap">{tree.note}</p>
       {:else}
-        <p class="sn-a">{TREE_ABSENT}</p>
+        <p class="sn-t">{TREE_ABSENT}</p>
       {/if}
+      </SnFold>
     </div>
   </div>
 </SnPage>
@@ -129,7 +131,7 @@
   - .wm-read: The readings under the map, on the page's own lines.
   - .wm-gap: A second aside after a blank rule; the first sits on the rule right under its
     label.
-  - .wm-name: An invented thing's name, upright inside the italic aside, as a title is set.
+  - .wm-name: An invented thing's name, a shade heavier than the line it is in.
   - .wm-small svg, .wm-blank: The small readings: a drawing two rules tall above the figure
     (Daydream's measures).
   - .wm-tree: The family tree, oldest first, numbered in the margin's orange. With lives
@@ -144,7 +146,7 @@
     column-gap: clamp(24px, 3vw, 48px);
     row-gap: 32px;
     align-items: start;
-    margin-top: 64px;
+    margin-top: 32px;
   }
   .wm-hl {
     grid-area: hl;
@@ -161,14 +163,12 @@
     grid-area: tr;
     min-width: 0;
   }
-  .wm-hl .sn-a {
-    max-width: 44ch;
-  }
   .wm-gap {
     margin-top: 32px;
   }
   .wm-name {
-    font-style: normal;
+    font-weight: 600;
+    color: var(--text-primary);
   }
 
   .wm-small svg,
@@ -219,9 +219,8 @@
   .wm-tree li {
     position: relative;
     padding-left: 36px;
-    font-family: var(--fs-serif);
-    font-style: italic;
-    font-size: 18px;
+    font-family: var(--font-body);
+    font-size: var(--fs-body);
     line-height: 32px;
     color: var(--text-secondary);
     counter-increment: wm-life;
@@ -232,7 +231,6 @@
     left: 0;
     top: 0;
     font-family: var(--font-mono);
-    font-style: normal;
     font-size: var(--fs-label-xs);
     color: var(--accent-hover);
   }
@@ -272,6 +270,10 @@
     .wm-read {
       grid-template-columns: minmax(0, 1fr);
       grid-template-areas: 'hl' 'md' 'tr';
+    }
+    /* The fold's own line says it. */
+    .wm-tr-l {
+      display: none;
     }
   }
 </style>

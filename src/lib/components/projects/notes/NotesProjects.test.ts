@@ -54,15 +54,15 @@ describe('NotesProjects', () => {
 
   it('for the public with no agent builds: no agent page, no agent tally, no private marks', () => {
     const html = page({});
-    expect(html).not.toContain('Written by an agent');
-    expect(html).not.toContain('by an agent</span>');
+    expect(html).not.toContain('Built by an agent alone');
+    expect(html).not.toContain('agent, alone</span>');
     expect(html).not.toMatch(/class="pk[^"]*private/);
-    expect(html).toContain('All of them made by hand.');
+    expect(html).toContain('I steer, and agents write the code.');
   });
 
   it('says plainly when the owner’s agent page is empty', () => {
     const html = page({ owner: true, showAgent: true });
-    expect(html).toContain('Written by an agent');
+    expect(html).toContain('Built by an agent alone');
     expect(html).toContain('Nothing here yet');
   });
 

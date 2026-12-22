@@ -1,52 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GRID_TOKENS } from './studio';
-import { movedTokens, reportReaches, routeFor, shownTokens } from './studio-filter';
-
-const tok = (name: string) => GRID_TOKENS.find((t) => t.name === name)!;
-const home = { route: '/', onLayout: true, grids: { chips: 1, cols: 3, split: 2, 'split/even': 2, tiles: 1 } };
-const STREAM = ['--layout-gap'];
-
-describe('what the report says reaches a page', () => {
-  it('counts the layout it wears and the kinds of grid on it', () => {
-    expect(reportReaches(tok('--layout-gap'), home, STREAM)).toBe(true);
-    expect(reportReaches(tok('--tile-gap'), home, STREAM)).toBe(true);
-    expect(reportReaches(tok('--layout-split-lead'), home, STREAM)).toBe(true);
-    expect(reportReaches(tok('--layout-rail'), home, STREAM)).toBe(false);
-    expect(reportReaches(tok('--layout-label'), home, STREAM)).toBe(false);
-  });
-
-  it('follows a layout chosen in the draft', () => {
-    expect(reportReaches(tok('--layout-rail'), home, ['--layout-gap', '--layout-rail'])).toBe(true);
-    expect(reportReaches(tok('--layout-gap'), { ...home, onLayout: false, grids: {} }, STREAM)).toBe(false);
-  });
-});
-
-describe('which settings show', () => {
-  it('uses the report until the preview has been checked, then what moved', () => {
-    const byReport = shownTokens(GRID_TOKENS, home, STREAM, null);
-    expect(byReport.has('--tile-gap')).toBe(true);
-    expect(byReport.has('--layout-rail')).toBe(false);
-    // The preview found a hand-written grid the report missed, and that the gap did nothing.
-    const live = shownTokens(GRID_TOKENS, home, STREAM, new Set(['--layout-rail', '--tile-gap']));
-    expect([...live].sort()).toEqual(['--layout-rail', '--tile-gap']);
-  });
-
-  it('keeps a setting pointed at, whatever the check said', () => {
-    expect(shownTokens(GRID_TOKENS, home, STREAM, new Set(), ['--layout-aside']).has('--layout-aside')).toBe(true);
-  });
-
-  it('counts a token as moving anything when any fingerprint differs', () => {
-    const base = ['a|1', 'b|2'];
-    const moved = movedTokens({
-      '--x': { base, runs: [['a|1', 'b|2'], ['a|1', 'b|3']] },
-      '--y': { base, runs: [base, base] },
-      '--z': { base, runs: [['a|1']] },
-      // The page moved on between tokens: compared with its own rest, not the first.
-      '--w': { base: ['a|5', 'b|2'], runs: [['a|5', 'b|2']] },
-    });
-    expect([...moved].sort()).toEqual(['--x', '--z']);
-  });
-});
+import { routeFor } from './studio-filter';
 
 describe('the page in the preview', () => {
   const routes = ['/', '/blog', '/blog/[slug]', '/blog/tag/[tag]', '/news/[source]/[id]', '/docs/[...path]', '/trips/[id]/places', '/a/[[lang]]/b'];

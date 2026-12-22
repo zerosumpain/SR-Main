@@ -323,7 +323,7 @@
   .hide:hover,
   .pick select:hover {
     border-color: var(--accent);
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .step:disabled {
     opacity: 0.4;

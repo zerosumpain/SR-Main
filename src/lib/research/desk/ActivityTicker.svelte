@@ -157,8 +157,8 @@
   .conn-reconnecting .conn-label { color: var(--accent-on-dark); }
   .conn-reconnecting .sparkline  { color: var(--accent-on-dark); }
   .conn-connecting .conn-label   { color: var(--on-ink-55); }
-  .conn-connecting .sparkline    { color: var(--on-ink-30); }
-  .conn-idle .conn-label     { color: var(--on-ink-45); }
+  .conn-connecting .sparkline    { color: var(--on-ink-70); }
+  .conn-idle .conn-label     { color: var(--on-ink-70); }
   .conn-idle .sparkline      { color: var(--on-ink-16); }
 
   /* Pulse when live */
@@ -205,7 +205,7 @@
   .tone-entity    { color: var(--good-on-dark); opacity: 1; }
   .tone-link      { color: var(--on-ink-70); }
   .tone-source    { color: var(--on-ink-80); }
-  .tone-log       { color: var(--on-ink-45); }
+  .tone-log       { color: var(--on-ink-70); }
 
   /* Live blink on the outer dot when active */
   .ticker.live .pulse-zone { /* outer state already handled by conn-* classes */ }

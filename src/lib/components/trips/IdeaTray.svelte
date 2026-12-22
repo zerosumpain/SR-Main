@@ -251,7 +251,7 @@
     white-space: nowrap;
     font-family: var(--font-display);
     font-weight: var(--font-display-weight);
-    letter-spacing: -0.01em;
+    letter-spacing: var(--tracking-display);
   }
   .why {
     margin: 2px 0;

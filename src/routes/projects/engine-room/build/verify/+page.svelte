@@ -86,7 +86,7 @@
 </Layout>
 
 <style>
-  .hint { margin: 0 0 18px; font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: 0.06em; color: var(--fg-3); }
+  .hint { margin: 0 0 18px; font-size: var(--fs-body-sm); color: var(--fg-2); }
   .detail { margin-top: 26px; padding: 20px 22px; border-left: 4px solid var(--tone); background: var(--wash); }
   .detail.bad { border-left-color: var(--fail); }
   .detail b { font-family: var(--font-display); font-weight: var(--font-display-weight); text-transform: uppercase; font-size: clamp(22px, 2.2vw, 30px); color: var(--fg); }

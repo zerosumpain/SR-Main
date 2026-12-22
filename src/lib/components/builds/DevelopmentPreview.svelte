@@ -20,8 +20,8 @@
   const chosen = $derived(delivery.brief.routes.includes(route) ? route : delivery.brief.routes[0] ?? '/');
   const href = $derived(usable ? featurePreviewUrl(delivery.preview.url, chosen) : null);
   const canPrepare = $derived(!busy && !running && !starting && (!!delivery.candidate || canInspect));
-  const title = $derived(starting ? 'Preparing your preview' : access.expired ? 'Refresh access to your preview' : inaccessible ? 'This preview needs a reachable address' : delivery.preview.lastError || delivery.preview.status === 'failed' ? usable ? 'Previous preview retained' : 'The preview needs attention' : usable ? 'Your preview is ready to try' : 'Prepare a preview to try your build');
-  const reason = $derived(starting ? 'This can take several minutes. Progress is saved; you can leave this page and return.' : access.expired ? 'The eight-hour access link has expired. Your build and saved feedback are still here. Prepare it again to get a fresh link.' : inaccessible ? 'This link points to the build host’s loopback address. It cannot open on this device. Configure the preview gateway or forward the port, then reopen the workspace.' : usable ? 'Try the feature below, then record what worked and what needs changing.' : running ? 'The worker is building. A working preview appears after its checks pass. Pause to inspect saved work manually.' : !delivery.candidate && !canInspect ? 'Build the first version from your accepted brief. Its saved work will appear here for testing.' : 'Open a saved version of the feature before assessing it. Preparation keeps the last working preview available.');
+  const title = $derived(starting ? 'Preparing your preview' : access.expired ? 'Refresh access to your preview' : inaccessible ? 'This preview will not open on this device' : delivery.preview.lastError || delivery.preview.status === 'failed' ? usable ? 'The last preview is still here' : 'The preview needs attention' : usable ? 'Your preview is ready to try' : 'Prepare a preview to try your build');
+  const reason = $derived(starting ? 'This can take several minutes. You can leave this page and come back.' : access.expired ? 'The link lasts eight hours. Your build and what you wrote are still here. Prepare it again for a new link.' : inaccessible ? 'This link only opens on the machine that built it, so it will not open here.' : usable ? 'Try the feature below, then record what worked and what needs changing.' : running ? 'It is building. A preview appears here once its checks pass. Pause it to look at the saved work now.' : !delivery.candidate && !canInspect ? 'Build the first version from your accepted brief. Its saved work will appear here for testing.' : 'Open the saved version to try it. The last working preview stays until this one is ready.');
   onMount(() => {
     remote = !['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
     const timer = setInterval(() => now = Date.now(), 1000);
@@ -32,7 +32,7 @@
 <section class="preview-desk" aria-label="Test your build">
   <div class="preview-status" aria-live="polite" aria-busy={starting}>
     <div><p class="eyebrow">{starting ? 'Preparing' : access.expired ? 'Access expired' : usable ? 'Ready to test' : 'Preview setup'}</p><h2>{title}</h2><p>{reason}</p></div>
-    <button class:primary={!usable || delivery.preview.revision !== delivery.candidate} disabled={!canPrepare} onclick={prepare}>{starting ? 'Preparing preview…' : access.expired ? 'Refresh preview access' : delivery.preview.lastError || delivery.preview.status === 'failed' ? 'Retry preview' : delivery.preview.url ? 'Prepare latest preview' : 'Prepare preview'}</button>
+    <button class={!usable || delivery.preview.revision !== delivery.candidate ? 'cta' : 'btn'} disabled={!canPrepare} onclick={prepare}>{starting ? 'Preparing preview…' : access.expired ? 'Refresh preview access' : delivery.preview.lastError || delivery.preview.status === 'failed' ? 'Retry preview' : delivery.preview.url ? 'Prepare latest preview' : 'Prepare preview'}</button>
   </div>
   {#if running && !starting && delivery.preview.url}<p class="hint">Pause the build before preparing another preview. You can keep testing the available version.</p>{/if}
   {#if delivery.preview.lastError}
@@ -42,11 +42,11 @@
 
   {#if href}
     <div class="preview-toolbar">
-      <label>Page to test<select aria-label="Page to test" value={chosen} onchange={(event) => route = event.currentTarget.value}>
+      <label>Page to test<select class="text-input" aria-label="Page to test" value={chosen} onchange={(event) => route = event.currentTarget.value}>
         {#each delivery.brief.routes.length ? delivery.brief.routes : ['/'] as path}<option value={path}>{path}</option>{/each}
       </select></label>
-      <div class="devices" aria-label="Preview width"><button aria-pressed={!phone} onclick={() => phone = false}>Desktop</button><button aria-pressed={phone} onclick={() => phone = true}>Phone</button></div>
-      <button onclick={() => reload++}>Reload preview</button>
+      <div class="devices" role="group" aria-label="Preview width"><button class="btn" aria-pressed={!phone} onclick={() => phone = false}>Desktop</button><button class="btn" aria-pressed={phone} onclick={() => phone = true}>Phone</button></div>
+      <button class="btn" onclick={() => reload++}>Reload preview</button>
       <a href={href} target="_blank" rel="noopener noreferrer">Open in new tab ↗</a>
     </div>
     <div class="test-layout sr-grid" data-kind="split" data-ratio="aside">
@@ -62,7 +62,7 @@
     </div>
     <div class="preview-caption">
       <span>{delivery.preview.kind === 'release' ? 'Release candidate' : delivery.preview.kind === 'working' ? 'Working preview' : 'Inspection preview'} · <code>{delivery.preview.revision?.slice(0, 12) ?? 'unversioned'}</code>{delivery.preview.revision !== delivery.candidate ? ' · a newer version is waiting' : ''}</span>
-      <button disabled={busy || running || starting} onclick={close}>Close preview</button>
+      <button class="btn" disabled={busy || running || starting} onclick={close}>Close preview</button>
     </div>
     <p class="hint">If the embedded page cannot open, try a new tab or prepare the preview again. Saved status does not guarantee that its server is still available.</p>
   {/if}
@@ -72,23 +72,19 @@
 <style>
   .preview-desk { min-width: 0; }
   .preview-status { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 20px 22px; border-left: 3px solid var(--accent); background: var(--surface-sunken); }
-  .eyebrow { font: var(--fs-label-xs) var(--font-mono); letter-spacing: .13em; text-transform: uppercase; color: var(--accent-ink); margin: 0 0 8px; }
-  h2, h3 { font-family: var(--font-display); font-size: var(--fs-body-lg); line-height: 1.2; margin: 0 0 8px; }
+  .eyebrow { font-size: var(--fs-label); color: var(--accent-text); margin: 0 0 6px; }
+  h2, h3 { font-family: var(--font-display); font-weight: var(--font-display-weight); letter-spacing: var(--tracking-display); font-size: var(--fs-body-lg); line-height: 1.2; margin: 0 0 8px; }
   p { font-size: var(--fs-nav); line-height: 1.5; margin: 8px 0 0; }
-  button, a { font-size: var(--fs-label); }
-  button { min-height: 40px; padding: 9px 13px; background: transparent; border: 1px solid var(--line-strong); color: var(--text-primary); cursor: pointer; }
-  button:hover:not(:disabled) { border-color: var(--accent); }
-  /* D5: the committing action is the ink .cta; accent is never a button fill. */
-  .primary { flex-shrink: 0; background: var(--text-primary); border-color: var(--text-primary); color: var(--bg); }
-  button:disabled { opacity: .5; cursor: default; }
+  a { font-size: var(--fs-body-sm); }
+  :is(.cta, .btn) { min-height: 44px; }
+  .preview-status > :is(.cta, .btn) { flex-shrink: 0; justify-content: center; }
   a { color: var(--accent-ink); text-underline-offset: 3px; }
   .hint { color: var(--text-secondary); margin: 12px 0; }
   .preview-toolbar { display: flex; align-items: end; flex-wrap: wrap; gap: 12px; padding: 18px 0; }
   label { display: grid; gap: 6px; min-width: 0; flex: 1; font-size: var(--fs-label); }
-  select { width: 100%; min-width: 0; min-height: 42px; border: 1px solid var(--line-strong); padding: 8px 10px; background: var(--surface-elevated); color: var(--text-primary); font: var(--fs-body) var(--font-body); }
+  select { width: 100%; min-width: 0; min-height: 44px; box-sizing: border-box; }
   .devices { display: flex; }
   .devices button + button { border-left: 0; }
-  button[aria-pressed='true'] { background: var(--text-primary); color: var(--bg); }
   .preview-toolbar a { padding: 12px 0; }
   .test-layout { display: grid; --split-aside: 270px; gap: 0; border: 1px solid var(--line-strong); }
   .preview-stage { min-width: 0; background: var(--surface-rail); }

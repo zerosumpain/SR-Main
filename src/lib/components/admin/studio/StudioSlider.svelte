@@ -4,6 +4,7 @@
   // value, "Use the default" clears it. Hovering or focusing the control asks
   // the preview to outline what it changes.
   import type { Snippet } from 'svelte';
+  import OwnNote from './OwnNote.svelte';
 
   interface Props {
     label: string;
@@ -29,9 +30,11 @@
     onshow: () => void;
     picture?: Snippet<[number]>;
     flash?: boolean;
+    /** The setting it moves ($lib/design/settings). */
+    setting?: string;
   }
 
-  let { label, help, value, fallback, min, max, step = 1, format, defaultLabel, resetLabel = 'Use the default', reach, onchange, oncommit, onhighlight, onshow, picture, flash = false }: Props = $props();
+  let { label, help, value, fallback, min, max, step = 1, format, defaultLabel, resetLabel = 'Use the default', reach, onchange, oncommit, onhighlight, onshow, picture, flash = false, setting }: Props = $props();
 
   const shown = $derived(value ?? fallback);
   const id = `s-${Math.random().toString(36).slice(2, 8)}`;
@@ -64,6 +67,7 @@
     onchange={() => oncommit?.()}
   />
   <p class="help">{help}</p>
+  {#if setting}<OwnNote ids={[setting]} />{/if}
   <div class="ft">
     {#if typeof reach === 'number'}
       <button type="button" class="link" onclick={onshow}>Changes {reach} page{reach === 1 ? '' : 's'}</button>

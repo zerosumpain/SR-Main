@@ -52,7 +52,7 @@
     type SectionStyle,
   } from '$lib/layout/layouts';
   import { DEFAULT_LAYOUT, PAGE_LAYOUTS } from '$lib/layout/page-layouts';
-  import type { StudioSettings } from '$lib/design/studio';
+  import type { StudioSettings } from '$lib/design/model';
 
   interface Props {
     /** Force a layout (the specimen page). Pages leave this to the registry. */

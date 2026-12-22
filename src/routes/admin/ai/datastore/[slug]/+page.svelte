@@ -419,7 +419,6 @@
 <PageWrap width="wide">
   {#snippet head()}
     <PageHeader
-      kicker="Datastore"
       title={collection.name || collection.slug}
       crumbs={[{ label: 'Datastore', href: `/admin/ai/datastore` }, { label: collection.slug }]}
     >

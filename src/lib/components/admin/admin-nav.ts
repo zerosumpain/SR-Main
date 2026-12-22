@@ -1,138 +1,166 @@
-// Single source of truth for the admin information architecture.
-// The top-nav renders ADMIN_SECTIONS; each section's sub-nav renders its items.
-// Route moves (admin-consolidation.md in the archive linked by docs/README.md)
-// mean old /admin/* URLs are
-// 308-redirected to their new homes via ADMIN_ROUTE_REDIRECTS (used in hooks.server.ts).
+// The admin menu, in one place: the top bar, the tabs under it, the overview at
+// /admin and the search box in the site map are all drawn from ADMIN_SECTIONS.
+//
+// Sections are how pages are FILED, not where they live. Change a label or a
+// section freely. Change an address only when two pages merge, and then add a
+// 308 to ADMIN_ROUTE_REDIRECTS below: connector fix links, jkai's tool messages,
+// old WhatsApp summaries, SR-Health and SR-Jkai-Core all hold admin addresses.
 
 export type AdminNavItem = {
+  /** The page's one name: its tab, its heading and its browser title. */
   label: string;
   href: string;
-  /** Custom active test; defaults to exact-or-prefix on href. */
-  match?: (path: string) => boolean;
+  /** What the page is for, in one plain sentence. Read on the overview. */
+  blurb: string;
 };
 
 export type AdminSection = {
   id: string;
   label: string;
-  /** Section landing (its first child). */
+  /** The first item's address, so the section and its first tab agree. */
   href: string;
-  /** Is this section active for the given path? */
-  match: (path: string) => boolean;
-  /** Sub-nav entries (empty = no sub-nav strip). */
+  /** The tabs. Empty for the overview, which is a page of its own. */
   items: AdminNavItem[];
+  /**
+   * Pages on the same subject that live outside /admin. On the overview and in
+   * search, never in the tabs: those pages wear a different bar.
+   */
+  elsewhere: AdminNavItem[];
 };
 
+const section = (id: string, label: string, items: AdminNavItem[], elsewhere: AdminNavItem[] = []): AdminSection => ({
+  id,
+  label,
+  href: items[0].href,
+  items,
+  elsewhere,
+});
+
 export const ADMIN_SECTIONS: AdminSection[] = [
-  {
-    id: 'overview',
-    label: 'Overview',
-    href: '/admin',
-    match: (p) => p === '/admin',
-    items: [],
-  },
-  {
-    id: 'content',
-    label: 'Content',
-    href: '/admin/content/blog',
-    match: (p) => p.startsWith('/admin/content'),
-    items: [
-      { label: 'Blog', href: '/admin/content/blog' },
-      { label: 'Responses', href: '/admin/content/comments' },
-      { label: 'Hero', href: '/admin/content/hero' },
-      { label: 'Voice', href: '/admin/content/voice' },
+  { id: 'overview', label: 'Overview', href: '/admin', items: [], elsewhere: [] },
+  section(
+    'design',
+    'Design',
+    [
+      { label: 'Studio', href: '/admin/estate/design-system/studio', blurb: 'Change how one page, or every page, looks.' },
+      { label: 'Progress', href: '/admin/estate/design-system', blurb: 'Which pages are not on the design system yet.' },
     ],
-  },
-  {
-    id: 'connections',
-    label: 'Connections',
-    href: '/admin/connections',
-    match: (p) => p.startsWith('/admin/connections'),
-    items: [
-      { label: 'Accounts', href: '/admin/connections' },
-      { label: 'Health', href: '/admin/connections/health' },
-      { label: 'Gmail', href: '/admin/connections/gmail' },
-      { label: 'Scraper', href: '/admin/connections/scraper' },
-      { label: 'Activity', href: '/admin/connections/catalog' },
-      { label: 'Credentials', href: '/admin/connections/credentials' },
+    [
+      { label: 'Parts', href: '/design', blurb: 'Every part of the design system, day and night.' },
+      { label: 'Layouts', href: '/design/layouts', blurb: 'The page layouts to choose from.' },
     ],
-  },
-  {
-    id: 'ai',
-    label: 'AI',
-    href: '/admin/ai/keys',
-    match: (p) => p.startsWith('/admin/ai'),
-    items: [
-      { label: 'Keys', href: '/admin/ai/keys' },
-      { label: 'Models', href: '/admin/ai/models' },
-      { label: 'Routing', href: '/admin/ai/model-routing' },
-      { label: 'Tools', href: '/admin/ai/tools' },
-      { label: 'API Registry', href: '/admin/ai/apis' },
-      { label: 'Datastore', href: '/admin/ai/datastore' },
-      { label: 'Approvals', href: '/admin/ai/approvals' },
+  ),
+  section(
+    'content',
+    'Content',
+    [
+      { label: 'Posts', href: '/admin/content/blog', blurb: 'Write, edit and publish.' },
+      { label: 'Responses', href: '/admin/content/comments', blurb: 'What readers wrote, held until you publish it.' },
+      { label: 'Front page', href: '/admin/content/hero', blurb: 'The tagline and the moving background.' },
+      { label: 'Writing voice', href: '/admin/content/voice', blurb: 'What every automated writer is told about how you write.' },
+      { label: 'Quiz packs', href: '/admin/content/quiz-packs', blurb: 'Questions for quiz night on the TV.' },
     ],
-  },
-  {
-    id: 'ops',
-    label: 'Ops',
-    // Landing moved off /admin/ops/agent when that page went: it read
-    // agent_activity and agent_tasks, both of which have never held a row, so
-    // every Ops click landed on three empty panels and a live pill over a
-    // stream that had never delivered an event.
-    href: '/admin/ops/live',
-    match: (p) => p.startsWith('/admin/ops'),
-    items: [
-      { label: 'Run log', href: '/admin/ops/actions' },
-      { label: 'Costs', href: '/admin/ops/costs' },
-      { label: 'Tool usage', href: '/admin/ops/tool-usage' },
-      { label: 'Web search', href: '/admin/ops/tavily' },
-      { label: 'Advisories', href: '/admin/ops/advisories' },
-      { label: 'Live', href: '/admin/ops/live' },
+    [
+      { label: 'Now', href: '/now', blurb: 'The public page of live figures.' },
+      { label: 'Drive', href: '/drive', blurb: 'Files and pictures.' },
     ],
-  },
-  {
-    id: 'estate',
-    // Renamed from "Estate" when /admin/ops/architecture folded in (2026-09-17).
-    // The URL does NOT move: both of the repo's completed folds went INTO the
-    // address that already had the history and the inbound links (/admin/files →
-    // /drive, /admin/ops/releases → /releases), HostStatusStrip already points
-    // here, and estate.test.ts asserts this path appears in its own inventory.
-    // Minting /admin/architecture instead would have cost a second redirect and
-    // left every in-repo link resolving through a 308.
-    label: 'Architecture',
-    href: '/admin/estate',
-    match: (p) => p.startsWith('/admin/estate'),
-    items: [
-      { label: 'Estate', href: '/admin/estate', match: (p) => p === '/admin/estate' },
-      // The design system's migration board: the ratchet's numbers and the
-      // next files to take (12 Dec 2026).
-      { label: 'Design system', href: '/admin/estate/design-system', match: (p) => p === '/admin/estate/design-system' },
-      { label: 'Design studio', href: '/admin/estate/design-system/studio' },
+  ),
+  section(
+    'connections',
+    'Connections',
+    [
+      { label: 'Status', href: '/admin/connections', blurb: 'Every account and service, checked while you wait.' },
+      { label: 'Gmail', href: '/admin/connections/gmail', blurb: 'The mail accounts the site reads.' },
+      { label: 'Health sync', href: '/admin/connections/health', blurb: 'Whoop and Apple Health: sync now, or fill a gap.' },
+      { label: 'Scraper', href: '/admin/connections/scraper', blurb: 'The browser that signs in to sites for you.' },
+      { label: 'Data sources', href: '/admin/connections/catalog', blurb: 'Where activity can come from, and what each one can prove.' },
+      { label: 'Credentials', href: '/admin/connections/credentials', blurb: 'Sign-ins and keys that workflows use.' },
+      { label: 'API register', href: '/admin/ai/apis', blurb: 'Any other API that jkai can call, and its keys.' },
+      { label: 'Provider keys', href: '/admin/ai/keys', blurb: 'OpenRouter, ElevenLabs, Tavily and Brave.' },
     ],
-  },
-  {
-    id: 'access',
-    label: 'Access',
-    href: '/admin/access',
-    match: (p) => p.startsWith('/admin/access'),
-    items: [
-      { label: 'People', href: '/admin/access', match: (p) => p === '/admin/access' || /^\/admin\/access\/(?!app|devices|security|shares)[^/]+$/.test(p) },
-      // The fleet: every phone the household runs the app on, both lanes,
-      // what each is running, and the build they install from. Was
-      // /admin/access/devices (which redirects) until 2026-10-20.
-      { label: 'App', href: '/admin/access/app', match: (p) => p.startsWith('/admin/access/app') || p.startsWith('/admin/access/devices') },
-      { label: 'Security', href: '/admin/access/security' },
-      // Every share link of every kind, with its address and who opened it (11 Dec 2026).
-      { label: 'Shares', href: '/admin/access/shares' },
+    [
+      { label: 'WhatsApp', href: '/whatsapp/connection', blurb: 'Pair the phone again.' },
+      { label: 'Personal data', href: '/jkai/sources', blurb: 'The feeds about you, and what each brings in.' },
+      { label: 'Evidence', href: '/jkai/activity', blurb: 'What the site believes you did, and why.' },
     ],
-  },
+  ),
+  section(
+    'engines',
+    'Engines',
+    [
+      { label: 'Running now', href: '/admin/ops/live', blurb: 'Background jobs, schedules and what each did last.' },
+      { label: 'Models', href: '/admin/ai/models', blurb: 'The model everything uses, and the ones to pick from.' },
+      { label: 'Routing', href: '/admin/ai/model-routing', blurb: 'Which model answers which kind of question.' },
+      { label: 'Tools', href: '/admin/ai/tools', blurb: 'What jkai and the workflows can do. Switch one off here.' },
+      { label: 'Tool usage', href: '/admin/ops/tool-usage', blurb: 'What gets called, what never does, what fails.' },
+      { label: 'Approvals', href: '/admin/ai/approvals', blurb: 'What jkai does if you do not answer a prompt.' },
+      { label: 'Datastore', href: '/admin/ai/datastore', blurb: 'The collections that jkai and workflows keep.' },
+    ],
+    [
+      { label: 'jkai', href: '/jkai', blurb: 'Ask, plan and get things done.' },
+      { label: 'Workflows', href: '/jkai/canvas', blurb: 'Jobs that run themselves.' },
+      { label: 'Daydreams', href: '/jkai/daydreams', blurb: 'What the site noticed while idle.' },
+      { label: 'Develop', href: '/jkai/develop', blurb: 'What the agents are building, and what is next.' },
+      { label: 'Prompts', href: '/jkai/prompts', blurb: 'What each part of jkai is told.' },
+      { label: 'Data access', href: '/jkai/settings/data-access', blurb: 'What jkai may read about you.' },
+      { label: 'Codegraph', href: '/jkai/codegraph', blurb: 'What the agents have learned about the code.' },
+    ],
+  ),
+  section('usage', 'Usage', [
+    { label: 'Spend', href: '/admin/ops/costs', blurb: 'What the models cost, by job, model and day.' },
+    { label: 'Run log', href: '/admin/ops/actions', blurb: 'Every model call, under the thing that caused it.' },
+    { label: 'Web search', href: '/admin/ops/tavily', blurb: 'What was searched for, by which job, and what is left.' },
+  ]),
+  section(
+    'estate',
+    'Estate',
+    [
+      // /admin/estate keeps its address: HostStatusStrip and the estate's own
+      // inventory both name it.
+      { label: 'Estate map', href: '/admin/estate', blurb: 'Every machine, app and address, and what guards it.' },
+      { label: 'Advisories', href: '/admin/ops/advisories', blurb: 'Known security holes in what is running.' },
+      { label: 'Security', href: '/admin/access/security', blurb: 'What each machine blocks and allows.' },
+    ],
+    [
+      { label: 'Shipped', href: '/releases', blurb: 'Every release, and what was in it.' },
+      { label: 'Pull requests', href: '/releases/pulls', blurb: 'What is open and what has merged.' },
+    ],
+  ),
+  section('people', 'People', [
+    { label: 'People', href: '/admin/access', blurb: 'Who can sign in, and what each of them may do.' },
+    // Was /admin/access/devices, which redirects here.
+    { label: 'App', href: '/admin/access/app', blurb: 'Every phone with the app, and the build it runs.' },
+    { label: 'TVs', href: '/admin/access/tvs', blurb: 'Pair a television for a games night.' },
+    { label: 'Share links', href: '/admin/access/shares', blurb: 'Every link you have handed out, and who opened it.' },
+  ]),
 ];
 
-/** The section owning a given path (non-overview matched first so /admin exact-only). */
-export function activeSection(path: string, sections: readonly AdminSection[] = ADMIN_SECTIONS): AdminSection | undefined {
-  return (
-    sections.find((s) => s.id !== 'overview' && s.match(path)) ??
-    sections.find((s) => s.match(path))
-  );
+const clean = (path: string): string => (path.length > 1 ? path.replace(/\/+$/, '') : path);
+
+/**
+ * The menu page a path belongs to, and its section: the longest item address
+ * that is the path or a parent of it. So one tab lights, always, and a section
+ * can hold pages at any address.
+ */
+export function placeOf(
+  path: string,
+  sections: readonly AdminSection[] = ADMIN_SECTIONS,
+): { section: AdminSection; item: AdminNavItem | null } | null {
+  const at = clean(path);
+  let best: { section: AdminSection; item: AdminNavItem } | null = null;
+  for (const s of sections) {
+    for (const item of s.items) {
+      if (at !== item.href && !at.startsWith(`${item.href}/`)) continue;
+      if (!best || item.href.length > best.item.href.length) best = { section: s, item };
+    }
+  }
+  if (best) return best;
+  const own = sections.find((s) => s.items.length === 0 && s.href === at);
+  return own ? { section: own, item: null } : null;
+}
+
+export function activeSection(path: string, sections?: readonly AdminSection[]): AdminSection | undefined {
+  return placeOf(path, sections)?.section;
 }
 
 /**
@@ -147,20 +175,34 @@ export function reachableSections(reach: readonly string[] | null): AdminSection
   const out: AdminSection[] = [];
   for (const s of ADMIN_SECTIONS) {
     const items = s.items.filter((i) => can.has(i.href));
-    if (items.length > 0) out.push({ ...s, href: items[0].href, items });
+    const elsewhere = s.elsewhere.filter((i) => can.has(i.href));
+    if (items.length > 0) out.push({ ...s, href: items[0].href, items, elsewhere });
     else if (s.items.length === 0 && can.has(s.href)) out.push(s);
   }
   return out;
 }
 
-export function isSectionActive(section: AdminSection, path: string): boolean {
-  return section.match(path);
+/** Every page the menu knows, with the section it is filed under. */
+export function adminPages(sections: readonly AdminSection[] = ADMIN_SECTIONS): (AdminNavItem & { section: string; inAdmin: boolean })[] {
+  return sections.flatMap((s) => [
+    ...s.items.map((i) => ({ ...i, section: s.label, inAdmin: true })),
+    ...s.elsewhere.map((i) => ({ ...i, section: s.label, inAdmin: false })),
+  ]);
 }
 
-export function isItemActive(item: AdminNavItem, path: string): boolean {
-  if (item.match) return item.match(path);
-  return path === item.href || path.startsWith(item.href + '/');
+/** The pages a typed line finds: every word begins a word of the name, the section, the blurb or the address. */
+export function findPages(sections: readonly AdminSection[], query: string): AdminSection[] {
+  const typed = words(query);
+  if (!typed.length) return [...sections];
+  const hit = (s: AdminSection) => (i: AdminNavItem) => {
+    const all = words(`${s.label} ${i.label} ${i.blurb} ${i.href}`);
+    return typed.every((t) => all.some((w) => w.startsWith(t)));
+  };
+  return sections
+    .map((s) => ({ ...s, items: s.items.filter(hit(s)), elsewhere: s.elsewhere.filter(hit(s)) }))
+    .filter((s) => s.items.length + s.elsewhere.length > 0);
 }
+const words = (text: string): string[] => text.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
 
 // Old → new page URLs. Longest keys are matched first in hooks.server.ts so that
 // e.g. /admin/agent/config (→ ai/config) wins over /admin/agent (→ ops/agent).
@@ -217,8 +259,7 @@ export const ADMIN_ROUTE_REDIRECTS: Record<string, string> = {
   // still POST to /api/claude-changelog/ingest, which now also stores the PR
   // numbers the parser extracts.
   '/admin/ops/claude-changelog': '/releases',
-  // The architecture map folded into /admin/estate, which is now labelled
-  // Architecture. topology.ts — 107 hand-written lines describing 16 nodes, none
+  // The architecture map folded into /admin/estate. topology.ts — 107 hand-written lines describing 16 nodes, none
   // of them an extracted app, against a VPS running 30 containers — is gone; the
   // map draws the generated model instead.
   '/admin/ops/architecture': '/admin/estate',

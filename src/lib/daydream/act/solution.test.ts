@@ -60,8 +60,8 @@ describe('storing and showing a solution', () => {
     let actions = withSolve([other], storeSolve(plan));
     expect(readSolve(actions)?.plan).toEqual(plan);
     expect(solutionView(actions)).toMatchObject({ state: 'ready', kind: 'track' });
-    actions = withSolve(actions, storeSolve(plan, { at: '2026-10-29T10:00:00Z', ref: 't1', href: '/jkai/daydreams/solutions#tracker-t1', undoneAt: null }));
+    actions = withSolve(actions, storeSolve(plan, { at: '2026-10-29T10:00:00Z', ref: 't1', href: '/jkai/daydreams/impact#tracker-t1', undoneAt: null }));
     expect(actions).toHaveLength(2);
-    expect(solutionView(actions)).toMatchObject({ state: 'done', undoable: true, href: '/jkai/daydreams/solutions#tracker-t1' });
+    expect(solutionView(actions)).toMatchObject({ state: 'done', undoable: true, href: '/jkai/daydreams/impact#tracker-t1' });
   });
 });

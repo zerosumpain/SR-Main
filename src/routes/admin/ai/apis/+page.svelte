@@ -1,9 +1,10 @@
-<svelte:head><title>API Registry — Admin</title></svelte:head>
+<svelte:head><title>API register — Admin</title></svelte:head>
 <script lang="ts">
 
   import { page } from '$app/state';
   import PageWrap from '$lib/components/admin/PageWrap.svelte';
   import PageHeader from '$lib/components/admin/PageHeader.svelte';
+  import SecretsNote from '$lib/components/admin/SecretsNote.svelte';
   // The SAME predicate the server binds with. `$lib/secrets/registry` is
   // server-only, so the rule lives in a pure module both sides import — a
   // hand-written copy here previously offered `*.example.com` credentials for
@@ -430,11 +431,12 @@
 <PageWrap>
   {#snippet head()}
     <PageHeader
-      kicker="AI"
-      title="API Registry"
+      title="API register"
       sub="Every external API jkai can reach, the named operations it has recorded, and the credentials it can use but never read. Integrations are reusable from chat and from the “API integration” canvas node."
     />
   {/snippet}
+
+  <SecretsNote />
 
   {#if msg}
     <p class="flash" class:bad={msgBad}>{msg}</p>
@@ -901,11 +903,11 @@
   .inj-note strong { color: var(--text-primary); }
 
   .quick-row { display: flex; flex-wrap: wrap; gap: 0.9rem; }
-  .link-btn.is-on { color: var(--accent); }
+  .link-btn.is-on { color: var(--accent-text); }
   .quick-form { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.4rem; }
   .quick-dest { margin: 0; font-size: 0.78rem; line-height: 1.55; color: var(--text-muted); }
   .quick-dest code { font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--text-primary); }
-  .quick-dest a { color: var(--accent); }
+  .quick-dest a { color: var(--accent-text); }
   .field-help { font-size: 0.75rem; line-height: 1.45; color: var(--text-muted); }
 
   .link-btn {

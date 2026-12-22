@@ -327,7 +327,7 @@
     cursor: pointer;
   }
   .ml-x:hover {
-    color: var(--accent);
+    color: var(--accent-text);
     border-color: var(--accent);
   }
 

@@ -51,7 +51,7 @@ describe('the spend ledger', () => {
   });
 
   it('is what the two summary surfaces actually call', () => {
-    for (const rel of ['src/routes/admin/+page.server.ts', 'src/routes/jkai/+layout.server.ts']) {
+    for (const rel of ['src/routes/admin/overview.server.ts', 'src/routes/jkai/+layout.server.ts']) {
       expect(read(rel), `${rel} does not read the shared ledger`).toContain('$lib/costs/ledger.server');
     }
   });

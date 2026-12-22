@@ -91,7 +91,7 @@
     color: var(--text-ghost, var(--text-muted));
     border: 1.5px solid var(--card-border);
   }
-  .dark .dot-upcoming { color: var(--on-ink-45); border-color: var(--on-ink-16); }
+  .dark .dot-upcoming { color: var(--on-ink-70); border-color: var(--on-ink-16); }
 
   .label {
     font-family: var(--font-mono);
@@ -101,9 +101,9 @@
   }
 
   .step-done    .label { color: var(--text-muted); }
-  .step-current .label { color: var(--accent); font-weight: 700; }
+  .step-current .label { color: var(--accent-text); font-weight: 700; }
   .step-upcoming .label { color: var(--text-ghost, var(--text-muted)); opacity: 0.5; }
   .dark .step-done .label { color: var(--on-ink-55); }
   .dark .step-current .label { color: var(--accent-on-dark); }
-  .dark .step-upcoming .label { color: var(--on-ink-45); }
+  .dark .step-upcoming .label { color: var(--on-ink-70); }
 </style>

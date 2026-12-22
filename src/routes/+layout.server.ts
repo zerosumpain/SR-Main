@@ -5,7 +5,9 @@ import { env } from '$env/dynamic/private';
 import { viewerOf } from '$lib/server/viewer';
 import { analyticsIdentity } from '$lib/analytics/identity.server';
 import { SITE_THEME_COOKIE, themeFromCookie } from '$lib/theme/site-theme.svelte';
-import { loadStudio } from '$lib/design/studio.server';
+import { pageOpens, publicStudio } from '$lib/design/public.server';
+import { TRY_COOKIE } from '$lib/design/model';
+import { findVersion, loadStudio } from '$lib/design/studio.server';
 
 /**
  * One thing, sitewide: is this the owner?
@@ -29,12 +31,16 @@ export const load: LayoutServerLoad = async (event) => {
   // Any session at all, owner or member. The home page's top-left cell reads
   // it: a signed-out visitor is shown none of the gated sections, so without a
   // "Sign in" there they have no route in.
-  const studio = await loadStudio();
+  // A saved design the owner is trying on the real site. The cookie names it;
+  // only the owner's session makes it count, so it can show nobody else a thing.
+  const tried = isOwner ? await findVersion(cookies.get(TRY_COOKIE)) : null;
+  const studio = tried?.settings ?? (await loadStudio());
+  const navReach = isOwner ? [] : await memberReach(event);
   const signedIn = isOwner || !!(await locals.auth().catch(() => null))?.user;
   return {
     isOwner,
     signedIn,
-    navReach: isOwner ? [] : await memberReach(event),
+    navReach,
     viewingAs,
     analytics: signedIn ? await analyticsLabel(event, isOwner) : null,
     // Night unless paper was chosen; only pages that have moved onto the
@@ -44,7 +50,9 @@ export const load: LayoutServerLoad = async (event) => {
     // The owner's design studio overrides (tokens, colours, type, page
     // layouts; sitewide and per section or page), applied by the root
     // layout's <style> and by <Layout>. Cached per process; empty on any failure.
-    designStudio: studio,
+    // Anyone else gets only the parts that draw pages they can open.
+    designStudio: isOwner ? studio : await publicStudio(studio, navReach, { path: () => event.url.pathname, opens: () => pageOpens(event.route.id, event.params) }),
+    ...(tried ? { designTrial: { id: tried.id, name: tried.name } } : {}),
   };
 };
 

@@ -52,11 +52,11 @@
 
 <style>
   .tiles { display: grid; --layout-tile-min: var(--layout-figure-min); gap: 0.5rem; margin-bottom: 1rem; }
-  .tile { border: 1px solid var(--line-strong); background: var(--surface-elevated); padding: 0.65rem 0.7rem; display: block; text-decoration: none; }
+  .tile { border: var(--border-w) solid var(--card-line, var(--line-strong)); background: var(--card-fill, var(--surface-elevated)); padding: 0.65rem 0.7rem; display: block; text-decoration: none; border-radius: var(--radius-card); box-shadow: var(--card-shadow, none); }
   .tile.linked { cursor: pointer; }
   .tile.linked:hover { border-color: var(--accent); }
-  .tile.linked:hover .label { color: var(--accent); }
-  .value { font-family: var(--font-display); font-size: 1.6rem; font-weight: 900; line-height: 1.05; color: var(--text-primary); }
+  .tile.linked:hover .label { color: var(--accent-text); }
+  .value { font-family: var(--font-display); font-size: 1.6rem; font-weight: var(--font-display-weight); line-height: 1.05; color: var(--text-primary); }
   .value.good { color: var(--success); }
   .value.warn { color: var(--warn); }
   .value.bad { color: var(--error); }

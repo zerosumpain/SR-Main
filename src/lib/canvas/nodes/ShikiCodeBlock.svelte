@@ -197,7 +197,7 @@
     color: var(--text-muted);
     cursor: pointer;
   }
-  .scb-btn:hover { color: var(--accent); border-color: var(--accent); }
+  .scb-btn:hover { color: var(--accent-text); border-color: var(--accent); }
 
   .scb-body {
     position: relative;

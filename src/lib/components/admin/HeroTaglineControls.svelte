@@ -42,7 +42,7 @@
     <p class="summary" id="hero-tagline-count">{draft.length} / {LANDING_TAGLINE_MAX} characters ·
       {tagline === null ? 'Showing the default.' : 'Showing your saved line.'}{#if unsaved}{' '}Unsaved: press Save tagline.{/if}</p>
     <div class="actions">
-      <button class="nm-btn-ghost save" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save tagline'}</button>
+      <button class="nm-save-btn" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save tagline'}</button>
       <button class="nm-btn-ghost" type="button" disabled={saving || draft === ''}
         onclick={() => { draft = ''; }}>Reset to default</button>
       <a href="/" target="_blank" rel="noreferrer">Open homepage ↗</a>
@@ -59,7 +59,6 @@
   .nm-field { display: flex; min-width: 0; flex-direction: column; gap: 8px; }
   input { width: 100%; }
   .actions { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
-  .save { color: var(--accent); border-color: var(--accent); }
   .summary { font-size: var(--fs-label); color: var(--text-muted); }
   :is(button, input, a):focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 </style>

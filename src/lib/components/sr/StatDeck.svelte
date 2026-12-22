@@ -48,10 +48,11 @@
     flex-direction: column;
     gap: 8px;
     min-width: 0;
-    padding: var(--tile-pad-paper);
-    background: var(--bg);
-    border: 1px solid var(--card-border);
-    border-radius: 0;
+    padding: calc(var(--tile-pad-paper) * var(--density));
+    background: var(--tile-fill, var(--bg));
+    border: var(--border-w) solid var(--card-line, var(--card-border));
+    border-radius: var(--radius-card);
+    box-shadow: var(--card-shadow, none);
     transition: border-color var(--t-border) var(--ease-out);
   }
   .tile.linked {
@@ -70,16 +71,16 @@
     outline: none;
   }
   .tile.linked:has(.tile-link:focus-visible) {
-    outline: 2px solid var(--accent);
+    outline: var(--focus-w) solid var(--accent);
     outline-offset: 2px;
   }
   .tile.linked:hover {
     border-color: var(--accent);
   }
   .dark .tile {
-    padding: var(--tile-pad);
-    background: var(--on-ink-05);
-    border-color: var(--on-ink-16);
+    padding: calc(var(--tile-pad) * var(--density));
+    background: var(--tile-fill-ink, var(--on-ink-05));
+    border-color: var(--card-line, var(--on-ink-16));
   }
   .dark .tile.linked:hover {
     border-color: var(--accent-on-dark);
@@ -96,11 +97,11 @@
     font-family: var(--font-mono);
     font-size: var(--fs-label-xs);
     letter-spacing: var(--tracking-label);
-    text-transform: uppercase;
+    text-transform: var(--case-label);
     color: var(--text-muted);
   }
   .dark dt {
-    color: var(--on-ink-55);
+    color: var(--on-ink-70);
   }
   dd {
     margin: 0;
@@ -118,7 +119,7 @@
     color: var(--chrome-ink);
   }
   .lit .fig {
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .dark .lit .fig {
     color: var(--accent-on-dark);
@@ -135,15 +136,12 @@
     color: var(--on-ink-55);
   }
   .sub {
-    font-family: var(--font-mono);
-    font-size: var(--fs-label-xs);
-    letter-spacing: var(--tracking-note);
-    text-transform: uppercase;
-    line-height: 1.5;
+    font-size: var(--fs-label);
+    line-height: 1.4;
     color: var(--text-secondary);
   }
   .dark .sub {
-    color: var(--on-ink-70);
+    color: var(--on-ink-80);
   }
   .sub.good {
     color: var(--good);

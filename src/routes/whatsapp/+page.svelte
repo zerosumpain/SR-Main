@@ -247,14 +247,14 @@
   .hint { margin: 0.4rem 0 0; font-size: var(--fs-body-sm); color: var(--text-muted); }
   .detail { min-width: 0; border: 1px solid var(--line-strong); padding: 1.1rem 1.2rem 0; }
 
-  .empty { border: 1px dashed var(--line-strong); padding: 1.25rem 1.4rem; }
-  .empty h2 { margin: 0 0 0.5rem; font-family: var(--font-display); font-weight: 800; font-size: 1.3rem; }
+  .empty { border: 1px dashed var(--line-strong); padding: 1.25rem 1.4rem; border-radius: var(--radius-card); box-shadow: var(--card-shadow, none); }
+  .empty h2 { margin: 0 0 0.5rem; font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: 1.3rem; }
   .empty ol { margin: 0; padding-left: 1.2rem; line-height: 1.7; color: var(--text-secondary); }
 
   .stack { display: flex; flex-direction: column; gap: 0.6rem; }
-  .stack h2 { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 1.2rem; }
+  .stack h2 { margin: 0; font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: 1.2rem; }
   .sort { margin-bottom: 1.6rem; }
-  .lead { margin: 0 0 0.4rem; font-size: var(--fs-body); color: var(--text-secondary); max-width: 52rem; }
+  .lead { margin: 0 0 0.4rem; font-size: var(--fs-body); color: var(--text-secondary); }
   .empty-line { margin: 0; color: var(--text-muted); font-size: var(--fs-body-sm); }
   .addbox.open { border: 1px solid var(--line-strong); padding: 0.8rem 0.9rem; }
   .addform { display: grid; gap: 0.6rem 1rem; align-items: end; }
@@ -263,9 +263,9 @@
   .addacts { display: flex; gap: 1rem; align-items: center; }
 
   .how { display: grid; gap: 0.8rem; }
-  .how-card { border: 1px solid var(--line-strong); padding: 0.9rem 1rem; }
+  .how-card { border: var(--border-w) solid var(--card-line, var(--line-strong)); padding: 0.9rem 1rem; border-radius: var(--radius-card); box-shadow: var(--card-shadow, none); }
   .how-card.wide { grid-column: 1 / -1; }
-  .how-card h3 { margin: 0 0 0.35rem; font-family: var(--font-display); font-weight: 800; font-size: 1.05rem; }
+  .how-card h3 { margin: 0 0 0.35rem; font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: 1.05rem; }
   .how-card p { margin: 0; font-size: var(--fs-body-sm); color: var(--text-secondary); line-height: 1.55; }
   .caps { margin: 0.8rem 0 0; display: grid; gap: 0.6rem 1.25rem; }
   .caps dt { font-weight: 600; font-size: var(--fs-body-sm); }

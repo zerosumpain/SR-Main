@@ -19,7 +19,7 @@
   let shape = $derived(shapeOf(e, index));
   let f = $derived(facade(e, shape.variant, shape.weight * UNIT, Math.min(H - 2, shape.height * H)));
   // Near the town's one scale, so a shed stays lower than a tower; only the tallest are held under the plot's sky.
-  let k = $derived(Math.min(0.95, 146 / f.h));
+  let k = $derived(Math.min(0.95, 110 / f.h));
   // A street tree beside it, on whichever side its key says.
   let treeLeft = $derived(e.n % 2 === 0);
   // The neighbours behind it: plain towers in the haze, the plot's own.
@@ -77,7 +77,7 @@
      pavement at its foot. */
   .pt-art {
     position: relative;
-    height: 176px;
+    height: 132px;
     overflow: hidden;
     background: linear-gradient(180deg, #2a5389 0%, #3c6aa0 70%, #5d86b4 100%);
     border-bottom: 3px solid #2d3947;
@@ -160,10 +160,10 @@
   .pt-title {
     margin: 0 0 8px;
     font-family: var(--font-display);
-    font-weight: 800;
+    font-weight: var(--font-display-weight);
     font-size: var(--fs-body-lg);
     line-height: 1.2;
-    letter-spacing: -0.01em;
+    letter-spacing: calc(var(--tracking-display) * 0.5);
   }
   .pt-link {
     color: rgb(var(--on));
@@ -196,8 +196,8 @@
     line-height: 1.5;
     color: rgba(var(--on), 0.8);
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: 4;
-    line-clamp: 4;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
   }
   /* What it is built with, as a street name plate. */
   .pt-sign {
@@ -206,11 +206,8 @@
     background: #0f2648;
     border: 1px solid rgba(var(--on), 0.3);
     border-left: 3px solid var(--hue);
-    font-family: var(--font-mono);
-    font-size: var(--fs-label-xs);
-    line-height: 1.5;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    font-size: var(--fs-label);
+    line-height: 1.45;
     color: rgba(var(--on), 0.86);
   }
   .pt-ctl {
@@ -233,6 +230,15 @@
     background: rgba(204, 68, 68, 0.32);
   }
 
+  @media screen and (max-width: 760px) {
+    .pt-art {
+      height: 120px;
+    }
+    .pt-blurb {
+      -webkit-line-clamp: 2;
+      line-clamp: 2;
+    }
+  }
   @media (prefers-reduced-motion: reduce) {
     .pt,
     .pt-b {

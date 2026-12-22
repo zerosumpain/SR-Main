@@ -1,50 +1,37 @@
 <script lang="ts">
+  /**
+   * The phone's bar along the foot of every /jkai page, the same in SR-Main and
+   * SR-Jkai-Core. The columns are counted from the list, so a sixth cannot
+   * push the last one off the screen the way a seventh once did.
+   */
   import { page } from '$app/state';
-  import { goto } from '$app/navigation';
-  import { hub, toggleHubMenu, cycleGraphSheet } from '$lib/jkai/hub-bus.svelte';
+  import { closeNavMap, navMap, openNavMap } from '$lib/nav/nav-map.svelte';
 
-  // Phone-only bottom navigation (screen 2a). The desktop `menu ▾` dropdown
-  // collapses to five glyph tabs; `more` opens that same menu as a sheet, and
-  // `context` raises the contextual bottom sheet rather than routing — the
-  // workspace is about the open thread, so leaving it would be wrong.
-  const onChat = $derived(String(page.url.pathname) === '/jkai');
-
-  async function openGraph() {
-    if (!onChat) {
-      await goto('/jkai');
-    }
-    cycleGraphSheet();
-  }
+  type Tab = { label: string; href: string; icon: string; here: (path: string) => boolean };
+  const under = (root: string) => (path: string) => path === root || path.startsWith(`${root}/`);
+  // Drawn on a 20 grid at one stroke weight, like the house in the header.
+  const TABS: readonly Tab[] = [
+    { label: 'Chat', href: '/jkai', here: (p) => p === '/jkai', icon: 'M3 4h14v10H9l-4 3v-3H3z' },
+    { label: 'Desk', href: '/', here: (p) => p === '/', icon: 'M2 6h16M4 6v10M16 6v10M4 10h12' },
+    { label: 'Daydreams', href: '/jkai/daydreams', here: under('/jkai/daydreams'), icon: 'M10 2.5v3M10 14.5v3M2.5 10h3M14.5 10h3M10 7l1 2 2 1-2 1-1 2-1-2-2-1 2-1z' },
+    { label: 'Workflows', href: '/jkai/canvas', here: under('/jkai/canvas'), icon: 'M2.5 7.5h5v5h-5zM12.5 3h5v5h-5zM12.5 12h5v5h-5zM7.5 10H10V5.5h2.5M10 10v4.5h2.5' },
+  ];
+  const MORE = 'M3 5h14M3 10h14M3 15h14';
+  const path = $derived<string>(page.url.pathname);
 </script>
 
-<nav class="tab-bar sr-grid" data-kind="cols" aria-label="jkai sections">
-  <a class="tab" class:active={onChat} href="/jkai">
-    <span class="glyph" aria-hidden="true">◉</span>
-    <span class="label">chat</span>
-  </a>
-  <a class="tab" class:active={page.url.pathname.startsWith('/jkai/canvas')} href="/jkai/canvas">
-    <span class="glyph" aria-hidden="true">⌥</span>
-    <span class="label">canvas</span>
-  </a>
-  <button type="button" class="tab" class:active={hub.graphSheet !== 'closed'} onclick={openGraph}>
-    <span class="glyph" aria-hidden="true">◆</span>
-    <span class="label">context</span>
-  </button>
-  <a class="tab" class:active={page.url.pathname.startsWith('/jkai/intel')} href="/jkai/intel">
-    <span class="glyph" aria-hidden="true">#</span>
-    <span class="label">intel</span>
-  </a>
-  <a class="tab" class:active={page.url.pathname.startsWith('/jkai/notes')} href="/jkai/notes">
-    <span class="glyph" aria-hidden="true">✎</span>
-    <span class="label">notes</span>
-  </a>
-  <a class="tab" class:active={page.url.pathname.startsWith('/jkai/codegraph')} href="/jkai/codegraph">
-    <span class="glyph" aria-hidden="true">⌗</span>
-    <span class="label">code</span>
-  </a>
-  <button type="button" class="tab" class:active={hub.menuOpen} onclick={toggleHubMenu} data-hub-menu>
-    <span class="glyph" aria-hidden="true">≡</span>
-    <span class="label">more</span>
+{#snippet icon(d: string)}
+  <svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path {d} /></svg>
+{/snippet}
+
+<nav class="tab-bar" style:--tabs={TABS.length + 1} aria-label="jkai">
+  {#each TABS as t (t.href)}
+    <a class="tab" class:here={t.here(path)} href={t.href} aria-current={t.here(path) ? 'page' : undefined}>
+      {@render icon(t.icon)}<span>{t.label}</span>
+    </a>
+  {/each}
+  <button type="button" class="tab" class:here={navMap.open} aria-expanded={navMap.open} aria-haspopup="dialog" onclick={(e) => (navMap.open ? closeNavMap() : openNavMap(e.currentTarget))}>
+    {@render icon(MORE)}<span>More</span>
   </button>
 </nav>
 
@@ -52,22 +39,14 @@
   .tab-bar {
     display: none;
   }
-
   @media (max-width: 799px) {
-    /* The band the masthead is, closing the page the way it opened it — ink
-       ground, cream glyphs, the accent lifted to --accent-on-dark.
-       SIX columns, not five: the sixth tab (`more`) had been wrapping onto a
-       second row, which is why the bar looked 112px tall on a phone. */
     .tab-bar {
       display: grid;
-      --cols: 6;
-      --cols-phone: 6;
-      gap: 0;
+      grid-template-columns: repeat(var(--tabs), minmax(0, 1fr));
       flex: none;
       height: 56px;
       background: var(--chrome-bg);
-      border-top: none;
-      /* Reserve the home-indicator strip beneath the bar. */
+      /* The strip under the bar on a phone with no home button. */
       padding-bottom: env(safe-area-inset-bottom);
       box-sizing: content-box;
     }
@@ -76,20 +55,21 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 3px;
+      gap: 4px;
+      min-width: 0;
       height: 56px;
-      background: transparent;
-      border: none;
       padding: 0;
-      cursor: pointer;
+      border: 0;
+      background: none;
+      font-family: var(--font-body);
+      font-size: var(--fs-label-xs);
+      line-height: 1;
       text-decoration: none;
-      color: var(--on-ink-55);
-      transition: color 0.2s ease-out, background 0.2s ease-out;
+      color: var(--on-ink-70);
+      cursor: pointer;
     }
-    /* Where you are, the way the system's jump row says it: the label at full
-       strength and an accent seam under it — a seam, not a fill (accent is
-       never a selected fill, D4). */
-    .tab.active {
+    /* A seam, not a fill: the accent is never a selected ground. */
+    .tab.here {
       color: var(--chrome-ink);
       background: var(--on-ink-08);
       box-shadow: inset 0 -3px 0 var(--accent-on-dark);
@@ -97,17 +77,6 @@
     .tab:focus-visible {
       outline: 2px solid var(--accent-on-dark);
       outline-offset: -3px;
-    }
-    .glyph {
-      font-family: var(--font-mono);
-      font-size: var(--fs-body);
-      line-height: 1;
-    }
-    .label {
-      font-family: var(--font-mono);
-      font-size: var(--fs-label-xs);
-      text-transform: uppercase;
-      letter-spacing: 0.12em;
     }
   }
 </style>

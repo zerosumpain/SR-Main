@@ -150,7 +150,7 @@
   h2 { margin: 0.15rem 0 0; font-family: var(--font-display); font-size: 1.35rem; }
   .rv-overall { border: 1px solid currentColor; padding: 0.25rem 0.5rem; font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-muted); }
   .rv-overall[data-state='deployed'] { color: var(--status-success, #2d7d46); }
-  .rv-overall[data-state='proposed'], .rv-overall[data-state='running'] { color: var(--accent); }
+  .rv-overall[data-state='proposed'], .rv-overall[data-state='running'] { color: var(--accent-text); }
   .rv-overall[data-state='failed'] { color: var(--status-error, #b43232); }
   .rv-intro, .rv-note, .rv-error { margin: 0; color: var(--text-muted); line-height: 1.5; }
   .rv-error { color: var(--status-error, #b43232); }
@@ -167,11 +167,11 @@
   code { display: block; width: fit-content; max-width: 100%; overflow-wrap: anywhere; white-space: pre-wrap; font-family: var(--font-mono); font-size: var(--fs-label); background: color-mix(in srgb, var(--text-primary) 5%, transparent); padding: 0.25rem 0.4rem; }
   .rv-result { display: grid; justify-items: end; gap: 0.2rem; white-space: nowrap; font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); }
   .rv-step[data-status='passed'] .rv-result, .rv-step[data-status='reused_passed'] .rv-result { color: var(--status-success, #2d7d46); }
-  .rv-step[data-status='running'] .rv-result { color: var(--accent); }
+  .rv-step[data-status='running'] .rv-result { color: var(--accent-text); }
   .rv-step[data-status='failed'] .rv-result, .rv-step[data-status='reused_failed'] .rv-result { color: var(--status-error, #b43232); }
   .rv-result small { color: var(--text-ghost); letter-spacing: 0; }
   .rv-published { display: grid; gap: 0.35rem; border-top: 1px dashed var(--card-border); padding-top: 0.7rem; font-family: var(--font-mono); font-size: var(--fs-label); color: var(--text-muted); }
-  .rv-published a { color: var(--accent); overflow-wrap: anywhere; }
+  .rv-published a { color: var(--accent-text); overflow-wrap: anywhere; }
   @media (max-width: 650px) {
     .rv-step { grid-template-columns: auto minmax(0, 1fr); }
     .rv-result { grid-column: 2; justify-items: start; }

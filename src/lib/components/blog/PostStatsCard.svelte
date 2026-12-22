@@ -341,9 +341,11 @@
     margin: 0.75rem 0 0.6rem;
   }
   .tile {
-    border: 1px solid var(--line-strong);
-    background: var(--surface-elevated);
+    border: var(--border-w) solid var(--card-line, var(--line-strong));
+    background: var(--card-fill, var(--surface-elevated));
     padding: 0.65rem 0.7rem;
+    border-radius: var(--radius-card);
+    box-shadow: var(--card-shadow, none);
   }
   .tile-figure {
     font-family: var(--font-display);

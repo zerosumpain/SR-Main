@@ -16,7 +16,7 @@ describe('benchSentence', () => {
   it('reads the whole bench, hand and agent', () => {
     const s = benchSentence(counts(6, 3, 4, 2));
     expect(say(s)).toBe(
-      'There are 15 things on the bench: six field studies, three games and four tools I made by hand, and two an agent wrote from a single prompt.',
+      'There are 15 things on the bench: six field studies, three games and four tools I built with agents, and two an agent built alone from one prompt.',
     );
     expect(figs(s)).toEqual(['1:study', '2:game', '3:tool', '4:agent']);
     // The comma after a figure is set before its numeral.
@@ -26,7 +26,7 @@ describe('benchSentence', () => {
   it('drops a family with nothing in it rather than say "no games"', () => {
     const s = benchSentence(counts(6, 0, 4, 1));
     expect(say(s)).toBe(
-      'There are eleven things on the bench: six field studies and four tools I made by hand, and one an agent wrote from a single prompt.',
+      'There are eleven things on the bench: six field studies and four tools I built with agents, and one an agent built alone from one prompt.',
     );
     expect(say(s)).not.toMatch(/\bno\b/);
     expect(figs(s)).toEqual(['1:study', '2:tool', '3:agent']);
@@ -34,27 +34,27 @@ describe('benchSentence', () => {
 
   it('says how when nothing came from the agent', () => {
     expect(say(benchSentence(counts(1, 1, 0, 0)))).toBe(
-      'There are two things on the bench: one field study and one game, both made by hand.',
+      'There are two things on the bench: one field study and one game, both built with agents.',
     );
     expect(say(benchSentence(counts(6, 3, 4, 0)))).toBe(
-      'There are 13 things on the bench: six field studies, three games and four tools, all made by hand.',
+      'There are 13 things on the bench: six field studies, three games and four tools, all built with agents.',
     );
   });
 
   it('lets one kind of thing be the total', () => {
-    expect(say(benchSentence(counts(0, 3, 0, 0)))).toBe('There are three games on the bench, all made by hand.');
-    expect(say(benchSentence(counts(1, 0, 0, 0)))).toBe('There is one field study on the bench, made by hand.');
+    expect(say(benchSentence(counts(0, 3, 0, 0)))).toBe('There are three games on the bench, all built with agents.');
+    expect(say(benchSentence(counts(1, 0, 0, 0)))).toBe('There is one field study on the bench, built with agents.');
     const agentOnly = benchSentence(counts(0, 0, 0, 2));
-    expect(say(agentOnly)).toBe('There are two things on the bench, both written by an agent from a single prompt.');
+    expect(say(agentOnly)).toBe('There are two things on the bench, both built by an agent alone, from one prompt.');
     expect(figs(agentOnly)).toEqual(['1:agent']);
     expect(say(benchSentence(counts(0, 0, 0, 1)))).toBe(
-      'There is one thing on the bench, written by an agent from a single prompt.',
+      'There is one thing on the bench, built by an agent alone, from one prompt.',
     );
   });
 
   it('keeps one family alongside the agent in the long form', () => {
     expect(say(benchSentence(counts(0, 0, 1, 1)))).toBe(
-      'There are two things on the bench: one tool I made by hand, and one an agent wrote from a single prompt.',
+      'There are two things on the bench: one tool I built with agents, and one an agent built alone from one prompt.',
     );
   });
 
@@ -77,7 +77,7 @@ describe('handHeading', () => {
     expect(handHeading(e('study', 'game', 'tool', 'study'))).toBe('The field studies, games & tools');
     expect(handHeading(e('tool', 'study'))).toBe('The field studies & tools');
     expect(handHeading(e('game', 'game'))).toBe('The games');
-    expect(handHeading([])).toBe('Made by hand');
+    expect(handHeading([])).toBe('Built with agents');
   });
 });
 
@@ -139,7 +139,7 @@ describe('SentenceProjects (server render)', async () => {
     const html = view([card('marbler', 'Game'), card('scs', 'Field Study №6')], [], false);
     expect(html.match(/<h1\b/g)?.length).toBe(1);
     expect(html.match(/class="switch-test"/g)?.length).toBe(1);
-    expect(html).not.toContain('Written by an agent');
+    expect(html).not.toContain('Built by an agent alone');
     expect(html).not.toContain('ctl-test');
     expect(html).not.toContain('only I can see');
     expect(html).toContain('href="/projects/marbler/"');

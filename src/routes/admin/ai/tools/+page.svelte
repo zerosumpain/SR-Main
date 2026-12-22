@@ -135,7 +135,6 @@
 <PageWrap width="wide">
   {#snippet head()}
     <PageHeader
-      kicker="AI Config"
       title="Tools"
       sub="Everything the orchestrator and the workflow engine can reach for. Primitives are the general building blocks; site tools cover this site's features and connected accounts; custom tools are LLM-authored."
     />

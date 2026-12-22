@@ -1106,7 +1106,7 @@
   }
   .tool-btn:hover:not(:disabled) { background: var(--accent-tint-08); color: var(--text-primary); }
   .tool-btn:disabled { opacity: 0.4; cursor: not-allowed; }
-  .tool-btn.active { background: var(--accent-tint-14); color: var(--accent); }
+  .tool-btn.active { background: var(--accent-tint-14); color: var(--accent-text); }
   .tool-divider { width: 1px; height: 16px; background: var(--card-border); margin: 0 4px; }
   .tool-select {
     height: 28px; padding: 0 4px;
@@ -1149,8 +1149,8 @@
     color: var(--text-ghost); float: left; height: 0; font-style: italic; pointer-events: none;
   }
   .rich-host :global(h1), .rich-host :global(h2), .rich-host :global(h3) {
-    font-family: var(--font-display); font-weight: 900; text-transform: uppercase;
-    letter-spacing: -0.01em; color: var(--text-primary); margin-top: 1.4em; margin-bottom: 0.4em;
+    font-family: var(--font-display); font-weight: var(--font-display-weight); text-transform: var(--case-title);
+    letter-spacing: var(--tracking-display); color: var(--text-primary); margin-top: 1.4em; margin-bottom: 0.4em;
   }
   .rich-host :global(h2) { font-size: 1.5rem; }
   .rich-host :global(h3) { font-size: 1.25rem; }
@@ -1173,7 +1173,7 @@
     margin: 2rem 0; padding: 1rem 0;
     border-top: 2px solid var(--accent); border-bottom: 2px solid var(--accent);
     font-family: var(--font-display); font-size: 1.4rem; line-height: 1.25;
-    letter-spacing: -0.01em; color: var(--text-primary);
+    letter-spacing: var(--tracking-display); color: var(--text-primary);
   }
 
   .rich-host :global(aside.standfirst) {
@@ -1228,7 +1228,7 @@
   .rich-host :global(section.references ol) { margin: 0; padding-left: 1.4rem; }
   .rich-host :global(section.references a) { color: var(--text-secondary); word-break: break-word; }
   .rich-host :global(p) { margin: 0 0 1.1em; }
-  .rich-host :global(a) { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+  .rich-host :global(a) { color: var(--accent-text); text-decoration: underline; text-underline-offset: 3px; }
   .rich-host :global(code) {
     font-family: var(--font-code); font-size: max(0.875em, var(--fs-label-xs));
     padding: 0.15em 0.45em; background: var(--card-bg); border: 1px solid var(--line-strong);
@@ -1248,7 +1248,7 @@
   .rich-host :global(ul ul) { list-style: circle; }
   .rich-host :global(ol) { list-style: decimal; }
   .rich-host :global(li) { margin-bottom: 0.4em; }
-  .rich-host :global(li::marker) { color: var(--accent); }
+  .rich-host :global(li::marker) { color: var(--accent-text); }
   .rich-host :global(ol > li::marker) { font-family: var(--font-mono); }
   .rich-host :global(img) { max-width: 100%; margin: 1.2em 0; }
 
@@ -1277,7 +1277,7 @@
     letter-spacing: 0.1em; color: var(--text-ghost); background: var(--card-bg);
   }
   .status-left, .status-right { display: flex; align-items: center; gap: 12px; }
-  .status-saving { color: var(--accent); }
+  .status-saving { color: var(--accent-text); }
   .status-saved { color: var(--success); }
   .status-error { color: var(--error); }
 
@@ -1291,7 +1291,7 @@
     padding: 2px 8px; border: 1px solid var(--line-strong); border-radius: var(--radius-pill);
     text-transform: uppercase; letter-spacing: 0.08em; font-size: var(--fs-label-xs);
   }
-  .r-pill strong { color: var(--accent); margin-left: 4px; font-weight: 700; }
+  .r-pill strong { color: var(--accent-text); margin-left: 4px; font-weight: 700; }
   .r-audience { color: var(--text-primary); font-style: italic; }
   .r-meta { color: var(--text-ghost); margin-left: auto; font-size: var(--fs-label-xs); }
 

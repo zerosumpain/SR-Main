@@ -467,7 +467,7 @@
                 radial-gradient(circle at 25% 50%, currentColor 25%, transparent 26%) 100% 0 / 33% 100%;
     background-repeat: no-repeat;
     animation: jkai-dots 1.1s infinite ease-in-out;
-    color: var(--accent);
+    color: var(--accent-text);
   }
   @keyframes jkai-dots {
     0%, 100% { opacity: 0.3; }

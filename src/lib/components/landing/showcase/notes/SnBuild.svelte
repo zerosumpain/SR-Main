@@ -43,10 +43,10 @@
 <SnPage id="bd" page={PAGES.build} spot="desk" {fair}>
   <div class="bd sr-grid" data-kind="split">
     <div class="bd-l">
-      <div class="bd-hl" use:scenery use:snap>
+      <div class="bd-hl" use:snap>
         <SnFigure f={fig(b.releases, 0, 'no count')} unit={plural(b.releases, 'release', 'releases')} seed={41} />
-        {#if since}<p class="sn-a bd-since">{since}, each one written up from its own commits.</p>
-        {:else if b.releases == null}<p class="sn-a bd-since">the release record isn’t answering just now.</p>{/if}
+        {#if since}<p class="sn-t bd-since">{since}, each one written up from its own commits.</p>
+        {:else if b.releases == null}<p class="sn-t bd-since">the release record isn’t answering just now.</p>{/if}
       </div>
 
       {#if b.linesWritten == null && b.fromDaydream != null && b.fromDaydream > 0}
@@ -64,13 +64,13 @@
           {:else if b.deploysToday === 0}
             <p class="sn-a">none yet. the day is young.</p>
           {/if}
-          {#if perDay}<p class="sn-a">{perDay}.</p>{/if}
+          {#if perDay}<p class="sn-t">{perDay}.</p>{/if}
         </div>
       {/if}
     </div>
 
     <div class="bd-r">
-      <div class="bd-check" use:scenery use:snap>
+      <div class="bd-check" use:snap>
         <p class="sn-l">Every change, every time</p>
         <ol use:reveal>
           {#each list.steps as s, i (s)}
@@ -80,12 +80,7 @@
             </li>
           {/each}
         </ol>
-        {#if list.bench}
-          <p class="bd-bench" class:live={list.bench.live}>
-            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="bx" d={BOXES[6].box} /></svg>
-            <span>{list.bench.text}</span>
-          </p>
-        {/if}
+        {#if list.done}<p class="bd-done">{list.done}</p>{/if}
       </div>
 
       {#if b.linesWritten != null}
@@ -104,18 +99,17 @@
     gap: 0;
     column-gap: clamp(24px, 3vw, 48px);
     align-items: start;
-    margin-top: 64px;
+    margin-top: 32px;
   }
   .bd-l,
   .bd-r {
     display: flex;
     flex-direction: column;
-    gap: 64px;
+    gap: 32px;
     min-width: 0;
   }
   .bd-since {
     margin-top: 32px;
-    max-width: 34ch;
   }
   .bd-tally {
     display: block;
@@ -160,9 +154,8 @@
     font-variant-numeric: tabular-nums;
   }
   .bd-sticky-t {
-    font-family: var(--fs-serif);
-    font-style: italic;
-    font-size: 17px;
+    font-family: var(--font-body);
+    font-size: var(--fs-body-sm);
     line-height: 1.3;
   }
 
@@ -172,27 +165,23 @@
     padding: 0;
     list-style: none;
   }
-  .bd-check li,
-  .bd-bench {
+  .bd-check li {
     display: grid;
     grid-template-columns: 24px minmax(0, 1fr);
     column-gap: 12px;
     align-items: baseline;
-    font-family: var(--fs-serif);
-    font-style: italic;
-    font-size: 17px;
+    font-family: var(--font-body);
+    font-size: var(--fs-body);
     line-height: 32px;
     color: var(--text-primary);
   }
-  .bd-check svg,
-  .bd-bench svg {
+  .bd-check svg {
     width: 22px;
     height: 22px;
     overflow: visible;
     transform: translateY(5px);
   }
-  .bd-check path,
-  .bd-bench path {
+  .bd-check path {
     fill: none;
     stroke-linecap: round;
     stroke-linejoin: round;
@@ -213,27 +202,44 @@
     stroke-dashoffset: 0;
     transition: stroke-dashoffset 300ms ease-out calc(200ms + var(--i) * 200ms);
   }
-  .bd-bench {
+  .bd-done {
     margin: 0;
-    font-family: var(--font-mono);
-    font-style: normal;
-    font-size: var(--fs-label-xs);
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
+    padding-left: 36px;
+    font-size: var(--fs-body);
+    line-height: 32px;
     color: var(--text-muted);
   }
-  .bd-bench.live {
-    color: var(--accent-hover);
-  }
-  .bd-bench.live .bx {
-    stroke: var(--accent);
-    stroke-dasharray: 3 3;
-  }
 
+  /* The lines of code sit beside today's deploys, the checklist down the side. */
+  @media (min-width: 1101px) {
+    .bd {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      grid-template-areas:
+        'hl hl hl hl hl hl hl ck ck ck ck ck'
+        'td td td li li li li ck ck ck ck ck';
+      row-gap: 32px;
+    }
+    .bd-l,
+    .bd-r {
+      display: contents;
+    }
+    .bd-hl {
+      grid-area: hl;
+    }
+    .bd-today {
+      grid-area: td;
+    }
+    .bd-lines {
+      grid-area: li;
+    }
+    .bd-check {
+      grid-area: ck;
+    }
+  }
   @media (max-width: 1100px) {
     .bd {
       grid-template-columns: minmax(0, 1fr);
-      row-gap: 64px;
+      row-gap: 32px;
     }
     .bd-check {
       max-width: 520px;

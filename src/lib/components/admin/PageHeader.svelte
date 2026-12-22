@@ -1,9 +1,12 @@
 <script lang="ts">
   // Admin's page opener — the design system's Workbench TitleBand (D1). It
-  // keeps the props every admin page already passes (kicker / title / sub /
-  // crumbs / actions) so 30-odd pages moved without a markup change:
+  // keeps the props every admin page already passes (title / sub / crumbs /
+  // actions) so 30-odd pages moved without a markup change:
   //
   //  * `sub` is the band's strap;
+  //  * the kicker is the page's section in the admin menu, so it cannot drift
+  //    from the tab above it. Pass `kicker` only on a page the menu does not
+  //    hold (one person) or that lives outside /admin (WhatsApp);
   //  * `crumbs` become the kicker ("Blog / Edit") — the bar's back cell is
   //    the link up, so the band does not need a second one;
   //  * `actions` sit in the band's aside, where `.cta` / `.btn` relight for
@@ -12,7 +15,9 @@
   // Inside PageWrap it runs full-bleed; its copy lines up with the page's
   // measure (`--admin-measure`, set by PageWrap).
   import type { Snippet } from 'svelte';
+  import { activeSection } from './admin-nav';
   import TitleBand from '$lib/components/sr/TitleBand.svelte';
+  import { currentPath } from '$lib/nav/page-path';
   import type { StatTile } from '$lib/components/sr/StatDeck.svelte';
 
   type Crumb = { label: string; href?: string };
@@ -33,7 +38,7 @@
     actions?: Snippet;
   } = $props();
 
-  const kick = $derived(crumbs?.length ? crumbs.map((c) => c.label).join(' / ') : (kicker ?? 'Admin'));
+  const kick = $derived(crumbs?.length ? crumbs.map((c) => c.label).join(' / ') : (kicker ?? activeSection(currentPath())?.label ?? 'Admin'));
 </script>
 
 <header class="admin-opener">

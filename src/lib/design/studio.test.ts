@@ -23,7 +23,6 @@ import {
   sliderToken,
   sliderValue,
   studioCss,
-  type GridTokenDef,
 } from './studio';
 import { mixOklab, permanentChanges, permanentExport, rgbaOf } from './studio-permanent';
 import { LAYOUTS, layoutStyleDecls } from '$lib/layout/layouts';
@@ -127,7 +126,7 @@ describe('design studio controls', () => {
 
   it('has exactly one control per token, and every token is valid at its default', () => {
     expect(new Set(GRID_TOKEN_NAMES).size).toBe(GRID_TOKENS.length);
-    for (const t of GRID_TOKENS as readonly GridTokenDef[]) {
+    for (const t of GRID_TOKENS) {
       expect(t.label, t.name).toBeTruthy();
       expect(t.help, t.name).toBeTruthy();
       expect(t.min, t.name).toBeLessThan(t.max);
@@ -145,7 +144,7 @@ describe('design studio controls', () => {
   it('knows the stock value each sheet declares', () => {
     const layouts = sheet('src/lib/styles/sr-layouts.css');
     const tokens = sheet('src/lib/styles/sr-tokens.css');
-    for (const t of GRID_TOKENS as readonly GridTokenDef[]) {
+    for (const t of GRID_TOKENS) {
       expect(declared(t.sheet === 'layouts' ? layouts : tokens, t.name), t.name).toBe(t.initial);
     }
     // The slider for a var() default sits where the var() comes to.
@@ -221,7 +220,7 @@ describe('design studio controls', () => {
     const css = studioCss(s, '/health');
     expect(css).toContain("--font-display: 'Syne', system-ui, sans-serif");
     expect(css).toContain('--font-display-weight: 700');
-    expect(css).toContain('--fs-body: 1.1rem');
+    expect(css).toContain('--fs-body: 1.1688rem');
     expect(css).toContain('--bg: #000000');
     expect(css).toContain('--text-primary: #ffffff');
     expect(css).toContain('--chrome-ink: #eeeeee');
@@ -231,7 +230,7 @@ describe('design studio controls', () => {
     // Night palette only: nothing on the paper ground.
     expect(css).not.toContain(":root:not([data-reading-theme='sepia'])");
     expect(css).not.toContain('<');
-    expect(fontsHref(resolveLayer(s, '/health'))).toBe('https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&display=swap');
+    expect(fontsHref(resolveLayer(s, '/health'))).toBe('https://fonts.googleapis.com/css2?family=Syne:wght@400..800&display=swap');
     expect(fontsHref(resolveLayer(s, '/blog'))).toBeNull();
   });
 });
@@ -300,7 +299,8 @@ describe('text size and room', () => {
     expect(isScale('text', '1.1')).toBe(false);
     expect(isScale('text', Number.NaN)).toBe(false);
     const s = normaliseStudio({ scales: { text: 1.104, headings: 1, room: '0.8; } body { display: none', other: 1.1 } });
-    expect(s.scales).toEqual({ text: 1.1 });
+    // Saved before labels had a size of their own: they keep the size they had.
+    expect(s.scales).toEqual({ text: 1.1, labels: 1.1 });
     expect(normaliseStudio({}).scales).toEqual({});
   });
 
@@ -314,8 +314,8 @@ describe('text size and room', () => {
     expect(scaleValue('clamp(38px, 6vw, 84px)', 1.1)).toBe('clamp(41.8px, 6.6vw, 92.4px)');
     expect(scaleValue('var(--sp-18)', 0.8)).toBe('14.4px');
     const css = studioCss(normaliseStudio({ scales: { text: 1.1, headings: 0.9, room: 0.8 } }), '/');
-    expect(css).toContain('--fs-body: 1.1rem');
-    expect(css).toContain('--fs-label-xs: 0.825rem');
+    expect(css).toContain('--fs-body: 1.1688rem');
+    expect(css).toContain('--fs-label-xs: 0.8938rem');
     expect(css).toContain('--fs-title-hero: clamp(34.2px, 5.4vw, 75.6px)');
     expect(css).toContain('--band-y-section: clamp(35.2px, 4vw, 60.8px)');
     expect(css).toContain('--tile-pad: 14.4px');
@@ -338,9 +338,10 @@ describe('text size and room', () => {
     const lead = edits.filter((e) => !e.follows);
     expect(lead.map((e) => e.say)).toEqual([
       'Body text: 110% of the original, every size that goes with it',
+      'Labels and menus: 110% of the original, every size that goes with it',
       'Room around sections: 80% of the original, every size that goes with it',
     ]);
-    expect(edits).toContainEqual(expect.objectContaining({ path: ['fontSize', 'fs-body'], from: '1rem', to: '1.1rem', css: { token: '--fs-body', from: '1rem' } }));
+    expect(edits).toContainEqual(expect.objectContaining({ path: ['fontSize', 'fs-body'], from: '1.0625rem', to: '1.1688rem', css: { token: '--fs-body', from: '1.0625rem' } }));
     expect(edits).toContainEqual(expect.objectContaining({ path: ['space', 'gutter', 'css'], to: 'clamp(16px, 2.4vw, 35.2px)' }));
     expect(edits).toContainEqual(expect.objectContaining({ path: ['space', 'tile-pad'], from: '{sp-18}', to: '14.4px' }));
   });

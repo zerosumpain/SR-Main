@@ -1,4 +1,4 @@
-<svelte:head><title>Blog — Admin</title></svelte:head>
+<svelte:head><title>Posts — Admin</title></svelte:head>
 <script lang="ts">
 
   import { goto, invalidateAll } from '$app/navigation';
@@ -123,8 +123,7 @@
 <PageWrap>
   {#snippet head()}
     <PageHeader
-      kicker="Content"
-      title="Blog Posts"
+      title="Posts"
       sub="Drafts, published posts, and tags. Create a new post inline; click any row to edit."
     />
   {/snippet}

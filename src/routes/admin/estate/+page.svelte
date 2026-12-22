@@ -1,4 +1,4 @@
-<svelte:head><title>Estate — Admin</title></svelte:head>
+<svelte:head><title>Estate map — Admin</title></svelte:head>
 <script lang="ts">
   import { onMount } from 'svelte';
   import PageWrap from '$lib/components/admin/PageWrap.svelte';
@@ -139,8 +139,7 @@
 <PageWrap width="wide">
   {#snippet head()}
     <PageHeader
-      kicker="Estate"
-      title="Endpoints"
+      title="Estate map"
       sub="Every URL across the estate and what stands in front of it — the site, both home boxes, porkserv and the external consoles — plus the site's own HTTP surface as the auth gate actually classifies it."
     >
       {#snippet actions()}
@@ -153,7 +152,7 @@
   {/snippet}
 
   <!-- ---------------------------------------------------------- analysis -->
-  <section class="nm-sec">
+  <section class="nm-sec" data-span="full">
     <div class="nm-sec-hd"><span class="sr-label-tight">Analysis</span></div>
     <div class="analysis-grid sr-grid" data-kind="tiles" data-fit>
       <div class="tile">
@@ -249,7 +248,7 @@
   </div>
 
   {#if tab === 'model'}
-    <section class="nm-sec">
+    <section class="nm-sec" data-span="full">
       <div class="nm-sec-hd">
         <span class="sr-label-tight">The map</span>
         <span class="nm-pill">{data.map.nodes.length} nodes</span>
@@ -323,7 +322,7 @@
       </section>
     {/if}
 
-    <section class="nm-sec">
+    <section class="nm-sec" data-span="full">
       <div class="nm-sec-hd">
         <span class="sr-label-tight">Applications · repositories · the lanes they own</span>
         <span class="nm-pill">{(byLayer.get('app') ?? []).length}</span>
@@ -517,9 +516,10 @@
     flex-direction: column;
     gap: 0.3rem;
     padding: 0.7rem 0.8rem;
-    border: 1px solid var(--border-subtle, rgba(26, 16, 8, 0.14));
-    border-radius: 0;
+    border: var(--border-w) solid var(--card-line, var(--border-subtle, rgba(26, 16, 8, 0.14)));
+    border-radius: var(--radius-card);
     min-width: 0;
+    box-shadow: var(--card-shadow, none);
   }
   .k {
     font-family: var(--font-mono);
@@ -610,6 +610,6 @@
   /* The guard sentence is the longest cell on the row; let it wrap rather than
      run off the right edge, where the reason a route is open goes unread. */
   .guard { white-space: normal; line-height: 1.4; }
-  .link { color: var(--accent); text-decoration: none; }
+  .link { color: var(--accent-text); text-decoration: none; }
   .link:hover { text-decoration: underline; }
 </style>

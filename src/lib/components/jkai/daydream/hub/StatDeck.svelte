@@ -41,10 +41,11 @@
   }
 
   .dk-tile {
-    border: 1px solid var(--card-border);
-    border-radius: 0;
-    background: var(--surface-card);
-    padding: 16px;
+    border: var(--border-w) solid var(--card-line, var(--card-border));
+    background: var(--tile-fill, var(--surface-card));
+    padding: calc(16px * var(--density));
+    border-radius: var(--radius-card);
+    box-shadow: var(--card-shadow, none);
     min-width: 0;
   }
   .dk-tile.lit {
@@ -52,8 +53,8 @@
     background: var(--accent-tint-04);
   }
   .dk.dark .dk-tile {
-    border-color: var(--on-ink-16);
-    background: var(--on-ink-05);
+    border-color: var(--card-line, var(--on-ink-16));
+    background: var(--tile-fill-ink, var(--on-ink-05));
   }
   .dk.dark .dk-tile.lit {
     border-color: var(--accent-on-dark-40);
@@ -72,7 +73,7 @@
     color: var(--on-ink-55);
   }
   .dk-tile.lit .dk-label {
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .dk.dark .dk-tile.lit .dk-label {
     color: var(--accent-on-dark);
@@ -82,7 +83,7 @@
     font-family: var(--font-display);
     font-size: 32px;
     line-height: 0.9;
-    letter-spacing: -0.02em;
+    letter-spacing: var(--tracking-display);
     margin: 0;
     overflow-wrap: anywhere;
   }
@@ -92,7 +93,7 @@
     margin-left: 2px;
   }
   .dk.dark .dk-suffix {
-    color: var(--on-ink-45);
+    color: var(--on-ink-70);
   }
 
   /* Paper tones. */
@@ -100,7 +101,7 @@
     color: var(--good);
   }
   .dk-value.tone-action {
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .dk-value.tone-urgent {
     color: var(--error);
@@ -112,7 +113,7 @@
     color: var(--text-primary);
   }
   .dk-value.tone-quiet {
-    color: var(--text-ghost);
+    color: var(--text-muted);
   }
 
   /* On dark the olive and the orange both move — the paper values go muddy on
@@ -133,7 +134,7 @@
     color: var(--chrome-ink);
   }
   .dk.dark .dk-value.tone-quiet {
-    color: var(--on-ink-30);
+    color: var(--on-ink-70);
   }
 
   .dk-sub {

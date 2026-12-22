@@ -528,13 +528,13 @@
     font-size: var(--fs-label-xs);
     text-transform: uppercase;
     letter-spacing: 0.18em;
-    color: var(--accent);
+    color: var(--accent-text);
     margin: 0.45rem 0;
   }
   h1 {
     font-family: var(--font-display);
     font-size: 1.7rem;
-    font-weight: 900;
+    font-weight: var(--font-display-weight);
     line-height: 1.1;
     margin: 0;
     color: var(--text-primary);
@@ -543,13 +543,13 @@
     color: var(--text-muted);
   }
   .status-pill[data-status='running'] {
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .status-pill[data-status='delivered'] {
     color: var(--status-success);
   }
   .status-pill[data-status='proposed'] {
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .status-pill[data-status='capped'],
   .status-pill[data-status='stopped'],
@@ -563,7 +563,7 @@
     color: var(--status-error);
   }
   .status-pill[data-status='awaiting'] {
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .elapsed {
     color: var(--text-muted);
@@ -574,7 +574,7 @@
   }
   .elapsed.running::before {
     content: '⏱ ';
-    color: var(--accent);
+    color: var(--accent-text);
     animation: elapsed-pulse 1.4s ease-in-out infinite;
   }
   @keyframes elapsed-pulse {
@@ -589,9 +589,9 @@
     flex-wrap: wrap;
   }
   .actions-row :global(.nm-btn-ghost.active) {
-    background: var(--accent);
+    background: var(--text-primary);
     color: var(--bg);
-    border-color: var(--accent);
+    border-color: var(--text-primary);
   }
   .planning-banner {
     border-left: 3px solid var(--accent);
@@ -612,7 +612,7 @@
     font-size: var(--fs-label-xs);
     text-transform: uppercase;
     letter-spacing: 0.18em;
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .app-url-value {
     font-family: var(--font-mono);

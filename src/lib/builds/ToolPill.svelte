@@ -70,14 +70,14 @@
   .caret {
     font-family: var(--font-mono);
     font-size: var(--fs-label);
-    color: var(--accent);
+    color: var(--accent-text);
     width: 12px;
     flex-shrink: 0;
   }
   .name {
     font-family: var(--font-code);
     font-size: var(--fs-label);
-    color: var(--accent);
+    color: var(--accent-text);
     margin: 0 4px;
     flex-shrink: 0;
   }
@@ -102,7 +102,7 @@
     flex-shrink: 0;
   }
   .tool-trigger:hover .cue {
-    color: var(--accent);
+    color: var(--accent-text);
     border-color: var(--accent);
   }
   pre {

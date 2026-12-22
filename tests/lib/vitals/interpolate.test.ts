@@ -17,25 +17,22 @@ describe('easeOut', () => {
 });
 
 describe('interpolateVitalsState', () => {
-  const stateA: VitalsState = { ...VITALS_DEFAULTS, pulse: 60, recovery: 30 };
-  const stateB: VitalsState = { ...VITALS_DEFAULTS, pulse: 80, recovery: 70 };
+  const stateA: VitalsState = { ...VITALS_DEFAULTS, pulse: 60 };
+  const stateB: VitalsState = { ...VITALS_DEFAULTS, pulse: 80 };
 
   it('returns start state at t=0', () => {
     const result = interpolateVitalsState(stateA, stateB, 0);
     expect(result.pulse).toBe(60);
-    expect(result.recovery).toBe(30);
   });
 
   it('returns end state at t=1', () => {
     const result = interpolateVitalsState(stateA, stateB, 1);
     expect(result.pulse).toBe(80);
-    expect(result.recovery).toBe(70);
   });
 
   it('interpolates numeric fields at t=0.5', () => {
     const result = interpolateVitalsState(stateA, stateB, 0.5);
     expect(result.pulse).toBe(70);
-    expect(result.recovery).toBe(50);
   });
 
   it('snaps non-numeric fields to target', () => {

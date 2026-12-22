@@ -21,7 +21,9 @@ export const load: PageServerLoad = async (event) => {
     getToolErrorRates(days).catch(() => null),
   ]);
 
-  const registryCount = getTools().length;
+  // A tool can be registered twice (a hot reload does it); the page lists names.
+  const registered = [...new Set(getTools().map((t) => t.name))];
+  const registryCount = registered.length;
 
   // Cross-reference the site-tools registry: registered tools NOT called in the
   // window are dead-weight candidates. Trace names are already un-masked, so
@@ -29,10 +31,7 @@ export const load: PageServerLoad = async (event) => {
   let neverUsed: string[] = [];
   if (audit) {
     const called = new Set<string>(audit.tools.map((t) => t.tool));
-    neverUsed = getTools()
-      .map((t) => t.name)
-      .filter((n) => !called.has(n))
-      .sort();
+    neverUsed = registered.filter((n) => !called.has(n)).sort();
   }
 
   return {

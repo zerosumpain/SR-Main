@@ -14,9 +14,9 @@
     { key: 'grid', label: 'Page-local grids', fix: 'Move the page onto a stock layout and use .sr-grid kinds (tiles, cols, split, pairs, deck, media) inside sections.' },
     { key: 'colour', label: 'Colour literals', fix: 'Swap each for its token (docs/design/design-system.md, the literal → token map). Night needs every colour to be a token.' },
     { key: 'font', label: 'Named fonts', fix: 'Use a role token: --font-display, --font-body, --font-mono, --font-serif.' },
-    { key: 'radius', label: 'Radii', fix: '0 for boxes, 100px (--radius-pill) for pills, 50% for dots.' },
+    { key: 'radius', label: 'Radii', fix: 'The studio sets corners: --radius-card, --radius-control or --radius-field. 100px (--radius-pill) for pills, 50% for dots.' },
     { key: 'measure', label: 'ch caps', fix: 'Decision 11: drop the cap; narrow the column instead.' },
-    { key: 'shadow', label: 'Shadows', fix: 'None inside a page; the sanctioned glow tokens only.' },
+    { key: 'shadow', label: 'Shadows', fix: 'var(--card-shadow, none) on a card, --elev-pop on a menu, the glow tokens on a live mark; nothing else.' },
   ];
 
   const pct = (a: number, b: number) => (b ? Math.round((a / b) * 100) : 0);
@@ -30,6 +30,8 @@
     ).sort((a, b) => b[1].length - a[1].length),
   );
   const unassigned = $derived(data.pages.filter((p) => p.onLayout && !p.layout));
+  /** The categories with something left, so the steps number without gaps. */
+  const left = $derived(CATS.filter((c) => (data.byCategory[c.key] ?? 0) > 0));
   const topBy = (key: Category, n = 8) =>
     data.files
       .filter((f) => (f[key] ?? 0) > 0)
@@ -38,22 +40,26 @@
   const asOf = $derived(new Date(data.generatedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }));
 </script>
 
-<svelte:head><title>Design system — Admin</title></svelte:head>
+<svelte:head><title>Progress — Admin</title></svelte:head>
 
 <PageWrap>
   {#snippet head()}
     <PageHeader
-      kicker="Architecture"
-      title="Design system migration"
+      title="Progress"
       sub="How far the site is off the design system and the stock layouts, where, and the next files to take. Every number only goes down: the check fails a change that raises one."
-    />
+    >
+      {#snippet actions()}
+        <a class="btn" href="/design">See every part</a>
+        <a class="btn" href="/admin/estate/design-system/studio">Open the studio</a>
+      {/snippet}
+    </PageHeader>
   {/snippet}
 
   {#snippet summary()}
     <div class="sr-grid" data-kind="deck">
       <div><p class="k">Off-system declarations</p><p class="v">{data.total}</p><p class="m">as of {asOf}</p></div>
-      <div><p class="k">Page-local grids</p><p class="v">{data.byCategory.grid ?? 0}</p><p class="m">step 3</p></div>
-      <div><p class="k">Colour literals</p><p class="v">{data.byCategory.colour ?? 0}</p><p class="m">step 4</p></div>
+      <div><p class="k">Page-local grids</p><p class="v">{data.byCategory.grid ?? 0}</p><p class="m">{(data.byCategory.grid ?? 0) ? 'still to move' : 'all moved'}</p></div>
+      <div><p class="k">Colour literals</p><p class="v">{data.byCategory.colour ?? 0}</p><p class="m">{(data.byCategory.colour ?? 0) ? 'still to swap' : 'all swapped'}</p></div>
       <div>
         <p class="k">Pages on the grid system</p>
         <p class="v">{data.counts.onLayout}<span class="of">/{data.counts.pages}</span></p>
@@ -78,7 +84,7 @@
             {:else}
               <span class="meta">{b.left} left in {b.filesLeft} files</span>
             {/if}
-            {#if b.complete}<span class="pill">done</span>{/if}
+            {#if b.complete}<span class="pill tick"><svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M1.5 6.5 4.5 9.5 10.5 2.5" fill="none" stroke="currentColor" stroke-width="1.8" /></svg> done</span>{/if}
           </div>
           <p>{b.how}</p>
           {#if b.next.length && !b.complete}
@@ -114,9 +120,8 @@
         <p>One line each in <code>src/lib/layout/page-layouts.ts</code>; preview first with <code>?layout=</code>. Layouts that need a list or filters (master-detail, gallery, board) also need the page to hand them <code>nav</code> / <code>tools</code>. On the system with no layout chosen yet:</p>
         <p class="eg">{unassigned.slice(0, 14).map((p) => p.route).join(' · ')}{unassigned.length > 14 ? ` … and ${unassigned.length - 14} more` : ''}</p>
       </li>
-      {#each CATS as c, i (c.key)}
+      {#each left as c, i (c.key)}
         {@const top = topBy(c.key)}
-        {#if (data.byCategory[c.key] ?? 0) > 0}
           <li>
             <div class="step-hd">
               <span class="n">{i + 3}</span><strong>{c.label}</strong>
@@ -132,7 +137,6 @@
               </tbody>
             </table>
           </li>
-        {/if}
       {/each}
     </ol>
   </section>
@@ -175,6 +179,7 @@
 </PageWrap>
 
 <style>
+  .tick { display: inline-flex; align-items: center; gap: 6px; }
   .k,
   .m {
     margin: 0;
@@ -200,9 +205,6 @@
   }
   .batches > li:last-child {
     border-bottom: 0;
-  }
-  .batches > li.complete {
-    opacity: 0.6;
   }
   .batches p {
     margin: 8px 0 0;
@@ -284,9 +286,12 @@
     text-align: right;
     font-variant-numeric: tabular-nums;
   }
+  /* The admin table grows to its content (min-width: max-content), which a
+     fixed layout cannot answer: it came out a million pixels wide. */
   .fixed {
     table-layout: fixed;
     width: 100%;
+    min-width: 0;
   }
   .lname {
     font-family: var(--font-mono);

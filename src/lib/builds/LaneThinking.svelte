@@ -49,7 +49,7 @@
   .caret {
     font-family: var(--font-mono);
     font-size: var(--fs-label);
-    color: var(--accent);
+    color: var(--accent-text);
     width: 12px;
     flex-shrink: 0;
   }
@@ -58,7 +58,7 @@
     font-size: var(--fs-label-xs);
     text-transform: uppercase;
     letter-spacing: 0.1em;
-    color: var(--accent);
+    color: var(--accent-text);
     margin: 0 6px;
     flex-shrink: 0;
   }
@@ -85,7 +85,7 @@
     flex-shrink: 0;
   }
   .thinking-trigger:hover .cue {
-    color: var(--accent);
+    color: var(--accent-text);
     border-color: var(--accent);
   }
   pre {

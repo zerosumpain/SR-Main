@@ -408,7 +408,7 @@
     color: var(--text-secondary);
   }
   .toggle input {
-    accent-color: var(--accent);
+    accent-color: var(--accent-ink);
     width: 18px;
     height: 18px;
   }

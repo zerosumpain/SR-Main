@@ -446,7 +446,7 @@
     white-space: nowrap;
   }
   .palette-row-recent {
-    color: var(--accent);
+    color: var(--accent-text);
     font-size: var(--fs-label);
   }
   .palette-empty {

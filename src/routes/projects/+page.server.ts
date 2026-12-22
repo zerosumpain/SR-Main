@@ -3,11 +3,24 @@ import { jkaiBuilds, projectVisibility } from '$lib/db/schema';
 import { isNotNull, or, desc } from 'drizzle-orm';
 import { resolveVisibilityMap, isProjectPublic, isProjectSlug } from '$lib/projects/visibility';
 import { isOwnerEmail } from '$lib/server/access';
-import { OWNER_ONLY_CARDS } from './owner-cards.server';
+import { OWNER_ONLY_CARDS } from '$lib/projects/owner-cards.server';
 import { PROJECT_CARDS } from '$lib/projects/cards';
 import { HERO_VIEW_COOKIE, chooseHeroView } from '$lib/landing/hero-view';
 import { HEALTH_TIMEZONE } from '$lib/constants/health-day';
+import { mostUsed } from '$lib/server/nav-usage';
+import { placeKey, shortName } from '$lib/server/owner-places';
+import { popularProjects } from '$lib/now/now.server';
 import type { PageServerLoad } from './$types';
+
+const MOST = 6;
+
+const CARD_AT = new Map([...PROJECT_CARDS, ...OWNER_ONLY_CARDS].map((c) => [placeKey(c.href), c]));
+/** A link in the top row. An app of its own needs a full page load, as its card does. */
+const doorTo = (href: string, label: string) => ({ label, href, external: CARD_AT.get(placeKey(href))?.separateApp === true || href.startsWith('/wildmind') });
+
+async function ownerFavourites() {
+  return (await mostUsed([...CARD_AT.keys()], MOST)).map((key) => doorTo(CARD_AT.get(key)!.href, shortName(CARD_AT.get(key)!.title)));
+}
 
 export const load: PageServerLoad = async (event) => {
   const session = await event.locals.auth();
@@ -107,9 +120,15 @@ export const load: PageServerLoad = async (event) => {
   // here too, never from the browser's empty map.
   const cards = authenticated
     ? PROJECT_CARDS
-    : PROJECT_CARDS.map((c) => (isProjectPublic(visibility, c.key) ? c : { ...c, locked: true as const }));
+    : PROJECT_CARDS.map((c) => (isProjectPublic(visibility, c.key) ? c : { ...c, locked: true as const }))
+        // What a visitor can open comes first; the order is otherwise editorial.
+        .sort((a, b) => Number('locked' in a) - Number('locked' in b));
+
+  // The row at the top: his own habit for the owner, other people's for anyone
+  // else. `popularProjects` only ever names projects that are open to all.
+  const most = await (authenticated ? ownerFavourites() : popularProjects(MOST).then((ps) => ps.map((p) => doorTo(p.href, p.label)))).catch(() => []);
 
   // The visibility map names every private project's slug: the owner's toggles
   // only, never the public's.
-  return { view, dateline, projects, cards, authenticated, visibility: authenticated ? visibility : {}, ownerCards: authenticated ? OWNER_ONLY_CARDS : [] };
+  return { most, view, dateline, projects, cards, authenticated, visibility: authenticated ? visibility : {}, ownerCards: authenticated ? OWNER_ONLY_CARDS : [] };
 };

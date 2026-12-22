@@ -174,7 +174,7 @@ describe('the bar is never empty', () => {
   it('shows a page with no strip of its own its room-mates', () => {
     // The regression this guards: sections without children rendered an empty
     // band, so /blog, /projects and /releases lost their nav.
-    expect(navCellsFor('/blog', true).map((i) => i.href)).toEqual(['/projects', '/blog', '/admin/content/blog']);
+    expect(navCellsFor('/blog', true).map((i) => i.href)).toEqual(['/projects', '/blog', '/now', '/admin/content/blog']);
     expect(navCellsFor('/projects', true).map((i) => i.href)).toContain('/blog');
     expect(navCellsFor('/releases', true).map((i) => i.href)).toContain('/admin');
     expect(navCellsFor('/trips', true).map((i) => i.href)).toContain('/health');
@@ -288,13 +288,20 @@ describe('rooms', () => {
     expect(roomFor('/deepdive/abc')?.id).toBe('know');
   });
 
+  it('files the studio under Make and leaves the rest of admin in Run', () => {
+    expect(roomFor('/admin/estate/design-system/studio')?.id).toBe('make');
+    expect(roomFor('/design')?.id).toBe('make');
+    expect(roomFor('/admin/estate')?.id).toBe('run');
+    expect(roomFor('/now')?.id).toBe('show');
+  });
+
   it('gives the owner five rooms and a visitor none', () => {
     expect(wearsRooms(true)).toBe(true);
     expect(visibleRooms(true).map((r) => r.id)).toEqual(['show', 'life', 'know', 'make', 'run']);
     // Three pages do not need five menus.
     expect(wearsRooms(false)).toBe(false);
-    expect(navCellsFor('/', false).map((i) => i.href)).toEqual(['/projects', '/blog', '/health']);
-    expect(navCellsFor('/blog', false).map((i) => i.href)).toEqual(['/projects', '/blog', '/health']);
+    expect(navCellsFor('/', false).map((i) => i.href)).toEqual(['/projects', '/blog', '/now', '/health']);
+    expect(navCellsFor('/blog', false).map((i) => i.href)).toEqual(['/projects', '/blog', '/now', '/health']);
   });
 
   it('offers a member only the rooms they can open something in', () => {

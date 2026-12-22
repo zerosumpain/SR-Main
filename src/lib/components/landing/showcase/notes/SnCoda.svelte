@@ -1,19 +1,17 @@
 <svelte:options css="injected" />
 
 <script lang="ts">
-  // The last page: three more things the site does, written smaller, each
-  // with a hand-drawn arrow pointing at its link and a pencilled line on
-  // what it's up to now. The family is private, so it says only that.
-  import type { LandingVitals } from '$lib/landing/live-vitals.svelte';
-  import { scenery } from '$lib/landing/ramblers/scenery';
+  // The page after Daydream: three more things that run by themselves, each
+  // with a hand-drawn arrow pointing at its link and a line on what it is.
+  // Words and doors only: the figures are in the strip under the hero.
   import { rng } from '$lib/landing/notes-ink';
   import { PAGES, codaItems, inkArrow, type FairRow } from '$lib/landing/showcase-notes';
   import SnPage from './SnPage.svelte';
   import { snap } from './snap';
 
-  let { v, now, fair }: { v: LandingVitals | null; now: number; fair: FairRow[] } = $props();
+  let { owner, fair }: { owner?: boolean; fair: FairRow[] } = $props();
 
-  let items = $derived(codaItems(v, now));
+  let items = $derived(codaItems(owner));
   const ARROWS = [
     inkArrow(rng(401), 6, 6, 58, 44, 0.32),
     inkArrow(rng(402), 10, 4, 54, 46, -0.28),
@@ -22,15 +20,13 @@
 </script>
 
 <SnPage id="rest" page={PAGES.rest} {fair}>
-  <ul class="cd sr-grid" data-kind="cols" use:scenery use:snap>
+  <ul class="cd sr-grid" data-kind="cols" use:snap>
     {#each items as it, i (it.id)}
       <li class="cd-i">
         <svg viewBox="0 0 64 50" aria-hidden="true" focusable="false"><path d={ARROWS[i].shaft} /><path d={ARROWS[i].head} /></svg>
         <div>
-          <a class="cd-a" href={it.href}>{it.name}</a>
-          <p class="sn-a cd-l">
-            {#if it.spoken}<span aria-hidden="true">{it.line}</span><span class="vh">{it.spoken}</span>{:else}{it.line}{/if}
-          </p>
+          <a class="cd-a" href={it.door.href} data-sveltekit-reload={it.door.reload ? '' : undefined}>{it.name}</a>
+          <p class="sn-t">{it.line}</p>
         </div>
       </li>
     {/each}
@@ -42,7 +38,7 @@
     display: grid;
     --cols: 3;
     gap: 32px clamp(24px, 3vw, 48px);
-    margin: 64px 0 0;
+    margin: 32px 0 0;
     padding: 0;
     list-style: none;
   }
@@ -87,9 +83,6 @@
     outline: 2px solid var(--accent-hover);
     outline-offset: 4px;
     border-radius: 2px;
-  }
-  .cd-l {
-    margin-top: 0;
   }
   @media (max-width: 900px) {
     .cd {

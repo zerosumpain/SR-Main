@@ -68,8 +68,6 @@
   }
 </script>
 
-<svelte:head><title>Mail room — Daydream</title></svelte:head>
-
 <nav class="band views" aria-label="Mail room views">
   <div class="inner view-row">
     <a href="/jkai/daydreams/mail" aria-current={data.view === 'room' ? 'page' : undefined}>To do and notes</a>
@@ -78,7 +76,7 @@
 </nav>
 
 {#if data.error || (data.view === 'room' && (!data.room || !deck)) || (data.view === 'insights' && !ins)}
-  <section class="band"><div class="inner"><LoadErrorCard kicker="The Mail room did not load" message={data.error ?? 'no data'} /></div></section>
+  <section class="band"><div class="inner"><LoadErrorCard kicker="The Mail room did not load" message={data.error ?? 'It came back empty.'} /></div></section>
 {:else if ins}
   <section class="band">
     <div class="inner">
@@ -271,12 +269,6 @@
 {:else if data.room && deck}
   <section class="band">
     <div class="inner">
-      <SectionHead
-        strapCh={44}
-        kicker="A / What your mail says"
-        title={['The mail', 'room']}
-        strap="Every thread, calendar entry and document of yours is read once and kept as facts: what it is, what it costs, what it wants and by when. Daydream thinks over those facts, never the messages. Only what cannot wait reaches your phone; the rest is here."
-      />
       <StatDeck {tiles} />
       <div class="status">
         <p class="meta">
@@ -311,7 +303,7 @@
     <div class="inner">
       <SectionHead
         strapCh={44}
-        kicker="B / Needs something from you"
+        kicker="A / Needs something from you"
         title={['To do,', 'soonest first']}
         strap="Anything a message asked of you, with its date where it gave one. Past dates stay for a fortnight."
       />
@@ -342,7 +334,7 @@
     <div class="inner">
       <SectionHead
         strapCh={44}
-        kicker="C / What daydream made of it"
+        kicker="B / What daydream made of it"
         title={['Notes from', 'the backlog']}
         strap="The last thirty days. A note that could not wait went to your Inbox as well; the others are only here and in Sunday's digest."
       />
@@ -370,7 +362,7 @@
     <div class="inner">
       <SectionHead
         strapCh={44}
-        kicker="D / Lately"
+        kicker="C / Lately"
         title={['Read,', 'newest first']}
         strap="The forty most recent things read, marketing left out."
       />
@@ -452,7 +444,7 @@
     white-space: nowrap;
   }
   .tbl .up {
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .status {
     margin-top: 16px;
@@ -472,7 +464,7 @@
     margin: 0;
   }
   .warn {
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .reg,
   .notes {
@@ -514,7 +506,7 @@
     align-items: baseline;
   }
   .row.overdue .r-when {
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .r-what {
     display: flex;

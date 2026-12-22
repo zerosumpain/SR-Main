@@ -171,7 +171,7 @@
   .key { color: var(--text-muted); }
   .key.productive { color: var(--success); }
   .key.drifted, .key.pruned { color: var(--error); }
-  .key.running { color: var(--accent); }
+  .key.running { color: var(--accent-text); }
   .fr-note { margin: 0; font-family: var(--font-mono); font-size: var(--fs-label); color: var(--text-ghost); font-style: italic; }
 
   /* Wide trees scroll inside their own box; the page must never scroll sideways. */

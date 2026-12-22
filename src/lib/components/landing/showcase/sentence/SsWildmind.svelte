@@ -315,6 +315,7 @@
   }
   .ss-pl-box {
     position: relative;
+    max-width: 680px;
     background:
       linear-gradient(to right, var(--line-hair) 1px, transparent 1px) 50% 50% / var(--gx) var(--gy),
       linear-gradient(to bottom, var(--line-hair) 1px, transparent 1px) 50% 50% / var(--gx) var(--gy);

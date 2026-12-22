@@ -306,12 +306,12 @@
 
   .is-aspect:hover {
     border-color: var(--accent);
-    color: var(--accent);
+    color: var(--accent-text);
   }
 
   .is-aspect.active {
-    background: var(--accent);
-    border-color: var(--accent);
+    background: var(--text-primary);
+    border-color: var(--text-primary);
     color: var(--bg);
   }
 
@@ -334,7 +334,7 @@
   }
 
   .is-prompt-toggle:hover {
-    color: var(--accent);
+    color: var(--accent-text);
   }
 
   .is-prompt-body {

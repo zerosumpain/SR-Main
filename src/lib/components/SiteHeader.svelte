@@ -83,7 +83,9 @@
   const section = $derived(activeSection(path));
   const sectionLabel = $derived(title ?? section?.label ?? null);
   const sectionHref = $derived(section?.rootHref ?? null);
-  const backHref = $derived(showBack ? parentHref(path) : null);
+  /** No back cell when the way up is the home page: the home icon is beside it. */
+  const parent = $derived(showBack ? parentHref(path) : null);
+  const backHref = $derived(parent === '/' ? null : parent);
   const backLabel = $derived(backHref ? parentLabel(path) : null);
   const cells = $derived(
     items ? visibleItems(items, isOwner, reach) : navCellsFor(path, isOwner, reach),
@@ -117,6 +119,19 @@
    * same word and it is the affordance the brief asked for.
    */
   const showTitle = $derived(!!sectionLabel && sectionHref !== backHref);
+
+  /** The strip carries a cell for the section itself, so a phone can do without its name. */
+  const namedInStrip = $derived(cells.some((c) => c.href === sectionHref));
+
+  let strip = $state<HTMLElement>();
+  /** On a narrow bar the strip scrolls: bring the cell you are on into it. */
+  $effect(() => {
+    void path;
+    const on = strip?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!strip || !on) return;
+    const over = on.offsetLeft - strip.offsetLeft + on.offsetWidth + 24 - strip.clientWidth;
+    strip.scrollLeft = Math.max(0, over);
+  });
 
   /**
    * A cell that would bounce a signed-out visitor off the auth gate is not a
@@ -173,9 +188,9 @@
 
   {#if showTitle}
     {#if titleIsLink}
-      <a href={sectionHref} class="brand hdr-title" title={sectionLabel}>{sectionLabel}</a>
+      <a href={sectionHref} class="brand hdr-title" class:twice={namedInStrip} title={sectionLabel}>{sectionLabel}</a>
     {:else}
-      <span class="brand hdr-title" title={sectionLabel}>{sectionLabel}</span>
+      <span class="brand hdr-title" class:twice={namedInStrip} title={sectionLabel}>{sectionLabel}</span>
     {/if}
   {/if}
 
@@ -185,7 +200,7 @@
 
   {#if cells.length}
     <nav class="hdr-cells" aria-label="{sectionLabel ?? 'Site'} sections">
-      <div class="hdr-strip">
+      <div class="hdr-strip" bind:this={strip}>
         {#each cells as item (item.href + item.label)}
           <a
             href={item.href}
@@ -196,6 +211,11 @@
             {item.label}
           </a>
         {/each}
+        <!-- On a phone WildMind is a cell at the end, so its own menu does not
+             push the site's sections off the bar. -->
+        {#if !wearsRoomCell}
+          <a href={WILDMIND_ITEM.href} class="nav-cell wild-last" data-sveltekit-reload>{WILDMIND_ITEM.label}</a>
+        {/if}
       </div>
     </nav>
   {:else}
@@ -203,7 +223,7 @@
   {/if}
 
   <!-- Open to everyone, signed in or not: two view-only windows on the valley. -->
-  <span class="hdr-wild">
+  <span class="hdr-wild" class:alone={!cells.length && !wearsRoomCell}>
     <JkaiMenu item={WILDMIND_ITEM} {path} quiet />
   </span>
 
@@ -297,6 +317,11 @@
   a.hdr-title:hover {
     color: var(--accent-on-dark);
   }
+  /* The bar is ink in both themes, so its mark takes the ink's orange. */
+  .hdr-title::before {
+    color: var(--accent-on-dark);
+    opacity: 1;
+  }
 
   .hdr-meta {
     display: none;
@@ -351,6 +376,9 @@
     box-shadow: inset 0 -2px 0 var(--accent);
   }
 
+  .wild-last {
+    display: none;
+  }
   .hdr-wild {
     display: flex;
     align-items: stretch;
@@ -387,11 +415,29 @@
       padding: 0 12px;
     }
     .hdr-title {
-      padding: 0 12px;
+      padding: 0 10px;
       max-width: 38vw;
     }
+    /* The section's own cells need the width more. */
+    .hdr-wild:not(.alone),
+    .hdr-title.twice {
+      display: none;
+    }
+    .wild-last {
+      display: inline-flex;
+    }
+    .nav-cell {
+      padding: 0 11px;
+    }
+    /* The fade says there is more to the right; the room after the last cell
+       keeps the fade off it once you get there. */
+    .hdr-strip {
+      padding-right: 20px;
+      -webkit-mask-image: linear-gradient(to right, var(--chrome-ink) calc(100% - 22px), transparent);
+      mask-image: linear-gradient(to right, var(--chrome-ink) calc(100% - 22px), transparent);
+    }
     .hdr-right {
-      padding: 0 12px;
+      padding: 0 8px;
     }
   }
 </style>

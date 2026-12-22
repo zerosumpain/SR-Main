@@ -16,7 +16,7 @@
   // card takes the click, and the owner's controls sit above that layer.
   import type { Snippet } from 'svelte';
   import { inkRing, rng } from '$lib/landing/notes-ink';
-  import { cardId, chipList, fixingFor, hashKey, tiltFor } from './notes';
+  import { cardBlurb, cardId, chipList, fixingFor, hashKey, tiltFor } from './notes';
   import type { ProjectEntry } from '$lib/projects/views';
   import PnDot from './PnDot.svelte';
 
@@ -49,7 +49,7 @@
     </h3>
   </div>
   <div class="pk-body">
-    <p class="pk-blurb">{e.blurb}</p>
+    <p class="pk-blurb">{cardBlurb(e.blurb)}</p>
     {#if chips.length}
       <p class="pk-chips"><span class="vh">Notes: </span>{chips.join(', ')}</p>
     {/if}
@@ -70,7 +70,7 @@
     display: flex;
     flex-direction: column;
     min-width: 0;
-    padding: 16px 20px 12px;
+    padding: 12px 16px 8px;
     background: var(--stock);
     border: 1px solid var(--line-strong);
     color: var(--text-primary);
@@ -141,7 +141,7 @@
     width: 34px;
     height: 26px;
     font-family: var(--font-display);
-    font-weight: 800;
+    font-weight: var(--font-display-weight);
     font-size: var(--fs-label);
     font-variant-numeric: tabular-nums;
     color: var(--pen);
@@ -164,8 +164,8 @@
   /* ------------------------------------------------------------ the head */
 
   .pk-head {
-    margin: 0 -20px;
-    padding: 0 20px 10px;
+    margin: 0 -16px;
+    padding: 0 16px 8px;
     border-bottom: 1px solid var(--head-rule);
   }
   .pk.product .pk-head {
@@ -191,20 +191,18 @@
   }
   .pk-tag {
     padding-left: 20px;
-    font-family: var(--font-mono);
-    font-size: var(--fs-label-xs);
+    font-family: var(--font-body);
+    font-size: var(--fs-label);
     line-height: 20px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
     color: var(--text-muted);
   }
   .pk-title {
-    margin: 10px 0 0;
+    margin: 8px 0 0;
     font-family: var(--font-display);
-    font-weight: 800;
+    font-weight: var(--font-display-weight);
     font-size: 21px;
     line-height: 24px;
-    letter-spacing: -0.025em;
+    letter-spacing: calc(var(--tracking-display) * 1.25);
     text-wrap: balance;
     overflow-wrap: anywhere;
   }
@@ -241,8 +239,8 @@
   .pk-body {
     flex: 1;
     padding-top: 6px;
-    background: repeating-linear-gradient(to bottom, transparent 0 22px, var(--feint) 22px 23px, transparent 23px 30px) 0 0 / 100%
-      30px;
+    background: repeating-linear-gradient(to bottom, transparent 0 19px, var(--feint) 19px 20px, transparent 20px 24px) 0 0 / 100%
+      24px;
     background-origin: content-box;
     background-clip: content-box;
   }
@@ -250,29 +248,22 @@
     margin: 0;
     font-family: var(--font-body);
     font-size: var(--fs-body-sm);
-    line-height: 30px;
+    line-height: 24px;
     color: var(--text-secondary);
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 5;
-    line-clamp: 5;
-    overflow: hidden;
     overflow-wrap: anywhere;
   }
-  /* The chips, pencilled in underneath as a note to self. */
+  /* What it is made with: facts, so in the reading face, upright. */
   .pk-chips {
     margin: 0;
-    font-family: var(--fs-serif);
-    font-optical-sizing: auto;
-    font-style: italic;
-    font-size: 16px;
-    line-height: 30px;
+    font-family: var(--font-body);
+    font-size: var(--fs-label);
+    line-height: 24px;
     color: var(--text-muted);
     overflow-wrap: anywhere;
   }
   .pk-chips::before {
     content: '— ';
-    color: var(--accent);
+    color: var(--accent-text);
   }
 
   /* ------------------------------------------------------------ the foot */
@@ -318,6 +309,12 @@
     border: 0;
   }
 
+  /* A phone reads these as a list, so the notes stay on the page itself. */
+  @media screen and (max-width: 760px) {
+    .pk-chips {
+      display: none;
+    }
+  }
   @media (prefers-reduced-motion: reduce) {
     .pk {
       transition: none;
@@ -341,7 +338,6 @@
       background: none;
     }
     .pk-blurb {
-      display: block;
       line-height: 1.45;
     }
     .pk-blurb,

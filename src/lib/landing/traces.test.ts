@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BPM_MAX, BPM_MIN, clampBpm, ecgTrace, heartLine, HEART_PX_PER_SECOND, rulerNow, rulerTicks, spikeTrace, stepsTrace, TRACE_H, TRACE_W } from './traces';
 import { binSteps, STEP_BINS } from './steps';
-import { ago, until } from './live-vitals.svelte';
 
 /** Every coordinate pair in a path, Q control points included. */
 function points(d: string): Array<[number, number]> {
@@ -180,22 +179,5 @@ describe('releases per day', () => {
     expect(tops).toHaveLength(60);
     // The default window stays the Ship channel's forty days.
     expect(points(spikeTrace(counts)).filter(([, y]) => y < 50).length).toBeLessThanOrEqual(40);
-  });
-});
-
-describe('relative times', () => {
-  const ref = Date.parse('2026-10-03T12:00:00Z');
-  it('ago', () => {
-    expect(ago('2026-10-03T11:59:30Z', ref)).toBe('just now');
-    expect(ago('2026-10-03T11:33:00Z', ref)).toBe('27m ago');
-    expect(ago('2026-10-03T09:00:00Z', ref)).toBe('3h ago');
-    expect(ago(null, ref)).toBe('');
-    expect(ago('not a date', ref)).toBe('');
-  });
-  it('until', () => {
-    expect(until('2026-10-03T12:18:00Z', ref)).toBe('in 18m');
-    expect(until('2026-10-03T11:58:00Z', ref)).toBe('due now');
-    expect(until('2026-10-03T14:00:00Z', ref)).toBe('in 2h');
-    expect(until(undefined, ref)).toBe('');
   });
 });

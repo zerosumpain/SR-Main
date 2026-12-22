@@ -81,20 +81,20 @@
     'The owner, and people given Home access',
   ]}
 >
-  <section class="band flush-top">
+  <section class="band flush-top" data-span="full">
     <div class="inner">
       <FacetBar label="Window" active={String(data.days)} facets={windowFacets} onpick={pickWindow} />
     </div>
   </section>
   {#if data.loadError}
-    <section class="band"><div class="inner"><LoadErrorCard kicker="The Echo signals could not be read" message={data.loadError} /></div></section>
+    <section class="band" data-span="full"><div class="inner"><LoadErrorCard kicker="The Echo signals could not be read" message={data.loadError} /></div></section>
   {/if}
-  <section class="band">
+  <section class="band" data-span="full">
     <div class="inner">
       <SectionHead
         kicker="A / Rooms"
-        title={['What the Echoes', 'sense']}
-        strap="Temperature, light and motion from the Echoes that have the sensors. Home Assistant asks Amazon every five minutes, so a brief movement between two asks is never seen."
+        title={['What the Echoes sense']}
+        strap="Temperature, light and motion from the Echoes that have the sensors. They are read every five minutes, so a brief movement in between is missed."
       />
       {#if roomTiles.length}
         <StatDeck tiles={roomTiles} />
@@ -121,8 +121,8 @@
     <div class="inner">
       <SectionHead
         kicker="B / Schedule"
-        title={['Alarms, timers', 'and reminders']}
-        strap="A row is a new due time on an Echo, seen within five minutes of being set; a repeating alarm appears again each day it rolls on. Cancelling is not recorded — Home Assistant cannot tell it from the Echo dropping offline — so one cancelled early stays pending until it would have gone off."
+        title={['Alarms, timers and reminders']}
+        strap="Each one shows within five minutes of being set, and a repeating alarm shows again each day. One you cancel early stays here until it would have gone off."
       />
       <div class="pair top">
         <div class="tbl-wrap">
@@ -165,7 +165,7 @@
     <div class="inner">
       <SectionHead
         kicker="C / Listening"
-        title={['What the Echoes', 'played']}
+        title={['What the Echoes played']}
         strap="One row per track starting. This arrives by Amazon's push feed, the same one the voice log rides, so when the voice log goes quiet this does too."
       />
       {#if hs.listening.plays === 0}

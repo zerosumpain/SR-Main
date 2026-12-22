@@ -87,7 +87,9 @@ Hard constraints, in priority order over any aesthetic judgement:
   these are used.
 - Confidence chips use the site palette: petrol `--accent-ink` for fact, orange `--accent`
   for hypothesis, claret `#8a2d3a` for contested.
-- Radius `0`, `2px` or `100px` only. No shadows inside a page. No emoji.
+- Never type a radius or a shadow: cards, buttons and fields read `--radius-card`,
+  `--radius-control`, `--radius-field` and `--card-shadow`, which are square and flat until
+  John changes them in the design studio (rule D3 in `docs/design/design-system.md`). No emoji.
 - Instruments (T5) are control surfaces: no serif, no drop caps, no margin notes, no page
   scroll, no autoplay when embedded in a beat.
 

@@ -1,9 +1,10 @@
 // src/lib/today/today.server.ts
 //
-// One Today, three readers: the phone's first screen (`/api/native/today`),
-// the jkai desk (Core, through `/api/platform/jkai/today`) and the chat tool
-// `today_overview`. They used to be three answers to one question; now each
-// asks this loader for the sections it draws.
+// One Today for every reader: the phone's first screen (`/api/native/today`),
+// the jkai desk (Core, through `/api/platform/jkai/today`), the chat tool
+// `today_overview`, the owner's desk on the home page (`desk.server.ts`) and
+// the menu's live words (`pulse.server.ts`). They used to be separate answers
+// to one question; now each asks this loader for the sections it draws.
 //
 // Every section is settled in parallel and fails on its own to null. A Health
 // outage costs the health card, never the page — the property the phone's
@@ -25,6 +26,7 @@ import { loadDaydreamSummary, type DaydreamSummary } from '$lib/daydream/summary
 import { loadHubCounts } from '$lib/daydream/hub-counts.server';
 import { listBriefingDays, loadBriefingDay } from '$lib/briefing/dashboard.server';
 import { toNativeBriefing } from '$lib/briefing/native';
+import type { WorkflowDay } from '$lib/workflows-client/day';
 import { toWaitingDelivery, type TodaySection, type WaitingDelivery } from './today';
 
 export interface TodayNeedsYou {
@@ -117,6 +119,10 @@ function start(section: TodaySection, opts: { ownerKey: string; fresh: boolean }
       return loadNeedsYou();
     case 'briefing':
       return loadLatestBriefing();
+    case 'workflows':
+      // Main's own tables, never a call to the Workflows app. Loaded on demand:
+      // the phone's Today never asks for it.
+      return import('$lib/workflows-client/day.server').then((m) => m.loadWorkflowDay());
   }
 }
 
@@ -144,7 +150,7 @@ export async function loadToday(opts: { ownerKey: string; fresh?: boolean; secti
     // The phone's two messages are kept word for word; logs are searched by them.
     if (s === 'health') console.error('[native] today: health unavailable', r.reason);
     else if (s === 'daydream') console.error('[native] today: daydream notes unavailable', r.reason);
-    else if (s === 'needsYou' || s === 'briefing') console.error(`[today] ${s} unavailable`, r.reason);
+    else if (s === 'needsYou' || s === 'briefing' || s === 'workflows') console.error(`[today] ${s} unavailable`, r.reason);
   }
 
   const want = (s: TodaySection) => sections.includes(s);
@@ -211,5 +217,6 @@ export async function loadToday(opts: { ownerKey: string; fresh?: boolean; secti
   }
   if (want('needsYou')) out.needsYou = value<TodayNeedsYou>(settled, 'needsYou');
   if (want('briefing')) out.briefing = value<TodayBriefing>(settled, 'briefing');
+  if (want('workflows')) out.workflows = value<WorkflowDay>(settled, 'workflows');
   return out;
 }

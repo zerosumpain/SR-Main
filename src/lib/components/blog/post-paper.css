@@ -192,8 +192,8 @@ html[data-reading-theme='night'] .pp-sheet,
   --pp-n: 2;
   --pp-fs: clamp(46px, 2.6vw + 22px, 60px);
   font-family: var(--font-display);
-  font-weight: 800;
-  letter-spacing: -0.035em;
+  font-weight: var(--font-display-weight);
+  letter-spacing: calc(var(--tracking-display) * 1.75);
   text-wrap: balance;
   color: var(--text-primary);
   overflow-wrap: break-word;
@@ -309,7 +309,7 @@ html[data-reading-theme='night'] .pp-sheet,
 }
 .pp-read-n {
   font-family: var(--font-display);
-  font-weight: 800;
+  font-weight: var(--font-display-weight);
   font-size: var(--fs-body-lg);
   font-variant-numeric: tabular-nums;
   color: var(--text-primary);

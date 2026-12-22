@@ -195,6 +195,7 @@ export const ROOMS: NavRoom[] = [
     items: [
       { label: 'Projects', href: '/projects', meta: 'Studies and builds' },
       { label: 'Writing', href: '/blog', meta: 'The blog' },
+      { label: 'Now', href: '/now', meta: 'Live figures from the site and me' },
       {
         label: 'Editor',
         href: '/admin/content/blog',
@@ -245,7 +246,14 @@ export const ROOMS: NavRoom[] = [
     label: 'Make',
     blurb: 'Where things get built',
     items: [
-      { label: 'Canvas', href: '/jkai/canvas', ownerOnly: true, meta: 'Workflows' },
+      {
+        label: 'Design',
+        href: '/admin/estate/design-system/studio',
+        ownerOnly: true,
+        meta: 'How every page looks',
+        match: (p) => under('/admin/estate/design-system', p) || under('/design', p),
+      },
+      { label: 'Workflows', href: '/jkai/canvas', ownerOnly: true, meta: 'Jobs that run themselves' },
       {
         label: 'Develop',
         href: '/jkai/develop',
@@ -267,8 +275,8 @@ export const ROOMS: NavRoom[] = [
         label: 'Admin',
         href: '/admin',
         ownerOnly: true,
-        meta: 'Connections, AI, ops, access',
-        match: (p) => under('/admin', p) && !under('/admin/content', p),
+        meta: 'Connections, engines, usage, people',
+        match: (p) => under('/admin', p) && !under('/admin/content', p) && !under('/admin/estate/design-system', p),
       },
       { label: 'Sources', href: '/jkai/sources', ownerOnly: true, meta: 'Personal data feeds' },
       { label: 'Activity', href: '/jkai/activity', ownerOnly: true, meta: 'Evidence audit' },
@@ -285,10 +293,10 @@ export const SITE_ITEMS: NavItem[] = ROOMS.flatMap((r) => r.items);
 
 /**
  * Below this many reachable destinations the rooms dissolve into one flat
- * strip. A signed-out visitor can open three pages; five menus to hold them
+ * strip. A signed-out visitor can open five pages; five menus to hold them
  * would be furniture.
  */
-const ROOMS_FROM = 6;
+const ROOMS_FROM = 7;
 
 /** The rooms this viewer can open something in, each with only those items. */
 export function visibleRooms(isOwner: boolean, reach: readonly string[] = []): NavRoom[] {
@@ -343,7 +351,7 @@ export const SECTIONS: NavSection[] = [
     parent: '/jkai',
     label: 'Daydreams',
     // The family prefix. `/jkai/daydreams` IS the feed of think notes since
-    // the 2026-09-25 simplification, so the Noticed cell matches it exactly and
+    // the 2026-09-25 simplification, so the Inbox cell matches it exactly and
     // every child's back link walks UP into it rather than sideways.
     rootHref: '/jkai/daydreams',
     ownerOnly: true,
@@ -352,10 +360,15 @@ export const SECTIONS: NavSection[] = [
     // memory, engine, calendar, places, money) are 308 stubs to the feed, and
     // improvement, backlog and doctor moved to /jkai/develop on 2026-09-26.
     items: [
-      { label: 'Noticed', href: '/jkai/daydreams', match: (p) => p === '/jkai/daydreams' },
+      { label: 'Inbox', href: '/jkai/daydreams', match: (p) => p === '/jkai/daydreams' },
+      { label: 'Mail room', href: '/jkai/daydreams/mail' },
       { label: 'Watches', href: '/jkai/daydreams/watches' },
       { label: 'Briefing', href: '/jkai/daydreams/briefing' },
-      { label: 'Impact', href: '/jkai/daydreams/impact' },
+      {
+        label: 'What came of it',
+        href: '/jkai/daydreams/impact',
+        match: (p) => under('/jkai/daydreams/impact', p) || under('/jkai/daydreams/solutions', p),
+      },
     ],
   },
   {
@@ -366,7 +379,7 @@ export const SECTIONS: NavSection[] = [
     match: (p) => under('/jkai', p),
     items: [
       { label: 'Chat', href: '/jkai', match: (p) => p === '/jkai' },
-      { label: 'Canvas', href: '/jkai/canvas' },
+      { label: 'Workflows', href: '/jkai/canvas' },
       { label: 'Intel', href: '/jkai/intel' },
       { label: 'Codegraph', href: '/jkai/codegraph' },
       // One cell for the whole development family — the portfolio, its

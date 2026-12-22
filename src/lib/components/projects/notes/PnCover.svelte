@@ -75,8 +75,8 @@
         </div>
         <p class="pc-lede">
           Interactive field studies, strategy games and data tools, several of them digging into how government and education
-          data fits together. {#if counts.agent > 0}Some made by hand, some built by an agent from a single prompt; those are
-            kept on their own page at the back.{:else}All of them made by hand.{/if}
+          data fits together. {#if counts.agent > 0}I steer, and agents write the code. A few an agent built alone from one prompt; those are
+            kept on their own page at the back.{:else}I steer, and agents write the code.{/if}
         </p>
       </div>
 
@@ -113,14 +113,14 @@
       <div class="pc-card-at">
         <div class="pc-card">
           <span class="pc-pin" aria-hidden="true"></span>
-          <p class="pc-card-l">built by hand</p>
+          <p class="pc-card-l">built with agents</p>
           <p class="pc-card-n">{handCount}</p>
           <p class="pc-card-a">{handAside(counts.agent, showAgent)}</p>
           <a class="pc-card-go" href="#pn-contents">the contents <span aria-hidden="true">↓</span></a>
         </div>
       </div>
 
-      <p class="pc-foot">every count here is read off the cards below</p>
+      <p class="pc-foot">Every count here comes from the cards below.</p>
     </div>
   </div>
 </section>
@@ -134,7 +134,7 @@
     /* The cover is ruled too, faintly, behind everything. */
     background-image: repeating-linear-gradient(to bottom, transparent 0 31px, var(--on-ink-05) 31px 32px);
     background-position: 0 14px;
-    padding-bottom: 56px;
+    padding-bottom: 32px;
   }
   .pc-in {
     max-width: 1312px;
@@ -162,8 +162,8 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: 'mast' 'bench' 'tally' 'card' 'foot';
-    row-gap: 30px;
-    margin-top: 18px;
+    row-gap: 24px;
+    margin-top: 12px;
   }
   .pc-mast {
     grid-area: mast;
@@ -187,10 +187,10 @@
   h1 {
     margin: 0;
     font-family: var(--font-display);
-    font-weight: 800;
+    font-weight: var(--font-display-weight);
     font-size: clamp(var(--fs-display-sm), 5vw, var(--fs-display-md));
     line-height: 0.92;
-    letter-spacing: -0.04em;
+    letter-spacing: calc(var(--tracking-display) * 2);
     text-transform: uppercase;
     color: var(--chrome-ink);
   }
@@ -266,7 +266,7 @@
   }
   .pc-stamp-d {
     font-family: var(--font-display);
-    font-weight: 800;
+    font-weight: var(--font-display-weight);
     font-size: 21px;
     line-height: 1.1;
     letter-spacing: 0.02em;
@@ -330,10 +330,10 @@
     display: grid;
     place-items: center;
     font-family: var(--font-display);
-    font-weight: 800;
+    font-weight: var(--font-display-weight);
     font-size: 46px;
     line-height: 1;
-    letter-spacing: -0.04em;
+    letter-spacing: calc(var(--tracking-display) * 2);
     font-variant-numeric: tabular-nums;
     color: var(--accent-on-dark);
   }
@@ -367,10 +367,10 @@
   }
   .pc-n {
     font-family: var(--font-display);
-    font-weight: 800;
+    font-weight: var(--font-display-weight);
     font-size: 26px;
     line-height: 1;
-    letter-spacing: -0.03em;
+    letter-spacing: calc(var(--tracking-display) * 1.5);
     font-variant-numeric: tabular-nums;
     text-align: right;
     color: var(--chrome-ink);
@@ -441,10 +441,10 @@
   }
   .pc-card-n {
     font-family: var(--font-display);
-    font-weight: 800;
+    font-weight: var(--font-display-weight);
     font-size: 40px;
     line-height: 1;
-    letter-spacing: -0.035em;
+    letter-spacing: calc(var(--tracking-display) * 1.75);
     font-variant-numeric: tabular-nums;
   }
   .pc-card-a {
@@ -486,9 +486,7 @@
 
   .pc-foot {
     margin: 0;
-    font-family: var(--font-mono);
-    font-size: var(--fs-label-xs);
-    letter-spacing: 0.06em;
+    font-size: var(--fs-label);
     color: var(--on-ink-55);
   }
 
@@ -563,6 +561,12 @@
   }
 
   /* Print: ink on paper, every count legible, the scribbles gone. */
+  /* No contents list on a phone (NotesProjects), so no link to it. */
+  @media screen and (max-width: 760px) {
+    .pc-card-go {
+      display: none;
+    }
+  }
   @media print {
     .pc {
       background: none;

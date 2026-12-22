@@ -21,8 +21,9 @@
 import type { AppShowcase, DaydreamShowcase, HealthShowcase, ShowcaseProps } from './showcase';
 import { formatFigure } from './showcase-motion';
 import { inkLine, inkRing, inkTally, rng, smooth, GATE_PITCH, type Pt } from './notes-ink';
-import { agoWords, clock, countWord, londonHour, readDaydream, sinceWords } from './sentence';
+import { clock, countWord, londonHour, readDaydream, sinceWords } from './sentence';
 import { daydreamReading } from './notes';
+import { restDoors, type Door } from './doors';
 
 const r1 = (n: number) => Math.round(n * 10) / 10;
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
@@ -356,7 +357,7 @@ export function dayFaceSentence(rules: DaydreamShowcase['rules']): string {
 
 /** The forward reference from Daydream to the builder's sticky note. */
 export function shippedAside(n: number | null | undefined): string | null {
-  return ok(n) && n > 0 ? `${countWord(n)} of its ideas ${n === 1 ? 'has' : 'have'} shipped as code, three pages on.` : null;
+  return ok(n) && n > 0 ? `${countWord(n)} of its ideas ${n === 1 ? 'has' : 'have'} shipped as code, further on.` : null;
 }
 
 /* ------------------------------------------------------------- health page */
@@ -742,13 +743,11 @@ export function receipt(app: AppShowcase): Array<{ k: string; v: string; sub?: s
 
 /* -------------------------------------------------------------- build page */
 
-/** The builder's checklist: every step ticked, and the live stage when something is on the bench. */
-export function checklist(v: ShowcaseProps['v']): { steps: string[]; bench: { text: string; live: boolean } | null } {
+/** The builder's checklist: every step ticked, and how many projects have been all the way down it. */
+export function checklist(v: ShowcaseProps['v']): { steps: string[]; done: string | null } {
   const steps = ['an idea, mine or Daydream’s, accepted', 'a brief written', 'the change made, on its own branch', 'a preview to look at', 'tests and gates passed', 'shipped, with its notes written up'];
-  if (!v) return { steps, bench: null };
-  const stage = v.builder.stage?.trim().toLowerCase();
-  if (v.builder.active) return { steps, bench: { text: stage && stage !== 'idle' ? `on the bench now, ${stage}` : 'on the bench now', live: true } };
-  return { steps, bench: { text: 'the bench is clear just now', live: false } };
+  const n = v?.builder.shippedCount ?? 0;
+  return { steps, done: n > 0 ? `${formatFigure(n)} ${plural(n, 'project', 'projects')} built that way so far` : null };
 }
 
 /** "since March", "since March 2025", or null with no first deploy. */
@@ -773,29 +772,20 @@ export function deployTally(n: number | null, seed = 233): string | null {
 export interface CodaItem {
   id: 'canvas' | 'jkai' | 'family';
   name: string;
-  href: string;
+  door: Door;
   line: string;
-  /** Said instead of a dash. */
-  spoken?: string;
 }
 
-/** The rest of the notebook: three more things it does, with what each is up to. */
-export function codaItems(v: ShowcaseProps['v'], now: number): CodaItem[] {
-  let canvas: Pick<CodaItem, 'line' | 'spoken'> = { line: '—', spoken: 'not answering just now' };
-  if (v) {
-    const c = v.canvas.count;
-    const ran = v.canvas.lastRunAt && Number.isFinite(Date.parse(v.canvas.lastRunAt)) ? `, the last ran ${agoWords(v.canvas.lastRunAt, now)}` : '';
-    canvas = { line: c > 0 ? `${countWord(c)} ${plural(c, 'canvas', 'canvases')} running${ran}` : 'no canvases running just now' };
-  }
-  let jkai: Pick<CodaItem, 'line' | 'spoken'> = { line: '—', spoken: 'not answering just now' };
-  if (v) {
-    const j = v.jkai.activeJobs;
-    jkai = { line: j > 0 ? `my assistant is busy with ${countWord(j)} ${plural(j, 'job', 'jobs')}` : 'my assistant is quiet just now' };
-  }
+/**
+ * Three more things it does. Words and doors only: the figures are in the
+ * strip under the hero, and what is running this minute is nobody's business.
+ */
+export function codaItems(owner?: boolean): CodaItem[] {
+  const doors = restDoors(owner);
   return [
-    { id: 'canvas', name: 'Run on a schedule', href: '/projects/engine-room', ...canvas },
-    { id: 'jkai', name: 'Answer back', href: '/projects/engine-room', ...jkai },
-    { id: 'family', name: 'Track the family', href: '/projects/engine-room/app', line: 'private to the family' },
+    { id: 'canvas', name: 'Run on a schedule', door: doors.workflows, line: 'workflows I drew once, that now run without me' },
+    { id: 'jkai', name: 'Answer back', door: doors.jkai, line: 'my assistant, for whatever I ask it' },
+    { id: 'family', name: 'Track the family', door: doors.family, line: 'private to the family' },
   ];
 }
 
@@ -880,9 +870,9 @@ export function fairPages(p: FairInput): Record<'daydream' | 'health' | 'app' | 
     { k: 'Lines of code written', v: f(p.build.linesWritten) },
     { k: 'Ideas from Daydream that shipped', v: f(p.build.fromDaydream) },
   ];
-  if (list.bench) build.push({ k: 'The builder', v: list.bench.text });
+  if (list.done) build.push({ k: 'The builder', v: list.done });
 
-  const rest: FairRow[] = codaItems(p.v, p.now).map((c) => ({ k: c.name, v: c.line }));
+  const rest: FairRow[] = codaItems().map((c) => ({ k: c.name, v: c.line }));
   return { daydream, health, app: appRows, build, rest };
 }
 
@@ -919,14 +909,14 @@ export const PAGES = {
   build: {
     kicker: 'the builder',
     head: 'It rewrites itself, then ships',
-    lede: 'Ideas I accept, mine or Daydream’s, go to a builder that writes the change, tests it and puts up a preview. Whatever passes the gates ships, and every release writes up its own notes. I mostly supervise.',
+    lede: 'Ideas I accept, mine or Daydream’s, go to a builder that writes the change, tests it and puts up a preview. Whatever passes the gates ships, and every release writes up its own notes. I’m a data professional, so agents do the typing and I mostly supervise.',
     href: '/projects/engine-room/build',
     more: 'How it builds',
   },
   rest: {
-    kicker: 'and the rest',
-    head: 'Also in this notebook',
-    lede: 'A few more things the site gets up to, written smaller.',
+    kicker: 'on its own',
+    head: 'What runs while I’m not looking',
+    lede: 'Workflows on a timetable, an assistant that answers back, and a corner for the family.',
     href: '/projects/engine-room',
     more: 'The engine room',
   },

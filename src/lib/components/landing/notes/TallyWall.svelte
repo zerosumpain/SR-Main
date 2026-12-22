@@ -209,11 +209,9 @@
     text-overflow: ellipsis;
     color: var(--on-ink-55);
   }
-  /* The aside, as pencilled beside the other marks. */
+  /* The aside, in the face of the other marks' asides. */
   .tw-read.aside {
-    font-family: var(--fs-serif);
-    font-optical-sizing: auto;
-    font-style: italic;
+    font-family: var(--font-body);
     font-size: 15px;
     letter-spacing: 0;
     color: var(--on-ink-70);

@@ -49,7 +49,7 @@
     margin-bottom: 0.4rem;
   }
   .legal-body :global(a) {
-    color: var(--accent);
+    color: var(--accent-text);
     text-decoration: underline;
     text-underline-offset: 2px;
     overflow-wrap: anywhere;

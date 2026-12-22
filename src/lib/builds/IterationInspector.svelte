@@ -299,8 +299,8 @@
     border-color: var(--accent);
   }
   .ii-chip.active {
-    background: var(--accent);
-    border-color: var(--accent);
+    background: var(--text-primary);
+    border-color: var(--text-primary);
     color: var(--bg);
   }
   /* Status, not a series — the underline survives the active fill. */

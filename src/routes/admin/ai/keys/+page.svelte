@@ -1,9 +1,10 @@
-<svelte:head><title>API Keys — Admin</title></svelte:head>
+<svelte:head><title>Provider keys — Admin</title></svelte:head>
 <script lang="ts">
 
   import type { PageData } from './$types';
   import PageWrap from '$lib/components/admin/PageWrap.svelte';
   import PageHeader from '$lib/components/admin/PageHeader.svelte';
+  import SecretsNote from '$lib/components/admin/SecretsNote.svelte';
 
   let { data }: { data: PageData } = $props();
 
@@ -103,8 +104,7 @@
 <PageWrap>
   {#snippet head()}
     <PageHeader
-      kicker="AI Config"
-      title="API Keys"
+      title="Provider keys"
       sub="One place to update OpenRouter, ElevenLabs, Tavily and Brave Search credentials. Use the in-page test buttons to verify before saving."
     >
       {#snippet actions()}
@@ -113,6 +113,8 @@
       {/snippet}
     </PageHeader>
   {/snippet}
+
+  <SecretsNote />
 
   <!-- OpenRouter (primary LLM provider) -->
   <section class="nm-sec">
@@ -215,7 +217,7 @@
     padding: 0.08rem 0.38rem;
     border-radius: 0;
   }
-  .link { color: var(--accent); text-decoration: underline; }
+  .link { color: var(--accent-text); text-decoration: underline; }
   .test-row { display: flex; gap: 0.7rem; align-items: center; }
   .result-ok { font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--success); }
   .result-bad { font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--error); }

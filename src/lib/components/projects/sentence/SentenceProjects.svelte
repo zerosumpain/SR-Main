@@ -38,7 +38,7 @@
       id="sp-hand"
       numeral="i."
       nth="one"
-      label="Built by hand"
+      label="Built with agents"
       head={handHeading(hand)}
       strap="Long-form arguments you can operate rather than read, and a few tools that had a job to do."
       tone="accent"
@@ -55,7 +55,7 @@
         numeral="ii."
         nth="two"
         label="Built autonomously"
-        head="Written by an agent"
+        head="Built by an agent alone"
         strap="One prompt in, a working page out. The iteration count is how many passes it took."
         tone="ink"
         entries={agent}
@@ -72,7 +72,7 @@
     --gut: clamp(16px, 4vw, 64px);
   }
   .sp-paper {
-    padding: clamp(56px, 6.5vw, 96px) 0 clamp(48px, 6vw, 88px);
+    padding: 48px 0 40px;
     background: var(--bg);
     color: var(--text-primary);
   }
@@ -80,11 +80,10 @@
   .sp-bridge {
     max-width: 1312px;
     margin: 0 auto;
-    padding: 0 var(--gut) clamp(48px, 5.5vw, 80px);
+    padding: 0 var(--gut) 40px;
     box-sizing: border-box;
   }
   .sp-bridge p {
-    max-width: 30em;
     margin: 0;
     font-family: var(--fs-serif);
     font-style: italic;
@@ -95,7 +94,7 @@
     text-wrap: pretty;
   }
   .sp-gap {
-    height: clamp(56px, 6vw, 96px);
+    height: 48px;
   }
   @media (min-width: 900px) {
     .sp-bridge p {

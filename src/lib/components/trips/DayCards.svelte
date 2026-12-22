@@ -92,7 +92,7 @@
     font-family: var(--font-display);
     font-weight: var(--font-display-weight);
     font-size: var(--fs-body-lg);
-    letter-spacing: -0.01em;
+    letter-spacing: var(--tracking-display);
   }
   .dc-date {
     font-family: var(--font-mono);
@@ -113,7 +113,7 @@
     outline-offset: 2px;
   }
   .would {
-    color: var(--accent);
+    color: var(--accent-text);
   }
   /* Each stage keeps its own mark, always beside its name. */
   .dc-stage {
@@ -170,7 +170,7 @@
     color: var(--text-muted);
   }
   .day-card:hover .dc-open {
-    color: var(--accent);
+    color: var(--accent-text);
   }
   @media (prefers-reduced-motion: reduce) {
     .day-card {

@@ -78,10 +78,9 @@
 
 <SnPage id="hl" page={PAGES.health} {fair}>
   <div class="he">
-    <!-- The headline, and the rambler's seat for checking his pulse. -->
-    <div class="he-hl" use:scenery={{ spot: 'gym', at: 0.3 }} use:snap>
+    <div class="he-hl" use:snap>
       <SnFigure f={fig(h.stepsYear)} unit={plural(h.stepsYear, 'step this year', 'steps this year')} seed={21} />
-      <p class="sn-a he-hl-a">since January, every one counted by the phone in my pocket.</p>
+      <p class="sn-t">since January, every one counted by the phone in my pocket.</p>
 
       <div class="he-odo">
         {#if odo}
@@ -96,7 +95,7 @@
       </div>
     </div>
 
-    <div class="he-side" use:scenery>
+    <div class="he-side">
       {#if heart && bpm != null}
         <!-- Only when the watch has just said. Otherwise nothing about the watch at all. -->
         <div class="he-pulse" style:--beat="{beat.toFixed(3)}s" style:--sweep="{(beat * heart.beats).toFixed(3)}s" style:--n={sweeps} use:reveal use:snap>
@@ -115,7 +114,7 @@
             <SnNum f={fig(h.sleepAvg7, 1)} />
             <span class="sn-u">hours a night</span>
           </p>
-          <p class="sn-a">asleep, on average, over the last seven nights.</p>
+          <p class="sn-t">asleep, on average, over the last seven nights.</p>
           {#if sleep || ready}
             <ul class="he-bands">
               {#if sleep}<li><span class="sn-l">last night</span> <span class="he-band">{sleep}</span></li>{/if}
@@ -126,8 +125,8 @@
       </div>
     </div>
 
-    <!-- Thirty days of steps on graph paper. -->
-    <figure class="he-graph" use:scenery use:snap>
+    <!-- Thirty days of steps on graph paper, and the rambler's seat for checking his pulse. -->
+    <figure class="he-graph" use:scenery={{ spot: 'gym', at: 0.3 }} use:snap>
       <p class="sn-l">Steps a day, the last thirty days with readings</p>
       {#if chart}
         <div class="he-paper">
@@ -155,12 +154,12 @@
         </ul>
         <figcaption class="sn-cap">{stepsSentence(h.steps30)} The best of them is ringed.</figcaption>
       {:else}
-        <p class="sn-a">no complete days to draw just now.</p>
+        <p class="sn-t">no complete days to draw just now.</p>
       {/if}
     </figure>
 
     <!-- Thirty days of recovery as coloured-pencil dots, piled by band: shape as well as colour. -->
-    <figure class="he-rec" use:scenery use:snap>
+    <figure class="he-rec" use:snap>
       <p class="sn-l">Recovery, the last thirty days</p>
       {#if rec}
         <div class="he-piles" style:max-width="{rec.w}px" use:snap>
@@ -185,12 +184,12 @@
         </ul>
         <figcaption class="sn-cap">{recoverySentence(h.recovery30)}</figcaption>
       {:else}
-        <p class="sn-a">no recovery readings to draw just now.</p>
+        <p class="sn-t">no recovery readings to draw just now.</p>
       {/if}
     </figure>
 
     <!-- Today, hour by hour, in pencil; the hours to come are hatched. -->
-    <figure class="he-today" use:scenery use:snap>
+    <figure class="he-today" use:snap>
       <p class="sn-l">Today, hour by hour</p>
       <svg viewBox="0 -4 {HW} {HH + 4}" preserveAspectRatio="none" aria-hidden="true" focusable="false">
         <path class="hatch" d={marks.hatch} />
@@ -204,7 +203,7 @@
     </figure>
 
     <!-- Two more figures from the year. -->
-    <div class="he-year" use:scenery use:snap>
+    <div class="he-year" use:snap>
       <p class="sn-f">
         <SnNum f={fig(h.daysOver10k)} />
         <span class="sn-u">{plural(h.daysOver10k, 'day', 'days')} over ten thousand this year</span>
@@ -229,9 +228,9 @@
       'gr gr gr gr gr gr gr gr rc rc rc rc'
       'td td td td td td td td yr yr yr yr';
     column-gap: clamp(24px, 3vw, 48px);
-    row-gap: 64px;
+    row-gap: 32px;
     align-items: start;
-    margin-top: 64px;
+    margin-top: 32px;
   }
   .he-hl {
     grid-area: hl;
@@ -259,10 +258,6 @@
     display: flex;
     flex-direction: column;
     gap: 32px;
-  }
-  .he-hl-a {
-    margin-top: 32px;
-    max-width: 36ch;
   }
 
   /* The odometer: a wheel per digit with a fixed comma between the thousands,
@@ -412,9 +407,8 @@
     display: contents;
   }
   .he-band {
-    font-family: var(--fs-serif);
-    font-style: italic;
-    font-size: 17px;
+    font-family: var(--font-body);
+    font-size: var(--fs-body-sm);
     line-height: 32px;
     color: var(--text-primary);
   }
@@ -676,8 +670,12 @@
   }
   @media (max-width: 760px) {
     .he {
-      grid-template-areas: 'hl' 'sd' 'gr' 'rc' 'yr' 'td';
+      grid-template-areas: 'hl' 'sd' 'gr' 'rc' 'yr';
       grid-template-columns: minmax(0, 1fr);
+    }
+    /* The hero's ruler already draws today by the hour. */
+    .he-today {
+      display: none;
     }
     .he-paper {
       height: 192px;

@@ -35,7 +35,7 @@
         onclick={() => ontoggle(p.id)}
         >{#if p.spoken}<span aria-hidden="true">{p.word}</span><span class="ss-vh">{p.spoken}</span>{:else}{p.word}{/if}</button
       >{p.end ?? ''}<sup aria-hidden="true">{p.n}</sup></span
-    >{:else if p.href}<a class="ss-w ss-link" data-tone={p.tone} href={p.href}>{p.word}</a>{:else}<span
+    >{:else if p.href}<a class="ss-w ss-link" data-tone={p.tone} href={p.href} data-sveltekit-reload={p.reload ? '' : undefined}>{p.word}</a>{:else}<span
       class="ss-w ss-plain"
       class:ss-who={p.id.startsWith('wm-who-')}
       data-tone={p.tone}>{p.word}</span

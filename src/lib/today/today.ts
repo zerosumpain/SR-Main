@@ -8,7 +8,7 @@ import { developmentLane } from '$lib/builds/development-progress';
 import { isCommissioned } from '$lib/jkai/development';
 
 /** Every section `loadToday` can answer. Each fails on its own to null. */
-export const TODAY_SECTIONS = ['health', 'alerts', 'news', 'connections', 'daydream', 'lastThread', 'needsYou', 'briefing'] as const;
+export const TODAY_SECTIONS = ['health', 'alerts', 'news', 'connections', 'daydream', 'lastThread', 'needsYou', 'briefing', 'workflows'] as const;
 export type TodaySection = (typeof TODAY_SECTIONS)[number];
 
 /** What the phone's first screen (`/api/native/today`) has always carried, in its order. */
@@ -18,8 +18,10 @@ export const NATIVE_TODAY_SECTIONS = ['health', 'alerts', 'news', 'connections',
  * What the jkai desk and the chat tools read (`/api/platform/jkai/today`,
  * `today_overview`). News is left out on purpose: reading it stamps the
  * owner's "new since you looked" visit, and the desk is not a visit to news.
+ * `workflows` is what ran, failed and is next; the phone's contract does not
+ * carry it.
  */
-export const DESK_TODAY_SECTIONS = ['needsYou', 'briefing', 'connections', 'lastThread'] as const satisfies readonly TodaySection[];
+export const DESK_TODAY_SECTIONS = ['needsYou', 'briefing', 'connections', 'lastThread', 'workflows'] as const satisfies readonly TodaySection[];
 
 export function parseSections(raw: string | null | undefined, fallback: readonly TodaySection[]): TodaySection[] {
   if (!raw) return [...fallback];

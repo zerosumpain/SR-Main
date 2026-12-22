@@ -332,7 +332,7 @@ register({
             ...(e.result ? { result: e.result.slice(0, 300) } : {}),
             ...(e.href ? { url: e.href } : {}),
           })),
-          page: '/jkai/daydreams/solutions',
+          page: '/jkai/daydreams/impact',
         },
       };
     } catch (err) {

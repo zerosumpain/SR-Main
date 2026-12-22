@@ -220,8 +220,8 @@
     white-space: nowrap;
   }
   .nq-primary {
-    background: var(--accent);
-    border: 1px solid var(--accent);
+    background: var(--text-primary);
+    border: 1px solid var(--text-primary);
     color: var(--bg);
   }
   .nq-secondary {

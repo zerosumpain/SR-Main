@@ -244,7 +244,7 @@
     color: var(--accent-ink);
   }
   .asking .so-kicker {
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .so-when {
     font-family: var(--font-mono);
@@ -497,7 +497,7 @@
     cursor: pointer;
   }
   .link-btn:hover:not(:disabled) {
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .so-more {
     margin-top: 14px;

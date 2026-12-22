@@ -1,17 +1,15 @@
 import { json } from '@sveltejs/kit';
 import { db } from '$lib/db';
-import { appleHealthMetrics, whoopRecovery, whoopCycles } from '$lib/db/schema';
+import { appleHealthMetrics } from '$lib/db/schema';
 import { desc, eq } from 'drizzle-orm';
 import {
   VITALS_DEFAULTS,
   roundPulse,
-  normalizeStrain,
-  clamp100,
   isStale,
   type VitalsState,
   type WeatherCondition,
 } from '$lib/vitals/state';
-import { getVitalsLocation, peekVitalsLocation } from '$lib/vitals/location';
+import { getVitalsLocation, isColdFallback, peekVitalsLocation } from '$lib/vitals/location';
 import { sunAt } from '$lib/landing/sun.server';
 import { fromStoredMetric } from '$lib/constants/apple-health-scale';
 import type { RequestHandler } from './$types';
@@ -49,7 +47,8 @@ async function computeVitalsState(): Promise<VitalsState> {
     weather: { ...VITALS_DEFAULTS.weather },
     sources: { ...VITALS_DEFAULTS.sources },
   };
-  let latestDataTime: number | null = null;
+  /** Age in seconds of the newest heart-rate reading. It never leaves here. */
+  let readingAge = Infinity;
 
   try {
     const [latestHR] = await db
@@ -60,38 +59,14 @@ async function computeVitalsState(): Promise<VitalsState> {
       .limit(1);
 
     if (latestHR?.value) {
-      state.pulse = roundPulse(fromStoredMetric(latestHR.value));
-      latestDataTime = latestHR.date;
-      // Only a fresh reading's time is published: an old one would tell any
-      // caller exactly how long the watch has been off.
-      if (!isStale(Date.now() / 1000 - latestHR.date)) {
+      readingAge = Date.now() / 1000 - latestHR.date;
+      // Only a fresh reading is published, with its time. An old one is not
+      // sent at all: it would say the watch has been off, and for how long.
+      if (!isStale(readingAge)) {
+        state.pulse = roundPulse(fromStoredMetric(latestHR.value));
         state.pulseAt = new Date(latestHR.date * 1000).toISOString();
+        state.sources.heartRate = true;
       }
-      state.sources.heartRate = true;
-    }
-
-    const [latestRecovery] = await db
-      .select()
-      .from(whoopRecovery)
-      .orderBy(desc(whoopRecovery.createdDate))
-      .limit(1);
-
-    if (latestRecovery) {
-      state.recovery = clamp100(latestRecovery.recoveryScore);
-      if (!latestDataTime || latestRecovery.createdDate > latestDataTime) {
-        latestDataTime = latestRecovery.createdDate;
-      }
-      state.sources.heartRate = true;
-    }
-
-    const [latestCycle] = await db
-      .select()
-      .from(whoopCycles)
-      .orderBy(desc(whoopCycles.startDate))
-      .limit(1);
-
-    if (latestCycle) {
-      state.strain = normalizeStrain(latestCycle.strain);
     }
   } catch (error) {
     console.error('[vitals] DB fetch failed:', error);
@@ -122,18 +97,17 @@ async function computeVitalsState(): Promise<VitalsState> {
         windDirection: c.wind_direction_10m ?? 0,
       };
       state.dayPhase = getDayPhase(c.is_day === 1);
-      state.sources.weather = true;
+      // The cold fallback is London, not where he is: the sky may use it, but
+      // no page may call it his weather.
+      state.sources.weather = !isColdFallback(loc);
     }
   } catch (error) {
     console.error('[vitals] Weather fetch failed:', error);
     state.dayPhase = getDayPhase();
   }
 
-  if (latestDataTime) {
-    state.dataAge = Math.round(Date.now() / 1000 - latestDataTime);
-    state.lastSyncedAt = new Date(latestDataTime * 1000).toISOString();
-  }
-  state.stale = isStale(state.dataAge) || !state.sources.heartRate;
+  // Whether, never since when.
+  state.stale = isStale(readingAge);
   state.lastUpdated = new Date().toISOString();
 
   return state;

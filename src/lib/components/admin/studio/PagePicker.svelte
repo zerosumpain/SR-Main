@@ -101,6 +101,7 @@
     aria-haspopup="listbox"
     aria-expanded={open}
     aria-label="Page to preview: {name}"
+    title={path}
     onclick={() => (open ? close() : show())}
   >
     <span class="pp-name">{name}</span>
@@ -177,28 +178,35 @@
 <style>
   .pp {
     position: relative;
-    flex: 1 1 260px;
+    flex: 1 1 160px;
+    max-width: 260px;
     min-width: 0;
   }
   .pp-button {
     display: flex;
-    align-items: baseline;
     gap: 10px;
     width: 100%;
     min-width: 0;
-    padding: 8px 12px;
+    height: 32px;
+    padding: 0 10px;
+    align-items: center;
     font: inherit;
+    font-size: var(--fs-body-sm);
     text-align: left;
     color: inherit;
     background: var(--bg);
     border: 1px solid var(--line-strong);
-    border-radius: 2px;
+    border-radius: var(--radius-control);
     cursor: pointer;
   }
   .pp-button svg {
     flex: none;
     margin-left: auto;
     align-self: center;
+  }
+  /* In the studio's one-row bar the name is enough; the address is in the list. */
+  .pp-button .pp-path {
+    display: none;
   }
   .pp-button svg path {
     fill: none;
@@ -297,7 +305,7 @@
     font-size: var(--fs-label-xs);
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .pp-empty {
     padding: 12px;

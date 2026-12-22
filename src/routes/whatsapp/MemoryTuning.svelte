@@ -170,7 +170,7 @@
 
   .meters { display: grid; gap: 0.6rem; }
   .meter { border: 1px solid var(--line-hair); padding: 0.55rem 0.7rem; display: flex; flex-direction: column; gap: 0.2rem; }
-  .meter b { font-family: var(--font-display); font-weight: 800; font-size: 1.4rem; line-height: 1.1; }
+  .meter b { font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: 1.4rem; line-height: 1.1; }
   .meter small { font-family: var(--font-mono); font-size: var(--fs-label-xs); font-weight: 400; color: var(--text-muted); }
   .bar { height: 4px; background: var(--line-hair); }
   .bar span { display: block; height: 100%; background: var(--accent-ink); }

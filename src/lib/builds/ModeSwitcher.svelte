@@ -51,7 +51,7 @@
     background: var(--accent-tint-08);
   }
   .seg-btn.active {
-    background: var(--accent);
+    background: var(--text-primary);
     color: var(--bg);
   }
   .seg-btn:disabled {

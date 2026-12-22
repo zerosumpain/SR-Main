@@ -174,7 +174,6 @@
 <PageWrap>
   {#snippet head()}
     <PageHeader
-      kicker="Access"
       title="People"
       sub="Everyone who can sign in, everyone in the household, and what each of them may do. Open a person to change their access, household details and phones."
     />
@@ -493,7 +492,7 @@
     border-radius: 0;
     color: var(--text-primary);
   }
-  .badge[data-kind='owner'] { color: var(--accent); border-color: var(--accent); }
+  .badge[data-kind='owner'] { color: var(--accent-text); border-color: var(--accent); }
   .badge[data-kind='household'] { color: var(--text-muted); border-color: var(--divider); }
   .add-row { display: flex; align-items: center; gap: 0.8rem; margin-top: 0.4rem; }
   .row-link {

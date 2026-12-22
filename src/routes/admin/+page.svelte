@@ -1,269 +1,220 @@
 <svelte:head><title>Admin — Strange Ramblings</title></svelte:head>
 <script lang="ts">
-
+  // The way in to everything the owner runs: what is waiting, what he opens
+  // most, the three engines, then every page. The first three are stored
+  // readings the server already has, so nothing at the top arrives late.
+  import { page } from '$app/state';
   import PageWrap from '$lib/components/admin/PageWrap.svelte';
   import PageHeader from '$lib/components/admin/PageHeader.svelte';
   import HostStatusStrip from '$lib/components/admin/HostStatusStrip.svelte';
   import DependencyStatusPanel from '$lib/components/admin/DependencyStatusPanel.svelte';
+  import EnginesBand from '$lib/components/admin/EnginesBand.svelte';
+  import EveryPage from '$lib/components/admin/EveryPage.svelte';
+  import { reachableSections } from '$lib/components/admin/admin-nav';
   import type { PageData } from './$types';
 
   let { data }: { data: PageData } = $props();
 
-  function fmtDate(unixTs: number | null | undefined): string {
-    if (!unixTs) return '—';
-    const d = new Date(unixTs * 1000);
-    const now = Date.now();
-    const ms = now - d.getTime();
-    if (ms < 60_000) return 'just now';
-    if (ms < 3_600_000) return `${Math.floor(ms / 60_000)}m ago`;
-    if (ms < 86_400_000) return `${Math.floor(ms / 3_600_000)}h ago`;
-    if (ms < 7 * 86_400_000) return `${Math.floor(ms / 86_400_000)}d ago`;
-    return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-  }
+  const o = $derived(data.overview);
+  const sections = $derived(reachableSections(page.data.isOwner ? null : ((page.data.navReach as string[] | undefined) ?? [])));
 </script>
 
 <PageWrap width="wide">
   {#snippet head()}
     <PageHeader
-      kicker="Console"
-      title="Strange Ramblings Admin"
-      sub="At-a-glance status of every connected system. Drill into any tile for the full controls."
+      kicker="Strange Ramblings"
+      title="Admin"
+      sub={o ? 'What needs you, what you use most, and every control on the site.' : 'The controls you can look round.'}
     />
   {/snippet}
 
-  <!-- The two boxes on the LAN. Above the stat strip deliberately: everything
-       below this line is a number the site computed about itself, and all of it
-       is meaningless if homeserv has fallen over. Fetches after mount, so it
-       costs the console's load time nothing. -->
-  <!-- Showcase: no host strip (tailnet addresses) and no dependency panel (its
-       GET can start a network check). The owner sees both as before. -->
-  {#if !data.showcase}
-    <HostStatusStrip />
-
-    <DependencyStatusPanel />
-  {/if}
-
-  <!-- Top stat strip -->
-  <div class="stat-grid sr-grid" data-kind="tiles" data-fit>
-    {#if data.agent.todayCost !== null}
-      <div class="stat-card">
-        <div class="stat-card-label">Today's Spend</div>
-        <div class="stat-card-value">${data.agent.todayCost.toFixed(4)}</div>
-        <div class="stat-card-meta">across {data.agent.todayActions} calls</div>
+  <div class="overview">
+    {#if o}
+      <div class="first" class:sr-grid={o.used.length > 0} data-kind="split">
+        <section aria-labelledby="needs-h">
+          <h2 id="needs-h">Needs you</h2>
+          {#if o.needs.rows.length}
+            <ul class="needs">
+              {#each o.needs.rows as r (r.id)}
+                <li>
+                  <a href={r.href} data-tone={r.tone}>
+                    <span class="what">
+                      <span class="line">{r.text}</span>
+                      {#if r.detail}<span class="more">{r.detail}</span>{/if}
+                    </span>
+                    <span class="go" aria-hidden="true">→</span>
+                  </a>
+                </li>
+              {/each}
+            </ul>
+          {:else}
+            <p class="clear"><strong>Nothing needs you.</strong> Looked at {o.needs.checked.slice(0, -1).join(', ')} and {o.needs.checked.at(-1)}.</p>
+          {/if}
+        </section>
+        {#if o.used.length}
+          <section aria-labelledby="used-h">
+            <h2 id="used-h">Most used</h2>
+            <ul class="used sr-grid" data-kind="cols">
+              {#each o.used as p (p.href)}
+                <li><a href={p.href}><span class="line">{p.label}</span><span class="more">{p.section}</span></a></li>
+              {/each}
+            </ul>
+          </section>
+        {/if}
       </div>
+
+      <section aria-labelledby="engines-h">
+        <div class="beside">
+          <h2 id="engines-h">Engines</h2>
+          {#if o.engines.calls}
+            <a class="spend" href="/admin/ops/costs">
+              {o.engines.calls.toLocaleString('en-GB')} model {o.engines.calls === 1 ? 'call' : 'calls'} today{o.engines.money ? `, ${o.engines.money}` : ''}
+            </a>
+          {/if}
+        </div>
+        <EnginesBand chat={o.engines.chat} workflows={o.engines.workflows} daydreams={o.engines.daydreams} />
+      </section>
     {/if}
-    <div class="stat-card">
-      <div class="stat-card-label">Custom Tools</div>
-      <div class="stat-card-value">{data.tools.enabled}<span class="muted-suffix">/{data.tools.total}</span></div>
-      <div class="stat-card-meta">enabled / total</div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-card-label">Health Backfills</div>
-      <div class="stat-card-value">{data.health.activeJobs}</div>
-      <div class="stat-card-meta">running / queued</div>
-    </div>
-  </div>
 
-  <!-- Section grid — mirrors the top-nav sections -->
-  <div class="tiles">
-    <!-- Content -->
-    <div class="tile-group">
-      <div class="tile-group-label">Content</div>
-      <div class="tile-row sr-grid" data-kind="tiles" data-fit>
-        <a class="nm-tile" href={`/admin/content/blog`}>
-          <div class="nm-tile-eyebrow">Blog</div>
-          <div class="nm-tile-title">Posts</div>
-          <div class="nm-tile-sub">Write, edit, publish.</div>
-          <div class="nm-tile-foot">
-            <span>{data.blog.published} published · {data.blog.draft} drafts</span>
-            <span>→</span>
-          </div>
-        </a>
-        <a class="nm-tile" href={`/admin/content/hero`}>
-          <div class="nm-tile-eyebrow">Hero</div>
-          <div class="nm-tile-title">Landing Hero</div>
-          <div class="nm-tile-sub">Animation playback, timing and transparency. Generate and curate hero copy.</div>
-          <div class="nm-tile-foot"><span>open</span><span>→</span></div>
-        </a>
-        <a class="nm-tile" href={`/admin/content/voice`}>
-          <div class="nm-tile-eyebrow">Voice</div>
-          <div class="nm-tile-title">Writing Voice</div>
-          <div class="nm-tile-sub">What every automated writer is told about how you write.</div>
-          <div class="nm-tile-foot"><span>open</span><span>→</span></div>
-        </a>
-      </div>
-    </div>
+    <div><EveryPage {sections} notes={o?.notes} attention={o?.attention} /></div>
 
-    <!-- Connections -->
-    <div class="tile-group">
-      <div class="tile-group-label">Connections</div>
-      <div class="tile-row sr-grid" data-kind="tiles" data-fit>
-        <a class="nm-tile" href={`/admin/connections/health`}>
-          <div class="nm-tile-eyebrow">Health</div>
-          <div class="nm-tile-title">Whoop · Apple</div>
-          <div class="nm-tile-sub">Sync state, range backfills, on-demand pulls.</div>
-          <div class="nm-tile-foot">
-            <span class="status-line">
-              <span class="nm-pill" data-state={data.health.whoop.connected ? 'connected' : 'disconnected'}>Whoop</span>
-              <span class="muted">last sync {fmtDate(data.health.whoop.state?.lastSyncAt)}</span>
-            </span>
-            <span>→</span>
-          </div>
-        </a>
-        <a class="nm-tile" href="/drive">
-          <div class="nm-tile-eyebrow">Drive ↗</div>
-          <div class="nm-tile-title">File Store</div>
-          <div class="nm-tile-sub">Drag-and-drop file store — drop in, download or drag out. Lives on the site nav.</div>
-          <div class="nm-tile-foot">
-            <span>{data.files} {data.files === 1 ? 'file' : 'files'}</span>
-            <span>→</span>
-          </div>
-        </a>
-        <a class="nm-tile" href={`/admin/connections/gmail`}>
-          <div class="nm-tile-eyebrow">Gmail</div>
-          <div class="nm-tile-title">Inbox watches</div>
-          <div class="nm-tile-sub">Connect accounts, configure query watches, test fetches.</div>
-          <div class="nm-tile-foot">
-            <span>{data.gmail} {data.gmail === 1 ? 'account' : 'accounts'}</span>
-            <span>→</span>
-          </div>
-        </a>
-        <a class="nm-tile" href={`/admin/connections/scraper`}>
-          <div class="nm-tile-eyebrow">Scraper</div>
-          <div class="nm-tile-title">Stealth Browsing</div>
-          <div class="nm-tile-sub">Credentials, profiles, target knowledge, interactive sessions.</div>
-          <div class="nm-tile-foot">
-            <span>{data.scraper} {data.scraper === 1 ? 'credential' : 'credentials'}</span>
-            <span>→</span>
-          </div>
-        </a>
-        <a class="nm-tile" href={`/admin/connections/credentials`}>
-          <div class="nm-tile-eyebrow">Credentials</div>
-          <div class="nm-tile-title">Integrations</div>
-          <div class="nm-tile-sub">Encrypted third-party credentials referenced by workflow nodes.</div>
-          <div class="nm-tile-foot"><span>open</span><span>→</span></div>
-        </a>
-      </div>
-    </div>
-
-    <!-- AI -->
-    <div class="tile-group">
-      <div class="tile-group-label">AI</div>
-      <div class="tile-row sr-grid" data-kind="tiles" data-fit>
-        <a class="nm-tile" href={`/admin/ai/keys`}>
-          <div class="nm-tile-eyebrow">Keys</div>
-          <div class="nm-tile-title">API Providers</div>
-          <div class="nm-tile-sub">OpenRouter, ElevenLabs, Tavily, Brave — one place to update them all.</div>
-          <div class="nm-tile-foot"><span>open</span><span>→</span></div>
-        </a>
-        <a class="nm-tile" href={`/admin/ai/models`}>
-          <div class="nm-tile-eyebrow">Models</div>
-          <div class="nm-tile-title">Defaults &amp; Catalogue</div>
-          <div class="nm-tile-sub">Pick chat default + alt OpenRouter model, browse catalogue, refresh.</div>
-          <div class="nm-tile-foot"><span>open</span><span>→</span></div>
-        </a>
-        <a class="nm-tile" href={`/admin/ai/tools`}>
-          <div class="nm-tile-eyebrow">Tools</div>
-          <div class="nm-tile-title">Primitives, Site, Custom</div>
-          <div class="nm-tile-sub">Inspect, disable, or delete tools the assistant has built.</div>
-          <div class="nm-tile-foot"><span>{data.tools.enabled} enabled</span><span>→</span></div>
-        </a>
-        <a class="nm-tile" href={`/admin/ai/approvals`}>
-          <div class="nm-tile-eyebrow">Approvals</div>
-          <div class="nm-tile-title">Agent Guardrails</div>
-          <div class="nm-tile-sub">Review + approve gated actions the assistant proposes.</div>
-          <div class="nm-tile-foot"><span>open</span><span>→</span></div>
-        </a>
-      </div>
-    </div>
-
-    <!-- Ops -->
-    <div class="tile-group">
-      <div class="tile-group-label">Ops</div>
-      <div class="tile-row sr-grid" data-kind="tiles" data-fit>
-        <a class="nm-tile" href={`/admin/ops/costs`}>
-          <div class="nm-tile-eyebrow">Costs</div>
-          <div class="nm-tile-title">Spend</div>
-          <div class="nm-tile-sub">By model, by tool, by day.</div>
-          <div class="nm-tile-foot"><span>open</span><span>→</span></div>
-        </a>
-        <a class="nm-tile" href={`/admin/ops/tool-usage`}>
-          <div class="nm-tile-eyebrow">Tools</div>
-          <div class="nm-tile-title">Tool Usage</div>
-          <div class="nm-tile-sub">What gets called, what never does, what fails.</div>
-          <div class="nm-tile-foot"><span>open</span><span>→</span></div>
-        </a>
-        <a class="nm-tile" href={`/admin/ops/tavily`}>
-          <div class="nm-tile-eyebrow">Tavily · Brave</div>
-          <div class="nm-tile-title">Web Search</div>
-          <div class="nm-tile-sub">The search balancer: both allowances, which process searched, for what, and when.</div>
-          <div class="nm-tile-foot"><span>open</span><span>→</span></div>
-        </a>
-        <a class="nm-tile" href={`/admin/ops/live`}>
-          <div class="nm-tile-eyebrow">Live</div>
-          <div class="nm-tile-title">Pulse Activity</div>
-          <div class="nm-tile-sub">Real-time heartbeats, event feed, scheduled runs.</div>
-          <div class="nm-tile-foot"><span>open</span><span>→</span></div>
-        </a>
-      </div>
-    </div>
-
-    <!-- Access -->
-    <div class="tile-group">
-      <div class="tile-group-label">Access</div>
-      <div class="tile-row sr-grid" data-kind="tiles" data-fit>
-        <a class="nm-tile" href={`/admin/access`}>
-          <div class="nm-tile-eyebrow">Access</div>
-          <div class="nm-tile-title">Login Allow-list</div>
-          <div class="nm-tile-sub">Guest sign-in allow-list, separate from owner emails.</div>
-          <div class="nm-tile-foot"><span>open</span><span>→</span></div>
-        </a>
-      </div>
-    </div>
+    <!-- Owner only: the strip carries tailnet addresses, and the panel's GET can
+         start a network check. Last, because both ask the network and take their
+         time; anything red here is already a line under "Needs you". -->
+    {#if o}
+      <section id="machines" aria-labelledby="machines-h">
+        <h2 id="machines-h">Machines and services</h2>
+        <HostStatusStrip />
+        <DependencyStatusPanel />
+      </section>
+    {/if}
   </div>
 </PageWrap>
 
 <style>
-  .muted-suffix {
-    color: var(--text-ghost);
-    font-size: max(0.85em, var(--fs-label-xs));
-    font-weight: 500;
-    margin-left: 2px;
+  #machines {
+    scroll-margin-top: calc(var(--site-nav-height, 48px) + 16px);
   }
-  .tiles {
-    display: flex;
-    flex-direction: column;
-    gap: 1.5rem;
-  }
-  .tile-group {
-    display: flex;
-    flex-direction: column;
-    gap: 0.6rem;
-  }
-  .tile-group-label {
-    font-family: var(--font-mono);
-    font-size: var(--fs-label-xs);
-    font-weight: 500;
-    text-transform: uppercase;
-    letter-spacing: 0.22em;
-    color: var(--text-ghost);
-    border-bottom: 1px solid var(--divider);
-    padding-bottom: 0.45rem;
-  }
-  .tile-row {
+  .overview {
     display: grid;
-    gap: 0.75rem;
-    --layout-tile-min: var(--layout-card-min);
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(28px, 3vw, 40px);
   }
-  .status-line {
-    display: inline-flex;
+  h2 {
+    margin: 0 0 12px;
+    font-family: var(--font-display);
+    font-size: var(--fs-display-xs);
+    font-weight: var(--font-display-weight);
+    letter-spacing: var(--tracking-display);
+  }
+  .first {
+    align-items: start;
+  }
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--line-strong);
+  }
+  li {
+    border-bottom: 1px solid var(--line-hair);
+  }
+  li a {
+    display: flex;
     align-items: center;
-    gap: 0.4rem;
-    flex-wrap: wrap;
+    gap: 14px;
+    min-height: 44px;
+    padding: 9px 12px;
+    color: var(--text-primary);
+    text-decoration: none;
   }
-  .muted {
-    font-family: var(--font-mono);
-    font-size: var(--fs-label-xs);
-    color: var(--text-ghost);
+  li a:hover {
+    background: var(--accent-tint-08);
+  }
+  li a:focus-visible,
+  .spend:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+  .line {
+    font-weight: 600;
+  }
+  .more {
+    font-size: var(--fs-label);
+    line-height: 1.45;
+    color: var(--text-secondary);
+  }
+
+  /* Colour is how much it matters, and the order already says the same. */
+  .needs a {
+    border-left: 3px solid var(--line-strong);
+  }
+  .needs a[data-tone='urgent'] {
+    border-left-color: var(--error);
+  }
+  .needs a[data-tone='action'] {
+    border-left-color: var(--accent);
+  }
+  .what {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .go {
+    color: var(--accent-text);
+  }
+  .clear {
+    margin: 0;
+    padding: 14px 0;
+    border-block: 1px solid var(--line-strong);
+    color: var(--text-secondary);
+  }
+  .clear strong {
+    color: var(--text-primary);
+  }
+  /* Two across on a phone, so the engines are not pushed off the second screen. */
+  .used {
+    --cols: 1;
+    --cols-phone: 2;
+    gap: 0 12px;
+  }
+  .used a {
+    justify-content: space-between;
+  }
+
+  .beside {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0 24px;
+  }
+  .spend {
+    margin-bottom: 12px;
+    font-size: var(--fs-body-sm);
+    color: var(--text-secondary);
+    text-decoration: underline;
+    text-decoration-color: var(--line-strong);
+    text-underline-offset: 4px;
+  }
+  .spend:hover {
+    color: var(--accent-text);
+  }
+
+  @media (max-width: 900px) {
+    .first {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  @media (max-width: 760px) {
+    .used a {
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 0;
+      height: 100%;
+    }
   }
 </style>

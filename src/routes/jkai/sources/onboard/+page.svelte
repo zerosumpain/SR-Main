@@ -478,11 +478,11 @@
   .topline a, .actions a { color: var(--text-muted); text-decoration: none; }
   .topline span { color: var(--success); }
   header { padding-bottom: 28px; border-bottom: 2px solid var(--line-title); }
-  .eyebrow, .section-code { margin: 0 0 8px; color: var(--accent); font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: .12em; text-transform: uppercase; }
+  .eyebrow, .section-code { margin: 0 0 8px; color: var(--accent-text); font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: .12em; text-transform: uppercase; }
   header > p:last-child { margin: 15px 0 0; color: var(--text-muted); line-height: 1.55; }
   section { padding: 34px 0; }
-  h2 { margin: 0; font-family: var(--font-display); font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 500; }
-  h3 { margin: 0; font-family: var(--font-display); font-size: var(--fs-display-xs); font-weight: 500; }
+  h2 { margin: 0; font-family: var(--font-display); font-size: clamp(1.5rem, 3vw, 2rem); font-weight: var(--font-display-weight); }
+  h3 { margin: 0; font-family: var(--font-display); font-size: var(--fs-display-xs); font-weight: var(--font-display-weight); }
   .section-copy { margin: 9px 0 22px; color: var(--text-muted); line-height: 1.55; }
   .message { margin: 18px 0 0; padding: 11px 13px; border-left: 3px solid var(--accent); color: var(--text-muted); }
   button { border-radius: 0; cursor: pointer; }
@@ -494,10 +494,10 @@
   .choice-grid button.selected small, .data-choices button.selected small { color: var(--bg); opacity: 0.8; }
   .choice-grid span, .data-choices span { color: var(--text-ghost); font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; }
   .choice-grid button.selected span, .data-choices button.selected span { color: var(--bg); opacity: 0.7; }
-  .choice-grid strong, .data-choices strong { margin-top: 8px; font-family: var(--font-display); font-size: 23px; font-weight: 500; }
+  .choice-grid strong, .data-choices strong { margin-top: 8px; font-family: var(--font-display); font-size: 23px; font-weight: var(--font-display-weight); }
   .choice-grid small, .data-choices small { color: var(--text-muted); font-size: var(--fs-label); line-height: 1.45; }
   .actions { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 22px; }
-  .actions button, .preparation button { padding: 9px 12px; border: 1px solid var(--accent); background: transparent; color: var(--accent); font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; }
+  .actions button, .preparation button { padding: 9px 12px; border: 1px solid var(--accent); background: transparent; color: var(--accent-text); font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; }
   /* D5: the committing action is the ink .cta; accent is never a button fill. */
   .actions button:not(.secondary) { border-color: var(--text-primary); background: var(--text-primary); color: var(--bg); min-height: 44px; }
   .actions button.secondary { border-color: var(--line-strong); color: var(--text-muted); }
@@ -514,7 +514,7 @@
   dt, dd { margin: 0; font-size: var(--fs-label-xs); line-height: 1.45; }
   dt { color: var(--text-ghost); font-family: var(--font-mono); text-transform: uppercase; }
   dd { color: var(--text-muted); }
-  .recommendations article > button { margin-top: auto; padding: 8px 0; border: 0; border-top: 1px solid var(--line-strong); background: transparent; color: var(--accent); font-family: var(--font-mono); font-size: var(--fs-label-xs); text-align: left; text-transform: uppercase; }
+  .recommendations article > button { margin-top: auto; padding: 8px 0; border: 0; border-top: 1px solid var(--line-strong); background: transparent; color: var(--accent-text); font-family: var(--font-mono); font-size: var(--fs-label-xs); text-align: left; text-transform: uppercase; }
   .provider-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; }
   .provider-heading p { margin: 8px 0 22px; color: var(--text-muted); line-height: 1.5; }
   .connect-grid { display: grid; gap: 0; border: 1px solid var(--line-strong); }
@@ -525,20 +525,20 @@
   .readiness > li { display: grid; grid-template-columns: 26px 1fr; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--line-strong); }
   .mark { width: 22px; height: 22px; display: grid; place-items: center; border: 1px solid currentColor; font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--text-ghost); }
   .row-done .mark { color: var(--success); }
-  .row-todo .mark { color: var(--accent); }
+  .row-todo .mark { color: var(--accent-text); }
   .row-body { display: grid; gap: 5px; min-width: 0; }
   .row-body strong { display: flex; align-items: baseline; gap: 10px; font-size: var(--fs-label); }
   .row-body strong small { font-family: var(--font-mono); font-size: var(--fs-label-xs); font-weight: 400; letter-spacing: .08em; text-transform: uppercase; color: var(--text-ghost); }
   .row-done strong small { color: var(--success); }
-  .row-todo strong small { color: var(--accent); }
+  .row-todo strong small { color: var(--accent-text); }
   .row-body p { margin: 0; color: var(--text-muted); font-size: var(--fs-label); line-height: 1.5; }
   .row-blocked .row-body { color: var(--text-ghost); }
-  .row-action { width: fit-content; margin-top: 4px; padding: 8px 11px; border: 1px solid var(--accent); background: transparent; color: var(--accent); font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; }
+  .row-action { width: fit-content; margin-top: 4px; padding: 8px 11px; border: 1px solid var(--accent); background: transparent; color: var(--accent-text); font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; }
   .key-form { display: grid; gap: 8px; margin-top: 6px; padding: 12px; border: 1px solid var(--line-strong); background: color-mix(in srgb, var(--accent) 4%, transparent); }
   .key-form ol { margin: 0; padding-left: 18px; color: var(--text-muted); font-size: var(--fs-label); line-height: 1.55; }
   .key-domain { font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; }
   .key-domain code { padding: 1px 5px; border: 1px solid var(--line-strong); text-transform: none; }
-  .key-form > a { width: fit-content; color: var(--accent); font-family: var(--font-mono); font-size: var(--fs-label-xs); text-decoration: none; text-transform: uppercase; }
+  .key-form > a { width: fit-content; color: var(--accent-text); font-family: var(--font-mono); font-size: var(--fs-label-xs); text-decoration: none; text-transform: uppercase; }
   .key-form label { font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: .08em; text-transform: uppercase; color: var(--text-ghost); }
   .key-row { display: flex; gap: 8px; }
   .key-row input { flex: 1; min-width: 0; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: 0; background: var(--surface, var(--bg)); color: var(--text-primary); font-family: var(--font-mono); font-size: var(--fs-label); }
@@ -547,7 +547,7 @@
   .preparation { margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--line-strong); }
   .preparation ol, .boundary ul { margin: 0; padding-left: 20px; color: var(--text-muted); font-size: var(--fs-label); line-height: 1.6; }
   .preparation p { color: var(--text-ghost); font-size: var(--fs-label-xs); line-height: 1.5; }
-  .preparation a { display: inline-block; margin: 8px 12px 8px 0; color: var(--accent); font-family: var(--font-mono); font-size: var(--fs-label-xs); text-decoration: none; text-transform: uppercase; }
+  .preparation a { display: inline-block; margin: 8px 12px 8px 0; color: var(--accent-text); font-family: var(--font-mono); font-size: var(--fs-label-xs); text-decoration: none; text-transform: uppercase; }
   .preparation button { margin-top: 8px; }
   .wait-state { display: grid; gap: 4px; padding: 11px; border: 1px solid var(--success); color: var(--success) !important; }
   .wait-state span { font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; }

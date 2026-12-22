@@ -73,7 +73,7 @@ const ILLUSTRATION = [
 
 const COLOUR = /#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?)\(/g;
 // 2px is in the house rules (CLAUDE.md: "Radius 0, 2px or 100px only").
-const ALLOWED_RADIUS = /^(?:0|0px|2px|50%|100px|9999px|var\(--radius-(?:pill|none)\)|inherit|0 0 0 0)$/;
+const ALLOWED_RADIUS = /^(?:0|0px|2px|50%|100px|9999px|var\(--radius-(?:pill|none|card|control|field|sharp|round)\)|inherit|0 0 0 0)$/;
 const CATS = ['colour', 'radius', 'font', 'shadow', 'measure', 'grid'];
 const ALLOWED_GRID = /^(?:none|inherit|subgrid|1fr|minmax\(0,\s*1fr\)|100%|auto|var\(--[\w-]+\))$/;
 const SECTION_TOKENS = [
@@ -127,7 +127,7 @@ function isComponentGrid(v) {
 }
 /** Frames that put the page on <Layout> for it. */
 const LAYOUT_FRAMES = ['HomeFrame', 'LegalPage', 'WelcomeFrame', 'DaydreamShell', 'DevelopmentWorkspace', 'ReleasesHub'];
-const ALLOWED_SHADOW = /^(?:none|inherit|var\(--(?:glow-live|accent-glow(?:-lg)?|elev-frame|elev-pop)\))$/;
+const ALLOWED_SHADOW = /^(?:none|inherit|var\(--(?:glow-live|accent-glow(?:-lg)?|elev-frame|elev-pop)\)|var\(--card-shadow(?:, none)?\))$/;
 
 function walk(dir, out = []) {
   if (!existsSync(dir)) return out;

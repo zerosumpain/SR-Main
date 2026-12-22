@@ -1,8 +1,8 @@
 {
   "$comment": "check-design-system ratchet: off-system declarations per file, per category. Only ever lower it (--update after a cleanup).",
-  "total": 82,
+  "total": 51,
   "byCategory": {
-    "colour": 54,
+    "colour": 23,
     "radius": 0,
     "font": 0,
     "shadow": 2,
@@ -15,7 +15,7 @@
       "shadow": 1
     },
     "src/lib/components/NavMap.svelte": {
-      "colour": 32,
+      "colour": 1,
       "shadow": 1,
       "grid": 2
     },

@@ -2,11 +2,11 @@
  * "Make permanent" for the design studio: published settings, which are a
  * runtime override, as the edits that would put them in the code instead.
  * `scripts/studio-make-permanent.mjs` applies an export of them to a checkout.
- * Once that release is live the override is redundant: "Start again from the
- * original design" and publish.
+ * Once that release is live those settings are redundant, and `withoutMoved`
+ * clears them from the draft, leaving everything the code has no place for.
  *
- * Its own module so the studio page alone loads it: studio.ts is in every
- * page's bundle through the root layout.
+ * The studio page alone loads it. Knobs, faces and the rest have no place in
+ * the code to go to yet, so they are listed as staying in the studio.
  */
 import { LAYOUTS, LAYOUT_NAMES, type LayoutName } from '$lib/layout/layouts';
 import { PAGE_LAYOUTS } from '$lib/layout/page-layouts';
@@ -19,6 +19,7 @@ import {
   STOCK_ACCENT,
   TINT_NAMES,
   defaultAt,
+  defaultLabel,
   describeLayer,
   formatSlider,
   normaliseStudio,
@@ -26,7 +27,6 @@ import {
   sliderValue,
   type GridToken,
   type GridTokenDef,
-  type ScaleDef,
   type ScaleId,
   type StudioSettings,
 } from './studio';
@@ -66,7 +66,7 @@ export type PermanentEdit = EditBase &
         path: string[];
         from: string | null;
         to: string;
-        /** The same token as the studio's SCALES table writes it, to move with it. */
+        /** The same token as the studio's SCALE_BASE table writes it, to move with it. */
         css?: { token: string; from: string };
       }
     | { kind: 'layout-token'; repo: 'SR-Main'; file: string; layout: LayoutName; token: string; from: string | null; to: string }
@@ -144,6 +144,7 @@ function accentEdits(hex: string, theme: 'day' | 'night'): PermanentEdit[] {
   const side = theme === 'day' ? 'light' : 'dark';
   const name = theme === 'day' ? 'Highlight colour on light pages' : 'Highlight colour on dark pages';
   const hover = theme === 'day' ? mixOklab(hex, '#000000', 82) : mixOklab(hex, '#ffffff', 80);
+  const words = theme === 'day' ? mixOklab(hex, '#000000', 78) : hex;
   const tints = theme === 'day' ? DAY_TINTS : NIGHT_TINTS;
   const json = (path: string[], to: string, from: string | null = null): PermanentEdit => ({
     kind: 'json-token',
@@ -165,6 +166,7 @@ function accentEdits(hex: string, theme: 'day' | 'night'): PermanentEdit[] {
       to: hex,
       say: `${name}: ${STOCK_ACCENT[theme]} → ${hex}, with the shades that go with it`,
     },
+    json(['color', 'accent-text', side], words),
     json(['color', 'accent-hover', side], hover),
     ...TINT_NAMES.map((n, i) => json(['color', `accent-tint-${n}`, side], rgbaOf(hex, tints[i]))),
   ];
@@ -178,6 +180,7 @@ function accentEdits(hex: string, theme: 'day' | 'night'): PermanentEdit[] {
       json(['color', 'accent-on-dark-09', 'light'], rgbaOf(hex, 9)),
       json(['color', 'accent-on-dark-40', 'light'], rgbaOf(hex, 40)),
       { kind: 'css-token', repo: 'SR-Main', ...NIGHT_BLOCK, token: '--accent', from: STOCK_ACCENT.night, to: hex, say: `${name}, reading and jkai night: ${STOCK_ACCENT.night} → ${hex}`, follows: true },
+      { kind: 'css-token', repo: 'SR-Main', ...NIGHT_BLOCK, token: '--accent-text', from: null, to: hex, say: `${name}, reading and jkai night: words ${hex}`, follows: true },
       { kind: 'css-token', repo: 'SR-Main', ...NIGHT_BLOCK, token: '--accent-hover', from: null, to: hover, say: `${name}, reading and jkai night: hover ${hover}`, follows: true },
     );
   }
@@ -186,7 +189,7 @@ function accentEdits(hex: string, theme: 'day' | 'night'): PermanentEdit[] {
 
 function tokenSay(t: GridTokenDef, from: string | null, to: string, where = ''): string {
   const read = (v: string | null) => {
-    if (v === null) return t.defaultLabel?.toLowerCase() ?? formatSlider(t, defaultAt(t));
+    if (v === null) return defaultLabel(t)?.toLowerCase() ?? formatSlider(t, defaultAt(t));
     const n = sliderValue(t, v);
     return n === null ? v : formatSlider(t, n);
   };
@@ -197,7 +200,7 @@ function tokenSay(t: GridTokenDef, from: string | null, to: string, where = ''):
 export function permanentChanges(raw: StudioSettings): PermanentChanges {
   const s = normaliseStudio(raw);
   const edits: PermanentEdit[] = [];
-  for (const t of GRID_TOKENS as readonly GridTokenDef[]) {
+  for (const t of GRID_TOKENS) {
     const to = s.tokens[t.name as GridToken];
     if (!to) continue;
     const infra = INFRA_PATHS[t.name as GridToken];
@@ -210,7 +213,7 @@ export function permanentChanges(raw: StudioSettings): PermanentChanges {
   for (const layout of LAYOUT_NAMES) {
     const tokens = s.layoutTokens[layout];
     if (!tokens) continue;
-    for (const t of GRID_TOKENS as readonly GridTokenDef[]) {
+    for (const t of GRID_TOKENS) {
       const to = tokens[t.name as GridToken];
       if (!to) continue;
       const from = LAYOUTS[layout].tokens?.[t.name] ?? null;
@@ -241,7 +244,7 @@ export function permanentChanges(raw: StudioSettings): PermanentChanges {
   }
   if (s.accent.day && s.accent.day !== STOCK_ACCENT.day) edits.push(...accentEdits(s.accent.day, 'day'));
   if (s.accent.night && s.accent.night !== STOCK_ACCENT.night) edits.push(...accentEdits(s.accent.night, 'night'));
-  for (const def of SCALES as readonly ScaleDef[]) {
+  for (const def of SCALES) {
     const k = s.scales[def.id as ScaleId];
     if (k === undefined || k === 1) continue;
     Object.entries(def.tokens).forEach(([token, stock], i) => {
@@ -270,6 +273,25 @@ export function permanentChanges(raw: StudioSettings): PermanentChanges {
     if (what.length) stays.push(`${sc.route}${sc.exact ? '' : ' and the pages under it'}: its own ${what.join(', ')}. The code has no design per page yet, so it stays in the studio.`);
   }
   return { edits, stays };
+}
+
+/**
+ * A draft without the settings that went into the code with `published`. Only
+ * a value still the same as the published one goes: anything changed since is
+ * new, and the code does not have it.
+ */
+export function withoutMoved(draft: StudioSettings, published: StudioSettings): StudioSettings {
+  const s = normaliseStudio(draft);
+  const was = normaliseStudio(published);
+  const clear = <T extends object>(from: T, same: T) => {
+    for (const k of Object.keys(same) as (keyof T)[]) if (from[k] === same[k]) delete from[k];
+  };
+  clear(s.tokens, was.tokens);
+  clear(s.scales, was.scales);
+  clear(s.accent, was.accent);
+  clear(s.pageLayouts, was.pageLayouts);
+  for (const [layout, tokens] of Object.entries(was.layoutTokens) as [LayoutName, Partial<Record<GridToken, string>>][]) if (s.layoutTokens[layout]) clear(s.layoutTokens[layout], tokens);
+  return normaliseStudio(s);
 }
 
 /** The file "Make permanent" downloads: the settings and the edits they make. */

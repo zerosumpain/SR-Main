@@ -128,9 +128,7 @@ const DATA: ShowcaseData = {
 };
 
 const V: LandingVitals = {
-  jkai: { activeJobs: 2 },
-  builder: { stage: 'building', active: true, shippedCount: 3, lastShippedTitle: 'secret title', lastShippedHref: '/x' },
-  canvas: { count: 15, lastRunAt: new Date(NOW - 19 * 60_000).toISOString() },
+  builder: { shippedCount: 3, lastShippedTitle: 'secret title', lastShippedHref: '/x' },
   generatedAt: new Date(NOW).toISOString(),
 };
 
@@ -395,13 +393,13 @@ describe('app page', () => {
 });
 
 describe('build page', () => {
-  it('ticks the steps and says the bench, never a title', () => {
+  it('ticks the steps and counts what went down them, never a title', () => {
     const c = checklist(V);
     expect(c.steps.length).toBeGreaterThan(3);
-    expect(c.bench).toEqual({ text: 'on the bench now, building', live: true });
+    expect(c.done).toBe('3 projects built that way so far');
     expect(JSON.stringify(c)).not.toContain('secret title');
-    expect(checklist({ ...V, builder: { ...V.builder, active: false } }).bench).toEqual({ text: 'the bench is clear just now', live: false });
-    expect(checklist(null).bench).toBeNull();
+    expect(checklist({ ...V, builder: { ...V.builder, shippedCount: 0 } }).done).toBeNull();
+    expect(checklist(null).done).toBeNull();
   });
   it('dates and averages in words', () => {
     expect(sinceLine('2026-03-19T10:00:00Z', 205, NOW)).toBe('since March, over 205 days');
@@ -420,19 +418,14 @@ describe('build page', () => {
 });
 
 describe('the rest', () => {
-  it('says what each is up to, and a dash until the poll answers', () => {
-    const c = codaItems(V, NOW);
-    expect(c.map((x) => x.href)).toEqual(['/projects/engine-room', '/projects/engine-room', '/projects/engine-room/app']);
-    expect(c[0].line).toMatch(/^15 canvases running, the last ran/);
-    expect(c[1].line).toBe('my assistant is busy with two jobs');
-    expect(c[2].line).toBe('private to the family');
-    const quiet = codaItems({ ...V, jkai: { activeJobs: 0 }, canvas: { count: 0, lastRunAt: null } }, NOW);
-    expect(quiet[0].line).toBe('no canvases running just now');
-    expect(quiet[1].line).toBe('my assistant is quiet just now');
-    const none = codaItems(null, NOW);
-    expect(none[0]).toMatchObject({ line: '—', spoken: 'not answering just now' });
-    expect(none[1]).toMatchObject({ line: '—', spoken: 'not answering just now' });
-    expect(c.map((x) => x.href).join()).not.toContain('/releases');
+  it('says what each one is, in words', () => {
+    const c = codaItems();
+    expect(c.map((x) => x.door.href)).toEqual(['/projects/engine-room', '/projects/engine-room', '/projects/engine-room/app']);
+    expect(c.map((x) => x.line)).toEqual([
+      'workflows I drew once, that now run without me',
+      'my assistant, for whatever I ask it',
+      'private to the family',
+    ]);
   });
 });
 
@@ -454,8 +447,8 @@ describe('fair copy', () => {
     expect(get('Last night’s sleep')).toBe('about average');
     expect(get('Today’s recovery')).toBe('good');
     expect(get('Lines of code written')).toBe('1,720,172');
-    expect(get('The builder')).toBe('on the bench now, building');
-    expect(get('Answer back')).toBe('my assistant is busy with two jobs');
+    expect(get('The builder')).toBe('3 projects built that way so far');
+    expect(get('Answer back')).toBe('my assistant, for whatever I ask it');
     expect(get('Just now')).toMatch(/^(next think in|the site is|the daydreamer is)/);
     // All four rules, each with its own key.
     expect(pages.daydream.filter((r) => ['How often it thinks', 'Thinks a day', 'Look-ups', 'Notes'].includes(r.k))).toHaveLength(4);
@@ -491,8 +484,8 @@ describe('the notebook’s extras', () => {
     expect(dayFace(RULES, 3)).toEqual(dayFace(RULES, 3));
   });
   it('points on to the shipped ideas only when there are some', () => {
-    expect(shippedAside(3)).toBe('three of its ideas have shipped as code, three pages on.');
-    expect(shippedAside(1)).toBe('one of its ideas has shipped as code, three pages on.');
+    expect(shippedAside(3)).toBe('three of its ideas have shipped as code, further on.');
+    expect(shippedAside(1)).toBe('one of its ideas has shipped as code, further on.');
     expect(shippedAside(0)).toBeNull();
     expect(shippedAside(null)).toBeNull();
   });
@@ -526,11 +519,11 @@ describe('copy rules', () => {
       recoverySentence(HEALTH.recovery30),
       stepsSentence(HEALTH.steps30),
       ...callouts(APP).map((c) => c.text),
-      ...codaItems(V, NOW).map((c) => c.line),
+      ...codaItems().map((c) => c.line),
     ];
     for (const l of lines) {
       prose(l);
-      expect(literalDigits(l, [45, 21, 12, 2, 4, 1, 17, 10, 3, 4203, 15672, 15, 19, '07:00', '23:00'])).toEqual([]);
+      expect(literalDigits(l, [45, 21, 12, 2, 4, 1, 17, 10, 3, 4203, 15672, '07:00', '23:00'])).toEqual([]);
     }
   });
 });

@@ -125,7 +125,7 @@
   .hd { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.5rem; }
   .help { margin: 0; font-size: var(--fs-body-sm); color: var(--text-secondary); }
   .meta { font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em; }
-  .tag { font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: 0.06em; border: 1px solid var(--accent); color: var(--accent); padding: 0 0.35rem; border-radius: 2px; }
+  .tag { font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: 0.06em; border: 1px solid var(--accent); color: var(--accent-text); padding: 0 0.35rem; border-radius: 2px; }
   .row-link { align-self: flex-start; }
   details summary { cursor: pointer; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem; align-items: baseline; }
   .sec[open] { gap: 0.8rem; }

@@ -31,7 +31,7 @@ export function developRooms(): DevelopRoomTab[] {
 /** The rail a room wears: back to the portfolio and its archive, then the rooms. */
 export function developRoomRail(): Array<{ id: string; label: string; href: string }> {
   return [
-    { id: 'features', label: 'Features', href: DEVELOP_BASE },
+    { id: 'features', label: 'Builds', href: DEVELOP_BASE },
     { id: 'archive', label: 'Archive', href: `${DEVELOP_BASE}?tab=archive` },
     ...developRooms(),
   ];

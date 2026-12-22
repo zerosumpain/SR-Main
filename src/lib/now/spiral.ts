@@ -1,0 +1,135 @@
+/**
+ * Every tool call the agents made, one dot each, on as many arms as there were
+ * sessions. Only the totals are known, so the calls are dealt out evenly
+ * between the arms. The dots are drawn once, on a sheet of their own, and the
+ * sheet is turned: twenty-five thousand dots cost one picture a frame.
+ */
+import { disc } from './brush';
+import type { Again, Ctx, Moment, Painting, Size } from './clock';
+import { ratioFor } from './clock';
+import type { Palette } from './palette';
+import { clamp, easeOut, lerp, noise, tally } from './maths';
+
+export interface AgentWork {
+  sessions: number;
+  toolCalls: number;
+}
+export const ARMS = 240;
+export const DOTS = 30_000;
+/** Once round, in seconds. Slow enough to be noticed late. */
+const TURN = 170;
+/** How far round an arm goes from the middle to the rim. */
+const TWIST = 2.3;
+const UNFURL = 2.2;
+const RUNNERS = 46;
+
+export interface SpiralLay {
+  n: number;
+  arms: number;
+  r: number;
+  /** The width of an average dot. */
+  dot: number;
+  sheet: OffscreenCanvas | null;
+}
+
+/** Dot `k`: how far out it is (0..1) and the angle it sits at. */
+export function dotOn(k: number, n: number, arms: number, twist = TWIST): { out: number; a: number; arm: number } {
+  const arm = k % arms;
+  const out = clamp((Math.floor(k / arms) + 0.5) / Math.max(1, n / arms));
+  return { out, a: (arm / arms) * Math.PI * 2 + out * twist, arm };
+}
+const radius = (out: number): number => 0.115 + 0.85 * out ** 0.86;
+
+/** Paints the dots around 0,0. `every` leaves most of them out while the arms are still moving. */
+function dots(x: Ctx, lay: Pick<SpiralLay, 'n' | 'arms' | 'r' | 'dot'>, c: Palette, open: number, every = 1): number {
+  const { n, arms, r, dot } = lay;
+  const fat = Math.min(1.7, Math.sqrt(every));
+  const turned = TWIST * open;
+  let drawn = 0;
+  for (const hot of [false, true]) {
+    x.fillStyle = hot ? c.mark : c.text;
+    for (let row = 0; row * arms < n; row += every) {
+      for (let arm = hot ? 0 : 1; arm < (hot ? 1 : arms); arm++) {
+        const k = row * arms + arm;
+        if (k >= n) break;
+        const at = dotOn(k, n, arms, turned);
+        const far = r * lerp(0.1, radius(at.out), open);
+        const s = (dot * (0.42 + at.out * 0.8) + (hot ? Math.min(2.4, dot * 1.2) : 0)) * fat;
+        const [px, py] = [Math.cos(at.a) * far, Math.sin(at.a) * far];
+        // A dot this small is the same as a square, and a square is far cheaper.
+        if (s < 2.6) x.fillRect(px - s / 2, py - s / 2, s, s);
+        else disc(x, px, py, s / 2);
+        drawn++;
+      }
+    }
+  }
+  return drawn;
+}
+
+export const spiral: Painting<AgentWork, SpiralLay> = {
+  lay(size: Size, d, was, m) {
+    const n = tally(d.toolCalls, DOTS).marks;
+    const arms = Math.max(1, tally(d.sessions, ARMS).marks);
+    const r = Math.min(size.w, size.h) / 2 - 2;
+    const lay: SpiralLay = { n, arms, r, dot: clamp((r * 1.55) / Math.sqrt(Math.max(1, n)) * 0.42, 0.8, 11), sheet: null };
+    if (!n || r <= 0 || typeof OffscreenCanvas === 'undefined') return lay;
+    const ratio = ratioFor(size, typeof devicePixelRatio === 'number' ? devicePixelRatio : 1);
+    const sheet = was?.sheet ?? new OffscreenCanvas(1, 1);
+    sheet.width = sheet.height = Math.max(2, Math.ceil(r * 2 * ratio));
+    const y = sheet.getContext('2d') as unknown as Ctx | null;
+    if (!y) return lay;
+    y.setTransform(ratio, 0, 0, ratio, sheet.width / 2, sheet.height / 2);
+    dots(y, lay, m.colours, 1);
+    return { ...lay, sheet };
+  },
+  paint(x: Ctx, size: Size, lay: SpiralLay, m: Moment): Again {
+    const { n, arms, r, sheet } = lay;
+    const c = m.colours;
+    if (r <= 0) return false;
+    const open = m.still ? 1 : easeOut((m.age - 0.1) / UNFURL);
+    x.save();
+    x.translate(size.w / 2, size.h / 2);
+    rim(x, r, c, open);
+    // It unwinds as it opens, then carries on slowly the same way.
+    x.rotate(-Math.PI / 2 + (m.still ? 0 : (m.t / TURN) * Math.PI * 2 - (1 - open) * 1.4));
+    if (n && (open < 1 || !sheet)) dots(x, lay, c, open, Math.max(1, Math.ceil(n / 5200)));
+    if (n && open >= 1 && sheet) x.drawImage(sheet, -sheet.width / 2 / (sheet.width / (r * 2)), -r, r * 2, r * 2);
+    // Calls on their way out along the arms, for the look of the thing.
+    if (n && open >= 1 && !m.still) {
+      const settle = clamp((m.age - UNFURL) / 1.5);
+      for (let i = 0; i < Math.min(Math.round(RUNNERS * clamp(r / 420, 0.4, 1)), arms * 3); i++) {
+        const lap = m.t * (0.045 + noise(i, 2) * 0.05) + noise(i, 3);
+        const out = lap % 1;
+        const arm = Math.floor(noise(i + Math.floor(lap) * 57, 4) * arms);
+        const a = (arm / arms) * Math.PI * 2 + out * TWIST;
+        const far = r * radius(out);
+        x.fillStyle = i % 3 ? c.mark : c.mark2;
+        x.globalAlpha = settle * Math.min(1, out * 6, (1 - out) * 8);
+        disc(x, Math.cos(a) * far, Math.sin(a) * far, (1.6 + out * 2.6) * (r > 260 ? 1.25 : 0.9));
+      }
+      x.globalAlpha = 1;
+    }
+    x.restore();
+    x.fillStyle = c.mark;
+    disc(x, size.w / 2, size.h / 2, Math.max(5, r * 0.018));
+    return open < 1 ? true : 'calm';
+  },
+};
+
+/** The edge, ticked off in 28 days. */
+function rim(x: Ctx, r: number, c: Palette, open: number): void {
+  x.strokeStyle = c.line;
+  x.lineWidth = 1.5;
+  x.beginPath();
+  x.arc(0, 0, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * open);
+  x.stroke();
+  x.strokeStyle = c.soft;
+  x.beginPath();
+  for (let i = 0; i < 28 * open; i++) {
+    const a = (i / 28) * Math.PI * 2 - Math.PI / 2;
+    const long = i % 7 ? 9 : 20;
+    x.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+    x.lineTo(Math.cos(a) * (r - long), Math.sin(a) * (r - long));
+  }
+  x.stroke();
+}

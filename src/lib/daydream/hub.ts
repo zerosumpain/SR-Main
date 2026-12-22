@@ -17,12 +17,14 @@ export interface HubTab {
   tone?: 'action' | 'watch' | 'quiet';
 }
 
-/** The rooms, in rail order, each a real route. The feed is the hub's own
+/** The rooms, in rail order (the menu's order too), each a real route. The feed is the hub's own
  *  page; the rest are not daydream at all and are only housed here. The old
  *  engine rooms (memory, places, money, engine, discoveries, calendar, feed)
  *  are 308 stubs to the feed since P4 of the 2026-09-25 simplification; the
- *  backlog, improvement and the doctor moved to the build process, /jkai/develop. */
-export const ROOMS = ['feed', 'mail', 'solutions', 'impact', 'watches', 'briefing'] as const;
+ *  backlog, improvement and the doctor moved to the build process, /jkai/develop.
+ *  Solutions joined Impact on 2026-12-21: "what did it lead to" and "is it worth
+ *  having" were one question on two pages. */
+export const ROOMS = ['feed', 'mail', 'watches', 'briefing', 'impact'] as const;
 export type RoomId = (typeof ROOMS)[number];
 
 export function isRoom(s: string | null | undefined): s is RoomId {
@@ -55,15 +57,39 @@ export function hubTabs(c: BadgeCounts): HubTab[] {
     // What his mail, calendar and documents say (`mail-room.ts`). No badge:
     // what cannot wait is already in the Inbox count.
     room('mail', 'Mail room'),
-    // The register: every solution put in place, and how it went.
-    room('solutions', 'Solutions'),
-    // Is any of it working? Hit rate over time, and what was acted on.
-    room('impact', 'Impact'),
     room('watches', 'Watches', { count: c.activeWatches, tone: 'quiet' }),
     // The 07:00 digest's room. Without a tab of its own the rail fell back to
     // lighting Noticed while you read it.
     room('briefing', 'Briefing'),
+    // Everything a note led to, then whether it is worth having.
+    room('impact', 'What came of it'),
   ];
+}
+
+/** Each room's own headline and one line under it. The feed's line is live (`feedSentence`). */
+export const ROOM_HEAD: Record<RoomId, { title: string; line: string }> = {
+  feed: { title: 'Daydreams', line: '' },
+  mail: { title: 'Mail room', line: 'What your mail, calendar and documents say, read so you do not have to.' },
+  watches: { title: 'Watches', line: 'Name one thing to look out for. jkai checks it on a schedule and tells you only when something new turns up.' },
+  briefing: { title: 'Briefing', line: 'The morning read, ready at 07:00.' },
+  impact: { title: 'What came of it', line: 'Everything a note led to, and whether daydream is worth having.' },
+};
+
+export interface FeedCounts {
+  notesToRate: number;
+  checks: { waiting: number; running: number };
+  think: { useful30d: number; rated30d: number };
+}
+
+/** PURE. The feed's one live line. A part that is nought is left out. */
+export function feedSentence(c: FeedCounts): string {
+  const parts: string[] = [];
+  if (c.notesToRate) parts.push(`${c.notesToRate} ${c.notesToRate === 1 ? 'note' : 'notes'} to answer.`);
+  if (c.checks.waiting) parts.push(`${c.checks.waiting} double-${c.checks.waiting === 1 ? 'check needs' : 'checks need'} your OK.`);
+  if (!parts.length) parts.push('Nothing is waiting for you.');
+  if (c.checks.running) parts.push(`${c.checks.running} double-${c.checks.running === 1 ? 'check is' : 'checks are'} running.`);
+  if (c.think.rated30d) parts.push(`You kept ${c.think.useful30d || 'none'} of the ${c.think.rated30d} you answered this month.`);
+  return parts.join(' ');
 }
 
 /**
@@ -92,8 +118,10 @@ export function legacyTabTarget(url: { searchParams: URLSearchParams }): string 
   const path =
     tab === 'backlog' || tab === 'improvement'
       ? `/jkai/develop/${tab}`
-      : isRoom(tab) && tab !== 'feed'
-        ? `${HUB_BASE}/${tab}`
-        : HUB_BASE;
+      : tab === 'solutions'
+        ? `${HUB_BASE}/impact`
+        : isRoom(tab) && tab !== 'feed'
+          ? `${HUB_BASE}/${tab}`
+          : HUB_BASE;
   return `${path}${qs ? `?${qs}` : ''}`;
 }

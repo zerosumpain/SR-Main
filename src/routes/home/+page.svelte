@@ -127,7 +127,7 @@
     ...(data.showEchoes
       ? [{ label: 'Indoors', value: temp?.value != null ? `${temp.value}°` : '—', sub: temp ? temp.room ?? temp.device : 'no reading' }]
       : []),
-    { label: 'Needs a look', value: dv ? String(broken.length) : '—', sub: dv ? 'integrations' : 'HA unreachable' },
+    { label: 'Needs a look', value: dv ? String(broken.length) : '—', sub: dv ? 'integrations' : 'no answer' },
   ]);
 </script>
 
@@ -135,22 +135,22 @@
   path="/home"
   kicker="Home · Now"
   title={['The house,', 'right now']}
-  standfirst="Who is in, what the Echoes read and heard, and whether Home Assistant is healthy — a slice of each page under Home, each one a way in."
+  standfirst="Who is in, what the Echoes heard, and whether everything in the house is working."
   {summary}
   footer={['strangeramblings.com/home', 'Life360, Alexa and Home Assistant', 'The owner, and people given Home access']}
 >
   {#if data.showPeople}
   <section class="band">
     <div class="inner">
-      <SectionHead kicker="A / People" title={['Who is', 'in']} strap="From the family trail — Life360 through Home Assistant, every two minutes." />
+      <SectionHead kicker="A / People" title={['Who is in']} strap="From everyone's phones, read every two minutes." />
       {#if data.familyError}
         <LoadErrorCard kicker="The household did not load" message={data.familyError} />
       {:else}
-        <RollupGrid cells={people} min={180} />
+        <RollupGrid cells={people} min={180} rows />
       {/if}
       <p class="more"><a class="link" href="/home/people">Today's movements and each person's patterns →</a></p>
       {#if data.showBacklog}
-        <p class="more"><a class="link" href="/home/backlog">What the family wants to watch — the backlog →</a></p>
+        <p class="more"><a class="link" href="/home/backlog">What the family wants to watch →</a></p>
       {/if}
     </div>
   </section>
@@ -159,7 +159,7 @@
   {#if data.showPeople}
   <section class="band sunken">
     <div class="inner">
-      <SectionHead kicker="B / Ahead" title={['The rest of', 'today']} strap="Where each person's own routines put them until midnight, and the journeys between. Learned from the trips they have made; school holidays honoured." />
+      <SectionHead kicker="B / Ahead" title={['The rest of today']} strap="Where each person usually is until midnight, and the journeys between, worked out from trips they have made and the school holidays." />
       {#if ahead}
         <TodayAhead ahead={ahead.ahead} names={aheadNames} now={ahead.now} />
         {#if ahead.changes.length}
@@ -175,8 +175,8 @@
         <p class="note">Reading the routines…</p>
       {/if}
       {#if ahead?.isOwner}
-        <p class="more"><a class="link" href="/home/people/forecast">How good the forecast is, what changed, and where next →</a></p>
-        <p class="more"><a class="link" href="/home/people/patterns">Ninety days of movement patterns: places, times, who is with whom, steps →</a></p>
+        <p class="more"><a class="link" href="/home/people/forecast">The forecast, and what changed →</a></p>
+        <p class="more"><a class="link" href="/home/people/patterns">Ninety days of patterns →</a></p>
       {:else}
         <p class="more"><a class="link" href="/home/people">Your routines, what changed, and your week →</a></p>
       {/if}
@@ -187,7 +187,7 @@
   {#if data.showEchoes}
   <section class="band">
     <div class="inner">
-      <SectionHead kicker="C / Echoes" title={['What the Echoes', 'read']} strap="Room sensors, the next alarm or timer set on any Echo, and the last track played today." />
+      <SectionHead kicker="C / Echoes" title={['What the Echoes read']} strap="Room sensors, the next alarm or timer set on any Echo, and the last track played today." />
       {#if data.houseError}
         <LoadErrorCard kicker="The Echo signals did not load" message={data.houseError} />
       {:else}
@@ -201,7 +201,7 @@
   {#if data.showVoice}
   <section class="band sunken">
     <div class="inner">
-      <SectionHead kicker="D / Voice" title={['Lately', 'said']} strap="The newest things said to an Echo, and what Alexa said back." />
+      <SectionHead kicker="D / Voice" title={['Lately said']} strap="The newest things said to an Echo, and what Alexa said back." />
       {#if data.saidError}
         <LoadErrorCard kicker="The voice log did not load" message={data.saidError} />
       {:else}
@@ -230,7 +230,7 @@
   {#if data.boards.length}
   <section class="band">
     <div class="inner">
-      <SectionHead kicker="E / Games" title={['On the', 'TV']} strap="Open a board on the television, then type the code it shows into a game room in the app." />
+      <SectionHead kicker="E / Games" title={['On the TV']} strap="Open a board on the television, then type the code it shows into a game room in the app." />
       <ul class="boards">
         {#each data.boards as b (b.game)}
           <li><a class="link" href="/games/{b.game}">{b.title}</a> <span>strangeramblings.com/games/{b.game}</span></li>
@@ -244,7 +244,7 @@
     <div class="inner">
       <SectionHead
         kicker="F / Devices"
-        title={broken.length ? ['What is', 'not working'] : ['Everything is', 'answering']}
+        title={[data.devicesError ? 'Not known' : broken.length ? 'What is not working' : 'Everything is answering']}
         strap="Home Assistant integrations that are down, or with a quarter or more of their devices unavailable."
       />
       {#if data.devicesError}

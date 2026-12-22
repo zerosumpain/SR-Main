@@ -1,5 +1,109 @@
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { ADMIN_SECTIONS, resolveAdminRedirect } from './admin-nav';
+import { ADMIN_SECTIONS, activeSection, adminPages, findPages, placeOf, reachableSections, resolveAdminRedirect } from './admin-nav';
+
+/** `/admin/access/[person]` for every admin page there is. */
+const routes = readdirSync('src/routes/admin', { recursive: true, encoding: 'utf8' })
+  .filter((f) => /(^|\/)\+page\.svelte$/.test(f))
+  .map((f) => `/admin/${f}`.replace(/\/\+page\.svelte$/, ''));
+const fixed = routes.filter((r) => !r.includes('['));
+const items = ADMIN_SECTIONS.flatMap((s) => s.items);
+const pages = adminPages();
+const pageFile = (href: string) => readFileSync(`src/routes${href}/+page.svelte`, 'utf8');
+
+describe('the admin menu', () => {
+  it('is eight sections, design second', () => {
+    expect(ADMIN_SECTIONS.map((s) => s.label)).toEqual(['Overview', 'Design', 'Content', 'Connections', 'Engines', 'Usage', 'Estate', 'People']);
+    expect(ADMIN_SECTIONS[1].href).toBe('/admin/estate/design-system/studio');
+  });
+
+  // Quiz packs, TVs and WhatsApp were once real pages that no menu named.
+  it('lists every admin page that has an address of its own', () => {
+    expect(fixed.length).toBeGreaterThan(25);
+    expect(fixed.filter((r) => r !== '/admin' && !items.some((i) => i.href === r))).toEqual([]);
+  });
+
+  it('files every page below a listed one', () => {
+    for (const r of routes) expect(placeOf(r.replace('[person]', 'u_1')), r).not.toBeNull();
+  });
+
+  it('names only pages that exist', () => {
+    // Served by SR-Jkai-Core, SR-Workflows and SR-Drive.
+    const otherApps = ['/jkai', '/jkai/canvas', '/jkai/prompts', '/drive'];
+    for (const p of pages) {
+      if (otherApps.includes(p.href)) continue;
+      expect(existsSync(`src/routes${p.href}/+page.svelte`), p.href).toBe(true);
+    }
+  });
+
+  it('names each page once, and says what it is for', () => {
+    expect(new Set(pages.map((p) => p.href)).size).toBe(pages.length);
+    for (const p of pages) expect(p.blurb, p.href).toMatch(/^\S.*[.]$/);
+  });
+
+  it('calls a page the same thing on its tab, its heading and its browser title', () => {
+    for (const i of items) {
+      const src = pageFile(i.href);
+      expect(src, i.href).toContain(`<title>${i.label} — Admin</title>`);
+      // The studio gives its height to the preview: its heading is in its toolbar.
+      if (i.label === 'Studio') {
+        expect(src).toContain('<h1>Studio</h1>');
+        continue;
+      }
+      expect(src, i.href).toMatch(new RegExp(`<PageHeader[^>]*?title="${i.label}"`, 's'));
+      expect(src, i.href).not.toMatch(/<PageHeader[^>]*?kicker=/s);
+    }
+  });
+});
+
+describe('which tab lights', () => {
+  it('is the page itself, for every page in the menu', () => {
+    for (const s of ADMIN_SECTIONS) {
+      for (const i of s.items) expect(placeOf(i.href), i.href).toEqual({ section: s, item: i });
+    }
+  });
+
+  it('is the owner of a deeper page', () => {
+    expect(placeOf('/admin/access/u_123')?.item?.label).toBe('People');
+    expect(placeOf('/admin/content/blog/12/')?.item?.label).toBe('Posts');
+    expect(placeOf('/admin/ai/datastore/notes')?.item?.label).toBe('Datastore');
+  });
+
+  it('files a page by its section, not its address', () => {
+    expect(activeSection('/admin/access/security')?.label).toBe('Estate');
+    expect(activeSection('/admin/ai/keys')?.label).toBe('Connections');
+    expect(activeSection('/admin/estate/design-system')?.label).toBe('Design');
+    expect(activeSection('/admin')?.label).toBe('Overview');
+    expect(activeSection('/admin/accessory')).toBeUndefined();
+  });
+});
+
+describe('what a showcase visitor is offered', () => {
+  const reach = ['/admin', '/admin/ai/keys', '/admin/ai/models', '/releases'];
+
+  it('is only what their grants open, outside admin as well', () => {
+    const got = reachableSections(reach);
+    expect(got.map((s) => s.label)).toEqual(['Overview', 'Connections', 'Engines']);
+    expect(adminPages(got).map((p) => p.href).sort()).toEqual(['/admin/ai/keys', '/admin/ai/models']);
+    expect(got[1].href).toBe('/admin/ai/keys');
+  });
+
+  it('is nothing when they hold nothing', () => {
+    expect(reachableSections([])).toEqual([]);
+  });
+});
+
+describe('finding a page', () => {
+  const found = (q: string) => adminPages(findPages(ADMIN_SECTIONS, q)).map((p) => p.label);
+
+  it('takes the old names as well as the new ones', () => {
+    expect(found('costs')).toEqual(['Spend']);
+    expect(found('hero')).toEqual(['Front page']);
+    expect(found('eleven')).toEqual(['Provider keys']);
+    expect(found('usage web')).toEqual(['Web search']);
+    expect(found('zzz')).toEqual([]);
+  });
+});
 
 describe('folded control pages', () => {
   it('sends the old improvement and doctor admin pages to their /jkai/develop ledgers', () => {
@@ -7,10 +111,8 @@ describe('folded control pages', () => {
     expect(resolveAdminRedirect('/admin/ai/doctor')).toBe('/jkai/develop/doctor');
   });
 
-  it('no longer lists them in the admin AI strip', () => {
-    const hrefs = ADMIN_SECTIONS.flatMap((s) => s.items.map((i) => i.href));
-    expect(hrefs).not.toContain('/admin/ai/improvement');
-    expect(hrefs).not.toContain('/admin/ai/doctor');
+  it('never redirects a page the menu names', () => {
+    for (const i of items) expect(resolveAdminRedirect(i.href), i.href).toBeNull();
   });
 });
 
