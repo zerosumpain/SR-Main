@@ -1,19 +1,20 @@
 <svelte:head>
   <title>Strange Ramblings</title>
-  <meta name="description" content="A personal site that thinks, builds and ships on its own, wired to the heartbeat of the person who runs it." />
+  <meta name="description" content="The personal site of a data professional: built, tested and shipped by AI agents, and wired to the heartbeat of the person who runs it." />
   <meta property="og:title" content="Strange Ramblings" />
-  <meta property="og:description" content="A personal site that thinks, builds and ships on its own, wired to the heartbeat of the person who runs it." />
+  <meta property="og:description" content="The personal site of a data professional: built, tested and shipped by AI agents, and wired to the heartbeat of the person who runs it." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://strangeramblings.com" />
   <meta name="twitter:card" content="summary" />
   <meta name="twitter:title" content="Strange Ramblings" />
-  <meta name="twitter:description" content="A personal site that thinks, builds and ships on its own, wired to the heartbeat of the person who runs it." />
+  <meta name="twitter:description" content="The personal site of a data professional: built, tested and shipped by AI agents, and wired to the heartbeat of the person who runs it." />
 </svelte:head>
 
 <script lang="ts">
   import Layout from '$lib/components/sr/Layout.svelte';
   import { getContext, onMount } from 'svelte';
   import AccountSyncBanner from '$lib/components/landing/AccountSyncBanner.svelte';
+  import NowStrip from '$lib/components/landing/NowStrip.svelte';
   import HeroViews from '$lib/components/landing/HeroViews.svelte';
   import ShowcaseViews from '$lib/components/landing/ShowcaseViews.svelte';
   import { PageView, setPageView } from '$lib/components/landing/page-view.svelte';
@@ -151,6 +152,11 @@
      on GitHub. Both null for every visitor, in which case the component renders
      nothing at all. -->
 <AccountSyncBanner summary={data.syncAttention} prs={data.mergeablePrs} />
+<!-- The owner's desk, above everything a visitor sees. Absent from a visitor's data. -->
+{#if data.desk && data.deskComponent}
+  {@const Desk = data.deskComponent}
+  <Desk {...data.desk} />
+{/if}
 
 <!-- HERO — the title and the site's live numbers, read as a sentence, a place
      or notes. Its lower edge is also the rambler's ground. -->
@@ -182,6 +188,7 @@
      same style (each view's own chunk, swapped with the hero), and the
      writing strip and footer take a light coat of it. -->
 <div class="below" data-view={page.view} style:--sky-ground={placeGround}>
+  <NowStrip first={data.nowStrip} />
   <ShowcaseViews
     {page}
     data={data.showcase}
@@ -193,6 +200,7 @@
     steps={data.steps}
     cadence={days}
     facts={data.capabilities}
+    owner={data.isOwner}
   />
 
   {#if data.posts.length}
@@ -209,7 +217,7 @@
   {/if}
 
   <footer class="site-foot" data-rambler="footer" use:scenery={{ spot: 'garage', at: 0.88 }}>
-    <p class="brand foot-brand">strange ramblings</p>
+    <p class="brand foot-brand">strange ramblings · a personal project, built with agents</p>
     <nav class="foot-links" aria-label="Footer">
       <a href="https://github.com/jkrup" target="_blank" rel="noopener" class="nav-link">GitHub</a>
       <a href="mailto:john@strangeramblings.com" class="nav-link">Email</a>
@@ -251,6 +259,7 @@
     color: var(--text-primary);
   }
   .below[data-view='place'] {
+    --strip-ground: transparent;
     /* --sky-ground is the live sky's ground (registered as a colour by the
        place hero's PlaceSkyProps, so a change of light eases); --place-night
        is its night. */
@@ -271,10 +280,10 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 20px 48px;
+    gap: 4px 48px;
     max-width: 1312px;
-    margin: 72px auto 88px;
-    padding: 28px 32px;
+    margin: 32px auto;
+    padding: 16px 32px;
     box-sizing: border-box;
     width: calc(100% - 2 * var(--gut));
     background: var(--text-primary);
@@ -330,7 +339,7 @@
   /* The sentence: an editorial page. The strip is set on the paper between
      two rules, the titles in the hero's serif. */
   .below[data-view='sentence'] .writing {
-    padding: 24px 0;
+    padding: 12px 0;
     background: none;
     color: var(--text-primary);
     border-top: 2px solid var(--text-primary);
@@ -412,7 +421,7 @@
     justify-content: space-between;
     align-items: center;
     gap: 16px;
-    padding: 18px clamp(24px, 5vw, 64px);
+    padding: 8px clamp(24px, 5vw, 64px);
     border-top: 1px solid var(--line-strong);
     background: var(--surface-rail);
   }

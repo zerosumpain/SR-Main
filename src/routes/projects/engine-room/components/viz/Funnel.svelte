@@ -61,7 +61,7 @@
   .f-drop { display: flex; align-items: center; gap: 6px; margin: 3px 0 3px;
     padding-left: calc(20ch + 11px); font-family: var(--font-mono); font-size: var(--fs-label-xs);
     color: var(--fg-3); }
-  .f-drop b { color: var(--accent); font-weight: 600; }
+  .f-drop b { color: var(--accent-text); font-weight: 600; }
   .d-arrow { color: var(--fg-3); }
 
   @media (max-width: 560px) {

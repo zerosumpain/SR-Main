@@ -1,10 +1,9 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import JkaiLauncher from '$lib/components/jkai/JkaiLauncher.svelte';
   import ActivityStrip from '$lib/components/jkai/ActivityStrip.svelte';
   import HubHeader from '$lib/components/jkai/HubHeader.svelte';
   import JkaiTabBar from '$lib/components/jkai/JkaiTabBar.svelte';
-  import { launcher, closeLauncher, toggleLauncher } from '$lib/jkai/launcher-bus.svelte';
+  import { closeNavMap, navMap, openNavMap } from '$lib/nav/nav-map.svelte';
   import { provideJkaiTheme, stamp } from '$lib/jkai/jkai-theme.svelte';
 
   let { children, data } = $props();
@@ -17,13 +16,9 @@
   // svelte-ignore state_referenced_locally
   const theme = provideJkaiTheme(data.jkaiTheme);
 
-  // Global JKAI hub navigation — a command-palette launcher reachable from every
-  // /jkai page via ⌘/Ctrl-K or the header's ⌘K chip. The floating fallback
-  // button is gone: the header carries the trigger on every surface now.
-
-  // A family member reaches only their intel space (see isMemberAllowedRoute),
-  // so the shell drops everything that is the owner's: the activity strip polls
-  // the owner's hub status, the launcher and tab bar list owner surfaces.
+  // A member reaches only what their permissions open, so the shell drops what is
+  // the owner's: the running-work pill polls his hub status, the phone bar and
+  // the site map name his pages.
   const member = $derived(data.member === true);
 
   onMount(() => {
@@ -34,10 +29,14 @@
 
   onMount(() => {
     if (data.member) return;
+    // One way to go somewhere: Ctrl or Cmd+K opens the site map from any jkai page.
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && (e.key === 'k' || e.key === 'K')) {
         e.preventDefault();
-        toggleLauncher();
+        // A dialog has the page: the map would open behind it.
+        if (document.querySelector('dialog[open]')) return;
+        if (navMap.open) closeNavMap();
+        else openNavMap(document.activeElement instanceof HTMLElement ? document.activeElement : undefined);
       }
     };
     window.addEventListener('keydown', onKey);
@@ -68,17 +67,10 @@
   {#if !member}<ActivityStrip />{/if}
 
   <HubHeader
-    tokensToday={data.hub.tokensToday}
     spendTodayUsd={data.hub.spendTodayUsd}
-    budgetUsd={data.hub.budgetUsd}
     credit={data.hub.credit}
     codex={data.hub.codex}
     defaultModelId={data.hub.defaultModelId}
-    activeRuns={data.hub.activeRuns}
-    workflowCount={data.hub.workflowCount}
-    workflowLiveCount={data.hub.workflowLiveCount}
-    workflowFailedToday={data.hub.workflowFailedToday}
-    activitySourceCount={data.hub.activitySourceCount}
     buildVersion={data.deploy.short}
     {member}
     memberHome={data.memberHome}
@@ -91,8 +83,6 @@
 
   {#if !member}
     <JkaiTabBar />
-
-    <JkaiLauncher open={launcher.open} onClose={closeLauncher} />
   {/if}
 </div>
 

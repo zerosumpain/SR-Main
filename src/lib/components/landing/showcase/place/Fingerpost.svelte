@@ -3,7 +3,7 @@
 <script lang="ts">
   // The end of the walk: a wayfinding totem on the pavement, its blade signs
   // pointing on to the rest of the site (schedules, the assistant, the
-  // family), each a real link with its live line under the name.
+  // family), each a real link with a line on what it is under the name.
   import { starfield } from '$lib/landing/place';
   import type { Arm } from '$lib/landing/showcase-place-words';
   import { scenery } from '$lib/landing/ramblers/scenery';
@@ -20,7 +20,7 @@
   <div class="fp-in">
     <div class="fp-head" use:scenery>
       <p class="fp-k">Further on</p>
-      <h2 id="sp-rest-h">And the rest</h2>
+      <h2 id="sp-rest-h">What runs while I’m not looking</h2>
     </div>
     <div class="fp-sign">
       <!-- The totem itself, standing on the pavement: a slim pylon with a you-are-here mark at its head. -->
@@ -30,7 +30,7 @@
       <ul class="fp-arms">
         {#each arms as a, i (a.id)}
           <li data-way={i % 2 ? 'l' : 'r'}>
-            <a class="fp-arm" href={a.href}>
+            <a class="fp-arm" href={a.href} data-sveltekit-reload={a.reload ? '' : undefined}>
               <span class="fp-name">{a.name}</span>
               <span class="fp-st">{a.status}</span>
               <svg class="fp-go" viewBox="0 0 16 12" aria-hidden="true" focusable="false"><path d="M1,6 H14 M9,1 L14,6 L9,11" /></svg>
@@ -49,7 +49,7 @@
     --verge: clamp(40px, 5vw, 64px);
     position: relative;
     overflow: clip;
-    padding: clamp(84px, 9vw, 128px) 0 var(--verge);
+    padding: 84px 0 var(--verge);
     color: #ede4d4;
   }
   .fp-sky {

@@ -43,7 +43,7 @@ describe('surface guard', () => {
     expect(surfaceProblems(all, CAPABILITIES, PAGE_ONLY, rest)).toEqual([expect.stringContaining('event:release.live: has neither')]);
     // A covering tool that is renamed away, or only planned, no longer covers.
     expect(surfaceProblems(all, CAPABILITIES, PAGE_ONLY, { ...COVERED_BY, 'event:release.live': 'no_such_tool' })).toEqual([expect.stringContaining('neither a live capability row nor a tool of a live row')]);
-    expect(surfaceProblems(all, CAPABILITIES, PAGE_ONLY, { ...COVERED_BY, 'event:release.live': 'people_location' })).toHaveLength(1);
+    expect(surfaceProblems(all, CAPABILITIES, PAGE_ONLY, { ...COVERED_BY, 'event:release.live': 'wildmind_status' })).toHaveLength(1);
     expect(surfaceProblems(all, CAPABILITIES.filter((c) => c.id !== 'trips'), PAGE_ONLY).some((p) => p.startsWith('native:trips: has neither'))).toBe(true);
     expect(surfaceProblems(all, CAPABILITIES, [...PAGE_ONLY, { key: 'native:long-gone', reason: 'A reason long enough to count as a sentence.' }])).toEqual([expect.stringContaining('no such surface any more')]);
     expect(surfaceProblems(all, CAPABILITIES, [...without, { key: 'native:pair', reason: 'n/a' }])).toEqual([expect.stringContaining('states its reason')]);
@@ -62,18 +62,19 @@ describe('surface guard', () => {
     const planned = CAPABILITIES.map((c) => (c.id === 'trips' ? { ...c, status: 'planned' as const } : c));
     expect(surfaceProblems(all, planned, PAGE_ONLY).some((p) => p.startsWith('native:trips: has neither a live capability row'))).toBe(true);
     // ...and so does one named in COVERED_BY, by row id or by tool.
-    expect(surfaceProblems(all, CAPABILITIES, PAGE_ONLY, { ...COVERED_BY, 'event:release.live': 'people-location' })).toEqual([expect.stringContaining('neither a live capability row nor a tool of a live row')]);
+    expect(surfaceProblems(all, CAPABILITIES, PAGE_ONLY, { ...COVERED_BY, 'event:release.live': 'wildmind' })).toEqual([expect.stringContaining('neither a live capability row nor a tool of a live row')]);
     const news = CAPABILITIES.map((c) => (c.id === 'news' ? { ...c, status: 'planned' as const } : c));
     expect(surfaceProblems(all, news, PAGE_ONLY).filter((p) => p.includes('covered by news'))).toHaveLength(2);
   });
 
   it('holds the decided page-only actions, and none of them has a tool in the manifest', () => {
     const keys = PAGE_ONLY.map((e) => e.key);
-    expect(keys).toEqual(expect.arrayContaining(['action:pull-merge', 'action:app-release', 'action:alarm-raise', 'action:share-link-write', 'action:daydream-send', 'action:bank-reconnect', 'action:trip-decision', 'action:people-location']));
+    expect(keys).toEqual(expect.arrayContaining(['action:pull-merge', 'action:app-release', 'action:alarm-raise', 'action:share-link-write', 'action:daydream-send', 'action:bank-reconnect', 'action:trip-decision']));
     const live = CAPABILITIES.filter((c) => c.status !== 'planned').flatMap((c) => c.tools);
     const held = /^(?:pulls?|pr)_(?:merge|close|revert)|^app_release|alarm_(?:raise|hold)|^share_(?:link_)?(?:create|revoke|password)|^daydream_(?:send|autonomy)|^bank_reconnect|^trip_(?:decide|decision)|^people_/;
     expect(live.filter((n) => held.test(n))).toEqual([]);
-    expect(CAPABILITIES.find((c) => c.id === 'people-location')).toMatchObject({ status: 'planned', toolsets: [] });
+    // Whereabouts were held until John asked for them (2026-12-22): the owner's alone.
+    expect(CAPABILITIES.find((c) => c.tools.includes('household_now'))).toMatchObject({ id: 'household', status: 'live', memberSafe: false });
   });
 
   it('keeps the page-only list out of the manifest JSON', () => {

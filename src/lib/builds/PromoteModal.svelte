@@ -333,7 +333,7 @@
     font-size: var(--fs-label-xs);
     border: 1px solid var(--line);
     background: none;
-    color: var(--accent);
+    color: var(--accent-text);
     padding: 0.1rem 0.35rem;
     margin-left: 0.35rem;
     cursor: pointer;
@@ -371,7 +371,7 @@
     font-size: var(--fs-label-xs);
     letter-spacing: 0.16em;
     text-transform: uppercase;
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .pm-title {
     margin: 2px 0 0;
@@ -406,7 +406,7 @@
     font-family: var(--font-mono);
   }
   .pm-blurb a {
-    color: var(--accent);
+    color: var(--accent-text);
   }
 
   .pm-field {
@@ -481,7 +481,7 @@
     font-size: var(--fs-label-xs);
     letter-spacing: 0.25em;
     text-transform: uppercase;
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .pm-card-meta {
     font-family: var(--font-mono);
@@ -536,7 +536,7 @@
     color: var(--text-primary);
   }
   .pm-go {
-    background: var(--accent);
+    background: var(--text-primary);
     color: #fff;
     border: none;
     border-radius: var(--radius-sharp);

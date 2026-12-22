@@ -299,7 +299,7 @@
   }
 
   .wd-sev-review {
-    color: var(--accent);
+    color: var(--accent-text);
   }
 
   .wd-sev-nit {
@@ -348,7 +348,7 @@
   }
 
   .wd-evidence a {
-    color: var(--accent);
+    color: var(--accent-text);
     overflow-wrap: anywhere;
   }
 

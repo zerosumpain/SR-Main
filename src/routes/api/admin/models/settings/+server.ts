@@ -7,6 +7,7 @@ import {
   clearSettingsCache,
 } from '$lib/server/models/settings';
 import { loadKeys } from '$lib/llm/keys';
+import { ELEVENLABS_KEY_SETTING } from '$lib/jkai/media/elevenlabs-key';
 import { DEFAULT_CHAT_MODEL_ID, coerceModelContext } from '$lib/constants/default-models';
 import { siteDefaultBlockReason } from '$lib/server/models/capabilities';
 
@@ -72,6 +73,11 @@ export const POST: RequestHandler = async ({ request }) => {
     // The search balancer's second provider. See $lib/deepdive/brave.
     await setSetting('brave.api_key', { value: body.braveApiKey });
     changed = true;
+  }
+
+  if (body.elevenlabsApiKey !== undefined) {
+    if (typeof body.elevenlabsApiKey !== 'string') throw error(400, 'invalid elevenlabsApiKey');
+    await setSetting(ELEVENLABS_KEY_SETTING, { value: body.elevenlabsApiKey.trim() });
   }
 
   if (body.openrouterApiKey !== undefined) {

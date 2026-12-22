@@ -34,24 +34,24 @@
     { role: 'Hero title', cls: 't-hero', sample: 'State of play', spec: 'display 800 · --fs-title-hero · upper' },
     { role: 'Section title', cls: 't-section', sample: 'Eight analytics', spec: 'display 800 · --fs-title-section · upper' },
     { role: 'Figure', cls: 't-figure', sample: '93.4', spec: 'display 800 · --fs-figure · tabular' },
-    { role: 'Kicker', cls: 't-kicker', sample: 'C / Forecast · 90 days', spec: 'mono 500 · 12px · .18em · upper' },
-    { role: 'Label', cls: 't-label', sample: 'Resting HR', spec: 'mono · 12px · .15em · upper' },
-    { role: 'Strap', cls: 't-strap', sample: 'Every panel below states the window it needs.', spec: 'body · --fs-body-sm · 40ch' },
-    { role: 'Body', cls: 't-body', sample: 'Reading copy sits in DM Sans at 16px with a 1.5 line height.', spec: 'body · --fs-body' },
+    { role: 'Kicker', cls: 't-kicker', sample: 'C / Forecast · 90 days', spec: 'mono 500 · --fs-label-xs · --tracking-kicker' },
+    { role: 'Label', cls: 't-label', sample: 'Resting HR', spec: 'mono · --fs-label-xs · --tracking-label' },
+    { role: 'Strap', cls: 't-strap', sample: 'Every panel below states the window it needs.', spec: 'body · --fs-body-sm · fills its column' },
+    { role: 'Body', cls: 't-body', sample: 'Reading copy sits in Atkinson Hyperlegible at 17px with a 1.55 line height.', spec: 'body · --fs-body' },
     { role: 'Identifier', cls: 't-brand', sample: 'strangeramblings.com/design', spec: 'brand mono 500 · lower' },
   ];
 
   const DECISIONS: [string, string][] = [
     ['D1', 'Every page is a Report (cover → lettered sections) or a Workbench (title band → cards).'],
     ['D2', 'Lettered kickers on Reports only.'],
-    ['D3', 'Radius 0 everywhere; pills are the one 100px.'],
+    ['D3', 'Corners, card style and line width come from the design studio. As designed: square, flat and thin. Pills are the one fixed 100px.'],
     ['D4', 'Selected = ink fill. Accent means now / live / primary signal.'],
-    ['D5', 'One filled ink button per view; everything else a ghost. Accent is never a button fill.'],
+    ['D5', 'One main button per view; everything else a ghost. As designed it is filled ink; only the studio changes that.'],
     ['D6', 'Reports have no cards (bands and hairlines); Workbenches use the one card.'],
     ['D7', 'Night by default, one toggle; a page takes it once it has moved onto the system.'],
     ['D8', 'Dialects may restyle content, never chrome.'],
     ['D9', 'Six faces, one job each; pages name roles, never faces.'],
-    ['D10', 'Landing page: decided later.'],
+    ['D10', 'The landing page keeps its own look: three views, always ink and paper.'],
   ];
 
   let seg = $state<'day' | 'week' | 'month'>('week');
@@ -76,8 +76,8 @@
       deck={[
         { label: 'Page types', value: '2', sub: 'Report · Workbench' },
         { label: 'Faces', value: '6', sub: 'one job each' },
-        { label: 'Radii', value: '0', unit: '+ pill', sub: 'nothing in between', tone: 'good' },
-        { label: 'Shadows', value: '1', sub: 'the live glow', tone: 'lit' },
+        { label: 'Corners', value: '3', sub: 'cards, buttons, boxes', tone: 'good' },
+        { label: 'Shadows', value: '2', sub: 'a card’s, and the live glow', tone: 'lit' },
       ]}
     />
   {/snippet}
@@ -115,7 +115,7 @@
 
   <section class="band" id="type">
     <div class="inner">
-      <SectionHead kicker="C / Type" title={['Three voices', 'and a mark']} strap="Headlines in Inter ExtraBold, labels in mono, reading copy in DM Sans. Nothing under 12px." />
+      <SectionHead kicker="C / Type" title={['Three voices', 'and a mark']} strap="Headlines in Inter ExtraBold, labels in mono, reading copy in Atkinson Hyperlegible, which was drawn so that no two letters can be mixed up. Nothing under 12px." />
       <div class="type-rows">
         {#each TYPE as t (t.role)}
           <div class="type-row">
@@ -210,7 +210,7 @@
 
   <section class="band" id="table">
     <div class="inner">
-      <SectionHead kicker="G / The ledger" title={['Tables are', 'ledgers']} strap="Collapsed, 12px mono, no zebra stripes. A 2px rule under the head, hairlines between rows, numbers right-aligned and tabular." />
+      <SectionHead kicker="G / The ledger" title={['Tables are', 'ledgers']} strap="Words in the reading face, heads and figures in mono, no zebra stripes. A 2px rule under the head, hairlines between rows, numbers right-aligned and tabular." />
       <div class="tbl-wrap">
         <table class="tbl">
           <thead><tr><th>Verdict</th><th class="right">Price</th><th>Listing</th><th>Why</th></tr></thead>
@@ -254,7 +254,7 @@
             <article class="card {tone}">
               <p class="card-kicker">{label} · the tone is priority</p>
               <h3 class="card-title as-text">A card is a unit of reading</h3>
-              <p class="card-body sm">One fill a step off the page, a hairline, and a 3px tone edge. Square corners.</p>
+              <p class="card-body sm">One fill a step off the page, a hairline, and a tone edge. Its corners, line and shadow are the studio’s.</p>
               <div class="card-actions"><button class="btn sm" type="button">Act</button></div>
             </article>
           {/each}

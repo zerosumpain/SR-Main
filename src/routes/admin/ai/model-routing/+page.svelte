@@ -1,4 +1,4 @@
-<svelte:head><title>Model Routing — Admin</title></svelte:head>
+<svelte:head><title>Routing — Admin</title></svelte:head>
 <script lang="ts">
   import PageWrap from '$lib/components/admin/PageWrap.svelte';
   import PageHeader from '$lib/components/admin/PageHeader.svelte';
@@ -154,8 +154,7 @@
 <PageWrap width="wide">
   {#snippet head()}
     <PageHeader
-      kicker="AI"
-      title="Model Routing"
+      title="Routing"
       sub="Each /jkai query is classified into a profile and answered by the model chosen for it. Picks are re-selected overnight from the OpenRouter catalogue — quality-floored so cheap-but-weak models can't win — and biased by how often each model gets the query right first time."
     >
       {#snippet actions()}
@@ -232,7 +231,7 @@
             <div class="pick-why">{a.reason}</div>
           {:else}
             <div class="pick-model pick-model--fallback">site default</div>
-            <div class="pick-why">Not selected yet — falls back to the site default until the first run.</div>
+            <div class="pick-why">Not chosen yet. It uses the site default until the first run.</div>
           {/if}
         </div>
       {/each}
@@ -384,7 +383,7 @@
   .pick-card.is-pinned { border-color: color-mix(in srgb, var(--accent) 50%, var(--card-border)); }
   .pick-pin {
     font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: 0.06em;
-    padding: 2px 6px; border-radius: var(--radius-pill); color: var(--accent);
+    padding: 2px 6px; border-radius: var(--radius-pill); color: var(--accent-text);
     background: color-mix(in srgb, var(--accent) 14%, transparent);
   }
   .pick-open {
@@ -406,9 +405,9 @@
   .pick-label { font-size: var(--fs-label); font-weight: 600; color: var(--text-primary); }
   .pick-tag { font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-ghost); }
   .pick-blurb { margin: 6px 0 10px; font-size: var(--fs-label-xs); line-height: 1.4; color: var(--text-ghost); }
-  .pick-model { font-family: var(--font-mono); font-size: var(--fs-nav); color: var(--accent); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pick-model { font-family: var(--font-mono); font-size: var(--fs-nav); color: var(--accent-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .pick-model--fallback { color: var(--text-muted); }
-  .pick-why { margin-top: 4px; font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--text-secondary); }
+  .pick-why { margin-top: 4px; font-size: var(--fs-label); color: var(--text-secondary); }
 
   .policy-note, .mr-empty { font-size: var(--fs-label-xs); color: var(--text-ghost); line-height: 1.5; }
   .mr-empty { padding: 14px 0; }
@@ -429,7 +428,7 @@
   .mr-status { font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: 0.05em; }
   .mr-status[data-s='complete'] { color: var(--success); }
   .mr-status[data-s='failed'] { color: var(--error); }
-  .mr-status[data-s='running'] { color: var(--accent); }
+  .mr-status[data-s='running'] { color: var(--accent-text); }
   .runs-picks { display: flex; flex-wrap: wrap; gap: 6px; }
   .rp { font-size: var(--fs-label-xs); color: var(--text-ghost); }
 </style>

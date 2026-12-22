@@ -116,7 +116,7 @@
     line-height: 1.5;
   }
   .vh-lines li::marker {
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .vh-no {
     flex: 0 0 auto;

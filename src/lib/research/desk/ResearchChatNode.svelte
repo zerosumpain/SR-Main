@@ -274,7 +274,7 @@
     padding: 6px 9px;
     cursor: pointer;
   }
-  .sg:hover { border-color: var(--accent); color: var(--accent); }
+  .sg:hover { border-color: var(--accent); color: var(--accent-text); }
 
   .msg { display: flex; flex-direction: column; gap: 4px; }
   .msg .role {
@@ -284,7 +284,7 @@
     letter-spacing: 0.1em;
     color: var(--text-muted);
   }
-  .msg.user .role { color: var(--accent); }
+  .msg.user .role { color: var(--accent-text); }
   .msg .body { font-size: var(--fs-label); line-height: 1.45; color: var(--text-primary); }
   .msg .body.plain { white-space: pre-wrap; word-break: break-word; color: var(--text-primary); }
 
@@ -325,7 +325,7 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  a.src:hover { border-color: var(--accent); color: var(--accent); }
+  a.src:hover { border-color: var(--accent); color: var(--accent-text); }
 
   .rc-input {
     display: flex; gap: 8px;
@@ -349,7 +349,7 @@
     font-family: var(--font-mono);
     font-size: var(--fs-label);
     color: var(--bg);
-    background: var(--accent);
+    background: var(--text-primary);
     border: none;
     border-radius: 0;
     padding: 7px 14px;

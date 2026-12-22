@@ -38,13 +38,12 @@
     iso ? new Date(iso).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';
 </script>
 
-<svelte:head><title>Security advisories — Admin</title></svelte:head>
+<svelte:head><title>Advisories — Admin</title></svelte:head>
 
 <PageWrap>
   {#snippet head()}
     <PageHeader
-      kicker="Ops"
-      title="Security advisories"
+      title="Advisories"
       sub="Once a week, what the estate runs is matched against the published advisories: every app's npm lockfile, and what each host's inventory says is running there (Node, Postgres, Caddy, Umami, cloudflared, Tailscale, pending OS security updates)."
     />
   {/snippet}
@@ -234,7 +233,7 @@
   .host-note { font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--text-ghost); }
   .tele-days { display: inline-flex; gap: 0.3rem; flex-wrap: wrap; }
   .day-pill { font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: 0.05em; padding: 0.2rem 0.55rem; border: 1px solid var(--card-border); border-radius: var(--radius-pill); color: var(--text-secondary); background: none; cursor: pointer; }
-  .day-pill.active { color: var(--bg); background: var(--accent); border-color: var(--accent); }
+  .day-pill.active { color: var(--bg); background: var(--text-primary); border-color: var(--text-primary); }
   .run-btn { font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: 0.05em; padding: 0.35rem 0.8rem; border: 1px solid var(--accent-ink); border-radius: 0; color: var(--accent-ink); background: var(--bg); cursor: pointer; }
   .run-btn:disabled { opacity: 0.6; cursor: progress; }
 
@@ -273,7 +272,7 @@
   .sev.sev-critical { background: var(--error); border-color: var(--error); color: var(--bg); }
   .sev.sev-high { border-color: var(--error); color: var(--error); }
   .sev.sev-moderate { border-color: var(--warn); color: var(--warn); }
-  .new-tag { font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; color: var(--accent); margin-left: 0.3rem; }
+  .new-tag { font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; color: var(--accent-text); margin-left: 0.3rem; }
 
   .ok { color: var(--text-secondary); }
   .bad { color: var(--error); }

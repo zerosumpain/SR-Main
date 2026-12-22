@@ -651,7 +651,7 @@ async function probeOpenRouter(): Promise<ConnectorReport> {
 // WhatsApp — the delivery channel for the briefing and every alert, including
 // the alert that would tell you this is down.
 // ---------------------------------------------------------------------------
-const WHATSAPP_FIX_PAGE = '/admin/connections/whatsapp';
+const WHATSAPP_FIX_PAGE = '/whatsapp/connection';
 /** `Reconnect` only when there is something to reconnect — a primary button on
  *  a healthy row trains you to ignore the primary button. */
 function whatsappActions(broken: boolean): ConnectorReport['actions'] {
@@ -676,7 +676,7 @@ async function probeWhatsApp(): Promise<ConnectorReport> {
         // Pairing lives here: the page polls the worker's /qr. Before the
         // session moved onto the worker there was nowhere on the site to scan
         // a QR, which is fine until the day you need to.
-        fixUrl: '/admin/connections/whatsapp',
+        fixUrl: '/whatsapp/connection',
       };
     }
     const base = bridge.replace(/\/+$/, '').replace(/\/send$/, '');
@@ -774,9 +774,87 @@ async function probeBrave(): Promise<ConnectorReport> {
 }
 
 /** Probe everything, concurrently. Never throws. */
+async function probeElevenLabs(): Promise<ConnectorReport> {
+  return guard('elevenlabs', 'ElevenLabs (spoken audio)', 'AI', 'service', async () => {
+    const { getElevenLabsKey } = await import('$lib/jkai/media/elevenlabs-key');
+    const key = await getElevenLabsKey();
+    const impact = 'jkai cannot make spoken audio';
+    const fix = { fixUrl: '/admin/ai/keys', fixHint: 'Save an ElevenLabs key at /admin/ai/keys' };
+    if (!key) return { status: 'unconfigured' as ConnectorStatus, detail: 'no key, so no spoken audio', live: false, impact, ...fix };
+    const res = await fetch('https://api.elevenlabs.io/v1/user/subscription', {
+      headers: { 'xi-api-key': key },
+      signal: AbortSignal.timeout(8000),
+    });
+    const text = await res.text();
+    if (res.ok) {
+      const s = JSON.parse(text) as { character_count?: number; character_limit?: number };
+      const left = s.character_limit != null && s.character_count != null ? s.character_limit - s.character_count : null;
+      return {
+        status: (left != null && left <= 0 ? 'degraded' : 'ok') as ConnectorStatus,
+        detail: left == null ? 'key accepted' : `key accepted, ${Math.max(0, left).toLocaleString('en-GB')} characters left this month`,
+        live: true,
+        impact,
+      };
+    }
+    // A key limited to speech may not read the account. It is still a good key.
+    if (/missing_permissions/.test(text)) {
+      return { status: 'ok' as ConnectorStatus, detail: 'key accepted (limited to certain features, so the allowance cannot be read)', live: true, impact };
+    }
+    return { status: 'broken' as ConnectorStatus, detail: `ElevenLabs answered ${res.status}`, live: true, impact, ...fix };
+  });
+}
+
+/**
+ * Google Calendar and Google Drive ride on the Gmail account's sign-in, but
+ * each API has its own switch in the Google Cloud project. Off, every call is a
+ * 403 whatever the sign-in allows, and nothing here said so.
+ */
+async function probeGoogleApis(): Promise<ConnectorReport[]> {
+  const { db } = await import('$lib/db');
+  const { gmailAccounts } = await import('$lib/db/schema');
+  const [acc] = await db.select().from(gmailAccounts).where(ownerGmailWhere()).limit(1);
+  if (!acc) return [];
+  const apis = [
+    { key: 'google-calendar', label: 'Google Calendar', url: 'https://www.googleapis.com/calendar/v3/users/me/calendarList?maxResults=1' },
+    { key: 'google-drive', label: 'Google Drive', url: 'https://www.googleapis.com/drive/v3/about?fields=kind' },
+  ];
+  return Promise.all(
+    apis.map((api) =>
+      guard(api.key, api.label, 'Calendar & files', 'service', async () => {
+        const { gmailService } = await import('$lib/integrations/gmail/service');
+        const client = await gmailService.getAuthenticatedClient(acc);
+        const { token } = await client.getAccessToken();
+        const res = await fetch(api.url, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(8000) });
+        const impact = `Workflow steps that use ${api.label} fail`;
+        if (res.ok) return { status: 'ok' as ConnectorStatus, detail: 'answering', live: true, impact };
+        const text = await res.text();
+        if (/accessNotConfigured|SERVICE_DISABLED/.test(text)) {
+          return {
+            status: 'unconfigured' as ConnectorStatus,
+            detail: 'switched off in the Google Cloud project',
+            live: true,
+            impact,
+            fixUrl: 'https://console.cloud.google.com/apis/library',
+            fixHint: `Enable the ${api.label} API in the project the site signs in with`,
+          };
+        }
+        return {
+          status: 'broken' as ConnectorStatus,
+          detail: `Google answered ${res.status}`,
+          live: true,
+          impact,
+          fixUrl: '/api/gmail/connect',
+          fixHint: 'Reconnect the Google account and allow this permission',
+        };
+      }),
+    ),
+  );
+}
+
 export async function probeAll(): Promise<ConnectorReport[]> {
-  const [gmail, integrations, oauthSecrets, ...rest] = await Promise.all([
+  const [gmail, googleApis, integrations, oauthSecrets, ...rest] = await Promise.all([
     probeGmail(),
+    probeGoogleApis(),
     probeIntegrationCredentials(),
     probeOAuthSecrets(),
     probeHomeAssistant(),
@@ -787,6 +865,7 @@ export async function probeAll(): Promise<ConnectorReport[]> {
     probeWhatsApp(),
     probeTavily(),
     probeBrave(),
+    probeElevenLabs(),
   ]);
-  return [...gmail, ...integrations, ...oauthSecrets, ...(rest as ConnectorReport[])];
+  return [...gmail, ...googleApis, ...integrations, ...oauthSecrets, ...(rest as ConnectorReport[])];
 }

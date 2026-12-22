@@ -14,7 +14,7 @@
   // snippet, so the controls cannot drift apart between views.
   //
   // Two sections in every view, the split the page's standfirst makes: what
-  // was built by hand (`$lib/projects/cards.ts`) and what an agent built from a prompt.
+  // I built with agents (`$lib/projects/cards.ts`) and what an agent built alone from one prompt.
   import type { PageData } from './$types';
   import PageFrame from '$lib/components/sr/PageFrame.svelte';
   import ShareModal from './ShareModal.svelte';
@@ -24,6 +24,7 @@
   import type { SharePack } from '$lib/projects/share-pack';
   import { resolveProjectCard } from '$lib/jkai/project-card';
   import ViewSwitch from '$lib/components/projects/ViewSwitch.svelte';
+  import MostOpened from '$lib/components/projects/MostOpened.svelte';
   import ProjectsFoot from '$lib/components/projects/ProjectsFoot.svelte';
   import { ProjectsView } from '$lib/components/projects/projects-view.svelte';
   import { countEntries, toEntries, type ProjectEntry } from '$lib/projects/views';
@@ -121,7 +122,7 @@
       tag: meta.tag || formatDate(project.createdAt),
       title: meta.heading,
       blurb: meta.blurb,
-      chips: `${project.iterationsCompleted} iterations`,
+      chips: `${project.iterationsCompleted} iteration${project.iterationsCompleted === 1 ? '' : 's'}`,
       ...('locked' in project && project.locked ? { locked: true as const } : {}),
     };
   }
@@ -157,9 +158,9 @@
 
 <svelte:head>
   <title>Projects — Strange Ramblings</title>
-  <meta name="description" content="Things I've built — interactive field studies, games, and data tools. Some by hand, some developed autonomously by AI." />
+  <meta name="description" content="Things I've built — interactive field studies, games, and data tools. Made by one data person and a lot of agents." />
   <meta property="og:title" content="Projects — Strange Ramblings" />
-  <meta property="og:description" content="Things I've built — interactive field studies, games, and data tools. Some by hand, some developed autonomously by AI." />
+  <meta property="og:description" content="Things I've built — interactive field studies, games, and data tools. Made by one data person and a lot of agents." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://strangeramblings.com/projects" />
 </svelte:head>
@@ -215,6 +216,7 @@
      footer, in the view on screen (ProjectsFoot). No `head`: each view draws
      its own opener, with the "read it as" switch in it. -->
 <PageFrame type="report" path="/projects">
+  <MostOpened items={data.most} owner={data.authenticated} />
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions
        (the click is the link's own; Enter on a link fires it too) -->
   <div class="pv" onclickcapture={stopLocked}>

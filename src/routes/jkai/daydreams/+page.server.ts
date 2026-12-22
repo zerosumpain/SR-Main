@@ -2,14 +2,16 @@ import { redirect } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
 import { isLegacyLink, legacyTabTarget } from '$lib/daydream/hub';
 import { errMsg } from '$lib/daydream/types';
+import { latestOutcomes } from '$lib/daydream/outcomes.server';
+import { plainError } from '$lib/daydream/plain-error';
 import { DAILY_RAISE_CAP, type FeedNote } from '$lib/daydream/think/notes';
 import { loadEngineStrip, loadFeedNote, loadFeedNotes, type EngineStrip } from '$lib/daydream/think/notes.server';
 import { commissioningEnabled } from '$lib/daydream/commission-service.server';
 import { listCommissions, loadCommission } from '$lib/daydream/commission-store.server';
 
-// The Inbox (spec 2026-09-28, daydream UX): the think loop's notes as
-// decisions, each carrying the double-check it started, with a one-line engine
-// strip and the four-stage guide above them.
+// The Inbox: the think loop's notes as decisions, each carrying the
+// double-check it started, then what the answers led to, with the engine's
+// state and the guide at the foot.
 //
 // The bare path used to redirect to the feed ROOM, and every old `?tab=` link
 // and notification `?rate=` / `?open=` deep link still does — those name rows
@@ -35,11 +37,13 @@ export const load: PageServerLoad = async ({ url }) => {
   }
   // Each read degrades on its own: a strip that cannot be read costs the
   // strip, never the notes.
-  const [notesResult, stripResult] = await Promise.allSettled([loadFeedNotes({ days: 30 }), loadEngineStrip()]);
+  const [notesResult, stripResult, outcomesResult] = await Promise.allSettled([loadFeedNotes({ days: 30 }), loadEngineStrip(), latestOutcomes(3)]);
   let notes: FeedNote[] = notesResult.status === 'fulfilled' ? notesResult.value : [];
   const strip: EngineStrip | null = stripResult.status === 'fulfilled' ? stripResult.value : null;
   if (notesResult.status === 'rejected') console.error('[daydream] feed notes failed:', errMsg(notesResult.reason));
   if (stripResult.status === 'rejected') console.error('[daydream] engine strip failed:', errMsg(stripResult.reason));
+
+  if (outcomesResult.status === 'rejected') console.error('[daydream] outcomes failed:', errMsg(outcomesResult.reason));
 
   // A linked note older than the window — from a month-old WhatsApp, or the
   // idea behind a double-check — is fetched on its own and shown in its day,
@@ -62,8 +66,9 @@ export const load: PageServerLoad = async ({ url }) => {
     commissionError,
     notes,
     strip,
+    outcomes: outcomesResult.status === 'fulfilled' ? outcomesResult.value : [],
     cap: DAILY_RAISE_CAP,
     focus,
-    loadError: notesResult.status === 'rejected' ? errMsg(notesResult.reason) : null,
+    loadError: notesResult.status === 'rejected' ? plainError(notesResult.reason) : null,
   };
 };

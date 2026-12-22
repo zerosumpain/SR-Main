@@ -67,7 +67,7 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  li.active { color: var(--accent); }
+  li.active { color: var(--accent-text); }
   li.complete { color: var(--success); }
   @media (max-width: 760px) {
     .onboarding-steps { grid-template-columns: repeat(8, 1fr); gap: 4px; }

@@ -120,7 +120,7 @@
     font: var(--fs-label) var(--font-mono);
   }
   .st-row.lit .st-name {
-    color: var(--accent);
+    color: var(--accent-text);
     font-weight: 700;
   }
   .st-track {

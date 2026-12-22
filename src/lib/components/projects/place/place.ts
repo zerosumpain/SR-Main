@@ -30,7 +30,7 @@ export interface Quarter {
   /** The sentence under its name. */
   strap: string;
   /** Built by hand or by an agent: the original page's two sections. */
-  built: 'by hand' | 'by an agent';
+  built: 'with agents' | 'by an agent alone';
 }
 
 export const QUARTERS: Record<ProjectFamily, Quarter> = {
@@ -40,7 +40,7 @@ export const QUARTERS: Record<ProjectFamily, Quarter> = {
     name: 'The Field Studies quarter',
     building: 'Civic',
     strap: 'Long-form arguments you can operate rather than read.',
-    built: 'by hand',
+    built: 'with agents',
   },
   game: {
     id: 'game',
@@ -48,7 +48,7 @@ export const QUARTERS: Record<ProjectFamily, Quarter> = {
     name: 'The Arcade',
     building: 'Funfair',
     strap: 'Games and simulations, made to be played rather than read.',
-    built: 'by hand',
+    built: 'with agents',
   },
   tool: {
     id: 'tool',
@@ -56,7 +56,7 @@ export const QUARTERS: Record<ProjectFamily, Quarter> = {
     name: 'The Works',
     building: 'Works',
     strap: 'A few tools that had a job to do.',
-    built: 'by hand',
+    built: 'with agents',
   },
   agent: {
     id: 'agent',
@@ -64,7 +64,7 @@ export const QUARTERS: Record<ProjectFamily, Quarter> = {
     name: 'The New Town',
     building: 'Glass tower',
     strap: 'One prompt in, a working page out. The iteration count is how many passes it took.',
-    built: 'by an agent',
+    built: 'by an agent alone',
   },
 };
 
@@ -260,8 +260,8 @@ function callouts(lots: Lot[], vacant: Street['vacant'], showAgent: boolean, cou
       ...pinAt(bench),
     });
   if (showAgent) {
-    if (agentLot) out.push({ id: 'agent', kicker: 'Agent built', value: String(counts.agent), unit: 'from a prompt', sub: 'in the New Town', ...pinAt(agentLot) });
-    else if (vacant) out.push({ id: 'agent', kicker: 'Agent built', value: 'None', unit: 'yet', sub: 'the plot is empty', x: (vacant.x + vacant.w / 2) / g.W, y: 0.12 });
+    if (agentLot) out.push({ id: 'agent', kicker: 'Agent, alone', value: String(counts.agent), unit: 'from one prompt', sub: 'in the New Town', ...pinAt(agentLot) });
+    else if (vacant) out.push({ id: 'agent', kicker: 'Agent, alone', value: 'None', unit: 'yet', sub: 'the plot is empty', x: (vacant.x + vacant.w / 2) / g.W, y: 0.12 });
   }
   // Left to right; each takes the lower step unless it would cover the one before it.
   out.sort((a, b) => a.x - b.x);

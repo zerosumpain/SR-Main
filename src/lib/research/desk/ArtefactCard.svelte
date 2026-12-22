@@ -289,7 +289,7 @@
     font-family: var(--font-display);
     font-size: var(--fs-body);
     line-height: 1.1;
-    text-transform: uppercase;
+    text-transform: var(--case-title);
   }
   .ac-entity-desc {
     font-size: var(--fs-label);
@@ -309,9 +309,9 @@
     font-family: var(--font-mono);
     font-size: var(--fs-label-xs);
     letter-spacing: 0.12em;
-    color: var(--accent);
+    color: var(--accent-text);
   }
-  .ac[data-variant='entity'] .ac-unfiled-tag { color: var(--accent); }
+  .ac[data-variant='entity'] .ac-unfiled-tag { color: var(--accent-text); }
 
   /* ---------------------------------------------------------------------------
    * Active-source "analysing…" (Feature 2)
@@ -339,7 +339,7 @@
     font-size: var(--fs-label-xs);
     letter-spacing: 0.14em;
     text-transform: uppercase;
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .ac-analysing-dot {
     width: 5px;

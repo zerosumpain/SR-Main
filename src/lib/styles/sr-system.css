@@ -14,7 +14,9 @@
    and /jkai/develop wore), which was already the /health register drawn as
    classes. What changed on the way in, each one a decision in the log:
 
-   - D3  radius is 0 everywhere; pills (read-only tags) are the one 100px.
+   - D3  corners are square and cards flat unless the design studio says
+         otherwise (--radius-card / -control / -field, --card-shadow); pills
+         (read-only tags) are the one fixed 100px.
    - D4  a SELECTED control fills with ink. Accent means now / live / primary
          signal and is never a selected state.
    - D5  one filled INK button per view (`.cta`) for the committing action;
@@ -27,18 +29,34 @@
    the theme is the tokens and nothing else.
    ═══════════════════════════════════════════════════════════════════════════ */
 
-/* ——— night values the shared tokens do not carry yet ———————————————————
-   sr-tokens.css is GENERATED (SR-Infra design/tokens.json) and its dark block
-   lacks these, which /health's own night sheet supplies: on the night ground
-   the paper olive (#55663a) and the burnt-brown down-trend (#8a3a08) sink
-   into the background. Same specificity as `.sr-dark`, loaded after it.
-   FOLLOW-UP: move these into tokens.json's dark values and delete this. */
-:is(.sr-dark, [data-sr-theme='dark']) {
-  --good: var(--good-on-dark);
-  --good-line: rgba(138, 154, 91, 0.7);
-  /* Lifted, not replaced: the same warm brown at the lightness the night
-     ground needs (7.0:1 on #14100c; the olive is 6.2:1). */
-  --trend-down: #d98b5f;
+/* ——— the studio's knobs, at their stock values ————————————————————————————
+   Shape, lines, density, case and openers, as the design studio may move them
+   ($lib/design/knobs.ts, whose stock values the tests compare with these). A
+   part reads the token; only the studio changes it. The ones that name a
+   COLOUR (--card-fill, --cta-bg, --btn-line and so on) are not declared here:
+   a token resolves where it is declared, so on :root they would carry the
+   paper's colour into a dark band. The part gives its own stock as the
+   fallback instead. FOLLOW-UP: move into SR-Infra design/tokens.json. */
+:root {
+  --radius-card: 0px; /* cards, panels, tiles, pictures */
+  --radius-control: 0px; /* buttons */
+  --radius-field: 0px; /* anything typed in */
+  --card-edge: 3px; /* a card's tone stripe */
+  --border-w: 1px;
+  --control-w: 1px; /* a button's or field's line, which never goes away */
+  --density: 1; /* times the room inside cards, tiles and rows */
+  --density-control: 1; /* the same for buttons and fields */
+  --opener: 1; /* times the height of a page's opening band */
+  --opener-title: 1; /* times the size of the title in it */
+  --case-title: uppercase;
+  --case-label: uppercase;
+  --case-control: uppercase;
+  --label-track: 1; /* times a label spacing that has no token of its own */
+  --focus-w: 2px;
+  --link-line: none;
+  /* A page opener's title follows the sitewide section size, not the smaller
+     one a dashboard gives its panels. */
+  --fs-title-band: var(--fs-title-section);
 }
 
 :is(.sr-page, .sr-portal) {
@@ -52,8 +70,9 @@
    Ink is for CHROME and thin bands — a tall slab of ink reads as intensity. */
 
 :is(.sr-page, .sr-portal) .band {
-  padding: var(--band-y-section) var(--gutter);
-  border-top: 1px solid var(--line-hair);
+  /* --band-k: a page's opening band scales its own room (CoverBand, TitleBand). */
+  padding: calc(var(--band-y-section) * var(--band-k, 1)) var(--gutter);
+  border-top: var(--border-w) solid var(--line-hair);
   scroll-margin-top: calc(var(--site-nav-height, 48px) + 12px);
 }
 :is(.sr-page, .sr-portal) .band.tight {
@@ -88,7 +107,7 @@
   font-size: var(--fs-label-xs);
   font-weight: 500;
   letter-spacing: var(--tracking-kicker);
-  text-transform: uppercase;
+  text-transform: var(--case-label);
   color: var(--text-secondary);
   margin: 0 0 14px;
 }
@@ -97,17 +116,17 @@
 }
 :is(.sr-page, .sr-portal) .lede {
   font-size: var(--fs-body-sm);
-  line-height: 1.6;
+  line-height: var(--lh-strap);
   color: var(--text-secondary);
 
   text-wrap: pretty;
   margin: 0 0 20px;
 }
 :is(.sr-page, .sr-portal) .note {
-  font-family: var(--font-mono);
-  font-size: var(--fs-label-xs);
+  /* A note is a sentence, so it is set to be read: mono is for labels. */
+  font-family: var(--font-body);
+  font-size: var(--fs-label);
   line-height: var(--lh-note);
-  letter-spacing: 0.05em;
   color: var(--text-muted);
 
   margin: 12px 0 0;
@@ -119,10 +138,9 @@
   color: var(--good);
 }
 :is(.sr-page, .sr-portal) .err {
-  font-family: var(--font-mono);
-  font-size: var(--fs-label-xs);
-  line-height: 1.6;
-  letter-spacing: 0.05em;
+  font-family: var(--font-body);
+  font-size: var(--fs-label);
+  line-height: var(--lh-note);
   color: var(--error);
   margin: 12px 0 0;
 }
@@ -132,7 +150,7 @@
   font-size: var(--fs-label-xs);
   font-weight: 500;
   letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
+  text-transform: var(--case-label);
   color: var(--text-muted);
   margin: 0 0 10px;
 }
@@ -140,8 +158,9 @@
   color: var(--text-ghost);
 }
 :is(.sr-page, .sr-portal) .link {
-  color: var(--accent);
-  text-decoration: none;
+  color: var(--accent-text);
+  text-decoration: var(--link-line);
+  text-underline-offset: 0.18em;
 }
 :is(.sr-page, .sr-portal) .link:hover {
   text-decoration: underline;
@@ -152,7 +171,7 @@
   font-size: var(--fs-label-xs);
   font-weight: 500;
   letter-spacing: var(--tracking-label-wide);
-  text-transform: uppercase;
+  text-transform: var(--case-label);
   color: var(--tone, var(--accent-ink));
   white-space: nowrap;
 }
@@ -164,8 +183,8 @@
   flex-direction: column;
   gap: 10px;
   padding: 16px 0 20px;
-  border-top: 1px solid var(--line-hair);
-  border-bottom: 1px solid var(--line-hair);
+  border-top: var(--border-w) solid var(--line-hair);
+  border-bottom: var(--border-w) solid var(--line-hair);
   margin-bottom: 22px;
 }
 :is(.sr-page, .sr-portal) :is(.cta, .btn, .chip) {
@@ -173,9 +192,9 @@
   font-size: var(--fs-label-xs);
   font-weight: 500;
   letter-spacing: var(--tracking-control);
-  text-transform: uppercase;
-  padding: 8px 16px;
-  border-radius: 0;
+  text-transform: var(--case-control);
+  padding: calc(8px * var(--density-control)) calc(16px * var(--density-control));
+  border-radius: var(--radius-control);
   cursor: pointer;
   white-space: nowrap;
   text-decoration: none;
@@ -187,29 +206,32 @@
     border-color var(--t-border) var(--ease-out),
     color var(--t-colour) var(--ease-out);
 }
-/* D5 — the one committing action in a view: filled INK. */
+/* D5 — the one committing action in a view: filled INK, unless the studio
+   gives the main button another look (--cta-*; -dark on an ink band). */
 :is(.sr-page, .sr-portal) .cta {
-  color: var(--bg);
-  background: var(--text-primary);
-  border: 1px solid var(--text-primary);
+  color: var(--cta-ink, var(--bg));
+  background: var(--cta-bg, var(--text-primary));
+  border: var(--control-w) solid var(--cta-line, var(--text-primary));
 }
 :is(.sr-page, .sr-portal) .cta:hover:not(:disabled) {
-  background: var(--text-secondary);
-  border-color: var(--text-secondary);
+  background: var(--cta-bg-hover, var(--text-secondary));
+  border-color: var(--cta-line-hover, var(--text-secondary));
 }
 /* Everything else: a ghost. Hover turns it accent. */
 :is(.sr-page, .sr-portal) :is(.btn, .chip) {
   color: var(--text-primary);
-  background: transparent;
-  border: 1px solid var(--line-strong);
+  background: var(--btn-bg, transparent);
+  border: var(--control-w) solid var(--btn-line, var(--line-strong));
+  text-decoration-line: var(--btn-deco, none);
+  text-underline-offset: 0.3em;
 }
 :is(.sr-page, .sr-portal) .chip {
-  padding: 6px 12px;
+  padding: calc(6px * var(--density-control)) calc(12px * var(--density-control));
   letter-spacing: var(--tracking-chip);
 }
 :is(.sr-page, .sr-portal) :is(.btn, .chip):hover:not(:disabled) {
-  border-color: var(--accent);
-  color: var(--accent);
+  border-color: var(--btn-line-hover, var(--accent));
+  color: var(--accent-text);
 }
 :is(.sr-page, .sr-portal) .btn.danger:hover:not(:disabled) {
   border-color: var(--error);
@@ -230,43 +252,45 @@
   color: var(--bg);
 }
 :is(.sr-page, .sr-portal) :is(.btn, .cta, .chip).sm {
-  padding: 5px 10px;
+  padding: calc(5px * var(--density-control)) calc(10px * var(--density-control));
 }
 :is(.sr-page, .sr-portal) :is(.cta, .btn, .chip):disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
 :is(.sr-page, .sr-portal) :is(.cta, .btn, .chip, .card-title, .seg button, .jump a):focus-visible {
-  outline: 2px solid var(--accent);
+  outline: var(--focus-w) solid var(--accent);
   outline-offset: 2px;
 }
 /* On an ink band the ghost relights to cream. */
 :is(.sr-page, .sr-portal) .ink :is(.btn, .chip) {
+  --btn-bg: var(--btn-bg-dark, transparent);
   color: var(--chrome-ink);
-  border-color: var(--on-ink-30);
+  border-color: var(--btn-line-dark, var(--on-ink-30));
 }
 :is(.sr-page, .sr-portal) .ink :is(.btn, .chip):hover:not(:disabled) {
   color: var(--accent-on-dark);
-  border-color: var(--accent-on-dark);
+  border-color: var(--btn-line-hover, var(--accent-on-dark));
 }
 :is(.sr-page, .sr-portal) .ink .cta {
-  color: var(--chrome-bg);
-  background: var(--chrome-ink);
-  border-color: var(--chrome-ink);
+  color: var(--cta-ink-dark, var(--chrome-bg));
+  background: var(--cta-bg-dark, var(--chrome-ink));
+  border-color: var(--cta-line-dark, var(--chrome-ink));
 }
 
 /* Segmented control: one border, joined cells, the picked one in ink. */
 :is(.sr-page, .sr-portal) .seg {
   display: inline-flex;
   flex-wrap: wrap;
-  border: 1px solid var(--line-strong);
+  border: var(--control-w) solid var(--line-strong);
+  border-radius: var(--radius-control);
 }
 :is(.sr-page, .sr-portal) .seg button {
   font-family: var(--font-mono);
   font-size: var(--fs-label-xs);
   letter-spacing: var(--tracking-chip);
-  text-transform: uppercase;
-  padding: 6px 12px;
+  text-transform: var(--case-control);
+  padding: calc(6px * var(--density-control)) calc(12px * var(--density-control));
   background: transparent;
   border: 0;
   border-radius: 0;
@@ -275,10 +299,19 @@
   transition: color var(--t-colour) var(--ease-out);
 }
 :is(.sr-page, .sr-portal) .seg button + button {
-  border-left: 1px solid var(--line-hair);
+  border-left: var(--control-w) solid var(--line-hair);
+}
+/* The end cells follow the control's corners from inside its line. */
+:is(.sr-page, .sr-portal) .seg button:first-child {
+  border-start-start-radius: max(0px, var(--radius-control) - var(--control-w));
+  border-end-start-radius: max(0px, var(--radius-control) - var(--control-w));
+}
+:is(.sr-page, .sr-portal) .seg button:last-child {
+  border-start-end-radius: max(0px, var(--radius-control) - var(--control-w));
+  border-end-end-radius: max(0px, var(--radius-control) - var(--control-w));
 }
 :is(.sr-page, .sr-portal) .seg button:hover {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 :is(.sr-page, .sr-portal) .seg button:is([aria-pressed='true'], [aria-selected='true'], [aria-current='page'], [aria-checked='true']) {
   background: var(--text-primary);
@@ -291,9 +324,9 @@
   font-size: var(--fs-body);
   color: var(--text-primary);
   background: var(--bg);
-  border: 1px solid var(--line-strong);
-  border-radius: 0;
-  padding: 9px 12px;
+  border: var(--control-w) solid var(--line-strong);
+  border-radius: var(--radius-field);
+  padding: calc(9px * var(--density-control)) calc(12px * var(--density-control));
   min-width: 0;
   flex: 1 1 220px;
 }
@@ -304,7 +337,7 @@
 :is(.sr-page, .sr-portal) .text-input.area {
   width: 100%;
   resize: vertical;
-  line-height: 1.5;
+  line-height: var(--lh-base);
 }
 :is(.sr-page, .sr-portal) .text-input.select {
   flex: 0 0 auto;
@@ -320,7 +353,7 @@
 
 /* Jump row: a workbench's in-page anchors, under its title band. */
 :is(.sr-page, .sr-portal) .jump {
-  border-bottom: 1px solid var(--line-hair);
+  border-bottom: var(--border-w) solid var(--line-hair);
   padding: 0 var(--gutter);
 }
 :is(.sr-page, .sr-portal) .jump .inner {
@@ -332,7 +365,7 @@
   font-family: var(--font-mono);
   font-size: var(--fs-label-xs);
   letter-spacing: var(--tracking-chip);
-  text-transform: uppercase;
+  text-transform: var(--case-control);
   color: var(--text-muted);
   text-decoration: none;
   background: none;
@@ -408,16 +441,17 @@
 :is(.sr-page, .sr-portal) .card {
   --tone: var(--accent-ink);
   position: relative;
-  background: var(--surface-card);
-  border: 1px solid var(--card-border);
-  border-left: 3px solid var(--tone);
-  border-radius: 0;
-  padding: 18px 20px;
+  background: var(--card-fill, var(--surface-card));
+  border: var(--border-w) solid var(--card-line, var(--card-border));
+  border-left: var(--card-edge) solid var(--tone);
+  border-radius: var(--radius-card);
+  box-shadow: var(--card-shadow, none);
+  padding: calc(18px * var(--density)) calc(20px * var(--density));
   min-width: 0;
 }
 :is(.sr-page, .sr-portal) .card.plain {
-  border-left-width: 1px;
-  border-left-color: var(--card-border);
+  border-left-width: var(--border-w);
+  border-left-color: var(--card-line, var(--card-border));
 }
 :is(.sr-page, .sr-portal) .card.t-urgent {
   --tone: var(--error);
@@ -465,8 +499,8 @@
   font-family: var(--font-mono);
   font-size: var(--fs-label-xs);
   font-weight: 500;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  letter-spacing: calc(0.14em * var(--label-track));
+  text-transform: var(--case-label);
   color: var(--tone, var(--text-muted));
   margin: 0 0 10px;
 }
@@ -475,7 +509,7 @@
   font-weight: var(--font-display-weight);
   font-size: var(--fs-body-lg);
   line-height: 1.15;
-  letter-spacing: -0.01em;
+  letter-spacing: var(--tracking-display);
   text-align: left;
   color: var(--text-primary);
   background: none;
@@ -488,7 +522,7 @@
   transition: color var(--t-colour) var(--ease-out);
 }
 :is(.sr-page, .sr-portal) .card-title:hover {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 :is(.sr-page, .sr-portal) .card-title.as-text {
   cursor: default;
@@ -511,7 +545,7 @@
 }
 :is(.sr-page, .sr-portal) .card-body {
   font-size: var(--fs-body-sm);
-  line-height: 1.55;
+  line-height: var(--lh-body);
   color: var(--text-secondary);
   text-wrap: pretty;
   margin: 0;
@@ -572,7 +606,7 @@
   font-family: var(--font-mono);
   font-size: var(--fs-label-xs);
   letter-spacing: var(--tracking-chip);
-  text-transform: uppercase;
+  text-transform: var(--case-label);
   white-space: nowrap;
   padding: 3px 10px;
   border: 1px solid currentcolor;
@@ -584,7 +618,7 @@
   color: var(--error);
 }
 :is(.sr-page, .sr-portal) .pill.t-action {
-  color: var(--accent);
+  color: var(--accent-text);
   background: var(--accent-tint-08);
 }
 :is(.sr-page, .sr-portal) .pill.t-watch {
@@ -603,17 +637,17 @@
   font-family: var(--font-mono);
   font-size: var(--fs-label-xs);
   letter-spacing: var(--tracking-sub);
-  text-transform: uppercase;
+  text-transform: var(--case-label);
   padding: 2px 8px;
   border: 1px solid var(--card-border);
-  border-radius: 0;
+  border-radius: min(var(--radius-control), 6px);
   color: var(--text-muted);
   white-space: nowrap;
   text-decoration: none;
 }
 :is(.sr-page, .sr-portal) .tag:is(.accent, .t-action) {
   border-color: var(--accent-tint-35);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 :is(.sr-page, .sr-portal) .tag.t-watch {
   border-color: var(--warn-border);
@@ -640,24 +674,28 @@
 :is(.sr-page, .sr-portal) .tbl {
   border-collapse: collapse;
   width: 100%;
-  font-family: var(--font-mono);
-  font-size: var(--fs-label-xs);
+  /* Mostly words, so the reading face; the heads are labels and the figures code. */
+  font-family: var(--font-body);
+  font-size: var(--fs-label);
+  font-variant-numeric: tabular-nums;
 }
 :is(.sr-page, .sr-portal) .tbl thead tr {
   background: var(--card-bg);
-  border-bottom: 2px solid var(--line-strong);
+  border-bottom: max(2px, var(--border-w)) solid var(--line-strong);
 }
 :is(.sr-page, .sr-portal) .tbl th {
-  padding: 11px 12px;
+  padding: calc(11px * var(--density)) 12px;
   text-align: left;
   white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: var(--fs-label-xs);
   font-weight: 500;
   letter-spacing: var(--tracking-control);
-  text-transform: uppercase;
+  text-transform: var(--case-label);
   color: var(--text-muted);
 }
 :is(.sr-page, .sr-portal) .tbl tbody tr {
-  border-bottom: 1px solid var(--line-hair);
+  border-bottom: var(--border-w) solid var(--line-hair);
   transition: background-color var(--t-fast) var(--ease-out);
 }
 :is(.sr-page, .sr-portal) .tbl tbody tr:last-child {
@@ -670,7 +708,7 @@
   color: var(--text-ghost);
 }
 :is(.sr-page, .sr-portal) .tbl td {
-  padding: 10px 12px;
+  padding: calc(10px * var(--density)) 12px;
   vertical-align: middle;
   color: var(--text-secondary);
 }
@@ -681,16 +719,20 @@
   padding-right: 16px;
 }
 :is(.sr-page, .sr-portal) .tbl.compact :is(th, td) {
-  padding: 7px 10px;
+  padding: calc(7px * var(--density)) 10px;
 }
 :is(.sr-page, .sr-portal) .tbl :is(th, td).right {
   text-align: right;
   width: 1%;
   white-space: nowrap;
 }
-:is(.sr-page, .sr-portal) .tbl td.num {
+:is(.sr-page, .sr-portal) .tbl td:is(.num, .code) {
   font-family: var(--font-code);
-  font-variant-numeric: tabular-nums;
+  font-size: var(--fs-label-xs);
+}
+/* The browser's own `small` is a share of the cell's size, and lands under 12px. */
+:is(.sr-page, .sr-portal) .tbl small {
+  font-size: var(--fs-label-xs);
 }
 :is(.sr-page, .sr-portal) .tbl td.nowrap {
   white-space: nowrap;
@@ -716,7 +758,7 @@
 /* ——— the detail, in a drill ————————————————————————————————————————————— */
 
 :is(.sr-page, .sr-portal) .detail {
-  border-top: 1px solid var(--line-hair);
+  border-top: var(--border-w) solid var(--line-hair);
   margin-top: 16px;
   padding-top: 16px;
   display: flex;
@@ -728,7 +770,7 @@
 }
 :is(.sr-page, .sr-portal) .detail-line {
   font-size: var(--fs-nav);
-  line-height: 1.6;
+  line-height: var(--lh-strap);
   color: var(--text-secondary);
 
   text-wrap: pretty;
@@ -755,7 +797,7 @@
 }
 :is(.sr-page, .sr-portal) .empty p {
   font-size: var(--fs-body-sm);
-  line-height: 1.55;
+  line-height: var(--lh-body);
   color: var(--text-secondary);
   margin: 0;
 
@@ -767,6 +809,10 @@
   color: var(--on-ink-70);
   border-color: var(--on-ink-30);
   background: transparent;
+}
+:is(.sr-page, .sr-portal) .ink .link,
+:is(.sr-page, .sr-portal) .ink .seg button:hover {
+  color: var(--accent-on-dark);
 }
 
 /* A text input stacked under its label (a column-flex label) must not take the

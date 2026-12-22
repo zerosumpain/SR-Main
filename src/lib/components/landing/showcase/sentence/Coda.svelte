@@ -1,26 +1,24 @@
 <svelte:options css="injected" />
 
 <script lang="ts">
-  // The essay's last word: the rest of what the site does, in a couple of
-  // sentences whose value words are links rather than footnotes, as an index
-  // at the back of a feature would be. Set as a last chapter (rule, numeral,
-  // headline at chapter scale), with the same rope lane at the right.
+  // What else runs by itself, straight after Daydream: a couple of sentences
+  // whose value words are links rather than footnotes. Set as a short chapter
+  // (rule, numeral, headline at chapter scale), with the same rope lane at
+  // the right.
   import { scenery } from '$lib/landing/ramblers/scenery';
   import { countWord } from '$lib/landing/sentence';
-  import type { Seg } from '$lib/landing/showcase-sentence';
+  import { CODA_NTH, type Seg } from '$lib/landing/showcase-sentence';
   import Prose from './Prose.svelte';
 
-  /** Its place in the essay: after however many chapters ran (five, or six with Wildmind). */
-  let { segs, nth = 5 }: { segs: Seg[]; nth?: number } = $props();
-  const NUMERALS = ['i.', 'ii.', 'iii.', 'iv.', 'v.', 'vi.', 'vii.', 'viii.'];
+  let { segs }: { segs: Seg[] } = $props();
 </script>
 
 <section class="ss-coda" aria-labelledby="ss-rest-h">
   <div class="ss-rule" use:scenery></div>
   <p class="ss-kick">
-    <span class="ss-num" aria-hidden="true">{NUMERALS[nth - 1] ?? ''}</span><span class="ss-vh">Chapter {countWord(nth)}, </span><span class="ss-label">Everything else</span>
+    <span class="ss-num" aria-hidden="true">ii.</span><span class="ss-vh">Chapter {countWord(CODA_NTH)}, </span><span class="ss-label">On its own</span>
   </p>
-  <h2 id="ss-rest-h" class="ss-head">And the rest</h2>
+  <h2 id="ss-rest-h" class="ss-head">What runs while I’m not looking</h2>
   <p class="ss-prose"><Prose {segs} open={null} ontoggle={() => {}} /></p>
 </section>
 
@@ -31,7 +29,7 @@
     --t-ink: var(--accent-ink);
     --fg: var(--text-primary);
     --fg3: var(--text-muted);
-    --prose: clamp(21px, 2.05vw, 30px);
+    --prose: clamp(20px, 1.7vw, 25px);
     --prose-lh: 1.36;
     max-width: 1312px;
     margin: 0 auto;
@@ -83,7 +81,7 @@
     margin: 14px var(--lane) 0 0;
     font-family: var(--font-display);
     font-weight: 800;
-    font-size: clamp(30px, 3.7vw, 56px);
+    font-size: clamp(30px, 3.3vw, 48px);
     line-height: 0.96;
     letter-spacing: -0.035em;
     text-transform: uppercase;
@@ -92,8 +90,7 @@
   }
   .ss-prose {
     grid-area: prose;
-    max-width: min(30em, 100% - var(--lane));
-    margin: clamp(18px, 2.2vw, 30px) 0 0;
+    margin: 18px var(--lane) 0 0;
     font-family: var(--fs-serif);
     font-optical-sizing: auto;
     font-size: var(--prose);

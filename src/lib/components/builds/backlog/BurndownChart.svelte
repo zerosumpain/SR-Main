@@ -327,9 +327,11 @@
 
 <style>
   .bd {
-    border: 1px solid var(--card-border);
-    background: var(--surface-card);
+    border: var(--border-w) solid var(--card-line, var(--card-border));
+    background: var(--card-fill, var(--surface-card));
     padding: 18px 20px 16px;
+    border-radius: var(--radius-card);
+    box-shadow: var(--card-shadow, none);
   }
   .bd-head {
     display: flex;
@@ -360,7 +362,7 @@
     font-family: var(--font-display);
     font-size: 40px;
     line-height: 0.9;
-    letter-spacing: -0.02em;
+    letter-spacing: var(--tracking-display);
     color: var(--tone);
   }
   .fig-lab {
@@ -441,7 +443,7 @@
   }
   .chip:hover {
     border-color: var(--accent);
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .chip.on {
     background: var(--text-primary);

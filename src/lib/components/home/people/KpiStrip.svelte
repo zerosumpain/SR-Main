@@ -50,6 +50,6 @@
     color: var(--accent-ink);
   }
   .ks-note[data-tone='watch'] {
-    color: var(--accent);
+    color: var(--accent-text);
   }
 </style>

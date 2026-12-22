@@ -274,13 +274,13 @@
 <style>
   /* .nm-sec, .nm-sec-hd, .sr-label-tight, .nm-sec-meta: $lib/styles/nm-tokens.css */
   .clear { font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: 0.1em; background: none; border: 1px solid var(--line-strong); color: var(--text-muted); cursor: pointer; padding: 3px 8px; }
-  .clear:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  .clear:hover:not(:disabled) { border-color: var(--accent); color: var(--accent-text); }
   .clear:disabled { opacity: 0.5; cursor: default; }
-  .clear.keep { border-color: var(--accent); color: var(--accent); margin-left: auto; }
+  .clear.keep { border-color: var(--accent); color: var(--accent-text); margin-left: auto; }
 
   .drive-line { margin: 0 0 0.6rem; font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--text-muted); line-height: 1.5; }
   .drive-line.is-err { color: var(--error); }
-  .drive-line a { color: var(--accent); }
+  .drive-line a { color: var(--accent-text); }
   .drive-line code { font-family: var(--font-code); color: var(--text-secondary); }
 
   /* Row action. Sits in the meta line rather than taking a fourth column: the
@@ -289,7 +289,7 @@
   .keep-link {
     font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: 0.06em;
     background: none; border: none; padding: 0; cursor: pointer;
-    color: var(--accent); text-decoration: none;
+    color: var(--accent-text); text-decoration: none;
   }
   .keep-link:hover:not(:disabled) { text-decoration: underline; }
   .keep-link:disabled { opacity: 0.55; cursor: default; }
@@ -313,16 +313,16 @@
   .flags { display: grid; gap: 2px; justify-items: start; }
   .media {
     font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: 0.08em;
-    border: 1px solid var(--accent); color: var(--accent); padding: 1px 5px; white-space: nowrap;
+    border: 1px solid var(--accent); color: var(--accent-text); padding: 1px 5px; white-space: nowrap;
   }
   /* The second band is context, not evidence — its flag recedes. */
   .media.quiet { border-color: var(--line-strong); color: var(--text-ghost); }
   .cred { font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: 0.08em; }
 
   .body a { color: var(--text-primary); font-size: 0.92rem; line-height: 1.35; }
-  .body a:hover { color: var(--accent); }
+  .body a:hover { color: var(--accent-text); }
   .meta { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.15rem; font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--text-ghost); }
-  .why { color: var(--accent); }
+  .why { color: var(--accent-text); }
   .snip { margin: 0.3rem 0 0; font-size: 0.82rem; line-height: 1.45; color: var(--text-muted); display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 
   /* Magnitude column: one hue, and the number is always present so the bar is
@@ -332,7 +332,7 @@
   .n { font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--text-secondary); position: relative; }
   .n.none { color: var(--text-ghost); }
 
-  .more { margin-top: 0.6rem; font-family: var(--font-mono); font-size: var(--fs-label); background: none; border: none; color: var(--accent); cursor: pointer; padding: 0; }
+  .more { margin-top: 0.6rem; font-family: var(--font-mono); font-size: var(--fs-label); background: none; border: none; color: var(--accent-text); cursor: pointer; padding: 0; }
   .more:hover { text-decoration: underline; }
   .src-note { margin: 0; font-family: var(--font-mono); font-size: var(--fs-label); color: var(--text-ghost); font-style: italic; }
 

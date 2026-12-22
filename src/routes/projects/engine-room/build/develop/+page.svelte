@@ -138,7 +138,7 @@
 </Layout>
 
 <style>
-  .hint { margin: 0 0 18px; font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: 0.06em; color: var(--fg-3); }
+  .hint { margin: 0 0 18px; font-size: var(--fs-body-sm); color: var(--fg-2); }
   .sorter { position: relative; }
   .fork { display: block; width: 100%; height: 110px; margin-top: 36px; }
   .fork path { fill: none; stroke: var(--tone); stroke-width: 3; vector-effect: non-scaling-stroke; }

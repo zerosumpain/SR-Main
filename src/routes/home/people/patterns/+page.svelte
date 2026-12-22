@@ -359,7 +359,7 @@
     font: 600 var(--fs-label-xs) var(--font-mono);
     letter-spacing: 0.1em;
     text-transform: uppercase;
-    color: var(--accent);
+    color: var(--accent-text);
   }
   h2 {
     margin: 0 0 6px;
@@ -403,7 +403,7 @@
   }
   .finds li::marker {
     font: 600 var(--fs-label) var(--font-mono);
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .finds li.lead {
     column-span: all;
@@ -503,7 +503,7 @@
     min-width: 900px;
   }
   .rh tr.lit th a {
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .rh th a {
     color: inherit;

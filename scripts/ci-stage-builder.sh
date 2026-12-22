@@ -23,7 +23,7 @@ SHA="$(git rev-parse HEAD)"
 STAGE_ROOT="$VPS_DIR/builder-releases"
 STAGE_DIR="$STAGE_ROOT/$SHA"
 
-# The bundle is built by the prebuild job on porkserv and arrives here inside
+# The bundle is built by the prebuild job and arrives here inside
 # the release artifact. This script deliberately builds nothing: the release job
 # has no node_modules, because it no longer shares a workspace with the build.
 BUNDLE="packages/jkai-builder/dist/start.js"

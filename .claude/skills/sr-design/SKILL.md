@@ -5,37 +5,37 @@ description: Use when building or restyling ANY page/component in strange_rambli
 
 # SR design system — apply, don't invent
 
-Warm-brutalist system. Source of truth: tokens in `src/app.css` (`:root`) + `src/lib/styles/nm-tokens.css`; canonical brand repo `~/strange-ramblings-design/` (README = brand guidelines, `colors_and_type.css`, `ui_kits/{site,jkai}`). Read the tokens and a reference page BEFORE proposing any visual choice.
+Warm-brutalist system. Source of truth: `docs/design/design-system.md` (the rules, D1 on), the tokens in `src/lib/styles/sr-tokens.css` (GENERATED: change SR-Infra's `design/tokens.json` and rebuild, every app carries a copy) and the parts at `/design`. John restyles the site himself in the design studio (`/admin/estate/design-system/studio`), which moves those tokens, so a typed size, colour, radius or font is one he cannot change. Read the rules and a reference page BEFORE proposing any visual choice.
 
 ## Fonts (never invent new ones)
 
 | Token | Font | Role |
 |---|---|---|
-| `--font-display` | Inter ExtraBold (800) | headlines, titles, tile figures — replaced Archivo Black on 2026-10-03 (John), matching the iOS app. Only weight 800 is loaded |
-| `--font-brand` | DM Mono | 'sr.' brand mark, lowercase wordmark |
-| `--font-body` / `--font-sans` | DM Sans | body copy |
-| `--font-mono` | JetBrains Mono | labels, nav, `.sr-label-tight` |
+| `--font-display` | Inter ExtraBold (800) | headlines, titles, tile figures |
+| `--font-brand` | see the token | 'sr.' brand mark, lowercase wordmark |
+| `--font-body` / `--font-sans` | Atkinson Hyperlegible Next | everything you read: sentences, table cells, buttons with a verb. Chosen on 2026-12-21 because John found normal text hard to read |
+| `--font-mono` | JetBrains Mono | labels of up to four words, figures, ids, code. If it has a verb it is body text |
 
-Space Grotesk / Neue Haas Grotesk are design-repo-only references — never in production code.
+Sizes come from the `--fs-*` scale. Text fills its column: no `ch` or `rem` caps.
 
 **Exception — jkai runs on Segoe UI.** Inside `/jkai` (the hub shell and every
 sub-page) `--font-body` is redefined to a Segoe UI stack: it is an application
 surface, not editorial. This is DELIBERATE (John, 2026-08-29) — do NOT "fix" it
-back to DM Sans. The override is the `body:has(.jkai-root)` / `body:has(.jkai-runner)`
+back to the site's body face. The override is the `body:has(.jkai-root)` / `body:has(.jkai-runner)`
 block in `src/app.css`; it is keyed on `<body>` because jkai modals portal out of
 `.jkai-root`, and it lives in `app.css` because Svelte's scoped-CSS pruner deletes
 a `:has()` matching another component's child. Only the body token moves —
 `--font-display` and `--font-mono` are unchanged, and the rest of the site keeps
-DM Sans. No `@font-face`: Segoe UI is not licensable for web embedding, so
+its own. No `@font-face`: Segoe UI is not licensable for web embedding, so
 non-Windows clients fall through the stack.
 
 ## Palette (CSS vars, never hex-invent)
 
-Cream `--bg #ede4d4`; ink `--text-primary #1a1008` with `--text-secondary/muted/ghost`; accent burnt-orange `--accent #c4570a` (+ `--accent-hover`, tint scale); counter-accent petrol `--accent-ink #0e5b66` (`--info` aliases it — blue was retired); status `--success #2d7a3a`, `--warn #b0892a`, `--error #c44`. No shadows, no spring animations; radii 0/2/4/100 only; SVG icons, not emoji.
+Night is the default theme and paper the other; both are designed, so name the token and never the hex. Ground `--bg`; words `--text-primary/secondary/muted`; burnt orange `--accent` for fills, rules and marks, but **`--accent-text` for orange WORDS** (the plain accent is too faint on paper); petrol `--accent-ink`; status `--success`, `--warn`, `--error`. Corners, card style and line width are the studio's: read `--radius-card`, `--radius-control`, `--radius-field`, `--card-shadow`, `--border-w`. As designed they are square and flat. SVG icons, not emoji.
 
 ## Reference pages (copy structure, not vibes)
 
-- **Admin/JKAI pages** → model on `src/routes/admin/files/+page.svelte`: `.page-hdr` (`.kicker` mono eyebrow, display h1, `.sub`, `.back-link`, 2px bottom border) → `.nm-sec` sections with `.nm-sec-hd` + `.sr-label-tight` → `.nm-text-input` inputs → `.nm-save-btn` primary → `.row-link` (+ `.danger`) row actions.
+- **Admin/JKAI pages** → model on `src/routes/admin/content/blog/+page.svelte`: `.page-hdr` (`.kicker` mono eyebrow, display h1, `.sub`, `.back-link`, 2px bottom border) → `.nm-sec` sections with `.nm-sec-hd` + `.sr-label-tight` → `.nm-text-input` inputs → `.nm-save-btn` primary → `.row-link` (+ `.danger`) row actions.
 - **Canvas/tools** → `src/routes/jkai/canvas/+page.svelte`.
 
 ## Navigation — one bar, every page (non-negotiable)
@@ -53,9 +53,11 @@ A new top-level destination is one row in one room; never a child of the jkai
 cell.
 
 The map (`NavMap`) is that menu: hover the home icon or the room cell, press
-the cell, or press `/`. Empty it shows all five rooms and Lately; typed in, it
-goes to a matching nav row or hands the line to jkai. It indexes the manifest
-only (`src/lib/nav/go.ts`), so a page is findable once it has a nav row. A new
+the cell, or press `/`. Empty it shows Most used (the owner's, counted on
+the server across devices), Lately and all five rooms, with today's counts from
+`/api/nav/pulse` beside the places that have something to say; typed in, it goes
+to a matching page or hands the line to jkai. It knows the manifest
+(`src/lib/nav/go.ts`) and, for the owner, every admin page and project. A new
 bar wires its home icon with `homeHoverOpen` / `mapHoverLeave` from
 `$lib/nav/nav-map.svelte`.
 

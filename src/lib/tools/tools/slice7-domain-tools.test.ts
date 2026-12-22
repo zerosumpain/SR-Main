@@ -88,6 +88,7 @@ const TIERS: Record<string, { effect: string; confirm: string }> = {
   health_hub: { effect: 'read', confirm: 'never' },
   health_series: { effect: 'read', confirm: 'never' },
   health_activities: { effect: 'read', confirm: 'never' },
+  household_now: { effect: 'read', confirm: 'never' },
   household_patterns: { effect: 'read', confirm: 'never' },
   household_daily: { effect: 'read', confirm: 'never' },
   photo_people: { effect: 'read', confirm: 'never' },

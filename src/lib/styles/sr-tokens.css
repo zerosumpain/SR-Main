@@ -4,9 +4,10 @@
   /* color */
   --text-primary: #1a1008;
   --text-secondary: #3d2e1a;
-  --text-muted: rgba(26, 16, 8, 0.65);
-  --text-ghost: rgba(26, 16, 8, 0.45);
+  --text-muted: rgba(26, 16, 8, 0.74);
+  --text-ghost: rgba(26, 16, 8, 0.62);
   --accent: #c4570a;
+  --accent-text: #943f07;
   --accent-hover: #a84808;
   --accent-tint-04: rgba(196, 87, 10, 0.04);
   --accent-tint-08: rgba(196, 87, 10, 0.08);
@@ -59,19 +60,19 @@
   --on-ink-80: rgba(237, 228, 212, 0.8);
   --accent-on-dark-09: rgba(232, 134, 58, 0.09);
   --accent-on-dark-40: rgba(232, 134, 58, 0.4);
-  --success: #2d7a3a;
+  --success: #25682f;
   --success-bg: rgba(45, 122, 58, 0.07);
   --success-border: rgba(45, 122, 58, 0.5);
-  --warn: #b0892a;
+  --warn: #75580f;
   --warn-bg: rgba(176, 137, 42, 0.07);
   --warn-border: rgba(176, 137, 42, 0.5);
   --info: var(--accent-ink);
   --info-bg: var(--accent-ink-tint-06);
   --info-border: var(--accent-ink-tint-35);
-  --error: #cc4444;
+  --error: #a82e2e;
   --error-bg: rgba(196, 68, 68, 0.07);
   --error-border: rgba(196, 68, 68, 0.5);
-  --error-hover: #aa3333;
+  --error-hover: #8c2323;
   --trend-down: #8a3a08;
   --status-ok: var(--accent-ink);
   --status-run: var(--accent);
@@ -90,7 +91,7 @@
   --font-display: 'Inter', system-ui, sans-serif;
   --font-display-weight: 800;
   --font-brand: 'DM Mono', ui-monospace, monospace;
-  --font-body: 'DM Sans', system-ui, sans-serif;
+  --font-body: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
   --font-sans: var(--font-body);
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
   --font-code: 'JetBrains Mono', ui-monospace, monospace;
@@ -108,30 +109,30 @@
   --fs-num-xl: 5.5rem;
   --fs-num-lg: 3.375rem;
   --fs-num-md: 1.4375rem;
-  --fs-body-lg: 1.125rem;
-  --fs-body: 1rem;
-  --fs-body-sm: 0.9375rem;
+  --fs-body-lg: 1.1875rem;
+  --fs-body: 1.0625rem;
+  --fs-body-sm: 1rem;
   --fs-nav: 0.875rem;
-  --fs-label: 0.8125rem;
-  --fs-label-xs: 0.75rem;
+  --fs-label: 0.875rem;
+  --fs-label-xs: 0.8125rem;
 
   /* lineHeight */
   --lh-display-hero: 0.88;
   --lh-figure: 0.9;
   --lh-display: 0.94;
-  --lh-body: 1.5;
-  --lh-strap: 1.55;
-  --lh-note: 1.7;
+  --lh-body: 1.55;
+  --lh-strap: 1.6;
+  --lh-note: 1.55;
 
   /* tracking */
   --tracking-display: -0.02em;
-  --tracking-kicker: 0.18em;
-  --tracking-label: 0.15em;
-  --tracking-control: 0.12em;
-  --tracking-chip: 0.1em;
-  --tracking-sub: 0.08em;
-  --tracking-note: 0.06em;
-  --tracking-label-wide: 0.16em;
+  --tracking-kicker: 0.12em;
+  --tracking-label: 0.09em;
+  --tracking-control: 0.07em;
+  --tracking-chip: 0.05em;
+  --tracking-sub: 0.05em;
+  --tracking-note: 0.03em;
+  --tracking-label-wide: 0.1em;
 
   /* space */
   --sp-2: 2px;
@@ -188,9 +189,10 @@
   color-scheme: dark;
   --text-primary: #ece3d6;
   --text-secondary: #cdc2b2;
-  --text-muted: rgba(236, 227, 214, 0.62);
-  --text-ghost: rgba(236, 227, 214, 0.4);
+  --text-muted: rgba(236, 227, 214, 0.74);
+  --text-ghost: rgba(236, 227, 214, 0.58);
   --accent: #e07b2a;
+  --accent-text: #e07b2a;
   --accent-hover: #f0913f;
   --accent-tint-04: rgba(224, 123, 42, 0.05);
   --accent-tint-08: rgba(224, 123, 42, 0.1);
@@ -204,13 +206,20 @@
   --accent-ink-tint-12: rgba(63, 163, 176, 0.14);
   --accent-ink-tint-22: rgba(63, 163, 176, 0.24);
   --accent-ink-tint-35: rgba(63, 163, 176, 0.38);
+  --good: var(--good-on-dark);
+  --good-line: rgba(138, 154, 91, 0.7);
   --bg: #14100c;
   --bg-base: #14100c;
   --bg-section: rgba(236, 227, 214, 0.04);
   --card-bg: rgba(236, 227, 214, 0.06);
   --card-border: rgba(236, 227, 214, 0.18);
   --divider: rgba(236, 227, 214, 0.1);
+  --code-border: rgba(236, 227, 214, 0.2);
   --surface-elevated: #1e1913;
+  --surface-overlay: rgba(236, 227, 214, 0.05);
+  --surface-shell: #0f0c09;
+  --surface-rail: #1a1510;
+  --surface-rail-deep: #1c1712;
   --surface-card: #231d16;
   --surface-sunken: rgba(236, 227, 214, 0.04);
   --line-hair: rgba(236, 227, 214, 0.1);
@@ -219,8 +228,21 @@
   --chrome-bg: #0b0806;
   --chrome-ink: #ece3d6;
   --success: #5eb36c;
+  --success-bg: rgba(94, 179, 108, 0.1);
+  --success-border: rgba(94, 179, 108, 0.5);
   --warn: #d4ab4a;
+  --warn-bg: rgba(212, 171, 74, 0.1);
+  --warn-border: rgba(212, 171, 74, 0.5);
   --info: #3fa3b0;
+  --info-bg: var(--accent-ink-tint-06);
+  --info-border: var(--accent-ink-tint-35);
   --error: #e06a6a;
+  --error-bg: rgba(224, 106, 106, 0.1);
+  --error-border: rgba(224, 106, 106, 0.5);
+  --error-hover: #f08585;
+  --trend-down: #d98b5f;
+  --status-ok: var(--accent-ink);
+  --status-run: var(--accent);
+  --status-fail: #e06a6a;
   --chart-reference: rgba(236, 227, 214, 0.35);
 }

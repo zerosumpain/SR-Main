@@ -42,14 +42,21 @@ describe('isolated verification and CI run the same gate', () => {
   it('runs every gate script CI runs, by name or by its parts', () => {
     const scripts = gateJobScripts();
     // A parse that found nothing would pass everything below.
-    expect(scripts).toEqual(expect.arrayContaining(['check-authored-runner.sh', 'ci-prebuild.sh', 'gate-db-contracts.sh', 'gate-structural.sh']));
+    expect(scripts).toEqual(expect.arrayContaining(['check-authored-runner.sh', 'ci-prebuild.sh', 'gate-structural.sh']));
     const missing = scripts.filter((script) => !verifyRuntime.includes(`./scripts/${script}`) && !(RUN_BY_PARTS[script] && verifyRuntime.includes(RUN_BY_PARTS[script])));
     expect(missing).toEqual([]);
   });
 
-  it('shares the database contract list through one script', () => {
-    expect(ci).toContain('run: ./scripts/gate-db-contracts.sh');
-    expect(ci).not.toMatch(/vitest run[^\n]*\.integration\.test\.ts/);
+  // The one known gap. CI runs every integration test; the preview database is
+  // not on loopback and has no credential key, so the broker runs the two that
+  // need only a schema. CI must still run those two, or its green means less.
+  it('runs a subset of the integration tests CI runs', () => {
+    expect(verifyRuntime).toContain('./scripts/gate-db-contracts.sh');
+    const contracts = readFileSync(resolve('scripts/gate-db-contracts.sh'), 'utf8').match(/^  src\/\S+/gm)!.map((file) => file.trim());
+    expect(contracts.length).toBeGreaterThan(0);
+    for (const file of contracts) expect(file).toMatch(/\.integration\.test\.ts$/);
+    expect(ci).toContain('run: ./scripts/gate-integration.sh');
+    expect(readFileSync(resolve('scripts/gate-integration.sh'), 'utf8')).toMatch(/^ {2}\.integration\.test\.ts /m);
   });
 
   it('refuses a candidate that edits any script verification executes', () => {

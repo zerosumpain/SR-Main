@@ -172,7 +172,7 @@
     color: var(--text-muted);
   }
   .cu-issue {
-    color: var(--accent);
+    color: var(--accent-text);
     font-weight: 600;
   }
   .cu-leave {
@@ -180,7 +180,7 @@
   }
   .cu-leave strong {
     font: var(--fs-body-lg) var(--font-display);
-    color: var(--accent);
+    color: var(--accent-text);
     font-variant-numeric: tabular-nums;
   }
   .cu-quiet {
@@ -223,8 +223,8 @@
     justify-self: start;
     font: 600 var(--fs-label) var(--font-mono);
     padding: 6px 12px;
-    background: var(--accent);
-    border: 1px solid var(--accent);
+    background: var(--text-primary);
+    border: 1px solid var(--text-primary);
     color: var(--bg);
     border-radius: 0;
     cursor: pointer;

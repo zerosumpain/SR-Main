@@ -37,9 +37,9 @@
   .md :global(h3),
   .md :global(h4) {
     font-family: var(--font-display);
-    font-weight: 900;
+    font-weight: var(--font-display-weight);
     line-height: 1.02;
-    letter-spacing: -0.02em;
+    letter-spacing: var(--tracking-display);
     margin: 1.7rem 0 0.55rem;
   }
   .md :global(h1) { font-size: var(--fs-display-xs); }
@@ -53,10 +53,10 @@
   .md :global(ul),
   .md :global(ol) { margin: 0 0 0.8rem; padding-left: 1.25rem; }
   .md :global(li) { margin-bottom: 0.3rem; }
-  .md :global(li::marker) { color: var(--accent); }
+  .md :global(li::marker) { color: var(--accent-text); }
 
   .md :global(strong) { font-weight: 700; }
-  .md :global(a) { color: var(--accent); text-underline-offset: 2px; }
+  .md :global(a) { color: var(--accent-text); text-underline-offset: 2px; }
 
   .md :global(blockquote) {
     margin: 1rem 0;

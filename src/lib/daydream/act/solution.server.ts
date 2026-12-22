@@ -131,7 +131,7 @@ async function carryOut(row: Row, plan: SolvePlan, ports: () => BacklogPorts, no
       const { startTracker } = await import('./track.server');
       const res = await startTracker(plan, { id: row.id, title: row.title }, now);
       if (!res.ok) return res;
-      const href = `/jkai/daydreams/solutions#tracker-${res.tracker.id}`;
+      const href = `/jkai/daydreams/impact#tracker-${res.tracker.id}`;
       const message = `Tracking until ${res.tracker.endDay}. The result comes to you when it ends.`;
       await markDone(row.id, plan, { at, ref: res.tracker.id, href, message, undoneAt: null, ...auto });
       return { ok: true, message, href };

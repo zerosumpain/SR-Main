@@ -63,12 +63,14 @@ async function bootWhatsApp() {
           typingDoneFn: (to) => service.sendTypingDone(to),
           reactFn: (jid, target, emoji) => service.sendReaction(jid, target, emoji),
           pollFn: (jid, poll) => service.sendPoll(jid, poll),
+          pictureFn: (jid, png, caption) => service.sendPicture(jid, png, caption),
         },
       );
       bridge.startGroupScheduler();
       service.onMessage((msg) => bridge.handleMessage(msg));
+      service.onPollVote((vote) => void bridge.handlePollVote(vote).catch((err) => console.warn('[wa-life] vote failed:', err instanceof Error ? err.message : err)));
       // Who may reach the bridge — the owner, contacts and enabled groups from
-      // /admin/connections/whatsapp/contacts — decided before media downloads.
+      // /whatsapp — decided before media downloads.
       service.setAdmit((info) => bridge.admit(info));
     }
 

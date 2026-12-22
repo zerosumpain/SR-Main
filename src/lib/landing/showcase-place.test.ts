@@ -115,9 +115,7 @@ const NO_BUILD: BuildShowcase = {
   fromDaydream: null,
 };
 const VITALS: LandingVitals = {
-  jkai: { activeJobs: 2 },
-  builder: { stage: 'Testing', active: true, shippedCount: 3, lastShippedTitle: null, lastShippedHref: null },
-  canvas: { count: 12, lastRunAt: '2026-10-10T09:56:00Z' },
+  builder: { shippedCount: 3, lastShippedTitle: null, lastShippedHref: null },
   generatedAt: '2026-10-10T10:00:00Z',
 };
 const NEXT = { value: '20 minutes', sub: 'till the site next thinks' };
@@ -634,8 +632,8 @@ describe('worksWords and signposts', () => {
     expect(by.today.value).toBe('5');
     expect(by.rate.value).toBe('4.2');
     expect(by.lines.value).toBe('1,286,400');
-    expect(by.builder.value).toBe('testing');
-    expect(by.builder.sub).toBe('at it right now');
+    expect(by.builder.value).toBe('3');
+    expect(by.builder.unit).toBe('projects');
     expect(by.rate.note).toContain('Mon 25 August');
     wordsOnly([...texts(w.tags), w.key]);
     noColons([...w.tags.map((t) => t.note), w.key]);
@@ -647,19 +645,13 @@ describe('worksWords and signposts', () => {
     expect(w.key).toContain('isn’t answering');
   });
   it('never says nought shipped beside the ideas that did', () => {
-    const idle = worksWords(BUILD, { ...VITALS.builder!, active: false, shippedCount: 0 });
-    expect(idle.tags.find((t) => t.id === 'builder')!.sub).toBeUndefined();
-    const some = worksWords(BUILD, { ...VITALS.builder!, active: false, shippedCount: 3 });
-    expect(some.tags.find((t) => t.id === 'builder')!.sub).toBe('3 shipped');
+    const none = worksWords(BUILD, { ...VITALS.builder!, shippedCount: 0 });
+    expect(none.tags.find((t) => t.id === 'builder')!.value).toBe('—');
   });
   it('points on to the rest, private family included', () => {
-    const arms = signposts(VITALS, Date.parse('2026-10-10T10:00:00Z'), () => '4m ago');
+    const arms = signposts();
     expect(arms.map((a) => a.href)).toEqual(['/projects/engine-room', '/projects/engine-room', '/projects/engine-room/app']);
-    expect(arms[0].status).toBe('12 canvases · ran 4m ago');
-    expect(arms[1].status).toBe('two jobs running');
-    expect(arms[2].status).toBe('private to the family');
-    expect(signposts(null, 0, () => '')[1].status).toBe('the assistant behind it all');
-    expect(signposts({ ...VITALS, jkai: { activeJobs: 0 } }, 0, () => '')[1].status).toBe('quiet right now');
+    expect(arms.map((a) => a.status)).toEqual(['workflows on a timetable', 'the assistant behind it all', 'private to the family']);
     for (const a of arms) expect(a.href).not.toContain('/releases');
   });
 });

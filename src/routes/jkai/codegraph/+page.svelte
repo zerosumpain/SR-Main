@@ -465,8 +465,12 @@
   }
   .head h1 {
     font-family: var(--font-display);
-    font-size: var(--fs-display-sm);
-    margin: 0 0 0.35rem;
+    font-size: var(--fs-title-band);
+    font-weight: var(--font-display-weight);
+    line-height: var(--lh-display);
+    letter-spacing: var(--tracking-display);
+    text-transform: var(--case-title);
+    margin: 0 0 0.5rem;
   }
   .lede {
     color: var(--text-secondary);
@@ -494,6 +498,9 @@
     overflow-y: auto;
     scrollbar-width: thin;
     scrollbar-color: var(--card-border) transparent;
+  }
+  .rail {
+    padding: 0 16px;
   }
   .detail {
     padding: 1rem;

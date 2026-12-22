@@ -7,7 +7,7 @@ import { assistantTurnMetadata } from '$lib/jkai/chat/turn-metadata';
 import type { HistoryMessage } from '$lib/jkai/chat/conversation-history';
 import { saveBuffer } from '$lib/jkai/media/storage';
 import { extensionForMime } from '$lib/jkai/media/mime';
-import type { WhatsAppInboundMessage, WhatsAppSendResult } from './types';
+import type { WhatsAppInboundMessage, WhatsAppPollVote, WhatsAppSendResult } from './types';
 import { resolveChatTurnModel } from '$lib/server/models/workload-settings';
 import { WHATSAPP_CONFIRM_BY_CODE, WHATSAPP_TOOL_WHITELIST } from './tool-whitelist';
 import { isOwnerNumber } from '$lib/config/owner-number';
@@ -21,6 +21,10 @@ import {
 } from './contact-policy';
 import { getContact, getGroup, listGroupPolicies, noteGroupSeen, noteParticipantSeen } from './contacts.server';
 import { GroupEngine, type GroupIO } from './group/engine.server';
+import { LifeEngine } from './life/engine.server';
+import { groupCompletion } from './group/llm.server';
+import { townPng } from './town-png.server';
+import * as lifeStore from './life/store.server';
 import { shouldChimeIn } from './chime-in.server';
 import { listChatMemories, noteChatMemories } from './chat-memory.server';
 import { getSharedPrompt } from './shared-prompt.server';
@@ -37,6 +41,8 @@ type TypingFn = (to: string) => Promise<void>;
 
 /** How often the group engine's scheduler looks at each group. */
 const GROUP_TICK_MS = 5 * 60_000;
+/** How often a game of Other Lives looks at the clock, the panel and its unsent messages. */
+const LIFE_TICK_MS = 60_000;
 
 /**
  * WhatsApp orchestrator bridge — now reads/writes via the unified
@@ -52,6 +58,9 @@ export class OrchestratorBridge {
 	/** Groups run on their own engine — never Core, jkai's tools or its memory (./group). */
 	private groupEngine: GroupEngine;
 	private groupTimer: ReturnType<typeof setInterval> | null = null;
+	/** Other Lives: in a group where it is on, it takes the group engine's place (./life). */
+	private life: LifeEngine;
+	private lifeTimer: ReturnType<typeof setInterval> | null = null;
 
 	constructor(sendFn: SendFn, opts?: {
 		sendAttachmentFn?: SendAttachmentFn;
@@ -59,6 +68,7 @@ export class OrchestratorBridge {
 		typingDoneFn?: TypingFn;
 		reactFn?: GroupIO['react'];
 		pollFn?: GroupIO['poll'];
+		pictureFn?: (jid: string, png: Buffer, caption: string) => Promise<{ sent: boolean; messageId?: string }>;
 	}) {
 		this.sendFn = sendFn;
 		this.sendAttachmentFn = opts?.sendAttachmentFn || null;
@@ -70,6 +80,19 @@ export class OrchestratorBridge {
 			poll: opts?.pollFn,
 			typing: opts?.typingFn,
 			typingDone: opts?.typingDoneFn,
+		});
+		const pictureFn = opts?.pictureFn;
+		this.life = new LifeEngine({
+			io: {
+				picture: pictureFn && (async (jid, svg, caption) => pictureFn(jid, await townPng(svg), caption)),
+				send: (jid, text) => this.sendFn(jid, text),
+				react: opts?.reactFn,
+				poll: opts?.pollFn,
+				typing: opts?.typingFn,
+				typingDone: opts?.typingDoneFn,
+			},
+			store: lifeStore,
+			complete: (brief, o) => groupCompletion(brief.system, brief.user, o),
 		});
 	}
 
@@ -86,7 +109,10 @@ export class OrchestratorBridge {
 			if (running) return;
 			running = true;
 			void listGroupPolicies()
-				.then((groups) => this.groupEngine.tick(groups))
+				.then(async (groups) => {
+					const playing = await Promise.all(groups.map((g) => lifeStore.lifeFor(g.jid)));
+					await this.groupEngine.tick(groups.filter((_, i) => !playing[i]));
+				})
 				.catch((err) => console.warn('[wa-group] scheduler pass failed:', err instanceof Error ? err.message : err))
 				.finally(() => {
 					running = false;
@@ -95,6 +121,33 @@ export class OrchestratorBridge {
 		this.groupTimer = setInterval(run, GROUP_TICK_MS);
 		this.groupTimer.unref?.();
 		setTimeout(run, 60_000).unref?.();
+		this.startLife();
+	}
+
+	private startLife(): void {
+		let running = false;
+		this.lifeTimer = setInterval(() => {
+			if (running) return;
+			running = true;
+			void (async () => {
+				for (const game of await lifeStore.liveGames()) {
+					// A group switched off on the panel is left alone, game or not.
+					if (!(await getGroup(game.jid))?.enabled) continue;
+					await this.life.tick(game).catch((err) => console.warn('[wa-life] pass failed:', err instanceof Error ? err.message : err));
+				}
+			})()
+				.catch((err) => console.warn('[wa-life] scheduler pass failed:', err instanceof Error ? err.message : err))
+				.finally(() => {
+					running = false;
+				});
+		}, LIFE_TICK_MS);
+		this.lifeTimer.unref?.();
+	}
+
+	/** A vote on a poll: only the game reads them, and only on its own polls. */
+	async handlePollVote(vote: WhatsAppPollVote): Promise<void> {
+		const game = await lifeStore.lifeFor(vote.groupId);
+		if (game) await this.life.vote(game, { number: vote.from, pollId: vote.pollId, read: vote.read });
 	}
 
 	isResetCommand(text: string): boolean {
@@ -198,6 +251,22 @@ export class OrchestratorBridge {
 		const [group, contact] = await Promise.all([getGroup(groupJid), isOwner ? Promise.resolve(null) : getContact(msg.from)]);
 		const plan = planTurn({ isOwner, number: msg.from, contact, group, groupJid, pushName: msg.pushName });
 		if (plan.kind !== 'shared' || !group) return;
+		const game = await lifeStore.lifeFor(groupJid);
+		if (game) {
+			// Only what is said to the game is read; nothing is added to the group's transcript.
+			await this.life
+				.handle(game, {
+					number: msg.from,
+					name: plan.speaker,
+					owner: isOwner,
+					text: msg.text ?? '',
+					toGame: !!msg.repliesToMe || !!msg.mentionsMe,
+					quotedId: msg.quotedId,
+					target: msg.messageId ? { id: msg.messageId, participant: msg.participantJid } : null,
+				})
+				.catch((err) => console.error('[wa-life] message failed:', err instanceof Error ? err.message : err));
+			return;
+		}
 		const engine = this.groupEngine;
 		try {
 			await engine.record(group, msg, plan.speaker);
@@ -214,6 +283,7 @@ export class OrchestratorBridge {
 			speakerReadOnly: !isOwner && contact?.readOnly === true,
 			speakerNeverShare: isOwner ? '' : (contact?.neverShare ?? ''),
 			target: msg.messageId ? { id: msg.messageId, participant: msg.participantJid } : null,
+			quotedId: msg.quotedId,
 		};
 		const disposition = groupDisposition(group, {
 			text: msg.text ?? '',
@@ -227,6 +297,8 @@ export class OrchestratorBridge {
 		// "jkai quiet": only an explicit mention gets through until it lapses.
 		const muted = group.engine?.mutedUntil && group.engine.mutedUntil.getTime() > Date.now();
 		if (muted) return;
+		// Whether to join in depends on what the picture shows.
+		await engine.looked(group);
 		const recent = await engine.flowRows(group, 12);
 		const transcript = recent.map((r) => ({ role: r.role, content: r.content }));
 		// jkai just spoke: keep the conversation going. The person it answered

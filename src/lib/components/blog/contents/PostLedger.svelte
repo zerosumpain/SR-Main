@@ -72,7 +72,7 @@
     line-height: 1.3;
   }
   .pl-link:hover {
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .pl-link:focus-visible {
     outline: 2px solid var(--accent);
@@ -101,7 +101,7 @@
   }
   .pl-tags .tag:hover {
     border-color: var(--accent);
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .pl-vh {
     position: absolute;

@@ -206,12 +206,12 @@
      $lib/styles/nm-tokens.css (imported by the root layout). Not redefined
      here — that file is the source of truth and says so at the top. */
   .expand { font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: 0.1em; background: none; border: 1px solid var(--line-strong); color: var(--text-muted); cursor: pointer; padding: 3px 8px; }
-  .expand:hover { border-color: var(--accent); color: var(--accent); }
+  .expand:hover { border-color: var(--accent); color: var(--accent-text); }
 
   .clusters { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; margin-bottom: 0.6rem; }
   .nw-chip { font-family: var(--font-mono); font-size: var(--fs-label-xs); border: 1px solid var(--line-strong); background: transparent; color: var(--text-secondary); padding: 2px 7px; cursor: pointer; }
-  .nw-chip:hover { border-color: var(--accent); color: var(--accent); }
-  .nw-chip.on { border-color: var(--accent); color: var(--accent); background: var(--accent-tint-14); }
+  .nw-chip:hover { border-color: var(--accent); color: var(--accent-text); }
+  .nw-chip.on { border-color: var(--accent); color: var(--accent-text); background: var(--accent-tint-14); }
   .nw-chip b { color: var(--text-ghost); font-weight: 500; }
   .nw-chip.clear { color: var(--text-ghost); }
 
@@ -222,7 +222,7 @@
 
   .nw-detail { margin-top: 0.6rem; border-top: 1px solid var(--line-hair); padding-top: 0.6rem; }
   .detail-hd { display: flex; align-items: baseline; gap: 0.5rem; }
-  .ico { color: var(--accent); }
+  .ico { color: var(--accent-text); }
   .detail-type { font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-ghost); }
   .close { margin-left: auto; background: none; border: none; color: var(--text-muted); font-size: 1.1rem; line-height: 1; cursor: pointer; padding: 0 4px; }
   .close:hover { color: var(--error); }
@@ -235,7 +235,7 @@
   .nb-rel { font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--text-ghost); text-transform: lowercase; }
   .nb-name { font-size: 0.85rem; color: var(--text-primary); }
 
-  .ask-link { display: inline-block; margin-top: 0.6rem; font-family: var(--font-mono); font-size: var(--fs-label); background: none; border: none; color: var(--accent); cursor: pointer; padding: 0; }
+  .ask-link { display: inline-block; margin-top: 0.6rem; font-family: var(--font-mono); font-size: var(--fs-label); background: none; border: none; color: var(--accent-text); cursor: pointer; padding: 0; }
   .ask-link:hover { text-decoration: underline; }
 
   .nw-note { margin: 0; font-family: var(--font-mono); font-size: var(--fs-label); color: var(--text-ghost); font-style: italic; }

@@ -15,7 +15,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'path';
 
 /**
- * The build moved to porkserv and the release job stayed on the VPS, so the two
+ * The build moved off the VPS and the release job stayed on the VPS, so the two
  * halves now run on different MACHINES. Only one of them has node_modules.
  *
  * That distinction cost a failed deploy: ci-prebuild.sh runs
@@ -68,7 +68,9 @@ describe('the prebuild/release split across two machines', () => {
     expect(pkg.scripts.gate).toContain('./scripts/gate-structural.sh');
     expect(pkg.scripts['gate:source-footprint']).toBe('node scripts/check-source-footprint.mjs');
     expect(structural).toContain('npm run gate:source-footprint');
-    expect(validate).toContain('npm run gate:source-footprint');
+    // The entrypoint itself, never a second copy of its list.
+    expect(validate).toContain('./scripts/gate-structural.sh');
+    expect(validate).not.toMatch(/npm run gate:(?!test\b)/);
     expect(job('level')).toContain('./scripts/gate-structural.sh');
   });
 
@@ -145,7 +147,7 @@ describe('the prebuild/release split across two machines', () => {
     // production.
     expect(release).toContain('!cancelled()');
 
-    // The fallback payload is collected only when porkserv actually produced
+    // The fallback payload is collected only when prebuild actually produced
     // one; otherwise a stale build/ in the reused workspace could be staged.
     expect(release).toMatch(/name: Download the release payload[\s\S]*?if: needs\.prebuild\.result == 'success'/);
 
@@ -201,6 +203,24 @@ describe('the prebuild/release split across two machines', () => {
     expect(release).toContain('package.json package-lock.json .npmrc');
     expect(release).toContain('npm ci --omit=dev --no-audit --no-fund');
     expect(release).not.toContain('npm ci --omit=dev --silent');
+  });
+});
+
+describe('the merge gate', () => {
+  // A job that runs but is not in the verdict is a check nobody is held to.
+  it('requires every check job, and allows a skip only where the level explains it', () => {
+    const gate = job('gate');
+    expect(gate).toContain('needs: [level, typecheck, test, integration, advisories, build]');
+    for (const name of ['TYPECHECK', 'TEST', 'INTEGRATION', 'ADVISORIES', 'BUILD']) {
+      expect(gate, name).toMatch(new RegExp(`require "[^"]+" +"\\$R_${name}"`));
+    }
+    const condition = "if: needs.level.outputs.level != 'L1' && needs.level.outputs.candidate_certified != 'true'";
+    for (const name of ['typecheck', 'test', 'integration', 'advisories']) expect(job(name), name).toContain(condition);
+  });
+
+  it('runs the integration tests against a disposable database', () => {
+    expect(job('integration')).toContain('run: ./scripts/gate-integration.sh');
+    expect(job('integration')).toContain('DATABASE_URL: postgresql://app:test@localhost:5432/strange_rambling');
   });
 });
 
@@ -366,6 +386,21 @@ describe('release ordering around the symlink flip', () => {
     // a release that never touched the box. Observed in run 34773827353.
     expect(s).toContain('postlive "sidecar apply"');
     expect(s).toContain('postlive "development sandbox provisioning"');
+  });
+
+  // The worker's 20s check overlaps the steps below it, but a worker that does
+  // not stay up restarts the web app, so it is joined before anything calls it.
+  it('joins the background worker before anything that needs the web app', () => {
+    const start = at('main-worker.sh follow "$RELEASE_DIR" >');
+    const join = at('postlive "background worker" join_worker');
+    expect(start).toBeGreaterThan(at('if wait_for_public_release "$SHA" 90; then'));
+    expect(start).toBeLessThan(at('postlive "sidecar apply"'));
+    expect(join).toBeLessThan(at('scripts/ci-verify-development.mjs'));
+    expect(join).toBeLessThan(at('scripts/release-log/ingest.mjs'));
+  });
+
+  it('updates the sidecars before the sandbox, which can wait on a build', () => {
+    expect(at('postlive "sidecar apply"')).toBeLessThan(at('postlive "development sandbox provisioning"'));
   });
 
   it('refuses to "roll back" to the commit that is failing', () => {

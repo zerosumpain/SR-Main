@@ -410,8 +410,8 @@
     font-family: var(--font-display);
     font-size: var(--fs-body);
     line-height: 1;
-    letter-spacing: -0.01em;
-    text-transform: uppercase;
+    letter-spacing: var(--tracking-display);
+    text-transform: var(--case-title);
     margin: 0;
   }
 
@@ -469,7 +469,7 @@
     padding: 0 7px;
   }
   .pri-n.p1 {
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .step-btn {
     border: 0;
@@ -485,7 +485,7 @@
   }
   .step-btn:hover:not(:disabled) {
     background: var(--accent-tint-08);
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .step-btn:disabled {
     color: var(--text-ghost);
@@ -571,7 +571,7 @@
     overflow-wrap: anywhere;
   }
   .cell-title:hover {
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .cell-title + .mark {
     display: block;
@@ -678,7 +678,7 @@
     background: none;
     padding: 0;
     font: inherit;
-    color: var(--accent);
+    color: var(--accent-text);
     text-decoration: underline;
     cursor: pointer;
   }

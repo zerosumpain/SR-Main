@@ -416,6 +416,8 @@
   }
   .pl[data-tone='light'] {
     --type: 26, 16, 8;
+    --ht-who: rgba(26, 16, 8, 0.86);
+    --ht-who-link: #6e2c06;
   }
   .pl[data-tone='light'] :global(.ht-lede) {
     color: rgba(var(--type), 0.82);

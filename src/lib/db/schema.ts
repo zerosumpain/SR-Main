@@ -2765,7 +2765,7 @@ export const whatsappConfig = pgTable('whatsapp_config', {
   soulMd: text('soul_md').notNull().default(''),
   /**
    * John's base prompt for every shared-audience WhatsApp chat (contacts and
-   * groups); '' → Core's default. Edited on /admin/connections/whatsapp.
+   * groups); '' → Core's default. Edited on /whatsapp/connection.
    * (`soul_md` above is a pre-extraction leftover nothing reads.)
    */
   sharedPrompt: text('shared_prompt').notNull().default(''),
@@ -2783,7 +2783,7 @@ export type NewWhatsAppConfig = typeof whatsappConfig.$inferInsert;
  * answered at Guest level in groups only), 'blocked', 'guest', 'trusted'. The
  * owner's number is never a row: the owner is always the owner.
  * `capabilities` holds only John's overrides of the tier defaults.
- * Edited at /admin/connections/whatsapp/contacts.
+ * Edited at /whatsapp.
  */
 export const whatsappContact = pgTable('whatsapp_contact', {
   number: text('number').primaryKey(),
@@ -2879,6 +2879,26 @@ export const whatsappGroup = pgTable('whatsapp_group', {
 });
 
 export type WhatsAppGroup = typeof whatsappGroup.$inferSelect;
+
+/**
+ * Other Lives, the life simulator played in a WhatsApp group
+ * (integrations/whatsapp/life). One row per group: the switch and hours are set
+ * on /whatsapp/lives; `state` is the whole season and is written only by the
+ * WhatsApp worker. Kept out of the datastore so jkai's tools cannot read it.
+ */
+export const whatsappLife = pgTable('whatsapp_life', {
+  jid: text('jid').primaryKey(),
+  enabled: boolean('enabled').notNull().default(false),
+  paused: boolean('paused').notNull().default(false),
+  /** Europe/London hours: the day opens, and is settled. */
+  openHour: integer('open_hour').notNull().default(9),
+  settleHour: integer('settle_hour').notNull().default(19),
+  /** 'next' | 'reset': asked for on the panel, done on the engine's next pass. */
+  command: text('command'),
+  state: jsonb('state').$type<Record<string, unknown>>().notNull().default(sql`'{}'::jsonb`),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
 
 /**
  * What jkai remembers about ONE WhatsApp chat. `chat` is that chat's thread
@@ -2981,6 +3001,10 @@ export const whatsappGroupAgreement = pgTable(
     /** What is still to decide ('' when nothing is). */
     open: text('open').notNull().default(''),
     status: text('status').notNull().default('open'),
+    /** 'plan' (something agreed) or 'bet' (a prediction on record: `what` is the claim, `open` the stake, `dueAt` when it settles). */
+    kind: text('kind').notNull().default('plan'),
+    /** How a bet came out (who was right), once settled. */
+    outcome: text('outcome').notNull().default(''),
     source: text('source').notNull().default('auto'),
     lastNudgedAt: timestamp('last_nudged_at', { withTimezone: true }),
     nudges: integer('nudges').notNull().default(0),
@@ -2994,7 +3018,7 @@ export type WhatsAppGroupAgreement = typeof whatsappGroupAgreement.$inferSelect;
 
 /**
  * Every message jkai sent to a group unprompted, for the weekly budget and the
- * back-off. `kind`: 'agreement' | 'starter' | 'awards' | 'recap'.
+ * back-off. `kind`: 'agreement' | 'verdict' | 'starter' | 'hook' | 'onthisday' | 'superlatives' | 'awards' | 'recap'.
  * `answeredAt`: when a member next spoke (null while unanswered).
  */
 export const whatsappGroupNudge = pgTable(

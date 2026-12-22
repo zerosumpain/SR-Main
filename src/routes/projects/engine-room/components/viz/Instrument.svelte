@@ -67,7 +67,7 @@
   .i-kick { display: block; font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: 0.16em;
     text-transform: uppercase; color: var(--tone-text); margin-bottom: 6px; }
   .i-title { font-family: var(--font-display); font-weight: var(--font-display-weight); text-transform: uppercase; font-size: clamp(19px, 1.8vw, 24px);
-    line-height: 1.05; margin: 0; color: var(--fg); letter-spacing: -0.005em; }
+    line-height: 1.05; margin: 0; color: var(--fg); letter-spacing: calc(var(--tracking-display) * 0.25); }
   .i-ctl { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-left: auto; }
 
   .i-read { margin: 10px 0 0; font-size: var(--fs-label); line-height: 1.55; color: var(--fg-3); }

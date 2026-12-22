@@ -62,7 +62,7 @@
 <style>
   .back { display: inline-block; margin-bottom: 34px; color: var(--text-muted); font-family: var(--font-mono); font-size: var(--fs-label); text-decoration: none; }
   header { padding-bottom: 26px; border-bottom: 2px solid var(--line-title); }
-  .eyebrow, .section-code { margin: 0 0 8px; color: var(--accent); font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: .12em; text-transform: uppercase; }
+  .eyebrow, .section-code { margin: 0 0 8px; color: var(--accent-text); font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: .12em; text-transform: uppercase; }
   header p:last-child { margin: 10px 0 0; color: var(--text-muted); }
   .time-grid { display: grid; --cols: 3; padding: 0; border-left: 1px solid var(--line-strong); gap: 0; }
   .time-grid div { display: grid; align-content: start; gap: 6px; padding: 14px; border-right: 1px solid var(--line-strong); border-bottom: 1px solid var(--line-strong); }

@@ -110,11 +110,11 @@
    side padding (the grid gives the gutter), a hairline between sections. */
 .sr-layout:not([data-bleed]) .sr-region .band {
   padding: var(--band-y-detail) 0 0;
-  border-top: 1px solid var(--line-hair);
+  border-top: var(--border-w) solid var(--line-hair);
   background: none;
 }
 .sr-layout:not([data-bleed]) .sr-region .band.ink {
-  padding: var(--band-y-detail) var(--gutter);
+  padding: calc(var(--band-y-detail) * var(--band-k, 1)) var(--gutter);
   background: var(--chrome-bg);
   border-top: 0;
 }
@@ -124,7 +124,7 @@
   border-top: 0;
 }
 .sr-layout:not([data-bleed]) .sr-region .band.ink:first-child {
-  padding-top: var(--band-y-detail);
+  padding-top: calc(var(--band-y-detail) * var(--band-k, 1));
 }
 .sr-layout:not([data-bleed]) .sr-region .inner {
   max-width: none;
@@ -198,8 +198,9 @@
   align-items: start;
 }
 .sr-layout[data-flow='lanes'] [data-region='main'] > :nth-child(n):nth-child(n) {
-  padding: 14px;
-  border: 1px solid var(--line-strong);
+  padding: calc(14px * var(--density));
+  border: var(--border-w) solid var(--line-strong);
+  border-radius: var(--radius-card);
   background: var(--bg-section);
 }
 .sr-layout[data-flow='compare'] {
@@ -326,8 +327,8 @@
   margin: 0 0 10px;
   font-family: var(--font-mono);
   font-size: var(--fs-label-xs);
-  letter-spacing: var(--tracking-label, 0.12em);
-  text-transform: uppercase;
+  letter-spacing: var(--tracking-label);
+  text-transform: var(--case-label);
   color: var(--text-muted);
 }
 .sr-contents ol {
@@ -337,7 +338,7 @@
   border-top: 1px solid var(--line-strong);
 }
 .sr-contents li {
-  border-bottom: 1px solid var(--line-hair);
+  border-bottom: var(--border-w) solid var(--line-hair);
 }
 .sr-contents a {
   display: block;
@@ -354,8 +355,8 @@
   display: block;
   font-family: var(--font-mono);
   font-size: var(--fs-label-xs);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: calc(0.08em * var(--label-track));
+  text-transform: var(--case-label);
   color: var(--accent-ink);
 }
 
@@ -475,6 +476,7 @@
 .sr-grid[data-kind='media'] > * {
   aspect-ratio: 1;
   overflow: hidden;
+  border-radius: var(--radius-card);
   background: var(--surface-card);
 }
 .sr-grid[data-kind='media'] img {
@@ -492,13 +494,13 @@
 .sr-grid[data-kind='deck'] {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--layout-figure-min)), 1fr));
   gap: 0;
-  border-top: 1px solid var(--line-strong);
-  border-left: 1px solid var(--line-strong);
+  border-top: var(--border-w) solid var(--line-strong);
+  border-left: var(--border-w) solid var(--line-strong);
 }
 .sr-grid[data-kind='deck'] > * {
-  padding: 14px 16px;
-  border-right: 1px solid var(--line-strong);
-  border-bottom: 1px solid var(--line-strong);
+  padding: calc(14px * var(--density)) calc(16px * var(--density));
+  border-right: var(--border-w) solid var(--line-strong);
+  border-bottom: var(--border-w) solid var(--line-strong);
 }
 @media (max-width: 760px) {
   .sr-grid:where([data-kind='split']),

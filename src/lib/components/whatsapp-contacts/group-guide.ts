@@ -3,6 +3,7 @@
  * in plain words, what is left to set up, and a few starting styles. Pure, so
  * the page and its tests share it.
  */
+import type { Impression } from '$lib/integrations/whatsapp/group/habits';
 import { NEEDS, type GroupTuning } from '$lib/integrations/whatsapp/group/tuning';
 
 export type Engagement = 'addressed' | 'chime_in' | 'listen';
@@ -60,6 +61,14 @@ export const HISTORY = [
 	{ value: '80', label: '80', help: 'The last 80 messages: keeps long threads in view.' },
 ] as const;
 
+export const LIVE_HOURS = [
+	{ value: '1', label: '1h', help: 'Only the last hour counts: it moves on fast.' },
+	{ value: '2', label: '2h', help: 'The last two hours.' },
+	{ value: '4', label: '4h', help: 'The last four hours: anything older is finished unless someone raises it.' },
+	{ value: '8', label: '8h', help: 'The last eight hours: a whole day’s chat stays live.' },
+	{ value: '24', label: '24h', help: 'The last day: slow groups.' },
+] as const;
+
 export const NEED_HUMOUR = [
 	{ value: '', label: 'Group' },
 	{ value: '0', label: 'None' },
@@ -71,8 +80,8 @@ export const NEED_HUMOUR = [
 export const HUMOUR = [
 	{ value: '0', label: 'Straight', help: 'No jokes. Answers and nothing else.', sample: 'The Crown opens at 12. Food until 9.' },
 	{ value: '1', label: 'Light', help: 'The odd wry line when it fits.', sample: 'The Crown opens at 12 — plenty of time to be late.' },
-	{ value: '2', label: 'Plenty', help: 'Joins in the banter and calls back old jokes.', sample: 'The Crown opens at 12. Sam, that gives you three hours to pick a shirt.' },
-	{ value: '3', label: 'Unhinged', help: 'Chaotic, playful, always going for the laugh.', sample: 'The Crown opens at 12. I have alerted the staff. They are bracing.' },
+	{ value: '2', label: 'Plenty', help: 'Joins in the banter, and can still hold a conversation.', sample: 'The Crown opens at 12. Sam, that gives you three hours to pick a shirt.' },
+	{ value: '3', label: 'Unhinged', help: 'Quick and irreverent. The most likely to turn a chat into a routine.', sample: 'The Crown opens at 12. Which gives Sam all morning to regret last night.' },
 ] as const;
 
 export const SPICE = [
@@ -90,7 +99,14 @@ export const EMOJI = [
 export const LENGTH = [
 	{ value: 'brief', label: 'Brief', help: 'A line or two, like a person texting.' },
 	{ value: 'normal', label: 'Normal', help: 'A short paragraph when it needs one.' },
-	{ value: 'detailed', label: 'Detailed', help: 'Full answers, lists when useful.' },
+	{ value: 'detailed', label: 'As needed', help: 'A line when a line lands, a few paragraphs when it deserves them.' },
+] as const;
+
+export const THINKING = [
+	{ value: 'off', label: 'Off', help: 'Fastest. Says the first thing that comes to mind.' },
+	{ value: 'low', label: 'A little', help: 'A moment of thought before it replies.' },
+	{ value: 'medium', label: 'Properly', help: 'Works the reply out first. A few seconds slower.' },
+	{ value: 'high', label: 'Hard', help: 'Slowest and dearest; for groups that want its best.' },
 ] as const;
 
 export const ENGAGEMENT = [
@@ -196,7 +212,7 @@ export interface Step {
 	done: boolean;
 	help: string;
 	/** The editor tab that fixes it. */
-	tab: 'overview' | 'voice' | 'behaviour' | 'memory';
+	tab: 'chat' | 'character' | 'abilities' | 'memory';
 	optional?: boolean;
 }
 
@@ -205,13 +221,13 @@ export function setupSteps(d: GroupDraft, counts: { notes: number; messages: num
 	const speaks = d.engagement !== 'listen';
 	const remembers = d.memory && !d.readOnly;
 	return [
-		{ id: 'on', label: 'Switch it on', done: d.enabled, help: 'Nothing happens in this group until it is on.', tab: 'overview' },
-		{ id: 'voice', label: 'Give it a personality', done: !!(d.persona.trim() || d.basePrompt.trim()), help: 'One or two lines on how it should come across. Pick a style above to start.', tab: 'voice' },
-		{ id: 'purpose', label: 'Tell it what the group is for', done: !!d.instructions.trim(), help: 'Who is in it and what they use it for, so it helps with the right things.', tab: 'voice' },
-		{ id: 'roast', label: 'Set roast rules', done: !speaks || d.humour < 2 || !!d.roast.trim(), help: 'With humour turned up, say who can be teased and what is off limits.', tab: 'voice' },
-		{ id: 'memory', label: 'Let it remember', done: remembers, help: 'Notes, running jokes, plans and a diary make it feel part of the group.', tab: 'behaviour', optional: true },
+		{ id: 'on', label: 'Switch it on', done: d.enabled, help: 'Nothing happens in this group until it is on.', tab: 'chat' },
+		{ id: 'voice', label: 'Give it a personality', done: !!(d.persona.trim() || d.basePrompt.trim()), help: 'One or two lines on how it should come across. Or start from a style.', tab: 'character' },
+		{ id: 'purpose', label: 'Tell it what the group is for', done: !!d.instructions.trim(), help: 'Who is in it and what they use it for, so it helps with the right things.', tab: 'character' },
+		{ id: 'roast', label: 'Set roast rules', done: !speaks || d.humour < 2 || !!d.roast.trim(), help: 'With humour turned up, say who can be teased and what is off limits.', tab: 'character' },
+		{ id: 'memory', label: 'Let it remember', done: remembers, help: 'Notes, running jokes, plans and a diary make it feel part of the group.', tab: 'memory', optional: true },
 		{ id: 'teach', label: 'Teach it something', done: !remembers || counts.notes > 0, help: 'Add a note or two: nicknames, running jokes, who is who.', tab: 'memory', optional: true },
-		{ id: 'unprompted', label: 'Allow the odd nudge', done: d.readOnly || !speaks || d.unpromptedPerWeek > 0 || d.nudges, help: 'Reminders of plans and the occasional conversation starter keep a group alive.', tab: 'behaviour', optional: true },
+		{ id: 'unprompted', label: 'Allow the odd nudge', done: d.readOnly || !speaks || d.unpromptedPerWeek > 0 || d.nudges, help: 'Reminders of plans and the occasional conversation starter keep a group alive.', tab: 'abilities', optional: true },
 	];
 }
 
@@ -289,4 +305,29 @@ export function groupCommands(triggers: string): { say: string; does: string }[]
 		{ say: `${name} stop nudging`, does: 'Pauses all unprompted messages until you resume them here.' },
 		{ say: `${name} nudge again`, does: 'Resumes them, within the limits set here.' },
 	];
+}
+
+export interface Observation {
+	id: string;
+	text: string;
+	/** A change to the unsaved settings that would help. */
+	fix?: { label: string; apply: (d: GroupDraft) => GroupDraft };
+}
+
+/** What is worth the owner's attention in how jkai has been talking, each with the setting that changes it. */
+export function observations(i: Impression, d: GroupDraft): Observation[] {
+	const out: Observation[] = [];
+	const closed = new Set(d.tuning.finishedTopics.toLowerCase().split('\n'));
+	const pet = i.pet.filter((w) => !closed.has(w)).slice(0, 3);
+	if (pet.length)
+		out.push({
+			id: 'pet',
+			text: `It keeps coming back to ${pet.join(', ')}, and nobody else does.`,
+			fix: { label: pet.length > 1 ? 'Close these topics' : 'Close this topic', apply: (x) => ({ ...x, tuning: { ...x.tuning, finishedTopics: [x.tuning.finishedTopics.trim(), ...pet].filter(Boolean).join('\n') } }) },
+		});
+	if (i.words > 25 && i.words > i.memberWords * 2.5)
+		out.push({ id: 'long', text: 'It writes far more than everyone else.', ...(d.replyLength !== 'brief' ? { fix: { label: 'Keep replies brief', apply: (x: GroupDraft) => ({ ...x, replyLength: 'brief' as const }) } } : {}) });
+	if (i.emoji >= 50) out.push({ id: 'emoji', text: 'Most of its messages end in an emoji.', ...(d.emoji !== 'none' ? { fix: { label: 'Turn emoji off', apply: (x: GroupDraft) => ({ ...x, emoji: 'none' as const }) } } : {}) });
+	if (i.aboutItself >= 40) out.push({ id: 'self', text: 'It talks about itself a lot.', ...(d.humour > 1 ? { fix: { label: 'Turn humour down', apply: (x: GroupDraft) => ({ ...x, humour: x.humour - 1 }) } } : {}) });
+	return out;
 }

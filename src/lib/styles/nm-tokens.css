@@ -33,7 +33,10 @@
 .nm-sec-hd {
   display: flex;
   align-items: baseline;
-  gap: 0.75rem;
+  /* A long meta drops under its heading on a phone rather than pushing the
+     page sideways. */
+  flex-wrap: wrap;
+  gap: 4px 0.75rem;
   margin-bottom: 0.9rem;
   padding-bottom: 0.5rem;
   border-bottom: 1px solid var(--line-strong);
@@ -56,6 +59,8 @@
   font-size: var(--fs-label-xs);
   color: var(--text-ghost);
   margin-left: auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 /* ——— Text input ———
@@ -86,14 +91,14 @@
   text-transform: uppercase;
   letter-spacing: var(--tracking-label);
   padding: 6px 14px;
-  background: var(--accent);
+  background: var(--text-primary);
   color: var(--bg);
-  border: 1px solid var(--accent);
+  border: 1px solid var(--text-primary);
   cursor: pointer;
 }
 .nm-save-btn:hover:not(:disabled) {
-  background: var(--accent-hover);
-  border-color: var(--accent-hover);
+  background: var(--text-secondary);
+  border-color: var(--text-secondary);
 }
 .nm-save-btn:disabled {
   opacity: 0.55;
@@ -118,7 +123,7 @@
 }
 .nm-btn-ghost[data-active="true"] {
   border-color: var(--accent);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .nm-btn-ghost:disabled {
   opacity: 0.55;
@@ -234,7 +239,7 @@
   letter-spacing: var(--tracking-label);
   text-transform: uppercase;
   text-decoration: none;
-  color: var(--accent);
+  color: var(--accent-text);
   cursor: pointer;
 }
 .nm-rowact:hover:not(:disabled) { color: var(--text-primary); }

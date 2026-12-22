@@ -57,7 +57,7 @@
     font-weight: var(--font-display-weight);
     font-size: var(--fs-body-lg);
     line-height: 1;
-    color: var(--accent);
+    color: var(--accent-text);
     min-width: 2ch;
     font-variant-numeric: tabular-nums;
   }

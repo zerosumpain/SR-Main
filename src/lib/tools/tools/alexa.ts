@@ -101,7 +101,7 @@ register({
       query: { type: 'string', description: 'Text to find in the command, reply or intent (case-insensitive substring).' },
       device: { type: 'string', description: 'Device name or part of it, e.g. "kitchen" or "Echo Studio".' },
       person: { type: 'string', description: 'Recognised first name, or "unrecognised".' },
-      topic: { type: 'string', enum: [...VOICE_TOPICS], description: 'One topic from the fixed list.' },
+      topic: { type: 'string', enum: ['any', ...VOICE_TOPICS], description: 'One topic from the fixed list, or "any" (default).' },
       missed_only: { type: 'boolean', description: 'Only utterances Alexa could not handle.' },
       days: { type: 'number', description: 'Look back this many days (ignored when since is given). Default 30.' },
       since: { type: 'string', description: 'ISO date/time lower bound.' },
@@ -116,7 +116,7 @@ register({
     const { searchUtterances } = await import('$lib/alexa/store.server');
     const since = dateArg(args, 'since', 'from');
     const from = since ?? new Date(Date.now() - daysArg(args.days) * 86_400_000);
-    const rows = await searchUtterances({
+    const search = {
       query: stringArg(args, 'query', 'q', 'text'),
       device: stringArg(args, 'device', 'room'),
       person: stringArg(args, 'person', 'speaker'),
@@ -125,12 +125,20 @@ register({
       from,
       to: dateArg(args, 'until', 'to'),
       limit: Number(args.limit) || 50,
-    });
+    };
+    let rows = await searchUtterances(search);
+    let topicNote: string | undefined;
+    if (!rows.length && search.topic && search.topic !== 'any') {
+      // Topics are filed overnight, so a topic filter misses anything newer.
+      rows = (await searchUtterances({ ...search, topic: null })).filter((r) => r.topic === null);
+      if (rows.length) topicNote = `Nothing is filed under "${search.topic}". These have no topic yet; judge them by their words.`;
+    }
     return {
       success: true,
       data: {
         count: rows.length,
         from: from.toISOString(),
+        ...(topicNote ? { note: topicNote } : {}),
         utterances: rows.map((r) => ({
           at: r.occurredAt.toISOString(),
           device: r.device,

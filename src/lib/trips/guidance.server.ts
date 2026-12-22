@@ -116,7 +116,7 @@ export async function bundleGuidance(trip: TripRecord, plan: SolvedPlan, wishes:
 
 async function orsSteps(mode: TravelMode, a: LatLng, b: LatLng): Promise<string[] | null> {
   const profile = mode === 'cycle' ? 'cycling-regular' : 'foot-walking';
-  const url = `https://api.openrouteservice.org/v2/directions/${profile}/json`;
+  const url = `https://api.heigit.org/openrouteservice/v2/directions/${profile}/json`;
   let headers: Record<string, string> | null = null;
   try {
     const { resolveSecretForUrl } = await import('$lib/secrets/registry');

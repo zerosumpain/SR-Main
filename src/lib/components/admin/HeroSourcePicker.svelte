@@ -130,6 +130,6 @@
   .nm-field { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
   select { width: 100%; max-width: 100%; }
   .source-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-block: 14px; }
-  .primary { color: var(--accent); border-color: var(--accent); }
+  .primary { color: var(--accent-text); border-color: var(--accent); }
   :is(button, select, a):focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 </style>

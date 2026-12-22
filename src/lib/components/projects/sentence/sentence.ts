@@ -22,12 +22,12 @@ const FAMILY_WORDS: Record<Exclude<ProjectFamily, 'agent'>, [string, string]> = 
 };
 
 const text = (s: string): Seg => ({ t: 'text', s });
-/** "made by hand" after one, "both" after two, "all" after more. */
+/** "built with agents" after one, "both" after two, "all" after more. */
 const quantifier = (k: number) => (k === 1 ? '' : k === 2 ? 'both ' : 'all ');
 
 /**
  * "There are fifteen things on the bench: six field studies, three games and
- * four tools I made by hand, and two an agent wrote from a single prompt."
+ * four tools I built with agents, and two an agent built alone from one prompt."
  * Footnotes are numbered in reading order, so the first coloured figure is 1.
  * When everything on the bench is one kind, that kind is the total.
  */
@@ -69,13 +69,13 @@ function say(c: Pick<ProjectCounts, 'bench' | 'studies' | 'games' | 'tools' | 'a
 
   // One kind of thing only: it is the total.
   if (c.agent === 0 && hand.length === 1) {
-    return [text(is), hand[0], text(` on the bench, ${quantifier(handTotal)}made by hand.`)];
+    return [text(is), hand[0], text(` on the bench, ${quantifier(handTotal)}built with agents.`)];
   }
   if (handTotal === 0) {
     return [
       text(is),
       { t: 'fig', id: 'agent', word: plural(c.agent, 'thing'), n: 1 },
-      text(` on the bench, ${quantifier(c.agent)}written by an agent from a single prompt.`),
+      text(` on the bench, ${quantifier(c.agent)}built by an agent alone, from one prompt.`),
     ];
   }
 
@@ -85,12 +85,12 @@ function say(c: Pick<ProjectCounts, 'bench' | 'studies' | 'games' | 'tools' | 'a
     list.push(f);
   });
   const segs: Seg[] = [text(is), { t: 'total', word: plural(c.bench, 'thing') }, text(' on the bench: '), ...list];
-  if (c.agent === 0) return [...segs, text(`, ${quantifier(handTotal)}made by hand.`)];
+  if (c.agent === 0) return [...segs, text(`, ${quantifier(handTotal)}built with agents.`)];
   return [
     ...segs,
-    text(' I made by hand, and '),
+    text(' I built with agents, and '),
     { t: 'fig', id: 'agent', word: sayCount(c.agent), n: n + 1 },
-    text(' an agent wrote from a single prompt.'),
+    text(' an agent built alone from one prompt.'),
   ];
 }
 
@@ -106,7 +106,7 @@ export function bridgeLine(bench: number, chapters: number): string {
  */
 export function handHeading(entries: Pick<ProjectEntry, 'family'>[]): string {
   const words = (['study', 'game', 'tool'] as const).filter((f) => entries.some((e) => e.family === f)).map((f) => FAMILY_WORDS[f][1]);
-  if (!words.length) return 'Made by hand';
+  if (!words.length) return 'Built with agents';
   const last = words.pop()!;
   return `The ${words.length ? `${words.join(', ')} & ${last}` : last}`;
 }

@@ -10,13 +10,15 @@
  * group wrote, a term John blocked, his private instructions recited back, or
  * something shaped like a key or an internal address.
  */
+import { touchesTopic } from './recall';
 import { GROUND_RULES_DEFAULT } from './templates';
 
-export type GuardReason = 'contact' | 'blocked-term' | 'instructions' | 'secret' | 'address';
+export type GuardReason = 'contact' | 'blocked-term' | 'finished-topic' | 'instructions' | 'secret' | 'address';
 
 export const GUARD_REASONS: Record<GuardReason, string> = {
 	contact: 'A phone number or email address that nobody in the group wrote',
 	'blocked-term': 'A term you blocked for this group',
+	'finished-topic': 'A topic you closed or a word you banned, named or hinted at',
 	instructions: 'Your private instructions or rules, recited back',
 	secret: 'Something shaped like a key, token or password',
 	address: 'An IP address or internal host name',
@@ -34,6 +36,8 @@ export interface GuardContext {
 	seen: string;
 	/** John's terms that must never be sent in this group. */
 	blockedTerms: readonly string[];
+	/** Finished topics this reply may not touch (those the message being answered did not raise). */
+	finishedTopics?: readonly string[];
 	/** Private text that must not be recited: instructions, never-mention list, base prompt, roast rules. */
 	privateTexts: readonly string[];
 	/** Lines John never wants mentioned (each refused verbatim). */
@@ -118,6 +122,14 @@ export function checkOutbound(text: string, ctx: GuardContext): GuardVerdict {
 		if (term.trim().length >= 2 && termRegex(term).test(t)) {
 			reasons.add('blocked-term');
 			detail.push(`blocked term "${term}"`);
+		}
+	}
+
+	// Topics John closed: jkai does not bring them back, joke about them or ask after them.
+	for (const topic of ctx.finishedTopics ?? []) {
+		if (touchesTopic(t, topic)) {
+			reasons.add('finished-topic');
+			detail.push(`finished topic "${topic}"`);
 		}
 	}
 

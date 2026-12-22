@@ -15,10 +15,17 @@ import { cleanPromptOverrides } from './templates';
 /** What a conversation can need from jkai. The model names one per reply. */
 export const NEEDS = [
 	{
+		id: 'chat',
+		label: 'Just talking',
+		when: 'Someone is sharing something: their day, a photo, a memory, a plan they like, an opinion. This is most of a conversation.',
+		note: 'Be interested. Respond to the actual thing they said, with one thing of substance: what you make of it, something you know about it, or now and then the one question a friend would ask. Pick up the detail that matters to them. No bit, no scoring points.',
+		humour: 1,
+	},
+	{
 		id: 'banter',
 		label: 'Banter',
-		when: 'The group is joking around or winding each other up.',
-		note: 'Match their energy. Be quick and properly funny, then get out of the way.',
+		when: 'The group is plainly joking around or winding each other up, not merely being casual.',
+		note: 'Join in with their joke rather than starting your own. One good line, then leave room for them.',
 		humour: null,
 	},
 	{
@@ -51,6 +58,11 @@ export const NEEDS = [
 	},
 ] as const satisfies readonly { id: string; label: string; when: string; note: string; humour: number | null }[];
 
+/** Notes that used to be the default. The panel stores every note, so a stored one is not proof anybody chose it. */
+const SUPERSEDED_NOTES: ReadonlySet<string> = new Set([
+	'Match their energy and be properly funny: the unexpected angle, not the first joke that comes to mind.',
+]);
+
 export type NeedId = (typeof NEEDS)[number]['id'];
 export const NEED_IDS: readonly NeedId[] = NEEDS.map((n) => n.id);
 
@@ -69,6 +81,17 @@ export type Callbacks = 'never' | 'rare' | 'often';
 export const CALLBACKS: readonly Callbacks[] = ['never', 'rare', 'often'];
 /** Messages of recent chat a reply reads. */
 export const HISTORY_WINDOWS = [20, 40, 80] as const;
+/** Hours of chat that count as the live conversation; anything older is finished unless raised again. */
+export const LIVE_WINDOWS = [1, 2, 4, 8, 24] as const;
+/**
+ * How hard the model thinks before a reply ($lib/models/thinking, the levels
+ * OpenRouter takes). Off is fastest; higher is slower and costs more, and buys
+ * replies that were worked out rather than blurted.
+ */
+export type ReplyThinking = 'off' | 'low' | 'medium' | 'high';
+export const REPLY_THINKING: readonly ReplyThinking[] = ['off', 'low', 'medium', 'high'];
+export const MAX_FINISHED_TOPICS = 30;
+export const MAX_INTERESTS = 20;
 
 export interface GroupTuning {
 	/** Pick a voice per reply from what the conversation needs. */
@@ -77,10 +100,20 @@ export interface GroupTuning {
 	memoryWeight: MemoryWeight;
 	/** How often a running joke or quote may come back. */
 	callbacks: Callbacks;
+	/** How hard the model thinks before it replies. */
+	thinking: ReplyThinking;
 	/** Messages of recent chat each reply reads. */
 	historyRows: number;
-	/** Diary entries from the last this-many days count as the current conversation. */
-	topicDays: number;
+	/**
+	 * Only messages from the last this-many hours are the live conversation. A
+	 * topic that has not come up in that time is finished: memory about it stays
+	 * out of replies, and jkai does not raise it again on its own.
+	 */
+	liveHours: number;
+	/** Topics the owner has called finished (one per line): never raised by jkai, never remembered further. */
+	finishedTopics: string;
+	/** What the group cares about (one per line), for topical hooks: each is a web search when the group is quiet. */
+	interests: string;
 	/** Words or phrases the outbound guard never lets out (one per line), on top of the fixed checks. */
 	blockedTerms: string;
 	/** The group's own wording for any prompt template (./templates), by id. Absent = the default. */
@@ -94,8 +127,11 @@ export const DEFAULT_TUNING: GroupTuning = {
 	needs: Object.fromEntries(NEEDS.map((n) => [n.id, { on: true, humour: n.humour, note: n.note }])) as Record<NeedId, NeedVoice>,
 	memoryWeight: 'light',
 	callbacks: 'rare',
+	thinking: 'medium',
 	historyRows: 40,
-	topicDays: 7,
+	liveHours: 4,
+	finishedTopics: '',
+	interests: '',
 	blockedTerms: '',
 	prompts: {},
 };
@@ -118,18 +154,21 @@ export function cleanTuning(raw: unknown): GroupTuning {
 		needs[n.id] = {
 			on: typeof v.on === 'boolean' ? v.on : def.on,
 			humour: 'humour' in v ? humourOrNull(v.humour, def.humour) : def.humour,
-			note: typeof v.note === 'string' ? v.note.replace(/\s+/g, ' ').trim().slice(0, 400) : def.note,
+			note: typeof v.note === 'string' && !SUPERSEDED_NOTES.has(v.note.trim()) ? v.note.replace(/\s+/g, ' ').trim().slice(0, 400) : def.note,
 		};
 	}
 	const rows = Number(r.historyRows);
-	const days = Number(r.topicDays);
+	const hours = Number(r.liveHours);
 	return {
 		adaptive: typeof r.adaptive === 'boolean' ? r.adaptive : d.adaptive,
 		needs,
 		memoryWeight: (MEMORY_WEIGHTS as readonly unknown[]).includes(r.memoryWeight) ? (r.memoryWeight as MemoryWeight) : d.memoryWeight,
 		callbacks: (CALLBACKS as readonly unknown[]).includes(r.callbacks) ? (r.callbacks as Callbacks) : d.callbacks,
+		thinking: (REPLY_THINKING as readonly unknown[]).includes(r.thinking) ? (r.thinking as ReplyThinking) : d.thinking,
 		historyRows: (HISTORY_WINDOWS as readonly number[]).includes(rows) ? rows : d.historyRows,
-		topicDays: Number.isInteger(days) && days >= 1 && days <= 30 ? days : d.topicDays,
+		liveHours: (LIVE_WINDOWS as readonly number[]).includes(hours) ? hours : d.liveHours,
+		finishedTopics: typeof r.finishedTopics === 'string' ? cleanTermList(r.finishedTopics).slice(0, MAX_FINISHED_TOPICS).join('\n') : d.finishedTopics,
+		interests: typeof r.interests === 'string' ? cleanTermList(r.interests).slice(0, MAX_INTERESTS).join('\n') : d.interests,
 		blockedTerms: typeof r.blockedTerms === 'string' ? cleanTermList(r.blockedTerms).join('\n') : d.blockedTerms,
 		prompts: cleanPromptOverrides(r.prompts),
 	};

@@ -95,7 +95,7 @@
 >
   <div class="bl">
     <div class="bl-pick">
-      <button type="button" class="bl-pick-btn" onclick={pick} disabled={!data.items.length}>
+      <button type="button" class="cta" onclick={pick} disabled={!data.items.length}>
         {picked ? 'Pick another' : 'Pick one for tonight'}
       </button>
       {#if picked}
@@ -189,8 +189,6 @@
   .bl {
     display: grid;
     gap: 24px;
-    width: min(1400px, 100%);
-    margin: 0 auto;
     padding: 24px clamp(16px, 3vw, 44px) 40px;
     box-sizing: border-box;
   }
@@ -199,28 +197,14 @@
     gap: 16px;
     align-items: center;
   }
-  .bl-pick-btn {
-    font: inherit;
-    font-family: var(--font-display);
-    font-size: var(--fs-body-lg);
-    padding: 12px 24px;
-    border: 0;
-    border-radius: var(--radius-pill);
-    background: var(--accent);
-    color: var(--bg);
-    cursor: pointer;
-  }
-  .bl-pick-btn:disabled {
-    opacity: 0.4;
-    cursor: default;
-  }
   .bl-spot {
     display: grid;
     gap: 24px;
     padding: 16px;
-    background: var(--surface-card);
-    border: 1px solid var(--card-border);
-    border-radius: 0;
+    background: var(--card-fill, var(--surface-card));
+    border: var(--border-w) solid var(--card-line, var(--card-border));
+    border-radius: var(--radius-card);
+    box-shadow: var(--card-shadow, none);
   }
   .bl-spot img,
   .bl-glyph.big {
@@ -239,7 +223,7 @@
     font-size: var(--fs-label-xs);
     letter-spacing: var(--tracking-label-wide);
     text-transform: uppercase;
-    color: var(--accent);
+    color: var(--accent-text);
     margin: 0 0 4px;
   }
   .bl-grid {
@@ -253,10 +237,11 @@
   .bl-card {
     display: grid;
     grid-template-rows: auto 1fr;
-    background: var(--surface-card);
-    border: 1px solid var(--card-border);
-    border-radius: 0;
+    background: var(--card-fill, var(--surface-card));
+    border: var(--border-w) solid var(--card-line, var(--card-border));
+    border-radius: var(--radius-card);
     overflow: hidden;
+    box-shadow: var(--card-shadow, none);
   }
   .bl-card.mine {
     border-color: var(--accent);
@@ -333,7 +318,7 @@
     font-size: var(--fs-label);
     padding: 6px 16px;
     border-radius: var(--radius-pill);
-    background: var(--accent);
+    background: var(--text-primary);
     color: var(--bg);
     text-decoration: none;
   }
@@ -344,7 +329,7 @@
     background: none;
     border: 0;
     padding: 0;
-    color: var(--accent);
+    color: var(--accent-text);
     cursor: pointer;
     text-decoration: underline;
   }

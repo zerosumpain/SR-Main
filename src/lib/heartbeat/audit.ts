@@ -147,6 +147,29 @@ export function backoffDelayMs(cadenceSeconds: number, consecutiveFailures: numb
   return Math.min(base * 2 ** doublings, MAX_BACKOFF_MS);
 }
 
+/**
+ * Say that an action has parked itself. Until 2026-12-22 this was a log line:
+ * the bank import sat paused for six weeks and the Alexa labelling for eleven,
+ * and chat answered from the stale rows. Never throws: a failed alert must not
+ * cost the pulse.
+ */
+async function tellOwnerPaused(id: string, name: string, failures: number, lastError: string): Promise<void> {
+  try {
+    const { notifyOwner } = await import('$lib/server/notify');
+    await notifyOwner({
+      category: 'connections',
+      severity: 'alert',
+      title: `Background job paused: ${name}`,
+      body: `It failed ${failures} times in a row, so it has stopped until you resume it. Last error: ${lastError.slice(0, 200)}`,
+      url: '/admin/ops/live',
+      dedupeKey: `heartbeat-paused:${id}`,
+      data: { action: name, failures },
+    });
+  } catch (err) {
+    console.warn(`[heartbeat] could not report that ${name} paused: ${err instanceof Error ? err.message : String(err)}`);
+  }
+}
+
 export async function recordPulse(opts: {
   actionId: string;
   actionName: string;
@@ -262,6 +285,7 @@ export async function recordPulse(opts: {
   }
 
   if (pause) {
+    await tellOwnerPaused(opts.actionId, opts.actionName, consecutiveFailures ?? 0, opts.result.summary);
     console.warn(
       `[heartbeat] action ${opts.actionName} paused after ${consecutiveFailures} consecutive failures: ${opts.result.summary.slice(0, 200)}`,
     );

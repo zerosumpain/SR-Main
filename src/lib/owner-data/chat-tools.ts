@@ -12,7 +12,7 @@
 // (`./household-daily.server`). Toolset 'people', member-forbidden on both
 // sides: the most sensitive data the site holds stays the owner's.
 //
-// All eleven (with the four photo reads below) are reads, owner-only and NOT member-safe (they are not on the
+// All of them (with the four photo reads below) are reads, owner-only and NOT member-safe (they are not on the
 // contract's MEMBER_SAFE_TOOLS list, so `executeTool` refuses any member; the
 // handler's `refuseUnlessOwner` is the second wall). Not offered to WhatsApp or
 // the heartbeat, whose whitelists name their tools.
@@ -53,7 +53,7 @@ register({
     type: 'object',
     properties: {
       days: { type: 'number', minimum: 7, maximum: 180, description: 'Window in days, 7–180. Default 60.' },
-      merchant: { type: 'string', description: 'Optional merchant name to filter by.' },
+      merchant: { type: 'string', description: 'Optional shop or payee name, e.g. "Tesco". Not a kind of spending: for "groceries" or "eating out" leave it blank and add up the shops that fit.' },
     },
     required: [],
   },
@@ -138,6 +138,25 @@ register({
   effect: 'read',
   surfaces: ['chat', 'app'],
   handler: ownerRead('health_activities', "John's recent workouts and outings", (args) => activitiesTool(args), '/health'),
+});
+
+register({
+  name: 'household_now',
+  description:
+    "Where everyone in the household is right now, John included: at home or out, the named place, how far from home and how long ago each was seen. Use for \"where is …\", \"is anyone home\", \"has … left yet\". Never a coordinate or an address; someone not sharing is reported as not sharing.",
+  parameters: {
+    type: 'object',
+    properties: { person: { type: 'string', description: 'Optional: one person by name. Default everyone.' } },
+    required: [],
+  },
+  category: 'Family',
+  toolset: 'people',
+  effect: 'read',
+  surfaces: ['chat', 'app'],
+  handler: ownerRead('household_now', 'Where everyone is now (/home/people)', async (args) => {
+    const { householdNowTool } = await import('./household-now.server');
+    return householdNowTool(args);
+  }, '/home/people'),
 });
 
 register({

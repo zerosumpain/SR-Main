@@ -117,17 +117,16 @@
     max-width: 16em;
     margin: 14px 0 0;
     font-family: var(--font-display);
-    font-weight: 800;
+    font-weight: var(--font-display-weight);
     font-size: clamp(30px, 3.7vw, 56px);
     line-height: 0.96;
-    letter-spacing: -0.035em;
+    letter-spacing: calc(var(--tracking-display) * 1.75);
     text-transform: uppercase;
     text-wrap: balance;
   }
   .sc-strap {
     grid-area: strap;
-    max-width: 30em;
-    margin: clamp(14px, 1.6vw, 22px) 0 clamp(26px, 3vw, 44px);
+    margin: 14px 0 20px;
     font-family: var(--fs-serif);
     font-style: italic;
     font-size: clamp(19px, 1.62vw, 24px);

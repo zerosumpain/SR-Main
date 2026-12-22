@@ -418,7 +418,7 @@
                       type="button"
                       class="step-btn"
                       disabled={moving || card.priority <= 1 || !rankable}
-                      title="Raise one step. This is the field pickWork ranks on, so it is the only control here that changes what gets built tonight."
+                      title="Raise one step. Priority is the only thing here that changes what gets built tonight."
                       aria-label="Raise {card.title} to priority {card.priority - 1}"
                       onclick={() => setPriority(card, stepPriority(card.priority, -1))}
                     >▲</button>
@@ -670,7 +670,7 @@
     font-family: var(--font-display);
     font-size: var(--fs-body-lg);
     line-height: 1;
-    letter-spacing: -0.02em;
+    letter-spacing: var(--tracking-display);
     text-align: right;
   }
   .col-of {
@@ -716,10 +716,12 @@
     flex-direction: column;
     gap: 7px;
     padding: 11px 12px;
-    border: 1px solid var(--card-border);
-    border-left: 3px solid var(--tone, var(--line-strong));
-    background: var(--surface-card);
+    border: var(--border-w) solid var(--card-line, var(--card-border));
+    border-left: var(--card-edge) solid var(--tone, var(--line-strong));
+    background: var(--card-fill, var(--surface-card));
     min-width: 0;
+    border-radius: var(--radius-card);
+    box-shadow: var(--card-shadow, none);
   }
   .wc[draggable='true'] {
     cursor: grab;
@@ -741,11 +743,11 @@
     font-family: var(--font-display);
     font-size: var(--fs-body-sm);
     line-height: 1;
-    letter-spacing: -0.01em;
+    letter-spacing: var(--tracking-display);
     color: var(--text-muted);
   }
   .wc-pri.p1 {
-    color: var(--accent);
+    color: var(--accent-text);
   }
 
   .wc-title {
@@ -762,7 +764,7 @@
     overflow-wrap: anywhere;
   }
   .wc-title:hover {
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .wc-title:focus-visible {
     outline: 2px solid var(--accent);
@@ -777,7 +779,7 @@
     color: var(--text-muted);
   }
   .wc-review {
-    color: var(--accent);
+    color: var(--accent-text);
   }
 
   /* The sentence saying why the card is where it is, in BODY font and on its
@@ -819,7 +821,7 @@
   }
   .step-btn:hover:not(:disabled) {
     background: var(--accent-tint-08);
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .step-btn:disabled {
     color: var(--text-ghost);

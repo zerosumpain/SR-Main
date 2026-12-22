@@ -469,7 +469,7 @@
     color: var(--error);
   }
   .bb-stage[data-state='active'] .bb-stage-state {
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .bb-stage[data-state='done'] .bb-stage-state {
     color: var(--success);

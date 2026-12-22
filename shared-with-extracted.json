@@ -182,14 +182,14 @@
         "zerosumpain/SR-Drive",
         "zerosumpain/SR-Health"
       ],
-      "sha256": "828016ea049d20a8dcec04f72959506c1f19cff65e88044933c7c45dcef564e0"
+      "sha256": "0e8bfcd8ca213343c63e19495a9f6717ad94e782bbcd99d3519dab452310c62d"
     },
     "src/lib/components/SiteHeader.svelte": {
       "peer": [
         "zerosumpain/SR-Drive",
         "zerosumpain/SR-Health"
       ],
-      "sha256": "145db2967bd8880acc2f109cb6340f3c4ed3c8e27110e2f76d4dcbd467001a3f"
+      "sha256": "2fbc8a4d7eecf289a46afdc8248b320be4b0bafdace1788437456bf524a841ab"
     },
     "src/lib/components/DesignCog.svelte": {
       "peer": [
@@ -210,14 +210,14 @@
         "zerosumpain/SR-Drive",
         "zerosumpain/SR-Health"
       ],
-      "sha256": "75c6287f897fb02f9ad3d2baff6760c430d352f4afce49576ecbe73651ac51f3"
+      "sha256": "1381a239203decef62ab2949992541858c1a7308996fbc81e1addd87679c2195"
     },
     "src/lib/components/RoomMenu.svelte": {
       "peer": [
         "zerosumpain/SR-Drive",
         "zerosumpain/SR-Health"
       ],
-      "sha256": "3df617c0702f91bf5c832666828660c5234f8a085141595c1ab3e92fc0785e60"
+      "sha256": "9b606594c92667d45702d732e9f5ae0f7faca9ef690a9fb8569a9b8d23652833"
     },
     "src/lib/nav/page-path.ts": {
       "peer": [
@@ -313,14 +313,14 @@
         "zerosumpain/SR-Drive",
         "zerosumpain/SR-Health"
       ],
-      "sha256": "197f507ebf5f0541f6bb85881ec591f46ea872cec369b667b22afb73c7934902"
+      "sha256": "e12bdb7049daeb29f238949a49e9b3ff281d856fe6fa333dc13d084ee82f6d22"
     },
     "src/lib/nav/nav-map.svelte.ts": {
       "peer": [
         "zerosumpain/SR-Drive",
         "zerosumpain/SR-Health"
       ],
-      "sha256": "ea18dfd5f77eac66891a386a3cdf1c2de00e625f615c9db9c6cd7cc882692d0f"
+      "sha256": "55790071721f3ce9f012644293fef85c772c512521423e4a5bcde723e61504bb"
     },
     "src/lib/shares/seal.ts": {
       "peer": [

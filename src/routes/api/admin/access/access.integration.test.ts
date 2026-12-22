@@ -58,7 +58,7 @@ describe.skipIf(!process.env.DATABASE_URL)('/api/admin/access', () => {
     expect(patched.status).toBe(200);
     expect(patched.body.saved).toMatchObject({ groups: ['family-circle'], grants: ['jkai.intel:all', 'jkai.knowledge:self'] });
     const after = patched.body.people.find((p: any) => p.email === EMAIL);
-    expect([...after.effective].sort()).toEqual([...new Set([...(await circleGrants()), 'jkai.intel:all'])].sort());
+    expect([...after.effective].sort()).toEqual([...new Set([...(await circleGrants()), 'jkai.intel:all', 'jkai.knowledge:self'])].sort());
   });
 
   it('refuses a malformed PATCH and an unknown person', async () => {

@@ -18,7 +18,7 @@
   import type { FeedNote } from '$lib/daydream/think/notes';
   import type { CommissionView } from '$lib/daydream/commissioning';
   import { invalidateAll } from '$app/navigation';
-  import { postThought } from '$lib/daydream/feed-client';
+  import { postThought, pressSolution } from '$lib/daydream/feed-client';
   import { REASON_LABEL, REASONS_AFTER, type Reason } from '$lib/daydream/reasons';
 
   type Verdict = 'useful' | 'not_useful' | 'never_kind';
@@ -131,23 +131,12 @@
     }
     acting = false;
   }
-  type SolveOut = { ok: boolean; reason?: string; message?: string; href?: string };
   async function solve(op: 'solve' | 'unsolve') {
     acting = true;
-    actMessage = null;
     menu = false;
-    const r = await postThought<SolveOut>({ action: op, thoughtId: n.id });
+    actMessage = await pressSolution(n, op);
     acting = false;
-    if (!r.ok || !r.out.ok) {
-      actMessage = r.out.reason ?? r.error ?? 'That did not work.';
-      return;
-    }
-    // "Open it" is a press that takes him there.
-    if (op === 'solve' && sol?.kind === 'open' && r.out.href) {
-      if (r.out.href.startsWith('/')) window.location.assign(r.out.href);
-      else window.open(r.out.href, '_blank', 'noopener');
-    }
-    await invalidateAll();
+    if (!actMessage) await invalidateAll();
   }
   async function chooseAndDo() {
     if (!calendarChoice) return;
@@ -278,7 +267,7 @@
       <p class="did-k">{sol.state === 'undone' ? 'Taken back' : sol.auto ? 'Done for you' : 'Done'}</p>
       <p class="did-v">
         {sol.state === 'undone' ? `Taken back: ${sol.label}` : (sol.message ?? sol.label)}
-        {#if sol.href && sol.state === 'done'} · <a href={sol.href} target={sol.href.startsWith('/') ? undefined : '_blank'} rel={sol.href.startsWith('/') ? undefined : 'noopener noreferrer'}>{sol.kind === 'track' ? 'See it on Solutions' : sol.kind === 'build' ? 'Open in the backlog' : 'Open it'}</a>{/if}
+        {#if sol.href && sol.state === 'done'} · <a href={sol.href} target={sol.href.startsWith('/') ? undefined : '_blank'} rel={sol.href.startsWith('/') ? undefined : 'noopener noreferrer'}>{sol.kind === 'track' ? 'See how it is going' : sol.kind === 'build' ? 'Open in the backlog' : sol.kind === 'watch' ? 'See the watch' : 'Open it'}</a>{/if}
       </p>
       {#if sol.undoable}
         <button type="button" class="link-btn" disabled={acting} onclick={() => solve('unsolve')}>{acting ? 'Taking it back…' : sol.kind === 'track' ? 'Stop tracking' : sol.kind === 'watch' ? 'Stop watching' : 'Turn them back on'}</button>
@@ -847,7 +836,7 @@
     border-left-color: var(--accent);
   }
   .did.draft .did-k {
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .draft-view {
     flex: 1 1 100%;

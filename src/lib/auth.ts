@@ -43,9 +43,9 @@ const PUBLIC_PATHS = [
   // already-public image bytes and is path-traversal guarded in blogImageKey().
   '/api/blog/images',
   // Public, read-only aggregator for the landing-page "Vital Signs" tiles.
-  // Exposes only safe aggregate counts / derived build stage / already-public
-  // live-walk + published-project data — never prompts, conversation ids, or
-  // canvas slugs. See src/routes/api/landing/vitals/+server.ts.
+  // Exposes only a count of shipped builds, the newest already-public one and
+  // when Daydream last ran — never prompts, conversation ids, canvas slugs or
+  // what the builder is doing now. See src/routes/api/landing/vitals/+server.ts.
   '/api/landing/vitals',
   '/projects',
   // Retired decks (2026-10-02). The only route left under this prefix answers
@@ -70,6 +70,9 @@ const PUBLIC_PATHS = [
   '/api/scraper/run',
   '/api/scraper/interactive',
   '/api/scraper/node',
+  // The browser tools' half of the same arrangement: production drives the
+  // browser on homeserv. The handler checks the same bearer.
+  '/api/browser',
   // Same shape, opposite direction: the security panel reads the PEER host's
   // sshd/fail2ban posture, and each host can only read its own. The cookie gate
   // is dropped so the bearer can be the gate — and the handler still refuses
@@ -143,6 +146,10 @@ const PUBLIC_PATHS = [
   '/rambler',
   // His coarse day flags (bands only), re-read by a landing page left open.
   '/api/rambler/day',
+  // The live figures: page views, model calls, workflow runs, news gathered.
+  // Aggregates only, by the rules in $lib/now/now. One route under each.
+  '/now',
+  '/api/now',
 ];
 
 export function isPublicPath(pathname: string): boolean {

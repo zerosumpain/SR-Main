@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { cleanEngineSettings, DEFAULT_ENGINE_SETTINGS, hasFeature } from './settings';
-import { cleanEmoji, parseAction, parseCommand } from './action';
+import { cleanEmoji, muteSpell, parseAction, parseCommand } from './action';
 import { budgetUsed, decideUnprompted, inQuietHours, minGapMs, splitStretches, type ScheduleFacts } from './schedule';
 import { londonLocalToDate, parseUpkeep } from './upkeep';
 import { buildSystemPrompt, ENGINE_DEFAULT_PROMPT, GROUND_RULES, renderTranscript, type PromptInput } from './prompt';
@@ -142,7 +142,7 @@ describe('upkeep', () => {
 	it('reads UK local times in winter and summer', () => {
 		expect(londonLocalToDate('2027-01-12T19:00')?.toISOString()).toBe('2027-01-12T19:00:00.000Z');
 		expect(londonLocalToDate('2027-07-12T19:00')?.toISOString()).toBe('2027-07-12T18:00:00.000Z');
-		expect(londonLocalToDate('2027-01-12')?.toISOString()).toBe('2027-01-12T12:00:00.000Z');
+		expect(londonLocalToDate('2027-01-12')?.toISOString()).toBe('2027-01-12T12:00:01.000Z');
 		expect(londonLocalToDate('soon')).toBeNull();
 	});
 
@@ -233,5 +233,17 @@ describe('the prompt', () => {
 		expect(t).toContain('— Tuesday 5 January —');
 		expect(t).toContain('[09:00 Sam]: hi');
 		expect(t).toContain('[09:01 jkai (reacted)]');
+	});
+});
+
+describe('quiet for a while', () => {
+	it('reads how long', () => {
+		expect(muteSpell('JKai be quiet and don’t reply for ten minutes')).toEqual({ minutes: 10, label: '10 minutes' });
+		expect(muteSpell('jkai quiet for 2 hours please')).toEqual({ minutes: 120, label: '2 hours' });
+		expect(muteSpell('jkai be quiet a minute')).toEqual({ minutes: 5, label: '5 minutes' });
+		expect(muteSpell('jkai shush for half an hour')).toEqual({ minutes: 30, label: '30 minutes' });
+		expect(muteSpell('jkai quiet')).toBeNull();
+		for (const t of ['JKai be quiet and don’t reply for ten minutes', 'jkai be quiet a minute']) expect(parseCommand(t)).toBe('mute');
+		expect(parseCommand('jkai it was quiet for ten minutes then the band came on')).toBeNull();
 	});
 });

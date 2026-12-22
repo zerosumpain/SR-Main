@@ -32,7 +32,6 @@ export const PAGE_ONLY: readonly PageOnlyEntry[] = [
   { key: 'action:daydream-send', reason: 'Sending a daydream to someone and changing the autonomy level change what leaves the site unattended; both stay on the daydream pages.' },
   { key: 'action:bank-reconnect', reason: 'Reconnecting a bank or an OAuth account is a consent screen in a browser; chat cannot and should not hold it.' },
   { key: 'action:trip-decision', reason: 'Deciding a trip proposal is made on the trip page, beside the plan it changes.' },
-  { key: 'action:people-location', reason: 'Where family members are is the most sensitive data the site holds; it is held out of chat by decision (the people-location row stays planned).' },
 
   // Phone plumbing: the app's own sign-in, pairing and delivery. Nothing here is a thing to ask jkai for.
   { key: 'native:account', reason: 'Deleting an account erases a person; it is done by that person on their own phone.' },
@@ -49,7 +48,7 @@ export const PAGE_ONLY: readonly PageOnlyEntry[] = [
   { key: 'native:register', reason: 'A person asking to join, and taking the request back; approving access changes who can sign in and stays on the access page.' },
   { key: 'native:review-demo', reason: 'The store reviewer\'s demo switch; not a person-facing feature.' },
   { key: 'native:route-gifts', reason: 'Sending a recorded route to a family member shares a trail of where someone went; trails stay out of chat.' },
-  { key: 'native:route-session', reason: 'Live route sharing is somebody\'s live location; it is held out of chat with people-location.' },
+  { key: 'native:route-session', reason: 'Live route sharing is somebody\'s exact live position on a map; chat gives a named place at most (`household_now`).' },
   { key: 'native:session', reason: 'The phone signing in and out; credentials are never handled by a tool.' },
 
   // Not built yet. A `planned` row covers nothing, so each of these says so here.

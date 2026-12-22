@@ -60,11 +60,11 @@
       {#if lint.lane.lane === 'studio'}
         <p class="bc-text">This development lane changes SR-Main. A standalone explainer, toy or app is built in its own sandbox and published under /projects instead.</p>
         {#if commissioned}
-          <p class="bc-text">Started as a {commissioned.label}. <a class="bc-link" href={commissioned.href}>Follow the build →</a></p>
+          <p class="bc-text">Started as a {commissioned.label}. <a class="bc-link" href={commissioned.href}>Follow the build</a></p>
         {:else}
           <div class="bc-actions">
-            <button class="bc-run" disabled={busy || commissioning} onclick={() => commission('studio')}>{commissioning ? 'Starting…' : 'Build as a Studio explainer'}</button>
-            <button class="bc-ghost" disabled={busy || commissioning} onclick={() => commission('app')}>Build as a standalone app</button>
+            <button class="cta" disabled={busy || commissioning} onclick={() => commission('studio')}>{commissioning ? 'Starting…' : 'Build as a Studio explainer'}</button>
+            <button class="btn" disabled={busy || commissioning} onclick={() => commission('app')}>Build as a standalone app</button>
           </div>
         {/if}
       {:else}
@@ -72,7 +72,7 @@
         {#if issueUrl}<a class="bc-link" href={issueUrl} target="_blank" rel="noopener noreferrer">Open an issue in {lint.lane.repo} ↗</a>{/if}
       {/if}
       {#if failure}<p class="bc-error" role="alert">{failure}</p>{/if}
-      <label class="bc-override"><input type="checkbox" bind:checked={overrideLane} disabled={busy} /> It belongs on the site anyway — accept it in this lane</label>
+      <label class="bc-override"><input type="checkbox" bind:checked={overrideLane} disabled={busy} /> It belongs on the site anyway. Accept it here</label>
     </div>
   {/if}
 
@@ -109,17 +109,14 @@
   .bc-eyebrow,
   .bc-label,
   .bc-kind {
-    font-family: var(--font-mono);
-    font-size: var(--fs-label-xs);
-    letter-spacing: 0.15em;
-    text-transform: uppercase;
-    color: var(--text-muted);
+    font-family: inherit;
+    font-size: var(--fs-body-sm);
+    font-weight: 600;
+    color: var(--text-primary);
     margin: 0 0 8px;
   }
   .bc-stamp {
-    font-family: var(--font-mono);
-    font-size: var(--fs-label-xs);
-    letter-spacing: 0.08em;
+    font-size: var(--fs-label);
     color: var(--text-muted);
   }
   .bc-lane { margin: 10px 0 0; }
@@ -130,22 +127,6 @@
   .bc-text { color: var(--text-secondary); margin: 4px 0 10px; overflow-wrap: anywhere; }
   .bc-elsewhere { border-top: 1px solid var(--line-strong); padding-top: 12px; margin-top: 4px; }
   .bc-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 12px; }
-  .bc-run,
-  .bc-ghost {
-    font-family: var(--font-mono);
-    font-size: var(--fs-label-xs);
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    padding: 8px 15px;
-    border-radius: 0;
-    cursor: pointer;
-  }
-  .bc-run { color: var(--bg); background: var(--text-primary); border: 1px solid var(--text-primary); }
-  .bc-run:hover:not(:disabled) { background: var(--text-secondary); border-color: var(--text-secondary); }
-  .bc-ghost { color: var(--text-primary); background: transparent; border: 1px solid var(--line-strong); }
-  .bc-ghost:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
-  .bc-run:disabled,
-  .bc-ghost:disabled { opacity: 0.45; cursor: default; }
   .bc-link { color: var(--accent-ink); display: inline-block; margin: 0 0 12px; }
   .bc-error { color: var(--error); margin: 0 0 10px; }
   .bc-override { display: flex; gap: 8px; align-items: center; color: var(--text-primary); margin: 6px 0 0; cursor: pointer; }

@@ -85,12 +85,12 @@
   }
   .tag[data-tag='thinks'] { color: var(--text-muted); }
   .tag[data-tag='agent'] { color: var(--text-primary); }
-  .tag[data-tag='tool'] { color: var(--accent); }
-  .tag[data-tag='bash'] { color: var(--accent); }
+  .tag[data-tag='tool'] { color: var(--accent-text); }
+  .tag[data-tag='bash'] { color: var(--accent-text); }
   .tag[data-tag='error'] { color: var(--status-error, #c0392b); }
   .tag[data-tag='lint'] { color: var(--status-error, #c0392b); }
   .tag[data-tag='sys'] { color: var(--text-ghost); }
-  .tag[data-tag='verify'] { color: var(--accent); }
+  .tag[data-tag='verify'] { color: var(--accent-text); }
   .body {
     white-space: pre-wrap;
     word-break: break-word;
@@ -106,7 +106,7 @@
   .line[data-tag='verify'] .body { color: var(--text-primary); font-weight: 600; }
   .cursor {
     display: inline-block;
-    color: var(--accent);
+    color: var(--accent-text);
     animation: blink 1s steps(2, start) infinite;
   }
   @keyframes blink { 50% { opacity: 0; } }
@@ -123,5 +123,5 @@
     flex-shrink: 0;
     align-self: start;
   }
-  .expand:hover { color: var(--accent); border-color: var(--accent); }
+  .expand:hover { color: var(--accent-text); border-color: var(--accent); }
 </style>

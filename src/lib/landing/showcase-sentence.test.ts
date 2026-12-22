@@ -86,9 +86,7 @@ const APP = {
 };
 
 const VITALS: LandingVitals = {
-  jkai: { activeJobs: 2 },
-  builder: { stage: 'Testing', active: true, shippedCount: 1, lastShippedTitle: 'Secret title', lastShippedHref: '/x' },
-  canvas: { count: 15, lastRunAt: new Date(NOW - 19 * 60_000).toISOString() },
+  builder: { shippedCount: 1, lastShippedTitle: 'Secret title', lastShippedHref: '/x' },
   daydream: { lastRunAt: null, nextRunAt: new Date(NOW + 12 * 60_000).toISOString(), paused: false },
   generatedAt: new Date(NOW).toISOString(),
 };
@@ -302,8 +300,8 @@ describe('live states', () => {
     expect(daydreamSide({ state: 'unknown', cadence: 45 }).text).toBe('a think every 45 minutes');
   });
   it('reads the builder, never its last title', () => {
-    expect(builderSide(VITALS)).toEqual({ text: 'building now · testing', live: true });
-    expect(builderSide({ ...VITALS, builder: { ...VITALS.builder, active: false } })).toEqual({ text: 'the builder is idle' });
+    expect(builderSide(VITALS)).toEqual({ text: '1 project it built by itself' });
+    expect(builderSide({ ...VITALS, builder: { ...VITALS.builder, shippedCount: 0 } })).toBeNull();
     expect(builderSide(null)).toBeNull();
   });
 });
@@ -423,16 +421,16 @@ describe('the chapters, with every figure in', () => {
     );
     expect(plainText(b.p2!.segs)).toBe('Between them those releases have added 1,720,172 lines of code, very few of which I typed and all of which I have to live with.');
     expect(allWords(b).find((w) => w.id === 'b-rate')!.note!.visual.kind).toBe('deploys');
-    expect(b.side).toEqual([{ text: 'building now · testing', live: true }]);
+    expect(b.side).toEqual([{ text: '1 project it built by itself' }]);
   });
 
   it('closes with one linked sentence, never the private release record', () => {
-    const segs = codaSegments(full());
+    const segs = codaSegments();
     expect(plainText(segs)).toBe(
-      'The site also runs 15 jobs of its own on a timetable, the latest 19 minutes ago. It answers back when I ask it something, with two jobs on the go just now, and keeps a corner for the family that stays between us.',
+      'The site also runs jobs of its own on a timetable. It answers back when I ask it something, and keeps a corner for the family that stays between us.',
     );
     const hrefs = words(segs).map((w) => w.href ?? '');
-    expect(hrefs).toEqual(['/projects/engine-room', '', '/projects/engine-room', '/projects/engine-room/app']);
+    expect(hrefs).toEqual(['/projects/engine-room', '/projects/engine-room', '/projects/engine-room/app']);
     const links = [...cs.map((c) => c.link?.href ?? ''), ...cs.flatMap((c) => allWords(c).map((w) => w.note?.href ?? '')), ...hrefs];
     expect(links.some((h) => h.startsWith('/releases'))).toBe(false);
   });
@@ -476,9 +474,6 @@ describe('honest empty states', () => {
   it('drops live states until the poll answers', () => {
     expect(cs[0].side).toEqual([{ text: 'a think every 45 minutes' }]);
     expect(cs[3].side).toEqual([]);
-    expect(plainText(codaSegments(empty()))).toBe(
-      'The site also runs jobs of its own on a timetable. It answers back when I ask it something, and keeps a corner for the family that stays between us.',
-    );
   });
 
   it('handles a zero week as zero, and nothing shipped as nothing', () => {
@@ -530,7 +525,7 @@ describe('copy rules', () => {
     allStrings(sentenceChapters(full(), [wildmindChapter(wildmindFixture(NOW))])),
     allStrings(sentenceChapters(empty(), [wildmindChapter(offlineShowcase())])),
   ];
-  const coda = [plainText(codaSegments(full())), plainText(codaSegments(empty()))];
+  const coda = [plainText(codaSegments())];
 
   it('never exclaims, and never puts a colon in prose', () => {
     for (const s of [...sets.flat(), ...coda]) {
@@ -555,7 +550,7 @@ describe('copy rules', () => {
   it('writes no digit that the data did not supply', () => {
     // With every figure missing, the only digits left are the fixed rules
     // (themselves data) and the app's manifest counts.
-    const text = [...sets[1], coda[1]].join(' ');
+    const text = [...sets[1], coda[0]].join(' ');
     const allowed = new Set(
       [
         ...Object.values(RULES).flatMap((v) => (typeof v === 'object' ? Object.values(v) : [v])),
@@ -598,7 +593,7 @@ describe('the margin, the seam and the dates', () => {
   });
 
   it('numbers the chapters for a screen reader', () => {
-    expect(cs.map((c) => c.nth)).toEqual([1, 2, 3, 4]);
+    expect(cs.map((c) => c.nth)).toEqual([1, 3, 4, 5]); // the linked line after Daydream is the second
   });
 
   it('builds the deploy row from the day counts alone', () => {
@@ -614,7 +609,7 @@ describe('the margin, the seam and the dates', () => {
 
   it('counts the essay’s footnotes in the standfirst', () => {
     const notes = cs.flatMap((c) => allWords(c).filter((w) => w.note)).length;
-    expect(standfirst(cs)).toBe(`That’s the short version. The long one runs to four chapters and ${notes} more footnotes.`);
+    expect(standfirst(cs)).toBe(`That’s the short version. The long one runs to five chapters and ${notes} more footnotes.`);
   });
 
   it('names a date in full, and a Live Activity plainly', () => {
@@ -631,7 +626,7 @@ describe('numberNotes', () => {
   });
 });
 
-describe('with Wildmind as a fifth chapter', () => {
+describe('with Wildmind as the last chapter', () => {
   const wm = wildmindChapter(wildmindFixture(NOW));
   const cs = sentenceChapters(full(), [wm]);
   const numbers = (c: ChapterCopy) => [...c.p1, ...(c.p2?.segs ?? [])].flatMap((s) => (s.t === 'word' && s.n != null ? [s.n] : []));
@@ -644,8 +639,8 @@ describe('with Wildmind as a fifth chapter', () => {
     expect(own).toEqual(own.map((_, i) => own[0] + i));
   });
 
-  it('makes the standfirst say five chapters, and the other four unchanged', () => {
-    expect(standfirst(cs)).toMatch(/^That’s the short version\. The long one runs to five chapters and /);
+  it('makes the standfirst count one more chapter, and leaves the others unchanged', () => {
+    expect(standfirst(cs)).toMatch(/^That’s the short version\. The long one runs to six chapters and /);
     expect(cs.slice(0, 4)).toEqual(sentenceChapters(full()));
   });
 });

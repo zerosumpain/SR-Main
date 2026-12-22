@@ -8,13 +8,12 @@
   const LABEL = { draft: 'Draft', drafting: 'Writing…', approved: 'On the TV' } as const;
 </script>
 
-<svelte:head><title>Kelly's Quiz Night · Content</title></svelte:head>
+<svelte:head><title>Quiz packs — Admin</title></svelte:head>
 
 <PageWrap>
   {#snippet head()}
     <PageHeader
-      kicker="Content · Quiz packs"
-      title="Kelly's Quiz Night"
+      title="Quiz packs"
       sub="Quiz packs about the family. Give a pack a subject, paste in notes and add old photos with a caption each (who, where, when); jkai drafts questions from them and nothing else. Edit, then approve — an approved pack is on the TV's Quiz Night."
     />
   {/snippet}

@@ -307,7 +307,7 @@
   .rn-lang {
     font-family: var(--font-mono);
     font-size: var(--fs-label);
-    color: var(--accent);
+    color: var(--accent-text);
     text-transform: uppercase;
     letter-spacing: 0.05em;
   }

@@ -13,6 +13,7 @@ import { getLLMClient } from '$lib/llm/client';
 import { withActivity } from '$lib/context/activity';
 import { resolveExtractionModel } from '$lib/server/models/workload-settings';
 import { untaggedUtterances } from './store.server';
+import { thinkingRequestParams } from '$lib/models/thinking';
 import { parseTopicReply, topicPrompt, TOPIC_SYSTEM } from './topics';
 
 export interface TagResult {
@@ -26,7 +27,8 @@ export async function tagUtteranceTopics(opts: { batch?: number; batches?: numbe
   const batch = opts.batch ?? 80;
   const batches = opts.batches ?? 5;
   const result: TagResult = { considered: 0, tagged: 0, tokens: 0, remaining: false };
-  const { client, model } = await getLLMClient(await resolveExtractionModel());
+  const ctx = await resolveExtractionModel();
+  const { client, model } = await getLLMClient(ctx);
 
   for (let i = 0; i < batches; i++) {
     const rows = await untaggedUtterances(batch);
@@ -41,7 +43,11 @@ export async function tagUtteranceTopics(opts: { batch?: number; batches?: numbe
           { role: 'user', content: topicPrompt(rows) },
         ],
         temperature: 0,
-        max_tokens: 3000,
+        max_tokens: 6000,
+        // Labelling needs no thinking, and thinking is billed against the same
+        // allowance: it cut the answer off, nothing parsed, and ten nights of
+        // "tagged 0 of 80" paused the job.
+        ...thinkingRequestParams(ctx.provider, 'off', ctx.modelId),
       }),
     );
     result.tokens += (res.usage?.prompt_tokens ?? 0) + (res.usage?.completion_tokens ?? 0);

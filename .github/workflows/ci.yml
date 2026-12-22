@@ -4,12 +4,15 @@ name: CI
 # or rebuild on the separate builder; deploy on the VPS. Splitting them is
 # deliberate:
 #
-#  - PR code belongs in a disposable VM, never on either self-hosted machine.
+#  - PR code belongs in a disposable VM, never on the self-hosted machine. That
+#    is production, and it refuses anything but this workflow on master by
+#    itself (scripts/runner-lock.sh), because the conditions in this file are
+#    only as good as the copy of it a branch brings along.
 #    This public repository's hosted runner can package the measured ~5.3GB
 #    build, and the build needs only public bundle variables, not secrets.
 #  - The PR artifact is content-addressed by Git tree. Master promotes it only
 #    after verifying the source tree, production public-env hash, and successful
-#    gate. Otherwise porkserv performs the known-safe fresh-build fallback.
+#    gate. Otherwise `prebuild` performs the known-safe fresh-build fallback.
 #  - The VPS only downloads, stages and atomically selects a verified payload.
 #
 # `needs: gate` is what enforces the gate at the workflow level: a red gate
@@ -353,46 +356,15 @@ jobs:
       PUBLIC_VAPID_PUBLIC_KEY: ci-gate-placeholder
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          # The dependency audit compares the candidate with its base. On pull
-          # requests HEAD is the synthetic merge commit and HEAD^ is the base;
-          # on pushes HEAD^ is the previous master tip.
-          fetch-depth: 2
 
+      # No npm cache, deliberately. The nightly's audit job saved an EMPTY one under
+      # the shared key, most jobs restored that, and even a full one saved nothing:
+      # it takes as long to download as it saves `npm ci`. Measured 2026-12-22.
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version-file: .nvmrc
-          cache: npm
 
       - run: npm ci
-
-      - name: Audit production dependencies
-        env:
-          GATE_BASE: ${{ needs.level.outputs.base }}
-        # Dependency changes must pass the live advisory service. An unchanged
-        # manifest/lockfile has the same production graph as the already-gated
-        # base, so do not let an npm advisory-service outage block unrelated
-        # application or deployment fixes. The `audit` job in nightly.yml covers
-        # what this skip gives up — advisories disclosed AFTER the lockfile last
-        # changed. That job did not exist until 2026-09-16, so for as long as
-        # this comment has been here it was describing a backstop that was not
-        # running: one `npm audit` in the repository, and it was this one.
-        run: |
-          if git diff --quiet "$GATE_BASE" -- package.json package-lock.json; then
-            echo "Production dependency graph unchanged; retaining the base audit result."
-            exit 0
-          fi
-
-          status=1
-          for attempt in 1 2 3; do
-            echo "Audit attempt $attempt/3"
-            if timeout 60 npm audit --omit=dev --audit-level=high; then
-              exit 0
-            else
-              status=$?
-            fi
-          done
-          exit "$status"
 
       - name: Type check
         run: ./scripts/gate-check.sh
@@ -460,12 +432,21 @@ jobs:
       # drizzle-kit push fails without the extension.
       - name: Start Postgres in the background
         run: |
-          nohup docker run --rm --name ci-postgres \
-            -e POSTGRES_USER=app \
-            -e POSTGRES_PASSWORD=test \
-            -e POSTGRES_DB=strange_rambling \
-            -p 5432:5432 \
-            pgvector/pgvector:pg16 > /tmp/ci-postgres.log 2>&1 &
+          # The pull is retried: one dropped Docker Hub download used to fail the
+          # whole job, two minutes later, before any test had run.
+          nohup bash -c '
+            for attempt in 1 2 3; do
+              timeout 45 docker pull -q pgvector/pgvector:pg16 && break
+              echo "pull attempt $attempt/3 failed"
+              sleep 2
+            done
+            exec docker run --rm --name ci-postgres \
+              -e POSTGRES_USER=app \
+              -e POSTGRES_PASSWORD=test \
+              -e POSTGRES_DB=strange_rambling \
+              -p 5432:5432 \
+              pgvector/pgvector:pg16
+          ' > /tmp/ci-postgres.log 2>&1 &
           echo "postgres pulling/booting in the background; waited on before the schema push"
 
       # Depth 5, not 1: at L2 the selector diffs HEAD^ to decide which files the
@@ -477,7 +458,6 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version-file: .nvmrc
-          cache: npm
 
       - name: Install isolated handler runner
         run: ./scripts/check-authored-runner.sh
@@ -498,14 +478,14 @@ jobs:
       # published port, over the same URL the tests use.
       - name: Wait for Postgres
         run: |
-          for i in $(seq 1 90); do
+          for i in $(seq 1 150); do
             if psql "$DATABASE_URL" -c 'select 1' >/dev/null 2>&1; then
               echo "postgres accepting queries after ${i}s"
               exit 0
             fi
             sleep 1
           done
-          echo "::error::Postgres did not accept a query within 90s"
+          echo "::error::Postgres did not accept a query within 150s"
           docker logs ci-postgres 2>&1 | tail -40 || true
           cat /tmp/ci-postgres.log 2>/dev/null | tail -40 || true
           exit 1
@@ -527,11 +507,111 @@ jobs:
           GATE_LEVEL: ${{ needs.level.outputs.level }}
           GATE_BASE: ${{ needs.level.outputs.base }}
 
-      - name: Memory and evidence database contracts
-        if: matrix.shard == 1
-        # The file list lives in the script so the /jkai/develop broker runs the
-        # same contracts in its isolated verification (see the script header).
-        run: ./scripts/gate-db-contracts.sh
+  # ── the integration tests ────────────────────────────────────────────────────
+  #
+  # Every *.integration.test.ts, which the merge gate used to exclude and leave to
+  # the nightly. Its own job rather than part of the shards: these share one
+  # database and must run one file at a time, and it finishes well inside the type
+  # check, so it adds nothing to the wait. Never scoped, at any level that runs it.
+  integration:
+    name: Integration tests
+    needs: level
+    if: needs.level.outputs.level != 'L1' && needs.level.outputs.candidate_certified != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DATABASE_URL: postgresql://app:test@localhost:5432/strange_rambling
+      SCRAPER_ALLOW_NON_HOMESERV: '1'
+      PUBLIC_VAPID_PUBLIC_KEY: ci-gate-placeholder
+      # These three match nightly.yml. The key is a fixed throwaway, not a secret:
+      # it encrypts test rows in a database destroyed with the runner.
+      PRESENCE_LOCAL_TESTS: '1'
+      DAYDREAM_COMMISSION_TESTS: '1'
+      INTEGRATION_CREDENTIALS_KEY: '00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff'
+    steps:
+      - name: Start Postgres in the background
+        run: |
+          # The pull is retried: one dropped Docker Hub download used to fail the
+          # whole job, two minutes later, before any test had run.
+          nohup bash -c '
+            for attempt in 1 2 3; do
+              timeout 45 docker pull -q pgvector/pgvector:pg16 && break
+              echo "pull attempt $attempt/3 failed"
+              sleep 2
+            done
+            exec docker run --rm --name ci-postgres \
+              -e POSTGRES_USER=app \
+              -e POSTGRES_PASSWORD=test \
+              -e POSTGRES_DB=strange_rambling \
+              -p 5432:5432 \
+              pgvector/pgvector:pg16
+          ' > /tmp/ci-postgres.log 2>&1 &
+          echo "postgres pulling/booting in the background; waited on before the schema push"
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .nvmrc
+
+      - run: npm ci
+
+      - name: Wait for Postgres
+        run: |
+          for i in $(seq 1 150); do
+            if psql "$DATABASE_URL" -c 'select 1' >/dev/null 2>&1; then
+              echo "postgres accepting queries after ${i}s"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "::error::Postgres did not accept a query within 150s"
+          docker logs ci-postgres 2>&1 | tail -40 || true
+          cat /tmp/ci-postgres.log 2>/dev/null | tail -40 || true
+          exit 1
+
+      - name: Prepare test database
+        run: |
+          psql "$DATABASE_URL" -c 'CREATE EXTENSION IF NOT EXISTS vector;'
+          CI=1 FORCE_COLOR=0 npx drizzle-kit push --config=drizzle.config.ts --force
+          node scripts/apply-daydream-commissions.mjs
+
+      - name: Integration tests
+        run: ./scripts/gate-integration.sh
+
+  # ── the dependency advisories ────────────────────────────────────────────────
+  #
+  # Its own job so that a finding cannot stop the type check from running, which it
+  # did while it was a step there. It blocks only on advisories this change ADDS;
+  # the nightly's audit job reports the ones already in master.
+  #
+  # An unchanged manifest and lockfile are the same graph as the base, so that case
+  # never asks the advisory service and an npm outage cannot block it.
+  advisories:
+    name: New advisories
+    needs: level
+    if: needs.level.outputs.level != 'L1' && needs.level.outputs.candidate_certified != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # The same depth as `level`, which resolved the base this compares with.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 20
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .nvmrc
+
+      - name: Audit production dependencies
+        env:
+          GATE_BASE: ${{ needs.level.outputs.base }}
+        run: |
+          if git diff --quiet "$GATE_BASE" -- package.json package-lock.json; then
+            echo "Production dependencies unchanged; nothing new to audit."
+            exit 0
+          fi
+          node scripts/check-new-advisories.mjs "$GATE_BASE"
 
   # ── the build ────────────────────────────────────────────────────────────────
   #
@@ -551,7 +631,6 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version-file: .nvmrc
-          cache: npm
 
       - run: npm ci
 
@@ -607,7 +686,7 @@ jobs:
   # that touches production.
   gate:
     name: Gate (check + test)
-    needs: [level, typecheck, test, build]
+    needs: [level, typecheck, test, integration, advisories, build]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -618,6 +697,8 @@ jobs:
           R_LEVEL: ${{ needs.level.result }}
           R_TYPECHECK: ${{ needs.typecheck.result }}
           R_TEST: ${{ needs.test.result }}
+          R_INTEGRATION: ${{ needs.integration.result }}
+          R_ADVISORIES: ${{ needs.advisories.result }}
           R_BUILD: ${{ needs.build.result }}
           EVENT: ${{ github.event_name }}
           CERTIFIED: ${{ needs.level.outputs.candidate_certified }}
@@ -659,6 +740,8 @@ jobs:
           if [ "$LEVEL" = "L1" ] || [ "$CERTIFIED" = "true" ]; then SKIP_OK=yes; else SKIP_OK=no; fi
           require "type check" "$R_TYPECHECK" "$SKIP_OK"
           require "tests"      "$R_TEST"      "$SKIP_OK"
+          require "integration tests" "$R_INTEGRATION" "$SKIP_OK"
+          require "new advisories"    "$R_ADVISORIES"  "$SKIP_OK"
 
           # PR documentation changes have no candidate build. Master builds or
           # promotes in prebuild, so it never needs this separate proof job.
@@ -702,43 +785,29 @@ jobs:
   # checks, where a real `npm ci` and a 6GB-heap build are needed and must not
   # happen on the box serving the site.
   prebuild:
-    name: Prebuild (porkserv)
+    name: Prebuild
     if: >-
       github.ref == 'refs/heads/master' &&
       (github.event_name == 'workflow_dispatch' || github.event_name == 'push') &&
       needs.level.outputs.candidate_certified != 'true'
-    # porkserv, not the VPS. This job used to run `npm ci` and a 6GB-heap build
-    # on the box that serves strangeramblings.com, so every deploy was a memory
-    # and disk spike on production — which is how a full VPS disk took CI down
-    # with "runner lost communication". porkserv has 64GB and ~300GB spare and
-    # serves nothing.
+    # GitHub's runner, like the pull request's own build, and never the VPS: an
+    # `npm ci` and a 6GB-heap build on the box that serves the site filled its
+    # disk and took CI down with "runner lost communication".
     #
-    # SR-MAIN IS A PUBLIC REPO. This runner may only ever run jobs carrying the
-    # master guard above. A job that also ran on `pull_request` would let any
-    # stranger open a PR and execute arbitrary code on that box, so `gate` must
-    # never be pointed at it — and gate is free on GitHub-hosted anyway.
+    # It ran on porkserv until 2026-12-22. That put a second machine within reach
+    # of a public repository's workflow, for a build that needs nothing from it
+    # and that took 16 minutes there against 2-3 here.
     needs: level
-    runs-on: [self-hosted, builder]
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
 
-      # ASSERTED, not just printed. This runner is self-hosted, so its Node is
-      # whatever was installed on the box — measured at 22.23.2 while every
-      # hosted job pinned 22.22.3. That only ever affects the fallback build,
-      # and the difference has never broken anything, but "the build that runs
-      # when the fast path failed is the one no gate has tested" is a bad
-      # property to leave implicit. .nvmrc is now the single pin.
-      - name: Runtime versions
-        run: |
-          node --version && npm --version
-          WANT="v$(tr -d ' \n' < .nvmrc)"
-          GOT="$(node --version)"
-          if [ "$GOT" != "$WANT" ]; then
-            echo "::warning::porkserv is on $GOT but .nvmrc pins $WANT — the fallback build runs on an untested runtime."
-          fi
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .nvmrc
 
       # `$env/static/public` values are INLINED INTO THE BUNDLE at build time,
       # and the runner's checkout has no .env — so without this the production
@@ -800,9 +869,8 @@ jobs:
         run: npm run build:release-sidecars
 
       # One artifact carries everything the VPS needs. Deliberately routed
-      # through GitHub rather than rsynced porkserv -> VPS: it keeps the number
-      # of write paths into production at exactly one, the release job, and
-      # needs no inbound credential on the VPS for a second machine.
+      # through GitHub: the number of write paths into production stays at
+      # exactly one, the release job.
       - name: Upload the release payload
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
@@ -877,6 +945,10 @@ jobs:
         with:
           fetch-depth: 0
 
+      # Before anything is downloaded or staged: see the script for why.
+      - name: Check the disk can hold a release
+        run: ./scripts/check-release-disk.sh
+
       # ── the fast path: fetch and promote the candidate here ──────────────
       #
       # The pull request already built this exact tree. Everything below is a
@@ -925,7 +997,7 @@ jobs:
           CANDIDATE_ENV_FILE: .build-env
         run: ./scripts/ci-promote-candidate.sh
 
-      # A rejection means something DIFFERENT here than on porkserv, and the
+      # A rejection means something DIFFERENT here than in prebuild, and the
       # script cannot know which caller it has. There, `promoted=false` means
       # "build it fresh instead" and the job carries on. Here there is no
       # node_modules and no build step to fall back to, so carrying on would
@@ -936,10 +1008,10 @@ jobs:
         run: |
           echo "::error::The gate-certified candidate was rejected on the VPS, and this job cannot build a replacement."
           echo "Re-run with the fallback path: gh workflow run CI --ref master after deleting the candidate artifact,"
-          echo "or push an empty commit so the tree hash changes and prebuild rebuilds on porkserv."
+          echo "or push an empty commit so the tree hash changes and prebuild rebuilds it."
           exit 1
 
-      # ── the fallback path: porkserv built it, collect the payload ─────────
+      # ── the fallback path: prebuild built it, collect the payload ─────────
       - name: Download the release payload
         if: needs.prebuild.result == 'success'
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4

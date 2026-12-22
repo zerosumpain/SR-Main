@@ -5,6 +5,7 @@
  * whatever the studio saves from these can be written into a <style> safely
  * ($lib/design/studio validates it again on the way in).
  */
+import type { KnobValues } from './knobs';
 
 /** The five colours a page is painted from; everything else is mixed from them. */
 export interface Palette {
@@ -33,6 +34,13 @@ export const STOCK_PALETTE: Record<Ground, Required<Palette>> = {
 /** The stock accents (SR-Infra tokens.json: color.accent light / dark). "Make permanent" moves these. */
 export const STOCK_ACCENT = { day: '#c4570a', night: '#e07b2a' } as const;
 export const STOCK_SECOND: Pair = { day: '#0e5b66', night: '#3fa3b0' };
+/** The stock status colours as text (sr-tokens.css; good at night is --good-on-dark). */
+export const STOCK_STATUS = {
+  good: { day: '#25682f', night: '#5eb36c' },
+  warn: { day: '#75580f', night: '#d4ab4a' },
+  error: { day: '#a82e2e', night: '#e06a6a' },
+} as const;
+export type StatusId = keyof typeof STOCK_STATUS;
 
 export interface Scheme {
   id: string;
@@ -175,6 +183,12 @@ export interface Font {
   stack: string;
   /** Google Fonts `family=` value, or none for a font already on every device. */
   google?: string;
+  /**
+   * The lightest and heaviest weight it comes in. Most are one variable file,
+   * so any weight between is real; a face with a few fixed weights shows the
+   * nearest.
+   */
+  weights: [number, number];
   /** The roles the font is offered for. */
   roles: FontRole[];
   /** What it feels like, in a few words. */
@@ -186,34 +200,35 @@ export interface Font {
  * site's CSP (style-src and font-src) and already loads the stock five.
  */
 export const FONTS: Font[] = [
-  { id: 'inter', name: 'Inter', stack: "'Inter', system-ui, sans-serif", google: 'Inter:opsz,wght@14..32,400;14..32,500;14..32,700;14..32,800;14..32,900', roles: ['display', 'body'], feel: 'Neutral, crisp sans' },
-  { id: 'dm-sans', name: 'DM Sans', stack: "'DM Sans', system-ui, sans-serif", roles: ['display', 'body'], feel: 'Friendly geometric sans (the original text face)' },
-  { id: 'space-grotesk', name: 'Space Grotesk', stack: "'Space Grotesk', system-ui, sans-serif", google: 'Space+Grotesk:wght@400;500;700', roles: ['display', 'body'], feel: 'Quirky technical sans' },
-  { id: 'work-sans', name: 'Work Sans', stack: "'Work Sans', system-ui, sans-serif", google: 'Work+Sans:wght@400;500;700;800;900', roles: ['display', 'body'], feel: 'Plain, sturdy sans' },
-  { id: 'manrope', name: 'Manrope', stack: "'Manrope', system-ui, sans-serif", google: 'Manrope:wght@400;500;700;800', roles: ['display', 'body'], feel: 'Soft modern sans' },
-  { id: 'ibm-plex-sans', name: 'IBM Plex Sans', stack: "'IBM Plex Sans', system-ui, sans-serif", google: 'IBM+Plex+Sans:ital,wght@0,400;0,500;0,700;1,400', roles: ['display', 'body'], feel: 'Engineered, corporate sans' },
-  { id: 'bricolage', name: 'Bricolage Grotesque', stack: "'Bricolage Grotesque', system-ui, sans-serif", google: 'Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800', roles: ['display', 'body'], feel: 'Characterful, a little wonky' },
-  { id: 'syne', name: 'Syne', stack: "'Syne', system-ui, sans-serif", google: 'Syne:wght@600;700;800', roles: ['display'], feel: 'Wide, art-school headlines' },
-  { id: 'archivo-black', name: 'Archivo Black', stack: "'Archivo Black', 'Inter', system-ui, sans-serif", google: 'Archivo+Black', roles: ['display'], feel: 'Heavy poster headlines' },
-  { id: 'fraunces', name: 'Fraunces', stack: "'Fraunces', Georgia, serif", roles: ['display', 'body'], feel: 'Soft old-style serif' },
-  { id: 'playfair', name: 'Playfair Display', stack: "'Playfair Display', Georgia, serif", google: 'Playfair+Display:ital,wght@0,400;0,700;0,900;1,400', roles: ['display'], feel: 'High-contrast magazine serif' },
-  { id: 'instrument-serif', name: 'Instrument Serif', stack: "'Instrument Serif', Georgia, serif", google: 'Instrument+Serif:ital@0;1', roles: ['display'], feel: 'Slim, elegant serif headlines' },
-  { id: 'zilla-slab', name: 'Zilla Slab', stack: "'Zilla Slab', Georgia, serif", google: 'Zilla+Slab:wght@400;600;700', roles: ['display', 'body'], feel: 'Slab serif with a typewriter edge' },
-  { id: 'source-serif', name: 'Source Serif', stack: "'Source Serif 4', Georgia, serif", google: 'Source+Serif+4:opsz,ital,wght@8..60,0,400;8..60,0,600;8..60,0,700;8..60,1,400', roles: ['display', 'body'], feel: 'Bookish serif for long reading' },
-  { id: 'lora', name: 'Lora', stack: "'Lora', Georgia, serif", google: 'Lora:ital,wght@0,400;0,600;0,700;1,400', roles: ['display', 'body'], feel: 'Warm calligraphic serif' },
-  { id: 'ibm-plex-serif', name: 'IBM Plex Serif', stack: "'IBM Plex Serif', Georgia, serif", google: 'IBM+Plex+Serif:ital,wght@0,400;0,600;1,400', roles: ['display', 'body'], feel: 'Engineered serif' },
-  { id: 'georgia', name: 'Georgia', stack: "Georgia, 'Times New Roman', serif", roles: ['display', 'body'], feel: 'Classic serif, no download' },
-  { id: 'system', name: 'System', stack: "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif", roles: ['display', 'body'], feel: 'The device’s own font, no download' },
-  { id: 'jetbrains-mono', name: 'JetBrains Mono', stack: "'JetBrains Mono', ui-monospace, monospace", roles: ['mono', 'display'], feel: 'Clear coding mono (the original labels)' },
-  { id: 'dm-mono', name: 'DM Mono', stack: "'DM Mono', ui-monospace, monospace", roles: ['mono', 'display'], feel: 'Light, rounded mono' },
-  { id: 'ibm-plex-mono', name: 'IBM Plex Mono', stack: "'IBM Plex Mono', ui-monospace, monospace", google: 'IBM+Plex+Mono:wght@400;500;700', roles: ['mono', 'display'], feel: 'Typewriter-ish mono' },
-  { id: 'space-mono', name: 'Space Mono', stack: "'Space Mono', ui-monospace, monospace", google: 'Space+Mono:wght@400;700', roles: ['mono', 'display'], feel: 'Retro-future mono' },
+  { id: 'inter', name: 'Inter', stack: "'Inter', system-ui, sans-serif", google: 'Inter:opsz,wght@14..32,300..900', weights: [300, 900], roles: ['display', 'body'], feel: 'Neutral, crisp sans' },
+  { id: 'atkinson', name: 'Atkinson Hyperlegible', stack: "'Atkinson Hyperlegible Next', system-ui, sans-serif", google: 'Atkinson+Hyperlegible+Next:ital,wght@0,300..800;1,300..800', weights: [300, 800], roles: ['display', 'body'], feel: 'Drawn to be easy to read: no two letters look alike (the site’s text face)' },
+  { id: 'dm-sans', name: 'DM Sans', stack: "'DM Sans', system-ui, sans-serif", google: 'DM+Sans:ital,opsz,wght@0,9..40,300..900;1,9..40,400', weights: [300, 900], roles: ['display', 'body'], feel: 'Friendly geometric sans (the text face until December 2026)' },
+  { id: 'space-grotesk', name: 'Space Grotesk', stack: "'Space Grotesk', system-ui, sans-serif", google: 'Space+Grotesk:wght@300..700', weights: [300, 700], roles: ['display', 'body'], feel: 'Quirky technical sans' },
+  { id: 'work-sans', name: 'Work Sans', stack: "'Work Sans', system-ui, sans-serif", google: 'Work+Sans:wght@300..900', weights: [300, 900], roles: ['display', 'body'], feel: 'Plain, sturdy sans' },
+  { id: 'manrope', name: 'Manrope', stack: "'Manrope', system-ui, sans-serif", google: 'Manrope:wght@300..800', weights: [300, 800], roles: ['display', 'body'], feel: 'Soft modern sans' },
+  { id: 'ibm-plex-sans', name: 'IBM Plex Sans', stack: "'IBM Plex Sans', system-ui, sans-serif", google: 'IBM+Plex+Sans:ital,wght@0,300..700;1,400', weights: [300, 700], roles: ['display', 'body'], feel: 'Engineered, corporate sans' },
+  { id: 'bricolage', name: 'Bricolage Grotesque', stack: "'Bricolage Grotesque', system-ui, sans-serif", google: 'Bricolage+Grotesque:opsz,wght@12..96,300..800', weights: [300, 800], roles: ['display', 'body'], feel: 'Characterful, a little wonky' },
+  { id: 'syne', name: 'Syne', stack: "'Syne', system-ui, sans-serif", google: 'Syne:wght@400..800', weights: [400, 800], roles: ['display'], feel: 'Wide, art-school headlines' },
+  { id: 'archivo-black', name: 'Archivo Black', stack: "'Archivo Black', 'Inter', system-ui, sans-serif", google: 'Archivo+Black', weights: [400, 400], roles: ['display'], feel: 'Heavy poster headlines' },
+  { id: 'fraunces', name: 'Fraunces', stack: "'Fraunces', Georgia, serif", google: 'Fraunces:ital,opsz,wght@0,9..144,300..900;1,9..144,300..900', weights: [300, 900], roles: ['display', 'body'], feel: 'Soft old-style serif' },
+  { id: 'playfair', name: 'Playfair Display', stack: "'Playfair Display', Georgia, serif", google: 'Playfair+Display:ital,wght@0,400..900;1,400..900', weights: [400, 900], roles: ['display'], feel: 'High-contrast magazine serif' },
+  { id: 'instrument-serif', name: 'Instrument Serif', stack: "'Instrument Serif', Georgia, serif", google: 'Instrument+Serif:ital@0;1', weights: [400, 400], roles: ['display'], feel: 'Slim, elegant serif headlines' },
+  { id: 'zilla-slab', name: 'Zilla Slab', stack: "'Zilla Slab', Georgia, serif", google: 'Zilla+Slab:wght@400;500;600;700', weights: [400, 700], roles: ['display', 'body'], feel: 'Slab serif with a typewriter edge' },
+  { id: 'source-serif', name: 'Source Serif', stack: "'Source Serif 4', Georgia, serif", google: 'Source+Serif+4:ital,opsz,wght@0,8..60,300..900;1,8..60,300..900', weights: [300, 900], roles: ['display', 'body'], feel: 'Bookish serif for long reading' },
+  { id: 'lora', name: 'Lora', stack: "'Lora', Georgia, serif", google: 'Lora:ital,wght@0,400..700;1,400..700', weights: [400, 700], roles: ['display', 'body'], feel: 'Warm calligraphic serif' },
+  { id: 'ibm-plex-serif', name: 'IBM Plex Serif', stack: "'IBM Plex Serif', Georgia, serif", google: 'IBM+Plex+Serif:ital,wght@0,400;0,500;0,600;0,700;1,400', weights: [400, 700], roles: ['display', 'body'], feel: 'Engineered serif' },
+  { id: 'georgia', name: 'Georgia', stack: "Georgia, 'Times New Roman', serif", weights: [400, 700], roles: ['display', 'body'], feel: 'Classic serif, no download' },
+  { id: 'system', name: 'System', stack: "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif", weights: [300, 900], roles: ['display', 'body'], feel: 'The device’s own font, no download' },
+  { id: 'jetbrains-mono', name: 'JetBrains Mono', stack: "'JetBrains Mono', ui-monospace, monospace", google: 'JetBrains+Mono:ital,wght@0,400..800;1,400', weights: [400, 800], roles: ['mono', 'display'], feel: 'Clear coding mono (the original labels)' },
+  { id: 'dm-mono', name: 'DM Mono', stack: "'DM Mono', ui-monospace, monospace", weights: [400, 500], roles: ['mono', 'display'], feel: 'Light, rounded mono' },
+  { id: 'ibm-plex-mono', name: 'IBM Plex Mono', stack: "'IBM Plex Mono', ui-monospace, monospace", google: 'IBM+Plex+Mono:wght@400;500;600;700', weights: [400, 700], roles: ['mono', 'display'], feel: 'Typewriter-ish mono' },
+  { id: 'space-mono', name: 'Space Mono', stack: "'Space Mono', ui-monospace, monospace", google: 'Space+Mono:wght@400;700', weights: [400, 700], roles: ['mono', 'display'], feel: 'Retro-future mono' },
 ];
 export const FONT_IDS = FONTS.map((f) => f.id);
 export const fontById = (id: string | undefined): Font | undefined => (id ? FONTS.find((f) => f.id === id) : undefined);
 
 /** The stock faces (sr-tokens.css), by role. */
-export const STOCK_FONTS: Record<FontRole, string> = { display: 'inter', body: 'dm-sans', mono: 'jetbrains-mono' };
+export const STOCK_FONTS: Record<FontRole, string> = { display: 'inter', body: 'atkinson', mono: 'jetbrains-mono' };
 
 export interface Pairing {
   id: string;
@@ -225,7 +240,7 @@ export interface Pairing {
   weight: number;
 }
 export const PAIRINGS: Pairing[] = [
-  { id: 'original', name: 'Original', display: 'inter', body: 'dm-sans', mono: 'jetbrains-mono', weight: 800 },
+  { id: 'original', name: 'Original', display: 'inter', body: 'atkinson', mono: 'jetbrains-mono', weight: 800 },
   { id: 'editorial', name: 'Editorial', display: 'fraunces', body: 'source-serif', mono: 'ibm-plex-mono', weight: 600 },
   { id: 'magazine', name: 'Magazine', display: 'playfair', body: 'lora', mono: 'dm-mono', weight: 900 },
   { id: 'poster', name: 'Poster', display: 'archivo-black', body: 'space-grotesk', mono: 'space-mono', weight: 400 },
@@ -250,18 +265,20 @@ export interface Look {
   tints: number;
   /** The highlighter colour for selected and marked text, or none for the accent. */
   highlight?: string;
+  /** Its shape and finish ($lib/design/knobs), where it departs from the stock. */
+  knobs?: KnobValues;
 }
 export const LOOKS: Look[] = [
   { id: 'field-notebook', name: 'Field notebook', blurb: 'The original paper and ember, with a serif voice and plenty of grain.', scheme: 'original', pairing: 'editorial', grain: 1, tints: 1 },
-  { id: 'control-room', name: 'Control room', blurb: 'Slate, technical type, no texture. For dashboards.', scheme: 'slate', pairing: 'technical', grain: 0, tints: 0.8 },
-  { id: 'broadsheet', name: 'Broadsheet', blurb: 'Newsprint with magazine headlines.', scheme: 'newsprint', pairing: 'magazine', grain: 0.4, tints: 0.8, highlight: '#ffd400' },
-  { id: 'greenhouse', name: 'Greenhouse', blurb: 'Forest colours, friendly type, soft washes.', scheme: 'forest', pairing: 'friendly', grain: 0.6, tints: 1.2 },
-  { id: 'deep-water', name: 'Deep water', blurb: 'Ocean colours and Swiss type.', scheme: 'ocean', pairing: 'swiss', grain: 0.2, tints: 1 },
-  { id: 'night-shift', name: 'Night shift', blurb: 'Midnight colours, art-school headlines, strong washes.', scheme: 'midnight', pairing: 'art-school', grain: 0, tints: 1.4, highlight: '#a78bfa' },
-  { id: 'gallery-wall', name: 'Gallery wall', blurb: 'Black and white, slim serif headlines, quiet washes.', scheme: 'contrast', pairing: 'gallery', grain: 0, tints: 0.6, highlight: '#ffd400' },
-  { id: 'arcade', name: 'Arcade', blurb: 'Terminal green and poster type.', scheme: 'terminal', pairing: 'poster', grain: 0.3, tints: 1.3, highlight: '#3ee66b' },
-  { id: 'letterpress', name: 'Letterpress', blurb: 'Sand paper, slab headlines, heavy grain.', scheme: 'sand', pairing: 'typewriter', grain: 1, tints: 1 },
-  { id: 'boudoir', name: 'Boudoir', blurb: 'Rosé colours and magazine type.', scheme: 'rose', pairing: 'magazine', grain: 0.5, tints: 1.1, highlight: '#ff6b7f' },
+  { id: 'control-room', name: 'Control room', blurb: 'Slate, technical type, no texture. For dashboards.', scheme: 'slate', pairing: 'technical', grain: 0, tints: 0.8, knobs: { corners: 2, buttonCorners: 2, fieldCorners: 2, density: 0.85, opener: 0.7, texture: 'grid', cardEdge: 2 } },
+  { id: 'broadsheet', name: 'Broadsheet', blurb: 'Newsprint with magazine headlines.', scheme: 'newsprint', pairing: 'magazine', grain: 0.4, tints: 0.8, highlight: '#ffd400', knobs: { cardStyle: 'bare', lineStrength: 1.6, otherButtons: 'underlined', titleCase: 'written', links: 'always' } },
+  { id: 'greenhouse', name: 'Greenhouse', blurb: 'Forest colours, friendly type, soft washes.', scheme: 'forest', pairing: 'friendly', grain: 0.6, tints: 1.2, knobs: { corners: 12, buttonCorners: 24, fieldCorners: 10, cardStyle: 'filled', titleCase: 'written', cardEdge: 0 } },
+  { id: 'deep-water', name: 'Deep water', blurb: 'Ocean colours and Swiss type.', scheme: 'ocean', pairing: 'swiss', grain: 0.2, tints: 1, knobs: { cardStyle: 'filled', labelStyle: 'caps', cardEdge: 0 } },
+  { id: 'night-shift', name: 'Night shift', blurb: 'Midnight colours, art-school headlines, strong washes.', scheme: 'midnight', pairing: 'art-school', grain: 0, tints: 1.4, highlight: '#a78bfa', knobs: { corners: 6, buttonCorners: 6, fieldCorners: 6, cardStyle: 'raised', mainButton: 'accent' } },
+  { id: 'gallery-wall', name: 'Gallery wall', blurb: 'Black and white, slim serif headlines, quiet washes.', scheme: 'contrast', pairing: 'gallery', grain: 0, tints: 0.6, highlight: '#ffd400', knobs: { cardStyle: 'bare', titleCase: 'written', buttonCase: 'written', labelStyle: 'written', density: 1.2, opener: 1.35, cardEdge: 0 } },
+  { id: 'arcade', name: 'Arcade', blurb: 'Terminal green and poster type.', scheme: 'terminal', pairing: 'poster', grain: 0.3, tints: 1.3, highlight: '#3ee66b', knobs: { lineWidth: 2, mainButton: 'accent', texture: 'lines' } },
+  { id: 'letterpress', name: 'Letterpress', blurb: 'Sand paper, slab headlines, heavy grain.', scheme: 'sand', pairing: 'typewriter', grain: 1, tints: 1, knobs: { lineWidth: 1.5, mainButton: 'outline', titleCase: 'written' } },
+  { id: 'boudoir', name: 'Boudoir', blurb: 'Rosé colours and magazine type.', scheme: 'rose', pairing: 'magazine', grain: 0.5, tints: 1.1, highlight: '#ff6b7f', knobs: { corners: 16, buttonCorners: 24, fieldCorners: 12, cardStyle: 'raised', titleCase: 'written', cardEdge: 0 } },
 ];
 
 /** Highlighter colours for selected and marked text. */

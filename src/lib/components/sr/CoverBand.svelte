@@ -41,7 +41,9 @@
 
 <style>
   .cover {
-    padding-block: var(--band-y-hero) var(--band-y-section);
+    /* Read by .band's own padding too, which wins when its sheet loads last. */
+    --band-k: var(--opener);
+    padding-block: calc(var(--band-y-hero) * var(--opener)) calc(var(--band-y-section) * var(--opener));
   }
   /* Decision 11: two columns, and the strap fills its own. */
   /* With a strap it is an .sr-grid split (3:2); without, one column. */
@@ -64,10 +66,10 @@
   .cv-title {
     font-family: var(--font-display);
     font-weight: var(--font-display-weight);
-    font-size: var(--fs-title-hero);
+    font-size: calc(var(--fs-title-hero) * var(--opener-title));
     line-height: var(--lh-display-hero);
     letter-spacing: var(--tracking-display);
-    text-transform: uppercase;
+    text-transform: var(--case-title);
     text-wrap: balance;
     color: var(--chrome-ink);
     margin: 0;
@@ -75,9 +77,9 @@
   .cv-strap {
 
     margin: 0;
-    font-size: var(--fs-body-sm);
+    font-size: var(--fs-body);
     line-height: var(--lh-strap);
-    color: var(--on-ink-70);
+    color: var(--on-ink-80);
     text-wrap: pretty;
   }
   .cv-deck {
@@ -95,7 +97,7 @@
     height: 5px;
     border-radius: var(--radius-pill);
     background: var(--accent-on-dark);
-    /* The one sanctioned shadow: a glow, not elevation. */
+    /* A glow, not elevation: it is not the studio's card shadow. */
     box-shadow: var(--glow-live);
     animation: cv-pulse 1.6s ease-in-out infinite;
   }
@@ -110,7 +112,7 @@
     }
   }
   .cover.long .cv-title {
-    font-size: clamp(30px, 4.2vw, 60px);
+    font-size: calc(clamp(30px, 4.2vw, 60px) * var(--opener-title));
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 3;

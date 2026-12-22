@@ -830,7 +830,7 @@
   }
   .commute:hover .c-route,
   li.open .c-route {
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .commute:focus-visible {
     outline: 2px solid var(--accent);
@@ -888,7 +888,7 @@
   }
   .more:hover {
     border-color: var(--accent);
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .more:focus-visible {
     outline: 2px solid var(--accent);

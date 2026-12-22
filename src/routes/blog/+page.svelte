@@ -152,7 +152,7 @@
     text-decoration: none;
   }
   .latest-title a:hover {
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .latest-title a:focus-visible {
     outline: 2px solid var(--accent);
@@ -193,7 +193,7 @@
     text-decoration: none;
   }
   .subject:hover .subject-name {
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .subject:focus-visible {
     outline: 2px solid var(--accent);

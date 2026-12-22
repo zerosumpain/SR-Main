@@ -20,7 +20,7 @@
     font-weight: 500;
     letter-spacing: 0.18em;
     text-transform: uppercase;
-    color: var(--accent);
+    color: var(--accent-text);
     margin: 0 0 clamp(18px, 2.5vh, 28px);
   }
   .lh-title {

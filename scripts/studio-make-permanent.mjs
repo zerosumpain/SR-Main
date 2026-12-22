@@ -15,7 +15,7 @@
 //                 SR-Health and the iOS app, so the change reaches them too.
 //
 // It also moves the studio's own record of the stock values
-// (GRID_TOKENS `initial` in studio.ts, STOCK_ACCENT in themes.ts) so the studio and its
+// (GRID_BASE and SCALE_BASE in model.ts, STOCK_ACCENT in themes.ts) so the studio and its
 // tests agree with the sheets, and regenerates the design report when the
 // registry changes. Each edit names the value it expects to replace: if the
 // code has moved since the export, nothing is written.
@@ -25,7 +25,7 @@
 //   node scripts/studio-make-permanent.mjs design-studio.json --infra ../SR-Infra
 //
 // Then: npm test, open a pull request, and once the release is live choose
-// "Start again from the original design" in the studio and publish.
+// "Clear what the code has now" in the studio and publish.
 
 // @ts-nocheck — a standalone node script run by `node`, never bundled, like
 // scripts/studio-gate.mjs: studio-make-permanent.test.ts imports applyPermanent
@@ -36,7 +36,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const STUDIO = 'src/lib/design/studio.ts';
+const MODEL = 'src/lib/design/model.ts';
 const THEMES = 'src/lib/design/themes.ts';
 /** SR-Infra token paths that are a studio grid token, so its `initial` moves with them. */
 const GRID_PATHS = { 'space.tile-gap': '--tile-gap', 'layout.page-max-wide.css': '--page-max-wide' };
@@ -119,14 +119,12 @@ function setJsonToken(json, path, from, to) {
   return {};
 }
 
-/** Keep studio.ts's record of a token's stock value in step with its sheet. */
+/** Keep model.ts's record of a token's stock value in step with its sheet. */
 function setStudioInitial(ts, token, to) {
   const at = ts.indexOf(`name: ${quote(token)},`);
-  if (at < 0) return { error: `${token} is not in GRID_TOKENS` };
-  const end = ts.indexOf('\n  },', at);
-  let entry = ts.slice(at, end).replace(/initial: '[^']*',/, `initial: ${quote(to)},`);
-  // A plain length now: the slider reads its spot from it, and it no longer "grows with the screen".
-  if (/^[\d.]+px$/.test(to)) entry = entry.replace(/, at: [\d.]+/, '').replace(/\n\s*defaultLabel: '[^']*',/, '');
+  if (at < 0) return { error: `${token} is not in GRID_BASE` };
+  const end = ts.indexOf('\n', at);
+  const entry = ts.slice(at, end).replace(/initial: '[^']*',/, `initial: ${quote(to)},`);
   return { text: ts.slice(0, at) + entry + ts.slice(end) };
 }
 
@@ -170,8 +168,8 @@ export function applyPermanent(files, exp, { infra = false } = {}) {
       const r = step(e, () => setCssToken(read(e.file), e.selector, e.token, e.from, e.to));
       if (r.text) out.set(e.file, r.text);
       if (r.text && e.file === 'src/lib/styles/sr-layouts.css') {
-        const s = step(e, () => setStudioInitial(read(STUDIO), e.token, e.to));
-        if (s.text) out.set(STUDIO, s.text);
+        const s = step(e, () => setStudioInitial(read(MODEL), e.token, e.to));
+        if (s.text) out.set(MODEL, s.text);
       }
     } else if (e.kind === 'layout-token') {
       const r = step(e, () => setLayoutToken(read(e.file), e.layout, e.token, e.from, e.to));
@@ -185,15 +183,15 @@ export function applyPermanent(files, exp, { infra = false } = {}) {
       if (r.error) continue;
       // Move the studio's record of the stock value with it.
       if (e.css) {
-        const ts = read(STUDIO);
+        const ts = read(MODEL);
         const line = `${quote(e.css.token)}: ${quote(e.css.from)},`;
-        if (!ts.includes(line)) problems.push(`${e.say}: ${line} not found in ${STUDIO}`);
-        else out.set(STUDIO, ts.replace(line, `${quote(e.css.token)}: ${quote(e.to)},`));
+        if (!ts.includes(line)) problems.push(`${e.say}: ${line} not found in ${MODEL}`);
+        else out.set(MODEL, ts.replace(line, `${quote(e.css.token)}: ${quote(e.to)},`));
       }
       const grid = GRID_PATHS[e.path.join('.')];
       if (grid) {
-        const s = step(e, () => setStudioInitial(read(STUDIO), grid, e.to));
-        if (s.text) out.set(STUDIO, s.text);
+        const s = step(e, () => setStudioInitial(read(MODEL), grid, e.to));
+        if (s.text) out.set(MODEL, s.text);
       }
       const accent = e.path[1] === 'accent' && e.path[0] === 'color' ? (e.path[2] === 'light' ? 'day' : 'night') : null;
       if (accent) {
@@ -222,7 +220,7 @@ function main(argv) {
   const exp = JSON.parse(readFileSync(resolve(file), 'utf8'));
   const files = new Map();
   for (const e of exp.edits ?? []) if (e.repo === 'SR-Main') files.set(e.file, readFileSync(join(ROOT, e.file), 'utf8'));
-  files.set(STUDIO, readFileSync(join(ROOT, STUDIO), 'utf8'));
+  files.set(MODEL, readFileSync(join(ROOT, MODEL), 'utf8'));
   files.set(THEMES, readFileSync(join(ROOT, THEMES), 'utf8'));
   if (infraDir) {
     const src = join(infraDir, INFRA_TOKENS);
@@ -259,7 +257,7 @@ function main(argv) {
     const r = spawnSync(process.execPath, ['scripts/check-design-system.mjs', '--report'], { cwd: ROOT, stdio: 'inherit' });
     if (r.status !== 0) return r.status ?? 1;
   }
-  console.log('\nNext: npm test, open a pull request, and once it is live choose "Start again from the original design" in the studio and publish.');
+  console.log('\nNext: npm test, open a pull request, and once it is live choose "Clear what the code has now" in the studio and publish.');
   return 0;
 }
 

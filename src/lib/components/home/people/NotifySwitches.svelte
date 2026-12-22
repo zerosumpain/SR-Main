@@ -57,7 +57,7 @@
   input {
     width: 18px;
     height: 18px;
-    accent-color: var(--accent);
+    accent-color: var(--accent-ink);
   }
   .ns-saved {
     font: 600 var(--fs-label-xs) var(--font-mono);

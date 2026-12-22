@@ -193,7 +193,7 @@
     font-weight: var(--font-display-weight);
     font-size: var(--fs-display-xs);
     line-height: 1.15;
-    letter-spacing: -0.01em;
+    letter-spacing: var(--tracking-display);
   }
 
   /* The free-text path, folded under the guided start. */
@@ -210,7 +210,7 @@
     margin-bottom: 12px;
   }
   .manual summary:hover {
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .opening textarea {
     display: block;
@@ -268,7 +268,7 @@
     border-color: var(--accent);
   }
   .trip-card:hover .c-title {
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .trip-card:focus-visible {
     outline: 2px solid var(--accent);
@@ -292,7 +292,7 @@
     text-decoration: none;
   }
   .been-link:hover {
-    color: var(--accent);
+    color: var(--accent-text);
     text-decoration: underline;
   }
   @media (max-width: 760px) {

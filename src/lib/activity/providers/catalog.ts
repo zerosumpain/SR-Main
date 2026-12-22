@@ -19,7 +19,7 @@ const catalogueProviders: ActivityProviderAdapter[] = [
     category: 'music_podcasts',
     description: 'Podcast listening evidence from a verified archive or future device bridge.',
     availability: 'planned',
-    availabilityNote: 'A usable import depends on what a real Apple privacy export contains.',
+    availabilityNote: 'Works only if the export Apple sends you holds what you listened to.',
     modes: ['import', 'device'],
     evidenceModes: ['archive_import', 'device_observation'],
     eventTypes: ['podcast.episode.played', 'podcast.episode.recently_seen'],
@@ -29,7 +29,7 @@ const catalogueProviders: ActivityProviderAdapter[] = [
     supportsBackfill: true,
     supportsWebhooks: false,
     requiredSecrets: [],
-    policyGate: 'Do not enable import until an owner export fixture proves playback fields.',
+    policyGate: 'Check a real export for playback times before turning this on.',
   }),
   catalogOnly({
     id: 'github',
@@ -37,7 +37,7 @@ const catalogueProviders: ActivityProviderAdapter[] = [
     category: 'work',
     description: 'Account events and contribution activity.',
     availability: 'planned',
-    availabilityNote: 'GitHub App connection follows the first gaming and media sources.',
+    availabilityNote: 'Comes after the games and music sources.',
     modes: ['oauth'],
     evidenceModes: ['provider_event'],
     eventTypes: ['code.event.observed'],
@@ -54,7 +54,7 @@ const catalogueProviders: ActivityProviderAdapter[] = [
     category: 'social',
     description: 'Posts, comments, votes and saved items from your account archive.',
     availability: 'planned',
-    availabilityNote: 'Archive import first; a live connection requires Reddit approval.',
+    availabilityNote: 'Upload an archive for now. A live connection needs Reddit to approve it.',
     modes: ['import'],
     evidenceModes: ['archive_import'],
     eventTypes: [
@@ -69,7 +69,7 @@ const catalogueProviders: ActivityProviderAdapter[] = [
     supportsBackfill: true,
     supportsWebhooks: false,
     requiredSecrets: [],
-    policyGate: 'Live OAuth remains disabled until Reddit grants API access.',
+    policyGate: 'The live connection stays off until Reddit approves it.',
   }),
 ];
 

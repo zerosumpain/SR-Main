@@ -17,7 +17,7 @@ try {
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
   await page.screenshot({path:`/tmp/development-blocked-${width}.png`,fullPage:true});
  }
- await page.getByRole('button',{name:'Prepare inspection preview',exact:true}).click();
+ await page.getByRole('button',{name:'Look at the saved work',exact:true}).click();
  await page.getByText(/Preparing an isolated site|Snapshotting saved work/).waitFor({timeout:60000});
  console.log('PASS: stopped state, visible failed check, compact wide/narrow layout and preparation progress. Building real isolated preview…');
  await page.getByRole('link',{name:'Open site preview ↗'}).waitFor({timeout:900000});

@@ -161,7 +161,7 @@
     transition: color 0.2s ease-out, border-color 0.2s ease-out;
   }
   .rec-btn:hover:not(:disabled) {
-    color: var(--accent);
+    color: var(--accent-text);
     border-color: var(--accent);
   }
   .rec-btn:disabled {
@@ -170,7 +170,7 @@
   }
   .rec-stop {
     border-color: var(--accent);
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .rec-dot {
     width: 8px;

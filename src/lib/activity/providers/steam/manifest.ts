@@ -7,7 +7,7 @@ export const steamManifest: ProviderManifest = {
   description: 'Games, achievements and playtime changes.',
   availability: 'beta',
   availabilityNote:
-    'Playtime is a cumulative snapshot. JKAI can infer a change between syncs, not an exact game session.',
+    'Steam gives total hours only, so jkai can tell that you played between two syncs, not exactly when.',
   modes: ['openid'],
   evidenceModes: ['provider_event', 'provider_snapshot', 'inferred_delta'],
   eventTypes: ['game.playtime.changed', 'game.achievement.unlocked', 'game.library.observed'],

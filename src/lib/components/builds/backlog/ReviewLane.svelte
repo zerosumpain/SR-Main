@@ -397,7 +397,7 @@
     overflow-wrap: anywhere;
   }
   .cell-title:hover {
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .cell-title + .mark {
     display: block;

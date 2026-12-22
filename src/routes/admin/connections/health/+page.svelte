@@ -1,4 +1,4 @@
-<svelte:head><title>Health Connections — Admin</title></svelte:head>
+<svelte:head><title>Health sync — Admin</title></svelte:head>
 <script lang="ts">
   import { onDestroy } from 'svelte';
   import { invalidateAll } from '$app/navigation';
@@ -119,9 +119,8 @@
 <PageWrap>
   {#snippet head()}
     <PageHeader
-      kicker="Health"
-      title="Connections & Sync"
-      sub="Manage Whoop and Apple Health pipelines. Backfill ranges or trigger an on-demand sync."
+      title="Health sync"
+      sub="Whoop and Apple Health: when each last synced, a sync now, and a way to fetch older days again."
     >
       {#snippet actions()}
         <button class="cta" onclick={syncNow} disabled={syncing}>
@@ -150,8 +149,8 @@
       <span class="sr-label-tight">Whoop</span>
       <span
         class="nm-pill"
-        data-state={data.whoop.connected ? 'connected' : 'disconnected'}
-      >{data.whoop.connected ? 'Connected' : 'Disconnected'}</span>
+        data-state={data.whoop.connected === null ? 'warn' : data.whoop.connected ? 'connected' : 'disconnected'}
+      >{data.whoop.connected === null ? 'Not known' : data.whoop.connected ? 'Connected' : 'Disconnected'}</span>
       <span class="nm-sec-meta">
         {#if whoopState}
           last sync {fmtDate(whoopState.lastSyncAt)}
@@ -164,7 +163,9 @@
       <div class="banner banner-error">{whoopState.errorMessage.slice(0, 280)}{whoopState.errorMessage.length > 280 ? '…' : ''}</div>
     {/if}
 
-    {#if !data.whoop.connected}
+    {#if data.whoop.connected === null}
+      <div class="banner banner-warn">The health app did not answer, so whether Whoop is connected is not known. Reload to ask again.</div>
+    {:else if !data.whoop.connected}
       <a class="nm-save-btn" href="/api/health/whoop/connect">Connect Whoop</a>
     {:else}
       <div class="backfill-row">
@@ -184,7 +185,7 @@
           {activeWhoopJob ? 'Running…' : 'Backfill'}
         </button>
         {#if !whoopStart && !whoopEnd}
-          <span class="hint">empty range = all-time</span>
+          <span class="hint">Leave both empty for everything</span>
         {/if}
       </div>
       {#if activeWhoopJob}
@@ -203,20 +204,19 @@
     <div class="nm-sec-hd">
       <span class="sr-label-tight">Apple Health</span>
       <span class="nm-pill" data-state="connected">SR iPhone app</span>
-      <span class="nm-sec-meta">/api/health/apple/companion/pull</span>
     </div>
-    <p class="muted">Everything Apple Health holds, from the SR iPhone app: its server rings /health after each upload and /health pulls the export. The old Health Auto Export webhook answers 410. No backfill controls — the phone re-reads its own history.</p>
+    <p class="muted">The SR iPhone app sends everything Apple Health holds, and the health app picks it up after each upload. There is nothing to backfill here: the phone reads its own history again when it needs to.</p>
   </section>
 
   <!-- Recent jobs -->
   <section class="nm-sec">
     <div class="nm-sec-hd">
-      <span class="sr-label-tight">Recent Backfill Jobs</span>
+      <span class="sr-label-tight">Recent backfills</span>
       <span class="nm-sec-meta">{recentJobs.length}</span>
     </div>
 
     {#if recentJobs.length === 0}
-      <div class="nm-empty">No backfill jobs yet.</div>
+      <div class="nm-empty">No backfills yet.</div>
     {:else}
       <div class="nm-table-scroll">
         <table class="nm-table">
@@ -260,9 +260,8 @@
   }
   .backfill-row .nm-field { min-width: 180px; }
   .hint {
-    font-family: var(--font-mono);
-    font-size: var(--fs-label-xs);
-    color: var(--text-ghost);
+    font-size: var(--fs-label);
+    color: var(--text-muted);
   }
   .active-line {
     margin-top: 0.6rem;
@@ -276,7 +275,7 @@
   }
   .muted {
     margin: 0;
-    font-size: 0.85rem;
+    font-size: var(--fs-body-sm);
     color: var(--text-secondary);
   }
   .row-err {

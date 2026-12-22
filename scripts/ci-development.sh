@@ -6,9 +6,10 @@
 #
 #   pre   what the WEB APP reads when it restarts — the broker URL and token,
 #         via a systemd drop-in. A second or two.
-#   post  everything else: the source checkout and its install, the container
-#         lifecycle, the tunnel reconciliation, the executor preflight and the
-#         prune. Roughly 50 of the ~54 seconds this script costs.
+#   post  everything else: the source checkout and its dependencies, the
+#         container lifecycle, the tunnel reconciliation, the executor preflight
+#         and the prune. It only STARTS the expensive isolated-site proof, which
+#         runs on its own afterwards (scripts/ci-development-proof.sh).
 #   all   both, in order. The default, so running it by hand is unchanged.
 #
 # WHY. All of it used to run before the symlink flip, so every deploy held
@@ -84,7 +85,6 @@ if [ ! -f "$SOURCE/node_modules/.sr-dependencies-ready" ]; then
   git archive HEAD | tar -x -C "$SOURCE"
   # No production environment or credentials reach package lifecycle commands.
   (cd "$SOURCE" && env -i PATH="$PATH" HOME="$HOME" PUBLIC_VAPID_PUBLIC_KEY='' bash scripts/install-development-dependencies.sh)
-  touch "$SOURCE/node_modules/.sr-dependencies-ready"
 fi
 
 sudo install -m 644 deploy/development/compose.yaml "$ROOT/compose.yaml"
@@ -99,6 +99,26 @@ compose=(sudo docker compose --env-file "$ROOT/compose.env" -f "$ROOT/compose.ya
 # between it passing and the containers being replaced. So take a hold first —
 # the sweep looks for this file and stays its hand while it is there — and drop
 # it however this script exits.
+#
+# The last release's isolated-site proof may still be running INSIDE the broker,
+# and it holds the same file, so let it finish first. Normally there is none. It
+# takes under five minutes; one that takes longer is stopped, and this release
+# starts it again because its hash was never recorded.
+PROOF_UNIT=sr-development-proof
+proof_running() {
+  case "$(systemctl show "$PROOF_UNIT" -p ActiveState --value 2>/dev/null)" in
+    active|activating|deactivating) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+if proof_running; then
+  echo '==> Waiting for the previous release'"'"'s sandbox proof to finish...'
+  for attempt in $(seq 1 60); do proof_running || break; sleep 5; done
+  if proof_running; then
+    echo '::warning::the previous sandbox proof is still running after five minutes; stopping it'
+    sudo systemctl stop "$PROOF_UNIT"
+  fi
+fi
 HOLD=/opt/sr-development/deploy-hold
 sudo install -d -m 755 /opt/sr-development
 sudo touch "$HOLD"
@@ -172,25 +192,6 @@ for port in $(seq 5281 5288); do
 done
 echo 'Development broker and protected preview ingress ready; builder activates when idle.'
 
-# Run the expensive isolated-site proof when the preview runtime changes.
-RUNTIME_HASH="$(sha256sum scripts/development-*.mjs scripts/development-seccomp.json scripts/local-preview-*.mjs deploy/development/* package-lock.json | sha256sum | cut -d' ' -f1)"
-if [ "$(sudo cat "$ROOT/verified-runtime.sha256" 2>/dev/null || true)" != "$RUNTIME_HASH" ]; then
-  "${compose[@]}" exec -T broker node /source/scripts/qa/production-development-preview.mjs "$SHA"
-  printf '%s\n' "$RUNTIME_HASH" | sudo tee "$ROOT/verified-runtime.sha256" >/dev/null
-fi
-
-"${compose[@]}" exec -T broker node --input-type=module <<'PREFLIGHT'
-import assert from 'node:assert/strict';
-import { randomUUID } from 'node:crypto';
-const response = await fetch('http://127.0.0.1:5280/preflight', {
-  method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${process.env.BUILDER_WORKSPACE_BROKER_TOKEN}` },
-  body: JSON.stringify({ buildId: randomUUID() }), signal: AbortSignal.timeout(115000),
-});
-const result = await response.json();
-assert.ok(response.ok && result.ready, result.error ?? 'Executor preflight failed');
-console.log('Production development executor preflight passed.');
-PREFLIGHT
-
 # ---------------------------------------------------------------------------
 # Prune old source checkouts. NOT optional, and this is the fourth time.
 #
@@ -219,3 +220,36 @@ ls -1dt "$ROOT"/sources/*/ 2>/dev/null | tail -n +"$((KEEP_SOURCES + 1))" | whil
   sudo rm -rf "$candidate"
 done
 df -h "$ROOT" | tail -1
+
+# Prove the sandbox works. When the preview runtime changed, with a complete
+# isolated site build, which covers all the preflight does and is started in the
+# background; otherwise with the preflight. Never both at once: the broker runs
+# one operation at a time and the preflight would time out in its queue.
+#
+# Last, because the proof takes the deploy hold over from this script. From
+# $SOURCE, not this checkout, which the runner reuses for the next release.
+RUNTIME_HASH="$(sha256sum scripts/development-*.mjs scripts/development-seccomp.json scripts/local-preview-*.mjs deploy/development/* package-lock.json | sha256sum | cut -d' ' -f1)"
+if [ "$(sudo cat "$ROOT/verified-runtime.sha256" 2>/dev/null || true)" != "$RUNTIME_HASH" ]; then
+  # ExecStopPost as well as the script's own trap: a hold left behind by a hard
+  # kill would stop autopilot for good.
+  sudo systemd-run --unit="$PROOF_UNIT" --collect --quiet \
+    --description='Isolated-site proof of the development sandbox' \
+    --property=RuntimeMaxSec=900 \
+    --property=ExecStopPost="/bin/rm -f $HOLD" \
+    /bin/bash "$SOURCE/scripts/ci-development-proof.sh" "$SHA" "$RUNTIME_HASH"
+  trap - EXIT
+  echo "==> Sandbox proof started in the background: journalctl -u $PROOF_UNIT, result in $ROOT/proof.json"
+  exit 0
+fi
+
+"${compose[@]}" exec -T broker node --input-type=module <<'PREFLIGHT'
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+const response = await fetch('http://127.0.0.1:5280/preflight', {
+  method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${process.env.BUILDER_WORKSPACE_BROKER_TOKEN}` },
+  body: JSON.stringify({ buildId: randomUUID() }), signal: AbortSignal.timeout(115000),
+});
+const result = await response.json();
+assert.ok(response.ok && result.ready, result.error ?? 'Executor preflight failed');
+console.log('Production development executor preflight passed.');
+PREFLIGHT

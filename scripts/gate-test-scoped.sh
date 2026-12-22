@@ -31,6 +31,10 @@ fi
 OUT="$(node scripts/select-tests.mjs "$BASE" 2>&1)"
 SELECTOR_EC=$?
 
+# validate-change.sh exports a temporary index so the selector above can see
+# untracked files. The tests must not inherit it: several run git themselves.
+unset GIT_INDEX_FILE
+
 MODE="$(printf '%s\n' "$OUT" | sed -n 's/^mode=//p' | head -1)"
 REASON="$(printf '%s\n' "$OUT" | sed -n 's/^reason=//p' | head -1)"
 

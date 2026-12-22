@@ -262,7 +262,7 @@
     letter-spacing: 0.1em;
     color: var(--text-muted, #6b675f);
   }
-  .bsp-tag-queue { color: var(--accent, #2d7d46); }
+  .bsp-tag-queue { color: var(--accent-text); }
   .bsp-content {
     white-space: pre-wrap;
     word-break: break-word;
@@ -287,7 +287,7 @@
     max-height: 26vh;
     overflow: auto;
   }
-  .bsp-shell-cmd { color: var(--accent, #2d7d46); }
+  .bsp-shell-cmd { color: var(--accent-text); }
   .bsp-shell-out { white-space: pre-wrap; }
   .bsp-shell-out.err { color: var(--status-error, #c0392b); }
   .bsp-shell-exit { color: var(--text-muted, #6b675f); margin-top: 0.25rem; }

@@ -10,9 +10,13 @@ name: Nightly full suite
 # dependency graph entirely), and modules loaded by a computed string at
 # runtime. Nothing catches those at PR time. This does, within twelve hours.
 #
-# It also runs the 49 *.integration.test.ts files the merge gate has never
-# once executed. They are excluded there because they need a database; they get
-# one here, and each already skips itself when its dependency is absent.
+# It also runs the 49 *.integration.test.ts files. Pull requests run those too,
+# in ci.yml's integration job, one file at a time; here they run in parallel
+# with everything else. Each skips itself when its dependency is absent.
+#
+# A red run reaches the owner's phone and WhatsApp through the site's
+# `nightly-suite` heartbeat activity, not only the GitHub issue opened below:
+# the last issue sat open for 85 days.
 #
 # DELIBERATELY A SEPARATE FILE, not another trigger on ci.yml. The gate job
 # there has no `if:` condition, so any trigger added to that workflow fires it —
@@ -39,8 +43,84 @@ concurrency:
 permissions:
   contents: read
   issues: write
+  # `runner-lock-verdict` reads this run's own jobs.
+  actions: read
 
 jobs:
+  # ── the lock on the production runner ────────────────────────────────────────
+  #
+  # A job the machine must REFUSE (scripts/runner-lock.sh), sent every night
+  # because the runner updates itself and a lock that stopped working would look
+  # exactly like one that is. If it is let in, all it does is say so.
+  runner-lock:
+    name: Runner lock (must be refused)
+    runs-on: [self-hosted, srmain]
+    timeout-minutes: 5
+    continue-on-error: true
+    permissions: {}
+    steps:
+      # always(), because a step without it is skipped after any failure and
+      # would make a lock that merely fails look like one that holds.
+      - name: Say that the lock did not hold
+        if: always()
+        run: echo "::error::This job reached a step on the production runner."
+
+  runner-lock-verdict:
+    name: Runner lock held
+    needs: runner-lock
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # From the job's own record: with continue-on-error, `needs` calls a refused
+      # job a success. Its step must never have run, and the job must have failed,
+      # so a job that was skipped or never described does not count as refused.
+      - name: Check that it was refused
+        env:
+          GH_TOKEN: ${{ github.token }}
+          JOBS_URL: repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}/jobs
+        run: |
+          JOB="$(gh api "$JOBS_URL" --jq '.jobs[] | select(.name == "Runner lock (must be refused)")')"
+          jq '{conclusion, steps: [.steps[] | {name, conclusion}]}' <<< "$JOB"
+          CONCLUSION="$(jq -r '.conclusion' <<< "$JOB")"
+          RAN="$(jq -r '.steps[] | select(.name == "Say that the lock did not hold") | .conclusion' <<< "$JOB")"
+          if [ "$CONCLUSION" != "failure" ] || [ "$RAN" = "success" ]; then
+            echo "::error::The production runner did not refuse this job. Anyone who can get a branch or an approved pull request to run could run code on it. See scripts/runner-lock.sh."
+            exit 1
+          fi
+          echo "The production runner refused the job."
+
+  # local-plan-navigator is the other public repository with runners of its own,
+  # and tests their locks itself (its runner-lock.yml). It has no way to reach the
+  # owner, so its result is read here, where a red run already does. An old result
+  # is as bad as a red one: GitHub turns schedules off in a public repository after
+  # 60 days without activity.
+  runner-lock-elsewhere:
+    name: Runner locks held (local-plan-navigator)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Read the latest result
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUNS_URL: repos/zerosumpain/local-plan-navigator/actions/workflows/runner-lock.yml/runs?branch=master&status=completed&per_page=20
+        run: |
+          RUN="$(gh api "$RUNS_URL" --jq '[.workflow_runs[] | select(.conclusion != "cancelled")][0] // empty')"
+          if [ -z "$RUN" ]; then
+            echo "::error::local-plan-navigator has no finished runner lock test."
+            exit 1
+          fi
+          jq '{conclusion, updated_at, html_url}' <<< "$RUN"
+          if [ "$(jq -r '.conclusion' <<< "$RUN")" != "success" ]; then
+            echo "::error::A local-plan-navigator runner did not refuse its test job: $(jq -r '.html_url' <<< "$RUN")"
+            exit 1
+          fi
+          if ! jq -e '(now - (.updated_at | fromdate)) < 172800' <<< "$RUN" > /dev/null; then
+            echo "::error::local-plan-navigator last tested its runner locks more than two days ago. Its schedule may be off: gh workflow enable runner-lock.yml -R zerosumpain/local-plan-navigator"
+            exit 1
+          fi
+          echo "Both local-plan-navigator runners refused their test jobs."
+
   full:
     name: Full suite (everything the gate skips)
     runs-on: ubuntu-latest
@@ -66,12 +146,21 @@ jobs:
     steps:
       - name: Start Postgres in the background
         run: |
-          nohup docker run --rm --name ci-postgres \
-            -e POSTGRES_USER=app \
-            -e POSTGRES_PASSWORD=test \
-            -e POSTGRES_DB=strange_rambling \
-            -p 5432:5432 \
-            pgvector/pgvector:pg16 > /tmp/ci-postgres.log 2>&1 &
+          # The pull is retried: one dropped Docker Hub download used to fail the
+          # whole job, two minutes later, before any test had run.
+          nohup bash -c '
+            for attempt in 1 2 3; do
+              timeout 45 docker pull -q pgvector/pgvector:pg16 && break
+              echo "pull attempt $attempt/3 failed"
+              sleep 2
+            done
+            exec docker run --rm --name ci-postgres \
+              -e POSTGRES_USER=app \
+              -e POSTGRES_PASSWORD=test \
+              -e POSTGRES_DB=strange_rambling \
+              -p 5432:5432 \
+              pgvector/pgvector:pg16
+          ' > /tmp/ci-postgres.log 2>&1 &
           echo "postgres pulling/booting in the background"
 
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -79,7 +168,6 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version-file: .nvmrc
-          cache: npm
 
       # Same step ci.yml runs before `npm ci`, and it was missing here for the
       # whole life of this workflow. Three suites need a working bubblewrap —
@@ -100,14 +188,14 @@ jobs:
       # then restarts it, dropping anything already connected.
       - name: Wait for Postgres
         run: |
-          for i in $(seq 1 90); do
+          for i in $(seq 1 150); do
             if psql "$DATABASE_URL" -c 'select 1' >/dev/null 2>&1; then
               echo "postgres accepting queries after ${i}s"
               exit 0
             fi
             sleep 1
           done
-          echo "::error::Postgres did not accept a query within 90s"
+          echo "::error::Postgres did not accept a query within 150s"
           docker logs ci-postgres 2>&1 | tail -40 || true
           exit 1
 
@@ -123,9 +211,6 @@ jobs:
       - name: Type check
         run: npm run gate:check
 
-      # The whole suite, integration tests included. Sequential rather than
-      # concurrent with the type check: nothing is waiting on this run, and
-      # keeping the two apart means a failure here is unambiguous.
       # The whole suite, integration tests included. Sequential rather than
       # concurrent with the type check: nothing is waiting on this run, and
       # keeping the two apart means a failure here is unambiguous.
@@ -241,7 +326,6 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version-file: .nvmrc
-          cache: npm
 
       # Same three attempts as the gate. The advisory service is a live
       # dependency and a transient outage must not open an issue.
@@ -251,12 +335,15 @@ jobs:
           set +e
           for attempt in 1 2 3; do
             echo "Audit attempt $attempt/3"
-            if timeout 60 npm audit --omit=dev --audit-level=high > /tmp/audit.txt 2>&1; then
+            timeout 60 npm audit --omit=dev --audit-level=high > /tmp/audit.txt 2>&1
+            # Read here, not after an `if`: a finished `if` whose condition failed
+            # is itself 0, so a timeout used to be reported as an advisory.
+            last=$?
+            if [ "$last" = "0" ]; then
               cat /tmp/audit.txt
               echo "clean=true" >> "$GITHUB_OUTPUT"
               exit 0
             fi
-            last=$?
           done
           cat /tmp/audit.txt
           # Distinguish "found advisories" from "could not reach the service".

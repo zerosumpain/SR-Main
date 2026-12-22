@@ -12,7 +12,9 @@ const h = vi.hoisted(() => ({
 	recordedNudges: [] as Array<Record<string, unknown>>,
 	updatedAgreements: [] as Array<[string, unknown]>,
 	answers: [] as string[],
-	prompts: [] as Array<{ system: string; user: string }>,
+	prompts: [] as Array<{ system: string; user: string; images: string[] }>,
+	looks: [] as string[],
+	seen: 0,
 	searches: [] as string[],
 	muted: [] as unknown[],
 	unprompted: [] as boolean[],
@@ -20,8 +22,15 @@ const h = vi.hoisted(() => ({
 }));
 
 vi.mock('./llm.server', () => ({
-	groupCompletion: vi.fn(async (system: string, user: string) => {
-		h.prompts.push({ system, user });
+	groupCompletion: vi.fn(async (system: string, user: string, opts: { needsImages?: boolean; images?: Array<{ label: string; jpeg: Buffer }> }) => {
+		if (opts.needsImages) {
+			h.seen++;
+			await new Promise((r) => setTimeout(r, 15));
+			const a = h.looks.shift();
+			if (a === undefined) throw new Error('declined');
+			return a;
+		}
+		h.prompts.push({ system, user, images: (opts.images ?? []).map((i) => i.label) });
 		await new Promise((r) => setTimeout(r, 5));
 		return h.answers.shift() ?? '{"reply": null}';
 	}),
@@ -45,6 +54,7 @@ vi.mock('./store.server', () => {
 			h.rows.push(row);
 			return row;
 		}),
+		setMessageContent: vi.fn(async (_c: string, id: string, content: string) => { h.rows.find((r) => r.id === id)!.content = content; }),
 		recentMessages: vi.fn(async (_chat: string, k: number) => h.rows.slice(-k)),
 		messagesBetween: vi.fn(async () => h.rows),
 		lastMessageAt: vi.fn(async (_c: string, role?: string) => {
@@ -70,10 +80,13 @@ vi.mock('./store.server', () => {
 		recentNudges: vi.fn(async () => h.nudges),
 		recordNudge: vi.fn(async (_c: string, n: Record<string, unknown>) => { h.recordedNudges.push(n); }),
 		episodesSince: vi.fn(async () => 0),
+		memberCountSince: vi.fn(async () => 0),
+		memberRowsSince: vi.fn(async () => h.rows.filter((r) => r.role === 'member')),
+		episodesEndedBetween: vi.fn(async () => []),
 	};
 });
 
-const { GroupEngine, unpromptedBrief } = await import('./engine.server');
+const { GroupEngine, unpromptedBrief, LEARN_EVERY } = await import('./engine.server');
 
 const JID = '120363000000000001@g.us';
 const group = (over: Record<string, unknown> = {}) =>
@@ -85,6 +98,7 @@ function engine() {
 	const polls: string[] = [];
 	const e = new GroupEngine({
 		send: async (jid, text) => { sent.push([jid, text]); return { sent: true, messageId: 'w1' }; },
+		followGapMs: 0,
 		react: async (_j, _t, emoji) => { reacted.push(emoji); return { sent: true }; },
 		poll: async (_j, p) => { polls.push(p.question); return { sent: true }; },
 	});
@@ -98,6 +112,7 @@ beforeEach(async () => {
 	await new Promise((r) => setTimeout(r, 60));
 	h.rows = []; h.notes = []; h.agreements = []; h.nudges = []; h.episodes = [];
 	h.deletedNotes = []; h.updatedNotes = []; h.addedNotes = []; h.recordedNudges = []; h.updatedAgreements = [];
+	h.looks = []; h.seen = 0;
 	h.answers = []; h.prompts = []; h.searches = []; h.muted = []; h.unprompted = []; h.diaryUpTo = [];
 });
 
@@ -170,6 +185,31 @@ describe('the outbound guard in a reply', () => {
 		expect(reply?.meta).toMatchObject({ need: 'question', guard: 'rewritten', reasons: ['contact'] });
 	});
 
+	it('sends follow-up messages after the reply, and the guard reads them too', async () => {
+		const { e, sent } = engine();
+		await e.record(group({ memory: false }), msg('jkai quiz me'), 'Sam');
+		h.answers.push('{"reply":"Question 1: capital of Peru?","more":["Question 2: and of Chile?","Three","Four"]}');
+		await e.reply(group({ memory: false }), { speaker: 'Sam', speakerReadOnly: false });
+		expect(sent.map((s) => s[1])).toEqual(['Question 1: capital of Peru?', 'Question 2: and of Chile?', 'Three']);
+		expect(h.rows.filter((r) => r.role === 'jkai').map((r) => r.content)).toEqual(['Question 1: capital of Peru?', 'Question 2: and of Chile?', 'Three']);
+		h.answers.push('{"reply":"Fine.","more":["Ring him on 07700 900999"]}', '{"reply":"Fine."}');
+		await e.record(group({ memory: false }), msg('jkai number?'), 'Sam');
+		await e.reply(group({ memory: false }), { speaker: 'Sam', speakerReadOnly: false });
+		expect(sent.map((s) => s[1]).slice(3)).toEqual(['Fine.']);
+	});
+
+	it('catches a closed topic said another way, and sends the rewrite', async () => {
+		const g = group({ memory: false, tuning: { finishedTopics: 'hotel' } });
+		const { e, sent } = engine();
+		await e.record(g, msg('jkai you alive?'), 'Sam');
+		h.answers.push('{"reply":"More alive than the reservation."}', 'YES', '{"reply":"Annoyingly, yes."}', 'NO');
+		await e.reply(g, { speaker: 'Sam', speakerReadOnly: false });
+		expect(sent).toEqual([[JID, 'Annoyingly, yes.']]);
+		expect(h.prompts[1].user).toContain('Closed subjects: hotel');
+		expect(h.prompts[2].system).toContain('alludes to a closed subject (hotel)');
+		expect(h.rows.find((r) => r.role === 'jkai' && r.kind === 'text')?.meta).toMatchObject({ guard: 'rewritten', reasons: ['finished-topic'] });
+	});
+
 	it('sends nothing when the rewrite leaks too, and keeps the draft for the panel only', async () => {
 		const { e, sent, reacted } = engine();
 		await e.record(group({ tuning: { blockedTerms: 'Elton Parade' } }), msg('jkai where does John live?'), 'Sam');
@@ -218,6 +258,34 @@ describe('memory upkeep', () => {
 		expect(h.deletedNotes).toEqual([]);
 		expect(h.updatedNotes).toEqual([['n3', { content: 'Newer note' }]]);
 		expect(h.addedNotes).toEqual([{ kind: 'fact', subject: '', content: 'Pub quiz is on Thursdays' }]);
+	});
+	it('keeps learning while the chat runs: an upkeep every LEARN_EVERY member messages, without jkai speaking', async () => {
+		const { e } = engine();
+		h.answers.push(JSON.stringify({ notes_add: [{ kind: 'news', subject: 'Alex', content: 'Job interview on Monday' }] }));
+		for (let i = 0; i < LEARN_EVERY - 1; i++) await e.record(group(), msg(`message ${i}`), 'Alex');
+		await new Promise((r) => setTimeout(r, 30));
+		expect(h.prompts).toHaveLength(0);
+		await e.record(group(), msg('got an interview Monday!'), 'Alex');
+		await new Promise((r) => setTimeout(r, 50));
+		expect(h.prompts).toHaveLength(1);
+		expect(h.addedNotes).toEqual([{ kind: 'news', subject: 'Alex', content: 'Job interview on Monday' }]);
+	});
+
+	it('drops plans on a finished topic and learns nothing new about it', async () => {
+		h.agreements = [
+			{ id: 'a1', what: 'Book the hotel for Edinburgh', who: [], dueAt: null, place: '', open: 'which hotel', status: 'open' },
+			{ id: 'a2', what: 'Darts night', who: [], dueAt: null, place: '', open: '', status: 'open' },
+		];
+		const g = group({ tuning: { finishedTopics: 'hotel booking' } });
+		const { e } = engine();
+		await e.record(g, msg('jkai darts?'), 'Sam');
+		h.answers.push('{"reply":"Always."}', 'NO', JSON.stringify({ notes_add: [{ kind: 'fact', content: 'Jo still has to book the hotel' }, { kind: 'fact', content: 'Darts on Fridays' }] }));
+		await e.reply(g, { speaker: 'Sam', speakerReadOnly: false });
+		await new Promise((r) => setTimeout(r, 50));
+		expect(h.prompts[1].user).toContain('Closed subjects: hotel booking');
+		expect(h.prompts[2].user).toContain('Finished topics (John closed these)');
+		expect(h.updatedAgreements).toEqual([['a1', { status: 'dropped' }]]);
+		expect(h.addedNotes.map((n) => n.content)).toEqual(['Darts on Fridays']);
 	});
 });
 
@@ -300,6 +368,52 @@ describe('the scheduler', () => {
 	});
 });
 
+describe('the lighter material', () => {
+	it('a topical hook searches only the interest, through the guard, and logs which one', async () => {
+		const now = new Date('2027-01-05T14:00:00Z');
+		h.rows = [{ id: 'x', role: 'member', speaker: 'Sam', content: 'night all', kind: 'text', createdAt: new Date(now.getTime() - 30 * 3_600_000) }];
+		h.answers.push('{"reply":"Spurs sacked another manager. Dan, thoughts?"}');
+		const { e, sent } = engine();
+		await e.tick([group({ memory: false, tuning: { interests: 'Spurs\nF1' } })], now);
+		expect(h.searches).toEqual(['Spurs latest news this week']);
+		expect(h.prompts[0].system).toContain('One of the things they care about is Spurs');
+		expect(h.prompts[0].system).toContain('It closes at 11.');
+		expect(sent).toEqual([[JID, 'Spurs sacked another manager. Dan, thoughts?']]);
+		expect(h.recordedNudges).toEqual([{ kind: 'hook', refId: 'Spurs', content: 'Spurs sacked another manager. Dan, thoughts?' }]);
+	});
+
+	it('a hook whose interest the guard refuses is never searched', async () => {
+		const now = new Date('2027-01-05T14:00:00Z');
+		h.rows = [{ id: 'x', role: 'member', speaker: 'Sam', content: 'night all', kind: 'text', createdAt: new Date(now.getTime() - 30 * 3_600_000) }];
+		const { e, sent } = engine();
+		await e.tick([group({ memory: false, tuning: { interests: 'Project Falcon', blockedTerms: 'falcon' } })], now);
+		expect(h.searches).toEqual([]);
+		expect(sent).toEqual([]);
+	});
+
+	it('calls in a bet that has come due, and marks it', async () => {
+		const now = new Date('2027-01-05T14:00:00Z');
+		h.rows = [{ id: 'x', role: 'member', speaker: 'Sam', content: 'ha', kind: 'text', createdAt: new Date(now.getTime() - 5 * 3_600_000) }];
+		h.agreements = [{ id: 'b1', kind: 'bet', what: 'It snows by Christmas', who: ['Dan'], dueAt: new Date('2027-01-04T12:00:00Z'), place: '', open: 'a pint', status: 'open', lastNudgedAt: null, nudges: 0, createdAt: new Date('2026-11-01T12:00:00Z') }];
+		h.answers.push('{"reply":"Dan said snow by Christmas. Dan owes a pint."}');
+		const { e, sent } = engine();
+		await e.tick([group({ memory: false })], now);
+		expect(h.prompts[0].system).toContain('Dan said "It snows by Christmas"');
+		expect(sent).toHaveLength(1);
+		expect(h.recordedNudges[0]).toMatchObject({ kind: 'verdict', refId: 'b1' });
+		expect(h.updatedAgreements[0][0]).toBe('b1');
+	});
+
+	it('marks a game round so the next reply stays in the game', async () => {
+		const { e } = engine();
+		await e.record(group(), msg('jkai quiz us on the group'), 'Sam');
+		h.answers.push('{"reply":"Q1: who sent everyone to Swindon?"}');
+		await e.reply(group(), { speaker: 'Sam', speakerReadOnly: false });
+		expect(h.prompts[0].system).toContain('keep a running score');
+		expect(h.rows.find((r) => r.role === 'jkai')?.meta?.game).toBe(true);
+	});
+});
+
 describe('unpromptedBrief', () => {
 	it('names what is still open a week out', () => {
 		const b = unpromptedBrief({ kind: 'agreement', agreementId: 'a', when: 'week' }, {
@@ -308,5 +422,86 @@ describe('unpromptedBrief', () => {
 			now: new Date('2027-01-05T14:00:00Z'),
 		});
 		expect(b).toContain('still undecided: venue');
+	});
+});
+
+describe('pictures', () => {
+	const photo = async () => {
+		const { createCanvas } = await import('@napi-rs/canvas');
+		return createCanvas(2400, 1200).encode('png');
+	};
+	const picture = async (id: string, text = '', over: Record<string, unknown> = {}) =>
+		({ ...msg(text), messageId: id, mediaKind: 'image' as const, mediaMimeType: 'image/png', mediaBuffer: await photo(), ...over });
+
+	it('describes a picture in the transcript and shows it to the reply', async () => {
+		const { e, sent } = engine();
+		h.looks.push('A dog in a [hat].\nThe sign says "NO DOGS".');
+		h.answers.push('{"reply":"He cannot read."}');
+		await e.record(group(), await picture('p1', 'jkai thoughts?'), 'Sam');
+		expect(h.rows[0].content).toBe('[image] jkai thoughts?');
+		await e.reply(group(), { speaker: 'Sam', speakerReadOnly: false, target: { id: 'p1' } });
+		expect(h.rows[0].content).toBe('[image: A dog in a hat. The sign says "NO DOGS".] jkai thoughts?');
+		expect(h.prompts[0].user).toContain('NO DOGS');
+		expect(h.prompts[0].images).toHaveLength(1);
+		expect(h.prompts[0].images[0]).toMatch(/sent by Sam \(the latest message is about this one\)/);
+		expect(h.prompts[0].system).toContain('You can see pictures');
+		expect(sent).toEqual([[JID, 'He cannot read.']]);
+	});
+
+	it('looks again at a picture someone replies to, without paying to describe it twice', async () => {
+		const { e } = engine();
+		h.looks.push('A menu.');
+		await e.record(group(), await picture('p1'), 'Sam');
+		await e.looked(group());
+		for (let i = 0; i < 8; i++) await e.record(group(), { ...msg(`chat ${i}`), messageId: `t${i}` }, 'Alex');
+		const fetch = vi.fn(async () => null);
+		await e.record(group(), { ...msg('jkai what is the soup?'), messageId: 'q', quotedId: 'p1', quotedImage: fetch }, 'Alex');
+		expect(h.rows.at(-1)!.content).toBe('(replying to [image: A menu.]) jkai what is the soup?');
+		await e.reply(group(), { speaker: 'Alex', speakerReadOnly: false, target: { id: 'q' }, quotedId: 'p1' });
+		expect(h.prompts[0].images).toHaveLength(1);
+		expect(fetch).not.toHaveBeenCalled();
+		expect(h.seen).toBe(1);
+	});
+
+	it('fetches a replied-to picture it no longer has', async () => {
+		const { e } = engine();
+		h.looks.push('A bus timetable.');
+		await e.record(group(), { ...msg('jkai when is the last one?'), messageId: 'q', quotedId: 'old', quotedImage: photo }, 'Alex');
+		await e.reply(group(), { speaker: 'Alex', speakerReadOnly: false, target: { id: 'q' }, quotedId: 'old' });
+		expect(h.rows[0].content).toBe('(replying to [image: A bus timetable.]) jkai when is the last one?');
+		expect(h.prompts[0].images).toHaveLength(1);
+	});
+
+	it('never looks when pictures are off or the group is listen-only', async () => {
+		const { e } = engine();
+		const off = group({ engine: { featuresOff: ['images'] } });
+		await e.record(off, await picture('p1'), 'Sam');
+		await e.record(group({ engagement: 'listen' }), await picture('p2'), 'Sam');
+		await e.reply(off, { speaker: 'Sam', speakerReadOnly: false, target: { id: 'p1' } });
+		expect(h.seen).toBe(0);
+		expect(h.prompts[0].images).toEqual([]);
+		expect(h.prompts[0].system).toContain('You cannot see pictures');
+	});
+
+	it('still answers when a picture cannot be opened or described', async () => {
+		const { e, sent } = engine();
+		h.answers.push('{"reply":"That one would not open."}');
+		await e.record(group(), await picture('bad', '', { mediaBuffer: Buffer.from('not a picture') }), 'Sam');
+		await e.record(group(), await picture('p1'), 'Sam');
+		await e.reply(group(), { speaker: 'Sam', speakerReadOnly: false, target: { id: 'p1' } });
+		expect(h.rows.slice(0, 2).map((r) => r.content)).toEqual(['[image]', '[image]']);
+		expect(h.prompts[0].images).toHaveLength(1);
+		expect(sent).toHaveLength(1);
+	});
+
+	it('keeps one group\'s pictures out of another', async () => {
+		const { PictureShelf, preparePicture } = await import('./look.server');
+		const jpeg = (await preparePicture(await photo()))!;
+		expect(jpeg.readUInt16BE(0)).toBe(0xffd8);
+		const shelf = new PictureShelf();
+		const now = new Date();
+		shelf.put('a', { waId: 'p1', speaker: 'Sam', at: now, jpeg, description: '' });
+		expect(shelf.forReply('b', ['p1'], ['p1'], now)).toEqual([]);
+		expect(shelf.forReply('a', ['p1'], [], new Date(now.getTime() + 3 * 3_600_000))).toEqual([]);
 	});
 });

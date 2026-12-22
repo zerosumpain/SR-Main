@@ -156,7 +156,7 @@
     --margin: 0px;
     /* Kept clear of text at the column's right-hand end: the rambler's rope lane. */
     --lane: 40px;
-    --prose: clamp(18px, 1.62vw, 24px);
+    --prose: clamp(18px, 1.4vw, 21px);
     --prose-lh: 1.45;
     --t-accent: var(--accent-hover);
     --t-ink: var(--accent-ink);
@@ -282,12 +282,11 @@
     margin: 14px var(--lane) 0 0;
     font-family: var(--font-display);
     font-weight: 800;
-    font-size: clamp(30px, 3.7vw, 56px);
+    font-size: clamp(30px, 3.3vw, 48px);
     line-height: 0.96;
     letter-spacing: -0.035em;
     text-transform: uppercase;
     text-wrap: balance;
-    max-width: 16em;
     color: var(--fg);
   }
 
@@ -295,7 +294,7 @@
   .ss-fig {
     grid-area: fig;
     container-type: inline-size;
-    margin: clamp(18px, 2.4vw, 34px) var(--lane) 0 0;
+    margin: 20px var(--lane) 0 0;
   }
   .ss-figp {
     margin: 0;
@@ -305,7 +304,7 @@
     display: inline-block;
     font-family: var(--font-display);
     font-weight: 800;
-    font-size: min(clamp(64px, 10.5vw, 168px), calc(100cqi / var(--em, 4)));
+    font-size: min(clamp(56px, 7.8vw, 120px), calc(100cqi / var(--em, 4)));
     line-height: 0.92;
     letter-spacing: -0.045em;
     font-variant-numeric: tabular-nums;
@@ -416,14 +415,13 @@
   .ss-ledge {
     grid-area: ledge;
     height: 0;
-    margin-top: 68px;
+    margin-top: 40px;
   }
   .ss-body {
     grid-area: body;
   }
   .ss-prose {
-    max-width: min(36em, 100% - var(--lane));
-    margin: 0;
+    margin: 0 var(--lane) 0 0;
     font-family: var(--fs-serif);
     font-optical-sizing: auto;
     font-weight: 400;
@@ -436,7 +434,7 @@
   /* The second movement: clear air above for the rambler, then a subhead. */
   .ss-p2 {
     grid-area: p2;
-    margin-top: 68px;
+    margin-top: 40px;
   }
   .ss-sub {
     margin: 0 0 10px;
@@ -511,11 +509,11 @@
          floor's box (which comes later), so it can still be selected. */
       position: relative;
       z-index: 1;
-      margin-top: 68px;
+      margin-top: 40px;
       padding-top: 0;
     }
     .ss-ch[data-plate] .ss-plate-row {
-      margin-top: clamp(40px, 4vw, 60px);
+      margin-top: 40px;
     }
     .ss-p2 {
       padding-left: calc(var(--margin) + 32px);
@@ -528,6 +526,29 @@
     .ss-mv {
       align-self: start;
       padding-top: 6px;
+    }
+  }
+  /* Wide enough for two: the movements stand side by side, so nothing hangs
+     in the rope lane any more and the words take the whole column. */
+  @media (min-width: 1100px) {
+    .ss-ch {
+      grid-template-columns: var(--margin) minmax(0, 1fr) minmax(0, 1fr);
+      grid-template-areas: 'rule rule rule' 'kick head head' 'side fig fig' 'ledge ledge ledge' 'mv body p2' '. on on';
+    }
+    .ss-ch[data-plate] {
+      grid-template-areas: 'rule rule rule' 'kick head head' 'side fig fig' 'ledge ledge ledge' 'mv body p2' 'plate plate plate' '. on on';
+    }
+    .ss-ch[data-plate] .ss-mv {
+      grid-area: mv;
+      margin-top: 0;
+      padding-top: 6px;
+    }
+    .ss-prose {
+      margin-right: 0;
+    }
+    .ss-p2 {
+      margin-top: 0;
+      padding-left: 0;
     }
   }
   @media (max-width: 760px) {

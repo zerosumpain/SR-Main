@@ -65,19 +65,19 @@
     align-items: center;
     gap: 7px;
     width: 100%;
-    padding: 9px 2px;
+    padding: 9px 0;
     background: none;
     border: none;
     font-family: var(--font-mono);
     font-size: var(--fs-label-xs);
     text-transform: uppercase;
     letter-spacing: 0.08em;
-    color: var(--text-ghost);
+    color: var(--text-muted);
     cursor: pointer;
     text-align: left;
   }
   .head:hover {
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .sec.open .head {
     color: var(--text-secondary);
@@ -98,8 +98,8 @@
     flex: none;
     padding: 1px 6px;
     border-radius: var(--radius-pill);
-    background: var(--accent-tint-08);
-    color: var(--accent);
+    border: 1px solid var(--accent-text);
+    color: var(--accent-text);
     letter-spacing: 0.04em;
   }
 
@@ -107,6 +107,6 @@
     display: flex;
     flex-direction: column;
     gap: 8px;
-    padding: 0 2px 12px;
+    padding: 0 0 12px;
   }
 </style>

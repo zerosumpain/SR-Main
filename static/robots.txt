@@ -1,3 +1,7 @@
+# These two apps make an address of every filter setting, so a crawler that
+# follows them never finishes. Their plain pages are open.
 User-agent: *
 Allow: /
+Disallow: /projects/national-curriculum*?
+Disallow: /projects/supply-chain-monitor*?
 Sitemap: https://strangeramblings.com/sitemap.xml

@@ -15,6 +15,7 @@ vi.mock('./vitals.server', () => ({
 vi.mock('$lib/connectors/probes', () => ({
   probeAll: async () => [report('gmail:1', 'ok'), report('whoop', 'broken', { fixUrl: '/admin/connections', needsResync: true }), report('bank', 'unconfigured')],
 }));
+vi.mock('./paused-jobs.server', () => ({ listPausedJobs: async () => [{ name: 'synthetic-import', lastRan: null, lastError: 'sign-in refused', resumeAt: '/admin/ops/live' }] }));
 vi.mock('$lib/connectors/types', () => ({
   sortReports: (r: unknown[]) => r,
   needsResync: (r: Array<{ status: string }>) => r.filter((x) => x.status === 'broken'),

@@ -44,7 +44,8 @@ import {
 
 const CACHE_TTL_MS = 30 * 86_400_000;
 const CACHE_MAX = 6000;
-const ORS_BASE = 'https://api.openrouteservice.org';
+// The service moved here; api.openrouteservice.org has answered 410 since 2026-11-24.
+const ORS_BASE = 'https://api.heigit.org/openrouteservice';
 const ORS_PROFILE: Partial<Record<TravelMode, string>> = { walk: 'foot-walking', cycle: 'cycling-regular', drive: 'driving-car', taxi: 'driving-car' };
 /** ORS free plan: 3,500 matrix elements per request; stay well under it. */
 const ORS_MAX_POINTS = 50;

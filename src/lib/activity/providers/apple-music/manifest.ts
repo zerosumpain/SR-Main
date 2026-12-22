@@ -9,7 +9,7 @@ export const appleMusicManifest: ProviderManifest = {
   // authorization and response semantics are exercised with the owner account.
   availability: 'planned',
   availabilityNote:
-    'Live snapshot: recent items do not include a reliable time or duration for each play.',
+    'Shows what you played lately, without a reliable time or length for each play.',
   modes: ['oauth'],
   evidenceModes: ['provider_snapshot'],
   eventTypes: ['media.track.recently_seen'],
@@ -27,5 +27,5 @@ export const appleMusicManifest: ProviderManifest = {
   supportsBackfill: false,
   supportsWebhooks: false,
   requiredSecrets: ['APPLE_MUSIC_TEAM_ID', 'APPLE_MUSIC_KEY_ID', 'APPLE_MUSIC_PRIVATE_KEY'],
-  policyGate: 'Enable only after a live owner-account fixture confirms MusicKit behavior.',
+  policyGate: 'Try it with your own account before turning it on for good.',
 };

@@ -136,7 +136,7 @@
     color: var(--text-primary);
   }
   .tree-row.active code {
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .viewer-wrap {
     min-width: 0;

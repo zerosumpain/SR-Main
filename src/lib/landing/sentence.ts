@@ -64,8 +64,7 @@ export type Pulse =
 /**
  * Reads the pulse off the vitals feed's TARGET state (never the eased one,
  * which counts up from a placeholder 60). Only the heart-rate reading's own
- * time counts: `lastSyncedAt` can be a WHOOP recovery row's, which would make
- * an old pulse look fresh and a missing one look present.
+ * time counts, and the feed sends it only while the reading is fresh.
  */
 export function readPulse(r: Pick<VitalsState, 'pulse' | 'pulseAt'> | null | undefined, now: number): Pulse {
   const at = r?.pulseAt;

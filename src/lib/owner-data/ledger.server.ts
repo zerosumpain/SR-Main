@@ -28,6 +28,19 @@ async function paypalConnected(): Promise<boolean> {
   return rows.length > 0;
 }
 
+/** The newest day each payment feed has written, for `staleFeedNote`. */
+export async function latestLedgerDays(): Promise<{ bank: string | null; paypal: string | null }> {
+  const newest = async (prefix: string) => {
+    const [row] = await db
+      .select({ day: sql<string | null>`max(${daydreamSpend.day})::text` })
+      .from(daydreamSpend)
+      .where(like(daydreamSpend.sourceNoteId, `${prefix}:%`));
+    return row?.day ?? null;
+  };
+  const [bank, paypal] = await Promise.all([newest('truelayer'), newest('paypal')]);
+  return { bank, paypal };
+}
+
 /** Every verified row from `sinceDay` (local), reconciled — plus a margin
  *  before it, read so a line on the first day can still find its partner.
  *  Callers cut to their window AFTER reconciling (`formatLedger` takes

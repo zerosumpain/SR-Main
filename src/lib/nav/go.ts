@@ -47,6 +47,24 @@ export function placesFor(isOwner: boolean, reach: readonly string[] = []): Plac
   return out;
 }
 
+/**
+ * The manifest's places, then the ones only the server can name (the owner's
+ * admin pages and projects). The manifest wins an address both hold.
+ */
+export function withServerPlaces(
+  places: readonly Place[],
+  more: readonly { label: string; href: string; context: string; external: boolean }[],
+): Place[] {
+  const key = (href: string) => href.replace(/(.)\/$/, '$1');
+  const seen = new Set(places.map((p) => key(p.href)));
+  return [
+    ...places,
+    ...more
+      .filter((p) => !seen.has(key(p.href)))
+      .map((p) => ({ label: p.label, href: p.href, context: p.context, item: { label: p.label, href: p.href, external: p.external } })),
+  ];
+}
+
 function words(text: string): string[] {
   return text.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
 }
@@ -85,9 +103,27 @@ export function placeAt(path: string, places: readonly Place[]): Place | undefin
   return best;
 }
 
-/** Where a question goes: jkai's chat, sent on arrival. */
+/** Where a question goes: jkai's chat, sent on arrival when `passAsk` was called too. */
 export function askHref(question: string): string {
   return `/jkai?q=${encodeURIComponent(question.trim())}&send=1`;
+}
+
+/**
+ * The other half of `send=1`, called by the control itself as it is pressed.
+ *
+ * Sending runs a real turn with the owner's tools, and an address alone must
+ * never do that: a link in a news story, an email or a model's own answer is
+ * shown on this site too. So jkai sends only when it also finds this pass,
+ * which no link can write. Without it the question waits in the box. Read by
+ * SR-Jkai-Core's `src/lib/jkai/handover.ts`: same key, same shape.
+ */
+export const ASK_PASS_KEY = 'sr:ask';
+export function passAsk(question: string): void {
+  try {
+    sessionStorage.setItem(ASK_PASS_KEY, JSON.stringify({ q: question.trim(), at: Date.now() }));
+  } catch {
+    // No storage: he presses Send himself.
+  }
 }
 
 /** How many places "Lately" remembers. One more than it shows: the current one is left out. */

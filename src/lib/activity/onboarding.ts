@@ -384,7 +384,7 @@ export function readinessRows(
   const switchedOn = fabricEnabled && provider.enabled;
   rows.push(
     switchedOn
-      ? { id: 'switch', label: 'Sync switch', state: 'done', detail: 'On · the fabric and this source are enabled' }
+      ? { id: 'switch', label: 'Sync switch', state: 'done', detail: 'On, for this source and for all of them' }
       : {
           id: 'switch',
           label: 'Sync switch',
@@ -392,7 +392,7 @@ export function readinessRows(
           detail: launched
             ? fabricEnabled
               ? 'This source is off. Nothing syncs until you turn it on.'
-              : 'The fabric is off. Turning this source on also switches the fabric on.'
+              : 'Sources are switched off as a whole. Turning this one on switches them on too.'
             : 'Stays off until the launch gate passes.',
         },
   );
@@ -416,7 +416,7 @@ export function readinessRows(
 const BLOCKER_WORDS: Record<Exclude<ActivityStartBlocker, null>, string> = {
   not_launched: 'Waiting for launch evidence',
   operator_setup_required: 'Needs an application key',
-  fabric_disabled: 'Fabric is off',
+  fabric_disabled: 'Sources are switched off',
   provider_disabled: 'Source is off',
 };
 

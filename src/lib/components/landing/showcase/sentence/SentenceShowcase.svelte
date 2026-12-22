@@ -21,8 +21,10 @@
   //                 the hit rate (footnote: twelve weeks of verdict columns),
   //                 up or down, and ideas that became code
   //        floors   the opening rule (spot: think), the second movement
+  //   ii.  What runs while I'm not looking · one sentence whose value words
+  //        are links: the workflows, jkai, the family
   //   ~    a heartbeat rule (beats at the live bpm when fresh, else flat)
-  //   ii.  Health · "My body, on the record" (orange)
+  //   iii. Health · "My body, on the record" (orange)
   //        figure   steps so far this year
   //        margin   bpm now, only when the pulse is fresh
   //        prose    km on foot, days over the goal (footnote: thirty days as a
@@ -33,21 +35,21 @@
   //        floors   the opening rule, the second movement (spot: gym, he sits
   //                 by the pulse)
   //   ===  the ink band, opened by a heartbeat line in the hero's colours
-  //   iii. The app · "It lives in my pocket" (orange on ink)
+  //   iv.  The app · "It lives in my pocket" (orange on ink)
   //        figure   doors from my phone into the site (native endpoints)
   //        prose    pieces, tabs (footnote: the tab bar as type), widgets,
   //                 complications (Readiness = /health), Siri (footnote: the
   //                 phrases, quoted), family games; then the doorway (pairing
   //                 code and key) and how the loop closes in the app's inbox
   //        floors   the opening rule, the second movement
-  //   iv.  The builder · "It rewrites itself, then ships" (petrol)
+  //   v.   The builder · "It rewrites itself, then ships" (petrol)
   //        figure   releases so far
   //        margin   the builder's live stage
   //        prose    days, deploys a day (footnote: forty days as numerals),
   //                 today, ideas from Daydream; then lines written
   //        floors   the opening rule (spot: desk), the second movement
   //   ~    a heartbeat rule
-  //   v.   Wildmind · "It makes things up to stay alive" (orange; only when
+  //   vi.  Wildmind · "It makes things up to stay alive" (orange; only when
   //        the site is set to read Wildmind)
   //        figure   things invented in this valley
   //        margin   game day, season, weather and the models; the line of
@@ -60,8 +62,6 @@
   //        prose    "The family tree": the lives before, lessons, habit
   //        floors   the opening rule, the ledge above the first movement, the
   //                 second movement (the plate is not a floor)
-  //   ~    a heartbeat rule
-  //   vi.  And the rest · one closing sentence whose value words are links
   //
   // The flash: each headline figure counts up once on first view while a
   // highlighter stroke sweeps behind it; the server and reduced motion show
@@ -89,7 +89,7 @@
   let wm = $derived(poll?.data ?? null);
 
   let chapters = $derived(sentenceChapters(props, wm ? [wildmindChapter(wm)] : []));
-  let coda = $derived(codaSegments(props));
+  let coda = $derived(codaSegments(props.owner));
   let lede = $derived(standfirst(chapters));
   let bpm = $derived(props.pulse.state === 'fresh' ? props.pulse.bpm : null);
 
@@ -153,13 +153,13 @@
           plate={c.id === 'wildmind' && wm?.map ? valley : undefined}
         />
       </div>
-      {#if c.id === 'daydream' || c.id === 'build' || c.id === 'wildmind'}
+      {#if c.id === 'daydream'}<div class="ss-leaf"><Coda segs={coda} /></div>{/if}
+      {#if c.id === 'daydream' || c.id === 'build'}
         <div class="ss-between"><EcgRule {bpm} {held} onhold={hold} caption={c.id === 'daydream'} /></div>
       {/if}
     {/if}
   {/each}
 
-  <div class="ss-leaf ss-last"><Coda segs={coda} nth={chapters.length + 1} /></div>
 </div>
 
 {#snippet valley()}
@@ -170,7 +170,7 @@
   .ss {
     --gut: clamp(16px, 4vw, 64px);
     position: relative;
-    padding: clamp(64px, 7vw, 104px) 0 clamp(40px, 5vw, 72px);
+    padding: 56px 0 32px;
     background: var(--bg);
     color: var(--text-primary);
   }
@@ -181,7 +181,7 @@
     --lane: 40px;
     max-width: 1312px;
     margin: 0 auto;
-    padding: 0 var(--gut) clamp(56px, 6vw, 88px);
+    padding: 0 var(--gut) 48px;
     box-sizing: border-box;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -198,12 +198,11 @@
   }
   .ss-lede {
     grid-area: lede;
-    max-width: min(32em, 100% - var(--lane));
-    margin: 0;
+    margin: 0 var(--lane) 0 0;
     font-family: var(--fs-serif);
     font-style: italic;
     font-weight: 400;
-    font-size: clamp(21px, 2.05vw, 30px);
+    font-size: clamp(20px, 1.7vw, 25px);
     line-height: 1.3;
     letter-spacing: -0.01em;
     color: var(--text-secondary);
@@ -221,28 +220,24 @@
     }
   }
   .ss-leaf {
-    padding-bottom: clamp(48px, 5vw, 72px);
+    padding-bottom: 40px;
   }
   .ss-leaf.ss-after-band {
-    padding-top: clamp(72px, 7vw, 104px);
-  }
-  .ss-leaf.ss-last {
-    padding-bottom: 0;
+    padding-top: 64px;
   }
   /* Clear air under each heartbeat rule: the next chapter's opening rule is
      a floor, and the rambler needs room above it to stand. */
   .ss-between {
-    padding-bottom: clamp(68px, 6vw, 96px);
+    padding-bottom: 64px;
   }
   /* The one dark pull-out, full-bleed; its content keeps the measure. */
   .ss-band {
-    margin-top: clamp(24px, 3vw, 40px);
-    padding: clamp(40px, 5vw, 64px) 0 clamp(72px, 7vw, 104px);
+    padding: 40px 0 48px;
     background: var(--text-primary);
     color: var(--bg);
   }
   .ss-band > :global(.ss-er) {
-    padding-bottom: clamp(68px, 6vw, 96px);
+    padding-bottom: 64px;
   }
   @media print {
     .ss,

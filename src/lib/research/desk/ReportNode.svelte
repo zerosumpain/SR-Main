@@ -539,7 +539,7 @@
   .rn-title {
     font-size: var(--fs-label);
     letter-spacing: 0.08em;
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .rn-expand,
   .rn-btn {
@@ -555,7 +555,7 @@
   .rn-expand:hover,
   .rn-btn:hover:not(:disabled) {
     border-color: var(--accent);
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .rn-btn:disabled {
     opacity: 0.5;
@@ -563,7 +563,7 @@
   }
   .rn-accent {
     border-color: var(--accent);
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .rn-muted {
     font-size: var(--fs-label);
@@ -609,7 +609,7 @@
     font-size: var(--fs-label);
   }
   .rn-cl-count {
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .rn-cl-summary {
     font-size: var(--fs-label);
@@ -647,7 +647,7 @@
     border-radius: 0;
   }
   .rn-ent i {
-    color: var(--accent);
+    color: var(--accent-text);
     font-style: normal;
   }
   .rn-hyp {
@@ -751,7 +751,7 @@
   }
   a.rn-src-chip:hover {
     border-color: var(--accent);
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .rn-md-wrap {
     /* The ChatMarkdown component scrolls on its own content. */
@@ -762,7 +762,7 @@
     display: inline-block;
     width: 0.55em;
     animation: rn-blink 0.85s step-start infinite;
-    color: var(--accent);
+    color: var(--accent-text);
     line-height: 1;
   }
   @keyframes rn-blink {

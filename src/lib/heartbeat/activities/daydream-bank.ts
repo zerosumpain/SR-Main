@@ -1,7 +1,7 @@
 import { getSetting } from '$lib/server/models/settings';
 import { db } from '$lib/db';
 import { daydreamSpend } from '$lib/db/schema';
-import { fromPayPal, fromTrueLayer, pullWindow, type BankSpendRow } from '$lib/daydream/spend/bank';
+import { PAYPAL_MAX_DAYS, fromPayPal, fromTrueLayer, pullWindow, splitWindow, type BankSpendRow } from '$lib/daydream/spend/bank';
 import { SETTINGS_ENABLED_KEY, errMsg } from '$lib/daydream/types';
 import type { ActivityHandler } from '../types';
 
@@ -116,28 +116,33 @@ export const daydreamBank: ActivityHandler = {
       errors.push(`truelayer: ${errMsg(err)}`);
     }
 
-    // ── PayPal ──
-    try {
-      const res = await callIntegration({
-        key: 'paypal-transactions',
-        params: {
-          start_date: `${window.from}T00:00:00Z`,
-          end_date: `${window.to}T23:59:59Z`,
-        },
-      });
-      if (!res.success) {
-        if (isAuthFailure(res.status, res.error)) authDead = true;
-        errors.push(`paypal: ${res.error ?? `status ${res.status}`}`);
-      } else {
+    // ── PayPal, a month at a time ──
+    let ppSeen = 0;
+    let ppKept = 0;
+    let ppOk = false;
+    for (const part of splitWindow(window, PAYPAL_MAX_DAYS)) {
+      try {
+        const res = await callIntegration({
+          key: 'paypal-transactions',
+          params: { start_date: `${part.from}T00:00:00Z`, end_date: `${part.to}T23:59:59Z` },
+        });
+        if (!res.success) {
+          if (isAuthFailure(res.status, res.error)) authDead = true;
+          errors.push(`paypal: ${res.error ?? `status ${res.status}`}`);
+          continue;
+        }
         const details = ((res.json as { transaction_details?: unknown[] })?.transaction_details ??
           []) as Array<Record<string, unknown>>;
         const rows = details.map(fromPayPal).filter((r): r is BankSpendRow => r !== null);
         written += await upsertRows(rows);
-        notes.push(`pp ${details.length}→${rows.length}`);
+        ppOk = true;
+        ppSeen += details.length;
+        ppKept += rows.length;
+      } catch (err) {
+        errors.push(`paypal: ${errMsg(err)}`);
       }
-    } catch (err) {
-      errors.push(`paypal: ${errMsg(err)}`);
     }
+    if (ppOk) notes.push(`pp ${ppSeen}→${ppKept}`);
 
     const summary = [
       `${written} new spend rows (${window.from}..${window.to})`,

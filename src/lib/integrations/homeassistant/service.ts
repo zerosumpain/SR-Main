@@ -86,8 +86,8 @@ export class HomeAssistantService {
     end?: string,
   ): Promise<HAOperationResult> {
     const startTime = start || new Date(Date.now() - 86400000).toISOString();
-    let path = `/api/history/period/${startTime}?filter_entity_id=${entityId}`;
-    if (end) path += `&end_time=${end}`;
+    let path = `/api/history/period/${encodeURIComponent(startTime)}?filter_entity_id=${encodeURIComponent(entityId)}`;
+    if (end) path += `&end_time=${encodeURIComponent(end)}`;
     return this.request(path);
   }
 

@@ -18,7 +18,7 @@
       "brace-expansion": "2.1.7"
     },
     "minimatch@>=10": {
-      "brace-expansion": "5.0.9"
+      "brace-expansion": "5.1.6"
     },
     "docx": {
       "nanoid": "5.1.16"
@@ -36,7 +36,19 @@
     "ws": "8.23.2",
     "cross-spawn": "7.1.2",
     "dompurify": "3.5.1",
-    "unzipper": "0.12.5"
+    "unzipper": "0.12.5",
+    "rimraf": {
+      "glob": "14.0.9"
+    },
+    "@esbuild-kit/core-utils": {
+      "esbuild": "0.25.12"
+    },
+    "tsx": {
+      "esbuild": "0.28.2"
+    },
+    "@types/jsdom": {
+      "parse5": "8.1.1"
+    }
   },
   "scripts": {
     "dev": "vite dev",
@@ -72,6 +84,7 @@
     "build:release-sidecars": "./scripts/build-release-sidecars.sh",
     "gate:test:scoped": "./scripts/gate-test-scoped.sh",
     "validate:change": "./scripts/validate-change.sh",
+    "sync:generated": "./scripts/sync-generated.sh",
     "deploy:status": "./scripts/deploy-status.sh",
     "build:wa-worker": "node packages/jkai-wa-worker/build.mjs",
     "test:retired-integrations": "node --test scripts/retire-integrations.test.mjs"
@@ -94,6 +107,7 @@
     "@types/sanitize-html": "^2.16.1",
     "@types/three": "^0.183.1",
     "drizzle-kit": "^0.31.10",
+    "esbuild": "^0.28.2",
     "fake-indexeddb": "^6.2.5",
     "svelte": "^5.57.0",
     "svelte-check": "^4.4.2",
@@ -103,6 +117,7 @@
     "vitest": "^4.1.12"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.23.0",
     "@auth/core": "^0.41.3",
     "@auth/sveltekit": "^1.11.3",
     "@aws-sdk/client-s3": "3.1149.0",
@@ -116,6 +131,7 @@
     "@dimforge/rapier2d-compat": "0.19.3",
     "@hapi/boom": "^9.1.4",
     "@mozilla/readability": "^0.6.0",
+    "@napi-rs/canvas": "^0.1.80",
     "@openai/codex-sdk": "^0.174.0",
     "@sveltejs/adapter-node": "^5.5.4",
     "@tiptap/core": "^3.30.5",

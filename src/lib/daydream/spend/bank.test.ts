@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { fromTrueLayer, fromPayPal, pullWindow } from './bank';
+import { fromTrueLayer, fromPayPal, pullWindow, splitWindow } from './bank';
 
 describe('fromTrueLayer', () => {
   const base = {
@@ -70,5 +70,17 @@ describe('pullWindow', () => {
       from: '2026-08-20',
       to: '2026-08-27',
     });
+  });
+});
+
+describe('splitWindow', () => {
+  it('leaves a short window whole', () => {
+    expect(splitWindow({ from: '2026-12-15', to: '2026-12-22' }, 31)).toEqual([{ from: '2026-12-15', to: '2026-12-22' }]);
+  });
+  it('cuts a long one with no gap, overlap or part over the limit', () => {
+    expect(splitWindow({ from: '2026-10-23', to: '2026-12-22' }, 31)).toEqual([
+      { from: '2026-10-23', to: '2026-11-22' },
+      { from: '2026-11-23', to: '2026-12-22' },
+    ]);
   });
 });

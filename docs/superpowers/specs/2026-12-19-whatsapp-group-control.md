@@ -139,3 +139,42 @@ preview is the real prompt.
 | Safety checks | static prose / computed | computed per page load | "real assurances" | yes |
 | Editable prompts | some / all text | all text except the parsed JSON formats | the owner asked for the raw prompts, editable | per template |
 | Prompt overrides scope | global / per group | per group, in `tuning` | the panel is per group; no migration | yes |
+
+## 2026-12-20: moving on, and learning more
+
+John: "learn more about what's going on in group chats and not drag on topics
+in conversations if they've not come up in the past 4 hours. The hotel booking
+topic is dead."
+
+- **Live window** (`tuning.liveHours`, 1/2/4/8/24, default 4) replaces the
+  7-day topic window (`topicDays`, dropped). Current topics come only from
+  members' messages in the window, and the diary no longer adds topics of its
+  own. Memory is read for live topics and live speakers only. A plan is in a
+  reply only when the live chat is about it or it is close (light: 48h),
+  otherwise it waits for its own reminders. The transcript marks off messages
+  older than the window as finished background. The prompt states the rule
+  (template `live_rule`) and, when nothing is live, says so (`quiet_line`).
+- **Finished topics** (`tuning.finishedTopics`, one per line, on the Memory
+  tab with suggestions taken from live plans and recent diary topics). Notes,
+  diary and plans that touch one are kept out. A one-word topic matches on that
+  word; longer topics need two of their words, by four-letter prefix. jkai
+  never raises a finished topic (`finished_line`); a member raising one in the
+  live window lifts it for that turn only. Upkeep learns nothing about it, and
+  plans about it are set to dropped in code. Reminders skip them.
+- **Learning more.** A new note kind `news` ("Lately") records what is going
+  on in someone's life, kept 21 days in recall. Replies see it for whoever is
+  talking; conversation starters read the freshest of it and are told to start
+  something new rather than reopen old plans. Upkeep now also runs every 12
+  member messages (`LEARN_EVERY`), not only after jkai speaks or a lull, and
+  its guidance says to learn generously.
+- **The panel** shows what was kept out and why ("not raised in the last 4h",
+  "finished: …").
+
+## 2026-12-20: lighter material
+
+- **Bets** (`predictions` switch): upkeep records bold, checkable claims as agreements with `kind = 'bet'` (`what` the claim, `open` the stake, `due` when it settles) and settles them with `status: done` plus `outcome`. Recall shows a bet only when it is being talked about, due within a week, or for a game. Once due (up to a fortnight after), the scheduler sends one unbudgeted "verdict" message in the daytime. Bets never get plan reminders. New columns `whatsapp_group_agreement.kind` and `.outcome` (no new table, so no GRANT).
+- **Weekly superlatives** (Friday from 16:00, 40+ member messages): counted in `fun.ts` from the week's rows, so the figures are real before the model writes them up.
+- **On this day**: a diary entry from exactly a year or a month ago, with best moments, not on a finished topic; at most one every 14 days.
+- **Topical hooks**: after a quiet day, one of the group's `tuning.interests` (in turn) is searched as "<interest> latest news this week". The query goes through the outbound guard and only the interest leaves. The results go into the brief and into the guard's `seen`. Needs both the `hooks` and `search` switches; at most one every 4 days.
+- **Games**: when the latest member message asks for a quiz or game, or jkai ran a round in the last 45 minutes (`meta.game`), recall uses purpose `game`: people, Lately, jokes, quotes and the diary's best moments, whatever the topic. Finished topics stay out. `game_line` is added to the prompt.
+- Superlatives, on this day and hooks spend from the weekly unprompted budget.

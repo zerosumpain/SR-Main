@@ -332,7 +332,7 @@ async function preview(id, revision, options = {}) {
 }
 async function removeRuntime(name) {
   // Cleanup must still run after the operation's command deadline expires.
-  for (const container of [`${name}-gateway`, name, `${name}-db`]) await exec('docker', ['rm', '-f', container], { timeout: 10_000 }).catch(() => {});
+  for (const container of [`${name}-gateway`, name, `${name}-db`]) await exec('docker', ['rm', '-f', '-v', container], { timeout: 10_000 }).catch(() => {});
   await exec('docker', ['network', 'rm', `${name}-net`], { timeout: 10_000 }).catch(() => {});
 }
 async function provisionPreview(id, revision, path, plan, options) {

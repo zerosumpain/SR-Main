@@ -67,7 +67,7 @@ const STATES = ['live', 'resting', 'paused', 'between-lives', 'stale', 'offline'
 describe('the Wildmind chapter', () => {
   it('sits as chapter five, in orange on paper, with no way on', () => {
     const c = wildmindChapter(base());
-    expect(c).toMatchObject({ id: 'wildmind', nth: 5, numeral: 'v.', label: 'Wildmind', tone: 'accent', ground: 'paper' });
+    expect(c).toMatchObject({ id: 'wildmind', nth: 6, numeral: 'vi.', label: 'Wildmind', tone: 'accent', ground: 'paper' });
     expect(c.head).toBe('It makes things up to stay alive');
     expect(c.link).toBeUndefined();
   });

@@ -1,4 +1,4 @@
-<svelte:head><title>jkai approvals — Admin</title></svelte:head>
+<svelte:head><title>Approvals — Admin</title></svelte:head>
 <script lang="ts">
   import type { PageData, ActionData } from './$types';
   import { enhance } from '$app/forms';
@@ -9,65 +9,84 @@
   let defaultAction = $state(data.settings.defaultAction);
   let autoSelectSeconds = $state(Math.round(data.settings.autoSelectMs / 1000));
   let saving = $state(false);
+
+  const ACTIONS: Record<string, string> = {
+    none: 'Wait for me',
+    approve: 'Approve it once',
+    approve_always: 'Approve it, and every one like it from now on',
+    deny: 'Refuse it',
+  };
 </script>
 
 <PageWrap>
   {#snippet head()}
-    <PageHeader title="jkai approvals" />
+    <PageHeader
+      title="Approvals"
+      sub="What jkai does if you do not answer an approval prompt, and how long it waits."
+    />
   {/snippet}
 
-  <div class="nm-sec">
-    <h2 class="mb-2 text-sm uppercase tracking-wide" style="color:var(--text-secondary)">Default action on approval prompts</h2>
-    <p class="text-xs mb-4" style="color:var(--text-secondary)">
-      Chat pauses with an in-chat approval banner whenever the agent tries to run a
-      command its guardrails flag as dangerous. When the user hasn't clicked a button after
-      <strong>{autoSelectSeconds}s</strong>, the chat UI silently fires this default in their place. Set to
-      <em>“None — wait for user”</em> to disable auto-select entirely (buttons still render).
+  <form
+    class="nm-sec form"
+    method="POST"
+    action="?/save"
+    use:enhance={() => {
+      saving = true;
+      return async ({ update }) => {
+        await update({ reset: false });
+        saving = false;
+      };
+    }}
+  >
+    <p class="now">
+      {#if defaultAction === 'none'}
+        jkai asks before it runs a command its guardrails flag, then waits until you answer.
+      {:else}
+        jkai asks before it runs a command its guardrails flag. After <strong>{autoSelectSeconds} seconds</strong> with no
+        answer the chat screen picks for you: <strong>{ACTIONS[defaultAction]}</strong>.
+      {/if}
     </p>
 
-    <form
-      method="POST"
-      action="?/save"
-      use:enhance={() => {
-        saving = true;
-        return async ({ update }) => {
-          await update({ reset: false });
-          saving = false;
-        };
-      }}
-      class="space-y-4"
-    >
-      <label class="block">
-        <span class="block text-xs uppercase tracking-wide mb-1" style="color:var(--text-secondary)">Default action</span>
-        <select bind:value={defaultAction} name="defaultAction" class="nm-text-input">
-          <option value="none">None — wait for user</option>
-          <option value="approve">Approve (once)</option>
-          <option value="approve_always">Approve always (allowlist)</option>
-          <option value="deny">Deny</option>
-        </select>
-      </label>
+    <label class="nm-field">
+      <span class="field-label">If you do not answer</span>
+      <select bind:value={defaultAction} name="defaultAction" class="nm-text-input">
+        {#each Object.entries(ACTIONS) as [value, label] (value)}<option {value}>{label}</option>{/each}
+      </select>
+    </label>
 
-      <label class="block">
-        <span class="block text-xs uppercase tracking-wide mb-1" style="color:var(--text-secondary)">Auto-select countdown (seconds)</span>
-        <input
-          type="number"
-          name="autoSelectSeconds"
-          min="3"
-          max="600"
-          bind:value={autoSelectSeconds}
-          class="nm-text-input"
-        />
-        <span class="block text-xs mt-1" style="color:var(--text-secondary)">
-          Allowed: 3-600. Ignored when default action is “None”.
-        </span>
-      </label>
+    <label class="nm-field">
+      <span class="field-label">Seconds to wait</span>
+      <input type="number" name="autoSelectSeconds" min="3" max="600" bind:value={autoSelectSeconds} class="nm-text-input" />
+      <span class="note">Between 3 and 600. Not used when jkai waits for you.</span>
+    </label>
 
-      <button class="nm-save-btn" type="submit" disabled={saving}>
-        {saving ? 'Saving…' : 'Save'}
-      </button>
-
-      {#if form?.saved}<span class="ml-3 text-xs" style="color:var(--accent)">Saved.</span>{/if}
-      {#if form?.error}<span class="ml-3 text-xs" style="color:var(--error)">Error: {form.error}</span>{/if}
-    </form>
-  </div>
+    <div class="end">
+      <button class="nm-save-btn" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save'}</button>
+      <span role="status">
+        {#if form?.saved}<span class="ok">Saved.</span>{/if}
+        {#if form?.error}<span class="bad">Not saved: {form.error}</span>{/if}
+      </span>
+    </div>
+  </form>
 </PageWrap>
+
+<style>
+  .form {
+    display: grid;
+    gap: 20px;
+  }
+  .now {
+    margin: 0;
+  }
+  .end {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .ok {
+    color: var(--success);
+  }
+  .bad {
+    color: var(--error);
+  }
+</style>

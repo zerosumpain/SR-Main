@@ -105,7 +105,7 @@
   }
   @media (max-width: 760px) {
     .wm-key {
-      column-gap: 16px;
+      display: none;
     }
   }
 </style>

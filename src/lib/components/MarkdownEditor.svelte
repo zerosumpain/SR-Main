@@ -575,7 +575,7 @@
 
   .mode-btn.active {
     background: var(--accent-tint-14);
-    color: var(--accent);
+    color: var(--accent-text);
     border-color: var(--accent);
   }
 
@@ -613,9 +613,9 @@
   .preview-pane :global(h2),
   .preview-pane :global(h3) {
     font-family: var(--font-display);
-    font-weight: 900;
-    text-transform: uppercase;
-    letter-spacing: -0.01em;
+    font-weight: var(--font-display-weight);
+    text-transform: var(--case-title);
+    letter-spacing: var(--tracking-display);
     color: var(--text-primary);
     margin-top: 1.5em;
     margin-bottom: 0.5em;
@@ -637,7 +637,7 @@
   }
 
   .preview-pane :global(a) {
-    color: var(--accent);
+    color: var(--accent-text);
     text-decoration: underline;
     text-underline-offset: 3px;
   }
@@ -699,7 +699,7 @@
   }
 
   .preview-pane :global(li::marker) {
-    color: var(--accent);
+    color: var(--accent-text);
   }
 
   .preview-pane :global(img) {
@@ -751,7 +751,7 @@
   }
 
   .status-saving {
-    color: var(--accent);
+    color: var(--accent-text);
   }
 
   .status-saved {
@@ -772,7 +772,7 @@
     padding: 2px 8px; border: 1px solid var(--line-strong); border-radius: var(--radius-pill);
     text-transform: uppercase; letter-spacing: 0.08em; font-size: var(--fs-label-xs);
   }
-  .r-pill strong { color: var(--accent); margin-left: 4px; font-weight: 700; }
+  .r-pill strong { color: var(--accent-text); margin-left: 4px; font-weight: 700; }
   .r-audience { color: var(--text-primary); font-style: italic; }
   .r-meta { color: var(--text-ghost); margin-left: auto; font-size: var(--fs-label-xs); }
 </style>

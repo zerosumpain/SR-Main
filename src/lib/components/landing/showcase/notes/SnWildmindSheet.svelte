@@ -137,7 +137,7 @@
     <p class="sn-l">{label}</p>
     {#if still}<span class="wm-hs"><HoldStill {held} {onhold} controls={frameId} /></span>{/if}
   </div>
-  {#if note}<p class="sn-a wm-note">{note}</p>{/if}
+  {#if note}<p class="sn-t wm-note">{note}</p>{/if}
 
   <div class="wm-box" data-turn={turn ? '' : undefined} data-empty={map ? undefined : ''} style:--asp={asp}>
     <div class="wm-frame" id={frameId} data-stale={w.state === 'stale' ? '' : undefined} use:reveal>
@@ -321,7 +321,7 @@
     --wm-hold: var(--accent-ink);
     --wm-hold-on: var(--accent-hover);
     --wm-focus: var(--accent-hover);
-    margin: 64px 0 0;
+    margin: 32px 0 0;
   }
 
   .wm-lrow {
@@ -347,14 +347,9 @@
   .wm-hs :global(button:focus-visible) {
     outline-offset: -7px;
   }
-  .wm-note {
-    max-width: 60ch;
-  }
-
-
   .wm-box {
     container-type: inline-size;
-    --fh: clamp(384px, round(down, 100cqw / var(--asp), 32px), 672px);
+    --fh: clamp(384px, round(down, 100cqw / var(--asp), 32px), 480px);
     --mw: min(100cqw - 20px, (var(--fh) - 20px) * var(--asp));
     --mh: calc(var(--mw) / var(--asp));
   }

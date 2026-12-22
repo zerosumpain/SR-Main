@@ -56,7 +56,7 @@
   import { daydreamTag } from '$lib/landing/place-copy';
   import { londonHour, readDaydream } from '$lib/landing/sentence';
   import { shipDays } from '$lib/landing/rhythm';
-  import { ago } from '$lib/landing/live-vitals.svelte';
+  import { OWNER_DAYDREAMS } from '$lib/landing/doors';
   import type { ShowcaseProps } from '$lib/landing/showcase';
   import { beatFor, formatFigure, prefersReducedMotion } from '$lib/landing/showcase-motion';
   import {
@@ -105,7 +105,7 @@
   import WorksArt, { WORKS } from './WorksArt.svelte';
   import Fingerpost from './Fingerpost.svelte';
 
-  let { data, build, v, now, pulse, steps, cadence, facts, sun = null }: ShowcaseProps = $props();
+  let { data, build, v, now, pulse, steps, cadence, facts, sun = null, owner }: ShowcaseProps = $props();
 
   let todayKey = $derived(localToday(new Date(now)));
   // The hero's live sky, so the walk down begins under the same light.
@@ -315,7 +315,7 @@
 
   /* ------------------------------------------------------- the fingerpost */
 
-  let arms = $derived(signposts(v, now, ago));
+  let arms = $derived(signposts(owner));
 </script>
 
 <div class="sp" data-sky={heroSky.word} style="{skyVars(heroSky)};{cityVars(city)}">
@@ -334,7 +334,7 @@
       tags={ddTags}
       key={ddw.key}
       rules={ddw.rules}
-      more={{ href: '/projects/engine-room/daydream', cta: 'How Daydream works' }}
+      more={owner ? { href: OWNER_DAYDREAMS.href, cta: OWNER_DAYDREAMS.text } : { href: '/projects/engine-room/daydream', cta: 'How Daydream works' }}
     >
       {#snippet art()}
         <ObservatoryArt
@@ -424,7 +424,7 @@
       more={{ href: '/projects/engine-room/build', cta: 'How it builds' }}
     >
       {#snippet art()}
-        <WorksArt {houses} {load} busy={!!builder?.active} dreamt={(build.fromDaydream ?? 0) > 0} light={lit} quiet={quietBoxes(wTags)} />
+        <WorksArt {houses} {load} lit={(build.deploysToday ?? 0) > 0} dreamt={(build.fromDaydream ?? 0) > 0} light={lit} quiet={quietBoxes(wTags)} />
       {/snippet}
     </PlaceScene>
   </div>

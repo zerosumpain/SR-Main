@@ -64,7 +64,7 @@ matched=""
 # .github/workflows is in the list below AND why the real fix is taking the
 # self-hosted runners off a repository whose workflows a pull request can write.
 # This is the cheap half; it costs nothing and closes the easy version.
-FLOOR_PATHS='^(\.github/workflows/|\.github/protected-paths\.txt$|\.github/CODEOWNERS$|scripts/classify-pr-risk\.sh$|scripts/gate-level\.sh$|scripts/gate-structural\.sh$|scripts/select-tests\.mjs$|tests/always-run\.txt$)'
+FLOOR_PATHS='^(\.github/workflows/|\.github/protected-paths\.txt$|\.github/CODEOWNERS$|scripts/classify-pr-risk\.sh$|scripts/gate-level\.sh$|scripts/gate-structural\.sh$|scripts/select-tests\.mjs$)'
 if FLOOR_HITS=$(echo "$CHANGED" | grep -E "$FLOOR_PATHS" || true); then
   if [ -n "$FLOOR_HITS" ]; then
     while IFS= read -r h; do

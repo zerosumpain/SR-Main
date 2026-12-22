@@ -284,7 +284,7 @@
   .cf-presets { display: flex; gap: 2px; flex-wrap: wrap; }
   .cf-presets a { font: var(--fs-label-xs) var(--font-mono); color: var(--text-muted); text-decoration: none; padding: 4px 7px; border: 1px solid transparent; }
   .cf-presets a.active { color: var(--bg); background: var(--text-primary); border-color: var(--text-primary); }
-  .cf-presets a:hover { color: var(--accent); }
+  .cf-presets a:hover { color: var(--accent-text); }
   .cf-presets a:focus-visible, .cf-months a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .cf-dates { display: flex; align-items: center; gap: 7px; margin-left: auto; color: var(--text-muted); font: var(--fs-label-xs) var(--font-mono); }
   .cf-dates label { display: flex; align-items: center; gap: 6px; }

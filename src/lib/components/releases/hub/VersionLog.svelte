@@ -363,7 +363,7 @@
     font: inherit;
   }
   .rel-hd:hover .rel-title {
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .rel-hd:focus-visible {
     outline: 2px solid var(--accent);
@@ -375,7 +375,7 @@
     font-size: var(--fs-label-xs);
     font-weight: 700;
     letter-spacing: 0.08em;
-    color: var(--accent);
+    color: var(--accent-text);
     font-variant-numeric: tabular-nums;
   }
   .rel-titles {
@@ -484,7 +484,7 @@
     margin: 0;
   }
   .prov-sep {
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .prov-note {
     color: var(--warn);
@@ -609,7 +609,7 @@
     color: var(--text-ghost);
   }
   .evidence summary:hover {
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .evidence-body {
     display: flex;
@@ -653,7 +653,7 @@
   }
   .act:hover:not(:disabled) {
     border-color: var(--accent);
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .act:disabled {
     opacity: 0.5;
@@ -744,7 +744,7 @@
     text-transform: uppercase;
   }
   .page-btn {
-    color: var(--accent);
+    color: var(--accent-text);
     text-decoration: none;
     border-bottom: 1px solid transparent;
   }
@@ -791,7 +791,7 @@
     font-size: var(--fs-label-xs);
     font-weight: 700;
     letter-spacing: 0.12em;
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .raw-title {
     font-family: var(--font-mono);
@@ -812,7 +812,7 @@
     padding: 4px;
   }
   .raw-close:hover {
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .raw-body {
     overflow: auto;

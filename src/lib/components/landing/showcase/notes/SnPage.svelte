@@ -84,7 +84,7 @@
     grid-template-columns: var(--mg) minmax(0, 1fr);
     max-width: 1312px;
     margin: 0 auto;
-    padding: 96px var(--gut) 0;
+    padding: 64px var(--gut) 0;
     box-sizing: border-box;
   }
   /* The kicker sits in the margin, on the heading's first line, right up against the red rule. */
@@ -103,9 +103,6 @@
     min-width: 0;
     padding-left: clamp(14px, 2vw, 32px);
   }
-  .sp-top {
-    max-width: 820px;
-  }
   h2 {
     position: relative;
     top: -5px;
@@ -119,8 +116,7 @@
     text-wrap: balance;
   }
   .sp-lede {
-    max-width: 62ch;
-    margin: 32px 0 0;
+    margin: 0;
     font-family: var(--font-body);
     font-size: var(--fs-body);
     line-height: 32px;
@@ -130,7 +126,7 @@
     display: flex;
     align-items: flex-end;
     height: 64px;
-    margin: 32px 0 0;
+    margin: 0;
   }
   .sp-foot :global(.sn-more) {
     position: relative;
@@ -143,18 +139,14 @@
     }
     h2 {
       top: -2px;
-      font-size: clamp(54px, 4.4vw, 60px);
+      font-size: 52px;
       line-height: 64px;
     }
     .sp-lede {
-      margin-top: 0;
       font-size: var(--fs-body-lg);
     }
   }
   @media (max-width: 760px) {
-    .sp-in {
-      padding-top: 64px;
-    }
     /* The kicker turns to run down the margin, as a phone's margin is narrow. */
     .sp-k {
       margin: 0;

@@ -4,6 +4,7 @@
 </svelte:head>
 
 <script lang="ts">
+  import { askHref, passAsk } from '$lib/nav/go';
   import PageFrame from '$lib/components/sr/PageFrame.svelte';
   import TitleBand from '$lib/components/sr/TitleBand.svelte';
   import type { PageData } from './$types';
@@ -37,10 +38,9 @@
     }).format(new Date(iso));
   }
 
-  function askHref(): string {
-    const q = `Read this news story and help me think through what matters, what is uncertain, and what I should do with it: ${story.title} — ${story.url}`;
-    return `/jkai?new=1&send=1&q=${encodeURIComponent(q)}`;
-  }
+  const question = $derived(
+    `Read this news story and help me think through what matters, what is uncertain, and what I should do with it: ${story.title} — ${story.url}`,
+  );
 
   async function runAction(action: 'graph' | 'note' | 'research' | 'favourite') {
     busy = action;
@@ -217,7 +217,7 @@
       </button>
       {/if}
       {#if data.can.ask}
-      <a class="action" href={askHref()}>
+      <a class="action" href="{askHref(question)}&new=1" onclick={() => passAsk(question)}>
         <span class="action-code">AI</span>
         <span><strong>Ask jkai</strong><small>Carry it into a fresh conversation</small></span>
         <span aria-hidden="true">→</span>
@@ -266,11 +266,11 @@
   .reading-links a { font-family: var(--font-mono); font-size: var(--fs-label-xs); line-height: 1.4; color: var(--accent-ink); }
   .reading-copy { min-width: 0; font-family: var(--font-read); font-size: clamp(1.05rem, 1.4vw, 1.18rem); line-height: 1.72; color: var(--text-primary); }
   .reading-copy p { margin: 0 0 1.45em; }
-  .reading-copy p:first-of-type::first-letter { float: left; margin: 0.08em 0.1em 0 0; font-family: var(--font-display); font-size: 4.4em; line-height: 0.72; color: var(--accent); }
+  .reading-copy p:first-of-type::first-letter { float: left; margin: 0.08em 0.1em 0 0; font-family: var(--font-display); font-size: 4.4em; line-height: 0.72; color: var(--accent-text); }
   .reader-note { margin-bottom: 24px; padding: 12px 14px; border-left: 3px solid var(--accent-ink); background: var(--accent-ink-tint-06); font-family: var(--font-mono); font-size: var(--fs-label); line-height: 1.5; color: var(--text-secondary); }
   .external-only { padding: 28px; border: 1px solid var(--line-strong); background: var(--surface-sunken); }
   .external-only p { margin-top: 0; }
-  .external-only a { color: var(--accent); font-family: var(--font-mono); font-size: var(--fs-label); }
+  .external-only a { color: var(--accent-text); font-family: var(--font-mono); font-size: var(--fs-label); }
   .action-rail { padding: 0; }
   .action-head { padding: 18px; border-bottom: 1px solid var(--line-strong); }
   .action-head .card-kicker { margin-bottom: 9px; }

@@ -23,8 +23,12 @@ export interface WhatsAppInboundMessage {
   repliesToMe?: boolean;
   /** Group messages: the author's participant JID as WhatsApp sent it (for reactions). */
   participantJid?: string;
+  /** The id of the message this one replies to, when it quotes one. */
+  quotedId?: string;
   /** The text of the message this one replies to, when it quotes one. */
   quotedText?: string;
+  /** Set when the message this one replies to is a picture: fetches it, null when it is gone. */
+  quotedImage?: () => Promise<Buffer | null>;
   // Media fields (populated when the WhatsApp message is a media message)
   mediaKind?: 'image' | 'audio' | 'video' | 'document';
   mediaMimeType?: string;
@@ -33,8 +37,19 @@ export interface WhatsAppInboundMessage {
   mediaDuration?: number;
 }
 
+/** A vote on a poll in a group. Encrypted: only whoever kept the poll's secret can read it. */
+export interface WhatsAppPollVote {
+  from: string;
+  groupId: string;
+  pollId: string;
+  /** The options chosen, [] for a withdrawn vote, null when it cannot be read. */
+  read: (secret: string, options: readonly string[]) => string[] | null;
+}
+
 export interface WhatsAppSendResult {
   sent: boolean;
   messageId?: string;
+  /** A sent poll's secret (base64): what its votes are read with. */
+  pollSecret?: string;
   error?: string;
 }

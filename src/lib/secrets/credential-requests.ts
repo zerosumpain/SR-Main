@@ -178,12 +178,13 @@ export const CREDENTIAL_REQUEST_SPECS: Record<string, CredentialRequestSpec> = {
       // ORS wants the raw key in Authorization — NOT "Bearer <key>" — so this
       // is a header injection rather than the usual bearer.
       injection: { kind: 'header', name: 'Authorization' },
-      allowedHosts: ['api.openrouteservice.org'],
+      // ORS moved from api.openrouteservice.org, switched off 2026-11-24.
+      allowedHosts: ['api.heigit.org'],
       // POST is required, not optional: the directions endpoint is a POST, and
       // the default GET+HEAD binding would reject every route request with a
       // permissions error that reads nothing like "wrong method".
       allowedMethods: ['POST', 'GET', 'HEAD'],
-      allowedPathPrefixes: ['/v2/'],
+      allowedPathPrefixes: ['/openrouteservice/v2/'],
       notes: 'Route planning for /health/activities — used by the planner page and the route_plan tool.',
     },
   },

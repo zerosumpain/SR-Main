@@ -22,9 +22,11 @@
   //                shaded clock; look-ups; claims scribbled out "×n"; areas
   //                of life ticked off; twelve weeks of verdicts in pencil;
   //                the rules it keeps, on the lines
-  //      floors    the page head (spot 'think'), the verdicts and dial row,
-  //                the four small readings, the chart and the rules
-  //   2  Health, "My body, on the record" (SnHealth)
+  //      floors    the page head (spot 'think'), the four small readings
+  //   2  The rest, "What runs while I'm not looking" (SnCoda)
+  //      three links with hand-drawn arrows: workflows, jkai, the family
+  //      floors    the page head
+  //   3  Health, "My body, on the record" (SnHealth)
   //      headline  steps this year, double underline; km on an odometer
   //      then      bpm with a small inked heartbeat ONLY when fresh (the nib
   //                crosses once or twice and settles); the week's sleep by a
@@ -32,22 +34,22 @@
   //                thirty days of steps on graph paper (best ringed, ten
   //                thousand dashed); recovery as dots in three pencils and
   //                three shapes; today hour by hour in pencil
-  //      floors    the page head, the headline block (spot 'gym': he sits
-  //                there to check his pulse), sleep, the charts
-  //   3  The app, "It lives in my pocket" (SnApp)
+  //      floors    the page head, the steps chart (spot 'gym': he sits there
+  //                to check his pulse)
+  //   4  The app, "It lives in my pocket" (SnApp)
   //      headline  doorways from the app into the site, ringed
   //      then      a patent-drawing sketch of the phone and the watch with
   //                numbered leaders, the numbers explained in a list; a
   //                stapled receipt of counts (pinned and tilted, so never a
   //                floor); a margin note back to Daydream's verdict buttons
-  //      floors    the page head, the headline, the margin note
-  //   4  The builder, "It rewrites itself, then ships" (SnBuild)
+  //      floors    the page head, the drawing
+  //   5  The builder, "It rewrites itself, then ships" (SnBuild)
   //      headline  releases, double underline; lines written, ringed big
   //      then      today's deploys tallied and the average; the checklist
   //                ticked down with the live bench; Daydream's shipped ideas
   //                on a sticky note (tilted, not a floor)
-  //      floors    the page head (spot 'desk'), today's deploys, checklist
-  //   5  Wildmind, "Meanwhile, in the valley" (SnWildmind), only when the
+  //      floors    the page head (spot 'desk'), today's deploys
+  //   6  Wildmind, "Meanwhile, in the valley" (SnWildmind), only when the
   //      page has Wildmind at all (data.wildmind)
   //      the map   the valley as the two of them have seen it, pencilled into
   //                the book inside a hand-drawn neat line, the unexplored
@@ -59,10 +61,10 @@
   //                while on screen (hold still stops it)
   //      then      things invented, ringed; ideas the referee turned down,
   //                struck out; places found; the family tree on the lines
-  //      floors    the page head, the map's label row, the readings
-  //   6  The rest, "Also in this notebook" (SnCoda)
-  //      three links with hand-drawn arrows: canvases, JKAI, the family
-  //      floors    the page head, the row of links
+  //      floors    the page head, the map's label row
+  //
+  // The blocks stand a rule or two apart and he is about two rules tall, so
+  // each page keeps one floor below its head, where he covers least writing.
   //
   // The fair copy: each page has its readings typed up (SnFair, under its
   // lede). The hero's "fair copy" switch shows them in place of the drawings
@@ -83,7 +85,7 @@
   import SnWildmind from './SnWildmind.svelte';
 
   // `cadence` is the hero's; the build page reads the release record through `build`.
-  let { data, build, v, now, pulse, steps, facts }: ShowcaseProps = $props();
+  let { data, build, v, now, pulse, steps, facts, owner }: ShowcaseProps = $props();
 
   let fair = $derived(fairPages({ data, build, v, now, pulse, steps, facts }));
 </script>
@@ -92,12 +94,12 @@
   <span class="sn-tear" aria-hidden="true"></span>
   <div class="sn-paper">
     {#if data.fixture}<p class="sn-fixture">preview figures</p>{/if}
-    <SnDaydream d={data.daydream} {v} {now} {facts} fair={fair.daydream} />
+    <SnDaydream d={data.daydream} {v} {now} {facts} {owner} fair={fair.daydream} />
+    <SnCoda {owner} fair={fair.rest} />
     <SnHealth h={data.health} {pulse} {steps} {now} fair={fair.health} />
     <SnApp app={data.app} fair={fair.app} />
     <SnBuild b={build} {v} {now} fair={fair.build} />
     {#if data.wildmind}<SnWildmind w={data.wildmind} />{/if}
-    <SnCoda {v} {now} fair={fair.rest} />
   </div>
 </div>
 
@@ -118,7 +120,7 @@
     position: relative;
     max-width: calc(1312px + 2 * var(--gut));
     margin: 0 auto;
-    padding: 32px 0 64px;
+    padding: 32px 0;
     background-color: var(--bg);
     box-shadow:
       0 1px 0 rgba(26, 16, 8, 0.08),
@@ -220,7 +222,7 @@
     text-transform: uppercase;
     color: var(--accent-hover);
   }
-  /* Marginalia: lower case, Fraunces italic, in a softer ink, written on the lines. */
+  /* Marginalia: the jokes, lower case in Fraunces italic, written on the lines. Facts are .sn-t. */
   :global(:where(.sn) .sn-a) {
     margin: 0;
     font-family: var(--fs-serif);
@@ -230,10 +232,16 @@
     line-height: 32px;
     color: var(--text-secondary);
   }
-  /* A chart's sentence: the drawing in words. */
+  /* A plain fact beside a reading (a schedule, a count, a state), in the reading face; then a chart's sentence. */
+  :global(:where(.sn) .sn-t) {
+    margin: 0;
+    font-family: var(--font-body);
+    font-size: var(--fs-body-sm);
+    line-height: 32px;
+    color: var(--text-secondary);
+  }
   :global(:where(.sn) .sn-cap) {
     margin: 0;
-    max-width: 60ch;
     font-family: var(--font-body);
     font-size: var(--fs-body-sm);
     line-height: 32px;
@@ -279,6 +287,17 @@
     .sn :global(.sn-a) {
       font-size: 16px;
     }
+    /* What a phone leaves to the drawing beside it, kept for a screen reader. */
+    .sn :global(:is(.dd-weeks, .he-graph, .he-rec) .sn-cap),
+    .sn :global(.ap-tie) {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      padding: 0;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+    }
   }
 
   @media print {
@@ -297,6 +316,7 @@
     .sn :global(.sn-l),
     .sn :global(.sn-u),
     .sn :global(.sn-a),
+    .sn :global(.sn-t),
     .sn :global(.sn-n),
     .sn :global(.sn-cap) {
       color: #1a1008;

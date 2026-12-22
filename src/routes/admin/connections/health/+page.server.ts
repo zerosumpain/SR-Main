@@ -5,7 +5,15 @@ import { desc } from 'drizzle-orm';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ url }) => {
-  const whoopConnected = (await getWhoopStatus()).connected;
+  // Null when SR-Health does not answer. This is the page for finding that out,
+  // so it opens and says so rather than failing with it.
+  const whoopConnected = await getWhoopStatus().then(
+    (s) => s.connected,
+    (err: unknown) => {
+      console.error('[admin/health] Whoop status:', err instanceof Error ? err.message : err);
+      return null;
+    },
+  );
 
   const [syncStates, recentJobs] = await Promise.all([
     db.select().from(healthSyncState),

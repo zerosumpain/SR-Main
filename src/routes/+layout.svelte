@@ -13,7 +13,9 @@
   import { createVitalsStore } from '$lib/vitals/store.svelte';
   import { provideSiteTheme } from '$lib/theme/site-theme.svelte';
   import { page, updated } from '$app/state';
-  import { fontsHref, resolveLayer, studioCss } from '$lib/design/studio';
+  import { countVisit } from '$lib/nav/nav-map.svelte';
+  import { fontsHref, studioCss } from '$lib/design/css';
+  import { STUDIO_ROUTE, resolveLayer } from '$lib/design/model';
 
   const store = createVitalsStore();
   setContext('vitals', store);
@@ -61,7 +63,8 @@
   provideSiteTheme(data.siteTheme ?? 'night');
 
   // The design studio's overrides for this page (/admin/estate/design-system/studio):
-  // the sitewide layer and any section or page layer over it.
+  // the sitewide layer and any section or page layer over it. The studio itself
+  // keeps the original design, so no design can make it too hard to use to undo.
   const studioPage = $derived.by(() => {
     try {
       return { routeId: page.route?.id ?? '', path: page.url?.pathname ?? '' };
@@ -70,13 +73,24 @@
     }
   });
   const studioStyle = $derived.by(() => {
-    if (!data.designStudio) return '';
+    if (!data.designStudio || studioPage.path === STUDIO_ROUTE) return '';
     const css = studioCss(data.designStudio, studioPage.routeId, studioPage.path);
     return css ? `<style id="sr-studio">${css}</style>` : '';
   });
   const studioFonts = $derived(
-    data.designStudio ? fontsHref(resolveLayer(data.designStudio, studioPage.routeId, studioPage.path)) : null,
+    data.designStudio && studioPage.path !== STUDIO_ROUTE ? fontsHref(resolveLayer(data.designStudio, studioPage.routeId, studioPage.path)) : null,
   );
+
+  /**
+   * Count the owner's way into an app that is not this one (a project behind
+   * its own gateway, WildMind): its pages never run this code, so the press is
+   * the only sign of the visit. Everything else is counted by the nav map.
+   */
+  function countAppVisit(e: MouseEvent) {
+    if (!data.isOwner) return;
+    const link = (e.target as Element | null)?.closest?.('a[href^="/projects/"], a[href^="/wildmind"]');
+    if (link) countVisit(link.getAttribute('href')!);
+  }
 
   /** Leave view-as: the exit endpoint is never emulated, so this always reaches the owner's session. */
   async function exitViewAs() {
@@ -88,16 +102,25 @@
 <svelte:head>
   <!-- From the studio's fixed font list ($lib/design/themes); Google Fonts is in the CSP already. -->
   {#if studioFonts}<link rel="stylesheet" href={studioFonts} />{/if}
-  <!-- Validated by $lib/design/studio before it gets here: hex colours, numbers, font stacks and CSS lengths only. -->
+  <!-- Validated by $lib/design/model and knobs before it gets here: hex colours, numbers, fixed choices, font stacks and CSS lengths only. -->
   <!-- eslint-disable-next-line svelte/no-at-html-tags -->
   {@html studioStyle}
 </svelte:head>
+
+<svelte:window onclickcapture={countAppVisit} />
 
 <UmamiTracker tag="main" identity={data.analytics ?? null} replay />
 
 <div class="relative z-10 min-h-screen">
   {@render children()}
 </div>
+
+{#if data.designTrial && studioPage.path !== STUDIO_ROUTE}
+  <!-- Fetched only while the owner is trying a design, so no visitor carries it. -->
+  {#await import('$lib/components/admin/studio/TrialBar.svelte') then { default: TrialBar }}
+    <TrialBar trial={data.designTrial} />
+  {/await}
+{/if}
 
 {#if data.viewingAs}
   <div class="view-as-bar" role="status">
@@ -147,7 +170,7 @@
   }
   .view-as-exit:hover {
     background: var(--bg);
-    color: var(--accent);
+    color: var(--accent-text);
   }
 
   /* The bar's height, and the ONE declaration of it. `src/app.css` used to

@@ -61,12 +61,12 @@ describe('ci-deploy-sidecars manifest', () => {
     // and the deploy reported success having changed nothing.
     //
     // The two halves now sit on different MACHINES — prebuild builds on
-    // porkserv, release stages on the VPS — so the invariant is checked at its
+    // GitHub's, release stages on the VPS — so the invariant is checked at its
     // source rather than by which script a job happens to call. Every manifest
     // script must be built in prebuild, and the stage script, which runs where
     // there is no node_modules, must not build at all.
     const ci = readFileSync(join(ROOT, '.github/workflows/ci.yml'), 'utf8');
-    const start = ci.indexOf('name: Prebuild (porkserv)');
+    const start = ci.indexOf('name: Prebuild\n');
     const end = ci.indexOf('name: Release (VPS)');
     // Assert the markers, so a renamed job fails saying so rather than slicing
     // an empty string and reporting "expected '' to contain ...".

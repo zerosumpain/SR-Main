@@ -11,12 +11,11 @@
   let refreshing = $state(false);
   let timer: ReturnType<typeof setInterval> | null = null;
 
-  function pillState(state: DependencyState): string {
-    if (state === 'green') return 'ok';
-    if (state === 'amber') return 'warn';
-    if (state === 'red') return 'error';
-    return 'idle';
-  }
+  /** What a state is called on the page: the colour is a second signal, never the only one. */
+  const WORDS: Record<DependencyState, string> = { green: 'Working', amber: 'Trouble', red: 'Down', unknown: 'Not known' };
+  const WORST: DependencyState[] = ['red', 'amber', 'unknown', 'green'];
+  /** Anything wrong comes first; otherwise the order of the catalogue. */
+  const cards = $derived([...(overview?.dependencies ?? [])].sort((x, y) => WORST.indexOf(x.state) - WORST.indexOf(y.state)));
 
   function percent(value: number | null): string {
     if (value == null) return '—';
@@ -35,9 +34,9 @@
   }
 
   function lastEvent(card: DependencyCard): string {
-    if (!card.knownChecks) return 'No usable observations yet';
-    if (!card.lastDegradedAt) return 'No degradation observed';
-    return `Last degradation ${stamp(card.lastDegradedAt)}`;
+    if (!card.knownChecks) return 'No checks have come back yet.';
+    if (!card.lastDegradedAt) return 'No trouble seen in 30 days.';
+    return `Last trouble ${stamp(card.lastDegradedAt)}.`;
   }
 
   async function load(force = false) {
@@ -67,316 +66,209 @@
   });
 </script>
 
-<section class="ds-panel" aria-label="Site dependency status">
-  <div class="ds-heading">
-    <div>
-      <div class="ds-kicker">Site reliability</div>
-      <h2>Dependencies</h2>
-      <p>Five-minute checks · 30-day RAG history · grey means no observation</p>
-    </div>
-    <button class="nm-save-btn" onclick={() => load(true)} disabled={refreshing}>
-      {refreshing ? 'Checking…' : 'Check now'}
-    </button>
+<section class="ds-panel" aria-labelledby="ds-h">
+  <div class="ds-head">
+    <h3 id="ds-h">Services the site depends on</h3>
+    <button class="btn sm" onclick={() => load(true)} disabled={refreshing}>{refreshing ? 'Checking…' : 'Check now'}</button>
   </div>
 
-  {#if !overview}
-    <div class="ds-impact" data-rag="unknown">
-      <span class="ds-rag-dot" aria-hidden="true"></span>
-      <div>
-        <strong>{failed ? 'Dependency history unavailable' : 'Loading dependency history…'}</strong>
-        <span>{failed ? 'The dashboard could not read the latest samples.' : 'The first check may take a few seconds.'}</span>
-      </div>
-    </div>
-  {:else}
-    <div class="ds-impact" data-rag={overview.userImpact.state}>
-      <span class="ds-rag-dot" aria-hidden="true"></span>
-      <div class="ds-impact-copy">
-        <div>
-          <strong>{overview.userImpact.summary}</strong>
-          {#if overview.userImpact.confirmed}
-            <span class="nm-pill" data-state="warn">confirmed public impact in history</span>
-          {/if}
-          {#if overview.userImpact.evidenceGap}
-            <span class="nm-pill" data-state="idle">monitoring gap</span>
-          {/if}
-        </div>
-        <span>
-          Tracking since {stamp(overview.observedFrom)} · latest completed pass {stamp(overview.checkedAt)}
-          {#if failed} · refresh failed, showing last known{/if}
-        </span>
-      </div>
-    </div>
+  <p class="ds-now">
+    {#if overview}
+      <strong>{overview.userImpact.summary}.</strong>
+      Checked every five minutes, last {stamp(overview.checkedAt)}.
+      {#if failed}The newest reading could not be fetched, so this is the one before.{/if}
+    {:else if failed}
+      <strong>The history could not be read.</strong> Try “Check now”.
+    {:else}
+      Reading the last 30 days…
+    {/if}
+  </p>
 
-    <div class="ds-grid sr-grid" data-kind="tiles" data-fit>
-      {#each overview.dependencies as dependency (dependency.id)}
-        <article class="ds-card" data-rag={dependency.state}>
-          <div class="ds-card-head">
-            <div>
-              <span class="ds-impact-type">{dependency.impact}</span>
-              <h3>{dependency.label}</h3>
+  {#if overview}
+    <ul>
+      {#each cards as d (d.id)}
+        <li>
+          <details>
+            <summary>
+              <span class="name">{d.label}<span class="for">{d.affects}</span></span>
+              <span class="state" data-state={d.state}><i aria-hidden="true"></i>{WORDS[d.state]}</span>
+              <span class="tape" role="img" aria-label="{d.label}, each of the last 30 days">
+                {#each d.days as day (day.date)}<i data-state={day.state} title="{day.date}: {WORDS[day.state].toLowerCase()}"></i>{/each}
+              </span>
+              <span class="up">{percent(d.availablePct)}<span class="for">up, 30 days</span></span>
+            </summary>
+            <div class="rest">
+              <p>{d.summary}. {lastEvent(d)}</p>
+              <p>
+                {d.detail}. Fully well in {percent(d.healthyPct)} of checks, with {d.degradedChecks} showing trouble and {d.downChecks} down.
+                {percent(d.coveragePct)} of the expected checks ran.
+              </p>
+              <a href={d.statusUrl} target="_blank" rel="noreferrer">Its own status page</a>
             </div>
-            <span class="nm-pill" data-state={pillState(dependency.state)}>{dependency.state}</span>
-          </div>
-
-          <div class="ds-affects">{dependency.affects}</div>
-          <div class="ds-detail">{dependency.detail}</div>
-
-          <div
-            class="ds-tape"
-            role="img"
-            aria-label={`${dependency.label} daily status over the last 30 days`}
-          >
-            {#each dependency.days as day (day.date)}
-              <span
-                class="ds-day"
-                data-rag={day.state}
-                title={`${day.date}: ${day.state}`}
-              ></span>
-            {/each}
-          </div>
-          <div class="ds-tape-labels"><span>30 days ago</span><span>today</span></div>
-
-          <div class="ds-metrics sr-grid" data-kind="cols">
-            <div>
-              <span>30d uptime</span>
-              <strong>{percent(dependency.availablePct)}</strong>
-            </div>
-            <div>
-              <span>fully healthy</span>
-              <strong>{percent(dependency.healthyPct)}</strong>
-            </div>
-            <div>
-              <span>degraded / down</span>
-              <strong>{dependency.degradedChecks} / {dependency.downChecks}</strong>
-            </div>
-            <div>
-              <span>monitoring coverage</span>
-              <strong>{percent(dependency.coveragePct)}</strong>
-            </div>
-          </div>
-
-          <p class="ds-summary">{dependency.summary}</p>
-          <div class="ds-card-foot">
-            <span>{lastEvent(dependency)}</span>
-            <a href={dependency.statusUrl} target="_blank" rel="noreferrer">source ↗</a>
-          </div>
-        </article>
+          </details>
+        </li>
       {/each}
-    </div>
-
-    <div class="ds-legend" aria-label="RAG legend">
-      <span><i data-rag="green"></i> green · normal</span>
-      <span><i data-rag="amber"></i> amber · degraded / partial</span>
-      <span><i data-rag="red"></i> red · unavailable</span>
-      <span><i data-rag="unknown"></i> grey · not observed</span>
-      <span class="ds-method">Uptime excludes unknown checks; amber counts as available but not fully healthy.</span>
-    </div>
+    </ul>
+    <p class="key">
+      <span><i data-state="green"></i>Working</span><span><i data-state="amber"></i>Trouble, still up</span><span><i data-state="red"></i>Down</span><span><i data-state="unknown"></i>Not checked</span>
+    </p>
   {/if}
 </section>
 
 <style>
   .ds-panel {
-    margin-bottom: 1.5rem;
-    padding-top: 1rem;
+    margin-top: 28px;
+  }
+  .ds-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  h3 {
+    margin: 0;
+    font-size: var(--fs-body);
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+  .ds-now {
+    margin: 6px 0 12px;
+    font-size: var(--fs-body-sm);
+    line-height: 1.5;
+    color: var(--text-secondary);
+  }
+  .ds-now strong {
+    color: var(--text-primary);
+  }
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
     border-top: 1px solid var(--line-strong);
   }
-  .ds-heading {
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 1rem;
-    margin-bottom: 0.75rem;
+  li {
+    border-bottom: 1px solid var(--line-hair);
   }
-  .ds-kicker,
-  .ds-heading p,
-  .ds-impact-type,
-  .ds-tape-labels,
-  .ds-metrics span,
-  .ds-card-foot,
-  .ds-legend {
-    font-family: var(--font-mono);
-    font-size: var(--fs-label-xs);
-  }
-  .ds-kicker,
-  .ds-impact-type {
-    text-transform: uppercase;
-    letter-spacing: 0.14em;
-    color: var(--text-ghost);
-  }
-  h2,
-  h3,
-  p { margin: 0; }
-  h2 {
-    margin-top: 0.15rem;
-    color: var(--text-primary);
-    font-size: 1.3rem;
-  }
-  .ds-heading p {
-    margin-top: 0.2rem;
-    color: var(--text-muted);
-  }
-
-  .ds-impact {
+  summary {
     display: flex;
     align-items: center;
-    gap: 0.75rem;
-    min-height: 3.4rem;
-    margin-bottom: 0.75rem;
-    padding: 0.65rem 0.8rem;
-    border: 1px solid var(--line-strong);
-    border-left-width: 3px;
-    background: var(--surface-sunken);
+    gap: 6px 24px;
+    padding: 9px 12px;
+    cursor: pointer;
+    list-style: none;
   }
-  .ds-impact[data-rag='green'] { border-left-color: var(--success); }
-  .ds-impact[data-rag='amber'] { border-left-color: var(--warn); }
-  .ds-impact[data-rag='red'] { border-left-color: var(--error); }
-  .ds-rag-dot {
-    width: 0.75rem;
-    height: 0.75rem;
-    flex: 0 0 auto;
-    border-radius: var(--radius-pill);
-    background: var(--text-ghost);
+  summary::-webkit-details-marker {
+    display: none;
   }
-  [data-rag='green'] > .ds-rag-dot { background: var(--success); }
-  [data-rag='amber'] > .ds-rag-dot { background: var(--warn); }
-  [data-rag='red'] > .ds-rag-dot { background: var(--error); }
-  .ds-impact-copy,
-  .ds-impact > div {
+  summary:hover {
+    background: var(--accent-tint-08);
+  }
+  summary:focus-visible,
+  .rest a:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+  .name,
+  .up {
     display: flex;
-    flex-direction: column;
-    gap: 0.18rem;
-    min-width: 0;
-  }
-  .ds-impact-copy > div {
-    display: flex;
-    align-items: center;
     flex-wrap: wrap;
-    gap: 0.5rem;
-  }
-  .ds-impact strong { color: var(--text-primary); }
-  .ds-impact span:not(.nm-pill):not(.ds-rag-dot) {
-    font-size: 0.78rem;
-    color: var(--text-muted);
-  }
-
-  .ds-grid {
-    display: grid;
-    --layout-tile-min: var(--layout-card-min);
-    gap: 0.75rem;
-  }
-  .ds-card {
-    display: flex;
-    flex-direction: column;
-    gap: 0.45rem;
-    min-width: 0;
-    padding: 0.8rem;
-    border: 1px solid var(--line-strong);
-    border-top-width: 3px;
-    background: var(--surface-card);
-  }
-  .ds-card[data-rag='green'] { border-top-color: var(--success); }
-  .ds-card[data-rag='amber'] { border-top-color: var(--warn); }
-  .ds-card[data-rag='red'] { border-top-color: var(--error); }
-  .ds-card-head {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 0.75rem;
-  }
-  .ds-card h3 {
-    margin-top: 0.1rem;
-    color: var(--text-primary);
-    font-family: var(--font-brand);
-    font-size: 1.05rem;
-    font-weight: 500;
-  }
-  .ds-affects {
-    color: var(--text-secondary);
-    font-size: 0.82rem;
+    align-items: baseline;
+    gap: 0 12px;
     font-weight: 600;
+    color: var(--text-primary);
   }
-  .ds-detail,
-  .ds-summary {
-    color: var(--text-muted);
-    font-size: 0.76rem;
-    line-height: 1.4;
+  .up {
+    justify-content: flex-end;
+    gap: 0 8px;
+    font-variant-numeric: tabular-nums;
   }
-  .ds-summary {
-    min-height: 2.15em;
+  .for {
+    font-size: var(--fs-label);
+    font-weight: 400;
+    color: var(--text-secondary);
   }
-
-  .ds-tape {
+  i {
+    background: var(--line-strong);
+  }
+  i[data-state='green'],
+  [data-state='green'] > i {
+    background: var(--success);
+  }
+  i[data-state='amber'],
+  [data-state='amber'] > i {
+    background: var(--warn);
+  }
+  i[data-state='red'],
+  [data-state='red'] > i {
+    background: var(--error);
+  }
+  .state,
+  .key span {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: var(--fs-label);
+    color: var(--text-primary);
+  }
+  .name,
+  .tape {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .state {
+    flex: 0 0 110px;
+  }
+  .up {
+    flex: 0 0 160px;
+  }
+  .state i,
+  .key i {
+    flex: none;
+    width: 10px;
+    height: 10px;
+  }
+  .tape {
     display: grid;
     grid-template-columns: repeat(30, minmax(2px, 1fr));
     gap: 2px;
-    height: 0.7rem;
-    margin-top: 0.15rem;
+    height: 12px;
   }
-  .ds-day { background: var(--line-strong); }
-  .ds-day[data-rag='green'] { background: var(--success); }
-  .ds-day[data-rag='amber'] { background: var(--warn); }
-  .ds-day[data-rag='red'] { background: var(--error); }
-  .ds-tape-labels {
+  .rest {
+    padding: 2px 12px 14px;
+    font-size: var(--fs-body-sm);
+    line-height: 1.5;
+    color: var(--text-secondary);
+  }
+  .rest p {
+    margin: 0 0 6px;
+  }
+  .rest a {
+    color: var(--accent-text);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .key {
     display: flex;
-    justify-content: space-between;
-    color: var(--text-ghost);
-  }
-
-  .ds-metrics {
-    display: grid;
-    --cols: 2; --cols-phone: 2;
-    gap: 0.45rem;
-    padding: 0.5rem 0;
-    border-top: 1px solid var(--line);
-    border-bottom: 1px solid var(--line);
-  }
-  .ds-metrics > div {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-  }
-  .ds-metrics span {
-    color: var(--text-ghost);
-    white-space: nowrap;
-  }
-  .ds-metrics strong {
-    color: var(--text-primary);
-    font-family: var(--font-brand);
-    font-size: 0.95rem;
-    font-variant-numeric: tabular-nums;
-  }
-  .ds-card-foot {
-    display: flex;
-    justify-content: space-between;
-    gap: 0.75rem;
-    margin-top: auto;
-    color: var(--text-ghost);
-  }
-  .ds-card-foot a { color: var(--text-muted); white-space: nowrap; }
-  .ds-card-foot a:hover { color: var(--accent); }
-
-  .ds-legend {
-    display: flex;
-    align-items: center;
     flex-wrap: wrap;
-    gap: 0.5rem 1rem;
-    margin-top: 0.75rem;
-    color: var(--text-muted);
+    gap: 4px 20px;
+    margin: 12px 0 0;
   }
-  .ds-legend span { display: inline-flex; align-items: center; gap: 0.3rem; }
-  .ds-legend i {
-    width: 0.55rem;
-    height: 0.55rem;
-    background: var(--line-strong);
+  .key span {
+    color: var(--text-secondary);
   }
-  .ds-legend i[data-rag='green'] { background: var(--success); }
-  .ds-legend i[data-rag='amber'] { background: var(--warn); }
-  .ds-legend i[data-rag='red'] { background: var(--error); }
-  .ds-method { margin-left: auto; }
 
-  @media (max-width: 640px) {
-    .ds-heading { align-items: flex-start; }
-    .ds-metrics { --cols: 2; }
-    .ds-method { width: 100%; margin-left: 0; }
+  @media (max-width: 800px) {
+    summary {
+      flex-wrap: wrap;
+    }
+    .up {
+      order: 3;
+      flex: 1 1 100%;
+      justify-content: flex-start;
+    }
+    .tape {
+      order: 4;
+      flex: 1 1 100%;
+    }
   }
 </style>

@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { cleanTuning, cleanTermList, DEFAULT_TUNING } from './tuning';
-import { currentTopics, selectMemory, type RecallNote } from './recall';
+import { currentTopics, selectMemory, touchesTopic, type RecallNote } from './recall';
 import { checkOutbound, type GuardContext } from './guard';
-import { buildSystemPrompt, needSection } from './prompt';
+import { buildSystemPrompt, needSection, replyUserMessage } from './prompt';
 import { composeTurn, previewReply } from './compose';
 import { DEFAULT_ENGINE_SETTINGS } from './settings';
 import { cleanPromptOverrides, PROMPT_TEMPLATES, tpl } from './templates';
@@ -17,10 +17,12 @@ const note = (id: string, kind: string, content: string, subject = '', pinned = 
 describe('cleanTuning', () => {
 	it('fills the defaults and refuses what it cannot read', () => {
 		expect(cleanTuning(null)).toEqual(DEFAULT_TUNING);
-		const t = cleanTuning({ memoryWeight: 'loads', historyRows: 33, topicDays: 99, callbacks: 'often', needs: { support: { humour: 3, on: false }, nope: {} } });
+		const t = cleanTuning({ memoryWeight: 'loads', historyRows: 33, liveHours: 5, callbacks: 'often', needs: { support: { humour: 3, on: false }, nope: {} } });
 		expect(t.memoryWeight).toBe('light');
 		expect(t.historyRows).toBe(40);
-		expect(t.topicDays).toBe(7);
+		expect(t.liveHours).toBe(4);
+		expect(cleanTuning({ liveHours: 8 }).liveHours).toBe(8);
+		expect(cleanTuning({ finishedTopics: 'Hotel booking\nhotel booking, Ed' }).finishedTopics).toBe('Hotel booking\nEd');
 		expect(t.callbacks).toBe('often');
 		expect(t.needs.support).toEqual({ on: false, humour: 3, note: DEFAULT_TUNING.needs.support.note });
 		expect('nope' in t.needs).toBe(false);
@@ -51,49 +53,129 @@ describe('recall: the conversation leads, memory follows', () => {
 	];
 	const rows = [row('Sam', 'Anyone up for the quiz on Thursday?', 1), row('Alex', 'Count me in for the quiz', 0.5)];
 
-	it('reads the topic from the latest messages and the recent diary', () => {
-		const t = currentTopics(rows, episodes, { now: NOW, topicDays: 7 });
-		expect(t.slice(0, 2)).toEqual(['quiz', 'thursday']);
+	it('reads the topic from the live window only', () => {
+		const withOld = [row('Jo', 'Has anyone booked the hotel yet?', 6), ...rows];
+		const t = currentTopics(withOld, { now: NOW, liveHours: 4 });
+		expect(t[0]).toBe('quiz');
 		expect(t).toContain('thursday');
-		expect(t).not.toContain('swindon');
+		expect(t).not.toContain('hotel');
+		expect(currentTopics([row('Jo', 'Has anyone booked the hotel yet?', 6)], { now: NOW, liveHours: 4 })).toEqual([]);
 	});
 
 	it('light: pinned, the people speaking, and only what bears on the topic', () => {
-		const r = selectMemory({ notes, agreements: [], episodes }, rows, { memoryWeight: 'light', callbacks: 'rare', topicDays: 7 }, NOW);
+		const r = selectMemory({ notes, agreements: [], episodes }, rows, { memoryWeight: 'light', callbacks: 'rare', liveHours: 4, finishedTopics: '' }, NOW);
 		expect(r.memory.pinned).toEqual(['Call John "the boss"']);
 		expect(r.memory.people.map((p) => p.subject).sort()).toEqual(['Alex', 'Sam']);
 		expect(r.memory.facts).toEqual(['Pub quiz is the first Thursday of the month']);
 		// No callback fits the quiz, so none is offered.
 		expect(r.memory.jokes).toEqual([]);
+		// Yesterday's diary is not live, but it is about the quiz, so it fits.
 		expect(r.memory.episodes.map((e) => e.summary)).toEqual(['Planned the quiz team for Thursday']);
+		expect(r.picked.find((p) => p.section === 'episode')?.why).toBe('fits the topic');
 		expect(r.counts).toMatchObject({ notes: 8, notesUsed: 4 });
 		expect(r.picked.find((p) => p.text.startsWith('Sam'))?.why).toBe('Sam is in the chat');
 	});
 
 	it('an older diary entry returns only when the chat turns to it', () => {
 		const swindon = [row('Jo', 'Never stopping at Swindon services again', 0)];
-		const r = selectMemory({ notes, agreements: [], episodes }, swindon, { memoryWeight: 'light', callbacks: 'rare', topicDays: 7 }, NOW);
+		const r = selectMemory({ notes, agreements: [], episodes }, swindon, { memoryWeight: 'light', callbacks: 'rare', liveHours: 4, finishedTopics: '' }, NOW);
 		expect(r.memory.episodes.map((e) => e.summary)).toContain('Argued about Swindon services on the road trip');
 		expect(r.memory.jokes).toEqual(['The satnav that sent everyone to Swindon']);
-		// What the chat is about now outranks what the recent diary is about.
-		expect(r.memory.facts[0]).toBe('Everyone hates the Swindon services');
+		expect(r.memory.facts).toEqual(['Everyone hates the Swindon services']);
+		expect(r.memory.episodes.map((e) => e.summary)).not.toContain('Planned the quiz team for Thursday');
 	});
 
-	it('off keeps pinned notes and near plans only; rich keeps everything', () => {
+	it('off keeps pinned notes and near plans only; rich keeps every note but not far-off plans nobody mentions', () => {
 		const agreements = [
-			{ what: 'Drinks', who: [], dueAt: new Date(NOW.getTime() + 3 * 86_400_000), place: '', open: '', status: 'settled' },
+			{ what: 'Drinks', who: [], dueAt: new Date(NOW.getTime() + 12 * 3_600_000), place: '', open: '', status: 'settled' },
 			{ what: 'Ski trip', who: [], dueAt: new Date(NOW.getTime() + 90 * 86_400_000), place: '', open: '', status: 'open' },
 		];
-		const off = selectMemory({ notes, agreements, episodes }, rows, { memoryWeight: 'off', callbacks: 'often', topicDays: 7 }, NOW);
+		const off = selectMemory({ notes, agreements, episodes }, rows, { memoryWeight: 'off', callbacks: 'often', liveHours: 4, finishedTopics: '' }, NOW);
 		expect(off.counts.notesUsed).toBe(1);
 		expect(off.memory.episodes).toEqual([]);
 		expect(off.memory.jokes).toEqual([]);
 		expect(off.memory.agreements.map((a) => a.what)).toEqual(['Drinks']);
-		const rich = selectMemory({ notes, agreements, episodes }, rows, { memoryWeight: 'rich', callbacks: 'never', topicDays: 7 }, NOW);
+		const rich = selectMemory({ notes, agreements, episodes }, rows, { memoryWeight: 'rich', callbacks: 'never', liveHours: 4, finishedTopics: '' }, NOW);
 		expect(rich.memory.people).toHaveLength(3);
 		expect(rich.memory.facts).toHaveLength(2);
 		expect(rich.memory.jokes).toEqual([]);
-		expect(rich.memory.agreements).toHaveLength(2);
+		expect(rich.memory.agreements.map((a) => a.what)).toEqual(['Drinks']);
+	});
+});
+
+describe('the live window: a topic nobody raised in 4 hours is finished', () => {
+	const hotel = { what: 'Book the hotel for Edinburgh', who: ['Jo'], dueAt: null, place: '', open: 'which hotel', status: 'open' };
+	const tune = { memoryWeight: 'light' as const, callbacks: 'rare' as const, liveHours: 4, finishedTopics: '' };
+	const src = {
+		notes: [note('h', 'fact', 'Jo is sorting the hotel booking for Edinburgh'), note('l', 'news', 'Has a job interview on Monday', 'Alex')],
+		agreements: [hotel],
+		episodes: [{ id: 'e', endedAt: ago(30), summary: 'Went round in circles on the Edinburgh hotel booking', topics: ['hotel', 'edinburgh'] }],
+	};
+
+	it('an open plan from yesterday stays out of a reply about something else', () => {
+		const rows = [row('Jo', 'Which hotel then?', 26), row('Sam', 'Who is watching the darts tonight?', 0.2)];
+		const r = selectMemory(src, rows, tune, NOW);
+		expect(r.memory.agreements).toEqual([]);
+		expect(r.memory.episodes).toEqual([]);
+		expect(r.skipped.find((x) => x.text === hotel.what)?.why).toBe('not raised in the last 4h');
+	});
+	it('it comes back when a member raises it again', () => {
+		const r = selectMemory(src, [row('Jo', 'Right, the Edinburgh hotel. Anyone booked?', 0.5)], tune, NOW);
+		expect(r.memory.agreements.map((a) => a.what)).toEqual([hotel.what]);
+	});
+	it('a topic John closed stays out entirely, even when a member brings it back', () => {
+		const closed = { ...tune, finishedTopics: 'hotel booking' };
+		const r = selectMemory(src, [row('Sam', 'Is the hotel booking done?', 5), row('Sam', 'darts tonight', 0)], closed, NOW);
+		expect(r.finished).toEqual(['hotel booking']);
+		expect(r.memory.facts).toEqual([]);
+		expect(r.skipped.some((x) => x.why === 'finished: hotel booking')).toBe(true);
+		const back = selectMemory(src, [row('Sam', 'Did the hotel booking ever happen?', 0)], closed, NOW);
+		expect(back.finished).toEqual(['hotel booking']);
+		expect(back.memory.agreements).toEqual([]);
+	});
+	it('the guard refuses a reply on a closed topic unless the message being answered raised it', () => {
+		const group = { name: 'Q', engine: {}, tuning: { finishedTopics: 'hotel' }, neverShare: '', readOnly: false, memory: true };
+		const jkai = { role: 'jkai', speaker: '', content: 'Is the hotel booked yet?', createdAt: ago(0.4) };
+		// Raised an hour ago and by jkai itself: neither opens it for a reply about the darts.
+		const darts = [row('Sam', 'you are still on the hotels', 1), jkai, row('Sam', 'darts tonight?', 0)];
+		const shut = composeTurn({ group, rows: darts, sources: src, now: NOW }).guard;
+		expect(checkOutbound('Darts at 8. Hotels can wait.', shut).reasons).toEqual(['finished-topic']);
+		expect(checkOutbound('Darts at 8.', shut).ok).toBe(true);
+		const asked = composeTurn({ group, rows: [...darts, row('Jo', 'which hotel was it?', 0)], sources: src, now: NOW }).guard;
+		expect(checkOutbound('The hotel is not my department any more.', asked).ok).toBe(true);
+		const unprompted = composeTurn({ group, rows: [row('Jo', 'which hotel was it?', 0)], sources: src, now: NOW, purpose: 'unprompted' }).guard;
+		expect(checkOutbound('Morning. Hotel booked yet?', unprompted).ok).toBe(false);
+	});
+	it('matches a finished topic on two of its words, so one shared word is not enough', () => {
+		expect(touchesTopic('Book the hotel for Edinburgh', 'hotel booking')).toBe(true);
+		expect(touchesTopic('Booking a table at the Crown', 'hotel booking')).toBe(false);
+		expect(touchesTopic('The darts final', 'darts')).toBe(true);
+	});
+	it('a starter reads what is going on lately; a reply only for whoever is talking', () => {
+		const quiet = [row('Sam', 'night all', 50)];
+		expect(selectMemory(src, quiet, tune, NOW, 'unprompted').memory.lately?.map((n) => n.content)).toEqual(['Has a job interview on Monday']);
+		expect(selectMemory(src, [row('Sam', 'darts?', 0)], tune, NOW).memory.lately).toEqual([]);
+		expect(selectMemory(src, [row('Alex', 'Morning', 0)], tune, NOW).memory.lately).toHaveLength(1);
+	});
+	it('the prompt names the banned words, so a reply can steer round them', () => {
+		const group = { name: 'Q', engine: {}, tuning: { blockedTerms: 'hotel\nhotels' }, neverShare: '', readOnly: false, memory: true };
+		const rows = [row('Sam', 'tell me about hotels, I dare you', 0)];
+		const { system } = previewReply(composeTurn({ group, rows, sources: src, now: NOW }), rows, 'Sam');
+		expect(system).toContain('never write them');
+		expect(system).toContain('hotel, hotels.');
+	});
+	it('the prompt names the rule, the closed topics, and marks off the old transcript', () => {
+		const group = { name: 'Q', engine: {}, tuning: { finishedTopics: 'hotel booking' }, neverShare: '', readOnly: false, memory: true };
+		const rows = [row('Jo', 'Which hotel then?', 26), row('Sam', 'Who is watching the darts?', 0.2)];
+		const c = composeTurn({ group, rows, sources: src, now: NOW });
+		const { system, user } = previewReply(c, rows, 'Sam');
+		expect(system).toContain('Only the last 4 hours of chat are live.');
+		expect(system).toContain('closed by John');
+		expect(system).toContain('hotel booking.');
+		expect(user.indexOf('Earlier, more than 4 hours ago')).toBeLessThan(user.indexOf('Which hotel then?'));
+		expect(user.indexOf('The live conversation')).toBeGreaterThan(user.indexOf('Which hotel then?'));
+		expect(user.indexOf('The live conversation')).toBeLessThan(user.indexOf('darts'));
+		expect(replyUserMessage(rows, 'Sam')).not.toContain('live conversation');
 	});
 });
 
@@ -168,7 +250,7 @@ describe('compose: the preview is the real prompt', () => {
 		const rows = [row('Sam', 'Quiz on Thursday?', 0)];
 		const c = composeTurn({ group, rows, sources: { notes: [note('f1', 'fact', 'Quiz is at the Crown')], agreements: [], episodes: [] }, now: NOW });
 		const { system, user } = previewReply(c, rows, 'Sam');
-		expect(system).toContain('What the group is talking about now: quiz, thursday');
+		expect(system).toContain('Stay with what people are talking about now');
 		expect(system).toContain('Background from earlier. The current conversation comes first');
 		expect(system).toContain('Quiz is at the Crown');
 		expect(user).toContain('[');
@@ -227,5 +309,22 @@ describe('prompt templates: every word visible, any of it rewritable', () => {
 		const c = composeTurn({ group, rows: [], sources: null, now: NOW });
 		expect(checkOutbound('my orders say roast whoever posted the least this week', c.guard).reasons).toEqual(['instructions']);
 		expect(checkOutbound("I can't add anything to John's calendar from here.", c.guard).ok).toBe(true);
+	});
+});
+
+describe('thinking and craft', () => {
+	it('thinks by default, keeps a stored level and refuses an unknown one', () => {
+		expect(cleanTuning({}).thinking).toBe('medium');
+		expect(cleanTuning({ thinking: 'off' }).thinking).toBe('off');
+		expect(cleanTuning({ thinking: 'max' }).thinking).toBe('medium');
+	});
+});
+
+describe('defaults the panel stored', () => {
+	it('follows a new default where the old one was only ever a default', () => {
+		const t = cleanTuning({ needs: { banter: { on: true, humour: null, note: 'Match their energy and be properly funny: the unexpected angle, not the first joke that comes to mind.' }, plans: { on: true, humour: 1, note: 'My own words.' } } });
+		expect(t.needs.banter.note).toMatch(/^Join in with their joke/);
+		expect(t.needs.plans.note).toBe('My own words.');
+		expect(t.needs.chat).toMatchObject({ on: true, humour: 1 });
 	});
 });

@@ -159,7 +159,7 @@ export interface ShowcaseData {
 export interface ShowcaseProps {
   data: ShowcaseData;
   build: BuildShowcase;
-  /** Live, polled every 15-60s (builder stage, canvases, next daydream). */
+  /** Live, polled every 15-60s (builder stage, next daydream). */
   v: LandingVitals | null;
   /** Wall clock, re-ticked every 30s. */
   now: number;
@@ -174,4 +174,6 @@ export interface ShowcaseProps {
    * default sky. Only the place view draws it; the others ignore it.
    */
   sun?: OwnerSun | null;
+  /** The owner is reading: his doors open the thing itself, not the page about it (doors.ts). */
+  owner?: boolean;
 }

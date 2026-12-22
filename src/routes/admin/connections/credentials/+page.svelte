@@ -4,6 +4,7 @@
   import type { PageData } from './$types';
   import PageWrap from '$lib/components/admin/PageWrap.svelte';
   import PageHeader from '$lib/components/admin/PageHeader.svelte';
+  import SecretsNote from '$lib/components/admin/SecretsNote.svelte';
 
   let { data }: { data: PageData } = $props();
 
@@ -243,11 +244,12 @@
 <PageWrap width="standard">
   {#snippet head()}
     <PageHeader
-      kicker="Integrations"
       title="Credentials"
       sub="Encrypted credentials for external services used across the site and in workflows."
     />
   {/snippet}
+
+  <SecretsNote />
   {#if data.adapters.length === 0}
     <section class="nm-sec">
       <div class="cred-empty">
@@ -593,7 +595,7 @@
     font-size: var(--fs-label-xs);
     text-transform: uppercase;
     letter-spacing: 0.1em;
-    color: var(--accent);
+    color: var(--accent-text);
     background: none;
     border: none;
     padding: 0;
@@ -602,7 +604,7 @@
   }
   .row-link:hover { color: var(--accent-hover); text-decoration: underline; }
   .row-link:disabled { opacity: 0.5; cursor: default; }
-  .row-link:disabled:hover { text-decoration: none; color: var(--accent); }
+  .row-link:disabled:hover { text-decoration: none; color: var(--accent-text); }
   .row-link.danger { color: var(--error); }
   .row-link.danger:hover { color: var(--error-hover); }
   .row-link.danger:disabled:hover { color: var(--error); }
@@ -655,7 +657,7 @@
     line-height: 1.45;
     color: var(--text-secondary);
   }
-  .connect-help a { color: var(--accent); text-decoration: none; white-space: nowrap; }
+  .connect-help a { color: var(--accent-text); text-decoration: none; white-space: nowrap; }
   .connect-help a:hover { text-decoration: underline; }
   .connect-field { display: flex; flex-direction: column; gap: 0.3rem; }
   .connect-label {

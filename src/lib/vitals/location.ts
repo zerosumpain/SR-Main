@@ -68,6 +68,18 @@ async function queryHaCoords(): Promise<{ lat: number; lon: number } | null> {
   return null;
 }
 
+/** About a kilometre. The exact position goes no further than the line that reads it. */
+export const coarse = (deg: number): number => Math.round(deg * 100) / 100;
+
+/**
+ * The place name the public may see: a town, or the wider area when there is
+ * no town. A village, hamlet or suburb is small enough to point at a home, so
+ * it is never used, even when it is the only name on offer.
+ */
+export function publicTown(address: Record<string, string | undefined>): string | null {
+  return address.town || address.city || address.municipality || address.county || null;
+}
+
 /**
  * Town name for a coordinate.
  *
@@ -96,15 +108,7 @@ async function reverseGeocode(lat: number, lon: number): Promise<string | null> 
     if (res.ok) {
       const data = await res.json();
       const a = (data?.address ?? {}) as Record<string, string>;
-      const town =
-        a.town ||
-        a.city ||
-        a.village ||
-        a.hamlet ||
-        a.suburb ||
-        a.municipality ||
-        a.county ||
-        null;
+      const town = publicTown(a);
       geocodeCache.set(key, { town, expires: now + GEOCODE_TTL_MS });
       return town;
     }
@@ -126,8 +130,12 @@ async function resolveLocation(): Promise<VitalsLocation> {
     return fb;
   }
 
-  const town = await reverseGeocode(coords.lat, coords.lon);
-  const value: VitalsLocation = { lat: coords.lat, lon: coords.lon, town };
+  // Rounded once, here, so the outside map and weather services, the cache and
+  // the sun all get the same coarse position.
+  const lat = coarse(coords.lat);
+  const lon = coarse(coords.lon);
+  const town = await reverseGeocode(lat, lon);
+  const value: VitalsLocation = { lat, lon, town };
   lastGood = value;
   cached = { value, expires: Date.now() + LOCATION_TTL_MS };
   return value;

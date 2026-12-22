@@ -27,10 +27,10 @@
   const elapsed = (start: string | Date) => Math.max(0, Math.floor((now - new Date(start).getTime()) / 60000));
   const steps = $derived([
     { label: 'Brief', detail: delivery.brief.acceptedAt ? 'Accepted' : 'Draft', tab: 'Brief' },
-    { label: 'Build', detail: current && position.busy ? `Iteration ${current.number}` : `${progress.iterations.length} recorded attempts`, tab: 'Build' },
+    { label: 'Build', detail: current && position.busy ? `Iteration ${current.number}` : `${progress.iterations.length} ${progress.iterations.length === 1 ? 'round' : 'rounds'}`, tab: 'Build' },
     { label: 'Checks', detail: position.checksLabel, tab: 'Build' },
     { label: 'Preview', detail: position.ready ? position.inspection ? 'Inspection only' : 'Ready' : delivery.preview.status === 'starting' ? 'Preparing' : 'Not ready', tab: 'Preview' },
-    { label: 'Accept', detail: delivery.acceptedAt ? 'In batch' : `${passed}/${delivery.criteria.length} evidenced`, tab: 'Delivery' },
+    { label: 'Accept', detail: delivery.acceptedAt ? 'In batch' : `${passed} of ${delivery.criteria.length} shown to work`, tab: 'Delivery' },
   ]);
 </script>
 
@@ -46,20 +46,20 @@
 
   <div class="pg-pair sr-grid" data-kind="split" data-ratio="aside">
     <div class="pg-panel pg-result" class:blocked={position.failed || position.stopped}>
-      <p class="pg-eyebrow">Result / next action</p>
+      <p class="pg-eyebrow">Where it is</p>
       <!-- A heading, not a styled paragraph: `development-inspection-preview`
            waits on `getByRole('heading', …)` for this exact sentence, and it
            is the panel's title either way. -->
       <h3 class="pg-headline">{position.label}</h3>
-      <p class="pg-body">{position.ready ? position.working ? 'Try the working page and send feedback while the next increment is built.' : position.inspection ? 'Look at the saved implementation. Repository checks and acceptance evidence are still required.' : 'Try the candidate against the accepted brief, then record what passed.' : position.previewReason}</p>
+      <p class="pg-body">{position.ready ? position.working ? 'Try it and say what to change while the next round is built.' : position.inspection ? 'You can look at the saved work. It has not passed its checks yet.' : 'Try it against the brief, then record what worked.' : position.previewReason}</p>
       <div class="pg-actions">
-        {#if position.ready}<button class="pg-run" onclick={() => navigate('Preview')}>Review {position.inspection ? 'inspection ' : ''}preview</button>
-        {:else if position.verified}<button class="pg-run" disabled={busy || position.busy || delivery.preview.status === 'starting'} onclick={prepare}>Prepare preview</button>
-        {:else if position.work}<button class="pg-run" disabled={busy || !position.canInspect} onclick={inspect}>{delivery.preview.status === 'starting' ? 'Preparing inspection…' : 'Prepare inspection preview'}</button>{/if}
-        <a class="pg-link" href={`/jkai/builds/${buildId}`}>Inspect saved source ↗</a>
+        {#if position.ready}<button class="btn" onclick={() => navigate('Preview')}>Open the preview</button>
+        {:else if position.verified}<button class="btn" disabled={busy || position.busy || delivery.preview.status === 'starting'} onclick={prepare}>Prepare preview</button>
+        {:else if position.work}<button class="btn" disabled={busy || !position.canInspect} onclick={inspect}>{delivery.preview.status === 'starting' ? 'Getting it ready…' : 'Look at the saved work'}</button>{/if}
+        <a class="pg-link" href={`/jkai/builds/${buildId}`}>See the saved files</a>
       </div>
-      {#if position.work && position.busy && !position.ready}<p class="pg-stamp">The first working preview appears automatically. You can pause to inspect saved work.</p>{/if}
-      {#if !position.verified}<p class="pg-stamp">Full repository checks and acceptance evidence are required before this becomes a release candidate.</p>{/if}
+      {#if position.work && position.busy && !position.ready}<p class="pg-stamp">The first working preview appears here by itself. Pause it to look at the saved work.</p>{/if}
+      {#if !position.verified}<p class="pg-stamp">It can be released once its checks pass and you have seen everything in the brief work.</p>{/if}
       {#if delivery.cycle}
         <p class="pg-stamp">Checkpoint targets: working preview in 10m · release candidate in 20m.</p>
         <p class="pg-stamp">Model work {Math.round(delivery.cycle.modelMs / 1000)}s · preview checks {Math.round(delivery.cycle.previewMs / 1000)}s · release checks {Math.round(delivery.cycle.verificationMs / 1000)}s</p>
@@ -72,43 +72,43 @@
     </div>
 
     <aside class="pg-panel" aria-label="Build resource usage">
-      <p class="pg-eyebrow">Resources / recorded usage</p>
+      <p class="pg-eyebrow">What it has used</p>
       <dl class="pg-dl">
         <div><dt>Generated output tokens</dt><dd>{number(progress.outputTokens)}</dd></div>
         <div><dt>Total reported tokens</dt><dd>{number(progress.totalTokens)}</dd></div>
         <div><dt>Criteria assessed as met</dt><dd>{passed} / {delivery.criteria.length}</dd></div>
       </dl>
       {#if current && budget}<label class="pg-budget">Iteration output-token budget: {number(budget.used)} / {number(budget.limit)}<progress aria-label="Iteration output-token budget consumed" max="100" value={budget.percent}></progress></label>{/if}
-      <p class="pg-stamp">{connected ? 'Saved usage refreshes every 3s, after model responses complete.' : 'Disconnected — showing last saved usage.'}</p>
+      <p class="pg-stamp">{connected ? 'Updates every few seconds, after each model reply.' : 'Not connected. These are the last saved figures.'}</p>
       <details class="pg-fold"><summary>How to read usage</summary><p class="pg-body">Total tokens include repeated and cached context. Output tokens count generated work. Neither shows how much of the feature is finished.</p><p class="pg-body">{codex ? 'Codex usage is tracked in tokens. Subscription allowance and monetary charges are not reported here.' : `Recorded model cost: $${Number(build.costUsd ?? 0).toFixed(2)}.`}</p></details>
     </aside>
   </div>
 
   <div class="pg-pair sr-grid" data-kind="split" data-ratio="aside">
     <section class="pg-panel" aria-label="Current work">
-      <p class="pg-eyebrow">Work / latest report</p>
+      <p class="pg-eyebrow">Latest report</p>
       {#if current && position.busy}
         <h4 class="pg-headline">Iteration {current.number} in progress <span class="pg-stamp">· {elapsed(current.createdAt)}m elapsed</span></h4>
         <p class="pg-assessment">{assessmentExcerpt(current.goals) || 'No goal recorded yet. Watch the activity below.'}</p>
       {:else if lastAssessment}
-        <h4 class="pg-headline">Iteration {lastAssessment.number} · worker assessment</h4>
+        <h4 class="pg-headline">Iteration {lastAssessment.number} · what the builder says</h4>
         <p class="pg-assessment">{assessmentExcerpt(lastAssessment.evaluation, 400)}</p>
-      {:else}<p class="pg-body">No implementation report saved yet.</p>{/if}
-      <p class="pg-stamp">Worker reports are claims; the checks and your preview review supply the evidence.</p>
+      {:else}<p class="pg-body">No report yet.</p>{/if}
+      <p class="pg-stamp">This is the builder's own account. The checks and your test of the preview are the evidence.</p>
     </section>
 
     <section class="pg-panel" aria-label="Repository checks">
-      <p class="pg-eyebrow">Evidence / repository checks</p>
+      <p class="pg-eyebrow">Repository checks</p>
       {#each ['feedback_gate', 'release_candidate'] as phase (phase)}
         {@const check = progress.verification?.[phase as 'feedback_gate' | 'release_candidate']}
         <div class="pg-check"><span>{phase === 'feedback_gate' ? 'Types & tests' : 'Production build'}</span><strong class:failed={check?.status.includes('failed')}>{check ? check.status.replace('reused_passed', 'Passed · reused').replace('reused_failed', 'Failed · reused') : 'Not recorded'}</strong></div>
         {#if check?.command}<code class="pg-cmd">{check.command}</code>{/if}
       {/each}
-      <p class="pg-stamp">{position.verified ? 'Gate evidence matches the current candidate.' : 'No passing gate recorded for an acceptance candidate.'}</p>
+      <p class="pg-stamp">{position.verified ? 'These checks are for the version you have.' : 'No version has passed both checks yet.'}</p>
     </section>
   </div>
 
-  <details class="pg-fold pg-history"><summary>Iteration history · {progress.iterations.length} recent attempts</summary>
+  <details class="pg-fold pg-history"><summary>Earlier rounds ({progress.iterations.length})</summary>
     {#each progress.iterations as iteration (iteration.id)}
       <div class="pg-iteration">
         <span class="pg-iteration-n">{String(iteration.number).padStart(2, '0')}</span>
@@ -154,15 +154,13 @@
     font-family: var(--font-display);
     font-size: var(--fs-body-lg);
     line-height: 1;
-    letter-spacing: -0.02em;
-    color: var(--accent);
+    letter-spacing: var(--tracking-display);
+    color: var(--accent-text);
   }
   .pg-step { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
   .pg-step-name {
-    font-family: var(--font-mono);
-    font-size: var(--fs-label-xs);
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
+    font-size: var(--fs-body-sm);
+    font-weight: 600;
   }
   .pg-step-detail { font-size: var(--fs-label); color: var(--text-secondary); }
 
@@ -181,19 +179,19 @@
   .pg-result.blocked { border-left-color: var(--accent); }
 
   .pg-eyebrow {
-    font-family: var(--font-mono);
-    font-size: var(--fs-label-xs);
-    letter-spacing: 0.15em;
-    text-transform: uppercase;
-    color: var(--text-muted);
+    font-family: inherit;
+    font-size: var(--fs-body-sm);
+    font-weight: 600;
+    color: var(--text-primary);
     margin: 0 0 12px;
   }
   .pg-headline {
     font-family: var(--font-display);
-    font-size: var(--fs-display-xs);
-    line-height: 1.1;
-    letter-spacing: -0.01em;
-    text-transform: uppercase;
+    font-weight: var(--font-display-weight);
+    font-size: var(--fs-body-lg);
+    line-height: 1.25;
+    letter-spacing: var(--tracking-display);
+    text-transform: none;
     margin: 0 0 10px;
   }
   .pg-body {
@@ -212,30 +210,13 @@
   }
   .pg-stamp {
     display: block;
-    font-family: var(--font-mono);
-    font-size: var(--fs-label-xs);
-    letter-spacing: 0.06em;
+    font-size: var(--fs-label);
     line-height: 1.5;
     color: var(--text-muted);
     margin: 8px 0 0;
   }
 
   .pg-actions { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 14px 0 0; }
-  .pg-run {
-    font-family: var(--font-mono);
-    font-size: var(--fs-label-xs);
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    padding: 9px 16px;
-    color: var(--bg);
-    background: var(--text-primary);
-    border: 1px solid var(--text-primary);
-    border-radius: 0;
-    cursor: pointer;
-    transition: background-color var(--t-fast) var(--ease-out), border-color var(--t-fast) var(--ease-out);
-  }
-  .pg-run:hover:not(:disabled) { background: var(--text-secondary); border-color: var(--text-secondary); }
-  .pg-run:disabled { opacity: 0.45; cursor: default; }
   .pg-link { font-size: var(--fs-label); color: var(--accent-ink); }
 
   /* ——— figures ——— */
@@ -275,14 +256,11 @@
   /* ——— folds ——— */
   .pg-fold { margin: 12px 0 0; }
   summary {
-    font-family: var(--font-mono);
-    font-size: var(--fs-label-xs);
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--text-muted);
+    font-size: var(--fs-body-sm);
+    color: var(--text-secondary);
     cursor: pointer;
   }
-  summary:hover { color: var(--accent); }
+  summary:hover { color: var(--accent-text); }
   pre {
     max-height: 210px;
     overflow: auto;
@@ -318,6 +296,10 @@
   }
   @media (max-width: 520px) {
     .pg-ladder { grid-template-columns: 1fr; --cols: 1; }
+    /* One line a step: five tall boxes pushed the news off a phone's screen. */
+    .pg-ladder button { min-height: 44px; padding: 10px 16px; align-items: center; }
+    .pg-step { flex: 1; flex-direction: row; justify-content: space-between; align-items: baseline; gap: 12px; }
+    .pg-index { min-width: 24px; }
     .pg-panel { padding: 15px 16px; }
   }
 </style>

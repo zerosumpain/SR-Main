@@ -18,9 +18,6 @@ export function interpolateVitalsState(
 
   return {
     pulse: Math.round(lerp(from.pulse, to.pulse, t)),
-    recovery: Math.round(lerp(from.recovery, to.recovery, t)),
-    strain: Math.round(lerp(from.strain, to.strain, t)),
-    sleepQuality: Math.round(lerp(from.sleepQuality, to.sleepQuality, t)),
     dreaming: to.dreaming,
     dayPhase: to.dayPhase,
     weather: {
@@ -30,11 +27,9 @@ export function interpolateVitalsState(
       windDirection: to.weather.windDirection,
     },
     lastUpdated: to.lastUpdated,
-    dataAge: to.dataAge,
     stale: to.stale,
     sources: to.sources,
     town: to.town,
-    lastSyncedAt: to.lastSyncedAt,
     pulseAt: to.pulseAt,
     sun: to.sun,
   };

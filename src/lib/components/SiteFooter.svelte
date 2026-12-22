@@ -55,7 +55,7 @@
     color: var(--text-ghost);
   }
   .site-footer-brand:hover {
-    color: var(--accent);
+    color: var(--accent-text);
   }
 
   .site-footer-links {
@@ -74,7 +74,7 @@
     transition: color 0.18s ease-out;
   }
   .site-footer-link:hover {
-    color: var(--accent);
+    color: var(--accent-text);
   }
 
   .site-footer--compact {

@@ -349,12 +349,12 @@
   }
   .h-ecg-bpm-num {
     font-family: var(--font-display);
-    font-weight: 900;
+    font-weight: var(--font-display-weight);
     font-size: 44px;
     line-height: 0.9;
-    letter-spacing: -0.02em;
+    letter-spacing: var(--tracking-display);
     margin: 0;
-    color: var(--accent);
+    color: var(--accent-text);
     opacity: 0.85;
   }
   .h-ecg-bpm-lbl {

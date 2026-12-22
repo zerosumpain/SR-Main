@@ -36,7 +36,9 @@
 
 <style>
   .tb {
-    padding-block: clamp(22px, 2.6vw, 36px);
+    /* Read by .band's own padding too, which wins when its sheet loads last. */
+    --band-k: var(--opener);
+    padding-block: calc(clamp(22px, 2.6vw, 36px) * var(--opener));
   }
   /* With a summary it is an .sr-grid split (even); without, one column. */
   .tb-inner {
@@ -61,10 +63,10 @@
   .tb-title {
     font-family: var(--font-display);
     font-weight: var(--font-display-weight);
-    font-size: clamp(28px, 3.6vw, 46px);
+    font-size: calc(var(--fs-title-band) * var(--opener-title));
     line-height: var(--lh-display);
     letter-spacing: var(--tracking-display);
-    text-transform: uppercase;
+    text-transform: var(--case-title);
     text-wrap: balance;
     margin: 0;
     color: var(--chrome-ink);

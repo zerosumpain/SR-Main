@@ -99,7 +99,7 @@
     width: 36px;
     height: 36px;
     border: 1px solid var(--card-border);
-    background: var(--accent);
+    background: var(--text-primary);
     color: var(--bg);
     font-size: var(--fs-body-lg);
     cursor: pointer;

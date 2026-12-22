@@ -162,8 +162,9 @@ export function buildAskPrompt(question: string, ctx: AskContext): string {
  * The `/jkai` URL that opens a fresh thread and sends the question.
  *
  * `new=1` forces a new conversation — without it the prompt lands in whatever
- * thread was last open and inherits its context. `send=1` is what makes the
- * button ask rather than merely type.
+ * thread was last open and inherits its context. `send=1`, with `passAsk` from
+ * `$lib/nav/go` called on the press, is what makes the button ask rather than
+ * merely type.
  */
 export function askUrl(question: string, ctx: AskContext): string {
   const prompt = buildAskPrompt(question, ctx);
