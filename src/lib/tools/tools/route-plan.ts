@@ -1,5 +1,5 @@
 import { register } from '../registry-internal';
-import { getFromExtracted, postToExtracted } from '$lib/server/extracted-app';
+import { ExtractedAppError, getFromExtracted, postToExtracted } from '$lib/server/extracted-app';
 import { ORS_PROFILES, ORS_ROUND_TRIP_MAX_M } from '$lib/constants/planner-sports';
 
 // The planner is SR-Health's now, and these two tools call it over the service
@@ -61,6 +61,8 @@ type PlanResponse = {
   attempted: unknown;
   failures: unknown[];
   gpx?: string;
+  startLabel?: string;
+  finishLabel?: string;
 };
 
 function num(value: unknown, field: string): number {
@@ -68,6 +70,15 @@ function num(value: unknown, field: string): number {
     throw new Error(`route planner returned no usable ${field} — the response shape has changed`);
   }
   return value;
+}
+
+const placeName = (v: unknown) => (typeof v === 'string' ? v.trim().slice(0, 200) : '');
+
+/** Models fill every field, so an unused pair arrives as null, '' or 0,0. None is a place. */
+function point(lat: unknown, lng: unknown): { lat: number; lng: number } | null {
+  if (lat == null || lng == null || lat === '' || lng === '') return null;
+  const p = { lat: Number(lat), lng: Number(lng) };
+  return Number.isFinite(p.lat) && Number.isFinite(p.lng) && (p.lat !== 0 || p.lng !== 0) ? p : null;
 }
 
 register({
@@ -79,8 +90,17 @@ register({
   parameters: {
     type: 'object',
     properties: {
-      startLat: { type: 'number', description: 'Start latitude.' },
-      startLng: { type: 'number', description: 'Start longitude.' },
+      startPlace: {
+        type: 'string',
+        description:
+          'Where to start, by name and town, e.g. "South Park, Darlington". It is looked up for you: use this, not guessed coordinates.',
+      },
+      finishPlace: {
+        type: 'string',
+        description: 'Where to finish, by name and town. Omit for a circular route.',
+      },
+      startLat: { type: 'number', description: 'Start latitude. Only when a tool or the user gave you exact coordinates.' },
+      startLng: { type: 'number', description: 'Start longitude, with startLat.' },
       finishLat: { type: 'number', description: 'Finish latitude. Omit for a circular route.' },
       finishLng: { type: 'number', description: 'Finish longitude. Omit for a circular route.' },
       sport: {
@@ -115,23 +135,23 @@ register({
         description: 'Include GPX for the top route. Defaults to true.',
       },
     },
-    required: ['startLat', 'startLng', 'sport'],
+    required: ['sport'],
   },
   category: 'Routes',
   toolset: 'health',
   handler: async (args) => {
-    const startLat = Number(args.startLat);
-    const startLng = Number(args.startLng);
-    if (!Number.isFinite(startLat) || !Number.isFinite(startLng)) {
-      return { success: false, error: 'startLat and startLng must be numbers' };
+    const startPlace = placeName(args.startPlace);
+    const finishPlace = placeName(args.finishPlace);
+    const start = point(args.startLat, args.startLng);
+    const finish = point(args.finishLat, args.finishLng);
+    if (!startPlace && !start) {
+      return { success: false, error: 'Give startPlace (a name and town), or startLat and startLng.' };
     }
 
     const sport = String(args.sport ?? 'run') as keyof typeof ORS_PROFILES;
     if (!ORS_PROFILES[sport]) {
       return { success: false, error: `sport must be one of: ${SPORTS.join(', ')}` };
     }
-
-    const hasFinish = Number.isFinite(Number(args.finishLat)) && Number.isFinite(Number(args.finishLng));
 
     const includeGpx = args.includeGpx !== false;
 
@@ -142,9 +162,8 @@ register({
         'health',
         '/api/trails/plan',
         {
-          startLat,
-          startLng,
-          ...(hasFinish ? { finishLat: Number(args.finishLat), finishLng: Number(args.finishLng) } : {}),
+          ...(startPlace ? { startPlace } : { startLat: start!.lat, startLng: start!.lng }),
+          ...(finishPlace ? { finishPlace } : finish ? { finishLat: finish.lat, finishLng: finish.lng } : {}),
           sport,
           targetDistanceM: args.targetDistanceKm ? Number(args.targetDistanceKm) * 1000 : undefined,
           targetGainPerKm: args.targetClimbPerKm ? Number(args.targetClimbPerKm) : undefined,
@@ -186,6 +205,9 @@ register({
         success: true,
         data: {
           routes,
+          // What the name was read as, so a wrong match can be seen and said.
+          start: result.startLabel,
+          finish: result.finishLabel,
           targetDistanceKm: Number((result.targetDistanceM / 1000).toFixed(2)),
           targetSource: result.targetSource,
           rationale: result.rationale,
@@ -196,7 +218,8 @@ register({
         },
       };
     } catch (err) {
-      return { success: false, error: err instanceof Error ? err.message : String(err) };
+      const detail = err instanceof ExtractedAppError ? err.detail : undefined;
+      return { success: false, error: detail ?? (err instanceof Error ? err.message : String(err)) };
     }
   },
 });

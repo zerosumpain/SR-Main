@@ -54,7 +54,21 @@ const APPS = {
 
 export type ExtractedApp = keyof typeof APPS;
 
-export class ExtractedAppError extends Error {}
+export class ExtractedAppError extends Error {
+	/** The app's own `error` text, when it sent one. Not in `message`, which callers log and match. */
+	detail?: string;
+}
+
+function refusal(where: string, status: number | undefined, text: string): ExtractedAppError {
+	const error = new ExtractedAppError(`${where} returned ${status}`);
+	try {
+		const said = (JSON.parse(text) as { error?: unknown } | null)?.error;
+		if (typeof said === 'string' && said) error.detail = said.slice(0, 300);
+	} catch {
+		/* not JSON: the status is all there is */
+	}
+	return error;
+}
 
 async function call<T>(
 	app: ExtractedApp,
@@ -97,7 +111,7 @@ async function call<T>(
 					// 2xx, not 200: a save answers 201 Created.
 					const status = response.statusCode ?? 0;
 					if (status >= 200 && status < 300) resolve(text);
-					else reject(new ExtractedAppError(`${app}${path} returned ${response.statusCode}`));
+					else reject(refusal(`${app}${path}`, response.statusCode, text));
 				});
 			},
 		);

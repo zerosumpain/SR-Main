@@ -13,7 +13,7 @@ export const OWNER_ENTRIES: CapabilityEntry[] = [
     status: 'live',
     toolsets: ['health'],
     tools: ['health_stats', 'health_readiness', 'health_sleep', 'health_training_load', 'health_timeline', 'route_plan', 'route_target_suggest', 'health_hub', 'health_series', 'health_activities'],
-    keywords: [String.raw`sleep|heart|readiness|train(?:ing)?|health|hrv|recovery|workout|exercise|strain|\brun\b|\bruns\b|cycling|fitness|activity`],
+    keywords: [String.raw`sleep|heart|readiness|train(?:ing)?|health|hrv|recovery|workout|exercise|strain|\brun\b|\bruns\b|\bwalks?\b|\bwalking\b|\bhik(?:e|es|ing)\b|cycling|fitness|activity`],
     domain: 'health',
     pages: ['/health'],
     native: 'health',
