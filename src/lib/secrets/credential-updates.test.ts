@@ -9,7 +9,7 @@
 //   buildUpdatePlan          what will actually be written, authored server-side
 //   bindingAfterConfirmation what the owner's typing reduces that to
 
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 
 // registry.ts imports $lib/db (postgres) at module load — stub it so the pure
 // helpers can be imported without a database.
@@ -20,15 +20,8 @@ vi.mock('$lib/secrets/crypto', () => ({
 }));
 
 import { classifyBindingChange, type SecretBinding } from './registry';
-import { applyBindingDelta, buildUpdatePlan, specByHandle } from './credential-requests';
-import {
-  bindingAfterConfirmation,
-  consumePendingUpdate,
-  registerPendingUpdate,
-  discardPendingUpdate,
-  _resetPendingUpdatesForTests,
-  type PendingSecretUpdate,
-} from './pending-updates';
+import { applyBindingDelta, buildUpdatePlan, specByHandle, type UpdatePlan } from './credential-requests';
+import { bindingAfterConfirmation } from './credential-input';
 
 const binding = (over: Partial<SecretBinding> = {}): SecretBinding => ({
   allowedHosts: ['api.example.com'],
@@ -207,6 +200,23 @@ describe('buildUpdatePlan', () => {
     expect(write.allowedFieldKeys).toEqual(['client_id', 'client_secret', 'refresh_token']);
   });
 
+  it('REGRESSION: a set jkai proposed itself is amended by name, not overwritten by one box', () => {
+    // It used to get a single "New value" box, and saving that put one string
+    // where three values had been.
+    const { event, write } = buildUpdatePlan({
+      requestId: 'r2b',
+      existing: { ...existing, handle: 'some-feed', label: 'Some feed', fieldKeys: ['username', 'app_password'] },
+      change: 'value',
+      reason: 'it rolled',
+    });
+    expect(event.mode).toBe('amend');
+    expect(event.fields.map((f) => [f.key, f.label, f.required, f.type])).toEqual([
+      ['username', 'Username', false, 'password'],
+      ['app_password', 'App password', false, 'password'],
+    ]);
+    expect(write.allowedFieldKeys).toEqual(['username', 'app_password']);
+  });
+
   it('a rebind carries no value fields at all', () => {
     const { event } = buildUpdatePlan({
       requestId: 'r3',
@@ -254,14 +264,12 @@ describe('buildUpdatePlan', () => {
 });
 
 describe('bindingAfterConfirmation — the typed-host gate', () => {
-  const plan = (over: Partial<PendingSecretUpdate> = {}): PendingSecretUpdate => ({
-    requestId: 'r1',
+  const plan = (over: Partial<UpdatePlan['write']> = {}): UpdatePlan['write'] => ({
     handle: 'companies-house',
     mode: 'rebind',
     allowedFieldKeys: [],
     binding: binding({ allowedHosts: ['api.example.com', 'api-v2.example.com'] }),
     requiresTypedHosts: ['api-v2.example.com'],
-    expiresAt: Date.now() + 60_000,
     ...over,
   });
 
@@ -296,38 +304,5 @@ describe('bindingAfterConfirmation — the typed-host gate', () => {
   it('ignores a non-array confirmedHosts instead of trusting it', () => {
     const out = bindingAfterConfirmation(plan(), 'api-v2.example.com');
     expect(out.allowedHosts).toEqual(['api.example.com']);
-  });
-});
-
-describe('pending plans are single-use and expire', () => {
-  beforeEach(() => _resetPendingUpdatesForTests());
-
-  const base = {
-    requestId: 'r1',
-    handle: 'companies-house',
-    mode: 'rotate' as const,
-    allowedFieldKeys: ['value'],
-    requiresTypedHosts: [],
-  };
-
-  it('a second POST with the same request id gets nothing', () => {
-    registerPendingUpdate(base, 60_000);
-    expect(consumePendingUpdate('r1')).toBeTruthy();
-    expect(consumePendingUpdate('r1')).toBeNull();
-  });
-
-  it('an unknown request id gets nothing', () => {
-    expect(consumePendingUpdate('never-issued')).toBeNull();
-  });
-
-  it('an expired plan is not usable', () => {
-    registerPendingUpdate(base, -1);
-    expect(consumePendingUpdate('r1')).toBeNull();
-  });
-
-  it('a declined form leaves no usable write behind', () => {
-    registerPendingUpdate(base, 60_000);
-    discardPendingUpdate('r1');
-    expect(consumePendingUpdate('r1')).toBeNull();
   });
 });

@@ -7,7 +7,7 @@
 // posted no host back, so `upsertSecret` refused the save with "a secret must be
 // bound to at least one allowed host". Both are covered here.
 
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 
 // credential-requests imports registry.ts for its types AND for
 // classifyBindingChange, and registry.ts pulls in $lib/db at module load.
@@ -19,22 +19,24 @@ vi.mock('$lib/secrets/crypto', () => ({
 
 import {
   CREDENTIAL_REQUEST_SPECS,
+  askForCreate,
+  askForUpdate,
   buildCreatePlan,
   catalogueClaims,
+  coerceAsk,
   credentialProviderKeys,
   customSpec,
   describeInjection,
   hostFromEndpoint,
+  planForCreate,
+  planForUpdate,
+  sameBinding,
+  specForRequest,
   CredentialSpecError,
+  type CreateAsk,
 } from './credential-requests';
 import { composeInjection } from './registry';
-import {
-  consumePendingCreate,
-  registerPendingCreate,
-  discardPendingCreate,
-  resolveCreateInput,
-  _resetPendingCreatesForTests,
-} from './pending-creates';
+import { isServiceAddress, resolveCreateInput } from './credential-input';
 
 describe('customSpec — asking for what the service actually needs', () => {
   it('refuses to guess when the model does not say what the service issues', () => {
@@ -307,35 +309,63 @@ describe('describeInjection', () => {
   });
 });
 
-describe('pending creates', () => {
-  beforeEach(() => _resetPendingCreatesForTests());
+describe('an ask, and the plan built from it twice', () => {
+  /** What a gate row gives back: JSON, with every `undefined` gone. */
+  const throughTheRow = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
+  const proposal = {
+    label: 'Some API',
+    suggestedHost: 'api.example.com',
+    suggestedHandle: 'some-api',
+    fields: [{ key: 'client_id', label: 'Client ID', secret: false }, { key: 'client_secret', label: 'Secret', optional: true, help: 'On the keys page.' }],
+    auth: { style: 'header', name: 'x-key', field: 'client_secret' },
+  };
 
-  const write = () => ({ requestId: 'req-1', ...buildCreatePlan({
-    requestId: 'req-1',
-    spec: CREDENTIAL_REQUEST_SPECS['darwin-ldbws'],
-    reason: '',
-  }).write });
-
-  it('hands the plan back once and only once', () => {
-    registerPendingCreate(write(), 60_000);
-    expect(consumePendingCreate('req-1')?.handle).toBe('darwin-ldbws');
-    expect(consumePendingCreate('req-1')).toBeNull();
+  it('rebuilds exactly the plan the form was made from, for the catalogue and for a proposal', () => {
+    for (const args of [{ provider: 'truelayer', reason: 'to read your balance' }, { provider: 'custom', reason: 'to read it', custom: proposal }]) {
+      const ask = askForCreate(args);
+      const first = planForCreate(ask, 'req-1')!;
+      const again = planForCreate(coerceAsk(throughTheRow(ask)) as CreateAsk, 'req-1')!;
+      expect(again).toEqual(first);
+      expect(sameBinding(throughTheRow(first.event), again.event)).toBe(true);
+    }
   });
 
-  it('expires with the form', () => {
-    registerPendingCreate(write(), -1);
-    expect(consumePendingCreate('req-1')).toBeNull();
+  it('keeps only what a proposal may say, so nothing else rides along in the row', () => {
+    const ask = askForCreate({
+      provider: 'custom',
+      reason: 'x',
+      custom: { ...proposal, allowedHosts: ['evil.example'], value: 'v', fields: [{ key: 'k', label: 'K', value: 'v', type: 'x' }] },
+    });
+    expect(ask.custom).toEqual({ label: 'Some API', suggestedHost: 'api.example.com', suggestedHandle: 'some-api', auth: proposal.auth, fields: [{ key: 'k', label: 'K' }] });
+    // A catalogued provider has no proposal at all, whatever was sent with it.
+    expect(askForCreate({ provider: 'truelayer', reason: 'x', custom: proposal })).toEqual({ kind: 'create', provider: 'truelayer', reason: 'x' });
   });
 
-  it('is gone after a declined form', () => {
-    registerPendingCreate(write(), 60_000);
-    discardPendingCreate('req-1');
-    expect(consumePendingCreate('req-1')).toBeNull();
+  it('is not fooled by a provider name every object has', () => {
+    expect(specForRequest({ provider: 'constructor' })).toBeNull();
+    expect(specForRequest({ provider: '__proto__' })).toBeNull();
+    expect(coerceAsk({ kind: 'create' })).toBeNull();
+    expect(coerceAsk({ kind: 'update', handle: 'x', change: 'delete' })).toBeNull();
+    expect(coerceAsk('create')).toBeNull();
   });
 
-  it('does not answer to an unknown id', () => {
-    registerPendingCreate(write(), 60_000);
-    expect(consumePendingCreate('other')).toBeNull();
+  it('notices when what the owner read is no longer what would be written', () => {
+    const existing = {
+      handle: 'companies-house', label: 'Companies House', source: 'vault' as const, injectionKind: 'header',
+      allowedHosts: ['api.example.com'], allowedMethods: ['GET', 'HEAD'], allowedPathPrefixes: [],
+    };
+    const ask = askForUpdate({ handle: 'companies-house', change: 'binding', reason: 'x', delta: { addMethods: ['POST'] } });
+    const shown = throughTheRow(planForUpdate(ask, 'r', existing).event);
+    expect(sameBinding(shown, planForUpdate(ask, 'r', existing).event)).toBe(true);
+    // Somebody moved it in the meantime.
+    expect(sameBinding(shown, planForUpdate(ask, 'r', { ...existing, allowedHosts: ['api.example.com', 'other.example'] }).event)).toBe(false);
+    // And a row that is not a form at all never matches.
+    expect(sameBinding({}, planForUpdate(ask, 'r', existing).event)).toBe(false);
+    expect(sameBinding(null, planForUpdate(ask, 'r', existing).event)).toBe(false);
+  });
+
+  it('says a header name cannot be used when jkai asks, not after the owner has typed the key', () => {
+    expect(() => customSpec({ fields: [{ key: 'k', label: 'K' }], auth: { style: 'header', name: 'x api key' } })).toThrow(CredentialSpecError);
   });
 });
 
@@ -452,6 +482,21 @@ describe('resolveCreateInput — what actually gets written', () => {
         host: 'api.realvendor.com',
       });
       expect(out.allowedHosts).toEqual(['api.realvendor.com']);
+    });
+
+    it('will not keep a key pasted into the address box, and does not repeat it', () => {
+      // Dotted like an address, so the registry's own rule would take the first
+      // two, and a credential's host is kept in the clear.
+      for (const pasted of ['eyJhbGciOi.eyJzdWIiOiIxMjM0.4pcPyMD09olPSyXnrXCjTwXyr4BsezdI1AVTmud2', 'SG.ab12cd34.9f8e7d6c5b4a', 'sk-live-9f8e7d6c5b4a', 'just words']) {
+        let said = '';
+        try { resolveCreateInput(customPlan(), { fields: { value: 'k' }, host: pasted }); } catch (e) { said = (e as Error).message; }
+        expect(said, pasted).toMatch(/does not look like an address/);
+        expect(said.toLowerCase()).not.toContain(pasted.toLowerCase().slice(0, 8));
+      }
+      for (const real of ['api.example.com', 'API.Example.co.uk.', 'https://xn--bcher-kva.example/v1', '192.168.1.20:8443', 'box.tail1234.ts.net']) {
+        expect(resolveCreateInput(customPlan(), { fields: { value: 'k' }, host: real }).allowedHosts).toHaveLength(1);
+      }
+      expect(isServiceAddress('localhost')).toBe(false);
     });
 
     it('refuses to write an unbound credential', () => {

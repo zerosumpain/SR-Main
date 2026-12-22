@@ -47,6 +47,28 @@ describe('HomeAssistantService', () => {
     );
   });
 
+  it('takes up the stored token when the one it holds is refused, and asks once more', async () => {
+    const refused = { ok: false, status: 401, statusText: 'Unauthorized' };
+    const fine = { ok: true, headers: { get: () => 'application/json' }, json: () => Promise.resolve({ state: 'on' }) };
+    const stored = vi.fn().mockResolvedValue({ url: 'http://ha:8123', token: 'new-token' });
+    const shared = new HomeAssistantService('http://localhost:8123', 'old-token', stored);
+    mockFetch.mockResolvedValueOnce(refused).mockResolvedValueOnce(fine).mockResolvedValueOnce(refused);
+    expect((await shared.queryState('light.a')).success).toBe(true);
+    expect(mockFetch.mock.calls.map(([url, init]) => [url, init.headers.Authorization])).toEqual([
+      ['http://localhost:8123/api/states/light.a', 'Bearer old-token'],
+      ['http://ha:8123/api/states/light.a', 'Bearer new-token'],
+    ]);
+    // The stored one is now the one being refused: once is enough.
+    expect(await shared.queryState('light.a')).toEqual({ success: false, error: 'HA API error: 401 Unauthorized' });
+    expect(mockFetch).toHaveBeenCalledTimes(3);
+  });
+
+  it('never swaps a token somebody is trying out for the stored one', async () => {
+    mockFetch.mockResolvedValueOnce({ ok: false, status: 401, statusText: 'Unauthorized' });
+    expect((await service.testConnection()).success).toBe(false);
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+  });
+
   it('queries entity state', async () => {
     mockFetch.mockResolvedValueOnce({
       ok: true,

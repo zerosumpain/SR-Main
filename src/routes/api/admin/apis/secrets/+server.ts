@@ -2,12 +2,9 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { isOwnerEmail } from '$lib/server/access';
 import {
-  amendSecretValueFields,
   deleteSecret,
   listRefSources,
   listSecrets,
-  rotateSecretValue,
-  updateSecretBinding,
   upsertSecret,
   SecretError,
   type SecretInjection,
@@ -17,10 +14,8 @@ import {
   buildCreatePlan,
   CREDENTIAL_REQUEST_SPECS,
   CredentialSpecError,
-  type CreateWrite,
 } from '$lib/secrets/credential-requests';
-import { bindingAfterConfirmation, consumePendingUpdate } from '$lib/secrets/pending-updates';
-import { consumePendingCreate, resolveCreateInput } from '$lib/secrets/pending-creates';
+import { failureKind, refuseRequestedKey, saveRequestedKey, writeNewCredential } from '$lib/secrets/key-requests.server';
 
 // There is deliberately NO endpoint that returns a secret value — not even for
 // the owner, not even write-then-read. `listSecrets` returns SecretMeta, which
@@ -61,59 +56,10 @@ function errResponse(err: unknown) {
   if (err instanceof SecretError || err instanceof CredentialSpecError) {
     return json({ error: err.message }, { status: 400 });
   }
-  return json({ error: err instanceof Error ? err.message : 'Unexpected error' }, { status: 500 });
-}
-
-/**
- * Write a brand-new credential from the plan the chat gate parked under this
- * request id.
- *
- * The plan supplies the handle, source, injection, methods and path scoping. The
- * browser supplies the values the owner typed and — only where the plan says so
- * — the hostname:
- *
- *   * `hostEditable` is the `custom` path: the host began as a model suggestion,
- *     is rendered as an editable box, and is whatever the owner leaves in it.
- *   * `hostFromField` is for credentials that name their own endpoint (a Kafka
- *     bootstrap server issued per subscription); the host is read out of the
- *     field the owner filled in.
- *
- * Either way the hostname arrives from the owner's keyboard. A model suggestion
- * on its own writes nothing.
- */
-async function writeNewCredential(plan: CreateWrite, body: Record<string, unknown>) {
-  const { value, allowedHosts } = resolveCreateInput(plan, body);
-
-  const meta = await upsertSecret({
-    handle: plan.handle,
-    label: plan.label,
-    source: plan.source,
-    value,
-    refKey: plan.refKey,
-    injection: plan.injection,
-    allowedHosts,
-    allowedPathPrefixes: plan.allowedPathPrefixes,
-    allowedMethods: plan.allowedMethods,
-    notes: plan.notes,
-  });
-
-  // Companion rows carry no value of their own — a `ref` row's value is minted
-  // at call time from the vault row just written.
-  for (const c of plan.companions) {
-    await upsertSecret({
-      handle: c.handle,
-      label: `${plan.label} (token)`,
-      source: c.source,
-      refKey: c.refKey,
-      injection: c.injection,
-      allowedHosts: c.allowedHosts,
-      allowedPathPrefixes: c.allowedPathPrefixes ?? [],
-      allowedMethods: c.allowedMethods,
-      notes: c.notes,
-    });
-  }
-
-  return json({ secret: meta });
+  // Not the message: a database error's text is the whole query with its values,
+  // which here means a credential's last four characters and its ciphertext.
+  console.error(`[keys] the credential register failed (${failureKind(err)})`);
+  return json({ error: 'That did not work just now. Try again in a minute.' }, { status: 500 });
 }
 
 /** GET — registered secrets (metadata only) + the ref sources available. */
@@ -141,90 +87,30 @@ export const POST: RequestHandler = async ({ request, locals }) => {
     return json({ error: 'Invalid JSON' }, { status: 400 });
   }
 
-  // Credential-modal paths, create and update alike. The browser sends a request
-  // id, not a destination: the write was authored server-side by the chat gate
-  // and parked before the form was ever shown. So the page decides WHAT VALUE
-  // goes in, and nothing about where the credential may go.
-  if (typeof body.requestId === 'string') {
-    const create = consumePendingCreate(body.requestId);
-    if (create) {
-      const allowed = new Set(['requestId', 'value', 'fields', 'host']);
-      const extra = Object.keys(body).filter((k) => !allowed.has(k));
-      if (extra.length) {
-        return json(
-          { error: `a new credential accepts only ${[...allowed].join(', ')} — got unexpected ${extra.join(', ')}` },
-          { status: 400 },
-        );
-      }
-      try {
-        return await writeNewCredential(create, body);
-      } catch (err) {
-        return errResponse(err);
-      }
+  // The chat's private form. It sends which question this answers and what was
+  // typed into its boxes, and nothing about where a key may go: the write is
+  // built again here from the question's own row (`key-requests.server`), which
+  // also tells the turn that is waiting. The reply is a sentence and a handle.
+  // It never carries the credential's metadata, whose `hint` is the last four
+  // characters of what was just typed.
+  if (body.requestId !== undefined) {
+    const allowed = new Set(['jobId', 'requestId', 'fields', 'refuse']);
+    if (typeof body.requestId !== 'string' || typeof body.jobId !== 'string' || Object.keys(body).some((k) => !allowed.has(k))) {
+      return json({ error: 'That form is out of date. Reload the page and try again.' }, { status: 400 });
     }
-
-    const allowed = new Set(['requestId', 'value', 'fields', 'confirmedHosts']);
-    const extra = Object.keys(body).filter((k) => !allowed.has(k));
-    if (extra.length) {
-      return json(
-        { error: `a credential update accepts only ${[...allowed].join(', ')} — got unexpected ${extra.join(', ')}` },
-        { status: 400 },
-      );
-    }
-
-    // The UPDATE path's one genuine browser contribution is `confirmedHosts` —
-    // the hostnames the owner typed — and those are checked against the plan
-    // rather than trusted. A host the plan never proposed cannot be added by
-    // typing it, and a proposed host the owner did NOT type is dropped before
-    // the write. Both directions therefore fail towards less reach.
-    const plan = consumePendingUpdate(body.requestId);
-    if (!plan) {
-      return json(
-        { error: 'that credential form has expired or was already submitted — ask jkai to try again' },
-        { status: 409 },
-      );
-    }
-
-    try {
-      if (plan.mode === 'rebind') {
-        // Every newly-reachable host needs the owner to have typed it; ones they
-        // skipped are dropped rather than rejecting the proposal wholesale.
-        const meta = await updateSecretBinding(
-          plan.handle,
-          bindingAfterConfirmation(plan, body.confirmedHosts),
-        );
-        return json({ secret: meta });
-      }
-
-      if (plan.mode === 'amend') {
-        const raw = (body.fields ?? {}) as Record<string, unknown>;
-        // Field keys come from the plan too, so the page cannot inject a key the
-        // catalogue never declared into the stored credential set.
-        const patch: Record<string, string> = {};
-        for (const key of plan.allowedFieldKeys) {
-          const v = String(raw[key] ?? '').trim();
-          if (v) patch[key] = v;
-        }
-        if (Object.keys(patch).length === 0) {
-          return json({ error: 'nothing to change — fill in at least one field' }, { status: 400 });
-        }
-        return json({ secret: await amendSecretValueFields(plan.handle, patch) });
-      }
-
-      if (typeof body.value !== 'string' || !body.value.trim()) {
-        return json({ error: 'value is required' }, { status: 400 });
-      }
-      return json({ secret: await rotateSecretValue(plan.handle, body.value) });
-    } catch (err) {
-      return errResponse(err);
-    }
+    const which = { jobId: body.jobId, requestId: body.requestId };
+    const answer =
+      body.refuse === true
+        ? await refuseRequestedKey(which, 'main:web')
+        : await saveRequestedKey({ ...which, fields: body.fields }, 'main:web');
+    return answer.ok ? json({ ok: true, handle: answer.handle, text: answer.text }) : json({ error: answer.error }, { status: answer.status });
   }
 
   // Quick-add from /admin/ai/apis. Same catalogue, same server-authored write as
-  // the chat modal — the owner is typing directly into the admin page, so there
-  // is no SSE round trip to park a plan against, and the provider key names the
-  // spec instead. `custom` is deliberately not reachable here: it has no binding
-  // of its own, and the generic form below already expresses anything it could.
+  // the chat's form — the owner is typing directly into the admin page, so there
+  // is no waiting turn, and the provider key names the spec instead. `custom` is
+  // deliberately not reachable here: it has no binding of its own, and the
+  // generic form below already expresses anything it could.
   if (typeof body.provider === 'string') {
     const allowed = new Set(['provider', 'value', 'fields']);
     const extra = Object.keys(body).filter((k) => !allowed.has(k));
@@ -247,7 +133,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
     }
     try {
       const { write } = buildCreatePlan({ requestId: 'admin-quick-add', spec, reason: '' });
-      return await writeNewCredential(write, body);
+      return json({ secret: await writeNewCredential(write, body) });
     } catch (err) {
       return errResponse(err);
     }

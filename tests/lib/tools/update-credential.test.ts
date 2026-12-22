@@ -7,28 +7,30 @@
 // cannot widen that row's reach on its own say-so.
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
+import type { ToolExecContext } from '$lib/tools/registry-internal';
+import type { KeyRequest } from '$lib/secrets/key-form';
 
-const outcomes: Array<{ status: string; handle?: string }> = [];
-const requests: Array<Record<string, unknown>> = [];
 let secrets: Record<string, Record<string, unknown>> = {};
 
-vi.mock('$lib/jkai/tool-step-bus', () => ({
-  requestSecretFromUser: vi.fn(async (_busKey: string, req: Record<string, unknown>) => {
-    requests.push(req);
-    return outcomes.shift() ?? { status: 'unattended' };
-  }),
-}));
-
-vi.mock('$lib/secrets/registry', () => ({
+vi.mock('$lib/secrets/registry', async (original) => ({
+  // The diff the owner reads is the real one.
+  classifyBindingChange: (await original<typeof import('$lib/secrets/registry')>()).classifyBindingChange,
   getSecretMeta: vi.fn(async (handle: string) => secrets[handle] ?? null),
 }));
+vi.mock('$lib/db', () => ({ db: {} }));
 
 const { handleUpdateCredential } = await import('$lib/tools/tools/update-credential');
 
 /** Shaped like the TrueLayer secret that actually leaked on 2026-08-01. */
 const CANARY = 'tlcs_live_abcd1234efgh5678ijkl9012mnop3456';
 
-const ctx = { emit: () => {}, busKey: 'chat-1' };
+const ctx: ToolExecContext = {
+  emit: () => {},
+  jobId: 'job-1',
+  principal: { principalId: 'owner', via: 'device', attended: true, jobId: 'job-1' },
+};
+/** The form a call would open, or undefined when none was made. */
+const requested = (res: { data?: unknown }) => (res.data as { request?: KeyRequest } | undefined)?.request;
 
 const vaultRow = (over: Record<string, unknown> = {}) => ({
   handle: 'companies-house',
@@ -42,8 +44,6 @@ const vaultRow = (over: Record<string, unknown> = {}) => ({
 });
 
 beforeEach(() => {
-  outcomes.length = 0;
-  requests.length = 0;
   secrets = { 'companies-house': vaultRow() };
 });
 
@@ -55,8 +55,8 @@ describe('argument guard', () => {
     );
     expect(res.success).toBe(false);
     expect(JSON.stringify(res)).not.toContain(CANARY);
-    // Nothing reached the human channel, so nothing reached the SSE transcript.
-    expect(requests).toHaveLength(0);
+    // No form was made, so nothing reached the stream.
+    expect(requested(res)).toBeUndefined();
   });
 
   it('REGRESSION: a long but perfectly ordinary handle is NOT mistaken for a secret', async () => {
@@ -68,11 +68,10 @@ describe('argument guard', () => {
     const long = 'companies-house-production';
     expect(long.length, 'precondition: long enough to trip the heuristic').toBeGreaterThanOrEqual(25);
     secrets[long] = vaultRow({ handle: long });
-    outcomes.push({ status: 'declined' });
 
     const res = await handleUpdateCredential({ handle: long, change: 'value', reason: 'the key expired' }, ctx);
     expect(res.success).toBe(true);
-    expect(requests).toHaveLength(1);
+    expect(requested(res)).toBeDefined();
   });
 
   it('still refuses a credential-shaped string in any OTHER argument', async () => {
@@ -93,7 +92,7 @@ describe('argument guard', () => {
     );
     expect(res.success).toBe(false);
     expect(res.error).toMatch(/not a registry handle/);
-    expect(requests).toHaveLength(0);
+    expect(requested(res)).toBeUndefined();
   });
 
   it('refuses a credential smuggled through a proposed hostname', async () => {
@@ -115,7 +114,7 @@ describe('it can only change what already exists', () => {
     expect(res.success).toBe(false);
     expect(res.error).toMatch(/no secret registered/);
     expect(res.error).toMatch(/request_credential/);
-    expect(requests).toHaveLength(0);
+    expect(requested(res)).toBeUndefined();
   });
 
   it('has no parameter that can change injection, source or refKey', async () => {
@@ -129,10 +128,8 @@ describe('it can only change what already exists', () => {
     }
   });
 
-  it('is not marked destructive — the modal is the human gate', async () => {
+  it('is not marked destructive — the form is the human gate', async () => {
     const mod = await import('$lib/tools/tools/update-credential');
-    // Same reasoning as request_credential: the 240s destructive banner stacked
-    // in front of the 180s form wait would exceed a 300s read timeout.
     expect((mod.default as { destructive?: boolean }).destructive).toBe(false);
   });
 });
@@ -146,39 +143,51 @@ describe('ref rows', () => {
     expect(String(data.note)).toMatch(/not stored in the registry/);
     // No form was opened: writing one through would materialise a plaintext
     // keys.json, which is gitignored AND outside the backup set.
-    expect(requests).toHaveLength(0);
+    expect(requested(res)).toBeUndefined();
   });
 
   it('still allows a ref row s binding to be changed', async () => {
     secrets['tavily'] = vaultRow({ handle: 'tavily', source: 'ref', refKey: 'tavily' });
-    outcomes.push({ status: 'declined' });
-    await handleUpdateCredential(
+    const res = await handleUpdateCredential(
       { handle: 'tavily', change: 'binding', reason: 'narrowing', binding: { removeMethods: ['HEAD'] } },
       ctx,
     );
-    expect(requests).toHaveLength(1);
+    expect(requested(res)).toMatchObject({ mode: 'rebind', proposed: { methods: ['GET'] } });
   });
 });
 
 describe('the binding delta is a proposal, not a write', () => {
-  it('passes the delta through as a request and never writes it itself', async () => {
-    outcomes.push({ status: 'declined' });
-    await handleUpdateCredential(
+  it('hands over the difference to be read, and never writes it itself', async () => {
+    const res = await handleUpdateCredential(
       {
         handle: 'companies-house',
         change: 'binding',
         reason: 'the vendor moved domains',
-        binding: { addHosts: ['api-v2.example.com'] },
+        binding: { addHosts: ['api-v2.example.com'], label: 'ignored' },
       },
       ctx,
     );
-    // The tool's whole contribution is asking. The row is re-read and the write
-    // authored by the gate; nothing here touches the registry.
-    expect(requests[0].update).toMatchObject({
-      handle: 'companies-house',
-      change: 'binding',
-      delta: { addHosts: ['api-v2.example.com'] },
+    // The tool's whole contribution is asking. The row is read again and the
+    // write authored when the form comes back; nothing here writes anything.
+    expect(requested(res)).toMatchObject({
+      ask: { kind: 'update', handle: 'companies-house', change: 'binding', delta: { addHosts: ['api-v2.example.com'] } },
+      kind: 'update',
+      mode: 'rebind',
+      requiresTypedHosts: ['api-v2.example.com'],
+      form: { jobId: 'job-1', fields: [{ name: 'allow:api-v2.example.com' }] },
     });
+    expect(requested(res)!.ask).not.toHaveProperty('delta.label');
+  });
+
+  it('says what is wrong with a proposal to the model, before the owner types anything', async () => {
+    for (const [binding, complaint] of [
+      [{ addHosts: ['https://api.example.com/v2'] }, /bare hostnames/],
+      [{ addHosts: ['*'] }, /bare hostnames/],
+      [{ removeHosts: ['api.company-information.service.gov.uk'] }, /nowhere it may be sent/],
+    ] as const) {
+      const res = await handleUpdateCredential({ handle: 'companies-house', change: 'binding', reason: 'x', binding }, ctx);
+      expect(res).toMatchObject({ success: false, error: expect.stringMatching(complaint) });
+    }
   });
 
   it('rejects an empty binding change rather than opening a pointless form', async () => {
@@ -187,7 +196,7 @@ describe('the binding delta is a proposal, not a write', () => {
       ctx,
     );
     expect(res.success).toBe(false);
-    expect(requests).toHaveLength(0);
+    expect(requested(res)).toBeUndefined();
   });
 
   it('rejects an unknown change kind', async () => {
@@ -200,51 +209,20 @@ describe('the binding delta is a proposal, not a write', () => {
   });
 });
 
-describe('the tool result carries no value-shaped field', () => {
-  it('reports the binding as it ACTUALLY is after the write, not as proposed', async () => {
-    outcomes.push({ status: 'stored', handle: 'companies-house' });
-    // The owner declined to type the proposed host, so it was dropped. The model
-    // must be told the real binding or it will keep calling a host that 403s.
-    const res = await handleUpdateCredential(
-      {
-        handle: 'companies-house',
-        change: 'binding',
-        reason: 'the vendor moved domains',
-        binding: { addHosts: ['api-v2.example.com'] },
-      },
-      ctx,
-    );
-    const data = res.data as Record<string, unknown>;
-    expect(data.status).toBe('updated');
-    expect(data.allowedHosts).toEqual(['api.company-information.service.gov.uk']);
-    // A fixed allow-list. A new key here is a deliberate decision, not drift.
-    expect(Object.keys(data).sort()).toEqual(
-      [
-        'allowedHosts',
-        'allowedMethods',
-        'allowedPathPrefixes',
-        'change',
-        'handle',
-        'injection',
-        'status',
-        'storeOnly',
-      ].sort(),
-    );
-    for (const banned of ['value', 'secret', 'hint', 'length', 'preview', 'last4']) {
-      expect(data).not.toHaveProperty(banned);
-    }
+describe('what comes back', () => {
+  it('has no value-shaped field, not even the last four characters the register keeps', async () => {
+    secrets['companies-house'] = vaultRow({ hint: '3456' });
+    const res = await handleUpdateCredential({ handle: 'companies-house', change: 'value', reason: 'the key expired' }, ctx);
+    const request = requested(res)!;
+    expect(request.form).toMatchObject({ title: 'New key for Companies House', why: 'the key expired' });
+    expect(JSON.stringify(res)).not.toContain('3456');
+    for (const banned of ['value', 'secret', 'length', 'preview', 'last4', 'payload', 'hint']) expect(request).not.toHaveProperty(banned);
   });
 
-  it('reports declined / timeout / unattended without inventing detail', async () => {
-    for (const status of ['declined', 'timeout', 'unattended'] as const) {
-      outcomes.push({ status });
-      const res = await handleUpdateCredential(
-        { handle: 'companies-house', change: 'value', reason: 'the key expired' },
-        ctx,
-      );
-      const data = res.data as Record<string, unknown>;
-      expect(data.status).toBe(status);
-      expect(Object.keys(data).sort()).toEqual(['note', 'status']);
+  it('with nobody at a screen, is what it always was', async () => {
+    for (const c of [undefined, { ...ctx, principal: { principalId: 'owner', via: 'whatsapp', attended: false, jobId: 'job-1' } } as ToolExecContext]) {
+      const res = await handleUpdateCredential({ handle: 'companies-house', change: 'value', reason: 'the key expired' }, c);
+      expect(res.data).toEqual({ status: 'unattended', note: expect.stringContaining('no form could be shown') });
     }
   });
 });

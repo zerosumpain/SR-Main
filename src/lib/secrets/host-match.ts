@@ -39,6 +39,14 @@ export function hostMatchesPattern(host: string, pattern: string): boolean {
   return h === p;
 }
 
+/**
+ * Whether an allow-list may hold this at all: a dotted hostname, or one
+ * wildcarded at the front. `normaliseHost` first.
+ */
+export function isHostPattern(host: string): boolean {
+  return /^(\*\.)?[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/.test(host);
+}
+
 export function hostAllowed(host: string, allowedHosts: string[]): boolean {
   return (allowedHosts ?? []).some((p) => hostMatchesPattern(host, p));
 }

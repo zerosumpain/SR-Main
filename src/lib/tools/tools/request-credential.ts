@@ -3,10 +3,17 @@
 // `request_credential` — ask the owner for a credential, out of band.
 //
 // The model calls this INSTEAD of asking the owner to paste a key into the
-// chat. A form opens in the owner's browser; the value goes straight from there
-// to the owner-gated secrets endpoint and into `api_secrets` encrypted at rest.
-// The model gets back a status and a handle. It never sees the value, and there
-// is no read-back path anywhere in the registry.
+// chat. A form opens on the owner's screen, the website's or the phone's; the
+// value goes straight from there to an owner-gated endpoint and into
+// `api_secrets` encrypted at rest. The model gets back a status and a handle. It
+// never sees the value, and there is no read-back path anywhere in the registry.
+//
+// Two processes share this. The tool runs here and AUTHORS the form; the chat,
+// which holds the turn, is SR-Jkai-Core. So on a turn whose owner can answer,
+// the result carries `request`, the form and what it was built from, and Core
+// opens the gate, waits, and gives the model the outcome in its place
+// (`requireKey`). Everywhere else there is nobody to show a form to, and the
+// result says so, as it always has.
 //
 // Why this tool has almost no parameters
 // --------------------------------------
@@ -21,48 +28,39 @@
 import { register } from '../registry-internal';
 import type { ToolDefinition, ToolExecContext, ToolResult } from '../registry-internal';
 import {
-  CREDENTIAL_REQUEST_SPECS,
+  askForCreate,
   credentialProviderKeys,
-  customSpec,
   CredentialSpecError,
-  type CredentialRequestSpec,
+  planForCreate,
+  type CreatePlan,
 } from '$lib/secrets/credential-requests';
-import { requestSecretFromUser } from '$lib/jkai/tool-step-bus';
+import { keyRequest } from '$lib/secrets/key-form';
 import { hasSensitive } from '$lib/security/sensitive';
 
 /**
- * Every string the model can ever get back. Deliberately a fixed table: an
- * error built from user input is a channel, and this tool sits next to a
- * plaintext credential.
+ * What a caller with nobody at a screen is told. Fixed text: an error built from
+ * input is a channel, and this tool sits next to a plaintext credential. What
+ * happens to a form that IS shown is said by the chat that shows it.
  */
-const NOTES = {
-  timeout:
-    'the owner may still be fetching it — call api_secrets_list on your next turn to check whether it arrived',
-  unattended:
-    'no browser session is attached, so no form could be shown. Ask the owner to open /jkai and try again.',
-  declined: 'the owner closed the form without saving',
+export const UNATTENDED = {
+  status: 'unattended',
+  note: 'no browser session is attached, so no form could be shown. Ask the owner to open /jkai and try again.',
 } as const;
 
 /**
- * Throws `CredentialSpecError` when a `custom` proposal does not describe a
- * workable credential (a multi-field set with no way to authenticate, a `basic`
- * style with no password field). The tool turns that into an error the model can
- * act on; the chat route calls this again with the SAME arguments, so by then it
- * has already been validated.
+ * The turn a form could be shown on, or null.
+ *
+ * Only the owner's own turn, at a screen he is using: `attended` is sealed by
+ * the chat, for a browser or phone turn that is still running. WhatsApp, a
+ * schedule, a workflow and an agent on the MCP server have nobody who could type
+ * into a form. Nor has a tool that calls this one: the chat only ever sees the
+ * outer tool's answer, so there would be nothing to open.
  */
-export function specForRequest(args: Record<string, unknown>): CredentialRequestSpec | null {
-  const provider = String(args.provider ?? '').trim();
-  if (provider === 'custom') {
-    const c = (args.custom ?? {}) as Record<string, unknown>;
-    return customSpec({
-      label: c.label ? String(c.label) : undefined,
-      suggestedHost: c.suggestedHost ? String(c.suggestedHost) : undefined,
-      suggestedHandle: c.suggestedHandle ? String(c.suggestedHandle) : undefined,
-      fields: Array.isArray(c.fields) ? (c.fields as never[]) : undefined,
-      auth: (c.auth ?? undefined) as never,
-    });
-  }
-  return CREDENTIAL_REQUEST_SPECS[provider] ?? null;
+export function formTurn(ctx?: ToolExecContext): string | null {
+  const p = ctx?.principal;
+  if (!p || p.principalId !== 'owner' || !p.attended || ctx?.depth) return null;
+  if (p.via !== 'session' && p.via !== 'device') return null;
+  return p.jobId ?? null;
 }
 
 /**
@@ -123,19 +121,20 @@ export async function handleRequestCredential(
     };
   }
 
-  let spec: CredentialRequestSpec | null;
+  const ask = askForCreate(args ?? {});
+  let plan: CreatePlan | null;
   try {
-    spec = specForRequest(args);
+    plan = planForCreate(ask, crypto.randomUUID());
   } catch (err) {
     // An incoherent `custom` proposal. The message names what to change, so the
     // model can fix the call rather than falling back to asking for a paste.
     if (err instanceof CredentialSpecError) return { success: false, error: err.message };
     throw err;
   }
-  if (!spec) {
+  if (!plan) {
     return {
       success: false,
-      error: `unknown provider "${String(args.provider ?? '')}". Use one of: ${credentialProviderKeys().join(', ')}.`,
+      error: `unknown provider "${ask.provider}". Use one of: ${credentialProviderKeys().join(', ')}.`,
     };
   }
 
@@ -150,7 +149,7 @@ export async function handleRequestCredential(
   // a binding change is a reviewed diff and a newly-reachable host has to be
   // typed by the owner.
   const { getSecretMeta } = await import('$lib/secrets/registry');
-  const clash = await getSecretMeta(spec.binding.handle);
+  const clash = await getSecretMeta(plan.write.handle);
   if (clash) {
     return {
       success: false,
@@ -161,30 +160,8 @@ export async function handleRequestCredential(
     };
   }
 
-  const reason = String(args.reason ?? '').slice(0, 200);
-  const outcome = await requestSecretFromUser(String(ctx?.busKey ?? ''), {
-    provider: spec.provider,
-    reason,
-    custom: spec.provider === 'custom' ? (args.custom as never) : undefined,
-  });
-
-  if (outcome.status === 'stored') {
-    return {
-      success: true,
-      data: {
-        status: 'stored',
-        handle: outcome.handle ?? spec.binding.handle,
-        // Binding facts, so the model knows what it may now do. No value, no
-        // hint, no length, no character class.
-        allowedHosts: spec.binding.allowedHosts,
-        injection: spec.binding.injection.kind,
-        storeOnly: spec.binding.injection.kind === 'none',
-        companions: (spec.companions ?? []).map((c) => c.handle),
-      },
-    };
-  }
-
-  return { success: true, data: { status: outcome.status, note: NOTES[outcome.status] } };
+  const jobId = formTurn(ctx);
+  return { success: true, data: { ...UNATTENDED, ...(jobId ? { request: keyRequest(plan.event, ask, jobId) } : {}) } };
 }
 
 const def: ToolDefinition = {
@@ -196,7 +173,7 @@ const def: ToolDefinition = {
   description:
     'Ask the owner for a credential you need — an API key, a username and password, a client id and secret, ' +
     'a queue group plus login, or any other set of values a service issues. ' +
-    'Opens a secure form in their browser; the values go straight into the encrypted secret registry ' +
+    'Opens a private form on their screen; the values go straight into the encrypted secret registry ' +
     'and are NEVER returned to you — you get back only a handle to reference. ' +
     'Ask for what the service ACTUALLY needs: check its documentation first, and list every value in ' +
     '`custom.fields`. Asking for "an API key" when the service issues three values wastes the owner\'s time ' +
@@ -286,11 +263,8 @@ const def: ToolDefinition = {
     },
     required: ['provider', 'reason'],
   },
-  // NOT destructive. The MCP destructive gate blocks up to 240s on its own
-  // confirm banner BEFORE the handler runs; stacking that in front of a 180s
-  // form wait would exceed a 300s MCP read timeout and strand the turn before
-  // the form ever appeared. The modal IS the human gate — it shows the
-  // destination and binding and requires an explicit save.
+  // NOT destructive. The form IS the human gate: it shows where the key will go
+  // and needs an explicit save, so a card in front of it would ask twice.
   destructive: false,
   handler: handleRequestCredential,
 };

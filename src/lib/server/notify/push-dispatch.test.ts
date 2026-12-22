@@ -124,6 +124,19 @@ describe('messageFor', () => {
     });
   });
 
+  it('a turn stopped for a key opens the form in the app: no buttons, no category an older app lacks', () => {
+    const m = messageFor(row({
+      title: 'jkai needs a key',
+      body: 'TrueLayer (open banking). To read your balance.',
+      data: { gate: 'secret', jobId: 'j1', requestId: 'r1', conversationId: 'conv-1', fields: ['client_secret'], handle: 'truelayer-oauth' },
+    }));
+    expect(m).toMatchObject({ category: 'sr.alert', threadId: 'chat', level: 'time-sensitive', tier: 'minimal' });
+    expect(m).not.toHaveProperty('forProvenPhone');
+    // The ids that find the form, the page an older app opens, and nothing more.
+    expect(m.userInfo).toEqual({ id: row().id, category: 'chat', url: '/jkai?c=conv-1', gate: 'secret', jobId: 'j1', requestId: 'r1', conversationId: 'conv-1' });
+    expect(messageFor(row({ data: { gate: 'secret', requestId: 'r1' } })).userInfo?.gate).toBeUndefined();
+  });
+
   it('treats a gate without a job as an ordinary alert: nothing to answer it with', () => {
     expect(messageFor(row({ data: { gate: 'confirm' } })).category).toBe('sr.alert');
   });

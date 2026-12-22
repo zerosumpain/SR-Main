@@ -20,7 +20,7 @@
 // hand them over. They ended up in ten places including an LLM provider. This
 // table plus the modal is the supported alternative.
 
-import { classifyBindingChange, type BindingChange, type SecretBinding, type SecretInjection } from './registry';
+import { classifyBindingChange, type BindingChange, type SecretBinding, type SecretInjection, type SecretMeta } from './registry';
 import { OAUTH_PROVIDERS } from './oauth-refresh';
 
 export interface CredentialField {
@@ -537,6 +537,11 @@ export function customSpec(input: CustomCredentialProposal): CredentialRequestSp
     case 'header':
     case 'query':
       if (!name) throw new CredentialSpecError(`auth.style "${style}" needs auth.name (the ${style} name to send it as).`);
+      // The registry's own rule, applied when jkai asks. Found at save time it
+      // would be the owner, key already typed, who met it.
+      if (!/^[A-Za-z0-9_.-]{1,64}$/.test(name)) {
+        throw new CredentialSpecError(`auth.name must be a plain ${style} name: letters, digits, dot, dash or underscore, 64 at most.`);
+      }
       injection = style === 'header' ? { kind: 'header', name, field: wireField() } : { kind: 'query', name, field: wireField() };
       break;
     case 'basic': {
@@ -642,12 +647,12 @@ export function describeInjection(injection: SecretInjection): string {
 // modal never sent, so a `custom` credential arrived with no host at all and
 // `upsertSecret` refused it — every custom credential request failed to save.
 //
-// It now works the same way an update does. The plan below is authored HERE,
-// parked under the request id before the form is shown (see pending-creates.ts),
-// and the browser posts only the values the owner typed. The binding cannot be
-// influenced by what comes back over the wire, and the one thing the owner
-// genuinely decides — the hostname, on the `custom` path where it started life
-// as a model suggestion — is theirs to type.
+// It now works the same way an update does. The plan below is authored HERE, and
+// again here when the form comes back (`planForCreate`), and the page posts only
+// the values the owner typed. The binding cannot be influenced by what comes
+// back over the wire, and the one thing the owner genuinely decides — the
+// hostname, on the `custom` path where it started life as a model suggestion —
+// is theirs to type.
 // ---------------------------------------------------------------------------
 
 /** What the endpoint will actually write. Never travels via the browser. */
@@ -829,6 +834,23 @@ export interface ExistingSecret {
   allowedHosts: string[];
   allowedMethods: string[];
   allowedPathPrefixes: string[];
+  /** The part names of a stored set, when it is one. */
+  fieldKeys?: string[];
+}
+
+/** The part of a stored credential's metadata an update plan is built from. */
+export function existingSecret(meta: SecretMeta): ExistingSecret {
+  return {
+    handle: meta.handle,
+    label: meta.label,
+    source: meta.source,
+    refKey: meta.refKey,
+    injectionKind: meta.injection.kind,
+    allowedHosts: meta.allowedHosts,
+    allowedMethods: meta.allowedMethods,
+    allowedPathPrefixes: meta.allowedPathPrefixes,
+    fieldKeys: meta.fieldKeys,
+  };
 }
 
 /** The catalogue entry that owns a handle, if any. Lets an update of a known
@@ -898,6 +920,12 @@ export interface UpdatePlan {
   };
 }
 
+/** `consumer_secret` as a box would be labelled. */
+function partLabel(key: string): string {
+  const words = key.replace(/_+/g, ' ').trim();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
 /**
  * Turn "jkai wants to change <handle>" into the form the owner sees and the
  * write the server will perform. Both halves are derived HERE, server-side; the
@@ -964,10 +992,17 @@ export function buildUpdatePlan(input: {
 
   // Value change. A catalogued multi-field provider gets its real field list
   // with everything optional — that is what makes "only the refresh token
-  // rotated" a one-box job. Anything else replaces a single value outright.
-  const isFieldSet = spec?.assemble === 'json';
-  const fields = isFieldSet
-    ? spec!.fields.map((f) => ({
+  // rotated" a one-box job. So does a set jkai proposed itself, from the names
+  // it was stored under. Anything else replaces a single value outright.
+  const parts: CredentialField[] | undefined =
+    spec?.assemble === 'json'
+      ? spec.fields
+      : !spec && existing.fieldKeys?.length
+        ? existing.fieldKeys.map((key) => ({ key, label: partLabel(key), type: 'password' as const, required: false }))
+        : undefined;
+  const isFieldSet = parts !== undefined;
+  const fields = parts
+    ? parts.map((f) => ({
         key: f.key,
         label: f.label,
         type: f.type as string,
@@ -998,4 +1033,166 @@ export function buildUpdatePlan(input: {
       requiresTypedHosts: [],
     },
   };
+}
+
+// ---------------------------------------------------------------------------
+// Asking, across two processes
+//
+// Since the split the tool runs here, the turn that stops for the form runs in
+// SR-Jkai-Core, and the form posts back here, maybe to a process that started
+// since. So nothing is parked in memory. What travels on the chat's frame, and
+// is kept in its `jkai_gates` row, is the ASK: which provider or which handle,
+// and why. The plan is built from it twice by the same code, once to show the
+// form and once to write, and the two must agree (`sameBinding`).
+//
+// An ask is what the model said, tidied. It has no field a value could be in,
+// and nothing in it decides a binding on its own.
+// ---------------------------------------------------------------------------
+
+export type CredentialAsk =
+  | { kind: 'create'; provider: string; reason: string; custom?: CustomCredentialProposal }
+  | { kind: 'update'; handle: string; change: 'value' | 'binding'; reason: string; delta?: BindingDelta };
+
+export type CreateAsk = Extract<CredentialAsk, { kind: 'create' }>;
+export type UpdateAsk = Extract<CredentialAsk, { kind: 'update' }>;
+
+const record = (v: unknown): Record<string, unknown> =>
+  v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
+const text = (v: unknown, max: number): string | undefined => {
+  const s = typeof v === 'string' ? v.trim().slice(0, max) : '';
+  return s || undefined;
+};
+/** Drop what is absent, so an ask reads the same before and after `jsonb`. */
+const tidy = <T extends object>(o: T): T => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as T;
+
+/** A `custom` proposal with only the keys it may have. */
+function tidyProposal(raw: unknown): CustomCredentialProposal {
+  const c = record(raw);
+  const auth = record(c.auth);
+  return tidy({
+    label: text(c.label, 80),
+    suggestedHost: text(c.suggestedHost, 200),
+    suggestedHandle: text(c.suggestedHandle, 64),
+    fields: Array.isArray(c.fields)
+      ? c.fields.slice(0, 20).map((f) => {
+          const x = record(f);
+          return tidy({
+            key: text(x.key, 64),
+            label: text(x.label, 80),
+            secret: x.secret === false ? false : undefined,
+            optional: x.optional === true ? true : undefined,
+            help: text(x.help, 200),
+          });
+        })
+      : undefined,
+    auth: c.auth
+      ? tidy({
+          style: text(auth.style, 20),
+          name: text(auth.name, 80),
+          field: text(auth.field, 64),
+          usernameField: text(auth.usernameField, 64),
+          passwordField: text(auth.passwordField, 64),
+        })
+      : undefined,
+  });
+}
+
+function tidyDelta(raw: unknown): BindingDelta {
+  const d = record(raw);
+  const list = (v: unknown): string[] | undefined => {
+    const xs = normList(v).slice(0, 20);
+    return xs.length ? xs : undefined;
+  };
+  return tidy({
+    addHosts: list(d.addHosts),
+    removeHosts: list(d.removeHosts),
+    addMethods: list(d.addMethods),
+    removeMethods: list(d.removeMethods),
+    addPathPrefixes: list(d.addPathPrefixes),
+    removePathPrefixes: list(d.removePathPrefixes),
+  });
+}
+
+/** What `request_credential` was called with, tidied. */
+export function askForCreate(args: Record<string, unknown>): CreateAsk {
+  const provider = String(args.provider ?? '').trim();
+  return {
+    kind: 'create',
+    provider,
+    reason: String(args.reason ?? '').slice(0, 200),
+    ...(provider === 'custom' ? { custom: tidyProposal(args.custom) } : {}),
+  };
+}
+
+/** What `update_credential` was called with, once its handle and change are checked. */
+export function askForUpdate(input: { handle: string; change: 'value' | 'binding'; reason: unknown; delta?: unknown }): UpdateAsk {
+  return {
+    kind: 'update',
+    handle: input.handle,
+    change: input.change,
+    reason: String(input.reason ?? '').slice(0, 200),
+    ...(input.change === 'binding' ? { delta: tidyDelta(input.delta) } : {}),
+  };
+}
+
+/** An ask read back from a gate row, or null when it is not one. */
+export function coerceAsk(raw: unknown): CredentialAsk | null {
+  const a = record(raw);
+  if (a.kind === 'create' && typeof a.provider === 'string') return askForCreate(a);
+  if (a.kind === 'update' && typeof a.handle === 'string' && (a.change === 'value' || a.change === 'binding')) {
+    return askForUpdate({ handle: a.handle, change: a.change, reason: a.reason, delta: a.delta });
+  }
+  return null;
+}
+
+/**
+ * The catalogue entry an ask names, or the one its proposal describes. Null for
+ * a provider this table does not have.
+ *
+ * Throws `CredentialSpecError` when a `custom` proposal does not describe a
+ * workable credential (a multi-field set with no way to authenticate, a `basic`
+ * style with no password field).
+ */
+export function specForRequest(args: Record<string, unknown>): CredentialRequestSpec | null {
+  const provider = String(args.provider ?? '').trim();
+  if (provider === 'custom') return customSpec(tidyProposal(args.custom));
+  return Object.hasOwn(CREDENTIAL_REQUEST_SPECS, provider) ? CREDENTIAL_REQUEST_SPECS[provider] : null;
+}
+
+/** The form and the write for a new credential. Null when the provider is unknown. */
+export function planForCreate(ask: CreateAsk, requestId: string): CreatePlan | null {
+  const spec = specForRequest({ provider: ask.provider, custom: ask.custom });
+  return spec ? buildCreatePlan({ requestId, spec, reason: ask.reason }) : null;
+}
+
+/** The form and the write for a change to a credential that exists. */
+export function planForUpdate(ask: UpdateAsk, requestId: string, existing: ExistingSecret): UpdatePlan {
+  return buildUpdatePlan({ requestId, existing, change: ask.change, reason: ask.reason, delta: ask.delta });
+}
+
+/** Everything on a form that decides where a key lands, what it may do and which boxes it has. */
+function bindingFacts(event: SecretRequestEvent | SecretUpdateEvent): unknown {
+  const fields = event.fields.map((f) => [f.key, f.required === true]);
+  if ('kind' in event) {
+    const { hosts, methods, pathPrefixes, storeOnly } = event.current;
+    return ['update', event.handle, event.mode, event.assemble, fields, hosts, methods, pathPrefixes, storeOnly,
+      event.proposed ? [event.proposed.hosts, event.proposed.methods, event.proposed.pathPrefixes] : null, event.requiresTypedHosts];
+  }
+  const d = event.destination;
+  return ['create', event.provider, event.assemble, fields, d.handle, d.hosts, d.methods, d.storeOnly, d.injection,
+    d.hostEditable === true, d.hostField ?? null, event.companions.map((c) => [c.handle, c.hosts, c.methods])];
+}
+
+/**
+ * Whether the form the owner was shown and the plan built now would write the
+ * same thing. It is false when the credential was changed under an open form,
+ * or a release changed the catalogue: then what he read is not what would
+ * happen, so nothing is written and jkai asks again.
+ */
+export function sameBinding(shown: unknown, now: SecretRequestEvent | SecretUpdateEvent): boolean {
+  try {
+    return JSON.stringify(bindingFacts(shown as SecretRequestEvent | SecretUpdateEvent)) === JSON.stringify(bindingFacts(now));
+  } catch {
+    return false;
+  }
 }

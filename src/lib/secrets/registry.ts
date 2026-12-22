@@ -34,7 +34,7 @@ import { db } from '$lib/db';
 import { apiSecrets, type ApiSecretRow } from '$lib/db/schema';
 import { decryptPayload, encryptPayload } from '$lib/secrets/crypto';
 import { getOAuthAccessToken, OAUTH_PROVIDERS } from './oauth-refresh';
-import { normaliseHost, hostMatchesPattern, hostAllowed } from './host-match';
+import { normaliseHost, hostMatchesPattern, hostAllowed, isHostPattern } from './host-match';
 
 export type SecretInjection =
   | { kind: 'bearer' }
@@ -89,6 +89,8 @@ export interface SecretMeta {
   allowedMethods: string[];
   /** Last 4 chars of the value, for identification only. */
   hint?: string;
+  /** The names of a credential SET's parts, as stored. Names only, never a part. */
+  fieldKeys?: string[];
   notes?: string;
   /** False when the underlying value cannot currently be resolved on this host. */
   available: boolean;
@@ -308,9 +310,27 @@ function injectionOf(row: ApiSecretRow): SecretInjection {
   return { kind: 'bearer' };
 }
 
+/**
+ * The part names of a stored credential set, or undefined for a single value.
+ *
+ * A form that changes a set has to name its boxes. Without this a set jkai had
+ * proposed (not in the catalogue) got one "New value" box, and saving it put a
+ * single string where three values had been.
+ */
+function setFieldKeys(plain: string): string[] | undefined {
+  if (!plain.trim().startsWith('{')) return undefined;
+  try {
+    const keys = Object.keys(JSON.parse(plain) as Record<string, unknown>).filter((k) => /^[a-z0-9_]{1,32}$/.test(k));
+    return keys.length ? keys : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 async function toMeta(row: ApiSecretRow): Promise<SecretMeta> {
   let available = false;
   let unavailableReason: string | undefined;
+  let fieldKeys: string[] | undefined;
   if (row.source === 'ref') {
     const ref = REF_SOURCES[row.refKey ?? ''];
     if (!ref) unavailableReason = `unknown ref source "${row.refKey}"`;
@@ -328,7 +348,9 @@ async function toMeta(row: ApiSecretRow): Promise<SecretMeta> {
       unavailableReason = 'INTEGRATION_CREDENTIALS_KEY is not set on this host';
     } else {
       try {
-        available = decryptPayload(row.payloadEnc).length > 0;
+        const plain = decryptPayload(row.payloadEnc);
+        available = plain.length > 0;
+        fieldKeys = setFieldKeys(plain);
         if (!available) unavailableReason = 'stored value is empty';
       } catch {
         unavailableReason = 'stored value cannot be decrypted on this host (wrong INTEGRATION_CREDENTIALS_KEY?)';
@@ -346,6 +368,7 @@ async function toMeta(row: ApiSecretRow): Promise<SecretMeta> {
     allowedPathPrefixes: row.allowedPathPrefixes ?? [],
     allowedMethods: effectiveMethods(row.allowedMethods),
     hint: row.hint ?? undefined,
+    fieldKeys,
     notes: row.notes ?? undefined,
     available,
     unavailableReason,
@@ -463,7 +486,7 @@ function validateHosts(hosts: string[]): string[] {
       throw new SecretError(`invalid host pattern "${raw}" — use a hostname or *.example.com`);
     }
     // Must look like a hostname (optionally wildcarded) with a dot-separated TLD.
-    if (!/^(\*\.)?[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/.test(h)) {
+    if (!isHostPattern(h)) {
       throw new SecretError(`invalid host pattern "${raw}" — use a hostname or *.example.com`);
     }
     out.push(h);

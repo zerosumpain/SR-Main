@@ -33,6 +33,17 @@ describe('what jkai has stopped on', () => {
     expect(gateItem(gate({ kind: 'secret_request', key: 'secret:s', payload: { title: 'Mapbox', reason: 'To draw the map' } }), now)).toMatchObject({ kind: 'key', title: 'Mapbox', detail: 'To draw the map' });
     expect(gateItem(gate({ kind: 'reply_code' }), now)).toBeNull();
   });
+  it('carries the private form for a key, and for a password a connection wants', () => {
+    const form = { id: 's', title: 'Key for Mapbox', fields: [{ name: 'token', label: 'Token', secret: true }], jobId: 'job-1', requestId: 's' };
+    expect(gateItem(gate({ kind: 'secret_request', key: 'secret:s', payload: { title: 'Mapbox', form } }), now)).toMatchObject({ title: 'Key for Mapbox', form });
+    const link = { group: 'Integrations', status: 'auth_expired' as const, fixHint: null, fixUrl: 'https://example.com/admin/connections', since: null };
+    const apple = connectionItem({ ...link, id: 'integration:apple-calendar:1', label: 'Apple Calendar', detail: 'iCloud HTTP 401' });
+    expect(apple.form).toMatchObject({ connection: 'integration:apple-calendar:1', fields: [{ name: 'password', secret: true }, { name: 'username' }] });
+    // The page is still there for a phone that has no private form yet.
+    expect(apple.link).toEqual({ label: 'Sign in on the website', url: link.fixUrl });
+    // A sign-in is only ever done on a page.
+    expect(connectionItem({ ...link, id: 'gmail:1', label: 'Gmail', detail: 'invalid_grant' }).form).toBeUndefined();
+  });
   it('says a turn that died holding was cut off, for a day, and offers to ask again', () => {
     const cut = gateItem(gate({ status: 'interrupted', openedAt: ago(5) }), now);
     expect(cut).toMatchObject({ kind: 'cut', part: 'stopped', title: 'Send this email?', thread: 't1', answers: [{ op: 'ask', label: 'Ask it again' }] });

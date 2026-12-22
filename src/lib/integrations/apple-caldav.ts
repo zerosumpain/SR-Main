@@ -321,15 +321,23 @@ export async function runAppleCalendar(config: Record<string, any>): Promise<App
         throw new Error('Unknown operation: ' + config.operation);
 }
 
+/**
+ * Sign in to iCloud with this login and list its calendars. It takes the login
+ * rather than a stored credential's id, so a password can be tried before it
+ * replaces the one that is saved.
+ */
+export async function icloudCalendars(login: { username: string; password: string }): Promise<{ value: string; label: string }[]> {
+  const client = await createDAVClient({
+    serverUrl: 'https://caldav.icloud.com',
+    credentials: { username: login.username, password: login.password },
+    authMethod: 'Basic',
+    defaultAccountType: 'caldav',
+  });
+  const calendars = await client.fetchCalendars();
+  return calendars.map((c: any) => ({ value: c.url, label: c.displayName || c.url }));
+}
+
 export async function resolveOptions_calendar(credentialId: string): Promise<{ value: string; label: string }[]> {
   const cred = await getCredential<'basic'>(credentialId);
-        if (!cred) return [];
-        const client = await createDAVClient({
-          serverUrl: 'https://caldav.icloud.com',
-          credentials: { username: cred.payload.username, password: cred.payload.password },
-          authMethod: 'Basic',
-          defaultAccountType: 'caldav',
-        });
-        const calendars = await client.fetchCalendars();
-        return calendars.map((c: any) => ({ value: c.url, label: c.displayName || c.url }));
+  return cred ? icloudCalendars(cred.payload) : [];
 }
