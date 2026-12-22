@@ -36,6 +36,9 @@ export type UmamiClient = {
   getRecentVisitors(minutes: number, who?: string): Promise<number | null>;
 };
 
+/** Public pages wait on these figures: a hung Umami must fail, so the last good ones answer. */
+const TIMEOUT_MS = 5000;
+
 export function createUmamiClient(init: Init): UmamiClient {
   const fetchFn = init.fetchFn ?? fetch;
   const cache = createTTLCache<string, unknown>({ ttlMs: init.ttlMs ?? 5 * 60 * 1000 });
@@ -57,6 +60,7 @@ export function createUmamiClient(init: Init): UmamiClient {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ username: init.username, password: init.password }),
+        signal: AbortSignal.timeout(TIMEOUT_MS),
       });
       if (!res.ok) return null;
       const body = (await res.json()) as { token?: string };
@@ -79,6 +83,7 @@ export function createUmamiClient(init: Init): UmamiClient {
     try {
       let res = await fetchFn(`${init.baseUrl}${pathAndQuery}`, {
         headers: { Authorization: `Bearer ${token}` },
+        signal: AbortSignal.timeout(TIMEOUT_MS),
       });
       // JWT expired / invalidated — re-login once and retry.
       if (res.status === 401 && 'username' in init) {
@@ -87,6 +92,7 @@ export function createUmamiClient(init: Init): UmamiClient {
         if (!fresh) return null;
         res = await fetchFn(`${init.baseUrl}${pathAndQuery}`, {
           headers: { Authorization: `Bearer ${fresh}` },
+          signal: AbortSignal.timeout(TIMEOUT_MS),
         });
       }
       if (!res.ok) return null;
