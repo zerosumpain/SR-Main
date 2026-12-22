@@ -103,6 +103,8 @@ function gateMessage(row: LedgerRow, gate: string, data: Record<string, unknown>
  * - A destructive or commission confirm is that ONLY on a phone that can prove
  *   a yes (`forProvenPhone`). On any other it is VIEW-ONLY (`isViewOnlyGate`):
  *   it wears `sr.alert`, says where to answer, and carries no gate ids.
+ * - A turn stopped for a KEY wears `sr.alert` with its ids: it is typed in the
+ *   app, never on a lock screen.
  * - A lapsed connection wears `sr.connections` (no buttons; see the app).
  * - Everything else wears `sr.alert`, like the app's own local notifications,
  *   `active` at alert severity and `passive` below it.
@@ -140,6 +142,28 @@ export function messageFor(row: LedgerRow): PushMessage {
   }
 
   if (gate && GATES.has(gate) && str(data.jobId)) return gateMessage(row, gate, data);
+
+  // jkai has stopped for a key. Nothing on a lock screen can type one, so there
+  // are no buttons and no category an older app would not know: a tap opens the
+  // thread, where the form is. The ids let a newer app open the form itself.
+  if (gate === 'secret' && str(data.jobId)) {
+    for (const key of ['gate', 'jobId', 'requestId', 'conversationId']) {
+      const v = str(data[key]);
+      if (v) userInfo[key] = v;
+    }
+    return {
+      title: row.title,
+      body: row.body,
+      tier: 'minimal',
+      category: 'sr.alert',
+      threadId: 'chat',
+      level: 'time-sensitive',
+      relevance: 1,
+      collapseId: row.id,
+      userInfo,
+      ttlSeconds: 30 * 60,
+    };
+  }
 
   // "Reply ready" (overhaul slice 8, the one new push on by default, decision
   // 16): a turn started on the phone finished while the phone was away. Plain

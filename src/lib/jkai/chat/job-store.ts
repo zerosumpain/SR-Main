@@ -79,18 +79,16 @@ export type JobEvent =
   | { type: 'clarify_ack'; clarifyId: string; answers: Record<string, string> }
   // Credential request. Every field here is SERVER-AUTHORED from the code
   // catalogue in $lib/secrets/credential-requests — the model contributes only a
-  // provider key (validated against that table) and `reason`. There is
-  // deliberately no field on either event that can carry a secret value: the
-  // browser posts the value straight to /api/admin/apis/secrets and reports back
-  // only that it stored it. See SecretRequestModal + secret-gate.
+  // provider key (validated against that table) or a handle, and `reason`. There
+  // is deliberately no field on either event that can carry a secret value: the
+  // form posts the value straight to an owner-gated endpoint, and what comes
+  // back on the stream is only that something was stored
+  // ($lib/secrets/key-requests.server).
   //
   // Two variants share the event: a CREATE names a provider from that table and
   // describes the row about to be written; an UPDATE names an existing handle
-  // and describes the change to it. Both are authored server-side, and the
-  // update variant additionally has its write registered under `requestId` in
-  // $lib/secrets/pending-updates so the browser cannot alter where the
-  // credential ends up. The `kind` discriminant is absent on create, for
-  // backwards compatibility with clients that predate updates.
+  // and describes the change to it. The `kind` discriminant is absent on create,
+  // for backwards compatibility with clients that predate updates.
   | ({ type: 'secret_request' } & (SecretRequestEvent | SecretUpdateEvent))
   | { type: 'secret_ack'; requestId: string; handle?: string; stored: boolean }
   // Dangerous-command approval gate surfaced by the agent's

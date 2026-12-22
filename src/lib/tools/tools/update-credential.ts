@@ -21,32 +21,24 @@
 //  2. It cannot change `injection`, `source` or `refKey`. The registry's update
 //     primitives have no parameter for them, so a store-only credential SET can
 //     never be flipped to `bearer` and pasted into an Authorization header.
-//  3. A binding change is a PROPOSAL. The server re-reads the row, computes the
-//     diff, and registers the write under the request id; the browser posts a
-//     request id, not a host list.
+//  3. A binding change is a PROPOSAL. The server re-reads the row and computes
+//     the diff, once to show it and again to write it, and refuses if the two
+//     differ; the form posts a request id, not a host list.
 //  4. Any host the credential could not previously reach must be TYPED by the
 //     owner into the form. A suggestion alone gets a prompt-injected model
 //     nowhere — it needs the owner to type `evil.example` themselves.
 //
 // And as on the create path, the value itself never touches the model: it goes
-// from the form straight to the owner-gated secrets endpoint.
+// from the form straight to an owner-gated endpoint. Who shows the form, and who
+// tells the model how it went, is in `request-credential.ts`.
 
 import { register } from '../registry-internal';
 import type { ToolDefinition, ToolExecContext, ToolResult } from '../registry-internal';
-import { requestSecretFromUser } from '$lib/jkai/tool-step-bus';
+import { askForUpdate, existingSecret, planForUpdate } from '$lib/secrets/credential-requests';
+import { isHostPattern, normaliseHost } from '$lib/secrets/host-match';
+import { keyRequest } from '$lib/secrets/key-form';
 import { hasSensitive } from '$lib/security/sensitive';
-import { looksLikeCredential } from './request-credential';
-
-/** Every string the model can get back. A fixed table, for the same reason as
- *  the create tool's: an error built from input is a channel, and this one sits
- *  next to a plaintext credential. */
-const NOTES = {
-  timeout:
-    'the owner may still be fetching it — call api_secrets_list on your next turn to check whether it changed',
-  unattended:
-    'no browser session is attached, so no form could be shown. Ask the owner to open /jkai and try again.',
-  declined: 'the owner closed the form without saving, or the change did not land as proposed',
-} as const;
+import { formTurn, looksLikeCredential, UNATTENDED } from './request-credential';
 
 export async function handleUpdateCredential(
   args: Record<string, unknown>,
@@ -130,16 +122,13 @@ export async function handleUpdateCredential(
     };
   }
 
-  const delta = (args.binding ?? {}) as Record<string, unknown>;
-  const list = (v: unknown): string[] | undefined =>
-    Array.isArray(v) ? v.map((x) => String(x ?? '').trim()).filter(Boolean) : undefined;
+  const ask = askForUpdate({ handle: meta.handle, change, reason: args.reason, delta: args.binding });
+  const plan = planForUpdate(ask, crypto.randomUUID(), existingSecret(meta));
 
+  // Everything wrong with a proposal is said to the model now. Left to the save
+  // it would be the owner who found out, having typed the address in.
   if (change === 'binding') {
-    const anyChange =
-      ['addHosts', 'removeHosts', 'addMethods', 'removeMethods', 'addPathPrefixes', 'removePathPrefixes'].some(
-        (k) => (list(delta[k]) ?? []).length > 0,
-      );
-    if (!anyChange) {
+    if (Object.keys(ask.delta ?? {}).length === 0) {
       return {
         success: false,
         error:
@@ -147,45 +136,19 @@ export async function handleUpdateCredential(
           '{"addMethods":["POST"]} or {"addHosts":["api-v2.example.com"]}.',
       };
     }
+    if ((ask.delta?.addHosts ?? []).some((h) => !isHostPattern(normaliseHost(h)))) {
+      return { success: false, error: 'addHosts takes bare hostnames, e.g. "api-v2.example.com" or "*.example.com".' };
+    }
+    if (plan.write.binding?.allowedHosts.length === 0) {
+      return {
+        success: false,
+        error: 'that would leave the credential with nowhere it may be sent. Add the host it should use in the same call.',
+      };
+    }
   }
 
-  const outcome = await requestSecretFromUser(String(ctx?.busKey ?? ''), {
-    reason: String(args.reason ?? '').slice(0, 200),
-    update: {
-      handle: meta.handle,
-      change,
-      delta: {
-        addHosts: list(delta.addHosts),
-        removeHosts: list(delta.removeHosts),
-        addMethods: list(delta.addMethods),
-        removeMethods: list(delta.removeMethods),
-        addPathPrefixes: list(delta.addPathPrefixes),
-        removePathPrefixes: list(delta.removePathPrefixes),
-      },
-    },
-  });
-
-  if (outcome.status === 'stored') {
-    // Re-read so the model is told what the binding ACTUALLY is now, not what
-    // was proposed. The owner may have narrowed the proposal in the form.
-    const after = await getSecretMeta(meta.handle);
-    return {
-      success: true,
-      data: {
-        status: 'updated',
-        handle: meta.handle,
-        change,
-        // Binding facts only. No value, no hint, no length, no character class.
-        allowedHosts: after?.allowedHosts ?? meta.allowedHosts,
-        allowedMethods: after?.allowedMethods ?? meta.allowedMethods,
-        allowedPathPrefixes: after?.allowedPathPrefixes ?? meta.allowedPathPrefixes,
-        injection: meta.injection.kind,
-        storeOnly: meta.injection.kind === 'none',
-      },
-    };
-  }
-
-  return { success: true, data: { status: outcome.status, note: NOTES[outcome.status] } };
+  const jobId = formTurn(ctx);
+  return { success: true, data: { ...UNATTENDED, ...(jobId ? { request: keyRequest(plan.event, ask, jobId) } : {}) } };
 }
 
 const def: ToolDefinition = {
@@ -197,7 +160,7 @@ const def: ToolDefinition = {
   description:
     'Change a credential the owner has ALREADY stored: rotate an expired key, amend one field of a ' +
     'credential set (e.g. a refresh token that rolled), or change which hosts/methods/paths it may be ' +
-    'used for. Opens a secure form in their browser; values go straight into the encrypted registry and ' +
+    'used for. Opens a private form on their screen; values go straight into the encrypted registry and ' +
     'are NEVER returned to you. NEVER ask the owner to paste a new key into the chat — that stores it in ' +
     'plaintext in the conversation and sends it to the model provider. Use api_secrets_list first to find ' +
     'the handle; use request_credential instead when no credential exists yet.',
@@ -241,11 +204,8 @@ const def: ToolDefinition = {
     },
     required: ['handle', 'change', 'reason'],
   },
-  // NOT destructive, for the same reason as request_credential: the MCP
-  // destructive gate blocks up to 240s on its own banner BEFORE the handler
-  // runs, and stacking that in front of the 180s form wait would exceed a client's
-  // 300s read timeout and strand the turn before the form appeared. The modal IS
-  // the human gate — it shows the before/after and requires an explicit save.
+  // NOT destructive, for the same reason as request_credential: the form shows
+  // the before and after and needs an explicit save.
   destructive: false,
   handler: handleUpdateCredential,
 };

@@ -6,33 +6,33 @@
 // gets back. Everything else here is scaffolding for that one property.
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
+import type { ToolExecContext } from '$lib/tools/registry-internal';
+import type { KeyRequest } from '$lib/secrets/key-form';
 
-const outcomes: Array<{ status: string; handle?: string }> = [];
-let lastBusKey: string | undefined;
 /** Handles already in the registry. Empty by default — this is a CREATE path. */
 let existing: Record<string, { handle: string }> = {};
-
-vi.mock('$lib/jkai/tool-step-bus', () => ({
-  requestSecretFromUser: vi.fn(async (busKey: string) => {
-    lastBusKey = busKey;
-    return outcomes.shift() ?? { status: 'unattended' };
-  }),
-}));
 
 vi.mock('$lib/secrets/registry', () => ({
   getSecretMeta: vi.fn(async (handle: string) => existing[handle] ?? null),
 }));
 
-const { handleRequestCredential, specForRequest, looksLikeCredential } = await import(
-  '$lib/tools/tools/request-credential'
-);
+const { handleRequestCredential, looksLikeCredential } = await import('$lib/tools/tools/request-credential');
+const { specForRequest } = await import('$lib/secrets/credential-requests');
 
 /** Shaped like the TrueLayer secret that actually leaked. */
 const CANARY = 'tlcs_live_abcd1234efgh5678ijkl9012mnop3456';
 
+/** The owner's own turn, at a screen he is using, as the invoke route seals it. */
+const attended = (over: Partial<NonNullable<ToolExecContext['principal']>> = {}): ToolExecContext => ({
+  emit: () => {},
+  jobId: 'job-1',
+  principal: { principalId: 'owner', via: 'session', attended: true, jobId: 'job-1', ...over },
+});
+const ctx = attended();
+/** The form a call would open, or undefined when none was made. */
+const requested = (res: { data?: unknown }) => (res.data as { request?: KeyRequest } | undefined)?.request;
+
 beforeEach(() => {
-  outcomes.length = 0;
-  lastBusKey = undefined;
   existing = {};
 });
 
@@ -47,52 +47,46 @@ describe('argument guard', () => {
 
     const res = await handleRequestCredential(
       { provider: 'truelayer', reason: `use this key ${CANARY}` },
-      { emit: () => {}, busKey: 'chat-1' },
+      ctx,
     );
     expect(res.success).toBe(false);
     expect(JSON.stringify(res)).not.toContain(CANARY);
   });
 
   it('allows an ordinary reason sentence', async () => {
-    outcomes.push({ status: 'stored', handle: 'truelayer-oauth' });
     const res = await handleRequestCredential(
       { provider: 'truelayer', reason: 'to read your bank balance for the monthly burn report' },
-      { emit: () => {}, busKey: 'chat-1' },
+      ctx,
     );
     expect(res.success).toBe(true);
   });
 });
 
-describe('tool result contains no value-shaped field', () => {
-  it('returns only status + binding facts on success', async () => {
-    outcomes.push({ status: 'stored', handle: 'truelayer-oauth' });
-    const res = await handleRequestCredential(
-      { provider: 'truelayer', reason: 'to read your balance' },
-      { emit: () => {}, busKey: 'chat-1' },
-    );
-    expect(res.success).toBe(true);
+describe('what the chat is handed', () => {
+  it('is the form and what it was built from, and nothing value-shaped', async () => {
+    const res = await handleRequestCredential({ provider: 'truelayer', reason: 'to read your balance' }, ctx);
     const data = res.data as Record<string, unknown>;
     // A fixed allow-list. A new key here is a deliberate decision, not a drift.
-    expect(Object.keys(data).sort()).toEqual(
-      ['allowedHosts', 'companions', 'handle', 'injection', 'status', 'storeOnly'].sort(),
-    );
+    expect(Object.keys(data).sort()).toEqual(['note', 'request', 'status']);
+    // What an older chat, which does not know `request`, tells the model.
+    expect(data.status).toBe('unattended');
+    const request = requested(res)!;
+    expect(request.ask).toEqual({ kind: 'create', provider: 'truelayer', reason: 'to read your balance' });
+    expect(request.form).toMatchObject({ jobId: 'job-1', requestId: request.requestId, title: 'Key for TrueLayer (open banking)', why: 'to read your balance' });
+    expect(request).toMatchObject({ destination: { handle: 'truelayer-oauth', storeOnly: true }, companions: [{ handle: 'truelayer' }] });
     // No field that could hold, hint at, or measure the value.
-    for (const banned of ['value', 'secret', 'hint', 'length', 'preview', 'last4']) {
-      expect(data).not.toHaveProperty(banned);
+    for (const banned of ['value', 'secret', 'length', 'preview', 'last4', 'payload']) {
+      expect(request).not.toHaveProperty(banned);
+      expect(request.form).not.toHaveProperty(banned);
     }
   });
 
-  it('reports declined / timeout / unattended without inventing detail', async () => {
-    for (const status of ['declined', 'timeout', 'unattended'] as const) {
-      outcomes.push({ status });
-      const res = await handleRequestCredential(
-        { provider: 'paypal', reason: 'to list your subscriptions' },
-        { emit: () => {}, busKey: 'chat-1' },
-      );
-      const data = res.data as Record<string, unknown>;
-      expect(data.status).toBe(status);
-      expect(Object.keys(data).sort()).toEqual(['note', 'status']);
-    }
+  it('is a new request each time, on the turn that asked', async () => {
+    const args = { provider: 'truelayer', reason: 'x' };
+    const a = await handleRequestCredential(args, ctx);
+    const b = await handleRequestCredential(args, attended({ via: 'device', jobId: 'job-2' }));
+    expect(requested(a)!.requestId).not.toBe(requested(b)!.requestId);
+    expect(requested(b)!.form.jobId).toBe('job-2');
   });
 });
 
@@ -100,7 +94,7 @@ describe('provider validation', () => {
   it('refuses an unknown provider rather than passing it through', async () => {
     const res = await handleRequestCredential(
       { provider: 'not-a-real-provider', reason: 'because' },
-      { emit: () => {}, busKey: 'chat-1' },
+      ctx,
     );
     expect(res.success).toBe(false);
     expect(res.error).toMatch(/unknown provider/);
@@ -117,11 +111,8 @@ describe('provider validation', () => {
     }
   });
 
-  it('is not marked destructive — the modal is the human gate', async () => {
+  it('is not marked destructive — the form is the human gate', async () => {
     const mod = await import('$lib/tools/tools/request-credential');
-    // The MCP destructive gate blocks up to 240s BEFORE the handler runs;
-    // stacking it in front of the 180s form wait would exceed a 300s
-    // read timeout and strand the turn before the form appeared.
     expect((mod.default as { destructive?: boolean }).destructive).toBe(false);
   });
 });
@@ -172,13 +163,13 @@ describe('create only — it cannot overwrite an existing credential', () => {
           fields: [{ key: 'api_key', label: 'API key' }],
         },
       },
-      { emit: () => {}, busKey: 'chat-1' },
+      ctx,
     );
     expect(res.success).toBe(false);
     expect(res.error).toMatch(/already registered/);
     expect(res.error).toMatch(/update_credential/);
-    // No form was opened, so the owner was never shown a save button for it.
-    expect(lastBusKey).toBeUndefined();
+    // No form was made, so the owner was never shown a save button for it.
+    expect(requested(res)).toBeUndefined();
   });
 
   it('refuses a custom proposal that is really a catalogued provider, by name', async () => {
@@ -197,41 +188,52 @@ describe('create only — it cannot overwrite an existing credential', () => {
           fields: [{ key: 'api_key', label: 'API key' }],
         },
       },
-      { emit: () => {}, busKey: 'chat-1' },
+      ctx,
     );
     expect(res.success).toBe(false);
     expect(res.error).toMatch(/truelayer/);
-    expect(lastBusKey).toBeUndefined();
+    expect(requested(res)).toBeUndefined();
   });
 
   it('refuses a catalogued provider whose row already exists', async () => {
     existing['truelayer-oauth'] = { handle: 'truelayer-oauth' };
     const res = await handleRequestCredential(
       { provider: 'truelayer', reason: 'to read your bank balance' },
-      { emit: () => {}, busKey: 'chat-1' },
+      ctx,
     );
     expect(res.success).toBe(false);
     expect(res.error).toMatch(/update_credential with handle="truelayer-oauth"/);
   });
 
   it('still creates when the handle is free', async () => {
-    outcomes.push({ status: 'stored', handle: 'truelayer-oauth' });
     const res = await handleRequestCredential(
       { provider: 'truelayer', reason: 'to read your bank balance' },
-      { emit: () => {}, busKey: 'chat-1' },
+      ctx,
     );
     expect(res.success).toBe(true);
-    expect((res.data as { status: string }).status).toBe('stored');
+    expect(requested(res)).toBeDefined();
   });
 });
 
-describe('unattended callers', () => {
-  it('reports unattended when no browser is attached', async () => {
-    const res = await handleRequestCredential(
-      { provider: 'truelayer', reason: 'to read your balance' },
-      { emit: () => {} },
-    );
-    expect((res.data as { status: string }).status).toBe('unattended');
-    expect(lastBusKey).toBe('');
+describe('nobody at a screen', () => {
+  // Exactly what each of these was told before the form could open anywhere.
+  const NOBODY = { status: 'unattended', note: 'no browser session is attached, so no form could be shown. Ask the owner to open /jkai and try again.' };
+  const args = { provider: 'truelayer', reason: 'to read your balance' };
+
+  it('WhatsApp, a schedule, a workflow, an agent and a member get no form', async () => {
+    const callers: Array<[string, ToolExecContext | undefined]> = [
+      ['no context', undefined],
+      ['no principal', { emit: () => {}, jobId: 'job-1' }],
+      ['WhatsApp', attended({ via: 'whatsapp', attended: false })],
+      ['WhatsApp, whatever it claims', attended({ via: 'whatsapp' })],
+      ['a service', attended({ via: 'service', attended: false, jobId: undefined })],
+      ['an owner who is not there', attended({ attended: false })],
+      ['no turn to stop', attended({ jobId: undefined })],
+      ['a member', attended({ principalId: 'u_member' })],
+      ['a tool that called this one', { ...attended(), depth: 1 }],
+    ];
+    for (const [who, c] of callers) {
+      expect((await handleRequestCredential(args, c)).data, who).toEqual(NOBODY);
+    }
   });
 });
