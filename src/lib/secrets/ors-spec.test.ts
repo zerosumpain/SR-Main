@@ -33,7 +33,7 @@ describe('openrouteservice credential spec', () => {
 
   it('is bound to the ORS host and API prefix only', () => {
     expect(spec.binding.allowedHosts).toEqual(['api.heigit.org']);
-    expect(spec.binding.allowedPathPrefixes).toEqual(['/openrouteservice/v2/']);
+    expect(spec.binding.allowedPathPrefixes).toEqual(['/openrouteservice/v2/', '/pelias/v1/', '/openelevationservice/v0/']);
   });
 
   it('uses the handle the planner resolves', () => {
