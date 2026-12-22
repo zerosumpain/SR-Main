@@ -198,15 +198,19 @@ export function gateItem(g: GateRow, now: Date): WaitingItem | null {
 
 export function connectionItem(c: NeedsAttentionItem): WaitingItem {
   const signIn = c.status === 'auth_expired';
-  const { form } = fixFor(c);
+  // How it is really repaired: typed into a form, done on one page, or neither,
+  // and then it says so and offers nothing to press.
+  const { form, web, note } = fixFor(c);
+  const todo = note ?? form?.note ?? c.fixHint;
+  const link = web ?? (form ? { label: 'Do it on the website instead', url: c.fixUrl } : undefined);
   return {
     id: `link:${c.id}`, kind: 'connection', part: 'stopped',
     title: signIn ? `${c.label} needs signing in again` : `${c.label} has stopped working`,
-    detail: orNull(oneLine(c.fixHint ?? c.detail)),
+    detail: orNull(oneLine(form?.why ?? todo ?? c.detail)),
     at: c.since,
-    rows: rows(['What it said', c.detail], ['What to do', c.fixHint]),
+    rows: rows(['What it said', c.detail], ['What to do', todo]),
     answers: [],
-    link: { label: signIn ? 'Sign in on the website' : 'Look on the website', url: c.fixUrl },
+    ...(link ? { link } : {}),
     ...(form ? { form } : {}),
   };
 }

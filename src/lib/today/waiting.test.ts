@@ -39,10 +39,21 @@ describe('what jkai has stopped on', () => {
     const link = { group: 'Integrations', status: 'auth_expired' as const, fixHint: null, fixUrl: 'https://example.com/admin/connections', since: null };
     const apple = connectionItem({ ...link, id: 'integration:apple-calendar:1', label: 'Apple Calendar', detail: 'iCloud HTTP 401' });
     expect(apple.form).toMatchObject({ connection: 'integration:apple-calendar:1', fields: [{ name: 'password', secret: true }, { name: 'username' }] });
-    // The page is still there for a phone that has no private form yet.
-    expect(apple.link).toEqual({ label: 'Sign in on the website', url: link.fixUrl });
-    // A sign-in is only ever done on a page.
-    expect(connectionItem({ ...link, id: 'gmail:1', label: 'Gmail', detail: 'invalid_grant' }).form).toBeUndefined();
+    expect(apple.detail).toMatch(/^Apple has stopped accepting the password/);
+    expect(apple.rows.at(-1)).toMatchObject({ label: 'What to do', value: expect.stringMatching(/tried with Apple before it is saved/) });
+    // A phone whose Face ID is not set up has the page to fall back on.
+    expect(apple.link).toEqual({ label: 'Do it on the website instead', url: link.fixUrl });
+    // A sign-in is only ever done on its own page, and that page is opened at once.
+    const gmail = connectionItem({ ...link, id: 'gmail:1', label: 'Gmail', detail: 'invalid_grant' });
+    expect(gmail.form).toBeUndefined();
+    expect(gmail.link).toMatchObject({ label: 'Sign in to Google', url: expect.stringMatching(/\/api\/gmail\/connect$/) });
+  });
+  it('offers nothing to press for a connection nobody can repair by pressing', () => {
+    const down = connectionItem({ id: 'elevenlabs', label: 'ElevenLabs', group: 'AI', status: 'broken', detail: 'timed out', fixHint: 'Check the key', fixUrl: 'https://example.com/x', since: null });
+    expect(down).toMatchObject({ title: 'ElevenLabs has stopped working', answers: [] });
+    expect(down.link).toBeUndefined();
+    expect(down.form).toBeUndefined();
+    expect(down.rows.at(-1)?.value).toMatch(/nothing to change here/);
   });
   it('says a turn that died holding was cut off, for a day, and offers to ask again', () => {
     const cut = gateItem(gate({ status: 'interrupted', openedAt: ago(5) }), now);
