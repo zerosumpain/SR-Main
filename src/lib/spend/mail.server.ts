@@ -13,7 +13,7 @@
 // The model never sees the bank: SR-Spend pairs emails with payments itself.
 
 import { eq } from 'drizzle-orm';
-import { withActivity } from '$lib/context/activity';
+import { extractText } from './extract.server';
 import {
   MAIL_BATCH,
   MAIL_MAX_MESSAGES,
@@ -106,25 +106,7 @@ async function liveDeps(): Promise<MailDeps> {
         text: m.bodyText.trim() ? m.bodyText : htmlToText(m.bodyHtml),
       };
     },
-    complete: async (system, prompt) => {
-      const [{ getLLMClient }, { resolveExtractionModel }] = await Promise.all([
-        import('$lib/llm/client'),
-        import('$lib/server/models/workload-settings'),
-      ]);
-      const { client, model } = await getLLMClient(await resolveExtractionModel());
-      const res = await withActivity('extraction', () =>
-        client.chat.completions.create({
-          model,
-          temperature: 0,
-          max_tokens: 1800,
-          messages: [
-            { role: 'system', content: system },
-            { role: 'user', content: prompt },
-          ],
-        }),
-      );
-      return res.choices[0]?.message?.content ?? '';
-    },
+    complete: (system, prompt) => extractText(system, prompt, { maxTokens: 1800 }),
     now: () => new Date(),
   };
 }
@@ -235,9 +217,20 @@ async function scan(run: MailRun, deps: MailDeps): Promise<void> {
 
   // Six to a question. An email the answer leaves out is asked about next read.
   money.sort((a, b) => b.m.day.localeCompare(a.m.day));
+  // One question unanswered does not end the read; three running means none will be.
+  let failed = 0;
   for (let i = 0; i < money.length; i += MAIL_BATCH) {
     const batch = money.slice(i, i + MAIL_BATCH);
-    const reply = await deps.complete(MAIL_SYSTEM, mailPrompt(batch.map(({ m }) => emailText(m))));
+    let reply: string;
+    try {
+      reply = await deps.complete(MAIL_SYSTEM, mailPrompt(batch.map(({ m }) => emailText(m))));
+      failed = 0;
+    } catch (e) {
+      console.warn('[spend mail] a batch was not read:', e instanceof Error ? e.message : e);
+      if (++failed === 3) throw new Error('The assistant that reads the emails is not answering. What it read so far is kept; try again later.');
+      run.more = true; // so the window is not called read
+      continue;
+    }
     for (const r of readMailReply(reply, batch.length)) {
       const { account, m } = batch[r.i - 1];
       if (!r.money || r.confidence === 'low') {
