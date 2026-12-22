@@ -31,11 +31,13 @@ const FACES = new WeakMap<object, { display: string; mono: string }>();
 export function faces(ctx: Ctx): { display: string; mono: string } {
   const el = ctx.canvas as HTMLCanvasElement | undefined;
   if (!el || typeof getComputedStyle === 'undefined') return { display: 'sans-serif', mono: 'monospace' };
-  let known = FACES.get(el);
+  // By what it is in: a drawing has a second canvas for while a cut moves.
+  const at = el.parentElement ?? el;
+  let known = FACES.get(at);
   if (!known) {
     const css = getComputedStyle(el);
     known = { display: css.getPropertyValue('--font-display').trim() || 'sans-serif', mono: css.getPropertyValue('--font-mono').trim() || 'monospace' };
-    FACES.set(el, known);
+    FACES.set(at, known);
   }
   return known;
 }

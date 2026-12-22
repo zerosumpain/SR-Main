@@ -22,7 +22,7 @@ import { wordsAt } from './cuts/cut';
 import { landed, shiftsFor } from './cuts/found';
 import { Glide, limits, wantedAt } from './cuts/glide';
 import { endOf, Running, type Part, type Props } from './cuts/running';
-import { boxesFor, layStops, leaves, placeAt, plainPlace, plainY, showInside, topPlace, whereAt, yOf, type Place, type Stop } from './cuts/tracks';
+import { boxesFor, landing, layStops, placeAt, plainPlace, plainY, showInside, STEADY, topPlace, whereAt, yOf, type Pace, type Place, type Stop } from './cuts/tracks';
 
 /** A window lower than this is mostly poster scrolling through, with no room for a cut. */
 const FITS = '(min-height: 480px)';
@@ -37,13 +37,15 @@ export interface Progress {
   into: number;
   /** How far the cut out of it has got: 1 once it is covered. */
   out: number;
-  /** In sight, or about to be: have it painted. */
+  /** In sight, or the next to be: have it painted. */
   near: boolean;
   /** Its words can be seen, if only just. */
   words: boolean;
 }
 export interface StackHooks extends Pick<Props, 'markIn' | 'sheet'> {
   progress: (poster: HTMLElement, p: Progress | null) => void;
+  /** How big the view is, when it has been measured. */
+  view: (size: { w: number; h: number }) => void;
   /** Something has further to go: call `step` in the next frame, before anything is painted. */
   wake: () => void;
   /** The poster the reader is on, and how far along the row of them the drawing has got: 3.5 is half way through the cut out of the fourth. */
@@ -64,7 +66,8 @@ export class Stack {
   #running: Running | null = null;
   /** Which poster it is out of. */
   #leaving = -1;
-  #glide = new Glide();
+  #glide: Glide;
+  #pace: Pace;
   /** Until then nothing glides: something else than the reader's own hand is moving the page. */
   #jumping = 0;
   /** Which posters are in sight, as they were last moved out of the way for. */
@@ -92,13 +95,16 @@ export class Stack {
   #sized: ResizeObserver;
   #media = [matchMedia(FITS), matchMedia(CALM)];
 
-  constructor(root: HTMLElement, hooks: StackHooks, cuts: Cuts = {}) {
+  constructor(root: HTMLElement, hooks: StackHooks, cuts: Cuts = {}, pace: Pace = STEADY) {
     this.#root = root;
+    this.#pace = matchMedia('(pointer: coarse)').matches ? STEADY : pace;
+    this.#glide = new Glide(this.#pace);
     this.#cuts = cuts;
     this.#hooks = hooks;
     this.#parts = [...root.querySelectorAll<HTMLElement>(':scope > .track')].map((track) => {
       const id = track.querySelector('.at')!.id;
-      return { id, track, hold: track.querySelector<HTMLElement>('.hold')!, poster: track.querySelector<HTMLElement>('.poster')! };
+      const poster = track.querySelector<HTMLElement>('.poster')!;
+      return { id, track, hold: track.querySelector<HTMLElement>('.hold')!, cutout: track.querySelector<HTMLElement>('.cutout') ?? poster, poster };
     });
     this.#vars = this.#parts.map((p) => [...p.poster.querySelectorAll<HTMLElement>('[data-cut-vars]')]);
     this.#sized = new ResizeObserver(this.#resized);
@@ -241,6 +247,7 @@ export class Stack {
     // The largest the window gets, so a phone's address bar coming and going changes nothing.
     const h = this.#root.querySelector<HTMLElement>(':scope > .sheet')?.offsetHeight || innerHeight - this.#bar;
     this.#view = { w: box.width, h };
+    this.#hooks.view(this.#view);
     if (!this.#on) {
       this.#stops = [];
       this.#tops = this.#parts.map((p) => p.track.getBoundingClientRect().top + scrollY - this.#bar);
@@ -250,7 +257,7 @@ export class Stack {
     // By the cut that is listed, even while the source is quiet and another is used: a poll must not change the length of the page.
     const ends = this.#parts.map(endOf);
     const lengths = this.#parts.map((_, i) => (this.#parts[i + 1] ? (cutFor({ ...ends[i], quiet: false }, ends[i + 1], this.#cuts).length ?? 1) : 0));
-    this.#stops = layStops(box.top + scrollY - this.#bar, h, heights, lengths);
+    this.#stops = layStops(box.top + scrollY - this.#bar, h, heights, lengths, this.#pace);
     boxesFor(this.#stops, h).forEach((b, i) => {
       const { style } = this.#parts[i].track;
       for (const [k, v] of Object.entries({ ...b, over: this.#stops[i].over })) style.setProperty(`--t-${k}`, `${v}px`);
@@ -335,20 +342,19 @@ export class Stack {
       return;
     }
     const i = Math.min(Math.floor(this.#glide.at), this.#stops.length - 1);
-    const p = this.#glide.at - i;
+    const p = this.#pace.soft ? landing(this.#glide.at - i) : this.#glide.at - i;
     const s = this.#stops[i];
     if (!p || this.#leaving !== i || this.#running?.broken) this.#drop();
     this.#aside(i, p ? i + 1 : i);
     if (p && !this.#running) [this.#running, this.#leaving] = [this.#begin(i), i];
     const words = wordsAt(p, this.#running?.cut.words);
-    // Having something painted a little before it is wanted costs one frame of a canvas nobody can see yet.
-    const soon = s.cut > 0 && y > leaves(s) - this.#view.h * 0.3;
+    // The next one is got ready as soon as this one is there: a poster holds still for long enough to do it a little at a time.
     const back = y < s.at + this.#view.h * 0.3;
     this.#parts.forEach(({ poster }, j) => {
       const next: Progress = {
         into: j <= i ? 1 : j === i + 1 ? p : 0,
         out: j < i ? 1 : j === i ? p : 0,
-        near: j === i || (j === i + 1 && (soon || p > 0)) || (j === i - 1 && back),
+        near: j === i || j === i + 1 || (j === i - 1 && back),
         words: j === i ? words.out > 0 : j === i + 1 && words.in > 0,
       };
       const was = this.#last[j];
@@ -370,7 +376,7 @@ export class Stack {
   #aside(a: number, b: number): void {
     if (this.#sight === `${a} ${b}`) return;
     this.#sight = `${a} ${b}`;
-    shiftsFor(a, b, this.#stops, this.#view.h, this.#bar).forEach((by, j) => (this.#parts[j].poster.style.transform = by ? `translateY(${by}px)` : ''));
+    shiftsFor(a, b, this.#stops, this.#view.h, this.#bar).forEach((by, j) => (this.#parts[j].cutout.style.transform = by ? `translateY(${by}px)` : ''));
   }
 
   /** The one place a scroll may read the layout, once a cut. */
@@ -389,10 +395,10 @@ export class Stack {
   #clear(): void {
     this.#last = [];
     this.#sight = '';
-    for (const { poster, track } of this.#parts) {
+    for (const { poster, cutout, track } of this.#parts) {
       for (const a of ['data-shut', 'data-covered']) poster.removeAttribute(a);
       for (const v of ['before', 'after', 'mark', 'pull', 'over']) track.style.removeProperty(`--t-${v}`);
-      poster.style.transform = '';
+      cutout.style.transform = '';
       this.#hooks.progress(poster, null);
     }
     for (const el of this.#vars.flat()) for (const v of ['--into', '--out']) el.style.removeProperty(v);

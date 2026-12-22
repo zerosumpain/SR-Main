@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import { cutFor, PLAIN } from './choose';
 import { CUTS } from './index';
-import { clipPath, polys, WORDS, wordsAt, type Box, type Cut, type Pt, type Scene, type Shape } from './cut';
+import { box, circle, clipPath, cropped, polys, whole, WORDS, wordsAt, type Box, type Cut, type Pt, type Scene, type Shape } from './cut';
 import { dash, melt } from './plain';
 import { flown, opened, slatsFor } from './slashes';
-import { LENGTH } from './tracks';
+import { STEADY } from './tracks';
 
 const VIEWS = [{ w: 1366, h: 720 }, { w: 390, h: 796 }, { w: 1920, h: 1032 }, { w: 844, h: 480 }];
 const inPoly = (pts: readonly Pt[], x: number, y: number) =>
@@ -54,7 +54,7 @@ describe.each(drawn)('the cut out of %s', (_id, cut) => {
   });
   it('gets going soon, and never takes much of the window in one notch of a wheel', () => {
     for (const s of scenes(cut)) {
-      const notch = 100 / (LENGTH * (cut.length ?? 1) * 720);
+      const notch = 100 / (STEADY.length * (cut.length ?? 1) * 720);
       expect(open(cut, 0.3, s)).toBeGreaterThan(0.02);
       for (let p = 0.003; p + notch < 1; p += 0.05) expect(open(cut, p + notch, s) - open(cut, p, s)).toBeLessThan(0.36);
     }
@@ -87,10 +87,10 @@ describe('choosing a cut', () => {
     expect(melt.look(0.4, scenes(melt)[0]).clip).toBe('nothing');
     expect(wordsAt(0.5, melt.words)).toEqual({ out: 0, in: 0 });
   });
-  it('takes each one between 1.2 and 1.5 windows', () => {
+  it('takes each one between 1.2 and 1.5 windows, at the usual pace', () => {
     for (const c of Object.values(CUTS)) {
-      expect((c.length ?? 1) * LENGTH).toBeGreaterThanOrEqual(1.2);
-      expect((c.length ?? 1) * LENGTH).toBeLessThanOrEqual(1.5);
+      expect((c.length ?? 1) * STEADY.length).toBeGreaterThanOrEqual(1.2);
+      expect((c.length ?? 1) * STEADY.length).toBeLessThanOrEqual(1.5);
     }
   });
 });
@@ -126,5 +126,41 @@ describe('the slats', () => {
         for (let p = 0; p <= 1; p += 0.05) if (opened(p, late) > 0.05) expect(flown(p, late)).toBeGreaterThan(0.95);
       }
     }
+  });
+});
+
+describe('a clip without what cannot be seen of it', () => {
+  const view = { w: 1366, h: 720 };
+  it('is the same inside the view, and goes no further', () => {
+    const star: Pt[] = Array.from({ length: 24 }, (_, i) => [683 + Math.cos(i * 0.785) * (i % 2 ? 900 : 200), 360 + Math.sin(i * 0.785) * (i % 2 ? 900 : 200)]);
+    const wide = polys([star, [[-500, 300], [3000, 300], [3000, 340], [-500, 340]]]);
+    const s = cropped(wide, view);
+    if (typeof s === 'string' || !('polys' in s)) throw new Error('nothing left');
+    for (const [x, y] of s.polys.flat()) expect(x >= -8 && x <= view.w + 8 && y >= -8 && y <= view.h + 8).toBe(true);
+    for (let x = 5; x < view.w; x += 37) for (let y = 5; y < view.h; y += 29) expect(seen(s, x, y)).toBe(seen(wide, x, y));
+  });
+  it('is nothing if all of it is outside, and is left alone if none is', () => {
+    expect(cropped(polys([[[-90, 0], [-50, 0], [-50, 50]]]), view)).toBe('nothing');
+    const small = polys([[[10, 10], [50, 10], [50, 50]]]);
+    expect(cropped(small, view)).toEqual(small);
+  });
+  it('is left off when it hides nothing, and only then', () => {
+    expect(whole('all', view)).toBe(true);
+    expect(whole('nothing', view)).toBe(false);
+    expect(whole(circle(683, 360, 780), view)).toBe(true);
+    expect(whole(circle(683, 360, 760), view)).toBe(false);
+    expect(whole(box(0, 0, 1366, 720), view)).toBe(true);
+    expect(whole(box(1, 0, 1366, 720), view)).toBe(false);
+    // All round the view, but not over it.
+    expect(whole(polys([[[-50, -50], [2000, -50], [2000, -10], [-50, -10]]]), view)).toBe(false);
+    expect(whole(polys([[[-9, -9], [1400, -9], [1400, 800], [-9, 800]], [[100, 100], [200, 100], [200, 200]]], true), view)).toBe(false);
+  });
+  it.each(Object.entries(CUTS))('never leaves off one that %s needs', (_id, cut) => {
+    for (const scene of scenes(cut))
+      for (let p = 0.02; p < 1; p += 0.07) {
+        const { clip } = cut.look(p, scene);
+        if (!whole(cropped(clip, scene.view), scene.view)) continue;
+        for (let i = 0; i < 100; i++) expect(seen(clip, (((i % 10) + 0.5) / 10) * scene.view.w, ((Math.floor(i / 10) + 0.5) / 10) * scene.view.h)).toBe(true);
+      }
   });
 });

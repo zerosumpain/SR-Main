@@ -107,7 +107,7 @@
   /* Pale with a dark edge, because it has to be seen on every ground there is. */
   .ledge i { position: absolute; top: calc(50% - 2px); right: calc(var(--pole) - 6px); width: 12px; height: 4px; background: var(--c-cream); outline: 1px solid var(--c-ink); transition: width 0.18s; }
   .ledge[aria-current] i { width: calc(var(--gutter) - var(--pole) + 4px); height: 5px; }
-  .rope { position: absolute; top: 0; right: calc(var(--pole) - 3px); width: 6px; height: 100%; transform: scaleY(0); transform-origin: 0 0; background: linear-gradient(90deg, var(--c-ink) 1px, var(--c-cream) 1px 5px, var(--c-ink) 5px); }
+  .rope { position: absolute; top: 0; right: calc(var(--pole) - 3px); width: 6px; height: 100%; transform: scaleY(0); transform-origin: 0 0; will-change: transform; background: linear-gradient(90deg, var(--c-ink) 1px, var(--c-cream) 1px 5px, var(--c-ink) 5px); }
   .ledge::before { content: attr(data-name) / ''; position: absolute; right: calc(100% + 6px); top: 50%; translate: 0 -50%; padding: 6px 12px; background: var(--c-ink); color: var(--c-cream); outline: 2px solid var(--c-cream); font-size: var(--fs-body-sm); line-height: 1.3; white-space: nowrap; visibility: hidden; }
   .ledge:focus-visible::before { visibility: visible; content: attr(data-name) '  ↑ ↓' / ''; }
   .ledge:focus-visible { z-index: 2; outline: 3px solid var(--c-cream); outline-offset: -3px; background: var(--c-ink); }

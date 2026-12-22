@@ -3,6 +3,7 @@
 // Posters.svelte, one per page.
 import { getContext, setContext, tick } from 'svelte';
 import type { Cuts } from './cuts/choose';
+import type { Pace } from './cuts/tracks';
 import { Clock, hasArrived, OPEN_ENOUGH } from './clock';
 import { Stack, type Progress } from './stack';
 
@@ -47,17 +48,21 @@ export class Stage {
     return (this.#clock ??= new Clock());
   }
 
-  start(root: HTMLElement, sheet: HTMLCanvasElement, cuts: Cuts = {}): () => void {
+  start(root: HTMLElement, sheet: HTMLCanvasElement, cuts: Cuts = {}, pace?: Pace): () => void {
     const clock = this.clock;
     const stack = (this.#stack = new Stack(root, {
       progress: (poster, p) => this.#progress(poster, p),
       markIn: (el, dark) => clock.markIn(el, dark),
       sheet: (to) => clock.spread(to && { ...to, canvas: sheet }),
+      view: (size) => clock.expect(sheet, size),
       wake: clock.wake,
       current: (i, at) => ([this.index, this.at] = [i, at]),
-    }, cuts));
+    }, cuts, pace));
     clock.lead = (dt) => stack.step(dt);
-    clock.laboured = (heavy) => root.toggleAttribute('data-laboured', heavy);
+    clock.laboured = (heavy) => {
+      if (heavy) root.querySelector('[data-leaving]')?.setAttribute('data-laboured', '');
+      else for (const el of root.querySelectorAll('[data-laboured]')) el.removeAttribute('data-laboured');
+    };
     // After whatever took it away has put something else there.
     clock.lost = () => setTimeout(() => this.#stack?.redo());
     this.posters = this.#stack.posters;

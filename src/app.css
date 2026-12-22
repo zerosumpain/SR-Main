@@ -182,8 +182,10 @@
      box-shadow so CTAs and "live" indicators read as lit, not flat. */
   --accent-glow-lg: 0 0 18px rgba(196, 87, 10, 0.32);
 
-  /* Grain overlay */
-  --grain: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+  /* Grain overlay. A small tile, because the noise is a sum for every pixel of
+     it. HealthShell lays the same tile over its own pages: change both. */
+  --grain: url("data:image/svg+xml,%3Csvg viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+  --grain-size: 30vmin 30vmin;
 
   /* ============================================================
      Instrument — the modernised layer (2026-08-15).
@@ -317,6 +319,7 @@ body::after {
   pointer-events: none;
   background-image: var(--grain);
   background-repeat: repeat;
+  background-size: var(--grain-size);
   opacity: 0.4;
 }
 

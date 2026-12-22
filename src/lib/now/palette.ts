@@ -22,18 +22,20 @@ export function toRgb(css: string): string {
   return m[4] === undefined ? `rgb(${r}, ${g}, ${b})` : `rgba(${r}, ${g}, ${b}, ${Number(m[4])})`;
 }
 
-/** Reads the palette where `el` stands. Costs a style pass, so on a resize or a theme change, not every frame. */
+/** Reads the palette where `el` stands. Costs a style pass, so on a resize or a theme change, not every frame. One pass: all of them are asked for before any is read. */
 export function readPalette(el: HTMLElement): Palette {
-  const probe = el.ownerDocument.createElement('i');
+  const doc = el.ownerDocument;
+  const probe = doc.createElement('i');
   probe.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none;transition:none';
+  const names = [...ROLES.map((r) => [r, `--p-${r}`]), ...PAINTS.map((p) => [p, `--c-${p}`])];
+  const asked = names.map(([, name]) => {
+    const one = doc.createElement('i');
+    one.style.cssText = `transition:none;color:var(${name})`;
+    probe.append(one);
+    return one;
+  });
   el.append(probe);
-  const out = {} as Palette;
-  const read = (name: string) => {
-    probe.style.color = `var(${name})`;
-    return toRgb(getComputedStyle(probe).color);
-  };
-  for (const r of ROLES) out[r] = read(`--p-${r}`);
-  for (const p of PAINTS) out[p] = read(`--c-${p}`);
+  const out = Object.fromEntries(names.map(([key], i) => [key, toRgb(getComputedStyle(asked[i]).color)])) as Palette;
   probe.remove();
   return out;
 }

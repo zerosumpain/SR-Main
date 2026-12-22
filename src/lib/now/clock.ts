@@ -2,8 +2,14 @@
  * One clock for every drawing on /now: a single requestAnimationFrame that
  * runs only while something on screen still has to move. It stops for "Hold
  * still", reduced motion, a hidden tab, and a drawing that is off screen or on
- * a poster that is covered or not open yet; it skips frames when drawing is
- * slow; and it hands an off-screen canvas's memory back.
+ * a poster that is covered or not open yet; it paints idle drawings less often
+ * when drawing is slow; and it hands an off-screen canvas's memory back.
+ *
+ * While a cut moves, a big drawing is painted on a second, coarser canvas of
+ * its own, and on the sharp one again as soon as it stands still. There are two
+ * so that neither ever changes size in the middle of a movement, which can
+ * hold up the browser for a quarter of a second. What will be wanted next is
+ * got ready while nothing moves, one drawing a frame.
  *
  * A drawing is a `Painting`: plain functions of a size, its data and a
  * `Moment`, so it can be tested without a browser.
@@ -48,6 +54,8 @@ export interface Painting<D, L = null> {
   atOnce?: boolean;
   /** Works out where things go. Runs on a new size, new data or a new theme, not every frame. */
   lay?: (size: Size, data: D, was: L | null, m: Pick<Moment, 'small' | 'colours'>) => L;
+  /** What `lay` put off because it takes too long for one frame: does the next few milliseconds of it, whenever there is time. True if there is more. `paint` must manage without. */
+  more?: (lay: L) => boolean;
   paint: (ctx: Ctx, size: Size, lay: L, m: Moment, data: D) => Again;
   /** It reads `into`, `out` or `sheet`, so it is painted again whenever a cut moves. */
   cuts?: boolean;
@@ -63,14 +71,26 @@ export const LONG = 1000;
 /** How far a poster has to be open before anything on it starts to arrive. */
 export const OPEN_ENOUGH = 1 / 3;
 const CALM_MS = 31;
-const SLOW_MS = 14;
+/** Nothing that moves by itself needs much more than 60 pictures a second, whatever the screen can do. What a cut moves gets them all. */
+const FULL_MS = 9;
+/** Painting that takes this long is done less often, except for what a cut is moving. */
+const SLOW_MS = 10;
 /** Frames this long, in seconds, are not the drawings' own work but the browser's: a computer with no graphics card, most likely. */
 const LABOURED = 0.024;
 /** Most pixels one canvas may hold, so a tall one does not take a phone down. */
 const MOST_PIXELS = 7_000_000;
+/** And while a cut moves: every one of them is wiped, painted and laid over the page again in each frame. */
+const SWIFT_PIXELS = 1_700_000;
+/** How long nothing may have moved, in milliseconds, before the drawings are painted sharp. */
+const SETTLED_MS = 120;
 
 export const ratioFor = (size: Size, dpr: number): number =>
   Math.min(2, Math.max(1, dpr || 1), Math.max(0.5, Math.sqrt(MOST_PIXELS / Math.max(1, size.w * size.h))));
+/** How coarsely it is painted while a cut moves. Null if it is small enough to stay as it is. */
+export const swiftRatioFor = (size: Size, dpr: number): number | null => {
+  const [sharp, swift] = [ratioFor(size, dpr), Math.max(0.75, Math.sqrt(SWIFT_PIXELS / Math.max(1, size.w * size.h)))];
+  return swift < sharp * 0.8 ? swift : null;
+};
 
 /** Far enough on screen to begin: a quarter of it, or a third of the window for a tall one. */
 export const hasArrived = (box: { top: number; bottom: number }, windowHeight: number): boolean => {
@@ -92,10 +112,92 @@ export interface Sheet extends Size {
 /** The page's own movement, done before anything is painted. `dt` is seconds since the last frame. True if it has further to go. */
 export type Lead = (dt: number) => boolean;
 
+/** One canvas to be seen at a time: the sharp one, or the coarse one that is used while a cut moves. */
+class Page {
+  readonly sharp: HTMLCanvasElement;
+  #swift: HTMLCanvasElement | null = null;
+  #ctx = new Map<HTMLCanvasElement, Ctx | null>();
+  /** Which of them is showing. */
+  #on: HTMLCanvasElement | null;
+
+  constructor(canvas: HTMLCanvasElement) {
+    this.sharp = this.#on = canvas;
+  }
+  get coarse(): boolean {
+    return !!this.#swift && this.#on === this.#swift;
+  }
+  /** Both as big as they will need to be, so that no movement has to wait for one. True if there was anything to do. */
+  ready(size: Size, sharp: boolean, swift = true): boolean {
+    const ratio = swift ? swiftRatioFor(size, devicePixelRatio) : null;
+    const did = sharp && fit(this.sharp, size, ratioFor(size, devicePixelRatio));
+    if (did) this.#ink(this.sharp);
+    if (ratio === null || did) return did;
+    if (!this.#swift) {
+      this.#swift = this.sharp.cloneNode() as HTMLCanvasElement;
+      this.#swift.style.visibility = 'hidden';
+      this.sharp.after(this.#swift);
+    }
+    const grew = fit(this.#swift, size, ratio);
+    if (grew) this.#ink(this.#swift);
+    return grew;
+  }
+  #ink(canvas: HTMLCanvasElement): Ctx | null {
+    if (!this.#ctx.has(canvas)) this.#ctx.set(canvas, canvas.getContext('2d'));
+    return this.#ctx.get(canvas) ?? null;
+  }
+  /** Wiped, ready to be drawn on in CSS pixels, and the one that shows. */
+  clean(size: Size, moving: boolean): { ctx: Ctx; ratio: number } | null {
+    const swift = moving ? swiftRatioFor(size, devicePixelRatio) : null;
+    if (swift !== null) this.ready(size, false);
+    const canvas = swift !== null ? this.#swift! : this.sharp;
+    const ratio = swift ?? ratioFor(size, devicePixelRatio);
+    fit(canvas, size, ratio);
+    const ctx = this.#ink(canvas);
+    if (!ctx) return null;
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    ctx.globalAlpha = 1;
+    // All of it, to the last part of a pixel: then the browser need not keep what was there.
+    ctx.clearRect(0, 0, size.w + 1, size.h + 1);
+    this.#show(canvas);
+    return { ctx, ratio };
+  }
+  /** Nothing of it is to be seen. It stays the size it is. */
+  hide(): void {
+    this.#show(null);
+  }
+  /** Hands the memory back: twenty full-size ones is more than a phone will give a page. True if there was any. */
+  free(onlySharp = false): boolean {
+    let had = false;
+    for (const c of onlySharp ? [this.sharp] : [this.sharp, this.#swift]) {
+      if (!c?.width) continue;
+      had = true;
+      c.width = c.height = 0;
+    }
+    return had;
+  }
+  gone(): void {
+    this.#swift?.remove();
+  }
+  #show(canvas: HTMLCanvasElement | null): void {
+    if (this.#on === canvas) return;
+    if (this.#on) this.#on.style.visibility = 'hidden';
+    // Not `visible`: a cut hides what is round it, and it has to go too.
+    if (canvas) canvas.style.visibility = '';
+    this.#on = canvas;
+  }
+}
+/** True if it had to change. */
+function fit(canvas: HTMLCanvasElement, size: Size, ratio: number): boolean {
+  const [w, h] = [Math.round(size.w * ratio), Math.round(size.h * ratio)];
+  if (canvas.width === w && canvas.height === h) return false;
+  canvas.width = w;
+  canvas.height = h;
+  return true;
+}
+
 interface Item {
   el: HTMLElement;
-  canvas: HTMLCanvasElement;
-  ctx: Ctx | null;
+  page: Page;
   painting: Painting<unknown, unknown>;
   data: unknown;
   laid: unknown;
@@ -112,7 +214,6 @@ interface Item {
   poster: Element | null;
 }
 interface Spread extends Sheet {
-  ctx: Ctx | null;
   item: Item | null;
   dirty: boolean;
 }
@@ -149,15 +250,18 @@ export class Clock {
   #last: number | null = null;
   /** How long a frame of drawing takes, smoothed, in milliseconds. */
   #cost = 0;
-  #skip = false;
+  /** When a cut last moved. Big drawings are coarse until a little after. */
+  #movedAt = -LONG;
+  #moving = false;
   #ticking = false;
   /** How long frames have been lately, smoothed, in seconds. */
   #pace = 0;
   /** This cut has turned out to be too much for the computer. Until it is over, what goes on in the two posters gives way to it. */
   #heavy = false;
-  /** Seconds of movement put off by frames that were skipped. */
-  #owed = 0;
   #sheet: Spread | null = null;
+  /** The canvases of the sheet. Kept from one cut to the next. */
+  #over: Page | null = null;
+  #view: Size | null = null;
   /** Set by the stage: moves the cuts on, so what is clipped and what is painted are always of the same moment. */
   lead: Lead | null = null;
   /** Set by the stage: told when a cut is too much for the computer, and when it is over, for what moves without this clock. */
@@ -172,7 +276,7 @@ export class Clock {
 
   constructor() {
     this.#small = matchMedia('(max-width: 820px)');
-    this.#seen = new IntersectionObserver((entries) => entries.forEach((e) => this.#onSeen(e)), { rootMargin: '80px 0px', threshold: THRESHOLDS });
+    this.#seen = new IntersectionObserver((entries) => entries.forEach((e) => this.#onSeen(e)), { rootMargin: '80px 0px' });
     this.#born = new IntersectionObserver(
       (entries) => {
         for (const e of entries) {
@@ -196,8 +300,8 @@ export class Clock {
 
   add<D, L>(el: HTMLElement, canvas: HTMLCanvasElement, painting: Painting<D, L>, data: D, touch = false): Handle<D> {
     const item: Item = {
-      el, canvas, data,
-      ctx: canvas.getContext('2d'),
+      el, data,
+      page: new Page(canvas),
       painting: painting as unknown as Painting<unknown, unknown>,
       laid: null, needsLay: true, size: { w: 0, h: 0 }, colours: null,
       on: false, dirty: true, again: true, bornAt: null, changedAt: -LONG, paintedAt: 0, at: null,
@@ -233,6 +337,7 @@ export class Clock {
       },
       stop: () => {
         this.#items.delete(el);
+        item.page.gone();
         if (this.#sheet?.item === item) this.lost?.();
         this.#sized.unobserve(el);
         this.#seen.unobserve(el);
@@ -254,7 +359,6 @@ export class Clock {
     for (const item of this.#items.values()) {
       if (item.poster !== poster) continue;
       if (begin && item.bornAt === null && this.#arrived(item)) this.#start(item);
-      if (woken && !p?.near && !item.on) this.#free(item);
       if (item.painting.cuts || woken) item.dirty = true;
     }
     if (woken || (p && p.into > 0 && p.out < 1)) this.wake();
@@ -272,13 +376,20 @@ export class Clock {
     return shifted(own, a.left - b.left, a.top - b.top);
   }
 
+  /** The canvas for the sheet and how big the view is, so that it is there before it is wanted. */
+  expect(canvas: HTMLCanvasElement, view: Size): void {
+    if (this.#over?.sharp !== canvas) this.#over = new Page(canvas);
+    this.#view = { w: view.w, h: view.h };
+  }
+
   /** Puts a sheet over the view, with a drawing on it that has left its own box, or anything else. Null takes it away. */
   spread(to: Sheet | null): void {
     const was = this.#sheet;
     const item = (to?.lift && this.#within(to.lift.el)) ?? null;
     if (was?.item && was.item !== item) was.item.dirty = true;
-    if (was && !to) was.canvas.width = was.canvas.height = 0;
-    this.#sheet = to && { ...to, ctx: was?.ctx ?? to.canvas.getContext('2d'), item, dirty: true };
+    if (to) this.expect(to.canvas, to);
+    if (was && !to) this.#over?.hide();
+    this.#sheet = to && { ...to, item, dirty: true };
     if (item) item.dirty = true;
     this.wake();
   }
@@ -336,11 +447,6 @@ export class Clock {
     const box = item.el.getBoundingClientRect();
     return box.bottom > 0 && box.top < innerHeight && (!!item.painting.atOnce || hasArrived(box, innerHeight));
   }
-  /** Shrinks a canvas nobody can see to nothing: twenty full-size ones is more than a phone will give a page. */
-  #free(item: Item): void {
-    item.canvas.width = item.canvas.height = 0;
-  }
-
   #touch(item: Item): void {
     item.dirty = true;
     this.wake();
@@ -359,7 +465,7 @@ export class Clock {
     if (!item) return;
     if (!e.isIntersecting) {
       item.on = false;
-      if (!item.poster || !this.#open.get(item.poster)?.near) this.#free(item);
+      this.wake();
       return;
     }
     if (!item.on) item.dirty = true;
@@ -380,43 +486,78 @@ export class Clock {
     const dt = this.#last === null ? 1 / 60 : clamp((now - this.#last) / 1000, 0, 0.1);
     if (!this.#held && this.#last !== null) this.#time += dt;
     if (this.#last !== null) this.#pace += (dt - this.#pace) * 0.15;
-    const heavy = [...this.#open.values()].some(half) && (this.#heavy || this.#pace > LABOURED);
+    const cutting = [...this.#open.values()].some(half);
+    const heavy = cutting && (this.#heavy || this.#pace > LABOURED);
     if (heavy !== this.#heavy) this.laboured?.((this.#heavy = heavy));
     this.#last = now;
     this.#ticking = true;
-    this.#skip = this.#cost > SLOW_MS && !this.#skip;
-    // A cut goes on moving in a frame with no painting in it, unless what it is made of is being painted.
-    let more = this.#skip;
-    if (!(this.#skip && this.#sheet)) {
-      more = (this.lead?.(dt + this.#owed) ?? false) || more;
-      this.#owed = 0;
-    } else this.#owed += dt;
-    if (!this.#skip) {
-      const began = performance.now();
-      for (const item of this.#items.values()) if (this.#turn(item, now)) more = true;
-      const s = this.#sheet;
-      if (s?.dirty && !s.item) this.#cover(s, this.#clean(s, s.canvas, s.ctx));
-      this.#cost = this.#cost * 0.95 + (performance.now() - began) * 0.05;
-    }
+    // Always, and in every frame. What a cut moves and what it paints are of the same moment; only the rest can wait.
+    let more = this.lead?.(dt) ?? false;
+    if (more) this.#movedAt = now;
+    const moving = !this.#held && now - this.#movedAt < SETTLED_MS && [...this.#open.values()].some(half);
+    if (this.#moving && !moving) this.#sharpen();
+    this.#moving = moving;
+    // To come back and paint them sharp.
+    if (moving) more = true;
+    const began = performance.now();
+    for (const item of this.#items.values()) if (this.#turn(item, now)) more = true;
+    const s = this.#sheet;
+    if (s?.dirty && !s.item) this.#cover(s, this.#over!.clean(s, moving));
+    this.#cost = this.#cost * 0.95 + (performance.now() - began) * 0.05;
+    if (!moving && this.#chore(now)) more = true;
     this.#ticking = false;
     if (more) this.#raf = requestAnimationFrame(this.#tick);
   };
+
+  /** It has stopped: whatever is showing its coarse canvas is painted once more. */
+  #sharpen(): void {
+    for (const item of this.#items.values()) if (item.page.coarse) item.dirty = true;
+    if (this.#sheet) {
+      this.#sheet.dirty = true;
+      if (this.#sheet.item) this.#sheet.item.dirty = true;
+    }
+  }
 
   /** Paints one drawing if it is its turn. True if it will need another. */
   #turn(item: Item, now: number): boolean {
     if (!item.size.w || !item.size.h) return false;
     const open = item.poster && this.#open.get(item.poster);
     if (!item.on && !open?.near) return false;
-    // Covered, or not open yet: painted once, to be ready, and then it rests.
+    // Covered, or not open yet: painted once, to be ready, when there is time (#chore), and then it rests.
     const seen = (item.on || this.#sheet?.item === item) && (!open || (open.into > 0 && open.out < 1));
+    if (open && !seen) return false;
     const moving = !this.#held && seen && item.again !== false;
     if (!item.dirty && !moving) return false;
     // Two posters are moving during a cut. What is on the one being left can do with half the frames, unless it is part of it.
-    const calm = item.again === 'calm' || (!!open && open.out > 0);
-    const wait = this.#heavy && open && half(open) ? (open.out > 0 ? 160 : 80) : calm ? CALM_MS : 0;
+    const calm = item.again === 'calm' || (!!open && open.out > 0) || this.#cost > SLOW_MS;
+    const wait = this.#heavy && open && half(open) ? (open.out > 0 ? 160 : 80) : calm ? CALM_MS : FULL_MS;
     if (!item.dirty && now - item.paintedAt < wait) return true;
     this.#paint(item, now, this.#held);
     return !this.#held && seen && item.again !== false;
+  }
+
+  /** One thing got ready, or put away. True if there may be more. Canvases in one frame and what is painted on them in the next: either can be the dearest thing in it. */
+  #chore(now: number): boolean {
+    for (const item of this.#items.values()) {
+      const open = item.poster && this.#open.get(item.poster);
+      if (!item.on && !open?.near) {
+        if (item.page.free()) return true;
+      } else if (item.size.w && item.size.h) {
+        if (item.page.ready(item.size, true, !!open)) {
+          // A canvas that is sized is wiped, and one at rest is not painted again by itself: the window has gone to a screen of another scale.
+          item.dirty = true;
+          return true;
+        }
+        if (item.dirty) {
+          this.#paint(item, now, this.#held);
+          return true;
+        }
+        if (!item.needsLay && item.painting.more?.(item.laid)) return true;
+      }
+    }
+    // A cut may be stopped in at any moment, but few are: the sheet's sharp canvas is made then, and not before.
+    if (!this.#sheet && this.#over) return this.#over.free(true) || (!!this.#view && this.#open.size > 0 && this.#over.ready(this.#view, false));
+    return false;
   }
 
   #lay(item: Item): void {
@@ -429,12 +570,12 @@ export class Clock {
   #paint(item: Item, now: number, still: boolean): void {
     const { size, painting } = item;
     const up = !still && this.#sheet?.item === item ? this.#sheet : null;
-    const { ctx, canvas } = up ?? item;
-    if (!ctx) return;
     const open = still || !item.poster ? null : this.#open.get(item.poster);
     try {
       this.#lay(item);
-      const ratio = this.#clean(up ?? size, canvas, ctx);
+      const page = up ? this.#over!.clean(up, this.#moving) : item.page.clean(size, this.#moving && !!open && half(open));
+      if (!page) return;
+      const { ctx, ratio } = page;
       let sheet: Box | null = null;
       if (up?.lift) {
         const { k } = up.lift;
@@ -448,7 +589,7 @@ export class Clock {
       item.again = painting.paint(ctx, size, item.laid, m, item.data);
       // Waiting to arrive: the observer will wake it, so it need not run until then.
       if (item.bornAt === null) item.again = false;
-      if (up) this.#cover(up, ratio);
+      if (up) this.#cover(up, page);
     } catch (err) {
       // One broken drawing leaves its poster's words standing and the others moving.
       item.again = false;
@@ -458,25 +599,12 @@ export class Clock {
     item.paintedAt = now;
   }
 
-  /** A canvas the right size, wiped, and drawn on in CSS pixels. */
-  #clean(page: Size, canvas: HTMLCanvasElement, ctx: Ctx | null): number {
-    const ratio = ratioFor(page, devicePixelRatio);
-    const [w, h] = [Math.round(page.w * ratio), Math.round(page.h * ratio)];
-    if (canvas.width !== w || canvas.height !== h) {
-      canvas.width = w;
-      canvas.height = h;
-    }
-    ctx?.setTransform(ratio, 0, 0, ratio, 0, 0);
-    if (ctx) ctx.globalAlpha = 1;
-    ctx?.clearRect(0, 0, page.w, page.h);
-    return ratio;
-  }
   /** What a cut draws for itself, on top of whatever has been lifted. */
-  #cover(s: Spread, ratio: number): void {
+  #cover(s: Spread, page: { ctx: Ctx; ratio: number } | null): void {
     s.dirty = false;
-    if (!s.over || !s.ctx) return;
-    s.ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-    s.over(s.ctx);
+    if (!s.over || !page) return;
+    page.ctx.setTransform(page.ratio, 0, 0, page.ratio, 0, 0);
+    s.over(page.ctx);
   }
 
   /** On paper every drawing is there, finished, wherever the page was scrolled to. */

@@ -1,12 +1,13 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Ctx, Moment, Painting } from './clock';
-import { hasArrived, ratioFor, sameData } from './clock';
+import { hasArrived, ratioFor, sameData, swiftRatioFor } from './clock';
 import { crowd, crowdCap, fidgets, layCrowd, rowsOf, sheets, sheetsAcross, whoComes } from './crowd';
 import { aperture, dayGone, dial, handAt } from './dials';
 import { eachWords, emWidth, full, reels, spread, tally } from './maths';
 import { PAINTS, ROLES, fade, toRgb, type Palette } from './palette';
 import { dotAt, filled, HOLE, RIM, rimAt, ring } from './ring';
 import { layMarks, marks } from './marks';
+import { spiral } from './spiral';
 
 const COUNTS = [0, 1, 2, 3, 5, 9, 40, 141, 399, 400, 401, 7050, 1_000_000];
 
@@ -94,9 +95,41 @@ describe('the clock', () => {
     expect(ratioFor({ w: 1440, h: 4000 }, 2)).toBeLessThan(1.2);
     expect(ratioFor({ w: 0, h: 0 }, 1)).toBe(1);
   });
+  it('is coarser while a cut moves, but only where that is worth a second canvas', () => {
+    const view = { w: 1748, h: 918 };
+    const swift = swiftRatioFor(view, 1.75)!;
+    expect(view.w * view.h * swift ** 2).toBeLessThan(1_800_000);
+    expect(swift).toBeGreaterThanOrEqual(0.75);
+    expect(swiftRatioFor(view, 1)).toBeNull();
+    expect(swiftRatioFor({ w: 300, h: 300 }, 2)).toBeNull();
+    expect(swiftRatioFor({ w: 3800, h: 2000 }, 1.5)).toBe(0.75);
+  });
   it('knows the same figures in a new object are not news', () => {
     expect(sameData({ a: [1] }, { a: [1] })).toBe(true);
     expect(sameData({ a: [1] }, { a: [2] })).toBe(false);
+  });
+});
+
+describe('the spiral', () => {
+  it('fills its sheet a little at a time, or all at once if it is wanted first', () => {
+    let dots = 0;
+    vi.stubGlobal('OffscreenCanvas', class {
+      width = 1;
+      height = 1;
+      getContext = () => new Proxy({} as Record<string, unknown>, { get: (own, key: string) => own[key] ?? (() => (key === 'fillRect' || key === 'arc' ? dots++ : 0)) });
+    });
+    const data = { sessions: 100, toolCalls: 9000 };
+    const [size, how] = [{ w: 900, h: 900 }, { small: false, colours }];
+    const [a, b] = [spiral.lay!(size, data, null, how), spiral.lay!(size, data, null, how)];
+    expect(dots).toBe(0);
+    let goes = 1;
+    while (spiral.more!(a)) goes++;
+    expect(goes).toBeGreaterThan(5);
+    const all = dots;
+    spiral.paint(fakeCtx().ctx, size, b, moment({ age: 9 }), data);
+    expect(dots).toBe(all * 2);
+    expect(spiral.more!(b)).toBe(false);
+    vi.unstubAllGlobals();
   });
 });
 

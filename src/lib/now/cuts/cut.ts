@@ -86,7 +86,7 @@ export const WORDS: Words = { out: [0, 0.22], in: [0.74, 0.95] };
 export interface Cut {
   /** Which poster is on top and clipped. 'next' opens; 'this' closes over the next one. */
   top: 'next' | 'this';
-  /** How long it takes, against the others: 1 is usual, and 1.15 is a long one. How many windows that is, is LENGTH in ./tracks. */
+  /** How long it takes, against the others: 1 is usual, and 1.15 is a long one. How many windows that is, is `length` of the Pace in ./tracks. */
   length?: number;
   /** Where it grows from when the poster has nothing marked, as parts of the view. Only for a poster that has no thing to mark: this does not follow the drawing. */
   at?: readonly [number, number];
@@ -122,6 +122,62 @@ export const curve = (x: number, y: number, rx: number, ry: number, from = 0, to
     const a = lerp(from, to, i / n) * Math.PI * 2;
     return [x + Math.cos(a) * rx, y + Math.sin(a) * ry] as const;
   });
+/**
+ * The same shape without what is far outside the view. Every pixel of a clip
+ * is worked out, on the screen or not, so blades that reach twice as far cost
+ * twice as much.
+ */
+export function cropped(s: Shape, view: { w: number; h: number }): Shape {
+  if (typeof s === 'string' || !('polys' in s)) return s;
+  const [low, right, foot] = [-CROP, view.w + CROP, view.h + CROP];
+  const polys = s.polys.map((pts) => {
+    if (pts.every(([x, y]) => x >= low && x <= right && y >= low && y <= foot)) return pts;
+    return [[0, 1, low], [0, -1, -right], [1, 1, low], [1, -1, -foot]].reduce<readonly Pt[]>((l, [axis, way, at]) => cutAt(l, axis as 0 | 1, way, at), pts);
+  });
+  const left = polys.filter((l) => l.length > 2);
+  return left.length ? { ...s, polys: left } : 'nothing';
+}
+const CROP = 8;
+/** What there is of an outline on one side of an upright or a level line. */
+function cutAt(pts: readonly Pt[], axis: 0 | 1, way: number, at: number): Pt[] {
+  const out: Pt[] = [];
+  pts.forEach((b, i) => {
+    const a = pts[(i || pts.length) - 1];
+    const [da, db] = [a[axis] * way - at, b[axis] * way - at];
+    if (da >= 0 !== db >= 0) out.push([lerp(a[0], b[0], da / (da - db)), lerp(a[1], b[1], da / (da - db))]);
+    if (db >= 0) out.push(b);
+  });
+  return out;
+}
+/** Whether it hides nothing of the view, and can be left off. One outline has to do it: where several meet there may be a seam. */
+export function whole(s: Shape, view: { w: number; h: number }): boolean {
+  if (typeof s === 'string') return s === 'all';
+  if ('r' in s) return reach(s.x, s.y, view) <= s.r;
+  return !s.odd && s.polys.some((pts) => !pts.some((a, i) => crosses(a, pts[(i + 1) % pts.length], view)) && holds(pts, view.w / 2, view.h / 2));
+}
+/** Whether any of a line between two points is in the view. */
+function crosses(a: Pt, b: Pt, view: { w: number; h: number }): boolean {
+  let [from, to] = [0, 1];
+  for (const [k, far] of [[0, view.w], [1, view.h]] as const) {
+    const go = b[k] - a[k];
+    if (!go) {
+      if (a[k] <= 0 || a[k] >= far) return false;
+      continue;
+    }
+    const [p, q] = [-a[k] / go, (far - a[k]) / go];
+    from = Math.max(from, Math.min(p, q));
+    to = Math.min(to, Math.max(p, q));
+  }
+  return from < to;
+}
+function holds(pts: readonly Pt[], x: number, y: number): boolean {
+  let is = false;
+  pts.forEach(([ax, ay], i) => {
+    const [bx, by] = pts[(i + 1) % pts.length];
+    if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) is = !is;
+  });
+  return is;
+}
 const px = (v: number): string => `${Math.round(v * 10) / 10}px`;
 /** Moves and sizes a part so that its middle, now at `home`, is at `x`, `y`. */
 export const put = (x: number, y: number, home: { x: number; y: number }, k = 1): string => `translate(${px(x - home.x)}, ${px(y - home.y)}) scale(${Math.round(k * 1e4) / 1e4})`;
