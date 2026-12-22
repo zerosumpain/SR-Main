@@ -15,9 +15,10 @@ const ID = /^[a-z-]{1,20}:[^\s/]{1,240}$/;
  *   → 200 { ok, message, item }        `item` is what is there now, or null
  *   → 4xx { error, reason?, item? }    `reason` when it is about Face ID
  *
- * An answer that spends (setting a build going, releasing one) needs Face ID
- * over exactly this answer. The rule is `asksFaceId`, never the item's own word.
- * What jkai is stopped on mid-turn is answered through the chat, not here.
+ * An answer that spends (setting a build going, now or tonight, or releasing
+ * one) needs Face ID over exactly this answer. The rule is `asksFaceId`, never
+ * the item's own word. What jkai is stopped on mid-turn is answered
+ * through the chat, not here.
  */
 export const POST: RequestHandler = withDevice(async ({ request }, identity) => {
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;

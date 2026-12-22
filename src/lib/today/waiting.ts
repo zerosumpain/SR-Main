@@ -295,7 +295,9 @@ const DROP: WaitingAnswer = { op: 'drop', label: 'Drop it', tone: 'no' };
  * about its own answers is only there so the phone can ask in time, and a test
  * holds the two together.
  */
-export const asksFaceId = (id: string, op: string): boolean => id.startsWith('build:') && op !== 'drop' && op !== 'ask';
+export const asksFaceId = (id: string, op: string): boolean =>
+  // A yes to an idea is a build too, only not until tonight.
+  id.startsWith('build:') ? op !== 'drop' && op !== 'ask' : id.startsWith('idea:') && op === 'accept';
 
 export type BuildRow = DevelopSource & { revision: number };
 
@@ -517,7 +519,7 @@ export function ideaItem(i: BacklogItemData): WaitingItem {
     ),
     answers: blocked
       ? [{ op: 'ask', label: 'Talk it over with jkai', ask: `I like the idea “${oneLine(i.title, 140)}” but the plan for it says “${oneLine(blocked, 300)}” What would it take to do it properly?` }, LATER, NO]
-      : [{ op: 'accept', label: 'Queue it for tonight', tone: 'yes' }, LATER, NO],
+      : [{ op: 'accept', label: 'Queue it for tonight', ...GOES }, LATER, NO],
   };
 }
 

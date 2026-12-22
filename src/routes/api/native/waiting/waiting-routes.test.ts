@@ -29,9 +29,9 @@ beforeEach(() => {
 });
 
 describe('answering from the phone', () => {
-  it.each(['build', 'answer', 'carry', 'release'])('does nothing to a build on “%s” without Face ID', async (op) => {
+  it.each([['build:b1', 'build'], ['build:b1', 'answer'], ['build:b1', 'carry'], ['build:b1', 'release'], ['idea:digest', 'accept']])('does nothing to %s on “%s” without Face ID', async (id, op) => {
     m.refusal.mockResolvedValue({ status: 403, reason: 'no-proof', error: 'That needs Face ID.' });
-    const res = await send({ id: 'build:b1', op, version: '7', text: 'Blue' });
+    const res = await send({ id, op, version: '7', text: 'Blue' });
     expect(res.status).toBe(403);
     expect(await res.json()).toEqual({ error: 'That needs Face ID.', reason: 'no-proof' });
     expect(m.answer).not.toHaveBeenCalled();
@@ -45,7 +45,7 @@ describe('answering from the phone', () => {
   });
 
   it('asks for no Face ID to say no, or to answer what spends nothing', async () => {
-    for (const [id, op] of [['build:b1', 'drop'], ['idea:digest', 'accept'], ['fix:wf', 'leave'], ['flow:wf', 'run']]) expect((await send({ id, op })).status).toBe(200);
+    for (const [id, op] of [['build:b1', 'drop'], ['idea:digest', 'brief'], ['idea:digest', 'no'], ['fix:wf', 'leave'], ['flow:wf', 'run']]) expect((await send({ id, op })).status).toBe(200);
     expect(m.refusal).not.toHaveBeenCalled();
   });
 
