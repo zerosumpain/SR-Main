@@ -212,6 +212,13 @@ export function messageFor(row: LedgerRow): PushMessage {
     };
   }
 
+  // Wildmind ($lib/wildmind/watch). A death is an ordinary alert. The day's
+  // discovery is information, and the one piece of it the owner asked to hear
+  // at every level (22 December 2026): at most one a day, and `passive`, so it
+  // makes no sound and lights no screen.
+  const valley = row.category === 'wildmind' ? str(data.kind) : undefined;
+  if (valley) userInfo.kind = valley;
+
   const connections = row.category === 'connections';
   const loud = row.severity === 'alert' || connections;
   const level: InterruptionLevel = loud ? 'active' : 'passive';
@@ -229,7 +236,7 @@ export function messageFor(row: LedgerRow): PushMessage {
   return {
     title: row.title,
     body: row.body,
-    tier: tierFor(row.severity, connections),
+    tier: valley === 'discovery' ? 'minimal' : tierFor(row.severity, connections),
     category: connections ? 'sr.connections' : 'sr.alert',
     threadId: commissionId ? `commission:${commissionId}` : buildId ? `delivery:${buildId}` : row.category,
     level,

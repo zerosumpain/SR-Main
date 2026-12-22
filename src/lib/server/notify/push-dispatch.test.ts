@@ -152,6 +152,25 @@ describe('messageFor', () => {
   it('carries the ledger id and category so a tap and "Mark read" still work', () => {
     expect(messageFor(row({ category: 'health' })).userInfo).toEqual({ id: row().id, category: 'health', url: '/jkai?c=conv-1' });
   });
+  describe('Wildmind: a death and the discovery of the day', () => {
+    const valley = (kind: string, severity: string) => messageFor(row({ category: 'wildmind', severity, url: 'sr://wildmind/stats', data: { kind, name: 'JKai' } }));
+
+    it('a death is heard at every level, like any alert', () => {
+      expect(valley('death', 'alert')).toMatchObject({ tier: 'minimal', level: 'active', category: 'sr.alert', threadId: 'wildmind', userInfo: { kind: 'death', url: 'sr://wildmind/stats' } });
+    });
+
+    it('the discovery is heard at every level too, and makes no sound', () => {
+      const m = valley('discovery', 'info');
+      expect(m).toMatchObject({ tier: 'minimal', level: 'passive', userInfo: { kind: 'discovery' } });
+      expect(m.sound).toBeUndefined();
+    });
+
+    it('nothing else is let through with it: not a death put away for the inbox, nor another category that calls itself one', () => {
+      expect(valley('death', 'info').tier).toBe('verbose');
+      expect(messageFor(row({ category: 'daydream', severity: 'info', data: { kind: 'discovery' } })).tier).toBe('verbose');
+      expect(messageFor(row({ category: 'health', severity: 'info', data: { kind: 'discovery' } })).userInfo).not.toHaveProperty('kind');
+    });
+  });
   describe('drive: attachments filed from mail (build map §2.5)', () => {
     const drive = (extra: Record<string, unknown> = {}) => row({
       category: 'drive', title: 'Saved invoice.pdf', body: 'From HMRC: Your statement.',

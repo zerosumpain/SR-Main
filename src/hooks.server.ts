@@ -40,6 +40,7 @@ import {
 import { startHealthWatch, stopHealthWatch } from '$lib/server/notify/health-watch';
 import { startPushDispatch, stopPushDispatch } from '$lib/server/notify/push-dispatch';
 import { startConnectorWatch, stopConnectorWatch } from '$lib/connectors/watch';
+import { startWildmindWatch, stopWildmindWatch } from '$lib/wildmind/watch.server';
 // JKAI build orchestrator no longer boots in the SvelteKit web app — it runs
 // in the jkai-builder sidecar service (packages/jkai-builder/, system unit
 // jkai-builder.service). Build-control routes call it over the Unix socket
@@ -221,6 +222,11 @@ if (runsService('scheduler')) startPushDispatch();
 // a Gmail token that died at 07:40 go unnoticed for 23 hours.
 if (runsService('scheduler')) startConnectorWatch();
 
+// Watch Wildmind and tell the owner's phone when JKai or Wren dies, once per
+// death whatever restarts in between, and quietly once a day the best thing
+// they invented. Watches nothing where the owner lane is not configured.
+if (runsService('scheduler')) startWildmindWatch();
+
 // The JKAI orphan-attachment sweep, WhatsApp escalation, the Drive
 // Intelligence outbox drain and the nightly intel engine all run in
 // SR-Jkai-Core now. Main's copies only ever started under
@@ -347,6 +353,7 @@ async function gracefulShutdown() {
   stopWorkflowDoctor();
   stopBriefingEngine();
   stopConnectorWatch();
+  stopWildmindWatch();
   stopModelRouting();
   // Durable game rooms write behind the move; save what is still unsaved
   // (bounded) so a deploy restart does not roll a room back.

@@ -195,6 +195,18 @@ export const NOTIFICATION_CATEGORIES: readonly NotificationCategory[] = [
     minIntervalSeconds: 0,
   },
   {
+    id: 'wildmind',
+    label: 'Wildmind',
+    description: 'When JKai or Wren dies, whatever level you have set. And once a day, without a sound, the best thing they invented. iPhone only.',
+    // Phone only: a tap opens the app's own page (`sr://wildmind/…`), and this
+    // is a hobby rather than something to be chased about on WhatsApp.
+    whatsapp: false,
+    native: true,
+    // Each death and each day's discovery has a ledger row of its own that is
+    // only ever written once ($lib/wildmind/watch), so there is no floor.
+    minIntervalSeconds: 0,
+  },
+  {
     id: 'security',
     label: 'Security advisories',
     description: 'The weekly check of what the site runs against published vulnerabilities.',

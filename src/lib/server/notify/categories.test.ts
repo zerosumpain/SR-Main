@@ -76,6 +76,12 @@ describe('the notification catalogue', () => {
     });
   });
 
+  it('keeps Wildmind on the phone only, with no floor to swallow a death', () => {
+    // A tap opens the app's own page by an sr:// url, which WhatsApp would
+    // turn into a dead link; and each death has a ledger row of its own.
+    expect(categoryOf('wildmind')).toMatchObject({ id: 'wildmind', whatsapp: false, native: true, minIntervalSeconds: 0 });
+  });
+
   it('answers for a category it has never heard of rather than throwing', () => {
     // A caller raising an alert is already in the middle of something going
     // wrong. A typo in a category name must not become a second failure.
