@@ -68,7 +68,9 @@ describe('the prebuild/release split across two machines', () => {
     expect(pkg.scripts.gate).toContain('./scripts/gate-structural.sh');
     expect(pkg.scripts['gate:source-footprint']).toBe('node scripts/check-source-footprint.mjs');
     expect(structural).toContain('npm run gate:source-footprint');
-    expect(validate).toContain('npm run gate:source-footprint');
+    // The entrypoint itself, never a second copy of its list.
+    expect(validate).toContain('./scripts/gate-structural.sh');
+    expect(validate).not.toMatch(/npm run gate:(?!test\b)/);
     expect(job('level')).toContain('./scripts/gate-structural.sh');
   });
 
@@ -201,6 +203,24 @@ describe('the prebuild/release split across two machines', () => {
     expect(release).toContain('package.json package-lock.json .npmrc');
     expect(release).toContain('npm ci --omit=dev --no-audit --no-fund');
     expect(release).not.toContain('npm ci --omit=dev --silent');
+  });
+});
+
+describe('the merge gate', () => {
+  // A job that runs but is not in the verdict is a check nobody is held to.
+  it('requires every check job, and allows a skip only where the level explains it', () => {
+    const gate = job('gate');
+    expect(gate).toContain('needs: [level, typecheck, test, integration, advisories, build]');
+    for (const name of ['TYPECHECK', 'TEST', 'INTEGRATION', 'ADVISORIES', 'BUILD']) {
+      expect(gate, name).toMatch(new RegExp(`require "[^"]+" +"\\$R_${name}"`));
+    }
+    const condition = "if: needs.level.outputs.level != 'L1' && needs.level.outputs.candidate_certified != 'true'";
+    for (const name of ['typecheck', 'test', 'integration', 'advisories']) expect(job(name), name).toContain(condition);
+  });
+
+  it('runs the integration tests against a disposable database', () => {
+    expect(job('integration')).toContain('run: ./scripts/gate-integration.sh');
+    expect(job('integration')).toContain('DATABASE_URL: postgresql://app:test@localhost:5432/strange_rambling');
   });
 });
 

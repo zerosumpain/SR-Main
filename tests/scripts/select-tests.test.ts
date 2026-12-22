@@ -3,14 +3,9 @@
  * is asymmetric: selecting too many costs time, selecting too few lets a
  * regression through while the gate still reports success. So these tests are
  * weighted almost entirely toward "does it refuse to narrow when it should".
- *
- * The always-run drift test at the bottom is the one that keeps the whole thing
- * honest over time: a new filesystem-coupled test cannot be added without
- * landing in the list too, because this fails if the two disagree.
  */
 import { describe, it, expect } from 'vitest';
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
@@ -65,16 +60,17 @@ describe('test selector', () => {
 		expect(r.files).toContain('src/lib/jkai/code-blocks.test.ts');
 	});
 
-	it('always includes the always-run list', () => {
-		const always = readFileSync(path.join(ROOT, 'tests/always-run.txt'), 'utf8')
-			.split('\n')
-			.map((l) => l.trim())
-			.filter((l) => l && !l.startsWith('#'));
+	// A test that READS a source file, or spawns a process, is coupled to
+	// something no import graph can see, so it runs whatever changed.
+	it('always includes the filesystem-coupled tests, itself among them', () => {
 		const r = select(['src/lib/jkai/code-blocks.ts']);
-		for (const f of always) expect(r.files).toContain(f);
+		expect(r.files).toContain('tests/scripts/select-tests.test.ts');
+		expect(r.files).toContain('tests/scripts/ci-release-shape.test.ts');
+		expect(r.files).toContain('src/lib/auth.test.ts');
+		expect(r.files.length).toBeGreaterThan(90);
 	});
 
-	it('never selects integration tests — those are the nightly’s job', () => {
+	it('never selects integration tests — CI runs all of them in their own job', () => {
 		const r = select(['src/lib/db/index.ts']);
 		expect(r.files.some((f) => f.includes('.integration.test.ts'))).toBe(false);
 	});
@@ -101,32 +97,5 @@ describe('test selector', () => {
 			expect(['full', 'selected']).toContain(r.mode);
 			expect(r.reason).toBeTruthy();
 		});
-	});
-});
-
-describe('always-run list', () => {
-	// This is the guard that stops the list going stale. If someone adds a test
-	// that reads a source file off disk, the import graph cannot see that
-	// coupling — and without this it would be silently deselected forever.
-	it('matches what is actually filesystem-coupled in the suite', () => {
-		const listed = readFileSync(path.join(ROOT, 'tests/always-run.txt'), 'utf8')
-			.split('\n')
-			.map((l) => l.trim())
-			.filter((l) => l && !l.startsWith('#'))
-			.sort();
-
-		const found = execFileSync(
-			'bash',
-			[
-				'-c',
-				`grep -rlE "readFileSync|readdirSync|readFile\\(|execSync|execFileSync|spawnSync|statSync|existsSync|globSync" --include=*.test.ts src tests packages | grep -v '.integration.test.ts' | sort`,
-			],
-			{ cwd: ROOT, encoding: 'utf8' }
-		)
-			.split('\n')
-			.filter(Boolean)
-			.sort();
-
-		expect(listed).toEqual(found);
 	});
 });

@@ -36,13 +36,9 @@ export SCRAPER_ALLOW_NON_HOMESERV=1
 export TZ=UTC
 
 echo "==> Structural gates"
-npm run gate:public-routes
-npm run gate:font-sizes
-npm run gate:measure
-npm run gate:source-footprint
-npm run gate:schema-imports
-npm run gate:boundaries
-npm run gate:intel-scope
+# The list CI runs, not a copy of it. The copy that was here fell six checks
+# behind, so changes passed locally and failed on the pull request.
+./scripts/gate-structural.sh
 
 LEVEL="$(./scripts/gate-level.sh "$BASE" | sed -n 's/^level=//p' | head -1)"
 echo "==> Change level: ${LEVEL:-L3}"
@@ -86,7 +82,8 @@ fi
 if [ "$LEVEL" = 'L2' ]; then
   ./scripts/gate-test-scoped.sh "$BASE"
 else
-  npm run gate:test
+  # Not the temporary index: tests that run git themselves would use it too.
+  env -u GIT_INDEX_FILE npm run gate:test
 fi
 
 echo "==> Local validation passed. The production build remains CI's single responsibility."

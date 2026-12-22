@@ -33,14 +33,16 @@ This command uses the merge base with `origin/master`, supplies the public
 placeholder required by SvelteKit, gives the type checker its configured heap,
 starts an isolated disposable Postgres when needed, and runs scoped tests for
 ordinary source changes. It also pins the test timezone to UTC, matching CI.
-Wide changes still get the full non-integration suite. The production build runs
-in CI, where its artifact can be promoted; repeating it locally adds time but
+Wide changes still get the full non-integration suite. The structural checks are
+the same list CI runs. If one reports a stale generated file, run
+`npm run sync:generated` and commit the result. The production build runs in CI, where its artifact can be promoted; repeating it locally adds time but
 cannot supply that artifact.
 
 ## 3. What CI does
 
-For a normal source PR, type checking, scoped tests, and a real production build
-run in parallel. The build is stored under its Git tree hash. After merge,
+For a normal source PR, type checking, scoped tests, the integration tests, a
+check for newly added dependency advisories, and a real production build run in
+parallel. The build is stored under its Git tree hash. After merge,
 master reuses it only when all of these are true:
 
 - the artifact tree exactly equals the master tree;
