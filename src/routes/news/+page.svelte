@@ -5,14 +5,20 @@
 
 <script lang="ts">
   import PageFrame from '$lib/components/sr/PageFrame.svelte';
-  import TitleBand from '$lib/components/sr/TitleBand.svelte';
-  import SectionHead from '$lib/components/sr/SectionHead.svelte';
-  import type { StatTile } from '$lib/components/sr/StatDeck.svelte';
+  import Layout from '$lib/components/sr/Layout.svelte';
+  import HoldStill from '$lib/components/now/HoldStill.svelte';
+  import Key from '$lib/components/now/Key.svelte';
+  import Posters from '$lib/components/now/Posters.svelte';
+  import { countFlaps, lampCap, lampWorth } from '$lib/now/flaps';
+  import { eachWords, full, plural } from '$lib/now/maths';
   import type { PageData } from './$types';
   import type { NewsSource } from '$lib/news/types';
   import { NEWS_SOURCE_DEFS, NEWS_SOURCE_CODES, type NewsLane } from '$lib/constants/news-sources';
   import { matchesNewsQuery, newsQueryTerms } from '$lib/news/search';
   import { navigating } from '$app/state';
+  import { flapCode, flapTime, pickBoard } from './board';
+  import Board from './Board.svelte';
+  import StoryNotes from './StoryNotes.svelte';
 
   let { data }: { data: PageData } = $props();
 
@@ -104,15 +110,6 @@
     return `/news?view=${data.feed.view}&sort=${data.sort}&limit=${nextLimit}`;
   }
 
-  function timeAgo(iso: string): string {
-    const minutes = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 60_000));
-    if (minutes < 1) return 'now';
-    if (minutes < 60) return `${minutes}m`;
-    const hours = Math.floor(minutes / 60);
-    if (hours < 24) return `${hours}h`;
-    return `${Math.floor(hours / 24)}d`;
-  }
-
   /** Does this source have votes at all? A syndicated feed does not. */
   function votes(value: NewsSource): boolean {
     return laneOf.has(value) && NEWS_SOURCE_DEFS.find((def) => def.id === value)?.kind !== 'feed';
@@ -123,7 +120,7 @@
   }
 
   function gatheredTime(iso: string): string {
-    return new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+    return new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/London' });
   }
 
   function gatheredDate(iso: string): string {
@@ -131,6 +128,7 @@
       day: 'numeric',
       month: 'short',
       year: 'numeric',
+      timeZone: 'Europe/London',
     });
   }
 
@@ -148,40 +146,46 @@
             : 'Favourites',
   );
 
-  // The desk's state of play: when it last gathered, what is new, what was kept.
-  const summary = $derived<StatTile[]>([
+  const saved = $derived(data.feed.view === 'favourites');
+
+  // Five on the board, the rest under it. A search or a filter changes both.
+  const picked = $derived(pickBoard(stories, data.feed.view, data.sort));
+  const boardIs = $derived(
+    data.feed.view === 'for-you' ? 'The five closest to your graph'
+      : picked.talked ? 'The five with the most replies'
+        : data.sort === 'heat' || (data.sort === 'time' && (data.feed.view === 'top' || data.feed.view === 'best')) ? 'The five with the most heat'
+        : data.sort === 'points' ? 'The five with the most points'
+          : saved ? 'The five newest you saved' : 'The five newest',
+  );
+  const orderIs = $derived(
+    data.feed.view === 'for-you' ? 'closest to your graph first' : data.sort === 'heat' ? 'most heat first' : data.sort === 'points' ? 'most points first' : 'newest first',
+  );
+  // One scale for every row of lamps on the page, so any two can be compared.
+  const most = $derived(Math.max(0, ...data.feed.stories.map((s) => s.commentCount)));
+  const lit = (comments: number, small: boolean) => Math.min(lampCap(small), Math.ceil(comments / lampWorth(most, small)));
+
+  /** The desk's state of play: when it last gathered, what is new, what was kept. */
+  const facts = $derived([
     {
-      label: data.feed.view === 'favourites' ? 'List loaded' : 'Last gathered',
+      label: saved ? 'Loaded' : 'Gathered',
       value: gatheredTime(data.feed.updatedAt),
-      sub:
-        data.feed.view === 'favourites'
-          ? `${data.stats.favouriteCount} saved stories`
-          : `${gatheredDate(data.feed.updatedAt)}${data.feed.cached ? ' · cached' : ' · live pull'}`,
+      sub: saved ? `${data.stats.favouriteCount} saved` : `${gatheredDate(data.feed.updatedAt)}${data.feed.cached ? ', cached' : ', live pull'}`,
     },
     {
-      label: 'New since last visit',
-      value: String(data.feed.newSinceLast).padStart(2, '0'),
-      sub:
-        data.feed.view === 'favourites'
-          ? 'Not counted for a saved list'
-          : data.newSince.since
-            ? `Last looked ${gatheredTime(data.newSince.since)} ${gatheredDate(data.newSince.since)}`
-            : 'First visit on this desk',
-      tone: data.feed.view !== 'favourites' && data.feed.newSinceLast > 0 ? 'lit' : null,
+      label: 'New to you',
+      value: saved ? '—' : full(data.feed.newSinceLast),
+      sub: saved ? 'Not counted for a saved list' : data.newSince.since ? `Since ${gatheredTime(data.newSince.since)}, ${gatheredDate(data.newSince.since)}` : 'First visit to this desk',
     },
-    { label: 'Kept in graph', value: String(data.stats.retainedCount).padStart(2, '0'), sub: 'Deliberately retained' },
-    {
-      label: 'On the desk',
-      value: String(data.feed.stories.length).padStart(2, '0'),
-      sub: sourcesLive ? `${data.feed.sources.length} sources live` : 'Some sources down',
-      tone: sourcesLive ? null : 'down',
-    },
+    { label: 'In graph', value: full(data.stats.retainedCount), sub: 'Deliberately retained' },
+    { label: 'On desk', value: full(data.feed.stories.length), sub: sourcesLive ? `${data.feed.sources.length} sources live` : 'Some sources down' },
   ]);
 </script>
 
-<!-- A WORKBENCH (decision 1): a desk you work — views, filters, open and keep
-     — so it opens under the slim title band. The feed views are the jump row. -->
-<div class="news-frame" data-sveltekit-preload-data="hover">
+<!-- A wall of the front page's posters ($lib/components/now), without the cuts
+     from one to the next: this is a page to work, so nothing may move the
+     reader. The top five are on one split-flap board; everything else is the
+     same flaps and lamps drawn in CSS, which cost nothing however many. -->
+<div class="desk" aria-busy={updating} data-sveltekit-preload-data="hover">
 <PageFrame
   type="workbench"
   path="/news"
@@ -192,58 +196,77 @@
     `Desk updated ${gatheredDate(data.feed.updatedAt)} ${gatheredTime(data.feed.updatedAt)}`,
   ]}
 >
-  {#snippet head()}
-    <TitleBand
-      kicker={data.feed.view === 'favourites' ? 'News · saved reading list' : `News · live wire · ${NEWS_SOURCE_DEFS.length} sources`}
-      title={['Read first.', 'Decide what lasts.']}
-      strap="The technical web, the public sector and the things you follow, gathered in one place. Open a story, then keep what earns a place in your notes."
-      {summary}
-    />
-  {/snippet}
+<Layout>
+<Posters>
+  <section class="poster wall" data-ground="orange" aria-labelledby="news-title">
+    <header>
+      <div class="words">
+        <p class="label">{saved ? 'News, saved' : `News, ${NEWS_SOURCE_DEFS.length} sources`}</p>
+        <h1 class="title" id="news-title">Read first. Decide what lasts.</h1>
+      </div>
+      <dl class="facts">
+        {#each facts as f (f.label)}
+          <div><dt>{f.label}</dt><dd><b>{f.value}</b><span>{f.sub}</span></dd></div>
+        {/each}
+      </dl>
+    </header>
 
-  <nav class="jump" aria-label="Feed order" data-sveltekit-noscroll>
-    <div class="inner">
-      <a href={feedHref('top')} aria-current={data.feed.view === 'top' ? 'page' : undefined}>Top</a>
-      <a href={feedHref('new')} aria-current={data.feed.view === 'new' ? 'page' : undefined}>New</a>
-      <a href={feedHref('best')} aria-current={data.feed.view === 'best' ? 'page' : undefined}>Best</a>
-      <a href={feedHref('for-you')} aria-current={data.feed.view === 'for-you' ? 'page' : undefined}>For you</a>
-      <a href="/news?view=favourites&sort=time" aria-current={data.feed.view === 'favourites' ? 'page' : undefined}>Saved<span class="count">{data.stats.favouriteCount}</span></a>
+    {#snippet controls()}
+      <div class="desk-tools" data-sveltekit-noscroll>
+        <nav class="views" aria-label="Feed order">
+          <a href={feedHref('top')} aria-current={data.feed.view === 'top' ? 'page' : undefined}>Top</a>
+          <a href={feedHref('new')} aria-current={data.feed.view === 'new' ? 'page' : undefined}>New</a>
+          <a href={feedHref('best')} aria-current={data.feed.view === 'best' ? 'page' : undefined}>Best</a>
+          <a href={feedHref('for-you')} aria-current={data.feed.view === 'for-you' ? 'page' : undefined}>For you</a>
+          <a href="/news?view=favourites&sort=time" aria-current={saved ? 'page' : undefined}>Saved<span class="count">{data.stats.favouriteCount}</span></a>
+        </nav>
+        <label class="search">
+          <span>Find</span>
+          <input type="search" bind:value={query} placeholder="title, tag, source…" aria-label="Find stories" />
+        </label>
+        <label class="source-pick">
+          <span>From</span>
+          <select value={scope} onchange={(e) => pickScope(e.currentTarget.value)} aria-label="Filter by lane or source">
+            <option value="all">Everything</option>
+            {#each LANES as [laneId, laneLabel] (laneId)}
+              <optgroup label={laneLabel}>
+                <option value="lane:{laneId}">All {laneLabel.toLowerCase()}</option>
+                {#each NEWS_SOURCE_DEFS.filter((def) => def.lane === laneId) as def (def.id)}
+                  <option value={def.id}>{def.label}</option>
+                {/each}
+              </optgroup>
+            {/each}
+          </select>
+        </label>
+        <nav class="sort-tabs" aria-label="Order stories">
+          <a href={sortHref('time')} aria-current={data.sort === 'time' ? 'page' : undefined}>Time</a>
+          <a href={sortHref('heat')} aria-current={data.sort === 'heat' ? 'page' : undefined} title="Standing within each wire, blended with recency — comparable across sources">Heat</a>
+          <a href={sortHref('points')} aria-current={data.sort === 'points' ? 'page' : undefined} title="Raw votes. Syndicated feeds report none.">Points</a>
+        </nav>
+        <a class="refresh" data-sveltekit-preload-data="off" href="/news?view={data.feed.view}&sort={data.sort}&limit={data.limit}&fresh=1" aria-label="Refresh news sources" title="Refresh news sources">↻</a>
+      </div>
+    {/snippet}
+
+    <h2 class="sr-only">{boardIs}</h2>
+    <Board stories={picked.top} now={data.feed.updatedAt} {most} correlations={data.correlations} read={readKeys} kept={keptKeys} onread={markRead} head={controls} />
+
+    <div class="keys">
+      {#if picked.top.length}<p class="key-words">{boardIs}.</p>{/if}
+      {#if most && picked.top.length}
+        <Key colour="ink" round><span class="wide">{eachWords('lamp', lampWorth(most, false), 'reply', 'replies')}</span><span class="phone">{eachWords('lamp', lampWorth(most, true), 'reply', 'replies')}</span></Key>
+      {/if}
+      <HoldStill />
     </div>
-  </nav>
+  </section>
 
-  <section class="band desk" aria-labelledby="desk-title" aria-busy={updating}>
-    <div class="inner">
-    <SectionHead kicker="The wire" title={[deskTitle]} id="desk-title" />
-
-    <div class="desk-tools" data-sveltekit-noscroll>
-      <label class="search">
-        <span>Find</span>
-        <input type="search" bind:value={query} placeholder="title, tag, source…" aria-label="Find stories" />
-      </label>
-      <label class="source-pick">
-        <span>From</span>
-        <select value={scope} onchange={(e) => pickScope(e.currentTarget.value)} aria-label="Filter by lane or source">
-          <option value="all">Everything</option>
-          {#each LANES as [laneId, laneLabel] (laneId)}
-            <optgroup label={laneLabel}>
-              <option value="lane:{laneId}">All {laneLabel.toLowerCase()}</option>
-              {#each NEWS_SOURCE_DEFS.filter((def) => def.lane === laneId) as def (def.id)}
-                <option value={def.id}>{def.label}</option>
-              {/each}
-            </optgroup>
-          {/each}
-        </select>
-      </label>
-      <nav class="sort-tabs" aria-label="Order stories">
-        <a href={sortHref('time')} aria-current={data.sort === 'time' ? 'page' : undefined}>Time</a>
-        <a href={sortHref('heat')} aria-current={data.sort === 'heat' ? 'page' : undefined} title="Standing within each wire, blended with recency — comparable across sources">Heat</a>
-        <a href={sortHref('points')} aria-current={data.sort === 'points' ? 'page' : undefined} title="Raw votes. Ars Technica reports none.">Points</a>
-      </nav>
-      <a class="refresh" data-sveltekit-preload-data="off" href="/news?view={data.feed.view}&sort={data.sort}&limit={data.limit}&fresh=1" aria-label="Refresh news sources" title="Refresh news sources">↻</a>
-    </div>
+  <section class="poster rest" data-ground="ink" aria-labelledby="desk-title">
+    <header>
+      <h2 class="title" id="desk-title">{deskTitle}</h2>
+      <p class="sub" role="status">{updating ? 'Updating stories…' : `${stories.length} ${plural(stories.length, 'story', 'stories')} shown, ${orderIs}`}{#if source !== 'all' && !votes(source)}. Latest articles{data.feed.view === 'best' ? ' from 24h' : ''}, no voting scores{/if}{#if !updating && !sourcesLive}. Some sources are unavailable{/if}{#if !updating}.{/if}</p>
+    </header>
 
     {#if data.feed.view === 'for-you'}
-      <p class="foryou-note">
+      <p class="sub note">
         {#if data.anchorCount === 0}
           <strong>Nothing to rank against.</strong> The knowledge graph has no entities,
           research topics or memories to match headlines on, so this order is the wire's own.
@@ -258,195 +281,150 @@
       </p>
     {/if}
 
-    <p class="desk-status" role="status">{updating ? 'Updating stories…' : `${stories.length} stories shown`}{#if source !== 'all' && !votes(source)} · Latest articles{data.feed.view === 'best' ? ' from 24h' : ''}; no voting scores{/if}{#if !updating && !sourcesLive} · Some sources are unavailable{/if}</p>
-
     {#if stories.length === 0}
-      <div class="empty">
-        <p class="kicker">Nothing here</p>
-        <p>
-          {data.feed.view === 'favourites' && source === 'all' && !query
-            ? 'No favourite stories yet. Add one from the reading view.'
-            : 'No stories match this view.'}
-        </p>
-      </div>
+      <p class="say empty">
+        {saved && source === 'all' && !query
+          ? 'No favourite stories yet. Add one from the reading view.'
+          : 'No stories match this view.'}
+      </p>
+    {:else if picked.rest.length === 0}
+      <p class="say empty">That's all of them. The rest of the board is up there.</p>
     {:else}
-      <ol class="story-list">
-        {#each stories as story, index (story.key)}
-          <li class="story">
-            <!-- The row opens the article itself (John, 2026-11-09); the reader
-                 with its summary is the "Summary" action beside it. -->
-            <a
-              class="story-reader"
-              href={story.url}
-              target="_blank"
-              rel="noopener"
-              aria-label="Open article: {story.title}"
-              onclick={() => markRead(story)}
-              onauxclick={(e) => { if (e.button === 1) markRead(story); }}
-            >
-              <span class="story-index">{String(index + 1).padStart(2, '0')}</span>
-              <span class="story-source source-{story.source}">{sourceCode(story.source)}</span>
-              <span class="story-main">
-                <strong>{story.title}</strong>
-                <span class="story-byline">
-                  {story.domain} · {timeAgo(story.publishedAt)}{#if story.author} · {story.author}{/if}
-                  {#if story.tags[0]}
-                    <span class="story-category">{story.tags[0]}</span>
-                  {/if}
-                  {#if story.alsoOn.length > 0}
-                    <span class="story-also">Also on {story.alsoOn.map((a) => a.sourceLabel).join(' · ')}</span>
-                  {/if}
-                  {#if readKeys.has(story.key)}
-                    <span class="story-read">Read</span>
-                  {/if}
-                  {#if keptKeys.has(story.key)}
-                    <span class="story-kept">In graph</span>
-                  {/if}
-                </span>
-                {#if data.correlations[story.key]}
-                  <span class="story-why" title={data.correlations[story.key].why}>
-                    <span class="why-label">Tracks</span>
-                    {data.correlations[story.key].names.join(' · ')}
-                    {#if data.correlations[story.key].evidence?.notes}
-                      <span class="why-evidence"
-                        >{data.correlations[story.key].evidence?.notes} note{data.correlations[story.key].evidence?.notes === 1 ? '' : 's'} already</span
-                      >
-                    {/if}
-                  </span>
-                {/if}
-              </span>
-              <span class="story-signal">
-                <span>{#if !votes(story.source)}Unscored{:else}<b>{story.score}</b> points{/if}</span>
-                <span><b>{story.commentCount}</b> replies</span>
-              </span>
-            </a>
-            <span class="story-actions">
-              <a
-                class="story-action"
-                href="/news/{story.source}/{story.id}"
-                aria-label="Read and summarise: {story.title}"
-              >Summary</a>
-              <a
-                class="story-action"
-                href={story.discussionUrl}
+      <ol class="lines">
+        {#each picked.rest as story (story.key)}
+          <li class="story" style="--lit: {lit(story.commentCount, false)}; --lit-small: {lit(story.commentCount, true)}">
+            <span class="tiles" style="--n: 5"><time datetime={story.publishedAt}>{flapTime(story.publishedAt, data.feed.updatedAt)}</time></span>
+            <span class="tiles story-source" style="--n: 3" title={story.sourceLabel}>{flapCode(sourceCode(story.source))}</span>
+            <div class="story-main">
+              <!-- The line opens the article itself (John, 2026-11-09); the reader
+                   with its summary is the "Summary" beside it. -->
+              <h3><a
+                href={story.url}
                 target="_blank"
                 rel="noopener"
-                aria-label="Open comments for: {story.title}"
-              >Comments <span aria-hidden="true">↗</span></a>
-            </span>
+                onclick={() => markRead(story)}
+                onauxclick={(e) => { if (e.button === 1) markRead(story); }}
+              >{story.title}</a></h3>
+              <StoryNotes {story} why={data.correlations[story.key]} read={readKeys.has(story.key)} kept={keptKeys.has(story.key)} />
+            </div>
+            <span class="tiles replies" class:blank={!story.commentCount} style="--n: 5"><span aria-hidden="true">{countFlaps(story.commentCount)}</span><span class="sr-only">{full(story.commentCount)} {plural(story.commentCount, 'reply', 'replies')}</span></span>
           </li>
         {/each}
       </ol>
       {#if canLoadMore}
         <div class="more-stories" data-sveltekit-noscroll>
-          <span>Showing up to {data.limit} stories from each source</span>
-          <a href={moreHref()}>Show 25 more from each →</a>
+          <span class="sub">Showing up to {data.limit} stories from each source</span>
+          <a class="btn" href={moreHref()}>Show 25 more from each</a>
         </div>
-      {:else if data.feed.view !== 'favourites' && data.limit > 25}
-        <p class="more-stories complete">All available stories in this view are loaded.</p>
+      {:else if !saved && data.limit > 25}
+        <p class="more-stories sub">All available stories in this view are loaded.</p>
       {/if}
     {/if}
-    </div>
   </section>
+</Posters>
+</Layout>
 </PageFrame>
 </div>
 
 <style>
-  .desk { padding-top: clamp(28px, 3vw, 44px); }
-  .desk-status { min-height: 1.5em; margin: 0; padding: 8px 0; font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--text-muted); }
-  .desk :is(a, button, input, select):focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-  /* ONE row: search takes the slack, then the source picker, the order, and
-     refresh. Lanes and sources live in a single <select> so the row's width no
-     longer grows with `NEWS_SOURCE_DEFS` — the old two-row grid of a button per
-     lane and per source was the clutter. */
-  .desk-tools { display: flex; align-items: stretch; border-top: 1px solid var(--line-strong); border-bottom: 1px solid var(--line-strong); }
-  .search { flex: 1; display: flex; align-items: center; gap: 9px; min-width: 0; padding: 0 12px 0 8px; border-right: 1px solid var(--line-strong); }
-  .search span, .source-pick span { font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: var(--tracking-label); color: var(--text-ghost); }
-  .search input { width: 100%; min-width: 0; padding: 11px 0; border: 0; border-radius: 0; outline: 0; background: transparent; color: var(--text-primary); font-family: var(--font-body); font-size: var(--fs-body); }
-  .source-pick { position: relative; display: flex; align-items: center; gap: 9px; padding: 0 0 0 12px; border-right: 1px solid var(--line-strong); }
-  .source-pick::after { content: ''; position: absolute; right: 14px; top: 50%; width: 6px; height: 6px; border-right: 1.5px solid var(--accent); border-bottom: 1.5px solid var(--accent); transform: translateY(-70%) rotate(45deg); pointer-events: none; }
-  .source-pick select { align-self: stretch; padding: 0 34px 0 0; border: 0; border-radius: 0; background: transparent; appearance: none; color: var(--text-primary); font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer; }
-  .source-pick select:hover { color: var(--accent-text); }
-  .source-pick option, .source-pick optgroup { background: var(--bg); color: var(--text-primary); }
-  .sort-tabs { display: flex; align-items: stretch; border-right: 1px solid var(--line-strong); }
-  .sort-tabs a, .refresh { display: flex; align-items: center; padding: 13px 15px; border-right: 1px solid var(--line-strong); color: var(--text-muted); font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap; text-decoration: none; }
-  .sort-tabs a:last-child, .refresh { border-right: 0; }
-  .refresh { font-size: var(--fs-body); }
-  .sort-tabs a:hover, .refresh:hover { color: var(--accent-text); }
-  /* Selected is an ink fill (decision 4), never the accent. */
-  .sort-tabs a[aria-current='page'] { background: var(--text-primary); color: var(--bg); }
-  .story-list { margin: 0; padding: 0; list-style: none; }
-  .story { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: stretch; border-bottom: 1px solid var(--line-hair); transition: background-color var(--t-fast) var(--ease-out); }
-  .story:hover { background: var(--surface-sunken); }
-  .story-reader { display: grid; grid-template-columns: 28px 32px minmax(0, 1fr) 90px; align-items: center; gap: 12px; min-width: 0; min-height: 64px; padding: 8px; color: var(--text-primary); text-decoration: none; }
-  .story-index { font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--text-ghost); font-variant-numeric: tabular-nums; }
-  .story-source { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid currentColor; font-family: var(--font-mono); font-size: var(--fs-label-xs); font-weight: 700; color: var(--accent-text); }
-  .story-source.source-lobsters { color: var(--accent-ink); }
-  .story-main { display: grid; gap: 5px; min-width: 0; }
-  .story-main strong { font-size: var(--fs-body-lg); line-height: 1.3; font-weight: 600; }
-  .story-byline { display: flex; align-items: baseline; gap: 7px; flex-wrap: wrap; font-family: var(--font-mono); font-size: var(--fs-label-xs); line-height: 1.35; color: var(--text-muted); }
-  .story-category { color: var(--accent-ink); text-transform: uppercase; letter-spacing: 0.06em; }
-  .story-category::before { content: '· '; color: var(--text-ghost); }
-  .story-also { color: var(--text-secondary); }
-  .story-also::before { content: '· '; color: var(--text-ghost); }
-  .story-read { color: var(--text-ghost); text-transform: uppercase; letter-spacing: 0.06em; }
-  .story-read::before { content: '· '; }
-  .story-kept { color: var(--success); text-transform: uppercase; letter-spacing: 0.06em; }
-  .story-kept::before { content: '· '; color: var(--text-ghost); }
-  .why-evidence { color: var(--text-muted); }
-  .why-evidence::before { content: '· '; color: var(--text-ghost); }
-  .foryou-note { margin: 0; padding: 12px 8px; border-bottom: 1px solid var(--line-hair); font-family: var(--font-mono); font-size: var(--fs-label-xs); line-height: 1.5; color: var(--text-muted); }
-  .foryou-note strong { color: var(--accent-ink); font-weight: 600; }
-  /* The correlation line is the one thing on the row that is OURS rather than
-     the wire's, so it gets the counter-accent and its own line — a reader
-     scanning for it should not have to find it inside the byline. */
-  .story-why {
-    display: flex; align-items: baseline; gap: 7px; min-width: 0;
-    font-family: var(--font-mono); font-size: var(--fs-label-xs); line-height: 1.35;
-    color: var(--accent-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  .poster { --pad: var(--gutter); container-type: inline-size; overflow: clip; padding: clamp(18px, 2vw, 30px) var(--pad); }
+  header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px clamp(24px, 4cqi, 64px); }
+
+  /* ---- the orange wall ---- */
+  .words { flex: 1 1 420px; min-width: 0; display: grid; gap: 8px; }
+  .wall .title { --title: clamp(2rem, 4cqi, 5rem); }
+  .facts { flex: none; display: flex; gap: clamp(16px, 2.2cqi, 40px); margin: 0; }
+  dt { font-family: var(--font-mono); font-size: var(--fs-label-xs); line-height: 1.4; }
+  dd { margin: 0; display: grid; }
+  dd b { font-family: var(--font-display); font-weight: 800; font-size: var(--fs-display-sm); line-height: 1.05; letter-spacing: -0.045em; font-variant-numeric: tabular-nums; }
+  dd span { font-size: var(--fs-label); line-height: 1.35; color: var(--p-soft); }
+  .wall > :global(.board) { margin-top: clamp(14px, 1.6vw, 24px); }
+  .keys { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 28px; margin-top: 14px; }
+  .key-words { margin: 0; font-size: var(--fs-body-sm); }
+  .keys :global(.hold) { margin-inline-start: auto; }
+  .phone { display: none; }
+
+  /* ---- the head of the board: every control on one line ---- */
+  .desk-tools { display: flex; align-items: stretch; min-height: 48px; border-bottom: 2px solid var(--p-line); }
+  .desk-tools :is(a, label > span, select) { font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: var(--tracking-chip); }
+  .desk-tools :is(a, input, select):focus-visible { outline: 3px solid var(--p-text); outline-offset: -3px; }
+  .views, .sort-tabs { display: flex; }
+  .desk-tools a { display: flex; align-items: center; gap: 8px; padding: 0 15px; color: var(--p-soft); text-decoration: none; white-space: nowrap; }
+  .desk-tools a:hover { color: var(--c-orange); }
+  .desk-tools a[aria-current='page'] { background: var(--p-text); color: var(--p-ground); }
+  .views a { font-weight: 600; }
+  .search { flex: 1; min-width: 0; }
+  .desk-tools .search { gap: 0; }
+  .search, .source-pick { display: flex; align-items: center; gap: 10px; padding-inline-start: 15px; border-inline-start: 2px solid var(--p-line); }
+  .sort-tabs, .refresh { border-inline-start: 2px solid var(--p-line); }
+  label > span { color: var(--p-soft); }
+  .search input { align-self: stretch; width: 100%; min-width: 0; padding: 0 10px; border: 0; border-radius: 0; background: transparent; color: var(--p-text); font-family: var(--font-body); font-size: var(--fs-body); }
+  .search input::placeholder { color: var(--p-soft); opacity: 1; }
+  .source-pick { position: relative; }
+  .source-pick::after { content: ''; position: absolute; right: 14px; top: 50%; width: 6px; height: 6px; border-right: 2px solid var(--c-orange); border-bottom: 2px solid var(--c-orange); transform: translateY(-70%) rotate(45deg); pointer-events: none; }
+  .source-pick select { align-self: stretch; min-width: 0; padding: 0 34px 0 0; border: 0; border-radius: 0; background: transparent; appearance: none; color: var(--p-text); cursor: pointer; }
+  .source-pick :is(option, optgroup) { background: var(--c-ink); color: var(--c-cream); }
+  .desk-tools .refresh { font-size: var(--fs-body-lg); }
+
+  /* ---- everything else ---- */
+  .rest { --tracks: var(--p-mark2); padding-block: clamp(28px, 3.4vw, 52px); }
+  .rest .title { --title: clamp(1.875rem, 3.4cqi, 4rem); }
+  .note { margin-top: 14px; }
+  .empty { padding-block: 28px; }
+  .lines { --pitch: calc((100cqi - 2 * var(--pad)) / 110); margin: clamp(14px, 1.6vw, 24px) 0 0; padding: 0; list-style: none; }
+  .story { position: relative; display: flex; align-items: center; gap: 14px; padding: 11px 0 15px; }
+  /* The lamps: one row of dots the width of the line, and the lit ones over it. */
+  .story::before, .story::after { content: ''; position: absolute; inset: auto 0 0; height: 7px; background: radial-gradient(circle closest-side, var(--p-text) 90%, transparent) 0 50% / var(--pitch) 5px repeat-x; opacity: 0.16; }
+  .story::after { right: auto; width: calc(var(--lit) * var(--pitch)); background-image: radial-gradient(circle closest-side, var(--p-mark) 90%, transparent); background-size: var(--pitch) 7px; opacity: 1; }
+  .story:hover { background: linear-gradient(color-mix(in srgb, var(--p-text) 7%, var(--p-ground)) 0 0) 0 0 / 100% calc(100% - 7px) no-repeat; }
+  .story-main { flex: 1; min-width: 0; display: grid; gap: 2px; }
+  h3 { margin: 0; font-family: var(--font-body); font-size: var(--fs-body-lg); font-weight: 700; line-height: 1.3; letter-spacing: 0; text-transform: none; overflow-wrap: anywhere; }
+  h3 a { color: inherit; text-decoration: none; }
+  h3 a::after { content: ''; position: absolute; z-index: 1; inset: 0; }
+  h3 a:hover { text-decoration: underline; text-underline-offset: 0.15em; }
+  h3 a:focus-visible { outline: none !important; }
+  h3 a:focus-visible::after { outline: 3px solid var(--p-text); }
+
+  /* A run of flaps with no canvas: the face is fixed width, so a striped mask cuts one box into a tile a letter. */
+  .tiles {
+    --each: calc(1ch + 0.4em);
+    position: relative; flex: none; box-sizing: border-box; width: calc(var(--n) * var(--each)); overflow: hidden;
+    padding-block: 0.4em; text-indent: calc(0.2em - 1px);
+    font-family: var(--font-mono); font-size: var(--fs-body-sm); font-weight: 600; line-height: 1.15; letter-spacing: 0.4em; white-space: pre; font-variant-ligatures: none;
+    color: var(--c-orange);
+    background: linear-gradient(color-mix(in srgb, var(--c-cream) 21%, var(--c-ink)) 50%, color-mix(in srgb, var(--c-cream) 14%, var(--c-ink)) 0);
+    mask: repeating-linear-gradient(90deg, black 0 calc(var(--each) - 2px), transparent 0 var(--each));
   }
-  .why-label {
-    flex: none; padding: 1px 5px; border: 1px solid currentColor;
-    text-transform: uppercase; letter-spacing: 0.08em;
-  }
-  .story-signal { display: grid; grid-template-columns: 1fr; gap: 4px; font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--text-muted); }
-  .story-signal b { color: var(--text-primary); font-weight: 600; font-variant-numeric: tabular-nums; }
-  .story-actions { display: grid; grid-template-columns: 1fr; align-content: center; gap: 4px; padding: 8px 0 8px 8px; }
-  .story-action { display: flex; align-items: center; justify-content: center; gap: 7px; padding: 5px 8px; border: 1px solid transparent; background: transparent; color: var(--text-muted); font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: 0.06em; text-transform: uppercase; text-decoration: none; white-space: nowrap; }
-  .story-action span { color: var(--accent-text); }
-  .story-action:hover { border-color: var(--accent); color: var(--accent-text); }
-  .more-stories { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 20px 8px; border-bottom: 1px solid var(--line-strong); font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-ghost); }
-  .more-stories a { padding: 11px 14px; border: 1px solid var(--line-strong); color: var(--text-primary); text-decoration: none; }
-  .more-stories a:hover { border-color: var(--accent); color: var(--accent-text); }
-  .more-stories.complete { display: block; margin: 0; }
-  .desk .empty { padding: 40px 8px; border-bottom: 1px solid var(--line-strong); }
-  @media (max-width: 780px) {
-    .story { grid-template-columns: 1fr; }
-    .story-reader { grid-template-columns: 32px 34px minmax(0, 1fr); gap: 10px; padding: 11px 4px 7px; }
-    .story-signal { grid-column: 3; display: flex; gap: 14px; }
-    .story-actions { grid-template-columns: repeat(2, max-content); justify-content: end; padding: 0 4px 11px 78px; }
-    .story-action { min-height: 36px; }
-  }
-  @media (max-width: 560px) {
-    /* Two rows: search + refresh, then the picker beside the order. Refresh moves
-       up so the picker keeps enough width to show its whole value. */
+  .tiles::after { content: ''; position: absolute; inset: 50% 0 auto; height: 1px; background: var(--c-ink); opacity: 0.45; }
+  .blank { opacity: 0.3; }
+  .story-source { color: var(--c-cream); }
+  .more-stories { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; margin-top: 24px; }
+
+  @media (max-width: 1240px) {
     .desk-tools { flex-wrap: wrap; }
-    .search { order: 1; flex: 1 0 70%; border-bottom: 1px solid var(--line-strong); }
-    .refresh { order: 2; border-bottom: 1px solid var(--line-strong); }
-    .source-pick { order: 3; flex: 1 1 140px; min-width: 0; padding-left: 8px; }
-    .source-pick span { display: none; }
-    .source-pick select { flex: 1; min-width: 0; }
-    .sort-tabs { order: 4; border-right: 0; }
-    .sort-tabs a { padding-inline: 11px; }
+    .desk-tools > * { min-height: 46px; }
+    .views { flex: 1 0 100%; border-bottom: 2px solid var(--p-line); }
+    .search { border-inline-start: 0; }
   }
-  @media (max-width: 520px) {
-    .story-reader { grid-template-columns: 30px minmax(0, 1fr); }
-    .story-index { display: none; }
-    .story-main { grid-column: 2; }
-    .story-signal { grid-column: 2; }
-    .story-actions { justify-content: stretch; padding-left: 44px; }
-    .story-action { padding-inline: 10px; }
-    .more-stories { align-items: stretch; flex-direction: column; }
-    .more-stories a { text-align: center; }
+  @media (max-width: 820px) {
+    .facts { flex: 1 0 100%; justify-content: space-between; gap: 12px; }
+    dd span { display: none; }
+    dd b { font-size: var(--fs-num-md); }
+    .wide { display: none; }
+    .phone { display: inline; }
+    .views a { flex: 1 1 auto; justify-content: center; padding-inline: 8px; }
+    .search { order: 1; flex: 1 0 60%; }
+    .refresh { order: 2; }
+    .source-pick { order: 3; flex: 1 1 130px; min-width: 0; border-top: 2px solid var(--p-line); border-inline-start: 0; }
+    .source-pick span { display: none; }
+    .source-pick select { flex: 1; }
+    .sort-tabs { order: 4; border-top: 2px solid var(--p-line); }
+    .sort-tabs a { padding-inline: 12px; }
+    .lines { --pitch: calc((100cqi - 2 * var(--pad)) / 60); }
+    .story { flex-wrap: wrap; gap: 6px 10px; padding: 12px 0 8px; }
+    .story::before { background-size: var(--pitch) 3px; }
+    .story::after { width: calc(var(--lit-small) * var(--pitch)); background-size: var(--pitch) 5px; }
+    .story-main { order: 1; flex: 1 0 100%; }
+    .replies { margin-inline-start: auto; }
   }
 </style>

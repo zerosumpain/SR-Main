@@ -67,6 +67,8 @@ export interface FlapData {
   line: number;
   /** A count is in the second colour, and only its changed flaps turn over. */
   count?: boolean;
+  /** Flaps in the second colour on a line that has both, as [first, after the last]. They are figures, so they never fidget. */
+  figures?: [number, number][];
   /** Goes up by one when this line is to fidget. */
   nudge?: number;
   /** The label face, read from the page. */
@@ -134,7 +136,7 @@ export const flaps: Painting<FlapData, FlapLay> = {
     const due = cutting && m.into < 1 ? clamp((m.into - 0.79) / 0.18) * ALL_OVER : LONG;
     const gone = cutting && m.out > 0 ? clamp(m.out / 0.2) * ALL_OVER : 0;
     const half = l.h / 2;
-    const letter = d.count ? c.orange : c.cream;
+    const figure = (i: number) => !!d.count || !!d.figures?.some(([from, to]) => i >= from && i < to);
     const upper = fade(c.cream, 0.17);
     const lower = fade(c.cream, 0.11);
     const bare = fade(c.cream, 0.05);
@@ -143,7 +145,8 @@ export const flaps: Painting<FlapData, FlapLay> = {
     x.font = `600 ${Math.round(Math.min(l.w * 1.4, l.h * 0.84))}px ${d.face}`;
     let turning = false;
     for (const cell of l.cells) {
-      const blank = cell.ch === ' ' && cell.was === ' ';
+      // One that has turned to nothing is as dark as one that never had anything on it.
+      const blank = cell.ch === ' ' && (cell.was === ' ' || m.still || m.changed > 4);
       x.fillStyle = blank ? bare : upper;
       x.fillRect(cell.x, cell.y, l.w, half - 0.75);
       x.fillStyle = blank ? bare : lower;
@@ -163,14 +166,14 @@ export const flaps: Painting<FlapData, FlapLay> = {
           s = m.changed - inRow * 0.012;
           from = cell.was;
         }
-        else if (l.fidget && m.changed > inRow * 0.026) {
+        else if (l.fidget && m.changed > inRow * 0.026 && !figure(cell.i)) {
           s = m.changed - inRow * 0.026;
           from = cell.ch;
         }
       } else if (!m.still && m.age < 5) s = m.age - d.line * 0.16 - inRow * 0.022 - noise(cell.i) * 0.12;
       const f = flapAt(ch, from, cell.i, s, turns);
       if (f.fall < 1 || s < turns * TURN) turning = true;
-      flap(x, cell, l, f, letter, half, c.ink);
+      flap(x, cell, l, f, figure(cell.i) ? c.orange : c.cream, half, c.ink);
     }
     // Nothing more until it is nudged or says something else, so a board at rest costs nothing.
     return turning || m.age < 1 || (!m.still && m.changed < 0.2);

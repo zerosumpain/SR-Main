@@ -6,7 +6,9 @@ test('news controls preserve the desk, filters and scroll without a page transit
   test.setTimeout(120_000);
   await page.goto('/news');
   await expect(page.locator('.story').first()).toBeVisible();
-  // SSR renders the controls before hydration attaches their handlers.
+  // SSR renders the controls before hydration attaches their handlers. The flaps
+  // are only there once it has, and the first row may be from HN before that.
+  await expect(page.locator('.board .flaps').first()).toBeVisible();
   await expect(async () => {
     const picker = page.getByRole('combobox', { name: 'Filter by lane or source' });
     await picker.selectOption('hacker-news');
@@ -16,7 +18,7 @@ test('news controls preserve the desk, filters and scroll without a page transit
   await page.locator('.desk').evaluate((element) => element.scrollIntoView({ behavior: 'instant' }));
   const scroll = await page.evaluate(() => window.scrollY);
   await page.evaluate(() => {
-    document.querySelector('.news-lede')!.setAttribute('data-preserved', 'yes');
+    document.querySelector('#news-title')!.setAttribute('data-preserved', 'yes');
     document.documentElement.dataset.transitions = '0';
     const original = document.startViewTransition?.bind(document);
     if (original) document.startViewTransition = ((...args: Parameters<typeof original>) => {
@@ -33,7 +35,7 @@ test('news controls preserve the desk, filters and scroll without a page transit
     await expect(page.locator('.desk')).toHaveAttribute('aria-busy', 'false');
     await expect(page.getByRole('searchbox')).toHaveValue('hacker');
     await expect(page.getByRole('combobox', { name: 'Filter by lane or source' })).toHaveValue('hacker-news');
-    await expect(page.locator('.news-lede')).toHaveAttribute('data-preserved', 'yes');
+    await expect(page.locator('#news-title')).toHaveAttribute('data-preserved', 'yes');
     expect(Math.abs(await page.evaluate(() => window.scrollY) - scroll)).toBeLessThan(3);
   }
   await page.goBack();
@@ -49,6 +51,29 @@ test('news controls preserve the desk, filters and scroll without a page transit
 // sources pushed its minimum past `.desk` at every desktop size — and `.hs`
 // clips rather than scrolls, so the search box and Refresh simply were not
 // there. The phone case stayed green throughout: below 1200 the row reflows.
+test('the board holds five stories, turns to the new ones in place, and says what it says in words', async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.goto('/news');
+  const board = page.locator('.board');
+  await expect(board.locator('.flaps')).toHaveCount(5);
+  await expect(board.locator('.run a')).toHaveCount(5);
+  const titles = () => board.locator('.run a').allTextContents();
+  const before = await titles();
+  expect(before.every((t) => t.trim().length > 0)).toBe(true);
+  // Nothing is on the board and in the list as well.
+  const listed = await page.locator('.story h3 a').evaluateAll((as) => as.map((a) => (a as HTMLAnchorElement).href));
+  for (const href of await board.locator('.run a').evaluateAll((as) => as.map((a) => (a as HTMLAnchorElement).href))) expect(listed).not.toContain(href);
+  const height = (await board.locator('.run').first().boundingBox())!.height;
+  await page.getByRole('combobox', { name: 'Filter by lane or source' }).selectOption('lane:public');
+  await expect.poll(titles).not.toEqual(before);
+  expect((await board.locator('.run').first().boundingBox())!.height).toBe(height);
+  // Nothing found: five blank lines and no links, not a shorter board.
+  await page.getByRole('searchbox').fill('zzqqxx nothing');
+  await expect(board.locator('.run a')).toHaveCount(0);
+  await expect(board.locator('.flaps')).toHaveCount(5);
+  await expect(page.getByText('No stories match this view.')).toBeVisible();
+});
+
 for (const viewport of [
   { name: 'a narrow mobile viewport', width: 390, height: 844, shot: '/tmp/news-mobile.png' },
   { name: 'a desktop viewport', width: 1440, height: 900, shot: '/tmp/news-desktop-fit.png' },
@@ -58,7 +83,7 @@ for (const viewport of [
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
     await page.goto('/news');
     await expect(page.locator('.story').first()).toBeVisible();
-    for (const selector of ['.desk', '.desk-tools', '.desk-summary', '.view-tabs']) {
+    for (const selector of ['.desk', '.desk-tools', '.board', '.views', '.rest']) {
       expect(await page.locator(selector).evaluate((element) => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
     }
     await page.screenshot({ path: viewport.shot });
@@ -72,12 +97,11 @@ test('Ars stories open in the reader and retain their source when saved', async 
     await page.getByRole('combobox', { name: 'Filter by lane or source' }).selectOption('ars-technica');
     await expect(page.locator('.story-source').first()).toHaveText('ARS', { timeout: 500 });
   }).toPass();
-  await expect(page.locator('.story').first()).toContainText('Unscored');
   const reader = page.locator('.story').first().getByRole('link', { name: /^Read and summarise/ });
   const href = (await reader.getAttribute('href'))!;
   expect(href).toMatch(/^\/news\/ars-technica\//);
   await reader.click();
-  await expect(page.locator('.source-code')).toHaveText('ARS');
+  await expect(page.locator('.tb .kicker')).toContainText('ARS', { timeout: 20_000 });
   await expect(page.getByRole('link', { name: 'Open original ↗' })).toHaveAttribute('href', /^https:\/\/arstechnica.com\//);
   const favourite = page.locator('button.favourite');
   const wasSaved = await favourite.getAttribute('aria-pressed') === 'true';
