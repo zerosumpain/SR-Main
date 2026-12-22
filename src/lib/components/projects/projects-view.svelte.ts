@@ -1,7 +1,8 @@
-// /projects' live view choice: which of the three views is on screen, the
+// /projects' live view choice: which of the four views is on screen, the
 // cookie that remembers it, and the swap.
 //
-// Each view is its own lazy chunk: +page.ts awaits the
+// The posters are the default, so they come with the page and their styles are
+// linked in its head. Each other view is its own lazy chunk: +page.ts awaits the
 // one the server chose so it renders and hydrates with nothing missing, and
 // the others load only when a hand or a focus heads for the switch. Every
 // component in those chunks is compiled with `<svelte:options css="injected" />`
@@ -10,10 +11,12 @@
 import { tick, type Component } from 'svelte';
 import { HERO_VIEWS, heroViewCookie, parseHeroView, storedChoice, type HeroView, type HeroViewChoice } from '$lib/projects/view-choice';
 import type { ProjectsViewProps } from '$lib/projects/views';
+import PostersProjects from './posters/PostersProjects.svelte';
 
 export type ProjectsViewComponent = Component<ProjectsViewProps>;
 
 const LOADERS: Record<HeroView, () => Promise<{ default: ProjectsViewComponent }>> = {
+  posters: () => Promise.resolve({ default: PostersProjects }),
   sentence: () => import('./sentence/SentenceProjects.svelte'),
   place: () => import('./place/PlaceProjects.svelte'),
   notes: () => import('./notes/NotesProjects.svelte'),
@@ -79,7 +82,7 @@ export class ProjectsView {
   pick = async (next: HeroView): Promise<void> => {
     // The latest click wins over a pick still fetching its view.
     const ask = ++this.#asked;
-    const had = { source: this.source, keep: parseHeroView(document.cookie.match(/(?:^|;\s*)sr_hero_view=([^;]*)/)?.[1]) };
+    const had = { source: this.source, keep: parseHeroView(document.cookie.match(/(?:^|;\s*)sr_projects_view=([^;]*)/)?.[1]) };
     const keep = storedChoice(next);
     this.#remember(keep);
     this.source = keep ? 'cookie' : 'auto';

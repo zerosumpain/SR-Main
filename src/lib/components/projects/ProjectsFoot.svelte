@@ -1,6 +1,6 @@
 <script lang="ts">
   // The foot of /projects, in the view on screen, so the page closes in its
-  // own drawing rather than on a generic strip: a hairline under the sentence,
+  // own drawing rather than on a generic strip: petrol again under the posters, a hairline under the sentence,
   // the night shore under the place, a torn dashed edge on the notes. The
   // links are the front page's, less the rambler's two, which stay where he is.
   import type { HeroView } from '$lib/projects/view-choice';
@@ -8,7 +8,7 @@
   let { view, owner }: { view: HeroView; owner: boolean } = $props();
 </script>
 
-<footer class="pf" data-view={view}>
+<footer class="pf" data-view={view} data-ground={view === 'posters' ? 'petrol' : undefined}>
   <p class="brand pf-brand">strange ramblings</p>
   <nav class="pf-links" aria-label="Footer">
     <a href="https://github.com/jkrup" target="_blank" rel="noopener" class="nav-link">GitHub</a>
@@ -47,6 +47,18 @@
   .pf-links > :global(.nav-link) {
     min-height: 44px;
     align-items: center;
+  }
+
+  /* The posters: the floor of the front page's wall. */
+  .pf[data-view='posters'] {
+    padding-block: clamp(24px, 3vw, 44px);
+    border-top: 4px solid var(--p-text);
+    background: var(--p-ground);
+    color: var(--p-text);
+  }
+  .pf[data-view='posters'] .pf-brand,
+  .pf[data-view='posters'] .pf-links > :global(.nav-link) {
+    color: var(--p-text);
   }
 
   /* The sentence ends on a hairline, like the foot of a printed page. */

@@ -1,9 +1,12 @@
 <script lang="ts">
-  // A WORKBENCH opens here: the slim ink band /health/analytics is drawn in.
-  // Kicker, title, one line of standfirst, and — optionally — the KPI cells
-  // that say what state the tool is in. Thin on purpose: ink is for chrome and
-  // thin bands; a tall slab of it reads as intensity, not as a tool.
+  // A WORKBENCH opens here: a slim band in its section's own colour
+  // ($lib/design/grounds). Kicker, title, one line of standfirst, and —
+  // optionally — the KPI cells that say what state the tool is in. Thin on
+  // purpose: a tall slab of colour is a poster, not a tool.
   import type { Snippet } from 'svelte';
+  import { groundFor } from '$lib/design/grounds';
+  import { currentPath } from '$lib/nav/page-path';
+  import type { Ground } from '$lib/now/palette';
   import StatDeck, { type StatTile } from './StatDeck.svelte';
 
   interface Props {
@@ -15,12 +18,16 @@
     summary?: StatTile[];
     /** A control that belongs with the title — the page's one CTA. */
     aside?: Snippet;
+    /** Another colour than its section's; null for plain ink. */
+    ground?: Ground | null;
   }
 
-  let { kicker, title, strap = null, summary = [], aside = undefined }: Props = $props();
+  let { kicker, title, strap = null, summary = [], aside = undefined, ground }: Props = $props();
+
+  const on = $derived(ground === undefined ? groundFor(currentPath()) : ground);
 </script>
 
-<section class="band ink tb" class:has-summary={summary.length > 0}>
+<section class="band ink tb" class:has-summary={summary.length > 0} data-ground={on ?? undefined}>
   <div class="inner tb-inner" class:sr-grid={summary.length > 0} data-kind="split" data-ratio="even">
     <div class="tb-copy">
       <p class="kicker">{kicker}</p>
@@ -64,8 +71,9 @@
     font-family: var(--font-display);
     font-weight: var(--font-display-weight);
     font-size: calc(var(--fs-title-band) * var(--opener-title));
-    line-height: var(--lh-display);
-    letter-spacing: var(--tracking-display);
+    line-height: var(--lh-title);
+    letter-spacing: var(--tracking-heading);
+    word-spacing: 0.05em;
     text-transform: var(--case-title);
     text-wrap: balance;
     margin: 0;

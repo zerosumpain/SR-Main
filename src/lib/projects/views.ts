@@ -1,4 +1,4 @@
-// The /projects index read three ways: as a sentence, as a place, or as
+// The /projects index read four ways: as posters, as a sentence, as a place, or as
 // notes. This is the contract every view takes (identically), plus the pure helpers that turn the page's cards
 // into it. No DOM and no Svelte runtime, so views.test.ts can pin the rules.
 //

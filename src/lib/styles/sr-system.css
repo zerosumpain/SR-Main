@@ -57,6 +57,14 @@
   /* A page opener's title follows the sitewide section size, not the smaller
      one a dashboard gives its panels. */
   --fs-title-band: var(--fs-title-section);
+  /* How the front page sets a headline: big, tight and nearly solid. For titles and figures; the
+     smaller display text keeps --tracking-display, because words this close together stop being
+     readable at a card's size. */
+  --fs-title-poster: calc(var(--fs-title-hero) * 1.55);
+  --fs-poster-figure: clamp(2.5rem, 4.2vw, 4.25rem);
+  --tracking-title: calc(var(--tracking-display) - 0.025em);
+  --tracking-heading: calc(var(--tracking-display) - 0.012em); /* the same at a section's size */
+  --lh-title: 0.92;
 }
 
 :is(.sr-page, .sr-portal) {

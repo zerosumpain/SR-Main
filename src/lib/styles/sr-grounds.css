@@ -1,0 +1,158 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   The palette and the grounds — the front page's colours, for every page.
+
+   A GROUND is one flat colour a band or a tile stands on. Put
+   `data-ground="petrol"` on it and everything inside is set for you: the
+   words, the quieter words, two marks and a line (--p-*), and the site's own
+   names for them (--text-primary, --accent, --bg …), so a button or a link
+   needs no telling. Seven grounds: ink, cream, orange, petrol, pale, olive, sky.
+
+   A PAINT (--c-*) is one of the eleven colours a drawing may use on any of
+   them. `ink` and `cream` are the page's own two, so they change places with
+   the theme; the rest are the same by day and by night.
+
+   No colour is typed here. Every one is made from a token in sr-tokens.css, so
+   the design studio moves these too. Which ground a page opens on is in
+   $lib/design/grounds.ts. A canvas reads them through $lib/now/palette.ts, so
+   this file must arrive with the page, never later.
+
+   The projects that are apps of their own carry a copy of this file, byte for
+   byte (docs/design/design-system.md, "Grounds").
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+:is(.sr-page, .sr-portal, .posters) {
+  /* The same in both themes. */
+  --c-ink: var(--code-bg);
+  --c-cream: var(--code-text);
+  --c-paper: color-mix(in srgb, var(--code-text) 62%, white);
+  /* Hue from the token, lightness fixed: `--accent-ink` is dark by day and light by night, and the
+     studio can change it, but the words on these grounds must stay readable either way. The three
+     cool ones follow the studio only between green and violet: a yellow or a red this dark is mud,
+     and four posters are painted in it. The color-mix makes the browser hand a canvas plain sRGB. */
+  --c-orange: color-mix(in srgb, oklch(from var(--accent-on-dark) 0.715 0.15 h) 100%, black);
+  --c-burnt: color-mix(in srgb, oklch(from var(--accent-on-dark) 0.565 0.16 calc(h - 9)) 100%, black);
+  --c-rust: color-mix(in srgb, oklch(from var(--accent-on-dark) 0.34 0.085 h) 100%, black);
+  --c-petrol: color-mix(in srgb, oklch(from var(--accent-ink) 0.434 0.073 clamp(165, h, 285)) 100%, black);
+  --c-deep: color-mix(in srgb, oklch(from var(--accent-ink) 0.345 0.058 clamp(165, h, 285)) 100%, black);
+  --c-pale: color-mix(in srgb, oklch(from var(--accent-ink) 0.745 0.062 clamp(165, h, 285)) 100%, black);
+  --c-olive: color-mix(in srgb, oklch(from var(--good) 0.482 0.065 h) 100%, black);
+  --c-leaf: color-mix(in srgb, oklch(from var(--good) 0.665 0.085 h) 100%, black);
+  /* The two that change over: `ink` is the page's own ground, `cream` is the other one. */
+  --c-page: var(--bg);
+  --c-page-text: var(--text-primary);
+  --c-page-soft: var(--text-secondary);
+  --c-page-mark: var(--accent);
+  --c-page-mark2: var(--accent-ink);
+  --c-turned-mark: var(--c-burnt);
+  --c-turned-mark2: var(--c-petrol);
+}
+/* By day the cream ground turns dark, so its marks have to turn light. */
+:is(.sr-page:not(.sr-dark), .sr-page:not(.sr-dark) .posters) {
+  --c-turned-mark: var(--c-orange);
+  --c-turned-mark2: var(--c-pale);
+}
+
+:is(.sr-page, .sr-portal, .posters) [data-ground='ink'] {
+  --p-ground: var(--c-page);
+  --p-text: var(--c-page-text);
+  --p-soft: var(--c-page-soft);
+  --p-mark: var(--c-page-mark);
+  --p-mark2: var(--c-page-mark2);
+  --p-line: color-mix(in srgb, var(--c-page-text) 24%, var(--c-page));
+}
+:is(.sr-page, .sr-portal, .posters) [data-ground='cream'] {
+  --p-ground: var(--c-page-text);
+  --p-text: var(--c-page);
+  --p-soft: color-mix(in srgb, var(--c-page) 80%, var(--c-page-text));
+  --p-mark: var(--c-turned-mark);
+  --p-mark2: var(--c-turned-mark2);
+  --p-line: color-mix(in srgb, var(--c-page) 24%, var(--c-page-text));
+}
+:is(.sr-page, .sr-portal, .posters) [data-ground='orange'] {
+  --p-ground: var(--c-orange);
+  --p-text: var(--c-ink);
+  --p-soft: color-mix(in srgb, var(--c-ink) 88%, var(--c-orange));
+  --p-mark: var(--c-paper);
+  --p-mark2: var(--c-deep);
+  --p-line: color-mix(in srgb, var(--c-ink) 26%, var(--c-orange));
+}
+:is(.sr-page, .sr-portal, .posters) [data-ground='petrol'] {
+  --p-ground: var(--c-petrol);
+  --p-text: var(--c-cream);
+  --p-soft: color-mix(in srgb, var(--c-cream) 86%, var(--c-petrol));
+  --p-mark: var(--c-orange);
+  --p-mark2: var(--c-pale);
+  --p-line: color-mix(in srgb, var(--c-pale) 34%, var(--c-petrol));
+}
+:is(.sr-page, .sr-portal, .posters) [data-ground='pale'] {
+  --p-ground: var(--c-pale);
+  --p-text: var(--c-ink);
+  --p-soft: color-mix(in srgb, var(--c-ink) 86%, var(--c-pale));
+  --p-mark: var(--c-paper);
+  --p-mark2: var(--c-deep);
+  --p-line: color-mix(in srgb, var(--c-ink) 26%, var(--c-pale));
+}
+:is(.sr-page, .sr-portal, .posters) [data-ground='olive'] {
+  --p-ground: var(--c-olive);
+  --p-text: var(--c-paper);
+  --p-soft: color-mix(in srgb, var(--c-paper) 88%, var(--c-olive));
+  --p-mark: var(--c-orange);
+  --p-mark2: color-mix(in srgb, var(--c-leaf) 50%, var(--c-cream));
+  --p-line: color-mix(in srgb, var(--c-cream) 26%, var(--c-olive));
+}
+:is(.sr-page, .sr-portal, .posters) [data-ground='sky'] {
+  --p-ground: color-mix(in srgb, var(--c-deep) 55%, var(--c-ink));
+  --p-text: var(--c-cream);
+  --p-soft: color-mix(in srgb, var(--c-cream) 86%, var(--c-deep));
+  --p-mark: var(--c-orange);
+  --p-mark2: var(--c-pale);
+  --p-line: color-mix(in srgb, var(--c-pale) 26%, var(--c-ink));
+}
+:is(.sr-page, .sr-portal, .posters) [data-ground] {
+  background: var(--p-ground);
+  color: var(--p-text);
+  /* The site's own parts (.btn, a focus ring) follow the ground they stand on. */
+  --text-primary: var(--p-text);
+  --text-secondary: var(--p-soft);
+  --text-muted: var(--p-soft);
+  --accent: var(--p-text);
+  --accent-text: var(--p-text);
+  --bg: var(--p-ground);
+  --line-strong: var(--p-text);
+  --line-hair: var(--p-line);
+}
+
+/* A band of an ordinary page (CoverBand, TitleBand, a `section.band`). Its parts were written
+   for ink, and read the on-ink names, so on a colour those names mean the colour's own. Words are
+   never the mark: orange on petrol is a fine disc and a poor sentence. */
+:is(.sr-page, .sr-portal) .band[data-ground] {
+  --chrome-bg: var(--p-ground);
+  --chrome-ink: var(--p-text);
+  --accent-on-dark: var(--p-text);
+  --on-ink-05: color-mix(in srgb, var(--p-text) 6%, transparent);
+  --on-ink-08: color-mix(in srgb, var(--p-text) 9%, transparent);
+  --on-ink-12: color-mix(in srgb, var(--p-text) 14%, transparent);
+  --on-ink-14: color-mix(in srgb, var(--p-text) 16%, transparent);
+  --on-ink-16: var(--p-line);
+  --on-ink-30: color-mix(in srgb, var(--p-text) 45%, var(--p-ground));
+  --on-ink-45: var(--p-soft);
+  --on-ink-55: var(--p-soft);
+  --on-ink-70: var(--p-soft);
+  --on-ink-80: var(--p-soft);
+  --text-ghost: var(--p-soft);
+  --card-border: var(--p-line);
+  --divider: var(--p-line);
+  --line: var(--p-line);
+  --good-on-dark: var(--p-text);
+}
+
+/* On paper a flat colour is a page of ink. The words are black and the ground is the sheet. */
+@media print {
+  :is(.sr-page, .sr-portal) .band[data-ground] {
+    --p-ground: white;
+    color: black;
+    --p-text: black;
+    --p-soft: black;
+    border-bottom: 3px solid black;
+  }
+}

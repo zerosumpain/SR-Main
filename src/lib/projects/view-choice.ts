@@ -1,23 +1,24 @@
-// Which of the three ways /projects is read: as a sentence, as a place or as notes.
+// Which of the four ways /projects is read: as posters, as a sentence, as a
+// place or as notes.
 //
 // A visitor who has chosen keeps their choice (a first-party cookie holding
-// one word). Everyone else gets the notes. The names and the cookie still say
-// "hero" because the front page had the same three views until 2026-12-22, and
-// a visitor's old choice must go on working.
+// one word). Everyone else gets the posters. The cookie is a new one: the old
+// `sr_hero_view` was chosen before there were posters, and mostly for the front
+// page, so it is left to run out. The names in the code still say "hero".
 //
 // Pure: no DOM, no cookies API, no clock. The page's server load and
 // projects-view.svelte.ts share it, and view-choice.test.ts pins the rules.
 
-export const HERO_VIEWS = ['sentence', 'place', 'notes'] as const;
+export const HERO_VIEWS = ['posters', 'sentence', 'place', 'notes'] as const;
 export type HeroView = (typeof HERO_VIEWS)[number];
 
 /** The cookie a visitor's own choice lives in: one of HERO_VIEWS, nothing else. */
-export const HERO_VIEW_COOKIE = 'sr_hero_view';
+export const HERO_VIEW_COOKIE = 'sr_projects_view';
 /** A year, in seconds, as Max-Age wants it. */
 export const HERO_VIEW_MAX_AGE = 60 * 60 * 24 * 365;
 
-/** What a visitor sees until they choose: the notes. */
-export const DEFAULT_HERO_VIEW: HeroView = 'notes';
+/** What a visitor sees until they choose: the posters. */
+export const DEFAULT_HERO_VIEW: HeroView = 'posters';
 
 export function isHeroView(x: unknown): x is HeroView {
   return typeof x === 'string' && (HERO_VIEWS as readonly string[]).includes(x);

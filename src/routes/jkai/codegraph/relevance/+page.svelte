@@ -71,7 +71,7 @@
 
 <style>
   .wrap { width: 100%; box-sizing: border-box; padding: 14px 16px 3rem; max-width: var(--page-max); margin: 0 auto; }
-  h1 { font-family: var(--font-display); font-size: var(--fs-title-band); font-weight: var(--font-display-weight); line-height: var(--lh-display); letter-spacing: var(--tracking-display); text-transform: var(--case-title); margin: 0 0 0.5rem; }
+  h1 { font-family: var(--font-display); font-size: var(--fs-title-band); font-weight: var(--font-display-weight); line-height: var(--lh-title); letter-spacing: var(--tracking-heading); text-transform: var(--case-title); margin: 0 0 0.5rem; }
   h2 { font-size: var(--fs-body); font-family: var(--font-mono); text-transform: uppercase;
        letter-spacing: 0.05em; margin: 2rem 0 0.5rem; color: var(--text-secondary); }
   .lede { color: var(--text-secondary); margin: 0 0 1rem; font-size: var(--fs-body-sm); }

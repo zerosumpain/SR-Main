@@ -15,7 +15,7 @@
 // STATIC_PROJECT_KEYS or its toggle silently 400s. `registry-cards.test.ts`
 // guards that parity against this array.
 
-// The card's shape lives in $lib/projects/views beside the three views that
+// The card's shape lives in $lib/projects/views beside the four views that
 // draw it; re-exported so every existing import keeps working.
 import type { ProjectCard } from '$lib/projects/views';
 import { sharePacksFor } from '$lib/projects/share-pack';

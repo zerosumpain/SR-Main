@@ -952,8 +952,8 @@
     font-family: var(--font-display);
     font-size: var(--fs-title-band);
     font-weight: var(--font-display-weight);
-    line-height: var(--lh-display);
-    letter-spacing: var(--tracking-display);
+    line-height: var(--lh-title);
+    letter-spacing: var(--tracking-heading);
     text-transform: var(--case-title);
     color: var(--chrome-ink);
   }

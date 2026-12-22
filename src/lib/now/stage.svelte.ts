@@ -1,7 +1,7 @@
 // What the posters share: the clock, whether the page is held still, the "it
 // has just come on screen" helper, and which poster the reader is on. Made by
 // Posters.svelte, one per page.
-import { getContext, setContext } from 'svelte';
+import { getContext, setContext, tick } from 'svelte';
 import type { Cuts } from './cuts/choose';
 import { Clock, hasArrived, OPEN_ENOUGH } from './clock';
 import { Stack, type Progress } from './stack';
@@ -20,6 +20,8 @@ export interface Arrival {
 export class Stage {
   /** "Hold still" is on. */
   held = $state(false);
+  /** Each poster opens out of the last as the page is scrolled, and what is on it arrives. Off, it scrolls as any page does and only the drawings move. */
+  cutting = $state(true);
   /** The clock is running, so a poster may start from nothing. False on the server and without JavaScript. */
   live = $state(false);
   /** Every poster on the page, in order, once it is awake. */
@@ -35,6 +37,10 @@ export class Stage {
   #clock: Clock | null = null;
   #waiting = new Map<Element, Arrival>();
   #seen: IntersectionObserver | null = null;
+
+  constructor(cutting = true) {
+    this.cutting = cutting;
+  }
 
   /** The page's clock. In a browser only. */
   get clock(): Clock {
@@ -78,8 +84,18 @@ export class Stage {
   hold(held: boolean): void {
     this.held = held;
     this.clock.hold(held);
-    this.#stack?.allow(!held);
+    this.#stack?.allow(!held && this.cutting);
     if (held) this.#finishAll();
+  }
+
+  /** Turns the cuts on or off. Asking for them also lets go of a page that is held still. */
+  async cut(on: boolean): Promise<void> {
+    this.cutting = on;
+    // A poster may be a different height without them, and they are measured as they start.
+    await tick();
+    if (on && this.held) this.hold(false);
+    else this.#stack?.allow(on && !this.held);
+    if (!on) this.#finishAll();
   }
 
   /** The theme has changed: every drawing reads its colours again, and a cut under way looks again for what it grows from. */
@@ -115,7 +131,7 @@ export class Stage {
       a.go(false);
       return () => {};
     }
-    if (this.held || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (this.held || !this.cutting || matchMedia('(prefers-reduced-motion: reduce)').matches) {
       a.go(false);
       return () => {};
     }
@@ -159,6 +175,6 @@ export class Stage {
 /** Whether a poster this far open is open enough for something on it to arrive. Null is simply on the page. */
 const ready = (p: Progress | null, a: Arrival | undefined): boolean => !p || (p.into >= OPEN_ENOUGH && (!a?.words || p.words));
 
-export const provideStage = (): Stage => setContext(KEY, new Stage());
+export const provideStage = (cutting = true): Stage => setContext(KEY, new Stage(cutting));
 /** The page's stage, or null in a poster rendered on its own. */
 export const useStage = (): Stage | null => getContext<Stage | undefined>(KEY) ?? null;

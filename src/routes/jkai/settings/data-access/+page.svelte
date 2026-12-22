@@ -75,7 +75,7 @@
   .back { display: inline-block; margin-bottom: 34px; color: var(--text-muted); font-family: var(--font-mono); font-size: var(--fs-label); text-decoration: none; }
   header { padding-bottom: 28px; border-bottom: 2px solid var(--line-strong); }
   .eyebrow, .section-code { margin: 0 0 8px; color: var(--accent-text); font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: .12em; text-transform: uppercase; }
-  h1 { margin: 0; font-family: var(--font-display); font-size: var(--fs-title-band); font-weight: var(--font-display-weight); line-height: var(--lh-display); letter-spacing: var(--tracking-display); text-transform: var(--case-title); }
+  h1 { margin: 0; font-family: var(--font-display); font-size: var(--fs-title-band); font-weight: var(--font-display-weight); line-height: var(--lh-title); letter-spacing: var(--tracking-heading); text-transform: var(--case-title); }
   header > p:last-child { margin: 12px 0 0; color: var(--text-muted); line-height: 1.55; }
   section { padding: 30px 0; border-bottom: 1px solid var(--line-strong); }
   .section-head { display: flex; align-items: end; justify-content: space-between; gap: 18px; margin-bottom: 14px; }
