@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatLedger, hasLedgerLine, reconcileSpend, sameMerchant, spendSource, type SpendRow } from './ledger';
+import { formatLedger, hasLedgerLine, isCardRepayment, reconcileSpend, sameMerchant, spendSource, type SpendRow } from './ledger';
 
 let seq = 0;
 const row = (sourceNoteId: string, merchant: string, pounds: number, day: string): SpendRow => ({
@@ -156,5 +156,41 @@ describe('formatLedger', () => {
     expect(hasLedgerLine(formatLedger(lines, { days: 30, since: '2026-09-01' }))).toBe(true);
     const emailOnly = reconcileSpend([email('Apple', 79, '2026-09-14')], { paypalConnected: true });
     expect(hasLedgerLine(formatLedger(emailOnly, { days: 30, since: '2026-09-01' }))).toBe(false);
+  });
+});
+
+describe('money moved to his own cards and savings', () => {
+  it('knows a card repayment from a shop', () => {
+    for (const m of ['ACC-NWESTMSTR 5400**0000 VIA MOBILE - PYMT FP 18/12/26', 'NW WORLD MASTERCAR', 'M&S CREDIT CARD', 'MBNA LIMITED INITIAL PAYMENT', 'AMERICAN EXPRESS', 'NEWDAY LTD', 'VIRGIN MONEY', 'HALIFAX']) {
+      expect(isCardRepayment({ sourceNoteId: 'truelayer:x', merchant: m }), m).toBe(true);
+    }
+    for (const m of ['HALIFAX BAKERY', 'M&S SIMPLY FOOD', 'VIRGIN ACTIVE', 'GREETING CARD SHOP', 'NATWEST LOAN', 'AMEXICO GRILL', 'A FRIEND VIA MOBILE - PYMT']) {
+      expect(isCardRepayment({ sourceNoteId: 'truelayer:x', merchant: m }), m).toBe(false);
+    }
+    // A lender's email is not a payment to it.
+    expect(isCardRepayment({ sourceNoteId: 'note-1', merchant: 'American Express' })).toBe(false);
+  });
+
+  it('a repayment and a move to savings are never in a total, and are said apart', () => {
+    const lines = reconcileSpend(
+      [
+        bank('ACC-NWESTMSTR 5400**0000 VIA MOBILE - PYMT', 1500, '2026-12-21'),
+        bank('NW WORLD MASTERCAR', 25.54, '2026-12-21'),
+        bank('To A/C 00000000 Savings Account Via Mobile Xfer', 3500, '2026-12-20'),
+        bank('Example Insurance', 90.64, '2026-12-21'),
+      ],
+      { paypalConnected: true },
+    );
+    expect(lines.filter((l) => l.counts).map((l) => l.merchant)).toEqual(['Example Insurance']);
+    const text = formatLedger(lines, { days: 7, since: '2026-12-15' });
+    expect(text).toContain('Paid off his own credit cards (NOT spending, not in the totals above): 2× £1525.54');
+    expect(text).toContain('Moved to his own savings (NOT spending, not in the totals above): 1× £3500.00');
+    const totals = text.slice(text.indexOf('Payments by merchant'), text.indexOf('Paid off'));
+    expect(totals).not.toMatch(/NWESTMSTR|MASTERCAR|Savings/);
+  });
+
+  it('a lender\'s email about the repayment is paperwork, not a second payment', () => {
+    const lines = reconcileSpend([bank('MBNA LIMITED', 11.28, '2026-12-01'), email('MBNA', 11.28, '2026-12-02')], { paypalConnected: true });
+    expect(lines.filter((l) => l.counts)).toEqual([]);
   });
 });
