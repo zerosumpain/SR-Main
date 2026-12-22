@@ -39,6 +39,14 @@ describe('HomeAssistantService', () => {
     service = new HomeAssistantService('http://localhost:8123', 'test-token');
   });
 
+  it('encodes history times, so a +00:00 offset does not arrive as a space', async () => {
+    mockFetch.mockResolvedValueOnce({ ok: true, headers: { get: () => 'application/json' }, json: () => Promise.resolve([]) });
+    await service.getHistory('sun.sun', '2026-12-21T00:00:00+00:00', '2026-12-22T00:00:00+00:00');
+    expect(mockFetch.mock.calls[0][0]).toBe(
+      'http://localhost:8123/api/history/period/2026-12-21T00%3A00%3A00%2B00%3A00?filter_entity_id=sun.sun&end_time=2026-12-22T00%3A00%3A00%2B00%3A00',
+    );
+  });
+
   it('queries entity state', async () => {
     mockFetch.mockResolvedValueOnce({
       ok: true,
@@ -113,7 +121,7 @@ describe('HomeAssistantService', () => {
 
     expect(result.success).toBe(true);
     expect(mockFetch).toHaveBeenCalledWith(
-      expect.stringContaining('/api/history/period/2026-04-14T00:00:00Z'),
+      expect.stringContaining('/api/history/period/2026-04-14T00%3A00%3A00Z'),
       expect.any(Object),
     );
   });

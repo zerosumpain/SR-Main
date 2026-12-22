@@ -12,7 +12,7 @@ import { register } from '../registry-internal';
 import { db } from '$lib/db';
 import { jkaiAttachments } from '$lib/db/schema';
 import { saveBuffer } from '$lib/jkai/media/storage';
-import { loadKeys } from '$lib/llm/keys';
+import { getElevenLabsKey } from '$lib/jkai/media/elevenlabs-key';
 import { checkTtsQuota } from '$lib/jkai/media/rate-limits';
 import { isLocalTtsAvailable, synthesizeLocally } from '$lib/jkai/media/tts-local';
 import type { JkaiAttachment } from '$lib/db/schema';
@@ -42,8 +42,7 @@ export async function handleGenerateAudioTts(
   args: GenerateAudioTtsArgs,
   ctx: ToolContext,
 ): Promise<GenerateAudioTtsResult> {
-  const keys = loadKeys();
-  const apiKey = keys.elevenlabsApiKey || process.env.ELEVENLABS_API_KEY;
+  const apiKey = await getElevenLabsKey();
   if (!args.text || args.text.length < 1) return { success: false, error: 'text required' };
   if (args.text.length > MAX_CHARS) return { success: false, error: `text exceeds ${MAX_CHARS} chars` };
 
@@ -52,8 +51,9 @@ export async function handleGenerateAudioTts(
     if (!q.allowed) return { success: false, error: q.reason };
   }
 
-  const voice = args.voice ?? DEFAULT_VOICE;
-  const model = args.model ?? DEFAULT_MODEL;
+  // `||`, not `??`: the model sends "" for an argument it is not using.
+  const voice = args.voice?.trim() || DEFAULT_VOICE;
+  const model = args.model || DEFAULT_MODEL;
 
   // ElevenLabs stays primary for quality; edge-tts is the free fallback for the
   // two cases that used to hard-fail — no key configured (it lives in the

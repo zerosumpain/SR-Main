@@ -7,6 +7,7 @@
 //   place_visits   when John was at one place
 //   place_name     name a place and say what kind it is            (light confirm)
 //   place_merge    fold several places into one                    (destructive)
+//   travel_time    how long a journey takes, between places or addresses
 //
 // THE RULE: John's own places and visits only, and never a coordinate or an
 // address. A place row carries its centre, radius and a looked-up address;
@@ -280,5 +281,39 @@ register({
         url: '/home/people',
       },
     };
+  },
+});
+
+register({
+  name: 'travel_time',
+  description:
+    'How long a journey in the UK takes and how far it is, by car or on foot. Each end is "home", one of John\'s saved places by name, or any address, postcode, town or venue. Use for "how long to drive to …" and "when should I leave for …". It does not know about live traffic, so say the time is without traffic. Check matchedTo is the place that was meant. For trains use the rail tools.',
+  parameters: {
+    type: 'object',
+    properties: {
+      to: { type: 'string', description: 'Where to: a saved place, address, postcode, town or venue.' },
+      from: { type: 'string', description: 'Where from. Default "home".' },
+      mode: { type: 'string', enum: ['driving', 'walking'], description: 'Default "driving".' },
+    },
+    required: ['to'],
+  },
+  category: 'Places',
+  toolset: 'places',
+  effect: 'read',
+  surfaces: ['chat', 'app'],
+  handler: async (args, ctx) => {
+    const refused = refuseUnlessOwner('travel_time', ctx);
+    if (refused) return refused;
+    const to = typeof args.to === 'string' ? args.to.trim().slice(0, 200) : '';
+    if (!to) return { success: false, error: 'to is required' };
+    const from = typeof args.from === 'string' && args.from.trim() ? args.from.trim().slice(0, 200) : 'home';
+    try {
+      const { travelTime } = await import('./agenda.server');
+      const { ok, ...rest } = await travelTime({ from, to, mode: args.mode });
+      if (!ok) return { success: false, error: (rest as { error: string }).error };
+      return { success: true, data: { ...rest, traffic: 'not included', url: PAGE } };
+    } catch (err) {
+      return failed('travel_time', err);
+    }
   },
 });

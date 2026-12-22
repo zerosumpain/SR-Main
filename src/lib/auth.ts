@@ -70,6 +70,9 @@ const PUBLIC_PATHS = [
   '/api/scraper/run',
   '/api/scraper/interactive',
   '/api/scraper/node',
+  // The browser tools' half of the same arrangement: production drives the
+  // browser on homeserv. The handler checks the same bearer.
+  '/api/browser',
   // Same shape, opposite direction: the security panel reads the PEER host's
   // sshd/fail2ban posture, and each host can only read its own. The cookie gate
   // is dropped so the bearer can be the gate — and the handler still refuses

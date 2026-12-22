@@ -24,6 +24,7 @@ import { refuseUnlessOwner } from '$lib/tools/tools/owner-only';
 import { probeEstate } from './probe.server';
 import { readHostCards } from './vitals.server';
 import { probeAll } from '$lib/connectors/probes';
+import { listPausedJobs } from './paused-jobs.server';
 import { needsResync, sortReports, type ConnectorReport } from '$lib/connectors/types';
 
 const STATUSES = ['ok', 'degraded', 'broken', 'unconfigured'] as const;
@@ -106,14 +107,15 @@ register({
     const refused = refuseUnlessOwner('connector_status', ctx);
     if (refused) return refused;
     try {
-      const reports = sortReports(await probeAll());
+      const [probed, pausedJobs] = await Promise.all([probeAll(), listPausedJobs()]);
+      const reports = sortReports(probed);
       const counts = Object.fromEntries(STATUSES.map((s) => [s, reports.filter((r) => r.status === s).length]));
       const attention = needsResync(reports);
       const wanted = (STATUSES as readonly string[]).includes(args.status as string) ? (args.status as string) : null;
       const shown = (args.attention_only === true ? attention : reports).filter((r) => !wanted || r.status === wanted);
       return {
         success: true,
-        data: { counts, needsYou: attention.length, connections: shown.slice(0, 60).map(connectorRow), url: '/admin/connections' },
+        data: { counts, needsYou: attention.length, connections: shown.slice(0, 60).map(connectorRow), pausedJobs, url: '/admin/connections' },
       };
     } catch (err) {
       return failed('connector_status', err);

@@ -30,6 +30,7 @@ import {
 import type { LiveState, RouteInsight } from './insights';
 import type { Routine, SchoolCalendar } from './forecast';
 import { DEFAULT_SUBJECT } from './types';
+import { findSavedPlace, journeyFigures, profileFor } from './travel';
 
 export const CALENDAR_MAP_KEY = 'home.agenda.calendars';
 const GEO_CACHE_KEY = 'home.agenda.geo';
@@ -72,7 +73,7 @@ async function mapboxKey(): Promise<string | null> {
 }
 
 /** Near home first: "the leisure centre" means the one in town, not one 300 miles away. */
-async function forwardGeocode(text: string, near: { lat: number; lon: number } | null, key: string): Promise<GeoPoint | null> {
+async function geocodeMatch(text: string, near: { lat: number; lon: number } | null, key: string): Promise<{ point: GeoPoint; address: string | null } | null> {
   const url = new URL('https://api.mapbox.com/search/geocode/v6/forward');
   url.searchParams.set('q', text);
   url.searchParams.set('access_token', key);
@@ -87,8 +88,14 @@ async function forwardGeocode(text: string, near: { lat: number; lon: number } |
   const f = data.features?.[0];
   const c = f?.geometry?.coordinates;
   if (!c || c.length < 2 || !c.every(Number.isFinite)) return null;
-  return { lon: c[0], lat: c[1], label: String(f?.properties?.name ?? text).slice(0, 80) };
+  return {
+    point: { lon: c[0], lat: c[1], label: String(f?.properties?.name ?? text).slice(0, 80) },
+    address: f?.properties?.full_address?.slice(0, 160) ?? null,
+  };
 }
+
+const forwardGeocode = async (text: string, near: { lat: number; lon: number } | null, key: string): Promise<GeoPoint | null> =>
+  (await geocodeMatch(text, near, key))?.point ?? null;
 
 // ── Routing ─────────────────────────────────────────────────────────────────
 
@@ -117,6 +124,47 @@ async function route(req: RouteRequest): Promise<RoutedTime | null> {
   const s = data.routes?.[0]?.summary;
   if (!s || !Number.isFinite(s.duration)) return null;
   return { minutes: (s.duration ?? 0) / 60, metres: s.distance ?? 0, profile: req.profile };
+}
+
+// ── One journey, asked for ───────────────────────────────────────────────────
+
+export type TravelTime =
+  | { ok: true; from: string; to: string; matchedTo: string | null; matchedFrom: string | null; minutes: number; duration: string; miles: number; mode: 'driving' | 'walking' }
+  | { ok: false; error: string };
+
+/**
+ * How long one journey takes, between saved places (by name, or "home") and
+ * anywhere in the UK the map knows. A looked-up end says what it matched, so a
+ * wrong town is visible; a saved place gives its name only. OWNER ONLY.
+ */
+export async function travelTime(input: { from: string; to: string; mode?: unknown }): Promise<TravelTime> {
+  const { listPanelPlaces } = await import('./places');
+  const places = await listPanelPlaces();
+  const home = places.find((p) => p.isHome) ?? null;
+  const resolve = async (text: string) => {
+    const saved = findSavedPlace(text, places);
+    if (saved) return { lat: saved.lat, lon: saved.lon, label: saved.isHome ? 'home' : saved.label ?? 'a saved place', matched: null };
+    if (!text.trim()) return null;
+    const key = await mapboxKey();
+    if (!key) throw new Error('no map credential, so only saved places can be timed');
+    const hit = await geocodeMatch(text, home, key);
+    return hit ? { ...hit.point, matched: hit.address } : null;
+  };
+  const [from, to] = await Promise.all([resolve(input.from), resolve(input.to)]);
+  if (!from) return { ok: false, error: input.from.trim() ? `could not find "${input.from}" on the map` : 'no home place is saved, so say where from' };
+  if (!to) return { ok: false, error: `could not find "${input.to}" on the map` };
+  const profile = profileFor(input.mode);
+  const timed = await route({ key: '', from, to, profile });
+  if (!timed) return { ok: false, error: 'no route between those two places' };
+  return {
+    ok: true,
+    from: from.label,
+    to: to.label,
+    matchedFrom: from.matched,
+    matchedTo: to.matched,
+    ...journeyFigures(timed.minutes, timed.metres),
+    mode: profile === 'foot-walking' ? 'walking' : 'driving',
+  };
 }
 
 // ── The read ────────────────────────────────────────────────────────────────

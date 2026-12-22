@@ -72,7 +72,7 @@ describe('capability manifest drift guards', () => {
 
   it('seeds the planned gaps the audit found', () => {
     const planned = CAPABILITIES.filter((c) => c.status === 'planned').map((c) => c.id);
-    expect(planned).toEqual(expect.arrayContaining(['family-photos', 'people-location', 'wildmind']));
+    expect(planned).toEqual(expect.arrayContaining(['family-photos', 'wildmind']));
   });
 
   it('tells a member only of live, member-safe rows', () => {
@@ -85,7 +85,7 @@ describe('capability manifest drift guards', () => {
   it('ranks a planned ask to its row and a live ask above a planned one', () => {
     expect(rankCapabilities('can you show me the family photos')[0]?.entry.id).toBe('family-photos');
     expect(rankCapabilities('is the family alarm raised')[0]?.entry.id).toBe('family');
-    expect(rankCapabilities('where is my son right now')[0]?.entry).toMatchObject({ id: 'people-location', status: 'planned' });
+    expect(rankCapabilities('where is my son right now')[0]?.entry).toMatchObject({ id: 'household', status: 'live' });
     expect(rankCapabilities('what is on my trip on day 2')[0]?.entry.id).toBe('trips');
     expect(rankCapabilities('hometowns leaderboard')[0]?.entry.id).toBe('hometowns');
     expect(rankCapabilities('')).toEqual([]);

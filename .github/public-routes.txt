@@ -18,6 +18,7 @@
 /api/analytics-gate/check
 /api/analytics-gate/enter
 /api/blog/images/[postId]/[filename]
+/api/browser
 /api/claude-changelog/ingest
 /api/csp-report
 /api/daydream/backfill

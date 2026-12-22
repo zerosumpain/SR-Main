@@ -261,6 +261,21 @@ export const LEDGER_RULE =
  * reconciled — a receipt for Apple must still find the bank line that would
  * not match a merchant search, and a top-up must still find its payments.
  */
+/** A week without one bank line is a stopped import, not a quiet week. */
+export const STALE_FEED_DAYS = 7;
+
+/**
+ * The line that has to come FIRST when the bank import has stopped: from
+ * 2026-11-07 it was paused for six weeks and chat answered "what did I spend
+ * this month" from October. '' when the feed is current.
+ */
+export function staleFeedNote(latest: { bank: string | null; paypal: string | null }, today: string): string {
+  if (!latest.bank) return '';
+  const age = Math.round((Date.parse(`${today}T12:00:00Z`) - Date.parse(`${latest.bank}T12:00:00Z`)) / 86_400_000);
+  if (age <= STALE_FEED_DAYS) return '';
+  return `WARNING: the newest bank line is from ${latest.bank}, ${age} days ago${latest.paypal ? ` (PayPal: ${latest.paypal})` : ''}. The bank import looks stopped, so spending since then is MISSING. Say so before giving any total.`;
+}
+
 export function formatLedger(
   lines: LedgerLine[],
   opts: { days: number; since: string; filter?: (l: LedgerLine) => boolean; maxLines?: number },
