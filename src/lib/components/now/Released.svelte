@@ -23,7 +23,7 @@
 <Poster id="released" ground="orange" label="Releases today" quiet={releases ? null : "The site can't tell me if it has been released. It is here, though."} bare={releases !== null}>
   {#snippet key()}{#if today}<Key colour="mark">{eachWords('line', tally(today, LINES).per, 'release', 'releases')}. The pale one is the latest.</Key>{/if}{/snippet}
   <div class="top" data-cut-from="top" data-cut-part="top">
-    <div class="echo" data-cut-part="echo"><Drawing painting={echo} data={today} touch /></div>
+    <div class="echo" data-cut-from="echo" data-cut-part="echo"><Drawing painting={echo} data={today} touch /></div>
     <div class="info">
       <div class="big"><Figure value={today} hero /></div>
       <p class="say">new {plural(today, 'version')} of the site today{#if today}, so far. {today > 1 ? 'The more there are, the more they have to squash up.' : 'It has the place to itself.'}{:else}. Give it time.{/if}</p>

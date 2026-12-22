@@ -10,14 +10,13 @@ import { circle, lerp, middle, put, reach, smooth, span, zoom, type Cut } from '
 export const walk: Cut = {
   top: 'next',
   length: 1.1,
-  // Once there is room for all of them.
   words: { in: [0.8, 0.95] },
   look: (p, { from, to, view }) => {
     const a = middle(from);
     const dot = from.w / 2;
     // At first only the middle of the dot changes colour, and the painting does that.
     if (p < TURNED) return { clip: 'nothing' };
-    const q = span(p, TURNED, 0.98);
+    const q = span(p, TURNED, 0.9);
     const all = reach(a.x, a.y, view) + 2;
     const r = lerp(dot, all, q ** 1.2);
     if (!to) return { clip: circle(a.x, a.y, r) };

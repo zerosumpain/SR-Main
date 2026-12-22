@@ -4,6 +4,7 @@
  * a shape. No DOM beyond the canvas they are given, and none needed in a test.
  */
 import type { Ctx } from './clock';
+import type { Pt } from './cuts/cut';
 import { clamp } from './maths';
 
 const parts = (rgb: string): number[] | null => {
@@ -72,4 +73,24 @@ export function tag(x: Ctx, words: string, cx: number, top: number, width: numbe
   x.textBaseline = 'middle';
   x.fillText(words, left + 8, top + tall / 2 + 1);
   return { left, wide, tall };
+}
+
+/**
+ * Fills what is between two lines a piece at a time. A graphics card is quick with a plain four sided shape, and
+ * has to be sent a picture of a long bent one. They overlap by a pixel, so that nothing shows where they meet.
+ */
+export function stripes(x: Ctx, a: readonly Pt[], b: readonly Pt[]): void {
+  const past = ([p, q]: Pt, [X, Y]: Pt): Pt => {
+    const long = Math.hypot(X - p, Y - q) || 1;
+    return [X + ((X - p) / long) * 1.5, Y + ((Y - q) / long) * 1.5];
+  };
+  for (let i = 1; i < a.length; i++) {
+    const [p, q] = [past(a[i - 1], a[i]), past(b[i - 1], b[i])];
+    x.beginPath();
+    x.moveTo(...a[i - 1]);
+    x.lineTo(...p);
+    x.lineTo(...q);
+    x.lineTo(...b[i - 1]);
+    x.fill();
+  }
 }

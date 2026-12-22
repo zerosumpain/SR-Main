@@ -21,7 +21,9 @@ export const lines: Cut = {
     const [left, right] = [edgeOf(strip, 0), edgeOf(strip, 1)];
     // The waves are still there when it goes out of the window.
     const at = (y: number): [number, number] => [lerp(left(y), left(y) - Math.max(strip.x, 0) - 40, wide), lerp(right(y), right(y) + Math.max(view.w - strip.x - strip.w, 0) + 40, wide)];
-    const rows = Array.from({ length: 19 }, (_, i) => lerp(-4, foot, i / 18));
+    // Up out of it as well, if the printer it hangs from is still in the window.
+    const head = lerp(Math.max(-4, strip.y), -4, smooth(span(p, SETTLED, 0.5)));
+    const rows = Array.from({ length: 19 }, (_, i) => lerp(head, foot, i / 18));
     const [a, b] = at(foot);
     const teeth = teethOf(small);
     const torn = Array.from({ length: teeth + 1 }, (_, i): Pt => [lerp(a, b, i / teeth), foot + (i % 2 ? 15 : 2)]);

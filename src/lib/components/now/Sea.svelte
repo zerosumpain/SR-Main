@@ -5,6 +5,7 @@
   import { onMount } from 'svelte';
   import { AIR, DEEPEST, depthWords, dive, farWords, FOOT, HANG, LAYERS, LINE_M, metresOf, sea, SLICES } from '$lib/now/sea';
   import { full, plural } from '$lib/now/maths';
+  import { useStage } from '$lib/now/stage.svelte';
   import Drawing from './Drawing.svelte';
   import Figure from './Figure.svelte';
   import Key from './Key.svelte';
@@ -30,23 +31,39 @@
   let deep: HTMLElement | undefined = $state();
   let gauge: HTMLElement | undefined = $state();
   let down = $state<number | null>(null);
+  const stage = useStage();
+  /** During a cut the poster stands still, so the gauge does as well. */
+  const cutting = $derived(stage !== null && !Number.isInteger(stage.at));
+  let ask = $state.raw<(() => void) | null>(null);
+  $effect(() => {
+    if (!cutting) ask?.();
+  });
   onMount(() => {
     let asked = 0;
+    let near = false;
     const read = () => {
       asked = 0;
-      if (!deep || !gauge) return;
+      if (!deep || !gauge || (cutting && down !== null)) return;
       const [box, g] = [deep.getBoundingClientRect(), gauge.getBoundingClientRect()];
-      if (box.bottom < 0 || box.top > innerHeight) return;
       down = Math.min(1, Math.max(0, (g.top + g.height / 2 - box.top) / box.height));
     };
-    const ask = () => (asked ||= requestAnimationFrame(read));
-    read();
-    addEventListener('scroll', ask, { passive: true });
-    addEventListener('resize', ask);
+    // Only while the water is in the window. Anywhere else on the page a scroll is none of its business.
+    const soon = () => {
+      if (near) asked ||= requestAnimationFrame(read);
+    };
+    ask = soon;
+    const seen = new IntersectionObserver((es) => {
+      near = es[es.length - 1].isIntersecting;
+      soon();
+    });
+    if (deep) seen.observe(deep);
+    addEventListener('scroll', soon, { passive: true });
+    addEventListener('resize', soon);
     return () => {
+      seen.disconnect();
       cancelAnimationFrame(asked);
-      removeEventListener('scroll', ask);
-      removeEventListener('resize', ask);
+      removeEventListener('scroll', soon);
+      removeEventListener('resize', soon);
     };
   });
   const depth = $derived((down ?? 0) * plan.floor);

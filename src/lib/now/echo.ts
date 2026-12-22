@@ -44,8 +44,9 @@ export const echo: Painting<number> = {
     const tight = none ? LOOSE : TIGHT;
     const letters = [...word].map((ch) => ({ ch, wide: x.measureText(ch)?.width ?? 66 }));
     const all = letters.reduce((s, l) => s + l.wide - tight * 100, 0) + tight * 100;
+    // The rail runs down the right of the page, and has a man on it.
     const edge = m.small ? 6 : 12;
-    const sx = (w - edge * 2) / all;
+    const sx = (w - edge - clamp(w * 0.03 + 8, 28, 52)) / all;
     const gap = Math.min(m.small ? 6 : 11, (h / n) * 0.09);
     const pull = m.at && !m.still ? { line: (m.at.y / h) * n - 0.5, column: (m.at.x / w) * word.length - 0.5 } : null;
     let left = edge;

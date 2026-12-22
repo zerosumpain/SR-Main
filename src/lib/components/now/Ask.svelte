@@ -62,7 +62,7 @@
   .words { --hero-max: 11rem; display: grid; gap: 12px; pointer-events: none; }
   .words a { pointer-events: auto; }
   /* Room beside the mark: the words stand in the corner it leaves free. The widths go with frameOf in ask.ts. */
-  @container (min-width: 600px) {
+  @container (min-width: 560px) {
     .art { position: absolute; inset: 0; }
     .words { --hero-fit: 39cqi; --hero-max: 17rem; width: 39cqi; margin-top: auto; }
     .answers .words { margin-left: auto; }
@@ -70,6 +70,8 @@
   }
   @media (max-width: 820px) {
     .half { --pad: 14px; min-height: 0; gap: 10px; padding-block: 18px 24px; }
+    /* The rail is on this one's side. */
+    .answers { padding-right: var(--gutter); }
     .label { min-height: 4.2em; }
     .art { flex: none; height: 74vw; min-height: 0; margin-inline: -8px; }
     .words { --hero-max: 6.5rem; gap: 8px; }

@@ -36,15 +36,17 @@ export const shrink = (at?: At): Cut => ({
 
 /**
  * Out of a poster that isn't answering. The dash that says so stays exactly
- * where it is and lengthens, right across the window, and then the line it has
- * become opens.
+ * where it is and lengthens, to the near side first: the sentence is on the
+ * other one, and a line through it would strike it out. That way it goes once
+ * the words have gone. Then the line it has become opens.
  */
 export const dash: Cut = {
   top: 'next',
+  words: { out: [0, 0.13] },
   look: (p, { from: d, view }) => {
-    const long = smooth(span(p, 0, 0.36));
+    const [near, far] = [smooth(span(p, 0, 0.13)), smooth(span(p, 0.13, 0.38))];
     const open = smooth(span(p, 0.2, 1));
-    return { clip: box(lerp(d.x, 0, long), lerp(d.y, 0, open), lerp(d.x + d.w, view.w, long), lerp(d.y + d.h, view.h, open)) };
+    return { clip: box(lerp(d.x, 0, near), lerp(d.y, 0, open), lerp(d.x + d.w, view.w, far), lerp(d.y + d.h, view.h, open)) };
   },
 };
 

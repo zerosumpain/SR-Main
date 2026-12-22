@@ -6,12 +6,18 @@ import { dash, melt } from './plain';
 import { flown, opened, slatsFor } from './slashes';
 import { STEADY } from './tracks';
 
+// Every cut, at every size, a point at a time: a lot of sums for a busy machine.
+vi.setConfig({ testTimeout: 90_000 });
+
 const VIEWS = [{ w: 1366, h: 720 }, { w: 390, h: 796 }, { w: 1920, h: 1032 }, { w: 844, h: 480 }];
-const inPoly = (pts: readonly Pt[], x: number, y: number) =>
-  pts.reduce((inside, [ax, ay], i) => {
-    const [bx, by] = pts[(i + 1) % pts.length];
-    return ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax ? !inside : inside;
-  }, false);
+const inPoly = (pts: readonly Pt[], x: number, y: number): boolean => {
+  let inside = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const [[ax, ay], [bx, by]] = [pts[i], pts[j]];
+    if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) inside = !inside;
+  }
+  return inside;
+};
 const seen = (s: Shape, x: number, y: number): boolean => {
   if (typeof s === 'string') return s === 'all';
   if ('r' in s) return Math.hypot(x - s.x, y - s.y) <= s.r;

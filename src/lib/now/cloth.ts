@@ -121,20 +121,30 @@ export const cloth: Painting<ClothData, ClothLay> = {
     };
     // Filled, and one at a time. Stroked in one path, as a pen would, they take a computer without a graphics card four times as long.
     const half = Math.max(0.6, l.pitch * 0.74) / 2;
+    const [dx, dy] = l.side ? [0, half] : [half, 0];
+    const back = new Float64Array(16);
     const thread = (u: number, from: number, to: number, bits: number) => {
-      const at = Array.from({ length: bits + 1 }, (_, i) => bend(u, lerp(from, to, i / bits)));
-      const [dx, dy] = l.side ? [0, half] : [half, 0];
       x.beginPath();
-      for (const [X, Y] of at) x.lineTo(X - dx, Y - dy);
-      for (const [X, Y] of at.reverse()) x.lineTo(X + dx, Y + dy);
+      for (let i = 0; i <= bits; i++) {
+        const [X, Y] = bend(u, lerp(from, to, i / bits));
+        x.lineTo(X - dx, Y - dy);
+        back[i * 2] = X + dx;
+        back[i * 2 + 1] = Y + dy;
+      }
+      for (let i = bits; i >= 0; i--) x.lineTo(back[i * 2], back[i * 2 + 1]);
       x.fill();
+    };
+    /** One that hangs quite straight. A plain box is far the quickest thing to fill. */
+    const plumb = (u: number, from: number, to: number) => {
+      const [[a, b], [e, f]] = [bend(u, from), bend(u, to)];
+      x.fillRect(Math.min(a, e) - dx, Math.min(b, f) - dy, Math.abs(e - a) + dx * 2, Math.abs(f - b) + dy * 2);
     };
     const across = (i: number) => l.from + (i + 0.5) * l.pitch;
     const cut = new Set(l.snapped.map((s) => s.i));
     x.lineCap = 'butt';
     x.fillStyle = c.mark2;
     const tight = parting && m.out > 0.08 ? bunched(parting, l) : null;
-    if (parting && tight) solid(x, l, c.mark2, parting, bend);
+    if (parting && tight) solid(x, l, c.mark2, parting, bend, shown);
     for (const tone of [0, 1]) {
       x.globalAlpha = tone ? 1 : 0.8;
       for (let i = tone; i < shown; i += 2) {
@@ -143,7 +153,8 @@ export const cloth: Painting<ClothData, ClothLay> = {
         const how = tight?.(u);
         const end = lengthOf(l, i) * grownAt(done, l.threads, i);
         if (how === 'solid') thread(u, l.body * 0.97, end, 2);
-        else thread(u, 0, end, how === 'free' ? 1 : 7);
+        else if (how === 'free') plumb(u, 0, end);
+        else thread(u, 0, end, 7);
       }
     }
     x.globalAlpha = 1;
@@ -203,7 +214,7 @@ export const cloth: Painting<ClothData, ClothLay> = {
     const rail = parting ? parting.rail - (l.side ? parting.x : parting.y) : 0;
     if (l.side) x.fillRect(rail, 0, RAIL, h * done);
     else x.fillRect(0, rail, w * done, RAIL);
-    if (!l.threads) pegs(x, l, c.line, w, h);
+    if (!l.threads) pegs(x, l, c.line, rail + RAIL, l.side ? h : w, 26 * (1 - clamp((m.out - 0.12) / 0.2, 0, 1)));
     return l.threads > 0 || m.age < 2.4;
   },
 };
@@ -225,15 +236,18 @@ function bunched(c: Parting, l: ClothLay): (u: number) => 'solid' | 'free' | nul
     return d < least ? 'solid' : d > most ? 'free' : null;
   };
 }
+/** From where to where along the rail there is cloth on either side of the seam, `deep` into it. Only where there are threads: a week with one run in it is no curtain. */
+export function piecesOf(l: Pick<ClothLay, 'from' | 'pitch'>, seam: number, deep: number, threads: number): [number, number][] {
+  const last = l.from + l.pitch * threads;
+  const pieces: [number, number][] = [[Math.max(l.from, seam - deep), Math.min(last, seam - l.pitch * 0.2)], [Math.max(l.from, seam + l.pitch * 0.2), Math.min(last, seam + deep)]];
+  return pieces.filter(([a, b]) => b > a);
+}
 /** Pushed together they touch, so they are painted as one piece on each side, down to the fringe. */
-function solid(x: Ctx, l: ClothLay, colour: string, c: Parting, bend: Bend): void {
-  const seam = c.seam - (l.side ? c.y : c.x);
+function solid(x: Ctx, l: ClothLay, colour: string, c: Parting, bend: Bend, shown: number): void {
   const deep = openings(c, l)[0] / (1 - BUNCH);
   if (deep <= 0) return;
-  const last = l.from + l.pitch * l.threads;
   x.fillStyle = colour;
-  for (const [a, b] of [[Math.max(l.from, seam - deep), seam - l.pitch * 0.2], [seam + l.pitch * 0.2, Math.min(last, seam + deep)]]) {
-    if (b <= a) continue;
+  for (const [a, b] of piecesOf(l, c.seam - (l.side ? c.y : c.x), deep, shown)) {
     x.beginPath();
     for (let i = 0; i <= 10; i++) x.lineTo(...bend(a, (l.body * i) / 10));
     for (let i = 10; i >= 0; i--) x.lineTo(...bend(b, (l.body * i) / 10));
@@ -253,13 +267,13 @@ function folds(x: Ctx, l: ClothLay, colour: string, shown: number, out: number, 
   x.globalAlpha = 1;
 }
 
-/** Nothing ran: an empty rail with the pegs still on it. */
-function pegs(x: Ctx, l: ClothLay, colour: string, w: number, h: number): void {
+/** Nothing ran: an empty rail with the pegs still on it. They go up into it as it leaves, or they would hang on in the window after it. */
+function pegs(x: Ctx, l: ClothLay, colour: string, under: number, long: number, deep: number): void {
   x.fillStyle = colour;
-  const n = Math.floor((l.side ? h : w) / 46);
+  const n = Math.floor(long / 46);
   for (let i = 0; i < Math.min(60, n); i++) {
     const at = (i + 0.5) * 46;
-    if (l.side) x.fillRect(RAIL, at - 4, 26, 8);
-    else x.fillRect(at - 4, RAIL, 8, 26);
+    if (l.side) x.fillRect(under, at - 4, deep, 8);
+    else x.fillRect(at - 4, under, 8, deep);
   }
 }

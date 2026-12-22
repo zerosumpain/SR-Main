@@ -83,14 +83,15 @@ export function layValley({ w, h }: Size, d: ValleyData, small: boolean): Valley
 export const valley: Painting<ValleyData, ValleyLay> = {
   cuts: true,
   lay: (size, d, was, m) => ({ ...layValley(size, d, m.small), came: was?.came }),
-  // The sun, the end of every ray, and the hills from the back one to the front one.
-  mark: ({ w }, { sun, rays, ridges }) => ({
+  // The sun, the end of every ray, and the hills from the back one to the front one with the huts on them.
+  mark: ({ w }, { sun, rays, ridges, huts }) => ({
     x: sun.x - sun.r, y: sun.y - sun.r, w: sun.r * 2, h: sun.r * 2,
     spots: Array.from({ length: rays }, (_, i) => {
       const { a, far } = rayAt(i, rays);
       return { x: sun.x + Math.cos(a) * far * sun.r, y: sun.y + Math.sin(a) * far * sun.r, w: 0, h: 0 };
     }),
     lines: ridges.map((line) => line.map((y, i) => [(i / STEPS) * w, y] as const)),
+    on: huts.map((row) => row.map((p) => ({ x: p.x, y: p.y, w: p.z, h: 0 }))),
   }),
   paint(x: Ctx, size: Size, lay: ValleyLay, m: Moment): Again {
     // The hills of the cut out of here have covered all of it (./cuts/valley).
@@ -108,8 +109,11 @@ export const valley: Painting<ValleyData, ValleyLay> = {
     for (const l of lay.lanterns) {
       const lift = m.still ? 1 : came !== undefined ? easeOut(span(m.into, SUN_UP - 0.04 + noise(l.id, 10) * 0.05, 1)) : easeOut((m.age - 0.6 - noise(l.id, 10) * 1.4) / 1.8);
       if (lift <= 0) continue;
-      const y = l.y + (1 - lift) * h * 0.3 + Math.sin(t * 0.7 + l.id * 1.7) * 9 * l.z;
-      x.globalAlpha = Math.min(1, lift * 1.6);
+      // At dusk they are let go, one after another.
+      const off = span(m.out, 0.03 + noise(l.id, 11) * 0.12, 0.3 + noise(l.id, 11) * 0.12);
+      if (off >= 1) continue;
+      const y = l.y + (1 - lift) * h * 0.3 + Math.sin(t * 0.7 + l.id * 1.7) * 9 * l.z - off ** 1.6 * h * 0.5;
+      x.globalAlpha = Math.min(1, lift * 1.6, (1 - off) * 3);
       lantern(x, l.x + Math.sin(t * 0.33 + l.id) * 7, y, l.z, Math.sin(t * 0.9 + l.id) * 0.1, 0.75 + 0.25 * Math.sin(t * 2.3 + l.id * 2), c);
     }
     x.globalAlpha = 1;
@@ -169,11 +173,12 @@ function lantern(x: Ctx, X: number, Y: number, z: number, lean: number, glow: nu
   x.restore();
 }
 
-function home(x: Ctx, X: number, Y: number, z: number, id: number, t: number, deep: number, c: Palette): void {
+/** No smoke if `t` is null. Not `lit`, and the lights are out as well. */
+export function home(x: Ctx, X: number, Y: number, z: number, id: number, t: number | null, deep: number, c: Palette, lit = true): void {
   x.save();
   x.translate(X, Y);
   x.scale(z, z);
-  if (noise(id, 14) > 0.6) {
+  if (t !== null && noise(id, 14) > 0.6) {
     x.fillStyle = c.cream;
     for (let k = 0; k < 3; k++) {
       const q = (t * 0.14 + k / 3 + noise(id, 15)) % 1;
@@ -186,7 +191,7 @@ function home(x: Ctx, X: number, Y: number, z: number, id: number, t: number, de
   shape(x, [-11, 0, -11, -13, 0, -25, 11, -13, 11, 0]);
   x.fillStyle = c.burnt;
   shape(x, [-15, -11, 0, -28, 15, -11, 11, -9, 0, -21, -11, -9]);
-  x.fillStyle = noise(id, 16) > 0.5 ? c.orange : c.ink;
+  x.fillStyle = lit && noise(id, 16) > 0.5 ? c.orange : c.ink;
   x.fillRect(-3.5, -9, 7, 9);
   x.restore();
 }

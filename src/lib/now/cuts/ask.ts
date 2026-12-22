@@ -8,6 +8,8 @@ import { circle, lerp, middle, put, reach, smooth, span, swell, zoom, type Cut }
 
 /** By now a dot that was in the middle of a hop has come down ($lib/now/ask). */
 const DOWN = 0.04;
+/** The next poster's label is in the corner it gets to last, so that is done in good time. */
+const OPEN = 0.9;
 
 export const ask: Cut = {
   top: 'next',
@@ -19,9 +21,9 @@ export const ask: Cut = {
     const own = Math.min(dot.w, dot.h) / 2;
     const all = reach(x, y, view) + 2;
     // From nothing, so that a dot caught in the middle of a hop has time to land.
-    const r = dark ? swell(own, all, p) * smooth(span(p, 0, DOWN)) : swell(0, all, span(p, DOWN, 0.99));
+    const r = dark ? swell(own, all, span(p, 0, OPEN)) * smooth(span(p, 0, DOWN)) : swell(0, all, span(p, DOWN, OPEN));
     // By day, what is left of the dot is a ring round the opening. It wears thin.
-    const ring = Math.max(own * (1 + span(p, DOWN, 0.12) * 0.5), r + own * lerp(1.15, 0.3, span(p, 0.2, 0.9)));
+    const ring = Math.max(own * (1 + span(p, DOWN, 0.12) * 0.5), r + own * lerp(1.15, 0.3, span(p, 0.2, OPEN)));
     const home = to && middle(to);
     const size = to ? Math.min(to.w, to.h) / 2 : 0;
     const k = size && Math.min(zoom(0.12, 1, smooth(span(p, 0, 0.75))), Math.max(0.01, (r * 0.8) / size));

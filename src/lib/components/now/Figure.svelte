@@ -1,9 +1,10 @@
 <script lang="ts">
   // The rolling figure. At rest it is plain text, so it can be read, copied
-  // and printed, and it is all there without JavaScript. When it comes on
-  // screen, and when the number changes, its digits roll like a mileometer and
+  // and printed, and it is all there without JavaScript. When the page
+  // is scrolled down to it, and when the number changes, its digits roll like a mileometer and
   // then turn back into text. While it waits to roll it is not to be seen: a
-  // row of noughts is a figure too, and a wrong one. `hero` sizes it to its column from its own
+  // row of noughts is a figure too, and a wrong one. For the same reason one that a
+  // cut brings in is simply there, with its true digits, and does not roll. `hero` sizes it to its column from its own
   // width in ems, so 9 and 7,250 both fit whatever the screen.
   import { onMount, untrack } from 'svelte';
   import { emWidth, full, reels, type Reel } from '$lib/now/maths';

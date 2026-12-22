@@ -4,7 +4,8 @@
  * a call and pushes its wheel on by one paddle. There may be one model or five.
  */
 import type { Again, Ctx, Moment, Painting, Size } from './clock';
-import { far, swollen } from './cuts/fatter';
+import type { Mark } from './cuts/cut';
+import { fatten, inside, outline } from './cuts/fatter';
 import { clamp, easeOut, overshoot, tally } from './maths';
 import type { Palette } from './palette';
 
@@ -117,94 +118,162 @@ export function layPipes({ w, h }: Size, d: PipesData, small: boolean): Branch[]
       const run = down + 12 + fat / 2;
       const wheel = { x: 20 + (w * PHONE.wheel) / 100, y: down + 12 + fat + 22 + r, r };
       down += (w * (PHONE.wheel * 2 * wheelSize(share, most) + PHONE.bundle * share)) / 100 + PHONE.gap;
-      const x = wheel.x + r * 0.42;
-      return { fat, share, wheel, ...lay([[left + o, -60], [left + o, run], [x, run], [x, wheel.y - r * 0.9]], [Math.min(run + 60, 12 + o), 8 + fat / 2]) };
+      const x = wheel.x + r * ON;
+      return { fat, share, wheel, ...lay([[left + o, -60], [left + o, run], [x, run], [x, wheel.y - r * UNDER]], [Math.min(run + 60, 12 + o), 8 + fat / 2]) };
     }
     const col = (left - pad - 40) / Math.max(n, 2);
     const r = Math.min(col * 0.485, 126) * wheelSize(share, most);
     const wheel = { x: pad + i * col + r + 4, y: h - LABELS - r - 8, r };
     const run = h - LABELS - STAGE + 24 + o;
-    const x = wheel.x + r * 0.42;
-    return { fat, share, wheel, ...lay([[left + o, -120], [left + o, run], [x, run], [x, wheel.y - r * 0.9]], [34 + o, 22 + fat / 2]) };
+    const x = wheel.x + r * ON;
+    return { fat, share, wheel, ...lay([[left + o, -120], [left + o, run], [x, run], [x, wheel.y - r * UNDER]], [34 + o, 22 + fat / 2]) };
   });
 }
 
 /** The lane that turns into the next poster. */
 const chosen = (branches: Branch[], d: PipesData): Branch | undefined => branches[clamp(d.lane ?? 0, 0, branches.length - 1)];
 
+/** How wide a lane is drawn, so that there is a line of ground between it and the next. */
+const drawn = (b: Branch, small: boolean): number => Math.max(2, b.fat - (small ? 1.5 : 3));
+/** The pipe as the cut wants it, measured from `x`, `y`: from where it comes into the drawing, which on a phone is not the top of the window. The last spot is the whole drawing. */
+function markOf(b: Branch, { w, h }: Size, small: boolean, x = 0, y = 0): Mark {
+  const fat = drawn(b, small);
+  const at = ([X, Y]: Pt): Pt => [X - x, Y - y];
+  const [top, ...rest] = b.corners;
+  return {
+    x: top[0] - fat / 2 - x, y: -y, w: fat, h: rest[0][1],
+    lines: [[at([top[0], 0]), ...rest.map(at)]],
+    spots: [...b.bends.map((r) => ({ x: 0, y: 0, w: r * 2, h: r * 2 })), { x: -x, y: -y, w, h }],
+  };
+}
+
 export const pipework: Painting<PipesData, Branch[]> = {
-  cuts: true,
+  cuts: (was, now) => was.out !== now.out,
   lay: (size, d, _was, m) => layPipes(size, d, m.small),
-  mark: ({ w, h }, branches, d) => {
+  mark: (size, branches, d, { small }) => {
     const b = chosen(branches, d);
-    if (!b) return { x: 0, y: 0, w, h };
-    const [[x], [, y], ...rest] = b.corners;
-    // From where it comes into the drawing: on a phone that is not the top of the window.
-    return { x: x - b.fat / 2, y: 0, w: b.fat, h: y, lines: [[[x, 0], [x, y], ...rest]], spots: b.bends.map((r) => ({ x: 0, y: 0, w: r * 2, h: r * 2 })) };
+    return b ? markOf(b, size, small) : { x: 0, y: 0, ...size };
   },
   paint(x: Ctx, size: Size, branches: Branch[], m: Moment, d: PipesData): Again {
     const c = m.colours;
-    // As the one gets fatter the lanes outside its bend are shoved out, down and to the right, and those inside it up and to the left.
-    // On a phone there is no room to go sideways: they would be gone before anybody saw them go.
     const pipe = chosen(branches, d);
-    const shoved = pipe && m.out > 0 ? Math.max(0, swollen(m.out, far(pipe.corners, pipe.bends, size)) - pipe.fat / 2) : 0;
+    const s = m.sheet;
+    // Being taken to pieces by the cut (./cuts/models): one gets fatter, and the rest go where it shoves them.
+    const f = pipe && s && m.out > 0 ? fatten(markOf(pipe, size, m.small, s.x, s.y), s, m.out) : null;
+    /** The lanes outside its bends go as the works goes; those inside have what it has put on to make room for as well. */
     const aside = (i: number): [number, number] => {
-      const by = Math.sign(i - branches.indexOf(pipe!)) * shoved;
-      return [m.small && by > 0 ? 0 : by, by];
+      if (!f) return [0, 0];
+      const by = i > branches.indexOf(pipe!) ? f.more : 0;
+      return [f.by[0] + by, f.by[1] + by];
     };
     const speed = m.small ? 62 : 120;
     // Dots a minute, for a day squeezed into a minute.
     const pace = d.calls / 7 / dotWorth(d.calls);
+    // Whoever scrolls on before it has all arrived gets it whole, or the pipes would leave without their ends.
+    const here = f ? clamp(m.out / 0.05) : 0;
     x.lineJoin = 'round';
     x.lineCap = 'butt';
-    branches.forEach((b, i) => {
-      if (b === pipe && shoved > b.wheel.r * 2) return;
+    // There is always more pipe above the drawing, but it only comes into sight as the works moves.
+    const above = f ? f.more * 3 + Math.max(0, f.by[1]) * 1.5 : 0;
+    x.save();
+    if (s) {
+      x.beginPath();
+      x.rect(s.x, -above, s.w, s.y + s.h + above);
+      x.clip();
+    }
+    // The one that grows is in front of the others; but on a phone they are down the page and in its way, and it would cover them.
+    const rest = branches.filter((b) => b !== pipe);
+    for (const b of f ? (m.small ? [pipe!, ...rest] : [...rest, pipe!]) : branches) {
+      const i = branches.indexOf(b);
+      const [dx, dy] = aside(i);
+      const { x: X, y: Y, r } = b.wheel;
+      // Shoved out of the window already.
+      if (s && b !== pipe && (X + dx + r * 2 < s.x || X + dx - r > s.x + s.w || Y + dy + r * 2 < s.y || Y + dy - r > s.y + s.h)) continue;
       x.save();
-      x.translate(...aside(i));
-      wheelAt(x, b, c, i, m, pace * b.share, speed);
+      if (f && b === pipe) {
+        // It stays on the end of its pipe, and grows with it.
+        const k = Math.sqrt((b.wheel.r ** 2 + (f.wide * WHEEL) ** 2) / (b.wheel.r ** 2 + ((f.wide - f.more) * WHEEL) ** 2));
+        x.translate(f.end + s!.x - b.wheel.r * k * ON, f.foot + s!.y + b.wheel.r * k * UNDER);
+        x.scale(k, k);
+        x.translate(-b.wheel.x, -b.wheel.y);
+      } else x.translate(dx, dy);
+      wheelAt(x, b, c, i, m, pace * b.share, speed, here);
       x.restore();
-    });
+    }
     for (let i = branches.length - 1; i >= 0; i--) {
       const b = branches[i];
-      // By now the next poster is lying over it.
-      if (b === pipe && shoved) continue;
-      const grown = m.still ? 1 : easeOut((m.age - i * 0.12) / 1.3);
+      if (f && b === pipe) continue;
+      const grown = m.still ? 1 : Math.max(here, easeOut((m.age - i * 0.12) / 1.3));
       if (grown <= 0) continue;
       x.save();
       x.translate(...aside(i));
-      x.beginPath();
-      // There is always more pipe above the window.
-      if (shoved) x.moveTo(b.corners[0][0], b.corners[0][1] - shoved);
-      b.track.pts.forEach(([X, Y], k) => (k || shoved ? x.lineTo(X, Y) : x.moveTo(X, Y)));
       x.strokeStyle = c[PIPE_PAINTS[i]];
-      x.lineWidth = Math.max(2, b.fat - (m.small ? 1.5 : 3));
+      x.lineWidth = drawn(b, m.small);
+      if (above) {
+        x.beginPath();
+        x.moveTo(b.corners[0][0], b.corners[0][1] - above);
+        x.lineTo(b.corners[0][0], b.corners[0][1] + 1);
+        x.stroke();
+      }
+      x.beginPath();
+      b.track.pts.forEach(([X, Y], k) => (k ? x.lineTo(X, Y) : x.moveTo(X, Y)));
       if (grown < 1) x.setLineDash([b.track.long * grown, b.track.long * 2]);
       x.stroke();
       x.setLineDash([]);
-      dots(x, b, i, c, m, pace * b.share, speed, b.track.long * grown);
+      dots(x, b.track, b.fat, i, c, m, pace * b.share, speed, b.track.long * grown);
+      x.restore();
+    }
+    x.restore();
+    if (f && s) {
+      // This is the sheet over both posters, so where the fat one is there has to be a hole, for the next poster to show in.
+      x.save();
+      x.translate(s.x, s.y);
+      const own = PIPE_PAINTS[branches.indexOf(pipe!)];
+      const shape = () => {
+        x.beginPath();
+        outline(f).forEach(([X, Y], k) => (k ? x.lineTo(X, Y) : x.moveTo(X, Y)));
+        x.fill();
+      };
+      x.globalCompositeOperation = 'destination-out';
+      shape();
+      x.globalCompositeOperation = 'source-over';
+      // One of another colour is a painted pipe before it is a page.
+      x.globalAlpha = own === 'cream' || own === 'ink' ? 0 : 1 - clamp((m.out - 0.12) / 0.3);
+      if (x.globalAlpha) {
+        x.fillStyle = c[own];
+        shape();
+      }
+      x.globalAlpha = 1 - clamp((m.out - 0.12) / 0.16);
+      if (x.globalAlpha) {
+        const middle = inside(f, 0.5, pipe!.corners[0][1] - s.y);
+        dots(x, middle, pipe!.fat, branches.indexOf(pipe!), c, m, pace * pipe!.share, speed, middle.long, f.more);
+      }
       x.restore();
     }
     return true;
   },
 };
+/** Where a pipe ends on its wheel, right of the middle and above it, in radii; and how big the fat one's wheel gets, in widths of its pipe. */
+const [ON, UNDER, WHEEL] = [0.42, 0.9, 0.5];
 /** How many dots have set off down a pipe. The first ones left long ago, so it is never empty. */
 const sent = (m: Moment, i: number, pace: number): number => (m.t / 60) * pace + i * 0.37;
 
-function dots(x: Ctx, b: Branch, i: number, c: Palette, m: Moment, pace: number, speed: number, to: number): void {
+/** `more` is what the pipe has put on since. */
+function dots(x: Ctx, line: Track, fat: number, i: number, c: Palette, m: Moment, pace: number, speed: number, to: number, more = 0): void {
   if (pace <= 0) return;
   const step = (speed * 60) / pace;
   const gone = sent(m, i, pace);
-  const r = clamp(b.fat * 0.22, m.small ? 1.6 : 2.2, 6);
-  const wide = Math.max(0, b.fat / 2 - r - 3);
+  const r = clamp(fat * 0.22, m.small ? 1.6 : 2.2, 6) + more * 0.05;
+  const wide = Math.max(0, (fat + more) / 2 - r - 3);
   x.fillStyle = PIPE_PAINTS[i] === 'ink' ? c.cream : c.ink;
   x.beginPath();
   const first = Math.floor(gone);
   // As many as fit on the pipe, however busy the week was.
-  for (let k = 0; k <= Math.min(600, Math.ceil(b.track.long / step)); k++) {
+  for (let k = 0; k <= Math.min(600, Math.ceil(line.long / step)); k++) {
     const s = (gone - first + k) * step;
     if (s > to) break;
-    const p = along(b.track, s);
-    const q = along(b.track, s + 2);
+    const p = along(line, s);
+    const q = along(line, s + 2);
     const len = Math.hypot(q.x - p.x, q.y - p.y) || 1;
     const side = Math.sin((first - k) * 2.4) * wide;
     const X = p.x - ((q.y - p.y) / len) * side;
@@ -215,10 +284,10 @@ function dots(x: Ctx, b: Branch, i: number, c: Palette, m: Moment, pace: number,
   x.fill();
 }
 
-function wheelAt(x: Ctx, b: Branch, c: Palette, i: number, m: Moment, pace: number, speed: number): void {
+function wheelAt(x: Ctx, b: Branch, c: Palette, i: number, m: Moment, pace: number, speed: number, here: number): void {
   const { x: X, y: Y, r } = b.wheel;
   const paint = c[PIPE_PAINTS[i]];
-  const up = m.still ? 1 : overshoot((m.age - 0.25 - i * 0.1) / 0.8);
+  const up = m.still ? 1 : Math.max(here, overshoot((m.age - 0.25 - i * 0.1) / 0.8));
   if (up <= 0) return;
   // In step with the dots: each one that gets here finds the next paddle waiting for it.
   const step = pace > 0 ? (speed * 60) / pace : 0;

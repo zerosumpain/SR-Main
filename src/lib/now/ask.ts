@@ -145,6 +145,7 @@ function dot(x: Ctx, m: Moment, share: number | null, o: DotPaint): void {
 
 export const question: Painting<MarkData, number> = {
   lay: (_size, d) => tally(d.count, RIBS).marks,
+  among: 2,
   mark: (size) => dotOf(size, 'ask'),
   paint(x: Ctx, size: Size, n: number, m: Moment, d: MarkData): Again {
     const c = m.colours;
@@ -207,6 +208,7 @@ export const answer: Painting<MarkData, AnswerLay> = {
     const { per, marks } = tally(d.count, BARS);
     return { n: marks, rows: Math.max(1, Math.ceil(marks / 3)), bad: new Set(spread(marks, badBars(d.count, d.share, per), 4)) };
   },
+  among: 2,
   mark: (size) => dotOf(size, 'answer'),
   paint(x: Ctx, size: Size, lay: AnswerLay, m: Moment, d: MarkData): Again {
     const c = m.colours;

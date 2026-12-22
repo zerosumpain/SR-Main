@@ -158,8 +158,9 @@ export function walker(tell: (spot: Spot) => void): Painting<WalkData, DaysLay> 
   /** The day it was on when the cut began, and where it stood. */
   let lifted: { day: number; x: number; y: number } | null = null;
   return {
-    cuts: true,
     lay: (size, d, was) => layDays(size, d.counts, was),
+    // Its spot is the column it is standing on, which carries it off.
+    mark: ({ w, h }, l) => ({ x: 0, y: 0, w, h, spots: columnsOf(l).slice(lit, lit + 1) }),
     paint(x: Ctx, _size: Size, l: DaysLay, m: Moment, d: WalkData): Again {
       const days = d.counts.length;
       const best = bestDay(d.counts);
@@ -172,6 +173,8 @@ export function walker(tell: (spot: Spot) => void): Painting<WalkData, DaysLay> 
         ride(x, l, m, lifted);
         return true;
       }
+      // Carried out of the window. It is back when the cut lifts it again.
+      if (lifted && m.out > 0) return false;
       lifted = null;
       if (d.pick !== null) picked = d.pick;
       else if (picked !== null) {

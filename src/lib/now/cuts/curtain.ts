@@ -9,7 +9,9 @@ import { smooth, span, type Box, type Pt } from './cut';
 
 /** How tightly threads bunch once they are pushed, against how they hang. */
 export const BUNCH = 0.42;
-const START = 0.05;
+const START = 0.04;
+/** From here the rail goes up. The words it goes through are on the poster until then. */
+export const LIFTS = 0.1;
 const END = 0.96;
 /** Whoever parts it takes hold half way down: the rail and the foot follow later. */
 const LATE = { rail: 0.17, foot: 0.08 } as const;
@@ -29,7 +31,7 @@ export function curtain(p: number, cloth: Box, view: { w: number; h: number }, s
   // Sideways it parts in the middle of what can be seen; upright, where the next poster's two colours meet.
   const seam = side ? Math.min(wide * 0.6, Math.max(wide * 0.4, cloth.y + cloth.h / 2)) : wide / 2;
   const most = Math.max(seam, wide - seam) + 6;
-  const rail = lerp(begin, Math.min(begin, -12), smooth(span(p, 0, 0.3)));
+  const rail = lerp(begin, Math.min(begin, -12), smooth(span(p, LIFTS, 0.36)));
   return {
     seam,
     rail,

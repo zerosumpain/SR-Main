@@ -145,7 +145,8 @@ export const spiral: Painting<AgentWork, SpiralLay> = {
     x.restore();
     x.fillStyle = c.mark;
     disc(x, size.w / 2, size.h / 2, Math.max(5, r * 0.018));
-    return open < 1 ? true : 'calm';
+    // Coming apart it is turned as a whole (./cuts/agents), and what goes on inside it is lost.
+    return open < 1 ? true : m.out > 0.1 ? 'rare' : 'calm';
   },
 };
 
