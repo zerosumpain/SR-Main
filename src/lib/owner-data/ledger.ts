@@ -278,7 +278,7 @@ export function staleFeedNote(latest: { bank: string | null; paypal: string | nu
 
 export function formatLedger(
   lines: LedgerLine[],
-  opts: { days: number; since: string; filter?: (l: LedgerLine) => boolean; maxLines?: number },
+  opts: { days: number; since: string; filter?: (l: LedgerLine) => boolean; maxLines?: number; maxMerchants?: number },
 ): string {
   const byId = new Map(lines.map((l) => [l.id, l]));
   const inWindow = lines.filter((l) => l.day >= opts.since);
@@ -306,7 +306,7 @@ export function formatLedger(
       byMerchant.set(p.merchant, m);
     }
     out.push('Payments by merchant (ledger lines only, count, total):');
-    for (const [name, m] of [...byMerchant.entries()].sort((a, b) => b[1].total - a[1].total).slice(0, 20)) {
+    for (const [name, m] of [...byMerchant.entries()].sort((a, b) => b[1].total - a[1].total).slice(0, opts.maxMerchants ?? 20)) {
       out.push(`  ${name}: ${m.n}× ${money(m.total, m.cur)}`);
     }
   }
