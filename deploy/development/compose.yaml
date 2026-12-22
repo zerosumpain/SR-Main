@@ -19,6 +19,9 @@ services:
       context: ${DEVELOPMENT_SOURCE_ROOT:?required}
       dockerfile: deploy/development/Dockerfile
     restart: unless-stopped
+    # Node as PID 1 ignores the stop signal, so every release waited 10s for the
+    # kill. The release has already checked that no build is active.
+    init: true
     command: ['node', '/source/scripts/development-workspace-broker.mjs']
     ports:
       - '127.0.0.1:5280:5280'
@@ -43,6 +46,7 @@ services:
     image: sr-development-broker:${DEVELOPMENT_IMAGE_REVISION:?required}
     user: '1000:1000'
     restart: unless-stopped
+    init: true
     command: ['node', '/source/scripts/development-preview-gateway.mjs']
     ports:
       - '127.0.0.1:5289:5289'

@@ -388,6 +388,21 @@ describe('release ordering around the symlink flip', () => {
     expect(s).toContain('postlive "development sandbox provisioning"');
   });
 
+  // The worker's 20s check overlaps the steps below it, but a worker that does
+  // not stay up restarts the web app, so it is joined before anything calls it.
+  it('joins the background worker before anything that needs the web app', () => {
+    const start = at('main-worker.sh follow "$RELEASE_DIR" >');
+    const join = at('postlive "background worker" join_worker');
+    expect(start).toBeGreaterThan(at('if wait_for_public_release "$SHA" 90; then'));
+    expect(start).toBeLessThan(at('postlive "sidecar apply"'));
+    expect(join).toBeLessThan(at('scripts/ci-verify-development.mjs'));
+    expect(join).toBeLessThan(at('scripts/release-log/ingest.mjs'));
+  });
+
+  it('updates the sidecars before the sandbox, which can wait on a build', () => {
+    expect(at('postlive "sidecar apply"')).toBeLessThan(at('postlive "development sandbox provisioning"'));
+  });
+
   it('refuses to "roll back" to the commit that is failing', () => {
     // On a re-run, build/ already points at the new sha, so the old code
     // pointed the symlink at the failing release and printed "Rollback

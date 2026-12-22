@@ -26,6 +26,7 @@ import { voiceDrift } from './activities/voice-drift';
 import { wishlistSweep } from './activities/wishlist-sweep';
 import { securityAdvisories } from './activities/security-advisories';
 import { nightlySuite } from './activities/nightly-suite';
+import { sandboxProof } from './activities/sandbox-proof';
 
 /**
  * The full set of available heartbeat activity handlers. The engine looks
@@ -63,6 +64,7 @@ const handlers: ActivityHandler[] = [
   wishlistSweep,
   securityAdvisories,
   nightlySuite,
+  sandboxProof,
 ];
 
 const byName = new Map(handlers.map((h) => [h.name, h]));
