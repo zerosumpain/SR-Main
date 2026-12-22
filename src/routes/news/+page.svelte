@@ -263,7 +263,7 @@
     <div class="keys">
       {#if picked.top.length}<p class="key-words">{boardIs}.</p>{/if}
       {#if most && picked.top.length}
-        <Key colour="ink" round><span class="wide">{eachWords('lamp', lampWorth(most, false), ...units)}</span><span class="phone">{eachWords('lamp', lampWorth(most, true), ...units)}</span></Key>
+        <Key colour="ink" round><span class="wide">{eachWords('lamp', lampWorth(most, false), units[0], units[1])}</span><span class="phone">{eachWords('lamp', lampWorth(most, true), units[0], units[1])}</span></Key>
       {/if}
       <HoldStill />
     </div>
