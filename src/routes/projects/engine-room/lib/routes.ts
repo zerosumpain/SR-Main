@@ -120,6 +120,8 @@ export const ROUTE_LEDGER: Record<string, LedgerEntry> = {
   '/api/native/notifications': phone('app/api', 'What the phone hasn’t raised yet, and the inbox'),
   '/api/native/notifications/routes': phone('app/api', 'Where each kind of notification goes'),
   '/api/native/today': phone('app/surfaces', 'The first screen, in one request'),
+  '/api/native/waiting': phone('app/surfaces', 'Everything waiting on me, in one list with the answers each takes'),
+  '/api/native/waiting/answer': phone('app/api', 'My answer to one of them, with Face ID where it spends money'),
   '/api/native/connections': phone('app/api', 'Which accounts need signing in again'),
   '/api/native/companion-pair': phone('app/privacy', 'Pair the background companion that collects health and location'),
   '/api/native/companion-policy': service('app/privacy', 'What the companion is currently allowed to collect'),
