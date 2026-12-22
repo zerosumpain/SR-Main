@@ -149,7 +149,11 @@ async function extractionComplete(system: string, prompt: string): Promise<strin
       ],
     }),
   );
-  return res.choices[0]?.message?.content ?? '';
+  const choice = res.choices[0];
+  const text = choice?.message?.content ?? '';
+  // Out of room is a failure. Read as an answer, it says no name could be sorted.
+  if (!text.trim() || choice?.finish_reason === 'length') throw new Error('the model ran out of room before it answered; send fewer names');
+  return text;
 }
 
 /**
