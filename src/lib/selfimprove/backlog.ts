@@ -27,7 +27,7 @@ import {
 // The channel vocabulary lives in the pure module — see `IDEA_SOURCES` there
 // for why it cannot live in `./types`.
 import { BACKLOG_KINDS, IDEA_SOURCES, type BacklogKind, type IdeaSource } from './board';
-import { MAX_BACKLOG_NOTES, acceptGrooming, normaliseNote } from '$lib/jkai/development-brief';
+import { MAX_BACKLOG_NOTES, acceptGrooming, normaliseNote, type GroomedBrief } from '$lib/jkai/development-brief';
 import { findSameIdea } from './same-idea';
 
 /** An idea as proposed by a producer, before it becomes a record. */
@@ -611,6 +611,25 @@ export async function updateBacklogItem(
   };
   if (input.grooming) next.grooming = acceptGrooming(input.grooming, next.updatedAt);
 
+  await put(next);
+  return next;
+}
+
+/**
+ * Keep a groomed brief on its item WITHOUT accepting it, so the person who
+ * asked for it can read it and answer later, or on another screen.
+ *
+ * Nothing builds from a draft: every lane that spends reads
+ * `grooming.acceptedAt` (`isOwnerAccepted`), which is stripped here and is
+ * stamped only by `acceptGrooming`. An item already accepted is left alone.
+ */
+export async function saveBriefDraft(slug: string, grooming: GroomedBrief): Promise<BacklogItemData> {
+  const item = await mustGet(slug);
+  if (item.status !== 'open') throw new Error('that idea is no longer open');
+  if (isOwnerAccepted(item)) return item;
+  const draft: GroomedBrief = { ...grooming };
+  delete draft.acceptedAt;
+  const next: BacklogItemData = { ...item, grooming: draft, updatedAt: new Date().toISOString() };
   await put(next);
   return next;
 }

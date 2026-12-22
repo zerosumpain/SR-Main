@@ -97,6 +97,7 @@ export const AREA_COPY: Record<string, string> = {
   session: 'checking a device is still trusted',
   today: 'the Today screen',
   trips: 'a planned trip to carry offline, and re-planning the rest of the day',
+  waiting: 'everything waiting on me in one list, with the answers it takes',
   wildmind: 'the Wildmind valley on the phone: its map, its talk, its inventions and whispers',
 };
 
