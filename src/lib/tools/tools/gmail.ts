@@ -2,6 +2,7 @@ import { register } from '../registry-internal';
 import { db } from '$lib/db';
 import { gmailAccounts, type GmailAccount } from '$lib/db/schema';
 import { desc, eq } from 'drizzle-orm';
+import { readableBody } from '$lib/integrations/gmail/body';
 import { gmailService } from '$lib/integrations/gmail/service';
 import { ownerGmailWhere } from '$lib/integrations/gmail/owner-accounts';
 import type { GmailAttachmentRef } from '$lib/integrations/gmail/types';
@@ -226,6 +227,7 @@ register({
 
     try {
       const m = await gmailService.fetchMessage(acct, messageId);
+      const body = readableBody(m);
       return {
         success: true,
         data: {
@@ -235,8 +237,8 @@ register({
           labelIds: m.labelIds,
           snippet: m.snippet,
           headers: m.headers,
-          bodyText: truncate(m.bodyText),
-          bodyTextLength: m.bodyText.length,
+          bodyText: truncate(body),
+          bodyTextLength: body.length,
           attachments: m.attachments,
         },
       };
@@ -381,13 +383,14 @@ register({
         messageIds.map(async (id) => {
           try {
             const m = await gmailService.fetchMessage(acct, id);
+            const body = readableBody(m);
             return {
               id: m.id,
               labelIds: m.labelIds,
               snippet: m.snippet,
               headers: m.headers,
-              bodyText: truncate(m.bodyText),
-              bodyTextLength: m.bodyText.length,
+              bodyText: truncate(body),
+              bodyTextLength: body.length,
               attachments: m.attachments,
             };
           } catch (err) {
