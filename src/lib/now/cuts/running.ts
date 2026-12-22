@@ -6,7 +6,7 @@
 import { shifted, type Sheet } from '../clock';
 import { readPalette, type Palette } from '../palette';
 import { clipPath, wordsAt, type Box, type Cut, type Look, type Mark, type Scene } from './cut';
-import { cutFor, type End } from './index';
+import { cutFor, type Cuts, type End } from './choose';
 
 /** What fades by itself. The outermost of these, and nothing that says it is part of the drawing. */
 const WORDS = 'header, h1, h2, h3, h4, p, ul, ol, table, details, button, .label, .title, .figure, .fact, .facts, .keys, .key, .notice';
@@ -18,6 +18,7 @@ export interface Part {
   poster: HTMLElement;
 }
 export interface Props {
+  cuts: Cuts;
   root: HTMLElement;
   view: { w: number; h: number };
   /** How far the poster being left has been scrolled. */
@@ -57,7 +58,7 @@ export class Running {
     [this.#here, this.#next, this.#props] = [here, next, props];
     const { root, view, up } = props;
     const end = endOf(here);
-    this.cut = cutFor(end, endOf(next));
+    this.cut = cutFor(end, endOf(next), props.cuts);
     const dark = !!root.closest('.sr-dark');
     const marks: Record<string, Mark> = {};
     const note = (el: HTMLElement, name: string | undefined, poster: HTMLElement, over: number): Mark => {

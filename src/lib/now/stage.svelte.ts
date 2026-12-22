@@ -2,6 +2,7 @@
 // has just come on screen" helper, and which poster the reader is on. Made by
 // Posters.svelte, one per page.
 import { getContext, setContext } from 'svelte';
+import type { Cuts } from './cuts/choose';
 import { Clock, hasArrived, OPEN_ENOUGH } from './clock';
 import { Stack, type Progress } from './stack';
 
@@ -40,7 +41,7 @@ export class Stage {
     return (this.#clock ??= new Clock());
   }
 
-  start(root: HTMLElement, sheet: HTMLCanvasElement): () => void {
+  start(root: HTMLElement, sheet: HTMLCanvasElement, cuts: Cuts = {}): () => void {
     const clock = this.clock;
     const stack = (this.#stack = new Stack(root, {
       progress: (poster, p) => this.#progress(poster, p),
@@ -48,7 +49,7 @@ export class Stage {
       sheet: (to) => clock.spread(to && { ...to, canvas: sheet }),
       wake: clock.wake,
       current: (i, at) => ([this.index, this.at] = [i, at]),
-    }));
+    }, cuts));
     clock.lead = (dt) => stack.step(dt);
     clock.laboured = (heavy) => root.toggleAttribute('data-laboured', heavy);
     // After whatever took it away has put something else there.

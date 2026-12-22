@@ -17,7 +17,6 @@
   // Every figure is an aggregate by the rules in $lib/now/now, and each poster
   // is handed only what it prints. Signed in, my desk comes before all of it.
   import { onMount } from 'svelte';
-  import Rambler from '$lib/components/landing/Rambler.svelte';
   import PageFrame from '$lib/components/sr/PageFrame.svelte';
   import Agents from '$lib/components/now/Agents.svelte';
   import Ask from '$lib/components/now/Ask.svelte';
@@ -41,9 +40,13 @@
   import WayOn from '$lib/components/now/WayOn.svelte';
   import WeatherWindow from '$lib/components/now/WeatherWindow.svelte';
   import { factsFrom } from '$lib/landing/ramblers/facts';
+  import { loadRamblerPreference, rambler } from '$lib/landing/ramblers/visibility.svelte';
+  import { CUTS } from '$lib/now/cuts';
   import { NowLive } from '$lib/now/now-live.svelte';
   import { readPulse } from '$lib/now/pulse';
   import type { NowVitals } from '$lib/now/vitals';
+  import type RailMan from '$lib/components/now/RailMan.svelte';
+  import type Resident from '$lib/components/landing/Rambler.svelte';
   import type { PageData } from './$types';
 
   let { data }: { data: PageData } = $props();
@@ -60,6 +63,28 @@
     return live.start({ immediately: site.here === null && !site.day && !machines && !news && !built });
   });
 
+  // The rambler comes once the page is up and has a moment to spare, and not at
+  // all to somebody who has tucked him in: he is company, not the page.
+  let man = $state.raw<{ rail: typeof RailMan; doors: typeof Resident } | null>(null);
+  let settled = $state(false);
+  onMount(() => {
+    loadRamblerPreference();
+    const ready = () => (settled = true);
+    if (!('requestIdleCallback' in window)) {
+      const t = setTimeout(ready, 600);
+      return () => clearTimeout(t);
+    }
+    const id = requestIdleCallback(ready, { timeout: 2500 });
+    return () => cancelIdleCallback(id);
+  });
+  $effect(() => {
+    if (!settled || rambler.hidden || man) return;
+    Promise.all([import('$lib/components/now/RailMan.svelte'), import('$lib/components/landing/Rambler.svelte')]).then(
+      ([a, b]) => (man = { rail: a.default, doors: b.default }),
+      () => {},
+    );
+  });
+
   const updated = $derived(new Date(f.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/London' }));
   const m = $derived(f.machines);
   // Judged once, by when the page was opened. A later poll must not make it go away.
@@ -72,8 +97,8 @@
 <PageFrame type="report" path="/">
   {#if data.Banner}<data.Banner summary={data.syncAttention ?? null} prs={data.mergeablePrs ?? null} />{/if}
   {#if data.desk && data.Desk}<data.Desk {...data.desk} />{/if}
-  <Posters>
-    <Rail day={data.day} facts={ramblerFacts} />
+  <Posters cuts={CUTS}>
+    <Rail day={data.day} facts={ramblerFacts} Man={man?.rail} />
     <Cover tagline={data.tagline} here={f.site.here} next={live.next} />
     <Crowd day={f.site.day} here={f.site.here} />
     <Days days={f.site.daily} />
@@ -96,4 +121,4 @@
   </Posters>
 </PageFrame>
 <!-- On the wall he is on the rail. At the doors he gets off, and this is him. -->
-<Rambler day={data.day} facts={ramblerFacts} />
+{#if man}<man.doors day={data.day} facts={ramblerFacts} />{/if}

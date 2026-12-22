@@ -17,7 +17,7 @@
  * A poster that is wholly out of sight is also moved out of the window: see
  * ./cuts/found.
  */
-import { cutFor } from './cuts';
+import { cutFor, type Cuts } from './cuts/choose';
 import { wordsAt } from './cuts/cut';
 import { landed, shiftsFor } from './cuts/found';
 import { Glide, limits, wantedAt } from './cuts/glide';
@@ -57,6 +57,7 @@ export class Stack {
   /** Where the posters start on the plain page. */
   #tops: number[] = [];
   #on = false;
+  #cuts: Cuts;
   #allowed = true;
   #view = { w: 0, h: 0 };
   #bar = 48;
@@ -91,8 +92,9 @@ export class Stack {
   #sized: ResizeObserver;
   #media = [matchMedia(FITS), matchMedia(CALM)];
 
-  constructor(root: HTMLElement, hooks: StackHooks) {
+  constructor(root: HTMLElement, hooks: StackHooks, cuts: Cuts = {}) {
     this.#root = root;
+    this.#cuts = cuts;
     this.#hooks = hooks;
     this.#parts = [...root.querySelectorAll<HTMLElement>(':scope > .track')].map((track) => {
       const id = track.querySelector('.at')!.id;
@@ -247,7 +249,7 @@ export class Stack {
     const heights = this.#parts.map((p) => p.poster.getBoundingClientRect().height);
     // By the cut that is listed, even while the source is quiet and another is used: a poll must not change the length of the page.
     const ends = this.#parts.map(endOf);
-    const lengths = this.#parts.map((_, i) => (this.#parts[i + 1] ? (cutFor({ ...ends[i], quiet: false }, ends[i + 1]).length ?? 1) : 0));
+    const lengths = this.#parts.map((_, i) => (this.#parts[i + 1] ? (cutFor({ ...ends[i], quiet: false }, ends[i + 1], this.#cuts).length ?? 1) : 0));
     this.#stops = layStops(box.top + scrollY - this.#bar, h, heights, lengths);
     boxesFor(this.#stops, h).forEach((b, i) => {
       const { style } = this.#parts[i].track;
@@ -374,7 +376,7 @@ export class Stack {
   /** The one place a scroll may read the layout, once a cut. */
   #begin(i: number): Running {
     const { markIn, sheet } = this.#hooks;
-    return new Running(this.#parts[i], this.#parts[i + 1], { root: this.#root, view: this.#view, up: this.#stops[i].over, markIn, sheet });
+    return new Running(this.#parts[i], this.#parts[i + 1], { cuts: this.#cuts, root: this.#root, view: this.#view, up: this.#stops[i].over, markIn, sheet });
   }
 
   /** Ends the cut in hand, leaving nothing of it behind. */

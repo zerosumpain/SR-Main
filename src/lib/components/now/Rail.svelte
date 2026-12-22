@@ -6,15 +6,16 @@
   // choose a poster, Enter goes there. Without JavaScript there is no rail, and
   // it is put away wherever there is no wall behind it: over my desk, and at
   // the doors, where he gets off.
+  import type RailMan from './RailMan.svelte';
   import { useStage } from '$lib/now/stage.svelte';
   import type { DayFlags } from '$lib/landing/ramblers/day';
   import type { ExhibitFacts } from '$lib/landing/ramblers/exhibits';
   import { rail } from '$lib/landing/ramblers/rail.svelte';
   import { rambler } from '$lib/landing/ramblers/visibility.svelte';
-  import RailMan from './RailMan.svelte';
 
   /** Coarse flags about my day, for what he is wearing; and what the posters print, read each time he speaks. */
-  let { day, facts }: { day: DayFlags; facts: () => ExhibitFacts } = $props();
+  // The man himself comes when the page is up, if he is wanted (+page.svelte).
+  let { day, facts, Man }: { day: DayFlags; facts: () => ExhibitFacts; Man?: typeof RailMan | null } = $props();
 
   const stage = useStage();
   const posters = $derived(stage?.posters ?? []);
@@ -84,7 +85,7 @@
         <li><a href="#{p.id}" class="ledge" data-name={p.label} aria-label={p.label} aria-current={i === stage?.index ? 'true' : undefined} tabindex={i === stop ? 0 : -1} onfocus={() => (cursor = i)}><i aria-hidden="true"></i></a></li>
       {/each}
     </ol>
-    {#if shown && !rambler.hidden}<RailMan {day} {facts} count={posters.length} />{/if}
+    {#if Man && shown && !rambler.hidden}<Man {day} {facts} count={posters.length} />{/if}
   </nav>
 {/if}
 

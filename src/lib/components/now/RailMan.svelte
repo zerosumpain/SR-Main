@@ -1,3 +1,5 @@
+<svelte:options css="injected" />
+
 <script lang="ts">
   // The rambler on the rail: what he does is in $lib/landing/ramblers/climber,
   // this draws it. His canvas is only as big as he is and is moved by a

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { CUTS, cutFor, PLAIN } from './index';
+import { cutFor, PLAIN } from './choose';
+import { CUTS } from './index';
 import { clipPath, polys, WORDS, wordsAt, type Box, type Cut, type Pt, type Scene, type Shape } from './cut';
 import { dash, melt } from './plain';
 import { flown, opened, slatsFor } from './slashes';
@@ -72,17 +73,17 @@ describe.each(drawn)('the cut out of %s', (_id, cut) => {
 describe('choosing a cut', () => {
   const [ink, cream] = [{ id: 'calls', ground: 'ink' }, { id: 'cloth', ground: 'cream' }];
   it('goes by the poster that is left, unless the pair is listed', () => {
-    expect(cutFor(ink, cream)).toBe(CUTS.calls);
-    expect(cutFor({ id: 'me', ground: 'ink' }, { id: 'valley', ground: 'olive' })).toBe(CUTS.me);
-    expect(cutFor({ id: 'me', ground: 'ink' }, { id: 'how', ground: 'ink' })).toBe(CUTS['me>how']);
+    expect(cutFor(ink, cream, CUTS)).toBe(CUTS.calls);
+    expect(cutFor({ id: 'me', ground: 'ink' }, { id: 'valley', ground: 'olive' }, CUTS)).toBe(CUTS.me);
+    expect(cutFor({ id: 'me', ground: 'ink' }, { id: 'how', ground: 'ink' }, CUTS)).toBe(CUTS['me>how']);
   });
   it('has one for a poster it has never heard of', () => {
-    expect(cutFor({ id: 'x', ground: 'ink' }, cream)).toBe(PLAIN);
-    expect(cutFor({ id: 'x', ground: 'ink' }, ink)).toBe(melt);
+    expect(cutFor({ id: 'x', ground: 'ink' }, cream, CUTS)).toBe(PLAIN);
+    expect(cutFor({ id: 'x', ground: 'ink' }, ink, CUTS)).toBe(melt);
   });
   it('draws the dash out of a quiet one, or if that would not be seen, empties it', () => {
-    expect(cutFor({ ...ink, quiet: true }, cream)).toBe(dash);
-    expect(cutFor({ ...ink, quiet: true }, { id: 'y', ground: 'ink' })).toBe(melt);
+    expect(cutFor({ ...ink, quiet: true }, cream, CUTS)).toBe(dash);
+    expect(cutFor({ ...ink, quiet: true }, { id: 'y', ground: 'ink' }, CUTS)).toBe(melt);
     expect(melt.look(0.4, scenes(melt)[0]).clip).toBe('nothing');
     expect(wordsAt(0.5, melt.words)).toEqual({ out: 0, in: 0 });
   });

@@ -1,3 +1,5 @@
+<svelte:options css="injected" />
+
 <script lang="ts">
   // The front page's resident once he is off the rail. On the wall of posters
   // he is on a pole in the margin (components/now/RailMan); at the four doors
