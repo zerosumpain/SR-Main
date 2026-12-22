@@ -88,6 +88,7 @@ export const AREA_COPY: Record<string, string> = {
   news: 'the news desk',
   notifications: 'what it may notify about',
   pair: 'pairing a phone with a one-time code',
+  presence: 'the key a phone’s Face ID opens, so a yes from it can be believed',
   push: 'registering for push',
   register: 'joining with Sign in with Apple',
   'review-demo': 'the App Review demo account',

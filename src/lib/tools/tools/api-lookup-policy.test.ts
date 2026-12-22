@@ -6,7 +6,7 @@ const refuse = (over: Partial<LookupFacts>) => lookupRefusal({ ...forecast, ...o
 
 describe('a plain look-up', () => {
 	it('needs nobody: a GET, however the model dresses it', () => {
-		for (const over of [
+		const plain: Array<Partial<LookupFacts>> = [
 			{},
 			{ method: 'get' },
 			{ method: 'HEAD' },
@@ -16,7 +16,8 @@ describe('a plain look-up', () => {
 			{ body: '' },
 			{ headers: {} },
 			{ headers: { Accept: 'application/json', 'Accept-Language': 'en-GB', 'User-Agent': 'jkai', 'Content-Type': 'application/json' } },
-		]) {
+		];
+		for (const over of plain) {
 			expect(refuse(over), JSON.stringify(over)).toBeNull();
 		}
 	});
