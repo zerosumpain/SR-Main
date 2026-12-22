@@ -7,6 +7,7 @@ const env: Record<string, string | undefined> = {};
 let isDev = false;
 const lookUpPayees = vi.fn(async (ps: Array<{ key: string }>, _o?: unknown) => ps.map((p) => ({ key: p.key })));
 const readLookups = vi.fn(async () => ({ a: { key: 'a' } }));
+const classifyPayees = vi.fn(async (ps: Array<{ key: string }>) => ps.map((p) => ({ key: p.key, category: 'Pets', confidence: 'high' })));
 const setOwnerCategory = vi.fn(async (p: { key: string }) => ({ key: p.key }));
 
 vi.mock('$env/dynamic/private', () => ({ env }));
@@ -15,7 +16,7 @@ vi.mock('$app/environment', () => ({
     return isDev;
   },
 }));
-vi.mock('$lib/spend/lookup.server', async () => ({ lookUpPayees, readLookups, setOwnerCategory, sampleLookups: (ps: Array<{ key: string }>) => ps }));
+vi.mock('$lib/spend/lookup.server', async () => ({ lookUpPayees, readLookups, setOwnerCategory, classifyPayees, sampleClassify: vi.fn(), sampleLookups: (ps: Array<{ key: string }>) => ps }));
 
 const { POST } = await import('./+server');
 const TOKEN = 'l'.repeat(48);
@@ -33,6 +34,7 @@ describe('POST /api/internal/spend/lookup', () => {
     expect(await (await call({ op: 'read' })).json()).toEqual({ lookups: { a: { key: 'a' } } });
     expect((await call({ op: 'search', payees: [{ key: 'a', name: 'A' }] })).status).toBe(200);
     expect(lookUpPayees).toHaveBeenCalledWith([{ key: 'a', name: 'A' }], { refresh: false });
+    expect(await (await call({ op: 'classify', payees: [{ key: 'a', name: 'A' }] })).json()).toEqual({ sorted: [{ key: 'a', category: 'Pets', confidence: 'high' }] });
     expect((await call({ op: 'set', key: 'a', name: 'A', category: 'Pets' })).status).toBe(200);
     expect(setOwnerCategory).toHaveBeenCalledWith({ op: 'set', key: 'a', name: 'A', category: 'Pets' });
   });

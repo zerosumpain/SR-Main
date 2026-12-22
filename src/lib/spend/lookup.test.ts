@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { LOOKUP_STORE_MAX, pruneStore, readLookup, readLookupRequest, type PayeeLookup } from './lookup';
+import { LOOKUP_STORE_MAX, pruneStore, readLookup, readLookupRequest, type PayeeLookup, readClassified } from './lookup';
 
 // The store is app_settings; a Map stands in for it.
 const settings = new Map<string, unknown>();
@@ -85,5 +85,16 @@ describe('pruneStore', () => {
     const kept = pruneStore(store);
     expect(Object.keys(kept)).toHaveLength(LOOKUP_STORE_MAX);
     expect(kept.k0).toBeDefined();
+  });
+});
+
+describe('sorting names', () => {
+  it('takes many names, and keeps only answers it asked for, on the list', () => {
+    const payees = [{ key: 'corner grocer', name: 'Corner Grocer' }, { key: 'quillon', name: 'Quillon' }];
+    expect(readLookupRequest({ op: 'classify', payees })).toEqual({ op: 'classify', payees });
+    expect(readLookupRequest({ op: 'classify', payees: Array(61).fill(payees[0]) })).toMatch(/at most 60/);
+    const answer = 'Here: [{"n":1,"category":"Groceries","confidence":"high"},{"n":2,"category":"Nonsense","confidence":"high"},{"n":9,"category":"Pets"}]';
+    expect(readClassified(answer, payees)).toEqual([{ key: 'corner grocer', category: 'Groceries', confidence: 'high' }]);
+    expect(readClassified('no', payees)).toEqual([]);
   });
 });

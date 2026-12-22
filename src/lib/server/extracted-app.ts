@@ -45,6 +45,11 @@ const APPS = {
 	// porkserv): signs the owner, whose own check in Casebook then applies. The
 	// SR app's keynote mode goes this way — see $lib/server/native-keynote.
 	casebook: { port: 5450, tokenEnv: 'CASEBOOK_SERVICE_TOKEN' },
+	// SR-Spend's gateway service lane signs a principal of its own, not the owner:
+	// it may POST a question to /projects/spend/api/ask and reach nothing else.
+	// Chat's spend_ledger and daydream's spend are answered through it — see
+	// $lib/owner-data/spend.server.
+	spend: { port: 5470, tokenEnv: 'SPEND_SERVICE_TOKEN' },
 } as const satisfies Record<string, { port: number; tokenEnv: string }>;
 
 export type ExtractedApp = keyof typeof APPS;

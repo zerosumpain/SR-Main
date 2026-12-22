@@ -276,27 +276,31 @@ async function scan(run: MailRun, deps: MailDeps): Promise<void> {
  * differs, and two emails with no payment at all.
  */
 export async function sampleMail(now: Date, days = 365): Promise<MailItem[]> {
-  const { sampleSpend } = await import('./sample');
-  // The household is made per window, so the mail is made from the same one.
-  const { txs } = sampleSpend(now, days);
+  const { sampleSpend, samplePayPal } = await import('./sample');
+  const { from, to, txs } = sampleSpend(now, days);
   const out: MailItem[] = [];
   const add = (m: Omit<MailItem, 'threadId' | 'account' | 'confidence'> & { confidence?: MailItem['confidence'] }) =>
     out.push({ threadId: m.id, account: 'owner@example.com', confidence: 'high', ...m });
   const shift = (day: string, n: number) => new Date(Date.parse(`${day}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
-  const pick = (key: string, every: number, direction: 'out' | 'in' = 'out') => txs.filter((t) => t.merchantKey === key && t.direction === direction).filter((_, i) => i % every === 0);
+  const pick = (name: RegExp, every: number, direction: 'out' | 'in' = 'out') => txs.filter((t) => name.test(t.description) && t.direction === direction).filter((_, i) => i % every === 0);
 
-  for (const t of pick('freshway stores', 3))
+  for (const t of pick(/^FRESHWAY/, 3))
     add({ id: `s-fw-${t.id}`, from: 'Freshway Stores', subject: 'Your Freshway e-receipt', day: t.day, kind: 'receipt', vendor: 'Freshway Stores', what: 'Groceries', amountMinor: t.amountMinor, currency: 'GBP', dueDay: null });
-  for (const t of pick('skyline mobile', 1))
+  for (const t of pick(/^SKYLINE/, 1))
     add({ id: `s-sk-${t.id}`, from: 'Skyline Mobile', subject: 'Your Skyline bill is ready', day: shift(t.day, -6), kind: 'bill', vendor: 'Skyline Mobile', what: 'Mobile plan, monthly bill', amountMinor: t.amountMinor, currency: 'GBP', dueDay: t.day });
-  for (const t of pick('gridwise energy', 1))
+  for (const t of pick(/^GRIDWISE/, 1))
     add({ id: `s-gw-${t.id}`, from: 'Gridwise Energy', subject: 'Your energy statement', day: shift(t.day, -9), kind: 'bill', vendor: 'Gridwise Energy', what: 'Electricity and gas', amountMinor: t.amountMinor, currency: 'GBP', dueDay: t.day });
-  for (const t of pick('paypal pixelcloud', 1))
-    add({ id: `s-pc-${t.id}`, from: 'PixelCloud', subject: 'Your PixelCloud subscription has renewed', day: t.day, kind: 'subscription', vendor: 'PixelCloud', what: 'Cloud photo storage, 200 GB', amountMinor: t.amountMinor, currency: 'GBP', dueDay: null });
-  for (const t of pick('rivermart', 2))
+  for (const t of pick(/^RIVERMART/, 2)) {
     add({ id: `s-rm-${t.id}`, from: 'Rivermart', subject: 'Your Rivermart order has been placed', day: shift(t.day, -1), kind: 'order', vendor: 'Rivermart', what: 'Household order', amountMinor: t.amountMinor + (out.length % 5 === 0 ? 250 : 0), currency: 'GBP', dueDay: null });
-  for (const t of pick('rivermart', 1, 'in'))
+    add({ id: `s-rd-${t.id}`, from: 'Rivermart', subject: 'Your Rivermart order is on its way', day: t.day, kind: 'receipt', vendor: 'Rivermart', what: 'Household order', amountMinor: t.amountMinor, currency: 'GBP', dueDay: null });
+  }
+  for (const t of pick(/^RIVERMART/, 1, 'in'))
     add({ id: `s-rr-${t.id}`, from: 'Rivermart', subject: 'Your refund is on its way', day: shift(t.day, -2), kind: 'refund', vendor: 'Rivermart', what: 'Refund for a returned item', amountMinor: t.amountMinor, currency: 'GBP', dueDay: null });
+  // Bought through PayPal: the shop's own email, in the shop's own currency.
+  for (const [i, p] of samplePayPal(now, { from, to }).filter((r) => r.name && r.status === 'S').entries()) {
+    if (p.name === 'Retro Parts Co' || i % 3 === 2) continue;
+    add({ id: `s-pp-${p.id}`, from: p.name, subject: p.currency === 'USD' ? `Invoice from ${p.name}` : `Your ${p.name} order`, day: p.day, kind: p.name === 'PixelCloud' ? 'subscription' : 'receipt', vendor: p.name, what: p.items[0] ?? null, amountMinor: -p.amountMinor, currency: p.currency, dueDay: null });
+  }
   const today = london.format(now);
   add({ id: 's-water-due', from: 'Northwater', subject: 'Your water bill', day: shift(today, -4), kind: 'bill', vendor: 'Northwater', what: 'Water and sewerage, half year', amountMinor: 21840, currency: 'GBP', dueDay: shift(today, 12) });
   add({ id: 's-paypal-order', from: 'Parcelpost Books', subject: 'Order confirmed: 2 items', day: shift(today, -20), kind: 'order', vendor: 'Parcelpost Books', what: 'Two paperbacks, paid by another card', amountMinor: 2398, currency: 'GBP', dueDay: null });

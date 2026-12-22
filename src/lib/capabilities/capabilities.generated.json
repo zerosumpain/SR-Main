@@ -1,5 +1,5 @@
 {
-  "version": "c1-e93ddca5",
+  "version": "c1-93c7bc74",
   "capabilities": [
     {
       "id": "discovery",
@@ -371,7 +371,7 @@
         "api_call"
       ],
       "keywords": [
-        "\\bapis?\\b|data\\s+sources?|live\\s+data|current\\s+(?:figures?|stats?|numbers?|data|values?)|latest\\s+(?:figures?|stats?|numbers?|data)|external\\s+data|fetch\\s+(?:live|current)\\s+data|\\bpaypal\\b|\\btruelayer\\b|\\bopen\\s+banking\\b|\\btransactions?\\b|\\breceipts?\\b|\\binvoices?\\b|\\brefunds?\\b|\\bsubscriptions?\\b|\\bdirect\\s+debits?\\b|\\bstatements?\\b|\\bbilling\\b|\\bpayments?\\b|\\bpaid\\s+(?:for|to|by|via|through)\\b|\\bcharged?\\s+(?:me|to|for)\\b"
+        "\\bapis?\\b|data\\s+sources?|live\\s+data|current\\s+(?:figures?|stats?|numbers?|data|values?)|latest\\s+(?:figures?|stats?|numbers?|data)|external\\s+data|fetch\\s+(?:live|current)\\s+data|\\btruelayer\\b|\\bopen\\s+banking\\b|\\binvoices?\\b|\\bbilling\\b"
       ],
       "pages": [
         "/jkai/sources"
@@ -1022,7 +1022,7 @@
     {
       "id": "money",
       "title": "Spend",
-      "blurb": "Money — John's verified spend, reconciled against the bank and PayPal (spend_ledger). Read-only",
+      "blurb": "Money — everything John spent, from SR-Spend's joined ledger of bank, cards, PayPal and receipts, with categories: totals, payments, one payee, regular payments, what is due, comparisons (spend_ledger). Ask it before TrueLayer, PayPal or Gmail. Read-only",
       "app": "main",
       "repo": "SR-Main",
       "status": "live",
@@ -1033,11 +1033,11 @@
         "spend_ledger"
       ],
       "keywords": [
-        "\\bspen(?:d|t|ding)\\b|\\bhow\\s+much\\s+(?:did|have)\\s+i\\s+(?:paid|pay|spent|spend)\\b|\\bmy\\s+(?:bank|card)\\s+(?:statement|spending)\\b"
+        "\\bspen(?:d|t|ding)\\b|\\bhow\\s+much\\s+(?:did|have)\\s+i\\s+(?:paid|pay|spent|spend)\\b|\\bmy\\s+(?:bank|card)\\s+(?:statement|spending)\\b|\\bpaypal\\b|\\btransactions?\\b|\\bsubscriptions?\\b|\\bdirect\\s+debits?\\b|\\bstanding\\s+orders?\\b|\\brefund(?:s|ed)?\\b|\\breceipts?\\b|\\bpaid\\s+(?:for|to|by|via|through)\\b|\\bcharged?\\s+(?:me|to|for)\\b|\\bmy\\s+(?:bills?|outgoings|payments?|purchases)\\b|\\b(?:bought|buy)\\b.*\\b(?:last|this)\\s+(?:week|month|year)\\b"
       ],
       "domain": "finance",
       "pages": [
-        "/jkai"
+        "/projects/spend"
       ],
       "memberSafe": false
     },

@@ -242,12 +242,13 @@ const LOCAL_DEFINITIONS: Record<LocalTool, () => ToolDefinition['function']> = {
   spend: () => ({
     name: 'spend',
     description:
-      'His spend, reconciled against the bank: each line is tagged [bank], [PayPal], [bank→PayPal top-up] or [email]. Only bank and PayPal lines are payments; an email is a receipt or heads-up about one and is paired with it; a top-up funds PayPal payments. Totals count payments only.',
+      "His spending, joined across the bank, cards, PayPal and receipts: each payment once, under the shop's name, with a category. Card repayments and savings are left out. Totals are already added up; the notes beneath say what could be missing.",
     parameters: {
       type: 'object',
       properties: {
-        days: { type: 'number', description: 'Window in days, 7–180. Default 60.' },
-        merchant: { type: 'string', description: 'Optional merchant name filter.' },
+        about: { type: 'string', description: 'Optional: a payee, a kind of spending ("groceries"), or a thing bought.' },
+        view: { type: 'string', enum: ['summary', 'payments', 'payee', 'regular', 'upcoming', 'compare', 'unexplained'], description: 'Default summary. regular: subscriptions and bills. compare: against the period before.' },
+        days: { type: 'number', description: 'Window in days, 7–400. Default 60.' },
       },
     },
   }),
@@ -330,7 +331,7 @@ export function createToolbox(opts: { set: ToolSet; now: Date; day: string; subj
       case 'diary':
         return diaryTool(args);
       case 'spend':
-        return spendTool(args, opts.now);
+        return spendTool({ days: 60, ...args }, opts.now);
       case 'chat_threads':
         return chatThreadsTool(args, opts.now);
       case 'activities':

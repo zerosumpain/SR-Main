@@ -24,7 +24,7 @@
 import { register } from '$lib/tools/registry-internal';
 import { refuseUnlessOwner } from '$lib/tools/tools/owner-only';
 import { diaryTool } from './diary.server';
-import { spendTool } from './spend.server';
+import { askSpend } from './spend.server';
 import { MOVEMENT_SECTIONS } from './household';
 import { DAILY_METRICS } from './household-daily';
 import { HUB_SECTIONS, activitiesTool, healthHubTool, healthSeriesDescription, healthSeriesTool } from './health.server';
@@ -48,12 +48,27 @@ function ownerRead(name: string, label: string, read: Read, url?: string) {
 register({
   name: 'spend_ledger',
   description:
-    "John's spend, reconciled against the bank: each line is tagged [bank], [PayPal], [bank→PayPal top-up] or [email]. Only bank and PayPal lines are payments; an email is a receipt about one and is paired with it; a top-up funds PayPal payments. Totals count payments only. Use for \"what did I spend on X\", \"last week's spend\". No verified line means no evidence, not no spending. Read-only.",
+    "The owner's spending, already joined up: every bank, card and PayPal payment once, under the shop's name, with its category, what was bought where an email or PayPal says, and card repayments, savings and own transfers left out. Use this FIRST for any question about money spent, payments, subscriptions, bills, refunds, PayPal purchases or receipts. Do not call TrueLayer or PayPal through api_call, or search Gmail for receipts, unless this says it does not hold the answer. Totals are already added up: quote them, with the notes that qualify them, and give the page link. Read-only.",
   parameters: {
     type: 'object',
     properties: {
-      days: { type: 'number', minimum: 7, maximum: 180, description: 'Window in days, 7–180. Default 60.' },
-      merchant: { type: 'string', description: 'Optional shop or payee name, e.g. "Tesco". Not a kind of spending: for "groceries" or "eating out" leave it blank and add up the shops that fit.' },
+      about: { type: 'string', description: 'What it is about, in a word or two: a payee ("Amazon"), a kind of spending ("groceries", "eating out"), or a thing bought. Leave out for all spending.' },
+      view: {
+        type: 'string',
+        enum: ['summary', 'payments', 'payee', 'regular', 'upcoming', 'compare', 'unexplained'],
+        description: 'summary (default): total, split and largest. payments: the list. payee: one payee\'s history, cycle and price changes. regular: subscriptions and bills still running, with the monthly cost. upcoming: due in the next 30 days. compare: against the period before. unexplained: payments with no shop or category, possible double charges, cards not linked.',
+      },
+      period: { type: 'string', enum: ['today', 'yesterday', 'this_week', 'last_week', 'this_month', 'last_month', 'this_year', 'all'], description: 'A named stretch of time. Otherwise use from and to, or days.' },
+      from: { type: 'string', description: 'First day, YYYY-MM-DD.' },
+      to: { type: 'string', description: 'Last day, YYYY-MM-DD. Default today.' },
+      days: { type: 'number', minimum: 1, maximum: 400, description: 'The last this many days. Default 30.' },
+      group_by: { type: 'string', enum: ['category', 'payee', 'month', 'week', 'day', 'via', 'source', 'country'], description: 'How a summary or comparison is split.' },
+      paid_by: { type: 'string', enum: ['account', 'card', 'paypal'], description: 'Only payments made this way.' },
+      kind: { type: 'string', enum: ['spend', 'income', 'refund', 'card_repayment', 'savings', 'own_transfer', 'all'], description: 'Default spend. Use income for money in, refund for money back.' },
+      min: { type: 'number', description: 'Smallest payment, in pounds.' },
+      max: { type: 'number', description: 'Largest payment, in pounds.' },
+      abroad: { type: 'boolean', description: 'Only card payments made outside the UK.' },
+      limit: { type: 'number', minimum: 1, maximum: 100, description: 'Most rows to list. Default 25.' },
     },
     required: [],
   },
@@ -61,7 +76,16 @@ register({
   toolset: 'money',
   effect: 'read',
   surfaces: ['chat', 'app'],
-  handler: ownerRead('spend_ledger', "John's verified spend, reconciled (bank and PayPal lines are payments)", (args) => spendTool(args)),
+  handler: async (args, ctx) => {
+    const refused = refuseUnlessOwner('spend_ledger', ctx);
+    if (refused) return refused;
+    try {
+      const { text, url } = await askSpend(args ?? {});
+      return { success: true, data: { label: "The owner's spending, from the joined ledger", text, url: url ?? '/projects/spend' } };
+    } catch (err) {
+      return { success: false, error: `spend_ledger could not be read: ${err instanceof Error ? err.message : String(err)}`.slice(0, 300) };
+    }
+  },
 });
 
 register({

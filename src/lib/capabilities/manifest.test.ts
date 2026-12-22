@@ -91,6 +91,15 @@ describe('capability manifest drift guards', () => {
     expect(rankCapabilities('')).toEqual([]);
   });
 
+  it('sends a question about money to the spend ledger, not to the raw APIs', () => {
+    for (const q of [
+      'how much did I spend on groceries last month', 'what did I buy on PayPal this week', 'show my recent transactions', 'which subscriptions am I paying for',
+      'did I get a refund from Amazon', 'what are my direct debits', 'have I been charged for Netflix twice', 'how much have I paid to Octopus', 'find the receipt for the headphones',
+    ])
+      expect(rankCapabilities(q)[0]?.entry.id, q).toBe('money');
+    expect(rankCapabilities('call the TrueLayer API')[0]?.entry.id).toBe('apis');
+  });
+
   // Read by SR-Infra (and copied into Core's fixture) without building Main.
   // Regenerate with UPDATE_CAPABILITIES=1 npx vitest run src/lib/capabilities/manifest.test.ts
   it('matches capabilities.generated.json', () => {

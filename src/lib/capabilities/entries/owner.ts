@@ -136,15 +136,15 @@ export const OWNER_ENTRIES: CapabilityEntry[] = [
   {
     id: 'money',
     title: 'Spend',
-    blurb: 'Money — John\'s verified spend, reconciled against the bank and PayPal (spend_ledger). Read-only',
+    blurb: 'Money — everything John spent, from SR-Spend\'s joined ledger of bank, cards, PayPal and receipts, with categories: totals, payments, one payee, regular payments, what is due, comparisons (spend_ledger). Ask it before TrueLayer, PayPal or Gmail. Read-only',
     app: 'main',
     repo: 'SR-Main',
     status: 'live',
     toolsets: ['money'],
     tools: ['spend_ledger'],
-    keywords: [String.raw`\bspen(?:d|t|ding)\b|\bhow\s+much\s+(?:did|have)\s+i\s+(?:paid|pay|spent|spend)\b|\bmy\s+(?:bank|card)\s+(?:statement|spending)\b`],
+    keywords: [String.raw`\bspen(?:d|t|ding)\b|\bhow\s+much\s+(?:did|have)\s+i\s+(?:paid|pay|spent|spend)\b|\bmy\s+(?:bank|card)\s+(?:statement|spending)\b|\bpaypal\b|\btransactions?\b|\bsubscriptions?\b|\bdirect\s+debits?\b|\bstanding\s+orders?\b|\brefund(?:s|ed)?\b|\breceipts?\b|\bpaid\s+(?:for|to|by|via|through)\b|\bcharged?\s+(?:me|to|for)\b|\bmy\s+(?:bills?|outgoings|payments?|purchases)\b|\b(?:bought|buy)\b.*\b(?:last|this)\s+(?:week|month|year)\b`],
     domain: 'finance',
-    pages: ['/jkai'],
+    pages: ['/projects/spend'],
     memberSafe: false,
   },
   {
