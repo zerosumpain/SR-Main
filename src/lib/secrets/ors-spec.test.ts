@@ -17,7 +17,7 @@ describe('openrouteservice credential spec', () => {
   });
 
   it('points at where the key comes from', () => {
-    expect(spec.helpUrl).toMatch(/openrouteservice\.org/);
+    expect(spec.helpUrl).toMatch(/^https:\/\/account\.heigit\.org\//);
     expect(spec.fields[0].help).toMatch(/2,500/);
   });
 

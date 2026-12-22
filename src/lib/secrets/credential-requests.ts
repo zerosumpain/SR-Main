@@ -160,7 +160,7 @@ export const CREDENTIAL_REQUEST_SPECS: Record<string, CredentialRequestSpec> = {
   openrouteservice: {
     provider: 'openrouteservice',
     title: 'openrouteservice (route planning)',
-    helpUrl: 'https://openrouteservice.org/dev/#/signup',
+    helpUrl: 'https://account.heigit.org/signup',
     assemble: 'single',
     fields: [
       {
@@ -168,8 +168,8 @@ export const CREDENTIAL_REQUEST_SPECS: Record<string, CredentialRequestSpec> = {
         label: 'API key',
         type: 'password',
         required: true,
-        placeholder: 'paste the token from your ORS dashboard',
-        help: 'Sign up free at openrouteservice.org/dev, then copy the token listed under "Tokens". The free plan allows 2,500 route requests a day.',
+        placeholder: 'paste the key from your HeiGIT account',
+        help: 'Sign up free or log in at account.heigit.org, then copy your key. The free plan allows 2,500 route requests a day.',
       },
     ],
     binding: {
