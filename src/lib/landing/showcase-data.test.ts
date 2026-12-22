@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import manifest from '$lib/native/app-manifest.json';
 import type { Impact } from '$lib/daydream/impact';
+import { memoised, within } from '$lib/server/memo';
 import {
   TEN_THOUSAND,
   averageSleepHours,
   daysBefore,
-  memoised,
   nativeCounts,
   projectApp,
   projectImpact,
@@ -17,7 +17,6 @@ import {
   stepFigures,
   toCount,
   totalKm,
-  within,
 } from './showcase-data';
 import { showcaseFixture } from './showcase.fixture';
 import type { ShowcaseData } from './showcase';
@@ -45,6 +44,22 @@ describe('memoised', () => {
     expect(load).toHaveBeenCalledTimes(1);
     await read(at(1000));
     expect(load).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps an answer while holdBy says the same, however old, and reads again when it changes', async () => {
+    const load = vi.fn(async (now: Date) => now.getTime());
+    const read = memoised(load, { ...opts, holdBy: (now) => (now.getTime() < 50_000 ? 'monday' : 'tuesday') });
+    expect(await read(at(0))).toBe(0);
+    expect(await read(at(49_999))).toBe(0);
+    expect(await read(at(50_000))).toBe(50_000);
+    expect(load).toHaveBeenCalledTimes(2);
+  });
+
+  it('never holds a null for the day', async () => {
+    const answers = [null, 5];
+    const read = memoised(async () => answers.shift() ?? null, { ...opts, holdBy: () => 'monday' });
+    expect(await read(at(0))).toBeNull();
+    expect(await read(at(1000))).toBe(5);
   });
 
   it('shares one read between concurrent callers', async () => {

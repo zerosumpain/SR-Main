@@ -409,7 +409,7 @@
   }
 
   .cand-uk { color: var(--accent-ink); }
-  .cand-academic { color: var(--accent); }
+  .cand-academic { color: var(--accent-text); }
   /* A warning, not a rejection — the subject's own page is sometimes the right
      citation, so it stays selectable and just says what it is. */
   .cand-affiliated { color: var(--warn); }

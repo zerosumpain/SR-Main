@@ -580,7 +580,7 @@
   .chip-add { border: 1px dashed var(--accent-ink); color: var(--accent-ink); border-radius: 100px; padding: 0.1rem 0.6rem; font-size: var(--fs-body-sm); background: none; font-family: inherit; cursor: pointer; }
   .ed { display: flex; flex-direction: column; gap: 0.9rem; min-width: 0; }
   .ed-hd { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 0.75rem; }
-  .ed-title h2 { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: var(--fs-h3, 1.4rem); line-height: 1.1; }
+  .ed-title h2 { margin: 0; font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: var(--fs-h3, 1.4rem); line-height: 1.1; }
   .meta { margin: 0.25rem 0 0; font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--text-muted); letter-spacing: 0.04em; }
   .help { margin: 0; font-size: var(--fs-body-sm); color: var(--text-secondary); }
   .grow { flex: 1; align-self: center; }
@@ -665,8 +665,8 @@
   .feat strong { font-size: var(--fs-body-sm); }
   .feat > span > span { font-size: var(--fs-body-sm); color: var(--text-secondary); }
 
-  .budget input[type='range'] { width: 100%; max-width: 26rem; accent-color: var(--accent); }
-  .budget b { color: var(--accent); font-family: var(--font-mono); }
+  .budget input[type='range'] { width: 100%; max-width: 26rem; accent-color: var(--accent-ink); }
+  .budget b { color: var(--accent-text); font-family: var(--font-mono); }
 
 
   .savebar {
@@ -681,7 +681,7 @@
   }
   .savebar.dirty { border-top-color: var(--accent); position: sticky; bottom: 0; z-index: 2; }
   .save-state { margin-right: auto; font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); }
-  .savebar.dirty .save-state { color: var(--accent); }
+  .savebar.dirty .save-state { color: var(--accent-text); }
   .nm-save-btn:disabled { opacity: 0.45; cursor: default; }
 
   .danger { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; justify-content: space-between; border: 1px dashed var(--line-strong); padding: 0.7rem 0.9rem; }

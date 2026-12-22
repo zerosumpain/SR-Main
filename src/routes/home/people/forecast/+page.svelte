@@ -158,7 +158,7 @@
     font: 600 var(--fs-label-xs) var(--font-mono);
     letter-spacing: 0.1em;
     text-transform: uppercase;
-    color: var(--accent);
+    color: var(--accent-text);
   }
   h2 {
     margin: 0 0 6px;

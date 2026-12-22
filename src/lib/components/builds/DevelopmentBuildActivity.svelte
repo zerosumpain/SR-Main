@@ -1,9 +1,6 @@
 <script lang="ts">
-  // The live transcript, in the /health register. A terminal is the one place
-  // on this page where a monospace block on a sunken ground IS the design, so
-  // the pass here is chrome only: mono eyebrows, hairline rules, the system's
-  // button shape, and the status line as a bordered notice rather than a
-  // coloured box.
+  // The live transcript. The log is the one place here where monospace on a
+  // sunken ground is right; everything round it wears the system's own type.
   import { onMount, tick } from 'svelte';
   import StreamLine from '$lib/builds/StreamLine.svelte';
   import { activityStatus, ageLabel, mergeActivityLogs, type ActivityBuild, type ActivityLog } from '$lib/builds/development-activity';
@@ -36,7 +33,7 @@
       logs = mergeActivityLogs(logs, result.logs); cursor = result.cursor;
       for (const row of result.logs) { clearSavedSegments(row); lastOutput = Math.max(lastOutput, Date.parse(row.createdAt ?? '') || 0); }
       replay = 'Saved output up to date'; await scroll();
-    } catch { if (!disposed) replay = 'Saved output unavailable — retrying'; }
+    } catch { if (!disposed) replay = 'Saved output is not available. Trying again'; }
     finally { polling = false; }
   }
   onMount(() => {
@@ -85,15 +82,15 @@
   {#if showOutput}
     {#if latestAction}<p class="ac-latest"><span class="ac-eyebrow">Latest recorded action</span>{latestAction.content.slice(0, 400)}</p>{/if}
     <div class="ac-head">
-      <p class="ac-eyebrow">Activity / live code and commands</p>
-      <button class="ac-toggle" class:on={follow} aria-pressed={follow} onclick={() => { follow = !follow; if (follow) void scroll(); }}>{follow ? 'Following output' : 'Follow output'}</button>
+      <p class="ac-eyebrow">Live code and commands</p>
+      <button class="btn sm" aria-pressed={follow} onclick={() => { follow = !follow; if (follow) void scroll(); }}>{follow ? 'Following output' : 'Follow output'}</button>
     </div>
     <p class="ac-muted">{replay}. Recent output is restored on reload. Long commands can be quiet while the worker heartbeat continues.</p>
     <!-- svelte-ignore a11y_no_noninteractive_tabindex (The scrollable log needs keyboard focus for scrolling.) -->
     <div class="ac-output" bind:this={scroller} onscroll={() => { if (scroller && scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight > 80) follow = false; }} role="log" aria-label="Code generation and command output" aria-live="off" tabindex="0">
       {#each lines as line (line.key)}<StreamLine {line} {buildId} />{:else}<p class="ac-muted">No output received yet. Check the worker heartbeat and build status above.</p>{/each}
     </div>
-    <p class="ac-muted">Showing the latest 160 saved events; long entries are capped at 16,000 characters. <a class="ac-link" href={`/jkai/builds/${buildId}`}>Open full build console →</a></p>
+    <p class="ac-muted">Showing the latest 160 saved events; long entries are capped at 16,000 characters. <a class="ac-link" href={`/jkai/builds/${buildId}`}>Open the build console</a></p>
   {/if}
 </section>
 <style>
@@ -114,23 +111,19 @@
 
   .ac-signals,
   .ac-muted {
-    font-family: var(--font-mono);
-    font-size: var(--fs-label-xs);
-    letter-spacing: 0.06em;
+    font-size: var(--fs-label);
     line-height: 1.6;
-    color: var(--text-muted);
+    color: var(--text-secondary);
     margin: 10px 0;
   }
   .ac-signals { display: flex; flex-wrap: wrap; gap: 6px 20px; }
-  .ac-muted { font-family: var(--font-body); font-size: var(--fs-label); letter-spacing: 0; }
 
   .ac-eyebrow {
     display: block;
-    font-family: var(--font-mono);
-    font-size: var(--fs-label-xs);
-    letter-spacing: 0.15em;
-    text-transform: uppercase;
-    color: var(--text-muted);
+    font-family: inherit;
+    font-size: var(--fs-body-sm);
+    font-weight: 600;
+    color: var(--text-primary);
     margin: 0 0 6px;
   }
   .ac-latest {
@@ -155,22 +148,6 @@
   }
   .ac-head .ac-eyebrow { margin: 0; }
 
-  .ac-toggle {
-    font-family: var(--font-mono);
-    font-size: var(--fs-label-xs);
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    padding: 7px 14px;
-    color: var(--text-primary);
-    background: transparent;
-    border: 1px solid var(--line-strong);
-    border-radius: 0;
-    cursor: pointer;
-    transition: background-color var(--t-fast) var(--ease-out), border-color var(--t-fast) var(--ease-out), color var(--t-fast) var(--ease-out);
-  }
-  .ac-toggle:hover { border-color: var(--accent); color: var(--accent); }
-  .ac-toggle.on { background: var(--text-primary); border-color: var(--text-primary); color: var(--bg); }
-
   .ac-output {
     height: 300px;
     overflow: auto;
@@ -182,7 +159,6 @@
   .ac-output :global(.body) { font-family: var(--font-code); font-size: var(--fs-label); }
   @media (prefers-reduced-motion: reduce) { .ac-output :global(.cursor) { animation: none; } }
   .ac-output:focus-visible,
-  .ac-toggle:focus-visible,
   .ac-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
   .ac-link { color: var(--accent-ink); }

@@ -294,7 +294,7 @@
     font-weight: var(--font-display-weight);
     font-size: var(--fs-display-xs);
     line-height: 1.15;
-    letter-spacing: -0.01em;
+    letter-spacing: var(--tracking-display);
   }
   .blk-h:focus-visible {
     outline: 2px solid var(--accent);
@@ -310,7 +310,7 @@
     color: var(--text-secondary);
   }
   .hl li::marker {
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .cal {
     list-style: none;

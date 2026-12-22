@@ -33,7 +33,7 @@
   let {
     houses,
     load,
-    busy,
+    lit,
     dreamt,
     light,
     quiet = [],
@@ -42,8 +42,8 @@
     houses: Town | null;
     /** Today's deploys as crates on the hook. */
     load: { boxes: Array<{ x: number; y: number }>; more: number };
-    /** The builder is at work right now: the sign is lit. */
-    busy: boolean;
+    /** Something was released today: the builder's sign is lit. */
+    lit: boolean;
     /** Some of Daydream's ideas have shipped: the star on the jib is lit. */
     dreamt: boolean;
     /** Where the sun stands and how far its shadows run. */
@@ -142,7 +142,7 @@
   </g>
   <!-- The hoarding round the site. -->
   <rect class="wo-hoard" x={bd.x - 14} y={G - 14} width={hut.x - bd.x + 10} height="14" />
-  <g class="wo-sign" data-part="builder" data-busy={busy ? '' : undefined}>
+  <g class="wo-sign" data-part="builder" data-lit={lit ? '' : undefined}>
     <path class="sg-hang" d="M{s.x + 10},{s.y} V{s.y - 10} M{s.x + s.w - 10},{s.y} V{s.y - 10}" />
     <rect class="sg-glow" x={s.x - 10} y={s.y - 8} width={s.w + 20} height={s.h + 16} rx="12" />
     <rect class="sg-board" x={s.x} y={s.y} width={s.w} height={s.h} />
@@ -294,14 +294,14 @@
     stroke-width: 2;
     stroke-dasharray: 6 4;
   }
-  .wo-sign[data-busy] .sg-board {
+  .wo-sign[data-lit] .sg-board {
     fill: #2e4f53;
     stroke: #bfe3e7;
   }
-  .wo-sign[data-busy] .sg-glow {
+  .wo-sign[data-lit] .sg-glow {
     fill: rgba(127, 184, 192, 0.18);
   }
-  .wo-sign[data-busy] .sg-line {
+  .wo-sign[data-lit] .sg-line {
     stroke: #bfe3e7;
     stroke-dasharray: none;
   }

@@ -1,8 +1,8 @@
 // showcase-sentence.ts — the sentence view's showcase, as words and geometry.
 //
 // Below the hero the sentence carries on as a long-form feature: four
-// chapters (Daydream, the health record, the app, the builder) and a closing
-// line, each written as first-person prose in which every live figure is a
+// chapters (Daydream, the health record, the app, the builder) and, after the first,
+// a line on what else runs by itself, each written as first-person prose in which every live figure is a
 // value word with a numbered footnote, exactly as the hero's sentence does.
 // The footnote numbers carry on from the hero's, so the page reads as one
 // essay.
@@ -18,11 +18,12 @@
 //     (a stale pulse is simply not mentioned).
 
 import { thinkSchedule, shipDays, dayName, type Think } from './rhythm';
-import { NOTES, clock, countWord, readDaydream, spanWords, agoWords, type Daydream } from './sentence';
+import { NOTES, clock, countWord, readDaydream, spanWords, type Daydream } from './sentence';
 import { formatFigure } from './showcase-motion';
 import type { ShowcaseProps } from './showcase';
 import type { StepsToday } from './steps';
 import { localToday } from '$lib/constants/health-day';
+import { OWNER_DAYDREAMS, restDoors, type Door } from './doors';
 
 /* ------------------------------------------------------------- the shapes */
 
@@ -111,6 +112,8 @@ export type Seg =
       n?: number;
       /** A link instead of a footnote (the closing line). */
       href?: string;
+      /** That link is another app's page (doors.ts). */
+      reload?: true;
     };
 
 export interface SideLine {
@@ -355,12 +358,10 @@ export function daydreamSide(d: Daydream): SideLine {
   }
 }
 
-/** The builder right now, or nothing until the poll answers. */
+/** What the builder has put on the site by itself, or nothing until the poll answers. */
 export function builderSide(v: ShowcaseProps['v']): SideLine | null {
-  if (!v) return null;
-  const stage = v.builder.stage?.trim().toLowerCase();
-  if (v.builder.active) return { text: stage && stage !== 'idle' ? `building now · ${stage}` : 'building now', live: true };
-  return { text: 'the builder is idle' };
+  const n = v?.builder.shippedCount ?? 0;
+  return n > 0 ? { text: `${formatFigure(n)} ${n === 1 ? 'project' : 'projects'} it built by itself` } : null;
 }
 
 /* ------------------------------------------------------------------- copy */
@@ -642,8 +643,8 @@ export function healthChapter(c: Ctx): ChapterCopy {
 
   return {
     id: 'health',
-    nth: 2,
-    numeral: 'ii.',
+    nth: 3,
+    numeral: 'iii.',
     label: 'Health',
     head: 'My body, on the record',
     tone: 'accent',
@@ -746,8 +747,8 @@ export function appChapter(c: Ctx): ChapterCopy {
 
   return {
     id: 'app',
-    nth: 3,
-    numeral: 'iii.',
+    nth: 4,
+    numeral: 'iv.',
     label: 'The app',
     head: 'It lives in my pocket',
     tone: 'accent',
@@ -831,8 +832,8 @@ export function buildChapter(c: Ctx): ChapterCopy {
   const side = builderSide(c.v);
   return {
     id: 'build',
-    nth: 4,
-    numeral: 'iv.',
+    nth: 5,
+    numeral: 'v.',
     label: 'The builder',
     head: 'It rewrites itself, then ships',
     tone: 'ink',
@@ -847,31 +848,28 @@ export function buildChapter(c: Ctx): ChapterCopy {
 }
 
 /**
- * The closing lines: the rest of what the site does, each value word a link
- * rather than a footnote, as the index at the back of a feature would be.
+ * What runs by itself, right after Daydream: each value word a link rather
+ * than a footnote. Words and doors only, as the notes' (showcase-notes, codaItems).
  */
-export function codaSegments(c: ShowcaseProps): Seg[] {
-  const v = c.v;
-  const L = (id: string, word: string, href: string, tone: Tone = 'accent'): Seg => ({ t: 'word', id, word, tone, href });
-  const n = v?.canvas.count ?? 0;
-  const out: Seg[] = [
+export function codaSegments(owner?: boolean): Seg[] {
+  const doors = restDoors(owner);
+  const L = (id: string, word: string, door: Door, tone: Tone = 'accent'): Seg => ({ t: 'word', id, word, tone, ...door });
+  return [
     T('The site also runs '),
-    L('c-canvas', n > 0 ? `${countWord(n)} job${n === 1 ? '' : 's'} of its own` : 'jobs of its own', '/projects/engine-room'),
-    T(' on a timetable'),
+    L('c-canvas', 'jobs of its own', doors.workflows),
+    T(' on a timetable. It answers back when I '),
+    L('c-jkai', 'ask it something', doors.jkai, 'ink'),
+    T(', and keeps a corner for the family that stays '),
+    L('c-family', 'between us', doors.family),
+    T('.'),
   ];
-  if (v?.canvas.lastRunAt && Number.isFinite(Date.parse(v.canvas.lastRunAt)))
-    out.push(T(', the latest '), { t: 'word', id: 'c-ago', word: agoWords(v.canvas.lastRunAt, c.now), tone: 'accent' });
-  out.push(T('. It answers back when I '), L('c-jkai', 'ask it something', '/projects/engine-room', 'ink'));
-  const jobs = v?.jkai.activeJobs ?? null;
-  if (jobs != null && jobs > 0) out.push(T(`, with ${countWord(jobs)} job${jobs === 1 ? '' : 's'} on the go just now`));
-  out.push(T(', and keeps a corner for the family that stays '), L('c-family', 'between us', '/projects/engine-room/app'), T('.'));
-  return out;
 }
 
 /** The line under the seam that carries the hero's sentence into the essay. */
 export function standfirst(chapters: ChapterCopy[]): string {
   const notes = chapters.reduce((a, c) => a + [...c.p1, ...(c.p2?.segs ?? [])].filter((s) => s.t === 'word' && s.note).length, 0);
-  const runs = `The long one runs to ${countWord(chapters.length)} chapters`;
+  // The linked line after Daydream (codaSegments) is numbered as a chapter too.
+  const runs = `The long one runs to ${countWord(chapters.length + 1)} chapters`;
   return `That’s the short version. ${notes ? `${runs} and ${countWord(notes)} more footnotes.` : `${runs}.`}`;
 }
 
@@ -880,8 +878,13 @@ export function standfirst(chapters: ChapterCopy[]): string {
 /** Every chapter in reading order (`extra` after the builder), footnotes numbered on from the hero's. */
 export function sentenceChapters(p: ShowcaseProps, extra: ChapterCopy[] = []): ChapterCopy[] {
   const ctx: Ctx = { ...p, todayKey: localToday(new Date(p.now)) };
-  return numberNotes([daydreamChapter(ctx), healthChapter(ctx), appChapter(ctx), buildChapter(ctx), ...extra]);
+  const first = daydreamChapter(ctx);
+  if (p.owner) first.link = OWNER_DAYDREAMS;
+  return numberNotes([first, healthChapter(ctx), appChapter(ctx), buildChapter(ctx), ...extra]);
 }
+
+/** The linked line (codaSegments) is the second chapter, straight after Daydream. */
+export const CODA_NTH = 2;
 
 /** Numbers every footnoted word in reading order, starting after the hero's. */
 export function numberNotes(chapters: ChapterCopy[], start = FIRST_NOTE): ChapterCopy[] {

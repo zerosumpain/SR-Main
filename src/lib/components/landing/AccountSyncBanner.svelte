@@ -33,7 +33,7 @@
         <span class="asb-dot" aria-hidden="true"></span>
         <span class="asb-text">
           <strong>{summary.count} account{summary.count === 1 ? '' : 's'}</strong>
-          need{summary.count === 1 ? 's' : ''} resyncing — {named}{extra > 0 ? ` +${extra} more` : ''}
+          need{summary.count === 1 ? 's' : ''} signing in again: {named}{extra > 0 ? ` +${extra} more` : ''}
         </span>
         <span class="asb-cta">Fix →</span>
       </a>

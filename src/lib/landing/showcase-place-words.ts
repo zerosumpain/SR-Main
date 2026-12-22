@@ -14,6 +14,7 @@ import { clock, countWord } from './sentence';
 import type { Daydream } from './sentence';
 import type { DaydreamShowcase, HealthShowcase, AppShowcase, BuildShowcase } from './showcase';
 import type { LandingVitals } from './live-vitals.svelte';
+import { restDoors, type Door } from './doors';
 import { dayWords, trend, MOON_FULL_HOURS, type Band, type Sky } from './showcase-place';
 
 /* =================================================================== copy */
@@ -348,7 +349,7 @@ export interface WorksWords {
 
 export function worksWords(b: BuildShowcase, builder: LandingVitals['builder'] | null): WorksWords {
   const since = b.firstDeploy ? dayWords(b.firstDeploy.slice(0, 10)) : null;
-  const stage = builder ? (builder.stage || 'idle').toLowerCase() : null;
+  const shipped = builder?.shippedCount || null;
   return {
     head: {
       kicker: 'Builder · the works',
@@ -388,10 +389,10 @@ export function worksWords(b: BuildShowcase, builder: LandingVitals['builder'] |
       {
         id: 'builder',
         kicker: 'Builder',
-        value: stage ?? DASH,
-        spoken: stage ? undefined : ASIDE,
-        sub: builder ? (builder.active ? 'at it right now' : builder.shippedCount > 0 ? `${formatFigure(builder.shippedCount)} shipped` : undefined) : undefined,
-        note: 'The builder takes an idea I’ve accepted, writes the change, tests it and hands it to me to look over. The sign says what it’s doing now.',
+        ...figure(shipped),
+        unit: shipped === 1 ? 'project' : 'projects',
+        sub: 'built by itself',
+        note: 'The builder takes an idea I’ve accepted, writes it, tests it and hands it to me to look over. These are the ones it built from nothing.',
       },
       {
         id: 'daydream',
@@ -410,31 +411,19 @@ const OPTIONAL_WORKS = new Set(['today', 'rate', 'lines', 'daydream']);
 
 /* ---- the signpost */
 
-export interface Arm {
+export interface Arm extends Door {
   id: string;
   name: string;
   status: string;
-  href: string;
 }
 
-export function signposts(v: LandingVitals | null, now: number, agoFn: (iso: string | null | undefined, ref: number) => string): Arm[] {
-  const c = v?.canvas;
-  const jobs = v?.jkai.activeJobs ?? 0;
-  const ran = c?.lastRunAt ? agoFn(c.lastRunAt, now) : '';
+/** Words and doors only, as the notes' closing section (showcase-notes, codaItems). */
+export function signposts(owner?: boolean): Arm[] {
+  const doors = restDoors(owner);
   return [
-    {
-      id: 'schedule',
-      name: 'Run on a schedule',
-      status: c ? `${plural(c.count, 'canvas', 'canvases')}${ran ? ` · ran ${ran}` : ''}` : 'canvases that fire on their own',
-      href: '/projects/engine-room',
-    },
-    {
-      id: 'answer',
-      name: 'Answer back',
-      status: v ? (jobs > 0 ? `${plural(jobs, 'job', 'jobs')} running` : 'quiet right now') : 'the assistant behind it all',
-      href: '/projects/engine-room',
-    },
-    { id: 'family', name: 'Track the family', status: 'private to the family', href: '/projects/engine-room/app' },
+    { id: 'schedule', name: 'Run on a schedule', status: 'workflows on a timetable', ...doors.workflows },
+    { id: 'answer', name: 'Answer back', status: 'the assistant behind it all', ...doors.jkai },
+    { id: 'family', name: 'Track the family', status: 'private to the family', ...doors.family },
   ];
 }
 

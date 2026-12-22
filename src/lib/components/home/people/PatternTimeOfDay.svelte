@@ -240,7 +240,7 @@
     cursor: pointer;
   }
   .td-days button[aria-pressed='true'] {
-    background: var(--accent);
+    background: var(--text-primary);
     color: var(--bg);
   }
   button:focus-visible,

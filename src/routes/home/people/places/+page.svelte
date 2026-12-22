@@ -226,7 +226,7 @@
   .place-row { border-bottom: 1px solid var(--line-strong); border-left: 3px solid transparent; padding: 1rem; cursor: pointer; scroll-margin-top: 9rem; }
   .place-row.lit { background: var(--surface-rail); border-left-color: var(--accent); }
   .place-top { display: flex; justify-content: space-between; gap: 1rem; } h3 { font: 1.15rem var(--font-display); margin: .3rem 0 0; overflow-wrap: anywhere; }
-  .eyebrow { font: var(--fs-label-xs) var(--font-mono); text-transform: uppercase; letter-spacing: .06em; color: var(--accent); margin: 0; }
+  .eyebrow { font: var(--fs-label-xs) var(--font-mono); text-transform: uppercase; letter-spacing: .06em; color: var(--accent-text); margin: 0; }
   .visits { font: 1.5rem var(--font-display); text-align: right; color: var(--accent-ink); } small { display: block; font: var(--fs-label-xs) var(--font-body); color: var(--text-muted); }
   .address { color: var(--text-secondary); margin: .4rem 0; font-size: var(--fs-label); overflow-wrap: anywhere; }
   .place-meta { display: flex; flex-wrap: wrap; gap: .3rem 1rem; font-size: var(--fs-label-xs); color: var(--text-muted); }

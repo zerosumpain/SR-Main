@@ -92,7 +92,7 @@
     width: 70px;
   }
   tr.lit th {
-    color: var(--accent);
+    color: var(--accent-text);
     font-weight: 700;
   }
   td {

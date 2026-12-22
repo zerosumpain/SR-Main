@@ -6,14 +6,15 @@ import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import { applyPermanent } from '../../../scripts/studio-make-permanent.mjs';
 import { SCALES, STOCK_ACCENT, normaliseStudio } from './studio';
-import { permanentExport } from './studio-permanent';
+import { diffStudio } from './diff';
+import { permanentChanges, permanentExport, withoutMoved } from './studio-permanent';
 
 const FILES = [
   'src/lib/styles/sr-layouts.css',
   'src/app.css',
   'src/lib/layout/layouts.ts',
   'src/lib/layout/page-layouts.ts',
-  'src/lib/design/studio.ts',
+  'src/lib/design/model.ts',
   'src/lib/design/themes.ts',
 ];
 
@@ -22,6 +23,7 @@ function infraTokens(): string {
   const both = (light: string, dark: string) => ({ light, dark });
   const color: Record<string, unknown> = {
     accent: both(STOCK_ACCENT.day, STOCK_ACCENT.night),
+    'accent-text': both('#943f07', '#e07b2a'),
     'accent-hover': both('#a84808', '#f0913f'),
     'accent-on-dark': { light: '#e8863a' },
     'accent-on-dark-09': { light: 'rgba(232, 134, 58, 0.09)', note: 'lit tile fill on ink' },
@@ -75,7 +77,7 @@ describe('studio-make-permanent', () => {
     const appCss = files.get('src/app.css')!;
     expect(appCss).toContain('--accent: #5cb8ff;');
     // Only the reading and jkai night block moved.
-    expect(appCss.split('\n').filter((l: string, i: number) => l !== before.get('src/app.css')!.split('\n')[i])).toHaveLength(2);
+    expect(appCss.split('\n').filter((l: string, i: number) => l !== before.get('src/app.css')!.split('\n')[i])).toHaveLength(3);
 
     const layouts = files.get('src/lib/layout/layouts.ts')!;
     expect(layouts).toContain("'--layout-picture-min': '120px'");
@@ -85,16 +87,12 @@ describe('studio-make-permanent', () => {
     expect(registry).toContain("'/blog': { layout: 'reader' },");
     expect(registry).toContain("Chosen in the design studio and made permanent.\n  '/not-listed': { layout: 'ledger' },\n};");
 
-    const studio = files.get('src/lib/design/studio.ts')!;
+    const studio = files.get('src/lib/design/model.ts')!;
     expect(studio).toContain("initial: '220px',");
     expect(studio).toContain("initial: '18px',");
     expect(studio).toContain("initial: '1600px',");
     expect(files.get('src/lib/design/themes.ts')!).toContain("STOCK_ACCENT = { day: '#2f4aa8', night: '#5cb8ff' }");
-    // --layout-gap is a plain length now: no "grows with the screen", no fixed spot.
-    const gap = studio.slice(studio.indexOf("name: '--layout-gap'"), studio.indexOf("name: '--tile-gap'"));
-    expect(gap).toContain("initial: '30px',");
-    expect(gap).not.toContain('defaultLabel');
-    expect(gap).not.toMatch(/\bat: /);
+    expect(studio).toContain("{ name: '--layout-gap', kind: 'length', initial: '30px', sheet: 'layouts' },");
 
     const tokens = JSON.parse(files.get('infra:design/tokens.json')!);
     expect(tokens.color.accent).toEqual({ light: '#2f4aa8', dark: '#5cb8ff' });
@@ -102,13 +100,13 @@ describe('studio-make-permanent', () => {
     expect(tokens.color['accent-on-dark-09']).toEqual({ light: 'rgba(92, 184, 255, 0.09)', note: 'lit tile fill on ink' });
     expect(tokens.space['tile-gap']).toBe('18px');
     expect(tokens.layout['page-max-wide'].css).toBe('1600px');
-    expect(tokens.fontSize['fs-body']).toBe('1.1rem');
+    expect(tokens.fontSize['fs-body']).toBe('1.1688rem');
     expect(tokens.space.gutter).toEqual({ css: 'clamp(16px, 2.4vw, 35.2px)', swift: '20px' });
     expect(tokens.space['tile-pad']).toBe('14.4px');
-    expect(studio).toContain("'--fs-body': '1.1rem',");
+    expect(studio).toContain("'--fs-body': '1.1688rem',");
     expect(studio).toContain("'--tile-pad': '14.4px',");
 
-    for (const f of ['src/lib/layout/layouts.ts', 'src/lib/layout/page-layouts.ts', 'src/lib/design/studio.ts', 'src/lib/design/themes.ts']) {
+    for (const f of ['src/lib/layout/layouts.ts', 'src/lib/layout/page-layouts.ts', 'src/lib/design/model.ts', 'src/lib/design/themes.ts']) {
       expect(syntaxErrors(f, files.get(f)!), f).toEqual([]);
     }
   });
@@ -130,5 +128,30 @@ describe('studio-make-permanent', () => {
     const { problems } = applyPermanent(checkout(), { ...exp, edits: moved }, { infra: true });
     expect(problems).toEqual([expect.stringContaining('--layout-rail in :root is 248px, expected 260px')]);
     expect(applyPermanent(checkout(), { kind: 'something else' }).problems).toHaveLength(1);
+  });
+});
+
+describe('once the release is live', () => {
+  const published = normaliseStudio({
+    ...SETTINGS,
+    type: { display: 'lora' },
+    palette: { night: { ground: '#101418' } },
+    knobs: { corners: 14 },
+  });
+
+  it('clears from the studio what went into the code, and nothing else', () => {
+    const left = withoutMoved(published, published);
+    // Nothing left that the code could take, and all that it could not.
+    expect(permanentChanges(left).edits).toEqual([]);
+    expect(permanentChanges(left).stays).toEqual(permanentChanges(published).stays);
+    expect(left).toMatchObject({ type: { display: 'lora' }, palette: { night: { ground: '#101418' } }, knobs: { corners: 14 }, scopes: [{ route: '/health' }] });
+  });
+
+  it('keeps a value changed since it was published', () => {
+    const draft = structuredClone(published);
+    draft.tokens['--layout-rail'] = '300px';
+    draft.scales.text = 1.2;
+    const names = { scope: () => '', page: (r: string) => r, layout: (l: string) => l };
+    expect(diffStudio(normaliseStudio({ ...published, tokens: {}, scales: {}, accent: {}, layoutTokens: {}, pageLayouts: {} }), withoutMoved(draft, published), names).map((c) => c.key)).toEqual(['site|text', 'site|--layout-rail']);
   });
 });

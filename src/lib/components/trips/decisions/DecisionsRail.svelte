@@ -158,7 +158,7 @@
     font-family: var(--font-display);
     font-weight: var(--font-display-weight);
     font-size: var(--fs-display-xs);
-    letter-spacing: -0.01em;
+    letter-spacing: var(--tracking-display);
     color: var(--chrome-ink);
   }
   .dr-n {
@@ -240,7 +240,7 @@
     color: var(--text-secondary);
   }
   .dr-hl li::marker {
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .dr-answered summary {
     cursor: pointer;

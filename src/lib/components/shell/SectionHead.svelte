@@ -62,10 +62,11 @@
 
   .hd-title {
     font-family: var(--font-display);
-    font-size: clamp(28px, 3.6vw, 46px);
+    font-size: var(--fs-title-section);
+    font-weight: var(--font-display-weight);
     line-height: 0.94;
-    letter-spacing: -0.02em;
-    text-transform: uppercase;
+    letter-spacing: var(--tracking-display);
+    text-transform: var(--case-title);
     margin: 0;
   }
 

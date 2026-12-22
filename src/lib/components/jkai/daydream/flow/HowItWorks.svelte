@@ -1,12 +1,7 @@
 <script lang="ts">
-  // The guide at the top of the Inbox: the four stages every note moves
-  // through, each with its live count.
-  //
-  // Open on a first visit, with a sentence per stage. "Got it" folds it to a
-  // one-line track that still carries the counts, and "How it works" opens it
-  // again. The choice is kept in localStorage — a per-browser convenience, not
-  // state; the page renders correctly (open) when storage is unavailable.
-  import { onMount } from 'svelte';
+  // How daydream works: the four stages every note moves through, each with its
+  // live count. At the foot of the page and folded: it explains the notes, and
+  // the notes come first.
   import { STAGES, STAGE_EXPLAIN, STAGE_LABEL, type Stage } from '$lib/daydream/think/explain';
 
   interface Props {
@@ -15,187 +10,76 @@
     captions: Record<Stage, string>;
   }
   let { counts, captions }: Props = $props();
-
-  const KEY = 'sr.daydream.guide';
-  let open = $state(true);
-  onMount(() => {
-    try {
-      open = localStorage.getItem(KEY) !== 'folded';
-    } catch {
-      /* private window: stay open */
-    }
-  });
-  function set(next: boolean) {
-    open = next;
-    try {
-      localStorage.setItem(KEY, next ? 'open' : 'folded');
-    } catch {
-      /* no storage: the fold lasts this visit */
-    }
-  }
 </script>
 
-<section class="guide" class:open aria-labelledby="guide-title">
-  <div class="guide-head">
-    <p class="guide-kicker" id="guide-title">How daydream works</p>
-    {#if open}
-      <button type="button" class="guide-toggle" onclick={() => set(false)}>Got it — fold this away</button>
-    {:else}
-      <button type="button" class="guide-toggle" onclick={() => set(true)}>How it works</button>
-    {/if}
-  </div>
-
-  <ol class="steps sr-grid" data-kind="cols">
+<details>
+  <summary>How daydream works</summary>
+  <p class="intro">Every 45 minutes from 07:00 to 23:00 jkai takes one part of your life (health, home, mail, chats, diary, money, or something worth reading) and looks for one thing worth telling you. It only reads. Nothing happens until you say so, apart from the few steps you have let it take by itself.</p>
+  <ol class="sr-grid" data-kind="cols">
     {#each STAGES as s, i (s)}
-      <li class="step">
-        <div class="step-top">
-          <span class="num">{String(i + 1).padStart(2, '0')}</span>
-          <span class="name">{STAGE_LABEL[s]}</span>
-          {#if i < STAGES.length - 1}
-            <svg class="arrow" viewBox="0 0 24 12" aria-hidden="true"><path d="M0 6h21M16 1l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.5" /></svg>
-          {/if}
-        </div>
-        <p class="count"><strong>{counts[s]}</strong> <span>{captions[s]}</span></p>
-        {#if open}<p class="explain">{STAGE_EXPLAIN[s]}</p>{/if}
+      <li>
+        <p class="name"><span>{i + 1}</span> {STAGE_LABEL[s]}</p>
+        <p class="count"><strong>{counts[s]}</strong> {captions[s]}</p>
+        <p class="explain">{STAGE_EXPLAIN[s]}</p>
       </li>
     {/each}
   </ol>
-</section>
+</details>
 
 <style>
-  .guide {
-    border: 1px solid var(--line-strong);
-    background: var(--surface-card, transparent);
-    padding: 16px 18px;
+  details {
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    padding: 12px 0;
   }
-  .guide.open {
-    background: var(--chrome-bg);
-    color: var(--chrome-ink);
-    border-color: var(--chrome-bg);
-    padding: 22px clamp(18px, 2.4vw, 28px) 24px;
-  }
-  .guide-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 12px;
-    margin-bottom: 12px;
-  }
-  .guide-kicker {
-    margin: 0;
-    font-family: var(--font-mono);
-    font-size: var(--fs-label-xs);
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-    color: var(--accent-ink);
-  }
-  .open .guide-kicker {
-    color: var(--accent-on-dark);
-  }
-  .guide-toggle {
-    background: none;
-    border: 0;
-    padding: 4px 0;
-    font-family: var(--font-mono);
-    font-size: var(--fs-label-xs);
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--text-secondary);
+  summary {
+    font-weight: 600;
     cursor: pointer;
-    text-decoration: underline;
-    text-underline-offset: 3px;
   }
-  .open .guide-toggle {
-    color: var(--chrome-ink);
-    opacity: 0.8;
+  summary:hover {
+    color: var(--accent-text);
   }
-  .guide-toggle:hover {
-    color: var(--accent);
-    opacity: 1;
+  summary:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
   }
-  .open .guide-toggle:hover {
-    color: var(--accent-on-dark);
+  .intro {
+    margin: 12px 0 18px;
+    line-height: 1.6;
   }
-  .steps {
-    list-style: none;
-    margin: 0;
-    padding: 0;
+  ol {
     display: grid;
-    --cols: 4; --cols-phone: 2;
-    gap: 18px;
+    --cols: 4;
+    --cols-phone: 1;
+    gap: 18px 28px;
+    margin: 0 0 8px;
+    padding: 0;
+    list-style: none;
   }
-  .step {
+  li {
     min-width: 0;
   }
-  .step-top {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding-bottom: 8px;
-    border-bottom: 1px solid var(--line-hair);
-  }
-  .open .step-top {
-    border-bottom-color: var(--on-ink-16);
-  }
-  .num {
-    font-family: var(--font-mono);
-    font-size: var(--fs-label-xs);
-    color: var(--text-muted);
-  }
-  .open .num {
-    color: var(--accent-on-dark);
-  }
-  .name {
-    font-family: var(--font-display);
-    font-size: var(--fs-body-lg);
-    text-transform: uppercase;
-    letter-spacing: 0.01em;
-    white-space: nowrap;
-  }
-  .arrow {
-    width: 22px;
-    height: 12px;
-    margin-left: auto;
-    color: var(--text-ghost);
-    flex: none;
-  }
-  .open .arrow {
-    color: var(--accent-on-dark);
-  }
-  .count {
-    margin: 8px 0 0;
-    font-size: var(--fs-nav);
-    color: var(--text-secondary);
-    display: flex;
-    align-items: baseline;
-    gap: 6px;
-    flex-wrap: wrap;
-  }
-  .open .count {
-    color: var(--on-ink-80);
-  }
-  .count strong {
-    font-family: var(--font-display);
-    font-size: var(--fs-display-xs);
-    font-weight: 400;
-    color: var(--text-primary);
-    font-variant-numeric: tabular-nums;
-  }
-  .open .count strong {
-    color: var(--chrome-ink);
-  }
-  .explain {
-    margin: 10px 0 0;
+  li p {
+    margin: 0;
     font-size: var(--fs-body-sm);
     line-height: 1.5;
-    color: var(--on-ink-80);
   }
-  @media (max-width: 720px) {
-    .steps {
-      --cols: 2;
-    }
-    .arrow {
-      display: none;
-    }
+  .name {
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--line);
+    font-weight: 600;
+  }
+  .name span {
+    color: var(--accent-text);
+  }
+  .count {
+    padding: 6px 0;
+  }
+  .explain,
+  .count {
+    color: var(--text-secondary);
+  }
+  .count strong {
+    color: var(--text-primary);
   }
 </style>

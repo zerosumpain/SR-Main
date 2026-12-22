@@ -97,6 +97,8 @@
   }
 
   onMount(() => {
+    // The studio draws pages in frames; those are not visits.
+    if (window.top !== window.self) return;
     if (!siteId || !scriptUrl) return;
     const who = resolveIdentity();
 

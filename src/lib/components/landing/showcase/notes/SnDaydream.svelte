@@ -13,6 +13,7 @@
   import type { CapabilityFacts } from '$lib/landing/capabilities';
   import type { LandingVitals } from '$lib/landing/live-vitals.svelte';
   import type { DaydreamShowcase } from '$lib/landing/showcase';
+  import { OWNER_DAYDREAMS } from '$lib/landing/doors';
   import { daydreamReading } from '$lib/landing/notes';
   import { readDaydream, countWord, londonHour } from '$lib/landing/sentence';
   import { inkLine, inkRing, rng } from '$lib/landing/notes-ink';
@@ -50,8 +51,11 @@
     v,
     now,
     facts,
+    owner,
     fair,
-  }: { d: DaydreamShowcase; v: LandingVitals | null; now: number; facts: CapabilityFacts; fair: FairRow[] } = $props();
+  }: { d: DaydreamShowcase; v: LandingVitals | null; now: number; facts: CapabilityFacts; owner?: boolean; fair: FairRow[] } = $props();
+
+  let page = $derived(owner ? { ...PAGES.daydream, href: OWNER_DAYDREAMS.href, more: OWNER_DAYDREAMS.text } : PAGES.daydream);
 
   let week = $derived(d.week);
   let impact = $derived(d.impact);
@@ -81,10 +85,10 @@
   const BASE = inkLine(rng(307), 0, CH, CW, CH, 0.4, 0.002);
 </script>
 
-<SnPage id="dd" page={PAGES.daydream} spot="think" {fair}>
+<SnPage id="dd" {page} spot="think" {fair}>
   <div class="dd">
     <!-- The headline: this week's questions, tallied. -->
-    <div class="dd-hl" use:scenery use:snap>
+    <div class="dd-hl" use:snap>
       <SnFigure f={fig(week?.questions)} unit={plural(week?.questions ?? null, 'question it asked itself this week', 'questions it asked itself this week')} seed={3} />
       {#if tally.rows.length}
         <div class="dd-tally" use:reveal>
@@ -100,20 +104,20 @@
     </div>
 
     <!-- The verdicts: what share of its notes I marked useful. -->
-    <div class="dd-hit" use:scenery use:snap>
+    <div class="dd-hit" use:snap>
       <p class="sn-l">My verdicts</p>
       <SnFigure f={fig(hit, 0, 'nothing rated yet')} unit="useful" mark="ring" tone="ink" suffix="%" size="lg" seed={9} />
       {#if impact}
-        <p class="sn-a">
+        <p class="sn-t">
           of {impact.rated.toLocaleString('en-GB')} rated in the last {countWord(d.rules.windowDays)} days{#if trend}, <span class="dd-trend" data-dir={trend.dir}><span aria-hidden="true">{trend.dir === 'up' ? '↗' : trend.dir === 'down' ? '↘' : '→'}</span> {trend.words}</span>{/if}.
         </p>
-        {#if shipped}<p class="sn-a dd-ship"><span class="dd-down" aria-hidden="true">↓</span>{shipped}</p>{/if}
+        {#if shipped}<p class="sn-t dd-ship"><span class="dd-down" aria-hidden="true">↓</span>{shipped}</p>{/if}
       {:else}
-        <p class="sn-a">the ratings aren’t answering just now.</p>
+        <p class="sn-t">the ratings aren’t answering just now.</p>
       {/if}
     </div>
 
-    <!-- Four small readings in a row: the floor runs along their tops. -->
+    <!-- Four small readings in a row: the page's one floor below its head, along their tops. -->
     <div class="dd-four sr-grid" data-kind="cols" use:scenery>
       <div class="dd-small" use:snap>
         <svg class="dd-clock" viewBox="0 0 80 80" aria-hidden="true" focusable="false">
@@ -128,13 +132,13 @@
           <path class="ticks" d={clock.ticks} />
         </svg>
         <p class="sn-f"><SnNum f={fig(week?.hours, 1)} /> <span class="sn-u">{plural(week?.hours ?? null, 'hour thinking', 'hours thinking')}</span></p>
-        <p class="sn-a">shaded, its share of the waking week.</p>
+        <p class="sn-t">shaded, its share of the waking week.</p>
       </div>
 
       <div class="dd-small" use:snap>
         <svg class="dd-lens" viewBox="0 0 52 52" aria-hidden="true" focusable="false"><path d={LENS} /></svg>
         <p class="sn-f"><SnNum f={fig(week?.lookups)} /> <span class="sn-u">{plural(week?.lookups ?? null, 'look-up made', 'look-ups made')}</span></p>
-        <p class="sn-a">across every think this week.</p>
+        <p class="sn-t">across every think this week.</p>
       </div>
 
       <div class="dd-small" use:snap>
@@ -149,7 +153,7 @@
           {#if week}<span class="dd-x" aria-hidden="true">×</span>{/if}<SnNum f={fig(week?.struckOut)} />
           <span class="sn-u">{plural(week?.struckOut ?? null, 'claim struck out', 'claims struck out')}</span>
         </p>
-        <p class="sn-a">by its own auditor, for want of a source.</p>
+        <p class="sn-t">by its own auditor, for want of a source.</p>
       </div>
 
       <div class="dd-small" use:snap>
@@ -160,12 +164,12 @@
           {#if week}<span class="sn-n">{week.areasCovered.toLocaleString('en-GB')}</span> <span class="sn-of">of {d.rules.areas.toLocaleString('en-GB')}</span>{:else}<SnNum f={fig(null)} />{/if}
           <span class="sn-u">areas of my life</span>
         </p>
-        <p class="sn-a">each looked at least once this week.</p>
+        <p class="sn-t">each looked at least once this week.</p>
       </div>
     </div>
 
     <!-- Twelve weeks of verdicts, in pencil. -->
-    <figure class="dd-weeks" use:scenery use:snap>
+    <figure class="dd-weeks" use:snap>
       <p class="sn-l">Twelve weeks of verdicts</p>
       {#if cols.length}
         <svg viewBox="-4 -4 {CW + 8} {CH + 8}" preserveAspectRatio="none" aria-hidden="true" focusable="false" use:reveal>
@@ -191,12 +195,12 @@
         </ul>
         <figcaption class="sn-cap">{verdictSentence(impact?.weeks ?? [])}</figcaption>
       {:else}
-        <p class="sn-a">no verdicts to draw just now.</p>
+        <p class="sn-t">no verdicts to draw just now.</p>
       {/if}
     </figure>
 
     <!-- Its day on a twenty-four hour face, and the rules written on the lines. -->
-    <div class="dd-rules" use:scenery use:snap>
+    <div class="dd-rules" use:snap>
       <p class="sn-l">The rules it keeps</p>
       <div class="dd-day">
         <svg class="dd-face" viewBox="0 0 80 80" aria-hidden="true" focusable="false">
@@ -212,7 +216,7 @@
           {#if face.hand}<path class="hand" d={face.hand} /><circle class="pin" cx="40" cy="40" r="1.8" />{/if}
         </svg>
         <p class="vh">{dayFaceSentence(d.rules)}</p>
-        <p class="sn-a dd-now">{reading.lead} <span class="dd-val">{reading.value}</span>.</p>
+        <p class="sn-t dd-now">{reading.lead} <span class="dd-val">{reading.value}</span>.</p>
       </div>
       <ol>
         {#each ruleLines(d.rules) as line (line)}<li>{line}</li>{/each}
@@ -231,9 +235,9 @@
       'fr fr fr fr fr fr fr fr fr fr fr fr'
       'wk wk wk wk wk wk wk ru ru ru ru ru';
     column-gap: clamp(24px, 3vw, 48px);
-    row-gap: 64px;
+    row-gap: 32px;
     align-items: start;
-    margin-top: 64px;
+    margin-top: 32px;
   }
   .dd-hl {
     grid-area: hl;
@@ -261,7 +265,6 @@
   .dd-tally {
     position: relative;
     width: min(100%, 308px);
-    margin-top: 32px;
   }
   .dd-tally svg {
     display: block;
@@ -284,9 +287,6 @@
     font-family: var(--font-mono);
     font-size: var(--fs-label);
     color: var(--accent-hover);
-  }
-  .dd-hl .sn-a {
-    max-width: 34ch;
   }
   .dd-tally:global([data-armed]) path {
     opacity: 0;
@@ -391,9 +391,8 @@
     transition: stroke-dashoffset 420ms ease-out calc(200ms + var(--i) * 160ms);
   }
   .sn-of {
-    font-family: var(--fs-serif);
-    font-style: italic;
-    font-size: 20px;
+    font-family: var(--font-body);
+    font-size: 18px;
     line-height: 32px;
     color: var(--text-secondary);
   }
@@ -559,9 +558,8 @@
   .dd-rules li {
     position: relative;
     padding-left: 36px;
-    font-family: var(--fs-serif);
-    font-style: italic;
-    font-size: 18px;
+    font-family: var(--font-body);
+    font-size: var(--fs-body);
     line-height: 32px;
     color: var(--text-primary);
     counter-increment: rule;
@@ -572,7 +570,6 @@
     left: 0;
     top: 0;
     font-family: var(--font-mono);
-    font-style: normal;
     font-size: var(--fs-label-xs);
     color: var(--accent-hover);
   }
@@ -593,16 +590,12 @@
     .dd {
       grid-template-areas: 'hl' 'hit' 'fr' 'wk' 'ru';
       grid-template-columns: minmax(0, 1fr);
-      margin-top: 64px;
     }
     .dd-four {
       column-gap: 20px;
     }
     .dd-weeks svg {
       height: 128px;
-    }
-    .dd-rules li {
-      font-size: 17px;
     }
   }
 </style>

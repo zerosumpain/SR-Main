@@ -256,21 +256,21 @@
     <div class="system-state">
       <span class:paused={!enabled} class="state-dot" aria-hidden="true"></span>
       <div>
-        <span class="eyebrow">Briefing system</span>
+        <span class="eyebrow">Morning briefing</span>
         <strong>{enabled ? data.schedule.display : 'Paused'}</strong>
       </div>
     </div>
     <div class="command-actions">
-      <button class="button primary" type="button" onclick={runNow} disabled={running || !data.workflowId}>
+      <!-- One filled button at a time: while the choices are open, that is Save. -->
+      <button class={view === 'profile' ? 'btn' : 'cta'} type="button" onclick={runNow} disabled={running || !data.workflowId}>
         {running ? 'Starting…' : 'Run now'}
       </button>
       <button
-        class="button secondary"
-        class:active={view === 'profile'}
+        class="btn"
         type="button"
         onclick={() => (view = view === 'profile' && latest ? 'briefing' : 'profile')}
       >
-        {view === 'profile' && latest ? 'Back to briefing' : 'Edit briefing'}
+        {view === 'profile' && latest ? 'Back to the briefing' : 'Change what goes in'}
       </button>
     </div>
   </header>
@@ -283,9 +283,9 @@
     <section class="profile-view" aria-labelledby="profile-title">
       <header class="profile-head">
         <div>
-          <span class="eyebrow">Briefing profile</span>
-          <h2 id="profile-title">Decide what earns attention</h2>
-          <p>Select the signals jkai can use, set the editorial priorities, and choose how much recent memory should be carried into each briefing.</p>
+          <span class="eyebrow">Your choices</span>
+          <h2 id="profile-title">What goes in your morning briefing</h2>
+          <p>Tick what jkai may read for it, say what matters most to you, and set how far back it should remember.</p>
         </div>
         <label class="master-switch">
           <input type="checkbox" bind:checked={enabled} />
@@ -295,17 +295,17 @@
 
       <div class="profile-priorities">
         <label class="field topics-field">
-          <span class="eyebrow">Editorial priorities</span>
-          <span class="field-help">Comma-separated themes that should influence selection and emphasis.</span>
+          <span class="eyebrow">What matters most</span>
+          <span class="field-help">A few topics, with commas between them. These come first.</span>
           <input class="input" bind:value={topicsText} placeholder="Current projects, home security, LLM costs" />
         </label>
         <div class="memory-controls">
           <label class="field">
-            <span class="eyebrow">Memory window</span>
+            <span class="eyebrow">Remember back</span>
             <span class="number-input"><input class="input" type="number" min="1" max="168" bind:value={profile.memoryLookbackHours} /><span>hours</span></span>
           </label>
           <label class="field">
-            <span class="eyebrow">Memory limit</span>
+            <span class="eyebrow">At most</span>
             <span class="number-input"><input class="input" type="number" min="1" max="20" bind:value={profile.memoryLimit} /><span>items</span></span>
           </label>
         </div>
@@ -316,7 +316,7 @@
           <span class="eyebrow">Sources</span>
           <p><strong>{activeSourceCount} selected</strong> · {readySourceCount} ready now{#if addableSourceCount} · {addableSourceCount} available to connect{/if}</p>
         </div>
-        {#if data.workflowId}<a href="/jkai/canvas/morning-briefing">Open source workflow →</a>{/if}
+        {#if data.workflowId}<a href="/jkai/canvas/morning-briefing">Open its workflow →</a>{/if}
       </div>
 
       <div class="source-groups">
@@ -343,7 +343,7 @@
                       bind:checked={profile.sources[source.key].required}
                       disabled={source.connection === 'available' || source.connection === 'missing' || !profile.sources[source.key].enabled}
                     />
-                    Required for a complete briefing
+                    Wait for this one
                   </label>
                 </article>
               {/each}
@@ -352,15 +352,10 @@
         {/each}
       </div>
 
-      <aside class="capability-note">
-        <strong>Designed to grow.</strong>
-        Any canvas capability that emits <code>briefingSources</code> can join the same selection, evidence, and composition flow.
-      </aside>
-
       <footer class="profile-actions">
-        <button class="button primary save" type="button" onclick={saveProfile} disabled={saving}>{saving ? 'Saving…' : 'Save profile'}</button>
-        {#if latest}<button class="button quiet" type="button" onclick={() => (view = 'briefing')}>Cancel</button>{/if}
-        <span>Changes apply to the next manual or scheduled run.</span>
+        <button class="cta" type="button" onclick={saveProfile} disabled={saving}>{saving ? 'Saving…' : 'Save'}</button>
+        {#if latest}<button class="btn" type="button" onclick={() => (view = 'briefing')}>Cancel</button>{/if}
+        <span>Used from the next briefing on.</span>
       </footer>
     </section>
   {:else if latest}
@@ -368,7 +363,7 @@
       <SectionHead
         kicker="B / {detail?.dateLabel ?? latest.title}"
         title={[detail?.headline ?? 'Your latest briefing']}
-        strap="The run behind this morning's message. Every figure below opens the day it summarises, where the fact sheet the composer was allowed to quote is kept in full."
+        strap="What is behind this morning's message. Each figure opens the day it came from, with every fact it was allowed to use."
       >
         {#snippet aside()}
           <a class="btn sm" href={dayHref}>Open the full day →</a>
@@ -396,7 +391,7 @@
         <SectionHead
           kicker="C / Shared back from daydreaming"
           title={['New memories']}
-          strap="Durable facts learned inside the {profile.memoryLookbackHours}-hour window and carried into this briefing."
+          strap="Things learned in the last {profile.memoryLookbackHours} hours and used in this briefing."
         />
         {#if learnedMemories.length}
           <div class="grid">
@@ -412,7 +407,7 @@
           </div>
         {:else}
           <p class="note">
-            No new durable memories landed inside this briefing’s window. Nothing has been padded or repeated.
+            Nothing new was learned in time for this one.
           </p>
         {/if}
       </div>
@@ -421,7 +416,7 @@
         <SectionHead
           kicker="D / As sent"
           title={['The message', 'that went out']}
-          strap="The summary exactly as WhatsApp carried it. It is written freely, then checked: a draft with any number, time or unit not in the fact sheet is replaced by the plain facts."
+          strap="The message as it went out on WhatsApp. If a draft uses a number or time that is not in the facts, the plain facts are sent instead."
         />
         {#if latest.markdown}
           <div class="sent"><ChatMarkdown content={latest.markdown} /></div>
@@ -435,7 +430,7 @@
 
         <div class="controls">
           {#if voted}
-            <p class="note good">Noted — {voted === 'up' ? 'more like this' : 'less of this'}.</p>
+            <p class="note good">Noted: {voted === 'up' ? 'more like this' : 'less of this'}.</p>
           {:else}
             <label class="field-label" for="briefing-feedback">Tune the next briefing</label>
             <div class="actions">
@@ -453,7 +448,7 @@
           <SectionHead
             kicker="E / The archive"
             title={['Earlier days']}
-            strap="Every briefing is its own page — the same address the morning message links to."
+            strap="Every briefing has a page of its own, the one the morning message links to."
           >
             {#snippet aside()}
               <span class="dim">{briefings.length} kept</span>
@@ -476,8 +471,8 @@
     <section class="first-run">
       <span class="eyebrow">No briefing yet</span>
       <h2>Build the first one</h2>
-      <p>Choose the sources that matter, save the profile, then run the workflow once.</p>
-      <button class="button primary" type="button" onclick={() => (view = 'profile')}>Configure briefing</button>
+      <p>Choose what goes in, save, then run it once.</p>
+      <button class="cta" type="button" onclick={() => (view = 'profile')}>Choose what goes in</button>
     </section>
   {/if}
 </main>
@@ -498,12 +493,6 @@
   .state-dot { width: 9px; height: 9px; background: var(--success); border-radius: 50%; }
   .state-dot.paused { background: var(--warn); }
   .command-actions { display: flex; gap: 8px; }
-  .button { border: 1px solid transparent; padding: 9px 14px; font-family: var(--font-mono); font-size: var(--fs-label); cursor: pointer; }
-  .button:disabled { cursor: default; opacity: 0.5; }
-  .button.primary { background: var(--accent-ink, var(--accent)); color: var(--bg); }
-  .button.secondary { border-color: var(--line-strong); background: transparent; color: var(--text-primary); }
-  .button.secondary:hover, .button.secondary.active { border-color: var(--accent); color: var(--accent-ink, var(--accent)); }
-  .button.quiet { border-color: transparent; background: transparent; color: var(--text-muted); }
   .flash { margin: -20px 0 24px; padding: 9px 12px; border-left: 3px solid var(--success); background: color-mix(in srgb, var(--success) 7%, transparent); font-size: var(--fs-label); }
   .flash.error { border-color: var(--error); color: var(--error); }
 
@@ -514,16 +503,16 @@
   .sent-heading { margin-top: clamp(20px, 2.5vw, 32px); }
   /* The WhatsApp block as the phone received it. It MUST wrap — an unwrapped
      `pre` stretches the whole room inside that same scroll container. */
-  .sent-block { font-family: var(--font-mono); font-size: var(--fs-label-xs); line-height: 1.7; color: var(--text-primary); background: var(--surface-card); border: 1px solid var(--card-border); border-left: 3px solid var(--accent); padding: 14px 16px; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .sent-block { font-family: var(--font-mono); font-size: var(--fs-label-xs); line-height: 1.7; color: var(--text-primary); background: var(--card-fill, var(--surface-card)); border: var(--border-w) solid var(--card-line, var(--card-border)); border-left: var(--card-edge) solid var(--accent); padding: 14px 16px; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; border-radius: var(--radius-card); box-shadow: var(--card-shadow, none); }
   .strip { display: flex; flex-wrap: wrap; gap: 6px; }
 
   /* ——— the source-configuration view (unchanged) ——— */
-  .profile-view { display: flex; flex-direction: column; gap: clamp(24px, 3.5vw, 40px); padding: clamp(20px, 3.5vw, 38px); border: 1px solid var(--line-strong); background: color-mix(in srgb, var(--surface-elevated) 55%, transparent); }
+  .profile-view { display: flex; flex-direction: column; gap: clamp(24px, 3.5vw, 40px); padding: clamp(20px, 3.5vw, 38px); border: var(--border-w) solid var(--card-line, var(--line-strong)); background: color-mix(in srgb, var(--surface-elevated) 55%, transparent); border-radius: var(--radius-card); box-shadow: var(--card-shadow, none); }
   .profile-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 30px; padding-bottom: 24px; border-bottom: 1px solid var(--line-strong); }
-  .profile-head h2 { margin: 7px 0 10px; font-family: var(--font-display); font-size: clamp(30px, 4vw, 52px); line-height: 0.98; text-transform: uppercase; }
+  .profile-head h2 { margin: 7px 0 10px; font-family: var(--font-display); font-size: clamp(30px, 4vw, 52px); line-height: 0.98; text-transform: var(--case-title); }
   .profile-head p { margin: 0; color: var(--text-muted); line-height: 1.5; }
   .master-switch { display: flex; align-items: center; gap: 10px; min-width: 180px; padding: 11px 13px; border: 1px solid var(--line-strong); cursor: pointer; }
-  .master-switch input, .source-toggle input, .required-toggle input { width: auto; accent-color: var(--accent); }
+  .master-switch input, .source-toggle input, .required-toggle input { width: auto; accent-color: var(--accent-ink); }
   .master-switch span { display: flex; flex-direction: column; gap: 2px; color: var(--text-muted); font-family: var(--font-mono); font-size: var(--fs-label-xs); }
   .master-switch b { color: var(--text-primary); font-size: var(--fs-label); text-transform: uppercase; letter-spacing: 0.09em; }
   .profile-priorities { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 20px; }
@@ -552,19 +541,16 @@
   .source-card > p { min-height: 2.7em; margin: 10px 0 14px; color: var(--text-muted); font-size: var(--fs-label); line-height: 1.4; }
   .required-toggle { display: flex; align-items: center; gap: 7px; margin-top: auto; padding-top: 10px; border-top: 1px solid var(--line-hair); color: var(--text-muted); font-family: var(--font-mono); font-size: var(--fs-label-xs); cursor: pointer; }
   .required-toggle.unavailable { color: var(--text-ghost); cursor: default; }
-  .capability-note { padding: 14px 16px; border-left: 3px solid var(--accent); background: var(--accent-tint-04); color: var(--text-muted); font-size: var(--fs-label); line-height: 1.5; }
-  .capability-note strong { display: block; color: var(--text-primary); }
-  .capability-note code { color: var(--accent-ink, var(--accent)); font-family: var(--font-mono); }
   .profile-actions { display: flex; align-items: center; gap: 10px; padding-top: 22px; border-top: 1px solid var(--line-strong); }
   .profile-actions > span { color: var(--text-ghost); font-size: var(--fs-label); }
   .first-run { padding: clamp(24px, 4vw, 48px); border: 1px solid var(--line-strong); }
-  .first-run h2 { margin: 8px 0; font-family: var(--font-display); font-size: 42px; text-transform: uppercase; }
+  .first-run h2 { margin: 8px 0; font-family: var(--font-display); font-size: 42px; text-transform: var(--case-title); }
   .first-run p { margin: 0 0 20px; color: var(--text-muted); }
 
   @media (max-width: 720px) {
     .command-bar, .profile-head, .source-intro { align-items: stretch; flex-direction: column; }
     .command-actions { width: 100%; }
-    .command-actions .button { flex: 1; }
+    .command-actions > button { flex: 1; }
     .profile-priorities { grid-template-columns: 1fr; }
     .master-switch { min-width: 0; }
     .profile-actions { align-items: flex-start; flex-wrap: wrap; }
@@ -573,7 +559,7 @@
   @media (max-width: 480px) {
     .briefing { padding-inline: 14px; }
     .command-actions { align-items: stretch; flex-direction: column; }
-    .command-actions .button { width: 100%; max-width: none; }
+    .command-actions > button { width: 100%; max-width: none; }
     .profile-view { padding: 18px; }
     .memory-controls, .source-grid { grid-template-columns: 1fr; --layout-tile-min: 100%; }
   }

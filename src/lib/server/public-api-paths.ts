@@ -19,6 +19,9 @@ export const PUBLIC_API_PATHS = [
   '/api/version',
   // Wildmind's valley for the landing page: names, enums and counts, never free text.
   '/api/landing/wildmind',
+  // The owner's design for one page as CSS, for the split-out apps to link: colours and
+  // sizes, never the settings or which pages have their own ($lib/design/public.server).
+  '/api/design/studio.css',
   // Write-only: browsers' report-only CSP violations, logged as one line each.
   '/api/csp-report',
 ] as const;

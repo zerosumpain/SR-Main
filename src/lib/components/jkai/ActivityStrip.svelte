@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { page } from '$app/state';
 
   // Ambient "what is JKai doing right now" indicator, visible on every /jkai
   // page. Polls the cheap hub-status endpoint and only appears when there's
@@ -34,17 +35,18 @@
     };
   });
 
-  const visible = $derived(!!activity && activity.runningJobs > 0);
+  // Not over the chat itself: its tabs and its board already say what is running.
+  const visible = $derived(!!activity && activity.runningJobs > 0 && String(page.url.pathname) !== '/jkai');
   const label = $derived.by(() => {
     if (!activity) return '';
-    const step = (activity.currentStep || 'working').replace(/_/g, ' ');
+    const step = (activity.currentStep || 'Working').replace(/_/g, ' ');
     const n = activity.runningJobs;
     return `${step}${n > 1 ? ` · ${n} jobs` : ''}`;
   });
 </script>
 
 {#if visible}
-  <a class="as" href="/jkai" title="jkai is working — open chat">
+  <a class="as" href="/jkai" title="jkai is working. Open the chat">
     <span class="as-dot"></span>
     <span class="as-label">{label}</span>
   </a>
@@ -70,6 +72,11 @@
     color: var(--text-muted);
     font-size: var(--fs-label);
   }
+  .as-label::first-letter { text-transform: uppercase; }
+  /* On a phone the header has no room to spare, so it sits over the tab bar. */
+  @media (max-width: 799px) {
+    .as { top: auto; bottom: calc(66px + env(safe-area-inset-bottom)); }
+  }
   .as-dot {
     width: 7px;
     height: 7px;
@@ -78,7 +85,7 @@
     flex-shrink: 0;
     animation: as-pulse 1.4s ease-in-out infinite;
   }
-  .as-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-transform: capitalize; }
+  .as-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   @keyframes as-pulse {
     0%, 100% { opacity: 1; }
     50% { opacity: 0.35; }

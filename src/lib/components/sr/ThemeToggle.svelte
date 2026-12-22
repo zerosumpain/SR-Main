@@ -36,11 +36,11 @@
     font-family: var(--font-mono);
     font-size: var(--fs-label-xs);
     letter-spacing: var(--tracking-chip);
-    text-transform: uppercase;
+    text-transform: var(--case-control);
     color: var(--on-ink-70);
     background: transparent;
     border: 1px solid var(--on-ink-30);
-    border-radius: 0;
+    border-radius: var(--radius-control);
     padding: 5px 10px;
     cursor: pointer;
     white-space: nowrap;
@@ -73,7 +73,7 @@
     }
   }
   .sr-theme:focus-visible {
-    outline: 2px solid var(--accent-on-dark);
+    outline: var(--focus-w) solid var(--accent-on-dark);
     outline-offset: 2px;
   }
 </style>

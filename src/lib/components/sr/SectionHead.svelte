@@ -78,7 +78,7 @@
     font-size: var(--fs-label-xs);
     font-weight: 500;
     letter-spacing: var(--tracking-kicker);
-    text-transform: uppercase;
+    text-transform: var(--case-label);
     color: var(--text-secondary);
     margin: 0 0 14px;
   }
@@ -91,7 +91,7 @@
     font-size: var(--fs-title-section);
     line-height: var(--lh-display);
     letter-spacing: var(--tracking-display);
-    text-transform: uppercase;
+    text-transform: var(--case-title);
     margin: 0;
   }
   .sh-right {

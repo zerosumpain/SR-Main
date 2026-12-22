@@ -30,6 +30,9 @@
   let h = $state(60);
   let r = $derived(inkRuler(w, h, bins, nowBin));
   let hours = $derived(rulerHours(r.x0, r.x1, r.now));
+  // Places along the ruler as a share of its width: the width is a guess until
+  // the page has woken, and pixels from a guess ran off a phone's edge.
+  const pc = (x: number) => `${((x / w) * 100).toFixed(3)}%`;
   // The hatch is lettered only when the words fit inside it.
   let lettered = $derived(r.x1 - r.now >= 150);
 </script>
@@ -45,16 +48,16 @@
       <path class="frame" d={r.frame} />
       <path class="nowline" d="M{r.now},{h - 4} L{r.now},{h + 7}" />
     </svg>
-    {#if lettered}<span class="pend" style:left="{r.now + 10}px">the rest is pending</span>{/if}
+    {#if lettered}<span class="pend" style:left="calc({pc(r.now)} + 10px)">the rest is pending</span>{/if}
   </div>
   <div class="dr-hours" aria-hidden="true">
-    {#each hours as l (l.h)}<span style:left="{l.x}px" class:first={l.h === 0} class:last={l.h === 24}
+    {#each hours as l (l.h)}<span style:left={pc(l.x)} class:first={l.h === 0} class:last={l.h === 24}
         >{String(l.h).padStart(2, '0')}</span
       >{/each}
     <!-- Kept inside the ruler's ends, so a late or early now never runs off the page. -->
     <span
       class="now"
-      style:left="{r.now}px"
+      style:left={pc(r.now)}
       style:transform={r.now > r.x1 - 34 ? 'translateX(-100%)' : r.now < r.x0 + 34 ? 'none' : undefined}>now-ish</span
     >
   </div>

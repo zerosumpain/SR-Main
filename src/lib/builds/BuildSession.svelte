@@ -668,15 +668,15 @@
     flex-shrink: 0;
     white-space: nowrap;
   }
-  .bs-pill[data-status='running'] { color: var(--accent); }
+  .bs-pill[data-status='running'] { color: var(--accent-text); }
   .bs-pill[data-status='completed'] { color: var(--status-success, #10b981); }
   .bs-pill[data-status='delivered'] { color: var(--status-success, #10b981); }
-  .bs-pill[data-status='proposed'] { color: var(--accent); }
+  .bs-pill[data-status='proposed'] { color: var(--accent-text); }
   .bs-pill[data-status='failed'] { color: var(--status-error, #c0392b); }
   .bs-title {
     font-family: var(--font-display);
     font-size: 1.05rem;
-    font-weight: 800;
+    font-weight: var(--font-display-weight);
     margin: 0;
     flex: 1 1 12rem;
     min-width: 0;
@@ -694,13 +694,13 @@
   .bs-elapsed.running { color: var(--text-primary); }
   .bs-elapsed.running::before {
     content: '⏱ ';
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .bs-open {
     font-family: var(--font-mono);
     font-size: var(--fs-label-xs);
     padding: 3px 8px;
-    background: var(--accent);
+    background: var(--text-primary);
     color: var(--bg);
     text-decoration: none;
     flex-shrink: 0;
@@ -721,7 +721,7 @@
   }
   .bs-act.primary { background: var(--text-primary); color: var(--bg); }
   .bs-act:disabled { opacity: 0.4; cursor: not-allowed; }
-  .bs-act:hover:not(:disabled) { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+  .bs-act:hover:not(:disabled) { background: var(--text-primary); color: var(--bg); border-color: var(--text-primary); }
 
   /* --- Tabs --- */
   .bs-tabs {
@@ -841,7 +841,7 @@
     white-space: nowrap;
   }
   .bs-chip:hover { color: var(--text-primary); border-color: var(--text-primary); }
-  .bs-chip.active { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+  .bs-chip.active { background: var(--text-primary); color: var(--bg); border-color: var(--text-primary); }
   .bs-chip[data-status='completed'] { color: var(--status-success, #10b981); }
   .bs-chip[data-status='failed'] { color: var(--status-error, #c0392b); }
   .bs-chip.active[data-status='completed'] { background: var(--status-success, #10b981); color: var(--bg); border-color: var(--status-success, #10b981); }
@@ -903,7 +903,7 @@
     min-height: 38px;
   }
   .bs-composer-toggle:hover { background: var(--accent-tint-04); }
-  .bs-composer-caret { color: var(--accent); }
+  .bs-composer-caret { color: var(--accent-text); }
   .bs-composer-hint {
     margin-left: auto;
     color: var(--text-ghost);

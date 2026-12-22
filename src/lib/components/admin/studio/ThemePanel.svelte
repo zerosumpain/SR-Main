@@ -1,86 +1,46 @@
 <script lang="ts">
-  // The design studio's Theme tab: whole looks (colours, type and finish in
-  // one press), the colour schemes, the paper texture, and which ground a
-  // first-time visitor sees. Everything it sets goes to the layer being
-  // edited: every page, a section or one page.
-  import StudioRange from '$lib/components/admin/studio/StudioRange.svelte';
-  import { mergeLayers, type ThemeLayer } from '$lib/design/studio';
-  import { LOOKS, PAIRINGS, SCHEMES, fontById, type Look, type Pairing, type Scheme } from '$lib/design/themes';
+  // The design studio's Looks: whole looks (colours, type and finish in one
+  // press), the colour schemes, and which ground a first-time visitor sees.
+  // Everything it sets goes to the part of the site being changed: every page,
+  // a section or one page.
+  import type { Snippet } from 'svelte';
+  import MiniLook from '$lib/components/admin/studio/MiniLook.svelte';
+  import type { PanelProps } from '$lib/components/admin/studio/panel';
+  import { knobNow, lookKnobs } from '$lib/design/controls';
+  import type { KnobId } from '$lib/design/knobs';
+  import { putLook, putScheme } from '$lib/design/looks';
+  import { mergeLayers } from '$lib/design/model';
+  import { LOOKS, PAIRINGS, SCHEMES, STOCK_FONTS, type Look } from '$lib/design/themes';
 
-  interface Props {
-    layer: ThemeLayer;
-    inherited: ThemeLayer;
-    edit: (fn: (l: ThemeLayer) => void, record?: boolean) => void;
-    commit: () => void;
-    /** Editing every page (not a section or one page). */
-    site: boolean;
+  interface Props extends PanelProps {
     mode: 'day' | 'night' | undefined;
     onmode: (m: 'day' | 'night') => void;
+    /** The owner's own versions, above the ready-made looks. */
+    versions?: Snippet;
   }
-  let { layer, inherited, edit, commit, site, mode, onmode }: Props = $props();
+  let { layer, inherited, edit, site, mode, onmode, versions }: Props = $props();
 
   const eff = $derived(mergeLayers(inherited, layer));
   const schemeNow = $derived(eff.scheme ?? (eff.palette.day || eff.palette.night ? null : 'original'));
 
-  function putScheme(l: ThemeLayer, sc: Scheme) {
-    if (site && sc.id === 'original') {
-      l.palette = {};
-      l.accent = {};
-      l.second = {};
-      delete l.scheme;
-      return;
-    }
-    l.palette = { day: { ...sc.day }, night: { ...sc.night } };
-    l.accent = { ...sc.accent };
-    l.second = { ...sc.second };
-    l.scheme = sc.id;
-  }
-  function putPairing(l: ThemeLayer, pr: Pairing) {
-    const keep = { tracking: l.type.tracking };
-    l.type = site && pr.id === 'original' ? {} : { display: pr.display, body: pr.body, mono: pr.mono, weight: pr.weight };
-    if (keep.tracking !== undefined) l.type.tracking = keep.tracking;
-  }
-  function applyLook(look: Look) {
-    const sc = SCHEMES.find((s) => s.id === look.scheme)!;
-    const pr = PAIRINGS.find((p) => p.id === look.pairing)!;
-    edit((l) => {
-      putScheme(l, sc);
-      putPairing(l, pr);
-      if (site && look.grain === 1) delete l.grain;
-      else l.grain = look.grain;
-      if (site && look.tints === 1) delete l.tints;
-      else l.tints = look.tints;
-      if (look.highlight) l.highlight = look.highlight;
-      else delete l.highlight;
-    });
-  }
   const lookOn = (look: Look) => {
     const pr = PAIRINGS.find((p) => p.id === look.pairing)!;
     const type = eff.type.display ?? 'inter';
-    return schemeNow === look.scheme && type === pr.display && (eff.type.body ?? 'dm-sans') === pr.body && (eff.grain ?? 1) === look.grain;
+    return schemeNow === look.scheme && type === pr.display && (eff.type.body ?? STOCK_FONTS.body) === pr.body && (eff.grain ?? 1) === look.grain && Object.entries(lookKnobs(look)).every(([id, v]) => knobNow(id as KnobId, eff.knobs) === v);
   };
-  const face = (id: string) => fontById(id)?.stack ?? 'inherit';
 </script>
 
-<p class="intro">
-  A theme changes everything at once: the page colours, the highlight colours, the type and the paper texture.
-  Pick one, then fine-tune it on the Colour and Type tabs.
-</p>
+{@render versions?.()}
 
 <section class="colour">
   <h3>Whole looks</h3>
-  <p class="help">Colours, type and finish together.</p>
+  <p class="help">Colours, type, shape and texture in one press. Pick one, then fine-tune it in the other sections. How big text is, and how it reads, stay as you set them.</p>
   <div class="cards sr-grid" data-kind="cols" style="--cols: 2">
     {#each LOOKS as look (look.id)}
       {@const sc = SCHEMES.find((s) => s.id === look.scheme)!}
       {@const pr = PAIRINGS.find((p) => p.id === look.pairing)!}
-      <button type="button" class="card" class:on={lookOn(look)} aria-pressed={lookOn(look)} onclick={() => applyLook(look)}>
-        <span class="mini" style="--g: {sc.night.ground}; --s: {sc.night.surface}; --i: {sc.night.ink}; --c: {sc.night.chrome}; --a: {sc.accent.night}">
-          <span class="bar"></span>
-          <span class="hl" style="--font-display: {face(pr.display)}; --font-display-weight: {pr.weight}">Aa</span>
-          <span class="tx" style="--font-body: {face(pr.body)}">The quick brown fox</span>
-          <span class="dot"></span>
-        </span>
+      <button type="button" class="card" class:on={lookOn(look)} aria-pressed={lookOn(look)} onclick={() => edit((l) => putLook(l, look, site, inherited.knobs))}>
+        <MiniLook palette={sc.night} accent={sc.accent.night} display={pr.display} body={pr.body} weight={pr.weight} corners={Number(look.knobs?.corners ?? 0)} />
         <span class="c-name">{look.name}</span>
         <span class="c-sub">{look.blurb}</span>
       </button>
@@ -99,11 +59,11 @@
         class:on={schemeNow === sc.id}
         aria-pressed={schemeNow === sc.id}
         title={sc.blurb}
-        onclick={() => edit((l) => putScheme(l, sc))}
+        onclick={() => edit((l) => putScheme(l, sc, site))}
       >
         <span class="pair sr-grid" data-kind="cols" style="--cols: 2">
           {#each [sc.day, sc.night] as pal, i (i)}
-            <span class="mini small" style="--g: {pal.ground}; --s: {pal.surface}; --i: {pal.ink}; --c: {pal.chrome}; --a: {i ? sc.accent.night : sc.accent.day}">
+            <span class="mini" style="--g: {pal.ground}; --s: {pal.surface}; --i: {pal.ink}; --c: {pal.chrome}; --a: {i ? sc.accent.night : sc.accent.day}">
               <span class="bar"></span>
               <span class="ln"></span>
               <span class="dot"></span>
@@ -114,22 +74,6 @@
       </button>
     {/each}
   </div>
-</section>
-
-<section class="colour">
-  <h3>Paper texture</h3>
-  <StudioRange
-    label="Grain"
-    help="The faint paper grain over every page. Turn it down for a clean screen look."
-    value={layer.grain === undefined ? null : Math.round(layer.grain * 100)}
-    fallback={Math.round((inherited.grain ?? 1) * 100)}
-    min={0}
-    max={100}
-    step={5}
-    format={(v) => (v === 0 ? 'None' : `${v}%`)}
-    onchange={(v) => edit((l) => (v === null ? delete l.grain : (l.grain = v / 100)), false)}
-    oncommit={commit}
-  />
 </section>
 
 {#if site}
@@ -144,19 +88,12 @@
 {/if}
 
 <style>
-  .intro {
-    margin: 0;
-    padding: 14px 16px;
-    font-size: var(--fs-label);
-    line-height: 1.5;
-    color: var(--text-muted);
-    border-bottom: 1px solid var(--line-hair);
-  }
   .colour {
     padding: 16px;
     border-bottom: 1px solid var(--line-hair);
   }
   h3 {
+    font-weight: 600;
     margin: 0 0 4px;
     font-size: var(--fs-body);
   }
@@ -210,39 +147,18 @@
     align-content: start;
     gap: 4px;
     width: 100%;
-    height: 72px;
-    padding: 16px 8px 6px;
+    height: 40px;
+    padding: 12px 5px 4px;
     overflow: hidden;
     background: var(--g);
     color: var(--i);
     border: 1px solid var(--line-hair);
   }
-  .mini.small {
-    height: 40px;
-    padding: 12px 5px 4px;
-  }
   .bar {
     position: absolute;
     inset: 0 0 auto 0;
-    height: 8px;
-    background: var(--c);
-  }
-  .mini.small .bar {
     height: 6px;
-  }
-  .hl {
-    font-family: var(--font-display);
-    font-weight: var(--font-display-weight);
-    font-size: 22px;
-    line-height: 1;
-  }
-  .tx {
-    font-family: var(--font-body);
-    font-size: var(--fs-label-xs);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    opacity: 0.8;
+    background: var(--c);
   }
   .ln {
     display: block;

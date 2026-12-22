@@ -237,7 +237,7 @@
 </section>
 
 <style>
-  .ctl { border: 1px solid var(--line-strong); background: var(--surface-rail); padding: 16px clamp(14px, 2vw, 22px); display: flex; flex-direction: column; gap: 14px; }
+  .ctl { border: var(--border-w) solid var(--card-line, var(--line-strong)); background: var(--card-fill, var(--surface-rail)); padding: 16px clamp(14px, 2vw, 22px); display: flex; flex-direction: column; gap: 14px; border-radius: var(--radius-card); box-shadow: var(--card-shadow, none); }
   .ctl-hd { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: baseline; }
   .ctl-kicker { font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: 0.14em; color: var(--accent-ink); }
   .ctl-meta, .ctl-hint { font-size: var(--fs-label-xs); color: var(--text-muted); }

@@ -1,4 +1,4 @@
-<svelte:head><title>Connections — Admin</title></svelte:head>
+<svelte:head><title>Status — Admin</title></svelte:head>
 <script lang="ts">
   import { enhance } from '$app/forms';
   import { invalidateAll } from '$app/navigation';
@@ -59,16 +59,16 @@
   }
 
   const STATUS_TEXT: Record<ConnectorReport['status'], string> = {
-    ok: 'ok',
-    degraded: 'degraded',
-    broken: 'broken',
+    ok: 'working',
+    degraded: 'needs a look',
+    broken: 'down',
     unconfigured: 'not set up',
-    dormant: 'dormant',
+    dormant: 'not in use',
   };
 
   const headline = $derived(
     data.attention > 0
-      ? `${data.attention} account${data.attention === 1 ? '' : 's'} need${data.attention === 1 ? 's' : ''} resyncing`
+      ? `${data.attention} account${data.attention === 1 ? '' : 's'} need${data.attention === 1 ? 's' : ''} signing in again`
       : data.counts.broken > 0
         ? `${data.counts.broken} service${data.counts.broken === 1 ? '' : 's'} down`
         : 'Everything reporting',
@@ -106,10 +106,7 @@
       <div class="cn-top">
         <span class="cn-label">{r.label}</span>
         <span class="cn-status">{STATUS_TEXT[r.status]}</span>
-        <span class="cn-group">{r.group}</span>
-        {#if !r.live}
-          <span class="cn-inferred" title="Not a live API call — inferred from stored data">stored</span>
-        {/if}
+        <span class="cn-group">{r.group}{#if !r.live}, read from stored data{/if}</span>
       </div>
       <p class="cn-detail">{r.detail}</p>
       {#if r.impact && r.status !== 'ok'}<p class="cn-impact">{r.impact}</p>{/if}
@@ -156,9 +153,8 @@
 <PageWrap>
   {#snippet head()}
     <PageHeader
-      kicker="Admin · Connections"
-      title="ACCOUNT SYNCS"
-      sub="Every account and service probed live, right now — never a stored status column."
+      title="Status"
+      sub="Every account and service, asked just now whether it works."
     />
   {/snippet}
 
@@ -167,14 +163,14 @@
       {headline}
     </p>
     <button class="nm-save-btn" onclick={recheck} disabled={rechecking}>
-      {rechecking ? 'Probing…' : 'Re-check now'}
+      {rechecking ? 'Checking…' : 'Check again'}
     </button>
   </div>
 
   <p class="cn-note">
-    Checked at page load. A watcher re-checks every 30 minutes and tells you — on your phone and
-    WhatsApp — as soon as anything is <strong>down</strong> or needs signing in again, then reminds you
-    every 12 hours until it is fixed. Degraded items show here but don't send alerts.
+    Checked when the page opened. The site also checks every 30 minutes. If anything is
+    <strong>down</strong> or needs signing in again it tells you on your phone and WhatsApp, then again every
+    12 hours until it is fixed. Things that only need a look show here and send nothing.
   </p>
 
   <section class="nm-sec">
@@ -190,7 +186,7 @@
   <section class="nm-sec">
     <div class="nm-sec-hd">
       <span class="sr-label-tight">Services &amp; keys</span>
-      <span class="cn-sec-note">Infrastructure. Fixed by changing config, not by signing in again.</span>
+      <span class="cn-sec-note">Fixed by changing a setting or a key, not by signing in again.</span>
     </div>
     <ul class="cn-list">
       {#each data.services as r (r.key)}{@render row(r)}{/each}
@@ -200,11 +196,11 @@
 
 <style>
   .cn-bar { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
-  .cn-headline { margin: 0; font-family: var(--font-display); font-size: 22px; color: var(--success, #2d7a3a); }
-  .cn-headline.cn-warn { color: var(--warn, #b0892a); }
-  .cn-headline.cn-bad { color: var(--error, #c44); }
-  .cn-note { margin: 0 0 20px; font-size: var(--fs-label-xs); color: var(--text-muted); }
-  .cn-sec-note { font-size: var(--fs-label-xs); color: var(--text-muted); margin-left: 10px; }
+  .cn-headline { margin: 0; font-family: var(--font-display); font-weight: var(--font-display-weight); letter-spacing: var(--tracking-display); font-size: var(--fs-display-xs); color: var(--success); }
+  .cn-headline.cn-warn { color: var(--warn); }
+  .cn-headline.cn-bad { color: var(--error); }
+  .cn-note { margin: 0 0 20px; font-size: var(--fs-body-sm); color: var(--text-muted); }
+  .cn-sec-note { font-size: var(--fs-label); color: var(--text-muted); margin-left: 10px; }
 
   .cn-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
   .cn-row {
@@ -214,18 +210,15 @@
   .cn-dot { width: 7px; height: 7px; border-radius: 100px; background: currentColor; margin-top: 6px; }
   .cn-main { min-width: 0; }
   .cn-top { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
-  .cn-label { font-size: var(--fs-nav); color: var(--text-primary); }
-  .cn-status { font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: 0.1em; }
-  .cn-group { font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-ghost); }
-  .cn-inferred {
-    font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: 0.08em;
-    color: var(--text-ghost); border: 1px solid currentColor; padding: 0 4px;
-  }
-  .cn-detail { margin: 3px 0 0; font-size: var(--fs-label-xs); color: var(--text-muted); overflow-wrap: anywhere; }
-  .cn-impact { margin: 3px 0 0; font-size: var(--fs-label-xs); color: var(--text-muted); font-style: italic; }
-  .cn-hint { margin: 3px 0 0; font-size: var(--fs-label-xs); color: var(--accent, #c4570a); overflow-wrap: anywhere; }
-  .cn-result { margin: 6px 0 0; font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--success, #2d7a3a); overflow-wrap: anywhere; }
-  .cn-result-bad { color: var(--error, #c44); }
+  .cn-label { font-size: var(--fs-body-sm); font-weight: 600; color: var(--text-primary); }
+  /* The state is the one pill on the row; the kind of thing it is stays quiet words beside it. */
+  .cn-status { font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: var(--case-label); letter-spacing: var(--tracking-chip); padding: 1px 8px; border: 1px solid currentColor; border-radius: var(--radius-pill); }
+  .cn-group { font-size: var(--fs-label); color: var(--text-muted); }
+  .cn-detail { margin: 4px 0 0; font-size: var(--fs-label); color: var(--text-muted); overflow-wrap: anywhere; }
+  .cn-impact { margin: 3px 0 0; font-size: var(--fs-label); color: var(--text-muted); }
+  .cn-hint { margin: 3px 0 0; font-size: var(--fs-label); color: var(--accent-text); overflow-wrap: anywhere; }
+  .cn-result { margin: 6px 0 0; font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--success); overflow-wrap: anywhere; }
+  .cn-result-bad { color: var(--error); }
 
   .cn-act { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex-shrink: 0; }
   .cn-btns { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
@@ -239,9 +232,9 @@
   .cn-primary { font-weight: 600; }
   .cn-ms { font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--text-ghost); }
 
-  .cn-st-ok { color: var(--success, #2d7a3a); }
-  .cn-st-degraded { color: var(--warn, #b0892a); }
-  .cn-st-broken { color: var(--error, #c44); }
+  .cn-st-ok { color: var(--success); }
+  .cn-st-degraded { color: var(--warn); }
+  .cn-st-broken { color: var(--error); }
   .cn-st-unconfigured { color: var(--text-ghost); }
   .cn-st-dormant { color: var(--text-ghost); }
 

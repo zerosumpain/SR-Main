@@ -1,9 +1,9 @@
 {
  "$comment": "Written by scripts/check-design-system.mjs --update / --report. Read by /admin/estate/design-system.",
- "generatedAt": "2026-12-21T21:06:50.293Z",
- "total": 82,
+ "generatedAt": "2026-12-22T02:44:38.750Z",
+ "total": 51,
  "byCategory": {
-  "colour": 54,
+  "colour": 23,
   "radius": 0,
   "font": 0,
   "shadow": 2,
@@ -17,8 +17,8 @@
    "shadow": 1
   },
   "lib/components:NavMap.svelte": {
-   "total": 35,
-   "colour": 32,
+   "total": 4,
+   "colour": 1,
    "shadow": 1,
    "grid": 2
   },
@@ -65,17 +65,17 @@
  },
  "files": [
   {
-   "file": "src/lib/components/NavMap.svelte",
-   "total": 35,
-   "colour": 32,
-   "shadow": 1,
-   "grid": 2
-  },
-  {
    "file": "src/lib/components/JkaiMenu.svelte",
    "total": 20,
    "colour": 19,
    "shadow": 1
+  },
+  {
+   "file": "src/lib/components/NavMap.svelte",
+   "total": 4,
+   "colour": 1,
+   "shadow": 1,
+   "grid": 2
   },
   {
    "file": "src/lib/components/RoomMenu.svelte",
@@ -213,11 +213,12 @@
     "sections": null
    },
    "grids": {
-    "cards": 3,
+    "cards": 1,
     "chips": 1,
-    "cols": 2,
+    "cols": 4,
     "figures": 1,
-    "tiles": 8
+    "labelled": 1,
+    "tiles": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -620,9 +621,7 @@
    },
    "grids": {
     "chips": 1,
-    "cols": 1,
-    "figures": 2,
-    "tiles": 1
+    "figures": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -691,7 +690,6 @@
    "grids": {
     "chips": 1,
     "figures": 2,
-    "split/aside": 1,
     "tiles": 1
    },
    "grid": 0,
@@ -724,8 +722,7 @@
     "sections": null
    },
    "grids": {
-    "cols": 5,
-    "split/rail": 1
+    "cols": 10
    },
    "grid": 0,
    "offSystem": 0
@@ -1236,9 +1233,7 @@
     "layout": "stream",
     "sections": null
    },
-   "grids": {
-    "cols": 1
-   },
+   "grids": {},
    "grid": 0,
    "offSystem": 0
   },
@@ -1252,7 +1247,7 @@
     "sections": null
    },
    "grids": {
-    "cols": 2,
+    "cols": 1,
     "labelled": 1
    },
    "grid": 0,
@@ -1269,7 +1264,6 @@
    },
    "grids": {
     "cards": 5,
-    "cols": 1,
     "figures": 2
    },
    "grid": 0,
@@ -1285,7 +1279,6 @@
     "sections": null
    },
    "grids": {
-    "cols": 1,
     "trio": 1
    },
    "grid": 0,
@@ -1300,9 +1293,7 @@
     "layout": "stream",
     "sections": null
    },
-   "grids": {
-    "cols": 1
-   },
+   "grids": {},
    "grid": 0,
    "offSystem": 0
   },
@@ -1315,9 +1306,7 @@
     "layout": "stream",
     "sections": null
    },
-   "grids": {
-    "cols": 1
-   },
+   "grids": {},
    "grid": 0,
    "offSystem": 0
   },
@@ -1330,9 +1319,7 @@
     "layout": "stream",
     "sections": null
    },
-   "grids": {
-    "cols": 1
-   },
+   "grids": {},
    "grid": 0,
    "offSystem": 0
   },
@@ -1345,9 +1332,7 @@
     "layout": "stream",
     "sections": null
    },
-   "grids": {
-    "cols": 1
-   },
+   "grids": {},
    "grid": 0,
    "offSystem": 0
   },
@@ -1360,9 +1345,7 @@
     "layout": "stream",
     "sections": null
    },
-   "grids": {
-    "cols": 1
-   },
+   "grids": {},
    "grid": 0,
    "offSystem": 0
   },
@@ -1375,9 +1358,7 @@
     "layout": "stream",
     "sections": null
    },
-   "grids": {
-    "cols": 1
-   },
+   "grids": {},
    "grid": 0,
    "offSystem": 0
   },
@@ -1392,9 +1373,7 @@
    },
    "grids": {
     "cards": 1,
-    "chips": 1,
-    "cols": 4,
-    "figures": 1,
+    "cols": 2,
     "tiles": 1
    },
    "grid": 0,
@@ -1412,7 +1391,7 @@
    "grids": {
     "cards": 3,
     "chips": 1,
-    "cols": 2,
+    "cols": 1,
     "figures": 1,
     "tiles": 1
    },
@@ -1430,9 +1409,7 @@
    },
    "grids": {
     "cards": 2,
-    "chips": 1,
-    "cols": 2,
-    "figures": 1,
+    "cols": 1,
     "tiles": 1
    },
    "grid": 0,
@@ -1449,10 +1426,7 @@
    },
    "grids": {
     "cards": 1,
-    "chips": 1,
-    "cols": 4,
-    "figures": 1,
-    "split/rail": 1
+    "cols": 2
    },
    "grid": 0,
    "offSystem": 0
@@ -1468,24 +1442,7 @@
    },
    "grids": {
     "chips": 1,
-    "cols": 2,
-    "figures": 1
-   },
-   "grid": 0,
-   "offSystem": 0
-  },
-  {
-   "route": "/jkai/daydreams/solutions",
-   "file": "src/routes/jkai/daydreams/solutions/+page.svelte",
-   "frame": null,
-   "onLayout": true,
-   "layout": {
-    "layout": "stream",
-    "sections": null
-   },
-   "grids": {
-    "chips": 1,
-    "cols": 2,
+    "cols": 1,
     "figures": 1
    },
    "grid": 0,
@@ -1500,11 +1457,7 @@
     "layout": "stream",
     "sections": null
    },
-   "grids": {
-    "chips": 1,
-    "cols": 2,
-    "figures": 1
-   },
+   "grids": {},
    "grid": 0,
    "offSystem": 0
   },
@@ -1518,10 +1471,7 @@
     "sections": null
    },
    "grids": {
-    "chips": 1,
-    "cols": 3,
-    "figures": 1,
-    "split/aside": 1
+    "cols": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -1536,7 +1486,7 @@
     "sections": null
    },
    "grids": {
-    "cols": 8,
+    "cols": 5,
     "split/aside": 3,
     "split/rail": 1
    },
@@ -1555,7 +1505,7 @@
    "grids": {
     "cards": 1,
     "chips": 2,
-    "cols": 7,
+    "cols": 6,
     "figures": 1,
     "labelled": 3,
     "split/aside": 1
@@ -1573,7 +1523,6 @@
     "sections": null
    },
    "grids": {
-    "cols": 1,
     "figures": 2,
     "tiles": 2
    },
@@ -1590,7 +1539,7 @@
     "sections": null
    },
    "grids": {
-    "cols": 3,
+    "cols": 2,
     "figures": 4,
     "tiles": 4
    },
@@ -1607,7 +1556,7 @@
     "sections": null
    },
    "grids": {
-    "cols": 2,
+    "cols": 1,
     "split/rail": 1
    },
    "grid": 0,
@@ -1623,7 +1572,7 @@
     "sections": null
    },
    "grids": {
-    "cols": 2
+    "cols": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -1638,7 +1587,7 @@
     "sections": null
    },
    "grids": {
-    "cols": 4
+    "cols": 3
    },
    "grid": 0,
    "offSystem": 0
@@ -1653,7 +1602,7 @@
     "sections": null
    },
    "grids": {
-    "cols": 2
+    "cols": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -1668,7 +1617,7 @@
     "sections": null
    },
    "grids": {
-    "cols": 4,
+    "cols": 3,
     "split": 1,
     "split/rail": 1
    },
@@ -1720,6 +1669,16 @@
     "split/rail": 1,
     "trio": 1
    },
+   "grid": 0,
+   "offSystem": 0
+  },
+  {
+   "route": "/now",
+   "file": "src/routes/now/+page.svelte",
+   "frame": "PageFrame",
+   "onLayout": false,
+   "layout": null,
+   "grids": {},
    "grid": 0,
    "offSystem": 0
   },

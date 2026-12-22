@@ -167,7 +167,6 @@
 <PageWrap>
   {#snippet head()}
     <PageHeader
-      kicker="Content"
       title="Responses"
       sub="Reader comments. Nothing a stranger writes reaches the site until it is published from here."
     />
@@ -295,7 +294,7 @@
     font-weight: 500;
   }
   .c-post {
-    color: var(--accent);
+    color: var(--accent-text);
     text-decoration: none;
   }
   .c-post:hover { text-decoration: underline; }
@@ -340,7 +339,7 @@
     font-size: var(--fs-label-xs);
     text-transform: uppercase;
     letter-spacing: 0.1em;
-    color: var(--accent);
+    color: var(--accent-text);
     background: none;
     border: none;
     padding: 0;

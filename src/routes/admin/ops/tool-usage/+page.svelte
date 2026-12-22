@@ -110,11 +110,10 @@
 <PageWrap width="wide">
   {#snippet head()}
     <PageHeader
-      kicker="Ops"
       title="Tool usage"
       sub={data.audit?.storeNewestAt
-        ? `Forensic audit of jkai tool calls, read from jkai_tool_traces. Newest turn recorded ${new Date(data.audit.storeNewestAt).toLocaleString('en-GB')}.`
-        : "Forensic audit of jkai tool calls — frequency, trends, and how the toolset is actually used."}
+        ? `Which tools jkai uses, how often, and which it never touches. Last call recorded ${new Date(data.audit.storeNewestAt).toLocaleString('en-GB')}.`
+        : 'Which tools jkai uses, how often, and which it never touches.'}
       summary={audit
         ? [
             { label: 'Tool calls', value: fmtNum(audit.totalCalls) },
@@ -140,7 +139,7 @@
     </span>
   </div>
 
-  {#if !audit}
+  {#if !audit || !audit.totalCalls}
     <section class="nm-sec">
       <p class="empty-note">No tool calls recorded in this window.</p>
     </section>
@@ -300,6 +299,8 @@
   .host-note { font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--text-ghost); }
 
   /* Sections are admin's shared `.nm-sec` (admin.css: the plain card). */
+
+  .nm-sec > :is(.cta, .btn) { align-self: start; justify-self: start; }
 
   /* horizontal bars */
   .hbars { display: flex; flex-direction: column; gap: 5px; }

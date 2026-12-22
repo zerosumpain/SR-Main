@@ -175,7 +175,7 @@
     font-weight: var(--font-display-weight);
     font-size: var(--fs-body-lg);
     line-height: 1.25;
-    letter-spacing: -0.01em;
+    letter-spacing: var(--tracking-display);
     overflow-wrap: anywhere;
   }
   .shape .pc-title {
@@ -230,7 +230,7 @@
     line-height: 1.5;
   }
   .pc-lines li::marker {
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .pc-src {
     margin: 0;

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { OWNER_ONLY_CARDS } from './owner-cards.server';
+import { OWNER_ONLY_CARDS } from '$lib/projects/owner-cards.server';
 import { PROJECT_CARDS } from '$lib/projects/cards';
 import { SHARE_PASSWORD_KEYS, sharePasswordAllowed } from '$lib/projects/share-password';
 import { SHARE_PACKS, SHARE_PACK_ID } from '$lib/projects/share-pack';

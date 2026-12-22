@@ -8,7 +8,7 @@
 // same rounding, so the two agree.
 
 import { getVitalsLocation, isColdFallback, peekVitalsLocation, type VitalsLocation } from '$lib/vitals/location';
-import { within } from './showcase-data';
+import { within } from '$lib/server/memo';
 import { roundCoord, sunFrom, type OwnerSun } from './sun';
 
 /** How long the front door waits for the position before drawing the default sky. */

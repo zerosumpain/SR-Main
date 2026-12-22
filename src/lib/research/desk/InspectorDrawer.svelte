@@ -363,14 +363,14 @@
     padding: 3px 8px; border-radius: 0; color: var(--text-muted); border: 1px solid var(--card-border);
   }
   .d-kind-entity { background: var(--text-primary); color: var(--bg); border-color: var(--text-primary); }
-  .d-kind-source { color: var(--accent); border-color: var(--accent-tint-35); }
+  .d-kind-source { color: var(--accent-text); border-color: var(--accent-tint-35); }
   .d-kind.challenge { color: var(--error); border-color: var(--error); background: var(--error-bg); }
   .d-close { background: none; border: none; color: var(--text-muted); font-size: var(--fs-body); cursor: pointer; }
-  .d-close:hover { color: var(--accent); }
+  .d-close:hover { color: var(--accent-text); }
 
   .d-body { flex: 1; overflow-y: auto; padding: 16px 14px; }
   .d-title { font-family: var(--font-body); font-size: var(--fs-body-lg); font-weight: 700; color: var(--text-primary); margin: 0 0 6px; }
-  .d-link { font-family: var(--font-mono); font-size: var(--fs-label); color: var(--accent); text-decoration: none; }
+  .d-link { font-family: var(--font-mono); font-size: var(--fs-label); color: var(--accent-text); text-decoration: none; }
   .d-link:hover { text-decoration: underline; }
   .d-meta { margin: 16px 0 0; display: flex; flex-direction: column; gap: 10px; }
   .d-meta div { display: flex; justify-content: space-between; gap: 12px; }
@@ -392,7 +392,7 @@
   .d-date { font-family: var(--font-mono); font-size: var(--fs-label); color: var(--text-ghost); margin-top: 10px; }
 
   .d-entity { font-family: var(--font-display); font-size: 1.375rem; color: var(--text-primary); margin: 0 0 4px; }
-  .d-etype { font-family: var(--font-mono); font-size: var(--fs-label); color: var(--accent); }
+  .d-etype { font-family: var(--font-mono); font-size: var(--fs-label); color: var(--accent-text); }
   .d-desc { font-family: var(--font-body); font-size: var(--fs-body-sm); line-height: 1.55; color: var(--text-secondary); margin-top: 12px; }
 
   .d-sec { margin-top: 22px; }
@@ -408,8 +408,8 @@
   .d-err { font-family: var(--font-mono); font-size: var(--fs-label); color: var(--error); margin: 0 0 8px; }
   .d-explore {
     width: 100%; font-family: var(--font-mono); font-size: var(--fs-label); letter-spacing: 0.04em;
-    padding: 10px; border: 1px solid var(--accent); border-radius: 0;
-    background: var(--accent); color: var(--bg); cursor: pointer;
+    padding: 10px; border: 1px solid var(--text-primary); border-radius: 0;
+    background: var(--text-primary); color: var(--bg); cursor: pointer;
   }
   .d-explore:hover:not(:disabled) { background: var(--accent-hover); }
   .d-explore:disabled { opacity: 0.45; cursor: default; }
@@ -435,8 +435,8 @@
   .d-cancel:hover { color: var(--text-primary); border-color: var(--text-muted); }
   .d-start {
     flex: 1; font-family: var(--font-mono); font-size: var(--fs-label); letter-spacing: 0.04em;
-    padding: 8px 12px; border: 1px solid var(--accent); border-radius: 0;
-    background: var(--accent); color: var(--bg); cursor: pointer;
+    padding: 8px 12px; border: 1px solid var(--text-primary); border-radius: 0;
+    background: var(--text-primary); color: var(--bg); cursor: pointer;
   }
   .d-start:hover { background: var(--accent-hover); }
 
@@ -460,7 +460,7 @@
     font-family: var(--font-mono);
     font-size: var(--fs-label-xs);
     letter-spacing: 0.08em;
-    color: var(--accent);
+    color: var(--accent-text);
     border: 1px solid var(--accent-tint-35);
     background: transparent;
     padding: 2px 7px;

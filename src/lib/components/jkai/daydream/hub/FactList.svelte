@@ -92,7 +92,7 @@
     color: var(--text-muted);
   }
   .fl-v a {
-    color: var(--accent);
+    color: var(--accent-text);
     text-decoration: none;
   }
   .fl-v a:hover {

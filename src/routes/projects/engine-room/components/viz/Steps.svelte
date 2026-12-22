@@ -63,7 +63,7 @@
   .step[data-state='done'] .s-dot { border-color: var(--tone-text); color: var(--tone-text); }
   .step[data-state='failed'] .s-dot { background: var(--fail); border-color: var(--fail); color: var(--bg); }
   .step[data-state='failed'] .s-txt b { color: var(--fail); }
-  .step[data-state='skipped'] { opacity: 0.4; }
+  .step[data-state='skipped'] { opacity: 0.78; }
   .step[data-state='skipped']::before { background: repeating-linear-gradient(90deg, var(--rule-strong) 0 4px, transparent 4px 8px) !important; }
 
   @media (max-width: 560px) {

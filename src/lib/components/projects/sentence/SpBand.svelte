@@ -39,7 +39,7 @@
     study: 'Field studies',
     game: 'Games',
     tool: 'Tools',
-    agent: 'By an agent',
+    agent: 'Agent, alone',
   };
   const anchor = (e: ProjectEntry) => `#sp-${e.key}`;
   const first = (id: ProjectFamily) => all.find((e) => e.family === id);
@@ -126,10 +126,10 @@
   .sb-title {
     margin: 0;
     font-family: var(--font-display);
-    font-weight: 800;
+    font-weight: var(--font-display-weight);
     font-size: clamp(var(--fs-display-sm), 5vw, var(--fs-display-md));
     line-height: 0.9;
-    letter-spacing: -0.04em;
+    letter-spacing: calc(var(--tracking-display) * 2);
     text-transform: uppercase;
     text-wrap: balance;
   }
@@ -201,7 +201,7 @@
     font-family: var(--font-display);
     font-weight: 700;
     font-size: max(0.88em, var(--fs-label-xs));
-    letter-spacing: -0.025em;
+    letter-spacing: calc(var(--tracking-display) * 1.25);
     color: var(--chrome-ink);
   }
   .sb-nb {
@@ -213,7 +213,7 @@
     font-family: var(--font-display);
     font-weight: 700;
     font-size: max(0.88em, var(--fs-label-xs));
-    letter-spacing: -0.025em;
+    letter-spacing: calc(var(--tracking-display) * 1.25);
     color: var(--tone);
     text-decoration: underline dotted;
     text-decoration-thickness: 0.06em;

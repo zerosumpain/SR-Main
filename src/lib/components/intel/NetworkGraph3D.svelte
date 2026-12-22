@@ -1505,7 +1505,7 @@
     margin-top: 5px;
     font-family: var(--font-mono);
     font-size: var(--fs-label-xs);
-    color: var(--accent);
+    color: var(--accent-text);
     text-transform: uppercase;
     letter-spacing: 0.05em;
   }

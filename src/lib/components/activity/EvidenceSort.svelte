@@ -37,8 +37,8 @@
   .evidence-sort { display: flex; flex-wrap: wrap; align-items: end; gap: 16px; margin: 16px 0 0; padding: 16px; background: var(--surface-rail); border-block: 1px solid var(--line-strong); }
   label { display: grid; gap: 6px; flex: 1 1 170px; color: var(--text-secondary); font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: .06em; }
   select { width: 100%; min-height: 44px; padding: 8px; background: var(--bg); border: 1px solid var(--line-strong); border-radius: 0; color: var(--text-primary); font: inherit; font-size: var(--fs-body); letter-spacing: normal; }
-  button { min-height: 44px; padding: 8px 16px; background: var(--accent); color: var(--bg); border: 1px solid var(--accent); font-family: var(--font-body); font-size: var(--fs-body); cursor: pointer; }
-  button:hover { background: var(--accent-hover); }
+  button { min-height: 44px; padding: 8px 16px; background: var(--text-primary); color: var(--bg); border: 1px solid var(--text-primary); font-family: var(--font-body); font-size: var(--fs-body); cursor: pointer; }
+  button:hover { background: var(--text-secondary); border-color: var(--text-secondary); }
   p { flex-basis: 100%; margin: 0; color: var(--text-muted); font-size: var(--fs-label); line-height: 1.5; }
   :is(select, button):focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 3px; }
 </style>

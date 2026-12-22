@@ -27,14 +27,6 @@
     kicker: string;
     /** One entry per rendered line; the fold is a typographic decision. */
     title: string[];
-    /**
-     * The headline is DATA rather than editorial copy — a build title, say —
-     * so it takes the section-head register instead of the cover's. The cover
-     * size is chosen for a fold the designer picked; a headline of arbitrary
-     * length set at 76px is four lines of shouting that push the page's actual
-     * work below the fold.
-     */
-    compactTitle?: boolean;
     /** Less cover chrome for a task workspace; other hub pages keep their cover. */
     compactCover?: boolean;
     standfirst: string;
@@ -77,7 +69,6 @@
     path,
     kicker,
     title,
-    compactTitle = false,
     compactCover = false,
     standfirst,
     readout = [],
@@ -114,7 +105,7 @@
             <span class="ds-caret">&gt;</span> strangeramblings.com<span class="ds-path">{path}</span>
           </p>
           <p class="ds-kicker">{kicker}</p>
-          <h1 class="ds-title" class:compact={compactTitle}>
+          <h1 class="ds-title">
             {#each title as line, i (i)}{#if i > 0}<br />{/if}{line}{/each}
           </h1>
           <p class="ds-standfirst">{standfirst}</p>
@@ -253,7 +244,7 @@
     color: var(--accent-on-dark);
   }
   .ds-path {
-    color: var(--on-ink-45);
+    color: var(--on-ink-70);
   }
 
   .ds-kicker {
@@ -267,15 +258,13 @@
   }
   .ds-title {
     font-family: var(--font-display);
-    font-size: clamp(34px, 5.4vw, 76px);
-    line-height: 0.88;
-    letter-spacing: -0.02em;
-    text-transform: uppercase;
+    font-size: calc(var(--fs-title-band) * var(--opener-title));
+    font-weight: var(--font-display-weight);
+    line-height: var(--lh-display);
+    letter-spacing: var(--tracking-display);
+    text-transform: var(--case-title);
+    text-wrap: balance;
     margin: 0 0 18px;
-  }
-  .ds-title.compact {
-    font-size: clamp(26px, 3.2vw, 44px);
-    line-height: 0.96;
   }
   .ds-standfirst {
     font-size: var(--fs-body);
@@ -365,7 +354,7 @@
     margin: 0;
   }
   .ds-readout-k {
-    color: var(--on-ink-45);
+    color: var(--on-ink-70);
     margin-right: 8px;
   }
 
@@ -431,7 +420,7 @@
     padding-left: 0;
   }
   .ds-tab:hover {
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .ds-tab.on {
     color: var(--text-primary);
@@ -451,7 +440,7 @@
     border: 1px solid currentcolor;
   }
   .ds-tab-n.tone-action {
-    color: var(--accent);
+    color: var(--accent-text);
     background: var(--accent-tint-14);
   }
   .ds-tab-n.tone-watch {

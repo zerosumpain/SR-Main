@@ -18,7 +18,7 @@ describe('the solutions register', () => {
         id: 'b',
         title: 'Sleep is short',
         proposedActions: [
-          storeSolve({ kind: 'track', metric: 'sleep_hours', goal: 'at_least', target: 7.5, days: 21, label: 'Sleep 7.5 h' }, { at: '2026-10-29T07:00:00Z', ref: 't1', href: '/jkai/daydreams/solutions#tracker-t1', undoneAt: null }),
+          storeSolve({ kind: 'track', metric: 'sleep_hours', goal: 'at_least', target: 7.5, days: 21, label: 'Sleep 7.5 h' }, { at: '2026-10-29T07:00:00Z', ref: 't1', href: '/jkai/daydreams/impact#tracker-t1', undoneAt: null }),
           followEntry('research', 'Research started', { sessionId: 's1' }, new Date('2026-10-20T09:00:00Z')),
         ],
       },

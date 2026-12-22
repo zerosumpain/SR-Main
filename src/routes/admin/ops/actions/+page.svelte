@@ -34,7 +34,6 @@
 <PageWrap width="wide">
   {#snippet head()}
     <PageHeader
-      kicker="Ops"
       title="Run log"
       sub="Every LLM call the site makes, grouped by the thing that caused it. What could not be attributed is named below rather than padded into the list."
     >

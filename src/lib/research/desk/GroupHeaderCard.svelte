@@ -83,7 +83,7 @@
     font-family: var(--font-display);
     font-size: var(--fs-body);
     line-height: 1.15;
-    letter-spacing: -0.01em;
+    letter-spacing: var(--tracking-display);
     color: var(--text-primary);
     /* keep a long title to ~2 lines */
     display: -webkit-box;
@@ -96,7 +96,7 @@
     font-family: var(--font-mono);
     font-size: var(--fs-label);
     font-weight: 700;
-    color: var(--accent);
+    color: var(--accent-text);
     flex: 0 0 auto;
   }
   .ghc-summary {
@@ -122,6 +122,6 @@
   }
   .group-header-card:hover .ghc-hint,
   .group-header-card.focused .ghc-hint {
-    color: var(--accent);
+    color: var(--accent-text);
   }
 </style>

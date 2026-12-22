@@ -13,6 +13,7 @@
   import { PAGES, SKETCH_H, SKETCH_W, callouts, deviceSketch, fig, inkArrow, receipt, type FairRow } from '$lib/landing/showcase-notes';
   import SnPage from './SnPage.svelte';
   import SnFigure from './SnFigure.svelte';
+  import SnFold from './SnFold.svelte';
   import { reveal } from './reveal';
   import { snap } from './snap';
 
@@ -29,9 +30,9 @@
 <SnPage id="ap" page={PAGES.app} {fair}>
   <div class="ap sr-grid" data-kind="split">
     <div class="ap-l">
-      <div class="ap-hl" use:scenery use:snap>
+      <div class="ap-hl" use:snap>
         <SnFigure f={fig(app.nativeEndpoints)} unit="doorways from the app into the site" mark="ring" tone="ink" size="xl" seed={31} />
-        <p class="sn-a">across {app.nativeAreas.toLocaleString('en-GB')} areas of the site, all of them for one phone and one watch.</p>
+        <p class="sn-t">across {app.nativeAreas.toLocaleString('en-GB')} areas of the site, all of them for one phone and one watch.</p>
       </div>
 
       <figure class="ap-fig" use:scenery>
@@ -68,16 +69,18 @@
             <span class="ap-num" style:left="{c.at[0] * 100}%" style:top="{c.at[1] * 100}%" style:--i={i} aria-hidden="true">{c.n}</span>
           {/each}
         </div>
-        <figcaption use:scenery use:snap>
+        <figcaption use:snap>
           <p class="sn-l">The app, as drawn for the patent office</p>
-          <ol class="ap-list">
-            {#each notes as c (c.n)}
-              <li>
-                <span class="ap-li-n" aria-hidden="true">{c.n}</span>
-                <span>{c.text}{#if c.more}<span class="ap-more">{c.more}</span>{/if}</span>
-              </li>
-            {/each}
-          </ol>
+          <SnFold label="The parts, numbered">
+            <ol class="ap-list">
+              {#each notes as c (c.n)}
+                <li>
+                  <span class="ap-li-n" aria-hidden="true">{c.n}</span>
+                  <span>{c.text}{#if c.more}<span class="ap-more">{c.more}</span>{/if}</span>
+                </li>
+              {/each}
+            </ol>
+          </SnFold>
         </figcaption>
       </figure>
     </div>
@@ -103,34 +106,31 @@
         </div>
       </div>
 
-      <div class="ap-tie" use:scenery use:snap>
+      <div class="ap-tie" use:snap>
         <svg class="tie-l" viewBox="0 0 72 48" aria-hidden="true" focusable="false"><path d={TIE.shaft} /><path d={TIE.head} /></svg>
         <svg class="tie-u" viewBox="0 0 64 48" aria-hidden="true" focusable="false"><path d={TIE_UP.shaft} /><path d={TIE_UP.head} /></svg>
-        <p class="sn-a">Daydream’s notes land in the app’s More page, each with two buttons, useful or not. Those taps are the percentage two pages back.</p>
+        <p class="sn-t">Daydream’s notes land in the app’s More page, each with two buttons, useful or not. Those taps are the percentage on Daydream’s page.</p>
       </div>
     </div>
   </div>
 </SnPage>
 
 <style>
-  /* Two columns that run independently: the figure and the drawing on the
-     left, the receipt and the note back to Daydream on the right. */
+  /* The figure and the note back to Daydream beside the receipt, then the
+     drawing with its numbered parts next to it. In one column, as written. */
   .ap {
     display: grid;
     gap: 0;
     column-gap: clamp(32px, 5vw, 80px);
     align-items: start;
-    margin-top: 64px;
+    margin-top: 32px;
   }
   .ap-l,
   .ap-r {
     display: flex;
     flex-direction: column;
-    gap: 64px;
+    gap: 32px;
     min-width: 0;
-  }
-  .ap-hl .sn-a {
-    max-width: 40ch;
   }
   .ap-fig {
     margin: 0;
@@ -146,8 +146,6 @@
     grid-template-columns: 64px minmax(0, 1fr);
     column-gap: 10px;
     align-items: start;
-    max-width: 420px;
-    align-self: center;
   }
   .ap-tie svg {
     width: 64px;
@@ -254,7 +252,7 @@
   }
 
   .ap-fig figcaption {
-    margin-top: 64px;
+    margin-top: 32px;
   }
   .ap-rc-floor {
     display: none;
@@ -290,9 +288,7 @@
   }
   .ap-more {
     display: block;
-    font-family: var(--fs-serif);
-    font-style: italic;
-    font-size: 16px;
+    font-size: var(--fs-body-sm);
     line-height: 32px;
     color: var(--text-secondary);
   }
@@ -392,10 +388,44 @@
     color: var(--text-muted);
   }
 
+  @media (min-width: 1001px) {
+    .ap {
+      grid-template-columns: var(--layout-split-lead);
+      grid-template-areas: 'hl rc' 'ti rc' 'fi fi';
+      row-gap: 32px;
+    }
+    .ap-l,
+    .ap-r {
+      display: contents;
+    }
+    .ap-hl {
+      grid-area: hl;
+    }
+    .ap-tie {
+      grid-area: ti;
+    }
+    .ap-rc-wrap {
+      grid-area: rc;
+    }
+    .ap-fig {
+      grid-area: fi;
+      display: grid;
+      grid-template-columns: var(--layout-split-lead);
+      column-gap: clamp(32px, 5vw, 80px);
+      align-items: start;
+    }
+    /* Its column's share of the figure, which is the container. */
+    .ap-sketch {
+      --h: round(down, min(54cqw, 640px) * 0.75, 32px);
+    }
+    .ap-fig figcaption {
+      margin-top: 0;
+    }
+  }
   @media (max-width: 1000px) {
     .ap {
       grid-template-columns: minmax(0, 1fr);
-      row-gap: 64px;
+      row-gap: 32px;
     }
     .ap-rc-wrap {
       justify-content: flex-start;
@@ -405,7 +435,7 @@
       display: block;
       width: min(100%, 340px);
       height: 0;
-      margin-bottom: -64px;
+      margin-bottom: -32px;
     }
     .ap-rc {
       transform: none;

@@ -76,7 +76,6 @@
 <PageWrap>
   {#snippet head()}
     <PageHeader
-      kicker="AI"
       title="Datastore"
       sub="Permanent, flexible collections of jsonb records — shared sitewide across workflows, jkai chat and the nightly engine. Row-level permissions, schema validation, versioned audit trail. Click a collection to browse and query."
     />

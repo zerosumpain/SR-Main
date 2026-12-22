@@ -45,7 +45,7 @@
     {
       key: 'tap',
       mark: '2',
-      label: 'Waiting for your tap',
+      label: 'Waiting for you',
       value: String(story.awaitingTap),
       sub: 'a build or watch starts only once you accept its brief',
       tone: story.awaitingTap ? 'action' : 'quiet',
@@ -54,7 +54,7 @@
     {
       key: 'ideas',
       mark: '3',
-      label: 'Deliverables queued',
+      label: 'Queued',
       value: String(story.backlog.open),
       sub: `${story.backlog.engine} about the engine itself · ${story.backlog.shipped} shipped all time`,
       tone: story.backlog.open ? 'steady' : 'quiet',
@@ -88,9 +88,10 @@
 
 <DaydreamShell
   path="/jkai/develop/improvement"
-  kicker="jkai · Build process · Improvement"
-  title={['What it built', 'overnight']}
-  standfirst="The nightly self-improvement run: what fired in the window and what it cost, whether anything it built is being used, and the loop from an idea arriving on the backlog to something shipped."
+  kicker="Develop"
+  title={['Improvement']}
+  compactCover
+  standfirst="What the site built for itself overnight, what it cost, and whether anyone uses it."
   readout={[
     { label: 'Ideas in, 7d', value: String(story.intake.week) },
     { label: 'Waiting for you', value: String(story.awaitingTap) },

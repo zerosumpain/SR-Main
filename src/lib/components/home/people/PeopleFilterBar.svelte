@@ -81,7 +81,7 @@
     text-decoration: none;
   }
   .pf-days a[aria-current] {
-    background: var(--accent);
+    background: var(--text-primary);
     color: var(--bg);
   }
   a:focus-visible {

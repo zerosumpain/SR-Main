@@ -362,7 +362,7 @@
     --tone: var(--accent-on-dark);
     position: relative;
     overflow: clip;
-    padding-top: clamp(76px, 8vw, 120px);
+    padding-top: 40px;
     color: var(--cream);
   }
   .sp-scene[data-tone='ink'] {

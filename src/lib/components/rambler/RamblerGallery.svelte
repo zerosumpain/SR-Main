@@ -161,6 +161,6 @@
     line-height: 1.4;
   }
   .view {
-    color: var(--accent);
+    color: var(--accent-text);
   }
 </style>

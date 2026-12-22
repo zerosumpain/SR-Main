@@ -24,6 +24,7 @@
 /api/daydream/observe
 /api/deepdive/index-sources
 /api/deepdive/reindex-facts
+/api/design/studio.css
 /api/games/party/[code]
 /api/games/party/[code]/act
 /api/games/party/[code]/host
@@ -191,6 +192,7 @@
 /api/native/wildmind/web-session
 /api/native/wildmind/whisper
 /api/native/wildmind/whispers
+/api/now
 /api/platform/backlog/intake
 /api/platform/briefing/context
 /api/platform/daydream/briefing
@@ -233,6 +235,7 @@
 /install/[token]/app.ipa
 /install/[token]/manifest.plist
 /login
+/now
 /oauth/jwks
 /oauth/token
 /oauth/userinfo

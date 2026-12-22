@@ -419,6 +419,6 @@
   .expander:focus-visible, input[type='checkbox']:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .chev { display: inline-block; width: 18px; color: var(--text-ghost); transition: transform var(--t-fast) var(--ease-out); }
   .expander[aria-expanded='true'] .chev { transform: rotate(90deg); }
-  input[type='checkbox'] { accent-color: var(--accent); width: 15px; height: 15px; }
+  input[type='checkbox'] { accent-color: var(--accent-ink); width: 15px; height: 15px; }
   .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 </style>

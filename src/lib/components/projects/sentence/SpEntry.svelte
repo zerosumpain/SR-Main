@@ -69,8 +69,8 @@
     --tone: var(--accent-hover);
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    row-gap: 12px;
-    padding: clamp(28px, 3vw, 40px) 0 clamp(30px, 3.2vw, 44px);
+    row-gap: 8px;
+    padding: 22px 0 24px;
     border-top: 1px solid var(--line-strong);
     /* Clear of the sticky header when a footnote jumps here. */
     scroll-margin-top: 88px;
@@ -140,10 +140,10 @@
   .se-t {
     margin: 0;
     font-family: var(--font-display);
-    font-weight: 800;
-    font-size: clamp(25px, 2.3vw, 34px);
+    font-weight: var(--font-display-weight);
+    font-size: 26px;
     line-height: 1.04;
-    letter-spacing: -0.03em;
+    letter-spacing: calc(var(--tracking-display) * 1.5);
     text-wrap: balance;
   }
   .se-t a {
@@ -185,47 +185,34 @@
   }
 
   .se-dek {
-    margin: 6px 0 0;
+    margin: 2px 0 0;
     font-family: var(--fs-serif);
     font-style: italic;
-    font-size: clamp(18px, 1.45vw, 22px);
+    font-size: 18px;
     line-height: 1.3;
     color: var(--text-secondary);
   }
   .se-blurb {
-    max-width: 36em;
-    margin: 14px 0 0;
+    margin: 8px 0 0;
     font-family: var(--fs-serif);
     font-optical-sizing: auto;
-    font-size: clamp(17px, 1.32vw, 20px);
-    line-height: 1.56;
-    letter-spacing: -0.004em;
+    font-size: 17px;
+    line-height: 1.5;
     color: var(--text-primary);
     text-wrap: pretty;
   }
-  /* The chips as a footnote: a short rule, then the line in small mono. */
+  /* The chips as a footnote. */
   .se-chips {
-    max-width: 52em;
-    margin: 18px 0 0;
-    font-family: var(--font-mono);
-    font-size: var(--fs-label-xs);
-    line-height: 1.7;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    margin: 10px 0 0;
+    font-family: var(--font-body);
+    font-size: var(--fs-label);
+    line-height: 1.5;
     color: var(--text-muted);
-  }
-  .se-chips::before {
-    content: '';
-    display: block;
-    width: 40px;
-    height: 1px;
-    margin-bottom: 8px;
-    background: var(--tone);
   }
   .se-foot {
     position: relative;
     z-index: 1;
-    margin-top: 16px;
+    margin-top: 12px;
   }
 
   /* Desktop: the margin column, as the chapters have it. */
@@ -266,9 +253,6 @@
     .se-chips,
     .se-go {
       color: #1a1008;
-    }
-    .se-chips::before {
-      background: #1a1008;
     }
     .se-foot {
       display: none;

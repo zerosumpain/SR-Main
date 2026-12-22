@@ -47,8 +47,8 @@ export const MIGRATION_BATCHES: MigrationBatch[] = [
   {
     id: 'B3',
     title: 'Choose layouts: public and reading pages',
-    how: 'Registry lines: projects, research, news story, rambler, blog tags, follow.',
-    routes: ['/projects', '/research', '/news', '/rambler', '/blog/tag', '/follow', '/design'],
+    how: 'Registry lines: projects, research, news story, rambler, blog tags, follow, now.',
+    routes: ['/projects', '/research', '/news', '/rambler', '/blog/tag', '/follow', '/now', '/design'],
     except: ['/projects/engine-room', '/projects/jkai', '/research/[id]', '/research/[id]/desk'],
     needsLayout: true,
     needsChoice: true,

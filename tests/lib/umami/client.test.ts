@@ -20,7 +20,7 @@ describe('umami client', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toContain('/api/websites/wid/stats');
-    expect(url).toContain('url=%2Fblog%2Ffoo');
+    expect(url).toContain('path=%2Fblog%2Ffoo');
     expect((init as RequestInit).headers).toMatchObject({ Authorization: 'Bearer k' });
   });
 

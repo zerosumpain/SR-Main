@@ -882,7 +882,7 @@
     font-weight: var(--font-display-weight);
     font-size: var(--fs-display-xs);
     line-height: 1.15;
-    letter-spacing: -0.01em;
+    letter-spacing: var(--tracking-display);
   }
   .sheet-h.small {
     font-size: var(--fs-body-lg);
@@ -927,7 +927,7 @@
     margin-right: 2px;
   }
   .day-jump [aria-selected='true'] .tab-num {
-    color: var(--accent);
+    color: var(--accent-text);
   }
 
   /* ── Small text actions ── */
@@ -944,7 +944,7 @@
     cursor: pointer;
   }
   .pen-link:hover:not(:disabled) {
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .pen-link:disabled {
     color: var(--text-ghost);
@@ -1161,7 +1161,7 @@
     color: var(--text-secondary);
   }
   .changes li::marker {
-    color: var(--accent);
+    color: var(--accent-text);
   }
 
   /* ── v8: preview, plan notes, day variants ── */
@@ -1214,7 +1214,7 @@
     gap: 8px 20px;
   }
   .day-num {
-    color: var(--accent);
+    color: var(--accent-text);
     margin-right: 4px;
   }
   .day-step {
@@ -1239,7 +1239,7 @@
     font-family: var(--font-display);
     font-weight: var(--font-display-weight);
     font-size: var(--fs-body-lg);
-    letter-spacing: -0.01em;
+    letter-spacing: var(--tracking-display);
   }
   .drawer > summary .note {
     display: inline;
@@ -1299,7 +1299,7 @@
     font-family: var(--font-display);
     font-weight: var(--font-display-weight);
     font-size: var(--fs-display-xs);
-    letter-spacing: -0.01em;
+    letter-spacing: var(--tracking-display);
     color: var(--chrome-ink);
   }
   .talk-sub {

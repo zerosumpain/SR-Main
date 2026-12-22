@@ -23,6 +23,185 @@ export type { ProjectCard };
 
 export const PROJECT_CARDS: ProjectCard[] = [
   {
+    key: 'engine-room',
+    href: '/projects/engine-room',
+    label: 'Open The Engine Room',
+    kind: 'Field study',
+    tag: 'Interactive · Three features, explained',
+    title: 'The Engine Room — Daydream, Build and the App',
+    blurb:
+      'Three parts of this site that aren’t ordinary. Daydream thinks about my life on spare cycles, one narrow question at a time, and writes down what’s worth my attention. Build turns the ideas I accept into real changes to the site, with a brief, a running preview and tests, and only ever reaches production through a pull request. And the iPhone app carries it all into my pocket, onto the Lock Screen, the watch and Siri. Every stage, limit and count on the pages is read from the running code, so the study changes when the features do.',
+    chips: 'daydream · autonomous builds · codegraph · iPhone · live from the code',
+  },
+
+  {
+    key: 'supply-chain-monitor',
+    href: '/projects/supply-chain-monitor',
+    label: 'Open Supply Chain Monitor',
+    kind: 'Working tool',
+    tag: 'Interactive · Supplier risk',
+    title: 'Supply Chain Monitor — a monthly pulse on the suppliers we depend on',
+    blurb:
+      'Scores every supplier our clients rely on across seven dimensions — filed accounts, filings and governance, contracts won and lost on re-tender, share price, news, and the countries, fuel and shipping routes they depend on — with the evidence behind each number. Models how risk travels through the supply chain to each client, and runs scenarios such as a fuel shortage or a Red Sea closure.',
+    chips: 'supplier risk · re-tender losses · supply chain model · scenarios · public data',
+  },
+
+  {
+    key: 'national-curriculum',
+    href: '/projects/national-curriculum',
+    label: 'Open the National Curriculum Explorer',
+    kind: 'Tool',
+    tag: 'Interactive · Open data',
+    title: 'National Curriculum Explorer — the 2028 Draft, Statement by Statement',
+    blurb:
+      'The draft national curriculum for England for 2028, read from the open dataset Oak National Academy released on 30 November 2026. Browse all 2,055 content statements by subject, strand and sub-strand; filter by key stage, year and pupil tier; search across statements, sub-statements and examples; see how a strand builds from age 5 to 16; and download any view as CSV or JSON.',
+    chips: 'DfE · Oak National Academy · OGL v3 · 2,055 statements',
+    separateApp: true,
+  },
+
+  {
+    key: 'local-plan-navigator',
+    href: '/projects/local-plan-navigator',
+    label: 'Open the Local Plan Navigator',
+    kind: 'Prototype',
+    tag: 'GOV.UK-style service · Planning',
+    title: 'Local Plan Navigator — Thirty Months, Three Gateways, One Map',
+    blurb:
+      'A GOV.UK-style prototype for navigating England\'s local plan process, with stage maps, a timeline planner, checklists, cited search and model-assisted answers. Private by default; share it with a link.',
+    chips: 'GOV.UK Frontend · 2026 Regulations · NPPF · cited answers',
+  },
+
+  {
+    key: 'data-spine',
+    href: '/projects/data-spine',
+    label: 'Open The Data Spine',
+    kind: 'Field study',
+    tag: 'Interactive · Identity and data flow',
+    title: 'The Data Spine — Know Every Child, Move the Question',
+    blurb:
+      'The case for two improvements to how education data works in England: one identity that follows every child across their life, and a federated network where questions travel to the data and only answers come back, with a receipt for every exchange. Follow a steady childhood and a turbulent one, send questions from DfE, councils, schools and a mayoral authority through the same front door, and weigh the design against seventeen other education systems.',
+    chips: 'identity · federation · trust ledger · benchmark · cited',
+  },
+
+  {
+    key: 'spine',
+    href: '/projects/spine',
+    // Recipients get the project's own domain; data-spine.com shows its holding
+    // page to anyone without a live link.
+    shareBase: 'https://data-spine.com/',
+    // The Spine asks for a link's password itself; the owner chooses per link.
+    // Mirrors SHARE_PASSWORD_KEYS ($lib/projects/share-password), which the
+    // share API reads; owner-cards.test.ts holds the two to each other.
+    sharePassword: true,
+    // A link opens the DfE pack (the default) or the schools pack; the Spine
+    // pins its reader to that one. The list lives in $lib/projects/share-pack.
+    sharePacks: sharePacksFor('spine'),
+    label: 'Open The Spine',
+    kind: 'Field study',
+    tag: 'Interactive · Identity and accredited sharing',
+    title: 'The Spine',
+    blurb:
+      'How I think we should join up what the system already knows about a child, written from inside DfE. One protected identity that borrows the NHS number rather than inventing a new one, and a network of accredited partners who ask lawful questions of records where they already sit, with a receipt the family can read. Fourteen chapters, an ink drawing of the spine and its ribs, and a lens for whoever is reading.',
+    chips: 'identity · federation · receipts · standards · vendor lock-in · cited',
+  },
+
+  {
+    key: 'policy-engine',
+    href: '/projects/policy-engine',
+    label: 'Open Education Policy Modelling',
+    kind: 'Field Study №4',
+    tag: 'Interactive · Policy sim',
+    title: 'Education Policy Modelling — England Schools Simulator',
+    blurb:
+      'A research-backed, system-dynamics simulation of England\'s schools, 2025–2040. Pull the policy levers — SEND & EHCP reform, pupil premium, attendance, early years, the 6,500-teacher pledge, curriculum reform — and watch the disadvantage gap, attainment, the SEND funding deficit and NEET respond in real calculations. Every effect size is sourced or flagged as an assumption, with Monte-Carlo uncertainty and sensitivity analysis.',
+    chips: 'system dynamics · Monte-Carlo · cited',
+  },
+
+  {
+    key: 'scs-earnings',
+    href: '/projects/scs-earnings/',
+    label: 'Open Senior Civil Servant Earnings',
+    kind: 'Field Study №6',
+    tag: 'Interactive · Pay data',
+    title: 'Senior Civil Servant Earnings — Fifteen Years of Whitehall Pay',
+    blurb:
+      'How many mandarins out-earn the Prime Minister? What is a digital director worth against a policy one? Plot the pay of the 46,595 most senior posts across 25 government departments, 2010–2026 — by department, profession, grade and the DDaT-vs-policy split, in real terms or nominal. Built entirely on gov.uk organogram transparency data, with a full glass-box method.',
+    chips: 'gov.uk data · 46,595 posts · OGL',
+  },
+
+  {
+    // Casebook runs on porkserv as its own SvelteKit app, served at
+    // /projects/casebook through the site's gateway (SR-Infra registry
+    // `casebook`, audience sr-casebook). The owner gets the whole app; while it
+    // is private nobody else gets anything, and once public a reader still needs
+    // one of Casebook's own pack links. Private by default.
+    key: 'casebook',
+    href: '/projects/casebook',
+    label: 'Open Casebook',
+    kind: 'Working tool',
+    tag: 'Owner sign-in · Evidence packs',
+    title: 'Casebook — the evidence under the slides',
+    blurb:
+      'I built this to make a case properly. Research keeps a claim only if its quote is really on the page it came from, the chapters are written from those claims and rewritten for whoever is reading them, and a short deck sits on top where every point opens the evidence underneath. One editor takes a pack from a question to something I can share, asking me at each step or deciding for itself. Private by default.',
+    chips: 'claims with receipts · audiences · slide builds · independent app',
+    separateApp: true,
+  },
+
+  {
+    key: 'data-standard-designer',
+    href: '/projects/data-standard-designer',
+    label: 'Open the Data Standard Designer',
+    kind: 'Tool',
+    tag: 'Interactive · Standards',
+    title: 'Data Standard Designer — Design & Publish a Dataset Standard',
+    blurb:
+      'A workbench for technical teams to design and publish a dataset standard, grounded in the data standards government already runs — DfE, NHS, ONS, local-gov and W3C. Capture what the data is for, get a schema proposed from established standards, see the live impact on interoperability, assurance and adoption, then export a publication-grade standard with the evidence pack behind it. Two modes: business analyst and data architect.',
+    chips: 'interoperability · assurance · JSON Schema · DCAT-AP',
+  },
+
+  {
+    key: 'dfe-data-strategy',
+    href: '/projects/dfe-data-strategy',
+    label: 'Open Keystone',
+    kind: 'Tool',
+    tag: 'Interactive · Data strategy',
+    title: 'Keystone — An Education Strategy Workbench',
+    blurb:
+      'Understand the pressures on an education department\'s use of data — from across government, from its own policy agenda, and from a vast partner system — and shape a strategy that can deliver against them. A research-grounded landscape of pressures, frameworks and the data-sharing legal stack, plus a private workbench: set your posture and investment levers, and a transparent engine scores coverage, maturity and the tensions you create. Upload your own strategy docs to synthesise them in. Companion to the Policy Engine.',
+    chips: 'pressures · trade-offs · maturity · cited',
+  },
+
+  {
+    // Wildmind runs on its own host and is served at /wildmind/ through the
+    // site's tunnel (SR-Infra registry `wildmind`). It asks Main's session
+    // authority (audience sr-wildmind) about every request: the owner gets the
+    // whole app; a live share link from this card, or a signed-in person the
+    // owner has invited in Wildmind itself, gets a read-only view. Private by
+    // default; share it with a link.
+    key: 'wildmind',
+    href: '/wildmind/',
+    label: 'Open Wildmind',
+    kind: 'Simulation',
+    tag: 'Live · watch by invitation',
+    title: 'Wildmind — survivors who invent',
+    blurb:
+      'Two characters, JKai and a companion, whose minds are Claude, survive in an open world that grows as they explore. Every tool, building and vehicle is designed by the model, checked against what they have actually discovered, and drawn from primitive shapes in the browser. Nothing is pre-made, and spaceflight is possible but a very long way off.',
+    chips: 'Three.js · Claude · open world · independent app',
+  },
+
+  {
+    key: 'archetype',
+    href: '/projects/archetype/',
+    label: 'Open Archetype',
+    kind: 'Field Study №7',
+    tag: 'Playable · WebGL',
+    title: 'Archetype — an arms race you can watch',
+    blurb:
+      'An isometric 4X board game whose real subject is the AI. Six named strategists — the Spear, the Jackal, the Sprawl, the Ledger, the Concord, the Bulwark — build models of each other from what they can see through the fog, bend their strategy to exploit what they infer, and provoke each other into counter-adapting. A strategy observatory shows every drive vector, belief and change of mind as it happens.',
+    chips: 'Three.js · opponent modelling · co-evolution',
+  },
+
+  {
     key: 'hex',
     href: '/projects/hex/',
     label: 'Open Hex',
@@ -34,6 +213,7 @@ export const PROJECT_CARDS: ProjectCard[] = [
     chips: 'turn-based conquest · PyTorch · custom rules · independent app',
     separateApp: true,
   },
+
   {
     key: 'marbler',
     href: '/projects/marbler/',
@@ -66,175 +246,5 @@ export const PROJECT_CARDS: ProjectCard[] = [
     title: 'Private briefing',
     blurb: 'Briefing built from public records. Owner only.',
     chips: 'public records · private',
-  },
-
-  {
-    key: 'scs-earnings',
-    href: '/projects/scs-earnings/',
-    label: 'Open Senior Civil Servant Earnings',
-    kind: 'Field Study №6',
-    tag: 'Interactive · Pay data',
-    title: 'Senior Civil Servant Earnings — Fifteen Years of Whitehall Pay',
-    blurb:
-      'How many mandarins out-earn the Prime Minister? What is a digital director worth against a policy one? Plot the pay of the 46,595 most senior posts across 25 government departments, 2010–2026 — by department, profession, grade and the DDaT-vs-policy split, in real terms or nominal. Built entirely on gov.uk organogram transparency data, with a full glass-box method.',
-    chips: 'gov.uk data · 46,595 posts · OGL',
-  },
-
-  {
-    key: 'national-curriculum',
-    href: '/projects/national-curriculum',
-    label: 'Open the National Curriculum Explorer',
-    kind: 'Tool',
-    tag: 'Interactive · Open data',
-    title: 'National Curriculum Explorer — the 2028 Draft, Statement by Statement',
-    blurb:
-      'The draft national curriculum for England for 2028, read from the open dataset Oak National Academy released on 30 November 2026. Browse all 2,055 content statements by subject, strand and sub-strand; filter by key stage, year and pupil tier; search across statements, sub-statements and examples; see how a strand builds from age 5 to 16; and download any view as CSV or JSON.',
-    chips: 'DfE · Oak National Academy · OGL v3 · 2,055 statements',
-    separateApp: true,
-  },
-  {
-    key: 'data-standard-designer',
-    href: '/projects/data-standard-designer',
-    label: 'Open the Data Standard Designer',
-    kind: 'Tool',
-    tag: 'Interactive · Standards',
-    title: 'Data Standard Designer — Design & Publish a Dataset Standard',
-    blurb:
-      'A workbench for technical teams to design and publish a dataset standard, grounded in the data standards government already runs — DfE, NHS, ONS, local-gov and W3C. Capture what the data is for, get a schema proposed from established standards, see the live impact on interoperability, assurance and adoption, then export a publication-grade standard with the evidence pack behind it. Two modes: business analyst and data architect.',
-    chips: 'interoperability · assurance · JSON Schema · DCAT-AP',
-  },
-  {
-    key: 'engine-room',
-    href: '/projects/engine-room',
-    label: 'Open The Engine Room',
-    kind: 'Field study',
-    tag: 'Interactive · Three features, explained',
-    title: 'The Engine Room — Daydream, Build and the App',
-    blurb:
-      'Three parts of this site that aren’t ordinary. Daydream thinks about my life on spare cycles, one narrow question at a time, and writes down what’s worth my attention. Build turns the ideas I accept into real changes to the site, with a brief, a running preview and tests, and only ever reaches production through a pull request. And the iPhone app carries it all into my pocket, onto the Lock Screen, the watch and Siri. Every stage, limit and count on the pages is read from the running code, so the study changes when the features do.',
-    chips: 'daydream · autonomous builds · codegraph · iPhone · live from the code',
-  },
-
-
-  {
-    key: 'dfe-data-strategy',
-    href: '/projects/dfe-data-strategy',
-    label: 'Open Keystone',
-    kind: 'Tool',
-    tag: 'Interactive · Data strategy',
-    title: 'Keystone — An Education Strategy Workbench',
-    blurb:
-      'Understand the pressures on an education department\'s use of data — from across government, from its own policy agenda, and from a vast partner system — and shape a strategy that can deliver against them. A research-grounded landscape of pressures, frameworks and the data-sharing legal stack, plus a private workbench: set your posture and investment levers, and a transparent engine scores coverage, maturity and the tensions you create. Upload your own strategy docs to synthesise them in. Companion to the Policy Engine.',
-    chips: 'pressures · trade-offs · maturity · cited',
-  },
-  {
-    key: 'data-spine',
-    href: '/projects/data-spine',
-    label: 'Open The Data Spine',
-    kind: 'Field study',
-    tag: 'Interactive · Identity and data flow',
-    title: 'The Data Spine — Know Every Child, Move the Question',
-    blurb:
-      'The case for two improvements to how education data works in England: one identity that follows every child across their life, and a federated network where questions travel to the data and only answers come back, with a receipt for every exchange. Follow a steady childhood and a turbulent one, send questions from DfE, councils, schools and a mayoral authority through the same front door, and weigh the design against seventeen other education systems.',
-    chips: 'identity · federation · trust ledger · benchmark · cited',
-  },
-  {
-    key: 'spine',
-    href: '/projects/spine',
-    // Recipients get the project's own domain; data-spine.com shows its holding
-    // page to anyone without a live link.
-    shareBase: 'https://data-spine.com/',
-    // The Spine asks for a link's password itself; the owner chooses per link.
-    // Mirrors SHARE_PASSWORD_KEYS ($lib/projects/share-password), which the
-    // share API reads; owner-cards.test.ts holds the two to each other.
-    sharePassword: true,
-    // A link opens the DfE pack (the default) or the schools pack; the Spine
-    // pins its reader to that one. The list lives in $lib/projects/share-pack.
-    sharePacks: sharePacksFor('spine'),
-    label: 'Open The Spine',
-    kind: 'Field study',
-    tag: 'Interactive · Identity and accredited sharing',
-    title: 'The Spine',
-    blurb:
-      'How I think we should join up what the system already knows about a child, written from inside DfE. One protected identity that borrows the NHS number rather than inventing a new one, and a network of accredited partners who ask lawful questions of records where they already sit, with a receipt the family can read. Fourteen chapters, an ink drawing of the spine and its ribs, and a lens for whoever is reading.',
-    chips: 'identity · federation · receipts · standards · vendor lock-in · cited',
-  },
-  {
-    key: 'supply-chain-monitor',
-    href: '/projects/supply-chain-monitor',
-    label: 'Open Supply Chain Monitor',
-    kind: 'Working tool',
-    tag: 'Interactive · Supplier risk',
-    title: 'Supply Chain Monitor — a monthly pulse on the suppliers we depend on',
-    blurb:
-      'Scores every supplier our clients rely on across seven dimensions — filed accounts, filings and governance, contracts won and lost on re-tender, share price, news, and the countries, fuel and shipping routes they depend on — with the evidence behind each number. Models how risk travels through the supply chain to each client, and runs scenarios such as a fuel shortage or a Red Sea closure.',
-    chips: 'supplier risk · re-tender losses · supply chain model · scenarios · public data',
-  },
-  {
-    // Casebook runs on porkserv as its own SvelteKit app, served at
-    // /projects/casebook through the site's gateway (SR-Infra registry
-    // `casebook`, audience sr-casebook). The owner gets the whole app; while it
-    // is private nobody else gets anything, and once public a reader still needs
-    // one of Casebook's own pack links. Private by default.
-    key: 'casebook',
-    href: '/projects/casebook',
-    label: 'Open Casebook',
-    kind: 'Working tool',
-    tag: 'Owner sign-in · Evidence packs',
-    title: 'Casebook — the evidence under the slides',
-    blurb:
-      'I built this to make a case properly. Research keeps a claim only if its quote is really on the page it came from, the chapters are written from those claims and rewritten for whoever is reading them, and a short deck sits on top where every point opens the evidence underneath. One editor takes a pack from a question to something I can share, asking me at each step or deciding for itself. Private by default.',
-    chips: 'claims with receipts · audiences · slide builds · independent app',
-    separateApp: true,
-  },
-  {
-    key: 'policy-engine',
-    href: '/projects/policy-engine',
-    label: 'Open Education Policy Modelling',
-    kind: 'Field Study №4',
-    tag: 'Interactive · Policy sim',
-    title: 'Education Policy Modelling — England Schools Simulator',
-    blurb:
-      'A research-backed, system-dynamics simulation of England\'s schools, 2025–2040. Pull the policy levers — SEND & EHCP reform, pupil premium, attendance, early years, the 6,500-teacher pledge, curriculum reform — and watch the disadvantage gap, attainment, the SEND funding deficit and NEET respond in real calculations. Every effect size is sourced or flagged as an assumption, with Monte-Carlo uncertainty and sensitivity analysis.',
-    chips: 'system dynamics · Monte-Carlo · cited',
-  },
-  {
-    key: 'local-plan-navigator',
-    href: '/projects/local-plan-navigator',
-    label: 'Open the Local Plan Navigator',
-    kind: 'Prototype',
-    tag: 'GOV.UK-style service · Planning',
-    title: 'Local Plan Navigator — Thirty Months, Three Gateways, One Map',
-    blurb:
-      'A GOV.UK-style prototype for navigating England\'s local plan process, with stage maps, a timeline planner, checklists, cited search and model-assisted answers. Private by default; share it with a link.',
-    chips: 'GOV.UK Frontend · 2026 Regulations · NPPF · cited answers',
-  },
-  {
-    // Wildmind runs on its own host and is served at /wildmind/ through the
-    // site's tunnel (SR-Infra registry `wildmind`). It asks Main's session
-    // authority (audience sr-wildmind) about every request: the owner gets the
-    // whole app; a live share link from this card, or a signed-in person the
-    // owner has invited in Wildmind itself, gets a read-only view. Private by
-    // default; share it with a link.
-    key: 'wildmind',
-    href: '/wildmind/',
-    label: 'Open Wildmind',
-    kind: 'Simulation',
-    tag: 'Live · watch by invitation',
-    title: 'Wildmind — survivors who invent',
-    blurb:
-      'Two characters, JKai and a companion, whose minds are Claude, survive in an open world that grows as they explore. Every tool, building and vehicle is designed by the model, checked against what they have actually discovered, and drawn from primitive shapes in the browser. Nothing is pre-made, and spaceflight is possible but a very long way off.',
-    chips: 'Three.js · Claude · open world · independent app',
-  },
-  {
-    key: 'archetype',
-    href: '/projects/archetype/',
-    label: 'Open Archetype',
-    kind: 'Field Study №7',
-    tag: 'Playable · WebGL',
-    title: 'Archetype — an arms race you can watch',
-    blurb:
-      'An isometric 4X board game whose real subject is the AI. Six named strategists — the Spear, the Jackal, the Sprawl, the Ledger, the Concord, the Bulwark — build models of each other from what they can see through the fog, bend their strategy to exploit what they infer, and provoke each other into counter-adapting. A strategy observatory shows every drive vector, belief and change of mind as it happens.',
-    chips: 'Three.js · opponent modelling · co-evolution',
   },
 ];

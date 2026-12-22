@@ -228,7 +228,6 @@
 <PageWrap width="wide">
   {#snippet head()}
     <PageHeader
-      kicker="Channels"
       title="Scraper"
       sub="Stealth Playwright runner. Manage credentials, browser profiles, target knowledge, and interactive (noVNC) sessions."
     />

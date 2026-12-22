@@ -30,7 +30,7 @@
 }
 .dx-btn:hover:not(:disabled) {
   border-color: var(--accent);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .dx-btn:focus-visible,
 .dx-pen:focus-visible,
@@ -65,7 +65,7 @@
 }
 .dx-pen:hover:not(:disabled) {
   border-color: var(--accent);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .dx-pen[aria-pressed='true'] {
   background: var(--text-primary);

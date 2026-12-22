@@ -117,7 +117,7 @@
 </PageWrap>
 
 <style>
-  .how { margin: 0.6rem 0 0; font-size: var(--fs-body-sm); line-height: 1.6; color: var(--text-secondary); max-width: 52rem; }
+  .how { margin: 0.6rem 0 0; font-size: var(--fs-body-sm); line-height: 1.6; color: var(--text-secondary); }
   .status { margin: 0; font-family: var(--font-mono); font-size: var(--fs-label); color: var(--text-muted); }
   .status.on { color: var(--success); }
   .err { margin: 0.6rem 0 0; color: var(--error); font-size: var(--fs-body-sm); }

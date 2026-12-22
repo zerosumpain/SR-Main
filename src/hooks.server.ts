@@ -54,7 +54,7 @@ import '$lib/integrations/platform-boot';
 import { isPublicPath, isGuestAllowedPath } from '$lib/auth';
 import { requiredFor, satisfies } from '$lib/access/catalogue';
 import { requestHost } from '$lib/request-host';
-import { resolveAdminRedirect } from '$lib/components/admin/admin-nav';
+import { resolveAdminRedirect } from '$lib/nav/admin-nav';
 import { isEmailAllowedToSignIn, isOwnerEmail } from '$lib/server/access';
 import { sessionStillAllowed } from '$lib/server/session-recheck';
 import { INVITE_COOKIE, signInWithInvite } from '$lib/server/invites';

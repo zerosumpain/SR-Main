@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { LATELY_KEPT, askHref, latelyWith, matchPlaces, placeAt, placesFor } from '$lib/nav/go';
+import { describe, expect, it, vi } from 'vitest';
+import { ASK_PASS_KEY, LATELY_KEPT, askHref, passAsk, latelyWith, matchPlaces, placeAt, placesFor, withServerPlaces } from '$lib/nav/go';
 import { ROOMS } from '$lib/nav/site-nav';
 
 const owner = placesFor(true);
@@ -20,11 +20,11 @@ describe('the places the map can go', () => {
   });
 
   it('keeps a destination’s room name when its section lists it again', () => {
-    expect(owner.find((p) => p.href === '/jkai/canvas')).toMatchObject({ label: 'Canvas', context: 'Make' });
+    expect(owner.find((p) => p.href === '/jkai/canvas')).toMatchObject({ label: 'Workflows', context: 'Make' });
   });
 
   it('offers a visitor only what a visitor can open', () => {
-    expect(placesFor(false).map((p) => p.href)).toEqual(['/', '/projects', '/blog', '/health']);
+    expect(placesFor(false).map((p) => p.href)).toEqual(['/', '/projects', '/blog', '/now', '/health']);
   });
 
   it('offers a member the pages in their reach', () => {
@@ -91,6 +91,17 @@ describe('asking and remembering', () => {
     expect(askHref('  how did I sleep? ')).toBe('/jkai?q=how%20did%20I%20sleep%3F&send=1');
   });
 
+  it('leaves the pass jkai needs before it will send, for the same words', () => {
+    const kept = new Map<string, string>();
+    vi.stubGlobal('sessionStorage', { setItem: (k: string, v: string) => kept.set(k, v) });
+    passAsk('  how did I sleep? ');
+    vi.unstubAllGlobals();
+    // SR-Jkai-Core's src/lib/jkai/handover.ts reads this key and shape.
+    expect(ASK_PASS_KEY).toBe('sr:ask');
+    expect(JSON.parse(kept.get(ASK_PASS_KEY)!)).toEqual({ q: 'how did I sleep?', at: expect.any(Number) });
+    expect(() => passAsk('no storage here')).not.toThrow();
+  });
+
   it('moves a revisited place to the front without repeating it', () => {
     expect(latelyWith(['/a', '/b', '/c'], '/b')).toEqual(['/b', '/a', '/c']);
   });
@@ -101,5 +112,18 @@ describe('asking and remembering', () => {
     expect(next).toHaveLength(LATELY_KEPT);
     expect(next[0]).toBe('/new');
     expect(next).not.toContain(`/p${LATELY_KEPT - 1}`);
+  });
+});
+
+describe('the places only the server can name', () => {
+  const more = [
+    { label: 'Casebook', href: '/projects/casebook/', context: 'Project', external: true },
+    { label: 'Health again', href: '/health/', context: 'Admin', external: false },
+  ];
+  it('are found by the box, and never repeat one the menu already has', () => {
+    const all = withServerPlaces(owner, more);
+    expect(hrefs('caseb', all)).toEqual(['/projects/casebook/']);
+    expect(all.find((p) => p.href === '/projects/casebook/')?.item.external).toBe(true);
+    expect(all.some((p) => p.label === 'Health again')).toBe(false);
   });
 });

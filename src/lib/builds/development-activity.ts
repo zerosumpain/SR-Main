@@ -1,7 +1,7 @@
 export interface ActivityBuild { status: string; outcome?: string | null; heartbeatAt?: string | null; updatedAt?: string; iterationsCompleted?: number; failure?: { message?: string; kind?: string } | null }
 export function activityStatus(build: ActivityBuild, lastOutput: number, now: number, needsOwner = false) {
   if (build.outcome === 'stopped_by_user') return { label: 'Build stopped', detail: 'Saved work is retained. Stopping a run does not verify or deliver its feature.', warning: false };
-  if (needsOwner) return { label: 'Waiting for your decision', detail: 'Open the decisions below to unblock implementation.', warning: true };
+  if (needsOwner) return { label: 'Waiting for your decision', detail: 'Answer the question at the top of this page and it goes on.', warning: true };
   if (build.status !== 'running') {
     const labels: Record<string, string> = { queued: 'Queued — waiting for a worker', paused: 'Build paused', stopped: 'Build stopped', failed: 'Build failed', completed: 'Iteration work finished' };
     return { label: labels[build.status] ?? build.status, detail: build.failure?.message ?? 'Review the saved output below for the last action and result.', warning: build.status === 'failed' };

@@ -1,23 +1,18 @@
 <script lang="ts">
-  // The design studio's Colour tab: the highlight colour and the second
+  // The design studio's Colour section: the highlight colour and the second
   // colour for dark and light pages (swatches, a sample and a readability
   // verdict), the highlighter for selected and marked text, how strong the
   // colour washes are, and each page colour fine-tuned by hand. Everything
   // goes to the layer being edited: every page, a section or one page.
   import Swatches from '$lib/components/admin/studio/Swatches.svelte';
   import StudioRange from '$lib/components/admin/studio/StudioRange.svelte';
-  import { contrast, mergeLayers, type ThemeLayer } from '$lib/design/studio';
-  import { HIGHLIGHTERS, STOCK_ACCENT, STOCK_PALETTE, STOCK_SECOND, type Ground, type PaletteKey } from '$lib/design/themes';
+  import OwnNote from '$lib/components/admin/studio/OwnNote.svelte';
+  import type { PanelProps } from '$lib/components/admin/studio/panel';
+  import { contrast } from '$lib/design/controls';
+  import { mergeLayers } from '$lib/design/model';
+  import { HIGHLIGHTERS, STOCK_ACCENT, STOCK_PALETTE, STOCK_SECOND, STOCK_STATUS, type Ground, type PaletteKey, type StatusId } from '$lib/design/themes';
 
-  interface Props {
-    layer: ThemeLayer;
-    inherited: ThemeLayer;
-    edit: (fn: (l: ThemeLayer) => void, record?: boolean) => void;
-    commit: () => void;
-    /** Editing every page (not a section or one page). */
-    site: boolean;
-  }
-  let { layer, inherited, edit, commit, site }: Props = $props();
+  let { layer, inherited, edit, commit, site }: PanelProps = $props();
 
   const DAY = [
     { hex: '#c4570a', name: 'Burnt orange (the original)' },
@@ -79,7 +74,8 @@
   function setPal(t: Ground, k: PaletteKey, hex: string | null, record = true) {
     edit((l) => {
       const next = { ...(l.palette[t] ?? {}) };
-      if (hex === null) delete next[k];
+      // What would show anyway is cleared, not kept.
+      if (hex === null || hex === (inherited.palette[t]?.[k] ?? STOCK_PALETTE[t][k])) delete next[k];
       else next[k] = hex;
       if (Object.keys(next).length) l.palette[t] = next;
       else delete l.palette[t];
@@ -87,6 +83,22 @@
       delete l.scheme;
     }, record);
   }
+  const STATUS_ROWS: { id: StatusId; label: string }[] = [
+    { id: 'good', label: 'Good' },
+    { id: 'warn', label: 'Warning' },
+    { id: 'error', label: 'Error' },
+  ];
+  const statusOf = (id: StatusId, t: Ground) => eff.status[id]?.[t] ?? STOCK_STATUS[id][t];
+  function setStatus(id: StatusId, t: Ground, hex: string | null, record = true) {
+    edit((l) => {
+      const next = { ...(l.status[id] ?? {}) };
+      if (hex === null || hex === (inherited.status[id]?.[t] ?? STOCK_STATUS[id][t])) delete next[t];
+      else next[t] = hex;
+      if (next.day || next.night) l.status[id] = next;
+      else delete l.status[id];
+    }, record);
+  }
+  const faint = (t: Ground) => STATUS_ROWS.filter((r) => contrast(statusOf(r.id, t), ground(t)) < 4.5).map((r) => `${r.label.toLowerCase()} (${contrast(statusOf(r.id, t), ground(t))}:1)`);
   const textRatio = (t: Ground) => contrast(pal(t, 'ink'), pal(t, 'ground'));
   const barRatio = (t: Ground) => contrast(pal(t, 'chromeInk'), pal(t, 'chrome'));
 </script>
@@ -99,7 +111,7 @@
   {#each [['night', 'on dark pages', 'The pop of colour on dark backgrounds: the night theme, jkai and dark bands.'], ['day', 'on light pages', 'The same on the paper-coloured pages.']] as const as [t, title, sub] (t)}
     {@const hex = colourOf(which, t)}
     {@const r = readability(hex, t)}
-    <section class="colour">
+    <section class="colour" id="ctl-{which}-{t}">
       <h3>{heading} {title}</h3>
       {#if which === 'accent'}<p class="help">{sub}</p>{/if}
       <Swatches label="{heading} {title}" colours={t === 'night' ? NIGHT : DAY} value={hex} onpick={(h) => pick(which, t, h)} />
@@ -116,21 +128,24 @@
         {r.word} ({r.ratio}:1)
       </p>
       {#if layer[which][t]}<button type="button" class="link" onclick={() => edit((l) => delete l[which][t])}>{site ? 'Back to the original' : 'Same as the rest of the site'}</button>{/if}
+      <OwnNote ids={[`${which}.${t}`]} />
     </section>
   {/each}
 {/each}
 
-<section class="colour">
+<section class="colour" id="ctl-highlight">
   <h3>Highlighter</h3>
   <p class="help">The colour behind text you select, and behind marked words. Unset, it is a wash of the highlight colour.</p>
   <Swatches label="Highlighter" colours={HIGHLIGHTERS} value={eff.highlight ?? ''} onpick={(h) => edit((l) => (l.highlight = h))} />
   <p class="hl-sample">Some text with <mark style={eff.highlight ? `background: color-mix(in srgb, ${eff.highlight} 45%, transparent)` : 'background: var(--accent-tint-25)'}>a marked phrase</mark> in it.</p>
   {#if layer.highlight}<button type="button" class="link" onclick={() => edit((l) => delete l.highlight)}>{site ? 'Use the highlight colour' : 'Same as the rest of the site'}</button>{/if}
+  <OwnNote ids={['highlight']} />
 </section>
 
-<section class="colour">
+<section class="colour" id="ctl-tints">
   <h3>Colour washes</h3>
   <StudioRange
+    setting="tints"
     label="Wash strength"
     help="How strongly picked rows, hovered cards, tags and chart areas are tinted with the highlight colours."
     value={layer.tints === undefined ? null : Math.round(layer.tints * 100)}
@@ -145,11 +160,30 @@
 </section>
 
 <section class="colour">
+  <h3>Good, warning and error</h3>
+  <p class="help">Ticks, falling prices, failed runs. Keep them apart from the highlight colour, so a warning is not mistaken for a link.</p>
+  {#each [['night', 'Dark'], ['day', 'Light']] as const as [t, label] (t)}
+    <p class="m">{label}</p>
+    <div class="pal sr-grid" id="ctl-status-{t}" data-kind="cols" style="--cols: 2">
+      {#each STATUS_ROWS as row (row.id)}
+        <label class="pal-row">
+          <input type="color" value={statusOf(row.id, t)} oninput={(e) => setStatus(row.id, t, e.currentTarget.value.toLowerCase(), false)} onchange={commit} />
+          <span>{row.label}</span>
+          {#if layer.status[row.id]?.[t]}<button type="button" class="link" onclick={() => setStatus(row.id, t, null)}>reset</button>{/if}
+        </label>
+      {/each}
+    </div>
+    <OwnNote ids={STATUS_ROWS.map((r) => `status.${r.id}.${t}`)} />
+    {#if faint(t).length}<p class="read poor">Hard to read as small text on this page colour: {faint(t).join(', ')}. Aim for 4.5 or more.</p>{/if}
+  {/each}
+</section>
+
+<section class="colour">
   <h3>Page colours, by hand</h3>
-  <p class="help">Each colour the page is painted from. Lines, muted text and shades are mixed from these, so a few changes go a long way. The Theme tab has ready-made sets.</p>
+  <p class="help">Each colour the page is painted from. Lines, muted text and shades are mixed from these, so a few changes go a long way. Looks has ready-made sets.</p>
   {#each [['night', 'Dark'], ['day', 'Light']] as const as [t, label] (t)}
     <p class="m">{label} · text {textRatio(t)}:1 · top bar {barRatio(t)}:1</p>
-    <div class="pal sr-grid" data-kind="cols" style="--cols: 2">
+    <div class="pal sr-grid" id="ctl-palette-{t}" data-kind="cols" style="--cols: 2">
       {#each PAL_ROWS as row (row.k)}
         <label class="pal-row">
           <input
@@ -165,6 +199,7 @@
         </label>
       {/each}
     </div>
+    <OwnNote ids={PAL_ROWS.map((r) => `palette.${r.k}.${t}`)} />
     {#if textRatio(t) < 4.5}<p class="read poor">Text is hard to read on this page colour ({textRatio(t)}:1; aim for 4.5 or more).</p>{/if}
   {/each}
 </section>
@@ -183,6 +218,7 @@
     border-bottom: 1px solid var(--line-hair);
   }
   h3 {
+    font-weight: 600;
     margin: 0 0 4px;
     font-size: var(--fs-body);
   }
@@ -204,7 +240,7 @@
     background: none;
     border: 0;
     padding: 0;
-    color: var(--accent);
+    color: var(--accent-text);
     cursor: pointer;
     text-decoration: underline;
     text-underline-offset: 3px;

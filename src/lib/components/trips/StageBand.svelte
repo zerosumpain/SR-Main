@@ -242,7 +242,7 @@
     font-weight: var(--font-display-weight);
     font-size: var(--fs-body-lg);
     line-height: 32px;
-    letter-spacing: -0.01em;
+    letter-spacing: var(--tracking-display);
     color: var(--text-primary);
   }
   .span {
@@ -271,7 +271,7 @@
     font: inherit;
   }
   .sb-link:hover {
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .gap {
     display: inline-block;
@@ -369,7 +369,7 @@
   .adjust:hover,
   .adjust:focus-visible,
   .adjust[aria-expanded='true'] {
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .edits {
     display: flex;

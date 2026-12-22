@@ -256,9 +256,14 @@ export function inkRuler(w: number, h: number, bins: number[] | null, nowBin: nu
   return { frame, ticks: ticks.trim(), quiet: quiet.trim(), busy: busy.trim(), hatch: hatch.trim(), now: r1(now), x0, x1: r1(x1) };
 }
 
-/** The hour labels under the ruler that do not collide with the "now-ish" mark at `now`. */
+/**
+ * The hour labels under the ruler that do not collide with the "now-ish" mark.
+ * Near either end DayRuler hangs that word inward from `now`, so its middle is
+ * half a word further in.
+ */
 export function rulerHours(x0: number, x1: number, now: number, room = 46): Array<{ h: number; x: number }> {
-  return [0, 6, 12, 18, 24].map((h) => ({ h, x: r1(x0 + (h / 24) * (x1 - x0)) })).filter((l) => Math.abs(l.x - now) >= room);
+  const at = now > x1 - 34 ? now - 28 : now < x0 + 34 ? now + 28 : now;
+  return [0, 6, 12, 18, 24].map((h) => ({ h, x: r1(x0 + (h / 24) * (x1 - x0)) })).filter((l) => Math.abs(l.x - at) >= room);
 }
 
 /* --------------------------------------------------------------- the tallies */

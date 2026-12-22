@@ -299,17 +299,17 @@
   .a-sort:hover, .a-sort.on { color: var(--text-primary); }
   .a-sort:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .a-sort-mark { opacity: .55; }
-  .a-sort.on .a-sort-mark { opacity: 1; color: var(--accent); }
+  .a-sort.on .a-sort-mark { opacity: 1; color: var(--accent-text); }
   .a-repositories tbody tr:hover { background: var(--surface-sunken); }
   .a-repositories tbody th { text-align: left; font-weight: 600; min-width: 190px; }
   .a-repositories tbody th a { color: var(--text-primary); text-underline-offset: 3px; }
-  .a-repositories tbody th a:hover { color: var(--accent); }
+  .a-repositories tbody th a:hover { color: var(--accent-text); }
   .a-repositories tbody th small .a-live { color: var(--accent-ink); font-weight: 400; }
   .a-repositories tbody th small { display: block; color: var(--text-muted); font-family: var(--font-body); font-size: var(--fs-label-xs); font-weight: 400; }
   .a-repositories td { text-align: right; font-family: var(--font-code); font-size: var(--fs-label); color: var(--text-secondary); white-space: nowrap; }
   .a-repositories .a-rev, .a-repositories .a-updated { color: var(--text-ghost); }
   .a-repositories .a-spend { color: var(--text-primary); font-weight: 600; }
-  .a-repositories .a-partial { color: var(--accent); margin-left: 2px; }
+  .a-repositories .a-partial { color: var(--accent-text); margin-left: 2px; }
   .a-repositories tfoot th { text-align: left; font-weight: 600; border-top: 1px solid var(--line-strong); border-bottom: 0; }
   .a-repositories tfoot td { border-top: 1px solid var(--line-strong); border-bottom: 0; }
   .a-repositories tfoot th small { display: block; white-space: normal; color: var(--text-muted); font-family: var(--font-body); font-weight: 400; font-size: var(--fs-label-xs); }
@@ -339,7 +339,7 @@
     margin: 0;
   }
   .a-flag {
-    color: var(--accent);
+    color: var(--accent-text);
     font-weight: 700;
   }
   .a-flag.bad {

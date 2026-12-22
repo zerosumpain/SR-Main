@@ -425,7 +425,7 @@
     font-family: var(--font-display);
     font-weight: var(--font-display-weight);
     font-size: var(--fs-body-lg);
-    letter-spacing: -0.01em;
+    letter-spacing: var(--tracking-display);
     color: var(--text-primary);
   }
   .part-sub,

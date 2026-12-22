@@ -88,14 +88,14 @@ describe('BriefingPanel composition', () => {
     expect(html).toContain('/jkai/daydreams/briefing/briefing-1#sec-run-health');
     expect(html).toContain('href="/jkai/daydreams/briefing/briefing-1"');
     expect(html).not.toContain('Sources and evidence');
-    expect(html).not.toContain('Decide what earns attention');
+    expect(html).not.toContain('What goes in your morning briefing');
   });
 
   it('renders configuration instead of an empty legacy briefing', () => {
     const html = renderPanel([]);
 
-    expect(html).toContain('Decide what earns attention');
-    expect(html).toContain('Editorial priorities');
+    expect(html).toContain('What goes in your morning briefing');
+    expect(html).toContain('What matters most');
     expect(html).not.toContain('Sources reporting');
     expect(html).not.toContain('Earlier days');
   });

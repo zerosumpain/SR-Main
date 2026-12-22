@@ -464,8 +464,8 @@ export function wildmindChapter(w: WildmindShowcase): ChapterCopy {
   const one = w.invented === 1;
   return {
     id: 'wildmind',
-    nth: 5,
-    numeral: 'v.',
+    nth: 6,
+    numeral: 'vi.',
     label: 'Wildmind',
     head: 'It makes things up to stay alive',
     tone: 'accent',

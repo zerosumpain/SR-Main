@@ -209,7 +209,7 @@
 .nm-pill[data-state="pending"],
 .nm-pill[data-state="syncing"] {
   border-color: var(--accent-tint-50);
-  color: var(--accent);
+  color: var(--accent-text);
   background: var(--accent-tint-08);
 }
 .nm-pill[data-state="warn"] {
@@ -246,7 +246,7 @@
   font-weight: 500;
   text-transform: uppercase;
   letter-spacing: 0.12em;
-  color: var(--accent);
+  color: var(--accent-text);
   background: none;
   border: none;
   padding: 0;
@@ -289,12 +289,12 @@
   font-family: var(--font-display);
   font-weight: var(--font-display-weight);
   font-size: var(--fs-body-lg);
-  letter-spacing: -0.01em;
+  letter-spacing: var(--tracking-display);
   color: var(--text-primary);
   line-height: 1.15;
 }
 .nm-tile:hover .nm-tile-title {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .nm-tile-sub {
   font-size: var(--fs-nav);
@@ -348,10 +348,8 @@
 .nm-empty {
   padding: 1.4rem;
   text-align: center;
-  font-family: var(--font-mono);
-  font-size: var(--fs-label-xs);
-  color: var(--text-ghost);
-  font-style: italic;
+  font-size: var(--fs-body-sm);
+  color: var(--text-muted);
   border: 1px dashed var(--line-strong);
   background: var(--surface-sunken);
 }
@@ -380,6 +378,11 @@
 }
 .nm-form-row.sr-grid {
   gap: 0.75rem;
+}
+/* A row's label is not left sitting on the field above it. */
+:is(.nm-form-row, .nm-field) + .nm-form-row,
+.nm-form-row + .nm-field {
+  margin-top: 0.9rem;
 }
 @media (max-width: 640px) {
   .nm-form-row { --cols-phone: 1; }
@@ -505,7 +508,7 @@
 }
 .admin-shell .nm-btn-ghost:hover:not(:disabled) {
   border-color: var(--accent);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .admin-shell .nm-btn-ghost[data-active="true"],
 .admin-shell .nm-btn-ghost[aria-pressed="true"] {

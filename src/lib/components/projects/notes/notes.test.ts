@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { benchAside, cardId, chipList, fixingFor, handAside, shortTitle, tallyRows, tiltFor } from './notes';
+import { benchAside, cardBlurb, cardId, chipList, fixingFor, handAside, shortTitle, tallyRows, tiltFor } from './notes';
 import type { ProjectCounts } from '$lib/projects/views';
 
 const counts = (over: Partial<ProjectCounts> = {}): ProjectCounts => ({
@@ -54,6 +54,15 @@ describe('shortTitle', () => {
   });
 });
 
+describe('cardBlurb', () => {
+  it('keeps whole sentences and never cuts one', () => {
+    expect(cardBlurb('One. Two is here. Three.', 20)).toBe('One. Two is here.');
+    expect(cardBlurb('A GOV.UK prototype for plans. More.', 30)).toBe('A GOV.UK prototype for plans.');
+    const long = `${'word '.repeat(60)}end.`;
+    expect(cardBlurb(`${long} Next.`)).toBe(long);
+  });
+});
+
 describe('cardId and chipList', () => {
   it('makes a safe anchor from any key', () => {
     expect(cardId('scs-earnings')).toBe('pn-scs-earnings');
@@ -72,7 +81,7 @@ describe('tallyRows', () => {
     expect(rows.map((r) => r.family)).toEqual(['study', 'game', 'tool', 'agent']);
     expect(rows[0].spoken).toBe('six field studies');
     expect(rows[1].spoken).toBe('three games');
-    expect(rows[3].spoken).toBe('two by an agent');
+    expect(rows[3].spoken).toBe('two by an agent alone');
   });
 
   it('never counts an agent page the reader cannot turn to', () => {
@@ -96,8 +105,8 @@ describe('the asides', () => {
   });
 
   it('accounts for the agent builds under the hand-built count', () => {
-    expect(handAside(2, true)).toBe('and two by an agent.');
-    expect(handAside(0, true)).toBe('and none by an agent, yet.');
+    expect(handAside(2, true)).toBe('and two an agent built alone.');
+    expect(handAside(0, true)).toBe('one of me, and a lot of agents.');
     expect(handAside(0, false)).toBe('every one of them.');
   });
 });

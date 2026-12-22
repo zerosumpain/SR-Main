@@ -37,7 +37,7 @@ it('does not present an expired preview grant as a ready site', () => {
  const position = developmentPosition({ totalTokens: 0, outputTokens: 0, iterations: [] }, state, { status: 'paused' });
  expect(position.ready).toBe(false);
  expect(position.label).toBe('Preview access expired');
- expect(position.previewReason).toContain('refresh access');
+ expect(position.previewReason).toContain('get a new one');
 });
 it('opens the requested feature route while retaining the signed preview grant', () => {
  expect(featurePreviewUrl('https://preview.test/?__sr_grant=example','/travel/rome')).toBe('https://preview.test/travel/rome?__sr_grant=example');

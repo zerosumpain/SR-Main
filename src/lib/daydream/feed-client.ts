@@ -27,4 +27,19 @@ export async function postThought<T = Record<string, unknown>>(
   }
 }
 
+/**
+ * Press a note's solution (`act/solution.ts`): it does what the note suggests,
+ * or takes it back. Resolves to what went wrong, in words, or null. "Open it"
+ * is a press that takes him there.
+ */
+export async function pressSolution(note: { id: string; solution: { kind: string } | null }, op: 'solve' | 'unsolve'): Promise<string | null> {
+  const r = await postThought<{ ok: boolean; reason?: string; href?: string }>({ action: op, thoughtId: note.id });
+  if (!r.ok || !r.out.ok) return r.out.reason ?? r.error ?? 'That did not work.';
+  if (op === 'solve' && note.solution?.kind === 'open' && r.out.href) {
+    if (r.out.href.startsWith('/')) window.location.assign(r.out.href);
+    else window.open(r.out.href, '_blank', 'noopener');
+  }
+  return null;
+}
+
 export { ago, stamp, pct, when } from './format';

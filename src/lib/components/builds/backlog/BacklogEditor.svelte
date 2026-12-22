@@ -929,7 +929,7 @@
   .control:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: var(--accent); }
   .title-input { font-family: var(--font-display); font-size: 1.25rem; font-weight: 650; }
   .model-callout { display: flex; gap: 13px; padding: 14px 16px; border: 1px solid var(--accent-tint-35); background: var(--accent-tint-04); }
-  .spark { color: var(--accent); font-size: 1.35rem; line-height: 1; }
+  .spark { color: var(--accent-text); font-size: 1.35rem; line-height: 1; }
   .model-callout strong { color: var(--text-primary); }
   .model-callout p { margin: 3px 0 0; color: var(--text-secondary); font-size: var(--fs-label); line-height: 1.5; }
 
@@ -985,14 +985,14 @@
   .hd { display: flex; align-items: end; justify-content: space-between; gap: 28px; flex-wrap: wrap; margin-bottom: clamp(20px, 2.4vw, 30px); }
   .hd-left { min-width: 0; }
   .hd-kicker { font-family: var(--font-mono); font-size: var(--fs-label-xs); font-weight: 500; letter-spacing: .18em; text-transform: uppercase; color: var(--accent-ink); margin: 0 0 12px; }
-  .hd-title { font-family: var(--font-display); font-size: clamp(26px, 3vw, 40px); line-height: .94; letter-spacing: -.02em; text-transform: uppercase; color: var(--text-primary); margin: 0; }
+  .hd-title { font-family: var(--font-display); font-size: clamp(26px, 3vw, 40px); line-height: .94; letter-spacing: var(--tracking-display); text-transform: var(--case-title); color: var(--text-primary); margin: 0; }
   .hd-strap { font-size: var(--fs-body-sm); line-height: 1.55; color: var(--text-secondary); text-wrap: pretty; margin: 0; }
 
   /* ── the readiness instrument ─────────────────────────────────────────── */
   .gauge { --g: var(--accent-ink); display: flex; align-items: center; gap: clamp(16px, 2vw, 28px); padding: 16px 20px; border: 1px solid var(--card-border); border-left: 3px solid var(--g); background: var(--bg-section); margin-bottom: clamp(18px, 2.2vw, 26px); }
   .gauge.status-ready { --g: var(--good); }
   .gauge.status-needs_input { --g: var(--warn); }
-  .gauge-fig { font-family: var(--font-display); font-size: 44px; line-height: .8; letter-spacing: -.03em; color: var(--g); margin: 0; flex: none; }
+  .gauge-fig { font-family: var(--font-display); font-size: 44px; line-height: .8; letter-spacing: var(--tracking-display); color: var(--g); margin: 0; flex: none; }
   .gauge-of { font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: .06em; color: var(--text-ghost); margin-left: 3px; }
   .gauge-right { min-width: 0; flex: 1 1 auto; }
   .gauge-meter { display: flex; gap: 2px; max-width: 220px; margin-bottom: 8px; }
@@ -1006,7 +1006,7 @@
 
   .contract { display: flex; flex-direction: column; gap: 1px; background: var(--card-border); border: 1px solid var(--card-border); margin-bottom: clamp(20px, 2.4vw, 30px); }
   .c-row { display: grid; grid-template-columns: 44px minmax(0, 260px) minmax(0, 2.2fr); gap: clamp(14px, 1.8vw, 26px); align-items: start; padding: 20px; background: var(--surface-elevated); }
-  .c-num { font-family: var(--font-display); font-size: 30px; line-height: .8; letter-spacing: -.03em; color: var(--accent); margin: 2px 0 0; }
+  .c-num { font-family: var(--font-display); font-size: 30px; line-height: .8; letter-spacing: var(--tracking-display); color: var(--accent-text); margin: 2px 0 0; }
   .c-say { min-width: 0; display: flex; flex-direction: column; gap: 7px; }
   .c-label { font-family: var(--font-mono); font-size: var(--fs-label-xs); font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--text-primary); }
   .c-help { font-size: var(--fs-label); line-height: 1.5; color: var(--text-muted); text-wrap: pretty; }
@@ -1014,7 +1014,7 @@
 
   /* ── what the builder receives ────────────────────────────────────────── */
   .handover { border: 1px solid var(--card-border); border-top: 3px solid var(--accent); background: var(--bg-section); padding: 18px 20px; margin-bottom: 18px; }
-  .handover .c-label { display: block; margin-bottom: 12px; color: var(--accent); }
+  .handover .c-label { display: block; margin-bottom: 12px; color: var(--accent-text); }
   .handover pre { margin: 0; max-height: 340px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--font-code); font-size: var(--fs-label-xs); line-height: 1.65; color: var(--text-secondary); }
 
   .advanced { grid-column: 1 / -1; }

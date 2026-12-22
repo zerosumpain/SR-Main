@@ -81,7 +81,7 @@ describe('readiness rows — the Connect step as a checklist', () => {
       ['next', 'blocked'],
     ]);
     expect(rows.find((row) => row.id === 'key')?.secret).toBe('STEAM_WEB_API_KEY');
-    expect(rows.find((row) => row.id === 'switch')?.detail).toMatch(/fabric/i);
+    expect(rows.find((row) => row.id === 'switch')?.detail).toMatch(/switches them on too/i);
   });
 
   it('unlocks sign-in only when everything above is done', () => {

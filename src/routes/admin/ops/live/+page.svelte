@@ -1,4 +1,4 @@
-<svelte:head><title>Pulse — Admin</title></svelte:head>
+<svelte:head><title>Running now — Admin</title></svelte:head>
 <script lang="ts">
   import { onMount, onDestroy } from 'svelte';
   import PageWrap from '$lib/components/admin/PageWrap.svelte';
@@ -446,8 +446,7 @@
 <PageWrap width="wide">
   {#snippet head()}
     <PageHeader
-      kicker="Operations"
-      title="Live"
+      title="Running now"
       sub="Background activity — heartbeats, schedules, and recurring services."
     />
   {/snippet}
@@ -476,7 +475,7 @@
   <button class="lane-card" class:active={activeTab === 'live'} onclick={() => activeTab = 'live'}>
     <div class="lane-label">Engine</div>
     <div class="lane-value">{live.engine.loopMaxMs.toFixed(0)}<span class="lane-unit">ms</span></div>
-    <div class="lane-meta">loop max · 503 at ≥5000</div>
+    <div class="lane-meta">longest pause · turns work away at 5000</div>
   </button>
 </div>
 
@@ -837,7 +836,7 @@
 
 <style>
   .live-meta { display: flex; gap: 1rem; align-items: center; font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--text-muted); margin: 0.75rem 0 0.5rem; }
-  .link-btn { background: none; border: none; padding: 0; font: inherit; color: var(--accent); cursor: pointer; text-decoration: underline dotted; }
+  .link-btn { background: none; border: none; padding: 0; font: inherit; color: var(--accent-text); cursor: pointer; text-decoration: underline dotted; }
   .link-btn:hover { color: var(--text-primary); }
 
   .sec-title { font-family: var(--font-mono); font-size: var(--fs-label-xs); font-weight: 500; text-transform: uppercase; letter-spacing: 0.14em; color: var(--text-ghost); margin: 1.5rem 0 0.5rem; }
@@ -856,22 +855,22 @@
 
 
   .sys-grid { display: grid; gap: 0.85rem; --layout-tile-min: var(--layout-card-min); }
-  .sys-card { background: var(--surface-sunken); border: 1px solid var(--line-strong); padding: 0.95rem 1.05rem; }
+  .sys-card { background: var(--card-fill, var(--surface-sunken)); border: var(--border-w) solid var(--card-line, var(--line-strong)); padding: 0.95rem 1.05rem; border-radius: var(--radius-card); box-shadow: var(--card-shadow, none); }
   .sys-card header { display: flex; justify-content: space-between; align-items: baseline; gap: 0.6rem; margin-bottom: 0.5rem; }
   .sys-card h3 { font-family: var(--font-brand); font-weight: 500; font-size: 1.05rem; margin: 0; text-transform: lowercase; letter-spacing: -0.005em; color: var(--text-primary); }
-  .sys-card .sys-cadence { font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--accent); text-transform: uppercase; letter-spacing: 0.1em; }
+  .sys-card .sys-cadence { font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--accent-text); text-transform: uppercase; letter-spacing: 0.1em; }
   .sys-card p { font-family: var(--font-sans); font-size: var(--fs-label); line-height: 1.5; color: var(--text-secondary); margin: 0 0 0.55rem; }
   .sys-card .sys-file { font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--text-ghost); }
 
   .process-list { list-style: none; padding: 0; margin: 0; counter-reset: ps; }
   .process-list li { display: flex; gap: 0.8rem; padding: 0.7rem 0; border-bottom: 1px solid var(--line-hair); }
   .process-list li:last-child { border-bottom: none; }
-  .process-step-num { font-family: var(--font-brand); font-size: 1.4rem; font-weight: 500; color: var(--accent); width: 2rem; flex: none; line-height: 1; padding-top: 0.15rem; }
+  .process-step-num { font-family: var(--font-brand); font-size: 1.4rem; font-weight: 500; color: var(--accent-text); width: 2rem; flex: none; line-height: 1; padding-top: 0.15rem; }
   .process-step-label { font-family: var(--font-mono); font-size: var(--fs-label-xs); font-weight: 500; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-primary); }
   .process-step-detail { font-family: var(--font-sans); font-size: var(--fs-label); line-height: 1.5; color: var(--text-secondary); margin-top: 0.2rem; }
 
   /* Heartbeat tab */
-  .layer-explainer { background: var(--surface-sunken); border: 1px solid var(--line-strong); padding: 1rem 1.1rem; margin: 0.5rem 0 1.5rem; }
+  .layer-explainer { background: var(--card-fill, var(--surface-sunken)); border: var(--border-w) solid var(--card-line, var(--line-strong)); padding: 1rem 1.1rem; margin: 0.5rem 0 1.5rem; border-radius: var(--radius-card); box-shadow: var(--card-shadow, none); }
   .layer-card { padding: 0.7rem 0.8rem; border-left: 3px solid var(--line-strong); background: var(--bg-base); }
   .layer-card .layer-cad { font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: 0.12em; color: var(--text-ghost); margin-bottom: 0.3rem; }
   .layer-card .layer-name { font-family: var(--font-brand); font-size: 1.1rem; font-weight: 500; text-transform: lowercase; letter-spacing: -0.005em; color: var(--text-primary); margin-bottom: 0.3rem; }
@@ -902,7 +901,7 @@
   .pulse-stream .pulse-elapsed { color: var(--text-muted); text-align: right; }
   .pulse-stream .pulse-summary { color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .pulse-heartbeat .pulse-kind { color: var(--info); }
-  .pulse-phase_change .pulse-kind { color: var(--accent); }
+  .pulse-phase_change .pulse-kind { color: var(--accent-text); }
   .pulse-job_start .pulse-kind { color: var(--success); }
   .pulse-job_done .pulse-kind { color: var(--success); }
   .pulse-job_error .pulse-kind { color: var(--error); }
@@ -943,7 +942,7 @@
   .flow-list { list-style: none; padding: 0; margin: 0 0 0.8rem; border: 1px solid var(--line-strong); background: var(--surface-sunken); }
   .flow-row { display: grid; grid-template-columns: 24px 90px 1fr 220px 80px; gap: 0.6rem; align-items: center; padding: 6px 12px; border-bottom: 1px solid var(--line-hair); font-family: var(--font-mono); font-size: var(--fs-label-xs); }
   .flow-row:last-child { border-bottom: none; }
-  .flow-pip { color: var(--accent); }
+  .flow-pip { color: var(--accent-text); }
   .flow-kind { color: var(--text-ghost); text-transform: uppercase; letter-spacing: 0.08em; font-size: var(--fs-label-xs); }
   .flow-name { color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .flow-meta { color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

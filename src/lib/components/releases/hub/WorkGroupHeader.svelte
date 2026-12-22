@@ -86,7 +86,7 @@
   .eyebrow, .group-count, .session-date, .cost, .session-context, .stage-name, .stage-cost {
     font-family: var(--font-mono); font-size: var(--fs-label-xs); font-variant-numeric: tabular-nums;
   }
-  .eyebrow { color: var(--accent); text-transform: uppercase; letter-spacing: var(--tracking-label); font-weight: 700; }
+  .eyebrow { color: var(--accent-text); text-transform: uppercase; letter-spacing: var(--tracking-label); font-weight: 700; }
   .group-count { color: var(--text-muted); white-space: nowrap; }
   .unlinked-note { color: var(--text-muted); font-size: var(--fs-label); margin: 0.5rem 0 0; }
   .session { border-top: 1px solid var(--line-hair); }

@@ -1,0 +1,180 @@
+<script lang="ts">
+  // The wall the posters hang on. Everything they share is declared here and
+  // nowhere else: the stage (one clock, "Hold still", arrivals), the palette
+  // each ground colour is made of, the text classes, and the slide-over on
+  // wide screens ($lib/now/stack). See Poster, Figure and Drawing for the parts.
+  import { onMount, type Snippet } from 'svelte';
+  import { stack } from '$lib/now/stack';
+  import { provideStage } from '$lib/now/stage.svelte';
+  import { useSiteTheme } from '$lib/theme/site-theme.svelte';
+
+  let { children }: { children: Snippet } = $props();
+
+  const stage = provideStage();
+  const theme = useSiteTheme();
+  let root = $state<HTMLElement>();
+
+  onMount(() => {
+    const stop = stage.start();
+    const unstack = stack(root!);
+    // Loops drawn in CSS rest while their poster is off screen.
+    const off = new IntersectionObserver((es) => es.forEach((e) => e.target.toggleAttribute('data-off', !e.isIntersecting)), { rootMargin: '60px' });
+    for (const p of root!.querySelectorAll(':scope > .poster')) off.observe(p);
+    return () => {
+      off.disconnect();
+      unstack();
+      stop();
+    };
+  });
+
+  $effect(() => {
+    void theme?.value;
+    // After the frame has put the new theme's class on, not before.
+    const id = requestAnimationFrame(() => stage.clock.recolour());
+    return () => cancelAnimationFrame(id);
+  });
+</script>
+
+<div class="posters" bind:this={root} data-live={stage.live ? '' : undefined} data-held={stage.held ? '' : undefined}>
+  {@render children()}
+</div>
+
+<style>
+  /* ---- the palette, made from the design tokens ---- */
+  .posters {
+    /* The same in both themes. */
+    --c-ink: var(--code-bg);
+    --c-cream: var(--code-text);
+    --c-paper: color-mix(in srgb, var(--code-text) 62%, white);
+    /* Hue from the token, lightness fixed: `--accent-ink` is dark by day and light by night, and the
+       studio can change it, but the words on these grounds must stay readable either way. The three
+       cool ones follow the studio only between green and violet: a yellow or a red this dark is mud,
+       and four posters are painted in it. The color-mix makes the browser hand a canvas plain sRGB. */
+    --c-orange: color-mix(in srgb, oklch(from var(--accent-on-dark) 0.715 0.15 h) 100%, black);
+    --c-burnt: color-mix(in srgb, oklch(from var(--accent-on-dark) 0.565 0.16 calc(h - 9)) 100%, black);
+    --c-rust: color-mix(in srgb, oklch(from var(--accent-on-dark) 0.34 0.085 h) 100%, black);
+    --c-petrol: color-mix(in srgb, oklch(from var(--accent-ink) 0.434 0.073 clamp(165, h, 285)) 100%, black);
+    --c-deep: color-mix(in srgb, oklch(from var(--accent-ink) 0.345 0.058 clamp(165, h, 285)) 100%, black);
+    --c-pale: color-mix(in srgb, oklch(from var(--accent-ink) 0.745 0.062 clamp(165, h, 285)) 100%, black);
+    --c-olive: color-mix(in srgb, oklch(from var(--good) 0.482 0.065 h) 100%, black);
+    --c-leaf: color-mix(in srgb, oklch(from var(--good) 0.665 0.085 h) 100%, black);
+    /* The two that change over: `ink` is the page's own ground, `cream` is the other one. */
+    --c-turned-mark: var(--c-burnt);
+    --c-turned-mark2: var(--c-petrol);
+    display: flow-root;
+    background: var(--bg);
+  }
+  /* By day the cream posters turn dark, so their marks have to turn light. */
+  :global(.sr-page:not(.sr-dark)) .posters {
+    --c-turned-mark: var(--c-orange);
+    --c-turned-mark2: var(--c-pale);
+  }
+  .posters :global([data-ground='ink']) {
+    --p-ground: var(--c-page);
+    --p-text: var(--c-page-text);
+    --p-soft: var(--c-page-soft);
+    --p-mark: var(--c-page-mark);
+    --p-mark2: var(--c-page-mark2);
+    --p-line: color-mix(in srgb, var(--c-page-text) 24%, var(--c-page));
+  }
+  .posters {
+    --c-page: var(--bg);
+    --c-page-text: var(--text-primary);
+    --c-page-soft: var(--text-secondary);
+    --c-page-mark: var(--accent);
+    --c-page-mark2: var(--accent-ink);
+  }
+  .posters :global([data-ground='cream']) {
+    --p-ground: var(--c-page-text);
+    --p-text: var(--c-page);
+    --p-soft: color-mix(in srgb, var(--c-page) 80%, var(--c-page-text));
+    --p-mark: var(--c-turned-mark);
+    --p-mark2: var(--c-turned-mark2);
+    --p-line: color-mix(in srgb, var(--c-page) 24%, var(--c-page-text));
+  }
+  .posters :global([data-ground='orange']) {
+    --p-ground: var(--c-orange);
+    --p-text: var(--c-ink);
+    --p-soft: color-mix(in srgb, var(--c-ink) 88%, var(--c-orange));
+    --p-mark: var(--c-paper);
+    --p-mark2: var(--c-deep);
+    --p-line: color-mix(in srgb, var(--c-ink) 26%, var(--c-orange));
+  }
+  .posters :global([data-ground='petrol']) {
+    --p-ground: var(--c-petrol);
+    --p-text: var(--c-cream);
+    --p-soft: color-mix(in srgb, var(--c-cream) 86%, var(--c-petrol));
+    --p-mark: var(--c-orange);
+    --p-mark2: var(--c-pale);
+    --p-line: color-mix(in srgb, var(--c-pale) 34%, var(--c-petrol));
+  }
+  .posters :global([data-ground='pale']) {
+    --p-ground: var(--c-pale);
+    --p-text: var(--c-ink);
+    --p-soft: color-mix(in srgb, var(--c-ink) 86%, var(--c-pale));
+    --p-mark: var(--c-paper);
+    --p-mark2: var(--c-deep);
+    --p-line: color-mix(in srgb, var(--c-ink) 26%, var(--c-pale));
+  }
+  .posters :global([data-ground='olive']) {
+    --p-ground: var(--c-olive);
+    --p-text: var(--c-paper);
+    --p-soft: color-mix(in srgb, var(--c-paper) 88%, var(--c-olive));
+    --p-mark: var(--c-orange);
+    --p-mark2: color-mix(in srgb, var(--c-leaf) 50%, var(--c-cream));
+    --p-line: color-mix(in srgb, var(--c-cream) 26%, var(--c-olive));
+  }
+  .posters :global([data-ground='sky']) {
+    --p-ground: color-mix(in srgb, var(--c-deep) 55%, var(--c-ink));
+    --p-text: var(--c-cream);
+    --p-soft: color-mix(in srgb, var(--c-cream) 86%, var(--c-deep));
+    --p-mark: var(--c-orange);
+    --p-mark2: var(--c-pale);
+    --p-line: color-mix(in srgb, var(--c-pale) 26%, var(--c-ink));
+  }
+  .posters :global([data-ground]) {
+    background: var(--p-ground);
+    color: var(--p-text);
+    /* The site's own parts (.btn, a focus ring) follow the poster they stand on. */
+    --text-primary: var(--p-text);
+    --text-secondary: var(--p-soft);
+    --text-muted: var(--p-soft);
+    --accent: var(--p-text);
+    --accent-text: var(--p-text);
+    --bg: var(--p-ground);
+    --line-strong: var(--p-text);
+    --line-hair: var(--p-line);
+  }
+
+  /* ---- words: sentences in the body face, short labels in mono ---- */
+  .posters :global(.say) { margin: 0; font-size: var(--fs-body-lg); line-height: 1.42; text-wrap: pretty; }
+  .posters :global(.sub) { margin: 0; font-size: var(--fs-body); line-height: 1.5; color: var(--p-soft); text-wrap: pretty; }
+  .posters :global(.label) { margin: 0; font-family: var(--font-mono); font-size: var(--fs-label); font-weight: 500; line-height: 1.4; letter-spacing: var(--tracking-chip); text-transform: uppercase; }
+  .posters :global(.title) { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: var(--title, clamp(2.5rem, 7.4cqi, 7rem)); line-height: 0.92; letter-spacing: -0.045em; text-transform: uppercase; text-wrap: balance; }
+  .posters :global(.sr-only) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .posters :global(:is(.say, .sub, .facts) a) { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+  .posters :global(:is(.say, .sub, .facts) a:hover) { text-decoration-thickness: 3px; }
+  .posters :global(a:focus-visible), .posters :global(button:focus-visible), .posters :global([tabindex]:focus-visible), .posters :global(summary:focus-visible) { outline: 3px solid var(--p-text); outline-offset: 3px; }
+  @media (min-width: 1200px) {
+    .posters :global(.say) { font-size: var(--fs-display-xs); line-height: 1.36; }
+  }
+
+  /* ---- the slide-over ---- */
+  .posters :global(> .at) { display: block; height: 0; scroll-margin-top: var(--site-nav-height); }
+  .posters :global(> .poster) { position: relative; isolation: isolate; }
+  @media (min-width: 821px) and (min-height: 640px) and (prefers-reduced-motion: no-preference) {
+    .posters :global(> .poster[data-pinned]) { position: sticky; top: var(--pin); }
+  }
+
+  /* ---- standing still ---- */
+  .posters :global(:is([data-off], [data-covered]) *) { animation-play-state: paused !important; }
+  /* Off, not paused: a loop caught half way would be left half drawn. */
+  .posters[data-held] :global(*) { animation: none !important; transition: none !important; }
+  /* Before the page wakes up, or with no JavaScript at all, the wish is still kept. */
+  @media (prefers-reduced-motion: reduce) {
+    .posters:not([data-live]) :global(*) { animation: none !important; transition: none !important; }
+  }
+  @media print {
+    .posters :global(> .poster) { position: static !important; min-height: 0; break-inside: avoid; }
+  }
+</style>

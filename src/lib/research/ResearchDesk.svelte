@@ -2122,7 +2122,7 @@
     top: -10px;
     right: 2px;
     font-size: var(--fs-label-xs);
-    color: var(--accent);
+    color: var(--accent-text);
     pointer-events: none;
     font-family: var(--font-mono);
     letter-spacing: 0;
@@ -2250,7 +2250,7 @@
     border-left: 1px solid var(--card-border);
   }
   .hifi-zoomctl button:hover {
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .hifi-zoomctl .zv {
     padding: 0 8px;

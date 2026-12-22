@@ -398,6 +398,7 @@
 </div>
 
 <style>
+  /* Typed weights and spacing stay: the front page keeps its own look (D8, D10). */
   .hn {
     --gut: clamp(16px, 4vw, 64px);
     --ctl: 200px;
@@ -523,12 +524,10 @@
     letter-spacing: 0;
     vertical-align: 0.5em;
   }
-  /* Marginalia: lower case, Fraunces italic, in a softer ink. */
+  /* A fact beside a reading: lower case, in the reading face and a softer ink. */
   .hn-aside {
-    font-family: var(--fs-serif);
-    font-optical-sizing: auto;
-    font-style: italic;
-    font-size: 16px;
+    font-family: var(--font-body);
+    font-size: 15px;
     line-height: 1.3;
     color: var(--on-ink-70);
   }
@@ -689,9 +688,8 @@
     gap: 2px;
   }
   .hn-dd-lead {
-    font-family: var(--fs-serif);
-    font-style: italic;
-    font-size: 16px;
+    font-family: var(--font-body);
+    font-size: 15px;
     line-height: 1.2;
     color: var(--on-ink-80);
   }
@@ -766,9 +764,8 @@
     color: rgba(26, 16, 8, 0.65) !important;
   }
   .hn-card-s {
-    font-family: var(--fs-serif);
-    font-style: italic;
-    font-size: 16px;
+    font-family: var(--font-body);
+    font-size: 15px;
     line-height: 1.25;
     color: var(--text-secondary);
   }
@@ -845,13 +842,20 @@
     /* However long the owner's tagline runs, the line wraps rather than
        widening the mast, so the date stamp keeps its corner beside "JK's".
        The line still counts for exactly the default line's width: the
-       default measures 624px at --fs-body-lg (18px), which is 34.67em, and
+       default measures 633px at --fs-body-lg (19px), which is 33.32em, and
        the title is narrower than that below about 1225px. Without the
        intrinsic size the default would wrap and pull the stamp left at
        1100-1224px. Re-measure if DEFAULT_LANDING_TAGLINE changes. */
-    .hn-mast :global(.ht-lede) {
+    .hn-mast :global(:is(.ht-lede, .ht-who)) {
       contain: inline-size;
-      contain-intrinsic-inline-size: 34.7em;
+    }
+    .hn-mast :global(.ht-lede) {
+      contain-intrinsic-inline-size: 33.4em;
+    }
+    /* The second line is longer than the title: it runs on into the mast's spare
+       width beside it rather than drop its last word. */
+    .hn-mast :global(.ht-who) {
+      margin-right: -80px;
     }
     .hn-pulse {
       grid-template-columns: subgrid;

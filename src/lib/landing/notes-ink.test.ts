@@ -140,6 +140,8 @@ describe('inkRuler', () => {
     const hours = rulerHours(r.x0, r.x1, r.now).map((l) => l.h);
     expect(hours).toEqual([0, 6, 18, 24]);
     expect(rulerHours(0, 480, 1000).map((l) => l.h)).toEqual([0, 6, 12, 18, 24]);
+    // On a phone, just after midnight: the word runs right, over 06.
+    expect(rulerHours(0, 340, 20).map((l) => l.h)).toEqual([0, 12, 18, 24]);
   });
 });
 

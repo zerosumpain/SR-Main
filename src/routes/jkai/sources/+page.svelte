@@ -85,11 +85,11 @@
     <div class="title-row">
       <div>
         <h1>Sources</h1>
-        <p class="lede">Connect accounts and archives once. Decide separately what jkai, Daydream and workflows may learn from them.</p>
+        <p class="lede">Connect an account or upload an archive once, then choose what jkai, daydreams and workflows may each see of it.</p>
       </div>
       <div class="head-actions">
         <a class="primary-action" href="/jkai/sources/onboard?restart=1">Start guided setup →</a>
-        <a class="audit-link" href="/jkai/activity">Open activity audit</a>
+        <a class="audit-link" href="/jkai/activity">See what came in</a>
       </div>
     </div>
   </header>
@@ -103,9 +103,9 @@
   </dl>
 
   {#if !data.enabled}
-    <aside class="fabric-state" aria-label="Activity fabric status">
-      <span class="state-mark">STAGED</span>
-      <p><strong>The fabric is off.</strong> Nothing connects or syncs until you turn it on. The switch is on the Connect step of guided setup — pick a source and it is one click.</p>
+    <aside class="fabric-state" aria-label="Whether jkai may use these sources">
+      <span class="state-mark">Off</span>
+      <p><strong>jkai is not using any of these sources yet.</strong> Nothing connects or syncs until you turn them on. Pick a source, and the switch is on its Connect step.</p>
     </aside>
   {/if}
 
@@ -131,7 +131,7 @@
     {#if data.connections.length === 0}
       <div class="empty">
         <p>No activity sources yet.</p>
-        <span>A connection appears after you choose its evidence boundary. Every downstream use remains off until you grant it separately.</span>
+        <span>A source shows here once you have set it up. Nothing uses it until you say so.</span>
       </div>
     {:else}
       <ul class="connections">
@@ -154,9 +154,9 @@
     <div class="section-head">
       <div>
         <p class="section-code">B / Add a source</p>
-        <h2 id="catalogue-title">What reflects your days?</h2>
+        <h2 id="catalogue-title">What you can add</h2>
       </div>
-      <p class="section-note">The badge says how evidence really arrives.</p>
+      <p class="section-note">The tags say how each one arrives.</p>
     </div>
 
     <div class="catalogue-tools">
@@ -191,10 +191,10 @@
                 </div>
                 <p class="provider-note">{provider.availabilityNote}</p>
                 {#if !provider.canStart && provider.startBlocker !== 'not_launched'}
-                  <p class="blocker-note">{describeStartBlocker(provider.startBlocker)} · fixed in guided setup</p>
+                  <p class="blocker-note">{describeStartBlocker(provider.startBlocker)}. The guided setup sorts this out.</p>
                 {/if}
                 {#if provider.policyGate}
-                  <p class="policy-note">Policy gate · {provider.policyGate}</p>
+                  <p class="policy-note">Before turning it on: {provider.policyGate}</p>
                 {/if}
                 <div class="card-action">
                   <a class:ready={provider.canStart} href="/jkai/sources/onboard?provider={provider.id}&restart=1">{actionLabel(provider)}</a>
@@ -216,10 +216,10 @@
       <a href="/jkai/settings/data-access">Open data access →</a>
     </div>
     <div class="use-grid sr-grid" data-kind="cols">
-      <div><strong>jkai</strong><span>Searches bounded event metadata when your question needs it.</span></div>
-      <div><strong>Daydream</strong><span>Receives daily aggregates with coverage and evidence quality.</span></div>
-      <div><strong>Briefing</strong><span>May surface small changes without exposing raw account content.</span></div>
-      <div><strong>Workflows & Intel</strong><span>Stay off until you explicitly grant a category and data class.</span></div>
+      <div><strong>jkai</strong><span>Looks something up when your question needs it.</span></div>
+      <div><strong>Daydream</strong><span>Gets daily totals, and how complete they are.</span></div>
+      <div><strong>Briefing</strong><span>May mention a small change, never what is in the account.</span></div>
+      <div><strong>Workflows and intel</strong><span>Off until you allow a kind of data.</span></div>
     </div>
   </section>
   </Layout>
@@ -236,34 +236,34 @@
   .catalogue-tools p { margin: 0 0 10px; font-size: var(--fs-label); color: var(--text-muted); }
 
   .sources-head { padding-bottom: 28px; border-bottom: 2px solid var(--line-title); }
-  .eyebrow, .section-code { margin: 0 0 8px; font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
+  .eyebrow, .section-code { margin: 0 0 8px; font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent-text); }
   .title-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
   .lede { margin: 14px 0 0; font-size: var(--fs-body); line-height: 1.55; color: var(--text-muted); }
-  .audit-link, .section-head a { color: var(--accent); font-family: var(--font-mono); font-size: var(--fs-label); text-decoration: none; white-space: nowrap; }
+  .audit-link, .section-head a { color: var(--accent-text); font-family: var(--font-mono); font-size: var(--fs-label); text-decoration: none; white-space: nowrap; }
   .audit-link:hover, .section-head a:hover { text-decoration: underline; text-underline-offset: 3px; }
-  .fabric-state { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: start; margin: 22px 0 0; padding: 14px; border: 1px solid var(--line-strong); background: color-mix(in srgb, var(--accent) 7%, transparent); }
+  .fabric-state { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: start; margin: 22px 0 0; padding: 14px; border: var(--border-w) solid var(--card-line, var(--line-strong)); background: color-mix(in srgb, var(--accent) 7%, transparent); border-radius: var(--radius-card); box-shadow: var(--card-shadow, none); }
   .fabric-state p { margin: 0; color: var(--text-muted); line-height: 1.5; }
   .fabric-state strong { color: var(--text-primary); }
   .head-actions { display: grid; justify-items: end; gap: 9px; }
   .head-actions .primary-action { padding: 12px 16px; min-height: 44px; border: 1px solid var(--text-primary); background: var(--text-primary); color: var(--bg); font-family: var(--font-mono); font-size: var(--fs-label-xs); text-decoration: none; text-transform: uppercase; white-space: nowrap; }
-  .resume-card { display: grid; grid-template-columns: auto 1fr auto; gap: 16px; align-items: center; margin-top: 22px; padding: 16px; border: 1px solid var(--success); background: color-mix(in srgb, var(--success) 6%, transparent); color: inherit; text-decoration: none; }
+  .resume-card { display: grid; grid-template-columns: auto 1fr auto; gap: 16px; align-items: center; margin-top: 22px; padding: 16px; border: var(--border-w) solid var(--card-line, var(--success)); background: color-mix(in srgb, var(--success) 6%, transparent); color: inherit; text-decoration: none; border-radius: var(--radius-card); box-shadow: var(--card-shadow, none); }
   .resume-card:hover strong { color: var(--success); }
   .resume-mark { padding: 3px 6px; border: 1px solid currentColor; color: var(--success); font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; }
   .resume-card > span:nth-child(2) { display: grid; gap: 3px; }
   .resume-card small { color: var(--text-muted); }
   .state-mark, .availability { font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: 0.09em; text-transform: uppercase; }
-  .state-mark { padding: 2px 6px; border: 1px solid currentColor; color: var(--accent); }
+  .state-mark { padding: 2px 6px; border: 1px solid currentColor; color: var(--accent-text); }
   .section { padding: 34px 0; border-bottom: 1px solid var(--line-strong); }
   .section-head { display: flex; align-items: end; justify-content: space-between; gap: 20px; margin-bottom: 18px; }
-  .section-head h2 { margin: 0; font-family: var(--font-display); font-size: clamp(1.375rem, 2.5vw, 2rem); font-weight: 500; }
+  .section-head h2 { margin: 0; font-family: var(--font-display); font-size: clamp(1.375rem, 2.5vw, 2rem); font-weight: var(--font-display-weight); letter-spacing: var(--tracking-display); }
   .count { min-width: 36px; height: 36px; display: inline-grid; place-items: center; border: 1px solid var(--line-strong); font-family: var(--font-mono); }
   .section-note { margin: 0; color: var(--text-ghost); font-size: var(--fs-label); }
-  .empty { padding: 22px; border: 1px dashed var(--line-strong); }
+  .empty { padding: 22px; border: 1px dashed var(--line-strong); border-radius: var(--radius-card); box-shadow: var(--card-shadow, none); }
   .empty p { margin: 0 0 6px; font-size: var(--fs-body); }
   .empty span { color: var(--text-muted); font-size: var(--fs-label); }
   .connections { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line-strong); }
   .connections a { display: grid; grid-template-columns: minmax(160px, 1fr) auto auto auto 20px; gap: 16px; align-items: center; padding: 13px 0; color: inherit; text-decoration: none; border-bottom: 1px solid var(--line-strong); }
-  .connections a:hover .connection-provider { color: var(--accent); }
+  .connections a:hover .connection-provider { color: var(--accent-text); }
   .connection-provider { font-weight: 600; }
   .connection-mode, .connection-health, .connection-time { font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--text-muted); text-transform: uppercase; }
   .connection-health { padding: 2px 5px; border: 1px solid currentColor; }
@@ -276,7 +276,7 @@
   .provider-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
   .provider-code { width: 44px; height: 32px; display: grid; place-items: center; border: 1px solid var(--line-strong); font-family: var(--font-mono); font-size: var(--fs-label-xs); }
   .availability { color: var(--text-ghost); }
-  .provider-card h4 { margin: 22px 0 5px; font-family: var(--font-display); font-size: var(--fs-display-xs); font-weight: 500; }
+  .provider-card h4 { margin: 22px 0 5px; font-family: var(--font-display); font-size: var(--fs-display-xs); font-weight: var(--font-display-weight); letter-spacing: var(--tracking-display); }
   .provider-description { margin: 0; color: var(--text-muted); font-size: var(--fs-body); line-height: 1.45; }
   .setup-summary { display: grid; gap: 6px; margin: 14px 0 0; }
   .setup-summary div { display: grid; grid-template-columns: 90px 1fr; gap: 8px; }
@@ -285,11 +285,11 @@
   .setup-summary dd { color: var(--text-muted); }
   .mode-row { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 14px; }
   .mode-row span { padding: 2px 5px; border: 1px solid var(--line-strong); font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--text-muted); }
-  .provider-note, .policy-note { margin: 12px 0 0; font-size: var(--fs-label-xs); line-height: 1.45; color: var(--text-ghost); }
-  .policy-note { color: var(--accent); }
-  .blocker-note { margin: 10px 0 0; font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: .06em; color: var(--accent); }
+  .provider-note, .policy-note { margin: 12px 0 0; font-size: var(--fs-label); line-height: 1.45; color: var(--text-muted); }
+  .policy-note { color: var(--accent-text); }
+  .blocker-note { margin: 10px 0 0; font-size: var(--fs-label); color: var(--accent-text); }
   .card-action { margin-top: auto; padding-top: 18px; font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; }
-  .card-action a { color: var(--accent); text-decoration: none; }
+  .card-action a { color: var(--accent-text); text-decoration: none; }
   .card-action a:not(.ready) { color: var(--text-muted); }
   .card-action a:hover { text-decoration: underline; text-underline-offset: 3px; }
   .use-grid { display: grid; --cols: 2; border-top: 1px solid var(--line-strong); border-left: 1px solid var(--line-strong); gap: 0; }

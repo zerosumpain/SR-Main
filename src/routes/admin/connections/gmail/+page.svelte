@@ -62,7 +62,6 @@
 <PageWrap>
   {#snippet head()}
     <PageHeader
-      kicker="Channels"
       title="Gmail"
       sub="Connected Gmail accounts. Disconnecting one deletes the notes, graph facts and files taken from its mail."
     >

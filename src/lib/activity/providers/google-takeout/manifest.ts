@@ -6,7 +6,7 @@ export const googleTakeoutManifest: ProviderManifest = {
   category: 'music_podcasts',
   description: 'YouTube and YouTube Music history from an archive you export.',
   availability: 'planned',
-  availabilityNote: 'Import only: the YouTube API does not expose watch history.',
+  availabilityNote: 'Upload only: YouTube does not share watch history any other way.',
   modes: ['import'],
   evidenceModes: ['archive_import'],
   eventTypes: ['media.video.watched', 'media.track.listened'],
@@ -17,5 +17,5 @@ export const googleTakeoutManifest: ProviderManifest = {
   supportsWebhooks: false,
   requiredSecrets: [],
   policyGate:
-    'Enable only after an owner fixture confirms format; cross-source projections require policy review.',
+    'Check one real archive before turning this on.',
 };

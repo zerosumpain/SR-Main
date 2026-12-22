@@ -107,7 +107,6 @@
 <PageWrap width="wide">
   {#snippet head()}
     <PageHeader
-      kicker="Access"
       title="Share links"
       sub="Every link the site has handed out, of every kind: the address, what it opens, who has opened it, when, and where they came from. Owner only: the addresses here work."
     />
@@ -477,7 +476,7 @@
     color: var(--text-muted);
   }
   .fwd {
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .spark {
     width: 96px;

@@ -84,7 +84,7 @@
   .v-pill strong {
     margin-left: 4px;
     font-weight: 700;
-    color: var(--accent);
+    color: var(--accent-text);
   }
   /* Only the bad end is coloured. A green tick for "you wrote like yourself"
      would be noise on a page where that is the normal state. */

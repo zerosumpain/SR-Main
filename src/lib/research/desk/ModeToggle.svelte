@@ -90,7 +90,7 @@
     outline-offset: -1px;
   }
   .dark .mt-seg.active { color: var(--chrome-bg); background: var(--chrome-ink); outline-color: var(--chrome-ink); }
-  .mt-seg.busy { color: var(--accent); }
+  .mt-seg.busy { color: var(--accent-text); }
   .dark .mt-seg.busy { color: var(--accent-on-dark); }
   .dot {
     width: 8px;

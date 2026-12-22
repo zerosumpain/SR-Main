@@ -267,10 +267,10 @@
     display: block;
     margin-top: 2px;
     font-family: var(--font-display);
-    font-weight: 800;
+    font-weight: var(--font-display-weight);
     font-size: var(--fs-body-sm);
     line-height: 1.2;
-    letter-spacing: -0.01em;
+    letter-spacing: calc(var(--tracking-display) * 0.5);
   }
 
   /* ----------------------------------------------------------- callouts */
@@ -338,9 +338,9 @@
   }
   .v {
     font-family: var(--font-display);
-    font-weight: 800;
+    font-weight: var(--font-display-weight);
     font-size: 24px;
-    letter-spacing: -0.02em;
+    letter-spacing: var(--tracking-display);
     font-variant-numeric: tabular-nums;
   }
   .u {

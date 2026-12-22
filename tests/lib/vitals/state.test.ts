@@ -2,8 +2,6 @@ import { describe, it, expect } from 'vitest';
 import {
   VITALS_DEFAULTS,
   roundPulse,
-  normalizeStrain,
-  clamp100,
   isStale,
   type VitalsState,
   type WeatherCondition,
@@ -14,27 +12,6 @@ describe('roundPulse', () => {
     expect(roundPulse(72)).toBe(72);
     expect(roundPulse(72.6)).toBe(73);
     expect(roundPulse(60)).toBe(60);
-  });
-});
-
-describe('normalizeStrain', () => {
-  it('normalizes 0-21 scale to 0-100', () => {
-    expect(normalizeStrain(0)).toBe(0);
-    expect(normalizeStrain(21)).toBe(100);
-    expect(normalizeStrain(10.5)).toBe(50);
-  });
-
-  it('clamps out-of-range values', () => {
-    expect(normalizeStrain(-1)).toBe(0);
-    expect(normalizeStrain(25)).toBe(100);
-  });
-});
-
-describe('clamp100', () => {
-  it('clamps to 0-100', () => {
-    expect(clamp100(50)).toBe(50);
-    expect(clamp100(-10)).toBe(0);
-    expect(clamp100(200)).toBe(100);
   });
 });
 
@@ -50,8 +27,11 @@ describe('isStale', () => {
 describe('VITALS_DEFAULTS', () => {
   it('has valid default state', () => {
     expect(VITALS_DEFAULTS.pulse).toBe(60);
-    expect(VITALS_DEFAULTS.recovery).toBe(50);
     expect(VITALS_DEFAULTS.stale).toBe(true);
     expect(VITALS_DEFAULTS.sources.heartRate).toBe(false);
+  });
+
+  it('has no room for readings no page prints: the feed is public', () => {
+    for (const k of ['recovery', 'strain', 'sleepQuality', 'dataAge']) expect(VITALS_DEFAULTS).not.toHaveProperty(k);
   });
 });

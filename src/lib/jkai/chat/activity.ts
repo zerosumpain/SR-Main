@@ -8,8 +8,8 @@ import type { JobPhase, PulseEvent } from './job-store';
  * they go through exactly three read functions and every one is observability:
  * `listJobs` (ten callers — seven heartbeat activities asking "is a chat running,
  * should I hold off?", plus hub-status and the admin pulse),
- * `listRunningJobsByConversation` (three, one of them the PUBLIC
- * /api/landing/vitals) and `getRecentPulses` (one). Every MUTATING call —
+ * `listRunningJobsByConversation` (one, the jkai layout) and
+ * `getRecentPulses` (one). Every MUTATING call —
  * createJob, cancelJob, publishJobEvent, respondToWaiter, the seven timeout
  * ladders — is already inside this directory.
  *

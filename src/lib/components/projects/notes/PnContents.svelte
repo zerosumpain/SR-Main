@@ -30,7 +30,7 @@
     {#each hand as e (e.key)}{@render row(e)}{/each}
   </ol>
   {#if agent.length}
-    <p class="ct-l ct-sub">By an agent</p>
+    <p class="ct-l ct-sub">Agent, alone</p>
     <ol class="ct-list" role="list" start={agent[0].n}>
       {#each agent as e (e.key)}{@render row(e)}{/each}
     </ol>
@@ -70,7 +70,7 @@
     grid-column: 1;
     padding-right: 22px;
     font-family: var(--font-display);
-    font-weight: 800;
+    font-weight: var(--font-display-weight);
     font-size: 17px;
     line-height: 32px;
     font-variant-numeric: tabular-nums;
@@ -85,7 +85,6 @@
     display: flex;
     align-items: baseline;
     min-width: 0;
-    max-width: 50rem;
     line-height: 32px;
   }
   .ct-t {
@@ -97,7 +96,7 @@
     font-family: var(--font-display);
     font-weight: 700;
     font-size: 19px;
-    letter-spacing: -0.015em;
+    letter-spacing: calc(var(--tracking-display) * 0.75);
     color: var(--text-primary);
     text-decoration: none;
   }
@@ -142,6 +141,27 @@
     text-transform: uppercase;
     color: var(--text-secondary);
     white-space: nowrap;
+  }
+  /* Two columns of names, from the body column out to the edge. */
+  @media (min-width: 1000px) {
+    .ct-list {
+      display: flex;
+      flex-wrap: wrap;
+      column-gap: 40px;
+      margin-left: calc(var(--mg) + var(--pad));
+    }
+    .ct-row {
+      flex: 0 0 calc(50% - 20px);
+      box-sizing: border-box;
+      grid-template-columns: 32px minmax(0, 1fr);
+    }
+    .ct-n {
+      padding-right: 0;
+      text-align: left;
+    }
+    .ct-line {
+      grid-column: 2;
+    }
   }
   .vh {
     position: absolute !important;

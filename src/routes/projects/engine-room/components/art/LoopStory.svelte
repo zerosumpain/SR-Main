@@ -168,10 +168,10 @@
   svg { display: block; width: 100%; height: auto; }
 
   .beats { list-style: none; margin: 0; padding: 0 0 20vh; }
-  .beat { min-height: 62vh; display: flex; flex-direction: column; justify-content: center; gap: 12px; opacity: 0.32; transition: opacity 0.5s; }
+  .beat { min-height: 62vh; display: flex; flex-direction: column; justify-content: center; gap: 12px; opacity: 0.78; transition: opacity 0.5s; }
   .beat.on { opacity: 1; }
   .b-no { font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: clamp(44px, 5vw, 72px); line-height: 1; color: var(--tone-text); }
-  .b-title { font-family: var(--font-display); font-weight: var(--font-display-weight); text-transform: uppercase; font-size: clamp(28px, 3.2vw, 46px); line-height: 0.95; margin: 0; color: var(--fg); }
+  .b-title { font-family: var(--font-display); font-weight: var(--font-display-weight); text-transform: var(--case-title); font-size: clamp(28px, 3.2vw, 46px); line-height: 0.95; margin: 0; color: var(--fg); }
   .b-text { margin: 0; font-size: clamp(16px, 1.3vw, 19px); line-height: 1.6; color: var(--fg-2); }
   .b-more { align-self: flex-start; font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: 0.1em; text-transform: uppercase;
     color: var(--tone-text); text-decoration: none; border-bottom: 2px solid currentColor; padding-bottom: 2px; }

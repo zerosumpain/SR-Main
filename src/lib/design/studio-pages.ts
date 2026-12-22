@@ -9,6 +9,7 @@
  * not in $lib/design/studio (that one is in every page's bundle).
  */
 import { ROOMS, activeSection, roomFor } from '$lib/nav/site-nav';
+import { STUDIO_ROUTE } from './model';
 import { routeFor } from './studio-filter';
 
 /** What one item of a dynamic page is called, from its first `[param]` on. */
@@ -94,7 +95,7 @@ export function pageGroup(route: string): string {
 }
 
 /** The design studio's own route. */
-export const STUDIO_ROUTE = '/admin/estate/design-system/studio';
+export { STUDIO_ROUTE };
 
 /** Admin pages open in the preview only with the studio's frame ticket. */
 export const needsFrameTicket = (path: string) => /^\/admin(\/|$)/.test(path);
@@ -118,13 +119,22 @@ export function servedBy(route: string, modules: readonly OwnedPaths[]): string 
   return best.id === 'main' ? null : best.id;
 }
 
-export type Excluded = 'sign-in' | 'studio' | 'app' | 'private' | 'no-item';
+/**
+ * Pages that hand over to Google by themselves as they load. In the preview,
+ * or when every page is measured, that would start a sign-in nobody asked for.
+ */
+export const SIGNS_IN = ['/welcome/app'];
+/** The apps that link this site's design (/api/design/studio.css), by the names the menu gives them. */
+export const LINKED_APPS = ['jkai', 'workflows', 'health', 'Drive'] as const;
+
+export type Excluded = 'sign-in' | 'signs-in' | 'studio' | 'app' | 'private' | 'no-item';
 
 /** Why a page cannot be in the preview, in plain words. */
 export const WHY: Record<Excluded, string> = {
   'sign-in': 'The sign-in page never opens inside another page, so nothing can trick a click on it.',
+  'signs-in': 'It starts a Google sign-in as soon as it opens.',
   studio: 'This is the studio itself.',
-  app: "It is served by another app, which does not use this site's design settings.",
+  app: `Another app serves it. ${LINKED_APPS.slice(0, -1).join(', ')} and ${LINKED_APPS.at(-1)} take your colours, type and corners from here, but their pages cannot be shown in the preview.`,
   private: 'It opens with a private link or a pairing code.',
   'no-item': 'There is nothing of that kind to show yet.',
 };
@@ -135,6 +145,7 @@ export function exclusion(route: string, modules: readonly OwnedPaths[]): Exclud
   // Admin pages open in the preview with a frame ticket (hooks.server.ts,
   // $lib/server/frame-policy), but never the studio inside its own preview.
   if (route === STUDIO_ROUTE) return 'studio';
+  if (SIGNS_IN.includes(route)) return 'signs-in';
   if (servedBy(route, modules)) return 'app';
   if (PRIVATE_LINKS.includes(route)) return 'private';
   return null;

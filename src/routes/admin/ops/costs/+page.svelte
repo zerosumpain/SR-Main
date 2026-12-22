@@ -1,4 +1,4 @@
-<svelte:head><title>LLM Spend — Admin</title></svelte:head>
+<svelte:head><title>Spend — Admin</title></svelte:head>
 <script lang="ts">
   import { invalidateAll } from '$app/navigation';
   import PageWrap from '$lib/components/admin/PageWrap.svelte';
@@ -219,8 +219,7 @@
 <PageWrap width="wide">
   {#snippet head()}
     <PageHeader
-      kicker="Agent"
-      title="LLM Spend"
+      title="Spend"
       sub="Every LLM call the site and the engine make, what each activity costs, how much of the provider's bill it accounts for — and what to change."
     />
   {/snippet}
@@ -234,9 +233,9 @@
       {/each}
     </span>
     {#if data.taggingSince}
-      <span class="host-note">Activity tagging since {when(data.taggingSince)}</span>
+      <span class="host-note">Calls have said what they were for since {when(data.taggingSince)}</span>
     {:else}
-      <span class="host-note">Activity tagging starts with the next call after deploy</span>
+      <span class="host-note">No call so far says what it was for</span>
     {/if}
   </div>
 
@@ -422,8 +421,23 @@
     {/if}
   </section>
 
-  <!-- ── Model routes + per-activity spend + the switch ──────────────────── -->
   <section class="nm-sec">
+    <div class="nm-sec-hd">
+      <span class="sr-label-tight">Signals</span>
+      <span class="nm-sec-meta">last {data.days} days</span>
+    </div>
+    <div class="signals">
+      {#each data.waste as w (w.id)}
+        <div class="signal" data-sev={w.severity}>
+          <div class="signal-hd">{w.title}</div>
+          <p>{w.detail}</p>
+        </div>
+      {/each}
+    </div>
+  </section>
+
+  <!-- ── Model routes + per-activity spend + the switch ──────────────────── -->
+  <section class="nm-sec" data-span="full">
     <div class="nm-sec-hd">
       <span class="sr-label-tight">Activities and what runs them</span>
       <span class="nm-sec-meta">{routes.length} roles</span>
@@ -629,21 +643,6 @@
     {/if}
   </section>
 
-  <section class="nm-sec">
-    <div class="nm-sec-hd">
-      <span class="sr-label-tight">Signals</span>
-      <span class="nm-sec-meta">last {data.days} days</span>
-    </div>
-    <div class="signals">
-      {#each data.waste as w (w.id)}
-        <div class="signal" data-sev={w.severity}>
-          <div class="signal-hd">{w.title}</div>
-          <p>{w.detail}</p>
-        </div>
-      {/each}
-    </div>
-  </section>
-
   <!-- ── Models ─────────────────────────────────────────────────────────── -->
   <section class="nm-sec">
     <div class="nm-sec-hd">
@@ -731,7 +730,10 @@
     margin-bottom: 1.25rem;
   }
   .win-pills { display: flex; gap: 0.35rem; }
-  .host-note,
+  .host-note {
+    font-size: var(--fs-label);
+    color: var(--text-muted);
+  }
   .spark-cap {
     font-family: var(--font-mono);
     font-size: var(--fs-label-xs);
@@ -842,7 +844,7 @@
     text-align: left;
     border-bottom: 1px dotted var(--card-border);
   }
-  .row-name:hover { color: var(--accent); border-bottom-color: var(--accent); }
+  .row-name:hover { color: var(--accent-text); border-bottom-color: var(--accent); }
   tr.detail td {
     background: var(--bg-section);
     font-size: var(--fs-body-sm);

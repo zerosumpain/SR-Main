@@ -78,13 +78,12 @@
   });
 </script>
 
-<svelte:head><title>Web search usage — Admin</title></svelte:head>
+<svelte:head><title>Web search — Admin</title></svelte:head>
 
 <PageWrap width="wide">
   {#snippet head()}
     <PageHeader
-      kicker="Ops"
-      title="Web search usage"
+      title="Web search"
       sub="Every search the site makes goes through the search balancer to Tavily or Brave. Which provider answered, which process asked, what it searched for, and when."
     />
   {/snippet}
@@ -369,7 +368,7 @@
   .stat-grid { display: grid; --layout-tile-min: var(--layout-figure-min); margin-bottom: 1.2rem; }
   .stat-grid.sr-grid { gap: 0.6rem; }
   .nm-sec .stat-grid { margin-bottom: 0.4rem; }
-  .stat { display: flex; flex-direction: column; gap: 0.2rem; padding: 0.7rem 0.85rem; border: 1px solid var(--card-border); border-radius: 0; background: var(--bg-section); }
+  .stat { display: flex; flex-direction: column; gap: 0.2rem; padding: 0.7rem 0.85rem; border: var(--border-w) solid var(--card-line, var(--card-border)); border-radius: var(--radius-card); background: var(--card-fill, var(--bg-section)); box-shadow: var(--card-shadow, none); }
   .stat-v { font-family: var(--font-mono); font-size: 1.2rem; color: var(--text-primary); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .stat-l { font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); }
   .warn { color: var(--warn); }

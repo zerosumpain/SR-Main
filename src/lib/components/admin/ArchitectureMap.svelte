@@ -36,7 +36,7 @@
     up: 'up', degraded: 'degraded', down: 'unreachable', unknown: 'not probed', static: '',
   };
 
-  const NW = 176, NH = 48, NODE_GAP = 11, GHEAD = 26, GPAD = 12, GGAP = 22, COLGAP = 80, M = 18;
+  const NW = 176, NH = 56, NODE_GAP = 11, GHEAD = 26, GPAD = 12, GGAP = 22, COLGAP = 80, M = 18;
 
   const providerOf = (groupId: string) => groups.find((g) => g.id === groupId)?.provider ?? 'client';
   const statusOf = (n: ArchNode): HealthStatus => (n.healthId ? (health[n.healthId] ?? 'unknown') : 'static');
@@ -105,7 +105,9 @@
   const isNodeDim = (id: string) => !!hovered && !connected?.has(id);
 
   // ── zoom + full screen ─────────────────────────────────────────────────
-  let zoom = $state(0.72);
+  /** Below this the 13px labels drop under the 12px floor. */
+  const READABLE = 0.93;
+  let zoom = $state(1);
   let expanded = $state(false);
   let userZoomed = false; // plain let (pitfalls rule 1): read only in handlers
   let scrollEl: HTMLDivElement | undefined;
@@ -124,6 +126,13 @@
     zoom = clampZoom(Math.min(zw, zh));
     userZoomed = false;
   }
+  /** How the map opens: as wide as its box, but never too small to read. What
+   *  does not fit scrolls; Fit still shows the whole of it. */
+  function open() {
+    if (!scrollEl) return;
+    zoom = Math.min(1.15, Math.max(READABLE, (scrollEl.clientWidth - 28) / layout.W));
+    userZoomed = false;
+  }
   function onWheel(e: WheelEvent) {
     if (e.ctrlKey || e.metaKey) {
       e.preventDefault();
@@ -137,15 +146,15 @@
     } else if (document.fullscreenElement) {
       document.exitFullscreen?.().catch(() => {});
     }
-    setTimeout(fit, 90);
+    setTimeout(expanded ? fit : open, 90);
   }
 
   onMount(() => {
-    fit();
+    open();
     const onFsChange = () => {
       // Escape out of true fullscreen also closes the overlay.
       if (!document.fullscreenElement && expanded) expanded = false;
-      setTimeout(fit, 60);
+      setTimeout(expanded ? fit : open, 60);
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && expanded) {
@@ -154,7 +163,7 @@
       }
     };
     const onResize = () => {
-      if (!userZoomed) fit();
+      if (!userZoomed) (expanded ? fit : open)();
     };
     document.addEventListener('fullscreenchange', onFsChange);
     window.addEventListener('keydown', onKey);
@@ -167,7 +176,7 @@
   });
 </script>
 
-<div class="arch sr-grid" data-kind="split" data-ratio="aside" class:expanded bind:this={panelEl}>
+<div class="arch" class:expanded bind:this={panelEl}>
   <div class="map-col">
     <div class="toolbar">
       <div class="zoom-ctl">
@@ -191,7 +200,7 @@
                 fill="color-mix(in srgb, {PROVIDER_COLOR[g.provider]} 5%, transparent)"
                 stroke="color-mix(in srgb, {PROVIDER_COLOR[g.provider]} 40%, transparent)" stroke-width="1" />
               <rect x={g.x} y={g.y} width="9" height="9" rx="2" transform="translate(11,9)" fill={PROVIDER_COLOR[g.provider]} />
-              <text x={g.x + 26} y={g.y + 16} class="grp-lab">{g.label}</text>
+              <text x={g.x + 26} y={g.y + 16} class="grp-lab">{g.label.split(' · ')[0]}</text>
             </g>
           {/each}
 
@@ -246,7 +255,7 @@
         </div>
         {#if hoveredNode.url}<a class="d-link" href={hoveredNode.url} target="_blank" rel="noreferrer">{hoveredNode.url}</a>{/if}
       {:else}
-        <span class="d-empty">Hover a node to inspect it. Live dots show reachability of the probed services; grey dots aren’t probed.</span>
+        <span class="d-empty">Point at a box to see what it is. A green dot means it answered; a grey one is not checked.</span>
       {/if}
     </div>
 
@@ -255,7 +264,7 @@
       {#each groups as g (g.id)}
         <span class="lg"><i style="background:{PROVIDER_COLOR[g.provider]}"></i>{g.label.split(' · ')[0].split(' (')[0]}</span>
       {/each}
-      <span class="lg-hd" style="margin-top:8px">Status</span>
+      <span class="lg-hd">Status</span>
       <span class="lg"><i style="background:{STATUS_COLOR.up}"></i>up</span>
       <span class="lg"><i style="background:{STATUS_COLOR.degraded}"></i>degraded</span>
       <span class="lg"><i style="background:{STATUS_COLOR.down}"></i>unreachable</span>
@@ -267,9 +276,7 @@
 <style>
   .arch {
     display: grid;
-    --split-aside: 232px;
-    gap: 18px;
-    align-items: start;
+    gap: 12px;
   }
   .map-col { min-width: 0; display: flex; flex-direction: column; gap: 8px; }
 
@@ -310,9 +317,9 @@
   .map-scroll {
     overflow: auto;
     scrollbar-width: thin;
-    height: clamp(340px, 56vh, 620px);
-    border: 1px solid var(--line-hair);
-    border-radius: 0;
+    max-height: clamp(340px, 72vh, 760px);
+    border: var(--border-w) solid var(--card-line, var(--line-hair));
+    border-radius: var(--radius-card);
     background:
       radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--text-ghost) 24%, transparent) 1px, transparent 0) 0 0 / 22px 22px;
   }
@@ -388,13 +395,17 @@
     70%, 100% { outline: 5px solid transparent; }
   }
 
-  .side { position: sticky; top: 12px; display: flex; flex-direction: column; gap: 12px; }
+  /* The key and the picked box sit under the map, so the map has the width. */
+  .side { display: flex; flex-wrap: wrap; gap: 12px; }
+  .am-detail { flex: 1 1 320px; }
+  .legend { flex: 2 1 420px; }
   .am-detail {
-    border: 1px solid var(--line-hair);
-    border-radius: 0;
-    background: var(--surface-elevated, transparent);
+    border: var(--border-w) solid var(--card-line, var(--line-hair));
+    border-radius: var(--radius-card);
+    background: var(--card-fill, var(--surface-elevated, transparent));
     padding: 12px 14px;
-    min-height: 132px;
+    min-height: 96px;
+    box-shadow: var(--card-shadow, none);
   }
   .d-kick { font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: 0.08em; }
   .am-detail h4 { margin: 5px 0 4px; font-size: var(--fs-body-sm); font-weight: 600; color: var(--text-primary); line-height: 1.2; }
@@ -405,14 +416,15 @@
     color: var(--text-secondary); border: 1px solid var(--line-hair); border-radius: 0; padding: 1px 5px;
   }
   .d-status { display: inline-flex; align-items: center; gap: 5px; font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--text-secondary); }
-  .d-link { display: inline-block; margin-top: 9px; font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--accent); word-break: break-all; }
+  .d-link { display: inline-block; margin-top: 9px; font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--accent-text); word-break: break-all; }
   .d-empty { font-size: var(--fs-label-xs); line-height: 1.5; color: var(--text-ghost); }
 
   .legend {
-    display: flex; flex-direction: column; gap: 5px;
-    border: 1px solid var(--line-hair); border-radius: 0; padding: 11px 13px;
+    display: flex; flex-wrap: wrap; align-content: start; gap: 6px 16px;
+    border: var(--border-w) solid var(--card-line, var(--line-hair)); border-radius: var(--radius-card); padding: 11px 13px;
+    box-shadow: var(--card-shadow, none);
   }
-  .lg-hd { font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-ghost); }
+  .lg-hd { flex-basis: 100%; font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-ghost); }
   .lg { display: inline-flex; align-items: center; gap: 7px; font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--text-secondary); }
   .lg i { width: 10px; height: 10px; border-radius: 0; flex: none; }
 
@@ -427,12 +439,14 @@
     gap: 0;
   }
   .arch.expanded .map-col { height: 100%; }
-  .arch.expanded .map-scroll { height: calc(100vh - 66px); }
+  .arch.expanded .map-scroll { max-height: none; height: calc(100vh - 66px); }
   .arch.expanded .side {
     position: absolute;
     right: 26px;
     bottom: 24px;
     width: 218px;
+    flex-direction: column;
+    flex-wrap: nowrap;
     z-index: 2;
     background: color-mix(in srgb, var(--bg) 82%, transparent);
     backdrop-filter: blur(6px);
@@ -440,6 +454,7 @@
     border: 1px solid var(--line-hair);
     border-radius: 0;
   }
+  .arch.expanded :is(.am-detail, .legend) { flex: none; }
   .arch.expanded .am-detail { min-height: 0; background: transparent; border: none; padding: 4px 6px; }
   .arch.expanded .legend { border: none; padding: 4px 6px; }
 

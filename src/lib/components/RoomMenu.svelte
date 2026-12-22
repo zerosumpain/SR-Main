@@ -23,7 +23,6 @@
    * Opens on a mouse by hovering, on a touch screen or a keyboard by pressing.
    */
   import { onDestroy } from 'svelte';
-  import NavMap from './NavMap.svelte';
   import {
     cellHoverOpen,
     closeNavMap,
@@ -102,7 +101,10 @@
     </button>
   </nav>
   {#if navMap.host === id}
-    <NavMap {path} {isOwner} {reach} anchor={cell} />
+    <!-- Fetched once the page is up: only a browser ever draws it, and no page should wait for it. -->
+    {#await import('./NavMap.svelte') then { default: NavMap }}
+      <NavMap {path} {isOwner} {reach} anchor={cell} />
+    {/await}
   {/if}
 {/if}
 

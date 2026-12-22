@@ -40,7 +40,7 @@
     study: 'a field study',
     game: 'a game',
     tool: 'a tool',
-    agent: 'built by an agent',
+    agent: 'built by an agent alone',
   };
 </script>
 
@@ -56,9 +56,9 @@
             Interactive field studies, strategy games and data tools, several of them digging into how government and
             education data fits together.
             {#if anyAgent}
-              Some made by hand, some built by an agent from a single prompt; those stand in the New Town.
+              I steer, and agents write the code. What an agent built alone from one prompt stands in the New Town.
             {:else}
-              These were made by hand.
+              I steer, and agents write the code.
             {/if}
           </p>
           <div class="pp-date">
@@ -184,10 +184,10 @@
     grid-area: h1;
     margin: 0;
     font-family: var(--font-display);
-    font-weight: 800;
+    font-weight: var(--font-display-weight);
     font-size: clamp(var(--fs-display-sm), 5.4vw, var(--fs-display-md));
     line-height: 0.92;
-    letter-spacing: -0.04em;
+    letter-spacing: calc(var(--tracking-display) * 2);
     text-transform: uppercase;
   }
   h1 span {
@@ -362,9 +362,9 @@
   }
   .pp-nm {
     font-family: var(--font-display);
-    font-weight: 800;
+    font-weight: var(--font-display-weight);
     font-size: var(--fs-body);
-    letter-spacing: -0.01em;
+    letter-spacing: calc(var(--tracking-display) * 0.5);
   }
   .pp-ct {
     font-family: var(--font-mono);

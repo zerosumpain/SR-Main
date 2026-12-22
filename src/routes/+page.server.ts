@@ -12,6 +12,9 @@ import { getAllPosts } from '$lib/blog';
 import { isOwnerRequest } from '$lib/server/owner';
 import { HERO_VIEW_COOKIE, chooseHeroView } from '$lib/landing/hero-view';
 import { getLandingTagline } from '$lib/server/landing-tagline';
+import { loadNow } from '$lib/now/now.server';
+import { inTime, stripFigures } from '$lib/landing/now-strip';
+import { DESK_COOKIE, deskInTime } from '$lib/today/desk';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ fetch, locals, getClientAddress, cookies, url, setHeaders }) => {
@@ -20,14 +23,30 @@ export const load: PageServerLoad = async ({ fetch, locals, getClientAddress, co
   // Chosen here so the first paint already shows it.
   const heroView = chooseHeroView({ query: url.searchParams.get('view'), cookie: cookies.get(HERO_VIEW_COOKIE) });
 
-  // This response differs by visitor (that cookie, the owner's banner and
-  // Admin link below) and by the time of day. Nothing caches it today: the
-  // origin sends no Cache-Control and Cloudflare's default leaves HTML alone.
-  // Saying so keeps it that way should an edge or proxy rule ever start
-  // caching pages: `private` keeps it out of every shared cache, `no-cache`
-  // makes the browser ask again rather than replay yesterday's view, and
-  // neither costs the back/forward cache the way `no-store` would.
-  setHeaders({ 'cache-control': 'private, no-cache' });
+  // The owner's desk: his notes and what his workflows did. Asked for here so it
+  // reads alongside the page, but only once the request is known to be his: a
+  // visitor's request never imports the module, runs a query or carries a key.
+  const ownerCheck = isOwnerRequest({ locals, getClientAddress }).catch(() => false);
+  const deskRead = ownerCheck
+    .then(async (owner) => {
+      if (!owner) return null;
+      const [m, cards] = await Promise.all([import('$lib/today/desk.server'), import('$lib/projects/owner-cards.server')]);
+      return m.loadDesk({ cards: cards.OWNER_ONLY_CARDS });
+    })
+    .catch((err) => {
+      console.error('[desk] not read', err);
+      return null;
+    });
+
+  // This response differs by visitor (that cookie, the owner's desk, banner and
+  // Admin link) and by the time of day. `private` keeps it out of every shared
+  // cache and `no-cache` makes the browser ask again rather than replay
+  // yesterday's view, without costing a visitor the quick Back that `no-store`
+  // would. The owner's copy carries his notes, so it is not kept at all: Back
+  // after signing out must ask the server, not redraw the desk. A header can be
+  // set only once, so this waits for the owner check (a session read).
+  const isOwner = await ownerCheck;
+  setHeaders({ 'cache-control': isOwner ? 'private, no-store' : 'private, no-cache' });
 
   // The hero's dateline, "Fri 9 Oct", in the owner's day (set in capitals by CSS).
   const dateline = new Date()
@@ -56,7 +75,7 @@ export const load: PageServerLoad = async ({ fetch, locals, getClientAddress, co
   // Dev only, with the preview's fixture: ?wm=<state> pins Wildmind's state for this browser's page and polls.
   const wildmindState = pinFixtureState(cookies, url.searchParams.get('wm'), dev);
 
-  const [steps, day, releases, capabilities, showcase, posts, sun, tagline] = await Promise.all([
+  const [steps, day, releases, capabilities, showcase, posts, sun, tagline, nowStrip] = await Promise.all([
     // Today's steps in quarter-hours, midnight to 23:59, for the steps footnote.
     stepsToday().catch(() => null),
     dayReading,
@@ -95,10 +114,10 @@ export const load: PageServerLoad = async ({ fetch, locals, getClientAddress, co
     // app_settings read behind the settings module's 30s cache (a save there
     // clears it), and never a throw: an unreadable database shows the default.
     getLandingTagline(),
+    // The five figures of the live strip. The reads are memoised for /now, so
+    // only a cold server can be late, and then the browser asks for them.
+    inTime(loadNow().then(stripFigures)),
   ]);
-
-  // Owner-only extras: the sync banner below and the footer's Admin link.
-  const isOwner = await isOwnerRequest({ locals, getClientAddress }).catch(() => false);
 
   // Owner-only nudge that an account has stopped syncing.
   //
@@ -124,7 +143,12 @@ export const load: PageServerLoad = async ({ fetch, locals, getClientAddress, co
         .catch(() => null)
     : null;
 
+  // It has had as long as the rest of the page to read. If it is still not
+  // ready the page goes without it and it streams in behind.
+  const desk = isOwner ? { desk: { ...(await deskInTime(deskRead)), folded: cookies.get(DESK_COOKIE) === 'folded' } } : {};
+
   return {
+    ...desk,
     heroView,
     steps,
     day,
@@ -139,6 +163,7 @@ export const load: PageServerLoad = async ({ fetch, locals, getClientAddress, co
     mergeablePrs,
     sun,
     tagline,
+    nowStrip,
     // True only when the dev override above set `sun`: it then wins over the live poll.
     sunPinned: pinnedSun != null,
   };

@@ -62,14 +62,14 @@
 
 <section class="hs-strip" class:compact aria-label="Home server status">
   <div class="hs-hd">
-    <span class="hs-hd-label">Home estate</span>
+    <h3 class="hs-hd-label">Machines at home</h3>
     <span class="hs-hd-meta">
       {#if failed}
-        <span class="hs-stale">status fetch failed — showing last known</span>
+        <span class="hs-stale">could not be read, showing the last reading</span>
       {:else if at}
-        checked {new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}
+        Checked {new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}
       {:else}
-        checking…
+        Asking them now…
       {/if}
     </span>
   </div>
@@ -126,7 +126,7 @@
               {#if h.vitals}
                 up {formatUptime(h.vitals.uptimeSec)}{#if h.vitals.tempC} · {h.vitals.tempC}°C{/if}
               {:else}
-                no vitals
+                No readings
               {/if}
             </span>
             <span class="hs-svc" data-level={h.services.down.length ? 'error' : 'ok'}>
@@ -154,17 +154,15 @@
     gap: 1rem;
     margin-bottom: 0.5rem;
   }
-  .hs-hd-label,
-  .hs-hd-meta {
-    font-family: var(--font-mono);
-    font-size: var(--fs-label-xs);
-    text-transform: uppercase;
-    letter-spacing: 0.16em;
-    color: var(--text-ghost);
+  .hs-hd-label {
+    margin: 0;
+    font-size: var(--fs-body);
+    font-weight: 600;
+    color: var(--text-primary);
   }
   .hs-hd-meta {
-    letter-spacing: 0.08em;
-    text-transform: none;
+    font-size: var(--fs-label);
+    color: var(--text-secondary);
   }
   .hs-stale {
     color: var(--warn);
@@ -197,7 +195,7 @@
   a.hs-card:hover[data-state='up'] { border-left-color: var(--success); }
   a.hs-card:hover[data-state='degraded'] { border-left-color: var(--warn); }
   a.hs-card:hover[data-state='down'] { border-left-color: var(--error); }
-  .hs-loading { opacity: 0.55; }
+  .hs-loading { border-style: dashed; }
 
   .hs-card-hd {
     display: flex;
@@ -213,10 +211,9 @@
     color: var(--text-primary);
   }
   .hs-role {
-    font-family: var(--font-mono);
-    font-size: var(--fs-label-xs);
+    font-size: var(--fs-label);
     line-height: 1.4;
-    color: var(--text-muted);
+    color: var(--text-secondary);
   }
 
   .hs-metrics {
@@ -264,15 +261,13 @@
     gap: 0.75rem;
     padding-top: 0.35rem;
     border-top: 1px solid var(--line);
-    font-family: var(--font-mono);
-    font-size: var(--fs-label-xs);
-    color: var(--text-muted);
+    font-size: var(--fs-label);
+    color: var(--text-secondary);
   }
   .hs-svc[data-level='error'] { color: var(--error); }
 
   .hs-reason {
-    font-family: var(--font-mono);
-    font-size: var(--fs-label-xs);
+    font-size: var(--fs-label);
     line-height: 1.4;
     color: var(--warn);
   }

@@ -18,7 +18,8 @@
    * second chat surface here would be a copy of it that drifts.
    */
   import { goto } from '$app/navigation';
-  import { askUrl, suggestQuestions, type AskContext, type SuggestedQuestion } from '$lib/deepdive/ask-questions';
+  import { passAsk } from '$lib/nav/go';
+  import { askUrl, buildAskPrompt, suggestQuestions, type AskContext, type SuggestedQuestion } from '$lib/deepdive/ask-questions';
 
   let {
     context,
@@ -43,6 +44,7 @@
   function ask(question: string) {
     const q = question.trim();
     if (!q) return;
+    passAsk(buildAskPrompt(q, context));
     void goto(askUrl(q, context));
   }
 
@@ -103,6 +105,6 @@
     cursor: pointer;
     text-align: left;
   }
-  .ask-chip:hover { border-color: var(--accent); color: var(--accent); }
+  .ask-chip:hover { border-color: var(--accent); color: var(--accent-text); }
   .ask-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 </style>

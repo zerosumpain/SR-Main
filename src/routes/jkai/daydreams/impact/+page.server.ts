@@ -1,20 +1,68 @@
 import type { PageServerLoad } from './$types';
+import { ASK_ONLY, EMPTY_AUTONOMY, ladderView } from '$lib/daydream/act/autonomy';
+import { loadAutonomy } from '$lib/daydream/act/autonomy.server';
 import { loadImpact } from '$lib/daydream/impact.server';
+import { ledToSomething } from '$lib/daydream/outcomes';
+import { loadOutcomes } from '$lib/daydream/outcomes.server';
+import { plainError } from '$lib/daydream/plain-error';
+import type { RegisterEntry } from '$lib/daydream/register';
 import { errMsg } from '$lib/daydream/types';
 import { isOwnerRequest } from '$lib/server/owner';
 
-// Impact (spec 2026-09-28): is daydream worth having? Twelve weeks of notes
-// across both engines, what was acted on, and what came back. Owner-gated by
-// hooks like the rest of /jkai, except for a member holding jkai · daydreams:
-// they see the aggregates and never the latest results, whose titles are the
-// notes themselves and link into the owner's Inbox.
-export const load: PageServerLoad = async (event) => {
-  const member = !(await isOwnerRequest(event));
+/** A build's progress lives on the backlog, which `$lib/daydream` may not import: look each one up here. */
+async function followBuilds(entries: RegisterEntry[]): Promise<void> {
+  const wanted = entries.filter((e) => e.ref && e.href?.startsWith('/jkai/develop/backlog'));
+  if (!wanted.length) return;
   try {
-    const { impact, results } = await loadImpact();
-    return { impact, results: member ? [] : results, loadError: null as string | null, member };
+    const { listBacklog } = await import('$lib/selfimprove/backlog');
+    const items = new Map((await listBacklog()).map((i) => [i.slug, i]));
+    for (const e of wanted) {
+      const it = items.get(e.ref!);
+      if (!it) continue;
+      const accepted = !!(it.grooming as { acceptedAt?: unknown } | undefined)?.acceptedAt;
+      e.result = it.status === 'open' ? (accepted ? 'Accepted, and waiting for its overnight build.' : 'Waiting for you to accept it on the backlog.') : `On the backlog: ${it.status}.`;
+    }
   } catch (err) {
-    console.error('[daydream] impact failed:', errMsg(err));
-    return { impact: null, results: [], loadError: member ? 'Impact could not be read.' : errMsg(err), member };
+    console.error('[daydream] outcomes: backlog not read:', errMsg(err));
+  }
+}
+
+// What came of it: everything a note led to, then whether daydream is worth
+// having. Owner-gated by hooks like the rest of /jkai, except for a member
+// holding jkai · daydreams: they get the aggregates and nothing else. Every
+// other read here carries note titles, so for a member it is never made.
+export const load: PageServerLoad = async (event) => {
+  const now = new Date();
+  const member = !(await isOwnerRequest(event));
+  if (member) {
+    try {
+      return { member, impact: (await loadImpact(now)).impact, owner: null, loadError: null as string | null };
+    } catch (err) {
+      console.error('[daydream] impact failed:', errMsg(err));
+      return { member, impact: null, owner: null, loadError: 'The figures could not be read.' };
+    }
+  }
+  // The ladder is read apart: one failing must not blank the other.
+  const state = await loadAutonomy().catch((err) => {
+    console.error('[daydream] autonomy not read:', errMsg(err));
+    return EMPTY_AUTONOMY;
+  });
+  try {
+    const { impact, list, trackers } = await loadOutcomes(now, followBuilds);
+    return {
+      member,
+      impact,
+      owner: {
+        list,
+        trackers,
+        led: ledToSomething(list, now, impact.windowDays),
+        ladder: ladderView(state, now),
+        askOnly: ASK_ONLY,
+      },
+      loadError: null as string | null,
+    };
+  } catch (err) {
+    console.error('[daydream] outcomes failed:', errMsg(err));
+    return { member, impact: null, owner: null, loadError: plainError(err) };
   }
 };
