@@ -141,9 +141,12 @@ const REF_SOURCES: Record<string, { label: string; resolve: () => Promise<string
   },
   elevenlabs: {
     label: 'ElevenLabs API key (app_settings elevenlabs.api_key → keys.json / env ELEVENLABS_API_KEY)',
+    // Mirrors getElevenLabsKey in $lib/jkai/media/elevenlabs-key, which this
+    // platform module may not import.
     resolve: async () => {
-      const { getElevenLabsKey } = await import('$lib/llm/keys');
-      return getElevenLabsKey();
+      const [{ getSetting }, { loadKeys }] = await Promise.all([import('$lib/server/models/settings'), import('$lib/llm/keys')]);
+      const v = await getSetting<{ value?: string }>('elevenlabs.api_key');
+      return v?.value || loadKeys().elevenlabsApiKey;
     },
   },
   companies_house: {

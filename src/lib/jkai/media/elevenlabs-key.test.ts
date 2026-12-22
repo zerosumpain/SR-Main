@@ -8,7 +8,7 @@ vi.mock('$lib/server/models/settings', () => ({
     return h.saved;
   },
 }));
-import { getElevenLabsKey } from './keys';
+import { getElevenLabsKey } from './elevenlabs-key';
 
 // The page used to save this to keys.json, which production cannot write.
 describe('getElevenLabsKey', () => {

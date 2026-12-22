@@ -776,7 +776,7 @@ async function probeBrave(): Promise<ConnectorReport> {
 /** Probe everything, concurrently. Never throws. */
 async function probeElevenLabs(): Promise<ConnectorReport> {
   return guard('elevenlabs', 'ElevenLabs (spoken audio)', 'AI', 'service', async () => {
-    const { getElevenLabsKey } = await import('$lib/llm/keys');
+    const { getElevenLabsKey } = await import('$lib/jkai/media/elevenlabs-key');
     const key = await getElevenLabsKey();
     const impact = 'jkai cannot make spoken audio';
     const fix = { fixUrl: '/admin/ai/keys', fixHint: 'Save an ElevenLabs key at /admin/ai/keys' };

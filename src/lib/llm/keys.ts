@@ -86,22 +86,6 @@ export async function getOpenRouterKey(): Promise<string | undefined> {
   return loadKeys().openrouterApiKey;
 }
 
-/** Where the ElevenLabs key is saved. Not keys.json: production runs with the
- *  release directory read-only, so a key saved there was never written. */
-export const ELEVENLABS_KEY_SETTING = 'elevenlabs.api_key';
-
-/** The ElevenLabs key: the database first, then keys.json and the environment. */
-export async function getElevenLabsKey(): Promise<string | undefined> {
-  try {
-    const { getSetting } = await import('$lib/server/models/settings');
-    const saved = await getSetting<{ value?: string }>(ELEVENLABS_KEY_SETTING);
-    if (saved?.value) return saved.value;
-  } catch {
-    // No database on this host, or it is down. Fall through to file + env.
-  }
-  return loadKeys().elevenlabsApiKey || undefined;
-}
-
 export async function getOpenRouterClient(): Promise<OpenAI> {
   const apiKey = await getOpenRouterKey();
   if (!apiKey) throw new Error('OpenRouter API key not configured');
@@ -158,7 +142,7 @@ export async function getKeysStatus(): Promise<{
     // Not `keys.openrouterApiKey` — the key normally lives in the DB, and a
     // status that reads only the file reported "Not set" for a working key.
     openrouterConfigured: !!(await getOpenRouterKey()),
-    elevenlabsConfigured: !!(await getElevenLabsKey()),
+    elevenlabsConfigured: !!keys.elevenlabsApiKey,
     fallbackModel: getFallbackModel(),
     embeddingModel: keys.embeddingModel || 'openai/text-embedding-3-large',
   };

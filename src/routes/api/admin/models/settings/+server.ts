@@ -6,7 +6,8 @@ import {
   deleteSetting,
   clearSettingsCache,
 } from '$lib/server/models/settings';
-import { loadKeys, ELEVENLABS_KEY_SETTING } from '$lib/llm/keys';
+import { loadKeys } from '$lib/llm/keys';
+import { ELEVENLABS_KEY_SETTING } from '$lib/jkai/media/elevenlabs-key';
 import { DEFAULT_CHAT_MODEL_ID, coerceModelContext } from '$lib/constants/default-models';
 import { siteDefaultBlockReason } from '$lib/server/models/capabilities';
 
