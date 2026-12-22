@@ -98,7 +98,7 @@ async function oneBuild(id: string): Promise<BuildRow | null> {
 const underWay = new Map<string, Promise<WaitingReply>>();
 const HOLD_MS = 70_000;
 const asItStands = (item: WaitingItem): WaitingItem =>
-  underWay.has(item.id) ? { ...item, detail: 'jkai is writing this up now', answers: [] } : item;
+  underWay.has(item.id) ? { ...item, detail: 'jkai is writing this up now', answers: [], writing: true } : item;
 
 /** `held`: only what is held up, for a front page that says so in a line. It
  *  leaves out the slow and the long: the doctor's notes and the ideas. */

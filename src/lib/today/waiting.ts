@@ -72,6 +72,9 @@ export interface WaitingItem {
   /** The rest of it, for reading before answering. */
   rows: WaitingRow[];
   answers: WaitingAnswer[];
+  /** jkai is writing something for it now, so there is nothing to answer yet
+   *  and it is worth looking again shortly. */
+  writing?: true;
   /** What he read. Sent back with an answer, so a yes to something that has
    *  changed since is refused rather than spent on the new version. */
   version?: string;

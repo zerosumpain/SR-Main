@@ -137,7 +137,7 @@ describe('an idea', () => {
       m.groom.mockReturnValue(new Promise((resolve) => { finish = resolve; }));
       const first = ask('idea:digest', 'brief'), second = ask('idea:digest', 'brief');
       await vi.advanceTimersByTimeAsync(71_000);
-      const still = { status: 200, body: { ok: true, message: expect.stringMatching(/still writing/), item: { id: 'idea:digest', answers: [] } } };
+      const still = { status: 200, body: { ok: true, message: expect.stringMatching(/still writing/), item: { id: 'idea:digest', answers: [], writing: true } } };
       expect(await first).toMatchObject(still);
       expect(await second).toMatchObject(still);
       expect(m.groom).toHaveBeenCalledOnce();
