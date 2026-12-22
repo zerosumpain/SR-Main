@@ -11,10 +11,9 @@ import { createPublicKey, verify } from 'node:crypto';
  * on the phone's credential row (`native_credentials.presence_key`), and each
  * yes arrives with a signature over exactly what was said yes to.
  *
- * Byte-identical in SR-Main (`$lib/tools`) and SR-Jkai-Core
- * (`$lib/workflows/site-tools`), like the seal beside it: Core checks the
- * signature when the answer arrives, and Main checks it AGAIN before it starts
- * a build, so neither takes the other's word for it.
+ * Byte-identical in SR-Main and SR-Jkai-Core (`shared-with-main.json` there):
+ * Core checks the signature when the answer arrives, and Main checks it AGAIN
+ * before it starts a build, so neither takes the other's word for it.
  *
  * PURE apart from the crypto: no database, no environment, and the clock is an
  * argument.
