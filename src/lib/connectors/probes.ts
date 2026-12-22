@@ -780,7 +780,7 @@ async function probeElevenLabs(): Promise<ConnectorReport> {
     const key = await getElevenLabsKey();
     const impact = 'jkai cannot make spoken audio';
     const fix = { fixUrl: '/admin/ai/keys', fixHint: 'Save an ElevenLabs key at /admin/ai/keys' };
-    if (!key) return { status: 'unconfigured' as ConnectorStatus, detail: 'no key', live: false, impact, ...fix };
+    if (!key) return { status: 'unconfigured' as ConnectorStatus, detail: 'no key, so no spoken audio', live: false, impact, ...fix };
     const res = await fetch('https://api.elevenlabs.io/v1/user/subscription', {
       headers: { 'xi-api-key': key },
       signal: AbortSignal.timeout(8000),

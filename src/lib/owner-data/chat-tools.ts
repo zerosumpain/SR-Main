@@ -53,7 +53,7 @@ register({
     type: 'object',
     properties: {
       days: { type: 'number', minimum: 7, maximum: 180, description: 'Window in days, 7–180. Default 60.' },
-      merchant: { type: 'string', description: 'Optional merchant name to filter by.' },
+      merchant: { type: 'string', description: 'Optional shop or payee name, e.g. "Tesco". Not a kind of spending: for "groceries" or "eating out" leave it blank and add up the shops that fit.' },
     },
     required: [],
   },

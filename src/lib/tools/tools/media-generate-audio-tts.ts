@@ -137,7 +137,7 @@ register({
   effect: 'mutate',
   confirm: 'never',
   description:
-    'Synthesise spoken audio (MP3) from text. Uses ElevenLabs when configured and falls back to free local edge-tts otherwise. Saves as a conversation attachment. Use when the user asks you to speak, read aloud, or produce a voice note.',
+    'Synthesise spoken audio (MP3) from text. Needs an ElevenLabs key; the free backup voice exists only on a server that has it installed, so check connector_status before promising audio. Saves as a conversation attachment. Use when the user asks you to speak, read aloud, or produce a voice note.',
   toolset: 'media',
   category: 'media',
   parameters: {

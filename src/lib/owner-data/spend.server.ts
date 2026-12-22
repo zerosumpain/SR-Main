@@ -30,6 +30,13 @@ export async function spendTool(args: Record<string, unknown>, now = new Date())
     since: floor,
     filter: q ? (l) => l.merchant.toLowerCase().includes(needle) || sameMerchant(l.merchant, q) : undefined,
   });
+  // A kind of spending ("groceries") matches no shop's name. An empty answer to
+  // that was read as "you spent nothing", so give every shop to pick from.
+  const all = !text && q ? formatLedger(lines, { days, since: floor, maxLines: 100, maxMerchants: 80 }) : '';
+  if (all) {
+    const note = `No shop is called "${q}". This filter matches shop names, not kinds of spending. Everything in the window is below: if "${q}" is a kind of spending, add up the shops that fit and name them.`;
+    return [stale, note, all].filter(Boolean).join('\n\n');
+  }
   const answer = text || `No verified spend in the last ${days} days${q ? ` matching "${q}"` : ''}. Absence of evidence, not of spending.`;
   return stale ? `${stale}\n\n${answer}` : answer;
 }
