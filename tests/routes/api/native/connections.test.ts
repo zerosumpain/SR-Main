@@ -51,11 +51,15 @@ describe('GET /api/native/connections', () => {
     expect((await get()).status).toBe(403);
   });
 
-  it('answers the needs-attention list and when it was checked', async () => {
+  it('answers the needs-attention list, how each is repaired, and when it was checked', async () => {
     const res = await get();
     expect(res.status).toBe(200);
     const body = await res.json();
-    expect(body).toEqual({ needsAttention: [item], checkedAt: checkedAt!.toISOString() });
+    const fix = {
+      web: { url: 'https://strangeramblings.com/api/gmail/connect', label: 'Sign in to Google' },
+      note: 'Sign in with the same address. That repairs this account and does not add another.',
+    };
+    expect(body).toEqual({ needsAttention: [{ ...item, fix }], checkedAt: checkedAt!.toISOString() });
     expect(body.needsAttention[0].fixUrl).toMatch(/^https:\/\/strangeramblings\.com\//);
     expect(requestConnectorCheck).not.toHaveBeenCalled();
   });
