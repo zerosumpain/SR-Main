@@ -15,6 +15,7 @@
 // buttons.
 
 import { developStep, type DevelopSource } from '$lib/builds/develop-rows';
+import { fixFor } from '$lib/connectors/fix';
 import type { NeedsAttentionItem } from '$lib/connectors/watch-core';
 import type { WaitingReason } from '$lib/daydream/think/relevance';
 import { criterionResult, isCommissioned } from '$lib/jkai/development';
@@ -23,6 +24,7 @@ import {
   briefQuestions,
   type GroomedBrief,
 } from '$lib/jkai/development-brief';
+import type { KeyForm } from '$lib/secrets/key-form';
 import type { BacklogItemData } from '$lib/selfimprove/types';
 import { troubleSentence, wentWrong, workflowHref, type WorkflowDay } from '$lib/workflows-client/day';
 import type { DoctorStoryCard } from '$lib/workflows-client/doctor-client';
@@ -80,6 +82,9 @@ export interface WaitingItem {
   version?: string;
   /** The frame the chat draws, for a turn that is stopped. */
   gate?: { jobId: string; key: string; kind: string; payload: Record<string, unknown> };
+  /** What answers it is a key or a password, typed into the app's private form
+   *  and sent to `/api/native/keys`, never here. */
+  form?: KeyForm;
   /** Its chat, its daydream note, its workflow: pages the app has of its own. */
   thread?: string;
   note?: string;
@@ -159,7 +164,8 @@ function gateWords(g: GateRow): GateWords | null {
     return { kind: 'question', title: oneLine(asked[0], 160), detail: asked.length > 1 ? `And ${asked.length - 1} more to answer` : 'jkai needs this to carry on' };
   }
   if (g.kind === 'secret_request') {
-    return { kind: 'key', title: oneLine(text(p.title), 120) || 'jkai needs a key', detail: orNull(oneLine(text(p.reason))) };
+    const title = text((p.form as { title?: unknown } | undefined)?.title) || text(p.title);
+    return { kind: 'key', title: oneLine(title, 120) || 'jkai needs a key', detail: orNull(oneLine(text(p.reason))) };
   }
   return null;
 }
@@ -173,6 +179,7 @@ export function gateItem(g: GateRow, now: Date): WaitingItem | null {
     return {
       id: `gate:${g.jobId}:${g.key}`, kind: said.kind, part: 'now', title: said.title, detail: said.detail, at, rows: [], answers: [],
       gate: { jobId: g.jobId, key: g.key, kind: g.kind, payload: g.payload }, thread,
+      ...(g.kind === 'secret_request' && g.payload.form ? { form: g.payload.form as KeyForm } : {}),
     };
   }
   // The turn died holding for him (a restart, usually). Nothing can take the
@@ -191,6 +198,7 @@ export function gateItem(g: GateRow, now: Date): WaitingItem | null {
 
 export function connectionItem(c: NeedsAttentionItem): WaitingItem {
   const signIn = c.status === 'auth_expired';
+  const { form } = fixFor(c);
   return {
     id: `link:${c.id}`, kind: 'connection', part: 'stopped',
     title: signIn ? `${c.label} needs signing in again` : `${c.label} has stopped working`,
@@ -199,6 +207,7 @@ export function connectionItem(c: NeedsAttentionItem): WaitingItem {
     rows: rows(['What it said', c.detail], ['What to do', c.fixHint]),
     answers: [],
     link: { label: signIn ? 'Sign in on the website' : 'Look on the website', url: c.fixUrl },
+    ...(form ? { form } : {}),
   };
 }
 
