@@ -193,7 +193,10 @@
 /api/native/waiting/answer
 /api/native/wildmind
 /api/native/wildmind/chronicle
+/api/native/wildmind/invention
 /api/native/wildmind/inventions
+/api/native/wildmind/pictures
+/api/native/wildmind/stats
 /api/native/wildmind/talk
 /api/native/wildmind/web-session
 /api/native/wildmind/whisper

@@ -59,6 +59,7 @@ export const PAGE_ONLY: readonly PageOnlyEntry[] = [
   { key: 'notify:access', reason: 'Somebody asking to join the site; approving changes who can sign in and stays on the access page.' },
   { key: 'notify:chat', reason: 'jkai\'s own reply-ready notifications; the thread is the feature, and it is already where the owner is.' },
   { key: 'notify:security', reason: 'The weekly advisory check names which versions the estate runs and which are vulnerable; that stays on the owner-only /admin/ops/advisories page, not in a chat tool.' },
+  { key: 'notify:wildmind', reason: 'A death in the valley, or the best thing invented that day; a tap opens the phone\'s own Wildmind pages, which explain it. No chat tool has been built for Wildmind yet (the wildmind row is only planned).' },
 ];
 
 /**

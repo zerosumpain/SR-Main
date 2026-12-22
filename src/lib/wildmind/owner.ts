@@ -32,6 +32,13 @@ import { z } from 'zod';
 export const TEXT_MAX = 1600;
 /** The longest whisper John may send (Wildmind's own limit). */
 export const WHISPER_MAX = 240;
+/** The most inventions kept: Wildmind sends at most 1,800, the newest first. */
+export const INVENTIONS_MAX = 2000;
+/** The most past lives a phone is sent, the newest. */
+export const LIVES_MAX = 300;
+/** Pictures in one answer (Wildmind draws at most this many at once), and the longest one in base64. */
+export const PICTURES_MAX = 24;
+const PNG_MAX = 400_000;
 
 export const TALK_KINDS = ['speech', 'thought', 'whisper', 'diary'] as const;
 export type TalkKind = (typeof TALK_KINDS)[number];
@@ -69,6 +76,7 @@ const optNum = num.nullish().transform((n) => n ?? null).catch(null);
 const logId = z.number().int().nonnegative();
 const optLogId = logId.nullish().transform((n) => n ?? null).catch(null);
 const optInt = z.number().int().nullish().transform((n) => n ?? null).catch(null);
+const count = z.number().int().nonnegative().catch(0);
 const flag = z.boolean().catch(false);
 
 /**
@@ -86,6 +94,20 @@ function list<T extends z.ZodType>(item: T, max: number) {
         return r.success ? [r.data as z.output<T>] : [];
       }),
     );
+}
+
+/** A line of figures, one to a place: what is not a number is null, so the rest keep theirs. */
+const series = (max: number) =>
+  z
+    .array(z.unknown())
+    .catch([])
+    .transform((xs) => xs.slice(0, max).map((x) => (typeof x === 'number' && Number.isFinite(x) ? x : null)));
+/** An object that may be absent or malformed: either reads as null. */
+function maybe<T extends z.ZodType>(item: T) {
+  return item
+    .nullish()
+    .transform((x) => (x ?? null) as z.output<T> | null)
+    .catch(null);
 }
 
 const Valley = z.object({
@@ -164,15 +186,172 @@ export const ChronicleSchema = z.object({
 });
 export type OwnerChronicle = z.output<typeof ChronicleSchema>;
 
+// ---------------------------------------------------------------- pulse
+
+const Best = maybe(z.object({ life: z.number().int(), days: num }));
+/** How somebody's life ended. `words` go after "died of"; null when Wildmind named no cause. */
+const Died = maybe(z.object({ how: text(20), day: optInt, cause: optText(80), words: optText(120) }));
+
+const lifeShape = {
+  /** The same for as long as this life is; another life never has it. */
+  id: text(80),
+  n: optInt,
+  days: num,
+  state: z.enum(['alive', 'kin', 'between-lives', 'over']),
+  stopped: flag,
+  bornAt: optNum,
+  record: flag,
+  best: Best,
+};
+
+/** What every list and link of inventions says of one. */
+const headShape = {
+  id: text(120),
+  name: text(160),
+  who: optText(40),
+  by: optText(60),
+  day: optInt,
+  minute: optNum,
+};
+
+/**
+ * Asked every minute by the watcher (./watch.server) and by nothing else. Only
+ * a death's `id` and `name` have to be right: `list` drops an item that does
+ * not parse, and a death dropped is one nobody is told of.
+ */
+const Death = z.object({
+  id: text(120),
+  life: optInt,
+  who: optText(40),
+  name: text(60),
+  how: optText(20),
+  day: optInt,
+  days: optNum,
+  cause: optText(80),
+  words: optText(120),
+  at: optNum,
+  record: flag,
+  best: Best,
+  after: optText(60),
+});
+export type OwnerDeath = z.output<typeof Death>;
+
+export const PulseSchema = z.object({
+  v: z.literal(1),
+  valley: Valley,
+  minute: num,
+  life: z.object(lifeShape),
+  people: list(z.object({ id: z.enum(PEOPLE), name: text(60), alive: flag, died: Died }), 4),
+  deaths: list(Death, 1000),
+  discovery: maybe(
+    z.object({ count, best: maybe(z.object({ ...headShape, solves: optText(40), does: optText(400), because: optText(600) })) }),
+  ),
+});
+export type OwnerPulse = z.output<typeof PulseSchema>;
+
+// ---------------------------------------------------------------- stats
+
+const Span = z.object({ from: num, to: num, days: series(120) });
+
+export const StatsSchema = z.object({
+  v: z.literal(1),
+  valley: Valley,
+  life: z.object({ ...lifeShape, place: optInt, of: optInt }),
+  now: maybe(
+    z.object({
+      season: optText(20),
+      dayOfSeason: optInt,
+      seasonDays: optInt,
+      year: optInt,
+      weather: optText(40),
+      temperature: optNum,
+      night: flag,
+    }),
+  ),
+  people: list(
+    z.object({
+      id: z.enum(PEOPLE),
+      name: text(60),
+      alive: flag,
+      died: Died,
+      doing: maybe(z.object({ says: text(200), asleep: flag })),
+      mood: optText(200),
+      goal: optText(600),
+      vitals: list(z.object({ key: text(20), label: text(40), value: num }), 12),
+      thriving: optNum,
+      feels: optNum,
+      stores: list(
+        z.object({
+          key: text(20),
+          label: text(40),
+          unit: text(20),
+          left: optNum,
+          band: optText(20),
+          flow: flag,
+          held: optNum,
+          of: optText(80),
+          recent: series(60),
+        }),
+        8,
+      ),
+      today: list(z.object({ key: text(40), label: text(80), minutes: num }), 40),
+      totals: list(z.object({ key: text(40), label: text(80), unit: text(20), n: num }), 60),
+    }),
+    4,
+  ),
+  trends: maybe(
+    z.object({
+      life: Span,
+      recent: Span,
+      list: list(
+        z.object({
+          key: text(40),
+          label: text(80),
+          unit: text(20),
+          group: text(20),
+          places: count,
+          people: list(z.object({ id: z.enum(PEOPLE), life: series(120), recent: series(120) }), 4),
+        }),
+        40,
+      ),
+    }),
+  ),
+  // Oldest first and this one last, so it is the oldest that go.
+  lives: z
+    .array(z.unknown())
+    .catch([])
+    .transform((xs) => xs.slice(-LIVES_MAX))
+    .pipe(
+      list(
+        z.object({
+          n: z.number().int(),
+          days: num,
+          who: optText(40),
+          name: optText(60),
+          how: optText(20),
+          cause: optText(80),
+          words: optText(120),
+          current: flag,
+        }),
+        LIVES_MAX,
+      ),
+    ),
+  causes: list(z.object({ words: optText(120), n: count }), 40),
+  inventions: maybe(z.object({ count, newest: maybe(z.object(headShape)) })),
+});
+export type OwnerStats = z.output<typeof StatsSchema>;
+
 // ---------------------------------------------------------------- inventions
 
 export const InventionsSchema = z.object({
   v: z.literal(1),
   valley: Valley,
+  /** How many there are; null from a valley older than the count. */
+  count: optInt,
   inventions: list(
     z.object({
       id: text(120),
-      name: text(120),
+      name: text(160),
       kind: optText(40),
       description: optText(TEXT_MAX),
       inventor: optText(60),
@@ -181,12 +360,115 @@ export const InventionsSchema = z.object({
       summary: optText(600),
       notes: list(text(300), 12), // Wildmind keeps 12 referee notes
       rationale: optText(TEXT_MAX),
+      // Null (or false) from a valley that does not say.
+      who: optText(40),
+      by: optText(60),
+      minute: optNum,
+      solves: optText(40),
+      does: optText(400),
+      made: optInt,
+      standing: optInt,
+      carried: optInt,
+      first: optText(400),
+      handedDown: flag,
+      ledTo: optInt,
+      picture: flag,
     }),
-    200,
+    INVENTIONS_MAX,
   ),
+  problems: list(z.object({ key: text(40), label: text(80), count, why: optText(400) }), 24),
   refused: list(z.object({ when: optLabel, text: text(600) }), 30),
 });
 export type OwnerInventions = z.output<typeof InventionsSchema>;
+
+const Thing = z.object({ id: text(120), name: text(160), invented: flag, kind: optText(40) });
+const Counted = z.object({ who: text(40), name: text(60), n: num });
+const Link = z.object({ id: text(120), name: text(160), how: text(20), invented: flag, by: optText(60), day: optInt });
+
+/** One invention explained. What Wildmind does not know is null, empty or left out, and stays so here. */
+export const InventionSchema = z.object({
+  v: z.literal(1),
+  valley: Valley,
+  invention: z.object({
+    ...headShape,
+    kind: optText(40),
+    placed: flag,
+    handedDown: flag,
+    when: optLabel,
+    season: optText(20),
+    solves: maybe(z.object({ key: text(40), label: text(80) })),
+    what: optText(TEXT_MAX),
+    does: list(text(400), 16),
+    figures: list(z.object({ label: text(60), value: text(120) }), 16),
+    why: maybe(
+      z.object({
+        problem: optText(TEXT_MAX),
+        idea: optText(TEXT_MAX),
+        then: optText(400),
+        matters: optText(400),
+        spent: maybe(
+          z.object({ line: optText(40), hours: z.object({ food: optNum, water: optNum, fuel: optNum, materials: optNum }) }),
+        ),
+      }),
+    ),
+    how: maybe(
+      z.object({ reason: optText(TEXT_MAX), using: list(text(400), 16), notes: list(text(400), 16), limits: list(text(400), 8) }),
+    ),
+    recipe: maybe(
+      z.object({
+        inputs: list(Thing.extend({ qty: optNum }), 24),
+        tools: list(z.object({ need: text(80), says: text(200) }), 12),
+        heat: optNum,
+        station: maybe(Thing),
+        onto: maybe(Thing),
+        minutes: optNum,
+        takes: optText(80),
+        makes: optNum,
+        steps: list(text(400), 24),
+      }),
+    ),
+    changed: list(
+      z.object({ kind: text(20), sure: flag, text: text(600), before: optNum, after: optNum, unit: optText(60) }),
+      16,
+    ),
+    use: maybe(
+      z.object({
+        made: optInt,
+        by: list(Counted, 12),
+        first: optInt,
+        last: optInt,
+        standing: count,
+        building: count,
+        carried: list(Counted, 12),
+        eaten: list(Counted, 12),
+        says: optText(600),
+      }),
+    ),
+    from: list(Link, 60),
+    ledTo: list(Link, 300),
+    tries: maybe(z.object({ count, list: list(z.object({ day: optInt, what: text(400), verdict: optText(600) }), 12) })),
+    picture: flag,
+    redrawn: optInt,
+  }),
+});
+export type OwnerInvention = z.output<typeof InventionSchema>;
+
+/** Stills of inventions, PNG in base64: checked as that rather than clipped, since a shorter one is a broken one. */
+export const PicturesSchema = z.object({
+  v: z.literal(1),
+  valley: Valley,
+  size: z.enum(['small', 'large']),
+  pictures: list(
+    z.object({
+      id: text(120),
+      w: z.number().int().positive(),
+      h: z.number().int().positive(),
+      png: z.string().max(PNG_MAX).regex(/^iVBORw0KGgo[A-Za-z0-9+/]+={0,2}$/),
+    }),
+    PICTURES_MAX,
+  ),
+});
+export type OwnerPictures = z.output<typeof PicturesSchema>;
 
 // ---------------------------------------------------------------- whispers
 
@@ -272,6 +554,23 @@ export function chronicleId(q: URLSearchParams): Person | null {
 
 export function whispersQuery(q: URLSearchParams): URLSearchParams {
   return new URLSearchParams({ limit: String(clampInt(q.get('limit'), 20, 50)) });
+}
+
+/** What Wildmind calls a thing: the only form its own routes take. */
+const THING_ID = /^[A-Za-z0-9_-]{1,80}$/;
+
+/** The invention a page is about; null when the phone named none, or something that cannot be one. */
+export function inventionId(q: URLSearchParams): string | null {
+  const id = q.get('id')?.trim() ?? '';
+  return THING_ID.test(id) ? id : null;
+}
+
+/** `ids=a,b,c` (up to 24) and `size=small|large` (a large one is asked for alone); null when there is nothing to ask. */
+export function picturesQuery(q: URLSearchParams): URLSearchParams | null {
+  const ids = [...new Set((q.get('ids') ?? '').split(',').map((s) => s.trim()))].filter((s) => THING_ID.test(s)).slice(0, PICTURES_MAX);
+  if (!ids.length) return null;
+  const large = q.get('size') === 'large';
+  return new URLSearchParams({ ids: (large ? ids.slice(0, 1) : ids).join(','), size: large ? 'large' : 'small' });
 }
 
 // ---------------------------------------------------------------- whisper body

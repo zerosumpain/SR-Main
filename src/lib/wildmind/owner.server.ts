@@ -2,7 +2,8 @@
 //
 // PROSE HERE IS OWNER-ONLY (see ./owner.ts). This is the only code that talks
 // to the owner listener, and only the `withDevice` routes under
-// /api/native/wildmind/* call it. It has no memo and shares nothing with the
+// /api/native/wildmind/* and the watcher that raises the owner's own alerts
+// (./watch.server) call it. It has no memo and shares nothing with the
 // landing page's public read ($lib/landing/wildmind.server), so an owner
 // answer can never be served to a visitor.
 //
@@ -63,15 +64,26 @@ export function ownerLaneOpen(): boolean {
   return lane() !== null;
 }
 
-type Route = 'talk' | 'chronicle' | 'inventions' | 'whispers';
+type Route = 'talk' | 'chronicle' | 'inventions' | 'invention' | 'pictures' | 'stats' | 'pulse' | 'whispers';
 
 export type OwnerRead<T> = ({ state: 'live' } & T) | { state: 'offline' } | { state: 'not-found' };
+
+/** Wildmind's fixed error string, or '' when the body is not one. */
+async function errorOf(res: Response): Promise<string> {
+  try {
+    const said = (JSON.parse(await cappedText(res, 4096)) as { error?: unknown } | null)?.error;
+    return typeof said === 'string' ? said : '';
+  } catch {
+    return '';
+  }
+}
 
 /**
  * One GET of the owner lane, parsed by `schema`. Any failure — lane closed,
  * no answer, a refusal, a body that is too big or not the contract — is
- * `offline`; a 404 from Wildmind (a person the valley does not have) is
- * `not-found`. Never throws.
+ * `offline`; a 404 from Wildmind (a person or an invention the valley does not
+ * have) is `not-found`. A valley too old to know the route is `offline` too.
+ * Never throws.
  */
 export async function readOwner<S extends z.ZodType>(
   route: Route,
@@ -80,6 +92,11 @@ export async function readOwner<S extends z.ZodType>(
 ): Promise<OwnerRead<z.output<S>>> {
   const l = lane();
   if (!l) return { state: 'offline' };
+  // The pulse is asked every minute, so its watcher says when the valley stops
+  // answering and when it starts again, once each.
+  const complain = (what: string) => {
+    if (route !== 'pulse') console.warn(`[wildmind-owner] ${route}: ${what}`);
+  };
   try {
     const qs = query.toString();
     const res = await fetch(`${l.base}${PREFIX}/${route}${qs ? `?${qs}` : ''}`, {
@@ -88,19 +105,20 @@ export async function readOwner<S extends z.ZodType>(
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
     if (!res.ok) {
+      const said = res.status === 404 && route === 'invention' ? await errorOf(res) : '';
       await res.body?.cancel().catch(() => {});
-      if (res.status === 404 && route === 'chronicle') return { state: 'not-found' };
-      console.warn(`[wildmind-owner] ${route}: status ${res.status}`);
+      if (res.status === 404 && (route === 'chronicle' || said === 'no-such-invention')) return { state: 'not-found' };
+      complain(`status ${res.status}`);
       return { state: 'offline' };
     }
     const parsed = schema.safeParse(JSON.parse(await cappedText(res, MAX_BYTES)));
     if (!parsed.success) {
-      console.warn(`[wildmind-owner] ${route}: not the owner contract`);
+      complain('not the owner contract');
       return { state: 'offline' };
     }
     return { state: 'live', ...(parsed.data as object) } as OwnerRead<z.output<S>>;
   } catch (err) {
-    console.warn(`[wildmind-owner] ${route}: ${err instanceof Error ? err.name : 'failed'}`);
+    complain(err instanceof Error ? err.name : 'failed');
     return { state: 'offline' };
   }
 }

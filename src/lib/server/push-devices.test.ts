@@ -95,6 +95,20 @@ describe('privatePush — a silent background push', () => {
   });
 });
 
+describe('privatePush — Wildmind', () => {
+  const push = (kind: string) => privatePush({ title: 'Wren has died', body: 'Day 33, of hunger.', category: 'sr.alert', level: 'active', userInfo: { id: 'x', category: 'wildmind', kind, url: 'sr://wildmind/stats' } });
+
+  it('says which of the two it is, and not who or what', () => {
+    expect(push('death')).toMatchObject({ title: 'A death in Wildmind', body: 'Open the app to see who.', level: 'active', userInfo: { category: 'wildmind', url: 'sr://wildmind/stats' } });
+    expect(push('discovery').title).toBe('Something new in Wildmind');
+    expect(JSON.stringify([push('death'), push('discovery')])).not.toMatch(/Wren|hunger/);
+  });
+  it('falls back to the plain line for anything it does not know', () => {
+    expect(push('harvest').title).toBe('Strange Ramblings');
+    expect(privatePush({ title: 'x', body: 'y', userInfo: { category: 'news', kind: 'death' } }).title).toBe('Strange Ramblings');
+  });
+});
+
 describe('privatePush — the family alarm', () => {
   it('still rings loudly, but keeps the name, message and position off the lock screen', () => {
     const message = {

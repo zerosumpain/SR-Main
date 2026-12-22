@@ -89,7 +89,11 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 // prove a session links only to its own repository's release when two repos
 // share a PR number, and that the owner console filters by repository; rows
 // carry an id prefix and are removed each run.
-const INTEGRATION_FILES = 49;
+// The Wildmind watch (wildmind/watch.integration, 2026-12-22) proves a death in
+// the valley is told once: two watchers, a crash between telling and
+// remembering, and a deploy all meet on the ledger's primary key. Its valley and
+// its owner are made up, and its rows go after each test.
+const INTEGRATION_FILES = 50;
 
 function tracked(pattern: string): string[] {
 	return execFileSync('git', ['ls-files', pattern], { cwd: ROOT, encoding: 'utf8' })
