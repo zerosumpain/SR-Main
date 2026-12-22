@@ -110,7 +110,7 @@ async function orsHeaders(url: string): Promise<Record<string, string> | null> {
 }
 
 async function route(req: RouteRequest): Promise<RoutedTime | null> {
-  const url = `https://api.openrouteservice.org/v2/directions/${req.profile}`;
+  const url = `https://api.heigit.org/openrouteservice/v2/directions/${req.profile}`;
   const headers = await orsHeaders(url);
   if (!headers) throw new Error('no openrouteservice credential');
   const res = await fetch(url, {

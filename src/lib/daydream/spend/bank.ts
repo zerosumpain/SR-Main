@@ -118,6 +118,20 @@ export function fromPayPal(detail: Record<string, unknown>): BankSpendRow | null
   };
 }
 
+/** PayPal refuses a request that spans more than 31 days (HTTP 400). */
+export const PAYPAL_MAX_DAYS = 31;
+
+/** A window cut into requests of at most `maxDays` days, oldest first, no day twice. */
+export function splitWindow(window: { from: string; to: string }, maxDays: number): Array<{ from: string; to: string }> {
+  const day = (iso: string, add: number) => new Date(Date.parse(`${iso}T00:00:00Z`) + add * 86_400_000).toISOString().slice(0, 10);
+  const out: Array<{ from: string; to: string }> = [];
+  for (let from = window.from; from <= window.to; from = day(from, maxDays)) {
+    const end = day(from, maxDays - 1);
+    out.push({ from, to: end < window.to ? end : window.to });
+  }
+  return out;
+}
+
 /** The YYYY-MM-DD window for a nightly pull: `days` back to today, local. */
 export function pullWindow(now: Date, days: number): { from: string; to: string } {
   return {
