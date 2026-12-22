@@ -97,7 +97,8 @@
   <Layout {fallback} {tools} {summary} {nav} {aside} landmark>
   {#snippet head()}
   <!-- ——— the cover ——————————————————————————————————————————————— -->
-  <section class="ds-cover">
+  <div class="ds-ground sr-page">
+  <section class="ds-cover" data-ground="sky">
     <div class="ds-inner">
       <div class="ds-cover-top">
         <div class="ds-cover-left">
@@ -139,6 +140,7 @@
       {/if}
     </div>
   </section>
+  </div>
 
   <!-- ——— the rail ————————————————————————————————————————————————
        Real links: every room is its own route, so a tab is a navigation and
@@ -214,7 +216,11 @@
   }
 
   /* ——— cover ——— */
+  /* Only for the palette: it has no box of its own. */
+  .ds-ground { display: contents; }
+  /* The palette's dark blue, the same in both themes. Status colours still read on it. */
   .ds-cover {
+    --chrome-bg: var(--p-ground);
     background: var(--chrome-bg);
     color: var(--chrome-ink);
     padding: clamp(28px, 3.4vw, 52px) clamp(18px, 3vw, 44px) clamp(26px, 3vw, 44px);
