@@ -1,9 +1,8 @@
 <svelte:options css="injected" />
 
 <script lang="ts">
-  // The notebook's ink cover (NotesProjects): the landing hero's notes view,
-  // turned to the workbench. The title stays put and the bench is inked round
-  // it as marginalia: today stamped in the corner, the whole bench ringed in
+  // The notebook's ink cover (NotesProjects). The title stays put and the
+  // bench is inked round it as marginalia: today stamped in the corner, the whole bench ringed in
   // orange, the families tallied in gates of five with an aside each, and the
   // hand-built count on a cream card pinned at the end of the row.
   //

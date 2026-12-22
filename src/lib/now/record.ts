@@ -5,6 +5,7 @@
  * reacts. One turn a minute, and a turn stands for a day.
  */
 import type { Again, Ctx, Moment, Painting, Size } from './clock';
+import type { Box } from './cuts/cut';
 import { bump, clamp, easeOut, overshoot, tally } from './maths';
 
 export const SLIP_CAP = 420;
@@ -90,3 +91,38 @@ export const rim = (needle: number): Painting<number, RimLay> => ({
     return l.slips || m.age < 1 ? true : false;
   },
 });
+
+/** The label, and the hole in the middle of it, for a disc 1000 across. */
+export const LABEL = 138;
+export const SPINDLE = 16 / LABEL;
+/** How far round the label is. By the clock on the wall, so that a cut can pick its holes up from wherever they have got to. */
+export const labelTurn = (now: number): number => -((now / 1000 / TURN_S) % 1) * TAU;
+export const label: Painting<number, Box[]> = {
+  lay: ({ w }, feeds) => {
+    const { r, dots } = sourceDots(feeds);
+    const k = w / 2 / LABEL;
+    return dots.map((d) => ({ x: w / 2 + (d.x - r) * k, y: w / 2 + (d.y - r) * k, w: r * 2 * k, h: r * 2 * k }));
+  },
+  paint(x: Ctx, { w }: Size, holes: Box[], m: Moment): Again {
+    // Lifted: the next poster is its orange by then, and the cut looks after the holes.
+    if (m.sheet) return 'calm';
+    const c = m.colours;
+    const dot = (X: number, Y: number, r: number) => {
+      x.beginPath();
+      x.arc(X, Y, r, 0, TAU);
+      x.fill();
+    };
+    x.save();
+    x.translate(w / 2, w / 2);
+    x.rotate(m.still ? 0 : labelTurn(m.now));
+    x.fillStyle = c.orange;
+    dot(0, 0, w / 2);
+    x.fillStyle = c.ink;
+    for (const h of holes) dot(h.x + h.w / 2 - w / 2, h.y + h.h / 2 - w / 2, h.w / 2);
+    x.fillStyle = c.ground;
+    dot(0, 0, (w / 2) * SPINDLE);
+    x.restore();
+    return 'calm';
+  },
+  mark: ({ w, h }, holes) => ({ x: 0, y: 0, w, h, spots: holes }),
+};

@@ -1,122 +1,453 @@
 /**
- * Posters that slide over each other on a wide screen. Each is pinned under
- * the site bar while the next one comes up over it.
+ * Runs the cuts on a wall of posters. The page is laid out in CSS (Posters and
+ * Track): a poster stands still in its track while the next one, already in
+ * place on top of it, opens. This measures where that happens, when something
+ * changes size. A scroll only says how far things should have got; the clock's
+ * frame then takes the drawing some of the way there (./cuts/glide) and writes a
+ * clip, some transforms and a number. Neither asks the browser for a layout,
+ * except once as a cut begins, to find what it grows from.
  *
- * A pinned poster that is out of sight still counts as on screen to the
- * browser, which breaks tabbing backwards, links to a poster and find in page.
- * So a poster is pinned only while some of it can be seen and for a little
- * after; then it is let go and lies where the page says it does. Letting go
- * moves nothing else, because pinning never took it out of the page's flow.
+ * Only the reader's own scrolling is followed softly. A link, the rail, Tab,
+ * find in page, Back or a change of shape lands with everything in its place.
+ *
+ * With the cuts off (no JavaScript, "Hold still", reduced motion, a very short
+ * window, paper) the posters are a plain page, and switching either way keeps
+ * the reader on the poster they were reading.
+ *
+ * A poster that is wholly out of sight is also moved out of the window: see
+ * ./cuts/found.
  */
-const WIDE = '(min-width: 821px) and (min-height: 640px) and (prefers-reduced-motion: no-preference)';
-/** How far past covered a poster has to be before it is let go, so a small scroll back up never shows the join. */
-const SLACK = 500;
+import { cutFor } from './cuts';
+import { wordsAt } from './cuts/cut';
+import { landed, shiftsFor } from './cuts/found';
+import { Glide, limits, wantedAt } from './cuts/glide';
+import { endOf, Running, type Part, type Props } from './cuts/running';
+import { boxesFor, layStops, leaves, placeAt, plainPlace, plainY, showInside, topPlace, whereAt, yOf, type Place, type Stop } from './cuts/tracks';
 
-export interface StackState {
-  pinned: boolean;
-  covered: boolean;
+/** A window lower than this is mostly poster scrolling through, with no room for a cut. */
+const FITS = '(min-height: 480px)';
+const CALM = '(prefers-reduced-motion: reduce)';
+/** This long without a scroll event, in milliseconds, and the page may have stopped. */
+const PAUSE = 150;
+const SAVED = 'posters:stood';
+
+/** What a poster's drawings need to know. Both are 0 to 1. */
+export interface Progress {
+  /** How far the cut into this poster has got: 1 once it is all there. */
+  into: number;
+  /** How far the cut out of it has got: 1 once it is covered. */
+  out: number;
+  /** In sight, or about to be: have it painted. */
+  near: boolean;
+  /** Its words can be seen, if only just. */
+  words: boolean;
 }
-/** `nextTop` is where the next poster lies in the page, not where it is pinned. */
-export const stackState = (nextTop: number | null, bar: number): StackState => ({
-  covered: nextTop !== null && nextTop <= bar,
-  pinned: nextTop === null || nextTop > bar - SLACK,
-});
-
-/** Where a poster is pinned: under the bar, or with its foot on the window's foot if it is taller than the window. */
-export const pinTop = (posterHeight: number, windowHeight: number, bar: number): number => Math.min(bar, windowHeight - posterHeight);
-
-/** The scroll position that shows something inside a covered poster: nearest its middle, without the next one coming up. */
-export function scrollToShow(o: { posterTop: number; posterHeight: number; inside: number; windowHeight: number; bar: number }): number {
-  const first = o.posterTop - o.bar;
-  const last = Math.max(first, o.posterTop + o.posterHeight - o.windowHeight);
-  return Math.min(last, Math.max(first, o.posterTop + o.inside - o.windowHeight * 0.4));
+export interface StackHooks extends Pick<Props, 'markIn' | 'sheet'> {
+  progress: (poster: HTMLElement, p: Progress | null) => void;
+  /** Something has further to go: call `step` in the next frame, before anything is painted. */
+  wake: () => void;
+  /** The poster the reader is on, and how far along the row of them the drawing has got: 3.5 is half way through the cut out of the fourth. */
+  current: (i: number, at: number) => void;
 }
+export class Stack {
+  #root: HTMLElement;
+  #hooks: StackHooks;
+  #parts: Part[];
+  #stops: Stop[] = [];
+  /** Where the posters start on the plain page. */
+  #tops: number[] = [];
+  #on = false;
+  #allowed = true;
+  #view = { w: 0, h: 0 };
+  #bar = 48;
+  #running: Running | null = null;
+  /** Which poster it is out of. */
+  #leaving = -1;
+  #glide = new Glide();
+  /** Until then nothing glides: something else than the reader's own hand is moving the page. */
+  #jumping = 0;
+  /** Which posters are in sight, as they were last moved out of the way for. */
+  #sight = '';
+  #last: Progress[] = [];
+  #vars: HTMLElement[][];
+  /** The scroll position last drawn. The page may change shape under it before the next scroll. */
+  #wasY = scrollY;
+  #touched = 0;
+  #movedAt = 0;
+  /** The movement under way: where it began, and whether the reader or this page began it. Null once the page has stood still. */
+  #journey: { from: number; ours: boolean } | null = null;
+  /** The last one, if it was not the reader's: the browser's own smooth scroll can pause for breath on a busy computer. */
+  #before = { from: 0, until: 0 };
+  /** The place the page was opened at, until the reader does something. */
+  #aim: Place | null = null;
+  /** This page's entry in the browser's history. */
+  #entry = entry();
+  /** Dragging the scrollbar sends no events, but the pointer was last seen on its way there. */
+  #onScrollbar = false;
+  #raf = 0;
+  #landing: ReturnType<typeof setTimeout> | undefined;
+  #calming: ReturnType<typeof setTimeout> | undefined;
+  #off = new AbortController();
+  #sized: ResizeObserver;
+  #media = [matchMedia(FITS), matchMedia(CALM)];
 
-/** Runs the stack on a container of `.at` + `.poster` pairs. Returns the teardown. */
-export function stack(root: HTMLElement): () => void {
-  const wide = matchMedia(WIDE);
-  const pairs = [...root.querySelectorAll<HTMLElement>(':scope > .poster')].map((poster) => ({ poster, at: poster.previousElementSibling as HTMLElement }));
-  const bar = () => parseFloat(getComputedStyle(root).getPropertyValue('--site-nav-height')) || 48;
-  let raf = 0;
-  let barHeight = bar();
+  constructor(root: HTMLElement, hooks: StackHooks) {
+    this.#root = root;
+    this.#hooks = hooks;
+    this.#parts = [...root.querySelectorAll<HTMLElement>(':scope > .track')].map((track) => {
+      const id = track.querySelector('.at')!.id;
+      return { id, track, hold: track.querySelector<HTMLElement>('.hold')!, poster: track.querySelector<HTMLElement>('.poster')! };
+    });
+    this.#vars = this.#parts.map((p) => [...p.poster.querySelectorAll<HTMLElement>('[data-cut-vars]')]);
+    this.#sized = new ResizeObserver(this.#resized);
+    const signal = this.#off.signal;
+    const passive = { signal, passive: true };
+    const touch = () => {
+      this.#touched = performance.now();
+      this.#aim = null;
+      if (this.#journey) this.#journey.ours = true;
+    };
+    addEventListener('scroll', this.#scrolled, passive);
+    for (const type of ['wheel', 'touchmove', 'keydown', 'pointerdown', 'popstate', 'hashchange']) addEventListener(type, touch, passive);
+    // The reader's hand is on it again.
+    for (const type of ['wheel', 'touchmove', 'keydown']) addEventListener(type, () => (this.#jumping = 0), passive);
+    const point = (e: PointerEvent) => {
+      this.#onScrollbar = e.clientX > document.documentElement.clientWidth - 24;
+      if (this.#onScrollbar) this.#aim = null;
+    };
+    addEventListener('pointermove', point, passive);
+    addEventListener('resize', this.#resized, { signal });
+    for (const m of this.#media) m.addEventListener('change', () => this.#settle(), { signal });
+    addEventListener('pagehide', this.#save, { signal });
+    root.addEventListener('focusin', this.#focused, { signal });
+    addEventListener('popstate', () => this.#straight(), { signal });
+    // Following a link to a poster makes a new entry; the router writes it just after this.
+    addEventListener('hashchange', () => setTimeout(() => (this.#entry = entry())), { signal });
+    addEventListener('click', this.#clicked, { signal, capture: true });
+  }
 
-  const settle = () => {
-    raf = 0;
-    if (!wide.matches) return;
-    const tops = pairs.map((p) => p.at.getBoundingClientRect().top);
-    pairs.forEach(({ poster }, i) => {
-      const s = stackState(tops[i + 1] ?? null, barHeight);
-      poster.toggleAttribute('data-pinned', s.pinned);
-      poster.toggleAttribute('data-covered', s.covered);
+  get posters(): { id: string; label: string }[] {
+    return this.#parts.map(({ id, poster }) => ({ id, label: (poster.querySelector('h1, h2')?.textContent ?? id).trim() }));
+  }
+
+  start(): void {
+    const saved = this.#saved();
+    // The router is about to put a returning reader back, however slowly, and that is not the browser finding something.
+    this.#touched = performance.now() + 2000;
+    this.#straight(2000);
+    this.#settle();
+    // Back at a place, or opened at a poster's address. The router and the browser will both try to go to where
+    // that was before the page took its last shape, so it is held to until the reader does something.
+    const i = this.#parts.findIndex((p) => p.id === location.hash.slice(1));
+    this.#aim = saved ?? (i >= 0 && !returning() ? topPlace(i) : null);
+    setTimeout(() => (this.#aim = null), 3000);
+    this.#hitAim();
+    this.#sized.observe(document.body);
+    for (const { poster } of this.#parts) this.#sized.observe(poster);
+  }
+
+  destroy(): void {
+    // Left for another page of the site, which has already taken its place in the history.
+    const place = this.#on ? placeAt(this.#wasY, this.#stops) : null;
+    if (place) LEFT.set(this.#entry, place);
+    this.#off.abort();
+    this.#sized.disconnect();
+    cancelAnimationFrame(this.#raf);
+    clearTimeout(this.#landing);
+    this.#smoothly();
+  }
+
+  /** Cuts, or the plain page. The reader stays where they are. */
+  allow(on: boolean): void {
+    this.#allowed = on;
+    this.#settle();
+  }
+
+  jumpTo(id: string): void {
+    const i = this.#parts.findIndex((p) => p.id === id);
+    if (i < 0) return;
+    const y = this.#on ? this.#stops[i].at : this.#tops[i];
+    this.#goTo(Math.ceil(y));
+  }
+
+  /** A plain link to a poster lands there too. The browser still does the going. */
+  #clicked = (e: MouseEvent): void => {
+    if ((e.target as Element).closest?.('a')?.hash) this.#straight();
+  };
+  /** The site scrolls smoothly. For a moment it goes straight there: Back, or a link down the page, would run every cut in a second. */
+  #straight(ms = 500): void {
+    this.#jumping = performance.now() + ms;
+    document.documentElement.style.scrollBehavior = 'auto';
+    clearTimeout(this.#calming);
+    this.#calming = setTimeout(this.#smoothly, ms);
+  }
+  #smoothly = (): void => {
+    clearTimeout(this.#calming);
+    document.documentElement.style.scrollBehavior = '';
+  };
+
+  /** Puts the page in the right mode and measures it, keeping the reader's place. */
+  #settle(): void {
+    const place = this.#read();
+    const on = this.#allowed && this.#media[0].matches && !this.#media[1].matches && this.#parts.length > 1;
+    if (on !== this.#on) {
+      this.#drop();
+      this.#on = on;
+      this.#root.toggleAttribute('data-cuts', on);
+      if (!on) this.#clear();
+    }
+    this.#measure();
+    if (place) this.#goTo(on ? yOf(place, this.#stops) : plainY(place, this.#tops));
+    this.#land();
+  }
+
+  /** The theme has changed, or part of a cut has gone from under it: it is set up again where it stands. */
+  redo(): void {
+    this.#drop();
+    this.#draw();
+  }
+
+  /** Where the reader is, by the measurements the page was last drawn with. */
+  #read(): Place | null {
+    if (!this.#stops.length && !this.#tops.length) this.#measure();
+    // At the very top of the page is where it stays, whatever opens above the cover.
+    if (this.#wasY < 2) return null;
+    return this.#on ? placeAt(this.#wasY, this.#stops) : plainPlace(this.#wasY, this.#tops, this.#view.h);
+  }
+
+  #resized = (): void => {
+    const shape = () => JSON.stringify([this.#stops, this.#tops, this.#view]);
+    const was = shape();
+    const place = this.#aim ?? this.#read();
+    const first = () => (this.#on ? this.#stops[0]?.at : this.#tops[0]) ?? 0;
+    const above = this.#wasY >= 2 && this.#wasY < first() - 1;
+    this.#measure();
+    if (was === shape()) return;
+    this.#drop();
+    if (place) this.#goTo(this.#on ? yOf(place, this.#stops) : plainY(place, this.#tops));
+    // What the reader was in the middle of, above the cover, has folded up. The cover is the next thing they should see.
+    else if (above && scrollY > first()) this.#goTo(first());
+    this.#land();
+    // Measuring has changed the height of the page, which this must not be told of in the same breath: the browser calls that a loop.
+    this.#sized.unobserve(document.body);
+    requestAnimationFrame(() => !this.#off.signal.aborted && this.#sized.observe(document.body));
+  };
+
+  #measure(): void {
+    this.#bar = parseFloat(getComputedStyle(this.#root).getPropertyValue('--site-nav-height')) || 48;
+    const box = this.#root.getBoundingClientRect();
+    // The largest the window gets, so a phone's address bar coming and going changes nothing.
+    const h = this.#root.querySelector<HTMLElement>(':scope > .sheet')?.offsetHeight || innerHeight - this.#bar;
+    this.#view = { w: box.width, h };
+    if (!this.#on) {
+      this.#stops = [];
+      this.#tops = this.#parts.map((p) => p.track.getBoundingClientRect().top + scrollY - this.#bar);
+      return;
+    }
+    const heights = this.#parts.map((p) => p.poster.getBoundingClientRect().height);
+    // By the cut that is listed, even while the source is quiet and another is used: a poll must not change the length of the page.
+    const ends = this.#parts.map(endOf);
+    const lengths = this.#parts.map((_, i) => (this.#parts[i + 1] ? (cutFor({ ...ends[i], quiet: false }, ends[i + 1]).length ?? 1) : 0));
+    this.#stops = layStops(box.top + scrollY - this.#bar, h, heights, lengths);
+    boxesFor(this.#stops, h).forEach((b, i) => {
+      const { style } = this.#parts[i].track;
+      for (const [k, v] of Object.entries({ ...b, over: this.#stops[i].over })) style.setProperty(`--t-${k}`, `${v}px`);
+    });
+    this.#sight = '';
+    this.#tops = [];
+  }
+
+  #scrolled = (): void => {
+    const y = scrollY;
+    const now = performance.now();
+    // One movement is every scroll event until the page has stopped; whose it is, is decided as it starts.
+    const mine = now - this.#touched < 1000 || this.#onScrollbar;
+    const { from, ours } = (this.#journey ??= { from: !mine && now < this.#before.until ? this.#before.from : this.#wasY, ours: mine });
+    this.#movedAt = now;
+    this.#wasY = y;
+    if (ours && now > this.#jumping && this.#on) this.#hooks.wake();
+    else this.#land();
+    if (this.#aim) this.#hitAim();
+    this.#whenStill(() => {
+      this.#journey = null;
+      if (!ours) this.#before = { from, until: performance.now() + 1000 };
+      // In a frame the page around it does the moving: the design studio keeps two previews in step.
+      if (!this.#on || this.#aim || ours || parent !== window || Math.abs(y - from) < this.#view.h * 0.3) return;
+      // The page moved a long way and nobody touched it: the browser has found something and gone to it.
+      if (this.#stops.some((s) => Math.abs(s.at - y) < 3)) return;
+      const to = landed(from, y, this.#stops, this.#view.h, this.#bar, innerHeight);
+      if (to === null) return;
+      this.#before.until = 0;
+      this.#goTo(to);
     });
   };
-  const soon = () => {
-    raf ||= requestAnimationFrame(settle);
-  };
-  const measure = () => {
-    barHeight = bar();
-    for (const { poster } of pairs) {
-      if (wide.matches) poster.style.setProperty('--pin', `${pinTop(poster.offsetHeight, innerHeight, barHeight)}px`);
-      else {
-        poster.removeAttribute('data-pinned');
-        poster.removeAttribute('data-covered');
-      }
+  /** Once the page has stopped. A slow frame in the middle of a smooth scroll is not a stop, so it has to stand still for two. */
+  #whenStill(then: () => void): void {
+    clearTimeout(this.#landing);
+    this.#landing = setTimeout(() => {
+      const moved = this.#movedAt;
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          // Any scroll since then has asked again for itself.
+          if (!this.#off.signal.aborted && this.#movedAt === moved && scrollY === this.#wasY) then();
+        }),
+      );
+    }, PAUSE);
+  }
+  #hitAim(): void {
+    if (!this.#aim) return;
+    const y = this.#on ? yOf(this.#aim, this.#stops) : plainY(this.#aim, this.#tops);
+    // No further than the page goes: it may still be growing.
+    if (Math.abs(scrollY - Math.min(y, document.documentElement.scrollHeight - innerHeight)) > 2) this.#goTo(y);
+  }
+
+  /** Moves the page there and then, and draws it: the browser's own scroll event comes a frame later. */
+  #goTo(y: number): void {
+    if (Math.abs(scrollY - y) > 0.5) {
+      this.#touched = performance.now();
+      if (this.#journey) this.#journey.ours = true;
+      scrollTo({ top: Math.round(y), behavior: 'instant' });
     }
-    soon();
-  };
-  let settling = 0;
-  /** Calls `then` once the page has stopped scrolling, or after `most` frames whatever it is doing. */
-  const onceSettled = (then: () => void, most = 60) => {
-    cancelAnimationFrame(settling);
-    let [was, quiet, left] = [scrollY, 0, most];
+    this.#land();
+  }
+  /** Everything where the scroll says, with nothing left to glide. */
+  #land(): void {
+    this.#wasY = scrollY;
+    this.#glide.jump(wantedAt(this.#wasY, this.#stops));
+    this.#draw();
+  }
+  /** One frame of the glide. True until it is there. */
+  step(dt: number): boolean {
+    if (!this.#on || this.#off.signal.aborted) return false;
+    const [y, was] = [this.#wasY, this.#glide.at];
+    const more = this.#glide.step(wantedAt(y, this.#stops), limits(y, this.#stops), dt);
+    if (more || this.#glide.at !== was) this.#draw();
+    return more;
+  }
+
+  #draw(): void {
+    const y = this.#wasY;
+    if (!this.#on) {
+      const on = plainPlace(y, this.#tops, this.#view.h)?.i ?? 0;
+      this.#hooks.current(on, on);
+      return;
+    }
+    const i = Math.min(Math.floor(this.#glide.at), this.#stops.length - 1);
+    const p = this.#glide.at - i;
+    const s = this.#stops[i];
+    if (!p || this.#leaving !== i || this.#running?.broken) this.#drop();
+    this.#aside(i, p ? i + 1 : i);
+    if (p && !this.#running) [this.#running, this.#leaving] = [this.#begin(i), i];
+    const words = wordsAt(p, this.#running?.cut.words);
+    // Having something painted a little before it is wanted costs one frame of a canvas nobody can see yet.
+    const soon = s.cut > 0 && y > leaves(s) - this.#view.h * 0.3;
+    const back = y < s.at + this.#view.h * 0.3;
+    this.#parts.forEach(({ poster }, j) => {
+      const next: Progress = {
+        into: j <= i ? 1 : j === i + 1 ? p : 0,
+        out: j < i ? 1 : j === i ? p : 0,
+        near: j === i || (j === i + 1 && (soon || p > 0)) || (j === i - 1 && back),
+        words: j === i ? words.out > 0 : j === i + 1 && words.in > 0,
+      };
+      const was = this.#last[j];
+      if (was && was.into === next.into && was.out === next.out && was.near === next.near && was.words === next.words) return;
+      this.#last[j] = next;
+      poster.toggleAttribute('data-shut', next.into <= 0);
+      poster.toggleAttribute('data-covered', next.out >= 1);
+      for (const el of this.#vars[j]) {
+        el.style.setProperty('--into', next.into.toFixed(4));
+        el.style.setProperty('--out', next.out.toFixed(4));
+      }
+      this.#hooks.progress(poster, next);
+    });
+    this.#running?.show(p);
+    this.#hooks.current(p < 0.5 ? i : i + 1, i + p);
+  }
+
+  /** Moves every poster that is out of sight out of the way. */
+  #aside(a: number, b: number): void {
+    if (this.#sight === `${a} ${b}`) return;
+    this.#sight = `${a} ${b}`;
+    shiftsFor(a, b, this.#stops, this.#view.h, this.#bar).forEach((by, j) => (this.#parts[j].poster.style.transform = by ? `translateY(${by}px)` : ''));
+  }
+
+  /** The one place a scroll may read the layout, once a cut. */
+  #begin(i: number): Running {
+    const { markIn, sheet } = this.#hooks;
+    return new Running(this.#parts[i], this.#parts[i + 1], { root: this.#root, view: this.#view, up: this.#stops[i].over, markIn, sheet });
+  }
+
+  /** Ends the cut in hand, leaving nothing of it behind. */
+  #drop(): void {
+    this.#running?.end();
+    this.#running = null;
+    this.#leaving = -1;
+  }
+
+  #clear(): void {
+    this.#last = [];
+    this.#sight = '';
+    for (const { poster, track } of this.#parts) {
+      for (const a of ['data-shut', 'data-covered']) poster.removeAttribute(a);
+      for (const v of ['before', 'after', 'mark', 'pull', 'over']) track.style.removeProperty(`--t-${v}`);
+      poster.style.transform = '';
+      this.#hooks.progress(poster, null);
+    }
+    for (const el of this.#vars.flat()) for (const v of ['--into', '--out']) el.style.removeProperty(v);
+  }
+
+  /** Tabbed to: the browser has brought it into the window, but its poster may be shut, or half cut away. */
+  #focused = (e: FocusEvent): void => {
+    const target = e.target as HTMLElement;
+    const i = this.#parts.findIndex((p) => p.poster.contains(target));
+    if (!this.#on || i < 0 || !target.matches(':focus-visible')) return;
+    this.#straight();
+    this.#land();
+    cancelAnimationFrame(this.#raf);
+    let [was, quiet, left] = [-1, 0, 60];
     const look = () => {
+      if (document.activeElement !== target || !this.#on) return;
+      this.#bringUp(target, i);
+      // The browser may still be on its way there, smoothly.
       quiet = scrollY === was ? quiet + 1 : 0;
       was = scrollY;
-      if (quiet >= 2 || --left <= 0) then();
-      else settling = requestAnimationFrame(look);
+      if (quiet < 3 && --left > 0) this.#raf = requestAnimationFrame(look);
     };
-    settling = requestAnimationFrame(look);
+    this.#raf = requestAnimationFrame(look);
   };
-  // The browser scrolls to what has just been tabbed to, but only until it is in the window: the next
-  // poster may be lying over it, or this one may be pinned again further down by the time it gets there.
-  // So let it finish, then look. The same going forwards and backwards.
-  const onFocus = (e: FocusEvent) => {
-    const target = e.target as HTMLElement;
-    const pair = pairs.find((p) => p.poster.contains(target));
-    const next = pair && pairs[pairs.indexOf(pair) + 1];
-    if (!wide.matches || !pair || !next) return;
-    onceSettled(() => {
-      if (document.activeElement !== target) return;
-      settle();
-      const box = target.getBoundingClientRect();
-      if (box.top >= barHeight && box.bottom <= Math.min(innerHeight, next.at.getBoundingClientRect().top)) return;
-      scrollTo({
-        behavior: 'instant',
-        top: scrollToShow({
-          posterTop: pair.at.getBoundingClientRect().top + scrollY,
-          posterHeight: pair.poster.offsetHeight,
-          inside: box.top - pair.poster.getBoundingClientRect().top + box.height / 2,
-          windowHeight: innerHeight,
-          bar: barHeight,
-        }),
-      });
-    });
-  };
+  #bringUp(target: HTMLElement, i: number): void {
+    const s = this.#stops[i];
+    const { i: at, p } = whereAt(scrollY, this.#stops);
+    const box = target.getBoundingClientRect();
+    if (at === i && p === 0 && scrollY >= s.at - 1 && box.top >= this.#bar && box.bottom <= innerHeight) return;
+    if (i === 0 && scrollY < s.at && box.top >= this.#bar && box.bottom <= innerHeight) return;
+    this.#goTo(showInside(s, box.top - this.#parts[i].poster.getBoundingClientRect().top + box.height / 2, this.#view.h));
+  }
 
-  const sized = new ResizeObserver(measure);
-  for (const { poster } of pairs) sized.observe(poster);
-  addEventListener('scroll', soon, { passive: true });
-  addEventListener('resize', measure);
-  wide.addEventListener('change', measure);
-  root.addEventListener('focusin', onFocus);
-  measure();
-  return () => {
-    cancelAnimationFrame(raf);
-    cancelAnimationFrame(settling);
-    sized.disconnect();
-    removeEventListener('scroll', soon);
-    removeEventListener('resize', measure);
-    wide.removeEventListener('change', measure);
-    root.removeEventListener('focusin', onFocus);
+  /** The browser and the router remember a scroll position, but put it back before the page is this shape. So the place is kept too. */
+  #save = (): void => {
+    try {
+      const place = this.#on ? placeAt(scrollY, this.#stops) : null;
+      if (place) sessionStorage.setItem(SAVED, JSON.stringify({ entry: this.#entry, place }));
+      else sessionStorage.removeItem(SAVED);
+    } catch {
+      // Storage may be shut. The reader is then a poster or two out after a reload.
+    }
   };
+  #saved(): Place | null {
+    const left = LEFT.get(this.#entry);
+    if (left) return left;
+    try {
+      const { entry: was, place } = JSON.parse(sessionStorage.getItem(SAVED) ?? '{}');
+      sessionStorage.removeItem(SAVED);
+      return place && was === this.#entry && returning() ? place : null;
+    } catch {
+      return null;
+    }
+  }
 }
+/** The page was opened by a reload, or by Back or Forward from another site. */
+const returning = (): boolean => /reload|back_forward/.test((performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type ?? '');
+/** Where the reader was on each visit, while they are on this site. */
+const LEFT = new Map<string, Place>();
+const entry = (): string => `${location.pathname} ${history.state?.['sveltekit:history'] ?? ''}`;

@@ -28,7 +28,7 @@
           </div>
         {/if}
       </div>
-      <div class="art"><Drawing painting={spiral} data={{ sessions: built.sessions, toolCalls: built.toolCalls }} /></div>
+      <div class="art" data-cut-to data-cut-from data-cut-part="spiral"><Drawing painting={spiral} data={{ sessions: built.sessions, toolCalls: built.toolCalls }} /></div>
     </div>
   {/if}
 </Poster>

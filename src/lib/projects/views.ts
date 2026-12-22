@@ -1,10 +1,8 @@
-// The /projects index read three ways, the way the landing page reads its live
-// numbers: as a sentence, as a place, or as notes. This is the contract every
-// view takes (identically), plus the pure helpers that turn the page's cards
+// The /projects index read three ways: as a sentence, as a place, or as
+// notes. This is the contract every view takes (identically), plus the pure helpers that turn the page's cards
 // into it. No DOM and no Svelte runtime, so views.test.ts can pin the rules.
 //
-// The choice itself is the landing page's: the same three words, the same
-// `sr_hero_view` cookie (Path=/), the same default ($lib/landing/hero-view).
+// The choice itself, its cookie and its default are in ./view-choice.
 // A visitor who reads the home page as a place walks into a town of projects.
 
 import type { Snippet } from 'svelte';

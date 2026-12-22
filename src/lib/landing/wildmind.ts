@@ -1,4 +1,4 @@
-// wildmind.ts — the public shape of Wildmind on the landing page, and the pure
+// wildmind.ts — the public shape of Wildmind's valley, and the pure
 // functions that make it: the validator for what Wildmind's public snapshot
 // sends (parseSnapshot), the projection to what the browser gets (project),
 // and the state the chapter is in (stateOf).
@@ -148,8 +148,8 @@ export interface WildmindMap {
   /** Places with their centre seen, landmarks first. Drawn as HTML, never SVG text. */
   labels: Array<{ name: string; x: number; y: number; landmark: boolean }>;
   /**
-   * True when the paths are the notes view's pencilled ones (notes-sheet.server.ts)
-   * rather than the tracer's staircase: only the notes view draws these, and
+   * True when the paths are the pencilled ones (?view=notes, notes-sheet.server.ts)
+   * rather than the tracer's staircase: only a reader who asked draws these, and
    * any other view asks for the map again.
    */
   pencil?: true;
@@ -219,23 +219,20 @@ export interface WildmindShowcase {
    */
   met?: boolean | null;
   /**
-   * The rest of the notes view's drawing, worked out on the server
-   * (notes-sheet.server.ts), so the page carries none of the pencilling or
-   * word-placing code. Only when the notes view asked for it (the SSR of
-   * that view, or its poll with ?view=notes); `map` is then the pencilled map.
+   * The rest of the pencilled drawing, worked out on the server
+   * (notes-sheet.server.ts), so whoever draws it carries none of the pencilling
+   * or word-placing code. Only with ?view=notes; `map` is then the pencilled map.
    */
   notes?: WildmindNotesSheet | null;
   /**
-   * The place view's model under glass (wildmind-glass.ts), built on the
-   * server once per terrain version. Only when the place view asked for it
-   * (its SSR, or its poll with ?view=place); `map` is then null, since the
-   * place view never draws the flat map. Null on a ?have= hit (the page keeps
-   * its own) and with nothing seen.
+   * The model under glass (wildmind-glass.ts), built on the server once per
+   * terrain version. Only with ?view=place; `map` is then null. Null on a
+   * ?have= hit (the caller keeps its own) and with nothing seen.
    */
   glass?: import('./wildmind-glass').WildmindGlass | null;
 }
 
-/** The notes view's map, ready to draw (with the pencilled `map` beside it). */
+/** The pencilled map's sheet, ready to draw (with the pencilled `map` beside it). */
 export interface WildmindNotesSheet {
   /** Where the tags, the "haven't met" note and the place names go in each layout, for this answer's people. */
   words: import('./notes-map-words').MapWords | null;

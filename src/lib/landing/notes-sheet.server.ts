@@ -1,9 +1,9 @@
-// notes-sheet.server.ts — the notes view's Wildmind map, worked out on the
-// server: the ground pencilled (notes-map-pencil.ts), the huts gathered into
-// camps (notes-map-marks.ts) and the words placed for all three layouts
-// (notes-map-words.ts). The page is sent the result and draws it; none of
-// that code goes to the browser, which keeps the notes view's chunk small
-// (the notes are the landing page's default view).
+// notes-sheet.server.ts — Wildmind's map in pencil, for
+// /api/landing/wildmind?view=notes: the ground pencilled (notes-map-pencil.ts),
+// the huts gathered into camps (notes-map-marks.ts) and the words placed for
+// all three layouts (notes-map-words.ts). The reader is sent the result and
+// only has to draw it. The front page drew it until 2026-12-22; the endpoint
+// still answers.
 //
 // The names written last time are kept here, per process, and preferred next
 // time, so a small move does not swap them for others. Every reader of the
@@ -12,14 +12,21 @@
 import { camps, campPath } from './notes-map-marks';
 import { markScale, pencilMap } from './notes-map-pencil';
 import { mapWords } from './notes-map-words';
-import { isPast, tagWords } from './showcase-notes-wildmind';
-import type { WildmindMap, WildmindNotesSheet, WildmindShowcase } from './wildmind';
+import type { WildmindMap, WildmindNotesSheet, WildmindPerson, WildmindShowcase } from './wildmind';
+
+/** Whether the valley is spoken of in the past tense: it stopped answering, or it is paused, so what is shown is how things were. */
+const isPast = (w: Pick<WildmindShowcase, 'state'>) => w.state === 'stale' || w.state === 'paused';
+
+/** Someone's tag on the map: "JKai is walking", "JKai was walking" once it is past, "JKai died here" for the dead, whatever the tense. */
+export function tagWords(p: Pick<WildmindPerson, 'name' | 'doing' | 'alive'>, past = false): string {
+  return p.alive ? `${p.name} ${past ? 'was' : 'is'} ${p.doing}` : `${p.name} died here`;
+}
 
 let last: string[] = [];
 const memo = new Map<string, { map: WildmindMap; sheet: WildmindNotesSheet }>();
 
 /**
- * The answer as the notes view draws it: the map pencilled (and marked so),
+ * The answer as it is drawn in pencil: the map pencilled (and marked so),
  * and the sheet beside it. Unchanged when there is no map.
  */
 export function forNotes(w: WildmindShowcase): WildmindShowcase {
@@ -47,7 +54,7 @@ export function notesSheet(w: WildmindShowcase): { map: WildmindMap; sheet: Wild
   const grouped = camps(w.structures, map.metresPerUnit);
   const words = mapWords({
     map,
-    people: w.people.map((p) => ({ ...p, tag: tagWords(p, past).all })),
+    people: w.people.map((p) => ({ ...p, tag: tagWords(p, past) })),
     met: w.met,
     marks: {
       huts: grouped.huts.map(([x, y]) => [x, y]),

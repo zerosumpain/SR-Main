@@ -146,8 +146,10 @@ const PUBLIC_PATHS = [
   '/rambler',
   // His coarse day flags (bands only), re-read by a landing page left open.
   '/api/rambler/day',
-  // The live figures: page views, model calls, workflow runs, news gathered.
-  // Aggregates only, by the rules in $lib/now/now. One route under each.
+  // The front page's live figures: page views, model calls, workflow runs, news
+  // gathered. Aggregates only, by the rules in $lib/now/now. /now was a page of
+  // its own and redirects to /: it stays here so an old link is not sent to
+  // sign in. One route under each.
   '/now',
   '/api/now',
 ];

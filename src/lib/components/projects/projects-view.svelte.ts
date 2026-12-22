@@ -1,21 +1,14 @@
 // /projects' live view choice: which of the three views is on screen, the
-// cookie that remembers it, and the swap. The landing page's PageView
-// (../landing/page-view.svelte.ts) does the same for a hero AND a showcase;
-// this one has a single component per view, so it is the same rules, smaller.
+// cookie that remembers it, and the swap.
 //
-// The choice is shared with the landing page on purpose: the same three
-// words and the same `sr_hero_view` cookie (Path=/), so a visitor who reads
-// the home page as a place finds /projects drawn as a place too, and a pick
-// here carries back to the home page.
-//
-// Each view is its own lazy chunk, like the landing's: +page.ts awaits the
+// Each view is its own lazy chunk: +page.ts awaits the
 // one the server chose so it renders and hydrates with nothing missing, and
 // the others load only when a hand or a focus heads for the switch. Every
 // component in those chunks is compiled with `<svelte:options css="injected" />`
 // so a visit inlines the styles of the view it shows and no other.
 
 import { tick, type Component } from 'svelte';
-import { HERO_VIEWS, heroViewCookie, parseHeroView, storedChoice, type HeroView, type HeroViewChoice } from '$lib/landing/hero-view';
+import { HERO_VIEWS, heroViewCookie, parseHeroView, storedChoice, type HeroView, type HeroViewChoice } from '$lib/projects/view-choice';
 import type { ProjectsViewProps } from '$lib/projects/views';
 
 export type ProjectsViewComponent = Component<ProjectsViewProps>;
@@ -135,7 +128,7 @@ export class ProjectsView {
 
     // A ?view= link is a one-visit override; once the visitor chooses, drop it
     // with a real (replacing) navigation so Back returns to their pick. The
-    // router is imported here only, as on the landing page.
+    // router is imported here only.
     if (ask === this.#asked && new URLSearchParams(location.search).has('view')) {
       const { goto } = await import('$app/navigation');
       const url = new URL(location.href);

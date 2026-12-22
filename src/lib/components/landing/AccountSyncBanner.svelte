@@ -1,3 +1,5 @@
+<svelte:options css="injected" />
+
 <script lang="ts">
   // Owner-only, and only when something actually wants attention. A banner that
   // is present every day is a banner you stop reading, so there is deliberately
@@ -63,7 +65,8 @@
      masthead's SECOND TIER, not a notice pasted onto the page. Cream on ink
      with an accent seam down the left edge: it continues the band instead of
      cutting it, which is what a cream-on-tinted strip did to the L the nav and
-     the vitals rail now form. */
+     the vitals rail now form. The chrome pair, like the nav's: it stays ink
+     when the page goes night. */
   .asb {
     display: flex;
     align-items: center;
@@ -71,13 +74,13 @@
     padding: 8px clamp(24px, 5vw, 64px);
     border-bottom: 1px solid var(--on-ink-16);
     box-shadow: inset 3px 0 0 var(--accent-on-dark);
-    background: var(--text-primary);
+    background: var(--chrome-bg);
     text-decoration: none;
-    color: var(--bg);
+    color: var(--chrome-ink);
     transition: background 0.15s ease;
   }
   .asb:hover {
-    background: color-mix(in srgb, var(--accent-on-dark) 10%, var(--text-primary));
+    background: color-mix(in srgb, var(--accent-on-dark) 10%, var(--chrome-bg));
   }
   .asb-dot {
     width: 7px;

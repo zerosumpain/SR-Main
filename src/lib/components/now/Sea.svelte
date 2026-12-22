@@ -74,7 +74,7 @@
     </div>
   </div>
   {#if plan.floor > 0}
-    <div class="deep" data-ground="petrol" style:background="linear-gradient(var(--c-pale) 0 var(--air), {water})" style="--air: {AIR.wide}px; --air-s: {AIR.small}px; --foot: {FOOT}px; --share: {share}; --x: {HANG.wide.lines[0] * 100}cqi; --xs: {HANG.small.lines[0] * 100}cqi">
+    <div class="deep" data-ground="petrol" data-cut-from="strip" data-cut-to="strip" style:background="linear-gradient(var(--c-pale) 0 var(--air), {water})" style="--air: {AIR.wide}px; --air-s: {AIR.small}px; --foot: {FOOT}px; --share: {share}; --x: {HANG.wide.lines[0] * 100}cqi; --xs: {HANG.small.lines[0] * 100}cqi">
       {#each { length: SLICES }, i}
         <div class="slice"><Drawing painting={sea} data={{ i, floor: plan.floor, lines: plan.lines, tests: plan.tests }} /></div>
       {/each}
@@ -88,10 +88,10 @@
         {/each}
       </ul>
       <div class="rail" aria-hidden="true">
-        <div class="gauge" bind:this={gauge} class:asleep={down === null}><b>{read.toLocaleString('en-GB')}</b><span>{plural(read, 'line')}, {depthWords(depth)} down</span></div>
+        <div class="gauge figure" bind:this={gauge} class:asleep={down === null}><b>{read.toLocaleString('en-GB')}</b><span>{plural(read, 'line')}, {depthWords(depth)} down</span></div>
       </div>
       <div class="end">
-        <b>{plan.over ? `About ${depthWords(DEEPEST)}` : depthWords(plan.floor)}</b>
+        <b class="figure">{plan.over ? `About ${depthWords(DEEPEST)}` : depthWords(plan.floor)}</b>
         <p class="say">
           {#if plan.over}The Challenger Deep, the deepest place there is, and there are {farWords(plan.over)} of strip left over.
           {:else if plan.floor > 6000}That's the bottom, for now. Most of the sea floor isn't this deep. I haven't read all of it either.
@@ -157,7 +157,7 @@
     .art { height: 48px; }
     .humps { height: 66px; }
     .under { height: 60px; }
-    .gauge { margin-left: auto; padding: 9px 10px 8px; }
+    .gauge { margin: 0 var(--gutter) 0 auto; padding: 9px 10px 8px; }
     .gauge b { font-size: var(--fs-num-md); }
     @keyframes swim { from { transform: translate(-26px, -6px) rotate(2deg); } to { transform: translate(0, -12px) rotate(-3deg); } }
   }

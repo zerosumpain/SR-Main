@@ -1,7 +1,7 @@
 <svelte:options css="injected" />
 
 <script lang="ts">
-  // /projects read as a sentence, the way the home page reads its numbers.
+  // /projects read as a sentence.
   //
   //   ink    the masthead and the switch, a line that beats once per project,
   //          then the whole bench in one serif sentence: each count coloured,

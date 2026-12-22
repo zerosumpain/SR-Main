@@ -714,6 +714,17 @@ export class Resident {
     return best;
   }
 
+  /** Off the rail and on to the page: down a rope at the right-hand end of a floor the visitor can see. */
+  dropIn() {
+    const w = this.world;
+    const inView = w?.floors.filter((f) => this.seen(f)) ?? [];
+    if (!w || !inView.length || this.held) return;
+    const floor = inView.reduce((a, b) => (b.x2 > a.x2 || (b.x2 === a.x2 && b.y < a.y) ? b : a));
+    this.start('wander', true);
+    this.steps = [{ type: 'zip', floor, x: clampTo(w, floor.x2, floor), fromAbove: true }];
+    this.dest = floor;
+  }
+
   /** Off screen too long: run back into view, or rope in if it is far. */
   private chase() {
     const w = this.world!;

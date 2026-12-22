@@ -3,7 +3,7 @@
 <script lang="ts">
   // One quarter of the town below the skyline: its name and number, the
   // sentence that says what lives there, and its plots. Each quarter stands
-  // under the city's deep daytime blue (the home page's districts), and ends
+  // under the city's deep daytime blue, and ends
   // on a row of dark towers and a kerb, so the next begins behind a skyline
   // rather than at a seam. The New Town, empty, says so plainly.
   import type { Snippet } from 'svelte';

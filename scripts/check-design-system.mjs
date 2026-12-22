@@ -60,8 +60,8 @@ const EXEMPT = [
   /^src\/lib\/components\/games\//,
 ];
 
-// The illustration dialect (John, 2026-12-13): the landing drawings, the
-// place world and the field studies that draw the same worlds. Their colours
+// The illustration dialect (John, 2026-12-13): the landing's rambler and
+// /projects' three field studies. Their colours
 // ARE the drawing, as the game worlds' are, so colour is not counted there.
 // Every other category still is, and chrome inside them (the account banner)
 // is not illustration.

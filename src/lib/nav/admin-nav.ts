@@ -56,12 +56,11 @@ export const ADMIN_SECTIONS: AdminSection[] = [
     [
       { label: 'Posts', href: '/admin/content/blog', blurb: 'Write, edit and publish.' },
       { label: 'Responses', href: '/admin/content/comments', blurb: 'What readers wrote, held until you publish it.' },
-      { label: 'Front page', href: '/admin/content/hero', blurb: 'The tagline and the moving background.' },
+      { label: 'Front page', href: '/admin/content/hero', blurb: 'The tagline under the title.' },
       { label: 'Writing voice', href: '/admin/content/voice', blurb: 'What every automated writer is told about how you write.' },
       { label: 'Quiz packs', href: '/admin/content/quiz-packs', blurb: 'Questions for quiz night on the TV.' },
     ],
     [
-      { label: 'Now', href: '/now', blurb: 'The public page of live figures.' },
       { label: 'Drive', href: '/drive', blurb: 'Files and pictures.' },
     ],
   ),

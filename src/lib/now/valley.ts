@@ -6,6 +6,7 @@
 import { disc, mix, shape } from './brush';
 import type { Again, Ctx, Moment, Painting, Size } from './clock';
 import type { Palette } from './palette';
+import { smooth, span } from './cuts/cut';
 import { clamp, easeOut, lerp, noise, tally } from './maths';
 
 export interface ValleyData {
@@ -32,8 +33,19 @@ export interface ValleyLay {
   huts: Spot[][];
   lanterns: Spot[];
   sun: { x: number; y: number; r: number };
+  /** When a cut last brought the sun here, if one ever did: it has risen, and need not again. */
+  came?: number;
 }
 const STEPS = 72;
+/** How much of the cut into the valley has gone by when the sun is in its place. The cut (./cuts/me) carries it until the very end. */
+export const SUN_UP = 0.9;
+/** How far down a hill still is, part of the way through the cut into the valley. Everything on it comes up with it. */
+export const hillDown = (into: number, k: number): number => 190 * (1 - smooth(span(into, 0.1 + k * 0.012, 0.52 + k * 0.012)));
+/** How far round and how far out a ray is, as parts of the sun. */
+const rayAt = (i: number, rays: number) => ({ a: (i / rays) * Math.PI * 2 - Math.PI / 2, far: i % 7 ? 1.4 : 1.64 });
+export const RAY_FROM = 1.13;
+/** How thick the rays are on a sun this big. */
+export const rayWide = (rays: number, r: number, small: boolean): number => clamp(((Math.PI * 2 * r * 1.3) / Math.max(1, rays)) * 0.5, small ? 0.8 : 1.1, 5);
 
 export function layValley({ w, h }: Size, d: ValleyData, small: boolean): ValleyLay {
   // Nothing is said about generations unless they are known; three plain hills stand in.
@@ -69,15 +81,32 @@ export function layValley({ w, h }: Size, d: ValleyData, small: boolean): Valley
 }
 
 export const valley: Painting<ValleyData, ValleyLay> = {
-  lay: (size, d, _was, m) => layValley(size, d, m.small),
+  cuts: true,
+  lay: (size, d, was, m) => ({ ...layValley(size, d, m.small), came: was?.came }),
+  // The sun, the end of every ray, and the hills from the back one to the front one.
+  mark: ({ w }, { sun, rays, ridges }) => ({
+    x: sun.x - sun.r, y: sun.y - sun.r, w: sun.r * 2, h: sun.r * 2,
+    spots: Array.from({ length: rays }, (_, i) => {
+      const { a, far } = rayAt(i, rays);
+      return { x: sun.x + Math.cos(a) * far * sun.r, y: sun.y + Math.sin(a) * far * sun.r, w: 0, h: 0 };
+    }),
+    lines: ridges.map((line) => line.map((y, i) => [(i / STEPS) * w, y] as const)),
+  }),
   paint(x: Ctx, size: Size, lay: ValleyLay, m: Moment): Again {
+    // The hills of the cut out of here have covered all of it (./cuts/valley).
+    if (m.out > 0.45) return 'calm';
     const { w, h } = size;
     const c = m.colours;
     const t = m.still ? 0 : m.t;
-    const up = m.still ? 1 : easeOut(m.age / 2.2);
-    sunrise(x, lay, lerp(h * 0.72, lay.sun.y, up), up, t, c, m.small);
+    const cutting = m.into > 0 && m.into < 1;
+    if (cutting) lay.came = t;
+    const { came } = lay;
+    const since = came === undefined ? t : t - came;
+    const up = m.still || came !== undefined ? 1 : easeOut(m.age / 2.2);
+    // On its way in the sun is somewhere else, and the cut has it. On the way out it goes down behind the hills.
+    if (!cutting) sunrise(x, lay, lerp(h * 0.72, lay.sun.y, up) + smooth(span(m.out, 0, 0.42)) * h * 0.42, up, since, clamp(since / 2), c, m.small);
     for (const l of lay.lanterns) {
-      const lift = m.still ? 1 : easeOut((m.age - 0.6 - noise(l.id, 10) * 1.4) / 1.8);
+      const lift = m.still ? 1 : came !== undefined ? easeOut(span(m.into, SUN_UP - 0.04 + noise(l.id, 10) * 0.05, 1)) : easeOut((m.age - 0.6 - noise(l.id, 10) * 1.4) / 1.8);
       if (lift <= 0) continue;
       const y = l.y + (1 - lift) * h * 0.3 + Math.sin(t * 0.7 + l.id * 1.7) * 9 * l.z;
       x.globalAlpha = Math.min(1, lift * 1.6);
@@ -85,9 +114,9 @@ export const valley: Painting<ValleyData, ValleyLay> = {
     }
     x.globalAlpha = 1;
     lay.ridges.forEach((line, k) => {
-      const deep = lay.ridges.length === 1 ? 0.4 : lerp(0.1, 0.86, k / (lay.ridges.length - 1));
+      const deep = deepOf(k, lay.ridges.length);
       const land = mix(c.olive, c.ink, deep);
-      const rise = m.still ? 0 : (1 - easeOut((m.age - k * 0.09) / 0.9)) * h * 0.25;
+      const rise = m.still ? 0 : came !== undefined ? hillDown(m.into, k) : (1 - easeOut((m.age - k * 0.09) / 0.9)) * h * 0.25;
       for (const hut of lay.huts[k]) home(x, hut.x, hut.y + rise, hut.z, hut.id, t, deep, c);
       x.fillStyle = land;
       x.beginPath();
@@ -101,19 +130,23 @@ export const valley: Painting<ValleyData, ValleyLay> = {
   },
 };
 
-function sunrise(x: Ctx, lay: ValleyLay, y: number, up: number, t: number, c: Palette, small: boolean): void {
+/** How dark hill `k` of `n` is, on the way from olive to ink. */
+export const deepOf = (k: number, n: number): number => (n < 2 ? 0.4 : lerp(0.1, 0.86, k / (n - 1)));
+
+/** `sway` is how much of the swell there is in the rays. */
+function sunrise(x: Ctx, lay: ValleyLay, y: number, up: number, t: number, sway: number, c: Palette, small: boolean): void {
   const { x: sx, r } = lay.sun;
   x.save();
   x.translate(sx, y);
-  x.rotate(t * 0.02 - Math.PI / 2);
+  x.rotate(t * 0.02);
   x.strokeStyle = c.mark;
-  x.lineWidth = clamp(((Math.PI * 2 * r * 1.3) / Math.max(1, lay.rays)) * 0.5, small ? 0.8 : 1.1, 5);
+  x.lineWidth = rayWide(lay.rays, r, small);
   // A gentle swell runs round the rays.
   x.beginPath();
   for (let i = 0; i < lay.rays; i++) {
-    const a = (i / lay.rays) * Math.PI * 2;
-    const far = r * ((i % 7 ? 1.4 : 1.64) + 0.06 * Math.sin(a * 5 - t * 1.1)) * lerp(0.7, 1, up);
-    x.moveTo(Math.cos(a) * r * 1.13, Math.sin(a) * r * 1.13);
+    const { a, far: long } = rayAt(i, lay.rays);
+    const far = r * (long + sway * 0.06 * Math.sin(a * 5 - t * 1.1)) * lerp(0.7, 1, up);
+    x.moveTo(Math.cos(a) * r * RAY_FROM, Math.sin(a) * r * RAY_FROM);
     x.lineTo(Math.cos(a) * far, Math.sin(a) * far);
   }
   x.stroke();

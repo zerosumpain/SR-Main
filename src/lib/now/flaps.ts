@@ -5,7 +5,7 @@
  * nudges a line, because no board of this kind can leave itself alone. Under
  * each line, the size of the argument in small lamps.
  */
-import type { Again, Ctx, Moment, Painting, Size } from './clock';
+import { LONG, type Again, type Ctx, type Moment, type Painting, type Size } from './clock';
 import { clamp, full, noise, tally, whole } from './maths';
 import { fade } from './palette';
 
@@ -106,7 +106,11 @@ export function flapAt(ch: string, was: string, i: number, s: number, turns: num
   return { now: show(step), next: show(step + 1), fall: s / TURN - step };
 }
 
+/** How long the slowest line of a board takes to turn over, in seconds. */
+const ALL_OVER = 2.8;
+
 export const flaps: Painting<FlapData, FlapLay> = {
+  cuts: true,
   lay({ w, h }, d, was) {
     const cols = Math.max(1, d.cols);
     const rows = Math.max(1, d.rows.length);
@@ -123,6 +127,12 @@ export const flaps: Painting<FlapData, FlapLay> = {
   },
   paint(x: Ctx, _size: Size, l: FlapLay, m: Moment, d: FlapData): Again {
     const c = m.colours;
+    // A cut turns the titles over at its own pace, on the way in and to blanks on the way out. Never the counts:
+    // somebody may stop half way, and a figure on its way to another one is a wrong figure.
+    const cutting = !m.still && !d.count;
+    if (cutting && m.into < 0.7) return true;
+    const due = cutting && m.into < 1 ? clamp((m.into - 0.79) / 0.18) * ALL_OVER : LONG;
+    const gone = cutting && m.out > 0 ? clamp(m.out / 0.2) * ALL_OVER : 0;
     const half = l.h / 2;
     const letter = d.count ? c.orange : c.cream;
     const upper = fade(c.cream, 0.17);
@@ -143,7 +153,12 @@ export const flaps: Painting<FlapData, FlapLay> = {
       const inRow = cell.i % d.cols;
       let s = 1000;
       let from = ' ';
-      if (!m.still && m.changed < 4) {
+      let ch = cell.ch;
+      if (gone) {
+        s = gone - d.line * 0.16 - inRow * 0.022 - noise(cell.i) * 0.12;
+        [from, ch] = [ch, ' '];
+      } else if (due < LONG) s = Math.min(m.age, due) - d.line * 0.16 - inRow * 0.022 - noise(cell.i) * 0.12;
+      else if (!m.still && m.changed < 4) {
         if (cell.ch !== cell.was) {
           s = m.changed - inRow * 0.012;
           from = cell.was;
@@ -153,7 +168,7 @@ export const flaps: Painting<FlapData, FlapLay> = {
           from = cell.ch;
         }
       } else if (!m.still && m.age < 5) s = m.age - d.line * 0.16 - inRow * 0.022 - noise(cell.i) * 0.12;
-      const f = flapAt(cell.ch, from, cell.i, s, turns);
+      const f = flapAt(ch, from, cell.i, s, turns);
       if (f.fall < 1 || s < turns * TURN) turning = true;
       flap(x, cell, l, f, letter, half, c.ink);
     }
@@ -199,6 +214,8 @@ export interface LampData {
 /** What one lamp stands for, the same all down the board. */
 export const lampWorth = (most: number, small: boolean): number => tally(most, lampCap(small)).per;
 
+const lampSize = (pitch: number, h: number): number => Math.min(pitch * 0.36, h * 0.42);
+
 /** A lamp for every so many comments, coming on from the left, and then a light that keeps running along them. */
 export const lamps: Painting<LampData, { lit: number; all: number; pitch: number }> = {
   lay({ w }, d, _was, m) {
@@ -207,9 +224,14 @@ export const lamps: Painting<LampData, { lit: number; all: number; pitch: number
     const pitch = Math.min(w / longest, m.small ? 14 : 26);
     return { lit: Math.min(longest, Math.ceil(whole(d.comments) / per)), all: Math.min(400, Math.floor(w / pitch + 0.01)), pitch };
   },
+  // Every lamp that is lit.
+  mark: ({ w, h }, l) => {
+    const r = lampSize(l.pitch, h);
+    return { x: 0, y: 0, w, h, spots: Array.from({ length: l.lit }, (_, i) => ({ x: (i + 0.5) * l.pitch - r, y: h / 2 - r, w: r * 2, h: r * 2 })) };
+  },
   paint(x: Ctx, { h }: Size, l, m: Moment, d: LampData): Again {
     const c = m.colours;
-    const r = Math.min(l.pitch * 0.36, h * 0.42);
+    const r = lampSize(l.pitch, h);
     const on = m.still ? l.lit : clamp((m.age - 0.5 - d.line * 0.16) / 1.6) * l.lit;
     // Every row's light starts in its own place, or they would march.
     const run = m.still || m.age < 3 ? -99 : ((m.t * 34 + d.line * 41) % (l.lit + 26)) - 4;

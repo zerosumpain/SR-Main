@@ -1,7 +1,7 @@
 <svelte:options css="injected" />
 
 <script lang="ts">
-  // One chapter of the projects essay, set as the home page sets its own: a
+  // One chapter of the projects essay: a
   // black rule, the numeral in italic and a mono label in the margin, a
   // display headline, then a line of the page's own copy as the chapter's
   // standfirst, then the entries as paragraphs. An empty chapter says so in

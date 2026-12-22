@@ -13,8 +13,12 @@ if (!existsSync(MANIFEST_PATH)) {
 }
 
 const manifest = JSON.parse(readFileSync(MANIFEST_PATH, 'utf8'));
+// Home was 100 while its three views were loaded by dynamic import, which this
+// does not count: the page came to 497 KiB in all, 227 of it script. The posters
+// are on the page from the start, so now it is all counted (about 350 in all, 206
+// script). Bring this down as the page is trimmed; never up without saying why.
 const budgets = [
-  { route: 'home', source: 'src/routes/+page.svelte', gzipKiB: 100 },
+  { route: 'home', source: 'src/routes/+page.svelte', gzipKiB: 190 },
   { route: 'blog editor', source: 'src/routes/admin/content/blog/[id]/+page.svelte', gzipKiB: 150 },
 ];
 

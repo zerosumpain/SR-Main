@@ -5,6 +5,7 @@
  * the answer bursts out sideways in reply.
  */
 import type { Again, Ctx, Moment, Painting, Size } from './clock';
+import type { Mark } from './cuts/cut';
 import { bump, clamp, easeOut, lerp, overshoot, spread, tally, whole } from './maths';
 
 export interface MarkData {
@@ -82,6 +83,11 @@ export function frameOf({ w, h }: Size, side: Side): { k: number; left: number; 
   const k = Math.min((h * (side === 'ask' ? 0.94 : 0.91)) / BOX.h, w / 515);
   return { k, left: w * (side === 'ask' ? 0.6 : 0.31) - BOX.middle * k, top: h * 0.985 - BOX.h * k };
 }
+/** Its dot, for the cut that opens it. */
+function dotOf(size: Size, side: Side): Mark {
+  const { k, left, top } = frameOf(size, side);
+  return { x: left + (BOX.middle - DOT.r) * k, y: top + (DOT.y - DOT.r) * k, w: DOT.r * 2 * k, h: DOT.r * 2 * k };
+}
 function begin(x: Ctx, size: Size, side: Side): number {
   const { k, left, top } = frameOf(size, side);
   x.save();
@@ -105,7 +111,8 @@ interface DotPaint {
 }
 function dot(x: Ctx, m: Moment, share: number | null, o: DotPaint): void {
   const pop = m.still ? 1 : overshoot((m.age - 0.9) / 0.7);
-  const hop = m.still || m.age < 2 ? 0 : o.hop;
+  // It stands still to be opened.
+  const hop = m.still || m.age < 2 ? 0 : o.hop * (1 - clamp(m.out / 0.04));
   const r = DOT.r * pop;
   const y = DOT.y - hop * 26;
   if (o.hollow) {
@@ -138,6 +145,7 @@ function dot(x: Ctx, m: Moment, share: number | null, o: DotPaint): void {
 
 export const question: Painting<MarkData, number> = {
   lay: (_size, d) => tally(d.count, RIBS).marks,
+  mark: (size) => dotOf(size, 'ask'),
   paint(x: Ctx, size: Size, n: number, m: Moment, d: MarkData): Again {
     const c = m.colours;
     begin(x, size, 'ask');
@@ -199,6 +207,7 @@ export const answer: Painting<MarkData, AnswerLay> = {
     const { per, marks } = tally(d.count, BARS);
     return { n: marks, rows: Math.max(1, Math.ceil(marks / 3)), bad: new Set(spread(marks, badBars(d.count, d.share, per), 4)) };
   },
+  mark: (size) => dotOf(size, 'answer'),
   paint(x: Ctx, size: Size, lay: AnswerLay, m: Moment, d: MarkData): Again {
     const c = m.colours;
     const { n, rows } = lay;

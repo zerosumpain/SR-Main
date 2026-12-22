@@ -4,6 +4,8 @@
  * whether it is inside one without a browser or a loaded font.
  */
 import type { Again, Ctx, Moment, Painting, Size } from './clock';
+import { flown, holeOf, opened, SLANT, slatsFor, type Slat, type Slats } from './cuts/slashes';
+import type { Box } from './cuts/cut';
 import { bump, clamp, easeOut, full, lerp, noise, tally } from './maths';
 
 export const MARK_CAP = 900;
@@ -55,6 +57,10 @@ export interface MarksLay {
   lines: Pt[][];
   thick: number;
   sparse: boolean;
+  /** When a cut last had the marks in hand, if one ever did: they were put in their places by it, and need not arrive again. */
+  came?: number;
+  /** Which slat each mark slides to, worked out once for a window. */
+  sent?: { slats: Slats; to: (Slat | undefined)[] };
 }
 
 const near = (lines: readonly Line[], x: number, y: number): number => {
@@ -147,10 +153,122 @@ function filled(boxes: { x: number; g: Glyph }[], want: number, place: (b: numbe
 /** Lit in turn, ten a second, with a pause before it goes round again. */
 export const LIT_A_SECOND = 10;
 
+/** How lit mark `i` is when the light has got to `head`. */
+const litAt = (i: number, head: number): number => (head >= i ? clamp(1 - (head - i) / 20) : 0);
+const headAt = (l: MarksLay, m: Moment): number => {
+  const s = l.came === undefined ? m.age - 2.2 : m.t - l.came - 0.6;
+  return m.still || s < 0 ? -99 : (s * LIT_A_SECOND) % (l.marks.length + 24);
+};
+const turnOf = (lit: number): number => ((1 - (1 - lit) ** 3) * Math.PI) / 2;
+
+/** The marks of a row are beads on a wire: they keep their order as they are shared out along it, so none has to pass another. */
+function sendTo(l: MarksLay, slats: Slats, to: Box): (Slat | undefined)[] {
+  const rows = new Map<number, { slats: Slat[]; marks: number[] }>();
+  for (const s of slats.all) {
+    if (!rows.has(s.row)) rows.set(s.row, { slats: [], marks: [] });
+    rows.get(s.row)!.slats.push(s);
+  }
+  const last = Math.max(...rows.keys());
+  l.marks.forEach((p, i) => rows.get(clamp(Math.floor(((p.x - to.x + p.y - to.y) * Math.SQRT1_2) / slats.fat), 0, last))?.marks.push(i));
+  const out: (Slat | undefined)[] = [];
+  for (const r of rows.values()) {
+    r.marks.sort((a, b) => l.marks[a].x - l.marks[a].y - l.marks[b].x + l.marks[b].y);
+    r.slats.sort((a, b) => a.x - a.y - b.x + b.y);
+    r.marks.forEach((i, k) => (out[i] = r.slats[Math.floor(((k + 0.5) / r.marks.length) * r.slats.length)]));
+  }
+  return out;
+}
+
+/** A slanting mark: its middle, half its length and half its thickness. */
+export type Bar = [x: number, y: number, ux: number, uy: number, vx: number, vy: number];
+/** Hundreds of them in one go, which is a good deal quicker than turning the page for each. */
+export function bars(x: Ctx, list: readonly Bar[]): void {
+  x.beginPath();
+  for (const [X, Y, ux, uy, vx, vy] of list) {
+    x.moveTo(X - ux - vx, Y - uy - vy);
+    x.lineTo(X + ux - vx, Y + uy - vy);
+    x.lineTo(X + ux + vx, Y + uy + vy);
+    x.lineTo(X - ux + vx, Y - uy + vy);
+    x.closePath();
+  }
+  x.fill();
+}
+
+/**
+ * The number coming apart (see ./cuts/calls): each mark slides along its own
+ * slant to a slat of the view, then the slat opens and the marks are its two
+ * lips until it meets its neighbours.
+ */
+function apart(x: Ctx, l: MarksLay, m: Moment, to: Box): void {
+  const s = slatsFor(to);
+  if (l.sent?.slats !== s) l.sent = { slats: s, to: sendTo(l, s, to) };
+  const line = clamp(l.marks[0]?.fat ?? 6, 4, 9);
+  const each = Math.max(2, Math.ceil(l.marks.length / Math.max(1, s.all.length)));
+  // Whatever was lit goes out as they set off.
+  const head = headAt(l, m);
+  const dim = clamp(1 - m.out / 0.08);
+  const [plain, bright]: Bar[][] = [[], []];
+  l.marks.forEach((p, i) => {
+    const slat = l.sent!.to[i];
+    if (!slat) return;
+    const q = flown(m.out, slat.late);
+    if (q >= 1) return;
+    const lit = litAt(i, head) * dim;
+    const u = (((i * 0.618) % 1) - 0.5) * s.long * 0.7;
+    const X = lerp(p.x, slat.x + to.x + u * Math.cos(SLANT), q);
+    const Y = lerp(p.y, slat.y + to.y + u * Math.sin(SLANT), q);
+    const turn = lerp(p.turn, SLANT, q) + turnOf(lit);
+    const long = (lerp(p.long, s.long / each, q) * (1 + lit * 0.18)) / 2;
+    const fat = (lerp(p.fat, line, q) * (1 + lit * 0.18)) / 2;
+    const [ux, uy, vx, vy] = [Math.cos(turn) * long, Math.sin(turn) * long, -Math.sin(turn) * fat, Math.cos(turn) * fat];
+    (lit > 0.03 ? bright : plain).push([X, Y, ux, uy, vx, vy]);
+  });
+  x.fillStyle = m.colours.mark;
+  bars(x, bright);
+  x.fillStyle = m.colours.text;
+  bars(x, plain);
+  for (const slat of s.all) {
+    const landed = clamp((flown(m.out, slat.late) - 0.75) * 4);
+    const q = opened(m.out, slat.late);
+    if (landed <= 0) continue;
+    const hole = holeOf(q, s);
+    // Gone before it meets the next one: two lips pressed together are only a scratch.
+    const lip = line * (1 - q * 0.4) * clamp((0.86 - hole.fat / s.fat) * 7);
+    if (lip < 1.2) continue;
+    const long = Math.max(s.long * landed * 0.55, q > 0 ? hole.long : 0) + lip * (q > 0 ? 1 : 0);
+    const fat = (q > 0 ? hole.fat : 0) + lip;
+    x.save();
+    x.translate(slat.x + to.x, slat.y + to.y);
+    x.rotate(SLANT);
+    x.fillRect(-long / 2, -fat / 2, long, fat);
+    if (q > 0) x.clearRect(-hole.long / 2, -hole.fat / 2, hole.long, hole.fat);
+    x.restore();
+  }
+}
+
 export const marks: Painting<number, MarksLay> = {
-  lay: (size, n) => layMarks(size, n),
+  cuts: true,
+  lay: (size, n, was) => ({ ...layMarks(size, n), came: was?.came }),
+  // The middle line of every mark, and how fat they are.
+  mark: ({ w, h }, l) => ({
+    x: 0, y: 0, w, h,
+    lines: l.marks.map((p) => {
+      const [u, v] = [(Math.cos(p.turn) * p.long) / 2, (Math.sin(p.turn) * p.long) / 2];
+      return [[p.x - u, p.y - v], [p.x + u, p.y + v]] as const;
+    }),
+    spots: l.marks.slice(0, 1).map((p) => ({ x: p.x - p.long / 2, y: p.y - p.fat / 2, w: p.long, h: p.fat })),
+  }),
   paint(x: Ctx, { w, h }: Size, l: MarksLay, m: Moment): Again {
     const c = m.colours;
+    if (m.sheet && m.out > 0) {
+      apart(x, l, m, m.sheet);
+      return true;
+    }
+    if (m.sheet) {
+      // On its way in: the cut before is putting them in their places (./cuts/talk).
+      l.came = m.t;
+      return false;
+    }
     if (l.sparse) {
       x.strokeStyle = c.line;
       x.lineWidth = l.thick;
@@ -169,20 +287,19 @@ export const marks: Painting<number, MarksLay> = {
       }
     }
     const n = l.marks.length;
-    const head = m.still || m.age < 2.2 ? -99 : ((m.age - 2.2) * LIT_A_SECOND) % (n + 24);
+    const head = headAt(l, m);
     for (let i = 0; i < n; i++) {
       const p = l.marks[i];
       const late = noise(i, 5);
-      const q = m.still ? 1 : easeOut((m.age - late * 0.7) / 1.3);
+      const q = m.still || l.came !== undefined ? 1 : easeOut((m.age - late * 0.7) / 1.3);
       const X = lerp(noise(i, 6) * w, p.x, q);
       const Y = lerp(noise(i, 7) * h, p.y, q);
-      const lit = head >= i ? clamp(1 - (head - i) / 20) : 0;
-      const spin = 1 - (1 - lit) ** 3;
+      const lit = litAt(i, head);
       const push = m.at && !m.still ? bump(Math.hypot(m.at.x - X, m.at.y - Y), 70) : 0;
       const grow = 1 + lit * 0.18 + push * 0.25;
       x.save();
       x.translate(X, Y);
-      x.rotate(p.turn + (1 - q) * (late * 8 - 4) + (spin * Math.PI) / 2 + push * 1.6);
+      x.rotate(p.turn + (1 - q) * (late * 8 - 4) + turnOf(lit) + push * 1.6);
       x.fillStyle = lit > 0.03 || push > 0.25 ? c.mark : c.text;
       x.fillRect((-p.long / 2) * grow, (-p.fat / 2) * grow, p.long * grow, p.fat * grow);
       x.restore();

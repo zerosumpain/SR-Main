@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { compact, fillDays, hereWords, minusDays, minusViews, modelName, modelShares, percent, stripFigures, topPages, without } from './now';
+import { compact, fillDays, hereWords, minusDays, minusViews, modelName, modelShares, percent, topPages, without } from './now';
 
 const names = new Map([
   ['/projects/spine', { label: 'The Spine', href: '/projects/spine' }],
@@ -65,10 +65,5 @@ describe('who is here', () => {
     expect(hereWords(0)).toEqual(hereWords(1));
     expect(hereWords(1).sub).toBe('just you, by the look of it');
     expect(hereWords(4)).toEqual({ value: '4', sub: 'people reading, you included' });
-  });
-  it('leaves a dead source out of the strip as unknown, not nought', () => {
-    const strip = stripFigures({ at: '', site: { here: null, day: null, month: null, daily: [], top: [] }, machines: null, news: null, built: null });
-    expect(strip).toHaveLength(5);
-    expect(strip.every((c) => c.value === null)).toBe(true);
   });
 });

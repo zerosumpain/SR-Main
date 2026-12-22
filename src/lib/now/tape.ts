@@ -28,20 +28,32 @@ export function reading(t: number, days: number): number {
   return to < from ? (on < 0.5 ? from : to) : from + (to - from) * on;
 }
 
+/** The torn top edge of it, in parts of a hundred: across the poster, and down a strip ten pixels high. */
+export const TORN: readonly (readonly [number, number])[] = [[0, 40], [4, 0], [9, 60], [15, 10], [22, 55], [29, 5], [35, 60], [42, 20], [48, 70], [55, 10], [61, 50], [68, 0], [74, 60], [81, 15], [87, 65], [93, 5], [100, 50]];
+const HEAD = 34;
+/** Where the holes are, in a tape this big. The busiest day fills it, unless it was hardly busy at all. */
+function punched({ w, h }: Size, days: readonly Day[], per: number) {
+  const holesIn = (d: Day) => Math.min(MOST, Math.ceil(whole(d.count) / per));
+  const cell = w / Math.max(1, days.length);
+  const foot = h - 24;
+  const pitch = (foot - HEAD - 22) / Math.max(4, ...days.map(holesIn));
+  return { cell, foot, holesIn, pitch, r: Math.min(cell * 0.4, pitch * 0.43) };
+}
+
 export const tape: Painting<Day[], { per: number; words: string[] }> = {
+  // Every hole, today's last.
+  mark: (size, { per }, days) => {
+    const { cell, foot, holesIn, pitch, r } = punched(size, days, per);
+    return { x: 0, y: 0, ...size, spots: days.flatMap((d, i) => Array.from({ length: holesIn(d) }, (_, k) => ({ x: (i + 0.5) * cell - r, y: foot - 3 - (k + 0.5) * pitch - r, w: r * 2, h: r * 2 }))) };
+  },
   lay: (_size, days) => ({ per: perHole(days), words: days.map((d) => `${dayWords(d.date)}: ${whole(d.count).toLocaleString('en-GB')}`) }),
   paint(x: Ctx, size: Size, lay: { per: number; words: string[] }, m: Moment, days: Day[]): Again {
     const { w, h } = size;
     const c = m.colours;
     if (!days.length) return false;
-    const HEAD = 34;
-    const cell = w / days.length;
-    const foot = h - 24;
-    const holesIn = (d: Day) => Math.min(MOST, Math.ceil(whole(d.count) / lay.per));
-    // The busiest day fills the tape, unless it was hardly busy at all.
-    const most = Math.max(4, ...days.map(holesIn));
-    const pitch = (foot - HEAD - 22) / most;
-    const r = Math.min(cell * 0.4, pitch * 0.43);
+    // The cut out of here has a drawing of it in front by now (./cuts/released).
+    if (m.out > 0.2) return 'calm';
+    const { cell, foot, holesIn, pitch, r } = punched(size, days, lay.per);
     const at = m.at ? clamp(Math.floor(m.at.x / cell), 0, days.length - 1) : m.still || m.age < 2.4 ? days.length - 1 : reading(m.age - 2.4, days.length);
     const over = Math.round(at);
     // The reader: a window over one day.

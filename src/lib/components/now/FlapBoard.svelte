@@ -58,7 +58,7 @@
   {/snippet}
   <h3 class="title">What everyone is arguing about</h3>
   {#if lines.length}
-    <div class="board" style="--cols: {cols}">
+    <div class="board" data-cut-from data-cut-to="board" data-cut-part="board" style="--cols: {cols}">
       <ol>
         {#each lines as s (s.url)}
           <li>
@@ -72,7 +72,7 @@
               {#if s.comments && stage?.live}<div class="count"><Drawing painting={flaps} data={s.count} /></div>{/if}
               <p class="from">{s.source}{s.comments ? `, ${full(s.comments)} ${plural(s.comments, 'comment')}` : ''}</p>
             </div>
-            {#if most && stage?.live}<div class="lamps"><Drawing painting={lamps} data={s.lamps} /></div>{/if}
+            {#if most && stage?.live}<div class="lamps" data-cut-from="lamp{s.data.line}"><Drawing painting={lamps} data={s.lamps} /></div>{/if}
           </li>
         {/each}
       </ol>
@@ -81,7 +81,7 @@
   {:else}
     <p class="say">Nobody is arguing about anything. Give it an hour.</p>
     {#if stage?.live}
-      <div class="board hush" style="--cols: {cols}"><div class="flaps" style="--rows: {hush.length}"><Drawing painting={flaps} data={{ rows: hush, cols, line: 0, face, nudge: nudges }} /></div></div>
+      <div class="board hush" data-cut-from data-cut-to="board" data-cut-part="board" style="--cols: {cols}"><div class="flaps" style="--rows: {hush.length}"><Drawing painting={flaps} data={{ rows: hush, cols, line: 0, face, nudge: nudges }} /></div></div>
     {/if}
   {/if}
 </Poster>

@@ -1,12 +1,9 @@
-// The shape of the landing page's showcase: the chapters below the hero that
-// show what the site does (Daydream, the health record, the app, and how it
-// rewrites and ships itself), told in whichever of the hero's three views the
-// visitor is reading (sentence, place or notes).
+// The figures showcase.server.ts reads about what the site does: Daydream,
+// the health record, the app and Wildmind's valley. The front page prints a
+// handful of them (src/routes/+page.server.ts picks which).
 //
-// Kept apart from showcase.server.ts so components can name the types without
-// touching a server module. Every view's showcase takes the same props
-// (ShowcaseProps), so the page can swap one for another exactly as it swaps
-// the hero.
+// Kept apart from showcase.server.ts so the types can be named without
+// touching a server module.
 //
 // Rules every figure here obeys:
 //   - counts, totals, ratios and bands only: never a note, a title, a path, a
@@ -15,13 +12,6 @@
 //   - nothing that reveals absence (how long the watch has been off, when the
 //     phone last synced, whether anyone is out or asleep right now);
 //   - no resting heart rate, HRV, weight, VO2 max or sleep clock times.
-
-import type { CapabilityFacts } from './capabilities';
-import type { LandingVitals } from './live-vitals.svelte';
-import type { Pulse } from './sentence';
-import type { StepsToday } from './steps';
-import type { LocalDayCount } from '$lib/releases/local-days';
-import type { OwnerSun } from './sun';
 
 /** Daydream, the site's idle-hours thinking. */
 export interface DaydreamShowcase {
@@ -130,20 +120,6 @@ export interface AppShowcase {
   deviceTokenDays: number;
 }
 
-/** How it rewrites and ships itself: read from the release record already on the page. */
-export interface BuildShowcase {
-  releases: number | null;
-  /** Lines added across all releases. */
-  linesWritten: number | null;
-  /** Days since the first deploy. */
-  days: number | null;
-  firstDeploy: string | null;
-  deploysPerDay: number | null;
-  deploysToday: number | null;
-  /** Ideas Daydream had that shipped (same as daydream.impact.shipped). */
-  fromDaydream: number | null;
-}
-
 /** Everything the server loads for the showcase in one memoised read. */
 export interface ShowcaseData {
   daydream: DaydreamShowcase;
@@ -153,27 +129,4 @@ export interface ShowcaseData {
   fixture?: boolean;
   /** Wildmind's valley; absent or null when it is not configured (then there is no chapter). */
   wildmind?: import('./wildmind').WildmindShowcase | null;
-}
-
-/** The props every view's showcase takes, identically. */
-export interface ShowcaseProps {
-  data: ShowcaseData;
-  build: BuildShowcase;
-  /** Live, polled every 15-60s (builder stage, next daydream). */
-  v: LandingVitals | null;
-  /** Wall clock, re-ticked every 30s. */
-  now: number;
-  /** The fresh-or-not pulse the hero uses; a showcase never shows a stale bpm. */
-  pulse: Pulse;
-  steps: StepsToday | null;
-  /** London-day deploy counts (the hero's cadence). */
-  cadence: LocalDayCount[];
-  facts: CapabilityFacts;
-  /**
-   * The sun where the owner is (whole degrees, rising or not), or null for the
-   * default sky. Only the place view draws it; the others ignore it.
-   */
-  sun?: OwnerSun | null;
-  /** The owner is reading: his doors open the thing itself, not the page about it (doors.ts). */
-  owner?: boolean;
 }

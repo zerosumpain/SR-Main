@@ -1,8 +1,7 @@
 <script lang="ts">
-  // A ring drawn round something in pen: a figure, a word, a count. The
-  // landing's notes ring (notes-ink's inkRing), static: the wobble is baked
-  // into the path, nothing redraws and nothing moves. Sized from the thing it
-  // circles, with room either side so it never cuts a letter.
+  // A ring drawn round something in pen: a figure, a word, a count.
+  // Static (notes-ink's inkRing): the wobble is baked into the path, nothing
+  // redraws and nothing moves. Sized from the thing it circles, with room either side so it never cuts a letter.
   //
   //   <InkRing seed={seedFor(slug)}>11</InkRing>
   //

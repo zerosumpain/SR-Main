@@ -1,10 +1,10 @@
 <script lang="ts">
   // The wall the posters hang on. Everything they share is declared here and
-  // nowhere else: the stage (one clock, "Hold still", arrivals), the palette
-  // each ground colour is made of, the text classes, and the slide-over on
-  // wide screens ($lib/now/stack). See Poster, Figure and Drawing for the parts.
+  // nowhere else: the stage (one clock, "Hold still", arrivals, which poster is
+  // on), the palette each ground colour is made of, the text classes, and the
+  // layout the cuts run on ($lib/now/stack; the cuts are in $lib/now/cuts).
+  // See Track, Poster, Figure and Drawing for the parts.
   import { onMount, type Snippet } from 'svelte';
-  import { stack } from '$lib/now/stack';
   import { provideStage } from '$lib/now/stage.svelte';
   import { useSiteTheme } from '$lib/theme/site-theme.svelte';
 
@@ -13,16 +13,15 @@
   const stage = provideStage();
   const theme = useSiteTheme();
   let root = $state<HTMLElement>();
+  let sheet = $state<HTMLCanvasElement>();
 
   onMount(() => {
-    const stop = stage.start();
-    const unstack = stack(root!);
+    const stop = stage.start(root!, sheet!);
     // Loops drawn in CSS rest while their poster is off screen.
     const off = new IntersectionObserver((es) => es.forEach((e) => e.target.toggleAttribute('data-off', !e.isIntersecting)), { rootMargin: '60px' });
-    for (const p of root!.querySelectorAll(':scope > .poster')) off.observe(p);
+    for (const p of root!.querySelectorAll('.poster')) off.observe(p);
     return () => {
       off.disconnect();
-      unstack();
       stop();
     };
   });
@@ -30,13 +29,15 @@
   $effect(() => {
     void theme?.value;
     // After the frame has put the new theme's class on, not before.
-    const id = requestAnimationFrame(() => stage.clock.recolour());
+    const id = requestAnimationFrame(() => stage.recolour());
     return () => cancelAnimationFrame(id);
   });
 </script>
 
 <div class="posters" bind:this={root} data-live={stage.live ? '' : undefined} data-held={stage.held ? '' : undefined}>
   {@render children()}
+  <!-- What has left its poster during a cut is drawn here, over both of them. It is also how high the view is. -->
+  <div class="sheet" aria-hidden="true"><canvas bind:this={sheet}></canvas></div>
 </div>
 
 <style>
@@ -159,22 +160,41 @@
     .posters :global(.say) { font-size: var(--fs-display-xs); line-height: 1.36; }
   }
 
-  /* ---- the slide-over ---- */
-  .posters :global(> .at) { display: block; height: 0; scroll-margin-top: var(--site-nav-height); }
-  .posters :global(> .poster) { position: relative; isolation: isolate; }
-  @media (min-width: 821px) and (min-height: 640px) and (prefers-reduced-motion: no-preference) {
-    .posters :global(> .poster[data-pinned]) { position: sticky; top: var(--pin); }
-  }
+  /* ---- the cuts: see Track and $lib/now/stack ---- */
+  .posters { --view: calc(100vh - var(--site-nav-height)); position: relative; isolation: isolate; }
+  @supports (height: 1lvh) { .posters { --view: calc(100lvh - var(--site-nav-height)); } }
+  .posters :global(.at) { display: block; height: 0; scroll-margin-top: var(--site-nav-height); }
+  .posters :global(.poster) { position: relative; isolation: isolate; }
+  .sheet { position: fixed; z-index: 2; top: var(--site-nav-height); left: 0; width: 100%; height: var(--view); visibility: hidden; pointer-events: none; }
+  .sheet canvas { display: block; width: 100%; height: 100%; }
+  .posters:global([data-cutting]) .sheet { visibility: visible; }
+
+  .posters:global([data-cuts]) { overflow: clip; overflow-anchor: none; }
+  /* The next poster's track lies over this one's, and only what can be seen of the poster in it may be pressed. */
+  .posters:global([data-cuts]) :global(.track) { position: relative; margin-bottom: var(--t-pull); pointer-events: none; }
+  /* Boxes and not padding: a sticky box may not go into its parent's padding. The lengths are from $lib/now/cuts/tracks. */
+  .posters:global([data-cuts]) :global(.track::after) { content: ''; display: block; height: var(--t-after); }
+  .posters:global([data-cuts]) :global(.track > .hold::after) { content: ''; display: block; height: var(--t-before); }
+  .posters:global([data-cuts]) :global(.at) { position: absolute; top: var(--t-mark); }
+  .posters:global([data-cuts]) :global(.track > .hold) { position: sticky; top: calc(var(--site-nav-height) - var(--t-over) - var(--t-before)); }
+  .posters:global([data-cuts]) :global(.track > .hold > .poster) { position: sticky; top: var(--site-nav-height); min-height: var(--view); pointer-events: auto; }
 
   /* ---- standing still ---- */
-  .posters :global(:is([data-off], [data-covered]) *) { animation-play-state: paused !important; }
+  .posters :global(:is([data-off], [data-covered], [data-shut]) *) { animation-play-state: paused !important; }
+  .posters:global([data-laboured]) :global([data-leaving] *) { animation-play-state: paused !important; }
   /* Off, not paused: a loop caught half way would be left half drawn. */
   .posters[data-held] :global(*) { animation: none !important; transition: none !important; }
   /* Before the page wakes up, or with no JavaScript at all, the wish is still kept. */
   @media (prefers-reduced-motion: reduce) {
     .posters:not([data-live]) :global(*) { animation: none !important; transition: none !important; }
   }
+  /* On paper there are no cuts, whatever the page was in the middle of. */
   @media print {
-    .posters :global(> .poster) { position: static !important; min-height: 0; break-inside: avoid; }
+    .sheet { display: none; }
+    .posters.posters:global([data-cuts]) { overflow: visible; }
+    .posters.posters:global([data-cuts]) :global(:is(.track, .track > .hold, .at)) { position: static; margin: 0 !important; }
+    .posters.posters:global([data-cuts]) :global(:is(.track, .track > .hold)::after) { display: none; }
+    .posters.posters :global(.track > .hold > .poster) { position: static !important; min-height: 0; transform: none !important; clip-path: none !important; break-inside: avoid; }
+    .posters :global(:is([data-cut-from], [data-cut-to], [data-cut-part], [style*='opacity'])) { visibility: visible !important; transform: none !important; opacity: 1 !important; }
   }
 </style>

@@ -116,7 +116,7 @@ A viewer who wears no rooms has no map: three destinations need no index.
   `/projects/family-life360-history` — owner-only surfaces, gated only inside
   their own loads, deliberately absent from every index.
 - **Change `--site-nav-height` (48px).** Twelve places do arithmetic on it,
-  including the landing hero and all three `/heart` heroes.
+  including the front page's posters and all three `/heart` heroes.
 
 ## Registers
 

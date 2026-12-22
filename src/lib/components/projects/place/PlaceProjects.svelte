@@ -1,7 +1,7 @@
 <svelte:options css="injected" />
 
 <script lang="ts">
-  // /projects read as a place: the index as a town, in the home page's
+  // /projects read as a place: the index as a town, by
   // daylight. The title hangs in a pale sky over a street where every
   // project on the page is one building, its quarter its kind: civic
   // buildings for the field studies, a funfair for the games, the works for
@@ -138,7 +138,7 @@
 
   /* ------------------------------------------------------------- the sky */
 
-  /* The home page's daytime sky (sky.ts at a high sun): pale blue, paler
+  /* The daytime sky, under a high sun: pale blue, paler
      toward the street, a haze along the skyline. The band clips sideways
      only, so nothing in the picture can widen the page, and the quarters'
      numbers can still stand on the pavement below it. */

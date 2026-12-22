@@ -6,8 +6,8 @@
   // the six places he goes most. The visitor's page starts below it.
   //
   // Its own chunk, loaded by +page.ts only when the server sent a desk, with
-  // its styles inside (see the note on LOADERS in landing/page-view.svelte.ts:
-  // extracted styles would be linked on every visitor's page).
+  // its styles inside (extracted styles would be linked
+  // on every visitor's page).
   //
   // The landing page is paper whatever the theme, so the desk takes the
   // reader's theme for itself.

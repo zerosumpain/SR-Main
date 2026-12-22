@@ -18,7 +18,7 @@ import { VITALS_DEFAULTS, type VitalsState, type WeatherCondition } from '$lib/v
 const COUNTS = [0, 1, 2, 7, 173, 25_945, 1_290_000];
 const SIZES = [[1440, 800, false], [320, 420, true]] as const;
 const colours = Object.fromEntries([...ROLES, ...PAINTS].map((n, i) => [n, `rgb(${i}, 2, 3)`])) as Palette;
-const moment = (over: Partial<Moment> = {}): Moment => ({ t: 3, age: 3, changed: 1000, still: false, small: false, colours, at: null, now: 5000, ...over });
+const moment = (over: Partial<Moment> = {}): Moment => ({ t: 3, age: 3, changed: 1000, still: false, small: false, colours, at: null, now: 5000, into: 1, out: 0, sheet: null, ...over });
 
 /** Counts what it is asked to draw; anything that is not a real number is a broken drawing. */
 function fakeCtx() {

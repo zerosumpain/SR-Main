@@ -6,6 +6,7 @@
   import type { Snippet } from 'svelte';
   import type { Ground } from '$lib/now/palette';
   import Quiet from './Quiet.svelte';
+  import Track from './Track.svelte';
 
   interface Props {
     /** The poster's address on the page: /now#crowd. */
@@ -25,22 +26,26 @@
   let { id, ground, label, key, quiet = null, bare = false, tall = true, children }: Props = $props();
 </script>
 
-<span class="at" {id}></span>
-<section class="poster" data-ground={ground} aria-labelledby="{id}-label" class:bare class:tall={tall && !quiet}>
-  <div class="inside">
-    <header>
-      <h2 class="label" id="{id}-label">{label}</h2>
-      {#if key && !quiet}<div class="keys">{@render key()}</div>{/if}
-    </header>
-    {#if quiet}<Quiet text={quiet} />{:else}{@render children()}{/if}
-  </div>
-</section>
+<Track {id}>
+  <section class="poster" data-ground={ground} aria-labelledby="{id}-label" class:bare class:tall={tall && !quiet}>
+    <div class="inside">
+      <header>
+        <h2 class="label" id="{id}-label">{label}</h2>
+        {#if key && !quiet}<div class="keys">{@render key()}</div>{/if}
+      </header>
+      {#if quiet}<Quiet text={quiet} />{:else}{@render children()}{/if}
+    </div>
+  </section>
+</Track>
 
 <style>
   .poster { --pad: var(--gutter); container-type: inline-size; overflow: clip; }
   .inside { position: relative; display: flex; flex-direction: column; gap: 20px; min-height: inherit; padding: var(--pad); }
   .tall { min-height: calc(100svh - var(--site-nav-height)); }
   .bare > .inside { padding: 0; }
+  /* A phone's window grows when its address bar goes. The poster fills the larger one, and its words keep off the strip that comes and goes. */
+  :global([data-cuts]) .inside { padding-bottom: calc(var(--pad) + 100lvh - 100svh); }
+  :global([data-cuts]) .bare > .inside { padding-bottom: calc(100lvh - 100svh); }
   .bare header { padding: var(--pad) var(--pad) 0; }
   header { position: relative; z-index: 2; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 32px; }
   .keys { display: flex; flex-wrap: wrap; gap: 8px 28px; }

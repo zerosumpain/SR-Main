@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { Ctx, Moment, Painting } from './clock';
 import { hasArrived, ratioFor, sameData } from './clock';
-import { crowd, crowdCap, fidgets, layCrowd, rowsOf, sheets, sheetsAcross } from './crowd';
+import { crowd, crowdCap, fidgets, layCrowd, rowsOf, sheets, sheetsAcross, whoComes } from './crowd';
 import { aperture, dayGone, dial, handAt } from './dials';
 import { eachWords, emWidth, full, reels, spread, tally } from './maths';
 import { PAINTS, ROLES, fade, toRgb, type Palette } from './palette';
-import { dotAt, filled, ring } from './ring';
-import { pinTop, scrollToShow, stackState } from './stack';
+import { dotAt, filled, HOLE, RIM, rimAt, ring } from './ring';
+import { layMarks, marks } from './marks';
 
 const COUNTS = [0, 1, 2, 3, 5, 9, 40, 141, 399, 400, 401, 7050, 1_000_000];
 
@@ -25,13 +25,18 @@ function fakeCtx() {
   return { ctx: ctx as unknown as Ctx, calls };
 }
 const colours = Object.fromEntries([...ROLES, ...PAINTS].map((n) => [n, 'rgb(1, 2, 3)'])) as Palette;
-const moment = (over: Partial<Moment> = {}): Moment => ({ t: 3, age: 3, changed: 1000, still: false, small: false, colours, at: null, now: 5000, ...over });
+const moment = (over: Partial<Moment> = {}): Moment => ({ t: 3, age: 3, changed: 1000, still: false, small: false, colours, at: null, now: 5000, into: 1, out: 0, sheet: null, ...over });
 /** Lays a painting out and paints it at its start, in the middle, at rest and held. */
 function run<D, L>(p: Painting<D, L>, data: D, size: { w: number; h: number }, small = false) {
   const lay = p.lay ? p.lay(size, data, null, { small, colours }) : (null as L);
   for (const over of [{ age: 0, t: 0 }, { age: 0.4, changed: 0.2 }, { at: { x: 10, y: 10 } }, {}]) p.paint(fakeCtx().ctx, size, lay, moment({ small, ...over }), data);
   const held = fakeCtx();
   p.paint(held.ctx, size, lay, moment({ small, still: true, age: 1000 }), data);
+  // Part way through a cut in and a cut out, in its box and lifted out of it.
+  for (const q of [0.01, 0.4, 0.99]) for (const sheet of [null, { x: -30, y: -90, w: 1366, h: 720 }]) {
+    p.paint(fakeCtx().ctx, size, lay, moment({ small, out: q, sheet }), data);
+    p.paint(fakeCtx().ctx, size, lay, moment({ small, into: q }), data);
+  }
   return { lay, calls: held.calls };
 }
 
@@ -122,7 +127,38 @@ describe('the ring', () => {
   });
 });
 
+describe('drawings in a cut', () => {
+  it('push everybody in the O to the rim, clear of the ring and of the disc that opens', () => {
+    for (const n of [1, 2, 7, 90]) for (let i = 0; i < n; i++) {
+      const d = rimAt(i, n, 2);
+      const far = Math.hypot(d.x, d.y);
+      expect(far + d.r).toBeLessThan(HOLE * 200);
+      expect(far - d.r).toBeGreaterThan(HOLE * 200 * RIM);
+    }
+  });
+  it('take a number of any size apart', () => {
+    for (const n of COUNTS) run(marks, n, { w: 1300, h: 430 });
+    expect(layMarks({ w: 1300, h: 430 }, 265).marks).toHaveLength(265);
+  });
+});
+
 describe('the crowd', () => {
+  it('sends somebody in the colour of the next ground, or whoever there is, and always has an outline for them', () => {
+    const size = { w: 1366, h: 390 };
+    for (const [visitors, here] of [[0, 0], [1, 0], [1, 1], [17, 1], [52, 2], [900, 0]]) {
+      const lay = layCrowd(size, { visitors, here }, null, false);
+      const pale = whoComes(lay, 'paper');
+      expect(!!pale).toBe(visitors > 0);
+      expect(!!pale?.here).toBe(here > 0);
+      for (const dark of [true, false]) {
+        const m = crowd.mark!(size, lay, { visitors, here }, { small: false, dark });
+        expect(m.lines!.length).toBeGreaterThanOrEqual(2);
+        expect(m.spots?.length ?? 0).toBe(!dark && here ? 1 : dark && visitors === 1 && here ? 1 : 0);
+        expect(m.x + m.w).toBeGreaterThan(0);
+        expect(m.x).toBeLessThan(size.w);
+      }
+    }
+  });
   it('has a place for everybody, whatever the rows', () => {
     for (const n of COUNTS.slice(0, -1)) for (const rows of [0, 1, 6, 10]) expect(rowsOf(n, rows).reduce((s, r) => s + r.count, 0)).toBe(n);
   });
@@ -167,24 +203,6 @@ describe('the dials', () => {
     expect(handAt({ kind: 'poll', next: { from: 0, ms: 30_000 } }, 15_000, 0)).toBe(0.5);
     expect(handAt({ kind: 'once' }, 0, 0)).toBeNull();
     for (const d of [{ kind: 'once' }, { kind: 'day' }, { kind: 'poll', next: null }] as const) for (const w of [0, 3, 84, 300]) run(dial, d, { w, h: w });
-  });
-});
-
-describe('the stack', () => {
-  it('lets a poster go once it is well covered, not as it is being covered', () => {
-    expect(stackState(600, 48)).toEqual({ pinned: true, covered: false });
-    expect(stackState(48, 48)).toEqual({ pinned: true, covered: true });
-    expect(stackState(-900, 48)).toEqual({ pinned: false, covered: true });
-    expect(stackState(null, 48)).toEqual({ pinned: true, covered: false });
-  });
-  it('pins a tall poster by its foot, so all of it is seen first', () => {
-    expect([700, 852, 2200].map((h) => pinTop(h, 900, 48))).toEqual([48, 48, -1300]);
-  });
-  it('scrolls to show what is inside without the next poster on top of it', () => {
-    const base = { posterTop: 5000, windowHeight: 900, bar: 48 };
-    expect(scrollToShow({ ...base, posterHeight: 852, inside: 800 })).toBe(4952);
-    expect(scrollToShow({ ...base, posterHeight: 2200, inside: 1000 })).toBe(5640);
-    expect(scrollToShow({ ...base, posterHeight: 2200, inside: 2190 })).toBe(6300);
   });
 });
 

@@ -133,7 +133,34 @@ function street(w: number, z: number): House[] {
   return out;
 }
 
+/** The line the rooftops make against the sky, from left to right. */
+export function skyline(houses: readonly House[], w: number, horizon: number): [number, number][] {
+  const EVERY = 5;
+  const tops = Array.from({ length: Math.ceil(w / EVERY) + 1 }, () => horizon);
+  for (const p of houses) {
+    const top = horizon - p.h;
+    for (let k = Math.max(0, Math.ceil(p.x / EVERY)); k < tops.length && k * EVERY <= p.x + p.w; k++) {
+      const u = clamp((k * EVERY - p.x) / p.w);
+      const up = p.gable ? 1.25 * (1 - Math.abs(u * 2 - 1)) : Math.min(1, Math.min(u, 1 - u) * 6);
+      tops[k] = Math.min(tops[k], top - p.roof * up);
+    }
+  }
+  return tops.map((y, k) => [k * EVERY, y]);
+}
+
 export const sky: Painting<SkyData, SkyLay> = {
+  // The ground the town stands on; its rooftops, all of them and then the front row alone; its windows, from left to right; and if there is a road, the line down the middle of it.
+  mark: ({ w, h }, lay, d, { small }) => {
+    const { ground } = frameOf(d.sun, small);
+    const horizon = h - ground;
+    const { z } = lay;
+    const road = d.sun === null || d.sun >= 0 ? [[[0, horizon + ground * 0.68], [w, horizon + ground * 0.68]] as const] : [];
+    const front = skyline(lay.houses.filter((p) => !p.back), w, horizon);
+    const roofAt = (X: number) => front[clamp(Math.round((X / w) * (front.length - 1)), 0, front.length - 1)][1];
+    const panes = lay.houses.flatMap((p) => p.panes.map((q) => ({ x: p.x + q.x, y: horizon - p.h + q.y, w: 8 * z, h: 11 * z, back: p.back })));
+    const seen = panes.filter((b) => b.x > 0 && b.x < w && (!b.back || b.y + b.h < roofAt(b.x) - 4 * z));
+    return { x: 0, y: horizon, w, h: ground, lines: [skyline(lay.houses, w, horizon), front, ...road], spots: seen.sort((a, b) => a.x - b.x).map(({ back: _, ...b }) => b) };
+  },
   lay({ w, h }, d, _was, m) {
     const z = m.small ? 0.78 : 1.2;
     const { ground } = frameOf(d.sun, m.small);

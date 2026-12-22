@@ -29,7 +29,7 @@
 
 <Poster id="calls" ground="ink" label="Calls to AI models, yesterday" tall={false} quiet={calls ? null : "I don't know how many calls there were, so I won't draw any."}>
   {#snippet key()}{#if n}<Key colour="mark" w={18} h={8} turn={-45}>{eachWords('mark', per, 'call', 'calls')}</Key>{/if}{/snippet}
-  <div class="marks">
+  <div class="marks" data-cut-from data-cut-to="number">
     {#if stage?.live}<Drawing painting={marks} data={n} touch />{:else}<Figure value={n} hero />{/if}
   </div>
   <div class="foot">

@@ -110,8 +110,8 @@ export const PAGE_LAYOUTS: Record<string, LayoutChoice> = {
   '/follow/[token]': { layout: 'stream' },
   '/design/layouts': { layout: 'stream' },
 
-  // ——— Pages with their own opener (batch B6). The landing's hero and the
-  //     blog's cover are head now; the post and its preview are one integrated
+  // ——— Pages with their own opener (batch B6). The landing's cover and the
+  //     blog's are head now; the post and its preview are one integrated
   //     sheet (its own contents and references), so reader would mean
   //     splitting PostSheet into regions: a redesign, not a migration.
   //     /releases is shaped for ledger (masthead → head, filters → tools) but

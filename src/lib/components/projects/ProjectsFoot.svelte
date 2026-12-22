@@ -1,11 +1,9 @@
 <script lang="ts">
-  // The foot of /projects: the home page's footer, in the view on screen, so
-  // the page closes the way the home page does rather than on a generic strip.
-  // Same links, same rail-band shape and the same per-view coat as the
-  // landing's `.site-foot` (src/routes/+page.svelte): a hairline under the
-  // sentence, the night shore under the place, a torn dashed edge on the
-  // notes. The rambler's two links are left on the home page, where he is.
-  import type { HeroView } from '$lib/landing/hero-view';
+  // The foot of /projects, in the view on screen, so the page closes in its
+  // own drawing rather than on a generic strip: a hairline under the sentence,
+  // the night shore under the place, a torn dashed edge on the notes. The
+  // links are the front page's, less the rambler's two, which stay where he is.
+  import type { HeroView } from '$lib/projects/view-choice';
 
   let { view, owner }: { view: HeroView; owner: boolean } = $props();
 </script>

@@ -1,6 +1,6 @@
 // snap.ts — keeps a block a whole number of the page's rules tall, so whatever
 // follows it starts on a line and the ruling reads as one continuous sheet.
-// The notes-paper twin of the landing showcase's snap (which is fixed at 32px):
+// The twin of /projects' snap (projects/notes/snap.ts, which is fixed at 32px):
 // this one reads the pitch from the ruled region it sits in (`--np-l`, a
 // registered length in notes-paper.css), so it follows the reader's text size.
 //

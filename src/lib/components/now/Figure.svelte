@@ -2,7 +2,8 @@
   // The rolling figure. At rest it is plain text, so it can be read, copied
   // and printed, and it is all there without JavaScript. When it comes on
   // screen, and when the number changes, its digits roll like a mileometer and
-  // then turn back into text. `hero` sizes it to its column from its own
+  // then turn back into text. While it waits to roll it is not to be seen: a
+  // row of noughts is a figure too, and a wrong one. `hero` sizes it to its column from its own
   // width in ems, so 9 and 7,250 both fit whatever the screen.
   import { onMount, untrack } from 'svelte';
   import { emWidth, full, reels, type Reel } from '$lib/now/maths';
@@ -29,6 +30,7 @@
 
   onMount(() =>
     stage?.arrival(el, {
+      words: true,
       wait: () => {
         if (text !== null) roll = { reels: reels(null, text), go: false };
       },
@@ -56,7 +58,7 @@
   const digits = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 </script>
 
-<span class="figure" class:hero bind:this={el} style="--em: {wide}">
+<span class="figure" class:hero class:waiting={roll?.go === false} bind:this={el} style="--em: {wide}">
   {#if text === null}
     <span class="none" aria-hidden="true">—</span><span class="sr-only">isn't answering just now</span>
   {:else if roll}
@@ -67,6 +69,7 @@
 <style>
   .figure { display: inline-flex; align-items: baseline; font-family: var(--font-display); font-weight: 800; line-height: 1; letter-spacing: -0.045em; font-kerning: none; white-space: nowrap; }
   .hero { display: flex; margin-inline-start: -0.03em; font-size: min(var(--hero-max, 28rem), calc(var(--hero-fit, calc(100cqi - 2 * var(--pad, 0px))) / var(--em) * 0.98)); }
+  .waiting { opacity: 0; }
   .unit { margin-inline-start: 0.12em; letter-spacing: -0.01em; font-size: max(0.4em, var(--fs-label)); }
   .none { opacity: 0.85; }
   .reels { display: inline-flex; }

@@ -18,7 +18,7 @@
 <Poster id="valley" ground="olive" label="Meanwhile, in the valley">
   {#snippet key()}<Key colour="mark" w={3} h={16}>{eachWords('ray', tally(valley.day, RAYS).per, 'day', 'days')}</Key>{/snippet}
   <div class="valley">
-    <div class="land"><Drawing {painting} data={{ ...valley }} /></div>
+    <div class="land" data-cut-from data-cut-to><Drawing {painting} data={{ ...valley }} /></div>
     <div class="top">
       <div class="day"><Figure value={valley.day} hero /></div>
       <p class="say">{plural(valley.day, 'day')}, by their calendar, in a small made-up world where an AI does the thinking for the two people in it. Nobody tells them what to do, me included.</p>

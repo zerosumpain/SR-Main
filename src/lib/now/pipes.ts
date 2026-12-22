@@ -4,6 +4,7 @@
  * a call and pushes its wheel on by one paddle. There may be one model or five.
  */
 import type { Again, Ctx, Moment, Painting, Size } from './clock';
+import { far, swollen } from './cuts/fatter';
 import { clamp, easeOut, overshoot, tally } from './maths';
 import type { Palette } from './palette';
 
@@ -12,6 +13,8 @@ export interface PipesData {
   shares: number[];
   /** Calls in the week. */
   calls: number;
+  /** Which lane the next poster comes out of (`laneFor`). */
+  lane?: number;
 }
 /** The space the labels take under the wheels, and the drawing's above them. The poster is laid out to match. */
 export const LABELS = 124;
@@ -25,6 +28,12 @@ export const dotWorth = (calls: number): number => tally(calls / 7, BUSIEST).per
 export const PHONE = { wheel: 20, bundle: 13, gap: 56 } as const;
 export const wheelSize = (share: number, most: number): number => Math.sqrt(clamp(share) / Math.max(0.0001, most));
 export const PIPE_PAINTS = ['orange', 'cream', 'pale', 'leaf', 'ink'] as const;
+
+/** The pipe that is the colour of the poster after this one: cream at night, black by day. With none of that colour, the widest. */
+export const laneFor = (lanes: number, dark: boolean): number => {
+  const i = PIPE_PAINTS.indexOf(dark ? 'cream' : 'ink');
+  return i < lanes ? i : 0;
+};
 
 type Pt = readonly [number, number];
 export interface Track {
@@ -71,6 +80,9 @@ export interface Branch {
   track: Track;
   /** The lane's width. */
   fat: number;
+  /** Its middle line before the bends are rounded, and how round each one is. */
+  corners: Pt[];
+  bends: [number, number];
   wheel: { x: number; y: number; r: number };
   share: number;
 }
@@ -90,6 +102,12 @@ export function layPipes({ w, h }: Size, d: PipesData, small: boolean): Branch[]
   const left = right - all;
   let before = 0;
   let down = 0;
+  const lay = (corners: Pt[], round: [number, number]) => {
+    // A bend is never rounder than there is pipe for.
+    const long = (i: number) => Math.hypot(corners[i + 1][0] - corners[i][0], corners[i + 1][1] - corners[i][1]);
+    const bends: [number, number] = [Math.min(round[0], long(0), long(1)), Math.min(round[1], long(1), long(2))];
+    return { corners, bends, track: track(corners, bends) };
+  };
   return shares.map((share, i) => {
     const fat = lanes[i];
     const o = before + fat / 2;
@@ -100,39 +118,71 @@ export function layPipes({ w, h }: Size, d: PipesData, small: boolean): Branch[]
       const wheel = { x: 20 + (w * PHONE.wheel) / 100, y: down + 12 + fat + 22 + r, r };
       down += (w * (PHONE.wheel * 2 * wheelSize(share, most) + PHONE.bundle * share)) / 100 + PHONE.gap;
       const x = wheel.x + r * 0.42;
-      return { fat, share, wheel, track: track([[left + o, -60], [left + o, run], [x, run], [x, wheel.y - r * 0.9]], [Math.min(run + 60, 12 + o), 8 + fat / 2]) };
+      return { fat, share, wheel, ...lay([[left + o, -60], [left + o, run], [x, run], [x, wheel.y - r * 0.9]], [Math.min(run + 60, 12 + o), 8 + fat / 2]) };
     }
     const col = (left - pad - 40) / Math.max(n, 2);
     const r = Math.min(col * 0.485, 126) * wheelSize(share, most);
     const wheel = { x: pad + i * col + r + 4, y: h - LABELS - r - 8, r };
     const run = h - LABELS - STAGE + 24 + o;
     const x = wheel.x + r * 0.42;
-    return { fat, share, wheel, track: track([[left + o, -120], [left + o, run], [x, run], [x, wheel.y - r * 0.9]], [34 + o, 22 + fat / 2]) };
+    return { fat, share, wheel, ...lay([[left + o, -120], [left + o, run], [x, run], [x, wheel.y - r * 0.9]], [34 + o, 22 + fat / 2]) };
   });
 }
 
+/** The lane that turns into the next poster. */
+const chosen = (branches: Branch[], d: PipesData): Branch | undefined => branches[clamp(d.lane ?? 0, 0, branches.length - 1)];
+
 export const pipework: Painting<PipesData, Branch[]> = {
+  cuts: true,
   lay: (size, d, _was, m) => layPipes(size, d, m.small),
-  paint(x: Ctx, _size: Size, branches: Branch[], m: Moment, d: PipesData): Again {
+  mark: ({ w, h }, branches, d) => {
+    const b = chosen(branches, d);
+    if (!b) return { x: 0, y: 0, w, h };
+    const [[x], [, y], ...rest] = b.corners;
+    // From where it comes into the drawing: on a phone that is not the top of the window.
+    return { x: x - b.fat / 2, y: 0, w: b.fat, h: y, lines: [[[x, 0], [x, y], ...rest]], spots: b.bends.map((r) => ({ x: 0, y: 0, w: r * 2, h: r * 2 })) };
+  },
+  paint(x: Ctx, size: Size, branches: Branch[], m: Moment, d: PipesData): Again {
     const c = m.colours;
+    // As the one gets fatter the lanes outside its bend are shoved out, down and to the right, and those inside it up and to the left.
+    // On a phone there is no room to go sideways: they would be gone before anybody saw them go.
+    const pipe = chosen(branches, d);
+    const shoved = pipe && m.out > 0 ? Math.max(0, swollen(m.out, far(pipe.corners, pipe.bends, size)) - pipe.fat / 2) : 0;
+    const aside = (i: number): [number, number] => {
+      const by = Math.sign(i - branches.indexOf(pipe!)) * shoved;
+      return [m.small && by > 0 ? 0 : by, by];
+    };
     const speed = m.small ? 62 : 120;
     // Dots a minute, for a day squeezed into a minute.
     const pace = d.calls / 7 / dotWorth(d.calls);
     x.lineJoin = 'round';
     x.lineCap = 'butt';
-    branches.forEach((b, i) => wheelAt(x, b, c, i, m, pace * b.share, speed));
+    branches.forEach((b, i) => {
+      if (b === pipe && shoved > b.wheel.r * 2) return;
+      x.save();
+      x.translate(...aside(i));
+      wheelAt(x, b, c, i, m, pace * b.share, speed);
+      x.restore();
+    });
     for (let i = branches.length - 1; i >= 0; i--) {
       const b = branches[i];
+      // By now the next poster is lying over it.
+      if (b === pipe && shoved) continue;
       const grown = m.still ? 1 : easeOut((m.age - i * 0.12) / 1.3);
       if (grown <= 0) continue;
+      x.save();
+      x.translate(...aside(i));
       x.beginPath();
-      b.track.pts.forEach(([X, Y], k) => (k ? x.lineTo(X, Y) : x.moveTo(X, Y)));
+      // There is always more pipe above the window.
+      if (shoved) x.moveTo(b.corners[0][0], b.corners[0][1] - shoved);
+      b.track.pts.forEach(([X, Y], k) => (k || shoved ? x.lineTo(X, Y) : x.moveTo(X, Y)));
       x.strokeStyle = c[PIPE_PAINTS[i]];
       x.lineWidth = Math.max(2, b.fat - (m.small ? 1.5 : 3));
       if (grown < 1) x.setLineDash([b.track.long * grown, b.track.long * 2]);
       x.stroke();
       x.setLineDash([]);
       dots(x, b, i, c, m, pace * b.share, speed, b.track.long * grown);
+      x.restore();
     }
     return true;
   },

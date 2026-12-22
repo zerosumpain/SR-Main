@@ -1,4 +1,4 @@
-// The one poll behind /now and the landing strip: every 30 seconds while the
+// The one poll behind the front page's figures: every 30 seconds while the
 // tab is on screen, not at all while it is hidden. A failed poll keeps the
 // last figures rather than blanking them.
 import type { NowFigures } from './now';

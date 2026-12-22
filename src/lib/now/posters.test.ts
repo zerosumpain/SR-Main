@@ -30,7 +30,7 @@ function fakeCtx() {
   return { ctx: ctx as unknown as Ctx, calls };
 }
 const colours = Object.fromEntries([...ROLES, ...PAINTS].map((n) => [n, 'rgb(1, 2, 3)'])) as Palette;
-const moment = (over: Partial<Moment> = {}): Moment => ({ t: 3, age: 3, changed: 1000, still: false, small: false, colours, at: null, now: 5000, ...over });
+const moment = (over: Partial<Moment> = {}): Moment => ({ t: 3, age: 3, changed: 1000, still: false, small: false, colours, at: null, now: 5000, into: 1, out: 0, sheet: null, ...over });
 /** Paints it arriving, changing, pointed at, at rest and held. `calls` is the held picture. */
 function run<D, L>(p: Painting<D, L>, data: D, size: { w: number; h: number }, small = false) {
   const lay = p.lay ? p.lay(size, data, null, { small, colours }) : (null as L);

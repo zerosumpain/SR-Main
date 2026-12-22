@@ -14,6 +14,8 @@ export interface PileData {
   sheets: number;
   /** Which pile this is, so no two are the same shape. */
   index: number;
+  /** Its cover is what the next poster is folded up in ($lib/now/cuts/read), on this layout. */
+  goes?: 'wide' | 'small' | 'both';
 }
 /** What one sheet stands for: the same for every pile, worked out from the tallest. */
 export const sheetWorth = (views: readonly number[]): number => tally(Math.max(0, ...views), PILE_CAP).per;
@@ -28,6 +30,11 @@ interface PileLay {
   step: number;
 }
 const AIR = 26;
+/** How far to one side a sheet lies, in halves of its width. */
+const leanOf = (i: number, index: number): number => (noise(i + index * 99) - 0.5) * 0.07;
+
+/** The cover has left the pile, and the cut is drawing it. A little after it does, so that there is always one of them. */
+const GONE = 0.03;
 
 export const pile: Painting<PileData, PileLay> = {
   lay({ w, h }, d, was) {
@@ -35,6 +42,11 @@ export const pile: Painting<PileData, PileLay> = {
     const dx = Math.max(4, w / 2 - 6);
     const dy = dx * 0.34;
     return { sheets, had: was?.sheets ?? sheets, dx, dy, step: clamp((h - dy * 2 - AIR) / Math.max(1, sheets), 0.6, 7) };
+  },
+  /** The cover. */
+  mark: ({ w, h }, l, d) => {
+    const y = h - l.dy - 3 - (l.sheets - 1) * l.step;
+    return { x: w / 2 + leanOf(l.sheets - 1, d.index) * l.dx - l.dx, y: y - l.dy, w: l.dx * 2, h: l.dy * 2 };
   },
   paint(x: Ctx, { w, h }: Size, l: PileLay, m: Moment, d: PileData): Again {
     const c = m.colours;
@@ -50,6 +62,7 @@ export const pile: Painting<PileData, PileLay> = {
     x.lineWidth = 1.3;
     x.lineJoin = 'round';
     if (!l.sheets) return false;
+    const gone = m.out > GONE && (d.goes === 'both' || d.goes === (m.small ? 'small' : 'wide'));
     for (let i = 0; i < l.sheets; i++) {
       const wait = i >= l.had ? m.changed - (i - l.had) * 0.09 : m.age - i * 0.011 - d.index * 0.1;
       const q = m.still ? 1 : easeOut(wait / 0.7);
@@ -57,9 +70,9 @@ export const pile: Painting<PileData, PileLay> = {
       const lift = bump(i - breath, 5) * 3.2;
       // Fanned open where the pointer is: the sheets above it ride up.
       const open = at === null ? 0 : (clamp((i - at) / 5 + 0.5) - 0.5) * 16;
-      const side = (noise(i + d.index * 99) - 0.5) * l.dx * 0.07 + bump(i - breath, 7) * (i % 2 ? 2.5 : -2.5);
+      const side = leanOf(i, d.index) * l.dx + bump(i - breath, 7) * (i % 2 ? 2.5 : -2.5);
       const y = base - i * l.step - lift - open - (1 - q) * 150;
-      const top = i === l.sheets - 1;
+      const top = i === l.sheets - 1 && !gone;
       const cx = middle + side;
       x.globalAlpha = Math.min(1, q * 1.6);
       if (top) sheetCover(x, cx, y - (m.still ? 0 : (Math.sin(m.t * 1.5 + d.index) + 1) * 2.2), l, cover, c.ground, edge);

@@ -5,8 +5,9 @@
   // are a real list, laid out so the wheels stand over it (LABELS and STAGE).
   import { percent, type NowMachines } from '$lib/now/now';
   import { eachWords, full, noise, plural, tally } from '$lib/now/maths';
-  import { dotWorth, LABELS, PHONE, PIPE_PAINTS, pipework, SHELF_CAP, STAGE, warAndPeace, wheelSize } from '$lib/now/pipes';
+  import { dotWorth, LABELS, laneFor, PHONE, PIPE_PAINTS, pipework, SHELF_CAP, STAGE, warAndPeace, wheelSize } from '$lib/now/pipes';
   import { useStage } from '$lib/now/stage.svelte';
+  import { useSiteTheme } from '$lib/theme/site-theme.svelte';
   import Drawing from './Drawing.svelte';
   import Fact from './Fact.svelte';
   import Key from './Key.svelte';
@@ -19,9 +20,11 @@
   let { week }: Props = $props();
 
   const stage = useStage();
+  const theme = useSiteTheme();
   const models = $derived((week?.models ?? []).slice(0, PIPE_PAINTS.length));
   const most = $derived(Math.max(0.0001, ...models.map((m) => m.share)));
-  const data = $derived({ shares: models.map((m) => m.share), calls: week?.calls ?? 0 });
+  const lane = $derived(laneFor(models.length, theme?.value !== 'day'));
+  const data = $derived({ shares: models.map((m) => m.share), calls: week?.calls ?? 0, lane });
   const worth = $derived(dotWorth(week?.calls ?? 0));
   const copies = $derived(warAndPeace(week?.tokens ?? 0));
   const shelf = $derived(tally(Math.max(copies > 0 ? 1 : 0, Math.round(copies)), SHELF_CAP));
@@ -40,7 +43,7 @@
         <div class="shelf">
           <Fact value={week.tokens}>{plural(week.tokens, 'token')} that week, the bits of words a model reads and writes</Fact>
           {#if shelf.marks}
-            <div class="books" aria-hidden="true" {@attach stage?.arrive}>
+            <div class="books" data-cut-part="books" aria-hidden="true" {@attach stage?.arrive}>
               {#each { length: shelf.marks }, i}<i class:pull={i % 7 === 3} style="--c: var(--c-{spines[i % spines.length]}); --h: {Math.round(76 + noise(i, 4) * 24)}%; --i: {i}"></i>{/each}
             </div>
             <p class="sub">{copies < 0.95 ? 'Not quite one copy' : `About ${full(Math.round(copies))} ${plural(Math.round(copies), 'copy', 'copies')}`} of War and Peace, at roughly three words to four tokens.{shelf.per > 1 ? ` One book here is ${full(shelf.per)} of them.` : ''}</p>
@@ -48,7 +51,7 @@
         </div>
       </div>
       <div class="list">
-      <div class="art"><Drawing painting={pipework} {data} /></div>
+      <div class="art" data-cut-from={PIPE_PAINTS[lane]}><Drawing painting={pipework} {data} /></div>
       <ol>
         {#each models as m (m.name)}
           <li style="--share: {m.share}; --r: {wheelSize(m.share, most)}; --bundle: {PHONE.bundle}; --wheel: {PHONE.wheel}; --gap: {PHONE.gap}px"><b>{percent(m.share)}</b><span class="name">{m.name}</span></li>

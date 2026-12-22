@@ -105,6 +105,13 @@ function line(x: Ctx, track: Track, from: number, to: number): void {
   x.stroke();
 }
 
+/** The dot at the end, as a part of the line's width, and its middle as a part of the dot. */
+const DOT = 0.86;
+export const PIP = 0.35;
+/** How much of the cut out of here goes by before the dot opens. Its middle turns orange in that time. */
+export const TURNED = 0.03;
+const dotAt = (lay: WalkLay, done: number) => ({ x: Math.max(along(lay, done).x, lay.wide + 4), y: along(lay, done).y });
+
 /** The marker's lap, then a rest where the walking has got to. */
 const LAP = 26;
 const REST = 4;
@@ -116,11 +123,20 @@ interface WalkLay extends Track {
 }
 export const walk: Painting<number, WalkLay> = {
   lay: (size, km, _was, m) => ({ ...layTrack(size, m.small), km: Math.max(0, km), all: trackFor(km) }),
+  cuts: true,
+  mark: (_size, lay) => {
+    const { x, y } = dotAt(lay, (lay.km * lay.long) / lay.all);
+    const r = lay.wide * DOT;
+    // The dot at the end, for the cut out of here, and the rows of the track for the one in.
+    return { x: x - r, y: y - r, w: r * 2, h: r * 2, lines: lay.pieces.filter((p) => !p.bend).map((p) => [[p.x0, p.y], [p.x1, p.y]] as const) };
+  },
   paint(x: Ctx, size: Size, lay: WalkLay, m: Moment): Again {
     const c = m.colours;
     const { km, all, long, wide, pitch } = lay;
     const per = long / all;
-    const grown = m.still ? 1 : easeOut(m.age / GROW);
+    // Left before it had finished: it gets there as the cut begins, because the cut grows out of the end of it.
+    const leaving = clamp(m.out / TURNED);
+    const grown = m.still ? 1 : Math.max(leaving, easeOut(m.age / GROW));
     const done = km * per * grown;
     x.lineCap = 'butt';
     x.lineJoin = 'round';
@@ -154,18 +170,17 @@ export const walk: Painting<number, WalkLay> = {
     notches(x, lay, done, per, m);
 
     // Where it has got to.
-    const head = along(lay, done);
-    const beat = m.still ? 0 : Math.sin(m.t * 2.4) * 0.05;
-    const hx = Math.max(head.x, wide + 4);
+    const head = dotAt(lay, done);
+    const beat = m.still ? 0 : Math.sin(m.t * 2.4) * 0.05 * (1 - leaving);
     x.fillStyle = c.text;
-    disc(x, hx, head.y, wide * (0.86 + beat));
-    x.fillStyle = c.ground;
-    disc(x, hx, head.y, wide * 0.3);
+    disc(x, head.x, head.y, wide * (DOT + beat));
+    x.fillStyle = mix(c.ground, c.orange, leaving);
+    disc(x, head.x, head.y, wide * DOT * PIP);
 
     // A marker goes over it all again, saying how far it is; the pointer moves it by hand.
     const pointed = m.at && nearest(lay, m.at.x, m.at.y);
     const lap = (m.age - GROW - 1.2) % (LAP + REST);
-    const s = typeof pointed === 'number' ? Math.min(pointed, done) : !m.still && m.age > GROW + 1.2 && lap < LAP && km > 60 ? (lap / LAP) * done : null;
+    const s = leaving > 0 ? null : typeof pointed === 'number' ? Math.min(pointed, done) : !m.still && m.age > GROW + 1.2 && lap < LAP && km > 60 ? (lap / LAP) * done : null;
     if (s !== null) {
       const at = along(lay, s);
       x.fillStyle = c.ground;

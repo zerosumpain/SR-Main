@@ -1,4 +1,4 @@
-// notes-map-words.ts — the notes view's Wildmind map, its words: where the
+// notes-map-words.ts — Wildmind's map in pencil, its words: where the
 // people's tags, the "haven't met" note and the place names go, for each of
 // the three layouts the page can be in (wide, narrow and phone, the phone
 // one turned a quarter when the map is wide). It works in pixels at the

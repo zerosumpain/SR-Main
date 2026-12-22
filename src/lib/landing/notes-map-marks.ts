@@ -1,4 +1,4 @@
-// notes-map-marks.ts — the notes view's Wildmind map, the huts: those that
+// notes-map-marks.ts — Wildmind's map in pencil, the huts: those that
 // stand close together are drawn as one camp, a smooth pencilled fence round
 // the lot with each hut a small square inside it, so forty shelters read as
 // a settlement rather than a scatter of squares (or, as a union of discs

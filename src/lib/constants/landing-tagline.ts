@@ -1,4 +1,5 @@
-// The line under "JK's strange ramblings" on the landing masthead (HeroTitle).
+// The line under "JK's strange ramblings" on the front page's cover
+// (components/now/Cover).
 // The owner edits it at /admin/content/hero; this is what shows while no edit is
 // saved. Client-safe: the admin panel reads the cap and the default from here.
 

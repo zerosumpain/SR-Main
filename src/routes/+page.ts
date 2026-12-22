@@ -1,16 +1,14 @@
-import { loadView } from '$lib/components/landing/page-view.svelte';
 import type { PageLoad } from './$types';
 
-// The chosen view arrives with the page, hero and showcase both, so the server
-// renders them and the client hydrates them with nothing to wait for; the
-// other two views load only when the visitor reaches for the switch. Three
-// views in one bundle would put the home route past its client budget for
-// pictures nobody asked to see.
+// The owner's desk and his banner are chunks of their own, with their styles
+// inside them, asked for only when the server sent something to put in them: a
+// visitor's browser is never told that they exist.
 export const load: PageLoad = async ({ data }) => {
-  // The owner's desk is a chunk of its own, asked for only when the server sent one.
-  const [{ hero, showcase }, Desk] = await Promise.all([
-    loadView(data.heroView.view),
-    data.desk ? import('$lib/components/desk/Desk.svelte').then((m) => m.default, () => null) : null,
-  ]);
-  return { ...data, heroComponent: hero, showcaseComponent: showcase, deskComponent: Desk };
+  const [Desk, Banner] = data.desk
+    ? await Promise.all([
+        import('$lib/components/desk/Desk.svelte').then((m) => m.default, () => null),
+        import('$lib/components/landing/AccountSyncBanner.svelte').then((m) => m.default, () => null),
+      ])
+    : [null, null];
+  return { ...data, Desk, Banner };
 };

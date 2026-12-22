@@ -111,8 +111,8 @@
       onkeydown={keys}
       {@attach stage?.arrive}
     >
-      <div class="over"><Drawing painting={dayDots} data={counts} /></div>
-      <div class="over"><Drawing {painting} data={walk} /></div>
+      <div class="over" data-cut-from><Drawing painting={dayDots} data={counts} /></div>
+      <div class="over" data-cut-from="walker"><Drawing {painting} data={walk} /></div>
       {#if peak}
         <p class="peak" class:near class:beside class:right={peak.x > w * 0.6} bind:this={label} aria-hidden="true" style="left: {peak.x}px; top: {hang}px"><b>{full(counts[best])}</b> best day, {name(best)}</p>
         <p class="nameday" bind:this={tag} data-out="0" aria-hidden="true"><b>{full(counts[day])}</b> {name(day)}</p>

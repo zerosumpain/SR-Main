@@ -2,7 +2,7 @@
   import { isProjectPublic } from '$lib/projects/visibility';
   // Projects — the index of everything built on this site.
   //
-  // Read three ways, like the landing page: as a sentence, as a place, or as
+  // Read three ways: as a sentence, as a place, or as
   // notes ($lib/components/projects/<view>/), inside the design system's
   // PageFrame (the bar, the theme, the scope). The views are the page's
   // illustration dialect (docs/design/design-system.md D8): they draw their
@@ -212,8 +212,8 @@
   <ViewSwitch page={view} />
 {/snippet}
 
-<!-- No footer strip from the frame: the page closes with the home page's
-     footer, in the view on screen (ProjectsFoot). No `head`: each view draws
+<!-- No footer strip from the frame: the page closes with a footer of
+     its own, in the view on screen (ProjectsFoot). No `head`: each view draws
      its own opener, with the "read it as" switch in it. -->
 <PageFrame type="report" path="/projects">
   <MostOpened items={data.most} owner={data.authenticated} />

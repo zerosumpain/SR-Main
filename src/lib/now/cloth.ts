@@ -5,6 +5,7 @@
  * threads stay thick enough to see. There is always a little breeze.
  */
 import type { Again, Ctx, Moment, Painting, Size } from './clock';
+import { BUNCH, curtain, pushed, type Curtain } from './cuts/curtain';
 import { bump, clamp, easeOut, lerp, noise, spread, tally, whole } from './maths';
 
 export const THREAD_CAP = 600;
@@ -60,12 +61,36 @@ export function layCloth({ w, h }: Size, d: ClothData, small: boolean): ClothLay
 
 /** Where a point of the cloth is once the breeze and the pointer have had a go at it. */
 type Bend = (u: number, v: number) => [number, number];
+/** Set while the cloth is a curtain being parted, over the whole view. `x` and `y` are where its box is there. */
+interface Parting extends Curtain {
+  x: number;
+  y: number;
+}
+function partingOf({ w, h }: Size, m: Moment): Parting | null {
+  const s = m.sheet;
+  return s && { ...curtain(m.out, { x: -s.x, y: -s.y, w, h }, s, m.small), x: -s.x, y: -s.y };
+}
 
-function bender(l: ClothLay, m: Moment): Bend {
+function bender(l: ClothLay, m: Moment, parting: Parting | null): Bend {
+  const breeze = breezeIn(l, m, parting ? 1 - clamp(m.out / 0.08) : 1);
+  if (!parting) return breeze;
+  const { x, y } = parting;
+  return (u, v) => {
+    const [X, Y] = breeze(u, v);
+    if (l.side) {
+      const away = parting.rail + X * parting.stretch;
+      return [away - x, pushed(parting, Y + y, away) - y];
+    }
+    const away = parting.rail + Y * parting.stretch;
+    return [pushed(parting, X + x, away) - x, away - y];
+  };
+}
+/** `free` is how far it may still blow about: a curtain somebody has hold of hangs straight. */
+function breezeIn(l: ClothLay, m: Moment, free: number): Bend {
   const t = m.still ? 1.3 : m.t;
   // Mostly a breath of air, sometimes a proper gust.
-  const gust = m.still ? 1 : 0.75 + 0.55 * Math.sin(t * 0.37) ** 2 + 0.5 * bump((t % 19) - 9, 1.6);
-  const at = m.at && !m.still ? (l.side ? { u: m.at.y, v: m.at.x } : { u: m.at.x, v: m.at.y }) : null;
+  const gust = (m.still ? 1 : 0.75 + 0.55 * Math.sin(t * 0.37) ** 2 + 0.5 * bump((t % 19) - 9, 1.6)) * free;
+  const at = m.at && !m.still && free === 1 ? (l.side ? { u: m.at.y, v: m.at.x } : { u: m.at.x, v: m.at.y }) : null;
   return (u, v) => {
     const f = clamp(v / l.long) ** 1.4;
     let a = u + Math.sin(v * 0.007 - t * 0.9 + u * 0.003) * 13 * f * gust;
@@ -83,7 +108,8 @@ export const cloth: Painting<ClothData, ClothLay> = {
   paint(x: Ctx, { w, h }: Size, l: ClothLay, m: Moment): Again {
     const c = m.colours;
     const done = m.still ? 1 : easeOut(m.age / 2.2);
-    const bend = bender(l, m);
+    const parting = partingOf({ w, h }, m);
+    const bend = bender(l, m, parting);
     const shown = Math.min(l.threads, Math.floor(done * (l.threads + AT_ONCE)));
     const span = l.pitch * l.threads;
     const line = (u: number, from: number, to: number, bits = 7) => {
@@ -93,37 +119,64 @@ export const cloth: Painting<ClothData, ClothLay> = {
         else x.moveTo(p[0], p[1]);
       }
     };
+    // Filled, and one at a time. Stroked in one path, as a pen would, they take a computer without a graphics card four times as long.
+    const half = Math.max(0.6, l.pitch * 0.74) / 2;
+    const thread = (u: number, from: number, to: number, bits: number) => {
+      const at = Array.from({ length: bits + 1 }, (_, i) => bend(u, lerp(from, to, i / bits)));
+      const [dx, dy] = l.side ? [0, half] : [half, 0];
+      x.beginPath();
+      for (const [X, Y] of at) x.lineTo(X - dx, Y - dy);
+      for (const [X, Y] of at.reverse()) x.lineTo(X + dx, Y + dy);
+      x.fill();
+    };
     const across = (i: number) => l.from + (i + 0.5) * l.pitch;
     const cut = new Set(l.snapped.map((s) => s.i));
     x.lineCap = 'butt';
-    x.strokeStyle = c.mark2;
-    x.lineWidth = Math.max(0.6, l.pitch * 0.74);
+    x.fillStyle = c.mark2;
+    const tight = parting && m.out > 0.08 ? bunched(parting, l) : null;
+    if (parting && tight) solid(x, l, c.mark2, parting, bend);
     for (const tone of [0, 1]) {
       x.globalAlpha = tone ? 1 : 0.8;
-      x.beginPath();
       for (let i = tone; i < shown; i += 2) {
         if (cut.has(i)) continue;
-        line(across(i), 0, (l.body + (l.long - l.body) * (0.4 + noise(i) * 0.45)) * grownAt(done, l.threads, i));
+        const u = across(i);
+        const how = tight?.(u);
+        const end = lengthOf(l, i) * grownAt(done, l.threads, i);
+        if (how === 'solid') thread(u, l.body * 0.97, end, 2);
+        else thread(u, 0, end, how === 'free' ? 1 : 7);
       }
-      x.stroke();
     }
     x.globalAlpha = 1;
+    if (parting) folds(x, l, c.deep, shown, m.out, (i) => tight?.(across(i)) !== 'free' && line(across(i), 0, lengthOf(l, i)));
     // Over one, under one: a dash a thread, starting one along on every other row.
     const row = l.body / Math.max(1, l.cross);
     x.strokeStyle = c.text;
     x.lineWidth = clamp(row * 0.36, 1.2, 14);
     const reach = l.pitch * shown;
-    const bits = Math.max(2, Math.round((reach / Math.max(1, l.wide)) * 44));
-    for (let j = 0; j < l.cross && shown; j++) {
-      x.setLineDash([l.pitch * 1.44, l.pitch * 0.56]);
-      x.lineDashOffset = (j % 2) * l.pitch + l.pitch * 0.22;
+    const weft = (j: number, from: number, to: number, scale: number) => {
+      const bits = Math.max(2, Math.round(((to - from) / Math.max(1, l.wide)) * 44));
+      x.setLineDash([l.pitch * 1.44 * scale, l.pitch * 0.56 * scale]);
+      x.lineDashOffset = ((j % 2) * l.pitch + l.pitch * 0.22 + from - l.from) * scale;
       x.beginPath();
       for (let k = 0; k <= bits; k++) {
-        const p = bend(l.from + (reach * k) / bits, (j + 0.6) * row);
+        const p = bend(lerp(from, to, k / bits), (j + 0.6) * row);
         if (k) x.lineTo(p[0], p[1]);
         else x.moveTo(p[0], p[1]);
       }
       x.stroke();
+    };
+    for (let j = 0; j < l.cross && shown; j++) {
+      const [from, to] = [l.from, l.from + reach];
+      const half = parting?.half(parting.rail + (j + 0.6) * row * parting.stretch) ?? 0;
+      if (!parting || !half) {
+        weft(j, from, to, 1);
+        continue;
+      }
+      // It gives where the curtain parts, and bunches up with the threads it is woven through.
+      const seam = parting.seam - (l.side ? parting.y : parting.x);
+      const loose = half / (1 - BUNCH);
+      for (const [a, b, scale] of [[from, seam - loose, 1], [seam - loose, seam - 1, BUNCH], [seam + 1, seam + loose, BUNCH], [seam + loose, to, 1]])
+        if (Math.min(b, to) > Math.max(a, from)) weft(j, Math.max(a, from), Math.min(b, to), scale);
     }
     x.setLineDash([]);
     // The ones that went: a loose end curling up where it gave, and the rest still hanging on below.
@@ -147,12 +200,58 @@ export const cloth: Painting<ClothData, ClothLay> = {
       x.stroke();
     }
     x.fillStyle = c.text;
-    if (l.side) x.fillRect(0, 0, RAIL, h * done);
-    else x.fillRect(0, 0, w * done, RAIL);
+    const rail = parting ? parting.rail - (l.side ? parting.x : parting.y) : 0;
+    if (l.side) x.fillRect(rail, 0, RAIL, h * done);
+    else x.fillRect(0, rail, w * done, RAIL);
     if (!l.threads) pegs(x, l, c.line, w, h);
     return l.threads > 0 || m.age < 2.4;
   },
 };
+
+/** Woven as far as the body goes, and then a bit of fringe. */
+const lengthOf = (l: ClothLay, i: number): number => l.body + (l.long - l.body) * (0.4 + noise(i) * 0.45);
+
+/** The least and the most the curtain is open anywhere down the cloth. */
+function openings(c: Parting, l: ClothLay): [number, number] {
+  const at = Array.from({ length: 9 }, (_, i) => c.half(c.rail + (i / 8) * l.long * c.stretch));
+  return [Math.min(...at), Math.max(...at)];
+}
+/** Which threads are in the bunch all the way down, and which have not been touched yet: both are quicker to draw than the ones that bend. */
+function bunched(c: Parting, l: ClothLay): (u: number) => 'solid' | 'free' | null {
+  const [least, most] = openings(c, l);
+  const seam = c.seam - (l.side ? c.y : c.x);
+  return (u) => {
+    const d = Math.abs(u - seam) * (1 - BUNCH);
+    return d < least ? 'solid' : d > most ? 'free' : null;
+  };
+}
+/** Pushed together they touch, so they are painted as one piece on each side, down to the fringe. */
+function solid(x: Ctx, l: ClothLay, colour: string, c: Parting, bend: Bend): void {
+  const seam = c.seam - (l.side ? c.y : c.x);
+  const deep = openings(c, l)[0] / (1 - BUNCH);
+  if (deep <= 0) return;
+  const last = l.from + l.pitch * l.threads;
+  x.fillStyle = colour;
+  for (const [a, b] of [[Math.max(l.from, seam - deep), seam - l.pitch * 0.2], [seam + l.pitch * 0.2, Math.min(last, seam + deep)]]) {
+    if (b <= a) continue;
+    x.beginPath();
+    for (let i = 0; i <= 10; i++) x.lineTo(...bend(a, (l.body * i) / 10));
+    for (let i = 10; i >= 0; i--) x.lineTo(...bend(b, (l.body * i) / 10));
+    x.fill();
+  }
+}
+/** Bunched up, threads this close are one flat colour. A darker one here and there keeps them threads. */
+function folds(x: Ctx, l: ClothLay, colour: string, shown: number, out: number, one: (i: number) => unknown): void {
+  x.strokeStyle = colour;
+  x.lineWidth = Math.max(1, l.pitch * 0.34);
+  x.globalAlpha = clamp((out - 0.05) / 0.12);
+  for (let i = 2; i < shown; i += 4) {
+    x.beginPath();
+    one(i);
+    x.stroke();
+  }
+  x.globalAlpha = 1;
+}
 
 /** Nothing ran: an empty rail with the pegs still on it. */
 function pegs(x: Ctx, l: ClothLay, colour: string, w: number, h: number): void {

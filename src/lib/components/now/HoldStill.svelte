@@ -6,7 +6,7 @@
 </script>
 
 {#if stage}
-  <button type="button" class="hold" hidden={!stage.live} onclick={() => stage.hold(!stage.held)}>
+  <button type="button" class="hold" data-rambler-cue="hold" data-held={stage.held ? '' : undefined} hidden={!stage.live} onclick={() => stage.hold(!stage.held)}>
     <i aria-hidden="true" class:play={stage.held}></i>{stage.held ? 'Let it move' : 'Hold still'}
   </button>
 {/if}

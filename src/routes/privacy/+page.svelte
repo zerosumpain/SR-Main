@@ -27,7 +27,7 @@
       address, which isn't stored). Share and sign-in links are stripped of their keys before they're
       counted. Blog posts also note how far down a page a read got, keyed on an id that lives in your
       browser tab and dies with it, with no IP address and no identity attached. The totals, and which
-      public pages are read most, are shown to everyone on the <a href="/now">Now page</a>.
+      public pages are read most, are shown to everyone on the <a href="/">front page</a>.
     </p>
     <p>
       On public pages such as the home page, the blog and projects, Umami may also record how a
@@ -48,7 +48,7 @@
       family's use apart from everyone else's. Your email address is never sent.
     </p>
     <p>
-      If you choose how the home page and the projects page read (sentence, place or notes), a one-word
+      If you choose how the projects page reads (sentence, place or notes), a one-word
       <code>sr_hero_view</code> cookie remembers that choice for a year and holds nothing else. Choose
       the notes, which is what everyone sees by default, and the cookie is deleted.
     </p>
@@ -72,7 +72,7 @@
       name, email address and profile picture, and the site checks the email against the people I've
       invited. If you aren't on that list you're turned away and nothing is kept, apart from a line in the
       server log saying the address tried and was refused. If you are, the site sets a session cookie so
-      you stay signed in. Apart from the header choice above, that's the only cookie it uses.
+      you stay signed in. Apart from the projects page choice above, that's the only cookie it uses.
     </p>
   </LegalSection>
 
