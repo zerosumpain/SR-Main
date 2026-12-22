@@ -58,6 +58,30 @@ master checks and a fresh build. Direct pushes therefore remain fail-closed.
 Superseded PR runs are cancelled to free hosted-runner capacity. Master runs are
 never cancelled in progress.
 
+Every build runs on GitHub's own machines, the fallback included. Only the release
+job runs on the production server.
+
+### If the release job is refused
+
+This repository is public, so the production runner refuses any job that is not
+`ci.yml` on `master`, started by a push or by hand. It checks before the job's
+first step and kills the job, so a refused job shows as failed with few or no
+steps, and the site is untouched. The runner's own log records
+`Return code 137`; that is the lock, not a crash.
+
+`scripts/runner-lock.sh` is the source, and the installed copy belongs to root on
+the server. A release does not update it. Before renaming `ci.yml` or `master`,
+change `/etc/sr-runner-lock/allowed` there, or the next release is refused. To
+install or update the lock, run the script's `install` command while the runner is
+idle, then restart the runner.
+
+To remove the lock, delete `50-runner-lock.conf` from the runner unit's drop-in
+directory, run `systemctl daemon-reload` and restart the runner. Never delete only
+the script: jobs would then fail but still run their `if: always()` steps.
+
+The nightly run sends the runner a job it must refuse. If **Runner lock held** is
+red, treat the runner as open until you know why.
+
 ## 4. After the site is live
 
 The release job then updates the background worker, the WhatsApp worker, the
