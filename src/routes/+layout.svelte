@@ -7,6 +7,8 @@
   import '$lib/styles/nm-tokens.css';
   // The design system's vocabulary, fenced under .sr-page (PageFrame).
   import '$lib/styles/sr-system.css';
+  // The front page's palette and its grounds, for any band or tile.
+  import '$lib/styles/sr-grounds.css';
   import '$lib/styles/sr-layouts.css';
   import { onMount, setContext } from 'svelte';
   import { beforeNavigate, onNavigate } from '$app/navigation';

@@ -2,7 +2,7 @@
   import { isProjectPublic } from '$lib/projects/visibility';
   // Projects — the index of everything built on this site.
   //
-  // Read three ways: as a sentence, as a place, or as
+  // Read four ways: as posters, as a sentence, as a place, or as
   // notes ($lib/components/projects/<view>/), inside the design system's
   // PageFrame (the bar, the theme, the scope). The views are the page's
   // illustration dialect (docs/design/design-system.md D8): they draw their
@@ -216,10 +216,10 @@
      its own, in the view on screen (ProjectsFoot). No `head`: each view draws
      its own opener, with the "read it as" switch in it. -->
 <PageFrame type="report" path="/projects">
-  <MostOpened items={data.most} owner={data.authenticated} />
+  <MostOpened items={data.most} owner={data.authenticated} edge={view.view === 'posters'} />
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions
        (the click is the link's own; Enter on a link fires it too) -->
-  <div class="pv" onclickcapture={stopLocked}>
+  <div class="pv" style:--bar={data.most.length ? '58px' : '0px'} onclickcapture={stopLocked}>
     <View
       hand={entries.hand}
       agent={entries.agent}

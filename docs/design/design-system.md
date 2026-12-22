@@ -15,10 +15,11 @@ The /health grammar, applied sitewide. Spec and decision log: Drive
 | D5 | One filled ink button per view (`.cta`) for the committing action; everything else is a ghost (`.btn`). Accent is never a button fill. The studio may restyle the main button (`--cta-*`); a page never does. |
 | D6 | Reports have no cards (bands and hairlines). Workbenches use the one `.card`. |
 | D7 | **Night by default**, one toggle in the site bar. A page takes the theme once its insides are all tokens. |
-| D8 | A dialect may restyle content, never chrome. Kept: field-study serif, the blog post body (notes-paper), jkai's Selawik body, game boards, and the /projects views (sentence / place / notes, chosen by the `sr_hero_view` cookie). Their ink covers use `--chrome-bg`/`--chrome-ink` so they stay ink at night. Folded: Engine Room's `--er-*`, Trips (now a Workbench). |
+| D8 | A dialect may restyle content, never chrome. Kept: field-study serif, the blog post body (notes-paper), jkai's Selawik body, game boards, and the /projects views (posters / sentence / place / notes, chosen by the `sr_projects_view` cookie; the posters are the site's own look, the other three are dialects). Their ink covers use `--chrome-bg`/`--chrome-ink` so they stay ink at night. Folded: Engine Room's `--er-*`, Trips (now a Workbench). |
 | D9 | Pages name font ROLES (`var(--font-display|body|mono|code|brand|read)`), never a face. Mono is for labels of up to four words, figures, ids and code: if it has a verb, it is body text. Orange as WORDS is `--accent-text`, which passes on paper; `--accent` is for fills, rules and marks. |
-| D10 | The landing page (`/`) is one wall of posters, one figure each, and each is cut out of the last as the page is scrolled (`components/now/`, `lib/now/cuts/`). The posters keep their own flat palette (`Posters.svelte`), with the page's night and day grounds. The drawing IS the count: a figure that is not in is a dash with a reason, never a nought. Without motion they are plain posters, one under another. What a visitor may see is decided in `lib/now/now.ts` and `+page.server.ts`; `/api/landing/vitals` never says when the owner is using jkai. `/news` hangs on the same wall without the cuts, because it is a page to work: the top five on one split-flap board, and the rest as lines of the same flaps and lamps drawn in CSS (`routes/news/`). |
+| D10 | The landing page (`/`) is one wall of posters, one figure each, and each is cut out of the last as the page is scrolled (`components/now/`, `lib/now/cuts/`). Their flat palette is the site's (D12). The drawing IS the count: a figure that is not in is a dash with a reason, never a nought. Without motion they are plain posters, one under another. `/projects` hangs on the same wall but scrolls as an ordinary page: its cuts are off until "Scroll effects" on the cover is pressed (John, 2026-12-22). What a visitor may see is decided in `lib/now/now.ts` and `+page.server.ts`; `/api/landing/vitals` never says when the owner is using jkai. `/news` hangs on the same wall without the cuts, because it is a page to work: the top five on one split-flap board, and the rest as lines of the same flaps and lamps drawn in CSS (`routes/news/`). |
 | D11 | **Text fills its column** (John, 2026-12-12: "responsive, full width text"). No `ch`/`rem` cap on prose, ledes, straps or notes. To shorten a line, narrow the COLUMN it sits in (a grid cell, a two-column head), never the text. Page wrappers use `--page-max`, forms included (capture, trips, wish list): a page is never one narrow column in the middle of the screen. Admin `PageWrap`'s `standard`/`wide` both resolve to `--page-max`. A Full-width blog post with no sidenotes or floated figures closes its empty note column. Caps stay only on layout, dialogs and the sign-in box: a truncated table cell, an input, a tooltip, a label inside a drawing. The blog post's reader control keeps Narrow / Medium as a choice; Full is the default. |
+| D12 | **The front page's palette and type are the site's** (John, 2026-12-22: "the new palette from the mainpage i want to flow through the site, as well as the font choices"). A page opens on a flat colour, its section's own, in type set as a poster's: see Grounds below. Colour is for openers, posters and tiles; the page under them stays night or paper, so it can be read. No gradient, shadow or texture on a ground. |
 
 ## The parts
 
@@ -27,10 +28,32 @@ The /health grammar, applied sitewide. Spec and decision log: Drive
   theme. Use this instead of `HealthShell` / `PageHeader` for a page.
 - `SrScope.svelte`: just the `.sr-page` fence and the theme, for a section's own shell
   (AdminShell).
-- `CoverBand.svelte` (Report opener): `kicker`, `title: string[]`, `strap`, `live`, `deck: StatTile[]`.
-- `TitleBand.svelte` (Workbench opener): `kicker`, `title: string[]`, `strap`, `summary: StatTile[]` (≤4), `aside` snippet.
+- `CoverBand.svelte` (Report opener; stands on its section's ground, and its title grows to fill the page): `ground`, `kicker`, `title: string[]`, `strap`, `live`, `deck: StatTile[]`.
+- `TitleBand.svelte` (Workbench opener; the same ground, kept slim): `ground`, `kicker`, `title: string[]`, `strap`, `summary: StatTile[]` (≤4), `aside` snippet.
 - `SectionHead.svelte`: `kicker`, `title: string[]` (one entry per line), `strap`, `dark`, `level`, `id`, `aside`. Title and strap are two equal columns, and the strap fills its own (`strapCh` is ignored since D11).
 - `StatDeck.svelte`: `tiles: { label, value, unit?, sub?, tone?: 'good'|'down'|'lit', href? }[]`, `dark`, `min`.
+
+### Grounds (`src/lib/styles/sr-grounds.css`)
+
+`data-ground="petrol"` on an element makes it a flat colour with everything on it set to
+match: words, quieter words, two marks and a line (`--p-text --p-soft --p-mark --p-mark2
+--p-line`), and the site's own names for them, so a button or a link inside needs no telling.
+Seven grounds: `ink cream orange petrol pale olive sky`. Eleven paints for drawings: `--c-ink
+cream paper orange burnt rust petrol deep pale olive leaf`. All are made from tokens, so the
+studio moves them; `ink` and `cream` change places with the theme.
+
+- **Which colour a page opens in** is `$lib/design/grounds.ts`, by address: one list, read by
+  `CoverBand` and `TitleBand`. An address that isn't in it opens on plain ink. `ground` on the
+  opener overrides it (`null` for ink).
+- **Words are `--p-text` or `--p-soft`, never a mark.** Orange on petrol is a good disc and a
+  poor sentence.
+- **Type:** `--fs-title-poster --tracking-title --lh-title` for a cover, `--tracking-heading` at
+  a section's size, `--fs-poster-figure` for a figure on a ground, which stands bare under a 4px
+  rule. `$lib/design/word-width` says how wide a word is before a browser has seen it, to set it
+  as wide as its column.
+- **Projects** open in the colour their tile has on `/projects`
+  (`components/projects/posters/posters.ts`). The ones that are apps of their own carry
+  `sr-grounds.css` byte for byte: copy it again when it changes here.
 
 ### The vocabulary (`src/lib/styles/sr-system.css`, fenced under `.sr-page` / `.sr-portal`)
 

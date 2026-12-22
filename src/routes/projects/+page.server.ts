@@ -25,7 +25,7 @@ async function ownerFavourites() {
 export const load: PageServerLoad = async (event) => {
   const session = await event.locals.auth();
   // Which way the index reads: the visitor's own choice (a ?view= link,
-  // then the sr_hero_view cookie, then the notes), so the first paint already
+  // then the sr_projects_view cookie, then the posters), so the first paint already
   // shows it. The HTML depends on that cookie (and on who is signed in), so
   // keep it out of every shared cache, as the home page does.
   const view = chooseHeroView({ query: event.url.searchParams.get('view'), cookie: event.cookies.get(HERO_VIEW_COOKIE) });

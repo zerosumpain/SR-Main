@@ -2,7 +2,7 @@
   // Word — a title set as wide as its poster, whatever the word. Its size comes from the
   // width of its letters (lib/type), so the server gets it right and nothing jumps.
   // `cap` stops a short word growing past the height there is for it.
-  import { wordEms } from '../../lib/type';
+  import { wordEms } from '$lib/design/word-width';
 
   interface Props {
     text: string;

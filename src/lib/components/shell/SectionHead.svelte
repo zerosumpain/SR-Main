@@ -65,7 +65,7 @@
     font-size: var(--fs-title-section);
     font-weight: var(--font-display-weight);
     line-height: 0.94;
-    letter-spacing: var(--tracking-display);
+    letter-spacing: var(--tracking-heading);
     text-transform: var(--case-title);
     margin: 0;
   }

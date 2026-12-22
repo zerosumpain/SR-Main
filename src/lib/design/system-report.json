@@ -1,6 +1,6 @@
 {
  "$comment": "Written by scripts/check-design-system.mjs --update / --report. Read by /admin/estate/design-system.",
- "generatedAt": "2026-12-22T21:25:07.510Z",
+ "generatedAt": "2026-12-22T22:50:24.856Z",
  "total": 42,
  "byCategory": {
   "colour": 23,
@@ -834,7 +834,6 @@
     "chips": 1,
     "cols": 1,
     "figures": 1,
-    "split": 1,
     "tiles": 1
    },
    "grid": 0,
@@ -882,8 +881,7 @@
    "grids": {
     "chips": 1,
     "cols": 1,
-    "figures": 1,
-    "split": 1
+    "figures": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -925,7 +923,6 @@
     "chips": 1,
     "cols": 1,
     "figures": 2,
-    "split": 1,
     "tiles": 1
    },
    "grid": 0,
@@ -948,7 +945,7 @@
     "figures": 1,
     "media": 1,
     "pairs": 1,
-    "split": 2,
+    "split": 1,
     "split/side": 1,
     "tiles": 2
    },
@@ -1626,8 +1623,7 @@
    "grids": {
     "chips": 1,
     "cols": 1,
-    "figures": 1,
-    "split": 1
+    "figures": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -1819,8 +1815,7 @@
    "grids": {
     "chips": 1,
     "cols": 1,
-    "figures": 1,
-    "split": 1
+    "figures": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -1839,7 +1834,6 @@
     "cols": 2,
     "figures": 1,
     "pictures": 1,
-    "split": 1,
     "split/rail": 1,
     "tiles": 1
    },
@@ -1860,7 +1854,6 @@
     "chips": 1,
     "cols": 3,
     "figures": 3,
-    "split": 1,
     "split/side": 1,
     "tiles": 5
    },
@@ -1915,7 +1908,6 @@
     "chips": 1,
     "cols": 1,
     "figures": 2,
-    "split": 1,
     "split/aside": 1,
     "tiles": 1
    },
@@ -1944,8 +1936,7 @@
    "grids": {
     "chips": 1,
     "cols": 1,
-    "figures": 1,
-    "split": 1
+    "figures": 1
    },
    "grid": 0,
    "offSystem": 0

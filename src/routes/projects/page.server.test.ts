@@ -37,7 +37,7 @@ const run = (opts: { query?: string; cookie?: string } = {}) => {
   const url = new URL(`https://strangeramblings.com/projects${opts.query ? `?view=${opts.query}` : ''}`);
   return (load as any)({
     url,
-    cookies: { get: (name: string) => (name === 'sr_hero_view' ? opts.cookie : undefined) },
+    cookies: { get: (name: string) => (name === 'sr_projects_view' ? opts.cookie : undefined) },
     setHeaders: (h: Record<string, string>) => Object.assign(headers, h),
     locals: { auth: async () => (email ? { user: { email } } : null) },
   });
@@ -80,11 +80,11 @@ describe('/projects index load', () => {
     expect(data.cards).toHaveLength(PROJECT_CARDS.length);
   });
 
-  it("reads the visitor's view choice: a ?view= link, then the cookie, then the notes", async () => {
-    expect((await run()).view).toMatchObject({ view: 'notes', source: 'auto' });
+  it("reads the visitor's view choice: a ?view= link, then the cookie, then the posters", async () => {
+    expect((await run()).view).toMatchObject({ view: 'posters', source: 'auto' });
     expect((await run({ cookie: 'place' })).view).toMatchObject({ view: 'place', source: 'cookie' });
     expect((await run({ cookie: 'place', query: 'sentence' })).view).toMatchObject({ view: 'sentence', source: 'query' });
-    expect((await run({ cookie: 'nonsense' })).view).toMatchObject({ view: 'notes', source: 'auto' });
+    expect((await run({ cookie: 'nonsense' })).view).toMatchObject({ view: 'posters', source: 'auto' });
   });
 
   it('keeps the page out of shared caches, because it differs by cookie and viewer', async () => {

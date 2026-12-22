@@ -52,7 +52,7 @@
 
 <style>
   .wrap { box-sizing: border-box; width: 100%; max-width: var(--page-max); margin: 0 auto; padding: 2rem 1.5rem 4rem; }
-  h1 { font-family: var(--font-display); font-size: var(--fs-title-band); font-weight: var(--font-display-weight); line-height: var(--lh-display); letter-spacing: var(--tracking-display); text-transform: var(--case-title); margin: 0 0 0.5rem; }
+  h1 { font-family: var(--font-display); font-size: var(--fs-title-band); font-weight: var(--font-display-weight); line-height: var(--lh-title); letter-spacing: var(--tracking-heading); text-transform: var(--case-title); margin: 0 0 0.5rem; }
   .lede { color: var(--text-secondary); margin: 0 0 1.5rem; }
   form { display: flex; gap: 0.5rem; margin-bottom: 1rem; }
   input { flex: 1; min-width: 0; font-family: var(--font-mono); font-size: 16px; padding: 0.6rem 0.7rem;

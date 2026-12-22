@@ -1,5 +1,5 @@
 <script lang="ts">
-  // "read it as: sentence · place · notes" for /projects. The view decides
+  // "read it as: posters · sentence · place · notes" for /projects. The view decides
   // where it sits and what colour it is, through three inherited custom
   // properties: --pvs-dim (the label and the dots), --pvs-ink (the words),
   // --pvs-on (the chosen word). The defaults are the on-ink colours.
@@ -14,7 +14,7 @@
       ? `Kept as you chose it. Choose ${page.auto} to go back to the default.`
       : page.source === 'query'
         ? 'Set by the link you followed, for this visit only.'
-        : 'The notes are the default. Choose another to keep it.',
+        : 'The posters are the default. Choose another to keep it.',
   );
 </script>
 

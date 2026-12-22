@@ -5,7 +5,7 @@
   // pick by curiosity rather than by jargon.
   import type { Snippet } from 'svelte';
   import { partById, href, PARTS, type PartId } from '../lib/nav';
-  import { longestEms } from '../lib/type';
+  import { longestEms } from '$lib/design/word-width';
   import Band from './kit/Band.svelte';
   import HoldStill from '$lib/components/now/HoldStill.svelte';
 

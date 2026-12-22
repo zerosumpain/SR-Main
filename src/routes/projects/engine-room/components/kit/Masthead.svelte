@@ -3,7 +3,7 @@
   // given as an array of lines so the break is designed, and one standfirst beside it.
   // A line wrapped in *asterisks* is underlined, for the one word that carries the headline.
   import type { Snippet } from 'svelte';
-  import { longestEms } from '../../lib/type';
+  import { longestEms } from '$lib/design/word-width';
   import { useStage } from '$lib/now/stage.svelte';
 
   interface Props {

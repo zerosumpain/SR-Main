@@ -32,7 +32,7 @@
     font-weight: var(--font-display-weight);
     font-size: var(--fs-title-band);
     line-height: 1;
-    letter-spacing: var(--tracking-display);
+    letter-spacing: var(--tracking-heading);
     text-transform: var(--case-title);
   }
   p {

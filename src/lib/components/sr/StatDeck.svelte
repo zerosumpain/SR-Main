@@ -21,12 +21,15 @@
   // hairline grid over auto-fit: unfilled tracks paint as stray rules (the
   // handoff's own trap note). Each tile carries its own border instead.
 
+  // On a coloured band a figure is set as big as its own tile will hold on one line.
+  import { wordEms } from '$lib/design/word-width';
+
   let { tiles, dark = false, size = 'figures' }: { tiles: StatTile[]; dark?: boolean; size?: 'figures' | 'chips' } = $props();
 </script>
 
-<dl class="deck" class:dark style="--min: {size === 'chips' ? 'var(--layout-chip-min)' : 'var(--layout-figure-min)'}">
+<dl class="deck" class:dark class:chips={size === 'chips'} style="--min: {size === 'chips' ? 'var(--layout-chip-min)' : 'var(--layout-figure-min)'}">
   {#each tiles as t (t.label)}
-    <div class="tile" class:lit={t.tone === 'lit'} class:linked={!!t.href}>
+    <div class="tile" class:lit={t.tone === 'lit'} class:linked={!!t.href} style="--em: {wordEms(t.value) + (t.unit?.length ?? 0) * 0.3}">
       <!-- A <dl> may only hold div/dt/dd, so a linked tile is a div whose
            label is the link, stretched over the whole tile. -->
       <dt>{#if t.href}<a class="tile-link" href={t.href}>{t.label}</a>{:else}{t.label}{/if}</dt>
@@ -85,6 +88,28 @@
   .dark .tile.linked:hover {
     border-color: var(--accent-on-dark);
   }
+  /* On a coloured band, as the front page sets a figure: big and bare, under a heavy rule. */
+  :global([data-ground]) .dark .tile,
+  :global([data-ground]) .dark .tile.lit {
+    padding: 12px 0 0;
+    background: var(--tile-fill-ink, none);
+    border: 0;
+    border-top: 4px solid var(--p-text);
+    border-radius: 0;
+    box-shadow: none;
+  }
+  :global([data-ground]) .dark .tile.linked:hover {
+    border-top-color: var(--p-mark);
+  }
+  :global([data-ground]) .dark .tile {
+    container-type: inline-size;
+  }
+  :global([data-ground]) .dark .fig {
+    font-size: clamp(1.25rem, 97cqi / var(--em), var(--fs-poster-figure));
+  }
+  :global([data-ground]) .dark.chips .fig {
+    font-size: clamp(1.125rem, 97cqi / var(--em), var(--fs-figure));
+  }
   .tile.lit {
     border-color: var(--accent-tint-35);
     background: var(--accent-tint-04);
@@ -111,7 +136,7 @@
     font-weight: var(--font-display-weight);
     font-size: var(--fs-figure);
     line-height: var(--lh-figure);
-    letter-spacing: var(--tracking-display);
+    letter-spacing: var(--tracking-title);
     font-variant-numeric: tabular-nums;
     overflow-wrap: anywhere;
   }

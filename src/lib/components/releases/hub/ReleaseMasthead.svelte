@@ -287,7 +287,8 @@
   .a-counts > div + div { border-left: 1px solid var(--card-border); }
   .a-counts span { color: var(--text-muted); font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: var(--tracking-label); }
   .a-counts strong { font-family: var(--font-code); font-weight: 600; font-size: clamp(1.2rem, 2vw, 1.8rem); font-variant-numeric: tabular-nums; }
-  .a-repositories { overflow-x: auto; margin-top: 10px; }
+  /* relative: it holds the .a-sr labels, which otherwise escape and widen the page. */
+  .a-repositories { position: relative; overflow-x: auto; margin-top: 10px; }
   .a-scroll-hint { display: none; }
   .a-repositories:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .a-repositories table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
