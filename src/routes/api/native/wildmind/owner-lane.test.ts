@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import * as replies from '$lib/wildmind/replies.fixture';
 
-// The five owner-lane routes behind the real owner gate (`withDevice`), over
+// The owner-lane routes behind the real owner gate (`withDevice`), over
 // the real client ($lib/wildmind/owner.server) with Wildmind's owner listener
 // stubbed as `fetch`. Every fixture is synthetic.
 
@@ -28,6 +29,9 @@ vi.mock('$lib/server/grants', () => ({ loadMember: async (e: string) => h.member
 const talk = await import('./talk/+server');
 const chronicle = await import('./chronicle/+server');
 const inventions = await import('./inventions/+server');
+const invention = await import('./invention/+server');
+const pictures = await import('./pictures/+server');
+const stats = await import('./stats/+server');
 const whispers = await import('./whispers/+server');
 const whisper = await import('./whisper/+server');
 
@@ -66,6 +70,9 @@ const UPSTREAM: Record<string, unknown> = {
     inventions: [{ id: 'reed_mat', name: 'Reed mat', kind: 'item', description: 'Woven reeds.', inventor: 'JKai', day: 11, placed: true, summary: 'craft: 4 Reeds', notes: [], rationale: 'Dry floor.', visual: { parts: [SECRET] } }],
     refused: [{ when: 'Day 10, 12:00', text: 'A copper pot: no copper yet.' }],
   },
+  stats: { ...replies.stats, internal: SECRET, people: replies.stats.people.map((p) => ({ ...p, prompt: SECRET })) },
+  invention: { ...replies.invention, invention: { ...replies.invention.invention, visual: { parts: [SECRET] } } },
+  pictures: { ...replies.pictures, internal: SECRET },
   whispers: {
     v: 1,
     pending: [],
@@ -83,13 +90,15 @@ function device(email: string) {
   return { id: `dev-${email}-${deviceSeq}`, ownerEmail: email, label: 'iPhone', expiresAt: new Date('2027-01-01T00:00:00Z') };
 }
 
-async function get(route: Handler, path: string, query = '', headers: Record<string, string> = {}) {
+async function ask(route: Handler, path: string, query = '', headers: Record<string, string> = {}) {
   const url = new URL(`https://site.test/api/native/wildmind/${path}${query}`);
   const request = new Request(url, { headers: { authorization: `Bearer ${'x'.repeat(43)}`, ...headers } });
   const res = await route({ request, url, locals: { auth: async () => null } });
   const raw = await res.text();
   return { res, raw, body: JSON.parse(raw) };
 }
+
+const get = ask;
 
 async function post(body: unknown, headers: Record<string, string> = { 'idempotency-key': KEY }) {
   const url = new URL('https://site.test/api/native/wildmind/whisper');
@@ -130,14 +139,20 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const GETS: Array<[string, Handler]> = [
-  ['talk', talk.GET as unknown as Handler],
-  ['chronicle', chronicle.GET as unknown as Handler],
-  ['inventions', inventions.GET as unknown as Handler],
-  ['whispers', whispers.GET as unknown as Handler],
+const GETS: Array<[string, Handler, string]> = [
+  ['talk', talk.GET as unknown as Handler, ''],
+  ['chronicle', chronicle.GET as unknown as Handler, ''],
+  ['inventions', inventions.GET as unknown as Handler, ''],
+  ['invention', invention.GET as unknown as Handler, '?id=fish_net'],
+  ['pictures', pictures.GET as unknown as Handler, '?ids=clay_pot'],
+  ['stats', stats.GET as unknown as Handler, ''],
+  ['whispers', whispers.GET as unknown as Handler, ''],
 ];
 
-describe.each(GETS)('GET /api/native/wildmind/%s', (path, route) => {
+describe.each(GETS)('GET /api/native/wildmind/%s', (path, route, query) => {
+  // Each is asked something it can answer.
+  const get = (r: Handler, p: string, _query = '', headers: Record<string, string> = {}) => ask(r, p, query, headers);
+
   it('401s an unpaired phone, without asking Wildmind', async () => {
     h.identity = null;
     const { res, body } = await get(route, path);
@@ -265,6 +280,44 @@ describe('GET /api/native/wildmind/chronicle', () => {
     const { body } = await get(route, 'chronicle');
     expect(Object.keys(body).sort()).toEqual(['diary', 'now', 'state', 'timeline', 'v', 'valley', 'who']);
     expect(body.who).toEqual({ id: 'main', name: 'JKai', alive: true, causeOfDeath: null, persona: 'Curious and careful.' });
+  });
+});
+
+describe('GET /api/native/wildmind/stats, invention and pictures', () => {
+  const one = invention.GET as unknown as Handler, stills = pictures.GET as unknown as Handler;
+
+  it('hands the stats on as they came', async () => {
+    const { body } = await get(stats.GET as unknown as Handler, 'stats');
+    expect(body).toEqual({ state: 'live', ...replies.stats });
+  });
+
+  it('explains the invention asked for', async () => {
+    const { body } = await get(one, 'invention', '?id=fish_net&token=1');
+    expect(new URL(String(upstream.mock.calls[0][0])).search).toBe('?id=fish_net');
+    expect(body.invention).toMatchObject({ name: 'Reed fish net', solves: { key: 'food', label: 'Getting food' }, use: { made: 2 } });
+  });
+
+  it('400s an id that cannot be one, without asking', async () => {
+    for (const q of ['', '?id=../settings']) expect((await get(one, 'invention', q)).body).toEqual({ error: 'bad-id' });
+    expect((await get(stills, 'pictures', '?ids=')).res.status).toBe(400);
+    expect(upstream).not.toHaveBeenCalled();
+  });
+
+  it('404s one this valley does not have, and is offline to a valley too old to be asked', async () => {
+    next = () => reply(404, { v: 1, error: 'no-such-invention' });
+    const { res, body } = await get(one, 'invention', '?id=another_life');
+    expect(res.status).toBe(404);
+    expect(body).toEqual({ error: 'no-such-invention' });
+    next = () => reply(404, { v: 1, error: 'not-found' });
+    expect((await get(one, 'invention', '?id=fish_net')).body).toEqual({ state: 'offline' });
+    expect((await get(stats.GET as unknown as Handler, 'stats')).body).toEqual({ state: 'offline' });
+    expect((await get(stills, 'pictures', '?ids=clay_pot')).body).toEqual({ state: 'offline' });
+  });
+
+  it('asks for the pictures named, small unless one is wanted large', async () => {
+    await get(stills, 'pictures', '?ids=clay_pot,fish_net,../x');
+    await get(stills, 'pictures', '?ids=clay_pot&size=large');
+    expect(upstream.mock.calls.map(([u]) => Object.fromEntries(new URL(String(u)).searchParams))).toEqual([{ ids: 'clay_pot,fish_net', size: 'small' }, { ids: 'clay_pot', size: 'large' }]);
   });
 });
 

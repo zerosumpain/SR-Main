@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
   ChronicleSchema,
+  INVENTIONS_MAX,
+  InventionSchema,
   InventionsSchema,
+  LIVES_MAX,
+  PicturesSchema,
+  PulseSchema,
+  StatsSchema,
   TalkSchema,
   TEXT_MAX,
   WhisperAcceptedSchema,
@@ -9,10 +15,13 @@ import {
   chronicleId,
   clip,
   idempotencyKey,
+  inventionId,
   parseWhisperBody,
+  picturesQuery,
   talkQuery,
   whispersQuery,
 } from './owner';
+import * as reply from './replies.fixture';
 
 const valley = { seed: 4242, generation: 3, day: 12, clock: 'Day 12, 09:30' };
 
@@ -151,6 +160,63 @@ describe('InventionsSchema', () => {
   });
 });
 
+describe('what Wildmind says of its people and their inventions (replies.fixture)', () => {
+  it('stats and the list cross whole: every figure the phone draws is one Wildmind sent', () => {
+    expect(StatsSchema.parse(reply.stats)).toEqual(reply.stats);
+    expect(InventionsSchema.parse(reply.inventions)).toEqual(reply.inventions);
+    expect(PicturesSchema.parse(reply.pictures)).toEqual(reply.pictures);
+  });
+
+  it('an invention crosses whole, with null for a figure a change does not have', () => {
+    const { changed, ...rest } = reply.invention.invention;
+    const { changed: out, ...kept } = InventionSchema.parse(reply.invention).invention;
+    expect(kept).toEqual(rest);
+    expect(out).toEqual(changed.map((c) => ({ before: null, after: null, unit: null, ...c })));
+  });
+
+  it('the pulse keeps what the watcher reads and leaves the rest', () => {
+    const { previous: _previous, inventions: _inventions, ...kept } = reply.pulse;
+    expect(PulseSchema.parse(reply.pulse)).toEqual(kept);
+  });
+
+  it('a death is never dropped for want of anything but its id and its name', () => {
+    const out = PulseSchema.parse({ ...reply.pulse, deaths: [{ id: 'g27-401:main', name: 'JKai', at: 'soon', best: 5 }, { id: 'g26-401:main' }] });
+    expect(out.deaths).toEqual([{ id: 'g27-401:main', life: null, who: null, name: 'JKai', how: null, day: null, days: null, cause: null, words: null, at: null, record: false, best: null, after: null }]);
+  });
+
+  it('a figure that is not one leaves the others in their places', () => {
+    const [person] = reply.stats.people, [store] = person.stores;
+    const out = StatsSchema.parse({ ...reply.stats, people: [{ ...person, stores: [{ ...store, recent: [1, null, 'x', 4] }] }] });
+    expect(out.people[0].stores[0].recent).toEqual([1, null, null, 4]);
+  });
+
+  it('keeps the newest lives, this one last, and the newest inventions', () => {
+    const [one] = reply.stats.lives;
+    const lives = Array.from({ length: LIVES_MAX + 40 }, (_, i) => ({ ...one, n: i + 1, current: i === LIVES_MAX + 39 }));
+    const out = StatsSchema.parse({ ...reply.stats, lives }).lives;
+    expect([out.length, out[0].n, out.at(-1)]).toEqual([LIVES_MAX, 41, lives.at(-1)]);
+    const inventions = Array.from({ length: INVENTIONS_MAX + 5 }, (_, i) => ({ ...reply.inventions.inventions[0], id: `n${i}` }));
+    expect(InventionsSchema.parse({ ...reply.inventions, inventions }).inventions).toHaveLength(INVENTIONS_MAX);
+  });
+
+  it('an older valley, without the new fields, still lists its inventions', () => {
+    const out = InventionsSchema.parse({ v: 1, valley, inventions: [{ id: 'reed_mat', name: 'Reed mat', kind: 'item', description: 'Woven.', inventor: 'Wren', day: 4, placed: false, summary: null, notes: [], rationale: null }], refused: [] });
+    expect(out).toMatchObject({ count: null, problems: [], inventions: [{ name: 'Reed mat', solves: null, does: null, made: null, picture: false }] });
+  });
+
+  it('a picture is a PNG or it is not there: never one cut short', () => {
+    const [ok] = reply.pictures.pictures;
+    const out = PicturesSchema.parse({ ...reply.pictures, pictures: [ok, { ...ok, png: 'PHN2Zz4=' }, { ...ok, png: `${ok.png}<` }, { ...ok, png: `iVBORw0KGgo${'A'.repeat(500_000)}` }] });
+    expect(out.pictures).toEqual([ok]);
+  });
+
+  it('nothing the shapes do not name crosses', () => {
+    const planted = JSON.parse(JSON.stringify({ ...reply.invention, prompt: 'PLANTED', invention: { ...reply.invention.invention, visual: 'PLANTED', why: { ...reply.invention.invention.why, prompt: 'PLANTED' } } }));
+    expect(JSON.stringify(InventionSchema.parse(planted))).not.toContain('PLANTED');
+    expect(JSON.stringify(StatsSchema.parse({ ...reply.stats, people: [{ ...reply.stats.people[0], lastPrompt: 'PLANTED' }] }))).not.toContain('PLANTED');
+  });
+});
+
 describe('WhispersSchema and WhisperAcceptedSchema', () => {
   it('keeps the heard link and the reserve', () => {
     const out = WhispersSchema.parse({
@@ -188,6 +254,19 @@ describe('queries', () => {
     expect(chronicleId(new URLSearchParams())).toBe('main');
     expect(chronicleId(new URLSearchParams('id=companion'))).toBe('companion');
     expect(chronicleId(new URLSearchParams('id=../settings'))).toBeNull();
+  });
+
+  it('asks for an invention only by something that can be its id', () => {
+    expect(inventionId(new URLSearchParams('id=reed_fish_net'))).toBe('reed_fish_net');
+    for (const bad of ['', 'id=', 'id=../settings', 'id=a b', `id=${'x'.repeat(81)}`]) expect(inventionId(new URLSearchParams(bad)), bad).toBeNull();
+  });
+
+  it('asks for up to 24 small pictures, or one large', () => {
+    const ask = (q: string) => Object.fromEntries(picturesQuery(new URLSearchParams(q)) ?? []);
+    expect(ask('ids=a,b,a,../x,&size=huge&token=1')).toEqual({ ids: 'a,b', size: 'small' });
+    expect(ask('ids=a,b&size=large')).toEqual({ ids: 'a', size: 'large' });
+    expect(ask(`ids=${Array.from({ length: 40 }, (_, i) => `n${i}`).join()}`).ids.split(',')).toHaveLength(24);
+    expect(picturesQuery(new URLSearchParams('ids=,../x'))).toBeNull();
   });
 
   it('clamps the whispers limit', () => {

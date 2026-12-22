@@ -226,6 +226,14 @@ const GATE_PRIVATE: Record<string, { title: string; body: string }> = {
   'sr.gate.clarify': { title: 'jkai has a question', body: 'Open the app to answer it.' },
 };
 const GATE_KEYS = ['gate', 'jobId', 'confirmId', 'conversationId'] as const;
+/**
+ * Wildmind's two (`$lib/wildmind/watch`). Nobody in the valley is real, but a
+ * phone that hides details is told only which of the two it is, not who or what.
+ */
+const WILDMIND_PRIVATE: Record<string, { title: string; body: string }> = {
+  death: { title: 'A death in Wildmind', body: 'Open the app to see who.' },
+  discovery: { title: 'Something new in Wildmind', body: 'Open the app to see what they made.' },
+};
 
 /** Keep names, counts, locations and arbitrary metadata off private previews. */
 export function privatePush(message: PushMessage, canProve = false): PushMessage {
@@ -259,7 +267,8 @@ export function privatePush(message: PushMessage, canProve = false): PushMessage
     return { ...alarm, category: message.category, threadId: message.threadId, collapseId: message.collapseId,
       level: message.level, sound: message.sound, relevance: message.relevance, ttlSeconds: message.ttlSeconds, userInfo };
   }
-  return { title: 'Strange Ramblings', body: 'You have an update. Open the app to view it.',
+  const valley = message.userInfo?.category === 'wildmind' && typeof kind === 'string' ? WILDMIND_PRIVATE[kind] : undefined;
+  return { ...(valley ?? { title: 'Strange Ramblings', body: 'You have an update. Open the app to view it.' }),
     category: message.category, threadId: message.threadId, collapseId: message.collapseId,
     // Only the words are private. How urgent it is and how long Apple keeps
     // trying are not, and dropping them lost pushes to a sleeping phone.
