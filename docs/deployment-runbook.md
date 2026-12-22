@@ -35,8 +35,9 @@ starts an isolated disposable Postgres when needed, and runs scoped tests for
 ordinary source changes. It also pins the test timezone to UTC, matching CI.
 Wide changes still get the full non-integration suite. The structural checks are
 the same list CI runs. If one reports a stale generated file, run
-`npm run sync:generated` and commit the result. The production build runs in CI, where its artifact can be promoted; repeating it locally adds time but
-cannot supply that artifact.
+`npm run sync:generated` and commit the result. The production build runs in CI,
+where its artifact can be promoted; repeating it locally adds time but cannot
+supply that artifact.
 
 ## 3. What CI does
 
@@ -56,6 +57,23 @@ master checks and a fresh build. Direct pushes therefore remain fail-closed.
 
 Superseded PR runs are cancelled to free hosted-runner capacity. Master runs are
 never cancelled in progress.
+
+## 4. After the site is live
+
+The release job then updates the background worker, the WhatsApp worker, the
+Codex bridge and the development sandbox. A failure here turns the job red but
+says `PRODUCTION HAS MOVED`: the site is serving the new commit.
+
+When the lockfile or the sandbox's own scripts change, the release also starts a
+complete isolated site build to prove the sandbox still works. That takes three
+to five minutes and runs on the server after the job has finished, so a green
+release does not mean it passed. The `sandbox-proof` heartbeat activity tells the
+owner if it fails, and the next release tries it again. On the server:
+
+```bash
+cat /opt/sr-development/proof.json
+sudo journalctl -u sr-development-proof
+```
 
 ## Expected timing
 

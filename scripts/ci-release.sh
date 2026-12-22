@@ -545,12 +545,33 @@ if wait_for_public_release "$SHA" 90; then
   # this: the heartbeat, scheduled and forge engines and the pollers. If the
   # worker does not stay up, main-worker.sh returns the web app to running
   # everything itself.
-  echo "==> Starting the background worker..."
-  postlive "background worker" ./scripts/main-worker.sh follow "$RELEASE_DIR"
+  #
+  # Alongside the steps below, not before them: it spends 20s watching that the
+  # worker stays up. It is joined before anything that calls the web app, because
+  # returning to one process restarts it.
+  echo "==> Starting the background worker (its output follows when it is joined)..."
+  WORKER_LOG="$(mktemp)"
+  ./scripts/main-worker.sh follow "$RELEASE_DIR" >"$WORKER_LOG" 2>&1 &
+  WORKER_PID=$!
+  join_worker() {
+    local status=0
+    wait "$WORKER_PID" || status=$?
+    cat "$WORKER_LOG"
+    rm -f "$WORKER_LOG"
+    # It has just restarted the web app, and the steps after this call it.
+    [ "$status" -eq 0 ] || wait_for_public_release "$SHA" 60 || true
+    return "$status"
+  }
 
   # Apply sidecars only after the web candidate proves that its own commit is
   # publicly visible. A failed web candidate is rolled back without touching
   # the running systemd sidecars; their staged directories are inert.
+  #
+  # Before the sandbox, which can wait minutes for an active build: WhatsApp and
+  # the Codex bridge ran old code for as long as that took.
+  echo "==> Applying staged sidecars..."
+  postlive "sidecar apply" ./scripts/ci-apply-sidecars.sh
+
   # The expensive half of the sandbox provisioning, moved here from before the
   # flip. It is ~50s that production used to wait on for no reason: the live
   # site does not read any of it, and a sandbox that fails to provision used to
@@ -558,8 +579,7 @@ if wait_for_public_release "$SHA" 90; then
   echo "==> Provisioning the development sandbox..."
   postlive "development sandbox provisioning" ./scripts/ci-development.sh post
 
-  echo "==> Applying staged sidecars..."
-  postlive "sidecar apply" ./scripts/ci-apply-sidecars.sh
+  postlive "background worker" join_worker
 
   # The builder's staged directory has deliberately been inert until now. Its
   # watchdog must never apply a candidate merely because staging succeeded:
