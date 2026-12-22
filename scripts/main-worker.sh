@@ -8,6 +8,10 @@
 #   scripts/main-worker.sh install          write both units' role drop-ins (idempotent)
 #   scripts/main-worker.sh follow <release> start/restart the worker if <release>
 #                                           knows the split, stop it if it does not
+#   scripts/main-worker.sh rollback <release>
+#                                           restart the web app on <release> and
+#                                           take the worker with it, in the order
+#                                           that is safe for that release
 #   scripts/main-worker.sh mark <release>   record that <release> knows the split
 #   scripts/main-worker.sh unsplit          back to one process: drop the web's
 #                                           role, stop the worker, restart the web
@@ -89,6 +93,22 @@ follow() {
   sudo systemctl stop "$WORKER" 2>/dev/null || true
 }
 
+# A rollback is run while the site is broken, so the web app goes first and does
+# not wait for the 20s `follow` spends watching the worker. Except on a release
+# that predates the split: that one runs every engine itself, so the worker has
+# to be stopped before it starts.
+rollback() {
+  local release="$1" status=0
+  if [ -f "$release/$MARKER" ]; then
+    sudo systemctl restart "$WEB" || status=1
+    follow "$release" || status=1
+  else
+    follow "$release" || status=1
+    sudo systemctl restart "$WEB" || status=1
+  fi
+  return "$status"
+}
+
 unsplit() {
   sudo systemctl stop "$WORKER" 2>/dev/null || true
   sudo rm -f "$UNIT_DIR/$WEB.service.d/90-role.conf"
@@ -99,7 +119,8 @@ unsplit() {
 case "${1:-}" in
   install) install_units ;;
   follow) follow "${2:?release dir}" ;;
+  rollback) rollback "${2:?release dir}" ;;
   mark) touch "${2:?release dir}/$MARKER" ;;
   unsplit) unsplit ;;
-  *) echo "usage: $0 install | follow <release-dir> | mark <release-dir> | unsplit" >&2; exit 2 ;;
+  *) echo "usage: $0 install | follow <release-dir> | rollback <release-dir> | mark <release-dir> | unsplit" >&2; exit 2 ;;
 esac

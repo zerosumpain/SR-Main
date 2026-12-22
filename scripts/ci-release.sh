@@ -124,10 +124,9 @@ rollback_web_release() {
   echo "==> Rolling web release back to $PREV_SHA..." >&2
   ln -sfn "releases/$PREV_SHA" "$VPS_DIR/build.rollback"
   mv -Tf "$VPS_DIR/build.rollback" "$VPS_DIR/build"
-  # A release older than the worker split runs every engine itself: the worker
-  # must stop first or everything runs twice.
-  ./scripts/main-worker.sh follow "$VPS_DIR/releases/$PREV_SHA" || true
-  sudo systemctl restart "$SERVICE"
+  # Restarts the web app and the worker, in the order that release needs. Its
+  # status is not the verdict: the public check below is.
+  SERVICE="$SERVICE" ./scripts/main-worker.sh rollback "$VPS_DIR/releases/$PREV_SHA" || true
 
   if wait_for_public_release "$PREV_SHA" 60; then
     echo "==> Rollback verified: public /api/version reports $PREV_SHA" >&2

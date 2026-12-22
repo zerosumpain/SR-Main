@@ -172,14 +172,14 @@ mv -Tf "$VPS_DIR/build.rollback" "$VPS_DIR/build"
 echo "    build -> $(readlink "$VPS_DIR/build")"
 echo "$TARGET" > "$STATE_DIR/live.sha"
 
-# The background worker follows the target: stopped for a release older than
-# the split (which runs every engine itself), restarted on the target otherwise.
-if [ -x "$VPS_DIR/scripts/main-worker.sh" ]; then
-  "$VPS_DIR/scripts/main-worker.sh" follow "$VPS_DIR/releases/$TARGET" || true
-fi
-
+# The web app first and then the worker, or the other way round for a release
+# that predates the split. main-worker.sh knows which, and why.
 echo "==> Restarting $SERVICE..."
-sudo systemctl restart "$SERVICE"
+if [ -x "$VPS_DIR/scripts/main-worker.sh" ]; then
+  SERVICE="$SERVICE" "$VPS_DIR/scripts/main-worker.sh" rollback "$VPS_DIR/releases/$TARGET" || true
+else
+  sudo systemctl restart "$SERVICE"
+fi
 
 echo "==> Verifying against the PUBLIC url..."
 DEADLINE=$(( $(date +%s) + 90 ))

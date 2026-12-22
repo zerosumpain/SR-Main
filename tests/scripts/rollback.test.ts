@@ -11,9 +11,11 @@
 import { describe, it, expect } from 'vitest';
 import { execFileSync } from 'node:child_process';
 import {
+	copyFileSync,
 	existsSync,
 	mkdirSync,
 	mkdtempSync,
+	readFileSync,
 	readlinkSync,
 	rmSync,
 	symlinkSync,
@@ -192,5 +194,49 @@ describe('scripts/rollback.sh', () => {
 		} finally {
 			rmSync(dir, { recursive: true, force: true });
 		}
+	});
+});
+
+/**
+ * Past the refusals: a whole rollback, with the commands that would touch a
+ * service recorded instead of run. `sleep` is recorded too, because how long the
+ * broken release stays up is the point.
+ */
+describe('restarting on the target', () => {
+	function rollBack(marked: boolean) {
+		const dir = fixture([A, B]);
+		const bin = path.join(dir, 'bin');
+		mkdirSync(bin);
+		mkdirSync(path.join(dir, 'scripts'));
+		copyFileSync(path.join(ROOT, 'scripts/main-worker.sh'), path.join(dir, 'scripts/main-worker.sh'));
+		if (marked) writeFileSync(path.join(dir, 'releases', B, '.service-split'), '');
+		const fake = (name: string, body: string) => writeFileSync(path.join(bin, name), `#!/bin/bash\n${body}\n`, { mode: 0o755 });
+		fake('sudo', 'exec "$@"');
+		fake('sleep', `echo "sleep $1" >> ${dir}/calls`);
+		fake('systemctl', `case "$1" in show) echo 0 ;; is-active) ;; *) echo "$*" >> ${dir}/calls ;; esac`);
+		fake('curl', `echo '{"sha":"${B}"}'`);
+		try {
+			const out = execFileSync('bash', [SCRIPT, B], {
+				env: { ...process.env, VPS_DIR: dir, PATH: `${bin}:${process.env.PATH}` },
+				encoding: 'utf8',
+				stdio: 'pipe',
+			});
+			return { out, live: readlinkSync(path.join(dir, 'build')), calls: readFileSync(path.join(dir, 'calls'), 'utf8').trim().split('\n') };
+		} finally {
+			rmSync(dir, { recursive: true, force: true });
+		}
+	}
+
+	it('brings the site back before it watches the worker', () => {
+		const { out, live, calls } = rollBack(true);
+		expect(live).toBe(`releases/${B}`);
+		expect(out).toContain('Rolled back.');
+		expect(calls).toEqual(['restart strange-rambling-svelte', 'restart strange-rambling-worker', 'sleep 20']);
+	});
+
+	it('stops the worker first for a release that runs every engine itself', () => {
+		const { live, calls } = rollBack(false);
+		expect(live).toBe(`releases/${B}`);
+		expect(calls).toEqual(['stop strange-rambling-worker', 'restart strange-rambling-svelte']);
 	});
 });
