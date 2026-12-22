@@ -89,6 +89,22 @@ describe('reading the inbox', () => {
     expect(again.complete).not.toHaveBeenCalled();
   });
 
+  it('goes on past a question that failed, without calling the window read, and stops when none are answered', async () => {
+    const many = (n: number) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`x${String(i).padStart(2, '0')}`, { subject: 'Receipt', text: 'Total £45.20', day: '2026-12-18' }]));
+    const run = async (n: number, complete: ReturnType<typeof deps>['complete']) => {
+      const box = many(n);
+      startMailScan(90, { ...deps(complete), list: vi.fn(async () => Object.keys(box)), open: vi.fn(async (_a: unknown, id: string) => ({ id, threadId: id, from: 'Shop <s@shop.example>', ...box[id] })) });
+      return settleMailScan();
+    };
+    const one = '[{"i":1,"money":true,"kind":"receipt","vendor":"Tesco","what":"Food","amount":45.2,"currency":"GBP","due":null,"confidence":"high"}]';
+    expect(await run(12, vi.fn(async () => one).mockRejectedValueOnce(new Error('out of room')))).toMatchObject({ error: null, found: 1, more: true });
+    expect((await readMail()).readFrom).toBeNull();
+    const dead = vi.fn(async (): Promise<string> => { throw new Error('no answer'); });
+    expect((await run(30, dead))?.error).toMatch(/not answering/);
+    expect(dead).toHaveBeenCalledTimes(3);
+    expect((await readMail()).items).toHaveLength(1);
+  });
+
   it('reports a failed read and keeps nothing from it', async () => {
     startMailScan(30, { ...deps(), accounts: async () => [] });
     const run = await settleMailScan();

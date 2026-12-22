@@ -13,6 +13,7 @@
 import { withActivity } from '$lib/context/activity';
 import { guardedPublicFetch } from '$lib/server/safe-fetch';
 import { pageNamesProvider } from './deals';
+import { extractText } from './extract.server';
 import { CLASSIFY_SYSTEM, LOOKUP_STALE_MS, LOOKUP_SYSTEM, classifyPrompt, lookupPrompt, pruneStore, readClassified, readLookup, type LookupCategory, type PayeeLookup, type SortedPayee } from './lookup';
 
 export const LOOKUP_SETTING = 'spend.payee_lookups';
@@ -131,30 +132,8 @@ export async function lookUpPayees(
   });
 }
 
-async function extractionComplete(system: string, prompt: string): Promise<string> {
-  const [{ getLLMClient }, { resolveExtractionModel }] = await Promise.all([
-    import('$lib/llm/client'),
-    import('$lib/server/models/workload-settings'),
-  ]);
-  const { client, model } = await getLLMClient(await resolveExtractionModel());
-  const res = await withActivity('extraction', () =>
-    client.chat.completions.create({
-      model,
-      temperature: 0,
-      // A line per name is about 30 tokens; the rest is for a model that thinks first.
-      max_tokens: 6000,
-      messages: [
-        { role: 'system', content: system },
-        { role: 'user', content: prompt },
-      ],
-    }),
-  );
-  const choice = res.choices[0];
-  const text = choice?.message?.content ?? '';
-  // Out of room is a failure. Read as an answer, it says no name could be sorted.
-  if (!text.trim() || choice?.finish_reason === 'length') throw new Error('the model ran out of room before it answered; send fewer names');
-  return text;
-}
+/** A line per name is about 30 tokens. */
+const extractionComplete = (system: string, prompt: string) => extractText(system, prompt, { maxTokens: 3000 });
 
 /**
  * Sort many payee names into the fixed categories with one short call to the
