@@ -58,21 +58,21 @@
   const at = $derived(new Map(nodes.map((n) => [n.id, n])));
 
   let w = $state(600);
-  const h = $derived(w < 560 ? 400 : 460);
+  const h = $derived(w < 560 ? 460 : 560);
   let sim: Simulation<N, undefined> | null = null;
 
   onMount(() => {
     const ns = nodes.map((n) => ({ ...n }));
     const ls: L[] = links.map((e) => ({ source: e.s, target: e.t, kind: e.kind }));
     sim = forceSimulation<N>(ns)
-      .force('link', forceLink<N, L & SimulationNodeDatum>(ls as never).id((d) => (d as N).id).distance(w < 560 ? 70 : 125).strength(0.5))
-      .force('charge', forceManyBody().strength(w < 560 ? -260 : -900))
+      .force('link', forceLink<N, L & SimulationNodeDatum>(ls as never).id((d) => (d as N).id).distance(w < 560 ? 78 : 230).strength(0.5))
+      .force('charge', forceManyBody().strength(w < 560 ? -300 : -2800))
       .force('center', forceCenter(w / 2, h / 2))
-      .force('x', forceX(w / 2).strength(0.03))
+      .force('x', forceX(w / 2).strength(w < 560 ? 0.05 : 0.006))
       .force('y', forceY(h / 2).strength(0.1))
-      .force('collide', forceCollide(w < 560 ? 30 : 46))
+      .force('collide', forceCollide(w < 560 ? 40 : 62))
       .on('tick', () => {
-        for (const n of ns) { n.x = Math.max(46, Math.min(w - 46, n.x ?? 0)); n.y = Math.max(28, Math.min(h - 44, n.y ?? 0)); }
+        for (const n of ns) { n.x = Math.max(46, Math.min(w - 46, n.x ?? 0)); n.y = Math.max(40, Math.min(h - 62, n.y ?? 0)); }
         nodes = ns.map((n) => ({ ...n }));
       });
     if (still()) { sim.stop(); sim.tick(300); nodes = ns.map((n) => ({ ...n })); }
@@ -116,12 +116,8 @@
 </script>
 
 <div class="mg">
-  <div class="chips" role="group" aria-label="Kinds of link">
-    {#each kinds as k (k)}
-      <button class:on={selected === k} aria-pressed={selected === k} onclick={() => onselect(selected === k ? null : k)}>
-        <span class="sw" data-k={k}></span>{k.replace(/_/g, ' ')}
-      </button>
-    {/each}
+  <div class="er-chips" role="group" aria-label="Kinds of link">
+    {#each kinds as k (k)}<button class="er-btn quiet" aria-pressed={selected === k} onclick={() => onselect(selected === k ? null : k)}>{k.replace(/_/g, ' ')}</button>{/each}
   </div>
 
   <div class="box" bind:clientWidth={w}>
@@ -131,64 +127,46 @@
       {#each links as l, i (i)}
         {@const s = at.get(l.s)}
         {@const t = at.get(l.t)}
-        {#if s && t}
-          <line class="edge" class:hot={focusKind === l.kind} class:cool={focusKind && focusKind !== l.kind}
-                x1={s.x} y1={s.y} x2={t.x} y2={t.y} />
-        {/if}
+        {#if s && t}<line class:hot={focusKind === l.kind} class:cool={focusKind && focusKind !== l.kind} x1={s.x} y1={s.y} x2={t.x} y2={t.y} />{/if}
       {/each}
       {#each nodes as n (n.id)}
-        <g class="node {n.kind}" class:cool={!touches(n)} class:grab={dragging === n.id} transform="translate({n.x} {n.y})"
-           onpointerdown={(e) => down(e, n)} role="presentation">
-          {#if n.kind === 'gate'}
-            <rect x="-15" y="-15" width="30" height="30" rx="2" transform="rotate(45)" />
-          {:else if n.kind === 'lesson'}
-            <rect x="-17" y="-13" width="34" height="26" rx="2" />
-          {:else}
-            <circle r={n.kind === 'file' ? 20 : 16} />
-          {/if}
-          <text y="38" text-anchor="middle">{n.label}</text>
+        <g class="node" class:cool={!touches(n)} class:grab={dragging === n.id} transform="translate({n.x} {n.y})" onpointerdown={(e) => down(e, n)} role="presentation">
+          {@render mark(n.kind)}<text y="52">{n.label}</text>
         </g>
       {/each}
     </svg>
   </div>
 
-  <ul class="legend sr-grid" data-kind="tiles">
-    {#each KINDS as [k]}
-      <li class={k}><span class="mk"></span><b>{LABEL[k]}</b> {nodeCopy[k]}</li>
-    {/each}
-  </ul>
-  <p class="cap" aria-live="polite">
-    {#if selected}<b>{selected.replace(/_/g, ' ')}</b> joins {edgeCopy[selected] ?? ''}.{:else}Drag any node. Pick a kind of link above to light it up.{/if}
+  <p class="say" aria-live="polite">
+    {#if selected}<b class="cap">{selected.replace(/_/g, ' ')}</b> joins {edgeCopy[selected] ?? ''}.{:else}Drag any of them. Pick a kind of link to light it up.{/if}
   </p>
+  <ul>
+    {#each KINDS as [k] (k)}<li><svg viewBox="-34 -34 68 68" aria-hidden="true">{@render mark(k)}</svg><span><b class="cap">{LABEL[k]}</b> {nodeCopy[k]}</span></li>{/each}
+  </ul>
 </div>
 
+{#snippet mark(k: Kind)}
+  {#if k === 'file'}<path d="M-24 -30H10L24 -16V30H-24Z" fill="var(--c-cream)" /><path d="M-14 -8H14V-2H-14ZM-14 6H14V12H-14Z" fill="var(--c-ink)" />
+  {:else if k === 'test'}<circle r="28" fill="var(--c-leaf)" /><path d="M-14 0L-4 10L14 -10" fill="none" stroke="var(--c-ink)" stroke-width="8" />
+  {:else if k === 'gate'}<path d="M0 -33L33 0L0 33L-33 0Z" fill="var(--c-orange)" />
+  {:else if k === 'episode'}<rect x="-32" y="-15" width="64" height="30" fill="var(--c-burnt)" />
+  {:else}<path d="M-26 -26H26V26H-26Z" fill="var(--c-pale)" /><path d="M-26 -26H-14V26H-26Z" fill="var(--c-deep)" />{/if}
+{/snippet}
+
 <style>
-  .mg { min-width: 0; }
-  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
-  .chips button { display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border-radius: 0; cursor: pointer;
-    border: 1px solid var(--rule-strong); background: transparent; color: var(--fg-2); font-family: var(--font-mono); font-size: var(--fs-label-xs); }
-  .chips button.on { background: var(--fg); border-color: var(--fg); color: var(--ground); }
-  .sw { width: 16px; height: 3px; background: currentColor; }
-  .box { width: 100%; border: 1px solid var(--rule); background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--accent-on-dark) 8%, transparent), transparent 70%); touch-action: none; }
-  svg { display: block; width: 100%; height: auto; user-select: none; }
-  .edge { stroke: var(--rule-strong); stroke-width: 2; transition: stroke 0.3s, opacity 0.3s; }
-  .edge.hot { stroke: var(--tone-text); stroke-width: 4; stroke-dasharray: 8 6; animation: march 0.8s linear infinite; }
-  @keyframes march { to { stroke-dashoffset: -14; } }
-  .edge.cool { opacity: 0.18; }
-  .node { cursor: grab; transition: opacity 0.3s; }
+  .mg { display: grid; gap: 24px; }
+  .box { margin-inline: calc(-1 * var(--gutter)); background: var(--c-deep); touch-action: pan-y; }
+  .box svg { display: block; width: 100%; height: auto; user-select: none; }
+  line { stroke: var(--c-petrol); stroke-width: 9; transition: stroke 0.3s, opacity 0.3s; }
+  .hot { stroke: var(--c-orange); }
+  line.cool { opacity: 0.35; }
+  .node { cursor: grab; touch-action: none; transition: opacity 0.3s; }
   .node.grab { cursor: grabbing; }
-  .node.cool { opacity: 0.3; }
-  .node circle, .node rect { stroke: var(--er-ink); stroke-width: 2; }
-  .file circle, .legend .file .mk { fill: var(--er-cream); background: var(--er-cream); }
-  .test circle, .legend .test .mk { fill: var(--er-bronze-ink); background: var(--er-bronze-ink); }
-  .gate rect, .legend .gate .mk { fill: var(--er-orange-ink); background: var(--er-orange-ink); }
-  .episode circle, .legend .episode .mk { fill: var(--er-amber-ink); background: var(--er-amber-ink); }
-  .lesson rect, .legend .lesson .mk { fill: var(--er-petrol-ink); background: var(--er-petrol-ink); }
-  .node text { font-family: var(--font-mono); font-size: 13px; fill: var(--fg-2); pointer-events: none; }
-  .legend { list-style: none; margin: 14px 0 0; padding: 0; display: grid; --layout-tile-min: var(--layout-figure-min); gap: 8px 18px; }
-  .legend li { display: flex; align-items: baseline; gap: 8px; font-size: var(--fs-label); color: var(--fg-3); }
-  .legend b { color: var(--fg); font-weight: 600; }
-  .mk { flex-shrink: 0; width: 12px; height: 12px; border-radius: var(--radius-pill); align-self: center; }
-  .cap { margin: 16px 0 0; font-size: var(--fs-body); color: var(--fg-2); min-height: 1.6em; }
-  .cap b { color: var(--tone-text); text-transform: capitalize; }
+  .node.cool { opacity: 0.35; }
+  .node text { font-family: var(--font-body); font-weight: 600; font-size: 15px; text-anchor: middle; fill: var(--c-cream); pointer-events: none; }
+  ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 16px 32px; }
+  li { flex: 1 1 210px; display: flex; gap: 14px; align-items: center; font-size: var(--fs-body); line-height: 1.35; }
+  li svg { flex: none; width: 44px; height: 44px; }
+  .cap { display: inline-block; }
+  .cap::first-letter { text-transform: uppercase; }
 </style>

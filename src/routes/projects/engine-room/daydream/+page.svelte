@@ -1,11 +1,15 @@
 <script lang="ts">
   import Layout from '$lib/components/sr/Layout.svelte';
-  // Daydream — the part's hub. The dreaming clock beside the claim, the live funnel on ink,
-  // then the three chapters as questions.
+  // Daydream — the part's hub. The eye beside the claim, the live funnel under it, then the
+  // three chapters as questions.
   import PartHub from '../components/PartHub.svelte';
   import PageFoot from '../components/PageFoot.svelte';
+  import Wall from '../components/kit/Wall.svelte';
+  import Split from '../components/kit/Split.svelte';
+  import Masthead from '../components/kit/Masthead.svelte';
   import Stat from '../components/viz/Stat.svelte';
-  import DreamEmblem from '../components/art/daydream/DreamEmblem.svelte';
+  import Stats from '../components/viz/Stats.svelte';
+  import Eye from '../components/art/Eye.svelte';
   import ImpactFunnel from '../components/art/daydream/ImpactFunnel.svelte';
   import { DAYDREAM_COPY as C } from '../lib/daydream';
   import { app } from '../lib/appState.svelte';
@@ -23,29 +27,26 @@
   ]);
 </script>
 <svelte:head><title>Daydream — The Engine Room</title></svelte:head>
-<Layout>
+<Wall><Layout>
 <PartHub part="daydream">
-  {#snippet art()}<DreamEmblem cadence={f.cadenceMinutes} activeHours={f.activeHours} />{/snippet}
+  {#snippet art()}<Eye cadence={f.cadenceMinutes} hours={f.activeHours} />{/snippet}
 
-  <div class="live sr-grid" data-kind="split" data-ratio="side">
-    <header class="lv-head">
-      <span class="er-kicker">Live · the last {f.impactWindowDays} days</span>
-      <h2 class="er-display lv-title">From noticed<br />to useful</h2>
-      <p class="er-lede">{eli ? C.live.plain : C.live.eng}</p>
-      <div class="stats sr-grid" data-kind="cols">
-        <Stat value={d?.hitRate == null ? null : Math.round(d.hitRate * 100)} unit={d?.hitRate == null ? undefined : '%'} label="of the notes I rated were useful" lead />
-        <Stat value={d ? d.checks.running + d.checks.awaiting : null} label="double-checks open right now" />
+  <Split top wide>
+    {#snippet intro()}
+      <div class="live">
+        <Masthead stack size="md" kicker={`Live, the last ${f.impactWindowDays} days`} lines={['From noticed', 'to useful']} strap={eli ? C.live.plain : C.live.eng} />
+        <Stats min={170}>
+          <Stat value={d?.hitRate == null ? null : Math.round(d.hitRate * 100)} unit="%" label="of the notes I rated were useful" lead />
+          <Stat value={d ? d.checks.running + d.checks.awaiting : null} label="double-checks open right now" lead />
+        </Stats>
       </div>
-    </header>
+    {/snippet}
     <ImpactFunnel stages={funnel} />
-  </div>
+  </Split>
 </PartHub>
 <PageFoot />
-</Layout>
+</Layout></Wall>
 
 <style>
-  .live { display: grid; gap: clamp(28px, 5vw, 80px); align-items: center; }
-  .live .lv-title { font-size: clamp(34px, 4.4vw, 66px); margin-bottom: 20px; }
-  .stats { display: grid; --cols: 2; --cols-phone: 2; gap: 18px; margin-top: 28px; }
-  @media (max-width: 900px) { .live { grid-template-columns: minmax(0, 1fr); } }
+  .live { display: grid; gap: 40px; }
 </style>

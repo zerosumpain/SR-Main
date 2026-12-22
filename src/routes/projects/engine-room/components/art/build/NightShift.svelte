@@ -1,29 +1,32 @@
 <script lang="ts">
-  // NightShift — the nightly run as a moon crossing the sky. Each phase is a station on the
-  // arc, in the order the run takes them; the retired phase is still drawn, hollow and
-  // dashed, because every night's record keeps its place. Pick a phase and the moon moves
-  // there; Play walks the whole night.
+  // NightShift — the nightly run as a street, with the moon going over. Each phase is a
+  // building, in the order the run takes them, and its lights are on while the run is in it.
+  // The retired phase is still there, boarded up, because every night's record keeps its
+  // place. Pick a phase and the moon moves there; Play walks the whole night.
   //
-  // Phase names are buttons in HTML under the arc, so they read on a phone. The arc itself
-  // carries no words.
+  // Phase names are buttons in HTML under their buildings, so they read on a phone.
   import { Tween } from 'svelte/motion';
   import { cubicInOut } from 'svelte/easing';
+  import { noise } from '$lib/now/maths';
   import { still } from '../../../lib/motion';
 
   interface Phase { id: string; label: string; text: string; skipped?: boolean }
   let { phases, selected = $bindable(phases[0]?.id) }: { phases: Phase[]; selected?: string } = $props();
 
-  const W = 900, H = 300, CX = W / 2, CY = 280, R = 380;
+  const W = 1400, H = 430;
   const n = $derived(phases.length);
-  // Stations from dusk (left) to dawn (right), leaving a margin at each horizon.
-  const angle = (i: number) => Math.PI - (0.12 + (i / Math.max(1, n - 1)) * 0.76) * Math.PI;
-  const pos = (a: number) => ({ x: CX + R * Math.cos(a), y: CY - R * 0.62 * Math.sin(a) });
+  const pos = (i: number) => ({ x: ((i + 0.5) / n) * W, y: 118 - 56 * Math.sin((((i + 0.5) / n) * Math.PI)) });
+  const houses = $derived(phases.map((_, i) => {
+    const wide = W / n, w = Math.min(150, wide - 14), tall = 130 + Math.round(noise(i, 9) * 110), x = i * wide + (wide - w) / 2;
+    const cols = Math.max(2, Math.floor((w - 16) / 38)), rows = Math.floor((tall - 30) / 42);
+    return { x, w, tall, panes: Array.from({ length: cols * rows }, (_, k) => ({ x: x + (w - cols * 38 + 16) / 2 + (k % cols) * 38, y: H - tall + 20 + Math.floor(k / cols) * 42 })) };
+  }));
   const idx = $derived(Math.max(0, phases.findIndex((p) => p.id === selected)));
   const current = $derived(phases[idx]);
 
   const t = new Tween(0, { duration: 900, easing: cubicInOut });
   $effect(() => { t.set(idx, { duration: still() ? 0 : 900 }); });
-  const moon = $derived(pos(angle(t.current)));
+  const moon = $derived(pos(t.current));
 
   let playing = $state(false);
   $effect(() => {
@@ -40,70 +43,52 @@
     if (idx >= n - 1) selected = phases[0].id;
     playing = !still();
   }
-  const arc = $derived.by(() => {
-    const pts = Array.from({ length: 61 }, (_, k) => pos(Math.PI - (0.04 + (k / 60) * 0.92) * Math.PI));
-    return 'M ' + pts.map((p) => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' L ');
-  });
-  const stars = Array.from({ length: 26 }, (_, i) => ({ x: (i * 137.5) % W, y: 14 + ((i * 53) % 150), r: 1 + (i % 3) * 0.6, d: (i % 7) * 0.4 }));
+  const stars = Array.from({ length: 30 }, (_, i) => ({ x: Math.round(noise(i, 1) * W), y: Math.round(16 + noise(i, 2) * 190), r: 4 + (i % 3) * 2, d: (i % 7) * 0.4 }));
 </script>
 
 <div class="night">
-  <div class="sky-wrap">
-    <svg viewBox="0 0 {W} {H}" aria-hidden="true">
-      {#each stars as s}<circle class="star" cx={s.x} cy={s.y} r={s.r} style="animation-delay:{s.d}s" />{/each}
-      <path class="arc" d={arc} />
-      {#each phases as p, i (p.id)}
-        {@const q = pos(angle(i))}
-        <circle class="stn" class:past={i < idx} class:skip={p.skipped} cx={q.x} cy={q.y} r="9" />
-      {/each}
-      <g transform="translate({moon.x} {moon.y})">
-        <circle class="halo" r="34" />
-        <circle class="moon" r="22" />
-        <circle class="bite" cx="9" cy="-7" r="19" />
+  <svg viewBox="0 0 {W} {H}" aria-hidden="true">
+    <rect width={W} height={H} fill="var(--c-deep)" />
+    {#each stars as s, i (i)}<path d="M{s.x} {s.y - s.r}l{s.r} {s.r}l{-s.r} {s.r}l{-s.r} {-s.r}Z" class="star" style="animation-delay: {s.d}s" />{/each}
+    <g transform="translate({moon.x} {moon.y})"><circle r="46" fill="var(--c-cream)" /><circle cx="20" cy="-14" r="38" fill="var(--c-deep)" /></g>
+    {#each houses as b, i (i)}
+      <g class="house" class:past={i < idx} class:on={i === idx} class:shut={phases[i].skipped}>
+        <rect x={b.x} y={H - b.tall} width={b.w} height={b.tall} fill="var(--c-ink)" />
+        {#if i % 3 === 1}<path d="M{b.x} {H - b.tall + 1}l{b.w / 2} -34l{b.w / 2} 34Z" fill="var(--c-ink)" />{/if}
+        {#each b.panes as p, k (k)}<rect class="pane" x={p.x} y={p.y} width="22" height="26" />{/each}
+        {#if phases[i].skipped}<path d="M{b.x + 14} {H - b.tall + 22}l{b.w - 28} {b.tall - 56}m0 {56 - b.tall}l{28 - b.w} {b.tall - 56}" stroke="var(--c-pale)" stroke-width="12" />{/if}
       </g>
-      <line class="horizon" x1="0" y1={H - 2} x2={W} y2={H - 2} />
-    </svg>
-  </div>
-
-  <div class="ctl">
-    <button class="play" onclick={play} aria-pressed={playing}>{playing ? 'Pause' : 'Play the night'}</button>
-  </div>
+    {/each}
+  </svg>
   <ol class="phases" style="--n:{n}">
     {#each phases as p, i (p.id)}
-      <li><button class:on={i === idx} class:skip={p.skipped} aria-pressed={i === idx} onclick={() => { playing = false; selected = p.id; }}>
-        <span class="p-n">{i + 1}</span>{p.label}</button></li>
+      <li><button aria-pressed={i === idx} class:shut={p.skipped} onclick={() => { playing = false; selected = p.id; }}><b>{i + 1}</b><span>{p.label}</span></button></li>
     {/each}
   </ol>
-  <p class="text" aria-live="polite"><b>{current?.label}{current?.skipped ? ' · retired' : ''}</b> {current?.text}</p>
+  <div class="tell">
+    <p class="say" aria-live="polite"><b>{current?.label}{current?.skipped ? ', retired' : ''}.</b> {current?.text}</p>
+    <button class="er-btn" onclick={play} aria-pressed={playing}>{playing ? 'Pause' : 'Play the night'}</button>
+  </div>
 </div>
 
 <style>
-  .night { min-width: 0; }
-  .sky-wrap { border: 1px solid var(--rule); background: linear-gradient(180deg, var(--chrome-bg) 0%, var(--er-ink-2) 100%); }
-  svg { display: block; width: 100%; height: auto; }
-  .star { fill: var(--er-cream); opacity: 0.5; animation: twinkle 3s ease-in-out infinite alternate; }
-  @keyframes twinkle { to { opacity: 0.12; } }
-  .arc { fill: none; stroke: var(--rule-strong); stroke-width: 2; stroke-dasharray: 2 8; }
-  .stn { fill: var(--er-ink); stroke: var(--tone-text); stroke-width: 3; transition: fill 0.4s; }
-  .stn.past { fill: var(--tone-text); }
-  .stn.skip { stroke-dasharray: 3 3; stroke: var(--fg-3); fill: var(--er-ink); }
-  .halo { fill: var(--er-amber-ink); opacity: 0.12; }
-  .moon { fill: var(--er-amber-ink); }
-  .bite { fill: var(--er-ink-2); }
-  .horizon { stroke: var(--rule-strong); stroke-width: 2; }
-  .ctl { display: flex; justify-content: flex-end; margin: 12px 0 8px; }
-  .play { font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer;
-    padding: 8px 14px; border-radius: 0; border: 1px solid var(--tone-text); background: transparent; color: var(--tone-text); }
-  .play[aria-pressed='true'] { background: var(--fg); color: var(--ground); }
-  .phases { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(var(--n-at, var(--n)), minmax(0, 1fr)); gap: 4px; }
-  .phases button { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px; cursor: pointer;
-    background: transparent; border: 1px solid var(--rule); border-radius: 0; color: var(--fg-2);
-    font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: capitalize; transition: border-color 0.2s, color 0.2s, background 0.2s; }
-  .phases button:hover { color: var(--fg); border-color: var(--rule-strong); }
-  .phases button.on { border-color: var(--tone-text); color: var(--fg); background: var(--wash); }
-  .phases button.skip { text-decoration: line-through; opacity: 0.6; }
-  .p-n { color: var(--tone-text); }
-  .text { margin: 16px 0 0; font-size: var(--fs-body); line-height: 1.6; color: var(--fg-2); min-height: 3.2em; }
-  .text b { color: var(--tone-text); text-transform: capitalize; margin-right: 6px; }
-  @media (max-width: 720px) { .phases { --n-at: 4; } }
+  .night > svg { display: block; width: calc(100% + 2 * var(--gutter)); margin-inline: calc(-1 * var(--gutter)); }
+  .star { fill: var(--c-cream); animation: twinkle 3s ease-in-out infinite alternate; }
+  @keyframes twinkle { to { opacity: 0.25; } }
+  .pane { fill: var(--c-petrol); transition: fill 0.4s; }
+  .past .pane { fill: var(--c-burnt); }
+  .on .pane { fill: var(--c-orange); }
+  .shut .pane { fill: var(--c-ink); }
+  .phases { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 0; margin-inline: calc(-1 * var(--gutter)); }
+  .phases button { width: 100%; height: 100%; display: grid; gap: 6px; align-content: start; justify-items: center; padding: 14px 6px 16px; border: 0; background: none; color: inherit; cursor: pointer; font: inherit; font-size: var(--fs-body-sm); font-weight: 600; line-height: 1.2; text-align: center; }
+  .phases span, .tell b { display: inline-block; }
+  .phases span::first-letter { text-transform: uppercase; }
+  .phases b { font-family: var(--font-display); font-weight: 800; font-size: var(--fs-display-sm); line-height: 0.9; letter-spacing: -0.045em; }
+  .phases button:hover { background: var(--c-deep); }
+  .phases button[aria-pressed='true'] { background: var(--c-orange); color: var(--c-ink); }
+  .phases .shut { text-decoration: line-through; }
+  .tell { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 18px 48px; margin-top: 28px; min-height: 6em; }
+  .tell .say { flex: 1 1 380px; }
+  .tell b::first-letter { text-transform: uppercase; }
+  @container (max-width: 700px) { .phases { display: flex; flex-wrap: wrap; margin: 14px 0 0; gap: 6px; } .phases button { display: flex; align-items: center; min-height: 44px; padding: 4px 12px; border: 2px solid var(--p-line); } .phases b { font-size: var(--fs-body-lg); } }
 </style>

@@ -1,25 +1,26 @@
 <script lang="ts">
-  // PipMeter — a small cap drawn as the pips it allows, so "at most six" is six things you
-  // can count rather than a numeral to take on trust. They light one by one when seen.
-  import { shown } from '../../../lib/motion';
+  // PipMeter — a small cap drawn as the marks it allows, so "at most six" is six things you
+  // can count rather than a numeral to take on trust.
+  import Figure from '$lib/components/now/Figure.svelte';
+  import { useStage } from '$lib/now/stage.svelte';
   let { value, label, sub }: { value: number; label: string; sub?: string } = $props();
+  const arrive = useStage()?.arrive;
 </script>
 
-<div class="pm" {@attach shown({ amount: 0.5 })}>
-  <b class="n">{value}</b>
-  <div class="pips" aria-hidden="true">
-    {#each Array(Math.min(value, 40)) as _, i}<span style="--d:{i * 0.06}s"></span>{/each}
+<div class="pm" {@attach arrive}>
+  <p class="n"><Figure {value} /></p>
+  <div class="what">
+    <div class="pips" aria-hidden="true">{#each Array(Math.min(value, 40)) as _, i (i)}<span style="--k: {i}"></span>{/each}</div>
+    <p class="say">{label}</p>
+    {#if sub}<p class="sub">{sub}</p>{/if}
   </div>
-  <span class="l">{label}</span>
-  {#if sub}<span class="s">{sub}</span>{/if}
 </div>
 
 <style>
-  .pm { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 18px; align-items: center; padding: 18px 0; border-top: 1px solid var(--rule); }
-  .n { grid-row: span 3; font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: clamp(44px, 5vw, 72px); line-height: 0.9; color: var(--tone-text); min-width: 2ch; text-align: right; }
+  .pm { display: flex; gap: 24px; align-items: center; padding-top: 18px; border-top: 4px solid var(--p-text); }
+  .n { flex: none; margin: 0; min-width: 1.35em; font-size: clamp(3.5rem, 8cqi, 7.5rem); line-height: 1; }
+  .what { flex: 1; min-width: 0; display: grid; gap: 8px; }
   .pips { display: flex; flex-wrap: wrap; gap: 6px; }
-  .pips span { width: 18px; height: 18px; border-radius: var(--radius-pill); background: var(--tone); transition: transform 0.4s var(--er-ease) var(--d), opacity 0.4s var(--d); }
-  .pm:global([data-armed]:not([data-shown])) .pips span { transform: scale(0); opacity: 0; }
-  .l { font-size: var(--fs-body-sm); color: var(--fg); }
-  .s { font-size: var(--fs-label); color: var(--fg-3); }
+  .pips span { width: 28px; height: 28px; background: var(--p-mark); transition: transform 0.45s cubic-bezier(0.3, 1.5, 0.6, 1) calc(var(--k) * 50ms); }
+  .pm:global([data-wait]) .pips span { transform: scale(0); }
 </style>

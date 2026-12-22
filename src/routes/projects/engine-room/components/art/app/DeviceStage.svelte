@@ -33,12 +33,6 @@
      aria-label="An iPhone and an Apple Watch, showing {place === 'phone' ? 'the app' : place === 'lock' ? 'the Lock Screen' : place === 'home' ? 'the Home Screen' : place === 'watch' ? 'the watch' : place === 'siri' ? 'Siri' : 'the phone asleep while the app keeps working'}.">
   <defs>
     <clipPath id="ds-screen"><rect x={SX} y={SY} width={SW} height={SH} rx="38" /></clipPath>
-    <linearGradient id="ds-wall" x1="0" y1="0" x2="0.4" y2="1">
-      <stop offset="0" stop-color="#3a2410" /><stop offset="0.55" stop-color="#7a3a0e" /><stop offset="1" stop-color="#c4570a" />
-    </linearGradient>
-    <radialGradient id="ds-orb" cx="50%" cy="50%" r="50%">
-      <stop offset="0" stop-color="#e9b955" /><stop offset="0.5" stop-color="#e8863a" /><stop offset="1" stop-color="#e8863a" stop-opacity="0" />
-    </radialGradient>
   </defs>
 
   <!-- ── the phone ── -->
@@ -67,7 +61,7 @@
 
       <!-- Lock Screen -->
       <g class="scene" class:on={place === 'lock'}>
-        <rect x={SX} y={SY} width={SW} height={SH} fill="url(#ds-wall)" />
+        <rect x={SX} y={SY} width={SW} height={SH} fill="var(--c-petrol)" />
         <rect class="clock" x="140" y="138" width="60" height="64" rx="10" /><rect class="clock" x="220" y="138" width="60" height="64" rx="10" />
         <rect class="date" x="170" y="118" width="80" height="8" rx="4" />
         <g class="la">
@@ -82,7 +76,7 @@
 
       <!-- Home Screen -->
       <g class="scene" class:on={place === 'home'}>
-        <rect x={SX} y={SY} width={SW} height={SH} fill="url(#ds-wall)" opacity="0.55" />
+        <rect x={SX} y={SY} width={SW} height={SH} fill="var(--c-pale)" />
         {#each Array(Math.max(homeWidgets, 1)) as _, w}
           <g class="widget" style="--d:{w * 0.15}s" transform="translate(104 {98 + w * 150})">
             <rect class="wg" width="212" height="132" rx="22" />
@@ -112,7 +106,7 @@
             <rect class="b-line" x="134" y={150 + i * 70} width={120 + (i % 2) * 30} height="10" rx="5" />
           </g>
         {/each}
-        <circle class="orb" cx="210" cy="470" r="70" fill="url(#ds-orb)" />
+        <circle class="orb" cx="210" cy="470" r="70" />
         {#each Array(9) as _, i}
           <rect class="wave" x={160 + i * 12} y="456" width="6" height="28" rx="3" style="--d:{i * 0.09}s" />
         {/each}
@@ -167,101 +161,101 @@
   .stage { display: block; width: 100%; height: auto; overflow: visible; animation: float 7s ease-in-out infinite; }
   @keyframes float { 50% { transform: translateY(-6px); } }
 
-  .ds-frame { fill: var(--er-ink-2); stroke: color-mix(in srgb, var(--er-bronze) 55%, var(--chrome-bg)); stroke-width: 2; }
-  .btn-side { fill: color-mix(in srgb, var(--er-bronze) 30%, var(--chrome-bg)); }
-  .screen { fill: var(--chrome-ink); }
-  .dark { fill: var(--chrome-bg); }
+  .ds-frame { fill: var(--c-ink); }
+  .btn-side { fill: var(--c-ink); }
+  .screen { fill: var(--c-cream); }
+  .dark { fill: var(--c-ink); }
   .phone { transition: opacity 0.5s, transform 0.6s var(--er-ease); transform-origin: 210px 300px; transform-box: view-box; }
-  .phone.dim { opacity: 0.32; transform: scale(0.94) translateX(-10px); }
+  .phone.dim { opacity: 0.4; transform: scale(0.94) translateX(-10px); }
 
   .scene { opacity: 0; transition: opacity 0.5s; pointer-events: none; }
   .scene.on { opacity: 1; pointer-events: auto; }
 
   /* app */
-  .bar-h { fill: var(--chrome-bg); }
-  .ds-card { fill: color-mix(in srgb, var(--chrome-bg) 8%, transparent); }
-  .hero-card { fill: color-mix(in srgb, var(--er-bronze) 18%, transparent); }
-  .spark { fill: none; stroke: var(--er-bronze); stroke-width: 4; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
+  .bar-h { fill: var(--c-ink); }
+  .ds-card { fill: color-mix(in srgb, var(--c-ink) 14%, var(--c-cream)); }
+  .hero-card { fill: var(--c-petrol); }
+  .spark { fill: none; stroke: var(--c-orange); stroke-width: 9; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
   .scene.on .spark { animation: draw 1.6s 0.2s var(--er-ease) forwards; }
   @keyframes draw { to { stroke-dashoffset: 0; } }
-  .tabbar { fill: color-mix(in srgb, var(--chrome-ink) 94%, var(--chrome-bg)); }
-  .tab { fill: color-mix(in srgb, var(--chrome-bg) 28%, transparent); }
-  .tab-ind { fill: var(--er-orange); animation: walk calc(var(--n) * 1.1s) steps(var(--n)) infinite; }
+  .tabbar { fill: color-mix(in srgb, var(--c-cream) 94%, var(--c-ink)); }
+  .tab { fill: color-mix(in srgb, var(--c-ink) 28%, transparent); }
+  .tab-ind { fill: var(--c-orange); animation: walk calc(var(--n) * 1.1s) steps(var(--n)) infinite; }
   @keyframes walk { to { transform: translateX(calc(var(--n) * var(--w))); } }
 
   /* lock */
-  .clock { fill: color-mix(in srgb, var(--chrome-ink) 90%, transparent); }
-  .date { fill: color-mix(in srgb, var(--chrome-ink) 60%, transparent); }
-  .la-card { fill: color-mix(in srgb, var(--chrome-bg) 72%, transparent); }
-  .la-pin { fill: var(--er-amber-ink); }
-  .la-t { fill: color-mix(in srgb, var(--chrome-ink) 85%, transparent); }
-  .la-route { stroke: color-mix(in srgb, var(--chrome-ink) 25%, transparent); stroke-width: 6; stroke-linecap: round; }
-  .la-done { stroke: var(--er-amber-ink); stroke-width: 6; stroke-linecap: round; stroke-dasharray: 180; stroke-dashoffset: 180; }
-  .la-dot { fill: var(--chrome-ink); }
+  .clock { fill: color-mix(in srgb, var(--c-cream) 90%, transparent); }
+  .date { fill: color-mix(in srgb, var(--c-cream) 60%, transparent); }
+  .la-card { fill: var(--c-ink); }
+  .la-pin { fill: var(--c-orange); }
+  .la-t { fill: color-mix(in srgb, var(--c-cream) 85%, transparent); }
+  .la-route { stroke: var(--c-deep); stroke-width: 12; }
+  .la-done { stroke: var(--c-orange); stroke-width: 12; stroke-dasharray: 180; stroke-dashoffset: 180; }
+  .la-dot { fill: var(--c-cream); }
   .scene.on .la-done { animation: route 5s linear infinite; }
   .scene.on .la-dot { animation: dot 5s linear infinite; }
   @keyframes route { to { stroke-dashoffset: 0; } }
   @keyframes dot { to { transform: translateX(180px); } }
 
-  .island { fill: var(--chrome-bg); }
+  .island { fill: var(--c-ink); }
   .island-hit { cursor: pointer; }
   .island-x { opacity: 0; transition: opacity 0.45s; }
   [data-place='lock'] .island-x { opacity: 1; }
-  .ix-dot { fill: var(--er-amber-ink); }
-  .ix-bar { fill: color-mix(in srgb, var(--chrome-ink) 20%, transparent); }
-  .ix-fill { fill: var(--er-amber-ink); transform-box: fill-box; transform-origin: left; transform: scaleX(0.3); }
+  .ix-dot { fill: var(--c-orange); }
+  .ix-bar { fill: color-mix(in srgb, var(--c-cream) 20%, transparent); }
+  .ix-fill { fill: var(--c-orange); transform-box: fill-box; transform-origin: left; transform: scaleX(0.3); }
   [data-place='lock'] .ix-fill { animation: fill 5s linear infinite; }
   @keyframes fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
   /* home */
   .widget { opacity: 0; transition: opacity 0.5s var(--d); }
   .scene.on .widget { opacity: 1; }
-  .wg { fill: color-mix(in srgb, var(--chrome-ink) 92%, transparent); }
-  .wg-bar { fill: var(--er-orange); transform-box: fill-box; transform-origin: left; }
-  .wg-bar:nth-of-type(2) { fill: var(--er-amber); }
+  .wg { fill: var(--c-paper); }
+  .wg-bar { fill: var(--c-orange); transform-box: fill-box; transform-origin: left; }
+  .wg-bar:nth-of-type(2) { fill: var(--c-burnt); }
   .scene.on .wg-bar { animation: grow 0.9s var(--d) var(--er-ease) both; }
   @keyframes grow { from { transform: scaleX(0); } }
-  .wg-box { fill: none; stroke: var(--chrome-bg); stroke-width: 2.5; }
-  .wg-box.tick { fill: var(--er-bronze); stroke: var(--er-bronze); }
-  .wg-line { fill: color-mix(in srgb, var(--chrome-bg) 25%, transparent); }
-  .icon { fill: color-mix(in srgb, var(--chrome-ink) 50%, transparent); }
+  .wg-box { fill: var(--c-ink); }
+  .wg-box.tick { fill: var(--c-orange); }
+  .wg-line { fill: color-mix(in srgb, var(--c-ink) 25%, transparent); }
+  .icon { fill: color-mix(in srgb, var(--c-cream) 50%, transparent); }
 
   /* siri */
-  .bubble rect:first-child { fill: color-mix(in srgb, var(--chrome-ink) 12%, transparent); stroke: color-mix(in srgb, var(--chrome-ink) 30%, transparent); }
-  .b-line { fill: color-mix(in srgb, var(--chrome-ink) 70%, transparent); }
+  .bubble rect:first-child { fill: color-mix(in srgb, var(--c-cream) 12%, transparent); }
+  .b-line { fill: color-mix(in srgb, var(--c-cream) 70%, transparent); }
   .bubble { opacity: 0; transition: opacity 0.4s var(--d); }
   .scene.on .bubble { opacity: 1; }
-  .orb { animation: breathe 2.4s ease-in-out infinite; transform-origin: 210px 470px; transform-box: view-box; }
+  .orb { fill: var(--c-orange); animation: breathe 2.4s ease-in-out infinite; transform-origin: 210px 470px; transform-box: view-box; }
   @keyframes breathe { 50% { transform: scale(1.15); } }
-  .wave { fill: var(--chrome-ink); transform-box: fill-box; transform-origin: center; animation: wave 0.9s var(--d) ease-in-out infinite alternate; }
+  .wave { fill: var(--c-cream); transform-box: fill-box; transform-origin: center; animation: wave 0.9s var(--d) ease-in-out infinite alternate; }
   @keyframes wave { from { transform: scaleY(0.25); } }
 
   /* background */
-  .ping { fill: none; stroke: var(--er-amber-ink); stroke-width: 2; transform-origin: 210px 250px; transform-box: view-box; animation: ping 2.4s ease-out infinite; }
+  .ping { fill: var(--c-deep); transform-origin: 210px 250px; transform-box: view-box; animation: ping 2.4s ease-out infinite; }
   .ping.p2 { animation-delay: 0.8s; } .ping.p3 { animation-delay: 1.6s; }
-  @keyframes ping { from { transform: scale(1); opacity: 0.9; } to { transform: scale(5); opacity: 0; } }
-  .pin-big { fill: var(--er-orange-ink); }
-  .pin-hole { fill: var(--chrome-bg); }
-  .mode circle { fill: none; stroke: color-mix(in srgb, var(--chrome-ink) 35%, transparent); stroke-width: 2; }
-  .mode-arc { fill: none; stroke: var(--chrome-ink); stroke-width: 3; stroke-linecap: round; }
+  @keyframes ping { from { transform: scale(1); opacity: 1; } to { transform: scale(5.5); opacity: 0; } }
+  .pin-big { fill: var(--c-orange); }
+  .pin-hole { fill: var(--c-ink); }
+  .mode circle { fill: var(--c-petrol); }
+  .mode-arc { fill: none; stroke: var(--c-cream); stroke-width: 6; }
   .scene.on .mode-arc { animation: spin 1.6s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
 
   /* watch */
-  .watch { cursor: pointer; transition: transform 0.6s var(--er-ease), opacity 0.5s; transform-origin: 520px 330px; transform-box: view-box; opacity: 0.85; }
+  .watch { cursor: pointer; transition: transform 0.6s var(--er-ease), opacity 0.5s; transform-origin: 520px 330px; transform-box: view-box; }
   .watch.on { transform: scale(1.32) translateX(-60px); opacity: 1; }
-  .strap { fill: color-mix(in srgb, var(--er-bronze) 55%, var(--chrome-bg)); }
-  .crown { fill: color-mix(in srgb, var(--er-bronze) 55%, var(--chrome-bg)); }
-  .wt-screen { fill: var(--chrome-bg); }
-  .wt-track { fill: none; stroke: color-mix(in srgb, var(--chrome-ink) 18%, transparent); stroke-width: 5; }
-  .wt-ring { fill: none; stroke: var(--er-amber-ink); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 0.3;
+  .strap { fill: var(--c-burnt); }
+  .crown { fill: var(--c-burnt); }
+  .wt-screen { fill: var(--c-ink); }
+  .wt-track { fill: none; stroke: color-mix(in srgb, var(--c-cream) 18%, transparent); stroke-width: 9; }
+  .wt-ring { fill: none; stroke: var(--c-orange); stroke-width: 9; stroke-dasharray: 1; stroke-dashoffset: 0.3;
     transform-box: fill-box; transform-origin: center; transform: rotate(-90deg); }
-  .wt-ring:nth-of-type(4) { stroke: var(--er-orange-ink); }
+  .wt-ring:nth-of-type(4) { stroke: var(--c-orange); }
   .watch.on .wt-ring { animation: ring 1.4s var(--d) var(--er-ease) both; }
   @keyframes ring { from { stroke-dashoffset: 1; } }
-  .wt-time { fill: color-mix(in srgb, var(--chrome-ink) 85%, transparent); }
-  .wt-page { fill: color-mix(in srgb, var(--chrome-ink) 35%, transparent); }
-  .wt-page.first { fill: var(--chrome-ink); }
+  .wt-time { fill: color-mix(in srgb, var(--c-cream) 85%, transparent); }
+  .wt-page { fill: color-mix(in srgb, var(--c-cream) 35%, transparent); }
+  .wt-page.first { fill: var(--c-cream); }
 
   @media (prefers-reduced-motion: reduce) {
     .spark { stroke-dashoffset: 0; }

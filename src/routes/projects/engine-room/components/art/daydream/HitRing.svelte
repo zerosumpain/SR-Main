@@ -1,42 +1,31 @@
 <script lang="ts">
-  // HitRing — the one score that counts, as a dial: of the notes I rated, the share I called
-  // useful. The arc winds up to the live figure the first time it is seen. With no live
-  // figure the ring stays empty and the centre says so; a dash is honest, a zero would lie.
-  import { shown } from '../../../lib/motion';
-  import Counter from '../../kit/Counter.svelte';
+  // HitRing — the one score that counts, as a cake: of the notes I rated, the slice I called
+  // useful. With no live figure there is no slice and the words say so; a dash is honest, a
+  // zero would lie.
+  import Figure from '$lib/components/now/Figure.svelte';
+  import { useStage } from '$lib/now/stage.svelte';
 
   interface Props { rate: number | null; rated: number | null; windowDays: number }
   let { rate, rated, windowDays }: Props = $props();
   const pct = $derived(rate == null ? null : Math.round(rate * 100));
+  const arrive = useStage()?.arrive;
 </script>
 
-<div class="hr" {@attach shown({ amount: 0.4 })} role="img"
-  aria-label={pct == null ? 'The live score is not available right now.' : `${pct} percent of the ${rated} notes I rated in the last ${windowDays} days were useful.`}>
-  <svg viewBox="0 0 240 240" aria-hidden="true">
-    {#each Array(40) as _, i}
-      <line class="tick" class:on={pct != null && i < Math.round((pct / 100) * 40)} x1="120" y1="8" x2="120" y2="22" transform="rotate({i * 9} 120 120)" style="--d:{0.3 + i * 0.02}s" />
-    {/each}
-    <circle class="track" cx="120" cy="120" r="86" />
-    <circle class="arc" cx="120" cy="120" r="86" pathLength="100" style="--v:{pct ?? 0}" />
+<div class="hr" {@attach arrive}>
+  <svg viewBox="0 0 200 200" role="img" aria-label={pct == null ? 'The live score is not available right now.' : `${pct} percent of the ${rated} notes I rated in the last ${windowDays} days were useful.`}>
+    <circle cx="100" cy="100" r="100" fill="var(--c-deep)" />
+    <!-- A stroke as wide as the circle is deep fills it, and can be wound round. -->
+    <circle class="slice" cx="100" cy="100" r="50" pathLength="100" style="--v: {pct ?? 0}" />
+    <circle cx="100" cy="100" r="56" fill="var(--p-ground)" />
   </svg>
-  <div class="mid">
-    <b><Counter value={pct} />{#if pct != null}<span>%</span>{/if}</b>
-    <span>{pct == null ? 'not available right now' : 'were useful'}</span>
-  </div>
+  <p class="mid"><Figure value={pct} /><span>{pct == null ? 'not available right now' : '% were useful'}</span></p>
 </div>
 
 <style>
-  .hr { position: relative; width: 100%; max-width: 420px; aspect-ratio: 1; margin: 0 auto; }
-  svg { width: 100%; height: 100%; display: block; transform: rotate(-90deg); }
-  .tick { stroke: var(--rule-strong); stroke-width: 3; }
-  .tick.on { stroke: var(--tone-text); }
-  .track { fill: none; stroke: var(--rule); stroke-width: 22; }
-  .arc { fill: none; stroke: var(--tone); stroke-width: 22; stroke-dasharray: var(--v) 100; transition: stroke-dasharray 1.8s var(--er-ease) 0.2s; }
-  .hr:global([data-armed]:not([data-shown])) .arc { stroke-dasharray: 0 100; }
-  .hr:global([data-armed]:not([data-shown])) .tick.on { stroke: var(--rule-strong); }
-  .tick { transition: stroke 0.3s var(--d); }
-  .mid { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center; }
-  .mid b { font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: clamp(54px, 8vw, 104px); line-height: 0.9; color: var(--fg); }
-  .mid b span { font-size: max(0.45em, var(--fs-label-xs)); color: var(--tone-text); }
-  .mid > span { font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: 0.12em; text-transform: uppercase; color: var(--fg-3); }
+  .hr { position: relative; width: 100%; max-width: 560px; aspect-ratio: 1; margin: 0 auto; }
+  svg { width: 100%; height: 100%; display: block; }
+  .slice { fill: none; stroke: var(--p-mark); stroke-width: 100; stroke-dasharray: var(--v) 100; transform: rotate(-90deg); transform-origin: 100px 100px; transition: stroke-dasharray 1.6s cubic-bezier(0.2, 0.9, 0.2, 1); }
+  .hr:global([data-wait]) .slice { stroke-dasharray: 0 100; }
+  .mid { position: absolute; inset: 0; margin: 0; display: grid; place-content: center; justify-items: center; text-align: center; font-size: clamp(4.5rem, 11cqi, 10rem); line-height: 1; }
+  .mid > span:last-child { font-size: var(--fs-body-lg); font-weight: 700; }
 </style>

@@ -38,8 +38,6 @@ export interface Part {
   headline: readonly string[];
   /** One paragraph under the hub title. */
   lede: string;
-  /** CSS colour token for the part's fill. Text uses the surface-safe shade the layout derives. */
-  tone: string;
   leaves: Leaf[];
 }
 
@@ -49,7 +47,6 @@ export const PARTS: Part[] = [
     ...DAYDREAM_COPY.hub,
     no: 'I',
     name: 'Daydream',
-    tone: 'var(--er-amber)',
     leaves: [
       { slug: 'questions', label: 'Questions', ask: 'How does it decide what to think about?',
         instrument: 'Spin the clock, try the grid, see the next questions it will ask',
@@ -67,7 +64,6 @@ export const PARTS: Part[] = [
     ...BUILD_COPY.hub,
     no: 'II',
     name: 'Build',
-    tone: 'var(--er-orange)',
     leaves: [
       { slug: 'backlog', label: 'Backlog', ask: 'Where do the ideas come from?',
         instrument: 'Watch ideas flow into one queue, see what waits for me, step through the night shift',
@@ -88,7 +84,6 @@ export const PARTS: Part[] = [
     ...APP_COPY.hub,
     no: 'III',
     name: 'App',
-    tone: 'var(--er-bronze)',
     leaves: [
       { slug: 'surfaces', label: 'Surfaces', ask: 'Where does it show up on my phone?',
         instrument: 'Point at the phone or the watch and see what lives there',

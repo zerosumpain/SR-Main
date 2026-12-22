@@ -1,14 +1,16 @@
 <script lang="ts">
   import Layout from '$lib/components/sr/Layout.svelte';
-  // The App hub. The hero shows the whole idea in one drawing: devices, one doorway, the site.
-  // The ink band counts what the app is made of, read from its own project files and the
+  // The App hub. The hero shows the whole idea in one drawing: devices, one door, the site.
+  // The band under it counts what the app is made of, read from its own project files and the
   // site's route list, and lays out its targets as the pieces Apple ships.
   import PartHub from '../components/PartHub.svelte';
   import PageFoot from '../components/PageFoot.svelte';
+  import Masthead from '../components/kit/Masthead.svelte';
+  import Wall from '../components/kit/Wall.svelte';
   import Stat from '../components/viz/Stat.svelte';
-  import AppEmblem from '../components/art/app/AppEmblem.svelte';
+  import Stats from '../components/viz/Stats.svelte';
+  import Knock from '../components/art/app/Knock.svelte';
   import { APP } from '../lib/app';
-  import { cascade } from '../lib/motion';
 
   let { data } = $props();
   const areas = $derived(data.facts.app.nativeAreas);
@@ -20,57 +22,39 @@
   // target still gets a sensible line.
   const PLATFORM: Record<string, string> = { iOS: 'iPhone', watchOS: 'Apple Watch' };
   const kindOf = (t: (typeof APP.targets)[number]) =>
-    t.type === 'application' ? `the ${PLATFORM[t.platform] ?? t.platform} app` : `${PLATFORM[t.platform] ?? t.platform} widgets and live updates`;
+    t.type === 'application' ? `The ${PLATFORM[t.platform] ?? t.platform} app` : `${PLATFORM[t.platform] ?? t.platform} widgets and live updates`;
 </script>
 <svelte:head><title>App — The Engine Room</title></svelte:head>
-<Layout>
-<PartHub part="app">
-  {#snippet art()}<AppEmblem {phones} {watches} />{/snippet}
-
-  <div class="live">
-    <header class="l-head">
-      <span class="er-kicker">What it’s made of · read from the app’s own source</span>
-      <h2 class="er-display l-title">{APP.targets.length} pieces,<br />one doorway</h2>
-    </header>
-    <div class="stats sr-grid" data-kind="tiles" data-fit {@attach cascade()}>
-      <Stat value={endpoints} label="doorways on the site the app can knock on" lead />
-      <Stat value={APP.tabs.length} label="tabs on the phone" />
-      <Stat value={APP.widgets.length + APP.complications.length} label="widgets, Lock Screen and watch-face extras" />
-      <Stat value={APP.intents.length} label="things you can ask Siri to do" />
-    </div>
-    <ol class="targets sr-grid" data-kind="tiles" data-fit {@attach cascade(':scope > li', { gap: 0.1 })}>
-      {#each APP.targets as t, i (t.id)}
-        <li>
-          <span class="t-no">{String(i + 1).padStart(2, '0')}</span>
-          <svg viewBox="0 0 40 40" aria-hidden="true" class="t-ico">
-            {#if t.platform === 'watchOS'}
-              <rect x="10" y="9" width="20" height="22" rx="6" /><path d="M15 9V3h10v6M15 31v6h10v-6" />
-            {:else}
-              <rect x="12" y="3" width="16" height="34" rx="4" /><path d="M17 7h6" />
-            {/if}
-            {#if t.type !== 'application'}<rect class="ext" x="24" y="22" width="12" height="12" rx="2" />{/if}
-          </svg>
-          <b>{kindOf(t)}</b>
-          <span class="t-kind">{t.type === 'application' ? 'an app' : 'an extension'} · {PLATFORM[t.platform] ?? t.platform}</span>
-        </li>
-      {/each}
-    </ol>
-  </div>
+<Wall><Layout>
+<PartHub part="app" floor>
+  {#snippet art()}<Knock {phones} {watches} />{/snippet}
+  <Masthead kicker="What it’s made of, read from the app’s own source" lines={[`${APP.targets.length} pieces,`, 'one doorway']} />
+  <Stats min={240}>
+    <Stat value={endpoints} label="doorways on the site the app can knock on" lead />
+    <Stat value={APP.tabs.length} label="tabs on the phone" lead />
+    <Stat value={APP.widgets.length + APP.complications.length} label="widgets, Lock Screen and watch-face extras" lead />
+    <Stat value={APP.intents.length} label="things you can ask Siri to do" lead />
+  </Stats>
+  <ol class="targets sr-grid" data-kind="tiles" data-fit>
+    {#each APP.targets as t (t.id)}
+      <li>
+        <svg viewBox="0 0 120 170" aria-hidden="true">
+          {#if t.platform === 'watchOS'}<path d="M34 8H86V162H34Z" fill="var(--c-burnt)" /><rect x="14" y="40" width="92" height="92" rx="22" fill="var(--c-cream)" />
+          {:else}<rect x="16" y="4" width="88" height="162" rx="16" fill="var(--c-cream)" /><rect x="46" y="14" width="28" height="8" rx="4" fill="var(--c-ink)" />{/if}
+          {#if t.type !== 'application'}<rect x={t.platform === 'watchOS' ? 38 : 30} y={t.platform === 'watchOS' ? 64 : 40} width={t.platform === 'watchOS' ? 44 : 60} height="44" fill="var(--c-orange)" />{:else}<path d="M36 62H84V76H36ZM36 86H70V100H36Z" fill="var(--c-ink)" />{/if}
+        </svg>
+        <p class="er-name as-is">{kindOf(t)}</p>
+        <p class="sub">{t.type === 'application' ? 'An app' : 'An extension'}, {PLATFORM[t.platform] ?? t.platform}</p>
+      </li>
+    {/each}
+  </ol>
 </PartHub>
 <PageFoot />
-</Layout>
+</Layout></Wall>
 
 <style>
-  .l-head { margin-bottom: clamp(24px, 3vw, 40px); }
-  .l-title { font-size: clamp(34px, 4.6vw, 68px); }
-  .stats { display: grid; --layout-tile-min: var(--layout-figure-min); gap: 18px 28px; margin-bottom: clamp(32px, 4vw, 56px); }
-  .targets { list-style: none; margin: 0; padding: 0; display: grid; --layout-tile-min: var(--layout-figure-min); gap: 1px;
-    background: var(--rule); border: 1px solid var(--rule); }
-  .targets li { background: var(--ground); padding: 20px; display: flex; flex-direction: column; gap: 8px; }
-  .t-no { font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--tone-text); letter-spacing: 0.12em; }
-  .t-ico { width: 44px; height: 44px; }
-  .t-ico rect, .t-ico path { fill: none; stroke: var(--fg); stroke-width: 2.4; }
-  .t-ico .ext { fill: var(--tone); stroke: var(--tone); }
-  .targets b { font-family: var(--font-display); font-weight: var(--font-display-weight); text-transform: uppercase; font-size: 19px; line-height: 1.05; color: var(--fg); }
-  .t-kind { font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--fg-3); }
+  .targets { list-style: none; margin: clamp(40px, 5vw, 72px) 0 0; padding: 0; --layout-tile-min: var(--layout-figure-min); gap: 32px 28px; }
+  .targets li { display: grid; gap: 8px; align-content: start; }
+  .targets svg { height: 170px; margin-bottom: 10px; }
+  .targets p { margin: 0; }
 </style>

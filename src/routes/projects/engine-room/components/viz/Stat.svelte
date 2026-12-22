@@ -1,39 +1,38 @@
 <script lang="ts">
   // Stat — one figure, big, with what it counts underneath.
   //
-  // A number counts up the first time it is seen (kit/Counter). A string is printed as it
-  // comes: a time window or a range. Every figure on this study is read from code or the
-  // database, never typed, so `how` is there for the rare tile that needs its source spelled out.
-  import Counter from '../kit/Counter.svelte';
+  // A number rolls in the first time it is seen, as every figure on the front page does. A
+  // string is printed as it comes: a time window or a range. Every figure on this study is
+  // read from code or the database, never typed.
+  import Figure from '$lib/components/now/Figure.svelte';
 
   interface Props {
+    /** Null prints a dash: a dash says we don't know, a zero is a claim. */
     value: string | number | null | undefined;
     unit?: string;
-    prefix?: string;
-    places?: number;
+    /** How a number is written, if not as whole digits: "$0.50". */
+    format?: (n: number) => string;
     label: string;
-    /** How it was measured. Shown on hover/focus and to screen readers. */
-    how?: string;
-    /** A colour override. Normally the page's part colour is right. */
-    tone?: string;
     /** Bigger treatment for the one number that matters most on a page. */
     lead?: boolean;
   }
-  let { value, unit, prefix, places = 0, label, how, tone, lead = false }: Props = $props();
+  let { value, unit, format, label, lead = false }: Props = $props();
+
+  // It shrinks to fit its column rather than run into the next one.
+  const print = $derived(typeof value === 'string' ? value : value == null ? '—' : format ? format(value) : value.toLocaleString('en-GB'));
+  const ems = $derived(Math.round(([...print].length * 0.63 + (unit ? unit.length * 0.25 + 0.12 : 0)) * 100) / 100);
 </script>
 
-<div class="stat" class:lead style={tone ? `--tone:${tone};--tone-text:${tone}` : ''} title={how}>
-  <b class="s-val">{#if typeof value === 'number' || value == null}<Counter {value} {places} prefix={prefix ?? ''} />{:else}{value}{/if}{#if unit}<span class="s-unit">{unit}</span>{/if}</b>
+<div class="stat" class:lead style="--em: {ems}">
+  <b class="s-val">{#if typeof value === 'string'}{value}{#if unit}<span class="s-unit">{unit}</span>{/if}{:else}<Figure {value} {unit} {format} />{/if}</b>
   <span class="s-lab">{label}</span>
-  {#if how}<span class="s-how">{how}</span>{/if}
 </div>
 
 <style>
-  .stat { border-top: 2px solid var(--tone); padding: 12px 2px 4px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-  .s-val { font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: clamp(30px, 3vw, 42px); line-height: 0.95;
-    color: var(--fg); letter-spacing: calc(var(--tracking-display) * 0.5); }
-  .lead .s-val { font-size: clamp(44px, 5vw, 72px); color: var(--tone-text); }
-  .s-unit { font-family: var(--font-mono); font-size: max(0.36em, var(--fs-label-xs)); font-weight: 500; color: var(--fg-3); margin-left: 4px; letter-spacing: 0; }
-  .s-lab { font-size: var(--fs-label); line-height: 1.45; color: var(--fg-2); }
-  .s-how { font-family: var(--font-mono); font-size: var(--fs-label-xs); line-height: 1.4; color: var(--fg-3); overflow-wrap: anywhere; }
+  .stat { container-type: inline-size; border-top: 4px solid var(--fg); padding-top: 14px; display: grid; grid-template-rows: 1em auto; align-items: end; align-content: start; gap: 8px; min-width: 0; font-size: clamp(2.75rem, 5cqi, 5rem); }
+  .lead { font-size: clamp(3.75rem, 8cqi, 8.5rem); }
+  .s-val { font-family: var(--font-display); font-weight: 800; font-size: min(1em, calc(100cqi / var(--em))); line-height: 1; letter-spacing: -0.045em; white-space: nowrap; }
+  .lead .s-val :global(.figure) { margin-block: -0.1em -0.06em; }
+  .s-unit { margin-left: 0.12em; letter-spacing: -0.01em; font-size: max(0.4em, var(--fs-label)); }
+  .s-lab { font-size: var(--fs-body); line-height: 1.35; text-wrap: pretty; }
 </style>

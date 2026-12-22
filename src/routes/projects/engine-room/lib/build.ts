@@ -180,10 +180,10 @@ export const BACKLOG_COPY = {
 } as const;
 
 export const DEVELOP_COPY = {
-  line: { plain: 'Press play and watch one idea travel the whole line. The stations in blue are where it waits for me.', eng: 'Every delivery stage the builder stores, in order. The petrol stations are the ones that block on the owner.' },
+  line: { plain: 'Press play and watch one idea travel the whole line. The ones marked “my move” are where it waits for me.', eng: 'Every delivery stage the builder stores, in order. The ones marked “my move” block on the owner.' },
   track: { plain: 'Every delivery is told how far it may go before it starts. Even the furthest setting never presses merge itself.', eng: 'The release policy bounds the furthest state a delivery can reach. Merge is always CI’s decision, gated by the risk tier.' },
   lanes: { plain: 'Before anything is built, a brief is sorted into one of these, because only one of them touches this site’s own code.', eng: 'Brief lane classification runs at grooming time and decides which repository and sandbox a delivery gets.' },
-  rounds: { plain: 'Each square is one round of work it may do alone. The bright ones are what it gets by default; it can be allowed more, but never past the last square.', eng: 'Autopilot rounds, default against the hard maximum. An adversary model judges each unattended round.' },
+  rounds: { plain: 'Each square is one round of work it may do alone. The dark ones are what it gets by default; it can be allowed more, but never past the last square.', eng: 'Autopilot rounds, default against the hard maximum. An adversary model judges each unattended round.' },
 } as const;
 
 export const VERIFY_EXTRA = {

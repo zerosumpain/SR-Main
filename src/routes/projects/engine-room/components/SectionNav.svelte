@@ -1,16 +1,20 @@
 <script lang="ts">
-  // SectionNav — the ink bar every page sits under, and the chapter strip inside a part.
+  // SectionNav — the bar every page sits under, and the chapter strip inside a part.
   //
-  // Row one is the whole study at a glance: the brand, the three parts in their own colours,
-  // the plain-English / engineering switch and Ask. Inside a part, row two lists its chapters
-  // as numbered stops, so a reader always knows where they are and how far there is to go.
-  // A hairline in the part's colour runs along the bottom as the page scrolls. Under about
-  // a thousand pixels the parts fold into one drawer, which also carries the switch.
+  // One row: home and the way back, the study's name, the three parts in their own colours,
+  // the plain-English / engineering switch, Ask and the theme. It is one row and no more
+  // because the posters under it are a window high less this bar. Inside a part a second row
+  // lists its chapters as numbered stops. Under about eleven hundred pixels the parts fold
+  // into one drawer, which also carries the switch.
+  import type { Snippet } from 'svelte';
   import { page } from '$app/state';
-  import { scroll } from '../lib/motion';
+  import ThemeToggle from '$lib/components/sr/ThemeToggle.svelte';
   import { app } from '../lib/appState.svelte';
-  import { still } from '../lib/motion';
+  import { cog } from '../lib/gear';
   import { B, PARTS, href, partById } from '../lib/nav';
+
+  // The way home is the layout's to give: the site's nav test looks for it there.
+  let { back }: { back: Snippet } = $props();
 
   const pathname = $derived(page.url.pathname.replace(/\/$/, ''));
   const atIndex = $derived(pathname === B);
@@ -20,165 +24,134 @@
   const label = $derived(atIndex ? 'Overview' : currentLeaf ? currentLeaf.label : part ? part.name : 'Contents');
 
   let menuOpen = $state(false);
-  $effect(() => { pathname; menuOpen = false; });
+  $effect(() => { void pathname; menuOpen = false; });
 
-  function readingLine(el: HTMLElement) {
-    if (still()) return;
-    return scroll((p: number) => { el.style.transform = `scaleX(${p})`; });
-  }
+  // On a phone the chapters are wider than the screen: bring the current one into view.
+  let chapters = $state<HTMLElement>();
+  $effect(() => {
+    void pathname;
+    const on = chapters?.querySelector<HTMLElement>('[aria-current]');
+    if (chapters && on) chapters.scrollLeft = on.offsetLeft - (chapters.clientWidth - on.offsetWidth) / 2;
+  });
 </script>
+
+{#snippet voice(long: boolean)}
+  <div class="seg" role="group" aria-label="Explain it as">
+    <button class:on={app.narrative === 'eli5'} aria-pressed={app.narrative === 'eli5'} onclick={() => (app.narrative = 'eli5')}
+            title="Plain English: what it does and why, no jargon">{long ? 'Plain English' : 'Plain'}</button>
+    <button class:on={app.narrative === 'research'} aria-pressed={app.narrative === 'research'} onclick={() => (app.narrative = 'research')}
+            title="The engineering view: the same points, with the mechanism">Engineering</button>
+  </div>
+{/snippet}
 
 <div class="bar" data-surface="ink">
   <div class="row">
+    <div class="back">{@render back()}</div>
     <a class="er-brand" href={B} aria-label="The Engine Room, overview">
-      <svg class="mark" viewBox="0 0 48 48" aria-hidden="true">
-        <circle cx="24" cy="24" r="15" fill="none" stroke="currentColor" stroke-width="5" stroke-dasharray="6 3.4" />
-        <circle cx="24" cy="24" r="6" fill="currentColor" />
-      </svg>
+      <svg class="mark" viewBox="-50 -50 100 100" aria-hidden="true"><path d={cog({ n: 10, r: 34, tooth: 13 }, 0, 14)} fill-rule="evenodd" /></svg>
       <span class="b-name">The Engine Room</span>
     </a>
 
     <nav class="parts" aria-label="Parts">
-      {#each PARTS as p}
-        <a class="part" class:on={currentPart === p.id} data-part={p.id} href={href(p.id)} title={p.strap}
-           aria-current={currentPart === p.id && !currentLeaf ? 'page' : undefined}>
-          <span class="p-no">{p.no}</span><span class="p-name">{p.name}</span>
-        </a>
+      {#each PARTS as p (p.id)}
+        <a class="part" class:on={currentPart === p.id} style="--c: var(--er-{p.id})" href={href(p.id)} title={p.strap}
+           aria-current={currentPart === p.id && !currentLeaf ? 'page' : undefined}>{p.name}</a>
       {/each}
     </nav>
 
     <div class="tools">
-      <div class="seg" role="group" aria-label="Explain it as">
-        <button class:on={app.narrative === 'eli5'} aria-pressed={app.narrative === 'eli5'} onclick={() => (app.narrative = 'eli5')}
-                title="Plain English: what it does and why, no jargon">Plain</button>
-        <button class:on={app.narrative === 'research'} aria-pressed={app.narrative === 'research'} onclick={() => (app.narrative = 'research')}
-                title="The engineering view: the same points, with the mechanism">Engineering</button>
-      </div>
-      <button class="ask" onclick={() => (app.askOpen = true)}><span aria-hidden="true">✦</span> Ask</button>
+      <div class="wide">{@render voice(false)}</div>
+      <button class="ask" onclick={() => (app.askOpen = true)}>Ask it</button>
+      <ThemeToggle />
       <button class="burger" onclick={() => (menuOpen = !menuOpen)} aria-expanded={menuOpen} aria-controls="er-drawer">
         <span class="bg-cur">{label}</span>
-        <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" class="bg-ico" class:open={menuOpen}>
-          <path d="M3 6h14M3 10h14M3 14h14" stroke="currentColor" stroke-width="1.8" />
-        </svg>
+        <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M2 5h16M2 10h16M2 15h16" stroke="currentColor" stroke-width="3" /></svg>
       </button>
     </div>
   </div>
 
   {#if part}
-    <nav class="chapters" data-part={part.id} aria-label="Chapters in {part.name}">
-      <a class="ch hub" class:on={!currentLeaf} href={href(part.id)} aria-current={!currentLeaf ? 'page' : undefined}>
-        <span class="c-no">{part.no}</span>{part.name}
-      </a>
-      {#each part.leaves as l, i}
+    <nav class="chapters" bind:this={chapters} style="--c: var(--er-{part.id})" aria-label="Chapters in {part.name}">
+      <a class="ch" class:on={!currentLeaf} href={href(part.id)} aria-current={!currentLeaf ? 'page' : undefined}>All of {part.name}</a>
+      {#each part.leaves as l, i (l.slug)}
         <a class="ch" class:on={currentLeaf?.slug === l.slug} href={href(part.id, l.slug)}
-           aria-current={currentLeaf?.slug === l.slug ? 'page' : undefined}>
-          <span class="c-no">{part.no}.{i + 1}</span>{l.label}
-        </a>
+           aria-current={currentLeaf?.slug === l.slug ? 'page' : undefined}><span class="c-no">{i + 1}</span>{l.label}</a>
       {/each}
     </nav>
   {/if}
-
-  <span class="line" data-part={part?.id} aria-hidden="true" {@attach readingLine}></span>
 
   {#if menuOpen}
     <button class="scrim" aria-label="Close menu" onclick={() => (menuOpen = false)}></button>
     <nav class="drawer" id="er-drawer" aria-label="All pages">
       <a class="d-top" class:on={atIndex} href={B}>Overview</a>
-      {#each PARTS as p}
-        <div class="d-part" data-part={p.id}>
-          <a class="d-head" class:on={currentPart === p.id && !currentLeaf} href={href(p.id)}>
-            <span class="d-no">Part {p.no}</span><b>{p.name}</b><span class="d-strap">{p.strap}</span>
-          </a>
-          {#each p.leaves as l, i}
-            <a class="d-item" class:on={currentLeaf?.slug === l.slug && currentPart === p.id} href={href(p.id, l.slug)}>
-              <span class="d-n">{p.no}.{i + 1}</span>{l.label}
-            </a>
+      {#each PARTS as p (p.id)}
+        <div class="d-part" style="--c: var(--er-{p.id})">
+          <a class="d-head" class:on={currentPart === p.id && !currentLeaf} href={href(p.id)}><b>{p.name}</b><span>{p.strap}</span></a>
+          {#each p.leaves as l, i (l.slug)}
+            <a class="d-item" class:on={currentLeaf?.slug === l.slug && currentPart === p.id} href={href(p.id, l.slug)}><span class="c-no">{i + 1}</span>{l.label}</a>
           {/each}
         </div>
       {/each}
-      <div class="d-seg seg" role="group" aria-label="Explain it as">
-        <button class:on={app.narrative === 'eli5'} aria-pressed={app.narrative === 'eli5'} onclick={() => (app.narrative = 'eli5')}>Plain English</button>
-        <button class:on={app.narrative === 'research'} aria-pressed={app.narrative === 'research'} onclick={() => (app.narrative = 'research')}>Engineering</button>
-      </div>
+      <div class="d-seg">{@render voice(true)}</div>
     </nav>
   {/if}
 </div>
 
 <style>
-  .bar { position: relative; background: var(--er-ink); border-bottom: 1px solid var(--rule); }
-  .row { display: flex; align-items: center; gap: 12px 22px; padding: 10px var(--er-gutter); max-width: calc(var(--er-measure) + 2 * var(--er-gutter)); margin: 0 auto; box-sizing: border-box; }
+  /* FieldStudyNav is drawn for a paper ground. This is the site's dark chrome. */
+  .bar { --text-muted: var(--on-ink-80); --text-primary: var(--chrome-ink); position: relative; background: var(--chrome-bg); border-bottom: 1px solid var(--rule); }
+  .row { display: flex; align-items: center; gap: 0 clamp(12px, 1.8vw, 26px); height: 56px; padding: 0 var(--gutter); }
+  .back { flex: none; }
+  .er-brand { display: inline-flex; align-items: center; gap: 10px; flex: none; text-decoration: none; color: var(--fg); }
+  .mark { width: 28px; height: 28px; fill: var(--accent-on-dark); animation: turn 18s linear infinite; }
+  @keyframes turn { to { transform: rotate(1turn); } }
+  .b-name { font-family: var(--font-display); font-weight: 800; text-transform: uppercase; font-size: var(--fs-body-lg); letter-spacing: -0.035em; white-space: nowrap; }
 
-  .er-brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: var(--fg); flex-shrink: 0; }
-  .mark { width: 26px; height: 26px; color: var(--er-orange-ink); animation: turn 18s linear infinite; }
-  @keyframes turn { to { transform: rotate(360deg); } }
-  .b-name { font-family: var(--font-display); font-weight: var(--font-display-weight); text-transform: uppercase; font-size: 17px; letter-spacing: 0.01em; white-space: nowrap; }
-
-  .parts { display: flex; gap: 4px; margin-left: 8px; }
-  .part { position: relative; display: inline-flex; align-items: baseline; gap: 7px; padding: 8px 14px 9px; text-decoration: none;
-    color: var(--fg-2); font-family: var(--font-mono); font-size: var(--fs-label); letter-spacing: 0.06em; text-transform: uppercase;
-    border-radius: 0; transition: color 0.2s, background 0.2s; }
-  .part::after { content: ''; position: absolute; left: 14px; right: 14px; bottom: 3px; height: 2px; background: var(--tone-text);
-    transform: scaleX(0); transform-origin: left; transition: transform 0.35s var(--er-ease); }
-  .part:hover { color: var(--fg); background: var(--wash); }
-  .part:hover::after, .part.on::after { transform: scaleX(1); }
-  .part.on { color: var(--fg); }
-  .p-no { color: var(--tone-text); font-size: var(--fs-label-xs); }
+  .parts { display: flex; align-self: stretch; }
+  .part { display: grid; align-items: center; padding: 0 16px; border-bottom: 5px solid transparent; border-top: 5px solid transparent; text-decoration: none; color: var(--fg);
+    font-family: var(--font-display); font-weight: 800; font-size: var(--fs-body); letter-spacing: -0.02em; }
+  .part:hover { border-bottom-color: var(--c); }
+  .part.on { background: var(--c); border-color: var(--c); color: var(--chrome-bg); }
 
   .tools { margin-left: auto; display: flex; align-items: center; gap: 10px; }
-  .seg { display: inline-flex; padding: 2px; border: 1px solid var(--rule); border-radius: 0; }
-  .seg button { background: transparent; border: none; color: var(--fg-3); padding: 6px 12px; border-radius: 0;
-    font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: 0.04em; cursor: pointer; white-space: nowrap; transition: color 0.2s, background 0.2s; }
+  .seg { display: inline-flex; border: 1px solid var(--rule-strong); }
+  .seg button { min-height: 30px; padding: 0 12px; border: 0; border-radius: 0; background: none; color: var(--fg-2); font-family: var(--font-mono); font-size: var(--fs-label-xs); white-space: nowrap; cursor: pointer; }
   .seg button:hover { color: var(--fg); }
-  .seg button.on { background: var(--er-cream); color: var(--er-ink); }
-  .ask { display: inline-flex; align-items: center; gap: 6px; background: transparent; color: var(--fg); cursor: pointer;
-    border: 1px solid var(--rule-strong); border-radius: 0; padding: 6px 14px;
-    font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: 0.06em; text-transform: uppercase; transition: border-color 0.2s, background 0.2s; }
-  .ask span { color: var(--er-orange-ink); }
-  .ask:hover { border-color: var(--er-orange-ink); background: var(--wash); }
+  .seg button.on { background: var(--chrome-ink); color: var(--chrome-bg); }
+  .ask, .burger { display: inline-flex; align-items: center; gap: 10px; min-height: 32px; padding: 0 14px; border: 0; border-radius: 0; background: var(--accent-on-dark); color: var(--chrome-bg); font-family: var(--font-mono); font-size: var(--fs-label-xs); font-weight: 500; white-space: nowrap; cursor: pointer; }
+  .ask:hover { background: var(--chrome-ink); }
+  .burger { display: none; background: none; color: var(--fg); border: 1px solid var(--rule-strong); }
+  .bg-cur { max-width: 28vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-  .burger { display: none; align-items: center; gap: 10px; background: transparent; color: var(--fg); cursor: pointer;
-    border: 1px solid var(--rule-strong); border-radius: 0; padding: 7px 10px 7px 12px;
-    font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: 0.06em; text-transform: uppercase; }
-  .bg-cur { max-width: 34vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-  .chapters { display: flex; gap: 2px; align-items: stretch; overflow-x: auto; scrollbar-width: none;
-    padding: 0 var(--er-gutter); max-width: calc(var(--er-measure) + 2 * var(--er-gutter)); margin: 0 auto; box-sizing: border-box; }
+  .chapters { position: relative; display: flex; height: 41px; box-sizing: border-box; overflow-x: auto; scrollbar-width: none; padding: 0 var(--gutter); border-top: 1px solid var(--rule); }
   .chapters::-webkit-scrollbar { display: none; }
-  .ch { position: relative; display: inline-flex; align-items: baseline; gap: 8px; white-space: nowrap; text-decoration: none;
-    padding: 9px 14px 11px; color: var(--fg-3); font-size: var(--fs-label); transition: color 0.2s; }
-  .ch::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 2px; background: var(--rule); }
-  .ch.on::before { background: var(--tone-text); }
+  .ch { flex: none; display: inline-flex; align-items: center; gap: 8px; padding: 0 16px; text-decoration: none; color: var(--fg-2); font-size: var(--fs-body-sm); white-space: nowrap; }
+  .ch:first-child { margin-left: -16px; }
   .ch:hover { color: var(--fg); }
-  .ch.on { color: var(--fg); }
-  .c-no { font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--tone-text); }
-  .ch.hub { font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: 0.08em; }
+  .ch.on { background: var(--c); color: var(--chrome-bg); font-weight: 700; }
+  .c-no { font-family: var(--font-mono); font-size: var(--fs-label-xs); }
 
-  .line { position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--tone-text); transform-origin: left;
-    transform: scaleX(0); pointer-events: none; }
-  .line:not([data-part]) { background: var(--er-orange-ink); }
+  .scrim { position: fixed; inset: 0; z-index: 1; background: color-mix(in srgb, var(--chrome-bg) 60%, transparent); border: none; cursor: pointer; }
+  .drawer { position: absolute; z-index: 2; top: 100%; left: 0; right: 0; max-height: calc(100dvh - var(--topH, 0px) - 12px); overflow-y: auto; background: var(--chrome-bg); padding: 12px var(--gutter) 24px; display: grid; gap: 14px; }
+  .d-top, .d-head b { font-family: var(--font-display); font-weight: 800; text-transform: uppercase; font-size: var(--fs-display-xs); letter-spacing: -0.035em; line-height: 1; }
+  .d-top { padding: 10px 0; color: var(--fg); text-decoration: none; }
+  .d-part { display: grid; border-left: 8px solid var(--c); }
+  .d-head { display: grid; gap: 4px; padding: 6px 14px 10px; color: var(--fg); text-decoration: none; }
+  .d-head span { font-size: var(--fs-body-sm); color: var(--fg-2); }
+  .d-item { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 14px; color: var(--fg); font-size: var(--fs-body); text-decoration: none; }
+  .d-item.on, .d-head.on { background: var(--c); color: var(--chrome-bg); }
+  .d-head.on span { color: inherit; }
+  .d-seg { justify-self: start; }
+  .d-seg button { min-height: 40px; }
 
-  .scrim { position: fixed; inset: 0; z-index: 1; background: color-mix(in srgb, var(--chrome-bg) 50%, transparent); border: none; cursor: pointer; }
-  .drawer { position: absolute; z-index: 2; top: 100%; left: 0; right: 0; max-height: calc(100dvh - var(--topH, 0px) - 12px); overflow-y: auto;
-    background: var(--er-ink); border-top: 1px solid var(--rule); padding: 12px var(--er-gutter) 22px; display: flex; flex-direction: column; gap: 6px; }
-  .d-top { font-family: var(--font-display); font-weight: var(--font-display-weight); text-transform: uppercase; font-size: 20px; color: var(--fg); text-decoration: none; padding: 8px 0; }
-  .d-part { border-top: 1px solid var(--rule); padding: 10px 0 4px; display: flex; flex-direction: column; }
-  .d-head { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; text-decoration: none; color: var(--fg); padding: 4px 0 8px; }
-  .d-no { font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--tone-text); letter-spacing: 0.1em; text-transform: uppercase; align-self: center; }
-  .d-head b { font-family: var(--font-display); font-weight: var(--font-display-weight); text-transform: uppercase; font-size: 22px; }
-  .d-strap { grid-column: 1 / -1; font-size: var(--fs-label); color: var(--fg-3); }
-  .d-item { display: flex; gap: 12px; align-items: baseline; text-decoration: none; color: var(--fg-2); font-size: var(--fs-nav); padding: 9px 0 9px 4px; border-left: 2px solid transparent; }
-  .d-item.on, .d-head.on, .d-top.on { color: var(--tone-text); }
-  .d-item.on { border-left-color: var(--tone-text); padding-left: 10px; }
-  .d-n { font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--fg-3); min-width: 3.5ch; }
-  .d-seg { align-self: flex-start; margin-top: 12px; }
-
-  @media (max-width: 1020px) {
-    .parts, .tools > .seg { display: none; }
+  @media (max-width: 1160px) {
+    .parts, .wide { display: none; }
     .burger { display: inline-flex; }
-    .b-name { font-size: 15px; }
   }
-  @media (max-width: 480px) {
-    .ask { padding: 6px 10px; }
-    .b-name { display: none; }
+  @media (max-width: 620px) {
+    .row { gap: 12px; }
+    .b-name, .back :global(.fsn-word) { display: none; }
+    .tools { gap: 8px; }
+    .ask, .burger { padding: 0 10px; }
   }
 </style>

@@ -8,12 +8,15 @@
   import LeafHead from '../../components/LeafHead.svelte';
   import PageFoot from '../../components/PageFoot.svelte';
   import Band from '../../components/kit/Band.svelte';
+  import Masthead from '../../components/kit/Masthead.svelte';
+  import Split from '../../components/kit/Split.svelte';
+  import Wall from '../../components/kit/Wall.svelte';
   import NoteJourney from '../../components/art/daydream/NoteJourney.svelte';
   import VerdictScales from '../../components/art/daydream/VerdictScales.svelte';
   import { DAYDREAM_COPY as C, STAGE_ENG, STAGE_TURN, COMMISSION_COPY, ACT_COPY, ACT_BADGE, VERDICT_COPY, FOLLOW_COPY, SOLVE_COPY, REASON_COPY, SHELF_COPY } from '../../lib/daydream';
   import Stat from '../../components/viz/Stat.svelte';
+  import Stats from '../../components/viz/Stats.svelte';
   import { app } from '../../lib/appState.svelte';
-  import { cascade, reveal } from '../../lib/motion';
   import { words } from '../../lib/format';
   import type { Stage } from '$lib/daydream/think/explain';
   import type { CommissionState } from '$lib/daydream/commissioning';
@@ -56,282 +59,170 @@
   const SHELF_HEAD: Record<ShelfBasis, string> = { stated: 'Its own estimate', date: 'A date it names', age: 'Its age' };
 </script>
 <svelte:head><title>Inbox — Daydream — The Engine Room</title></svelte:head>
-<Layout>
+<Wall><Layout>
 {#snippet head()}
 <LeafHead part="daydream" title="Inbox" line={C.inbox.line.eng} lineEli5={C.inbox.line.plain}>
   {#snippet art()}<NoteJourney {stages} />{/snippet}
 </LeafHead>
 {/snippet}
-<Band surface="ink" part="daydream" label="The double-check">
-  <div class="split sr-grid" data-kind="split" data-ratio="side">
-    <header>
-      <span class="er-kicker">The double-check</span>
-      <h2 class="er-display sec-title" {@attach reveal({ y: 30 })}>Asking it to<br />argue with itself</h2>
-      <p class="er-lede">{t(C.inbox.check)}</p>
-    </header>
-    <div>
-      <div class="lanes sr-grid" data-kind="tiles" data-fit {@attach cascade()}>
-        {#each actors as a (a)}
-          {@const A = ACTOR[a] ?? { head: a, sub: '', key: 'done' }}
-          <section class="lane" data-k={A.key}>
-            <header class="l-head"><span class="l-dot" aria-hidden="true"></span><b>{A.head}</b><span>{A.sub}</span></header>
-            <div class="chips">
-              {#each f.commissions.filter((c) => c.actor === a) as c (c.id)}
-                <button class="chip" class:on={commission === c.id} aria-pressed={commission === c.id}
-                  onclick={() => (commission = commission === c.id ? null : c.id)}>{c.label}</button>
-              {/each}
-            </div>
-          </section>
-        {/each}
-      </div>
-      <p class="say" aria-live="polite">{#if picked}<b>{picked.label}.</b> {t(COMMISSION_COPY[picked.id as CommissionState])}{:else}Every state a double-check can be in, sorted by who has to act next. Pick one.{/if}</p>
-    </div>
+<Band ground="ink" label="The double-check">
+  <Masthead kicker="The double-check" lines={['Asking it to', 'argue with itself']} strap={t(C.inbox.check)} />
+  <div class="lanes">
+    {#each actors as a (a)}
+      {@const A = ACTOR[a] ?? { head: a, sub: '', key: 'done' }}
+      <section class="lane" data-ground={A.key === 'me' ? 'orange' : A.key === 'it' ? 'petrol' : 'olive'}>
+        <h3 class="title">{A.head}</h3>
+        <p class="sub">{A.sub}</p>
+        <div class="er-chips">
+          {#each f.commissions.filter((c) => c.actor === a) as c (c.id)}
+            <button class="er-btn quiet" aria-pressed={commission === c.id}
+              onclick={() => (commission = commission === c.id ? null : c.id)}>{c.label}</button>
+          {/each}
+        </div>
+      </section>
+    {/each}
   </div>
+  <p class="say told" aria-live="polite">{#if picked}<b>{picked.label}.</b> {t(COMMISSION_COPY[picked.id as CommissionState])}{:else}Every state a double-check can be in, sorted by who has to act next. Pick one.{/if}</p>
 </Band>
 
-<Band surface="paper" part="daydream" label="Do it for me">
-  <header class="head">
-    <span class="er-kicker">Do it for me</span>
-    <h2 class="er-display sec-title" {@attach reveal({ y: 30 })}>One tap from<br />a note to done</h2>
-    <p class="er-lede">{t(C.inbox.act)}</p>
-  </header>
-  <div class="acts sr-grid" data-kind="tiles" {@attach cascade()}>
+<Band ground="cream" label="Do it for me">
+  <Masthead kicker="Do it for me" lines={['One tap from', 'a note to done']} strap={t(C.inbox.act)} />
+  <div class="acts sr-grid" data-kind="tiles">
     {#each f.actKinds as k (k)}
       {@const tried = done[k]}
-      <article class="act" class:tried data-k={k}>
-        <div class="a-ico" aria-hidden="true">
-          <svg viewBox="0 0 48 48">
-            {#if k === 'calendar_event' || k === 'calendar_move'}
-              <rect x="6" y="10" width="36" height="32" rx="2" /><path d="M6 19 H42 M15 5 V14 M33 5 V14" />
-              {#if k === 'calendar_move'}<path class="acc" d="M16 31 H32 M27 26 L32 31 L27 36" />{:else}<rect class="accf" x="14" y="25" width="10" height="9" />{/if}
-            {:else if k === 'event_hold'}
-              <rect x="6" y="10" width="36" height="32" rx="2" /><path d="M6 19 H42 M15 5 V14 M33 5 V14" /><path class="acc" d="M17 37 V30 a7 7 0 0 1 14 0 V37 L33 39 H15Z" />
-            {:else if k === 'calendar_batch'}
-              <rect x="6" y="10" width="36" height="32" rx="2" /><path d="M6 19 H42 M15 5 V14 M33 5 V14" /><rect class="accf" x="11" y="24" width="7" height="6" /><rect class="accf" x="21" y="24" width="7" height="6" /><rect class="accf" x="31" y="32" width="7" height="6" />
-            {:else if k === 'reminder'}
-              <path d="M12 34 V22 a12 12 0 0 1 24 0 V34 L40 38 H8Z" /><path class="acc" d="M20 42 H28" />
-            {:else}
-              <rect x="5" y="11" width="38" height="26" rx="2" /><path d="M5 13 L24 27 L43 13" /><path class="acc" d="M30 40 L38 32 L42 36 L34 44Z" />
-            {/if}
-          </svg>
-          {#if tried}<span class="tick">{k === 'email_draft' ? '✎' : '✓'}</span>{/if}
-        </div>
-        <h3>{words(k)}</h3>
-        <span class="badge" class:draft={k === 'email_draft'}>{ACT_BADGE[k as ActKind]}</span>
-        <p>{t(ACT_COPY[k as ActKind])}</p>
-        <button class="try" onclick={() => (done = { ...done, [k]: !tried })}>
+      <article class="act">
+        <svg class="a-ico" viewBox="0 0 120 110" aria-hidden="true">
+          {#if k.startsWith('calendar') || k === 'event_hold'}
+            <path d="M6 14H26V2H40V14H80V2H94V14H114V108H6Z" fill="var(--p-text)" /><path d="M18 40H102V96H18Z" fill="var(--p-ground)" />
+            {#if k === 'calendar_move'}<path d="M26 58H62V44L96 68L62 92V78H26Z" fill="var(--p-mark)" />
+            {:else if k === 'event_hold'}<path d="M36 64H44V56A16 16 0 0 1 76 56V64H84V92H36ZM54 64H66V57A6 6 0 0 0 54 57Z" fill="var(--p-mark)" fill-rule="evenodd" />
+            {:else if k === 'calendar_batch'}<path d="M24 46H46V64H24ZM50 46H72V64H50ZM50 70H72V90H50ZM76 70H98V90H76Z" fill="var(--p-mark)" />
+            {:else}<path d="M42 50H78V88H42Z" fill="var(--p-mark)" />{/if}
+          {:else if k === 'reminder'}
+            <path d="M14 84L26 68V44A34 34 0 0 1 94 44V68L106 84Z" fill="var(--p-text)" /><path d="M42 90H78A18 18 0 0 1 42 90Z" fill="var(--p-mark)" />
+          {:else}
+            <path d="M2 14H118V96H2Z" fill="var(--p-text)" /><path d="M2 14L60 62L118 14Z" fill="var(--p-mark)" />
+          {/if}
+        </svg>
+        <h3 class="er-name">{words(k)}</h3>
+        <p class="label">{ACT_BADGE[k as ActKind]}</p>
+        <p class="sub">{t(ACT_COPY[k as ActKind])}</p>
+        <button class="er-btn" class:quiet={!tried} aria-pressed={!!tried} onclick={() => (done = { ...done, [k]: !tried })}>
           {#if !tried}Try it{:else if k === 'email_draft'}Draft ready, sending is mine{:else}Done. Undo{/if}
         </button>
       </article>
     {/each}
   </div>
-  {#if f.follow?.length}
-    <div class="further">
-      <h3 class="further-h">Taking it further</h3>
-      <p class="further-l">{eli
+</Band>
+{#if f.follow?.length}
+  <Band ground="pale" label="Taking it further">
+    <Masthead lines={['Taking it further']} strap={eli
         ? 'Past one step, a note can be researched, built, sketched, watched for, or turned into a message I send myself. Each says what it will use first, because the cost is subscription quota.'
-        : 'Follow-ups beyond the single plan, each priced in subscription quota at the point of the tap. Nothing in this list sends, pays, books or cancels.'}</p>
-      <ul class="further-list">
-        {#each f.follow as o (o.id)}
-          <li><b>{words(o.id)}</b> {t(FOLLOW_COPY[o.id as FollowKind])} <span class="further-c">{o.cost}</span></li>
-        {/each}
-      </ul>
-    </div>
-  {/if}
-</Band>
+        : 'Follow-ups beyond the single plan, each priced in subscription quota at the point of the tap. Nothing in this list sends, pays, books or cancels.'} />
+    <ul class="er-list twos sr-grid" data-kind="tiles">
+      {#each f.follow as o (o.id)}<li><b>{words(o.id)}</b><p>{t(FOLLOW_COPY[o.id as FollowKind])}</p><p class="cost">{o.cost}</p></li>{/each}
+    </ul>
+  </Band>
+{/if}
 
-<Band surface="ink" part="daydream" label="Solutions">
-  <div class="split top sr-grid" data-kind="split" data-ratio="side">
-    <header>
-      <span class="er-kicker">Solutions</span>
-      <h2 class="er-display sec-title" {@attach reveal({ y: 30 })}>One press,<br />and the site<br />does it</h2>
-      <p class="er-lede">{t(C.inbox.solve)}</p>
-      <div class="stats sr-grid" data-kind="cols" {@attach cascade()}>
-        <Stat value={live?.solutions?.carriedOut ?? null} label="things notes have carried out, on the register" lead />
-        <Stat value={live?.solutions?.trackersRunning ?? null} label="trackers running right now" />
-        <Stat value={`${f.solve.trackMinDays}–${f.solve.trackMaxDays}`} unit="days" label="a tracker may run, on one of {f.solve.trackSeries} measured series" />
-        <Stat value={f.solve.homeMaxEntities} label="lights or switches one press may turn off" />
+<Band ground="ink" label="Solutions" fade>
+  <Split top>
+    {#snippet intro()}
+      <div class="stacked">
+        <Masthead stack kicker="Solutions" lines={['One press,', 'and the site', 'does it']} strap={t(C.inbox.solve)} />
+        <Stats min={190}>
+          <Stat value={live?.solutions?.carriedOut ?? null} label="things notes have carried out, on the register" lead />
+          <Stat value={live?.solutions?.trackersRunning ?? null} label="trackers running right now" lead />
+          <Stat value={`${f.solve.trackMinDays}–${f.solve.trackMaxDays}`} unit="days" label="a tracker may run, on one of {f.solve.trackSeries} measured series" />
+          <Stat value={f.solve.homeMaxEntities} label="lights or switches one press may turn off" />
+        </Stats>
       </div>
-    </header>
-    <ol class="solve" {@attach cascade()}>
-      {#each f.solve.kinds as k (k)}
-        <li data-k={k}>
-          <b>{words(k)}</b>
-          <p>{t(SOLVE_COPY[k as SolveKind])}</p>
-        </li>
-      {/each}
+    {/snippet}
+    <ol class="er-list">
+      {#each f.solve.kinds as k (k)}<li><b>{words(k)}</b><p>{t(SOLVE_COPY[k as SolveKind])}</p></li>{/each}
     </ol>
-  </div>
+  </Split>
 </Band>
 
-<Band surface="paper" part="daydream" label="Why?">
-  <div class="split sr-grid" data-kind="split" data-ratio="side">
-    <header>
-      <span class="er-kicker">Why?</span>
-      <h2 class="er-display sec-title" {@attach reveal({ y: 30 })}>Three kinds<br />of no</h2>
-      <p class="er-lede">{t(C.inbox.reasons)}</p>
-    </header>
-    <div>
-      <div class="reasons" role="group" aria-label="The reasons after a verdict">
-        {#each f.reasons as r (r.id)}
-          <button class="chip" class:on={reason === r.id} aria-pressed={reason === r.id}
-            onclick={() => (reason = reason === r.id ? null : r.id)}>{r.label}</button>
-        {/each}
-      </div>
-      <p class="say" aria-live="polite">{#if pickedReason}<b>{pickedReason.label}: {pickedReason.verdict ? VERDICT_WORD[pickedReason.verdict] : 'no verdict at all'}.</b> {t(REASON_COPY[pickedReason.id as Reason])}{:else}One tap after a verdict. Pick one to see what it teaches.{/if}</p>
+<Band ground="orange" label="Why?">
+  <Split>
+    {#snippet intro()}<Masthead stack kicker="Why?" lines={['Three kinds', 'of no']} strap={t(C.inbox.reasons)} />{/snippet}
+    <div class="er-chips" role="group" aria-label="The reasons after a verdict">
+      {#each f.reasons as r (r.id)}
+        <button class="er-btn quiet" aria-pressed={reason === r.id} onclick={() => (reason = reason === r.id ? null : r.id)}>{r.label}</button>
+      {/each}
     </div>
-  </div>
+    <p class="say told" aria-live="polite">{#if pickedReason}<b>{pickedReason.label}: {pickedReason.verdict ? VERDICT_WORD[pickedReason.verdict] : 'no verdict at all'}.</b> {t(REASON_COPY[pickedReason.id as Reason])}{:else}One tap after a verdict. Pick one to see what it teaches.{/if}</p>
+  </Split>
 </Band>
 
-<Band surface="ink" part="daydream" label="What the double-check can conclude">
-  <div class="split sr-grid" data-kind="split" data-ratio="side">
-    <header>
-      <span class="er-kicker">Arguing back</span>
-      <h2 class="er-display sec-title" {@attach reveal({ y: 30 })}>Three honest<br />answers</h2>
-      <p class="er-lede">{eli
+<Band ground="cream" label="What the double-check can conclude">
+  <Split>
+    {#snippet intro()}
+      <Masthead stack kicker="Arguing back" lines={['Three honest', 'answers']} strap={eli
         ? 'It restates the note, asks how it could be wrong, and tests each doubt. Then it has to say one of these.'
-        : 'The checker restates the claim, generates refutation hypotheses and tests each against the evidence, then returns one of the verdicts below.'}</p>
-    </header>
-    <div>
-      <VerdictScales verdicts={f.checkVerdicts} picked={verdict} onpick={(v) => (verdict = v)} label={words} />
-      <p class="say" aria-live="polite">{#if verdict}{t(VERDICT_COPY[verdict as RedTeamVerdict])}{/if}</p>
-    </div>
-  </div>
-  <p class="ruling"><span class="r-k">And my own ruling</span>{t(C.inbox.ruling)}</p>
+        : 'The checker restates the claim, generates refutation hypotheses and tests each against the evidence, then returns one of the verdicts below.'} />
+    {/snippet}
+    <VerdictScales verdicts={f.checkVerdicts} picked={verdict} onpick={(v) => (verdict = v)} label={words} />
+    <p class="say told" aria-live="polite">{#if verdict}{t(VERDICT_COPY[verdict as RedTeamVerdict])}{/if}</p>
+  </Split>
+  <div class="ruling"><p class="label">And my own ruling</p><p class="say">{t(C.inbox.ruling)}</p></div>
 </Band>
 
-<Band surface="paper" part="daydream" label="Found again">
-  <div class="split top sr-grid" data-kind="split" data-ratio="side">
-    <header>
-      <span class="er-kicker">Found again</span>
-      <h2 class="er-display sec-title" {@attach reveal({ y: 30 })}>Said once,<br />then only<br />what changed</h2>
-      <p class="er-lede">{t(C.inbox.subjects)}</p>
-    </header>
-    <div>
-      <p class="aside">{t(C.inbox.plan)}</p>
-      <div class="stats sr-grid" data-kind="cols" {@attach cascade()}>
+<Band ground="petrol" label="Found again">
+  <Split top>
+    {#snippet intro()}<Masthead stack kicker="Found again" lines={['Said once,', 'then only', 'what changed']} strap={t(C.inbox.subjects)} />{/snippet}
+    <div class="stacked">
+      <p class="say">{t(C.inbox.plan)}</p>
+      <Stats min={190}>
         <Stat value={f.subjects.windowDays} unit="days" label="it remembers what each note was about" lead />
-        <Stat value={f.subjects.planMinHours} unit="hours" label="at least, between revisions of the week plan" />
-        <Stat value={f.subjects.planFreshDays} unit="days" label="the week plan stays pinned without a revision" />
-      </div>
+        <Stat value={f.subjects.planMinHours} unit="hours" label="at least, between revisions of the week plan" lead />
+        <Stat value={f.subjects.planFreshDays} unit="days" label="the week plan stays pinned without a revision" lead />
+      </Stats>
     </div>
-  </div>
+  </Split>
 </Band>
 
-<Band surface="ink" part="daydream" label="Past its date">
-  <div class="split top sr-grid" data-kind="split" data-ratio="side">
-    <header>
-      <span class="er-kicker">Past its date</span>
-      <h2 class="er-display sec-title" {@attach reveal({ y: 30 })}>Old news<br />files itself</h2>
-      <p class="er-lede">{t(C.inbox.shelf)}</p>
-      <div class="stats sr-grid" data-kind="cols" {@attach cascade()}>
-        <Stat value={f.shelf.keepDays} unit="days" label="more that Still relevant gives a note" lead />
-        <Stat value={f.shelf.graceDays} unit="days" label="a flagged note waits before it files itself" />
+<Band ground="ink" label="Past its date">
+  <Split top>
+    {#snippet intro()}
+      <div class="stacked">
+        <Masthead stack kicker="Past its date" lines={['Old news', 'files itself']} strap={t(C.inbox.shelf)} />
+        <Stats min={190}>
+          <Stat value={f.shelf.keepDays} unit="days" label="more that Still relevant gives a note" lead />
+          <Stat value={f.shelf.graceDays} unit="days" label="a flagged note waits before it files itself" lead />
+        </Stats>
       </div>
-    </header>
-    <ol class="solve" {@attach cascade()} aria-label="Where the date comes from, in order">
-      {#each SHELF_ORDER as b (b)}
-        <li><b>{SHELF_HEAD[b]}{b === 'age' ? ` · ${f.shelf.ageDays} days` : ''}</b><p>{t(SHELF_COPY[b])}</p></li>
-      {/each}
+    {/snippet}
+    <ol class="er-list" aria-label="Where the date comes from, in order">
+      {#each SHELF_ORDER as b (b)}<li><b>{SHELF_HEAD[b]}{b === 'age' ? `, ${f.shelf.ageDays} days` : ''}</b><p>{t(SHELF_COPY[b])}</p></li>{/each}
     </ol>
-  </div>
+  </Split>
 </Band>
 
-<Band surface="paper" part="daydream" label="In chat">
-  <div class="head">
-    <span class="er-kicker">In chat</span>
-    <h2 class="er-display sec-title" {@attach reveal({ y: 30 })}>Talking it<br />over with JKai</h2>
-    <p class="er-lede">{t(C.inbox.chat)}</p>
-  </div>
-</Band>
+<Band ground="olive" label="In chat"><Masthead kicker="In chat" lines={['Talking it', 'over with JKai']} strap={t(C.inbox.chat)} /></Band>
 
 <PageFoot />
-</Layout>
+</Layout></Wall>
 
 <style>
-  .split { display: grid; gap: clamp(28px, 5vw, 80px); align-items: center; }
-  .split .sec-title, .head .sec-title { font-size: clamp(32px, 4.2vw, 62px); margin-bottom: 20px; }
-  .head { margin-bottom: clamp(24px, 3vw, 40px); }
-  @media (max-width: 900px) { .split { grid-template-columns: minmax(0, 1fr); } }
+  .stacked { display: grid; gap: 36px; }
+  .told { min-height: 3.2em; }
+  .lanes + .told { padding-top: 24px; }
+  .lanes { display: flex; flex-wrap: wrap; gap: 14px; }
+  .lane { --title: clamp(1.75rem, 3.2cqi, 3.25rem); flex: 1 1 280px; min-width: 0; display: grid; align-content: start; gap: 12px; padding: 24px; }
+  .lane .er-chips { margin-top: 10px; }
 
-  .split.top { align-items: start; }
-  .stats { display: grid; --cols: 2; --cols-phone: 2; gap: 22px 20px; margin-top: 28px; }
-  .aside { margin: 0 0 8px; font-size: var(--fs-body); line-height: 1.6; color: var(--fg-2); }
-  .solve { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; background: var(--rule); border: 1px solid var(--rule); }
-  .solve li { background: var(--lift); padding: 18px 22px; display: grid; gap: 6px; }
-  .solve b { font-family: var(--font-display); font-weight: var(--font-display-weight); text-transform: uppercase; font-size: 22px; color: var(--tone-text); }
-  .solve p { margin: 0; font-size: var(--fs-label); line-height: 1.55; color: var(--fg-2); }
-  .reasons { display: flex; flex-wrap: wrap; gap: 8px; }
-  .lanes { display: grid; --layout-tile-min: var(--layout-figure-min); gap: 12px; }
-  .lane { border-top: 4px solid var(--fg-3); padding: 14px 0 0; display: flex; flex-direction: column; gap: 12px; }
-  .lane[data-k='me'] { border-top-color: var(--you); }
-  .lane[data-k='it'] { border-top-color: var(--tone); }
-  .l-head { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; align-items: center; }
-  .l-head b { font-family: var(--font-display); font-weight: var(--font-display-weight); text-transform: uppercase; font-size: 20px; color: var(--fg); }
-  .l-head span:last-child { grid-column: 2; font-size: var(--fs-label); color: var(--fg-3); }
-  .l-dot { width: 12px; height: 12px; border-radius: var(--radius-pill); background: var(--fg-3); }
-  [data-k='me'] .l-dot { background: var(--you); }
-  [data-k='it'] .l-dot { background: var(--tone); animation: pulse 1.4s ease-in-out infinite; }
-  @keyframes pulse { 50% { transform: scale(1.6); opacity: 0.5; } }
-  .chips { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
-  .chip { font-size: var(--fs-label); padding: 8px 14px; border-radius: 0; border: 1px solid var(--rule-strong); background: transparent; color: var(--fg); cursor: pointer; text-align: left; transition: background 0.2s, border-color 0.2s; }
-  .chip:hover { border-color: var(--fg); }
-  .chip.on { background: var(--fg); color: var(--ground); border-color: var(--fg); }
-  .say { margin: 22px 0 0; min-height: 3.2em; font-size: var(--fs-body); line-height: 1.6; color: var(--fg-2); }
-  .say b { color: var(--fg); }
+  .acts { gap: 40px clamp(20px, 3cqi, 48px); }
+  .act { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+  .a-ico { width: 120px; height: 110px; margin-bottom: 8px; }
+  .act h3 { margin: 0; font-size: clamp(1.5rem, 2.4cqi, 2.25rem); }
+  .act .sub { flex: 1; }
 
-  /* Each cell draws its own right and bottom rule, so an unfilled last row paints nothing. */
-  .acts { display: grid; --layout-tile-min: var(--layout-card-min); gap: 0; border-top: 1px solid var(--rule); border-left: 1px solid var(--rule); }
-  .act { border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule); background: var(--lift); padding: 24px; display: flex; flex-direction: column; gap: 12px; transition: background 0.4s; }
-  .act.tried { background: var(--er-paper-hi); }
-  .a-ico { position: relative; width: 64px; height: 64px; }
-  .a-ico svg { width: 100%; height: 100%; }
-  .a-ico svg * { fill: none; stroke: var(--fg); stroke-width: 2.5; stroke-linejoin: round; }
-  .a-ico .acc { stroke: var(--tone-text); stroke-width: 3; }
-  .a-ico .accf { fill: var(--tone); stroke: none; }
-  .tick { position: absolute; right: -8px; top: -8px; width: 28px; height: 28px; border-radius: var(--radius-pill); background: var(--you); color: var(--bg); display: grid; place-items: center; font-size: 15px;
-    animation: popin 0.5s var(--er-ease); }
-  @keyframes popin { from { transform: scale(0); } }
-  .act h3 { margin: 0; font-family: var(--font-display); font-weight: var(--font-display-weight); text-transform: uppercase; font-size: 22px; color: var(--fg); }
-  .badge { align-self: flex-start; font-family: var(--font-mono); font-size: var(--fs-label-xs); padding: 3px 10px; border-radius: var(--radius-pill); background: var(--tone); color: var(--er-ink); }
-  .badge.draft { background: transparent; border: 1px solid var(--you); color: var(--you); }
-  .act p { margin: 0; font-size: var(--fs-label); line-height: 1.55; color: var(--fg-2); flex: 1; }
-  .try { align-self: flex-start; font-family: var(--font-mono); font-size: var(--fs-label-xs); letter-spacing: 0.06em; text-transform: uppercase; padding: 9px 14px;
-    border-radius: 0; border: 1px solid var(--fg); background: transparent; color: var(--fg); cursor: pointer; transition: background 0.2s, color 0.2s; }
-  .try:hover { background: var(--fg); color: var(--ground); }
-  .act.tried .try { border-color: var(--you); color: var(--you); }
-
-  .ruling { margin: clamp(28px, 4vw, 48px) 0 0; padding-top: 22px; border-top: 2px solid var(--fg); display: grid; grid-template-columns: minmax(0, 0.5fr) minmax(0, 1.5fr); gap: 14px 40px;
-    font-family: var(--font-serif); font-style: italic; font-size: clamp(18px, 1.6vw, 22px); line-height: 1.45; color: var(--fg); }
-  .r-k { font-family: var(--font-mono); font-style: normal; font-size: var(--fs-label-xs); letter-spacing: 0.14em; text-transform: uppercase; color: var(--tone-text); padding-top: 6px; }
-  @media (max-width: 700px) { .ruling { grid-template-columns: minmax(0, 1fr); } }
-  .further {
-    margin-top: 40px;
-
-  }
-  .further-h {
-    margin: 0 0 8px;
-    font-size: var(--fs-body);
-    font-weight: 700;
-  }
-  .further-l {
-    margin: 0 0 12px;
-    line-height: 1.6;
-  }
-  .further-list {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    display: grid;
-    gap: 10px;
-  }
-  .further-list li {
-    line-height: 1.55;
-    overflow-wrap: anywhere;
-  }
-  .further-c {
-    display: block;
-    font-size: var(--fs-label);
-    opacity: 0.75;
-  }
+  .twos { --layout-tile-min: calc(var(--layout-card-min) * 1.5); gap: 0 48px; border-bottom: 0; }
+  .twos li { align-content: start; }
+  .er-list .cost { font-size: var(--fs-body-sm); color: var(--p-soft); }
+  .ruling { margin-top: clamp(32px, 4vw, 56px); padding-top: 22px; border-top: 4px solid var(--p-text); display: flex; flex-wrap: wrap; gap: 12px 48px; }
+  .ruling .label { flex: 1 1 200px; }
+  .ruling .say { flex: 4 1 380px; }
 </style>
