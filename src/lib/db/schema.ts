@@ -3919,7 +3919,7 @@ export const workflowFiles = pgTable(
     name: text('name').notNull(),                    // display name (unique, used as key from nodes)
     description: text('description'),
     mimeType: text('mime_type').notNull(),
-    sizeBytes: integer('size_bytes').notNull(),
+    sizeBytes: bigint('size_bytes', { mode: 'number' }).notNull(), // a phone video passes 2 GB, which integer cannot hold
     diskPath: text('disk_path').notNull(),           // absolute path under WORKFLOW_FILES_ROOT
     permissions: jsonb('permissions').notNull().default(sql`'{"read":true,"write":false,"append":false,"delete":false}'::jsonb`),
     uploadedBy: text('uploaded_by'),                 // email of uploader, nullable for system-generated
