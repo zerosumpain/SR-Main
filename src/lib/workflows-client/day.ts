@@ -29,6 +29,14 @@ export interface WorkflowDay {
   schedulesOn: number;
 }
 
+/** One jkai cannot finish building without an answer. */
+export interface WorkflowAsking {
+  slug: string;
+  title: string;
+  question: string | null;
+  at: string;
+}
+
 const CANVAS = 'canvas:';
 /** Jobs other apps registered for themselves: real runs, but not his workflows. */
 const REGISTERED = 'canvas:reg--';
