@@ -18,7 +18,7 @@
       "brace-expansion": "2.1.7"
     },
     "minimatch@>=10": {
-      "brace-expansion": "5.0.9"
+      "brace-expansion": "5.1.6"
     },
     "docx": {
       "nanoid": "5.1.16"
@@ -36,7 +36,19 @@
     "ws": "8.23.2",
     "cross-spawn": "7.1.2",
     "dompurify": "3.5.1",
-    "unzipper": "0.12.5"
+    "unzipper": "0.12.5",
+    "rimraf": {
+      "glob": "14.0.9"
+    },
+    "@esbuild-kit/core-utils": {
+      "esbuild": "0.25.12"
+    },
+    "tsx": {
+      "esbuild": "0.28.2"
+    },
+    "@types/jsdom": {
+      "parse5": "8.1.1"
+    }
   },
   "scripts": {
     "dev": "vite dev",
@@ -94,6 +106,7 @@
     "@types/sanitize-html": "^2.16.1",
     "@types/three": "^0.183.1",
     "drizzle-kit": "^0.31.10",
+    "esbuild": "^0.28.2",
     "fake-indexeddb": "^6.2.5",
     "svelte": "^5.57.0",
     "svelte-check": "^4.4.2",
