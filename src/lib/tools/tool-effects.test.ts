@@ -37,7 +37,7 @@ const WRITERS = [
 	'research_start', 'research_control', 'research_branch',
 	'workflow_build_from_spec', 'workflow_amend', 'workflow_add_node', 'workflow_run', 'workflow_generate', 'workflow_add_schedule',
 	'monitor_create', 'datastore_save', 'datastore_update', 'datastore_create_collection',
-	'api_call', 'api_register', 'api_integration_save', 'api_integration_call',
+	'api_send', 'api_register', 'api_integration_save', 'api_integration_test', 'api_integration_send',
 	'request_credential', 'update_credential',
 	'browser_navigate', 'browser_click', 'browser_type',
 	'apple_calendar_create', 'trip_converse', 'daydream_do', 'develop_commission',
@@ -161,7 +161,7 @@ describe('the unattended lists against the declared tiers', () => {
 		expect(r.error).toMatch(/not on that turn's own tool list/);
 		const d = await reg.executeTool(
 			'schedule_tool_call_at',
-			{ name: 'later', tool_name: 'api_call', args: {}, in_seconds: 60 },
+			{ name: 'later', tool_name: 'api_send', args: {}, in_seconds: 60 },
 			{ emit: () => {}, principal: { principalId: 'owner', via: 'session', attended: true, jobId: 'j' } },
 		);
 		expect(d.error).toMatch(/needs confirming at call time/);

@@ -92,6 +92,13 @@ export interface ToolExecContext {
    * never set it, so nothing inside a process can commission a build.
    */
   credentialLane?: 'standard' | 'destructive' | 'commission';
+  /**
+   * The phone this call was approved on proved its owner was holding it: the
+   * receiver checked the Face ID signature in the seal against the key that
+   * phone registered. Set ONLY there, like `credentialLane`, and the one other
+   * thing the commission lane needs when the turn is a phone's.
+   */
+  presenceVerified?: boolean;
 }
 
 /**

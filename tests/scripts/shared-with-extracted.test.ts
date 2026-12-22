@@ -99,6 +99,7 @@ describe('modules shared with the extracted applications', () => {
       'src/lib/nav/reach.ts',
       'src/lib/nav/site-nav.ts',
       'src/lib/secrets/crypto.ts',
+      'src/lib/security/presence-proof.ts',
       'src/lib/server/access-util.ts',
       'src/lib/server/access.ts',
       'src/lib/server/area-predicates.ts',

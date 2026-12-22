@@ -38,15 +38,17 @@ const BATCH = 20;
 const GATES = new Set(['confirm', 'plan', 'clarify']);
 
 /**
- * Whether a gate's push must be VIEW-ONLY: no Approve on the lock screen.
+ * Whether a gate's push must be VIEW-ONLY on a phone that cannot prove a yes:
+ * no Approve on the lock screen.
  *
- * The owner's decision (overhaul plan 2026-10-28, decision 1): destructive and
- * commission confirms are answered on the website, so the lock screen agrees
- * with the chat screen, which already sends them there. `notifyGate` carries
- * the gate's `lane` and `effect` in `data`. Fails CLOSED: a confirm keeps its
- * buttons only when it says it is a light `mutates` confirm outside the
- * commission lane. Core's light confirm (slice 6) sends `effect: 'mutate'`. Plan and clarify gates keep
- * their buttons unless they ride the commission lane.
+ * Destructive and commission confirms were the website's to answer (overhaul
+ * plan 2026-10-28, decision 1) because a paired phone could not show who was
+ * holding it. Since 2026-12-22 a phone can register a Face ID key, and such a
+ * phone gets the buttons for every confirm (`forProvenPhone`); this is the rule
+ * for the others, an older build among them. `notifyGate` carries the gate's
+ * `lane` and `effect` in `data`. Fails CLOSED: a confirm keeps its buttons only
+ * when it says it is a light `mutates` confirm outside the commission lane.
+ * Plan and clarify gates keep theirs unless they ride the commission lane.
  */
 export function isViewOnlyGate(gate: string, data: Record<string, unknown>): boolean {
   if (data.lane === 'commission') return true;
@@ -55,7 +57,7 @@ export function isViewOnlyGate(gate: string, data: Record<string, unknown>): boo
   return data.effect !== 'mutate' && data.effect !== 'mutates';
 }
 
-const VIEW_ONLY_PREFIX = 'Answer this on the website.';
+const VIEW_ONLY_PREFIX = 'Answer this on the website, or update the app.';
 
 type LedgerRow = Pick<
   typeof notificationEvents.$inferSelect,
@@ -66,14 +68,41 @@ function str(value: unknown): string | undefined {
   return typeof value === 'string' && value ? value : undefined;
 }
 
+/** A chat turn waiting on an answer, with what the app needs to give it one. */
+function gateMessage(row: LedgerRow, gate: string, data: Record<string, unknown>): PushMessage {
+  const userInfo: Record<string, string> = { id: row.id, category: row.category };
+  if (row.url) userInfo.url = row.url;
+  // `whole`: the alert says everything the card does, so the app may ask for
+  // Face ID at once. A phone that hides details is never sent it (`privatePush`).
+  for (const key of ['gate', 'jobId', 'planId', 'confirmId', 'clarifyId', 'questionId', 'conversationId', 'whole']) {
+    const v = str(data[key]);
+    if (v) userInfo[key] = v;
+  }
+  return {
+    title: row.title,
+    body: row.body,
+    // The turn is stalled until somebody answers: heard on every level.
+    tier: 'minimal',
+    category: `sr.gate.${gate}`,
+    threadId: 'chat',
+    level: 'time-sensitive',
+    relevance: 1,
+    collapseId: row.id,
+    userInfo,
+    // Nobody can answer a gate the turn has already given up on.
+    ttlSeconds: 30 * 60,
+  };
+}
+
 /**
  * The push for one ledger row. PURE.
  *
- * - A destructive or commission confirm is VIEW-ONLY (`isViewOnlyGate`): it
- *   wears `sr.alert`, says to answer on the website, and carries no gate ids.
- * - Any other chat turn stopped at a gate wears `sr.gate.<gate>` — Approve and Reject
+ * - A chat turn stopped at a gate wears `sr.gate.<gate>` — Approve and Reject
  *   buttons, or a reply field — and carries the ids the app answers it with.
  *   It is TIME-SENSITIVE: the turn is stalled until somebody answers.
+ * - A destructive or commission confirm is that ONLY on a phone that can prove
+ *   a yes (`forProvenPhone`). On any other it is VIEW-ONLY (`isViewOnlyGate`):
+ *   it wears `sr.alert`, says where to answer, and carries no gate ids.
  * - A lapsed connection wears `sr.connections` (no buttons; see the app).
  * - Everything else wears `sr.alert`, like the app's own local notifications,
  *   `active` at alert severity and `passive` below it.
@@ -94,6 +123,9 @@ export function messageFor(row: LedgerRow): PushMessage {
     if (conversationId) userInfo.conversationId = conversationId;
     userInfo.viewOnly = '1';
     return {
+      // Confirms only: a plan is approved from the lock screen without Face ID,
+      // so one on the commission lane stays view-only everywhere.
+      ...(gate === 'confirm' ? { forProvenPhone: gateMessage(row, gate, data) } : {}),
       title: row.title,
       body: `${VIEW_ONLY_PREFIX} ${row.body}`.trim(),
       tier: 'minimal',
@@ -107,26 +139,7 @@ export function messageFor(row: LedgerRow): PushMessage {
     };
   }
 
-  if (gate && GATES.has(gate) && str(data.jobId)) {
-    for (const key of ['gate', 'jobId', 'planId', 'confirmId', 'clarifyId', 'questionId', 'conversationId']) {
-      const v = str(data[key]);
-      if (v) userInfo[key] = v;
-    }
-    return {
-      title: row.title,
-      body: row.body,
-      // The turn is stalled until somebody answers: heard on every level.
-      tier: 'minimal',
-      category: `sr.gate.${gate}`,
-      threadId: 'chat',
-      level: 'time-sensitive',
-      relevance: 1,
-      collapseId: row.id,
-      userInfo,
-      // Nobody can answer a gate the turn has already given up on.
-      ttlSeconds: 30 * 60,
-    };
-  }
+  if (gate && GATES.has(gate) && str(data.jobId)) return gateMessage(row, gate, data);
 
   // "Reply ready" (overhaul slice 8, the one new push on by default, decision
   // 16): a turn started on the phone finished while the phone was away. Plain

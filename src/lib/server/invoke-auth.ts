@@ -53,8 +53,9 @@ const MIN_TOKEN_LEN = 32;
  * Only `/api/platform/tools/invoke` asks `presentsCommissionToken`, and then
  * opens only tools on the commission lane (`develop_commission`, and
  * `request_change` while it is an alias) — and even then `principalRefusal`
- * also demands a sealed owner principal attended in a browser session. The
- * destructive token does not open commissioning. Unset (production's default
+ * also demands a sealed owner principal, attended in a browser session or on
+ * his phone with a Face ID signature the route has checked. The destructive
+ * token does not open commissioning. Unset (production's default
  * until it is put on the VPS by hand) means the lane does not exist.
  */
 

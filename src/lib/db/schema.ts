@@ -7451,6 +7451,15 @@ export const nativeCredentials = pgTable('native_credentials', {
   osVersion: text('os_version'),
   deviceModel: text('device_model'),
   deviceName: text('device_name'),
+  /**
+   * The public half of the P-256 key in this phone's Secure Enclave, which
+   * signs only after Face ID: how the site knows its owner, and not just his
+   * phone, said yes (`$lib/security/presence-proof`). Written once per pairing by
+   * `$lib/server/presence` and never replaced, so a stolen token cannot put
+   * its own key here; pairing again makes a new row and a new key.
+   */
+  presenceKey: text('presence_key'),
+  presenceKeyAt: timestamp('presence_key_at', { withTimezone: true }),
 }, (t) => [
   uniqueIndex('native_credentials_token_hash_idx').on(t.tokenHash),
   index('native_credentials_owner_kind_idx').on(t.ownerEmail, t.kind),

@@ -7,9 +7,10 @@ import { COLLECTIONS } from '$lib/selfimprove/types';
 
 // Owner-only (enforced in hooks.server.ts for /api/admin/*). Verifies a single
 // catalogued API by replaying its first example request through the SSRF-guarded
-// `api_call` tool. That tool (running as the `jkai` actor, which has write on
-// api_catalog) stamps the entry `verified`/`broken` itself — we just re-read the
-// fresh status to return to the UI.
+// `api_call` tool (`api_send` when the only example writes: this press of the
+// owner's is its approval). That tool, running as the `jkai` actor, which has
+// write on api_catalog, stamps the entry `verified`/`broken` itself — we just
+// re-read the fresh status to return to the UI.
 
 const OWNER = 'owner';
 
@@ -44,11 +45,13 @@ export const POST: RequestHandler = async ({ request }) => {
     return json({ error: 'This API has no example request to probe.' }, { status: 400 });
   }
 
-  const result = await executeTool('api_call', {
+  const method = (example.method ?? 'GET').toUpperCase();
+  const reads = method === 'GET' || method === 'HEAD';
+  const result = await executeTool(reads ? 'api_call' : 'api_send', {
     api: key,
     url: example.url,
-    method: example.method ?? 'GET',
-    body: example.body,
+    method,
+    ...(reads ? {} : { body: example.body }),
   }, { emit: () => {}, principal: ownerActionPrincipal('admin-verify-api') });
 
   // Re-read for the status/lastVerifiedAt that api_call just wrote.

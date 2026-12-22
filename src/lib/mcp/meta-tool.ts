@@ -190,9 +190,9 @@ export async function dispatchMetaTool(
     const filtered = query ? searchTools(extended, query) : extended;
     let lookupFailed = false;
     const saved = query ? await discoverIntegrations(query, 3).catch(() => { lookupFailed = true; return []; }) : [];
-    const operations = saved.map(integration => ({ name: 'api_integration_call', description: integration.name + ': ' + (integration.description ?? ''),
+    const operations = saved.map(integration => ({ name: integration.writes ? 'api_integration_send' : 'api_integration_call', description: integration.name + ': ' + (integration.description ?? ''),
       destructive: integration.writes, required: integration.inputSchema.required.length ? ['key', 'params'] : ['key'], integration,
-      inputSchema: { type: 'object', properties: { key: { type: 'string', const: integration.key }, params: integration.inputSchema, confirmWrite: { type: 'boolean' } }, required: integration.inputSchema.required.length ? ['key', 'params'] : ['key'] },
+      inputSchema: { type: 'object', properties: { key: { type: 'string', const: integration.key }, params: integration.inputSchema }, required: integration.inputSchema.required.length ? ['key', 'params'] : ['key'] },
     }));
     const unavailable = lookupFailed ? [{ name: 'api_integration_list', description: 'Saved-integration lookup is currently unavailable. This does not mean no integration exists. Retry discovery only if needed.', integrationLookup: 'unavailable' }] : [];
     if (compact) {

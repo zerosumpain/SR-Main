@@ -88,6 +88,7 @@ export const AREA_COPY: Record<string, string> = {
   news: 'the news desk',
   notifications: 'what it may notify about',
   pair: 'pairing a phone with a one-time code',
+  presence: 'the key a phone’s Face ID opens, so a yes from it can be believed',
   push: 'registering for push',
   register: 'joining with Sign in with Apple',
   'review-demo': 'the App Review demo account',
@@ -128,7 +129,7 @@ export const PAIRING_COPY = {
   scan: {
     label: 'The phone reads it',
     plain: 'The phone scans the code with its camera and sends it back. That proves the phone was in front of a screen I was signed in to.',
-    eng: 'The app redeems the code over the native API. Possession of a live code is the proof of presence; nothing else about the phone is trusted yet.',
+    eng: 'The app redeems the code over the native API. Possession of a live code is what connects it; nothing else about the phone is trusted yet.',
   },
   key: {
     label: 'A key of its own',

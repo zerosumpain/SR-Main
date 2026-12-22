@@ -20,8 +20,12 @@ build one. This is expected of you, not an escalation.
 6. **Answer the question**, and mention in one clause that you've saved it for
    next time.
 
-Write operations (POST/PUT/PATCH/DELETE) need `confirmWrite: true` and change
-data on someone else's system — confirm with the user before running one.
+Looking something up never needs approval: `api_call` and `api_integration_call`
+only read (GET), and say so if you ask them for more. Anything that writes
+(POST/PUT/PATCH/DELETE) changes data on someone else's system, so it is
+`api_send` or `api_integration_send`, and John approves the exact request on a
+card. Say what it will do first. Prove a new write integration with
+`api_integration_send` and `sample: true`: `api_integration_test` is for look-ups.
 
 ## Where an integration shows up afterwards
 

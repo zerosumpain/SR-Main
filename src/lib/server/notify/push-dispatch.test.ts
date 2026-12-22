@@ -70,14 +70,14 @@ describe('messageFor', () => {
     expect(m.category).toBe('sr.gate.clarify');
   });
 
-  describe('view-only confirms (decision 1: answer on the website)', () => {
+  describe('confirms on a phone that cannot prove a yes: view-only', () => {
     const confirm = { gate: 'confirm', jobId: 'job-1', confirmId: 'c-1', conversationId: 'conv-1' };
     const expectViewOnly = (m: ReturnType<typeof messageFor>) => {
       // No category with an Approve action, and nothing an app could answer with.
       expect(m.category).toBe('sr.alert');
       expect((m.category ?? '').startsWith('sr.gate.')).toBe(false);
       for (const key of ['gate', 'jobId', 'confirmId', 'planId']) expect(m.userInfo).not.toHaveProperty(key);
-      expect(m.body.startsWith('Answer this on the website.')).toBe(true);
+      expect(m.body.startsWith('Answer this on the website, or update the app.')).toBe(true);
       expect(m.userInfo).toMatchObject({ id: row().id, category: 'chat', url: '/jkai?c=conv-1', conversationId: 'conv-1', viewOnly: '1' });
       expect(m.level).toBe('time-sensitive');
     };
@@ -95,7 +95,26 @@ describe('messageFor', () => {
     });
 
     it('a commission-lane plan gate is view-only too', () => {
-      expectViewOnly(messageFor(row({ data: { gate: 'plan', jobId: 'job-1', planId: 'p-1', conversationId: 'conv-1', lane: 'commission' } })));
+      const m = messageFor(row({ data: { gate: 'plan', jobId: 'job-1', planId: 'p-1', conversationId: 'conv-1', lane: 'commission' } }));
+      expectViewOnly(m);
+      // A plan needs no Face ID, so no phone gets the button for this one.
+      expect(m.forProvenPhone).toBeUndefined();
+    });
+
+    it('carries the same alert WITH its buttons for a phone that can prove a yes', () => {
+      for (const extra of [{}, { effect: 'destructive' }, { lane: 'commission', effect: 'mutate' }]) {
+        const r = row({ data: { ...confirm, ...extra } });
+        const m = messageFor(r).forProvenPhone!;
+        expect(m.category).toBe('sr.gate.confirm');
+        expect(m.title).toBe(r.title);
+        expect(m.body).toBe(r.body);
+        expect(m.userInfo).toMatchObject({ gate: 'confirm', jobId: 'job-1', confirmId: 'c-1', conversationId: 'conv-1' });
+        expect(m).toMatchObject({ tier: 'minimal', level: 'time-sensitive', collapseId: r.id });
+        expect(m.userInfo).not.toHaveProperty('whole');
+      }
+      // Passed on as Core says it: the alert is the whole card, so Approve may
+      // go straight to Face ID.
+      expect(messageFor(row({ data: { ...confirm, whole: '1' } })).forProvenPhone!.userInfo).toMatchObject({ whole: '1' });
     });
 
     it('a light mutates confirm keeps its buttons', () => {

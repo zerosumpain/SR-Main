@@ -4,9 +4,10 @@
 // - develop_quote (read): the confirmation card's facts, true now.
 // - develop_commission: lane 'commission', confirm 'always'. Opened ONLY by
 //   JKAI_INVOKE_COMMISSION_TOKEN on /api/platform/tools/invoke AND a sealed
-//   owner principal attended in a browser session ('session'); refused to the
-//   bridge, heartbeat, WhatsApp, the service turn, Siri, Watch and a paired
-//   phone (no proof of presence yet), and closed to every in-process caller.
+//   owner principal, attended in a browser session ('session') or on a paired
+//   phone whose Face ID signature the route has checked; refused to the bridge,
+//   heartbeat, WhatsApp, the service turn, Siri and Watch, and closed to every
+//   in-process caller.
 // - develop_status (read): one delivery, or the commissioned ones.
 //
 // `request_change` is an alias of develop_commission now (decision 6), on the
@@ -89,6 +90,7 @@ async function commission(
   const result = await commissionBuild({
     source: 'chat',
     principal: ctx?.principal,
+    present: ctx?.presenceVerified === true,
     outcome: input.outcome,
     area: typeof input.area === 'string' && (PRODUCT_AREAS as readonly string[]).includes(input.area) ? input.area : undefined,
     releasePolicy,
@@ -121,7 +123,7 @@ register({
   description:
     'Commission a build of the Strange Ramblings site itself (SR-Main): a /jkai/develop delivery with a brief, acceptance criteria, an independent assessor and autopilot, running in the builder sidecar. John confirms a card first (repository, where it stops, "up to 25 rounds, 2 hours, $2", the ChatGPT quota now). Stops at a working preview, or a DRAFT pull request; never merges or ships. Progress comes back into this thread at each stage. ' +
     'Use for a change that needs code in the repo — a page, a route, a component, a schema change, a new node type, a bug fix. For a self-contained app use build_create (an app build); for a one-off page use publish_page; for a new tool try author_ephemeral_tool first. ' +
-    'Only from /jkai in a browser: refused on WhatsApp, the phone, Siri, Watch and any background run. The same ask in the same thread returns the same delivery.',
+    'Only where John can approve the card himself: /jkai in a browser, or the iPhone app with Face ID. Refused on WhatsApp, Siri, Watch and any background run. The same ask in the same thread returns the same delivery.',
   parameters: {
     type: 'object',
     properties: {
@@ -158,7 +160,7 @@ register({
   confirm: 'always',
   lane: 'commission',
   description:
-    'DEPRECATED alias of develop_commission — use that. Commissions a build of the site (SR-Main) that stops at a DRAFT pull request; never merges or ships. Same confirmation card and the same rules: only from /jkai in a browser.',
+    'DEPRECATED alias of develop_commission — use that. Commissions a build of the site (SR-Main) that stops at a DRAFT pull request; never merges or ships. Same confirmation card and the same rules.',
   parameters: {
     type: 'object',
     properties: {

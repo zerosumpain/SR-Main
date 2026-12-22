@@ -11,7 +11,7 @@ const { getTools } = await import('$lib/tools/registry');
 const FORBIDDEN_TOOLSETS = new Set(['builds', 'custom-tools', 'whatsapp']);
 /** Tools that act, by name: none may be on an unattended lane without a reply-code confirm. */
 const ACTS = [
-  'ha_call_service', 'ha_fire_event', 'api_call', 'api_integration_call', 'gmail_modify_labels',
+  'ha_call_service', 'ha_fire_event', 'api_send', 'api_integration_send', 'gmail_modify_labels',
   'save_memory', 'memory_remember', 'forget_memory', 'workflow_run', 'workflow_generate',
   'build_create', 'studio_build', 'request_change', 'notify_owner', 'monitor_create', 'datastore_save',
   'schedule_tool_call_at', 'schedule_orchestrator_turn_at', 'register_heartbeat_action', 'agent_spawn',
@@ -37,7 +37,7 @@ describe('WHATSAPP_TOOL_WHITELIST', () => {
     expect(WHATSAPP_TOOL_WHITELIST.filter((n) => FORBIDDEN_TOOLSETS.has(byName.get(n)?.toolset ?? ''))).toEqual([]);
   });
 
-  it('takes only the catalogue search from the API toolset (its callers can POST, its admin writes secrets)', () => {
+  it('takes only the catalogue search from the API toolset (one of its callers sends, its admin writes secrets)', () => {
     expect(WHATSAPP_TOOL_WHITELIST.filter((n) => byName.get(n)?.toolset === 'apis')).toEqual(['api_search']);
   });
 

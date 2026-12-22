@@ -8,8 +8,8 @@
  *
  * Overhaul plan 2026-10-28, point 5 and slice 6b. Not doing, on purpose:
  * production releases from chat, any target but SR-Main (decision 7), or
- * commissioning from WhatsApp, heartbeat, the bridge, Siri, Watch or a phone
- * without proof of presence.
+ * commissioning from WhatsApp, heartbeat, the bridge, Siri, Watch, or a phone
+ * whose owner has not just approved the card with Face ID.
  */
 import type { CommissionSource, DeliveryState, ReleasePolicy } from '$lib/constants/development';
 import type { ToolPrincipal } from '$lib/tools/invoke-contract';
@@ -44,20 +44,22 @@ const STOP_WORDS: Record<ReleasePolicy, string> = {
 export function commissionRefusal(input: {
   source: CommissionSource;
   principal: ToolPrincipal | undefined;
+  /** The receiver checked a Face ID signature for this card (`ctx.presenceVerified`). */
+  present?: boolean;
   releasePolicy: ReleasePolicy;
   target: string;
 }): string | null {
-  const { source, principal, releasePolicy, target } = input;
+  const { source, principal, present, releasePolicy, target } = input;
   if (source !== 'selfimprove') {
     if (!principal || principal.principalId !== 'owner' || !principal.attended) {
       const via = principal?.via;
       const where = via === 'whatsapp' ? 'WhatsApp' : via === 'heartbeat' ? 'a background check-in' : via === 'bridge' ? 'a build' : via === 'device' ? 'the phone' : 'an unattended call';
-      return `Not from ${where}: commission a build from /jkai in a browser, where you can confirm it.`;
+      return `Not from ${where}: commission a build from /jkai, in a browser or in the app, where you can confirm it.`;
     }
     // Belt and braces with `principalRefusal`: a chat commission is a browser
-    // session, never a paired phone (no proof of presence yet).
-    if (source === 'chat' && principal.via !== 'session') {
-      return 'Not from the phone yet: commission a build from /jkai in a browser, where you can confirm it.';
+    // session, or a paired phone whose signature the receiver has checked.
+    if (source === 'chat' && principal.via !== 'session' && !(principal.via === 'device' && present === true)) {
+      return 'Not from the phone without Face ID: approve the card in the app, or commission the build from /jkai in a browser.';
     }
   }
   if (releasePolicy === 'production' && source !== 'web') {

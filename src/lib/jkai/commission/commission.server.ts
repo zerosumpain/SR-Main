@@ -44,6 +44,8 @@ import {
 export interface CommissionInput {
   source: CommissionSource;
   principal: ToolPrincipal | undefined;
+  /** The card was approved on the phone with Face ID, and Main checked the signature. */
+  present?: boolean;
   outcome: string;
   area?: string;
   target?: CommissionTarget | string;
@@ -210,7 +212,7 @@ export async function commissionBuild(input: CommissionInput): Promise<Commissio
   if (!outcome || outcome.length > 20000) return { ok: false, reason: 'Describe the intended outcome (up to 20,000 characters).' };
   const releasePolicy = input.releasePolicy ?? 'preview_only';
   const target = input.target ?? 'sr-main';
-  const refused = commissionRefusal({ source: input.source, principal: input.principal, releasePolicy, target });
+  const refused = commissionRefusal({ source: input.source, principal: input.principal, present: input.present, releasePolicy, target });
   if (refused) return { ok: false, reason: refused };
   const area = input.area && (PRODUCT_AREAS as readonly string[]).includes(input.area) ? input.area : 'Platform';
 
