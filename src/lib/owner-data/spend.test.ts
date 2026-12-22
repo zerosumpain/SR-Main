@@ -15,10 +15,10 @@ import { askSpend, spendTool } from './spend.server';
 const now = new Date('2026-12-22T10:00:00Z');
 
 describe('spend_ledger, answered by SR-Spend', () => {
-  it('passes on the question, only the parts it knows, and gives back the words and the page', async () => {
+  it('passes on the question as it was asked, and gives back the words and the page', async () => {
     post.mockResolvedValueOnce({ text: 'Spent: £80.00', path: '/projects/spend/explore?days=30' });
-    expect(await askSpend({ about: 'groceries', period: 'last_month', nonsense: 1, category: '' }, now)).toEqual({ text: 'Spent: £80.00', url: '/projects/spend/explore?days=30' });
-    expect(post).toHaveBeenCalledWith('spend', '/projects/spend/api/ask', { about: 'groceries', period: 'last_month' }, expect.anything());
+    expect(await askSpend({ about: 'groceries', period: 'last_month', shop: 'x', category: '' }, now)).toEqual({ text: 'Spent: £80.00', url: '/projects/spend/explore?days=30' });
+    expect(post).toHaveBeenCalledWith('spend', '/projects/spend/api/ask', { about: 'groceries', period: 'last_month', shop: 'x' }, expect.anything());
   });
   it('hands back its complaint about a bad question, and never a link to anywhere else', async () => {
     post.mockResolvedValueOnce({ error: 'view must be one of summary, payments' });

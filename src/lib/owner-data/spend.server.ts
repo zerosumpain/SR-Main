@@ -19,9 +19,6 @@ import { latestLedgerDays, loadLedger } from './ledger.server';
 
 const ASK_PATH = '/projects/spend/api/ask';
 const TIMEOUT_MS = 12_000;
-/** What SR-Spend understands; anything else a model sends stays here. */
-const FIELDS = ['view', 'about', 'merchant', 'days', 'from', 'to', 'period', 'category', 'paid_by', 'kind', 'min', 'max', 'abroad', 'group_by', 'limit'] as const;
-
 interface SpendAnswer {
   text?: unknown;
   path?: unknown;
@@ -35,7 +32,9 @@ export interface SpendReply {
 }
 
 export async function askSpend(args: Record<string, unknown>, now = new Date(), post: typeof postToExtracted = postToExtracted): Promise<SpendReply> {
-  const body = Object.fromEntries(FIELDS.filter((k) => args[k] != null && args[k] !== '').map((k) => [k, args[k]]));
+  // Sent as the model wrote it. SR-Spend refuses a field it does not know and
+  // says which it does; dropped here, the answer would be all the spending there is.
+  const body = Object.fromEntries(Object.entries(args).filter(([, v]) => v != null && v !== ''));
   let why: string;
   try {
     const a = await post<SpendAnswer>('spend', ASK_PATH, body, { timeoutMs: TIMEOUT_MS });
