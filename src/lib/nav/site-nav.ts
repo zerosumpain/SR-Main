@@ -1,7 +1,7 @@
 /**
  * Single source of truth for the site's top navigation.
  *
- * Modelled on `$lib/components/admin/admin-nav.ts`, which solved this for
+ * Modelled on `$lib/nav/admin-nav.ts`, which solved this for
  * /admin and is the only nav in the repo that was ever coherent. The site had
  * five other dialects — `.site-nav-bar`, HealthShell, HubHeader, the field
  * study mastheads, and ~65 pages with no chrome at all — each with its own idea

@@ -11,7 +11,7 @@ import { db } from '$lib/db';
 import { blogPosts, conversations, customTools, dependencyStatusSamples, orchestratorChats } from '$lib/db/schema';
 import { listAdvisoryRuns } from '$lib/advisories/scan.server';
 import { commentStatusCounts } from '$lib/blog/comments.server';
-import { adminPages } from '$lib/components/admin/admin-nav';
+import { adminPages } from '$lib/nav/admin-nav';
 import { attentionOf, type Attention } from '$lib/components/admin/attention';
 import { needsYou } from '$lib/components/admin/needs-you';
 import { isConfirmed } from '$lib/connectors/watch-core';
@@ -20,7 +20,7 @@ import { DAY_START, spendToday } from '$lib/costs/ledger.server';
 import { loadHubCounts } from '$lib/daydream/hub-counts.server';
 import { DEPENDENCIES, DEPENDENCY_POLL_INTERVAL_MS } from '$lib/dependencies/catalog';
 import { listRequests } from '$lib/server/access-requests';
-import { mostUsed } from '$lib/server/nav-usage';
+import { mostUsed } from '$lib/nav/usage.server';
 import { wentWrong, workflowHref } from '$lib/workflows-client/day';
 import { loadWorkflowDay } from '$lib/workflows-client/day.server';
 

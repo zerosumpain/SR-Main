@@ -3,7 +3,7 @@
    * Every admin page, filed as the menu files it, with a box to find one. Drawn
    * from the menu, so a page cannot be in one and missing from the other.
    */
-  import { findPages, type AdminSection } from './admin-nav';
+  import { findPages, type AdminSection } from '$lib/nav/admin-nav';
   import { sectionMark, type Attention } from './attention';
   import AttentionMark from './AttentionMark.svelte';
 

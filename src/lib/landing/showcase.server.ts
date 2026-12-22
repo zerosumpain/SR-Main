@@ -31,12 +31,12 @@ import { DAILY_RAISE_CAP } from '$lib/daydream/think/notes';
 import { MAX_NOTES } from '$lib/daydream/think/audit';
 import { MAX_TOOL_CALLS } from '$lib/daydream/think/tools';
 import manifest from '$lib/native/app-manifest.json';
+import { memoised } from '$lib/server/memo';
 import { lastNight, todaysRecovery } from './ramblers/day.server';
 import type { DayFlags } from './ramblers/day';
 import {
   STEP_DAYS,
   averageSleepHours,
-  memoised,
   projectApp,
   projectImpact,
   projectWeek,

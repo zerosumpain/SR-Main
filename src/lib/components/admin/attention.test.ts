@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ADMIN_SECTIONS } from './admin-nav';
+import { ADMIN_SECTIONS } from '$lib/nav/admin-nav';
 import { attentionOf, litElsewhere, sayMark, sectionMark, totalMark } from './attention';
 import type { NeedsRow, Tone } from './needs-you';
 

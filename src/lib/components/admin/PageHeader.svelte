@@ -15,7 +15,7 @@
   // Inside PageWrap it runs full-bleed; its copy lines up with the page's
   // measure (`--admin-measure`, set by PageWrap).
   import type { Snippet } from 'svelte';
-  import { activeSection } from './admin-nav';
+  import { activeSection } from '$lib/nav/admin-nav';
   import TitleBand from '$lib/components/sr/TitleBand.svelte';
   import { currentPath } from '$lib/nav/page-path';
   import type { StatTile } from '$lib/components/sr/StatDeck.svelte';

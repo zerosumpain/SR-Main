@@ -12,7 +12,7 @@ import { countedRuns } from '$lib/workflows-client/day.server';
 import { getAllPosts } from '$lib/blog';
 import { localToday } from '$lib/constants/health-day';
 import { NEWS_SOURCE_LABELS, NEWS_SOURCES, type NewsSource } from '$lib/constants/news-sources';
-import { memoised } from '$lib/landing/showcase-data';
+import { memoised } from '$lib/server/memo';
 import { PROJECT_CARDS } from '$lib/projects/cards';
 import { isProjectPublic, resolveVisibilityMap } from '$lib/projects/visibility';
 import { getUmami } from '$lib/umami/client';

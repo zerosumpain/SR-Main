@@ -3,7 +3,7 @@
  *
  * A visit adds 1; a score halves every fortnight. So a place opened daily for
  * a month beats one opened thirty times last summer, and nothing has to be
- * pruned by hand. PURE: the store is `$lib/server/nav-usage`.
+ * pruned by hand. PURE: the store is `$lib/nav/usage.server`.
  */
 export interface Tally {
   [href: string]: { s: number; t: number };

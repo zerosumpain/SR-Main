@@ -2,7 +2,7 @@
   import DesignCog from '$lib/components/DesignCog.svelte';
   import { page } from '$app/state';
 
-  import { placeOf, reachableSections } from './admin-nav';
+  import { placeOf, reachableSections } from '$lib/nav/admin-nav';
   import { sectionMark, totalMark, type Attention } from './attention';
   import AttentionMark from './AttentionMark.svelte';
   import JkaiMenu from '../JkaiMenu.svelte';

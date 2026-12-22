@@ -10,7 +10,7 @@
   import DependencyStatusPanel from '$lib/components/admin/DependencyStatusPanel.svelte';
   import EnginesBand from '$lib/components/admin/EnginesBand.svelte';
   import EveryPage from '$lib/components/admin/EveryPage.svelte';
-  import { reachableSections } from '$lib/components/admin/admin-nav';
+  import { reachableSections } from '$lib/nav/admin-nav';
   import type { PageData } from './$types';
 
   let { data }: { data: PageData } = $props();

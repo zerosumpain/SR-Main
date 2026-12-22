@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
-import { countVisit, mostUsed } from '$lib/server/nav-usage';
+import { countVisit, mostUsed } from '$lib/nav/usage.server';
 import { isOwnerRequest } from '$lib/server/owner';
-import { ownerPlaces } from '$lib/server/owner-places';
+import { ownerPlaces } from '$lib/nav/owner-places';
 import { owningHref } from '$lib/nav/usage';
 import { OWNER_ONLY_CARDS } from '$lib/projects/owner-cards.server';
 import type { RequestHandler } from './$types';

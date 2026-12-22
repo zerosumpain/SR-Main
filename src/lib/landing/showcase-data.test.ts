@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import manifest from '$lib/native/app-manifest.json';
 import type { Impact } from '$lib/daydream/impact';
+import { memoised, within } from '$lib/server/memo';
 import {
   TEN_THOUSAND,
   averageSleepHours,
   daysBefore,
-  memoised,
   nativeCounts,
   projectApp,
   projectImpact,
@@ -17,7 +17,6 @@ import {
   stepFigures,
   toCount,
   totalKm,
-  within,
 } from './showcase-data';
 import { showcaseFixture } from './showcase.fixture';
 import type { ShowcaseData } from './showcase';

@@ -2,7 +2,7 @@
  * Every address the owner's ranking may name: the nav manifest's places, the
  * admin pages and the project cards. Never the route tree (see the rules in site-nav.ts).
  */
-import { adminPages } from '$lib/components/admin/admin-nav';
+import { adminPages } from '$lib/nav/admin-nav';
 import { placesFor } from '$lib/nav/go';
 import { PROJECT_CARDS } from '$lib/projects/cards';
 import type { ProjectCard } from '$lib/projects/views';

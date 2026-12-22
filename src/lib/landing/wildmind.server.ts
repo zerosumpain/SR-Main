@@ -32,7 +32,7 @@ import { dev } from '$app/environment';
 import type { Cookies } from '@sveltejs/kit';
 import { env } from '$env/dynamic/private';
 import { cappedText } from '$lib/wildmind/http.server';
-import { memoised } from './showcase-data';
+import { memoised } from '$lib/server/memo';
 import { grownOnly, offlineShowcase, parseSnapshot, project, toMap, type WildmindShowcase, type WildmindSnapshotV1, type WildmindTerrain } from './wildmind';
 import { traceCached, type Traced } from './wildmind-trace.server';
 import { glassCached } from './wildmind-glass.server';

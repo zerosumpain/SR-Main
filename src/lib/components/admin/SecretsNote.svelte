@@ -4,7 +4,7 @@
    * on each says which page takes which, so a key is not pasted into the wrong one.
    */
   import { page } from '$app/state';
-  import { adminPages } from './admin-nav';
+  import { adminPages } from '$lib/nav/admin-nav';
 
   const PAGES = ['/admin/ai/keys', '/admin/ai/apis', '/admin/connections/credentials'];
   const pages = adminPages();

@@ -4,7 +4,7 @@
  * and the list cannot disagree. PURE, and owner only: the layout sends nothing
  * to anyone else.
  */
-import { adminPages, type AdminNavItem, type AdminSection } from './admin-nav';
+import { adminPages, type AdminNavItem, type AdminSection } from '$lib/nav/admin-nav';
 import type { NeedsRow, Tone } from './needs-you';
 
 /** `count` is things to do. Nought means only something worth a glance, drawn as a dot. */

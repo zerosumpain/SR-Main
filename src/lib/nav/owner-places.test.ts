@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { adminPages } from '$lib/components/admin/admin-nav';
+import { adminPages } from '$lib/nav/admin-nav';
 import { matchPlaces } from '$lib/nav/go';
 import { ownerPlaces } from './owner-places';
 

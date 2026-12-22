@@ -7,8 +7,8 @@ import { OWNER_ONLY_CARDS } from '$lib/projects/owner-cards.server';
 import { PROJECT_CARDS } from '$lib/projects/cards';
 import { HERO_VIEW_COOKIE, chooseHeroView } from '$lib/landing/hero-view';
 import { HEALTH_TIMEZONE } from '$lib/constants/health-day';
-import { mostUsed } from '$lib/server/nav-usage';
-import { placeKey, shortName } from '$lib/server/owner-places';
+import { mostUsed } from '$lib/nav/usage.server';
+import { placeKey, shortName } from '$lib/nav/owner-places';
 import { popularProjects } from '$lib/now/now.server';
 import type { PageServerLoad } from './$types';
 
