@@ -184,7 +184,7 @@ export const SEEDED_APIS: SeedApiEntry[] = [
     // api_call: the tool adds the loop-quality scoring that turns a raw ORS
     // round_trip into a route worth running.
     name: 'openrouteservice (ORS)',
-    baseUrl: 'https://api.openrouteservice.org',
+    baseUrl: 'https://api.heigit.org/openrouteservice',
     docsUrl: 'https://openrouteservice.org/dev/#/api-docs',
     description:
       'OpenStreetMap routing engine for sport route planning via route_plan: directions, round trips, isochrones and elevation for running, road cycling, mountain biking and hiking. Returns surface, waytype and steepness breakdowns and can generate circular routes. Free tier: 2,500 requests/day, 40/minute; round-trip and alternative routes are capped at 100 km.',
@@ -203,7 +203,7 @@ export const SEEDED_APIS: SeedApiEntry[] = [
     ],
     tags: ['routing', 'maps', 'osm', 'gpx', 'running', 'cycling', 'mtb', 'hiking'],
     // The key lives in the secret registry under the handle "openrouteservice"
-    // (header injection, Authorization, bound to api.openrouteservice.org, POST
+    // (header injection, Authorization, bound to api.heigit.org, POST
     // allowed). ORS_API_KEY is only a local-development fallback, because
     // homeserv holds no registry.
     auth: { kind: 'header-env', envVar: 'ORS_API_KEY', header: 'Authorization' },
@@ -211,7 +211,7 @@ export const SEEDED_APIS: SeedApiEntry[] = [
       {
         label: 'Circular running route, ~10 km from a start point',
         method: 'POST',
-        url: 'https://api.openrouteservice.org/v2/directions/foot-hiking/geojson',
+        url: 'https://api.heigit.org/openrouteservice/v2/directions/foot-hiking/geojson',
         body: {
           coordinates: [[-1.5023, 53.4012]],
           options: { round_trip: { length: 10000, points: 5, seed: 1 } },
@@ -222,7 +222,7 @@ export const SEEDED_APIS: SeedApiEntry[] = [
       {
         label: 'Mountain-bike route between two points, with terrain breakdown',
         method: 'POST',
-        url: 'https://api.openrouteservice.org/v2/directions/cycling-mountain/geojson',
+        url: 'https://api.heigit.org/openrouteservice/v2/directions/cycling-mountain/geojson',
         body: {
           coordinates: [
             [-1.5023, 53.4012],

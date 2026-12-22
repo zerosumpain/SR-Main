@@ -109,13 +109,16 @@ register({
     try {
       const [probed, pausedJobs] = await Promise.all([probeAll(), listPausedJobs()]);
       const reports = sortReports(probed);
+      // Whatever the filter: "is X connected?" was answered from a list of the
+      // broken ones, which cannot name something that was never switched on.
+      const notSetUp = reports.filter((r) => r.status === 'unconfigured').map((r) => ({ label: r.label, detail: r.detail.slice(0, 160), ...(r.fixHint ? { fixHint: r.fixHint.slice(0, 200) } : {}) }));
       const counts = Object.fromEntries(STATUSES.map((s) => [s, reports.filter((r) => r.status === s).length]));
       const attention = needsResync(reports);
       const wanted = (STATUSES as readonly string[]).includes(args.status as string) ? (args.status as string) : null;
       const shown = (args.attention_only === true ? attention : reports).filter((r) => !wanted || r.status === wanted);
       return {
         success: true,
-        data: { counts, needsYou: attention.length, connections: shown.slice(0, 60).map(connectorRow), pausedJobs, url: '/admin/connections' },
+        data: { counts, needsYou: attention.length, connections: shown.slice(0, 60).map(connectorRow), notSetUp, pausedJobs, url: '/admin/connections' },
       };
     } catch (err) {
       return failed('connector_status', err);
