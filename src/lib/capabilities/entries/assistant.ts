@@ -198,7 +198,9 @@ export const ASSISTANT_ENTRIES: CapabilityEntry[] = [
     toolsets: ['apis'],
     tools: ['api_search', 'api_call', 'api_secrets_list', 'api_register', 'api_integration_list', 'api_integration_save', 'api_integration_test', 'api_integration_call', 'api_integration_delete', 'request_credential', 'update_credential'],
     alwaysOn: ['api_search', 'api_call'],
-    keywords: [String.raw`\bapis?\b|data\s+sources?|live\s+data|current\s+(?:figures?|stats?|numbers?|data|values?)|latest\s+(?:figures?|stats?|numbers?|data)|external\s+data|fetch\s+(?:live|current)\s+data|\bpaypal\b|\btruelayer\b|\bopen\s+banking\b|\btransactions?\b|\breceipts?\b|\binvoices?\b|\brefunds?\b|\bsubscriptions?\b|\bdirect\s+debits?\b|\bstatements?\b|\bbilling\b|\bpayments?\b|\bpaid\s+(?:for|to|by|via|through)\b|\bcharged?\s+(?:me|to|for)\b`],
+    // Spending words (PayPal, transactions, receipts, refunds) belong to `money`:
+    // its ledger has already joined those feeds. This is the way to the raw ones.
+    keywords: [String.raw`\bapis?\b|data\s+sources?|live\s+data|current\s+(?:figures?|stats?|numbers?|data|values?)|latest\s+(?:figures?|stats?|numbers?|data)|external\s+data|fetch\s+(?:live|current)\s+data|\btruelayer\b|\bopen\s+banking\b|\binvoices?\b|\bbilling\b`],
     pages: ['/jkai/sources'],
     memberSafe: false,
   },

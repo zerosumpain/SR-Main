@@ -13,7 +13,7 @@
 import { withActivity } from '$lib/context/activity';
 import { guardedPublicFetch } from '$lib/server/safe-fetch';
 import { pageNamesProvider } from './deals';
-import { LOOKUP_STALE_MS, LOOKUP_SYSTEM, lookupPrompt, pruneStore, readLookup, type LookupCategory, type PayeeLookup } from './lookup';
+import { CLASSIFY_SYSTEM, LOOKUP_STALE_MS, LOOKUP_SYSTEM, classifyPrompt, lookupPrompt, pruneStore, readClassified, readLookup, type LookupCategory, type PayeeLookup, type SortedPayee } from './lookup';
 
 export const LOOKUP_SETTING = 'spend.payee_lookups';
 const CONCURRENCY = 3;
@@ -131,6 +131,36 @@ export async function lookUpPayees(
   });
 }
 
+async function extractionComplete(system: string, prompt: string): Promise<string> {
+  const [{ getLLMClient }, { resolveExtractionModel }] = await Promise.all([
+    import('$lib/llm/client'),
+    import('$lib/server/models/workload-settings'),
+  ]);
+  const { client, model } = await getLLMClient(await resolveExtractionModel());
+  const res = await withActivity('extraction', () =>
+    client.chat.completions.create({
+      model,
+      temperature: 0,
+      // A line per name is about 30 tokens; the rest is for a model that thinks first.
+      max_tokens: 6000,
+      messages: [
+        { role: 'system', content: system },
+        { role: 'user', content: prompt },
+      ],
+    }),
+  );
+  return res.choices[0]?.message?.content ?? '';
+}
+
+/**
+ * Sort many payee names into the fixed categories with one short call to the
+ * extraction workload: no web, no tools, and only the names. Nothing is kept
+ * here; SR-Spend keeps the answers beside the payments they are about.
+ */
+export async function classifyPayees(payees: Array<{ key: string; name: string }>, complete = extractionComplete): Promise<SortedPayee[]> {
+  return readClassified(await complete(CLASSIFY_SYSTEM, classifyPrompt(payees.map((p) => p.name))), payees);
+}
+
 /** The owner's own category for a payee, or null to go back to the search's. */
 export async function setOwnerCategory(p: { key: string; name: string; category: LookupCategory | null }): Promise<PayeeLookup> {
   const store = await loadStore();
@@ -145,6 +175,14 @@ export async function setOwnerCategory(p: { key: string; name: string; category:
   return record;
 }
 
+/** Sorting for the sample household, without a model. Never live. */
+export function sampleClassify(payees: Array<{ key: string; name: string }>): SortedPayee[] {
+  // Two of the invented names say nothing about the business, as real ones do: those are left for the owner.
+  return payees.map((p) => ({ key: p.key, category: sampleCategory(p.name), confidence: /^(quillon|larkspur)$/i.test(p.name) ? 'low' : 'medium' }));
+}
+const sampleCategory = (name: string): LookupCategory =>
+  /grocer|freshway/i.test(name) ? 'Groceries' : /coffee|bean there|kitchen|\bbar\b|trattoria/i.test(name) ? 'Eating out' : /rail/i.test(name) ? 'Transport' : /nimbus/i.test(name) ? 'Entertainment' : /softworks/i.test(name) ? 'Subscriptions' : 'Shopping';
+
 /** Invented answers for the local stack's sample household (kept in the local database only). Never live. */
 export function sampleLookups(payees: Array<{ key: string; name: string }>, now = new Date()): PayeeLookup[] {
   return payees.map((p) => ({
@@ -152,7 +190,7 @@ export function sampleLookups(payees: Array<{ key: string; name: string }>, now 
     name: p.name,
     what: `Sample answer: an invented business called ${p.name}, made up for the local stack.`,
     kind: /stream|tunely|mobile|energy/i.test(p.name) ? 'subscription' : 'retailer',
-    category: /grocer|freshway/i.test(p.name) ? 'Groceries' : /coffee|kitchen/i.test(p.name) ? 'Eating out' : /rail|fuel/i.test(p.name) ? 'Transport' : 'Shopping',
+    category: sampleCategory(p.name),
     confidence: 'medium',
     website: 'https://example.com/',
     cancelUrl: /stream|tunely/i.test(p.name) ? 'https://example.com/cancel' : null,

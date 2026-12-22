@@ -1,24 +1,72 @@
 // src/lib/owner-data/spend.server.ts
 //
-// The owner's spend: verified `daydream_spend` rows, RECONCILED — bank and
-// PayPal lines are payments, an email is paperwork about one, a bank top-up of
-// PayPal funds PayPal payments (`./ledger`). The quarantine
-// (`verified = false`) is the extractor's whole point. Shared by the think loop
-// (`$lib/daydream/think/reads` re-exports it) and chat's `spend_ledger`
-// (`./chat-tools`) — overhaul plan 2026-10-28, P2-2.
+// The owner's spend, for the think loop (`$lib/daydream/think/reads` re-exports
+// it) and chat's `spend_ledger` (`./chat-tools`).
+//
+// The answer comes from SR-Spend, which joins the bank (accounts and cards),
+// PayPal and the inbox into one ledger and keeps it: every payment once, under
+// the shop's name, with a category. Asking it costs one loopback call and no
+// call to TrueLayer, PayPal or Gmail.
+//
+// When SR-Spend does not answer, the older reconciliation over
+// `daydream_spend` (`./ledger`) still does, and says plainly what it lacks: it
+// has no card purchases and no categories, so its totals are short.
 
+import { postToExtracted } from '$lib/server/extracted-app';
 import { localDay } from './day';
 import { formatLedger, sameMerchant, staleFeedNote } from './ledger';
 import { latestLedgerDays, loadLedger } from './ledger.server';
+
+const ASK_PATH = '/projects/spend/api/ask';
+const TIMEOUT_MS = 12_000;
+/** What SR-Spend understands; anything else a model sends stays here. */
+const FIELDS = ['view', 'about', 'merchant', 'days', 'from', 'to', 'period', 'category', 'paid_by', 'kind', 'min', 'max', 'abroad', 'group_by', 'limit'] as const;
+
+interface SpendAnswer {
+  text?: unknown;
+  path?: unknown;
+  error?: unknown;
+}
+
+export interface SpendReply {
+  text: string;
+  /** Where the same answer is on the page. */
+  url: string | null;
+}
+
+export async function askSpend(args: Record<string, unknown>, now = new Date(), post: typeof postToExtracted = postToExtracted): Promise<SpendReply> {
+  const body = Object.fromEntries(FIELDS.filter((k) => args[k] != null && args[k] !== '').map((k) => [k, args[k]]));
+  let why: string;
+  try {
+    const a = await post<SpendAnswer>('spend', ASK_PATH, body, { timeoutMs: TIMEOUT_MS });
+    if (typeof a.text === 'string' && a.text) return { text: a.text, url: typeof a.path === 'string' && a.path.startsWith('/projects/spend') ? a.path : null };
+    // Its own words for a question it could not read, so the model can ask again.
+    if (typeof a.error === 'string' && !/ledger is empty/i.test(a.error)) return { text: `The spend ledger could not read that question: ${a.error}.`, url: null };
+    why = typeof a.error === 'string' ? a.error : 'it answered with nothing';
+  } catch (e) {
+    why = e instanceof Error ? e.message : String(e);
+  }
+  const old = await storedSpend(args, now);
+  return {
+    text: `NOTE: the full spend ledger (SR-Spend) did not answer (${why.slice(0, 160)}). This is the older record: the current account and PayPal only, with NO credit card purchases and no categories, so totals are short. Say so when giving a figure.\n\n${old}`,
+    url: null,
+  };
+}
+
+export async function spendTool(args: Record<string, unknown>, now = new Date()): Promise<string> {
+  return (await askSpend(args, now)).text;
+}
 
 function clampInt(raw: unknown, lo: number, hi: number, dflt: number): number {
   const n = Number(raw);
   return Number.isFinite(n) ? Math.min(hi, Math.max(lo, Math.round(n))) : dflt;
 }
 
-export async function spendTool(args: Record<string, unknown>, now = new Date()): Promise<string> {
+/** Verified `daydream_spend` rows, reconciled. The quarantine (`verified = false`) is the extractor's whole point. */
+async function storedSpend(args: Record<string, unknown>, now: Date): Promise<string> {
   const days = clampInt(args.days, 7, 180, 60);
-  const q = typeof args.merchant === 'string' ? args.merchant.trim().slice(0, 80) : '';
+  const asked = typeof args.about === 'string' && args.about.trim() ? args.about : args.merchant;
+  const q = typeof asked === 'string' ? asked.trim().slice(0, 80) : '';
   const floor = localDay(new Date(now.getTime() - days * 86_400_000));
   // Reconciled BEFORE the merchant filter: a receipt for "Apple" must still
   // find the bank line, and a top-up its PayPal payments (`ledger.ts`).

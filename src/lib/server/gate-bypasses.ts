@@ -135,6 +135,8 @@ export const HOOK_EXACT_BYPASSES: string[] = [
   '/api/internal/spend', // POST only, SPEND_READ_TOKEN, refused through Cloudflare
   '/api/internal/spend/deals', // POST only, SPEND_READ_TOKEN, refused through Cloudflare
   '/api/internal/spend/lookup', // POST only, SPEND_READ_TOKEN, refused through Cloudflare
+  '/api/internal/spend/mail', // POST only, SPEND_READ_TOKEN, refused through Cloudflare
+  '/api/internal/spend/paypal', // POST only, SPEND_READ_TOKEN, refused through Cloudflare
   '/health', // the public health landing; every /health/* child is owner-only
   '/api/platform/jkai/today', // GET only, service token; the jkai desk's Today (hooks match it with ===)
   // The two orchestrator paths a chat turn needs, opened to a paired iPhone's
@@ -224,7 +226,11 @@ export const BYPASS_GUARDS: Record<string, string> = {
   '/api/internal/spend/deals':
     'POST only · SPEND_READ_TOKEN · loopback only (refused with CF-Connecting-IP); grounded deal searches for at most 8 named suppliers, held a day',
   '/api/internal/spend/lookup':
-    "POST only · SPEND_READ_TOKEN · loopback only (refused with CF-Connecting-IP); grounded look-ups of at most 10 payee names, kept in app_settings, and the owner's own category per payee",
+    "POST only · SPEND_READ_TOKEN · loopback only (refused with CF-Connecting-IP); grounded look-ups of at most 10 payee names, kept in app_settings, the owner's own category per payee, and sorting at most 60 names into categories",
+  '/api/internal/spend/mail':
+    "POST only · SPEND_READ_TOKEN · loopback only (refused with CF-Connecting-IP); reads the owner's own mailboxes for receipts and bills in the background and keeps sender, subject, day and the amount found in app_settings",
+  '/api/internal/spend/paypal':
+    "POST only · SPEND_READ_TOKEN · loopback only (refused with CF-Connecting-IP); reads the owner's PayPal activity for at most a year, read-only",
   '/api/platform/tools/invoke':
     'POST only · JKAI_INVOKE_TOKEN; destructive tools need JKAI_INVOKE_DESTRUCTIVE_TOKEN, unset by default',
   '/api/platform/tools/catalogue': 'GET only · JKAI_INVOKE_TOKEN; tool names and their destructive flag',

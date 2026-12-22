@@ -43,6 +43,8 @@
 /api/internal/spend
 /api/internal/spend/deals
 /api/internal/spend/lookup
+/api/internal/spend/mail
+/api/internal/spend/paypal
 /api/jkai/codegraph/ingest
 /api/jkai/codegraph/query
 /api/jkai/cors/[...url]
