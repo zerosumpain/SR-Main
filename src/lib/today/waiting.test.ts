@@ -4,7 +4,7 @@ import { newDelivery } from '$lib/jkai/development';
 import type { BacklogItemData } from '$lib/selfimprove/types';
 import type { WorkflowDay, WorkflowDayRow } from '$lib/workflows-client/day';
 import {
-  TURNED_DOWN, asksFaceId, assemble, bestIdeas, buildItem, connectionItem, flowItems, gateItem, ideaItem, likeIt, noteItem, withFixes, wouldDo,
+  TURNED_DOWN, asksFaceId, askingItem, assemble, bestIdeas, buildItem, connectionItem, flowItems, gateItem, ideaItem, likeIt, noteItem, withFixes, wouldDo,
   type BuildRow, type DoctorNote, type GateRow, type WaitingItem,
 } from './waiting';
 
@@ -64,6 +64,13 @@ const note = (p: Partial<DoctorNote>): DoctorNote => ({
 });
 
 describe('workflows and the doctor', () => {
+  it('sends him to the workflow for a question jkai has while building it', () => {
+    const item = askingItem({ slug: 'jokes', title: 'Hourly jokes', question: 'Which\nroom should it play in?', at: ago(1) });
+    expect(item).toMatchObject({ id: 'flow-build:jokes', kind: 'flow', part: 'stopped', title: 'Hourly jokes', detail: 'Which room should it play in?', flow: 'jokes', answers: [], rows: [] });
+    expect(item.link).toBeUndefined();
+    expect(askingItem({ slug: 'jokes', title: 'J', question: null, at: ago(1) }).detail).toBe('jkai has a question before it can build it');
+  });
+
   it('offers a failed one a second go, or jkai, and hands jkai what it said', () => {
     const [f] = flowItems(day({ rows: [run({}), run({ workflowId: 'ok', lastStatus: 'completed' })] }));
     expect(f).toMatchObject({ id: 'flow:wf-1', part: 'stopped', detail: 'Failed at 07:00', flow: 'briefing' });

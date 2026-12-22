@@ -23,10 +23,10 @@ import type { DeliveryState } from '$lib/jkai/development';
 import { OWNER_PRINCIPAL } from '$lib/server/area-predicates';
 import { MAX_ATTEMPTS, getBacklogItem, listBacklog, saveBriefDraft, setParked, setPriority, updateBacklogItem } from '$lib/selfimprove/backlog';
 import type { BacklogItemData } from '$lib/selfimprove/types';
-import { loadWorkflowDay } from '$lib/workflows-client/day.server';
+import { loadWorkflowDay, workflowsAsking } from '$lib/workflows-client/day.server';
 import { actOnDoctorFinding, doctorOverview } from '$lib/workflows-client/doctor-client';
 import {
-  TURNED_DOWN, assemble, bestIdeas, briefBlocked, buildItem, connectionItem, flowItems, gateItem, ideaItem, ideaVersion, likeIt, noteItem, withFixes,
+  TURNED_DOWN, askingItem, assemble, bestIdeas, briefBlocked, buildItem, connectionItem, flowItems, gateItem, ideaItem, ideaVersion, likeIt, noteItem, withFixes,
   type BuildRow, type GateRow, type WaitingItem, type WaitingList,
 } from './waiting';
 
@@ -113,10 +113,11 @@ export async function loadWaiting(opts: { ideas?: number; held?: boolean; now?: 
       missing.push(what);
       return otherwise;
     });
-  const [gates, links, day, doctor, builds, notes, backlog] = await Promise.all([
+  const [gates, links, day, asking, doctor, builds, notes, backlog] = await Promise.all([
     read('what jkai is asking', openGates(), []),
     read('your connections', connectorAttention().then((r) => r.items), []),
     read('your workflows', loadWorkflowDay(now), null),
+    read('the workflows being built', workflowsAsking(), []),
     read('the workflow doctor', later(() => doctorOverview().then((o) => o.stories), []), []),
     read('your builds', recentBuilds(), []),
     read('daydream', later(() => loadDaydreamSummary({ limit: 20, now }).then((s) => s.waiting), []), []),
@@ -130,6 +131,7 @@ export async function loadWaiting(opts: { ideas?: number; held?: boolean; now?: 
     [
       ...gates.map((g) => gateItem(g, now)).filter((i): i is WaitingItem => !!i),
       ...links.map(connectionItem),
+      ...asking.map(askingItem),
       ...flows,
       ...builds.map((b) => buildItem(b, now)).filter((i): i is WaitingItem => !!i),
       ...fixes,

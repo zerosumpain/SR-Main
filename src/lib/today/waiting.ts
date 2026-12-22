@@ -26,7 +26,7 @@ import {
 } from '$lib/jkai/development-brief';
 import type { KeyForm } from '$lib/secrets/key-form';
 import type { BacklogItemData } from '$lib/selfimprove/types';
-import { troubleSentence, wentWrong, workflowHref, type WorkflowDay } from '$lib/workflows-client/day';
+import { troubleSentence, wentWrong, workflowHref, type WorkflowAsking, type WorkflowDay } from '$lib/workflows-client/day';
 import type { DoctorStoryCard } from '$lib/workflows-client/doctor-client';
 
 /**
@@ -214,6 +214,13 @@ export function connectionItem(c: NeedsAttentionItem): WaitingItem {
 /** What jkai is told when it is handed something broken. */
 const fixWords = (what: string, said: string | null | undefined): string =>
   `${what}${said ? ` It said “${oneLine(said, 300)}”.` : ''} Find out why, tell me in a line or two, and fix it if you can.`;
+
+/** Answered on the workflow's own page, which the app has and which keeps the
+ *  half-built workflow beside the question. */
+export const askingItem = (w: WorkflowAsking): WaitingItem => ({
+  id: `flow-build:${w.slug}`, kind: 'flow', part: 'stopped', title: w.title, detail: oneLine(w.question ?? '') || 'jkai has a question before it can build it', at: w.at,
+  rows: [], answers: [], flow: w.slug,
+});
 
 export function flowItems(day: WorkflowDay | null): WaitingItem[] {
   if (!day) return [];

@@ -4,7 +4,7 @@ import type { BacklogItemData } from '$lib/selfimprove/types';
 
 const m = vi.hoisted(() => ({
   build: null as unknown, item: null as unknown, open: [] as unknown[],
-  develop: vi.fn(), groom: vi.fn(), draft: vi.fn(), update: vi.fn(), priority: vi.fn(), park: vi.fn(), doctor: vi.fn(), act: vi.fn(), day: vi.fn(), start: vi.fn(),
+  develop: vi.fn(), groom: vi.fn(), draft: vi.fn(), update: vi.fn(), priority: vi.fn(), park: vi.fn(), doctor: vi.fn(), act: vi.fn(), day: vi.fn(), asking: vi.fn(), start: vi.fn(),
 }));
 vi.mock('$lib/db', () => {
   const chain: Record<string, unknown> = {};
@@ -18,7 +18,7 @@ vi.mock('$lib/selfimprove/backlog', () => ({
   MAX_ATTEMPTS: 4, getBacklogItem: async () => m.item, listBacklog: async () => m.open, saveBriefDraft: m.draft, updateBacklogItem: m.update, setPriority: m.priority, setParked: m.park,
 }));
 vi.mock('$lib/workflows-client/doctor-client', () => ({ doctorOverview: m.doctor, actOnDoctorFinding: m.act }));
-vi.mock('$lib/workflows-client/day.server', () => ({ loadWorkflowDay: m.day }));
+vi.mock('$lib/workflows-client/day.server', () => ({ loadWorkflowDay: m.day, workflowsAsking: m.asking }));
 vi.mock('$lib/workflows-client/start-run', () => ({ startRun: m.start }));
 vi.mock('$lib/connectors/watch-store', () => ({ connectorAttention: async () => ({ items: [], checkedAt: null }) }));
 vi.mock('$lib/daydream/summary.server', () => ({ loadDaydreamSummary: async () => ({ waiting: [] }) }));
@@ -49,6 +49,7 @@ beforeEach(() => {
   m.act.mockResolvedValue({ status: 200, body: { ok: true } });
   m.doctor.mockResolvedValue({ stories: [] });
   m.day.mockResolvedValue({ ran: 0, failed: 0, running: 0, waiting: [], rows: [], next: null, schedulesOn: 0 });
+  m.asking.mockResolvedValue([]);
 });
 
 describe('what Face ID signs', () => {
@@ -215,6 +216,9 @@ it('knows nothing of an item it did not send', async () => {
 it('reads only what is held up for the front page', async () => {
   m.open = [idea()];
   expect(await loadWaiting({ now, held: true })).toEqual({ count: 0, items: [], moreIdeas: 0, missing: [] });
+  // A workflow half-built until he answers is held up, so a front page hears about it.
+  m.asking.mockResolvedValue([{ slug: 'jokes', title: 'Hourly jokes', question: 'Which room?', at }]);
+  expect(await loadWaiting({ now, held: true })).toMatchObject({ count: 1, items: [{ id: 'flow-build:jokes', detail: 'Which room?' }] });
   expect(m.doctor).not.toHaveBeenCalled();
 });
 

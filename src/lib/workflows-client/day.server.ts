@@ -3,12 +3,12 @@
  * Workflows app, so it can sit on the home page. Owner's live, top-level runs
  * only. Callers gate; the errors here are not for anyone else.
  */
-import { and, asc, eq, gt, gte, inArray, isNull, notLike, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, gte, inArray, isNull, notLike, sql } from 'drizzle-orm';
 import { db } from '$lib/db';
-import { workflowInteractions, workflowRuns, workflowSchedules, workflows } from '$lib/db/schema';
+import { orchestratorChats, workflowInteractions, workflowRuns, workflowSchedules, workflows } from '$lib/db/schema';
 import { DAY_START } from '$lib/costs/ledger.server';
 import { ownerWorkflows } from './owner-rows';
-import { canvasSlug, wentWrong, workflowTitle, type WorkflowDay } from './day';
+import { canvasSlug, wentWrong, workflowTitle, type WorkflowAsking, type WorkflowDay } from './day';
 
 /** Every status a run can hold; named so the (status, started_at) index is used. */
 const STATUSES = ['pending', 'queued', 'running', 'awaiting_human', 'paused', 'completed', 'completed_with_errors', 'failed', 'cancelled'];
@@ -79,4 +79,26 @@ export async function loadWorkflowDay(now = new Date()): Promise<WorkflowDay> {
     next: next?.at ? { ...named(next), at: next.at.toISOString() } : null,
     schedulesOn: schedules.length,
   };
+}
+
+/**
+ * Workflows jkai has begun building from a description and cannot finish until
+ * he answers it. SR-Workflows keeps that in the canvas's own chat
+ * (`build-state.server.ts`), where the newest marker is the one that counts.
+ */
+export async function workflowsAsking(): Promise<WorkflowAsking[]> {
+  const built = sql`${orchestratorChats.metadata}->'nativeBuild'`;
+  const newest = await db
+    .selectDistinctOn([orchestratorChats.workflowId], {
+      name: workflows.name, description: workflows.description, at: orchestratorChats.createdAt,
+      status: sql<string | null>`${built}->>'status'`, question: sql<string | null>`${built}->>'question'`,
+    })
+    .from(orchestratorChats)
+    .innerJoin(workflows, eq(workflows.id, orchestratorChats.workflowId))
+    .where(and(ownerWorkflows(), sql`${orchestratorChats.metadata} ? 'nativeBuild'`))
+    .orderBy(orchestratorChats.workflowId, desc(orchestratorChats.createdAt));
+  return newest.flatMap((r) => {
+    const slug = canvasSlug(r.name);
+    return r.status === 'needs_input' && slug ? [{ slug, title: workflowTitle(r.name, r.description), question: r.question, at: r.at.toISOString() }] : [];
+  });
 }
