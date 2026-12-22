@@ -1,12 +1,17 @@
 import type { HAArea, HAEntity, HAOperationResult, HAStateResponse } from './types';
 
+type StoredConfig = () => Promise<{ url: string; token: string } | null>;
+
 export class HomeAssistantService {
   private url: string;
   private token: string;
+  /** Where to look for a newer token when this one is refused. Only the shared instance has it. */
+  private readonly stored?: StoredConfig;
 
-  constructor(url: string, token: string) {
+  constructor(url: string, token: string, stored?: StoredConfig) {
     this.url = url.replace(/\/$/, '');
     this.token = token;
+    this.stored = stored;
   }
 
   setConfig(url: string, token: string): void {
@@ -26,9 +31,24 @@ export class HomeAssistantService {
     };
   }
 
+  /**
+   * Take up the stored token if it is not the one that was just refused.
+   *
+   * The site is several processes and each read the token when it started. One
+   * replaced from the phone is saved by the web process, so without this the
+   * worker would go on offering the dead one until its next restart.
+   */
+  private async adoptStored(): Promise<boolean> {
+    const now = await this.stored?.().catch(() => null);
+    if (!now?.token || now.token === this.token) return false;
+    this.setConfig(now.url, now.token);
+    return true;
+  }
+
   private async request(
     path: string,
     options: { method?: string; body?: unknown } = {},
+    again = false,
   ): Promise<HAOperationResult> {
     try {
       const res = await fetch(`${this.url}${path}`, {
@@ -40,6 +60,8 @@ export class HomeAssistantService {
       });
 
       if (!res.ok) {
+        // Refused outright, so nothing was done and asking again is safe.
+        if (res.status === 401 && !again && (await this.adoptStored())) return this.request(path, options, true);
         return { success: false, error: `HA API error: ${res.status} ${res.statusText}` };
       }
 
@@ -203,16 +225,26 @@ export class HomeAssistantService {
   }
 }
 
+const storedConfig: StoredConfig = async () => {
+  const [{ db }, { homeAssistantConfig }, { eq }] = await Promise.all([import('$lib/db'), import('$lib/db/schema'), import('drizzle-orm')]);
+  const [row] = await db
+    .select({ url: homeAssistantConfig.url, token: homeAssistantConfig.token })
+    .from(homeAssistantConfig)
+    .where(eq(homeAssistantConfig.id, 'default'))
+    .limit(1);
+  return row ?? null;
+};
+
 let _instance: HomeAssistantService | null = null;
 
 export function getHomeAssistantService(): HomeAssistantService {
   if (!_instance) {
-    _instance = new HomeAssistantService('http://localhost:8123', '');
+    _instance = new HomeAssistantService('http://localhost:8123', '', storedConfig);
   }
   return _instance;
 }
 
 export function initHomeAssistantService(url: string, token: string): HomeAssistantService {
-  _instance = new HomeAssistantService(url, token);
+  _instance = new HomeAssistantService(url, token, storedConfig);
   return _instance;
 }

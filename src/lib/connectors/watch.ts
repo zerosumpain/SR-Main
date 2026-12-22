@@ -35,7 +35,7 @@ import { getSetting } from '$lib/server/models/settings';
 import { notifyOwner, routeFor } from '$lib/server/notify';
 import { emit as emitPlatformEvent } from '$lib/events/platform-bus';
 import { probeAll } from './probes';
-import { alertFor, planWatch, type ConnectorMark } from './watch-core';
+import { alertFor, eventPayload, planWatch } from './watch-core';
 import { clearMarks, readMarks, writeMarks, writeSweep } from './watch-store';
 import { noteConnectorCheckRan, registerConnectorCheck } from '$lib/server/connector-check';
 
@@ -172,18 +172,4 @@ async function runTick(now: () => Date): Promise<TickResult> {
     console.error('[connector-watch] check failed', error);
     return { ...empty, skipped: 'error' };
   }
-}
-
-function eventPayload(mark: ConnectorMark): Record<string, unknown> {
-  const { title, url } = alertFor(mark);
-  return {
-    key: mark.key,
-    label: mark.label,
-    group: mark.group,
-    status: mark.auth ? 'auth_expired' : 'broken',
-    title,
-    detail: mark.detail,
-    fixUrl: url,
-    since: mark.brokenSince,
-  };
 }

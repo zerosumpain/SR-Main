@@ -41,6 +41,7 @@ export const PAGE_ONLY: readonly PageOnlyEntry[] = [
   { key: 'native:companion-pair', reason: 'Pairing a phone with the companion server mints a credential; credentials are never handled by a tool.' },
   { key: 'native:companion-policy', reason: 'A service-to-service read of the household policy for the companion server; not a person-facing feature.' },
   { key: 'native:keynote', reason: 'A remote for a talk being given live in Casebook: Next and Back belong under the speaker\'s thumb, not in a chat turn.' },
+  { key: 'native:keys', reason: 'The private form where the owner types a key or password; jkai opens that form (`request_credential`) and never sees what goes in it.' },
   { key: 'native:me', reason: 'The phone checking its own token; not a person-facing feature.' },
   { key: 'native:notifications', reason: 'The phone collecting its notification inbox and routing settings; routing is changed on the phone, per person.' },
   { key: 'native:pair', reason: 'Pairing a phone mints a credential; credentials are never handled by a tool.' },

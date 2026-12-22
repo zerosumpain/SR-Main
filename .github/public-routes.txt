@@ -149,6 +149,7 @@
 /api/native/health/segments/[id]
 /api/native/health/summary
 /api/native/keynote
+/api/native/keys
 /api/native/me
 /api/native/news
 /api/native/news/actions

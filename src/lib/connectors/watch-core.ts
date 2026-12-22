@@ -133,6 +133,21 @@ export function alertFor(mark: ConnectorMark): { title: string; body: string; ur
   return { title, body: lines.join('\n'), url: absoluteUrl(mark.fixUrl) };
 }
 
+/** What `connector.broken` and `connector.recovered` carry, whoever noticed. */
+export function eventPayload(mark: ConnectorMark): Record<string, unknown> {
+  const { title, url } = alertFor(mark);
+  return {
+    key: mark.key,
+    label: mark.label,
+    group: mark.group,
+    status: mark.auth ? 'auth_expired' : 'broken',
+    title,
+    detail: mark.detail,
+    fixUrl: url,
+    since: mark.brokenSince,
+  };
+}
+
 /** What `/api/native/connections` and the Today card show for one mark. */
 export interface NeedsAttentionItem {
   id: string;
