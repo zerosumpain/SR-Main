@@ -35,7 +35,7 @@
     },
     "src/lib/server/health-hub-contract.ts": {
       "peer": "zerosumpain/SR-Health",
-      "sha256": "0b6b2f7956a4a65262830b49099453527856ebcf3857dc53f7ceaaebeb0f34f6"
+      "sha256": "9ee0bef66235572bc74404cc47f62db7ba7d56ec6ced032d87c2759c1bd17d6b"
     },
     "src/lib/file-index/content.ts": {
       "peer": "zerosumpain/SR-Drive",
