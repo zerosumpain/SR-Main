@@ -138,7 +138,10 @@
 /api/native/games/suggestions
 /api/native/health/activities
 /api/native/health/activities/[id]
+/api/native/health/activities/[id]/beside
 /api/native/health/hub
+/api/native/health/measures
+/api/native/health/measures/[key]
 /api/native/health/recordings
 /api/native/health/routes
 /api/native/health/routes/[id]
@@ -147,7 +150,10 @@
 /api/native/health/routes/plan
 /api/native/health/segments
 /api/native/health/segments/[id]
+/api/native/health/segments/[id]/trend
+/api/native/health/segments/overview
 /api/native/health/summary
+/api/native/health/training
 /api/native/keynote
 /api/native/keys
 /api/native/me

@@ -92,7 +92,7 @@ export interface HubDigest {
     holding: number;
     slipping: number;
     noRead: number;
-    gettable: Array<{ name: string; gapPct: number; detail: string | null }>;
+    gettable: Array<{ id: number; name: string; gapPct: number; detail: string | null }>;
   } | null;
 
   /** G — today's proposed session (owner). Route cards are not carried. */
