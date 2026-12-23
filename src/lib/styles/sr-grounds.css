@@ -11,6 +11,9 @@
    them. `ink` and `cream` are the page's own two, so they change places with
    the theme; the rest are the same by day and by night.
 
+   The bar and the menu under it (.site-nav-bar, .nav-map) are on the list because they stand
+   outside every page's own scope and wear the same colours.
+
    No colour is typed here. Every one is made from a token in sr-tokens.css, so
    the design studio moves these too. Which ground a page opens on is in
    $lib/design/grounds.ts. A canvas reads them through $lib/now/palette.ts, so
@@ -20,7 +23,7 @@
    byte (docs/design/design-system.md, "Grounds").
    ═══════════════════════════════════════════════════════════════════════════ */
 
-:is(.sr-page, .sr-portal, .posters) {
+:is(.sr-page, .sr-portal, .posters, .site-nav-bar, .nav-map) {
   /* The same in both themes. */
   --c-ink: var(--code-bg);
   --c-cream: var(--code-text);
@@ -52,7 +55,7 @@
   --c-turned-mark2: var(--c-pale);
 }
 
-:is(.sr-page, .sr-portal, .posters) [data-ground='ink'] {
+:is(.sr-page, .sr-portal, .posters, .site-nav-bar, .nav-map) [data-ground='ink'] {
   --p-ground: var(--c-page);
   --p-text: var(--c-page-text);
   --p-soft: var(--c-page-soft);
@@ -60,7 +63,7 @@
   --p-mark2: var(--c-page-mark2);
   --p-line: color-mix(in srgb, var(--c-page-text) 24%, var(--c-page));
 }
-:is(.sr-page, .sr-portal, .posters) [data-ground='cream'] {
+:is(.sr-page, .sr-portal, .posters, .site-nav-bar, .nav-map) [data-ground='cream'] {
   --p-ground: var(--c-page-text);
   --p-text: var(--c-page);
   --p-soft: color-mix(in srgb, var(--c-page) 80%, var(--c-page-text));
@@ -68,7 +71,7 @@
   --p-mark2: var(--c-turned-mark2);
   --p-line: color-mix(in srgb, var(--c-page) 24%, var(--c-page-text));
 }
-:is(.sr-page, .sr-portal, .posters) [data-ground='orange'] {
+:is(.sr-page, .sr-portal, .posters, .site-nav-bar, .nav-map) [data-ground='orange'] {
   --p-ground: var(--c-orange);
   --p-text: var(--c-ink);
   --p-soft: color-mix(in srgb, var(--c-ink) 88%, var(--c-orange));
@@ -76,7 +79,7 @@
   --p-mark2: var(--c-deep);
   --p-line: color-mix(in srgb, var(--c-ink) 26%, var(--c-orange));
 }
-:is(.sr-page, .sr-portal, .posters) [data-ground='petrol'] {
+:is(.sr-page, .sr-portal, .posters, .site-nav-bar, .nav-map) [data-ground='petrol'] {
   --p-ground: var(--c-petrol);
   --p-text: var(--c-cream);
   --p-soft: color-mix(in srgb, var(--c-cream) 86%, var(--c-petrol));
@@ -84,7 +87,7 @@
   --p-mark2: var(--c-pale);
   --p-line: color-mix(in srgb, var(--c-pale) 34%, var(--c-petrol));
 }
-:is(.sr-page, .sr-portal, .posters) [data-ground='pale'] {
+:is(.sr-page, .sr-portal, .posters, .site-nav-bar, .nav-map) [data-ground='pale'] {
   --p-ground: var(--c-pale);
   --p-text: var(--c-ink);
   --p-soft: color-mix(in srgb, var(--c-ink) 86%, var(--c-pale));
@@ -92,7 +95,7 @@
   --p-mark2: var(--c-deep);
   --p-line: color-mix(in srgb, var(--c-ink) 26%, var(--c-pale));
 }
-:is(.sr-page, .sr-portal, .posters) [data-ground='olive'] {
+:is(.sr-page, .sr-portal, .posters, .site-nav-bar, .nav-map) [data-ground='olive'] {
   --p-ground: var(--c-olive);
   --p-text: var(--c-paper);
   --p-soft: color-mix(in srgb, var(--c-paper) 88%, var(--c-olive));
@@ -100,7 +103,7 @@
   --p-mark2: color-mix(in srgb, var(--c-leaf) 50%, var(--c-cream));
   --p-line: color-mix(in srgb, var(--c-cream) 26%, var(--c-olive));
 }
-:is(.sr-page, .sr-portal, .posters) [data-ground='sky'] {
+:is(.sr-page, .sr-portal, .posters, .site-nav-bar, .nav-map) [data-ground='sky'] {
   --p-ground: color-mix(in srgb, var(--c-deep) 55%, var(--c-ink));
   --p-text: var(--c-cream);
   --p-soft: color-mix(in srgb, var(--c-cream) 86%, var(--c-deep));
@@ -108,7 +111,7 @@
   --p-mark2: var(--c-pale);
   --p-line: color-mix(in srgb, var(--c-pale) 26%, var(--c-ink));
 }
-:is(.sr-page, .sr-portal, .posters) [data-ground] {
+:is(.sr-page, .sr-portal, .posters, .site-nav-bar, .nav-map) [data-ground] {
   background: var(--p-ground);
   color: var(--p-text);
   /* The site's own parts (.btn, a focus ring) follow the ground they stand on. */

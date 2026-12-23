@@ -196,7 +196,7 @@
      reader. The top five are on one split-flap board; everything else is the
      same flaps and lamps drawn in CSS, which cost nothing however many. -->
 <div class="desk" aria-busy={updating} data-sveltekit-preload-data="hover">
-<PageFrame
+<PageFrame ground="orange"
   type="workbench"
   path="/news"
   footer={[

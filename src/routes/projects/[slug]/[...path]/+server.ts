@@ -8,7 +8,8 @@ import { resolveShareToken } from '$lib/projects/guard';
 import { isOwnerEmail } from '$lib/server/access';
 import { open, realpath, type FileHandle } from 'fs/promises';
 import { join, extname, resolve, sep } from 'path';
-import { rendersAsDocument, safeGeneratedResponseHeaders } from '$lib/server/generated-content';
+import { withStaticBar } from '$lib/nav/static-bar';
+import { BUNDLE_PROFILES, rendersAsDocument, safeGeneratedResponseHeaders } from '$lib/server/generated-content';
 
 // Relocated static bundles use relative ./assets/ paths across multiple HTML
 // files, so the trailing slash must be preserved — never let SvelteKit strip it
@@ -56,7 +57,7 @@ async function tryFile(filePath: string): Promise<{ handle: FileHandle; mime: st
   return null;
 }
 
-export const GET: RequestHandler = async ({ params, url, locals, cookies }) => {
+export const GET: RequestHandler = async ({ params, url, locals, cookies, request }) => {
   // The dedicated Local Plan Navigator service owns this slug. If ingress is
   // missing, fail closed instead of serving Main's stale runtime bundle.
   if (params.slug === 'local-plan-navigator') return new Response('Not found', { status: 404 });
@@ -183,7 +184,16 @@ export const GET: RequestHandler = async ({ params, url, locals, cookies }) => {
       .from(jkaiBuilds)
       .where(eq(jkaiBuilds.publishedSlug, params.slug));
     firstParty = isStaticProjectKey(params.slug) && claims.length === 0;
-    if (firstParty) firstPartyHtml = new TextDecoder().decode(responseFile.data);
+    if (firstParty) {
+      firstPartyHtml = new TextDecoder().decode(responseFile.data);
+      // The site's bar, on the bundles that have none. Not inside a frame: the
+      // page around it has one.
+      const bar = BUNDLE_PROFILES[params.slug]?.bar;
+      if (bar && request.headers.get('sec-fetch-dest') !== 'iframe') {
+        firstPartyHtml = withStaticBar(firstPartyHtml, bar, `/projects/${params.slug}/`);
+        responseFile = { ...responseFile, data: new TextEncoder().encode(firstPartyHtml).buffer as ArrayBuffer };
+      }
+    }
     if (claims.some((c) => c.origin === 'studio')) {
       const text = new TextDecoder().decode(responseFile.data);
       if (!/<base\s/i.test(text)) {

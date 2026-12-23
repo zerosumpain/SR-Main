@@ -1,30 +1,27 @@
 <script lang="ts">
   // SectionNav — the bar every page sits under, and the chapter strip inside a part.
   //
-  // One row: home and the way back, the study's name, the three parts in their own colours,
-  // the plain-English / engineering switch, Ask and the theme. It is one row and no more
-  // because the posters under it are a window high less this bar. Inside a part a second row
-  // lists its chapters as numbered stops. Under about eleven hundred pixels the parts fold
-  // into one drawer, which also carries the switch.
-  import type { Snippet } from 'svelte';
+  // The bar is the site's own (SiteHeader) under this study's name: the three parts are its
+  // cells, and the plain-English / engineering switch, Ask and the theme are its tools. Inside
+  // a part a second row lists its chapters as numbered stops. On a narrow screen the bar gives
+  // the parts a row of their own; inside a part that row is the chapters', and the way back is
+  // the way to the other parts.
   import { page } from '$app/state';
+  import SiteHeader from '$lib/components/SiteHeader.svelte';
+  import { currentIsOwner } from '$lib/nav/page-path';
+  import { currentReach } from '$lib/nav/reach';
   import ThemeToggle from '$lib/components/sr/ThemeToggle.svelte';
   import { app } from '../lib/appState.svelte';
   import { cog } from '../lib/gear';
   import { B, PARTS, href, partById } from '../lib/nav';
 
-  // The way home is the layout's to give: the site's nav test looks for it there.
-  let { back }: { back: Snippet } = $props();
-
   const pathname = $derived(page.url.pathname.replace(/\/$/, ''));
-  const atIndex = $derived(pathname === B);
   const currentPart = $derived(PARTS.find((p) => pathname.startsWith(`${B}/${p.id}`))?.id ?? null);
   const part = $derived(currentPart ? partById(currentPart) : null);
   const currentLeaf = $derived(part ? part.leaves.find((l) => pathname === href(part.id, l.slug)) ?? null : null);
-  const label = $derived(atIndex ? 'Overview' : currentLeaf ? currentLeaf.label : part ? part.name : 'Contents');
-
-  let menuOpen = $state(false);
-  $effect(() => { void pathname; menuOpen = false; });
+  const items = PARTS.map((p) => ({ label: p.name, href: href(p.id) }));
+  /** The part's colour, on the bar as on its chapters and its posters. */
+  const COLOUR = { daydream: 'pale', build: 'orange', app: 'olive' } as const;
 
   // On a phone the chapters are wider than the screen: bring the current one into view.
   let chapters = $state<HTMLElement>();
@@ -35,40 +32,22 @@
   });
 </script>
 
-{#snippet voice(long: boolean)}
-  <div class="seg" role="group" aria-label="Explain it as">
-    <button class:on={app.narrative === 'eli5'} aria-pressed={app.narrative === 'eli5'} onclick={() => (app.narrative = 'eli5')}
-            title="Plain English: what it does and why, no jargon">{long ? 'Plain English' : 'Plain'}</button>
-    <button class:on={app.narrative === 'research'} aria-pressed={app.narrative === 'research'} onclick={() => (app.narrative = 'research')}
-            title="The engineering view: the same points, with the mechanism">Engineering</button>
-  </div>
-{/snippet}
-
-<div class="bar" data-surface="ink">
-  <div class="row">
-    <div class="back">{@render back()}</div>
-    <a class="er-brand" href={B} aria-label="The Engine Room, overview">
-      <svg class="mark" viewBox="-50 -50 100 100" aria-hidden="true"><path d={cog({ n: 10, r: 34, tooth: 13 }, 0, 14)} fill-rule="evenodd" /></svg>
-      <span class="b-name">The Engine Room</span>
-    </a>
-
-    <nav class="parts" aria-label="Parts">
-      {#each PARTS as p (p.id)}
-        <a class="part" class:on={currentPart === p.id} style="--c: var(--er-{p.id})" href={href(p.id)} title={p.strap}
-           aria-current={currentPart === p.id && !currentLeaf ? 'page' : undefined}>{p.name}</a>
-      {/each}
-    </nav>
-
-    <div class="tools">
-      <div class="wide">{@render voice(false)}</div>
-      <button class="ask" onclick={() => (app.askOpen = true)}>Ask it</button>
+<div class="bar" class:inside={!!part} data-surface="ink">
+  <SiteHeader own={{ label: 'The Engine Room', href: B }} {items} ground={currentPart ? COLOUR[currentPart] : undefined} isOwner={currentIsOwner()} reach={currentReach()}>
+    {#snippet mark()}
+      <svg class="cog" viewBox="-50 -50 100 100"><path d={cog({ n: 10, r: 34, tooth: 13 }, 0, 14)} fill-rule="evenodd" /></svg>
+    {/snippet}
+    {#snippet right()}
+      <span class="voice" role="group" aria-label="Explain it as">
+        <button class="nav-tool" aria-pressed={app.narrative === 'eli5'} onclick={() => (app.narrative = 'eli5')} title="Plain English: what it does and why, no jargon">Plain</button>
+        <button class="nav-tool" aria-pressed={app.narrative === 'research'} onclick={() => (app.narrative = 'research')} title="The engineering view: the same points, with the mechanism">Engineering</button>
+      </span>
+      <button class="nav-tool voice-one" onclick={() => (app.narrative = app.narrative === 'eli5' ? 'research' : 'eli5')}
+              aria-label="Explain it in {app.narrative === 'eli5' ? 'engineering terms' : 'plain English'}">{app.narrative === 'eli5' ? 'Plain' : 'Engineering'}</button>
+      <button class="nav-tool" onclick={() => (app.askOpen = true)}>Ask it</button>
       <ThemeToggle />
-      <button class="burger" onclick={() => (menuOpen = !menuOpen)} aria-expanded={menuOpen} aria-controls="er-drawer">
-        <span class="bg-cur">{label}</span>
-        <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M2 5h16M2 10h16M2 15h16" stroke="currentColor" stroke-width="3" /></svg>
-      </button>
-    </div>
-  </div>
+    {/snippet}
+  </SiteHeader>
 
   {#if part}
     <nav class="chapters" bind:this={chapters} style="--c: var(--er-{part.id})" aria-label="Chapters in {part.name}">
@@ -79,79 +58,39 @@
       {/each}
     </nav>
   {/if}
-
-  {#if menuOpen}
-    <button class="scrim" aria-label="Close menu" onclick={() => (menuOpen = false)}></button>
-    <nav class="drawer" id="er-drawer" aria-label="All pages">
-      <a class="d-top" class:on={atIndex} href={B}>Overview</a>
-      {#each PARTS as p (p.id)}
-        <div class="d-part" style="--c: var(--er-{p.id})">
-          <a class="d-head" class:on={currentPart === p.id && !currentLeaf} href={href(p.id)}><b>{p.name}</b><span>{p.strap}</span></a>
-          {#each p.leaves as l, i (l.slug)}
-            <a class="d-item" class:on={currentLeaf?.slug === l.slug && currentPart === p.id} href={href(p.id, l.slug)}><span class="c-no">{i + 1}</span>{l.label}</a>
-          {/each}
-        </div>
-      {/each}
-      <div class="d-seg">{@render voice(true)}</div>
-    </nav>
-  {/if}
 </div>
 
 <style>
-  /* FieldStudyNav is drawn for a paper ground. This is the site's dark chrome. */
-  .bar { --text-muted: var(--on-ink-80); --text-primary: var(--chrome-ink); position: relative; background: var(--chrome-bg); border-bottom: 1px solid var(--rule); }
-  .row { display: flex; align-items: center; gap: 0 clamp(12px, 1.8vw, 26px); height: 56px; padding: 0 var(--gutter); }
-  .back { flex: none; }
-  .er-brand { display: inline-flex; align-items: center; gap: 10px; flex: none; text-decoration: none; color: var(--fg); }
-  .mark { width: 28px; height: 28px; fill: var(--accent-on-dark); animation: turn 18s linear infinite; }
+  .bar { position: relative; background: var(--chrome-bg); }
+  /* Not sticky in its own right: the layout's stack is. */
+  .bar :global(.site-nav-bar) { position: relative; }
+  .cog { fill: var(--accent-on-dark); animation: turn 18s linear infinite; }
   @keyframes turn { to { transform: rotate(1turn); } }
-  .b-name { font-family: var(--font-display); font-weight: var(--font-display-weight); text-transform: uppercase; font-size: var(--fs-body-lg); letter-spacing: -0.035em; white-space: nowrap; }
+  .voice { display: flex; }
+  .bar :global(.site-nav-bar .voice-one) { display: none; }
 
-  .parts { display: flex; align-self: stretch; }
-  .part { display: grid; align-items: center; padding: 0 16px; border-bottom: 5px solid transparent; border-top: 5px solid transparent; text-decoration: none; color: var(--fg);
-    font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: var(--fs-body); letter-spacing: -0.02em; }
-  .part:hover { border-bottom-color: var(--c); }
-  .part.on { background: var(--c); border-color: var(--c); color: var(--chrome-bg); }
-
-  .tools { margin-left: auto; display: flex; align-items: center; gap: 10px; }
-  .seg { display: inline-flex; border: 1px solid var(--rule-strong); }
-  .seg button { min-height: 30px; padding: 0 12px; border: 0; border-radius: 0; background: none; color: var(--fg-2); font-family: var(--font-mono); font-size: var(--fs-label-xs); white-space: nowrap; cursor: pointer; }
-  .seg button:hover { color: var(--fg); }
-  .seg button.on { background: var(--chrome-ink); color: var(--chrome-bg); }
-  .ask, .burger { display: inline-flex; align-items: center; gap: 10px; min-height: 32px; padding: 0 14px; border: 0; border-radius: 0; background: var(--accent-on-dark); color: var(--chrome-bg); font-family: var(--font-mono); font-size: var(--fs-label-xs); font-weight: 500; white-space: nowrap; cursor: pointer; }
-  .ask:hover { background: var(--chrome-ink); }
-  .burger { display: none; background: none; color: var(--fg); border: 1px solid var(--rule-strong); }
-  .bg-cur { max-width: 28vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-  .chapters { position: relative; display: flex; height: 41px; box-sizing: border-box; overflow-x: auto; scrollbar-width: none; padding: 0 var(--gutter); border-top: 1px solid var(--rule); }
+  /* Numbered stops, under the bar in every part. */
+  .chapters { position: relative; display: flex; height: var(--bar-2); box-sizing: border-box; overflow-x: auto; scrollbar-width: none; padding: 0 var(--gutter); }
   .chapters::-webkit-scrollbar { display: none; }
-  .ch { flex: none; display: inline-flex; align-items: center; gap: 8px; padding: 0 16px; text-decoration: none; color: var(--fg-2); font-size: var(--fs-body-sm); white-space: nowrap; }
-  .ch:first-child { margin-left: -16px; }
+  .ch { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 0 11px; text-decoration: none; color: var(--fg-2); font-size: var(--fs-nav); white-space: nowrap; }
+  .ch:first-child { margin-left: -11px; }
   .ch:hover { color: var(--fg); }
   .ch.on { background: var(--c); color: var(--chrome-bg); font-weight: 700; }
   .c-no { font-family: var(--font-mono); font-size: var(--fs-label-xs); }
 
-  .scrim { position: fixed; inset: 0; z-index: 1; background: color-mix(in srgb, var(--chrome-bg) 60%, transparent); border: none; cursor: pointer; }
-  .drawer { position: absolute; z-index: 2; top: 100%; left: 0; right: 0; max-height: calc(100dvh - var(--topH, 0px) - 12px); overflow-y: auto; background: var(--chrome-bg); padding: 12px var(--gutter) 24px; display: grid; gap: 14px; }
-  .d-top, .d-head b { font-family: var(--font-display); font-weight: var(--font-display-weight); text-transform: uppercase; font-size: var(--fs-display-xs); letter-spacing: -0.035em; line-height: 1; }
-  .d-top { padding: 10px 0; color: var(--fg); text-decoration: none; }
-  .d-part { display: grid; border-left: 8px solid var(--c); }
-  .d-head { display: grid; gap: 4px; padding: 6px 14px 10px; color: var(--fg); text-decoration: none; }
-  .d-head span { font-size: var(--fs-body-sm); color: var(--fg-2); }
-  .d-item { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 14px; color: var(--fg); font-size: var(--fs-body); text-decoration: none; }
-  .d-item.on, .d-head.on { background: var(--c); color: var(--chrome-bg); }
-  .d-head.on span { color: inherit; }
-  .d-seg { justify-self: start; }
-  .d-seg button { min-height: 40px; }
-
-  @media (max-width: 1160px) {
-    .parts, .wide { display: none; }
-    .burger { display: inline-flex; }
+  @media (max-width: 1100px) {
+    .inside :global(.site-nav-bar.two) { height: var(--bar); }
+    .inside :global(.site-nav-bar .hdr-cells) { display: none; }
+    .inside :global(.site-nav-bar .hdr-back.in-strip) {
+      display: inline-flex;
+    }
   }
-  @media (max-width: 620px) {
-    .row { gap: 12px; }
-    .b-name, .back :global(.fsn-word) { display: none; }
-    .tools { gap: 8px; }
-    .ask, .burger { padding: 0 10px; }
+  @media (max-width: 640px) {
+    /* One button that says which it is, and changes it. */
+    .voice { display: none; }
+    .bar :global(.site-nav-bar .voice-one) { display: inline-flex; }
+    /* Inside a part the second row is the chapters', and the cog stands for the name. */
+    .inside :global(.site-nav-bar.two .hdr-right) { position: static; }
+    .inside :global(.hdr-name.marked .word) { display: none; }
   }
 </style>

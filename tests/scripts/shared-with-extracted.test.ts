@@ -66,6 +66,8 @@ describe('modules shared with the extracted applications', () => {
       'src/lib/components/NavMap.svelte',
       'src/lib/components/RoomMenu.svelte',
       'src/lib/components/SiteHeader.svelte',
+      'src/lib/components/jkai/HubHeader.svelte',
+      'src/lib/components/sr/ThemeToggle.svelte',
       'src/lib/config/owner.ts',
       'src/lib/constants/apple-health-scale.ts',
       'src/lib/constants/planner-sports.ts',
@@ -98,6 +100,7 @@ describe('modules shared with the extracted applications', () => {
       'src/lib/nav/page-path.ts',
       'src/lib/nav/reach.ts',
       'src/lib/nav/site-nav.ts',
+      'src/lib/now/palette.ts',
       'src/lib/secrets/crypto.ts',
       'src/lib/security/presence-proof.ts',
       'src/lib/server/access-util.ts',
@@ -109,13 +112,11 @@ describe('modules shared with the extracted applications', () => {
       'src/lib/server/owner.ts',
       'src/lib/server/rate-limit.ts',
       'src/lib/server/ssrf-guard.ts',
-      // The share ledger (11 Dec 2026): every app that mints or opens a share
-      // link seals its token and logs its opens the same way.
       'src/lib/shares/opens.ts',
       'src/lib/shares/seal.ts',
       'src/lib/shares/visitor.ts',
-      // The tool wire and ToolExecContext. Core and Workflows hold them at
-      // src/lib/workflows/site-tools/ (SR-Infra mainPathOverrides).
+      'src/lib/styles/sr-grounds.css',
+      'src/lib/theme/site-theme.svelte.ts',
       'src/lib/tools/invoke-contract.ts',
       'src/lib/tools/principal-seal.ts',
       'src/lib/tools/registry-internal.ts',

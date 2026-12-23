@@ -60,7 +60,6 @@ const SCOPE = [
   // SiteNav.svelte was retired when the site moved to one shared bar; these two
   // are what render chrome now, and the floor follows the markup.
   ['src/lib/components/SiteHeader.svelte', false],
-  ['src/lib/components/FieldStudyNav.svelte', false],
   ['src/lib/components/PageHeader.svelte', false],
 ];
 

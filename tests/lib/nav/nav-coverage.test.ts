@@ -21,12 +21,11 @@ const CHROME_MARKERS = [
   'SiteHeader',
   'PageHeader',
   'HealthShell',
-  // The design system's frame (HealthShell unifiedNav underneath).
+  // The design system's frame (HealthShell underneath).
   'PageFrame',
   'HubHeader',
   'AdminShell',
   'AdminTopNav',
-  'FieldStudyNav',
 ];
 
 /**
@@ -97,10 +96,11 @@ function rendersNothing(file: string): boolean {
 function hasMarker(file: string): boolean {
   const src = readFileSync(file, 'utf8');
   if (rendersDirectly(src)) return true;
-  for (const m of src.matchAll(/import\s+(\w+)\s+from\s+'\$lib\/([^']+\.svelte)'/g)) {
-    const [, name, rel] = m;
+  // A section's own components (`./components/SectionNav.svelte`) count as well as $lib's.
+  for (const m of src.matchAll(/import\s+(\w+)\s+from\s+'(\$lib|\.)\/([^']+\.svelte)'/g)) {
+    const [, name, from, rel] = m;
     if (!new RegExp(`<${name}[\\s/>]`).test(src)) continue;
-    const child = join(LIB, rel);
+    const child = join(from === '.' ? join(file, '..') : LIB, rel);
     if (existsSync(child) && rendersDirectly(readFileSync(child, 'utf8'))) return true;
   }
   return false;

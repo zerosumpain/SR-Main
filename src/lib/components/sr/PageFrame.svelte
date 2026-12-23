@@ -1,6 +1,6 @@
 <script lang="ts">
   // The frame every page on the design system wears: the shared site bar on
-  // top, the grain, the ink footer — HealthShell in its unifiedNav mode — inside
+  // top, the grain, the ink footer — HealthShell — inside
   // the system's scope (`SrScope`: the `.sr-page` fence and the theme).
   //
   //  * `type` (decision 1): a `report` reads conclusion → evidence in lettered
@@ -15,6 +15,7 @@
   import SrScope from './SrScope.svelte';
   import Layout from './Layout.svelte';
   import ThemeToggle from './ThemeToggle.svelte';
+  import type { Ground } from '$lib/now/palette';
   import { useSiteTheme } from '$lib/theme/site-theme.svelte';
 
   interface Props {
@@ -23,6 +24,8 @@
     path: string;
     themed?: boolean;
     navBack?: boolean;
+    /** The colour the page opens in, for the bar's lit cell, where it is not its address's own. */
+    ground?: Ground;
     footer?: string[];
     note?: string | null;
     /** Interactive control in the footer strip. */
@@ -40,7 +43,7 @@
     children: Snippet;
   }
 
-  let { type, path, themed = true, navBack = true, footer = [], note = null, footerAction, head, tools, summary, nav, aside, children }: Props = $props();
+  let { type, path, themed = true, navBack = true, ground, footer = [], note = null, footerAction, head, tools, summary, nav, aside, children }: Props = $props();
 
   const theme = useSiteTheme();
 </script>
@@ -50,7 +53,7 @@
 {/snippet}
 
 <SrScope {themed} {type} class="sr-frame">
-  <HealthShell {path} unifiedNav {navBack} {footer} {note} {footerAction} navRight={themed && theme ? toggle : undefined}>
+  <HealthShell {navBack} {ground} {footer} {note} {footerAction} navRight={themed && theme ? toggle : undefined}>
     {#if head}
       <Layout {head} {tools} {summary} {nav} {aside}>{@render children()}</Layout>
     {:else}

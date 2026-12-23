@@ -184,6 +184,8 @@ export type NavRoom = {
   label: string;
   /** The line that heads the room's menu. */
   blurb: string;
+  /** The poster colour its tile in the menu is painted (sr-grounds.css). */
+  ground: 'orange' | 'olive' | 'pale' | 'cream' | 'petrol';
   items: NavItem[];
 };
 
@@ -192,6 +194,7 @@ export const ROOMS: NavRoom[] = [
     id: 'show',
     label: 'Show',
     blurb: 'What the world sees',
+    ground: 'orange',
     items: [
       { label: 'Projects', href: '/projects', meta: 'Studies and builds' },
       { label: 'Writing', href: '/blog', meta: 'The blog' },
@@ -209,6 +212,7 @@ export const ROOMS: NavRoom[] = [
     id: 'life',
     label: 'Life',
     blurb: 'Body, house, plans',
+    ground: 'olive',
     items: [
       { label: 'Health', href: '/health', meta: 'Training and recovery' },
       {
@@ -227,6 +231,7 @@ export const ROOMS: NavRoom[] = [
     id: 'know',
     label: 'Know',
     blurb: 'What came in, what is known',
+    ground: 'pale',
     items: [
       { label: 'News', href: '/news', ownerOnly: true, meta: 'The feed' },
       { label: 'Daydreams', href: '/jkai/daydreams', ownerOnly: true, meta: 'What it noticed while idle' },
@@ -245,6 +250,7 @@ export const ROOMS: NavRoom[] = [
     id: 'make',
     label: 'Make',
     blurb: 'Where things get built',
+    ground: 'cream',
     items: [
       {
         label: 'Design',
@@ -270,6 +276,7 @@ export const ROOMS: NavRoom[] = [
     id: 'run',
     label: 'Run',
     blurb: 'The machine underneath',
+    ground: 'petrol',
     items: [
       {
         label: 'Admin',
@@ -649,7 +656,8 @@ export function subnavFor(path: string, isOwner = true, reach: readonly string[]
  */
 export function navCellsFor(path: string, isOwner = true, reach: readonly string[] = []): NavItem[] {
   const own = subnavFor(path, isOwner, reach);
-  if (own.length) return own;
+  // One cell is no strip: a visitor to /health may open only its first page.
+  if (own.length > 1) return own;
   const rooms = visibleRooms(isOwner, reach);
   if (!wearsRooms(isOwner, reach)) return rooms.flatMap((r) => r.items);
   const id = roomFor(path)?.id;

@@ -1,40 +1,39 @@
 <script lang="ts">
   /**
-   * The one top nav bar. Every page that wears chrome wears this.
+   * The one top nav bar. Every page wears it, and so does every project.
    *
-   * The strip is a row of CELLS divided by hairlines — the grammar
-   * `.site-nav-bar` has always used — read left to right:
+   * It is drawn like the posters under it: heavy type, flat colour, no
+   * hairlines. Read left to right:
    *
-   *   [⌂] [Know ▾] [← jkai] [ Intel ] [ MAIL NOTES REVIEW … ] ····· [jkai] [ right slot ]
+   *   [house] [Life] [← up] [NAME] [ its pages … ] ···· [WildMind] [tools] [cog] [jkai]
    *
-   * The first three cells are what the rest of the site was missing:
+   *  * HOME is always first, always `/`.
+   *  * ROOM opens the site's one menu (`RoomMenu`, `NavMap`). A viewer with too
+   *    few pages for rooms wears the flat strip and no room cell.
+   *  * BACK is one level up (`parentHref()`; nothing here decides). When the
+   *    page above is a cell of the strip, that cell carries the arrow instead,
+   *    so no two cells side by side go to the same place.
+   *  * NAME is the section's, or a project's own (`own`). It is left out where
+   *    the strip already says it.
+   *  * THE CURRENT CELL is a solid block in the colour its page opens in
+   *    (`pageGround`), standing on the bar's foot, so it runs into the cover
+   *    below. A page that opens on plain ink gets a cream block.
+   *  * JKAI is the orange block in the corner. A signed-out visitor to the
+   *    front page finds Sign in there.
    *
-   *  * HOME is an icon, always first, on every page. It was previously a mono
-   *    `HOME` cell sitting second, behind the title — present on the 58 pages
-   *    that used PageHeader and absent from the other 150.
-   *  * BACK is its own cell, one level up. It used to be done by re-purposing
-   *    the title cell as a link (`titleHref`), which made one cell mean both
-   *    "you are here" and "go up" — legible on /blog/[slug], not legible
-   *    anywhere else. Where it points is `parentHref()`; nothing here decides.
-   *  * ROOM is the second cell: which of the site's five rooms this page is in
-   *    (NAVIGATION on a page in none, like `/`). It opens the site's one menu,
-   *    the same block the home icon opens: every room side by side, yours
-   *    marked. It is the one way to anywhere that every bar carries, which is
-   *    what the site strip stopped being the moment a section put its own
-   *    cells in its place. A viewer with too few pages for rooms wears no room
-   *    cell, only the flat strip.
+   * A project passes `own` and its pages as `items`: same bar, its own name and
+   * cells in the middle, its controls in `right`. Below 1100px those cells take
+   * a second row, and `--site-nav-height` says so to whatever measures the bar.
    *
-   * Everything is on the INK ground (`.site-nav-bar` is `background:
-   * var(--text-primary)`), so every colour in here is written for a dark
-   * ground: `--chrome-ink` for cream text (an app with a night theme defines it;
-   * without it the fallback is `--bg`, cream on the paper theme), `--accent-on-dark` for the accent (plain
-   * `--accent` scores 2.6:1 on #1a1008), and cream-alpha for the hairlines.
+   * The bar is ink in both themes, so nothing here reads a paper token.
    */
   import type { Snippet } from 'svelte';
   import DesignCog from './DesignCog.svelte';
   import JkaiMenu from './JkaiMenu.svelte';
   import RoomMenu from './RoomMenu.svelte';
   import { homeHoverOpen, mapHoverLeave } from '$lib/nav/nav-map.svelte';
+  import { pageGround } from '$lib/design/page-ground';
+  import type { Ground } from '$lib/now/palette';
   import { currentPath } from '$lib/nav/page-path';
   import {
     activeSection,
@@ -56,6 +55,12 @@
     reach = [],
     signedIn = true,
     showBack = true,
+    back,
+    own,
+    ground,
+    rows = 2,
+    mark,
+    after,
     meta,
     before,
     right,
@@ -68,9 +73,21 @@
     isOwner?: boolean;
     /** Pages a member's permissions open: their owner-only cells stay. */
     reach?: readonly string[];
-    /** Signed out on the home page, the home cell becomes "Sign in". */
+    /** Signed out on the front page, the corner says "Sign in". */
     signedIn?: boolean;
     showBack?: boolean;
+    /** The way up, where the manifest's answer is wrong. Null for none. */
+    back?: { href: string; label: string } | null;
+    /** A project's own name and first page. Its `items` are then its own pages. */
+    own?: { label: string; href: string };
+    /** The colour of the current cell. Defaults to the one its address opens in. */
+    ground?: Ground;
+    /** 1 keeps a project's cells on the bar at every width: something else lists them on a phone. */
+    rows?: 1 | 2;
+    /** A drawn mark before the name. */
+    mark?: Snippet;
+    /** Drawn after a cell's label, and after `own`'s name: a count, say. */
+    after?: Snippet<[{ href: string; current: boolean }]>;
     /** Small metadata beside the section cell (counts, sync status). */
     meta?: Snippet;
     /** Rendered before the home icon — a mobile menu toggle, say. */
@@ -81,15 +98,29 @@
 
   const path = $derived(currentPath());
   const section = $derived(activeSection(path));
-  const sectionLabel = $derived(title ?? section?.label ?? null);
-  const sectionHref = $derived(section?.rootHref ?? null);
-  /** No back cell when the way up is the home page: the home icon is beside it. */
-  const parent = $derived(showBack ? parentHref(path) : null);
-  const backHref = $derived(parent === '/' ? null : parent);
-  const backLabel = $derived(backHref ? parentLabel(path) : null);
+  const name = $derived(own?.label ?? title ?? section?.label ?? null);
+  const nameHref = $derived(own?.href ?? section?.rootHref ?? null);
   const cells = $derived(
-    items ? visibleItems(items, isOwner, reach) : navCellsFor(path, isOwner, reach),
+    items ? visibleItems(items, isOwner, reach) : own ? [] : navCellsFor(path, isOwner, reach),
   );
+  /** No back cell when the way up is the home page: the home icon is beside it. */
+  const up = $derived.by(() => {
+    if (back !== undefined) return back;
+    const href = showBack ? parentHref(path) : null;
+    return href && href !== '/' ? { href, label: parentLabel(path) ?? 'Back' } : null;
+  });
+  const upInStrip = $derived(!!up && cells.some((c) => c.href === up.href));
+  const upLit = $derived(!!up && cells.some((c) => c.href === up.href && isItemActive(c, path)));
+  /** A strip of the section's own pages does not say its name ("Now, People, Voice" is the House's). */
+  const inStrip = $derived(cells.some((c) => c.label === name));
+  /** Never beside a cell that already says it: the strip, the way up, or the jkai block. */
+  const showName = $derived(!!name && (!!own || (!inStrip && nameHref !== up?.href && (!!title || nameHref !== JKAI_ITEM.href))));
+  const nameCurrent = $derived(!!own && path.replace(/\/+$/, '') === own.href.replace(/\/+$/, ''));
+  /** Sky is the bar's own dark, near enough: a block of it would not be seen. */
+  const block = $derived.by(() => {
+    const g = pageGround(ground);
+    return g === 'sky' || g === 'ink' || g === 'cream' ? undefined : (g ?? undefined);
+  });
   /**
    * The room cell, for a viewer with enough of the site to need rooms. One
    * cell on every page, never one per room: the rooms are side by side in the
@@ -112,25 +143,19 @@
    */
   const showSignIn = $derived(atHome && !signedIn);
 
-  /**
-   * The section cell is dropped when the back cell already points at it.
-   * `/jkai/intel/sources` has "← Intel" one level up AND "Intel" as its section:
-   * two adjacent cells, one destination. The back cell wins — it carries the
-   * same word and it is the affordance the brief asked for.
-   */
-  const showTitle = $derived(!!sectionLabel && sectionHref !== backHref);
-
-  /** The strip carries a cell for the section itself, so a phone can do without its name. */
-  const namedInStrip = $derived(cells.some((c) => c.href === sectionHref));
-
   let strip = $state<HTMLElement>();
+  let stripWidth = $state(0);
+  let moved = $state(false);
+  /** On a phone a project's controls share the second row: its cells stop where they start. */
+  let toolsWidth = $state(0);
   /** On a narrow bar the strip scrolls: bring the cell you are on into it. */
   $effect(() => {
     void path;
+    void stripWidth;
     const on = strip?.querySelector<HTMLElement>('[aria-current="page"]');
     if (!strip || !on) return;
-    const over = on.offsetLeft - strip.offsetLeft + on.offsetWidth + 24 - strip.clientWidth;
-    strip.scrollLeft = Math.max(0, over);
+    const at = on.offsetLeft - strip.offsetLeft;
+    strip.scrollLeft = at - Math.max(0, (strip.clientWidth - on.offsetWidth) / 2);
   });
 
   /**
@@ -138,60 +163,59 @@
    * link. `/jkai/shared/<token>` is public and its section is jkai, so the
    * title cell was an <a href="/jkai"> pointed straight at /login.
    */
-  const titleIsLink = $derived(
-    !!sectionHref && path !== sectionHref && (isOwner || !section?.ownerOnly || reach.includes(sectionHref)),
+  const nameIsLink = $derived(
+    !!nameHref && path !== nameHref && !cells.some((c) => c.href === nameHref) && (!!own || isOwner || !section?.ownerOnly || reach.includes(nameHref)),
   );
 </script>
 
-<header class="site-nav-bar" data-site-header>
+<header class="site-nav-bar" class:roomy={wearsRoomCell} class:two={!!own && rows === 2 && cells.length > 0} class:way-in={showSignIn} style:--tools-width={own && right ? `${toolsWidth}px` : undefined} data-site-header>
   {#if before}
     <div class="hdr-before">{@render before()}</div>
   {/if}
 
-  <!-- Top-left on every page. An icon, not a word: it is the one destination
-       that never needs naming, and the width it gives back is what lets the
-       section's own cells fit on a phone. -->
-  {#if showSignIn}
-    <a href="/login" class="hdr-home hdr-signin" title="Sign in">Sign in</a>
-  {:else}
-    <a
-      href="/"
-      class="hdr-home"
-      aria-label="Home"
-      onpointerenter={homeHoverOpen}
-      onpointerleave={mapHoverLeave}
-      aria-current={atHome ? 'page' : undefined}
-      title="Home"
-    >
-      <svg viewBox="0 0 16 16" width="15" height="15" fill="none" aria-hidden="true">
-        <path
-          d="M2 7.2 8 2.2l6 5M3.4 6v7.3h9.2V6"
-          stroke="currentColor"
-          stroke-width="1.4"
-          stroke-linecap="square"
-          stroke-linejoin="miter"
-        />
-      </svg>
-    </a>
-  {/if}
+  <a
+    href="/"
+    class="hdr-home"
+    aria-label="Home"
+    title="Home"
+    onpointerenter={homeHoverOpen}
+    onpointerleave={mapHoverLeave}
+    aria-current={atHome ? 'page' : undefined}
+  >
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+      <path class="roof" d="M12 2 23 12H1z" />
+      <path class="walls" d="M4 13h16v9h-5.5v-5.5h-5V22H4z" />
+    </svg>
+  </a>
 
   {#if wearsRoomCell}
     <RoomMenu {path} {isOwner} {reach} />
   {/if}
 
-  {#if backHref}
-    <a class="hdr-back" href={backHref} title="Back to {backLabel}">
-      <span class="back-arrow" aria-hidden="true">←</span>
-      <span class="back-word">{backLabel}</span>
+  <!-- Folded into the strip's lit cell, unless a wrapper hides the strip: it shows this then. -->
+  {#if up && !(own && up.href === own.href)}
+    <a class="hdr-back" class:in-strip={upInStrip} class:lit={upLit} href={up.href} title="Back to {up.label}">
+      <span class="arrow" aria-hidden="true">←</span>
+      <span class="back-word">{up.label}</span>
     </a>
   {/if}
 
-  {#if showTitle}
-    {#if titleIsLink}
-      <a href={sectionHref} class="brand hdr-title" class:twice={namedInStrip} title={sectionLabel}>{sectionLabel}</a>
-    {:else}
-      <span class="brand hdr-title" class:twice={namedInStrip} title={sectionLabel}>{sectionLabel}</span>
-    {/if}
+  {#if showName}
+    <svelte:element
+      this={nameIsLink || own ? 'a' : 'span'}
+      href={nameIsLink || own ? nameHref : undefined}
+      class="hdr-name"
+      class:marked={!!mark}
+      class:own={!!own}
+      class:has-cells={cells.length > 0}
+      data-ground={nameCurrent && !mark ? block : undefined}
+      aria-current={nameCurrent ? 'page' : undefined}
+      title={name}
+    >
+      {#if mark}<span class="mark" aria-hidden="true">{@render mark()}</span>{/if}
+      <span class="word">{name}</span>
+      {#if own}{@render after?.({ href: own.href, current: nameCurrent })}{/if}
+    </svelte:element>
   {/if}
 
   {#if meta}
@@ -199,143 +223,212 @@
   {/if}
 
   {#if cells.length}
-    <nav class="hdr-cells" aria-label="{sectionLabel ?? 'Site'} sections">
-      <div class="hdr-strip" bind:this={strip}>
+    <nav class="hdr-cells" aria-label="{name ?? 'Site'} pages">
+      <div class="hdr-strip" class:moved bind:this={strip} bind:clientWidth={stripWidth} onscroll={() => (moved = (strip?.scrollLeft ?? 0) > 4)}>
         {#each cells as item (item.href + item.label)}
+          {@const on = isItemActive(item, path)}
           <a
             href={item.href}
-            data-sveltekit-reload={item.href.startsWith('/projects/policy-analysis') ? true : undefined}
+            data-sveltekit-reload={item.external || item.href.startsWith('/projects/policy-analysis') ? true : undefined}
             class="nav-cell"
-            aria-current={isItemActive(item, path) ? 'page' : undefined}
+            data-ground={on ? block : undefined}
+            aria-current={on ? 'page' : undefined}
+            title={upInStrip && item.href === up?.href ? `Back to ${item.label}` : undefined}
           >
-            {item.label}
+            {#if upInStrip && item.href === up?.href}<span class="arrow" aria-hidden="true">←</span>{/if}
+            {item.label}{@render after?.({ href: item.href, current: on })}
           </a>
         {/each}
         <!-- On a phone WildMind is a cell at the end, so its own menu does not
              push the site's sections off the bar. -->
-        {#if !wearsRoomCell}
+        {#if !wearsRoomCell && !own}
           <a href={WILDMIND_ITEM.href} class="nav-cell wild-last" data-sveltekit-reload>{WILDMIND_ITEM.label}</a>
         {/if}
       </div>
     </nav>
-  {:else}
-    <div class="hdr-spacer"></div>
+  {/if}
+  <div class="hdr-spacer"></div>
+
+  <!-- Open to everyone, signed in or not: two view-only windows on the valley.
+       A project's bar is the project's, so it is left to the menu there. -->
+  {#if !own}
+    <span class="hdr-wild" class:alone={!cells.length}>
+      <JkaiMenu item={WILDMIND_ITEM} {path} quiet />
+    </span>
   {/if}
 
-  <!-- Open to everyone, signed in or not: two view-only windows on the valley. -->
-  <span class="hdr-wild" class:alone={!cells.length && !wearsRoomCell}>
-    <JkaiMenu item={WILDMIND_ITEM} {path} quiet />
-  </span>
-
-  {#if jkaiCell}
-    <JkaiMenu item={jkaiCell} {path} />
+  {#if right}
+    <div class="hdr-right" bind:offsetWidth={toolsWidth}>{@render right()}</div>
   {/if}
 
   <!-- The owner's way into the design studio, opened on this page. -->
   <DesignCog allowed={isOwner} />
 
-  {#if right}
-    <div class="hdr-right">{@render right()}</div>
+  {#if jkaiCell}
+    <JkaiMenu item={jkaiCell} {path} />
+  {:else if showSignIn}
+    <a href="/login" class="hdr-signin">Sign in</a>
   {/if}
 </header>
 
 <style>
-  /* Every cell shares one shape: full-height, hairline on the right, mono
-     label. The differences below are only what each cell says. */
+  /* The whole bar is in this file, ground and height included, so an app that
+     takes the component has taken all of it. `--bar` is its first row and
+     `--bar-2` its second; a finger gets taller ones than a mouse.
+     `--site-nav-height` is what a page measures by: a plain length, because
+     scripts read it. */
+  :global(:root:has(.site-nav-bar)) {
+    --bar: 40px;
+    --bar-2: 36px;
+    --site-nav-height: 40px;
+  }
+  @media (max-width: 900px), (pointer: coarse) {
+    :global(:root:has(.site-nav-bar)) {
+      --bar: 44px;
+      --bar-2: 40px;
+      --site-nav-height: 44px;
+    }
+  }
+  .site-nav-bar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    box-sizing: border-box;
+    display: flex;
+    align-items: stretch;
+    height: var(--bar);
+    padding: 0;
+    border-bottom: 0;
+    background: var(--chrome-bg, #1a1008);
+    color: var(--chrome-ink, #ede4d4);
+    font-family: var(--font-display);
+    text-align: left;
+  }
+  /* Paper does not need wayfinding, and an ink band across the top of every
+     printed page costs a toner cartridge to say nothing. */
+  @media print {
+    .site-nav-bar {
+      display: none;
+    }
+  }
+
+  /* Every cell has one shape: the bar's full height, heavy type, no line
+     between it and the next. What each one says is the only difference. */
   .hdr-home,
   .hdr-back,
-  .hdr-title,
-  .hdr-meta,
-  .hdr-before,
+  .hdr-name,
+  .hdr-signin,
   .nav-cell {
     display: inline-flex;
     align-items: center;
     flex: none;
-    border-right: 1px solid color-mix(in srgb, var(--chrome-ink, #ede4d4) 14%, transparent);
-    text-decoration: none;
+    gap: 7px;
+    padding: 0 10px;
+    font-size: var(--fs-nav, 0.875rem);
+    font-weight: var(--font-display-weight, 800);
+    line-height: 1;
+    letter-spacing: -0.015em;
+    word-spacing: 0.1em;
     white-space: nowrap;
+    text-decoration: none;
+    color: inherit;
+  }
+  .nav-cell,
+  .hdr-back {
+    color: var(--on-ink-80, rgba(237, 228, 212, 0.8));
+  }
+  :is(.nav-cell, .hdr-back, .hdr-name):hover {
+    color: var(--chrome-ink, #ede4d4);
+    background: var(--on-ink-12, rgba(237, 228, 212, 0.12));
+  }
+  :is(.hdr-home, .hdr-back, .hdr-name, .nav-cell):focus-visible {
+    outline: 3px solid var(--accent-on-dark);
+    outline-offset: -3px;
+  }
+  .hdr-back.in-strip {
+    display: none;
+  }
+  .arrow {
+    font-weight: 700;
   }
 
   .hdr-home {
-    padding: 0 14px;
-    color: color-mix(in srgb, var(--chrome-ink, #ede4d4) 72%, transparent);
-    transition: color 0.2s var(--ease-out), background 0.2s var(--ease-out);
-  }
-  .hdr-home:hover {
-    color: var(--chrome-ink, var(--bg));
-    background: color-mix(in srgb, var(--chrome-ink, #ede4d4) 7%, transparent);
-  }
-  /* Cut out of the strip, like any other current cell. */
-  .hdr-home[aria-current='page'] {
-    color: var(--text-primary);
-    background: var(--bg);
-    box-shadow: inset 0 -2px 0 var(--accent);
+    padding: 0 10px 0 14px;
   }
   .hdr-home svg {
     display: block;
   }
-  .hdr-signin {
-    font-family: var(--font-code);
-    font-size: var(--fs-label-xs);
-    font-weight: 500;
-    letter-spacing: var(--tracking-label);
-    text-transform: uppercase;
+  .hdr-home .roof {
+    fill: var(--accent-on-dark);
+  }
+  .hdr-home .walls {
+    fill: currentColor;
+  }
+  .hdr-home:hover .roof {
+    fill: var(--chrome-ink, #ede4d4);
+  }
+  .hdr-home:hover .walls {
+    fill: var(--accent-on-dark);
   }
 
-  .hdr-back {
-    gap: 7px;
-    padding: 0 14px;
-    font-family: var(--font-code);
-    font-size: var(--fs-label-xs);
-    font-weight: 500;
-    text-transform: uppercase;
-    letter-spacing: var(--tracking-label);
-    color: color-mix(in srgb, var(--chrome-ink, #ede4d4) 62%, transparent);
-    transition: color 0.2s var(--ease-out), background 0.2s var(--ease-out);
-  }
-  .hdr-back:hover {
-    color: var(--accent-on-dark);
-    background: color-mix(in srgb, var(--chrome-ink, #ede4d4) 7%, transparent);
-  }
-  .back-arrow {
-    font-size: var(--fs-label);
-    line-height: 1;
-  }
-
-  .hdr-title {
+  .hdr-name {
     min-width: 0;
-    max-width: min(45vw, 420px);
-    margin: 0;
-    padding: 0 18px;
-    font-size: var(--fs-body-sm);
-    line-height: 1;
+    max-width: min(42vw, 420px);
+    text-transform: uppercase;
+    font-size: var(--fs-body-sm, 1rem);
+    letter-spacing: -0.035em;
+  }
+  .hdr-name .word {
     overflow: hidden;
     text-overflow: ellipsis;
-    color: var(--chrome-ink, var(--bg));
-    transition: color 0.2s var(--ease-out);
+    /* The tails of letters, inside the clip. */
+    padding-block: 0.2em;
   }
-  a.hdr-title:hover {
-    color: var(--accent-on-dark);
+  .hdr-name .mark {
+    display: inline-flex;
+    flex: none;
   }
-  /* The bar is ink in both themes, so its mark takes the ink's orange. */
-  .hdr-title::before {
-    color: var(--accent-on-dark);
-    opacity: 1;
+  .hdr-name .mark :global(svg) {
+    display: block;
+    width: 22px;
+    height: 22px;
   }
 
+  /* You are here: a solid block. Cream, or the colour of the page below. */
+  .nav-cell[aria-current='page'],
+  .hdr-name[aria-current='page']:not(.marked) {
+    color: var(--chrome-bg, #1a1008);
+    background: var(--chrome-ink, #ede4d4);
+  }
+  .nav-cell[data-ground],
+  .hdr-name[data-ground]:not(.marked) {
+    color: var(--p-text);
+    background: var(--p-ground);
+  }
+  :is(.nav-cell, .hdr-name)[data-ground]:focus-visible {
+    outline-color: var(--p-text);
+  }
+
+  .hdr-before,
+  .hdr-meta {
+    display: inline-flex;
+    align-items: center;
+    flex: none;
+    min-width: 0;
+  }
   .hdr-meta {
     display: none;
-    padding: 0 16px;
-    min-width: 0;
+    padding: 0 10px;
+    font-family: var(--font-body);
   }
 
   .hdr-cells {
     display: flex;
     align-items: stretch;
     min-width: 0;
-    flex: 1;
+    flex: 0 1 auto;
   }
-  /* The strip scrolls on a phone; a menu cell sits outside it, because a
+  /* The strip scrolls when it must; a menu cell sits outside it, because a
      scroller clips anything that drops below it. */
   .hdr-strip {
     display: flex;
@@ -349,51 +442,76 @@
     display: none;
   }
   .hdr-spacer {
-    flex: 1;
-    min-width: 0;
+    flex: 1 0 0;
   }
-
-  .nav-cell {
-    padding: 0 15px;
-    font-family: var(--font-code);
-    font-size: var(--fs-label-xs);
-    font-weight: 500;
-    text-transform: uppercase;
-    letter-spacing: var(--tracking-label);
-    color: color-mix(in srgb, var(--chrome-ink, #ede4d4) 62%, transparent);
-    transition: color 0.2s var(--ease-out), background 0.2s var(--ease-out);
-  }
-  .nav-cell:hover {
-    color: var(--chrome-ink, var(--bg));
-    background: color-mix(in srgb, var(--chrome-ink, #ede4d4) 7%, transparent);
-  }
-  /* The current cell is cut out of the band: page ground behind it and an
-     accent seam on its bottom edge. "You are stood here", without a filled
-     block shouting it. */
-  .nav-cell[aria-current='page'] {
-    color: var(--text-primary);
-    background: var(--bg);
-    box-shadow: inset 0 -2px 0 var(--accent);
-  }
-
   .wild-last {
     display: none;
   }
   .hdr-wild {
     display: flex;
-    align-items: stretch;
-    align-self: stretch;
     flex: none;
   }
 
+  /* The jkai block's place, for somebody who has no jkai. */
+  .hdr-signin {
+    padding: 0 14px;
+    color: #1a1008;
+    background: var(--accent-on-dark);
+  }
+  .hdr-signin:hover {
+    background: var(--chrome-ink, #ede4d4);
+  }
+  .hdr-signin:focus-visible {
+    outline: 3px solid #1a1008;
+    outline-offset: -5px;
+  }
+
+  /* The tools: what this page's controls look like on the bar. A page gives
+     its buttons and links `nav-tool`, and `solid` to the one that matters. */
   .hdr-right {
     display: inline-flex;
-    align-items: center;
+    align-items: stretch;
     flex: none;
-    padding: 0 16px;
-    border-left: 1px solid color-mix(in srgb, var(--chrome-ink, #ede4d4) 14%, transparent);
-    gap: 12px;
     min-width: 0;
+  }
+  .site-nav-bar :global(.nav-tool) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    box-sizing: border-box;
+    min-width: var(--bar);
+    height: var(--bar);
+    padding: 0 9px;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    font-family: var(--font-body);
+    font-size: var(--fs-label, 0.875rem);
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: 0;
+    text-transform: none;
+    text-decoration: none;
+    white-space: nowrap;
+    color: var(--on-ink-80, rgba(237, 228, 212, 0.8));
+    cursor: pointer;
+  }
+  .site-nav-bar :global(:is(.nav-tool:hover, .nav-tool[aria-expanded='true'])) {
+    color: var(--chrome-ink, #ede4d4);
+    background: var(--on-ink-12, rgba(237, 228, 212, 0.12));
+  }
+  .site-nav-bar :global(:is(.nav-tool.solid, .nav-tool[aria-pressed='true'])) {
+    color: var(--chrome-bg, #1a1008);
+    background: var(--chrome-ink, #ede4d4);
+  }
+  .site-nav-bar :global(.nav-tool:focus-visible) {
+    outline: 3px solid var(--accent-on-dark);
+    outline-offset: -3px;
+  }
+  .site-nav-bar :global(.nav-tool:disabled) {
+    opacity: 0.55;
+    cursor: default;
   }
 
   @media (min-width: 768px) {
@@ -402,42 +520,116 @@
     }
   }
 
-  /* Phone: the back cell keeps its arrow and drops its word, and the section
-     cell tightens. The sub-nav keeps scrolling rather than collapsing into a
-     menu — the cells ARE the wayfinding, and a burger hides exactly the thing
-     this bar exists to show. */
-  @media (max-width: 640px) {
-    .back-word {
-      display: none;
+  /* A project's own pages take a row of their own when the bar is short of
+     room, so that they are read and not scrolled for. */
+  @media (max-width: 1100px) {
+    .site-nav-bar.two {
+      height: calc(var(--bar) + var(--bar-2));
     }
-    .hdr-back,
-    .hdr-home {
-      padding: 0 12px;
+    .two > :global(:not(.hdr-cells, .nav-map)) {
+      height: var(--bar);
+      align-self: flex-start;
     }
-    .hdr-title {
-      padding: 0 10px;
-      max-width: 38vw;
+    .two .hdr-name {
+      flex: 0 1 auto;
+      max-width: none;
     }
+    .two .hdr-cells {
+      position: absolute;
+      inset: var(--bar) 0 auto;
+      height: var(--bar-2);
+      background: var(--on-ink-08, rgba(237, 228, 212, 0.08));
+    }
+    .two .hdr-strip {
+      padding-left: 4px;
+    }
+    :global(:root:has(.site-nav-bar.two)) {
+      --site-nav-height: 76px;
+    }
+
     /* The section's own cells need the width more. */
     .hdr-wild:not(.alone),
-    .hdr-title.twice {
+    .hdr-name.has-cells:not(.own) {
       display: none;
     }
     .wild-last {
       display: inline-flex;
     }
-    .nav-cell {
-      padding: 0 11px;
-    }
-    /* The fade says there is more to the right; the room after the last cell
-       keeps the fade off it once you get there. */
+    /* The fade says there is more that way; the room after the last cell keeps
+       the fade off it once you get there. */
     .hdr-strip {
-      padding-right: 20px;
-      -webkit-mask-image: linear-gradient(to right, var(--chrome-ink) calc(100% - 22px), transparent);
-      mask-image: linear-gradient(to right, var(--chrome-ink) calc(100% - 22px), transparent);
+      --fade-left: 0px;
+      padding-right: 18px;
+      -webkit-mask-image: linear-gradient(to right, transparent, black var(--fade-left), black calc(100% - 18px), transparent);
+      mask-image: linear-gradient(to right, transparent, black var(--fade-left), black calc(100% - 18px), transparent);
     }
-    .hdr-right {
+    .hdr-strip.moved {
+      --fade-left: 18px;
+    }
+  }
+  /* 44 and 40, as above. */
+  @media (max-width: 900px), (max-width: 1100px) and (pointer: coarse) {
+    :global(:root:has(.site-nav-bar.two)) {
+      --site-nav-height: 84px;
+    }
+  }
+
+  /* Phone: the back cell keeps its arrow and drops its word. The strip keeps
+     scrolling and is never folded away: the cells are the wayfinding. */
+  @media (max-width: 640px) {
+    .back-word {
+      display: none;
+    }
+    .hdr-home {
+      padding: 0 8px 0 12px;
+    }
+    .hdr-back {
+      justify-content: center;
+      min-width: 44px;
       padding: 0 8px;
+    }
+    .nav-cell {
+      padding: 0 9px;
+    }
+    /* The cell above may have slid out of sight, so the arrow stands by itself. */
+    .hdr-back.in-strip:not(.lit) {
+      display: inline-flex;
+    }
+    .hdr-back.in-strip:not(.lit) ~ .hdr-cells .nav-cell .arrow {
+      display: none;
+    }
+    .hdr-name {
+      flex: 0 1 auto;
+      padding: 0 8px;
+      max-width: none;
+    }
+    .site-nav-bar :global(.nav-tool) {
+      padding: 0 8px;
+    }
+    /* The name needs the first row, so a project's controls go in the second. */
+    .two .hdr-right {
+      position: absolute;
+      top: var(--bar);
+      right: 0;
+      height: var(--bar-2);
+    }
+    .two .hdr-right :global(.nav-tool) {
+      height: var(--bar-2);
+    }
+    .two .hdr-cells {
+      padding-right: var(--tools-width, 0);
+    }
+    .hdr-signin {
+      padding: 0 13px;
+    }
+    /* Day or night, and the studio, are at the foot of the menu here. */
+    .roomy > .hdr-right :global(.sr-theme),
+    .roomy > :global(.design-cog) {
+      display: none;
+    }
+    /* On the front page a visitor is already home. */
+    .way-in .hdr-home {
+      display: none;
     }
   }
 </style>
