@@ -1,0 +1,231 @@
+/* The site's bar for a page that is not Svelte: a project's own HTML, or a page
+   SR-Main adds the bar to as it serves it. The look is SiteHeader's
+   (src/lib/components/SiteHeader.svelte in SR-Main), which is the original.
+   A project keeps this file unchanged and sets the --srbar-* values it needs.
+
+   Literal colours: these pages do not load the site's tokens. */
+.srbar {
+  --srbar-ground: #1a1008;
+  --srbar-ink: #ede4d4;
+  --srbar-soft: rgba(237, 228, 212, 0.8);
+  --srbar-lift: rgba(237, 228, 212, 0.12);
+  --srbar-mark: #f09a55;
+  --srbar-row: 40px;
+  --srbar-row-2: 36px;
+  position: sticky;
+  top: 0;
+  z-index: var(--srbar-z, 60);
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  width: 100%;
+  height: var(--srbar-row);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--srbar-ground);
+  color: var(--srbar-ink);
+  font: 800 14px/1 var(--srbar-font, Inter, 'Inter Tight', 'Helvetica Neue', Arial, sans-serif);
+  letter-spacing: -0.015em;
+  word-spacing: 0.1em;
+  text-align: left;
+  -webkit-font-smoothing: antialiased;
+}
+.srbar *,
+.srbar *::before {
+  box-sizing: border-box;
+}
+.srbar-home,
+.srbar-back,
+.srbar-name,
+.srbar-cell {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+  height: var(--srbar-row);
+  margin: 0;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: none;
+  text-decoration: none;
+  white-space: nowrap;
+  color: var(--srbar-soft);
+  cursor: pointer;
+}
+.srbar-home {
+  padding: 0 10px 0 14px;
+  color: var(--srbar-ink);
+}
+.srbar-home svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+}
+.srbar-home .roof {
+  fill: var(--srbar-mark);
+}
+.srbar-home .walls {
+  fill: currentColor;
+}
+.srbar-name {
+  min-width: 0;
+  font-size: 16px;
+  letter-spacing: -0.035em;
+  text-transform: uppercase;
+  color: var(--srbar-ink);
+}
+.srbar-name > span {
+  overflow: hidden;
+  padding-block: 0.2em;
+  text-overflow: ellipsis;
+}
+.srbar-name > svg {
+  display: block;
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+/* The project's own pages. The strip scrolls when it must. */
+.srbar-cells {
+  display: flex;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.srbar-cells::-webkit-scrollbar {
+  display: none;
+}
+/* You are here: a solid block, in the project's colour if it gives one. */
+.srbar-cell:is([aria-current='page'], [aria-pressed='true'], [aria-selected='true']) {
+  color: var(--srbar-on-text, var(--srbar-ground));
+  background: var(--srbar-on, var(--srbar-ink));
+}
+.srbar-gap {
+  flex: 1 0 0;
+}
+/* The project's controls, at the right. */
+.srbar-tools {
+  display: flex;
+  flex: none;
+  align-items: stretch;
+  min-width: 0;
+  color: var(--srbar-soft);
+}
+.srbar-tool {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: var(--srbar-row);
+  height: var(--srbar-row);
+  margin: 0;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font: 600 14px/1 var(--srbar-tool-font, 'Atkinson Hyperlegible Next', 'Atkinson Hyperlegible', system-ui, sans-serif);
+  letter-spacing: 0;
+  text-transform: none;
+  text-decoration: none;
+  white-space: nowrap;
+  color: var(--srbar-soft);
+  cursor: pointer;
+}
+.srbar-tool:is(.solid, [aria-pressed='true']) {
+  color: var(--srbar-ground);
+  background: var(--srbar-ink);
+}
+.srbar-tool:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+@media (hover: hover) {
+  .srbar :is(.srbar-home, .srbar-back, .srbar-name, .srbar-cell, .srbar-tool):hover:not([aria-current='page'], [aria-pressed='true'], [aria-selected='true'], .solid, :disabled) {
+    color: var(--srbar-ink);
+    background: var(--srbar-lift);
+  }
+}
+.srbar :is(a, button):focus-visible {
+  outline: 3px solid var(--srbar-mark);
+  outline-offset: -3px;
+}
+/* A finger gets taller rows than a mouse. */
+@media (max-width: 900px), (pointer: coarse) {
+  .srbar {
+    --srbar-row: 44px;
+    --srbar-row-2: 40px;
+  }
+}
+/* A project's pages take a row of their own when the bar is short of room. */
+@media (max-width: 1100px) {
+  .srbar.two {
+    height: calc(var(--srbar-row) + var(--srbar-row-2));
+  }
+  .srbar.two .srbar-cells {
+    position: absolute;
+    inset: var(--srbar-row) 0 auto;
+    height: var(--srbar-row-2);
+    padding-left: 3px;
+    background: rgba(237, 228, 212, 0.08);
+  }
+  .srbar.two .srbar-cell {
+    height: var(--srbar-row-2);
+  }
+}
+@media (max-width: 640px) {
+  .srbar-back .word {
+    display: none;
+  }
+  .srbar-home {
+    padding: 0 8px 0 12px;
+  }
+  .srbar-back {
+    justify-content: center;
+    min-width: 44px;
+    padding: 0 8px;
+  }
+  .srbar-name {
+    flex: 0 1 auto;
+    padding: 0 8px;
+  }
+  .srbar-cell {
+    padding: 0 9px;
+  }
+  .srbar-tool {
+    padding: 0 8px;
+  }
+}
+@media print {
+  .srbar {
+    display: none;
+  }
+}
+/* Added to a page as it is served: the page knows nothing of it, so the bar is
+   fixed over the top and the page starts below. */
+.srbar.served {
+  position: fixed;
+  left: 0;
+  right: 0;
+}
+html:has(.srbar.served) {
+  padding-top: 40px;
+}
+@media (max-width: 900px), (pointer: coarse) {
+  html:has(.srbar.served) {
+    padding-top: 44px;
+  }
+}
+@media print {
+  html:has(.srbar.served) {
+    padding-top: 0;
+  }
+}

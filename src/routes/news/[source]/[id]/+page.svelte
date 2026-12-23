@@ -241,8 +241,6 @@
 </PageFrame>
 
 <style>
-  /* 100vh flat: this page wears HealthShell, not `.site-nav-bar`, so there is
-     no 48px strip above it to subtract. See the sticky rails below. */
   .reader-page { padding-top: 0; border-top: 0; }
   /* In the ink title band: on-ink alphas and the on-dark accent, never paper tokens. */
   .article-meta { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 0; font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--on-ink-70); }
@@ -251,12 +249,7 @@
   .article-summary .rail-label { margin: 4px 0 0; }
   .article-summary > p:last-child { margin: 0; font-family: var(--font-read); font-size: var(--fs-body-lg); font-weight: 600; line-height: 1.55; color: var(--text-secondary); text-wrap: balance; }
   .reader-grid { display: grid; grid-template-columns: var(--layout-trio-start) minmax(0, 1fr) var(--layout-trio-end); gap: clamp(26px, 4vw, 58px); max-width: var(--page-max); margin: 0 auto; padding-top: 36px; align-items: start; }
-  /* A literal, not `calc(var(--site-nav-height) + 24px)`. The header these rails
-     have to clear is HealthShell's `.hs-head`, which is ~45px of padded content
-     and has no fixed height — `--site-nav-height` describes a different bar that
-     this page does not render, so the arithmetic was measuring the wrong header.
-     72px clears the head with the same 24px gap the rails were designed with. */
-  .reading-rail, .action-rail { position: sticky; top: 72px; }
+  .reading-rail, .action-rail { position: sticky; top: calc(var(--site-nav-height) + 24px); }
   .rail-label { margin: 0 0 14px; font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; letter-spacing: var(--tracking-label); color: var(--text-secondary); }
   .reading-rail dl { margin: 0 0 18px; border-top: 1px solid var(--line-strong); }
   .reading-rail dl div { display: grid; gap: 3px; padding: 10px 0; border-bottom: 1px solid var(--line-hair); }

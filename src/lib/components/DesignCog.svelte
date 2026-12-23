@@ -45,32 +45,31 @@
     aria-current={path === STUDIO ? 'page' : undefined}
     data-sveltekit-reload
   >
-    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true">
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true">
       <path
         d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"
         stroke="currentColor"
-        stroke-width="1.6"
+        stroke-width="2.2"
       />
-      <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.6" />
+      <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2.2" />
     </svg>
   </a>
 {/if}
 
 <style>
-  /* A full-height cell on the ink bar, like the home icon. */
+  /* A full-height tool on the ink bar, beside the theme. */
   .design-cog {
     display: inline-flex;
     align-items: center;
     align-self: stretch;
     flex: none;
-    padding: 0 14px;
-    border-left: 1px solid color-mix(in srgb, var(--chrome-ink, #ede4d4) 14%, transparent);
-    color: color-mix(in srgb, var(--chrome-ink, #ede4d4) 72%, transparent);
-    transition: color 0.2s var(--ease-out), background 0.2s var(--ease-out);
+    justify-content: center;
+    width: var(--bar, 44px);
+    color: var(--on-ink-80, rgba(237, 228, 212, 0.8));
   }
   .design-cog:hover {
-    color: var(--accent-on-dark);
-    background: color-mix(in srgb, var(--chrome-ink, #ede4d4) 7%, transparent);
+    color: var(--chrome-ink, #ede4d4);
+    background: var(--on-ink-12, rgba(237, 228, 212, 0.12));
   }
   .design-cog svg {
     display: block;
@@ -80,9 +79,12 @@
     transform: rotate(60deg);
   }
   .design-cog[aria-current='page'] {
-    color: var(--text-primary);
-    background: var(--bg);
-    box-shadow: inset 0 -2px 0 var(--accent);
+    color: var(--chrome-bg, #1a1008);
+    background: var(--chrome-ink, #ede4d4);
+  }
+  .design-cog:focus-visible {
+    outline: 3px solid var(--accent-on-dark);
+    outline-offset: -3px;
   }
   @media (prefers-reduced-motion: reduce) {
     .design-cog svg {

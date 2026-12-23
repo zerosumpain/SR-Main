@@ -99,18 +99,18 @@
 </SiteHeader>
 
 <style>
-  /* Written for the INK strip — see the .site-nav-bar rule in the root layout.
+  /* Written for the INK strip — see SiteHeader.
      --text-muted is ink on ink here, so the cream alpha is the muted step. */
   .hdr-live {
     display: inline-flex;
     align-items: center;
     gap: 10px;
     flex: none;
-    font-family: var(--font-code);
-    font-size: var(--fs-label-xs);
-    letter-spacing: var(--tracking-label);
-    text-transform: uppercase;
-    color: color-mix(in srgb, var(--chrome-ink) 62%, transparent);
+    padding: 0 13px;
+    font-family: var(--font-body);
+    font-size: var(--fs-label);
+    font-weight: 600;
+    color: var(--on-ink-80);
     white-space: nowrap;
   }
   .live-txt {

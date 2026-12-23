@@ -88,6 +88,12 @@ export interface BundleProfile {
   googleFonts?: boolean;
   /** Extra origins the page calls with fetch/XHR/WebSocket. */
   connect?: readonly string[];
+  /**
+   * The name on the site's bar, for a page that draws no bar of its own and
+   * scrolls like a document. The bundle route adds it (`$lib/nav/static-bar`).
+   * A full-screen page, or one with a sticky head, draws it in its own source.
+   */
+  bar?: string;
 }
 
 export const BUNDLE_PROFILES: Readonly<Record<string, BundleProfile>> = {
@@ -95,8 +101,8 @@ export const BUNDLE_PROFILES: Readonly<Record<string, BundleProfile>> = {
   // key mode calls OpenRouter straight from the browser.
   archetype: { eval: 'wasm', googleFonts: true, connect: ['https://openrouter.ai'] },
   'scs-earnings': { googleFonts: true },
-  pulse: { googleFonts: true },
-  'field-study-8': {},
+  pulse: { googleFonts: true, bar: 'Pulse' },
+  'field-study-8': { bar: 'Field Study №8' },
   'field-study-9': { googleFonts: true },
   // PixiJS v8 refuses to start its renderer without eval (it would need the
   // bundle to import `pixi.js/unsafe-eval` instead); marbler also runs a wasm

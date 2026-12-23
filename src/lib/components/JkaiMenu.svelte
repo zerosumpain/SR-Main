@@ -67,7 +67,6 @@
   class="jkai-menu"
   class:open
   class:quiet
-  class:here={isItemActive(item, path)}
   aria-label={item.label}
   data-jkai-menu
   bind:this={root}
@@ -94,7 +93,7 @@
       onclick={toggle}
     >
       <svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true">
-        <path d="M1.5 3.5 5 7l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.4" />
+        <path d="M1.5 3.3 5 6.8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="2.4" />
       </svg>
     </button>
     {#if open}
@@ -129,27 +128,35 @@
     flex: none;
     background: var(--accent-on-dark);
     color: #1a1008;
-    transition: background 0.2s var(--ease-out);
   }
   .menu-cell {
     display: inline-flex;
     align-items: center;
-    padding: 0 4px 0 18px;
+    padding: 0 4px 0 15px;
     font-family: var(--font-display);
-    font-weight: 800;
-    font-size: var(--fs-body-sm);
-    letter-spacing: -0.01em;
+    font-weight: var(--font-display-weight, 800);
+    font-size: var(--fs-body-sm, 1rem);
+    line-height: 1;
+    letter-spacing: -0.03em;
+    white-space: nowrap;
     text-decoration: none;
     color: inherit;
   }
+  /* A neighbour of the strip's cells, so their size. */
+  .quiet .menu-cell {
+    font-size: var(--fs-nav, 0.875rem);
+    letter-spacing: -0.015em;
+  }
   /* No caret beside it: the cell is the whole block, so it is padded evenly. */
   .menu-cell.solo {
-    padding: 0 18px;
+    padding: 0 15px;
   }
   .menu-caret {
     display: inline-flex;
     align-items: center;
-    padding: 0 16px 0 6px;
+    /* 44px to press, partly over the end of the label. */
+    margin-left: -14px;
+    padding: 0 14px 0 20px;
     border: 0;
     background: none;
     color: inherit;
@@ -161,130 +168,94 @@
   .jkai-menu.open .menu-caret svg {
     transform: rotate(180deg);
   }
-  .jkai-menu:hover,
-  .jkai-menu.open {
-    background: #f09a55;
+  .jkai-menu:hover {
+    background: #ede4d4;
   }
-  /* In the jkai family (Trips included): a cream seam along the bottom, the
-     filled cell's version of a current cell's accent seam. */
-  .jkai-menu.here {
-    box-shadow: inset 0 -3px 0 rgba(26, 16, 8, 0.55);
+  /* On the chat itself: the cream block of a page you are on. */
+  .jkai-menu:not(.quiet):has(.menu-cell[aria-current='page']) {
+    background: #ede4d4;
   }
   .menu-caret:focus-visible,
   .menu-cell:focus-visible {
-    outline: 2px solid #1a1008;
+    outline: 3px solid #1a1008;
     outline-offset: -5px;
   }
 
-  /* The menu is the bar carried on downwards: the same ink, the same mono
-     cells divided by the same hairlines, and the current row cut out to the
-     page ground with an accent seam — exactly as a current cell in the strip.
-     It hangs from the jkai cell by an accent edge of the same colour. */
+  /* The menu is a slab of the bar's own cream, as a lit cell is. */
   .menu {
     position: absolute;
     top: 100%;
     right: 0;
     z-index: 40;
-    width: 248px;
+    width: 280px;
     max-width: calc(100vw - 32px);
     margin: 0;
-    padding: 0;
+    padding: 6px 0;
     list-style: none;
-    background: #1a1008;
-    border: 1px solid rgba(237, 228, 212, 0.14);
-    border-top: 2px solid var(--accent-on-dark);
-    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
-  }
-  .menu li + li {
-    border-top: 1px solid rgba(237, 228, 212, 0.14);
+    background: #ede4d4;
+    color: #1a1008;
   }
   .menu-row {
     display: flex;
     flex-direction: column;
-    gap: 4px;
-    padding: 12px 16px;
+    gap: 1px;
+    padding: 7px 14px;
     text-decoration: none;
-    color: rgba(237, 228, 212, 0.72);
-    transition: color 0.2s var(--ease-out), background 0.2s var(--ease-out);
-  }
-  .menu-row:hover,
-  .menu-row:focus-visible {
-    color: #ede4d4;
-    background: rgba(237, 228, 212, 0.07);
-    outline: none;
+    color: inherit;
   }
   .menu-label {
-    font-family: var(--font-code);
-    font-size: var(--fs-label-xs);
-    font-weight: 500;
-    text-transform: uppercase;
-    letter-spacing: var(--tracking-label);
+    font-family: var(--font-display);
+    font-size: var(--fs-body-sm, 1rem);
+    font-weight: var(--font-display-weight, 800);
+    line-height: 1.1;
+    letter-spacing: -0.03em;
   }
   .menu-meta {
-    font-family: var(--font-code);
-    font-size: var(--fs-label-xs);
-    letter-spacing: 0.04em;
-    color: rgba(237, 228, 212, 0.5);
+    font-family: var(--font-body);
+    font-size: var(--fs-label, 0.875rem);
+    line-height: 1.3;
   }
-  .menu-row:hover .menu-label,
-  .menu-row:focus-visible .menu-label {
-    color: var(--accent-on-dark);
-  }
+  .menu-row:hover,
+  .menu-row:focus-visible,
   .menu-row[aria-current='page'] {
-    color: #1a1008;
-    background: #ede4d4;
-    box-shadow: inset 3px 0 0 var(--accent);
-  }
-  .menu-row[aria-current='page'] .menu-label {
-    color: #1a1008;
-  }
-  .menu-row[aria-current='page'] .menu-meta {
-    color: rgba(26, 16, 8, 0.6);
+    outline: none;
+    color: #ede4d4;
+    background: #1a1008;
   }
 
-  /* Quiet: a cell like the strip's, not the filled one. Cream on the ink bar,
-     a hairline on its left where the strip ends. */
+  /* Quiet: a cell like the strip's, not the filled one. */
   .jkai-menu.quiet {
     background: none;
-    color: rgba(237, 228, 212, 0.62);
-    border-left: 1px solid rgba(237, 228, 212, 0.14);
+    color: rgba(237, 228, 212, 0.8);
   }
-  .jkai-menu.quiet:hover,
+  .jkai-menu.quiet:hover {
+    background: rgba(237, 228, 212, 0.12);
+    color: #ede4d4;
+  }
   .jkai-menu.quiet.open {
-    background: rgba(237, 228, 212, 0.07);
-    color: var(--chrome-ink, var(--bg));
+    background: #ede4d4;
+    color: #1a1008;
   }
   .quiet .menu-cell {
-    padding-left: 15px;
-    font-family: var(--font-code);
-    font-weight: 500;
-    font-size: var(--fs-label-xs);
-    text-transform: uppercase;
-    letter-spacing: var(--tracking-label);
-  }
-  .quiet .menu-caret {
-    padding-right: 13px;
+    padding-left: 13px;
+    font-size: var(--fs-body-sm, 1rem);
+    letter-spacing: -0.02em;
   }
   .quiet .menu-caret:focus-visible,
   .quiet .menu-cell:focus-visible {
     outline-color: var(--accent-on-dark);
   }
+  .quiet.open .menu-caret:focus-visible,
+  .quiet.open .menu-cell:focus-visible {
+    outline-color: #1a1008;
+  }
 
   @media (max-width: 640px) {
-    .quiet .menu-cell {
-      padding-left: 10px;
-    }
-    .quiet .menu-caret {
-      padding-right: 9px;
-    }
     .menu-cell {
-      padding: 0 4px 0 12px;
+      padding: 0 4px 0 13px;
     }
     .menu-cell.solo {
-      padding: 0 12px;
-    }
-    .menu-caret {
-      padding: 0 12px 0 4px;
+      padding: 0 13px;
     }
   }
 </style>

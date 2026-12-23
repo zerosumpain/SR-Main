@@ -66,8 +66,9 @@ Every page wears this, in this order. Building a new page:
 1. `src/lib/nav/site-nav.ts` is the ONLY thing that decides where "up" is —
    usually a new page inherits its section and needs no entry. **Never
    hand-write a back link.**
-2. The family shell normally renders the bar already (`PageHeader`,
-   `HealthShell`, `HubHeader`, `AdminTopNav`, `FieldStudyNav`). A standalone
+2. The family shell normally renders the bar already (`PageFrame`,
+   `PageHeader`, `HubHeader`, `AdminTopNav`; all are `SiteHeader` underneath).
+   A project passes `own`, its pages as `items` and its controls as `right`. A standalone
    page mounts `SiteHeader` as the FIRST element of its markup — a sibling above
    the page wrapper, never inside a scroll container.
 3. Read the path with `currentPath()` / `currentIsOwner()` from
@@ -80,13 +81,13 @@ route, or if more than one sub-nav cell lights.
 
 Do not: hand-roll a `← Back` link (the bar owns it); publish a `pageMenu.back`
 that skips levels; offer a signed-out visitor an `ownerOnly` destination; derive
-nav from the route tree (it resurrects `/projects/landgrab`); change
-`--site-nav-height`.
+nav from the route tree (it resurrects `/projects/landgrab`); draw a second bar
+for a project; assume 48px (use `var(--site-nav-height)`).
 
-The bar is INK — cream text is `var(--bg)`, accent is `var(--accent-on-dark)`,
-hairlines `rgba(237, 228, 212, 0.14)` (`--line-hair` is invisible there). Field
-studies are PAPER and use `FieldStudyNav`, which mounts INSIDE the element the
-layout measures with `bind:clientHeight`.
+The bar is INK in both themes and drawn like the posters: heavy display type,
+flat blocks, no hairlines, no small capitals. Colour means "you are here" and
+comes from `pageGround()`. Text is `--chrome-ink`, accent is
+`--accent-on-dark`. Rules and the project recipe: `docs/design/navigation.md`.
 
 ## Modals / overlays (recurring trap)
 

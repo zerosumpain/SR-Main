@@ -19,7 +19,6 @@
   import { B, PARTS } from './lib/nav';
   import SectionNav from './components/SectionNav.svelte';
   import AskModel from './components/AskModel.svelte';
-  import FieldStudyNav from '$lib/components/FieldStudyNav.svelte';
   import { stampSiteTheme, useSiteTheme } from '$lib/theme/site-theme.svelte';
 
   let { children } = $props();
@@ -36,9 +35,8 @@
 
   const part = $derived(PARTS.find((p) => page.url.pathname.startsWith(`${B}/${p.id}`))?.id ?? null);
   // The posters are a window high less this bar, and the server has to know how high that is:
-  // one row, and a second for the chapters inside a part.
+  // the stylesheet below says so, until this has measured it.
   let topH = $state(0);
-  const bar = $derived(topH || (part ? 98 : 57));
 
   // Key is versioned: v1 auto-saved the old 'research' default for everyone who ever
   // visited, so honouring it would silently keep the old default for returning readers.
@@ -56,8 +54,8 @@
 
 <svelte:window onkeydown={onkey} />
 
-<div class="er" class:sr-dark={night} data-part={part ?? undefined} data-surface="paper" style="--topH: {bar}px; --site-nav-height: {bar}px">
-  <div class="topstack" bind:clientHeight={topH}><SectionNav>{#snippet back()}<FieldStudyNav inline />{/snippet}</SectionNav></div>
+<div class="er" class:sr-dark={night} data-part={part ?? undefined} data-surface="paper" style:--topH={topH ? `${topH}px` : 'var(--site-nav-height)'} style:--site-nav-height={topH ? `${topH}px` : undefined}>
+  <div class="topstack" bind:clientHeight={topH}><SectionNav /></div>
 
   <main class="content">
     {@render children()}
@@ -79,6 +77,10 @@
 </div>
 
 <style>
+  /* Inside a part: the bar's row and the chapters' (SiteHeader's --bar and --bar-2). */
+  .er[data-part] { --site-nav-height: 76px; }
+  @media (max-width: 900px), (pointer: coarse) { .er[data-part] { --site-nav-height: 84px; } }
+
   :global(body) { margin: 0; }
 
   .er {

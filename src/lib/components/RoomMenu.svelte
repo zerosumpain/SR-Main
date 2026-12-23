@@ -44,10 +44,7 @@
     reach?: readonly string[];
     /** A room id: name that room on the cell, whatever page this is. */
     only?: string;
-    /**
-     * For a bar that is not a strip of full-height cells (the jkai masthead,
-     * the news bar): a label sat on the bar's baseline, no hairline, no fill.
-     */
+    /** Kept for a bar that is not SiteHeader: a smaller cell, no block of colour. */
     chip?: boolean;
   } = $props();
 
@@ -94,10 +91,8 @@
       data-map-trigger
       onclick={toggle}
     >
-      {room ? room.label : 'Navigation'}
-      <svg viewBox="0 0 10 10" width="9" height="9" aria-hidden="true">
-        <path d="M1.5 3.5 5 7l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.4" />
-      </svg>
+      <svg class="bars" viewBox="0 0 20 20" width="17" height="17" aria-hidden="true"><path d="M2 5h16M2 10h16M2 15h16" stroke="currentColor" stroke-width="3" /></svg>
+      <span class="room-word">{room ? room.label : 'Navigation'}</span>
     </button>
   </nav>
   {#if navMap.host === id}
@@ -116,68 +111,62 @@
     align-items: stretch;
     align-self: stretch;
     flex: none;
-    border-right: 1px solid rgba(237, 228, 212, 0.14);
   }
   .room-cell {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    padding: 0 14px;
+    gap: 8px;
+    padding: 0 11px;
     border: 0;
+    border-radius: 0;
     background: none;
     cursor: pointer;
-    font-family: var(--font-code);
-    font-size: var(--fs-label-xs);
-    font-weight: 500;
-    text-transform: uppercase;
-    letter-spacing: var(--tracking-label);
-    color: #ede4d4;
-    transition: color 0.2s var(--ease-out), background 0.2s var(--ease-out);
+    font-family: var(--font-display);
+    font-size: var(--fs-nav, 0.875rem);
+    font-weight: var(--font-display-weight, 800);
+    line-height: 1;
+    letter-spacing: -0.02em;
+    color: var(--accent-on-dark);
   }
   .room-cell svg {
-    opacity: 0.6;
-    transition: transform 0.2s var(--ease-out);
+    display: block;
+    flex: none;
   }
-  .room-menu.open .room-cell svg {
-    transform: rotate(180deg);
+  .room-cell:hover {
+    background: rgba(237, 228, 212, 0.12);
   }
-  .room-cell:hover,
+  /* Open: the block the sheet hangs from. */
   .room-menu.open .room-cell {
-    color: var(--accent-on-dark);
-    background: rgba(237, 228, 212, 0.07);
-  }
-  /* The room you are in: the accent seam a current cell wears, without the
-     cut-out — the cut-out belongs to the page's own cell further along. */
-  .room-menu.here .room-cell {
-    box-shadow: inset 0 -2px 0 var(--accent-on-dark);
+    color: #1a1008;
+    background: var(--accent-on-dark);
   }
   .room-menu.chip {
     align-self: center;
-    border-right: 0;
   }
   .room-menu.chip .room-cell {
     padding: 6px 8px;
   }
-  .room-menu.chip .room-cell:hover,
-  .room-menu.chip.open .room-cell {
-    background: none;
-  }
   .room-cell:focus-visible {
-    outline: 2px solid var(--accent-on-dark);
-    outline-offset: -4px;
+    outline: 3px solid var(--accent-on-dark);
+    outline-offset: -3px;
+  }
+  .room-menu.open .room-cell:focus-visible {
+    outline-color: #1a1008;
   }
 
   @media (max-width: 640px) {
     .room-cell {
+      justify-content: center;
+      min-width: 44px;
       padding: 0 10px;
-      gap: 4px;
     }
-    /* A masthead that is already full: the word fits, the caret does not. */
-    .room-menu.chip .room-cell svg {
-      display: none;
-    }
-    .room-menu.chip .room-cell {
-      padding: 6px 2px;
+    /* The lit cell beside it says where you are. The word stays for a reader. */
+    .room-word {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
     }
   }
 </style>

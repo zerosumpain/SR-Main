@@ -1,30 +1,31 @@
 {
  "$comment": "Written by scripts/check-design-system.mjs --update / --report. Read by /admin/estate/design-system.",
- "generatedAt": "2026-12-23T15:32:54.975Z",
- "total": 42,
+ "generatedAt": "2026-12-23T18:28:30.142Z",
+ "total": 39,
  "byCategory": {
-  "colour": 23,
+  "colour": 19,
   "radius": 0,
   "font": 0,
-  "shadow": 2,
+  "shadow": 0,
   "measure": 0,
-  "grid": 17
+  "grid": 20
  },
  "byArea": {
   "lib/components:JkaiMenu.svelte": {
-   "total": 20,
-   "colour": 19,
-   "shadow": 1
+   "total": 14,
+   "colour": 14
   },
   "lib/components:NavMap.svelte": {
-   "total": 4,
-   "colour": 1,
-   "shadow": 1,
-   "grid": 2
+   "total": 5,
+   "grid": 5
   },
   "lib/components:RoomMenu.svelte": {
    "total": 3,
    "colour": 3
+  },
+  "lib/components:SiteHeader.svelte": {
+   "total": 2,
+   "colour": 2
   },
   "lib/components:home": {
    "total": 4,
@@ -58,16 +59,13 @@
  "files": [
   {
    "file": "src/lib/components/JkaiMenu.svelte",
-   "total": 20,
-   "colour": 19,
-   "shadow": 1
+   "total": 14,
+   "colour": 14
   },
   {
    "file": "src/lib/components/NavMap.svelte",
-   "total": 4,
-   "colour": 1,
-   "shadow": 1,
-   "grid": 2
+   "total": 5,
+   "grid": 5
   },
   {
    "file": "src/lib/components/RoomMenu.svelte",
@@ -78,6 +76,11 @@
    "file": "src/lib/components/home/PeopleMovement.svelte",
    "total": 3,
    "grid": 3
+  },
+  {
+   "file": "src/lib/components/SiteHeader.svelte",
+   "total": 2,
+   "colour": 2
   },
   {
    "file": "src/lib/components/projects/notes/PnCover.svelte",

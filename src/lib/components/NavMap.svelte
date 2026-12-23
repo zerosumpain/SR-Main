@@ -14,9 +14,16 @@
    *    projects included), Lately (the last few places this browser went) and
    *    the rooms. Only those two rows reorder themselves; the rooms never do.
    *
+   * It is a wall of posters: a tile for each room, in that room's colour
+   * (`ROOMS[].ground`), its name set large. The page you are on is the one row
+   * turned inside out. On a phone its foot holds the theme and the studio,
+   * which the bar has no room for.
+   *
    * Drawn by `RoomMenu`, once per page, so it exists exactly where rooms do:
    * a viewer with three destinations has no use for a map of them.
    */
+  import DesignCog from './DesignCog.svelte';
+  import ThemeToggle from './sr/ThemeToggle.svelte';
   import { askHref, matchPlaces, passAsk, placeAt, placesFor, withServerPlaces, type Place } from '$lib/nav/go';
   import {
     closeNavMap,
@@ -34,7 +41,7 @@
     readLately,
     recordVisit,
   } from '$lib/nav/nav-map.svelte';
-  import { isItemActive, roomFor, visibleRooms } from '$lib/nav/site-nav';
+  import { isItemActive, roomFor, visibleRooms, WILDMIND_ITEM } from '$lib/nav/site-nav';
 
   let {
     path,
@@ -165,7 +172,7 @@
     class="nav-map"
     role="dialog"
     aria-label="Site map"
-    style="top: {top}px"
+    style="top: {top}px; max-height: calc(100dvh - {top}px)"
     onpointerenter={mapHoverStay}
     onpointerleave={mapHoverLeave}
   >
@@ -262,12 +269,9 @@
       {/if}
       <div class="rooms">
         {#each rooms as room (room.id)}
-          <section class="room" class:here={room.id === hereRoom} aria-label={room.label}>
-            <h2>
-              {room.label}
-              {#if room.id === hereRoom}<span class="room-here">You are here</span>{/if}
-            </h2>
-            <p>{room.blurb}</p>
+          <section class="room" data-ground={room.ground} aria-label={room.label}>
+            <h2>{room.label}</h2>
+            <p>{room.id === hereRoom ? 'You are here' : room.blurb}</p>
             <ul>
               {#each room.items as item (item.href + item.label)}
                 <li>
@@ -285,63 +289,78 @@
           </section>
         {/each}
       </div>
+      <!-- What the bar leaves out when it is short of room. jkai's pages keep
+           their own day and night, on the bar. -->
+      <div class="foot">
+        <a href={WILDMIND_ITEM.href} data-sveltekit-reload onclick={closeNavMap}>{WILDMIND_ITEM.label}</a>
+        {#if !path.startsWith('/jkai')}<ThemeToggle />{/if}
+        <DesignCog allowed={isOwner} />
+      </div>
     {/if}
   </div>
 {/if}
 
 <style>
-  /* The bar carried on downwards, as the room menus are: the chrome's ink and
-     cream, because the bars are ink in both themes. */
+  /* The bar carried on downwards: ink in both themes, and the tiles' cream is
+     cream in both, so a room is always the colour it was yesterday. */
   .nav-map {
+    word-spacing: 0.08em;
+    --c-page: var(--c-ink);
+    --c-page-text: var(--c-cream);
     position: fixed;
     left: 0;
+    right: 0;
     z-index: 45;
-    width: min(960px, 100vw);
-    max-height: calc(100dvh - 64px);
     overflow-y: auto;
+    overscroll-behavior: contain;
     background: var(--chrome-bg);
     color: var(--chrome-ink);
-    border: 1px solid var(--on-ink-14);
-    border-top: 2px solid var(--accent-on-dark);
-    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
+    font-family: var(--font-display);
     text-align: left;
+  }
+  .nav-map :is(a, input):focus-visible {
+    outline: none;
   }
 
   .box {
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding: 0 16px;
-    border-bottom: 1px solid var(--on-ink-14);
+    gap: 14px;
+    padding: 0 20px;
+    background: var(--on-ink-08);
   }
   .box-key,
   .box-hint {
     flex: none;
-    font-family: var(--font-code);
-    font-size: var(--fs-label-xs);
-    letter-spacing: var(--tracking-label);
-    text-transform: uppercase;
-    color: var(--on-ink-70);
-  }
-  .box-key {
+    font-size: var(--fs-body);
+    font-weight: var(--font-display-weight, 800);
     color: var(--accent-on-dark);
+  }
+  .box-hint {
+    font-family: var(--font-body);
+    font-size: var(--fs-label);
+    font-weight: 500;
+    color: var(--on-ink-70);
   }
   .box input {
     flex: 1;
     min-width: 0;
-    padding: 15px 0;
+    padding: 9px 0;
     border: 0;
     outline: none;
     background: none;
-    font-family: var(--font-body);
-    font-size: 1rem;
+    font-family: var(--font-display);
+    font-size: var(--fs-body-lg, 1.1875rem);
+    font-weight: var(--font-display-weight, 800);
+    letter-spacing: -0.035em;
     color: var(--chrome-ink);
   }
   .box input::placeholder {
     color: var(--on-ink-70);
+    opacity: 1;
   }
   .box:focus-within {
-    box-shadow: inset 0 -2px 0 var(--accent-on-dark);
+    box-shadow: inset 6px 0 0 var(--accent-on-dark);
   }
 
   ul {
@@ -349,285 +368,271 @@
     padding: 0;
     list-style: none;
   }
-  .rows li + li {
-    border-top: 1px solid var(--on-ink-14);
-  }
+
+  /* What the box finds. */
   .row {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    gap: 2px 16px;
+    gap: 1px 16px;
     align-items: center;
-    padding: 11px 16px;
+    padding: 7px 20px;
     text-decoration: none;
-    color: var(--on-ink-70);
+    color: var(--chrome-ink);
   }
   .row-label {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-family: var(--font-code);
-    font-size: var(--fs-label-xs);
-    font-weight: 500;
-    text-transform: uppercase;
-    letter-spacing: var(--tracking-label);
-  }
-  /* A question is a sentence, not a label. */
-  .row.ask .row-label {
-    font-family: var(--font-body);
-    font-size: var(--fs-body-sm);
-    font-weight: 400;
-    text-transform: none;
-    letter-spacing: 0;
+    font-size: var(--fs-body-lg, 1.25rem);
+    font-weight: var(--font-display-weight, 800);
+    line-height: 1.15;
+    letter-spacing: -0.035em;
   }
   .row-meta {
     grid-column: 1;
-    font-family: var(--font-code);
-    font-size: var(--fs-label-xs);
-    letter-spacing: 0.04em;
-    color: var(--on-ink-70);
+    font-family: var(--font-body);
+    font-size: var(--fs-label);
+    color: var(--on-ink-80);
   }
   .row-do {
     grid-column: 2;
     grid-row: 1 / span 2;
-    font-family: var(--font-code);
-    font-size: var(--fs-label-xs);
-    text-transform: uppercase;
-    letter-spacing: var(--tracking-label);
-    color: var(--on-ink-70);
+    font-size: var(--fs-body);
+    font-weight: var(--font-display-weight, 800);
+    letter-spacing: -0.02em;
+    color: var(--accent-on-dark);
   }
-  /* The row Enter takes: the cream cut-out a current cell wears. */
+  /* The row Enter takes. */
   .row.picked,
   .row:focus-visible {
-    outline: none;
-    color: var(--chrome-bg);
-    background: var(--chrome-ink);
-    box-shadow: inset 3px 0 0 var(--accent);
+    background: var(--accent-on-dark);
   }
-  .row.picked .row-meta,
-  .row.picked .row-do,
-  .row:focus-visible .row-meta,
-  .row:focus-visible .row-do {
-    color: color-mix(in srgb, var(--chrome-bg) 72%, var(--chrome-ink));
+  :is(.row.picked, .row:focus-visible),
+  :is(.row.picked, .row:focus-visible) :is(.row-meta, .row-do) {
+    color: var(--c-ink);
   }
   .none {
-    padding: 14px 16px;
-    font-family: var(--font-code);
-    font-size: var(--fs-label-xs);
-    letter-spacing: 0.04em;
-    color: var(--on-ink-70);
+    padding: 18px 20px;
+    font-size: var(--fs-body-lg, 1.25rem);
+    font-weight: var(--font-display-weight, 800);
+    letter-spacing: -0.035em;
+    color: var(--on-ink-80);
   }
 
-  /* The owner's habits, first: six doors in one row, in the reading face so a
-     project's whole name is legible. */
-  .top {
-    padding: 12px 16px 14px;
-    border-bottom: 1px solid var(--on-ink-14);
+  /* The owner's habits, first: six doors in one row. */
+  .top,
+  .lately {
+    padding: 9px 20px;
+  }
+  .top + .lately {
+    padding-top: 0;
   }
   .top ul {
-    display: flex;
-    flex-wrap: wrap;
-    margin-top: 8px;
-    border: 1px solid var(--on-ink-14);
-    border-width: 1px 0 0 1px;
-  }
-  .top li {
-    flex: 1 1 calc(100% / 6);
-    min-width: 0;
-    box-sizing: border-box;
-    border: 1px solid var(--on-ink-14);
-    border-width: 0 1px 1px 0;
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 4px;
+    margin-top: 6px;
   }
   .top a {
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
-    gap: 6px;
+    gap: 1px;
+    box-sizing: border-box;
     height: 100%;
-    padding: 10px 12px;
+    padding: 7px 11px;
     text-decoration: none;
     color: var(--chrome-ink);
-    background: var(--on-ink-05);
+    background: var(--on-ink-12);
   }
   .top-label {
-    font-family: var(--font-body);
     font-size: var(--fs-body-sm);
-    font-weight: 600;
-    line-height: 1.25;
+    font-weight: var(--font-display-weight, 800);
+    line-height: 1.1;
+    letter-spacing: -0.03em;
   }
   .top a:hover,
   .top a:focus-visible {
-    outline: none;
-    color: var(--chrome-bg);
-    background: var(--chrome-ink);
-  }
-  .top a:hover .item-meta,
-  .top a:focus-visible .item-meta {
-    color: color-mix(in srgb, var(--chrome-bg) 72%, var(--chrome-ink));
+    color: var(--c-ink);
+    background: var(--c-cream);
   }
   .lately {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px 8px;
-    padding: 10px 16px;
-    border-bottom: 1px solid var(--on-ink-14);
+    gap: 6px;
   }
   .lately-head {
-    margin-right: 4px;
-    font-family: var(--font-code);
-    font-size: var(--fs-label-xs);
-    text-transform: uppercase;
-    letter-spacing: var(--tracking-label);
-    color: var(--on-ink-70);
+    margin-right: 8px;
+    font-family: var(--font-body);
+    font-size: var(--fs-label);
+    font-weight: 600;
+    color: var(--on-ink-80);
   }
   .lately-chip {
-    padding: 4px 10px;
-    border: 1px solid var(--on-ink-30);
-    border-radius: 100px;
-    font-family: var(--font-code);
-    font-size: var(--fs-label-xs);
-    text-transform: uppercase;
-    letter-spacing: var(--tracking-label);
+    padding: 7px 12px;
+    font-size: var(--fs-label);
+    font-weight: var(--font-display-weight, 800);
+    letter-spacing: -0.02em;
     text-decoration: none;
-    color: var(--on-ink-70);
+    color: var(--chrome-ink);
+    background: var(--on-ink-12);
   }
   .lately-chip:hover,
   .lately-chip:focus-visible {
-    outline: none;
-    color: var(--accent-on-dark);
-    border-color: var(--accent-on-dark);
+    color: var(--c-ink);
+    background: var(--c-cream);
   }
 
+  /* The wall. Each tile's words, line and lit row come from its ground. */
   .rooms {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
   }
   .room {
     padding: 14px 0 10px;
-    border-right: 1px solid var(--on-ink-14);
-  }
-  /* The room you are in: a faint lift and the accent seam along its top. */
-  .room.here {
-    background: var(--on-ink-05);
-    box-shadow: inset 0 2px 0 var(--accent-on-dark);
-  }
-  .room-here {
-    margin-left: 6px;
-    font-weight: 400;
-    letter-spacing: 0.04em;
-    text-transform: none;
-    color: var(--on-ink-70);
-  }
-  .room:last-child {
-    border-right: 0;
   }
   .room h2 {
     margin: 0;
-    padding: 0 16px;
-    font-family: var(--font-code);
-    font-size: var(--fs-label-xs);
-    font-weight: 500;
+    padding: 0 20px;
+    font-family: var(--font-display);
+    font-size: clamp(1.75rem, 2.7vw, 2.5rem);
+    font-weight: var(--font-display-weight, 800);
+    line-height: 0.9;
+    letter-spacing: -0.055em;
     text-transform: uppercase;
-    letter-spacing: var(--tracking-label);
-    color: var(--accent-on-dark);
+    color: var(--p-text);
   }
   .room p {
-    margin: 4px 0 8px;
-    padding: 0 16px;
-    min-height: 2.6em;
+    margin: 5px 0 7px;
+    padding: 0 20px;
+    word-spacing: 0;
     font-family: var(--font-body);
-    font-size: 0.8125rem;
-    line-height: 1.3;
-    color: var(--on-ink-70);
+    font-size: var(--fs-label);
+    line-height: 1.35;
+    color: var(--p-soft);
   }
   .room a {
     display: flex;
     flex-direction: column;
-    gap: 2px;
-    padding: 7px 16px;
+    gap: 1px;
+    padding: 5px 20px;
     text-decoration: none;
-    color: var(--on-ink-70);
+    color: var(--p-text);
   }
   .item-label {
-    font-family: var(--font-code);
-    font-size: var(--fs-label-xs);
-    font-weight: 500;
-    text-transform: uppercase;
-    letter-spacing: var(--tracking-label);
+    font-size: var(--fs-body, 1.0625rem);
+    font-weight: var(--font-display-weight, 800);
+    line-height: 1.05;
+    letter-spacing: -0.035em;
   }
-  /* What is behind the row, in a line: quiet enough that the labels still
-     read as the column. */
   .item-meta {
+    word-spacing: 0;
     font-family: var(--font-body);
-    font-size: 0.8125rem;
-    line-height: 1.3;
-    color: var(--on-ink-70);
+    font-size: var(--fs-label);
+    line-height: 1.25;
+    letter-spacing: 0;
   }
   /* Today's figure in place of the fixed line; a dot where it waits on him. */
-  .item-meta.live {
-    color: var(--chrome-ink);
-  }
   .item-meta.needs {
-    font-weight: 600;
-    color: var(--accent-on-dark);
+    font-weight: 700;
   }
   .item-meta.needs::before {
     content: '';
     display: inline-block;
-    width: 7px;
-    height: 7px;
+    width: 9px;
+    height: 9px;
     margin-right: 6px;
     border-radius: 100px;
-    vertical-align: 1px;
+    vertical-align: 0;
     background: currentColor;
   }
+  /* Turned inside out: the page you are on, and the one under the pointer. */
   .room a:hover,
-  .room a:focus-visible {
-    outline: none;
-    color: var(--accent-on-dark);
-    background: var(--on-ink-08);
-  }
-  .room a:hover .item-meta,
-  .room a:focus-visible .item-meta {
-    color: var(--on-ink-70);
-  }
+  .room a:focus-visible,
   .room a[aria-current='page'] {
-    color: var(--chrome-bg);
-    background: var(--chrome-ink);
-    box-shadow: inset 3px 0 0 var(--accent);
+    color: var(--p-ground);
+    background: var(--p-text);
   }
-  .top a:hover .item-meta.live,
-  .top a:focus-visible .item-meta.live,
-  .room a[aria-current='page'] .item-meta {
-    color: color-mix(in srgb, var(--chrome-bg) 72%, var(--chrome-ink));
+  .room a[aria-current='page']:focus-visible {
+    outline: 3px solid var(--p-ground);
+    outline-offset: -7px;
   }
 
-  /* Phone: the sheet is the width of the screen and the rooms run two abreast. */
-  @media (max-width: 640px) {
-    .nav-map {
-      border-left: 0;
-      border-right: 0;
-    }
-    .box-hint {
+  .foot {
+    display: flex;
+    align-items: center;
+    padding: 0 8px env(safe-area-inset-bottom);
+  }
+  .foot a:first-child {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--bar, 44px);
+    margin-right: auto;
+    padding: 0 12px;
+    font-weight: var(--font-display-weight, 800);
+    font-size: var(--fs-nav);
+    letter-spacing: -0.015em;
+    text-decoration: none;
+    color: var(--on-ink-80);
+  }
+  .foot a:first-child:is(:hover, :focus-visible) {
+    color: var(--c-ink);
+    background: var(--c-cream);
+  }
+  /* The bar has these two until it is a phone's. */
+  .foot :global(:is(.sr-theme, .design-cog)) {
+    display: none;
+  }
+
+  /* A wide bar that has WildMind itself needs no foot. */
+  @media (min-width: 1101px) {
+    :global(.site-nav-bar:has(> .hdr-wild)) .foot {
       display: none;
     }
-    .top li {
-      flex-basis: 50%;
+  }
+  @media (max-width: 1000px) {
+    .top ul {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
     }
     .rooms {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-    .room {
-      border-bottom: 1px solid var(--on-ink-14);
+    /* Five into two: the last one takes the row. */
+    .room:last-child:nth-child(odd) {
+      grid-column: 1 / -1;
     }
-    .room:nth-child(2n) {
-      border-right: 0;
+  }
+  @media (max-width: 640px) {
+    .box-hint {
+      display: none;
     }
-    .room p {
-      min-height: 0;
+    .box,
+    .top,
+    .lately,
+    .row {
+      padding-inline: 16px;
+    }
+    .top ul {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .room h2,
+    .room p,
+    .room a {
+      padding-inline: 16px;
+    }
+    .room h2 {
+      font-size: 2rem;
     }
     .room a {
-      padding: 10px 16px;
+      padding-block: 6px;
+    }
+    .foot :global(:is(.sr-theme, .design-cog)) {
+      display: inline-flex;
+    }
+  }
+  @media print {
+    .nav-map {
+      display: none;
     }
   }
 </style>

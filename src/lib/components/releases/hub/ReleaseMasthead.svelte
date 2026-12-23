@@ -8,9 +8,8 @@
   // shown what shipped, the owner is shown what it cost and what is still
   // waiting on the LLM.
   //
-  // The ops row lives in the page body and not in `HealthShell`'s `actions`
-  // snippet: with `unifiedNav` the shell renders `SiteHeader` and drops
-  // `actions` entirely, so anything interactive has to be below the bar.
+  // The ops row lives in the page body: the bar is the site's, and holds
+  // nothing of this page's own.
   import CoverBand from '$lib/components/sr/CoverBand.svelte';
   import SectionHead from '$lib/components/sr/SectionHead.svelte';
   import type { StatTile } from '$lib/components/sr/StatDeck.svelte';

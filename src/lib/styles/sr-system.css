@@ -851,12 +851,3 @@
   --fixed-rule: #b8ada0;
   --fixed-petrol: #0e5b66;
 }
-
-/* The theme toggle is the frame's only addition to the shared site bar
-   (SiteHeader is byte-shared, so the fit is made here). On a phone its cell
-   gives back padding so the bar's last cell still fits at 390px. */
-@media (max-width: 560px) {
-  .sr-frame .hdr-right:has(.sr-theme) {
-    padding: 0 6px;
-  }
-}

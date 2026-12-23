@@ -10,6 +10,7 @@
   import { tick } from 'svelte';
   import { afterNavigate } from '$app/navigation';
   import { page } from '$app/state';
+  import { pageGround } from '$lib/design/page-ground';
   import { placeOf, reachableSections } from '$lib/nav/admin-nav';
   import { litElsewhere, sectionMark, type Attention } from './attention';
   import AttentionMark from './AttentionMark.svelte';
@@ -19,6 +20,8 @@
   const sections = $derived(reachableSections(page.data.isOwner ? null : ((page.data.navReach as string[] | undefined) ?? [])));
   const here = $derived(placeOf(page.url.pathname, sections));
   const section = $derived(here?.section);
+  /** The lit tab stands on the page's own colour and runs into it, as the bar's cell does. */
+  const ground = $derived(pageGround() ?? undefined);
 
   let open = $state(false);
   let bar = $state<HTMLElement>();
@@ -62,16 +65,17 @@
       onclick={() => (open = !open)}
     >
       {section?.label ?? 'Sections'}
-      <svg viewBox="0 0 10 10" width="10" height="10" fill="none" aria-hidden="true"><path d="M1.5 3.5 5 7l3.5-3.5" stroke="currentColor" stroke-width="1.4" /></svg>
+      <svg viewBox="0 0 10 10" width="10" height="10" fill="none" aria-hidden="true"><path d="M1.5 3.5 5 7l3.5-3.5" stroke="currentColor" stroke-width="2.4" /></svg>
     </button>
     {#if section?.items.length}
       <nav class="tabs" aria-label="{section.label} pages" bind:this={tabs}>
         {#each section.items as item (item.href)}
-          <a href={item.href} class="section-tab" aria-current={here?.item?.href === item.href ? 'page' : undefined}>{item.label}<AttentionMark mark={attention[item.href]} /></a>
+          {@const on = here?.item?.href === item.href}
+          <a href={item.href} class="tab" data-ground={on ? ground : undefined} aria-current={on ? 'page' : undefined}>{item.label}<AttentionMark mark={attention[item.href]} onInk={!on} /></a>
         {/each}
         <!-- A page outside admin joins the row only while it wants looking at. -->
         {#each litElsewhere(section, attention) as item (item.href)}
-          <a href={item.href} class="section-tab" title="{item.label}: outside admin">{item.label}<AttentionMark mark={attention[item.href]} /></a>
+          <a href={item.href} class="tab" title="{item.label}: outside admin">{item.label}<AttentionMark mark={attention[item.href]} onInk /></a>
         {/each}
       </nav>
     {/if}
@@ -80,7 +84,7 @@
     <nav id="admin-section-list" class="list" aria-label="Admin sections">
       {#each sections as s (s.id)}
         <a href={s.href} aria-current={s.id === section?.id ? 'page' : undefined} onclick={() => (open = false)}>
-          <span class="name">{s.label}<AttentionMark mark={sectionMark(s, attention)} /></span>
+          <span class="name">{s.label}<AttentionMark mark={sectionMark(s, attention)} onInk={s.id === section?.id} /></span>
           <span class="holds">{s.items.length ? s.items.map((i) => i.label).join(', ') : 'What needs you, and every page'}</span>
         </a>
       {/each}
@@ -93,8 +97,9 @@
     position: sticky;
     top: var(--site-nav-height);
     z-index: 20;
-    background: var(--bg);
-    border-bottom: 1px solid var(--line-hair);
+    background: var(--chrome-bg);
+    color: var(--chrome-ink);
+    font-family: var(--font-display);
   }
   .row {
     display: flex;
@@ -103,24 +108,53 @@
   .tabs {
     position: relative;
     display: flex;
-    align-items: center;
-    gap: 0.35rem;
+    align-items: stretch;
     min-width: 0;
-    padding: 8px 24px;
+    /* Its first word stands on the page's own left edge. */
+    padding: 0 calc(var(--gutter) - 10px);
     overflow-x: auto;
     scrollbar-width: none;
   }
   .tabs::-webkit-scrollbar {
     display: none;
   }
-  .tabs a {
+  .tab {
+    display: inline-flex;
     flex: none;
+    align-items: center;
+    height: var(--bar-2);
+    padding: 0 10px;
+    font-size: var(--fs-label);
+    font-weight: var(--font-display-weight, 800);
+    letter-spacing: -0.015em;
+    word-spacing: 0.1em;
+    white-space: nowrap;
+    text-decoration: none;
+    color: var(--on-ink-80);
+  }
+  .tab:hover {
+    color: var(--chrome-ink);
+    background: var(--on-ink-12);
+  }
+  .tab[aria-current='page'] {
+    color: var(--chrome-bg);
+    background: var(--chrome-ink);
+  }
+  .tab[data-ground] {
+    color: var(--p-text);
+    background: var(--p-ground);
   }
   .tabs a:focus-visible,
   .pick:focus-visible,
   .list a:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: -2px;
+    outline: 3px solid var(--accent-on-dark);
+    outline-offset: -3px;
+  }
+  .tab[data-ground]:focus-visible {
+    outline-color: var(--p-text);
+  }
+  .list a:focus-visible {
+    outline-color: currentColor;
   }
 
   .pick {
@@ -128,17 +162,17 @@
     flex: none;
     align-items: center;
     gap: 8px;
-    min-height: 44px;
-    padding: 0 16px 0 20px;
+    min-height: var(--bar-2);
+    padding: 0 12px 0 14px;
     border: 0;
-    border-right: 1px solid var(--line-strong);
-    background: var(--surface-card);
-    color: var(--text-primary);
-    font-family: var(--font-mono);
+    border-radius: 0;
+    background: var(--on-ink-12);
+    color: var(--chrome-ink);
+    font-family: inherit;
     font-size: var(--fs-label);
-    font-weight: 500;
-    letter-spacing: var(--tracking-label);
-    text-transform: uppercase;
+    font-weight: var(--font-display-weight, 800);
+    letter-spacing: -0.015em;
+    word-spacing: 0.1em;
     cursor: pointer;
   }
   .pick svg {
@@ -156,34 +190,38 @@
     right: 0;
     max-height: calc(100dvh - var(--site-nav-height) - 60px);
     overflow-y: auto;
-    border-block: 1px solid var(--line-strong);
-    background: var(--surface-elevated);
+    /* Cream in both themes, so its marks are drawn in the list's own ink. */
+    --bg: var(--chrome-ink);
+    --text-muted: currentColor;
+    --accent: currentColor;
+    --accent-text: currentColor;
+    background: var(--chrome-ink);
+    color: var(--chrome-bg);
   }
   .list a {
     display: flex;
     flex-direction: column;
-    gap: 2px;
-    padding: 9px 20px;
-    border-left: 3px solid transparent;
-    border-bottom: 1px solid var(--line-hair);
-    color: var(--text-primary);
+    gap: 1px;
+    padding: 7px 14px;
+    color: inherit;
     text-decoration: none;
   }
-  .list a:hover {
-    background: var(--accent-tint-08);
-  }
+  .list a:hover,
   .list a[aria-current='page'] {
-    border-left-color: var(--accent);
+    color: var(--chrome-ink);
+    background: var(--chrome-bg);
   }
   .name {
     display: flex;
     align-items: center;
-    font-weight: 600;
+    font-size: var(--fs-body);
+    font-weight: var(--font-display-weight, 800);
+    letter-spacing: -0.03em;
   }
   .holds {
     font-size: var(--fs-label);
     line-height: 1.4;
-    color: var(--text-secondary);
+    font-family: var(--font-body);
   }
 
   .bare {
@@ -203,7 +241,7 @@
       display: block;
     }
     .tabs {
-      padding: 7px 12px;
+      padding: 0;
     }
   }
   @media (prefers-reduced-motion: reduce) {
