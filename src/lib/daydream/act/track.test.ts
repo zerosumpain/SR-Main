@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, dueForReport, newTracker, progress, progressLine, resultText } from './track';
+import { addDays, dueForReport, newTracker, progress, progressLine, resultText, trackerBlock, trackerLines } from './track';
 
 const plan = { kind: 'track' as const, metric: 'sleep_hours' as const, goal: 'at_least' as const, target: 7.5, days: 7, label: 'Sleep 7.5 hours a night' };
 const t = newTracker(plan, { id: 'n1', title: 'Sleep is short' }, '2026-10-01', 't1', new Date('2026-10-01T08:00:00Z'));
@@ -39,5 +39,31 @@ describe('trackers', () => {
     const p = progress(t, [], '2026-10-03');
     expect(progressLine(t, p)).toMatch(/No sleep readings since it started/);
     expect(p.rate).toBeNull();
+  });
+});
+
+describe('one tracker per measure', () => {
+  const ended = (result: string) => ({ ...t, reportedAt: '2026-10-08T08:00:00Z', result });
+  const miss = ended('“Sleep 7.5 hours a night” — 2 of 7 recorded days on target. It did not hold.');
+
+  it('refuses a second while the first runs, and frees the measure when it is stopped', () => {
+    expect(trackerBlock([t], 'sleep_hours', '2026-10-03')).toMatch(/already being tracked until 2026-10-07/);
+    expect(trackerBlock([t], 'steps', '2026-10-03')).toBeNull();
+    expect(trackerBlock([{ ...t, stoppedAt: '2026-10-02T08:00:00Z' }], 'sleep_hours', '2026-10-03')).toBeNull();
+  });
+
+  it('will not rerun a target that missed, for sixty days', () => {
+    expect(trackerBlock([miss], 'sleep_hours', '2026-10-20')).toMatch(/needs a different approach/);
+    expect(trackerBlock([miss], 'sleep_hours', '2026-12-20')).toBeNull();
+  });
+
+  it('allows another after one that held, or had too few readings to judge', () => {
+    expect(trackerBlock([ended('6 of 7. It held.')], 'sleep_hours', '2026-10-20')).toBeNull();
+    expect(trackerBlock([ended('2 of 2. Too few readings to judge.')], 'sleep_hours', '2026-10-20')).toBeNull();
+  });
+
+  it('tells the prompt which measures are taken, and nothing when none are', () => {
+    expect(trackerLines([miss], '2026-10-20')).toHaveLength(2);
+    expect(trackerLines([], '2026-10-20')).toEqual([]);
   });
 });

@@ -19,7 +19,7 @@
   import IdeaRivers from '../../components/art/build/IdeaRivers.svelte';
   import NightShift from '../../components/art/build/NightShift.svelte';
   import HeartbeatClock from '../../components/art/build/HeartbeatClock.svelte';
-  import { BUILD_COPY as C, PHASE_COPY, SOURCE_COPY, ACTIVITY_COPY, BACKLOG_COPY, CHAT_BUILD_COPY as K, NEVER_AUTOBUILD_COPY } from '../../lib/build';
+  import { BUILD_COPY as C, PHASE_COPY, SOURCE_COPY, ACTIVITY_COPY, BACKLOG_COPY, CHAT_BUILD_COPY as K } from '../../lib/build';
   import { app } from '../../lib/appState.svelte';
   import { words } from '../../lib/format';
   import type { PhaseName } from '$lib/selfimprove/types';
@@ -42,7 +42,6 @@
   let stage = $state<string>('proposed');
   const stageInfo = $derived(f.workStages.find((s) => s.id === stage) ?? f.workStages[0]);
   const night = $derived(f.activities.find((a) => a.name === 'daydream-improve'));
-  const waits = $derived(f.commissions.neverAutobuild.map((s) => ({ id: s, label: NEVER_AUTOBUILD_COPY[s] ?? SOURCE_COPY[s as IdeaSource] ?? s })));
   const acts = $derived(f.activities.map((a) => ({ ...a, what: ACTIVITY_COPY[a.name] })));
 </script>
 <svelte:head><title>Backlog — Build — The Engine Room</title></svelte:head>
@@ -69,7 +68,6 @@
       </div>
     {/snippet}
     <p class="say">{t(K.tap)}</p>
-    <ul class="er-list">{#each waits as w (w.id)}<li><b>{w.label}</b></li>{/each}</ul>
   </Split>
 </Band>
 
@@ -83,7 +81,6 @@
       <Stat value={f.night.maxCostUsd} format={(n) => `$${n.toFixed(2)}`} label="the most a night may spend on models" lead />
       <Stat value={f.night.maxLlmCalls} label="model calls, at most" lead />
       <Stat value={f.night.maxWallMinutes} unit="min" label="on the clock, at most" lead />
-      <Stat value={f.night.maxDeliveries} label="new deliveries started a night" lead />
       <Stat value={f.night.maxToolsRepaired} label="broken tools repaired a night" lead />
     </Stats>
   </div>

@@ -14,7 +14,7 @@ import { mostUsed } from '$lib/nav/usage.server';
 import { ownerPlaces } from '$lib/nav/owner-places';
 import type { ProjectCard } from '$lib/projects/views';
 import type { WorkflowDay } from '$lib/workflows-client/day';
-import { deskNeeds, deskRan, deskTitle, oneLine, type DeskData, type DeskNote, type DeskOutcome, type DeskPlace } from './desk';
+import { deskNeeds, deskRan, deskTitle, leadWithIdea, oneLine, type DeskData, type DeskNote, type DeskOutcome, type DeskPlace } from './desk';
 import { loadToday, type TodayBriefing, type TodayNeedsYou } from './today.server';
 
 /** Notes sent: two are drawn, the rest come up as he answers. */
@@ -47,9 +47,9 @@ export async function loadDesk(opts: { cards: readonly ProjectCard[]; now?: Date
 
   const needs = deskNeeds(needsYou, day);
   // A note that is already in "Needs you" is not offered twice.
-  const waiting = feed ? rankWaiting(feed, now).filter((n) => !feedWaiting(n) && !n.stale) : null;
+  const waiting = feed ? leadWithIdea(rankWaiting(feed, now).filter((n) => !feedWaiting(n) && !n.stale), now) : null;
   const notes: DeskNote[] | null = waiting
-    ? waiting.slice(0, NOTES_SENT).map((n) => ({ id: n.id, title: n.title, line: oneLine(n.summary || n.next || ''), area: n.channel, areaLabel: n.channelLabel, href: n.url }))
+    ? waiting.slice(0, NOTES_SENT).map((n) => ({ id: n.id, title: n.title, line: oneLine(n.summary || n.next || ''), area: n.channel, areaLabel: n.channelLabel, href: n.url, idea: n.channel === 'site' && n.solution?.state === 'ready' ? { repo: n.solution.repo ?? '' } : null }))
     : null;
   const dayKey = localToday(now);
   const newToday = (waiting ?? []).filter((n) => londonDay(n.createdAt) === dayKey).length;

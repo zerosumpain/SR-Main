@@ -41,12 +41,12 @@ describe('the Umami client against version 3', () => {
     const answers: Record<string, unknown> = {};
     const { umami } = client(answers);
     expect(await umami.getTopPaths(28)).toBeNull();
-    answers.metrics = [{ x: '/', y: 4 }];
+    answers.expanded = [{ name: '/', pageviews: '4' }];
     expect(await umami.getTopPaths(28)).toEqual([{ path: '/', views: 4 }]);
   });
 
   it('asks for one visitor\'s share by id, and keeps it apart from the whole', async () => {
-    const { umami, asked } = client({ stats: { pageviews: 5, visitors: 1 }, metrics: [], pageviews: { pageviews: [] } });
+    const { umami, asked } = client({ stats: { pageviews: 5, visitors: 1 }, expanded: [], pageviews: { pageviews: [] } });
     await umami.getSiteStats(1);
     await umami.getSiteStats(1, 'owner');
     await umami.getSiteDaily(28, 'owner');
@@ -54,5 +54,13 @@ describe('the Umami client against version 3', () => {
     expect(asked).toHaveLength(4);
     expect(asked[0]).not.toContain('distinctId');
     for (const q of asked.slice(1)) expect(q).toContain('distinctId=owner');
+  });
+
+  it('counts page views by path, not visitors: one person who comes back is counted each time', async () => {
+    // `metrics` answers with how many different people; only `metrics/expanded` has the views, as text.
+    const { umami, asked } = client({ metrics: [{ x: '/news', y: 1 }], expanded: [{ name: '/news', pageviews: '96', visitors: 1, visits: 40 }] });
+    expect(await umami.getTopPaths(30, 5, 'owner')).toEqual([{ path: '/news', views: 96 }]);
+    expect(asked[0]).toContain('expanded?');
+    expect(asked[0]).toContain('distinctId=owner');
   });
 });

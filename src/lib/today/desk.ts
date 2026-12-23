@@ -26,6 +26,8 @@ export interface DeskNote {
   area: string | null;
   areaLabel: string;
   href: string;
+  /** A change suggested for the site: answered with Build it. Null on a note about his life. */
+  idea: { repo: string } | null;
 }
 
 export interface DeskRan {
@@ -63,6 +65,12 @@ export interface DeskData {
   ran: DeskRan | null;
   briefing: { headline: string; href: string } | null;
   places: DeskPlace[];
+}
+
+/** The newest site idea goes first, for a week: one a day at most, and it is the one that needs a decision. */
+export function leadWithIdea<N extends { channel: string | null; createdAt: string }>(notes: readonly N[], now: Date): N[] {
+  const idea = notes.filter((n) => n.channel === 'site' && now.getTime() - Date.parse(n.createdAt) < 7 * 86_400_000).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+  return idea ? [idea, ...notes.filter((n) => n !== idea)] : [...notes];
 }
 
 const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];

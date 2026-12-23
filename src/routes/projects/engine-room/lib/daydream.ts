@@ -99,8 +99,8 @@ export const FOLLOW_COPY = {
     eng: 'One tap, offered only once the note is rated useful or a double-check says it holds. Goes through the single intake door with a thought citation.',
   },
   build: {
-    plain: 'Drafts the build brief so I can read it, and my tap on the brief is the acceptance. It builds overnight, one a night.',
-    eng: 'Guided. The backlog’s own groomer drafts and checks the brief; saving it stamps acceptedAt, which is what the nightly builder picks up.',
+    plain: 'Drafts the build brief so I can read it, and my tap on the brief is the acceptance. It then waits to be built with Claude Code.',
+    eng: 'Guided. The backlog’s own groomer drafts and checks the brief; saving it stamps acceptedAt, which is what puts it in the Claude Code queue.',
   },
   prototype: {
     plain: 'Builds a one-page sketch in the sandbox so I can see if an idea is worth a real build.',
@@ -151,8 +151,8 @@ export const SOLVE_COPY = {
     eng: 'A link press. The path must be a page the capability manifest lists, or a URL that appears in a cited card. Nothing the model makes up can pass.',
   },
   build: {
-    plain: 'When the site can’t do it yet, one press puts it on the build list, already agreed, so it’s built overnight.',
-    eng: 'One press. Files the gap through the backlog intake, drafts the brief and stamps it accepted, which is what the nightly builder picks up.',
+    plain: 'When the site can’t do it yet, one press puts it on the build list, already agreed.',
+    eng: 'One press. Files the gap through the backlog intake, drafts the brief and stamps it accepted, which is what puts it in the Claude Code queue.',
   },
   watch: {
     plain: 'Sets up a standing watch, in the note’s own words, that tells me when the thing happens.',

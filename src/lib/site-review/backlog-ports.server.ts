@@ -1,13 +1,13 @@
-// src/lib/selfimprove/follow-ports.server.ts
+// src/lib/site-review/backlog-ports.server.ts
 //
 // The improvement backlog as daydream's follow-ups need it (`BacklogPorts` in
-// `$lib/daydream/act/follow.server`). It lives on this side of the boundary
-// because `$lib/selfimprove` imports `$lib/daydream`; daydream importing the
-// backlog back would close a module cycle. Both the web card's route and the
+// `$lib/daydream/act/follow.server`). It lives here because this module may
+// import the backlog, daydream and the Claude Code queue, and none of them
+// imports it: anywhere lower closes a module cycle. Both the web card's route and the
 // phone's route hand these ports in.
 
 import type { BacklogPorts } from '$lib/daydream/act/follow.server';
-import { getBacklogItem, intakeIdeas, listBacklog, updateBacklogItem } from './backlog';
+import { getBacklogItem, intakeIdeas, listBacklog, updateBacklogItem } from '$lib/selfimprove/backlog';
 
 export function backlogPorts(): BacklogPorts {
   return {
@@ -32,6 +32,10 @@ export function backlogPorts(): BacklogPorts {
     },
     async accept(item, grooming) {
       await updateBacklogItem(item.slug, { title: item.title, detail: item.detail, kind: item.kind, priority: item.priority, grooming });
+    },
+    async queue(idea) {
+      const { queueIdea } = await import('./queue.server');
+      return queueIdea(idea);
     },
   };
 }

@@ -1,9 +1,9 @@
-// src/lib/selfimprove/chat-tools.ts
+// src/lib/site-review/chat-tools.ts
 //
 // `solution_run` (workflow knit 2026-11-11): the one-press solution on a
 // daydream note. It lives here rather than in $lib/daydream/chat-tools because
-// it needs the backlog ports from $lib/selfimprove, which daydream may not
-// import (selfimprove already imports daydream).
+// it needs the backlog ports beside it, which daydream may not import (they
+// import daydream).
 import { register } from '$lib/tools/registry-internal';
 // Registered from here (src/hooks.server.ts imports this module at boot).
 import { refuseUnlessOwner } from '$lib/tools/tools/owner-only';
@@ -33,7 +33,7 @@ register({
       const [{ thinkNoteKind }, { runSolution }, { backlogPorts }] = await Promise.all([
         import('$lib/daydream/think/notes.server'),
         import('$lib/daydream/act/solution.server'),
-        import('$lib/selfimprove/follow-ports.server'),
+        import('$lib/site-review/backlog-ports.server'),
       ]);
       if (!(await thinkNoteKind(id))) return { success: false, error: 'No such note' };
       const out = await runSolution(id, backlogPorts);

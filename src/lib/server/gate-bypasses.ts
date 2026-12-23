@@ -103,6 +103,9 @@ export const HOOK_BYPASSES: string[] = [
   // unset in production — which it was, from June until 2026-08-17, leaving an
   // unauthenticated write into claude_sessions open to the internet.
   '/api/claude-changelog/ingest', // CLAUDE_CHANGELOG_SECRET
+  // What he said yes to, for Claude Code to build. POST only, same Bearer, fails
+  // closed when it is unset. Exact path: it reads the accepted backlog.
+  '/api/site-queue', // CLAUDE_CHANGELOG_SECRET
   '/api/jkai/codegraph/ingest', // CLAUDE_CHANGELOG_SECRET
   // Read-only retrieval, POST only. Reached from a build by bash via
   // scripts/codegraph-query.mjs, and by the owner from chat and the UI.
@@ -210,6 +213,7 @@ export const BYPASS_GUARDS: Record<string, string> = {
   '/api/analytics-gate/check': 'GET only · yes/no on a 12 h host-only pass cookie (HMAC, AUTH_SECRET); returns no data',
   '/api/scraper/script': 'homeserv-only + SCRAPER_SERVICE_TOKEN',
   '/api/mcp': 'Bearer SERVICE_BRIDGE_SECRET',
+  '/api/site-queue': 'POST only · Bearer CLAUDE_CHANGELOG_SECRET (fails closed)',
   '/api/claude-changelog/ingest': 'POST only · Bearer CLAUDE_CHANGELOG_SECRET (fails closed)',
   '/api/daydream/backfill': 'POST only · Bearer DAYDREAM_MAINTENANCE_SECRET or owner session (fails closed)',
   '/api/releases/ingest': 'POST only · Bearer RELEASE_LOG_SECRET (constant-time)',

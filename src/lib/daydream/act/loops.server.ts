@@ -9,11 +9,13 @@ import { db } from '$lib/db';
 import { appSettings, daydreamThoughts } from '$lib/db/schema';
 import { notifyOwner } from '$lib/server/notify';
 import { DEFAULT_SUBJECT } from '../types';
-import { DAILY_RAISE_CAP, DAYDREAM_CHANNELS, FEED_PATH, noteHref } from '../think/notes';
+import { DAILY_RAISE_CAP, DAYDREAM_CHANNELS, FEED_PATH, noteHref, outcomeOf } from '../think/notes';
+import { RING_DEADLINE, ringsForDeadline } from '../think/ring';
+import { subjectOf } from '../think/subjects';
 import { countRaisedToday } from '../think/notes.server';
 import { localDayOf } from '../think/shelf';
 import { MAIL_ROOM_PATH, MAIL_ROOM_REASON } from '../mail-room';
-import { CHASES_PER_DAY, CHASE_MAX_AGE_DAYS, NO_STEP_REASON, chaseDue, chaseOrder, chaseText, digestDue, digestText, type LoopRow } from './loops';
+import { CHASES_PER_DAY, CHASE_MAX_AGE_DAYS, NO_STEP_REASON, SITE_IDEA_REASON, chaseDue, chaseOrder, chaseText, digestDue, digestText, type LoopRow } from './loops';
 
 export const LOOPS_KEY = 'daydream.loops';
 const KEEP_CHASES = 200;
@@ -68,6 +70,8 @@ export async function chaseOpenLoops(now = new Date()): Promise<{ chased: number
   const rows = await db
     .select({
       id: daydreamThoughts.id,
+      kind: daydreamThoughts.kind,
+      evidence: daydreamThoughts.evidence,
       title: daydreamThoughts.title,
       narrative: daydreamThoughts.narrative,
       actions: daydreamThoughts.proposedActions,
@@ -98,9 +102,12 @@ export async function chaseOpenLoops(now = new Date()): Promise<{ chased: number
 
   let budget = Math.min(CHASES_PER_DAY - sentToday, DAILY_RAISE_CAP - (await countRaisedToday(now)) - sentToday);
   let sent = 0;
+  const source = new Map(rows.map((r) => [r.id, r]));
   for (const row of due) {
     if (budget <= 0) break;
     const text = chaseText(row, today);
+    const src = source.get(row.id);
+    const rings = !!src && ringsForDeadline({ outcome: outcomeOf(src.kind), subject: subjectOf(src.evidence), until: row.until, written: localDayOf(row.deliveredAt), today });
     const res = await notifyOwner({
       category: 'daydream',
       title: text.title,
@@ -108,7 +115,7 @@ export async function chaseOpenLoops(now = new Date()): Promise<{ chased: number
       url: noteHref(row.id),
       dedupeKey: `daydream-chase:${row.id}`,
       channels: DAYDREAM_CHANNELS,
-      data: { thoughtId: row.id, chase: true },
+      data: { thoughtId: row.id, chase: true, ...(rings ? RING_DEADLINE : {}) },
     }).catch(() => null);
     // Marked whether or not the route let it through: one chase, ever.
     await change((s) => ({ ...s, chases: [...s.chases, { id: row.id, at: now.toISOString(), raised: !!res?.raised }].slice(-KEEP_CHASES) }));
@@ -121,25 +128,34 @@ export async function chaseOpenLoops(now = new Date()): Promise<{ chased: number
 }
 
 /** Sunday evening: one push for the week's notes that had nothing to do. */
-export async function sendWeeklyDigest(now = new Date()): Promise<boolean> {
+export async function sendWeeklyDigest(now = new Date(), siteNews: (since: Date) => Promise<string[]> = async () => []): Promise<boolean> {
   const state = await loadLoops();
   const { due, week } = digestDue(now, state.digestWeek);
   if (!due) return false;
-  const rows = await db
-    .select({ title: daydreamThoughts.title })
+  const since = new Date(now.getTime() - 7 * 86_400_000);
+  const all = await db
+    .select({ title: daydreamThoughts.title, why: daydreamThoughts.suppressedReason })
     .from(daydreamThoughts)
     .where(
       and(
         THINK_KIND,
         eq(daydreamThoughts.subject, DEFAULT_SUBJECT),
         eq(daydreamThoughts.status, 'suppressed'),
-        eq(daydreamThoughts.suppressedReason, NO_STEP_REASON),
+        inArray(daydreamThoughts.suppressedReason, [NO_STEP_REASON, SITE_IDEA_REASON]),
         isNull(daydreamThoughts.feedback),
         gte(daydreamThoughts.createdAt, new Date(now.getTime() - 7 * 86_400_000)),
       ),
     )
     .orderBy(desc(daydreamThoughts.createdAt))
     .limit(50);
+  const rows = all.filter((r) => r.why !== SITE_IDEA_REASON);
+  const site = {
+    ideas: all.filter((r) => r.why === SITE_IDEA_REASON).map((r) => r.title),
+    news: await siteNews(since).catch((err) => {
+      console.error('[daydream] digest: site news not read:', err instanceof Error ? err.message : err);
+      return [] as string[];
+    }),
+  };
   const [mail] = await db
     .select({ n: sql<number>`count(*)::int` })
     .from(daydreamThoughts)
@@ -153,16 +169,17 @@ export async function sendWeeklyDigest(now = new Date()): Promise<boolean> {
       ),
     );
   const mailNotes = mail?.n ?? 0;
-  if (!rows.length && !mailNotes) {
+  const siteWeek = site.ideas.length + site.news.length > 0;
+  if (!rows.length && !mailNotes && !siteWeek) {
     await change((s) => ({ ...s, digestWeek: week }));
     return false;
   }
-  const text = digestText(rows.map((r) => r.title), rows.length, mailNotes);
+  const text = digestText(rows.map((r) => r.title), rows.length, mailNotes, site);
   const res = await notifyOwner({
     category: 'daydream',
     title: text.title,
     body: text.body,
-    url: rows.length ? FEED_PATH : MAIL_ROOM_PATH,
+    url: siteWeek ? '/jkai/daydreams/site' : rows.length ? FEED_PATH : MAIL_ROOM_PATH,
     dedupeKey: `daydream-digest:${week}`,
     channels: DAYDREAM_CHANNELS,
   }).catch(() => null);

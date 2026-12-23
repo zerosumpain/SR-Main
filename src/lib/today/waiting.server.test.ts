@@ -13,7 +13,7 @@ vi.mock('$lib/db', () => {
   return { db: { select: () => chain, execute: async () => ({ rows: [] }) } };
 });
 vi.mock('$lib/jkai/development-actions.server', () => ({ runDevelopmentAction: m.develop }));
-vi.mock('$lib/selfimprove/follow-ports.server', () => ({ backlogPorts: () => ({ groom: m.groom }) }));
+vi.mock('$lib/site-review/backlog-ports.server', () => ({ backlogPorts: () => ({ groom: m.groom }) }));
 vi.mock('$lib/selfimprove/backlog', () => ({
   MAX_ATTEMPTS: 4, getBacklogItem: async () => m.item, listBacklog: async () => m.open, saveBriefDraft: m.draft, updateBacklogItem: m.update, setPriority: m.priority, setParked: m.park,
 }));

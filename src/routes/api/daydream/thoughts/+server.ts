@@ -43,7 +43,7 @@ export const POST: RequestHandler = async ({ request }) => {
         let filed: string | null = null;
         if (verdict === 'useful') {
           const { fileGapOnAccept } = await import('$lib/daydream/act/solution.server');
-          const { backlogPorts } = await import('$lib/selfimprove/follow-ports.server');
+          const { backlogPorts } = await import('$lib/site-review/backlog-ports.server');
           filed = (await fileGapOnAccept(id, backlogPorts).catch(() => ({ filed: null }))).filed;
         }
         return json({ ok: true, ...res, filed });
@@ -135,7 +135,7 @@ export const POST: RequestHandler = async ({ request }) => {
         if (!thoughtId) return json({ error: 'thoughtId is required' }, { status: 400 });
         const { isFollowOp, runFollow } = await import('$lib/daydream/act/follow.server');
         if (!isFollowOp(op)) return json({ error: `unknown follow-up: ${op || '(none)'}` }, { status: 400 });
-        const { backlogPorts } = await import('$lib/selfimprove/follow-ports.server');
+        const { backlogPorts } = await import('$lib/site-review/backlog-ports.server');
         return json(await runFollow(thoughtId, op, { description: body.description, entities: body.entities }, backlogPorts));
       }
 
@@ -147,7 +147,7 @@ export const POST: RequestHandler = async ({ request }) => {
         if (!thoughtId) return json({ error: 'thoughtId is required' }, { status: 400 });
         const { runSolution, undoSolution } = await import('$lib/daydream/act/solution.server');
         if (action === 'unsolve') return json(await undoSolution(thoughtId));
-        const { backlogPorts } = await import('$lib/selfimprove/follow-ports.server');
+        const { backlogPorts } = await import('$lib/site-review/backlog-ports.server');
         return json(await runSolution(thoughtId, backlogPorts));
       }
 

@@ -79,6 +79,7 @@ function ports(): BacklogPorts & { calls: string[] } {
     async item() { return item; },
     async groom() { calls.push('groom'); return { outcome: 'A one-page physics toy', acceptanceCriteria: ['Balls bounce'], effort: 'S', risk: 'low', readiness: { status: 'ready', reason: 'clear' } }; },
     async accept(_i, g) { calls.push(`accept:${String(g.outcome)}`); },
+    async queue(idea) { calls.push(`queue:${idea.site.repo}`); return { slug: item.slug }; },
   };
 }
 
@@ -87,6 +88,19 @@ describe.skipIf(!enabled)('taking a note further, against isolated local Postgre
     for (const f of Object.values(mock)) f.mockReset();
     mock.quota.mockResolvedValue({ fiveHourPct: 10, weeklyPct: 20 });
     mock.startBuild.mockResolvedValue(undefined);
+  });
+
+  it('a site idea is queued whole: a yes files nothing first, and one press sends it to its own repository', async () => {
+    const site = { repo: 'SR-Drive', page: '/drive', surfaceId: '/drive', size: 'small', brief: 'b', smallest: 's', measure: { what: 'w', now: '0', target: '1' } };
+    const id = await note({ kind: 'think_build', actions: [{ kind: 'solve:build', label: 'Build it', payload: JSON.stringify({ kind: 'build', title: 'T', what: 'x', site }) }] });
+    const { fileGapOnAccept, runSolution } = await import('./solution.server');
+    const p = ports();
+    expect(await fileGapOnAccept(id, () => p)).toEqual({ filed: null });
+    expect(await runSolution(id, () => p, NOW)).toMatchObject({ ok: true, message: 'In the queue for Claude Code, in SR-Drive.' });
+    expect(p.calls).toEqual(['queue:SR-Drive']);
+    expect((await row(id)).feedback).toBe('useful');
+    expect(await runSolution(id, () => p, NOW)).toMatchObject({ ok: true, already: true });
+    expect(p.calls).toHaveLength(1);
   });
   afterAll(async () => {
     for (const id of ids) await db.execute(sql`DELETE FROM daydream_thoughts WHERE id=${id}`);

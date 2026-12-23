@@ -100,6 +100,24 @@ describe('the decision', () => {
     expect(d).toEqual({ action: 'revise', figures: ['£41.50'], supersede: ['e1'] });
   });
 
+  it('lets two notes about forgotten lights through, then no more', () => {
+    // 18 went out in the 44 days to 23 December 2026, on no subject at all.
+    const lights = subjectFor({ outcome: 'efficiency', modelSubject: null, cited: [], lightsOnly: true })!;
+    expect(lights).toBe('home:lights-left-on');
+    const go = (n: number) => decideOnSubject({ key: lights, changed: null, citedText: '', earlier: Array.from({ length: n }, (_, i) => earlier({ id: `l${i}` })), now }).action;
+    expect([go(0), go(1), go(2)]).toEqual(['new', 'new', 'fold']);
+  });
+
+  it('drops a third wording of advice he has left twice, however new its figure', () => {
+    const d = decideOnSubject({ key: 'thing:sleep', changed: 'now 6.1 h', citedText: '6.1 h', earlier: [earlier(), earlier({ id: 'e2' })], now });
+    expect(d).toMatchObject({ action: 'fold', why: 'said 2 times already and not answered' });
+  });
+
+  it('still reports a third price rise: from a merchant a new figure is news', () => {
+    const d = decideOnSubject({ key: 'merchant:sky', changed: 'now £45', citedText: 'SKY £45', earlier: [earlier(), earlier({ id: 'e2' })], now });
+    expect(d.action).toBe('revise');
+  });
+
   it('ignores notes older than the window', () => {
     const d = decideOnSubject({ key: 'merchant:sky', changed: null, citedText: '', earlier: [earlier({ createdAt: hoursAgo(31 * 24) })], now });
     expect(d.action).toBe('new');

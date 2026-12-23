@@ -19,7 +19,7 @@ import { DEFAULT_SUBJECT } from '../types';
 import { mutedKinds } from '../thought-store';
 import { loadNoteContexts } from './context.server';
 import { REPLACES_KIND, TOPIC_KINDS, TOPIC_WINDOW_DAYS, replacesEntry, supersededBy, type TopicCandidate } from './topics';
-import { THINK_CADENCE_MS, questionAt, type Channel, type Outcome } from './questions';
+import { THINK_CADENCE_MS, questionAt, slotAt, type Channel, type Outcome } from './questions';
 import { dayToStored, keptUntil, sweepDue } from './shelf';
 import { PLAN_FRESH_DAYS } from './subjects';
 import {
@@ -212,6 +212,18 @@ export const THINK_ACTION = 'daydream-think';
 /** Pulse outcomes of a think that ran (asked its question), as opposed to one skipped. */
 export const THINK_RAN_OUTCOMES = ['ok', 'error'] as const;
 
+/** When the think loop last asked a question, or null. */
+export async function lastThinkAt(): Promise<Date | null> {
+  const [row] = await db
+    .select({ ts: heartbeatPulses.ts })
+    .from(heartbeatPulses)
+    .innerJoin(heartbeatActions, eq(heartbeatActions.id, heartbeatPulses.actionId))
+    .where(and(eq(heartbeatActions.name, THINK_ACTION), inArray(heartbeatPulses.outcome, [...THINK_RAN_OUTCOMES])))
+    .orderBy(desc(heartbeatPulses.ts))
+    .limit(1);
+  return row?.ts ?? null;
+}
+
 export async function loadEngineStrip(now = new Date()): Promise<EngineStrip> {
   const ran = inArray(heartbeatPulses.outcome, [...THINK_RAN_OUTCOMES]);
   const [lastRows, cycleRows, raisedToday] = await Promise.all([
@@ -238,7 +250,8 @@ export async function loadEngineStrip(now = new Date()): Promise<EngineStrip> {
   const details = (p?.details ?? {}) as { channel?: unknown; outcome?: unknown };
   const lastChannel = typeof details.channel === 'string' ? details.channel : null;
   const lastOutcome = typeof details.outcome === 'string' ? details.outcome : null;
-  const nextAt = Math.max(now.getTime(), p ? p.ts.getTime() + THINK_CADENCE_MS : 0);
+  // One question a slot: the next is this slot's, or the one after if this one's is done.
+  const nextAt = Math.max(now.getTime(), p ? (slotAt(p.ts) + 1) * THINK_CADENCE_MS : 0);
   const next = questionAt(new Date(nextAt));
   return {
     last: p

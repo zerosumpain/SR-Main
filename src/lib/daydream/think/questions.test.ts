@@ -42,12 +42,20 @@ describe('the schedule', () => {
   it('gives every outcome its pinned share of a period', () => {
     const counts = new Map<Outcome, number>();
     for (const c of CHANNELS) for (const o of SCHEDULE[c]) counts.set(o, (counts.get(o) ?? 0) + 1);
-    for (const o of OUTCOMES) expect(counts.get(o), o).toBe(OUTCOME_SHARE[o]);
+    for (const o of OUTCOMES) expect(counts.get(o) ?? 0, o).toBe(OUTCOME_SHARE[o]);
     const total = Object.values(OUTCOME_SHARE).reduce((a, b) => a + b, 0);
     expect(total).toBe(CHANNELS.length * VISITS_PER_PERIOD);
   });
 
-  it('looks at the week plan about once a day, not four times', () => {
+  it('never asks a life cycle for a build', () => {
+    for (const c of CHANNELS) expect(SCHEDULE[c]).not.toContain('build');
+  });
+
+  it('asks four or five questions in a waking day', () => {
+    expect((16 * 3_600_000) / THINK_CADENCE_MS).toBe(4);
+  });
+
+  it('looks at the week plan a few times a week, not four times a day', () => {
     // One living plan (`subjects.ts`); the home and diary visits that wrote
     // a fresh copy of the same week every few hours were cut.
     expect(OUTCOME_SHARE.health_plan).toBe(3);
@@ -81,7 +89,7 @@ describe('the rotation', () => {
   it('is determined by the clock alone', () => {
     const now = new Date('2026-09-25T18:10:00Z');
     expect(questionAt(now)).toEqual(questionAt(new Date(now.getTime())));
-    // Anywhere inside the same 45-minute slot is the same question.
+    // Anywhere inside the same slot is the same question.
     const start = new Date(slotAt(now) * THINK_CADENCE_MS);
     expect(questionAt(new Date(start.getTime() + THINK_CADENCE_MS - 1))).toEqual(questionAt(start));
   });
@@ -91,32 +99,30 @@ describe('the rotation', () => {
     expect(questionForSlot(s + 1).channel).not.toBe(questionForSlot(s).channel);
   });
 
-  it('is exactly even over a week of slots', () => {
+  it('is exactly even over four weeks of slots', () => {
     const base = slotAt(new Date('2026-09-21T00:00:00Z'));
-    const slots = Array.from({ length: WEEK_SLOTS }, (_, i) => base + i);
-    const { channels, outcomes } = tally(slots);
-    for (const c of CHANNELS) expect(channels.get(c), c).toBe(WEEK_SLOTS / CHANNELS.length);
-    const periods = WEEK_SLOTS / (CHANNELS.length * VISITS_PER_PERIOD);
-    for (const o of OUTCOMES) expect(outcomes.get(o), o).toBe(OUTCOME_SHARE[o] * periods);
+    const { channels, outcomes } = tally(Array.from({ length: 4 * WEEK_SLOTS }, (_, i) => base + i));
+    for (const c of CHANNELS) expect(channels.get(c), c).toBe((4 * WEEK_SLOTS) / CHANNELS.length);
+    const periods = (4 * WEEK_SLOTS) / (CHANNELS.length * VISITS_PER_PERIOD);
+    for (const o of OUTCOMES) expect(outcomes.get(o) ?? 0, o).toBe(OUTCOME_SHARE[o] * periods);
   });
 
-  it('is even over a week of the 07:00–23:00 window it actually runs in', () => {
-    // A day is 32 slots and 32 mod 7 is 4, so each day starts the channel walk
-    // four places on and a week covers every phase. Without that, the same
-    // channels would own every morning.
+  it('gives every channel the same share of the 07:00–23:00 window it runs in', () => {
+    // A day is six slots and 6 mod 7 is 6, so each day starts the walk one
+    // place back and the slot lost to the night is a different channel's each day.
     const base = slotAt(new Date('2026-09-21T00:00:00Z'));
-    const slots = Array.from({ length: WEEK_SLOTS }, (_, i) => base + i).filter((s) => {
-      const h = londonHour(s);
-      return h >= 7 && h < 23;
-    });
+    const HOUR = 3_600_000;
+    const slots = Array.from({ length: 4 * WEEK_SLOTS }, (_, i) => base + i).filter((s) =>
+      [0, 1, 2, 3].some((h) => {
+        const at = londonHour((s * THINK_CADENCE_MS + h * HOUR) / THINK_CADENCE_MS);
+        return at >= 7 && at < 23;
+      }),
+    );
     const { channels, outcomes } = tally(slots);
-    const perChannel = slots.length / CHANNELS.length;
-    for (const c of CHANNELS) expect(Math.abs((channels.get(c) ?? 0) - perChannel), c).toBeLessThanOrEqual(1);
-    for (const o of OUTCOMES) {
-      const perOutcome = (slots.length * OUTCOME_SHARE[o]) / (CHANNELS.length * VISITS_PER_PERIOD);
-      // Outcomes ride on each channel's visit counter, so the window cuts them
-      // less cleanly than channels — within a fifth of an even share.
-      expect(Math.abs((outcomes.get(o) ?? 0) - perOutcome) / perOutcome, o).toBeLessThanOrEqual(0.2);
+    for (const c of CHANNELS) expect(Math.abs((channels.get(c) ?? 0) - slots.length / CHANNELS.length), c).toBeLessThanOrEqual(1);
+    for (const o of OUTCOMES.filter((x) => OUTCOME_SHARE[x] > 0)) {
+      const even = (slots.length * OUTCOME_SHARE[o]) / (CHANNELS.length * VISITS_PER_PERIOD);
+      expect(Math.abs((outcomes.get(o) ?? 0) - even) / even, o).toBeLessThanOrEqual(0.35);
     }
   });
 

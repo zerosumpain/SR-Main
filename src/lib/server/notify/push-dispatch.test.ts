@@ -3,7 +3,7 @@ import { describe, it, expect, vi } from 'vitest';
 vi.mock('$lib/db', () => ({ db: {} }));
 vi.mock('../push-devices', () => ({ pushToOwner: async () => ({ reached: new Set(), sent: 0, failed: 0, muted: 0 }) }));
 
-const { messageFor, tierFor } = await import('./push-dispatch');
+const { heardAs, messageFor, tierFor } = await import('./push-dispatch');
 
 const row = (extra: Record<string, unknown> = {}) => ({
   id: '11111111-1111-4111-8111-111111111111',
@@ -211,5 +211,25 @@ describe('messageFor', () => {
       expect(m.userInfo).toMatchObject({ folder: 'Mail', url: 'sr://drive?space=mine&folder=Mail' });
       expect(messageFor(drive({ data: null })).userInfo).toEqual({ id: row().id, category: 'drive', url: drive().url });
     });
+  });
+});
+
+describe('a daydream note with a deadline', () => {
+  const note = (data: Record<string, unknown>) => messageFor({ ...row(), category: 'daydream', severity: 'info', data });
+  it('rings at every level; every other note stays silent', () => {
+    expect(note({ ring: 'deadline' })).toMatchObject({ tier: 'minimal', level: 'active' });
+    expect(note({ thoughtId: 'x' })).toMatchObject({ tier: 'verbose', level: 'passive' });
+  });
+  it('cannot be claimed by another category', () => {
+    expect(messageFor({ ...row(), category: 'build', severity: 'info', data: { ring: 'deadline' } }).tier).toBe('verbose');
+  });
+});
+
+describe('what the ledger says became of a push', () => {
+  it('tells a ring from a silent arrival and from one nobody was shown', () => {
+    expect(heardAs({ sent: 1, muted: 0 }, 'active')).toBe('rang');
+    expect(heardAs({ sent: 1, muted: 1 }, 'passive')).toBe('quiet');
+    expect(heardAs({ sent: 0, muted: 1 }, 'active')).toBe('muted');
+    expect(heardAs({ sent: 0, muted: 0 }, 'active')).toBeNull();
   });
 });

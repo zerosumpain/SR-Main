@@ -3,7 +3,7 @@ import type { RequestHandler } from './$types';
 import { withDevice } from '$lib/server/native-handler';
 import { thinkNoteKind } from '$lib/daydream/think/notes.server';
 import { runSolution, undoSolution } from '$lib/daydream/act/solution.server';
-import { backlogPorts } from '$lib/selfimprove/follow-ports.server';
+import { backlogPorts } from '$lib/site-review/backlog-ports.server';
 
 /**
  * POST /api/native/daydream/solve — a note's solution from the phone.

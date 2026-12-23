@@ -144,6 +144,7 @@ export const PAGE_LAYOUTS: Record<string, LayoutChoice> = {
   '/jkai/daydreams/briefing/[day]': { layout: 'stream' },
   '/jkai/daydreams/impact': { layout: 'stream' },
   '/jkai/daydreams/mail': { layout: 'stream' },
+  '/jkai/daydreams/site': { layout: 'stream' },
   '/jkai/daydreams/watches': { layout: 'stream' },
   '/jkai/develop': { layout: 'stream' },
   '/jkai/develop/[id]': { layout: 'stream' },

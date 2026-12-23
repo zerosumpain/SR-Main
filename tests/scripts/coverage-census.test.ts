@@ -98,7 +98,11 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 // before the form opened is told from one the form itself wrote whatever the
 // server's time zone, and that what was typed is afterwards in no table except
 // encrypted. Its rows are named `itest-keys…` and are removed each case.
-const INTEGRATION_FILES = 51;
+// The daily site review (site-review/review.integration, 2026-12-23) carries one
+// idea from the page chosen, through a yes and the queue, to its check thirty
+// days after going live, all of it kept in settings, notes and backlog rows. The
+// models, GitHub and the visit counter are faked; its rows go after the run.
+const INTEGRATION_FILES = 52;
 
 function tracked(pattern: string): string[] {
 	return execFileSync('git', ['ls-files', pattern], { cwd: ROOT, encoding: 'utf8' })

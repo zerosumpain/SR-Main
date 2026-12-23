@@ -337,32 +337,10 @@ export async function learnInsights(
   ];
 
 
-  // Unmet needs are the engine's best source of work. Queue them so they
-  // outlive this run — previously they existed only inside one run record.
-  const ideas = [
-    ...insights.topUnmet.map((need) => ({
-      title: need,
-      detail: `Unmet need identified from ${signals.messages.length} questions in ${week}.`,
-      kind: 'tool' as const,
-      priority: 2,
-    })),
-    ...insights.intents
-      .filter((i) => !i.servedWell && i.missingCapability)
-      .map((i) => ({
-        title: i.missingCapability as string,
-        detail: `Intent "${i.intent}" (${i.count} questions) is not served well. Examples: ${(i.examples ?? []).join(' | ')}`,
-        kind: 'tool' as const,
-        priority: 2,
-      })),
-    ...(insights.opportunities ?? []).map((o) => ({
-      title: o.title,
-      detail:
-        `[${o.kind} for ${o.consumer}] ${o.need} Value: ${o.value}` +
-        (o.integrationHint ? ` Integration path: ${o.integrationHint}` : ''),
-      kind: o.kind === 'tool' || o.kind === 'data_source' ? ('tool' as const) : ('feature' as const),
-      priority: o.consumer === 'shared' || o.consumer === 'daydream' ? 1 : 2,
-    })),
-  ];
+  // The needs found here are a SIGNAL now, read by the site reviewer
+  // (`$lib/site-review/signals.server`), and are no longer filed as ideas:
+  // they had filled the backlog with 508 open rows, none of the 508 shipped in
+  // 60 days, and he had accepted five.
 
   // A health source emitting numbers that cannot be true. Empty in a healthy
   // system, so this usually costs one read and adds nothing — but when a unit
@@ -398,21 +376,9 @@ export async function learnInsights(
   }
 
   try {
-    // Every group is stamped with the channel it arrived through — the only
-    // place the channels are distinguishable at all, since once they are all
-    // `IdeaInput`s in one array a health fault and a question look identical.
-    const added = await addIdeas([
-      ...healthFaults.map((s) => ({
-        title: s.title,
-        detail: s.detail,
-        kind: s.kind,
-        priority: s.priority,
-        source: 'health' as const,
-      })),
-      // Everything in `ideas` is mined from the questions the owner asked —
-      // unmet needs, under-served intents, and portfolio opportunities.
-      ...ideas.map((i) => ({ ...i, source: 'question' as const })),
-    ]);
+    const added = await addIdeas(
+      healthFaults.map((s) => ({ title: s.title, detail: s.detail, kind: s.kind, priority: s.priority, source: 'health' as const })),
+    );
     for (const slug of added) actions.push({ kind: 'backlog_added', detail: slug });
   } catch (err) {
     console.error('[selfimprove] queueing insights to backlog failed:', errMsg(err));

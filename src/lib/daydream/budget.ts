@@ -86,6 +86,8 @@ export const SPENDING_ACTIONS = [
   // The mail backlog drain (spec 2026-11-15): a think cycle over backlog items,
   // every 30 minutes while there is a queue.
   'daydream-mail',
+  // One surface of the site a day, two models (2026-12-23).
+  'daydream-site-review',
   'daydream-weekly',
   // Memory consolidation and the notebook reader both called budgetStatus and
   // wrote `details.quota` from their first commits, and neither was listed

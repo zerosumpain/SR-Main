@@ -3,7 +3,7 @@ import type { RequestHandler } from './$types';
 import { withDevice } from '$lib/server/native-handler';
 import { thinkNoteKind } from '$lib/daydream/think/notes.server';
 import { FOLLOW_OPS, isFollowOp, runFollow } from '$lib/daydream/act/follow.server';
-import { backlogPorts } from '$lib/selfimprove/follow-ports.server';
+import { backlogPorts } from '$lib/site-review/backlog-ports.server';
 
 /**
  * POST /api/native/daydream/follow — "Take it further" from the phone.

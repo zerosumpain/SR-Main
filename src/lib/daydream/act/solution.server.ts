@@ -172,6 +172,14 @@ async function carryOut(row: Row, plan: SolvePlan, ports: () => BacklogPorts, no
  * cannot be drafted it stays on the backlog as Proposed and says so.
  */
 async function buildIt(row: Row, plan: Extract<SolvePlan, { kind: 'build' }>, ports: BacklogPorts, now: Date): Promise<SolveResult> {
+  if (plan.site) {
+    const res = await ports.queue({ title: plan.title, site: plan.site, noteId: row.id });
+    if ('reason' in res) return { ok: false, reason: res.reason };
+    const at = `/jkai/develop/backlog?item=${encodeURIComponent(res.slug)}`;
+    const said = `In the queue for Claude Code, in ${plan.site.repo}.`;
+    await markDone(row.id, plan, { at: now.toISOString(), ref: res.slug, href: at, message: said, undoneAt: null });
+    return { ok: true, message: said, href: at };
+  }
   const { summary } = splitNarrative(row.narrative ?? row.explanation);
   const intake = await ports.intake({
     title: plan.title,
@@ -200,7 +208,7 @@ async function buildIt(row: Row, plan: Extract<SolvePlan, { kind: 'build' }>, po
     await promoteOnly(row.id, intake.slug, now);
     return { ok: true, message: 'On the build list as Proposed. Its brief could not be drafted just now — press again later, or accept it from the backlog.', href };
   }
-  const message = 'On the build list and accepted — the builder takes one accepted item a night.';
+  const message = 'On the build list and accepted, ready for Claude Code.';
   const data: BuildData = { slug: item.slug, grooming, brief: briefView(grooming), title: item.title, detail: item.detail, kind: item.kind, priority: item.priority, acceptedAt: now.toISOString() };
   await markDone(row.id, plan, { at: now.toISOString(), ref: intake.slug, href, message, undoneAt: null }, (actions) =>
     withFollow(withFollow(actions, followEntry('build', 'Accepted for build', data, now)), followEntry('promote', 'On the backlog', { slug: intake.slug }, now)),
@@ -284,7 +292,9 @@ async function takeBack(thoughtId: string, now: Date, opts: { standing?: boolean
 export async function fileGapOnAccept(thoughtId: string, ports: () => BacklogPorts, now = new Date()): Promise<{ filed: string | null }> {
   const row = await readRow(thoughtId);
   const s = row ? readSolve(row.actions) : null;
-  if (!row || !s || s.plan.kind !== 'build' || s.stored.done) return { filed: null };
+  // A site idea joins the queue whole when he presses Build it. Filed here first,
+  // it would be a second item of the same name and the press would be refused.
+  if (!row || !s || s.plan.kind !== 'build' || s.plan.site || s.stored.done) return { filed: null };
   const { readFollow } = await import('./follow');
   if (readFollow(row.actions).promote) return { filed: null };
   const plan = s.plan;

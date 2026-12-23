@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { deskCookie, deskNeeds, deskRan, deskTitle, oneLine } from './desk';
+import { deskCookie, deskNeeds, deskRan, deskTitle, leadWithIdea, oneLine } from './desk';
 import type { WorkflowDay, WorkflowDayRow } from '$lib/workflows-client/day';
 
 const now = new Date('2026-12-21T20:00:00Z');
@@ -18,6 +18,15 @@ describe('the desk in a sentence', () => {
   it('does not claim that nothing needs him when the read failed', () => {
     expect(deskTitle(null, 0)).toBe('Your desk');
     expect(deskTitle(null, 2)).toBe('Daydream left two notes today.');
+  });
+});
+
+describe('a suggested change to the site', () => {
+  const n = (id: string, channel: string | null, createdAt: string) => ({ id, channel, createdAt });
+  it('leads for a week, one at a time, and the rest keep their order', () => {
+    const notes = [n('a', 'money', '2026-12-21T08:00:00Z'), n('old', 'site', '2026-12-20T08:00:00Z'), n('new', 'site', '2026-12-21T06:00:00Z')];
+    expect(leadWithIdea(notes, now).map((x) => x.id)).toEqual(['new', 'a', 'old']);
+    expect(leadWithIdea([notes[0], n('stale', 'site', '2026-12-10T08:00:00Z')], now).map((x) => x.id)).toEqual(['a', 'stale']);
   });
 });
 

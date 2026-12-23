@@ -6,7 +6,6 @@ import { resolveDaydreamModel } from '$lib/daydream/model';
 import { runThink } from '$lib/daydream/think/run';
 import { SETTINGS_ENABLED_KEY, errMsg } from '$lib/daydream/types';
 import { itemText } from '$lib/daydream/mail-room';
-import { queueBuildNotes } from './daydream-think';
 import type { ActivityHandler } from '../types';
 
 const NAME = 'daydream-mail';
@@ -91,21 +90,12 @@ export const daydreamMail: ActivityHandler = {
       return { outcome: 'skipped', summary: `budget: ${verdict.reason}${filedBit}`, details: { budget, filed: batch.filed } };
     }
 
-    let backlog: string[] = [];
-    try {
-      const { listBacklog } = await import('$lib/selfimprove/backlog');
-      backlog = (await listBacklog()).filter((i) => i.status === 'open').map((i) => i.title).slice(0, 25);
-    } catch {
-      backlog = [];
-    }
-
     await guard.begin();
     let result;
     try {
       result = await runThink({
         now,
         maxRounds: ROUNDS_BY_DEPTH[budget.plan.depth],
-        backlog,
         drain: { items: batch.items.map((i) => ({ id: i.id, text: itemText(i), critical: i.critical })) },
       });
     } catch (err) {
@@ -125,13 +115,6 @@ export const daydreamMail: ActivityHandler = {
       await markConsidered(batch.items.map((i) => i.id).filter((id) => !noted.has(id)), 'nothing', now);
     }
 
-    let queued = { added: 0, merged: 0 };
-    try {
-      queued = await queueBuildNotes(result.notes.createdKeys ?? []);
-    } catch (err) {
-      console.error(`[daydream] build notes not queued: ${errMsg(err)}`);
-    }
-
     const n = result.notes;
     const urgent = batch.items.filter((i) => i.critical).length;
     const bits = [
@@ -143,7 +126,6 @@ export const daydreamMail: ActivityHandler = {
       ...(result.acted ? [`${result.acted} done by itself`] : []),
       ...(result.quiet ? [`${result.quiet} kept for the Mail room`] : []),
       ...(result.untold ? [`${result.untold} done but NOT told (push failed)`] : []),
-      ...(queued.added || queued.merged ? [`backlog +${queued.added}${queued.merged ? ` (${queued.merged} merged)` : ''}`] : []),
       // The fabrication meter. Always reported — a quiet audit is a claim.
       `audit dropped ${result.rejected.length}`,
       ...(looked ? [] : ['rows left queued']),
@@ -161,7 +143,6 @@ export const daydreamMail: ActivityHandler = {
         ...result,
         items: batch.items.length,
         filed: batch.filed,
-        backlog: queued,
       },
     };
   },

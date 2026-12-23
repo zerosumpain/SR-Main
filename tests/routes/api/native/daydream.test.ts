@@ -54,7 +54,7 @@ vi.mock('$lib/daydream/act/follow.server', () => ({
   isFollowOp: (op: unknown) => typeof op === 'string' && ['research', 'watch', 'home_refresh'].includes(op),
   runFollow: (...a: unknown[]) => runFollow(...a),
 }));
-vi.mock('$lib/selfimprove/follow-ports.server', () => ({ backlogPorts: () => ({}) }));
+vi.mock('$lib/site-review/backlog-ports.server', () => ({ backlogPorts: () => ({}) }));
 
 async function follow(body: unknown) {
   const mod = await import('../../../../src/routes/api/native/daydream/follow/+server');

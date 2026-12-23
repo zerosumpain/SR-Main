@@ -17,7 +17,7 @@ import { WHO_LABEL } from './routes';
 import {
   BUILD_COPY, DELIVERY_COPY, POLICY_COPY, BRIEF_LANE_COPY, VERIFY_COPY, GATE_COPY, PHASE_COPY,
   SOURCE_COPY, EDGE_COPY, ACTIVITY_COPY, LANE_COPY,
-  COMMISSION_SOURCE_COPY, CHAT_BUILD_COPY, NEVER_AUTOBUILD_COPY,
+  COMMISSION_SOURCE_COPY, CHAT_BUILD_COPY,
 } from './build';
 import {
   APP, APP_COPY, TAB_COPY, MORE_COPY, WATCH_COPY, SURFACE_COPY, BACKGROUND_COPY,
@@ -106,7 +106,7 @@ function buildChunks(): Chunk[] {
     `The board's stages: ${list(b.workStages.map((s) => `${s.label} (${s.question})`))}.`);
   add('build', 'backlog', 'The nightly self-improvement run', BL,
     Object.entries(PHASE_COPY).map(([k, v]) => `${k}: ${both(v)}`).join(' ') +
-    ` Caps: at most $${b.night.maxCostUsd.toFixed(2)} and ${b.night.maxLlmCalls} model calls, ${b.night.maxWallMinutes} minutes, ${b.night.maxDeliveries} new delivery and ${b.night.maxToolsRepaired} tool repairs a night. It waits for ${b.idleMinutes} minutes of nobody using the site.`);
+    ` Caps: at most $${b.night.maxCostUsd.toFixed(2)} and ${b.night.maxLlmCalls} model calls, ${b.night.maxWallMinutes} minutes, and ${b.night.maxToolsRepaired} tool repairs a night. It waits for ${b.idleMinutes} minutes of nobody using the site.`);
   add('build', 'backlog', 'The heartbeat schedule', BL,
     b.activities.map((x) => `${x.name} ${ACTIVITY_COPY[x.name]}, every ${x.cadenceMinutes} minutes${x.window ? ` between ${x.window}` : ''}.`).join(' '));
   add('build', 'develop', 'A delivery from brief to deployed', DV,
@@ -128,8 +128,7 @@ function buildChunks(): Chunk[] {
     `or with ${k.maxLive} commissioned builds already running. A commissioned build may take up to ${k.budget.maxIterations} rounds, ${k.budget.maxMinutes} minutes and $${k.budget.maxCostUsd}. ` +
     `${both(CHAT_BUILD_COPY.same)} ${both(CHAT_BUILD_COPY.back)} At most ${k.pushesPerDay} phone pushes a day about builds, one per build per ${k.pushGapMinutes} minutes.`);
   add('build', 'backlog', 'Asks it could not meet, and what waits for my yes', BL,
-    `${both(CHAT_BUILD_COPY.gaps)} A queued ask is filed once the chat has answered, and a sweep every ${k.gapDrainMinutes} minutes picks up any a restart left behind. ${both(CHAT_BUILD_COPY.tap)} ` +
-    `Never built without my yes: ${list(k.neverAutobuild.map((s) => NEVER_AUTOBUILD_COPY[s] ?? s))}.`);
+    `${both(CHAT_BUILD_COPY.gaps)} A queued ask is filed once the chat has answered, and a sweep every ${k.gapDrainMinutes} minutes picks up any a restart left behind. ${both(CHAT_BUILD_COPY.tap)}`);
   add('build', 'verify', 'How a build is verified', VF,
     `${both(BUILD_COPY.verify.line)} ` + Object.values(VERIFY_COPY).map((v) => `${v.label}: ${both(v)}`).join(' ') +
     ` Gates: ${list(b.gates.map((g) => `${g} (${GATE_COPY[g as keyof typeof GATE_COPY]})`))}.`);
