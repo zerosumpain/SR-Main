@@ -11,6 +11,7 @@
   let tavilyApiKey = $state('');
   let braveApiKey = $state('');
   let openrouterApiKey = $state('');
+  let opencodeApiKey = $state('');
   let embeddingModel = $state(data.keys.embeddingModel);
   let elevenlabsApiKey = $state('');
 
@@ -22,6 +23,8 @@
   let braveTest = $state<'idle' | 'testing' | 'pass' | 'fail'>('idle');
   let braveTestError = $state('');
   let braveTestNote = $state('');
+  let opencodeTest = $state<'idle' | 'testing' | 'pass' | 'fail'>('idle');
+  let opencodeTestNote = $state('');
 
   async function saveKeys() {
     saving = true;
@@ -44,6 +47,7 @@
       // These live in the database (app_settings), not keys.json.
       const settingsBody: Record<string, string> = {};
       if (openrouterApiKey) settingsBody.openrouterApiKey = openrouterApiKey;
+      if (opencodeApiKey) settingsBody.opencodeApiKey = opencodeApiKey;
       if (braveApiKey) settingsBody.braveApiKey = braveApiKey;
       if (elevenlabsApiKey) settingsBody.elevenlabsApiKey = elevenlabsApiKey;
       if (Object.keys(settingsBody).length) {
@@ -62,6 +66,7 @@
         tavilyApiKey = '';
         braveApiKey = '';
         openrouterApiKey = '';
+        opencodeApiKey = '';
         elevenlabsApiKey = '';
         setTimeout(() => (saveMsg = ''), 4000);
       } else {
@@ -83,6 +88,30 @@
     } catch (e: any) {
       tavilyTest = 'fail';
       tavilyTestError = e.message ?? 'Network error';
+    }
+  }
+
+  /** Reads the plan's usage with the saved key, which spends nothing. */
+  async function testOpencode() {
+    opencodeTest = 'testing';
+    opencodeTestNote = '';
+    try {
+      const res = await fetch(`/api/admin/models/opencode-go?fresh=1`);
+      const result = await res.json();
+      const rolling = result.usage?.windows?.find((w: { id: string }) => w.id === 'rolling');
+      if (!result.configured) {
+        opencodeTest = 'fail';
+        opencodeTestNote = 'No key is saved yet. Save it first, then test.';
+      } else if (result.problem) {
+        opencodeTest = 'fail';
+        opencodeTestNote = result.problem;
+      } else {
+        opencodeTest = 'pass';
+        opencodeTestNote = rolling ? `${Math.round(rolling.usedPercent)}% of the 5 hour allowance used` : '';
+      }
+    } catch (e: any) {
+      opencodeTest = 'fail';
+      opencodeTestNote = e.message ?? 'Network error';
     }
   }
 
@@ -109,7 +138,7 @@
   {#snippet head()}
     <PageHeader
       title="Provider keys"
-      sub="One place to update OpenRouter, ElevenLabs, Tavily and Brave Search credentials. Use the in-page test buttons to verify before saving."
+      sub="One place to update OpenRouter, OpenCode Go, ElevenLabs, Tavily and Brave Search credentials. The test buttons try the key that is saved, so save a new one first."
     >
       {#snippet actions()}
         {#if saveMsg}<span class="save-msg">{saveMsg}</span>{/if}
@@ -140,6 +169,31 @@
         <span class="sr-label-tight">Embedding model</span>
         <input class="nm-text-input" type="text" bind:value={embeddingModel} />
       </label>
+    </div>
+  </section>
+
+  <!-- OpenCode Go (subscription LLM provider) -->
+  <section class="nm-sec" id="opencode-go">
+    <div class="nm-sec-hd">
+      <span class="sr-label-tight">OpenCode Go · DeepSeek subscription</span>
+      <span class="nm-pill" data-state={data.keys.opencodeConfigured ? 'connected' : 'disconnected'}>
+        {data.keys.opencodeConfigured ? `Configured · ${data.keys.opencodeSource}` : 'Not set'}
+      </span>
+    </div>
+    <p class="muted">DeepSeek on a monthly plan. A key saved here is kept in the database and serves jkai and Workflows too; <code>OPENCODE_API_KEY</code> in the environment is the fallback. Wildmind keeps its own copy. Without a key, anything set to an OpenCode model is answered by the same model on OpenRouter. Pick models and see what is left at <a class="link" href="/admin/ai/models#opencode-go">/admin/ai/models</a>.</p>
+
+    <label class="nm-field">
+      <span class="sr-label-tight">API Key</span>
+      <input class="nm-text-input" type="password" autocomplete="off" bind:value={opencodeApiKey}
+        placeholder={data.keys.opencodeConfigured ? '********' : 'Enter API key'} />
+    </label>
+    <div class="test-row">
+      <button class="nm-btn-ghost" onclick={testOpencode} disabled={opencodeTest === 'testing'}>
+        {opencodeTest === 'testing' ? 'Testing…' : 'Test connection'}
+      </button>
+      {#if opencodeTest === 'pass'}<span class="result-ok">Pass{opencodeTestNote ? ` · ${opencodeTestNote}` : ''}</span>
+      {:else if opencodeTest === 'fail'}<span class="result-bad">{opencodeTestNote}</span>
+      {/if}
     </div>
   </section>
 

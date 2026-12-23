@@ -18,6 +18,7 @@ import { jkaiBuilds } from '$lib/db/schema';
 import { and, desc, eq, gte, inArray, or, sql } from 'drizzle-orm';
 import { builderClient } from '$lib/jkai/builder-client';
 import { resolveBuilderModel } from '$lib/server/models/workload-settings';
+import { withoutOpencodeGo } from '$lib/constants/opencode-go';
 import type { ModelContext } from '$lib/server/models/types';
 import { snapshotPrice } from '$lib/server/models/price-snapshot';
 import { SR_MAIN_GIT_TARGET } from '$lib/jkai/git-targets';
@@ -253,7 +254,7 @@ export async function createChangeRequest({
   // thread running on one model built on whichever model happened to be the
   // site default when the build began. With no pin the role answers, and the
   // role follows the site default until someone points it elsewhere.
-  const ctx = modelContext ?? (await resolveBuilderModel());
+  const ctx = withoutOpencodeGo(modelContext ?? (await resolveBuilderModel()));
   const priceSnapshot = await snapshotPrice(ctx);
 
   // Whichever of those two it was, the agent runtime has to recognise the id.

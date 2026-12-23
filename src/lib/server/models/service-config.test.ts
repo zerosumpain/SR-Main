@@ -9,6 +9,12 @@ const h = vi.hoisted(() => ({
     { key: 'jkai.chat.default_model', value: { modelId: 'deepseek/deepseek-v4-flash' } },
     { key: 'jkai.projects.chat_model', value: { modelId: 'z-ai/glm-5.2' } },
     { key: 'codex.enabled', value: { enabled: true } },
+    // Neither the key nor an id only this site can call may be served.
+    { key: 'opencode.api_key', value: { value: 'oc_sk_should_never_leave' } },
+    {
+      key: 'jkai.routing.assignments',
+      value: { chat: { provider: 'opencode-go', modelId: 'opencode-go/deepseek-v4-pro' }, deep: ['opencode-go/deepseek-v4.1-flash'] },
+    },
     // What a widened query might return; the snapshot must still drop them.
     { key: 'openrouter.api_key', value: { value: 'sk-or-should-never-leave' } },
     { key: 'jkai.secret_model', value: { modelId: 'x' } },
@@ -31,6 +37,7 @@ vi.mock('./settings', () => ({
 vi.mock('./workload-settings', () => ({
   resolveWorkloadModel: async (def: { id: string }) => {
     if (def.id === 'vision') throw new Error('boom');
+    if (def.id === 'daydream') return { provider: 'opencode-go', modelId: 'opencode-go/deepseek-v4.1-flash' };
     return { provider: 'openrouter', modelId: `m/${def.id}` };
   },
 }));
@@ -41,9 +48,22 @@ describe('model service configuration', () => {
   it('never serves a credential-shaped key', async () => {
     const snap = await buildModelConfigSnapshot(new Date('2026-10-02T12:00:00Z'));
     expect(JSON.stringify(snap)).not.toContain('sk-or-should-never-leave');
-    expect(Object.keys(snap.settings).sort()).toEqual(['codex.enabled', 'jkai.chat.default_model', 'jkai.projects.chat_model']);
+    expect(Object.keys(snap.settings).sort()).toEqual(['codex.enabled', 'jkai.chat.default_model', 'jkai.projects.chat_model', 'jkai.routing.assignments']);
     expect(isServedSettingKey('openrouter.api_key')).toBe(false);
     expect(SERVED_SETTING_KEYS).not.toContain('openrouter.api_key');
+  });
+
+  it('serves the OpenRouter twin of an OpenCode Go model, at any depth', async () => {
+    const snap = await buildModelConfigSnapshot(new Date('2026-12-23T12:00:00Z'));
+    expect(JSON.stringify(snap)).not.toMatch(/opencode|oc_sk_/);
+    expect(snap.settings['jkai.routing.assignments']).toEqual({
+      chat: { provider: 'openrouter', modelId: 'deepseek/deepseek-v4-pro' },
+      deep: ['deepseek/deepseek-v4.1-flash-1214'],
+    });
+    expect(snap.resolved.workloads.daydream).toEqual({
+      provider: 'openrouter',
+      modelId: 'deepseek/deepseek-v4.1-flash-1214',
+    });
   });
 
   it('includes the resolution, the codex flag and the catalogue', async () => {

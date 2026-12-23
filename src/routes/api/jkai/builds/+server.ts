@@ -6,6 +6,7 @@ import { jkaiBuilds } from '$lib/db/schema';
 import { getBuildList } from '$lib/jkai/queries';
 import { builderClient } from '$lib/jkai/builder-client';
 import { resolveBuilderModel } from '$lib/server/models/workload-settings';
+import { withoutOpencodeGo } from '$lib/constants/opencode-go';
 import { snapshotPrice } from '$lib/server/models/price-snapshot';
 import type { ModelContext } from '$lib/server/models/types';
 import { resolveGitTarget, ALLOWED_GIT_TARGETS } from '$lib/jkai/git-targets';
@@ -84,7 +85,7 @@ export const POST: RequestHandler = async ({ request }) => {
 
   let ctx: ModelContext;
   if (modelProvider && modelId) {
-    ctx = { provider: modelProvider, modelId };
+    ctx = withoutOpencodeGo({ provider: modelProvider, modelId });
   } else {
     ctx = await resolveBuilderModel();
   }

@@ -106,7 +106,7 @@ export const PATCH: RequestHandler = withNativeAccess('jkai.chat', async (event,
 });
 
 async function changeModel(id: string, provider: unknown, modelId: unknown): Promise<Response> {
-  if (provider !== 'openrouter' && provider !== 'codex') {
+  if (provider !== 'openrouter' && provider !== 'codex' && provider !== 'opencode-go') {
     return json({ error: 'That is not a model this site can run.' }, { status: 400 });
   }
   if (typeof modelId !== 'string' || modelId.length === 0) {

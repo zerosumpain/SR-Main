@@ -109,6 +109,14 @@ describe('piInvocation', () => {
     });
   });
 
+  it('runs an OpenCode Go pick on the same model at OpenRouter', () => {
+    expect(piInvocation({ provider: 'opencode-go', modelId: 'opencode-go/deepseek-v4.1-flash' })).toEqual({
+      provider: 'openrouter',
+      modelId: 'deepseek/deepseek-v4.1-flash-1214',
+      apiKeyEnv: 'OPENROUTER_API_KEY',
+    });
+  });
+
   it('runs a legacy zai row on OpenRouter, with the remapped slug', () => {
     // These rows predate the z.ai decommission. They get the OpenRouter key, so
     // they must also get the OpenRouter provider name and a z-ai/* slug —

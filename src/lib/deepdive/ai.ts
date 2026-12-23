@@ -1,5 +1,6 @@
 import type { ChatCompletionMessageParam } from 'openai/resources/chat/completions';
 import { getOpenRouterClient, getEmbeddingModel, getFallbackModel } from '$lib/llm/keys';
+import { opencodeGoTwin } from '$lib/constants/opencode-go';
 import { getLLMClient, getGroundedCodexClient } from '$lib/llm/client';
 import { readCitations, groundedRoute, type Citation } from './grounding';
 import { toCodexSlug } from '$lib/server/models/codex-catalogue';
@@ -518,8 +519,10 @@ export async function groundedCompletion(
    */
   // Only OpenRouter ids reach here — a `codex/` pick took the `free` branch
   // above rather than being swapped for a model the owner did not choose.
+  // An OpenCode Go pick is answered by the same model on OpenRouter: Go has no
+  // web plugin, and this client would not know the id.
   const client = await getOpenRouterClient();
-  const model = options.model ?? getFallbackModel();
+  const model = opencodeGoTwin(options.model ?? getFallbackModel());
   let text = '';
   /**
    * Accumulated, keyed by URL — NOT replaced.

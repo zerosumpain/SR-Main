@@ -4,6 +4,8 @@
   import PageWrap from '$lib/components/admin/PageWrap.svelte';
   import PageHeader from '$lib/components/admin/PageHeader.svelte';
   import WorkloadModelSwitch from '$lib/components/admin/WorkloadModelSwitch.svelte';
+  import OpencodeGoMeters from '$lib/components/admin/OpencodeGoMeters.svelte';
+  import { isOpencodeGoModelId } from '$lib/constants/opencode-go';
   import { allActivities, activityLabel } from '$lib/costs/activities';
   import { describeMix } from '$lib/costs/analysis';
   import type { SwapSuggestion } from '$lib/costs/analysis';
@@ -272,6 +274,69 @@
     </div>
   </div>
 
+  <!-- ── OpenCode Go. An allowance, not a bill, so it is kept off the totals. ── -->
+  {#if data.opencodeGo.configured || data.opencodeGo.ledger.total.calls > 0}
+    <section class="nm-sec" id="opencode-go" data-span="full">
+      <div class="nm-sec-hd">
+        <span class="sr-label-tight">OpenCode Go</span>
+        <a class="nm-link-btn" href="/admin/ai/models#opencode-go">Models and key</a>
+      </div>
+      {#if data.opencodeGo.usage}
+        <OpencodeGoMeters usage={data.opencodeGo.usage} />
+      {/if}
+      {#if data.opencodeGo.problem}
+        <p class="sec-lede">{data.opencodeGo.problem}</p>
+      {/if}
+
+      {#if data.opencodeGo.ledger.total.calls > 0}
+        <p class="sec-lede go-lede">
+          What this site used itself, {data.days === 1 ? 'today' : `over the last ${data.days} days`}. List value is what the
+          same tokens cost at OpenCode's published prices. It is not a charge, and it is not in the totals above.
+        </p>
+        <div class="nm-table-scroll">
+          <table class="nm-table">
+            <thead>
+              <tr>
+                <th>Activity</th><th class="num">List value</th><th class="num">Calls</th>
+                <th class="num">In</th><th class="num">Out</th><th class="num">Cached</th>
+              </tr>
+            </thead>
+            <tbody>
+              {#each data.opencodeGo.ledger.byActivity as a (a.key)}
+                <tr>
+                  <td>{activityLabel(a.key, activityIndex)}</td>
+                  <td class="num">{usd(a.listValueUsd)}</td>
+                  <td class="num">{num(a.calls)}</td>
+                  <td class="num mono small">{tokens(a.tokensIn)}</td>
+                  <td class="num mono small">{tokens(a.tokensOut)}</td>
+                  <td class="num mono small">{a.cacheRead > 0 ? tokens(a.cacheRead) : '—'}</td>
+                </tr>
+              {/each}
+            </tbody>
+            <tfoot>
+              <tr>
+                <td>All of it</td>
+                <td class="num">{usd(data.opencodeGo.ledger.total.listValueUsd)}</td>
+                <td class="num">{num(data.opencodeGo.ledger.total.calls)}</td>
+                <td class="num mono small">{tokens(data.opencodeGo.ledger.total.tokensIn)}</td>
+                <td class="num mono small">{tokens(data.opencodeGo.ledger.total.tokensOut)}</td>
+                <td class="num mono small">{tokens(data.opencodeGo.ledger.total.cacheRead)}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+        {#if data.opencodeGo.ledger.total.costUsd > 0}
+          <p class="sec-lede go-lede">
+            OpenCode also charged {usd(data.opencodeGo.ledger.total.costUsd)} to its balance for calls outside the plan. That is
+            real money and is in the totals above.
+          </p>
+        {/if}
+      {:else}
+        <p class="empty-note">This site has made no OpenCode Go calls in this window.</p>
+      {/if}
+    </section>
+  {/if}
+
   <!-- ── Coverage. First, because every figure above depends on it. ──────── -->
   <section class="nm-sec">
     <div class="nm-sec-hd">
@@ -362,8 +427,9 @@
         {#if win.unpriced > 0}
           <li>
             <strong>{num(win.unpriced)}</strong> call{win.unpriced === 1 ? '' : 's'} in this window
-            carry no cost — the model was not in the OpenRouter catalogue when it was priced. They are
-            recorded as null, never as zero, so every total here is a floor.
+            carry no cost — a subscription answered (Codex or OpenCode Go), or the model was not in the
+            OpenRouter catalogue when it was priced. They are recorded as null, never as zero, so every
+            total here is a floor.
           </li>
         {/if}
       </ul>
@@ -381,6 +447,8 @@
           <span class="research-note">{w.source === 'pinned' ? 'Selected for research' : w.source === 'env' ? 'Environment setting' : 'Follows site default'}</span>
           {#if w.id === 'research-fast' && w.effectiveModelId.startsWith('codex/')}
             <span class="research-note">Instant, Scan and Brief all run on this. Instant&rsquo;s &quot;fast&quot; web grounding is OpenRouter-only, so it answers on &quot;free&quot; grounding instead — slower, no cash cost.</span>
+          {:else if w.id === 'research-fast' && isOpencodeGoModelId(w.effectiveModelId)}
+            <span class="research-note">Instant&rsquo;s &quot;fast&quot; web grounding is OpenRouter-only, so those runs use OpenRouter&rsquo;s copy of this model and are charged there.</span>
           {/if}
         </div>
         <button class="nm-link-btn" aria-label={`Change ${w.label} model`} aria-expanded={researchSwitching === w.id} onclick={() => researchSwitching = researchSwitching === w.id ? null : w.id}>Change model</button>
@@ -390,6 +458,7 @@
         <WorkloadModelSwitch
           workload={w}
           catalogue={data.catalogue}
+          planModels={data.planModels}
           currentModelId={w.effectiveModelId}
           usage={modelUsage}
           onchanged={() => { researchSwitching = null; void invalidateAll(); }}
@@ -512,6 +581,7 @@
                   <WorkloadModelSwitch
                     workload={r.workload}
                     catalogue={data.catalogue}
+                    planModels={data.planModels}
                     currentModelId={r.effectiveModelId}
                     tokensIn={r.tokensIn}
                     tokensOut={r.tokensOut}
@@ -668,7 +738,7 @@
                     <span class="bar" aria-hidden="true">
                       <span class="bar-fill" style={`width:${Math.round((m.cost / modelPeak) * 100)}%`}></span>
                     </span>
-                    {usd(m.cost)}
+                    {m.unpriced === m.calls ? '—' : usd(m.cost)}
                   </span>
                 </td>
                 <td class="num">{num(m.calls)}</td>
@@ -713,7 +783,9 @@
 </PageWrap>
 
 <style>
-  #research-models { scroll-margin-top: 7rem; }
+  #research-models, #opencode-go { scroll-margin-top: 7rem; }
+  .go-lede { margin-top: 0.9rem; }
+  tfoot td { padding: 7px 10px; border-top: 1px solid var(--line-strong); font-weight: 700; }
   .research-note { font-size: var(--fs-body-sm); color: var(--text-muted); }
   .research-model-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.75rem 0; border-bottom: 1px solid var(--line-hair); }
   .research-model-row > div { display: grid; gap: 0.25rem; min-width: 0; }

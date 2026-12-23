@@ -5,7 +5,8 @@ import { listCodexModels } from '$lib/server/models/codex-discovery';
 import { coerceModelContext } from '$lib/constants/default-models';
 import { resolveBuilderModel } from '$lib/server/models/workload-settings';
 
-/** Use the site's catalogue; provider authentication is checked by the worker. */
+/** Use the site's catalogue; provider authentication is checked by the worker.
+ *  No OpenCode Go rows: a build cannot run on it (see `piInvocation`). */
 export async function developmentModels() {
   const rows = await db.select({ id: openrouterModels.id, name: openrouterModels.name, raw: openrouterModels.raw }).from(openrouterModels);
   const models = rows.filter(row => {

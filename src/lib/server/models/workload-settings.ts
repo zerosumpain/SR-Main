@@ -24,6 +24,7 @@ import {
   resolveDefaultModel,
 } from './settings';
 import { coerceModelContext } from '$lib/constants/default-models';
+import { opencodeGoTwin, withoutOpencodeGo } from '$lib/constants/opencode-go';
 import { getModelCapabilities, getProviderFeatures } from './capabilities';
 import {
   SITE_WORKLOADS,
@@ -282,8 +283,10 @@ export async function resolveResearchFastModel(): Promise<ModelContext> {
 /** The unbudgeted Investigation tier. Follows the site default until pinned. */
 export const resolveResearchDeepModel = () => resolveById('research-deep');
 
-/** The autonomous builder — pi runs and the orchestrator planner. */
-export const resolveBuilderModel = () => resolveById('builder');
+/** The autonomous builder — pi runs and the orchestrator planner. Pi cannot use
+ *  OpenCode Go (see `piInvocation`), so a Go pick is stamped on the build as the
+ *  OpenRouter model that really runs it, and priced as that. */
+export const resolveBuilderModel = async () => withoutOpencodeGo(await resolveById('builder'));
 
 /**
  * The adversary that judges a development candidate against its criteria.
@@ -450,7 +453,7 @@ export async function describeSiteWorkloads(): Promise<WorkloadState[]> {
     // Same order as `resolveImageToolModel`: pin, then the legacy env var, then
     // the code fallback. Reading them in different orders is how the page ends
     // up naming a model nothing is running.
-    const effectiveModelId =
+    const chosen =
       setModelId ?? envModelFor(def) ?? (def.id === 'daydream-review'
         ? chatDefault.modelId
         : def.id === 'drive-analysis'
@@ -458,6 +461,7 @@ export async function describeSiteWorkloads(): Promise<WorkloadState[]> {
           : def.id === 'backlog-extract'
             ? extractionDefault.modelId
             : def.fallbackModelId ?? siteDefault.modelId);
+    const effectiveModelId = def.id === 'builder' ? opencodeGoTwin(chosen) : chosen;
     return {
       id: def.id,
       scope: def.scope,
@@ -492,6 +496,9 @@ export async function workloadBlockReason(
   modelId: string,
 ): Promise<string | null> {
   const ctx = coerceModelContext({ modelId });
+  if (def.id === 'builder' && ctx.provider === 'opencode-go') {
+    return `Builds cannot use OpenCode Go. Pick ${opencodeGoTwin(modelId)}, the same model on OpenRouter.`;
+  }
 
   switch (def.requires) {
     case 'tools':
@@ -522,6 +529,9 @@ export async function workloadBlockReason(
     case 'image-output': {
       if (ctx.provider === 'codex') {
         return `Codex cannot return an image, so it cannot serve ${def.label}.`;
+      }
+      if (ctx.provider === 'opencode-go') {
+        return `OpenCode Go cannot return an image, so it cannot serve ${def.label}.`;
       }
       const [row] = await db
         .select({ modality: openrouterModels.modality })

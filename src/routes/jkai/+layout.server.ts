@@ -7,6 +7,7 @@ import { runningJobsByConversation } from '$lib/jkai/chat/activity';
 import { getSetting, resolveDefaultModel } from '$lib/server/models/settings';
 import { getOpenRouterCredits } from '$lib/server/models/openrouter-credits';
 import { getCodexUsage } from '$lib/server/models/codex-usage';
+import { getOpencodeGoUsage } from '$lib/server/models/opencode-go-usage';
 import { getDeployVersion } from '$lib/server/deploy-version';
 import { viewerOf } from '$lib/server/viewer';
 import { reachablePages } from '$lib/access/catalogue';
@@ -20,6 +21,7 @@ const MEMBER_HUB = {
   budgetUsd: 0,
   credit: null,
   codex: null,
+  opencodeGo: null,
   defaultModelId: '',
   activeRuns: 0,
   workflowCount: 0,
@@ -81,6 +83,7 @@ export const load: LayoutServerLoad = async (event) => {
     budgetSetting,
     credits,
     codex,
+    opencodeGo,
     defaultModel,
   ] = await Promise.all([
       // One ledger, one midnight. This was a ROLLING 24 HOURS while the two
@@ -122,6 +125,8 @@ export const load: LayoutServerLoad = async (event) => {
       // enable flag, so the meter is already warm the moment a thread is pinned
       // to a `codex/` model; it resolves to null on a host with no Codex login.
       getCodexUsage(),
+      // Same again, and no request at all while no key is saved.
+      getOpencodeGoUsage(),
       // Which meter to show follows the model that will actually answer. On the
       // chat page that is the thread's own pin, published live to the hub bus;
       // everywhere else in the hub it is the site default — which is allowed to
@@ -165,6 +170,8 @@ export const load: LayoutServerLoad = async (event) => {
        *  login. Shown INSTEAD of `credit` while a `codex/` model is answering —
        *  the two are not commensurable and only one of them is being spent. */
       codex,
+      /** The OpenCode Go allowance, shown while one of its models is answering. */
+      opencodeGo: opencodeGo.usage,
       /** The model that answers when a thread hasn't pinned one. */
       defaultModelId: defaultModel.modelId,
       activeRuns: (await runningJobsByConversation()).size + (runningWorkflowRuns?.count ?? 0),

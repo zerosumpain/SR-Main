@@ -119,7 +119,7 @@
       ],
       "sha256": "453630c914d4a57b45f12c767f7abf947d1d1cc434bdac6c68d0eb16e45ada21"
     },
-    "src/lib/llm/client.ts": {
+    "src/lib/llm/client-shared.ts": {
       "peer": [
         "zerosumpain/SR-Health",
         "zerosumpain/SR-Drive",
@@ -380,7 +380,7 @@
         "zerosumpain/SR-Jkai-Core",
         "zerosumpain/SR-Workflows"
       ],
-      "sha256": "6a1572103284d769c4a1707a94f6c958e636ce1e3730e57404fd1dcaea61143f"
+      "sha256": "5c63b4e55c40cf12bd9756397387131f6735456a17e9c6345249fe81288a7167"
     },
     "src/lib/components/sr/ThemeToggle.svelte": {
       "peer": [

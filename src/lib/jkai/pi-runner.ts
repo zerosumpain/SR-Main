@@ -13,6 +13,7 @@ import type { PriceSnapshot } from '$lib/server/models/types';
 import type { ActionRecord, BudgetConfig, FailureEnvelope, FailureKind } from './types';
 import type { JkaiBuild, JkaiIteration } from '$lib/db/schema';
 import { getOpenRouterApiKey } from '$lib/server/models/settings';
+import { opencodeGoTwin } from '$lib/constants/opencode-go';
 import { coerceModelContext } from '$lib/constants/default-models';
 import { toCodexSlug } from '$lib/server/models/codex-catalogue';
 import { registerActiveChild, clearActiveChild } from './interrupt-registry';
@@ -296,12 +297,16 @@ export function piInvocation(ctx: { provider?: string | null; modelId: string })
     // passes an unknown id straight through to the API, which is what we want.
     return { provider: 'openai-codex', modelId: toCodexSlug(coerced.modelId), apiKeyEnv: null };
   }
+  // The pinned pi knows OpenCode Go at an address that has since moved, and it
+  // sends no session id, which Go requires. A build whose default is a Go model
+  // runs the same model on OpenRouter instead.
+  //
   // Everything else runs on OpenRouter, including legacy rows persisted with
   // provider 'zai' from the direct-z.ai era — coerceModelContext remaps those
   // bare GLM ids onto z-ai/* slugs. Passing `--provider zai` through to pi
   // (which has a zai provider of its own) while handing it an OpenRouter key
   // would fail on a credential mismatch.
-  return { provider: 'openrouter', modelId: coerced.modelId, apiKeyEnv: 'OPENROUTER_API_KEY' };
+  return { provider: 'openrouter', modelId: opencodeGoTwin(coerced.modelId), apiKeyEnv: 'OPENROUTER_API_KEY' };
 }
 
 /**

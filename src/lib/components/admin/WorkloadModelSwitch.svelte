@@ -35,6 +35,9 @@
   let {
     workload,
     catalogue,
+    /** Models paid for by a subscription. Listed apart from `catalogue`, which
+     *  is ordered and compared by price, and these have none. */
+    planModels = [],
     /** What this activity runs on now. Passed in rather than read off
      *  `workload`, because the site default has no workload row and used to
      *  reach this panel as an empty string — so the one row on the page that
@@ -55,6 +58,7 @@
   }: {
     workload: WorkloadState | null;
     catalogue: CatalogueModel[];
+    planModels?: CatalogueModel[];
     currentModelId: string;
     tokensIn?: number;
     tokensOut?: number;
@@ -83,28 +87,31 @@
   /** Options this role may legally run on. The server re-checks all of this on
    *  save (`workloadBlockReason`); the filter here is so an impossible pick is
    *  not offered, not so it is trusted. */
-  const options = $derived.by(() => {
+  const servable = (from: CatalogueModel[]): CatalogueModel[] => {
     if (isSiteDefault) {
       // The site default must be able to drive tools — every agentic role
       // inherits it. Same rule the models page enforces on save.
-      return catalogue.filter((c) => c.toolsSupported);
+      return from.filter((c) => c.toolsSupported);
     }
     const w = workload!;
     if (w.catalogue === 'none') return [];
-    if (w.catalogue === 'image-out') return catalogue.filter((c) => emitsImages(c.modality));
+    if (w.catalogue === 'image-out') return from.filter((c) => emitsImages(c.modality));
     // Every requirement, not just `tools`. Vision and audio used to fall
     // through to the unfiltered catalogue, so the dropdown offered text-only
     // models for them and the save 400'd — the opposite of what the comment
     // above promises.
-    return catalogue.filter((c) => canServe(c, w.requires));
-  });
+    return from.filter((c) => canServe(c, w.requires));
+  };
+  const options = $derived(servable(catalogue));
+  /** Builds run outside the site's own client, which is what reaches the plan. */
+  const planOptions = $derived(workload?.id === 'builder' ? [] : servable(planModels));
 
   /**
    * A catalogue of 0 is not the same as a role with no catalogue, but it dead-
    * ends the same way: a select whose only entry is "— pick a model —" and a
    * Save that can never enable. Both fall through to the typed field.
    */
-  const listable = $derived(options.length > 0);
+  const listable = $derived(options.length + planOptions.length > 0);
 
   const callsById = $derived(new Map(usage.map((u) => [u.id, u.calls])));
   const calls = (id: string) => callsById.get(id) ?? 0;
@@ -222,6 +229,13 @@
     {#if listable}
       <select class="nm-select" bind:value={choice} disabled={saving} aria-label="Model">
         <option value="">— pick a model —</option>
+        {#if planOptions.length}
+          <optgroup label="OpenCode Go — no charge per call, uses the plan">
+            {#each planOptions as m (m.id)}
+              <option value={m.id} disabled={m.id === currentModelId}>{m.name} · {m.id}{m.id === currentModelId ? ' · (current)' : ''}</option>
+            {/each}
+          </optgroup>
+        {/if}
         {#if groups.used.length}
           <optgroup label="Already running on this site — most used first">
             {#each groups.used as m (m.id)}

@@ -48,6 +48,7 @@ import {
   setWorkloadModel,
   resolveVisionModel,
   resolveResearchFastModel,
+  resolveBuilderModel,
 } from './workload-settings';
 import { resolveDefaultModel } from './settings';
 import { getWorkload } from '$lib/models/workloads';
@@ -88,6 +89,17 @@ describe('workloadBlockReason', () => {
     // generator OpenRouter's /models endpoint omits, and blocking it would
     // refuse a value the site already ships.
     expect(await workloadBlockReason(wl('image'), 'black-forest-labs/flux-1.1-pro')).toBeNull();
+  });
+
+  it('offers an OpenCode Go model only what it can do', async () => {
+    const flash = 'opencode-go/deepseek-v4.1-flash';
+    const pro = 'opencode-go/deepseek-v4-pro';
+    expect(await workloadBlockReason(wl('daydream'), pro)).toBeNull();
+    expect(await workloadBlockReason(wl('vision'), flash)).toBeNull();
+    expect(await workloadBlockReason(wl('vision'), pro)).toMatch(/cannot accept images/i);
+    expect(await workloadBlockReason(wl('builder'), pro)).toContain('deepseek/deepseek-v4-pro');
+    expect(await workloadBlockReason(wl('embeddings'), flash)).toBeTruthy();
+    expect(await workloadBlockReason(wl('image'), flash)).toBeTruthy();
   });
 
   it('allows Codex where the role only needs tools', async () => {
@@ -260,6 +272,15 @@ describe('the session pin', () => {
   });
 });
 
+
+describe('the builder on OpenCode Go', () => {
+  it('is stamped with the OpenRouter model that really runs it', async () => {
+    getSetting.mockImplementation(async (key: string) =>
+      key === 'jkai.builder.model' ? { modelId: 'opencode-go/deepseek-v4-pro' } : null,
+    );
+    expect(await resolveBuilderModel()).toEqual({ provider: 'openrouter', modelId: 'deepseek/deepseek-v4-pro' });
+  });
+});
 
 describe('daydream reviewer inheritance', () => {
   it('follows JKAI chat default rather than the site default', async () => {

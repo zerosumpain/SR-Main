@@ -40,6 +40,15 @@ describe('getModelCapabilities', () => {
   });
 });
 
+describe('OpenCode Go', () => {
+  it('reads pictures on the one model that takes them, without the catalogue', () => {
+    const go = (slug: string) => getModelCapabilities({ provider: 'opencode-go', modelId: `opencode-go/${slug}` });
+    expect(go('deepseek-v4.1-flash').image).toBe(true);
+    expect(go('deepseek-v4-pro').image).toBe(false);
+    expect(go('deepseek-v4.1-flash')).toMatchObject({ pdf: false, audio: false, video: false, documentText: true });
+  });
+});
+
 describe('getChatInputCapabilities', () => {
   it('allows image, pdf and audio regardless of the model', () => {
     // Chat used to inherit the model's raw limits, which greyed out every
