@@ -9,6 +9,7 @@ vi.mock('$env/dynamic/private', () => ({ env: process.env }));
 import { db } from '$lib/db';
 import { daydreamThoughts } from '$lib/db/schema';
 import { foldInto, interestCoverage, loadSubjectNotes, recentSubjects, supersedeOnSubject } from './subjects.server';
+import { THINK_CADENCE_MS, questionAt } from './questions';
 import { readSeenAgain } from './subjects';
 import { readReplaces } from './topics';
 import { loadLedger, saveTests } from './ledger.server';
@@ -152,8 +153,9 @@ vi.mock('$lib/server/notify', () => ({ notifyOwner: async () => ({ raised: false
 vi.mock('./profile', () => ({ buildProfileLines: async () => [] }));
 vi.mock('$lib/llm/tool-loop', () => ({
   runToolLoop: async (o: { execute: (c: { name: string; args: Record<string, unknown> }) => Promise<string> }) => {
-    await o.execute({ name: 'spend', args: { days: 30 } });
-    return { reply: cycle.reply, rounds: 1, usage: { prompt: 0, completion: 0 } };
+    // Cited by the id it came back with: the cycle deals cards of its own first.
+    const card = /\[(C\d+)\]/.exec(await o.execute({ name: 'spend', args: { days: 30 } }))?.[1];
+    return { reply: cycle.reply.replace('"SPEND"', JSON.stringify(card)), rounds: 1, usage: { prompt: 0, completion: 0 } };
   },
 }));
 
@@ -161,7 +163,7 @@ describe.skipIf(!enabled)('a think cycle against the local database', () => {
   // A merchant name unique to this run, so a seeded database cannot answer for it.
   const shop = `Skyqa${RUN}`;
   const sky = (over: Record<string, unknown> = {}) =>
-    JSON.stringify({ notes: [{ outcome: 'money_analysis', title: `Sky TV went up by £1.69 ${RUN}`, body: 'Sky now takes £39.69 a month, up £1.69 from September.', cites: ['C1'], subject: `merchant:${shop}`, ...over }] });
+    JSON.stringify({ notes: [{ outcome: 'money_analysis', title: `Sky TV went up by £1.69 ${RUN}`, body: 'Sky now takes £39.69 a month, up £1.69 from September.', cites: ['SPEND'], subject: `merchant:${shop}`, ...over }] });
 
   it('writes the first note, folds the repeat, and revises on a new figure', async () => {
     const { runThink } = await import('./run');
@@ -169,8 +171,7 @@ describe.skipIf(!enabled)('a think cycle against the local database', () => {
     // The slot decides the channel; a private one is all this needs.
     const at = (h: number) => {
       let d = new Date(t0.getTime() + h * 3_600_000);
-      // Step to a private slot (research is slot mod 7 = 6).
-      while (Math.floor(d.getTime() / (45 * 60_000)) % 7 === 6) d = new Date(d.getTime() + 45 * 60_000);
+      while (questionAt(d).channel === 'research') d = new Date(d.getTime() + THINK_CADENCE_MS);
       return d;
     };
 
