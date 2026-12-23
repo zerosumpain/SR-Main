@@ -89,6 +89,8 @@ export function layCrowd(size: Size, d: CrowdData, was: CrowdLay | null, small: 
   return { people, w, comes: was?.comes ?? null };
 }
 
+/** From here in the cut whoever is coming is the cut's to draw, and there is only ever one of them. */
+export const SETS_OFF = 0.03;
 const COATS = ['ink', 'petrol', 'rust', 'deep', 'ink', 'petrol', 'rust'] as const;
 const coatOf = (p: Person) => (p.here ? 'paper' : COATS[Math.floor(p.coat * COATS.length)]);
 /** Somebody near the front and the middle, already in the right coat if there is one. */
@@ -167,7 +169,7 @@ export const crowd: Painting<CrowdData, CrowdLay> = {
     const busy = m.still ? null : fidgets(m.t, lay.people.length);
     lay.people.forEach((p, i) => {
       const up = m.still ? 1 : easeOut((m.age - p.late * 0.7 - p.row * 0.06) / 0.9);
-      if (up <= 0 || (p === comes && m.out > 0.05)) return;
+      if (up <= 0 || (p === comes && m.out >= SETS_OFF)) return;
       const calm = p === comes ? steady : 1;
       const beat = calm * Math.sin(m.t * 4.2 + p.late * 6);
       let lift = bump(p.x - wave, w * 0.055) * p.u * 0.34;
@@ -181,7 +183,7 @@ export const crowd: Painting<CrowdData, CrowdLay> = {
       person(x, p, X + sway, Y, h, c[ready && p === comes && lay.comes ? lay.comes.coat : coatOf(p)], c.ground, m.still ? 0 : beat, p.here ? 0 : calm * (busy?.get(i) ?? 0));
       if (p === comes) Object.assign(front, { X: X + sway, Y, beat });
     });
-    if (comes && lay.comes && !ready && m.out <= 0.05) {
+    if (comes && lay.comes && !ready && m.out < SETS_OFF) {
       const { X, Y, beat } = front;
       x.globalAlpha = 1 - steady;
       person(x, comes, X, Y, h, c[lay.comes.coat], c.ground, beat, 0);

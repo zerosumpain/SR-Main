@@ -54,11 +54,13 @@ export class Stage {
       progress: (poster, p) => this.#progress(poster, p),
       markIn: (el, dark) => clock.markIn(el, dark),
       sheet: (to) => clock.spread(to && { ...to, canvas: sheet }),
+      expect: (poster) => this.#finishWords(poster),
       view: (size) => clock.expect(sheet, size),
       wake: clock.wake,
       current: (i, at) => ([this.index, this.at] = [i, at]),
     }, cuts, pace));
     clock.lead = (dt) => stack.step(dt);
+    clock.spare = () => stack.prepare();
     clock.laboured = (heavy) => {
       if (heavy) root.querySelector('[data-leaving]')?.setAttribute('data-laboured', '');
       else for (const el of root.querySelectorAll('[data-laboured]')) el.removeAttribute('data-laboured');
@@ -121,11 +123,18 @@ export class Stage {
     this.clock.progress(poster, p);
     if (!was) return;
     // Open enough to begin. The observer has long since said that it is in the window, and will not say so again.
-    for (const [el, a] of [...this.#waiting]) if (!ready(was, a) && ready(p, a) && poster.contains(el) && hasArrived(el.getBoundingClientRect(), innerHeight)) this.#go(el, true);
+    // Words that a cut brings in are finished: a figure on its way to what it is says something untrue until it gets there.
+    for (const [el, a] of [...this.#waiting]) if (!ready(was, a) && ready(p, a) && poster.contains(el) && hasArrived(el.getBoundingClientRect(), innerHeight)) this.#go(el, !a.words);
   }
   #shut(el: Element): boolean {
     const poster = el.closest('.poster');
     return !ready((poster && this.#open.get(poster)) ?? null, this.#waiting.get(el));
+  }
+
+  #cutting(el: Element): boolean {
+    const poster = el.closest('.poster');
+    const p = poster && this.#open.get(poster);
+    return !!p && (p.into < 1 || p.out > 0);
   }
 
   /** Tells `a` when `el` comes on screen, once. Returns the teardown. */
@@ -144,7 +153,7 @@ export class Stage {
     this.#waiting.set(el, a);
     this.#seen ??= new IntersectionObserver(
       (entries) => {
-        for (const e of entries) if (e.isIntersecting && !this.#shut(e.target) && hasArrived(e.boundingClientRect, innerHeight)) this.#go(e.target, true);
+        for (const e of entries) if (e.isIntersecting && !this.#shut(e.target) && hasArrived(e.boundingClientRect, innerHeight)) this.#go(e.target, !this.#waiting.get(e.target)?.words || !this.#cutting(e.target));
       },
       { threshold: Array.from({ length: 11 }, (_, i) => i / 10) },
     );
@@ -171,6 +180,10 @@ export class Stage {
   #drop(el: Element): void {
     this.#waiting.delete(el);
     this.#seen?.unobserve(el);
+  }
+  /** The words of a poster that a cut is about to bring in. They will not be moving, so they may as well be there now, and not in the middle of it. */
+  #finishWords(poster: HTMLElement): void {
+    for (const [el, a] of [...this.#waiting]) if (a.words && poster.contains(el)) this.#go(el, false);
   }
   #finishAll(): void {
     for (const el of [...this.#waiting.keys()]) this.#go(el, false);

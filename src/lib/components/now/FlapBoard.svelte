@@ -28,7 +28,7 @@
         ...set,
         data: { rows: set.rows, cols, line, face },
         count: { rows: [countFlaps(s.comments)], cols: COUNT_FLAPS, line, count: true, face },
-        lamps: { comments: s.comments, most, line },
+        lamps: { comments: s.comments, most, line, hides: true },
       };
     }),
   );
@@ -59,9 +59,10 @@
   <h3 class="title">What everyone is arguing about</h3>
   {#if lines.length}
     <div class="board" data-cut-from data-cut-to="board" data-cut-part="board" style="--cols: {cols}">
-      <ol>
+      <!-- Not an <ol>: a cut takes those away as words, and the flaps are the drawing. -->
+      <div role="list" class="list" data-cut-part="list">
         {#each lines as s (s.url)}
-          <li>
+          <div role="listitem" class="one">
             <a href={s.url} rel="noopener external nofollow">
               {#if stage?.live && s.rows.length}
                 <span class="flaps" style="--rows: {s.rows.length}"><Drawing painting={flaps} data={{ ...s.data, nudge: nudged(s.data.line, lines.length) }} /></span>
@@ -73,9 +74,9 @@
               <p class="from">{s.source}{s.comments ? `, ${full(s.comments)} ${plural(s.comments, 'comment')}` : ''}</p>
             </div>
             {#if most && stage?.live}<div class="lamps" data-cut-from="lamp{s.data.line}"><Drawing painting={lamps} data={s.lamps} /></div>{/if}
-          </li>
+          </div>
         {/each}
-      </ol>
+      </div>
     </div>
     <p class="sub">Picked by how many people commented, not by me. The links go to the stories, not to the arguments.</p>
   {:else}
@@ -89,8 +90,9 @@
 <style>
   .title { --title: clamp(2.25rem, 5.2cqi, 7rem); }
   .board { --side: 250px; --cell: calc((100cqi - 2 * var(--pad) - 52px - var(--side) - 24px) / var(--cols)); --tall: calc(var(--cell) * 1.42); padding: 4px 26px 10px; background: var(--c-ink); color: var(--c-cream); }
-  ol { margin: 0; padding: 0; list-style: none; }
-  li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 8px 0; padding: 12px 0 8px; }
+  /* It fades as a whole, and would be drawn again for every step of it. */
+  :global([data-cuts]) .list { will-change: opacity; }
+  .one { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 8px 0; padding: 12px 0 8px; }
   a { display: block; flex: none; width: calc(var(--cell) * var(--cols)); max-width: 100%; color: inherit; text-decoration: none; }
   a:focus-visible { outline-color: var(--c-cream) !important; }
   .flaps { display: block; width: calc(var(--cell) * var(--cols)); max-width: 100%; height: calc(var(--tall) * var(--rows)); }
@@ -111,7 +113,7 @@
     a { width: 100%; }
     .side { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; }
     .count { flex: none; }
-    li { gap: 9px 14px; padding: 14px 0 10px; }
+    .one { gap: 9px 14px; padding: 14px 0 10px; }
     .wide { display: none; }
     .phone { display: inline; }
   }

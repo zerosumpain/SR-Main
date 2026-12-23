@@ -1,14 +1,22 @@
 /**
  * What was read to the news. The cover comes off one of the piles, turns over,
  * and unfolds like a map, once across and once down, until there is no window
- * left round it. What was folded up inside is the next poster.
+ * left round it. What was folded up inside is the next poster. On a phone the
+ * record's place is below the window, so it is printed on the map where it can
+ * be seen, and slides down to its place as the map gets there.
  */
-import { lerp, polys, smooth, span, type Cut, type Pt } from './cut';
+import { lerp, middle, polys, put, smooth, span, type Cut, type Pt } from './cut';
 
-/** When it has come off the pile and faces the reader, and when each half is folded out. */
-const FACING = 0.3;
-const ACROSS = [0.26, 0.54] as const;
-const DOWN = [0.51, 0.95] as const;
+/** When the cover leaves the pile, which is once nobody is still reading the names under it. */
+export const TAKEN = 0.09;
+/** When it faces the reader, and when each half is folded out. */
+const FACING = 0.33;
+const ACROSS = [0.31, 0.56] as const;
+const DOWN = [0.53, 0.95] as const;
+/** On a phone they come out from behind instead, or they would lie over the record. */
+const BEHIND = [[0.34, 0.52], [0.51, 0.91]] as const;
+/** When the record is on its way from the map to its place. */
+const SLIDES = [0.7, 0.9] as const;
 /** The writing on a cover, as $lib/now/paper draws it: how far down it a line is, and how long. */
 const WRITING = [[0.29, 0.5], [0.5, 0.5], [0.71, 0.32]] as const;
 
@@ -16,12 +24,17 @@ const between = (a: Pt, b: Pt, t: number): Pt => [lerp(a[0], b[0], t), lerp(a[1]
 
 export const read: Cut = {
   top: 'next',
-  words: { in: [0.86, 0.98] },
-  look: (p, { from, marks, view, small }) => {
+  words: { out: [0, 0.13], in: [0.87, 0.99] },
+  look: (p, { from, to, marks, view, small }) => {
+    // Its rim is an eighth wider than the disc.
+    const fits = to && small ? Math.min(1, (view.w * 0.84) / (to.w * 1.12)) : 1;
+    const gone = smooth(span(p, ...SLIDES));
+    const parts = to && small ? { record: { transform: put(lerp(view.w / 2, middle(to).x, gone), lerp(view.h * 0.4, middle(to).y, gone), middle(to), lerp(fits, 1, gone)) } } : undefined;
+    if (p < TAKEN) return { clip: 'nothing', parts };
     const pile = (small ? marks.low : null) ?? marks.cover ?? from;
     const mirrored = pile.x + pile.w / 2 > view.w / 2;
     // The whole map, as it would lie if all of it were folded out: a little askew, until it is the window.
-    const home = smooth(span(p, 0.27, 0.93));
+    const home = smooth(span(p, FACING - 0.03, 0.93));
     const tilt = lerp(mirrored ? 0.05 : -0.05, 0, smooth(span(p, 0.7, 0.95)));
     const [W, H] = [view.w * lerp(0.87, 1.02, home), view.h * lerp(0.87, 1.02, home)];
     const at = (u: number, v: number): Pt => {
@@ -30,8 +43,8 @@ export const read: Cut = {
     };
 
     if (p < FACING) {
-      const t = p / FACING;
-      const go = smooth(span(t, 0.06, 1));
+      const t = span(p, TAKEN, FACING);
+      const go = smooth(t);
       const turn = Math.PI * smooth(span(t, 0.1, 0.8));
       // Lying down, a sheet's top left corner is the one on the left and its top right one is at the back.
       const { x, y, w, h } = pile;
@@ -46,9 +59,10 @@ export const read: Cut = {
         return between(between(a, b, s), between(d, c, s), l);
       };
       const sheet = [on(0, 0), on(1, 0), on(1, 1), on(0, 1)];
-      if (thin <= 0) return { clip: polys([sheet]) };
+      if (thin <= 0) return { clip: polys([sheet]), parts };
       return {
         clip: 'nothing',
+        parts,
         over: (x, c) => {
           x.fillStyle = marks.orange ? c.from.mark : c.from.mark2;
           trace(x, sheet);
@@ -66,21 +80,23 @@ export const read: Cut = {
     }
 
     // Each flap lies on the part before it, comes up off it towards the reader and goes down on the far side.
-    const [u, v] = [ACROSS, DOWN].map(([a, b]) => smoothish(span(p, a, b)));
-    const nearU = Math.sin(u * Math.PI) * 0.09;
-    const nearV = Math.sin(v * Math.PI) * 0.07;
+    const [u, v] = small ? BEHIND.map(([a, b]) => lerp(0.5, 1, smoothish(span(p, a, b)))) : [ACROSS, DOWN].map(([a, b]) => smoothish(span(p, a, b)));
+    const away = small ? -1 : 1;
+    const nearU = Math.sin(u * Math.PI) * 0.09 * away;
+    const nearV = Math.sin(v * Math.PI) * 0.07 * away;
     const side: Pt[] = [at(0.5, 0), at(u, -nearU / 2), at(u, 0.5 + nearU / 2), at(0.5, 0.5)];
     const foot: Pt[] = [at(0, 0.5), at(-nearV, v), at(1 + nearV, v), at(1, 0.5)];
-    const parts: Pt[][] = [[at(0, 0), at(0.5, 0), at(0.5, 0.5), at(0, 0.5)]];
-    if (u > 0.5) parts.push(side);
-    if (v > 0.5) parts.push(foot);
+    const sheets: Pt[][] = [[at(0, 0), at(0.5, 0), at(0.5, 0.5), at(0, 0.5)]];
+    if (u > 0.5) sheets.push(side);
+    if (v > 0.5) sheets.push(foot);
     return {
-      clip: polys(parts.map((l) => (mirrored ? [...l].reverse() : l))),
+      parts,
+      clip: polys(sheets.map((l) => (mirrored ? [...l].reverse() : l))),
       over: (x, c) => {
         // The back of a flap is darker, and so is its front until the light is on it again.
         x.fillStyle = c.to.deep;
         for (const [q, flap] of [[u, side], [v, foot]] as const) {
-          if (q <= 0 || q >= 1) continue;
+          if (q <= (small ? 0.5 : 0) || q >= 1) continue;
           x.globalAlpha = q < 0.5 ? 1 : 1 - span(q, 0.5, 1);
           trace(x, flap);
           x.fill();

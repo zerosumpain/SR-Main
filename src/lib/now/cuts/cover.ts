@@ -24,12 +24,13 @@ export const cover: Cut = {
     // The arrow hangs from the outside of the ring, and the ring gets thinner as it goes.
     const shove = Math.max(0, (from.w / 2) * (k * outerAt(p) - 1));
     // On a phone the crowd stands below the window, and the O would open on nothing. So they get up to
-    // look through it, and are down again before the sheets of paper, which would be all over their faces.
-    const up = small ? view.h * 0.42 * smooth(span(p, 0, 0.25)) * (1 - smooth(span(p, 0.46, 0.62))) : 0;
+    // look through it, and go down with its lower edge, always in sight, to where they belong. The sheets of paper
+    // wait until they are past, or they would be all over their faces.
+    const up = small ? view.h * 0.42 * smooth(span(p, 0, 0.25)) * (1 - smooth(span(p, 0.34, 0.92))) : 0;
     return {
       clip: p > 0.985 ? 'all' : circle(x, y, disc),
       lift: { x, y, k },
-      parts: { over: { transform: push(0, -shove) }, before: { transform: push(-shove, 0) }, after: { transform: push(shove, 0) }, arrow: { transform: push(0, shove) }, hats: { transform: push(0, -up) } },
+      parts: { over: { transform: push(0, -shove) }, before: { transform: push(-shove, 0) }, after: { transform: push(shove, 0) }, arrow: { transform: push(0, shove) }, hats: { transform: push(0, -up) }, ...(small && { sheets: { opacity: span(p, 0.8, 0.92) } }) },
     };
   },
 };

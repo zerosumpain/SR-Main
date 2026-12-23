@@ -47,7 +47,7 @@
             <Key colour="mark" w={10} h={13}>{eachWords('sheet', tally(views, SHEET_CAP).per, 'page read', 'pages read')}</Key>
             <Change value={views} say={(by) => (by > 0 ? `+${full(by)} ${plural(by, 'page')}` : null)} />
           </div>
-          <div class="sheets"><Drawing painting={sheets} data={views} /></div>
+          <div class="sheets" data-cut-part="sheets"><Drawing painting={sheets} data={views} /></div>
         </div>
       {/if}
     </div>

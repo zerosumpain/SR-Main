@@ -39,7 +39,7 @@
       {/if}
     </div>
   </div>
-  <div class="weave" data-cut-from><Drawing painting={cloth} {data} touch /></div>
+  <div class="weave" data-cut-from data-cut-to data-cut-part="weave"><Drawing painting={cloth} {data} touch /></div>
 </Poster>
 
 <style>

@@ -21,7 +21,7 @@ import { cutFor, type Cuts } from './cuts/choose';
 import { wordsAt } from './cuts/cut';
 import { landed, shiftsFor } from './cuts/found';
 import { Glide, limits, wantedAt } from './cuts/glide';
-import { endOf, Running, type Part, type Props } from './cuts/running';
+import { endOf, layer, Running, type Part, type Props } from './cuts/running';
 import { boxesFor, landing, layStops, placeAt, plainPlace, plainY, showInside, STEADY, topPlace, whereAt, yOf, type Pace, type Place, type Stop } from './cuts/tracks';
 
 /** A window lower than this is mostly poster scrolling through, with no room for a cut. */
@@ -44,6 +44,8 @@ export interface Progress {
 }
 export interface StackHooks extends Pick<Props, 'markIn' | 'sheet'> {
   progress: (poster: HTMLElement, p: Progress | null) => void;
+  /** This poster comes next: have its words as they will be when a cut lets them in. */
+  expect: (poster: HTMLElement) => void;
   /** How big the view is, when it has been measured. */
   view: (size: { w: number; h: number }) => void;
   /** Something has further to go: call `step` in the next frame, before anything is painted. */
@@ -66,6 +68,12 @@ export class Stack {
   #running: Running | null = null;
   /** Which poster it is out of. */
   #leaving = -1;
+  /** The cut that comes next, looked at while the page rests. */
+  #ready: { i: number; running: Running | null } | null = null;
+  /** The poster that has the next one lying behind it (#slip). */
+  #over: number | null = null;
+  /** The cuts that have been painted, in sight or out of it. */
+  #met = new Set<number>();
   #glide: Glide;
   #pace: Pace;
   /** Until then nothing glides: something else than the reader's own hand is moving the page. */
@@ -73,7 +81,6 @@ export class Stack {
   /** Which posters are in sight, as they were last moved out of the way for. */
   #sight = '';
   #last: Progress[] = [];
-  #vars: HTMLElement[][];
   /** The scroll position last drawn. The page may change shape under it before the next scroll. */
   #wasY = scrollY;
   #touched = 0;
@@ -106,7 +113,6 @@ export class Stack {
       const poster = track.querySelector<HTMLElement>('.poster')!;
       return { id, track, hold: track.querySelector<HTMLElement>('.hold')!, cutout: track.querySelector<HTMLElement>('.cutout') ?? poster, poster };
     });
-    this.#vars = this.#parts.map((p) => [...p.poster.querySelectorAll<HTMLElement>('[data-cut-vars]')]);
     this.#sized = new ResizeObserver(this.#resized);
     const signal = this.#off.signal;
     const passive = { signal, passive: true };
@@ -211,6 +217,7 @@ export class Stack {
 
   /** The theme has changed, or part of a cut has gone from under it: it is set up again where it stands. */
   redo(): void {
+    this.#forget();
     this.#drop();
     this.#draw();
   }
@@ -224,6 +231,9 @@ export class Stack {
   }
 
   #resized = (): void => {
+    // Scrolled in the same frame, and the browser has not said so yet: that is where the reader is, by the old measurements.
+    // Unless the page has just become too short for that, and it is the browser that moved it.
+    if (this.#on && !this.#aim && scrollY + innerHeight < document.documentElement.scrollHeight - 1) this.#wasY = scrollY;
     const shape = () => JSON.stringify([this.#stops, this.#tops, this.#view]);
     const was = shape();
     const place = this.#aim ?? this.#read();
@@ -242,6 +252,7 @@ export class Stack {
   };
 
   #measure(): void {
+    this.#forget();
     this.#bar = parseFloat(getComputedStyle(this.#root).getPropertyValue('--site-nav-height')) || 48;
     const box = this.#root.getBoundingClientRect();
     // The largest the window gets, so a phone's address bar coming and going changes nothing.
@@ -334,6 +345,45 @@ export class Stack {
     return more;
   }
 
+  /** Some of the work of the next cut, for a frame in which nothing else happens. True if there is more. */
+  prepare(): boolean {
+    const i = this.#glide.at;
+    if (!this.#on || this.#running || !this.#last.length || !Number.isInteger(i) || !this.#parts[i + 1]) return false;
+    if (this.#ready?.i !== i) {
+      this.#ready = { i, running: null };
+      this.#hooks.expect(this.#parts[i + 1].poster);
+      return true;
+    }
+    const first = !this.#met.has(i);
+    const running = (this.#ready.running ??= this.#look(i));
+    if (running.prepare(first)) {
+      this.#slip(i);
+      return true;
+    }
+    this.#met.add(i);
+    this.#slip(null);
+    return false;
+  }
+  /**
+   * For a few frames the next poster lies behind the one at rest, where nobody can see it. The browser then draws
+   * all of it, and not in the frame in which the cut begins. Not for longer: see ./cuts/found.
+   */
+  #slip(over: number | null): void {
+    if (over === this.#over) return;
+    if (this.#over !== null) this.#parts[this.#over].hold.style.zIndex = '';
+    if (over !== null) {
+      this.#parts[over].hold.style.zIndex = '1';
+      this.#parts[over + 1].cutout.style.transform = '';
+    }
+    this.#sight = '';
+    this.#over = over;
+    if (over === null && this.#on && this.#stops.length) this.#aside(Math.floor(this.#glide.at), Math.ceil(this.#glide.at));
+  }
+  #forget(): void {
+    this.#slip(null);
+    this.#ready = null;
+  }
+
   #draw(): void {
     const y = this.#wasY;
     if (!this.#on) {
@@ -345,7 +395,8 @@ export class Stack {
     const p = this.#pace.soft ? landing(this.#glide.at - i) : this.#glide.at - i;
     const s = this.#stops[i];
     if (!p || this.#leaving !== i || this.#running?.broken) this.#drop();
-    this.#aside(i, p ? i + 1 : i);
+    if (p || this.#over !== i) this.#slip(null);
+    if (this.#over === null) this.#aside(i, p ? i + 1 : i);
     if (p && !this.#running) [this.#running, this.#leaving] = [this.#begin(i), i];
     const words = wordsAt(p, this.#running?.cut.words);
     // The next one is got ready as soon as this one is there: a poster holds still for long enough to do it a little at a time.
@@ -359,13 +410,10 @@ export class Stack {
       };
       const was = this.#last[j];
       if (was && was.into === next.into && was.out === next.out && was.near === next.near && was.words === next.words) return;
+      if (was?.near && !next.near) layer(poster, null);
       this.#last[j] = next;
       poster.toggleAttribute('data-shut', next.into <= 0);
       poster.toggleAttribute('data-covered', next.out >= 1);
-      for (const el of this.#vars[j]) {
-        el.style.setProperty('--into', next.into.toFixed(4));
-        el.style.setProperty('--out', next.out.toFixed(4));
-      }
       this.#hooks.progress(poster, next);
     });
     this.#running?.show(p);
@@ -381,6 +429,14 @@ export class Stack {
 
   /** The one place a scroll may read the layout, once a cut. */
   #begin(i: number): Running {
+    // It may have been in the middle of a trial.
+    this.#hooks.sheet(null);
+    const running = this.#look(i);
+    running.begin(this.#ready?.i === i ? this.#ready.running : null);
+    this.#met.add(i);
+    return running;
+  }
+  #look(i: number): Running {
     const { markIn, sheet } = this.#hooks;
     return new Running(this.#parts[i], this.#parts[i + 1], { cuts: this.#cuts, root: this.#root, view: this.#view, up: this.#stops[i].over, markIn, sheet });
   }
@@ -399,9 +455,9 @@ export class Stack {
       for (const a of ['data-shut', 'data-covered']) poster.removeAttribute(a);
       for (const v of ['before', 'after', 'mark', 'pull', 'over']) track.style.removeProperty(`--t-${v}`);
       cutout.style.transform = '';
+      layer(poster, null);
       this.#hooks.progress(poster, null);
     }
-    for (const el of this.#vars.flat()) for (const v of ['--into', '--out']) el.style.removeProperty(v);
   }
 
   /** Tabbed to: the browser has brought it into the window, but its poster may be shut, or half cut away. */

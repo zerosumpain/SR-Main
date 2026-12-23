@@ -9,6 +9,8 @@ import type { Box } from './cuts/cut';
 import { bump, clamp, easeOut, full, lerp, noise, tally } from './maths';
 
 export const MARK_CAP = 900;
+/** When the words of this poster have gone, as a part of the cut out of it (./cuts/calls). */
+export const WORDS_GO = 0.16;
 /** Below this many marks a digit, they are strung along its centre line, or nobody could read it. */
 const SPARSE = 28;
 /** Half the thickness of a digit one unit high. */
@@ -269,6 +271,23 @@ function apart(x: Ctx, l: MarksLay, m: Moment, to: Box): void {
   }
 }
 
+/** The digits themselves, faintly; and if there is not one mark to put on them, a dashed line down their middle. */
+function behind(x: Ctx, l: MarksLay, m: Moment): void {
+  x.strokeStyle = m.colours.line;
+  x.lineWidth = l.thick;
+  x.lineCap = x.lineJoin = 'round';
+  x.beginPath();
+  for (const line of l.lines) line.forEach(([X, Y], i) => (i ? x.lineTo(X, Y) : x.moveTo(X, Y)));
+  x.stroke();
+  if (l.marks.length) return;
+  x.strokeStyle = m.colours.soft;
+  x.lineWidth = Math.max(2, l.thick * 0.07);
+  x.setLineDash([l.thick * 0.3, l.thick * 0.3]);
+  x.lineDashOffset = m.still ? 0 : -m.t * 16;
+  x.stroke();
+  x.setLineDash([]);
+}
+
 export const marks: Painting<number, MarksLay> = {
   cuts: true,
   lay: (size, n, was) => ({ ...layMarks(size, n), came: was?.came }),
@@ -283,6 +302,10 @@ export const marks: Painting<number, MarksLay> = {
   }),
   paint(x: Ctx, { w, h }: Size, l: MarksLay, m: Moment): Again {
     const c = m.colours;
+    // Too few marks to be read without the digits behind them: those go as the words round them do, and come back the same way.
+    if (l.sparse && m.sheet) x.globalAlpha = m.out > 0 ? 1 - clamp(m.out / WORDS_GO) : clamp((m.into - 0.8) / 0.16);
+    if (l.sparse && x.globalAlpha) behind(x, l, m);
+    x.globalAlpha = 1;
     if (m.sheet && m.out > 0) {
       apart(x, l, m, m.sheet);
       return true;
@@ -292,23 +315,7 @@ export const marks: Painting<number, MarksLay> = {
       l.came = m.t;
       return false;
     }
-    if (l.sparse) {
-      x.strokeStyle = c.line;
-      x.lineWidth = l.thick;
-      x.lineCap = x.lineJoin = 'round';
-      x.beginPath();
-      for (const line of l.lines) line.forEach(([X, Y], i) => (i ? x.lineTo(X, Y) : x.moveTo(X, Y)));
-      x.stroke();
-      if (!l.marks.length) {
-        x.strokeStyle = c.soft;
-        x.lineWidth = Math.max(2, l.thick * 0.07);
-        x.setLineDash([l.thick * 0.3, l.thick * 0.3]);
-        x.lineDashOffset = m.still ? 0 : -m.t * 16;
-        x.stroke();
-        x.setLineDash([]);
-        return m.still ? false : 'calm';
-      }
-    }
+    if (l.sparse && !l.marks.length) return m.still ? false : 'calm';
     const n = l.marks.length;
     const head = headAt(l, m);
     for (let i = 0; i < n; i++) {

@@ -111,8 +111,12 @@ export function flapAt(ch: string, was: string, i: number, s: number, turns: num
 /** How long the slowest line of a board takes to turn over, in seconds. */
 const ALL_OVER = 2.8;
 
+/** When a cut has the flaps in hand: from here on the way in, and up to here on the way out. After that they are all blank, or hidden. */
+const [HANDED, BLANK] = [0.7, 0.2];
+
 export const flaps: Painting<FlapData, FlapLay> = {
-  cuts: true,
+  // Never the counts (see below).
+  cuts: (was, now, d) => !d.count && (was.into !== now.into ? Math.max(was.into, now.into) >= HANDED : Math.min(was.out, now.out) < BLANK),
   lay({ w, h }, d, was) {
     const cols = Math.max(1, d.cols);
     const rows = Math.max(1, d.rows.length);
@@ -132,9 +136,9 @@ export const flaps: Painting<FlapData, FlapLay> = {
     // A cut turns the titles over at its own pace, on the way in and to blanks on the way out. Never the counts:
     // somebody may stop half way, and a figure on its way to another one is a wrong figure.
     const cutting = !m.still && !d.count;
-    if (cutting && m.into < 0.7) return true;
+    if (cutting && m.into < HANDED) return false;
     const due = cutting && m.into < 1 ? clamp((m.into - 0.79) / 0.18) * ALL_OVER : LONG;
-    const gone = cutting && m.out > 0 ? clamp(m.out / 0.2) * ALL_OVER : 0;
+    const gone = cutting && m.out > 0 ? clamp(m.out / BLANK) * ALL_OVER : 0;
     const half = l.h / 2;
     const figure = (i: number) => !!d.count || !!d.figures?.some(([from, to]) => i >= from && i < to);
     const upper = fade(c.cream, 0.17);
@@ -212,6 +216,8 @@ export interface LampData {
   /** The biggest argument on the board: it goes right across, and the others are to scale. */
   most: number;
   line: number;
+  /** On the front page the board is out of sight for the first part of the cut that brings it, and the last of the one that takes it. */
+  hides?: boolean;
 }
 /** What one lamp stands for, the same all down the board. */
 export const lampWorth = (most: number, small: boolean): number => tally(most, lampCap(small)).per;
@@ -250,6 +256,7 @@ export const lamps: Painting<LampData, { lit: number; all: number; pitch: number
     dots(fade(c.cream, 0.13), on, l.all, r * 0.8);
     dots(c.orange, 0, on, r);
     dots(c.paper, run - 3, Math.min(on, run + 1), r * 1.25);
+    if (d.hides && (m.into < 0.7 || m.out > 0.55)) return 'rare';
     return m.age < 3 ? true : l.lit ? 'calm' : false;
   },
 };

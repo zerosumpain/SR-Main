@@ -8,6 +8,7 @@ import type { NowVitals } from './vitals';
 import { disc, mix, shape } from './brush';
 import type { Again, Ctx, Moment, Painting, Size } from './clock';
 import type { Ground, Palette } from './palette';
+import { smooth, span } from './cuts/cut';
 import { bump, clamp, easeOut, emWidth, lerp, noise } from './maths';
 
 export interface SkyData {
@@ -198,7 +199,7 @@ export const sky: Painting<SkyData, SkyLay> = {
     if (d.weather === 'thunderstorm') bolt(x, w, horizon, m, c);
     if (wet) rain(x, w, horizon, m, d, c, light);
     vane(x, lay, horizon, d, t, c, light, places.cups);
-    roofs(x, lay, horizon, d, t, c, light);
+    roofs(x, lay, horizon, d, t, c, light, m.out);
     if (d.weather === 'snow') snow(x, w, horizon, m, d, c);
     if (d.weather === 'fog') fog(x, w, horizon, t, c, light);
 
@@ -220,7 +221,8 @@ export const sky: Painting<SkyData, SkyLay> = {
       x.globalAlpha = 1;
       sun(x, sunAt!.x, y, m.small ? 24 : 36, t, c, true);
     } else road(x, w, horizon, h, t, c, light, m.small);
-    return m.age < 2 || wet || d.weather === 'snow' ? true : 'calm';
+    // Half the pictures are enough while something else is going on in front of it.
+    return m.into === 1 && (m.age < 2 || wet || d.weather === 'snow') ? true : 'calm';
   },
 };
 
@@ -462,11 +464,20 @@ function fog(x: Ctx, w: number, horizon: number, t: number, c: Palette, light: L
   x.globalAlpha = 1;
 }
 
-function roofs(x: Ctx, lay: SkyLay, horizon: number, d: SkyData, t: number, c: Palette, light: Light): void {
+/** In the cut out of here the town goes into the ground, a house at a time, while the road goes over it (./cuts/window). */
+const UNDER = { from: 0.12, to: 0.44, each: 0.09 } as const;
+const sunk = (p: House, out: number): number => {
+  const starts = lerp(UNDER.from, UNDER.to - UNDER.each, noise(p.x, 66));
+  return smooth(span(out, starts, starts + UNDER.each));
+};
+
+function roofs(x: Ctx, lay: SkyLay, horizon: number, d: SkyData, t: number, c: Palette, light: Light, out: number): void {
   const { z } = lay;
   const white = d.weather === 'snow';
   for (const p of lay.houses) {
-    const top = horizon - p.h;
+    const down = sunk(p, out);
+    if (down >= 1) continue;
+    const top = horizon - p.h + down * (p.h + p.roof * 1.25 + 16 * z);
     const wall = p.back ? mix(c.ink, c.ground, light === 'day' ? 0.42 : 0.3) : c.ink;
     x.fillStyle = wall;
     x.fillRect(p.x, top, p.w + 0.5, p.h + 1);
@@ -485,7 +496,7 @@ function roofs(x: Ctx, lay: SkyLay, horizon: number, d: SkyData, t: number, c: P
       x.fillRect(cx - 1, top - p.roof - 14 * z, 13 * z, 4 * z);
     }
     // Smoke goes where the wind takes it. Any house's: none of these is anyone's.
-    if (!p.back && noise(p.w, 60) > 0.66) {
+    if (!p.back && !down && noise(p.w, 60) > 0.66) {
       x.fillStyle = light === 'day' ? c.paper : c.pale;
       const lean = leanOf(d.wind, d.from, 3);
       for (let k = 0; k < 5; k++) {

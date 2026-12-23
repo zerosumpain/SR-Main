@@ -39,7 +39,7 @@
   </div>
   {#if piles.length}
     <!-- Not an <ol>: a cut fades those as words, and the piles are the drawing. -->
-    <div role="list" class="piles" class:odd={piles.length === 5} class:threes={piles.length === 6}>
+    <div role="list" data-cut-part="piles" class="piles" class:odd={piles.length === 5} class:threes={piles.length === 6}>
       {#each piles as p (p.href)}
         <div role="listitem" class="one">
           <a href={p.href}>

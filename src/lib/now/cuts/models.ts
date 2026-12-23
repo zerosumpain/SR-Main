@@ -1,68 +1,74 @@
 /**
- * The models to the workflows. One pipe goes on getting fatter, bends and all,
- * and shoves the others and their wheels out of the window, until it is the
- * page. It is the pipe that is the colour of the next page already: the cream
- * one at night and the black one by day. If there is no such pipe it is the
- * widest, and it changes colour on the way.
+ * The models to the workflows. One pipe goes on getting fatter, wheel and all,
+ * and takes the works with it: the lanes outside its bend up and away, the ones
+ * inside down and out. What is left of the petrol is always what lies round
+ * that bend, and the last of it goes by the corner. It is the pipe that is the
+ * colour of the next page already: the cream one at night and the black one by
+ * day. If there is no such pipe it is the widest, and it changes colour on the
+ * way. Once it is wide enough the week's threads come down it, and the cloth is
+ * made of them.
  */
 import { PIPE_PAINTS } from '../pipes';
+import { noise } from '../maths';
 import { band } from './plain';
-import { curve, polys, span, type Cut, type Mark, type Pt } from './cut';
-import { far, swollen } from './fatter';
+import { middle, polys, smooth, span, type Cut } from './cut';
+import { fatten, inside, outline } from './fatter';
+
+/** When the words have gone, so that the books may leave without knocking into them. */
+const QUIET = 0.17;
+/** When the threads set off, when they are all down, and when the last of them is in the cloth. */
+const DOWN = [0.27, 0.6] as const;
+const IN = [0.64, 0.87] as const;
 
 export const models: Cut = {
   top: 'next',
   at: [0.93, 0.5],
-  words: { out: [0, 0.18] },
+  words: { out: [0, 0.15], in: [0.83, 0.98] },
   look: (p, s) => {
     const paint = PIPE_PAINTS.find((c) => s.marks[c]?.lines);
     const pipe = paint && s.marks[paint];
     if (!pipe) return band('down').look(p, s);
-    const corners = pipe.lines![0];
-    const half = swollen(p, far(corners, bends(pipe), s.view));
-    const shape = outline(pipe, half);
-    const shoved = Math.max(0, half - pipe.w / 2);
-    // One of another colour is a painted pipe before it is a page.
-    const thin = paint === 'cream' || paint === 'ink' ? 0 : 1 - span(p, 0.12, 0.42);
+    const f = fatten(pipe, s.view, p);
+    const was = fatten(pipe, s.view, Math.min(p, QUIET));
+    const drawing = pipe.spots?.[2];
+    // Not before the pipe is wide enough to have all of it inside.
+    const weave = s.small ? span(p, 0.5, 0.6) : span(p, 0.44, 0.56);
     return {
-      clip: p > 0.985 ? 'all' : half > 0 ? polys([shape]) : 'nothing',
-      parts: { books: { transform: `translate(${Math.round(-shoved)}px, ${Math.round(-shoved)}px)` } },
-      ...(thin > 0 && {
+      clip: p > 0.985 ? 'all' : polys([outline(f)]),
+      parts: {
+        books: { transform: `translate(${Math.round(f.by[0] - was.by[0])}px, ${Math.round(f.by[1] - was.by[1])}px)` },
+        weave: { opacity: weave },
+      },
+      plain: !weave,
+      // The rest of the works, which the painting itself keeps off this pipe.
+      ...(drawing && { lift: { ...middle(drawing), k: 1, of: paint } }),
+      ...(p > DOWN[0] && p < IN[1] && {
         over: (x, c) => {
-          x.globalAlpha = thin;
-          x.fillStyle = c.from[paint];
+          const n = s.small ? 11 : 22;
+          x.save();
           x.beginPath();
-          shape.forEach(([X, Y], i) => (i ? x.lineTo(X, Y) : x.moveTo(X, Y)));
-          x.fill();
-          x.globalAlpha = 1;
+          // As far as the rail they hang from.
+          x.rect(0, 0, s.view.w, s.to ? s.to.y : s.view.h);
+          x.clip();
+          x.strokeStyle = c.to.mark2;
+          x.lineWidth = s.small ? 3 : 4;
+          for (let i = 0; i < n; i++) {
+            const line = inside(f, (i + 0.5) / n, Math.max(f.top, -20));
+            // They come as they like, and go in nearly together: a few left behind would only be hairs on the page.
+            const [head, tail] = ([[DOWN, 0.35], [IN, 0.1]] as const).map(([[a, b], most]) => {
+              const late = noise(i, 12) * most;
+              return smooth((span(p, a, b) - late) / (1 - late)) * line.long;
+            });
+            if (head <= tail) continue;
+            x.setLineDash([head - tail, line.long * 2]);
+            x.lineDashOffset = -tail;
+            x.beginPath();
+            line.pts.forEach(([X, Y], k) => (k ? x.lineTo(X, Y) : x.moveTo(X, Y)));
+            x.stroke();
+          }
+          x.restore();
         },
       }),
     };
   },
 };
-const bends = (m: Mark): [number, number] => [(m.spots?.[0]?.w ?? 0) / 2, (m.spots?.[1]?.w ?? 0) / 2];
-
-/** Down, round to the left, along, and down again to its wheel, `half` either side of its middle line. */
-function outline(m: Mark, half: number): Pt[] {
-  const [[x, top], [, y], [end], [, foot]] = m.lines![0];
-  const [a, b] = bends(m);
-  // What it has put on, it has put on at its ends too.
-  const more = Math.max(0, half - m.w / 2);
-  // The bends its neighbours lie against stay as round as they were, or there would be gaps between them.
-  const own = Math.min(half, m.w / 2);
-  const [out, tight, small] = [a + own, Math.max(0, a - own), Math.max(0, b - own)];
-  // The far one is free to get rounder, as long as there is pipe left between the two.
-  const free = Math.min(b + half, x - end - tight);
-  // A fat pipe with a small wheel has hardly any pipe after its last bend.
-  const base = Math.max(foot + more, y + half + small, y - half + free);
-  return [
-    [x - half, top - more],
-    ...curve(x - half - tight, y - half - tight, tight, tight, 0, 0.25, 8),
-    ...curve(end - half + free, y - half + free, free, free, 0.75, 0.5, 14),
-    [end - half, base],
-    [end + half, base],
-    ...curve(end + half + small, y + half + small, small, small, 0.5, 0.75, 8),
-    ...curve(x + half - out, y + half - out, out, out, 0.25, 0, 14),
-    [x + half, top - more],
-  ];
-}

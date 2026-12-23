@@ -68,7 +68,7 @@
       </div>
       <p class="sub">I opened {full(news?.readMonth)} {plural(news?.readMonth, 'story', 'stories')} myself in the 30 days to last midnight.{#if gap}{' '}The record turns once a minute and a turn stands for a day, so the slips go by a lot faster than the news did. In real time it was one every {gap}, on average.{/if}</p>
     </div>
-    <div class="record" data-cut-part="record">
+    <div class="record" data-cut-part="record" data-cut-to>
       {@render disc()}
       {#if stage?.live}<div class="middle" data-cut-from="label"><Drawing painting={label} data={news?.feeds ?? 0} /></div>{/if}
       <div class="rim wide"><Drawing painting={left} data={news?.day ?? 0} touch /></div>

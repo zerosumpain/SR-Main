@@ -118,7 +118,7 @@ const heldAt = (y: number, w: number, small: boolean): number => drift(y + 90, H
 /** Up to here in the cut into this poster an arm of the spiral stands in for the orange strip (./cuts/agents). */
 export const LANDED = 0.84;
 /** And this far into the cut out of it, the strip hangs still and the page opens along its edges (./cuts/lines). */
-export const SETTLED = 0.05;
+export const SETTLED = 0.07;
 /** How many points its torn end has. */
 export const teethOf = (small: boolean): number => (small ? 7 : 11);
 
@@ -197,6 +197,7 @@ const endOf = (share: number, floor: number, air: number, deep: number): number 
 
 export const sea: Painting<SeaSlice> = {
   atOnce: true,
+  among: 2,
   /** The orange strip, all of it, from whichever slice is asked: its box, and its two edges. */
   mark({ w, h }, _lay, d, { small }) {
     const kind = small ? 'small' : 'wide';
@@ -273,7 +274,8 @@ export const sea: Painting<SeaSlice> = {
       each.forEach(([left, wide], k) => printer(x, w * left, w * wide, t + k * 0.7, c, m.small));
     }
     x.restore();
-    return 'calm';
+    // Nobody can look at the swell through the blades of the spiral, and this is a lot of water to paint.
+    return m.into > 0 && m.into < LANDED - 0.08 ? 'rare' : 'calm';
   },
 };
 

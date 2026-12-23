@@ -47,18 +47,23 @@ export interface Moment {
   /** Set while a cut has lifted this drawing out of its box: the whole view, in the drawing's own lengths. Paint anywhere in it. */
   sheet: Box | null;
 }
-/** true: every frame. 'calm': about 30 a second. false: nothing more until something changes. */
-export type Again = boolean | 'calm';
+/** true: every frame. 'calm': about 30 a second. 'rare': about 8, for what is all but hidden by a cut. false: nothing more until something changes. */
+export type Again = boolean | 'calm' | 'rare';
 export interface Painting<D, L = null> {
   /** Starts as soon as any of it shows, for one drawing made of several canvases: a slice that waited would not meet its neighbour. */
   atOnce?: boolean;
+  /** How many like it are in the window at once, if one picture is made of several. They have the pixels of one between them while a cut moves. */
+  among?: number;
   /** Works out where things go. Runs on a new size, new data or a new theme, not every frame. */
   lay?: (size: Size, data: D, was: L | null, m: Pick<Moment, 'small' | 'colours'>) => L;
   /** What `lay` put off because it takes too long for one frame: does the next few milliseconds of it, whenever there is time. True if there is more. `paint` must manage without. */
   more?: (lay: L) => boolean;
   paint: (ctx: Ctx, size: Size, lay: L, m: Moment, data: D) => Again;
-  /** It reads `into`, `out` or `sheet`, so it is painted again whenever a cut moves. */
-  cuts?: boolean;
+  /**
+   * It reads `into`, `out` or `sheet`, so it is painted again whenever a cut moves; or only for those moves that this
+   * says make a difference to it. Each drawing painted is one more picture for the graphics card, even if it is the same one.
+   */
+  cuts?: boolean | ((was: Shown, now: Shown, data: D) => boolean);
   /**
    * Where in the drawing the thing is that a cut grows out of or turns into: its box, and its outlines or a list of
    * them if the cut wants to follow its shape. The whole drawing if not said. `dark` is the night theme, because the
@@ -73,6 +78,7 @@ export const OPEN_ENOUGH = 1 / 3;
 const CALM_MS = 31;
 /** Nothing that moves by itself needs much more than 60 pictures a second, whatever the screen can do. What a cut moves gets them all. */
 const FULL_MS = 9;
+const RARE_MS = 120;
 /** Painting that takes this long is done less often, except for what a cut is moving. */
 const SLOW_MS = 10;
 /** Frames this long, in seconds, are not the drawings' own work but the browser's: a computer with no graphics card, most likely. */
@@ -81,14 +87,16 @@ const LABOURED = 0.024;
 const MOST_PIXELS = 7_000_000;
 /** And while a cut moves: every one of them is wiped, painted and laid over the page again in each frame. */
 const SWIFT_PIXELS = 1_700_000;
+/** How much of the window, in CSS pixels, may be painted in one frame of a cut by what only moves by itself. */
+const ENOUGH = 900_000;
 /** How long nothing may have moved, in milliseconds, before the drawings are painted sharp. */
 const SETTLED_MS = 120;
 
 export const ratioFor = (size: Size, dpr: number): number =>
   Math.min(2, Math.max(1, dpr || 1), Math.max(0.5, Math.sqrt(MOST_PIXELS / Math.max(1, size.w * size.h))));
 /** How coarsely it is painted while a cut moves. Null if it is small enough to stay as it is. */
-export const swiftRatioFor = (size: Size, dpr: number): number | null => {
-  const [sharp, swift] = [ratioFor(size, dpr), Math.max(0.75, Math.sqrt(SWIFT_PIXELS / Math.max(1, size.w * size.h)))];
+export const swiftRatioFor = (size: Size, dpr: number, among = 1): number | null => {
+  const [sharp, swift] = [ratioFor(size, dpr), Math.max(0.75, Math.sqrt(SWIFT_PIXELS / among / Math.max(1, size.w * size.h)))];
   return swift < sharp * 0.8 ? swift : null;
 };
 
@@ -105,9 +113,11 @@ export const sameData = (a: unknown, b: unknown): boolean => Object.is(a, b) || 
 export interface Sheet extends Size {
   canvas: HTMLCanvasElement;
   /** A drawing taken out of its box: where its middle goes, and how many times its size it is. */
-  lift?: { el: Element; x: number; y: number; k: number };
+  lift?: { el: Element; x: number; y: number; k: number; turn?: number };
   /** Drawn after it. */
   over?: (ctx: Ctx) => void;
+  /** Nobody can see it: it is what a cut will look like, painted once beforehand on the coarse canvas that the cut will use. */
+  trial?: boolean;
 }
 /** The page's own movement, done before anything is painted. `dt` is seconds since the last frame. True if it has further to go. */
 export type Lead = (dt: number) => boolean;
@@ -119,16 +129,18 @@ class Page {
   #ctx = new Map<HTMLCanvasElement, Ctx | null>();
   /** Which of them is showing. */
   #on: HTMLCanvasElement | null;
+  #among: number;
 
-  constructor(canvas: HTMLCanvasElement) {
+  constructor(canvas: HTMLCanvasElement, among = 1) {
     this.sharp = this.#on = canvas;
+    this.#among = among;
   }
   get coarse(): boolean {
     return !!this.#swift && this.#on === this.#swift;
   }
   /** Both as big as they will need to be, so that no movement has to wait for one. True if there was anything to do. */
   ready(size: Size, sharp: boolean, swift = true): boolean {
-    const ratio = swift ? swiftRatioFor(size, devicePixelRatio) : null;
+    const ratio = swift ? swiftRatioFor(size, devicePixelRatio, this.#among) : null;
     const did = sharp && fit(this.sharp, size, ratioFor(size, devicePixelRatio));
     if (did) this.#ink(this.sharp);
     if (ratio === null || did) return did;
@@ -147,7 +159,7 @@ class Page {
   }
   /** Wiped, ready to be drawn on in CSS pixels, and the one that shows. */
   clean(size: Size, moving: boolean): { ctx: Ctx; ratio: number } | null {
-    const swift = moving ? swiftRatioFor(size, devicePixelRatio) : null;
+    const swift = moving ? swiftRatioFor(size, devicePixelRatio, this.#among) : null;
     if (swift !== null) this.ready(size, false);
     const canvas = swift !== null ? this.#swift! : this.sharp;
     const ratio = swift ?? ratioFor(size, devicePixelRatio);
@@ -165,12 +177,12 @@ class Page {
   hide(): void {
     this.#show(null);
   }
-  /** Hands the memory back: twenty full-size ones is more than a phone will give a page. True if there was any. */
-  free(onlySharp = false): boolean {
-    let had = false;
+  /** Hands the memory back: twenty full-size ones is more than a phone will give a page. How many pixels it was. */
+  free(onlySharp = false): number {
+    let had = 0;
     for (const c of onlySharp ? [this.sharp] : [this.sharp, this.#swift]) {
       if (!c?.width) continue;
-      had = true;
+      had += c.width * c.height;
       c.width = c.height = 0;
     }
     return had;
@@ -227,6 +239,7 @@ export const shifted = (m: Mark, x: number, y: number): Mark => ({
   x: m.x + x, y: m.y + y, w: m.w, h: m.h,
   ...(m.spots && { spots: m.spots.map((b) => ({ ...b, x: b.x + x, y: b.y + y })) }),
   ...(m.lines && { lines: m.lines.map((l) => l.map(([X, Y]) => [X + x, Y + y] as const)) }),
+  ...(m.on && { on: m.on.map((l) => l.map((b) => ({ ...b, x: b.x + x, y: b.y + y }))) }),
 });
 
 const THRESHOLDS = Array.from({ length: 21 }, (_, i) => i / 20);
@@ -254,6 +267,8 @@ export class Clock {
   #movedAt = -LONG;
   #moving = false;
   #ticking = false;
+  /** Pixels painted in this frame by drawings that could have waited. */
+  #spent = 0;
   /** How long frames have been lately, smoothed, in seconds. */
   #pace = 0;
   /** This cut has turned out to be too much for the computer. Until it is over, what goes on in the two posters gives way to it. */
@@ -264,6 +279,8 @@ export class Clock {
   #view: Size | null = null;
   /** Set by the stage: moves the cuts on, so what is clipped and what is painted are always of the same moment. */
   lead: Lead | null = null;
+  /** Set by the stage: something else to do in a frame with nothing in it. True if there is more of it. */
+  spare: (() => boolean) | null = null;
   /** Set by the stage: told when a cut is too much for the computer, and when it is over, for what moves without this clock. */
   laboured: ((heavy: boolean) => void) | null = null;
   /** Set by the stage: told when a drawing that is out on the sheet has been taken off the page. */
@@ -301,7 +318,7 @@ export class Clock {
   add<D, L>(el: HTMLElement, canvas: HTMLCanvasElement, painting: Painting<D, L>, data: D, touch = false): Handle<D> {
     const item: Item = {
       el, data,
-      page: new Page(canvas),
+      page: new Page(canvas, painting.among),
       painting: painting as unknown as Painting<unknown, unknown>,
       laid: null, needsLay: true, size: { w: 0, h: 0 }, colours: null,
       on: false, dirty: true, again: true, bornAt: null, changedAt: -LONG, paintedAt: 0, at: null,
@@ -359,7 +376,8 @@ export class Clock {
     for (const item of this.#items.values()) {
       if (item.poster !== poster) continue;
       if (begin && item.bornAt === null && this.#arrived(item)) this.#start(item);
-      if (item.painting.cuts || woken) item.dirty = true;
+      const { cuts } = item.painting;
+      if (woken || (typeof cuts === 'function' ? cuts(was!, p!, item.data) : cuts)) item.dirty = true;
     }
     if (woken || (p && p.into > 0 && p.out < 1)) this.wake();
   }
@@ -500,9 +518,11 @@ export class Clock {
     // To come back and paint them sharp.
     if (moving) more = true;
     const began = performance.now();
-    for (const item of this.#items.values()) if (this.#turn(item, now)) more = true;
+    this.#spent = 0;
+    // The one that has waited longest first: not all of them may get their turn.
+    for (const item of moving ? [...this.#items.values()].sort((a, b) => a.paintedAt - b.paintedAt) : this.#items.values()) if (this.#turn(item, now)) more = true;
     const s = this.#sheet;
-    if (s?.dirty && !s.item) this.#cover(s, this.#over!.clean(s, moving));
+    if (s?.dirty && !s.item) this.#cover(s, this.#over!.clean(s, moving || !!s.trial));
     this.#cost = this.#cost * 0.95 + (performance.now() - began) * 0.05;
     if (!moving && this.#chore(now)) more = true;
     this.#ticking = false;
@@ -530,18 +550,26 @@ export class Clock {
     if (!item.dirty && !moving) return false;
     // Two posters are moving during a cut. What is on the one being left can do with half the frames, unless it is part of it.
     const calm = item.again === 'calm' || (!!open && open.out > 0) || this.#cost > SLOW_MS;
-    const wait = this.#heavy && open && half(open) ? (open.out > 0 ? 160 : 80) : calm ? CALM_MS : FULL_MS;
+    const wait = this.#heavy && open && half(open) ? (open.out > 0 ? 160 : 80) : item.again === 'rare' ? RARE_MS : calm ? CALM_MS : FULL_MS;
     if (!item.dirty && now - item.paintedAt < wait) return true;
+    // One big one a frame, or every slice of the sea falls due in the same one. What the cut itself moves is never late.
+    if (this.#moving && item.paintedAt && !item.needsLay && !(item.dirty && item.painting.cuts) && this.#sheet?.item !== item) {
+      const pixels = item.size.w * item.size.h;
+      if (this.#spent && this.#spent + pixels > ENOUGH) return true;
+      this.#spent += pixels;
+    }
     this.#paint(item, now, this.#held);
     return !this.#held && seen && item.again !== false;
   }
 
   /** One thing got ready, or put away. True if there may be more. Canvases in one frame and what is painted on them in the next: either can be the dearest thing in it. */
   #chore(now: number): boolean {
+    let freed = 0;
     for (const item of this.#items.values()) {
       const open = item.poster && this.#open.get(item.poster);
       if (!item.on && !open?.near) {
-        if (item.page.free()) return true;
+        // Small ones go several at a time, or the thirty lamps of one poster keep the next cut waiting for thirty frames.
+        if ((freed += item.page.free()) > SWIFT_PIXELS) return true;
       } else if (item.size.w && item.size.h) {
         if (item.page.ready(item.size, true, !!open)) {
           // A canvas that is sized is wiped, and one at rest is not painted again by itself: the window has gone to a screen of another scale.
@@ -556,8 +584,8 @@ export class Clock {
       }
     }
     // A cut may be stopped in at any moment, but few are: the sheet's sharp canvas is made then, and not before.
-    if (!this.#sheet && this.#over) return this.#over.free(true) || (!!this.#view && this.#open.size > 0 && this.#over.ready(this.#view, false));
-    return false;
+    if (!this.#sheet && this.#over && (this.#over.free(true) > 0 || (!!this.#view && this.#open.size > 0 && this.#over.ready(this.#view, false)))) return true;
+    return this.spare?.() ?? false;
   }
 
   #lay(item: Item): void {
@@ -573,14 +601,19 @@ export class Clock {
     const open = still || !item.poster ? null : this.#open.get(item.poster);
     try {
       this.#lay(item);
-      const page = up ? this.#over!.clean(up, this.#moving) : item.page.clean(size, this.#moving && !!open && half(open));
+      const page = up ? this.#over!.clean(up, this.#moving || !!up.trial) : item.page.clean(size, this.#moving && !!open && half(open));
       if (!page) return;
       const { ctx, ratio } = page;
       let sheet: Box | null = null;
       if (up?.lift) {
-        const { k } = up.lift;
+        const { k, turn } = up.lift;
         const [x, y] = [up.lift.x - (size.w / 2) * k, up.lift.y - (size.h / 2) * k];
         ctx.setTransform(ratio * k, 0, 0, ratio * k, x * ratio, y * ratio);
+        if (turn) {
+          ctx.translate(size.w / 2, size.h / 2);
+          ctx.rotate(turn);
+          ctx.translate(-size.w / 2, -size.h / 2);
+        }
         sheet = { x: -x / k, y: -y / k, w: up.w / k, h: up.h / k };
       }
       const age = still ? LONG : item.bornAt === null ? 0 : this.#time - item.bornAt;

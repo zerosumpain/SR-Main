@@ -90,8 +90,12 @@
 {/if}
 
 <style>
+  /* The posters keep a little more than his width clear of words, or he stands with a foot in them. Asked of the page by its cover, and not by the rail: that only comes once the page is awake, and nothing may move then. */
+  :global(.posters:has(> .track > #top)) { --gutter: clamp(27px, calc(3vw + 8px), 52px); }
   /* In the margin every poster leaves, over the sheet the cuts are drawn on. Measured from the small window, so a phone's address bar does not move it. */
   .rail {
+    /* The site's own. */
+    --gutter: clamp(20px, 3vw, 44px);
     --in: calc(100svh - var(--site-nav-height));
     --step: clamp(24px, (var(--in) - 176px) / var(--n), 36px);
     --pole: 9px;

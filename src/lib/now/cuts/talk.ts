@@ -12,11 +12,12 @@ import { box, clamp, lerp, middle, polys, smooth, span, type Box, type Cut, type
 /** How long a lamp takes to get to its place in the number. */
 const FLY = 0.42;
 const LANDED = 0.9;
+const WORDS_IN = 0.78;
 
 export const talk: Cut = {
   top: 'next',
   at: [0.5, 0.55],
-  words: { out: [0.05, 0.24], in: [0.78, 0.96] },
+  words: { out: [0.05, 0.24], in: [WORDS_IN, 0.96] },
   look: (p, { from, marks, view, small }) => {
     const board = seen(from, view);
     const share = clamp((board.w * board.h) / (view.w * view.h));
@@ -54,6 +55,8 @@ export const talk: Cut = {
     const n = to.length ? Math.max(starts.length, to.length) : 0;
     return {
       clip,
+      plain: p < WORDS_IN,
+      parts: { list: { opacity: 1 - span(p, 0.05, 0.24) } },
       // The number's own painting keeps out of the way until every mark is in its place.
       ...(number && { lift: { ...middle(number), k: 1, of: 'number' } }),
       over: (x, c) => {

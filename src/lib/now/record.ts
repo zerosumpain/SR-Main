@@ -88,6 +88,8 @@ export const rim = (needle: number): Painting<number, RimLay> => ({
     x.arc(l.long * 0.4, 0, l.long * 0.16, 0, TAU);
     x.fill();
     x.restore();
+    // By then the label has grown over it.
+    if (m.out > 0.5) return 'rare';
     return l.slips || m.age < 1 ? true : false;
   },
 });
@@ -124,5 +126,16 @@ export const label: Painting<number, Box[]> = {
     x.restore();
     return 'calm';
   },
-  mark: ({ w, h }, holes) => ({ x: 0, y: 0, w, h, spots: holes }),
+  // As far round as they have got, so that the cut can deal each one the way it is already pointing.
+  mark: ({ w, h }, holes) => {
+    const turn = labelTurn(performance.now());
+    const [co, si] = [Math.cos(turn), Math.sin(turn)];
+    return {
+      x: 0, y: 0, w, h,
+      spots: holes.map((b) => {
+        const [x, y] = [b.x + b.w / 2 - w / 2, b.y + b.h / 2 - w / 2];
+        return { ...b, x: w / 2 + x * co - y * si - b.w / 2, y: w / 2 + x * si + y * co - b.h / 2 };
+      }),
+    };
+  },
 };

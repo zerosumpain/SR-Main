@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { laneFor, layPipes, pipework, PIPE_PAINTS } from '../pipes';
 import { label, sourceDots } from '../record';
 import { clipPath, polys, type Pt, type Scene } from './cut';
+import { fatten, outline } from './fatter';
 import { models } from './models';
 import { tilesOf } from './news';
 
@@ -19,6 +20,12 @@ const crosses = (exact: readonly Pt[]): boolean => {
     }
   return false;
 };
+
+const within = (l: readonly Pt[], x: number, y: number): boolean =>
+  l.reduce((is, [ax, ay], i) => {
+    const [bx, by] = l[(i + 1) % l.length];
+    return ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax ? !is : is;
+  }, false);
 
 describe('the pipe that turns into the page', () => {
   it('is the one that is the colour of the page, if there is one', () => {
@@ -38,6 +45,19 @@ describe('the pipe that turns into the page', () => {
             expect(crosses(clip.polys[0]), `${view.w} ${shares.length} ${lane} ${p}`).toBe(false);
             expect(clipPath(polys(clip.polys))).not.toMatch(/NaN|Infinity/);
           }
+          // How much of the window it covers: ever more, never a third of it in one notch of a wheel, and all of it at the end.
+          const covered = (p: number): number => {
+            const l = outline(fatten(pipe, view, p));
+            let n = 0;
+            for (let i = 0; i < 400; i++) if (within(l, (((i % 20) + 0.5) / 20) * view.w, ((Math.floor(i / 20) + 0.5) / 20) * view.h)) n++;
+            return n / 400;
+          };
+          const steps = Array.from({ length: 15 }, (_, i) => covered(0.02 + i * 0.069));
+          steps.slice(1).forEach((v, i) => {
+            expect(v, `${view.w} ${shares.length} ${lane} ${i}`).toBeGreaterThanOrEqual(steps[i] - 0.03);
+            expect(v - steps[i]).toBeLessThan(0.34);
+          });
+          expect(covered(0.98)).toBe(1);
         }
   });
 });

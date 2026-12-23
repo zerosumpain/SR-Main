@@ -5,17 +5,17 @@
  * the line of the rooftops, its holes into the windows. Then the paper goes
  * dark, and it is the town.
  */
-import { mix } from '../brush';
+import { mix, stripes } from '../brush';
 import { TORN } from '../tape';
 import { clamp, lerp, middle, polys, smooth, span, type Cut, type Pt } from './cut';
 
-/** The tape is a drawing from here on, and may change its shape. */
+/** The words have gone and the tape is a drawing from here on, and may change its shape. The sheet with the letters is painted from here too. */
 const DRAWN = 0.12;
 
 export const released: Cut = {
   top: 'this',
   at: [0.5, 0.6],
-  words: { out: [0, 0.12] },
+  words: { out: [0, DRAWN] },
   look: (p, { from, to, marks, view, small }) => {
     const { w, h } = view;
     const edge = marks.tear ?? { x: 0, y: clamp(from.y + from.h, h * 0.3, h * 0.8), w, h: 10 };
@@ -44,35 +44,44 @@ export const released: Cut = {
     const home = marks.top ? middle(marks.top) : { x: w / 2, y: edge.y / 2 };
     const [X, Y] = lifted([home.x, home.y]);
     const leave = 1 - span(p, 0.84, 0.96);
+    const letters = p > DRAWN && marks.echo ? middle(marks.echo) : null;
+    const [lx, ly] = letters ? lifted([letters.x, letters.y]) : [0, 0];
     return {
+      ...(letters && { painted: true, ...(high && { lift: { x: lx, y: ly, k: 1, turn, of: 'echo' } }) }),
       clip: polys([...(high ? [sheet] : []), ...(foot === null || foot < h ? [rest] : [])]),
       parts: { top: { transform: `translate(${(X - home.x).toFixed(1)}px, ${(Y - home.y).toFixed(1)}px) rotate(${((turn * 180) / Math.PI).toFixed(3)}deg)` } },
       over: (x, c) => {
+        const ends = (l: readonly Pt[]): Pt[] => [[Math.min(0, l[0][0]), l[0][1]], ...l, [w, l[l.length - 1][1]]];
+        if (letters && high) {
+          x.globalCompositeOperation = 'destination-over';
+          x.fillStyle = c.from.ground;
+          stripes(x, ends(rip), ends(rip).map(([a]) => [a, -10]));
+          x.globalCompositeOperation = 'source-over';
+        }
         // The white inside of the paper, all along the rip.
         const core = 7 * span(p, 0.03, 0.12);
         if (high && core) {
           x.fillStyle = c.from.paper;
-          x.beginPath();
-          rip.forEach(([a, b], i) => (i ? x.lineTo(a, b) : x.moveTo(a, b)));
-          [...rip].reverse().forEach(([a, b], i) => x.lineTo(a, b + core * (i % 2 ? 1.3 : 0.6)));
-          x.fill();
+          stripes(x, rip, rip.map(([a, b], i) => [a, b + core * (i % 2 ? 1.3 : 0.6)]));
         }
         if (!leave) return;
         x.globalAlpha = Math.min(leave, span(p, 0.03, DRAWN - 0.01));
-        const sheetOf = (line: readonly Pt[], colour: string, foot = h) => {
+        // Down to the lowest of it as a shape, and from there as a plain box, which costs next to nothing.
+        const sheetOf = (line: readonly Pt[], colour: string) => {
+          const low = Math.min(h, Math.ceil(Math.max(...line.map(([, b]) => b))));
           x.fillStyle = colour;
           x.beginPath();
-          x.moveTo(0, foot);
+          x.moveTo(0, low);
           for (const [a, b] of line) x.lineTo(a, b);
-          x.lineTo(w, foot);
+          x.lineTo(w, low);
           x.fill();
+          x.fillRect(0, low, w, h - low);
         };
         const dusk = span(p, 0.4, 0.74);
         sheetOf(top, roofs ? mix(c.from.paper, mix(c.from.ink, c.to.ground, 0.4), dusk) : c.from.paper);
         // The front row of houses is on the same sheet, and is seen as it gets darker than the back one.
         if (front && dusk) sheetOf(front.map(([a, b]): Pt => [a, lerp(seamAt(a) + 60, b, settled(a))]), mix(c.from.paper, c.from.ink, dusk));
         x.fillStyle = c.from.orange;
-        x.beginPath();
         const panes = to?.spots ?? [];
         const holes = marks.holes?.spots ?? [];
         holes.forEach((o, i) => {
@@ -82,9 +91,10 @@ export const released: Cut = {
           const b = pane ? middle(pane) : { x: a.x, y: a.y + h - edge.y };
           // Round, and then square.
           const [u, v] = [lerp(o.w, pane?.w ?? o.w, q) / 2, lerp(o.h, pane?.h ?? o.h, q) / 2];
+          x.beginPath();
           x.roundRect(lerp(a.x, b.x, q) - u, lerp(a.y, b.y, q) - v, u * 2, v * 2, Math.min(u, v) * (1 - span(q, 0.5, 1)));
+          x.fill();
         });
-        x.fill();
         x.globalAlpha = 1;
       },
     };

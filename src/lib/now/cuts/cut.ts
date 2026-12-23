@@ -18,14 +18,14 @@
  *                   Give it a value to have several: data-cut-from="ink" is `marks.ink`
  *   data-cut-part="name"   on anything a cut moves by itself (`Look.parts`)
  *   data-cut-keep   on words that are part of the drawing, and must not fade
- *   data-cut-vars   on anything drawn in CSS that wants --into and --out, 0 to 1
  * A mark may go round a <Drawing>. If its painting has a `mark`, the mark is what
  * that says (a dot at the end of a line) and not the whole drawing. A painting
  * that changes during a cut says `cuts: true` and reads `m.into` and `m.out`.
  *
  * Words look after themselves: those of the poster being left are gone before
- * the shapes get going, and the next one's come in at the end (WORDS). What is
- * cut in the middle is only ever drawing.
+ * a shape gets to them, and the next one's come in at the end, each block once
+ * the edge is past it (WORDS and ./clear). What is cut in the middle is only
+ * ever drawing.
  */
 import type { Palette } from '../palette';
 import { clamp, lerp } from '../maths';
@@ -43,6 +43,8 @@ export interface Mark extends Box {
   spots?: readonly Box[];
   /** Its own outlines or centre lines: a torn edge, a ridge, a pipe with its bend. */
   lines?: readonly (readonly Pt[])[];
+  /** What stands on each of those lines: the huts on a hill. Where its foot is, and its size as `w`. */
+  on?: readonly (readonly Box[])[];
 }
 export interface Scene {
   view: { w: number; h: number };
@@ -62,6 +64,18 @@ export type Shape = 'all' | 'nothing' | { x: number; y: number; r: number } | { 
 export interface Look {
   /** Clipped parts of a poster take no clicks. */
   clip: Shape;
+  /** Where nothing is drawn over the next poster any more, if that is less than can be seen of it. Its words wait for this. */
+  clear?: Shape;
+  /**
+   * Nothing of the next poster is to be seen yet but its ground. Then the opening is painted in that colour, on the
+   * sheet and under all that is drawn there, and there is no clip to work out. Only for a cut with 'next' on top.
+   */
+  plain?: boolean;
+  /**
+   * There is nothing left of the poster being left but its ground, and `over` paints as much of that as is still to
+   * be seen. So nothing is clipped: under the sheet the next poster is simply there, all of it.
+   */
+  painted?: boolean;
   /** Marked parts of either poster, by name. `transform` turns about the part's own middle. */
   parts?: Record<string, { transform?: string; opacity?: number }>;
   /**
@@ -71,11 +85,11 @@ export interface Look {
    * painting gets the view's box, in its own lengths, as `m.sheet`. `of` is the mark's
    * name; without it, the thing the cut grows from.
    */
-  lift?: { x: number; y: number; k: number; of?: string };
+  lift?: { x: number; y: number; k: number; /** How far round it has turned. */ turn?: number; of?: string };
   /** Draws anything at all on that same sheet, after what is lifted: a disc on its way from one poster to the next. Both posters' colours are there. */
   over?: (x: CanvasRenderingContext2D, c: { from: Palette; to: Palette }) => void;
 }
-/** When the words go and when they come, as parts of the cut. */
+/** When the words go and when they come, as parts of the cut. A block that an edge gets to sooner has gone by then, and one it is still crossing comes later. */
 export interface Words {
   out: readonly [number, number];
   in: readonly [number, number];

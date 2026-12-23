@@ -5,6 +5,8 @@
  */
 import type { Again, Ctx, Moment, Painting, Size } from './clock';
 import { bump, clamp, easeOut, lerp, noise, tally, whole } from './maths';
+import { PILES } from './cuts/days';
+import { TAKEN } from './cuts/read';
 import { fade } from './palette';
 
 /** The tallest pile a poster has room for. */
@@ -34,7 +36,7 @@ const AIR = 26;
 const leanOf = (i: number, index: number): number => (noise(i + index * 99) - 0.5) * 0.07;
 
 /** The cover has left the pile, and the cut is drawing it. A little after it does, so that there is always one of them. */
-const GONE = 0.03;
+const GONE = TAKEN + 0.01;
 
 export const pile: Painting<PileData, PileLay> = {
   lay({ w, h }, d, was) {
@@ -85,6 +87,7 @@ export const pile: Painting<PileData, PileLay> = {
       }
     }
     x.globalAlpha = 1;
+    if (m.into < PILES[0]) return 'rare';
     return m.age < 2.4 || m.changed < 2 || m.at ? true : 'calm';
   },
 };

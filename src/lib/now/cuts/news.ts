@@ -13,6 +13,8 @@ const LAID = 0.8;
 const DEAL = 0.16;
 const LATE = 0.34;
 const FLY = 0.28;
+/** The least there is between any two while they are on their way. They touch when they are all down, and not before. */
+const APART = 9;
 
 export const news: Cut = {
   top: 'next',
@@ -21,14 +23,16 @@ export const news: Cut = {
   look: (p, { from, marks, view }) => {
     const { x, y } = middle(from);
     const label = from.w / 2;
-    const r = swell(label, reach(x, y, view) + 2, span(p, 0.02, 0.97));
+    const grown = (at: number) => swell(label, reach(x, y, view) + 2, span(at, 0.02, 0.97));
+    const r = grown(p);
     const k = label ? r / label : 0;
     const holes = from.spots ?? [];
     const tiles = marks.board ? tilesOf(marks.board, holes.length, view, x) : [];
     return {
+      plain: p < LAID,
       clip: p > 0.985 ? 'all' : circle(x, y, r),
       // Nobody has to draw the record once it is all under its own label.
-      parts: { board: { opacity: p < LAID ? 0 : 1 }, record: { opacity: k * LABEL > 660 ? 0 : 1 } },
+      parts: { board: { opacity: p < LAID ? 0 : 1 }, list: { opacity: span(p, LAID, 0.97) }, record: { opacity: k * LABEL > 660 ? 0 : 1 } },
       // Off the record, it is painted as often as it turns.
       lift: { x, y, k: 1 },
       over: (c, { from: old, to }) => {
@@ -43,32 +47,68 @@ export const news: Cut = {
         c.arc(x, y, label * SPINDLE * k * (1 - span(p, 0, 0.26)), 0, 7);
         c.fill();
         c.fillStyle = to.ink;
-        const turn = labelTurn(performance.now());
+        // The holes were measured with the label part of the way round: the first one is where it began.
+        const turn = labelTurn(performance.now()) - (holes[0] ? Math.atan2(middle(holes[0]).y - y, middle(holes[0]).x - x) : 0);
         const [co, si] = [Math.cos(turn), Math.sin(turn)];
         // The gaps between them close last, and then it is one board.
-        const gap = 3 * (1 - span(p, LAID - 0.06, LAID - 0.01));
-        holes.forEach((hole, i) => {
-          const h = middle(hole);
+        const gap = APART * (1 - smooth(span(p, LAID - 0.08, LAID - 0.01)));
+        // Those that are down are under those still on their way, and the ring is on top of both.
+        const hole = tiles.length ? dealt(holes, tiles, { x, y }, (i) => grown(DEAL + (LATE * i) / Math.max(1, holes.length - 1) + FLY * 0.4) / (label || 1)) : holes.map((_, i) => i);
+        const order = holes.map((_, i) => i).sort((a, b) => sent(p, b, holes.length) - sent(p, a, holes.length));
+        for (const i of order) {
+          const own = holes[hole[i]];
+          const h = middle(own);
           const [X, Y] = [(h.x - x) * k, (h.y - y) * k];
           const home = { x: x + X * co - Y * si, y: y + X * si + Y * co };
-          const start = DEAL + (LATE * i) / Math.max(1, holes.length - 1);
-          const q = smooth(span(p, start, start + FLY));
+          const q = smooth(sent(p, i, holes.length));
           // It squares up as it comes in to land, so that they do not get in each other's way.
-          const flat = smooth(span(q, 0.35, 1));
-          const size = (hole.w / 2) * k;
+          const flat = smooth(span(q, 0.55, 1));
+          // Nor does a hole go on growing with the label once it has left it.
+          const size = Math.min((own.w / 2) * k, tiles[i] ? Math.min(tiles[i].w, tiles[i].h) * 0.36 : Infinity) * (1 - 0.3 * Math.sin(q * Math.PI));
           const tile = tiles[i];
           const end = tile ? middle(tile) : home;
           c.save();
           c.translate(lerp(home.x, end.x, q), lerp(home.y, end.y, q));
           c.rotate(-0.6 * Math.sin(q * Math.PI));
-          square(c, lerp(size, tile ? (tile.w - gap) / 2 : 0, flat), lerp(size, tile ? (tile.h - gap) / 2 : 0, flat), 1 - flat);
+          const [half, high] = [lerp(size, tile ? (tile.w - gap) / 2 : 0, flat), lerp(size, tile ? (tile.h - gap) / 2 : 0, flat)];
+          // One that has to pass over another has the label's own colour round it, so that they never run together.
+          if (p > DEAL && gap > 0) {
+            c.fillStyle = to.ground;
+            square(c, half + gap, high + gap, 1 - flat);
+            c.fillStyle = to.ink;
+          }
+          square(c, half, high, 1 - flat);
           c.restore();
-        });
+        }
         c.restore();
       },
     };
   },
 };
+
+/** How far hole `i` of `n` has got to its place on the board. */
+const sent = (p: number, i: number, n: number): number => {
+  const start = DEAL + (LATE * i) / Math.max(1, n - 1);
+  return span(p, start, start + FLY);
+};
+
+/**
+ * Which hole goes to each tile, the furthest tile choosing first: the hole that will be nearest as it is dealt, `k(i)`
+ * times as far out as it is on the label. So each goes on the way it was going, and few have to pass over another.
+ */
+export function dealt(holes: readonly Box[], tiles: readonly Box[], at: { x: number; y: number }, k: (i: number) => number): number[] {
+  const left = holes.map((_, i) => i);
+  const out: number[] = [];
+  for (let i = tiles.length - 1; i >= 0; i--) {
+    const [to, big] = [middle(tiles[i]), k(i)];
+    const far = left.map((n) => {
+      const h = middle(holes[n]);
+      return Math.hypot(at.x + (h.x - at.x) * big - to.x, at.y + (h.y - at.y) * big - to.y);
+    });
+    [out[i]] = left.splice(far.indexOf(Math.min(...far)), 1);
+  }
+  return out;
+}
 
 /** The part of the board that can be seen, cut into as many tiles as there are holes, the nearest to the label first. */
 export function tilesOf(board: Box, n: number, view: { w: number; h: number }, near: number): Box[] {
