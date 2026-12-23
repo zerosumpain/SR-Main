@@ -45,7 +45,7 @@
           <div class="words">
             <Figure value={jkai.steps} hero />
             <p class="say">{plural(jkai.steps, 'time')} my assistant reached for a tool to answer me.</p>
-            <p class="sub">{#if jkai.clean !== null}<b>{percent(jkai.clean)}</b> of them worked.{#if failed}{' '}{#if bar > 1}The pale bars stand for the {full(failed)}{:else}The pale {plural(failed, 'bar')} {failed === 1 ? 'is the one' : `are the ${full(failed)}`}{/if} that didn't.{/if}{/if}{' '}<a href="/projects/engine-room/ask">How it answers</a></p>
+            <p class="sub">{#if jkai.clean !== null}<b>{percent(jkai.clean)}</b> of them worked.{#if failed}{' '}{#if bar > 1}The pale bars stand for the {full(failed)}{:else}The pale {plural(failed, 'bar')} {failed === 1 ? 'is the one' : `are the ${full(failed)}`}{/if} that didn't.{/if}{/if}{' '}<a href="/projects/engine-room/build/develop#chat">How it builds what I ask for</a></p>
             {#if jkai.steps}<Key colour="text" w={18} h={6}>{eachWords('bar', bar, 'tool used', 'tools used')}</Key>{/if}
           </div>
         {:else}<Quiet text="Answering is the one thing it is for." />{/if}

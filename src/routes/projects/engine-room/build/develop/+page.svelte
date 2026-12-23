@@ -82,7 +82,7 @@
   </Stats>
 </Band>
 
-<Band ground="petrol" label="Asking for a build in chat" fade>
+<Band ground="petrol" id="chat" label="Asking for a build in chat" fade>
   <Split top>
     {#snippet intro()}<Masthead stack kicker="In conversation" lines={['Ask for it', 'in *chat*']} strap={t(K.line)} />{/snippet}
     <div class="stacked">

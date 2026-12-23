@@ -20,7 +20,7 @@
     { href: '/releases', name: 'Every release', what: 'what changed, and when' },
     { href: '/projects/engine-room', name: 'The engine room', what: 'how the machines work' },
     { href: '/projects/engine-room/daydream', name: 'Daydream', what: 'how it thinks up its questions' },
-    { href: '/projects/engine-room/ask', name: 'jkai', what: 'the assistant I talk to' },
+    { href: '/projects/engine-room/build/develop#chat', name: 'jkai', what: 'how it builds what I ask for' },
     { href: '/health', name: 'The health record', what: 'more of my watch and phone' },
   ];
 </script>
