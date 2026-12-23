@@ -25,8 +25,8 @@ export interface Pace {
 }
 /** What a page gets unless it asks, and what a finger always gets: a swipe is a long way already. */
 export const STEADY: Pace = { length: 1.3, head: 0.5, foot: 1, soft: false, keen: 15, top: 2.4 };
-/** The front page under a trackpad or a mouse. John set it by hand, on his own computer: about a third of the speed, a soft landing, and twice the rest. */
-export const SLOW: Pace = { length: 4.5, head: 1, foot: 2, soft: true, keen: 9, top: 1.2 };
+/** The front page under a trackpad or a mouse. John set it by hand, on his own computer: about a third of the speed, a soft landing, and twice the rest. The cuts were 4.5 long, and he then asked for them slightly quicker; `top` goes up as `length` comes down. */
+export const SLOW: Pace = { length: 3.8, head: 1, foot: 2, soft: true, keen: 9, top: 1.4 };
 const MOST = 800;
 /** The first poster lets go sooner, whatever the pace. Somebody's first scroll has to do something. */
 export const FIRST = 0.5;
