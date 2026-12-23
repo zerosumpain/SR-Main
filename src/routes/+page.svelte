@@ -42,6 +42,7 @@
   import { factsFrom } from '$lib/landing/ramblers/facts';
   import { loadRamblerPreference, rambler } from '$lib/landing/ramblers/visibility.svelte';
   import { CUTS } from '$lib/now/cuts';
+  import { SLOW } from '$lib/now/cuts/tracks';
   import { NowLive } from '$lib/now/now-live.svelte';
   import { readPulse } from '$lib/now/pulse';
   import type { NowVitals } from '$lib/now/vitals';
@@ -97,7 +98,7 @@
 <PageFrame type="report" path="/">
   {#if data.Banner}<data.Banner summary={data.syncAttention ?? null} prs={data.mergeablePrs ?? null} />{/if}
   {#if data.desk && data.Desk}<data.Desk {...data.desk} />{/if}
-  <Posters cuts={CUTS}>
+  <Posters cuts={CUTS} pace={SLOW}>
     <Rail day={data.day} facts={ramblerFacts} Man={man?.rail} />
     <Cover tagline={data.tagline} here={f.site.here} next={live.next} />
     <Crowd day={f.site.day} here={f.site.here} />

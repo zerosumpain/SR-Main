@@ -256,7 +256,7 @@ export const KNOBS = [
       };
     },
   },
-  { id: 'texture', kind: 'choice', options: ['paper', 'dots', 'grid', 'lines'], stock: 'paper', css: (v) => ({ root: [TEXTURES[v]] }) },
+  { id: 'texture', kind: 'choice', options: ['paper', 'dots', 'grid', 'lines'], stock: 'paper', css: (v) => ({ root: [TEXTURES[v], '--grain-size: auto'] }) },
 ] as const satisfies readonly KnobDef[];
 
 export type KnobId = (typeof KNOBS)[number]['id'];

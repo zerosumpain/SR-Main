@@ -8,12 +8,8 @@
  * room on this scale, so nothing is ever waited for.
  */
 import { clamp } from '../maths';
-import { foots, leaves, whereAt, type Stop } from './tracks';
+import { foots, leaves, STEADY, whereAt, type Pace, type Stop } from './tracks';
 
-/** How keenly it follows. At 15 a notch is all but done in 0.4 s, and a wheel turned slowly, five notches a second, still never stops. */
-const KEEN = 15;
-/** The most cuts it runs in a second when it is close behind. Further behind it may go faster. */
-const TOP = 2.4;
 /** Near enough to be there. A tenth of this moves nothing by a pixel. */
 const THERE = 0.0008;
 
@@ -45,6 +41,12 @@ export class Glide {
   at = 0;
   /** Follows the scroll, and is followed: two in a row start as gently as they stop, and neither can overshoot. */
   #lead = 0;
+  /** At a keenness of 9 a notch is all but done in 0.65 s, at 15 in 0.4. Further behind than a cut it may go faster than `top`. */
+  #pace: Pick<Pace, 'keen' | 'top'>;
+
+  constructor(pace: Pick<Pace, 'keen' | 'top'> = STEADY) {
+    this.#pace = pace;
+  }
 
   jump(to: number): void {
     this.at = this.#lead = to;
@@ -53,10 +55,13 @@ export class Glide {
   step(want: number, [least, most]: readonly [number, number], dt: number): boolean {
     // Turned round: it stops at once, and never goes on away from where the scroll is.
     if ((this.#lead - this.at) * (want - this.at) < 0) this.#lead = this.at;
+    // Or the scroll has come back between the two: the leader has gone too far already, and waits there.
+    if ((this.#lead - want) * (this.at - want) < 0) this.#lead = want;
+    const { keen, top } = this.#pace;
     const [a, l] = [this.at - want, this.#lead - want];
-    const e = Math.exp(-KEEN * dt);
-    const most1 = TOP * Math.max(1, Math.abs(a) * 2) * dt;
-    const next = clamp(want + (a + l * KEEN * dt) * e, this.at - most1, this.at + most1);
+    const e = Math.exp(-keen * dt);
+    const most1 = top * Math.max(1, Math.abs(a) * 2) * dt;
+    const next = clamp(want + (a + l * keen * dt) * e, this.at - most1, this.at + most1);
     this.at = clamp(next, least, most);
     this.#lead = clamp(want + l * e, least, most);
     if (Math.abs(this.at - want) > THERE) return true;

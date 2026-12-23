@@ -143,15 +143,19 @@ export const flaps: Painting<FlapData, FlapLay> = {
     x.textAlign = 'center';
     x.textBaseline = 'middle';
     x.font = `600 ${Math.round(Math.min(l.w * 1.4, l.h * 0.84))}px ${d.face}`;
+    // All the boxes, then all the letters, then all the slits: a graphics card draws a run of one thing in one go.
+    // One that has turned to nothing is as dark as one that never had anything on it.
+    const blank = (cell: Cell) => cell.ch === ' ' && (cell.was === ' ' || m.still || m.changed > 4);
+    for (const [colour, at] of [[upper, 0], [lower, half + 0.75]] as const) {
+      x.fillStyle = colour;
+      for (const cell of l.cells) if (!blank(cell)) x.fillRect(cell.x, cell.y + at, l.w, half - 0.75);
+    }
+    x.fillStyle = bare;
+    for (const cell of l.cells) if (blank(cell)) for (const at of [0, half + 0.75]) x.fillRect(cell.x, cell.y + at, l.w, half - 0.75);
+    const slits: Cell[] = [];
     let turning = false;
     for (const cell of l.cells) {
-      // One that has turned to nothing is as dark as one that never had anything on it.
-      const blank = cell.ch === ' ' && (cell.was === ' ' || m.still || m.changed > 4);
-      x.fillStyle = blank ? bare : upper;
-      x.fillRect(cell.x, cell.y, l.w, half - 0.75);
-      x.fillStyle = blank ? bare : lower;
-      x.fillRect(cell.x, cell.y + half + 0.75, l.w, half - 0.75);
-      if (blank) continue;
+      if (blank(cell)) continue;
       const turns = 5 + Math.floor(noise(cell.i, 3) * 6);
       const inRow = cell.i % d.cols;
       let s = 1000;
@@ -173,39 +177,34 @@ export const flaps: Painting<FlapData, FlapLay> = {
       } else if (!m.still && m.age < 5) s = m.age - d.line * 0.16 - inRow * 0.022 - noise(cell.i) * 0.12;
       const f = flapAt(ch, from, cell.i, s, turns);
       if (f.fall < 1 || s < turns * TURN) turning = true;
-      flap(x, cell, l, f, figure(cell.i) ? c.orange : c.cream, half, c.ink);
+      x.fillStyle = figure(cell.i) ? c.orange : c.cream;
+      if (flap(x, cell, l, f, half)) slits.push(cell);
     }
+    x.fillStyle = c.ink;
+    for (const cell of slits) x.fillRect(cell.x, cell.y + half - l.h * 0.0125, l.w, Math.max(0.8, l.h * 0.025));
     // Nothing more until it is nudged or says something else, so a board at rest costs nothing.
     return turning || m.age < 1 || (!m.still && m.changed < 0.2);
   },
 };
 
-/** One flap: the new letter's top half is behind, the old one's falls in front of it, and lands as the new bottom half. */
-function flap(x: Ctx, cell: Cell, l: FlapLay, f: { now: string; next: string; fall: number }, letter: string, half: number, dark: string): void {
+/** One flap: the new letter's top half is behind, the old one's falls in front of it, and lands as the new bottom half. False if it is blank. */
+function flap(x: Ctx, cell: Cell, l: FlapLay, f: { now: string; next: string; fall: number }, half: number): boolean {
   const X = cell.x + l.w / 2;
   const Y = cell.y + half;
   if (f.fall >= 1 || f.now === f.next) {
-    if (f.now === ' ') return;
-    x.fillStyle = letter;
+    if (f.now === ' ') return false;
     x.fillText(f.now, X, Y + l.h * 0.04);
-    x.fillStyle = dark;
-    x.fillRect(cell.x, Y - l.h * 0.0125, l.w, Math.max(0.8, l.h * 0.025));
-    return;
+    return true;
   }
-  const down = f.fall > 0.5;
   const squash = Math.max(0.05, Math.abs(Math.cos(clamp(f.fall) * Math.PI)));
+  // Not clipped to its box: a letter is smaller than that, and hundreds of clips a frame are what a board costs.
   x.save();
-  x.beginPath();
-  x.rect(cell.x, cell.y, l.w, l.h);
-  x.clip();
   x.translate(X, Y);
   x.scale(1, squash);
-  x.fillStyle = letter;
   x.globalAlpha = 0.55 + 0.45 * squash;
-  x.fillText(down ? f.next : f.now, 0, l.h * 0.04);
+  x.fillText(f.fall > 0.5 ? f.next : f.now, 0, l.h * 0.04);
   x.restore();
-  x.fillStyle = dark;
-  x.fillRect(cell.x, Y - l.h * 0.0125, l.w, Math.max(0.8, l.h * 0.025));
+  return true;
 }
 
 export interface LampData {

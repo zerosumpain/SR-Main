@@ -6,22 +6,31 @@
  */
 import { clamp } from '../maths';
 
-/** How long a cut is, in windows of scrolling. The one number that makes all of them longer or shorter; `Cut.length` is a share of it. */
-export const LENGTH = 1.3;
-/**
- * How long a poster stands before it moves at all, and how long it rests once
- * it has been scrolled through, in windows. Together they are one long scroll of
- * the hand: a poster sticks for that, and the next one moves it on. John tried
- * half of this and asked for twice as much. A turn of the
- * wheel is no longer on a big screen, hence the most, in pixels.
- */
-export const HEAD = 0.5;
-export const FOOT = 1;
-const HEAD_MOST = 400;
-const FOOT_MOST = 800;
-/** The first poster lets go sooner. Somebody's first scroll has to do something. */
+/** How a page moves under the hand. The scrolling itself is always the browser's: this is only how much of it everything takes. */
+export interface Pace {
+  /** How long a cut is, in windows of scrolling. `Cut.length` is a share of it. */
+  length: number;
+  /**
+   * How long a poster stands before it moves at all, and how long it rests once
+   * it has been scrolled through, in windows. A turn of the wheel is no longer
+   * on a big screen, so a window counts as no more than MOST pixels here.
+   */
+  head: number;
+  foot: number;
+  /** Slows down as the next poster arrives (`landing`). */
+  soft: boolean;
+  /** How keenly what is drawn follows the scroll, and the most cuts it runs in a second (./glide). */
+  keen: number;
+  top: number;
+}
+/** What a page gets unless it asks, and what a finger always gets: a swipe is a long way already. */
+export const STEADY: Pace = { length: 1.3, head: 0.5, foot: 1, soft: false, keen: 15, top: 2.4 };
+/** The front page under a trackpad or a mouse. John set it by hand, on his own computer: about a third of the speed, a soft landing, and twice the rest. */
+export const SLOW: Pace = { length: 4.5, head: 1, foot: 2, soft: true, keen: 9, top: 1.2 };
+const MOST = 800;
+/** The first poster lets go sooner, whatever the pace. Somebody's first scroll has to do something. */
 export const FIRST = 0.5;
-const restOf = (i: number, view: number): number => Math.round(i ? Math.min(FOOT * view, FOOT_MOST) : Math.min(FIRST * view, HEAD_MOST));
+const standFor = (share: number, view: number): number => Math.round(share * Math.min(view, MOST));
 
 export interface Stop {
   /** The scroll position at which the poster is all there, its top under the site bar. */
@@ -33,13 +42,13 @@ export interface Stop {
   /** The length of the cut out of it. Nought for the last one. */
   cut: number;
 }
-export function layStops(top: number, view: number, heights: readonly number[], lengths: readonly number[]): Stop[] {
+export function layStops(top: number, view: number, heights: readonly number[], lengths: readonly number[], pace: Pace = STEADY): Stop[] {
   let at = top;
   return heights.map((h, i) => {
     const last = i === heights.length - 1;
     const over = Math.max(0, h - view);
     // Nothing opens on to the first one, so there is nothing for it to wait for.
-    const s = { at, head: i ? Math.round(Math.min(HEAD * view, HEAD_MOST)) : 0, over, foot: last ? 0 : restOf(i, view), cut: last ? 0 : Math.round(LENGTH * (lengths[i] ?? 1) * view) };
+    const s = { at, head: i ? standFor(pace.head, view) : 0, over, foot: last ? 0 : standFor(i ? pace.foot : FIRST, view), cut: last ? 0 : Math.round(pace.length * (lengths[i] ?? 1) * view) };
     at = leaves(s) + s.cut;
     return s;
   });
@@ -96,6 +105,16 @@ export function whereAt(y: number, stops: readonly Stop[]): Where {
   if (!s?.cut) return { i, p: 0 };
   const p = clamp((y - leaves(s)) / s.cut);
   return { i, p: p < 0.002 ? 0 : p > 0.998 ? 1 : p };
+}
+
+/** Where in a cut it begins to slow down, and the share of its speed it has left as it lands. */
+const EASES = 0.65;
+const LANDS = 0.25;
+/** How far a cut is drawn when the scroll is `p` of the way through it: at one speed, and then slower and slower until the next poster is there. */
+export function landing(p: number): number {
+  const all = EASES + ((1 - EASES) * (1 + LANDS)) / 2;
+  const t = Math.max(0, p - EASES);
+  return p >= 1 ? 1 : (p - ((1 - LANDS) * t * t) / (2 * (1 - EASES))) / all;
 }
 
 /** A place in a poster that still means something when the page has changed shape. */

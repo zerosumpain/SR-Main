@@ -33,7 +33,11 @@ export interface SpiralLay {
   /** The width of an average dot. */
   dot: number;
   sheet: OffscreenCanvas | null;
+  /** Draws the next few rows on the sheet. True if there are more. */
+  fill: ((rows: number) => boolean) | null;
 }
+/** Rows of dots at a time: some two thousand dots, so a millisecond or two. */
+const ROWS = 8;
 
 /** Dot `k`: how far out it is (0..1) and the angle it sits at. */
 export function dotOn(k: number, n: number, arms: number, twist = TWIST): { out: number; a: number; arm: number } {
@@ -52,14 +56,14 @@ export function twistAt(far: number): number {
 }
 
 /** Paints the dots around 0,0. `every` leaves most of them out while the arms are still moving. */
-function dots(x: Ctx, lay: Pick<SpiralLay, 'n' | 'arms' | 'r' | 'dot'>, c: Palette, open: number, every = 1, which: readonly boolean[] = [false, true]): number {
+function dots(x: Ctx, lay: Pick<SpiralLay, 'n' | 'arms' | 'r' | 'dot'>, c: Palette, open: number, every = 1, which: readonly boolean[] = [false, true], from = 0, to = Infinity): number {
   const { n, arms, r, dot } = lay;
   const fat = Math.min(1.7, Math.sqrt(every));
   const turned = TWIST * open;
   let drawn = 0;
   for (const hot of which) {
     x.fillStyle = hot ? c.mark : c.text;
-    for (let row = 0; row * arms < n; row += every) {
+    for (let row = from; row < to && row * arms < n; row += every) {
       for (let arm = hot ? 0 : 1; arm < (hot ? 1 : arms); arm++) {
         const k = row * arms + arm;
         if (k >= n) break;
@@ -82,7 +86,7 @@ export const spiral: Painting<AgentWork, SpiralLay> = {
     const n = tally(d.toolCalls, DOTS).marks;
     const arms = Math.max(1, tally(d.sessions, ARMS).marks);
     const r = rimOf(size);
-    const lay: SpiralLay = { n, arms, r, dot: clamp((r * 1.55) / Math.sqrt(Math.max(1, n)) * 0.42, 0.8, 11), sheet: null };
+    const lay: SpiralLay = { n, arms, r, dot: clamp((r * 1.55) / Math.sqrt(Math.max(1, n)) * 0.42, 0.8, 11), sheet: null, fill: null };
     if (!n || r <= 0 || typeof OffscreenCanvas === 'undefined') return lay;
     const ratio = ratioFor(size, typeof devicePixelRatio === 'number' ? devicePixelRatio : 1);
     const sheet = was?.sheet ?? new OffscreenCanvas(1, 1);
@@ -90,9 +94,14 @@ export const spiral: Painting<AgentWork, SpiralLay> = {
     const y = sheet.getContext('2d') as unknown as Ctx | null;
     if (!y) return lay;
     y.setTransform(ratio, 0, 0, ratio, sheet.width / 2, sheet.height / 2);
-    dots(y, lay, m.colours, 1, 1, [false]);
-    return { ...lay, sheet };
+    let done = 0;
+    const fill = (rows: number) => {
+      if (done * arms < n) dots(y, lay, m.colours, 1, 1, [false], done, (done += rows));
+      return done * arms < n;
+    };
+    return { ...lay, sheet, fill };
   },
+  more: (lay) => !!lay.fill?.(ROWS),
   /** With its orange arm, if there is one, as it lies before any turning. */
   mark({ w, h }, { n, r }) {
     const arm = Array.from({ length: 41 }, (_, i): Pt => {
@@ -115,6 +124,7 @@ export const spiral: Painting<AgentWork, SpiralLay> = {
     const loose = m.out > 0.03;
     const which = loose ? [false] : [false, true];
     if (n && (open < 1 || !sheet)) dots(x, lay, c, open, Math.max(1, Math.ceil(n / 5200)), which);
+    if (open >= 1) lay.fill?.(Infinity);
     if (n && open >= 1 && sheet) x.drawImage(sheet, -sheet.width / 2 / (sheet.width / (r * 2)), -r, r * 2, r * 2);
     if (n && open >= 1 && sheet && !loose) dots(x, lay, c, 1, 1, [true]);
     // Calls on their way out along the arms, for the look of the thing.

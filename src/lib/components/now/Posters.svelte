@@ -5,11 +5,12 @@
   // See Track, Poster, Figure and Drawing for the parts.
   import { onMount, type Snippet } from 'svelte';
   import type { Cuts } from '$lib/now/cuts/choose';
+  import type { Pace } from '$lib/now/cuts/tracks';
   import { provideStage } from '$lib/now/stage.svelte';
   import { useSiteTheme } from '$lib/theme/site-theme.svelte';
 
   /** The page's own cuts, by the id of the poster being left. Without any it gets the plain ones. */
-  let { cuts, plain = false, children }: { cuts?: Cuts; /** Start as an ordinary page, with the cuts for whoever asks (stage.cut). */ plain?: boolean; children: Snippet } = $props();
+  let { cuts, pace, plain = false, children }: { cuts?: Cuts; /** How slowly it goes by under a mouse or a trackpad. A finger always gets the usual pace. */ pace?: Pace; /** Start as an ordinary page, with the cuts for whoever asks (stage.cut). */ plain?: boolean; children: Snippet } = $props();
 
   // svelte-ignore state_referenced_locally
   const stage = provideStage(!plain);
@@ -18,7 +19,7 @@
   let sheet = $state<HTMLCanvasElement>();
 
   onMount(() => {
-    const stop = stage.start(root!, sheet!, cuts);
+    const stop = stage.start(root!, sheet!, cuts, pace);
     // Loops drawn in CSS rest while their poster is off screen.
     const off = new IntersectionObserver((es) => es.forEach((e) => e.target.toggleAttribute('data-off', !e.isIntersecting)), { rootMargin: '60px' });
     for (const p of root!.querySelectorAll('.poster')) off.observe(p);
@@ -65,7 +66,7 @@
   .posters :global(.at) { display: block; height: 0; scroll-margin-top: var(--site-nav-height); }
   .posters :global(.poster) { position: relative; isolation: isolate; }
   .sheet { position: fixed; z-index: 2; top: var(--site-nav-height); left: 0; width: 100%; height: var(--view); visibility: hidden; pointer-events: none; }
-  .sheet canvas { display: block; width: 100%; height: 100%; }
+  .sheet :global(canvas) { position: absolute; inset: 0; width: 100%; height: 100%; }
   .posters:global([data-cutting]) .sheet { visibility: visible; }
 
   .posters:global([data-cuts]) { overflow: clip; overflow-anchor: none; }
@@ -76,11 +77,13 @@
   .posters:global([data-cuts]) :global(.track > .hold::after) { content: ''; display: block; height: var(--t-before); }
   .posters:global([data-cuts]) :global(.at) { position: absolute; top: var(--t-mark); }
   .posters:global([data-cuts]) :global(.track > .hold) { position: sticky; top: calc(var(--site-nav-height) - var(--t-over) - var(--t-before)); }
-  .posters:global([data-cuts]) :global(.track > .hold > .poster) { position: sticky; top: var(--site-nav-height); min-height: var(--view); pointer-events: auto; }
+  .posters:global([data-cuts]) :global(.track > .hold > .cutout) { position: sticky; top: var(--site-nav-height); }
+  /* A layer of its own inside the clip: what is clipped from outside need not be drawn again to be clipped in another shape. */
+  .posters:global([data-cuts]) :global(.cutout > .poster) { min-height: var(--view); pointer-events: auto; transform: translateZ(0); }
 
   /* ---- standing still ---- */
-  .posters :global(:is([data-off], [data-covered], [data-shut]) *) { animation-play-state: paused !important; }
-  .posters:global([data-laboured]) :global([data-leaving] *) { animation-play-state: paused !important; }
+  /* data-laboured is on the one poster and not on the page, or every element of all of them is styled again in the middle of a cut. */
+  .posters :global(:is([data-off], [data-covered], [data-shut], [data-laboured]) *) { animation-play-state: paused !important; }
   /* Off, not paused: a loop caught half way would be left half drawn. */
   .posters[data-held] :global(*) { animation: none !important; transition: none !important; }
   /* Before the page wakes up, or with no JavaScript at all, the wish is still kept. */
@@ -93,7 +96,7 @@
     .posters.posters:global([data-cuts]) { overflow: visible; }
     .posters.posters:global([data-cuts]) :global(:is(.track, .track > .hold, .at)) { position: static; margin: 0 !important; }
     .posters.posters:global([data-cuts]) :global(:is(.track, .track > .hold)::after) { display: none; }
-    .posters.posters :global(.track > .hold > .poster) { position: static !important; min-height: 0; transform: none !important; clip-path: none !important; break-inside: avoid; }
+    .posters.posters :global(:is(.track > .hold > .cutout, .cutout > .poster)) { position: static !important; min-height: 0; transform: none !important; clip-path: none !important; break-inside: avoid; }
     .posters :global(:is([data-cut-from], [data-cut-to], [data-cut-part], [style*='opacity'])) { visibility: visible !important; transform: none !important; opacity: 1 !important; }
   }
 </style>

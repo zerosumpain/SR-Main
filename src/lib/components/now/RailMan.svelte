@@ -212,7 +212,7 @@
 {#if words}<p class="says" aria-hidden="true" style="left: {words.x}px; top: {words.y}px; width: {words.w}px; --tail: {words.tail}px">{words.text}</p>{/if}
 
 <style>
-  .him { position: absolute; z-index: 1; top: -2px; width: 0; height: 0; pointer-events: none; }
+  .him { position: absolute; z-index: 1; top: -2px; width: 0; height: 0; pointer-events: none; will-change: transform; }
   canvas { position: absolute; image-rendering: pixelated; }
   a { position: absolute; pointer-events: auto; text-decoration: none; }
   .says { position: fixed; z-index: 1; box-sizing: border-box; margin: 0; padding: 7px 11px 8px; background: var(--c-cream); color: var(--c-ink); outline: 2px solid var(--c-ink); font-size: var(--fs-body-sm); line-height: 1.3; }

@@ -290,7 +290,7 @@ const NAMED: [RegExp, string][] = [
   [/^--font-body-weight$/, 'bodyWeight'],
   [/^--tracking-body$/, 'bodyTracking'],
   [/^--lh-(base|body|strap|note)$/, 'leading'],
-  [/^--grain$/, 'texture'],
+  [/^--grain(-size)?$/, 'texture'],
 ];
 const knobByToken = (() => {
   const out = new Map<string, string>();

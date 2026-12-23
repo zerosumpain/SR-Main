@@ -271,13 +271,19 @@
     font-family: var(--font-body);
   }
 
-  /* Fixed, inert, and z-70 so the sticky header at z-80 stays above it. */
+  /* Fixed, inert, and z-70 so the sticky header at z-80 stays above it.
+     The noise is dear to draw, a sum for every pixel, so it is a small tile,
+     repeated: 60 of the 200 units that used to fill the window, at the same
+     size. And on a layer of its own (`will-change`), or it is drawn again with
+     whatever moves beside it: on the front page that was a third of the frames. */
   .hs-grain {
     position: fixed;
     inset: 0;
     pointer-events: none;
     z-index: 70;
-    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+    background-size: 30vmin 30vmin;
+    will-change: transform;
   }
   .hs.unified-nav .hs-grain {
     z-index: 20;

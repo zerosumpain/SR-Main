@@ -63,17 +63,39 @@ export interface MarksLay {
   sent?: { slats: Slats; to: (Slat | undefined)[] };
 }
 
-const near = (lines: readonly Line[], x: number, y: number): number => {
+/** A glyph's lines cut into pieces, with the box each piece is in. */
+interface Piece {
+  ax: number;
+  ay: number;
+  dx: number;
+  dy: number;
+  long: number;
+  box: [number, number, number, number];
+}
+const PIECES = new Map<Glyph, Piece[]>();
+const piecesOf = (g: Glyph): Piece[] => {
+  let out = PIECES.get(g);
+  if (!out) {
+    out = g.lines.flatMap((l) =>
+      l.slice(1).map(([bx, by], i): Piece => {
+        const [ax, ay] = l[i];
+        return { ax, ay, dx: bx - ax, dy: by - ay, long: Math.max(1e-9, (bx - ax) ** 2 + (by - ay) ** 2), box: [Math.min(ax, bx) - FAT, Math.min(ay, by) - FAT, Math.max(ax, bx) + FAT, Math.max(ay, by) + FAT] };
+      }),
+    );
+    PIECES.set(g, out);
+  }
+  return out;
+};
+/** How far a point is from the middle of the digit's line. Infinity if it is outside: asked tens of thousands of times for one number, and most of them are. */
+const near = (g: Glyph, x: number, y: number): number => {
   let best = Infinity;
-  for (const l of lines)
-    for (let i = 1; i < l.length; i++) {
-      const [ax, ay] = l[i - 1];
-      const dx = l[i][0] - ax;
-      const dy = l[i][1] - ay;
-      const t = clamp(((x - ax) * dx + (y - ay) * dy) / Math.max(1e-9, dx * dx + dy * dy));
-      best = Math.min(best, Math.hypot(x - ax - dx * t, y - ay - dy * t));
-    }
-  return best;
+  for (const p of piecesOf(g)) {
+    if (x < p.box[0] || x > p.box[2] || y < p.box[1] || y > p.box[3]) continue;
+    const t = clamp(((x - p.ax) * p.dx + (y - p.ay) * p.dy) / p.long);
+    const [ex, ey] = [x - p.ax - p.dx * t, y - p.ay - p.dy * t];
+    best = Math.min(best, ex * ex + ey * ey);
+  }
+  return Math.sqrt(best);
 };
 
 export function layMarks({ w, h }: Size, n: number): MarksLay {
@@ -117,26 +139,27 @@ function strung(lines: Pt[][], want: number, scale: number): Mark[] {
 
 /** Exactly `want` marks on a slanting grid inside the digits: find the grid that just holds enough, then lose the ones nearest an edge. */
 function filled(boxes: { x: number; g: Glyph }[], want: number, place: (b: number, x: number, y: number) => Pt, scale: number): Mark[] {
-  const grid = (s: number) => {
+  // `most`: it is only being counted, and that many will do.
+  const grid = (s: number, most = Infinity) => {
     const out: { b: number; x: number; y: number; d: number }[] = [];
-    boxes.forEach(({ x: bx, g }, b) => {
+    for (const [b, { x: bx, g }] of boxes.entries()) {
       for (let row = 0, y = 0.02 + s * 0.35; y < 1.12 && row < 400; row++, y += s * 0.9) {
         // One grid for the whole number, so the rows run on from digit to digit.
         const shift = (row % 2) * 0.5 * s;
         for (let k = Math.ceil((bx - shift) / s); k * s + shift < bx + g.wide; k++) {
           const x = k * s + shift - bx;
-          const d = near(g.lines, x, y);
-          if (d < FAT - s * 0.1) out.push({ b, x, y, d });
+          const d = near(g, x, y);
+          if (d < FAT - s * 0.1 && out.push({ b, x, y, d }) >= most) return out;
         }
       }
-    });
+    }
     return out;
   };
   let lo = 0.008;
   let hi = 0.3;
   for (let i = 0; i < 18; i++) {
     const mid = (lo + hi) / 2;
-    if (grid(mid).length >= want) lo = mid;
+    if (grid(mid, want).length >= want) lo = mid;
     else hi = mid;
   }
   const all = grid(lo);

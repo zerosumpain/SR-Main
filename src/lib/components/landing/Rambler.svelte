@@ -245,6 +245,8 @@
         return;
       }
       blank = away;
+      // Empty, it would still be laid over the whole window in every frame of the page.
+      canvas.style.display = away ? 'none' : '';
       const dpr = window.devicePixelRatio || 1;
       const w = Math.round(innerWidth * dpr);
       const h = Math.round(innerHeight * dpr);
