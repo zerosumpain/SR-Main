@@ -25,6 +25,11 @@ describe('which level hears a ledger row', () => {
     expect(messageFor(row({ category: 'daydream', severity: 'info' })).tier).toBe('verbose');
     expect(messageFor(row({ category: 'connections', severity: 'info' })).tier).toBe('minimal');
   });
+  it('a reminder rings on every level, whatever severity it was raised at', () => {
+    for (const severity of ['info', 'warn', 'alert']) {
+      expect(messageFor(row({ category: 'reminder', severity, title: 'Reminder', url: '/jkai/daydreams?note=n1' }))).toMatchObject({ tier: 'minimal', level: 'active', category: 'sr.alert', threadId: 'reminder' });
+    }
+  });
   it('a stalled chat gate reaches every level; a finished reply needs Normal', () => {
     expect(messageFor(row({ data: { gate: 'confirm', jobId: 'j1', confirmId: 'c1', effect: 'mutate' } })).tier).toBe('minimal');
     expect(messageFor(row({ data: { gate: 'confirm', jobId: 'j1', confirmId: 'c1' } })).tier).toBe('minimal');

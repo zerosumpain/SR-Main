@@ -220,7 +220,11 @@ export function messageFor(row: LedgerRow): PushMessage {
   if (valley) userInfo.kind = valley;
 
   const connections = row.category === 'connections';
-  const loud = row.severity === 'alert' || connections;
+  // A reminder exists to ring at the time it was set for. Raised as `info` it
+  // was heard on Verbose alone, and the default level is Minimal: all eight set
+  // between 18 November and 20 December 2026 were stamped sent and made no sound.
+  const reminder = row.category === 'reminder';
+  const loud = row.severity === 'alert' || connections || reminder;
   const level: InterruptionLevel = loud ? 'active' : 'passive';
   // A commissioned build's stage push (`$lib/jkai/delivery-push`): the build
   // and its links ride along so a tap can open the build, and one build's
@@ -236,7 +240,7 @@ export function messageFor(row: LedgerRow): PushMessage {
   return {
     title: row.title,
     body: row.body,
-    tier: valley === 'discovery' ? 'minimal' : tierFor(row.severity, connections),
+    tier: valley === 'discovery' || reminder ? 'minimal' : tierFor(row.severity, connections),
     category: connections ? 'sr.connections' : 'sr.alert',
     threadId: commissionId ? `commission:${commissionId}` : buildId ? `delivery:${buildId}` : row.category,
     level,
@@ -253,6 +257,8 @@ export function messageFor(row: LedgerRow): PushMessage {
  * a connection) reaches every level; a warning needs Normal; the day's
  * information (briefings, readiness, what a build or a daydream did) needs
  * Verbose. All of it is still in the app's inbox whatever the level.
+ *
+ * A reminder also reaches every level; `messageFor` says so by category.
  */
 export function tierFor(severity: string, connections = false): NotifyLevel {
   if (connections || severity === 'alert') return 'minimal';
