@@ -32,7 +32,7 @@
   .pt-in { flex: 1; display: flex; flex-direction: column; padding: 16px 18px 18px; border-top: 4px solid var(--p-text); }
   .pt-kind.pt-kind { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 14px; margin: 0 0 12px; font-size: var(--fs-label-xs); }
   .pt-kind span { color: var(--p-soft); letter-spacing: 0; text-transform: none; }
-  h3 { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: clamp(1.5rem, 8.6cqi, 2.25rem); line-height: 0.95; letter-spacing: -0.045em; word-spacing: 0.04em; text-transform: uppercase; text-wrap: balance; overflow-wrap: break-word; }
+  h3 { margin: 0; font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: clamp(1.5rem, 8.6cqi, 2.25rem); line-height: 0.95; letter-spacing: var(--tracking-title); word-spacing: 0.04em; text-transform: uppercase; text-wrap: balance; overflow-wrap: break-word; }
   a { color: inherit; text-decoration: none; }
   a::after { content: ''; position: absolute; inset: 0; }
   a:focus-visible { outline: none; }

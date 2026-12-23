@@ -1,43 +1,40 @@
 <script lang="ts">
-  // A design in miniature, drawn from its own values: its page, its top bar,
-  // its headline and text faces, its highlight colour and its corners.
-  import { fontById } from '$lib/design/themes';
-  import type { Palette } from '$lib/design/themes';
+  // A design in miniature, drawn from its own values as a page of the site is
+  // now: the top bar, an opener in one of its poster colours with a title in
+  // its headline face, words on its page in its text face, and its other paints.
+  import type { ThemeLayer } from '$lib/design/model';
+  import { postersOf } from '$lib/design/paint-mix';
+  import { STOCK_FONTS, STOCK_PALETTE, fontById } from '$lib/design/themes';
 
   interface Props {
-    palette: Required<Palette>;
-    accent: string;
-    display: string;
-    body: string;
-    weight: number;
-    /** Card corners in the design, in px. */
-    corners?: number;
+    /** The whole design: everything it does not set is the original's. */
+    layer: ThemeLayer;
     text?: string;
   }
-  let { palette, accent, display, body, weight, corners = 0, text = 'The quick brown fox' }: Props = $props();
+  let { layer, text = 'The quick brown fox' }: Props = $props();
   const face = (id: string) => fontById(id)?.stack ?? 'inherit';
+  const pal = $derived({ ...STOCK_PALETTE.night, ...layer.palette.night });
+  const { paints, grounds } = $derived(postersOf(layer, 'night'));
+  const corners = $derived(Math.min(10, Number(layer.knobs.corners ?? 0) * 0.7));
 </script>
 
 <span
   class="mini"
-  style="--g: {palette.ground}; --i: {palette.ink}; --c: {palette.chrome}; --a: {accent}; --radius-card: {Math.min(10, corners * 0.7)}px; --font-display: {face(display)}; --font-display-weight: {weight}; --font-body: {face(body)}"
+  style="--g: {pal.ground}; --i: {pal.ink}; --c: {pal.chrome}; --pg: {grounds.orange.ground}; --pt: {grounds.orange.text}; --radius-card: {corners}px; --font-display: {face(layer.type.display ?? STOCK_FONTS.display)}; --font-display-weight: {layer.type.weight ?? 800}; --font-body: {face(layer.type.body ?? STOCK_FONTS.body)}; --case-title: {layer.knobs.titleCase === 'written' ? 'none' : 'uppercase'}"
   aria-hidden="true"
 >
   <span class="bar"></span>
   <span class="hl">Aa</span>
   {#if text}<span class="tx">{text}</span>{/if}
-  <span class="dot"></span>
+  <span class="pots">{#each [paints.petrol, paints.pale, paints.olive] as p, i (i)}<i style="background: {p}"></i>{/each}</span>
 </span>
 
 <style>
   .mini {
-    position: relative;
     display: grid;
     align-content: start;
-    gap: 4px;
     width: 100%;
     min-height: 56px;
-    padding: 14px 8px 6px;
     box-sizing: border-box;
     overflow: hidden;
     background: var(--g);
@@ -46,18 +43,22 @@
     border-radius: var(--radius-card);
   }
   .bar {
-    position: absolute;
-    inset: 0 0 auto 0;
-    height: 8px;
+    height: 7px;
     background: var(--c);
   }
   .hl {
+    padding: 7px 8px 6px;
     font-family: var(--font-display);
     font-weight: var(--font-display-weight);
     font-size: 22px;
-    line-height: 1;
+    line-height: 0.92;
+    letter-spacing: -0.045em;
+    text-transform: var(--case-title);
+    color: var(--pt);
+    background: var(--pg);
   }
   .tx {
+    padding: 5px 8px 0;
     font-family: var(--font-body);
     font-size: var(--fs-label-xs);
     white-space: nowrap;
@@ -65,13 +66,13 @@
     text-overflow: ellipsis;
     opacity: 0.8;
   }
-  .dot {
-    position: absolute;
-    right: 8px;
-    top: 20px;
+  .pots {
+    display: flex;
+    gap: 3px;
+    padding: 6px 8px 7px;
+  }
+  .pots i {
     width: 10px;
     height: 10px;
-    border-radius: 100px;
-    background: var(--a);
   }
 </style>

@@ -28,6 +28,7 @@ import { settingById, type SectionId, type Setting } from '$lib/design/settings'
 import { routeFor } from '$lib/design/studio-filter';
 import { LAYOUT_LABELS } from '$lib/design/studio-permanent';
 import type { LayoutName } from '$lib/layout/layouts';
+import type { ProjectsView } from '$lib/projects/view-choice';
 import type { PageData } from '../../../../routes/admin/estate/design-system/studio/$types';
 import { act } from './actions';
 import { Draft } from './draft.svelte';
@@ -88,6 +89,8 @@ export class Studio extends Base {
   picked = $state.raw<Element | null>(null);
   /** Goes up each time the draft is drawn, so what was read off the page is read again. */
   painted = $state(0);
+  /** A way to draw /projects, looked at in the preview; null for the one it has. */
+  projectsView = $state<ProjectsView | null>(null);
   /** A spacing setting whose parts are outlined. */
   highlight = $state.raw<(typeof GRID_TOKENS)[number] | null>(null);
   /** Parts outlined by the Check section. */
@@ -182,9 +185,9 @@ export class Studio extends Base {
       .reduce<ThemeLayer>((acc, sc) => mergeLayers(acc, sc), s);
   });
   /** Change the chosen part, making its layer if this is its first change. */
-  edit = (fn: (l: ThemeLayer) => void, record = true) => {
+  edit = (fn: (l: ThemeLayer) => void, record = true) => this.#change(this.target, fn, record);
+  #change(target: Target | null, fn: (l: ThemeLayer) => void, record: boolean) {
     const d = this.draft.now;
-    const target = this.target;
     if (!target) fn(d);
     else {
       let i = d.scopes.findIndex((sc) => sameTarget(sc, target));
@@ -196,11 +199,27 @@ export class Studio extends Base {
       if (record && layerIsEmpty(d.scopes[i])) d.scopes.splice(i, 1);
     }
     if (record) this.draft.commit();
+  }
+  /** What a part of the site has of its own, if anything. */
+  scopeAt = (at: Target): Scope | undefined => this.draft.now.scopes.find((sc) => sameTarget(sc, at));
+  /** The colour a part of the site opens in; none is the one it was given ($lib/design/grounds). */
+  openIn = (at: Target, ground: ThemeLayer['ground']) =>
+    this.#change(at, (l) => {
+      if (ground) l.ground = ground;
+      else delete l.ground;
+    }, true);
+  /** Show a part of the site, and send changes to all of it. */
+  goToPart = (route: string) => {
+    this.show(route);
+    this.pinned = null;
+    this.kind = this.options.some((o) => o.kind === `section:${route}`) ? `section:${route}` : 'page';
   };
   aim = (kind: string) => {
     this.pinned = null;
     this.kind = kind;
   };
+  /** A part of the site in a word or two, for a small poster. */
+  shortName = (route: string): string => this.data.sections.find((x) => x.route === route)?.label ?? this.pageByRoute.get(route)?.name.split(' · ').at(-1) ?? route;
   scopeName(sc: Target): string {
     const named = this.pageByRoute.get(sc.route)?.name;
     if (!sc.exact) return `All of ${this.data.sections.find((x) => x.route === sc.route)?.label ?? named ?? sc.route}`;

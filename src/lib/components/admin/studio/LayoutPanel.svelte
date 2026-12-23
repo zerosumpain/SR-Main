@@ -2,6 +2,7 @@
   // The design studio's Layout: how the page in the preview is arranged,
   // chosen from drawings, and which pages use which.
   import type { LayoutName } from '$lib/layout/layouts';
+  import { PROJECTS_VIEWS, type ProjectsView } from '$lib/projects/view-choice';
   import LayoutThumb from './LayoutThumb.svelte';
   import { useStudio, type StudioPage } from './studio.svelte';
 
@@ -14,6 +15,12 @@
     else draft.pageLayouts[p.route] = name as LayoutName;
     studio.draft.commit();
   }
+  /** Read again each time the preview is drawn. */
+  const wall = $derived.by(() => {
+    void studio.painted;
+    return !!studio.doc?.querySelector('.posters');
+  });
+  const VIEWS: Record<ProjectsView, string> = { posters: 'Posters', sentence: 'A sentence', place: 'A place', notes: 'Notes' };
   let find = $state('');
   const found = $derived.by(() => {
     const q = find.trim().toLowerCase();
@@ -37,6 +44,21 @@
       {/each}
     </div>
     {#if draft.pageLayouts[page.route]}<button type="button" class="link" onclick={() => choose(page, usual(page))}>Back to the usual layout</button>{/if}
+  {:else if studio.path === '/projects'}
+    <p class="help">The projects page can be drawn four ways. Pick one to look at it here; nobody else sees it.</p>
+    <div class="views" role="group" aria-label="How the projects are drawn">
+      {#each PROJECTS_VIEWS as v (v)}
+        <button type="button" class:on={studio.projectsView === v} aria-pressed={studio.projectsView === v} onclick={() => (studio.projectsView = studio.projectsView === v ? null : v)}>{VIEWS[v]}</button>
+      {/each}
+    </div>
+    <p class="help">To make one everybody’s, <a href="/admin/content/hero">choose it in Content, Front page</a>. It is not part of a design, so Publish here does not change it.</p>
+  {:else if wall}
+    <p class="help">{studio.pageName} is a wall of posters, each drawn for its own subject, so there is no layout to choose. What you can change for all of them:</p>
+    <p class="ways">
+      <button type="button" class="link" onclick={() => (studio.section = 'posters')}>Their colours</button>
+      <button type="button" class="link" onclick={() => (studio.section = 'type')}>Their type</button>
+      <button type="button" class="link" onclick={() => (studio.section = 'finish')}>Their movement</button>
+    </p>
   {:else}
     <p class="help">{studio.pageName} is arranged by hand, so it has no layout to choose.</p>
   {/if}
@@ -91,6 +113,30 @@
     font-size: var(--fs-label);
     line-height: 1.45;
     color: var(--text-muted);
+  }
+  .views,
+  .ways {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    margin: 0;
+  }
+  .views {
+    gap: 6px;
+  }
+  .views button {
+    padding: 6px 10px;
+    font: inherit;
+    font-size: var(--fs-label);
+    color: inherit;
+    background: none;
+    border: 1px solid var(--line-strong);
+    border-radius: 0;
+    cursor: pointer;
+  }
+  .views button.on {
+    color: var(--bg);
+    background: var(--text-primary);
   }
   .thumbs {
     gap: 8px;

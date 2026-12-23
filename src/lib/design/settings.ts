@@ -11,12 +11,15 @@
 import { GRID_TOKENS, KNOB_CONTROLS, READING_CONTROLS, SCALES, defaultAt, formatSlider, sliderToken, sliderValue, type KnobSection } from './controls';
 import { knobDef, knobTokens } from './knobs';
 import type { GridToken, ThemeLayer } from './model';
+import { GROUND_LIST, groundName } from './paint-mix';
+import { PAINT_STRENGTH, type PaintFamily } from './paints';
 import { FONTS, STOCK_ACCENT, STOCK_FONTS, STOCK_PALETTE, STOCK_SECOND, STOCK_STATUS, fontById, type FontRole, type Ground, type PaletteKey, type StatusId } from './themes';
 
 /** The studio's sections, in the order of its rail. */
 export const SECTIONS = [
   { id: 'looks', label: 'Looks', what: 'Whole looks, colour schemes and your saved versions' },
   { id: 'colour', label: 'Colour', what: 'Highlight colours, page colours, good and warning' },
+  { id: 'posters', label: 'Posters', what: 'The colour each part of the site opens in, and the paints' },
   { id: 'type', label: 'Type', what: 'Faces, how text reads, titles and labels' },
   { id: 'shape', label: 'Shape', what: 'Corners, cards, lines and buttons' },
   { id: 'space', label: 'Space', what: 'Density, the page opener, gaps and column widths' },
@@ -143,6 +146,39 @@ function colours(): Setting[] {
   return out;
 }
 
+/** What a paint family is called, and what it takes its hue from until it has a colour of its own. */
+export const FAMILY_WORDS: Record<PaintFamily, { label: string; follows: string; makes: string; words: string }> = {
+  warm: { label: 'Warm posters', follows: 'the highlight colour on dark pages', makes: 'Orange, and the burnt and rust that go with it', words: 'orange burnt rust' },
+  cool: { label: 'Cool posters', follows: 'the second colour', makes: 'Petrol, pale and the night sky', words: 'petrol deep pale sky blue' },
+  green: { label: 'Green posters', follows: 'the colour for good', makes: 'Olive and leaf', words: 'olive leaf' },
+};
+function posters(): Setting[] {
+  const out: Setting[] = [
+    {
+      // '' is the site's own list ($lib/design/grounds), which no one colour stands for.
+      kind: 'choice', id: 'ground', section: 'posters', group: 'Opens in', label: 'Colour it opens in', words: 'poster opener cover title band ground background section', ctl: 'ctl-ground', stock: '',
+      options: [{ value: '', name: 'The one it was given' }, ...GROUND_LIST.map((g) => ({ value: g.id, name: g.name }))],
+      read: (l) => l.ground,
+      write: (l, v) => put(l, 'ground', (v || undefined) as ThemeLayer['ground']),
+      say: (v) => (v ? groundName(String(v)) : 'The one it was given'),
+    },
+  ];
+  for (const f of Object.keys(FAMILY_WORDS) as PaintFamily[])
+    out.push({
+      kind: 'colour', id: `paint.${f}`, section: 'posters', group: 'Paints', label: FAMILY_WORDS[f].label, words: `paint ground tile ${FAMILY_WORDS[f].words}`, ctl: `ctl-paint-${f}`, stock: '', optional: true,
+      read: (l) => l.paints[f],
+      write: (l, v) => put(l.paints, f, v as string | undefined),
+      say: (v) => (v ? String(v) : `Follows ${FAMILY_WORDS[f].follows}`),
+    });
+  out.push({
+    kind: 'range', id: 'paint.strength', section: 'posters', group: 'Paints', label: 'Strength of the paints', words: 'poster saturation vivid soft muted bright', ctl: 'ctl-paint-strength', min: PAINT_STRENGTH.min * 100, max: PAINT_STRENGTH.max * 100, step: 5, stock: 100,
+    read: (l) => (l.paints.strength === undefined ? undefined : Math.round(l.paints.strength * 100)),
+    write: (l, v) => put(l.paints, 'strength', v === undefined ? undefined : Number(v) / 100),
+    say: percent,
+  });
+  return out;
+}
+
 const WEIGHTS: Record<number, string> = { 300: 'Light', 400: 'Regular', 500: 'Medium', 600: 'Semibold', 700: 'Bold', 800: 'Extra bold', 900: 'Black' };
 export const sayWeight = (v: SettingValue) => WEIGHTS[Number(v)] ?? String(v);
 export const saySpacing = (v: SettingValue) => (Number(v) === 0 ? 'Normal' : Number(v) < 0 ? `Tighter (${Number(v) / 10})` : `Looser (+${Number(v) / 10})`);
@@ -229,7 +265,7 @@ const grain: Setting = {
 };
 
 export const SETTINGS: readonly Setting[] = (() => {
-  const all = [...colours(), ...type(), ...scales(), ...knobs(), grain, ...grid()];
+  const all = [...colours(), ...posters(), ...type(), ...scales(), ...knobs(), grain, ...grid()];
   const rank = (s: Setting) => SECTIONS.findIndex((x) => x.id === s.section);
   return all.map((s, i) => ({ s, i })).sort((a, b) => rank(a.s) - rank(b.s) || a.i - b.i).map((x) => x.s);
 })();
@@ -282,6 +318,10 @@ const NAMED: [RegExp, string][] = [
   [/^--(good(-line|-on-dark)?|success(-bg|-border)?)$/, 'status.good'],
   [/^--warn(-bg|-border)?$/, 'status.warn'],
   [/^--(error(-hover|-bg|-border)?|status-fail)$/, 'status.error'],
+  // A paint's own setting, not the colour it may be following: that one moves links too.
+  [/^--c-(orange|burnt|rust)$/, 'paint.warm'],
+  [/^--c-(petrol|deep|pale)$/, 'paint.cool'],
+  [/^--c-(olive|leaf)$/, 'paint.green'],
   [/^--font-display$/, 'face.display'],
   [/^--font-(body|sans)$/, 'face.body'],
   [/^--font-(mono|code|brand)$/, 'face.mono'],

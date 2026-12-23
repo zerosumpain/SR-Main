@@ -132,7 +132,7 @@
   .slice { height: 25%; }
   .marks { position: absolute; inset: var(--air) 0 var(--foot); list-style: none; margin: 0; padding: 0; }
   .marks li { position: absolute; top: calc(100% * var(--at)); left: var(--pad); width: 43cqi; padding-top: 10px; border-top: 3px solid var(--c-cream); display: flex; align-items: flex-start; gap: 4px 22px; }
-  .marks b, .end b { flex: none; font-family: var(--font-display); font-weight: 800; font-size: var(--fs-num-lg); line-height: 1; letter-spacing: -0.045em; }
+  .marks b, .end b { flex: none; font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: var(--fs-num-lg); line-height: 1; letter-spacing: var(--tracking-title); }
   .marks .sub { padding-top: 6px; color: var(--c-cream); }
   .pic { position: absolute; right: 0; bottom: 100%; line-height: 0; }
   .hangs .pic { top: -3px; bottom: auto; }
@@ -153,7 +153,7 @@
   @keyframes hump { from { transform: translateY(12px); } to { transform: none; } }
   .rail { position: absolute; inset: 0; padding: calc(var(--air) + 24px) 0 170px; pointer-events: none; }
   .gauge { position: sticky; top: calc(50svh - 40px); width: max-content; margin-left: calc(var(--x) + 5cqi); padding: 12px 18px 10px; background: var(--c-orange); color: var(--c-ink); }
-  .gauge b { display: block; font-family: var(--font-display); font-weight: 800; font-size: var(--fs-num-lg); line-height: 1; letter-spacing: -0.05em; font-variant-numeric: tabular-nums; }
+  .gauge b { display: block; font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: var(--fs-num-lg); line-height: 1; letter-spacing: -0.05em; font-variant-numeric: tabular-nums; }
   .gauge span { font-family: var(--font-mono); font-size: var(--fs-label); font-weight: 500; }
   .asleep { visibility: hidden; }
   .end { position: absolute; left: var(--pad); bottom: var(--pad); width: 43cqi; display: grid; gap: 8px; }

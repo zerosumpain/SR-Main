@@ -70,7 +70,7 @@
   li button { width: 100%; height: 100%; display: grid; gap: 6px; align-content: start; justify-items: center; padding: 10px 4px; background: none; border: 0; cursor: pointer; color: inherit; font: inherit; font-size: var(--fs-body-sm); line-height: 1.2; text-align: center; }
   li button:hover { background: var(--p-line); }
   li button[aria-pressed='true'] { background: var(--c-ink); color: var(--c-cream); }
-  .no { font-family: var(--font-display); font-weight: 800; font-size: clamp(2rem, 4cqi, 4rem); line-height: 0.9; letter-spacing: -0.045em; }
+  .no { font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: clamp(2rem, 4cqi, 4rem); line-height: 0.9; letter-spacing: var(--tracking-title); }
   .past .no { color: var(--p-mark); }
 
   .card { margin-top: 28px; display: flex; flex-wrap: wrap; gap: 18px 40px; align-items: center; padding: clamp(20px, 2.6cqi, 36px); }

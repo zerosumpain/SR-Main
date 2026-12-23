@@ -9,8 +9,9 @@
   import { knobNow, lookKnobs } from '$lib/design/controls';
   import type { KnobId } from '$lib/design/knobs';
   import { putLook, putScheme } from '$lib/design/looks';
-  import { mergeLayers } from '$lib/design/model';
-  import { LOOKS, PAIRINGS, SCHEMES, STOCK_FONTS, type Look } from '$lib/design/themes';
+  import { emptyLayer, mergeLayers, type ThemeLayer } from '$lib/design/model';
+  import { postersOf } from '$lib/design/paint-mix';
+  import { LOOKS, PAIRINGS, SCHEMES, STOCK_FONTS, type Look, type Scheme } from '$lib/design/themes';
 
   interface Props extends PanelProps {
     mode: 'day' | 'night' | undefined;
@@ -23,6 +24,19 @@
   const eff = $derived(mergeLayers(inherited, layer));
   const schemeNow = $derived(eff.scheme ?? (eff.palette.day || eff.palette.night ? null : 'original'));
 
+  /** What putting a look, or a scheme, on would give: the paints set by hand stay. */
+  function wearing(look: Look): ThemeLayer {
+    const l = { ...emptyLayer(), paints: eff.paints };
+    putLook(l, look, false, {});
+    return l;
+  }
+  const pots = (sc: Scheme): string[] => {
+    const l = { ...emptyLayer(), paints: eff.paints };
+    putScheme(l, sc, false);
+    const { paints } = postersOf(l, 'night');
+    return [paints.orange, paints.petrol, paints.pale];
+  };
+
   const lookOn = (look: Look) => {
     const pr = PAIRINGS.find((p) => p.id === look.pairing)!;
     const type = eff.type.display ?? 'inter';
@@ -34,13 +48,11 @@
 
 <section class="colour">
   <h3>Whole looks</h3>
-  <p class="help">Colours, type, shape and texture in one press. Pick one, then fine-tune it in the other sections. How big text is, and how it reads, stay as you set them.</p>
+  <p class="help">Colours, posters, type, shape and texture in one press. Pick one, then fine-tune it in the other sections. How big text is, and how it reads, stay as you set them.</p>
   <div class="cards sr-grid" data-kind="cols" style="--cols: 2">
     {#each LOOKS as look (look.id)}
-      {@const sc = SCHEMES.find((s) => s.id === look.scheme)!}
-      {@const pr = PAIRINGS.find((p) => p.id === look.pairing)!}
       <button type="button" class="card" class:on={lookOn(look)} aria-pressed={lookOn(look)} onclick={() => edit((l) => putLook(l, look, site, inherited.knobs))}>
-        <MiniLook palette={sc.night} accent={sc.accent.night} display={pr.display} body={pr.body} weight={pr.weight} corners={Number(look.knobs?.corners ?? 0)} />
+        <MiniLook layer={wearing(look)} />
         <span class="c-name">{look.name}</span>
         <span class="c-sub">{look.blurb}</span>
       </button>
@@ -70,6 +82,7 @@
             </span>
           {/each}
         </span>
+        <span class="pots">{#each pots(sc) as p, i (i)}<i style="background: {p}"></i>{/each}</span>
         <span class="c-name">{sc.name}</span>
       </button>
     {/each}
@@ -102,6 +115,14 @@
     font-size: var(--fs-label);
     color: var(--text-muted);
     line-height: 1.45;
+  }
+  /* The posters the scheme's colours paint. */
+  .pots {
+    display: flex;
+    height: 14px;
+  }
+  .pots i {
+    flex: 1;
   }
   .cards {
     gap: 10px;

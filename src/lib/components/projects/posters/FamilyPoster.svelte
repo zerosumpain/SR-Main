@@ -3,7 +3,7 @@
   // the next family's block, which is what the page opens through.
   import type { Snippet } from 'svelte';
   import Track from '$lib/components/now/Track.svelte';
-  import { wordEms } from '$lib/design/word-width';
+  import { emVar, wordEms } from '$lib/design/word-width';
   import type { ProjectEntry } from '$lib/projects/views';
   import Block from './Block.svelte';
   import { across, type Family } from './posters';
@@ -22,7 +22,7 @@
 <Track id={f.at}>
   <section class="poster pf-poster" data-ground={f.ground} aria-labelledby="{f.at}-t">
     <header>
-      <h2 id="{f.at}-t" style="--em: {wordEms(f.title)}">{f.title}</h2>
+      <h2 id="{f.at}-t" style="--em: {emVar(wordEms(f.title))}">{f.title}</h2>
       <div class="pf-side">
         <p class="say">{f.says}</p>
         <p class="pf-count"><b>{entries.length}</b><span class="pf-row" aria-hidden="true">{#each entries as e (e.key)}<i></i>{/each}</span></p>
@@ -44,10 +44,10 @@
 <style>
   .pf-poster { --tiles: clamp(10px, 1vw, 16px); box-sizing: border-box; container-type: inline-size; overflow: clip; display: flex; flex-direction: column; gap: clamp(20px, 2.2vw, 34px); min-height: calc(100svh - var(--site-nav-height)); padding: clamp(24px, 2.6vw, 40px) var(--gutter); }
   header { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px clamp(28px, 4vw, 64px); }
-  h2 { flex: none; margin: 0 0 0 -0.04em; font-family: var(--font-display); font-weight: 800; font-size: min(9rem, calc((100cqi - 2 * var(--gutter)) * 0.64 / var(--em))); line-height: 0.8; letter-spacing: -0.045em; text-transform: uppercase; white-space: nowrap; padding-bottom: 0.04em; }
+  h2 { flex: none; margin: 0 0 0 -0.04em; font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: min(9rem, calc((100cqi - 2 * var(--gutter)) * 0.64 / var(--em))); line-height: 0.8; letter-spacing: var(--tracking-title); text-transform: uppercase; white-space: nowrap; padding-bottom: 0.04em; }
   .pf-side { flex: 1; min-width: 0; display: grid; gap: 12px; }
   .pf-count { display: flex; align-items: center; gap: 12px; margin: 0; }
-  .pf-count b { font-family: var(--font-display); font-weight: 800; font-size: var(--fs-num-lg, 2rem); line-height: 1; letter-spacing: -0.045em; }
+  .pf-count b { font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: var(--fs-num-lg, 2rem); line-height: 1; letter-spacing: var(--tracking-title); }
   .pf-row { flex: 1; display: flex; flex-wrap: wrap; gap: 5px; }
   .pf-row i { width: 16px; height: 16px; background: var(--p-text); }
   .pf-tiles { flex: 1; display: flex; flex-wrap: wrap; align-items: stretch; gap: var(--tiles); }

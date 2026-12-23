@@ -41,7 +41,7 @@
   .on { flex: 1; min-height: 0; padding-top: 40px; box-sizing: border-box; }
   ul { flex: none; list-style: none; margin: 0; padding: 14px 0 calc(16px + 100lvh - 100svh); display: flex; background: var(--p-text); color: var(--p-ground); }
   li { flex: 1 1 0; min-width: 0; display: grid; gap: 4px; text-align: center; font-size: clamp(0.8125rem, 1.55cqi, 1.375rem); font-weight: 600; line-height: 1.2; }
-  b { font-family: var(--font-display); font-weight: 800; font-size: clamp(2rem, 3.8cqi, 4rem); line-height: 1; letter-spacing: -0.045em; }
+  b { font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: clamp(2rem, 3.8cqi, 4rem); line-height: 1; letter-spacing: var(--tracking-title); }
   @media (max-width: 820px) {
     .desk { margin-inline: calc(-1 * var(--pad)); height: 480px; }
     ul { padding-bottom: 14px; }

@@ -24,7 +24,7 @@
   .quiet .only { opacity: 1; }
   .note { animation: buzz 5s infinite; }
   @keyframes buzz { 0%, 86%, 100% { transform: none; } 88%, 92%, 96% { transform: translateX(-5px); } 90%, 94%, 98% { transform: translateX(5px); } }
-  text { font-family: var(--font-display); font-weight: 800; letter-spacing: -0.03em; fill: var(--c-ink); }
+  text { font-family: var(--font-display); font-weight: var(--font-display-weight); letter-spacing: -0.03em; fill: var(--c-ink); }
   .from { font-size: 28px; }
   .only { font-size: 38px; }
 </style>

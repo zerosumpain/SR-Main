@@ -61,7 +61,7 @@
   .cols:global([data-wait]) .pile { clip-path: inset(100% 0 0); }
   /* Sheets, with a sliver of light between them. */
   .seg { display: block; background: repeating-linear-gradient(to top, var(--s) 0 calc(var(--thick) * 0.78), transparent calc(var(--thick) * 0.78) var(--thick)); transition: opacity 0.3s; }
-  .sum { font-family: var(--font-display); font-weight: 800; font-size: clamp(1.0625rem, 2.4cqi, 2.25rem); letter-spacing: -0.045em; line-height: 1; padding-bottom: 8px; }
+  .sum { font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: clamp(1.0625rem, 2.4cqi, 2.25rem); letter-spacing: var(--tracking-title); line-height: 1; padding-bottom: 8px; }
   .wk { padding-top: 10px; font-size: var(--fs-body-sm); line-height: 1.2; }
   [data-focus='useful'] .seg:not(.useful), [data-focus='notUseful'] .seg:not(.notUseful), [data-focus='undecided'] .seg:not(.undecided) { opacity: 0.22; }
   @container (max-width: 700px) { .col:nth-last-child(even) .wk { visibility: hidden; } .wk { white-space: nowrap; margin-inline: -20px; } }

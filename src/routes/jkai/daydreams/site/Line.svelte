@@ -30,7 +30,7 @@
   .line { --cols: minmax(0, 5fr) minmax(0, 6fr); --gap: clamp(20px, 3vw, 48px); }
   .stops { display: grid; grid-template-columns: repeat(var(--stops), minmax(0, 1fr)); width: calc((100% - var(--gap)) * 6 / 11); margin: 0 0 12px auto; font-size: var(--fs-body-sm); font-weight: 600; text-align: center; }
   .rows > li { display: grid; grid-template-columns: var(--cols); align-items: center; gap: 14px var(--gap); padding: 18px 0 20px; border-top: 4px solid var(--p-text); }
-  h3 { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: var(--fs-num-md); line-height: 1.12; letter-spacing: -0.03em; }
+  h3 { margin: 0; font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: var(--fs-num-md); line-height: 1.12; letter-spacing: -0.03em; }
   h3 a { color: inherit; text-decoration: none; }
   h3 a:hover { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 0.18em; }
   p { margin: 6px 0 0; line-height: 1.4; }

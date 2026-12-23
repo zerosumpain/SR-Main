@@ -110,7 +110,7 @@
   .smoke i:nth-child(2) { width: 58%; left: 22%; bottom: 30%; animation-delay: 0.2s; }
   .smoke i:nth-child(3) { width: 34%; left: 70%; bottom: 72%; animation-delay: 0.4s; }
   .read { min-height: 3.2em; margin: 14px 0 0; font-size: var(--fs-body-lg); line-height: 1.4; }
-  .read b { margin-right: 6px; font-family: var(--font-display); font-weight: 800; font-size: var(--fs-num-md); letter-spacing: -0.03em; }
+  .read b { margin-right: 6px; font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: var(--fs-num-md); letter-spacing: -0.03em; }
   .read a { margin-left: 10px; color: inherit; font-weight: 600; text-underline-offset: 0.2em; }
   .key { display: flex; flex-wrap: wrap; gap: 8px 26px; font-size: var(--fs-body-sm); }
   .key li { display: flex; align-items: center; gap: 9px; }

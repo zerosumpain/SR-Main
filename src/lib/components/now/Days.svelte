@@ -132,7 +132,7 @@
   .plot { position: relative; flex: 1; min-height: 340px; margin-top: -52px; cursor: crosshair; touch-action: pan-y; }
   .over { position: absolute; inset: 0; }
   .peak, .nameday { position: absolute; margin: 0; pointer-events: none; white-space: nowrap; font-size: var(--fs-body-sm); line-height: 1.25; }
-  :is(.peak, .nameday) b { display: block; font-family: var(--font-display); font-weight: 800; font-size: var(--fs-num-md); letter-spacing: -0.04em; line-height: 1.05; }
+  :is(.peak, .nameday) b { display: block; font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: var(--fs-num-md); letter-spacing: -0.04em; line-height: 1.05; }
   .peak { translate: -14px -100%; transition: opacity 0.3s 0.1s; }
   .peak.right { translate: calc(14px - 100%) -100%; text-align: right; }
   /* It would only have dots falling through it before they have landed. */

@@ -58,7 +58,7 @@
   .open .arm { transform: rotate(-80deg); }
   ol { list-style: none; margin: 0 calc(-1 * var(--gutter)); padding: 26px var(--gutter); display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); background: var(--c-deep); color: var(--c-paper); }
   li { display: grid; gap: 4px; align-content: start; padding: 0 6px; text-align: center; font-size: var(--fs-body-sm); line-height: 1.3; transition: opacity 0.4s; }
-  li b { font-family: var(--font-display); font-weight: 800; font-size: clamp(1.0625rem, 2.4cqi, 2.25rem); line-height: 1; letter-spacing: -0.035em; }
+  li b { font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: clamp(1.0625rem, 2.4cqi, 2.25rem); line-height: 1; letter-spacing: -0.035em; }
   .beyond { opacity: 0.72; }
   .rt .say { min-height: 3em; }
   @container (max-width: 640px) { .road { padding-top: 80px; } .van { width: 84px; top: 26px; } .bar { height: 80px; top: 0; left: calc((100% / var(--n)) * (var(--stop) + 0.5) + 36px); } }

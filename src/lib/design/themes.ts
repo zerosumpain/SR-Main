@@ -189,6 +189,12 @@ export interface Font {
    * nearest.
    */
   weights: [number, number];
+  /**
+   * For a headline face: how wide its capitals and figures are beside Inter's at 800, at the
+   * widest of a page's titles. A title set to fill its column is measured in Inter (./word-width),
+   * so without this a wide face breaks a line it should not. Measured in a browser; none is 1.
+   */
+  wide?: number;
   /** The roles the font is offered for. */
   roles: FontRole[];
   /** What it feels like, in a few words. */
@@ -201,28 +207,28 @@ export interface Font {
  */
 export const FONTS: Font[] = [
   { id: 'inter', name: 'Inter', stack: "'Inter', system-ui, sans-serif", google: 'Inter:opsz,wght@14..32,300..900', weights: [300, 900], roles: ['display', 'body'], feel: 'Neutral, crisp sans' },
-  { id: 'atkinson', name: 'Atkinson Hyperlegible', stack: "'Atkinson Hyperlegible Next', system-ui, sans-serif", google: 'Atkinson+Hyperlegible+Next:ital,wght@0,300..800;1,300..800', weights: [300, 800], roles: ['display', 'body'], feel: 'Drawn to be easy to read: no two letters look alike (the site’s text face)' },
-  { id: 'dm-sans', name: 'DM Sans', stack: "'DM Sans', system-ui, sans-serif", google: 'DM+Sans:ital,opsz,wght@0,9..40,300..900;1,9..40,400', weights: [300, 900], roles: ['display', 'body'], feel: 'Friendly geometric sans (the text face until December 2026)' },
-  { id: 'space-grotesk', name: 'Space Grotesk', stack: "'Space Grotesk', system-ui, sans-serif", google: 'Space+Grotesk:wght@300..700', weights: [300, 700], roles: ['display', 'body'], feel: 'Quirky technical sans' },
-  { id: 'work-sans', name: 'Work Sans', stack: "'Work Sans', system-ui, sans-serif", google: 'Work+Sans:wght@300..900', weights: [300, 900], roles: ['display', 'body'], feel: 'Plain, sturdy sans' },
-  { id: 'manrope', name: 'Manrope', stack: "'Manrope', system-ui, sans-serif", google: 'Manrope:wght@300..800', weights: [300, 800], roles: ['display', 'body'], feel: 'Soft modern sans' },
-  { id: 'ibm-plex-sans', name: 'IBM Plex Sans', stack: "'IBM Plex Sans', system-ui, sans-serif", google: 'IBM+Plex+Sans:ital,wght@0,300..700;1,400', weights: [300, 700], roles: ['display', 'body'], feel: 'Engineered, corporate sans' },
-  { id: 'bricolage', name: 'Bricolage Grotesque', stack: "'Bricolage Grotesque', system-ui, sans-serif", google: 'Bricolage+Grotesque:opsz,wght@12..96,300..800', weights: [300, 800], roles: ['display', 'body'], feel: 'Characterful, a little wonky' },
-  { id: 'syne', name: 'Syne', stack: "'Syne', system-ui, sans-serif", google: 'Syne:wght@400..800', weights: [400, 800], roles: ['display'], feel: 'Wide, art-school headlines' },
-  { id: 'archivo-black', name: 'Archivo Black', stack: "'Archivo Black', 'Inter', system-ui, sans-serif", google: 'Archivo+Black', weights: [400, 400], roles: ['display'], feel: 'Heavy poster headlines' },
-  { id: 'fraunces', name: 'Fraunces', stack: "'Fraunces', Georgia, serif", google: 'Fraunces:ital,opsz,wght@0,9..144,300..900;1,9..144,300..900', weights: [300, 900], roles: ['display', 'body'], feel: 'Soft old-style serif' },
-  { id: 'playfair', name: 'Playfair Display', stack: "'Playfair Display', Georgia, serif", google: 'Playfair+Display:ital,wght@0,400..900;1,400..900', weights: [400, 900], roles: ['display'], feel: 'High-contrast magazine serif' },
-  { id: 'instrument-serif', name: 'Instrument Serif', stack: "'Instrument Serif', Georgia, serif", google: 'Instrument+Serif:ital@0;1', weights: [400, 400], roles: ['display'], feel: 'Slim, elegant serif headlines' },
-  { id: 'zilla-slab', name: 'Zilla Slab', stack: "'Zilla Slab', Georgia, serif", google: 'Zilla+Slab:wght@400;500;600;700', weights: [400, 700], roles: ['display', 'body'], feel: 'Slab serif with a typewriter edge' },
-  { id: 'source-serif', name: 'Source Serif', stack: "'Source Serif 4', Georgia, serif", google: 'Source+Serif+4:ital,opsz,wght@0,8..60,300..900;1,8..60,300..900', weights: [300, 900], roles: ['display', 'body'], feel: 'Bookish serif for long reading' },
-  { id: 'lora', name: 'Lora', stack: "'Lora', Georgia, serif", google: 'Lora:ital,wght@0,400..700;1,400..700', weights: [400, 700], roles: ['display', 'body'], feel: 'Warm calligraphic serif' },
-  { id: 'ibm-plex-serif', name: 'IBM Plex Serif', stack: "'IBM Plex Serif', Georgia, serif", google: 'IBM+Plex+Serif:ital,wght@0,400;0,500;0,600;0,700;1,400', weights: [400, 700], roles: ['display', 'body'], feel: 'Engineered serif' },
-  { id: 'georgia', name: 'Georgia', stack: "Georgia, 'Times New Roman', serif", weights: [400, 700], roles: ['display', 'body'], feel: 'Classic serif, no download' },
-  { id: 'system', name: 'System', stack: "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif", weights: [300, 900], roles: ['display', 'body'], feel: 'The device’s own font, no download' },
-  { id: 'jetbrains-mono', name: 'JetBrains Mono', stack: "'JetBrains Mono', ui-monospace, monospace", google: 'JetBrains+Mono:ital,wght@0,400..800;1,400', weights: [400, 800], roles: ['mono', 'display'], feel: 'Clear coding mono (the original labels)' },
-  { id: 'dm-mono', name: 'DM Mono', stack: "'DM Mono', ui-monospace, monospace", weights: [400, 500], roles: ['mono', 'display'], feel: 'Light, rounded mono' },
-  { id: 'ibm-plex-mono', name: 'IBM Plex Mono', stack: "'IBM Plex Mono', ui-monospace, monospace", google: 'IBM+Plex+Mono:wght@400;500;600;700', weights: [400, 700], roles: ['mono', 'display'], feel: 'Typewriter-ish mono' },
-  { id: 'space-mono', name: 'Space Mono', stack: "'Space Mono', ui-monospace, monospace", google: 'Space+Mono:wght@400;700', weights: [400, 700], roles: ['mono', 'display'], feel: 'Retro-future mono' },
+  { id: 'atkinson', name: 'Atkinson Hyperlegible', stack: "'Atkinson Hyperlegible Next', system-ui, sans-serif", google: 'Atkinson+Hyperlegible+Next:ital,wght@0,300..800;1,300..800', weights: [300, 800], wide: 1.05, roles: ['display', 'body'], feel: 'Drawn to be easy to read: no two letters look alike (the site’s text face)' },
+  { id: 'dm-sans', name: 'DM Sans', stack: "'DM Sans', system-ui, sans-serif", google: 'DM+Sans:ital,opsz,wght@0,9..40,300..900;1,9..40,400', weights: [300, 900], wide: 0.95, roles: ['display', 'body'], feel: 'Friendly geometric sans (the text face until December 2026)' },
+  { id: 'space-grotesk', name: 'Space Grotesk', stack: "'Space Grotesk', system-ui, sans-serif", google: 'Space+Grotesk:wght@300..700', weights: [300, 700], wide: 0.99, roles: ['display', 'body'], feel: 'Quirky technical sans' },
+  { id: 'work-sans', name: 'Work Sans', stack: "'Work Sans', system-ui, sans-serif", google: 'Work+Sans:wght@300..900', weights: [300, 900], wide: 1.06, roles: ['display', 'body'], feel: 'Plain, sturdy sans' },
+  { id: 'manrope', name: 'Manrope', stack: "'Manrope', system-ui, sans-serif", google: 'Manrope:wght@300..800', weights: [300, 800], wide: 1.02, roles: ['display', 'body'], feel: 'Soft modern sans' },
+  { id: 'ibm-plex-sans', name: 'IBM Plex Sans', stack: "'IBM Plex Sans', system-ui, sans-serif", google: 'IBM+Plex+Sans:ital,wght@0,300..700;1,400', weights: [300, 700], wide: 1.03, roles: ['display', 'body'], feel: 'Engineered, corporate sans' },
+  { id: 'bricolage', name: 'Bricolage Grotesque', stack: "'Bricolage Grotesque', system-ui, sans-serif", google: 'Bricolage+Grotesque:opsz,wght@12..96,300..800', weights: [300, 800], wide: 0.96, roles: ['display', 'body'], feel: 'Characterful, a little wonky' },
+  { id: 'syne', name: 'Syne', stack: "'Syne', system-ui, sans-serif", google: 'Syne:wght@400..800', weights: [400, 800], wide: 1.86, roles: ['display'], feel: 'Wide, art-school headlines' },
+  { id: 'archivo-black', name: 'Archivo Black', stack: "'Archivo Black', 'Inter', system-ui, sans-serif", google: 'Archivo+Black', weights: [400, 400], wide: 1.17, roles: ['display'], feel: 'Heavy poster headlines' },
+  { id: 'fraunces', name: 'Fraunces', stack: "'Fraunces', Georgia, serif", google: 'Fraunces:ital,opsz,wght@0,9..144,300..900;1,9..144,300..900', weights: [300, 900], wide: 1.05, roles: ['display', 'body'], feel: 'Soft old-style serif' },
+  { id: 'playfair', name: 'Playfair Display', stack: "'Playfair Display', Georgia, serif", google: 'Playfair+Display:ital,wght@0,400..900;1,400..900', weights: [400, 900], wide: 1.07, roles: ['display'], feel: 'High-contrast magazine serif' },
+  { id: 'instrument-serif', name: 'Instrument Serif', stack: "'Instrument Serif', Georgia, serif", google: 'Instrument+Serif:ital@0;1', weights: [400, 400], wide: 0.72, roles: ['display'], feel: 'Slim, elegant serif headlines' },
+  { id: 'zilla-slab', name: 'Zilla Slab', stack: "'Zilla Slab', Georgia, serif", google: 'Zilla+Slab:wght@400;500;600;700', weights: [400, 700], wide: 0.99, roles: ['display', 'body'], feel: 'Slab serif with a typewriter edge' },
+  { id: 'source-serif', name: 'Source Serif', stack: "'Source Serif 4', Georgia, serif", google: 'Source+Serif+4:ital,opsz,wght@0,8..60,300..900;1,8..60,300..900', weights: [300, 900], wide: 0.91, roles: ['display', 'body'], feel: 'Bookish serif for long reading' },
+  { id: 'lora', name: 'Lora', stack: "'Lora', Georgia, serif", google: 'Lora:ital,wght@0,400..700;1,400..700', weights: [400, 700], wide: 1.07, roles: ['display', 'body'], feel: 'Warm calligraphic serif' },
+  { id: 'ibm-plex-serif', name: 'IBM Plex Serif', stack: "'IBM Plex Serif', Georgia, serif", google: 'IBM+Plex+Serif:ital,wght@0,400;0,500;0,600;0,700;1,400', weights: [400, 700], wide: 1.1, roles: ['display', 'body'], feel: 'Engineered serif' },
+  { id: 'georgia', name: 'Georgia', stack: "Georgia, 'Times New Roman', serif", weights: [400, 700], wide: 1.08, roles: ['display', 'body'], feel: 'Classic serif, no download' },
+  { id: 'system', name: 'System', stack: "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif", weights: [300, 900], wide: 1.18, roles: ['display', 'body'], feel: 'The device’s own font, no download' },
+  { id: 'jetbrains-mono', name: 'JetBrains Mono', stack: "'JetBrains Mono', ui-monospace, monospace", google: 'JetBrains+Mono:ital,wght@0,400..800;1,400', weights: [400, 800], wide: 1.09, roles: ['mono', 'display'], feel: 'Clear coding mono (the original labels)' },
+  { id: 'dm-mono', name: 'DM Mono', stack: "'DM Mono', ui-monospace, monospace", weights: [400, 500], wide: 1.09, roles: ['mono', 'display'], feel: 'Light, rounded mono' },
+  { id: 'ibm-plex-mono', name: 'IBM Plex Mono', stack: "'IBM Plex Mono', ui-monospace, monospace", google: 'IBM+Plex+Mono:wght@400;500;600;700', weights: [400, 700], wide: 1.09, roles: ['mono', 'display'], feel: 'Typewriter-ish mono' },
+  { id: 'space-mono', name: 'Space Mono', stack: "'Space Mono', ui-monospace, monospace", google: 'Space+Mono:wght@400;700', weights: [400, 700], wide: 1.11, roles: ['mono', 'display'], feel: 'Retro-future mono' },
 ];
 export const FONT_IDS = FONTS.map((f) => f.id);
 export const fontById = (id: string | undefined): Font | undefined => (id ? FONTS.find((f) => f.id === id) : undefined);

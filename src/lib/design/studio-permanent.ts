@@ -109,7 +109,7 @@ export function rgbaOf(hex: string, pct: number): string {
 // sRGB <-> OKLab (Björn Ottosson's matrices), for color-mix(in oklab, …).
 const lin = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 const gam = (c: number) => (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055);
-function toOklab(hex: string): [number, number, number] {
+export function toOklab(hex: string): [number, number, number] {
   const [r, g, b] = rgb(hex).map((x) => lin(x / 255));
   const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
   const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
@@ -120,7 +120,7 @@ function toOklab(hex: string): [number, number, number] {
     0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
   ];
 }
-function fromOklab([L, A, B]: [number, number, number]): string {
+export function fromOklab([L, A, B]: [number, number, number]): string {
   const l = (L + 0.3963377774 * A + 0.2158037573 * B) ** 3;
   const m = (L - 0.1055613458 * A - 0.0638541728 * B) ** 3;
   const s = (L - 0.0894841775 * A - 1.291485548 * B) ** 3;

@@ -83,7 +83,7 @@
   .phases button { width: 100%; height: 100%; display: grid; gap: 6px; align-content: start; justify-items: center; padding: 14px 6px 16px; border: 0; background: none; color: inherit; cursor: pointer; font: inherit; font-size: var(--fs-body-sm); font-weight: 600; line-height: 1.2; text-align: center; }
   .phases span, .tell b { display: inline-block; }
   .phases span::first-letter { text-transform: uppercase; }
-  .phases b { font-family: var(--font-display); font-weight: 800; font-size: var(--fs-display-sm); line-height: 0.9; letter-spacing: -0.045em; }
+  .phases b { font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: var(--fs-display-sm); line-height: 0.9; letter-spacing: var(--tracking-title); }
   .phases button:hover { background: var(--c-deep); }
   .phases button[aria-pressed='true'] { background: var(--c-orange); color: var(--c-ink); }
   .phases .shut { text-decoration: line-through; }

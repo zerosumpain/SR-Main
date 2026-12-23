@@ -4,8 +4,7 @@
   // optionally — the KPI cells that say what state the tool is in. Thin on
   // purpose: a tall slab of colour is a poster, not a tool.
   import type { Snippet } from 'svelte';
-  import { groundFor } from '$lib/design/grounds';
-  import { currentPath } from '$lib/nav/page-path';
+  import { pageGround } from '$lib/design/page-ground';
   import type { Ground } from '$lib/now/palette';
   import StatDeck, { type StatTile } from './StatDeck.svelte';
 
@@ -18,16 +17,16 @@
     summary?: StatTile[];
     /** A control that belongs with the title — the page's one CTA. */
     aside?: Snippet;
-    /** Another colour than its section's; null for plain ink. */
+    /** Another colour than its section's; null for plain ink. The design studio can still give the page its own. */
     ground?: Ground | null;
   }
 
   let { kicker, title, strap = null, summary = [], aside = undefined, ground }: Props = $props();
 
-  const on = $derived(ground === undefined ? groundFor(currentPath()) : ground);
+  const on = $derived(pageGround(ground));
 </script>
 
-<section class="band ink tb" class:has-summary={summary.length > 0} data-ground={on ?? undefined}>
+<section class="band ink tb" class:has-summary={summary.length > 0} data-ground={on ?? undefined} data-opener={ground === undefined ? '' : (ground ?? 'none')}>
   <div class="inner tb-inner" class:sr-grid={summary.length > 0} data-kind="split" data-ratio="even">
     <div class="tb-copy">
       <p class="kicker">{kicker}</p>

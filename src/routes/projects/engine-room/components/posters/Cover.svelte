@@ -72,11 +72,11 @@
   .poster { container-type: inline-size; overflow: clip; }
   /* ENGINE is 3.44 times as wide as its letters are big, and the two lines are 1.58 times as high. */
   .cover { --wide: calc(100cqi - 2 * var(--gutter)); --top: 46px; --gap: 22px;
-    --size: min(calc(var(--wide) / 3.45), calc((100svh - var(--site-nav-height) - 2 * var(--gutter) - var(--top) - var(--gap)) / 1.6));
+    --size: min(calc(var(--wide) / (3.45 * var(--display-fit, 1))), calc((100svh - var(--site-nav-height) - 2 * var(--gutter) - var(--top) - var(--gap)) / 1.6));
     position: relative; box-sizing: border-box; min-height: calc(100svh - var(--site-nav-height)); padding: var(--gutter); display: grid; align-content: start; gap: var(--gap); }
   .c-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: var(--top); }
   .c-top :global(.hold) { flex: none; }
-  .c-name { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: var(--size); line-height: 1; letter-spacing: -0.045em; text-transform: uppercase; white-space: nowrap; display: grid; gap: 0.11em; }
+  .c-name { margin: 0; font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: var(--size); line-height: 1; letter-spacing: var(--tracking-title); text-transform: uppercase; white-space: nowrap; display: grid; gap: 0.11em; }
   /* A line is as high as its capitals: nothing hangs below them. */
   .c-line { display: flex; align-items: flex-end; height: 0.727em; margin-left: -0.045em; line-height: 0.727em; }
   .c-line:not(.room), .c-r, .c-m { line-height: 0.74em; }
@@ -94,8 +94,8 @@
   .c-do .er-btn { padding-inline: 10px; }
 
   @media (max-width: 820px) {
-    .cover { --size: calc(var(--wide) / 3.45); --gap: 20px; }
-    .room { flex-wrap: wrap; height: auto; font-size: calc(var(--wide) / 1.76); justify-content: space-between; row-gap: 0.09em; margin-left: -0.03em; }
+    .cover { --size: calc(var(--wide) / (3.45 * var(--display-fit, 1))); --gap: 20px; }
+    .room { flex-wrap: wrap; height: auto; font-size: calc(var(--wide) / (1.76 * var(--display-fit, 1))); justify-content: space-between; row-gap: 0.09em; margin-left: -0.03em; }
     .room > * { margin-left: 0; }
     .c-r { width: 0.8em; }
     .c-r, .c-m { height: 0.727em; }

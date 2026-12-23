@@ -43,7 +43,7 @@
   .body { position: absolute; left: 50%; top: 50%; width: max(600px, var(--ring)); aspect-ratio: 1; translate: -50% calc(-50% - 14px); }
   .rate { --hero-fit: 25cqi; --hero-max: 13rem; position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; color: var(--c-ink); }
   .rate.none { color: var(--p-text); }
-  .none .say { font-family: var(--font-display); font-weight: 800; font-size: var(--fs-display-sm); line-height: 1.05; letter-spacing: -0.04em; width: 9.5cqi; min-width: 180px; }
+  .none .say { font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: var(--fs-display-sm); line-height: 1.05; letter-spacing: -0.04em; width: 9.5cqi; min-width: 180px; }
   .steps, .aside { position: relative; flex: 0 1 19cqi; min-width: 0; }
   .steps :global(.fact) { font-size: clamp(3rem, 6cqi, 5.5rem); }
   @media (max-width: 1100px) {

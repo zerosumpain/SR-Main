@@ -6,6 +6,8 @@
   import { onMount, type Snippet } from 'svelte';
   import type { Cuts } from '$lib/now/cuts/choose';
   import type { Pace } from '$lib/now/cuts/tracks';
+  import { forgetFaces } from '$lib/now/brush';
+  import { STUDIO_DRAWN } from '$lib/now/palette';
   import { provideStage } from '$lib/now/stage.svelte';
   import { useSiteTheme } from '$lib/theme/site-theme.svelte';
 
@@ -35,6 +37,15 @@
     const id = requestAnimationFrame(() => stage.recolour());
     return () => cancelAnimationFrame(id);
   });
+  // A drawing keeps the colours it read. In the design studio's preview they change under it, and the studio says when.
+  $effect(() => {
+    const again = () => {
+      forgetFaces();
+      stage.recolour();
+    };
+    document.addEventListener(STUDIO_DRAWN, again);
+    return () => document.removeEventListener(STUDIO_DRAWN, again);
+  });
 </script>
 
 <div class="posters" bind:this={root} data-live={stage.live ? '' : undefined} data-held={stage.held ? '' : undefined} data-plain={stage.cutting ? undefined : ''}>
@@ -51,7 +62,7 @@
   .posters :global(.say) { margin: 0; font-size: var(--fs-body-lg); line-height: 1.42; text-wrap: pretty; }
   .posters :global(.sub) { margin: 0; font-size: var(--fs-body); line-height: 1.5; color: var(--p-soft); text-wrap: pretty; }
   .posters :global(.label) { margin: 0; font-family: var(--font-mono); font-size: var(--fs-label); font-weight: 500; line-height: 1.4; letter-spacing: var(--tracking-chip); text-transform: uppercase; }
-  .posters :global(.title) { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: var(--title, clamp(2.5rem, 7.4cqi, 7rem)); line-height: 0.92; letter-spacing: -0.045em; text-transform: uppercase; text-wrap: balance; }
+  .posters :global(.title) { margin: 0; font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: var(--title, clamp(2.5rem, 7.4cqi, 7rem)); line-height: 0.92; letter-spacing: var(--tracking-title); text-transform: var(--case-title); text-wrap: balance; }
   .posters :global(.sr-only) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .posters :global(:is(.say, .sub, .facts) a) { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
   .posters :global(:is(.say, .sub, .facts) a:hover) { text-decoration-thickness: 3px; }

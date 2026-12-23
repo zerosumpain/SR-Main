@@ -4,9 +4,11 @@
  * with `sr-studio`, so the inspector and the check know it from the page.
  */
 import { fontsHref, layoutScopeDecls, layoutTokensCss, studioCss } from '$lib/design/css';
+import { openerGround } from '$lib/design/grounds';
 import { nameOf } from '$lib/design/inspect';
 import { resolveLayer, type GridToken, type StudioSettings } from '$lib/design/model';
 import { LAYOUTS, type LayoutName } from '$lib/layout/layouts';
+import { STUDIO_DRAWN, type Ground } from '$lib/now/palette';
 
 // ——— the design ———————————————————————————————————————————————————————————
 
@@ -62,6 +64,22 @@ export function drawDesign(d: Document, { design, worn, routeId, path, extra = '
   }
   if (link.getAttribute('href') !== href) link.href = href;
 }
+
+/**
+ * The colour the page opens in, which the page reads from its data and not
+ * from a stylesheet (CoverBand, TitleBand: `data-opener` is the page's own
+ * colour, empty when it goes by its section).
+ */
+export function drawOpeners(d: Document, design: StudioSettings, routeId: string, path: string): void {
+  for (const el of d.querySelectorAll<HTMLElement>('[data-opener]')) {
+    const asked = (el.dataset.opener || undefined) as Ground | 'none' | undefined;
+    const on = openerGround(asked === 'none' ? null : asked, path, design, routeId);
+    if (on) el.dataset.ground = on;
+    else delete el.dataset.ground;
+  }
+}
+/** Tell the page its colours have changed: a canvas keeps the ones it read ($lib/now/palette). */
+export const sayDrawn = (d: Document): void => void requestAnimationFrame(() => d.dispatchEvent(new Event(STUDIO_DRAWN)));
 
 /** A token set on one layout's pages, or on every page. */
 export function tokenRule(name: string, value: string, layout: LayoutName | null): string {

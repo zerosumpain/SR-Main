@@ -13,6 +13,7 @@
   import AllSettingsPanel from '$lib/components/admin/studio/AllSettingsPanel.svelte';
   import CheckPanel from '$lib/components/admin/studio/CheckPanel.svelte';
   import ColourPanel from '$lib/components/admin/studio/ColourPanel.svelte';
+  import PosterPanel from '$lib/components/admin/studio/PosterPanel.svelte';
   import Finder from '$lib/components/admin/studio/Finder.svelte';
   import FinishPanel from '$lib/components/admin/studio/FinishPanel.svelte';
   import HistoryPanel from '$lib/components/admin/studio/HistoryPanel.svelte';
@@ -48,7 +49,7 @@
   });
 
   /** A phone shows only these, under the preview. History is the way back from a publish. */
-  const SMALL: SectionId[] = ['looks', 'colour', 'type', 'history'];
+  const SMALL: SectionId[] = ['looks', 'colour', 'posters', 'type', 'history'];
   let faces = $state(false);
   let dark = $state(true);
   let listing = $state.raw<{ title: string; pages: StudioPage[] } | null>(null);
@@ -188,6 +189,7 @@
                 {#snippet versions()}<VersionsPanel />{/snippet}
               </ThemePanel>
             {:else if section.id === 'colour'}<ColourPanel {...panel} />
+            {:else if section.id === 'posters'}<PosterPanel {...panel} dark={dark ?? true} />
             {:else if section.id === 'type'}<TypePanel {...panel} />
             {:else if section.id === 'shape'}<KnobPanel section="shape" {...panel} />
             {:else if section.id === 'space'}<SpacePanel onpages={(title, pages) => (listing = { title, pages })} />

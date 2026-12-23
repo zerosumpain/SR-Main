@@ -7,6 +7,7 @@
   // cut brings in is simply there, with its true digits, and does not roll. `hero` sizes it to its column from its own
   // width in ems, so 9 and 7,250 both fit whatever the screen.
   import { onMount, untrack } from 'svelte';
+  import { emVar } from '$lib/design/word-width';
   import { emWidth, full, reels, type Reel } from '$lib/now/maths';
   import { useStage } from '$lib/now/stage.svelte';
 
@@ -59,7 +60,7 @@
   const digits = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 </script>
 
-<span class="figure" class:hero class:waiting={roll?.go === false} bind:this={el} style="--em: {wide}">
+<span class="figure" class:hero class:waiting={roll?.go === false} bind:this={el} style="--em: {emVar(wide)}">
   {#if text === null}
     <span class="none" aria-hidden="true">—</span><span class="sr-only">isn't answering just now</span>
   {:else if roll}
@@ -68,7 +69,7 @@
 </span>
 
 <style>
-  .figure { display: inline-flex; align-items: baseline; font-family: var(--font-display); font-weight: 800; line-height: 1; letter-spacing: -0.045em; font-kerning: none; white-space: nowrap; }
+  .figure { display: inline-flex; align-items: baseline; font-family: var(--font-display); font-weight: var(--font-display-weight); line-height: 1; letter-spacing: var(--tracking-title); font-kerning: none; white-space: nowrap; }
   .hero { display: flex; margin-inline-start: -0.03em; font-size: min(var(--hero-max, 28rem), calc(var(--hero-fit, calc(100cqi - 2 * var(--pad, 0px))) / var(--em) * 0.98)); }
   .waiting { opacity: 0; }
   .unit { margin-inline-start: 0.12em; letter-spacing: -0.01em; font-size: max(0.4em, var(--fs-label)); }
@@ -77,7 +78,7 @@
   .cell { position: relative; display: inline-block; height: 1em; clip-path: inset(0 -0.06em); }
   .hold { visibility: hidden; }
   .reel { position: absolute; inset: 0 auto auto 0; width: 100%; transform: translateY(calc(var(--from) * -10%)); }
-  .reel b { display: block; height: 1em; font-weight: 800; text-align: center; }
+  .reel b { display: block; height: 1em; font-weight: inherit; text-align: center; }
   .go { animation: roll 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) calc(var(--late) * 60ms) both; }
   @keyframes roll {
     from { transform: translateY(calc(var(--from) * -10%)); }

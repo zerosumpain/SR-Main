@@ -22,6 +22,7 @@ import {
   type ThemeLayer,
   type TypeSettings,
 } from './model';
+import { paintDecls } from './paints';
 import { STOCK_ACCENT, STOCK_FONTS, STOCK_PALETTE, STOCK_SECOND, fontById, type Ground, type Palette, type StatusId } from './themes';
 
 /**
@@ -49,6 +50,8 @@ export function scaleDecls(scales: ThemeLayer['scales'] | undefined): string[] {
 export const DAY_TINTS = [4, 8, 14, 20, 25, 35, 50];
 export const NIGHT_TINTS = [5, 10, 17, 24, 30, 42, 58];
 export const TINT_NAMES = ['04', '08', '14', '20', '25', '35', '50'];
+/** `--tracking-display` in sr-tokens.css, in em. */
+const STOCK_TRACKING = -0.02;
 const pct = (n: number) => `${Math.round(Math.min(95, n) * 10) / 10}%`;
 const mixT = (hex: string, n: number) => `color-mix(in srgb, ${hex} ${pct(n)}, transparent)`;
 
@@ -139,12 +142,28 @@ export function paletteVars(pal: Palette, theme: Ground, lines = 1): string[] {
   return out;
 }
 
+/**
+ * How much wider a line of capitals is than the stock headline (Inter at 800,
+ * at the stock spacing). A title that is set to fill its column is measured in
+ * that (./word-width), so another face, more space between letters or a heavier
+ * weight has to be allowed for, or the line breaks in the wrong place.
+ */
+export function displayFit(t: TypeSettings): number {
+  const face = fontById(t.display)?.wide ?? 1;
+  // A capital is about 0.6em; the narrow ones feel a change in spacing most.
+  const spacing = ((t.tracking ?? STOCK_TRACKING) - STOCK_TRACKING) / 0.55;
+  const heavy = (t.weight ?? 800) > 800 ? 0.04 : 0;
+  return Math.max(0.6, Math.round((face + spacing + heavy) * 1000) / 1000);
+}
+
 function typeVars(t: TypeSettings): string[] {
   const out: string[] = [];
   const d = fontById(t.display);
   const b = fontById(t.body);
   const m = fontById(t.mono);
   if (d) out.push(`--font-display: ${d.stack}`);
+  const fit = displayFit(t);
+  if (fit !== 1) out.push(`--display-fit: ${fit}`);
   if (b) out.push(`--font-body: ${b.stack}`, `--font-sans: ${b.stack}`);
   if (m) out.push(`--font-mono: ${m.stack}`, `--font-code: ${m.stack}`, `--font-brand: ${m.stack}`);
   if (t.weight) out.push(`--font-display-weight: ${t.weight}`);
@@ -170,6 +189,8 @@ const DARK = [
   'html .sr-dark',
   'html .jkai-night',
 ].join(',\n');
+/** Where sr-grounds.css mixes its paints, and one step stronger. The bar and the menu are painted from the same pots. */
+const PAINTED = ':root :is(.sr-page, .sr-portal, .posters, .site-nav-bar, .nav-map)';
 /** The paper ground, leaving the blog's sepia reading theme alone. Loses to DARK. */
 const DAY = ":root:not([data-reading-theme='sepia'])";
 
@@ -221,6 +242,8 @@ export function studioCss(s: StudioSettings, routeId: string, pathname = routeId
     ...knobs.themed,
   ];
   if (darkVars.length) rules.push(`${DARK} {\n  ${darkVars.join(';\n  ')};\n}`);
+  const paints = paintDecls(L.paints);
+  if (paints.length) rules.push(`${PAINTED} {\n  ${paints.join(';\n  ')};\n}`);
   if (L.palette.night?.ground) {
     // jkai paints its canvas with a literal night ground; follow the palette.
     rules.push(`html[data-jkai-theme='night']:root, html[data-jkai-theme='night']:root body { background: ${L.palette.night.ground}; }`);

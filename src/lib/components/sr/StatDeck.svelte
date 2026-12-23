@@ -22,14 +22,14 @@
   // handoff's own trap note). Each tile carries its own border instead.
 
   // On a coloured band a figure is set as big as its own tile will hold on one line.
-  import { wordEms } from '$lib/design/word-width';
+  import { emVar, wordEms } from '$lib/design/word-width';
 
   let { tiles, dark = false, size = 'figures' }: { tiles: StatTile[]; dark?: boolean; size?: 'figures' | 'chips' } = $props();
 </script>
 
 <dl class="deck" class:dark class:chips={size === 'chips'} style="--min: {size === 'chips' ? 'var(--layout-chip-min)' : 'var(--layout-figure-min)'}">
   {#each tiles as t (t.label)}
-    <div class="tile" class:lit={t.tone === 'lit'} class:linked={!!t.href} style="--em: {wordEms(t.value) + (t.unit?.length ?? 0) * 0.3}">
+    <div class="tile" class:lit={t.tone === 'lit'} class:linked={!!t.href} style="--em: {emVar(wordEms(t.value) + (t.unit?.length ?? 0) * 0.3)}">
       <!-- A <dl> may only hold div/dt/dd, so a linked tile is a div whose
            label is the link, stretched over the whole tile. -->
       <dt>{#if t.href}<a class="tile-link" href={t.href}>{t.label}</a>{:else}{t.label}{/if}</dt>

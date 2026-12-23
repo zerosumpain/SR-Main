@@ -6,7 +6,6 @@
   import { tick } from 'svelte';
   import { diffStudio, sayChanges } from '$lib/design/diff';
   import { mergeLayers, emptyLayer, type StudioSettings } from '$lib/design/model';
-  import { STOCK_ACCENT, STOCK_FONTS, STOCK_PALETTE } from '$lib/design/themes';
   import { act } from './actions';
   import MiniLook from './MiniLook.svelte';
   import { useStudio, type StudioData } from './studio.svelte';
@@ -127,15 +126,7 @@
         {@const l = eff(v.settings)}
         <li>
           <div class="pic">
-            <MiniLook
-              palette={{ ...STOCK_PALETTE.night, ...l.palette.night }}
-              accent={l.accent.night ?? STOCK_ACCENT.night}
-              display={l.type.display ?? STOCK_FONTS.display}
-              body={l.type.body ?? STOCK_FONTS.body}
-              weight={l.type.weight ?? 800}
-              corners={Number(l.knobs.corners ?? 0)}
-              text=""
-            />
+            <MiniLook layer={l} text="" />
           </div>
           <div class="about">
             {#if renaming === v.id}

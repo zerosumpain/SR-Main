@@ -135,7 +135,7 @@
   .d-lanes li { --title: clamp(1.75rem, 3.4cqi, 3.25rem); flex: 1 1 280px; min-width: 0; padding: 0 24px 28px; display: grid; align-content: start; gap: 12px; }
   .d-lanes svg { width: 90px; margin-bottom: 14px; }
   .rounds { display: flex; flex-wrap: wrap; gap: 6px; }
-  .rounds span { flex: 1 1 44px; max-width: 110px; aspect-ratio: 1; display: grid; place-items: center; background: var(--p-line); font-family: var(--font-display); font-weight: 800; font-size: clamp(1.25rem, 2.4cqi, 2.25rem); letter-spacing: -0.045em; }
+  .rounds span { flex: 1 1 44px; max-width: 110px; aspect-ratio: 1; display: grid; place-items: center; background: var(--p-line); font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: clamp(1.25rem, 2.4cqi, 2.25rem); letter-spacing: var(--tracking-title); }
   .rounds .def { background: var(--c-ink); color: var(--c-cream); }
   .r-key { padding: 16px 0 36px; }
   .asked { min-height: 4.5em; }

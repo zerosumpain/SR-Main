@@ -8,6 +8,12 @@ const EM: Record<string, number> = {
 };
 export const TRACKING = -0.045;
 
+/**
+ * A width in ems for a `--em`, allowing for the headline face the design studio
+ * has chosen (`--display-fit`, ./css). Unset, the face is Inter and it is the width itself.
+ */
+export const emVar = (ems: number): string => `calc(${ems} * var(--display-fit, 1))`;
+
 /** The longest of a headline's lines, in ems. An *underlined* word's asterisks aren't set. */
 export const longestEms = (lines: readonly string[]): number => Math.max(...lines.map((l) => wordEms(l.replaceAll('*', ''))));
 
