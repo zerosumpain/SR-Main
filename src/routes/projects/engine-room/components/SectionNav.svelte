@@ -105,11 +105,11 @@
   .er-brand { display: inline-flex; align-items: center; gap: 10px; flex: none; text-decoration: none; color: var(--fg); }
   .mark { width: 28px; height: 28px; fill: var(--accent-on-dark); animation: turn 18s linear infinite; }
   @keyframes turn { to { transform: rotate(1turn); } }
-  .b-name { font-family: var(--font-display); font-weight: 800; text-transform: uppercase; font-size: var(--fs-body-lg); letter-spacing: -0.035em; white-space: nowrap; }
+  .b-name { font-family: var(--font-display); font-weight: var(--font-display-weight); text-transform: uppercase; font-size: var(--fs-body-lg); letter-spacing: -0.035em; white-space: nowrap; }
 
   .parts { display: flex; align-self: stretch; }
   .part { display: grid; align-items: center; padding: 0 16px; border-bottom: 5px solid transparent; border-top: 5px solid transparent; text-decoration: none; color: var(--fg);
-    font-family: var(--font-display); font-weight: 800; font-size: var(--fs-body); letter-spacing: -0.02em; }
+    font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: var(--fs-body); letter-spacing: -0.02em; }
   .part:hover { border-bottom-color: var(--c); }
   .part.on { background: var(--c); border-color: var(--c); color: var(--chrome-bg); }
 
@@ -133,7 +133,7 @@
 
   .scrim { position: fixed; inset: 0; z-index: 1; background: color-mix(in srgb, var(--chrome-bg) 60%, transparent); border: none; cursor: pointer; }
   .drawer { position: absolute; z-index: 2; top: 100%; left: 0; right: 0; max-height: calc(100dvh - var(--topH, 0px) - 12px); overflow-y: auto; background: var(--chrome-bg); padding: 12px var(--gutter) 24px; display: grid; gap: 14px; }
-  .d-top, .d-head b { font-family: var(--font-display); font-weight: 800; text-transform: uppercase; font-size: var(--fs-display-xs); letter-spacing: -0.035em; line-height: 1; }
+  .d-top, .d-head b { font-family: var(--font-display); font-weight: var(--font-display-weight); text-transform: uppercase; font-size: var(--fs-display-xs); letter-spacing: -0.035em; line-height: 1; }
   .d-top { padding: 10px 0; color: var(--fg); text-decoration: none; }
   .d-part { display: grid; border-left: 8px solid var(--c); }
   .d-head { display: grid; gap: 4px; padding: 6px 14px 10px; color: var(--fg); text-decoration: none; }

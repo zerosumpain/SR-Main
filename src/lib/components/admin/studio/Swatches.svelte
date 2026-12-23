@@ -8,7 +8,7 @@
     onpick: (hex: string) => void;
   }
   let { label, colours, value, onpick }: Props = $props();
-  const custom = $derived(!colours.some((c) => c.hex === value));
+  const custom = $derived(!!value && !colours.some((c) => c.hex === value));
 </script>
 
 <div class="sw" role="radiogroup" aria-label={label}>

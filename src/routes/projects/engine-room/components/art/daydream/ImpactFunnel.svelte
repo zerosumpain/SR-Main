@@ -32,7 +32,7 @@
   .row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px 20px; align-items: center; padding: 14px 0 18px; border-top: 4px solid var(--p-text); }
   .val { margin: 0; min-width: 2.2ch; font-size: clamp(3rem, 5.4cqi, 5.25rem); line-height: 1; }
   .lab { margin: 0; font-size: var(--fs-body); line-height: 1.35; }
-  .lab b { display: block; font-family: var(--font-display); font-weight: 800; font-size: clamp(1.5rem, 2.4cqi, 2.25rem); line-height: 1; letter-spacing: -0.035em; }
+  .lab b { display: block; font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: clamp(1.5rem, 2.4cqi, 2.25rem); line-height: 1; letter-spacing: -0.035em; }
   .marks { grid-column: 1 / -1; margin: 0; display: flex; flex-wrap: wrap; gap: 4px; min-height: 18px; }
   .marks i { width: 18px; height: 18px; background: var(--p-soft); transition: transform 0.4s cubic-bezier(0.3, 1.5, 0.6, 1) calc(var(--k) * 12ms); }
   .marks .lit { background: var(--p-mark); }

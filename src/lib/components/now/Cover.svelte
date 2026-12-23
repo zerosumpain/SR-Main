@@ -73,7 +73,7 @@
   /* The name is as wide as the page: it is about 12.3 times as wide as its letters are high. NOW gets the height that is left. */
   .cover {
     --wide: calc(100cqi - 2 * var(--gutter));
-    --name: calc(var(--wide) / 12.32);
+    --name: calc(var(--wide) / (12.32 * var(--display-fit, 1)));
     --under: 180px;
     --lh: clamp(20vw, calc(100svh - var(--site-nav-height) - var(--name) * 0.74 - 2 * var(--gutter) - 2 * var(--gap) - var(--under)), 31vw);
     --gap: clamp(16px, 1.7vw, 32px);
@@ -85,7 +85,7 @@
     padding: var(--gutter);
   }
   .long { --under: 225px; }
-  .name { grid-area: name; margin: 0 0 0 -0.02em; font-family: var(--font-display); font-weight: 800; font-size: var(--name); line-height: 0.74; letter-spacing: -0.045em; text-transform: uppercase; white-space: nowrap; }
+  .name { grid-area: name; margin: 0 0 0 -0.02em; font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: var(--name); line-height: 0.74; letter-spacing: var(--tracking-title); text-transform: uppercase; white-space: nowrap; }
   .letter { position: relative; height: var(--lh); }
   .letter svg { display: block; width: 100%; height: 100%; fill: var(--p-text); }
   .n { grid-area: n; }
@@ -131,9 +131,9 @@
     }
     .n { margin-right: 7px; }
     .w { margin-left: 7px; }
-    .name { font-size: calc(var(--wide) / 6.65); line-height: 0.82; }
+    .name { font-size: calc(var(--wide) / (6.65 * var(--display-fit, 1))); line-height: 0.82; }
     .name span { display: block; }
-    .last { font-size: calc(var(--wide) / 5.6); }
+    .last { font-size: calc(var(--wide) / (5.6 * var(--display-fit, 1))); }
     .here { display: contents; }
     .count { grid-area: count; display: grid; align-content: start; gap: 8px; padding-right: 12px; }
     /* No room to say so in words here. The figure rolls and a dot turns up in the O. */

@@ -3,6 +3,7 @@
   export const ICONS = {
     looks: 'M3 4h14v12H3zM3 8h14M7 12h6',
     colour: 'M10 3c3 4 5 6 5 9a5 5 0 0 1-10 0c0-3 2-5 5-9z',
+    posters: 'M3 3h8v9H3zM11 3h6v5h-6M3 12v5h14V8M11 12v5',
     type: 'M4 6V4h12v2M10 4v12M8 16h4',
     shape: 'M4 16V9a5 5 0 0 1 5-5h7M16 8v8H8',
     space: 'M3 4v12M17 4v12M6 10h8M8 7.5 5.5 10 8 12.5M12 7.5l2.5 2.5-2.5 2.5',

@@ -78,8 +78,8 @@
   article { grid-column: span 2; display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: clamp(18px, 1.8vw, 28px); }
   .wide { grid-column: 1 / -1; display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-items: center; gap: 12px clamp(20px, 3vw, 48px); }
   .half { grid-column: span 3; }
-  h3 { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: var(--fs-num-md); line-height: 1; letter-spacing: -0.03em; text-transform: uppercase; }
-  .big { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: var(--fs-num-xl); line-height: 0.86; letter-spacing: -0.05em; }
+  h3 { margin: 0; font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: var(--fs-num-md); line-height: 1; letter-spacing: -0.03em; text-transform: uppercase; }
+  .big { margin: 0; font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: var(--fs-num-xl); line-height: 0.86; letter-spacing: -0.05em; }
   p { margin: 0; line-height: 1.4; }
   article :global(a) { color: inherit; text-decoration: none; }
   article :global(a:hover) { text-decoration: underline; text-underline-offset: 0.2em; }

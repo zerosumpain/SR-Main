@@ -9,7 +9,10 @@
   import OwnNote from '$lib/components/admin/studio/OwnNote.svelte';
   import type { PanelProps } from '$lib/components/admin/studio/panel';
   import { contrast } from '$lib/design/controls';
-  import { mergeLayers } from '$lib/design/model';
+  import { emptyLayer, mergeLayers } from '$lib/design/model';
+  import { leadPaint, postersOf } from '$lib/design/paint-mix';
+  import type { PaintFamily } from '$lib/design/paints';
+  import { FAMILY_WORDS } from '$lib/design/settings';
   import { HIGHLIGHTERS, STOCK_ACCENT, STOCK_PALETTE, STOCK_SECOND, STOCK_STATUS, type Ground, type PaletteKey, type StatusId } from '$lib/design/themes';
 
   let { layer, inherited, edit, commit, site }: PanelProps = $props();
@@ -64,6 +67,15 @@
     return { word: 'Hard to read on this background', ok: 'poor', ratio: c };
   }
 
+  /** The posters a colour paints as well as links and marks, until they are given a colour of their own (Posters). */
+  function painted(which: 'accent' | 'second', t: Ground): { family: PaintFamily; pots: string[] } | null {
+    const family = which === 'accent' ? 'warm' : 'cool';
+    if (eff.paints[family] || (which === 'accent' && t === 'day')) return null;
+    const { paints } = postersOf(eff, t);
+    return { family, pots: family === 'warm' ? [paints.orange, paints.burnt, paints.rust] : [paints.pale, paints.petrol, paints.deep] };
+  }
+  const keep = (family: PaintFamily) => edit((l) => (l.paints[family] = leadPaint(emptyLayer(), family, 'day')));
+
   const PAL_ROWS: { k: PaletteKey; label: string }[] = [
     { k: 'ground', label: 'Page' },
     { k: 'surface', label: 'Cards and panels' },
@@ -104,7 +116,7 @@
 </script>
 
 <p class="intro">
-  The highlight colour is used for links, buttons, labels and marks; the second colour for information, "fact" chips and second chart lines.
+  The highlight colour is used for links, labels and marks; the second colour for information, "fact" chips and second chart lines. Posters take their hues from these until you give them their own.
 </p>
 
 {#each [['accent', 'Highlight colour'], ['second', 'Second colour']] as const as [which, heading] (which)}
@@ -120,13 +132,20 @@
           <span class="s-kicker">Kicker label</span>
           <span class="s-title">A headline</span>
           <span class="s-text">Body text with <u>a link in it</u>.</span>
-          <span class="s-row"><span class="s-btn" style="color: {ground(t)}">Button</span><span class="s-tag">Tag</span></span>
+          <span class="s-row"><span class="s-btn" style="background: {pal(t, 'ink')}; color: {ground(t)}">Button</span><span class="s-tag">Tag</span></span>
         </div>
       {/if}
       <p class="read {r.ok}">
         <svg viewBox="0 0 16 16" aria-hidden="true">{#if r.ok === 'poor'}<path d="M8 2 15 14H1Z M8 6v4 M8 12v.5" />{:else}<path d="m3 8 3 3 7-7" />{/if}</svg>
         {r.word} ({r.ratio}:1)
       </p>
+      {#if painted(which, t)}
+        {@const p = painted(which, t)!}
+        <div class="also">
+          <span class="pots">{#each p.pots as c, i (i)}<i style="background: {c}"></i>{/each}</span>
+          <p class="help">Paints the {FAMILY_WORDS[p.family].label.toLowerCase()} too. <button type="button" class="link" onclick={() => keep(p.family)}>Keep them as they were designed</button></p>
+        </div>
+      {/if}
       {#if layer[which][t]}<button type="button" class="link" onclick={() => edit((l) => delete l[which][t])}>{site ? 'Back to the original' : 'Same as the rest of the site'}</button>{/if}
       <OwnNote ids={[`${which}.${t}`]} />
     </section>
@@ -271,8 +290,11 @@
   }
   .s-title {
     font-family: var(--font-display);
+    font-weight: var(--font-display-weight);
     font-size: var(--fs-h3, 22px);
-    text-transform: uppercase;
+    line-height: var(--lh-title);
+    letter-spacing: var(--tracking-heading);
+    text-transform: var(--case-title);
   }
   .s-text u {
     color: var(--pick);
@@ -285,8 +307,6 @@
   }
   .s-btn {
     padding: 6px 12px;
-    background: var(--pick);
-    color: var(--bg);
     font-size: var(--fs-label);
     font-weight: 600;
   }
@@ -296,6 +316,24 @@
     border-radius: 100px;
     color: var(--pick);
     font-size: var(--fs-label-xs);
+  }
+  .also {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    gap: 10px;
+    margin-top: 10px;
+  }
+  .also .help {
+    margin: 0;
+  }
+  .pots {
+    display: flex;
+    margin-top: 2px;
+  }
+  .pots i {
+    width: 16px;
+    height: 16px;
   }
   .read {
     display: flex;

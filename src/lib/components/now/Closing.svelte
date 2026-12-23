@@ -58,7 +58,7 @@
 <style>
   .closing { display: grid; gap: clamp(32px, 4vw, 60px); padding-block: 12px clamp(20px, 3vw, 44px); }
   ul { list-style: none; margin: 0; padding: 0; }
-  h4 { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: var(--fs-display-xs); line-height: 1.1; letter-spacing: -0.03em; }
+  h4 { margin: 0; font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: var(--fs-display-xs); line-height: 1.1; letter-spacing: -0.03em; }
   .dials { display: flex; gap: clamp(20px, 3vw, 48px); }
   .dials li { flex: 1 1 0; min-width: 0; display: grid; align-content: start; gap: 10px; }
   .face { width: 100%; aspect-ratio: 1; margin-bottom: 8px; }
@@ -67,7 +67,7 @@
   .from { display: grid; align-content: start; justify-items: start; gap: 14px; }
   .links { margin-top: 12px; }
   .links a { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 20px; padding: 11px 0; border-top: 2px solid var(--p-text); color: inherit; text-decoration: none; }
-  .links b { font-family: var(--font-display); font-weight: 800; font-size: var(--fs-num-md); line-height: 1.1; letter-spacing: -0.035em; }
+  .links b { font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: var(--fs-num-md); line-height: 1.1; letter-spacing: -0.035em; }
   .links span { color: var(--p-soft); font-size: var(--fs-body-sm); }
   .links a:hover :is(b, span) { color: var(--p-mark); }
   @media (max-width: 820px) {

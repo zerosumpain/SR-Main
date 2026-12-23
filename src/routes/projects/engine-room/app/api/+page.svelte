@@ -145,7 +145,7 @@
   .a-name { display: block; line-height: 1.2; }
   .a-doors { display: flex; flex-wrap: wrap; gap: 3px; }
   .a-doors i { width: 11px; height: 19px; background: var(--p-mark); }
-  .areas b { font-family: var(--font-display); font-weight: 800; font-size: var(--fs-display-xs); letter-spacing: -0.045em; }
+  .areas b { font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: var(--fs-display-xs); letter-spacing: var(--tracking-title); }
   .list { --title: clamp(2rem, 4.2cqi, 4rem); flex: 1.25 1 420px; min-width: 0; display: grid; gap: 16px; position: sticky; top: calc(var(--topH, 0px) + 20px); }
   .list :global(.ots-head) { display: none; }
   @container (max-width: 860px) { .areas, .list { flex-basis: 100%; position: static; } }

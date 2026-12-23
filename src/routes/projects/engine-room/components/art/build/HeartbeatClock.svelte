@@ -70,7 +70,7 @@
   .tick { fill: var(--c-ink); }
   .cool .span { opacity: 0.3; }
   .hot .span { stroke: var(--c-orange); }
-  text { font-family: var(--font-display); font-weight: 800; font-size: 17px; letter-spacing: -0.03em; text-anchor: middle; fill: var(--c-cream); }
+  text { font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: 17px; letter-spacing: -0.03em; text-anchor: middle; fill: var(--c-cream); }
   ul { flex: 1.2 1 420px; min-width: 0; list-style: none; margin: 0; padding: 0; border-bottom: 2px solid var(--p-line); }
   button { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 18px; align-items: baseline; padding: 10px; border: 0; border-top: 2px solid var(--p-line); background: none; color: inherit; text-align: left; cursor: pointer; font: inherit; font-size: var(--fs-body); line-height: 1.35; }
   button.hot { background: var(--p-text); color: var(--p-ground); }

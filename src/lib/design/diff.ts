@@ -87,7 +87,8 @@ function layerChanges(from: ThemeLayer, to: ThemeLayer, where: string, key: stri
     const a = s.read(from);
     const b = s.read(to);
     if (a === b) continue;
-    const none = site ? s.say(s.stock) : 'the same as the rest of the site';
+    // Each part has an opening colour of its own to go back to ($lib/design/grounds).
+    const none = site || s.id === 'ground' ? s.say(s.stock) : 'the same as the rest of the site';
     out.push({
       key: `${key}|${s.id}`, where, label: settingName(s), section: s.section,
       from: a === undefined ? none : s.say(a),

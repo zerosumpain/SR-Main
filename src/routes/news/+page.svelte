@@ -349,7 +349,7 @@
   .facts { flex: none; display: flex; gap: clamp(16px, 2.2cqi, 40px); margin: 0; }
   dt { font-family: var(--font-mono); font-size: var(--fs-label-xs); line-height: 1.4; }
   dd { margin: 0; display: grid; }
-  dd b { font-family: var(--font-display); font-weight: 800; font-size: var(--fs-display-sm); line-height: 1.05; letter-spacing: -0.045em; font-variant-numeric: tabular-nums; }
+  dd b { font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: var(--fs-display-sm); line-height: 1.05; letter-spacing: var(--tracking-title); font-variant-numeric: tabular-nums; }
   dd span { font-size: var(--fs-label); line-height: 1.35; color: var(--p-soft); }
   .wall > :global(.board) { margin-top: clamp(14px, 1.6vw, 24px); }
   .keys { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 28px; margin-top: 14px; }

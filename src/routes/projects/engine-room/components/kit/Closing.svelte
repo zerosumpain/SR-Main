@@ -38,7 +38,7 @@
   .cols > div { flex: 1 1 280px; min-width: 0; display: grid; align-content: start; gap: 12px; }
   .mark { width: 56px; height: 56px; fill: var(--c-orange); animation: turn 24s linear infinite; }
   @keyframes turn { to { transform: rotate(360deg); } }
-  .name { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: var(--fs-display-sm); letter-spacing: -0.035em; line-height: 1; text-transform: uppercase; }
+  .name { margin: 0; font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: var(--fs-display-sm); letter-spacing: -0.035em; line-height: 1; text-transform: uppercase; }
   .base { margin-top: 36px; padding-top: 18px; border-top: 2px solid var(--p-line); display: grid; gap: 12px; }
   summary { cursor: pointer; font-family: var(--font-mono); font-size: var(--fs-label); }
   ul { margin: 14px 0 4px; padding: 0; list-style: none; columns: 300px auto; column-gap: 32px; }

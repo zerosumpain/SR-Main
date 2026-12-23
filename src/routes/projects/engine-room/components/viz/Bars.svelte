@@ -27,7 +27,7 @@
   li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; align-items: baseline; }
   .b-lab { font-size: var(--fs-body-lg); font-weight: 600; line-height: 1.2; }
   .b-lab::first-letter { text-transform: uppercase; }
-  .b-val { font-family: var(--font-display); font-weight: 800; font-size: var(--fs-display-sm); line-height: 1; letter-spacing: -0.045em; }
+  .b-val { font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: var(--fs-display-sm); line-height: 1; letter-spacing: var(--tracking-title); }
   .b-track, .b-note { grid-column: 1 / -1; }
   .b-track { height: 30px; background: var(--p-line); }
   .b-fill { display: block; height: 100%; background: var(--p-mark); transform-origin: left; transition: transform 0.9s cubic-bezier(0.2, 0.9, 0.2, 1) calc(var(--i) * 70ms); }

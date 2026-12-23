@@ -504,6 +504,8 @@ export function describeLayer(l: ThemeLayer): string[] {
   if (l.second.day || l.second.night) parts.push('second colour');
   if (Object.keys(l.status).length) parts.push('good and warning colours');
   if (l.highlight || l.tints !== undefined) parts.push('highlights');
+  if (l.ground) parts.push('the colour it opens in');
+  if (Object.keys(l.paints).length) parts.push('poster colours');
   const t = l.type;
   if (t.display || t.body || t.mono || t.weight !== undefined || t.tracking !== undefined) parts.push('type');
   if (t.leading !== undefined || t.bodyWeight !== undefined || t.bodyTracking !== undefined) parts.push('how text reads');

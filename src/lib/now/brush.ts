@@ -27,7 +27,9 @@ export function mix(a: string, b: string, t: number): string {
   return out;
 }
 
-const FACES = new WeakMap<object, { display: string; mono: string }>();
+let FACES = new WeakMap<object, { display: string; mono: string }>();
+/** Read them again: the design studio has put others on the page. */
+export const forgetFaces = (): void => void (FACES = new WeakMap());
 /** The site's display and mono faces, for `ctx.font`. A canvas can't read a custom property by itself. */
 export function faces(ctx: Ctx): { display: string; mono: string } {
   const el = ctx.canvas as HTMLCanvasElement | undefined;

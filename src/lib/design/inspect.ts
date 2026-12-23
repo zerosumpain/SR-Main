@@ -326,7 +326,7 @@ export function explainElement(index: RuleIndex, el: Element): Explained[] {
     const found = f ? settingsBehind(index, el, f.value, ground).map((x) => x.setting) : [];
     // A border says its width, its style and its colour in one breath.
     const about = found.filter((s) => relevant(prop, s));
-    const settings = [...new Set([...about, ...knobsFor(el, prop)])];
+    const settings = [...new Set([...(prop === 'background-color' && el.matches('[data-opener]') ? [settingById('ground')!] : []), ...about, ...knobsFor(el, prop)])];
     out.push({ prop, label, now, settings, written: f?.value ?? null, selector: f?.selector ?? null, file: f?.file, ...extra });
   };
   const words = hasOwnText(el) || /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(el.tagName);
@@ -395,6 +395,7 @@ export function nameOf(el: Element): string {
   const has = (s: string) => el.matches(s);
   if (t === 'HTML' || t === 'BODY') return 'Page';
   if (t === 'H1') return 'Page title';
+  if (/^H[2-6]$/.test(t) && el.closest('.poster')) return 'Poster title';
   if (/^H[2-6]$/.test(t)) return 'Heading';
   if (has('.cta')) return 'Main button';
   if (t === 'BUTTON' || has('.btn, .chip, [role="button"]')) return 'Button';
@@ -403,7 +404,10 @@ export function nameOf(el: Element): string {
   if (/^(IMG|PICTURE|VIDEO)$/.test(t)) return 'Picture';
   if (t === 'svg' || t === 'CANVAS') return 'Drawing';
   if (has('.site-nav-bar')) return 'Site bar';
-  if (has('[class*="title-band"], [class*="cover"], .band.ink')) return 'Page opener';
+  if (has('[data-opener], [class*="title-band"]')) return 'Page opener';
+  if (has('.poster')) return 'Poster';
+  if (has('[class*="cover"], .band.ink')) return 'Page opener';
+  if (has('[data-ground]')) return 'Coloured block';
   if (has('.card, article, .tile, .nm-sec, .stat-card, .panel')) return 'Card';
   if (has('[class*="kicker"], .sr-label-tight')) return 'Small label';
   if (t === 'TABLE') return 'Table';

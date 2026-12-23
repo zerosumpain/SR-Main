@@ -83,7 +83,7 @@
   .shelf .sub { margin-top: 10px; font-size: var(--fs-body-sm); }
   ol { display: flex; margin: 0; padding: calc(var(--stage) + 6px) calc(clamp(90px, 10cqi, 170px) + 40px) 0 0; list-style: none; }
   li { flex: 1 1 0; max-width: calc(100% / var(--n)); min-width: 0; height: calc(var(--labels)); position: relative; z-index: 1; padding: 14px 12px 0 0; }
-  li b { display: block; font-family: var(--font-display); font-weight: 800; font-size: clamp(2.375rem, 4.4cqi, 4rem); letter-spacing: -0.045em; line-height: 1; }
+  li b { display: block; font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: clamp(2.375rem, 4.4cqi, 4rem); letter-spacing: var(--tracking-title); line-height: 1; }
   .name { display: block; margin-top: 6px; font-size: var(--fs-body-lg); line-height: 1.25; }
   @media (max-width: 820px) {
     .list { position: relative; margin: 26px calc(var(--pad) * -1) 0; border-top: 4px solid var(--p-text); }

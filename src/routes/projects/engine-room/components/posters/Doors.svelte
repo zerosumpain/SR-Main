@@ -79,7 +79,7 @@
 
   .light { --p-text: var(--c-ink); --p-soft: color-mix(in srgb, var(--c-ink) 84%, var(--c-paper)); position: relative; isolation: isolate; flex: 1; display: grid; align-content: start; gap: 12px; padding: 24px calc(var(--side) + var(--jamb) + 6px) 34px; color: var(--c-ink); }
   .light::before { content: ''; position: absolute; z-index: -1; inset: 0; background: var(--c-paper); clip-path: polygon(calc(var(--side) + var(--jamb)) 0, calc(100% - var(--side) - var(--jamb)) 0, 100% 100%, 0 100%); transition: clip-path 0.7s cubic-bezier(0.3, 0.9, 0.3, 1) calc(var(--i) * 0.14s + 0.1s); }
-  h4 { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: clamp(2rem, 4.2cqi, 4.25rem); line-height: 0.92; letter-spacing: -0.045em; text-transform: uppercase; }
+  h4 { margin: 0; font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: clamp(2rem, 4.2cqi, 4.25rem); line-height: 0.92; letter-spacing: var(--tracking-title); text-transform: uppercase; }
   .light p { margin: 0; }
   .strap { font-size: var(--fs-body-lg); font-weight: 600; line-height: 1.3; }
   .light a { color: inherit; text-decoration: none; }

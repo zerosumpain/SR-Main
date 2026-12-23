@@ -43,7 +43,7 @@
   .left { transform-origin: 100px 76px; } .right { transform-origin: 540px 76px; }
   .sheet-in { fill: var(--p-mark); transition: fill 0.4s; }
   [data-v='wrong'] .sheet-in { fill: var(--p-mark2); }
-  .q { font-family: var(--font-display); font-weight: 800; font-size: 120px; text-anchor: middle; fill: var(--p-mark2); }
+  .q { font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: 120px; text-anchor: middle; fill: var(--p-mark2); }
   [data-v='unclear'] .beam { animation: wobble 2.4s ease-in-out infinite; }
   @keyframes wobble { 0%, 100% { transform: rotate(-7deg); } 50% { transform: rotate(7deg); } }
 </style>

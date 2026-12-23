@@ -44,13 +44,17 @@ studio moves them; `ink` and `cream` change places with the theme.
 
 - **Which colour a page opens in** is `$lib/design/grounds.ts`, by address: one list, read by
   `CoverBand` and `TitleBand`. An address that isn't in it opens on plain ink. `ground` on the
-  opener overrides it (`null` for ink).
+  opener overrides it (`null` for ink). The studio (Posters) can give a section or a page another,
+  and the nearer address wins. Read it with `pageGround()` (`$lib/design/page-ground`), which knows
+  the studio's choice; `groundFor(path)` alone does not.
 - **Words are `--p-text` or `--p-soft`, never a mark.** Orange on petrol is a good disc and a
   poor sentence.
 - **Type:** `--fs-title-poster --tracking-title --lh-title` for a cover, `--tracking-heading` at
   a section's size, `--fs-poster-figure` for a figure on a ground, which stands bare under a 4px
   rule. `$lib/design/word-width` says how wide a word is before a browser has seen it, to set it
-  as wide as its column.
+  as wide as its column. Write the width as `--em: {emVar(…)}`, which allows for the headline face
+  the studio has chosen (`--display-fit`), and never type the weight or the spacing of a title:
+  `--font-display-weight` and `--tracking-title` are the poster's own values.
 - **Projects** open in the colour their tile has on `/projects`
   (`components/projects/posters/posters.ts`). The ones that are apps of their own carry
   `sr-grounds.css` byte for byte: copy it again when it changes here.
@@ -127,6 +131,17 @@ original design, so no draft can make it hard to use.
   range, how to read it from a layer and write it to one. The panels, the search, the inspector,
   the All table, the publish list and the design-token file all come from there. A new setting goes
   there first, and its control carries the setting's `ctl-…` id so search can go to it.
+- **Posters** has the colour a page opens in, the paints, and the whole site as a wall of small
+  posters. A colour gives a paint family (warm, cool, green) its hue and nothing else: lightness is
+  the recipe's (`paints.ts`, held to `sr-grounds.css` by `paints.test.ts`), so no choice can make a
+  poster's words hard to read. Unset, warm follows the highlight colour, cool the second colour and
+  green the colour for good. `paint-mix.ts` does the browser's sums for the studio's pictures and
+  for the check before publishing.
+- The colours of a poster wall (`/`, `/projects`, `/news`, the Engine Room) go with their drawings
+  and are not settings; the paints repaint them. A canvas keeps the colours it read, so the preview
+  says `sr-studio-drawn` on the document when it has changed them.
+- Health, Drive, Workflows and jkai take the paints through `/api/design/studio.css`. Their opening
+  colour is in their own code.
 - Clicking a part of the page reads the rule that wins for each property (`inspect.ts`), finds the
   setting behind its token, and tries it before saying it moves the part. What a page types for
   itself is listed with a note to copy.

@@ -5,9 +5,8 @@
   // the strap, and the stat deck — the state of play — before any section starts
   // arguing. The live dot appears only when the data on the page really is live.
   import type { Snippet } from 'svelte';
-  import { groundFor } from '$lib/design/grounds';
-  import { longestEms } from '$lib/design/word-width';
-  import { currentPath } from '$lib/nav/page-path';
+  import { pageGround } from '$lib/design/page-ground';
+  import { emVar, longestEms } from '$lib/design/word-width';
   import type { Ground } from '$lib/now/palette';
   import StatDeck, { type StatTile } from './StatDeck.svelte';
 
@@ -20,7 +19,7 @@
     /** The title is a sentence (a research question), not a name: set it a
      *  size down and clamp it to three lines. */
     long?: boolean;
-    /** Another colour than its section's; null for plain ink. */
+    /** Another colour than its section's; null for plain ink. The design studio can still give the page its own. */
     ground?: Ground | null;
     /** Anything else the cover carries under the deck. */
     children?: Snippet;
@@ -28,10 +27,10 @@
 
   let { kicker, title, strap = null, live = null, deck = [], long = false, ground, children = undefined }: Props = $props();
 
-  const on = $derived(ground === undefined ? groundFor(currentPath()) : ground);
+  const on = $derived(pageGround(ground));
 </script>
 
-<section class="band ink cover" class:long data-ground={on ?? undefined} style="--em: {longestEms(title)}">
+<section class="band ink cover" class:long data-ground={on ?? undefined} data-opener={ground === undefined ? '' : (ground ?? 'none')} style="--em: {emVar(longestEms(title))}">
   <div class="inner">
     <div class="cv-copy">
       <p class="kicker">

@@ -34,7 +34,7 @@
   button:disabled { cursor: default; }
   button:not(:disabled):hover { background: var(--wash); }
   button[aria-pressed='true'] { background: var(--p-text); color: var(--p-ground); }
-  .s-no { font-family: var(--font-display); font-weight: 800; font-size: clamp(2.5rem, 4.4cqi, 4.25rem); line-height: 0.86; letter-spacing: -0.045em; }
+  .s-no { font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: clamp(2.5rem, 4.4cqi, 4.25rem); line-height: 0.86; letter-spacing: var(--tracking-title); }
   b { font-weight: 700; font-size: var(--fs-body); line-height: 1.25; }
   .s-sub { font-size: var(--fs-body-sm); line-height: 1.35; }
   [data-state='skipped'] b { text-decoration: line-through; }

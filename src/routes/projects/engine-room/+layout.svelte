@@ -136,7 +136,7 @@
   /* A plain list of things that each have a name: a rule, the name, a sentence. */
   .er :global(.er-list) { list-style: none; margin: 0; padding: 0; border-bottom: 2px solid var(--p-line); }
   .er :global(.er-list > li) { display: grid; gap: 4px; padding: 14px 0 16px; border-top: 2px solid var(--p-line); }
-  .er :global(.er-list b), .er :global(.er-name) { font-family: var(--font-display); font-weight: 800; font-size: var(--fs-display-xs); line-height: 1.1; letter-spacing: -0.03em; }
+  .er :global(.er-list b), .er :global(.er-name) { font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: var(--fs-display-xs); line-height: 1.1; letter-spacing: -0.03em; }
   .er :global(.er-list b::first-letter), .er :global(.er-name::first-letter) { text-transform: uppercase; }
   /* For a name that keeps its own small letter, like iPhone. */
   .er :global(.er-name.as-is::first-letter) { text-transform: none; }
@@ -150,7 +150,7 @@
   .ask-scrim { position: fixed; inset: 0; z-index: 70; background: color-mix(in srgb, var(--chrome-bg) 60%, transparent); border: none; cursor: pointer; }
   .ask-dock { position: fixed; z-index: 71; top: 0; right: 0; height: 100vh; height: 100dvh; width: min(520px, 100vw); background: var(--bg); display: flex; flex-direction: column; }
   .ask-dock-head { display: flex; align-items: center; gap: 12px; padding: 14px 18px; background: var(--chrome-bg); }
-  .adh-title { font-family: var(--font-display); font-weight: 800; text-transform: uppercase; font-size: var(--fs-display-xs); letter-spacing: -0.035em; color: var(--fg); }
+  .adh-title { font-family: var(--font-display); font-weight: var(--font-display-weight); text-transform: uppercase; font-size: var(--fs-display-xs); letter-spacing: -0.035em; color: var(--fg); }
   .adh-sub { font-size: var(--fs-label); color: var(--fg-2); }
   .adh-close { margin-left: auto; min-width: 44px; min-height: 44px; display: grid; place-items: center; background: none; border: none; color: var(--fg); cursor: pointer; }
   .ask-dock-body { flex: 1; min-height: 0; padding: 14px 18px 16px; display: flex; flex-direction: column; }

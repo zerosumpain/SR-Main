@@ -46,7 +46,7 @@
   ul { flex: 2.2 1 0; min-width: 0; list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
   li { display: grid; gap: 4px; align-content: center; min-height: clamp(68px, 10svh, 120px); padding: 8px 90px 10px 22px; clip-path: polygon(0 0, calc(100% - 64px) 0, 100% 50%, calc(100% - 64px) 100%, 0 100%); transition: transform 0.9s cubic-bezier(0.2, 0.9, 0.2, 1) calc(var(--i) * 0.12s); }
   .flow:global([data-wait]) li { transform: translateX(-104%); }
-  li b, .sheet-of b { font-family: var(--font-display); font-weight: 800; font-size: clamp(1.625rem, 3cqi, 3rem); line-height: 1; letter-spacing: -0.045em; text-transform: uppercase; }
+  li b, .sheet-of b { font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: clamp(1.625rem, 3cqi, 3rem); line-height: 1; letter-spacing: var(--tracking-title); text-transform: uppercase; }
   li span, .sheet-of span { font-size: var(--fs-body); line-height: 1.35; }
   .sheet-of { flex: 1 1 0; min-width: 0; display: grid; align-content: start; gap: 12px; padding: 24px 24px 28px; clip-path: polygon(0 0, calc(100% - 56px) 0, 100% 56px, 100% 100%, 0 100%); }
   .sheet-of i { width: var(--w); height: 12px; background: var(--p-line); }

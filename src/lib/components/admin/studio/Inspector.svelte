@@ -30,7 +30,7 @@
     if (!el.isConnected || !el.ownerDocument.defaultView) return [];
     try {
       // Only what really moves it: a size that names a setting may still sit on a typed one.
-      return explainElement(rulesOf(el.ownerDocument), el).map((r) => ({ ...r, settings: r.settings.filter((s) => movesElement(el, s, [r.prop])) }));
+      return explainElement(rulesOf(el.ownerDocument), el).map((r) => ({ ...r, settings: r.settings.filter((s) => s.id === 'ground' || movesElement(el, s, [r.prop])) }));
     } catch {
       return [];
     }
@@ -79,10 +79,10 @@
       <p class="help">Changes go to <strong>{studio.site ? 'every page' : studio.targetName}</strong>, not to this {lower(nameOf(el))} alone.</p>
       {#each movers as m (m.setting.id)}
         <div class="mover">
-          <SettingControl setting={m.setting} />
+          {#if m.setting.id === 'ground'}<p class="help">The colour this page opens in.</p>{:else}<SettingControl setting={m.setting} />{/if}
           <p class="now">
             {#if m.setting.kind === 'range'}{#each m.rows as r, i (r.prop)}{i ? ' · ' : ''}{r.label} {lower(r.now)}{/each}{/if}
-            <button type="button" class="link" onclick={() => studio.goTo(m.setting)}>All of {lower(m.setting.group)}</button>
+            <button type="button" class="link" onclick={() => studio.goTo(m.setting)}>{m.setting.id === 'ground' ? 'Choose another' : `All of ${lower(m.setting.group)}`}</button>
           </p>
         </div>
       {/each}

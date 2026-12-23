@@ -18,7 +18,7 @@
 <style>
   .sb { display: grid; gap: 18px; }
   .wall { display: flex; gap: 4px; height: clamp(90px, 12cqi, 180px); }
-  .wall span { min-width: 6px; display: flex; align-items: flex-end; padding: 0 0 0.12em 0.14em; overflow: hidden; color: var(--p-ground); font-family: var(--font-display); font-weight: 800; font-size: clamp(2.25rem, 6cqi, 6rem); line-height: 0.8; letter-spacing: -0.045em; }
+  .wall span { min-width: 6px; display: flex; align-items: flex-end; padding: 0 0 0.12em 0.14em; overflow: hidden; color: var(--p-ground); font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: clamp(2.25rem, 6cqi, 6rem); line-height: 0.8; letter-spacing: var(--tracking-title); }
   ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px 28px; font-size: var(--fs-body); }
   li { display: inline-flex; align-items: center; gap: 8px; }
   .sw { width: 24px; height: 11px; }

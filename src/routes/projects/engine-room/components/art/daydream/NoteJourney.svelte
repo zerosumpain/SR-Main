@@ -69,11 +69,11 @@
 
   .stations { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); position: relative; }
   .stations button { width: 100%; display: grid; justify-items: center; gap: 8px; background: none; border: none; cursor: pointer; padding: 8px 4px; color: inherit; font: inherit; font-size: var(--fs-body-sm); }
-  .dot { width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; background: var(--c-deep); font-family: var(--font-display); font-weight: 800; font-size: var(--fs-display-sm); letter-spacing: -0.045em; transition: background 0.4s, color 0.4s, transform 0.4s var(--er-ease); }
+  .dot { width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; background: var(--c-deep); font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: var(--fs-display-sm); letter-spacing: var(--tracking-title); transition: background 0.4s, color 0.4s, transform 0.4s var(--er-ease); }
   .past .dot, .on .dot { background: var(--p-mark); color: var(--c-ink); }
   .on .dot { transform: scale(1.18); }
   .stations button:hover .dot { transform: scale(1.1); }
-  .stations b { font-family: var(--font-display); font-weight: 800; font-size: clamp(1.0625rem, 2.4cqi, 2.25rem); line-height: 1; letter-spacing: -0.035em; text-align: center; }
+  .stations b { font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: clamp(1.0625rem, 2.4cqi, 2.25rem); line-height: 1; letter-spacing: -0.035em; text-align: center; }
 
   .nj-panel { margin-top: 30px; display: flex; flex-wrap: wrap; gap: 18px 40px; align-items: center; padding: clamp(20px, 2.6cqi, 36px); }
   .p-head { flex: 1 1 260px; display: grid; gap: 10px; }

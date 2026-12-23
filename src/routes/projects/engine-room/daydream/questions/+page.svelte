@@ -145,7 +145,7 @@
   .q-wrap { overflow-x: auto; margin-inline: calc(-1 * var(--gutter)); padding: 4px var(--gutter) 10px; }
   .q-grid { display: grid; grid-template-columns: max-content repeat(var(--n), minmax(72px, 1fr)); gap: 6px; align-items: end; min-width: max-content; }
   .q-col { width: min-content; justify-self: center; padding-bottom: 6px; font-size: var(--fs-body-sm); font-weight: 600; line-height: 1.15; text-align: center; }
-  .q-row { padding-right: 18px; align-self: center; font-family: var(--font-display); font-weight: 800; font-size: clamp(1.25rem, 2.4cqi, 2.25rem); letter-spacing: -0.035em; }
+  .q-row { padding-right: 18px; align-self: center; font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: clamp(1.25rem, 2.4cqi, 2.25rem); letter-spacing: -0.035em; }
   .hot { text-decoration: underline; text-decoration-thickness: 4px; text-underline-offset: 0.2em; }
   .q-cell { width: 100%; height: clamp(44px, 4.6cqi, 68px); border: 0; border-radius: 0; padding: 0; background: var(--p-line); cursor: pointer; transition: transform 0.25s var(--er-ease); }
   .q-cell.on { background: var(--p-mark); }

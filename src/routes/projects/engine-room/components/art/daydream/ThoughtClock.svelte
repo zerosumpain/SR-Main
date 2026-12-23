@@ -119,14 +119,14 @@
   .wake { fill: var(--c-pale); }
   .tick { stroke: var(--c-petrol); stroke-width: 5; }
   .tick.on { stroke: var(--c-ink); }
-  .hr { font-family: var(--font-display); font-weight: 800; font-size: 24px; letter-spacing: -0.03em; fill: var(--c-ink); }
+  .hr { font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: 24px; letter-spacing: -0.03em; fill: var(--c-ink); }
   .hr.night { fill: var(--c-cream); }
   .hand { transform-origin: 260px 260px; transform-box: view-box; }
   .hand path { fill: var(--c-ink); }
   .pin { fill: var(--c-orange); }
   .mark { cursor: pointer; outline: none; }
   .mark circle { fill: var(--c-ink); transition: fill 0.25s, transform 0.3s var(--er-ease); transform-box: fill-box; transform-origin: center; }
-  .mark text { font-family: var(--font-display); font-size: 20px; font-weight: 800; fill: var(--c-cream); text-anchor: middle; pointer-events: none; }
+  .mark text { font-family: var(--font-display); font-size: 20px; font-weight: var(--font-display-weight); fill: var(--c-cream); text-anchor: middle; pointer-events: none; }
   .mark.asleep circle { fill: var(--c-petrol); }
   .mark:hover circle { transform: scale(1.15); }
   .mark.on circle { fill: var(--c-orange); transform: scale(1.4); }
@@ -134,7 +134,7 @@
   .mark:focus-visible circle { stroke: var(--c-paper); stroke-width: 6; }
 
   .now { display: grid; gap: 12px; }
-  .n-q { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: clamp(2.25rem, 5cqi, 5rem); line-height: 0.95; letter-spacing: -0.045em; text-transform: uppercase; }
+  .n-q { margin: 0; font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: clamp(2.25rem, 5cqi, 5rem); line-height: 0.95; letter-spacing: var(--tracking-title); text-transform: uppercase; }
   .n-q svg { width: 0.72em; height: 0.56em; fill: var(--p-mark); }
   .list { list-style: none; margin: 0; padding: 0; border-bottom: 2px solid var(--p-line); }
   .list button { width: 100%; min-height: 44px; display: grid; grid-template-columns: 26px 56px minmax(0, 1fr); gap: 10px; align-items: center; text-align: left; background: none; border: 0; border-top: 2px solid var(--p-line); padding: 6px 10px; cursor: pointer; color: inherit; font: inherit; font-size: var(--fs-body); }

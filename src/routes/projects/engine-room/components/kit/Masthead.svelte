@@ -3,7 +3,7 @@
   // given as an array of lines so the break is designed, and one standfirst beside it.
   // A line wrapped in *asterisks* is underlined, for the one word that carries the headline.
   import type { Snippet } from 'svelte';
-  import { longestEms } from '$lib/design/word-width';
+  import { emVar, longestEms } from '$lib/design/word-width';
   import { useStage } from '$lib/now/stage.svelte';
 
   interface Props {
@@ -24,7 +24,7 @@
   const parts = (l: string) => l.split(/(\*[^*]+\*)/g).filter(Boolean).map((s) => (s.startsWith('*') ? { hl: true, t: s.slice(1, -1) } : { hl: false, t: s }));
 </script>
 
-<header class="mh size-{size}" class:stack style="--em: {longestEms(lines)}" {@attach arrive}>
+<header class="mh size-{size}" class:stack style="--em: {emVar(longestEms(lines))}" {@attach arrive}>
   <div class="mh-main">
     {#if kicker}<p class="label">{kicker}</p>{/if}
     <svelte:element this={level === 1 ? 'h1' : 'h2'} class="title">

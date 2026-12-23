@@ -3,6 +3,8 @@
  * properties made from the design tokens, in components/now/Posters.svelte;
  * a canvas reads them here so it follows the theme like everything else.
  */
+/** Said on the document by the design studio when it has drawn other colours into a page in its preview. */
+export const STUDIO_DRAWN = 'sr-studio-drawn';
 /** Follow the poster's ground: a drawing uses these unless it needs a named colour. */
 export const ROLES = ['ground', 'text', 'soft', 'mark', 'mark2', 'line'] as const;
 /** The same whatever the ground, for a drawing with more than two colours. */

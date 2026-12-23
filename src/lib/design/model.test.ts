@@ -48,6 +48,10 @@ const ALONE: Record<string, Partial<ThemeLayer>> = {
   'type leading': { type: { leading: 1.1 } },
   'type bodyWeight': { type: { bodyWeight: 450 } },
   'type bodyTracking': { type: { bodyTracking: 0.01 } },
+  'paints warm': { paints: { warm: '#2f4aa8' } },
+  'paints cool': { paints: { cool: '#2f4aa8' } },
+  'paints green': { paints: { green: '#2f4aa8' } },
+  'paints strength': { paints: { strength: 0.7 } },
   ...Object.fromEntries(['good', 'warn', 'error'].flatMap((s) => ['day', 'night'].map((g) => [`status ${s} ${g}`, { status: { [s]: { [g]: '#123456' } } }]))),
   ...Object.fromEntries((KNOBS as readonly KnobDef[]).map((k) => [`knobs ${k.id}`, { knobs: { [k.id]: knobTry(k) } }])),
 };
@@ -86,6 +90,18 @@ describe('every field, set alone', () => {
   }
 });
 
+describe('the colour a part opens in', () => {
+  // It reaches a page as an attribute and not as CSS, so it is not on the list above.
+  it('is kept, counts as a change, is handed down and is named', () => {
+    const s = saved({ v: STUDIO_VERSION, scopes: [{ route: '/blog', exact: false, ground: 'petrol' }] });
+    expect(s.scopes).toEqual([{ ...emptyLayer(), route: '/blog', exact: false, ground: 'petrol' }]);
+    expect(resolveLayer(s, '/blog/[slug]', '/blog/x').ground).toBe('petrol');
+    expect(describeLayer(s.scopes[0])).toEqual(['the colour it opens in']);
+    expect(permanentChanges(s).stays).toHaveLength(1);
+    expect(saved({ scopes: [{ route: '/blog', exact: false, ground: 'puce' }] }).scopes).toEqual([]);
+  });
+});
+
 describe('settings saved before', () => {
   it('load with the same look: labels keep the size the text gave them', () => {
     const old = { scales: { text: 1.15, headings: 0.9 }, scopes: [{ route: '/blog', exact: false, scales: { text: 1 } }] };
@@ -112,7 +128,7 @@ describe('settings saved before', () => {
       scopes: [{ route: '/blog/a-post', exact: true, accent: { day: '#8a2d6b' } }],
     };
     const s = saved(old);
-    expect(s).toEqual({ ...old, v: STUDIO_VERSION, status: {}, knobs: {}, scopes: [{ ...emptyLayer(), ...old.scopes[0] }] });
+    expect(s).toEqual({ ...old, v: STUDIO_VERSION, status: {}, knobs: {}, paints: {}, scopes: [{ ...emptyLayer(), ...old.scopes[0] }] });
   });
 });
 

@@ -16,7 +16,9 @@
  * every field alone and fails if one is dropped on the way.
  */
 import { LAYOUT_NAMES, type LayoutName } from '$lib/layout/layouts';
+import { GROUNDS, type Ground as PosterGround } from '$lib/now/palette';
 import { cleanKnobs, type KnobValues } from './knobs';
+import { PAINT_FAMILY_IDS, PAINT_STRENGTH, type PaintSettings } from './paints';
 import { PALETTE_KEYS, SCHEMES, STOCK_STATUS, fontById, type Palette, type StatusId } from './themes';
 
 export const STUDIO_KEY = 'design.studio';
@@ -209,6 +211,13 @@ export interface ThemeLayer {
   status: Partial<Record<StatusId, DayNight>>;
   /** Shape, lines, density, buttons, labels, opener and motion (./knobs). */
   knobs: KnobValues;
+  /** What the posters are painted from (./paints). Unset, each family follows a colour above. */
+  paints: PaintSettings;
+  /**
+   * The colour these pages open in (./grounds). On a section or a page it wins
+   * over the site's own list; sitewide it reaches only pages with none there.
+   */
+  ground?: PosterGround;
 }
 
 /** A layer for part of the site: a section (the route and everything under it) or one page. */
@@ -234,7 +243,7 @@ export interface StudioSettings extends ThemeLayer {
 }
 
 export function emptyLayer(): ThemeLayer {
-  return { tokens: {}, scales: {}, accent: {}, second: {}, palette: {}, type: {}, status: {}, knobs: {} };
+  return { tokens: {}, scales: {}, accent: {}, second: {}, palette: {}, type: {}, status: {}, knobs: {}, paints: {} };
 }
 export const EMPTY_STUDIO: StudioSettings = { v: STUDIO_VERSION, ...emptyLayer(), scopes: [], layoutTokens: {}, pageLayouts: {} };
 
@@ -339,6 +348,15 @@ function cleanStatus(raw: unknown): ThemeLayer['status'] {
   return out;
 }
 
+function cleanPaints(raw: unknown): PaintSettings {
+  const r = obj(raw);
+  const out: PaintSettings = {};
+  for (const f of PAINT_FAMILY_IDS) if (isHex(r[f])) out[f] = r[f].toLowerCase();
+  const strength = num(r.strength, PAINT_STRENGTH.min, PAINT_STRENGTH.max);
+  if (strength !== undefined) out.strength = strength;
+  return out;
+}
+
 /** Scales, dropped at 1 sitewide (nothing to say); a section or page keeps 1 to undo the site's. */
 function cleanScales(raw: unknown, keepOne: boolean, from: number): ThemeLayer['scales'] {
   let r = obj(raw);
@@ -371,6 +389,7 @@ function cleanLayer(raw: unknown, scope: boolean, from: number): ThemeLayer {
     type: cleanType(r.type),
     status: cleanStatus(r.status),
     knobs: cleanKnobs(r.knobs, scope),
+    paints: cleanPaints(r.paints),
   };
   if (typeof r.scheme === 'string' && SCHEMES.some((s) => s.id === r.scheme)) layer.scheme = r.scheme;
   if (isHex(r.highlight)) layer.highlight = r.highlight.toLowerCase();
@@ -378,6 +397,7 @@ function cleanLayer(raw: unknown, scope: boolean, from: number): ThemeLayer {
   if (tints !== undefined) layer.tints = tints;
   const grain = num(r.grain, 0, 1);
   if (grain !== undefined) layer.grain = grain;
+  if ((GROUNDS as readonly unknown[]).includes(r.ground)) layer.ground = r.ground as PosterGround;
   return layer;
 }
 
@@ -395,6 +415,8 @@ export function layerIsEmpty(l: ThemeLayer): boolean {
     !Object.keys(l.type).length &&
     !Object.keys(l.status).length &&
     !Object.keys(l.knobs).length &&
+    !Object.keys(l.paints).length &&
+    l.ground === undefined &&
     l.highlight === undefined &&
     l.tints === undefined &&
     l.grain === undefined
@@ -490,6 +512,8 @@ export function mergeLayers(base: ThemeLayer, top: ThemeLayer): ThemeLayer {
     type: { ...base.type, ...top.type },
     status,
     knobs: { ...base.knobs, ...top.knobs },
+    paints: { ...base.paints, ...top.paints },
+    ground: top.ground ?? base.ground,
   };
 }
 

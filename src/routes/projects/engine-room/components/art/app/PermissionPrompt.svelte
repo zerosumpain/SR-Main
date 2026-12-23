@@ -47,7 +47,7 @@
   .ask { position: absolute; inset: 120px 34px auto; border-radius: var(--radius-card); display: grid; justify-items: center; gap: 12px; padding-top: 28px; text-align: center; animation: pop 0.5s cubic-bezier(0.3, 1.4, 0.6, 1) both; }
   @keyframes pop { from { opacity: 0; transform: scale(1.12); } }
   .ic { width: 84px; height: 84px; }
-  .ask b { padding-inline: 24px; font-family: var(--font-display); font-weight: 800; font-size: var(--fs-display-xs); line-height: 1.1; letter-spacing: -0.03em; }
+  .ask b { padding-inline: 24px; font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: var(--fs-display-xs); line-height: 1.1; letter-spacing: -0.03em; }
   .ask p { margin: 0; padding-inline: 24px; min-height: 4.2em; font-size: var(--fs-body); line-height: 1.4; }
   .bt { width: 100%; display: flex; border-top: 4px solid var(--p-text); }
   .bt button { flex: 1; min-height: 58px; border: 0; background: none; color: inherit; font: inherit; font-size: var(--fs-body); font-weight: 600; cursor: pointer; }

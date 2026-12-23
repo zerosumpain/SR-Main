@@ -57,7 +57,7 @@
   .pw-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; padding: clamp(14px, 1.6vw, 24px) var(--gutter) clamp(18px, 2vw, 30px); }
   /* PROJECTS is 4.95 times as wide as its letters are big. A line is as high as its capitals. */
   /* Its letters' own boxes reach well above them, over the buttons: it takes no pointer. */
-  h1 { --size: calc(var(--wide) / 4.96); display: flex; align-items: flex-end; margin: 0 var(--gutter); height: calc(var(--size) * 0.727); font-family: var(--font-display); font-weight: 800; font-size: var(--size); line-height: calc(var(--size) * 0.74); letter-spacing: -0.045em; text-transform: uppercase; white-space: nowrap; pointer-events: none; }
+  h1 { --size: calc(var(--wide) / (4.96 * var(--display-fit, 1))); display: flex; align-items: flex-end; margin: 0 var(--gutter); height: calc(var(--size) * 0.727); font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: var(--size); line-height: calc(var(--size) * 0.74); letter-spacing: var(--tracking-title); text-transform: uppercase; white-space: nowrap; pointer-events: none; }
   h1 > span:not(.sr-only) { display: flex; align-items: flex-end; height: 0.727em; margin-left: -0.05em; }
   .pw-o { flex: none; width: 0.76em; height: 0.76em; margin: 0 0.03em -0.017em 0.035em; }
   .pw-b { margin-left: 0; }
@@ -65,11 +65,11 @@
   /* The floor is a darker strip, and everything stands on its edge. */
   .pw-floor { --u: calc(100cqi / var(--cols)); --strip: clamp(18px, 3.2svh, 34px); flex: 1; position: relative; display: flex; flex-direction: column; min-height: calc(var(--u) * 2.6); margin-top: clamp(20px, 3svh, 36px); padding: 0 var(--gutter) calc(var(--strip) + var(--u) * 1.1); background: linear-gradient(var(--c-deep), var(--c-deep)) bottom / 100% var(--strip) no-repeat; }
   .pw-words { display: grid; align-content: start; gap: clamp(12px, 1.6vw, 22px); }
-  .pw-line { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: clamp(1.75rem, 3cqi, 3.25rem); line-height: 0.98; letter-spacing: -0.045em; }
+  .pw-line { margin: 0; font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: clamp(1.75rem, 3cqi, 3.25rem); line-height: 0.98; letter-spacing: var(--tracking-title); }
   ul { display: flex; flex-wrap: wrap; gap: 6px clamp(16px, 1.8vw, 28px); margin: 0; padding: 0; list-style: none; }
   li a { display: inline-flex; align-items: center; gap: 9px; min-height: 40px; color: inherit; font-size: var(--fs-body-lg); text-decoration: none; }
   li a:hover { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 0.2em; }
-  li b { font-family: var(--font-display); font-weight: 800; letter-spacing: -0.045em; }
+  li b { font-family: var(--font-display); font-weight: var(--font-display-weight); letter-spacing: var(--tracking-title); }
   .pw-k { flex: none; width: 18px; height: 18px; }
 
   .pw-town { position: absolute; inset: 0; pointer-events: none; }
@@ -89,8 +89,8 @@
     /* PRO is 2.02 times as wide as its letters are big, and JECTS 3.05 times. */
     h1 { flex-direction: column; align-items: flex-start; gap: 14px; height: auto; line-height: 1; }
     .pw-a, .pw-b { line-height: 0.74em; }
-    .pw-a { font-size: calc(var(--wide) / 2.03); }
-    .pw-b { font-size: calc(var(--wide) / 3.06); }
+    .pw-a { font-size: calc(var(--wide) / (2.03 * var(--display-fit, 1))); }
+    .pw-b { font-size: calc(var(--wide) / (3.06 * var(--display-fit, 1))); }
     .pw-floor { --u: calc(100cqi / var(--few)); padding-bottom: calc(var(--strip) + var(--u) * 3.3); }
     .pw-block { --at: var(--xs); --up: var(--ys); }
     li a { min-height: 44px; }

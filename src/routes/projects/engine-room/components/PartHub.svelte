@@ -5,7 +5,7 @@
   // pick by curiosity rather than by jargon.
   import type { Snippet } from 'svelte';
   import { partById, href, PARTS, type PartId } from '../lib/nav';
-  import { longestEms } from '$lib/design/word-width';
+  import { emVar, longestEms } from '$lib/design/word-width';
   import Band from './kit/Band.svelte';
   import HoldStill from '$lib/components/now/HoldStill.svelte';
 
@@ -29,7 +29,7 @@
   <div class="hub">
     <div class="hub-words">
       <p class="label">Part {index + 1} of {PARTS.length}: {p.name}</p>
-      <h1 class="title hub-title" style="--em: {longestEms(p.headline)}">{#each p.headline as line, i (i)}<span>{line}</span>{' '}{/each}</h1>
+      <h1 class="title hub-title" style="--em: {emVar(longestEms(p.headline))}">{#each p.headline as line, i (i)}<span>{line}</span>{' '}{/each}</h1>
       <p class="say">{p.lede}</p>
       <div class="hub-still"><HoldStill /></div>
     </div>
@@ -77,9 +77,9 @@
   .ch-row { display: grid; grid-template-columns: minmax(64px, auto) minmax(0, 1.3fr) minmax(0, 1fr) auto; gap: 8px clamp(18px, 2.4cqi, 40px); align-items: center; padding: clamp(18px, 2vw, 30px) var(--gutter); margin-inline: calc(-1 * var(--gutter)); border-top: 4px solid var(--p-text); text-decoration: none; color: inherit; }
   .ch-list li:last-child .ch-row { border-bottom: 4px solid var(--p-text); }
   .ch-row:hover, .ch-row:focus-visible { background: var(--p-text); color: var(--p-ground); }
-  .ch-no { font-family: var(--font-display); font-weight: 800; font-size: clamp(3.5rem, 7cqi, 7rem); line-height: 0.76; letter-spacing: -0.045em; padding-block: 0.06em; }
+  .ch-no { font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: clamp(3.5rem, 7cqi, 7rem); line-height: 0.76; letter-spacing: var(--tracking-title); padding-block: 0.06em; }
   .ch-ask { display: grid; gap: 8px; }
-  .ch-ask b { font-family: var(--font-display); font-weight: 800; font-size: clamp(1.5rem, 2.5cqi, 2.5rem); line-height: 1; letter-spacing: -0.035em; text-wrap: balance; }
+  .ch-ask b { font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: clamp(1.5rem, 2.5cqi, 2.5rem); line-height: 1; letter-spacing: -0.035em; text-wrap: balance; }
   .ch-blurb { display: grid; gap: 6px; font-size: var(--fs-body); line-height: 1.4; }
   .ch-blurb span { font-size: var(--fs-body-sm); opacity: 0.86; }
   .ch-go { width: clamp(40px, 4.4cqi, 72px); fill: var(--p-mark); transition: transform 0.4s var(--er-ease); }

@@ -14,7 +14,7 @@
   import { routeFor } from '$lib/design/studio-filter';
   import { needsFrameTicket } from '$lib/design/studio-pages';
   import { defaultAt, sliderValue } from '$lib/design/controls';
-  import { drawDesign, drawGround, drawRing, isDark, markMissed, markSpacing, tokenRule } from './frame-draw';
+  import { drawDesign, drawGround, drawOpeners, drawRing, isDark, markMissed, markSpacing, sayDrawn, tokenRule } from './frame-draw';
   import type { Tickets } from './tickets';
   import { useStudio } from './studio.svelte';
 
@@ -75,8 +75,11 @@
     if (want === studio.worn.pageLayouts[page.route]) return '';
     return want ?? page.layout ?? '';
   }
+  /** The other ways /projects can be drawn, for the owner to look at (LayoutPanel). */
+  const viewFor = (path: string) => (path === '/projects' && main ? (studio.projectsView ?? '') : '');
   function address(path: string, ticket: string | null): string {
     const q = new URLSearchParams();
+    if (viewFor(path)) q.set('view', viewFor(path));
     const layout = layoutFor(path);
     if (layout) q.set('layout', layout);
     if (needsFrameTicket(path) && ticket) q.set(FRAME_TICKET_PARAM, ticket);
@@ -85,10 +88,10 @@
   }
   /** Where the frame is: the path and the layout it was asked for. */
   let at = '';
-  const want = $derived(`${studio.path}|${layoutFor(studio.path)}`);
+  const want = $derived(`${studio.path}|${layoutFor(studio.path)}|${viewFor(studio.path)}`);
   function go(path: string) {
     if (!frame) return;
-    at = `${path}|${layoutFor(path)}`;
+    at = `${path}|${layoutFor(path)}|${viewFor(path)}`;
     loading = true;
     refused = null;
     frame.src = address(path, tickets.now);
@@ -159,7 +162,7 @@
     loading = false;
     if (path !== studio.path && at.split('|')[0] !== path) {
       const asked = new URLSearchParams(d.location.search).get('layout') ?? '';
-      at = `${path}|${asked}`;
+      at = `${path}|${asked}|${viewFor(path)}`;
       studio.path = path;
     }
     if (studio.picked && !studio.picked.isConnected) studio.picked = null;
@@ -271,11 +274,19 @@
     const set = only ? design.layoutTokens[only]?.[c.name] : (studio.layer.tokens[c.name] ?? studio.inherited.tokens[c.name]);
     return { name: c.name, value: `${(sliderValue(c, set) ?? defaultAt(c)) + 0.5}px`, only };
   });
+  let drawn = '';
   function paint() {
     const d = doc();
     if (!d?.head || !d.body) return;
     drawDesign(d, { design, worn: studio.worn, routeId: studio.routeId, path: studio.path, extra: nudge ? tokenRule(nudge.name, nudge.value, nudge.only) : '' });
+    drawOpeners(d, design, studio.routeId, studio.path);
     drawGround(d, ground);
+    // Not while a setting is only pointed at: the drawings would all start again.
+    const colours = `${ground}|${studio.path}|${loads}|${d.getElementById('sr-studio-draft')?.textContent}`;
+    if (!nudge && colours !== drawn) {
+      drawn = colours;
+      sayDrawn(d);
+    }
     d.documentElement.toggleAttribute('data-studio-picking', studio.picking);
     if (main) {
       markSpacing(d, studio.highlight, nudge?.value ?? '');

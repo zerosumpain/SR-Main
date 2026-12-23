@@ -46,7 +46,7 @@
   li button { width: 100%; height: 100%; display: grid; gap: 6px; align-content: start; padding: 12px; border: 0; border-top: 8px solid var(--c-ink); background: none; color: inherit; text-align: left; cursor: pointer; font: inherit; font-size: var(--fs-body); line-height: 1.2; }
   li button:hover { background: var(--p-line); }
   li button[aria-pressed='true'] { background: var(--c-ink); color: var(--c-cream); }
-  .no { font-family: var(--font-display); font-weight: 800; font-size: clamp(2rem, 3.6cqi, 3.5rem); line-height: 0.9; letter-spacing: -0.045em; }
+  .no { font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: clamp(2rem, 3.6cqi, 3.5rem); line-height: 0.9; letter-spacing: var(--tracking-title); }
   .dead b { text-decoration: line-through; }
   .dead button { border-top-color: var(--p-line); }
 </style>

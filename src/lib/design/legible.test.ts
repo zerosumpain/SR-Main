@@ -29,6 +29,9 @@ describe('what is hard to read', () => {
     expect(got.map((f) => [f.what, f.ground, f.gone])).toEqual([
       ['Text on the page', 'night', true],
       ['Text on cards', 'night', true],
+      // The posters' light words are the bar's, and a light page's reach the dark ones.
+      ['Words on petrol posters', 'night', true],
+      ['Words on petrol posters', 'day', true],
       ['Words on the top bar', 'day', false],
     ]);
     for (const f of got) expect(settingById(f.setting), f.setting).toBeDefined();

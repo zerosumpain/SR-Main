@@ -2,6 +2,7 @@
   // The weather where I am, through a window, with the sun where it really is.
   // The feed sends one of six conditions; it carries made-up defaults for a
   // quiet source, so nothing is read unless `sources.weather` vouches for it.
+  import { emVar } from '$lib/design/word-width';
   import { compass, DARKS, frameOf, groundFor, leanOf, lightOf, sky, skyFrom, sunWords, townLines, WEATHER_WORDS } from '$lib/now/sky';
   import type { NowVitals } from '$lib/now/vitals';
   import Drawing from './Drawing.svelte';
@@ -24,7 +25,7 @@
 <Poster id="window" ground={town ? groundFor(light, now.weather) : 'sky'} label="Where I am, to the nearest town" quiet={town ? null : vitals === undefined ? 'Just going to the window to look.' : 'No town to report, so no weather either.'}>
   <div class="view" style="--ground: {wide.ground}px; --ground-s: {small.ground}px; --deepest: {wide.deepest}">
     <div class="scene" data-cut-from data-cut-to><Drawing painting={sky} data={now} /></div>
-    <h3 style="--em: {name.em}">{#each name.lines as line, i (i)}{#if i}{' '}{/if}<span>{line}</span>{/each}</h3>
+    <h3 style="--em: {emVar(name.em)}">{#each name.lines as line, i (i)}{#if i}{' '}{/if}<span>{line}</span>{/each}</h3>
     <div class="now">
       {#if weather}
         <div class="temp"><Figure value={Math.round(weather.temp)} format={degrees} hero /></div>
@@ -52,9 +53,9 @@
   .view { flex: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 14px; min-height: 720px; padding-bottom: calc(var(--ground) + 156px); }
   .view > :not(.scene, .darks) { position: relative; z-index: 1; }
   .scene { position: absolute; inset: 0; }
-  h3 { margin: 0 0 0 -0.04em; font-family: var(--font-display); font-weight: 800; font-size: min(14rem, 22svh, calc((100cqi - 2 * var(--pad)) / var(--em) * 0.97)); line-height: 0.86; letter-spacing: -0.045em; text-transform: uppercase; }
+  h3 { margin: 0 0 0 -0.04em; font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: min(14rem, 22svh, calc((100cqi - 2 * var(--pad)) / var(--em) * 0.97)); line-height: 0.86; letter-spacing: var(--tracking-title); text-transform: uppercase; }
   h3 span { display: block; white-space: nowrap; }
-  h4 { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: var(--fs-display-sm); line-height: 1; letter-spacing: -0.04em; }
+  h4 { margin: 0; font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: var(--fs-display-sm); line-height: 1; letter-spacing: -0.04em; }
   .now { --hero-fit: 24cqi; --hero-max: 11rem; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px 40px; width: min(100%, 66cqi); }
   .temp { flex: none; }
   .says { flex: 1 1 280px; min-width: 0; display: grid; gap: 8px; }

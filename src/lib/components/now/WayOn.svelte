@@ -129,7 +129,7 @@
   /* What falls out of it, on the floor. */
   .light { --p-text: var(--c-ink); --p-soft: color-mix(in srgb, var(--c-ink) 84%, var(--c-paper)); position: relative; isolation: isolate; flex: 1; padding: 22px calc(var(--side) + var(--jamb) + 4px) 34px; color: var(--c-ink); }
   .light::before { content: ''; position: absolute; z-index: -1; inset: 0; background: var(--c-paper); clip-path: polygon(calc(var(--side) + var(--jamb)) 0, calc(100% - var(--side) - var(--jamb)) 0, 100% 100%, 0 100%); transition: clip-path 0.7s cubic-bezier(0.3, 0.9, 0.3, 1) calc(var(--i) * 0.12s + 0.1s); }
-  .light h4 { margin: 0 0 10px; font-family: var(--font-display); font-weight: 800; font-size: clamp(1.5rem, 3cqi, 3.25rem); line-height: 0.95; letter-spacing: -0.045em; text-transform: uppercase; }
+  .light h4 { margin: 0 0 10px; font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: clamp(1.5rem, 3cqi, 3.25rem); line-height: 0.95; letter-spacing: var(--tracking-title); text-transform: uppercase; }
   .light p { margin: 0; font-size: var(--fs-body); line-height: 1.4; }
   .light a { color: inherit; text-decoration: none; }
   /* The whole door is the link. The posts have links of their own, over it. */
@@ -150,7 +150,7 @@
   .floor { padding: clamp(28px, 4cqi, 56px) var(--gutter) var(--gutter); }
   nav ul { display: flex; gap: clamp(12px, 1.6cqi, 24px); }
   nav li { flex: 1 1 0; min-width: 0; }
-  nav a { display: flex; align-items: center; min-height: 56px; border-top: 4px solid var(--p-text); color: inherit; font-family: var(--font-display); font-weight: 800; font-size: var(--fs-num-md); letter-spacing: -0.035em; text-decoration: none; }
+  nav a { display: flex; align-items: center; min-height: 56px; border-top: 4px solid var(--p-text); color: inherit; font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: var(--fs-num-md); letter-spacing: -0.035em; text-decoration: none; }
   nav a:hover { color: var(--p-mark); border-color: var(--p-mark); }
   .last { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px 40px; margin-top: clamp(20px, 3cqi, 44px); }
   .him { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 24px; }
