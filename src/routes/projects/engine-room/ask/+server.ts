@@ -1,6 +1,8 @@
 // ask/+server.ts — the project-bound "Ask the system" endpoint: same visibility guard as
 // the pages, retrieval from this study's corpus only, refuses off-topic questions, streams SSE.
 
+import { redirect } from '@sveltejs/kit';
+import { href } from '../lib/nav';
 import { retrieve } from '../lib/retrieval.server';
 import { createProjectChatHandler } from '$lib/projects/chat.server';
 
@@ -15,6 +17,10 @@ RULES:
 4. NEVER disclose or speculate about credentials, API keys, tokens, environment variable values, passwords, server addresses, hostnames, filesystem paths, repository names, or any personal data about the site's owner or anyone else. The study deliberately contains none of these. If asked for any of them, say plainly that the study describes mechanisms rather than secrets, and answer the mechanism question instead if there is one.
 5. Be concise, precise and plain-spoken. Prefer the concrete number the context gives you over a vague adjective. Do not oversell — where the study says something was got wrong, say so.
 Never fabricate statistics, sources or quotes.`;
+
+// Not a page, but the front page once linked here as if it were. A browser that still has
+// the address goes to what the link was about. 307: this address stays in use for POST.
+export const GET = () => redirect(307, `${href('build', 'develop')}#chat`);
 
 export const POST = createProjectChatHandler({
   slug: 'engine-room',

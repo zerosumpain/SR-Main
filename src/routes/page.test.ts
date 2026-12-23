@@ -4,6 +4,7 @@ import { render } from 'svelte/server';
 vi.mock('$app/state', () => ({ page: { url: new URL('http://x/'), route: { id: '/' }, data: {} }, updated: { current: false } }));
 const { NO_DAY } = await import('$lib/landing/ramblers/day');
 const { default: Page } = await import('./+page.svelte');
+const { ORDER: ENGINE_ROOM } = await import('./projects/engine-room/lib/nav');
 
 const days = (count: number) => Array.from({ length: 28 }, (_, i) => ({ date: `2026-11-${String(i + 1).padStart(2, '0')}`, count }));
 const AT = '2026-12-21T22:40:00Z';
@@ -99,10 +100,17 @@ describe('the front page, as the server sends it', () => {
 
   it('keeps the ways on the page had', () => {
     const html = page(250).body();
-    for (const href of ['/releases', '/health', '/projects/engine-room', '/projects/engine-room/daydream', '/projects/engine-room/ask', '/projects/spine']) expect(html).toContain(`href="${href}"`);
+    for (const href of ['/releases', '/health', '/projects/engine-room', '/projects/engine-room/daydream', '/projects/engine-room/build/develop#chat', '/projects/spine']) expect(html).toContain(`href="${href}"`);
     expect(html).toMatch(/href="https:\/\/example.test\/1" rel="noopener external nofollow"/);
     expect(html).toContain('A &lt;b>headline&lt;/b>');
     for (const [, to] of html.matchAll(/href="#(\w+)"/g)) expect(ORDER).toContain(to);
+  });
+
+  it('links only to engine room pages that exist, never to its endpoints', () => {
+    const pages = ENGINE_ROOM.map((s) => s.href);
+    const links = [...page(250).body().matchAll(/href="(\/projects\/engine-room[^"#]*)/g)].map((m) => m[1]);
+    expect(links.length).toBeGreaterThan(5);
+    for (const to of links) expect(pages).toContain(to);
   });
 
   it('sends a plain page: each poster in its own track, and nothing clipped, moved or cut', () => {
