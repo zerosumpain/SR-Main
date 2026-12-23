@@ -5,38 +5,9 @@ import { quotaGuard, type Depth } from '$lib/daydream/budget';
 import { resolveDaydreamModel } from '$lib/daydream/model';
 import { runThink, MAX_ROUNDS } from '$lib/daydream/think/run';
 import { SETTINGS_ENABLED_KEY, errMsg } from '$lib/daydream/types';
-import { buildIdeaFromNote } from '$lib/daydream/think/notes';
+import { THINK_CADENCE_MS, slotAt } from '$lib/daydream/think/questions';
+import { lastThinkAt } from '$lib/daydream/think/notes.server';
 import type { ActivityHandler } from '../types';
-
-/**
- * New `build` notes → the improvement backlog, the single intake queue (D3,
- * spec 2026-09-25). Wired HERE rather than in `think/run.ts`: `$lib/selfimprove`
- * imports `$lib/daydream`, so daydream cannot import the backlog back, and the
- * heartbeat already imports both. Soft — a backlog that cannot be written must
- * not cost the cycle that wrote the note; the note is still on the feed.
- */
-export async function queueBuildNotes(createdKeys: readonly string[]): Promise<{ added: number; merged: number }> {
-  if (createdKeys.length === 0) return { added: 0, merged: 0 };
-  const { loadThinkRowsByKeys } = await import('$lib/daydream/think/notes.server');
-  const ideas = (await loadThinkRowsByKeys(createdKeys))
-    .map(buildIdeaFromNote)
-    .filter((i): i is NonNullable<typeof i> => i !== null);
-  if (ideas.length === 0) return { added: 0, merged: 0 };
-  const { intakeIdeas } = await import('$lib/selfimprove/backlog');
-  const res = await intakeIdeas(
-    ideas.map((i) => ({
-      title: i.title,
-      detail: i.detail,
-      // Repo code: a think note proposes functionality, and the build lane is
-      // the only builder left. It still waits for the owner's accepted brief.
-      kind: 'feature' as const,
-      priority: 2,
-      source: 'think' as const,
-      ref: i.ref,
-    })),
-  );
-  return { added: res.added.length, merged: res.merged.length };
-}
 
 const NAME = 'daydream-think';
 
@@ -55,12 +26,11 @@ const ROUNDS_BY_DEPTH: Record<Depth, number> = { minimal: 3, standard: 5, deep: 
 /**
  * The think loop — one question, investigated with tools, 0–2 cited notes.
  *
- * Every 45 minutes of quiet in waking hours, the clock picks a channel × outcome
- * pair (`think/questions.ts`), the model investigates it with ONE of two
+ * Once every four-hour slot of waking time, at the first quiet moment in it, the
+ * clock picks a channel × outcome pair (`think/questions.ts`), the model investigates it with ONE of two
  * read-only tool sets (`think/tools.ts`), and whatever survives the citation
- * audit goes to the owner through `notifyOwner`. A `build` note is also queued
- * on the improvement backlog (`queueBuildNotes`), where it waits for the
- * owner's tap like every other idea.
+ * audit goes to the owner through `notifyOwner`. It never proposes a change to
+ * the site: that is `daydream-site-review`.
  *
  * Spends the same Codex caps as ponder and the composer — which is why it is in
  * `SPENDING_ACTIONS` and why `details.quota` below is load-bearing.
@@ -100,11 +70,19 @@ export const daydreamThink: ActivityHandler = {
     try {
       const { chaseOpenLoops, sendWeeklyDigest } = await import('$lib/daydream/act/loops.server');
       chased = (await chaseOpenLoops(now)).chased;
-      await sendWeeklyDigest(now);
+      await sendWeeklyDigest(now, async (since) => (await import('$lib/site-review/queue.server')).siteNews(since));
     } catch (err) {
       console.error(`[daydream] open loops not chased: ${errMsg(err)}`);
     }
     const chasedBit = chased ? ` · ${chased} chased` : '';
+
+    // One question a slot. The activity itself still wakes every 45 minutes, for
+    // the work above and to find a quiet moment inside the slot.
+    const last = await lastThinkAt();
+    if (last && slotAt(last) === slotAt(now)) {
+      const next = new Date((slotAt(now) + 1) * THINK_CADENCE_MS).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/London' });
+      return { outcome: 'skipped', summary: `this slot's question is done — next from ${next}${chasedBit}` };
+    }
 
     // Spare cycles means spare — ponder's two gates, unchanged.
     const running = (await listChatJobs()).filter((j) => j.status === 'running');
@@ -123,33 +101,16 @@ export const daydreamThink: ActivityHandler = {
       return { outcome: 'skipped', summary: `budget: ${verdict.reason}`, details: { budget } };
     }
 
-    // What is already on the build list, so the cycle does not propose it
-    // again (`capability-lines.ts`). Soft: an unreadable backlog costs only that.
-    let backlog: string[] = [];
-    try {
-      const { listBacklog } = await import('$lib/selfimprove/backlog');
-      backlog = (await listBacklog()).filter((i) => i.status === 'open').map((i) => i.title).slice(0, 25);
-    } catch {
-      backlog = [];
-    }
-
     await guard.begin();
     let result;
     try {
-      result = await runThink({ now, maxRounds: ROUNDS_BY_DEPTH[budget.plan.depth], backlog });
+      result = await runThink({ now, maxRounds: ROUNDS_BY_DEPTH[budget.plan.depth] });
     } catch (err) {
       return { outcome: 'error', summary: errMsg(err) };
     }
     const quota = await guard.end();
     // A research cycle with no interest due asks nothing and spends nothing.
     if (result.skipped) return { outcome: 'skipped', summary: `${result.channel} × ${result.outcome} · ${result.skipped}`, details: { quota, ...result } };
-
-    let queued = { added: 0, merged: 0 };
-    try {
-      queued = await queueBuildNotes(result.notes.createdKeys ?? []);
-    } catch (err) {
-      console.error(`[daydream] build notes not queued: ${errMsg(err)}`);
-    }
 
     const n = result.notes;
     const bits = [
@@ -168,9 +129,6 @@ export const daydreamThink: ActivityHandler = {
       ...(result.quiet ? [`${result.quiet} kept for the digest`] : []),
       ...(result.untold ? [`${result.untold} done but NOT told (push failed)`] : []),
       ...(chased ? [`${chased} chased`] : []),
-      ...(queued.added || queued.merged
-        ? [`backlog +${queued.added}${queued.merged ? ` (${queued.merged} merged)` : ''}`]
-        : []),
       // The fabrication meter. Always reported — a quiet audit is a claim.
       `audit dropped ${result.rejected.length}`,
     ];
@@ -185,7 +143,6 @@ export const daydreamThink: ActivityHandler = {
         depth: budget.plan.depth,
         model: model.modelId,
         ...result,
-        backlog: queued,
       },
     };
   },

@@ -16,7 +16,6 @@ import { upsertRecord } from '$lib/datastore';
 import {
   BUDGET_CAPS,
   COLLECTIONS,
-  SETTINGS_AUTOBUILD_KEY,
   SYSTEM_ACTOR,
   asData,
   emptyPhases,
@@ -29,7 +28,6 @@ import {
 } from './types';
 import { ensureSystemCollections } from './seed-apis';
 import { gatherSignals, learnInsights, type GatheredSignals } from './analyze';
-import { discoverApis } from './discover';
 import { repairTools } from './repair';
 import { proposeFeatures } from './propose';
 import { optimiseCalls } from './optimise';
@@ -178,12 +176,6 @@ export async function runImprovementNow(
     let stop: 'budget' | 'time' | 'user' | null = null;
     const state: { signals?: GatheredSignals; insights?: QuestionInsights } = {};
 
-    // Is the engine allowed to spend on a lane without a tap? Explicit `true`
-    // only — an unattended path that opens a £2 build must never enable
-    // itself. Read once, before any phase, so a mid-run setting change cannot
-    // make one phase behave differently from the next.
-    const autobuild = (await getSetting<boolean>(SETTINGS_AUTOBUILD_KEY).catch(() => false)) === true;
-
     /**
      * Is there open work in a lane that brings new data in?
      *
@@ -209,8 +201,11 @@ export async function runImprovementNow(
     // across the change — a missing `PhaseName` would leave a hole every
     // dashboard would have to special-case.
     data.phases.build = { status: 'skipped', detail: 'retired — tool ideas reach the build lane through the backlog' };
+    // Retired 2026-12-23 with the rest of the nightly idea engine: it searched
+    // the web for APIs to meet needs nobody had confirmed.
+    data.phases.discover = { status: 'skipped', detail: 'retired — ideas for the site come from the site reviewer' };
 
-    const phases: Array<[Exclude<PhaseName, 'report' | 'build'>, () => Promise<RunAction[]>]> = [
+    const phases: Array<[Exclude<PhaseName, 'report' | 'build' | 'discover'>, () => Promise<RunAction[]>]> = [
       [
         'gather',
         async () => {
@@ -242,31 +237,11 @@ export async function runImprovementNow(
           return r.actions;
         },
       ],
-      [
-        'discover',
-        async () => {
-          const portfolioNeeds = (state.insights?.opportunities ?? [])
-            .filter((o) => o.kind === 'data_source' || o.kind === 'online_service')
-            .map(
-              (o) =>
-                `${o.title}: ${o.need} Consumer: ${o.consumer}. Value: ${o.value}` +
-                (o.integrationHint ? ` Suggested integration: ${o.integrationHint}` : ''),
-            );
-          // The appetite and fault ledgers used to prepend their needs here;
-          // both were retired by D3 (2026-09-26), so the search is the
-          // learn phase's own portfolio opportunities.
-          return discoverApis(state.insights, budget, portfolioNeeds);
-        },
-      ],
       // Repair keeps the runtime tools that already exist working (chat still
       // loads them). A source that has broken is still a source that stopped
       // bringing data in, so repair keeps its slot.
       ['repair', async () => repairTools(budget, runId)],
-      // Propose now runs BEFORE optimise, which is the reordering that demotes
-      // efficiency. It is also no longer the expensive phase it was: it hands
-      // an ask to the autonomous builder instead of authoring whole files
-      // blind, so it usually costs no LLM call here at all.
-      ['propose', async () => proposeFeatures(budget, runId, { lanes: opts?.lanes, autobuild })],
+      ['propose', async () => proposeFeatures(runId, { lanes: opts?.lanes })],
       // Optimise last. It measures every night and judges any live trial
       // whatever else happened; `mayStartNewTrial` is what stops a fresh
       // experiment being started while new-data work waits.

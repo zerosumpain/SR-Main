@@ -35,10 +35,11 @@ import { localDay } from '../features/build';
 import { OUTCOMES, OUTCOME_ASK, questionAt, type Outcome, type Question } from './questions';
 import { MAX_TOOL_CALLS, RESEARCH_SITE_TOOLS, createToolbox, toolSetFor, type ToolSet } from './tools';
 import { MAX_NOTES, MAX_BODY_CHARS, parseReply, validateThinkOutput } from './audit';
-import { DAILY_RAISE_CAP, DAYDREAM_CHANNELS, noteHref } from './notes';
+import { DAILY_RAISE_CAP, DAYDREAM_CHANNELS, noteHref, outcomeOf } from './notes';
+import { RING_DEADLINE, ringsForDeadline } from './ring';
 import { countRaisedToday, supersedeOnTopic } from './notes.server';
-import { dayToStored } from './shelf';
-import { decideOnSubject, subjectLabel, type SubjectDecision } from './subjects';
+import { dayToStored, localDayOf } from './shelf';
+import { decideOnSubject, subjectLabel, subjectOf, type SubjectDecision } from './subjects';
 import { foldInto, interestCoverage, loadSubjectNotes, recentSubjects, supersedeOnSubject } from './subjects.server';
 import { cleanInterests, pickInterest, type Interest } from './interests';
 import { SUMMARY_BRIEF, entryLine, ledgerCardText, recentEntries, summaryDue, summarySubject, type Ledger } from './ledger';
@@ -48,6 +49,7 @@ import { tasteLines } from '../reasons';
 import { SITUATION_RULES } from './situation';
 import { SOLVE_SHAPES } from '../act/solution';
 import { NO_STEP_REASON, openStep } from '../act/loops';
+import { trackerLines, type Tracker } from '../act/track';
 import { splitNarrative } from './explain';
 import { siteBlock, sitePages } from './capability-lines';
 import { loadTaste } from '../reasons.server';
@@ -102,9 +104,10 @@ export interface DrainInput {
 }
 
 /** Outcomes a note may carry, by tool set. The research outcome needs the web;
- *  a research cycle holds nothing to analyse but the web. */
+ *  a research cycle holds nothing to analyse but the web. Neither proposes a
+ *  build: ideas for the site come from the site reviewer (`$lib/site-review`). */
 export function outcomesFor(set: ToolSet): readonly Outcome[] {
-  return set === 'research' ? ['research', 'suggest'] : OUTCOMES.filter((o) => o !== 'research');
+  return set === 'research' ? ['research', 'suggest'] : OUTCOMES.filter((o) => o !== 'research' && o !== 'build');
 }
 
 /** Lines in the ALREADY SAID block — ponder's number, for the same reason. */
@@ -172,14 +175,14 @@ export function systemPrompt(opts: {
   lessons?: string[];
   /** `tasteLines(...)` — what he said was not news, or not for him. */
   taste?: string[];
+  /** `trackerLines(...)` — measures already tracked, or tried and missed. Private cycles only. */
+  trackers?: string[];
   /** Subjects already covered in the window, every status (`subjects.ts`). */
   subjects?: Array<{ key: string; title: string }>;
   /** Pairs already tested, in words (`ledger.ts`). Correlate cycles only. */
   tested?: string[];
   /** The monthly summary replaces the rotation's brief. */
   summary?: boolean;
-  /** Open build-list titles, so a cycle does not propose one again. Private only. */
-  backlog?: string[];
   /**
    * jkai's soul plus the daydream overlay, from Core (`getJkaiIdentity`).
    * When present the note is written in jkai's voice; every rule below still
@@ -229,6 +232,7 @@ export function systemPrompt(opts: {
           ...SITUATION_RULES,
           ...(opts.profile.length ? ['', 'WHO HE IS, FROM HIS OWN TRACES:', ...opts.profile] : []),
           ...(opts.lessons?.length ? ['', ...opts.lessons] : []),
+          ...(opts.trackers?.length ? ['', ...opts.trackers] : []),
           ...(opts.taste?.length ? ['', ...opts.taste] : []),
           ...(opts.tested?.length
             ? ['', 'ALREADY TESTED — these pairs have results. Do not test one again unless you expect it to have changed; a correlate note on a pair with nothing new is refused:', ...opts.tested.map((t) => `  - ${t}`)]
@@ -249,7 +253,7 @@ export function systemPrompt(opts: {
         ]
       : []),
     '',
-    ...siteBlock(opts.set === 'private' ? (opts.backlog ?? []) : []),
+    ...siteBlock(),
     '',
     'HOW TO WORK:',
     `1. Read the situation card and the household card, then use the tools to look. Every result comes back as a card with an id like [C3]. You have ${opts.rounds} rounds and ${MAX_TOOL_CALLS} tool calls; ask for several things in one round when you can.`,
@@ -260,7 +264,7 @@ export function systemPrompt(opts: {
     '   PLAIN ENGLISH: he reads this on a phone between other things. Lead the body with what it means for him, then the figures. A statistic is said in words first — "no real link between X and Y (r −0.04 over 62 days)", never a bare "r=-0.04, n=62, p=0.783". No internal names (tool names, card ids, entity ids) in the title, body or action.',
     '   do (optional): when the action is something jkai can do for him with one tap, give it as one of these, so he can have it done. Every date must be one the body or action states; time "HH:MM" only if stated. Otherwise null.',
     ...KIND_SHAPES.map((k) => `     ${k}`),
-    '   solve: THE SOLUTION — the one press that makes the action happen, when "do" cannot. Be solutions-led: every note that names a step carries a "do" or a "solve" unless nothing here can carry it out. If the site cannot do it yet and it is digital, propose a build; if the step is physical (change a battery), give a "do" reminder instead. One of:',
+    '   solve: THE SOLUTION — the one press that makes the action happen, when "do" cannot. Be solutions-led: every note that names a step carries a "do" or a "solve" unless nothing here can carry it out. Do not propose building anything for the site: that is another reader\'s job. If the step is physical (change a battery), give a "do" reminder instead. One of:',
     ...SOLVE_SHAPES.map((k) => `     ${k}`),
     '   until (optional): the last day this note is worth acting on — the event, deadline or renewal it is about, or when the pattern will be stale. A date on or after today. null if it keeps.',
     '   subject: what the note is about, as "<type>:<name>" — type one of merchant, device, sender, event, thing; name as it appears in your cards (e.g. "merchant:Sky", "device:front door camera", "sender:GitHub"). Reuse the key from SUBJECTS ALREADY COVERED when it is the same thing. Plans and correlations are keyed by code; leave it null for those.',
@@ -272,7 +276,7 @@ export function systemPrompt(opts: {
 type ChatMessage = Record<string, unknown>;
 
 export async function runThink(
-  opts: { now?: Date; subject?: string; maxRounds?: number; backlog?: string[]; drain?: DrainInput } = {},
+  opts: { now?: Date; subject?: string; maxRounds?: number; drain?: DrainInput } = {},
 ): Promise<ThinkResult> {
   const now = opts.now ?? new Date();
   const subject = opts.subject ?? DEFAULT_SUBJECT;
@@ -359,7 +363,7 @@ export async function runThink(
       result.focus = `mail backlog: ${drain.items.length} items`;
     }
 
-    const [said, profile, definitions, lessons, taste, subjects, identity] = await Promise.all([
+    const [said, profile, definitions, lessons, taste, subjects, identity, trackers] = await Promise.all([
       alreadySaid(now, set),
       // The profile is private — his asks, his corrections — so a research
       // cycle never holds it. See tools.ts.
@@ -373,13 +377,15 @@ export async function runThink(
       recentSubjects(now, set === 'research' ? { prefix: 'topic:' } : {}).catch(() => []),
       // jkai's voice for the note, from Core; '' (cached) when Core is down.
       getJkaiIdentity('daydream').then((i) => i.text).catch(() => ''),
+      // What he tracks is private, like the profile.
+      set === 'private' ? import('../act/track.server').then((m) => m.loadTrackers()).catch((): Tracker[] => []) : Promise.resolve([] as Tracker[]),
     ]);
     const tested = set === 'private' && question.outcome === 'correlate' && !summary ? recentEntries(ledger).map(entryLine) : [];
 
     const model = await resolveDaydreamModel();
     const { client, model: modelId } = await getLLMClient(model);
     const messages: ChatMessage[] = [
-      { role: 'system', content: systemPrompt({ question, set, rounds, profile, said, interest, today, lessons, taste, subjects, tested, summary, identity, backlog: opts.backlog }) },
+      { role: 'system', content: systemPrompt({ question, set, rounds, profile, said, interest, today, lessons, taste, trackers: trackerLines(trackers, today), subjects, tested, summary, identity }) },
       { role: 'user', content: 'Begin. Look first, then answer with the JSON object.' },
     ];
 
@@ -423,6 +429,7 @@ export async function runThink(
       researchTopic: interest?.title ?? null,
       summaryKey: summary ? summarySubject(now) : null,
       sitePages: sitePages(),
+      trackers,
     });
     result.rejected = audit.rejected;
     result.citationDrops = audit.citationDrops;
@@ -550,6 +557,8 @@ export async function runThink(
           narrative: daydreamThoughts.narrative,
           dedupeKey: daydreamThoughts.dedupeKey,
           actions: daydreamThoughts.proposedActions,
+          evidence: daydreamThoughts.evidence,
+          relevantUntil: daydreamThoughts.relevantUntil,
         })
         .from(daydreamThoughts)
         .where(and(inArray(daydreamThoughts.dedupeKey, persisted.createdKeys), eq(daydreamThoughts.status, 'new')));
@@ -588,6 +597,13 @@ export async function runThink(
           await feedOnly(row.id, 'feed_only: daily cap');
           continue;
         }
+        const rings = ringsForDeadline({
+          outcome: outcomeOf(row.kind),
+          subject: subjectOf(row.evidence),
+          until: row.relevantUntil ? localDayOf(row.relevantUntil) : null,
+          written: today,
+          today,
+        });
         const sent = await notifyOwner({
           category: 'daydream',
           title: standing.acted ? `Done: ${row.title}`.slice(0, 120) : row.title,
@@ -595,7 +611,7 @@ export async function runThink(
           url: noteHref(row.id),
           dedupeKey: row.dedupeKey,
           channels: DAYDREAM_CHANNELS,
-          data: { thoughtId: row.id, kind: row.kind, ...(standing.acted ? { auto: standing.kind } : {}) },
+          data: { thoughtId: row.id, kind: row.kind, ...(rings ? RING_DEADLINE : {}), ...(standing.acted ? { auto: standing.kind } : {}) },
         });
         if (sent.raised) {
           result.notified++;

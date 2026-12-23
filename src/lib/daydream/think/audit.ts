@@ -10,7 +10,8 @@
 
 import { resolveCites } from '../cites';
 import { checkPlan, storeAction, type StoredAction } from '../act/plan';
-import { checkSolve, storeSolve } from '../act/solution';
+import { checkSolve, storeSolve, type SolvePlan } from '../act/solution';
+import { trackerBlock, type Tracker } from '../act/track';
 import type { Candidate } from '../snapshot-types';
 import { OUTCOMES, type Channel, type Outcome } from './questions';
 import { parseUntil } from './shelf';
@@ -92,6 +93,8 @@ export function validateThinkOutput(
     summaryKey?: string | null;
     /** Site pages an "open" solution may point at (`capability-lines.ts`). */
     sitePages?: ReadonlySet<string>;
+    /** Every tracker there has been: one per measure, and a missed one is not rerun (`track.ts`). */
+    trackers?: readonly Tracker[];
   } = {},
 ): ThinkAudit {
   const out: ThinkAudit = { notes: [], rejected: [], citationDrops: 0 };
@@ -164,9 +167,21 @@ export function validateThinkOutput(
     }
     // The solution (`act/solution.ts`): checked against the cited cards like
     // the plan. A bad one is dropped; the note still stands.
+    let press: SolvePlan | null = null;
     if (n.solve && typeof n.solve === 'object') {
       const checked = checkSolve(n.solve, { citedText: cited.map((c) => c.text).join('\n'), sitePages: opts.sitePages ?? new Set() });
-      if (checked.ok) proposedActions = [...proposedActions, storeSolve(checked.plan) as unknown as StoredAction];
+      const blocked = checked.ok && checked.plan.kind === 'track' && opts.today ? trackerBlock(opts.trackers ?? [], checked.plan.metric, opts.today) : null;
+      if (checked.ok && blocked) {
+        // The tracker was the point of the note. Without it, it is the same advice again.
+        out.rejected.push(`note "${label}": ${blocked} — dropped`);
+        continue;
+      }
+      // A cycle over his life does not know what the site needs (`$lib/site-review`).
+      if (checked.ok && checked.plan.kind === 'build') out.rejected.push(`note "${label}": build solution dropped — site ideas come from the site reviewer`);
+      else if (checked.ok) {
+        press = checked.plan;
+        proposedActions = [...proposedActions, storeSolve(checked.plan) as unknown as StoredAction];
+      }
       else out.rejected.push(`note "${label}": solution dropped — ${checked.reason}`);
     }
     const slug = slugOf(title);
@@ -178,6 +193,7 @@ export function validateThinkOutput(
       cited,
       researchTopic: opts.researchTopic,
       summaryKey: opts.summaryKey,
+      lightsOnly: press?.kind === 'home' && press.entities.every((e) => e.startsWith('light.')),
     });
 
     out.notes.push({

@@ -1,0 +1,133 @@
+// src/lib/selfimprove/handoff.ts
+//
+// What happens to an idea after he says yes. PURE.
+//
+// Accepted ideas used to go to the site's own builder, which could build only in
+// SR-Main and got none of the first five live. Now a yes is a place in a queue
+// that Claude Code works through, in the repository the idea belongs to. The
+// queue is the accepted, open items on the improvement backlog: this module
+// adds where each has got to, and thirty days after it ships, whether it worked.
+
+/** One thing that can be counted, and what it should become. */
+export interface Measure {
+  what: string;
+  now: string;
+  target: string;
+}
+
+export const HANDOFF_STATES = ['queued', 'building', 'ready', 'live'] as const;
+export type HandoffState = (typeof HANDOFF_STATES)[number];
+
+export const STATE_LABEL: Record<HandoffState, string> = { queued: 'Waiting for Claude Code', building: 'Being built', ready: 'Ready for you to test', live: 'Live' };
+
+export const CHECK_AFTER_DAYS = 30;
+
+export const WORKED = ['worked', 'partly', 'no', 'cannot_tell'] as const;
+export type Worked = (typeof WORKED)[number];
+export const WORKED_LABEL: Record<Worked, string> = { worked: 'It worked', partly: 'It partly worked', no: 'It did not work', cannot_tell: 'Could not tell' };
+
+/** Additive JSON on a backlog item (`handoff`). */
+export interface Handoff {
+  state: HandoffState;
+  repo: string;
+  page: string | null;
+  surfaceId: string | null;
+  size: string | null;
+  measure: Measure | null;
+  /** The daydream note he said yes to. */
+  noteId: string | null;
+  at: string;
+  /** A preview to test, when it is ready. */
+  link: string | null;
+  prUrl: string | null;
+  /** What the last session wanted the next one to know, or him. */
+  note: string | null;
+  liveAt: string | null;
+  worked: { at: string; result: Worked; now: string; why: string } | null;
+}
+
+/** An item accepted before the queue existed: where it goes is a best guess, and says so. */
+export function startHandoff(over: Partial<Handoff> & { repo: string; at: string }): Handoff {
+  return { state: 'queued', page: null, surfaceId: null, size: null, measure: null, noteId: null, link: null, prUrl: null, note: null, liveAt: null, worked: null, ...over };
+}
+
+const NEXT: Record<HandoffState, readonly HandoffState[]> = {
+  queued: ['building'],
+  building: ['queued', 'ready', 'live'],
+  ready: ['building', 'live'],
+  live: [],
+};
+
+export interface HandoffChange {
+  state?: HandoffState;
+  link?: string | null;
+  prUrl?: string | null;
+  note?: string | null;
+  repo?: string;
+}
+
+export type ChangeResult = { ok: true; handoff: Handoff } | { ok: false; reason: string };
+
+const PR = /^https:\/\/github\.com\/zerosumpain\/[\w.-]+\/pull\/\d+$/;
+
+/** One step for one item. Refuses a jump, so a card can never say "ready" for work nobody took. */
+export function changeHandoff(h: Handoff, change: HandoffChange, now: Date): ChangeResult {
+  const at = now.toISOString();
+  const state = change.state ?? h.state;
+  if (state !== h.state && !NEXT[h.state].includes(state)) return { ok: false, reason: `It is ${STATE_LABEL[h.state].toLowerCase()}: it cannot go straight to “${STATE_LABEL[state].toLowerCase()}”.` };
+  if (change.prUrl && !PR.test(change.prUrl)) return { ok: false, reason: 'prUrl must be a pull request in one of the site’s repositories.' };
+  if (change.link && !/^https?:\/\/\S+$/.test(change.link)) return { ok: false, reason: 'link must be a web address.' };
+  const next: Handoff = {
+    ...h,
+    state,
+    at: state === h.state ? h.at : at,
+    repo: change.repo ?? h.repo,
+    link: change.link === undefined ? h.link : change.link,
+    prUrl: change.prUrl === undefined ? h.prUrl : change.prUrl,
+    note: change.note === undefined ? h.note : change.note?.trim().slice(0, 600) || null,
+    liveAt: state === 'live' ? (h.liveAt ?? at) : h.liveAt,
+  };
+  if (state === 'ready' && !next.link && !next.prUrl) return { ok: false, reason: 'Ready needs something to look at: a preview link or a pull request.' };
+  return { ok: true, handoff: next };
+}
+
+/** `…/SR-Drive/pull/12` → { repo: 'SR-Drive', number: 12 } */
+export function pullRequest(url: string | null): { repo: string; number: number } | null {
+  const m = url ? /github\.com\/[\w.-]+\/([\w.-]+)\/pull\/(\d+)$/.exec(url) : null;
+  return m ? { repo: m[1], number: Number(m[2]) } : null;
+}
+
+export interface ShippedPr {
+  repo: string;
+  number: number;
+  at: string;
+}
+
+/** When the pull request behind an item went live, from the release log. Null while it has not. */
+export function shippedAt(h: Handoff, shipped: readonly ShippedPr[]): string | null {
+  const pr = pullRequest(h.prUrl);
+  if (!pr || h.state === 'live') return null;
+  return shipped.find((s) => s.number === pr.number && s.repo.toLowerCase() === pr.repo.toLowerCase())?.at ?? null;
+}
+
+/** Live for thirty days, with a number to check, and not checked yet. */
+export function checkDue(h: Handoff | undefined, now: Date): boolean {
+  return !!h && h.state === 'live' && !!h.liveAt && !!h.measure && !h.worked && now.getTime() - Date.parse(h.liveAt) >= CHECK_AFTER_DAYS * 86_400_000;
+}
+
+/** "It worked", "Live" and "Ready for you to test", newest kind of news first. */
+export function weekOf(items: ReadonlyArray<{ title: string; handoff: Handoff }>, since: Date): string[] {
+  const recent = (iso: string | null | undefined): boolean => !!iso && Date.parse(iso) >= since.getTime();
+  return [
+    ...items.filter((i) => recent(i.handoff.worked?.at)).map((i) => `${WORKED_LABEL[i.handoff.worked!.result]}: ${i.title}`),
+    ...items.filter((i) => i.handoff.state === 'live' && recent(i.handoff.liveAt) && !recent(i.handoff.worked?.at)).map((i) => `Live: ${i.title}`),
+    ...items.filter((i) => i.handoff.state === 'ready').map((i) => `Ready for you to test: ${i.title}`),
+  ];
+}
+
+/** One line for a card: where it is, and what came of it. */
+export function handoffLine(h: Handoff): string {
+  if (h.worked) return `${WORKED_LABEL[h.worked.result]}: ${h.worked.why}`;
+  if (h.state === 'queued') return `Waiting for Claude Code, in ${h.repo}`;
+  return STATE_LABEL[h.state];
+}

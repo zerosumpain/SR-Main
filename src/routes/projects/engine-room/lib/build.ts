@@ -72,11 +72,11 @@ export const GATE_COPY = {
 /** The nightly run, phase by phase, in the order it runs them. */
 export const PHASE_COPY = {
   gather: { plain: 'Collects yesterday’s questions and tool results, and tidies the backlog.', eng: 'Gathers recent messages and the tool audit, then reconciles backlog epics with their deliverables.' },
-  learn: { plain: 'Works out what it couldn’t do and what would have helped.', eng: 'Turns the signals into insights and a list of opportunities.' },
-  discover: { plain: 'Looks for outside services that would fill those gaps.', eng: 'Searches for APIs matching the data-source opportunities and grows the API catalogue.' },
+  learn: { plain: 'Works out what it couldn’t do and what would have helped.', eng: 'Turns the signals into insights and a list of opportunities. They are read by the daily site review, not filed as ideas.' },
+  discover: { plain: 'Retired. It used to search the web for services nobody had asked for.', eng: 'Kept in the run record, always skipped, so every night’s record has the same shape. Ideas for the site come from the daily site review.' },
   build: { plain: 'Retired. It used to write new tools by itself. Tool ideas now go through the backlog like everything else.', eng: 'Kept in the run record, always skipped, so every night’s record has the same shape.', retired: true },
   repair: { plain: 'Fixes tools that have started failing.', eng: 'Re-authors broken runtime tools, smoke-tested in an empty sandbox before they’re reinstated.' },
-  propose: { plain: 'Starts one bigger change I’ve already agreed to.', eng: 'Turns an accepted backlog item into a development delivery, within the night’s cap. Usually no model call at all.' },
+  propose: { plain: 'Sets up any watch I’ve agreed to, and counts the ideas waiting to be built.', eng: 'Turns an accepted watch into a monitor. An accepted build waits in the Claude Code queue, to be worked in the repository it belongs to.' },
   optimise: { plain: 'Checks whether it’s answering with fewer steps than before.', eng: 'Measures tool calls per answered question and judges any live trial. Last, so it’s the phase that gets squeezed.' },
   report: { plain: 'Writes up the night and tells me.', eng: 'Persists one run record and sends the summary.' },
 } satisfies Record<PhaseName, Twin & { retired?: boolean }>;
@@ -119,6 +119,7 @@ export const HEARTBEAT_ACTIVITIES = [
   'daydream-bank',
   'daydream-improve',
   'daydream-stale-sweep',
+  'daydream-site-review',
   'backlog-grooming',
   'build-progress-check',
   'forge-schedules',
@@ -137,6 +138,7 @@ export const HIDDEN_ACTIVITIES: Record<string, string> = {
 
 export const ACTIVITY_COPY = {
   'daydream-think': 'asks one question and writes notes',
+  'daydream-site-review': 'looks hard at one page or app a day and proposes a change',
   'daydream-features': 'rebuilds the daily table it correlates over',
   'daydream-notebook': 'reads my notebook and plans short research',
   'daydream-memory': 'distils the day into lessons',
@@ -159,7 +161,7 @@ export const BUILD_COPY = {
     autopilot: { plain: 'Autopilot can carry a delivery through on its own, but it stops and asks after a set number of rounds, and it can never press merge.', eng: 'Unattended runs are capped in rounds and judged by an adversary model. Release still goes through a pull request and CI.' },
   },
   backlog: {
-    line: { plain: 'Every idea, from wherever it came, lands in one queue. At night it works through that queue on a tight budget.', eng: 'One intake, one board of work stages, and a nightly heartbeat run bounded by budget caps and work caps.' },
+    line: { plain: 'Every idea, from wherever it came, lands in one queue, and waits there for my yes.', eng: 'One intake, one board of work stages, and one queue of accepted work.' },
   },
   verify: {
     line: { plain: 'A build has to prove itself the same way my own changes do, then again on GitHub.', eng: 'Repo builds walk a fixed verification chain, and every criterion is judged against the exact revision on screen.' },
@@ -231,15 +233,5 @@ export const CHAT_BUILD_COPY = {
   same: { plain: 'Asking twice for the same thing in the same conversation gets me the build already working on it, not a second one.', eng: 'Idempotent on an operation key derived from the thread and the outcome. An ask that matches a backlog item already in development returns that delivery.' },
   back: { plain: 'It reports back in the conversation as the build moves on. It only buzzes my phone a few times a day, unless the build needs me or has shipped.', eng: 'A delivery watcher posts a line on each stage change and retires at a terminal stage. Phone pushes are coalesced per build and capped per day, except needs-you and shipped.' },
   gaps: { plain: 'When I ask jkai for something it can’t do yet, it doesn’t pretend. It files the ask on the backlog in my words, so it can be built later.', eng: 'A capability gap is queued from the chat call and drained into the backlog out of band, so grooming never runs inside the turn. Kept as quoted data, never as a brief.' },
-  tap: { plain: 'Some ideas always wait for me to say yes, even when it’s allowed to build on its own: anything it couldn’t do when I asked, and any ask from chat or the phone I didn’t actually commission.', eng: 'Autobuild never dispatches these sources, or any item that cites a capability gap, however the appetite setting is configured.' },
+  tap: { plain: 'Every idea waits for me to say yes, wherever it came from. Once I do, it is built in the repository it belongs to.', eng: 'Nothing is dispatched unattended. An accepted brief joins the Claude Code queue, which names the repository.' },
 } as const;
-
-/**
- * The backlog channels autobuild never dispatches, as the waiting list reads them. The source
- * list is a plain string array in propose.ts, so the drift test checks these keys against it.
- */
-export const NEVER_AUTOBUILD_COPY: Record<string, string> = {
-  'capability-gap': 'something I asked for that it couldn’t do yet',
-  chat: 'an idea from chat that I didn’t actually commission',
-  phone: 'an idea from the phone that I didn’t actually commission',
-};

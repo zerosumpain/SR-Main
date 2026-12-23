@@ -137,6 +137,36 @@ export function resultText(t: Tracker, p: TrackerProgress): string {
   return `“${t.label}” — ${t.days} days, ${t.startDay} to ${t.endDay}. ${line}${verdict}`;
 }
 
+/** Days a target that was missed keeps the same measure off the list. */
+export const RETRY_AFTER_DAYS = 60;
+
+/** Did a finished tracker miss? "Too few readings" is not a miss. */
+export function missed(t: Pick<Tracker, 'result'>): boolean {
+  return !!t.result && /It did not hold\.|Partly held\./.test(t.result);
+}
+
+/**
+ * Why this measure may not be tracked now, or null. PURE.
+ *
+ * One tracker per measure, and one that missed is not simply run again: 11
+ * sleep trackers had been started by 2026-12-23, eight had finished, and none
+ * had held. Setting the target a ninth time was never going to be the change.
+ */
+export function trackerBlock(trackers: readonly Tracker[], metric: TrackPlan['metric'], today: string): string | null {
+  const word = TRACK_WORDS[metric].label.toLowerCase();
+  const same = trackers.filter((t) => t.metric === metric);
+  const running = same.find((t) => !t.stoppedAt && !t.reportedAt && today <= t.endDay);
+  if (running) return `${word} is already being tracked until ${running.endDay} (“${running.label}”)`;
+  const miss = same.filter((t) => missed(t) && daysBetween(t.endDay, today) < RETRY_AFTER_DAYS).sort((a, b) => b.endDay.localeCompare(a.endDay))[0];
+  return miss ? `“${miss.label}” missed its target on ${miss.endDay}; ${word} needs a different approach, not another tracker` : null;
+}
+
+/** What the prompt is told about trackers: which measures are taken, and why. */
+export function trackerLines(trackers: readonly Tracker[], today: string): string[] {
+  const lines = [...new Set(trackers.map((t) => t.metric))].flatMap((m) => trackerBlock(trackers, m, today) ?? []);
+  return lines.length ? ['TRACKERS — do not propose another on these; propose a change to what he does instead, or say nothing:', ...lines.map((l) => `  - ${l}`)] : [];
+}
+
 /** Trackers that have ended and not yet been reported. */
 export function dueForReport(trackers: readonly Tracker[], today: string): Tracker[] {
   return trackers.filter((t) => !t.stoppedAt && !t.reportedAt && today > t.endDay);

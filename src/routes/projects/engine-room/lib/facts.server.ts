@@ -38,7 +38,6 @@ import { RELEASE_POLICIES, RELEASE_POLICY_LABELS, AUTOPILOT_ROUNDS, BRIEF_LANES,
 import { COMMISSION_QUOTA_CEILING, MAX_LIVE_COMMISSIONS, CHAT_RELEASE_POLICIES } from '$lib/jkai/commission/commission';
 import { CHANGE_REQUEST_BUDGET } from '$lib/jkai/change-request';
 import { JKAI_PUSH_DAILY_CAP, DELIVERY_COALESCE_MINUTES } from '$lib/jkai/delivery-push';
-import { NEVER_AUTOBUILD_SOURCES } from '$lib/selfimprove/propose';
 import { GAP_DRAIN_INTERVAL_MS } from '$lib/selfimprove/capability-gaps';
 import { DEFAULT_BUILD_BUDGET } from '$lib/jkai/budget';
 import { EDGE_KINDS, VERDICTS, MAX_HOPS, MAX_LIMIT, MAX_BUDGET, DEFAULT_BUDGET } from '$lib/codegraph/query';
@@ -186,7 +185,6 @@ export function loadFacts(now = new Date()) {
         // Only the caps the run actually reads. `maxToolCandidates` and `maxRepairRounds`
         // still exist in WORK_CAPS but nothing consults them since tool authoring retired.
         maxToolsRepaired: WORK_CAPS.maxToolsRepaired,
-        maxDeliveries: WORK_CAPS.maxDeliveries,
         maxWatches: WORK_CAPS.maxWatches,
       },
       releasePolicies: RELEASE_POLICIES.map((id) => ({ id, label: RELEASE_POLICY_LABELS[id] })),
@@ -220,7 +218,6 @@ export function loadFacts(now = new Date()) {
         },
         pushesPerDay: JKAI_PUSH_DAILY_CAP,
         pushGapMinutes: DELIVERY_COALESCE_MINUTES,
-        neverAutobuild: [...NEVER_AUTOBUILD_SOURCES],
         gapDrainMinutes: GAP_DRAIN_INTERVAL_MS / MIN,
       },
       activities: activities(),

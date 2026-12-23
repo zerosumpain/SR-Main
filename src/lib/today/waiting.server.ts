@@ -235,7 +235,7 @@ async function answerIdea(slug: string, a: WaitingAnswerInput): Promise<WaitingR
     case 'brief': {
       if (item.grooming) return done('Here is the plan.', ideaItem(item));
       return writing(ideaItem(item), async () => {
-        const { backlogPorts } = await import('$lib/selfimprove/follow-ports.server');
+        const { backlogPorts } = await import('$lib/site-review/backlog-ports.server');
         const grooming = await backlogPorts().groom({ slug, title: item.title, detail: item.detail ?? '', kind: item.kind, priority: item.priority });
         return done('Here is the plan.', ideaItem(await saveBriefDraft(slug, grooming as unknown as NonNullable<BacklogItemData['grooming']>)));
       });

@@ -27,6 +27,7 @@ import {
 // The channel vocabulary lives in the pure module — see `IDEA_SOURCES` there
 // for why it cannot live in `./types`.
 import { BACKLOG_KINDS, IDEA_SOURCES, type BacklogKind, type IdeaSource } from './board';
+import type { Handoff } from './handoff';
 import { MAX_BACKLOG_NOTES, acceptGrooming, normaliseNote, type GroomedBrief } from '$lib/jkai/development-brief';
 import { findSameIdea } from './same-idea';
 
@@ -931,19 +932,14 @@ export async function foldItems(slugs: string[], into?: string): Promise<FoldRes
 }
 
 /**
- * Point an item at a build that already exists, without counting an attempt.
- *
- * The delivery lane hands back the live delivery for the same idea rather
- * than starting a second one; nothing new was tried, so the retry budget and
- * `lastError` stay exactly as they were. Best-effort.
+ * Record where an accepted item has got to with Claude Code. Live is shipped, so
+ * the board and its burndown count it. Throws when the item is not his yes.
  */
-export async function recordBuildRef(item: BacklogItemData, buildRef: string, runId?: string): Promise<void> {
-  const next: BacklogItemData = { ...item, buildRef, lastAttemptRunId: runId ?? item.lastAttemptRunId, updatedAt: new Date().toISOString() };
-  try {
-    await put(next);
-  } catch (err) {
-    console.error('[selfimprove] recordBuildRef failed:', errMsg(err));
-  }
+export async function setHandoff(slug: string, handoff: Handoff): Promise<void> {
+  const item = await mustGet(slug);
+  if (!isOwnerAccepted(item)) throw new Error('only an accepted item goes to Claude Code');
+  const now = new Date().toISOString();
+  await put(stampSettled({ ...item, handoff, status: handoff.state === 'live' ? 'shipped' : 'open', prUrl: handoff.prUrl ?? item.prUrl, updatedAt: now }, handoff.liveAt ?? now));
 }
 
 /** Record the outcome of an attempt against an item. Best-effort. */

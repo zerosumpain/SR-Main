@@ -57,7 +57,7 @@ vi.mock('$lib/daydream/register.server', () => ({
 vi.mock('$lib/daydream/act/solution.server', () => ({
   runSolution: async (id: string, ports: unknown) => (h.ran.push([id, ports]), id === 'n1' ? { ok: true, message: 'Tracker started.', href: '/jkai/x' } : { ok: false, reason: 'This note has no solution.' }),
 }));
-vi.mock('$lib/selfimprove/follow-ports.server', () => ({ backlogPorts: { synthetic: true } }));
+vi.mock('$lib/site-review/backlog-ports.server', () => ({ backlogPorts: { synthetic: true } }));
 
 const ACTION = { id: 'act_1', captureId: 'cap_abc', kind: 'reminder', title: 'Synthetic reminder', detail: null, who: null, dueAt: null, params: { secret: 'SECRET_VALUE' }, state: 'approved', refKind: null, refId: null, error: null, createdAt: new Date('2026-01-02T03:04:05Z'), decidedAt: null };
 vi.mock('$lib/captures/store.server', () => ({ recorderSpace: () => 'owner' }));
@@ -86,7 +86,7 @@ await import('./wishlist');
 await import('./briefing');
 await import('./monitors');
 await import('$lib/daydream/chat-tools');
-await import('$lib/selfimprove/chat-tools');
+await import('$lib/site-review/chat-tools');
 await import('$lib/captures/chat-tools');
 const { MEMBER_SAFE_TOOLS, tierOf, principalRefusal } = await import('../invoke-contract');
 const { WHATSAPP_READ_TOOLS } = await import('$lib/integrations/whatsapp/tool-whitelist');

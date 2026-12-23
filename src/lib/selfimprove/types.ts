@@ -55,26 +55,6 @@ export { DEFAULT_SELFIMPROVE_MODEL_ID as SELFIMPROVE_MODEL } from '$lib/constant
 /** app_settings kill-switch key. Default (unset/null) is treated as enabled. */
 export const SETTINGS_ENABLED_KEY = 'selfimprove.enabled';
 
-/**
- * Whether the engine may spend on a lane WITHOUT a tap, and DELIBERATELY
- * INVERTED: unset/null is disabled, only an explicit `true` permits it.
- *
- * Same semantics and the same reason as `workflowdoctor.autoapply` — an
- * unattended path that spends money or writes to a live schedule must never
- * enable itself by default. With this off the engine still queues ideas and
- * registers data sources; what it will not do is dispatch a repo build or
- * create a watch until the owner has accepted the item's brief in the backlog
- * room (`isOwnerAccepted`).
- *
- * The key keeps its `daydream.appetite.` name although the appetite ledger was
- * retired (D3, 2026-09-26): it is a stored setting, and renaming it would
- * silently turn an explicit `true` back into the default off.
- *
- * With it on, `WORK_CAPS.maxDeliveries` and `maxWatches` are the ceiling:
- * one of each a night.
- */
-export const SETTINGS_AUTOBUILD_KEY = 'daydream.appetite.autobuild';
-
 // The nightly cron used to live here (`30 3 * * *`, Europe/London). The
 // schedule is now a heartbeat activity — see
 // `$lib/heartbeat/activities/daydream-improve.ts` for the window and
@@ -421,6 +401,7 @@ import type { BacklogNote, GroomedBrief as BacklogGroomingData, DeliveryBriefFie
  * binding the name locally, so `BacklogItemData.source` below could not see
  * it. Same trap as the `NEWS_SOURCES` move on 2026-09-04.
  */
+import type { Handoff } from './handoff';
 import type { IdeaSource } from './board';
 export type { IdeaSource } from './board';
 
@@ -497,6 +478,8 @@ export interface BacklogItemData {
 
   /** Accepted, structured build brief. Additive JSON; no datastore migration. */
   grooming?: BacklogGroomingData;
+  /** Where an accepted item has got to with Claude Code (`$lib/site-review/queue`). Additive JSON. */
+  handoff?: Handoff;
 
   // ── Owner edits from the queue board (2026-09-04) ────────────────────────
   //

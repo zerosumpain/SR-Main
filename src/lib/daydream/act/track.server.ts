@@ -17,6 +17,7 @@ import {
   progress,
   progressLine,
   resultText,
+  trackerBlock,
   type DayValue,
   type Tracker,
   type TrackerProgress,
@@ -49,6 +50,8 @@ export async function startTracker(plan: TrackPlan, note: { id: string; title: s
     const list = await loadTrackers();
     const mine = list.find((t) => t.thoughtId === note.id && !t.stoppedAt && !t.reportedAt);
     if (mine) return { ok: true, tracker: mine, already: true };
+    const blocked = trackerBlock(list, plan.metric, localDay(now));
+    if (blocked) return { ok: false, reason: `${blocked.charAt(0).toUpperCase()}${blocked.slice(1)}.` };
     if (list.filter((t) => !t.stoppedAt && !t.reportedAt).length >= MAX_RUNNING_TRACKERS) {
       return { ok: false, reason: `${MAX_RUNNING_TRACKERS} trackers are already running. Stop one on the Solutions page first.` };
     }

@@ -16,7 +16,7 @@ import '$lib/daydream/notebook/chat-tools';
 import '$lib/releases/chat-tools';
 import '$lib/estate/chat-tools';
 import '$lib/nav/chat-tools';
-import '$lib/selfimprove/chat-tools';
+import '$lib/site-review/chat-tools';
 // Commissioning's quota reader and backlog intake, registered by the domains
 // that own them so $lib/jkai never imports them back (see $lib/jkai/commission/ports).
 import { registerCommissionQuota } from '$lib/daydream/commission-port';
@@ -794,6 +794,13 @@ const protectionHandle: Handle = async ({ event, resolve }) => {
   // endpoint ends up unauthenticated without anyone choosing that. Today only
   // `/ingest` has a POST handler; the exemption should name it and no more.
   if (pathname === '/api/claude-changelog/ingest' && event.request.method === 'POST') {
+    return resolve(event);
+  }
+
+  // /api/site-queue POST: the ideas he accepted, read and moved along by
+  // scripts/site-queue.mjs where Claude Code runs. Same bearer as the ingest
+  // above, checked in the handler, fails closed. Exact path, for the same reason.
+  if (pathname === '/api/site-queue' && event.request.method === 'POST') {
     return resolve(event);
   }
 

@@ -100,6 +100,8 @@ export interface BuildPlan {
   kind: 'build';
   title: string;
   what: string;
+  /** A site review's idea: a whole brief, and the repository it belongs to. */
+  site?: { repo: string; page: string; surfaceId: string | null; size: string; brief: string; smallest: string; measure: { what: string; now: string; target: string } };
 }
 export interface WatchPlan {
   kind: 'watch';
@@ -128,13 +130,13 @@ export interface StoredSolve {
   done?: SolveDone;
 }
 
-/** The prompt's shapes, one per kind. */
+/** The prompt's shapes, one per kind a note about his life may carry. `build` is
+ *  not offered: that is the site reviewer's (`$lib/site-review`). */
 export const SOLVE_SHAPES = [
   '- Track a measured habit or experiment with a daily target: {"kind":"track","metric":"sleep_hours","goal":"at_least","target":7.5,"days":21,"label":"Sleep 7.5 hours a night"} — metric one of ' +
     `${TRACK_METRICS.join(', ')}; goal at_least or at_most; days ${TRACK_MIN_DAYS}–${TRACK_MAX_DAYS}.`,
   '- Turn off lights or switches a cited card names: {"kind":"home","entities":["light.study","switch.hall_lamp"]} — light.* and switch.* only, at most five, ids copied exactly from the cards.',
   '- Open the page that does it: {"kind":"open","url":"/trips","label":"Open your trips"} — a site page from WHAT THE SITE ALREADY DOES, or a link copied exactly from a cited card (an unsubscribe or subscription page).',
-  '- The site cannot do it yet and should: {"kind":"build","title":"Away-mode lights check","what":"Each evening the house is empty, list lights left on and offer to turn them off."} — only when nothing in WHAT THE SITE ALREADY DOES or ALREADY ON THE BUILD LIST covers it.',
   '- Keep watching for it: {"kind":"watch","description":"Tell me when the hallway thermostat stops reporting for more than an hour."}',
 ] as const;
 
@@ -248,7 +250,8 @@ export function solveExplain(plan: SolvePlan): string {
     case 'open':
       return isSitePath(plan.url) ? `Opens ${plan.url} on the site, which already does this.` : `Opens ${plan.url.replace(/^https:\/\//, '').split('/')[0]} — the page the note's sources link to.`;
     case 'build':
-      return `Puts “${plan.title}” on the build list, drafts its brief and accepts it — the builder takes one a night. ${plan.what}`;
+      if (plan.site) return `Queues it for Claude Code, in ${plan.site.repo}. You see it before it goes live.`;
+      return `Puts “${plan.title}” on the build list, drafts its brief and accepts it, ready for Claude Code. ${plan.what}`;
     case 'watch':
       return `Starts a Watch: ${plan.description} Stop it any time.`;
   }
@@ -293,6 +296,8 @@ export interface SolutionView {
   undoable: boolean;
   /** It did this by itself and told him after (`autonomy.ts`). */
   auto: boolean;
+  /** The repository a site idea would be built in. */
+  repo?: string;
 }
 
 export function solutionView(actions: unknown): SolutionView | null {
@@ -311,5 +316,6 @@ export function solutionView(actions: unknown): SolutionView | null {
     message: d?.message ?? null,
     undoable: state === 'done' && (s.plan.kind === 'track' || s.plan.kind === 'home' || s.plan.kind === 'watch'),
     auto: !!d?.auto,
+    ...(s.plan.kind === 'build' && s.plan.site ? { repo: s.plan.site.repo } : {}),
   };
 }

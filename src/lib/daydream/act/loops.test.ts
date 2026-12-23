@@ -66,6 +66,11 @@ describe('the words', () => {
     expect(t.body.startsWith('Ordered')).toBe(false);
   });
 
+  it('the digest leads with changes suggested for the site, and never calls those nothing to do', () => {
+    const t = digestText(['a'], 1, 2, { ideas: ['x', 'y'], news: ['Live: z'] });
+    expect(t.title).toBe('This week: 2 changes suggested for the site');
+    expect(t.body).toBe('• x\n• y\nLive: z\nAlso 1 thing noticed and 2 notes from your mail, nothing to do.');
+  });
   it('the digest is due once, Sunday evening in London', () => {
     expect(digestDue(new Date('2026-11-15T18:30:00Z'), null)).toEqual({ due: true, week: '2026-11-15' });
     expect(digestDue(new Date('2026-11-15T18:30:00Z'), '2026-11-15').due).toBe(false);

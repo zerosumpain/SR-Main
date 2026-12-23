@@ -44,9 +44,15 @@ export const OUTCOMES = [
 ] as const;
 export type Outcome = (typeof OUTCOMES)[number];
 
-/** The think cadence. The rotation is keyed on it, so changing one without the
- *  other walks the schedule at a different speed rather than breaking it. */
-export const THINK_CADENCE_MS = 45 * 60_000;
+/**
+ * One question every four hours, so four or five in a waking day.
+ *
+ * It was 45 minutes until 2026-12-23. In the 30 days before, 268 cycles ran and
+ * 183 wrote nothing, on 10.5M prompt tokens. The heartbeat still wakes every 45
+ * minutes (`daydream-think.ts`): that is what finds a quiet moment inside the
+ * slot, and what sends reminders and tracker results on time.
+ */
+export const THINK_CADENCE_MS = 4 * 60 * 60_000;
 
 /**
  * Pairs that make no sense, and why. A pair here never appears in SCHEDULE.
@@ -106,30 +112,34 @@ export function isSkipped(channel: Channel, outcome: Outcome): boolean {
  * kind (25 useful), written ten times more often than the week changes. Three
  * visits is about one look a day; the four freed visits went to efficiency
  * (home ×2 and health — 4 of 12 rated useful there) and money_analysis (diary).
+ * At four hours a slot, three visits is about two looks a week.
  * The home and diary plan visits were the ones cut; diary × health_plan stays
  * because it was the best pair of all (7 of 23).
  */
 export const SCHEDULE: Readonly<Record<Channel, readonly Outcome[]>> = {
-  health: ['correlate', 'health_plan', 'efficiency', 'quality_of_life', 'correlate', 'suggest', 'efficiency', 'build'],
-  home: ['correlate', 'efficiency', 'quality_of_life', 'efficiency', 'correlate', 'build', 'quality_of_life', 'efficiency'],
-  mail: ['money_analysis', 'build', 'efficiency', 'quality_of_life', 'build', 'money_analysis', 'efficiency', 'build'],
+  health: ['correlate', 'health_plan', 'efficiency', 'quality_of_life', 'correlate', 'suggest', 'efficiency', 'quality_of_life'],
+  home: ['correlate', 'efficiency', 'quality_of_life', 'correlate', 'efficiency', 'quality_of_life', 'correlate', 'efficiency'],
+  mail: ['money_analysis', 'efficiency', 'quality_of_life', 'money_analysis', 'efficiency', 'money_analysis', 'quality_of_life', 'efficiency'],
   chat: ['suggest', 'quality_of_life', 'correlate', 'suggest', 'efficiency', 'suggest', 'quality_of_life', 'suggest'],
   diary: ['health_plan', 'efficiency', 'money_analysis', 'correlate', 'health_plan', 'quality_of_life', 'suggest', 'money_analysis'],
-  money: ['money_analysis', 'build', 'correlate', 'money_analysis', 'efficiency', 'money_analysis', 'build', 'money_analysis'],
+  money: ['money_analysis', 'efficiency', 'money_analysis', 'correlate', 'money_analysis', 'efficiency', 'money_analysis', 'correlate'],
   research: ['research', 'research', 'research', 'suggest', 'research', 'research', 'research', 'research'],
 };
 
 /** Visits per outcome per 56-slot period — the SCHEDULE's column sums,
  *  pinned so a reshuffle cannot quietly move attention. */
 export const OUTCOME_SHARE: Readonly<Record<Outcome, number>> = {
-  correlate: 7,
-  efficiency: 10,
-  quality_of_life: 7,
+  correlate: 9,
+  efficiency: 12,
+  quality_of_life: 9,
   research: 7,
-  build: 7,
+  // None since 2026-12-23. The seven visits wrote 74 build notes in October and
+  // none was accepted: a cycle that reads his life and never the site cannot
+  // know what the site needs. The site reviewer (`$lib/site-review`) can.
+  build: 0,
   health_plan: 3,
   suggest: 7,
-  money_analysis: 8,
+  money_analysis: 9,
 };
 
 /** Visits per channel per period — the length of every SCHEDULE row. */
@@ -193,10 +203,11 @@ export function slotAt(now: Date, cadenceMs = THINK_CADENCE_MS): number {
  *
  * Channel is `slot mod 7`, so consecutive cycles walk the channels in order; the
  * outcome is that channel's next visit in SCHEDULE. Over any 56 consecutive
- * slots every channel appears exactly 8 times and every outcome exactly 7.
+ * slots every channel appears exactly 8 times and every outcome its
+ * OUTCOME_SHARE.
  *
- * And because a day is exactly 32 slots at 45 minutes, and 32 mod 7 is 4, each
- * day starts the channel walk four places on — so over a week the 07:00–23:00
+ * And because a day is exactly six slots at four hours, and 6 mod 7 is 6, each
+ * day starts the channel walk one place back — so over a week the 07:00–23:00
  * window sees every channel equally too, rather than the same three every
  * morning. Changing the cadence changes that arithmetic; the test checks it.
  */

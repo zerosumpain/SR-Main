@@ -24,7 +24,7 @@ export interface HubTab {
  *  backlog, improvement and the doctor moved to the build process, /jkai/develop.
  *  Solutions joined Impact on 2026-12-21: "what did it lead to" and "is it worth
  *  having" were one question on two pages. */
-export const ROOMS = ['feed', 'mail', 'watches', 'briefing', 'impact'] as const;
+export const ROOMS = ['feed', 'mail', 'watches', 'briefing', 'site', 'impact'] as const;
 export type RoomId = (typeof ROOMS)[number];
 
 export function isRoom(s: string | null | undefined): s is RoomId {
@@ -61,6 +61,8 @@ export function hubTabs(c: BadgeCounts): HubTab[] {
     // The 07:00 digest's room. Without a tab of its own the rail fell back to
     // lighting Noticed while you read it.
     room('briefing', 'Briefing'),
+    // Every page, app and service, and what the daily review made of it.
+    room('site', 'The site'),
     // Everything a note led to, then whether it is worth having.
     room('impact', 'What came of it'),
   ];
@@ -72,6 +74,7 @@ export const ROOM_HEAD: Record<RoomId, { title: string; line: string }> = {
   mail: { title: 'Mail room', line: 'What your mail, calendar and documents say, read so you do not have to.' },
   watches: { title: 'Watches', line: 'Name one thing to look out for. jkai checks it on a schedule and tells you only when something new turns up.' },
   briefing: { title: 'Briefing', line: 'The morning read, ready at 07:00.' },
+  site: { title: 'The site', line: 'How every page, app and service has been this month, and the changes suggested for them.' },
   impact: { title: 'What came of it', line: 'Everything a note led to, and whether daydream is worth having.' },
 };
 

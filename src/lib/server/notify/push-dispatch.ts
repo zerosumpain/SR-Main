@@ -24,7 +24,7 @@
  * delivers quietly.
  */
 
-import { and, asc, eq, gt, isNull } from 'drizzle-orm';
+import { and, asc, eq, gt, isNull, sql } from 'drizzle-orm';
 import { db } from '$lib/db';
 import { notificationEvents } from '$lib/db/schema';
 import { isApnsConfigured, type InterruptionLevel, type NotifyLevel, type PushMessage } from '../apns';
@@ -224,7 +224,10 @@ export function messageFor(row: LedgerRow): PushMessage {
   // was heard on Verbose alone, and the default level is Minimal: all eight set
   // between 18 November and 20 December 2026 were stamped sent and made no sound.
   const reminder = row.category === 'reminder';
-  const loud = row.severity === 'alert' || connections || reminder;
+  // Money or a deadline inside 48 hours (`$lib/daydream/think/ring.ts`): the one
+  // daydream note that may make a sound.
+  const deadline = row.category === 'daydream' && data.ring === 'deadline';
+  const loud = row.severity === 'alert' || connections || reminder || deadline;
   const level: InterruptionLevel = loud ? 'active' : 'passive';
   // A commissioned build's stage push (`$lib/jkai/delivery-push`): the build
   // and its links ride along so a tap can open the build, and one build's
@@ -240,7 +243,7 @@ export function messageFor(row: LedgerRow): PushMessage {
   return {
     title: row.title,
     body: row.body,
-    tier: valley === 'discovery' || reminder ? 'minimal' : tierFor(row.severity, connections),
+    tier: valley === 'discovery' || reminder || deadline ? 'minimal' : tierFor(row.severity, connections),
     category: connections ? 'sr.connections' : 'sr.alert',
     threadId: commissionId ? `commission:${commissionId}` : buildId ? `delivery:${buildId}` : row.category,
     level,
@@ -258,11 +261,26 @@ export function messageFor(row: LedgerRow): PushMessage {
  * information (briefings, readiness, what a build or a daydream did) needs
  * Verbose. All of it is still in the app's inbox whatever the level.
  *
- * A reminder also reaches every level; `messageFor` says so by category.
+ * A reminder, and a daydream note with a deadline inside 48 hours, also reach
+ * every level; `messageFor` says so.
  */
 export function tierFor(severity: string, connections = false): NotifyLevel {
   if (connections || severity === 'alert') return 'minimal';
   return severity === 'warn' ? 'normal' : 'verbose';
+}
+
+/**
+ * What became of a push, kept on the ledger row as `data.heard`. PURE.
+ *
+ * `nativeAt` says the row is dealt with, and a row the owner's level mutes is
+ * dealt with too. Read as "delivered", that hid 185 silent pushes for six
+ * weeks. This says which it was: `rang` made a sound, `quiet` arrived without
+ * one, `muted` was never shown.
+ */
+export type Heard = 'rang' | 'quiet' | 'muted';
+export function heardAs(outcome: Pick<PushOutcome, 'sent' | 'muted'>, level: InterruptionLevel | undefined): Heard | null {
+  if (outcome.sent > 0) return level === 'passive' ? 'quiet' : 'rang';
+  return outcome.muted > 0 ? 'muted' : null;
 }
 
 export interface DispatchDeps {
@@ -304,12 +322,17 @@ export async function dispatchPending(deps: DispatchDeps = {}): Promise<number> 
         .where(and(eq(notificationEvents.id, row.id), isNull(notificationEvents.pushedAt)))
         .returning({ id: notificationEvents.id });
       if (!claimed.length) continue;
-      const outcome = await push(messageFor(row));
+      const message = messageFor(row);
+      const outcome = await push(message);
       if (outcome.reached.size > 0) {
         pushed++;
+        const heard = heardAs(outcome, message.level);
         await db
           .update(notificationEvents)
-          .set({ nativeAt: new Date() })
+          .set({
+            nativeAt: new Date(),
+            ...(heard ? { data: sql`coalesce(${notificationEvents.data}, '{}'::jsonb) || jsonb_build_object('heard', ${heard}::text)` } : {}),
+          })
           .where(and(eq(notificationEvents.id, row.id), isNull(notificationEvents.nativeAt)));
       }
     }

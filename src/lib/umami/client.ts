@@ -164,13 +164,13 @@ export function createUmamiClient(init: Init): UmamiClient {
       return r?.pageviews ? r.pageviews.map((row) => ({ date: row.x.slice(0, 10), count: row.y })) : null;
     }) as Promise<DailyView[] | null>;
 
+  // From `metrics/expanded`: plain `metrics` answers with how many different
+  // visitors a path had, so one person is one however often they come back.
   const getTopPaths: UmamiClient['getTopPaths'] = (days, limit = 60, who) =>
     cache.getOrLoad(`top|${days}|${limit}|${who ?? ''}`, async () => {
       const { startAt, endAt } = range(days);
-      const r = await call<Array<{ x: string; y: number }>>(
-        `${site}/metrics?startAt=${startAt}&endAt=${endAt}&type=path&limit=${limit}${only(who)}`,
-      );
-      return Array.isArray(r) ? r.map((row) => ({ path: row.x, views: row.y })) : null;
+      const r = await call<Array<{ name: string; pageviews: number | string }>>(`${site}/metrics/expanded?startAt=${startAt}&endAt=${endAt}&type=path&limit=${limit}${only(who)}`);
+      return Array.isArray(r) ? r.map((row) => ({ path: row.name, views: Number(row.pageviews) || 0 })) : null;
     }) as Promise<PathViews[] | null>;
 
   // Not cached here: a five-minute-old "now" is not now. The callers memo it.

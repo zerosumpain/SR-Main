@@ -85,6 +85,8 @@ export function chaseText(row: LoopRow, today: string): { title: string; body: s
 
 /** Why a note with nothing to do did not interrupt him (`run.ts`). */
 export const NO_STEP_REASON = 'feed_only: no step';
+/** An idea from the site review: it waits on the front page and never rings. */
+export const SITE_IDEA_REASON = 'feed_only: site idea';
 
 /** Sunday evening, London: the one push for a week of notes that asked nothing. */
 export function digestDue(now: Date, lastWeek: string | null): { due: boolean; week: string } {
@@ -94,7 +96,20 @@ export function digestDue(now: Date, lastWeek: string | null): { due: boolean; w
   return { due: get('weekday') === 'Sun' && Number(get('hour')) >= 18 && lastWeek !== week, week };
 }
 
-export function digestText(titles: readonly string[], count: number, mail = 0): { title: string; body: string } {
+/** The site's own week: ideas still waiting for him, and what became of earlier ones. */
+export interface SiteWeek {
+  ideas: readonly string[];
+  news: readonly string[];
+}
+
+export function digestText(titles: readonly string[], count: number, mail = 0, site: SiteWeek = { ideas: [], news: [] }): { title: string; body: string } {
+  if (site.ideas.length || site.news.length) {
+    const rest = [count ? `${count} thing${count === 1 ? '' : 's'} noticed` : '', mail ? `${mail} note${mail === 1 ? '' : 's'} from your mail` : ''].filter(Boolean);
+    return {
+      title: site.ideas.length ? `This week: ${site.ideas.length} change${site.ideas.length === 1 ? '' : 's'} suggested for the site` : 'This week on the site',
+      body: [...site.ideas.slice(0, 3).map((t) => `• ${t}`), ...site.news.slice(0, 3), ...(rest.length ? [`Also ${rest.join(' and ')}, nothing to do.`] : [])].join('\n'),
+    };
+  }
   const shown = titles.slice(0, 3).map((t) => `• ${t}`);
   const more = count - shown.length;
   // Notes from the mail backlog that could wait (`mail-room.ts`) are counted, not listed.

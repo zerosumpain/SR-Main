@@ -25,7 +25,7 @@ export const POST: RequestHandler = async () => {
   // Same lanes the nightly run gets. A "Run now" that behaved differently from
   // the scheduled run would make the dashboard a poor place to test anything —
   // and the tap gate still stands inside the propose phase, so this cannot
-  // dispatch a build the owner has not accepted unless `autobuild` is on.
+  // dispatch a build the owner has not accepted.
   const promise = runImprovementNow({ trigger: 'manual', lanes: liveBuildLanes() });
   promise.catch((err) => console.error('[improvement] manual run error:', err));
 

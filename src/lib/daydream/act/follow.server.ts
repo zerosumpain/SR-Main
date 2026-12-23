@@ -16,6 +16,7 @@ import { db, type DbExecutor } from '$lib/db';
 import { daydreamThoughts, gmailAccounts, jkaiBuilds, researchSessions } from '$lib/db/schema';
 import { splitNarrative, describeSources } from '../think/explain';
 import { noteHref } from '../think/notes';
+import type { BuildPlan } from './solution';
 import { resolveDaydreamModel } from '../model';
 import {
   MAX_HOME_REFRESH,
@@ -51,6 +52,8 @@ export interface BacklogPorts {
   groom(item: { slug: string; title: string; detail: string; kind: string; priority: number }): Promise<Record<string, unknown>>;
   /** Save the brief — which IS the acceptance (`acceptGrooming`). */
   accept(item: { slug: string; title: string; detail: string; kind: string; priority: number }, grooming: Record<string, unknown>): Promise<void>;
+  /** A site review's idea he said yes to: straight to the Claude Code queue. */
+  queue(idea: { title: string; site: NonNullable<BuildPlan['site']>; noteId: string }): Promise<{ slug: string } | { reason: string }>;
 }
 
 export type FollowResult = { ok: true; message: string; href?: string } | { ok: false; reason: string };

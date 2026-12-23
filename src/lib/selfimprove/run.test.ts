@@ -18,7 +18,6 @@ vi.mock('$lib/datastore', () => ({
 
 // Phase modules + seeds are mocked — run.ts orchestration is what's under test.
 vi.mock('./analyze', () => ({ gatherSignals: vi.fn(), learnInsights: vi.fn() }));
-vi.mock('./discover', () => ({ discoverApis: vi.fn() }));
 vi.mock('./repair', () => ({ repairTools: vi.fn() }));
 vi.mock('./propose', () => ({ proposeFeatures: vi.fn() }));
 vi.mock('./optimise', () => ({ optimiseCalls: vi.fn() }));
@@ -32,7 +31,6 @@ vi.mock('./seed-apis', () => ({
 
 import { upsertRecord } from '$lib/datastore';
 import { gatherSignals, learnInsights } from './analyze';
-import { discoverApis } from './discover';
 import { repairTools } from './repair';
 import { proposeFeatures } from './propose';
 import { optimiseCalls } from './optimise';
@@ -71,7 +69,6 @@ beforeEach(() => {
     insights: { period: '2026-29', generatedAt: 'now', intents: [], topUnmet: [] },
     actions: [{ kind: 'insight', detail: 'ok' }],
   } as never);
-  vi.mocked(discoverApis).mockResolvedValue([] as never);
   vi.mocked(repairTools).mockResolvedValue([] as never);
   vi.mocked(proposeFeatures).mockResolvedValue([] as never);
   vi.mocked(optimiseCalls).mockResolvedValue([] as never);
@@ -113,7 +110,7 @@ describe('runImprovementNow — gating & status', () => {
     expect(runId).toBeTruthy();
     expect(gatherSignals).toHaveBeenCalled();
     expect(learnInsights).toHaveBeenCalled();
-    expect(discoverApis).toHaveBeenCalled();
+    expect(lastPersisted().data.phases.discover.status).toBe('skipped');
     // The toolsmith was retired (D3): its phase stays in the record, skipped,
     // so every run keeps the same shape.
     expect(lastPersisted().data.phases.build.status).toBe('skipped');
@@ -137,23 +134,22 @@ describe('runImprovementNow — gating & status', () => {
   });
 
   it('marks the run partial when a phase throws (never rethrows)', async () => {
-    vi.mocked(discoverApis).mockRejectedValueOnce(new Error('boom'));
+    vi.mocked(learnInsights).mockRejectedValueOnce(new Error('boom'));
     const { runId } = await runImprovementNow({ trigger: 'manual' });
     expect(runId).toBeTruthy();
-    // repair still ran after discover failed
+    // repair still ran after learn failed
     expect(repairTools).toHaveBeenCalled();
     expect(finalizeAndNotify).toHaveBeenCalled();
     const data = lastPersisted().data;
     expect(data.status).toBe('partial');
-    expect(data.phases.discover.status).toBe('failed');
+    expect(data.phases.learn.status).toBe('failed');
   });
 
   it('marks the run budget_exceeded when a phase hits the LLM budget', async () => {
     vi.mocked(learnInsights).mockRejectedValueOnce(new BudgetExceededError('budget exceeded'));
     const { runId } = await runImprovementNow({ trigger: 'manual' });
     expect(runId).toBeTruthy();
-    // discover/repair are skipped after a budget stop
-    expect(discoverApis).not.toHaveBeenCalled();
+    // repair is skipped after a budget stop
     expect(repairTools).not.toHaveBeenCalled();
     expect(lastPersisted().data.status).toBe('budget_exceeded');
   });

@@ -45,6 +45,24 @@ export type ModelSubjectType = (typeof MODEL_SUBJECT_TYPES)[number];
 
 export const PLAN_SUBJECT = 'plan:current';
 
+/**
+ * Every note whose one press turns lights off, whichever lights they are.
+ *
+ * Set by code from the press, because the model gave these no subject at all:
+ * 18 went out in the 44 days to 2026-12-23, nine about the same study, and the
+ * repeat rule saw none of them.
+ */
+export const LIGHTS_SUBJECT = 'home:lights-left-on';
+
+/** Notes on one subject he left unanswered before the next is dropped. Said
+ *  twice and ignored, a third wording is not what is missing. */
+export const UNANSWERED_LIMIT = 2;
+
+/** Where a new figure is news however often the subject has come up: a price
+ *  rose, a date moved, someone wrote again. Anywhere else it is the same advice
+ *  with today's number in it. */
+const FIGURE_IS_NEWS = ['merchant:', 'event:', 'sender:'];
+
 /** How far back an earlier note on the subject counts. A month: a bill's next
  *  rise is a new figure anyway, and a repeat after a month is a reminder. */
 export const SUBJECT_WINDOW_DAYS = 30;
@@ -102,6 +120,8 @@ export interface SubjectInput {
   researchTopic?: string | null;
   /** Set by code on the monthly correlation summary cycle. */
   summaryKey?: string | null;
+  /** Its one press turns off lights and nothing else. */
+  lightsOnly?: boolean;
 }
 
 /** The key a note is filed under, or null for a note with no checkable subject
@@ -110,6 +130,7 @@ export function subjectFor(input: SubjectInput): string | null {
   if (input.summaryKey) return input.summaryKey;
   if (input.researchTopic) return topicSubject(input.researchTopic);
   if (input.outcome === 'health_plan') return PLAN_SUBJECT;
+  if (input.lightsOnly) return LIGHTS_SUBJECT;
   if (input.outcome === 'correlate') {
     const card = input.cited.find((c) => c.tool === 'correlate' && typeof c.args.a === 'string' && typeof c.args.b === 'string');
     if (card) return correlateSubject(String(card.args.a), String(card.args.b));
@@ -184,6 +205,13 @@ export function decideOnSubject(opts: {
   const newest = prior[0];
   const supersede = prior.filter((e) => !e.answered && e.open).map((e) => e.id);
 
+  const standing = opts.key === PLAN_SUBJECT || FIGURE_IS_NEWS.some((p) => opts.key.startsWith(p));
+  if (!standing && prior.filter((e) => !e.answered).length >= UNANSWERED_LIMIT) {
+    return { action: 'fold', into: newest.id, why: `said ${UNANSWERED_LIMIT} times already and not answered` };
+  }
+  // One forgotten light is not a revision of another: the second stands alone.
+  if (opts.key === LIGHTS_SUBJECT) return { action: 'new' };
+
   if (opts.key === PLAN_SUBJECT) {
     const ageH = (opts.now.getTime() - newest.createdAt.getTime()) / 3_600_000;
     if (ageH >= PLAN_FRESH_DAYS * 24) return { action: 'revise', figures: [], supersede };
@@ -242,6 +270,7 @@ export function subjectOf(evidence: unknown): string | null {
 /** "merchant:sky" → "Sky", for the ALREADY SAID block and the card. */
 export function subjectLabel(key: string): string {
   if (key === PLAN_SUBJECT) return 'the week plan';
+  if (key === LIGHTS_SUBJECT) return 'lights left on';
   const [type, ...rest] = key.split(':');
   const name = rest.join(':').replace(/~/g, ' and ').replace(/-/g, ' ');
   return type === 'correlate' ? `the test of ${name}` : name;

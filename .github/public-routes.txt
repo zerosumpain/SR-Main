@@ -220,6 +220,7 @@
 /api/scraper/node
 /api/scraper/run
 /api/scraper/script
+/api/site-queue
 /api/version
 /api/vitals/state
 /api/whatsapp/inbound
