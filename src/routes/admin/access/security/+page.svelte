@@ -2,6 +2,7 @@
 <script lang="ts">
   import PageWrap from '$lib/components/admin/PageWrap.svelte';
   import PageHeader from '$lib/components/admin/PageHeader.svelte';
+  import AttentionMark from '$lib/components/admin/AttentionMark.svelte';
   import Hosts from './Hosts.svelte';
   import Advisories from './Advisories.svelte';
 
@@ -18,7 +19,8 @@
 
   <nav class="nm-tabs" aria-label="Security">
     <a class="nm-tab" class:active={!data.advisories} aria-current={data.advisories ? undefined : 'page'} href="/admin/access/security" data-sveltekit-noscroll>Machines and access</a>
-    <a class="nm-tab" class:active={!!data.advisories} aria-current={data.advisories ? 'page' : undefined} href="?tab=advisories" data-sveltekit-noscroll>Advisories</a>
+    <a class="nm-tab" class:active={!!data.advisories} aria-current={data.advisories ? 'page' : undefined} href="?tab=advisories" data-sveltekit-noscroll>Advisories<!-- Advisories are all that light Security in the menu, so its mark belongs on this tab.
+    -->{#await data.menuMarks then marks}<AttentionMark mark={marks?.['/admin/access/security']} />{/await}</a>
   </nav>
 
   {#if data.advisories}

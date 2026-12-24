@@ -72,6 +72,7 @@
 </div>
 {#if form?.error}<p class="empty-note bad">The run failed: {form.error}</p>{/if}
 
+<!-- Each section holds one div, so its heading stays above the table instead of taking the left column. -->
 {#if run}
   <div class="stat-grid sr-grid" data-kind="tiles" data-fit>
     {#each ['critical', 'high', 'moderate', 'low'] as const as s (s)}
@@ -92,126 +93,134 @@
 
   {#if failedSources.length}
     <section class="nm-sec warn-sec">
-      <div class="nm-sec-hd">
-        <span class="sr-label-tight">Could not check</span>
-        <span class="nm-sec-meta">the counts above leave these out</span>
+      <div>
+        <div class="nm-sec-hd">
+          <span class="sr-label-tight">Could not check</span>
+          <span class="nm-sec-meta">the counts above leave these out</span>
+        </div>
+        <ul class="cov-list">
+          {#each failedSources as c (c.source)}
+            <li><span class="mono">{c.source}</span> — {c.detail}</li>
+          {/each}
+        </ul>
       </div>
-      <ul class="cov-list">
-        {#each failedSources as c (c.source)}
-          <li><span class="mono">{c.source}</span> — {c.detail}</li>
-        {/each}
-      </ul>
     </section>
   {/if}
 
   <section class="nm-sec">
-    <div class="nm-sec-hd">
-      <span class="tele-days">
-        {#each VIEWS as v (v.id)}
-          <button type="button" class="day-pill" class:active={view === v.id} onclick={() => (view = v.id)}>{v.label} · {counts[v.id]}</button>
-        {/each}
-      </span>
-      <span class="nm-sec-meta">
-        {#if view === 'running'}in code and software that serves requests{:else if view === 'build'}reachable only through devDependencies{:else if view === 'accepted'}reviewed in $lib/advisories/accepted.ts{:else}everything this run found{/if}
-      </span>
+    <div>
+      <div class="nm-sec-hd">
+        <span class="tele-days">
+          {#each VIEWS as v (v.id)}
+            <button type="button" class="day-pill" class:active={view === v.id} onclick={() => (view = v.id)}>{v.label} · {counts[v.id]}</button>
+          {/each}
+        </span>
+        <span class="nm-sec-meta">
+          {#if view === 'running'}in code and software that serves requests{:else if view === 'build'}reachable only through devDependencies{:else if view === 'accepted'}reviewed in $lib/advisories/accepted.ts{:else}everything this run found{/if}
+        </span>
+      </div>
+      {#if shown.length === 0}
+        <p class="empty-note">Nothing here.</p>
+      {:else}
+        <div class="nm-table-scroll">
+          <table class="nm-table">
+            <thead>
+              <tr><th>Severity</th><th>What</th><th>Where</th><th>Advisories</th><th class="minor">Upgrade to</th></tr>
+            </thead>
+            <tbody>
+              {#each shown as g (g.key)}
+                {@const list = g.open.length ? g.open : g.accepted}
+                <tr class:accepted={g.open.length === 0}>
+                  <td class="sev-cell">
+                    <span class="sev sev-{g.severity}">{SEV_LABEL[g.severity]}</span>
+                    {#if g.fresh.length}<span class="new-tag">{g.fresh.length} new</span>{/if}
+                  </td>
+                  <td>
+                    <span class="proc-sm">{g.name}</span>
+                    <span class="proc-id mono">{g.version}{g.dev ? ' · build' : ''}{g.kind === 'behind' ? ' · behind' : ''}</span>
+                  </td>
+                  <td class="where"><span title={g.where}>{g.where}</span></td>
+                  <td class="summary">
+                    {#each list.slice(0, 3) as f (f.key)}
+                      <span class="adv">
+                        <a href={f.url} target="_blank" rel="noopener noreferrer" class="mono adv-id">{f.id}</a>
+                        <span class="adv-sev">{SEV_LABEL[f.severity]}</span>
+                        <span class="adv-sum">{f.summary}</span>
+                        {#if f.accepted}<span class="accepted-why">Accepted {f.accepted.reviewed}: {f.accepted.reason}</span>{/if}
+                      </span>
+                    {/each}
+                    {#if list.length > 3}
+                      <details class="more">
+                        <summary>{list.length - 3} more</summary>
+                        {#each list.slice(3) as f (f.key)}
+                          <span class="adv">
+                            <a href={f.url} target="_blank" rel="noopener noreferrer" class="mono adv-id">{f.id}</a>
+                            <span class="adv-sev">{SEV_LABEL[f.severity]}</span>
+                            <span class="adv-sum">{f.summary}</span>
+                          </span>
+                        {/each}
+                      </details>
+                    {/if}
+                    {#if g.open.length && g.accepted.length}<span class="accepted-why">{g.accepted.length} more accepted</span>{/if}
+                  </td>
+                  <td class="mono minor">{g.fixedIn ?? '—'}</td>
+                </tr>
+              {/each}
+            </tbody>
+          </table>
+        </div>
+      {/if}
     </div>
-    {#if shown.length === 0}
-      <p class="empty-note">Nothing here.</p>
-    {:else}
+  </section>
+
+  <section class="nm-sec">
+    <div>
+      <div class="nm-sec-hd">
+        <span class="sr-label-tight">Sources</span>
+        <span class="nm-sec-meta">{run.coverage.filter((c) => c.ok).length} of {run.coverage.length} read</span>
+      </div>
       <div class="nm-table-scroll">
-        <table class="nm-table">
-          <thead>
-            <tr><th>Severity</th><th>What</th><th>Where</th><th>Advisories</th><th class="minor">Upgrade to</th></tr>
-          </thead>
+        <table class="nm-table fit">
           <tbody>
-            {#each shown as g (g.key)}
-              {@const list = g.open.length ? g.open : g.accepted}
-              <tr class:accepted={g.open.length === 0}>
-                <td class="sev-cell">
-                  <span class="sev sev-{g.severity}">{SEV_LABEL[g.severity]}</span>
-                  {#if g.fresh.length}<span class="new-tag">{g.fresh.length} new</span>{/if}
-                </td>
-                <td>
-                  <span class="proc-sm">{g.name}</span>
-                  <span class="proc-id mono">{g.version}{g.dev ? ' · build' : ''}{g.kind === 'behind' ? ' · behind' : ''}</span>
-                </td>
-                <td class="where"><span title={g.where}>{g.where}</span></td>
-                <td class="summary">
-                  {#each list.slice(0, 3) as f (f.key)}
-                    <span class="adv">
-                      <a href={f.url} target="_blank" rel="noopener noreferrer" class="mono adv-id">{f.id}</a>
-                      <span class="adv-sev">{SEV_LABEL[f.severity]}</span>
-                      <span class="adv-sum">{f.summary}</span>
-                      {#if f.accepted}<span class="accepted-why">Accepted {f.accepted.reviewed}: {f.accepted.reason}</span>{/if}
-                    </span>
-                  {/each}
-                  {#if list.length > 3}
-                    <details class="more">
-                      <summary>{list.length - 3} more</summary>
-                      {#each list.slice(3) as f (f.key)}
-                        <span class="adv">
-                          <a href={f.url} target="_blank" rel="noopener noreferrer" class="mono adv-id">{f.id}</a>
-                          <span class="adv-sev">{SEV_LABEL[f.severity]}</span>
-                          <span class="adv-sum">{f.summary}</span>
-                        </span>
-                      {/each}
-                    </details>
-                  {/if}
-                  {#if g.open.length && g.accepted.length}<span class="accepted-why">{g.accepted.length} more accepted</span>{/if}
-                </td>
-                <td class="mono minor">{g.fixedIn ?? '—'}</td>
+            {#each run.coverage as c (c.source)}
+              <tr>
+                <td class="mono">{c.source}</td>
+                <td class={c.ok ? 'ok' : 'bad'}>{c.ok ? 'read' : 'failed'}</td>
+                <td class="cov-detail">{c.detail}</td>
               </tr>
             {/each}
           </tbody>
         </table>
       </div>
-    {/if}
-  </section>
-
-  <section class="nm-sec">
-    <div class="nm-sec-hd">
-      <span class="sr-label-tight">Sources</span>
-      <span class="nm-sec-meta">{run.coverage.filter((c) => c.ok).length} of {run.coverage.length} read</span>
-    </div>
-    <div class="nm-table-scroll">
-      <table class="nm-table fit">
-        <tbody>
-          {#each run.coverage as c (c.source)}
-            <tr>
-              <td class="mono">{c.source}</td>
-              <td class={c.ok ? 'ok' : 'bad'}>{c.ok ? 'read' : 'failed'}</td>
-              <td class="detail">{c.detail}</td>
-            </tr>
-          {/each}
-        </tbody>
-      </table>
     </div>
   </section>
 {/if}
 
 {#if data.history.length}
   <section class="nm-sec">
-    <div class="nm-sec-hd">
-      <span class="sr-label-tight">Earlier runs</span>
-      <span class="nm-sec-meta">open counts at the time</span>
-    </div>
-    <div class="nm-table-scroll">
-      <table class="nm-table fit">
-        <thead><tr><th>When</th><th class="num">Critical</th><th class="num">High</th><th class="num minor">Moderate</th><th class="num minor">Low</th><th class="num">New</th><th class="num">Resolved</th></tr></thead>
-        <tbody>
-          {#each data.history as h (h.id)}
-            <tr>
-              <td class="when mono">{when(h.startedAt)}{h.trigger === 'manual' ? ' · by hand' : ''}{h.status !== 'ok' ? ` · ${h.status}` : ''}</td>
-              <td class="num mono">{h.counts.critical}</td>
-              <td class="num mono">{h.counts.high}</td>
-              <td class="num mono minor">{h.counts.moderate}</td>
-              <td class="num mono minor">{h.counts.low}</td>
-              <td class="num mono">{h.newCount}</td>
-              <td class="num mono">{h.resolvedCount}</td>
-            </tr>
-          {/each}
-        </tbody>
-      </table>
+    <div>
+      <div class="nm-sec-hd">
+        <span class="sr-label-tight">Earlier runs</span>
+        <span class="nm-sec-meta">open counts at the time</span>
+      </div>
+      <div class="nm-table-scroll">
+        <table class="nm-table fit">
+          <thead><tr><th>When</th><th class="num">Critical</th><th class="num">High</th><th class="num minor">Moderate</th><th class="num minor">Low</th><th class="num">New</th><th class="num">Resolved</th></tr></thead>
+          <tbody>
+            {#each data.history as h (h.id)}
+              <tr>
+                <td class="when mono">{when(h.startedAt)}{h.trigger === 'manual' ? ' · by hand' : ''}{h.status !== 'ok' ? ` · ${h.status}` : ''}</td>
+                <td class="num mono">{h.counts.critical}</td>
+                <td class="num mono">{h.counts.high}</td>
+                <td class="num mono minor">{h.counts.moderate}</td>
+                <td class="num mono minor">{h.counts.low}</td>
+                <td class="num mono">{h.newCount}</td>
+                <td class="num mono">{h.resolvedCount}</td>
+              </tr>
+            {/each}
+          </tbody>
+        </table>
+      </div>
     </div>
   </section>
 {/if}
@@ -259,7 +268,7 @@
   .more summary { cursor: pointer; font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--accent-ink); margin-bottom: 0.4rem; }
   .adv-sum { display: block; color: var(--text-primary); }
   .accepted-why { display: block; font-size: var(--fs-label-xs); color: var(--text-muted); margin-top: 0.2rem; }
-  .detail { color: var(--text-secondary); }
+  .cov-detail { color: var(--text-secondary); }
   tr.accepted td { opacity: 0.7; }
 
   .sev-cell { white-space: nowrap; }

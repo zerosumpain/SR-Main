@@ -16,7 +16,7 @@
 
 <section class="nm-sec">
   <div class="nm-sec-hd"><span class="sr-label-tight">Link a TV</span></div>
-  <form method="POST" action="?tab=tvs&/linkTv" use:enhance class="tvs-link">
+  <form method="POST" action="?tab=tvs&/link" use:enhance class="tvs-link">
     <label>
       <span class="field-label">Code on the TV</span>
       <input class="text-input tvs-code" name="code" autocomplete="off" autocapitalize="characters" maxlength="6" required value={form && 'code' in form ? form.code : ''} />
@@ -39,13 +39,13 @@
   <ul class="tvs-list">
     {#each live as tv (tv.id)}
       <li class="card plain">
-        <form method="POST" action="?tab=tvs&/renameTv" use:enhance class="tvs-row">
+        <form method="POST" action="?tab=tvs&/rename" use:enhance class="tvs-row">
           <input type="hidden" name="id" value={tv.id} />
           <input class="text-input" name="name" value={tv.name} maxlength="40" aria-label="Name" />
           <button class="btn" type="submit">Rename</button>
         </form>
         <p class="muted">Linked {when(tv.linkedAt)} · last seen {when(tv.lastSeenAt)}</p>
-        <form method="POST" action="?tab=tvs&/revokeTv" use:enhance>
+        <form method="POST" action="?tab=tvs&/revoke" use:enhance>
           <input type="hidden" name="id" value={tv.id} />
           <button type="submit" class="btn sm danger">Unlink</button>
         </form>

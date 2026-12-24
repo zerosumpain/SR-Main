@@ -18,17 +18,17 @@ async function attempt(fn: () => Promise<unknown>, values: Record<string, string
 }
 
 export const tvActions = {
-  linkTv: async ({ request }: RequestEvent) => {
+  link: async ({ request }: RequestEvent) => {
     const form = await request.formData();
     const code = String(form.get('code') ?? '');
     const name = String(form.get('name') ?? '');
     return attempt(() => approveLink(code, name), { code, name });
   },
-  renameTv: async ({ request }: RequestEvent) => {
+  rename: async ({ request }: RequestEvent) => {
     const form = await request.formData();
     return attempt(() => renameTv(String(form.get('id') ?? ''), form.get('name')));
   },
-  revokeTv: async ({ request }: RequestEvent) => {
+  revoke: async ({ request }: RequestEvent) => {
     const form = await request.formData();
     return attempt(() => revokeTv(String(form.get('id') ?? '')));
   },
