@@ -54,6 +54,12 @@ describe('what it needs from him', () => {
   ])('places an idea with no pull request %#', (h, group, answer) => {
     expect(only({ queue: [idea('a', h)] })).toMatchObject({ group, answer });
   });
+  it('offers Start only for what is waiting where the worker may build', () => {
+    const of = (h: Partial<Handoff>) => { const w = only({ queue: [idea('a', h)] }); return [w.start, w.group, w.step]; };
+    expect(of({})).toEqual(['a', 'line', 'Waiting for you to start it']);
+    expect(of({ startAt: day(0) })).toEqual([null, 'moving', 'Started. The home server takes it next']);
+    expect(of({ repo: 'SR-Drive' })).toEqual([null, 'line', 'Waiting for a Claude Code session']);
+  });
   it('puts what he can finish now above what is stuck, and tidying last', () => {
     const d = desk({
       open: [pull(1, { supersededBy: 2 }), pull(2, { mergeable: 'CONFLICTING', verdict: { ready: false, reason: 'x' } }), pull(3)],

@@ -46,6 +46,23 @@ export interface Handoff {
   worked: { at: string; result: Worked; now: string; why: string } | null;
   /** When he tried it and said it is good. Kept only while it is ready. */
   approvedAt?: string | null;
+  /** When he pressed Start. The worker on the home server takes the oldest; taking it, or giving it back, clears it. */
+  startAt?: string | null;
+}
+
+/**
+ * Where the worker may build. Only SR-Main: its checks run on GitHub's machines.
+ * The other repositories' checks run on the home server itself, outside any
+ * sandbox, so code nobody has read must not reach them. A session builds those.
+ */
+export const WORKER_REPOS: readonly string[] = ['SR-Main'];
+export const canStart = (h: Handoff): boolean => h.state === 'queued' && !h.startAt && WORKER_REPOS.includes(h.repo);
+
+/** He pressed Start on one that is waiting. */
+export function startNow(h: Handoff, now: Date): ChangeResult {
+  if (h.state !== 'queued') return { ok: false, reason: `It is ${STATE_LABEL[h.state].toLowerCase()}, so there is nothing to start.` };
+  if (!WORKER_REPOS.includes(h.repo)) return { ok: false, reason: `Work in ${h.repo} is built in a Claude Code session, not by the worker.` };
+  return { ok: true, handoff: { ...h, startAt: h.startAt ?? now.toISOString() } };
 }
 
 /** An item accepted before the queue existed: where it goes is a best guess, and says so. */
@@ -84,11 +101,13 @@ export function changeHandoff(h: Handoff, change: HandoffChange, now: Date): Cha
     state,
     at: state === h.state ? h.at : at,
     repo: change.repo ?? h.repo,
-    link: change.link === undefined ? h.link : change.link,
+    // Taking it up again makes the last preview an old one.
+    link: change.link !== undefined ? change.link : state === 'building' && h.state !== 'building' ? null : h.link,
     prUrl: change.prUrl === undefined ? h.prUrl : change.prUrl,
     note: change.note === undefined ? h.note : change.note?.trim().slice(0, 600) || null,
     liveAt: state === 'live' ? (h.liveAt ?? at) : h.liveAt,
     approvedAt: state === 'ready' ? (h.approvedAt ?? null) : null,
+    startAt: state === h.state && state === 'queued' && WORKER_REPOS.includes(change.repo ?? h.repo) ? (h.startAt ?? null) : null,
   };
   // His yes is the merge, so there has to be something to merge.
   if (state === 'ready' && !next.prUrl) return { ok: false, reason: 'Ready needs its pull request: his yes is the merge. Add a preview link as well if there is one.' };

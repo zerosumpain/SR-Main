@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { answerHandoff, changeHandoff, checkDue, handoffLine, shippedAt, startHandoff, weekOf, type Handoff } from './handoff';
+import { answerHandoff, changeHandoff, checkDue, handoffLine, shippedAt, startHandoff, weekOf, type Handoff, canStart, startNow } from './handoff';
 
 const now = new Date('2026-12-23T09:00:00Z');
 const PR = 'https://github.com/zerosumpain/SR-Drive/pull/12';
@@ -58,6 +58,27 @@ describe('did it ship, and did it work', () => {
     const worked = { ...live, worked: { at: now.toISOString(), result: 'partly' as const, now: '1', why: 'One open.' } };
     expect(checkDue(worked, now)).toBe(false);
     expect(handoffLine(worked)).toBe('It partly worked: One open.');
+  });
+});
+
+describe('starting one on the home server', () => {
+  const main = (over: Partial<Handoff> = {}) => h({ repo: 'SR-Main', ...over });
+  const started = startNow(main(), now) as { ok: true; handoff: Handoff };
+  it('keeps the first press, and only for a repository the worker may build in', () => {
+    expect(started.handoff.startAt).toBe(now.toISOString());
+    expect(startNow(started.handoff, new Date(now.getTime() + 60_000))).toEqual(started);
+    expect([canStart(main()), canStart(started.handoff), canStart(h({ repo: 'SR-Drive' }))]).toEqual([true, false, false]);
+    expect(startNow(h({ repo: 'SR-Drive' }), now)).toMatchObject({ ok: false, reason: expect.stringContaining('session') });
+    expect(startNow(main({ state: 'building' }), now).ok).toBe(false);
+  });
+  it('is used up by taking it, so a failure never starts itself again', () => {
+    const noted = changeHandoff(started.handoff, { note: 'x' }, now) as { handoff: Handoff };
+    expect(noted.handoff.startAt).toBeTruthy();
+    expect(changeHandoff(started.handoff, { repo: 'SR-Drive' }, now)).toMatchObject({ handoff: { startAt: null } });
+    const taken = changeHandoff(started.handoff, { state: 'building' }, now) as { handoff: Handoff };
+    expect(taken.handoff.startAt).toBeNull();
+    expect(changeHandoff(main({ link: 'http://old.test/' }), { state: 'building' }, now)).toMatchObject({ handoff: { link: null } });
+    expect(changeHandoff(taken.handoff, { state: 'queued' }, now)).toMatchObject({ handoff: { state: 'queued', startAt: null } });
   });
 });
 

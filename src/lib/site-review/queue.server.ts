@@ -13,7 +13,7 @@ import { createBacklogItem, getBacklogItem, isOwnerAccepted, listBacklog, remove
 import { slugifyIdea, type BacklogItemData } from '$lib/selfimprove/types';
 import { askProblem, askTitle } from './ask';
 import { placeText } from './asks';
-import { STATE_LABEL, answerHandoff, changeHandoff, shippedAt, startHandoff, weekOf, type ChangeResult, type Handoff, type HandoffChange, type ShippedPr } from '$lib/selfimprove/handoff';
+import { STATE_LABEL, answerHandoff, changeHandoff, shippedAt, startNow, startHandoff, weekOf, type ChangeResult, type Handoff, type HandoffChange, type ShippedPr } from '$lib/selfimprove/handoff';
 import { surfaces } from './surfaces.server';
 
 /** Kinds that need somebody to write code. A watch is set up by itself. */
@@ -73,6 +73,15 @@ export async function answerItem(slug: string, answer: Parameters<typeof answerH
   const item = await queueItem(slug);
   if (!item) return { ok: false, reason: 'There is no accepted item by that name.' };
   const res = answerHandoff(item.handoff, answer, now);
+  if (res.ok) await setHandoff(slug, res.handoff);
+  return res;
+}
+
+/** Start one now: the worker on the home server looks every minute. */
+export async function startItem(slug: string, now = new Date()): Promise<ChangeResult> {
+  const item = await queueItem(slug);
+  if (!item) return { ok: false, reason: 'It is no longer in the queue.' };
+  const res = startNow(item.handoff, now);
   if (res.ok) await setHandoff(slug, res.handoff);
   return res;
 }

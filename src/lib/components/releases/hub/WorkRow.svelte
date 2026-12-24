@@ -17,7 +17,7 @@
   }
   let { work: w, now, busy, act }: Props = $props();
 
-  type Ask = 'merge' | 'close' | 'good' | 'back' | 'drop';
+  type Ask = 'merge' | 'close' | 'good' | 'back' | 'drop' | 'start';
   let ask = $state<Ask | null>(null);
   let why = $state('');
   let working = $state(false);
@@ -49,6 +49,7 @@
     if (!ask) return;
     const what: DeskAct | null =
       ask === 'drop' ? (w.drop ? { action: 'drop', slug: w.drop } : null) :
+      ask === 'start' ? (w.start ? { action: 'start', slug: w.start } : null) :
       ask === 'good' || ask === 'back'
         ? w.answer ? { action: 'answer', slug: w.answer, good: ask === 'good', why } : null
         : p ? { action: ask, repo: p.repo, number: p.number, sha: p.headSha } : null;
@@ -64,9 +65,10 @@
     close: 'It closes without merging. The branch is kept, so it can be reopened.',
     good: 'It is marked as good, and the next Claude Code session on the site queue merges it.',
     back: 'It goes back to the queue with this note, for the next Claude Code session.',
+    start: 'Claude Code builds it on the home server and opens a pull request for you to test. It never merges, and it stops at $30 of use.',
     drop: 'Nobody has started it. It leaves the queue, and you can ask for it again.',
   });
-  const DO: Record<Ask, string> = { merge: 'Merge it', close: 'Close it', good: 'It is good', back: 'Send it back', drop: 'Take it out' };
+  const DO: Record<Ask, string> = { merge: 'Merge it', close: 'Close it', good: 'It is good', back: 'Send it back', start: 'Start it', drop: 'Take it out' };
 </script>
 
 <li class="row" class:yours={w.group === 'you'} id={w.key} bind:this={row}>
@@ -121,6 +123,7 @@
         {#if p?.verdict.ready}<button type="button" class="btn sm" data-ask="merge" disabled={busy} onclick={() => open('merge')}>Merge</button>{/if}
         {#if w.answer && !p}<button type="button" class="btn sm" data-ask="good" disabled={busy} onclick={() => open('good')}>It is good</button>{/if}
         {#if w.answer}<button type="button" class="btn sm" data-ask="back" disabled={busy} onclick={() => open('back')}>Send it back</button>{/if}
+        {#if w.start}<button type="button" class="btn sm" data-ask="start" disabled={busy} onclick={() => open('start')}>Start it</button>{/if}
         {#if w.drop}<button type="button" class="btn sm" data-ask="drop" disabled={busy} onclick={() => open('drop')}>Take it out</button>{/if}
         {#if p}<button type="button" class="btn sm" data-ask="close" disabled={busy} onclick={() => open('close')}>Close</button>{/if}
       </div>

@@ -2,12 +2,12 @@
 export type DeskAct =
   | { action: 'merge' | 'close' | 'revert'; repo: string; number: number; sha?: string }
   | { action: 'answer'; slug: string; good: boolean; why: string }
-  | { action: 'drop'; slug: string }
+  | { action: 'drop' | 'start'; slug: string }
   | { action: 'ask'; text: string };
 
 function address(what: DeskAct): [string, unknown] {
   if (what.action === 'answer') return ['/api/pull-requests/answer', { slug: what.slug, good: what.good, why: what.why }];
-  if (what.action === 'drop') return ['/api/pull-requests/answer', { slug: what.slug, drop: true }];
+  if (what.action === 'drop' || what.action === 'start') return ['/api/pull-requests/answer', { slug: what.slug, [what.action]: true }];
   if (what.action === 'ask') return ['/api/pull-requests/ask', { text: what.text }];
   return ['/api/pull-requests', what];
 }
