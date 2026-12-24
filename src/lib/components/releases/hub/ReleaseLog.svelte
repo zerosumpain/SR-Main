@@ -15,6 +15,7 @@
   import { chartHref } from '$lib/releases/chart-links';
   import type { ConsoleDay, ConsoleFilters, ConsoleRelease } from '$lib/releases/console';
   import type { ReleaseSessionsBand } from '$lib/releases/sessions.server';
+  import { ideasOf, type ShippedIdea } from '$lib/releases/desk';
   import { leadKind } from '$lib/releases/yard';
   import { groupReleaseWork } from './work-groups';
   import Day from './Day.svelte';
@@ -29,12 +30,14 @@
     filters: ConsoleFilters;
     hasMore: boolean;
     sessions: ReleaseSessionsBand;
+    /** His ideas, by the pull request that built each. */
+    ideas: Record<string, ShippedIdea>;
     today: string;
     busy?: boolean;
     /** Re-run the summariser over one release. */
     onRegenerate: (id: number, version: string) => void;
   }
-  let { items, days, filters, hasMore, sessions, today, busy = false, onRegenerate }: Props = $props();
+  let { items, days, filters, hasMore, sessions, ideas, today, busy = false, onRegenerate }: Props = $props();
 
   const dayOf = (d: Date | string) => new Date(d).toISOString().slice(0, 10);
   const timeOf = (d: Date | string) => new Date(d).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' });
@@ -82,6 +85,7 @@
                 <span class="ver">{r.version}</span>
                 <span>{full(r.stats.commits ?? 0)} {plural(r.stats.commits ?? 0, 'commit')}</span>
                 <span><span class="add">+{full(r.stats.insertions ?? 0)}</span> <span class="del">−{full(r.stats.deletions ?? 0)}</span> in {full(r.stats.files ?? 0)} {plural(r.stats.files ?? 0, 'file')}</span>
+                {#each ideasOf(ideas, r.repo, r.stats.prs ?? []) as i (i.href)}<span><a class="link" href={i.href} title={i.title}>Your idea</a>{#if i.worked}. {i.worked}{/if}</span>{/each}
                 {#if r.summaryStatus === 'pending'}<span class="tag t-watch">awaiting summary</span>{/if}
                 {#if r.summaryStatus === 'failed'}<span class="tag t-urgent">summary failed</span>{/if}
               {/snippet}

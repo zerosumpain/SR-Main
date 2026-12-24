@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { startHandoff } from '$lib/selfimprove/handoff';
 import type { SurfaceState } from './signals';
-import { findings, lineOf, plotUnits, reviewDays, sayOf, streetOf, suggestions, surfaceRows, WINDOWS } from './view';
+import { findings, lineItem, plotUnits, reviewDays, sayOf, streetOf, surfaceRows, WINDOWS } from './view';
 
 const st = (id: string, over: Partial<SurfaceState> = {}): [string, SurfaceState] => [id, { id, use: { mine: 1, others: 0, mineBefore: 0, othersBefore: 0 }, changes: { count: 0, last: null, titles: [] }, asks: [], trouble: [], ...over }];
 const s = (id: string, kind = 'page') => ({ id, title: id, kind, repo: 'SR-Main', paths: id.startsWith('/') ? [id] : [] });
@@ -58,19 +58,18 @@ describe('the line', () => {
   const at = '2026-12-01T09:00:00Z';
   const measure = { what: 'Opens in thirty days', now: '2', target: '6' };
   const h = (over: object) => startHandoff({ repo: 'SR-Main', at, measure, ...over });
-  it('puts his test first and works out where each one is', () => {
-    const items = lineOf([
+  it('works out where one idea is', () => {
+    const items = [
       { slug: 'q', title: 'Q', handoff: h({}) },
       { slug: 'l', title: 'L', handoff: h({ state: 'live', liveAt: at }) },
       { slug: 'w', title: 'W', handoff: h({ state: 'live', liveAt: at, worked: { at, result: 'partly', now: '4', why: 'Four of six.' } }) },
       { slug: 'r', title: 'R', handoff: h({ state: 'ready', prUrl: 'https://github.com/zerosumpain/SR-Main/pull/1' }) },
       { slug: 'b', title: 'B', handoff: h({ state: 'building' }) },
-    ]);
-    expect(items.map((i) => [i.slug, i.stop])).toEqual([['r', 2], ['b', 1], ['q', 0], ['l', 3], ['w', 4]]);
-    expect(items[0].link).toContain('/pull/1');
-    expect(items[2]).toMatchObject({ where: 'Waiting for Claude Code, in SR-Main, since 1 Dec.', promise: 'Opens in thirty days: from 2 to 6.', link: null });
-    expect(items[3].where).toBe('Live since 1 Dec. It is checked on 31 Dec.');
-    expect(items[4]).toMatchObject({ worked: 'partly', where: 'It partly worked. Four of six.' });
+    ].map(lineItem);
+    expect(items.map((i) => [i.slug, i.stop])).toEqual([['q', 0], ['l', 3], ['w', 4], ['r', 2], ['b', 1]]);
+    expect(items[0]).toMatchObject({ where: 'Waiting for Claude Code, in SR-Main, since 1 Dec.', promise: 'Opens in thirty days: from 2 to 6.' });
+    expect(items[1].where).toBe('Live since 1 Dec. It is checked on 31 Dec.');
+    expect(items[2]).toMatchObject({ worked: 'partly', where: 'It partly worked. Four of six.' });
   });
 });
 
@@ -89,9 +88,6 @@ describe('the days', () => {
   });
   it('keeps a review just after midnight on the London day', () => {
     expect(reviewDays([run('2026-06-30T23:30:00Z', [true])], new Date('2026-07-01T09:00:00Z')).at(-1)!.through).toBe(1);
-  });
-  it('gives each idea its answer', () => {
-    expect(suggestions([run('2026-12-23T06:00:00Z', [true, false])], { n1: 'yes' }, (id) => `/n/${id}`)).toEqual([{ title: 'i0', page: 'Drive', when: '23 Dec', href: '/n/n1', why: 'w', answer: 'yes' }]);
   });
 });
 

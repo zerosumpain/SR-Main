@@ -15,6 +15,7 @@ import { eq, sql } from 'drizzle-orm';
 import { db, type DbExecutor } from '$lib/db';
 import { daydreamThoughts, gmailAccounts, jkaiBuilds, researchSessions } from '$lib/db/schema';
 import { splitNarrative, describeSources } from '../think/explain';
+import { ideaHref } from '../idea-href';
 import { noteHref } from '../think/notes';
 import type { BuildPlan } from './solution';
 import { resolveDaydreamModel } from '../model';
@@ -177,7 +178,7 @@ export async function digDeeper(thoughtId: string, now = new Date()): Promise<Fo
 export async function promote(thoughtId: string, ports: BacklogPorts, now = new Date()): Promise<FollowResult> {
   return onNote(thoughtId, async (tx, row) => {
     const had = readFollow(row.actions).promote?.data.slug;
-    if (typeof had === 'string') return { ok: true, message: 'It is already on the backlog.', href: `/jkai/develop/backlog?item=${encodeURIComponent(had)}` };
+    if (typeof had === 'string') return { ok: true, message: 'It is already with your ideas.', href: ideaHref(had) };
     if (row.kind === 'think_build') return { ok: false, reason: 'Build ideas go to the backlog by themselves.' };
     if (!noteBacked(row.feedback, review(row))) {
       return { ok: false, reason: 'Say it is worth knowing (or have it double-checked) first — the backlog only takes ideas that have held up.' };
@@ -190,7 +191,7 @@ export async function promote(thoughtId: string, ports: BacklogPorts, now = new 
     });
     if ('reason' in res) return { ok: false, reason: res.reason };
     await store(tx, row, 'promote', 'On the backlog', { slug: res.slug }, now);
-    return { ok: true, message: 'On the backlog as Proposed. Draft and accept its brief to have it built.', href: `/jkai/develop/backlog?item=${encodeURIComponent(res.slug)}` };
+    return { ok: true, message: 'With your other ideas. Say yes to it there and it joins the queue.', href: ideaHref(res.slug) };
   });
 }
 
@@ -237,13 +238,13 @@ export async function acceptBuild(thoughtId: string, ports: BacklogPorts, now = 
   return onNote(thoughtId, async (tx, row) => {
     const data = readFollow(row.actions).build?.data as BuildData | undefined;
     if (!data?.slug || !data.grooming) return { ok: false, reason: 'Draft the brief first, so you know what you are accepting.' };
-    const href = `/jkai/develop/backlog?item=${encodeURIComponent(data.slug)}`;
+    const href = ideaHref(data.slug);
     if (data.acceptedAt) return { ok: true, message: 'Already accepted.', href };
     const item = await ports.item(data.slug);
     if (!item || item.status !== 'open') return { ok: false, reason: 'Its backlog item is no longer open.' };
     await ports.accept({ slug: item.slug, title: item.title, detail: item.detail, kind: item.kind, priority: item.priority }, data.grooming);
     await store(tx, row, 'build', 'Accepted for build', { ...data, acceptedAt: now.toISOString() }, now);
-    return { ok: true, message: 'Accepted. The builder takes one accepted item a night.', href };
+    return { ok: true, message: 'In the queue for Claude Code.', href };
   });
 }
 

@@ -1,6 +1,6 @@
 {
  "$comment": "Written by scripts/check-design-system.mjs --update / --report. Read by /admin/estate/design-system.",
- "generatedAt": "2026-12-24T14:53:13.445Z",
+ "generatedAt": "2026-12-24T16:02:51.439Z",
  "total": 40,
  "byCategory": {
   "colour": 19,
@@ -1238,21 +1238,6 @@
    "offSystem": 0
   },
   {
-   "route": "/jkai/daydreams/site",
-   "file": "src/routes/jkai/daydreams/site/+page.svelte",
-   "frame": null,
-   "onLayout": true,
-   "layout": {
-    "layout": "stream",
-    "sections": null
-   },
-   "grids": {
-    "cols": 2
-   },
-   "grid": 0,
-   "offSystem": 0
-  },
-  {
    "route": "/jkai/daydreams/watches",
    "file": "src/routes/jkai/daydreams/watches/+page.svelte",
    "frame": null,
@@ -1262,26 +1247,6 @@
     "sections": null
    },
    "grids": {},
-   "grid": 0,
-   "offSystem": 0
-  },
-  {
-   "route": "/jkai/develop/backlog",
-   "file": "src/routes/jkai/develop/backlog/+page.svelte",
-   "frame": "DaydreamShell",
-   "onLayout": true,
-   "layout": {
-    "layout": "stream",
-    "sections": null
-   },
-   "grids": {
-    "cards": 1,
-    "chips": 2,
-    "cols": 6,
-    "figures": 1,
-    "labelled": 3,
-    "split/aside": 1
-   },
    "grid": 0,
    "offSystem": 0
   },
@@ -1695,6 +1660,40 @@
     "figures": 2,
     "split/side": 1,
     "tiles": 2
+   },
+   "grid": 0,
+   "offSystem": 0
+  },
+  {
+   "route": "/releases/ideas",
+   "file": "src/routes/releases/ideas/+page.svelte",
+   "frame": "PageFrame",
+   "onLayout": true,
+   "layout": {
+    "layout": "stream",
+    "sections": null
+   },
+   "grids": {
+    "chips": 1,
+    "cols": 1,
+    "figures": 1
+   },
+   "grid": 0,
+   "offSystem": 0
+  },
+  {
+   "route": "/releases/ideas/[slug]",
+   "file": "src/routes/releases/ideas/[slug]/+page.svelte",
+   "frame": "PageFrame",
+   "onLayout": true,
+   "layout": {
+    "layout": "stream",
+    "sections": null
+   },
+   "grids": {
+    "chips": 1,
+    "figures": 1,
+    "split": 1
    },
    "grid": 0,
    "offSystem": 0

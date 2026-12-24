@@ -1,5 +1,5 @@
 {
-  "version": "c1-cd6d05e5",
+  "version": "c1-90633ef1",
   "capabilities": [
     {
       "id": "discovery",
@@ -691,7 +691,8 @@
         "\\bcommission(?:ed|ing)?\\s+(?:a\\s+|the\\s+|this\\s+)?(?:build|feature|change)|\\b(?:jkai\\/)?develop(?:ment)?\\s+(?:delivery|deliveries|feature|status)|\\/jkai\\/develop|\\bdeliver(?:y|ies)\\b.*\\b(?:stage|status|pr|pull\\s+request)|\\b(?:change|feature|fix)\\s+(?:to|on|for)\\s+(?:the\\s+)?(?:site|strangeramblings)|\\b(?:claude|site)\\s*(?:code\\s+)?queue\\b"
       ],
       "pages": [
-        "/releases/work"
+        "/releases/work",
+        "/releases/ideas"
       ],
       "memberSafe": false
     },

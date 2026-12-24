@@ -4,8 +4,8 @@
 // listed there, as an exact path, precisely so this sibling stays behind the
 // Auth.js gate. Everything here writes the owner's judgements: verdicts on
 // think notes, his rulings on their claims, and the on/off switch. (The engine rooms' actions went with them,
-// P4 of the 2026-09-25 simplification; the backlog's moved to
-// `/api/jkai/backlog` with the board, 2026-09-26.)
+// P4 of the 2026-09-25 simplification; an answer to an idea for the site is
+// `/api/pull-requests/idea`.)
 
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';

@@ -31,7 +31,7 @@ export const STORY: Beat[] = [
   {
     id: 'queue', part: 'build', title: 'Ideas join one queue',
     plain: 'A good idea joins one queue, alongside the things I’ve asked for and fixes for its own mistakes. Nothing in it gets built until I say yes.',
-    eng: 'Every source files into one backlog board. A nightly heartbeat run, bounded by budget and work caps, grooms it. Accepted items form the queue Claude Code works through.',
+    eng: 'Every source files into one backlog, where near-identical ideas are merged on the way in. Accepted items form the queue Claude Code works through.',
     more: { part: 'build', slug: 'backlog', label: 'Where ideas come from' },
   },
   {

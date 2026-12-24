@@ -1,7 +1,7 @@
 <script lang="ts">
   import Layout from '$lib/components/sr/Layout.svelte';
   // Backlog — one intake, the work stages, and the nightly run that works through it. Every
-  // stage, phase, cap and schedule is read from the feature (selfimprove/board.ts,
+  // stage, phase, cap and schedule is read from the feature (selfimprove/intake.ts,
   // selfimprove/types.ts, the heartbeat registry) by the layout load.
   //
   // Bands: the pipes ideas come down, the board, what never builds without my tap (capability
@@ -19,11 +19,11 @@
   import IdeaRivers from '../../components/art/build/IdeaRivers.svelte';
   import NightShift from '../../components/art/build/NightShift.svelte';
   import HeartbeatClock from '../../components/art/build/HeartbeatClock.svelte';
-  import { BUILD_COPY as C, PHASE_COPY, SOURCE_COPY, ACTIVITY_COPY, BACKLOG_COPY } from '../../lib/build';
+  import { BUILD_COPY as C, PHASE_COPY, SOURCE_COPY, ACTIVITY_COPY, BACKLOG_COPY, JOURNEY_COPY } from '../../lib/build';
   import { app } from '../../lib/appState.svelte';
   import { words } from '../../lib/format';
   import type { PhaseName } from '$lib/selfimprove/types';
-  import type { IdeaSource } from '$lib/selfimprove/board';
+  import type { IdeaSource } from '$lib/selfimprove/intake';
 
   let { data } = $props();
   const f = $derived(data.facts.build);
@@ -39,8 +39,8 @@
   const phases = $derived(
     (Object.keys(PHASE_COPY) as PhaseName[]).map((p) => ({ id: p, label: words(p), text: t(PHASE_COPY[p]), skipped: 'retired' in PHASE_COPY[p] })),
   );
-  let stage = $state<string>('proposed');
-  const stageInfo = $derived(f.workStages.find((s) => s.id === stage) ?? f.workStages[0]);
+  const steps = (Object.keys(JOURNEY_COPY) as (keyof typeof JOURNEY_COPY)[]).map((id) => ({ id, label: JOURNEY_COPY[id].label }));
+  let step = $state<keyof typeof JOURNEY_COPY>('suggested');
   const night = $derived(f.activities.find((a) => a.name === 'daydream-improve'));
   const acts = $derived(f.activities.map((a) => ({ ...a, what: ACTIVITY_COPY[a.name] })));
 </script>
@@ -53,10 +53,10 @@
   {/snippet}
 </LeafHead>
 {/snippet}
-<Band ground="cream" label="The board">
-  <Masthead kicker="The board" lines={['What happens', 'to an *idea*']} strap={t(BACKLOG_COPY.board)} />
-  <Steps items={f.workStages.map((s) => ({ id: s.id, label: s.label }))} selected={stage} onselect={(id) => (stage = id)} />
-  <p class="say told" aria-live="polite"><b>{stageInfo.label}</b> {stageInfo.question}.</p>
+<Band ground="cream" label="One idea">
+  <Masthead kicker="One idea" lines={['What happens', 'to an *idea*']} strap={t(BACKLOG_COPY.answer)} />
+  <Steps items={steps} selected={step} onselect={(id) => (step = id as typeof step)} />
+  <p class="say told" aria-live="polite"><b>{JOURNEY_COPY[step].label}.</b> {t(JOURNEY_COPY[step])}</p>
 </Band>
 
 <Band ground="petrol" label="What waits for my yes">

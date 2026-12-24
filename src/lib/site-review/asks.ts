@@ -58,7 +58,7 @@ const ALIASES: Record<string, RegExp> = {
   '/': /\b(?:front|landing|home) ?page|\bposters?\b/i,
   '/home': /\bhome assistant\b/i,
   '/jkai/daydreams': /\bday ?dream/i,
-  '/releases/work': /\bjkai\/develop\b|\b(?:site|claude code) queue\b|\bpull requests? page\b/i,
+  '/releases/work': /\bjkai\/develop\b|\b(?:site|claude code) queue\b|\bpull requests? page\b|\b(?:site )?backlog page\b/i,
   '/projects/policy-engine': /\bpolicy (?:analysis|engine)\b/i,
   '/admin/estate/design-system/studio': /\bdesign (?:system|studio)\b/i,
 };

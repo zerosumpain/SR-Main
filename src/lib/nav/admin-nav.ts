@@ -117,6 +117,7 @@ export const ADMIN_SECTIONS: AdminSection[] = [
     ],
     [
       { label: 'On the way', href: '/releases/work', blurb: 'Ask for a change, and follow it until it is live.' },
+      { label: 'Ideas', href: '/releases/ideas', blurb: 'What might be done to the site, waiting for your yes or no.' },
       { label: 'Shipped', href: '/releases', blurb: 'Every release, and what was in it.' },
       { label: 'What it cost', href: '/releases/cost', blurb: 'What the work behind the releases would have cost.' },
       { label: 'Repositories', href: '/releases/repositories', blurb: 'Every repository, its size and its spend.' },

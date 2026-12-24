@@ -25,7 +25,7 @@ function actionEvent(body: Record<string, unknown>) {
 }
 
 describe('daydream thought actions', () => {
-  // The backlog moved to /api/jkai/backlog with the board (2026-09-26). A
+  // Answers to ideas are at /api/pull-requests/idea. A
   // stale client posting here must fail loudly rather than half-work.
   it('no longer accepts backlog actions', async () => {
     const response = await POST(actionEvent({ action: 'backlog_create', title: 'x', priority: 1 }));

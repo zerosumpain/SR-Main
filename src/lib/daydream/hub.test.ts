@@ -7,7 +7,7 @@ describe('hubTabs', () => {
 
   it('is the one feed plus the rooms that are not daydream, each a real route', () => {
     const tabs = hubTabs(base);
-    expect(tabs.map((t) => t.id)).toEqual(['feed', 'mail', 'watches', 'briefing', 'site', 'impact']);
+    expect(tabs.map((t) => t.id)).toEqual(['feed', 'mail', 'watches', 'briefing', 'impact']);
     expect(tabs[0].href).toBe('/jkai/daydreams');
     for (const t of tabs.slice(1)) expect(t.href).toBe(`/jkai/daydreams/${t.id}`);
     for (const t of tabs) expect(isRoom(t.id)).toBe(true);
@@ -40,7 +40,7 @@ describe('legacyTabTarget', () => {
     expect(legacyTabTarget(new URL('https://x/jkai/daydreams?tab=watches'))).toBe('/jkai/daydreams/watches');
     expect(legacyTabTarget(new URL('https://x/jkai/daydreams?tab=briefing'))).toBe('/jkai/daydreams/briefing');
     expect(legacyTabTarget(new URL('https://x/jkai/daydreams?tab=solutions'))).toBe('/jkai/daydreams/impact');
-    expect(legacyTabTarget(new URL('https://x/jkai/daydreams?tab=backlog&x=1'))).toBe('/jkai/develop/backlog?x=1');
+    expect(legacyTabTarget(new URL('https://x/jkai/daydreams?tab=backlog&x=1'))).toBe('/releases/ideas?x=1');
     expect(legacyTabTarget(new URL('https://x/jkai/daydreams?tab=improvement'))).toBe('/jkai/develop/improvement');
   });
   it('lands retired, unknown or missing tabs and old ?rate=/?open= links on the bare feed, never on a legacy link', () => {

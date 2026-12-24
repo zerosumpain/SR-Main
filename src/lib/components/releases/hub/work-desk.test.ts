@@ -8,7 +8,7 @@ import WorkDesk from './WorkDesk.svelte';
 
 const work = (over: Partial<Work>): Work => ({
   key: 'idea-a', origin: 'idea', title: 'A handoff', repo: 'SR-Main', bay: 'yours', group: 'you', step: 'Ready for you to test', trouble: false,
-  why: 'Because', promise: '', mustHave: [], note: '', test: 'http://preview.test/', home: '/jkai/develop/backlog?item=a', answer: 'a', drop: null, start: null, at: '2026-12-24T08:00:00Z', pull: null, ...over,
+  why: 'Because', promise: '', mustHave: [], note: '', test: 'http://preview.test/', home: '/releases/ideas/a', answer: 'a', drop: null, start: null, at: '2026-12-24T08:00:00Z', pull: null, ...over,
 });
 const page = (over = {}) => render(WorkDesk, { props: { desk: { work: [work({})], gone: [], missing: [], github: true, now: '2026-12-24T09:00:00Z', ...over } } }).body;
 

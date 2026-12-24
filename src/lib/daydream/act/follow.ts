@@ -33,6 +33,7 @@
 
 import type { NoteReview } from '../think/notes';
 import type { SourceLine } from '../think/explain';
+import { ideaHref } from '../idea-href';
 
 export const FOLLOW_KINDS = ['research', 'promote', 'build', 'prototype', 'watch', 'message', 'home'] as const;
 export type FollowKind = (typeof FOLLOW_KINDS)[number];
@@ -305,12 +306,12 @@ export function noteFollow(input: FollowInput): NoteFollow {
   // ── The backlog: promote, then accept ──
   const promoted = stored.promote?.data as Partial<PromoteData> | undefined;
   if (!input.build && input.outcome !== 'build' && backed && !promoted?.slug) {
-    offers.push({ kind: 'promote', state: 'offer', label: 'Put it on the build backlog', cost: FOLLOW_COST.promote });
+    offers.push({ kind: 'promote', state: 'offer', label: 'Suggest it for the site', cost: FOLLOW_COST.promote });
   }
   const build = stored.build?.data as Partial<BuildData> | undefined;
   const live = input.build && input.build.status === 'open';
   if (input.build?.accepted || build?.acceptedAt) {
-    offers.push({ kind: 'build', state: 'done', label: 'Accepted, in the queue', cost: FOLLOW_COST.build, href: `/jkai/develop/backlog?item=${encodeURIComponent(input.build?.slug ?? build?.slug ?? '')}` });
+    offers.push({ kind: 'build', state: 'done', label: 'Accepted, in the queue', cost: FOLLOW_COST.build, href: ideaHref(input.build?.slug ?? build?.slug ?? '') });
   } else if (live) {
     offers.push({ kind: 'build', state: build?.brief && build.slug === input.build?.slug ? 'drafted' : 'offer', label: build?.brief ? 'Accept for build' : 'Draft the build brief', cost: FOLLOW_COST.build });
   }

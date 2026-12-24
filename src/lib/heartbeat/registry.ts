@@ -20,7 +20,6 @@ import { newsBrief } from './activities/news-brief';
 import { familySteps, familySteps4pm } from './activities/family-steps';
 import { familyBacklogDigest } from './activities/family-backlog';
 import { forecastNightly } from './activities/forecast-nightly';
-import { backlogGrooming } from './activities/backlog-grooming';
 import { forgeSchedulesActivity } from './activities/forge-schedules';
 import { modelRouting } from './activities/model-routing';
 import { voiceDrift } from './activities/voice-drift';
@@ -59,7 +58,6 @@ const handlers: ActivityHandler[] = [
   familySteps4pm,
   familyBacklogDigest,
   forecastNightly,
-  backlogGrooming,
   forgeSchedulesActivity,
   modelRouting,
   voiceDrift,

@@ -9,6 +9,7 @@
 
 import type { RegisterEntry } from './register';
 import type { RecentResult } from './impact.server';
+import { ideaSlug } from './idea-href';
 
 export interface Outcome {
   key: string;
@@ -30,19 +31,13 @@ const STARTS = new Set(['Message drafted', 'Email draft', 'Build brief', 'On the
 
 export const OUTCOME_STATE: Record<Outcome['state'], string> = { done: 'Done', running: 'Running', stopped: 'Stopped', undone: 'Taken back' };
 
-/** Where `/jkai/develop/backlog?item=<slug>` points, or null for any other address. */
-export function backlogSlug(href: string | null): string | null {
-  const m = /^\/jkai\/develop\/backlog\?item=([^&#]+)/.exec(href ?? '');
-  return m ? decodeURIComponent(m[1]) : null;
-}
-
 export function outcomes(entries: readonly RegisterEntry[], results: readonly RecentResult[]): Outcome[] {
-  const shipped = new Map(results.filter((r) => r.kind === 'build').map((r) => [backlogSlug(r.href), r]));
+  const shipped = new Map(results.filter((r) => r.kind === 'build').map((r) => [ideaSlug(r.href), r]));
   const told = new Set<string>();
   const out: Outcome[] = [];
   entries.forEach((e, i) => {
     // A build that shipped is one line, told from the note that asked for it.
-    const slug = backlogSlug(e.href);
+    const slug = ideaSlug(e.href);
     const ship = slug ? shipped.get(slug) : undefined;
     if (ship && slug) {
       if (told.has(slug)) return;
@@ -61,7 +56,7 @@ export function outcomes(entries: readonly RegisterEntry[], results: readonly Re
     });
   });
   for (const r of results) {
-    const slug = backlogSlug(r.href);
+    const slug = ideaSlug(r.href);
     if (r.kind === 'build' && slug && told.has(slug)) continue;
     out.push({
       key: `result:${r.href}`,

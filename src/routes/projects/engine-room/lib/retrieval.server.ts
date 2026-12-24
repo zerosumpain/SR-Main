@@ -102,7 +102,7 @@ function buildChunks(): Chunk[] {
   const BL = href('build', 'backlog'), DV = href('build', 'develop'), VF = href('build', 'verify'), CG = href('build', 'codegraph');
   add('build', 'backlog', 'Where build ideas come from', BL,
     `${both(BUILD_COPY.backlog.line)} Sources: ${list(b.ideaSources.map((s) => SOURCE_COPY[s as keyof typeof SOURCE_COPY]))}. ` +
-    `The board's stages: ${list(b.workStages.map((s) => `${s.label} (${s.question})`))}.`);
+    both(BACKLOG_COPY.answer));
   add('build', 'backlog', 'The nightly self-improvement run', BL,
     Object.entries(PHASE_COPY).map(([k, v]) => `${k}: ${both(v)}`).join(' ') +
     ` Caps: at most $${b.night.maxCostUsd.toFixed(2)} and ${b.night.maxLlmCalls} model calls, ${b.night.maxWallMinutes} minutes, and ${b.night.maxToolsRepaired} tool repairs a night. It waits for ${b.idleMinutes} minutes of nobody using the site.`);

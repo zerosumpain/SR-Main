@@ -21,6 +21,7 @@ import { localDayStart } from './budget';
 import { errMsg } from './types';
 import { loadFeedNotes } from './think/notes.server';
 import type { FeedNote } from './think/notes';
+import { IDEAS } from './idea-href';
 
 export interface DaydreamBriefingFact {
   section: 'Daydreams';
@@ -52,8 +53,6 @@ function localDay(now: Date, daysAgo: number): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
 }
 
-/** Where a build idea waits for the owner's tap since D3 (2026-09-26). */
-const BACKLOG = '/jkai/develop/backlog';
 const trim = (s: string, n = 90) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 /** Notes listed as facts, each its own linked line. */
 const NOTE_FACTS = 8;
@@ -127,7 +126,7 @@ export async function buildDaydreamBriefing(now = new Date()): Promise<DaydreamB
     fact(
       'Would like to build',
       wants.map((w) => trim(w.title, 60)).join(' · '),
-      BACKLOG,
+      IDEAS,
     );
     lines.push(`• Would like to build: ${wants.slice(0, 2).map((w) => trim(w.title, 55)).join('; ')}`);
     if (wants.length > 2) lines.push(`  …and ${wants.length - 2} more on the backlog`);

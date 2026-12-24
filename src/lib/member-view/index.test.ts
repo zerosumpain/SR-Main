@@ -1,11 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { BacklogEpic } from '$lib/selfimprove/backlog-room';
-import type { BoardView, WorkItem } from '$lib/selfimprove/board';
 import type { NarrativeRun } from '$lib/workflows-client/doctor-client';
 import {
   mayFollow,
   memberArchiveRow,
-  memberBacklog,
   memberDoctorRun,
   memberEpisodeRow,
   memberLessonRow,
@@ -16,7 +13,6 @@ import {
   memberServesBuild,
   memberSources,
   memberSuggestion,
-  memberWorkItem,
 } from './index';
 
 const SECRET = 'my bank refresh token and Katie’s birthday';
@@ -38,48 +34,6 @@ describe('develop', () => {
     expect(row).toMatchObject({ id: 'b1', title: 'Fix the map', prompt: '', iterationCount: 3, tokensUsed: null });
     expect(row).not.toHaveProperty('costUsd');
     expect(row).not.toHaveProperty('conversationId');
-  });
-});
-
-function item(over: Partial<WorkItem>): WorkItem {
-  return {
-    id: 'backlog:x', source: 'backlog', slug: 'x', title: SECRET, detail: SECRET, grooming: { brief: SECRET } as never,
-    kind: 'tool', lane: 'repo' as never, stage: 'proposed', backlogStatus: 'open', priority: 2, attempts: 0,
-    attemptCeiling: 3, createdAt: 'c', updatedAt: 'u', lastError: SECRET, artifact: SECRET, artifactHref: SECRET,
-    calls: null, errorRate: null, newData: false, alreadyServed: false, servedBy: SECRET,
-    absorbedRequirements: { a: SECRET }, mergedBrief: SECRET, foldedCount: 0, foldedInto: null, parkedReason: SECRET,
-    epicSlug: 'e', epicLabel: SECRET, capabilitySlug: null, intake: 'think', score: null, evidence: [SECRET],
-    noteCount: 2, lastNoteAt: 'l', settledAt: null, actionable: true, commissionId: SECRET,
-    ...over,
-  };
-}
-
-describe('backlog', () => {
-  it('replaces a title from a personal channel and keeps an engine one', () => {
-    expect(memberWorkItem(item({ intake: 'question' })).title).toBe('An idea from a question');
-    expect(memberWorkItem(item({ intake: 'unattributed' })).title).toBe('An idea');
-    expect(memberWorkItem(item({ intake: 'engine', title: 'Index the tool table' })).title).toBe('Index the tool table');
-  });
-
-  it('drops every free-text field and makes the card read-only', () => {
-    const out = memberWorkItem(item({}));
-    clean(out);
-    expect(out.actionable).toBe(false);
-    expect(out).not.toHaveProperty('commissionId');
-    expect(out).not.toHaveProperty('mergedBrief');
-  });
-
-  it("names an epic by position when any member's title was replaced", () => {
-    const epic = {
-      slug: 'e', title: SECRET, summary: SECRET, priority: 1, stage: 'proposed',
-      deliverables: [item({})], combinedDeliveries: [], categories: ['tool'], completed: 0, updatedAt: 'u',
-      suggestions: [{ reason: SECRET }], groomingHistory: [{ note: SECRET }], groomingOverrides: ['x'],
-    } as unknown as BacklogEpic;
-    const board = { items: [item({})], error: null } as unknown as BoardView;
-    const out = memberBacklog([epic], board);
-    clean(out);
-    expect(out.epics[0].title).toBe('Group 1 · tool');
-    expect(out.epics[0]).not.toHaveProperty('suggestions');
   });
 });
 
@@ -149,8 +103,8 @@ describe('mayFollow', () => {
   });
 
   it('lets a member follow only a page in reach, ignoring the query', () => {
-    const reach = ['/jkai/codegraph', '/jkai/develop/backlog'];
-    expect(mayFollow('/jkai/develop/backlog', reach)).toBe(true);
+    const reach = ['/jkai/codegraph', '/jkai/develop/doctor'];
+    expect(mayFollow('/jkai/develop/doctor', reach)).toBe(true);
     expect(mayFollow('/jkai/codegraph?repo=SR-Main#x', reach)).toBe(true);
     expect(mayFollow('/jkai/codegraph/ask?q=file', reach)).toBe(false);
     expect(mayFollow('/jkai/canvas/monthly-burn', reach)).toBe(false);

@@ -69,7 +69,7 @@ switch (cmd) {
     if (!slug) usage();
     const { item } = await call({ action: 'show', slug });
     const h = item.handoff;
-    console.log([`# ${item.title}`, `${h.state} · ${h.repo}${h.page ? ` · ${h.page}` : ''} · accepted ${item.acceptedAt.slice(0, 10)}`, item.detail, item.criteria.length ? `Must have:\n${item.criteria.map((c) => `- ${c}`).join('\n')}` : '', said(h), h.note ? `Note: ${h.note}` : '', item.notes.length ? `From the board:\n${item.notes.map((n) => `- ${n}`).join('\n')}` : ''].filter(Boolean).join('\n\n'));
+    console.log([`# ${item.title}`, `${h.state} · ${h.repo}${h.page ? ` · ${h.page}` : ''} · accepted ${item.acceptedAt.slice(0, 10)}`, item.detail, item.criteria.length ? `Must have:\n${item.criteria.map((c) => `- ${c}`).join('\n')}` : '', said(h), h.note ? `Note: ${h.note}` : '', item.notes.length ? `Notes on the idea:\n${item.notes.map((n) => `- ${n}`).join('\n')}` : ''].filter(Boolean).join('\n\n'));
     break;
   }
   case 'take':

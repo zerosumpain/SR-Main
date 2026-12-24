@@ -27,7 +27,7 @@ export const BUILDING_ENTRIES: CapabilityEntry[] = [
     toolsets: ['develop'],
     tools: ['develop_quote', 'develop_commission', 'develop_status'],
     keywords: [String.raw`\bcommission(?:ed|ing)?\s+(?:a\s+|the\s+|this\s+)?(?:build|feature|change)|\b(?:jkai\/)?develop(?:ment)?\s+(?:delivery|deliveries|feature|status)|\/jkai\/develop|\bdeliver(?:y|ies)\b.*\b(?:stage|status|pr|pull\s+request)|\b(?:change|feature|fix)\s+(?:to|on|for)\s+(?:the\s+)?(?:site|strangeramblings)|\b(?:claude|site)\s*(?:code\s+)?queue\b`],
-    pages: ['/releases/work'],
+    pages: ['/releases/work', '/releases/ideas'],
     memberSafe: false,
   },
   {

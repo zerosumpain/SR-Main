@@ -11,7 +11,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 type Row = { key: string; data: Record<string, unknown>; createdAt: Date };
 const h = vi.hoisted(() => ({
   collections: new Map<string, Map<string, Row>>(),
-  grooms: 0,
 }));
 
 function coll(slug: string): Map<string, Row> {
@@ -40,7 +39,6 @@ vi.mock('$lib/datastore', () => ({
     return { records: rows.slice(offset, offset + (q.limit ?? 1000)), total: rows.length };
   },
 }));
-vi.mock('./backlog-room.server', () => ({ groomAfterIntake: async () => void h.grooms++ }));
 
 const { drainCapabilityGaps, enqueueCapabilityGap, gapKey, CAPABILITY_GAP_COLLECTION, GAP_CAPPED_RETRY_MS } = await import('./capability-gaps');
 const { MAX_NEW_IDEAS_PER_NIGHT } = await import('./backlog');
@@ -62,7 +60,6 @@ function fillTodaysBudget(): void {
 
 beforeEach(() => {
   h.collections.clear();
-  h.grooms = 0;
   vi.useRealTimers();
 });
 
@@ -80,7 +77,6 @@ describe('capability gap queue', () => {
     const [item] = backlog();
     expect(item).toMatchObject({ source: 'capability-gap', kind: 'feature', title: 'jkai capability: Family features from chat', status: 'open' });
     expect(String(item.detail)).toContain('The ask, quoted: "show me the family photos"');
-    expect(h.grooms).toBe(1);
 
     await enqueueCapabilityGap(gap('c2'), { drainSoon: false });
     await drainCapabilityGaps();

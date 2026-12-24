@@ -17,7 +17,7 @@ import type { PartId } from './nav';
 
 /** Which routes belong to the study's three subjects. Anything matching must be in the ledger. */
 export const ROUTE_SCOPE =
-  /^\/(jkai\/(daydreams|develop|codegraph|builds?)|releases\/work|api\/(pull-requests|site-queue)|api\/daydream|api\/native|api\/platform\/(daydream|backlog)|api\/jkai\/(builds|codegraph|backlog|forge))(\/|$)/;
+  /^\/(jkai\/(daydreams|develop|codegraph|builds?)|releases\/(work|ideas)|api\/(pull-requests|site-queue)|api\/daydream|api\/native|api\/platform\/(daydream|backlog)|api\/jkai\/(builds|codegraph|forge))(\/|$)/;
 
 /** Who can reach a route. Shown as a label; none of these are linked from the public study. */
 export type Who = 'owner' | 'members' | 'phone' | 'service';
@@ -43,7 +43,6 @@ export const ROUTE_LEDGER: Record<string, LedgerEntry> = {
   '/jkai/daydreams': owner('daydream/inbox', 'The Inbox: every note as a decision, with whose move it is'),
   '/jkai/daydreams/impact': members('daydream/impact', 'What came of the notes: everything they led to, and whether it helped. Members see the totals only'),
   '/jkai/daydreams/mail': owner('daydream/inbox', 'What needs doing from my mail, calendar and documents, read as extracted facts and never the messages'),
-  '/jkai/daydreams/site': owner('daydream/inbox', 'How every page, app and service has been this month, and the daily review’s suggestions'),
   '/jkai/daydreams/watches': owner('daydream/inbox', 'The few things worth interrupting me for'),
   '/jkai/daydreams/briefing': owner('daydream/inbox', 'The morning briefing’s daydream section and where it reads from'),
   '/jkai/daydreams/briefing/[day]': owner('daydream/inbox', 'One morning’s briefing, the page the morning message links to'),
@@ -63,12 +62,13 @@ export const ROUTE_LEDGER: Record<string, LedgerEntry> = {
   '/api/pull-requests/ask': owner('build/develop', 'Ask for a change, which joins the queue'),
   '/api/pull-requests/answer': owner('build/develop', 'My answer on something ready to test: it is good, or send it back'),
   '/api/site-queue': service('build/develop', 'Where a Claude Code session reads the queue and says how far it has got'),
-  '/jkai/develop/backlog': owner('build/backlog', 'The backlog board, from proposed to live'),
+  '/releases/ideas': owner('build/backlog', 'Every idea waiting for my answer, and how each page, app and service has been this month'),
+  '/releases/ideas/[slug]': owner('build/backlog', 'One idea, from who suggested it to whether it worked'),
+  '/api/pull-requests/idea': owner('build/backlog', 'My yes, no or not now on an idea, or a note for whoever builds it'),
   '/jkai/develop/improvement': members('build/backlog', 'The nightly run, from ideas in to notes out'),
   '/jkai/develop/doctor': owner('build/backlog', 'The workflow doctor’s findings, read from the workflows service'),
   '/jkai/builds': members('build/develop', 'Every earlier build, kept to read'),
   '/jkai/builds/[id]': owner('build/develop', 'The console for one build: raw files, logs and its controls'),
-  '/api/jkai/backlog': owner('build/backlog', 'Owner actions on backlog items and their epics'),
   '/api/platform/backlog/intake': service('build/backlog', 'The backlog’s one door for findings from other services'),
   '/api/jkai/builds': owner('build/develop', 'List builds, or start one'),
   '/api/jkai/builds/[id]': owner('build/develop', 'Read a build, change its live settings, or remove it'),

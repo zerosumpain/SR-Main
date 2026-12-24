@@ -178,7 +178,7 @@ export const LAYOUTS: Record<LayoutName, LayoutDef> = {
   },
   'master-detail': {
     intent: 'A list to pick from on the left, the picked item in full on the right.',
-    suits: ['/jkai/notes', '/admin/content/blog', '/research', '/jkai/develop/backlog'],
+    suits: ['/jkai/notes', '/admin/content/blog', '/research'],
     columns: ['minmax(280px, 1fr)', 'minmax(0, 2fr)'],
     rows: [
       ['tools', 'tools'],
@@ -236,7 +236,7 @@ export const LAYOUTS: Record<LayoutName, LayoutDef> = {
   },
   board: {
     intent: 'Work moving through stages: one lane per section, side by side, scrolling sideways when there are many.',
-    suits: ['/jkai/develop/backlog', '/trips/[id]', '/releases/work'],
+    suits: ['/trips/[id]', '/releases/work'],
     columns: ['minmax(0, 1fr)'],
     rows: [['tools'], ['summary'], ['main'], ['aside']],
     sections: 'stacked',

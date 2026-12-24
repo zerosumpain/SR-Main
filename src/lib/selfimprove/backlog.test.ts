@@ -1,7 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-vi.mock('./backlog-room.server', () => ({ groomAfterIntake: vi.fn(async () => {}) }));
-import { groomAfterIntake } from './backlog-room.server';
 
 const h = vi.hoisted(() => ({
   records: [] as Array<{ key: string; data: unknown }>,
@@ -54,25 +52,18 @@ import {
   intakeIdeas,
   isOwnerAccepted,
   mergeCitation,
-  foldItems,
   hasOpenNewDataWork,
   listBacklog,
   markAttempt,
-  pickFoldSurvivor,
   pickWork,
   removeBacklogItem,
-  removeBacklogNote,
-  setEpic,
   setParked,
-  setParkedMany,
   setPriority,
-  setPriorityMany,
   updateBacklogItem,
   MAX_NEW_IDEAS_PER_NIGHT,
   RECENT_SETTLED_DAYS,
 } from './backlog';
 import { MAX_BACKLOG_NOTES } from '$lib/jkai/development-brief';
-import { isTapped } from './board';
 import type { BacklogItemData } from './types';
 
 function item(over: Partial<BacklogItemData>): BacklogItemData {
@@ -495,13 +486,6 @@ describe('mergeCitation', () => {
 });
 
 describe('isOwnerAccepted — the owner’s tap', () => {
-  it('is the same test the board labels Accepted with', () => {
-    for (const grooming of [undefined, {}, { acceptedAt: '' }, { acceptedAt: '2026-09-26' }]) {
-      const row = item({ grooming: grooming as BacklogItemData['grooming'] });
-      expect(isTapped(row)).toBe(isOwnerAccepted(row));
-    }
-  });
-
   it('is an accepted brief, and nothing else', () => {
     expect(isOwnerAccepted(item({}))).toBe(false);
     expect(isOwnerAccepted(item({ grooming: { acceptedAt: '2026-09-26' } as BacklogItemData['grooming'] }))).toBe(true);
@@ -675,106 +659,6 @@ describe('owner edits', () => {
     });
   });
 
-  describe('setEpic', () => {
-    it('sets and clears the grouping key', async () => {
-      seed(item({ slug: 'a' }));
-      await setEpic('a', 'epic:money');
-      expect(stored('a').epicSlug).toBe('epic:money');
-      await setEpic('a', null);
-      expect(stored('a').epicSlug).toBeUndefined();
-    });
-  });
-
-  describe('pickFoldSurvivor', () => {
-    it('keeps the highest priority, then the one with the most history', () => {
-      const survivor = pickFoldSurvivor([
-        item({ slug: 'low', priority: 4, attempts: 3 }),
-        item({ slug: 'best', priority: 1, attempts: 0 }),
-        item({ slug: 'mid', priority: 2, attempts: 2 }),
-      ]);
-      expect(survivor?.slug).toBe('best');
-    });
-
-    it('breaks a priority tie toward the item carrying attempts', () => {
-      const survivor = pickFoldSurvivor([
-        item({ slug: 'fresh', priority: 2, attempts: 0 }),
-        item({ slug: 'tried', priority: 2, attempts: 2, lastError: 'HTTP 405' }),
-      ]);
-      expect(survivor?.slug).toBe('tried');
-    });
-
-    it('returns null for an empty set', () => {
-      expect(pickFoldSurvivor([])).toBeNull();
-    });
-  });
-
-  describe('foldItems', () => {
-    it('keeps one and abandons the rest with a pointer back', async () => {
-      seed(
-        item({ slug: 'keep', title: 'Duplicate-charge reconciler', priority: 2, attempts: 1 }),
-        item({ slug: 'dupe-a', title: 'Finance duplicate-charge reconciler', priority: 5 }),
-        item({ slug: 'dupe-b', title: 'Subscription duplicate-charge monitor', priority: 5 }),
-      );
-      const res = await foldItems(['keep', 'dupe-a', 'dupe-b']);
-      expect(res.survivor).toBe('keep');
-      expect(res.folded.sort()).toEqual(['dupe-a', 'dupe-b']);
-      expect(stored('keep').foldedCount).toBe(2);
-      expect(stored('keep').status).toBe('open');
-      for (const s of ['dupe-a', 'dupe-b']) {
-        expect(stored(s).status).toBe('abandoned');
-        expect(stored(s).foldedInto).toBe('keep');
-        expect(stored(s).parkedReason).toContain('Duplicate-charge reconciler');
-      }
-    });
-
-    // Nothing here deletes. addIdeas checks existence BY KEY, so a surviving
-    // row is what stops the same idea being written fresh at attempts: 0
-    // tomorrow — deleting the loser would resurrect it.
-    it('leaves the folded rows in place so they cannot be re-added', async () => {
-      // Seeded under the slugs `addIdeas` would derive from these titles —
-      // that is the whole mechanism: existence is checked BY KEY, so the
-      // surviving abandoned row is what makes tonight's re-proposal a no-op.
-      seed(
-        item({ slug: 'local-events-search', title: 'Local events search', priority: 2 }),
-        item({ slug: 'local-events-api-tool', title: 'Local events API tool', priority: 5 }),
-      );
-      await foldItems(['local-events-search', 'local-events-api-tool']);
-      expect(h.records).toHaveLength(2);
-      const added = await addIdeas([{ title: 'Local events API tool', detail: '', kind: 'tool' }]);
-      expect(added).toEqual([]);
-      expect(stored('local-events-api-tool').status).toBe('abandoned');
-      expect(stored('local-events-api-tool').foldedInto).toBe('local-events-search');
-    });
-
-    it('accumulates when the same survivor absorbs a second fold', async () => {
-      seed(
-        item({ slug: 'keep', priority: 1, title: 'Keep me' }),
-        item({ slug: 'a', priority: 5, title: 'A' }),
-        item({ slug: 'b', priority: 5, title: 'B' }),
-      );
-      await foldItems(['keep', 'a']);
-      await foldItems(['keep', 'b']);
-      expect(stored('keep').foldedCount).toBe(2);
-    });
-
-    it('honours an explicit survivor the owner chose', async () => {
-      seed(item({ slug: 'a', priority: 1, title: 'A' }), item({ slug: 'b', priority: 5, title: 'B' }));
-      const res = await foldItems(['a', 'b'], 'b');
-      expect(res.survivor).toBe('b');
-      expect(stored('a').foldedInto).toBe('b');
-    });
-
-    it('refuses a survivor that is not one of the folded items', async () => {
-      seed(item({ slug: 'a', title: 'A' }), item({ slug: 'b', title: 'B' }));
-      await expect(foldItems(['a', 'b'], 'c')).rejects.toThrow(/not one of/);
-    });
-
-    it('refuses a fold of fewer than two items', async () => {
-      seed(item({ slug: 'a', title: 'A' }));
-      await expect(foldItems(['a'])).rejects.toThrow(/at least two/);
-      await expect(foldItems(['a', 'a'])).rejects.toThrow(/at least two/);
-    });
-  });
 });
 
 // ── Review fixes, 2026-09-04 ──────────────────────────────────────────────
@@ -798,26 +682,6 @@ describe('a shipped item is protected from the board', () => {
     expect(stored('built').status).toBe('shipped');
   });
 
-  it('refuses to fold it, and leaves every member untouched', async () => {
-    seed(
-      item({ slug: 'built', title: 'Subscription renewal calendar', status: 'shipped' }),
-      item({ slug: 'open-dupe', title: 'Subscription renewal reminders' }),
-    );
-    await expect(foldItems(['built', 'open-dupe'])).rejects.toThrow(/already shipped/);
-    expect(stored('built').status).toBe('shipped');
-    expect(stored('open-dupe').status).toBe('open');
-    expect(stored('open-dupe').foldedInto).toBeUndefined();
-  });
-
-  it('still folds two open restatements of the same shipped thing', async () => {
-    seed(
-      item({ slug: 'a', title: 'Subscription renewal reminders', priority: 2 }),
-      item({ slug: 'b', title: 'Subscription renewal alerts', priority: 5 }),
-    );
-    const res = await foldItems(['a', 'b']);
-    expect(res.survivor).toBe('a');
-    expect(stored('b').status).toBe('abandoned');
-  });
 });
 
 describe('putting an attempt-exhausted item back', () => {
@@ -843,43 +707,6 @@ describe('putting an attempt-exhausted item back', () => {
     h.records = [{ key: 'some', data: item({ slug: 'some', status: 'abandoned', attempts: 2 }) }];
     await setParked('some', false);
     expect(stored('some').attempts).toBe(2);
-  });
-});
-
-describe('bulk edits', () => {
-  beforeEach(() => {
-    h.records = [];
-    h.keyReadFails = false;
-  });
-  const stored = (slug: string) => h.records.find((r) => r.key === slug)?.data as BacklogItemData;
-
-  it('applies a priority to every slug in one call', async () => {
-    h.records = ['a', 'b', 'c'].map((slug) => ({ key: slug, data: item({ slug, priority: 4 }) }));
-    const res = await setPriorityMany(['a', 'b', 'c'], 1);
-    expect(res.changed.sort()).toEqual(['a', 'b', 'c']);
-    expect(res.failed).toEqual([]);
-    expect(['a', 'b', 'c'].map((s) => stored(s).priority)).toEqual([1, 1, 1]);
-  });
-
-  // Twenty selected duplicates containing one shipped row must not look like
-  // a clean success, nor like a total failure.
-  it('reports partial failure by slug rather than swallowing it', async () => {
-    h.records = [
-      { key: 'ok', data: item({ slug: 'ok' }) },
-      { key: 'built', data: item({ slug: 'built', title: 'Already built', status: 'shipped' }) },
-    ];
-    const res = await setParkedMany(['ok', 'built'], true, 'bulk park');
-    expect(res.changed).toEqual(['ok']);
-    expect(res.failed).toHaveLength(1);
-    expect(res.failed[0].slug).toBe('built');
-    expect(res.failed[0].error).toMatch(/already shipped/);
-    expect(stored('built').status).toBe('shipped');
-  });
-
-  it('de-duplicates a slug sent twice', async () => {
-    h.records = [{ key: 'a', data: item({ slug: 'a', priority: 3 }) }];
-    const res = await setPriorityMany(['a', 'a'], 2);
-    expect(res.changed).toEqual(['a']);
   });
 });
 
@@ -914,16 +741,6 @@ describe('settledAt', () => {
     seed(item({ slug: 'p', title: 'P', status: 'abandoned', settledAt: '2026-07-01T00:00:00.000Z' }));
     await setParked('p', true, 'again');
     expect(stored('p').settledAt).toBe('2026-07-01T00:00:00.000Z');
-  });
-
-  it('is stamped on the losers of a fold and not on the survivor', async () => {
-    seed(
-      item({ slug: 'keep', title: 'Bank balance', createdAt: '2026-08-01T00:00:00.000Z' }),
-      item({ slug: 'drop', title: 'Bank balance via TrueLayer', createdAt: '2026-08-02T00:00:00.000Z' }),
-    );
-    const res = await foldItems(['keep', 'drop']);
-    expect(stored(res.survivor).settledAt).toBeUndefined();
-    for (const slug of res.folded) expect(stored(slug).settledAt).toBeTruthy();
   });
 
   it('is stamped when an attempt ships or abandons, and not while it is still open', async () => {
@@ -964,20 +781,6 @@ describe('notes', () => {
     await expect(addBacklogNote('n', '   ')).rejects.toThrow(/needs some text/);
   });
 
-  it('removes one note by id and leaves the rest', async () => {
-    seed(item({ slug: 'n', title: 'N' }));
-    await addBacklogNote('n', 'first');
-    await addBacklogNote('n', 'second');
-    const id = stored('n').notes![0].id;
-    await removeBacklogNote('n', id);
-    expect(stored('n').notes?.map((x) => x.text)).toEqual(['second']);
-  });
-
-  it('reports a note it cannot find instead of silently doing nothing', async () => {
-    seed(item({ slug: 'n', title: 'N' }));
-    await expect(removeBacklogNote('n', 'nope')).rejects.toThrow(/no note/);
-  });
-
   it('keeps the recent end of a long thread', async () => {
     seed(item({ slug: 'n', title: 'N', notes: Array.from({ length: MAX_BACKLOG_NOTES }, (_, i) => ({
       id: `old-${i}`,
@@ -993,10 +796,3 @@ describe('notes', () => {
   });
 });
 
-it('runs automatic grooming immediately after both owner and engine intake', async () => {
-  vi.mocked(groomAfterIntake).mockClear();
-  await addIdeas([{ title: 'Intake automatic engine example', detail: 'retain all requirements', kind: 'feature' }]);
-  expect(groomAfterIntake).toHaveBeenCalledTimes(1);
-  await createBacklogItem({ title: 'Intake automatic owner example', detail: 'retain all requirements', kind: 'feature', priority: 3 });
-  expect(groomAfterIntake).toHaveBeenCalledTimes(2);
-});

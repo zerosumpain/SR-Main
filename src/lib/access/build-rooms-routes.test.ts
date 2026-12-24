@@ -57,11 +57,4 @@ describe('build-room routes', () => {
       expect(requiredFor(id, 'GET'), id).toBeNull();
     }
   });
-
-  it('the backlog never grooms on a page view, for a member or the owner', () => {
-    // `autoGroomBacklog` writes; it runs on the heartbeat (`backlog-grooming`).
-    const src = sourceOf('/jkai/develop/backlog');
-    expect(src.indexOf('readBacklogRoom()')).toBeGreaterThan(-1);
-    expect(src).not.toContain('autoGroomBacklog');
-  });
 });

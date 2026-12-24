@@ -13,10 +13,11 @@
   import { full, plural } from '$lib/now/maths';
   import { QUIET_DAYS, stillLanding, type LoadedDesk } from '$lib/releases/desk';
   import AskBox from './AskBox.svelte';
-  import { sendAct, type DeskAct } from './desk-act';
   import GoneRow from './GoneRow.svelte';
+  import Outcome from './Outcome.svelte';
   import Quay from './Quay.svelte';
   import Rooms from './Rooms.svelte';
+  import { useAct } from './use-act.svelte';
   import WorkRow from './WorkRow.svelte';
 
   let { desk }: { desk: LoadedDesk } = $props();
@@ -29,19 +30,11 @@
 
   const FIRST = 8;
   let allGone = $state(false);
-  let busy = $state(false);
-  let outcome = $state<{ ok: boolean; text: string; url?: string } | null>(null);
+  const doing = useAct();
+  const { act } = doing;
+  const busy = $derived(doing.busy);
 
   const refresh = () => (document.visibilityState === 'visible' && !busy ? invalidate('releases:desk') : Promise.resolve());
-
-  async function act(what: DeskAct): Promise<boolean> {
-    busy = true;
-    outcome = null;
-    outcome = await sendAct(what);
-    if (outcome.ok) await invalidate('releases:desk');
-    busy = false;
-    return outcome.ok;
-  }
 
   // Looks again when he comes back to the tab, and every 30 seconds while checks
   // run or a merge has yet to go live. Never while nobody is looking.
@@ -82,9 +75,7 @@
   <section class="band" aria-labelledby="you">
     <div class="inner">
       {#each desk.missing as m (m.what)}<p class="say bad" role="alert"><b>{m.what} could not be read.</b> {m.error}</p>{/each}
-      <div aria-live="polite">
-        {#if outcome}<p class="say" class:bad={!outcome.ok}>{outcome.text}{#if outcome.url}{' '}<a class="link" href={outcome.url} target="_blank" rel="noopener">On GitHub</a>{/if}</p>{/if}
-      </div>
+      <Outcome outcome={doing.outcome} />
       <AskBox {busy} {act} />
       <div class="top"><h2 id="you">Needs you <span>{you.length}</span></h2></div>
       {#if you.length}

@@ -170,6 +170,7 @@ function ownerData(over: Partial<OwnerReleasesData> = {}): OwnerReleasesData {
       unlinkedInWindow: 3,
       sessionsWithoutPrs: 41,
     },
+    ideas: {},
     ...over,
   };
 }

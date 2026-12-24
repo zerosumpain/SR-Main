@@ -1,6 +1,7 @@
 import type { PageServerLoad } from './$types';
 import { ASK_ONLY, EMPTY_AUTONOMY, ladderView } from '$lib/daydream/act/autonomy';
 import { loadAutonomy } from '$lib/daydream/act/autonomy.server';
+import { ideaSlug } from '$lib/daydream/idea-href';
 import { loadImpact } from '$lib/daydream/impact.server';
 import { ledToSomething } from '$lib/daydream/outcomes';
 import { loadOutcomes } from '$lib/daydream/outcomes.server';
@@ -11,7 +12,7 @@ import { isOwnerRequest } from '$lib/server/owner';
 
 /** A build's progress lives on the backlog, which `$lib/daydream` may not import: look each one up here. */
 async function followBuilds(entries: RegisterEntry[]): Promise<void> {
-  const wanted = entries.filter((e) => e.ref && e.href?.startsWith('/jkai/develop/backlog'));
+  const wanted = entries.filter((e) => e.ref && ideaSlug(e.href));
   if (!wanted.length) return;
   try {
     const { listBacklog } = await import('$lib/selfimprove/backlog');
@@ -20,7 +21,7 @@ async function followBuilds(entries: RegisterEntry[]): Promise<void> {
       const it = items.get(e.ref!);
       if (!it) continue;
       const accepted = !!(it.grooming as { acceptedAt?: unknown } | undefined)?.acceptedAt;
-      e.result = it.status === 'open' ? (accepted ? 'Accepted, and waiting for its overnight build.' : 'Waiting for you to accept it on the backlog.') : `On the backlog: ${it.status}.`;
+      e.result = it.status === 'open' ? (accepted ? 'In the queue for Claude Code.' : 'Waiting for your yes.') : it.status === 'shipped' ? 'It is live.' : 'You said no.';
     }
   } catch (err) {
     console.error('[daydream] outcomes: backlog not read:', errMsg(err));

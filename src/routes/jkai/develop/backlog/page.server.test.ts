@@ -1,23 +1,29 @@
 import { describe, expect, it, vi } from 'vitest';
 
-const h = vi.hoisted(() => ({ read: vi.fn(), owner: true }));
-vi.mock('$lib/selfimprove/backlog-room.server', () => ({ readBacklogRoom: h.read, autoGroomBacklog: vi.fn(() => { throw new Error('a page view must not groom'); }) }));
-vi.mock('$lib/server/owner', () => ({ isOwnerRequest: vi.fn(async () => h.owner) }));
-vi.mock('$lib/member-view', () => ({ memberBacklog: vi.fn((epics: unknown[]) => ({ epics, board: 'redacted' })) }));
+const h = vi.hoisted(() => ({ owner: true }));
+vi.mock('$lib/server/owner', () => ({ isOwnerRequest: async () => h.owner }));
 
 import { load } from './+page.server';
 
-describe('/jkai/develop/backlog load', () => {
-  it('reads the owner room with the grooming lane and never applies grooming', async () => {
-    h.read.mockResolvedValue({ epics: ['e'], board: 'b' });
-    await expect(load({} as never)).resolves.toEqual({ epics: ['e'], board: 'b', error: null, member: false });
-    expect(h.read).toHaveBeenCalledWith({ grooming: true });
-  });
+const go = async (query = '') => {
+  try {
+    await load({ url: new URL(`https://x.test/jkai/develop/backlog${query}`) } as never);
+  } catch (e) {
+    return (e as { location: string }).location;
+  }
+  return null;
+};
 
-  it('reads a member room without it', async () => {
+describe('the old backlog address', () => {
+  it('opens the idea a kept link names, or the list', async () => {
+    h.owner = true;
+    expect(await go('?item=rail-feed')).toBe('/releases/ideas/rail-feed');
+    expect(await go()).toBe('/releases/ideas');
+    // Never anywhere but an idea.
+    expect(await go('?item=//evil.test')).toBe('/releases/ideas/%2F%2Fevil.test');
+  });
+  it('sends a member to the builds', async () => {
     h.owner = false;
-    h.read.mockResolvedValue({ epics: ['e'], board: 'b' });
-    await expect(load({} as never)).resolves.toMatchObject({ member: true, board: 'redacted' });
-    expect(h.read).toHaveBeenLastCalledWith();
+    expect(await go('?item=rail-feed')).toBe('/jkai/builds');
   });
 });

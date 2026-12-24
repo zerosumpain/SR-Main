@@ -9,6 +9,7 @@ import { db } from '$lib/db';
 import { daydreamThoughts } from '$lib/db/schema';
 import { DEFAULT_SUBJECT } from './types';
 import { IMPACT_WEEKS, computeImpact, type Impact, type ImpactBuild, type ImpactCommission } from './impact';
+import { ideaHref } from './idea-href';
 
 export interface RecentResult {
   kind: 'check' | 'build';
@@ -86,7 +87,7 @@ export async function loadImpact(now = new Date()): Promise<{ impact: Impact; re
       .map((c) => ({ kind: 'check' as const, title: c.title, at: c.updatedAt.toISOString(), href: `/jkai/daydreams?commission=${encodeURIComponent(c.id)}` })),
     ...bs
       .filter((b) => b.status === 'shipped')
-      .map((b) => ({ kind: 'build' as const, title: b.title, at: b.updatedAt.toISOString(), href: `/jkai/develop/backlog?item=${encodeURIComponent(b.slug)}` })),
+      .map((b) => ({ kind: 'build' as const, title: b.title, at: b.updatedAt.toISOString(), href: ideaHref(b.slug) })),
   ]
     .sort((a, b) => b.at.localeCompare(a.at))
     .slice(0, 8);
