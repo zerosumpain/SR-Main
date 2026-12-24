@@ -56,16 +56,20 @@
     return to ? `${shortDate(from)} to ${shortDate(to)}` : `Since ${shortDate(from)}`;
   });
 
-  /** What is filtering the log, each with the address that takes it off again. */
+  interface InUse {
+    label: string;
+    /** What takes it off again. */
+    patch: Partial<ChartFilters>;
+  }
   const on = $derived(
-    [
+    ([
       filters.q && { label: `“${filters.q}”`, patch: { q: '' } },
       filters.repo && filters.repo !== 'all' && { label: repoName(filters.repo), patch: { repo: 'all' } },
       filters.kind !== 'all' && { label: kindName(filters.kind), patch: { kind: 'all' } },
       (filters.from || filters.to) && { label: dates, patch: { from: '', to: '' } },
       filters.impact && filters.impact !== 'all' && { label: filters.impact === 'internal' ? 'Internal' : 'User-facing', patch: { impact: 'all' } },
       filters.via && filters.via !== 'all' && { label: `Source: ${filters.via}`, patch: { via: 'all' } },
-    ].filter((f): f is { label: string; patch: Partial<ChartFilters> } => Boolean(f)),
+    ] as (InUse | false | '' | undefined)[]).filter((f): f is InUse => Boolean(f)),
   );
 
   function apply(e?: SubmitEvent) {

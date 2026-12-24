@@ -51,7 +51,7 @@
 
   /** The kind you filtered by leads, or the release looks like a wrong answer. */
   const kindsOf = (r: ConsoleRelease) => {
-    const lead = r.kinds.includes(filters.kind) ? filters.kind : leadKind(r.kinds);
+    const lead = r.kinds.find((k) => k === filters.kind) ?? leadKind(r.kinds);
     return lead ? [lead, ...r.kinds.filter((k) => k !== lead)] : [];
   };
   function pageHref(page: number): string {
