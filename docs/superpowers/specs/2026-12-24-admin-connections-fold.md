@@ -1,0 +1,28 @@
+# Admin: Connections folded to three pages
+
+Eight pages under Admin, Connections became three: Status, Keys and Scraper.
+This is steps 1 and 2 of a longer consolidation. Engines, Usage, Estate and
+People are not touched here.
+
+## What moved
+
+| Old page | Now |
+|---|---|
+| `/admin/ai/keys`, credentials, keys half of `/admin/ai/apis` | Keys, `/admin/connections/credentials` |
+| Catalogue and saved operations from `/admin/ai/apis` | Tools, `/admin/ai/tools?tab=apis` |
+| `/admin/connections/gmail`, `/admin/connections/health` | Rows on Status, `/admin/connections` |
+| `/admin/connections/catalog` | Switches on `/jkai/sources` |
+
+Old addresses answer 308 and keep their query (`ADMIN_ROUTE_REDIRECTS`).
+
+## Decision log
+
+| Decision | Chosen | Why | Undo |
+|---|---|---|---|
+| One store or three | Three stores, one page | Their encryption, host rules and readers differ | n/a |
+| Address of Keys | Keep `/admin/connections/credentials` | Its `[id]` endpoints and most links already use it | Redirect map |
+| When the register is read | Only with `?tab=apis` | Reading it can ask an OAuth provider for a token | One line in the load |
+| Who sees Keys | Owner only | It lists every credential the site holds | Access catalogue |
+| Backfill history | Latest only | A failure from October still read as a current fault | Limit in the load |
+| Turning on one source | Its own switch | The guided setup also turns on the switch for everything | Sources page |
+| Scraper | Keep | It is in regular use: 319 runs in December | n/a |
