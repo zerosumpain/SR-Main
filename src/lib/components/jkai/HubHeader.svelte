@@ -15,13 +15,15 @@
   import { useJkaiTheme } from '$lib/jkai/jkai-theme.svelte';
   import type { Ground } from '$lib/now/palette';
   import { formatGbp } from '$lib/utils/cost-format';
-  import { codexMeters, type CodexUsageView } from '$lib/llm/usage-meter';
+  import type { CodexUsageView } from '$lib/llm/usage-meter';
+  import { subscriptionMeter, type OpencodeGoUsageView } from '$lib/llm/opencode-go-meter';
   import { SECTIONS, parentHref, parentLabel, roomFor, visibleRooms, wearsRooms } from '$lib/nav/site-nav';
 
   let {
     spendTodayUsd = null,
     credit = null,
     codex = null,
+    opencodeGo = null,
     defaultModelId = null,
     buildVersion = null,
     member = false,
@@ -35,6 +37,8 @@
     credit?: { remainingUsd: number; totalUsd: number; usedUsd: number } | null;
     /** ChatGPT subscription position, or null with no Codex login on the host. */
     codex?: CodexUsageView | null;
+    /** The OpenCode Go allowance, or null with no key or no reading. */
+    opencodeGo?: OpencodeGoUsageView | null;
     /** The model that answers a thread with no pin of its own. */
     defaultModelId?: string | null;
     /** Shown at the foot of the page menu. */
@@ -61,7 +65,7 @@
   // so while one is answering the figure is what is left of the tightest
   // window. Any other model spends money, so it is today's spend. The rest is
   // on the page it opens.
-  const meter = $derived(codexMeters(codex, hub.modelId ?? defaultModelId, Date.now())[0] ?? null);
+  const meter = $derived(subscriptionMeter({ codex, opencodeGo }, hub.modelId ?? defaultModelId, Date.now()));
   const usage = $derived(
     meter
       ? { figure: `${Math.round(meter.remainingPercent)}%`, word: `${meter.windowLabel.toLowerCase()} left`, title: meter.title, out: meter.limitReached }

@@ -1,3 +1,6 @@
+import type { ModelProvider } from './model-context';
+import { isOpencodeGoModelId, toOpencodeGoModelId } from './opencode-go';
+
 // Site-wide OpenRouter model defaults. All LLM traffic routes through
 // OpenRouter — the direct z.ai subscription was decommissioned 2026-07-17.
 // GLM models remain available via OpenRouter's z-ai/* slugs (billed to
@@ -211,7 +214,8 @@ export function mapLegacyModelId(modelId: string): string {
  *
  * Two jobs:
  *  - legacy provider 'zai' + a bare GLM id → an OpenRouter context, and
- *  - preserve a Codex pick rather than flattening it to OpenRouter.
+ *  - preserve a Codex or OpenCode Go pick rather than flattening it to
+ *    OpenRouter.
  *
  * That second job is why this function is load-bearing for the Codex provider:
  * EVERY `resolve*Model()` in $lib/server/models/settings runs its stored
@@ -223,7 +227,7 @@ export function mapLegacyModelId(modelId: string): string {
  * a bare model string with no provider at all.
  */
 export function coerceModelContext(ctx: { provider?: string; modelId: string }): {
-  provider: 'openrouter' | 'codex';
+  provider: ModelProvider;
   modelId: string;
 } {
   if (ctx.modelId.startsWith('codex/') || ctx.provider === 'codex') {
@@ -231,6 +235,9 @@ export function coerceModelContext(ctx: { provider?: string; modelId: string }):
     // still gets the prefix, so downstream `isCodexModelId` checks agree.
     const modelId = ctx.modelId.startsWith('codex/') ? ctx.modelId : `codex/${ctx.modelId}`;
     return { provider: 'codex', modelId };
+  }
+  if (isOpencodeGoModelId(ctx.modelId) || ctx.provider === 'opencode-go') {
+    return { provider: 'opencode-go', modelId: toOpencodeGoModelId(ctx.modelId) };
   }
   return { provider: 'openrouter', modelId: mapLegacyModelId(ctx.modelId) };
 }
@@ -299,6 +306,8 @@ export function isReasoningModel(modelId: string): boolean {
   return (
     isGlmModel(id) ||
     id.startsWith('deepseek/deepseek-v4') ||
+    // The bare slug, which is what OpenCode Go is asked for.
+    id.startsWith('deepseek-v4') ||
     id.startsWith('deepseek/deepseek-r') ||
     id.startsWith('minimax/minimax-m') ||
     id.startsWith('moonshotai/') ||

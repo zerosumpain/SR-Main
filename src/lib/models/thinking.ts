@@ -1,5 +1,5 @@
 /**
- * Thinking levels — one ladder, two wire formats.
+ * Thinking levels — one ladder, three wire formats.
  *
  * A reasoning model can be told how hard to think. Both providers accept that
  * instruction and neither spells it the same way, so the mapping lives here
@@ -14,6 +14,8 @@
  *    every Claude model.
  *  - The Codex bridge takes `reasoning_effort` (packages/jkai-codex-bridge),
  *    which it hands to the SDK as `modelReasoningEffort`.
+ *  - OpenCode Go takes `reasoning_effort` too, in the two or three steps each
+ *    model lists (`$lib/constants/opencode-go`).
  *
  * THE LADDER IS SHARED WITH BUILDS on purpose. `jkai_builds.thinking_level`
  * already stored these values and $lib/builds/settings re-exports them from
@@ -22,6 +24,7 @@
  * migration — but pi does not accept the top two, see `piThinkingLevel`.
  */
 import type { ModelProvider } from '$lib/server/models/types';
+import { clampOpencodeGoEffort, findOpencodeGoModel, DEFAULT_OPENCODE_GO_MODEL } from '$lib/constants/opencode-go';
 
 export const THINKING_LEVELS = ['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'] as const;
 export type ThinkingLevel = (typeof THINKING_LEVELS)[number];
@@ -115,6 +118,9 @@ export function thinkingLevelsFor(
   provider: ModelProvider,
   modelId?: string | null,
 ): ThinkingLevel[] {
+  if (provider === 'opencode-go') {
+    return [...(findOpencodeGoModel(modelId) ?? DEFAULT_OPENCODE_GO_MODEL).efforts];
+  }
   if (provider !== 'codex') return OPENROUTER_LEVELS;
   const slug = codexSlug(modelId);
   const ceiling = CODEX_EFFORT_CEILING[slug] ?? discoveredCeilings.get(slug) ?? 'xhigh';
@@ -134,7 +140,8 @@ export function thinkingLevelsFor(
  * Codex needs no catalogue row (it has none — see codex-catalogue).
  */
 export function supportsThinking(provider: ModelProvider, raw: unknown): boolean {
-  if (provider === 'codex') return true;
+  // Every Go model we list reasons, and it has no catalogue row either.
+  if (provider === 'codex' || provider === 'opencode-go') return true;
   const params = (raw as { supported_parameters?: unknown } | null)?.supported_parameters;
   return Array.isArray(params) && params.includes('reasoning');
 }
@@ -207,6 +214,8 @@ export function thinkingRequestParams(
   modelId?: string | null,
 ): Record<string, unknown> {
   if (!level) return {};
+  // Go models cannot stop reasoning: 'off' becomes the least each one takes.
+  if (provider === 'opencode-go') return { reasoning_effort: clampOpencodeGoEffort(modelId ?? '', level) };
   if (provider !== 'codex' && level === 'off' && modelId && reasoningMandatory.has(modelId)) return { reasoning: { effort: 'low' } };
   if (provider === 'codex') {
     if (level === 'off' || level === 'minimal') return { reasoning_effort: 'low' };

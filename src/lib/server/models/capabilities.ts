@@ -3,6 +3,7 @@ import { mapLegacyModelId, coerceModelContext } from '$lib/constants/default-mod
 import { supportsThinking } from '$lib/models/thinking';
 import { eq } from 'drizzle-orm';
 import { isCodexModelId } from './codex-catalogue';
+import { findOpencodeGoModel, isOpencodeGoModelId } from '$lib/constants/opencode-go';
 
 export interface ModelCapabilities {
   image: boolean;
@@ -31,6 +32,8 @@ const CODEX_CAPS: ModelCapabilities = {
   ...IMAGE_ONLY,
   nativeMimes: ['image/jpeg', 'image/png', 'image/webp', 'image/gif'],
 };
+// The picture types a Go model lists are the same four; a PDF is read as text.
+const OPENCODE_GO_IMAGE_CAPS: ModelCapabilities = CODEX_CAPS;
 const TEXT_ONLY: ModelCapabilities = { image: false, audio: false, video: false, pdf: false, documentText: true };
 
 // STATIC FALLBACK ONLY — the live catalogue is the source of truth.
@@ -193,6 +196,9 @@ export function getModelCapabilities(ctx: ModelContext): ModelCapabilities {
   // first too (`nativeMimes`): the endpoint takes only these five types. The `sdk` rollback transport cannot carry any of
   // this; setting CODEX_BRIDGE_TRANSPORT=sdk puts images back to "[image omitted]".
   if (ctx.provider === 'codex' || isCodexModelId(ctx.modelId)) return CODEX_CAPS;
+  if (ctx.provider === 'opencode-go' || isOpencodeGoModelId(ctx.modelId)) {
+    return findOpencodeGoModel(ctx.modelId)?.image ? OPENCODE_GO_IMAGE_CAPS : TEXT_ONLY;
+  }
   warmCatalogueCaps();
   const id = mapLegacyModelId(ctx.modelId);
   return catalogueCaps?.get(id) ?? OPENROUTER_CAPS[id] ?? TEXT_ONLY;
@@ -212,7 +218,7 @@ export function getModelCapabilities(ctx: ModelContext): ModelCapabilities {
  */
 export async function modelSupportsThinking(ctx: ModelContext): Promise<boolean> {
   const resolved = coerceModelContext(ctx);
-  if (resolved.provider === 'codex') return true;
+  if (resolved.provider === 'codex' || resolved.provider === 'opencode-go') return true;
   try {
     const { db } = await import('$lib/db');
     const { openrouterModels } = await import('$lib/db/schema');
@@ -284,8 +290,22 @@ const CODEX_FEATURES: ProviderFeatures = {
   embeddings: false,
 };
 
+// Chat completions only: the plan has no embeddings model.
+const OPENCODE_GO_FEATURES: ProviderFeatures = {
+  tools: true,
+  structuredOutput: true,
+  streaming: true,
+  embeddings: false,
+};
+
+const FEATURES: Record<ModelProvider, ProviderFeatures> = {
+  openrouter: OPENROUTER_FEATURES,
+  codex: CODEX_FEATURES,
+  'opencode-go': OPENCODE_GO_FEATURES,
+};
+
 export function getProviderFeatures(provider: ModelProvider): ProviderFeatures {
-  return provider === 'codex' ? CODEX_FEATURES : OPENROUTER_FEATURES;
+  return FEATURES[provider];
 }
 
 /**
@@ -319,12 +339,12 @@ export function unsupportedReason(
   need: keyof ProviderFeatures,
 ): string | null {
   if (getProviderFeatures(provider)[need]) return null;
-  if (provider !== 'codex') return `This provider does not support ${need}.`;
+  const name = provider === 'codex' ? 'Codex' : provider === 'opencode-go' ? 'OpenCode Go' : 'This provider';
   switch (need) {
     case 'embeddings':
-      return 'Codex has no embeddings endpoint. Use an OpenRouter model here.';
+      return `${name} has no embeddings endpoint. Use an OpenRouter model here.`;
     default:
-      return `Codex does not support ${need}.`;
+      return `${name} does not support ${need}.`;
   }
 }
 

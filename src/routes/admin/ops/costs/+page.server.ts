@@ -21,6 +21,8 @@ import { describeSiteWorkloads } from '$lib/server/models/workload-settings';
 import { resolveDefaultModel } from '$lib/server/models/settings';
 import { getOpenRouterKeyUsage } from '$lib/server/models/openrouter-usage';
 import { getOpenRouterCredits } from '$lib/server/models/openrouter-credits';
+import { describeOpencodeGo } from '$lib/server/models/opencode-go-status';
+import { opencodeGoLedger } from '$lib/costs/opencode-go.server';
 import { WORKLOADS, type WorkloadState } from '$lib/models/workloads';
 import { activityKey, allActivities } from '$lib/costs/activities';
 import {
@@ -172,6 +174,8 @@ export const load: PageServerLoad = async ({ url }) => {
     siteDefault,
     keyUsage,
     credits,
+    opencodeGo,
+    opencodeGoSpend,
   ] = await Promise.all([
     db
       .select({ cost: COST, calls: CALLS, tokensIn: T_IN, tokensOut: T_OUT })
@@ -314,6 +318,8 @@ export const load: PageServerLoad = async ({ url }) => {
     resolveDefaultModel(),
     getOpenRouterKeyUsage(),
     getOpenRouterCredits(),
+    describeOpencodeGo(),
+    opencodeGoLedger(windowStart),
   ]);
 
   const catalogue = catalogueRows.map(toCatalogueModel);
@@ -488,6 +494,21 @@ export const load: PageServerLoad = async ({ url }) => {
     catalogue: catalogue
       .filter((c) => c.promptPrice != null)
       .sort((a, b) => (a.promptPrice ?? 0) - (b.promptPrice ?? 0)),
+    opencodeGo: { ...opencodeGo, ledger: opencodeGoSpend },
+    /** What the switcher offers from the plan: nothing until there is a key.
+     *  Kept out of `catalogue`, which is priced per token and ranked by it. */
+    planModels: (opencodeGo.configured ? opencodeGo.rows : []).map(
+      (m): CatalogueModel => ({
+        id: m.id,
+        name: m.name,
+        promptPrice: null,
+        completionPrice: null,
+        toolsSupported: true,
+        agenticIndex: null,
+        contextLength: m.contextLength,
+        modality: m.image ? 'text+image->text' : 'text->text',
+      }),
+    ),
     taggingSince: firstTagged[0]?.at ?? null,
     /** The call sites behind `source:gateway`, dearest first. */
     untaggedOrigins: untaggedOrigins.map((o) => ({

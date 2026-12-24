@@ -6,6 +6,7 @@
  * Same split as `$lib/routing/scoring`: the page's `+page.server.ts` does the
  * querying, this module does the thinking.
  */
+import { isOpencodeGoModelId } from '$lib/constants/opencode-go';
 
 /** One `agent_actions` llm_call row, already grouped by the query. */
 export interface SpendGroup {
@@ -66,12 +67,11 @@ function outputsOf(modality: string | null | undefined): string {
  */
 export function canServe(m: CatalogueModel, requires: ActivityRequirement): boolean {
   switch (requires) {
-    // Every row in this catalogue IS an OpenRouter model — it is read from the
-    // `openrouter_models` table — so this requirement excludes nothing here. It
-    // is enforced where it can actually bite, in `workloadBlockReason`, against
-    // a `codex/` slug typed in by hand.
+    // Every other row IS an OpenRouter model, read from `openrouter_models`; the
+    // switcher adds the OpenCode Go ones. `workloadBlockReason` checks again on
+    // save, which also covers a `codex/` slug typed in by hand.
     case 'openrouter':
-      return true;
+      return !isOpencodeGoModelId(m.id);
     case 'tools':
       return m.toolsSupported;
     case 'image-input':
@@ -354,8 +354,11 @@ export function findWaste(
   const out: WasteSignal[] = [];
   const total = groups.reduce((s, g) => s + g.costUsd, 0);
 
-  // 1. Unpriced calls — spend that IS happening and is not in the total.
-  const unpriced = groups.reduce((s, g) => s + g.unpricedCalls, 0);
+  // 1. Unpriced calls — spend that IS happening and is not in the total. A call
+  //    a subscription answered has no price either, and nothing is missing.
+  const unpriced = groups
+    .filter((g) => g.provider !== 'codex' && g.provider !== 'opencode-go')
+    .reduce((s, g) => s + g.unpricedCalls, 0);
   const calls = groups.reduce((s, g) => s + g.calls, 0);
   if (unpriced > 0) {
     out.push({

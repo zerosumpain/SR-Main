@@ -12,6 +12,9 @@ import { toCodexModelId, toCodexSlug } from '$lib/server/models/codex-catalogue'
 import { listCodexModels } from '$lib/server/models/codex-discovery';
 import { isCodexEnabled } from '$lib/server/models/settings';
 import { thinkingLevelsFor } from '$lib/models/thinking';
+import type { ModelProvider } from '$lib/constants/model-context';
+import { OPENCODE_GO_MODELS, findOpencodeGoModel, toOpencodeGoModelId } from '$lib/constants/opencode-go';
+import { getOpencodeApiKey } from '$lib/server/models/opencode-go-key';
 
 /**
  * GET /api/native/chat/conversations/[id]/model — what the thread runs on, and
@@ -20,8 +23,8 @@ import { thinkingLevelsFor } from '$lib/models/thinking';
  * NOT the web's model picker. That is a sortable, scored catalogue of hundreds
  * of OpenRouter rows with a comparison chart, which is a desk tool. A phone gets
  * a short list: the site's chat default, the Codex models when Codex is
- * switched on, and the models this owner has actually run threads on recently.
- * That last group is the honest answer to "which models do I use" — measured,
+ * switched on, the OpenCode Go ones when there is a key, and the models this
+ * owner has actually run threads on recently. That last group is the honest answer to "which models do I use" — measured,
  * not curated.
  *
  * The model is LOCKED after the first message, exactly as on the web: the
@@ -33,7 +36,14 @@ import { thinkingLevelsFor } from '$lib/models/thinking';
 const RECENT_THREADS = 200;
 const RECENT_MODELS = 6;
 
-type Choice = { provider: 'openrouter' | 'codex'; modelId: string; label: string; group: 'default' | 'codex' | 'recent' };
+type Choice = { provider: ModelProvider; modelId: string; label: string; group: 'default' | 'codex' | 'opencode-go' | 'recent' };
+
+/** Says the provider, because the phone has no heading for this group and the
+ *  same model is on OpenRouter under the same name. */
+const goLabel = (modelId: string): string | undefined => {
+  const name = findOpencodeGoModel(modelId)?.name;
+  return name && `${name} (OpenCode Go)`;
+};
 
 /**
  * A MEMBER gets the same shape with nothing to choose: `locked`, no choices, no
@@ -57,10 +67,11 @@ export const GET: RequestHandler = withNativeAccess('jkai.chat', async (event, _
 
   const current = coerceModelContext({ provider: conv.modelProvider, modelId: conv.modelId });
 
-  const [[{ cnt }], fallback, codexOn, recentRows, supports] = await Promise.all([
+  const [[{ cnt }], fallback, codexOn, goKey, recentRows, supports] = await Promise.all([
     db.select({ cnt: sql<number>`count(*)::int` }).from(orchestratorChats).where(eq(orchestratorChats.conversationId, params.id)),
     resolveChatTurnModel(),
     isCodexEnabled(),
+    getOpencodeApiKey(),
     db
       .select({ provider: conversations.modelProvider, modelId: conversations.modelId })
       .from(conversations)
@@ -81,18 +92,20 @@ export const GET: RequestHandler = withNativeAccess('jkai.chat', async (event, _
   };
 
   const defaultCtx = coerceModelContext(fallback);
-  add({ provider: defaultCtx.provider as Choice['provider'], modelId: defaultCtx.modelId, group: 'default' });
+  add({ provider: defaultCtx.provider, modelId: defaultCtx.modelId, group: 'default' });
   // Static rows plus anything the nightly discovery found; see codex-discovery.
   const codexModels = await listCodexModels();
   const codexName = (modelId: string) => codexModels.find((m) => m.slug === toCodexSlug(modelId))?.name;
   if (codexOn) {
     for (const m of codexModels) add({ provider: 'codex', modelId: toCodexModelId(m.slug), label: m.name, group: 'codex' });
   }
+  if (goKey) {
+    for (const m of OPENCODE_GO_MODELS) add({ provider: 'opencode-go', modelId: toOpencodeGoModelId(m.slug), group: 'opencode-go' });
+  }
   let recent = 0;
   for (const row of recentRows) {
     if (recent >= RECENT_MODELS) break;
     const ctx = coerceModelContext({ provider: row.provider, modelId: row.modelId });
-    if (ctx.provider !== 'openrouter' && ctx.provider !== 'codex') continue;
     const before = choices.length;
     add({ provider: ctx.provider, modelId: ctx.modelId, group: 'recent' });
     if (choices.length > before) recent++;
@@ -109,11 +122,15 @@ export const GET: RequestHandler = withNativeAccess('jkai.chat', async (event, _
     const byId = new Map(names.map((n) => [n.id, n.name]));
     for (const c of choices) if (c.provider === 'openrouter') c.label = byId.get(c.modelId) ?? c.label;
   }
-  for (const c of choices) if (c.provider === 'codex') c.label = codexName(c.modelId) ?? c.label;
+  for (const c of choices) {
+    if (c.provider === 'codex') c.label = codexName(c.modelId) ?? c.label;
+    if (c.provider === 'opencode-go') c.label = goLabel(c.modelId) ?? c.label;
+  }
 
   const currentLabel =
     choices.find((c) => c.provider === current.provider && c.modelId === current.modelId)?.label ??
     codexName(current.modelId) ??
+    goLabel(current.modelId) ??
     current.modelId;
 
   return {
@@ -140,6 +157,8 @@ async function memberModel(event: { locals: App.Locals }, id: string) {
   } else if (current.provider === 'codex') {
     const codexModels = await listCodexModels();
     label = codexModels.find((m) => m.slug === toCodexSlug(current.modelId))?.name ?? label;
+  } else {
+    label = goLabel(current.modelId) ?? label;
   }
   return {
     current: { provider: current.provider, modelId: current.modelId, label },

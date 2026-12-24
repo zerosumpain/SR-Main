@@ -87,7 +87,7 @@ describe('modules shared with the extracted applications', () => {
       'src/lib/health-sync/types.ts',
       'src/lib/jkai/jkai-theme.svelte.ts',
       'src/lib/jkai/panel/schema.ts',
-      'src/lib/llm/client.ts',
+      'src/lib/llm/client-shared.ts',
       'src/lib/llm/keys.ts',
       'src/lib/llm/model-service-client.ts',
       'src/lib/llm/model-service-contract.ts',

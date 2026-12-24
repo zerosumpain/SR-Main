@@ -10,6 +10,9 @@ import { loadKeys } from '$lib/llm/keys';
 import { ELEVENLABS_KEY_SETTING } from '$lib/jkai/media/elevenlabs-key';
 import { DEFAULT_CHAT_MODEL_ID, coerceModelContext } from '$lib/constants/default-models';
 import { siteDefaultBlockReason } from '$lib/server/models/capabilities';
+import { isOpencodeGoModelId } from '$lib/constants/opencode-go';
+import { OPENCODE_KEY_SETTING } from '$lib/server/models/opencode-go-key';
+import { OPENCODE_LAST_REFUSAL_SETTING } from '$lib/llm/opencode-go';
 
 export const GET: RequestHandler = async () => {
   const [chatDefault, alt, orKey] = await Promise.all([
@@ -60,6 +63,9 @@ export const POST: RequestHandler = async ({ request }) => {
       // NULL, so the null write this used to do failed at the driver and 500ed.
       // Clearing the alt pill has therefore never worked.
       await deleteSetting('jkai.chat.alt_openrouter_model');
+    } else if (isOpencodeGoModelId(body.chatAltOpenRouterModelId)) {
+      // The WhatsApp groups fall back to this one and may only use OpenRouter.
+      throw error(400, 'The chat alternate has to be an OpenRouter model.');
     } else if (isValidOpenRouterId(body.chatAltOpenRouterModelId)) {
       await setSetting('jkai.chat.alt_openrouter_model', { modelId: body.chatAltOpenRouterModelId });
     } else {
@@ -78,6 +84,16 @@ export const POST: RequestHandler = async ({ request }) => {
   if (body.elevenlabsApiKey !== undefined) {
     if (typeof body.elevenlabsApiKey !== 'string') throw error(400, 'invalid elevenlabsApiKey');
     await setSetting(ELEVENLABS_KEY_SETTING, { value: body.elevenlabsApiKey.trim() });
+  }
+
+  if (body.opencodeApiKey !== undefined) {
+    if (typeof body.opencodeApiKey !== 'string') throw error(400, 'invalid opencodeApiKey');
+    const value = body.opencodeApiKey.trim();
+    if (value) await setSetting(OPENCODE_KEY_SETTING, { value });
+    else await deleteSetting(OPENCODE_KEY_SETTING);
+    // It was about the key this one replaces.
+    await deleteSetting(OPENCODE_LAST_REFUSAL_SETTING);
+    changed = true;
   }
 
   if (body.openrouterApiKey !== undefined) {

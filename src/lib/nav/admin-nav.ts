@@ -75,7 +75,7 @@ export const ADMIN_SECTIONS: AdminSection[] = [
       { label: 'Data sources', href: '/admin/connections/catalog', blurb: 'Where activity can come from, and what each one can prove.' },
       { label: 'Credentials', href: '/admin/connections/credentials', blurb: 'Sign-ins and keys that workflows use.' },
       { label: 'API register', href: '/admin/ai/apis', blurb: 'Any other API that jkai can call, and its keys.' },
-      { label: 'Provider keys', href: '/admin/ai/keys', blurb: 'OpenRouter, ElevenLabs, Tavily and Brave.' },
+      { label: 'Provider keys', href: '/admin/ai/keys', blurb: 'OpenRouter, OpenCode Go, ElevenLabs, Tavily and Brave.' },
     ],
     [
       { label: 'WhatsApp', href: '/whatsapp/connection', blurb: 'Pair the phone again.' },

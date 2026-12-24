@@ -8,6 +8,7 @@ import { sql } from 'drizzle-orm';
 import { DEFAULT_CHAT_MODEL_ID } from '$lib/constants/default-models';
 import { listCodexModels } from '$lib/server/models/codex-discovery';
 import { getCodexBridgeUrl, isCodexEnabled } from '$lib/server/models/settings';
+import { describeOpencodeGo } from '$lib/server/models/opencode-go-status';
 
 interface CodexBridgeHealth {
   reachable: boolean;
@@ -49,7 +50,7 @@ export const load: PageServerLoad = async (event) => {
   // Showcase ($lib/server/showcase): the bridge's error text can name its
   // loopback address, so a visitor sees only up/down.
   const showcase = await isShowcase(event);
-  const [chatDefault, alt, orKey, lastRefreshed, [{ count }], codexEnabled, codexHealth] =
+  const [chatDefault, alt, orKey, lastRefreshed, [{ count }], codexEnabled, codexHealth, opencodeGo] =
     await Promise.all([
     getSetting<{ modelId?: string }>('jkai.chat.default_model'),
     getSetting<{ modelId?: string } | null>('jkai.chat.alt_openrouter_model'),
@@ -58,6 +59,7 @@ export const load: PageServerLoad = async (event) => {
     db.select({ count: sql<number>`count(*)::int` }).from(openrouterModels),
     isCodexEnabled(),
     probeCodexBridge(),
+    describeOpencodeGo(),
   ]);
 
   const keysJsonHasKey = !!loadKeys().openrouterApiKey;
@@ -79,5 +81,7 @@ export const load: PageServerLoad = async (event) => {
       health: showcase ? { ...codexHealth, error: codexHealth.error ? 'unavailable' : null } : codexHealth,
       modelCount: (await listCodexModels()).length,
     },
+    // A visitor sees that the provider exists, not how much of it is used.
+    opencodeGo: showcase ? { ...opencodeGo, usage: null, problem: null, refusal: null } : opencodeGo,
   };
 };

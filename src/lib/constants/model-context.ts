@@ -18,8 +18,11 @@
  * Pro subscription (packages/jkai-codex-bridge). Zero marginal cost, finite
  * quota, and a narrower feature set — see $lib/server/models/codex-catalogue
  * and getProviderFeatures() in $lib/server/models/capabilities.
+ * `opencode-go` — DeepSeek on a monthly OpenCode subscription. No price per
+ * call inside the plan, a finite allowance, and the same model on OpenRouter
+ * when it runs out. See $lib/constants/opencode-go and $lib/llm/opencode-go.
  */
-export type ModelProvider = 'openrouter' | 'codex';
+export type ModelProvider = 'openrouter' | 'codex' | 'opencode-go';
 
 export interface ModelContext {
   provider: ModelProvider;

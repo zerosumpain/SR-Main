@@ -8,6 +8,8 @@ import {
   type ModelConfigSnapshot,
   type ResolvedModel,
 } from '$lib/llm/model-service-contract';
+import type { ModelContext } from '$lib/constants/model-context';
+import { opencodeGoTwin, withoutOpencodeGo } from '$lib/constants/opencode-go';
 import { SITE_WORKLOADS } from '$lib/models/workloads';
 import {
   SETTINGS_ASSIGNMENTS_KEY,
@@ -32,6 +34,10 @@ import { resolveWorkloadModel } from './workload-settings';
  * any `jkai.*model` key (an application can lag Main's registry by a release).
  * `isSecretSettingKey` is applied on top, so `openrouter.api_key` cannot be
  * served even if a pattern ever grew to match it.
+ *
+ * An OpenCode Go model is served as the same model on OpenRouter. These
+ * applications have no OpenCode key and no client for it, and would post the id
+ * to OpenRouter, which has never heard of it.
  */
 export const SERVED_SETTING_KEYS: readonly string[] = [
   'jkai.chat.default_model',
@@ -54,8 +60,22 @@ export function isServedSettingKey(key: string): boolean {
   return SERVED_SETTING_KEYS.includes(key) || MODEL_KEY.test(key);
 }
 
-function plain(ctx: { provider: string; modelId: string }): ResolvedModel {
-  return { provider: ctx.provider, modelId: ctx.modelId };
+function plain(ctx: ModelContext): ResolvedModel {
+  const { provider, modelId } = withoutOpencodeGo(ctx);
+  return { provider, modelId };
+}
+
+/** `plain` for a stored setting, whose Go ids can sit at any depth: a workload
+ *  pin is `{ modelId }`, a routing table is a map of them. */
+function onOpenRouter(value: unknown): unknown {
+  if (typeof value === 'string') return opencodeGoTwin(value);
+  if (Array.isArray(value)) return value.map(onOpenRouter);
+  if (value === null || typeof value !== 'object') return value;
+  const out: Record<string, unknown> = {};
+  for (const [key, v] of Object.entries(value)) {
+    out[key] = key === 'provider' && v === 'opencode-go' ? 'openrouter' : onOpenRouter(v);
+  }
+  return out;
 }
 
 export async function buildModelConfigSnapshot(now = new Date()): Promise<ModelConfigSnapshot> {
@@ -68,7 +88,7 @@ export async function buildModelConfigSnapshot(now = new Date()): Promise<ModelC
   const settings: Record<string, unknown> = {};
   for (const row of rows) {
     // Re-checked here, so the SQL pattern is never the only guard.
-    if (isServedSettingKey(row.key)) settings[row.key] = row.value;
+    if (isServedSettingKey(row.key)) settings[row.key] = onOpenRouter(row.value);
   }
 
   const [defaultModel, codexEnabled, catalogue] = await Promise.all([

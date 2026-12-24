@@ -229,6 +229,11 @@ describe('findWaste', () => {
     expect(w.valueUsd).toBeNull();
   });
 
+  it('does not call a subscription call a gap in the bill', () => {
+    const plan = group({ provider: 'opencode-go', model: 'deepseek-v4-pro', unpricedCalls: 10, costUsd: 0 });
+    expect(findWaste([group(), plan], { windowDays: 30 }).find((w) => w.id === 'unpriced')).toBeUndefined();
+  });
+
   it('reports concentration only when one model carries at least half', () => {
     const even = findWaste(
       [group({ model: 'a', costUsd: 1 }), group({ model: 'b', costUsd: 1.1 }), group({ model: 'c', costUsd: 1 })],

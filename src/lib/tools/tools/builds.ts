@@ -1,3 +1,4 @@
+import { withoutOpencodeGo } from '$lib/constants/opencode-go';
 import { normaliseConversationId } from '$lib/jkai/conversation-id';
 import { DEFAULT_BUILD_BUDGET } from '$lib/jkai/budget';
 import { register } from '../registry-internal';
@@ -177,7 +178,7 @@ register({
     // context at all, so the model has to be written onto the row now or it is
     // lost. Absent whenever the chat is on a stamped default, which leaves every
     // unpinned thread on the `builder` role.
-    const ctx = toolCtx?.modelContext ?? (await resolveBuilderModel());
+    const ctx = withoutOpencodeGo(toolCtx?.modelContext ?? (await resolveBuilderModel()));
     const attachedRaw = args.attachedWorkflowIds;
     const attachedWorkflowIds = Array.isArray(attachedRaw) && attachedRaw.every((s) => typeof s === 'string')
       ? (attachedRaw as string[])
@@ -782,7 +783,7 @@ register({
     const titleArg = typeof args.title === 'string' && args.title.trim().length > 0 ? args.title.trim() : null;
     const title = titleArg ?? prompt.split('\n')[0].slice(0, 60);
 
-    const ctx = toolCtx?.modelContext ?? (await resolveBuilderModel());
+    const ctx = withoutOpencodeGo(toolCtx?.modelContext ?? (await resolveBuilderModel()));
 
     // Re-registering an app the model has just revised should REPLACE it, not
     // mint a third row. Without this, one 2026-08-08 conversation produced

@@ -1,14 +1,14 @@
 {
  "$comment": "Written by scripts/check-design-system.mjs --update / --report. Read by /admin/estate/design-system.",
- "generatedAt": "2026-12-23T18:28:30.142Z",
- "total": 39,
+ "generatedAt": "2026-12-23T20:41:13.825Z",
+ "total": 40,
  "byCategory": {
   "colour": 19,
   "radius": 0,
   "font": 0,
   "shadow": 0,
   "measure": 0,
-  "grid": 20
+  "grid": 21
  },
  "byArea": {
   "lib/components:JkaiMenu.svelte": {
@@ -26,6 +26,10 @@
   "lib/components:SiteHeader.svelte": {
    "total": 2,
    "colour": 2
+  },
+  "lib/components:admin": {
+   "total": 1,
+   "grid": 1
   },
   "lib/components:home": {
    "total": 4,
@@ -86,6 +90,11 @@
    "file": "src/lib/components/projects/notes/PnCover.svelte",
    "total": 2,
    "grid": 2
+  },
+  {
+   "file": "src/lib/components/admin/OpencodeGoMeters.svelte",
+   "total": 1,
+   "grid": 1
   },
   {
    "file": "src/lib/components/home/people/ComingUp.svelte",

@@ -15,6 +15,7 @@ import { jkaiBuilds } from '$lib/db/schema';
 import { eq } from 'drizzle-orm';
 import { builderClient } from '$lib/jkai/builder-client';
 import { resolveBuilderModel } from '$lib/server/models/workload-settings';
+import { withoutOpencodeGo } from '$lib/constants/opencode-go';
 import type { ModelContext } from '$lib/server/models/types';
 import { snapshotPrice } from '$lib/server/models/price-snapshot';
 import type { BudgetConfig } from './types';
@@ -98,7 +99,7 @@ export async function createStudioBuild({
     );
   }
 
-  const ctx = modelContext ?? (await resolveBuilderModel());
+  const ctx = withoutOpencodeGo(modelContext ?? (await resolveBuilderModel()));
   const priceSnapshot = await snapshotPrice(ctx);
 
   const [build] = await db
