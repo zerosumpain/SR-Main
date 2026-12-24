@@ -10,15 +10,16 @@
 // handler's check both apply. Every guard (repo owner, head sha, checks, the
 // release queue) is re-checked against GitHub in $lib/github/pull-desk.server.
 import { json, error } from '@sveltejs/kit';
-import { isOwnerRequest } from '$lib/server/owner';
+import { requireOwnerAction } from '$lib/server/owner-action';
 import { closePull, mergePull, revertPull } from '$lib/github/pull-desk.server';
 import type { RequestHandler } from './$types';
 
 export const POST: RequestHandler = async (event) => {
-  if (!(await isOwnerRequest(event))) throw error(401, 'unauthorized');
+  const who = await requireOwnerAction(event);
   const body = (await event.request.json().catch(() => ({}))) as Record<string, unknown>;
   const input = { repo: body.repo, number: body.number };
 
+  console.log(`[pull-requests] ${String(body.action).slice(0, 12)} ${String(body.repo).slice(0, 80)}#${Number(body.number)} asked by ${who}`);
   let result;
   try {
     if (body.action === 'merge') result = await mergePull({ ...input, sha: body.sha });

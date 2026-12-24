@@ -8,13 +8,13 @@
 // which the hook lets past for Claude Code's bearer: HOOK_BYPASSES is a prefix
 // list, so anything beneath it is reachable without a session. Claude Code can
 // never answer for him: its door has no such action.
-import { error, json } from '@sveltejs/kit';
-import { isOwnerRequest } from '$lib/server/owner';
+import { json } from '@sveltejs/kit';
+import { requireOwnerAction } from '$lib/server/owner-action';
 import { answerItem } from '$lib/site-review/queue.server';
 import type { RequestHandler } from './$types';
 
 export const POST: RequestHandler = async (event) => {
-  if (!(await isOwnerRequest(event))) throw error(401, 'unauthorized');
+  await requireOwnerAction(event);
   const body = (await event.request.json().catch(() => null)) as Record<string, unknown> | null;
   const slug = typeof body?.slug === 'string' ? body.slug.trim() : '';
   if (!slug || typeof body?.good !== 'boolean') return json({ ok: false, error: 'slug and good are required' }, { status: 400 });
