@@ -5,7 +5,7 @@
   import { onMount, tick } from 'svelte';
   import { runIdFromHash } from '$lib/daydream/run-ref';
   import DaydreamShell from '$lib/components/jkai/daydream/hub/DaydreamShell.svelte';
-  import { developRooms } from '$lib/builds/develop-nav';
+  import { IDEAS } from '$lib/daydream/idea-href';
   import { mayFollow } from '$lib/member-view';
   import DoctorControls from '$lib/components/builds/doctor/DoctorControls.svelte';
   import type { PageData } from './$types';
@@ -169,27 +169,25 @@
 
 <DaydreamShell
   path="/jkai/develop/doctor"
-  kicker="Develop"
+  kicker="Workflows"
   title={['Workflow doctor']}
   compactCover
-  standfirst={`Every workflow that failed, why, and what was done about it. Runs at ${data.schedule.display}. What it cannot fix goes on the backlog.`}
+  standfirst={`Every workflow that failed, why, and what was done about it. Runs at ${data.schedule.display}. What it cannot fix joins your ideas for the site.`}
   readout={[
     { label: 'Failing now', value: String(data.prime.workflowsFailing) },
     { label: 'Open findings', value: String(data.stats.openFindings) },
     { label: 'Last run', value: data.stats.lastRunAt ? fmtDate(data.stats.lastRunAt) : 'never' },
   ]}
-  tabs={developRooms()}
-  active="doctor"
   footer={[
     'strangeramblings.com/jkai/develop/doctor',
-    'escalations land in the build backlog, deduped at intake',
+    'what needs code joins the ideas, once',
     'switches and undo: the owner controls on this page',
   ]}
 >
 <div class="wrap">
   <nav class="hdr-links" aria-label="Related">
     {#if mayFollow('/jkai/canvas', reach)}<a class="rel-link" href="/jkai/canvas">Canvases →</a>{/if}
-    <a class="rel-link" href="/jkai/develop/backlog">Build backlog →</a>
+    {#if !data.member}<a class="rel-link" href={IDEAS}>Ideas →</a>{/if}
     {#if data.controls}<a class="rel-link" href="#controls">Controls ↓</a>{/if}
   </nav>
 

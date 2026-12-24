@@ -7,7 +7,7 @@
 import type { HandoffState } from '$lib/selfimprove/handoff';
 import type { RepoVerificationPhase } from '$lib/verification/repo';
 import type { PhaseName } from '$lib/selfimprove/types';
-import type { IdeaSource } from '$lib/selfimprove/board';
+import type { IdeaSource } from '$lib/selfimprove/intake';
 import type { EDGE_KINDS } from '$lib/codegraph/query';
 import type { GateName } from '$lib/codegraph/gates';
 import type { Twin } from './daydream';
@@ -53,7 +53,7 @@ export const GATE_COPY = {
 
 /** The nightly run, phase by phase, in the order it runs them. */
 export const PHASE_COPY = {
-  gather: { plain: 'Collects yesterday’s questions and tool results, and tidies the backlog.', eng: 'Gathers recent messages and the tool audit, then reconciles backlog epics with their deliverables.' },
+  gather: { plain: 'Collects yesterday’s questions and tool results.', eng: 'Gathers recent messages and the tool audit for the phases after it.' },
   learn: { plain: 'Works out what it couldn’t do and what would have helped.', eng: 'Turns the signals into insights and a list of opportunities. They are read by the daily site review, not filed as ideas.' },
   discover: { plain: 'Retired. It used to search the web for services nobody had asked for.', eng: 'Kept in the run record, always skipped, so every night’s record has the same shape. Ideas for the site come from the daily site review.' },
   build: { plain: 'Retired. It used to write new tools by itself. Tool ideas now go through the backlog like everything else.', eng: 'Kept in the run record, always skipped, so every night’s record has the same shape.', retired: true },
@@ -102,7 +102,6 @@ export const HEARTBEAT_ACTIVITIES = [
   'daydream-improve',
   'daydream-stale-sweep',
   'daydream-site-review',
-  'backlog-grooming',
   'build-progress-check',
   'forge-schedules',
 ] as const;
@@ -127,7 +126,6 @@ export const ACTIVITY_COPY = {
   'daydream-bank': 'pulls bank spend for the money questions',
   'daydream-improve': 'the nightly self-improvement run',
   'daydream-stale-sweep': 'files notes left past their date after a grace period',
-  'backlog-grooming': 'merges twins and tidies the backlog',
   'build-progress-check': 'tells me when a build has gone quiet',
   'forge-schedules': 'fires scheduled builds',
 } satisfies Record<HeartbeatActivity, string>;
@@ -142,7 +140,7 @@ export const BUILD_COPY = {
     line: { plain: 'An idea I’ve said yes to joins one queue. Claude Code takes it, builds it in the repository it belongs to, and hands it back for me to try before anything goes live.', eng: 'One queue over the improvement backlog. Each accepted item carries a handoff that moves through fixed states, and refuses to skip one.' },
   },
   backlog: {
-    line: { plain: 'Every idea, from wherever it came, lands in one queue, and waits there for my yes.', eng: 'One intake, one board of work stages, and one queue of accepted work.' },
+    line: { plain: 'Every idea, from wherever it came, lands in one queue, and waits there for my yes.', eng: 'One intake, one list of open ideas, and one queue of accepted work.' },
   },
   verify: {
     line: { plain: 'A build has to prove itself the same way my own changes do, then again on GitHub.', eng: 'Every change walks a fixed verification chain, against the exact revision that will ship.' },
@@ -156,9 +154,9 @@ export const BUILD_COPY = {
 
 /** The redesigned pages' extra words. Same rules: no figures, a twin for every line. */
 export const BACKLOG_COPY = {
-  rivers: { plain: 'one of the ways an idea can reach the queue. However it arrives, it waits in the same line as everything else.', eng: 'an intake channel. Every channel files into the one board, deduplicated by key, so provenance is kept but there is no side door.' },
-  board: { plain: 'Every idea sits in one of these columns, and each column asks one question. Nothing can be dragged into live by hand, because a board that let me claim something shipped would be a board that lies.', eng: 'Work stages are derived, not asserted. Drags into building, verifying or live are refused, and nothing leaves live or verifying, so a shipped row can never be re-queued.' },
-  gaps: { plain: 'When I ask jkai for something it can’t do yet, it doesn’t pretend. It files the ask on the backlog in my words, so it can be built later.', eng: 'A capability gap is queued from the chat call and drained into the backlog out of band, so grooming never runs inside the turn. Kept as quoted data, never as a brief.' },
+  rivers: { plain: 'one of the ways an idea can reach the queue. However it arrives, it waits in the same line as everything else.', eng: 'an intake channel. Every channel files into the one backlog, deduplicated by key, so provenance is kept but there is no side door.' },
+  answer: { plain: 'Every idea has one page, and the same page follows it from the day it was suggested to the day it’s checked. Pick a step to see what happens there.', eng: 'One backlog item and one address from suggestion to verdict. The state is derived from the acceptance and the handoff, never set by hand.' },
+  gaps: { plain: 'When I ask jkai for something it can’t do yet, it doesn’t pretend. It files the ask on the backlog in my words, so it can be built later.', eng: 'A capability gap is queued from the chat call and drained into the backlog out of band, so nothing is filed inside the turn. Kept as quoted data, never as a brief.' },
   tap: { plain: 'Every idea waits for me to say yes, wherever it came from. Once I do, it is built in the repository it belongs to.', eng: 'Nothing is dispatched unattended. An accepted brief joins the Claude Code queue, which names the repository.' },
   night: { plain: 'While the house is asleep it works through the night in a fixed order, on a strict allowance.', eng: 'One heartbeat run walks the phases in order under hard budget and work caps.' },
   heartbeat: { plain: 'The little jobs behind daydream and the builder, each on its own clock. The bright part of a ring is when it may run.', eng: 'Heartbeat registry entries for the daydream and builder activities, with default cadence and active-hours window.' },

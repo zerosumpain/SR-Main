@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { startHandoff, type Handoff } from '$lib/selfimprove/handoff';
-import { buildDesk, stillLanding, type DeskInput, type DeskPullView, type QueueWork } from './desk';
+import { buildDesk, ideasByPull, ideasOf, stillLanding, suggestedWork, type DeskInput, type DeskPullView, type QueueWork } from './desk';
 
 const NOW = Date.parse('2026-12-24T09:00:00Z');
 const day = (n: number) => new Date(NOW - n * 86_400_000).toISOString();
@@ -21,7 +21,7 @@ describe('one line per piece of work', () => {
   it('puts an idea and its pull request on one line, with the idea’s reasons', () => {
     const { work } = desk({ open: [pull(5)], queue: [idea('a', { state: 'ready', link: 'http://preview.test/', prUrl: url('SR-Main', 5), measure: { what: 'Opens', now: '0', target: '3' } })] });
     expect(work).toHaveLength(1);
-    expect(work[0]).toMatchObject({ key: 'sr-main-5', origin: 'idea', why: 'Why it matters', promise: 'Opens: from 0 to 3', test: 'http://preview.test/', answer: 'a', home: '/jkai/develop/backlog?item=a', group: 'you' });
+    expect(work[0]).toMatchObject({ key: 'sr-main-5', origin: 'idea', why: 'Why it matters', promise: 'Opens: from 0 to 3', test: 'http://preview.test/', answer: 'a', home: '/releases/ideas/a', group: 'you' });
   });
   it('does not repeat an idea whose pull request has merged', () => {
     const d = desk({ merged: [pull(7, { mergedAt: day(0) })], queue: [idea('a', { state: 'ready', prUrl: url('SR-Main', 7) })] });
@@ -75,5 +75,18 @@ describe('merged is not live', () => {
     const { gone } = desk({ merged: [pull(1, { mergedAt: fresh }), pull(2, { mergedAt: fresh }), pull(3, { mergedAt: day(1) })], released: [{ repo: 'zerosumpain/SR-Main', number: 1, version: '2026.12.24.1', at: fresh }] });
     expect(gone[0].release?.version).toBe('2026.12.24.1');
     expect(gone.map((g) => stillLanding(g, NOW))).toEqual([false, true, false]);
+  });
+});
+
+describe('an idea before and after', () => {
+  it('is a row with his answer on it until he gives one', () => {
+    const w = suggestedWork({ id: 'item:a-b', title: 'T', detail: 'Why', from: 'From the workflow doctor', at: '2026-12-01T00:00:00Z', repo: 'SR-Main', home: '/releases/ideas/a-b' });
+    expect(w).toMatchObject({ key: 'item-a-b', origin: 'suggested', suggestion: 'item:a-b', answer: null, start: null, drop: null, pull: null });
+  });
+  it('is found again by the pull request that shipped it, in its own repository only', () => {
+    const queue = [{ slug: 'a', title: 'A', detail: '', criteria: [], handoff: { ...startHandoff({ repo: 'SR-Main', at: '2026-12-01T00:00:00Z' }), prUrl: 'https://github.com/zerosumpain/SR-Main/pull/5' } }];
+    const ideas = ideasByPull(queue as never);
+    expect(ideasOf(ideas, 'zerosumpain/SR-Main', [4, 5])).toEqual([{ title: 'A', href: '/releases/ideas/a', worked: null }]);
+    expect(ideasOf(ideas, 'zerosumpain/SR-Drive', [5])).toEqual([]);
   });
 });

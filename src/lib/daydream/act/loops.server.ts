@@ -16,6 +16,7 @@ import { countRaisedToday } from '../think/notes.server';
 import { localDayOf } from '../think/shelf';
 import { MAIL_ROOM_PATH, MAIL_ROOM_REASON } from '../mail-room';
 import { CHASES_PER_DAY, CHASE_MAX_AGE_DAYS, NO_STEP_REASON, SITE_IDEA_REASON, chaseDue, chaseOrder, chaseText, digestDue, digestText, type LoopRow } from './loops';
+import { IDEAS } from '../idea-href';
 
 export const LOOPS_KEY = 'daydream.loops';
 const KEEP_CHASES = 200;
@@ -179,7 +180,7 @@ export async function sendWeeklyDigest(now = new Date(), siteNews: (since: Date)
     category: 'daydream',
     title: text.title,
     body: text.body,
-    url: siteWeek ? '/jkai/daydreams/site' : rows.length ? FEED_PATH : MAIL_ROOM_PATH,
+    url: siteWeek ? IDEAS : rows.length ? FEED_PATH : MAIL_ROOM_PATH,
     dedupeKey: `daydream-digest:${week}`,
     channels: DAYDREAM_CHANNELS,
   }).catch(() => null);

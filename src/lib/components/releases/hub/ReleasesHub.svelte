@@ -236,6 +236,7 @@
           items={data.items}
           days={data.days}
           sessions={data.sessions}
+          ideas={data.ideas}
           filters={data.filters}
           hasMore={data.hasMore}
           today={data.today}

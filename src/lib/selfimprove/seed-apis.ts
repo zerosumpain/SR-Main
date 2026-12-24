@@ -302,17 +302,6 @@ export async function ensureSystemCollections(): Promise<void> {
     },
     SYSTEM_ACTOR,
   );
-  await ensureCollection(
-    COLLECTIONS.epics,
-    {
-      name: 'Improvement Themes',
-      description:
-        'Groupings found in the backlog — which queued ideas are restatements of one another, and what the owner decided about each.',
-      isSystem: true,
-      defaultPermissions: SYSTEM_PERMISSIONS.improvement_epics,
-    },
-    SYSTEM_ACTOR,
-  );
 }
 
 /**

@@ -5,6 +5,8 @@
 // that reaches `$lib/db` fails the BUILD, not the type-check. The counts that
 // feed the rail live next door in `hub-counts.server.ts`.
 
+import { IDEAS } from './idea-href';
+
 export const HUB_BASE = '/jkai/daydreams';
 
 /** One tab in the rail. Structurally the shell's `ShellTab`, declared here so
@@ -21,10 +23,11 @@ export interface HubTab {
  *  page; the rest are not daydream at all and are only housed here. The old
  *  engine rooms (memory, places, money, engine, discoveries, calendar, feed)
  *  are 308 stubs to the feed since P4 of the 2026-09-25 simplification; the
- *  backlog, improvement and the doctor moved to the build process, /jkai/develop.
+ *  backlog, improvement and the doctor moved out, and what is suggested for the
+ *  site is on /releases/ideas.
  *  Solutions joined Impact on 2026-12-21: "what did it lead to" and "is it worth
  *  having" were one question on two pages. */
-export const ROOMS = ['feed', 'mail', 'watches', 'briefing', 'site', 'impact'] as const;
+export const ROOMS = ['feed', 'mail', 'watches', 'briefing', 'impact'] as const;
 export type RoomId = (typeof ROOMS)[number];
 
 export function isRoom(s: string | null | undefined): s is RoomId {
@@ -61,8 +64,6 @@ export function hubTabs(c: BadgeCounts): HubTab[] {
     // The 07:00 digest's room. Without a tab of its own the rail fell back to
     // lighting Noticed while you read it.
     room('briefing', 'Briefing'),
-    // Every page, app and service, and what the daily review made of it.
-    room('site', 'The site'),
     // Everything a note led to, then whether it is worth having.
     room('impact', 'What came of it'),
   ];
@@ -74,7 +75,6 @@ export const ROOM_HEAD: Record<RoomId, { title: string; line: string }> = {
   mail: { title: 'Mail room', line: 'What your mail, calendar and documents say, read so you do not have to.' },
   watches: { title: 'Watches', line: 'Name one thing to look out for. jkai checks it on a schedule and tells you only when something new turns up.' },
   briefing: { title: 'Briefing', line: 'The morning read, ready at 07:00.' },
-  site: { title: 'The site', line: 'How every page, app and service has been this month, and the changes suggested for them.' },
   impact: { title: 'What came of it', line: 'Everything a note led to, and whether daydream is worth having.' },
 };
 
@@ -117,10 +117,12 @@ export function legacyTabTarget(url: { searchParams: URLSearchParams }): string 
   const qs = q.toString();
   // No fragment: a server `load` may not read `url.hash` (SvelteKit throws),
   // and it does not need to — the browser carries it across a 3xx.
-  // The backlog and improvement left the hub for /jkai/develop; old tabs follow.
+  // The backlog and improvement left the hub; old tabs follow.
   const path =
-    tab === 'backlog' || tab === 'improvement'
-      ? `/jkai/develop/${tab}`
+    tab === 'backlog'
+      ? IDEAS
+      : tab === 'improvement'
+        ? '/jkai/develop/improvement'
       : tab === 'solutions'
         ? `${HUB_BASE}/impact`
         : isRoom(tab) && tab !== 'feed'

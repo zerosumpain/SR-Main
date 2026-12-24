@@ -2,7 +2,7 @@
   // One queue: everywhere an idea can come from, stood in line for the night shift. One
   // figure for each source the backlog knows, in the order it lists them, and I'm the first.
   import Key from '$lib/components/now/Key.svelte';
-  import type { IdeaSource } from '$lib/selfimprove/board';
+  import type { IdeaSource } from '$lib/selfimprove/intake';
   import { SOURCE_COPY } from '../../lib/build';
   import { queue } from '../../lib/paint/queue';
   import Living from '../art/Living.svelte';

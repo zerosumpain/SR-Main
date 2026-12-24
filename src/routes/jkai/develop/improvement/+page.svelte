@@ -5,12 +5,12 @@
   // merge started: 33 tools shipped in a fortnight, none ever called.
   import { mayFollow } from '$lib/member-view';
   import type { PageData } from './$types';
+  import { IDEAS } from '$lib/daydream/idea-href';
   import DaydreamShell from '$lib/components/jkai/daydream/hub/DaydreamShell.svelte';
   import DsVocab from '$lib/components/jkai/daydream/hub/DsVocab.svelte';
   import SectionHead from '$lib/components/sr/SectionHead.svelte';
   import NightTimeline from '$lib/components/builds/improvement/NightTimeline.svelte';
   import LoopScoreboard from '$lib/components/builds/improvement/LoopScoreboard.svelte';
-  import { developRooms } from '$lib/builds/develop-nav';
   import RollupGrid from '$lib/components/jkai/daydream/hub/RollupGrid.svelte';
   import type { RollupCell } from '$lib/components/jkai/daydream/hub/types';
   import ImprovementPanel from '$lib/components/builds/improvement/ImprovementPanel.svelte';
@@ -32,6 +32,8 @@
       .map(([c, n]) => `${n} ${c}`)
       .join(' · '),
   );
+  // The ideas are the owner's; a member's tile links nowhere.
+  const ideas = $derived(data.member ? undefined : IDEAS);
   const cells = $derived<RollupCell[]>([
     {
       key: 'intake',
@@ -40,16 +42,16 @@
       value: String(story.intake.week),
       sub: channelLine || 'nothing new queued this week',
       tone: story.intake.week ? 'steady' : 'quiet',
-      href: '/jkai/develop/backlog',
+      href: ideas,
     },
     {
       key: 'tap',
       mark: '2',
       label: 'Waiting for you',
       value: String(story.awaitingTap),
-      sub: 'a build or watch starts only once you accept its brief',
+      sub: 'nothing is built until you say yes',
       tone: story.awaitingTap ? 'action' : 'quiet',
-      href: '/jkai/develop/backlog',
+      href: ideas,
     },
     {
       key: 'ideas',
@@ -58,9 +60,7 @@
       value: String(story.backlog.open),
       sub: `${story.backlog.engine} about the engine itself · ${story.backlog.shipped} shipped all time`,
       tone: story.backlog.open ? 'steady' : 'quiet',
-      // The queue is its own room. The ledger below explains what changed;
-      // Backlog is where waiting work is managed.
-      href: '/jkai/develop/backlog',
+      href: ideas,
     },
     {
       key: 'tools',
@@ -88,7 +88,7 @@
 
 <DaydreamShell
   path="/jkai/develop/improvement"
-  kicker="Develop"
+  kicker="Admin"
   title={['Improvement']}
   compactCover
   standfirst="What the site built for itself overnight, what it cost, and whether anyone uses it."
@@ -97,8 +97,6 @@
     { label: 'Waiting for you', value: String(story.awaitingTap) },
     { label: 'Queued', value: String(story.backlog.open) },
   ]}
-  tabs={developRooms()}
-  active="improvement"
   footer={[
     'strangeramblings.com/jkai/develop/improvement',
     'ideas → your tap → build → verify → live',
@@ -109,7 +107,7 @@
 <nav class="improvement-actions" aria-label="Improvement actions">
   <a class="cta" href="/jkai/develop/doctor">Open Doctor →</a>
   {#if data.controls}<a class="btn" href="#controls">Controls ↓</a>{/if}
-  <a class="btn" href="/jkai/develop/backlog">Epic backlog →</a>
+  {#if ideas}<a class="btn" href={ideas}>Ideas →</a>{/if}
 </nav>
 
 {#if !data.member && data.controls}

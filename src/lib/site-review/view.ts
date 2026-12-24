@@ -1,7 +1,7 @@
-// src/lib/site-review/view.ts — what the site page draws, worked out before it draws it. PURE.
+// src/lib/site-review/view.ts — what /releases/ideas draws, worked out before it draws it. PURE.
 //
-// Four posters: the street (every surface), the line (what he said yes to), the
-// days (what the reviews thought of) and the month (what the counting found).
+// The street (every surface), the days (what the reviews thought of), the month
+// (what the counting found), and how far one accepted idea has got.
 
 import { CHECK_AFTER_DAYS, STATE_LABEL, WORKED_LABEL, type Handoff } from '$lib/selfimprove/handoff';
 import { full, plural, spread, tally } from '$lib/now/maths';
@@ -139,32 +139,18 @@ export interface LineItem {
   worked: 'worked' | 'partly' | 'no' | 'cannot_tell' | null;
   where: string;
   promise: string | null;
-  link: string | null;
 }
 
 const STOP_OF: Record<Handoff['state'], number> = { queued: 0, building: 1, ready: 2, live: 3 };
 
-/** What needs him first, then what is moving, then what has landed. */
-export function lineOf(items: ReadonlyArray<{ slug: string; title: string; handoff: Handoff }>): LineItem[] {
-  const rank = (i: LineItem): number => [2, 1, 0, 3, 4][i.stop];
-  return items
-    .map(({ slug, title, handoff: h }): LineItem => {
-      const checkOn = h.liveAt ? shortDay(new Date(Date.parse(h.liveAt) + CHECK_AFTER_DAYS * 86_400_000).toISOString()) : null;
-      const where =
-        h.worked ? `${WORKED_LABEL[h.worked.result]}. ${h.worked.why}`
-        : h.state === 'live' ? `Live since ${shortDay(h.liveAt ?? h.at)}.${h.measure && checkOn ? ` It is checked on ${checkOn}.` : ''}`
-        : `${STATE_LABEL[h.state]}, in ${h.repo}, since ${shortDay(h.at)}.`;
-      return {
-        slug,
-        title,
-        stop: h.worked ? 4 : STOP_OF[h.state],
-        worked: h.worked?.result ?? null,
-        where,
-        promise: h.measure ? `${h.measure.what}: from ${h.measure.now} to ${h.measure.target}.` : null,
-        link: h.state === 'ready' ? (h.link ?? h.prUrl) : null,
-      };
-    })
-    .sort((a, b) => rank(a) - rank(b));
+/** Where one accepted idea has got to. */
+export function lineItem({ slug, title, handoff: h }: { slug: string; title: string; handoff: Handoff }): LineItem {
+  const checkOn = h.liveAt ? shortDay(new Date(Date.parse(h.liveAt) + CHECK_AFTER_DAYS * 86_400_000).toISOString()) : null;
+  const where =
+    h.worked ? `${WORKED_LABEL[h.worked.result]}. ${h.worked.why}`
+    : h.state === 'live' ? `Live since ${shortDay(h.liveAt ?? h.at)}.${h.measure && checkOn ? ` It is checked on ${checkOn}.` : ''}`
+    : `${STATE_LABEL[h.state]}, in ${h.repo}, since ${shortDay(h.at)}.`;
+  return { slug, title, stop: h.worked ? 4 : STOP_OF[h.state], worked: h.worked?.result ?? null, where, promise: h.measure ? `${h.measure.what}: from ${h.measure.now} to ${h.measure.target}.` : null };
 }
 
 // ── The days ───────────────────────────────────────────────────────────────
@@ -213,21 +199,6 @@ export function reviewDays(runs: readonly RunLike[], now: Date): ReviewDay[] {
       : `${[through && `${through} reached you`, rejected && `${rejected} rejected`].filter(Boolean).join(', ')}.`;
     return { label, looked: here.map((r) => r.title).join(', '), through, rejected, say };
   });
-}
-
-export interface Suggestion {
-  title: string;
-  page: string;
-  when: string;
-  href: string | null;
-  /** What the second model said for it. */
-  why: string;
-  answer: Answer;
-}
-
-/** The ideas that reached him, newest first. */
-export function suggestions(runs: readonly RunLike[], answers: Readonly<Record<string, Answer>>, link: (noteId: string) => string): Suggestion[] {
-  return runs.flatMap((r) => r.ideas.filter((i) => i.shown).map((i) => ({ title: i.title, page: r.title, when: shortDay(r.at), href: i.noteId ? link(i.noteId) : null, why: i.why, answer: (i.noteId && answers[i.noteId]) || null })));
 }
 
 export const ANSWER_LABEL = (a: Answer): string => (a === 'yes' ? 'You said yes' : a === 'no' ? 'You said no' : a === 'later' ? 'You said not now' : 'Waiting for your answer');

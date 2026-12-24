@@ -1,13 +1,14 @@
 <script lang="ts">
-  // The owner's four pages about shipping, under the cover of each of them.
-  // Nobody else is offered this strip: the other three are not theirs to open.
+  // The owner's five pages about shipping, under the cover of each of them.
+  // Nobody else is offered this strip: the other four are not theirs to open.
   import { onMount } from 'svelte';
 
-  type Room = 'work' | 'log' | 'cost' | 'repositories';
+  type Room = 'work' | 'ideas' | 'log' | 'cost' | 'repositories';
   let { here }: { here: Room } = $props();
 
   const ROOMS: { id: Room; href: string; label: string }[] = [
     { id: 'work', href: '/releases/work', label: 'On the way' },
+    { id: 'ideas', href: '/releases/ideas', label: 'Ideas' },
     { id: 'log', href: '/releases', label: 'The log' },
     { id: 'cost', href: '/releases/cost', label: 'What it cost' },
     { id: 'repositories', href: '/releases/repositories', label: 'Repositories' },

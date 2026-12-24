@@ -12,7 +12,7 @@ import { getLLMClient } from '$lib/llm/client';
 import { resolveDaydreamModel } from '$lib/daydream/model';
 import { reasonOf, REASON_LABEL } from '$lib/daydream/reasons';
 import { SITE_IDEA_REASON } from '$lib/daydream/act/loops';
-import { storeSolve } from '$lib/daydream/act/solution';
+import { readSolve, storeSolve } from '$lib/daydream/act/solution';
 import { QUESTION_EVIDENCE_KIND, slugOf } from '$lib/daydream/think/audit';
 import { persistCandidates } from '$lib/daydream/thought-store';
 import { getSetting, setSetting } from '$lib/server/models/settings';
@@ -195,6 +195,22 @@ export async function checkOneShipped(now: Date, site?: SiteState): Promise<stri
   const result: Worked = (WORKED as readonly string[]).includes(o.result ?? '') ? (o.result as Worked) : 'cannot_tell';
   await setHandoff(due.slug, { ...due.handoff, worked: { at: now.toISOString(), result, now: String(o.now ?? 'not recorded').slice(0, 80), why: String(o.why ?? 'The check gave no reason.').slice(0, 300) } });
   return `${due.title}: ${result}`;
+}
+
+/** The review's ideas he has not answered, newest first. */
+export async function openSiteIdeas(): Promise<Array<{ id: string; title: string; detail: string; at: string; repo: string; measure: { what: string; now: string; target: string } | null; smallest: string }>> {
+  const rows = await db
+    .select({ id: daydreamThoughts.id, title: daydreamThoughts.title, narrative: daydreamThoughts.narrative, explanation: daydreamThoughts.explanation, actions: daydreamThoughts.proposedActions, at: daydreamThoughts.createdAt })
+    .from(daydreamThoughts)
+    .where(and(eq(daydreamThoughts.suppressedReason, SITE_IDEA_REASON), isNull(daydreamThoughts.feedback), eq(daydreamThoughts.status, 'suppressed')))
+    .orderBy(desc(daydreamThoughts.createdAt))
+    .limit(WAIT_DAYS);
+  return rows.flatMap((r) => {
+    const solve = readSolve(r.actions);
+    if (solve?.plan.kind !== 'build' || !solve.plan.site || solve.stored.done) return [];
+    const { repo, measure, smallest } = solve.plan.site;
+    return [{ id: r.id, title: r.title, detail: r.narrative ?? r.explanation, at: r.at.toISOString(), repo, measure, smallest }];
+  });
 }
 
 /** His answers to site ideas, for the goals on the page. */

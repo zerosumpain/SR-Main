@@ -36,8 +36,9 @@
     live?: boolean;
     liveBusy?: boolean;
     ontoggleLive?: () => void;
-    tabs: ShellTab[];
-    active: string;
+    /** Left out by a page that is not one of a set: it gets no rail. */
+    tabs?: ShellTab[];
+    active?: string;
     /** For a tab with no `href` — in-page state, the shape /jkai/develop keeps. */
     ontab?: (id: string) => void;
     /**
@@ -75,8 +76,8 @@
     live = true,
     liveBusy = false,
     ontoggleLive = undefined,
-    tabs,
-    active,
+    tabs = [],
+    active = '',
     ontab = undefined,
     actions = undefined,
     masthead = undefined,
@@ -149,7 +150,7 @@
        Sticky at the top of the jkai scroll container. Horizontally scrollable
        on a phone rather than wrapping to three rows: twelve tabs wrapped is a
        block of chrome taller than the first card under it. -->
-  <nav class="ds-rail" aria-label="Daydream sections">
+  {#if tabs.length || actions}<nav class="ds-rail" aria-label="Daydream sections">
     <div class="ds-inner ds-rail-inner" class:has-actions={!!actions}>
       {#each tabs as t (t.id)}
         {#if t.href}
@@ -178,7 +179,7 @@
       {/each}
       {#if actions}<div class="ds-rail-actions">{@render actions()}</div>{/if}
     </div>
-  </nav>
+  </nav>{/if}
   {/snippet}
 
     {@render children()}

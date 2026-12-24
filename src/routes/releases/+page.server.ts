@@ -2,6 +2,8 @@ import { SOURCE_FOOTPRINT } from 'virtual:sr-source-footprint';
 import { getReleaseShowcase } from '$lib/releases/public';
 import { YARD_WEEKS, getReleaseConsole, parseConsoleFilters, weeklyCadence } from '$lib/releases/console';
 import { isOwnerRequest } from '$lib/server/owner';
+import { ideasByPull } from '$lib/releases/desk';
+import { loadQueue } from '$lib/site-review/queue.server';
 import { getReleaseSessions } from '$lib/releases/sessions.server';
 import { withPrivateFootprint } from '$lib/releases/private-footprint.server';
 import { loadArchivedRepositories } from '$lib/releases/repository-archive.server';
@@ -53,9 +55,14 @@ export const load: PageServerLoad = async (event) => {
     // not carry session prose, prompts or per-stage costs at all — shipping the
     // bytes and hiding them behind {#if owner} is the disclosure this page's
     // whole design exists to prevent.
-    const [sessions, archived] = await Promise.all([
+    const [sessions, archived, ideas] = await Promise.all([
       getReleaseSessions(console_.items.map((i) => i.id)),
       loadArchivedRepositories(),
+      // The log is still the log without them.
+      loadQueue({ live: true }).then(ideasByPull, (err) => {
+        console.error('[releases] ideas not read:', err instanceof Error ? err.message : err);
+        return {};
+      }),
     ]);
     const source = withPrivateFootprint(SOURCE_FOOTPRINT, undefined, undefined, archived);
     return {
@@ -63,6 +70,7 @@ export const load: PageServerLoad = async (event) => {
       mode: 'owner' as const,
       ...console_,
       sessions,
+      ideas,
       today,
       now: new Date().toISOString(),
       sampleData: process.env.SHIPPED_PREVIEW_SAMPLE_DATA === '1',

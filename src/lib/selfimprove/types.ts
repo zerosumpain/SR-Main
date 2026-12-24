@@ -26,12 +26,6 @@ export const COLLECTIONS = {
   // from a previous night's failure. Ideas now persist with attempt counts and
   // last-error, so the engine resumes work instead of restarting it.
   backlog: 'improvement_backlog',
-  // Themes found in the backlog: which queued ideas are restatements of one
-  // another. Written by the clusterer, ruled on by the owner. A DECLINED
-  // grouping is kept, never deleted — the same rule `daydream_capabilities`
-  // follows, and for the same reason: a proposal that can re-propose its own
-  // refusals is a proposal with no memory.
-  epics: 'improvement_epics',
   // Versioned overlay controlling how tools are DESCRIBED and which are
   // directly visible — the engine's lever on call efficiency. Owned by
   // $lib/toolpolicy/policy.ts, which is also read by the MCP server, so the
@@ -210,15 +204,6 @@ export type ActionKind =
   | 'delivery_started'
   /** A recurring monitor was generated and scheduled. */
   | 'watch_created'
-  /**
-   * The queue was scanned for themes and new groupings were proposed.
-   *
-   * Its OWN kind, not `proposal`. A proposal is an idea for new work; this is
-   * an observation about work already queued, and folding it into the same
-   * counter would inflate a number two dashboards print. The doctor's
-   * escalation kind exists for exactly this reason and a test caught it.
-   */
-  | 'themes_found'
   /** Calls-per-turn was measured and snapshotted. */
   | 'efficiency_measured'
   /** A new tool-call policy version went live on trial. */
@@ -393,7 +378,7 @@ import type { BacklogNote, GroomedBrief as BacklogGroomingData } from '$lib/jkai
 
 
 /**
- * Which channel an idea arrived through — the closed set lives in `./board`,
+ * Which channel an idea arrived through — the closed set lives in `./intake`,
  * which is the PURE module a `.svelte` file may value-import. Type-only here,
  * so this direction is erased and no cycle exists at runtime.
  *
@@ -402,8 +387,8 @@ import type { BacklogNote, GroomedBrief as BacklogGroomingData } from '$lib/jkai
  * it. Same trap as the `NEWS_SOURCES` move on 2026-09-04.
  */
 import type { Handoff } from './handoff';
-import type { IdeaSource } from './board';
-export type { IdeaSource } from './board';
+import type { IdeaSource } from './intake';
+export type { IdeaSource } from './intake';
 
 /** One producer's request for a backlog idea. See `BacklogItemData.citations`. */
 export interface BacklogCitation {
@@ -458,7 +443,7 @@ export interface BacklogItemData {
   buildRef?: string;
   /** The `daydream_capabilities` row this came from. Historical: the appetite
    *  ledger was retired by D3 (2026-09-26) and nothing writes this any more,
-   *  but rows queued before then still carry it and the board groups by it. */
+   *  but rows queued before then still carry it. */
   capabilitySlug?: string;
   /** Which channel it FIRST arrived through. Absent on rows written before the
    *  field existed, which read `unattributed` and are never guessed at. */
@@ -481,12 +466,7 @@ export interface BacklogItemData {
   /** Where an accepted item has got to with Claude Code (`$lib/site-review/queue`). Additive JSON. */
   handoff?: Handoff;
 
-  // ── Owner edits from the queue board (2026-09-04) ────────────────────────
-  //
-  // All three are additive fields on a datastore record, so nothing here needs
-  // a migration. They exist because the queue reached 455 rows with 280 of the
-  // 352 open ones tied on priority 2, and the room had no lever at all: the
-  // engine could add to the pile and nothing could sort, merge or close it.
+  // ── Owner edits, all additive ────────────────────────────────────────────
 
   /**
    * The slug this item was FOLDED INTO, when the owner judged it a restatement
@@ -500,30 +480,16 @@ export interface BacklogItemData {
    * tomorrow. Deleting the loser would resurrect it.
    */
   foldedInto?: string;
-  /** How many siblings were folded INTO this one. Display only. */
-  foldedCount?: number;
-  /** Why it was parked, in the owner's words or the board's. Shown on the card
-   *  so a parked item never reads as an unexplained disappearance. */
+  /** Why it was parked, in the owner's words or the site's. */
   parkedReason?: string;
   /**
    * Removed from the owner-facing backlog. The record remains as a tombstone
    * so the nightly proposer cannot silently recreate the same slug tomorrow.
    * A shipped row keeps its shipped status; an open row is abandoned as part
-   * of removal, so no build lane can pick it while the board hides it.
+   * of removal, so no build lane can pick it while the pages hide it.
    */
   removedAt?: string;
   removedBy?: 'owner';
-  /**
-   * Grouping key for the board's swimlanes.
-   *
-   * Owner-set in P2. The automatic clusterer is P3 and MUST reuse
-   * `findRelatedIdea` in `narrative.ts` — that function is the one definition
-   * of "related" here, and it already carries the three-shared-content-words
-   * threshold that stopped "live" and "api" matching everything.
-   */
-  epicSlug?: string;
-
-  // ── Grooming and burndown (2026-09-04, second pass) ──────────────────────
 
   /** What a person said about this item. Additive JSON; no migration. */
   notes?: BacklogNote[];
@@ -531,72 +497,12 @@ export interface BacklogItemData {
   /**
    * When this row actually settled — shipped, parked, folded or removed.
    *
-   * `updatedAt` was the only date a settled row carried, and a priority edit
-   * moves it, so an item parked in July and re-prioritised from the board
-   * yesterday reads as "settled yesterday". `drained` on the inflow strip
-   * already says out loud that this over-states the drain; a burndown drawn
-   * off it does not over-state one number, it draws a wrong shape.
-   *
-   * Written on the transition by `setParked`, `foldItems`, `removeBacklogItem`
-   * and `markAttempt`, and DELETED when an item comes back to `open` — a row
-   * carrying both `status: 'open'` and a settled date is a contradiction the
-   * reconstruction would have to guess its way out of.
-   *
-   * Absent on every row that settled before this field existed. Those fall
-   * back to `updatedAt`, and the chart says how many it is drawing that way
-   * rather than presenting the fallback as a record.
+   * `updatedAt` moves with any edit, so it cannot say this. Written on the
+   * transition by `setParked`, `removeBacklogItem` and `markAttempt`, and
+   * DELETED when an item comes back to `open`. Absent on rows that settled
+   * before the field existed.
    */
   settledAt?: string;
-}
-
-/**
- * `proposed` — the clusterer found it, nobody has ruled.
- * `accepted` — the owner said yes; every member now carries its `epicSlug`.
- * `declined` — the owner said no. Kept, never deleted, and never re-proposed
- *              while the membership is unchanged.
- */
-export type EpicStatus = 'proposed' | 'accepted' | 'declined';
-
-/**
- * Shape of an `improvement_epics` record's `data`.
- *
- * **No sentence in here is written by anything.** `label` is the shortest
- * member title, verbatim; `keywords` are words the members actually share.
- * The rule `narrative.ts` set for this engine — a stored line always renders
- * as recorded, so filler prose would stamp full confidence on a guess.
- */
-export interface EpicData {
-  groomingOverrides?: string[];
-  groomingHistory?: import('./backlog-room').GroomingAction[];
-  groomingKept?: string[];
-  automatic?: boolean;
-  deliverableIds?: string[];
-  ownerTitle?: string;
-  summary?: string;
-  /** Queued consolidated brief; source records remain linked and retained. */
-  mergedInto?: string;
-  /** Derived from the sorted member slugs — see `clusterSlug`. */
-  slug: string;
-  label: string;
-  keywords: string[];
-  memberSlugs: string[];
-  /** The open/shipped split AS RECORDED when the theme was found. The board
-   *  trims its settled rows, so a card that counted only what the board is
-   *  currently showing would under-report a theme's shipped members — which is
-   *  the half that makes it worth ruling on. */
-  openSlugs: string[];
-  shippedSlugs: string[];
-  /** How much it is worth ruling on, 0..1, with every input named. */
-  score: number;
-  components: Record<string, number>;
-  /** Members an already-shipped sibling appears to cover, at proposal time. */
-  servedCount: number;
-  status: EpicStatus;
-  /** owner | engine — who ruled, so the room can say. */
-  decidedBy?: string;
-  decidedAt?: string;
-  createdAt: string;
-  updatedAt: string;
 }
 
 /**
@@ -680,12 +586,6 @@ export const SYSTEM_PERMISSIONS: Record<string, PermissionSet> = {
   // Idea queue: jkai can read it (so chat can answer "what are you working on"),
   // the engine and owner write it.
   improvement_backlog: {
-    read: ['owner', 'jkai', 'system'],
-    write: ['system', 'owner'],
-    delete: ['owner', 'system'],
-  },
-  // Backlog themes. Same shape as the queue it groups.
-  improvement_epics: {
     read: ['owner', 'jkai', 'system'],
     write: ['system', 'owner'],
     delete: ['owner', 'system'],

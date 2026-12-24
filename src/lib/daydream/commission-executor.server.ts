@@ -102,8 +102,6 @@ async function settle(row: CommissionRow, token: string, evidence: EvidenceResul
     await recordEvent(tx, { ...current, revision: current.revision + 1 }, failure ? 'execution.blocked' : 'outcome.recorded',
       failure ? 'A double-check needs your attention' : review ? `Double-check: ${VERDICT_WORDS[review.verdict].toLowerCase()}` : 'Your double-check report is ready', 'workflow',
       { runId: current.workflow_run_id, available: evidence.length - missing, unavailable: missing, verdict: review?.verdict ?? null }, true);
-    await tx.execute(sql`UPDATE datastore_records SET data=data || ${JSON.stringify({ commissioningState: state, updatedAt: new Date().toISOString() })}::jsonb,
-      version=version+1,updated_at=now() WHERE key=${row.backlog_slug} AND collection_id=(SELECT id FROM datastore_collections WHERE slug='improvement_backlog')`);
     return { state, summary };
   });
 }
@@ -206,8 +204,6 @@ export async function reconcileCommissions(): Promise<void> {
         'reconciler', { previousRunId: row.workflow_run_id, generation, attempts }, true);
       if (retry) await tx.execute(sql`INSERT INTO daydream_commission_outbox(commission_id,event_id,kind,payload)
         VALUES (${row.id}::uuid,${event}::uuid,'dispatch',${JSON.stringify({ commissionId: row.id, generation, specHash: row.spec_hash })}::jsonb)`);
-      await tx.execute(sql`UPDATE datastore_records SET data=data || ${JSON.stringify({ commissioningState: state })}::jsonb,
-        version=version+1,updated_at=now() WHERE key=${row.backlog_slug} AND collection_id=(SELECT id FROM datastore_collections WHERE slug='improvement_backlog')`);
     }
   });
 }

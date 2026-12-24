@@ -21,7 +21,7 @@ import { join, resolve } from 'node:path';
 
 import { STAGES } from '$lib/daydream/think/explain';
 import { COMMISSION_STATES } from '$lib/daydream/commissioning';
-import { IDEA_SOURCES } from '$lib/selfimprove/board';
+import { IDEA_SOURCES } from '$lib/selfimprove/intake';
 import { HANDOFF_STATES } from '$lib/selfimprove/handoff';
 import { EDGE_KINDS } from '$lib/codegraph/query';
 import { GATE_NAMES } from '$lib/codegraph/gates';

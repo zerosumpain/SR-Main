@@ -52,15 +52,10 @@ describe.skipIf(!enabled)('commission transactions against isolated local Postgr
     mock.read.mockReset().mockResolvedValue({ failed: false, card: { text: 'Synthetic source: one payment and its receipt.' } });
     mock.runtime.mockReset().mockResolvedValue({ runId: 'synthetic-runtime-receipt' });
     mock.redTeam.mockReset().mockRejectedValue(new Error('no model in this test'));
-    await db.execute(sql`INSERT INTO datastore_collections(slug,name,is_system,created_by,default_permissions)
-      VALUES ('improvement_backlog','Improvement backlog',true,'system',
-        '{"read":["owner","jkai","system"],"write":["system","owner"],"delete":["owner","system"]}'::jsonb)
-      ON CONFLICT (slug) DO NOTHING`);
   });
   afterAll(async () => {
     for (const id of thoughts) {
       await db.execute(sql`DELETE FROM notification_events WHERE data->>'thoughtId'=${id}`);
-      await db.execute(sql`DELETE FROM datastore_records WHERE data->>'commissionId' IN (SELECT id::text FROM daydream_commissions WHERE thought_id=${id})`);
       await db.execute(sql`DELETE FROM daydream_thoughts WHERE id=${id}`);
       await db.execute(sql`DELETE FROM jkai_memories WHERE provenance->>'sourceId'=${id}`);
     }
@@ -70,13 +65,15 @@ describe.skipIf(!enabled)('commission transactions against isolated local Postgr
     }
     for (const id of notificationIds) await db.execute(sql`DELETE FROM notification_events WHERE id=${id}::uuid`);
   });
-  it('concurrent preparation creates one backlog proposal and no dispatch', async () => {
+  it('concurrent preparation makes one proposal, no dispatch, and files nothing in the queue', async () => {
     const id = await thought();
     const proposals = await Promise.all(Array.from({ length: 5 }, () => prepareCommission(id)));
     expect(new Set(proposals.map(p => p.id)).size).toBe(1);
     expect(proposals[0].state).toBe('awaiting_approval');
     const outbox = await db.execute(sql`SELECT kind FROM daydream_commission_outbox WHERE commission_id=${proposals[0].id}::uuid`);
     expect(outbox.rows.map(r => r.kind)).toEqual(['notification']);
+    const filed = await db.execute(sql`SELECT id FROM datastore_records WHERE data->>'commissionId'=${proposals[0].id}`);
+    expect(filed.rows).toHaveLength(0);
   });
   it('replayed approval is idempotent, changed input and stale competing decisions fail', async () => {
     const c = await prepareCommission(await thought()); const input = approval(c);

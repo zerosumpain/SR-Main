@@ -11,8 +11,6 @@
 // because nobody thought to strip it. Pure: no server imports, so each rule is
 // unit-tested on its own (index.test.ts).
 
-import type { BacklogEpic } from '$lib/selfimprove/backlog-room';
-import type { BoardView, IdeaSource, WorkItem } from '$lib/selfimprove/board';
 import type { DoctorRunData, NarrativeRun, PhaseName, PhaseRecord } from '$lib/workflows-client/doctor-client';
 
 // ── develop ──────────────────────────────────────────────────────────────────
@@ -59,99 +57,6 @@ export function memberArchiveRow<
     iterationCount: b.iterationCount,
     tokensUsed: null,
     createdAt: b.createdAt,
-  };
-}
-
-/**
- * The channels whose item titles are the engine's words about the site's own
- * tools. Everything else was written from something personal — a question the
- * owner asked, a chat he analysed, a daydream note, a workflow of his that
- * failed, his own entry — or cannot be traced (`unattributed`), so its title
- * is replaced.
- */
-const TITLE_SAFE_INTAKE: ReadonlySet<IdeaSource> = new Set<IdeaSource>(['engine', 'health', 'starved', 'appetite', 'toolsmith']);
-
-const INTAKE_WORDS: Partial<Record<IdeaSource, string>> = {
-  owner: 'An idea John added',
-  question: 'An idea from a question',
-  think: 'An idea from daydream',
-  fault: 'An idea from daydream',
-  doctor: 'A fix the workflow doctor asked for',
-  trace: 'An idea from a chat',
-  chat: 'A build John commissioned',
-  phone: 'A build John commissioned',
-};
-
-function titleIsSafe(i: WorkItem): boolean {
-  return i.intake !== null && TITLE_SAFE_INTAKE.has(i.intake);
-}
-
-export function memberWorkItem(i: WorkItem): WorkItem {
-  return {
-    id: i.id,
-    source: i.source,
-    slug: i.slug,
-    title: titleIsSafe(i) ? i.title : (i.intake && INTAKE_WORDS[i.intake]) || 'An idea',
-    detail: '',
-    grooming: null,
-    kind: i.kind,
-    lane: i.lane,
-    stage: i.stage,
-    backlogStatus: i.backlogStatus,
-    priority: i.priority,
-    attempts: i.attempts,
-    attemptCeiling: i.attemptCeiling,
-    createdAt: i.createdAt,
-    updatedAt: i.updatedAt,
-    lastError: null,
-    artifact: null,
-    artifactHref: null,
-    calls: i.calls,
-    errorRate: i.errorRate,
-    newData: i.newData,
-    alreadyServed: i.alreadyServed,
-    servedBy: null,
-    foldedCount: i.foldedCount,
-    foldedInto: i.foldedInto,
-    parkedReason: null,
-    epicSlug: i.epicSlug,
-    epicLabel: '',
-    capabilitySlug: null,
-    intake: i.intake,
-    score: null,
-    evidence: [],
-    noteCount: 0,
-    lastNoteAt: null,
-    settledAt: i.settledAt,
-    // Read-only: the room's controls are the owner's, and every one is a POST.
-    actionable: false,
-  };
-}
-
-/**
- * The backlog room, redacted. An epic's title is built from its members'
- * titles, so it is kept only when every member's title is; otherwise it is
- * named by position and its categories.
- */
-export function memberBacklog(epics: BacklogEpic[], board: BoardView): { epics: BacklogEpic[]; board: BoardView } {
-  const outEpics = epics.map((e, n) => {
-    const safe = e.deliverables.every(titleIsSafe) && e.combinedDeliveries.every(titleIsSafe);
-    return {
-      slug: e.slug,
-      title: safe ? e.title : `Group ${n + 1}${e.categories.length ? ` · ${e.categories.join(', ')}` : ''}`,
-      summary: '',
-      priority: e.priority,
-      stage: e.stage,
-      deliverables: e.deliverables.map(memberWorkItem),
-      combinedDeliveries: e.combinedDeliveries.map(memberWorkItem),
-      categories: e.categories,
-      completed: e.completed,
-      updatedAt: e.updatedAt,
-    };
-  });
-  return {
-    epics: outEpics,
-    board: { ...board, items: board.items.map(memberWorkItem), error: board.error ? 'The backlog could not be read.' : null },
   };
 }
 

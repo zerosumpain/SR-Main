@@ -17,7 +17,7 @@
   }
   let { work: w, now, busy, act }: Props = $props();
 
-  type Ask = 'merge' | 'close' | 'good' | 'back' | 'drop' | 'start';
+  type Ask = 'merge' | 'close' | 'good' | 'back' | 'drop' | 'start' | 'yes' | 'no' | 'later';
   let ask = $state<Ask | null>(null);
   let why = $state('');
   let working = $state(false);
@@ -41,7 +41,7 @@
     ask = next;
     await tick();
     // To the safe choice or the box to type in; and back to what was pressed.
-    const to = next ? (next === 'back' ? 'textarea' : '[data-no]') : `[data-ask="${from}"]`;
+    const to = next ? (next === 'back' || next === 'no' ? 'textarea' : '[data-no]') : `[data-ask="${from}"]`;
     row.querySelector<HTMLElement>(to)?.focus();
   }
 
@@ -50,6 +50,7 @@
     const what: DeskAct | null =
       ask === 'drop' ? (w.drop ? { action: 'drop', slug: w.drop } : null) :
       ask === 'start' ? (w.start ? { action: 'start', slug: w.start } : null) :
+      ask === 'yes' || ask === 'no' || ask === 'later' ? (w.suggestion ? { action: 'suggestion', id: w.suggestion, answer: ask, why } : null) :
       ask === 'good' || ask === 'back'
         ? w.answer ? { action: 'answer', slug: w.answer, good: ask === 'good', why } : null
         : p ? { action: ask, repo: p.repo, number: p.number, sha: p.headSha } : null;
@@ -66,9 +67,12 @@
     good: 'It is marked as good, and the next Claude Code session on the site queue merges it.',
     back: 'It goes back to the queue with this note, for the next Claude Code session.',
     start: 'Claude Code builds it on the home server and opens a pull request for you to test. It never merges, and it stops at $30 of use.',
+    yes: 'It joins the queue for Claude Code. Nothing is built until you start it or a session takes it.',
+    no: 'It is not suggested again.',
+    later: w.suggestion?.startsWith('note:') ? 'It is put aside. The daily review may come back to it another month.' : 'It moves down the list.',
     drop: 'Nobody has started it. It leaves the queue, and you can ask for it again.',
   });
-  const DO: Record<Ask, string> = { merge: 'Merge it', close: 'Close it', good: 'It is good', back: 'Send it back', start: 'Start it', drop: 'Take it out' };
+  const DO: Record<Ask, string> = { merge: 'Merge it', close: 'Close it', good: 'It is good', back: 'Send it back', start: 'Start it', drop: 'Take it out', yes: 'Yes, do it', no: 'No', later: 'Not now' };
 </script>
 
 <li class="row" class:yours={w.group === 'you'} id={w.key} bind:this={row}>
@@ -79,6 +83,7 @@
     <p class="facts">
       {#if w.repo}<b>{w.repo}</b>{/if}
       {#if p}<span>#{p.number}</span>{/if}
+      {#if w.from}<span>{w.from}</span>{/if}
       <span>{since(p?.createdAt ?? w.at)}</span>
       {#if p}
         <span><span class="add">+{full(p.additions)}</span> <span class="del">−{full(p.deletions)}</span> in {full(p.changedFiles)} {plural(p.changedFiles, 'file')}</span>
@@ -111,10 +116,11 @@
     {#if ask}
       <div class="ask" role="group" aria-label="{DO[ask]}: {w.title}">
         {#if ask === 'back'}<label>What is wrong with it?<textarea class="text-input" rows="3" maxlength="500" bind:value={why}></textarea></label>{/if}
+        {#if ask === 'no'}<label>Why not? You can leave this empty.<textarea class="text-input" rows="2" maxlength="300" bind:value={why}></textarea></label>{/if}
         <p>{SAYS[ask]}{#if ask === 'merge' && p?.touchesSchema}{' '}It changes the database, which a rollback does not undo.{/if}</p>
         <div class="btns">
           <button type="button" class="cta" disabled={busy || (ask === 'back' && !why.trim())} onclick={go}>{working ? 'Working…' : DO[ask]}</button>
-          <button type="button" class="btn" data-no disabled={working} onclick={() => open(null)}>Not now</button>
+          <button type="button" class="btn" data-no disabled={working} onclick={() => open(null)}>{w.suggestion ? 'Back' : 'Not now'}</button>
         </div>
       </div>
     {:else}
@@ -123,6 +129,7 @@
         {#if p?.verdict.ready}<button type="button" class="btn sm" data-ask="merge" disabled={busy} onclick={() => open('merge')}>Merge</button>{/if}
         {#if w.answer && !p}<button type="button" class="btn sm" data-ask="good" disabled={busy} onclick={() => open('good')}>It is good</button>{/if}
         {#if w.answer}<button type="button" class="btn sm" data-ask="back" disabled={busy} onclick={() => open('back')}>Send it back</button>{/if}
+        {#if w.suggestion}{#each ['yes', 'later', 'no'] as const as a (a)}<button type="button" class="btn sm" data-ask={a} disabled={busy} onclick={() => open(a)}>{DO[a]}</button>{/each}{/if}
         {#if w.start}<button type="button" class="btn sm" data-ask="start" disabled={busy} onclick={() => open('start')}>Start it</button>{/if}
         {#if w.drop}<button type="button" class="btn sm" data-ask="drop" disabled={busy} onclick={() => open('drop')}>Take it out</button>{/if}
         {#if p}<button type="button" class="btn sm" data-ask="close" disabled={busy} onclick={() => open('close')}>Close</button>{/if}

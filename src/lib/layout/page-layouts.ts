@@ -109,6 +109,8 @@ export const PAGE_LAYOUTS: Record<string, LayoutChoice> = {
   '/research/[id]': { layout: 'stream' },
   '/releases': { layout: 'stream' },
   '/releases/cost': { layout: 'stream' },
+  '/releases/ideas': { layout: 'stream' },
+  '/releases/ideas/[slug]': { layout: 'stream' },
   '/releases/repositories': { layout: 'stream' },
   '/releases/work': { layout: 'stream' },
 
@@ -133,9 +135,7 @@ export const PAGE_LAYOUTS: Record<string, LayoutChoice> = {
   '/jkai/daydreams/briefing/[day]': { layout: 'stream' },
   '/jkai/daydreams/impact': { layout: 'stream' },
   '/jkai/daydreams/mail': { layout: 'stream' },
-  '/jkai/daydreams/site': { layout: 'stream' },
   '/jkai/daydreams/watches': { layout: 'stream' },
-  '/jkai/develop/backlog': { layout: 'stream' },
   '/jkai/develop/doctor': { layout: 'stream' },
   '/jkai/develop/improvement': { layout: 'stream' },
   '/jkai/notes': { layout: 'stream' },

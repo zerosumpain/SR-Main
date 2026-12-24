@@ -1,6 +1,7 @@
 import type { CadenceWeek, ConsolePayload, LatestRelease } from '$lib/releases/console';
 import type { KindSlice, ShowcaseItem, ShowcaseTotals } from '$lib/releases/public';
 import type { ReleaseSessionsBand } from '$lib/releases/sessions.server';
+import type { ShippedIdea } from '$lib/releases/desk';
 
 /** Lines of source, by what they are, and over how many repositories. */
 export interface SourceSize {
@@ -49,6 +50,7 @@ export interface OwnerReleasesData extends ConsolePayload {
    * anonymous render cannot carry the bytes even by accident.
    */
   sessions: ReleaseSessionsBand;
+  ideas: Record<string, ShippedIdea>;
 }
 
 export type ReleasesData = OwnerReleasesData | PublicReleasesData;

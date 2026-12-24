@@ -22,7 +22,7 @@ export function sourceHash(row: Record<string, unknown>): string {
   return hash([row.id, row.title, row.explanation, row.narrative, row.evidence, row.note, row.review_verdict, row.review_reasoning]);
 }
 
-/** Bounded preparation: no model spend, reads or effects beyond proposal intake. */
+/** Bounded preparation: no model spend, reads or effects beyond the proposal. */
 export async function prepareCommission(thoughtId: string, principal = 'owner') {
   requireCommissioning();
   const thought = await thoughtSource(thoughtId);
@@ -51,19 +51,9 @@ export async function prepareCommission(thoughtId: string, principal = 'owner') 
     if (existing.rows[0]) return String(existing.rows[0].id);
     const active = await tx.execute(sql`SELECT id FROM daydream_commissions WHERE principal_id=${principal} AND thought_id=${thoughtId} AND state IN ('queued','running') LIMIT 1`);
     if (active.rows.length) throw new CommissionError(409, 'This suggestion already has approved work in progress.');
-    const collection = await tx.execute(sql`SELECT id FROM datastore_collections WHERE slug='improvement_backlog'`);
-    if (!collection.rows[0]) throw new CommissionError(503, 'The improvement backlog is not ready.');
     const commissionId = randomUUID();
+    // A name only: a double-check is not work for the queue, so nothing is filed there. The phone still reads it.
     const backlogSlug = `daydream-${thoughtId}-${specHash.slice(0, 12)}`;
-    const now = new Date().toISOString();
-    const data = { slug: backlogSlug, title: spec.title, detail: `${spec.outcome}\n\n${spec.improvedBehaviour}`, kind: 'feature', status: 'open', priority: 3,
-      attempts: 0, createdAt: now, updatedAt: now, source: 'think', commissionId, commissioningState: 'awaiting_approval',
-      improvementSpec: spec, citations: [{ source: 'think', ref: `thought:${thoughtId}`, title: thought.title, at: now }] };
-    // This owner-domain write composes intake with the envelope and its outbox.
-    const record = await tx.execute(sql`INSERT INTO datastore_records(collection_id,key,data,created_by,updated_by)
-      VALUES (${collection.rows[0].id}::uuid,${backlogSlug},${JSON.stringify(data)}::jsonb,'system','system') RETURNING id`);
-    await tx.execute(sql`INSERT INTO datastore_audit_log(collection_id,record_id,actor,action,after)
-      VALUES (${collection.rows[0].id}::uuid,${record.rows[0].id}::uuid,'system','insert',${JSON.stringify(data)}::jsonb)`);
     const inserted = await tx.execute(sql`INSERT INTO daydream_commissions(id,principal_id,thought_id,backlog_slug,spec_hash,spec)
       VALUES (${commissionId}::uuid,${principal},${thoughtId},${backlogSlug},${specHash},${JSON.stringify(spec)}::jsonb) RETURNING *`);
     const row = inserted.rows[0] as unknown as CommissionRow;
@@ -74,8 +64,6 @@ export async function prepareCommission(thoughtId: string, principal = 'owner') 
       await tx.execute(sql`UPDATE daydream_commissions SET state='cancelled',revision=revision+1,generation=generation+1,
         updated_at=now() WHERE id=${previous.id}::uuid`);
       await recordEvent(tx, previous, 'proposal.superseded', 'Replaced by a new double-check that includes your note', principal, { replacementId: commissionId });
-      await tx.execute(sql`UPDATE datastore_records SET data=data || ${JSON.stringify({ commissioningState: 'cancelled', supersededBy: commissionId })}::jsonb,
-        version=version+1,updated_at=now() WHERE key=${previous.backlog_slug} AND collection_id=${collection.rows[0].id}::uuid`);
     }
     await recordEvent(tx, row, 'proposal.prepared', 'Double-check prepared', principal, { sourceHash: spec.sourceHash, backlogSlug });
     await recordEvent(tx, row, 'approval.requested', 'A double-check is waiting for your OK', 'planner', { specHash }, true);
@@ -114,8 +102,6 @@ export async function decideCommission(id: string, input: { decision: Commission
     const event = await recordEvent(tx, { ...row, revision }, `proposal.${input.decision}`, execute ? 'Approved — the double-check is queued' : state === 'deferred' ? 'Put off for seven days' : state === 'declined' ? 'Declined' : 'Cancelled', principal, { specHash: row.spec_hash, generation }, execute);
     if (execute) await tx.execute(sql`INSERT INTO daydream_commission_outbox(commission_id,event_id,kind,payload)
       VALUES (${id}::uuid,${event}::uuid,'dispatch',${JSON.stringify({ commissionId: id, generation, specHash: row.spec_hash })}::jsonb)`);
-    await tx.execute(sql`UPDATE datastore_records SET data=data || ${JSON.stringify({ commissioningState: state, updatedAt: new Date().toISOString() })}::jsonb,
-      version=version+1,updated_at=now() WHERE key=${row.backlog_slug} AND collection_id=(SELECT id FROM datastore_collections WHERE slug='improvement_backlog')`);
     await tx.execute(sql`INSERT INTO daydream_commission_commands(principal_id,operation_key,commission_id,input_hash)
       VALUES (${principal},${input.operationKey},${id}::uuid,${inputHash})`);
   });

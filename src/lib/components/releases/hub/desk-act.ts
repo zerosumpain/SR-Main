@@ -3,12 +3,16 @@ export type DeskAct =
   | { action: 'merge' | 'close' | 'revert'; repo: string; number: number; sha?: string }
   | { action: 'answer'; slug: string; good: boolean; why: string }
   | { action: 'drop' | 'start'; slug: string }
-  | { action: 'ask'; text: string };
+  | { action: 'ask'; text: string }
+  | { action: 'suggestion'; id: string; answer: 'yes' | 'no' | 'later'; why: string }
+  | { action: 'note'; slug: string; text: string };
 
 function address(what: DeskAct): [string, unknown] {
   if (what.action === 'answer') return ['/api/pull-requests/answer', { slug: what.slug, good: what.good, why: what.why }];
   if (what.action === 'drop' || what.action === 'start') return ['/api/pull-requests/answer', { slug: what.slug, [what.action]: true }];
   if (what.action === 'ask') return ['/api/pull-requests/ask', { text: what.text }];
+  if (what.action === 'suggestion') return ['/api/pull-requests/idea', { id: what.id, answer: what.answer, why: what.why }];
+  if (what.action === 'note') return ['/api/pull-requests/idea', { id: `item:${what.slug}`, note: what.text }];
   return ['/api/pull-requests', what];
 }
 

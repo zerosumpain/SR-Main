@@ -1,6 +1,10 @@
 import { db } from '$lib/db';
+import { and, eq, inArray } from 'drizzle-orm';
 import { heartbeatActions } from '$lib/db/schema';
 import { listHandlers } from './registry';
+
+/** Activities this code no longer has. Their rows stay for the record, paused, or each would wake to do nothing. */
+const RETIRED = ['backlog-grooming'];
 
 /**
  * On first boot, insert one row per known system-scan handler so the admin
@@ -8,6 +12,7 @@ import { listHandlers } from './registry';
  * only inserts handlers whose `name` isn't already present.
  */
 export async function seedDefaultActions(): Promise<void> {
+  await db.update(heartbeatActions).set({ status: 'paused' }).where(and(inArray(heartbeatActions.name, RETIRED), eq(heartbeatActions.status, 'active')));
   const existing = await db.select({ name: heartbeatActions.name }).from(heartbeatActions);
   const existingNames = new Set(existing.map((r) => r.name));
   const handlers = listHandlers().filter((h) => !existingNames.has(h.name));

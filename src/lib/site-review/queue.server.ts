@@ -9,7 +9,7 @@ import { gte } from 'drizzle-orm';
 import { db } from '$lib/db';
 import { releases } from '$lib/db/schema';
 import { routeOwner } from '$lib/jkai/development-brief';
-import { createBacklogItem, getBacklogItem, isOwnerAccepted, listBacklog, removeBacklogItem, setHandoff } from '$lib/selfimprove/backlog';
+import { createBacklogItem, getBacklogItem, isOwnerAccepted, listBacklog, removeBacklogItem, setHandoff, updateBacklogItem } from '$lib/selfimprove/backlog';
 import { slugifyIdea, type BacklogItemData } from '$lib/selfimprove/types';
 import { askProblem, askTitle } from './ask';
 import { placeText } from './asks';
@@ -121,6 +121,21 @@ export async function queueIdea(input: { title: string; site: SiteBuild; noteId:
   } catch (err) {
     return { reason: err instanceof Error ? err.message : 'It could not be queued.' };
   }
+}
+
+/** His yes to something already on the backlog. Its own words are the brief, unless one was written. */
+export async function acceptIdea(slug: string, now = new Date()): Promise<{ ok: true; repo: string | null; ahead: number } | { ok: false; reason: string }> {
+  const item = await getBacklogItem(slug);
+  if (!item || item.status !== 'open' || item.commissionId || item.removedAt) return { ok: false, reason: 'It is not waiting for an answer any more.' };
+  if (isOwnerAccepted(item)) return { ok: false, reason: 'It is in the queue already.' };
+  const ahead = (await loadQueue()).filter((i) => i.handoff.state === 'queued').length;
+  const { title, detail, kind, priority } = item;
+  const accepted = await updateBacklogItem(slug, { title, detail, kind, priority, grooming: item.grooming ?? { problem: detail || title, outcome: title, acceptanceCriteria: [] } });
+  // A watch is set up by itself, so it never reaches Claude Code.
+  if (!CODE_KINDS.includes(kind)) return { ok: true, repo: null, ahead };
+  const handoff = { ...guessHandoff(accepted), at: now.toISOString(), note: 'The repository is a guess: check it first.' };
+  await setHandoff(slug, handoff);
+  return { ok: true, repo: handoff.repo, ahead };
 }
 
 /** Where his own ask would land, before it is filed: for the card, and for filing it. */

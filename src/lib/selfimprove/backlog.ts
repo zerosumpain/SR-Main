@@ -26,7 +26,7 @@ import {
 } from './types';
 // The channel vocabulary lives in the pure module — see `IDEA_SOURCES` there
 // for why it cannot live in `./types`.
-import { BACKLOG_KINDS, IDEA_SOURCES, type BacklogKind, type IdeaSource } from './board';
+import { BACKLOG_KINDS, IDEA_SOURCES, type BacklogKind, type IdeaSource } from './intake';
 import type { Handoff } from './handoff';
 import { MAX_BACKLOG_NOTES, MAX_DETAIL, acceptGrooming, normaliseNote, type GroomedBrief } from '$lib/jkai/development-brief';
 import { findSameIdea } from './same-idea';
@@ -304,10 +304,6 @@ export async function intakeIdeas(ideas: IdeaInput[]): Promise<IntakeResult> {
   if (result.capped) {
     console.log(`[selfimprove] backlog intake capped — ${result.capped} new idea(s) dropped, ${recent} already added in the last 24h`);
   }
-  if (result.added.length) {
-    const { groomAfterIntake } = await import('./backlog-room.server');
-    await groomAfterIntake();
-  }
   return result;
 }
 
@@ -425,11 +421,10 @@ async function readForIntake(slug: string): Promise<BacklogItemData | null | 'un
  *
  * The owner's tap for the costly lanes (a repo build, a watch) is an ACCEPTED
  * brief: `grooming.acceptedAt` is stamped only when a person saves the groomed
- * brief from the backlog editor (`acceptGrooming`, reached from the two owner
+ * brief or says yes to an idea (`acceptGrooming`, reached from the owner's
  * routes and nothing unattended). It replaced the appetite ledger's
- * `decidedBy: 'owner'` when that ledger was retired (D3, 2026-09-26). A board
- * stage is DERIVED from this, never the other way: `stageFor` labels an untried
- * row Accepted only when this is true (`isTapped` in `board.ts`), else Proposed.
+ * `decidedBy: 'owner'` when that ledger was retired (D3, 2026-09-26). Every page derives
+ * "accepted" from this, never the other way.
  */
 export function isOwnerAccepted(item: Pick<BacklogItemData, 'grooming'>): boolean {
   return Boolean(item.grooming?.acceptedAt);
@@ -518,7 +513,7 @@ export function hasOpenNewDataWork(items: BacklogItemData[]): boolean {
   );
 }
 
-// ── Owner edits from the queue board ───────────────────────────────────────
+// ── Owner edits ────────────────────────────────────────────────────────────
 //
 // Everything above this line is written by the engine, at night, and forgives
 // a failure by logging it — a ledger that cannot be written must not cost the
@@ -526,7 +521,6 @@ export function hasOpenNewDataWork(items: BacklogItemData[]): boolean {
 // watching for it to happen, so they THROW and the route reports the failure.
 
 export interface OwnerBacklogInput {
-  epicSlug?: string;
   title: string;
   detail: string;
   /** Validated against BACKLOG_KINDS at the write boundary. */
@@ -581,16 +575,13 @@ export async function createBacklogItem(input: NewBacklogItem): Promise<BacklogI
     createdAt: now,
     updatedAt: now,
   };
-  if (input.epicSlug) item.epicSlug = input.epicSlug;
   if (input.grooming) item.grooming = acceptGrooming(input.grooming, now);
   if (input.handoff) {
     if (!isOwnerAccepted(item)) throw new Error('only an accepted item goes to Claude Code');
     item.handoff = input.handoff;
   }
   await put(item);
-  const { groomAfterIntake } = await import('./backlog-room.server');
-  await groomAfterIntake();
-  return (await getBacklogItem(item.slug)) ?? item;
+  return item;
 }
 
 /**
@@ -650,7 +641,7 @@ export async function saveBriefDraft(slug: string, grooming: GroomedBrief): Prom
  * Remove an item from the backlog while retaining a tombstone.
  *
  * Hard deletion would let the nightly proposer recreate the same slug at zero
- * attempts. `removedAt` makes it disappear from the board; `abandoned` keeps
+ * attempts. `removedAt` makes it disappear from every page; `abandoned` keeps
  * open work out of every picker. A shipped row keeps that status because the
  * artifact having shipped is immutable history.
  */
@@ -699,16 +690,6 @@ export async function addBacklogNote(
     notes: [...(item.notes ?? []), note].slice(-MAX_BACKLOG_NOTES),
     updatedAt: now,
   };
-  await put(next);
-  return next;
-}
-
-/** Remove one note by id. Nothing else on the item moves. */
-export async function removeBacklogNote(slug: string, id: string): Promise<BacklogItemData> {
-  const item = await mustGet(slug);
-  const notes = (item.notes ?? []).filter((n) => n.id !== id);
-  if (notes.length === (item.notes ?? []).length) throw new Error(`no note ${id} on “${slug}”`);
-  const next: BacklogItemData = { ...item, notes, updatedAt: new Date().toISOString() };
   await put(next);
   return next;
 }
@@ -769,16 +750,6 @@ export async function setPriority(slug: string, priority: number): Promise<Backl
   return next;
 }
 
-/** Group an item into a board swimlane, or clear it with `null`. */
-export async function setEpic(slug: string, epicSlug: string | null): Promise<BacklogItemData> {
-  const item = await mustGet(slug);
-  const next: BacklogItemData = { ...item, updatedAt: new Date().toISOString() };
-  if (epicSlug) next.epicSlug = epicSlug.slice(0, 120);
-  else delete next.epicSlug;
-  await put(next);
-  return next;
-}
-
 /**
  * Park an item, or put a parked one back.
  *
@@ -825,126 +796,7 @@ export async function setParked(
 }
 
 /**
- * Reprioritise or park several items in one call.
- *
- * The board's bulk buttons act on a selection, and doing that as N separate
- * requests meant N full page reloads — each one re-paging the datastore and
- * re-running the whole `already served` sweep. One request, one reload.
- *
- * Partial success is REPORTED, not swallowed: a shipped item refuses to be
- * parked, and a selection of twenty containing one of them must not look like
- * a clean success or a total failure.
- */
-export interface BulkResult {
-  changed: string[];
-  failed: Array<{ slug: string; error: string }>;
-}
-
-async function bulk(
-  slugs: string[],
-  apply: (slug: string) => Promise<unknown>,
-): Promise<BulkResult> {
-  const out: BulkResult = { changed: [], failed: [] };
-  for (const slug of [...new Set(slugs.filter(Boolean))]) {
-    try {
-      await apply(slug);
-      out.changed.push(slug);
-    } catch (err) {
-      out.failed.push({ slug, error: errMsg(err) });
-    }
-  }
-  return out;
-}
-
-export function setPriorityMany(slugs: string[], priority: number): Promise<BulkResult> {
-  return bulk(slugs, (slug) => setPriority(slug, priority));
-}
-
-export function setParkedMany(slugs: string[], parked: boolean, reason?: string): Promise<BulkResult> {
-  return bulk(slugs, (slug) => setParked(slug, parked, reason));
-}
-
-/** Which of a fold's members survives.
- *
- *  Highest priority first, then most attempts: the item carrying attempt
- *  history and a `lastError` is the record worth keeping, for the same reason
- *  `addIdeas` refuses to rewrite an existing slug rather than re-describing it.
- *  Exported so the rule is testable without a datastore. */
-export function pickFoldSurvivor(items: BacklogItemData[]): BacklogItemData | null {
-  if (items.length === 0) return null;
-  return [...items].sort(
-    (a, b) => a.priority - b.priority || b.attempts - a.attempts || a.slug.localeCompare(b.slug),
-  )[0];
-}
-
-export interface FoldResult {
-  survivor: string;
-  folded: string[];
-}
-
-/**
- * Fold restatements of one idea into a single item.
- *
- * The measured problem this exists for: a random 70-row sample of the queue on
- * 2026-09-04 collapsed to about twelve subjects, and four items on the
- * "bank/PayPal duplicate charges" theme had already SHIPPED while five more
- * asking for the same thing were still open. The engine cannot see that; a
- * person can, in one glance, and until now had no way to act on it.
- *
- * Losers are marked `abandoned` with a pointer, never deleted — see
- * `foldedInto` in `types.ts` for why deletion would resurrect them.
- */
-export async function foldItems(slugs: string[], into?: string): Promise<FoldResult> {
-  const unique = [...new Set(slugs.filter(Boolean))];
-  if (unique.length < 2) throw new Error('folding needs at least two items');
-  const items = await Promise.all(unique.map((s) => mustGet(s)));
-  if (items.some(item => item.commissionId)) throw new Error('Manage commissioned proposals in Daydream; their approved scope cannot be folded into another build.');
-
-  // Same reason `setParked` refuses one: the losers of a fold are marked
-  // `abandoned`, and doing that to a shipped row would erase the fact that it
-  // shipped. Fold the open restatements together and leave the built thing
-  // alone — the "already served" flag is what points at it.
-  const built = items.find((i) => i.status === 'shipped');
-  if (built) {
-    throw new Error(`“${built.title.slice(0, 80)}” has already shipped — fold the open ideas instead`);
-  }
-
-  const explicit = into ? items.find((i) => i.slug === into) : undefined;
-  if (into && !explicit) throw new Error(`survivor ${into} is not one of the folded items`);
-  const survivor = explicit ?? pickFoldSurvivor(items);
-  if (!survivor) throw new Error('no survivor could be chosen');
-
-  const losers = items.filter((i) => i.slug !== survivor.slug);
-  const now = new Date().toISOString();
-
-  for (const l of losers) {
-    await put(
-      stampSettled(
-        {
-          ...l,
-          status: 'abandoned',
-          foldedInto: survivor.slug,
-          parkedReason: `Folded into “${survivor.title.slice(0, 120)}”`,
-          updatedAt: now,
-        },
-        now,
-      ),
-    );
-  }
-  await put({
-    ...survivor,
-    // Cumulative: folding twice into the same survivor adds up rather than
-    // overwriting, so the count keeps meaning "restatements absorbed".
-    foldedCount: (survivor.foldedCount ?? 0) + losers.length,
-    updatedAt: now,
-  });
-
-  return { survivor: survivor.slug, folded: losers.map((l) => l.slug) };
-}
-
-/**
- * Record where an accepted item has got to with Claude Code. Live is shipped, so
- * the board and its burndown count it. Throws when the item is not his yes.
+ * Record where an accepted item has got to with Claude Code. Live is shipped. Throws when the item is not his yes.
  */
 export async function setHandoff(slug: string, handoff: Handoff): Promise<void> {
   const item = await mustGet(slug);

@@ -84,7 +84,7 @@
       <p class="last" bind:this={line} tabindex="-1" role="status">
         <span class="last-t"><strong>{SAID[l.said]}</strong> {l.note.title}</span>
         {#if l.said === 'build'}
-          <a class="turn" href="/jkai/daydreams/site">See the queue</a>
+          <a class="turn" href="/releases/work">See the queue</a>
         {:else if l.note.idea}
           <button type="button" class="turn" disabled={busy !== null} onclick={() => answer(l.note, 'build')}>Build it after all</button>
         {:else}

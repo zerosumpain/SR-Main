@@ -20,6 +20,7 @@
   import { invalidateAll } from '$app/navigation';
   import { postThought, pressSolution } from '$lib/daydream/feed-client';
   import { REASON_LABEL, REASONS_AFTER, type Reason } from '$lib/daydream/reasons';
+  import { ideaHref } from '$lib/daydream/idea-href';
 
   type Verdict = 'useful' | 'not_useful' | 'never_kind';
   interface Props {
@@ -233,9 +234,9 @@
 
   {#if n.build}
     <p class="build">
-      <span class="build-k">Build queue</span>
-      {n.build.status === 'shipped' ? 'Shipped' : n.build.accepted ? 'Accepted — the builder will pick it up' : 'Proposed — draft and accept its brief below to have it built'}
-      · <a href={`/jkai/develop/backlog?item=${encodeURIComponent(n.build.slug)}`}>Open in the backlog</a>
+      <span class="build-k">For the site</span>
+      {n.build.status === 'shipped' ? 'Shipped' : n.build.accepted ? 'In the queue for Claude Code' : 'Waiting for your yes'}
+      · <a href={ideaHref(n.build.slug)}>Open the idea</a>
     </p>
   {/if}
 

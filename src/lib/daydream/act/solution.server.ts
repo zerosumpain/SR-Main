@@ -17,6 +17,7 @@ import { emit as emitPlatformEvent } from '$lib/events/platform-bus';
 import { daydreamActedPayload } from '$lib/events/payloads';
 import { splitNarrative } from '../think/explain';
 import { noteHref } from '../think/notes';
+import { ideaHref } from '../idea-href';
 import { recordFeedback } from '../thought-store';
 import type { BacklogPorts } from './follow.server';
 import { briefView, followEntry, withFollow, type BuildData } from './follow';
@@ -175,7 +176,7 @@ async function buildIt(row: Row, plan: Extract<SolvePlan, { kind: 'build' }>, po
   if (plan.site) {
     const res = await ports.queue({ title: plan.title, site: plan.site, noteId: row.id });
     if ('reason' in res) return { ok: false, reason: res.reason };
-    const at = `/jkai/develop/backlog?item=${encodeURIComponent(res.slug)}`;
+    const at = ideaHref(res.slug);
     const said = `In the queue for Claude Code, in ${plan.site.repo}.`;
     await markDone(row.id, plan, { at: now.toISOString(), ref: res.slug, href: at, message: said, undoneAt: null });
     return { ok: true, message: said, href: at };
@@ -187,7 +188,7 @@ async function buildIt(row: Row, plan: Extract<SolvePlan, { kind: 'build' }>, po
     ref: `thought:${row.id}`,
   });
   if ('reason' in intake) return { ok: false, reason: intake.reason };
-  const href = `/jkai/develop/backlog?item=${encodeURIComponent(intake.slug)}`;
+  const href = ideaHref(intake.slug);
   const item = await ports.item(intake.slug);
   if (!item || item.status !== 'open') {
     const message = item ? `It is on the build list already, ${item.status}.` : 'On the build list.';
@@ -206,7 +207,7 @@ async function buildIt(row: Row, plan: Extract<SolvePlan, { kind: 'build' }>, po
     // On the list, but not accepted: the button stays, so a second press
     // retries the brief rather than leaving him to find the backlog.
     await promoteOnly(row.id, intake.slug, now);
-    return { ok: true, message: 'On the build list as Proposed. Its brief could not be drafted just now — press again later, or accept it from the backlog.', href };
+    return { ok: true, message: 'With your ideas, but not in the queue: its brief could not be written just now. Press again later, or say yes to it there.', href };
   }
   const message = 'On the build list and accepted, ready for Claude Code.';
   const data: BuildData = { slug: item.slug, grooming, brief: briefView(grooming), title: item.title, detail: item.detail, kind: item.kind, priority: item.priority, acceptedAt: now.toISOString() };

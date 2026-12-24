@@ -206,7 +206,6 @@
       {#each c.spec.reuseAssessment as x, i (i)}<li>{x}</li>{/each}
     </ul>
     <p class="so-links">
-      <a href={`/jkai/develop/backlog?item=${encodeURIComponent(c.backlogSlug)}`}>Filed in the build backlog</a>
       <a href={c.url}>Link to this check</a>
     </p>
   </details>

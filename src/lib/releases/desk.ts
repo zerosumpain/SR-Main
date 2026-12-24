@@ -6,17 +6,19 @@
  * GitHub. The queue records the pull request it opened, so that address is the
  * join, and a pull request carries the idea it came from instead of repeating it.
  */
+import { ideaHref } from '$lib/daydream/idea-href';
 import type { DeskPull, MergeVerdict } from '$lib/github/pull-desk.server';
 import type { PAINTS } from '$lib/now/palette';
-import { WORKER_REPOS, canStart, pullRequest, type Handoff } from '$lib/selfimprove/handoff';
+import { WORKED_LABEL, WORKER_REPOS, canStart, pullRequest, type Handoff } from '$lib/selfimprove/handoff';
 
-export type Origin = 'idea' | 'change' | 'upkeep' | 'rollback';
+export type Origin = 'idea' | 'suggested' | 'change' | 'upkeep' | 'rollback';
 /** Where it has got to, left to right on the cover. */
 export type Bay = 'accepted' | 'building' | 'checking' | 'yours';
 export type Group = 'you' | 'moving' | 'line' | 'quiet';
 
 export const ORIGIN: Readonly<Record<Origin, { label: string; paint: (typeof PAINTS)[number]; means: string }>> = {
   idea: { label: 'Yours', paint: 'orange', means: 'Asked for, or an idea you said yes to' },
+  suggested: { label: 'Suggested', paint: 'paper', means: 'An idea you have not answered' },
   change: { label: 'Change', paint: 'paper', means: 'A pull request of its own' },
   upkeep: { label: 'Upkeep', paint: 'ink', means: 'A new version of a package' },
   rollback: { label: 'Rollback', paint: 'rust', means: 'Undoes something that went out' },
@@ -77,6 +79,10 @@ export interface Work {
   drop: string | null;
   /** Waiting, and the worker on the home server may build it. */
   start: string | null;
+  /** Not answered yet: what his yes or no is sent for. Only on the ideas pages. */
+  suggestion?: string;
+  /** Who suggested it. */
+  from?: string;
   at: string;
   pull: DeskPullView | null;
 }
@@ -116,8 +122,8 @@ const atUrl = (url: string | null | undefined) => {
   const pr = pullRequest(url ?? null);
   return pr ? at(pr.repo, pr.number) : null;
 };
-const queueHome = (slug: string) => `/jkai/develop/backlog?item=${encodeURIComponent(slug)}`;
-const promiseOf = (h: Handoff) => (h.measure ? `${h.measure.what}: from ${h.measure.now} to ${h.measure.target}` : '');
+const promised = (m: Handoff['measure'] | undefined): string => (m ? `${m.what}: from ${m.now} to ${m.target}` : '');
+const promiseOf = (h: Handoff) => promised(h.measure);
 
 function originOf(p: Pick<DeskPull, 'branch' | 'title'>): Origin {
   if (p.branch.startsWith('deps/')) return 'upkeep';
@@ -175,7 +181,7 @@ export function buildDesk(input: DeskInput, now = Date.now()): Desk {
       mustHave: idea?.criteria ?? [],
       note: h?.note ?? '',
       test: h?.state === 'ready' ? h.link : null,
-      home: idea ? queueHome(idea.slug) : null,
+      home: idea ? ideaHref(idea.slug) : null,
       // An open pull request is answered by merging it; only a no needs the queue.
       answer: h?.state === 'ready' ? idea!.slug : null,
       drop: null,
@@ -191,7 +197,7 @@ export function buildDesk(input: DeskInput, now = Date.now()): Desk {
       key: `idea-${q.slug}`, origin: 'idea', title: q.title, repo: h.repo, pull: null, at: h.at, ...queueStep(h),
       why: beyondTitle(q), promise: promiseOf(h), mustHave: q.criteria, note: h.note ?? '',
       test: h.state === 'ready' ? (h.link ?? h.prUrl) : null,
-      home: queueHome(q.slug),
+      home: ideaHref(q.slug),
       answer: h.state === 'ready' && !h.approvedAt ? q.slug : null,
       drop: h.state === 'queued' && !h.prUrl ? q.slug : null,
       start: canStart(h) ? q.slug : null,
@@ -208,11 +214,48 @@ export function buildDesk(input: DeskInput, now = Date.now()): Desk {
     return {
       pull,
       origin: idea ? 'idea' : originOf(pull),
-      home: idea ? queueHome(idea.slug) : null,
+      home: idea ? ideaHref(idea.slug) : null,
       release: r ? { version: r.version, at: r.at } : null,
     };
   });
   return { work, gone };
+}
+
+/** What the log says of a release that came from an idea. */
+export interface ShippedIdea { title: string; href: string; worked: string | null }
+
+/** His ideas by the pull request that built them, for the log. */
+export function ideasByPull(queue: DeskInput['queue']): Record<string, ShippedIdea> {
+  return Object.fromEntries(queue.flatMap((q) => {
+    const key = atUrl(q.handoff.prUrl);
+    return key ? [[key, { title: q.title, href: ideaHref(q.slug), worked: q.handoff.worked ? WORKED_LABEL[q.handoff.worked.result] : null }]] : [];
+  }));
+}
+
+export const ideasOf = (ideas: Record<string, ShippedIdea>, repo: string, prs: readonly number[]): ShippedIdea[] =>
+  prs.flatMap((n) => ideas[at(repo, n)] ?? []);
+
+export interface Suggested {
+  /** `item:<slug>` on the backlog, or `note:<id>` from the daily review. */
+  id: string;
+  title: string;
+  detail: string;
+  from: string;
+  at: string;
+  repo: string;
+  measure?: Handoff['measure'];
+  mustHave?: string[];
+  home: string;
+}
+
+/** An idea nobody has answered, as the same row the desk draws, so it is one thing from here to live. */
+export function suggestedWork(s: Suggested): Work {
+  return {
+    key: s.id.replace(':', '-'), origin: 'suggested', title: s.title, repo: s.repo, pull: null, at: s.at,
+    bay: 'accepted', group: 'you', step: 'Waiting for your answer', trouble: false,
+    why: beyondTitle(s), promise: promised(s.measure), mustHave: s.mustHave ?? [], note: '',
+    test: null, home: s.home, answer: null, drop: null, start: null, suggestion: s.id, from: s.from,
+  };
 }
 
 /** Merged minutes ago and no release yet: worth looking again shortly. */

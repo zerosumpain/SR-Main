@@ -32,7 +32,7 @@ import { INTEREST_COOLDOWN_DAYS, INTEREST_COOLDOWN_DECLINED_DAYS } from '$lib/da
 import { CORRELATE_METRICS, CORRELATE_MIN_DAYS, CORRELATE_MAX_DAYS } from '$lib/daydream/think/correlate';
 import { RETEST_DAYS, SUMMARY_EVERY_DAYS } from '$lib/daydream/think/ledger';
 import { capabilityLines } from '$lib/daydream/think/capability-lines';
-import { IDEA_SOURCES, WORK_STAGES, STAGE_META } from '$lib/selfimprove/board';
+import { IDEA_SOURCES } from '$lib/selfimprove/intake';
 import { BUDGET_CAPS, WORK_CAPS } from '$lib/selfimprove/types';
 import { GAP_DRAIN_INTERVAL_MS } from '$lib/selfimprove/capability-gaps';
 import { CHECK_AFTER_DAYS } from '$lib/selfimprove/handoff';
@@ -173,7 +173,6 @@ export function loadFacts(now = new Date()) {
     },
     build: {
       ideaSources: [...IDEA_SOURCES],
-      workStages: WORK_STAGES.map((id) => ({ id, label: STAGE_META[id].label, question: STAGE_META[id].question })),
       night: {
         maxLlmCalls: BUDGET_CAPS.maxLlmCalls,
         maxCostUsd: BUDGET_CAPS.maxCostUsd,
