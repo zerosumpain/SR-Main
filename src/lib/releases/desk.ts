@@ -8,7 +8,7 @@
  */
 import type { DeskPull, MergeVerdict } from '$lib/github/pull-desk.server';
 import type { PAINTS } from '$lib/now/palette';
-import { pullRequest, type Handoff } from '$lib/selfimprove/handoff';
+import { WORKER_REPOS, canStart, pullRequest, type Handoff } from '$lib/selfimprove/handoff';
 
 export type Origin = 'idea' | 'change' | 'upkeep' | 'rollback';
 /** Where it has got to, left to right on the cover. */
@@ -75,6 +75,8 @@ export interface Work {
   answer: string | null;
   /** In the site queue and not started, so he can still take it out. */
   drop: string | null;
+  /** Waiting, and the worker on the home server may build it. */
+  start: string | null;
   at: string;
   pull: DeskPullView | null;
 }
@@ -137,7 +139,10 @@ function pullStep(p: DeskPullView, quietBefore: number): Pick<Work, 'bay' | 'gro
 
 /** Where an accepted idea stands while it has no open pull request. */
 function queueStep(h: Handoff): Pick<Work, 'bay' | 'group' | 'step' | 'trouble'> {
-  if (h.state === 'queued') return { bay: 'accepted', group: 'line', step: 'Waiting for Claude Code', trouble: false };
+  if (h.state === 'queued') {
+    const step = h.startAt ? 'Started. The home server takes it next' : WORKER_REPOS.includes(h.repo) ? 'Waiting for you to start it' : 'Waiting for a Claude Code session';
+    return { bay: 'accepted', group: h.startAt ? 'moving' : 'line', step, trouble: false };
+  }
   if (h.state === 'building') return { bay: 'building', group: 'moving', step: 'Being built', trouble: false };
   if (h.approvedAt) return { bay: 'building', group: 'moving', step: 'You said it is good. Claude Code merges it next', trouble: false };
   return { bay: 'yours', group: 'you', step: 'Ready for you to test', trouble: false };
@@ -174,6 +179,7 @@ export function buildDesk(input: DeskInput, now = Date.now()): Desk {
       // An open pull request is answered by merging it; only a no needs the queue.
       answer: h?.state === 'ready' ? idea!.slug : null,
       drop: null,
+      start: h && canStart(h) ? idea!.slug : null,
     });
   }
 
@@ -188,6 +194,7 @@ export function buildDesk(input: DeskInput, now = Date.now()): Desk {
       home: queueHome(q.slug),
       answer: h.state === 'ready' && !h.approvedAt ? q.slug : null,
       drop: h.state === 'queued' && !h.prUrl ? q.slug : null,
+      start: canStart(h) ? q.slug : null,
     });
   }
 

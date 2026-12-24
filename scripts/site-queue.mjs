@@ -46,7 +46,8 @@ async function call(body) {
 }
 
 const said = (h) => (h.approvedAt ? 'He tried it and said it is good: merge its pull request, or open one.' : '');
-const line = (i) => `${(i.handoff.approvedAt ? 'approved' : i.handoff.state).padEnd(9)} ${i.handoff.repo.padEnd(22)} ${i.slug}\n          ${i.title}`;
+// 'started' is the worker's: he pressed Start, and it is about to take it.
+const line = (i) => `${(i.handoff.approvedAt ? 'approved' : i.handoff.startAt ? 'started' : i.handoff.state).padEnd(9)} ${i.handoff.repo.padEnd(22)} ${i.slug}\n          ${i.title}`;
 const move = async (change) => {
   if (!slug) return usage();
   const { handoff } = await call({ action: 'move', slug, ...change });
