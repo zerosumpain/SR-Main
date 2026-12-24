@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const m = vi.hoisted(() => ({ isOwnerRequest: vi.fn(), answerItem: vi.fn() }));
-vi.mock('$lib/server/owner', () => ({ isOwnerRequest: m.isOwnerRequest }));
+const m = vi.hoisted(() => ({ requireOwnerAction: vi.fn(), answerItem: vi.fn() }));
+vi.mock('$lib/server/owner-action', () => ({ requireOwnerAction: m.requireOwnerAction }));
 vi.mock('$lib/site-review/queue.server', () => ({ answerItem: m.answerItem }));
 
 import { POST } from './+server';
@@ -9,13 +9,13 @@ import { POST } from './+server';
 const call = (body: unknown) => POST({ request: new Request('http://x/', { method: 'POST', body: JSON.stringify(body) }) } as never) as Promise<Response>;
 
 beforeEach(() => {
-  m.isOwnerRequest.mockReset().mockResolvedValue(true);
+  m.requireOwnerAction.mockReset().mockResolvedValue('owner@example.com');
   m.answerItem.mockReset().mockResolvedValue({ ok: true });
 });
 
 describe('his answer to something ready to test', () => {
   it('is his alone', async () => {
-    m.isOwnerRequest.mockResolvedValue(false);
+    m.requireOwnerAction.mockRejectedValue({ status: 401 });
     await expect(call({ slug: 'a', good: true })).rejects.toMatchObject({ status: 401 });
     expect(m.answerItem).not.toHaveBeenCalled();
   });
