@@ -108,10 +108,13 @@ describe('provider parsers', () => {
               { '@id': '/systems/2', parent: null, titleEn: 'Cloud' },
               { '@id': '/systems/3', parent: '/systems/2', titleEn: 'Cloud Server' },
               { '@id': '/systems/99', parent: null, titleEn: 'Webhosting' },
+              { '@id': '/systems/21', parent: null, titleEn: 'Network' },
+              { '@id': '/systems/44', parent: '/systems/21', titleEn: 'vSwitch' },
             ],
             incidents: {
               topNotification: [
                 { system: '/systems/99', incidentType: 'outage', titleEn: 'Unrelated webhosting outage' },
+                { system: '/systems/44', incidentType: 'outage', titleEn: 'Fault of vSwitch coupling' },
                 { system: '/systems/3', incidentType: 'outage', titleEn: 'Cloud servers unavailable' },
               ],
             },
@@ -121,7 +124,7 @@ describe('provider parsers', () => {
     const parsed = parseHetznerStatus(html);
     expect(parsed.state).toBe('red');
     expect(parsed.summary).toContain('Cloud servers unavailable');
-    expect(parsed.summary).not.toContain('webhosting');
+    expect(parsed.summary).toBe('Cloud servers unavailable');
   });
 
   it('treats no relevant Hetzner notification as operational', () => {
