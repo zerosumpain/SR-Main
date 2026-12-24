@@ -11,7 +11,7 @@ import {
   type IntegrationParam,
 } from '$lib/apis/integrations';
 
-// Powers the register at /admin/ai/apis: list, save, run-a-test, delete.
+// Powers the register at /admin/ai/tools?tab=apis: list, save, run-a-test, delete.
 //
 // Mutations re-check the owner session HERE rather than trusting
 // hooks.server.ts — same reasoning as the sibling secrets route: AUTH_BYPASS=1

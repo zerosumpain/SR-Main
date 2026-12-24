@@ -11,14 +11,14 @@
 //     client, and TrueLayer rotates the refresh token on every exchange.
 //     `listSecrets()` resolves each ref row to compute its `available` flag,
 //     and for TrueLayer that resolver performs a live token exchange and
-//     persists the rotated credential — so merely LOADING /admin/ai/apis on
+//     persists the rotated credential — so merely LOADING /admin/connections/credentials on
 //     homeserv could invalidate production's refresh token. The in-process
 //     de-duplication in the OAuth helper cannot span two hosts.
 //   - The two hosts encrypt with different INTEGRATION_CREDENTIALS_KEYs, so
 //     neither is a usable backup of the other. Divergence is silent.
 //   - jkai chat already reads production's registry: the MCP client's
 //     upstream is https://strangeramblings.com/api/mcp. homeserv's copy served
-//     nothing, while /admin/ai/apis on homeserv:5173 still rendered it — a
+//     nothing, while /admin/connections/credentials on homeserv:5173 still rendered it — a
 //     stale view that reads as authoritative.
 //
 // So homeserv sets API_REGISTRY_DISABLED=1 and grows no registry at all: the

@@ -1,9 +1,10 @@
 <script lang="ts">
+  import { enhance } from '$app/forms';
   import Layout from '$lib/components/sr/Layout.svelte';
   import { describeStartBlocker, getActivityOnboardingGuide } from '$lib/activity/onboarding';
-  import type { PageData } from './$types';
+  import type { ActionData, PageData } from './$types';
 
-  let { data }: { data: PageData } = $props();
+  let { data, form }: { data: PageData; form: ActionData } = $props();
 
   const groups = [
     { id: 'games', label: 'Games' },
@@ -102,12 +103,22 @@
     <div><dt>In the catalogue</dt><dd>{data.providers.length}</dd></div>
   </dl>
 
-  {#if !data.enabled}
-    <aside class="fabric-state" aria-label="Whether jkai may use these sources">
-      <span class="state-mark">Off</span>
-      <p><strong>jkai is not using any of these sources yet.</strong> Nothing connects or syncs until you turn them on. Pick a source, and the switch is on its Connect step.</p>
-    </aside>
+  <aside class="fabric-state" class:on={data.enabled} aria-label="Whether jkai may use these sources">
+    <span class="state-mark">{data.enabled ? 'On' : 'Off'}</span>
+    {#if data.enabled}
+      <p><strong>jkai may use these sources.</strong> Each one also has a switch of its own.</p>
+    {:else}
+      <p><strong>jkai is not using any of these sources.</strong> Nothing connects or syncs while this is off.</p>
+    {/if}
+    <form method="POST" action="?/setFabric" use:enhance>
+      <input type="hidden" name="enabled" value={data.enabled ? 'false' : 'true'} />
+      <button>{data.enabled ? 'Turn all off' : 'Turn on'}</button>
+    </form>
+  </aside>
+  {#if !data.vaultConfigured}
+    <p class="blocker-note">This server has nowhere to keep sign-ins, so no account or archive can be added: <code>INTEGRATION_CREDENTIALS_KEY</code> is not set.</p>
   {/if}
+  {#if form && 'error' in form && form.error}<p class="blocker-note" role="alert">{form.error}</p>{/if}
 
   {#if data.onboarding}
     <a class="resume-card" href={data.onboarding.connectionId
@@ -198,6 +209,13 @@
                 {/if}
                 <div class="card-action">
                   <a class:ready={provider.canStart} href="/jkai/sources/onboard?provider={provider.id}&restart=1">{actionLabel(provider)}</a>
+                  {#if provider.enabled}
+                    <form method="POST" action="?/setProvider" use:enhance>
+                      <input type="hidden" name="provider" value={provider.id} />
+                      <input type="hidden" name="enabled" value="false" />
+                      <button aria-label="Turn off {provider.name}">Turn off</button>
+                    </form>
+                  {/if}
                 </div>
               </article>
             {/each}
@@ -241,8 +259,11 @@
   .lede { margin: 14px 0 0; font-size: var(--fs-body); line-height: 1.55; color: var(--text-muted); }
   .audit-link, .section-head a { color: var(--accent-text); font-family: var(--font-mono); font-size: var(--fs-label); text-decoration: none; white-space: nowrap; }
   .audit-link:hover, .section-head a:hover { text-decoration: underline; text-underline-offset: 3px; }
-  .fabric-state { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: start; margin: 22px 0 0; padding: 14px; border: var(--border-w) solid var(--card-line, var(--line-strong)); background: color-mix(in srgb, var(--accent) 7%, transparent); border-radius: var(--radius-card); box-shadow: var(--card-shadow, none); }
-  .fabric-state p { margin: 0; color: var(--text-muted); line-height: 1.5; }
+  .fabric-state { display: flex; gap: 14px; align-items: start; margin: 22px 0 0; padding: 14px; border: var(--border-w) solid var(--card-line, var(--line-strong)); background: color-mix(in srgb, var(--accent) 7%, transparent); border-radius: var(--radius-card); box-shadow: var(--card-shadow, none); }
+  .fabric-state.on .state-mark { color: var(--success); }
+  .fabric-state button, .card-action button { padding: 4px 10px; border: var(--control-w) solid var(--line-strong); border-radius: var(--radius-control); background: transparent; color: var(--text-primary); font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: var(--case-control); cursor: pointer; white-space: nowrap; }
+  .fabric-state button:hover, .card-action button:hover { border-color: var(--text-primary); }
+  .fabric-state p { flex: 1; margin: 0; color: var(--text-muted); line-height: 1.5; }
   .fabric-state strong { color: var(--text-primary); }
   .head-actions { display: grid; justify-items: end; gap: 9px; }
   .head-actions .primary-action { padding: 12px 16px; min-height: 44px; border: 1px solid var(--text-primary); background: var(--text-primary); color: var(--bg); font-family: var(--font-mono); font-size: var(--fs-label-xs); text-decoration: none; text-transform: uppercase; white-space: nowrap; }
@@ -288,7 +309,7 @@
   .provider-note, .policy-note { margin: 12px 0 0; font-size: var(--fs-label); line-height: 1.45; color: var(--text-muted); }
   .policy-note { color: var(--accent-text); }
   .blocker-note { margin: 10px 0 0; font-size: var(--fs-label); color: var(--accent-text); }
-  .card-action { margin-top: auto; padding-top: 18px; font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; }
+  .card-action { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 18px; font-family: var(--font-mono); font-size: var(--fs-label-xs); text-transform: uppercase; }
   .card-action a { color: var(--accent-text); text-decoration: none; }
   .card-action a:not(.ready) { color: var(--text-muted); }
   .card-action a:hover { text-decoration: underline; text-underline-offset: 3px; }

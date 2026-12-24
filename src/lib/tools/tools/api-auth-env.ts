@@ -43,7 +43,7 @@ export function authEnvRefusal(envVar: string, host: string, env: NodeJS.Process
     return (
       `env var ${envVar} is not on the API-auth allowlist. Add it to API_CATALOG_ALLOWED_ENV as ` +
       `${envVar}@<host> (owner action), or better: register the credential in the secret registry at ` +
-      `/admin/ai/apis and use auth {kind:"secret",handle:"…"}, which is host-bound.`
+      `/admin/connections/credentials and use auth {kind:"secret",handle:"…"}, which is host-bound.`
     );
   }
   const target = host.toLowerCase().replace(/\.$/, '');

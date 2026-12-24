@@ -37,7 +37,7 @@
 // bound to the token host,
 // for two reasons. First it has to be: `validateHosts` in registry.ts rejects an
 // empty host list outright ("that binding is what stops it being exfiltrated"),
-// so a store-only row with no hosts cannot be created through /admin/ai/apis at
+// so a store-only row with no hosts cannot be created through /admin/connections/credentials at
 // all. Second it makes the binding load-bearing rather than decorative —
 // `readCredential` below refuses to use a credential set that is not bound to
 // the endpoint it is about to be sent to, so re-pointing the row at another host
@@ -115,7 +115,7 @@ async function readCredential(provider: OAuthProvider): Promise<StoredOAuthCrede
   if (!row) {
     throw new OAuthRefreshError(
       `no credential stored for "${provider}" — add a vault secret named "${vaultHandle}" at ` +
-        `/admin/ai/apis, bound to host "${tokenHost}", whose value is a JSON object ` +
+        `/admin/connections/credentials, bound to host "${tokenHost}", whose value is a JSON object ` +
         `with client_id, client_secret${provider === 'truelayer' ? ' and refresh_token' : ''}`,
     );
   }
@@ -127,7 +127,7 @@ async function readCredential(provider: OAuthProvider): Promise<StoredOAuthCrede
   if (!boundToTokenHost(row.allowedHosts, tokenHost)) {
     throw new OAuthRefreshError(
       `secret "${vaultHandle}" is not bound to "${tokenHost}" — refusing to send it there. ` +
-        `Fix the allowed hosts at /admin/ai/apis.`,
+        `Fix the allowed hosts at /admin/connections/credentials.`,
     );
   }
 
@@ -199,7 +199,7 @@ async function exchange(
   if (!res.ok) {
     // The body can echo the client_secret back on some errors — never surface it.
     const safe = /invalid_grant/.test(text)
-      ? 'invalid_grant (the stored refresh token is expired or revoked — re-authorise at /admin/ai/apis)'
+      ? 'invalid_grant (the stored refresh token is expired or revoked — re-authorise at /admin/connections/credentials)'
       : `HTTP ${res.status}`;
     throw new OAuthRefreshError(`${provider} token exchange failed: ${safe}`);
   }

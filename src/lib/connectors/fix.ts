@@ -141,7 +141,7 @@ function whoop(item: FixInput): ConnectionFix {
   if (item.status === 'auth_expired' || /refreshing it failed/i.test(item.detail)) {
     return { web: page('/api/health/whoop/connect', 'Sign in to Whoop'), note: 'Whoop has to be asked again, and only its own page can do that.' };
   }
-  return { web: page('/admin/connections/health', 'Try the sync again'), note: 'You are still signed in to Whoop. It was the last sync that failed.' };
+  return { web: page('/admin/connections#whoop', 'Try the sync again'), note: 'You are still signed in to Whoop. It was the last sync that failed.' };
 }
 
 function whatsApp(item: FixInput): ConnectionFix {
@@ -173,7 +173,7 @@ const BY_PREFIX: Array<[string, (item: FixInput) => ConnectionFix]> = [
   [
     'oauth:',
     () => ({
-      web: page('/admin/ai/apis', 'Open the key register'),
+      web: page('/admin/connections/credentials', 'Open the key register'),
       note: 'The sign-in is stored, but the entry that points at it is missing. It is added on the site.',
     }),
   ],

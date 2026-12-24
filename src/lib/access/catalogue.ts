@@ -457,8 +457,6 @@ const ROUTES: Record<string, Partial<Record<Method, Permission>>> = {
   '/admin/content/blog': { GET: 'admin:self' },
   '/admin/content/hero': { GET: 'admin:self' },
   '/admin/content/voice': { GET: 'admin:self' },
-  '/admin/connections/catalog': { GET: 'admin:self' },
-  '/admin/ai/keys': { GET: 'admin:self' },
   '/admin/ai/models': { GET: 'admin:self' },
   '/admin/ai/model-routing': { GET: 'admin:self' },
   '/admin/ai/tools': { GET: 'admin:self' },

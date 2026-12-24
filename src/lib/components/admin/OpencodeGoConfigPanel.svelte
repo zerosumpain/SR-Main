@@ -1,7 +1,7 @@
 <script lang="ts">
   /**
    * OpenCode Go: whether it can be used, how much of the plan is left, and the
-   * two models as site default. The key itself is on /admin/ai/keys.
+   * two models as site default. The key itself is on /admin/connections/credentials.
    */
   import { invalidateAll } from '$app/navigation';
   import { saveSiteDefaultModel } from '$lib/models/save-model';
@@ -40,7 +40,7 @@
     {:else}
       <span class="tag t-urgent">not configured</span>
     {/if}
-    <a class="link" href="/admin/ai/keys#opencode-go">{status.configured ? 'Change or test the key' : 'Add the key'}</a>
+    <a class="link" href="/admin/connections/credentials#opencode-go">{status.configured ? 'Change or test the key' : 'Add the key'}</a>
   </p>
 
   {#if status.usage}

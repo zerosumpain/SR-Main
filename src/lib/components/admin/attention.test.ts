@@ -8,7 +8,7 @@ const section = (id: string) => ADMIN_SECTIONS.find((s) => s.id === id)!;
 
 describe('what the menu marks', () => {
   const marks = attentionOf([
-    row('connection-gmail', '/admin/connections/gmail?fix=1', 'urgent'),
+    row('connection-gmail', '/admin/connections?fix=1', 'urgent'),
     row('connection-elsewhere', 'https://example.com/keys', 'urgent'),
     row('workflow-failed', '/jkai/canvas/morning-briefing', 'action'),
     row('daydreams', '/jkai/daydreams', 'watch'),
@@ -17,8 +17,7 @@ describe('what the menu marks', () => {
 
   it('files each row under the page it is put right on', () => {
     expect(marks).toEqual({
-      '/admin/connections/gmail': { count: 1, tone: 'urgent' },
-      '/admin/connections': { count: 1, tone: 'urgent' },
+      '/admin/connections': { count: 2, tone: 'urgent' },
       '/jkai/canvas': { count: 1, tone: 'action' },
       '/jkai/daydreams': { count: 0, tone: 'watch' },
       '/admin': { count: 1, tone: 'urgent' },

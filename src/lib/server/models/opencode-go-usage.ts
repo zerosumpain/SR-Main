@@ -4,7 +4,7 @@
  * `GET /v1/usage` reports three windows for the KEY: a rolling five hours, a
  * week and a month. It counts everything that uses the key, so the figures
  * include Wildmind as well as this site. Reading it spends nothing, which is
- * why the key test on /admin/ai/keys uses it too.
+ * why the key test on /admin/connections/credentials uses it too.
  */
 import type { OpencodeGoUsageView, OpencodeGoWindow, OpencodeGoWindowId } from '$lib/llm/opencode-go-meter';
 import { getOpencodeApiKey, getOpencodeGoBaseUrl, OPENCODE_USER_AGENT } from './opencode-go-key';

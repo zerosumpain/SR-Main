@@ -4,19 +4,13 @@
   import { invalidateAll } from '$app/navigation';
   import PageWrap from '$lib/components/admin/PageWrap.svelte';
   import PageHeader from '$lib/components/admin/PageHeader.svelte';
+  import GmailDetail from '$lib/components/admin/connections/GmailDetail.svelte';
+  import WhoopDetail from '$lib/components/admin/connections/WhoopDetail.svelte';
   import type { SubmitFunction } from '@sveltejs/kit';
+  import type { PageData } from './$types';
   import type { ConnectorAction, ConnectorReport } from '$lib/connectors/types';
 
-  let {
-    data,
-  }: {
-    data: {
-      accounts: ConnectorReport[];
-      services: ConnectorReport[];
-      attention: number;
-      counts: Record<string, number>;
-    };
-  } = $props();
+  let { data }: { data: PageData } = $props();
 
   let rechecking = $state(false);
   // Which row has an action in flight, and the last thing each row told us.
@@ -100,7 +94,8 @@
 </script>
 
 {#snippet row(r: ConnectorReport)}
-  <li class="cn-row cn-st-{r.status}">
+  {@const mailbox = data.gmail.find((a) => r.key === `gmail:${a.id}`)}
+  <li class="cn-row cn-st-{r.status}" id={r.key.replace(':', '-')}>
     <span class="cn-dot" aria-hidden="true"></span>
     <div class="cn-main">
       <div class="cn-top">
@@ -115,6 +110,13 @@
         <p class="cn-result" class:cn-result-bad={!results[r.key].ok}>
           {results[r.key].ok ? '✓' : '✗'} {results[r.key].text}
         </p>
+      {/if}
+      {#if mailbox}
+        <details class="cn-more"><summary>What it reads, and disconnecting</summary><GmailDetail account={mailbox} /></details>
+      {:else if r.key === 'whoop' && r.status !== 'unconfigured'}
+        <details class="cn-more" open={data.backfill?.status === 'running' || data.backfill?.status === 'queued'}>
+          <summary>Fetch older days</summary><WhoopDetail job={data.backfill} />
+        </details>
       {/if}
     </div>
     <div class="cn-act">
@@ -158,6 +160,9 @@
     />
   {/snippet}
 
+  {#if data.connected}<div class="banner banner-success">Connected {data.connected}.</div>{/if}
+  {#if data.refused}<div class="banner banner-error">It was not connected: {data.refused}</div>{/if}
+
   <div class="cn-bar">
     <p class="cn-headline" class:cn-bad={headlineTone === 'bad'} class:cn-warn={headlineTone === 'warn'}>
       {headline}
@@ -177,6 +182,7 @@
     <div class="nm-sec-hd">
       <span class="sr-label-tight">Accounts</span>
       <span class="cn-sec-note">Things you signed into. These lapse and need reconnecting.</span>
+      <a class="cn-add" href="/api/gmail/connect" data-sveltekit-reload>Add a Gmail account</a>
     </div>
     <ul class="cn-list">
       {#each data.accounts as r (r.key)}{@render row(r)}{/each}
@@ -219,6 +225,10 @@
   .cn-hint { margin: 3px 0 0; font-size: var(--fs-label); color: var(--accent-text); overflow-wrap: anywhere; }
   .cn-result { margin: 6px 0 0; font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--success); overflow-wrap: anywhere; }
   .cn-result-bad { color: var(--error); }
+
+  .cn-add { margin-left: auto; font-size: var(--fs-label); color: var(--accent-text); }
+  .cn-more { margin-top: 6px; color: var(--text-secondary); }
+  .cn-more summary { width: fit-content; font-size: var(--fs-label); color: var(--accent-text); cursor: pointer; }
 
   .cn-act { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex-shrink: 0; }
   .cn-btns { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }

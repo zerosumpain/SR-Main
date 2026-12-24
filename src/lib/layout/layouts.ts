@@ -100,7 +100,7 @@ export const LAYOUTS: Record<LayoutName, LayoutDef> = {
   },
   column: {
     intent: 'One centred column of panels and forms, inside the page measure. The admin and tool default.',
-    suits: ['/admin/ai/keys', '/admin/connections/scraper', '/capture', '/jkai/settings/data-access'],
+    suits: ['/admin/connections/credentials', '/admin/connections/scraper', '/capture', '/jkai/settings/data-access'],
     columns: ['minmax(0, 1fr)'],
     rows: [['tools'], ['summary'], ['nav'], ['main'], ['aside']],
     sections: 'stacked',

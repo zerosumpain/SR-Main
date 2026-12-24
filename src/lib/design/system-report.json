@@ -1,6 +1,6 @@
 {
  "$comment": "Written by scripts/check-design-system.mjs --update / --report. Read by /admin/estate/design-system.",
- "generatedAt": "2026-12-24T07:49:32.329Z",
+ "generatedAt": "2026-12-24T09:13:51.259Z",
  "total": 40,
  "byCategory": {
   "colour": 19,
@@ -285,23 +285,6 @@
    "offSystem": 0
   },
   {
-   "route": "/admin/ai/apis",
-   "file": "src/routes/admin/ai/apis/+page.svelte",
-   "frame": "PageWrap",
-   "onLayout": true,
-   "layout": {
-    "layout": "column",
-    "sections": "side"
-   },
-   "grids": {
-    "chips": 1,
-    "cols": 3,
-    "figures": 1
-   },
-   "grid": 0,
-   "offSystem": 0
-  },
-  {
    "route": "/admin/ai/approvals",
    "file": "src/routes/admin/ai/approvals/+page.svelte",
    "frame": "PageWrap",
@@ -350,23 +333,6 @@
    },
    "grid": 1,
    "offSystem": 1
-  },
-  {
-   "route": "/admin/ai/keys",
-   "file": "src/routes/admin/ai/keys/+page.svelte",
-   "frame": "PageWrap",
-   "onLayout": true,
-   "layout": {
-    "layout": "column",
-    "sections": "side"
-   },
-   "grids": {
-    "chips": 1,
-    "cols": 1,
-    "figures": 1
-   },
-   "grid": 0,
-   "offSystem": 0
   },
   {
    "route": "/admin/ai/model-routing",
@@ -435,23 +401,6 @@
    "offSystem": 0
   },
   {
-   "route": "/admin/connections/catalog",
-   "file": "src/routes/admin/connections/catalog/+page.svelte",
-   "frame": "PageWrap",
-   "onLayout": true,
-   "layout": {
-    "layout": "column",
-    "sections": null
-   },
-   "grids": {
-    "chips": 1,
-    "cols": 1,
-    "figures": 1
-   },
-   "grid": 0,
-   "offSystem": 0
-  },
-  {
    "route": "/admin/connections/credentials",
    "file": "src/routes/admin/connections/credentials/+page.svelte",
    "frame": "PageWrap",
@@ -462,38 +411,7 @@
    },
    "grids": {
     "chips": 1,
-    "figures": 1
-   },
-   "grid": 0,
-   "offSystem": 0
-  },
-  {
-   "route": "/admin/connections/gmail",
-   "file": "src/routes/admin/connections/gmail/+page.svelte",
-   "frame": "PageWrap",
-   "onLayout": true,
-   "layout": {
-    "layout": "column",
-    "sections": null
-   },
-   "grids": {
-    "chips": 1,
-    "figures": 1
-   },
-   "grid": 0,
-   "offSystem": 0
-  },
-  {
-   "route": "/admin/connections/health",
-   "file": "src/routes/admin/connections/health/+page.svelte",
-   "frame": "PageWrap",
-   "onLayout": true,
-   "layout": {
-    "layout": "column",
-    "sections": null
-   },
-   "grids": {
-    "chips": 1,
+    "cols": 4,
     "figures": 1
    },
    "grid": 0,

@@ -1,7 +1,7 @@
 /**
  * The OpenCode key and where its API lives.
  *
- * The key is the `opencode.api_key` app setting (saved from /admin/ai/keys),
+ * The key is the `opencode.api_key` app setting (saved from /admin/connections/credentials),
  * falling back to `OPENCODE_API_KEY` in the environment. It is not in keys.json
  * or `$lib/llm/keys` for the same reasons Brave's is not: that file is not
  * backed up, and five extracted apps hold that module byte for byte. SR-Main,

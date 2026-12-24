@@ -7,7 +7,7 @@ import { activityErrorResponse, activityProblem } from '$lib/activity/http.serve
 
 /**
  * The guided setup's "Turn on" button. Flips the provider's own flag and the
- * fabric switch in one action — the same two rows `/admin/connections/catalog`
+ * fabric switch in one action — the same two rows `/jkai/sources`
  * edits, behind the same launch gate — so the owner is not sent to an admin
  * page in the middle of connecting a source.
  */

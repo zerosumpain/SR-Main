@@ -278,7 +278,7 @@
           <p class="meta">{b.email}: {b.done ? 'twelve months listed' : b.reached ? `listed back to ${day(b.reached)}` : 'history not started'}</p>
         {/each}
         {#if deck.lastRun?.notGranted.length}
-          <p class="meta warn">Not granted yet: {deck.lastRun.notGranted.join(', ')}. <a href="/admin/connections/gmail">Reconnect Google</a> to add them.</p>
+          <p class="meta warn">Not granted yet: {deck.lastRun.notGranted.join(', ')}. <a href="/admin/connections">Reconnect Google</a> to add them.</p>
         {/if}
         <form
           method="POST"

@@ -11,8 +11,6 @@ import { catalogueRouteIds, requiredFor } from './catalogue';
 /** Reviewed 2026-09-27: nothing personal or secret in the load's return. */
 const SAFE_AS_IS = new Set([
   '/admin/content/voice', // voice card + already-public posts
-  '/admin/connections/catalog', // provider list; env NAMES and booleans only
-  '/admin/ai/keys', // which keys are configured (booleans) and where from
   '/admin/ai/model-routing', // assignments and aggregate stats
   '/admin/ai/approvals', // approval UI settings
   '/api/admin/models/openrouter', // OpenRouter's public model catalogue
@@ -43,7 +41,7 @@ describe('admin showcase routes', () => {
 
   it('never opens the owner-only tree', () => {
     for (const id of ['/admin/access', '/admin/access/security', '/admin/access/shares', '/admin/estate', '/admin/ops/costs', '/admin/ops/live',
-      '/admin/connections', '/admin/connections/credentials', '/admin/ai/apis', '/admin/ai/datastore/[slug]', '/api/admin/access']) {
+      '/admin/connections', '/admin/connections/credentials', '/admin/ai/datastore/[slug]', '/api/admin/access']) {
       expect(requiredFor(id, 'GET')).toBeNull();
     }
   });

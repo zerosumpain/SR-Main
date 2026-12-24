@@ -176,7 +176,7 @@ async function scan(run: MailRun, deps: MailDeps): Promise<void> {
     console.warn('[spend mail] owner Gmail accounts unreadable:', e instanceof Error ? e.message : e);
     throw new Error('The site could not read which Gmail accounts are connected.');
   }
-  if (!accounts.length) throw new Error('No Gmail account is connected for the owner. Connect one at /admin/connections/gmail.');
+  if (!accounts.length) throw new Error('No Gmail account is connected for the owner. Connect one at /admin/connections.');
 
   // Newest first across mailboxes; messages judged before are not opened again.
   // One mailbox refusing does not stop the others.
@@ -191,7 +191,7 @@ async function scan(run: MailRun, deps: MailDeps): Promise<void> {
       refused.push(account.email);
     }
   }
-  if (refused.length === accounts.length) throw new Error(`Gmail refused the search (${refused.join(', ')}). It may need reconnecting at /admin/connections/gmail.`);
+  if (refused.length === accounts.length) throw new Error(`Gmail refused the search (${refused.join(', ')}). It may need reconnecting at /admin/connections.`);
   run.more = todo.length > MAIL_MAX_MESSAGES;
   const queue = todo.slice(0, MAIL_MAX_MESSAGES);
   run.toOpen = queue.length;

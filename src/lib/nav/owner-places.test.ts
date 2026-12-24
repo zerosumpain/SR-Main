@@ -18,14 +18,14 @@ describe('the owner’s places', () => {
   it.each([
     ['costs', '/admin/ops/costs'],
     ['spend', '/admin/ops/costs'],
-    ['gmail', '/admin/connections/gmail'],
+    ['status', '/admin/connections'],
     ['studio', '/admin/estate/design-system/studio'],
     ['design', '/admin/estate/design-system/studio'],
     ['security', '/admin/access/security'],
     ['advisories', '/admin/ops/advisories'],
     ['models', '/admin/ai/models'],
     ['workflows', '/jkai/canvas'],
-    ['keys', '/admin/ai/keys'],
+    ['keys', '/admin/connections/credentials'],
     ['quiz', '/admin/content/quiz-packs'],
   ])('%s finds a page rather than asking jkai', (typed, href) => {
     expect(find(typed)).toContain(href);

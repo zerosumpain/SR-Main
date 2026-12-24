@@ -223,6 +223,6 @@ describe('the phone and the homepage banner see the same set', () => {
   it('absoluteUrl keeps absolute links and defaults to the dashboard', () => {
     expect(absoluteUrl('https://developer.whoop.com/')).toBe('https://developer.whoop.com/');
     expect(absoluteUrl(null)).toBe('https://strangeramblings.com/admin/connections');
-    expect(absoluteUrl('/admin/connections/health')).toBe('https://strangeramblings.com/admin/connections/health');
+    expect(absoluteUrl('/admin/connections#whoop')).toBe('https://strangeramblings.com/admin/connections#whoop');
   });
 });

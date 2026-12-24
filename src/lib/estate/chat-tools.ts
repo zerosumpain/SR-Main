@@ -147,7 +147,7 @@ register({
     try {
       const { syncWhoop } = await import('$lib/server/health-service');
       const result = await syncWhoop();
-      if (!result.success) return { success: false, error: (result.errors[0] ?? 'The sync failed; see /admin/connections/health for the job log.').slice(0, 300) };
+      if (!result.success) return { success: false, error: (result.errors[0] ?? 'The sync failed and gave no reason; see /admin/connections.').slice(0, 300) };
       return { success: true, data: { service: 'whoop', recordsSynced: result.recordsSynced, url: '/admin/connections' } };
     } catch (err) {
       return failed('connector_resync', err);

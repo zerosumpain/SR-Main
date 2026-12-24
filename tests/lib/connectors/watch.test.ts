@@ -54,7 +54,7 @@ const gmail = (status: ConnectorReport['status']): ConnectorReport => ({
   status,
   detail: status === 'broken' ? 'Gmail token refresh failed: invalid_grant' : 'authenticated',
   live: true,
-  fixUrl: status === 'broken' ? '/api/gmail/connect' : '/admin/connections/gmail',
+  fixUrl: status === 'broken' ? '/api/gmail/connect' : '/admin/connections',
   fixHint: status === 'broken' ? 'Re-authorise me@example.com' : undefined,
   checkedAt: T0.toISOString(),
   ms: 5,

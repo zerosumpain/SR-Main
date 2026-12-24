@@ -17,7 +17,7 @@
 //     prompt-injected model can always write `{baseUrl: 'https://evil.example',
 //     auth: {kind: 'secret', handle: 'openrouter'}}`. With host binding that
 //     entry simply fails to authenticate — the attacker's host is not on the
-//     openrouter secret's list, and only the owner (via /admin/ai/apis) can
+//     openrouter secret's list, and only the owner (via /admin/connections/credentials) can
 //     change that list. Registration-time validation is a nicety; THIS is the
 //     boundary.
 //
@@ -657,7 +657,7 @@ export async function deleteSecret(handle: string): Promise<boolean> {
 // particular is deliberately immutable here: flipping a store-only credential
 // SET from {kind:'none'} to {kind:'bearer'} would paste an entire client_id +
 // client_secret + refresh_token JSON blob into an Authorization header for any
-// caller that resolved it. That change stays an owner action at /admin/ai/apis.
+// caller that resolved it. That change stays an owner action at /admin/connections/credentials.
 // ---------------------------------------------------------------------------
 
 /**
@@ -925,7 +925,7 @@ function assertBindingAllows(row: ApiSecretRow, url: string, method?: string): v
   if (!hostAllowed(u.hostname, row.allowedHosts ?? [])) {
     throw new SecretError(
       `secret "${row.handle}" is bound to ${(row.allowedHosts ?? []).join(', ') || '(none)'} and will not be ` +
-        `sent to ${u.hostname}. Host bindings are owner-set at /admin/ai/apis.`,
+        `sent to ${u.hostname}. Host bindings are owner-set at /admin/connections/credentials.`,
     );
   }
   if (!pathAllowed(u.pathname, row.allowedPathPrefixes ?? [])) {
@@ -939,7 +939,7 @@ function assertBindingAllows(row: ApiSecretRow, url: string, method?: string): v
   if (!allowed.includes(m)) {
     throw new SecretError(
       `secret "${row.handle}" may only authenticate ${allowed.join('/')} requests, not ${m}. ` +
-        `Path scoping limits where a key goes; this limits what it can do. Widen it at /admin/ai/apis if that is intended.`,
+        `Path scoping limits where a key goes; this limits what it can do. Widen it at /admin/connections/credentials if that is intended.`,
     );
   }
 }
@@ -1063,7 +1063,7 @@ export async function resolveSecretForUrl(handle: string, url: string, method?: 
   const [row] = await db.select().from(apiSecrets).where(eq(apiSecrets.handle, h)).limit(1);
   if (!row) {
     throw new SecretError(
-      `no secret registered under the handle "${handle}". The owner adds credentials at /admin/ai/apis; ` +
+      `no secret registered under the handle "${handle}". The owner adds credentials at /admin/connections/credentials; ` +
         `use api_secrets_list to see which handles exist and which hosts they are bound to.`,
     );
   }
