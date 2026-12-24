@@ -8,6 +8,8 @@
   import type { DeskAct } from './desk-act';
 
   interface Props {
+    /** On the idea's own page, which has said its words already. */
+    alone?: boolean;
     work: Work;
     now: string;
     /** Something on the page is being done. */
@@ -15,7 +17,7 @@
     /** Resolves when it is over; the page says how it went. */
     act: (what: DeskAct) => Promise<boolean>;
   }
-  let { work: w, now, busy, act }: Props = $props();
+  let { work: w, now, busy, act, alone = false }: Props = $props();
 
   type Ask = 'merge' | 'close' | 'good' | 'back' | 'drop' | 'start' | 'yes' | 'no' | 'later';
   let ask = $state<Ask | null>(null);
@@ -24,6 +26,7 @@
   let row: HTMLElement;
 
   const p = $derived(w.pull);
+  const bare = $derived(alone && !p);
   const failing = $derived(p?.checks.filter((c) => ['failure', 'error', 'cancelled', 'timed_out', 'action_required', 'startup_failure'].includes(c.state)) ?? []);
   const passed = $derived(p?.checks.filter((c) => c.state === 'success').length ?? 0);
 
@@ -78,8 +81,10 @@
 <li class="row" class:yours={w.group === 'you'} id={w.key} bind:this={row}>
   <div class="tag-col"><span class="kind" data-paint={ORIGIN[w.origin].paint}>{ORIGIN[w.origin].label}</span></div>
   <div class="words">
+    {#if !bare}
     <h3>{#if p}<a href={p.url} target="_blank" rel="noopener">{w.title}</a>{:else if w.home}<a href={w.home}>{w.title}</a>{:else}{w.title}{/if}</h3>
-    {#if w.promise}<p>{w.promise}.</p>{:else if w.why}<p class="short">{w.why}</p>{/if}
+    {#if w.promise && !w.suggestion}<p>{w.promise}.</p>{:else if w.why}<p class="short">{w.why}</p>{/if}
+    {/if}
     <p class="facts">
       {#if w.repo}<b>{w.repo}</b>{/if}
       {#if p}<span>#{p.number}</span>{/if}
@@ -92,14 +97,14 @@
         {:else if passed}<span>{passed} {plural(passed, 'check')} passed</span>{:else if !p.checks.length}<span>No checks</span>{/if}
         {#if p.touchesSchema}<span class="tag t-watch">Changes the database</span>{/if}
       {/if}
-      {#if p && w.home}<a href={w.home}>The idea</a>{/if}
+      {#if p && w.home && !alone}<a href={w.home}>The idea</a>{/if}
     </p>
     {#if w.note}<p class="note-line"><b>Last note.</b> {w.note}</p>{/if}
-    {#if p?.body.trim() || p?.files.length || w.mustHave.length || (w.promise && w.why)}
+    {#if !bare && (p?.body.trim() || p?.files.length || w.mustHave.length || (w.promise && w.why))}
       <details>
         <summary>What is in it</summary>
         <div class="inside">
-          {#if w.promise && w.why}<p>{w.why}</p>{/if}
+          {#if w.promise && w.why}<p>{w.suggestion ? `It worked if: ${w.promise}, a month after it is live.` : w.why}</p>{/if}
           {#if w.mustHave.length}<h4>It must</h4><ul class="must">{#each w.mustHave as m, i (i)}<li>{m}</li>{/each}</ul>{/if}
           {#if p?.body.trim()}<pre>{p.body.trim()}</pre>{/if}
           {#if p?.files.length}

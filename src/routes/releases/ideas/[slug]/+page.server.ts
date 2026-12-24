@@ -48,11 +48,11 @@ export const load: PageServerLoad = async (event) => {
       : `You said no${item.settledAt ? ` on ${shortDay(item.settledAt)}` : ''}.`,
     work: waiting ? suggestedItem(item) : (desk?.work.find((w) => w.home === home) ?? null),
     pr: queued?.handoff.prUrl ?? item.prUrl ?? null,
-    from: [`${SOURCE_LABEL[item.source ?? 'unattributed']}, ${shortDay(item.createdAt)}.`, ...(first && again.length ? [`Suggested ${again.length + 1} times since.`] : [])].join(' '),
+    from: [`${SOURCE_LABEL[item.source ?? 'unattributed']}, ${shortDay(item.createdAt)}.`, ...(first && again.length ? [`It has come up ${again.length + 1} times.`] : [])].join(' '),
     note: queued?.handoff.noteId ? noteHref(queued.handoff.noteId) : null,
     notes: (item.notes ?? []).map((n) => ({ id: n.id, text: n.text, when: shortDay(n.at), mine: n.author === 'owner' })),
     /** Nothing more is coming, so a word to the builder would go nowhere. */
-    open: item.status === 'open',
+    open: item.status === 'open' && queued?.handoff.state !== 'live',
     missing: desk?.missing ?? [],
   };
 };

@@ -198,7 +198,7 @@ export async function checkOneShipped(now: Date, site?: SiteState): Promise<stri
 }
 
 /** The review's ideas he has not answered, newest first. */
-export async function openSiteIdeas(): Promise<Array<{ id: string; title: string; detail: string; at: string; repo: string; measure: { what: string; now: string; target: string } | null; smallest: string }>> {
+export async function openSiteIdeas(): Promise<Array<{ id: string; title: string; detail: string; at: string; repo: string; measure: { what: string; now: string; target: string } | null; change: string; smallest: string }>> {
   const rows = await db
     .select({ id: daydreamThoughts.id, title: daydreamThoughts.title, narrative: daydreamThoughts.narrative, explanation: daydreamThoughts.explanation, actions: daydreamThoughts.proposedActions, at: daydreamThoughts.createdAt })
     .from(daydreamThoughts)
@@ -209,7 +209,7 @@ export async function openSiteIdeas(): Promise<Array<{ id: string; title: string
     const solve = readSolve(r.actions);
     if (solve?.plan.kind !== 'build' || !solve.plan.site || solve.stored.done) return [];
     const { repo, measure, smallest } = solve.plan.site;
-    return [{ id: r.id, title: r.title, detail: r.narrative ?? r.explanation, at: r.at.toISOString(), repo, measure, smallest }];
+    return [{ id: r.id, title: r.title, detail: (r.narrative ?? r.explanation).split('\n\n')[0], at: r.at.toISOString(), repo, measure, change: solve.plan.what, smallest }];
   });
 }
 

@@ -27,7 +27,7 @@ export async function loadSuggested(): Promise<{ work: Work[]; more: number }> {
   const { ideas, more } = bestIdeas(backlog, MAX_ATTEMPTS, SHOWN);
   return {
     work: [
-      ...review.map((r) => suggestedWork({ id: `note:${r.id}`, title: r.title, detail: r.detail, at: r.at, home: noteHref(r.id), from: 'From the daily review', repo: r.repo, measure: r.measure, mustHave: [r.smallest] })),
+      ...review.map((r) => suggestedWork({ id: `note:${r.id}`, title: r.title, detail: r.detail, at: r.at, home: noteHref(r.id), from: 'From the daily review', repo: r.repo, measure: r.measure, mustHave: [r.change, `Start with this: ${r.smallest}`] })),
       ...ideas.map(suggestedItem),
     ],
     more,

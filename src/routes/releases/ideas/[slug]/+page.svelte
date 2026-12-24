@@ -24,7 +24,7 @@
   <meta name="robots" content="noindex" />
 </svelte:head>
 
-<PageFrame type="report" path="/releases/ideas" footer={[`strangeramblings.com/releases/ideas/${data.slug}`, 'Owner only']}>
+<PageFrame type="report" path="/releases/ideas" footer={['strangeramblings.com/releases/ideas', 'Owner only']}>
   {#snippet head()}<CoverBand kicker="Shipped, one idea" title={[data.title]} long strap={data.where} />{/snippet}
   {#snippet nav()}<Rooms here="ideas" />{/snippet}
 
@@ -33,11 +33,11 @@
       {#each data.missing as m (m.what)}<p class="bad" role="alert"><b>{m.what} could not be read.</b> {m.error}</p>{/each}
       <Outcome outcome={doing.outcome} />
       {#if data.line}<Track item={data.line} />{/if}
-      {#if data.work}<ul class="row"><WorkRow work={data.work} now={data.now} busy={doing.busy} act={doing.act} /></ul>{/if}
+      {#if data.work}<ul class="row"><WorkRow alone work={data.work} now={data.now} busy={doing.busy} act={doing.act} /></ul>{/if}
 
       <div class="two sr-grid" data-kind="split">
         <div>
-          <h2>What was asked for</h2>
+          <h2>The idea</h2>
           <p class="asked">{data.detail || data.title}</p>
           {#if data.mustHave.length}<h3>It must</h3><ul>{#each data.mustHave as m, i (i)}<li>{m}</li>{/each}</ul>{/if}
           {#if data.line?.promise}<h3>It is meant to change</h3><p>{data.line.promise}</p>{/if}

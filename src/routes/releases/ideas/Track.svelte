@@ -16,7 +16,7 @@
   .track::before { width: 80%; height: 2px; }
   .track::after { width: calc(var(--at) * 20%); height: 8px; }
   li { display: grid; grid-template-rows: 48px auto; place-items: center; gap: 8px; }
-  i { z-index: 1; box-sizing: border-box; width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--text-primary); background: var(--surface-page, var(--bg-primary)); }
+  i { z-index: 1; box-sizing: border-box; width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--text-primary); background: var(--bg); }
   .past { background: var(--text-primary); }
   .here { width: 44px; height: 44px; border-width: 8px; background: var(--accent); }
   /* The verdict: a full disc worked, half of one partly, an empty one did not. */
