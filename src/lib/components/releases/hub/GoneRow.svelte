@@ -27,14 +27,14 @@
     {:else}<b class="wait">Merged</b><span>no release seen</span>{/if}
   </p>
   <div class="words">
-    <h3><a href={p.url} target="_blank" rel="noopener">{p.title}</a></h3>
+    <h3><a href={p.url} target="_blank" rel="noopener">{g.title}</a></h3>
     <p class="facts">
       <b>{p.repo.split('/').pop()}</b><span>#{p.number}</span>
       {#if g.origin !== 'change'}{#if g.home}<a href={g.home}>{ORIGIN[g.origin].means}</a>{:else}<span>{ORIGIN[g.origin].means}</span>{/if}{/if}
       {#if p.touchesSchema}<span class="tag t-watch">Changed the database</span>{/if}
     </p>
     {#if ask}
-      <div class="ask" role="group" aria-label="Roll back {p.title}">
+      <div class="ask" role="group" aria-label="Roll back {g.title}">
         <p>This opens a pull request that undoes it. Nothing changes until you merge that one.{#if p.touchesSchema}{' '}It changed the database, and that stays changed.{/if}</p>
         <button type="button" class="cta" disabled={busy} onclick={back}>{working ? 'Working…' : 'Open the rollback'}</button>
         <button type="button" class="btn" disabled={working} onclick={() => (ask = false)}>Not now</button>
@@ -43,7 +43,7 @@
   </div>
   <div class="do">
     {#if p.revertedBy}<a class="link" href={p.revertedBy.url} target="_blank" rel="noopener">{p.revertedBy.merged ? 'Rolled back' : 'Rollback open'} in #{p.revertedBy.number}</a>
-    {:else if !ask}<button type="button" class="btn sm" disabled={busy} onclick={() => (ask = true)} aria-label="Roll back {p.title}">Roll back</button>{/if}
+    {:else if !ask}<button type="button" class="btn sm" disabled={busy} onclick={() => (ask = true)} aria-label="Roll back {g.title}">Roll back</button>{/if}
   </div>
 </li>
 

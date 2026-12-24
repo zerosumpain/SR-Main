@@ -92,7 +92,8 @@ const PR = /^https:\/\/github\.com\/zerosumpain\/[\w.-]+\/pull\/\d+$/;
 /** One step for one item. Refuses a jump, so a card can never say "ready" for work nobody took. */
 export function changeHandoff(h: Handoff, change: HandoffChange, now: Date): ChangeResult {
   const at = now.toISOString();
-  const state = change.state ?? h.state;
+  // A preview is his to try, whether or not whoever built it remembered to say so.
+  const state = change.state ?? (change.link && h.state === 'building' ? 'ready' : h.state);
   if (state !== h.state && !NEXT[h.state].includes(state)) return { ok: false, reason: `It is ${STATE_LABEL[h.state].toLowerCase()}: it cannot go straight to “${STATE_LABEL[state].toLowerCase()}”.` };
   if (change.prUrl && !PR.test(change.prUrl)) return { ok: false, reason: 'prUrl must be a pull request in one of the site’s repositories.' };
   if (change.link && !/^https?:\/\/\S+$/.test(change.link)) return { ok: false, reason: 'link must be a web address.' };
@@ -109,8 +110,7 @@ export function changeHandoff(h: Handoff, change: HandoffChange, now: Date): Cha
     approvedAt: state === 'ready' ? (h.approvedAt ?? null) : null,
     startAt: state === h.state && state === 'queued' && WORKER_REPOS.includes(change.repo ?? h.repo) ? (h.startAt ?? null) : null,
   };
-  // His yes is the merge, so there has to be something to merge.
-  if (state === 'ready' && !next.prUrl) return { ok: false, reason: 'Ready needs its pull request: his yes is the merge. Add a preview link as well if there is one.' };
+  if (state === 'ready' && !next.prUrl && !next.link) return { ok: false, reason: 'Ready needs something for him to look at: its pull request, a preview link, or best both.' };
   return { ok: true, handoff: next };
 }
 

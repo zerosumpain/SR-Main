@@ -18,13 +18,20 @@ describe('one accepted idea on its way', () => {
     [h(), { state: 'ready' as const, link: 'http://x/' }, /cannot go straight/],
     [h(), { state: 'live' as const }, /cannot go straight/],
     [h({ state: 'live' }), { state: 'building' as const }, /cannot go straight/],
-    [h({ state: 'building' }), { state: 'ready' as const, link: 'http://preview.test/' }, /needs its pull request/],
+    [h({ state: 'building' }), { state: 'ready' as const }, /something for him to look at/],
     [h(), { prUrl: 'https://github.com/someone/else/pull/1' }, /pull request/],
     [h(), { link: 'javascript:alert(1)' }, /web address/],
   ])('refuses %#', (from, change, why) => {
     const r = changeHandoff(from, change, now);
     expect(r.ok).toBe(false);
     expect((r as { reason: string }).reason).toMatch(why);
+  });
+  it('is his to try as soon as it has a preview, with or without a pull request', () => {
+    const r = changeHandoff(h({ state: 'building' }), { link: 'http://preview.test/', note: 'Try it' }, now);
+    expect(r).toMatchObject({ ok: true, handoff: { state: 'ready', at: now.toISOString(), prUrl: null } });
+    // The pull request can follow, and a link alone never starts something nobody took.
+    expect(r.ok && changeHandoff(r.handoff, { state: 'ready', prUrl: PR }, now)).toMatchObject({ ok: true, handoff: { state: 'ready', link: 'http://preview.test/', prUrl: PR } });
+    expect(changeHandoff(h(), { link: 'http://preview.test/' }, now)).toMatchObject({ handoff: { state: 'queued' } });
   });
   it('keeps what a change leaves out, and when it entered the state', () => {
     const r = changeHandoff(h({ note: 'x', prUrl: PR }), { repo: 'SR-Main' }, now);
