@@ -45,6 +45,10 @@ describe('moments_search', () => {
     expect(JSON.stringify(r.data)).not.toContain(A);
     expect(r.display?.photos).toHaveLength(1);
   });
+  it('reads an empty argument as one not given: Codex sends "" for all of them', async () => {
+    const r = await search({ people: '', place: '', from: '', to: '', query: '', limit: '' });
+    expect([r.success, r.data.total, r.data.moments.length]).toEqual([true, 3, 3]);
+  });
   it('says what to try next when nothing matches, and refuses a bad date', async () => {
     expect((await search({ place: 'Atlantis' })).data.note).toContain('photo_search');
     expect(await search({ from: 'last week' })).toMatchObject({ success: false });

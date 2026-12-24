@@ -67,7 +67,8 @@ function day(v: unknown, name: string): string | null {
 }
 
 export function parseMomentQuery(args: Record<string, unknown>): MomentQuery {
-  const limit = Number(args.limit ?? 12);
+  // Codex sends "" for every optional argument it leaves out.
+  const limit = Number(args.limit || 12);
   const q: MomentQuery = {
     people: (typeof args.people === 'string' ? [args.people] : strings(args.people)).map((p) => p.trim()).filter(Boolean).slice(0, 8),
     place: text(args.place),
