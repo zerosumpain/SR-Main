@@ -8,10 +8,22 @@ type Repository = Footprint['repositories'][number];
 type Category = 'code' | 'documentation' | 'tests';
 const CATEGORIES: Category[] = ['code', 'documentation', 'tests'];
 
+const SNAPSHOT = () => process.env.SITE_FOOTPRINT_PATH || join(process.cwd(), 'data/site-footprint.json');
+
+/** The name of every repository on /releases/repositories, SR-Main's too. Only SR-Main where there is no snapshot. */
+export function repositoryNames(sourcePath = SNAPSHOT()): string[] {
+  try {
+    const { repositories } = JSON.parse(readFileSync(sourcePath, 'utf8')) as { repositories: { url: string }[] };
+    return ['SR-Main', ...repositories.map((r) => r.url.split('/').pop()!)];
+  } catch {
+    return ['SR-Main'];
+  }
+}
+
 /** Private service repository sizes live in a runtime file, outside the public build. */
 export function withPrivateFootprint(
   publicFootprint: Footprint,
-  sourcePath = process.env.SITE_FOOTPRINT_PATH || join(process.cwd(), 'data/site-footprint.json'),
+  sourcePath = SNAPSHOT(),
   mainRevision = getDeployVersion().sha,
   /** Repositories the owner archived since the snapshot was taken. */
   archived: ReadonlySet<string> = new Set(),

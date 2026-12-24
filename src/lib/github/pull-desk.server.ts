@@ -336,6 +336,18 @@ async function refusal(res: Response, token: string, what: string): Promise<Acti
   };
 }
 
+/** A repository of the owner's by its GitHub spelling, or null when there is none or it is archived. */
+export async function repositoryOnGitHub(name: string, fetcher: Fetcher = fetch): Promise<string | null> {
+  const slug = parseRepo(`${DESK_OWNER}/${name}`);
+  const token = githubToken();
+  if (!slug || !token) return null;
+  const res = await rest(`/repos/${slug.slug}`, { method: 'GET' }, token, fetcher);
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`GitHub answered ${res.status} for ${name}`);
+  const repo = (await res.json()) as { name: string; archived: boolean };
+  return repo.archived ? null : repo.name;
+}
+
 interface Target {
   repo: unknown;
   number: unknown;

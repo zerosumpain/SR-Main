@@ -8,11 +8,13 @@ import { createHash } from 'node:crypto';
 import { gte } from 'drizzle-orm';
 import { db } from '$lib/db';
 import { releases } from '$lib/db/schema';
+import { repositoryOnGitHub } from '$lib/github/pull-desk.server';
+import { repositoryNames } from '$lib/releases/private-footprint.server';
 import { routeOwner } from '$lib/jkai/development-brief';
 import { createBacklogItem, getBacklogItem, isOwnerAccepted, listBacklog, removeBacklogItem, setHandoff, updateBacklogItem } from '$lib/selfimprove/backlog';
 import { slugifyIdea, type BacklogItemData } from '$lib/selfimprove/types';
 import { askProblem, askTitle } from './ask';
-import { placeText } from './asks';
+import { namedRepository, placeText } from './asks';
 import { STATE_LABEL, answerHandoff, changeHandoff, shippedAt, startNow, startHandoff, weekOf, type ChangeResult, type Handoff, type HandoffChange, type ShippedPr } from '$lib/selfimprove/handoff';
 import { surfaces } from './surfaces.server';
 
@@ -34,8 +36,9 @@ export interface QueueItem {
 export function guessHandoff(item: Pick<BacklogItemData, 'title' | 'detail' | 'grooming' | 'createdAt'>): Handoff {
   const g = (item.grooming ?? {}) as { lane?: { repo?: string }; acceptedAt?: string; targetRoutes?: string[] };
   const route = (g.targetRoutes ?? [])[0] ?? /(^|\s)(\/[a-z][\w/-]+)/.exec(item.detail ?? '')?.[2] ?? null;
-  const place = placeText(`${item.title}. ${item.detail ?? ''}`, surfaces());
-  const repo = g.lane?.repo?.split('/').pop() ?? (route ? routeOwner(route)?.repo.split('/').pop() : undefined) ?? place?.repo ?? 'SR-Main';
+  const said = `${item.title}. ${item.detail ?? ''}`;
+  const place = placeText(said, surfaces());
+  const repo = g.lane?.repo?.split('/').pop() ?? namedRepository(said, repositoryNames()) ?? (route ? routeOwner(route)?.repo.split('/').pop() : undefined) ?? place?.repo ?? 'SR-Main';
   return startHandoff({ repo, at: g.acceptedAt ?? item.createdAt, page: route, surfaceId: place?.id ?? null, note: 'Accepted before the queue existed. The repository is a guess: check it first.' });
 }
 
@@ -62,7 +65,12 @@ export async function queueItem(slug: string): Promise<QueueItem | null> {
 export async function moveItem(slug: string, change: HandoffChange, now = new Date()): Promise<ChangeResult> {
   const item = await queueItem(slug);
   if (!item) return { ok: false, reason: 'There is no accepted item by that name.' };
-  if (change.repo && !surfaces().some((s) => s.repo === change.repo)) return { ok: false, reason: `${change.repo} is not one of the site’s repositories.` };
+  // Any repository of his will do, with a page on the site or without: GitHub is the list.
+  if (change.repo && !surfaces().some((s) => s.repo === change.repo)) {
+    const repo = await repositoryOnGitHub(change.repo);
+    if (!repo) return { ok: false, reason: `GitHub has no open repository of yours called ${change.repo}.` };
+    change = { ...change, repo };
+  }
   const res = changeHandoff(item.handoff, change, now);
   if (res.ok) await setHandoff(slug, res.handoff);
   return res;

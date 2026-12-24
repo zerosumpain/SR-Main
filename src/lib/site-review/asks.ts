@@ -53,6 +53,19 @@ export interface Place {
   paths: string[];
 }
 
+/**
+ * The repository he names, the first if there are several. Only a name no
+ * sentence would hold by chance: `SR-Infra` and `beds_analysis`, never `steps`.
+ */
+export function namedRepository(text: string, names: readonly string[]): string | null {
+  const found = names
+    .filter((n) => /[-_]/.test(n))
+    .map((n) => ({ n, at: text.search(new RegExp(`(?<![\\w/-])${n}(?![\\w-])`, 'i')) }))
+    .filter((f) => f.at >= 0)
+    .sort((a, b) => a.at - b.at);
+  return found[0]?.n ?? null;
+}
+
 /** Names he uses that no title carries. */
 const ALIASES: Record<string, RegExp> = {
   '/': /\b(?:front|landing|home) ?page|\bposters?\b/i,
