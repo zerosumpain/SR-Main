@@ -8,6 +8,8 @@ import { sql } from 'drizzle-orm';
 import { DEFAULT_CHAT_MODEL_ID } from '$lib/constants/default-models';
 import { listCodexModels } from '$lib/server/models/codex-discovery';
 import { getCodexBridgeUrl, isCodexEnabled } from '$lib/server/models/settings';
+import { isRoutingEnabled } from '$lib/routing/events';
+import { readRouting } from '$lib/routing/overview';
 import { describeOpencodeGo } from '$lib/server/models/opencode-go-status';
 
 interface CodexBridgeHealth {
@@ -50,7 +52,7 @@ export const load: PageServerLoad = async (event) => {
   // Showcase ($lib/server/showcase): the bridge's error text can name its
   // loopback address, so a visitor sees only up/down.
   const showcase = await isShowcase(event);
-  const [chatDefault, alt, orKey, lastRefreshed, [{ count }], codexEnabled, codexHealth, opencodeGo] =
+  const [chatDefault, alt, orKey, lastRefreshed, [{ count }], codexEnabled, codexHealth, opencodeGo, routingOn, routing] =
     await Promise.all([
     getSetting<{ modelId?: string }>('jkai.chat.default_model'),
     getSetting<{ modelId?: string } | null>('jkai.chat.alt_openrouter_model'),
@@ -60,12 +62,17 @@ export const load: PageServerLoad = async (event) => {
     isCodexEnabled(),
     probeCodexBridge(),
     describeOpencodeGo(),
+    isRoutingEnabled(),
+    // The Routing tab reads up to 4,000 decisions, so only while it is open.
+    event.url.searchParams.get('tab') === 'routing' ? readRouting() : null,
   ]);
 
   const keysJsonHasKey = !!loadKeys().openrouterApiKey;
   const dbHasKey = !!orKey?.value;
 
   return {
+    routingOn,
+    routing,
     chat: {
       defaultModelId: chatDefault?.modelId ?? DEFAULT_CHAT_MODEL_ID,
       altOpenRouterModelId: alt?.modelId ?? null,

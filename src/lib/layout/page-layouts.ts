@@ -40,7 +40,6 @@ export const PAGE_LAYOUTS: Record<string, LayoutChoice> = {
   '/admin/ops/live': { layout: 'dashboard' },
 
   // ——— One big table or list, full width.
-  '/admin/ops/tool-usage': { layout: 'ledger' },
   '/admin/ops/tavily': { layout: 'ledger' },
   '/admin/ops/actions': { layout: 'ledger' },
   '/admin/ops/advisories': { layout: 'ledger' },
@@ -61,13 +60,9 @@ export const PAGE_LAYOUTS: Record<string, LayoutChoice> = {
   '/admin/access/[person]': { layout: 'column', sections: 'side' },
 
   // ——— One column of panels and forms (the admin default, chosen on purpose).
-  // approvals is settings too, but its panels have no .nm-sec-hd, so side
-  // headings would not take; it waits on B10.
-  '/admin/ai/approvals': { layout: 'column' },
   '/admin/access': { layout: 'column' },
   '/admin/access/tvs': { layout: 'column' },
   '/admin/ai/datastore': { layout: 'column' },
-  '/admin/ai/model-routing': { layout: 'column' },
   '/whatsapp/connection': { layout: 'column' },
   '/whatsapp/lives': { layout: 'column' },
   '/admin/content/blog/[id]': { layout: 'column' },

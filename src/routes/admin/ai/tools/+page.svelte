@@ -3,21 +3,31 @@
   import { goto, invalidateAll } from '$app/navigation';
   import { page } from '$app/state';
   import ApiCatalogue from '$lib/components/admin/ApiCatalogue.svelte';
+  import ApprovalSettings from '$lib/components/admin/tools/ApprovalSettings.svelte';
+  import ToolUsage from '$lib/components/admin/tools/ToolUsage.svelte';
   import PageWrap from '$lib/components/admin/PageWrap.svelte';
   import PageHeader from '$lib/components/admin/PageHeader.svelte';
 
-  let { data } = $props();
+  let { data, form } = $props();
 
-  type Tab = 'primitives' | 'site' | 'custom' | 'apis';
-  // The APIs tab is an address, `?tab=apis`: its rows are only read when it is
-  // asked for, and the Keys page links to it. So the address decides, and Back works.
-  const onApis = $derived(page.url.searchParams.get('tab') === 'apis' && data.register !== null);
-  let picked = $state<Exclude<Tab, 'apis'>>('primitives');
-  const tab = $derived<Tab>(onApis ? 'apis' : picked);
+  type ListTab = 'primitives' | 'site' | 'custom';
+  type OwnTab = 'apis' | 'calls' | 'approvals';
+  // Three lists the page always has, and three tabs that are addresses (`?tab=`):
+  // those are only read when asked for, and other pages link to them. So the
+  // address decides, and Back works.
+  const own = $derived.by<OwnTab | null>(() => {
+    const at = page.url.searchParams.get('tab');
+    if (at === 'apis' && data.register) return 'apis';
+    if (at === 'calls' && data.usage) return 'calls';
+    if (at === 'approvals' && data.approvals) return 'approvals';
+    return null;
+  });
+  let picked = $state<ListTab>('primitives');
+  const tab = $derived<ListTab | OwnTab>(own ?? picked);
 
-  function pick(next: Exclude<Tab, 'apis'>) {
+  function pick(next: ListTab) {
     picked = next;
-    if (onApis) goto(page.url.pathname, { noScroll: true, keepFocus: true });
+    if (own) goto(page.url.pathname, { noScroll: true, keepFocus: true });
   }
 
   let expanded = $state<Set<string>>(new Set());
@@ -164,10 +174,16 @@
     {#if data.owner}
       <a class="nm-tab" class:active={tab === 'apis'} href="?tab=apis" data-sveltekit-noscroll>APIs</a>
     {/if}
+    <a class="nm-tab" class:active={tab === 'calls'} href="?tab=calls" data-sveltekit-noscroll>Calls</a>
+    <a class="nm-tab" class:active={tab === 'approvals'} href="?tab=approvals" data-sveltekit-noscroll>Approvals</a>
   </div>
 
-  {#if onApis && data.register}
+  {#if own === 'apis' && data.register}
     <ApiCatalogue register={data.register} />
+  {:else if own === 'calls' && data.usage}
+    <ToolUsage data={data.usage} />
+  {:else if own === 'approvals' && data.approvals}
+    <ApprovalSettings settings={data.approvals} result={form} />
   {:else}
     <input
       class="nm-text-input"
@@ -286,6 +302,7 @@
 
     {#if filteredToolsets.length > 0}
       <h3 class="section-h">Orchestrator functions</h3>
+      {#if data.recent}<p class="tab-note">The count is how often jkai called each one in the last {data.recent.days} days. <a href="?tab=calls">All calls</a></p>{/if}
       <div class="row-list">
         {#each filteredToolsets as ts (ts.toolset)}
           <div class="row-card">
@@ -300,6 +317,10 @@
                   <span class="tool-name">{t.name}</span>
                   <span class="tool-sep">—</span>
                   <span class="tool-desc">{t.description}</span>
+                  {#if data.recent?.tools[t.name]}
+                    {@const n = data.recent.tools[t.name]}
+                    <span class="run-stats"><span class="run-num">{n.calls}</span> {n.calls === 1 ? 'call' : 'calls'}{#if n.errors}<span class="run-err"> · {n.errors} failed</span>{/if}</span>
+                  {/if}
                 </div>
               {/each}
             </div>
@@ -473,6 +494,8 @@
   .tool-name { font-family: var(--font-mono); color: var(--text-primary); flex-shrink: 0; }
   .tool-sep { color: var(--text-ghost); }
   .tool-desc { color: var(--text-secondary); }
+  .tool-line .run-stats { flex-shrink: 0; padding-left: 0.6rem; }
+  .tab-note a { color: var(--accent-text); }
 
   .run-stats {
     font-family: var(--font-mono);

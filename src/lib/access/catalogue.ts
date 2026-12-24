@@ -458,10 +458,7 @@ const ROUTES: Record<string, Partial<Record<Method, Permission>>> = {
   '/admin/content/hero': { GET: 'admin:self' },
   '/admin/content/voice': { GET: 'admin:self' },
   '/admin/ai/models': { GET: 'admin:self' },
-  '/admin/ai/model-routing': { GET: 'admin:self' },
   '/admin/ai/tools': { GET: 'admin:self' },
-  '/admin/ai/approvals': { GET: 'admin:self' },
-  '/admin/ops/tool-usage': { GET: 'admin:self' },
   // The model browser on /admin/ai/models: OpenRouter's public catalogue.
   '/api/admin/models/openrouter': { GET: 'admin:self' },
 

@@ -1,6 +1,6 @@
 // src/lib/server/tool-error-rates.ts
 //
-// Per-tool error rates for /admin/ops/tool-usage, read from `jkai_tool_traces`.
+// Per-tool error rates for the Calls tab on /admin/ai/tools, read from `jkai_tool_traces`.
 //
 // WHY A SECOND SOURCE. The rest of that page was once built on a SQLite
 // session store, which cannot answer this question: tool results are stored

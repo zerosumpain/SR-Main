@@ -11,8 +11,6 @@ import { catalogueRouteIds, requiredFor } from './catalogue';
 /** Reviewed 2026-09-27: nothing personal or secret in the load's return. */
 const SAFE_AS_IS = new Set([
   '/admin/content/voice', // voice card + already-public posts
-  '/admin/ai/model-routing', // assignments and aggregate stats
-  '/admin/ai/approvals', // approval UI settings
   '/api/admin/models/openrouter', // OpenRouter's public model catalogue
 ]);
 
