@@ -97,6 +97,14 @@ export interface Desk {
   quietBuilds: number;
 }
 
+/** The desk as the page gets it. */
+export interface LoadedDesk extends Desk {
+  /** What could not be read, in words, and why. */
+  missing: { what: string; error: string }[];
+  github: boolean;
+  now: string;
+}
+
 export interface DeskInput {
   open: readonly DeskPullView[];
   merged: readonly DeskPull[];

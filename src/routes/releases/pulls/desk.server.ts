@@ -2,6 +2,8 @@
  * Reads the three places /releases/pulls joins. Each is read on its own, so
  * GitHub being away still leaves the queue and the builds on the page, and says
  * so. OWNER DATA throughout.
+ *
+ * It sits with its route because $lib/site-review already reads $lib/releases.
  */
 import { desc, eq, gte } from 'drizzle-orm';
 import { developRow } from '$lib/builds/develop-rows';
@@ -10,7 +12,7 @@ import { jkaiBuildDeliveries, jkaiBuilds, releases } from '$lib/db/schema';
 import { loadPullDesk, mergeVerdict } from '$lib/github/pull-desk.server';
 import { isCommissioned } from '$lib/jkai/development';
 import { loadQueue } from '$lib/site-review/queue.server';
-import { buildDesk, type Desk, type DevelopWork, type ReleasedPull } from './desk';
+import { buildDesk, type DevelopWork, type LoadedDesk, type ReleasedPull } from '$lib/releases/desk';
 
 async function loadBuilds(): Promise<DevelopWork[]> {
   const rows = await db
@@ -32,13 +34,6 @@ async function loadReleased(now: number): Promise<ReleasedPull[]> {
     .where(gte(releases.deployedAt, new Date(now - 30 * 86_400_000)))
     .orderBy(desc(releases.deployedAt));
   return rows.flatMap((r) => ((r.stats as { prs?: unknown[] } | null)?.prs ?? []).map((n) => ({ repo: r.repo, number: Number(n), version: r.version, at: r.at.toISOString() })));
-}
-
-export interface LoadedDesk extends Desk {
-  /** What could not be read, in words, and why. */
-  missing: { what: string; error: string }[];
-  github: boolean;
-  now: string;
 }
 
 export async function loadDesk(): Promise<LoadedDesk> {

@@ -11,8 +11,7 @@
   import PageFrame from '$lib/components/sr/PageFrame.svelte';
   import SectionHead from '$lib/components/sr/SectionHead.svelte';
   import { full, plural } from '$lib/now/maths';
-  import { QUIET_DAYS, stillLanding } from '$lib/releases/desk';
-  import type { LoadedDesk } from '$lib/releases/desk.server';
+  import { QUIET_DAYS, stillLanding, type LoadedDesk } from '$lib/releases/desk';
   import { sendAct, type DeskAct } from './desk-act';
   import GoneRow from './GoneRow.svelte';
   import Quay from './Quay.svelte';

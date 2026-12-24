@@ -1,6 +1,6 @@
 import { error } from '@sveltejs/kit';
 import { isOwnerRequest } from '$lib/server/owner';
-import { loadDesk } from '$lib/releases/desk.server';
+import { loadDesk } from './desk.server';
 import type { PageServerLoad } from './$types';
 
 /**
