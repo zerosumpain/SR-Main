@@ -1,6 +1,8 @@
 /**
- * "Needs you" on the admin overview: what is waiting, worst first, in words.
- * PURE: the reads are in `routes/admin/overview.server.ts`. Owner only, since
+ * What in admin needs its owner, in words. It feeds the marks in the admin menu
+ * and the site's own lines on the one list (`$lib/today/waiting`); the overview
+ * shows only that list's count.
+ * PURE: the reads are in `routes/admin/overview.server.ts` and `$lib/today/site-needs.server`. Owner only, since
  * names of people, workflows and accounts are in the lines.
  */
 export type Tone = 'urgent' | 'action' | 'watch';

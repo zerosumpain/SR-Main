@@ -4,12 +4,14 @@
 // `$lib/components/desk` draws. Everything here is his alone; the home page
 // asks for it only once the request is known to be the owner's.
 
-import { daySentence, troubleSentence, wentWrong, whenSentence, workflowHref, rowSentence, type WorkflowDay } from '$lib/workflows-client/day';
-import type { WaitingDelivery } from './today';
+import { daySentence, wentWrong, whenSentence, workflowHref, rowSentence, type WorkflowDay } from '$lib/workflows-client/day';
+import { NEEDS_HREF } from './needs-state';
+import type { WaitingItem, WaitingList } from './waiting';
 
 /** Set to `folded` when he has put the desk away; anything else is open. */
 export const DESK_COOKIE = 'sr_desk';
 
+/** One line of the one list (`waiting.ts`). */
 export interface DeskNeed {
   key: string;
   title: string;
@@ -86,27 +88,12 @@ export function deskTitle(needs: number | null, newNotes: number): string {
   return left ? `${lead}, and ${left}.` : `${lead}.`;
 }
 
-interface WaitingSource {
-  daydream: { waiting: { id: string; title: string; reasonLabel: string; href: string }[] };
-  deliveries: WaitingDelivery[];
-}
-
-/**
- * What wants a decision: questions first, because work has stopped for them,
- * then what broke, then daydream's reports. A plain unanswered note is never
- * here (`relevance.ts` says why); it has the column beside this one.
- */
-export function deskNeeds(needsYou: WaitingSource | null, day: WorkflowDay | null): DeskNeed[] {
-  const out: DeskNeed[] = [];
-  for (const d of needsYou?.deliveries ?? []) out.push({ key: `d:${d.id}`, title: d.title, why: d.detail, href: d.href, tone: 'ask' });
-  for (const w of day?.waiting ?? []) out.push({ key: `w:${w.slug}:${w.at}`, title: w.title, why: 'Stopped until you answer', href: workflowHref(w.slug), tone: 'ask' });
-  for (const r of day?.rows ?? []) {
-    if (!wentWrong(r)) continue;
-    out.push({ key: `f:${r.workflowId}`, title: r.title, why: `${troubleSentence(r)}${r.error ? `: ${r.error}` : ''}`, href: workflowHref(r.slug), tone: 'fault' });
-  }
-  for (const n of needsYou?.daydream.waiting ?? []) out.push({ key: `n:${n.id}`, title: n.title, why: n.reasonLabel, href: n.href, tone: 'ask' });
-  return out;
-}
+const BROKEN: readonly WaitingItem['kind'][] = ['connection', 'site', 'cut'];
+/** The one list, in its own order. What can wait is not on the desk, as it is not in the count. */
+export const deskNeeds = (list: Pick<WaitingList, 'items'>): DeskNeed[] =>
+  list.items
+    .filter((i) => i.part !== 'later')
+    .map((i) => ({ key: i.id, title: i.title, why: i.detail ?? '', href: i.href ?? NEEDS_HREF, tone: BROKEN.includes(i.kind) || i.id.startsWith('flow:') ? 'fault' : 'ask' }));
 
 /** What ran, less anything already listed as needing him. */
 export function deskRan(day: WorkflowDay, now: Date, limit = 3): DeskRan {

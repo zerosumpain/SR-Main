@@ -20,7 +20,7 @@ import {
   type BacklogItem,
 } from './mail-room';
 import { digestText } from './act/loops';
-import { changes, recurring, spendByMonth, spendBySender, upcoming, waiting } from './mail-insights';
+import { changes, recurring, spendByMonth, spendBySender, waiting } from './mail-insights';
 
 const NOW = new Date('2026-11-15T10:00:00Z');
 const daysAgo = (n: number) => new Date(NOW.getTime() - n * 86_400_000).toISOString();
@@ -265,28 +265,13 @@ describe('insights', () => {
     ]);
   });
 
-  it('lists what is dated inside the window, soonest first, and no marketing events', () => {
-    const list = upcoming(
-      [
-        item({ id: 'a' }, { dates: [{ label: 'Delivery', date: '2026-12-03', kind: 'delivery' }, { label: 'Old', date: '2026-10-01', kind: 'due' }] }),
-        item({ id: 'b' }),
-        item({ id: 'c', kind: 'bulk' }, { dates: [{ label: 'Sale ends', date: '2026-11-18', kind: 'event' }] }),
-        item({ id: 'd' }, { dates: [{ label: 'Far', date: '2027-06-01', kind: 'renewal' }] }),
-      ],
-      '2026-11-15',
-    );
-    expect(list.map((u) => `${u.day} ${u.label}`)).toEqual(['2026-11-20 Payment due', '2026-12-03 Delivery']);
-    expect(list[0].amount).toEqual({ minor: 125040, currency: 'GBP' });
-  });
-
-  it('splits who is waiting on whom, longest wait first, and ignores marketing', () => {
+  it('lists what he waits on others for, longest wait first, and ignores marketing', () => {
     const w = waiting([
       item({ id: 'a', kind: 'correspondence', observedAt: daysAgo(3) }, { asks: [{ waitingOn: 'me', what: 'Confirm Saturday' }, { waitingOn: 'them', what: 'Send the quote' }] }),
-      item({ id: 'b', kind: 'correspondence', observedAt: daysAgo(20) }, { asks: [{ waitingOn: 'me', what: 'Sign the form' }] }),
-      item({ id: 'c', kind: 'bulk' }, { asks: [{ waitingOn: 'me', what: 'Buy now' }] }),
+      item({ id: 'b', kind: 'correspondence', observedAt: daysAgo(20) }, { asks: [{ waitingOn: 'them', what: 'Post the parcel' }] }),
+      item({ id: 'c', kind: 'bulk' }, { asks: [{ waitingOn: 'them', what: 'Buy now' }] }),
     ]);
-    expect(w.onMe.map((x) => x.what)).toEqual(['Sign the form', 'Confirm Saturday']);
-    expect(w.onThem.map((x) => x.what)).toEqual(['Send the quote']);
+    expect(w.map((x) => x.what)).toEqual(['Post the parcel', 'Send the quote']);
   });
 
   it('lists the changes, newest first', () => {

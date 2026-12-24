@@ -39,6 +39,7 @@ vi.mock('$lib/today/today.server', () => ({
     return { generatedAt: 'x', needsYou: null };
   },
 }));
+vi.mock('$lib/today/waiting.server', () => ({ loadWaiting: async () => ({ count: 6, items: [...'abcdef'].map((title) => ({ title })), moreIdeas: 0, missing: [] }) }));
 
 const { tools } = await import('../registry-internal');
 await import('$lib/daydream/chat-tools');
@@ -112,7 +113,8 @@ describe('slice 4 private reads', () => {
   it('today_overview reads the shared loader without news', async () => {
     const r = await run('today_overview');
     expect(r.success).toBe(true);
-    expect(h.todaySections).toContain('needsYou');
+    expect(h.todaySections).not.toContain('needsYou');
+    expect(r.data).toMatchObject({ needsHim: { count: 6, first: ['a', 'b', 'c', 'd', 'e'] } });
     expect(h.todaySections).not.toContain('news');
   });
 });

@@ -1,7 +1,8 @@
 <script lang="ts">
   // The Mail room (2026-11-15): what his mail, calendar and documents say, as
-  // the facts SR-Jkai-Core's reader extracted — what needs doing, what
-  // daydream made of it, and how far the reading has got. The messages
+  // the facts SR-Jkai-Core's reader extracted: what daydream made of them, and
+  // how far the reading has got. What needs doing is not listed here: that is on
+  // the one list (`$lib/today/waiting`), which this page links to. The messages
   // themselves are never shown here; each row links out to the original.
   import { enhance } from '$app/forms';
   import SectionHead from '$lib/components/sr/SectionHead.svelte';
@@ -10,25 +11,17 @@
   import type { DeckTile } from '$lib/components/jkai/daydream/hub/types';
   import { ago } from '$lib/daydream/format';
   import { money } from '$lib/daydream/mail-room';
+  import { NEEDS_HREF } from '$lib/today/needs-state';
   import type { ActionData, PageData } from './$types';
 
   let { data, form }: { data: PageData; form: ActionData } = $props();
   let asking = $state(false);
 
   const deck = $derived(data.room?.deck ?? null);
-  const overdue = $derived(data.room?.due.filter((d) => d.overdue).length ?? 0);
 
   const tiles = $derived<DeckTile[]>(
     deck
       ? [
-          {
-            key: 'due',
-            label: 'Needs doing',
-            value: String(data.room?.due.length ?? 0),
-            sub: overdue ? `${overdue} past the date` : 'in the next 60 days',
-            tone: overdue ? 'action' : data.room?.due.length ? 'steady' : 'good',
-            lit: overdue > 0,
-          },
           { key: 'read', label: 'Read', value: deck.read.toLocaleString('en-GB'), sub: deck.sources.map((s) => `${s.total.toLocaleString('en-GB')} ${s.label.toLowerCase()}`).join(' · '), tone: 'steady' },
           { key: 'wait', label: 'Waiting to be read', value: deck.waiting.toLocaleString('en-GB'), sub: deck.failed ? `${deck.failed} could not be read` : 'newest and known senders first', tone: deck.waiting ? 'steady' : 'good' },
           {
@@ -70,7 +63,7 @@
 
 <nav class="band views" aria-label="Mail room views">
   <div class="inner view-row">
-    <a href="/jkai/daydreams/mail" aria-current={data.view === 'room' ? 'page' : undefined}>To do and notes</a>
+    <a href="/jkai/daydreams/mail" aria-current={data.view === 'room' ? 'page' : undefined}>Notes</a>
     <a href="/jkai/daydreams/mail?view=insights" aria-current={data.view === 'insights' ? 'page' : undefined}>Insights</a>
   </div>
 </nav>
@@ -189,23 +182,23 @@
     <div class="inner">
       <SectionHead
         strapCh={44}
-        kicker="D / Coming up"
-        title={['The next', 'ninety days']}
-        strap="Payments, renewals, expiries, deliveries and dated events found in your mail, calendar and documents."
+        kicker="D / Waiting"
+        title={['Who has not', 'answered you']}
+        strap="What you are waiting on others for, from the last sixty days, longest wait first. What waits on you is in Needs attention."
       />
-      {#if !ins.upcoming.length}
-        <p class="none">Nothing dated in the next ninety days.</p>
+      {#if !ins.onThem.length}
+        <p class="none">Nobody.</p>
       {:else}
         <ol class="reg">
-          {#each ins.upcoming as u (u.id)}
+          {#each ins.onThem as w (w.id)}
             <li class="row">
-              <span class="r-when">{day(u.day)}</span>
-              <span class="r-kind">{u.kind}</span>
+              <span class="r-when">{day(w.day)}</span>
+              <span class="r-kind">{w.category}</span>
               <span class="r-what">
-                <span class="r-todo">{u.label}{#if u.amount} · {money(u.amount.minor, u.amount.currency)}{/if}</span>
-                <span class="r-note">{u.from} · {u.summary}</span>
+                <span class="r-todo">{w.what}</span>
+                <span class="r-note">{w.from} · {w.summary}</span>
               </span>
-              <span class="r-state">{#if u.href}<a href={u.href} target="_blank" rel="noopener noreferrer">Open</a>{/if}</span>
+              <span class="r-state">{#if w.href}<a href={w.href} target="_blank" rel="noopener noreferrer">Open</a>{/if}</span>
             </li>
           {/each}
         </ol>
@@ -217,38 +210,7 @@
     <div class="inner">
       <SectionHead
         strapCh={44}
-        kicker="E / Waiting"
-        title={['Who is waiting', 'on whom']}
-        strap="Asks from the last sixty days, longest wait first. An ask stays here until it ages out: the reader does not yet know you replied."
-      />
-      {#each [{ title: 'Waiting on you', list: ins.onMe }, { title: 'You are waiting on them', list: ins.onThem }] as group (group.title)}
-        <h3 class="sub">{group.title}</h3>
-        {#if !group.list.length}
-          <p class="none">Nobody.</p>
-        {:else}
-          <ol class="reg">
-            {#each group.list as w (w.id)}
-              <li class="row">
-                <span class="r-when">{day(w.day)}</span>
-                <span class="r-kind">{w.category}</span>
-                <span class="r-what">
-                  <span class="r-todo">{w.what}</span>
-                  <span class="r-note">{w.from} · {w.summary}</span>
-                </span>
-                <span class="r-state">{#if w.href}<a href={w.href} target="_blank" rel="noopener noreferrer">Open</a>{/if}</span>
-              </li>
-            {/each}
-          </ol>
-        {/if}
-      {/each}
-    </div>
-  </section>
-
-  <section class="band">
-    <div class="inner">
-      <SectionHead
-        strapCh={44}
-        kicker="F / Noise"
+        kicker="E / Noise"
         title={['Mail that never', 'asks anything']}
         strap="Senders with six or more messages in ninety days and nothing to do in any of them. Candidates to unsubscribe from."
       />
@@ -296,6 +258,7 @@
           {#if form?.error}<span class="meta warn">{form.error}</span>{/if}
         </form>
       </div>
+      <p class="elsewhere"><a href={NEEDS_HREF} data-sveltekit-reload>What your mail asks of you, and the dates ahead</a></p>
     </div>
   </section>
 
@@ -303,38 +266,7 @@
     <div class="inner">
       <SectionHead
         strapCh={44}
-        kicker="A / Needs something from you"
-        title={['To do,', 'soonest first']}
-        strap="Anything a message asked of you, with its date where it gave one. Past dates stay for a fortnight."
-      />
-      {#if !data.room.due.length}
-        <p class="none">Nothing is waiting on you.</p>
-      {:else}
-        <ol class="reg">
-          {#each data.room.due as d (d.id)}
-            <li class="row" class:overdue={d.overdue}>
-              <span class="r-when">{d.by ? day(d.by) : 'no date'}</span>
-              <span class="r-kind">{d.category}</span>
-              <span class="r-what">
-                <span class="r-todo">{d.todo ?? d.summary}</span>
-                <span class="r-note">{d.from} · {d.sourceLabel.toLowerCase()} of {day(d.day)}{#if d.amount} · {money(d.amount.minor, d.amount.currency)}{/if}{#if d.todo} · {d.summary}{/if}</span>
-              </span>
-              <span class="r-state">
-                {#if d.overdue}Past{/if}
-                {#if d.href}<a href={d.href} target="_blank" rel="noopener noreferrer">Open</a>{/if}
-              </span>
-            </li>
-          {/each}
-        </ol>
-      {/if}
-    </div>
-  </section>
-
-  <section class="band">
-    <div class="inner">
-      <SectionHead
-        strapCh={44}
-        kicker="B / What daydream made of it"
+        kicker="A / What daydream made of it"
         title={['Notes from', 'the backlog']}
         strap="The last thirty days. A note that could not wait went to your Inbox as well; the others are only here and in Sunday's digest."
       />
@@ -362,7 +294,7 @@
     <div class="inner">
       <SectionHead
         strapCh={44}
-        kicker="C / Lately"
+        kicker="B / Lately"
         title={['Read,', 'newest first']}
         strap="The forty most recent things read, marketing left out."
       />
@@ -505,7 +437,10 @@
     border-top: 1px solid var(--line-hair);
     align-items: baseline;
   }
-  .row.overdue .r-when {
+  .elsewhere {
+    margin: 16px 0 0;
+  }
+  .elsewhere a {
     color: var(--accent-text);
   }
   .r-what {

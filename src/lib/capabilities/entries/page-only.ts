@@ -52,7 +52,7 @@ export const PAGE_ONLY: readonly PageOnlyEntry[] = [
   { key: 'native:route-gifts', reason: 'Sending a recorded route to a family member shares a trail of where someone went; trails stay out of chat.' },
   { key: 'native:route-session', reason: 'Live route sharing is somebody\'s exact live position on a map; chat gives a named place at most (`household_now`).' },
   { key: 'native:session', reason: 'The phone signing in and out; credentials are never handled by a tool.' },
-  { key: 'native:waiting', reason: 'The phone\'s list of what wants his answer, and his answers. jkai reads the same things through `today_overview`; answering them is his alone.' },
+  { key: 'native:waiting', reason: 'The phone\'s list of what wants his answer, and his answers. jkai has the same list through `needs_me`, and ticks off, puts off and adds with `needs_me_update`. Answers that build, merge or run something are his alone.' },
 
   // Not built yet. A `planned` row covers nothing, so each of these says so here.
   { key: 'native:wildmind', reason: 'Wildmind is its own app and the phone draws its valley, chronicle and whispers from it directly; no chat tool has been built for it yet (the wildmind row is only planned), so it is the phone and the Wildmind page for now.' },

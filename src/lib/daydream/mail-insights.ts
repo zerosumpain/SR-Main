@@ -9,7 +9,7 @@
 // subscription notice. That is a reading of the mail, not a reconciled ledger,
 // and the page says so.
 
-import { addDays, fromOf, sourceHref, type BacklogItem, type TotalRow } from './mail-room';
+import { fromOf, sourceHref, type BacklogItem, type TotalRow } from './mail-room';
 
 /** The categories whose first amount is money he paid or owes. */
 export const SPEND_CATEGORIES = ['bill', 'receipt', 'renewal', 'subscription'] as const;
@@ -18,7 +18,6 @@ export const SPEND_CATEGORIES = ['bill', 'receipt', 'renewal', 'subscription'] a
 export const RECURRING_MONTHS = 3;
 /** How far a month must sit above the months before it to be called a rise. */
 export const ROSE_RATIO = 1.1;
-export const UPCOMING_DAYS = 90;
 
 export interface SenderSpend {
   sender: string;
@@ -109,48 +108,19 @@ interface Ref {
 
 const ref = (i: BacklogItem): Ref => ({ id: i.id, from: fromOf(i), category: i.category ?? 'other', summary: i.facts?.summary ?? '', href: sourceHref(i) });
 
-export interface Upcoming extends Ref {
-  day: string;
-  label: string;
-  kind: string;
-  amount: { minor: number; currency: string } | null;
-}
-
-/** Date kinds with something at stake. An 'event' counts only off marketing: a sale ending is not his diary. */
-const STAKES = new Set(['due', 'renewal', 'expiry', 'delivery']);
-
-/** Every dated thing inside the window, soonest first, one line per item and day. */
-export function upcoming(items: BacklogItem[], today: string, days = UPCOMING_DAYS): Upcoming[] {
-  const until = addDays(today, days);
-  const out: Upcoming[] = [];
-  for (const i of items) {
-    const seen = new Set<string>();
-    for (const d of i.facts?.dates ?? []) {
-      if (d.date < today || d.date > until || seen.has(d.date)) continue;
-      if (!STAKES.has(d.kind) && i.kind === 'bulk') continue;
-      seen.add(d.date);
-      const a = i.facts?.amounts[0] ?? null;
-      out.push({ ...ref(i), id: `${i.id}:${d.date}`, day: d.date, label: d.label || d.kind, kind: d.kind, amount: a ? { minor: a.minor, currency: a.currency } : null });
-    }
-  }
-  return out.sort((a, b) => a.day.localeCompare(b.day));
-}
-
 export interface Waiting extends Ref {
-  on: 'me' | 'them';
   what: string;
   day: string;
 }
 
-/** Who is waiting on whom, oldest first: the longest wait is the one that matters. */
-export function waiting(items: BacklogItem[]): { onMe: Waiting[]; onThem: Waiting[] } {
+/** What he is waiting on others for, oldest first: the longest wait is the one that matters. What waits on him is on the one list (`$lib/today/mail-important`). */
+export function waiting(items: BacklogItem[]): Waiting[] {
   const all: Waiting[] = [];
   for (const i of items) {
     if (i.kind === 'bulk') continue;
-    (i.facts?.asks ?? []).forEach((a, n) => all.push({ ...ref(i), id: `${i.id}:${n}`, on: a.waitingOn, what: a.what, day: i.observedAt.slice(0, 10) }));
+    (i.facts?.asks ?? []).forEach((a, n) => a.waitingOn === 'them' && all.push({ ...ref(i), id: `${i.id}:${n}`, what: a.what, day: i.observedAt.slice(0, 10) }));
   }
-  all.sort((a, b) => a.day.localeCompare(b.day));
-  return { onMe: all.filter((w) => w.on === 'me'), onThem: all.filter((w) => w.on === 'them') };
+  return all.sort((a, b) => a.day.localeCompare(b.day));
 }
 
 export interface Change extends Ref {
@@ -182,8 +152,6 @@ export interface MailInsights {
   recurring: SenderSpend[];
   rose: SenderSpend[];
   changes: Change[];
-  upcoming: Upcoming[];
-  onMe: Waiting[];
   onThem: Waiting[];
   noise: Noise[];
 }

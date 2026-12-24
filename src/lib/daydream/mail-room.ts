@@ -277,7 +277,6 @@ export interface MailRoomDeck {
   failed: number;
   /** By source: rows held. */
   sources: Array<{ source: BacklogSource; label: string; total: number; waiting: number }>;
-  needsDoing: number;
   /** The oldest day the backfill has reached, per mailbox, or null before it starts. */
   backfill: Array<{ email: string; reached: string | null; done: boolean }>;
   today: { items: number; calls: number; usd: number } | null;

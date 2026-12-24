@@ -70,6 +70,7 @@ import './tools/custom-tool-admin';
 import './tools/web';
 import './tools/news';
 import './tools/briefing';
+import './tools/needs';
 import './tools/datastore';
 import './tools/apis';
 import './tools/api-integrations';

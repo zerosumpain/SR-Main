@@ -5,7 +5,7 @@
  * to anyone else.
  */
 import { adminPages, type AdminNavItem, type AdminSection } from '$lib/nav/admin-nav';
-import type { NeedsRow, Tone } from './needs-you';
+import type { NeedsRow, Tone } from '$lib/today/site-needs';
 
 /** `count` is things to do. Nought means only something worth a glance, drawn as a dot. */
 export interface Mark {

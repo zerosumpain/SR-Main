@@ -6,7 +6,7 @@
 import type { Handoff } from '$lib/selfimprove/handoff';
 
 /** Every section `loadToday` can answer. Each fails on its own to null. */
-export const TODAY_SECTIONS = ['health', 'alerts', 'news', 'connections', 'daydream', 'lastThread', 'needsYou', 'briefing', 'workflows'] as const;
+export const TODAY_SECTIONS = ['health', 'alerts', 'news', 'connections', 'daydream', 'lastThread', 'needsYou', 'briefing', 'workflows', 'waiting'] as const;
 export type TodaySection = (typeof TODAY_SECTIONS)[number];
 
 /** What the phone's first screen (`/api/native/today`) has always carried, in its order. */
@@ -17,7 +17,8 @@ export const NATIVE_TODAY_SECTIONS = ['health', 'alerts', 'news', 'connections',
  * `today_overview`). News is left out on purpose: reading it stamps the
  * owner's "new since you looked" visit, and the desk is not a visit to news.
  * `workflows` is what ran, failed and is next; the phone's contract does not
- * carry it.
+ * carry it. `waiting` is the one list of what needs him (`waiting.ts`),
+ * without what can wait: asked for by name, since it is the longest read.
  */
 export const DESK_TODAY_SECTIONS = ['needsYou', 'briefing', 'connections', 'lastThread', 'workflows'] as const satisfies readonly TodaySection[];
 
