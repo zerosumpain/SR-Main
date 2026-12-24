@@ -45,7 +45,8 @@ async function call(body) {
   return out;
 }
 
-const line = (i) => `${i.handoff.state.padEnd(9)} ${i.handoff.repo.padEnd(22)} ${i.slug}\n          ${i.title}`;
+const said = (h) => (h.approvedAt ? 'He tried it and said it is good: merge its pull request, or open one.' : '');
+const line = (i) => `${(i.handoff.approvedAt ? 'approved' : i.handoff.state).padEnd(9)} ${i.handoff.repo.padEnd(22)} ${i.slug}\n          ${i.title}`;
 const move = async (change) => {
   if (!slug) return usage();
   const { handoff } = await call({ action: 'move', slug, ...change });
@@ -67,7 +68,7 @@ switch (cmd) {
     if (!slug) usage();
     const { item } = await call({ action: 'show', slug });
     const h = item.handoff;
-    console.log([`# ${item.title}`, `${h.state} · ${h.repo}${h.page ? ` · ${h.page}` : ''} · accepted ${item.acceptedAt.slice(0, 10)}`, item.detail, item.criteria.length ? `Must have:\n${item.criteria.map((c) => `- ${c}`).join('\n')}` : '', h.note ? `Note: ${h.note}` : '', item.notes.length ? `From the board:\n${item.notes.map((n) => `- ${n}`).join('\n')}` : ''].filter(Boolean).join('\n\n'));
+    console.log([`# ${item.title}`, `${h.state} · ${h.repo}${h.page ? ` · ${h.page}` : ''} · accepted ${item.acceptedAt.slice(0, 10)}`, item.detail, item.criteria.length ? `Must have:\n${item.criteria.map((c) => `- ${c}`).join('\n')}` : '', said(h), h.note ? `Note: ${h.note}` : '', item.notes.length ? `From the board:\n${item.notes.map((n) => `- ${n}`).join('\n')}` : ''].filter(Boolean).join('\n\n'));
     break;
   }
   case 'take':

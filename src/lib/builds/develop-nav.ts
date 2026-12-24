@@ -12,7 +12,7 @@
 export const DEVELOP_BASE = '/jkai/develop';
 
 export interface DevelopRoomTab {
-  id: 'backlog' | 'improvement' | 'doctor';
+  id: 'backlog' | 'improvement' | 'doctor' | 'pulls';
   label: string;
   href: string;
   count?: number;
@@ -25,6 +25,8 @@ export function developRooms(): DevelopRoomTab[] {
     { id: 'backlog', label: 'Backlog', href: `${DEVELOP_BASE}/backlog` },
     { id: 'improvement', label: 'Improvement', href: `${DEVELOP_BASE}/improvement` },
     { id: 'doctor', label: 'Doctor', href: `${DEVELOP_BASE}/doctor` },
+    // Where a finished build is merged, beside the ideas and every other pull request.
+    { id: 'pulls', label: 'Pull requests', href: '/releases/pulls' },
   ];
 }
 

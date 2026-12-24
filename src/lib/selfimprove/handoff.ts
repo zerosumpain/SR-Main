@@ -44,6 +44,8 @@ export interface Handoff {
   note: string | null;
   liveAt: string | null;
   worked: { at: string; result: Worked; now: string; why: string } | null;
+  /** When he tried it and said it is good. Kept only while it is ready. */
+  approvedAt?: string | null;
 }
 
 /** An item accepted before the queue existed: where it goes is a best guess, and says so. */
@@ -86,9 +88,24 @@ export function changeHandoff(h: Handoff, change: HandoffChange, now: Date): Cha
     prUrl: change.prUrl === undefined ? h.prUrl : change.prUrl,
     note: change.note === undefined ? h.note : change.note?.trim().slice(0, 600) || null,
     liveAt: state === 'live' ? (h.liveAt ?? at) : h.liveAt,
+    approvedAt: state === 'ready' ? (h.approvedAt ?? null) : null,
   };
   if (state === 'ready' && !next.link && !next.prUrl) return { ok: false, reason: 'Ready needs something to look at: a preview link or a pull request.' };
   return { ok: true, handoff: next };
+}
+
+/**
+ * What he says of something ready to test. A yes stays where it is, marked, for
+ * the next session to open or merge its pull request. A no goes back to the
+ * queue, and must say why: that note is all the next session has to go on.
+ */
+export function answerHandoff(h: Handoff, answer: { good: true } | { good: false; why: string }, now: Date): ChangeResult {
+  if (h.state !== 'ready') return { ok: false, reason: `It is ${STATE_LABEL[h.state].toLowerCase()}, so there is nothing to answer yet.` };
+  if (answer.good) return { ok: true, handoff: { ...h, approvedAt: now.toISOString() } };
+  const why = answer.why.trim();
+  if (!why) return { ok: false, reason: 'Say what is wrong with it, so it can be put right.' };
+  const taken = changeHandoff(h, { state: 'building' }, now);
+  return taken.ok ? changeHandoff(taken.handoff, { state: 'queued', note: `Sent back after he tried it: ${why}` }, now) : taken;
 }
 
 /** `…/SR-Drive/pull/12` → { repo: 'SR-Drive', number: 12 } */

@@ -54,6 +54,7 @@
       {#if ready}{ready === 1 ? 'One is' : `${full(ready)} are`} ready for you to test.{:else if waiting}{waiting === 1 ? 'One is' : `${full(waiting)} are`} waiting. Ask Claude Code to work the site queue.{:else if data.queue.items.length}Nothing needs you here today.{:else}Nothing yet.{/if}
     </p>
     <p class="soft">Claude Code builds each one in the repository it belongs to. A month after it goes live, it is checked against the number it promised.</p>
+    <p><a href="/releases/pulls">Test, merge or send back</a></p>
   {/snippet}
   {#if data.queue.error}<LoadErrorCard kicker="The queue did not load" message={data.queue.error} />
   {:else if data.queue.items.length}<Line items={data.queue.items} />

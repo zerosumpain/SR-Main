@@ -1,6 +1,6 @@
 {
  "$comment": "Written by scripts/check-design-system.mjs --update / --report. Read by /admin/estate/design-system.",
- "generatedAt": "2026-12-24T06:18:29.503Z",
+ "generatedAt": "2026-12-24T07:49:32.329Z",
  "total": 40,
  "byCategory": {
   "colour": 19,
@@ -1880,8 +1880,8 @@
   {
    "route": "/releases/cost",
    "file": "src/routes/releases/cost/+page.svelte",
-   "frame": null,
-   "onLayout": false,
+   "frame": "CostDesk",
+   "onLayout": true,
    "layout": {
     "layout": "stream",
     "sections": null
@@ -1900,15 +1900,15 @@
   {
    "route": "/releases/pulls",
    "file": "src/routes/releases/pulls/+page.svelte",
-   "frame": "PageFrame",
+   "frame": "PullsDesk",
    "onLayout": true,
    "layout": {
-    "layout": "ledger",
+    "layout": "stream",
     "sections": null
    },
    "grids": {
     "chips": 1,
-    "cols": 2,
+    "cols": 1,
     "figures": 1
    },
    "grid": 0,
@@ -1917,8 +1917,8 @@
   {
    "route": "/releases/repositories",
    "file": "src/routes/releases/repositories/+page.svelte",
-   "frame": null,
-   "onLayout": false,
+   "frame": "RepositoriesDesk",
+   "onLayout": true,
    "layout": {
     "layout": "stream",
     "sections": null
