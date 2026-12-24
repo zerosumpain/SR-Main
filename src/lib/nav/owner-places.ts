@@ -34,6 +34,8 @@ export function ownerPlaces(ownerCards: readonly ProjectCard[]): Map<string, Use
   for (const page of adminPages()) {
     const key = placeKey(page.href);
     if (!out.has(key)) out.set(key, { label: page.label, href: page.href, context: page.inAdmin ? `Admin · ${page.section}` : page.section, external: false, blurb: page.blurb });
+    // A visit is tallied by path, so these are never ranked: they are only found by name.
+    for (const tab of page.tabs ?? []) out.set(tab.href, { label: tab.label, href: tab.href, context: `Admin · ${page.label}`, external: false });
   }
   for (const c of [...PROJECT_CARDS, ...ownerCards]) {
     if (!c.href.startsWith('/')) continue;

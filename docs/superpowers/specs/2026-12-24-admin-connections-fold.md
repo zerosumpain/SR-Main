@@ -1,7 +1,7 @@
-# Admin: Connections folded to three pages
+# Admin: 32 tabs folded to 21
 
 Eight pages under Admin, Connections became three: Status, Keys and Scraper.
-This is steps 1 and 2 of a longer consolidation; Engines is step 3, below.
+That was steps 1 and 2. Engines, then Usage, Estate and People, are below.
 
 ## What moved
 
@@ -40,3 +40,19 @@ Old addresses answer 308 and keep their query (`ADMIN_ROUTE_REDIRECTS`).
 | Name of the usage tab | Calls | "Usage" is already a section in the bar above |
 | Counts beside each function | Calls and failures, last 30 days | The point of the merge: see use where the tool is listed |
 | What Models says about the default | It answers jobs with no model of their own | The two old pages contradicted each other, and neither was right |
+
+## Usage, Estate and People: a tab fewer each
+
+| Old page | Now |
+|---|---|
+| `/admin/ops/actions` (Run log) | Spend, `?tab=runs` |
+| `/admin/ops/advisories` | Security, `?tab=advisories` |
+| `/admin/access/app` (App) | Devices, same address |
+| `/admin/access/tvs` | Devices, `?tab=tvs` |
+
+| Decision | Chosen | Why |
+|---|---|---|
+| Address of Devices | Keep `/admin/access/app` | Notices already sent, and the app's own docs, hold it |
+| Address printed on a TV | Still `/admin/access/tvs` | It is typed by hand, and it redirects |
+| Reading both tabs at once | Only the open one | Spend takes twenty queries; Security and Devices ask other machines |
+| Old names in the site map box | Each absorbed page is still found by name | Typing "advisories" would otherwise go to jkai as a question |

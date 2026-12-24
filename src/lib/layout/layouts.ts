@@ -247,7 +247,7 @@ export const LAYOUTS: Record<LayoutName, LayoutDef> = {
   },
   timeline: {
     intent: 'Things in time order: a line down the left with each dated section hung off it.',
-    suits: ['/releases', '/jkai/activity', '/jkai/daydreams/briefing', '/admin/ops/actions'],
+    suits: ['/releases', '/jkai/activity', '/jkai/daydreams/briefing'],
     columns: ['minmax(0, 1fr)', 'var(--layout-aside)'],
     rows: [
       ['tools', 'tools'],

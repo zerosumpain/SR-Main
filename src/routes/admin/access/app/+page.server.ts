@@ -21,6 +21,8 @@ import {
   type AdhocDraft,
 } from '$lib/github/adhoc-builds';
 import { buildState, chooseReleased, currentRelease, releaseBuild } from '$lib/github/app-release';
+import { listTvs } from '$lib/games/tv-devices.server';
+import { tvActions } from './tvs.server';
 import { devicePins, sendBuildToDevice, unpinDevice } from '$lib/github/app-device-push';
 
 // Owner-only: /admin is never in the access catalogue, so the hook's default
@@ -51,7 +53,7 @@ const attempt = <T>(p: Promise<T>, what: string) =>
     },
   );
 
-export const load: PageServerLoad = async ({ locals, url }) => {
+async function readPhones(locals: App.Locals, url: URL) {
   const session = await locals.auth();
   const viewer = (session?.user?.email ?? '').toLowerCase() || null;
 
@@ -137,9 +139,16 @@ export const load: PageServerLoad = async ({ locals, url }) => {
       ...(enrolled.ok ? [] : ['The enrolled phones could not be read.']),
     ],
   };
-};
+}
+
+/** Two tabs, and only the open one is read: the phones ask GitHub and the pilot. */
+export const load: PageServerLoad = async ({ locals, url }) =>
+  url.searchParams.get('tab') === 'tvs'
+    ? { phones: null, tvs: await listTvs() }
+    : { phones: await readPhones(locals, url), tvs: null };
 
 export const actions: Actions = {
+  ...tvActions,
   /** A fresh ad-hoc copy now — for a UDID read off a computer, or just the newest app for the phones already listed. */
   adhocBuild: async ({ request }) => {
     const form = await request.formData();

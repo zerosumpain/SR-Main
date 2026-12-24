@@ -14,7 +14,7 @@ import type { ActivityHandler } from '../types';
 export const securityAdvisories: ActivityHandler = {
   name: 'security-advisories',
   description:
-    'Weekly: matches what the estate runs (three hosts’ inventories and every app’s npm lockfile) against OSV, Node and PostgreSQL security releases and upstream repo advisories; stores the run at /admin/ops/advisories and sends the owner a summary. Kill switch: security.advisories.enabled.',
+    'Weekly: matches what the estate runs (three hosts’ inventories and every app’s npm lockfile) against OSV, Node and PostgreSQL security releases and upstream repo advisories; stores the run at /admin/access/security?tab=advisories and sends the owner a summary. Kill switch: security.advisories.enabled.',
   defaultCadenceSeconds: 7 * 86_400,
   defaultEnabled: true,
   defaultActiveHours: { ...SCHEDULE_WINDOW },

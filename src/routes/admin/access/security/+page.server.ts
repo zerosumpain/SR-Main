@@ -1,4 +1,5 @@
-import type { PageServerLoad } from './$types';
+import type { Actions, PageServerLoad } from './$types';
+import { advisoryActions, readAdvisories } from './advisories.server';
 import { env } from '$env/dynamic/private';
 import { db } from '$lib/db';
 import { allowedUser } from '$lib/db/schema';
@@ -69,7 +70,7 @@ async function peerPosture(fetchFn: typeof fetch): Promise<HostPosture | null> {
   }
 }
 
-export const load: PageServerLoad = async ({ fetch }) => {
+async function readPosture(fetch: typeof globalThis.fetch) {
   const [local, peer, guests] = await Promise.all([
     localPosture(),
     peerPosture(fetch),
@@ -88,4 +89,12 @@ export const load: PageServerLoad = async ({ fetch }) => {
       publicApiPaths: publicApiPaths(),
     },
   };
-};
+}
+
+/** Two tabs, and only the open one is read: posture asks both machines. */
+export const load: PageServerLoad = async ({ url, fetch }) =>
+  url.searchParams.get('tab') === 'advisories'
+    ? { posture: null, advisories: await readAdvisories() }
+    : { posture: await readPosture(fetch), advisories: null };
+
+export const actions: Actions = advisoryActions;

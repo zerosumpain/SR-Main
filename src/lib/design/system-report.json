@@ -1,6 +1,6 @@
 {
  "$comment": "Written by scripts/check-design-system.mjs --update / --report. Read by /admin/estate/design-system.",
- "generatedAt": "2026-12-24T09:52:15.567Z",
+ "generatedAt": "2026-12-24T10:03:48.150Z",
  "total": 40,
  "byCategory": {
   "colour": 19,
@@ -244,8 +244,8 @@
    },
    "grids": {
     "chips": 1,
-    "figures": 2,
-    "tiles": 1
+    "figures": 3,
+    "tiles": 2
    },
    "grid": 0,
    "offSystem": 0
@@ -264,22 +264,6 @@
     "chips": 1,
     "figures": 2,
     "tiles": 2
-   },
-   "grid": 0,
-   "offSystem": 0
-  },
-  {
-   "route": "/admin/access/tvs",
-   "file": "src/routes/admin/access/tvs/+page.svelte",
-   "frame": "PageWrap",
-   "onLayout": true,
-   "layout": {
-    "layout": "column",
-    "sections": null
-   },
-   "grids": {
-    "chips": 1,
-    "figures": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -567,39 +551,6 @@
    },
    "grids": {
     "cols": 12
-   },
-   "grid": 0,
-   "offSystem": 0
-  },
-  {
-   "route": "/admin/ops/actions",
-   "file": "src/routes/admin/ops/actions/+page.svelte",
-   "frame": "PageWrap",
-   "onLayout": true,
-   "layout": {
-    "layout": "ledger",
-    "sections": null
-   },
-   "grids": {
-    "chips": 1,
-    "figures": 1
-   },
-   "grid": 0,
-   "offSystem": 0
-  },
-  {
-   "route": "/admin/ops/advisories",
-   "file": "src/routes/admin/ops/advisories/+page.svelte",
-   "frame": "PageWrap",
-   "onLayout": true,
-   "layout": {
-    "layout": "ledger",
-    "sections": null
-   },
-   "grids": {
-    "chips": 1,
-    "figures": 2,
-    "tiles": 1
    },
    "grid": 0,
    "offSystem": 0

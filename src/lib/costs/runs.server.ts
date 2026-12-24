@@ -1,7 +1,7 @@
 /**
  * The LLM ledger, grouped by the thing that caused it.
  *
- * `/admin/ops/actions` rendered `select * from agent_actions limit 100` and
+ * The run log (now a tab on /admin/ops/costs) rendered `select * from agent_actions limit 100` and
  * called it an Action Log. The problem was never granularity or the UI — the
  * TABLE CHANGED SPECIES underneath the page. Every one of its 33,667 rows is
  * `action_type = 'llm_call'`, written by a cost ledger, while the page renders

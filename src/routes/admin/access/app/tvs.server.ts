@@ -1,15 +1,12 @@
-import { fail } from '@sveltejs/kit';
-import type { Actions, PageServerLoad } from './$types';
+import { fail, type RequestEvent } from '@sveltejs/kit';
 import { GameError } from '$lib/games/tap-duel';
-import { approveLink, listTvs, renameTv, revokeTv } from '$lib/games/tv-devices.server';
+import { approveLink, renameTv, revokeTv } from '$lib/games/tv-devices.server';
 
 /**
- * /admin/access/tvs — the TVs allowed to host a family games party (sr. tv).
- * Owner only (the /admin gate). Linking: the TV shows four letters at
+ * The TVs tab on /admin/access/app: the TVs allowed to host a family games
+ * party (sr. tv). Owner only (the /admin gate). Linking: the TV shows four letters at
  * /games/tv; type them here with a name and it is linked at once.
  */
-export const load: PageServerLoad = async () => ({ tvs: await listTvs() });
-
 async function attempt(fn: () => Promise<unknown>, values: Record<string, string> = {}) {
   try {
     await fn();
@@ -20,18 +17,18 @@ async function attempt(fn: () => Promise<unknown>, values: Record<string, string
   }
 }
 
-export const actions: Actions = {
-  link: async ({ request }) => {
+export const tvActions = {
+  linkTv: async ({ request }: RequestEvent) => {
     const form = await request.formData();
     const code = String(form.get('code') ?? '');
     const name = String(form.get('name') ?? '');
     return attempt(() => approveLink(code, name), { code, name });
   },
-  rename: async ({ request }) => {
+  renameTv: async ({ request }: RequestEvent) => {
     const form = await request.formData();
     return attempt(() => renameTv(String(form.get('id') ?? ''), form.get('name')));
   },
-  revoke: async ({ request }) => {
+  revokeTv: async ({ request }: RequestEvent) => {
     const form = await request.formData();
     return attempt(() => revokeTv(String(form.get('id') ?? '')));
   },

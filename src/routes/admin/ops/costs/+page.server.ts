@@ -25,6 +25,7 @@ import { describeOpencodeGo } from '$lib/server/models/opencode-go-status';
 import { opencodeGoLedger } from '$lib/costs/opencode-go.server';
 import { WORKLOADS, type WorkloadState } from '$lib/models/workloads';
 import { activityKey, allActivities } from '$lib/costs/activities';
+import { getRunLog } from '$lib/costs/runs.server';
 import {
   findSwaps,
   findWaste,
@@ -143,7 +144,7 @@ async function taggingSince(): Promise<{ at: string | null }[]> {
   return [{ at: taggingSinceMemo }];
 }
 
-export const load: PageServerLoad = async ({ url }) => {
+async function readSpend(url: URL) {
   const requested = Number(url.searchParams.get('days'));
   const days = (WINDOWS as readonly number[]).includes(requested) ? requested : 30;
 
@@ -517,4 +518,13 @@ export const load: PageServerLoad = async ({ url }) => {
       cost: n(o.cost),
     })),
   };
+}
+
+/** Two tabs, and only the open one is read: the spend figures take twenty queries. */
+export const load: PageServerLoad = async ({ url }) => {
+  if (url.searchParams.get('tab') === 'runs') {
+    const page = Math.max(0, Number(url.searchParams.get('page') ?? 0) || 0);
+    return { spend: null, runs: { page, ...(await getRunLog(page)) } };
+  }
+  return { spend: await readSpend(url), runs: null };
 };

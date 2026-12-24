@@ -41,8 +41,6 @@ export const PAGE_LAYOUTS: Record<string, LayoutChoice> = {
 
   // ——— One big table or list, full width.
   '/admin/ops/tavily': { layout: 'ledger' },
-  '/admin/ops/actions': { layout: 'ledger' },
-  '/admin/ops/advisories': { layout: 'ledger' },
   '/admin/ai/models': { layout: 'ledger' },
   '/admin/access/shares': { layout: 'ledger' },
   '/admin/content/comments': { layout: 'ledger' },
@@ -61,7 +59,6 @@ export const PAGE_LAYOUTS: Record<string, LayoutChoice> = {
 
   // ——— One column of panels and forms (the admin default, chosen on purpose).
   '/admin/access': { layout: 'column' },
-  '/admin/access/tvs': { layout: 'column' },
   '/admin/ai/datastore': { layout: 'column' },
   '/whatsapp/connection': { layout: 'column' },
   '/whatsapp/lives': { layout: 'column' },
