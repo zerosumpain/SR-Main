@@ -108,6 +108,7 @@
     { key: 'controls', label: 'Controls' },
     { key: 'blueprint', label: 'Blueprint' },
   ];
+  const shownTabs = $derived(data.asked ? TABS.filter((t) => t.key !== 'controls') : TABS);
   let tab = $state<Tab>('stream');
 
   /** Attention marks on the tab strip, so a pane you are not looking at can still shout. */
@@ -453,7 +454,7 @@
 <div class="bs-shell">
   <!-- Status rail — always visible, never scrolls away. -->
   <header class="bs-rail">
-    <a class="bs-back" href="/jkai/develop?tab=archive" title="All builds">←</a>
+    <a class="bs-back" href="/jkai/builds" title="All builds">←</a>
     <span class="bs-pill" data-status={buildBucket} title={outcomeNote(buildBucket) ?? ''}>{bucketLabel(buildBucket)}</span>
     <h1 class="bs-title">{build.title ?? build.prompt.slice(0, 60)}</h1>
     <span class="bs-meta bs-meta-iter">iter {iterationCount}</span>
@@ -468,7 +469,10 @@
       >↗ {previewIsPr ? 'PR' : 'app'}</a>
     {/if}
     <span class="bs-actions">
-      {#if build.status === 'running'}
+      {#if data.asked}
+        <!-- A change Develop built: kept to read. It can be stopped, and never started again. -->
+        {#if build.status === 'running' || build.status === 'paused'}<button class="bs-act" disabled={acting !== null} onclick={() => controlAction('stop')} type="button">Stop</button>{/if}
+      {:else if build.status === 'running'}
         <button class="bs-act" disabled={acting !== null} onclick={() => controlAction('pause')} type="button">Pause</button>
         <button class="bs-act" disabled={acting !== null} onclick={() => controlAction('stop')} type="button">Stop</button>
       {:else if build.status === 'paused'}
@@ -483,7 +487,7 @@
   <!-- Tabs. Horizontally scrollable on a phone rather than wrapping, so the
        strip stays one row tall whatever the label lengths. -->
   <nav class="bs-tabs" aria-label="Build views">
-    {#each TABS as t (t.key)}
+    {#each shownTabs as t (t.key)}
       <button
         class="bs-tab"
         class:active={tab === t.key}
@@ -502,7 +506,7 @@
        user is looking at: the Controls tab can turn this gate on, so the gate
        must be answerable from the same screen. Pinned above the pane rather
        than inside it, for the same reason the status rail is. -->
-  {#if build.status === 'awaiting_iter_approval'}
+  {#if build.status === 'awaiting_iter_approval' && !data.asked}
     <div class="bs-gate">
       <IterApproval buildId={build.id} onAfter={refresh} />
     </div>
@@ -577,7 +581,7 @@
         {:else}
           <p class="bs-empty">No instrumentation yet.</p>
         {/if}
-      {:else if tab === 'controls'}
+      {:else if tab === 'controls' && !data.asked}
         <BuildControls
           build={build as never}
           toolsets={config?.toolsets ?? []}
@@ -597,6 +601,7 @@
     </div>
   {/if}
 
+  {#if !data.asked}
   <!-- Composer — collapsible, because on a phone it is a fifth of the screen. -->
   <div class="bs-composer" class:open={composerOpen}>
     <button
@@ -613,6 +618,7 @@
       <BuildSessionPanel buildId={build.id} />
     {/if}
   </div>
+  {/if}
 </div>
 
 <style>

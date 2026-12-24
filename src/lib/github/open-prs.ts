@@ -117,7 +117,7 @@ async function fetchSummary(): Promise<MergeablePrSummary | null> {
     .filter((n) => !n.isDraft && n.mergeable === 'MERGEABLE')
     .map((n) => n.number)
     .sort((a, b) => b - a);
-  return { count: numbers.length, numbers, url: '/releases/pulls' };
+  return { count: numbers.length, numbers, url: '/releases/work' };
 }
 
 /** Starts a refresh unless one is already running. Never rejects. */

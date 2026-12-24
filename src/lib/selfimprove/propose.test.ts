@@ -38,7 +38,6 @@ function item(over: Partial<BacklogItemData>): BacklogItemData {
 }
 
 const lanes = {
-  startDelivery: vi.fn(async () => ({ ref: 'delivery:x', label: 'x' })),
   createWatch: vi.fn(async (input: { description: string }) => {
     h.watches.push(input);
     return { ref: 'monitor:w1', label: 'watch “rail” on 0 */6 * * *' };
@@ -90,7 +89,6 @@ describe('accepted builds', () => {
     ];
     const actions = await proposeFeatures('run1', { lanes });
     expect(actions).toEqual([{ kind: 'proposal', detail: '3 accepted idea(s) waiting for Claude Code' }]);
-    expect(lanes.startDelivery).not.toHaveBeenCalled();
     expect(h.attempts).toEqual([]);
   });
 });

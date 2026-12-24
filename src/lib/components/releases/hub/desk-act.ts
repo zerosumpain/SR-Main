@@ -1,10 +1,19 @@
 /** One thing done from the desk, and where it is sent. */
 export type DeskAct =
   | { action: 'merge' | 'close' | 'revert'; repo: string; number: number; sha?: string }
-  | { action: 'answer'; slug: string; good: boolean; why: string };
+  | { action: 'answer'; slug: string; good: boolean; why: string }
+  | { action: 'drop'; slug: string }
+  | { action: 'ask'; text: string };
+
+function address(what: DeskAct): [string, unknown] {
+  if (what.action === 'answer') return ['/api/pull-requests/answer', { slug: what.slug, good: what.good, why: what.why }];
+  if (what.action === 'drop') return ['/api/pull-requests/answer', { slug: what.slug, drop: true }];
+  if (what.action === 'ask') return ['/api/pull-requests/ask', { text: what.text }];
+  return ['/api/pull-requests', what];
+}
 
 export async function sendAct(what: DeskAct, fetcher: typeof fetch = fetch): Promise<{ ok: boolean; text: string; url?: string }> {
-  const [to, body] = what.action === 'answer' ? ['/api/pull-requests/answer', { slug: what.slug, good: what.good, why: what.why }] : ['/api/pull-requests', what];
+  const [to, body] = address(what);
   try {
     const res = await fetcher(to, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
     const out = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; message?: string; url?: string };

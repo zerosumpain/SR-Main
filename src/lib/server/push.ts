@@ -56,7 +56,7 @@ export interface PushPayload {
  */
 export function categoryForUrl(url: string | undefined): string {
   if (!url) return 'system';
-  if (url.startsWith('/jkai/develop')) return 'build';
+  if (url.startsWith('/jkai/develop') || url.startsWith('/releases/work')) return 'build';
   if (url.startsWith('/jkai/canvas') || url.startsWith('/jkai/builds')) return 'build';
   if (url.startsWith('/jkai/intel')) return 'intel';
   if (url.startsWith('/jkai')) return 'chat';

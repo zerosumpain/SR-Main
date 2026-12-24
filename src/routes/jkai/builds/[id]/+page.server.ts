@@ -2,6 +2,7 @@ import { db } from '$lib/db';
 import { jkaiBuilds, jkaiBuildDeliveries, jkaiIterations, jkaiLogs } from '$lib/db/schema';
 import { eq, asc, desc } from 'drizzle-orm';
 import { error } from '@sveltejs/kit';
+import { criterionResult, isCommissioned } from '$lib/jkai/development';
 import { env as publicEnv } from '$env/dynamic/public';
 import type { PageServerLoad } from './$types';
 
@@ -30,15 +31,20 @@ export const load: PageServerLoad = async ({ params }) => {
   // Otherwise the lanes-based V2 view is the default.
   const v3 = publicEnv.PUBLIC_BUILDS_V3 === 'true';
 
-  // This page is the ARCHIVE console: the only viewer for sandbox apps, studio
-  // explainers and forge runs, and the advanced view a development feature
-  // links to for raw files and logs. When the build IS a feature, say so and
-  // offer the way back to its workspace, rather than leaving the reader in the
-  // older of the two surfaces with no signpost.
+  // A change to the site, asked for on Develop before 2026-12-24. Its workspace is
+  // gone: what was asked, what it met and where it went are kept here, and
+  // nothing on the page starts it again.
   const [delivery] = await db
-    .select({ buildId: jkaiBuildDeliveries.buildId })
+    .select({ state: jkaiBuildDeliveries.state })
     .from(jkaiBuildDeliveries)
     .where(eq(jkaiBuildDeliveries.buildId, params.id));
+  const asked = delivery && isCommissioned(delivery.state)
+    ? {
+        outcome: delivery.state.brief.outcome,
+        criteria: delivery.state.criteria.map((c) => ({ text: c.text, met: criterionResult(c, delivery.state.candidate).verdict === 'passed' })),
+        prUrl: delivery.state.release?.prUrl ?? null,
+      }
+    : null;
 
-  return { build, iterations, logs: logs.reverse(), v3, workspaceHref: delivery ? `/jkai/develop/${params.id}` : null };
+  return { build, iterations, logs: logs.reverse(), v3, asked };
 };

@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const m = vi.hoisted(() => ({ requireOwnerAction: vi.fn(), answerItem: vi.fn() }));
+const m = vi.hoisted(() => ({ requireOwnerAction: vi.fn(), answerItem: vi.fn(), dropItem: vi.fn() }));
 vi.mock('$lib/server/owner-action', () => ({ requireOwnerAction: m.requireOwnerAction }));
-vi.mock('$lib/site-review/queue.server', () => ({ answerItem: m.answerItem }));
+vi.mock('$lib/site-review/queue.server', () => ({ answerItem: m.answerItem, dropItem: m.dropItem }));
 
 import { POST } from './+server';
 
@@ -22,6 +22,14 @@ describe('his answer to something ready to test', () => {
   it('passes a no on with its reason', async () => {
     expect((await call({ slug: 'a', good: false, why: 'Wrong shop' })).status).toBe(200);
     expect(m.answerItem).toHaveBeenCalledWith('a', { good: false, why: 'Wrong shop' });
+  });
+  it('takes one out of the queue only when told to in so many words', async () => {
+    m.dropItem.mockResolvedValueOnce({ ok: true }).mockResolvedValueOnce({ ok: false, reason: 'It is being built.' });
+    expect((await call({ slug: 'a', drop: true })).status).toBe(200);
+    expect((await call({ slug: 'a', drop: true })).status).toBe(409);
+    expect((await call({ slug: 'a', drop: 'yes' })).status).toBe(400);
+    expect(m.dropItem).toHaveBeenCalledTimes(2);
+    expect(m.answerItem).not.toHaveBeenCalled();
   });
   it('needs a plain yes or no, and says why it was refused', async () => {
     expect((await call({ slug: 'a', good: 'yes' })).status).toBe(400);

@@ -45,8 +45,8 @@
     <Cover />
     <Notices cadence={f.daydream.cadenceMinutes} hours={f.daydream.activeHours} {question} />
     <Decides {notes} days={f.daydream.impactWindowDays} />
-    <Queue sources={f.build.ideaSources} deliveries={live.build?.deliveries ?? null} />
-    <Builds lanes={live.build?.lanes ?? null} asked={live.build?.deliveries ?? null} gates={f.build.gates.filter((g) => g !== 'cmd' && g !== 'gate')} />
+    <Queue sources={f.build.ideaSources} accepted={live.build?.accepted ?? null} />
+    <Builds lanes={live.build?.lanes ?? null} asked={live.build?.accepted ?? null} gates={f.build.gates.filter((g) => g !== 'cmd' && g !== 'gate')} />
     <Pocket areas={f.app.nativeAreas} pairCodeMinutes={f.app.pairCodeMinutes} tabs={APP.tabs.length} targets={APP.targets.length} />
     <Typed />
     <Doors {figures} cadence={f.daydream.cadenceMinutes} hours={f.daydream.activeHours} />

@@ -126,7 +126,7 @@ function isComponentGrid(v) {
   return false;
 }
 /** Frames that put the page on <Layout> for it. */
-const LAYOUT_FRAMES = ['HomeFrame', 'LegalPage', 'WelcomeFrame', 'DaydreamShell', 'DevelopmentWorkspace', 'ReleasesHub', 'CostDesk', 'RepositoriesDesk', 'PullsDesk'];
+const LAYOUT_FRAMES = ['HomeFrame', 'LegalPage', 'WelcomeFrame', 'DaydreamShell', 'ReleasesHub', 'CostDesk', 'RepositoriesDesk', 'WorkDesk'];
 const ALLOWED_SHADOW = /^(?:none|inherit|var\(--(?:glow-live|accent-glow(?:-lg)?|elev-frame|elev-pop)\)|var\(--card-shadow(?:, none)?\))$/;
 
 function walk(dir, out = []) {

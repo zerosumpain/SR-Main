@@ -17,12 +17,6 @@ import '$lib/releases/chat-tools';
 import '$lib/estate/chat-tools';
 import '$lib/nav/chat-tools';
 import '$lib/site-review/chat-tools';
-// Commissioning's quota reader and backlog intake, registered by the domains
-// that own them so $lib/jkai never imports them back (see $lib/jkai/commission/ports).
-import { registerCommissionQuota } from '$lib/daydream/commission-port';
-import { registerCommissionIntake } from '$lib/selfimprove/commission-port';
-registerCommissionQuota();
-registerCommissionIntake();
 // WhatsApp reply codes reach the tool catalogue through a port, so
 // $lib/integrations never imports $lib/tools (see reply-code-port).
 import { registerReplyCodeToolRuntime } from '$lib/tools/reply-code-runtime';

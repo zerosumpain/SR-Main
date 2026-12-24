@@ -11,12 +11,12 @@
 
 import { isNull, sql } from 'drizzle-orm';
 import { db } from '$lib/db';
-import { codegraphLessons, jkaiBuildDeliveries } from '$lib/db/schema';
+import { codegraphLessons } from '$lib/db/schema';
 import { loadImpact } from '$lib/daydream/impact.server';
 import { loadRegister } from '$lib/daydream/register.server';
 import { trackerViews } from '$lib/daydream/act/track.server';
-import { developmentLane, type DevelopmentLane } from '$lib/builds/development-progress';
-import { liveCommissionCount } from '$lib/jkai/commission/commission.server';
+import type { HandoffState } from '$lib/selfimprove/handoff';
+import { loadQueue } from '$lib/site-review/queue.server';
 
 export interface LiveDaydream {
   windowDays: number;
@@ -31,11 +31,12 @@ export interface LiveDaydream {
 }
 
 export interface LiveBuild {
-  lanes: Partial<Record<DevelopmentLane, number>>;
-  deliveries: number;
+  lanes: Partial<Record<HandoffState, number>>;
+  /** Ideas said yes to, wherever each has got to. */
+  accepted: number;
+  /** Live ones whose month is up, and how many of those did what they were for. */
+  checked: { of: number; worked: number };
   lessons: number | null;
-  /** Deliveries asked for in chat, and commissioned builds still spending now (null when unreadable). */
-  commissions: { fromChat: number; running: number | null };
 }
 
 export interface Live {
@@ -80,18 +81,14 @@ async function solutions(now: Date): Promise<LiveDaydream['solutions']> {
 
 async function build(): Promise<LiveBuild | null> {
   try {
-    const rows = await db.select({ state: jkaiBuildDeliveries.state }).from(jkaiBuildDeliveries);
-    const lanes: Partial<Record<DevelopmentLane, number>> = {};
-    let deliveries = 0;
-    let fromChat = 0;
-    for (const { state } of rows) {
-      if (state?.commission?.source === 'chat') fromChat += 1;
-      // Same rule as /jkai/develop: a delivery row created only so a stray build could ask
-      // a question is not a commissioned feature.
-      if (!state || state.commissioned === false) continue;
-      const lane = developmentLane(state);
-      lanes[lane] = (lanes[lane] ?? 0) + 1;
-      deliveries += 1;
+    const items = await loadQueue({ live: true });
+    const lanes: LiveBuild['lanes'] = {};
+    const checked = { of: 0, worked: 0 };
+    for (const { handoff } of items) {
+      lanes[handoff.state] = (lanes[handoff.state] ?? 0) + 1;
+      if (!handoff.worked) continue;
+      checked.of += 1;
+      if (handoff.worked.result === 'worked') checked.worked += 1;
     }
     let lessons: number | null = null;
     try {
@@ -100,14 +97,7 @@ async function build(): Promise<LiveBuild | null> {
     } catch {
       lessons = null;
     }
-    let running: number | null = null;
-    try {
-      // The same count the live-commission cap reads, so the page and the refusal agree.
-      running = await liveCommissionCount();
-    } catch {
-      running = null;
-    }
-    return { lanes, deliveries, lessons, commissions: { fromChat, running } };
+    return { lanes, accepted: items.length, checked, lessons };
   } catch (err) {
     console.error('[engine-room] live build counts unavailable:', err instanceof Error ? err.message : err);
     return null;

@@ -35,7 +35,7 @@ describe('needs you', () => {
     const needs = deskNeeds(
       {
         daydream: { waiting: [{ id: 'n1', title: 'A note', reasonLabel: 'A report came back', href: '/jkai/daydreams?note=n1' }] },
-        deliveries: [{ id: 'b1', title: 'A feature', reason: 'question', detail: 'Which colour?', stage: 'needs_input', href: '/jkai/develop/b1', prUrl: null }],
+        deliveries: [{ id: 'b1', title: 'A feature', reason: 'release', detail: 'Ready to test', href: '/releases/work#b1', prUrl: null }],
       },
       day({
         waiting: [{ slug: 'b', title: 'Sort photos', at: '2026-12-21T09:00:00Z' }],
@@ -43,7 +43,7 @@ describe('needs you', () => {
       }),
     );
     expect(needs.map((n) => [n.title, n.why, n.tone])).toEqual([
-      ['A feature', 'Which colour?', 'ask'],
+      ['A feature', 'Ready to test', 'ask'],
       ['Sort photos', 'Stopped until you answer', 'ask'],
       ['Watch a page', 'Failed at 08:00: No answer in 30 seconds', 'fault'],
       ['A note', 'A report came back', 'ask'],

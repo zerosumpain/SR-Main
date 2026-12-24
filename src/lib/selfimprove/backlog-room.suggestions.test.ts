@@ -15,6 +15,11 @@ describe('automatic grooming suggestions', () => {
     expect(suggestBacklogGrooming(items)).toEqual([]);
     expect(items.find(item => item.commissionId)?.actionable).toBe(false);
   });
+  it('leaves what Claude Code has been handed alone, and still knows what it made', () => {
+    const handoff = { state: 'queued' } as BacklogItemData['handoff'];
+    expect(suggestBacklogGrooming(board([row('asked', 'Apple calendar event reminders', { handoff }), row('idea', 'Apple calendar event reminders')]))).toEqual([]);
+    expect(suggestBacklogGrooming(board([row('made', 'Apple calendar event reminders', { handoff, status: 'shipped' }), row('idea', 'Apple calendar event reminders')]))).toMatchObject([{ targetId: 'backlog:made' }]);
+  });
   it('suggests a stable surviving request instead of circular merges', () => {
     const items = board(['a', 'b', 'c'].map((id) => row(id, 'Apple calendar event reminders')));
     const suggestions = suggestBacklogGrooming(items);

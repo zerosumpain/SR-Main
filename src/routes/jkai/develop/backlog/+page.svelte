@@ -11,7 +11,7 @@
   import ReviewLane from '$lib/components/builds/backlog/ReviewLane.svelte';
   import BurndownChart from '$lib/components/builds/backlog/BurndownChart.svelte';
   import { postBacklog } from '$lib/builds/backlog-client';
-  import { developRoomRail } from '$lib/builds/develop-nav';
+  import { developRooms } from '$lib/builds/develop-nav';
 
   let { data }: { data: PageData } = $props();
 
@@ -104,7 +104,7 @@
     { label: 'Epics', value: String(data.epics.length) },
     { label: 'To review', value: String(pending) },
   ]}
-  tabs={developRoomRail()}
+  tabs={developRooms()}
   active="backlog"
   footer={[
     'strangeramblings.com/jkai/develop/backlog',

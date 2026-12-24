@@ -14,17 +14,11 @@
 // each. This is the longer half: what happened, what a yes would do, and the
 // buttons.
 
-import { developStep, type DevelopSource } from '$lib/builds/develop-rows';
 import { fixFor } from '$lib/connectors/fix';
 import type { NeedsAttentionItem } from '$lib/connectors/watch-core';
 import type { WaitingReason } from '$lib/daydream/think/relevance';
-import { criterionResult, isCommissioned } from '$lib/jkai/development';
-import {
-  briefAcceptanceBlocker,
-  briefQuestions,
-  type GroomedBrief,
-} from '$lib/jkai/development-brief';
 import type { KeyForm } from '$lib/secrets/key-form';
+import type { Handoff } from '$lib/selfimprove/handoff';
 import type { BacklogItemData } from '$lib/selfimprove/types';
 import { troubleSentence, wentWrong, workflowHref, type WorkflowAsking, type WorkflowDay } from '$lib/workflows-client/day';
 import type { DoctorStoryCard } from '$lib/workflows-client/doctor-client';
@@ -300,112 +294,40 @@ export function withFixes(flows: WaitingItem[], notes: readonly DoctorNote[], co
   return { flows: out, fixes };
 }
 
-// ── Builds ─────────────────────────────────────────────────────────────────
+// ── Finished work ──────────────────────────────────────────────────────────
 
-/** A build nobody has touched for this long has been decided by not deciding. */
-const BUILD_FOR = 90 * DAY;
-export const STOPPED_BY_HIM = 'Stopped by you.';
-
-/** What setting a build going from the phone always asks for. It spends. */
+/** A yes that sets Claude Code going. It is signed for. */
 const GOES = { tone: 'yes', faceId: true } as const;
-const DROP: WaitingAnswer = { op: 'drop', label: 'Drop it', tone: 'no' };
 
 /**
  * Does this answer need Face ID? The rule the ROUTE goes by. What an item says
  * about its own answers is only there so the phone can ask in time, and a test
  * holds the two together.
  */
-export const asksFaceId = (id: string, op: string): boolean =>
-  // A yes to an idea is a build too, only not until tonight.
-  id.startsWith('build:') ? op !== 'drop' && op !== 'ask' : id.startsWith('idea:') && op === 'accept';
+export const asksFaceId = (id: string, op: string): boolean => id.startsWith('build:') || (id.startsWith('idea:') && op === 'accept');
 
-export type BuildRow = DevelopSource & { revision: number };
-
-/** What a brief is for, in a sentence. The nightly lane sends the whole brief
- *  as the outcome, headings and all, and says it on one line of that. */
-export function wouldDo(outcome: string): string {
-  const said = /^Desired outcome:\s*(\S.*)$/m.exec(outcome)?.[1];
-  return (said ?? outcome.replace(/^#+ .*$/gm, '')).trim();
+export interface ReadyRow {
+  slug: string;
+  title: string;
+  detail: string;
+  criteria: readonly string[];
+  handoff: Handoff;
 }
 
-/** Autopilot's reason, without its preamble. */
-const stopped = (reason: string | null | undefined): string | null =>
-  reason ? capital(reason.replace(/^Autopilot will not accept this brief on its own[.:]\s*/, '').trim()) || null : null;
-
-export function buildItem(s: BuildRow, now: Date): WaitingItem | null {
-  const { state } = s;
-  const touched = new Date(s.updatedAt);
-  if (!isCommissioned(state) || state.stage === 'deployed' || now.getTime() - touched.getTime() > BUILD_FOR) return null;
-  if (state.autopilot?.stopReason === STOPPED_BY_HIM) return null;
-  const awaiting = state.release?.mergedAt ? null : (state.release?.awaitingOwner ?? null);
-  const step = developStep(s, now.getTime());
-  if (step.group !== 'waiting' && !awaiting) return null;
-
-  const title = oneLine(s.title ?? '', 120) || 'Untitled build';
-  const base = { id: `build:${s.buildId}`, kind: 'build' as const, part: 'stopped' as const, title, at: touched.toISOString(), version: String(s.revision) };
-  const does = wouldDo(state.brief.outcome);
-  const why = state.acceptedAt ? null : stopped(state.autopilot?.stopReason);
-  const checks = state.criteria.length
-    ? `${state.criteria.filter((c) => criterionResult(c, state.candidate).verdict === 'passed').length} of ${state.criteria.length} met`
-    : null;
-
-  if (awaiting) {
-    const url = state.release?.prUrl;
-    // Only what autopilot can be told to leave alone can be taken off the list.
-    return { ...base, detail: oneLine(awaiting), rows: rows(['What it does', does], ['Checks', checks]),
-      answers: state.autopilot ? [{ ...DROP, label: 'Leave it' }] : [], ...(url ? { link: { label: 'Open the pull request', url } } : {}) };
-  }
-
-  const question = state.decisions.find((d) => !d.answer)?.question;
-  if (question) {
-    return { ...base, detail: oneLine(question), rows: rows(['Its question', question], ['What it does', does], ['Checks', checks]),
-      answers: [{ op: 'answer', label: 'Answer and carry on', text: 'Your answer', ...GOES }, DROP] };
-  }
-
-  if (!state.brief.acceptedAt) {
-    const asked = briefQuestions(state).flatMap(lines);
-    const what = rows(['What it would do', does], ['Done when', bullets(state.criteria.map((c) => c.text))]);
-    const lane = state.brief.lint?.lane;
-    if (lane && lane.lane !== 'site') {
-      // Answering its questions would only have it stop here again: the builder
-      // works on the site and nowhere else.
-      const home = lane.repo ? short(lane.repo) : 'another repository';
-      return {
-        ...base,
-        detail: `It belongs in ${home}, and only the site can be built from here`,
-        rows: [...what, ...rows(['Why', lane.reason.replaceAll(/\bzerosumpain\//g, '')])],
-        answers: [
-          { op: 'ask', label: 'Talk it over with jkai', tone: 'yes', ask: `The build “${title}” has been stuck because it belongs in ${home} and builds only work on the site. What it would do: ${oneLine(does, 400)} Is it still worth having, and what would it take to do it there?` },
-          { op: 'build', label: 'Build it on the site anyway', busy: 'Checking the brief', faceId: true },
-          DROP,
-        ],
-      };
-    }
-    return {
-      ...base,
-      detail: oneLine(asked[0] ?? why ?? 'Its brief is ready to read'),
-      rows: [...rows([asked.length > 1 ? 'Its questions' : 'Its question', bullets(asked)]), ...what, ...(asked.length ? [] : rows(['Why it stopped', why]))],
-      answers: [
-        ...(asked.length ? [{ op: 'answer', label: 'Answer and carry on', text: 'Your answer', busy: 'jkai is rewriting the brief', ...GOES }] : []),
-        { op: 'build', label: 'Build it as it stands', busy: 'Checking the brief', faceId: true, ...(asked.length ? {} : { tone: 'yes' as const }) },
-        DROP,
-      ],
-    };
-  }
-
-  const preview = state.preview.url ? { link: { label: 'Open the preview', url: state.preview.url } } : {};
-  if (step.step === 'Release it') {
-    return { ...base, detail: 'Built and accepted. It opens a pull request and goes no further on its own', rows: rows(['What it does', does], ['Checks', checks]), answers: [{ op: 'release', label: 'Release it', ...GOES }, DROP], ...preview };
-  }
-  if (step.step === 'See why the checks failed') {
-    return { ...base, detail: 'Its checks failed on the pull request', rows: rows(['What it does', does], ['Checks', checks]),
-      answers: [{ op: 'ask', label: 'Ask jkai to look', tone: 'yes', ask: `The build “${title}” has a pull request whose checks failed. Tell me why in a line or two, and what it would take to put right.` }, DROP],
-      ...(state.release?.prUrl ? { link: { label: 'Open the pull request', url: state.release.prUrl } } : {}) };
-  }
+/**
+ * Something Claude Code has finished, for him to try. Merging it stays on the
+ * site, beside its checks and what it would do; from here he can open it, or
+ * send it back.
+ */
+export function readyItem(i: ReadyRow, desk: string): WaitingItem | null {
+  const h = i.handoff;
+  if (h.state !== 'ready' || h.approvedAt) return null;
   return {
-    ...base, detail: oneLine(why ?? step.step),
-    rows: rows(['What it does', does], ['Why it stopped', why], ['Checks', checks]),
-    answers: [{ op: 'carry', label: 'Carry on building', ...GOES }, DROP], ...preview,
+    id: `build:${i.slug}`, kind: 'build', part: 'stopped', title: oneLine(i.title, 120), at: h.at, version: h.at,
+    detail: 'Ready for you to test',
+    rows: rows(['What it does', i.detail], ['It must', bullets(i.criteria)], ['Last note', h.note], ['In', h.repo]),
+    answers: [{ op: 'back', label: 'Send it back', text: 'What is wrong with it?', tone: 'no', faceId: true }],
+    link: h.link ? { label: 'Try it', url: h.link } : { label: 'Open it on the site', url: desk },
   };
 }
 
@@ -424,9 +346,9 @@ export const noteItem = (n: NoteRow): WaitingItem => ({
   id: `note:${n.id}`, kind: 'note', part: 'later', title: n.title, detail: n.reasonLabel, at: n.createdAt, rows: [], answers: [], note: n.id,
 });
 
-// ── Ideas for the nightly build ────────────────────────────────────────────
+// ── Ideas ────────────────────────────────────────────
 
-/** Kinds the nightly run can do something with. An `engine` idea is a note about itself. */
+/** Kinds something can be done with. An `engine` idea is a note about itself. */
 const BUILDABLE = new Set<BacklogItemData['kind']>(['feature', 'tool', 'source', 'watch']);
 /** What the backlog keeps against one he said no to here, so it stays gone. */
 export const TURNED_DOWN = 'Turned down on the phone.';
@@ -505,7 +427,7 @@ function parts(detail: string): { why: string; value: string; how: string } {
   return { why, value, how };
 }
 
-/** Which brief he read, so tonight's build is the one he said yes to. Plain
+/** Which brief he read, so what is built is what he said yes to. Plain
  *  characters only, as everything Face ID may sign has to be. */
 export const ideaVersion = (i: Pick<BacklogItemData, 'grooming'>): string | undefined =>
   i.grooming ? `${i.grooming.revision}:${i.grooming.groomedAt}` : undefined;
@@ -523,11 +445,10 @@ export function ideaItem(i: BacklogItemData): WaitingItem {
       answers: [{ op: 'brief', label: 'Yes, plan it', tone: 'yes', busy: 'jkai is writing the plan' }, LATER, NO],
     };
   }
-  const blocked = briefBlocked(brief);
   return {
     ...base,
     version: ideaVersion(i),
-    detail: orNull(oneLine(blocked ?? (brief.assistantSummary || brief.outcome))),
+    detail: orNull(oneLine(brief.assistantSummary || brief.outcome)),
     rows: rows(
       ['What you would get', brief.outcome],
       ['Done when', bullets(brief.acceptanceCriteria)],
@@ -535,21 +456,9 @@ export function ideaItem(i: BacklogItemData): WaitingItem {
       ['It is guessing that', bullets(brief.assumptions)],
       ['Still open', bullets(brief.openQuestions)],
       ['Size', `${capital(brief.effort)}, ${brief.risk} risk`],
-      ['In the way', blocked],
     ),
-    answers: blocked
-      ? [{ op: 'ask', label: 'Talk it over with jkai', ask: `I like the idea “${oneLine(i.title, 140)}” but the plan for it says “${oneLine(blocked, 300)}” What would it take to do it properly?` }, LATER, NO]
-      : [{ op: 'accept', label: 'Queue it for tonight', ...GOES }, LATER, NO],
+    answers: [{ op: 'accept', label: 'Yes, build it', ...GOES }, LATER, NO],
   };
-}
-
-/**
- * Why a yes would lead nowhere. The unattended build refuses a brief that
- * belongs in another repository or that its own check faulted, whoever said
- * yes, so he is told now instead of finding it paused in the morning.
- */
-export function briefBlocked(brief: Pick<GroomedBrief, 'lint'>): string | null {
-  return brief.lint ? briefAcceptanceBlocker(brief.lint) : null;
 }
 
 // ── The list ───────────────────────────────────────────────────────────────

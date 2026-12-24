@@ -13,7 +13,7 @@ const FORBIDDEN_TOOLSETS = new Set(['builds', 'custom-tools', 'whatsapp']);
 const ACTS = [
   'ha_call_service', 'ha_fire_event', 'api_send', 'api_integration_send', 'gmail_modify_labels',
   'save_memory', 'memory_remember', 'forget_memory', 'workflow_run', 'workflow_generate',
-  'build_create', 'studio_build', 'request_change', 'notify_owner', 'monitor_create', 'datastore_save',
+  'build_create', 'studio_build', 'develop_commission', 'notify_owner', 'monitor_create', 'datastore_save',
   'schedule_tool_call_at', 'schedule_orchestrator_turn_at', 'register_heartbeat_action', 'agent_spawn',
   'followup_schedule', 'followup_cancel', 'complete_heartbeat_action', 'schedule_reply_at', 'cancel_scheduled_callback',
   'update_tool', 'author_ephemeral_tool', 'promote_ephemeral_tool', 'blog_create', 'blog_update', 'blog_unpublish',

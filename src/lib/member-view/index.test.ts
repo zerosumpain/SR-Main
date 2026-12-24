@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import type { DeliveryState } from '$lib/constants/development';
 import type { BacklogEpic } from '$lib/selfimprove/backlog-room';
 import type { BoardView, WorkItem } from '$lib/selfimprove/board';
 import type { NarrativeRun } from '$lib/workflows-client/doctor-client';
@@ -7,7 +6,6 @@ import {
   mayFollow,
   memberArchiveRow,
   memberBacklog,
-  memberDeliveryState,
   memberDoctorRun,
   memberEpisodeRow,
   memberLessonRow,
@@ -40,36 +38,6 @@ describe('develop', () => {
     expect(row).toMatchObject({ id: 'b1', title: 'Fix the map', prompt: '', iterationCount: 3, tokensUsed: null });
     expect(row).not.toHaveProperty('costUsd');
     expect(row).not.toHaveProperty('conversationId');
-  });
-
-  it('a delivery keeps stage, area and verdicts, and no prose', () => {
-    const state = {
-      version: 1, area: 'Maps', stage: 'review', originalAsk: SECRET,
-      grooming: { turns: [{ questions: SECRET, answer: SECRET }], model: 'm', at: 'x', summary: SECRET },
-      brief: { scope: SECRET, revision: 2, outcome: SECRET, constraints: SECRET, routes: ['/secret'], acceptedAt: 'a' },
-      criteria: [{ id: 'c1', text: SECRET, verdict: 'passed', evidence: SECRET, revision: 'r',
-        assessment: { basis: 'observed', verdict: 'passed', evidence: SECRET, model: 'gpt', revision: 'r', at: 't' } }],
-      decisions: [{ id: 'd', question: SECRET, answer: SECRET }],
-      session: { engine: 'pi', id: SECRET, file: SECRET, recovery: SECRET },
-      candidate: 'r', changes: { files: ['a'], patch: SECRET },
-      gate: { passed: true, evidence: SECRET, revision: 'r' },
-      preview: { url: 'https://preview', status: 'ready', detail: SECRET, lastError: SECRET, evidence: [SECRET] },
-      batch: SECRET, acceptedAt: null, releasePolicy: 'preview_only',
-      autopilot: { enabled: true, rounds: 1, maxRounds: 6, startedAt: 's', stopReason: SECRET, veto: { reason: SECRET, evidence: SECRET, model: 'm', revision: 'r', at: 't' } },
-      release: { revision: 'r', prUrl: 'https://github.com/pr/1', detail: SECRET, blocker: SECRET },
-      commission: { source: 'chat', conversationId: SECRET, operationKey: SECRET, requestedBy: 'owner', at: 't', quotaAtStart: null, refs: [{ kind: 'daydream_note', id: SECRET }], model: { provider: 'codex', modelId: SECRET, pinned: true } },
-    } as unknown as DeliveryState;
-    const out = memberDeliveryState(state);
-    clean(out);
-    expect(out.stage).toBe('review');
-    expect(out.area).toBe('Maps');
-    expect(out.criteria[0].verdict).toBe('passed');
-    expect(out.criteria[0].assessment?.verdict).toBe('passed');
-    expect(out.release?.prUrl).toBe('https://github.com/pr/1');
-    expect(out.preview.url).toBeNull();
-    expect(out.autopilot?.stopReason).toBe('Stopped');
-    // Who commissioned it, from which thread, is the owner's (slice 6b).
-    expect(out).not.toHaveProperty('commission');
   });
 });
 

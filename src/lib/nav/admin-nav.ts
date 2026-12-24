@@ -95,7 +95,8 @@ export const ADMIN_SECTIONS: AdminSection[] = [
       { label: 'jkai', href: '/jkai', blurb: 'Ask, plan and get things done.' },
       { label: 'Workflows', href: '/jkai/canvas', blurb: 'Jobs that run themselves.' },
       { label: 'Daydreams', href: '/jkai/daydreams', blurb: 'What the site noticed while idle.' },
-      { label: 'Develop', href: '/jkai/develop', blurb: 'What the agents are building, and what is next.' },
+      { label: 'Improvement', href: '/jkai/develop/improvement', blurb: 'What the nightly run made, and whether it is used.' },
+      { label: 'Workflow doctor', href: '/jkai/develop/doctor', blurb: 'What broke overnight, and what was done about it.' },
       { label: 'Prompts', href: '/jkai/prompts', blurb: 'What each part of jkai is told.' },
       { label: 'Data access', href: '/jkai/settings/data-access', blurb: 'What jkai may read about you.' },
       { label: 'Codegraph', href: '/jkai/codegraph', blurb: 'What the agents have learned about the code.' },
@@ -115,10 +116,10 @@ export const ADMIN_SECTIONS: AdminSection[] = [
       { label: 'Security', href: '/admin/access/security', blurb: 'What each machine blocks and allows, and advisories: the known holes in what is running.', tabs: [{ label: 'Advisories', href: '/admin/access/security?tab=advisories' }] },
     ],
     [
+      { label: 'On the way', href: '/releases/work', blurb: 'Ask for a change, and follow it until it is live.' },
       { label: 'Shipped', href: '/releases', blurb: 'Every release, and what was in it.' },
       { label: 'What it cost', href: '/releases/cost', blurb: 'What the work behind the releases would have cost.' },
       { label: 'Repositories', href: '/releases/repositories', blurb: 'Every repository, its size and its spend.' },
-      { label: 'Pull requests', href: '/releases/pulls', blurb: 'Everything between a yes and live: ideas, builds and pull requests.' },
     ],
   ),
   section('people', 'People', [

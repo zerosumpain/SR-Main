@@ -1,13 +1,13 @@
 // src/lib/tools/tools/studio.ts
 //
 // Chat entry point for a Studio build — the second of two ways a human starts
-// one, alongside the toggle on /jkai/builds/new. Both call the same
+// one, alongside jkai's own app builds. Both call the same
 // `createStudioBuild` (src/lib/jkai/studio.ts), so a build started from chat
 // gets an identical row (origin='studio', planStatus='approved', the deeper
 // STUDIO_BUDGET) to one started from the form.
 //
 // Deliberately NOT destructive, matching `build_create`/`build_tweak` in
-// builds.ts rather than `request_change`/`publish_page`: a build (studio or
+// builds.ts rather than `publish_page`: a build (studio or
 // not) is a reversible, private action — it can be paused/stopped/deleted and
 // nothing ships anywhere until a human hits Publish from the build card. The
 // tool-bridge's blanket "no destructive tool reaches a build" rule (see

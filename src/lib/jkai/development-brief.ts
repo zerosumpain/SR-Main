@@ -388,6 +388,8 @@ export const MAX_GROOMING_CONVERSATION = 24;
 export const MAX_BACKLOG_NOTES = 100;
 /** One note. Long enough for a paragraph of reasoning, not an essay. */
 export const MAX_NOTE_LENGTH = 2_000;
+/** An idea's own words: long enough for a whole ask. */
+export const MAX_DETAIL = 8_000;
 
 const MAX_TEXT = 2_000;
 const MAX_LIST_ITEM = 500;

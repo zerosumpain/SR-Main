@@ -55,13 +55,12 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
  * in their own CI job, one file at a time, and the nightly runs them with
  * everything else. Each self-skips if its own dependency is absent.
  *
- * The count is still pinned: `npm run gate:test` and the /jkai/develop broker
+ * The count is still pinned: `npm run gate:test` and the app builder's broker
  * leave these files out, so the suffix should be chosen, not picked up by habit.
  */
 // Family places adds the isolated stop/geocoder persistence checks. The nightly
 // enables them explicitly against its disposable loopback PostgreSQL service.
-// Commissioning uses the isolated local database and the explicitly enabled
-// disposable nightly database; its transactional cases also ran before release.
+// Develop's own builder took its four with it on 2026-12-24.
 // Decks retired 2026-10-02 took src/lib/decks/creation.integration.test.ts with them.
 // Daydream "Do it for me" (act.integration) rides the same gate: the calendar,
 // scheduler and Gmail are stubbed, every row it writes is real.
@@ -102,7 +101,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 // idea from the page chosen, through a yes and the queue, to its check thirty
 // days after going live, all of it kept in settings, notes and backlog rows. The
 // models, GitHub and the visit counter are faked; its rows go after the run.
-const INTEGRATION_FILES = 52;
+const INTEGRATION_FILES = 48;
 
 function tracked(pattern: string): string[] {
 	return execFileSync('git', ['ls-files', pattern], { cwd: ROOT, encoding: 'utf8' })

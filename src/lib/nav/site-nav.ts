@@ -32,6 +32,8 @@ export type NavItem = {
   href: string;
   /** Hidden from signed-out visitors. Every cell they see must be reachable. */
   ownerOnly?: boolean;
+  /** Where the cell goes for a member who can open this and not `href`. */
+  memberHref?: string;
   /** Custom active test; defaults to exact-or-prefix on href. */
   match?: (path: string) => boolean;
   /**
@@ -261,11 +263,12 @@ export const ROOMS: NavRoom[] = [
       },
       { label: 'Workflows', href: '/jkai/canvas', ownerOnly: true, meta: 'Jobs that run themselves' },
       {
-        label: 'Develop',
-        href: '/jkai/develop',
+        label: 'Shipped',
+        href: '/releases/work',
+        memberHref: '/releases',
         ownerOnly: true,
-        meta: 'Builds and backlog',
-        match: (p) => under('/jkai/develop', p) || under('/jkai/builds', p),
+        meta: 'On the way, and the log',
+        match: (p) => under('/releases', p) || under('/jkai/develop', p) || under('/jkai/builds', p),
       },
       { label: 'Codegraph', href: '/jkai/codegraph', ownerOnly: true, meta: 'Build history' },
       { label: 'Prompts', href: '/jkai/prompts', ownerOnly: true, meta: 'The prompt library' },
@@ -287,7 +290,6 @@ export const ROOMS: NavRoom[] = [
       },
       { label: 'Sources', href: '/jkai/sources', ownerOnly: true, meta: 'Personal data feeds' },
       { label: 'Activity', href: '/jkai/activity', ownerOnly: true, meta: 'Evidence audit' },
-      { label: 'Shipped', href: '/releases', ownerOnly: true, meta: 'The release log' },
     ],
   },
 ];
@@ -365,7 +367,7 @@ export const SECTIONS: NavSection[] = [
     match: (p) => under('/jkai/daydreams', p),
     // Only the pages that still exist. The engine rooms (feed, discoveries,
     // memory, engine, calendar, places, money) are 308 stubs to the feed, and
-    // improvement, backlog and doctor moved to /jkai/develop on 2026-09-26.
+    // improvement, backlog and doctor moved out on 2026-09-26.
     items: [
       { label: 'Inbox', href: '/jkai/daydreams', match: (p) => p === '/jkai/daydreams' },
       { label: 'Mail room', href: '/jkai/daydreams/mail' },
@@ -389,14 +391,8 @@ export const SECTIONS: NavSection[] = [
       { label: 'Workflows', href: '/jkai/canvas' },
       { label: 'Intel', href: '/jkai/intel' },
       { label: 'Codegraph', href: '/jkai/codegraph' },
-      // One cell for the whole development family — the portfolio, its
-      // backlog, improvement and doctor rooms, the /jkai/builds redirect stub and the
-      // /jkai/builds/<id> archive console all light it.
-      {
-        label: 'Develop',
-        href: '/jkai/develop',
-        match: (p) => under('/jkai/develop', p) || under('/jkai/builds', p),
-      },
+      // What jkai built before the Claude Code queue, and the rooms beside it.
+      { label: 'Builds', href: '/jkai/builds', match: (p) => under('/jkai/builds', p) || under('/jkai/develop', p) },
       { label: 'Daydreams', href: '/jkai/daydreams' },
       { label: 'Notes', href: '/jkai/notes' },
       // Personal data: the source catalogue and the evidence audit. Two cells,
@@ -596,6 +592,7 @@ export function visibleItems(items: NavItem[], isOwner: boolean, reach: readonly
     const cell = { ...i, children: kids?.length ? kids : undefined };
     if (!i.ownerOnly) out.push(cell);
     else if (reach.includes(i.href)) out.push(cell);
+    else if (i.memberHref && reach.includes(i.memberHref)) out.push({ ...cell, href: i.memberHref });
     else {
       const inside = reach.find((r) => under(i.href, r));
       if (inside) out.push({ ...cell, href: inside });

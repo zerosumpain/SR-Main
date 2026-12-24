@@ -95,8 +95,8 @@ export type CommissionSource = (typeof COMMISSION_SOURCES)[number];
 
 /**
  * Who asked for a commissioned delivery, and on what terms. JSON on the
- * delivery's state, so no column and no GRANT; member reads drop it whole
- * (`memberDeliveryState` is an allow-list), because it names the thread.
+ * delivery's state, so no column and no GRANT. Never shown to a member: it
+ * names the thread.
  */
 export interface DeliveryCommission {
   source: CommissionSource;

@@ -58,12 +58,12 @@ const ALIASES: Record<string, RegExp> = {
   '/': /\b(?:front|landing|home) ?page|\bposters?\b/i,
   '/home': /\bhome assistant\b/i,
   '/jkai/daydreams': /\bday ?dream/i,
-  '/jkai/develop': /\bjkai\/develop\b/i,
+  '/releases/work': /\bjkai\/develop\b|\b(?:site|claude code) queue\b|\bpull requests? page\b/i,
   '/projects/policy-engine': /\bpolicy (?:analysis|engine)\b/i,
   '/admin/estate/design-system/studio': /\bdesign (?:system|studio)\b/i,
 };
 /** Title words too ordinary to place anything by themselves. */
-const ORDINARY = new Set(['page', 'home', 'house', 'admin', 'now', 'design', 'activity', 'projects', 'project', 'writing', 'shipped', 'editor', 'notes', 'sources', 'develop', 'prompts', 'public', 'experience', 'google', 'games', 'today', 'memory', 'family', 'the']);
+const ORDINARY = new Set(['page', 'home', 'house', 'admin', 'now', 'design', 'activity', 'projects', 'project', 'writing', 'shipped', 'editor', 'notes', 'sources', 'develop', 'prompts', 'public', 'experience', 'google', 'games', 'today', 'work', 'builds', 'memory', 'family', 'the']);
 
 /** The surface a piece of text names most exactly, or null. */
 export function placeText<P extends Place>(text: string, places: readonly P[]): P | null {

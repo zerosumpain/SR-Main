@@ -37,7 +37,7 @@ const SAMPLERS: Sampler[] = [
   },
   async () => {
     const [b] = await db.select({ id: jkaiBuilds.id }).from(jkaiBuilds).orderBy(desc(jkaiBuilds.createdAt)).limit(1);
-    return b ? { '/jkai/builds/[id]': `/jkai/builds/${enc(b.id)}`, '/jkai/develop/[id]': `/jkai/develop/${enc(b.id)}` } : {};
+    return b ? { '/jkai/builds/[id]': `/jkai/builds/${enc(b.id)}` } : {};
   },
   async () => {
     const [day] = await listBriefingDays(1);

@@ -1,6 +1,6 @@
 {
  "$comment": "Written by scripts/check-design-system.mjs --update / --report. Read by /admin/estate/design-system.",
- "generatedAt": "2026-12-24T10:03:48.150Z",
+ "generatedAt": "2026-12-24T14:53:13.445Z",
  "total": 40,
  "byCategory": {
   "colour": 19,
@@ -1030,6 +1030,19 @@
    "offSystem": 0
   },
   {
+   "route": "/jkai/builds",
+   "file": "src/routes/jkai/builds/+page.svelte",
+   "frame": "DaydreamShell",
+   "onLayout": true,
+   "layout": {
+    "layout": "stream",
+    "sections": null
+   },
+   "grids": {},
+   "grid": 0,
+   "offSystem": 0
+  },
+  {
    "route": "/jkai/builds/[id]",
    "file": "src/routes/jkai/builds/[id]/+page.svelte",
    "frame": null,
@@ -1249,38 +1262,6 @@
     "sections": null
    },
    "grids": {},
-   "grid": 0,
-   "offSystem": 0
-  },
-  {
-   "route": "/jkai/develop",
-   "file": "src/routes/jkai/develop/+page.svelte",
-   "frame": "DaydreamShell",
-   "onLayout": true,
-   "layout": {
-    "layout": "stream",
-    "sections": null
-   },
-   "grids": {
-    "cols": 1
-   },
-   "grid": 0,
-   "offSystem": 0
-  },
-  {
-   "route": "/jkai/develop/[id]",
-   "file": "src/routes/jkai/develop/[id]/+page.svelte",
-   "frame": "DevelopmentWorkspace",
-   "onLayout": true,
-   "layout": {
-    "layout": "stream",
-    "sections": null
-   },
-   "grids": {
-    "cols": 5,
-    "split/aside": 3,
-    "split/rail": 1
-   },
    "grid": 0,
    "offSystem": 0
   },
@@ -1719,23 +1700,6 @@
    "offSystem": 0
   },
   {
-   "route": "/releases/pulls",
-   "file": "src/routes/releases/pulls/+page.svelte",
-   "frame": "PullsDesk",
-   "onLayout": true,
-   "layout": {
-    "layout": "stream",
-    "sections": null
-   },
-   "grids": {
-    "chips": 1,
-    "cols": 1,
-    "figures": 1
-   },
-   "grid": 0,
-   "offSystem": 0
-  },
-  {
    "route": "/releases/repositories",
    "file": "src/routes/releases/repositories/+page.svelte",
    "frame": "RepositoriesDesk",
@@ -1746,6 +1710,23 @@
    },
    "grids": {
     "chips": 1,
+    "figures": 1
+   },
+   "grid": 0,
+   "offSystem": 0
+  },
+  {
+   "route": "/releases/work",
+   "file": "src/routes/releases/work/+page.svelte",
+   "frame": "WorkDesk",
+   "onLayout": true,
+   "layout": {
+    "layout": "stream",
+    "sections": null
+   },
+   "grids": {
+    "chips": 1,
+    "cols": 1,
     "figures": 1
    },
    "grid": 0,

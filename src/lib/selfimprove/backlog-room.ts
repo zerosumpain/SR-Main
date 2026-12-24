@@ -422,7 +422,8 @@ function requirementsCovered(request: string, existing: string): boolean {
 export function suggestBacklogGrooming(items: WorkItem[], tools: ToolHealth[] = [], overrides: ReadonlySet<string> = new Set()): GroomingSuggestion[] {
   // A commission's immutable scope belongs to its own approval/history chain.
   items = items.filter(i => !i.commissionId);
-  const waiting = items.filter((i) => !overrides.has(i.id) && !i.foldedInto && i.attempts === 0 &&
+  // What Claude Code has been handed is his yes to those words: nothing merges into it or folds it away.
+  const waiting = items.filter((i) => !overrides.has(i.id) && !i.handedOver && !i.foldedInto && i.attempts === 0 &&
     i.backlogStatus === 'open' && (i.stage === 'accepted' || i.stage === 'proposed'))
     .sort((a, b) => a.priority - b.priority || a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
   const live = items.filter((i) => i.stage === 'live' && !i.foldedInto);

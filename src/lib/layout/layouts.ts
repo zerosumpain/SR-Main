@@ -111,7 +111,7 @@ export const LAYOUTS: Record<LayoutName, LayoutDef> = {
   },
   companion: {
     intent: 'A main column with a narrower companion beside it: notes, metadata, related, a running summary.',
-    suits: ['/news/[source]/[id]', '/research/[id]', '/jkai/develop/[id]'],
+    suits: ['/news/[source]/[id]', '/research/[id]', '/jkai/builds/[id]'],
     columns: ['minmax(0, 1fr)', 'var(--layout-aside)'],
     rows: [
       ['tools', 'tools'],
@@ -236,7 +236,7 @@ export const LAYOUTS: Record<LayoutName, LayoutDef> = {
   },
   board: {
     intent: 'Work moving through stages: one lane per section, side by side, scrolling sideways when there are many.',
-    suits: ['/jkai/develop/backlog', '/trips/[id]', '/releases/pulls'],
+    suits: ['/jkai/develop/backlog', '/trips/[id]', '/releases/work'],
     columns: ['minmax(0, 1fr)'],
     rows: [['tools'], ['summary'], ['main'], ['aside']],
     sections: 'stacked',

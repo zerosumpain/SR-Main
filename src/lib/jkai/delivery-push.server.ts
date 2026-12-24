@@ -48,7 +48,7 @@ export async function notifyDelivery(
     await notifyAllSubscribers({
       title: push.title,
       body: push.body,
-      url: `/jkai/develop/${buildId}`,
+      url: `/jkai/builds/${buildId}`,
       category: 'build',
       data: {
         kind: 'delivery',

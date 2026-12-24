@@ -1,5 +1,5 @@
 /**
- * The pull-request desk behind /releases/pulls: every open pull request across
+ * The pull-request desk behind /releases/work: every open pull request across
  * the owner's repositories, the ones merged lately, and three owner actions —
  * merge, close, and revert (the rollback).
  *
@@ -439,7 +439,7 @@ export async function revertPull(input: Target, fetcher: Fetcher = fetch): Promi
     : '';
   const body =
     `Reverts #${t.number} (${pull.title}).\n\n` +
-    `Opened from the pull-request desk on /releases/pulls to restore the behaviour before that merge. ` +
+    `Opened from the pull-request desk on /releases/work to restore the behaviour before that merge. ` +
     `It runs the same checks as any change; merging it ships the rollback.${schemaNote}`;
 
   let created: { revertPullRequest: { revertPullRequest: { number: number; url: string } | null } };

@@ -5,7 +5,7 @@
 //   site-queue show <slug>              the whole brief
 //   site-queue take <slug>              start it (state: building)
 //   site-queue release <slug> [note]    give it back
-//   site-queue ready <slug> --link <preview> [--pr <url>] [--note <text>]
+//   site-queue ready <slug> --pr <url> [--link <preview>] [--note <text>]
 //   site-queue live <slug> [--pr <url>] only for a repository the release log cannot see
 //   site-queue set <slug> --repo <name> | --pr <url> | --note <text>
 //
@@ -54,7 +54,7 @@ const move = async (change) => {
 };
 const text = (v) => (typeof v === 'string' ? v : undefined);
 function usage() {
-  console.error('site-queue list | show <slug> | take <slug> | release <slug> [note] | ready <slug> --link <url> | live <slug> | set <slug> --repo|--pr|--note');
+  console.error('site-queue list | show <slug> | take <slug> | release <slug> [note] | ready <slug> --pr <url> [--link <url>] | live <slug> | set <slug> --repo|--pr|--note');
   process.exit(2);
 }
 

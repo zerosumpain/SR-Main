@@ -51,7 +51,6 @@ function summariseArgs(args: Record<string, unknown>): string {
 /** Short user-facing description of what the tool is about to do. */
 export function describeDestructiveAction(toolName: string, args: Record<string, unknown>): string {
   switch (toolName) {
-    case 'request_change':           return `Open a GitHub issue and start an autonomous build for "${(args.title as string) ?? 'untitled'}"? It will branch, implement, run the gate and open a PR.`;
     case 'workflow_delete':          return `Delete workflow "${(args.name as string) ?? args.workflowId ?? 'unknown'}"? This cannot be undone.`;
     case 'workflow_clear_data_store': return `Clear the data store for workflow "${args.workflowId ?? 'unknown'}"? Stored keys will be wiped.`;
     case 'datastore_delete':          return `Delete datastore record ${args.id ? `"${args.id}"` : `key "${args.key ?? 'unknown'}"`} from collection "${args.collection ?? 'unknown'}"? This cannot be undone.`;

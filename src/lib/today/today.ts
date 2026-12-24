@@ -1,11 +1,9 @@
 // src/lib/today/today.ts
 //
-// The pure half of Today: which development deliveries are waiting on the
-// owner, and the shapes the loader returns. `today.server.ts` fetches.
+// The pure half of Today: which finished work is waiting for the owner to test
+// it, and the shapes the loader returns. `today.server.ts` fetches.
 
-import type { DeliveryState } from '$lib/constants/development';
-import { developmentLane } from '$lib/builds/development-progress';
-import { isCommissioned } from '$lib/jkai/development';
+import type { Handoff } from '$lib/selfimprove/handoff';
 
 /** Every section `loadToday` can answer. Each fails on its own to null. */
 export const TODAY_SECTIONS = ['health', 'alerts', 'news', 'connections', 'daydream', 'lastThread', 'needsYou', 'briefing', 'workflows'] as const;
@@ -29,49 +27,24 @@ export function parseSections(raw: string | null | undefined, fallback: readonly
   return asked.length ? [...new Set(asked)] : [...fallback];
 }
 
-export type DeliveryWaitReason = 'question' | 'release';
+/** The page everything between a yes and live is on. */
+export const DESK_HREF = '/releases/work';
 
+/** `reason` and `detail` are what the jkai desk (SR-Jkai-Core) reads beside the title. */
 export interface WaitingDelivery {
   id: string;
   title: string;
-  reason: DeliveryWaitReason;
-  /** The open question, or why the release waits — in the worker's words. */
+  reason: 'release';
   detail: string;
-  stage: DeliveryState['stage'];
   href: string;
   prUrl: string | null;
 }
 
-/**
- * Why a commissioned delivery waits on the owner, or null when it does not:
- * a blocking question the worker asked (the Develop page's "Needs you" lane),
- * or a release the pipeline has said is waiting on him. A shipped one with no
- * such flag is done; one that is only building is not his move.
- */
-export function deliveryWaiting(state: DeliveryState): { reason: DeliveryWaitReason; detail: string } | null {
-  if (!isCommissioned(state) || state.stage === 'deployed') return null;
-  if (developmentLane(state) === 'input') {
-    const open = state.decisions.find((d) => !d.answer);
-    return { reason: 'question', detail: open?.question ?? 'The worker asked a question.' };
-  }
-  const waits = state.release?.awaitingOwner;
-  if (waits && !state.release?.mergedAt) return { reason: 'release', detail: waits };
-  return null;
-}
-
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
 
-export function toWaitingDelivery(row: { buildId: string; title: string | null; prompt: string; state: DeliveryState }): WaitingDelivery | null {
-  const waits = deliveryWaiting(row.state);
-  if (!waits) return null;
-  const title = row.title?.trim() || row.state.originalAsk?.trim() || row.prompt.trim().split('\n')[0] || 'Development feature';
-  return {
-    id: row.buildId,
-    title: clip(title, 160),
-    reason: waits.reason,
-    detail: clip(waits.detail, 300),
-    stage: row.state.stage,
-    href: `/jkai/develop/${encodeURIComponent(row.buildId)}`,
-    prUrl: row.state.release?.prUrl ?? null,
-  };
+/** Something Claude Code has finished and he has not answered yet, or null. */
+export function toWaitingDelivery(i: { slug: string; title: string; handoff: Handoff }): WaitingDelivery | null {
+  const h = i.handoff;
+  if (h.state !== 'ready' || h.approvedAt) return null;
+  return { id: i.slug, title: clip(i.title, 160), reason: 'release', detail: clip(h.note?.trim() || 'Ready for you to test', 300), href: DESK_HREF, prUrl: h.prUrl };
 }

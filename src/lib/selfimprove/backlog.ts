@@ -28,7 +28,7 @@ import {
 // for why it cannot live in `./types`.
 import { BACKLOG_KINDS, IDEA_SOURCES, type BacklogKind, type IdeaSource } from './board';
 import type { Handoff } from './handoff';
-import { MAX_BACKLOG_NOTES, acceptGrooming, normaliseNote, type GroomedBrief } from '$lib/jkai/development-brief';
+import { MAX_BACKLOG_NOTES, MAX_DETAIL, acceptGrooming, normaliseNote, type GroomedBrief } from '$lib/jkai/development-brief';
 import { findSameIdea } from './same-idea';
 
 /** An idea as proposed by a producer, before it becomes a record. */
@@ -538,6 +538,13 @@ export interface OwnerBacklogInput {
 
 export type OwnerBacklogUpdate = OwnerBacklogInput;
 
+export interface NewBacklogItem extends OwnerBacklogInput {
+  /** Told apart from another item of the same name. */
+  slug?: string;
+  /** Already on its way to Claude Code. Written with the item, so nothing merges it away in between. */
+  handoff?: Handoff;
+}
+
 /**
  * Add a feature directly from the backlog room.
  *
@@ -546,10 +553,10 @@ export type OwnerBacklogUpdate = OwnerBacklogInput;
  * writing down work. It still uses the same slug key and refuses duplicates,
  * preserving the engine's one-record-per-idea invariant.
  */
-export async function createBacklogItem(input: OwnerBacklogInput): Promise<BacklogItemData> {
+export async function createBacklogItem(input: NewBacklogItem): Promise<BacklogItemData> {
   const title = (input.title ?? '').trim();
   if (!title) throw new Error('a backlog feature needs a title');
-  const slug = slugifyIdea(title);
+  const slug = input.slug ?? slugifyIdea(title);
   if (!slug) throw new Error('the title could not produce a backlog identifier');
 
   try {
@@ -565,7 +572,7 @@ export async function createBacklogItem(input: OwnerBacklogInput): Promise<Backl
   const item: BacklogItemData = {
     slug,
     title: title.slice(0, 200),
-    detail: (input.detail ?? '').trim().slice(0, 2000),
+    detail: (input.detail ?? '').trim().slice(0, MAX_DETAIL),
     kind: requireKind(input.kind),
     status: 'open',
     priority: clampPriority(input.priority),
@@ -576,6 +583,10 @@ export async function createBacklogItem(input: OwnerBacklogInput): Promise<Backl
   };
   if (input.epicSlug) item.epicSlug = input.epicSlug;
   if (input.grooming) item.grooming = acceptGrooming(input.grooming, now);
+  if (input.handoff) {
+    if (!isOwnerAccepted(item)) throw new Error('only an accepted item goes to Claude Code');
+    item.handoff = input.handoff;
+  }
   await put(item);
   const { groomAfterIntake } = await import('./backlog-room.server');
   await groomAfterIntake();
@@ -605,7 +616,7 @@ export async function updateBacklogItem(
   const next: BacklogItemData = {
     ...item,
     title: title.slice(0, 200),
-    detail: (input.detail ?? '').trim().slice(0, 2000),
+    detail: (input.detail ?? '').trim().slice(0, MAX_DETAIL),
     kind,
     priority: clampPriority(input.priority),
     updatedAt: new Date().toISOString(),

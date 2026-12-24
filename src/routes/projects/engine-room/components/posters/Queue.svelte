@@ -9,13 +9,13 @@
   import Beat from './Beat.svelte';
 
   /** Every source, from facts, and how many ideas have been taken as far as a build. */
-  let { sources, deliveries }: { sources: readonly string[]; deliveries: number | null } = $props();
+  let { sources, accepted }: { sources: readonly string[]; accepted: number | null } = $props();
   const people = $derived(sources.map((id) => ({ id, says: SOURCE_COPY[id as IdeaSource] ?? id })));
 </script>
 
 <Beat is="queue" ground="olive" shape="floor" value={sources.length}>
   {#snippet key()}<Key colour="cream" w={12} h={18}>One figure, one place ideas come from</Key><Key colour="orange" w={12} h={18}>Me</Key>{/snippet}
-  {#snippet counts()}ways into one queue.{#if deliveries !== null}{' '}{deliveries} {deliveries === 1 ? 'idea has' : 'ideas have'} got as far as a brief.{/if}{/snippet}
+  {#snippet counts()}ways into one queue.{#if accepted !== null}{' '}{accepted} {accepted === 1 ? 'idea has' : 'ideas have'} had my yes.{/if}{/snippet}
   {#snippet art()}
     <div class="line" data-cut-from="er-door">
       <Living painting={queue} data={{ people }} says="A queue of {sources.length} odd figures at a lit door at night, each with an idea in its hand. They are: {people.map((s) => s.says).join('; ')}." />

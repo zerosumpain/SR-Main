@@ -17,7 +17,7 @@ import type { PartId } from './nav';
 
 /** Which routes belong to the study's three subjects. Anything matching must be in the ledger. */
 export const ROUTE_SCOPE =
-  /^\/(jkai\/(daydreams|develop|codegraph|builds?)|api\/daydream|api\/native|api\/platform\/(daydream|backlog)|api\/jkai\/(builds|development|codegraph|backlog|forge))(\/|$)/;
+  /^\/(jkai\/(daydreams|develop|codegraph|builds?)|releases\/work|api\/(pull-requests|site-queue)|api\/daydream|api\/native|api\/platform\/(daydream|backlog)|api\/jkai\/(builds|codegraph|backlog|forge))(\/|$)/;
 
 /** Who can reach a route. Shown as a label; none of these are linked from the public study. */
 export type Who = 'owner' | 'members' | 'phone' | 'service';
@@ -58,18 +58,18 @@ export const ROUTE_LEDGER: Record<string, LedgerEntry> = {
   '/api/daydream/backfill': { hidden: 'A manual maintenance pull of the location trail, not a feature.' },
 
   // ── Build ────────────────────────────────────────────────────────────────────────────────
-  '/jkai/develop': members('build/develop', 'Every delivery, live and archived, in one portfolio'),
-  '/jkai/develop/[id]': owner('build/develop', 'One delivery’s workspace: brief, criteria, preview and release'),
+  '/releases/work': owner('build/develop', 'On the way: ask for a change, and follow it until it is live'),
+  '/api/pull-requests': owner('build/develop', 'Everything open across the repositories, and where each has got to'),
+  '/api/pull-requests/ask': owner('build/develop', 'Ask for a change, which joins the queue'),
+  '/api/pull-requests/answer': owner('build/develop', 'My answer on something ready to test: it is good, or send it back'),
+  '/api/site-queue': service('build/develop', 'Where a Claude Code session reads the queue and says how far it has got'),
   '/jkai/develop/backlog': owner('build/backlog', 'The backlog board, from proposed to live'),
   '/jkai/develop/improvement': members('build/backlog', 'The nightly run, from ideas in to notes out'),
   '/jkai/develop/doctor': owner('build/backlog', 'The workflow doctor’s findings, read from the workflows service'),
+  '/jkai/builds': members('build/develop', 'Every earlier build, kept to read'),
   '/jkai/builds/[id]': owner('build/develop', 'The console for one build: raw files, logs and its controls'),
   '/api/jkai/backlog': owner('build/backlog', 'Owner actions on backlog items and their epics'),
   '/api/platform/backlog/intake': service('build/backlog', 'The backlog’s one door for findings from other services'),
-  '/api/jkai/development': members('build/develop', 'List deliveries, or commission a new one from an outcome'),
-  '/api/jkai/development/[id]': owner('build/develop', 'Read a delivery, record a verdict on a criterion, or ask for a change'),
-  '/api/jkai/development/[id]/context': owner('build/develop', 'The context a delivery is briefed with'),
-  '/api/jkai/development/models': owner('build/develop', 'Which models a delivery may be built with'),
   '/api/jkai/builds': owner('build/develop', 'List builds, or start one'),
   '/api/jkai/builds/[id]': owner('build/develop', 'Read a build, change its live settings, or remove it'),
   '/api/jkai/builds/[id]/config': owner('build/verify', 'What a build runs under: its prompt, guardrails and the gates that grade it'),

@@ -293,7 +293,7 @@ describe('the owner document', () => {
     expect(body).toContain('User-facing');
     expect(body).toContain('Older →');
     expect(body).toContain('Last 30 days');
-    for (const room of ['cost', 'repositories', 'pulls']) expect(body).toContain(`href="/releases/${room}"`);
+    for (const room of ['cost', 'repositories', 'work']) expect(body).toContain(`href="/releases/${room}"`);
   });
 
   it('holds the evidence back until a release is opened', () => {

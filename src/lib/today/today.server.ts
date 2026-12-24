@@ -16,7 +16,7 @@
 
 import { desc, eq } from 'drizzle-orm';
 import { db } from '$lib/db';
-import { conversations, jkaiBuildDeliveries, jkaiBuilds } from '$lib/db/schema';
+import { conversations } from '$lib/db/schema';
 import { getNativeHealthSummary } from '$lib/server/native-health';
 import { pendingForDevice, recentEvents } from '$lib/server/notify';
 import { loadNewsDesk } from '$lib/news/desk';
@@ -26,6 +26,7 @@ import { loadDaydreamSummary, type DaydreamSummary } from '$lib/daydream/summary
 import { loadHubCounts } from '$lib/daydream/hub-counts.server';
 import { listBriefingDays, loadBriefingDay } from '$lib/briefing/dashboard.server';
 import { toNativeBriefing } from '$lib/briefing/native';
+import { loadQueue } from '$lib/site-review/queue.server';
 import type { WorkflowDay } from '$lib/workflows-client/day';
 import { toWaitingDelivery, type TodaySection, type WaitingDelivery } from './today';
 
@@ -52,17 +53,12 @@ export interface TodayBriefing {
 const NEEDS_YOU_LIMIT = 6;
 
 async function loadNeedsYou(): Promise<TodayNeedsYou> {
-  const [summary, deliveryRows, counts] = await Promise.all([
+  const [summary, queue, counts] = await Promise.all([
     loadDaydreamSummary({ limit: NEEDS_YOU_LIMIT }),
-    db
-      .select({ buildId: jkaiBuildDeliveries.buildId, state: jkaiBuildDeliveries.state, title: jkaiBuilds.title, prompt: jkaiBuilds.prompt })
-      .from(jkaiBuildDeliveries)
-      .innerJoin(jkaiBuilds, eq(jkaiBuilds.id, jkaiBuildDeliveries.buildId))
-      .orderBy(desc(jkaiBuildDeliveries.updatedAt))
-      .limit(200),
+    loadQueue(),
     loadHubCounts(),
   ]);
-  const deliveries = deliveryRows.map(toWaitingDelivery).filter((d): d is WaitingDelivery => !!d).slice(0, NEEDS_YOU_LIMIT);
+  const deliveries = queue.map(toWaitingDelivery).filter((d): d is WaitingDelivery => !!d).slice(0, NEEDS_YOU_LIMIT);
   return {
     daydream: { counts: summary.counts, waiting: summary.waiting },
     deliveries,

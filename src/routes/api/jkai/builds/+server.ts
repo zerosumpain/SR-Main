@@ -50,8 +50,8 @@ export const POST: RequestHandler = async ({ request }) => {
    * build system becomes a "push to any repo the host key can reach" primitive,
    * which is the whole reason `ALLOWED_GIT_TARGETS` exists.
    *
-   * This does NOT let a build escalate itself. `request_change` is
-   * `destructive: true` and `invokeTool` refuses destructive tools, so the
+   * This does NOT let a build escalate itself. `develop_commission` is
+   * on the commission lane and `invokeTool` refuses it to a build, so the
    * bridge cannot reach this route; and the route is owner-gated by Auth.js
    * like the rest of /api/jkai. Widening the lane is a decision a human makes
    * at the point of starting the build, which is exactly where it belongs.

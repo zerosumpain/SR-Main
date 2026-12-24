@@ -5,7 +5,7 @@
   import { onMount, tick } from 'svelte';
   import { runIdFromHash } from '$lib/daydream/run-ref';
   import DaydreamShell from '$lib/components/jkai/daydream/hub/DaydreamShell.svelte';
-  import { developRoomRail } from '$lib/builds/develop-nav';
+  import { developRooms } from '$lib/builds/develop-nav';
   import { mayFollow } from '$lib/member-view';
   import DoctorControls from '$lib/components/builds/doctor/DoctorControls.svelte';
   import type { PageData } from './$types';
@@ -178,7 +178,7 @@
     { label: 'Open findings', value: String(data.stats.openFindings) },
     { label: 'Last run', value: data.stats.lastRunAt ? fmtDate(data.stats.lastRunAt) : 'never' },
   ]}
-  tabs={developRoomRail()}
+  tabs={developRooms()}
   active="doctor"
   footer={[
     'strangeramblings.com/jkai/develop/doctor',

@@ -43,8 +43,8 @@ export const sandboxProof: ActivityHandler = {
     const { raised } = await notifyOwner({
       category: 'deploy',
       title: 'The development sandbox failed its check',
-      body: `The site is live and unaffected, but builds in /jkai/develop may not work. Release ${release}. The next release checks again.`,
-      url: '/jkai/develop',
+      body: `The site is live and unaffected, but apps jkai builds may not work. Release ${release}. The next release checks again.`,
+      url: '/jkai/builds',
       severity: 'warn',
       dedupeKey: `sandbox-proof:${proof.sha}`,
       minIntervalSeconds: 24 * 60 * 60,

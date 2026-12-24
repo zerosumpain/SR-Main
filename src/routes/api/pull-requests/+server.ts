@@ -1,4 +1,4 @@
-// POST /api/pull-requests — the owner actions on /releases/pulls.
+// POST /api/pull-requests — the owner actions on /releases/work.
 //
 //   { action: "merge",  repo: "zerosumpain/SR-Main", number: 1303, sha: "<head sha the page showed>" }
 //   { action: "close",  repo, number }

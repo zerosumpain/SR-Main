@@ -75,7 +75,7 @@ register({
       ownerKey: getOwnerEmails()[0] ?? 'owner',
       sections: ['needsYou', 'briefing', 'health', 'alerts', 'connections', 'lastThread'],
     });
-    return { success: true, data: { ...today, links: { daydreams: '/jkai/daydreams', develop: '/jkai/develop', health: '/health' } } };
+    return { success: true, data: { ...today, links: { daydreams: '/jkai/daydreams', work: '/releases/work', health: '/health' } } };
   },
 });
 

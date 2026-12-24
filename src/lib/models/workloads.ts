@@ -343,7 +343,7 @@ export const SITE_WORKLOADS: WorkloadDef[] = [
     id: 'builder',
     scope: 'site',
     label: 'Autonomous builder',
-    blurb: 'The pi coding agent and the orchestrator planner behind /jkai/develop.',
+    blurb: 'The pi coding agent and the orchestrator planner behind the app builds on /jkai/builds.',
     key: 'jkai.builder.model',
     fallbackModelId: null,
     requires: 'tools',

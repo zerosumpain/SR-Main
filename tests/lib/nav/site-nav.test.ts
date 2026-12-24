@@ -40,9 +40,6 @@ describe('parentHref — the common way back', () => {
   it('walks one level up, never straight home', () => {
     expect(parentHref('/blog/some-post')).toBe('/blog');
     expect(parentHref('/jkai/develop/42')).toBe('/jkai/develop');
-    // /jkai/builds is a 308 stub with a +page.server.ts and no component. It has
-    // to stay a real route: delete it and this back link points at a 404, which
-    // is exactly what nav-parents.test.ts fails on.
     expect(parentHref('/jkai/builds/42')).toBe('/jkai/builds');
     expect(parentHref('/jkai/intel/sources')).toBe('/jkai/intel');
     expect(parentHref('/health/activities/17')).toBe('/health/activities');
@@ -176,7 +173,7 @@ describe('the bar is never empty', () => {
     // band, so /blog, /projects and /releases lost their nav.
     expect(navCellsFor('/blog', true).map((i) => i.href)).toEqual(['/projects', '/blog', '/now', '/admin/content/blog']);
     expect(navCellsFor('/projects', true).map((i) => i.href)).toContain('/blog');
-    expect(navCellsFor('/releases', true).map((i) => i.href)).toContain('/admin');
+    expect(navCellsFor('/releases', true).map((i) => i.href)).toContain('/jkai/codegraph');
     expect(navCellsFor('/trips', true).map((i) => i.href)).toContain('/health');
   });
 

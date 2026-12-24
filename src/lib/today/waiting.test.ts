@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import type { BriefLint, DeliveryState } from '$lib/constants/development';
-import { newDelivery } from '$lib/jkai/development';
+import { startHandoff, type Handoff } from '$lib/selfimprove/handoff';
 import type { BacklogItemData } from '$lib/selfimprove/types';
 import type { WorkflowDay, WorkflowDayRow } from '$lib/workflows-client/day';
 import {
-  TURNED_DOWN, asksFaceId, askingItem, assemble, bestIdeas, buildItem, connectionItem, flowItems, gateItem, ideaItem, likeIt, noteItem, withFixes, wouldDo,
-  type BuildRow, type DoctorNote, type GateRow, type WaitingItem,
+  TURNED_DOWN, asksFaceId, askingItem, assemble, bestIdeas, connectionItem, flowItems, gateItem, ideaItem, likeIt, noteItem, readyItem, withFixes,
+  type DoctorNote, type GateRow, type ReadyRow, type WaitingItem,
 } from './waiting';
 
 const now = new Date('2026-12-22T21:00:00Z');
@@ -107,57 +106,17 @@ describe('workflows and the doctor', () => {
   });
 });
 
-const lint = (p: Partial<BriefLint> = {}): BriefLint => ({ revision: 1, at: ago(1), lane: { lane: 'site', reason: '', source: 'grooming' }, findings: [], routesChecked: true, ...p });
-const elsewhere = { lane: 'other-repo', repo: 'zerosumpain/SR-Jkai-Core', reason: 'It changes the chat.', source: 'grooming' } satisfies BriefLint['lane'];
-const state = (p: Partial<DeliveryState>, brief: Partial<DeliveryState['brief']> = {}): DeliveryState => {
-  const s = newDelivery('A thing');
-  return { ...s, commissioned: true, ...p, brief: { ...s.brief, outcome: 'It does a thing', ...brief } };
-};
-const build = (s: DeliveryState, p: Partial<BuildRow> = {}): BuildRow => ({ buildId: 'b1', title: 'A thing', status: 'paused', outcome: null, updatedAt: ago(48), revision: 7, state: s, ...p });
+const ready = (h: Partial<Handoff> = {}): ReadyRow => ({ slug: 'tides', title: 'Tide times', detail: 'A table of them.', criteria: ['It lists a week'], handoff: startHandoff({ repo: 'SR-Main', at: ago(2), state: 'ready', prUrl: 'https://github.com/zerosumpain/SR-Main/pull/1', ...h }) });
 
-describe('builds', () => {
-  it('puts the brief’s question first, and can be answered, built as it stands, or dropped', () => {
-    const i = buildItem(build(state({ stage: 'brief', autopilot: { enabled: false, rounds: 0, maxRounds: 6, startedAt: ago(50), stopReason: 'A question in it needs you.' } }, { questions: 'Which inbox?\nHow often?' })), now)!;
-    expect(i).toMatchObject({ id: 'build:b1', kind: 'build', part: 'stopped', detail: 'Which inbox?', version: '7' });
-    expect(i.rows.some((r) => r.label === 'Why it stopped')).toBe(false);
-    expect(i.rows).toContainEqual({ label: 'Its questions', value: 'Which inbox?\nHow often?' });
-    expect(i.answers.map((a) => a.op)).toEqual(['answer', 'build', 'drop']);
+describe('finished work', () => {
+  it('can be tried, or sent back with a reason, and is merged on the site', () => {
+    expect(readyItem(ready({ link: 'http://preview.test/', note: 'Try a neap tide' }), 'https://x/work')).toMatchObject({ id: 'build:tides', part: 'stopped', version: ago(2), answers: [{ op: 'back', text: expect.any(String) }], link: { label: 'Try it', url: 'http://preview.test/' } });
+    const plain = readyItem(ready(), 'https://x/work')!;
+    expect(plain.link).toEqual({ label: 'Open it on the site', url: 'https://x/work' });
+    expect(plain.rows).toContainEqual({ label: 'It must', value: 'It lists a week' });
   });
-  it('does not offer an answer that would only stop again, when it belongs in another repository', () => {
-    const i = buildItem(build(state({ stage: 'brief' }, { questions: '- Which inbox?', lint: lint({ lane: elsewhere }) })), now)!;
-    expect(i.detail).toBe('It belongs in SR-Jkai-Core, and only the site can be built from here');
-    expect(i.answers.map((a) => a.label)).toEqual(['Talk it over with jkai', 'Build it on the site anyway', 'Drop it']);
-    expect(i.rows).toContainEqual({ label: 'Why', value: 'It changes the chat.' });
-  });
-  it('reads a nightly brief, which arrives whole, as the one line that says what it is for', () => {
-    const whole = '## Accepted implementation brief\n\nFeature: A thing\nProblem: It is missing.\nDesired outcome: One tidy list.\nDelivery profile: small\n\nAcceptance criteria:\n- It lists.';
-    const i = buildItem(build(state({ stage: 'brief', autopilot: { enabled: false, rounds: 0, maxRounds: 6, startedAt: ago(9), stopReason: 'Autopilot will not accept this brief on its own: its score is low.' } }, { outcome: whole })), now)!;
-    expect(i.rows).toContainEqual({ label: 'What it would do', value: 'One tidy list.' });
-    expect(i.detail).toBe('Its score is low.');
-    expect(wouldDo('## Heading\nJust this.')).toBe('Just this.');
-  });
-  it('takes the dashes off a model’s questions', () => {
-    const i = buildItem(build(state({ stage: 'brief' }, { questions: '- Which inbox?\n- How often?' })), now)!;
-    expect(i.rows[0]).toEqual({ label: 'Its questions', value: 'Which inbox?\nHow often?' });
-  });
-  it('asks a worker’s question', () => {
-    const i = buildItem(build(state({ stage: 'needs_input', decisions: [{ id: 'd1', question: 'Blue or green?', answer: null }] }, { acceptedAt: ago(60) }), { status: 'paused' }), now)!;
-    expect(i).toMatchObject({ detail: 'Blue or green?' });
-    expect(i.answers.map((a) => a.op)).toEqual(['answer', 'drop']);
-  });
-  it('points at the pull request when that is all that is left', () => {
-    const i = buildItem(build(state({ stage: 'accepted', acceptedAt: ago(90), release: { prUrl: 'https://github.com/x/y/pull/1', awaitingOwner: 'CI passed on a draft pull request.' } as DeliveryState['release'] }, { acceptedAt: ago(99) }), { status: 'completed' }), now)!;
-    expect(i).toMatchObject({ detail: 'CI passed on a draft pull request.', answers: [], link: { url: 'https://github.com/x/y/pull/1' } });
-    const auto = { enabled: false, rounds: 1, maxRounds: 6, startedAt: ago(90), stopReason: 'This candidate already has a pull request open.' };
-    const left = buildItem(build(state({ stage: 'accepted', acceptedAt: ago(90), autopilot: auto, release: { prUrl: 'https://x/1', awaitingOwner: 'CI passed.' } as DeliveryState['release'] }, { acceptedAt: ago(99) }), { status: 'completed' }), now)!;
-    expect(left.answers.map((a) => a.label)).toEqual(['Leave it']);
-  });
-  it('leaves out what he stopped, what nobody has touched in three months, and what is under way', () => {
-    const stopped = { enabled: false, rounds: 0, maxRounds: 6, startedAt: ago(50), stopReason: 'Stopped by you.' };
-    expect(buildItem(build(state({ autopilot: stopped })), now)).toBeNull();
-    expect(buildItem(build(state({}), { updatedAt: ago(24 * 91) }), now)).toBeNull();
-    expect(buildItem(build(state({}, { acceptedAt: ago(9) }), { status: 'running' }), now)).toBeNull();
-    expect(buildItem(build(state({ commissioned: false })), now)).toBeNull();
+  it('is only what is finished and unanswered', () => {
+    expect([ready({ state: 'queued' }), ready({ state: 'building' }), ready({ state: 'live' }), ready({ approvedAt: ago(1) })].map((r) => readyItem(r, 'x'))).toEqual([null, null, null, null]);
   });
 });
 
@@ -165,7 +124,7 @@ const idea = (slug: string, p: Partial<BacklogItemData> = {}): BacklogItemData =
 const cited = (n: number) => Array.from({ length: n }, () => ({})) as BacklogItemData['citations'];
 const brief = (p: object = {}) => ({
   problem: '', outcome: 'A weekly digest', acceptanceCriteria: ['It arrives on Sunday'], constraints: [], nonGoals: ['No charts'], dependencies: [], implementationNotes: [], validation: [],
-  assumptions: [], openQuestions: [], decisions: [], relatedItems: [], effort: 'small', risk: 'low', readiness: { score: 90, status: 'ready', reason: '' }, assistantSummary: 'One email a week.', modelId: 'm', groomedAt: ago(1), revision: 2, lint: lint(), ...p,
+  assumptions: [], openQuestions: [], decisions: [], relatedItems: [], effort: 'small', risk: 'low', readiness: { score: 90, status: 'ready', reason: '' }, assistantSummary: 'One email a week.', modelId: 'm', groomedAt: ago(1), revision: 2, ...p,
 }) as NonNullable<BacklogItemData['grooming']>;
 
 describe('ideas', () => {
@@ -210,11 +169,6 @@ describe('ideas', () => {
     expect(planned.version).toBeTruthy();
     expect(planned.rows).toContainEqual({ label: 'Done when', value: 'It arrives on Sunday' });
   });
-  it('are not offered a yes that would lead nowhere', () => {
-    const i = ideaItem(idea('x', { grooming: brief({ lint: lint({ lane: elsewhere }) }) }));
-    expect(i.answers.map((a) => a.op)).toEqual(['ask', 'later', 'no']);
-    expect(i.detail).toContain('SR-Jkai-Core');
-  });
 });
 
 describe('the list', () => {
@@ -223,9 +177,9 @@ describe('the list', () => {
     const list = assemble([
       item('idea-1', 'idea', 'later', ago(1)), item('idea-2', 'idea', 'later', ago(0)), item('note', 'note', 'later', ago(1)), item('build', 'build', 'stopped', ago(1)),
       item('old', 'connection', 'stopped', ago(9)), item('new', 'connection', 'stopped', ago(2)), item('late', 'approval', 'now', ago(1)), item('first', 'plan', 'now', ago(2)),
-    ], { moreIdeas: 4, missing: ['your builds'] });
+    ], { moreIdeas: 4, missing: ['the ideas'] });
     expect(list.items.map((i) => i.id)).toEqual(['first', 'late', 'new', 'old', 'build', 'note', 'idea-1', 'idea-2']);
-    expect(list).toMatchObject({ count: 5, moreIdeas: 4, missing: ['your builds'] });
+    expect(list).toMatchObject({ count: 5, moreIdeas: 4, missing: ['the ideas'] });
   });
 
   it('says it needs Face ID exactly where the route will ask for it', () => {
@@ -235,10 +189,7 @@ describe('the list', () => {
       connectionItem({ id: 'apple', label: 'Apple Calendar', group: 'g', status: 'auth_expired', detail: 'HTTP 401', fixHint: null, fixUrl: 'https://example.com', since: null }),
       noteItem({ id: 'n', title: 'N', reason: 'report_back', reasonLabel: 'A report came back', createdAt: ago(1) }),
       ideaItem(idea('x')), ideaItem(idea('x', { grooming: brief() })),
-      buildItem(build(state({ stage: 'brief' }, { lint: lint({ lane: elsewhere }) })), now)!,
-      buildItem(build(state({ stage: 'brief' }, { questions: 'Which?' })), now)!, buildItem(build(state({ stage: 'brief' })), now)!,
-      buildItem(build(state({ stage: 'review', candidate: 'abc' }, { acceptedAt: ago(1) })), now)!,
-      buildItem(build(state({ stage: 'needs_input', decisions: [{ id: 'd', question: 'Q?', answer: null }] }, { acceptedAt: ago(1) })), now)!,
+      readyItem(ready(), 'x')!,
     ];
     const answers = every.flatMap((i) => i.answers.map((a) => ({ id: i.id, ...a })));
     expect(answers.some((a) => a.faceId)).toBe(true);

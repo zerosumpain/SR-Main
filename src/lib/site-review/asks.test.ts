@@ -48,5 +48,8 @@ describe('where an ask belongs', () => {
   it('does not take an ordinary word for a page', () => {
     expect(placeText('do it now, I want it on the landing page', places)?.id).toBe('/');
     expect(placeText('do it now', places)).toBeNull();
+    const work = { ...places[0], id: '/releases/work', title: 'On the way', paths: ['/releases/work'] };
+    expect(placeText('the button does not work when I am offline', [work])).toBeNull();
+    expect(placeText('put it on the site queue', [work])).toBe(work);
   });
 });

@@ -9,7 +9,7 @@
 
 import { wentWrong, type WorkflowDay } from '$lib/workflows-client/day';
 import type { DaydreamSummary } from '$lib/daydream/summary.server';
-import type { WaitingDelivery } from './today';
+import { DESK_HREF, type WaitingDelivery } from './today';
 
 export interface PulsePlace {
   /** At most a few words, lower case unless it starts with a capital by nature. */
@@ -40,8 +40,8 @@ export function navPulse(i: PulseInput, now: Date, today: string): NavPulse {
   if (notes?.waitingOnYou) say('/jkai/daydreams', `${notes.waitingOnYou} waiting for you`, true);
   else if (notes?.newToday) say('/jkai/daydreams', `${notes.newToday} new today`);
 
-  const builds = i.needsYou?.deliveries.length ?? 0;
-  if (builds) say('/jkai/develop', `${builds} waiting for you`, true);
+  const ready = i.needsYou?.deliveries.length ?? 0;
+  if (ready) say(DESK_HREF, `${ready} to test`, true);
 
   const w = i.workflows;
   if (w?.waiting.length) say('/jkai/canvas', `${w.waiting.length} waiting for you`, true);

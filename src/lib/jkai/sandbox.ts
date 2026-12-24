@@ -391,7 +391,7 @@ export interface GitTargetConfig {
   openPr: boolean;
   prTitlePrefix?: string;
   /**
-   * GitHub issue this build implements, when it came from `request_change`.
+   * GitHub issue this build implements, when it came from the retired `request_change` tool.
    * Appended to the PR body as `Closes #n` so the issue closes on merge even
    * if the agent's own summary forgets to mention it — that link is what makes
    * the history self-documenting (what changed, and why it was asked for).

@@ -10,7 +10,7 @@
   import SectionHead from '$lib/components/sr/SectionHead.svelte';
   import NightTimeline from '$lib/components/builds/improvement/NightTimeline.svelte';
   import LoopScoreboard from '$lib/components/builds/improvement/LoopScoreboard.svelte';
-  import { developRoomRail } from '$lib/builds/develop-nav';
+  import { developRooms } from '$lib/builds/develop-nav';
   import RollupGrid from '$lib/components/jkai/daydream/hub/RollupGrid.svelte';
   import type { RollupCell } from '$lib/components/jkai/daydream/hub/types';
   import ImprovementPanel from '$lib/components/builds/improvement/ImprovementPanel.svelte';
@@ -97,7 +97,7 @@
     { label: 'Waiting for you', value: String(story.awaitingTap) },
     { label: 'Queued', value: String(story.backlog.open) },
   ]}
-  tabs={developRoomRail()}
+  tabs={developRooms()}
   active="improvement"
   footer={[
     'strangeramblings.com/jkai/develop/improvement',

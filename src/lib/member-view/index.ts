@@ -11,7 +11,6 @@
 // because nobody thought to strip it. Pure: no server imports, so each rule is
 // unit-tested on its own (index.test.ts).
 
-import type { DeliveryState } from '$lib/constants/development';
 import type { BacklogEpic } from '$lib/selfimprove/backlog-room';
 import type { BoardView, IdeaSource, WorkItem } from '$lib/selfimprove/board';
 import type { DoctorRunData, NarrativeRun, PhaseName, PhaseRecord } from '$lib/workflows-client/doctor-client';
@@ -60,80 +59,6 @@ export function memberArchiveRow<
     iterationCount: b.iterationCount,
     tokensUsed: null,
     createdAt: b.createdAt,
-  };
-}
-
-/**
- * A delivery's state with its prose taken out. The brief, the criteria's text
- * and evidence, the worker's questions and the owner's answers, the session,
- * the patch, the gate and preview evidence are all what the owner typed or
- * what a build read; the stage, the area, the verdicts and the release link
- * are the shape of the work, and SR-Main is a public repository.
- */
-export function memberDeliveryState(s: DeliveryState): DeliveryState {
-  return {
-    version: 1,
-    commissioned: s.commissioned,
-    area: s.area,
-    stage: s.stage,
-    brief: {
-      revision: s.brief?.revision ?? 0,
-      outcome: '',
-      constraints: '',
-      routes: [],
-      acceptedAt: s.brief?.acceptedAt ?? null,
-    },
-    criteria: (s.criteria ?? []).map((c) => ({
-      id: c.id,
-      text: 'Criterion',
-      verdict: c.verdict,
-      evidence: '',
-      revision: c.revision,
-      ...(c.assessment
-        ? {
-            assessment: {
-              basis: c.assessment.basis,
-              verdict: c.assessment.verdict,
-              evidence: '',
-              model: '',
-              revision: c.assessment.revision,
-              at: c.assessment.at,
-            },
-          }
-        : {}),
-    })),
-    decisions: [],
-    session: { engine: 'pi', id: null, file: null, recovery: null },
-    candidate: s.candidate,
-    gate: s.gate ? { passed: s.gate.passed, evidence: '', revision: s.gate.revision } : null,
-    preview: { status: s.preview?.status ?? 'unavailable', url: null, detail: '' },
-    batch: null,
-    acceptedAt: s.acceptedAt,
-    releasePolicy: s.releasePolicy,
-    ...(s.autopilot
-      ? {
-          autopilot: {
-            enabled: s.autopilot.enabled,
-            rounds: s.autopilot.rounds,
-            maxRounds: s.autopilot.maxRounds,
-            startedAt: s.autopilot.startedAt,
-            lastRoundAt: s.autopilot.lastRoundAt,
-            stopReason: s.autopilot.stopReason ? 'Stopped' : undefined,
-          },
-        }
-      : {}),
-    ...(s.release
-      ? {
-          release: {
-            revision: s.release.revision,
-            prUrl: s.release.prUrl,
-            prNumber: s.release.prNumber,
-            ci: s.release.ci,
-            mergedAt: s.release.mergedAt,
-            deployedAt: s.release.deployedAt,
-          },
-        }
-      : {}),
   };
 }
 

@@ -19,7 +19,6 @@ export const KINDS: Record<string, string> = {
   '/blog/preview/[token]': 'One draft preview',
   '/jkai/activity/[id]': 'One event',
   '/jkai/builds/[id]': 'One build',
-  '/jkai/develop/[id]': 'One build',
   '/jkai/daydreams/briefing/[day]': 'One day',
   '/jkai/sources/connections/[id]': 'One connection',
   '/news/[source]/[id]': 'One story',

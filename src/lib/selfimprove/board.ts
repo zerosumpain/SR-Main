@@ -307,6 +307,8 @@ export interface WorkItem {
   mergedBrief?: string;
   foldedCount: number;
   foldedInto: string | null;
+  /** In Claude Code's queue, or built from it. */
+  handedOver?: boolean;
   parkedReason: string | null;
   epicSlug: string | null;
   epicLabel: string;
@@ -524,7 +526,7 @@ export function artifactHref(ref: string | null): string | null {
   if (/^https?:\/\//i.test(ref)) return ref;
   // A delivery is read on its development page; a bare build (a change
   // request from before 2026-10-02) has only the build console.
-  if (ref.startsWith('delivery:')) return `/jkai/develop/${ref.slice('delivery:'.length)}`;
+  if (ref.startsWith('delivery:')) return `/jkai/builds/${ref.slice('delivery:'.length)}`;
   if (ref.startsWith('build:')) return `/jkai/builds/${ref.slice('build:'.length)}`;
   if (ref.startsWith('monitor:')) return '/jkai/daydreams/watches';
   return null;
@@ -633,6 +635,7 @@ export function buildBoard(input: BoardInput): BoardView {
       mergedBrief: b.mergedBrief,
       foldedCount: b.foldedCount ?? 0,
       foldedInto: b.foldedInto ?? null,
+      handedOver: !!b.handoff,
       parkedReason: b.parkedReason ?? null,
       epicSlug,
       epicLabel: epicLabelFor(epicSlug, epicLabels),
