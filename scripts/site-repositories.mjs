@@ -34,7 +34,7 @@ const brief = (text) => (text ?? '').trim().split(/(?<=[.!?])\s|:\s|\s—\s/)[0]
  */
 export function siteRepositories(listed, labels = []) {
   if (!Array.isArray(listed) || listed.length < FEWEST) throw new Error(`GitHub listed ${Array.isArray(listed) ? listed.length : 'no'} repositories, which cannot be right.`);
-  const known = new Map(labels.map((l) => [l.url.split('/').pop().toLowerCase(), l]));
+  const known = new Map(labels.map((l) => [l.url.toLowerCase().split('/').pop(), l]));
   const ids = new Set(['main']);
   return listed
     .filter((r) => !r.isArchived && !r.isEmpty && r.name !== 'SR-Main')
