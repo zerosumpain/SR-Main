@@ -237,6 +237,17 @@ describe('private-by-default static key (casebook)', () => {
   });
 });
 
+describe('private-by-default static key (policy-red-team)', () => {
+  // The red team holds readings of policy papers behind Policy Lab's sign-in;
+  // registering its card must never open the address to everyone.
+  it('is a static key that defaults private with no project_visibility row', () => {
+    expect(isStaticProjectKey('policy-red-team')).toBe(true);
+    expect(defaultsPublic('policy-red-team')).toBe(false);
+    expect(isProjectPublic({}, 'policy-red-team')).toBe(false);
+    expect(isProjectPublic({ 'policy-red-team': true }, 'policy-red-team')).toBe(true);
+  });
+});
+
 describe('private-by-default static key (wildmind)', () => {
   // Wildmind is its own app on its own host, watched by invitation; its card
   // carries a Share button and must never publish the valley by registering.
