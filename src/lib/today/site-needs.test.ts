@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { needsYou, someOf, type Reads } from './needs-you';
+import { needsYou, someOf, type Reads } from './site-needs';
 
 const NOW = Date.parse('2026-12-21T12:00:00Z');
 const quiet: Reads = {

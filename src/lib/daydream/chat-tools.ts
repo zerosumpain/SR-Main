@@ -42,7 +42,7 @@ register({
   name: 'daydream_inbox',
   effect: 'read',
   description:
-    "What the daydream loop has noticed and what is waiting on John: double-checks needing his OK, reports that came back, and drafted follow-ups, with counts of unrated and in-motion notes. Pass a query to find notes about a subject from the last week. Each note carries a ready citation link; say a note is something jkai noticed, not a fact. Read-only.",
+    "What the daydream loop has noticed, and which of its own notes wait on John (everything else that does is in needs_me): double-checks needing his OK, reports that came back, and drafted follow-ups, with counts of unrated and in-motion notes. Pass a query to find notes about a subject from the last week. Each note carries a ready citation link; say a note is something jkai noticed, not a fact. Read-only.",
   parameters: {
     type: 'object',
     properties: {

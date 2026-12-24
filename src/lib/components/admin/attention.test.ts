@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ADMIN_SECTIONS } from '$lib/nav/admin-nav';
 import { attentionOf, litElsewhere, sayMark, sectionMark, totalMark } from './attention';
-import type { NeedsRow, Tone } from './needs-you';
+import type { NeedsRow, Tone } from '$lib/today/site-needs';
 
 const row = (id: string, href: string, tone: Tone): NeedsRow => ({ id, text: id, href, tone });
 const section = (id: string) => ADMIN_SECTIONS.find((s) => s.id === id)!;

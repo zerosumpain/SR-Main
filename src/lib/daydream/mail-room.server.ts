@@ -102,6 +102,8 @@ export async function dueItems(opts: { daysAhead: number; limit: number }, now =
       and(
         read(),
         eq(sourceBacklog.needsAction, true),
+        // Ticked off on the one list (`$lib/today/mail-asks.server`).
+        sql`${sourceBacklog.facts} ->> 'doneAt' IS NULL`,
         or(
           and(gte(sourceBacklog.actionBy, addDays(today, -OVERDUE_WINDOW_DAYS)), lte(sourceBacklog.actionBy, addDays(today, opts.daysAhead))),
           and(isNull(sourceBacklog.actionBy), gte(sourceBacklog.observedAt, new Date(now.getTime() - 30 * 86_400_000))),
@@ -274,7 +276,6 @@ export interface RoomNote {
 
 export interface MailRoomData {
   deck: MailRoomDeck;
-  due: RoomItem[];
   notes: RoomNote[];
   recent: RoomItem[];
 }
@@ -301,7 +302,7 @@ function roomItem(i: BacklogItem, today: string): RoomItem {
 
 export async function mailRoomData(now = new Date()): Promise<MailRoomData> {
   const today = utcDay(now);
-  const [counts, due, recentRows, noteRows, backfill, lastRun, todayCount] = await Promise.all([
+  const [counts, recentRows, noteRows, backfill, lastRun, todayCount] = await Promise.all([
     db
       .select({
         source: sourceBacklog.source,
@@ -309,12 +310,10 @@ export async function mailRoomData(now = new Date()): Promise<MailRoomData> {
         waiting: sql<number>`count(*) FILTER (WHERE ${sourceBacklog.state} = 'queued')::int`,
         read: sql<number>`count(*) FILTER (WHERE ${sourceBacklog.state} = 'extracted')::int`,
         failed: sql<number>`count(*) FILTER (WHERE ${sourceBacklog.state} = 'failed')::int`,
-        needs: sql<number>`count(*) FILTER (WHERE ${sourceBacklog.state} = 'extracted' AND ${sourceBacklog.needsAction})::int`,
       })
       .from(sourceBacklog)
       .where(owner())
       .groupBy(sourceBacklog.source),
-    dueItems({ daysAhead: 60, limit: 40 }, now),
     db
       .select(COLUMNS)
       .from(sourceBacklog)
@@ -344,19 +343,17 @@ export async function mailRoomData(now = new Date()): Promise<MailRoomData> {
   ]);
 
   const bySource = new Map(counts.map((c) => [c.source, c]));
-  const sum = (k: 'waiting' | 'read' | 'failed' | 'needs') => counts.reduce((n, c) => n + c[k], 0);
+  const sum = (k: 'waiting' | 'read' | 'failed') => counts.reduce((n, c) => n + c[k], 0);
   return {
     deck: {
       read: sum('read'),
       waiting: sum('waiting'),
       failed: sum('failed'),
-      needsDoing: sum('needs'),
       sources: BACKLOG_SOURCES.map((s) => ({ source: s, label: SOURCE_LABEL[s], total: bySource.get(s)?.total ?? 0, waiting: bySource.get(s)?.waiting ?? 0 })),
       backfill: readBackfill(backfill),
       today: readToday(todayCount, today),
       lastRun: readLastRun(lastRun),
     },
-    due: due.map((i) => roomItem(i, today)),
     notes: noteRows.map((n) => ({ id: n.id, title: n.title, body: n.narrative ?? '', day: n.createdAt.toISOString().slice(0, 10), status: n.status, items: n.items })),
     recent: recentRows.map(toItem).map((i) => roomItem(i, today)),
   };

@@ -47,9 +47,9 @@ describe('what jkai has stopped on', () => {
     expect(gmail.form).toBeUndefined();
     expect(gmail.link).toMatchObject({ label: 'Sign in to Google', url: expect.stringMatching(/\/api\/gmail\/connect$/) });
   });
-  it('offers nothing to press for a connection nobody can repair by pressing', () => {
+  it('offers nothing but to put it off for a connection nobody can repair by pressing', () => {
     const down = connectionItem({ id: 'elevenlabs', label: 'ElevenLabs', group: 'AI', status: 'broken', detail: 'timed out', fixHint: 'Check the key', fixUrl: 'https://example.com/x', since: null });
-    expect(down).toMatchObject({ title: 'ElevenLabs has stopped working', answers: [] });
+    expect(down).toMatchObject({ title: 'ElevenLabs has stopped working', answers: [{ op: 'snooze' }] });
     expect(down.link).toBeUndefined();
     expect(down.form).toBeUndefined();
     expect(down.rows.at(-1)?.value).toMatch(/nothing to change here/);
