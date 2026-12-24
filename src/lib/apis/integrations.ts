@@ -104,7 +104,7 @@ export async function ensureIntegrationsCollection(): Promise<void> {
     {
       name: 'API Integrations',
       description:
-        'Named, callable operations over catalogued APIs (register at /admin/ai/apis). Each record is one request: method + path + params + named outputs, reusable from chat and from the api-integration canvas node.',
+        'Named, callable operations over catalogued APIs (register at /admin/ai/tools?tab=apis). Each record is one request: method + path + params + named outputs, reusable from chat and from the api-integration canvas node.',
       isSystem: true,
       // Mirrors api_catalog: anyone reads, jkai/system author, owner/system prune.
       defaultPermissions: {

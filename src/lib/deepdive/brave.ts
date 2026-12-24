@@ -25,7 +25,7 @@
  * Brave's rate-limit headers reported on that response.
  *
  * The key lives in the `brave.api_key` app setting (saved from
- * /admin/ai/keys), falling back to `BRAVE_SEARCH_API_KEY` in the environment —
+ * /admin/connections/credentials), falling back to `BRAVE_SEARCH_API_KEY` in the environment —
  * not in keys.json, which is not backed up and has been overwritten twice, and
  * not in `$lib/llm/keys`, which five extracted apps hold byte for byte. The
  * database is shared with SR-Workflows, so one saved key serves both apps.

@@ -3,6 +3,30 @@ import { fail } from '@sveltejs/kit';
 import { probeAll } from '$lib/connectors/probes';
 import { needsResync, sortReports } from '$lib/connectors/types';
 import { ownerGmailWhere } from '$lib/integrations/gmail/owner-accounts';
+import { desc, inArray } from 'drizzle-orm';
+import { db } from '$lib/db';
+import { gmailAccounts, healthSyncJobs } from '$lib/db/schema';
+
+/** What a row opens to. Neither read may stop the page saying what is wrong. */
+async function details() {
+  const quietly = (name: string) => (err: unknown) => {
+    console.error(`[admin/connections] ${name}:`, err instanceof Error ? err.message : err);
+    return [];
+  };
+  const [accounts, jobs] = await Promise.all([
+    db
+      .select({ id: gmailAccounts.id, email: gmailAccounts.email, scopes: gmailAccounts.scopes, since: gmailAccounts.createdAt })
+      .from(gmailAccounts)
+      .where(ownerGmailWhere())
+      .catch(quietly('gmail accounts')),
+    db.select().from(healthSyncJobs).where(inArray(healthSyncJobs.service, ['whoop', 'all'])).orderBy(desc(healthSyncJobs.startedAt)).limit(1).catch(quietly('backfills')),
+  ]);
+  return {
+    gmail: accounts.map((a) => ({ ...a, since: new Date(a.since).toISOString() })),
+    // A failed query's message carries every id it asked about.
+    backfill: jobs[0] ? { ...jobs[0], errorMessage: jobs[0].errorMessage?.slice(0, 300) ?? null } : null,
+  };
+}
 
 // Owner-gated by hooks. Every row is probed live on load — the point of this
 // page is that it never repeats a stored status column back at you.
@@ -10,10 +34,15 @@ import { ownerGmailWhere } from '$lib/integrations/gmail/owner-accounts';
 // The fix buttons are form actions rather than a new /api/connectors route so
 // they inherit this page's gate: there is no new authenticated surface to get
 // wrong, and nothing here is reachable without already being on the page.
-export const load: PageServerLoad = async () => {
-  const reports = sortReports(await probeAll());
+export const load: PageServerLoad = async ({ url }) => {
+  const [probed, opened] = await Promise.all([probeAll(), details()]);
+  const reports = sortReports(probed);
   const accounts = reports.filter((r) => r.tier === 'account');
   return {
+    ...opened,
+    // Google and Whoop send him back here with one of these.
+    connected: url.searchParams.get('connected'),
+    refused: url.searchParams.get('error'),
     reports,
     accounts,
     services: reports.filter((r) => r.tier === 'service'),
@@ -58,7 +87,7 @@ export const actions: Actions = {
       return fail(400, {
         ok: false,
         key,
-        error: result.errors[0] ?? 'sync failed — see /admin/connections/health for the job log',
+        error: result.errors[0] ?? 'the sync failed and gave no reason',
       });
     }
     return done(key, `synced ${result.recordsSynced} record${result.recordsSynced === 1 ? '' : 's'}`);

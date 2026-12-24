@@ -68,18 +68,15 @@ export const ADMIN_SECTIONS: AdminSection[] = [
     'connections',
     'Connections',
     [
-      { label: 'Status', href: '/admin/connections', blurb: 'Every account and service, checked while you wait.' },
-      { label: 'Gmail', href: '/admin/connections/gmail', blurb: 'The mail accounts the site reads.' },
-      { label: 'Health sync', href: '/admin/connections/health', blurb: 'Whoop and Apple Health: sync now, or fill a gap.' },
+      { label: 'Status', href: '/admin/connections', blurb: 'Gmail, Whoop and every other account and service, checked while you wait.' },
+      // The address is the one Status, the calendar tool and the canvas link to
+      // with `?replace=`, and its per-credential endpoints live below it.
+      { label: 'Keys', href: '/admin/connections/credentials', blurb: 'Every key and sign-in: OpenRouter, ElevenLabs, search, workflows and other APIs.' },
       { label: 'Scraper', href: '/admin/connections/scraper', blurb: 'The browser that signs in to sites for you.' },
-      { label: 'Data sources', href: '/admin/connections/catalog', blurb: 'Where activity can come from, and what each one can prove.' },
-      { label: 'Credentials', href: '/admin/connections/credentials', blurb: 'Sign-ins and keys that workflows use.' },
-      { label: 'API register', href: '/admin/ai/apis', blurb: 'Any other API that jkai can call, and its keys.' },
-      { label: 'Provider keys', href: '/admin/ai/keys', blurb: 'OpenRouter, OpenCode Go, ElevenLabs, Tavily and Brave.' },
     ],
     [
       { label: 'WhatsApp', href: '/whatsapp/connection', blurb: 'Pair the phone again.' },
-      { label: 'Personal data', href: '/jkai/sources', blurb: 'The feeds about you, and what each brings in.' },
+      { label: 'Personal data', href: '/jkai/sources', blurb: 'The feeds about you, what each brings in, and their switches.' },
       { label: 'Evidence', href: '/jkai/activity', blurb: 'What the site believes you did, and why.' },
     ],
   ),
@@ -90,7 +87,7 @@ export const ADMIN_SECTIONS: AdminSection[] = [
       { label: 'Running now', href: '/admin/ops/live', blurb: 'Background jobs, schedules and what each did last.' },
       { label: 'Models', href: '/admin/ai/models', blurb: 'The model everything uses, and the ones to pick from.' },
       { label: 'Routing', href: '/admin/ai/model-routing', blurb: 'Which model answers which kind of question.' },
-      { label: 'Tools', href: '/admin/ai/tools', blurb: 'What jkai and the workflows can do. Switch one off here.' },
+      { label: 'Tools', href: '/admin/ai/tools', blurb: 'What jkai and the workflows can do, and the APIs they can call.' },
       { label: 'Tool usage', href: '/admin/ops/tool-usage', blurb: 'What gets called, what never does, what fails.' },
       { label: 'Approvals', href: '/admin/ai/approvals', blurb: 'What jkai does if you do not answer a prompt.' },
       { label: 'Datastore', href: '/admin/ai/datastore', blurb: 'The collections that jkai and workflows keep.' },
@@ -210,13 +207,23 @@ const words = (text: string): string[] => text.toLowerCase().split(/[^a-z0-9]+/)
 export const ADMIN_ROUTE_REDIRECTS: Record<string, string> = {
   '/admin/blog': '/admin/content/blog',
   '/admin/hero': '/admin/content/hero',
-  '/admin/health': '/admin/connections/health',
+  // Connections folded from eight pages to three (2026-12-24). Three pages of
+  // keys became Keys; Gmail and Health sync became rows that open on Status;
+  // the source switches went to the sources themselves. What the API register
+  // said about services and operations is on Tools, at ?tab=apis: this map can
+  // only send an address to one place, and most links to it were about a key.
+  '/admin/ai/keys': '/admin/connections/credentials',
+  '/admin/ai/apis': '/admin/connections/credentials',
+  '/admin/connections/gmail': '/admin/connections',
+  '/admin/connections/health': '/admin/connections',
+  '/admin/connections/catalog': '/jkai/sources',
+  '/admin/health': '/admin/connections',
   '/admin/files': '/drive',
   '/admin/connections/files': '/drive',
-  '/admin/gmail': '/admin/connections/gmail',
+  '/admin/gmail': '/admin/connections',
   '/admin/scraper': '/admin/connections/scraper',
   '/admin/integrations': '/admin/connections/credentials',
-  '/admin/keys': '/admin/ai/keys',
+  '/admin/keys': '/admin/connections/credentials',
   '/admin/models': '/admin/ai/models',
   '/admin/tools': '/admin/ai/tools',
   '/admin/jkai-approvals': '/admin/ai/approvals',
@@ -228,8 +235,8 @@ export const ADMIN_ROUTE_REDIRECTS: Record<string, string> = {
   // removing a declaration makes drizzle-kit want to DROP the table, and a drop
   // paired with any future CREATE is read as a rename, which needs a TTY that CI
   // does not have.
-  '/admin/agent/config': '/admin/ai/keys',
-  '/admin/ai/config': '/admin/ai/keys',
+  '/admin/agent/config': '/admin/connections/credentials',
+  '/admin/ai/config': '/admin/connections/credentials',
   '/admin/agent/actions': '/admin/ops/actions',
   '/admin/agent/costs': '/admin/ops/costs',
   // The agent console and its task board are gone (2026-09-17). They read
@@ -273,7 +280,7 @@ export const ADMIN_ROUTE_REDIRECTS: Record<string, string> = {
   // WhatsApp left admin for its own place in the Life room (2026-12-21).
   '/admin/connections/whatsapp/contacts': '/whatsapp',
   '/admin/connections/whatsapp': '/whatsapp/connection',
-  '/admin/deepdive': '/admin/ai/keys',
+  '/admin/deepdive': '/admin/connections/credentials',
   '/admin/login': '/login?callbackUrl=/admin',
 };
 

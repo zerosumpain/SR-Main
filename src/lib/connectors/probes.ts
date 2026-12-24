@@ -69,7 +69,7 @@ async function probeGmail(): Promise<ConnectorReport[]> {
         detail: 'no account connected',
         live: false,
         impact: 'No mail triggers, no intel sweep, no mail the assistant can read or send',
-        fixUrl: '/admin/connections/gmail',
+        fixUrl: '/admin/connections',
         fixHint: 'Connect a Google account',
         actions: [{ kind: 'link', target: '/api/gmail/connect', label: 'Connect', primary: true }],
       })),
@@ -99,7 +99,7 @@ async function probeGmail(): Promise<ConnectorReport[]> {
             live: true,
             lastOkAt: new Date().toISOString(),
             impact,
-            fixUrl: '/admin/connections/gmail',
+            fixUrl: '/admin/connections',
             actions: [
               { kind: 'submit', target: 'gmailTest', label: 'Test fetch', busyLabel: 'Fetching…' },
             ],
@@ -250,7 +250,7 @@ async function probeOAuthHealth(service: 'whoop'): Promise<ConnectorReport> {
         detail: 'a token is stored but refreshing it failed — see the service log for the provider\'s answer',
         live: true,
         impact,
-        fixUrl: '/admin/connections/health',
+        fixUrl: '/admin/connections#whoop',
         fixHint: `If this persists, reconnect ${label}`,
         actions: [
           { kind: 'link', target: `/api/health/${service}/connect`, label: 'Reconnect', primary: true },
@@ -263,7 +263,7 @@ async function probeOAuthHealth(service: 'whoop'): Promise<ConnectorReport> {
         detail: 'not connected',
         live: false,
         impact,
-        fixUrl: '/admin/connections/health',
+        fixUrl: '/admin/connections#whoop',
         fixHint: `Connect ${label}`,
         actions: [
           { kind: 'link', target: `/api/health/${service}/connect`, label: 'Connect', primary: true },
@@ -339,7 +339,7 @@ async function probeOAuthHealth(service: 'whoop'): Promise<ConnectorReport> {
         live: true,
         lastOkAt,
         impact,
-        fixUrl: '/admin/connections/health',
+        fixUrl: '/admin/connections#whoop',
         fixHint: authish
           ? `The token refreshes but ${label} is rejecting it — reconnect to re-grant access`
           : `Token is valid; retry the sync and check the error above if it repeats`,
@@ -356,7 +356,7 @@ async function probeOAuthHealth(service: 'whoop'): Promise<ConnectorReport> {
         live: true,
         lastOkAt,
         impact,
-        fixUrl: '/admin/connections/health',
+        fixUrl: '/admin/connections#whoop',
         fixHint: 'Nothing has landed for a few days — run a sync to see whether it still works',
         actions: [resync, reconnect],
       };
@@ -368,7 +368,7 @@ async function probeOAuthHealth(service: 'whoop'): Promise<ConnectorReport> {
       live: true,
       lastOkAt,
       impact,
-      fixUrl: '/admin/connections/health',
+      fixUrl: '/admin/connections#whoop',
       actions: [{ ...resync, primary: false }, reconnect],
     };
   });
@@ -408,7 +408,7 @@ async function probeAppleHealth(): Promise<ConnectorReport> {
         live: false,
         lastOkAt,
         impact,
-        fixHint: 'Nothing has landed from the SR iPhone app — open it to sync, and check /admin/connections/health',
+        fixHint: 'Nothing has landed from the SR iPhone app — open it to sync',
       };
     }
     if (ageMs > 12 * 3600 * 1000)
@@ -566,7 +566,7 @@ async function probeOAuthSecrets(): Promise<ConnectorReport[]> {
             detail: `no "${spec.vaultHandle}" credential stored`,
             live: false,
             impact,
-            fixUrl: '/admin/ai/apis',
+            fixUrl: '/admin/connections/credentials',
             fixHint: `Add the vault secret bound to ${spec.tokenHost}`,
           };
         }
@@ -578,9 +578,9 @@ async function probeOAuthSecrets(): Promise<ConnectorReport[]> {
             detail: `credentials stored, but no "${provider}" reference row — nodes have nothing to point at`,
             live: false,
             impact,
-            fixUrl: '/admin/ai/apis',
+            fixUrl: '/admin/connections/credentials',
             fixHint: `Add the ref-source row for "${provider}" bound to ${spec.dataHost}`,
-            actions: [{ kind: 'link', target: '/admin/ai/apis', label: 'Open registry', primary: true }],
+            actions: [{ kind: 'link', target: '/admin/connections/credentials', label: 'Open registry', primary: true }],
           };
         }
 
@@ -594,7 +594,7 @@ async function probeOAuthSecrets(): Promise<ConnectorReport[]> {
           live: false,
           lastOkAt: used?.toISOString() ?? null,
           impact,
-          fixUrl: '/admin/ai/apis',
+          fixUrl: '/admin/connections/credentials',
           actions: [test],
         };
       }),
@@ -768,7 +768,7 @@ async function probeBrave(): Promise<ConnectorReport> {
           status: 'unconfigured' as ConnectorStatus,
           detail: 'no key — every search goes to Tavily alone',
           live: false,
-          fixHint: 'Save a Brave Search key at /admin/ai/keys',
+          fixHint: 'Save a Brave Search key on Admin, Connections, Keys',
         };
   });
 }
@@ -779,7 +779,7 @@ async function probeElevenLabs(): Promise<ConnectorReport> {
     const { getElevenLabsKey } = await import('$lib/jkai/media/elevenlabs-key');
     const key = await getElevenLabsKey();
     const impact = 'jkai cannot make spoken audio';
-    const fix = { fixUrl: '/admin/ai/keys', fixHint: 'Save an ElevenLabs key at /admin/ai/keys' };
+    const fix = { fixUrl: '/admin/connections/credentials', fixHint: 'Save an ElevenLabs key on Admin, Connections, Keys' };
     if (!key) return { status: 'unconfigured' as ConnectorStatus, detail: 'no key, so no spoken audio', live: false, impact, ...fix };
     const res = await fetch('https://api.elevenlabs.io/v1/user/subscription', {
       headers: { 'xi-api-key': key },

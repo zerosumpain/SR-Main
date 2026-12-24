@@ -133,7 +133,7 @@ describe('getOAuthAccessToken', () => {
     );
 
     await expect(getOAuthAccessToken('truelayer')).rejects.toThrow(OAuthRefreshError);
-    await expect(getOAuthAccessToken('truelayer')).rejects.toThrow(/re-authorise at \/admin\/ai\/apis/);
+    await expect(getOAuthAccessToken('truelayer')).rejects.toThrow(/re-authorise at \/admin\/connections\/credentials/);
     await expect(getOAuthAccessToken('truelayer')).rejects.not.toThrow(/shhh-secret/);
   });
 
@@ -186,7 +186,7 @@ describe('getOAuthAccessToken', () => {
 describe('the documented vault-row setup is actually creatable', () => {
   // REGRESSION. The module originally documented the vault row's allowedHosts as
   // "stay empty". registry.validateHosts rejects an empty list outright, so the
-  // row could never be created through /admin/ai/apis and the whole feature was
+  // row could never be created through /admin/connections/credentials and the whole feature was
   // unusable. This asserts the documented host is present and non-empty, which
   // is exactly the precondition upsertSecret enforces.
   it('every provider declares a non-empty token host for its vault row', async () => {

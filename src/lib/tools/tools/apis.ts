@@ -42,7 +42,7 @@ type ApiAuth =
    * the request's host+path are on that secret's owner-set allow-list, and is
    * scrubbed from the response before anything reaches the model. Unlike the
    * `*-env` kinds this needs no code change per credential — the owner adds it
-   * at /admin/ai/apis and jkai references it by name, never by value.
+   * at /admin/connections/credentials and jkai references it by name, never by value.
    */
   | { kind: 'secret'; handle: string };
 
@@ -778,7 +778,7 @@ export async function handleApiRegister(args: Record<string, unknown>): Promise<
       if (!meta) {
         return {
           success: false,
-          error: `no secret registered under the handle "${auth.handle}". Use api_secrets_list to see the handles the owner has added at /admin/ai/apis.`,
+          error: `no secret registered under the handle "${auth.handle}". Use api_secrets_list to see the handles the owner has added at /admin/connections/credentials.`,
         };
       }
       const host = new URL(entryIn.baseUrl).hostname;
@@ -787,7 +787,7 @@ export async function handleApiRegister(args: Record<string, unknown>): Promise<
           success: false,
           error:
             `secret "${meta.handle}" is bound to ${meta.allowedHosts.join(', ')} and cannot be used for ${host}. ` +
-            `Host bindings are owner-set at /admin/ai/apis — pick a credential bound to this host, or leave auth as {kind:"none"}.`,
+            `Host bindings are owner-set at /admin/connections/credentials — pick a credential bound to this host, or leave auth as {kind:"none"}.`,
         };
       }
     }

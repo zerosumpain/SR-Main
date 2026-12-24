@@ -4,7 +4,7 @@
  * deploy.
  *
  * One implementation, two callers: the operator catalogue at
- * `/admin/connections/catalog` and the guided setup's "Turn on" button. The
+ * `/jkai/sources` and the guided setup's "Turn on" button. The
  * launch gate is enforced here so neither surface can enable a provider that
  * has not passed it.
  */

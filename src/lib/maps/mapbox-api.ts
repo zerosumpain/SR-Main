@@ -77,14 +77,14 @@ import { env } from '$env/dynamic/private';
 
 const BASE = 'https://api.mapbox.com';
 
-/** The handle the owner registers the API token under at /admin/ai/apis. */
+/** The handle the owner registers the API token under at /admin/connections/credentials. */
 export const MAPBOX_API_SECRET_HANDLE = 'mapbox-api';
 
 /** Local-development fallback, for the host that holds no registry. */
 const ENV_VAR = 'MAPBOX_API_TOKEN';
 
 export const MAPBOX_API_KEY_HELP =
-  `Add a Mapbox token at /admin/ai/apis under the handle "${MAPBOX_API_SECRET_HANDLE}" — ` +
+  `Add a Mapbox token at /admin/connections/credentials under the handle "${MAPBOX_API_SECRET_HANDLE}" — ` +
   'injection: query "access_token", host: api.mapbox.com, GET. ' +
   'It must be a SEPARATE token from the browser one in Admin → Connections: create it at ' +
   'account.mapbox.com/access-tokens with NO URL restriction, because a server request carries ' +

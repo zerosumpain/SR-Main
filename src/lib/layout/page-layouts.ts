@@ -53,8 +53,6 @@ export const PAGE_LAYOUTS: Record<string, LayoutChoice> = {
 
   // ——— Settings and forms: headings in a left column, fields on the right
   //     (John, 2026-12-12: "go with that for now").
-  '/admin/ai/keys': { layout: 'column', sections: 'side' },
-  '/admin/ai/apis': { layout: 'column', sections: 'side' },
   '/admin/ai/tools': { layout: 'column', sections: 'side' },
   '/admin/connections/scraper': { layout: 'column', sections: 'side' },
   '/admin/connections/credentials': { layout: 'column', sections: 'side' },
@@ -63,16 +61,13 @@ export const PAGE_LAYOUTS: Record<string, LayoutChoice> = {
   '/admin/access/[person]': { layout: 'column', sections: 'side' },
 
   // ——— One column of panels and forms (the admin default, chosen on purpose).
-  // approvals and the activity catalogue are settings too, but their panels
-  // have no .nm-sec-hd, so side headings would not take; they wait on B10.
+  // approvals is settings too, but its panels have no .nm-sec-hd, so side
+  // headings would not take; it waits on B10.
   '/admin/ai/approvals': { layout: 'column' },
-  '/admin/connections/catalog': { layout: 'column' },
   '/admin/access': { layout: 'column' },
   '/admin/access/tvs': { layout: 'column' },
   '/admin/ai/datastore': { layout: 'column' },
   '/admin/ai/model-routing': { layout: 'column' },
-  '/admin/connections/gmail': { layout: 'column' },
-  '/admin/connections/health': { layout: 'column' },
   '/whatsapp/connection': { layout: 'column' },
   '/whatsapp/lives': { layout: 'column' },
   '/admin/content/blog/[id]': { layout: 'column' },

@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { ADMIN_SECTIONS, activeSection, adminPages, findPages, placeOf, reachableSections, resolveAdminRedirect } from './admin-nav';
+import { ADMIN_ROUTE_REDIRECTS, ADMIN_SECTIONS, activeSection, adminPages, findPages, placeOf, reachableSections, resolveAdminRedirect } from './admin-nav';
 
 /** `/admin/access/[person]` for every admin page there is. */
 const routes = readdirSync('src/routes/admin', { recursive: true, encoding: 'utf8' })
@@ -71,7 +71,7 @@ describe('which tab lights', () => {
 
   it('files a page by its section, not its address', () => {
     expect(activeSection('/admin/access/security')?.label).toBe('Estate');
-    expect(activeSection('/admin/ai/keys')?.label).toBe('Connections');
+    expect(activeSection('/admin/ops/advisories')?.label).toBe('Estate');
     expect(activeSection('/admin/estate/design-system')?.label).toBe('Design');
     expect(activeSection('/admin')?.label).toBe('Overview');
     expect(activeSection('/admin/accessory')).toBeUndefined();
@@ -79,13 +79,13 @@ describe('which tab lights', () => {
 });
 
 describe('what a showcase visitor is offered', () => {
-  const reach = ['/admin', '/admin/ai/keys', '/admin/ai/models', '/releases'];
+  const reach = ['/admin', '/admin/content/voice', '/admin/ai/models', '/releases'];
 
   it('is only what their grants open, outside admin as well', () => {
     const got = reachableSections(reach);
-    expect(got.map((s) => s.label)).toEqual(['Overview', 'Connections', 'Engines']);
-    expect(adminPages(got).map((p) => p.href).sort()).toEqual(['/admin/ai/keys', '/admin/ai/models']);
-    expect(got[1].href).toBe('/admin/ai/keys');
+    expect(got.map((s) => s.label)).toEqual(['Overview', 'Content', 'Engines']);
+    expect(adminPages(got).map((p) => p.href).sort()).toEqual(['/admin/ai/models', '/admin/content/voice']);
+    expect(got[1].href).toBe('/admin/content/voice');
   });
 
   it('is nothing when they hold nothing', () => {
@@ -99,7 +99,9 @@ describe('finding a page', () => {
   it('takes the old names as well as the new ones', () => {
     expect(found('costs')).toEqual(['Spend']);
     expect(found('hero')).toEqual(['Front page']);
-    expect(found('eleven')).toEqual(['Provider keys']);
+    expect(found('eleven')).toEqual(['Keys']);
+    expect(found('gmail')).toEqual(['Status']);
+    expect(found('whoop')).toEqual(['Status']);
     expect(found('usage web')).toEqual(['Web search']);
     expect(found('zzz')).toEqual([]);
   });
@@ -113,6 +115,26 @@ describe('folded control pages', () => {
 
   it('never redirects a page the menu names', () => {
     for (const i of items) expect(resolveAdminRedirect(i.href), i.href).toBeNull();
+  });
+});
+
+describe('Connections, folded to three pages', () => {
+  it('sends every address that went to the page that took its work', () => {
+    for (const old of ['/admin/ai/keys', '/admin/ai/apis', '/admin/keys', '/admin/integrations', '/admin/deepdive']) {
+      expect(resolveAdminRedirect(old), old).toBe('/admin/connections/credentials');
+    }
+    for (const old of ['/admin/connections/gmail', '/admin/connections/health', '/admin/gmail', '/admin/health']) {
+      expect(resolveAdminRedirect(old), old).toBe('/admin/connections');
+    }
+    expect(resolveAdminRedirect('/admin/connections/catalog')).toBe('/jkai/sources');
+  });
+
+  it('leaves alone the endpoints below Keys, which the canvas calls', () => {
+    expect(resolveAdminRedirect('/admin/connections/credentials/c_1/status')).toBeNull();
+  });
+
+  it('sends nobody on twice', () => {
+    for (const [old, to] of Object.entries(ADMIN_ROUTE_REDIRECTS)) expect(resolveAdminRedirect(to), old).toBeNull();
   });
 });
 

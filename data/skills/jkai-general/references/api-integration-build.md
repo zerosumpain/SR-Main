@@ -29,7 +29,7 @@ card. Say what it will do first. Prove a new write integration with
 
 ## Where an integration shows up afterwards
 
-Integrations you record appear for the owner at **/admin/ai/apis** and as a
+Integrations you record appear for the owner at **/admin/ai/tools?tab=apis** and as a
 dropdown in the **"API integration"** canvas node, so a recorded call can be
 wired into a scheduled workflow with no code.
 

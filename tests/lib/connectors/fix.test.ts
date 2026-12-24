@@ -67,10 +67,10 @@ describe('a connection no typed key repairs offers no box to type in', () => {
     expect(at({ id: 'google-drive', label: 'Google Drive', detail: 'Google answered 403' })).toBe('https://strangeramblings.com/api/gmail/connect');
     expect(at({ id: 'whoop', status: 'auth_expired', detail: '401 Unauthorized · last good sync 2 days ago' })).toBe('https://strangeramblings.com/api/health/whoop/connect');
     expect(at({ id: 'whoop', detail: 'a token is stored but refreshing it failed — see the service log' })).toBe('https://strangeramblings.com/api/health/whoop/connect');
-    expect(at({ id: 'whoop', detail: 'the last sync failed · last good sync 5h ago' })).toBe('https://strangeramblings.com/admin/connections/health');
+    expect(at({ id: 'whoop', detail: 'the last sync failed · last good sync 5h ago' })).toBe('https://strangeramblings.com/admin/connections#whoop');
     expect(at({ id: 'whoop', detail: 'Whoop has marked the API application inactive · last good sync 5h ago' })).toBe('https://developer.whoop.com/');
     expect(at({ id: 'openrouter', detail: 'key valid — $0.40 credit remaining — LLM calls will start failing' })).toBe('https://openrouter.ai/settings/credits');
-    expect(at({ id: 'oauth:truelayer', detail: 'credentials stored, but no "truelayer" reference row' })).toBe('https://strangeramblings.com/admin/ai/apis');
+    expect(at({ id: 'oauth:truelayer', detail: 'credentials stored, but no "truelayer" reference row' })).toBe('https://strangeramblings.com/admin/connections/credentials');
   });
 
   it('WhatsApp says the page has to be on another screen, because the phone is the camera', () => {

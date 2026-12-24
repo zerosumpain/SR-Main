@@ -106,7 +106,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
     return answer.ok ? json({ ok: true, handle: answer.handle, text: answer.text }) : json({ error: answer.error }, { status: answer.status });
   }
 
-  // Quick-add from /admin/ai/apis. Same catalogue, same server-authored write as
+  // Quick-add from /admin/connections/credentials. Same catalogue, same server-authored write as
   // the chat's form — the owner is typing directly into the admin page, so there
   // is no waiting turn, and the provider key names the spec instead. `custom` is
   // deliberately not reachable here: it has no binding of its own, and the

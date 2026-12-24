@@ -30,7 +30,7 @@
     'trips.guide': 'Trips: destination guide',
     'trips.pack': 'Trips: packing list',
     'workflow.tavily-search': 'Workflow web search node',
-    'admin.key-test': 'Key test on /admin/ai/keys',
+    'admin.key-test': 'Key test on Keys',
   };
   const describe = (purpose: string) => PURPOSES[purpose] ?? purpose;
 
@@ -124,7 +124,7 @@
                 <span class="proc-sm">{PROVIDER_NAME[p]}</span>
                 <span class="proc-id mono">
                   {#if !balancer.configured[p]}
-                    no key · <a href="/admin/ai/keys">add one</a>
+                    no key · <a href="/admin/connections/credentials">add one</a>
                   {:else if balancer.restingUntil[p]}
                     <span class="warn">resting until {when(balancer.restingUntil[p])} · {balancer.restReason[p]}</span>
                   {:else if p === 'brave' && audit?.braveQuota}

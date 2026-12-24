@@ -5,7 +5,7 @@ import { parameterSchema } from '$lib/apis/integration-contract';
 // `apis` toolset, integration-authoring half. Where `api_search`/`api_call` let
 // the model make an ad-hoc request, these let it RECORD the request that worked
 // so it becomes reusable — by a later chat turn, by the register at
-// /admin/ai/apis, and by the no-code `api-integration` canvas node.
+// /admin/ai/tools?tab=apis, and by the no-code `api-integration` canvas node.
 //
 // The intended loop when jkai meets a question it has no integration for:
 //   1. api_secrets_list        — which credentials exist (names + bound hosts only)
@@ -128,7 +128,7 @@ export async function handleIntegrationSave(args: Record<string, unknown>): Prom
       data: {
         key: saved.key,
         status: saved.status,
-        next: `Saved as draft. Call api_integration_test {"key":"${saved.key}"} to prove it works — a passing test marks it verified and records the evidence shown at /admin/ai/apis.`,
+        next: `Saved as draft. Call api_integration_test {"key":"${saved.key}"} to prove it works — a passing test marks it verified and records the evidence shown at /admin/ai/tools?tab=apis.`,
       },
     };
   } catch (err) {
@@ -226,7 +226,7 @@ export const apiIntegrationTools: ToolDefinition[] = [
     effect: 'mutate',
     confirm: 'never',
     description:
-      'Record (or update) a reusable API operation against an already-catalogued API, so this call never has to be worked out again — it shows up in the register at /admin/ai/apis and in the no-code "API integration" canvas node. Give it named `outputs` so callers get e.g. {remaining: 18.2} instead of raw JSON. Register the API with api_register first (that is where the baseUrl and the auth handle live). Saving marks it draft; api_integration_test earns "verified".',
+      'Record (or update) a reusable API operation against an already-catalogued API, so this call never has to be worked out again — it shows up in the register at /admin/ai/tools?tab=apis and in the no-code "API integration" canvas node. Give it named `outputs` so callers get e.g. {remaining: 18.2} instead of raw JSON. Register the API with api_register first (that is where the baseUrl and the auth handle live). Saving marks it draft; api_integration_test earns "verified".',
     parameters: {
       type: 'object',
       properties: {

@@ -4,6 +4,9 @@ import { desc } from 'drizzle-orm';
 import { isShowcase } from '$lib/server/showcase';
 import type { PageServerLoad } from './$types';
 import { getToolsetManifest } from '$lib/tools/registry';
+import { listIntegrationsForPicker } from '$lib/apis/integrations';
+import { listCatalogApis } from '$lib/tools/tools/apis';
+import { listSecrets } from '$lib/secrets/registry';
 import { invokeWorkflowRuntime } from '$lib/workflows-client/runtime-client';
 import type { NodeCatalogueEntry } from '$lib/workflows-client/types';
 
@@ -64,6 +67,20 @@ function toRow(d: NodeCatalogueEntry) {
   };
 }
 
+/**
+ * The APIs tab: saved operations, the catalogue, and the handles it can bind.
+ * `listSecrets` returns no value, but it does ask each OAuth provider for a
+ * token, so this is read only when the tab is open.
+ */
+async function apiRegister() {
+  const [integrations, apis, secrets] = await Promise.all([
+    listIntegrationsForPicker().catch(() => []),
+    listCatalogApis().catch(() => []),
+    listSecrets().catch(() => []),
+  ]);
+  return { integrations, apis, secrets };
+}
+
 export const load: PageServerLoad = async (event) => {
   // Showcase ($lib/server/showcase): no handler source (it can name internal
   // hosts and paths) and no author email.
@@ -121,6 +138,9 @@ export const load: PageServerLoad = async (event) => {
   }));
 
   return {
+    // Owner only: which key each service uses is not for a visitor, nor is the tab.
+    owner: !showcase,
+    register: !showcase && event.url.searchParams.get('tab') === 'apis' ? await apiRegister() : null,
     tools: showcase ? customRows.map((t) => ({ ...t, handlerCode: '', createdBy: t.createdBy?.includes('@') ? 'owner' : t.createdBy })) : customRows,
     primitives,
     siteNodeFamilies,
