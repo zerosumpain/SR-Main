@@ -142,11 +142,6 @@
     text-decoration: none;
     color: inherit;
   }
-  /* A neighbour of the strip's cells, so their size. */
-  .quiet .menu-cell {
-    font-size: var(--fs-nav, 0.875rem);
-    letter-spacing: -0.015em;
-  }
   /* No caret beside it: the cell is the whole block, so it is padded evenly. */
   .menu-cell.solo {
     padding: 0 15px;
@@ -237,9 +232,9 @@
     color: #1a1008;
   }
   .quiet .menu-cell {
-    padding-left: 13px;
-    font-size: var(--fs-body-sm, 1rem);
-    letter-spacing: -0.02em;
+    padding-left: 10px;
+    font-size: var(--fs-nav, 0.875rem);
+    letter-spacing: -0.015em;
   }
   .quiet .menu-caret:focus-visible,
   .quiet .menu-cell:focus-visible {

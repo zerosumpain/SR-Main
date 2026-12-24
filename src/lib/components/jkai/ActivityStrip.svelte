@@ -55,10 +55,12 @@
 <style>
   .as {
     position: fixed;
-    top: max(10px, env(safe-area-inset-top));
+    /* Hung under the bar: the middle of the bar holds links. */
+    top: calc(env(safe-area-inset-top) + var(--site-nav-height) + 10px);
     left: 50%;
     transform: translateX(-50%);
-    z-index: 160;
+    /* Under the bar's own menus. */
+    z-index: 55;
     display: flex;
     align-items: center;
     gap: 8px;

@@ -3,15 +3,29 @@
    (src/lib/components/SiteHeader.svelte in SR-Main), which is the original.
    A project keeps this file unchanged and sets the --srbar-* values it needs.
 
+   - What sits under the bar measures by --site-nav-height, the bar's whole
+     height, as it does under SiteHeader. The rows are --srbar-row and
+     --srbar-row-2.
+   - It asks for Inter. A page that blocks Google Fonts brings its own copy.
+   - Load it at the top level: nested in another selector (by Sass, say) its
+     :root rules match nothing and the bar has no height.
+   - `two` on .srbar gives the cells their own row on a narrow window. A
+     project that makes a second row another way sets --site-nav-height itself.
+   - .srbar-cells scrolls, so it clips a menu hung from a cell. A strip that
+     always fits can take `overflow: visible`.
+
    Literal colours: these pages do not load the site's tokens. */
+:root:has(.srbar) {
+  --srbar-row: 40px;
+  --srbar-row-2: 36px;
+  --site-nav-height: 40px;
+}
 .srbar {
   --srbar-ground: #1a1008;
   --srbar-ink: #ede4d4;
   --srbar-soft: rgba(237, 228, 212, 0.8);
   --srbar-lift: rgba(237, 228, 212, 0.12);
   --srbar-mark: #f09a55;
-  --srbar-row: 40px;
-  --srbar-row-2: 36px;
   position: sticky;
   top: 0;
   z-index: var(--srbar-z, 60);
@@ -45,6 +59,7 @@
   align-items: center;
   gap: 7px;
   height: var(--srbar-row);
+  min-height: 0;
   margin: 0;
   padding: 0 10px;
   border: 0;
@@ -52,6 +67,7 @@
   background: none;
   font: inherit;
   letter-spacing: inherit;
+  word-spacing: inherit;
   text-transform: none;
   text-decoration: none;
   white-space: nowrap;
@@ -91,6 +107,22 @@
   width: 22px;
   height: 22px;
 }
+/* Said again with the bar's name in front, or a page's own `a:link` and
+   `a:hover` would colour and underline them. */
+.srbar :is(.srbar-back, .srbar-cell, .srbar-tool) {
+  color: var(--srbar-soft);
+}
+.srbar :is(.srbar-home, .srbar-name) {
+  color: var(--srbar-ink);
+}
+.srbar :is(.srbar-home, .srbar-back, .srbar-name, .srbar-cell, .srbar-tool):is(:link, :visited, :hover, :focus) {
+  text-decoration: none;
+  box-shadow: none;
+}
+/* GOV.UK's stylesheet paints a focused link yellow. */
+.srbar a:focus {
+  background: none;
+}
 /* The project's own pages. The strip scrolls when it must. */
 .srbar-cells {
   display: flex;
@@ -104,7 +136,7 @@
   display: none;
 }
 /* You are here: a solid block, in the project's colour if it gives one. */
-.srbar-cell:is([aria-current='page'], [aria-pressed='true'], [aria-selected='true']) {
+.srbar .srbar-cell:is([aria-current='page'], [aria-pressed='true'], [aria-selected='true']) {
   color: var(--srbar-on-text, var(--srbar-ground));
   background: var(--srbar-on, var(--srbar-ink));
 }
@@ -116,7 +148,9 @@
   display: flex;
   flex: none;
   align-items: stretch;
+  height: var(--srbar-row);
   min-width: 0;
+  word-spacing: normal;
   color: var(--srbar-soft);
 }
 .srbar-tool {
@@ -127,6 +161,7 @@
   gap: 7px;
   min-width: var(--srbar-row);
   height: var(--srbar-row);
+  min-height: 0;
   margin: 0;
   padding: 0 9px;
   border: 0;
@@ -140,7 +175,7 @@
   color: var(--srbar-soft);
   cursor: pointer;
 }
-.srbar-tool:is(.solid, [aria-pressed='true']) {
+.srbar .srbar-tool:is(.solid, [aria-pressed='true']) {
   color: var(--srbar-ground);
   background: var(--srbar-ink);
 }
@@ -149,7 +184,7 @@
   cursor: default;
 }
 @media (hover: hover) {
-  .srbar :is(.srbar-home, .srbar-back, .srbar-name, .srbar-cell, .srbar-tool):hover:not([aria-current='page'], [aria-pressed='true'], [aria-selected='true'], .solid, :disabled) {
+  .srbar :is(.srbar-home, .srbar-back, .srbar-name, .srbar-cell, .srbar-tool):hover:not(span, [aria-current='page'], [aria-pressed='true'], [aria-selected='true'], .solid, :disabled) {
     color: var(--srbar-ink);
     background: var(--srbar-lift);
   }
@@ -160,13 +195,17 @@
 }
 /* A finger gets taller rows than a mouse. */
 @media (max-width: 900px), (pointer: coarse) {
-  .srbar {
+  :root:has(.srbar) {
     --srbar-row: 44px;
     --srbar-row-2: 40px;
+    --site-nav-height: 44px;
   }
 }
 /* A project's pages take a row of their own when the bar is short of room. */
 @media (max-width: 1100px) {
+  :root:has(.srbar.two) {
+    --site-nav-height: 76px;
+  }
   .srbar.two {
     height: calc(var(--srbar-row) + var(--srbar-row-2));
   }
@@ -179,6 +218,11 @@
   }
   .srbar.two .srbar-cell {
     height: var(--srbar-row-2);
+  }
+}
+@media (max-width: 900px), (max-width: 1100px) and (pointer: coarse) {
+  :root:has(.srbar.two) {
+    --site-nav-height: 84px;
   }
 }
 @media (max-width: 640px) {
@@ -217,12 +261,7 @@
   right: 0;
 }
 html:has(.srbar.served) {
-  padding-top: 40px;
-}
-@media (max-width: 900px), (pointer: coarse) {
-  html:has(.srbar.served) {
-    padding-top: 44px;
-  }
+  padding-top: var(--site-nav-height);
 }
 @media print {
   html:has(.srbar.served) {
