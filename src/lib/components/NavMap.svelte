@@ -22,6 +22,7 @@
    * Drawn by `RoomMenu`, once per page, so it exists exactly where rooms do:
    * a viewer with three destinations has no use for a map of them.
    */
+  import { untrack } from 'svelte';
   import DesignCog from './DesignCog.svelte';
   import ThemeToggle from './sr/ThemeToggle.svelte';
   import { askHref, matchPlaces, passAsk, placeAt, placesFor, withServerPlaces, type Place } from '$lib/nav/go';
@@ -83,14 +84,23 @@
       .slice(0, 4),
   );
 
-  // A new page: remember it, and take the sheet down. Not on the first: this
-  // arrives just after the page does, and he may already have opened it.
+  const hereHref = $derived(here?.href);
+  $effect(() => {
+    if (hereHref) recordVisit(hereHref);
+  });
+
+  // A new page: count it, and take the sheet down. Not on the first: this
+  // arrives just after the page does, and he may already have opened it. Only
+  // the address counts as new: a page that refreshes its data hands down a
+  // fresh `reach`, and that must not shut the sheet on what he is typing.
   let arrived = false;
   $effect(() => {
-    if (here) recordVisit(here.href);
-    if (isOwner) countVisit(path);
-    if (arrived) closeNavMap();
-    arrived = true;
+    void path;
+    untrack(() => {
+      if (isOwner) countVisit(path);
+      if (arrived) closeNavMap();
+      arrived = true;
+    });
   });
 
   $effect(() => {
@@ -172,6 +182,7 @@
     class="nav-map"
     role="dialog"
     aria-label="Site map"
+    tabindex="-1"
     style="top: {top}px; max-height: calc(100dvh - {top}px)"
     onpointerenter={mapHoverStay}
     onpointerleave={mapHoverLeave}
@@ -311,6 +322,7 @@
     left: 0;
     right: 0;
     z-index: 45;
+    outline: none;
     overflow-y: auto;
     overscroll-behavior: contain;
     background: var(--chrome-bg);
