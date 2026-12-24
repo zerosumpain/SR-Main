@@ -1,3 +1,4 @@
+import { ideaSlug } from '$lib/daydream/idea-href';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { eq, like } from 'drizzle-orm';
@@ -78,7 +79,7 @@ describe.skipIf(!enabled)('the daily review, from choosing a page to whether it 
   it('queues his yes, follows it live, and judges it once after thirty days', async () => {
     const id = (await loadReviewState()).runs[0].ideas[0].noteId!;
     expect(await runSolution(id, backlogPorts, NOW)).toMatchObject({ ok: true, message: 'In the queue for Claude Code, in SR-Main.' });
-    slug = new URL(readSolve((await note(id)).proposedActions)!.stored.done!.href!, 'http://x').searchParams.get('item')!;
+    slug = ideaSlug(readSolve((await note(id)).proposedActions)!.stored.done!.href!)!;
     expect((await queueItem(slug))?.handoff).toMatchObject({ state: 'queued', repo: 'SR-Main', noteId: id });
     for (const change of [{ state: 'building' as const }, { state: 'ready' as const, link: 'http://preview.test/', prUrl: 'https://github.com/zerosumpain/SR-Main/pull/1' }, { state: 'live' as const }]) expect((await moveItem(slug, change, NOW)).ok).toBe(true);
 
