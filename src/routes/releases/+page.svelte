@@ -1,6 +1,6 @@
 <script lang="ts">
-  // The record — three sections, read top to bottom. Which document you get is
-  // decided in the loader, not here; see `ReleasesHub` for the shape of each.
+  // Which of the two documents you get is decided in the loader, not here; see
+  // `ReleasesHub` for the shape of each.
   import ReleasesHub from '$lib/components/releases/hub/ReleasesHub.svelte';
 
   let { data } = $props();
@@ -13,7 +13,7 @@
 </script>
 
 <svelte:head>
-  <title>{owner ? 'Releases · console' : 'Shipped · Strange Ramblings'}</title>
+  <title>{owner ? 'Releases · Strange Ramblings' : 'Shipped · Strange Ramblings'}</title>
   {#if data.mode === 'public'}
     <meta
       name="description"

@@ -114,15 +114,16 @@ export const PAGE_LAYOUTS: Record<string, LayoutChoice> = {
   //     blog's are head now; the post and its preview are one integrated
   //     sheet (its own contents and references), so reader would mean
   //     splitting PostSheet into regions: a redesign, not a migration.
-  //     /releases is shaped for ledger (masthead → head, filters → tools) but
-  //     cannot render locally (the dev database lacks releases.repo): try
-  //     https://strangeramblings.com/releases?layout=ledger before choosing it.
+  //     /releases and its two reports are posters with one full-width log
+  //     under them, so there is no second region for a grid to place.
   '/': { layout: 'stream' },
   '/blog': { layout: 'stream' },
   '/blog/[slug]': { layout: 'stream' },
   '/blog/preview/[token]': { layout: 'stream' },
   '/research/[id]': { layout: 'stream' },
   '/releases': { layout: 'stream' },
+  '/releases/cost': { layout: 'stream' },
+  '/releases/repositories': { layout: 'stream' },
 
   // ——— jkai (batches B4, B5): stream on purpose, for now. Each surface pads
   //     itself (.source-surface, .wrap, the notebook) or wraps its rooms in one

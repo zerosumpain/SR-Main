@@ -1,7 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { render } from 'svelte/server';
 import ReleasesHub from './ReleasesHub.svelte';
-import { monthlyReleaseBuckets, parseConsoleFilters, weeklyCadence } from '$lib/releases/console';
+import CostDesk from './CostDesk.svelte';
+import RepositoriesDesk from './RepositoriesDesk.svelte';
+import { parseConsoleFilters, weeklyCadence } from '$lib/releases/console';
 import { groupReleaseWork } from './work-groups';
 import { buildSpendBand } from '$lib/releases/spend';
 import type { OwnerReleasesData, PublicReleasesData } from './types';
@@ -38,7 +40,9 @@ function publicData(over: Partial<PublicReleasesData> = {}): PublicReleasesData 
   return {
     mode: 'public',
     today: '2026-09-25',
-    sourceFootprint: footprint,
+    source: { code: 456789, documentation: 120000, tests: 90000, repositories: 1 },
+    now: '2026-09-25T12:00:00.000Z',
+    latest: { title: 'Deck editor chart room', version: '2026.07.11.4', deployedAt: '2026-07-11T23:37:00.000Z', repo: null },
     totals: {
       releases: 1004,
       commits: 2338,
@@ -51,7 +55,6 @@ function publicData(over: Partial<PublicReleasesData> = {}): PublicReleasesData 
       days: 133,
     },
     cadence: [{ week: '2026-W30', deploys: 9, shipped: 14, insertions: 120, deletions: 34 }],
-    timeBuckets: [{ month: '2026-07', deploys: 9 }],
     kindMix: [{ kind: 'feature', count: 1 }],
     kindOptions: ['feature', 'fix', 'improvement', 'content'],
     items: [
@@ -74,7 +77,9 @@ function ownerData(over: Partial<OwnerReleasesData> = {}): OwnerReleasesData {
   return {
     mode: 'owner',
     today: '2026-09-25',
-    sourceFootprint: footprint,
+    source: { code: 456789, documentation: 120000, tests: 90000, repositories: 1 },
+    now: '2026-09-25T12:00:00.000Z',
+    latest: { title: 'Deck editor chart room', version: '2026.07.11.4', deployedAt: '2026-07-11T23:37:00.000Z', repo: null },
     filters: { repo: 'all', kind: 'all', impact: 'all', via: 'all', q: '', from: '', to: '', page: 0 },
     totals: {
       releases: 418,
@@ -91,7 +96,6 @@ function ownerData(over: Partial<OwnerReleasesData> = {}): OwnerReleasesData {
     repos: [{ repo: 'zerosumpain/SR-Main', count: 400 }, { repo: 'zerosumpain/SR-Drive', count: 72 }],
     kindDist: [{ kind: 'feature', count: 308 }],
     cadence: [{ week: '2026-W30', deploys: 9, shipped: 14, insertions: 120, deletions: 34 }],
-    timeBuckets: [{ month: '2026-07', deploys: 9 }],
     items: [
       {
         id: 1,
@@ -140,6 +144,7 @@ function ownerData(over: Partial<OwnerReleasesData> = {}): OwnerReleasesData {
         corrected: false,
       },
     ],
+    days: { '2026-07-29': { deploys: 31, insertions: 5000, deletions: 700 } },
     hasMore: true,
     sessions: {
       sessions: [
@@ -165,28 +170,32 @@ function ownerData(over: Partial<OwnerReleasesData> = {}): OwnerReleasesData {
       unlinkedInWindow: 3,
       sessionsWithoutPrs: 41,
     },
-    spend: buildSpendBand(
-      [
-        {
-          id: 'sess-1',
-          title: 'Fold the changelog into the release log',
-          project: 'strange-rambling-svelte',
-          startedAt: '2026-07-29T09:00:00Z',
-          costUsd: 18.42,
-          costKnown: true,
-          prs: [761],
-          touched: [],
-          tokens: { input: 10, cacheRead: 990 },
-          breakdown: [{ model: 'claude-opus-5-5', source: 'subagent', costUsd: 4.2 }],
-          stages: [{ stage: 'result', costUsd: 18.42 }],
-          messageCount: 214,
-        },
-      ],
-      [{ id: 1, deployedAt: '2026-07-29T13:52:00Z', prs: [761], files: [{ path: 'src/routes/releases/+page.svelte', insertions: 40, deletions: 2 }], items: ['Connector health'] }],
-    ),
     ...over,
   };
 }
+
+/* What /releases/cost is handed. */
+const spendBand = buildSpendBand(
+  [
+    {
+      id: 'sess-1',
+      title: 'Fold the changelog into the release log',
+      project: 'strange-rambling-svelte',
+      startedAt: '2026-07-29T09:00:00Z',
+      costUsd: 18.42,
+      costKnown: true,
+      prs: [761],
+      touched: [],
+      tokens: { input: 10, cacheRead: 990 },
+      breakdown: [{ model: 'claude-opus-5-5', source: 'subagent', costUsd: 4.2 }],
+      stages: [{ stage: 'result', costUsd: 18.42 }],
+      messageCount: 214,
+    },
+  ],
+  [{ id: 1, deployedAt: '2026-07-29T13:52:00Z', prs: [761], files: [{ path: 'src/routes/releases/+page.svelte', insertions: 40, deletions: 2 }], items: ['Connector health'] }],
+);
+
+const costHtml = () => render(CostDesk, { props: { spend: spendBand, from: '', to: '', today: '2026-09-25' } }).body;
 
 const html = (data: OwnerReleasesData | PublicReleasesData) =>
   render(ReleasesHub, { props: { data } }).body;
@@ -212,12 +221,10 @@ describe('the public document', () => {
   });
 
   it('carries the console furniture an anonymous reader is allowed', () => {
-    expect(body).toContain('Search');
+    expect(body).toContain('Search the releases');
     expect(body).toContain('All kinds');
-    expect(body).toContain('Cadence');
-    expect(body).toContain('Capabilities');
-    expect(body).toContain('Code change');
-    expect(body).toContain('Filter by deployment month');
+    expect(body).toContain('A stack a week');
+    expect(body).toContain('Last 30 days');
   });
 
   it('offers only the kinds its corpus can actually return', () => {
@@ -237,6 +244,10 @@ describe('the public document', () => {
       'User-facing',
       'Summarise',
       'Retry',
+      'All repositories',
+      '/releases/cost',
+      '/releases/repositories',
+      '/releases/pulls',
     ]) {
       expect(body).not.toContain(control);
     }
@@ -276,17 +287,20 @@ describe('the owner document', () => {
     expect(body).toContain('Fold the changelog into the release log');
     expect(body).toContain('£14.55');
     expect(body).toContain('1 commit');
-    expect(body).toContain('fix jid normalisation');
+    // The day says what the whole day came to, not what this page holds of it.
+    expect(body).toContain('31 releases');
     expect(body).toContain('All sources');
     expect(body).toContain('User-facing');
     expect(body).toContain('Older →');
-    expect(body).toContain('30 days');
+    expect(body).toContain('Last 30 days');
+    for (const room of ['cost', 'repositories', 'pulls']) expect(body).toContain(`href="/releases/${room}"`);
   });
 
   it('holds the evidence back until a release is opened', () => {
-    // Cards render collapsed, so a 25-release page does not ship 25 releases'
+    // Entries render collapsed, so a 25-release page does not ship 25 releases'
     // worth of commit prose and file lists to the browser on first paint.
     expect(body).not.toContain('Regenerate summary');
+    expect(body).not.toContain('fix jid normalisation');
     expect(body).not.toContain(COMMIT_BODY);
     expect(body).not.toContain(SECRET_PATH);
   });
@@ -297,18 +311,20 @@ describe('the owner document', () => {
 
   it('says nothing about a queue that is empty', () => {
     const clean = html(ownerData({ totals: { ...ownerData().totals, pending: 0, failed: 0 } }));
-    expect(clean).toContain('Every release in this view has been summarised.');
     expect(clean).not.toContain('Retry');
+    expect(clean).not.toContain('Summarise all');
   });
 
-  it('shows what the work cost, by feature', () => {
-    expect(body).toContain('What the work');
-    expect(body).toContain('Estimated spend');
-    expect(body).toContain('Cost of a feature');
-    expect(body).toContain('Feature ledger');
-    expect(body).toContain('Shipped (/releases)');
-    expect(body).toContain('£3.32');
-    expect(body).toContain('D / Work and releases');
+  it('leaves the money to its own page', () => {
+    expect(body).not.toContain('Feature ledger');
+    const cost = costHtml();
+    expect(cost).toContain('What it cost');
+    expect(cost).toContain('Cost of a feature');
+    expect(cost).toContain('Feature ledger');
+    expect(cost).toContain('Shipped (/releases)');
+    expect(cost).toContain('£3.32');
+    // A week narrows this page, not the log.
+    expect(cost).toMatch(/href="\/releases\/cost\?from=/);
   });
 
   it('is not indexable copy — it names the full read', () => {
@@ -316,13 +332,13 @@ describe('the owner document', () => {
   });
 });
 
-describe('spend in the repository table', () => {
-  const repo = (id: string, name: string) => ({
-    id, name, url: `https://github.com/zerosumpain/${name}`, role: 'Service', revision: 'abc12345',
-    updatedAt: '2026-09-01T00:00:00Z', measuredAt: '2026-09-07T09:00:00Z', source: 'snapshot',
-    code: { lines: 1000, files: 10 }, documentation: { lines: 10, files: 1 }, tests: { lines: 100, files: 2 },
+describe('the repositories page', () => {
+  const size = (lines: number) => ({ lines, files: 1 });
+  const repo = (id: string, name: string, over = {}) => ({
+    id, name, url: `https://github.com/zerosumpain/${name}`, role: 'Service', revision: 'abcdef1234567890',
+    updatedAt: '2026-04-12T10:00:00Z', measuredAt: '2026-09-07T09:00:00Z', source: 'snapshot',
+    code: size(1000), documentation: size(10), tests: size(100), ...over,
   });
-  const withRepos = { ...footprint, repositories: [repo('main', 'SR-Main'), repo('health', 'SR-Health')] } as unknown as OwnerReleasesData['sourceFootprint'];
   const spendRow = (id: string, project: string, costUsd: number) => ({
     id, title: id, project, startedAt: '2026-07-29T09:00:00Z', costUsd, costKnown: true, prs: [],
     touched: [], tokens: {}, breakdown: [], stages: [], messageCount: 20,
@@ -330,24 +346,43 @@ describe('spend in the repository table', () => {
   const spend = buildSpendBand(
     [spendRow('a', 'strange-rambling-svelte', 100), spendRow('b', 'sr-health', 40), spendRow('c', 'infrastructure', 7)],
     [],
-  );
+  ).byRepository;
+  const page = (...repositories: ReturnType<typeof repo>[]) =>
+    render(RepositoriesDesk, {
+      props: { footprint: { ...footprint, repositories } as never, spend, released: ['zerosumpain/SR-Main'] },
+    }).body;
 
-  it('gives each repository its spend and sessions, and the rest a footer row', () => {
-    const out = html(ownerData({ sourceFootprint: withRepos, spend }));
-    expect(out).toContain('>Sessions<span');
-    expect(out).toContain('>Spend<span');
+  it('gives each repository its size, spend and last change, and the rest one line', () => {
+    const out = page(repo('main', 'SR-Main'), repo('health', 'SR-Health'));
+    expect(out).toContain('datetime="2026-04-12T10:00:00Z"');
     // SR-Main's sessions are filed under the site's project slug.
-    expect(out).toMatch(/SR-Main<\/a>[\s\S]*?class="a-spend[^>]*>\s*£/);
-    expect(out).toContain('Outside these repositories');
+    expect(out).toMatch(/SR-Main<\/a>[\s\S]*?£79/);
+    expect(out).toContain('was spent outside these repositories');
     expect(out).toContain('Servers &amp; ops');
   });
 
-  it('shows an anonymous reader the table without any spend', () => {
-    const out = html(publicData({ sourceFootprint: withRepos }));
-    expect(out).toContain('SR-Health');
-    expect(out).not.toContain('>Spend<span');
-    expect(out).not.toContain('Outside these repositories');
-    expect(out).not.toContain('£');
+  it('links to the log only where the log has something', () => {
+    const out = page(repo('main', 'SR-Main'), repo('health', 'SR-Health'));
+    expect(out).toContain('/releases?repo=zerosumpain%2FSR-Main#release-log');
+    expect(out).not.toContain('repo=zerosumpain%2FSR-Health');
+  });
+
+  it('offers to archive everything except SR-Main', () => {
+    const out = page(repo('main', 'SR-Main'), repo('smashamole', 'smashamole'));
+    expect(out).toContain('Archive smashamole on GitHub');
+    expect(out).not.toContain('Archive SR-Main on GitHub');
+  });
+
+  it('links a repository to where it runs, only when that is a web address', () => {
+    const out = page(
+      repo('policy-lab', 'Policy-Lab', { liveUrl: 'https://policy-lab.strangeramblings.com/' }),
+      repo('odd', 'Odd', { liveUrl: 'javascript:alert(1)' }),
+      repo('none', 'Nowhere'),
+    );
+    expect(out).toContain('href="https://policy-lab.strangeramblings.com/"');
+    expect(out).toContain('Open Policy-Lab live');
+    expect(out).not.toContain('javascript:');
+    expect(out).not.toContain('Open Nowhere live');
   });
 });
 
@@ -358,15 +393,7 @@ describe('visual time filter', () => {
       .toMatchObject({ from: '2026-08-01', to: '2026-09-25' });
   });
 
-  it('keeps month gaps visible and preserves other filters in month links', () => {
-    expect(monthlyReleaseBuckets([
-      { date: '2026-07-03', count: 2 },
-      { date: '2026-09-12', count: 1 },
-    ])).toEqual([
-      { month: '2026-07', deploys: 2 },
-      { month: '2026-08', deploys: 0 },
-      { month: '2026-09', deploys: 1 },
-    ]);
+  it('preserves other filters in the links it makes', () => {
     const body = html(ownerData({ filters: { ...ownerData().filters, q: 'dashboard', from: '2026-07-01', to: '2026-07-31' } }));
     expect(body).toContain('q=dashboard');
     expect(body).toContain('2026-07-31');
@@ -401,14 +428,14 @@ describe('counts read as English', () => {
     const one = html(publicData({ items: [publicData().items[0]] }));
     expect(one).toContain('1 entry matched');
     expect(one).not.toContain('1 entries');
-    // The cadence fixture is a single week, so it exercises the same helper.
-    expect(one).toContain('1 week');
-    expect(one).not.toContain('1 weeks');
+    expect(one).toContain('1 change');
+    expect(one).not.toContain('1 changes');
   });
 
   it('still pluralises everything else', () => {
     const many = html(publicData());
     expect(many).toContain('1,004 releases');
+    expect(html(ownerData())).toContain('418 releases matched');
   });
 });
 
@@ -448,61 +475,13 @@ describe('weeklyCadence', () => {
   });
 });
 
- it('shows code, documentation and test counts in both audiences alongside release history', () => {
+ it('shows how much source there is to both audiences', () => {
    for (const data of [publicData(), ownerData()]) {
-     const { body } = render(ReleasesHub, { props: { data } });
-     expect(body).toContain(data.mode === 'owner' ? 'Site code lines' : 'SR-Main code lines');
+     const body = html(data);
+     expect(body).toContain('Lines of code now');
      expect(body).toContain('456,789');
-     expect(body).toContain('120,000');
-     expect(body).toContain('90,000');
      expect(body).toContain('690,507');
    }
- });
-
- it('shows repository counts in the owner view only', () => {
-   const repository = {
-     id: 'health', name: 'SR-Health', url: 'https://github.com/zerosumpain/SR-Health',
-     role: 'Health', revision: '1234567890abcdef', measuredAt: '2026-09-07T09:00:00Z',
-     source: 'revision snapshot', code: { lines: 1000, files: 10 },
-     documentation: { lines: 200, files: 2 }, tests: { lines: 300, files: 3 },
-   };
-   const owner = html(ownerData({ sourceFootprint: { ...footprint, repositories: [repository] } }));
-   expect(owner).toContain('SR-Health');
-   expect(owner).toContain('12345678');
-   expect(owner).toContain('7 Sep');
-   expect(html(publicData())).not.toContain('SR-Health');
- });
-
- it('shows when each repository last moved, and offers the owner an archive button except on SR-Main', () => {
-   const repository = {
-     id: 'smashamole', name: 'smashamole', url: 'https://github.com/zerosumpain/smashamole',
-     role: 'Game', revision: 'abcdef1234567890', updatedAt: '2026-04-12T10:00:00Z',
-     measuredAt: '2026-11-08T03:40:00Z', source: 'revision snapshot', code: { lines: 10, files: 1 },
-     documentation: { lines: 0, files: 0 }, tests: { lines: 0, files: 0 },
-   };
-   const owner = html(ownerData({ sourceFootprint: { ...footprint, repositories: [repository] } }));
-   expect(owner).toContain('datetime="2026-04-12T10:00:00Z"');
-   expect(owner).toContain('Archive smashamole on GitHub');
-   const mainOnly = html(ownerData({ sourceFootprint: { ...footprint, repositories: [{ ...repository, id: 'main', name: 'SR-Main' }] } }));
-   expect(mainOnly).not.toContain('Archive SR-Main on GitHub');
-   expect(html(publicData())).not.toContain('on GitHub"');
- });
-
- it('links a repository to where it runs, only when that is a web address', () => {
-   const base = {
-     name: 'Policy Lab', url: 'https://github.com/zerosumpain/policy-lab', role: 'Policy Lab',
-     revision: 'abcdef1234567890', measuredAt: '2026-11-08T03:40:00Z', source: 'revision snapshot',
-     code: { lines: 10, files: 1 }, documentation: { lines: 0, files: 0 }, tests: { lines: 0, files: 0 },
-   };
-   const owner = html(ownerData({ sourceFootprint: { ...footprint, repositories: [
-     { ...base, id: 'policy-lab', liveUrl: 'https://policy-lab.strangeramblings.com/' },
-     { ...base, id: 'odd', name: 'Odd', liveUrl: 'javascript:alert(1)' },
-     { ...base, id: 'none', name: 'Nowhere' },
-   ] } }));
-   expect(owner).toContain('href="https://policy-lab.strangeramblings.com/"');
-   expect(owner).toContain('Access Policy Lab live');
-   expect(owner).not.toContain('javascript:');
-   expect(owner).not.toContain('Access Nowhere live');
  });
 
  it('reads a repository filter and refuses anything not shaped like owner/name', () => {
@@ -517,20 +496,6 @@ describe('weeklyCadence', () => {
    const owner = html(ownerData({ items: [base.items[0], drive] }));
    expect(owner).toContain('All repositories');
    expect(owner).toContain('SR-Drive (72)');
-   expect(owner).toMatch(/class="tag repo[ "]/);
-   expect(owner).toMatch(/tag repo[^>]*>SR-Drive</);
+   expect(owner).toMatch(/class="repo[^>]*>SR-Drive</);
    expect(html(publicData())).not.toContain('All repositories');
- });
-
- it('offers sortable column headings on the repository table', () => {
-   const repository = {
-     id: 'tv', name: 'SR-TV', url: 'https://github.com/zerosumpain/SR-TV', role: 'TV', revision: 'abcdef12',
-     updatedAt: '2026-11-02T10:00:00Z', measuredAt: '2026-11-08T03:40:00Z', source: 'revision snapshot',
-     code: { lines: 463, files: 2 }, documentation: { lines: 60, files: 1 }, tests: { lines: 0, files: 0 },
-   };
-   const owner = html(ownerData({ sourceFootprint: { ...footprint, repositories: [repository] } }));
-   for (const label of ['Repository', 'Code', 'Documentation', 'Tests', 'Updated']) {
-     expect(owner).toMatch(new RegExp(`<button type="button" class="a-sort[^"]*"[^>]*>${label}`));
-   }
-   expect(owner).toContain('aria-sort="none"');
  });

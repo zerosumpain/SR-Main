@@ -1,32 +1,34 @@
 <script lang="ts">
-  // C (owner) — WHAT IT COST. The Claude Code spend behind the record above:
-  // how much, where it went, and what it bought.
-  //
-  // Owner-only by construction: the loader builds `spend` inside its owner
-  // branch, so the public payload has no such member to render.
+  // WHAT IT COST: the Claude Code spend behind the releases. How much, where it
+  // went, and what it bought.
   //
   // Colour jobs, following the dataviz method:
-  //  - shipped vs not-shipped is IDENTITY over two series → the site's validated
-  //    pair, `--accent` (shipped) and `--accent-ink` (no released PR), with a
-  //    legend, a 2px surface gap between stacked fills, and text in text tokens.
-  //    Spend whose PRs were never recorded is neither, so it is a neutral grey
-  //    third segment rather than a third hue — "unknown" carries no identity;
-  //  - every other bar is MAGNITUDE in one dimension → one hue, direct labels;
-  //  - the hour-of-week grid is SEQUENTIAL → one hue stepped light to dark.
+  //  - shipped vs not-shipped is IDENTITY over two series, so it takes the site's
+  //    validated pair, `--accent` (shipped) and `--accent-ink` (no released PR),
+  //    with a legend and a 2px gap between stacked fills. Spend whose PRs were
+  //    never recorded is neither, so it is a neutral third segment: "unknown"
+  //    carries no identity;
+  //  - every other bar is MAGNITUDE in one dimension: one hue, direct labels;
+  //  - the hour-of-week grid is SEQUENTIAL: one hue stepped light to dark.
   // Weekly and cumulative are different scales, so they are two views of one
-  // panel, never two axes on one.
+  // chart, never two axes on one.
+  import CoverBand from '$lib/components/sr/CoverBand.svelte';
+  import PageFrame from '$lib/components/sr/PageFrame.svelte';
   import SectionHead from '$lib/components/sr/SectionHead.svelte';
-  import FeatureLedger from './FeatureLedger.svelte';
-  import { chartHref, weekDates, type ChartFilters } from '$lib/releases/chart-links';
+  import StatDeck, { type StatTile } from '$lib/components/sr/StatDeck.svelte';
+  import { weekDates } from '$lib/releases/chart-links';
+  import { shortDate } from '$lib/releases/seam';
   import { gbp, type SpendBand, type SpendWeek } from '$lib/releases/spend';
+  import FeatureLedger from './FeatureLedger.svelte';
+  import Rooms from './Rooms.svelte';
 
   interface Props {
     spend: SpendBand;
-    filters: ChartFilters;
-    kicker: string;
+    from: string;
+    to: string;
+    today: string;
   }
-
-  let { spend, filters, kicker }: Props = $props();
+  let { spend, from, to, today }: Props = $props();
   let view = $state<'weekly' | 'cumulative'>('weekly');
   let hover = $state<SpendWeek | null>(null);
 
@@ -38,42 +40,40 @@
   const cumPeak = $derived(Math.max(1, ...weeks.map((w) => w.cumulative)));
   const readout = $derived(hover ?? weeks[weeks.length - 1] ?? null);
 
+  const costHref = (f: string, l: string) => (f || l ? `/releases/cost?${new URLSearchParams({ ...(f && { from: f }), ...(l && { to: l }) })}` : '/releases/cost');
+  function daysBack(days: number): string {
+    const date = new Date(`${today}T00:00:00Z`);
+    date.setUTCDate(date.getUTCDate() - days + 1);
+    return date.toISOString().slice(0, 10);
+  }
+  const RANGES = $derived([
+    { label: 'All of it', from: '', to: '' },
+    ...[[30, 'Last 30 days'], [90, 'Last 90 days'], [365, 'Last year']].map(([n, label]) => ({ label: String(label), from: daysBack(Number(n)), to: today })),
+  ]);
+  const inRange = $derived(from || to ? `${from ? shortDate(from) : 'the start'} to ${to ? shortDate(to) : 'today'}` : 'since June 2026');
+
   function share(n: number, of: number): string {
     return of > 0 ? `${Math.round((n / of) * 100)}%` : '—';
   }
 
-  function weekLabel(week: string): string {
-    const [year, w] = week.split('-');
-    return `${w} '${year.slice(2)}`;
-  }
+  const weekLabel = (week: string) => shortDate(weekDates(week).from);
 
   function weekHref(week: string): string {
     const range = weekDates(week);
-    const active = filters.from === range.from && filters.to === range.to;
-    return chartHref(filters, active ? { from: '', to: '' } : range).replace('#release-log', '#spend');
+    return from === range.from && to === range.to ? costHref('', '') : costHref(range.from, range.to);
   }
 
-  const tiles = $derived([
-    {
-      label: 'Estimated spend',
-      value: gbp(t.costUsd),
-      note: `${t.sessions.toLocaleString('en-GB')} sessions${t.partialSessions ? ` · ${t.partialSessions} partial` : ''}`,
-    },
-    {
-      label: 'Became releases',
-      value: gbp(t.linkedUsd),
-      note: `${share(t.linkedUsd, recorded)} of PR-recorded spend · ${t.prs} PRs${t.unrecordedUsd ? ` · ${gbp(t.unrecordedUsd)} unrecorded` : ''}`,
-    },
-    { label: 'Per released PR', value: t.prs ? gbp(t.linkedUsd / t.prs) : '—', note: t.releases ? `${gbp(t.linkedUsd / t.releases)} per release` : 'no linked releases' },
-    { label: 'Per 1k lines', value: t.churn ? gbp((t.linkedUsd / t.churn) * 1000) : '—', note: `${Math.round(t.churn / 1000).toLocaleString('en-GB')}k lines changed` },
-    { label: 'Typical session', value: gbp(t.medianSessionUsd), note: `median · 90th pct ${gbp(t.p90SessionUsd)}` },
-    {
-      label: 'Subagents',
-      value: t.subagentMeasuredSessions ? gbp(t.subagentUsd) : '—',
-      note: t.subagentMeasuredSessions ? `in ${t.subagentMeasuredSessions} sessions that record them` : 'recorded from parser v5',
-    },
-    { label: 'Follow-up fixes', value: t.reworkShare === null ? '—' : `${Math.round(t.reworkShare * 100)}%`, note: 'of stage cost after a first result' },
-    { label: 'Cache reads', value: t.cacheReadShare === null ? '—' : `${Math.round(t.cacheReadShare * 100)}%`, note: `of input · ~${gbp(t.cacheSavingsUsd)} avoided` },
+  const cover = $derived<StatTile[]>([
+    { label: 'Spent', value: gbp(t.costUsd), sub: `${t.sessions.toLocaleString('en-GB')} sessions${t.partialSessions ? `, ${t.partialSessions} partly priced` : ''}` },
+    { label: 'Reached a release', value: gbp(t.linkedUsd), sub: `${share(t.linkedUsd, recorded)} of what kept a record, ${t.prs} pull requests` },
+    { label: 'For each pull request', value: t.prs ? gbp(t.linkedUsd / t.prs) : '—', sub: t.releases ? `${gbp(t.linkedUsd / t.releases)} for each release` : 'none reached a release' },
+    { label: 'A typical session', value: gbp(t.medianSessionUsd), sub: `one in ten is over ${gbp(t.p90SessionUsd)}` },
+  ]);
+  const more = $derived<StatTile[]>([
+    { label: 'Per 1,000 lines', value: t.churn ? gbp((t.linkedUsd / t.churn) * 1000) : '—', sub: `${Math.round(t.churn / 1000).toLocaleString('en-GB')}k lines changed` },
+    { label: 'Subagents', value: t.subagentMeasuredSessions ? gbp(t.subagentUsd) : '—', sub: t.subagentMeasuredSessions ? `in the ${t.subagentMeasuredSessions} sessions that record them` : 'not recorded in these sessions' },
+    { label: 'Follow-up fixes', value: t.reworkShare === null ? '—' : `${Math.round(t.reworkShare * 100)}%`, sub: 'of the cost, after a first result' },
+    { label: 'Read from cache', value: t.cacheReadShare === null ? '—' : `${Math.round(t.cacheReadShare * 100)}%`, sub: `of the input, saving about ${gbp(t.cacheSavingsUsd)}` },
   ]);
 
   // ——— breakdowns: top entries, the rest folded into "Other" ———————————
@@ -85,7 +85,7 @@
   const breakdowns = $derived([
     { name: 'By repository', rows: top(spend.byRepository.map((r) => ({ key: r.label, costUsd: r.costUsd })), 8) },
     { name: 'By model', rows: top(spend.byModel, 6) },
-    { name: 'By stage', rows: spend.byStage },
+    { name: 'By kind of step', rows: spend.byStage },
   ]);
 
   // ——— hour-of-week: five sequential steps of one hue ——————————————————
@@ -97,36 +97,25 @@
   }
 </script>
 
-<section class="band d" id="spend">
-  <div class="inner">
-    <SectionHead
-      {kicker}
-      title={['What the work', 'cost']}
-      strap="Estimated at API list prices from each Claude Code transcript, subagents included where recorded. Shipped spend is the share whose pull requests reached a release; the rest is review, operations, exploration and unshipped work."
-    />
+<PageFrame type="report" path="/releases/cost" footer={['strangeramblings.com/releases/cost', 'Estimated at API list prices', 'Owner only']}>
+  {#snippet head()}
+    <CoverBand kicker="Shipped, {inRange}" title={['What it cost']} strap="Every Claude Code session priced at API list rates, subagents included where they were recorded. It is what the work would have cost, not what was paid." deck={cover} />
+  {/snippet}
+  {#snippet nav()}<Rooms here="cost" />{/snippet}
 
-    <div class="tiles sr-grid" data-kind="tiles" data-fit>
-      {#each tiles as tile (tile.label)}
-        <div class="tile">
-          <span class="tile-label">{tile.label}</span>
-          <span class="tile-value">{tile.value}</span>
-          <span class="tile-note">{tile.note}</span>
-        </div>
-      {/each}
-    </div>
+  <section class="band" id="spend">
+    <div class="inner">
+      <nav class="ranges" aria-label="Dates">
+        {#each RANGES as r (r.label)}<a class="chip" class:picked={r.from === from && r.to === to} href={costHref(r.from, r.to)} data-sveltekit-noscroll aria-current={r.from === from && r.to === to ? 'true' : undefined}>{r.label}</a>{/each}
+        {#if (from || to) && !RANGES.some((r) => r.from === from && r.to === to)}<a class="chip picked" href="/releases/cost" data-sveltekit-noscroll aria-label="Take off {inRange}">{inRange}<span aria-hidden="true">×</span></a>{/if}
+      </nav>
 
-    {#if spend.insights.length}
-      <ul class="insights sr-grid" data-kind="tiles" data-fit aria-label="Insights">
-        {#each spend.insights as line, i (i)}
-          <li>{line}</li>
-        {/each}
-      </ul>
-    {/if}
+      <SectionHead kicker="A / Where it went" title={['The money,', 'by week and hour']} strap="Shipped is the share whose pull requests reached a release. The rest is review, running the servers, exploring, and work that never went out." />
 
     <div class="sp-grid sr-grid" data-kind="cols">
       <figure class="panel wide">
         <figcaption class="panel-hd">
-          <span class="panel-name">Spend by week · {weeks.length} week{weeks.length === 1 ? '' : 's'}</span>
+          <h3>Week by week</h3>
           <span class="view" aria-label="Chart view">
             <button type="button" aria-pressed={view === 'weekly'} onclick={() => (view = 'weekly')}>Weekly</button>
             <button type="button" aria-pressed={view === 'cumulative'} onclick={() => (view = 'cumulative')}>Cumulative</button>
@@ -135,19 +124,19 @@
 
         <div class="legend">
           {#if view === 'weekly'}
-            <span class="key"><span class="swatch shipped"></span>Became releases</span>
-            <span class="key"><span class="swatch other"></span>No released PR</span>
+            <span class="key"><span class="swatch shipped"></span>Reached a release</span>
+            <span class="key"><span class="swatch other"></span>Did not</span>
             {#if anyUnrecorded}
-              <span class="key"><span class="swatch unrecorded"></span>PR not recorded</span>
+              <span class="key"><span class="swatch unrecorded"></span>Not recorded</span>
             {/if}
           {:else}
             <span class="key"><span class="swatch shipped"></span>Running total</span>
           {/if}
           {#if readout}
             <span class="readout" aria-live="polite">
-              {weekLabel(readout.week)} ·
+              Week of {weekLabel(readout.week)}:{' '}
               {#if view === 'weekly'}
-                {gbp(readout.linked + readout.unlinked + readout.unrecorded)} · shipped {gbp(readout.linked)} · other {gbp(readout.unlinked)}{readout.unrecorded ? ` · not recorded ${gbp(readout.unrecorded)}` : ''}
+                {gbp(readout.linked + readout.unlinked + readout.unrecorded)}, {gbp(readout.linked)} of it shipped
               {:else}
                 {gbp(readout.cumulative)} to date
               {/if}
@@ -178,8 +167,9 @@
                 <a
                   class="col"
                   href={weekHref(w.week)}
-                  aria-current={filters.from === weekDates(w.week).from && filters.to === weekDates(w.week).to ? 'true' : undefined}
-                  aria-label="{w.week}: {gbp(w.linked + w.unlinked + w.unrecorded)}, of which {gbp(w.linked)} became releases{w.unrecorded ? ` and ${gbp(w.unrecorded)} has no PR record` : ''}. Filter to this week."
+                  aria-current={from === weekDates(w.week).from && to === weekDates(w.week).to ? 'true' : undefined}
+                  data-sveltekit-noscroll
+                  aria-label="Week of {weekLabel(w.week)}: {gbp(w.linked + w.unlinked + w.unrecorded)}, of which {gbp(w.linked)} reached a release{w.unrecorded ? ` and ${gbp(w.unrecorded)} has no PR record` : ''}. Show only this week."
                   onpointerenter={() => (hover = w)}
                   onfocus={() => (hover = w)}
                   onblur={() => (hover = null)}
@@ -194,7 +184,7 @@
             </div>
             <div class="axis">
               <span>{weekLabel(weeks[0].week)}</span>
-              <span class="axis-note">Select a week to filter this page</span>
+              <span class="axis-note">Pick a week to see only that</span>
               <span>{weekLabel(weeks[weeks.length - 1].week)}</span>
             </div>
           </div>
@@ -203,8 +193,8 @@
 
       <figure class="panel">
         <figcaption class="panel-hd">
-          <span class="panel-name">When it runs</span>
-          <span class="panel-meta">session starts · UK time</span>
+          <h3>When it runs</h3>
+          <span class="panel-meta">when sessions start, UK time</span>
         </figcaption>
         <div class="heat" role="table" aria-label="Spend by day of week and hour">
           {#each spend.heat as row, d (d)}
@@ -236,8 +226,7 @@
         {@const max = Math.max(1, ...b.rows.map((r) => r.costUsd))}
         <figure class="panel">
           <figcaption class="panel-hd">
-            <span class="panel-name">{b.name}</span>
-            <span class="panel-meta">estimated $</span>
+            <h3>{b.name}</h3>
           </figcaption>
           {#if b.rows.length === 0}
             <p class="sp-empty">Nothing recorded.</p>
@@ -256,45 +245,50 @@
       {/each}
     </div>
 
-    <FeatureLedger areas={spend.areas} groupTotals={spend.groups} sessions={spend.sessions} />
-  </div>
-</section>
+      {#if spend.insights.length}
+        <ul class="insights sr-grid" data-kind="tiles" data-fit aria-label="What stands out">
+          {#each spend.insights as line, i (i)}<li>{line}</li>{/each}
+        </ul>
+      {/if}
+      <StatDeck tiles={more} />
+    </div>
+  </section>
+
+  <section class="band tint" id="features">
+    <div class="inner">
+      <SectionHead kicker="B / What it bought" title={['The price', 'of a feature']} strap="Tick areas, or name what you are after, and it adds up every session that worked on it. A session's cost is shared between areas by what its released pull requests changed." />
+      <FeatureLedger areas={spend.areas} groupTotals={spend.groups} sessions={spend.sessions} />
+    </div>
+  </section>
+</PageFrame>
 
 <style>
-  .d :global(.hd) { margin-bottom: 20px; }
+  .ranges { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: clamp(28px, 3.4vw, 48px); }
+  .ranges .chip { display: inline-flex; gap: 8px; }
+  .panel-meta, .key, .readout, .axis, .peak, .row-lbl, .row-val, .heat-day, .heat-axis, .heat-legend { font-size: var(--fs-label); font-variant-numeric: tabular-nums; }
 
-  .tiles { display: grid; --layout-tile-min: var(--layout-figure-min); border: 1px solid var(--line-strong); margin-bottom: 14px; gap: 0; }
-  .tile { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-right: 1px solid var(--line-hair); border-bottom: 1px solid var(--line-hair); min-width: 0; }
-  .tile-label, .tile-note, .panel-name, .panel-meta, .key, .readout, .axis, .peak, .row-lbl, .row-val, .heat-day, .heat-axis, .heat-legend {
-    font-family: var(--font-mono); font-size: var(--fs-label-xs); font-variant-numeric: tabular-nums;
-  }
-  .tile-label { text-transform: uppercase; letter-spacing: 0.12em; color: var(--text-muted); }
-  .tile-value { font-family: var(--font-display, var(--font-body)); font-weight: 800; font-size: clamp(1.4rem, 2.2vw, 1.9rem); line-height: 1.1; font-variant-numeric: tabular-nums; }
-  .tile-note { color: var(--text-ghost); }
-
-  .insights { list-style: none; margin: 0 0 16px; padding: 0; display: grid; --layout-tile-min: var(--layout-card-min); gap: 0 24px; }
+  .insights { list-style: none; margin: 0 0 clamp(28px, 3vw, 44px); padding: 0; display: grid; --layout-tile-min: var(--layout-card-min); gap: 0 24px; }
   .insights li { font-size: var(--fs-body-sm); line-height: 1.5; color: var(--text-secondary); padding: 8px 0 8px 14px; border-top: 1px solid var(--line-hair); position: relative; }
   .insights li::before { content: ''; position: absolute; left: 0; top: 15px; width: 6px; height: 6px; background: var(--accent); }
 
-  .sp-grid { display: grid; --cols: 3; gap: 12px; margin-bottom: 18px; }
+  .sp-grid { display: grid; --cols: 3; gap: clamp(28px, 3vw, 44px) clamp(20px, 2.4vw, 36px); margin-bottom: clamp(32px, 3.6vw, 52px); }
   @media (max-width: 1100px) { .sp-grid { --cols: 2; } }
   @media (max-width: 700px) { .sp-grid { grid-template-columns: minmax(0, 1fr); --cols: 1; } }
   /* A figure's frame on a Report: hairline-topped, not a boxed card (D6). */
-  .panel { border-top: 1px solid var(--line-strong); padding: 15px 0 0; margin: 0; min-width: 0; }
+  .panel { border-top: 4px solid var(--text-primary); padding: 14px 0 0; margin: 0; min-width: 0; }
   .panel.wide { grid-column: span 2; }
   @media (max-width: 1100px) { .panel.wide { grid-column: 1 / -1; } }
   .panel-hd { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 8px; }
-  .panel-name { text-transform: uppercase; letter-spacing: 0.15em; font-weight: 500; }
-  .panel-meta { text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-ghost); }
+  h3 { margin: 0; font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: var(--fs-display-xs); line-height: 1.1; letter-spacing: var(--tracking-heading); }
+  .panel-meta { color: var(--text-muted); }
 
-  .view { display: flex; border: 1px solid var(--line-strong); }
-  .view button { border: 0; background: transparent; color: var(--text-muted); font: var(--fs-label-xs) var(--font-mono); padding: 5px 9px; cursor: pointer; }
-  .view button + button { border-left: 1px solid var(--line-strong); }
+  .view { display: flex; border: 2px solid var(--text-primary); }
+  .view button { border: 0; background: transparent; color: var(--text-muted); font: 700 var(--fs-label) var(--font-body); padding: 6px 12px; cursor: pointer; }
   .view button[aria-pressed='true'] { background: var(--text-primary); color: var(--bg); }
   .view button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
   .legend { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
-  .key { display: inline-flex; align-items: center; gap: 7px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-muted); }
+  .key { display: inline-flex; align-items: center; gap: 7px; color: var(--text-muted); }
   .swatch { width: 10px; height: 10px; }
   .swatch.shipped { background: var(--accent); }
   .swatch.other { background: var(--accent-ink); }
@@ -303,10 +297,10 @@
 
   .plot { position: relative; padding-left: 46px; }
   .peak { position: absolute; left: 0; top: 0; color: var(--text-ghost); }
-  .cum { position: absolute; left: 46px; right: 0; top: 0; height: 160px; width: calc(100% - 46px); }
+  .cum { position: absolute; left: 46px; right: 0; top: 0; height: 240px; width: calc(100% - 46px); }
   .cum-area { fill: var(--accent-tint-14); }
   .cum-line { fill: none; stroke: var(--accent); stroke-width: 2; }
-  .cols { position: relative; display: flex; align-items: stretch; gap: 3px; height: 160px; border-bottom: 1px solid var(--line-strong); }
+  .cols { position: relative; display: flex; align-items: stretch; gap: 3px; height: 240px; border-bottom: 1px solid var(--line-strong); }
   .col { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; text-decoration: none; }
   .col:hover { background: var(--accent-tint-14); }
   .cols.overlay .col:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
@@ -316,7 +310,7 @@
   .sp-seg.shipped { background: var(--accent); }
   .sp-seg.other { background: var(--accent-ink); }
   .sp-seg[style*='height: 0%'] { display: none; }
-  .axis { display: flex; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-top: 10px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-ghost); }
+  .axis { display: flex; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-top: 10px; color: var(--text-ghost); }
   .axis-note { color: var(--text-muted); }
 
   .heat { display: flex; flex-direction: column; gap: 2px; }
@@ -335,7 +329,7 @@
   .rows { display: flex; flex-direction: column; gap: 7px; }
   .row { display: grid; grid-template-columns: minmax(0, 9.5rem) 1fr 3.6rem; gap: 10px; align-items: center; }
   .row-lbl { color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .track { height: 10px; background: var(--accent-tint-14); }
+  .track { height: 14px; background: var(--accent-tint-14); }
   .fill { display: block; height: 100%; background: var(--accent); }
   .row-val { text-align: right; color: var(--text-primary); }
   .sp-empty { color: var(--text-muted); font-size: var(--fs-label); margin: 0; }

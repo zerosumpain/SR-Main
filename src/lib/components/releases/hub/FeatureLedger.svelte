@@ -181,8 +181,7 @@
 <div class="ledger sr-grid" data-kind="split" data-ratio="side">
   <figure class="panel finder" aria-labelledby="finder-title">
     <figcaption class="panel-hd">
-      <span class="panel-name" id="finder-title">Cost of a feature</span>
-      <span class="panel-meta">tick areas below, or name it</span>
+      <h3 id="finder-title">Cost of a feature</h3>
     </figcaption>
 
     <div class="finder-controls">
@@ -201,7 +200,7 @@
     </div>
 
     {#if !active}
-      <p class="hint">Nothing selected — the priciest sessions in this window:</p>
+      <p class="hint">Nothing picked yet. These sessions cost the most:</p>
       <ol class="sessions">
         {#each priciest as s (s.id)}
           <li>
@@ -245,9 +244,9 @@
         </div>
         <p class="dot-readout" aria-live="polite">
           {#if hoverDot}
-            {new Date(hoverDot.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} · +{gbp(hoverDot.cost)} · {hoverDot.title}
+            {new Date(hoverDot.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}: {gbp(hoverDot.cost)}, {hoverDot.title}
           {:else}
-            One step per day with matching work · time axis shared with the ledger
+            A step for each day it was worked on.
           {/if}
         </p>
       </div>
@@ -279,8 +278,8 @@
 
   <figure class="panel table-panel">
     <figcaption class="panel-hd">
-      <span class="panel-name">Feature ledger · {groups.length} areas</span>
-      <span class="panel-meta">cumulative · shared time axis</span>
+      <h3>Feature ledger</h3>
+      <span class="panel-meta">{groups.length} areas, all on one time axis</span>
     </figcaption>
     <div class="table-wrap">
       <table>
@@ -346,16 +345,16 @@
 {/snippet}
 
 <style>
-  .ledger { display: grid; gap: 12px; align-items: start; }
+  .ledger { display: grid; gap: clamp(28px, 3vw, 44px) clamp(20px, 2.4vw, 36px); align-items: start; }
   @media (max-width: 1100px) { .ledger { grid-template-columns: minmax(0, 1fr); } }
   /* A figure's frame on a Report: hairline-topped, not a boxed card (D6). */
-  .panel { border-top: 1px solid var(--line-strong); padding: 15px 0 0; margin: 0; min-width: 0; }
+  .panel { border-top: 4px solid var(--text-primary); padding: 14px 0 0; margin: 0; min-width: 0; }
   .panel-hd { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 10px; }
-  .panel-name, .panel-meta, .hint, .fs-label, .s-date, .s-proj, .s-basis, .s-cost, .s-of, .s-prs, .dot-readout, .peak, th, td, .clear, .more {
-    font-family: var(--font-mono); font-size: var(--fs-label-xs); font-variant-numeric: tabular-nums;
+  .panel-meta, .hint, .fs-label, .s-date, .s-proj, .s-basis, .s-cost, .s-of, .s-prs, .dot-readout, .peak, th, td, .clear, .more {
+    font-family: var(--font-body); font-size: var(--fs-label); font-variant-numeric: tabular-nums;
   }
-  .panel-name { text-transform: uppercase; letter-spacing: 0.15em; font-weight: 500; }
-  .panel-meta { text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-ghost); }
+  h3 { margin: 0; font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: var(--fs-display-xs); line-height: 1.1; letter-spacing: var(--tracking-heading); }
+  .panel-meta { color: var(--text-muted); }
 
   .finder-controls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 12px; }
   .search { flex: 1 1 220px; }
@@ -369,8 +368,8 @@
 
   .found-stats { display: grid; --layout-tile-min: var(--layout-figure-min); gap: 8px; margin-bottom: 12px; }
   .found-stats div { display: flex; flex-direction: column; gap: 3px; border-top: 1px solid var(--line-hair); padding-top: 6px; }
-  .fs-label { text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-muted); }
-  .fs-value { font-weight: 800; font-size: 1.35rem; font-variant-numeric: tabular-nums; }
+  .fs-label { color: var(--text-muted); }
+  .fs-value { font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: var(--fs-num-md); letter-spacing: var(--tracking-title); font-variant-numeric: tabular-nums; }
   .fs-value.small { font-size: var(--fs-body-sm); font-weight: 600; }
 
   .found-plot { position: relative; padding-left: 46px; margin-bottom: 12px; }
@@ -389,8 +388,8 @@
   .s-prs { color: var(--text-muted); margin-left: 6px; }
   .s-prs a { color: var(--accent-ink); }
   .s-proj { display: block; color: var(--text-ghost); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px; }
-  .s-basis { color: var(--text-muted); border: 1px solid var(--line-strong); padding: 1px 6px; border-radius: 100px; white-space: nowrap; }
-  .s-basis[data-basis='pull-request'] { border-color: var(--accent); color: var(--text-primary); }
+  .s-basis { color: var(--text-muted); border: 1px solid var(--line-strong); padding: 1px 7px 2px; white-space: nowrap; }
+  .s-basis[data-basis='pull-request'] { border-color: var(--accent); background: var(--accent-tint-14); color: var(--text-primary); }
   .s-cost { text-align: right; color: var(--text-primary); display: flex; flex-direction: column; align-items: flex-end; }
   .s-of { color: var(--text-ghost); }
   @media (max-width: 640px) {
@@ -401,7 +400,7 @@
   .table-wrap { overflow-x: auto; }
   table { width: 100%; border-collapse: collapse; }
   th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line-hair); white-space: nowrap; }
-  thead th { text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-ghost); font-weight: 500; border-bottom-color: var(--line-strong); }
+  thead th { color: var(--text-muted); font-weight: 700; border-bottom-color: var(--line-strong); }
   th.area { font-weight: 600; font-family: var(--font-body); font-size: var(--fs-body-sm); white-space: normal; min-width: 11rem; }
   tr.child th.area { font-weight: 400; color: var(--text-secondary); }
   tr.picked { background: var(--surface-sunken); }
@@ -410,7 +409,7 @@
   .strong { color: var(--text-primary); font-weight: 600; }
   .when { color: var(--text-muted); }
   .bar-col { width: 18%; min-width: 70px; }
-  .track { display: block; height: 8px; background: var(--accent-tint-14); }
+  .track { display: block; height: 12px; background: var(--accent-tint-14); }
   .fill { display: block; height: 100%; background: var(--accent); }
   .spark-cell { width: 120px; }
   .spark { display: block; width: 120px; height: 26px; }

@@ -1,5 +1,5 @@
 {
-  "version": "c1-79ca2740",
+  "version": "c1-0df13c03",
   "capabilities": [
     {
       "id": "discovery",
@@ -1237,6 +1237,8 @@
       ],
       "pages": [
         "/releases",
+        "/releases/cost",
+        "/releases/repositories",
         "/releases/pulls"
       ],
       "memberSafe": false

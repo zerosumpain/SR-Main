@@ -1,15 +1,14 @@
 <script lang="ts">
-  // /releases — one document, two depths.
+  // /releases — what has shipped. One address, two readers.
   //
-  //   A  The record      how much has shipped, and what the queue looks like
-  //   B  Cadence         how often it ships, and what those deploys carry
-  //   C  The cost        owner only: Claude Code spend, by week and feature
-  //   C/D The log         sessions → releases → commits for the owner
+  //   The cover   SHIPPED, the newest release on the hook, and the yard: a stack
+  //               of containers a week, which is also how you pick a date
+  //   The log     the filters, then every release under its day
   //
-  // Signed out, C is the capability record: the publicly-describable things
-  // that went live, grouped by day, complete and indexable. Signed in, C is the
-  // console that used to live at /admin/ops/releases — sessions grouped with
-  // their linked releases, commits, evidence and summariser controls.
+  // Signed out, or a member, the log is the publicly describable changes,
+  // complete and indexable. The owner gets every release with its commits,
+  // evidence, sessions and the summariser, and a strip to the three pages beside
+  // it: what it cost, the repositories and the pull requests.
   //
   // The loader has already built one payload or the other; this component
   // chooses a view over what it was given and never a filter on top of it.
@@ -17,24 +16,19 @@
   // the whole reason the split lives upstream — see the loader's note, and
   // $lib/releases/public-filter for what a release summary can accidentally
   // quote.
-  //
-  // Band rhythm follows /health: measurement is dark, the record is light. B
-  // stays on paper because its mark uses petrol (`--accent-ink`), which is a
-  // PAPER counter-accent with no role on an ink ground.
   import { invalidateAll } from '$app/navigation';
+  import CoverBand from '$lib/components/sr/CoverBand.svelte';
   import PageFrame from '$lib/components/sr/PageFrame.svelte';
-  import SectionHead from '$lib/components/sr/SectionHead.svelte';
-  import ReleaseMasthead from './ReleaseMasthead.svelte';
-  import ReleaseCadence from './ReleaseCadence.svelte';
-  import ReleaseFilters from './ReleaseFilters.svelte';
+  import StatDeck, { type StatTile } from '$lib/components/sr/StatDeck.svelte';
   import CapabilityRecord from './CapabilityRecord.svelte';
-  import VersionLog from './VersionLog.svelte';
-  import SpendBand from './SpendBand.svelte';
-  import type { ReleasesData, Tile } from './types';
+  import Landed from './Landed.svelte';
+  import LogBar from './LogBar.svelte';
+  import ReleaseLog from './ReleaseLog.svelte';
+  import Rooms from './Rooms.svelte';
+  import Yard from './Yard.svelte';
+  import type { ReleasesData } from './types';
 
   let { data }: { data: ReleasesData } = $props();
-
-  const owner = $derived(data.mode === 'owner');
 
   function fmt(n: number): string {
     return n.toLocaleString('en-GB');
@@ -45,8 +39,8 @@
     return `${fmt(n)} ${n === 1 ? one : many}`;
   }
 
-  // ——— the summariser, owned here so the batch buttons in A and the
-  // per-release Regenerate in C share one in-flight flag ————————————
+  // The summariser is owned here, so the queue's buttons and each release's own
+  // Regenerate share one in-flight flag.
   let busy = $state(false);
   let busyMsg = $state<string | null>(null);
 
@@ -54,29 +48,6 @@
   // handle a function both reads and writes is the documented read-own-write
   // loop that ends in `effect_update_depth_exceeded`.
   let clearTimer: ReturnType<typeof setTimeout> | undefined;
-
-  // Archiving a footprint repository shares the same busy line: one action at
-  // a time on this band, and its outcome reads where the summariser's does.
-  async function archiveRepository(id: string, name: string) {
-    if (!confirm(`Archive ${name} on GitHub? It becomes read-only and leaves this list.`)) return;
-    busy = true;
-    busyMsg = `archiving ${name}…`;
-    try {
-      const res = await fetch('/api/site-footprint/archive', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ id }),
-      });
-      const result = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(result?.error || result?.message || `HTTP ${res.status}`);
-      busyMsg = `${name} archived`;
-      await invalidateAll();
-    } catch (err) {
-      busyMsg = err instanceof Error ? err.message : 'failed';
-    } finally {
-      busy = false;
-    }
-  }
 
   /** One summariser request. Throws a sentence the owner can act on. */
   async function postSummarise(body: Record<string, unknown>) {
@@ -176,63 +147,35 @@
     busyMsg = 'stopping after this batch…';
   }
 
-  // ——— A ————————————————————————————————————————————————————————————
-  const tiles = $derived.by((): Tile[] => {
-    const source: Tile = {
-      label: data.mode === 'owner' ? 'Site code lines' : 'SR-Main code lines',
-      value: fmt(data.sourceFootprint.categories.code.lines),
-      note: data.mode === 'owner' ? `${data.sourceFootprint.repositories.length} repositories · see breakdown below` : 'current site build',
-    };
+  const filtered = $derived.by(() => {
+    const f = data.filters;
+    const owners = data.mode === 'owner' && (data.filters.repo !== 'all' || data.filters.impact !== 'all' || data.filters.via !== 'all');
+    return owners || f.kind !== 'all' || !!(f.q || f.from || f.to);
+  });
+
+  /** 8,867,594 is 8.9m on a cover: the exact figure is not the point there. */
+  const short = (n: number) => (n >= 1_000_000 ? `${(n / 1_000_000).toFixed(1)}m` : fmt(n));
+
+  const figures = $derived.by((): StatTile[] => {
     if (data.mode === 'owner') {
       const t = data.totals;
       return [
-        { label: 'Releases', value: fmt(t.releases), note: 'in this view' },
-        { label: 'Commits', value: fmt(t.commits) },
-        { label: 'File changes', value: fmt(t.files) },
-        { label: 'Lines', value: `+${fmt(t.insertions)}`, note: `−${fmt(t.deletions)} removed` },
-        { label: 'Range', value: t.minDate ?? '—', note: `to ${t.maxDate ?? '—'}` },
-        source,
+        { label: 'Releases', value: fmt(t.releases), sub: filtered ? 'in this view' : 'since the first one' },
+        { label: 'Commits', value: fmt(t.commits), sub: `${fmt(t.files)} file changes` },
+        { label: 'Lines added', value: short(t.insertions), sub: `${short(t.deletions)} taken out again` },
+        { label: 'Lines of code now', value: short(data.source.code), sub: `in ${plural(data.source.repositories, 'repository', 'repositories')}`, href: '/releases/repositories' },
       ];
     }
     const t = data.totals;
     return [
-      { label: 'Releases', value: fmt(t.releases), note: `over ${fmt(t.days)} days` },
-      { label: 'Shipped', value: fmt(t.shipped), note: 'described here' },
-      { label: 'Commits', value: fmt(t.commits) },
-      { label: 'Lines added', value: fmt(t.insertions) },
-      { label: 'Files touched', value: fmt(t.files) },
-      source,
+      { label: 'Releases', value: fmt(t.releases), sub: `over ${fmt(t.days)} days` },
+      { label: 'Changes', value: fmt(t.shipped), sub: 'described here' },
+      { label: 'Lines added', value: fmt(t.insertions), sub: `in ${plural(t.commits, 'commit', 'commits')}` },
+      { label: 'Lines of code now', value: fmt(data.source.code), sub: `${fmt(data.source.tests)} more of tests, ${fmt(data.source.documentation)} of documentation` },
     ];
   });
 
-  const mastheadKicker = $derived(
-    data.mode === 'owner'
-      ? `A / The record · full read · ${plural(data.totals.releases, 'release', 'releases')}`
-      : `A / The record · ${plural(data.totals.releases, 'release', 'releases')}`,
-  );
-
-  const mastheadStrap = $derived(
-    data.mode === 'owner'
-      ? 'Every production deploy, and what each one put live. Generated from the deployed commit range — independent of how the work was built.'
-      : 'Every production deploy of this site, summarised into the distinct things it put live. Generated from the deployed commit range, not written by hand.',
-  );
-
-  // ——— B ————————————————————————————————————————————————————————————
   const kindMix = $derived(data.mode === 'owner' ? data.kindDist : data.kindMix);
-
-  const cadenceStrap = $derived(
-    data.mode === 'owner'
-      ? 'Switch between deploy activity and lines added or removed by week. Select a week or kind to filter the release log. Changes here cover SR-Main releases.'
-      : 'Switch between deploy activity and lines added or removed by week. Select a week or kind to filter the log; capabilities count only what this page can describe.',
-  );
-
-  // ——— C ————————————————————————————————————————————————————————————
-  const logKicker = $derived(
-    data.mode === 'owner'
-      ? `D / Work and releases · page ${data.filters.page + 1}`
-      : `C / What shipped · ${plural(data.items.length, 'entry', 'entries')}`,
-  );
-
   const result = $derived(
     data.mode === 'owner'
       ? `${plural(data.totals.releases, 'release', 'releases')} matched`
@@ -241,132 +184,84 @@
 
   const footer = $derived(
     data.mode === 'owner'
-      ? [
-          'strangeramblings.com/releases · full read · commits, files and evidence',
-          `${fmt(data.totals.pending)} pending · ${fmt(data.totals.failed)} failed`,
-          'Owner view — full release evidence',
-        ]
-      : [
-          'strangeramblings.com/releases · public read',
-          `${fmt(data.totals.releases)} releases · ${fmt(data.totals.shipped)} described`,
-          'Generated from the deployed commit range',
-        ],
+      ? ['strangeramblings.com/releases · full read', `${fmt(data.totals.pending)} pending · ${fmt(data.totals.failed)} failed`, 'Owner view, with the evidence']
+      : ['strangeramblings.com/releases', `${fmt(data.totals.releases)} releases · ${fmt(data.totals.shipped)} described`, 'Written from the commits that went live'],
   );
-
   const note = $derived(
-    owner
+    data.mode === 'owner'
       ? null
-      : 'Internal infrastructure work, and anything touching a private project, is recorded but not listed here. Most of these releases were reconstructed from git history, so their timestamps are approximate.',
+      : 'Work behind the scenes, and anything touching a private project, is counted in the releases but not listed here. The earliest ones were read back from git, so their times are approximate.',
   );
 </script>
 
-<!-- A REPORT (decision 1): the release log is read top to bottom — the
-     record, the cadence, the cost, the log — under the ink cover, in lettered
-     bands with no cards on the page itself. -->
 <PageFrame type="report" path="/releases" {note} {footer}>
   {#snippet head()}
-  <ReleaseMasthead
-    kicker={mastheadKicker}
-    title={['Every deploy,', 'and what it carried']}
-    strap={mastheadStrap}
-    {tiles}
-    sourceFootprint={data.sourceFootprint}
-    queue={data.mode === 'owner'
-      ? { pending: data.totals.pending, failed: data.totals.failed }
-      : null}
-    {busy}
-    {busyMsg}
-    {draining}
-    onDrain={drain}
-    onStop={stopDrain}
-    onArchive={owner ? archiveRepository : undefined}
-    spendByRepository={data.mode === 'owner' ? data.spend.byRepository : null}
-    windowed={Boolean(data.filters.from || data.filters.to)}
-  />
-  {/snippet}
-
-  {#snippet tools()}
-  <section class="band tight filters">
-    <div class="inner">
-      {#if data.mode === 'owner' && data.sampleData}
-        <p class="sample-note">Local preview · synthetic sessions and releases</p>
-      {/if}
-      {#if data.mode === 'owner'}
-        <ReleaseFilters
-          owner
-          kind={data.filters.kind}
-          q={data.filters.q}
-          from={data.filters.from}
-          to={data.filters.to}
-          today={data.today}
-          timeBuckets={data.timeBuckets}
-          impact={data.filters.impact}
-          via={data.filters.via}
-          vias={data.vias}
-          repo={data.filters.repo}
-          repos={data.repos}
-          {result}
-        />
-      {:else}
-        <ReleaseFilters
-          kind={data.filters.kind}
-          q={data.filters.q}
-          from={data.filters.from}
-          to={data.filters.to}
-          today={data.today}
-          timeBuckets={data.timeBuckets}
-          kinds={data.kindOptions}
-          {result}
-        />
-      {/if}
+    <div class="wall">
+      <CoverBand kicker={data.mode === 'owner' ? 'Every release, every repository' : 'Every release of this site'} title={['Shipped']}>
+        <div class="state sr-grid" data-kind="split" data-ratio="side" class:alone={!data.latest}>
+          {#if data.latest}<Landed latest={data.latest} now={data.now} />{/if}
+          <StatDeck tiles={figures} dark />
+        </div>
+        <Yard weeks={data.cadence} {kindMix} filters={data.filters} />
+      </CoverBand>
     </div>
-  </section>
   {/snippet}
 
-  <ReleaseCadence
-    kicker={`B / Cadence · ${plural(data.cadence.length, 'week', 'weeks')}`}
-    cadence={data.cadence}
-    {kindMix}
-    shippedLabel={owner ? 'Entries' : 'Capabilities'}
-    strap={cadenceStrap}
-    filters={data.filters}
-  />
+  {#snippet nav()}{#if data.mode === 'owner'}<Rooms here="log" />{/if}{/snippet}
 
-  {#if data.mode === 'owner'}
-    <SpendBand
-      spend={data.spend}
-      filters={data.filters}
-      kicker={`C / What it cost · ${plural(data.spend.totals.sessions, 'session', 'sessions')}${data.filters.from || data.filters.to ? ' · filtered window' : ''}`}
-    />
-  {/if}
-
-  <section class="band c" id="release-log">
+  <section class="band log" id="release-log" aria-labelledby="log-title">
     <div class="inner">
-      <SectionHead
-        kicker={logKicker}
-        title={data.mode === 'owner' ? ['From session', 'to shipped code'] : ['The log,', 'day by day']}
-        strap={data.mode === 'owner'
-          ? 'Sessions and indicative costs lead into the releases and commits linked by pull request. A PR can contain several sessions; production commits may be squashed, so the link is to the shared work, not an exact attribution. Open a release for its evidence.'
-          : 'Grouped by the day it went live. Version numbers are date-derived, and the backfilled releases carry approximate timestamps.'}
-      />
-
+      <h2 class="visually-hidden" id="log-title">The log</h2>
       {#if data.mode === 'owner'}
-        <VersionLog
+        {#if data.sampleData}<p class="note">Local preview, with made-up sessions and releases.</p>{/if}
+        <LogBar owner filters={data.filters} today={data.today} vias={data.vias} repos={data.repos} {result} />
+        {#if data.totals.pending || data.totals.failed || busyMsg}
+          <div class="queue">
+            <p role="status">
+              {#if busyMsg}{busyMsg}{:else}
+                {#if data.totals.pending}<b>{plural(data.totals.pending, 'release', 'releases')}</b> in this view {data.totals.pending === 1 ? 'has' : 'have'} no summary yet{/if}{#if data.totals.pending && data.totals.failed}, and{' '}{/if}{#if data.totals.failed}<b>{plural(data.totals.failed, 'summary', 'summaries')}</b> failed{/if}.
+              {/if}
+            </p>
+            <div class="actions">
+              {#if draining}
+                <button type="button" class="btn" onclick={stopDrain}>Stop</button>
+              {:else}
+                {#if data.totals.pending}<button type="button" class="cta" disabled={busy} onclick={() => drain(false)}>{busy ? 'Working…' : `Summarise all ${fmt(data.totals.pending)}`}</button>{/if}
+                {#if data.totals.failed}<button type="button" class="btn" disabled={busy} onclick={() => drain(true)}>Retry {fmt(data.totals.failed)} failed</button>{/if}
+              {/if}
+            </div>
+          </div>
+        {/if}
+        <ReleaseLog
           items={data.items}
+          days={data.days}
           sessions={data.sessions}
           filters={data.filters}
           hasMore={data.hasMore}
+          today={data.today}
           {busy}
-          onRegenerate={(id, version) => summarise({ id, force: true }, `re-summarising ${version}…`)}
+          onRegenerate={(id, version) => summarise({ id, force: true }, `Summarising ${version} again…`)}
         />
       {:else}
-        <CapabilityRecord items={data.items} linkable={data.linkable} />
+        <LogBar filters={data.filters} today={data.today} kinds={data.kindOptions} {result} />
+        <CapabilityRecord items={data.items} linkable={data.linkable} today={data.today} />
       {/if}
     </div>
   </section>
-
 </PageFrame>
 
 <style>
-  .sample-note { margin: 0 0 16px; padding: 8px 10px; border-left: 3px solid var(--accent-ink); background: var(--accent-ink-tint-06); color: var(--text-secondary); font-family: var(--font-mono); font-size: var(--fs-label); }
+  /* One word, so it is set as a poster's: up to the width of the page. */
+  .wall { --fs-title-poster: clamp(4rem, 23vw, 12.5rem); }
+  .state { display: grid; align-items: end; gap: 26px clamp(28px, 4vw, 64px); margin-top: clamp(12px, 1.6vw, 22px); }
+  /* The crane's beam, over the whole yard. */
+  .state:not(.alone) { border-top: 6px solid var(--p-text); }
+  .state.alone { grid-template-columns: minmax(0, 1fr); }
+  .state :global(.deck) { --min: 150px; }
+  .log { padding-top: clamp(20px, 2.4vw, 34px); }
+  .log :global(.found) { margin-bottom: clamp(14px, 1.6vw, 22px); }
+  .queue { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin: 0 0 clamp(24px, 2.8vw, 40px); padding: 12px 16px; background: var(--surface-sunken); border-left: 6px solid var(--warn); }
+  .queue p { margin: 0; font-size: var(--fs-body-sm); }
+  .queue .actions { margin: 0; }
+  .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 </style>

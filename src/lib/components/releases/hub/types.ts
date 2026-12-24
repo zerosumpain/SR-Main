@@ -1,19 +1,26 @@
-import type { SOURCE_FOOTPRINT } from 'virtual:sr-source-footprint';
-import type { CadenceWeek, ConsolePayload, ReleaseMonth } from '$lib/releases/console';
+import type { CadenceWeek, ConsolePayload, LatestRelease } from '$lib/releases/console';
 import type { KindSlice, ShowcaseItem, ShowcaseTotals } from '$lib/releases/public';
 import type { ReleaseSessionsBand } from '$lib/releases/sessions.server';
-import type { SpendBand } from '$lib/releases/spend';
 
-export type ReleasesAudience = 'owner' | 'public';
+/** Lines of source, by what they are, and over how many repositories. */
+export interface SourceSize {
+  code: number;
+  documentation: number;
+  tests: number;
+  repositories: number;
+}
 
 /** What an anonymous reader gets — see the loader for what is withheld and why. */
 export interface PublicReleasesData {
   mode: 'public';
-  sourceFootprint: typeof SOURCE_FOOTPRINT;
+  /** SR-Main's own source only. */
+  source: SourceSize;
   today: string;
+  /** When the page was made, so "2 hours ago" reads the same on both sides of hydration. */
+  now: string;
   totals: ShowcaseTotals;
   cadence: CadenceWeek[];
-  timeBuckets: ReleaseMonth[];
+  latest: LatestRelease | null;
   /** The mix over the FILTERED items — it describes what is on the page. */
   kindMix: KindSlice[];
   /** The kinds the whole safe corpus contains — what the picker may offer. */
@@ -31,8 +38,9 @@ export interface PublicReleasesData {
 /** What the owner gets — the whole console, formerly /admin/ops/releases. */
 export interface OwnerReleasesData extends ConsolePayload {
   mode: 'owner';
-  sourceFootprint: typeof SOURCE_FOOTPRINT;
+  source: SourceSize;
   today: string;
+  now: string;
   sampleData?: boolean;
   /**
    * The Claude Code sessions that produced the releases on this page, joined on
@@ -41,15 +49,6 @@ export interface OwnerReleasesData extends ConsolePayload {
    * anonymous render cannot carry the bytes even by accident.
    */
   sessions: ReleaseSessionsBand;
-  /** What the work cost — Claude Code spend over the page's date window. Owner-only, like `sessions`. */
-  spend: SpendBand;
 }
 
 export type ReleasesData = OwnerReleasesData | PublicReleasesData;
-
-/** One cell of the masthead's figure grid. */
-export interface Tile {
-  label: string;
-  value: string;
-  note?: string;
-}

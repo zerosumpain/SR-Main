@@ -1,6 +1,6 @@
 {
  "$comment": "Written by scripts/check-design-system.mjs --update / --report. Read by /admin/estate/design-system.",
- "generatedAt": "2026-12-23T20:41:13.825Z",
+ "generatedAt": "2026-12-24T06:18:29.503Z",
  "total": 40,
  "byCategory": {
   "colour": 19,
@@ -1869,12 +1869,30 @@
     "sections": null
    },
    "grids": {
-    "cards": 3,
     "chips": 1,
-    "cols": 3,
-    "figures": 3,
+    "figures": 1,
     "split/side": 1,
-    "tiles": 5
+    "tiles": 1
+   },
+   "grid": 0,
+   "offSystem": 0
+  },
+  {
+   "route": "/releases/cost",
+   "file": "src/routes/releases/cost/+page.svelte",
+   "frame": null,
+   "onLayout": false,
+   "layout": {
+    "layout": "stream",
+    "sections": null
+   },
+   "grids": {
+    "cards": 1,
+    "chips": 1,
+    "cols": 2,
+    "figures": 2,
+    "split/side": 1,
+    "tiles": 2
    },
    "grid": 0,
    "offSystem": 0
@@ -1891,6 +1909,22 @@
    "grids": {
     "chips": 1,
     "cols": 2,
+    "figures": 1
+   },
+   "grid": 0,
+   "offSystem": 0
+  },
+  {
+   "route": "/releases/repositories",
+   "file": "src/routes/releases/repositories/+page.svelte",
+   "frame": null,
+   "onLayout": false,
+   "layout": {
+    "layout": "stream",
+    "sections": null
+   },
+   "grids": {
+    "chips": 1,
     "figures": 1
    },
    "grid": 0,

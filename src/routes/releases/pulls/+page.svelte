@@ -10,6 +10,7 @@
   import PageFrame from '$lib/components/sr/PageFrame.svelte';
   import TitleBand from '$lib/components/sr/TitleBand.svelte';
   import SectionHead from '$lib/components/sr/SectionHead.svelte';
+  import Rooms from '$lib/components/releases/hub/Rooms.svelte';
 
   let { data } = $props();
 
@@ -106,6 +107,7 @@
       {summary}
     />
   {/snippet}
+  {#snippet nav()}<Rooms here="pulls" />{/snippet}
 
   <section class="band">
     <div class="inner">
