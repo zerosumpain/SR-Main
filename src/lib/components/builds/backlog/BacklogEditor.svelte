@@ -13,6 +13,7 @@
   import {
     BACKLOG_EFFORTS,
     BACKLOG_RISKS,
+    MAX_DETAIL,
     calculateReadiness,
     lines,
     normaliseGrooming,
@@ -440,13 +441,13 @@
             <div class="c-say">
               <span class="c-label">Rough brief</span>
               <span class="c-help">
-                The problem and desired outcome. {detail.length}/2000.
+                The problem and desired outcome. {detail.length}/{MAX_DETAIL}.
               </span>
             </div>
             <textarea
               class="control"
               bind:value={detail}
-              maxlength="2000"
+              maxlength={MAX_DETAIL}
               rows="3"
               placeholder="Describe who needs this, what is difficult today, and what a good outcome looks like."
             ></textarea>

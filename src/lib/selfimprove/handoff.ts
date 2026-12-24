@@ -90,7 +90,8 @@ export function changeHandoff(h: Handoff, change: HandoffChange, now: Date): Cha
     liveAt: state === 'live' ? (h.liveAt ?? at) : h.liveAt,
     approvedAt: state === 'ready' ? (h.approvedAt ?? null) : null,
   };
-  if (state === 'ready' && !next.link && !next.prUrl) return { ok: false, reason: 'Ready needs something to look at: a preview link or a pull request.' };
+  // His yes is the merge, so there has to be something to merge.
+  if (state === 'ready' && !next.prUrl) return { ok: false, reason: 'Ready needs its pull request: his yes is the merge. Add a preview link as well if there is one.' };
   return { ok: true, handoff: next };
 }
 

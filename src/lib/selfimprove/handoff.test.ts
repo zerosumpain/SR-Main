@@ -10,7 +10,7 @@ describe('one accepted idea on its way', () => {
   it('goes taken, ready, live, and stamps each step', () => {
     const taken = changeHandoff(h(), { state: 'building' }, now);
     expect(taken).toMatchObject({ ok: true, handoff: { state: 'building', at: now.toISOString() } });
-    const ready = changeHandoff(h({ state: 'building' }), { state: 'ready', link: 'http://preview.test/' }, now);
+    const ready = changeHandoff(h({ state: 'building' }), { state: 'ready', link: 'http://preview.test/', prUrl: PR }, now);
     expect(ready).toMatchObject({ ok: true, handoff: { state: 'ready' } });
     expect(changeHandoff(h({ state: 'ready' }), { state: 'live' }, now)).toMatchObject({ ok: true, handoff: { liveAt: now.toISOString() } });
   });
@@ -18,7 +18,7 @@ describe('one accepted idea on its way', () => {
     [h(), { state: 'ready' as const, link: 'http://x/' }, /cannot go straight/],
     [h(), { state: 'live' as const }, /cannot go straight/],
     [h({ state: 'live' }), { state: 'building' as const }, /cannot go straight/],
-    [h({ state: 'building' }), { state: 'ready' as const }, /something to look at/],
+    [h({ state: 'building' }), { state: 'ready' as const, link: 'http://preview.test/' }, /needs its pull request/],
     [h(), { prUrl: 'https://github.com/someone/else/pull/1' }, /pull request/],
     [h(), { link: 'javascript:alert(1)' }, /web address/],
   ])('refuses %#', (from, change, why) => {

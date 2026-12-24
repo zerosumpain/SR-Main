@@ -310,7 +310,7 @@ export function noteFollow(input: FollowInput): NoteFollow {
   const build = stored.build?.data as Partial<BuildData> | undefined;
   const live = input.build && input.build.status === 'open';
   if (input.build?.accepted || build?.acceptedAt) {
-    offers.push({ kind: 'build', state: 'done', label: 'Accepted — it builds overnight', cost: FOLLOW_COST.build, href: `/jkai/develop/backlog?item=${encodeURIComponent(input.build?.slug ?? build?.slug ?? '')}` });
+    offers.push({ kind: 'build', state: 'done', label: 'Accepted, in the queue', cost: FOLLOW_COST.build, href: `/jkai/develop/backlog?item=${encodeURIComponent(input.build?.slug ?? build?.slug ?? '')}` });
   } else if (live) {
     offers.push({ kind: 'build', state: build?.brief && build.slug === input.build?.slug ? 'drafted' : 'offer', label: build?.brief ? 'Accept for build' : 'Draft the build brief', cost: FOLLOW_COST.build });
   }

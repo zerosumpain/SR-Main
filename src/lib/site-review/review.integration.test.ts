@@ -28,7 +28,7 @@ import { getSetting, setSetting } from '$lib/server/models/settings';
 import { setHandoff } from '$lib/selfimprove/backlog';
 import { ensureSystemCollections } from '$lib/selfimprove/seed-apis';
 import { backlogPorts } from './backlog-ports.server';
-import { moveItem, queueItem } from './queue.server';
+import { askFor, dropItem, moveItem, queueItem } from './queue.server';
 import { checkOneShipped, letGo, loadReviewState, reviewedToday, runSiteReview } from './review.server';
 
 const database = process.env.DATABASE_URL ?? '';
@@ -47,6 +47,7 @@ const review = (names: string[], keep: number | null) => {
 const note = async (id: string) => (await db.select().from(daydreamThoughts).where(eq(daydreamThoughts.id, id)))[0];
 let before: unknown;
 let slug = '';
+const asked: string[] = [];
 
 describe.skipIf(!enabled)('the daily review, from choosing a page to whether it worked', () => {
   beforeAll(async () => {
@@ -57,7 +58,7 @@ describe.skipIf(!enabled)('the daily review, from choosing a page to whether it 
   });
   afterAll(async () => {
     await db.delete(daydreamThoughts).where(like(daydreamThoughts.title, `Integration ${RUN}%`));
-    if (slug) await db.delete(datastoreRecords).where(eq(datastoreRecords.key, slug));
+    for (const key of [slug, ...asked].filter(Boolean)) await db.delete(datastoreRecords).where(eq(datastoreRecords.key, key));
     if (before == null) await db.delete(appSettings).where(eq(appSettings.key, KEY));
     else await setSetting(KEY, before);
   });
@@ -79,7 +80,7 @@ describe.skipIf(!enabled)('the daily review, from choosing a page to whether it 
     expect(await runSolution(id, backlogPorts, NOW)).toMatchObject({ ok: true, message: 'In the queue for Claude Code, in SR-Main.' });
     slug = new URL(readSolve((await note(id)).proposedActions)!.stored.done!.href!, 'http://x').searchParams.get('item')!;
     expect((await queueItem(slug))?.handoff).toMatchObject({ state: 'queued', repo: 'SR-Main', noteId: id });
-    for (const change of [{ state: 'building' as const }, { state: 'ready' as const, link: 'http://preview.test/' }, { state: 'live' as const }]) expect((await moveItem(slug, change, NOW)).ok).toBe(true);
+    for (const change of [{ state: 'building' as const }, { state: 'ready' as const, link: 'http://preview.test/', prUrl: 'https://github.com/zerosumpain/SR-Main/pull/1' }, { state: 'live' as const }]) expect((await moveItem(slug, change, NOW)).ok).toBe(true);
 
     mock.create.mockResolvedValue({ choices: [{ message: { content: '{"result":"partly","now":"1","why":"He asked once."}' } }] });
     const h = (await queueItem(slug))!.handoff;
@@ -100,6 +101,28 @@ describe.skipIf(!enabled)('the daily review, from choosing a page to whether it 
     expect((await note(id)).status).toBe('suppressed');
     await letGo(later(20));
     expect(await note(id)).toMatchObject({ status: 'expired', feedback: null });
+  });
+
+  it('puts what he asks for straight in line, once, and never drops his words', async () => {
+    const text = `Integration ${RUN} ask\nThe /news page should say when it was read.`;
+    const first = await askFor({ text, from: 'on the site' }, NOW);
+    expect(first).toMatchObject({ ok: true, title: `Integration ${RUN} ask`, already: false });
+    if (!first.ok) return;
+    asked.push(first.slug);
+    expect(await queueItem(first.slug)).toMatchObject({ detail: text, handoff: { state: 'queued' } });
+    expect(await askFor({ text, from: 'on the site' }, NOW)).toMatchObject({ slug: first.slug, already: true });
+    const other = await askFor({ text: `${text} And who by.`, from: 'on the site' }, NOW);
+    expect(other).toMatchObject({ ok: true, already: false });
+    if (other.ok) asked.push(other.slug);
+    expect(new Set(asked).size).toBe(2);
+    expect(await askFor({ text: `${text} And who by.`, from: 'on the site' }, later(1))).toMatchObject({ slug: asked[1], already: true });
+    // Changing his mind takes it out of line, and asking again puts it back in.
+    expect(await dropItem(asked[0])).toEqual({ ok: true });
+    expect(await queueItem(asked[0])).toBeNull();
+    const again = await askFor({ text, from: 'on the site' }, later(2));
+    expect(again).toMatchObject({ ok: true, already: false });
+    if (again.ok) asked.push(again.slug);
+    expect((await queueItem(asked[2]))?.detail).toBe(text);
   });
 
   it('does not use up a page’s turn when the review fails', async () => {

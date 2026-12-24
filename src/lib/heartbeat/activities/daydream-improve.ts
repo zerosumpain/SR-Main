@@ -98,9 +98,8 @@ export const daydreamImprove: ActivityHandler = {
     let runId: string;
     let data;
     try {
-      // The two builders the engine may not import for itself — the
-      // development delivery behind `/jkai/develop`, and the monitor
-      // generator. Injected here because `$lib/heartbeat -> $lib/jkai` is a
+      // The monitor generator, which the engine may not import for itself.
+      // Injected here because `$lib/heartbeat -> $lib/jkai` is a
       // one-way edge and `$lib/selfimprove -> $lib/jkai` would be a cycle.
       ({ runId, data } = await runImprovementNow({ trigger: 'cron', lanes: liveBuildLanes(), isUserActive: () => isUserActive() }));
     } catch (err) {
@@ -118,7 +117,6 @@ export const daydreamImprove: ActivityHandler = {
     const repaired = data.actions.filter((a) => a.kind === 'tool_repaired').length;
     const queued = data.actions.filter((a) => a.kind === 'backlog_added').length;
     const prs = data.actions.filter((a) => a.kind === 'pr_opened').length;
-    const builds = data.actions.filter((a) => a.kind === 'delivery_started' || a.kind === 'change_requested').length;
     const watches = data.actions.filter((a) => a.kind === 'watch_created').length;
     const policy = data.actions.filter(
       (a) => a.kind === 'policy_published' || a.kind === 'policy_kept' || a.kind === 'policy_reverted',
@@ -129,7 +127,6 @@ export const daydreamImprove: ActivityHandler = {
       `${shipped} tool(s) shipped`,
       ...(repaired ? [`${repaired} repaired`] : []),
       `${queued} queued`,
-      ...(builds ? [`${builds} delivery(ies) → /jkai/develop`] : []),
       ...(watches ? [`${watches} watch(es)`] : []),
       ...(prs ? [`${prs} draft PR(s)`] : []),
       ...(policy ? [`${policy} policy action(s)`] : []),
@@ -159,7 +156,6 @@ export const daydreamImprove: ActivityHandler = {
         repaired,
         queued,
         prs,
-        builds,
         watches,
       },
     };

@@ -51,7 +51,7 @@ describe('a typed line', () => {
 
   it('finds a place by its address when the label says something else', () => {
     expect(hrefs('blog')).toContain('/blog');
-    expect(hrefs('releases')).toContain('/releases');
+    expect(hrefs('releases')).toContain('/releases/work');
   });
 
   it('is a question, not a place, as soon as one word names nothing', () => {

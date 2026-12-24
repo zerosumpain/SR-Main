@@ -3,14 +3,14 @@
   // Nobody else is offered this strip: the other three are not theirs to open.
   import { onMount } from 'svelte';
 
-  type Room = 'log' | 'cost' | 'repositories' | 'pulls';
+  type Room = 'work' | 'log' | 'cost' | 'repositories';
   let { here }: { here: Room } = $props();
 
   const ROOMS: { id: Room; href: string; label: string }[] = [
+    { id: 'work', href: '/releases/work', label: 'On the way' },
     { id: 'log', href: '/releases', label: 'The log' },
     { id: 'cost', href: '/releases/cost', label: 'What it cost' },
     { id: 'repositories', href: '/releases/repositories', label: 'Repositories' },
-    { id: 'pulls', href: '/releases/pulls', label: 'Pull requests' },
   ];
 
   // On a phone the strip is wider than the screen: start it at the room he is in.

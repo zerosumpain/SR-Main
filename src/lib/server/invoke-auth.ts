@@ -46,13 +46,12 @@ const MIN_TOKEN_LEN = 32;
  *
  *   JKAI_INVOKE_COMMISSION_TOKEN   — the commission lane, and NOTHING else
  *
- * A commissioned build spends real money on model-written code, so it has its
- * own credential (overhaul plan, slice 6b). It is deliberately NOT a value of
+ * Asking for a change to the site puts model-written code on its way, so it has
+ * its own credential (overhaul plan, slice 6b). It is deliberately NOT a value of
  * `invokeLaneFor`: every other platform route asks that function "is this the
  * chat application?", and the commission token must answer no to all of them.
  * Only `/api/platform/tools/invoke` asks `presentsCommissionToken`, and then
- * opens only tools on the commission lane (`develop_commission`, and
- * `request_change` while it is an alias) — and even then `principalRefusal`
+ * opens only tools on the commission lane (`develop_commission`) — and even then `principalRefusal`
  * also demands a sealed owner principal, attended in a browser session or on
  * his phone with a Face ID signature the route has checked. The destructive
  * token does not open commissioning. Unset (production's default

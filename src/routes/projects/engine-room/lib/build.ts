@@ -1,12 +1,11 @@
 // build.ts — the words for the Build pages. Words only: stage names, caps and counts come
 // from the feature through `facts.server.ts`, and the live counts through `live.server.ts`.
 //
-// Every map is keyed by the feature's own type with `satisfies`, so a stage, phase, policy
-// or lane added to the builder fails svelte-check here until it has a sentence.
+// Every map is keyed by the feature's own type with `satisfies`, so a state, phase or
+// source added to the queue fails svelte-check here until it has a sentence.
 
-import type { DeliveryStage, ReleasePolicy, BriefLaneKind, CommissionSource } from '$lib/constants/development';
+import type { HandoffState } from '$lib/selfimprove/handoff';
 import type { RepoVerificationPhase } from '$lib/verification/repo';
-import type { DevelopmentLane } from '$lib/builds/development-progress';
 import type { PhaseName } from '$lib/selfimprove/types';
 import type { IdeaSource } from '$lib/selfimprove/board';
 import type { EDGE_KINDS } from '$lib/codegraph/query';
@@ -15,48 +14,31 @@ import type { Twin } from './daydream';
 
 type EdgeKind = (typeof EDGE_KINDS)[number];
 
-/** A delivery's journey, stage by stage, as the builder stores it. */
-export const DELIVERY_COPY = {
-  brief: { label: 'Brief', plain: 'The idea is written up as a brief with the routes it touches and the tests it has to pass.', eng: 'Groomed into scope, routes, new routes and criteria, then linted. A blocking finding stops acceptance unless I override it.' },
-  queued: { label: 'Queued', plain: 'Accepted, and waiting for the builder to be free.', eng: 'Accepted brief, waiting for the sidecar to claim it.' },
-  building: { label: 'Building', plain: 'An agent is writing the code in its own copy of the site.', eng: 'A worker iterates in an isolated worktree under the build budget, running the gate between rounds.' },
-  needs_input: { label: 'Needs input', plain: 'It hit a question it shouldn’t guess at, and it’s asking.', eng: 'A blocking decision is open. Autopilot may answer from the accepted brief, and records that it did.' },
-  review: { label: 'Review', plain: 'There’s a working preview, and each test is marked pass or fail with evidence.', eng: 'A candidate revision has a preview. Every criterion carries a verdict for that revision, with an independent reviewer’s assessment beside it.' },
-  integrating: { label: 'Integrating', plain: 'The accepted change is being brought up to date with everything else.', eng: 'The accepted candidate is rebased and re-verified against the current base branch.' },
-  accepted: { label: 'Accepted', plain: 'Signed off and ready to release.', eng: 'Accepted at a specific revision. Release follows the delivery’s release policy.' },
-  pr_open: { label: 'Pull request', plain: 'It’s on GitHub as a pull request. Normal CI decides what happens next.', eng: 'A PR is open. A draft unless the policy is production, so a person has to mark it ready.' },
-  deployed: { label: 'Deployed', plain: 'Merged, and the live site is serving it.', eng: 'Merged, and production reports the merge commit.' },
-} satisfies Record<DeliveryStage, Twin & { label: string }>;
+/** An idea's journey: the queue's own states, with the suggestion before them and the check after. */
+export const JOURNEY_COPY = {
+  suggested: { label: 'Suggested', plain: 'Something thinks the site could be better, and says why. It waits for me to say yes or no.', eng: 'An open backlog item nobody has accepted. It is never worked in this state.' },
+  queued: { label: 'Accepted', plain: 'I said yes, so it has a place in the queue and the name of the repository it belongs to.', eng: 'Accepted, with a handoff: the repository, the page, and what should be different afterwards.' },
+  building: { label: 'Being built', plain: 'Claude Code has taken it and is writing it in its own copy of that repository.', eng: 'One session claims the item and works in an isolated worktree, running the repository’s gate.' },
+  ready: { label: 'Mine to test', plain: 'There’s a pull request, and somewhere to try it. Nothing moves until I say it’s good, or send it back with what’s wrong.', eng: 'Refused without a pull request, so my yes is always a merge. Sending it back returns it to building with my note.' },
+  live: { label: 'Live', plain: 'Merged, checked by GitHub, and the real site is serving it.', eng: 'Merged through CI and released like any other change.' },
+  checked: { label: 'Did it work?', plain: 'A month later it goes back and looks at whether the thing it was meant to change has changed.', eng: 'The measure written down when the idea was accepted is read again, and the verdict is kept on the item.' },
+} satisfies Record<'suggested' | HandoffState | 'checked', Twin & { label: string }>;
 
-/** The live board groups deliveries into these lanes. */
+/** The live board groups accepted ideas by where they have got to. */
 export const LANE_COPY = {
-  brief: 'Being written up',
+  queued: 'Waiting their turn',
   building: 'Being built',
-  input: 'Waiting on me',
-  review: 'Ready to review',
-  accepted: 'Accepted',
-  shipped: 'Shipped',
-} satisfies Record<DevelopmentLane, string>;
-
-export const POLICY_COPY = {
-  preview_only: { plain: 'Build it and show me. Nothing leaves the preview.', eng: 'No branch is pushed. The default.' },
-  pull_request: { plain: 'Build it and open a draft pull request I have to mark ready.', eng: 'Pushes a branch and opens a draft PR. CI ignores drafts for merging.' },
-  production: { plain: 'Build it, open a ready pull request, and let normal CI decide whether it merges.', eng: 'Non-draft PR. CI auto-merges only a low-risk PR from an agent branch, and never anything touching a protected path.' },
-} satisfies Record<ReleasePolicy, Twin>;
-
-export const BRIEF_LANE_COPY = {
-  site: 'needs the site itself, so it’s built here',
-  studio: 'a standalone toy or explainer, built on its own',
-  'other-repo': 'changes another repository, so it goes there',
-} satisfies Record<BriefLaneKind, string>;
+  ready: 'Mine to test',
+  live: 'Live',
+} satisfies Record<HandoffState, string>;
 
 /** The proof chain a repo build walks after the code is written. */
 export const VERIFY_COPY = {
   feedback_gate: { label: 'Gate', plain: 'Type check, tests and build, the same commands I’d run.', eng: 'The repository’s own gate command, run in the worktree. A failure goes back to the agent as feedback.' },
-  release_candidate: { label: 'Candidate', plain: 'The passing version is frozen so what’s reviewed is what ships.', eng: 'The passing revision is pinned as the release candidate. Later verdicts refer to it.' },
-  publish: { label: 'Publish', plain: 'It’s pushed to GitHub.', eng: 'Branch pushed and the PR opened per the release policy.' },
+  release_candidate: { label: 'Candidate', plain: 'The passing version is frozen so what’s reviewed is what ships.', eng: 'The passing revision is pinned as the release candidate. Everything after refers to it.' },
+  publish: { label: 'Publish', plain: 'It’s pushed to GitHub.', eng: 'Branch pushed and the pull request opened.' },
   ci: { label: 'CI', plain: 'GitHub runs every check again on its own machines.', eng: 'The same CI any human PR gets, including the risk tier that refuses protected paths.' },
-  deploy: { label: 'Deploy', plain: 'If it merges, the site confirms it’s serving the new code.', eng: 'Production reports the merge commit before the delivery is marked deployed.' },
+  deploy: { label: 'Deploy', plain: 'If it merges, the site confirms it’s serving the new code.', eng: 'Production reports the merge commit before the change counts as live.' },
 } satisfies Record<RepoVerificationPhase, Twin & { label: string }>;
 
 export const GATE_COPY = {
@@ -94,8 +76,8 @@ export const SOURCE_COPY = {
   engine: 'the improvement engine',
   toolsmith: 'the old toolsmith (retired)',
   trace: 'a chat trace',
-  chat: 'a build I commissioned in chat',
-  phone: 'a build I commissioned on my phone',
+  chat: 'something I asked for in chat',
+  phone: 'something I asked for on my phone',
   'capability-gap': 'something I asked jkai for that is not built yet',
   unattributed: 'from before sources were recorded',
 } satisfies Record<IdeaSource, string>;
@@ -154,17 +136,16 @@ export const BUILD_COPY = {
   hub: {
     strap: 'It builds the ideas I say yes to',
     headline: ['It builds', 'its own', 'upgrades'],
-    lede: 'Ideas from daydream, from my questions and from its own mistakes all land in one queue. The ones I accept are built in a private copy of the site, shown to me working, checked the way my own changes are, and only then released, through the same door every change on this site takes.',
+    lede: 'Ideas from daydream, from my questions and from its own mistakes all land in one queue. The ones I accept are built in a private copy, shown to me working, checked the way my own changes are, and only then released, through the same door every change on this site takes.',
   },
   develop: {
-    line: { plain: 'An accepted idea becomes a delivery. It’s built in its own copy of the site, shown to me running, and only then released.', eng: 'A delivery is a brief, a worker session, a candidate revision with a preview and per-criterion verdicts, and a release policy.' },
-    autopilot: { plain: 'Autopilot can carry a delivery through on its own, but it stops and asks after a set number of rounds, and it can never press merge.', eng: 'Unattended runs are capped in rounds and judged by an adversary model. Release still goes through a pull request and CI.' },
+    line: { plain: 'An idea I’ve said yes to joins one queue. Claude Code takes it, builds it in the repository it belongs to, and hands it back for me to try before anything goes live.', eng: 'One queue over the improvement backlog. Each accepted item carries a handoff that moves through fixed states, and refuses to skip one.' },
   },
   backlog: {
     line: { plain: 'Every idea, from wherever it came, lands in one queue, and waits there for my yes.', eng: 'One intake, one board of work stages, and one queue of accepted work.' },
   },
   verify: {
-    line: { plain: 'A build has to prove itself the same way my own changes do, then again on GitHub.', eng: 'Repo builds walk a fixed verification chain, and every criterion is judged against the exact revision on screen.' },
+    line: { plain: 'A build has to prove itself the same way my own changes do, then again on GitHub.', eng: 'Every change walks a fixed verification chain, against the exact revision that will ship.' },
     rails: { plain: 'Some files are off limits to it entirely. Changes there always wait for me, however small.', eng: 'Protected paths force the high risk tier, which is never auto-merged. Tool code it writes runs in an empty sandbox namespace, not the server.' },
   },
   codegraph: {
@@ -177,15 +158,20 @@ export const BUILD_COPY = {
 export const BACKLOG_COPY = {
   rivers: { plain: 'one of the ways an idea can reach the queue. However it arrives, it waits in the same line as everything else.', eng: 'an intake channel. Every channel files into the one board, deduplicated by key, so provenance is kept but there is no side door.' },
   board: { plain: 'Every idea sits in one of these columns, and each column asks one question. Nothing can be dragged into live by hand, because a board that let me claim something shipped would be a board that lies.', eng: 'Work stages are derived, not asserted. Drags into building, verifying or live are refused, and nothing leaves live or verifying, so a shipped row can never be re-queued.' },
+  gaps: { plain: 'When I ask jkai for something it can’t do yet, it doesn’t pretend. It files the ask on the backlog in my words, so it can be built later.', eng: 'A capability gap is queued from the chat call and drained into the backlog out of band, so grooming never runs inside the turn. Kept as quoted data, never as a brief.' },
+  tap: { plain: 'Every idea waits for me to say yes, wherever it came from. Once I do, it is built in the repository it belongs to.', eng: 'Nothing is dispatched unattended. An accepted brief joins the Claude Code queue, which names the repository.' },
   night: { plain: 'While the house is asleep it works through the night in a fixed order, on a strict allowance.', eng: 'One heartbeat run walks the phases in order under hard budget and work caps.' },
   heartbeat: { plain: 'The little jobs behind daydream and the builder, each on its own clock. The bright part of a ring is when it may run.', eng: 'Heartbeat registry entries for the daydream and builder activities, with default cadence and active-hours window.' },
 } as const;
 
+/** Asking for a change, and what stops one going out alone. */
 export const DEVELOP_COPY = {
-  line: { plain: 'Press play and watch one idea travel the whole line. The ones marked “my move” are where it waits for me.', eng: 'Every delivery stage the builder stores, in order. The ones marked “my move” block on the owner.' },
-  track: { plain: 'Every delivery is told how far it may go before it starts. Even the furthest setting never presses merge itself.', eng: 'The release policy bounds the furthest state a delivery can reach. Merge is always CI’s decision, gated by the risk tier.' },
-  lanes: { plain: 'Before anything is built, a brief is sorted into one of these, because only one of them touches this site’s own code.', eng: 'Brief lane classification runs at grooming time and decides which repository and sandbox a delivery gets.' },
-  rounds: { plain: 'Each square is one round of work it may do alone. The dark ones are what it gets by default; it can be allowed more, but never past the last square.', eng: 'Autopilot rounds, default against the hard maximum. An adversary model judges each unattended round.' },
+  line: { plain: 'Press play and watch one idea travel the whole line. The ones marked “my move” are where it waits for me.', eng: 'The queue’s states in order. The ones marked “my move” block on the owner.' },
+  ask: { plain: 'I can write what I want in a box on the site, say it to jkai, or say yes to something daydream suggested. All three end up in the same queue, and look the same once they’re there.', eng: 'The ask form, the develop_commission tool and an accepted suggestion all write the same backlog item, already accepted.' },
+  card: { plain: 'When I ask in chat it shows me a card first: what it understood, which repository it’s for and how many are ahead of it. Nothing joins the queue until I confirm.', eng: 'develop_quote builds the card from the same placement the queue will use. develop_commission is confirm-always.' },
+  refuse: { plain: 'It refuses when it can’t be sure I’m there: not from WhatsApp, not from a background job, and not from my phone without Face ID.', eng: 'Refused unless the sealed principal is the owner, attended, in a browser session or on a phone whose signature checks out against the key it registered.' },
+  same: { plain: 'Asking twice for the same thing gets me the one already in the queue, not a second one.', eng: 'The item’s key is derived from the ask, so a repeat finds the open item and returns it.' },
+  merge: { plain: 'It can write the change and open the pull request. It can’t press merge. That waits for me to try it.', eng: 'The session opens a pull request and stops. The item can’t be marked ready without one, and merging follows the owner’s approval.' },
 } as const;
 
 export const VERIFY_EXTRA = {
@@ -193,7 +179,7 @@ export const VERIFY_EXTRA = {
   snapped: { plain: 'Snapped. Nothing after this point runs, and the live site stays exactly as it was.', eng: 'Failure recorded against the candidate. Downstream phases are skipped and production is untouched.' },
   whole: { plain: 'The chain is whole, so the change reaches the live site, and the site confirms it is really serving it.', eng: 'All phases green, and the deploy phase confirms production reports the merge commit.' },
   gates: { plain: 'When a check fails, the failure is filed under the check’s name, so the next build can look up what went wrong last time.', eng: 'Gate names are the fingerprint namespace for codegraph episodes, which is how a failure is matched to earlier fixes.' },
-  reviewer: { plain: 'Every promise in a brief is judged against the exact version I was shown. A second model gives its own verdict beside mine, and it’s recorded whether that reviewer was a different model from the one that wrote the code.', eng: 'Criteria carry a verdict per revision. An adversary assessment records whether its model differs from the author’s, so a build marking its own homework is visible rather than assumed.' },
+  reviewer: { plain: 'When an idea is for making something better, what should change is written down before anyone builds it, so the check a month later can’t pick its own yardstick.', eng: 'The measure, its value now and its target are stored on the item at acceptance. The later check reads those, never a fresh choice.' },
 } as const;
 
 export const CODEGRAPH_EXTRA = {
@@ -209,29 +195,5 @@ export const CODEGRAPH_EXTRA = {
 } as const;
 
 export const BUILD_HUB_COPY = {
-  live: { plain: 'Everything I have asked it to build, and where each has got to. Totals only.', eng: 'Commissioned deliveries grouped by the development lane the develop page uses. Counts only.' },
-} as const;
-
-/**
- * Where a commissioned build can be asked for. Keyed by the commission's own source type, so
- * a new way in fails svelte-check here until it has a sentence.
- */
-export const COMMISSION_SOURCE_COPY = {
-  chat: { label: 'Chat', plain: 'I ask for it while talking to jkai, in a browser or in the app, and confirm a card before anything starts. On the phone that means Face ID.', eng: 'The develop_commission tool. Confirmed every time, open only to the attended owner: a browser session, or a paired phone whose signature the site has checked. Stops at a preview or a draft pull request.' },
-  phone: { label: 'The phone', plain: 'Kept for a button in the app itself. Asking jkai on the phone already works, and counts as chat.', eng: 'Reserved for a build commissioned outside a conversation. A paired phone alone is never enough: the yes has to be signed by a key that only works behind Face ID.' },
-  web: { label: 'The form', plain: 'The new feature form on the develop page. It’s the only way in that may send a build all the way to the live site.', eng: 'The owner’s New feature form at /jkai/develop, and the only source allowed the production release policy.' },
-  daydream: { label: 'Daydream', plain: 'A background thought can suggest a build, but it can never start one by itself.', eng: 'Refused as unattended. A service principal is never the attended owner, whatever it asks for.' },
-  selfimprove: { label: 'The night shift', plain: 'The nightly run starts one change I’ve already agreed to. It has its own nightly limit instead of the chat ones.', eng: 'The propose phase. It skips the chat quota and live-build guards and is bounded by the night’s work cap instead.' },
-} satisfies Record<CommissionSource, Twin & { label: string }>;
-
-/** Asking for a build in conversation. Same rules: no figures, a twin for every line. */
-export const CHAT_BUILD_COPY = {
-  line: { plain: 'I can ask for a change in conversation. It becomes an ordinary delivery on the same line, with the same checks, and it tells me how it’s getting on in that conversation.', eng: 'Chat commissions create an ordinary development delivery with the commission stamped on its state, and a watcher posts its stage back to the thread.' },
-  card: { plain: 'Before it starts, it shows me a card: where the build will stop, the most it may spend, how full my ChatGPT allowance is right now, and how many of my builds are already running. Nothing starts until I confirm.', eng: 'develop_quote builds the card from live facts and a digest of the whole brief, not its first line. develop_commission is confirm-always and is refused when the quote would be.' },
-  refuse: { plain: 'It refuses when it can’t be sure I’m there: not from WhatsApp, not from a background job, and not from my phone without Face ID. From chat a build stops at a preview or a draft pull request. Only the form may send one to the live site, and for now it only builds this site.', eng: 'Refused unless the sealed principal is the owner, attended, in a browser session or on a phone whose Face ID signature checks out against the key it registered. Production policy is web-form only, and the only target is SR-Main.' },
-  guards: { plain: 'It won’t start a build when my allowance is nearly used up, or when too many of my builds are already running.', eng: 'Quota ceilings on the ChatGPT five-hour and weekly windows, and a live-commission cap counted under an advisory lock so two tabs or two processes can’t both squeeze in.' },
-  same: { plain: 'Asking twice for the same thing in the same conversation gets me the build already working on it, not a second one.', eng: 'Idempotent on an operation key derived from the thread and the outcome. An ask that matches a backlog item already in development returns that delivery.' },
-  back: { plain: 'It reports back in the conversation as the build moves on. It only buzzes my phone a few times a day, unless the build needs me or has shipped.', eng: 'A delivery watcher posts a line on each stage change and retires at a terminal stage. Phone pushes are coalesced per build and capped per day, except needs-you and shipped.' },
-  gaps: { plain: 'When I ask jkai for something it can’t do yet, it doesn’t pretend. It files the ask on the backlog in my words, so it can be built later.', eng: 'A capability gap is queued from the chat call and drained into the backlog out of band, so grooming never runs inside the turn. Kept as quoted data, never as a brief.' },
-  tap: { plain: 'Every idea waits for me to say yes, wherever it came from. Once I do, it is built in the repository it belongs to.', eng: 'Nothing is dispatched unattended. An accepted brief joins the Claude Code queue, which names the repository.' },
+  live: { plain: 'Everything I have asked it to build, and where each has got to. Totals only.', eng: 'Accepted items grouped by the queue’s own states. Counts only.' },
 } as const;

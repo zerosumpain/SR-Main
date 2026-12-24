@@ -388,7 +388,7 @@ export type {
   BacklogEffort, BacklogRisk, BacklogReadinessStatus, BacklogRelationKind, BacklogRelation,
   BacklogGroomingTurn, BacklogNote, GroomedBrief as BacklogGroomingData,
 } from '$lib/jkai/development-brief';
-import type { BacklogNote, GroomedBrief as BacklogGroomingData, DeliveryBriefFields } from '$lib/jkai/development-brief';
+import type { BacklogNote, GroomedBrief as BacklogGroomingData } from '$lib/jkai/development-brief';
 
 
 
@@ -600,45 +600,19 @@ export interface EpicData {
 }
 
 /**
- * The two builders self-improvement cannot reach for itself.
- *
- * Declared here and IMPLEMENTED in `$lib/heartbeat/build-lanes.ts`, which is
- * the only direction the module boundaries allow: `$lib/jkai` already imports
- * `$lib/selfimprove`, so importing `$lib/jkai/development-create.server` from
- * this module would open a `jkai <-> selfimprove` cycle, and importing
- * `$lib/heartbeat` would open a `heartbeat <-> selfimprove` one. Injection also
- * means a test can hand the run fakes and assert what it dispatched.
+ * What self-improvement cannot reach for itself. Declared here and implemented
+ * in `$lib/heartbeat/build-lanes.ts`, which is the only direction the module
+ * boundaries allow. A test can hand the run a fake.
  */
 export interface LaneResult {
-  /** Stable reference to what the lane made — `delivery:<buildId>` or
-   *  `monitor:<workflowId>` (older items carry `build:<id>` from change
-   *  requests). Stored on the item as `buildRef`. */
+  /** What the lane made: `monitor:<workflowId>`. Older items carry
+   *  `delivery:<buildId>` or `build:<id>`. Stored on the item as `buildRef`. */
   ref: string;
   /** What to show the owner. */
   label: string;
-  /** The lane handed back work that already existed for this idea (a live
-   *  delivery) instead of starting more. Nothing new was spent. */
-  reused?: boolean;
-}
-
-/** An accepted backlog brief, shaped as a development delivery's fields. */
-export interface DeliveryRequest {
-  title: string;
-  /** The intended outcome; the delivery's brief and the build's prompt. */
-  outcome: string;
-  criteria: string[];
-  brief: DeliveryBriefFields['brief'];
-  /** Present when the brief was groomed by the one groomer: the delivery
-   *  starts groomed, and autopilot checks and accepts it rather than
-   *  grooming it again. */
-  grooming?: DeliveryBriefFields['grooming'];
-  /** The backlog item's identity, so a second ask for it finds this delivery. */
-  backlogSlug: string;
 }
 
 export interface BuildLanes {
-  /** Start a `/jkai/develop` development delivery from an accepted brief. */
-  startDelivery?: (input: DeliveryRequest) => Promise<LaneResult>;
   /** Turn a description into a recurring, scheduled monitor. */
   createWatch?: (input: { description: string }) => Promise<LaneResult>;
 }

@@ -300,7 +300,7 @@
 
   <header class="page-hdr">
     <div class="hdr-left">
-      <a class="row-link" href="/jkai/develop?tab=archive">← all builds</a>
+      <a class="row-link" href="/jkai/builds">← all builds</a>
       <div class="kicker">
         jkai build ·
         <!-- The bucket, not the raw status: `completed` is claimed by a
@@ -331,7 +331,10 @@
   <IterationInspector iterations={iterations ?? []} buildPrompt={build?.prompt ?? null} />
 
   <div class="actions-row">
-    {#if build.status === 'running'}
+    {#if data.asked}
+      <!-- A change Develop built: kept to read. It can be stopped, and never started again. -->
+      {#if build.status === 'running' || build.status === 'paused'}<button class="nm-btn-ghost" disabled={acting !== null} onclick={() => controlAction('stop')}>Stop</button>{/if}
+    {:else if build.status === 'running'}
       <button class="nm-btn-ghost" disabled={acting !== null} onclick={() => controlAction('pause')}>Pause</button>
       <button class="nm-btn-ghost" disabled={acting !== null} onclick={() => controlAction('stop')}>Stop</button>
     {:else if build.status === 'paused'}
@@ -383,7 +386,7 @@
   <!-- Duplicate App URL section removed — the sticky preview banner above
        (preview-banner) already shows the URL with copy + open buttons. -->
 
-  {#if build.status === 'failed'}
+  {#if build.status === 'failed' && !data.asked}
     <FailureRecovery
       buildId={build.id}
       failureKind={build.failure?.kind ?? null}
@@ -396,14 +399,16 @@
        into the agent's next turn, prefix with `# ` to pin a directive,
        prefix with `$ ` to run a shell command in the workdir, Ctrl+C to
        interrupt the in-flight pi process. -->
-  <BuildSessionPanel buildId={build.id} />
+  {#if !data.asked}<BuildSessionPanel buildId={build.id} />{/if}
   {#if build.status === 'running' && build.planStatus === 'pending'}
     <section class="nm-sec planning-banner">
       <header class="nm-sec-hd"><span class="sr-label-tight">Planning…</span></header>
       <p class="dim">The proposer/critic debate is running. The first draft normally lands in 30-60s and revisions in another 30-60s. The plan editor will open as soon as the planner finishes — you'll be asked to approve, re-plan, or skip before any code is written.</p>
     </section>
   {/if}
-  {#if build.planStatus === 'pending' && build.status !== 'running' && build.status !== 'failed'}
+  {#if data.asked}
+    <!-- Nothing left to approve. -->
+  {:else if build.planStatus === 'pending' && build.status !== 'running' && build.status !== 'failed'}
     <PlanEditor plan={feed.proposedPlan ?? iter0?.plan ?? ''} buildId={build.id} onAfter={refresh} />
   {:else if build.status === 'awaiting_iter_approval'}
     <IterApproval buildId={build.id} onAfter={refresh} />

@@ -38,7 +38,7 @@ export function localRoute(value) {
 export function previewPlan(input, routes, required = true) {
   if (!Array.isArray(routes) || routes.length > 12) throw new Error('Provide at most twelve target routes.');
   const targets = routes.map(localRoute);
-  if (!input && !required) return { complete: false, routes: targets.length ? targets : ['/jkai/develop'], scenarios: [] };
+  if (!input && !required) return { complete: false, routes: targets.length ? targets : ['/jkai/builds'], scenarios: [] };
   if (!targets.length) throw new Error('Set a target route in the accepted brief before building a working preview.');
   if (!input || typeof input.complete !== 'boolean' || !Array.isArray(input.scenarios) || !input.scenarios.length || input.scenarios.length > 12) throw new Error('Create .development-preview.json with complete:false and a core interaction scenario before continuing.');
   const short = (/** @type {unknown} */ value) => typeof value === 'string' && value.trim().length > 0 && value.length <= 500;

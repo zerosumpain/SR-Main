@@ -47,7 +47,7 @@
         rows: [
           { label: 'Chat', href: '/jkai', meta: 'THREAD' },
           { label: 'Intel', href: '/jkai/intel', meta: 'THE WORLD' },
-          { label: 'Develop', href: '/jkai/develop', meta: 'AUTONOMOUS' },
+          { label: 'Shipped', href: '/releases/work', meta: 'On the way' },
         ].filter((r) => mayFollow(r.href, reach)),
       },
     ],

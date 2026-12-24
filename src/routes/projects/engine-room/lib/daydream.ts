@@ -25,8 +25,8 @@ export interface Twin {
 export const STAGE_ENG = {
   spotted: 'A think cycle writes a note with its citations. Code audits every citation before the note is stored, and the note sits on the Inbox with no verdict yet.',
   decide: 'The note waits on my verdict (useful, not useful, not for me) or on a double-check I asked for. Nothing downstream runs until one of those lands.',
-  motion: 'An approved double-check is queued as a commission and re-reads the cited sources, or a build idea sits in the backlog as an accepted brief waiting for a delivery slot.',
-  result: 'The commission completes with a report, or the delivery ships. My verdict on the outcome is stored against the note and is what the impact page counts.',
+  motion: 'An approved double-check is queued as a commission and re-reads the cited sources, or a build idea sits in the backlog as an accepted brief in the queue, waiting for Claude Code.',
+  result: 'The commission completes with a report, or the build goes live. My verdict on the outcome is stored against the note and is what the impact page counts.',
 } satisfies Record<Stage, string>;
 
 /** Whose turn each stage is, for the travelling note on the Inbox page. */

@@ -1,6 +1,6 @@
 <script lang="ts">
-  // AssemblyLine — a delivery's stages as stations on a conveyor, with a parcel that rides
-  // to whichever station is picked. Play walks it from brief to deployed. Stations that wait
+  // AssemblyLine — an idea's stages as stations on a conveyor, with a parcel that rides
+  // to whichever station is picked. Play walks it from suggested to live. Stations that wait
   // on me say so.
   //
   // Built in HTML and CSS rather than one SVG so the station names stay real text at any
@@ -52,7 +52,7 @@
     <div class="c-head"><p class="label">Station {idx + 1} of {n}{cur?.mine ? ', waits on me' : ''}</p><p class="title">{cur?.label}</p></div>
     <div class="c-body">
       <p class="say">{cur?.text}</p>
-      <button class="er-btn" onclick={play} aria-pressed={playing}>{playing ? 'Pause' : 'Run a delivery'}</button>
+      <button class="er-btn" onclick={play} aria-pressed={playing}>{playing ? 'Pause' : 'Send one down the line'}</button>
     </div>
   </div>
 </div>

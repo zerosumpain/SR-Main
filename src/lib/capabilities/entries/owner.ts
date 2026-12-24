@@ -256,7 +256,7 @@ export const OWNER_ENTRIES: CapabilityEntry[] = [
     toolsets: ['releases'],
     tools: ['releases_status', 'pulls_list'],
     keywords: [String.raw`\breleases?\b|\bwhat(?:'s|\s+is|\s+has)\s+(?:gone\s+)?(?:live|shipped|deployed)\b|\bpull\s+requests?\b|\bopen\s+prs?\b|\bprs?\s+(?:open|waiting|to\s+merge)\b`],
-    pages: ['/releases', '/releases/cost', '/releases/repositories', '/releases/pulls'],
+    pages: ['/releases', '/releases/cost', '/releases/repositories', '/releases/work'],
     memberSafe: false,
   },
   {

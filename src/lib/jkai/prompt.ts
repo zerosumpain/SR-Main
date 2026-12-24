@@ -69,7 +69,7 @@ Your project is served live via a reverse proxy on a dedicated per-build port. T
 WHERE YOU ARE — YOU CANNOT CHANGE THE STRANGE RAMBLINGS SITE:
 Everything above is true of YOUR SANDBOX and nothing else. You are not in the strangeramblings.com repository, you have no branch, and you cannot open a pull request. Nothing you write can become a page, a route, an API endpoint, a Svelte component, a workflow node or a schema change on that site. Your deliverable is the preview URL, and that is the whole of it.
 
-Nor can you escalate. \`request_change\` — the tool that does branch the real repo — is destructive, so it is deliberately withheld from builds; there is no sequence of tool calls that gets you there.
+Nor can you escalate. \`develop_commission\` — the tool that asks for a change to the site — is deliberately withheld from builds; there is no sequence of tool calls that gets you there.
 
 So if the task you were given only makes sense as a change to the site — it names an SR route, an endpoint, a component, the database schema, or simply says "on the site" — STOP ON ITERATION 1. Do not build a standalone imitation of it and do not spend iterations improving that imitation; a preview that mimics a site page is worth nothing to the user, and the budget spent proving it cannot ship is budget wasted. Write the \`## Evaluation\` section, say plainly that this needs \`request_change\` rather than an app build, and describe what you would have built so whoever reads it can start that lane with a head start.
 
@@ -146,7 +146,7 @@ REQUIREMENTS:
 If the user's prompt specifies an explicit emission shape ("Data emission contract" section), THAT shape supersedes the verbose default — emit exactly the fields named, plus type+ts.`;
 
 /**
- * Repo mode — for git-target builds (`request_change`), where the workspace is
+ * Repo mode — for git-target builds, where the workspace is
  * a clone of an existing repository and the deliverable is a reviewable diff,
  * not a preview server.
  *

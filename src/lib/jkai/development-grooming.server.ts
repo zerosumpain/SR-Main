@@ -4,6 +4,7 @@ import { resolveDefaultModel } from '$lib/server/models/settings';
 import { withActivity } from '$lib/context/activity';
 import { JKAI_ITEM, SECTIONS, SITE_ITEMS } from '$lib/nav/site-nav';
 import {
+  MAX_DETAIL,
   BRIEF_WORK_KINDS, STANDALONE_REPOS, normaliseGrooming, parseLane,
   type BriefWorkKind, type GroomingCandidate, type GroomingModelResult,
 } from './development-brief';
@@ -183,7 +184,7 @@ export function coerceGroomingResult(raw: unknown, input: GroomBacklogInput, mod
     assistantMessage,
     suggestions: {
       title: safeText(suggestions.title, 200) || safeText(input.title, 200),
-      detail: safeText(suggestions.detail, 2_000) || safeText(input.detail, 2_000),
+      detail: safeText(suggestions.detail, MAX_DETAIL) || safeText(input.detail, MAX_DETAIL),
       kind: kind(suggestions.kind, kind(input.kind, 'feature')),
       priority: priority(suggestions.priority, priority(input.priority, 3)),
     },
@@ -198,7 +199,7 @@ export function coerceGroomingResult(raw: unknown, input: GroomBacklogInput, mod
   };
 }
 
-const BACKLOG_SYSTEM = `You are the product and technical grooming partner for Daydream's self-improvement backlog. An accepted item becomes a /jkai/develop delivery and this brief becomes its brief, so groom it to the same standard.
+const BACKLOG_SYSTEM = `You are the product and technical grooming partner for Daydream's self-improvement backlog. An accepted item joins the queue Claude Code works through, and this brief is what the session building it reads.
 
 Turn a rough idea into a compact, implementation-ready contract for an autonomous build engine. Be useful immediately: make a best-effort draft on every turn. Ask only focused questions whose answers materially change scope, safety, data handling, or acceptance. If the user asks a question, answer it in assistantMessage and update the full draft to reflect the answer.
 
@@ -256,7 +257,7 @@ export async function groomBacklogBrief(input: GroomBacklogInput, backlog: Backl
     { role: 'user', content: `CURRENT FEATURE
 slug: ${safeText(input.slug, 200) || '(new)'}
 title: ${safeText(input.title, 200) || '(untitled)'}
-detail: ${safeText(input.detail, 2_000) || '(not supplied)'}
+detail: ${safeText(input.detail, MAX_DETAIL) || '(not supplied)'}
 kind: ${kind(input.kind, 'feature')}
 priority: ${priority(input.priority, 3)}
 

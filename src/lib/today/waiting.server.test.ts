@@ -1,18 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { DeliveryState } from '$lib/constants/development';
 import type { BacklogItemData } from '$lib/selfimprove/types';
 
 const m = vi.hoisted(() => ({
-  build: null as unknown, item: null as unknown, open: [] as unknown[],
-  develop: vi.fn(), groom: vi.fn(), draft: vi.fn(), update: vi.fn(), priority: vi.fn(), park: vi.fn(), doctor: vi.fn(), act: vi.fn(), day: vi.fn(), asking: vi.fn(), start: vi.fn(),
+  ready: null as unknown, item: null as unknown, open: [] as unknown[],
+  answer: vi.fn(), groom: vi.fn(), draft: vi.fn(), update: vi.fn(), priority: vi.fn(), park: vi.fn(), doctor: vi.fn(), act: vi.fn(), day: vi.fn(), asking: vi.fn(), start: vi.fn(),
 }));
-vi.mock('$lib/db', () => {
-  const chain: Record<string, unknown> = {};
-  for (const k of ['from', 'innerJoin', 'where', 'orderBy']) chain[k] = () => chain;
-  chain.limit = async () => (m.build ? [m.build] : []);
-  return { db: { select: () => chain, execute: async () => ({ rows: [] }) } };
-});
-vi.mock('$lib/jkai/development-actions.server', () => ({ runDevelopmentAction: m.develop }));
+vi.mock('$lib/db', () => ({ db: { execute: async () => ({ rows: [] }) } }));
+vi.mock('$lib/site-review/queue.server', () => ({ loadQueue: async () => (m.ready ? [m.ready] : []), queueItem: async () => m.ready, answerItem: m.answer }));
 vi.mock('$lib/site-review/backlog-ports.server', () => ({ backlogPorts: () => ({ groom: m.groom }) }));
 vi.mock('$lib/selfimprove/backlog', () => ({
   MAX_ATTEMPTS: 4, getBacklogItem: async () => m.item, listBacklog: async () => m.open, saveBriefDraft: m.draft, updateBacklogItem: m.update, setPriority: m.priority, setParked: m.park,
@@ -23,17 +17,12 @@ vi.mock('$lib/workflows-client/start-run', () => ({ startRun: m.start }));
 vi.mock('$lib/connectors/watch-store', () => ({ connectorAttention: async () => ({ items: [], checkedAt: null }) }));
 vi.mock('$lib/daydream/summary.server', () => ({ loadDaydreamSummary: async () => ({ waiting: [] }) }));
 
-import { newDelivery } from '$lib/jkai/development';
 import { answerWaiting, loadWaiting, waitingSubject } from './waiting.server';
 
 const now = new Date('2026-12-22T21:00:00Z');
 const at = '2026-12-22T09:00:00Z';
 const ask = (id: string, op: string, p: { text?: string; version?: string | null } = {}) => answerWaiting({ id, op, text: '', version: null, ...p }, now);
 
-const build = (p: Partial<DeliveryState> = {}, brief: Partial<DeliveryState['brief']> = {}, revision = 7) => {
-  const s = newDelivery('A thing', 'Platform', ['It works']);
-  return { buildId: 'b1', title: 'A thing', prompt: 'a thing', status: 'paused', outcome: null, updatedAt: new Date(at), revision, state: { ...s, ...p, brief: { ...s.brief, revision: 3, routes: ['/a', '/b'], ...brief } } };
-};
 const idea = (p: Partial<BacklogItemData> = {}): BacklogItemData => ({ slug: 'digest', title: 'Weekly digest', detail: 'One email', kind: 'feature', status: 'open', priority: 1, attempts: 0, createdAt: at, updatedAt: at, ...p });
 const brief = (p: object = {}) => ({
   outcome: 'A digest', acceptanceCriteria: [], nonGoals: [], assumptions: [], openQuestions: [], effort: 'small', risk: 'low', assistantSummary: 'One email a week.', groomedAt: at, revision: 2,
@@ -42,8 +31,7 @@ const brief = (p: object = {}) => ({
 
 beforeEach(() => {
   vi.clearAllMocks();
-  m.build = null; m.item = null; m.open = [];
-  m.develop.mockImplementation(async () => new Response('{"ok":true}'));
+  m.ready = null; m.item = null; m.open = [];
   m.draft.mockImplementation(async (_slug: string, grooming: object) => ({ ...(m.item as object), grooming }));
   m.park.mockImplementation(async () => idea());
   m.act.mockResolvedValue({ status: 200, body: { ok: true } });
@@ -62,69 +50,24 @@ describe('what Face ID signs', () => {
   });
 });
 
-describe('a build', () => {
-  const actions = () => m.develop.mock.calls.map(([, b]) => (b as { action: string }).action);
-
-  it('is built as it stands: the brief it read, every fault it was shown, then set going', async () => {
-    m.build = build({ stage: 'brief' }, { outcome: 'It does a thing', lint: { revision: 3, at, lane: { lane: 'other-repo', repo: 'x/y', reason: 'r', source: 'grooming' }, findings: [], routesChecked: true } });
-    expect(await ask('build:b1', 'build', { version: '7' })).toMatchObject({ status: 200, body: { ok: true, item: null } });
-    expect(actions()).toEqual(['brief', 'autopilot']);
-    const sent = m.develop.mock.calls[0][1];
-    expect(sent).toMatchObject({ revision: 7, briefRevision: 3, outcome: 'It does a thing', routes: '/a\n/b', criteria: 'It works', override: { lane: true, lint: true } });
-    expect(sent.override.acknowledged).toHaveLength(1);
+describe('finished work', () => {
+  const ready = (h: object = {}) => ({ slug: 'tides', title: 'Tide times', detail: '', criteria: [], handoff: { state: 'ready', at, repo: 'SR-Main', link: null, note: null, approvedAt: null, ...h } });
+  it('goes back to the queue with his reason, on the version he read', async () => {
+    m.ready = ready();
+    m.answer.mockResolvedValue({ ok: true });
+    expect(await ask('build:tides', 'back', { version: 'older', text: 'Wrong port' })).toMatchObject({ status: 409, body: { item: { version: at } } });
+    expect(m.answer).not.toHaveBeenCalled();
+    expect(await ask('build:tides', 'back', { version: at, text: 'Wrong port' })).toMatchObject({ status: 200, body: { item: null } });
+    expect(m.answer).toHaveBeenCalledWith('tides', { good: false, why: 'Wrong port' }, now);
   });
-  it('is refused when it has changed since he read it, and nothing is sent', async () => {
-    m.build = build({ stage: 'brief' });
-    const reply = await ask('build:b1', 'build', { version: '6' });
-    expect(reply).toMatchObject({ status: 409, body: { error: expect.stringMatching(/changed since you read it/), item: { version: '7' } } });
-    expect(m.develop).not.toHaveBeenCalled();
-  });
-  it('takes an answer to a question, then carries on', async () => {
-    m.build = build({ stage: 'needs_input', decisions: [{ id: 'd1', question: 'Blue or green?', answer: null }] }, { acceptedAt: at });
-    m.develop.mockImplementationOnce(async () => {
-      m.build = build({ stage: 'building', decisions: [{ id: 'd1', question: 'Blue or green?', answer: 'Blue' }] }, { acceptedAt: at }, 8);
-      return new Response('{"ok":true}');
-    });
-    expect(await ask('build:b1', 'answer', { version: '7', text: 'Blue' })).toMatchObject({ status: 200 });
-    expect(m.develop.mock.calls.map(([, b]) => b)).toEqual([
-      { action: 'answer', decisionId: 'd1', answer: 'Blue', revision: 7 },
-      { action: 'autopilot', enabled: true, revision: 8 },
-    ]);
-  });
-  it('has the brief rewritten when the question was in the brief, and needs words to do it', async () => {
-    m.build = build({ stage: 'brief' }, { questions: 'Which inbox?' });
-    expect(await ask('build:b1', 'answer', { version: '7' })).toMatchObject({ status: 400 });
-    expect(await ask('build:b1', 'answer', { version: '7', text: 'The first' })).toMatchObject({ status: 200 });
-    expect(actions()).toEqual(['groom', 'autopilot']);
-    expect(m.develop.mock.calls[0][1]).toMatchObject({ message: 'The first', questions: 'Which inbox?' });
-  });
-  it('passes on the workspace’s own refusal and does not set it going', async () => {
-    m.build = build({ stage: 'brief' });
-    m.develop.mockImplementationOnce(async () => new Response('{"error":"The brief has 1 problem to fix."}', { status: 400 }));
-    expect(await ask('build:b1', 'build', { version: '7' })).toMatchObject({ status: 409, body: { error: 'The brief has 1 problem to fix.' } });
-    expect(actions()).toEqual(['brief']);
-  });
-  it('takes only the answers it is offering, and none once it is under way', async () => {
-    m.build = build({ stage: 'brief' });
-    expect(await ask('build:b1', 'release', { version: '7' })).toMatchObject({ status: 400 });
-    m.build = build({ stage: 'building' }, { acceptedAt: at }, 9);
-    (m.build as { status: string }).status = 'running';
-    expect(await ask('build:b1', 'carry', { version: '9' })).toMatchObject({ status: 409, body: { item: null } });
-    m.build = null;
-    expect(await ask('build:b1', 'carry')).toMatchObject({ status: 404 });
-    expect(m.develop).not.toHaveBeenCalled();
-  });
-  it('is dropped even when the worker has forgotten it, and says so when it is not', async () => {
-    m.build = build({ stage: 'brief' });
-    m.develop.mockImplementation(async (_id: string, b: { action: string }) => {
-      if (b.action === 'stop') return new Response('{"error":"no such build"}', { status: 400 });
-      m.build = build({ stage: 'brief', autopilot: { enabled: false, rounds: 0, maxRounds: 6, startedAt: at, stopReason: 'Stopped by you.' } }, {}, 8);
-      return new Response('{"ok":true}');
-    });
-    expect(await ask('build:b1', 'drop', { version: '7' })).toMatchObject({ status: 200, body: { item: null } });
-    m.build = build({ stage: 'brief' });
-    m.develop.mockImplementation(async () => new Response('{"error":"no"}', { status: 400 }));
-    expect(await ask('build:b1', 'drop', { version: '7' })).toMatchObject({ status: 409 });
+  it('is not merged from here, and is gone once it has moved on', async () => {
+    m.ready = ready();
+    expect(await ask('build:tides', 'good', { version: at })).toMatchObject({ status: 400 });
+    m.ready = ready({ state: 'building' });
+    expect(await ask('build:tides', 'back', { version: at, text: 'x' })).toMatchObject({ status: 409, body: { item: null } });
+    m.ready = null;
+    expect(await ask('build:tides', 'back')).toMatchObject({ status: 404 });
+    expect(m.answer).not.toHaveBeenCalled();
   });
 });
 
@@ -162,16 +105,14 @@ describe('an idea', () => {
   it('is queued on the plan he read, behind whatever is already queued', async () => {
     m.item = idea({ grooming: brief() });
     m.open = [m.item, idea({ slug: 'other', grooming: brief({ acceptedAt: at }) }), idea({ slug: 'building', buildRef: 'delivery:1', grooming: brief({ acceptedAt: at }) })];
-    expect(await ask('idea:digest', 'accept', { version: `2:${at}` })).toMatchObject({ status: 200, body: { message: 'Queued behind 1 other. One is built a night.' } });
+    expect(await ask('idea:digest', 'accept', { version: `2:${at}` })).toMatchObject({ status: 200, body: { message: expect.stringContaining('behind 1 other') } });
     expect(m.update).toHaveBeenCalledWith('digest', expect.objectContaining({ grooming: (m.item as BacklogItemData).grooming }));
   });
-  it('is not queued on another plan, on no plan, or on one the builder would refuse', async () => {
+  it('is not queued on another plan, or on no plan', async () => {
     m.item = idea({ grooming: brief() });
     expect(await ask('idea:digest', 'accept', { version: '1:x' })).toMatchObject({ status: 409 });
     m.item = idea();
     expect(await ask('idea:digest', 'accept')).toMatchObject({ status: 409 });
-    m.item = idea({ grooming: brief({ lint: { revision: 2, at, lane: { lane: 'other-repo', repo: 'x/y', reason: 'It is the chat.', source: 'grooming' }, findings: [], routesChecked: true } }) });
-    expect(await ask('idea:digest', 'accept', { version: `2:${at}` })).toMatchObject({ status: 409, body: { error: expect.stringContaining('x/y') } });
     expect(m.update).not.toHaveBeenCalled();
   });
   it('goes down the list, or off it with a way back', async () => {

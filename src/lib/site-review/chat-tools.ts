@@ -7,6 +7,7 @@
 import { register } from '$lib/tools/registry-internal';
 // Registered from here (src/hooks.server.ts imports this module at boot).
 import { refuseUnlessOwner } from '$lib/tools/tools/owner-only';
+import './queue-tools';
 
 const idParam = { id: { type: 'string', description: 'The note id, from daydream_inbox or a /jkai/daydreams?note= link.' } };
 const noteId = (args: Record<string, unknown>) => (typeof args.id === 'string' ? args.id.trim().slice(0, 200) : '');

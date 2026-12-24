@@ -139,8 +139,8 @@ register({
     'private port and a preview URL, and that preview is the whole deliverable. ' +
     // The boundary is stated as a deliverable rather than a caveat because the
     // old description ("Start a new JKAI autonomous build. Provide a prompt
-    // describing what to build") named no limits at all, while `request_change`
-    // opens by warning you off itself. Asked on 2026-08-23 for a Life360
+    // describing what to build") named no limits at all, while the site-change
+    // tool of the day opened by warning you off itself. Asked on 2026-08-23 for a Life360
     // history dashboard "for the site", chat read one tool advertising its cost
     // and one advertising nothing, and picked this one: the build spent five
     // iterations and 2.8M tokens writing a standalone `python3 server.py` that
@@ -152,7 +152,7 @@ register({
     '`develop_commission` is on the commission lane and therefore never on the build tool bridge. ' +
     'So if the ask names an SR route, endpoint, component or schema, or just says "on the site" ' +
     'or "on strangeramblings.com", this is the WRONG tool and no amount of iterating fixes it: ' +
-    'use `develop_commission` (commission a build), which builds the real repo with a brief, criteria and a gate, and stops at a preview or a draft PR. ' +
+    'use `develop_commission`, which puts it on the Claude Code queue, to be built in the right repository and handed back as a pull request. ' +
     'Optionally attach primary workflows the build should foreground in its planning context.',
   parameters: {
     type: 'object',
@@ -284,7 +284,12 @@ register({
     const action = args.action as string;
     const id = args.id as string;
     if (action === 'pause') await builderClient.pauseBuild(id);
-    else if (action === 'resume') await builderClient.resumeBuild(id);
+    else if (action === 'resume') {
+      const { retiredBuild } = await import('$lib/jkai/development-state.server');
+      const retired = await retiredBuild(id);
+      if (retired) return { success: false, error: retired };
+      await builderClient.resumeBuild(id);
+    }
     else if (action === 'stop') await builderClient.stopBuild(id);
     else if (action === 'publish') {
       const { publishBuild } = await import('$lib/jkai/sandbox');
@@ -635,6 +640,9 @@ register({
   producesLongRunningTask: { kind: 'build', idPath: 'id', cadenceSeconds: 30 },
   handler: async (args) => {
     const { builderClient } = await import('$lib/jkai/builder-client');
+    const { retiredBuild } = await import('$lib/jkai/development-state.server');
+    const retired = await retiredBuild(args.id as string);
+    if (retired) return { success: false, error: retired };
     await builderClient.continueBuild(args.id as string, args.instruction as string);
     return { success: true, data: { id: args.id, instruction: args.instruction } };
   },
@@ -676,12 +684,12 @@ register({
   effect: 'mutate',
   confirm: 'never',
   description:
-    'Register an app you just built as a JKAI build, so it appears in the Archive tab on /jkai/develop and can be promoted to /projects/<slug>/. ' +
+    'Register an app you just built as a JKAI build, so it appears at /jkai/builds and can be promoted to /projects/<slug>/. ' +
     'Use this whenever you finish a static web app (single-page or multi-page HTML/JS/CSS) in a conversation — typically WhatsApp or general chat. ' +
     'You provide the source files; this tool writes them to the build workspace, creates a `jkai_builds` row marked origin=chat, status=completed, and returns the build id + URL. ' +
     'After calling this, ask the user (in the same conversation) whether they want it conformed to the Strange Ramblings design system and published. ' +
     'If yes, call `build_tweak` with the build id and an instruction like "Apply the site design system, then publish to /projects/". ' +
-    'If no, leave it — the user can still hit "Promote" on its Archive row at /jkai/develop to ship the raw version. ' +
+    'If no, leave it — the user can still hit "Promote" on its row at /jkai/builds to ship the raw version. ' +
     'IMPROVING AN APP THAT IS ALREADY LIVE: pass `updateBuildId` so this replaces the existing build instead of creating another one, ' +
     'then publish with `build_control` passing the SAME `slug` the app already uses — otherwise the old, broken page stays up at its old address. ' +
     'EDITING: to revise a registered app, call this again with the full corrected file bodies, or use `build_write_file`. ' +
@@ -878,7 +886,7 @@ register({
     await db.insert(jkaiLogs).values({
       buildId,
       type: 'system',
-      content: `${updateId ? 'Re-registered' : 'Registered'} ${files.length} file${files.length === 1 ? '' : 's'}:\n${fileList}\n\nThe app is ready in the workspace. Hit Promote on its row in the Archive tab at /jkai/develop to ship to /projects/, or call build_tweak to conform it to the site design system first.`,
+      content: `${updateId ? 'Re-registered' : 'Registered'} ${files.length} file${files.length === 1 ? '' : 's'}:\n${fileList}\n\nThe app is ready in the workspace. Hit Promote on its row at /jkai/builds to ship to /projects/, or call build_tweak to conform it to the site design system first.`,
     });
 
     // Run it before anyone calls it done. `status: completed` on this row only

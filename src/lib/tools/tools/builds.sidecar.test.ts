@@ -23,12 +23,14 @@ const mock = vi.hoisted(() => ({
   },
   inserted: [] as Record<string, unknown>[],
   existing: null as Record<string, unknown> | null,
+  retired: null as string | null,
 }));
 
 vi.mock('../registry-internal', () => ({
   register: (tool: { name: string; handler: never }) => mock.tools.set(tool.name, tool),
 }));
 vi.mock('$lib/jkai/builder-client', () => ({ builderClient: mock.client }));
+vi.mock('$lib/jkai/development-state.server', () => ({ retiredBuild: async () => mock.retired }));
 vi.mock('$lib/jkai/orchestrator', () => {
   throw new Error('the in-process orchestrator was imported');
 });
@@ -57,6 +59,7 @@ const tool = (name: string) => {
 
 beforeEach(() => {
   mock.inserted.length = 0;
+  mock.retired = null;
   for (const fn of Object.values(mock.client)) fn.mockReset().mockResolvedValue(undefined);
 });
 
@@ -94,6 +97,16 @@ describe('chat build tools', () => {
     const res = await tool('build_tweak').handler({ id: 'build-1', instruction: 'make it blue' });
     expect(res).toMatchObject({ success: true });
     expect(mock.client.continueBuild).toHaveBeenCalledWith('build-1', 'make it blue');
+  });
+
+  it('stops a change Develop was building, and never starts it again', async () => {
+    mock.retired = 'Kept to read.';
+    expect(await tool('build_control').handler({ id: 'build-1', action: 'resume' })).toEqual({ success: false, error: 'Kept to read.' });
+    expect(await tool('build_tweak').handler({ id: 'build-1', instruction: 'x' })).toEqual({ success: false, error: 'Kept to read.' });
+    expect(mock.client.resumeBuild).not.toHaveBeenCalled();
+    expect(mock.client.continueBuild).not.toHaveBeenCalled();
+    await tool('build_control').handler({ id: 'build-1', action: 'stop' });
+    expect(mock.client.stopBuild).toHaveBeenCalledWith('build-1');
   });
 });
 

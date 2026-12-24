@@ -1,5 +1,5 @@
 {
-  "version": "c1-0df13c03",
+  "version": "c1-cd6d05e5",
   "capabilities": [
     {
       "id": "discovery",
@@ -662,8 +662,7 @@
         "register_chat_build",
         "build_delete",
         "studio_build",
-        "publish_page",
-        "request_change"
+        "publish_page"
       ],
       "keywords": [
         "build|app|deploy|publish\\s*app|scaffold|create\\s*app|publish\\s+(?:this|the|a|my|it)?\\s*(?:page|report|analysis|dashboard)"
@@ -675,8 +674,8 @@
     },
     {
       "id": "develop",
-      "title": "Commissioning a site build",
-      "blurb": "Commission a build of the site itself (SR-Main) from chat — quote the card (develop_quote), commission it (develop_commission, confirmed in a browser or on the phone with Face ID) and follow it (develop_status). Stops at a preview or a draft pull request",
+      "title": "Asking for a change to the site",
+      "blurb": "Ask for a change to the site or one of its apps from chat — show the card (develop_quote), put it on the Claude Code queue (develop_commission, confirmed in a browser or on the phone with Face ID) and follow it (develop_status). It comes back as a pull request to test",
       "app": "main",
       "repo": "SR-Main",
       "status": "live",
@@ -689,10 +688,10 @@
         "develop_status"
       ],
       "keywords": [
-        "\\bcommission(?:ed|ing)?\\s+(?:a\\s+|the\\s+|this\\s+)?(?:build|feature|change)|\\b(?:jkai\\/)?develop(?:ment)?\\s+(?:delivery|deliveries|feature|status)|\\/jkai\\/develop|\\bdeliver(?:y|ies)\\b.*\\b(?:stage|status|pr|pull\\s+request)|\\b(?:change|feature|fix)\\s+(?:to|on|for)\\s+(?:the\\s+)?(?:site|strangeramblings)|\\brequest_change\\b"
+        "\\bcommission(?:ed|ing)?\\s+(?:a\\s+|the\\s+|this\\s+)?(?:build|feature|change)|\\b(?:jkai\\/)?develop(?:ment)?\\s+(?:delivery|deliveries|feature|status)|\\/jkai\\/develop|\\bdeliver(?:y|ies)\\b.*\\b(?:stage|status|pr|pull\\s+request)|\\b(?:change|feature|fix)\\s+(?:to|on|for)\\s+(?:the\\s+)?(?:site|strangeramblings)|\\b(?:claude|site)\\s*(?:code\\s+)?queue\\b"
       ],
       "pages": [
-        "/jkai/develop"
+        "/releases/work"
       ],
       "memberSafe": false
     },
@@ -1239,7 +1238,7 @@
         "/releases",
         "/releases/cost",
         "/releases/repositories",
-        "/releases/pulls"
+        "/releases/work"
       ],
       "memberSafe": false
     },

@@ -4,14 +4,16 @@
 // backlog, not a second list: an item is in the queue when he accepted it, it is
 // open, and it needs code. OWNER DATA.
 
+import { createHash } from 'node:crypto';
 import { gte } from 'drizzle-orm';
 import { db } from '$lib/db';
 import { releases } from '$lib/db/schema';
 import { routeOwner } from '$lib/jkai/development-brief';
-import { createBacklogItem, isOwnerAccepted, listBacklog, setHandoff } from '$lib/selfimprove/backlog';
-import type { BacklogItemData } from '$lib/selfimprove/types';
+import { createBacklogItem, getBacklogItem, isOwnerAccepted, listBacklog, removeBacklogItem, setHandoff } from '$lib/selfimprove/backlog';
+import { slugifyIdea, type BacklogItemData } from '$lib/selfimprove/types';
+import { askProblem, askTitle } from './ask';
 import { placeText } from './asks';
-import { answerHandoff, changeHandoff, shippedAt, startHandoff, weekOf, type ChangeResult, type Handoff, type HandoffChange, type ShippedPr } from '$lib/selfimprove/handoff';
+import { STATE_LABEL, answerHandoff, changeHandoff, shippedAt, startHandoff, weekOf, type ChangeResult, type Handoff, type HandoffChange, type ShippedPr } from '$lib/selfimprove/handoff';
 import { surfaces } from './surfaces.server';
 
 /** Kinds that need somebody to write code. A watch is set up by itself. */
@@ -37,7 +39,8 @@ export function guessHandoff(item: Pick<BacklogItemData, 'title' | 'detail' | 'g
   return startHandoff({ repo, at: g.acceptedAt ?? item.createdAt, page: route, surfaceId: place?.id ?? null, note: 'Accepted before the queue existed. The repository is a guess: check it first.' });
 }
 
-const inQueue = (i: BacklogItemData): boolean => isOwnerAccepted(i) && !i.commissionId && CODE_KINDS.includes(i.kind) && (i.status === 'open' || !!i.handoff);
+/** Removing, parking or folding an item takes it out of the queue, wherever it had got to. */
+const inQueue = (i: BacklogItemData): boolean => isOwnerAccepted(i) && !i.commissionId && CODE_KINDS.includes(i.kind) && !i.removedAt && (i.status === 'open' || i.handoff?.state === 'live');
 
 function toItem(i: BacklogItemData): QueueItem {
   const g = (i.grooming ?? {}) as { acceptedAt?: string; acceptanceCriteria?: string[] };
@@ -65,13 +68,22 @@ export async function moveItem(slug: string, change: HandoffChange, now = new Da
   return res;
 }
 
-/** His answer to something ready to test, from /releases/pulls. */
+/** His answer to something ready to test, from /releases/work or his phone. */
 export async function answerItem(slug: string, answer: Parameters<typeof answerHandoff>[1], now = new Date()): Promise<ChangeResult> {
   const item = await queueItem(slug);
   if (!item) return { ok: false, reason: 'There is no accepted item by that name.' };
   const res = answerHandoff(item.handoff, answer, now);
   if (res.ok) await setHandoff(slug, res.handoff);
   return res;
+}
+
+/** He changed his mind before anybody took it. Once it is being built, sending it back is the way. */
+export async function dropItem(slug: string): Promise<{ ok: true } | { ok: false; reason: string }> {
+  const item = await queueItem(slug);
+  if (!item) return { ok: false, reason: 'It is no longer in the queue.' };
+  if (item.handoff.state !== 'queued') return { ok: false, reason: `It is ${STATE_LABEL[item.handoff.state].toLowerCase()}, so it cannot be taken out of line.` };
+  await removeBacklogItem(slug);
+  return { ok: true };
 }
 
 export interface SiteBuild {
@@ -94,12 +106,49 @@ export async function queueIdea(input: { title: string; site: SiteBuild; noteId:
       kind: 'feature',
       priority: 2,
       grooming: { problem: site.brief, outcome: title, acceptanceCriteria: [site.smallest], effort: site.size, lane: { lane: site.repo === 'SR-Main' ? 'site' : 'other-repo', reason: 'From the site review.', repo: `zerosumpain/${site.repo}` } },
+      handoff: startHandoff({ repo: site.repo, at: now.toISOString(), page: site.page, surfaceId: site.surfaceId, size: site.size, measure: site.measure, noteId: input.noteId }),
     });
-    await setHandoff(item.slug, startHandoff({ repo: site.repo, at: now.toISOString(), page: site.page, surfaceId: site.surfaceId, size: site.size, measure: site.measure, noteId: input.noteId }));
     return { slug: item.slug };
   } catch (err) {
     return { reason: err instanceof Error ? err.message : 'It could not be queued.' };
   }
+}
+
+/** Where his own ask would land, before it is filed: for the card, and for filing it. */
+export async function placeAnAsk(text: string): Promise<{ handoff: Handoff; ahead: number }> {
+  const handoff = guessHandoff({ title: askTitle(text), detail: text, createdAt: new Date().toISOString() });
+  return { handoff, ahead: (await loadQueue()).filter((i) => i.handoff.state === 'queued').length };
+}
+
+export type Asked = { ok: true; slug: string; title: string; repo: string; ahead: number; already: boolean } | { ok: false; reason: string };
+
+/**
+ * Something he asked for himself. Writing it down is the yes, so it goes
+ * straight in line. The same ask twice is one item; one that is finished with
+ * does not stop him asking again.
+ */
+export async function askFor(input: { text: string; from: string; criteria?: string[] }, now = new Date()): Promise<Asked> {
+  const text = input.text.trim();
+  const problem = askProblem(text);
+  if (problem) return { ok: false, reason: problem };
+  const title = askTitle(text);
+  const { handoff, ahead } = await placeAnAsk(text);
+  const same = (await loadQueue()).find((i) => i.detail.trim() === text);
+  if (same) return { ok: true, slug: same.slug, title: same.title, repo: same.handoff.repo, ahead, already: true };
+  // Another idea may have the name: one that is live, one he turned down, or a different ask that begins the same way.
+  const plain = slugifyIdea(title);
+  const slug = (await getBacklogItem(plain)) ? `${plain.slice(0, 55)}-${createHash('sha256').update(`${text}\n${now.toISOString()}`).digest('hex').slice(0, 8)}` : plain;
+  const { repo } = handoff;
+  const item = await createBacklogItem({
+    slug,
+    title,
+    detail: text,
+    kind: 'feature',
+    priority: 2,
+    grooming: { problem: text, outcome: title, acceptanceCriteria: input.criteria ?? [], lane: { lane: repo === 'SR-Main' ? 'site' : 'other-repo', reason: 'Going by the words he used.', repo: `zerosumpain/${repo}` } },
+    handoff: { ...handoff, at: now.toISOString(), note: `Asked for ${input.from}. The repository is a guess: check it first.` },
+  });
+  return { ok: true, slug: item.slug, title, repo, ahead, already: false };
 }
 
 /** What became of earlier ideas since a date, a line each: for the Sunday summary. */

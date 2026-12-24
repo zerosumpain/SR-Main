@@ -15,9 +15,8 @@ import { STORY } from './story';
 import { DAYDREAM_COPY, STAGE_ENG, COMMISSION_COPY, ACT_COPY, VERDICT_COPY, SOLVE_COPY, REASON_COPY, SHELF_COPY, SITUATION_ROWS } from './daydream';
 import { WHO_LABEL } from './routes';
 import {
-  BUILD_COPY, DELIVERY_COPY, POLICY_COPY, BRIEF_LANE_COPY, VERIFY_COPY, GATE_COPY, PHASE_COPY,
+  BUILD_COPY, JOURNEY_COPY, DEVELOP_COPY, BACKLOG_COPY, VERIFY_COPY, GATE_COPY, PHASE_COPY,
   SOURCE_COPY, EDGE_COPY, ACTIVITY_COPY, LANE_COPY,
-  COMMISSION_SOURCE_COPY, CHAT_BUILD_COPY,
 } from './build';
 import {
   APP, APP_COPY, TAB_COPY, MORE_COPY, WATCH_COPY, SURFACE_COPY, BACKGROUND_COPY,
@@ -109,26 +108,13 @@ function buildChunks(): Chunk[] {
     ` Caps: at most $${b.night.maxCostUsd.toFixed(2)} and ${b.night.maxLlmCalls} model calls, ${b.night.maxWallMinutes} minutes, and ${b.night.maxToolsRepaired} tool repairs a night. It waits for ${b.idleMinutes} minutes of nobody using the site.`);
   add('build', 'backlog', 'The heartbeat schedule', BL,
     b.activities.map((x) => `${x.name} ${ACTIVITY_COPY[x.name]}, every ${x.cadenceMinutes} minutes${x.window ? ` between ${x.window}` : ''}.`).join(' '));
-  add('build', 'develop', 'A delivery from brief to deployed', DV,
-    `${both(BUILD_COPY.develop.line)} ` + Object.values(DELIVERY_COPY).map((v) => `${v.label}: ${both(v)}`).join(' '));
-  add('build', 'develop', 'Release policies and lanes', DV,
-    b.releasePolicies.map((p) => `${p.label}: ${both(POLICY_COPY[p.id as keyof typeof POLICY_COPY])}`).join(' ') +
-    ' Lanes: ' + b.briefLanes.map((l) => `${l} ${BRIEF_LANE_COPY[l as keyof typeof BRIEF_LANE_COPY]}`).join('; ') + '.');
-  add('build', 'develop', 'Autopilot and the build budget', DV,
-    `${both(BUILD_COPY.develop.autopilot)} Autopilot takes ${b.autopilotRounds.default} rounds by default and ${b.autopilotRounds.max} at most. ` +
-    `A build may take ${b.budget.maxIterations} iterations and ${b.budget.maxMinutes} minutes, and stops after ${b.budget.maxIdleIterations} iterations that change nothing. ` +
-    `On the live board deliveries are grouped as: ${list(Object.values(LANE_COPY))}.`);
-  const k = b.commissions;
-  add('build', 'develop', 'Asking for a build in chat', DV,
-    `${both(CHAT_BUILD_COPY.line)} ${both(CHAT_BUILD_COPY.card)} ${both(CHAT_BUILD_COPY.refuse)} ` +
-    `Where a build can be asked for: ` + k.sources.map((s) => `${COMMISSION_SOURCE_COPY[s as keyof typeof COMMISSION_SOURCE_COPY].label}: ${both(COMMISSION_SOURCE_COPY[s as keyof typeof COMMISSION_SOURCE_COPY])}`).join(' ') +
-    ` From chat it stops at: ${list(k.chatPolicies.map((p) => b.releasePolicies.find((r) => r.id === p)?.label ?? p))}.`);
-  add('build', 'develop', 'The limits on a commissioned build', DV,
-    `${both(CHAT_BUILD_COPY.guards)} It won't start above ${k.quotaCeiling.fiveHourPct}% of the five-hour ChatGPT window or ${k.quotaCeiling.weeklyPct}% of the week, ` +
-    `or with ${k.maxLive} commissioned builds already running. A commissioned build may take up to ${k.budget.maxIterations} rounds, ${k.budget.maxMinutes} minutes and $${k.budget.maxCostUsd}. ` +
-    `${both(CHAT_BUILD_COPY.same)} ${both(CHAT_BUILD_COPY.back)} At most ${k.pushesPerDay} phone pushes a day about builds, one per build per ${k.pushGapMinutes} minutes.`);
+  add('build', 'develop', 'An idea from suggestion to live', DV,
+    `${both(BUILD_COPY.develop.line)} ` + Object.values(JOURNEY_COPY).map((v) => `${v.label}: ${both(v)}`).join(' ') +
+    ` The check on whether it worked comes ${b.checkAfterDays} days after it goes live. On the live board accepted ideas are grouped as: ${list(Object.values(LANE_COPY))}.`);
+  add('build', 'develop', 'Asking for a change', DV,
+    [DEVELOP_COPY.ask, DEVELOP_COPY.card, DEVELOP_COPY.refuse, DEVELOP_COPY.same, DEVELOP_COPY.merge].map(both).join(' '));
   add('build', 'backlog', 'Asks it could not meet, and what waits for my yes', BL,
-    `${both(CHAT_BUILD_COPY.gaps)} A queued ask is filed once the chat has answered, and a sweep every ${k.gapDrainMinutes} minutes picks up any a restart left behind. ${both(CHAT_BUILD_COPY.tap)}`);
+    `${both(BACKLOG_COPY.gaps)} A queued ask is filed once the chat has answered, and a sweep every ${b.gapDrainMinutes} minutes picks up any a restart left behind. ${both(BACKLOG_COPY.tap)}`);
   add('build', 'verify', 'How a build is verified', VF,
     `${both(BUILD_COPY.verify.line)} ` + Object.values(VERIFY_COPY).map((v) => `${v.label}: ${both(v)}`).join(' ') +
     ` Gates: ${list(b.gates.map((g) => `${g} (${GATE_COPY[g as keyof typeof GATE_COPY]})`))}.`);

@@ -13,7 +13,6 @@ const AREAS: AreaId[] = ['jkai.develop', 'jkai.codegraph', 'jkai.daydreams'];
 /** Reviewed 2026-09-30: nothing personal or secret in what these return. */
 const SAFE_AS_IS = new Set([
   '/jkai/codegraph', // no page load; its layout returns eight counts, the map comes from the two APIs below
-  '/api/jkai/development/models', // the builder's model list and default
 ]);
 
 const routes = AREAS.flatMap((a) => routeIdsFor(a));
@@ -42,7 +41,8 @@ describe('build-room routes', () => {
   it('never opens the rooms that are personal, or show lesson text', () => {
     for (const id of [
       '/jkai/develop/[id]',
-      '/api/jkai/development/[id]',
+      '/jkai/builds/[id]',
+      '/releases/work',
       '/jkai/codegraph/ask',
       '/jkai/codegraph/review',
       '/api/jkai/codegraph/query',

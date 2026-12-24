@@ -16,6 +16,7 @@ import { register, unregister, type ToolExecContext } from './registry-internal'
  * registered here so the cases do not depend on any domain tool's handler.
  */
 const { executeTool, getTools } = await import('./registry');
+await import('$lib/site-review/queue-tools');
 
 const PROBES = {
 	read: 'principal_probe_read',
@@ -118,20 +119,15 @@ describe('the real catalogue', () => {
 		for (const t of getTools().filter((x) => x.destructive)) expect(tierOf(t), t.name).toEqual({ effect: 'destructive', confirm: 'always', lane: 'destructive' });
 	});
 
-	it('puts exactly develop_commission and its request_change alias on the commission lane', () => {
-		expect(getTools().filter((t) => !t.name.startsWith('principal_probe_') && tierOf(t).lane === 'commission').map((t) => t.name).sort()).toEqual([
-			'develop_commission',
-			'request_change',
-		]);
-		for (const name of ['develop_commission', 'request_change']) {
-			expect(tierOf(byName.get(name)!), name).toEqual({ effect: 'mutate', confirm: 'always', lane: 'commission' });
-		}
+	it('puts exactly develop_commission on the commission lane', () => {
+		expect(getTools().filter((t) => !t.name.startsWith('principal_probe_') && tierOf(t).lane === 'commission').map((t) => t.name)).toEqual(['develop_commission']);
+		expect(tierOf(byName.get('develop_commission')!)).toEqual({ effect: 'mutate', confirm: 'always', lane: 'commission' });
 		expect(tierOf(byName.get('develop_quote')!).effect).toBe('read');
 		expect(tierOf(byName.get('develop_status')!).effect).toBe('read');
 	});
 
 	it('keeps the develop tools off the member-safe list', () => {
-		for (const name of ['develop_quote', 'develop_commission', 'develop_status', 'request_change']) expect(MEMBER_SAFE_TOOLS).not.toContain(name);
+		for (const name of ['develop_quote', 'develop_commission', 'develop_status']) expect(MEMBER_SAFE_TOOLS).not.toContain(name);
 	});
 
 	it('lists only registered read tools as member-safe', () => {

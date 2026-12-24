@@ -1,25 +1,22 @@
 /**
- * The desk at /releases/pulls: every piece of work between a yes and live, once,
+ * The desk at /releases/work: every piece of work between a yes and live, once,
  * in the order it wants John. PURE.
  *
- * The same work used to be in up to three places: an accepted idea in the site
- * queue, a build on /jkai/develop, and a pull request on GitHub. The queue and
- * the builds both record the pull request they opened, so that address is the
+ * Work is in up to two places: Claude Code's queue, and a pull request on
+ * GitHub. The queue records the pull request it opened, so that address is the
  * join, and a pull request carries the idea it came from instead of repeating it.
  */
-import type { DevelopRow } from '$lib/builds/develop-rows';
 import type { DeskPull, MergeVerdict } from '$lib/github/pull-desk.server';
 import type { PAINTS } from '$lib/now/palette';
 import { pullRequest, type Handoff } from '$lib/selfimprove/handoff';
 
-export type Origin = 'idea' | 'develop' | 'change' | 'upkeep' | 'rollback';
+export type Origin = 'idea' | 'change' | 'upkeep' | 'rollback';
 /** Where it has got to, left to right on the cover. */
 export type Bay = 'accepted' | 'building' | 'checking' | 'yours';
 export type Group = 'you' | 'moving' | 'line' | 'quiet';
 
 export const ORIGIN: Readonly<Record<Origin, { label: string; paint: (typeof PAINTS)[number]; means: string }>> = {
-  idea: { label: 'Idea', paint: 'orange', means: 'An idea you said yes to' },
-  develop: { label: 'Develop', paint: 'pale', means: 'Asked for on Develop' },
+  idea: { label: 'Yours', paint: 'orange', means: 'Asked for, or an idea you said yes to' },
   change: { label: 'Change', paint: 'paper', means: 'A pull request of its own' },
   upkeep: { label: 'Upkeep', paint: 'ink', means: 'A new version of a package' },
   rollback: { label: 'Rollback', paint: 'rust', means: 'Undoes something that went out' },
@@ -43,7 +40,6 @@ export interface QueueWork {
   criteria: string[];
   handoff: Handoff;
 }
-export type DevelopWork = DevelopRow & { prUrl: string | null; backlogSlug: string | null };
 export interface ReleasedPull {
   repo: string;
   number: number;
@@ -56,7 +52,7 @@ export interface Work {
   key: string;
   origin: Origin;
   title: string;
-  /** Without its owner. Empty for a build that has no repository yet. */
+  /** Without its owner. */
   repo: string;
   bay: Bay;
   group: Group;
@@ -77,6 +73,8 @@ export interface Work {
   home: string | null;
   /** In the site queue and ready for his answer. */
   answer: string | null;
+  /** In the site queue and not started, so he can still take it out. */
+  drop: string | null;
   at: string;
   pull: DeskPullView | null;
 }
@@ -84,7 +82,7 @@ export interface Work {
 export interface Gone {
   pull: DeskPull;
   origin: Origin;
-  /** The idea or build it came from. */
+  /** The idea it came from. */
   home: string | null;
   /** The release that carried it, from the release log. */
   release: { version: string; at: string } | null;
@@ -93,8 +91,6 @@ export interface Gone {
 export interface Desk {
   work: Work[];
   gone: Gone[];
-  /** Builds on Develop that were stopped, or have not moved for QUIET_DAYS: a count, because they are listed there. */
-  quietBuilds: number;
 }
 
 /** The desk as the page gets it. */
@@ -109,7 +105,6 @@ export interface DeskInput {
   open: readonly DeskPullView[];
   merged: readonly DeskPull[];
   queue: readonly QueueWork[];
-  builds: readonly DevelopWork[];
   released: readonly ReleasedPull[];
 }
 
@@ -119,7 +114,6 @@ const atUrl = (url: string | null | undefined) => {
   const pr = pullRequest(url ?? null);
   return pr ? at(pr.repo, pr.number) : null;
 };
-const norm = (s: string) => s.trim().toLowerCase().replace(/[^a-z0-9]+/g, ' ');
 const queueHome = (slug: string) => `/jkai/develop/backlog?item=${encodeURIComponent(slug)}`;
 const promiseOf = (h: Handoff) => (h.measure ? `${h.measure.what}: from ${h.measure.now} to ${h.measure.target}` : '');
 
@@ -149,14 +143,16 @@ function queueStep(h: Handoff): Pick<Work, 'bay' | 'group' | 'step' | 'trouble'>
   return { bay: 'yours', group: 'you', step: 'Ready for you to test', trouble: false };
 }
 
-/** What he can finish now comes first: things to try, merges, builds waiting on him; then what is stuck, then tidying. */
-const rank = (w: Work): number => (w.pull?.supersededBy ? 4 : w.trouble ? 3 : w.answer ? 0 : w.pull ? 1 : 2);
+/** What an idea says after its name: his own ask begins with it. */
+const beyondTitle = (q: { title: string; detail: string }): string => (q.detail.startsWith(q.title) ? q.detail.slice(q.title.length).replace(/^[.\s]+/, '') : q.detail);
+
+/** What he can finish now comes first: things to try, then merges; then what is stuck, then tidying. */
+const rank = (w: Work): number => (w.pull?.supersededBy ? 3 : w.trouble ? 2 : w.answer ? 0 : 1);
 const GROUPS: readonly Group[] = ['you', 'moving', 'line', 'quiet'];
 
 export function buildDesk(input: DeskInput, now = Date.now()): Desk {
   const quietBefore = now - QUIET_DAYS * 86_400_000;
   const ideas = new Map(input.queue.flatMap((q) => { const k = atUrl(q.handoff.prUrl); return k ? [[k, q] as const] : []; }));
-  const builds = new Map(input.builds.flatMap((b) => { const k = atUrl(b.prUrl); return k ? [[k, b] as const] : []; }));
   const work: Work[] = [];
   /** Pull requests this page shows, open or merged: whatever points at one is not repeated. */
   const seen = new Set([...input.open, ...input.merged].map((p) => at(p.repo, p.number)));
@@ -164,20 +160,20 @@ export function buildDesk(input: DeskInput, now = Date.now()): Desk {
   for (const p of input.open) {
     const key = at(p.repo, p.number);
     const idea = ideas.get(key);
-    const build = idea ? undefined : builds.get(key);
     const h = idea?.handoff;
     work.push({
       key, title: p.title, repo: short(p.repo), pull: p, at: p.updatedAt,
-      origin: idea ? 'idea' : build ? 'develop' : originOf(p),
+      origin: idea ? 'idea' : originOf(p),
       ...pullStep(p, quietBefore),
-      why: idea?.detail ?? build?.detail ?? '',
+      why: idea ? beyondTitle(idea) : '',
       promise: h ? promiseOf(h) : '',
       mustHave: idea?.criteria ?? [],
       note: h?.note ?? '',
       test: h?.state === 'ready' ? h.link : null,
-      home: idea ? queueHome(idea.slug) : build ? `/jkai/develop/${build.buildId}` : null,
+      home: idea ? queueHome(idea.slug) : null,
       // An open pull request is answered by merging it; only a no needs the queue.
       answer: h?.state === 'ready' ? idea!.slug : null,
+      drop: null,
     });
   }
 
@@ -187,28 +183,11 @@ export function buildDesk(input: DeskInput, now = Date.now()): Desk {
     if (h.state === 'live' || (pr && seen.has(pr))) continue;
     work.push({
       key: `idea-${q.slug}`, origin: 'idea', title: q.title, repo: h.repo, pull: null, at: h.at, ...queueStep(h),
-      why: q.detail, promise: promiseOf(h), mustHave: q.criteria, note: h.note ?? '',
+      why: beyondTitle(q), promise: promiseOf(h), mustHave: q.criteria, note: h.note ?? '',
       test: h.state === 'ready' ? (h.link ?? h.prUrl) : null,
       home: queueHome(q.slug),
       answer: h.state === 'ready' && !h.approvedAt ? q.slug : null,
-    });
-  }
-
-  // An idea now goes to the site queue, so a build Develop once started for the
-  // same idea is an old copy of it, whatever that build says it is waiting for.
-  const taken = new Set(input.queue.flatMap((q) => [q.slug, norm(q.title)]));
-  let quietBuilds = 0;
-  for (const b of input.builds) {
-    const pr = atUrl(b.prUrl);
-    if (b.group === 'done' || (pr && seen.has(pr))) continue;
-    if (taken.has(norm(b.title)) || (b.backlogSlug && taken.has(b.backlogSlug))) continue;
-    // One he stopped himself is not asking for anything; one that failed is.
-    if (Date.parse(b.updatedAt) < quietBefore || (b.group === 'stopped' && b.tone !== 'urgent')) { quietBuilds += 1; continue; }
-    const yours = b.group !== 'underway';
-    work.push({
-      key: `build-${b.buildId}`, origin: 'develop', title: b.title, repo: '', pull: null, at: b.updatedAt,
-      bay: yours ? 'yours' : b.prUrl ? 'checking' : 'building', group: yours ? 'you' : 'moving', step: b.step, trouble: b.tone === 'urgent',
-      why: b.detail, promise: '', mustHave: [], note: '', test: null, home: `/jkai/develop/${b.buildId}`, answer: null,
+      drop: h.state === 'queued' && !h.prUrl ? q.slug : null,
     });
   }
 
@@ -218,16 +197,15 @@ export function buildDesk(input: DeskInput, now = Date.now()): Desk {
   const gone = input.merged.map((pull): Gone => {
     const key = at(pull.repo, pull.number);
     const idea = ideas.get(key);
-    const build = idea ? undefined : builds.get(key);
     const r = releases.get(key);
     return {
       pull,
-      origin: idea ? 'idea' : build ? 'develop' : originOf(pull),
-      home: idea ? queueHome(idea.slug) : build ? `/jkai/develop/${build.buildId}` : null,
+      origin: idea ? 'idea' : originOf(pull),
+      home: idea ? queueHome(idea.slug) : null,
       release: r ? { version: r.version, at: r.at } : null,
     };
   });
-  return { work, gone, quietBuilds };
+  return { work, gone };
 }
 
 /** Merged minutes ago and no release yet: worth looking again shortly. */

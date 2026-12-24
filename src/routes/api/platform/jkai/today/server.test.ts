@@ -11,43 +11,27 @@ import { env } from '$env/dynamic/private';
 const h = vi.hoisted(() => ({ fail: new Set<string>(), newsCalled: false }));
 const maybe = <T>(key: string, v: T): Promise<T> => (h.fail.has(key) ? Promise.reject(new Error(`${key} down`)) : Promise.resolve(v));
 
-const delivery = (stage: string, extra: Record<string, unknown>) => ({
-  version: 1,
-  area: 'Platform',
-  stage,
-  brief: { revision: 1, outcome: '', constraints: '', routes: [], acceptedAt: '2026-10-27T10:00:00Z' },
-  criteria: [],
-  decisions: [],
-  session: { engine: 'pi', id: null, file: null, recovery: null },
-  candidate: null,
-  gate: null,
-  preview: { url: null, status: 'unavailable', detail: '' },
-  batch: null,
-  acceptedAt: null,
-  releasePolicy: 'manual',
-  ...extra,
-});
+const queued = (slug: string, title: string, handoff: Record<string, unknown>) => ({ slug, title, handoff: { state: 'ready', repo: 'SR-Main', note: null, prUrl: null, approvedAt: null, ...handoff } });
 
 vi.mock('$lib/db', () => {
-  let joined = false;
   const chain: Record<string, unknown> = {};
   Object.assign(chain, {
-    select: () => { joined = false; return chain; },
+    select: () => chain,
     from: () => chain,
-    innerJoin: () => { joined = true; return chain; },
     where: () => chain,
     orderBy: () => chain,
-    limit: () =>
-      joined
-        ? maybe('deliveries', [
-            { buildId: 'b-ask', title: 'Synthetic feature', prompt: 'p', state: delivery('needs_input', { decisions: [{ id: 'q1', question: 'Which colour?', answer: null }] }) },
-            { buildId: 'b-busy', title: 'Busy', prompt: 'p', state: delivery('building', {}) },
-            { buildId: 'b-rel', title: null, prompt: 'Release me\nmore', state: delivery('pr_open', { release: { revision: 'r', prUrl: 'https://example.test/pr/1', awaitingOwner: 'Protected path: needs your merge' } }) },
-          ])
-        : maybe('thread', [{ id: 'conv-1', title: 'Synthetic thread', updatedAt: new Date('2026-10-28T07:00:00Z') }]),
+    limit: () => maybe('thread', [{ id: 'conv-1', title: 'Synthetic thread', updatedAt: new Date('2026-10-28T07:00:00Z') }]),
   });
   return { db: chain };
 });
+vi.mock('$lib/site-review/queue.server', () => ({
+  loadQueue: () =>
+    maybe('queue', [
+      queued('ready-one', 'Synthetic change', { note: 'Try the new button', prUrl: 'https://example.test/pr/1' }),
+      queued('said-yes', 'Already approved', { approvedAt: '2026-10-28T07:00:00Z' }),
+      queued('busy', 'Busy', { state: 'building' }),
+    ]),
+}));
 vi.mock('$lib/daydream/summary.server', () => ({
   loadDaydreamSummary: () =>
     maybe('summary', {
@@ -118,8 +102,7 @@ describe('GET /api/platform/jkai/today', () => {
         waiting: [{ id: 'n1', title: 'Synthetic note', reason: 'commission_needs_ok', reasonLabel: 'Double-check waiting for your OK', href: '/jkai/daydreams?note=n1' }],
       },
       deliveries: [
-        { id: 'b-ask', title: 'Synthetic feature', reason: 'question', detail: 'Which colour?', stage: 'needs_input', href: '/jkai/develop/b-ask', prUrl: null },
-        { id: 'b-rel', title: 'Release me', reason: 'release', detail: 'Protected path: needs your merge', stage: 'pr_open', href: '/jkai/develop/b-rel', prUrl: 'https://example.test/pr/1' },
+        { id: 'ready-one', title: 'Synthetic change', reason: 'release', detail: 'Try the new button', href: '/releases/work', prUrl: 'https://example.test/pr/1' },
       ],
       checksRunning: 1,
       lastCycleAt: '2026-10-28T08:00:00.000Z',

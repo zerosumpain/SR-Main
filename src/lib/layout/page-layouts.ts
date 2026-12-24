@@ -110,7 +110,7 @@ export const PAGE_LAYOUTS: Record<string, LayoutChoice> = {
   '/releases': { layout: 'stream' },
   '/releases/cost': { layout: 'stream' },
   '/releases/repositories': { layout: 'stream' },
-  '/releases/pulls': { layout: 'stream' },
+  '/releases/work': { layout: 'stream' },
 
   // ——— jkai (batches B4, B5): stream on purpose, for now. Each surface pads
   //     itself (.source-surface, .wrap, the notebook) or wraps its rooms in one
@@ -119,6 +119,7 @@ export const PAGE_LAYOUTS: Record<string, LayoutChoice> = {
   //     activity → ledger, codegraph → workspace, backlog → board).
   '/jkai/activity': { layout: 'stream' },
   '/jkai/activity/[id]': { layout: 'stream' },
+  '/jkai/builds': { layout: 'stream' },
   '/jkai/builds/[id]': { layout: 'stream' },
   '/jkai/codegraph': { layout: 'stream' },
   '/jkai/codegraph/ask': { layout: 'stream' },
@@ -134,8 +135,6 @@ export const PAGE_LAYOUTS: Record<string, LayoutChoice> = {
   '/jkai/daydreams/mail': { layout: 'stream' },
   '/jkai/daydreams/site': { layout: 'stream' },
   '/jkai/daydreams/watches': { layout: 'stream' },
-  '/jkai/develop': { layout: 'stream' },
-  '/jkai/develop/[id]': { layout: 'stream' },
   '/jkai/develop/backlog': { layout: 'stream' },
   '/jkai/develop/doctor': { layout: 'stream' },
   '/jkai/develop/improvement': { layout: 'stream' },

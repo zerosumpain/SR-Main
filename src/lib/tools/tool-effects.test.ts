@@ -19,6 +19,7 @@ await import('$lib/daydream/chat-tools');
 await import('$lib/owner-data/chat-tools');
 await import('$lib/trips/chat-tools');
 await import('$lib/captures/chat-tools');
+await import('$lib/site-review/queue-tools');
 
 const PROBE = 'tool_effects_probe_undeclared';
 

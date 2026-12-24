@@ -45,7 +45,7 @@ describe('actions that are his alone', () => {
   });
   it('is behind no permission that can be handed out', () => {
     expect(AREAS.length).toBeGreaterThan(0);
-    for (const id of ['/api/pull-requests', '/api/pull-requests/answer', '/releases/pulls'])
+    for (const id of ['/api/pull-requests', '/api/pull-requests/answer', '/releases/work'])
       for (const verb of ['GET', 'POST', 'PUT', 'PATCH', 'DELETE']) expect(requiredFor(id, verb), `${verb} ${id}`).toBeNull();
   });
   it('every endpoint under /api/pull-requests asks it', () => {

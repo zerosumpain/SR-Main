@@ -17,7 +17,7 @@
   }
   let { work: w, now, busy, act }: Props = $props();
 
-  type Ask = 'merge' | 'close' | 'good' | 'back';
+  type Ask = 'merge' | 'close' | 'good' | 'back' | 'drop';
   let ask = $state<Ask | null>(null);
   let why = $state('');
   let working = $state(false);
@@ -48,6 +48,7 @@
   async function go() {
     if (!ask) return;
     const what: DeskAct | null =
+      ask === 'drop' ? (w.drop ? { action: 'drop', slug: w.drop } : null) :
       ask === 'good' || ask === 'back'
         ? w.answer ? { action: 'answer', slug: w.answer, good: ask === 'good', why } : null
         : p ? { action: ask, repo: p.repo, number: p.number, sha: p.headSha } : null;
@@ -63,8 +64,9 @@
     close: 'It closes without merging. The branch is kept, so it can be reopened.',
     good: 'It is marked as good, and the next Claude Code session on the site queue merges it.',
     back: 'It goes back to the queue with this note, for the next Claude Code session.',
+    drop: 'Nobody has started it. It leaves the queue, and you can ask for it again.',
   });
-  const DO: Record<Ask, string> = { merge: 'Merge it', close: 'Close it', good: 'It is good', back: 'Send it back' };
+  const DO: Record<Ask, string> = { merge: 'Merge it', close: 'Close it', good: 'It is good', back: 'Send it back', drop: 'Take it out' };
 </script>
 
 <li class="row" class:yours={w.group === 'you'} id={w.key} bind:this={row}>
@@ -83,7 +85,7 @@
         {:else if passed}<span>{passed} {plural(passed, 'check')} passed</span>{:else if !p.checks.length}<span>No checks</span>{/if}
         {#if p.touchesSchema}<span class="tag t-watch">Changes the database</span>{/if}
       {/if}
-      {#if p && w.home}<a href={w.home}>{w.origin === 'idea' ? 'The idea' : 'The build'}</a>{/if}
+      {#if p && w.home}<a href={w.home}>The idea</a>{/if}
     </p>
     {#if w.note}<p class="note-line"><b>Last note.</b> {w.note}</p>{/if}
     {#if p?.body.trim() || p?.files.length || w.mustHave.length || (w.promise && w.why)}
@@ -119,8 +121,8 @@
         {#if p?.verdict.ready}<button type="button" class="btn sm" data-ask="merge" disabled={busy} onclick={() => open('merge')}>Merge</button>{/if}
         {#if w.answer && !p}<button type="button" class="btn sm" data-ask="good" disabled={busy} onclick={() => open('good')}>It is good</button>{/if}
         {#if w.answer}<button type="button" class="btn sm" data-ask="back" disabled={busy} onclick={() => open('back')}>Send it back</button>{/if}
+        {#if w.drop}<button type="button" class="btn sm" data-ask="drop" disabled={busy} onclick={() => open('drop')}>Take it out</button>{/if}
         {#if p}<button type="button" class="btn sm" data-ask="close" disabled={busy} onclick={() => open('close')}>Close</button>{/if}
-        {#if !p && w.origin === 'develop' && w.home}<a class="btn sm" href={w.home}>Open the build</a>{/if}
       </div>
     {/if}
   </div>
@@ -132,7 +134,6 @@
   .tag-col { flex: none; width: 6.25rem; padding-top: 2px; }
   .kind { --on: var(--c-ink); display: inline-block; padding: 3px 8px 4px; background: var(--paint); color: var(--on); font-size: var(--fs-label); font-weight: 700; line-height: 1.2; }
   [data-paint='orange'] { --paint: var(--c-orange); }
-  [data-paint='pale'] { --paint: var(--c-pale); }
   [data-paint='paper'] { --paint: var(--c-paper); }
   [data-paint='ink'] { --paint: var(--c-ink); --on: var(--c-paper); outline: 1px solid var(--line-strong); }
   [data-paint='rust'] { --paint: var(--c-rust); --on: var(--c-paper); }

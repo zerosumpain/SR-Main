@@ -419,7 +419,7 @@ async function provisionPreview(id, revision, path, plan, options) {
   let healthy = false;
   for (let attempt = 0; attempt < 90; attempt++) {
     if (Date.now() >= (operation.getStore()?.deadline ?? Infinity)) throw failure('Preview startup exceeded the operation deadline.', 'deadline');
-    healthy = await fetch(`${internal}/jkai/develop`, { redirect: 'manual', headers: { host: `127.0.0.1:${port}` }, signal: AbortSignal.timeout(5000) }).then((r) => r.ok, () => false);
+    healthy = await fetch(`${internal}/jkai/builds`, { redirect: 'manual', headers: { host: `127.0.0.1:${port}` }, signal: AbortSignal.timeout(5000) }).then((r) => r.ok, () => false);
     if (healthy) break;
     await new Promise((r) => setTimeout(r, 1000));
   }

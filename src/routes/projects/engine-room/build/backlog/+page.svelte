@@ -19,7 +19,7 @@
   import IdeaRivers from '../../components/art/build/IdeaRivers.svelte';
   import NightShift from '../../components/art/build/NightShift.svelte';
   import HeartbeatClock from '../../components/art/build/HeartbeatClock.svelte';
-  import { BUILD_COPY as C, PHASE_COPY, SOURCE_COPY, ACTIVITY_COPY, BACKLOG_COPY, CHAT_BUILD_COPY as K } from '../../lib/build';
+  import { BUILD_COPY as C, PHASE_COPY, SOURCE_COPY, ACTIVITY_COPY, BACKLOG_COPY } from '../../lib/build';
   import { app } from '../../lib/appState.svelte';
   import { words } from '../../lib/format';
   import type { PhaseName } from '$lib/selfimprove/types';
@@ -63,11 +63,11 @@
   <Split top>
     {#snippet intro()}
       <div class="stacked">
-        <Masthead stack kicker="Not built yet" lines={['Asked for,', 'and *waiting*']} strap={t(K.gaps)} />
-        <Stat value={f.commissions.gapDrainMinutes} unit="min" label="between sweeps for any ask a restart left behind" lead />
+        <Masthead stack kicker="Not built yet" lines={['Asked for,', 'and *waiting*']} strap={t(BACKLOG_COPY.gaps)} />
+        <Stat value={f.gapDrainMinutes} unit="min" label="between sweeps for any ask a restart left behind" lead />
       </div>
     {/snippet}
-    <p class="say">{t(K.tap)}</p>
+    <p class="say">{t(BACKLOG_COPY.tap)}</p>
   </Split>
 </Band>
 

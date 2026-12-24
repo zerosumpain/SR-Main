@@ -5,7 +5,7 @@ const CATALOGUE = [
   { name: 'apple_calendar_list', description: 'List Apple Calendar credentials, calendars, or events in a date range.' },
   { name: 'author_ephemeral_tool', description: 'Create a new tool, capability or integration and run it immediately — the FAST way to add something the platform cannot yet do.' },
   { name: 'promote_ephemeral_tool', description: 'Keep a tool authored by author_ephemeral_tool, making it a permanent, reusable capability.' },
-  { name: 'request_change', description: 'Request a code change to the site itself. THIS IS THE SLOWEST PATH — a build, a review and a deploy.' },
+  { name: 'develop_commission', description: 'Ask for a code change to the site itself. THIS IS THE SLOWEST PATH — a build, a review and a deploy.' },
   { name: 'node_call', description: 'Run one workflow node directly, without building a workflow.' },
   { name: 'gmail_search', description: 'Search mail on connected accounts.' },
   { name: 'update_tool', description: "Replace a stored custom tool's handler code in place. Use this to FIX a tool that is failing." },

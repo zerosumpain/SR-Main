@@ -30,15 +30,15 @@ export const STORY: Beat[] = [
   },
   {
     id: 'queue', part: 'build', title: 'Ideas join one queue',
-    plain: 'A good idea joins one queue, alongside the things I’ve asked for and fixes for its own mistakes. Overnight, when nobody is using the site, it tidies the queue and starts on the ideas I’ve already agreed to.',
-    eng: 'Every source files into one backlog board. A nightly heartbeat run, bounded by budget and work caps, grooms it and turns accepted items into deliveries.',
+    plain: 'A good idea joins one queue, alongside the things I’ve asked for and fixes for its own mistakes. Nothing in it gets built until I say yes.',
+    eng: 'Every source files into one backlog board. A nightly heartbeat run, bounded by budget and work caps, grooms it. Accepted items form the queue Claude Code works through.',
     more: { part: 'build', slug: 'backlog', label: 'Where ideas come from' },
   },
   {
     id: 'build', part: 'build', title: 'It builds it',
-    plain: 'Each idea is built in a private copy of the site. I’m shown it working, every test is marked pass or fail, and it only reaches the real site through the same checks my own changes go through.',
-    eng: 'A delivery is a brief, an isolated worktree build under a budget, a candidate revision with a preview and per-criterion verdicts, then a pull request through CI and the risk tier.',
-    more: { part: 'build', slug: 'develop', label: 'From brief to live' },
+    plain: 'Claude Code builds each idea in a private copy. I get to try it before anything goes live, and it only reaches the real site through the same checks my own changes go through.',
+    eng: 'A session claims an item, works in an isolated worktree, runs the gate and opens a pull request. My approval merges it, through CI and the risk tier.',
+    more: { part: 'build', slug: 'develop', label: 'From yes to live' },
   },
   {
     id: 'pocket', part: 'app', title: 'It reaches my pocket',
@@ -58,7 +58,7 @@ export const OVERVIEW_COPY = {
   /** Over the three doors, where a reader picks one. */
   hero: {
     plain: 'While I’m busy it thinks about my life and writes down what it notices, the ideas I like it builds into itself, and all of it lives in my pocket. These pages show how, with every figure read from the code that runs it.',
-    eng: 'An idle-cycle reasoning loop over my own data, an autonomous delivery pipeline that changes the site’s code behind a brief, a preview and CI, and a native app that reaches the site through one guarded API.',
+    eng: 'An idle-cycle reasoning loop over my own data, a queue of accepted ideas that Claude Code builds behind a preview, a pull request and CI, and a native app that reaches the site through one guarded API.',
   },
   trust: {
     plain: 'The last version of these pages was written by hand, and it went out of date as fast as I changed the site. This one doesn’t copy anything. If a feature changes and nobody updates the words, the site refuses to build rather than let the page lie.',

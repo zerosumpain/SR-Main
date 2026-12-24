@@ -1,6 +1,6 @@
 import { DEVELOPMENT_LIMITS, developmentDeadline, developmentFailureKind } from './development-cycle';
 import { readdir } from 'node:fs/promises';
-import { buildPageHref, loadDelivery, mutateDelivery } from '$lib/jkai/development-state.server';
+import { loadDelivery, mutateDelivery } from '$lib/jkai/development-state.server';
 import { candidateChanged } from '$lib/jkai/development';
 import { interruptActiveChild } from './interrupt-registry';
 import { db } from '$lib/db';
@@ -2087,7 +2087,7 @@ class Orchestrator {
             await notifyAllSubscribers({
               title: 'Forge PR ready',
               body: publishedRef ? publishedRef : (build.title ?? 'Forge build finished'),
-              url: await buildPageHref(buildId),
+              url: `/jkai/builds/${buildId}`,
             });
           } catch (e) {
             console.warn('[jkai-pwa] push failed', e);
@@ -2115,14 +2115,14 @@ class Orchestrator {
         await emitLog(
           buildId,
           'system',
-          `Studio build complete — all ${build.chapterPlan.length} chapters built and passing the gate. Promote it from the Archive tab on /jkai/develop to give it a /projects/<slug>/ URL.`,
+          `Studio build complete — all ${build.chapterPlan.length} chapters built and passing the gate. Promote it at /jkai/builds to give it a /projects/<slug>/ URL.`,
         );
         await emitStage(buildId, { stage: 'completed', previewUrl });
         try {
           await notifyAllSubscribers({
             title: 'Studio build complete',
             body: build.title ?? 'jkai studio build finished',
-            url: await buildPageHref(buildId),
+            url: `/jkai/builds/${buildId}`,
           });
         } catch (e) {
           console.warn('[jkai-pwa] push failed', e);
@@ -2150,7 +2150,7 @@ class Orchestrator {
             await notifyAllSubscribers({
               title: 'Build complete',
               body: build.title ?? 'jkai build finished',
-              url: await buildPageHref(buildId),
+              url: `/jkai/builds/${buildId}`,
             });
           } catch (e) {
             console.warn('[jkai-pwa] push failed', e);
@@ -2352,7 +2352,7 @@ class Orchestrator {
       await notifyAllSubscribers({
         title: 'Build failed',
         body: (failure.message ?? '').slice(0, 140) || 'jkai build failed',
-        url: await buildPageHref(buildId),
+        url: `/jkai/builds/${buildId}`,
       });
     } catch (e) {
       console.warn('[jkai-pwa] push failed', e);

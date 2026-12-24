@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { startHandoff, type Handoff } from '$lib/selfimprove/handoff';
-import { buildDesk, stillLanding, type DeskInput, type DeskPullView, type DevelopWork, type QueueWork } from './desk';
+import { buildDesk, stillLanding, type DeskInput, type DeskPullView, type QueueWork } from './desk';
 
 const NOW = Date.parse('2026-12-24T09:00:00Z');
 const day = (n: number) => new Date(NOW - n * 86_400_000).toISOString();
@@ -15,26 +15,13 @@ const pull = (number: number, over: Partial<DeskPullView> = {}): DeskPullView =>
 const idea = (slug: string, h: Partial<Handoff>, over: Partial<QueueWork> = {}): QueueWork => ({
   slug, title: `Idea ${slug}`, detail: 'Why it matters', criteria: ['It works'], handoff: startHandoff({ repo: 'SR-Main', at: day(1), ...h }), ...over,
 });
-const build = (buildId: string, over: Partial<DevelopWork> = {}): DevelopWork => ({
-  buildId, title: `Build ${buildId}`, area: 'x', group: 'waiting', step: 'Try it', tone: 'action', detail: '', updatedAt: day(1),
-  checks: { met: 0, total: 0 }, round: null, prUrl: null, backlogSlug: null, ...over,
-});
-const desk = (over: Partial<DeskInput>) => buildDesk({ open: [], merged: [], queue: [], builds: [], released: [], ...over }, NOW);
+const desk = (over: Partial<DeskInput>) => buildDesk({ open: [], merged: [], queue: [], released: [], ...over }, NOW);
 
 describe('one line per piece of work', () => {
   it('puts an idea and its pull request on one line, with the idea’s reasons', () => {
     const { work } = desk({ open: [pull(5)], queue: [idea('a', { state: 'ready', link: 'http://preview.test/', prUrl: url('SR-Main', 5), measure: { what: 'Opens', now: '0', target: '3' } })] });
     expect(work).toHaveLength(1);
     expect(work[0]).toMatchObject({ key: 'sr-main-5', origin: 'idea', why: 'Why it matters', promise: 'Opens: from 0 to 3', test: 'http://preview.test/', answer: 'a', home: '/jkai/develop/backlog?item=a', group: 'you' });
-  });
-  it('does the same for a build', () => {
-    const { work } = desk({ open: [pull(6)], builds: [build('b1', { prUrl: url('SR-Main', 6) })] });
-    expect(work.map((w) => [w.origin, w.home])).toEqual([['develop', '/jkai/develop/b1']]);
-  });
-  it('drops an old build of an idea the queue has taken, by slug or by title', () => {
-    const { work, quietBuilds } = desk({ queue: [idea('a', {}), idea('c', { state: 'live' })], builds: [build('1', { backlogSlug: 'a' }), build('2', { title: 'idea  C' })] });
-    expect(work.map((w) => w.key)).toEqual(['idea-a']);
-    expect(quietBuilds).toBe(0);
   });
   it('does not repeat an idea whose pull request has merged', () => {
     const d = desk({ merged: [pull(7, { mergedAt: day(0) })], queue: [idea('a', { state: 'ready', prUrl: url('SR-Main', 7) })] });
@@ -66,11 +53,6 @@ describe('what it needs from him', () => {
     [{ state: 'ready' as const, link: 'http://p.test/', approvedAt: day(0) }, 'moving', null],
   ])('places an idea with no pull request %#', (h, group, answer) => {
     expect(only({ queue: [idea('a', h)] })).toMatchObject({ group, answer });
-  });
-  it('asks about a build that failed, and only counts one that was stopped or forgotten', () => {
-    const d = desk({ builds: [build('f', { group: 'stopped', tone: 'urgent', step: 'Failed' }), build('s', { group: 'stopped', tone: 'quiet' }), build('o', { updatedAt: day(40) }), build('d', { group: 'done' })] });
-    expect(d.work.map((w) => [w.key, w.group, w.trouble])).toEqual([['build-f', 'you', true]]);
-    expect(d.quietBuilds).toBe(2);
   });
   it('puts what he can finish now above what is stuck, and tidying last', () => {
     const d = desk({

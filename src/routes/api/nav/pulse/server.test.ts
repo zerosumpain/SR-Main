@@ -41,7 +41,7 @@ describe('GET /api/nav/pulse', () => {
       at: '2026-12-21T20:00:00.000Z',
       places: {
         '/jkai/daydreams': { text: '2 waiting for you', needsYou: true },
-        '/jkai/develop': { text: '1 waiting for you', needsYou: true },
+        '/releases/work': { text: '1 to test', needsYou: true },
         '/jkai/canvas': { text: '1 failed today', needsYou: true },
         '/admin/connections': { text: '1 needs fixing', needsYou: true },
         '/jkai/daydreams/briefing': { text: "Today's is in", needsYou: false },

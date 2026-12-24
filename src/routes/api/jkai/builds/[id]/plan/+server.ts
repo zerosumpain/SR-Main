@@ -3,6 +3,7 @@ import { db } from '$lib/db';
 import { jkaiBuilds, jkaiIterations } from '$lib/db/schema';
 import { and, eq } from 'drizzle-orm';
 import { builderClient } from '$lib/jkai/builder-client';
+import { retiredBuild } from '$lib/jkai/development-state.server';
 import type { RequestHandler } from './$types';
 
 export const GET: RequestHandler = async ({ params }) => {
@@ -28,6 +29,8 @@ export const POST: RequestHandler = async ({ params, request }) => {
     | { action?: string; plan?: string; prompt?: string }
     | null;
   if (!body || typeof body.action !== 'string') throw error(400, 'action required');
+  const retired = await retiredBuild(buildId);
+  if (retired) throw error(409, retired);
   try {
     if (body.action === 'approve') {
       await builderClient.approvePlan(buildId);
