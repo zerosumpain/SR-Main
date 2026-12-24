@@ -147,6 +147,7 @@ describe('Engines, folded to four pages', () => {
     expect(resolveAdminRedirect('/admin/ai/approvals')).toBe('/admin/ai/tools?tab=approvals');
     expect(resolveAdminRedirect('/admin/jkai-approvals')).toBe('/admin/ai/tools?tab=approvals');
     expect(resolveAdminRedirect('/admin/ai/model-routing')).toBe('/admin/ai/models?tab=routing');
+    expect(resolveAdminRedirect('/admin/ai/approvals/')).toBe('/admin/ai/tools?tab=approvals');
   });
 });
 

@@ -16,9 +16,7 @@
   {#snippet head()}
     <PageHeader
       title="Models"
-      sub={data.routingOn
-        ? 'The site default answers everything except questions to jkai and pictures, which routing sends to the model chosen for each.'
-        : 'The site default answers everything. Routing is off, so questions to jkai use it too.'}
+      sub="The site default answers any job that has no model of its own. Routing, while it is on, picks the model for a new jkai chat, a WhatsApp group and reading pictures."
     />
   {/snippet}
 
@@ -33,7 +31,8 @@
   <p class="tab-lede">
     Three providers: OpenRouter, billed per token; Codex, on the ChatGPT Pro subscription through the local bridge; and
     OpenCode Go, DeepSeek on a monthly plan. Set the site default and the chat alternate from the table. The best-combo
-    score blends tool use, price and speed.
+    score blends tool use, price and speed. What each job runs on now, and what it costs, is on
+    <a href="/admin/ops/costs">Spend</a>.
   </p>
   <div class="model-stack">
     <OpenRouterModelBrowser
@@ -57,5 +56,6 @@
 
 <style>
   .tab-lede { font-size: 0.85rem; color: var(--text-secondary); margin: 0 0 0.8rem; }
+  .tab-lede a { color: var(--accent-text); }
   .model-stack { display: flex; flex-direction: column; gap: 1rem; }
 </style>

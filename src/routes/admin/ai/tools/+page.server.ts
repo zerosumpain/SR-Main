@@ -59,6 +59,20 @@ const SITE_NODE_TYPES = new Set(SITE_NODE_FAMILIES.flatMap((g) => g.types));
 
 const RECENT_DAYS = 30;
 
+/** The call may run for fifteen minutes by default, and Calls and Approvals do not need its answer. */
+const CATALOGUE_WAIT_MS = 5_000;
+async function nodeCatalogue(): Promise<NodeCatalogueEntry[]> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error('SR-Workflows took too long')), CATALOGUE_WAIT_MS);
+  });
+  try {
+    return await Promise.race([invokeWorkflowRuntime<NodeCatalogueEntry[]>({ action: 'node_catalogue' }), late]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 function toRow(d: NodeCatalogueEntry) {
   return {
     type: d.type,
@@ -117,7 +131,7 @@ export const load: PageServerLoad = async (event) => {
   let allDefs: NodeCatalogueEntry[] = [];
   let nodesUnavailable = false;
   try {
-    allDefs = await invokeWorkflowRuntime<NodeCatalogueEntry[]>({ action: 'node_catalogue' });
+    allDefs = await nodeCatalogue();
   } catch {
     nodesUnavailable = true;
   }

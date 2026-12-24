@@ -292,6 +292,8 @@ export function resolveAdminRedirect(pathname: string): string | null {
   for (const old of keys) {
     if (pathname === old) return ADMIN_ROUTE_REDIRECTS[old];
     if (pathname.startsWith(old + '/')) {
+      // A page that became a tab has nothing below it; a trailing slash would end up inside the query.
+      if (ADMIN_ROUTE_REDIRECTS[old].includes('?')) return ADMIN_ROUTE_REDIRECTS[old];
       return ADMIN_ROUTE_REDIRECTS[old] + pathname.slice(old.length);
     }
   }

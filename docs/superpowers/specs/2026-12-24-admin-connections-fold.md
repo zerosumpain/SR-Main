@@ -39,4 +39,4 @@ Old addresses answer 308 and keep their query (`ADMIN_ROUTE_REDIRECTS`).
 | Tab or section | Tabs with an address | Each is read only while open, and old links land on it |
 | Name of the usage tab | Calls | "Usage" is already a section in the bar above |
 | Counts beside each function | Calls and failures, last 30 days | The point of the merge: see use where the tool is listed |
-| What Models says about the default | One sentence that names the exception | The two old pages contradicted each other |
+| What Models says about the default | It answers jobs with no model of their own | The two old pages contradicted each other, and neither was right |

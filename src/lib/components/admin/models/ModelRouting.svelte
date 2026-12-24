@@ -153,7 +153,8 @@
 </script>
 
 <p class="tab-lede">
-  With this on, each question to jkai is sorted into a kind and answered by the model chosen for it. The picks are
+  With this on, a new jkai chat is sorted into a kind by its first question, and the model chosen for that kind answers
+  it, unless you pick one yourself. The picks are
   made again overnight from the OpenRouter catalogue. A weak model cannot win on price alone, and one that gets
   answers right first time is favoured.
 </p>
