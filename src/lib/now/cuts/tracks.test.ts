@@ -9,14 +9,12 @@ const BAR = 48;
 const HEIGHTS = [728, 784, 748, 787, 822, 771, 791, 841, 806, 760, 720, 1369, 987, 720, 720, 742, 1699];
 describe.each([['the usual pace', STEADY], ["the front page's own", SLOW]])('at %s', (_name, pace) => {
   const slow = pace === SLOW;
-  // The slow page is three times as long, so it is walked in longer strides.
-  const coarse = slow ? 3 : 1;
   const lay = (heights: number[]) => layStops(300, V, heights, HEIGHTS.map((_, i) => (i % 5 ? 1 : 1.1)), pace);
   const stops = lay(HEIGHTS);
   const last = stops.length - 1;
   const END = foots(stops[last]) + 200;
   const each = (step: number, f: (y: number) => void) => {
-    for (let y = stops[0].at; y < END; y += step * coarse) f(y);
+    for (let y = stops[0].at; y < END; y += step) f(y);
   };
 
   describe('where the page is', () => {
@@ -31,16 +29,15 @@ describe.each([['the usual pace', STEADY], ["the front page's own", SLOW]])('at 
       expect(whereAt(50, [])).toEqual({ i: 0, p: 0 });
     });
     it('leaves every poster alone for a while, a tall one at both ends', () => {
-      stops.slice(1, -1).forEach((s) => expect([s.head, s.foot]).toEqual([pace.head * V, pace.foot * V]));
-      // One long scroll of the hand, or two: about eleven clicks of a wheel, and no more than twelve on a big screen, or twice that.
-      const turns = slow ? 2 : 1;
-      expect((pace.head + pace.foot) * V).toBeGreaterThanOrEqual(1000 * turns);
+      stops.slice(1, -1).forEach((s) => expect([s.head, s.foot]).toEqual([pace.head, pace.foot].map((share) => Math.round(share * V))));
+      // One long scroll of the hand, or two: about eleven clicks of a wheel, and no more than twelve on a big screen. Fewer at the front page's own pace, where the cut is longer.
+      expect((pace.head + pace.foot) * V).toBeGreaterThanOrEqual(slow ? 700 : 1000);
       const big = layStops(0, 1400, [1400, 1400, 1400], [1, 1, 1], pace);
-      expect(big[1].head + big[1].foot).toBeLessThanOrEqual(1200 * turns);
+      expect(big[1].head + big[1].foot).toBeLessThanOrEqual(slow ? 800 : 1200);
       expect(leaves(big[0])).toBeLessThanOrEqual(400);
     });
     it('is not too long a page', () => {
-      expect((foots(stops[last]) - stops[0].at) / 768).toBeLessThan(slow ? 125 : 50);
+      expect((foots(stops[last]) - stops[0].at) / 768).toBeLessThan(50);
     });
     it('lands softly: one speed, then slower and slower, and all there at the end', () => {
       const at = Array.from({ length: 101 }, (_, i) => landing(i / 100));

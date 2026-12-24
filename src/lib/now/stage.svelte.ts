@@ -3,6 +3,7 @@
 // Posters.svelte, one per page.
 import { getContext, setContext, tick } from 'svelte';
 import type { Cuts } from './cuts/choose';
+import type { Due } from './cuts/onward';
 import type { Pace } from './cuts/tracks';
 import { Clock, hasArrived, OPEN_ENOUGH } from './clock';
 import { Stack, type Progress } from './stack';
@@ -31,6 +32,8 @@ export class Stage {
   index = $state(0);
   /** The same as it is drawn, with the cut under way: 3.5 is half way from the fourth poster to the fifth. For what keeps pace with it. */
   at = $state(0);
+  /** The page is about to go on to the next poster by itself. Null when it is not. */
+  due = $state.raw<Due | null>(null);
   readonly id = $derived(this.posters[this.index]?.id ?? null);
   #stack: Stack | null = null;
   /** Posters with a cut under way or to come. One that is not here is simply on the page. */
@@ -48,7 +51,7 @@ export class Stage {
     return (this.#clock ??= new Clock());
   }
 
-  start(root: HTMLElement, sheet: HTMLCanvasElement, cuts: Cuts = {}, pace?: Pace): () => void {
+  start(root: HTMLElement, sheet: HTMLCanvasElement, cuts: Cuts = {}, pace?: Pace, onward = false): () => void {
     const clock = this.clock;
     const stack = (this.#stack = new Stack(root, {
       progress: (poster, p) => this.#progress(poster, p),
@@ -58,7 +61,8 @@ export class Stage {
       view: (size) => clock.expect(sheet, size),
       wake: clock.wake,
       current: (i, at) => ([this.index, this.at] = [i, at]),
-    }, cuts, pace));
+      due: (due) => (this.due = due),
+    }, cuts, pace, onward));
     clock.lead = (dt) => stack.step(dt);
     clock.spare = () => stack.prepare();
     clock.laboured = (heavy) => {
@@ -109,6 +113,11 @@ export class Stage {
   recolour(): void {
     this.clock.recolour();
     this.#stack?.redo();
+  }
+
+  /** The page does not go on by itself until the reader has scrolled down again. */
+  stay(): void {
+    this.#stack?.stay();
   }
 
   /** Goes to a poster by its id. A plain link to #id does the same, and works without JavaScript. */
