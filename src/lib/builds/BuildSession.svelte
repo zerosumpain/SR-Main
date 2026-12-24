@@ -43,6 +43,8 @@
     build: JkaiBuild;
     iterations: JkaiIteration[];
     logs: Array<{ id: number; type: string; content: string; iterationId: string | null }>;
+    /** Set on a change Develop was building: kept to read, never started again. */
+    asked?: unknown;
   }
   let { data }: { data: PageData } = $props();
 

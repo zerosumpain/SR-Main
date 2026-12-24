@@ -143,10 +143,10 @@ function queueStep(h: Handoff): Pick<Work, 'bay' | 'group' | 'step' | 'trouble'>
   return { bay: 'yours', group: 'you', step: 'Ready for you to test', trouble: false };
 }
 
-/** What he can finish now comes first: things to try, then merges; then what is stuck, then tidying. */
 /** What an idea says after its name: his own ask begins with it. */
 const beyondTitle = (q: { title: string; detail: string }): string => (q.detail.startsWith(q.title) ? q.detail.slice(q.title.length).replace(/^[.\s]+/, '') : q.detail);
 
+/** What he can finish now comes first: things to try, then merges; then what is stuck, then tidying. */
 const rank = (w: Work): number => (w.pull?.supersededBy ? 3 : w.trouble ? 2 : w.answer ? 0 : 1);
 const GROUPS: readonly Group[] = ['you', 'moving', 'line', 'quiet'];
 
