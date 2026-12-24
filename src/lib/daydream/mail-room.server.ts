@@ -8,7 +8,7 @@
 // Main READS `facts` and WRITES only the three consideration columns. Intake
 // and extraction are SR-Jkai-Core's (`intel/source-backlog.ts`).
 
-import { and, desc, eq, gte, ilike, inArray, isNotNull, isNull, lte, or, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, ilike, inArray, isNotNull, isNull, lte, notInArray, or, sql } from 'drizzle-orm';
 import { db } from '$lib/db';
 import { daydreamThoughts, sourceBacklog } from '$lib/db/schema';
 import { OWNER_INTEL_SCOPE, spaceIn } from '$lib/intel-client/scope';
@@ -34,6 +34,7 @@ import {
   type MailRoomDeck,
   type TotalRow,
 } from './mail-room';
+import { REFERENCE_WORDS, actionable, routineIds, travelMail, type TravelMail, type TravelMessage, type TravelType } from './travel-bookings';
 
 const owner = () => spaceIn(sourceBacklog.spaceId, OWNER_INTEL_SCOPE);
 export const read = () => and(owner(), eq(sourceBacklog.state, 'extracted'), isNotNull(sourceBacklog.facts));
@@ -89,12 +90,40 @@ function likeTerm(q: string): string {
 
 const utcDay = (d: Date) => d.toISOString().slice(0, 10);
 
+/** Far enough back that a trip booked a year ahead still has its confirmation. */
+const TRAVEL_DAYS = 400;
+const TRAVEL_SCAN = 1500;
+
+/** His travel mail, sorted into bookings. */
+async function travelBookings(now: Date): Promise<TravelMail> {
+  const words = `\\m(${REFERENCE_WORDS.join('|')})\\M`;
+  const rows = await db
+    .select(COLUMNS)
+    .from(sourceBacklog)
+    .where(
+      and(
+        read(),
+        eq(sourceBacklog.source, 'gmail'),
+        gte(sourceBacklog.observedAt, new Date(now.getTime() - TRAVEL_DAYS * 86_400_000)),
+        // Feedback and refund mail is not always filed under travel; its reference is what ties it to a trip.
+        or(eq(sourceBacklog.category, 'travel'), sql`${sourceBacklog.title} ~* ${words}`, sql`${sourceBacklog.facts}->>'summary' ~* ${words}`),
+      ),
+    )
+    .orderBy(desc(sourceBacklog.observedAt))
+    .limit(TRAVEL_SCAN);
+  return travelMail(rows.map(toItem), utcDay(now));
+}
+
 /** How far behind today a missed deadline is still listed. */
 const OVERDUE_WINDOW_DAYS = 14;
 
-/** What needs something from him: dated inside the window, or undated and recent. */
+/**
+ * What needs something from him: dated inside the window, or undated and
+ * recent. Routine feedback on a finished journey is left out.
+ */
 export async function dueItems(opts: { daysAhead: number; limit: number }, now = new Date()): Promise<BacklogItem[]> {
   const today = utcDay(now);
+  const routine = routineIds(await travelBookings(now));
   const rows = await db
     .select(COLUMNS)
     .from(sourceBacklog)
@@ -102,6 +131,7 @@ export async function dueItems(opts: { daysAhead: number; limit: number }, now =
       and(
         read(),
         eq(sourceBacklog.needsAction, true),
+        routine.length ? notInArray(sourceBacklog.id, routine) : undefined,
         or(
           and(gte(sourceBacklog.actionBy, addDays(today, -OVERDUE_WINDOW_DAYS)), lte(sourceBacklog.actionBy, addDays(today, opts.daysAhead))),
           and(isNull(sourceBacklog.actionBy), gte(sourceBacklog.observedAt, new Date(now.getTime() - 30 * 86_400_000))),
@@ -216,11 +246,14 @@ export interface DrainBatch {
 /**
  * The next rows worth a look, most pressing first. Rows that are not
  * (`worthALook`) are marked 'aggregate' on the way past, so twelve months of
- * newsletters cost queries and never a model call.
+ * newsletters cost queries and never a model call. Routine feedback on a
+ * finished journey goes the same way.
  */
 export async function drainBatch(now = new Date(), limit = DRAIN_BATCH): Promise<DrainBatch> {
   const items: DrainBatch['items'] = [];
   let filed = 0;
+  const routine = new Set(routineIds(await travelBookings(now)));
+  const worthIt = (item: BacklogItem) => !routine.has(item.id) && worthALook(item, now);
   for (let scanned = 0; scanned < DRAIN_SCAN && items.length < limit; ) {
     const rows = await db
       .select(COLUMNS)
@@ -234,8 +267,8 @@ export async function drainBatch(now = new Date(), limit = DRAIN_BATCH): Promise
     scanned += rows.length;
     const pass: string[] = [];
     for (const item of rows.map(toItem)) {
-      if (items.length < limit && worthALook(item, now)) items.push({ ...item, critical: timeCritical(item, now) });
-      else if (!worthALook(item, now)) pass.push(item.id);
+      if (items.length < limit && worthIt(item)) items.push({ ...item, critical: timeCritical(item, now) });
+      else if (!worthIt(item)) pass.push(item.id);
     }
     if (pass.length) await markConsidered(pass, 'aggregate', now);
     filed += pass.length;
@@ -359,5 +392,37 @@ export async function mailRoomData(now = new Date()): Promise<MailRoomData> {
     due: due.map((i) => roomItem(i, today)),
     notes: noteRows.map((n) => ({ id: n.id, title: n.title, body: n.narrative ?? '', day: n.createdAt.toISOString().slice(0, 10), status: n.status, items: n.items })),
     recent: recentRows.map(toItem).map((i) => roomItem(i, today)),
+  };
+}
+
+// ── The room's travel view ──────────────────────────────────────────────────
+
+export interface TravelRow extends RoomItem {
+  type: TravelType | null;
+  suppressed: boolean;
+}
+
+export interface TravelRoomData {
+  open: TravelRow[];
+  bookings: Array<{ ref: string; from: string; complete: boolean; returnDate: string | null; returnUnclear: boolean; suppressed: number; messages: TravelRow[] }>;
+  loose: TravelRow[];
+  looseTotal: number;
+}
+
+/** Rows shown of travel mail with no single booking reference, newest first. */
+const LOOSE_SHOWN = 60;
+
+export async function travelRoomData(now = new Date()): Promise<TravelRoomData> {
+  const today = utcDay(now);
+  const [mail, due] = await Promise.all([travelBookings(now), dueItems({ daysAhead: 60, limit: 200 }, now)]);
+  const row = (m: TravelMessage): TravelRow => ({ ...roomItem(m.item, today), type: m.type, suppressed: m.suppressed });
+  return {
+    open: actionable(mail, new Set(due.map((i) => i.id))).map(row),
+    bookings: mail.bookings.map((b) => {
+      const messages = b.messages.map(row);
+      return { ...b, from: messages[0].from, suppressed: messages.filter((m) => m.suppressed).length, messages };
+    }),
+    loose: mail.loose.slice(0, LOOSE_SHOWN).map(row),
+    looseTotal: mail.loose.length,
   };
 }
