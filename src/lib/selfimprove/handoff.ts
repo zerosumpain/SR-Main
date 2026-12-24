@@ -51,11 +51,28 @@ export interface Handoff {
 }
 
 /**
- * Where the worker may build. Only SR-Main: its checks run on GitHub's machines.
- * The other repositories' checks run on the home server itself, outside any
- * sandbox, so code nobody has read must not reach them. A session builds those.
+ * Where the worker may build: a repository whose checks run where code nobody
+ * has read can do no harm. SR-Main's run on GitHub's machines, the others' in a
+ * container made for each run and shut off from the home server. A session
+ * builds the rest. Keep it the same as PLACES in the worker, which refuses any
+ * other by itself.
  */
-export const WORKER_REPOS: readonly string[] = ['SR-Main'];
+export const WORKER_REPOS: readonly string[] = [
+  'SR-Main',
+  'SR-Curriculum',
+  'SR-Data-Standard-Designer',
+  'SR-DataSpine',
+  'SR-DfE-Data-Strategy',
+  'SR-Drive',
+  'SR-Flipper',
+  'SR-Health',
+  'SR-Jkai-Core',
+  'SR-Policy-Engine',
+  'SR-Spend',
+  'SR-Spine',
+  'SR-Workflows',
+  'supply-chain-monitor',
+];
 export const canStart = (h: Handoff): boolean => h.state === 'queued' && !h.startAt && WORKER_REPOS.includes(h.repo);
 
 /** He pressed Start on one that is waiting. */

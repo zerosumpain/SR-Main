@@ -58,7 +58,8 @@ describe('what it needs from him', () => {
     const of = (h: Partial<Handoff>) => { const w = only({ queue: [idea('a', h)] }); return [w.start, w.group, w.step]; };
     expect(of({})).toEqual(['a', 'line', 'Waiting for you to start it']);
     expect(of({ startAt: day(0) })).toEqual([null, 'moving', 'Started. The home server takes it next']);
-    expect(of({ repo: 'SR-Drive' })).toEqual([null, 'line', 'Waiting for a Claude Code session']);
+    expect(of({ repo: 'SR-Drive' })).toEqual(['a', 'line', 'Waiting for you to start it']);
+    expect(of({ repo: 'SR-Infra' })).toEqual([null, 'line', 'Waiting for a Claude Code session']);
   });
   it('puts what he can finish now above what is stuck, and tidying last', () => {
     const d = desk({
