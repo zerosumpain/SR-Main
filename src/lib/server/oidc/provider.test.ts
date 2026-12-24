@@ -47,6 +47,33 @@ describe('loadOidcConfig', () => {
   });
 });
 
+describe('a second client', () => {
+  const LAB = {
+    SR_OIDC_POLICY_LAB_CLIENT_ID: 'policy-lab',
+    SR_OIDC_POLICY_LAB_CLIENT_SECRET: 'p'.repeat(40),
+    SR_OIDC_POLICY_LAB_REDIRECT_URIS: 'https://lab.example/api/reader/site-login/callback',
+  };
+
+  it('stands beside the first, and either can be off', () => {
+    expect(loadOidcConfig({ ...ENV, ...LAB })?.clients.map((c) => c.id)).toEqual(['immich', 'policy-lab']);
+    expect(config.clients.map((c) => c.id)).toEqual(['immich']);
+    expect(loadOidcConfig({ SR_OIDC_SIGNING_SECRET: SIGNING, ...LAB })?.clients.map((c) => c.id)).toEqual(['policy-lab']);
+  });
+
+  it('cannot use the first one\'s redirect address or secret', () => {
+    const both = loadOidcConfig({ ...ENV, ...LAB }) as OidcConfig;
+    const params = new URLSearchParams({ client_id: 'policy-lab', redirect_uri: 'https://photos.example/auth/login' });
+    expect(checkAuthorizeRequest(both, params).kind).toBe('fatal');
+    const form = new URLSearchParams({ client_id: 'policy-lab', client_secret: SECRET });
+    expect(authenticateClient(both, null, form)).toMatchObject({ ok: false, error: 'invalid_client' });
+  });
+
+  it('is left out if it shares an id or a secret with the first', () => {
+    expect(loadOidcConfig({ ...ENV, ...LAB, SR_OIDC_POLICY_LAB_CLIENT_SECRET: SECRET })?.clients).toHaveLength(1);
+    expect(loadOidcConfig({ ...ENV, ...LAB, SR_OIDC_POLICY_LAB_CLIENT_ID: 'immich' })?.clients).toHaveLength(1);
+  });
+});
+
 describe('authorization code', () => {
   const input = { clientId: 'immich', redirectUri: 'https://photos.example/auth/login', email: 'owner@example.com', name: 'Owner', codeChallenge: CHALLENGE };
 
