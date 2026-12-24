@@ -10,6 +10,7 @@
   import type { DeckTile } from '$lib/components/jkai/daydream/hub/types';
   import { ago } from '$lib/daydream/format';
   import { money } from '$lib/daydream/mail-room';
+  import type { TravelRoomData, TravelRow } from '$lib/daydream/mail-room.server';
   import type { ActionData, PageData } from './$types';
 
   let { data, form }: { data: PageData; form: ActionData } = $props();
@@ -48,6 +49,7 @@
     'model-down': 'stopped: the reading model was not answering',
   };
 
+  const travel = $derived(data.travel);
   const ins = $derived(data.insights);
   // The currency most of the money is in leads; the others are listed after it.
   const months = $derived(ins?.byMonth ?? []);
@@ -66,17 +68,105 @@
     const d = new Date(`${iso}T12:00:00Z`);
     return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'Europe/London' });
   }
+
+  // Joined here, not in the markup: Svelte drops the space that opens an {#if}.
+  const dotted = (parts: Array<string | false | null>) => parts.filter(Boolean).join(' · ');
+  const travelNote = (m: TravelRow) =>
+    dotted([m.from, m.amount && money(m.amount.minor, m.amount.currency), !m.suppressed && !!m.by && `by ${day(m.by)}`, !m.suppressed && !!m.todo && m.summary]);
+  const bookingNote = (b: TravelRoomData['bookings'][number]) =>
+    dotted([
+      b.complete ? 'Complete' : 'Active',
+      b.returnDate ? `return ${day(b.returnDate)}` : b.returnUnclear ? 'return date unclear' : 'no return date read',
+      `${b.messages.length} message${b.messages.length === 1 ? '' : 's'}`,
+      b.suppressed > 0 && `${b.suppressed} suppressed`,
+    ]);
 </script>
+
+{#snippet travelRow(m: TravelRow)}
+  <li class="row">
+    <span class="r-when">{day(m.day)}</span>
+    <span class="r-kind">{m.type ?? m.category}</span>
+    <span class="r-what">
+      <span class:r-todo={!m.suppressed && !!m.todo}>{m.suppressed ? m.summary : (m.todo ?? m.summary)}</span>
+      <span class="r-note">{travelNote(m)}</span>
+    </span>
+    <span class="r-state">
+      {#if m.suppressed}<span>Suppressed</span>{/if}
+      {#if m.href}<a href={m.href} target="_blank" rel="noopener noreferrer">Open</a>{/if}
+    </span>
+  </li>
+{/snippet}
 
 <nav class="band views" aria-label="Mail room views">
   <div class="inner view-row">
     <a href="/jkai/daydreams/mail" aria-current={data.view === 'room' ? 'page' : undefined}>To do and notes</a>
+    <a href="/jkai/daydreams/mail?view=travel" aria-current={data.view === 'travel' ? 'page' : undefined}>Travel</a>
     <a href="/jkai/daydreams/mail?view=insights" aria-current={data.view === 'insights' ? 'page' : undefined}>Insights</a>
   </div>
 </nav>
 
-{#if data.error || (data.view === 'room' && (!data.room || !deck)) || (data.view === 'insights' && !ins)}
+{#if data.error || (data.view === 'room' && (!data.room || !deck)) || (data.view === 'insights' && !ins) || (data.view === 'travel' && !travel)}
   <section class="band"><div class="inner"><LoadErrorCard kicker="The Mail room did not load" message={data.error ?? 'It came back empty.'} /></div></section>
+{:else if travel}
+  <section class="band">
+    <div class="inner">
+      <SectionHead
+        kicker="A / Needs something from you"
+        title={['Changes, refunds', 'and things to do']}
+        strap="Every change and refund stays here, even after the trip. Routine feedback requests on a finished trip do not appear."
+      />
+      {#if !travel.open.length}
+        <p class="none">No travel mail is waiting on you.</p>
+      {:else}
+        <ol class="reg">
+          {#each travel.open as m (m.id)}{@render travelRow(m)}{/each}
+        </ol>
+      {/if}
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="inner">
+      <SectionHead
+        kicker="B / Bookings"
+        title={['One booking,', 'all its mail']}
+        strap="Messages with the same booking reference. A booking is complete once its return date has passed. Without a clear return date it stays active, and nothing in it is suppressed."
+      />
+      {#if !travel.bookings.length}
+        <p class="none">No booking references read yet.</p>
+      {:else}
+        {#each travel.bookings as b (b.ref)}
+          <details class="booking" open={!b.complete}>
+            <summary>
+              <span class="n-title">{b.from} · {b.ref}</span>
+              <span class="meta">{bookingNote(b)}</span>
+            </summary>
+            <ol class="reg">
+              {#each b.messages as m (m.id)}{@render travelRow(m)}{/each}
+            </ol>
+          </details>
+        {/each}
+      {/if}
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="inner">
+      <SectionHead
+        kicker="C / Not in a booking"
+        title={['No single', 'reference']}
+        strap="Travel mail that gives no booking reference, or more than one. None of it is suppressed. Only marketing that names no booking and asks nothing of you is left out."
+      />
+      {#if !travel.loose.length}
+        <p class="none">Every travel message belongs to a booking.</p>
+      {:else}
+        {#if travel.looseTotal > travel.loose.length}<p class="meta">The newest {travel.loose.length} of {travel.looseTotal}.</p>{/if}
+        <ol class="reg">
+          {#each travel.loose as m (m.id)}{@render travelRow(m)}{/each}
+        </ol>
+      {/if}
+    </div>
+  </section>
 {:else if ins}
   <section class="band">
     <div class="inner">
@@ -411,6 +501,20 @@
   .view-row a[aria-current='page'] {
     color: var(--text-primary);
     border-bottom-color: var(--accent);
+  }
+  .booking {
+    border-top: 1px solid var(--line);
+    padding: 12px 0;
+  }
+  .booking summary {
+    cursor: pointer;
+  }
+  .booking summary .meta {
+    display: block;
+    margin-top: 4px;
+  }
+  .booking .reg {
+    margin-top: 12px;
   }
   .sub {
     margin: 24px 0 8px;
