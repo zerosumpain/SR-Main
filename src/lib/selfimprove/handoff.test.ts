@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { changeHandoff, checkDue, handoffLine, shippedAt, startHandoff, weekOf, type Handoff } from './handoff';
+import { answerHandoff, changeHandoff, checkDue, handoffLine, shippedAt, startHandoff, weekOf, type Handoff } from './handoff';
 
 const now = new Date('2026-12-23T09:00:00Z');
 const PR = 'https://github.com/zerosumpain/SR-Drive/pull/12';
@@ -58,5 +58,21 @@ describe('did it ship, and did it work', () => {
     const worked = { ...live, worked: { at: now.toISOString(), result: 'partly' as const, now: '1', why: 'One open.' } };
     expect(checkDue(worked, now)).toBe(false);
     expect(handoffLine(worked)).toBe('It partly worked: One open.');
+  });
+});
+
+describe('his answer to one that is ready', () => {
+  const ready = h({ state: 'ready', link: 'http://preview.test/', prUrl: PR });
+  it('marks a yes and leaves it ready, until it moves on', () => {
+    const r = answerHandoff(ready, { good: true }, now);
+    expect(r).toMatchObject({ ok: true, handoff: { state: 'ready', approvedAt: now.toISOString() } });
+    expect(changeHandoff((r as { handoff: Handoff }).handoff, { state: 'live' }, now)).toMatchObject({ handoff: { approvedAt: null } });
+  });
+  it('sends a no back to the queue with his reason', () => {
+    expect(answerHandoff(ready, { good: false, why: ' Wrong shop ' }, now)).toMatchObject({ ok: true, handoff: { state: 'queued', note: 'Sent back after he tried it: Wrong shop', prUrl: PR } });
+  });
+  it('needs a reason for a no, and something to answer', () => {
+    expect(answerHandoff(ready, { good: false, why: ' ' }, now).ok).toBe(false);
+    expect(answerHandoff(h(), { good: true }, now).ok).toBe(false);
   });
 });

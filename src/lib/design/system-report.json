@@ -1,6 +1,6 @@
 {
  "$comment": "Written by scripts/check-design-system.mjs --update / --report. Read by /admin/estate/design-system.",
- "generatedAt": "2026-12-24T06:18:29.503Z",
+ "generatedAt": "2026-12-24T07:23:54.982Z",
  "total": 40,
  "byCategory": {
   "colour": 19,
@@ -1900,15 +1900,15 @@
   {
    "route": "/releases/pulls",
    "file": "src/routes/releases/pulls/+page.svelte",
-   "frame": "PageFrame",
-   "onLayout": true,
+   "frame": null,
+   "onLayout": false,
    "layout": {
-    "layout": "ledger",
+    "layout": "stream",
     "sections": null
    },
    "grids": {
     "chips": 1,
-    "cols": 2,
+    "cols": 1,
     "figures": 1
    },
    "grid": 0,

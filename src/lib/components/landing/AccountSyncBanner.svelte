@@ -42,9 +42,8 @@
     {/if}
 
     {#if prs && prs.count > 0}
-      <!-- Opens GitHub, which is only useful to someone signed in there with
-           access to the repo — the same person this whole strip is gated to. -->
-      <a class="asb asb--ready" href={prs.url} target="_blank" rel="noopener noreferrer">
+      <!-- The desk where they are merged; owner only, like this strip. -->
+      <a class="asb asb--ready" href={prs.url}>
         <span class="asb-dot" aria-hidden="true"></span>
         <span class="asb-text">
           <strong>{prs.count} pull request{prs.count === 1 ? '' : 's'}</strong>

@@ -167,7 +167,7 @@ export const LAYOUTS: Record<LayoutName, LayoutDef> = {
   },
   ledger: {
     intent: 'One big table or list at full width, with its filters pinned above it while you scroll.',
-    suits: ['/admin/ops/tool-usage', '/admin/ai/models', '/releases/pulls', '/admin/access/shares'],
+    suits: ['/admin/ops/tool-usage', '/admin/ai/models', '/admin/access/shares'],
     columns: ['minmax(0, 1fr)'],
     rows: [['tools'], ['summary'], ['main'], ['aside']],
     sections: 'stacked',

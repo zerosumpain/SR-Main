@@ -11,7 +11,7 @@ import { routeOwner } from '$lib/jkai/development-brief';
 import { createBacklogItem, isOwnerAccepted, listBacklog, setHandoff } from '$lib/selfimprove/backlog';
 import type { BacklogItemData } from '$lib/selfimprove/types';
 import { placeText } from './asks';
-import { changeHandoff, shippedAt, startHandoff, weekOf, type ChangeResult, type Handoff, type HandoffChange, type ShippedPr } from '$lib/selfimprove/handoff';
+import { answerHandoff, changeHandoff, shippedAt, startHandoff, weekOf, type ChangeResult, type Handoff, type HandoffChange, type ShippedPr } from '$lib/selfimprove/handoff';
 import { surfaces } from './surfaces.server';
 
 /** Kinds that need somebody to write code. A watch is set up by itself. */
@@ -61,6 +61,15 @@ export async function moveItem(slug: string, change: HandoffChange, now = new Da
   if (!item) return { ok: false, reason: 'There is no accepted item by that name.' };
   if (change.repo && !surfaces().some((s) => s.repo === change.repo)) return { ok: false, reason: `${change.repo} is not one of the site’s repositories.` };
   const res = changeHandoff(item.handoff, change, now);
+  if (res.ok) await setHandoff(slug, res.handoff);
+  return res;
+}
+
+/** His answer to something ready to test, from /releases/pulls. */
+export async function answerItem(slug: string, answer: Parameters<typeof answerHandoff>[1], now = new Date()): Promise<ChangeResult> {
+  const item = await queueItem(slug);
+  if (!item) return { ok: false, reason: 'There is no accepted item by that name.' };
+  const res = answerHandoff(item.handoff, answer, now);
   if (res.ok) await setHandoff(slug, res.handoff);
   return res;
 }

@@ -47,7 +47,6 @@ export const PAGE_LAYOUTS: Record<string, LayoutChoice> = {
   '/admin/ai/models': { layout: 'ledger' },
   '/admin/access/shares': { layout: 'ledger' },
   '/admin/content/comments': { layout: 'ledger' },
-  '/releases/pulls': { layout: 'ledger' },
   '/admin/content/blog': { layout: 'ledger' },
   '/admin/ai/datastore/[slug]': { layout: 'ledger' },
   '/home/wishlist': { layout: 'ledger' },
@@ -124,6 +123,7 @@ export const PAGE_LAYOUTS: Record<string, LayoutChoice> = {
   '/releases': { layout: 'stream' },
   '/releases/cost': { layout: 'stream' },
   '/releases/repositories': { layout: 'stream' },
+  '/releases/pulls': { layout: 'stream' },
 
   // ——— jkai (batches B4, B5): stream on purpose, for now. Each surface pads
   //     itself (.source-surface, .wrap, the notebook) or wraps its rooms in one
