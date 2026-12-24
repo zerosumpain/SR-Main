@@ -209,11 +209,12 @@
                 {/if}
                 <div class="card-action">
                   <a class:ready={provider.canStart} href="/jkai/sources/onboard?provider={provider.id}&restart=1">{actionLabel(provider)}</a>
-                  {#if provider.enabled}
+                  <!-- Its own switch and no other: the guided setup also turns on the one for everything. -->
+                  {#if provider.enabled || (provider.operatorConfigured && provider.startBlocker !== 'not_launched')}
                     <form method="POST" action="?/setProvider" use:enhance>
                       <input type="hidden" name="provider" value={provider.id} />
-                      <input type="hidden" name="enabled" value="false" />
-                      <button aria-label="Turn off {provider.name}">Turn off</button>
+                      <input type="hidden" name="enabled" value={provider.enabled ? 'false' : 'true'} />
+                      <button aria-label="{provider.enabled ? 'Turn off' : 'Turn on'} {provider.name}">{provider.enabled ? 'Turn off' : 'Turn on'}</button>
                     </form>
                   {/if}
                 </div>

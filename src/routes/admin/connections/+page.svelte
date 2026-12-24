@@ -1,9 +1,11 @@
 <svelte:head><title>Status — Admin</title></svelte:head>
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { enhance } from '$app/forms';
   import { invalidateAll } from '$app/navigation';
   import PageWrap from '$lib/components/admin/PageWrap.svelte';
   import PageHeader from '$lib/components/admin/PageHeader.svelte';
+  import { isRunning } from '$lib/components/admin/connections/backfill';
   import GmailDetail from '$lib/components/admin/connections/GmailDetail.svelte';
   import WhoopDetail from '$lib/components/admin/connections/WhoopDetail.svelte';
   import type { SubmitFunction } from '@sveltejs/kit';
@@ -11,6 +13,10 @@
   import type { ConnectorAction, ConnectorReport } from '$lib/connectors/types';
 
   let { data }: { data: PageData } = $props();
+
+  // His to open and shut. Bound to a value of its own, because `open={…data…}` is
+  // set again by every reload, which shut the panel as a backfill's result arrived.
+  let whoopOpen = $state(untrack(() => isRunning(data.backfill)));
 
   let rechecking = $state(false);
   // Which row has an action in flight, and the last thing each row told us.
@@ -114,7 +120,7 @@
       {#if mailbox}
         <details class="cn-more"><summary>What it reads, and disconnecting</summary><GmailDetail account={mailbox} /></details>
       {:else if r.key === 'whoop' && r.status !== 'unconfigured'}
-        <details class="cn-more" open={data.backfill?.status === 'running' || data.backfill?.status === 'queued'}>
+        <details class="cn-more" bind:open={whoopOpen}>
           <summary>Fetch older days</summary><WhoopDetail job={data.backfill} />
         </details>
       {/if}

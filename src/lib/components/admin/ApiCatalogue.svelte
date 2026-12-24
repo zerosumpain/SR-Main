@@ -25,8 +25,13 @@
   }
 
   async function refresh() {
-    const i = await fetch('/api/admin/apis/integrations').then((r) => r.json()).catch(() => null);
+    // The catalogue too: a test can change the state of the service it called.
+    const [i, a] = await Promise.all([
+      fetch('/api/admin/apis/integrations').then((r) => r.json()).catch(() => null),
+      fetch('/api/admin/apis/catalog').then((r) => r.json()).catch(() => null),
+    ]);
     if (i?.integrations) integrations = i.integrations;
+    if (a?.apis) apis = a.apis;
   }
 
   // ── Integrations ────────────────────────────────────────────────────────

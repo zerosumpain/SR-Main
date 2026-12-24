@@ -58,6 +58,10 @@
         problem = body.message ?? body.error ?? `The health app did not start it (${res.status}).`;
         return;
       }
+      // Shown as queued from here, so a missed first poll cannot leave the last
+      // job's result up and the button inviting a second go.
+      const { jobId } = (await res.json()) as { jobId: string };
+      job = { id: jobId, status: 'queued', recordsSynced: 0, currentStep: null, startedAt: Math.floor(Date.now() / 1000), finishedAt: null, errorMessage: null };
       if (timer) clearTimeout(timer);
       await poll();
     } catch {

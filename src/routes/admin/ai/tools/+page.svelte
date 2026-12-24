@@ -1,7 +1,7 @@
 <svelte:head><title>Tools — Admin</title></svelte:head>
 <script lang="ts">
-  import { untrack } from 'svelte';
-  import { invalidateAll } from '$app/navigation';
+  import { goto, invalidateAll } from '$app/navigation';
+  import { page } from '$app/state';
   import ApiCatalogue from '$lib/components/admin/ApiCatalogue.svelte';
   import PageWrap from '$lib/components/admin/PageWrap.svelte';
   import PageHeader from '$lib/components/admin/PageHeader.svelte';
@@ -10,8 +10,15 @@
 
   type Tab = 'primitives' | 'site' | 'custom' | 'apis';
   // The APIs tab is an address, `?tab=apis`: its rows are only read when it is
-  // asked for, and the Keys page links to it.
-  let tab = $state<Tab>(untrack(() => (data.register ? 'apis' : 'primitives')));
+  // asked for, and the Keys page links to it. So the address decides, and Back works.
+  const onApis = $derived(page.url.searchParams.get('tab') === 'apis' && data.register !== null);
+  let picked = $state<Exclude<Tab, 'apis'>>('primitives');
+  const tab = $derived<Tab>(onApis ? 'apis' : picked);
+
+  function pick(next: Exclude<Tab, 'apis'>) {
+    picked = next;
+    if (onApis) goto(page.url.pathname, { noScroll: true, keepFocus: true });
+  }
 
   let expanded = $state<Set<string>>(new Set());
   let deleting = $state<string | null>(null);
@@ -145,22 +152,22 @@
   {/snippet}
 
   <div class="nm-tabs">
-    <button class="nm-tab" class:active={tab === 'primitives'} onclick={() => (tab = 'primitives')}>
+    <button class="nm-tab" class:active={tab === 'primitives'} onclick={() => pick('primitives')}>
       Primitives <span class="nm-tab-count">{primitiveCount}</span>
     </button>
-    <button class="nm-tab" class:active={tab === 'site'} onclick={() => (tab = 'site')}>
+    <button class="nm-tab" class:active={tab === 'site'} onclick={() => pick('site')}>
       Site tools <span class="nm-tab-count">{siteToolCount}</span>
     </button>
-    <button class="nm-tab" class:active={tab === 'custom'} onclick={() => (tab = 'custom')}>
+    <button class="nm-tab" class:active={tab === 'custom'} onclick={() => pick('custom')}>
       Custom <span class="nm-tab-count">{customCount}</span>
     </button>
     {#if data.owner}
-      <a class="nm-tab" class:active={tab === 'apis'} href="?tab=apis" onclick={() => (tab = 'apis')}>APIs</a>
+      <a class="nm-tab" class:active={tab === 'apis'} href="?tab=apis" data-sveltekit-noscroll>APIs</a>
     {/if}
   </div>
 
-  {#if tab === 'apis'}
-    {#if data.register}<ApiCatalogue register={data.register} />{:else}<p class="tab-note" role="status">Reading the register…</p>{/if}
+  {#if onApis && data.register}
+    <ApiCatalogue register={data.register} />
   {:else}
     <input
       class="nm-text-input"

@@ -371,5 +371,5 @@ prompts (observed: 9310 prompt tokens, 3000 completion tokens, `response: ""`).
 **Credential setup:** TrueLayer OAuth credentials stored in the JKai secret
 vault as `truelayer-oauth` (vault entry with client_id, client_secret,
 refresh_token) with a companion `truelayer` (ref source, bearer injection for
-api.truelayer.com). If missing, register via the `/admin/ai/apis` UI or seed
+api.truelayer.com). If missing, register via the `/admin/connections/credentials` UI or seed
 the `api_secrets` table directly with an AES-256-GCM encrypted payload.

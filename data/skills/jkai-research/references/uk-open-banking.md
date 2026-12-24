@@ -39,7 +39,7 @@ No provider offers a simple API key for read-only balance access. Every path req
 
 1. **Sign up** at [console.truelayer.com](https://console.truelayer.com/) and create an app
 2. Get **client_id** and **client_secret** (`tlcs_live_...`)
-3. Add the secret to jkai at **/admin/ai/apis**
+3. Add the secret to jkai at **/admin/connections/credentials**
 4. I construct the auth URL:
    `https://auth.truelayer.com/?response_type=code&client_id={client_id}&scope=accounts%20balance%20transactions%20offline_access&redirect_uri=https://console.truelayer.com/redirect-page`
 5. **You click it** → select NatWest → log into NatWest → grant consent

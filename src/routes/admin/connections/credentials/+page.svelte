@@ -1,6 +1,5 @@
 <svelte:head><title>Keys — Admin</title></svelte:head>
 <script lang="ts">
-  import { untrack } from 'svelte';
   import type { PageData } from './$types';
   import ApiKeys from '$lib/components/admin/keys/ApiKeys.svelte';
   import PageHeader from '$lib/components/admin/PageHeader.svelte';
@@ -12,7 +11,8 @@
 
   let { data }: { data: PageData } = $props();
 
-  let secrets = $state<Secret[]>(untrack(() => data.secrets));
+  // Changed by the third group, and read again when the first saves a key one of these points at.
+  let secrets = $derived<Secret[]>(data.secrets);
   const uses = $derived(fileKeys(secrets).uses);
   let apiKeys = $state<ReturnType<typeof ApiKeys>>();
 </script>
