@@ -101,6 +101,9 @@ export function parseHetznerStatus(html: string): { state: DependencyState; summ
     const systems = new Map((page.systems ?? []).map((system) => [system['@id'], system]));
     const relevantSystem = (id: unknown): boolean => {
       let current = typeof id === 'string' ? systems.get(id) : undefined;
+      // Production is one cloud server on the public network. A fault in the private
+      // link between servers was open for a month and read as "Hetzner is down".
+      if (/vswitch/i.test(current?.titleEn ?? '')) return false;
       while (current) {
         if (/cloud|network|datacenter|location/i.test(current.titleEn ?? '')) return true;
         current = current.parent ? systems.get(current.parent) : undefined;
