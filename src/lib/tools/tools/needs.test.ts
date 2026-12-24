@@ -50,6 +50,13 @@ describe("jkai's tools for it", () => {
     expect(needsAnswer(list, { query: 'example water', limit: 40 })).toMatchObject({ items: [{ id: 'mail:m' }], comingUp: [] });
     expect(needsAnswer(list, { limit: 1 })).toMatchObject({ more: 1 });
   });
+  it('never makes a full list look empty', async () => {
+    // As a model that fills in every setting asked for it, on 24 December.
+    const { data } = (await run('needs_me', { kind: 'questions', query: '', limit: 40 })) as { data: ReturnType<typeof needsAnswer> };
+    expect(data).toMatchObject({ needsHim: 2, nothingUnder: 'questions', items: [{ id: 'mail:m' }, { id: 'todo:t' }], comingUp: [{ what: 'Insurance renews' }] });
+    expect((await run('needs_me', { kind: 'everything', query: '', limit: 40 })) as object).toMatchObject({ data: { items: [{ id: 'mail:m' }, { id: 'todo:t' }] } });
+    expect(needsAnswer(list, { query: 'zebra', limit: 40 })).toMatchObject({ items: [], nothingMentions: 'zebra' });
+  });
   it('adds, ticks off and puts off, and runs nothing', async () => {
     await run('needs_me_update', { op: 'add', text: 'Ring Sam', due: '2027-01-04' });
     expect(h.add).toHaveBeenCalledWith({ text: 'Ring Sam', due: '2027-01-04' });
