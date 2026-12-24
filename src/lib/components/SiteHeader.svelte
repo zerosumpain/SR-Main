@@ -304,6 +304,11 @@
     font-family: var(--font-display);
     text-align: left;
   }
+  /* A menu hangs inside the bar, so it is only ever as high as the bar is. Open,
+     it goes over whatever the page floats, and stays under its modals (200). */
+  .site-nav-bar:has(:global(:is(.nav-map, .jkai-menu.open))) {
+    z-index: 90;
+  }
   /* Paper does not need wayfinding, and an ink band across the top of every
      printed page costs a toner cartridge to say nothing. */
   @media print {
@@ -603,6 +608,10 @@
       padding: 0 8px;
       max-width: none;
     }
+    /* Beside the jkai block, two oranges would read as one. */
+    .hdr-name[data-ground='orange']:not(.marked) {
+      margin-right: 6px;
+    }
     .site-nav-bar :global(.nav-tool) {
       padding: 0 8px;
     }
@@ -613,7 +622,7 @@
       right: 0;
       height: var(--bar-2);
     }
-    .two .hdr-right :global(.nav-tool) {
+    .two .hdr-right :global(:is(.nav-tool, .sr-theme)) {
       height: var(--bar-2);
     }
     .two .hdr-cells {

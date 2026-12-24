@@ -193,7 +193,7 @@
         "zerosumpain/SR-Jkai-Core",
         "zerosumpain/SR-Workflows"
       ],
-      "sha256": "30b957d713ddadc556764234d6f14c379e5e278bf5493dbdeca4a2f7731a11c1"
+      "sha256": "02bb256461c2638b3dc297738d4cc48f694dc6b5dd624141063818728a7f3ab7"
     },
     "src/lib/components/DesignCog.svelte": {
       "peer": [
@@ -211,7 +211,7 @@
         "zerosumpain/SR-Jkai-Core",
         "zerosumpain/SR-Workflows"
       ],
-      "sha256": "d7a9ac5fc89cc7dff082382cc727138d8535f03d7c825cc402e730ca038cdfa0"
+      "sha256": "1d3efa6911d7652ab49feb64e24803b504ad60ce20eebec53179c35c800c6ff9"
     },
     "src/lib/components/NavMap.svelte": {
       "peer": [
@@ -220,7 +220,7 @@
         "zerosumpain/SR-Jkai-Core",
         "zerosumpain/SR-Workflows"
       ],
-      "sha256": "195ad0ae13ca9d3689c828952f03ae8a2c73033111b00daf77805eeadd301131"
+      "sha256": "88d5b3b86f694e0d34c4fe8b4323feeaa99df24353936d71c6957e70ca6a0c92"
     },
     "src/lib/components/RoomMenu.svelte": {
       "peer": [
@@ -380,7 +380,7 @@
         "zerosumpain/SR-Jkai-Core",
         "zerosumpain/SR-Workflows"
       ],
-      "sha256": "5c63b4e55c40cf12bd9756397387131f6735456a17e9c6345249fe81288a7167"
+      "sha256": "75533530930e6735e87e6a30043dee7fe350c2f706ea915d227cab9e387aab5a"
     },
     "src/lib/components/sr/ThemeToggle.svelte": {
       "peer": [

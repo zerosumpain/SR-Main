@@ -205,6 +205,10 @@
     padding-top: env(safe-area-inset-top);
     background: var(--chrome-bg);
   }
+  /* It holds the bar, so it rises with it while a menu is open. */
+  .hub-hdr:has(:global(:is(.nav-map, .jkai-menu.open))) {
+    z-index: 90;
+  }
   .menu-word {
     display: inline-block;
   }
@@ -245,7 +249,7 @@
   }
   .menu-heading,
   .build-version {
-    padding: 10px 16px 6px;
+    padding: 10px 14px 6px;
     font-family: var(--font-body);
     font-size: var(--fs-label);
     font-weight: 400;
