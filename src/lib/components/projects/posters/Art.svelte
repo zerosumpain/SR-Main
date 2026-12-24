@@ -102,6 +102,11 @@
     {#each [-72, -48, -24, 24, 48, 72] as a (a)}<path d="M-13 -92H13L8 -56H-8Z" transform="translate(120 122) rotate({a})" fill="var(--c-{a % 48 ? 'cream' : 'pale'})" />{/each}
     <path d="M22 126H62V140H22ZM178 126H218V140H178Z" fill="var(--c-cream)" />
     <g class="a-key"><path d="M104 22H136L128 68H112Z" fill="var(--c-orange)" /></g>
+  {:else if of === 'policy-red-team'}
+    <rect x="76" y="12" width="88" height="116" fill="var(--c-paper)" />
+    <path d="M90 32H150M90 50H138M90 110H146" stroke="var(--c-ink)" stroke-width="7" />
+    <circle class="a-beat" cx="120" cy="80" r="15" fill="var(--c-rust)" />
+    <path d="M10 80H88M76 68L90 80L76 92M230 80H152M164 68L150 80L164 92" fill="none" stroke="var(--c-ink)" stroke-width="7" />
   {:else if of === 'casebook'}
     {@render sheet(56, 44, 'M9 18H49M9 32H42M9 46H49')}{@render sheet(128, 44, 'M9 18H40M9 32H49M9 46H34')}
     <g class="a-lift"><rect x="76" y="20" width="90" height="62" fill="var(--c-orange)" /><path d="M88 40H140M88 56H120" stroke="var(--c-ink)" stroke-width="7" /></g>

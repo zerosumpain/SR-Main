@@ -44,6 +44,7 @@ const GROUND: Readonly<Record<string, Ground>> = {
   'data-standard-designer': 'orange',
   'dfe-data-strategy': 'petrol',
   casebook: 'ink',
+  'policy-red-team': 'orange',
   'simple-calculator': 'cream',
 };
 /** For a project nobody has chosen one for: an agent's, or one only the owner sees. */

@@ -47,6 +47,22 @@ export const PROJECT_CARDS: ProjectCard[] = [
   },
 
   {
+    // The red team is a part of Policy Lab, on that app's own host and behind
+    // its own sign-in; /projects/policy-red-team sends the reader there
+    // ($lib/projects/elsewhere). Private by default.
+    key: 'policy-red-team',
+    href: '/projects/policy-red-team',
+    label: 'Open Policy Red Team',
+    kind: 'Working tool',
+    tag: 'Sign-in · Policy stress test',
+    title: 'Policy Red Team — find the hole before somebody else does',
+    blurb:
+      'I built this to argue with a policy before anybody else gets the chance. It takes a white paper and works out who has to do what, what the plan is quietly assuming, and how each body could follow the rules and still beat the point of them. Then it challenges its own findings before writing them up, and every one leads back to the page it came from. Private by default.',
+    chips: 'policy documents · weak points · assumptions · cited to the page',
+    separateApp: true,
+  },
+
+  {
     key: 'national-curriculum',
     href: '/projects/national-curriculum',
     label: 'Open the National Curriculum Explorer',

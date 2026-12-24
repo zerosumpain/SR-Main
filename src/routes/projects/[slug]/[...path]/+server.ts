@@ -5,6 +5,7 @@ import { projectVisibility, jkaiBuilds } from '$lib/db/schema';
 import { eq } from 'drizzle-orm';
 import { isProjectPublic, isStaticProjectKey } from '$lib/projects/visibility';
 import { resolveShareToken } from '$lib/projects/guard';
+import { projectElsewhere } from '$lib/projects/elsewhere';
 import { isOwnerEmail } from '$lib/server/access';
 import { open, realpath, type FileHandle } from 'fs/promises';
 import { join, extname, resolve, sep } from 'path';
@@ -78,6 +79,16 @@ export const GET: RequestHandler = async ({ params, url, locals, cookies, reques
     if (!owner && !(await resolveShareToken(params.slug, { locals, url, cookies }))) {
       return new Response('Not found', { status: 404 });
     }
+  }
+
+  // An app on a host of its own: send the reader there. Never cached, or going
+  // private would leave the old answer at the edge; the share token stays here.
+  const elsewhere = projectElsewhere(params.slug);
+  if (elsewhere) {
+    return new Response(null, {
+      status: 307,
+      headers: { Location: elsewhere, 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex' },
+    });
   }
 
   // Directory root without a trailing slash breaks the bundles' relative asset

@@ -56,6 +56,7 @@ export const HOME_REPOS: Record<string, string> = {
   '/projects/marbler': 'marbler',
   '/projects/spend': 'SR-Spend',
   '/projects/flipper': 'SR-Flipper',
+  '/projects/policy-red-team': 'policy-lab',
 };
 
 /** The repository that serves a path. */
