@@ -29,6 +29,7 @@ import {
  *   SR_OIDC_IMMICH_CLIENT_ID        e.g. `immich`
  *   SR_OIDC_IMMICH_CLIENT_SECRET    ≥ 32 chars; the same value goes into Immich
  *   SR_OIDC_IMMICH_REDIRECT_URIS    comma list, matched EXACTLY
+ *   SR_OIDC_POLICY_LAB_*            the same three, for Policy Lab
  *
  * Only an owner (`isOwnerEmail`) is ever given a code; the route checks that.
  */
@@ -58,8 +59,14 @@ const MAX_PARAM_LEN = 512;
 
 type Env = Record<string, string | undefined>;
 
-/** Clients known to the provider. One today; the shape allows more. */
-const CLIENT_ENV = [{ prefix: 'SR_OIDC_IMMICH', name: 'Immich' }] as const;
+/**
+ * Clients known to the provider. Each is off until its own three variables are
+ * set, and each has its own secret, so one app can never spend another's code.
+ */
+const CLIENT_ENV = [
+  { prefix: 'SR_OIDC_IMMICH', name: 'Immich' },
+  { prefix: 'SR_OIDC_POLICY_LAB', name: 'Policy Lab' },
+] as const;
 
 function parseRedirectUris(raw: string | undefined): string[] {
   const out: string[] = [];
@@ -88,6 +95,8 @@ export function loadOidcConfig(env: Env): OidcConfig | null {
     const redirectUris = parseRedirectUris(env[`${prefix}_REDIRECT_URIS`]);
     if (!CLIENT_ID_RE.test(id) || secret.length < MIN_SECRET_LEN || redirectUris.length === 0) continue;
     if (secret === signingSecret) continue; // two jobs, two keys
+    // Two apps sharing an id or a secret could redeem each other's codes.
+    if (clients.some((c) => c.id === id || c.secret === secret)) continue;
     clients.push({ id, secret, redirectUris, name });
   }
   return clients.length ? { signingSecret, clients } : null;
