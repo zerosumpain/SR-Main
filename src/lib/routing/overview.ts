@@ -1,4 +1,4 @@
-import type { PageServerLoad } from './$types';
+// What the Routing tab on /admin/ai/models shows.
 import { getCollectionBySlug } from '$lib/datastore';
 import {
   loadAssignments,
@@ -22,11 +22,11 @@ import {
   PRICE_WEIGHT_CAP,
 } from '$lib/routing/types';
 
-// Owner-gated in hooks.server.ts. Reads tolerate the system collections not yet
+// Reads tolerate the system collections not yet
 // existing (the engine seeds them on boot / first run). Mutations go through the
 // /api/admin/models/routing/* + /api/jkai/routing/* JSON routes.
 
-export const load: PageServerLoad = async () => {
+export async function readRouting() {
   const [enabled, assignments, config, overrides, siteDefault] = await Promise.all([
     isRoutingEnabled(),
     loadAssignments(),
@@ -62,4 +62,6 @@ export const load: PageServerLoad = async () => {
     decidedCount,
     profiles: PROFILES.map((p) => ({ id: p, label: PROFILE_LABEL[p], blurb: PROFILE_BLURB[p] })),
   };
-};
+}
+
+export type RoutingOverview = Awaited<ReturnType<typeof readRouting>>;

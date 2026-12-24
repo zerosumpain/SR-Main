@@ -19,7 +19,7 @@ describe('the admin menu', () => {
 
   // Quiz packs, TVs and WhatsApp were once real pages that no menu named.
   it('lists every admin page that has an address of its own', () => {
-    expect(fixed.length).toBeGreaterThan(25);
+    expect(fixed.length).toBeGreaterThan(20);
     expect(fixed.filter((r) => r !== '/admin' && !items.some((i) => i.href === r))).toEqual([]);
   });
 
@@ -103,6 +103,8 @@ describe('finding a page', () => {
     expect(found('gmail')).toEqual(['Status']);
     expect(found('whoop')).toEqual(['Status']);
     expect(found('usage web')).toEqual(['Web search']);
+    expect(found('approvals')).toEqual(['Tools']);
+    expect(found('routing')).toEqual(['Models']);
     expect(found('zzz')).toEqual([]);
   });
 });
@@ -135,6 +137,17 @@ describe('Connections, folded to three pages', () => {
 
   it('sends nobody on twice', () => {
     for (const [old, to] of Object.entries(ADMIN_ROUTE_REDIRECTS)) expect(resolveAdminRedirect(to), old).toBeNull();
+  });
+});
+
+describe('Engines, folded to four pages', () => {
+  it('opens the tab that took each page', () => {
+    expect(ADMIN_SECTIONS.find((s) => s.label === 'Engines')?.items.map((i) => i.label)).toEqual(['Running now', 'Models', 'Tools', 'Datastore']);
+    expect(resolveAdminRedirect('/admin/ops/tool-usage')).toBe('/admin/ai/tools?tab=calls');
+    expect(resolveAdminRedirect('/admin/ai/approvals')).toBe('/admin/ai/tools?tab=approvals');
+    expect(resolveAdminRedirect('/admin/jkai-approvals')).toBe('/admin/ai/tools?tab=approvals');
+    expect(resolveAdminRedirect('/admin/ai/model-routing')).toBe('/admin/ai/models?tab=routing');
+    expect(resolveAdminRedirect('/admin/ai/approvals/')).toBe('/admin/ai/tools?tab=approvals');
   });
 });
 

@@ -50,7 +50,7 @@ describe('trace-backed reads date their own store', () => {
   });
 
   it('renders the date on the page that reads it', () => {
-    const page = read('src/routes/admin/ops/tool-usage/+page.svelte');
+    const page = read('src/lib/components/admin/tools/ToolUsage.svelte');
     expect(page).toMatch(/storeNewestAt/);
     // And says when recording actually began, so an empty window is not read as
     // a clean bill of health.

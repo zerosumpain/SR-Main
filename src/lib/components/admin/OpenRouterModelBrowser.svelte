@@ -647,4 +647,6 @@
     accent-color: var(--text-primary);
     width: 110px;
   }
+  /* One modality's name is longer than a phone is wide. */
+  .flex-wrap > .chip { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 </style>

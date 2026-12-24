@@ -21,7 +21,7 @@ import {
   type RoutingAssignments,
 } from './types';
 
-const ADMIN_LINK = 'https://strangeramblings.com/admin/ai/model-routing';
+const ADMIN_LINK = 'https://strangeramblings.com/admin/ai/models?tab=routing';
 
 let running = false;
 export function isSelectionRunning(): boolean {
@@ -48,7 +48,7 @@ async function notify(a: RoutingAssignments): Promise<boolean> {
       category: 'system',
       title: 'Model routing updated',
       body: text,
-      url: '/admin/ai/model-routing',
+      url: '/admin/ai/models?tab=routing',
       whatsappText: text,
       channels: { whatsapp: true },
     });

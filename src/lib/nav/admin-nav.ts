@@ -85,11 +85,8 @@ export const ADMIN_SECTIONS: AdminSection[] = [
     'Engines',
     [
       { label: 'Running now', href: '/admin/ops/live', blurb: 'Background jobs, schedules and what each did last.' },
-      { label: 'Models', href: '/admin/ai/models', blurb: 'The model everything uses, and the ones to pick from.' },
-      { label: 'Routing', href: '/admin/ai/model-routing', blurb: 'Which model answers which kind of question.' },
-      { label: 'Tools', href: '/admin/ai/tools', blurb: 'What jkai and the workflows can do, and the APIs they can call.' },
-      { label: 'Tool usage', href: '/admin/ops/tool-usage', blurb: 'What gets called, what never does, what fails.' },
-      { label: 'Approvals', href: '/admin/ai/approvals', blurb: 'What jkai does if you do not answer a prompt.' },
+      { label: 'Models', href: '/admin/ai/models', blurb: 'The model everything uses, the ones to pick from, and routing: which answers which kind of question.' },
+      { label: 'Tools', href: '/admin/ai/tools', blurb: 'What jkai and the workflows can do, the APIs they can call, what gets called and what fails, and approvals.' },
       { label: 'Datastore', href: '/admin/ai/datastore', blurb: 'The collections that jkai and workflows keep.' },
     ],
     [
@@ -226,7 +223,12 @@ export const ADMIN_ROUTE_REDIRECTS: Record<string, string> = {
   '/admin/keys': '/admin/connections/credentials',
   '/admin/models': '/admin/ai/models',
   '/admin/tools': '/admin/ai/tools',
-  '/admin/jkai-approvals': '/admin/ai/approvals',
+  // Engines folded from seven tabs to four (2026-12-24): each of these is a tab
+  // on the page that took it, and the hook adds an old query after the `?`.
+  '/admin/ops/tool-usage': '/admin/ai/tools?tab=calls',
+  '/admin/ai/approvals': '/admin/ai/tools?tab=approvals',
+  '/admin/jkai-approvals': '/admin/ai/tools?tab=approvals',
+  '/admin/ai/model-routing': '/admin/ai/models?tab=routing',
   // The assistant config page is gone (2026-09-17). It wrote agent_settings
   // 'system_prompt' and 'memory', and NOTHING in the codebase ever read either
   // key — a settings page for a setting that did not exist. The live jkai prompt
@@ -290,6 +292,8 @@ export function resolveAdminRedirect(pathname: string): string | null {
   for (const old of keys) {
     if (pathname === old) return ADMIN_ROUTE_REDIRECTS[old];
     if (pathname.startsWith(old + '/')) {
+      // A page that became a tab has nothing below it; a trailing slash would end up inside the query.
+      if (ADMIN_ROUTE_REDIRECTS[old].includes('?')) return ADMIN_ROUTE_REDIRECTS[old];
       return ADMIN_ROUTE_REDIRECTS[old] + pathname.slice(old.length);
     }
   }

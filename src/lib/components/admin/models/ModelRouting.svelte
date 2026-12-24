@@ -1,7 +1,6 @@
-<svelte:head><title>Routing — Admin</title></svelte:head>
 <script lang="ts">
-  import PageWrap from '$lib/components/admin/PageWrap.svelte';
-  import PageHeader from '$lib/components/admin/PageHeader.svelte';
+  import { untrack } from 'svelte';
+  import type { RoutingOverview } from '$lib/routing/overview';
   import type {
     ModelProfile,
     ModelAssignment,
@@ -11,7 +10,9 @@
   } from '$lib/routing/types';
   import type { ProfileModelStat } from '$lib/routing/success';
 
-  let { data } = $props();
+  let { routing }: { routing: RoutingOverview } = $props();
+  // Read once: from here the page's own buttons keep these up to date.
+  const data = untrack(() => routing);
 
   const profiles = data.profiles as Array<{ id: ModelProfile; label: string; blurb: string }>;
   const schedule = data.schedule;
@@ -151,210 +152,207 @@
   }
 </script>
 
-<PageWrap width="wide">
-  {#snippet head()}
-    <PageHeader
-      title="Routing"
-      sub="Each /jkai query is classified into a profile and answered by the model chosen for it. Picks are re-selected overnight from the OpenRouter catalogue — quality-floored so cheap-but-weak models can't win — and biased by how often each model gets the query right first time."
-    >
-      {#snippet actions()}
-        {#if running}<span class="pill">running</span>{/if}
-        <a class="btn" href="/admin/ai/models">Model catalogue →</a>
-      {/snippet}
-    </PageHeader>
-  {/snippet}
+<p class="tab-lede">
+  With this on, a new jkai chat is sorted into a kind by its first question, and the model chosen for that kind answers
+  it, unless you pick one yourself. The picks are
+  made again overnight from the OpenRouter catalogue. A weak model cannot win on price alone, and one that gets
+  answers right first time is favoured.
+</p>
 
-  <!-- Controls -->
-  <section class="nm-sec">
-    <div class="nm-sec-hd"><span class="sr-label-tight">Routing</span></div>
-    <div class="mr-controls">
-      <div class="ctl-block">
-        <span class="ctl-label">Auto-routing</span>
-        <button
-          class="mr-toggle"
-          role="switch"
-          aria-checked={enabled}
-          aria-label="Toggle query-adaptive model routing"
-          data-on={enabled}
-          onclick={toggleEnabled}
-          disabled={toggling}
-        ></button>
-        <span class="ctl-state">{enabled ? 'On' : 'Off'}</span>
-      </div>
-      <div class="ctl-block">
-        <span class="ctl-label">Nightly re-select</span>
-        <span class="ctl-value mono">{schedule.display}</span>
-      </div>
-      <div class="ctl-block grow">
-        <span class="ctl-label">Manual</span>
-        <button class="nm-save-btn" onclick={runNow} disabled={starting || running}>
-          {starting ? 'Selecting…' : 'Re-select now'}
-        </button>
-        {#if runError}<span class="result-bad">{runError}</span>{/if}
-        <span class="ctl-hint">Refreshes the catalogue, re-scores every profile, sends a WhatsApp.</span>
-      </div>
+<!-- Controls -->
+<section class="nm-sec">
+  <div class="nm-sec-hd">
+    <span class="sr-label-tight">Routing</span>
+    {#if running}<span class="nm-sec-meta">choosing now</span>{/if}
+  </div>
+  <div class="mr-controls">
+    <div class="ctl-block">
+      <span class="ctl-label">Auto-routing</span>
+      <button
+        class="mr-toggle"
+        role="switch"
+        aria-checked={enabled}
+        aria-label="Toggle query-adaptive model routing"
+        data-on={enabled}
+        onclick={toggleEnabled}
+        disabled={toggling}
+      ></button>
+      <span class="ctl-state">{enabled ? 'On' : 'Off'}</span>
     </div>
-  </section>
+    <div class="ctl-block">
+      <span class="ctl-label">Nightly re-select</span>
+      <span class="ctl-value mono">{schedule.display}</span>
+    </div>
+    <div class="ctl-block grow">
+      <span class="ctl-label">Manual</span>
+      <button class="nm-save-btn" onclick={runNow} disabled={starting || running}>
+        {starting ? 'Selecting…' : 'Re-select now'}
+      </button>
+      {#if runError}<span class="result-bad">{runError}</span>{/if}
+      <span class="ctl-hint">Refreshes the catalogue, re-scores every profile, sends a WhatsApp.</span>
+    </div>
+  </div>
+</section>
 
-  <!-- Current picks -->
-  <section class="nm-sec">
-    <div class="nm-sec-hd">
-      <span class="sr-label-tight">Current picks</span>
-      <span class="nm-sec-meta">site default · {shortId(siteDefaultModelId)}</span>
-    </div>
-    <div class="picks sr-grid" data-kind="tiles" data-fit>
-      {#each profiles as p (p.id)}
-        {@const a = assignments[p.id]}
-        {@const pin = overrides[p.id]}
-        <div class="pick-card" class:is-pinned={!!pin}>
-          <div class="pick-hd">
-            <span class="pick-label">{p.label}</span>
-            {#if pin}
-              <span class="pick-pin" title={`Pinned ${when(pin.pinnedAt)} — overrides the nightly selection`}>pinned</span>
-            {:else}
-              <span class="pick-tag">{p.id}</span>
-            {/if}
-          </div>
-          <p class="pick-blurb">{p.blurb}</p>
+<!-- Current picks -->
+<section class="nm-sec">
+  <div class="nm-sec-hd">
+    <span class="sr-label-tight">Current picks</span>
+    <span class="nm-sec-meta">site default · {shortId(siteDefaultModelId)}</span>
+  </div>
+  <div class="picks sr-grid" data-kind="tiles" data-fit>
+    {#each profiles as p (p.id)}
+      {@const a = assignments[p.id]}
+      {@const pin = overrides[p.id]}
+      <div class="pick-card" class:is-pinned={!!pin}>
+        <div class="pick-hd">
+          <span class="pick-label">{p.label}</span>
           {#if pin}
-            <div class="pick-model" title={pin.modelId}>{shortId(pin.modelId)}</div>
-            <div class="pick-why">
-              Auto would pick {a ? shortId(a.modelId) : 'the site default'}
-              <button
-                class="pick-unpin"
-                onclick={() => clearOverride(p.id)}
-                disabled={clearing === p.id}
-              >{clearing === p.id ? 'clearing…' : 'unpin'}</button>
-            </div>
-          {:else if a}
-            <div class="pick-model" title={a.modelId}>{shortId(a.modelId)}{#if a.openWeights}<span class="pick-open">open</span>{/if}</div>
-            <div class="pick-why">{a.reason}</div>
+            <span class="pick-pin" title={`Pinned ${when(pin.pinnedAt)} — overrides the nightly selection`}>pinned</span>
           {:else}
-            <div class="pick-model pick-model--fallback">site default</div>
-            <div class="pick-why">Not chosen yet. It uses the site default until the first run.</div>
+            <span class="pick-tag">{p.id}</span>
           {/if}
         </div>
-      {/each}
-    </div>
-    <p class="policy-note">Pin a profile from the model picker in /jkai — “apply to” → the profile, then tap a model. Pins survive the nightly re-selection.</p>
-  </section>
-
-  <!-- Accuracy -->
-  <section class="nm-sec">
-    <div class="nm-sec-hd">
-      <span class="sr-label-tight">First-try accuracy</span>
-      <span class="nm-sec-meta">{totalDecided} rated · {eventCount} routed</span>
-    </div>
-    {#if stats.length === 0}
-      <div class="mr-empty">No accuracy signal yet. Give a 👍 / 👎 on the first reply of a routed chat and it shows here — the nightly selection biases toward models that get it right first time.</div>
-    {:else}
-      <div class="table-scroll">
-        <table class="mr-table">
-          <thead>
-            <tr><th>Profile</th><th>Model</th><th class="ta-r">First-try</th><th class="ta-r">n</th><th class="ta-r">Bias (Wilson)</th></tr>
-          </thead>
-          <tbody>
-            {#each profiles as p (p.id)}
-              {#each statsFor(p.id) as s (s.modelId)}
-                <tr>
-                  <td>{p.label}</td>
-                  <td class="mono" title={s.modelId}>{shortId(s.modelId)}</td>
-                  <td class="ta-r">{pct(s.rate)}</td>
-                  <td class="ta-r">{s.total}</td>
-                  <td class="ta-r">{pct(s.wilson)}</td>
-                </tr>
-              {/each}
-            {/each}
-          </tbody>
-        </table>
+        <p class="pick-blurb">{p.blurb}</p>
+        {#if pin}
+          <div class="pick-model" title={pin.modelId}>{shortId(pin.modelId)}</div>
+          <div class="pick-why">
+            Auto would pick {a ? shortId(a.modelId) : 'the site default'}
+            <button
+              class="pick-unpin"
+              onclick={() => clearOverride(p.id)}
+              disabled={clearing === p.id}
+            >{clearing === p.id ? 'clearing…' : 'unpin'}</button>
+          </div>
+        {:else if a}
+          <div class="pick-model" title={a.modelId}>{shortId(a.modelId)}{#if a.openWeights}<span class="pick-open">open</span>{/if}</div>
+          <div class="pick-why">{a.reason}</div>
+        {:else}
+          <div class="pick-model pick-model--fallback">site default</div>
+          <div class="pick-why">Not chosen yet. It uses the site default until the first run.</div>
+        {/if}
       </div>
-    {/if}
-  </section>
+    {/each}
+  </div>
+  <p class="policy-note">Pin a profile from the model picker in /jkai — “apply to” → the profile, then tap a model. Pins survive the nightly re-selection.</p>
+</section>
 
-  <!-- Policy -->
-  <section class="nm-sec">
-    <div class="nm-sec-hd"><span class="sr-label-tight">Selection policy</span></div>
-    <p class="policy-note">
-      Cost leads <em>within a capability band</em>. The band is an absolute floor — a fraction of the
-      best agentic index in the catalogue — so cheap-but-weak models never enter the contest, and
-      price (capped at {priceWeightCap}) then decides among the models that qualify. Open-weight
-      models carry a score bonus on top.
-    </p>
+<!-- Accuracy -->
+<section class="nm-sec">
+  <div class="nm-sec-hd">
+    <span class="sr-label-tight">First-try accuracy</span>
+    <span class="nm-sec-meta">{totalDecided} rated · {eventCount} routed</span>
+  </div>
+  {#if stats.length === 0}
+    <div class="mr-empty">No accuracy signal yet. Give a 👍 / 👎 on the first reply of a routed chat and it shows here — the nightly selection biases toward models that get it right first time.</div>
+  {:else}
     <div class="table-scroll">
-      <table class="mr-table policy-table">
+      <table class="mr-table">
         <thead>
-          <tr>
-            <th>Profile</th>
-            <th class="ta-r">Quality w</th>
-            <th class="ta-r">Price w</th>
-            <th class="ta-r">Speed w</th>
-            <th class="ta-r">Band (× best)</th>
-          </tr>
+          <tr><th>Profile</th><th>Model</th><th class="ta-r">First-try</th><th class="ta-r">n</th><th class="ta-r">Bias (Wilson)</th></tr>
         </thead>
         <tbody>
           {#each profiles as p (p.id)}
+            {#each statsFor(p.id) as s (s.modelId)}
+              <tr>
+                <td>{p.label}</td>
+                <td class="mono" title={s.modelId}>{shortId(s.modelId)}</td>
+                <td class="ta-r">{pct(s.rate)}</td>
+                <td class="ta-r">{s.total}</td>
+                <td class="ta-r">{pct(s.wilson)}</td>
+              </tr>
+            {/each}
+          {/each}
+        </tbody>
+      </table>
+    </div>
+  {/if}
+</section>
+
+<!-- Policy -->
+<section class="nm-sec">
+  <div class="nm-sec-hd"><span class="sr-label-tight">Selection policy</span></div>
+  <p class="policy-note">
+    Cost leads <em>within a capability band</em>. The band is an absolute floor — a fraction of the
+    best agentic index in the catalogue — so cheap-but-weak models never enter the contest, and
+    price (capped at {priceWeightCap}) then decides among the models that qualify. Open-weight
+    models carry a score bonus on top.
+  </p>
+  <div class="table-scroll">
+    <table class="mr-table policy-table">
+      <thead>
+        <tr>
+          <th>Profile</th>
+          <th class="ta-r">Quality w</th>
+          <th class="ta-r">Price w</th>
+          <th class="ta-r">Speed w</th>
+          <th class="ta-r">Band (× best)</th>
+        </tr>
+      </thead>
+      <tbody>
+        {#each profiles as p (p.id)}
+          <tr>
+            <td>{p.label}</td>
+            <td class="ta-r"><input class="mr-num" type="number" step="0.05" min="0" max="1" bind:value={cfg.weights[p.id].quality} /></td>
+            <td class="ta-r"><input class="mr-num" type="number" step="0.05" min="0" max={priceWeightCap} bind:value={cfg.weights[p.id].price} /></td>
+            <td class="ta-r"><input class="mr-num" type="number" step="0.05" min="0" max="1" bind:value={cfg.weights[p.id].speed} /></td>
+            <td class="ta-r"><input class="mr-num" type="number" step="0.05" min="0" max="0.95" bind:value={cfg.qualityFloorFrac[p.id]} /></td>
+          </tr>
+        {/each}
+      </tbody>
+    </table>
+  </div>
+  <div class="policy-globals">
+    <label class="pg"><span>Price ceiling $/1M</span><input class="mr-num" type="number" step="1" min="1" bind:value={cfg.priceCeilingPerM} /></label>
+    <label class="pg"><span>Min context</span><input class="mr-num wide" type="number" step="1000" min="0" bind:value={cfg.minContext} /></label>
+    <label class="pg"><span>Success bias k</span><input class="mr-num" type="number" step="0.05" min="0" max="0.5" bind:value={cfg.successBiasK} /></label>
+    <label class="pg"><span>Open-weight bonus</span><input class="mr-num" type="number" step="0.05" min="0" max="1" bind:value={cfg.openWeightBonus} /></label>
+    <label class="pg pg-check">
+      <span>Open weights only</span>
+      <input type="checkbox" bind:checked={cfg.openWeightsOnly} />
+    </label>
+    <button class="nm-save-btn" onclick={saveConfig} disabled={savingCfg}>{savingCfg ? 'Saving…' : 'Save policy'}</button>
+    {#if cfgSaved}<span class="result-ok">Saved — applies to the next selection.</span>{/if}
+  </div>
+</section>
+
+<!-- Runs -->
+<section class="nm-sec">
+  <div class="nm-sec-hd">
+    <span class="sr-label-tight">Selection history</span>
+    <span class="nm-sec-meta">{runs.length}</span>
+  </div>
+  {#if runs.length === 0}
+    <div class="mr-empty">No selection runs yet. Trigger one with “Re-select now”, or wait for the 04:00 schedule.</div>
+  {:else}
+    <div class="table-scroll">
+      <table class="mr-table">
+        <thead>
+          <tr><th>When</th><th>Trigger</th><th>Status</th><th class="ta-r">Catalogue</th><th class="ta-r">WhatsApp</th><th>Picks</th></tr>
+        </thead>
+        <tbody>
+          {#each runs as r (r.id)}
             <tr>
-              <td>{p.label}</td>
-              <td class="ta-r"><input class="mr-num" type="number" step="0.05" min="0" max="1" bind:value={cfg.weights[p.id].quality} /></td>
-              <td class="ta-r"><input class="mr-num" type="number" step="0.05" min="0" max={priceWeightCap} bind:value={cfg.weights[p.id].price} /></td>
-              <td class="ta-r"><input class="mr-num" type="number" step="0.05" min="0" max="1" bind:value={cfg.weights[p.id].speed} /></td>
-              <td class="ta-r"><input class="mr-num" type="number" step="0.05" min="0" max="0.95" bind:value={cfg.qualityFloorFrac[p.id]} /></td>
+              <td class="mono">{when(r.finishedAt ?? r.startedAt)}</td>
+              <td>{r.trigger}</td>
+              <td><span class="mr-status" data-s={r.status}>{r.status}</span></td>
+              <td class="ta-r">{r.catalogueSize}</td>
+              <td class="ta-r">{r.whatsappSent ? 'sent' : '—'}</td>
+              <td class="mono runs-picks">
+                {#each profiles as p (p.id)}
+                  {#if r.assignments?.[p.id]}<span class="rp">{p.id}:{shortId(r.assignments[p.id]!.modelId)}</span>{/if}
+                {/each}
+              </td>
             </tr>
           {/each}
         </tbody>
       </table>
     </div>
-    <div class="policy-globals">
-      <label class="pg"><span>Price ceiling $/1M</span><input class="mr-num" type="number" step="1" min="1" bind:value={cfg.priceCeilingPerM} /></label>
-      <label class="pg"><span>Min context</span><input class="mr-num wide" type="number" step="1000" min="0" bind:value={cfg.minContext} /></label>
-      <label class="pg"><span>Success bias k</span><input class="mr-num" type="number" step="0.05" min="0" max="0.5" bind:value={cfg.successBiasK} /></label>
-      <label class="pg"><span>Open-weight bonus</span><input class="mr-num" type="number" step="0.05" min="0" max="1" bind:value={cfg.openWeightBonus} /></label>
-      <label class="pg pg-check">
-        <span>Open weights only</span>
-        <input type="checkbox" bind:checked={cfg.openWeightsOnly} />
-      </label>
-      <button class="nm-save-btn" onclick={saveConfig} disabled={savingCfg}>{savingCfg ? 'Saving…' : 'Save policy'}</button>
-      {#if cfgSaved}<span class="result-ok">Saved — applies to the next selection.</span>{/if}
-    </div>
-  </section>
-
-  <!-- Runs -->
-  <section class="nm-sec">
-    <div class="nm-sec-hd">
-      <span class="sr-label-tight">Selection history</span>
-      <span class="nm-sec-meta">{runs.length}</span>
-    </div>
-    {#if runs.length === 0}
-      <div class="mr-empty">No selection runs yet. Trigger one with “Re-select now”, or wait for the 04:00 schedule.</div>
-    {:else}
-      <div class="table-scroll">
-        <table class="mr-table">
-          <thead>
-            <tr><th>When</th><th>Trigger</th><th>Status</th><th class="ta-r">Catalogue</th><th class="ta-r">WhatsApp</th><th>Picks</th></tr>
-          </thead>
-          <tbody>
-            {#each runs as r (r.id)}
-              <tr>
-                <td class="mono">{when(r.finishedAt ?? r.startedAt)}</td>
-                <td>{r.trigger}</td>
-                <td><span class="mr-status" data-s={r.status}>{r.status}</span></td>
-                <td class="ta-r">{r.catalogueSize}</td>
-                <td class="ta-r">{r.whatsappSent ? 'sent' : '—'}</td>
-                <td class="mono runs-picks">
-                  {#each profiles as p (p.id)}
-                    {#if r.assignments?.[p.id]}<span class="rp">{p.id}:{shortId(r.assignments[p.id]!.modelId)}</span>{/if}
-                  {/each}
-                </td>
-              </tr>
-            {/each}
-          </tbody>
-        </table>
-      </div>
-    {/if}
-  </section>
-</PageWrap>
+  {/if}
+</section>
 
 <style>
+  .tab-lede { font-size: 0.85rem; color: var(--text-secondary); margin: 0 0 0.8rem; }
   .mr-controls { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
   .ctl-block { display: flex; flex-direction: column; gap: 6px; }
   .ctl-block.grow { flex: 1; min-width: 220px; }

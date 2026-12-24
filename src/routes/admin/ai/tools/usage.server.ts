@@ -1,17 +1,13 @@
-import type { PageServerLoad } from './$types';
-import { isShowcase } from '$lib/server/showcase';
-import os from 'node:os';
+// What the Calls tab on /admin/ai/tools shows.
 import { clampDays } from '$lib/selfimprove/call-efficiency';
 import { getToolAudit } from '$lib/server/tool-audit';
 import { getToolErrorRates } from '$lib/server/tool-error-rates';
 import { getTools } from '$lib/tools/registry';
 
-export const load: PageServerLoad = async (event) => {
-  const { url } = event;
-  // Showcase ($lib/server/showcase): no host name, no raw error text (it quotes
-  // arguments), and no hour-of-day profile (it is the owner's day).
-  const showcase = await isShowcase(event);
-  const days = clampDays(url.searchParams.get('days'));
+export async function readToolUsage(wanted: string | null, showcase: boolean) {
+  // Showcase ($lib/server/showcase): no raw error text (it quotes arguments),
+  // and no hour-of-day profile (it is the owner's day).
+  const days = clampDays(wanted);
   // Both sources are now `jkai_tool_traces` in this app's own Postgres: the
   // audit is the call ranking, the error rates carry the per-tool failure
   // detail. They are still reported apart because the error view keeps the last
@@ -41,8 +37,7 @@ export const load: PageServerLoad = async (event) => {
         ? { ...errorRates, tools: errorRates.tools.map((t) => ({ ...t, lastError: null })) }
         : errorRates,
     days,
-    hostname: showcase ? null : os.hostname(),
     registryCount,
     neverUsed,
   };
-};
+}

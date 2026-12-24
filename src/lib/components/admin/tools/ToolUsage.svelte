@@ -1,10 +1,15 @@
 <script lang="ts">
   import { Marked } from 'marked';
-  import PageWrap from '$lib/components/admin/PageWrap.svelte';
-  import PageHeader from '$lib/components/admin/PageHeader.svelte';
+  import type { ToolAudit } from '$lib/server/tool-audit';
+  import type { ToolErrorRates } from '$lib/server/tool-error-rates';
   import { sanitizeChatHtml } from '$lib/security/sanitize-chat';
 
-  let { data } = $props();
+  /** `data` is the page's own read, taken only while this tab is open. */
+  let {
+    data,
+  }: {
+    data: { audit: ToolAudit | null; errorRates: ToolErrorRates | null; days: number; registryCount: number; neverUsed: string[] };
+  } = $props();
   const marked = new Marked({ gfm: true, breaks: true });
 
   const audit = $derived(data.audit);
@@ -105,31 +110,16 @@
   }
 </script>
 
-<svelte:head><title>Tool usage — Admin</title></svelte:head>
-
-<PageWrap width="wide">
-  {#snippet head()}
-    <PageHeader
-      title="Tool usage"
-      sub={data.audit?.storeNewestAt
-        ? `Which tools jkai uses, how often, and which it never touches. Last call recorded ${new Date(data.audit.storeNewestAt).toLocaleString('en-GB')}.`
-        : 'Which tools jkai uses, how often, and which it never touches.'}
-      summary={audit
-        ? [
-            { label: 'Tool calls', value: fmtNum(audit.totalCalls) },
-            { label: 'Distinct tools', value: fmtNum(audit.uniqueTools) },
-            { label: 'Busiest', value: `${concentration}%`, sub: busiestTool ? shortTool(busiestTool.tool) : '—' },
-            { label: 'Registry used', value: `${coverage}%`, sub: `${data.registryCount - data.neverUsed.length} of ${data.registryCount}` },
-          ]
-        : []}
-    />
-  {/snippet}
+  <p class="tab-lede">
+    Which tools jkai uses, how often, and which it never touches.
+    {#if audit?.storeNewestAt}Last call recorded {new Date(audit.storeNewestAt).toLocaleString('en-GB')}.{/if}
+  </p>
 
   <!-- Date filter -->
   <div class="filter-row">
     <span class="tele-days">
       {#each [7, 30, 90] as d (d)}
-        <a class="chip" class:picked={data.days === d} aria-current={data.days === d ? 'true' : undefined} href={`?days=${d}`} data-sveltekit-noscroll>{d}d</a>
+        <a class="chip" class:picked={data.days === d} aria-current={data.days === d ? 'true' : undefined} href={`?tab=calls&days=${d}`} data-sveltekit-noscroll>{d}d</a>
       {/each}
     </span>
     <span class="host-note">
@@ -144,7 +134,11 @@
       <p class="empty-note">No tool calls recorded in this window.</p>
     </section>
   {:else}
-    <!-- The stat tiles are the title band's summary. -->
+    <p class="tab-lede">
+      <strong>{fmtNum(audit.totalCalls)}</strong> calls to <strong>{fmtNum(audit.uniqueTools)}</strong> tools.
+      {#if busiestTool}<code>{shortTool(busiestTool.tool)}</code> is {concentration}% of them.{/if}
+      {data.registryCount - data.neverUsed.length} of the {data.registryCount} registered were used ({coverage}%).
+    </p>
     <!-- Top tools -->
     <section class="nm-sec">
       <div class="nm-sec-hd"><span class="sr-label-tight">Most-called tools</span><span class="nm-sec-meta">last {data.days}d</span></div>
@@ -279,7 +273,6 @@
       {/if}
     {/if}
   </section>
-</PageWrap>
 
 {#snippet hbars(rows: Array<{ tool: string; calls: number }>, max: number)}
   <div class="hbars">
@@ -294,6 +287,7 @@
 {/snippet}
 
 <style>
+  .tab-lede { font-size: 0.85rem; color: var(--text-secondary); margin: 0 0 0.8rem; }
   .filter-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.2rem; gap: 1rem; }
   .tele-days { display: inline-flex; gap: 0.3rem; }
   .host-note { font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--text-ghost); }

@@ -1,6 +1,6 @@
 {
  "$comment": "Written by scripts/check-design-system.mjs --update / --report. Read by /admin/estate/design-system.",
- "generatedAt": "2026-12-24T09:13:51.259Z",
+ "generatedAt": "2026-12-24T09:52:15.567Z",
  "total": 40,
  "byCategory": {
   "colour": 19,
@@ -285,22 +285,6 @@
    "offSystem": 0
   },
   {
-   "route": "/admin/ai/approvals",
-   "file": "src/routes/admin/ai/approvals/+page.svelte",
-   "frame": "PageWrap",
-   "onLayout": true,
-   "layout": {
-    "layout": "column",
-    "sections": null
-   },
-   "grids": {
-    "chips": 1,
-    "figures": 1
-   },
-   "grid": 0,
-   "offSystem": 0
-  },
-  {
    "route": "/admin/ai/datastore",
    "file": "src/routes/admin/ai/datastore/+page.svelte",
    "frame": "PageWrap",
@@ -335,23 +319,6 @@
    "offSystem": 1
   },
   {
-   "route": "/admin/ai/model-routing",
-   "file": "src/routes/admin/ai/model-routing/+page.svelte",
-   "frame": "PageWrap",
-   "onLayout": true,
-   "layout": {
-    "layout": "column",
-    "sections": null
-   },
-   "grids": {
-    "chips": 1,
-    "figures": 2,
-    "tiles": 1
-   },
-   "grid": 0,
-   "offSystem": 0
-  },
-  {
    "route": "/admin/ai/models",
    "file": "src/routes/admin/ai/models/+page.svelte",
    "frame": "PageWrap",
@@ -362,7 +329,8 @@
    },
    "grids": {
     "chips": 1,
-    "figures": 1
+    "figures": 2,
+    "tiles": 1
    },
    "grid": 0,
    "offSystem": 0
@@ -685,22 +653,6 @@
     "chips": 1,
     "figures": 2,
     "tiles": 3
-   },
-   "grid": 0,
-   "offSystem": 0
-  },
-  {
-   "route": "/admin/ops/tool-usage",
-   "file": "src/routes/admin/ops/tool-usage/+page.svelte",
-   "frame": "PageWrap",
-   "onLayout": true,
-   "layout": {
-    "layout": "ledger",
-    "sections": null
-   },
-   "grids": {
-    "chips": 1,
-    "figures": 1
    },
    "grid": 0,
    "offSystem": 0

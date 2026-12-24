@@ -167,7 +167,7 @@ export const LAYOUTS: Record<LayoutName, LayoutDef> = {
   },
   ledger: {
     intent: 'One big table or list at full width, with its filters pinned above it while you scroll.',
-    suits: ['/admin/ops/tool-usage', '/admin/ai/models', '/admin/access/shares'],
+    suits: ['/admin/ops/tavily', '/admin/ai/models', '/admin/access/shares'],
     columns: ['minmax(0, 1fr)'],
     rows: [['tools'], ['summary'], ['main'], ['aside']],
     sections: 'stacked',
@@ -236,7 +236,7 @@ export const LAYOUTS: Record<LayoutName, LayoutDef> = {
   },
   board: {
     intent: 'Work moving through stages: one lane per section, side by side, scrolling sideways when there are many.',
-    suits: ['/jkai/develop/backlog', '/trips/[id]', '/admin/ai/approvals'],
+    suits: ['/jkai/develop/backlog', '/trips/[id]', '/releases/pulls'],
     columns: ['minmax(0, 1fr)'],
     rows: [['tools'], ['summary'], ['main'], ['aside']],
     sections: 'stacked',
