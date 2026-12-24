@@ -69,12 +69,28 @@ export interface CadenceWeek {
   shipped: number;
   insertions: number;
   deletions: number;
+  /** What the week's deploys carried, counted by kind. Sums to `shipped`. */
+  kinds?: Record<string, number>;
 }
 
-export interface ReleaseMonth {
-  month: string;
+/** One day of the log: every matching deploy, not only the ones on this page. */
+export interface ConsoleDay {
   deploys: number;
+  insertions: number;
+  deletions: number;
 }
+
+/** The newest release of all, whatever the filters say: the one the cover shows. */
+export interface LatestRelease {
+  title: string;
+  version: string;
+  deployedAt: string;
+  /** `owner/name`; null on the public page, which has only the one repository. */
+  repo: string | null;
+}
+
+/** The weeks the cover draws: a little over a year. */
+export const YARD_WEEKS = 60;
 
 export interface ConsoleItem {
   id: number;
@@ -132,9 +148,13 @@ export interface ConsolePayload {
   vias: { via: string; count: number }[];
   /** Every repository with recorded releases, busiest first: the picker's options. */
   repos: { repo: string; count: number }[];
+  /** Changes by kind in the chosen dates, most first. */
   kindDist: { kind: string; count: number }[];
+  /** Every week that matches, whatever the dates: they pick from it, they don't shrink it. */
   cadence: CadenceWeek[];
-  timeBuckets: ReleaseMonth[];
+  /** The days on this page, by `YYYY-MM-DD` (UTC), counted over the whole filtered set. */
+  days: Record<string, ConsoleDay>;
+  latest: LatestRelease | null;
   items: ConsoleRelease[];
   hasMore: boolean;
 }
@@ -162,7 +182,7 @@ export function weekKey(d: Date): string {
  * chart component instead of two.
  */
 export function weeklyCadence(
-  days: { date: string; count: number; shipped: number; insertions?: number; deletions?: number }[],
+  days: { date: string; count: number; shipped: number; insertions?: number; deletions?: number; kinds?: Record<string, number> }[],
   keep = 40,
 ): CadenceWeek[] {
   if (!days.length) return [];
@@ -175,10 +195,15 @@ export function weeklyCadence(
       row.shipped += d.shipped;
       row.insertions += d.insertions ?? 0;
       row.deletions += d.deletions ?? 0;
+      if (d.kinds) {
+        row.kinds ??= {};
+        for (const [kind, n] of Object.entries(d.kinds)) row.kinds[kind] = (row.kinds[kind] ?? 0) + n;
+      }
     } else {
       by.set(key, {
         week: key, deploys: d.count, shipped: d.shipped,
         insertions: d.insertions ?? 0, deletions: d.deletions ?? 0,
+        ...(d.kinds ? { kinds: { ...d.kinds } } : {}),
       });
     }
   }
@@ -195,37 +220,18 @@ export function weeklyCadence(
   return weeks.slice(-keep);
 }
 
-/** Fill empty months so a gap in deployments stays visible in the time filter. */
-export function monthlyReleaseBuckets(days: { date: string; count: number }[]): ReleaseMonth[] {
-  if (!days.length) return [];
-  const counts = new Map<string, number>();
-  for (const day of days) {
-    const month = day.date.slice(0, 7);
-    counts.set(month, (counts.get(month) ?? 0) + day.count);
-  }
-  const keys = [...counts.keys()].sort();
-  const cursor = new Date(`${keys[0]}-01T00:00:00Z`);
-  const last = keys[keys.length - 1];
-  const result: ReleaseMonth[] = [];
-  while (cursor.toISOString().slice(0, 7) <= last) {
-    const month = cursor.toISOString().slice(0, 7);
-    result.push({ month, deploys: counts.get(month) ?? 0 });
-    cursor.setUTCMonth(cursor.getUTCMonth() + 1);
-  }
-  return result;
-}
-
 export async function getReleaseConsole(filters: ConsoleFilters): Promise<ConsolePayload> {
   const { repo, kind, impact, via, q, from, to, page } = filters;
 
   const clauses = [];
   if (repo !== 'all') clauses.push(eq(releases.repo, repo));
   if (via !== 'all') clauses.push(eq(releases.via, via));
-  if (from) clauses.push(gte(releases.deployedAt, new Date(`${from}T00:00:00Z`)));
+  const dated = [];
+  if (from) dated.push(gte(releases.deployedAt, new Date(`${from}T00:00:00Z`)));
   if (to) {
     const nextDay = new Date(`${to}T00:00:00Z`);
     nextDay.setUTCDate(nextDay.getUTCDate() + 1);
-    clauses.push(lt(releases.deployedAt, nextDay));
+    dated.push(lt(releases.deployedAt, nextDay));
   }
   // kind/impact live on the items, so both filter the release by "has an item
   // matching". `kinds` is denormalised onto the release specifically so the kind
@@ -248,10 +254,13 @@ export async function getReleaseConsole(filters: ConsoleFilters): Promise<Consol
       ),
     );
   }
-  const where = clauses.length ? and(...clauses) : undefined;
+  const anyDate = clauses.length ? and(...clauses) : undefined;
+  const where = clauses.length || dated.length ? and(...clauses, ...dated) : undefined;
 
   // ── aggregates over the whole (filtered) set ──
-  const [agg, itemDayRows, viaRows, monthRows, repoRows] = await Promise.all([
+  // Read without the dates: the weekly drawing keeps every week, so picking one
+  // marks it instead of leaving it alone on the page. The totals below apply them.
+  const [agg, itemDayRows, viaRows, latestRows, repoRows] = await Promise.all([
     db
       .select({
         id: releases.id,
@@ -259,36 +268,40 @@ export async function getReleaseConsole(filters: ConsoleFilters): Promise<Consol
         deployedAt: releases.deployedAt,
         via: releases.via,
         stats: releases.stats,
-        kinds: releases.kinds,
         summaryStatus: releases.summaryStatus,
       })
       .from(releases)
-      .where(where),
-    // Capabilities per day over the same filtered set, so the chart's lower
+      .where(anyDate),
+    // Changes per day and kind over the same filtered set, so the chart's lower
     // series answers "what did those deploys carry" rather than a second,
     // unrelated question. Grouped in Postgres — the ids are not needed here and
     // an `inArray` over 400-odd of them is a binding trap.
     db
       .select({
         day: sql<string>`to_char(${releases.deployedAt} at time zone 'UTC', 'YYYY-MM-DD')`,
+        kind: releaseItems.kind,
         n: sql<number>`count(*)::int`,
       })
       .from(releaseItems)
       .innerJoin(releases, eq(releases.id, releaseItems.releaseId))
-      .where(where)
-      .groupBy(sql`1`),
+      // Only the changes asked for: a release that matches on one fix may
+      // have carried three features too.
+      .where(and(
+        anyDate,
+        kind !== 'all' ? eq(releaseItems.kind, kind) : undefined,
+        impact !== 'all' ? eq(releaseItems.impact, impact) : undefined,
+      ))
+      .groupBy(sql`1`, releaseItems.kind),
     db
       .select({ via: releases.via, n: sql<number>`count(*)::int` })
       .from(releases)
       .groupBy(releases.via)
       .orderBy(sql`count(*) desc`),
     db
-      .select({
-        month: sql<string>`to_char(${releases.deployedAt} at time zone 'UTC', 'YYYY-MM')`,
-        n: sql<number>`count(*)::int`,
-      })
+      .select({ title: releases.title, version: releases.version, deployedAt: releases.deployedAt, repo: releases.repo, commits: releases.commits })
       .from(releases)
-      .groupBy(sql`1`),
+      .orderBy(desc(releases.deployedAt), desc(releases.id))
+      .limit(1),
     // The picker's options come from the whole table, never the filtered set,
     // for the reason the public kind picker gives: options derived from the
     // current filter shrink to the choice already made.
@@ -305,43 +318,53 @@ export async function getReleaseConsole(filters: ConsoleFilters): Promise<Consol
   let deletions = 0;
   let pending = 0;
   let failed = 0;
-  const kindCounts: Record<string, number> = {};
   const deploysByDay = new Map<string, number>();
   const churnByDay = new Map<string, { insertions: number; deletions: number }>();
   let minDate: string | null = null;
   let maxDate: string | null = null;
 
+  let matched = 0;
+
   for (const r of agg) {
     const s = correctedStats(r.sha,
       (r.stats as ReleaseStats) ?? { commits: 0, files: 0, insertions: 0, deletions: 0, prs: [] });
+    const iso = new Date(r.deployedAt).toISOString().slice(0, 10);
+    deploysByDay.set(iso, (deploysByDay.get(iso) ?? 0) + 1);
+    const churn = churnByDay.get(iso) ?? { insertions: 0, deletions: 0 };
+    churn.insertions += s.insertions || 0;
+    churn.deletions += s.deletions || 0;
+    churnByDay.set(iso, churn);
+    // Everything from here on is about the chosen dates only.
+    if ((from && iso < from) || (to && iso > to)) continue;
+    matched += 1;
     commits += s.commits || 0;
     files += s.files || 0;
     insertions += s.insertions || 0;
     deletions += s.deletions || 0;
     if (r.summaryStatus === 'pending') pending += 1;
     if (r.summaryStatus === 'failed') failed += 1;
-    for (const k of (r.kinds as string[]) || []) kindCounts[k] = (kindCounts[k] || 0) + 1;
-    if (r.deployedAt) {
-      const iso = new Date(r.deployedAt).toISOString().slice(0, 10);
-      if (minDate === null || iso < minDate) minDate = iso;
-      if (maxDate === null || iso > maxDate) maxDate = iso;
-      deploysByDay.set(iso, (deploysByDay.get(iso) ?? 0) + 1);
-      const churn = churnByDay.get(iso) ?? { insertions: 0, deletions: 0 };
-      churn.insertions += s.insertions || 0;
-      churn.deletions += s.deletions || 0;
-      churnByDay.set(iso, churn);
-    }
+    if (minDate === null || iso < minDate) minDate = iso;
+    if (maxDate === null || iso > maxDate) maxDate = iso;
   }
 
-  const shippedByDay = new Map(itemDayRows.map((r) => [r.day, r.n]));
+  const kindsByDay = new Map<string, Record<string, number>>();
+  const kindCounts: Record<string, number> = {};
+  for (const r of itemDayRows) {
+    if ((!from || r.day >= from) && (!to || r.day <= to)) kindCounts[r.kind] = (kindCounts[r.kind] ?? 0) + r.n;
+    const kinds = kindsByDay.get(r.day) ?? {};
+    kinds[r.kind] = (kinds[r.kind] ?? 0) + r.n;
+    kindsByDay.set(r.day, kinds);
+  }
   const cadence = weeklyCadence(
     [...deploysByDay.keys()].map((date) => ({
       date,
       count: deploysByDay.get(date) ?? 0,
-      shipped: shippedByDay.get(date) ?? 0,
+      shipped: Object.values(kindsByDay.get(date) ?? {}).reduce((n, k) => n + k, 0),
+      kinds: kindsByDay.get(date) ?? {},
       insertions: churnByDay.get(date)?.insertions ?? 0,
       deletions: churnByDay.get(date)?.deletions ?? 0,
     })),
+    YARD_WEEKS,
   );
 
   const kindDist = Object.entries(kindCounts)
@@ -423,10 +446,17 @@ export async function getReleaseConsole(filters: ConsoleFilters): Promise<Consol
     };
   });
 
+  const days: Record<string, ConsoleDay> = {};
+  for (const r of rows) {
+    const date = new Date(r.deployedAt).toISOString().slice(0, 10);
+    days[date] ??= { deploys: deploysByDay.get(date) ?? 0, ...(churnByDay.get(date) ?? { insertions: 0, deletions: 0 }) };
+  }
+  const newest = latestRows[0];
+
   return {
     filters,
     totals: {
-      releases: agg.length,
+      releases: matched,
       commits,
       files,
       insertions,
@@ -440,8 +470,16 @@ export async function getReleaseConsole(filters: ConsoleFilters): Promise<Consol
     repos: repoRows.map((r) => ({ repo: r.repo, count: r.n })),
     kindDist,
     cadence,
-    timeBuckets: monthlyReleaseBuckets(monthRows.map((row) => ({ date: `${row.month}-01`, count: row.n }))),
+    days,
+    latest: newest
+      ? {
+          title: newest.title ?? (newest.commits as CommitFact[])?.[0]?.subject ?? newest.version,
+          version: newest.version,
+          deployedAt: new Date(newest.deployedAt).toISOString(),
+          repo: newest.repo,
+        }
+      : null,
     items,
-    hasMore: rows.length === CONSOLE_PAGE_SIZE,
+    hasMore: (page + 1) * CONSOLE_PAGE_SIZE < matched,
   };
 }

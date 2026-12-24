@@ -122,6 +122,8 @@ export const ADMIN_SECTIONS: AdminSection[] = [
     ],
     [
       { label: 'Shipped', href: '/releases', blurb: 'Every release, and what was in it.' },
+      { label: 'What it cost', href: '/releases/cost', blurb: 'What the work behind the releases would have cost.' },
+      { label: 'Repositories', href: '/releases/repositories', blurb: 'Every repository, its size and its spend.' },
       { label: 'Pull requests', href: '/releases/pulls', blurb: 'What is open and what has merged.' },
     ],
   ),

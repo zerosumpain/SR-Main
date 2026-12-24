@@ -1,15 +1,23 @@
 import { SOURCE_FOOTPRINT } from 'virtual:sr-source-footprint';
 import { getReleaseShowcase } from '$lib/releases/public';
-import { getReleaseConsole, monthlyReleaseBuckets, parseConsoleFilters, weeklyCadence } from '$lib/releases/console';
+import { YARD_WEEKS, getReleaseConsole, parseConsoleFilters, weeklyCadence } from '$lib/releases/console';
 import { isOwnerRequest } from '$lib/server/owner';
 import { getReleaseSessions } from '$lib/releases/sessions.server';
-import { getSpendBand } from '$lib/releases/spend.server';
 import { withPrivateFootprint } from '$lib/releases/private-footprint.server';
 import { loadArchivedRepositories } from '$lib/releases/repository-archive.server';
 import { isPublicPath } from '$lib/auth';
 import { reachablePages } from '$lib/access/catalogue';
 import { viewerOf } from '$lib/server/viewer';
+import type { SourceSize } from '$lib/components/releases/hub/types';
 import type { PageServerLoad } from './$types';
+
+/** How much code there is, as four numbers: the breakdown is /releases/repositories. */
+const sizeOf = (f: { categories: Record<'code' | 'documentation' | 'tests', { lines: number }> }, repositories: number): SourceSize => ({
+  code: f.categories.code.lines,
+  documentation: f.categories.documentation.lines,
+  tests: f.categories.tests.lines,
+  repositories,
+});
 
 /**
  * The release record — one URL, two audiences.
@@ -18,7 +26,9 @@ import type { PageServerLoad } from './$types';
  * chart, and only the capabilities `$lib/releases/public-filter` clears for
  * anonymous readers. Signed in it is the whole console that used to live at
  * /admin/ops/releases — every release, its commits and files, the summariser
- * queue and the regenerate controls.
+ * queue and the regenerate controls. What the work cost and where the code
+ * lives are the owner's too, on pages of their own (/releases/cost and
+ * /releases/repositories), so reading the log does not mean loading them.
  *
  * The split is enforced HERE, in the payload, exactly the way /health does it
  * (see that loader's note). An anonymous visitor is never sent the owner data
@@ -43,20 +53,18 @@ export const load: PageServerLoad = async (event) => {
     // not carry session prose, prompts or per-stage costs at all — shipping the
     // bytes and hiding them behind {#if owner} is the disclosure this page's
     // whole design exists to prevent.
-    const [sessions, spend, archived] = await Promise.all([
+    const [sessions, archived] = await Promise.all([
       getReleaseSessions(console_.items.map((i) => i.id)),
-      // What the work cost, over the same date window. Owner-only for the same
-      // reason as `sessions`: titles, costs and PR numbers are the disclosure.
-      getSpendBand({ from: filters.from, to: filters.to }),
       loadArchivedRepositories(),
     ]);
+    const source = withPrivateFootprint(SOURCE_FOOTPRINT, undefined, undefined, archived);
     return {
-      sourceFootprint: withPrivateFootprint(SOURCE_FOOTPRINT, undefined, undefined, archived),
+      source: sizeOf(source, source.repositories.length),
       mode: 'owner' as const,
       ...console_,
       sessions,
-      spend,
       today,
+      now: new Date().toISOString(),
       sampleData: process.env.SHIPPED_PREVIEW_SAMPLE_DATA === '1',
     };
   }
@@ -68,11 +76,8 @@ export const load: PageServerLoad = async (event) => {
   // document; `page` is an owner-console concern, where a page carries 25
   // releases' worth of commits and files.
   const needle = filters.q.toLowerCase();
-  const items = data.items.filter((i) => {
+  const matching = data.items.filter((i) => {
     if (filters.kind !== 'all' && i.kind !== filters.kind) return false;
-    const day = i.deployedAt.slice(0, 10);
-    if (filters.from && day < filters.from) return false;
-    if (filters.to && day > filters.to) return false;
     if (!needle) return true;
     return (
       i.title.toLowerCase().includes(needle) ||
@@ -81,6 +86,20 @@ export const load: PageServerLoad = async (event) => {
       i.surfaces.some((s) => s.toLowerCase().includes(needle))
     );
   });
+  const items = matching.filter((i) => {
+    const day = i.deployedAt.slice(0, 10);
+    return (!filters.from || day >= filters.from) && (!filters.to || day <= filters.to);
+  });
+
+  // The weekly drawing keeps every week whatever dates are picked: it is what
+  // they are picked from. Counted from the safe items only, like the list.
+  const kindsByDay = new Map<string, Record<string, number>>();
+  for (const i of matching) {
+    const day = i.deployedAt.slice(0, 10);
+    const kinds = kindsByDay.get(day) ?? {};
+    kinds[i.kind] = (kinds[i.kind] ?? 0) + 1;
+    kindsByDay.set(day, kinds);
+  }
 
   // Two different questions, so two different lists. The MIX describes what is
   // on the page, and narrows as you filter. The OPTIONS come from the whole
@@ -101,25 +120,17 @@ export const load: PageServerLoad = async (event) => {
 
   return {
     mode: 'public' as const,
-    // External service repositories are private. Keep their names and sizes
-    // out of the anonymous payload, while showing the public SR-Main source.
-    sourceFootprint: {
-      ...SOURCE_FOOTPRINT,
-      lines: SOURCE_FOOTPRINT.repositories[0].code.lines,
-      files: SOURCE_FOOTPRINT.repositories[0].code.files,
-      categories: {
-        code: SOURCE_FOOTPRINT.repositories[0].code,
-        documentation: SOURCE_FOOTPRINT.repositories[0].documentation,
-        tests: SOURCE_FOOTPRINT.repositories[0].tests,
-      },
-      repositories: [],
-      snapshotAt: null,
-    },
+    // External service repositories are private: this is SR-Main's own source,
+    // and their names and sizes never reach the anonymous payload.
+    source: sizeOf({ categories: SOURCE_FOOTPRINT.repositories[0] }, 1),
     today,
     totals: data.totals,
-    cadence: weeklyCadence(data.cadence.filter((day) =>
-      (!filters.from || day.date >= filters.from) && (!filters.to || day.date <= filters.to))),
-    timeBuckets: monthlyReleaseBuckets(data.cadence),
+    now: new Date().toISOString(),
+    cadence: weeklyCadence(data.cadence.map((day) => ({ ...day, kinds: kindsByDay.get(day.date) ?? {} })), YARD_WEEKS),
+    // The newest thing this page may describe, not the newest deploy.
+    latest: data.items[0]
+      ? { title: data.items[0].title, version: data.items[0].version, deployedAt: data.items[0].deployedAt, repo: null }
+      : null,
     kindMix: [...mix.entries()]
       .map(([kind, count]) => ({ kind, count }))
       .sort((a, b) => b.count - a.count),
