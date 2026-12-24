@@ -45,6 +45,10 @@ describe("jkai's tools for it", () => {
     const { data } = (await run('needs_me')) as { data: ReturnType<typeof needsAnswer> };
     expect(data).toMatchObject({ needsHim: 2, items: [{ id: 'mail:m', due: '2026-12-24' }, { id: 'todo:t' }], comingUp: [{ what: 'Insurance renews', amount: '120.50 GBP' }], couldNotRead: ['your documents'], page: '/drive?tab=attention' });
   });
+  it('counts for the model, which miscounts a long list', () => {
+    expect(needsAnswer(list, { limit: 40 }).inShort).toBe('2 things need him: 1 to-do of his own, 1 email. Soonest due: Pay the bill (2026-12-24).');
+    expect(needsAnswer({ ...list, items: [] }, { limit: 40 }).inShort).toBe('Nothing needs him.');
+  });
   it('narrows by sort and by words', () => {
     expect(needsAnswer(list, { kind: 'todos', limit: 40 })).toMatchObject({ items: [{ id: 'todo:t' }], comingUp: [] });
     expect(needsAnswer(list, { query: 'example water', limit: 40 })).toMatchObject({ items: [{ id: 'mail:m' }], comingUp: [] });
