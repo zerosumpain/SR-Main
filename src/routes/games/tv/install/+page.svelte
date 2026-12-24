@@ -37,7 +37,7 @@
       <h2>Open it and link it</h2>
       <p>
         sr. tv is now on the TV's Apps row. The first time it opens it shows four letters: on John's phone go to
-        <a href="/admin/access/tvs">strangeramblings.com/admin/access/tvs</a> and type them. That TV stays linked until it
+        <a href="/admin/access/app?tab=tvs">strangeramblings.com/admin/access/tvs</a> and type them. That TV stays linked until it
         is unlinked there.
       </p>
     </li>

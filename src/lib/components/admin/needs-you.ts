@@ -33,7 +33,7 @@ const HREF = {
   connections: '/admin/connections',
   services: '#machines',
   workflows: '/jkai/canvas',
-  advisories: '/admin/ops/advisories',
+  advisories: '/admin/access/security?tab=advisories',
   requests: '/admin/access',
   responses: '/admin/content/comments',
   daydreams: '/jkai/daydreams',

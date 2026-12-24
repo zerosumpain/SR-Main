@@ -1,6 +1,6 @@
 // One advisory run: read what runs, ask every feed, store the run, tell the
 // owner. Called weekly by the `security-advisories` heartbeat activity and on
-// demand from /admin/ops/advisories.
+// demand from the Advisories tab on /admin/access/security.
 import os from 'os';
 import { randomUUID } from 'crypto';
 import { ensureCollection, queryRecords, upsertRecord } from '$lib/datastore';
@@ -157,7 +157,7 @@ async function doScan(trigger: AdvisoryRun['trigger']): Promise<AdvisoryRun> {
       title: msg.title,
       body: msg.body,
       severity: msg.severity,
-      url: '/admin/ops/advisories',
+      url: '/admin/access/security?tab=advisories',
     }).catch((err) => console.error('[advisories] notify failed:', errMsg(err)));
   }
 

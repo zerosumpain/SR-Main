@@ -71,7 +71,7 @@ describe('which tab lights', () => {
 
   it('files a page by its section, not its address', () => {
     expect(activeSection('/admin/access/security')?.label).toBe('Estate');
-    expect(activeSection('/admin/ops/advisories')?.label).toBe('Estate');
+    expect(activeSection('/admin/ops/costs')?.label).toBe('Usage');
     expect(activeSection('/admin/estate/design-system')?.label).toBe('Design');
     expect(activeSection('/admin')?.label).toBe('Overview');
     expect(activeSection('/admin/accessory')).toBeUndefined();
@@ -104,6 +104,9 @@ describe('finding a page', () => {
     expect(found('whoop')).toEqual(['Status']);
     expect(found('usage web')).toEqual(['Web search']);
     expect(found('approvals')).toEqual(['Tools']);
+    expect(found('advisories')).toEqual(['Security']);
+    expect(found('run log')).toEqual(['Spend']);
+    expect(found('tv')).toContain('Devices');
     expect(found('routing')).toEqual(['Models']);
     expect(found('zzz')).toEqual([]);
   });
@@ -148,6 +151,31 @@ describe('Engines, folded to four pages', () => {
     expect(resolveAdminRedirect('/admin/jkai-approvals')).toBe('/admin/ai/tools?tab=approvals');
     expect(resolveAdminRedirect('/admin/ai/model-routing')).toBe('/admin/ai/models?tab=routing');
     expect(resolveAdminRedirect('/admin/ai/approvals/')).toBe('/admin/ai/tools?tab=approvals');
+  });
+});
+
+describe('a page that became a tab', () => {
+  it('names a tab its page really has', () => {
+    for (const i of items) {
+      for (const t of i.tabs ?? []) {
+        const [path, query] = t.href.split('?');
+        expect(path).toBe(i.href);
+        expect(pageFile(i.href), t.href).toContain(`?${query}`);
+      }
+    }
+  });
+});
+
+describe('Usage, Estate and People, each a tab shorter', () => {
+  it('opens the tab that took each page', () => {
+    expect(resolveAdminRedirect('/admin/ops/actions')).toBe('/admin/ops/costs?tab=runs');
+    expect(resolveAdminRedirect('/admin/agent/actions')).toBe('/admin/ops/costs?tab=runs');
+    expect(resolveAdminRedirect('/admin/ops/advisories')).toBe('/admin/access/security?tab=advisories');
+    expect(resolveAdminRedirect('/admin/access/tvs')).toBe('/admin/access/app?tab=tvs');
+  });
+
+  it('is 21 tabs in all, down from 32', () => {
+    expect(items.length).toBe(21);
   });
 });
 

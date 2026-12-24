@@ -7,11 +7,10 @@
  * ones before it as a line each, and a button to run it now.
  */
 import { fail } from '@sveltejs/kit';
-import type { Actions, PageServerLoad } from './$types';
 import { isScanRunning, listAdvisoryRuns, runAdvisoryScan } from '$lib/advisories/scan.server';
 import { ACCEPTED } from '$lib/advisories/accepted';
 
-export const load: PageServerLoad = async () => {
+export async function readAdvisories() {
   const runs = await listAdvisoryRuns(12).catch((err: unknown) => {
     console.error('[admin/advisories] could not list runs:', err instanceof Error ? err.message : err);
     return null;
@@ -33,9 +32,9 @@ export const load: PageServerLoad = async () => {
     running: isScanRunning(),
     acceptedCount: ACCEPTED.length,
   };
-};
+}
 
-export const actions: Actions = {
+export const advisoryActions = {
   // Waits for the run (well under a minute) so the page reloads onto it.
   run: async () => {
     const run = await runAdvisoryScan('manual');

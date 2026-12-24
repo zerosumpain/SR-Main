@@ -12,6 +12,8 @@ export type AdminNavItem = {
   href: string;
   /** What the page is for, in one plain sentence. Read on the overview. */
   blurb: string;
+  /** Its tabs that were pages once, so typing the old name still finds them. */
+  tabs?: { label: string; href: string }[];
 };
 
 export type AdminSection = {
@@ -85,8 +87,8 @@ export const ADMIN_SECTIONS: AdminSection[] = [
     'Engines',
     [
       { label: 'Running now', href: '/admin/ops/live', blurb: 'Background jobs, schedules and what each did last.' },
-      { label: 'Models', href: '/admin/ai/models', blurb: 'The model everything uses, the ones to pick from, and routing: which answers which kind of question.' },
-      { label: 'Tools', href: '/admin/ai/tools', blurb: 'What jkai and the workflows can do, the APIs they can call, what gets called and what fails, and approvals.' },
+      { label: 'Models', href: '/admin/ai/models', blurb: 'The model everything uses, the ones to pick from, and routing: which answers which kind of question.', tabs: [{ label: 'Routing', href: '/admin/ai/models?tab=routing' }] },
+      { label: 'Tools', href: '/admin/ai/tools', blurb: 'What jkai and the workflows can do, the APIs they can call, what gets called and what fails, and approvals.', tabs: [{ label: 'APIs', href: '/admin/ai/tools?tab=apis' }, { label: 'Tool usage', href: '/admin/ai/tools?tab=calls' }, { label: 'Approvals', href: '/admin/ai/tools?tab=approvals' }] },
       { label: 'Datastore', href: '/admin/ai/datastore', blurb: 'The collections that jkai and workflows keep.' },
     ],
     [
@@ -100,8 +102,7 @@ export const ADMIN_SECTIONS: AdminSection[] = [
     ],
   ),
   section('usage', 'Usage', [
-    { label: 'Spend', href: '/admin/ops/costs', blurb: 'What the models cost, by job, model and day.' },
-    { label: 'Run log', href: '/admin/ops/actions', blurb: 'Every model call, under the thing that caused it.' },
+    { label: 'Spend', href: '/admin/ops/costs', blurb: 'What the models cost, by job, model and day, and the run log: every call, under what caused it.', tabs: [{ label: 'Run log', href: '/admin/ops/costs?tab=runs' }] },
     { label: 'Web search', href: '/admin/ops/tavily', blurb: 'What was searched for, by which job, and what is left.' },
   ]),
   section(
@@ -111,8 +112,7 @@ export const ADMIN_SECTIONS: AdminSection[] = [
       // /admin/estate keeps its address: HostStatusStrip and the estate's own
       // inventory both name it.
       { label: 'Estate map', href: '/admin/estate', blurb: 'Every machine, app and address, and what guards it.' },
-      { label: 'Advisories', href: '/admin/ops/advisories', blurb: 'Known security holes in what is running.' },
-      { label: 'Security', href: '/admin/access/security', blurb: 'What each machine blocks and allows.' },
+      { label: 'Security', href: '/admin/access/security', blurb: 'What each machine blocks and allows, and advisories: the known holes in what is running.', tabs: [{ label: 'Advisories', href: '/admin/access/security?tab=advisories' }] },
     ],
     [
       { label: 'Shipped', href: '/releases', blurb: 'Every release, and what was in it.' },
@@ -123,9 +123,8 @@ export const ADMIN_SECTIONS: AdminSection[] = [
   ),
   section('people', 'People', [
     { label: 'People', href: '/admin/access', blurb: 'Who can sign in, and what each of them may do.' },
-    // Was /admin/access/devices, which redirects here.
-    { label: 'App', href: '/admin/access/app', blurb: 'Every phone with the app, and the build it runs.' },
-    { label: 'TVs', href: '/admin/access/tvs', blurb: 'Pair a television for a games night.' },
+    // The app's notices and the phone itself hold this address; /admin/access/devices redirects here.
+    { label: 'Devices', href: '/admin/access/app', blurb: 'Every phone with the app and the build it runs, and the TVs for a games night.', tabs: [{ label: 'TVs', href: '/admin/access/app?tab=tvs' }] },
     { label: 'Share links', href: '/admin/access/shares', blurb: 'Every link you have handed out, and who opened it.' },
   ]),
 ];
@@ -239,7 +238,12 @@ export const ADMIN_ROUTE_REDIRECTS: Record<string, string> = {
   // does not have.
   '/admin/agent/config': '/admin/connections/credentials',
   '/admin/ai/config': '/admin/connections/credentials',
-  '/admin/agent/actions': '/admin/ops/actions',
+  // Usage, Estate and People each lost a tab (2026-12-24) to the page beside it.
+  '/admin/agent/actions': '/admin/ops/costs?tab=runs',
+  '/admin/ops/actions': '/admin/ops/costs?tab=runs',
+  '/admin/ops/advisories': '/admin/access/security?tab=advisories',
+  // Printed on every unlinked TV, so this one is typed by hand.
+  '/admin/access/tvs': '/admin/access/app?tab=tvs',
   '/admin/agent/costs': '/admin/ops/costs',
   // The agent console and its task board are gone (2026-09-17). They read
   // agent_tasks and agent_activity, and after the external-agent API under

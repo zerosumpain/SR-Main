@@ -7,7 +7,7 @@
 // extracted app carrying advisories its own CI had never been asked about
 // (SR-Main's nightly audit covers SR-Main's npm graph and nothing else).
 // Nothing had said so. This says so, once a week, on the phone and WhatsApp,
-// with the detail at /admin/ops/advisories.
+// with the detail at /admin/access/security?tab=advisories.
 
 export const RUNS_COLLECTION = 'security-advisory-runs';
 export const SYSTEM_ACTOR = 'system';

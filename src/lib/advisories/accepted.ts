@@ -1,6 +1,6 @@
 // Advisories that were read, judged not to apply here, and written down.
 //
-// An accepted finding still appears on /admin/ops/advisories, greyed and with
+// An accepted finding still appears on /admin/access/security?tab=advisories, greyed and with
 // its reason. It is not counted as open and never notifies. That is the whole
 // difference, and it is why this is a reviewed file and not a button: a
 // "dismiss" click carries no reason, and next year nobody knows whether it was

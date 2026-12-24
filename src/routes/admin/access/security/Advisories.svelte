@@ -1,11 +1,11 @@
 <script lang="ts">
   import { enhance } from '$app/forms';
-  import PageWrap from '$lib/components/admin/PageWrap.svelte';
-  import PageHeader from '$lib/components/admin/PageHeader.svelte';
   import type { Severity } from '$lib/advisories/types';
   import { groupFindings, type FindingGroup } from '$lib/advisories/report';
 
-  let { data, form } = $props();
+  import type { ActionData, PageData } from './$types';
+
+  let { data, form }: { data: NonNullable<PageData['advisories']>; form: ActionData } = $props();
 
   const run = $derived(data.latest);
   type View = 'running' | 'build' | 'accepted' | 'all';
@@ -38,65 +38,62 @@
     iso ? new Date(iso).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';
 </script>
 
-<svelte:head><title>Advisories — Admin</title></svelte:head>
+<p class="tab-lede">
+  Once a week, what the estate runs is matched against the published advisories: every app's npm packages, and Node,
+  Postgres, Caddy, Umami, cloudflared, Tailscale and pending system updates on each machine.
+</p>
 
-<PageWrap>
-  {#snippet head()}
-    <PageHeader
-      title="Advisories"
-      sub="Once a week, what the estate runs is matched against the published advisories: every app's npm lockfile, and what each host's inventory says is running there (Node, Postgres, Caddy, Umami, cloudflared, Tailscale, pending OS security updates)."
-    />
-  {/snippet}
+<div class="filter-row">
+  <span class="host-note">
+    {#if run}
+      Last run {when(run.startedAt)} · {run.trigger === 'manual' ? 'run by hand' : 'weekly'} · {run.subjects.toLocaleString('en-GB')} things checked
+      {#if run.status !== 'ok'}· <span class={run.status === 'failed' ? 'bad' : 'warn'}>{run.status}</span>{/if}
+    {:else if data.loadFailed}
+      <span class="bad">Could not read the stored runs.</span>
+    {:else}
+      No run yet. The weekly check runs in the 06:00–07:00 window; run it now to see today's picture.
+    {/if}
+  </span>
+  <form
+    method="POST"
+    action="?tab=advisories&/run"
+    use:enhance={() => {
+      pending = true;
+      return async ({ update }) => {
+        await update();
+        pending = false;
+      };
+    }}
+  >
+    <button class="run-btn" type="submit" disabled={pending || data.running}>
+      {pending || data.running ? 'Checking… (up to a minute)' : 'Run the check now'}
+    </button>
+  </form>
+</div>
+{#if form?.error}<p class="empty-note bad">The run failed: {form.error}</p>{/if}
 
-  <div class="filter-row">
-    <span class="host-note">
-      {#if run}
-        Last run {when(run.startedAt)} · {run.trigger === 'manual' ? 'run by hand' : 'weekly'} · {run.subjects.toLocaleString('en-GB')} things checked
-        {#if run.status !== 'ok'}· <span class={run.status === 'failed' ? 'bad' : 'warn'}>{run.status}</span>{/if}
-      {:else if data.loadFailed}
-        <span class="bad">Could not read the stored runs.</span>
-      {:else}
-        No run yet. The weekly check runs in the 06:00–07:00 window; run it now to see today's picture.
-      {/if}
-    </span>
-    <form
-      method="POST"
-      action="?/run"
-      use:enhance={() => {
-        pending = true;
-        return async ({ update }) => {
-          await update();
-          pending = false;
-        };
-      }}
-    >
-      <button class="run-btn" type="submit" disabled={pending || data.running}>
-        {pending || data.running ? 'Checking… (up to a minute)' : 'Run the check now'}
-      </button>
-    </form>
-  </div>
-  {#if form?.error}<p class="empty-note bad">The run failed: {form.error}</p>{/if}
-
-  {#if run}
-    <div class="stat-grid sr-grid" data-kind="tiles" data-fit>
-      {#each ['critical', 'high', 'moderate', 'low'] as const as s (s)}
-        <div class="stat sev-{s}">
-          <span class="stat-v">{run.counts[s]}</span>
-          <span class="stat-l">{SEV_LABEL[s]} · to upgrade</span>
-        </div>
-      {/each}
-      <div class="stat">
-        <span class="stat-v">{newGroups}</span>
-        <span class="stat-l">With something new</span>
+<!-- Each section holds one div, so its heading stays above the table instead of taking the left column. -->
+{#if run}
+  <div class="stat-grid sr-grid" data-kind="tiles" data-fit>
+    {#each ['critical', 'high', 'moderate', 'low'] as const as s (s)}
+      <div class="stat sev-{s}">
+        <span class="stat-v">{run.counts[s]}</span>
+        <span class="stat-l">{SEV_LABEL[s]} · to upgrade</span>
       </div>
-      <div class="stat">
-        <span class="stat-v">{resolvedGroups}</span>
-        <span class="stat-l">Upgraded or gone</span>
-      </div>
+    {/each}
+    <div class="stat">
+      <span class="stat-v">{newGroups}</span>
+      <span class="stat-l">With something new</span>
     </div>
+    <div class="stat">
+      <span class="stat-v">{resolvedGroups}</span>
+      <span class="stat-l">Upgraded or gone</span>
+    </div>
+  </div>
 
-    {#if failedSources.length}
-      <section class="nm-sec warn-sec">
+  {#if failedSources.length}
+    <section class="nm-sec warn-sec">
+      <div>
         <div class="nm-sec-hd">
           <span class="sr-label-tight">Could not check</span>
           <span class="nm-sec-meta">the counts above leave these out</span>
@@ -106,10 +103,12 @@
             <li><span class="mono">{c.source}</span> — {c.detail}</li>
           {/each}
         </ul>
-      </section>
-    {/if}
+      </div>
+    </section>
+  {/if}
 
-    <section class="nm-sec">
+  <section class="nm-sec">
+    <div>
       <div class="nm-sec-hd">
         <span class="tele-days">
           {#each VIEWS as v (v.id)}
@@ -171,9 +170,11 @@
           </table>
         </div>
       {/if}
-    </section>
+    </div>
+  </section>
 
-    <section class="nm-sec">
+  <section class="nm-sec">
+    <div>
       <div class="nm-sec-hd">
         <span class="sr-label-tight">Sources</span>
         <span class="nm-sec-meta">{run.coverage.filter((c) => c.ok).length} of {run.coverage.length} read</span>
@@ -185,17 +186,19 @@
               <tr>
                 <td class="mono">{c.source}</td>
                 <td class={c.ok ? 'ok' : 'bad'}>{c.ok ? 'read' : 'failed'}</td>
-                <td class="detail">{c.detail}</td>
+                <td class="cov-detail">{c.detail}</td>
               </tr>
             {/each}
           </tbody>
         </table>
       </div>
-    </section>
-  {/if}
+    </div>
+  </section>
+{/if}
 
-  {#if data.history.length}
-    <section class="nm-sec">
+{#if data.history.length}
+  <section class="nm-sec">
+    <div>
       <div class="nm-sec-hd">
         <span class="sr-label-tight">Earlier runs</span>
         <span class="nm-sec-meta">open counts at the time</span>
@@ -218,17 +221,18 @@
           </tbody>
         </table>
       </div>
-    </section>
-  {/if}
+    </div>
+  </section>
+{/if}
 
-  <p class="empty-note small">
-    npm, Go and PyPI packages are matched by OSV. Node and PostgreSQL by their own security release lists, Umami by its repository's advisories.
-    cloudflared and Tailscale publish nothing machine-readable, so for those this only says when a newer release exists. {data.acceptedCount} reviewed
-    acceptances live in <span class="mono">src/lib/advisories/accepted.ts</span>; to accept another, add it there with its reason.
-  </p>
-</PageWrap>
+<p class="empty-note small">
+  npm, Go and PyPI packages are matched by OSV. Node and PostgreSQL by their own security release lists, Umami by its repository's advisories.
+  cloudflared and Tailscale publish nothing machine-readable, so for those this only says when a newer release exists. {data.acceptedCount} reviewed
+  acceptances live in <span class="mono">src/lib/advisories/accepted.ts</span>; to accept another, add it there with its reason.
+</p>
 
 <style>
+  .tab-lede { font-size: 0.85rem; color: var(--text-secondary); margin: 0 0 0.8rem; }
   .filter-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.2rem; gap: 1rem; flex-wrap: wrap; }
   .host-note { font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--text-ghost); }
   .tele-days { display: inline-flex; gap: 0.3rem; flex-wrap: wrap; }
@@ -264,7 +268,7 @@
   .more summary { cursor: pointer; font-family: var(--font-mono); font-size: var(--fs-label-xs); color: var(--accent-ink); margin-bottom: 0.4rem; }
   .adv-sum { display: block; color: var(--text-primary); }
   .accepted-why { display: block; font-size: var(--fs-label-xs); color: var(--text-muted); margin-top: 0.2rem; }
-  .detail { color: var(--text-secondary); }
+  .cov-detail { color: var(--text-secondary); }
   tr.accepted td { opacity: 0.7; }
 
   .sev-cell { white-space: nowrap; }

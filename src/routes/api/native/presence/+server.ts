@@ -36,7 +36,7 @@ export const POST: RequestHandler = withDevice(async (event, identity) => {
 			category: 'system',
 			title: 'Face ID approvals are on',
 			body: `${identity.label ?? 'An iPhone'} can now approve what jkai asks. If that was not you, remove the phone on the website.`,
-			url: '/admin/access/devices',
+			url: '/admin/access/app',
 			severity: 'alert',
 			data: { presence: 'registered', deviceId: identity.id },
 		}).catch((e) => console.warn('[presence] could not tell the owner:', (e as Error).message));
