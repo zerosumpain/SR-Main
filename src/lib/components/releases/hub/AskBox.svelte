@@ -19,7 +19,7 @@
 
 <form class="ask" onsubmit={send}>
   <label for="ask">What should change?</label>
-  <textarea id="ask" class="text-input" rows="2" readonly={sending} placeholder="Any page or app. The first line becomes its name." bind:value={text}></textarea>
+  <textarea id="ask" class="text-input" rows="2" readonly={sending} placeholder="Any page, app or repository. The first line becomes its name." bind:value={text}></textarea>
   <button type="submit" class="cta" disabled={busy || !text.trim()}>{sending ? 'Sending…' : 'Ask for it'}</button>
 </form>
 

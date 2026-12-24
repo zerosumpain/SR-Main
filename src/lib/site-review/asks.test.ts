@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cleanAsk, placeAsk, placeText, stripSecrets } from './asks';
+import { cleanAsk, namedRepository, placeAsk, placeText, stripSecrets } from './asks';
 
 describe('secrets never leave an opener', () => {
   // Invented values in the shapes people type. The first is the shape that was found.
@@ -51,5 +51,17 @@ describe('where an ask belongs', () => {
     const work = { ...places[0], id: '/releases/work', title: 'On the way', paths: ['/releases/work'] };
     expect(placeText('the button does not work when I am offline', [work])).toBeNull();
     expect(placeText('put it on the site queue', [work])).toBe(work);
+  });
+});
+
+describe('a repository he names', () => {
+  const names = ['SR-Main', 'SR-Infra', 'marble-run', 'strange_rambling', 'steps', 'python'];
+  it('is where the work goes, however he types it, the first if there are two', () => {
+    expect(namedRepository('In sr-infra, retry a failed pull. SR-Main can wait', names)).toBe('SR-Infra');
+    expect(namedRepository('marble-run: a mute button', names)).toBe('marble-run');
+  });
+  it('is not found in an ordinary word, a longer name or an address', () => {
+    expect(namedRepository('count my steps in python', names)).toBeNull();
+    expect(namedRepository('open /projects/marble-run and the marble-runner', names)).toBeNull();
   });
 });
