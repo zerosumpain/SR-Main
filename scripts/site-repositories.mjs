@@ -16,11 +16,22 @@ import { pathToFileURL } from 'node:url';
 
 /** Fewer than this is a bad answer from GitHub, not a tidy-up. */
 const FEWEST = 7;
+/** @param {unknown} url */
 const web = (url) => (typeof url === 'string' && /^https:\/\//.test(url) ? url : null);
-/** What a description says first, short enough for a row. */
+/** What a description says first, short enough for a row. @param {string | null | undefined} text */
 const brief = (text) => (text ?? '').trim().split(/(?<=[.!?])\s|:\s|\s—\s/)[0].replace(/\.$/, '').slice(0, 90);
 
-/** SR-Main is left out: it measures itself, and records its own releases. */
+/**
+ * @typedef {{ name: string, url: string, description?: string | null, homepageUrl?: string | null, isArchived: boolean, isEmpty: boolean }} Listed
+ * @typedef {{ id: string, name: string, url: string, role: string, liveUrl?: string }} Entry
+ */
+
+/**
+ * SR-Main is left out: it measures itself, and records its own releases.
+ * @param {Listed[]} listed
+ * @param {Entry[]} [labels]
+ * @returns {Entry[]}
+ */
 export function siteRepositories(listed, labels = []) {
   if (!Array.isArray(listed) || listed.length < FEWEST) throw new Error(`GitHub listed ${Array.isArray(listed) ? listed.length : 'no'} repositories, which cannot be right.`);
   const known = new Map(labels.map((l) => [l.url.split('/').pop().toLowerCase(), l]));

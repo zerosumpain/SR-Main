@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest';
-// @ts-expect-error plain node script
 import { siteRepositories } from '../../../scripts/site-repositories.mjs';
 
 const repo = (name: string, over = {}) => ({ name, url: `https://github.com/zerosumpain/${name}`, description: '', homepageUrl: '', isArchived: false, isEmpty: false, ...over });
 const six = ['a', 'b', 'c', 'd', 'e', 'f'].map((n) => repo(n));
-const of = (extra: object[], labels: object[] = []) => siteRepositories([...six, ...extra], labels).filter((r: { id: string }) => r.id.length > 1);
+const of = (extra: ReturnType<typeof repo>[], labels: Parameters<typeof siteRepositories>[1] = []) => siteRepositories([...six, ...extra], labels).filter((r) => r.id.length > 1);
 
 describe('every repository, from GitHub', () => {
   it('takes in a new one that nobody has labelled', () => {
