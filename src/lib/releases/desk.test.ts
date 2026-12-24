@@ -21,12 +21,12 @@ describe('one line per piece of work', () => {
   it('puts an idea and its pull request on one line, with the idea’s reasons', () => {
     const { work } = desk({ open: [pull(5)], queue: [idea('a', { state: 'ready', link: 'http://preview.test/', prUrl: url('SR-Main', 5), measure: { what: 'Opens', now: '0', target: '3' } })] });
     expect(work).toHaveLength(1);
-    expect(work[0]).toMatchObject({ key: 'sr-main-5', origin: 'idea', why: 'Why it matters', promise: 'Opens: from 0 to 3', test: 'http://preview.test/', answer: 'a', home: '/releases/ideas/a', group: 'you' });
+    expect(work[0]).toMatchObject({ key: 'sr-main-5', origin: 'idea', title: 'Idea a', why: 'Why it matters', promise: 'Opens: from 0 to 3', test: 'http://preview.test/', answer: 'a', home: '/releases/ideas/a', group: 'you' });
   });
   it('does not repeat an idea whose pull request has merged', () => {
     const d = desk({ merged: [pull(7, { mergedAt: day(0) })], queue: [idea('a', { state: 'ready', prUrl: url('SR-Main', 7) })] });
     expect(d.work).toEqual([]);
-    expect(d.gone[0]).toMatchObject({ origin: 'idea', release: null });
+    expect(d.gone[0]).toMatchObject({ origin: 'idea', title: 'Idea a', release: null });
   });
   it('tells the same number in two repositories apart', () => {
     const { work } = desk({ open: [pull(5), pull(5, { id: 'q', repo: 'zerosumpain/SR-Drive' })], queue: [idea('a', { prUrl: url('SR-Drive', 5) })] });

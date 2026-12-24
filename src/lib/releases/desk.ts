@@ -89,6 +89,8 @@ export interface Work {
 
 export interface Gone {
   pull: DeskPull;
+  /** The idea's own name when it came from one. */
+  title: string;
   origin: Origin;
   /** The idea it came from. */
   home: string | null;
@@ -150,7 +152,7 @@ function queueStep(h: Handoff): Pick<Work, 'bay' | 'group' | 'step' | 'trouble'>
     return { bay: 'accepted', group: h.startAt ? 'moving' : 'line', step, trouble: false };
   }
   if (h.state === 'building') return { bay: 'building', group: 'moving', step: 'Being built', trouble: false };
-  if (h.approvedAt) return { bay: 'building', group: 'moving', step: 'You said it is good. Claude Code merges it next', trouble: false };
+  if (h.approvedAt) return { bay: 'building', group: 'moving', step: h.prUrl ? 'You said it is good. Claude Code merges it next' : 'You said it is good. Claude Code opens its pull request next', trouble: false };
   return { bay: 'yours', group: 'you', step: 'Ready for you to test', trouble: false };
 }
 
@@ -173,7 +175,8 @@ export function buildDesk(input: DeskInput, now = Date.now()): Desk {
     const idea = ideas.get(key);
     const h = idea?.handoff;
     work.push({
-      key, title: p.title, repo: short(p.repo), pull: p, at: p.updatedAt,
+      // It keeps the name he said yes to, whatever its pull request is called.
+      key, title: idea?.title ?? p.title, repo: short(p.repo), pull: p, at: p.updatedAt,
       origin: idea ? 'idea' : originOf(p),
       ...pullStep(p, quietBefore),
       why: idea ? beyondTitle(idea) : '',
@@ -213,6 +216,7 @@ export function buildDesk(input: DeskInput, now = Date.now()): Desk {
     const r = releases.get(key);
     return {
       pull,
+      title: idea?.title ?? pull.title,
       origin: idea ? 'idea' : originOf(pull),
       home: idea ? ideaHref(idea.slug) : null,
       release: r ? { version: r.version, at: r.at } : null,
