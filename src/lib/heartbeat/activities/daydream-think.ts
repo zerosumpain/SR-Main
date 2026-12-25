@@ -5,7 +5,8 @@ import { quotaGuard, type Depth } from '$lib/daydream/budget';
 import { resolveDaydreamModel } from '$lib/daydream/model';
 import { runThink, MAX_ROUNDS } from '$lib/daydream/think/run';
 import { SETTINGS_ENABLED_KEY, errMsg } from '$lib/daydream/types';
-import { THINK_CADENCE_MS, slotAt } from '$lib/daydream/think/questions';
+import { questionLabel } from '$lib/daydream/think/notes';
+import { THINK_CADENCE_MS, questionAt, slotAt } from '$lib/daydream/think/questions';
 import { lastThinkAt } from '$lib/daydream/think/notes.server';
 import type { ActivityHandler } from '../types';
 
@@ -102,11 +103,17 @@ export const daydreamThink: ActivityHandler = {
     }
 
     await guard.begin();
+    // Shown on /jkai/daydreams/working while it runs.
+    const { openLook } = await import('$lib/daydream/looks.server');
+    const asked = questionAt(now);
+    const live = await openLook({ kind: 'question', items: [], groups: [], question: questionLabel(asked.channel, asked.outcome) ?? undefined }, now);
     let result;
     try {
-      result = await runThink({ now, maxRounds: ROUNDS_BY_DEPTH[budget.plan.depth] });
+      result = await runThink({ now, maxRounds: ROUNDS_BY_DEPTH[budget.plan.depth], onStep: live.step });
     } catch (err) {
       return { outcome: 'error', summary: errMsg(err) };
+    } finally {
+      await live.close();
     }
     const quota = await guard.end();
     // A research cycle with no interest due asks nothing and spends nothing.

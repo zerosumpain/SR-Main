@@ -42,6 +42,8 @@ export const ROUTE_LEDGER: Record<string, LedgerEntry> = {
   // ── Daydream ─────────────────────────────────────────────────────────────────────────────
   '/jkai/daydreams': owner('daydream/inbox', 'The Inbox: every note as a decision, with whose move it is'),
   '/jkai/daydreams/impact': members('daydream/impact', 'What came of the notes: everything they led to, and whether it helped. Members see the totals only'),
+  '/jkai/daydreams/working': owner('daydream/inbox', 'What is being looked at, how it is ranked against everything else waiting, and why each thing was kept or passed over'),
+  '/jkai/daydreams/working/now': owner('daydream/inbox', 'What is on the table this minute, for that page to ask again'),
   '/jkai/daydreams/mail': owner('daydream/inbox', 'What needs doing from my mail, calendar and documents, read as extracted facts and never the messages'),
   '/jkai/daydreams/watches': owner('daydream/inbox', 'The few things worth interrupting me for'),
   '/jkai/daydreams/briefing': owner('daydream/inbox', 'The morning briefing’s daydream section and where it reads from'),

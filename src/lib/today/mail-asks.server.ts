@@ -43,7 +43,7 @@ export async function mailAsks(now: Date): Promise<MailAsk[]> {
   });
 }
 
-async function calendar(): Promise<CalendarEntry[]> {
+export async function familyCalendar(): Promise<CalendarEntry[]> {
   const v = (await getSetting(CALENDAR_KEY)) as { months?: Record<string, CalendarEntry[]> } | null;
   // One that crosses a month end is in both months.
   const seen = new Set<string>();
@@ -62,7 +62,7 @@ export async function mailDates(now: Date, skip: ReadonlySet<string>): Promise<{
     rows(sql`s.category = ANY(${pgTextArray([...COMING_CATEGORIES])}::text[]) AND s.observed_at > now() - interval '400 days'
       AND EXISTS (SELECT 1 FROM jsonb_array_elements(CASE WHEN jsonb_typeof(s.facts->'dates') = 'array' THEN s.facts->'dates' ELSE '[]'::jsonb END) d WHERE d->>'date' BETWEEN ${today} AND ${until})`, 600),
     rows(sql`s.category = ANY(${pgTextArray([...CHANGED_CATEGORIES])}::text[]) AND s.observed_at > now() - interval '60 days' AND jsonb_typeof(s.facts->'change') = 'object'`, 80),
-    calendar().catch(() => []),
+    familyCalendar().catch(() => []),
   ]);
   return { coming: comingUp(dated, entries, now, { skip }), changed: termsChanged(moved) };
 }

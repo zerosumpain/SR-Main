@@ -17,8 +17,8 @@ import { eq, like } from 'drizzle-orm';
 import { db } from '$lib/db';
 import { appSettings, daydreamThoughts } from '$lib/db/schema';
 import {
-  buildScoringContext,
   loadFeedback,
+  loadKindVotes,
   persistCandidates,
   PROTECTED_STATUSES,
   recordFeedback,
@@ -199,24 +199,22 @@ describe('persistCandidates', () => {
     }
   });
 
-  it('records a sub-threshold thought as suppressed, with the reason', async () => {
+  it('keeps a kind he has turned down again and again on the page and off his phone', async () => {
     if (!dbReady) return expect(dbReady).toBe(false);
-
-    const key = `${PREFIX}:weak`;
-    const res = await persistCandidates(
-      [candidate({ dedupeKey: key, rawScore: 0.1 })],
-      { runId: 'r1' },
-    );
-    expect(res.suppressed).toBe(1);
-
-    const [row] = await db
-      .select()
-      .from(daydreamThoughts)
-      .where(eq(daydreamThoughts.dedupeKey, key));
-    // A ledger that only records what got through cannot tell you whether the
-    // feature is any good.
-    expect(row.status).toBe('suppressed');
-    expect(row.suppressedReason).toContain('below_threshold');
+    const kind = `${PREFIX}_unwanted`;
+    const put = (n: string, p: Partial<Candidate> = {}) => persistCandidates([candidate({ dedupeKey: `${PREFIX}:unwanted-${n}`, kind, title: `${n} ${n} ${n}`, explanation: n, ...p })], { runId: 'r1' });
+    for (const n of ['heron', 'gasket', 'violin', 'turnip', 'quarry']) {
+      await put(n);
+      const [r] = await db.select({ id: daydreamThoughts.id, status: daydreamThoughts.status }).from(daydreamThoughts).where(eq(daydreamThoughts.dedupeKey, `${PREFIX}:unwanted-${n}`));
+      expect(r.status).toBe('new');
+      await recordFeedback(r.id, 'not_useful');
+    }
+    expect((await loadKindVotes(new Date())).get(kind)).toEqual({ yes: 0, no: 5 });
+    expect((await put('lantern')).suppressed).toBe(1);
+    const [row] = await db.select().from(daydreamThoughts).where(eq(daydreamThoughts.dedupeKey, `${PREFIX}:unwanted-lantern`));
+    expect(row).toMatchObject({ status: 'suppressed', suppressedReason: 'below_threshold (0 yes, 5 no)' });
+    // A join answers to the bar for its own stake, not to this one.
+    expect((await put('zeppelin', { evidence: [{ kind: 'think-worth', id: 'money:80', note: 'It would cost him.' }] })).suppressed).toBe(0);
   });
 });
 
@@ -244,24 +242,6 @@ describe('feedback', () => {
     );
     expect(after.muted).toBe(1);
     expect(after.created).toBe(0);
-  });
-
-  it('a useful vote lifts the kind, an unhelpful one lowers it', async () => {
-    if (!dbReady) return expect(dbReady).toBe(false);
-
-    const now = new Date();
-    const up = buildScoringContext(
-      [{ kind: 'k', feedback: 'useful', feedbackAt: now }],
-      now,
-    );
-    const down = buildScoringContext(
-      [{ kind: 'k', feedback: 'not_useful', feedbackAt: now }],
-      now,
-    );
-    expect(up.weightFor('k')).toBeGreaterThan(1);
-    expect(down.weightFor('k')).toBeLessThan(1);
-    // An unseen kind is neutral, never punished for being new.
-    expect(up.weightFor('never-seen')).toBe(1);
   });
 
   it('loads its own feedback back out of the database', async () => {

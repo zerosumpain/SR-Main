@@ -6,6 +6,7 @@ import { latestOutcomes } from '$lib/daydream/outcomes.server';
 import { plainError } from '$lib/daydream/plain-error';
 import { DAILY_RAISE_CAP, type FeedNote } from '$lib/daydream/think/notes';
 import { loadEngineStrip, loadFeedNote, loadFeedNotes, type EngineStrip } from '$lib/daydream/think/notes.server';
+import { loadLastLook } from '$lib/daydream/looks.server';
 import { commissioningEnabled } from '$lib/daydream/commission-service.server';
 import { listCommissions, loadCommission } from '$lib/daydream/commission-store.server';
 
@@ -37,12 +38,13 @@ export const load: PageServerLoad = async ({ url }) => {
   }
   // Each read degrades on its own: a strip that cannot be read costs the
   // strip, never the notes.
-  const [notesResult, stripResult, outcomesResult] = await Promise.allSettled([loadFeedNotes({ days: 30 }), loadEngineStrip(), latestOutcomes(3)]);
+  const [notesResult, stripResult, outcomesResult, lookResult] = await Promise.allSettled([loadFeedNotes({ days: 30 }), loadEngineStrip(), latestOutcomes(3), loadLastLook()]);
   let notes: FeedNote[] = notesResult.status === 'fulfilled' ? notesResult.value : [];
   const strip: EngineStrip | null = stripResult.status === 'fulfilled' ? stripResult.value : null;
   if (notesResult.status === 'rejected') console.error('[daydream] feed notes failed:', errMsg(notesResult.reason));
   if (stripResult.status === 'rejected') console.error('[daydream] engine strip failed:', errMsg(stripResult.reason));
 
+  if (lookResult.status === 'rejected') console.error('[daydream] last look failed:', errMsg(lookResult.reason));
   if (outcomesResult.status === 'rejected') console.error('[daydream] outcomes failed:', errMsg(outcomesResult.reason));
 
   // A linked note older than the window — from a month-old WhatsApp, or the
@@ -66,6 +68,7 @@ export const load: PageServerLoad = async ({ url }) => {
     commissionError,
     notes,
     strip,
+    lastLook: lookResult.status === 'fulfilled' ? lookResult.value : null,
     outcomes: outcomesResult.status === 'fulfilled' ? outcomesResult.value : [],
     cap: DAILY_RAISE_CAP,
     focus,

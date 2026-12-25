@@ -52,7 +52,8 @@ import type { EvidenceRef } from './snapshot-types';
 // by every note from that channel, so it says nothing about WHICH claim.
 // `think-subject` is what a note is about (`think/subjects.ts`): two notes on
 // one subject can say different things, and that module decides between them.
-const GENERIC_KINDS: ReadonlySet<string> = new Set(['features', 'think-question', 'think-subject', 'think-situation']);
+// `think-worth` is what a join is worth (`joined/judge.ts`): a score, not a source.
+const GENERIC_KINDS: ReadonlySet<string> = new Set(['features', 'think-question', 'think-subject', 'think-situation', 'think-worth']);
 
 /** How many shared rows before two claims are the same claim. One row in
  *  common is a coincidence; a claim is rarely built on fewer than two. */

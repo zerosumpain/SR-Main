@@ -22,7 +22,7 @@
   const tiles = $derived<DeckTile[]>(
     deck
       ? [
-          { key: 'read', label: 'Read', value: deck.read.toLocaleString('en-GB'), sub: deck.sources.map((s) => `${s.total.toLocaleString('en-GB')} ${s.label.toLowerCase()}`).join(' · '), tone: 'steady' },
+          // How many have been read is the figure on the cover.
           { key: 'wait', label: 'Waiting to be read', value: deck.waiting.toLocaleString('en-GB'), sub: deck.failed ? `${deck.failed} could not be read` : 'newest and known senders first', tone: deck.waiting ? 'steady' : 'good' },
           {
             key: 'today',

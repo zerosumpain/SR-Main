@@ -42,7 +42,18 @@
 
   const tabs = $derived(hubTabs({ ...counts, checksWaiting: counts.checks.waiting }));
   const head = $derived(ROOM_HEAD[active]);
-  const line = $derived(active === 'feed' ? (data.hubError ? '' : feedSentence(counts)) : member ? 'Whether daydream is worth having, in figures.' : head.line);
+  /** The one figure on each cover. What a room's own page read is used where that is the figure; a room with none to give has none. */
+  const figure = $derived.by((): { value: string; label: string } | null => {
+    const n = (v: number) => v.toLocaleString('en-GB');
+    const d = page.data as { working?: { queue: { fresh: number; older: number } } | null; room?: { deck: { read: number; sources: Array<{ label: string; total: number }> } } | null; impact?: { current: { rated: number; useful: number } } | null };
+    if (active === 'impact') return d.impact?.current.rated ? { value: n(d.impact.current.useful), label: `kept, of ${n(d.impact.current.rated)} answered` } : null;
+    if (member || data.hubError) return null;
+    if (active === 'feed') return { value: n(counts.notesToRate + counts.checks.waiting), label: 'to answer' };
+    if (active === 'working') return d.working ? { value: n(d.working.queue.fresh + d.working.queue.older), label: 'waiting to be weighed' } : null;
+    if (active === 'mail') return d.room ? { value: n(d.room.deck.read), label: `read: ${d.room.deck.sources.map((s) => `${n(s.total)} ${s.label.toLowerCase()}`).join(', ')}` } : null;
+    return active === 'watches' ? { value: n(counts.activeWatches), label: counts.activeWatches === 1 ? 'thing watched' : 'things watched' } : null;
+  });
+  const line = $derived(active === 'feed' ? (data.hubError ? '' : feedSentence(counts).replace(/^\d+ notes? to answer\. ?/, '') || 'Each one needs a yes or a no.') : member ? 'Whether daydream is worth having, in figures.' : head.line);
 </script>
 
 <svelte:head><title>{head.title} · Daydreams</title></svelte:head>
@@ -52,6 +63,8 @@
   kicker="jkai · Daydreams"
   title={[head.title]}
   compactCover
+  poster
+  {figure}
   standfirst={line}
   live={data.enabled}
   liveBusy={togglingEnabled}

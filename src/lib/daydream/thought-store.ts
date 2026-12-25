@@ -16,23 +16,11 @@ import { and, eq, gte, inArray, isNotNull, or, sql } from 'drizzle-orm';
 import { db } from '$lib/db';
 import { daydreamThoughts } from '$lib/db/schema';
 import { getSetting } from '$lib/server/models/settings';
-import { DEFAULT_SUBJECT, LOCAL_TZ, SETTINGS_MUTED_KINDS_KEY, errMsg } from './types';
+import { DEFAULT_SUBJECT, SETTINGS_MUTED_KINDS_KEY, errMsg } from './types';
 import { echoOf, loadRefutedClaims, loadLiveClaims, liveEchoOf, type RefutedClaim, type LiveClaim } from './refutations';
 import { familyOf } from './thought-groups';
-import {
-  adaptiveThreshold,
-  contextKey,
-  contextualWeight,
-  finalScore,
-  hourBand,
-  kindWeight,
-  mergeCounts,
-  tallyFeedback,
-  tallyRelevance,
-  type FeedbackRow,
-  type FeedbackSource,
-  type RelevanceRow,
-} from './scoring';
+import { VOTE_DAYS, turnedDown, type FeedbackRow, type FeedbackSource, type VoteCount } from './scoring';
+import { WORTH_EVIDENCE_KIND } from './joined/shape';
 import type { Candidate } from './snapshot-types';
 
 /**
@@ -103,153 +91,34 @@ export async function unmuteKind(kind: string): Promise<void> {
   await setSetting(SETTINGS_MUTED_KINDS_KEY, [...current]);
 }
 
-/** Every feedback row that still matters, for the learned weights. */
+/** What he has said about past notes, for the profile the model reads. */
 export async function loadFeedback(sinceDays = 180): Promise<FeedbackRow[]> {
   const since = new Date(Date.now() - sinceDays * 86_400_000);
   const rows = await db
-    .select({
-      kind: daydreamThoughts.kind,
-      feedback: daydreamThoughts.feedback,
-      feedbackAt: daydreamThoughts.feedbackAt,
-      placeId: daydreamThoughts.placeId,
-      feedbackSource: daydreamThoughts.feedbackSource,
-      createdAt: daydreamThoughts.createdAt,
-    })
+    .select({ kind: daydreamThoughts.kind, feedback: daydreamThoughts.feedback, feedbackAt: daydreamThoughts.feedbackAt, feedbackSource: daydreamThoughts.feedbackSource })
     .from(daydreamThoughts)
     .where(and(isNotNull(daydreamThoughts.feedback), gte(daydreamThoughts.feedbackAt, since)));
-
-  return rows
-    .filter((r) => r.feedbackAt != null)
-    .map((r) => ({
-      kind: r.kind,
-      feedback: r.feedback as FeedbackRow['feedback'],
-      feedbackAt: r.feedbackAt as Date,
-      placeId: r.placeId,
-      feedbackSource: r.feedbackSource as FeedbackRow['feedbackSource'],
-      hourBand: hourBand(
-        Number(new Intl.DateTimeFormat('en-GB', {
-          timeZone: LOCAL_TZ,
-          hour: '2-digit',
-          hour12: false,
-        }).format(r.createdAt)) % 24,
-      ),
-    }));
+  return rows as FeedbackRow[];
 }
 
-/**
- * Every relevance rating that still matters.
- *
- * A sibling of `loadFeedback` rather than a widening of it, because the two
- * answer different questions and the merge belongs where the weights are built:
- * folding relevance into `FeedbackRow` would have forced a fake verdict onto
- * every rating and made `tallyFeedback` — which the detector rows, the
- * threshold and three tests all read — silently mean something else.
- */
-export async function loadRelevanceRows(sinceDays = 180): Promise<RelevanceRow[]> {
-  const since = new Date(Date.now() - sinceDays * 86_400_000);
+const isJoin = (evidence: Candidate['evidence']): boolean => evidence.some((e) => e.kind === WORTH_EVIDENCE_KIND);
+
+/** Yes and no to earlier notes, by kind. Joins are left out: what he says about one moves the bar for its stake (`joined.server.ts`). */
+export async function loadKindVotes(now: Date): Promise<Map<string, VoteCount>> {
   const rows = await db
     .select({
       kind: daydreamThoughts.kind,
-      relevance: daydreamThoughts.relevance,
-      relevanceAt: daydreamThoughts.relevanceAt,
-      placeId: daydreamThoughts.placeId,
-      createdAt: daydreamThoughts.createdAt,
+      yes: sql<number>`count(*) filter (where ${daydreamThoughts.feedback} = 'useful')::int`,
+      no: sql<number>`count(*) filter (where ${daydreamThoughts.feedback} <> 'useful')::int`,
     })
     .from(daydreamThoughts)
-    .where(and(isNotNull(daydreamThoughts.relevance), gte(daydreamThoughts.relevanceAt, since)));
-
-  return rows
-    .filter((r) => r.relevanceAt != null && r.relevance != null)
-    .map((r) => ({
-      kind: r.kind,
-      relevance: r.relevance as number,
-      relevanceAt: r.relevanceAt as Date,
-      placeId: r.placeId,
-      // Banded off when the THOUGHT landed, exactly as feedback is — the
-      // per-context weight asks "is this kind worth hearing here, at this hour",
-      // and the hour that matters is the one it arrived in.
-      hourBand: hourBand(
-        Number(new Intl.DateTimeFormat('en-GB', {
-          timeZone: LOCAL_TZ,
-          hour: '2-digit',
-          hour12: false,
-        }).format(r.createdAt)) % 24,
-      ),
-    }));
-}
-
-/** Learned multiplier per kind, plus the global threshold, computed once per
- *  tick so every candidate is judged against the same numbers. */
-export function buildScoringContext(
-  feedback: FeedbackRow[],
-  now: Date,
-  relevance: RelevanceRow[] = [],
-) {
-  const byKind = new Map<string, FeedbackRow[]>();
-  const byContext = new Map<string, FeedbackRow[]>();
-  for (const f of feedback) {
-    const list = byKind.get(f.kind) ?? [];
-    list.push(f);
-    byKind.set(f.kind, list);
-    if (f.hourBand) {
-      const key = contextKey(f.kind, f.placeId, f.hourBand);
-      const local = byContext.get(key) ?? [];
-      local.push(f);
-      byContext.set(key, local);
-    }
-  }
-
-  // Same two buckets, filled from the other instrument. Kept in their own maps
-  // so a kind that has ONLY relevance ratings still gets a weight — keying off
-  // `byKind` alone would have made the dial do nothing at all until the same
-  // kind had also been given a verdict, which is most of them.
-  const relByKind = new Map<string, RelevanceRow[]>();
-  const relByContext = new Map<string, RelevanceRow[]>();
-  for (const r of relevance) {
-    const list = relByKind.get(r.kind) ?? [];
-    list.push(r);
-    relByKind.set(r.kind, list);
-    if (r.hourBand) {
-      const key = contextKey(r.kind, r.placeId, r.hourBand);
-      const local = relByContext.get(key) ?? [];
-      local.push(r);
-      relByContext.set(key, local);
-    }
-  }
-
-  const countsByKind = new Map<string, ReturnType<typeof tallyFeedback>>();
-  for (const kind of new Set([...byKind.keys(), ...relByKind.keys()])) {
-    countsByKind.set(
-      kind,
-      mergeCounts(
-        tallyFeedback(byKind.get(kind) ?? [], now),
-        tallyRelevance(relByKind.get(kind) ?? [], now),
-      ),
-    );
-  }
-
-  return {
-    weightFor: (kind: string, placeId?: string | null, band?: string) => {
-      const kindCounts = countsByKind.get(kind);
-      if (!kindCounts) return 1;
-      if (!band) return kindWeight(kindCounts);
-      const key = contextKey(kind, placeId, band);
-      const rows = byContext.get(key);
-      const relRows = relByContext.get(key);
-      if (!rows && !relRows) return kindWeight(kindCounts);
-      return contextualWeight(
-        kindCounts,
-        mergeCounts(tallyFeedback(rows ?? [], now), tallyRelevance(relRows ?? [], now)),
-      );
-    },
-    // The global bar stays a measure of feedback alone. It answers "how
-    // cautious should the system be about INTERRUPTING", and a rating given on
-    // a card that was never sent is not evidence about that — see the cold-start
-    // note in scoring.ts. Relevance moves the per-kind weight instead, which is
-    // the lever that actually reorders the feed.
-    threshold: adaptiveThreshold(feedback, now),
-    feedbackCount: feedback.length,
-  };
+    .where(and(
+      isNotNull(daydreamThoughts.feedback),
+      gte(daydreamThoughts.createdAt, new Date(now.getTime() - VOTE_DAYS * 86_400_000)),
+      sql`not ${daydreamThoughts.evidence} @> ${JSON.stringify([{ kind: WORTH_EVIDENCE_KIND }])}::jsonb`,
+    ))
+    .groupBy(daydreamThoughts.kind);
+  return new Map(rows.map((r) => [r.kind, { yes: Number(r.yes), no: Number(r.no) }]));
 }
 
 /**
@@ -257,8 +126,8 @@ export function buildScoringContext(
  *
  * Everything lands, including what will never be delivered — a ledger that only
  * records what got through cannot answer the one question worth asking of this
- * feature. Sub-threshold candidates are written with `status: 'suppressed'` and
- * the reason, so the page can show what it nearly said and why it did not.
+ * feature. A note of a kind he keeps turning down is written with `status:
+ * 'suppressed'` and the reason: it is on the page, and does not reach his phone.
  *
  * Delivery itself is merge 4. Nothing here notifies anyone.
  */
@@ -280,13 +149,7 @@ export async function persistCandidates(
   if (candidates.length === 0) return result;
 
   const muted = await mutedKinds();
-  // Both instruments, read together. This is the only place the relevance dial
-  // reaches the future: a kind John keeps marking relevant earns a higher
-  // multiplier here, so the NEXT candidate of that kind scores higher and
-  // clears the delivery bar more often. Without this line the dial would be a
-  // number the page stored and nothing read.
-  const [feedback, relevance] = await Promise.all([loadFeedback(), loadRelevanceRows()]);
-  const scoring = buildScoringContext(feedback, now, relevance);
+  const kindVotes = await loadKindVotes(now);
   // The rows a reviewer has already ruled against. Loaded once per call and
   // soft: a guard that cannot read its own table must not cost the tick, which
   // is the same contract the ruling cards keep in the ponder pack.
@@ -327,24 +190,20 @@ export async function persistCandidates(
       continue;
     }
 
-    const localHour = Number(new Intl.DateTimeFormat('en-GB', {
-      timeZone: LOCAL_TZ,
-      hour: '2-digit',
-      hour12: false,
-    }).format(now)) % 24;
-    const weight = scoring.weightFor(candidate.kind, candidate.placeId, hourBand(localHour));
-    const { score, components } = finalScore(candidate.rawScore, weight, candidate.components);
+    const score = Math.min(1, Math.max(0, candidate.rawScore));
+    const components = candidate.components;
 
     const found = byKey.get(candidate.dedupeKey);
-    const belowThreshold = score < scoring.threshold;
+    const votes = kindVotes.get(candidate.kind);
+    // A join has passed the bar for its own stake already.
+    const heldBack = !isJoin(candidate.evidence) && turnedDown(votes);
     const rejectedByReview =
       found?.reviewVerdict === 'refuted' || found?.reviewVerdict === 'uncertain';
     // The same claim under a new name.
     //
-    // Checked before the threshold and after the mute, which is the ordering
-    // that matters: a mute is the owner's and outranks everything, while the
-    // threshold is a score and this is a verdict somebody reached by going and
-    // reading the sources. A candidate whose rows have already been ruled on
+    // Checked before his votes and after the mute, which is the ordering
+    // that matters: a mute is the owner's and outranks everything, while his
+    // votes are about the kind and this is a verdict on the claim itself. A candidate whose rows have already been ruled on
     // never reaches `new`, so it never reaches the reviewer for a second xhigh
     // pass and never reaches WhatsApp — however it is worded.
     //
@@ -355,7 +214,7 @@ export async function persistCandidates(
       ? 'suppressed'
       : found?.reviewVerdict === 'verified'
         ? 'new'
-        : belowThreshold
+        : heldBack
           ? 'suppressed'
           : 'new';
     const suppressedReason = rejectedByReview
@@ -364,8 +223,9 @@ export async function persistCandidates(
         : 'uncertain_after_review'
       : echo
         ? `already_refuted (${echo.title.slice(0, 80)})`
-        : belowThreshold && found?.reviewVerdict !== 'verified'
-          ? `below_threshold (${score} < ${scoring.threshold})`
+        : heldBack && found?.reviewVerdict !== 'verified'
+          // The words older rows carry, which every reader of the feed knows (`FEED_HELD_REASONS`).
+          ? `below_threshold (${votes!.yes} yes, ${votes!.no} no)`
           : null;
     if (status === 'suppressed') result.suppressed++;
     if (echo) result.alreadyRefuted++;

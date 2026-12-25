@@ -40,7 +40,7 @@ function routineTitles(entries: readonly CalendarEntry[]): Set<string> {
 
 const STOP = new Set('the and for with from your our you this that have has was were will are all day days week weekend trip visit holiday party family meeting call time school home house work birthday dinner lunch please thank order booking confirmation email january february march april may june july august september october november december monday tuesday wednesday thursday friday saturday sunday'.split(' '));
 /** Words distinctive enough to tie two texts together. */
-const tellingWords = (text: string): string[] => [...new Set(normaliseName(text).split(/[^\p{L}\p{N}]+/u).filter((w) => w.length >= 4 && !STOP.has(w) && !/^\d+$/.test(w)))];
+export const tellingWords = (text: string): string[] => [...new Set(normaliseName(text).split(/[^\p{L}\p{N}]+/u).filter((w) => w.length >= 4 && !STOP.has(w) && !/^\d+$/.test(w)))];
 
 export interface DatedMail {
   id: string;

@@ -47,7 +47,7 @@
   }
 </script>
 
-<article class="lead" id="note-{n.id}" aria-labelledby="lead-{n.id}">
+<article class="lead" data-ground="cream" id="note-{n.id}" aria-labelledby="lead-{n.id}">
   <p class="top">
     <span class="area"><AreaGlyph area={n.channel} size={17} />{n.channelLabel}</span>
     <span title={stamp(n.createdAt)}>{ago(n.createdAt)}</span>
@@ -72,11 +72,6 @@
 <style>
   .lead {
     padding: clamp(18px, 2vw, 28px) clamp(16px, 2.2vw, 32px);
-    background: var(--card-fill, var(--surface-card));
-    border: var(--border-w) solid var(--card-line, var(--line-strong));
-    border-top: var(--card-edge) solid var(--accent);
-    border-radius: var(--radius-card);
-    box-shadow: var(--card-shadow, none);
     scroll-margin-top: 90px;
   }
   .top {
@@ -96,22 +91,22 @@
     color: var(--text-primary);
   }
   .why {
-    color: var(--accent-text);
+    font-weight: 600;
   }
   h2 {
     margin: 10px 0 10px;
     font-family: var(--font-display);
     font-weight: var(--font-display-weight);
-    font-size: clamp(1.5rem, 2.4vw, 2.125rem);
-    line-height: 1.12;
-    letter-spacing: var(--tracking-display);
+    font-size: clamp(2rem, 4.6vw, 4rem);
+    line-height: 1.02;
+    letter-spacing: var(--tracking-title);
     overflow-wrap: anywhere;
     text-wrap: pretty;
   }
   .body,
   .next {
     margin: 0 0 10px;
-    font-size: var(--fs-body);
+    font-size: var(--fs-body-lg);
     line-height: 1.6;
     overflow-wrap: anywhere;
   }

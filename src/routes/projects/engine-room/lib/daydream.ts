@@ -172,7 +172,7 @@ export const REASON_COPY = {
   },
   not_now: {
     plain: 'Not a no. The note is put away with no verdict, so a bad day doesn’t teach it the wrong lesson.',
-    eng: 'Files the note as expired and clears any verdict, so the kind’s learned weight doesn’t move.',
+    eng: 'Files the note as expired and clears any verdict, so it doesn’t count against the kind.',
   },
   did_it: {
     plain: 'A yes, and I acted on it. Do it for me and a solution say this for me when they finish.',
@@ -266,7 +266,7 @@ export const DAYDREAM_COPY = {
     },
     shelf: {
       plain: 'A note I haven’t answered gets flagged Probably past its date once the day it mattered has gone. I can file it, keep it a while longer, or file them all. If I leave it flagged, it files itself after a grace period.',
-      eng: 'Only a note still at Spotted can be flagged: nothing rated, ruled, acted on, checked or followed up. Filing sets it expired, which is not a verdict, so learned weights don’t move. The server re-reads which notes are flagged before filing. A heartbeat sweep files what has stayed flagged past its grace period.',
+      eng: 'Only a note still at Spotted can be flagged: nothing rated, ruled, acted on, checked or followed up. Filing sets it expired, which is not a verdict, so it doesn’t count against the kind. The server re-reads which notes are flagged before filing. A heartbeat sweep files what has stayed flagged past its grace period.',
     },
     chat: {
       plain: 'I can also talk about the notes with JKai in chat. It can find a note, rate it, correct it in my words, and get a double-check ready, but carrying a step out always needs a confirm card, and approving a double-check stays on the Inbox.',

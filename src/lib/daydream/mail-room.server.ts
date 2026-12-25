@@ -8,14 +8,14 @@
 // Main READS `facts` and WRITES only the three consideration columns. Intake
 // and extraction are SR-Jkai-Core's (`intel/source-backlog.ts`).
 
-import { and, desc, eq, gte, ilike, inArray, isNotNull, isNull, lte, or, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, ilike, inArray, isNotNull, isNull, lt, lte, or, sql } from 'drizzle-orm';
 import { db } from '$lib/db';
-import { daydreamThoughts, sourceBacklog } from '$lib/db/schema';
+import { appSettings, daydreamThoughts, sourceBacklog } from '$lib/db/schema';
+import { inOrder, rankItem, type Ranked } from './rank';
 import { OWNER_INTEL_SCOPE, spaceIn } from '$lib/intel-client/scope';
 import { getSetting } from '$lib/server/models/settings';
 import {
   BACKLOG_SOURCES,
-  DRAIN_BATCH,
   SOURCE_LABEL,
   addDays,
   dueText,
@@ -206,45 +206,77 @@ export async function markConsidered(ids: string[], consideration: Consideration
   }
 }
 
-/** Unconsidered rows scanned per cycle while looking for a batch. */
-const DRAIN_SCAN = 1500;
+// ── The back catalogue ──────────────────────────────────────────────────────
 
-export interface DrainBatch {
-  items: Array<BacklogItem & { critical: boolean }>;
-  /** Rows filed as reachable in aggregate only, without a look. */
-  filed: number;
+/**
+ * When the drain began to SEE its cards. Until then they were gathered and
+ * never put in the message (`think/run.ts` `openingMessage`), so every
+ * 'nothing' from before it was said without looking (John, 2026-12-25:
+ * "daydream should review the back catalogue"). Set once, by the first drain
+ * that runs with this code.
+ */
+const SEEING_SINCE_KEY = 'daydream.mail.seeing_since';
+
+/**
+ * `begin`: the drain, which starts the clock. Once: whoever writes it first is
+ * right, and it is read from the table and not this process's copy, or a second
+ * process would start it again and owe a second look to everything since. A
+ * page only asks, and until there is one the answer is this minute.
+ */
+export async function seeingSince(now: Date, begin: boolean): Promise<Date> {
+  if (begin) await db.insert(appSettings).values({ key: SEEING_SINCE_KEY, value: now.toISOString() }).onConflictDoNothing();
+  const [row] = await db.select({ value: appSettings.value }).from(appSettings).where(eq(appSettings.key, SEEING_SINCE_KEY)).limit(1);
+  const at = typeof row?.value === 'string' ? Date.parse(row.value) : NaN;
+  return Number.isNaN(at) ? now : new Date(at);
+}
+
+const unseen = (since: Date) =>
+  and(eq(sourceBacklog.consideration, 'nothing'), lt(sourceBacklog.consideredAt, since), sql`${sourceBacklog.facts} ->> 'doneAt' IS NULL`);
+
+/** Rows of each kind read to rank. More than there has ever been of either. */
+const QUEUE_MAX = 5000;
+
+export interface QueueRow {
+  item: BacklogItem;
+  rank: Ranked;
+  /** Passed over unseen before, and owed a look. */
+  older: boolean;
+  /** Short on time: a note about it may go to his phone. */
+  critical: boolean;
+}
+
+export interface Queue {
+  /** Best first. */
+  rows: QueueRow[];
+  fresh: number;
+  older: number;
+  /** New rows not worth a look by themselves (`worthALook`): searchable, and never put to a model. */
+  file: string[];
 }
 
 /**
- * The next rows worth a look, most pressing first. Rows that are not
- * (`worthALook`) are marked 'aggregate' on the way past, so twelve months of
- * newsletters cost queries and never a model call.
+ * Everything waiting for a look, ranked (`rank.ts`): new rows and the back
+ * catalogue in ONE queue, so a renewal next week from last year's email goes
+ * before this week's receipt, and last year's receipt goes last. A new row has
+ * to be worth a look; an older one is owed one whatever its age.
+ * `begin`: a look is about to be given (`seeingSince`).
  */
-export async function drainBatch(now = new Date(), limit = DRAIN_BATCH): Promise<DrainBatch> {
-  const items: DrainBatch['items'] = [];
-  let filed = 0;
-  for (let scanned = 0; scanned < DRAIN_SCAN && items.length < limit; ) {
-    const rows = await db
-      .select(COLUMNS)
-      .from(sourceBacklog)
-      .where(and(read(), isNull(sourceBacklog.consideredAt)))
-      .orderBy(desc(sourceBacklog.needsAction), desc(sourceBacklog.priority), desc(sourceBacklog.observedAt))
-      // Rows already taken this cycle are still unconsidered: read past them.
-      .offset(items.length)
-      .limit(300);
-    if (!rows.length) break;
-    scanned += rows.length;
-    const pass: string[] = [];
-    for (const item of rows.map(toItem)) {
-      if (items.length < limit && worthALook(item, now)) items.push({ ...item, critical: timeCritical(item, now) });
-      else if (!worthALook(item, now)) pass.push(item.id);
-    }
-    if (pass.length) await markConsidered(pass, 'aggregate', now);
-    filed += pass.length;
-    // Nothing filed and the batch is full or the page was short: no more to learn.
-    if (!pass.length) break;
-  }
-  return { items, filed };
+export async function loadQueue(now = new Date(), begin = false): Promise<Queue> {
+  const since = await seeingSince(now, begin);
+  const [freshRows, olderRows] = await Promise.all([
+    db.select(COLUMNS).from(sourceBacklog).where(and(read(), isNull(sourceBacklog.consideredAt))).orderBy(desc(sourceBacklog.observedAt)).limit(QUEUE_MAX),
+    db.select(COLUMNS).from(sourceBacklog).where(and(read(), unseen(since))).orderBy(desc(sourceBacklog.observedAt)).limit(QUEUE_MAX),
+  ]);
+  const row = (older: boolean) => (item: BacklogItem): QueueRow => ({ item, older, rank: rankItem(item, now), critical: timeCritical(item, now) });
+  const fresh = freshRows.map(toItem);
+  const worth = fresh.filter((i) => worthALook(i, now));
+  const older = olderRows.map(toItem);
+  return {
+    rows: inOrder([...worth.map(row(false)), ...older.map(row(true))]),
+    fresh: worth.length,
+    older: older.length,
+    file: fresh.filter((i) => !worthALook(i, now)).map((i) => i.id),
+  };
 }
 
 // ── The room ────────────────────────────────────────────────────────────────

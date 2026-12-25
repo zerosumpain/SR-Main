@@ -11,7 +11,7 @@
 // Two dashboards showed a great deal about that engine — runs, phases, budget,
 // generated code — and neither showed whether any of it was ever used. This is
 // the scoreboard for the merge: what was built, whether it is being called,
-// whether it became a measurement, and what is driving the next build.
+// and what is driving the next build.
 //
 // Every figure is a count of rows. Nothing here is inferred, and where a number
 // cannot be established it is null rather than zero — "no tools have been
@@ -20,7 +20,7 @@
 
 import { sql } from 'drizzle-orm';
 import { db } from '$lib/db';
-import { customTools, daydreamSignals } from '$lib/db/schema';
+import { customTools } from '$lib/db/schema';
 import { errMsg } from '$lib/daydream/types';
 
 export interface LoopHealth {
@@ -35,22 +35,13 @@ export interface LoopHealth {
     shippedRecentlyCalled: number;
     windowDays: number;
   };
-  /** Signals whose source is a self-built tool — the return edge. */
-  toolSignals: {
-    registered: number;
-    /** Have recorded at least one reading. */
-    observing: number;
-    /** Have enough days to be correlated. */
-    sweepable: number;
-    minPairs: number;
-  } | null;
   /** Null when the query failed, so the page can say so rather than show zeros. */
   error: string | null;
 }
 
 const WINDOW_DAYS = 14;
 
-export async function loadLoopHealth(minPairs: number): Promise<LoopHealth> {
+export async function loadLoopHealth(): Promise<LoopHealth> {
   const empty: LoopHealth = {
     tools: {
       total: 0,
@@ -60,7 +51,6 @@ export async function loadLoopHealth(minPairs: number): Promise<LoopHealth> {
       shippedRecentlyCalled: 0,
       windowDays: WINDOW_DAYS,
     },
-    toolSignals: null,
     error: null,
   };
 
@@ -75,15 +65,6 @@ export async function loadLoopHealth(minPairs: number): Promise<LoopHealth> {
       })
       .from(customTools);
 
-    const [signals] = await db
-      .select({
-        registered: sql<number>`count(*)::int`,
-        observing: sql<number>`count(*) filter (where ${daydreamSignals.observedDays} > 0)::int`,
-        sweepable: sql<number>`count(*) filter (where ${daydreamSignals.observedDays} >= ${minPairs})::int`,
-      })
-      .from(daydreamSignals)
-      .where(sql`${daydreamSignals.source} = 'tool' and ${daydreamSignals.status} = 'active'`);
-
     return {
       tools: {
         total: Number(tools?.total ?? 0),
@@ -92,12 +73,6 @@ export async function loadLoopHealth(minPairs: number): Promise<LoopHealth> {
         shippedRecently: Number(tools?.shippedRecently ?? 0),
         shippedRecentlyCalled: Number(tools?.shippedRecentlyCalled ?? 0),
         windowDays: WINDOW_DAYS,
-      },
-      toolSignals: {
-        registered: Number(signals?.registered ?? 0),
-        observing: Number(signals?.observing ?? 0),
-        sweepable: Number(signals?.sweepable ?? 0),
-        minPairs,
       },
       error: null,
     };
@@ -108,34 +83,21 @@ export async function loadLoopHealth(minPairs: number): Promise<LoopHealth> {
 }
 
 /**
- * The one-line verdict.
- *
- * Deliberately refuses to congratulate itself on a small sample: a single tool
- * called once is not a closed loop, and a scoreboard that says "healthy" at n=1
- * is the kind of thing nobody trusts the second time.
+ * The one-line verdict: of what was built lately, how much has been called.
+ * Every line carries the count, so one tool called once reads as just that.
  */
 export function loopVerdict(h: LoopHealth): { state: 'closed' | 'opening' | 'open' | 'unknown'; line: string } {
   if (h.error) return { state: 'unknown', line: 'Could not read the loop’s state.' };
   const { shippedRecently, shippedRecentlyCalled, windowDays } = h.tools;
-  const observing = h.toolSignals?.observing ?? 0;
-
-  if (shippedRecently === 0 && observing === 0) {
-    return { state: 'unknown', line: `Nothing shipped in ${windowDays} days and no tool is being sampled.` };
+  if (shippedRecently === 0) return { state: 'unknown', line: `Nothing built in ${windowDays} days.` };
+  if (shippedRecentlyCalled === shippedRecently) {
+    return { state: 'closed', line: `Every tool built in ${windowDays} days has been called (${shippedRecently}).` };
   }
-  if (observing > 0 && shippedRecentlyCalled > 0) {
-    return {
-      state: 'closed',
-      line: `${shippedRecentlyCalled} of ${shippedRecently} tools built in ${windowDays} days are being called, and ${observing} are recording a series.`,
-    };
-  }
-  if (observing > 0) {
-    return {
-      state: 'opening',
-      line: `${observing} self-built tool(s) are recording a series, but none of the last ${windowDays} days’ builds has been called yet.`,
-    };
+  if (shippedRecentlyCalled > 0) {
+    return { state: 'opening', line: `${shippedRecentlyCalled} of the ${shippedRecently} tools built in ${windowDays} days have been called.` };
   }
   return {
     state: 'open',
-    line: `${shippedRecently} tool(s) built in ${windowDays} days and none is being called or sampled.`,
+    line: `${shippedRecently} ${shippedRecently === 1 ? 'tool' : 'tools'} built in ${windowDays} days, and none has been called.`,
   };
 }

@@ -7041,9 +7041,8 @@ export const daydreamThoughts = pgTable(
      * re-detection that rewrites everything else on a `new` or `suppressed`
      * row.
      *
-     * It reaches the future through `tallyRelevance` in scoring.ts, in the same
-     * currency as feedback, so a kind he keeps marking relevant earns a higher
-     * multiplier and clears the delivery bar more often on the next pass.
+     * Nothing writes it or reads it now (last row September 2026). What decides
+     * whether a kind interrupts him is his yes and no (`daydream/scoring.ts`).
      */
     relevance: integer('relevance'),
     relevanceAt: timestamp('relevance_at', { withTimezone: true }),

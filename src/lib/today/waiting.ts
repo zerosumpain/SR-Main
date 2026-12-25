@@ -16,6 +16,8 @@
 
 import { fixFor } from '$lib/connectors/fix';
 import type { NeedsAttentionItem } from '$lib/connectors/watch-core';
+import type { JoinedNote } from '$lib/daydream/joined/joined.server';
+import { STAKE_LABEL, STREAM_LABEL, streamsInWords } from '$lib/daydream/joined/shape';
 import type { WaitingReason } from '$lib/daydream/think/relevance';
 import type { KeyForm } from '$lib/secrets/key-form';
 import type { Handoff } from '$lib/selfimprove/handoff';
@@ -41,7 +43,7 @@ export type WaitingKind =
   | 'approval' | 'plan' | 'question' | 'key'
   | 'cut' | 'connection' | 'site' | 'flow' | 'build'
   | 'todo' | 'email' | 'document'
-  | 'fix' | 'note' | 'idea';
+  | 'joined' | 'fix' | 'note' | 'idea';
 
 export interface WaitingAnswer {
   op: string;
@@ -367,6 +369,50 @@ export const noteItem = (n: NoteRow): WaitingItem => ({
   id: `note:${n.id}`, kind: 'note', part: 'later', title: n.title, detail: n.reasonLabel, at: n.createdAt, rows: [], answers: [], note: n.id,
 });
 
+// ── What goes together ───────────────────────────────
+
+/** What the button says, by what the press does. The whole of it is in the rows. */
+const PRESS: Record<string, string> = {
+  reminder: 'Set the reminder', calendar_event: 'Put it in the diary', calendar_move: 'Move it in the diary', calendar_batch: 'Put them in the diary', event_hold: 'Hold the time',
+  email_draft: 'Draft the email', track: 'Track it', watch: 'Keep watch', home: 'Do it now',
+};
+const undoFor = (n: JoinedNote): WaitingAnswer[] => (n.press?.undoable ? [{ op: 'undo', label: 'Undo' }] : []);
+
+/** The emails on the list that a join is about: `mail:` items with a row of their own otherwise. */
+export const mailIn = (n: Pick<JoinedNote, 'parts'>, mail: readonly MailAsk[]): MailAsk[] => mail.filter((m) => n.parts.some((p) => p.ref === `email:${m.id}`));
+
+/** The emails he has not put off: one he has is no part of what a join asks. */
+export const notPutOff = (mail: readonly MailAsk[], later: Readonly<Record<string, string>>, now: Date): MailAsk[] => mail.filter((m) => !(later[`mail:${m.id}`] > londonDay(now)));
+
+/**
+ * Things from different places that matter more together (`daydream/joined`).
+ * What it says first is why. `mail` is what the list asks of him by email: one
+ * of those in the join has no row of its own while the join is there, so the
+ * join takes its place among what is asked of him, its date and its Done.
+ */
+export function joinedItem(n: JoinedNote, mail: readonly MailAsk[] = []): WaitingItem {
+  const asked = mailIn(n, mail);
+  const due = [n.until, ...asked.map((m) => m.due)].filter((d): d is string => !!d).sort()[0];
+  const press = n.press;
+  const sources = n.parts.map((p) => `${STREAM_LABEL[p.stream].toLowerCase()} “${p.title}”`).join(', ');
+  return {
+    id: `joined:${n.id}`, kind: 'joined', part: asked.length ? 'due' : 'later', title: oneLine(n.title, 140), detail: oneLine(n.why, 200), at: n.createdAt,
+    rows: rows(
+      ['What it found', n.summary], ['What to do', n.next], ['The button', press && !press.done ? press.label : null],
+      ...asked.map((m): [string, string] => ['The email asks', oneLine(m.what, 240)]), ['At stake', `${STAKE_LABEL[n.stake]}, ${n.worth} out of 100`], ...n.parts.map((p): [string, string] => [STREAM_LABEL[p.stream], p.title]),
+    ),
+    answers: press?.done ? undoFor(n) : [
+      ...(press ? [{ op: 'do', label: PRESS[press.kind] ?? 'Do it', tone: 'yes' as const, busy: 'Doing it now' }] : []),
+      { op: 'ask', label: 'Sort it with jkai', ask: `Sort this out with me: “${oneLine(n.title, 140)}”. It is daydream note ${n.id}, from my ${sources}. Read the note and what it rests on, check it still holds, then do what you can and tell me what only I can do.` },
+      asked.length ? DONE : { op: 'good', label: 'Good to know' }, NOT_NOW, { op: 'no', label: 'Not worth it', tone: 'no' },
+    ],
+    href: `/jkai/daydreams?note=${encodeURIComponent(n.id)}`,
+    ...(due ? { due } : {}),
+    from: streamsInWords(n.parts.map((p) => p.stream)),
+    ...(n.parts.some((p) => p.quiet) || !forTheWall({ category: null, words: `${n.title} ${n.why}` }) ? { quiet: true as const } : {}),
+  };
+}
+
 // ── Ideas ────────────────────────────────────────────
 
 /** Kinds something can be done with. An `engine` idea is a note about itself. */
@@ -607,9 +653,9 @@ export function forPhone(list: WaitingList): WaitingList {
 }
 
 const PARTS: readonly WaitingPart[] = ['now', 'stopped', 'due', 'later'];
-const KINDS: readonly WaitingKind[] = ['approval', 'plan', 'question', 'key', 'cut', 'connection', 'site', 'flow', 'build', 'todo', 'email', 'document', 'fix', 'note', 'idea'];
+const KINDS: readonly WaitingKind[] = ['approval', 'plan', 'question', 'key', 'cut', 'connection', 'site', 'flow', 'build', 'todo', 'email', 'document', 'joined', 'fix', 'note', 'idea'];
 
-/** What jkai holds for comes longest-held first, what is asked of him soonest due first. The rest is by kind, newest first; ideas keep their rank. */
+/** What jkai holds for comes longest-held first, what is asked of him soonest due first. The rest is by kind, newest first; ideas and joins keep their rank. */
 export function assemble(items: readonly WaitingItem[], more: { moreIdeas: number; missing: string[] }): WaitingList {
   const at = (i: WaitingItem) => (i.at ? Date.parse(i.at) : 0) || 0;
   const sorted = items
@@ -621,7 +667,7 @@ export function assemble(items: readonly WaitingItem[], more: { moreIdeas: numbe
       if (a.item.part === 'due') return (a.item.due ?? '9').localeCompare(b.item.due ?? '9') || a.ix - b.ix;
       const kind = KINDS.indexOf(a.item.kind) - KINDS.indexOf(b.item.kind);
       if (kind) return kind;
-      return a.item.kind === 'idea' ? a.ix - b.ix : at(b.item) - at(a.item);
+      return a.item.kind === 'idea' || a.item.kind === 'joined' ? a.ix - b.ix : at(b.item) - at(a.item);
     })
     .map((x) => (x.item.href ? x.item : withHref(x.item)));
   return { count: sorted.filter((i) => i.part !== 'later').length, items: sorted, ...more };

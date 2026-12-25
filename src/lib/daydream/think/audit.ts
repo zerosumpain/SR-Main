@@ -53,6 +53,8 @@ export interface ThinkNote {
   subject: string | null;
   /** The model's "what changed since the earlier note", verbatim, or null. */
   changed: string | null;
+  /** What it says it is worth, unread: only a join is asked (`joined/judge.ts`). */
+  worth: unknown;
   /** The cited cards' text, joined — what a changed figure must appear in. */
   citedText: string;
   candidate: Candidate;
@@ -205,6 +207,7 @@ export function validateThinkOutput(
       citedCardIds: resolved.hits,
       subject,
       changed,
+      worth: n.worth ?? null,
       citedText: cited.map((c) => c.text).join('\n'),
       candidate: {
         kind: `think_${outcome}`,
@@ -213,8 +216,8 @@ export function validateThinkOutput(
         explanation:
           `Read ${cited.length} card${cited.length === 1 ? '' : 's'}: ` +
           cited.map((c) => `${c.tool}(${JSON.stringify(c.args)})`).join(' · ').slice(0, 600),
-        // An audited note that survived its own cycle. The learned kind weight
-        // is what moves this down, per outcome, as he rates them.
+        // An audited note that survived its own cycle. What he says about
+        // its kind decides whether it interrupts him (`scoring.ts`).
         rawScore: 1,
         components: { audited: 1 },
         evidence: [
