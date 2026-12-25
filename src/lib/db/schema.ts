@@ -2635,6 +2635,33 @@ export const jkaiTurns = pgTable(
 );
 
 /**
+ * jkai thinking something through in the background (SR-Jkai-Core,
+ * `lib/jkai/thinking`). Declared here, written only by Core, created by hand:
+ * scripts/migrations/2026-12-25-jkai-think.sql.
+ */
+export const jkaiThink = pgTable(
+  'jkai_think',
+  {
+    id: text('id').primaryKey(),
+    conversationId: text('conversation_id').notNull().references(() => conversations.id, { onDelete: 'cascade' }),
+    /** queued | running | waiting | done | stopped | failed */
+    status: text('status').notNull().default('queued'),
+    /** The brief, what each part found, the draft, the challenge and the answer. */
+    state: jsonb('state').notNull(),
+    /** What he has added while it runs. */
+    notes: jsonb('notes').notNull().default([]),
+    leaseBy: text('lease_by'),
+    leaseUntil: timestamp('lease_until', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('jkai_think_active_idx').on(t.conversationId).where(sql`status in ('queued', 'running', 'waiting')`),
+    index('jkai_think_status_idx').on(t.status, t.createdAt),
+  ],
+);
+
+/**
  * A gate (plan, clarify, confirm, credential, approval) a turn stopped at. An
  * answer that reaches a slot which does not hold the job is written here, and
  * the owning slot's waiter picks it up — so a gate is answerable across slots.
