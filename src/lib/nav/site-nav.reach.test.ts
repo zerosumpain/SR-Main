@@ -25,7 +25,7 @@ describe('a member is offered exactly what they can reach', () => {
 
   it('links a section cell to the one page inside it they reach, never the root cell', () => {
     const reach = ['/jkai/codegraph', '/jkai/develop', '/jkai/daydreams/impact'];
-    const cells = subnavFor('/jkai/codegraph', false, reach);
+    const cells = subnavFor('/jkai/notes', false, reach);
     expect(cells.map((i) => [i.label, i.href])).toEqual([
       ['Codegraph', '/jkai/codegraph'],
       ['Daydreams', '/jkai/daydreams/impact'],

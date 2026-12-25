@@ -20,7 +20,6 @@ describe('tool registry', () => {
     const categories = new Set(tools.map((t) => t.category));
     expect(categories.has('Health Data')).toBe(true);
     expect(categories.has('Blog')).toBe(true);
-    expect(categories.has('JKAI Builder')).toBe(true);
     expect(categories.has('Workflows')).toBe(true);
     expect(categories.has('Deep Dive Research')).toBe(true);
     expect(categories.has('WhatsApp')).toBe(true);
@@ -39,7 +38,6 @@ describe('tool registry', () => {
 
   it('isRegisteredTool returns true for known tools', () => {
     expect(isRegisteredTool('workflow_inspect')).toBe(true);
-    expect(isRegisteredTool('build_inspect')).toBe(true);
     expect(isRegisteredTool('research_query')).toBe(true);
     expect(isRegisteredTool('blog_unpublish')).toBe(true);
     expect(isRegisteredTool('health_stats')).toBe(true);

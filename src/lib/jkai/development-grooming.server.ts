@@ -34,11 +34,11 @@ function siteMap() {
 
 /**
  * The one model call: JKAI's configured default model, because a person asked
- * for this conversation. It is the `builder` workload's spend.
+ * for this conversation. Its spend counts with the brief checker's, whose work it feeds.
  */
 async function groomingCompletion(messages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }>, options: { timeout: number; maxRetries: number }) {
   const { client, model } = await getLLMClient(await resolveDefaultModel());
-  const response = await withActivity('builder', () => client.chat.completions.create({ model, messages, max_tokens: 5000, temperature: 0.2 }, options));
+  const response = await withActivity('development-assessor', () => client.chat.completions.create({ model, messages, max_tokens: 5000, temperature: 0.2 }, options));
   return { content: response.choices?.[0]?.message?.content ?? '', model };
 }
 
