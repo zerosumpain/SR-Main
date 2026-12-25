@@ -5,13 +5,11 @@
 import { sql, type SQL } from 'drizzle-orm';
 import { db } from '$lib/db';
 import { pgTextArray } from '$lib/db/sql-array';
+import { familyCalendar } from '$lib/daydream/family-calendar.server';
 import { sourceHref } from '$lib/daydream/mail-room';
-import { getSetting } from '$lib/server/models/settings';
-import { CHANGED_CATEGORIES, COMING_CATEGORIES, COMING_DAYS, comingUp, otherParties, termsChanged, type CalendarEntry, type Changed, type Coming, type DatedMail } from './mail-dates';
+import { otherParties } from '$lib/daydream/mail-words';
+import { CHANGED_CATEGORIES, COMING_CATEGORIES, COMING_DAYS, comingUp, termsChanged, type Changed, type Coming, type DatedMail } from './mail-dates';
 import { pickImportant, type Importance } from './mail-important';
-
-/** SR-Jkai-Core's copy of the family calendar: read every six hours, two months ahead. */
-const CALENDAR_KEY = 'intel.family_calendar';
 
 const READ = sql`s.space_id = 'owner' AND s.source = 'gmail' AND s.state = 'extracted' AND s.facts IS NOT NULL
   AND (s.category IN ('newsletter', 'offer') OR (s.category IS NULL AND s.kind = 'bulk')) IS NOT TRUE`;
@@ -40,16 +38,6 @@ export async function mailAsks(now: Date): Promise<MailAsk[]> {
   return pickImportant(found, now).map((p) => {
     const m = by.get(p.id)!;
     return { ...p, title: m.title?.trim() || 'No subject', from: otherParties(m.facts.parties)[0] ?? m.senderDomain, at: m.at, category: m.category, url: m.url };
-  });
-}
-
-export async function familyCalendar(): Promise<CalendarEntry[]> {
-  const v = (await getSetting(CALENDAR_KEY)) as { months?: Record<string, CalendarEntry[]> } | null;
-  // One that crosses a month end is in both months.
-  const seen = new Set<string>();
-  return Object.values(v?.months ?? {}).flat().filter((e) => {
-    const k = `${e.title}|${e.start}`;
-    return !seen.has(k) && !!seen.add(k);
   });
 }
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { comingUp, forTheWall, shortWords, termsChanged, type DatedMail } from './mail-dates';
+import { forTheWall } from '$lib/daydream/mail-words';
+import { comingUp, shortWords, termsChanged, type DatedMail } from './mail-dates';
 
 const now = new Date('2026-03-02T09:00:00Z');
 const mail = (id: string, over: Partial<DatedMail> & { dates?: [string, string, string][] } = {}): DatedMail => ({

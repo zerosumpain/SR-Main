@@ -25,7 +25,8 @@ import type { BacklogItemData } from '$lib/selfimprove/types';
 import { troubleSentence, wentWrong, workflowHref, type WorkflowAsking, type WorkflowDay } from '$lib/workflows-client/day';
 import type { DoctorStoryCard } from '$lib/workflows-client/doctor-client';
 import type { MailAsk } from './mail-asks.server';
-import { forTheWall, shortWords, type Changed, type Coming } from './mail-dates';
+import { forTheWall } from '$lib/daydream/mail-words';
+import { shortWords, type Changed, type Coming } from './mail-dates';
 import { daysTo, londonDay, type Todo } from './needs-state';
 import type { NeedsRow } from './site-needs';
 

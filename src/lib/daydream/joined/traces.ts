@@ -8,7 +8,7 @@
 // took from it (`source_backlog`), a chat is its title and his own first line.
 
 import { itemText, money, sourceHref, type BacklogItem } from '../mail-room';
-import { forTheWall, otherParties, type CalendarEntry } from '$lib/today/mail-dates';
+import { forTheWall, otherParties, type CalendarEntry } from '../mail-words';
 import type { Stream } from './shape';
 
 export interface Trace {

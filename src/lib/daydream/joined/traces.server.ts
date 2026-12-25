@@ -9,7 +9,7 @@ import { db } from '$lib/db';
 import { activities, capture, conversations, daydreamPlaces, daydreamTrail, orchestratorChats, researchSessions, sourceBacklog, trip } from '$lib/db/schema';
 import { ownerThread } from '$lib/jkai/owner-threads';
 import { getFromExtracted } from '$lib/server/extracted-app';
-import { familyCalendar } from '$lib/today/mail-asks.server';
+import { familyCalendar } from '../family-calendar.server';
 import { COLUMNS, read, toItem } from '../mail-room.server';
 import { DEFAULT_SUBJECT, errMsg } from '../types';
 import { activityTrace, calendarTrace, chatTrace, fileTrace, mailTrace, placeTrace, recordingTrace, researchTrace, tripTrace, type FileFacts, type Trace } from './traces';

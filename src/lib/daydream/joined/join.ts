@@ -10,7 +10,7 @@
 //
 // This finds candidates. Whether one is worth telling him is `worth.ts`.
 
-import { tellingWords } from '$lib/today/mail-dates';
+import { tellingWords } from '../mail-words';
 import { normaliseName } from '$lib/intel-client/names';
 import { streamsInWords, type Stream } from './shape';
 import type { Trace } from './traces';
