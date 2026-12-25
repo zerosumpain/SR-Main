@@ -32,7 +32,9 @@ export type Went = NoteCheck['went'];
 /** `review` null: there was no usable answer. `pressing`: a date on it is close. */
 export function wentOf(review: Pick<RedTeamReview, 'verdict' | 'matters'> | null, pressing: boolean): Went {
   if (!review) return pressing ? 'tell' : 'page';
-  if (review.verdict === 'wrong') return 'held';
+  // Said to be wrong and to matter: it cannot be both, so he is the judge of it. The first one live hid a card's rate
+  // rise, with a deadline, because the note had a holiday's last day wrong.
+  if (review.verdict === 'wrong') return review.matters === 'yes' ? 'page' : 'held';
   // Time is short: a doubt about its worth, or one nobody could settle, must not cost him the date.
   if (review.matters === 'no') return pressing ? 'page' : 'held';
   if (review.verdict === 'holds' && review.matters === 'yes') return 'tell';
