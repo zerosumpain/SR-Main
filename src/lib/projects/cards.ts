@@ -76,6 +76,19 @@ export const PROJECT_CARDS: ProjectCard[] = [
   },
 
   {
+    key: 'airspace',
+    href: '/projects/airspace',
+    label: 'Open Airspace',
+    kind: 'Tool',
+    tag: 'Interactive · Open data · 3D map',
+    title: 'Airspace — There Is a Motorway Over Darlington',
+    blurb:
+      "I live under a lot of flightpaths, some of them Amazon's delivery drones, so I put them all on a 3D map. It draws every aircraft an open network of receivers heard over the town and leaves the trails up, and I can colour and filter them by type, speed, height and time of day. The drones get their own view, trip by trip, with where each one stopped, how long it was up and how far it went. A drone flies low enough that the receivers miss some of it, and the map says so where they did.",
+    chips: 'adsb.lol · ODbL · Mapbox · delivery drones · corridors',
+    separateApp: true,
+  },
+
+  {
     key: 'local-plan-navigator',
     href: '/projects/local-plan-navigator',
     label: 'Open the Local Plan Navigator',

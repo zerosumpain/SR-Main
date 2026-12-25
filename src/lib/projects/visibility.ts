@@ -59,6 +59,7 @@ export const STATIC_PROJECT_KEYS = [
   'casebook',
   'hometowns',
   'national-curriculum',
+  'airspace',
   'policy-red-team',
 ] as const;
 

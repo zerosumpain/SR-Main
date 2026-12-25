@@ -52,6 +52,7 @@ const APPS = registry.apps
 /** Projects served from home, by path. The app registry covers only the VPS. */
 export const HOME_REPOS: Record<string, string> = {
   '/projects/national-curriculum': 'SR-Curriculum',
+  '/projects/airspace': 'SR-Airspace',
   '/projects/casebook': 'casebook',
   '/projects/marbler': 'marbler',
   '/projects/spend': 'SR-Spend',
