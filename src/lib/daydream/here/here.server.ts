@@ -140,7 +140,7 @@ export async function tellHim(here: Here, state: HereState, now: Date): Promise<
   const { client, model } = await getLLMClient(await resolveDaydreamReviewModel());
   const when = now.toLocaleString('en-GB', { timeZone: 'Europe/London', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
   const loop = await runToolLoop({
-    client, model, maxRounds: 1, temperature: 0.1, maxTokens: 1800, activity: 'daydream-here', timeoutMs: TIMEOUT_MS,
+    client, model, maxRounds: 1, temperature: 0.1, maxTokens: 1800, activity: 'daydream-review', timeoutMs: TIMEOUT_MS,
     messages: [
       { role: 'system', content: herePrompt({ place: here.place.name, onTheWay: !!here.arriving, now: when, emails: emails.map((e) => ({ shop: e.m.shop, text: e.text })) }) },
       { role: 'user', content: 'The JSON object, please.' },
