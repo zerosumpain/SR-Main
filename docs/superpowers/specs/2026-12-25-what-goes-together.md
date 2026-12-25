@@ -67,6 +67,8 @@ and would he lose anything if nobody said it.
 | Right, and it matters | Goes on as it would have |
 | Not settled, or the check failed | Waits on the page. Sent if a date on it is close |
 | Wrong | Not shown. The next cycles are told why |
+| Right, with a detail wrong | The detail is taken out, and it goes on |
+| Called wrong, and said to matter | On the page, for him to judge |
 | True, and he would shrug | Not shown. On the page if a date on it is close |
 
 It may reword a note that holds, with figures it has read. It may say the step would

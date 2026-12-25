@@ -12,13 +12,17 @@ describe('where a note goes after the second look', () => {
     expect(wentOf(r('unclear', 'yes'), false)).toBe('page');
   });
   it('is not shown when it is wrong, or true and not worth it', () => {
-    expect(wentOf(r('wrong', 'yes'), false)).toBe('held');
+    expect(wentOf(r('wrong', 'no'), false)).toBe('held');
+    expect(wentOf(r('wrong', null), false)).toBe('held');
     expect(wentOf(r('holds', 'no'), false)).toBe('held');
   });
   it('does not lose a close date to a doubt, but a wrong note is still wrong', () => {
     expect(wentOf(r('unclear', 'unsure'), true)).toBe('tell');
     expect(wentOf(r('holds', 'no'), true)).toBe('page');
-    expect(wentOf(r('wrong', 'yes'), true)).toBe('held');
+    expect(wentOf(r('wrong', 'unsure'), true)).toBe('held');
+  });
+  it('leaves him to judge one it calls wrong and says matters', () => {
+    expect(wentOf(r('wrong', 'yes'), false)).toBe('page');
   });
   it('never hides a note because the check itself failed', () => {
     expect(wentOf(null, false)).toBe('page');

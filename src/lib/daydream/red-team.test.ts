@@ -63,6 +63,14 @@ describe('enforceRules', () => {
     expect(r.verdict).toBe('unclear');
   });
 
+  it('does not sink a note over a detail it has put right', () => {
+    const challenges = [{ doubt: 'Does the holiday end then?', finding: 'The diary does not say so.', survives: false, side: true }];
+    const better = { title: 'Your card rate goes up', body: 'It rises on 4 January. You can opt out before then.' };
+    const note = { ...apple, title: 'Decide on the card', body: 'The rate rises on 4 January.' };
+    expect(enforceRules({ ...holds, matters: 'yes', challenges, better }, { note, seen: [ledgerSeen] }).verdict).toBe('holds');
+    expect(enforceRules({ ...holds, matters: 'yes', challenges }, { note, seen: [ledgerSeen] }).verdict).toBe('unclear');
+  });
+
   it('keeps "true, and not worth it" apart from a doubt about whether it is true', () => {
     const sunk = [{ doubt: 'Does he know?', finding: 'He booked it.', survives: false }];
     expect(enforceRules({ ...holds, matters: 'no', challenges: sunk }, { note: apple, seen: [ledgerSeen] }).verdict).toBe('holds');

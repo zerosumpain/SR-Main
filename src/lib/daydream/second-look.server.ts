@@ -86,7 +86,7 @@ export async function secondLook(n: ToCheck, opts: { now: Date; research: boolea
     const step = went !== 'held' && review.step ? { next: betterStep(review, read) ?? n.next } : null;
     const why = reviewSummary(review);
     // Only a wrong one is ruled on: that keeps the claim from coming back, and teaches the next cycle.
-    if (review.verdict === 'wrong') {
+    if (review.verdict === 'wrong' && went === 'held') {
       await recordRuling(db, { thoughtId: n.id, verdict: STORED_VERDICT.wrong, likelihood: VERDICT_LIKELIHOOD.wrong, reasoning: review.reasoning, lesson: review.lesson, reviewer: review.model ?? 'second look', tokens: run.tokens });
     }
     const [row] = await db.select({ actions: daydreamThoughts.proposedActions }).from(daydreamThoughts).where(eq(daydreamThoughts.id, n.id)).limit(1);

@@ -194,7 +194,7 @@ describe.skipIf(!enabled)('a think cycle against the local database', () => {
     cycle.spend = `${shop.toUpperCase()}: 1 payment\n  2026-11-10 ${shop.toUpperCase()} DIGITAL £41.50 [bank]`;
     cycle.reply = sky({ title: `Sky rose again, to £41.50 ${RUN}`, body: 'Sky now takes £41.50 a month, a second rise.', changed: 'a second rise, to £41.50' });
     // Knocked down: he never sees it, and the note it would have replaced stays.
-    cycle.check = JSON.stringify({ verdict: 'wrong', matters: 'yes', reasoning: 'The £41.50 is one bill for two boxes.', lesson: 'I check what a bill covers before calling it a rise.', challenges: [{ doubt: 'Is it one box?', finding: 'It is two.', survives: false }] });
+    cycle.check = JSON.stringify({ verdict: 'wrong', matters: 'no', reasoning: 'The £41.50 is one bill for two boxes.', lesson: 'I check what a bill covers before calling it a rise.', challenges: [{ doubt: 'Is it one box?', finding: 'It is two.', survives: false }] });
     cycle.spend = `${shop.toUpperCase()}: 1 payment\n  2026-11-01 ${shop.toUpperCase()} DIGITAL £40.10 [bank]`;
     cycle.reply = sky({ title: `Sky is £40.10 now ${RUN}`, body: 'Sky now takes £40.10 a month, up again.', changed: 'up again, to £40.10' });
     const down = await runThink({ now: at(8) });
