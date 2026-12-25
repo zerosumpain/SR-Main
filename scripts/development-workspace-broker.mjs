@@ -2,7 +2,7 @@ import { snapshotTree } from './lib/codegraph-snapshot.mjs';
 import { bearerMatches } from './lib/bearer.mjs';
 /** Trusted local broker. Docker points exclusively at the isolated DinD daemon. */
 import http from 'node:http';
-import { previewPlan, readPreviewManifest, parseCheckOutput, reviewScreenshotChoice } from './development-preview-check.mjs';
+import { planIsInherited, previewPlan, readPreviewManifest, parseCheckOutput, reviewScreenshotChoice } from './development-preview-check.mjs';
 import { previewAccessUrl } from './development-preview-access.mjs';
 import { failureKindFor, verificationExcerpt } from './development-verification.mjs';
 import { execFile } from 'node:child_process';
@@ -323,7 +323,8 @@ async function preview(id, revision, options = {}) {
   const path = await assertCandidate(id, revision);
   let plan;
   try {
-    const input = await readPreviewManifest(join(path, '.development-preview.json'));
+    const base = (await readFile(join(trustedRoot, `${id}-base`), 'utf8').catch(() => '')).trim();
+    const input = await planIsInherited(git, path, base, revision) ? null : await readPreviewManifest(join(path, '.development-preview.json'));
     plan = previewPlan(input, options.routes ?? (!required && Array.isArray(input?.scenarios) ? input.scenarios.map(s => s.route) : []), required);
   } catch (error) { throw failure(error.message, 'feature'); }
   if (options.verify && !plan.complete) throw new Error('Complete the accepted brief before requesting release verification.');

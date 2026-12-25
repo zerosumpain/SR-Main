@@ -23,6 +23,24 @@ export async function readPreviewManifest(path) {
   } finally { await file.close(); }
 }
 
+/**
+ * Whether a workspace's preview plan came with the batch it was cloned from.
+ *
+ * An accepted feature is merged into the batch with its plan, so every later
+ * workspace starts with a copy. That plan describes someone else's change, and
+ * it goes stale: one from October clicked a tab called "Estate 34", and failed
+ * the release proof on every deploy once the estate had 33 entries. No recorded
+ * base (a batch trial) means the plan is the one being tested.
+ * @param {(path: string, ...args: string[]) => Promise<string>} git
+ * @param {string} path
+ * @param {string} base
+ * @param {string} revision
+ */
+export async function planIsInherited(git, path, base, revision) {
+  if (!/^[a-f0-9]{40}$/.test(base)) return false;
+  return !(await git(path, 'diff', '--name-only', base, revision, '--', '.development-preview.json'));
+}
+
 /** @param {unknown} value @returns {string} */
 export function localRoute(value) {
   if (typeof value !== 'string' || value.length > 1000 || !value.startsWith('/') || /[\\\s]/.test(value) || value.startsWith('//')) throw new Error('Preview checks need local route paths.');
