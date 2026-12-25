@@ -35,6 +35,12 @@ export const SECTION_GROUND: Readonly<Record<string, Ground>> = {
   '/news': 'pale',
   '/research': 'pale',
   '/deepdive': 'pale',
+  '/jkai/daydreams': 'orange',
+  '/jkai/daydreams/working': 'petrol',
+  '/jkai/daydreams/mail': 'pale',
+  '/jkai/daydreams/watches': 'olive',
+  '/jkai/daydreams/briefing': 'sky',
+  '/jkai/daydreams/impact': 'cream',
   // Run
   '/admin': 'petrol',
   '/admin/content': 'orange',

@@ -627,12 +627,10 @@ export async function confirmPlace(
     // manufacturing an upvote would inflate a kind's score with something the
     // owner never said. The cost of that correctness was severe: he named five
     // places — the exact act the whole feature exists to elicit — and the ledger
-    // learned nothing, while `coldStartThreshold` sat pinned at 0.75 waiting for
-    // 25 responses it had no way to collect.
+    // learned nothing.
     //
-    // Keeping the provenance answers both. `feedbackSource: 'action'` weighs 0.4
-    // of a stated verdict, so it moves the threshold over time and cannot on its
-    // own make a kind look loved, and the page says "inferred from naming the
+    // Keeping the provenance answers both: `feedbackSource: 'action'` weighs 0.4
+    // of a stated verdict in what the model is told he likes, and the page says "inferred from naming the
     // place" rather than "you said useful". The original objection was to
     // pretending; it was never to noticing.
     const { daydreamThoughts } = await import('$lib/db/schema');

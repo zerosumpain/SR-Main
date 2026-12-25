@@ -67,10 +67,10 @@
   h3 {
     margin: 0;
     font-family: inherit;
-    font-size: var(--fs-body);
-    font-weight: 600;
-    line-height: 1.35;
-    letter-spacing: 0;
+    font-size: var(--fs-body-lg);
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: -0.015em;
     text-transform: none;
     color: var(--text-primary);
   }

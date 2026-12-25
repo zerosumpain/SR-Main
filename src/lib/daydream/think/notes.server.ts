@@ -29,6 +29,7 @@ import {
   isOnFeed,
   livingPlanId,
   outcomeLabel,
+  questionLabel,
   todayNotes,
   toFeedNote,
   toNativeDetail,
@@ -43,7 +44,7 @@ import {
 const THINK_KIND = sql`${daydreamThoughts.kind} like 'think\\_%'`;
 
 /** Exactly `ThinkRow`'s columns. */
-const ROW_COLUMNS = {
+export const ROW_COLUMNS = {
   id: daydreamThoughts.id,
   kind: daydreamThoughts.kind,
   title: daydreamThoughts.title,
@@ -200,11 +201,6 @@ export interface EngineStrip {
   /** The question the next cycle will ask. The rotation is clock-derived, so
    *  this is knowable now: the slot a cycle one cadence after the last lands in. */
   next: { channel: Channel; outcome: Outcome; question: string };
-}
-
-/** The question in the reader's words, the order the phone labels a note. */
-function questionLabel(channel: string | null, outcome: string | null): string | null {
-  return channel && outcome ? `${channelLabel(channel)} · ${outcomeLabel(outcome).toLowerCase()}` : null;
 }
 
 /** The heartbeat action the think loop runs as. */

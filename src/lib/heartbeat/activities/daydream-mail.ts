@@ -5,6 +5,7 @@ import { quotaGuard, type Depth } from '$lib/daydream/budget';
 import { resolveDaydreamModel } from '$lib/daydream/model';
 import { runThink } from '$lib/daydream/think/run';
 import { SETTINGS_ENABLED_KEY, errMsg } from '$lib/daydream/types';
+import type { Look } from '$lib/daydream/looks';
 import { itemText } from '$lib/daydream/mail-room';
 import type { ActivityHandler } from '../types';
 
@@ -32,6 +33,11 @@ const ROUNDS_BY_DEPTH: Record<Depth, number> = { minimal: 2, standard: 3, deep: 
  * front of a think cycle as cards, and records what came of each: a note,
  * nothing, or — without a model call — "reachable in aggregate only". The
  * message itself is never read here.
+ *
+ * New rows and the back catalogue (rows passed over before the model was shown
+ * its cards) are ONE queue, ranked by how recent they are, a date still ahead,
+ * an ask and what is at stake (`rank.ts`). The best dozen are looked at, and
+ * the whole look is kept: scores, what it read, what came of each and why.
  *
  * A note reaches his phone only when its item is time-critical
  * (`timeCritical`), inside the same daily allowance as every other daydream
@@ -69,17 +75,21 @@ export const daydreamMail: ActivityHandler = {
 
     // Filing rows as aggregate-only is queries, not spend, so it happens
     // before the budget is asked: a thin budget still shortens the queue.
-    const { drainBatch, markConsidered } = await import('$lib/daydream/mail-room.server');
-    let batch;
+    const { loadQueue, markConsidered } = await import('$lib/daydream/mail-room.server');
+    const { openLook, seatsOf } = await import('$lib/daydream/looks.server');
+    let queue: Awaited<ReturnType<typeof loadQueue>>;
     try {
-      batch = await drainBatch(now, Math.max(1, Math.min(20, cfg.batch)));
+      queue = await loadQueue(now, true);
+      if (queue.file.length) await markConsidered(queue.file, 'aggregate', now);
     } catch (err) {
       // The table is created by hand at release; before that there is nothing to drain.
       return { outcome: 'skipped', summary: `backlog not readable: ${errMsg(err).slice(0, 120)}` };
     }
-    const filedBit = batch.filed ? ` · ${batch.filed} filed without a look` : '';
-    if (batch.items.length === 0) {
-      return { outcome: 'skipped', summary: `nothing waiting${filedBit}`, details: { filed: batch.filed } };
+    const filed = queue.file.length;
+    const filedBit = filed ? ` · ${filed} filed without a look` : '';
+    const rows = queue.rows.slice(0, seatsOf(cfg));
+    if (rows.length === 0) {
+      return { outcome: 'skipped', summary: `nothing waiting${filedBit}`, details: { filed } };
     }
 
     const model = await resolveDaydreamModel();
@@ -87,39 +97,60 @@ export const daydreamMail: ActivityHandler = {
     const verdict = await guard.check();
     const budget = verdict.status;
     if (!verdict.allowed) {
-      return { outcome: 'skipped', summary: `budget: ${verdict.reason}${filedBit}`, details: { budget, filed: batch.filed } };
+      return { outcome: 'skipped', summary: `budget: ${verdict.reason}${filedBit}`, details: { budget, filed } };
     }
 
+    const older = rows.filter((r) => r.older).length;
     await guard.begin();
+    const live = await openLook({ kind: 'mail', items: rows.map((r) => ({ id: r.item.id, score: r.rank.score, points: r.rank.points, older: r.older })), groups: [] }, now);
     let result;
     try {
       result = await runThink({
         now,
         maxRounds: ROUNDS_BY_DEPTH[budget.plan.depth],
-        drain: { items: batch.items.map((i) => ({ id: i.id, text: itemText(i), critical: i.critical })) },
+        drain: { items: rows.map((r) => ({ id: r.item.id, text: itemText(r.item), critical: r.critical })), older },
+        onStep: live.step,
       });
     } catch (err) {
       return { outcome: 'error', summary: errMsg(err) };
+    } finally {
+      await live.close();
     }
     const quota = await guard.end();
 
     // A model that never answered looked at nothing: the rows stay queued.
     // One that answered badly did look, and asking again would loop on it.
     const looked = !(result.error && result.rounds === 0);
+    const noted = new Map<string, string>();
     if (looked) {
-      const noted = new Set<string>();
       for (const d of result.drained ?? []) {
         await markConsidered(d.itemIds, 'note', now, d.thoughtId);
-        d.itemIds.forEach((id) => noted.add(id));
+        d.itemIds.forEach((id) => noted.set(id, d.thoughtId));
       }
-      await markConsidered(batch.items.map((i) => i.id).filter((id) => !noted.has(id)), 'nothing', now);
+      await markConsidered(rows.map((r) => r.item.id).filter((id) => !noted.has(id)), 'nothing', now);
     }
+    const look: Look = {
+      kind: 'mail',
+      waiting: queue.rows.length,
+      missed: queue.rows[rows.length]?.rank.score ?? null,
+      items: rows.map(({ item, rank, older }) => ({
+        id: item.id, score: rank.score, points: rank.points, older, came: !looked ? 'unread' : noted.has(item.id) ? 'note' : 'passed',
+        ...(noted.has(item.id) ? { noteId: noted.get(item.id) } : {}), ...(!noted.has(item.id) && result.passed[item.id] ? { why: result.passed[item.id] } : {}),
+      })),
+      groups: [],
+      steps: result.steps,
+      refused: result.rejected,
+    };
+    const toGo = queue.older - (looked ? older : 0);
 
     const n = result.notes;
-    const urgent = batch.items.filter((i) => i.critical).length;
+    // Both are in the look.
+    const { steps: _steps, passed: _passed, ...rest } = result;
+    const urgent = rows.filter((r) => r.critical).length;
     const bits = [
-      `${batch.items.length} item${batch.items.length === 1 ? '' : 's'}${urgent ? ` (${urgent} time-critical)` : ''}`,
-      ...(batch.filed ? [`${batch.filed} filed without a look`] : []),
+      `${rows.length} item${rows.length === 1 ? '' : 's'}${urgent ? ` (${urgent} time-critical)` : ''}`,
+      ...(queue.older ? [`${older} from the back catalogue, ${toGo} to go`] : []),
+      ...(filed ? [`${filed} filed without a look`] : []),
       `${result.toolCalls} tool call${result.toolCalls === 1 ? '' : 's'}${result.toolFailures ? ` (${result.toolFailures} failed)` : ''}`,
       `${n.proposed} note${n.proposed === 1 ? '' : 's'} (${n.created} new${n.merged ? `, ${n.merged} merged` : ''}${n.suppressed ? `, ${n.suppressed} held` : ''})`,
       ...(result.notified ? [`${result.notified} sent`] : []),
@@ -140,9 +171,11 @@ export const daydreamMail: ActivityHandler = {
         quota,
         depth: budget.plan.depth,
         model: model.modelId,
-        ...result,
-        items: batch.items.length,
-        filed: batch.filed,
+        ...rest,
+        items: rows.length,
+        filed,
+        // Drawn by /jkai/daydreams/working.
+        look,
       },
     };
   },

@@ -1,6 +1,6 @@
 {
  "$comment": "Written by scripts/check-design-system.mjs --update / --report. Read by /admin/estate/design-system.",
- "generatedAt": "2026-12-24T16:02:51.439Z",
+ "generatedAt": "2026-12-25T08:59:44.429Z",
  "total": 40,
  "byCategory": {
   "colour": 19,
@@ -1163,6 +1163,7 @@
    "grids": {
     "cards": 1,
     "cols": 2,
+    "split/side": 1,
     "tiles": 1
    },
    "grid": 0,
@@ -1247,6 +1248,18 @@
     "sections": null
    },
    "grids": {},
+   "grid": 0,
+   "offSystem": 0
+  },
+  {
+   "route": "/jkai/daydreams/working",
+   "file": "src/routes/jkai/daydreams/working/+page.svelte",
+   "frame": null,
+   "onLayout": true,
+   "layout": null,
+   "grids": {
+    "cols": 1
+   },
    "grid": 0,
    "offSystem": 0
   },

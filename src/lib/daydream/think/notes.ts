@@ -85,6 +85,11 @@ export function outcomeLabel(outcome: string): string {
   return (OUTCOME_LABEL as Record<string, string>)[outcome] ?? 'Noticed';
 }
 
+/** The question in the reader's words, the order the phone labels a note. */
+export function questionLabel(channel: string | null, outcome: string | null): string | null {
+  return channel && outcome ? `${channelLabel(channel)} · ${outcomeLabel(outcome).toLowerCase()}` : null;
+}
+
 export function channelLabel(channel: string | null): string {
   return channel ? ((CHANNEL_LABEL as Record<string, string>)[channel] ?? channel) : 'Mixed';
 }
@@ -211,7 +216,7 @@ export function noteReview(row: Pick<ThinkRow, 'reviewVerdict' | 'reviewReasonin
 /**
  * Held-back notes that still belong on the feed: ones that passed their audit
  * and were kept quiet only by the daily cap (`feed_only: …`), by his routing
- * (`notify: …`), or by a low learned weight for their kind. A POSITIVE list —
+ * (`notify: …`), or because he keeps turning their kind down. A POSITIVE list —
  * anything else held back (refuted, uncertain, an echo of a settled claim, or a
  * reason nobody has written yet) stays off. `hub-counts.server.ts` counts the
  * Noticed badge by the same three prefixes.

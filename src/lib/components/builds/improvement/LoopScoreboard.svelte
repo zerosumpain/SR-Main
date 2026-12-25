@@ -17,7 +17,6 @@
   } = $props();
 
   const t = $derived(health.tools);
-  const s = $derived(health.toolSignals);
 
   /** A rate is withheld below this many builds — the same rule the feed uses
    *  for its useful-rate, and for the same reason: a percentage over three
@@ -42,9 +41,8 @@
   </div>
 
   <p class="sec-lede">
-    The engine used to mine a question for an unmet need, author a tool, enable it,
-    and then wait for a chat turn to ask the same thing again — which does not happen.
-    A tool that becomes a daily measurement has a caller that never stops asking.
+    The engine finds an unmet need in your questions, writes a tool for it and turns
+    it on. What it built is only worth having if something then uses it.
   </p>
 
   <div class="tiles sr-grid" data-kind="tiles" data-fit>
@@ -60,27 +58,11 @@
         {#if calledRate !== null}{calledRate}%{:else}rate withheld under {MIN_FOR_RATE} builds{/if}
       </div>
     </div>
-    <div class="tile">
-      <div class="tile-num mono">{s ? s.registered : '—'}</div>
-      <div class="tile-label">sampled as signals</div>
-      <div class="tile-sub">{s ? `${s.observing} recording` : 'not measured'}</div>
-    </div>
-    <div class="tile">
-      <div class="tile-num mono">{s ? s.sweepable : '—'}</div>
-      <div class="tile-label">correlatable</div>
-      <div class="tile-sub">
-        {#if s}needs {s.minPairs} days each{:else}not measured{/if}
-      </div>
-    </div>
   </div>
 
   <div class="all-time">
     <span class="mono">{t.everCalled}</span> of <span class="mono">{t.total}</span> self-built
     tools have ever been called ({t.enabled} enabled).
-    {#if s && s.registered > 0 && s.sweepable === 0}
-      No tool signal has reached {s.minPairs} days yet — registering is not trusting, and
-      nothing found this week is correlated for a fortnight.
-    {/if}
   </div>
 
   {#if health.error}

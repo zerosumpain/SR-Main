@@ -397,7 +397,7 @@ export function createToolbox(opts: { set: ToolSet; now: Date; day: string; subj
     /**
      * A card code issues before the model looks — the ledger on a summary
      * cycle. It takes the next id like any other, is citable like any other,
-     * and costs none of the cycle's tool calls.
+     * and costs none of the cycle's tool calls. `run.ts` shows it to the model.
      */
     seed(tool: string, args: Record<string, unknown>, text: string): Card {
       const card = makeCard(cards.size + 1, tool, args, text, opts.day);

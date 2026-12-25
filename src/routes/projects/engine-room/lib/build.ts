@@ -115,6 +115,7 @@ export const HIDDEN_ACTIVITIES: Record<string, string> = {
   'daydream-observe': 'polls where the household is; family location is never described publicly',
   'daydream-places': 'clusters the household trail into places; same reason',
   'daydream-mail': 'works through what my mail, calendar and documents say; correspondence is never described publicly',
+  'daydream-joined': 'joins my mail, calendar, documents and movements; same reason',
 };
 
 export const ACTIVITY_COPY = {

@@ -17,7 +17,10 @@
   import NoteRow from '$lib/components/jkai/daydream/flow/NoteRow.svelte';
   import OpportunityCard from '$lib/components/jkai/daydream/flow/OpportunityCard.svelte';
   import OutcomeList from '$lib/components/jkai/daydream/flow/OutcomeList.svelte';
+  import Paper from '$lib/components/jkai/daydream/engine/Paper.svelte';
+  import Skyline from '$lib/components/jkai/daydream/engine/Skyline.svelte';
   import LoadErrorCard from '$lib/components/jkai/daydream/hub/LoadErrorCard.svelte';
+  import { thingsOfLook } from '$lib/daydream/engine';
   import { postThought } from '$lib/daydream/feed-client';
   import { ago, stamp } from '$lib/daydream/format';
   import { leadReason, rankWaiting } from '$lib/daydream/think/lead';
@@ -40,6 +43,8 @@
   const PAGE = 12;
   let showing = $state(PAGE);
 
+  /** The last time it weighed anything, for the picture above the guide. */
+  const looked = $derived(data.lastLook ? { at: data.lastLook.look.at, waiting: data.lastLook.look.look.waiting, things: thingsOfLook(data.lastLook.look.look, data.lastLook.subjects, data.lastLook.notes) } : null);
   const byBucket = $derived({
     decide: data.notes.filter((n) => n.bucket === 'decide').length,
     motion: data.notes.filter((n) => n.bucket === 'motion').length,
@@ -296,16 +301,35 @@
   </section>
 {/if}
 
+{#if looked}
+  {@const kept = looked.things.filter((t) => t.came === 'note').length}
+  <section class="band" aria-labelledby="look">
+    <div class="inner">
+      <Paper>
+        <div class="look sr-grid" data-kind="split" data-ratio="side">
+          <div>
+            <p class="look-when">The last look, {ago(looked.at)}</p>
+            <h2 id="look">{looked.things.length} weighed,<br />{kept || 'none'} kept</h2>
+            <p>Chosen from {looked.waiting.toLocaleString('en-GB')}. The taller it is, the more it weighed.</p>
+            <a class="cta" href="/jkai/daydreams/working">See the engine</a>
+          </div>
+          <Skyline things={looked.things} />
+        </div>
+      </Paper>
+    </div>
+  </section>
+{/if}
+
 <section class="band" aria-label="How daydream works">
   <div class="inner">
     <p class="engine">
       {#if data.strip}
         {#if data.strip.last}
-          <span title={data.strip.last.summary}><strong>Last look</strong> <span title={stamp(data.strip.last.at)}>{ago(data.strip.last.at)}</span>{data.strip.last.ok ? '' : ', and it did not finish'}</span>
+          <span title={data.strip.last.summary}><strong>Last question</strong> <span title={stamp(data.strip.last.at)}>{ago(data.strip.last.at)}</span>{data.strip.last.ok ? '' : ', and it did not finish'}</span>
         {/if}
-        <span><strong>Looks today</strong> {data.strip.cyclesToday}</span>
+        <span><strong>Questions today</strong> {data.strip.cyclesToday}</span>
         <span><strong>Messages today</strong> {data.strip.raisedToday}, at most {data.cap}</span>
-        <span><strong>Next</strong> {data.strip.next.question}</span>
+        <span><strong>Next question</strong> {data.strip.next.question}</span>
       {:else}
         What it is doing could not be read just now.
       {/if}
@@ -414,6 +438,23 @@
     margin-right: 4px;
     font-weight: 600;
     color: var(--text-primary);
+  }
+  .look {
+    align-items: end;
+    gap: 24px 48px;
+  }
+  .look h2 {
+    margin: 4px 0 10px;
+    font: var(--font-display-weight) clamp(2rem, 4vw, 3.5rem) / 1 var(--font-display);
+    letter-spacing: var(--tracking-title);
+  }
+  .look p {
+    margin: 0 0 14px;
+  }
+  .look .look-when {
+    margin: 0;
+    font-size: var(--fs-label);
+    font-weight: 700;
   }
   .toast {
     position: fixed;

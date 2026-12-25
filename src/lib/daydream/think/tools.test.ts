@@ -171,7 +171,10 @@ describe('mail stays the owner’s', () => {
     const insights = readFileSync(join(dir, 'mail-insights.server.ts'), 'utf8');
     expect((insights.match(/\.where\(\s*and\(\s*read\(\)/g) ?? []).length).toBe((insights.match(/\.(from|update)\(sourceBacklog\)/g) ?? []).length);
     expect(insights).toMatch(/import \{ COLUMNS, read, toItem \} from '\.\/mail-room\.server'/);
-    for (const f of ['mail-room.ts', 'mail-room.server.ts', 'mail-insights.ts', 'mail-insights.server.ts']) {
+    // So does the page that shows it at work.
+    const looks = readFileSync(join(dir, 'looks.server.ts'), 'utf8');
+    expect((looks.match(/\.where\(and\(read\(\)/g) ?? []).length).toBe((looks.match(/\.(from|update)\(sourceBacklog\)/g) ?? []).length);
+    for (const f of ['looks.ts', 'looks.server.ts', 'rank.ts', 'mail-room.ts', 'mail-room.server.ts', 'mail-insights.ts', 'mail-insights.server.ts']) {
       expect(readFileSync(join(dir, f), 'utf8'), f).not.toMatch(/\$lib\/workflows\/gmail|googleapis/);
     }
   });

@@ -5,13 +5,11 @@
 import { sql, type SQL } from 'drizzle-orm';
 import { db } from '$lib/db';
 import { pgTextArray } from '$lib/db/sql-array';
+import { familyCalendar } from '$lib/daydream/family-calendar.server';
 import { sourceHref } from '$lib/daydream/mail-room';
-import { getSetting } from '$lib/server/models/settings';
-import { CHANGED_CATEGORIES, COMING_CATEGORIES, COMING_DAYS, comingUp, otherParties, termsChanged, type CalendarEntry, type Changed, type Coming, type DatedMail } from './mail-dates';
+import { otherParties } from '$lib/daydream/mail-words';
+import { CHANGED_CATEGORIES, COMING_CATEGORIES, COMING_DAYS, comingUp, termsChanged, type Changed, type Coming, type DatedMail } from './mail-dates';
 import { pickImportant, type Importance } from './mail-important';
-
-/** SR-Jkai-Core's copy of the family calendar: read every six hours, two months ahead. */
-const CALENDAR_KEY = 'intel.family_calendar';
 
 const READ = sql`s.space_id = 'owner' AND s.source = 'gmail' AND s.state = 'extracted' AND s.facts IS NOT NULL
   AND (s.category IN ('newsletter', 'offer') OR (s.category IS NULL AND s.kind = 'bulk')) IS NOT TRUE`;
@@ -43,16 +41,6 @@ export async function mailAsks(now: Date): Promise<MailAsk[]> {
   });
 }
 
-async function calendar(): Promise<CalendarEntry[]> {
-  const v = (await getSetting(CALENDAR_KEY)) as { months?: Record<string, CalendarEntry[]> } | null;
-  // One that crosses a month end is in both months.
-  const seen = new Set<string>();
-  return Object.values(v?.months ?? {}).flat().filter((e) => {
-    const k = `${e.title}|${e.start}`;
-    return !seen.has(k) && !!seen.add(k);
-  });
-}
-
 /** Dates ahead in email and the family calendar, and terms that moved. `skip`: emails already on the list. */
 export async function mailDates(now: Date, skip: ReadonlySet<string>): Promise<{ coming: Coming[]; changed: Changed[] }> {
   const today = now.toISOString().slice(0, 10);
@@ -62,7 +50,7 @@ export async function mailDates(now: Date, skip: ReadonlySet<string>): Promise<{
     rows(sql`s.category = ANY(${pgTextArray([...COMING_CATEGORIES])}::text[]) AND s.observed_at > now() - interval '400 days'
       AND EXISTS (SELECT 1 FROM jsonb_array_elements(CASE WHEN jsonb_typeof(s.facts->'dates') = 'array' THEN s.facts->'dates' ELSE '[]'::jsonb END) d WHERE d->>'date' BETWEEN ${today} AND ${until})`, 600),
     rows(sql`s.category = ANY(${pgTextArray([...CHANGED_CATEGORIES])}::text[]) AND s.observed_at > now() - interval '60 days' AND jsonb_typeof(s.facts->'change') = 'object'`, 80),
-    calendar().catch(() => []),
+    familyCalendar().catch(() => []),
   ]);
   return { coming: comingUp(dated, entries, now, { skip }), changed: termsChanged(moved) };
 }

@@ -14,6 +14,8 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import { connectorAttention } from '$lib/connectors/watch-store';
+import { loadJoined, reopenJoined } from '$lib/daydream/joined/joined.server';
+import type { Stake } from '$lib/daydream/joined/shape';
 import { loadDaydreamSummary } from '$lib/daydream/summary.server';
 import { db } from '$lib/db';
 import { OWNER_PRINCIPAL } from '$lib/server/area-predicates';
@@ -25,7 +27,7 @@ import { answerItem, loadQueue, queueItem } from '$lib/site-review/queue.server'
 import { loadWorkflowDay, workflowsAsking } from '$lib/workflows-client/day.server';
 import { actOnDoctorFinding, doctorOverview } from '$lib/workflows-client/doctor-client';
 import {
-  TURNED_DOWN, askingItem, assemble, bestIdeas, comingLines, connectionItem, documentItem, emailItem, flowItems, gateItem, ideaItem, ideaVersion, likeIt, noteItem, readyItem, siteItem, splitPutOff, todoItem, withFixes,
+  TURNED_DOWN, askingItem, assemble, bestIdeas, comingLines, connectionItem, documentItem, emailItem, flowItems, gateItem, ideaItem, ideaVersion, joinedItem, likeIt, mailIn, notPutOff, noteItem, readyItem, siteItem, splitPutOff, todoItem, withFixes,
   type GateRow, type NeedsList, type PaperAsk, type PaperDate, type WaitingItem, type WaitingList,
 } from './waiting';
 import { mailAsks, mailDates, markMailDone } from './mail-asks.server';
@@ -121,7 +123,7 @@ async function gather(opts: { ideas?: number; held?: boolean; now?: Date }): Pro
       missing.push(what);
       return otherwise;
     });
-  const [gates, links, day, asking, doctor, ready, notes, backlog, mail, paper, state, site] = await Promise.all([
+  const [gates, links, day, asking, doctor, ready, notes, joined, backlog, mail, paper, state, site] = await Promise.all([
     read('what jkai is asking', openGates(), []),
     read('your connections', connectorAttention().then((r) => r.items), []),
     read('your workflows', loadWorkflowDay(now), null),
@@ -129,6 +131,7 @@ async function gather(opts: { ideas?: number; held?: boolean; now?: Date }): Pro
     read('the workflow doctor', later(() => doctorOverview().then((o) => o.stories), []), []),
     read('what is ready to test', loadQueue(), []),
     read('daydream', later(() => loadDaydreamSummary({ limit: 20, now }).then((s) => s.waiting), []), []),
+    read('what goes together', loadJoined(now), []),
     // All of them, not only the open ones: what has been built or turned down
     // is how an idea with other words for it is known not to be new.
     read('the ideas', later(() => listBacklog(undefined, { strict: true }), [] as BacklogItemData[]), []),
@@ -139,6 +142,10 @@ async function gather(opts: { ideas?: number; held?: boolean; now?: Date }): Pro
   ]);
   const { flows, fixes } = withFixes(flowItems(day), doctor, links.length > 0);
   const { ideas, more } = bestIdeas(backlog, MAX_ATTEMPTS, wanted);
+  const today = londonDay(now), asks = notPutOff(mail, state.later, now);
+  // A join he has put off, or answered, does not stand for the email in it.
+  const standing = joined.filter((j) => !(state.later[`joined:${j.id}`] > today));
+  const inJoin = new Set(standing.flatMap((j) => mailIn(j, asks).map((m) => m.id)));
   const all = [
     ...gates.map((g) => gateItem(g, now)).filter((i): i is WaitingItem => !!i),
     ...links.map(connectionItem),
@@ -146,11 +153,13 @@ async function gather(opts: { ideas?: number; held?: boolean; now?: Date }): Pro
     ...flows,
     ...ready.map((i) => readyItem(i, DESK)).filter((i): i is WaitingItem => !!i),
     ...fixes,
-    ...notes.map(noteItem),
+    ...joined.map((j) => joinedItem(j, asks)),
+    // A join has its own row, with its own answers.
+    ...notes.filter((n) => !joined.some((j) => j.id === n.id)).map(noteItem),
     ...ideas.map(ideaItem),
     ...site.map(siteItem),
     ...state.todos.filter((t) => !t.doneAt).map((t) => todoItem(t, now)),
-    ...mail.map((m) => emailItem(m, now)),
+    ...mail.filter((m) => !inJoin.has(m.id)).map((m) => emailItem(m, now)),
     ...paper.actions.map((d) => documentItem(d, now)),
   ].map(asItStands);
   const { on, off } = splitPutOff(all, state.later, now);
@@ -217,6 +226,7 @@ export async function answerWaiting(a: WaitingAnswerInput, now = new Date()): Pr
     case 'fix': return answerFix(key, a);
     case 'idea': return answerIdea(key, a);
     case 'build': return answerReady(key, a, now);
+    case 'joined': return answerJoined(key, a, now);
     default: return no(404, GONE);
   }
 }
@@ -224,6 +234,7 @@ export async function answerWaiting(a: WaitingAnswerInput, now = new Date()): Pr
 // ── Email, papers and his own to-dos ───────────────────────────────────────
 
 const NOT_ONE = 'That is not one of its answers.';
+const STAKE_WORDS: Record<Stake, string> = { money: 'money', time: 'your time', risk: 'something you might miss', people: 'people', health: 'health', plans: 'plans' };
 /** Ticked off, with the way back while he is still looking at it. */
 const ticked = (item: WaitingItem): WaitingItem => ({ ...item, part: 'later', detail: 'Done', answers: [{ op: 'undo', label: 'Undo' }] });
 
@@ -350,6 +361,47 @@ async function answerIdea(slug: string, a: WaitingAnswerInput): Promise<WaitingR
       });
     default:
       return no(400, 'That is not one of its answers.');
+  }
+}
+
+/** By the same press as the note's own card. What he says about one moves the bar for what is at stake in it (`joined/worth.ts`). */
+async function answerJoined(id: string, a: WaitingAnswerInput, now: Date): Promise<WaitingReply> {
+  const [note] = await loadJoined(now, { id });
+  if (!note) return no(404, GONE, null);
+  switch (a.op) {
+    case 'done': {
+      const mail = mailIn(note, await mailAsks(now));
+      if (!mail.length) return no(409, 'The email in this is not waiting any more.', joinedItem(note));
+      for (const m of mail) await markMailDone(m.id, true);
+      await import('$lib/daydream/thought-store').then((m) => m.recordFeedback(id, 'useful', undefined, 'action'));
+      return done('Ticked off, and the email with it.', ticked(joinedItem(note, mail)));
+    }
+    case 'do':
+    case 'undo': {
+      if (a.op === 'undo' && !note.press?.done) {
+        for (const p of note.parts) if (p.stream === 'email') await markMailDone(p.ref.slice('email:'.length), false);
+        await reopenJoined(id);
+        return done('Back on the list.', joinedItem(note, await mailAsks(now)));
+      }
+      if (!note.press) return no(409, 'There is nothing here for a button to do.', joinedItem(note));
+      const back = a.op === 'undo';
+      const out = note.press.by === 'do'
+        ? await import('$lib/daydream/act/act.server').then((m) => (back ? m.undoIt(id) : m.doIt(id)))
+        : await import('$lib/daydream/act/solution.server').then(async (m) => (back ? m.undoSolution(id) : m.runSolution(id, (await import('$lib/site-review/backlog-ports.server')).backlogPorts)));
+      if (!out.ok) return no(409, out.reason, joinedItem(note));
+      if (back) await reopenJoined(id);
+      const [after] = await loadJoined(now, { id });
+      const words = 'message' in out ? out.message : out.label;
+      return done(back ? 'Taken back.' : words || 'Done.', after ? { ...joinedItem(after), ...(back ? {} : { detail: words || 'Done' }) } : null);
+    }
+    case 'good':
+      await import('$lib/daydream/thought-store').then((m) => m.recordFeedback(id, 'useful', undefined, 'explicit'));
+      return done('Noted. More like this.');
+    case 'no':
+      await import('$lib/daydream/reasons.server').then((m) => m.recordReason(id, 'not_my_thing'));
+      return done(`Gone. The next one about ${STAKE_WORDS[note.stake]} has to be worth more.`);
+    default:
+      return no(400, NOT_ONE);
   }
 }
 

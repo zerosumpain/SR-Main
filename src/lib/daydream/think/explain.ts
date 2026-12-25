@@ -11,6 +11,8 @@
 //     `spend({"days":60,"merchant":"Canva"})`;
 //   * say where a note is in its journey — the four stages the UI teaches.
 
+import { STREAM_LABEL, readJoined } from '../joined/shape';
+
 /** The four stages every daydream surface uses, in order. */
 export const STAGES = ['spotted', 'decide', 'motion', 'result'] as const;
 export type Stage = (typeof STAGES)[number];
@@ -205,6 +207,7 @@ export function describeSources(evidence: unknown): SourceLine[] {
   if (!Array.isArray(evidence)) return [];
   const out: SourceLine[] = [];
   const seen = new Set<string>();
+  for (const j of readJoined(evidence)?.parts ?? []) out.push({ label: STREAM_LABEL[j.stream], detail: j.title });
   for (const e of evidence as Array<{ kind?: unknown; id?: unknown }>) {
     if ((e?.kind !== 'think-card' && e?.kind !== 'think-situation') || typeof e.id !== 'string') continue;
     const parsed = parseCardRef(e.id);
