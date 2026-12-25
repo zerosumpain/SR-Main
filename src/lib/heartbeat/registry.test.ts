@@ -8,6 +8,8 @@ describe('heartbeat registry', () => {
     for (const name of ['forge-schedules', 'model-routing', 'voice-drift']) {
       expect(getHandler(name)?.name).toBe(name);
     }
+    // Retired 2026-12-25: they spoke into his threads unasked, and had no tools.
+    for (const name of ['chat-continuation', 'conversation-checkin']) expect(getHandler(name)).toBeNull();
     const names = listHandlers().map((h) => h.name);
     expect(new Set(names).size).toBe(names.length);
   });
