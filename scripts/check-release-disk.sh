@@ -18,7 +18,7 @@ AVAIL_GB="$(df -BG --output=avail "$CHECK_PATH" | tail -1 | tr -dc '0-9')"
 
 if [ "$AVAIL_GB" -lt "$MIN_FREE_GB" ]; then
   echo "::error::only ${AVAIL_GB}G free on the VPS and a release needs ${MIN_FREE_GB}G. Nothing was deployed and production is unchanged." >&2
-  echo "Free space (start with: sudo systemctl start vps-workspace-cleanup vps-image-retention), then re-run this job." >&2
+  echo "Free space (start with: sudo systemctl start vps-image-retention), then re-run this job." >&2
   exit 1
 fi
 echo "Disk: ${AVAIL_GB}G free (a release needs ${MIN_FREE_GB}G)."
