@@ -271,7 +271,6 @@ export const ROOMS: NavRoom[] = [
         match: (p) => under('/releases', p) || under('/jkai/develop', p) || under('/jkai/builds', p),
       },
       { label: 'Codegraph', href: '/jkai/codegraph', ownerOnly: true, meta: 'Build history' },
-      { label: 'Prompts', href: '/jkai/prompts', ownerOnly: true, meta: 'The prompt library' },
       { label: 'Drive', href: '/drive', ownerOnly: true, meta: 'Files' },
     ],
   },
@@ -400,7 +399,6 @@ export const SECTIONS: NavSection[] = [
       // so the back link from the audit walks to the hub, not to the catalogue.
       { label: 'Sources', href: '/jkai/sources' },
       { label: 'Activity', href: '/jkai/activity' },
-      { label: 'Prompts', href: '/jkai/prompts' },
     ],
   },
   {
