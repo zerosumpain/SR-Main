@@ -86,6 +86,8 @@ const question = (label: string, came: Came | null, why: string | null): Thing =
 const NO_REASON = 'It gave no reason.';
 
 /** The things in a past look, in the order they sat. */
+const alsoFor = <T extends { meta: string }>(x: T, more = 0): T => (more ? { ...x, meta: `${x.meta}, and ${more} more like it` } : x);
+
 export function thingsOfLook(look: Look, about: Readonly<Record<string, SubjectWords>>, notes: Readonly<Record<string, string>> = {}): Thing[] {
   if (look.question) {
     const n = look.question.notes;
@@ -96,7 +98,7 @@ export function thingsOfLook(look: Look, about: Readonly<Record<string, SubjectW
   const none = look.refused.length ? `${NO_REASON} A note it wrote was thrown out by the checks.` : NO_REASON;
   return [
     ...look.items.map((i): Thing => ({
-      ...item(i.id, i.points, about), older: i.older, score: i.score, came: i.came, because: [], noteId: i.noteId ?? null,
+      ...alsoFor(item(i.id, i.points, about), i.more), older: i.older, score: i.score, came: i.came, because: [], noteId: i.noteId ?? null,
       why: i.came === 'note' ? (notes[i.noteId ?? ''] ?? 'A note') : i.came === 'held' ? (look.checks?.find((c) => c.id === i.noteId)?.why ?? 'The second look knocked its note down') : i.came === 'unread' ? 'The model did not answer, so it went back in the queue' : (i.why ?? none),
     })),
     ...look.groups.map((g): Thing => ({
@@ -117,8 +119,8 @@ export function thingsOfNow(now: LookNow, about: Readonly<Record<string, Subject
 }
 
 /** The top of the queue: what the next look will take. */
-export function thingsOfQueue(lines: ReadonlyArray<{ id: string; older: boolean; score: number; points: Points; why: Record<string, string> }>, about: Readonly<Record<string, SubjectWords>>): Thing[] {
-  return lines.map((l) => ({ ...item(l.id, l.points, about), older: l.older, score: l.score, came: null, because: Object.values(l.why).filter(Boolean), why: null, noteId: null }));
+export function thingsOfQueue(lines: ReadonlyArray<{ id: string; older: boolean; more?: number; score: number; points: Points; why: Record<string, string> }>, about: Readonly<Record<string, SubjectWords>>): Thing[] {
+  return lines.map((l) => ({ ...alsoFor(item(l.id, l.points, about), l.more), older: l.older, score: l.score, came: null, because: Object.values(l.why).filter(Boolean), why: null, noteId: null }));
 }
 
 // ── The run ─────────────────────────────────────────────────────────────────

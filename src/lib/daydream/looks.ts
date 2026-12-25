@@ -40,6 +40,8 @@ export interface LookItem {
   score: number;
   points: Points;
   older: boolean;
+  /** Older ones on the same matter, which it spoke for. */
+  more?: number;
   came: Came;
   /** The note it went into. */
   noteId?: string;

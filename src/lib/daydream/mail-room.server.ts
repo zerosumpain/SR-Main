@@ -12,6 +12,7 @@ import { and, desc, eq, gte, ilike, inArray, isNotNull, isNull, lt, lte, or, sql
 import { db } from '$lib/db';
 import { appSettings, daydreamThoughts, sourceBacklog } from '$lib/db/schema';
 import { inOrder, rankItem, type Ranked } from './rank';
+import { newestOfEach } from './repeats';
 import { OWNER_INTEL_SCOPE, spaceIn } from '$lib/intel-client/scope';
 import { getSetting } from '$lib/server/models/settings';
 import {
@@ -252,8 +253,10 @@ export interface QueueRow {
 }
 
 export interface Queue {
-  /** Best first. */
+  /** Best first, one for each matter (`repeats.ts`). */
   rows: QueueRow[];
+  /** By row, the older ones on the same matter. They are filed once it has been looked at. */
+  repeats: Map<string, string[]>;
   fresh: number;
   older: number;
   /** New rows not worth a look by themselves (`worthALook`): searchable, and never put to a model. */
@@ -276,11 +279,13 @@ export async function loadQueue(now = new Date(), begin = false): Promise<Queue>
   const row = (older: boolean) => (item: BacklogItem): QueueRow => ({ item, older, rank: rankItem(item, now), critical: timeCritical(item, now) });
   const fresh = freshRows.map(toItem);
   const worth = fresh.filter((i) => worthALook(i, now));
-  const older = olderRows.map(toItem);
+  const { rows, repeats } = newestOfEach(inOrder([...worth.map(row(false)), ...olderRows.map(toItem).map(row(true))]), (r) => r.item);
+  const older = rows.filter((r) => r.older).length;
   return {
-    rows: inOrder([...worth.map(row(false)), ...older.map(row(true))]),
-    fresh: worth.length,
-    older: older.length,
+    rows,
+    repeats,
+    fresh: rows.length - older,
+    older,
     file: fresh.filter((i) => !worthALook(i, now)).map((i) => i.id),
   };
 }
