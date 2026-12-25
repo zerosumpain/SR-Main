@@ -138,7 +138,7 @@ register({
   name: 'daydream_rate',
   effect: 'mutate',
   description:
-    "Rate a daydream note for John: verdict 'useful' (worth knowing) or 'not_useful' (not for me), or one of his one-tap reasons — already_knew, not_my_thing, not_now (files it with no verdict), did_it. Only when he has said so in this conversation. A short card asks him first.",
+    "Rate a daydream note for John: verdict 'useful' (worth knowing) or 'not_useful' (not this one; it says nothing about others like it), or one of his one-tap reasons — already_knew, not_my_thing (fewer like this), not_now (files it with no verdict), did_it. Only when he has said so in this conversation. A short card asks him first.",
   parameters: {
     type: 'object',
     properties: {

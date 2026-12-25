@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { inArray, sql } from 'drizzle-orm';
+import { eq, inArray, sql } from 'drizzle-orm';
 
 // Every read and write here is real, against an isolated local database: the
 // subject lookups (jsonb containment on the evidence), the fold, the
@@ -12,13 +12,14 @@ import { foldInto, interestCoverage, loadSubjectNotes, recentSubjects, supersede
 import { THINK_CADENCE_MS, questionAt } from './questions';
 import { readSeenAgain } from './subjects';
 import { readReplaces } from './topics';
+import { readCheck } from '../second-look';
 import { loadLedger, saveTests } from './ledger.server';
 import { recordReason, loadTaste } from '../reasons.server';
 import { getSetting, setSetting } from '$lib/server/models/settings';
 import { LEDGER_SETTING } from './ledger';
 
 const database = process.env.DATABASE_URL ?? '';
-const enabled = process.env.DAYDREAM_SUBJECT_TESTS === '1' && /(?:127\.0\.0\.1|localhost):15435\/daydream_insight_local$/.test(database);
+const enabled = process.env.DAYDREAM_SUBJECT_TESTS === '1' && /(?:127\.0\.0\.1|localhost):15435\/(?:daydream_insight_local|connected_test)$/.test(database);
 
 const ids: string[] = [];
 const NOW = new Date();
@@ -145,14 +146,16 @@ describe.skipIf(!enabled)('subjects against the local database', () => {
 
 // ── One think cycle end to end: the model and the spend tool are stubbed, the
 // rest — audit, subject rule, persistence, fold, supersession — is real.
-const cycle = vi.hoisted(() => ({ reply: '', spend: '' }));
+const cycle = vi.hoisted(() => ({ reply: '', spend: '', check: '' }));
 vi.mock('./reads', async (orig) => ({ ...(await orig<typeof import('./reads')>()), spendTool: async () => cycle.spend }));
 vi.mock('$lib/llm/client', () => ({ getLLMClient: async () => ({ client: {}, model: 'stub' }) }));
 vi.mock('../model', () => ({ resolveDaydreamModel: async () => ({ provider: 'openrouter', modelId: 'stub' }) }));
 vi.mock('$lib/server/notify', () => ({ notifyOwner: async () => ({ raised: false, reason: 'test' }) }));
 vi.mock('./profile', () => ({ buildProfileLines: async () => [] }));
 vi.mock('$lib/llm/tool-loop', () => ({
-  runToolLoop: async (o: { execute: (c: { name: string; args: Record<string, unknown> }) => Promise<string> }) => {
+  runToolLoop: async (o: { messages: Array<{ content: string }>; execute: (c: { name: string; args: Record<string, unknown> }) => Promise<string> }) => {
+    // The second look, which is given the note and what it rests on.
+    if (o.messages[0].content.includes('HE HAS NOT SEEN THIS NOTE')) return { reply: cycle.check, rounds: 1, usage: { prompt: 7, completion: 1 } };
     // Cited by the id it came back with: the cycle deals cards of its own first.
     const card = /\[(C\d+)\]/.exec(await o.execute({ name: 'spend', args: { days: 30 } }))?.[1];
     return { reply: cycle.reply.replace('"SPEND"', JSON.stringify(card)), rounds: 1, usage: { prompt: 0, completion: 0 } };
@@ -175,18 +178,34 @@ describe.skipIf(!enabled)('a think cycle against the local database', () => {
       return d;
     };
 
-    cycle.spend = `${shop.toUpperCase()} DIGITAL £39.69 [bank] 2026-10-10`;
+    cycle.spend = `${shop.toUpperCase()}: 1 payment\n  2026-10-10 ${shop.toUpperCase()} DIGITAL £39.69 [bank]`;
     cycle.reply = sky();
+    cycle.check = JSON.stringify({ verdict: 'holds', matters: 'yes', reasoning: 'The bank line says so.', challenges: [] });
     const first = await runThink({ now: at(0) });
     expect(first.error).toBeNull();
     expect(first.notes.created).toBe(1);
+    expect(first.checks).toMatchObject([{ verdict: 'holds', matters: 'yes', went: 'tell' }]);
 
     cycle.reply = sky({ title: `Sky charge rose £1.69 this month ${RUN}` });
     const second = await runThink({ now: at(5) });
     expect(second.subjects.folded).toBe(1);
     expect(second.notes.created).toBe(0);
 
-    cycle.spend = `${shop.toUpperCase()} DIGITAL £41.50 [bank] 2026-11-10`;
+    cycle.spend = `${shop.toUpperCase()}: 1 payment\n  2026-11-10 ${shop.toUpperCase()} DIGITAL £41.50 [bank]`;
+    cycle.reply = sky({ title: `Sky rose again, to £41.50 ${RUN}`, body: 'Sky now takes £41.50 a month, a second rise.', changed: 'a second rise, to £41.50' });
+    // Knocked down: he never sees it, and the note it would have replaced stays.
+    cycle.check = JSON.stringify({ verdict: 'wrong', matters: 'yes', reasoning: 'The £41.50 is one bill for two boxes.', lesson: 'I check what a bill covers before calling it a rise.', challenges: [{ doubt: 'Is it one box?', finding: 'It is two.', survives: false }] });
+    cycle.spend = `${shop.toUpperCase()}: 1 payment\n  2026-11-01 ${shop.toUpperCase()} DIGITAL £40.10 [bank]`;
+    cycle.reply = sky({ title: `Sky is £40.10 now ${RUN}`, body: 'Sky now takes £40.10 a month, up again.', changed: 'up again, to £40.10' });
+    const down = await runThink({ now: at(8) });
+    expect(down).toMatchObject({ subjects: { revised: 0, superseded: 0 }, checks: [{ went: 'held', verdict: 'wrong' }], notified: 0, acted: 0 });
+    const [held] = await db.select().from(daydreamThoughts).where(eq(daydreamThoughts.title, `Sky is £40.10 now ${RUN}`));
+    expect(held).toMatchObject({ status: 'suppressed', reviewVerdict: 'refuted', reviewNarrative: 'I check what a bill covers before calling it a rise.' });
+    expect(held.suppressedReason).toMatch(/^second_look: wrong/);
+    expect(readCheck(held.proposedActions)).toMatchObject({ went: 'held' });
+
+    cycle.check = JSON.stringify({ verdict: 'holds', matters: 'yes', reasoning: 'Two bank lines.', challenges: [], step: { fits: false, instead: 'Call Sky about the £41.50' } });
+    cycle.spend = `${shop.toUpperCase()}: 1 payment\n  2026-11-10 ${shop.toUpperCase()} DIGITAL £41.50 [bank]`;
     cycle.reply = sky({ title: `Sky rose again, to £41.50 ${RUN}`, body: 'Sky now takes £41.50 a month, a second rise.', changed: 'a second rise, to £41.50' });
     const third = await runThink({ now: at(10) });
     expect(third.subjects).toMatchObject({ revised: 1, superseded: 1 });
@@ -196,11 +215,14 @@ describe.skipIf(!enabled)('a think cycle against the local database', () => {
       .from(daydreamThoughts)
       .where(sql`${daydreamThoughts.evidence} @> ${JSON.stringify([{ kind: 'think-subject', id: `merchant:${shop.toLowerCase()}` }])}::jsonb`);
     for (const r of rows) ids.push(r.id);
+    // Checked is not answered: it could still be replaced.
+    expect(rows.find((r) => r.title === `Sky TV went up by £1.69 ${RUN}`)).toMatchObject({ status: 'archived' });
     const orig = rows.find((r) => r.title === `Sky TV went up by £1.69 ${RUN}`)!;
     const rev = rows.find((r) => r.title === `Sky rose again, to £41.50 ${RUN}`)!;
     expect(orig.status).toBe('archived');
     expect(readSeenAgain(orig.actions)).toHaveLength(1);
     expect(rev.narrative).toMatch(/^What changed: a second rise, to £41\.50/);
+    expect(rev.narrative).toContain('Next: Call Sky about the £41.50');
     expect(readReplaces(rev.actions).map((r) => r.id)).toEqual([orig.id]);
   });
 });

@@ -115,6 +115,12 @@ export async function dueItems(opts: { daysAhead: number; limit: number }, now =
   return rows.map(toItem);
 }
 
+/** These rows, in no order. */
+export async function itemsById(ids: readonly string[]): Promise<BacklogItem[]> {
+  if (!ids.length) return [];
+  return (await db.select(COLUMNS).from(sourceBacklog).where(and(read(), inArray(sourceBacklog.id, [...new Set(ids)])))).map(toItem);
+}
+
 export interface BacklogSearch {
   query?: string;
   category?: string;

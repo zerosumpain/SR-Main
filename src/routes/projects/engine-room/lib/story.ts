@@ -24,7 +24,7 @@ export const STORY: Beat[] = [
   },
   {
     id: 'decide', part: 'daydream', title: 'I decide',
-    plain: 'Nothing happens to a note until I’ve looked at it. I mark it useful, not useful or not for me, and if I’m not sure it’s right I can ask it to argue with itself first.',
+    plain: 'Nothing happens to a note until I’ve looked at it. I mark it worth knowing or not this one, and if I’m not sure it’s right I can ask it to argue with itself first.',
     eng: 'Notes wait on an owner verdict or an approval-gated double-check, and nothing downstream runs until one lands. Ruling a note wrong needs a reason, which is stored and fed back as a lesson.',
     more: { part: 'daydream', slug: 'inbox', label: 'A note’s journey' },
   },

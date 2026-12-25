@@ -26,6 +26,14 @@ describe('parseRedTeam', () => {
     expect(parseRedTeam('{"verdict":"holds","reasoning":"two bank lines","lesson":"x"}')?.lesson).toBeNull();
   });
 
+  it('reads whether it matters, and takes nothing it does not know for a yes', () => {
+    const of = (extra: string) => parseRedTeam(`{"verdict":"holds","reasoning":"r"${extra}}`);
+    expect(of(',"matters":"no"')?.matters).toBe('no');
+    expect(of(',"matters":"very"')?.matters).toBe('unsure');
+    expect(of('')?.matters).toBeNull();
+    expect(of(',"better":{"title":"Only a title"}')?.better).toBeNull();
+  });
+
   it('refuses a reply that is not a review', () => {
     expect(parseRedTeam('no json here')).toBeNull();
     expect(parseRedTeam('{"verdict":"holds"}')).toBeNull();
@@ -33,12 +41,17 @@ describe('parseRedTeam', () => {
 });
 
 describe('enforceRules', () => {
-  const holds = { verdict: 'holds' as const, claim: '', challenges: [], reasoning: 'Two charges.', lesson: null };
+  const holds = { verdict: 'holds' as const, claim: '', challenges: [], reasoning: 'Two charges.', lesson: null, matters: null, better: null };
 
   it('a money claim cannot hold without a ledger line in front of the checker', () => {
     const r = enforceRules(holds, { note: apple, seen: [emailOnly] });
     expect(r.verdict).toBe('unclear');
     expect(r.overruled).toMatch(/only the bank/);
+  });
+
+  it('does not ask for a bank line for a renewal that has not happened', () => {
+    const blink = { ...apple, title: 'Decide Blink+ before it expires', body: 'It is £19.99 a year and ends on 2 January 2027.' };
+    expect(enforceRules(holds, { note: blink, seen: [emailOnly] }).verdict).toBe('holds');
   });
 
   it('a money claim holds when the ledger was read', () => {
@@ -48,6 +61,12 @@ describe('enforceRules', () => {
   it('cannot hold while one of its own doubts sank it', () => {
     const r = enforceRules({ ...holds, challenges: [{ doubt: 'd', finding: 'f', survives: false }] }, { note: apple, seen: [ledgerSeen] });
     expect(r.verdict).toBe('unclear');
+  });
+
+  it('keeps "true, and not worth it" apart from a doubt about whether it is true', () => {
+    const sunk = [{ doubt: 'Does he know?', finding: 'He booked it.', survives: false }];
+    expect(enforceRules({ ...holds, matters: 'no', challenges: sunk }, { note: apple, seen: [ledgerSeen] }).verdict).toBe('holds');
+    expect(enforceRules({ ...holds, matters: 'yes', challenges: sunk }, { note: apple, seen: [ledgerSeen] }).verdict).toBe('unclear');
   });
 
   it('leaves a non-money claim alone', () => {

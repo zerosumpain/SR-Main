@@ -23,6 +23,15 @@ describe('what is in a look', () => {
     expect(gap(a)).toBe(0);
   });
 
+  it('says why the second look knocked a note down', () => {
+    const check = { id: 'n1', title: 'Your price went up', went: 'held' as const, verdict: 'wrong' as const, matters: 'yes' as const, why: 'It was wrong. The price is the same.', doubts: [], opened: 1 };
+    const down = look({ checks: [check], items: [{ ...look().items[1], came: 'held' }] });
+    expect(thingsOfLook(down, about, { n1: 'Your price went up' })[0]).toMatchObject({ came: 'held', why: 'It was wrong. The price is the same.' });
+    const asked = questionLook({ channel: 'home', outcome: 'efficiency', notes: { created: 1 }, checks: [check] }, () => 'Home')!;
+    expect(asked.question).toEqual({ label: 'Home', notes: 0 });
+    expect(thingsOfLook(asked, {})[0]).toMatchObject({ came: 'held', why: check.why });
+  });
+
   it('says when a note was thrown out beside a thing with no reason', () => {
     const bare = look({ refused: ['note "X"'], items: [{ ...look().items[0], why: undefined }] });
     expect(thingsOfLook(bare, about)[0].why).toContain('thrown out');

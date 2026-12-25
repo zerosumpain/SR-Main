@@ -143,7 +143,7 @@
     if (n.id === lead?.id) leadAnswered = n.id;
     recent.add(n.id);
     if (await act({ action: 'feedback', id: n.id, verdict }, `${n.id}:${verdict}`)) {
-      say(verdict === 'useful' ? 'Kept. It will look for more like this.' : verdict === 'not_useful' ? 'Noted. Fewer like this.' : `Turned off. No more “${n.outcomeLabel.toLowerCase()}” notes.`);
+      say(verdict === 'useful' ? 'Kept. It will look for more like this.' : verdict === 'not_useful' ? 'Gone. Just this one: others like it can still come.' : `Turned off. No more “${n.outcomeLabel.toLowerCase()}” notes.`);
     }
   }
   async function rule(n: FeedNote, verdict: 'wrong' | 'right', why: string): Promise<boolean> {
@@ -159,8 +159,8 @@
     if (ok) say(n ? 'Filed. It is off the list.' : 'Filed. The notes past their date are off the list.');
   }
   const REASON_TOAST: Record<Reason, string> = {
-    already_knew: 'Noted. It will tell you less of what you already know.',
-    not_my_thing: 'Noted. Fewer like this.',
+    already_knew: 'Noted. It will not tell you that again.',
+    not_my_thing: 'Noted. The next one like it has to earn its place.',
     not_now: 'Filed. It does not count against notes like this.',
     did_it: 'Noted. You acted on it.',
   };

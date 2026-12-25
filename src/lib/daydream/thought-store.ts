@@ -22,6 +22,7 @@ import { familyOf } from './thought-groups';
 import { VOTE_DAYS, turnedDown, type FeedbackRow, type FeedbackSource, type VoteCount } from './scoring';
 import { WORTH_EVIDENCE_KIND } from './joined/shape';
 import type { Candidate } from './snapshot-types';
+import { HELD_REASON } from './second-look';
 
 /**
  * Statuses a re-run must not touch.
@@ -95,7 +96,7 @@ export async function unmuteKind(kind: string): Promise<void> {
 export async function loadFeedback(sinceDays = 180): Promise<FeedbackRow[]> {
   const since = new Date(Date.now() - sinceDays * 86_400_000);
   const rows = await db
-    .select({ kind: daydreamThoughts.kind, feedback: daydreamThoughts.feedback, feedbackAt: daydreamThoughts.feedbackAt, feedbackSource: daydreamThoughts.feedbackSource })
+    .select({ kind: daydreamThoughts.kind, feedback: daydreamThoughts.feedback, feedbackAt: daydreamThoughts.feedbackAt, feedbackSource: daydreamThoughts.feedbackSource, feedbackNote: daydreamThoughts.feedbackNote })
     .from(daydreamThoughts)
     .where(and(isNotNull(daydreamThoughts.feedback), gte(daydreamThoughts.feedbackAt, since)));
   return rows as FeedbackRow[];
@@ -103,13 +104,14 @@ export async function loadFeedback(sinceDays = 180): Promise<FeedbackRow[]> {
 
 const isJoin = (evidence: Candidate['evidence']): boolean => evidence.some((e) => e.kind === WORTH_EVIDENCE_KIND);
 
-/** Yes and no to earlier notes, by kind. Joins are left out: what he says about one moves the bar for its stake (`joined.server.ts`). */
+/** Yes, and "fewer like this", to earlier notes, by kind. Joins are left out: what he says about one moves the bar for its stake (`joined.server.ts`). */
 export async function loadKindVotes(now: Date): Promise<Map<string, VoteCount>> {
   const rows = await db
     .select({
       kind: daydreamThoughts.kind,
       yes: sql<number>`count(*) filter (where ${daydreamThoughts.feedback} = 'useful')::int`,
-      no: sql<number>`count(*) filter (where ${daydreamThoughts.feedback} <> 'useful')::int`,
+      // `countsAgainst` (`reasons.ts`), in SQL.
+      no: sql<number>`count(*) filter (where ${daydreamThoughts.feedback} = 'never_kind' or (${daydreamThoughts.feedback} = 'not_useful' and ${daydreamThoughts.feedbackNote} = 'not_my_thing'))::int`,
     })
     .from(daydreamThoughts)
     .where(and(
@@ -178,6 +180,7 @@ export async function persistCandidates(
           dedupeKey: daydreamThoughts.dedupeKey,
           status: daydreamThoughts.status,
           reviewVerdict: daydreamThoughts.reviewVerdict,
+          suppressedReason: daydreamThoughts.suppressedReason,
         })
         .from(daydreamThoughts)
         .where(inArray(daydreamThoughts.dedupeKey, keys))
@@ -199,6 +202,11 @@ export async function persistCandidates(
     const heldBack = !isJoin(candidate.evidence) && turnedDown(votes);
     const rejectedByReview =
       found?.reviewVerdict === 'refuted' || found?.reviewVerdict === 'uncertain';
+    // Knocked down before he saw it (`second-look.ts`): saying it again does not bring it back.
+    if (found?.suppressedReason?.startsWith(`${HELD_REASON}:`)) {
+      result.protectedSkipped++;
+      continue;
+    }
     // The same claim under a new name.
     //
     // Checked before his votes and after the mute, which is the ordering

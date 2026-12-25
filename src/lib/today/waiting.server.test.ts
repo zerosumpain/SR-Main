@@ -153,12 +153,12 @@ describe('what goes together', () => {
     m.solve.mockResolvedValue({ ok: false, reason: 'That is tracked already.' });
     expect(await ask('joined:n1', 'do')).toMatchObject({ status: 409, body: { error: 'That is tracked already.', item: { id: 'joined:n1' } } });
   });
-  it('takes a yes and a no as what he thinks of its kind', async () => {
+  it('takes a yes, and a no to that one only', async () => {
     m.joined = [join()];
     expect(await ask('joined:n1', 'good')).toMatchObject({ status: 200, body: { item: null } });
     expect(m.rate).toHaveBeenCalledWith('n1', 'useful', undefined, 'explicit');
-    expect(await ask('joined:n1', 'no')).toMatchObject({ body: { message: 'Gone. The next one about something you might miss has to be worth more.' } });
-    expect(m.reason).toHaveBeenCalledWith('n1', 'not_my_thing');
+    expect(await ask('joined:n1', 'no')).toMatchObject({ body: { message: 'Gone. Just this one: others like it can still come.' } });
+    expect(m.rate).toHaveBeenLastCalledWith('n1', 'not_useful', undefined, 'explicit');
     expect((await ask('joined:gone', 'good')).status).toBe(404);
     expect((await ask('joined:n1', 'run')).status).toBe(400);
   });

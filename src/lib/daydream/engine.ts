@@ -89,14 +89,15 @@ const NO_REASON = 'It gave no reason.';
 export function thingsOfLook(look: Look, about: Readonly<Record<string, SubjectWords>>, notes: Readonly<Record<string, string>> = {}): Thing[] {
   if (look.question) {
     const n = look.question.notes;
-    return [question(look.question.label, n ? 'note' : 'passed', n ? `${n} ${n === 1 ? 'note' : 'notes'} written` : 'Nothing worth telling you')];
+    const down = (look.checks ?? []).filter((c) => c.went === 'held');
+    return [question(look.question.label, n ? 'note' : down.length ? 'held' : 'passed', n ? `${n} ${n === 1 ? 'note' : 'notes'} written` : (down[0]?.why ?? 'Nothing worth telling you'))];
   }
   // A note that was thrown out has no thing to belong to, so its absence is said beside the ones without a reason.
   const none = look.refused.length ? `${NO_REASON} A note it wrote was thrown out by the checks.` : NO_REASON;
   return [
     ...look.items.map((i): Thing => ({
       ...item(i.id, i.points, about), older: i.older, score: i.score, came: i.came, because: [], noteId: i.noteId ?? null,
-      why: i.came === 'note' ? (notes[i.noteId ?? ''] ?? 'A note') : i.came === 'unread' ? 'The model did not answer, so it went back in the queue' : (i.why ?? none),
+      why: i.came === 'note' ? (notes[i.noteId ?? ''] ?? 'A note') : i.came === 'held' ? (look.checks?.find((c) => c.id === i.noteId)?.why ?? 'The second look knocked its note down') : i.came === 'unread' ? 'The model did not answer, so it went back in the queue' : (i.why ?? none),
     })),
     ...look.groups.map((g): Thing => ({
       id: g.key, name: g.title, title: g.title, streams: [...new Set(g.parts.map((p) => p.stream))], meta: g.parts.map((p) => p.title).join(' + '), href: null, older: false,

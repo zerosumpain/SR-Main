@@ -20,9 +20,9 @@ it. jkai's first page and the phone's Actions screen show what was worth saying.
    streams, name a stake (money, time, risk, people, health, plans), score itself
    1 to 5 and say why. A figure that is on none of its cards throws it away.
 5. **The bar** (`judge.ts`). Worth is the model's score times 14, plus three
-   tenths of the promise. It has to reach 60 to be shown. "Not worth it" raises
-   the bar for that stake by 4 and "Good to know" lowers it by 3, between 48 and
-   80.
+   tenths of the promise. It has to reach 60 to be shown. "Fewer like this"
+   raises the bar for that stake by 4 and "Good to know" lowers it by 3, between
+   48 and 80. A plain "Not this one" moves nothing.
 6. **What was left** is kept with its reason and shown in Drive, closed.
 
 At 82 or more, with a date inside a week, it may also be sent to him.
@@ -36,7 +36,8 @@ One list (`today/waiting.ts`), kind `joined`, answered by `POST /api/needs`.
 | `do` | Runs the step code can already do: a reminder, a diary entry, a draft |
 | `undo` | Takes it back, and puts the finding in front of him again |
 | `ask` | Opens jkai with the note attached |
-| `good`, `no` | Rates it, and moves the bar |
+| `good` | Rates it, and moves the bar |
+| `no` | Turns down that one only |
 | `snooze` | Not now |
 
 `GET /api/joined` gives the list and what was left; `?q=` searches every stream.
@@ -53,6 +54,28 @@ His yes and no set one bar, by one sum (`barFrom` in `daydream/scoring.ts`). A
 finding has a worth and has to reach it, by stake. A plain note has no worth of its
 own: it reaches his phone unless he has turned its kind down until the bar for it is
 at the top, and then waits on the page. The older learned weights are gone.
+
+## The second look
+
+Every new note, from any daydream cycle, is argued with before he sees it
+(`daydream/second-look.ts`, on the sceptic in `red-team.ts`). It opens the whole
+email behind the note, may look things up, and answers two questions: is it right,
+and would he lose anything if nobody said it.
+
+| Answer | What happens |
+|---|---|
+| Right, and it matters | Goes on as it would have |
+| Not settled, or the check failed | Waits on the page. Sent if a date on it is close |
+| Wrong | Not shown. The next cycles are told why |
+| True, and he would shrug | Not shown. On the page if a date on it is close |
+
+It may reword a note that holds, with figures it has read. It may say the step would
+not do it: the button comes off and nothing is done by itself. Nothing is ever done
+by itself unless the note holds. At most four notes a cycle; more wait on the page.
+A research cycle is checked with web tools only. `whole_email` is never given to a
+cycle that can act. Only "wrong" is written to `review_*`, which protects a note from
+being replaced; the rest is an entry in `proposed_actions`. Every check is on the
+Engine page, "Does it stand up?".
 
 ## Cards the model never saw
 

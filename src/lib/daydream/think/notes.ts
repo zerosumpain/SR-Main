@@ -12,6 +12,7 @@
 //
 // The wire shape (`NativeNote`) is FIXED: the iPhone app was built against it.
 
+import { readCheck, type KeptCheck } from '../second-look';
 import { solutionView, type SolutionView } from '../act/solution';
 import { QUESTION_EVIDENCE_KIND } from './audit';
 import { noteAct, type NoteAct } from '../act/plan';
@@ -416,6 +417,8 @@ export interface FeedNote extends NativeNote {
   reason: Reason | null;
   /** Days the same finding came back and was folded in (`subjects.ts`). */
   seenAgain: string[];
+  /** What the second look made of it before he saw it, or null (`second-look.ts`). */
+  check: KeptCheck | null;
   /** What it is about, or null. */
   subject: string | null;
   /** The living week plan — pinned above the list. Set by the loader. */
@@ -479,6 +482,7 @@ export function toFeedNote(row: ThinkRow, muted: ReadonlySet<string>, ctx: NoteC
     stale: stalenessOf(row, { stage: where.stage, now }),
     reason: reasonOf(row.feedbackNote),
     seenAgain: readSeenAgain(row.proposedActions),
+    check: readCheck(row.proposedActions),
     subject: subjectOf(row.evidence),
     living: false,
   };

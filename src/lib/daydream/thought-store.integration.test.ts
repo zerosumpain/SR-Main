@@ -199,15 +199,19 @@ describe('persistCandidates', () => {
     }
   });
 
-  it('keeps a kind he has turned down again and again on the page and off his phone', async () => {
+  it('keeps a kind he keeps asking for fewer of on the page and off his phone', async () => {
     if (!dbReady) return expect(dbReady).toBe(false);
     const kind = `${PREFIX}_unwanted`;
+    let fewer = 0;
     const put = (n: string, p: Partial<Candidate> = {}) => persistCandidates([candidate({ dedupeKey: `${PREFIX}:unwanted-${n}`, kind, title: `${n} ${n} ${n}`, explanation: n, ...p })], { runId: 'r1' });
     for (const n of ['heron', 'gasket', 'violin', 'turnip', 'quarry']) {
       await put(n);
       const [r] = await db.select({ id: daydreamThoughts.id, status: daydreamThoughts.status }).from(daydreamThoughts).where(eq(daydreamThoughts.dedupeKey, `${PREFIX}:unwanted-${n}`));
       expect(r.status).toBe('new');
+      // A plain no is about that note, and counts for nothing here.
       await recordFeedback(r.id, 'not_useful');
+      expect((await loadKindVotes(new Date())).get(kind)?.no).toBe(fewer++);
+      await recordFeedback(r.id, 'not_useful', 'not_my_thing');
     }
     expect((await loadKindVotes(new Date())).get(kind)).toEqual({ yes: 0, no: 5 });
     expect((await put('lantern')).suppressed).toBe(1);

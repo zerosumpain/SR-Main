@@ -6,6 +6,11 @@
 // what is at stake in it (`joined/worth.ts`). A plain note has no worth of its
 // own, so it goes to his phone unless he has turned its kind down so often that
 // the bar for it is at the top; then it waits on the page instead.
+//
+// A "no" here is "Fewer like this" and nothing less. Turning one note down says
+// nothing about the next (`countsAgainst` in `reasons.ts`).
+
+import { countsAgainst } from './reasons';
 
 export interface VoteCount {
   yes: number;
@@ -44,6 +49,7 @@ export interface FeedbackRow {
   feedback: FeedbackVerdict;
   feedbackAt: Date;
   feedbackSource?: FeedbackSource | null;
+  feedbackNote?: string | null;
 }
 
 /** How much a vote from `at` still counts at `now`. */
@@ -60,6 +66,8 @@ export function tallyFeedback(rows: readonly FeedbackRow[], now: Date): { useful
   for (const r of rows) {
     // `never_kind` is a mute, handled where kinds are muted.
     if (r.feedback === 'never_kind') continue;
+    // A no to one note is about that note.
+    if (r.feedback === 'not_useful' && !countsAgainst({ feedback: r.feedback, note: r.feedbackNote })) continue;
     const w = decayFactor(r.feedbackAt, now) * sourceWeight(r.feedbackSource);
     if (r.feedback === 'useful') useful += w;
     else notUseful += w;

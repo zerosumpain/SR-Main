@@ -23,7 +23,7 @@ const QUESTION_ACTION = 'daydream-think';
 const LOOKING = [MAIL_ACTION, JOINED_ACTION, QUESTION_ACTION];
 
 /** Says what is on the table while a cycle runs. Showing it must never stop the work. */
-export async function openLook(start: Omit<LookNow, 'at' | 'steps'>, now = new Date()): Promise<{ step: (s: Step) => void; close: () => Promise<void> }> {
+export async function openLook(start: Omit<LookNow, 'at' | 'steps'>, now = new Date()): Promise<{ step: (s: Step) => void; checking: (title: string) => void; close: () => Promise<void> }> {
   const live: LookNow = { ...start, at: now.toISOString(), steps: [] };
   const say = (what: () => Promise<unknown>) => what().catch((err: unknown) => console.error('[daydream] the look on the table not shown:', errMsg(err)));
   await say(() => setSetting(NOW_KEY, live));
@@ -32,6 +32,11 @@ export async function openLook(start: Omit<LookNow, 'at' | 'steps'>, now = new D
   return {
     step(s) {
       live.steps = [...live.steps, s];
+      const shot = { ...live };
+      last = last.then(() => say(() => setSetting(NOW_KEY, shot)));
+    },
+    checking(title) {
+      live.checking = title;
       const shot = { ...live };
       last = last.then(() => say(() => setSetting(NOW_KEY, shot)));
     },

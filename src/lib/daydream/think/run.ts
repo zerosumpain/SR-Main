@@ -54,7 +54,8 @@ import { splitNarrative } from './explain';
 import { siteBlock, sitePages } from './capability-lines';
 import { loadTaste } from '../reasons.server';
 import { MAIL_ROOM_REASON, drainBrief } from '../mail-room';
-import { readPassed, stepOf, type Step } from '../looks';
+import { readPassed, stepOf, type NoteCheck, type Step } from '../looks';
+import { CHECKS_MAX, PAGE_REASON } from '../second-look';
 import { JOINED_REASON, JOINED_TOOL, type JoinedRules, type Left, type Weighed } from '../joined/judge';
 
 /** Tool rounds at full budget. The activity passes fewer when the budget is
@@ -76,6 +77,8 @@ export interface ThinkResult {
   notified: number;
   /** Steps it carried out by itself before telling him (`act/standing.server.ts`). */
   acted: number;
+  /** What the second look made of each new note (`second-look.ts`). */
+  checks: NoteCheck[];
   /** Notes with nothing to do, kept for the feed and the weekly digest. */
   quiet: number;
   /** Carried out by itself, but the push did not go. */
@@ -95,7 +98,7 @@ export interface ThinkResult {
   /** A drain cycle only: each note stored, with the backlog rows it cited. */
   drained?: Array<{ thoughtId: string; itemIds: string[] }>;
   /** A joined cycle only: the groups it wrote about, and the ones it scored too low to say. */
-  joined?: { said: string[]; left: Left[]; worth: Record<string, Weighed> };
+  joined?: { said: string[]; left: Left[]; worth: Record<string, Weighed>; held: string[] };
   /** What it went and read, in order. */
   steps: Step[];
   /** Why it passed an item over, in its own words, by item id. Drain and joined cycles. */
@@ -189,6 +192,8 @@ export function systemPrompt(opts: {
   today: string;
   /** `lessonLines(...)` — where it has been wrong before. Private cycles only. */
   lessons?: string[];
+  /** `heldLines(...)` — what the second look knocked down lately. Private cycles only. */
+  held?: string[];
   /** `tasteLines(...)` — what he said was not news, or not for him. */
   taste?: string[];
   /** `trackerLines(...)` — measures already tracked, or tried and missed. Private cycles only. */
@@ -248,6 +253,7 @@ export function systemPrompt(opts: {
           ...SITUATION_RULES,
           ...(opts.profile.length ? ['', 'WHO HE IS, FROM HIS OWN TRACES:', ...opts.profile] : []),
           ...(opts.lessons?.length ? ['', ...opts.lessons] : []),
+          ...(opts.held?.length ? ['', ...opts.held] : []),
           ...(opts.trackers?.length ? ['', ...opts.trackers] : []),
           ...(opts.taste?.length ? ['', ...opts.taste] : []),
           ...(opts.tested?.length
@@ -298,7 +304,7 @@ export function openingMessage(cards: readonly string[]): string {
 }
 
 export async function runThink(
-  opts: { now?: Date; subject?: string; maxRounds?: number; drain?: DrainInput; joined?: JoinedInput; onStep?: (step: Step) => void } = {},
+  opts: { now?: Date; subject?: string; maxRounds?: number; drain?: DrainInput; joined?: JoinedInput; onStep?: (step: Step) => void; onCheck?: (title: string) => void } = {},
 ): Promise<ThinkResult> {
   const now = opts.now ?? new Date();
   const subject = opts.subject ?? DEFAULT_SUBJECT;
@@ -333,6 +339,7 @@ export async function runThink(
     error: null,
     steps: [],
     passed: {},
+    checks: [],
   };
 
   try {
@@ -389,7 +396,7 @@ export async function runThink(
       result.focus = joined ? `what goes together: ${drain.items.length} things` : `mail backlog: ${drain.items.length} items`;
     }
 
-    const [said, profile, definitions, lessons, taste, subjects, identity, trackers] = await Promise.all([
+    const [said, profile, definitions, lessons, taste, subjects, identity, trackers, held] = await Promise.all([
       alreadySaid(now, set),
       // The profile is private — his asks, his corrections — so a research
       // cycle never holds it. See tools.ts.
@@ -405,13 +412,14 @@ export async function runThink(
       getJkaiIdentity('daydream').then((i) => i.text).catch(() => ''),
       // What he tracks is private, like the profile.
       set === 'private' ? import('../act/track.server').then((m) => m.loadTrackers()).catch((): Tracker[] => []) : Promise.resolve([] as Tracker[]),
+      set === 'private' ? import('../second-look.server').then((m) => m.loadHeld(now)).catch(() => [] as string[]) : Promise.resolve([] as string[]),
     ]);
     const tested = set === 'private' && question.outcome === 'correlate' && !summary ? recentEntries(ledger).map(entryLine) : [];
 
     const model = await resolveDaydreamModel();
     const { client, model: modelId } = await getLLMClient(model);
     const messages: ChatMessage[] = [
-      { role: 'system', content: systemPrompt({ question, set, rounds, profile, said, interest, today, lessons, taste, trackers: trackerLines(trackers, today), subjects, tested, summary, identity, maxNotes: joined?.maxNotes }) },
+      { role: 'system', content: systemPrompt({ question, set, rounds, profile, said, interest, today, lessons, held, taste, trackers: trackerLines(trackers, today), subjects, tested, summary, identity, maxNotes: joined?.maxNotes }) },
       // The cards code has laid out are in the toolbox to be cited; this is where
       // the model gets to READ them. Without it a backlog cycle is asked about
       // items it was never shown (true of every one until 2026-12-25).
@@ -471,6 +479,8 @@ export async function runThink(
     result.citationDrops = audit.citationDrops;
     // ── A join has to say what it is worth, and be worth it (`joined/judge.ts`) ──
     const critical = new Set<string>();
+    /** Which group a note is about. */
+    const joinOf = new Map<string, string>();
     if (joined) {
       const said: string[] = [];
       const left: Left[] = [];
@@ -486,12 +496,13 @@ export async function runThink(
         // The things themselves stand in for their cards, which are numbered by the day.
         n.candidate.evidence = [...n.candidate.evidence.filter((e) => !e.id.startsWith(`${JOINED_TOOL}:`)), ...verdict.evidence];
         if (verdict.critical) critical.add(n.candidate.dedupeKey);
+        joinOf.set(n.candidate.dedupeKey, verdict.key);
         said.push(verdict.key);
         // Two notes on one group: the better of them is what it was worth.
         if (!said.slice(0, -1).includes(verdict.key) || verdict.worth > worth[verdict.key].worth) worth[verdict.key] = verdict.weighed;
         return true;
       });
-      result.joined = { said, left, worth };
+      result.joined = { said, left, worth, held: [] };
     }
     result.notes.proposed = audit.notes.length;
     if (audit.notes.length === 0) return result;
@@ -562,12 +573,80 @@ export async function runThink(
         );
     }
 
+    // ── The new notes, and the second look at each (`second-look.ts`) ──
+    //
+    // Argued with before he sees any of it, and before one takes the place of an
+    // older note: a note that was knocked down must not have cleared the way.
+    let rows: NewNote[] = [];
+    const checks = new Map<string, NoteCheck>();
+    const until = (r: NewNote) => (r.relevantUntil ? localDayOf(r.relevantUntil) : null);
+    const ringsNow = (r: NewNote) => ringsForDeadline({ outcome: outcomeOf(r.kind), subject: subjectOf(r.evidence), until: until(r), written: today, today });
+    if (persisted.createdKeys.length) {
+      const found = await db
+        .select({
+          id: daydreamThoughts.id,
+          kind: daydreamThoughts.kind,
+          title: daydreamThoughts.title,
+          narrative: daydreamThoughts.narrative,
+          dedupeKey: daydreamThoughts.dedupeKey,
+          actions: daydreamThoughts.proposedActions,
+          evidence: daydreamThoughts.evidence,
+          relevantUntil: daydreamThoughts.relevantUntil,
+        })
+        .from(daydreamThoughts)
+        .where(and(inArray(daydreamThoughts.dedupeKey, persisted.createdKeys), eq(daydreamThoughts.status, 'new')));
+      rows = found
+        .map((row) => ({ ...row, press: openStep(row.actions), next: splitNarrative(row.narrative).next }))
+        .sort((a, b) => Number(!!b.press) - Number(!!a.press));
+      const { secondLook, loadAnswered } = await import('../second-look.server');
+      const answered = set === 'private' ? await loadAnswered(now).catch(() => [] as string[]) : [];
+      for (const row of rows.slice(0, CHECKS_MAX)) {
+        const n = kept.find((k) => k.candidate.dedupeKey === row.dedupeKey);
+        if (!n) continue;
+        opts.onCheck?.(row.title);
+        const { words, step, tokens, ...check } = await secondLook(
+          {
+            id: row.id, kind: row.kind, title: row.title, body: n.body, next: row.next, press: row.press,
+            tools: n.citedCardIds.flatMap((c) => toolbox.cards.get(c)?.tool ?? []),
+            sources: n.citedCardIds.flatMap((c) => { const card = toolbox.cards.get(c); return card ? [{ label: card.tool.replace(/_/g, ' '), text: card.text }] : []; }),
+            itemIds: joined ? n.candidate.evidence.flatMap((e) => (e.id.startsWith('email:') ? [e.id.slice('email:'.length)] : [])) : drainOf(n).map((x) => x.id),
+            pressing: critical.has(row.dedupeKey) || ringsNow(row),
+          },
+          { now, research: set === 'research', answered, onStep: opts.onStep },
+        );
+        result.tokens.prompt += tokens.prompt;
+        result.tokens.completion += tokens.completion;
+        // Taken off: nothing is done by itself, and nothing offers to.
+        if (step) Object.assign(row, { press: null, next: step.next, actions: [] });
+        if (words || step) {
+          row.title = words?.title ?? row.title;
+          row.narrative = narrativeOf(words?.body ?? splitNarrative(row.narrative).summary, row.next);
+          await db.update(daydreamThoughts).set({ title: row.title, narrative: row.narrative, updatedAt: now }).where(eq(daydreamThoughts.id, row.id));
+        }
+        checks.set(row.id, { ...check, title: row.title });
+      }
+      result.checks = [...checks.values()];
+    }
+    const heldKeys = new Set(rows.filter((r) => checks.get(r.id)?.went === 'held').map((r) => r.dedupeKey));
+    if (joined && result.joined) {
+      // One note on a group is enough for it to have been said.
+      const standing = new Set(kept.filter((n) => !heldKeys.has(n.candidate.dedupeKey)).map((n) => joinOf.get(n.candidate.dedupeKey)));
+      for (const r of rows) {
+        const key = joinOf.get(r.dedupeKey);
+        if (!key || !heldKeys.has(r.dedupeKey) || standing.has(key)) continue;
+        result.joined.said = result.joined.said.filter((k) => k !== key);
+        result.joined.left.push({ key, title: r.title, why: checks.get(r.id)!.why, worth: result.joined.worth[key]?.worth ?? null });
+        result.joined.held.push(key);
+      }
+    }
+    const standingKeys = persisted.createdKeys.filter((k) => !heldKeys.has(k));
+
     // A revision archives the older, unanswered notes on its subject.
-    if (decisions.size && persisted.createdKeys.length) {
+    if (decisions.size && standingKeys.length) {
       const created = await db
         .select({ id: daydreamThoughts.id, dedupeKey: daydreamThoughts.dedupeKey })
         .from(daydreamThoughts)
-        .where(inArray(daydreamThoughts.dedupeKey, persisted.createdKeys));
+        .where(inArray(daydreamThoughts.dedupeKey, standingKeys));
       for (const c of created) {
         const d = decisions.get(c.dedupeKey);
         if (d?.action !== 'revise') continue;
@@ -583,7 +662,7 @@ export async function runThink(
 
     // A research find about a subject already on the feed replaces the older,
     // unanswered notes on it — one card per subject, the newest (`topics.ts`).
-    await supersedeOnTopic(persisted.createdKeys, now).catch((err) => {
+    await supersedeOnTopic(standingKeys, now).catch((err) => {
       console.error('[daydream] topic supersession failed:', errMsg(err));
       return 0;
     });
@@ -608,23 +687,7 @@ export async function runThink(
     // allowance. One with nothing to do does not: it waits on the feed for the
     // weekly digest (`loops.ts`). Notes with a press go first, so a finding
     // never spends the allowance a step needed.
-    if (persisted.createdKeys.length) {
-      const found = await db
-        .select({
-          id: daydreamThoughts.id,
-          kind: daydreamThoughts.kind,
-          title: daydreamThoughts.title,
-          narrative: daydreamThoughts.narrative,
-          dedupeKey: daydreamThoughts.dedupeKey,
-          actions: daydreamThoughts.proposedActions,
-          evidence: daydreamThoughts.evidence,
-          relevantUntil: daydreamThoughts.relevantUntil,
-        })
-        .from(daydreamThoughts)
-        .where(and(inArray(daydreamThoughts.dedupeKey, persisted.createdKeys), eq(daydreamThoughts.status, 'new')));
-      const rows = found
-        .map((row) => ({ ...row, press: openStep(row.actions), next: splitNarrative(row.narrative).next }))
-        .sort((a, b) => Number(!!b.press) - Number(!!a.press));
+    if (rows.length) {
       const { chasesToday } = await import('../act/loops.server');
       let budget = DAILY_RAISE_CAP - (await countRaisedToday(now)) - (await chasesToday(now).catch(() => 0));
       const feedOnly = (id: string, reason: string) =>
@@ -633,6 +696,9 @@ export async function runThink(
           .set({ status: 'suppressed', channel: 'silent', suppressedReason: reason, updatedAt: now })
           .where(eq(daydreamThoughts.id, id));
       for (const row of rows) {
+        const check = checks.get(row.id);
+        // Knocked down: `secondLook` has already put it away.
+        if (check?.went === 'held') continue;
         // A backlog note with time to spare waits in the Mail room and the
         // digest: twelve months of mail must not become twelve months of pushes.
         if (drain && !critical.has(row.dedupeKey)) {
@@ -646,10 +712,17 @@ export async function runThink(
           result.quiet++;
           continue;
         }
+        // Nobody could settle it, or it was one too many to check: on the page, where he can judge it.
+        if (!check || check.went === 'page') {
+          await feedOnly(row.id, PAGE_REASON);
+          result.quiet++;
+          continue;
+        }
         // A standing order runs whatever the allowance says — it has its own
         // daily cap, and something done is always told.
         const { actStanding, doneWords } = await import('../act/standing.server');
-        const standing = await actStanding({ id: row.id, title: row.title, actions: row.actions }, now);
+        // Nothing is done by itself on the word of a check that did not happen, or did not say it holds.
+        const standing = check.verdict === 'holds' ? await actStanding({ id: row.id, title: row.title, actions: row.actions }, now) : ({ acted: false } as const);
         if (standing.acted) result.acted++;
         if (!standing.acted && budget <= 0) {
           // Over the day's cap: kept on the feed, never `new` (compose would
@@ -657,13 +730,7 @@ export async function runThink(
           await feedOnly(row.id, 'feed_only: daily cap');
           continue;
         }
-        const rings = ringsForDeadline({
-          outcome: outcomeOf(row.kind),
-          subject: subjectOf(row.evidence),
-          until: row.relevantUntil ? localDayOf(row.relevantUntil) : null,
-          written: today,
-          today,
-        });
+        const rings = ringsNow(row);
         const sent = await notifyOwner({
           category: 'daydream',
           title: standing.acted ? `Done: ${row.title}`.slice(0, 120) : row.title,
@@ -700,6 +767,19 @@ export async function runThink(
     result.error = errMsg(err);
     return result;
   }
+}
+
+interface NewNote {
+  id: string;
+  kind: string;
+  title: string;
+  narrative: string | null;
+  dedupeKey: string;
+  actions: unknown;
+  evidence: unknown;
+  relevantUntil: Date | null;
+  press: string | null;
+  next: string | null;
 }
 
 /** Body, then the action on a line of its own. */

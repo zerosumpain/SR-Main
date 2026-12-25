@@ -234,7 +234,6 @@ export async function answerWaiting(a: WaitingAnswerInput, now = new Date()): Pr
 // ── Email, papers and his own to-dos ───────────────────────────────────────
 
 const NOT_ONE = 'That is not one of its answers.';
-const STAKE_WORDS: Record<Stake, string> = { money: 'money', time: 'your time', risk: 'something you might miss', people: 'people', health: 'health', plans: 'plans' };
 /** Ticked off, with the way back while he is still looking at it. */
 const ticked = (item: WaitingItem): WaitingItem => ({ ...item, part: 'later', detail: 'Done', answers: [{ op: 'undo', label: 'Undo' }] });
 
@@ -398,8 +397,8 @@ async function answerJoined(id: string, a: WaitingAnswerInput, now: Date): Promi
       await import('$lib/daydream/thought-store').then((m) => m.recordFeedback(id, 'useful', undefined, 'explicit'));
       return done('Noted. More like this.');
     case 'no':
-      await import('$lib/daydream/reasons.server').then((m) => m.recordReason(id, 'not_my_thing'));
-      return done(`Gone. The next one about ${STAKE_WORDS[note.stake]} has to be worth more.`);
+      await import('$lib/daydream/thought-store').then((m) => m.recordFeedback(id, 'not_useful', undefined, 'explicit'));
+      return done('Gone. Just this one: others like it can still come.');
     default:
       return no(400, NOT_ONE);
   }
