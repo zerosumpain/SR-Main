@@ -4,7 +4,7 @@ import { heartbeatActions } from '$lib/db/schema';
 import { listHandlers } from './registry';
 
 /** Activities this code no longer has. Their rows stay for the record, paused, or each would wake to do nothing. */
-const RETIRED = ['backlog-grooming', 'chat-continuation', 'conversation-checkin'];
+const RETIRED = ['backlog-grooming', 'chat-continuation', 'conversation-checkin', 'sandbox-proof', 'forge-schedules', 'build-progress-check'];
 
 /**
  * On first boot, insert one row per known system-scan handler so the admin
