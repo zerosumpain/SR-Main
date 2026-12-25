@@ -46,7 +46,9 @@ export const sandboxProof: ActivityHandler = {
       body: `The site is live and unaffected, but apps jkai builds may not work. Release ${release}. The next release checks again.`,
       url: '/jkai/builds',
       severity: 'warn',
-      dedupeKey: `sandbox-proof:${proof.sha}`,
+      // Not keyed on the release: one fault fails every release's proof until it
+      // is fixed, and keying on the sha sent 17 of these in a day.
+      dedupeKey: 'sandbox-proof',
       minIntervalSeconds: 24 * 60 * 60,
     });
     return { outcome: 'ok', summary: `the sandbox proof for ${release} ${stuck ? 'never finished' : 'failed'}${raised ? ', owner told' : ''}`, details: { sha: proof.sha, raised } };

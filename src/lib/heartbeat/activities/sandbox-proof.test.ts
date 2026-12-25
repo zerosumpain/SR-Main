@@ -14,11 +14,11 @@ const proof = (status: string, minutesAgo = 1) =>
 beforeEach(() => vi.clearAllMocks());
 
 describe('sandbox-proof', () => {
-  it('tells the owner about a failed proof, keyed on the release', async () => {
+  it('tells the owner about a failed proof once a day, not once a release', async () => {
     proof('failed');
     await expect(sandboxProof.run(ctx)).resolves.toMatchObject({ outcome: 'ok', details: { raised: true } });
     expect(h.notify).toHaveBeenCalledOnce();
-    expect(h.notify.mock.calls[0][0]).toMatchObject({ category: 'deploy', dedupeKey: 'sandbox-proof:abcdef0123456789' });
+    expect(h.notify.mock.calls[0][0]).toMatchObject({ category: 'deploy', dedupeKey: 'sandbox-proof', minIntervalSeconds: 86_400 });
   });
 
   it('says nothing about one that passed or is still going', async () => {
