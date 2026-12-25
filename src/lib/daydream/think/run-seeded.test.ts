@@ -34,6 +34,7 @@ vi.mock('../thought-store', () => ({
 import { groupsIn, linksIn } from '../joined/join';
 import { joinedRules } from '../joined/judge';
 import { fileTrace, tripTrace } from '../joined/traces';
+import { visitRules } from '../here/visit';
 import { runThink } from './run';
 
 const now = new Date('2026-12-25T12:00:00Z');
@@ -99,5 +100,19 @@ describe('the cards on the table', () => {
     const out = await runThink({ now, joined: joined() });
     expect(h.stored).toEqual([]);
     expect(out.joined).toMatchObject({ said: [], left: [{ why: 'You booked it yourself.' }] });
+  });
+
+  it('keeps a note about where he is only when it rests on something he holds', async () => {
+    const visit = { id: 'p1', name: 'Grandparents', kind: 'home', people: true, arriving: null, since: '14:05', days: [] };
+    const said = (cites: string[]) => JSON.stringify({ notes: [{ outcome: 'suggest', title: 'Settle Lisbon while you are together', body: 'The Lisbon trip starts on 10 February and nobody has said who is coming.', cites, action: 'Ask them if they want to come to Lisbon', worth: { stake: 'plans', score: 4, why: 'They can say yes or no while you are all in one room.' } }] });
+    const go = () => runThink({ now, joined: visitRules(visit, [traces[0]], {}, { mayRing: true }) });
+    h.reply = said(['C2', 'C3']);
+    const out = await go();
+    expect(user()).toContain('John is at Grandparents, since 14:05');
+    expect(out.focus).toBe('what is useful where he is: 1 thing');
+    expect(out.joined?.said).toEqual(['place:p1']);
+    expect(h.stored[0].evidence).toEqual(expect.arrayContaining([expect.objectContaining({ id: 'place:p1' }), expect.objectContaining({ id: 'trip:t1' })]));
+    h.reply = said(['C1', 'C2']);
+    expect((await go()).rejected.join()).toContain('rests on nothing but his being there');
   });
 });

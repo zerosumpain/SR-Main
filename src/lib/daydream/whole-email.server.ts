@@ -30,9 +30,10 @@ export function threadText(item: BacklogItem, messages: readonly Message[]): str
   ].join('\n');
 }
 
-export async function wholeEmail(item: BacklogItem): Promise<string | null> {
+/** Links are left out: nobody here follows one, and they crowd out the words. `maxChars`: of each message. */
+export async function wholeEmail(item: BacklogItem, opts: { maxChars?: number } = {}): Promise<string | null> {
   if (item.source !== 'gmail' || !item.refId.startsWith('gmail:')) return null;
-  const res = await executeSiteTool(TOOL, { threadId: item.refId.slice('gmail:'.length), email: item.accountEmail }, { emit: () => {}, allowedTools: [TOOL], principal: unattendedPrincipal('daydream-check', [TOOL]) });
+  const res = await executeSiteTool(TOOL, { threadId: item.refId.slice('gmail:'.length), email: item.accountEmail, links: false, ...opts }, { emit: () => {}, allowedTools: [TOOL], principal: unattendedPrincipal('daydream-check', [TOOL]) });
   const messages = (res?.success ? (res.data as { messages?: Message[] } | undefined)?.messages : null) ?? [];
   return messages.length ? threadText(item, messages) : null;
 }
