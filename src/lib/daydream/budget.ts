@@ -88,6 +88,8 @@ export const SPENDING_ACTIONS = [
   'daydream-mail',
   // What goes together across streams (2026-12-25): hourly, only when there is a new group.
   'daydream-joined',
+  // A voucher for a shop he is standing in (2026-12-25): only when an email matches the place.
+  'daydream-here',
   // One surface of the site a day, two models (2026-12-23).
   'daydream-site-review',
   'daydream-weekly',

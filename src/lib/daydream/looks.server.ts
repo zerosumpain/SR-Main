@@ -19,6 +19,7 @@ import { errMsg } from './types';
 const NOW_KEY = 'daydream.now';
 export const MAIL_ACTION = 'daydream-mail';
 export const JOINED_ACTION = 'daydream-joined';
+export const HERE_ACTION = 'daydream-here';
 const QUESTION_ACTION = 'daydream-think';
 const LOOKING = [MAIL_ACTION, JOINED_ACTION, QUESTION_ACTION];
 
@@ -114,7 +115,7 @@ const lookPulses = (limit: number) =>
   db.select({ id: heartbeatPulses.id, name: heartbeatActions.name, ts: heartbeatPulses.ts, details: heartbeatPulses.details, ms: heartbeatPulses.durationMs })
     .from(heartbeatPulses).innerJoin(heartbeatActions, eq(heartbeatActions.id, heartbeatPulses.actionId))
     .where(or(
-      and(inArray(heartbeatActions.name, [MAIL_ACTION, JOINED_ACTION]), isNotNull(sql`${heartbeatPulses.details}->'look'`)),
+      and(inArray(heartbeatActions.name, [MAIL_ACTION, JOINED_ACTION, HERE_ACTION]), isNotNull(sql`${heartbeatPulses.details}->'look'`)),
       and(eq(heartbeatActions.name, QUESTION_ACTION), inArray(heartbeatPulses.outcome, ['ok', 'error'])),
     ))
     .orderBy(desc(heartbeatPulses.ts)).limit(limit);

@@ -36,7 +36,7 @@ import { OUTCOMES, OUTCOME_ASK, questionAt, type Outcome, type Question } from '
 import { MAX_TOOL_CALLS, RESEARCH_SITE_TOOLS, createToolbox, renderCard, toolSetFor, type ToolSet } from './tools';
 import { MAX_NOTES, MAX_BODY_CHARS, parseReply, validateThinkOutput } from './audit';
 import { DAILY_RAISE_CAP, DAYDREAM_CHANNELS, noteHref, outcomeOf } from './notes';
-import { RING_DEADLINE, ringsForDeadline } from './ring';
+import { RING_DEADLINE, RING_HERE, ringsForDeadline } from './ring';
 import { countRaisedToday, supersedeOnTopic } from './notes.server';
 import { dayToStored, localDayOf } from './shelf';
 import { decideOnSubject, subjectLabel, subjectOf, type SubjectDecision } from './subjects';
@@ -118,7 +118,7 @@ export interface DrainInput {
 
 /** A cycle over things from different streams that go together (`joined/`): the
  *  same loop, with the join itself judged before a note is stored. */
-export type JoinedInput = Pick<JoinedRules, 'brief' | 'maxNotes' | 'items' | 'judge'>;
+export type JoinedInput = Pick<JoinedRules, 'brief' | 'maxNotes' | 'items' | 'judge' | 'focus' | 'here'>;
 
 /** Outcomes a note may carry, by tool set. The research outcome needs the web;
  *  a research cycle holds nothing to analyse but the web. Neither proposes a
@@ -393,7 +393,7 @@ export async function runThink(
         const card = joined ? toolbox.seed(JOINED_TOOL, { ref: joined.items[i].ref }, item.text) : toolbox.seed('backlog_item', { n: i + 1 }, item.text);
         drainCards.set(card.id, { id: item.id, critical: item.critical });
       });
-      result.focus = joined ? `what goes together: ${drain.items.length} things` : `mail backlog: ${drain.items.length} items`;
+      result.focus = joined ? (joined.focus ?? `what goes together: ${drain.items.length} things`) : `mail backlog: ${drain.items.length} items`;
     }
 
     const [said, profile, definitions, lessons, taste, subjects, identity, trackers, held] = await Promise.all([
@@ -486,7 +486,7 @@ export async function runThink(
       const left: Left[] = [];
       const worth: Record<string, Weighed> = {};
       audit.notes = audit.notes.filter((n) => {
-        const verdict = joined.judge({ title: n.title, worth: n.worth, citedItems: n.citedCardIds.map((c) => drainCards.get(c)?.id).filter((x): x is string => !!x), citedText: n.citedText });
+        const verdict = joined.judge({ title: n.title, worth: n.worth, citedItems: n.citedCardIds.map((c) => drainCards.get(c)?.id).filter((x): x is string => !!x), citedText: n.citedText, citedTools: n.citedCardIds.flatMap((c) => toolbox.cards.get(c)?.tool ?? []) });
         if (!verdict.ok) {
           if (verdict.left) left.push(verdict.left);
           if (verdict.left && verdict.weighed) worth[verdict.left.key] ??= verdict.weighed;
@@ -724,7 +724,8 @@ export async function runThink(
         // Nothing is done by itself on the word of a check that did not happen, or did not say it holds.
         const standing = check.verdict === 'holds' ? await actStanding({ id: row.id, title: row.title, actions: row.actions }, now) : ({ acted: false } as const);
         if (standing.acted) result.acted++;
-        if (!standing.acted && budget <= 0) {
+        // One about where he is keeps its own count (`here/here.ts`).
+        if (!standing.acted && budget <= 0 && !joined?.here) {
           // Over the day's cap: kept on the feed, never `new` (compose would
           // send it) and never reviewed (`pendingReview` skips think kinds).
           await feedOnly(row.id, 'feed_only: daily cap');
@@ -738,7 +739,7 @@ export async function runThink(
           url: noteHref(row.id),
           dedupeKey: row.dedupeKey,
           channels: DAYDREAM_CHANNELS,
-          data: { thoughtId: row.id, kind: row.kind, ...(rings ? RING_DEADLINE : {}), ...(standing.acted ? { auto: standing.kind } : {}) },
+          data: { thoughtId: row.id, kind: row.kind, ...(joined?.here ? RING_HERE : rings ? RING_DEADLINE : {}), ...(standing.acted ? { auto: standing.kind } : {}) },
         });
         if (sent.raised) {
           result.notified++;

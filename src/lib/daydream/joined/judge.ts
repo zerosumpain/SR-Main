@@ -41,7 +41,11 @@ export interface JoinedRules {
   /** One group can hold two findings, and none should cost another its place. */
   maxNotes: number;
   items: Array<{ id: string; ref: string; text: string }>;
-  judge(note: { title: string; worth: unknown; citedItems: readonly string[]; citedText: string }): Judged;
+  judge(note: { title: string; worth: unknown; citedItems: readonly string[]; citedText: string; /** The tool behind each card it cited. */ citedTools?: readonly string[] }): Judged;
+  /** The pulse's words for it, when it is not a join. */
+  focus?: string;
+  /** About where he is (`here/visit.ts`): a critical one reaches him there, or not at all. */
+  here?: true;
 }
 
 const partNote = (t: Trace): string => JSON.stringify({ title: t.title.slice(0, 120), href: t.href, ...(t.quiet ? { quiet: true } : {}) });

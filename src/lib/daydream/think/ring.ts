@@ -34,3 +34,5 @@ export function ringsForDeadline(n: RingInput): boolean {
 
 /** What a raise carries so the push dispatcher lets it ring (`push-dispatch.ts`). */
 export const RING_DEADLINE = { ring: 'deadline' } as const;
+/** Something of his to use where he is standing (`../here/here.ts`). It is no use quiet, or later. */
+export const RING_HERE = { ring: 'here' } as const;
