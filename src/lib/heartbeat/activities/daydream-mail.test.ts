@@ -3,12 +3,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 type Row = { item: { id: string }; rank: { score: number; points: object }; older: boolean; critical: boolean };
 const row = (id: string, score: number, older = false): Row => ({ item: { id }, rank: { score, points: { recent: score, date: 0, ask: 0, stake: 0 } }, older, critical: false });
 const h = vi.hoisted(() => ({
-  rows: [] as Row[], file: [] as string[], repeats: new Map<string, string[]>(), marked: [] as Array<[string[], string]>, open: [] as unknown[], closed: 0, throws: false, allowed: true,
+  rows: [] as Row[], file: [] as string[], repeats: new Map<string, string[]>(), marked: [] as Array<[string[], string]>, open: [] as unknown[], closed: 0, throws: false, allowed: true, wait: false,
   drain: null as { items: Array<{ id: string }>; older: number } | null, result: {} as Record<string, unknown>,
 }));
 
 vi.mock('$lib/server/models/settings', () => ({ getSetting: vi.fn(async () => null) }));
-vi.mock('$lib/heartbeat/idle', () => ({ isUserActive: vi.fn(async () => false) }));
+vi.mock('$lib/heartbeat/idle', () => ({ shouldWait: vi.fn(async () => h.wait) }));
 vi.mock('$lib/jkai/chat/activity', () => ({ listChatJobs: vi.fn(async () => []) }));
 vi.mock('$lib/daydream/budget', () => ({
   quotaGuard: () => ({ check: async () => ({ allowed: h.allowed, reason: 'day spent', status: { plan: { depth: 'standard' } } }), begin: async () => {}, end: async () => ({ spent: 1 }) }),
@@ -27,10 +27,10 @@ vi.mock('$lib/daydream/think/run', () => ({ runThink: vi.fn(async (o: { drain: t
 
 import { daydreamMail } from './daydream-mail';
 
-const run = () => daydreamMail.run({ now: new Date('2026-12-25T12:00:00Z'), config: { batch: 3 } } as never);
+const run = (asked = false) => daydreamMail.run({ now: new Date('2026-12-25T12:00:00Z'), config: { batch: 3 }, action: { id: 'a' }, asked } as never);
 
 beforeEach(() => {
-  Object.assign(h, { rows: [row('old-due', 70, true), row('new', 55), row('new-2', 40), row('old', 4, true)], file: [], repeats: new Map(), marked: [], open: [], closed: 0, throws: false, drain: null, allowed: true });
+  Object.assign(h, { rows: [row('old-due', 70, true), row('new', 55), row('new-2', 40), row('old', 4, true)], file: [], repeats: new Map(), marked: [], open: [], closed: 0, throws: false, drain: null, allowed: true, wait: false });
   h.result = { rounds: 1, toolCalls: 1, toolFailures: 0, rejected: ['note "X": cites unissued cards C9'], drained: [], passed: {}, steps: [{ tool: 'diary', asked: '14', failed: false }], error: null, notes: { proposed: 0, created: 0, merged: 0, suppressed: 0 } };
 });
 
@@ -71,6 +71,11 @@ describe('one ranked queue', () => {
     h.allowed = false;
     await run();
     expect(h.marked).toEqual([]);
+  });
+  it('waits while he is talking to jkai, and not when he pressed the button', async () => {
+    h.wait = true;
+    expect(await run()).toMatchObject({ outcome: 'skipped' });
+    expect(await run(true)).toMatchObject({ outcome: 'ok' });
   });
   it('files what is not worth a look, and ends by itself', async () => {
     Object.assign(h, { rows: [], file: ['m1'] });
