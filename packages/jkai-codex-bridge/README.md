@@ -132,7 +132,7 @@ read in `$lib/server/models/settings`.
 ## Deploying
 
 `scripts/ci-deploy.sh` does **not** sync `packages/` — see
-`scripts/deploy-codex-bridge.sh`, which mirrors `deploy-builder.sh`: build,
+`scripts/deploy-codex-bridge.sh`: build,
 rsync the bundle + unit, install the systemd unit, restart, health-check. It
 distinguishes "not running" from "running but not logged in", because the second
 is the expected state on a first deploy and the fix is a login, not a redeploy.

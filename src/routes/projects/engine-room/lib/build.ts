@@ -102,8 +102,6 @@ export const HEARTBEAT_ACTIVITIES = [
   'daydream-improve',
   'daydream-stale-sweep',
   'daydream-site-review',
-  'build-progress-check',
-  'forge-schedules',
 ] as const;
 export type HeartbeatActivity = (typeof HEARTBEAT_ACTIVITIES)[number];
 
@@ -127,8 +125,6 @@ export const ACTIVITY_COPY = {
   'daydream-bank': 'pulls bank spend for the money questions',
   'daydream-improve': 'the nightly self-improvement run',
   'daydream-stale-sweep': 'files notes left past their date after a grace period',
-  'build-progress-check': 'tells me when a build has gone quiet',
-  'forge-schedules': 'fires scheduled builds',
 } satisfies Record<HeartbeatActivity, string>;
 
 export const BUILD_COPY = {

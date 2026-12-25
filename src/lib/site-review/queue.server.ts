@@ -15,7 +15,7 @@ import { createBacklogItem, getBacklogItem, isOwnerAccepted, listBacklog, remove
 import { slugifyIdea, type BacklogItemData } from '$lib/selfimprove/types';
 import { askProblem, askTitle } from './ask';
 import { namedRepository, placeText } from './asks';
-import { STATE_LABEL, answerHandoff, changeHandoff, shippedAt, startNow, startHandoff, weekOf, type ChangeResult, type Handoff, type HandoffChange, type ShippedPr } from '$lib/selfimprove/handoff';
+import { STATE_LABEL, answerHandoff, canStart, changeHandoff, shippedAt, startNow, startHandoff, weekOf, type ChangeResult, type Handoff, type HandoffChange, type ShippedPr } from '$lib/selfimprove/handoff';
 import { surfaces } from './surfaces.server';
 
 /** Kinds that need somebody to write code. A watch is set up by itself. */
@@ -152,35 +152,42 @@ export async function placeAnAsk(text: string): Promise<{ handoff: Handoff; ahea
   return { handoff, ahead: (await loadQueue()).filter((i) => i.handoff.state === 'queued').length };
 }
 
-export type Asked = { ok: true; slug: string; title: string; repo: string; ahead: number; already: boolean } | { ok: false; reason: string };
+/** `started`: he asked for it now, and the worker can build there. */
+export type Asked = { ok: true; slug: string; title: string; repo: string; ahead: number; already: boolean; started: boolean } | { ok: false; reason: string };
 
 /**
  * Something he asked for himself. Writing it down is the yes, so it goes
  * straight in line. The same ask twice is one item; one that is finished with
  * does not stop him asking again.
  */
-export async function askFor(input: { text: string; from: string; criteria?: string[] }, now = new Date()): Promise<Asked> {
+export async function askFor(input: { text: string; from: string; criteria?: string[]; title?: string; at?: { repo: string; page: string }; start?: boolean }, now = new Date()): Promise<Asked> {
   const text = input.text.trim();
   const problem = askProblem(text);
   if (problem) return { ok: false, reason: problem };
-  const title = askTitle(text);
-  const { handoff, ahead } = await placeAnAsk(text);
+  const title = askTitle(input.title ?? text);
+  const placed = await placeAnAsk(text);
+  const { ahead } = placed;
+  const handoff = input.at ? { ...placed.handoff, ...input.at } : placed.handoff;
   const same = (await loadQueue()).find((i) => i.detail.trim() === text);
-  if (same) return { ok: true, slug: same.slug, title: same.title, repo: same.handoff.repo, ahead, already: true };
+  if (same) {
+    const started = !!same.handoff.startAt || (!!input.start && canStart(same.handoff) && (await startItem(same.slug, now)).ok);
+    return { ok: true, slug: same.slug, title: same.title, repo: same.handoff.repo, ahead, already: true, started };
+  }
   // Another idea may have the name: one that is live, one he turned down, or a different ask that begins the same way.
   const plain = slugifyIdea(title);
   const slug = (await getBacklogItem(plain)) ? `${plain.slice(0, 55)}-${createHash('sha256').update(`${text}\n${now.toISOString()}`).digest('hex').slice(0, 8)}` : plain;
   const { repo } = handoff;
+  const started = !!input.start && canStart(handoff);
   const item = await createBacklogItem({
     slug,
     title,
     detail: text,
     kind: 'feature',
     priority: 2,
-    grooming: { problem: text, outcome: title, acceptanceCriteria: input.criteria ?? [], lane: { lane: repo === 'SR-Main' ? 'site' : 'other-repo', reason: 'Going by the words he used.', repo: `zerosumpain/${repo}` } },
-    handoff: { ...handoff, at: now.toISOString(), note: `Asked for ${input.from}. The repository is a guess: check it first.` },
+    grooming: { problem: text, outcome: title, acceptanceCriteria: input.criteria ?? [], lane: { lane: repo === 'SR-Main' ? 'site' : 'other-repo', reason: input.at ? 'Said by what asked.' : 'Going by the words he used.', repo: `zerosumpain/${repo}` } },
+    handoff: { ...handoff, at: now.toISOString(), note: `Asked for ${input.from}.${input.at ? '' : ' The repository is a guess: check it first.'}`, startAt: started ? now.toISOString() : null },
   });
-  return { ok: true, slug: item.slug, title, repo, ahead, already: false };
+  return { ok: true, slug: item.slug, title, repo, ahead, already: false, started };
 }
 
 /** What became of earlier ideas since a date, a line each: for the Sunday summary. */

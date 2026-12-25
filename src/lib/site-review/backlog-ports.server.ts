@@ -8,6 +8,7 @@
 
 import type { BacklogPorts } from '$lib/daydream/act/follow.server';
 import { getBacklogItem, intakeIdeas, listBacklog, updateBacklogItem } from '$lib/selfimprove/backlog';
+import { slugifyIdea } from '$lib/selfimprove/types';
 
 export function backlogPorts(): BacklogPorts {
   return {
@@ -36,6 +37,12 @@ export function backlogPorts(): BacklogPorts {
     async queue(idea) {
       const { queueIdea } = await import('./queue.server');
       return queueIdea(idea);
+    },
+    async sketch({ title, text }) {
+      const { askFor } = await import('./queue.server');
+      const page = `/projects/${slugifyIdea(title.replace(/^Prototype: /, '')).slice(0, 40).replace(/-+$/, '')}/`;
+      const res = await askFor({ title, text, from: 'from a daydream', at: { repo: 'SR-Main', page }, start: true });
+      return res.ok ? { slug: res.slug } : { reason: res.reason };
     },
   };
 }

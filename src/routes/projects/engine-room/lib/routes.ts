@@ -17,7 +17,7 @@ import type { PartId } from './nav';
 
 /** Which routes belong to the study's three subjects. Anything matching must be in the ledger. */
 export const ROUTE_SCOPE =
-  /^\/(jkai\/(daydreams|develop|codegraph|builds?)|releases\/(work|ideas)|api\/(pull-requests|site-queue)|api\/daydream|api\/native|api\/platform\/(daydream|backlog)|api\/jkai\/(builds|codegraph|forge))(\/|$)/;
+  /^\/(jkai\/(daydreams|develop|codegraph)|releases\/(work|ideas)|api\/(pull-requests|site-queue)|api\/daydream|api\/native|api\/platform\/(daydream|backlog)|api\/jkai\/codegraph)(\/|$)/;
 
 /** Who can reach a route. Shown as a label; none of these are linked from the public study. */
 export type Who = 'owner' | 'members' | 'phone' | 'service';
@@ -69,34 +69,7 @@ export const ROUTE_LEDGER: Record<string, LedgerEntry> = {
   '/api/pull-requests/idea': owner('build/backlog', 'My yes, no or not now on an idea, or a note for whoever builds it'),
   '/jkai/develop/improvement': members('build/backlog', 'The nightly run, from ideas in to notes out'),
   '/jkai/develop/doctor': owner('build/backlog', 'The workflow doctor’s findings, read from the workflows service'),
-  '/jkai/builds': members('build/develop', 'Every earlier build, kept to read'),
-  '/jkai/builds/[id]': owner('build/develop', 'The console for one build: raw files, logs and its controls'),
   '/api/platform/backlog/intake': service('build/backlog', 'The backlog’s one door for findings from other services'),
-  '/api/jkai/builds': owner('build/develop', 'List builds, or start one'),
-  '/api/jkai/builds/[id]': owner('build/develop', 'Read a build, change its live settings, or remove it'),
-  '/api/jkai/builds/[id]/config': owner('build/verify', 'What a build runs under: its prompt, guardrails and the gates that grade it'),
-  '/api/jkai/builds/[id]/plan': owner('build/develop', 'The build’s plan, and edits to it'),
-  '/api/jkai/builds/[id]/iter': owner('build/verify', 'Approve or reject an iteration that waits on review'),
-  '/api/jkai/builds/[id]/continue': owner('build/develop', 'Carry on a finished build with a further request'),
-  '/api/jkai/builds/[id]/pause': owner('build/develop', 'Pause a running build'),
-  '/api/jkai/builds/[id]/resume': owner('build/develop', 'Resume a paused build'),
-  '/api/jkai/builds/[id]/stop': owner('build/develop', 'Stop a build'),
-  '/api/jkai/builds/[id]/restart': owner('build/develop', 'Start a build again from the top'),
-  '/api/jkai/builds/[id]/cancel-queue': owner('build/develop', 'Take a build out of the queue before it starts'),
-  '/api/jkai/builds/[id]/events': owner('build/develop', 'The build’s event log'),
-  '/api/jkai/builds/[id]/logs': owner('build/develop', 'Replay a build’s log from where the reader left off'),
-  '/api/jkai/builds/[id]/stream': owner('build/develop', 'The build’s live stream, relayed from the builder'),
-  '/api/jkai/builds/[id]/session': owner('build/develop', 'Talk to a running build while it works'),
-  '/api/jkai/builds/[id]/sandbox': owner('build/verify', 'Snapshots of the sandbox a build runs in'),
-  '/api/jkai/builds/[id]/files': owner('build/develop', 'The files a build has written'),
-  '/api/jkai/builds/[id]/files/[...path]': owner('build/develop', 'Read or correct one file a build wrote'),
-  '/api/jkai/builds/[id]/publish': owner('build/develop', 'Promote a finished app build to its own project page'),
-  '/api/jkai/builds/[id]/unpublish': owner('build/develop', 'Take a promoted build back off the projects page'),
-  '/api/jkai/builds/[id]/project-card': owner('build/develop', 'Give a change it built a card on the projects page'),
-  '/api/jkai/forge/propose': owner('build/develop', 'Start a build against a separate game repository'),
-  '/api/jkai/forge/runs': owner('build/develop', 'The builds run against that repository'),
-  '/api/jkai/forge/schedules': owner('build/develop', 'Scheduled builds for that repository'),
-  '/api/jkai/forge/schedules/[id]': owner('build/develop', 'Change or remove one schedule'),
   '/jkai/codegraph': owner('build/codegraph', 'The build-history map'),
   '/jkai/codegraph/ask': owner('build/codegraph', 'Run a codegraph query by hand and see exactly what a build would be handed'),
   '/jkai/codegraph/relevance': owner('build/codegraph', 'What would be served to a build, and why'),

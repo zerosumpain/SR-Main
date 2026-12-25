@@ -1,14 +1,12 @@
 /**
- * The checks a brief must pass before the development lane will build it.
+ * The checks a groomed brief gets before Claude Code is asked to build it.
  *
- * Pure on purpose: the same rules run when the owner presses Accept, when a
- * brief is groomed, and when an unattended run decides whether it may accept a
- * brief itself — and only a pure function can be pinned by a test for all three.
+ * Pure on purpose, so a test can pin the rules.
  * The server half (`development-brief.server.ts`) supplies the two things this
  * cannot: the route manifest and the one model pass over the criteria.
  *
  * WHY IT EXISTS. The 2026-09-25 review of /jkai/develop: five of six asks were
- * standalone explainers or toys the Studio lane exists for; "a random sausage
+ * standalone explainers or toys; "a random sausage
  * generator" was groomed into a /marble-run feature although Marble Run lives
  * in its own repository, accepted four minutes later, and the builder then
  * escalated. Briefs were being accepted in seconds with criteria no browser or
@@ -16,7 +14,7 @@
  * fact checkable before a token is spent on implementation.
  */
 import registry from '$lib/estate/registry/apps.generated.json';
-import { BRIEF_LANES, type BriefFinding, type BriefLane, type BriefLaneKind, type BriefLint, type DeliveryState } from '$lib/constants/development';
+import { BRIEF_LANES, type BriefFinding, type BriefLane, type BriefLaneKind, type BriefLint } from '$lib/constants/development';
 
 /**
  * Games and standalone apps that are their own repositories, built to `dist/`
@@ -207,104 +205,6 @@ export function parseCriteriaJudgement(content: string, criteria: string[]): Bri
   } catch { return []; }
 }
 
-export const blockingFindings = (lint: BriefLint) => lint.findings.filter(f => f.severity === 'block');
-
-/** A finding's identity, so an override can name exactly what it was given for. */
-export const findingKey = (f: Pick<BriefFinding, 'kind' | 'subject' | 'message'>) => `${f.kind}|${f.subject}|${f.message}`;
-export const laneKey = (lane: Pick<BriefLane, 'lane' | 'repo'>) => `lane|${lane.lane}|${lane.repo ?? ''}`;
-/**
- * What ticking the overrides acknowledges: the lane as shown and each blocking
- * finding as shown. The page sends this with Accept, so an override covers the
- * problems the owner actually read — an edit that introduces a new one is
- * checked afresh rather than waved through by an old tick.
- */
-export function acknowledgementKeys(lint: BriefLint): string[] {
-  return [...(lint.lane.lane !== 'site' ? [laneKey(lint.lane)] : []), ...blockingFindings(lint).filter(f => f.kind !== 'lane').map(findingKey)];
-}
-
-function laneMessage(lint: BriefLint): string {
-  return lint.lane.lane === 'studio'
-    ? `This looks like a standalone piece for the Studio lane, not a site change: ${lint.lane.reason} Commission it there, or confirm it belongs on the site.`
-    : `This belongs in ${lint.lane.repo ?? 'another repository'}: ${lint.lane.reason} Commission it there, or confirm it belongs on the site.`;
-}
-
-/**
- * Why the owner may not accept this brief yet, or null. The lane and the lint
- * are separate overrides on purpose: "build it on the site anyway" is a
- * decision about where the work belongs, and "accept despite these findings"
- * is one about how well it is specified — ticking one is not the other. Each
- * covers only what `acknowledged` names (see `acknowledgementKeys`).
- */
-export function briefAcceptanceBlocker(lint: BriefLint, override: { lane?: boolean; lint?: boolean; acknowledged?: string[] } = {}): string | null {
-  const seen = new Set(override.acknowledged ?? []);
-  if (lint.lane.lane !== 'site' && !(override.lane && seen.has(laneKey(lint.lane)))) {
-    return override.lane ? `The lane check changed since you confirmed it. ${laneMessage(lint)}` : laneMessage(lint);
-  }
-  const blocking = blockingFindings(lint).filter(f => f.kind !== 'lane');
-  const unseen = override.lint ? blocking.filter(f => !seen.has(findingKey(f))) : blocking;
-  if (!unseen.length) return null;
-  const count = `${unseen.length} ${override.lint ? 'new ' : ''}problem${unseen.length === 1 ? '' : 's'}`;
-  return `The brief has ${count} to fix before it is built${override.lint ? ' (your override covered only the ones you saw)' : ''}: ${unseen[0].message}${unseen.length > 1 ? ' See the brief check for the rest.' : ''}`;
-}
-
-// ── the unattended path ─────────────────────────────────────────────────────
-
-/**
- * How long a brief the OWNER groomed is left alone before autopilot judges it.
- * Arming autopilot at commission lands the owner on a page that grooms the ask
- * in front of them; accepting it out from under them a minute later, or pushing
- * "Autopilot needs you" while they are reading it, is the wrong way round.
- */
-export const BRIEF_GRACE_MS = 10 * 60 * 1000;
-
-export type BriefDecision =
-  | { action: 'wait' }
-  | { action: 'groom' }
-  | { action: 'lint' }
-  | { action: 'answer'; questions: string[] }
-  | { action: 'accept' }
-  | { action: 'stop'; reason: string };
-
-export const briefQuestions = (state: DeliveryState) => (state.brief.questions ?? '').split('\n').map(q => q.trim()).filter(Boolean);
-
-/**
- * What an unattended run does with a brief nobody has accepted. Pure, like
- * `restartDecision`, so each way it can stop is pinned by a test. One action per
- * sweep: groom (once — a run never re-grooms its own brief into acceptability),
- * lint, answer the brief's remaining questions from the brief, accept. Anything
- * the lane check or the lint objects to ends the run with the reason, because
- * those are exactly the judgements an owner override exists for.
- */
-export function autopilotBriefDecision(state: DeliveryState, now: number): BriefDecision {
-  if (state.brief.acceptedAt) return { action: 'wait' };
-  // The grace starts at commission, not at the first grooming: the owner's page
-  // grooms on mount, and if this run's grooming won that race the brief would
-  // read as autopilot's own and be accepted while the owner was reading it.
-  const since = (at: string | undefined) => { const t = Date.parse(at ?? ''); return Number.isFinite(t) ? t : 0; };
-  if (!state.grooming) return now - since(state.autopilot?.startedAt) < BRIEF_GRACE_MS ? { action: 'wait' } : { action: 'groom' };
-  // Only the OWNER's writes restart the grace; autopilot's own check does not.
-  const ownerTouched = Math.max(state.grooming.by !== 'autopilot' ? since(state.grooming.at) : 0,
-    state.brief.lint && state.brief.lint.by !== 'autopilot' ? since(state.brief.lint.at) : 0);
-  if (now - ownerTouched < BRIEF_GRACE_MS) return { action: 'wait' };
-  const lint = state.brief.lint;
-  if (!lint || lint.revision !== state.brief.revision) return { action: 'lint' };
-  const refuse = (why: string): BriefDecision => ({ action: 'stop', reason: `Autopilot will not accept this brief on its own${why}` });
-  if (lint.lane.lane !== 'site') return refuse(`. ${laneMessage(lint)}`);
-  // "site" by default is not a verdict. An old brief or a grooming that returned
-  // no readable lane has never been asked where it belongs.
-  if (lint.lane.source === 'unchecked') return refuse(': its lane was never checked. Refine the brief so grooming proposes one, or accept it yourself.');
-  const blocking = blockingFindings(lint);
-  if (blocking.length) return refuse(`: ${blocking.length} problem${blocking.length === 1 ? '' : 's'} in the brief check. ${blocking[0].subject ? `"${blocking[0].subject.slice(0, 80)}": ` : ''}${blocking[0].message}`);
-  if (!lint.routesChecked) return refuse(': no route manifest was available, so its target routes could not be checked.');
-  // The model pass is optional for a person, who reads the criteria; for an
-  // unattended run it is the only reader, so a pass that errored or timed out
-  // is a reason to stop, not something to skip quietly.
-  if (state.criteria.length && !lint.judged) return refuse(': the reviewer model could not check its criteria. Check them and accept it yourself.');
-  const questions = briefQuestions(state);
-  if (questions.length) return { action: 'answer', questions };
-  return { action: 'accept' };
-}
-
 // ── the groomed brief ───────────────────────────────────────────────────────
 //
 // One brief model since 2026-10-02. The improvement backlog used to keep its
@@ -313,7 +213,7 @@ export function autopilotBriefDecision(state: DeliveryState, now: number): Brief
 // groomed backlog item carries the development brief's own fields — target
 // routes, proposed routes, the lane and the brief check — beside the backlog's
 // planning fields (problem, non-goals, effort, risk, relations, notes,
-// conversation), and `deliveryBriefFrom` hands it to a delivery unchanged.
+// conversation).
 //
 // Still pure: the backlog editor value-imports the readiness rule and the line
 // helpers from here, so nothing below may reach the database or private env.
@@ -626,37 +526,4 @@ export function renderBacklogBrief(item: RenderableBrief): string {
     section('Assumptions to verify', g.assumptions),
     section('Remaining open questions', g.openQuestions),
   ].filter(Boolean).join('\n') + merged;
-}
-
-const bullets = (xs: readonly string[] | undefined) => (xs ?? []).map((x) => x.trim()).filter(Boolean).map((x) => `- ${x}`).join('\n');
-
-/** The fields of a delivery brief a groomed brief fills. */
-export type GroomedDeliveryBrief = Partial<Pick<DeliveryState['brief'], 'constraints' | 'dependencies' | 'assumptions' | 'questions' | 'validation' | 'routes' | 'newRoutes' | 'lane'>>;
-
-/**
- * A groomed brief as a delivery's brief: the same fields, so the delivery
- * starts from what the owner accepted rather than from a blank. `grooming` is
- * returned only when the brief was groomed by the one groomer (it has a lane):
- * then autopilot checks and accepts it instead of grooming it again. A brief
- * groomed before the models were one has no lane, so its delivery grooms it.
- */
-export interface DeliveryBriefFields { criteria: string[]; brief: GroomedDeliveryBrief; grooming?: NonNullable<DeliveryState['grooming']> }
-export function deliveryBriefFrom(g: GroomedBrief | undefined): DeliveryBriefFields {
-  if (!g) return { criteria: [], brief: {} };
-  const routes = g.routes ?? [];
-  const newRoutes = g.newRoutes ?? [];
-  return {
-    criteria: g.acceptanceCriteria.map((c) => c.trim()).filter(Boolean),
-    brief: {
-      constraints: bullets([...g.constraints, ...g.nonGoals.map((n) => `Not in scope: ${n}`)]),
-      dependencies: bullets(g.dependencies),
-      assumptions: bullets(g.assumptions),
-      validation: bullets(g.validation),
-      questions: bullets(g.openQuestions),
-      ...(routes.length ? { routes } : {}),
-      ...(newRoutes.length ? { newRoutes } : {}),
-      ...(g.lane ? { lane: g.lane } : {}),
-    },
-    ...(g.lane ? { grooming: { model: g.modelId, at: g.acceptedAt ?? g.groomedAt, summary: g.assistantSummary, by: 'owner' as const } } : {}),
-  };
 }

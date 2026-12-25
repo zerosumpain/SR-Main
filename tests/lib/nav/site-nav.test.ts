@@ -23,8 +23,6 @@ describe('activeSection', () => {
     expect(activeSection('/jkai/intel/sources')?.id).toBe('jkai-intel');
     expect(activeSection('/jkai/codegraph/ask')?.id).toBe('jkai-codegraph');
     expect(activeSection('/jkai/develop/42')?.id).toBe('jkai');
-    // The archive console still lives under /jkai/builds and must keep a section.
-    expect(activeSection('/jkai/builds/42')?.id).toBe('jkai');
     expect(activeSection('/jkai')?.id).toBe('jkai');
   });
 
@@ -40,7 +38,6 @@ describe('parentHref — the common way back', () => {
   it('walks one level up, never straight home', () => {
     expect(parentHref('/blog/some-post')).toBe('/blog');
     expect(parentHref('/jkai/develop/42')).toBe('/jkai/develop');
-    expect(parentHref('/jkai/builds/42')).toBe('/jkai/builds');
     expect(parentHref('/jkai/intel/sources')).toBe('/jkai/intel');
     expect(parentHref('/health/activities/17')).toBe('/health/activities');
     expect(parentHref('/projects/engine-room/daydream/inbox')).toBe('/projects/engine-room/daydream');
@@ -281,7 +278,7 @@ describe('rooms', () => {
     expect(roomFor('/admin/content/blog/new')?.id).toBe('show');
     expect(roomFor('/home/people')?.id).toBe('life');
     expect(roomFor('/jkai/canvas/abc')?.id).toBe('make');
-    expect(roomFor('/jkai/builds/42')?.id).toBe('make');
+    expect(roomFor('/jkai/develop/improvement')?.id).toBe('make');
     expect(roomFor('/deepdive/abc')?.id).toBe('know');
   });
 

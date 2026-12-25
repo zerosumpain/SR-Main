@@ -229,7 +229,7 @@ export function messageFor(row: LedgerRow): PushMessage {
   const deadline = row.category === 'daydream' && data.ring === 'deadline';
   const loud = row.severity === 'alert' || connections || reminder || deadline;
   const level: InterruptionLevel = loud ? 'active' : 'passive';
-  // A commissioned build's stage push (`$lib/jkai/delivery-push`): the build
+  // A commissioned build's stage push: the build
   // and its links ride along so a tap can open the build, and one build's
   // pushes group under one thread on the lock screen.
   const buildId = data.kind === 'delivery' ? str(data.buildId) : undefined;

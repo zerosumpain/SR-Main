@@ -1,5 +1,4 @@
 import type { ActivityHandler } from './types';
-import { buildProgressCheck } from './activities/build-progress-check';
 import { homeObserve } from './activities/home-observe';
 import { householdLive } from './activities/household-live';
 import { daydreamFeatures } from './activities/daydream-features';
@@ -19,13 +18,11 @@ import { newsBrief } from './activities/news-brief';
 import { familySteps, familySteps4pm } from './activities/family-steps';
 import { familyBacklogDigest } from './activities/family-backlog';
 import { forecastNightly } from './activities/forecast-nightly';
-import { forgeSchedulesActivity } from './activities/forge-schedules';
 import { modelRouting } from './activities/model-routing';
 import { voiceDrift } from './activities/voice-drift';
 import { wishlistSweep } from './activities/wishlist-sweep';
 import { securityAdvisories } from './activities/security-advisories';
 import { nightlySuite } from './activities/nightly-suite';
-import { sandboxProof } from './activities/sandbox-proof';
 
 /**
  * The full set of available heartbeat activity handlers. The engine looks
@@ -34,7 +31,6 @@ import { sandboxProof } from './activities/sandbox-proof';
  */
 const handlers: ActivityHandler[] = [
   newsBrief,
-  buildProgressCheck,
   homeObserve,
   householdLive,
   daydreamFeatures,
@@ -56,13 +52,11 @@ const handlers: ActivityHandler[] = [
   familySteps4pm,
   familyBacklogDigest,
   forecastNightly,
-  forgeSchedulesActivity,
   modelRouting,
   voiceDrift,
   wishlistSweep,
   securityAdvisories,
   nightlySuite,
-  sandboxProof,
 ];
 
 const byName = new Map(handlers.map((h) => [h.name, h]));

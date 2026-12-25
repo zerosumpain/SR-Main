@@ -3,6 +3,7 @@ import { jkaiBuilds, projectVisibility } from '$lib/db/schema';
 import { isNotNull, or, desc } from 'drizzle-orm';
 import { resolveVisibilityMap, isProjectPublic, isProjectSlug } from '$lib/projects/visibility';
 import { isOwnerEmail } from '$lib/server/access';
+import { SMALL_APPS } from '$lib/projects/small-apps.server';
 import { OWNER_ONLY_CARDS } from '$lib/projects/owner-cards.server';
 import { PROJECT_CARDS } from '$lib/projects/cards';
 import { OLD_VIEW_COOKIE, chooseProjectsView } from '$lib/projects/view-choice';
@@ -94,10 +95,18 @@ export const load: PageServerLoad = async (event) => {
     })
     .filter((p) => isProjectSlug(p.slug));
 
+  // The one-page apps in the repository, as the same kind of card. An old build
+  // of the same name gives way: the route serves the app.
+  const apps = SMALL_APPS.map((a) => ({
+    id: `app:${a.slug}`, title: a.title, prompt: a.blurb, publishedSlug: null, projectSlug: a.slug, cardTitle: a.title, cardBlurb: a.blurb || null, cardTag: 'One page',
+    iterationsCompleted: 0, createdAt: null, updatedAt: null, slug: a.slug, source: 'app' as const,
+  }));
+  const listed = [...apps, ...projectPublishes.filter((p) => !apps.some((a) => a.slug === p.slug))];
+
   // Attach each build's resolved visibility; hide private builds from the
   // public. A build with no visibility row is PRIVATE (see $lib/projects/
   // visibility) — publishing does not put it on the index, the toggle does.
-  const withVis = projectPublishes.map((p) => ({
+  const withVis = listed.map((p) => ({
     ...p,
     isPublic: isProjectPublic(visibility, p.slug!),
   }));

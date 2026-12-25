@@ -50,19 +50,11 @@ export const HOOK_BYPASSES: string[] = [
   '/api/trails/segments', // POST ONLY — loopback + MAINTENANCE_SECRET, re-checked in the handler.
   // GET on the same path is NOT bypassed: it answers with segment geometry, and a
   // GPS trace starts at the front door. Only the idempotent rebuild is reachable.
-  // Starting a studio build. POST only, STUDIO_SERVICE_TOKEN as a Bearer,
-  // constant-time compared, refused entirely when the var is unset or under 32
-  // chars — see $lib/server/studio-auth. Re-checked in the handler, which also
-  // applies its own 3/hour ceiling because the hook's RATE_LIMITS pass is
-  // skipped for a tokened call. Deliberately NOT loopback-gated: cloudflared
-  // makes every VPS request look like 127.0.0.1, so loopback proves nothing
-  // here. The action is reversible and cannot publish.
-  '/api/jkai/studio', // POST only, STUDIO_SERVICE_TOKEN
   // The tool-invoke lane: Main serving its catalogue to a chat process outside
   // it. POST only, Bearer, constant-time compared, refused when unset or under
   // 32 chars — and there are TWO credentials, the second of which opens the 25
   // destructive tools and is unset by default. See $lib/server/invoke-auth.
-  // Not loopback-gated, for the reason /api/jkai/studio is not: cloudflared
+  // Not loopback-gated: cloudflared
   // makes every VPS request look like 127.0.0.1.
   '/api/platform/tools/invoke', // POST only, JKAI_INVOKE_TOKEN / JKAI_INVOKE_DESTRUCTIVE_TOKEN
   // What tools exist and which need a human — the other half of the same seam,
@@ -85,18 +77,6 @@ export const HOOK_BYPASSES: string[] = [
   // NOT a tree here.
   '/api/jkai/intel/chat-context', // POST only, JKAI_INVOKE_TOKEN or owner
   '/api/jkai/intel/extract-thread', // POST only, same
-  // Autonomous-builder tool bridge. HMAC-over-build-id bearer token, verified
-  // in $lib/jkai/tool-bridge. Named one path at a time on purpose: the sibling
-  // /api/jkai/tools/promote has NO auth of its own and must stay owner-gated.
-  '/api/jkai/tools/manifest', // JKAI_BRIDGE_TOKEN
-  '/api/jkai/tools/invoke', // JKAI_BRIDGE_TOKEN
-  // Same bridge token, same reason: scripts/studio-image.mjs runs inside a
-  // build with no session and draws one chapter illustration. POST only, and
-  // the handler caps the subject length before it spends anything.
-  '/api/jkai/studio/image', // JKAI_BRIDGE_TOKEN
-  // Read-only search over research the owner has already gathered, POST only,
-  // same per-build bridge token. Publishes no new data.
-  '/api/jkai/studio/research', // JKAI_BRIDGE_TOKEN
   // The homeserv scanner posts extracted graph units here; the transcripts are
   // 858 MB and exist only on homeserv, so extraction cannot happen on the VPS.
   // POST only, Bearer CLAUDE_CHANGELOG_SECRET, and it FAILS CLOSED when that is
@@ -178,6 +158,7 @@ export const HOOK_PAGE_PREFIX_BYPASSES: string[] = ['/tools'];
  * doesn't flag them every run.
  */
 export const HOOK_NON_BYPASSES: string[] = [
+  '/jkai/builds', // the retired build pages: a redirect to /jkai/develop, which is gated
   '/api', // the catch-all that REQUIRES auth for APIs
   '/projects', // share-token (?t=) handling; /projects is public via PUBLIC_PATHS
   // A 308 to the /health hub, emitted before the auth gate so a stale bookmark
@@ -224,7 +205,6 @@ export const BYPASS_GUARDS: Record<string, string> = {
   '/api/deepdive/index-sources': 'loopback + MAINTENANCE_SECRET',
   '/api/deepdive/reindex-facts': 'loopback + MAINTENANCE_SECRET',
   '/api/trails/segments': 'POST only · loopback + MAINTENANCE_SECRET (GET stays gated)',
-  '/api/jkai/studio': 'POST only · STUDIO_SERVICE_TOKEN',
   '/api/internal/spend':
     "POST only · SPEND_READ_TOKEN (constant-time, 32+) · refused when the request carries CF-Connecting-IP, so loopback only; the owner's normalised bank transactions for SR-Spend",
   '/api/internal/spend/deals':
@@ -245,10 +225,6 @@ export const BYPASS_GUARDS: Record<string, string> = {
   '/api/platform/models/usage': 'POST only · MODEL_SERVICE_TOKEN_<APP>; an extracted app records LLM usage in the cost ledger',
   '/api/jkai/intel/chat-context': 'POST only · JKAI_INVOKE_TOKEN or owner session; intel context for a chat turn',
   '/api/jkai/intel/extract-thread': 'POST only · JKAI_INVOKE_TOKEN or owner session; fire-and-forget extraction',
-  '/api/jkai/tools/manifest': 'JKAI_BRIDGE_TOKEN',
-  '/api/jkai/tools/invoke': 'JKAI_BRIDGE_TOKEN',
-  '/api/jkai/studio/image': 'JKAI_BRIDGE_TOKEN',
-  '/api/jkai/studio/research': 'JKAI_BRIDGE_TOKEN',
   '/api/jkai/codegraph/ingest': 'Bearer CLAUDE_CHANGELOG_SECRET',
   '/api/jkai/codegraph/query': 'CLAUDE_CHANGELOG_SECRET or owner session',
   '/health': 'public page · owner payload withheld without a session',

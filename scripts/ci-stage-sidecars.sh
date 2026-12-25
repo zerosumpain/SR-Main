@@ -5,8 +5,7 @@
 # `release` job deliberately has no `setup-node` and no `npm ci` (it says so in
 # ci.yml), so `npm run build:<sidecar>` cannot work there. The first version of
 # this script ran from `ci-release.sh`, warned on every sidecar, and exited 0 —
-# a deploy that reported success and changed nothing. `ci-stage-builder.sh` had
-# already documented this trap; it is in prebuild for exactly the same reason.
+# a deploy that reported success and changed nothing.
 #
 # Staging is separate from applying so the ordering is honest: nothing restarts
 # until the release job has actually put the new web build live. A gate that
@@ -18,9 +17,6 @@
 #
 # NOT handled here, deliberately:
 #
-#   jkai-builder   Has its own path (`ci-stage-builder.sh`) with an apply-when-idle
-#                  watchdog, because restarting it kills the `pi` process of a
-#                  build in flight with no resume. Do not fold it into this.
 #   services/webframe  Docker, not systemd.
 set -euo pipefail
 
@@ -59,7 +55,7 @@ for entry in "${SIDECARS[@]}"; do
 
   # A staged directory either exists complete or does not exist, so the apply
   # step can never pick up a half-written bundle. Same discipline as
-  # ci-prebuild.sh and ci-stage-builder.sh.
+  # ci-prebuild.sh.
   DIR="$STAGE_ROOT/$NAME/$SHA"
   mkdir -p "$STAGE_ROOT/$NAME"
   rm -rf "$DIR.partial"; mkdir -p "$DIR.partial"

@@ -2,6 +2,7 @@ import { db } from '$lib/db';
 import { jkaiBuilds } from '$lib/db/schema';
 import { isNotNull, or } from 'drizzle-orm';
 import { STATIC_PROJECT_KEYS, isProjectSlug } from './visibility';
+import { SMALL_APPS } from './small-apps.server';
 
 // The static card keys live in ./visibility, next to the default they decide,
 // and are re-exported here because that is where every caller already imports
@@ -26,7 +27,7 @@ export async function getAllowedProjectKeys(): Promise<Set<string>> {
     .select({ slug: jkaiBuilds.publishedSlug, projectSlug: jkaiBuilds.projectSlug })
     .from(jkaiBuilds)
     .where(or(isNotNull(jkaiBuilds.publishedSlug), isNotNull(jkaiBuilds.projectSlug)));
-  const keys = new Set<string>(STATIC_PROJECT_KEYS);
+  const keys = new Set<string>([...STATIC_PROJECT_KEYS, ...SMALL_APPS.map((a) => a.slug)]);
   for (const b of builds) {
     if (isProjectSlug(b.slug)) keys.add(b.slug);
     if (isProjectSlug(b.projectSlug)) keys.add(b.projectSlug);

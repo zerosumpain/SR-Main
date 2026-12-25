@@ -111,7 +111,7 @@ export const LAYOUTS: Record<LayoutName, LayoutDef> = {
   },
   companion: {
     intent: 'A main column with a narrower companion beside it: notes, metadata, related, a running summary.',
-    suits: ['/news/[source]/[id]', '/research/[id]', '/jkai/builds/[id]'],
+    suits: ['/news/[source]/[id]', '/research/[id]'],
     columns: ['minmax(0, 1fr)', 'var(--layout-aside)'],
     rows: [
       ['tools', 'tools'],

@@ -17,7 +17,7 @@ cd "$ROOT"
 # candidate" equivalent to arbitrary code execution as the runner user, on a box
 # with passwordless sudo.
 #
-# Nothing leaves this directory except the four paths the upload step puts in
+# Nothing leaves this directory except the three paths the upload step puts in
 # it. Anything else is not a candidate to be fixed up, it is a candidate to be
 # thrown away.
 STAGING="${CANDIDATE_DIR:-$ROOT/.candidate}"
@@ -38,7 +38,6 @@ ENV_FILE="${CANDIDATE_ENV_FILE:-$ROOT/.env}"
 # candidate, which fails closed to a fresh build rather than shipping something
 # unverified.
 ALLOWED_FILES=(
-  packages/jkai-builder/dist/start.js
   packages/jkai-codex-bridge/dist/start.js
   packages/jkai-wa-worker/dist/start.js
 )
@@ -52,7 +51,6 @@ reject() {
   echo "==> Falling back to a fresh production build."
   rm -rf "$STAGING" "$ROOT/build"
   rm -f \
-    "$ROOT/packages/jkai-builder/dist/start.js" \
     "$ROOT/packages/jkai-codex-bridge/dist/start.js" \
     "$ROOT/packages/jkai-wa-worker/dist/start.js"
   report false
@@ -67,7 +65,7 @@ if find "$STAGING" -mindepth 1 ! -type d ! -type f -print -quit | grep -q .; the
   reject 'candidate contains a non-regular file (symlink, device or socket)'
 fi
 
-# Every file must be inside build/, or be one of the three named sidecars.
+# Every file must be inside build/, or be one of the two named sidecars.
 while IFS= read -r rel; do
   [ -n "$rel" ] || continue
   case "$rel" in

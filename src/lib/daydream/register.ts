@@ -117,8 +117,7 @@ export function registerEntries(rows: readonly RegisterRow[]): RegisterEntry[] {
       const slug = typeof data.slug === 'string' ? data.slug : null;
       const href =
         kind === 'research' && typeof data.sessionId === 'string' ? `/research/${data.sessionId}`
-        : (kind === 'promote' || kind === 'build') && slug ? ideaHref(slug)
-        : kind === 'prototype' && typeof data.buildId === 'string' ? `/jkai/builds/${data.buildId}`
+        : (kind === 'promote' || kind === 'build' || kind === 'prototype') && slug ? ideaHref(slug)
         : kind === 'watch' ? '/jkai/daydreams/watches'
         : null;
       out.push({

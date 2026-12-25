@@ -42,8 +42,8 @@
 #     hash markers, and every other file in the build is served with its
 #     exact bytes (scripts as JavaScript).
 #
-# The SSH lane is the one the other hand deploys use (deploy-builder.sh,
-# deploy-codex-bridge.sh, the Marbler bundle). Override with environment
+# The SSH lane is the one the other hand deploys use
+# (deploy-codex-bridge.sh, the Marbler bundle). Override with environment
 # variables; nothing secret lives here:
 #
 #   VPS_HOST  (157.180.19.38)   VPS_USER (johnk)   VPS_DIR (/opt/strange-rambling-svelte)

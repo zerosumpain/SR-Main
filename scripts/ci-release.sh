@@ -219,36 +219,6 @@ mkdir -p "$VPS_DIR/scripts/migrations"
 rsync -a scripts/migrations/2026-09-28-security-lifecycle.sql "$VPS_DIR/scripts/migrations/"
 rsync -a scripts/migrations/2026-09-28-daydream-commissions.sql "$VPS_DIR/scripts/migrations/"
 rsync -a scripts/migrations/2026-10-02-app-owned-schemas.sql "$VPS_DIR/scripts/migrations/"
-# The build smoke harness. `runStaticSmoke` shells out to this by path, and it
-# must live inside the repo — `import('playwright')` resolves from the script's
-# own directory. Shipped in #144 without this line, so the check reported
-# "skipped — playwright is not available" on every production build while CI
-# stayed green: the feature degrades silently by design, which is right for a
-# missing browser and wrong for a missing file.
-rsync -a scripts/smoke-static-app.mjs "$VPS_DIR/scripts/"
-# Same reasoning, same failure mode, for the Studio gate: runStudioGate shells
-# out to this by path, and without this line the gate is silently absent in
-# production — it reports { ran: false } forever and every studio build sails
-# through unchecked, with nothing to indicate the check never ran.
-rsync -a scripts/studio-gate.mjs "$VPS_DIR/scripts/"
-# The agent's own copy of that check, which it runs by hand via bash between
-# edits. Same allow-list trap: absent here, the command named in the studio
-# system prompt simply does not exist on the VPS, and the agent goes back to
-# working blind — which is the condition this whole change set exists to end.
-rsync -a scripts/studio-verify.mjs "$VPS_DIR/scripts/"
-# The design review's capture half. It IMPORTS studio-gate.mjs (for
-# injectBaseHref), so this line and the studio-gate one above are a pair —
-# shipping this without that one makes the import throw at load and the stage
-# reports { ran: false } forever, which is the same silent-absence trap again.
-rsync -a scripts/studio-shots.mjs "$VPS_DIR/scripts/"
-rsync -a scripts/studio-image.mjs "$VPS_DIR/scripts/"
-rsync -a scripts/studio-research.mjs "$VPS_DIR/scripts/"
-# The build-history graph's pull channel. The agent is told in REPO_SYSTEM_PROMPT
-# to run this by path, so the same allow-list trap applies exactly as above:
-# without this line the command named in the prompt does not exist on the VPS,
-# every invocation fails, and the agent falls back to rediscovering by hand —
-# the 10.5-discovery-actions-per-iteration behaviour this change set exists to
-# reduce. Nothing else would report the absence.
 # The rollback path. It is only useful if it is ON THE BOX before it is needed,
 # and this rsync line is the only thing that puts it there — a script without
 # one silently does not exist in production, which has caught this repo before.
@@ -258,7 +228,6 @@ rsync -a scripts/rollback.sh "$VPS_DIR/scripts/"
 # The worker's units, and what a rollback uses to stop or follow it.
 rsync -a scripts/main-worker.sh "$VPS_DIR/scripts/"
 
-rsync -a scripts/codegraph-query.mjs "$VPS_DIR/scripts/"
 rsync -a scripts/codegraph-tree-pass.mjs "$VPS_DIR/scripts/"
 mkdir -p "$VPS_DIR/scripts/lib"
 rsync -a scripts/lib/codegraph-snapshot.mjs scripts/lib/codegraph-scip.mjs "$VPS_DIR/scripts/lib/"
@@ -422,13 +391,6 @@ fi
   node "$VPS_DIR/scripts/apply-security-lifecycle.mjs"
 )
 
-# Only the part the restarting web app reads — the broker URL and token, via a
-# systemd drop-in. A second or two. The expensive half (source install, container
-# lifecycle, tunnel reconciliation, executor preflight, prune) is ~50s and runs
-# after the flip, because production does not depend on the sandbox being ready
-# and should not wait for it.
-./scripts/ci-development.sh pre
-
 echo "==> Ensuring service entrypoint + support dirs..."
 sudo sed -i "s|ExecStart=.*index.js|ExecStart=/usr/bin/node $VPS_DIR/scripts/server-with-ws.mjs|" \
   "/etc/systemd/system/$SERVICE.service"
@@ -502,9 +464,7 @@ if [ -n "$NPM_STAGED" ]; then
   echo "$LOCK_HASH" > "$STATE_DIR/lockfile.sha256"
 fi
 
-# Restarts ONLY the web app. The jkai-builder sidecar owns build-orchestrator
-# state and must survive web restarts — only scripts/deploy-builder.sh touches it.
-echo "==> Restarting $SERVICE (builder is unaffected)..."
+echo "==> Restarting $SERVICE..."
 sudo systemctl restart "$SERVICE"
 
 echo "==> Verifying against the PUBLIC url (not localhost — Caddy/cloudflared and"
@@ -541,7 +501,7 @@ if wait_for_public_release "$SHA" 90; then
   }
 
   # First, because the engines run nowhere between the web restart above and
-  # this: the heartbeat, scheduled and forge engines and the pollers. If the
+  # this: the heartbeat and scheduled engines and the pollers. If the
   # worker does not stay up, main-worker.sh returns the web app to running
   # everything itself.
   #
@@ -565,54 +525,10 @@ if wait_for_public_release "$SHA" 90; then
   # Apply sidecars only after the web candidate proves that its own commit is
   # publicly visible. A failed web candidate is rolled back without touching
   # the running systemd sidecars; their staged directories are inert.
-  #
-  # Before the sandbox, which can wait minutes for an active build: WhatsApp and
-  # the Codex bridge ran old code for as long as that took.
   echo "==> Applying staged sidecars..."
   postlive "sidecar apply" ./scripts/ci-apply-sidecars.sh
 
-  # The expensive half of the sandbox provisioning, moved here from before the
-  # flip. It is ~50s that production used to wait on for no reason: the live
-  # site does not read any of it, and a sandbox that fails to provision used to
-  # block a perfectly good web release.
-  echo "==> Provisioning the development sandbox..."
-  postlive "development sandbox provisioning" ./scripts/ci-development.sh post
-
   postlive "background worker" join_worker
-
-  # The builder's staged directory has deliberately been inert until now. Its
-  # watchdog must never apply a candidate merely because staging succeeded:
-  # schema application, web restart or the public SHA proof may still fail.
-  BUILDER_STAGE="$VPS_DIR/builder-releases/$SHA"
-  if [ ! -d "$BUILDER_STAGE" ]; then
-    # Post-live, so this is no longer an `exit 1`. The web release is serving
-    # and healthy; a missing builder candidate is a broken builder, not a
-    # broken site, and conflating the two is what made the badge unreadable.
-    echo "::warning::matching jkai-builder candidate was not staged at $BUILDER_STAGE"
-    FAILED_POSTLIVE="${FAILED_POSTLIVE}builder candidate missing, "
-  else
-    echo "==> Activating jkai-builder candidate for apply-when-idle..."
-    # Through postlive as well. These are two filesystem calls that have never
-    # failed, but they sit between the flip and the release-log ingest, and
-    # under `set -e` a failure here would skip the record of a commit that is
-    # already serving the public — the exact state this whole block exists to
-    # stop being possible.
-    postlive "builder candidate activation" bash -c '
-      ln -sfn "$1" "$2/builder-releases/pending.tmp" &&
-      mv -Tf "$2/builder-releases/pending.tmp" "$2/builder-releases/pending"
-    ' _ "$SHA" "$VPS_DIR"
-    # Use the existing service so this invocation serialises with its timer.
-    postlive "builder watchdog" sudo systemctl start jkai-builder-watchdog.service
-  fi
-
-  postlive "development sandbox verification" \
-    sudo bash -s -- "/opt/sr-development/sources/$SHA" <<'VERIFY'
-set -euo pipefail
-set -a
-. /opt/strange-rambling-svelte/.env
-set +a
-node "$1/scripts/ci-verify-development.mjs"
-VERIFY
 
   # Record what just went live (/releases). Deliberately AFTER the
   # public-URL check, so a build that never reached production is never logged
@@ -649,20 +565,6 @@ VERIFY
     CODEGRAPH_TOKEN="$CODEGRAPH_TOKEN" \
       node scripts/codegraph-tree-pass.mjs --ref "${GITHUB_SHA:-HEAD}" \
       || echo "    warn: codegraph tree pass failed (deploy is fine)"
-    # Then teach it what the builds did: every jkai build's gate history and
-    # every merged proposal, upserted on stable keys, so the first deploy
-    # backfills and each later one catches up. AFTER the tree pass, because the
-    # pass reads the deployed snapshot to tell a build's own breakage from a
-    # test that fails whatever changes. Server-side, since the history is in
-    # this box's database — hence a POST rather than a script with its own
-    # rsync line. Non-fatal for the same reason as the tree.
-    echo "==> Teaching the codegraph from build history..."
-    if LEARNED="$(curl -fsS --max-time 300 -X POST -H "authorization: Bearer $CODEGRAPH_TOKEN" -H 'content-type: application/json' \
-      --data '{"builds":{}}' http://127.0.0.1:4173/api/jkai/codegraph/ingest)"; then
-      echo "    ${LEARNED:0:400}"
-    else
-      echo "    warn: codegraph build-history pass failed (deploy is fine)"
-    fi
   fi
 else
   echo "==> ERROR: $PUBLIC_URL did not serve candidate sha $SHA with a healthy root within 90s. Service state:" >&2

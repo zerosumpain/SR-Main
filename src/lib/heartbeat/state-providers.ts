@@ -1,8 +1,6 @@
 import { db } from '$lib/db';
-import { jkaiBuildDeliveries, jkaiBuilds, researchSessions, workflowRuns, workflows, nodeExecutions } from '$lib/db/schema';
+import { researchSessions, workflowRuns, workflows, nodeExecutions } from '$lib/db/schema';
 import { eq, desc } from 'drizzle-orm';
-import { publishedLabel, publishedLink } from '$lib/builds/published-link';
-import type { DeliveryState } from '$lib/constants/development';
 
 /**
  * Pluggable per-task-kind state providers. Each entry is responsible for:
@@ -32,38 +30,10 @@ export interface TaskStateSnapshot {
 
 export type TaskStateProvider = (taskId: string) => Promise<TaskStateSnapshot | null>;
 
-const TERMINAL_BUILD_STATUSES = new Set(['completed', 'failed', 'cancelled']);
 const TERMINAL_RESEARCH_STATUSES = new Set(['complete', 'completed', 'failed', 'cancelled']);
 const TERMINAL_RUN_STATUSES = new Set(['completed', 'failed', 'cancelled']);
 
 const providers: Record<string, TaskStateProvider> = {
-  build: async (taskId) => {
-    const [b] = await db.select().from(jkaiBuilds).where(eq(jkaiBuilds.id, taskId)).limit(1);
-    if (!b) return { contextBlock: `(build ${taskId} not found)`, terminal: true };
-    const lines = [
-      `LATEST BUILD STATE`,
-      `  id:                ${b.id}`,
-      `  status:            ${b.status}`,
-      `  iterations done:   ${b.iterationsCompleted}`,
-      `  active minutes:    ${b.activeMinutesUsed}`,
-      `  cost so far:       $${b.costUsd}`,
-      `  consecutive fails: ${b.consecutiveFailures}`,
-      `  updated_at:        ${b.updatedAt}`,
-    ];
-    if (b.failure) lines.push(`  failure:           ${JSON.stringify(b.failure).slice(0, 200)}`);
-    // published_slug also holds a change request's PR URL or a compare ref, so
-    // it is resolved rather than prefixed: a bare `/${slug}` printed
-    // `/https://github.com/…/pull/416` into the heartbeat prompt.
-    const published = publishedLink(b.publishedSlug);
-    const publishedText = published?.href ?? publishedLabel(b.publishedSlug);
-    if (publishedText) lines.push(`  published:         ${publishedText}`);
-    return {
-      contextBlock: lines.join('\n'),
-      terminal: TERMINAL_BUILD_STATUSES.has(b.status),
-      summary: `${b.status} — iter ${b.iterationsCompleted}`,
-    };
-  },
-
   research: async (taskId) => {
     const [r] = await db.select().from(researchSessions).where(eq(researchSessions.id, taskId)).limit(1);
     if (!r) return { contextBlock: `(research ${taskId} not found)`, terminal: true };

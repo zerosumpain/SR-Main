@@ -150,12 +150,6 @@ describe('site surface', () => {
 
     // Genuinely world-readable.
     expect(by('/api/vitals/state')?.gate).toBe('open');
-    // Past the gate, but the handler enforces a bridge token.
-    expect(by('/api/jkai/tools/invoke')?.gate).toBe('self-gated');
-    expect(by('/api/jkai/tools/invoke')?.guard).toContain('JKAI_BRIDGE_TOKEN');
-    // The sibling with no auth of its own must stay owner-gated — the comment in
-    // gate-bypasses.ts calls this out by name.
-    expect(by('/api/jkai/tools/promote')?.gate).toBe('owner');
     // This page's own probe endpoint is owner-only.
     expect(by('/api/admin/estate/probe')?.gate).toBe('owner');
   });

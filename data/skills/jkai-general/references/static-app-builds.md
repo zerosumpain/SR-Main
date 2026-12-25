@@ -2,9 +2,9 @@
 
 ## The CSS to paste
 
-Copy this block into the `<head>` of the first `index.html` you pass to
-`register_chat_build`. Don't ship a raw build and wait to be asked for a
-re-skin — that costs a full rebuild round trip and John has called it out.
+Copy this block into the `<head>` of the page you pass to `publish_page`.
+Don't publish a raw page and wait to be asked for a re-skin: John has called it
+out.
 
 ```html
 <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,800&family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -49,22 +49,13 @@ For more component patterns — hover states, table styling, edge cases —
 
 ## The publish flow
 
-1. Compose the file body (or bodies) inline with the SR tokens baked in. No
-   staging, no `write_file`.
-2. Call `register_chat_build({title, prompt, files: [{path, content}, …]})` —
-   `path` is `"index.html"` (and any others), `content` is the literal body.
-   Returns `{id, detailUrl: '/jkai/builds/<id>', publishHint}`. Share
-   `detailUrl` with the user.
-3. **Reply:** `"Built it — /jkai/builds/<id>. Want me to publish to
-   /projects/<slug>/?"` The design system is already applied, so don't ask
-   about styling.
-4. **On "yes":** `build_control({id, action: 'publish'})`. The slug
-   auto-generates from the build title; do not pass your own.
-5. **On "no":** stop. The user can still click Publish on the card.
+**A page you can write yourself** (a small app, a report, a dashboard, up to
+4 MB in one HTML file): compose it with the SR tokens baked in, then call
+`publish_page`. It is live at `/projects/<slug>/` at once, for John
+signed in. Share that link. To change it, publish the same slug again.
 
-If the user wants further design iteration, `build_tweak({id, instruction:
-'<specific change>'})` — this is **async** (status goes to `running`, 1–5 min).
-Poll with `build_inspect({id})` when they ask "progress?".
-
-Use `register_chat_build`, not `build_create` — `build_create` triggers the
-full autonomous orchestrator, overkill for a 50-line app.
+**Anything bigger, or anything he wants kept in the code**: put it on the Claude
+Code queue with `develop_commission`. Say in the outcome that it is a one-page
+app and what it must do. If he wants it now, pass `startNow: true`, and only
+when he says so: it uses his Claude subscription. The preview and the pull
+request appear at `/releases/work`. `develop_status` says where it has got to.

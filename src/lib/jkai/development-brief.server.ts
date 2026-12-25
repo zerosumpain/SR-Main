@@ -1,25 +1,93 @@
 /**
  * The server half of the brief check: the route manifest, the one model pass
- * over the criteria, grooming that stores its own check, and the unattended
- * path that lets autopilot start a feature without a person.
+ * over the criteria, and grooming a backlog item with its check beside it.
  *
- * Runs in BOTH processes — the web app (grooming and Accept) and the builder
- * sidecar (autopilot) — so nothing here may reach a SvelteKit virtual module.
- * That is why the manifest comes from the deployed codegraph snapshot in
- * Postgres rather than `virtual:sr-route-manifest`: the sidecar is an esbuild
- * bundle with no vite plugins, and the snapshot is refreshed by every release
- * (`scripts/ci-release.sh` → `codegraph-tree-pass.mjs`).
+ * The manifest comes from the deployed codegraph snapshot in Postgres, which
+ * every release refreshes (`scripts/ci-release.sh` → `codegraph-tree-pass.mjs`).
  */
 import { createHash } from 'node:crypto';
 import { and, desc, eq, sql } from 'drizzle-orm';
 import { db } from '$lib/db';
 import { codegraphSnapshots } from '$lib/db/schema';
-import type { BriefLint, DeliveryState } from '$lib/constants/development';
-import { mutateDelivery } from './development-state.server';
-import { areaLessons } from '$lib/codegraph/build-lessons.server';
-import { groomBacklogBrief, groomDevelopmentBrief, type BacklogCandidate, type GroomBacklogInput, type GroomingModelResult, type readBriefFields } from './development-grooming.server';
-import { autopilotBriefDecision, lintBrief, parseCriteriaJudgement, type BriefInput, type GroomedBrief } from './development-brief';
-import { emitLog } from './log-emitter';
+import type { BriefLint } from '$lib/constants/development';
+import { getLLMClient } from '$lib/llm/client';
+import { coerceModelContext } from '$lib/constants/default-models';
+import { resolveDevelopmentAssessorModel } from '$lib/server/models/workload-settings';
+import { resolveChatAltOpenRouterModel } from '$lib/server/models/settings';
+import { resolveModelForProfile } from '$lib/routing/events';
+import { withActivity } from '$lib/context/activity';
+import { thinkingRequestParams } from '$lib/models/thinking';
+import { groomBacklogBrief, type BacklogCandidate, type GroomBacklogInput, type GroomingModelResult } from './development-grooming.server';
+import { lintBrief, parseCriteriaJudgement, type BriefInput, type GroomedBrief } from './development-brief';
+
+/**
+ * The first candidate that is not the builder's own model.
+ *
+ * Order is the precedence: the role's own resolution (pin → registry fallback →
+ * site default), then the agentic routing profile, then the owner's chosen
+ * alternate model. Every one of them is an operator setting or the nightly
+ * router's pick — none is a constant in code. When all of them are the
+ * builder's model the first is returned, marked not independent.
+ */
+export function pickIndependentAssessor<T extends { modelId?: string | null }>(candidates: Array<T | null | undefined>, buildModelId: string | null): T & { independent: boolean } {
+  const usable = candidates.filter((c): c is T => Boolean(c?.modelId));
+  const different = usable.find(c => c.modelId !== buildModelId);
+  if (different) return { ...different, independent: true };
+  return { ...(usable[0] ?? ({} as T)), independent: false };
+}
+
+/**
+ * The adversary's model, and whether it is genuinely a second opinion.
+ *
+ * Never throws for want of a pin. Until 2026-09-30 an unpinned role simply
+ * followed the site default, and with the builder on the same default every
+ * verdict ever recorded was the builder marking its own work (8 of 8, then 5 of
+ * 5 passes on a candidate whose gate was red). Now it looks further down the
+ * operator's own settings for a model that is not the builder's.
+ */
+export async function developmentAssessor(buildModelId: string | null) {
+  const role = await resolveDevelopmentAssessorModel();
+  if (role.modelId && role.modelId !== buildModelId) return { ...role, independent: true };
+  const [routed, alternate] = await Promise.all([
+    resolveModelForProfile('agentic').then(({ source: _source, ...model }) => model).catch(() => null),
+    resolveChatAltOpenRouterModel().catch(() => null),
+  ]);
+  return pickIndependentAssessor<{ provider?: string; modelId: string }>([role, routed, alternate], buildModelId);
+}
+
+/**
+ * One adversary call that always comes back with an answer or a clear reason.
+ *
+ * The first unattended review (build 29915e85, 2026-10-01) failed with
+ * "Unexpected end of JSON input": the OpenRouter reviewer spent all 6,000 of
+ * its max_tokens on reasoning (reasoning_tokens 6000, content empty) and the
+ * parser met an empty string. That is the known reasoning-eats-the-budget
+ * trap, and `thinkingRequestParams` already carries its fix — so the call asks
+ * for low effort, and if the reply is still empty retries once with reasoning
+ * off. Every adversary call goes through here: the criteria review, the veto,
+ * the brief's model check and answering a question from the brief.
+ */
+export async function assessorCompletion(
+  assessor: { provider?: string; modelId: string },
+  request: { system: string; user: unknown; maxTokens: number; temperature: number; timeoutMs: number },
+): Promise<{ content: string; model: string }> {
+  const ctx = coerceModelContext(assessor);
+  const { client, model } = await getLLMClient(ctx);
+  for (const level of ['low', 'off'] as const) {
+    const response = await withActivity('development-assessor', () => client.chat.completions.create({
+      model, temperature: request.temperature, max_tokens: request.maxTokens,
+      ...thinkingRequestParams(ctx.provider, level, ctx.modelId),
+      messages: [
+        { role: 'system', content: request.system },
+        // Cast: our ContentPart is wider than the SDK's union.
+        { role: 'user', content: request.user as never },
+      ],
+    }, { timeout: request.timeoutMs, maxRetries: 0 }));
+    const content = (response.choices?.[0]?.message?.content ?? '').trim();
+    if (content) return { content, model };
+  }
+  throw new Error(`The reviewer model (${model}) returned no answer twice, even with reasoning off. The assessment is not recorded; it will be retried.`);
+}
 
 const MANIFEST_TTL_MS = 5 * 60 * 1000;
 let manifest: { at: number; routes: string[] } | null = null;
@@ -70,9 +138,7 @@ export async function checkBrief(input: BriefInput, revision: number, options: {
     return { ...lint, judged: options.previous.judged, findings: [...lint.findings, ...options.previous.findings.filter(f => f.source === 'model' && f.kind === 'criterion')] };
   }
   try {
-    const { developmentAssessor } = await import('./development-review.server');
     const assessor = await developmentAssessor(options.buildModelId);
-    const { assessorCompletion } = await import('./development-review.server');
     const { content, model } = await assessorCompletion(assessor, { system: JUDGE_SYSTEM, user: JSON.stringify({ criteria: input.criteria.map((text, index) => ({ index, text: text.slice(0, 1000) })) }), maxTokens: 4000, temperature: 0, timeoutMs: 60000 });
     const findings = parseCriteriaJudgement(content, input.criteria);
     return { ...lint, judged: { key, model }, findings: [...lint.findings, ...findings] };
@@ -83,11 +149,6 @@ export async function checkBrief(input: BriefInput, revision: number, options: {
     return lint;
   }
 }
-
-export const briefInput = (state: DeliveryState): BriefInput => ({
-  outcome: state.brief.outcome, criteria: state.criteria.map(c => c.text), routes: state.brief.routes,
-  newRoutes: state.brief.newRoutes ?? [], lane: state.brief.lane,
-});
 
 export const groomedBriefInput = (g: GroomedBrief): BriefInput => ({
   outcome: g.outcome, criteria: g.acceptanceCriteria, routes: g.routes ?? [], newRoutes: g.newRoutes ?? [], lane: g.lane,
@@ -104,97 +165,4 @@ export async function groomBacklogItem(input: GroomBacklogInput, backlog: Backlo
   const result = await groomBacklogBrief(input, backlog);
   const lint = await checkBrief(groomedBriefInput(result.grooming), result.grooming.revision, { buildModelId: null, previous });
   return { ...result, grooming: { ...result.grooming, lint: { ...lint, by: 'owner' } } };
-}
-
-/**
- * Groom a brief and store the proposal WITH its check, so the owner reads the
- * lane and the findings beside the brief they apply to. Shared by the Refine
- * button and by autopilot, which is the only reason it is not inline in the
- * route.
- */
-export async function groomDelivery(buildId: string, state: DeliveryState, options: {
-  area: string; draft: ReturnType<typeof readBriefFields>; message: string; revision: number; by: 'owner' | 'autopilot';
-  prompt: string; buildModelId: string | null; buildChange?: { modelProvider?: string | null; modelId?: string | null };
-}) {
-  const turns = state.grooming?.turns ?? [];
-  const context = await (await import('$lib/codegraph/development.server')).contextForBuild(buildId).then(r => r.block)
-    .catch(() => 'Code context unavailable; do not invent repository dependencies.');
-  const proposal = await groomDevelopmentBrief({ ...options.draft, area: options.area }, options.message, await areaLessons(options.area), turns, context);
-  const next = state.brief.revision + 1;
-  const lint = await checkBrief({ outcome: proposal.brief.outcome, criteria: proposal.criteria, routes: proposal.brief.routes, newRoutes: proposal.brief.newRoutes, lane: proposal.brief.lane },
-    next, { buildModelId: options.buildModelId, previous: state.brief.lint });
-  return mutateDelivery(buildId, 'brief_groomed', (s) => ({ ...s, originalAsk: s.originalAsk ?? options.prompt, area: options.area,
-    brief: { ...proposal.brief, revision: s.brief.revision + 1, acceptedAt: null, lint: { ...lint, revision: s.brief.revision + 1, by: options.by } },
-    criteria: proposal.criteria.map((text, i) => ({ id: `criterion-${i + 1}`, text, verdict: 'unverified', evidence: '', revision: null })),
-    grooming: { ...proposal.grooming, by: options.by, turns: [...turns, ...(options.message ? [{ questions: options.draft.questions, answer: options.message }] : [])].slice(-12) },
-  }), options.revision, options.buildChange as Parameters<typeof mutateDelivery>[4]);
-}
-
-/**
- * One autopilot step on a brief nobody has accepted. `autopilotBriefDecision`
- * chooses; this only carries it out. Accepting spends no round — the round cap
- * is about implementation attempts — but every path here either moves the
- * brief forward or stops with the reason, so a run can no longer sit idle on an
- * unaccepted brief until the six-hour stall fires.
- */
-export async function autopilotBrief(
-  buildId: string, delivery: { revision: number; state: DeliveryState }, build: { modelId: string | null; prompt: string },
-  stop: (reason: string) => Promise<'stopped'>,
-): Promise<'idle' | 'assessed' | 'stopped'> {
-  const state = delivery.state;
-  const next = autopilotBriefDecision(state, Date.now());
-  try {
-    switch (next.action) {
-      case 'wait': return 'idle';
-      case 'stop': return stop(next.reason);
-      case 'groom': {
-        const b = state.brief;
-        const draft = { outcome: b.outcome || build.prompt, constraints: b.constraints, scope: b.scope ?? '', dependencies: b.dependencies ?? '', assumptions: b.assumptions ?? '',
-          questions: b.questions ?? '', validation: b.validation ?? '', routes: b.routes, newRoutes: b.newRoutes ?? [], criteria: state.criteria.map(c => c.text) };
-        await groomDelivery(buildId, state, { area: state.area, draft, message: '', revision: delivery.revision, by: 'autopilot', prompt: build.prompt, buildModelId: build.modelId });
-        await emitLog(buildId, 'system', 'Autopilot groomed the brief and checked its lane, routes and criteria.');
-        return 'assessed';
-      }
-      case 'lint': {
-        const lint = await checkBrief(briefInput(state), state.brief.revision, { buildModelId: build.modelId, previous: state.brief.lint });
-        await mutateDelivery(buildId, 'brief_checked', s => ({ ...s, brief: { ...s.brief, lint: { ...lint, by: 'autopilot' } } }), delivery.revision);
-        return 'assessed';
-      }
-      case 'answer': {
-        // The same judge that answers the worker's questions mid-build, held to
-        // the same rule: an answer must follow from the brief, or it escalates.
-        const { developmentAssessor } = await import('./development-review.server');
-        const { answerFromBrief } = await import('./development-autopilot.server');
-        const assessor = await developmentAssessor(build.modelId);
-        const answered: Array<{ question: string; answer: string }> = [];
-        for (const question of next.questions) {
-          const answer = await answerFromBrief(state, question, assessor).catch(() => null);
-          if (!answer) return stop(`Autopilot will not accept this brief on its own: a question in it needs you. ${question.slice(0, 180)}`);
-          answered.push({ question, answer });
-        }
-        const at = new Date().toISOString();
-        // Answered questions become decisions, which is where the worker's prompt
-        // and the Build tab already read "who settled this" from.
-        await mutateDelivery(buildId, 'brief_questions_answered', s => ({ ...s,
-          decisions: [...s.decisions, ...answered.map(a => ({ id: crypto.randomUUID(), ...a, answeredBy: 'autopilot' as const, answeredAt: at }))],
-          brief: { ...s.brief, questions: '', revision: s.brief.revision + 1, ...(s.brief.lint ? { lint: { ...s.brief.lint, revision: s.brief.revision + 1 } } : {}) },
-        }), delivery.revision);
-        await emitLog(buildId, 'system', `Autopilot answered ${answered.length} open question${answered.length === 1 ? '' : 's'} from the brief.`);
-        return 'assessed';
-      }
-      case 'accept': {
-        const at = new Date().toISOString();
-        await mutateDelivery(buildId, 'brief_accepted_by_autopilot', s => ({ ...s, stage: 'brief', acceptedAt: null, batch: null, gate: null,
-          preview: { url: null, status: 'unavailable', detail: 'The brief was accepted by autopilot; the first working page is next.' },
-          brief: { ...s.brief, acceptedAt: at, acceptedBy: 'autopilot' } }), delivery.revision, { prompt: state.brief.outcome });
-        await emitLog(buildId, 'system', 'Autopilot accepted the brief: the lane is the site, the brief check is clean and no question is open.');
-        return 'assessed';
-      }
-    }
-  } catch (error) {
-    const message = error instanceof Error ? error.message : 'Autopilot could not prepare the brief.';
-    // Contention, as in autopilotStep: the owner's page writes too.
-    if (/workspace changed|already active/i.test(message)) return 'idle';
-    return stop(message.slice(0, 400));
-  }
 }

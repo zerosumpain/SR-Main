@@ -1,17 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
   acceptGrooming,
-  autopilotBriefDecision,
   calculateReadiness,
-  deliveryBriefFrom,
-  lintBrief,
   type GroomedBrief,
   normaliseGrooming,
   renderBacklogBrief,
   stringList,
 } from './development-brief';
 import type { BacklogItemData } from '$lib/selfimprove/types';
-import { newDelivery } from './development';
 
 describe('backlog grooming', () => {
   it('scores readiness from the actual contract and blocks on open questions', () => {
@@ -127,33 +123,6 @@ describe('one brief: a groomed backlog item is a development brief', () => {
 
   it('reads a brief stored before the models were one exactly as it was stored', () => {
     const old = { ...groomed(), routes: undefined, newRoutes: undefined, lane: undefined, lint: undefined } as unknown as GroomedBrief;
-    const fields = deliveryBriefFrom(old);
-    expect(fields.brief).not.toHaveProperty('routes');
-    expect(fields.brief).not.toHaveProperty('lane');
-    // No lane means it was never asked where it belongs: its delivery grooms it.
-    expect(fields.grooming).toBeUndefined();
     expect(renderBacklogBrief({ title: 'Rail', detail: '', grooming: old })).not.toContain('Target routes');
-  });
-
-  it('hands a delivery the same brief, already groomed, so autopilot checks it rather than grooming it again', () => {
-    const fields = deliveryBriefFrom(groomed());
-    expect(fields.criteria).toEqual(['The /news page shows a rail card listing each line']);
-    expect(fields.brief).toEqual({
-      constraints: '- Owner only\n- Not in scope: No push alerts', dependencies: '- Rail feed', assumptions: '- Sample data is enough',
-      validation: '- A route test renders the card', questions: '', routes: ['/news'], newRoutes: ['/news/rail'], lane: { lane: 'site', reason: 'Reads site data' },
-    });
-    expect(fields.grooming).toEqual({ model: 'm', at: '2026-10-01T10:00:00.000Z', summary: '', by: 'owner' });
-
-    const state = newDelivery('Rail', 'Platform', fields.criteria, { autopilot: true });
-    state.autopilot!.startedAt = '2026-10-01T10:00:00.000Z';
-    Object.assign(state.brief, fields.brief);
-    state.grooming = fields.grooming;
-    expect(autopilotBriefDecision(state, Date.parse('2026-10-02T03:00:00Z'))).toEqual({ action: 'lint' });
-    const lint = lintBrief({ outcome: 'Rail', criteria: fields.criteria, routes: state.brief.routes, newRoutes: state.brief.newRoutes, lane: state.brief.lane }, ['/news'], state.brief.revision);
-    expect(lint.lane).toMatchObject({ lane: 'site', source: 'grooming' });
-  });
-
-  it('has nothing to hand over for an ungroomed item', () => {
-    expect(deliveryBriefFrom(undefined)).toEqual({ criteria: [], brief: {} });
   });
 });

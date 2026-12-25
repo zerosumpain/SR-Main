@@ -72,7 +72,7 @@ describe('tool registry', () => {
   it('uses new naming convention (no site_ or jkai_ prefix)', () => {
     expect(isRegisteredTool('health_stats')).toBe(true);
     expect(isRegisteredTool('site_health_stats')).toBe(false);
-    expect(isRegisteredTool('build_create')).toBe(true);
+    expect(isRegisteredTool('publish_page')).toBe(true);
     expect(isRegisteredTool('jkai_start_build')).toBe(false);
     expect(isRegisteredTool('blog_list')).toBe(true);
     expect(isRegisteredTool('site_blog_list')).toBe(false);
@@ -85,17 +85,6 @@ describe('tool registry', () => {
       'workflow_remove_node', 'workflow_add_edge', 'workflow_remove_edge',
       'workflow_update_edge', 'workflow_add_schedule', 'workflow_update_schedule',
       'workflow_remove_schedule',
-    ];
-    for (const name of expected) {
-      expect(isRegisteredTool(name)).toBe(true);
-    }
-  });
-
-  it('has build inspection and update tools', () => {
-    const expected = [
-      'build_inspect', 'build_get_iteration', 'build_get_plan',
-      'build_get_logs', 'build_list_files', 'build_read_file',
-      'build_tweak', 'build_write_file', 'build_delete',
     ];
     for (const name of expected) {
       expect(isRegisteredTool(name)).toBe(true);

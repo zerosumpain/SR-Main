@@ -41,7 +41,6 @@ describe('build-room routes', () => {
   it('never opens the rooms that are personal, or show lesson text', () => {
     for (const id of [
       '/jkai/develop/[id]',
-      '/jkai/builds/[id]',
       '/releases/work',
       '/jkai/codegraph/ask',
       '/jkai/codegraph/review',

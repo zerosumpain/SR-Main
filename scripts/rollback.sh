@@ -22,9 +22,9 @@
 #     bad release and stays forward. Rolling code back onto a newer schema is
 #     usually fine (the columns the old code reads still exist) and is exactly
 #     wrong when the release dropped or renamed something.
-#   * It does NOT roll the sidecars back — jkai-builder, jkai-codex-bridge,
+#   * It does NOT roll the sidecars back — jkai-codex-bridge and
 #     jkai-wa-worker keep running whatever ci-apply-sidecars.sh last applied.
-#   * It does NOT touch the development sandbox or the Webframe container.
+#   * It does NOT touch the Webframe container.
 #
 # It moves the WEB CODE and nothing else. If the bad release also changed the
 # schema, roll back and then deal with the schema deliberately — the banner

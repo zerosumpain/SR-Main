@@ -17,6 +17,7 @@ import { register } from '$lib/tools/registry-internal';
 import type { ToolExecContext, ToolResult } from '$lib/tools/registry-internal';
 import { refuseUnlessOwner } from '$lib/tools/tools/owner-only';
 import { askCard, askProblem, askTitle, lineBehind } from './ask';
+import { canStart } from '$lib/selfimprove/handoff';
 
 const DESK = '/releases/work';
 const words = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
@@ -25,6 +26,7 @@ const list = (v: unknown): string[] => (Array.isArray(v) ? v.filter((c): c is st
 const ASK_PARAMS = {
   outcome: { type: 'string', description: "What should change, in John's own words, plus any constraints or context. The first line is its title." },
   criteria: { type: 'array', items: { type: 'string' }, description: 'Optional: what it must do to be right, a line each.' },
+  startNow: { type: 'boolean', description: 'True only when John says he wants it now. The worker then takes it within a minute, ahead of what nobody has started. It uses his Claude subscription.' },
 };
 
 /** The second wall behind `principalRefusal`: he is here, and it is him. */
@@ -48,7 +50,8 @@ register({
     const text = words(args.outcome);
     const { placeAnAsk } = await import('./queue.server');
     const { handoff, ahead } = await placeAnAsk(text);
-    return { success: true, data: { card: askCard({ text, repo: handoff.repo, ahead, criteria: list(args.criteria).length }), refusal: askProblem(text) } };
+    const start = args.startNow === true ? (canStart(handoff) ? 'now' : 'cannot') : undefined;
+    return { success: true, data: { card: askCard({ text, repo: handoff.repo, ahead, criteria: list(args.criteria).length, start }), refusal: askProblem(text) } };
   },
 });
 
@@ -59,8 +62,8 @@ register({
   lane: 'commission',
   description:
     `Ask for a change to the Strange Ramblings site or any of John's apps: it joins the queue Claude Code works through, in the right repository, and stops at a pull request for him to test and merge on ${DESK}. John confirms a card first. ` +
-    'Use for a change that needs code: a page, a route, a component, a schema change, a new node type, a bug fix. For a self-contained app use build_create; for a one-off page use publish_page; for a new tool try author_ephemeral_tool first. ' +
-    'Nothing starts at once, so do not promise when. Only where John can approve the card himself: /jkai in a browser, or the iPhone app with Face ID. The same ask twice is one item.',
+    'Use for a change that needs code: a page, a route, a component, a schema change, a new node type, a bug fix. For a small app of one page, say so in the outcome: it goes to /projects/<name>/, private until he opens it. For a one-off page you can write yourself use publish_page; for a new tool try author_ephemeral_tool first. ' +
+    'It waits for him to press Start unless he asked for it now (startNow), and a build takes from ten minutes to a couple of hours, so do not promise when. Only where John can approve the card himself: /jkai in a browser, or the iPhone app with Face ID. The same ask twice is one item.',
   parameters: { type: 'object', properties: ASK_PARAMS, required: ['outcome'] },
   category: 'Develop',
   toolset: 'develop',
@@ -70,13 +73,14 @@ register({
     if (refused) return refused;
     const { askFor } = await import('./queue.server');
     try {
-      const res = await askFor({ text: words(args.outcome), criteria: list(args.criteria), from: 'in a chat with jkai' });
+      const res = await askFor({ text: words(args.outcome), criteria: list(args.criteria), from: 'in a chat with jkai', start: args.startNow === true });
       if (!res.ok) return { success: false, error: res.reason };
       return {
         success: true,
         data: {
           title: askTitle(res.title), repository: res.repo, href: DESK, already: res.already,
-          note: res.already ? `That is already in the queue, at ${DESK}.` : `In line for Claude Code in ${res.repo}, ${lineBehind(res.ahead)}. It will be at ${DESK} to test when its pull request is open.`,
+          started: res.started,
+          note: res.started ? `Claude Code takes it within a minute, in ${res.repo}. The preview will be at ${DESK}.` : res.already ? `That is already in the queue, at ${DESK}.` : `In line for Claude Code in ${res.repo}, ${lineBehind(res.ahead)}. It will be at ${DESK} to test when its pull request is open.`,
         },
       };
     } catch (err) {

@@ -22,6 +22,13 @@ archive linked from `docs/README.md`.
   removing declarations used by another application. Schema changes go through
   the established release process; do not push a local schema to production.
 
+## Small apps
+
+A one-page app asked for on the queue is one self-contained HTML file,
+`src/lib/projects/apps/<name>.html`; it is served at `/projects/<name>/`,
+private by default. Read the README in that folder. New
+`src/routes/projects/<x>` folders are refused by the boundary check.
+
 ## Application boundaries and permissions
 
 Drive, Health, Policy applications, Workflows and JKAI Core have their own
@@ -65,8 +72,7 @@ by production must be included in the release staging process.
 ## Field studies
 
 The Svelte field-study kit (`src/lib/fieldstudy/`, `field-study-system/`) was deleted
-unused on 2026-10-01. The `.fs-*` CSS in `src/app.css` remains for The Engine Room and the
-studio gate.
+unused on 2026-10-01. The `.fs-*` CSS in `src/app.css` remains for The Engine Room.
 
 Hard constraints, in priority order over any aesthetic judgement:
 

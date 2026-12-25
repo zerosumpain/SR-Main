@@ -32,7 +32,7 @@ register({
       query: {
         type: 'string',
         description:
-          'CGQL. e.g. `file:src/lib/jkai/executor.ts | hops 1` or `fingerprint:typecheck:TS2345` or `topic:"the tool bridge"`.',
+          'CGQL. e.g. `file:src/lib/jkai/sandbox.ts | hops 1` or `fingerprint:typecheck:TS2345` or `topic:"the tool bridge"`.',
       },
       repo: { type: 'string', description: 'Repo to search. Defaults to SR-Main (the personal site).' },
     },

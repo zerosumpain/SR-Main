@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The SR-Main background worker on the VPS: one systemd unit running the same
 # release as the web app with JKAI_SERVICE_ROLE=worker, so the heartbeat,
-# scheduled and forge engines, the pollers and the watches leave the process
+# scheduled engines, the pollers and the watches leave the process
 # that serves pages. The web app runs as JKAI_SERVICE_ROLE=http beside it.
 # See src/lib/server/service-role.ts for which services each role owns.
 #
@@ -59,7 +59,7 @@ install_units() {
   done
   {
     printf '%s\n' '[Unit]' \
-      'Description=Strange Ramblings background worker — the heartbeat, scheduled and forge engines and the pollers, off the web process (JKAI_SERVICE_ROLE=worker). scripts/main-worker.sh.'
+      'Description=Strange Ramblings background worker — the heartbeat and scheduled engines and the pollers, off the web process (JKAI_SERVICE_ROLE=worker). scripts/main-worker.sh.'
     role_dropin worker "PORT=$WORKER_PORT " | sed 1d
     printf '%s\n' 'Restart=always' 'RestartSec=5'
   } | sudo tee "$UNIT_DIR/$WORKER.service.d/90-role.conf" >/dev/null

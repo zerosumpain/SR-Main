@@ -103,8 +103,8 @@ export const FOLLOW_COPY = {
     eng: 'Guided. The backlog’s own groomer drafts and checks the brief; saving it stamps acceptedAt, which is what puts it in the Claude Code queue.',
   },
   prototype: {
-    plain: 'Builds a one-page sketch in the sandbox so I can see if an idea is worth a real build.',
-    eng: 'Guided. A sandbox build under its own token and time ceiling, shown in the cost line; refused when the subscription window is nearly used.',
+    plain: 'Has Claude Code build a one-page sketch, so I can see if an idea is worth a real build.',
+    eng: 'Guided. The same queue as every other change, started at once; the worker’s own spending limits apply.',
   },
   watch: {
     plain: 'Instead of building something, it watches for the thing and tells me when it happens. Stop removes it.',

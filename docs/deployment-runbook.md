@@ -84,20 +84,9 @@ red, treat the runner as open until you know why.
 
 ## 4. After the site is live
 
-The release job then updates the background worker, the WhatsApp worker, the
-Codex bridge and the development sandbox. A failure here turns the job red but
+The release job then updates the background worker, the WhatsApp worker and the
+Codex bridge. A failure here turns the job red but
 says `PRODUCTION HAS MOVED`: the site is serving the new commit.
-
-When the lockfile or the sandbox's own scripts change, the release also starts a
-complete isolated site build to prove the sandbox still works. That takes three
-to five minutes and runs on the server after the job has finished, so a green
-release does not mean it passed. The `sandbox-proof` heartbeat activity tells the
-owner if it fails, and the next release tries it again. On the server:
-
-```bash
-cat /opt/sr-development/proof.json
-sudo journalctl -u sr-development-proof
-```
 
 ## Expected timing
 
