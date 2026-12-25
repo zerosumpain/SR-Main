@@ -12,7 +12,7 @@
 //
 // Code does this, for nothing. A model sees only what comes out on top.
 
-import { addDays, money, type BacklogItem } from './mail-room';
+import { addDays, isMarketing, money, type BacklogItem } from './mail-room';
 
 export const PARTS = ['recent', 'date', 'ask', 'stake'] as const;
 export type Part = (typeof PARTS)[number];
@@ -77,7 +77,7 @@ export function rankItem(item: BacklogItem, now: Date): Ranked {
   const cash = minor >= 50_000 ? 6 : minor >= 10_000 ? 4 : minor >= 2_000 ? 2 : 0;
   why.stake = [cash && most ? money(minor, most.currency) : '', f?.change ? `changed: ${f.change.what}` : ''].filter(Boolean).join(', ');
 
-  const part = item.kind === 'bulk' ? MARKETING : 1;
+  const part = isMarketing(item) ? MARKETING : 1;
   const points: Points = {
     recent: Math.round(PART_MAX.recent * fade(age, RECENT_HALF_LIFE) * part),
     date: next ? Math.round(datePoints(daysTo(next.day, today)) * part) : 0,

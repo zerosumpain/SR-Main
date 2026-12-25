@@ -95,6 +95,9 @@ export interface BacklogItem {
   facts: Facts | null;
 }
 
+/** By what the reader called it. "bulk" is the sender's headers, and counts only where nothing has read it. The one list has the same rule in SQL (`$lib/today/mail-asks.server`). */
+export const isMarketing = (i: Pick<BacklogItem, 'kind' | 'category'>): boolean => (i.category ? i.category === 'offer' || i.category === 'newsletter' : i.kind === 'bulk');
+
 const SYMBOL: Record<string, string> = { GBP: '£', USD: '$', EUR: '€' };
 
 export function money(minor: number, currency: string): string {

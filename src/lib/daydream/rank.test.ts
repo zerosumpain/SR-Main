@@ -26,7 +26,16 @@ describe('what is looked at first', () => {
     expect(rankItem(item('b', '2026-12-01', { needsAction: true, actionBy: '2026-12-24' }), now)).toMatchObject({ points: { date: 40, ask: 15 }, why: { date: 'To do by 1 day ago' } });
   });
   it('halves marketing', () => {
-    expect(score(item('a', '2026-12-25', { kind: 'bulk' }))).toBe(Math.round(score(item('b', '2026-12-25')) / 2));
+    const half = Math.round(score(item('b', '2026-12-25')) / 2);
+    expect(score(item('a', '2026-12-25', { kind: 'bulk', category: null }))).toBe(half);
+    // Most of it is not sent as bulk: the reader's word for it is what counts.
+    expect(score(item('c', '2026-12-25', { kind: 'notification', category: 'offer' }))).toBe(half);
+    expect(score(item('d', '2026-12-25', { kind: 'correspondence', category: 'newsletter' }))).toBe(half);
+    expect(score(item('e', '2026-12-25', { kind: 'bulk', category: 'bill' }))).toBe(score(item('b', '2026-12-25')));
+  });
+  it('puts a bill due in a month above a sale that ends today', () => {
+    const on = (date: string) => ({ dates: [{ label: 'Ends', date, kind: 'expiry' }] });
+    expect(score(item('a', '2026-12-23', { category: 'bill', needsAction: true }, on('2027-01-20')))).toBeGreaterThan(score(item('b', '2026-12-25', { kind: 'notification', category: 'offer' }, on('2026-12-25'))));
   });
   it('adds up to what it shows, and never past each maximum', () => {
     const r = rankItem(item('a', '2026-12-25', { needsAction: true, actionBy: '2026-12-26' }, { amounts: [{ label: 'x', minor: 90_000, currency: 'GBP' }], change: { what: 'Price', from: '1', to: '2' } }), now);
