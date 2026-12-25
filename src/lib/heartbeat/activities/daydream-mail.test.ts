@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 type Row = { item: { id: string }; rank: { score: number; points: object }; older: boolean; critical: boolean };
 const row = (id: string, score: number, older = false): Row => ({ item: { id }, rank: { score, points: { recent: score, date: 0, ask: 0, stake: 0 } }, older, critical: false });
 const h = vi.hoisted(() => ({
-  rows: [] as Row[], file: [] as string[], marked: [] as Array<[string[], string]>, open: [] as unknown[], closed: 0, throws: false, allowed: true,
+  rows: [] as Row[], file: [] as string[], repeats: new Map<string, string[]>(), marked: [] as Array<[string[], string]>, open: [] as unknown[], closed: 0, throws: false, allowed: true,
   drain: null as { items: Array<{ id: string }>; older: number } | null, result: {} as Record<string, unknown>,
 }));
 
@@ -16,7 +16,7 @@ vi.mock('$lib/daydream/budget', () => ({
 vi.mock('$lib/daydream/model', () => ({ resolveDaydreamModel: vi.fn(async () => ({ provider: 'codex', modelId: 'm' })) }));
 vi.mock('$lib/daydream/mail-room', () => ({ itemText: (i: { id: string }) => `text ${i.id}` }));
 vi.mock('$lib/daydream/mail-room.server', () => ({
-  loadQueue: vi.fn(async () => ({ rows: h.rows, fresh: h.rows.filter((r) => !r.older).length, older: h.rows.filter((r) => r.older).length, file: h.file })),
+  loadQueue: vi.fn(async () => ({ rows: h.rows, fresh: h.rows.filter((r) => !r.older).length, older: h.rows.filter((r) => r.older).length, file: h.file, repeats: h.repeats })),
   markConsidered: vi.fn(async (ids: string[], as: string) => { h.marked.push([ids, as]); }),
 }));
 vi.mock('$lib/daydream/looks.server', () => ({
@@ -30,7 +30,7 @@ import { daydreamMail } from './daydream-mail';
 const run = () => daydreamMail.run({ now: new Date('2026-12-25T12:00:00Z'), config: { batch: 3 } } as never);
 
 beforeEach(() => {
-  Object.assign(h, { rows: [row('old-due', 70, true), row('new', 55), row('new-2', 40), row('old', 4, true)], file: [], marked: [], open: [], closed: 0, throws: false, drain: null, allowed: true });
+  Object.assign(h, { rows: [row('old-due', 70, true), row('new', 55), row('new-2', 40), row('old', 4, true)], file: [], repeats: new Map(), marked: [], open: [], closed: 0, throws: false, drain: null, allowed: true });
   h.result = { rounds: 1, toolCalls: 1, toolFailures: 0, rejected: ['note "X": cites unissued cards C9'], drained: [], passed: {}, steps: [{ tool: 'diary', asked: '14', failed: false }], error: null, notes: { proposed: 0, created: 0, merged: 0, suppressed: 0 } };
 });
 
@@ -56,6 +56,12 @@ describe('one ranked queue', () => {
     h.throws = true;
     expect(await run()).toMatchObject({ outcome: 'error' });
     expect(h.closed).toBe(2);
+  });
+  it('files the older ones on a matter with the newest, once that has been looked at', async () => {
+    h.repeats = new Map([['new', ['n2', 'n3']], ['old', ['o2']]]);
+    const { look } = (await run()).details as unknown as { look: import('$lib/daydream/looks').Look };
+    expect(h.marked).toEqual([[['old-due', 'new', 'new-2'], 'nothing'], [['n2', 'n3'], 'aggregate']]);
+    expect(look.items.map((i) => i.more)).toEqual([undefined, 2, undefined]);
   });
   it('keeps their places when the model never answered, or the budget is spent', async () => {
     h.result = { ...h.result, rounds: 0, error: 'down' };

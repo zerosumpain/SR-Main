@@ -92,3 +92,29 @@ export function inOrder<T extends { item: BacklogItem; rank: Ranked }>(rows: rea
   return [...rows].sort((a, b) =>
     b.rank.score - a.rank.score || (a.item.senderDomain ?? '~').localeCompare(b.item.senderDomain ?? '~') || b.item.observedAt.localeCompare(a.item.observedAt));
 }
+
+/** Seats one sender can have in a look. A firm that writes forty times a day is still one firm. */
+export const SEATS_EACH = 2;
+/** Behind these are people, not one sender. */
+const PEOPLE = /^(gmail|googlemail|outlook|hotmail|live|msn|icloud|me|mac|yahoo|btinternet|sky|aol)\./i;
+
+/** The next look's seats first, then everything else, both best first. Seats nobody else wants are not left empty. */
+export function seatsFirst<T extends { item: BacklogItem }>(ordered: readonly T[], seats: number): T[] {
+  const had = new Map<string, number>();
+  const seated = new Set<T>();
+  for (const r of ordered) {
+    if (seated.size >= seats) break;
+    const from = r.item.senderDomain;
+    if (from && !PEOPLE.test(from)) {
+      const n = had.get(from) ?? 0;
+      if (n >= SEATS_EACH) continue;
+      had.set(from, n + 1);
+    }
+    seated.add(r);
+  }
+  for (const r of ordered) {
+    if (seated.size >= seats) break;
+    seated.add(r);
+  }
+  return [...ordered.filter((r) => seated.has(r)), ...ordered.filter((r) => !seated.has(r))];
+}

@@ -14,7 +14,7 @@
   import { WEIGHT, thingsOfLook, thingsOfNow, thingsOfQueue } from '$lib/daydream/engine';
   import { ago, clock, stamp } from '$lib/daydream/format';
   import { PASSED_ASK, toolWords, type LookGroup, type LookItem, type LookNow, type Step } from '$lib/daydream/looks';
-  import { MARKETING, PARTS, PART_LABEL, PART_MAX, PART_RULE } from '$lib/daydream/rank';
+  import { MARKETING, PARTS, PART_LABEL, PART_MAX, PART_RULE, SEATS_EACH } from '$lib/daydream/rank';
   import type { Subject } from '$lib/daydream/looks.server';
   import type { PageData } from './$types';
 
@@ -191,7 +191,7 @@
               <span class="num" role="cell">{i + 1}</span>
               <span class="what" role="cell">
                 {@render subject(l.id)}
-                <span class="because">{PARTS.map((p) => l.why[p]).filter(Boolean).join(' · ')}{#if l.older}<em>Back catalogue</em>{/if}</span>
+                <span class="because">{PARTS.map((p) => l.why[p]).filter(Boolean).join(' · ')}{#if l.older}<em>Back catalogue</em>{/if}{#if l.more}<em>{l.more} more like it</em>{/if}</span>
               </span>
               {#each PARTS as p (p)}
                 <span class="cell" role="cell" title={l.why[p] || 'Nothing'}>
@@ -285,6 +285,7 @@
       <SectionHead kicker="The rules" title={['How the score', 'is made']} strap="Out of 100, worked out afresh before every look." />
       <dl class="rules">
         {#each PARTS as p (p)}<div class="rule-row"><dt>{PART_LABEL[p]}</dt><dd>{PART_RULE[p]}</dd></div>{/each}
+        <div class="rule-row"><dt>One sender</dt><dd>{SEATS_EACH} seats in a look at most. When a sender writes again and again about one thing, only the newest takes a seat, and the rest are filed with it.</dd></div>
         <div class="rule-row"><dt>Marketing</dt><dd>Counts for {MARKETING * 100}% of all four.</dd></div>
         <div class="rule-row"><dt>Then the model</dt><dd>It sees the facts taken from each email, never the email itself. It can check your diary, spending, home, health and past chats, and writes a note only when something is worth your time.</dd></div>
         <div class="rule-row"><dt>Then the second look</dt><dd>A sceptic reads the sources again, and the whole email. A note that is wrong, or that you would shrug at, is knocked down. One nobody could settle waits on the page without interrupting you, unless a date on it is close.</dd></div>

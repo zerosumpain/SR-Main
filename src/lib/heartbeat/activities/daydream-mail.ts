@@ -7,6 +7,7 @@ import { runThink } from '$lib/daydream/think/run';
 import { SETTINGS_ENABLED_KEY, errMsg } from '$lib/daydream/types';
 import { checkWords, type Look } from '$lib/daydream/looks';
 import { itemText } from '$lib/daydream/mail-room';
+import { seatsFirst } from '$lib/daydream/rank';
 import type { ActivityHandler } from '../types';
 
 const NAME = 'daydream-mail';
@@ -87,7 +88,9 @@ export const daydreamMail: ActivityHandler = {
     }
     const filed = queue.file.length;
     const filedBit = filed ? ` · ${filed} filed without a look` : '';
-    const rows = queue.rows.slice(0, seatsOf(cfg));
+    const order = seatsFirst(queue.rows, seatsOf(cfg));
+    const rows = order.slice(0, seatsOf(cfg));
+    const more = (id: string) => queue.repeats.get(id) ?? [];
     if (rows.length === 0) {
       return { outcome: 'skipped', summary: `nothing waiting${filedBit}`, details: { filed } };
     }
@@ -129,14 +132,17 @@ export const daydreamMail: ActivityHandler = {
         d.itemIds.forEach((id) => noted.set(id, d.thoughtId));
       }
       await markConsidered(rows.map((r) => r.item.id).filter((id) => !noted.has(id)), 'nothing', now);
+      // The newest was looked at, and spoke for them.
+      const spokenFor = rows.flatMap((r) => more(r.item.id));
+      if (spokenFor.length) await markConsidered(spokenFor, 'aggregate', now);
     }
     const held = new Set((result.checks ?? []).filter((c) => c.went === 'held').map((c) => c.id));
     const look: Look = {
       kind: 'mail',
       waiting: queue.rows.length,
-      missed: queue.rows[rows.length]?.rank.score ?? null,
+      missed: order.slice(rows.length).reduce<number | null>((m, r) => Math.max(m ?? 0, r.rank.score), null),
       items: rows.map(({ item, rank, older }) => ({
-        id: item.id, score: rank.score, points: rank.points, older, came: !looked ? 'unread' : !noted.has(item.id) ? 'passed' : held.has(noted.get(item.id)!) ? 'held' : 'note',
+        id: item.id, score: rank.score, points: rank.points, older, ...(more(item.id).length ? { more: more(item.id).length } : {}), came: !looked ? 'unread' : !noted.has(item.id) ? 'passed' : held.has(noted.get(item.id)!) ? 'held' : 'note',
         ...(noted.has(item.id) ? { noteId: noted.get(item.id) } : {}), ...(!noted.has(item.id) && result.passed[item.id] ? { why: result.passed[item.id] } : {}),
       })),
       groups: [],

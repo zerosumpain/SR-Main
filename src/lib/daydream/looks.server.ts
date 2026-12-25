@@ -12,7 +12,7 @@ import { LOOK_GONE_MS, daysLeft, questionLook, readLook, type Look, type LookNow
 import { fromOf, sourceHref } from './mail-room';
 import { COLUMNS, loadQueue, read, toItem, type QueueRow } from './mail-room.server';
 import type { SubjectWords } from './engine';
-import type { Points, Ranked } from './rank';
+import { seatsFirst, type Points, type Ranked } from './rank';
 import { questionLabel } from './think/notes';
 import { errMsg } from './types';
 
@@ -76,6 +76,8 @@ export async function loadTable(now = new Date()): Promise<{ now: LookNow | null
 export interface QueueLine {
   id: string;
   older: boolean;
+  /** Older ones on the same matter, which it speaks for. */
+  more: number;
   score: number;
   points: Points;
   why: Ranked['why'];
@@ -144,7 +146,8 @@ export async function loadWorking(now = new Date()): Promise<Working> {
   ]);
   const all = pulses.flatMap(pastLook);
   const looks = all.slice(0, LOOKS);
-  const lines = queue.rows.slice(0, SHOWN);
+  const seats = seatsOf(actions.find((a) => a.name === MAIL_ACTION)?.config);
+  const lines = seatsFirst(queue.rows, seats).slice(0, SHOWN);
   const noteIds = [...new Set(looks.flatMap((l) => l.look.items.flatMap((i) => (i.noteId ? [i.noteId] : []))))];
   const [notes, about, [lastMail]] = await Promise.all([
     noteTitles(noteIds),
@@ -157,8 +160,8 @@ export async function loadWorking(now = new Date()): Promise<Working> {
   return {
     now: live,
     queue: {
-      lines: lines.map((r) => ({ id: r.item.id, older: r.older, score: r.rank.score, points: r.rank.points, why: r.rank.why })),
-      seats: seatsOf(action(MAIL_ACTION)?.config),
+      lines: lines.map((r) => ({ id: r.item.id, older: r.older, more: queue.repeats.get(r.item.id)?.length ?? 0, score: r.rank.score, points: r.rank.points, why: r.rank.why })),
+      seats,
       fresh: queue.fresh,
       older: queue.older,
       bands: [80, 60, 40, 20, 0].map((from) => {

@@ -11,6 +11,7 @@ import { ownerThread } from '$lib/jkai/owner-threads';
 import { getFromExtracted } from '$lib/server/extracted-app';
 import { familyCalendar } from '../family-calendar.server';
 import { COLUMNS, read, toItem } from '../mail-room.server';
+import { newestOfEach } from '../repeats';
 import { DEFAULT_SUBJECT, errMsg } from '../types';
 import { activityTrace, calendarTrace, chatTrace, fileTrace, mailTrace, placeTrace, recordingTrace, researchTrace, tripTrace, type FileFacts, type Trace } from './traces';
 import type { Stream } from './shape';
@@ -39,7 +40,7 @@ async function mail(now: Date): Promise<Trace[]> {
     sql`${sourceBacklog.facts} ->> 'doneAt' IS NULL`,
     or(gte(sourceBacklog.observedAt, new Date(now.getTime() - MAIL_DAYS * DAY)), and(gte(sourceBacklog.observedAt, new Date(now.getTime() - 400 * DAY)), ahead)),
   )).orderBy(desc(sourceBacklog.observedAt)).limit(MAIL_MAX);
-  return all(rows.map((r) => mailTrace(toItem(r))));
+  return all(newestOfEach(rows.map(toItem), (i) => i).rows.map(mailTrace));
 }
 
 /** Any email that says all of it, however old. */

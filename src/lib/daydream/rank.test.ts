@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BacklogItem, Facts } from './mail-room';
-import { PARTS, PART_MAX, inOrder, rankItem } from './rank';
+import { PARTS, PART_MAX, SEATS_EACH, inOrder, rankItem, seatsFirst } from './rank';
 
 const now = new Date('2026-12-25T12:00:00Z');
 const item = (id: string, observedAt: string, over: Partial<BacklogItem> = {}, facts: Partial<Facts> = {}): BacklogItem => ({
@@ -46,5 +46,21 @@ describe('what is looked at first', () => {
   it('keeps a sender together when they are level', () => {
     const rows = [item('1', '2025-12-01', { senderDomain: 'z.test' }), item('2', '2025-12-02', { senderDomain: 'b.test' }), item('3', '2025-12-03', { senderDomain: 'z.test' })].map((i) => ({ item: i, rank: rankItem(i, now) }));
     expect(inOrder(rows).map((r) => r.item.id)).toEqual(['2', '3', '1']);
+  });
+});
+
+describe('who gets a seat', () => {
+  const rows = (...from: Array<string | null>) => from.map((senderDomain, i) => ({ item: item(`${i}`, '2026-12-25', { senderDomain }) }));
+  const ids = (xs: ReturnType<typeof rows>) => xs.map((x) => x.item.id);
+  it('lets no sender fill the table, and drops nobody', () => {
+    const out = seatsFirst(rows('ci.test', 'ci.test', 'ci.test', 'ci.test', 'bank.test', 'shop.test'), 4);
+    expect(ids(out)).toEqual(['0', '1', '4', '5', '2', '3']);
+    expect(SEATS_EACH).toBe(2);
+  });
+  it('leaves no seat empty for the sake of it', () => {
+    expect(ids(seatsFirst(rows('ci.test', 'ci.test', 'ci.test', 'bank.test'), 4))).toEqual(['0', '1', '2', '3']);
+  });
+  it('does not take everybody at one mail firm for one sender', () => {
+    expect(ids(seatsFirst(rows('gmail.com', 'gmail.com', 'gmail.com', 'bank.test', null), 3))).toEqual(['0', '1', '2', '3', '4']);
   });
 });
