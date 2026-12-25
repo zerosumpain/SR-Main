@@ -47,7 +47,6 @@ describe('the prebuild/release split across two machines', () => {
     expect(release).toContain('rsync -a scripts/migrations/2026-09-28-daydream-commissions.sql');
     expect(release.indexOf(installer)).toBeGreaterThan(release.indexOf('main-migrations.env'));
     expect(release.indexOf(installer)).toBeLessThan(release.indexOf('node_modules/.bin/drizzle-kit push'));
-    expect(release.indexOf(installer)).toBeLessThan(release.indexOf('./scripts/ci-development.sh pre'));
   });
   it('leaves an extracted application’s envelopes recoverable through lease expiry during deployment', () => {
     const release = readFileSync(join(ROOT, 'scripts/ci-release.sh'), 'utf8');
@@ -349,14 +348,6 @@ describe('release ordering around the symlink flip', () => {
 
   const FLIP = 'mv -Tf "$VPS_DIR/build.tmp" "$VPS_DIR/build"';
 
-  // The sandbox is ~50s of work the live site does not read. It used to run
-  // before the flip, so production waited for it AND a sandbox that failed to
-  // provision blocked a perfectly good web release.
-  it('provisions only what the restarting app reads before the flip', () => {
-    expect(at('./scripts/ci-development.sh pre')).toBeLessThan(at(FLIP));
-    expect(at('./scripts/ci-development.sh post')).toBeGreaterThan(at(FLIP));
-  });
-
   // npm ci DELETES node_modules first. Before this, that happened while the
   // PREVIOUS release was still serving, leaving 545 lazily-imported chunks
   // without a module tree for ~17s.
@@ -385,7 +376,6 @@ describe('release ordering around the symlink flip', () => {
     // production moved, /releases with no record, and a red badge identical to
     // a release that never touched the box. Observed in run 34773827353.
     expect(s).toContain('postlive "sidecar apply"');
-    expect(s).toContain('postlive "development sandbox provisioning"');
   });
 
   // The worker's 20s check overlaps the steps below it, but a worker that does
@@ -395,12 +385,7 @@ describe('release ordering around the symlink flip', () => {
     const join = at('postlive "background worker" join_worker');
     expect(start).toBeGreaterThan(at('if wait_for_public_release "$SHA" 90; then'));
     expect(start).toBeLessThan(at('postlive "sidecar apply"'));
-    expect(join).toBeLessThan(at('scripts/ci-verify-development.mjs'));
     expect(join).toBeLessThan(at('scripts/release-log/ingest.mjs'));
-  });
-
-  it('updates the sidecars before the sandbox, which can wait on a build', () => {
-    expect(at('postlive "sidecar apply"')).toBeLessThan(at('postlive "development sandbox provisioning"'));
   });
 
   it('refuses to "roll back" to the commit that is failing', () => {

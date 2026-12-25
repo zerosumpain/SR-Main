@@ -1,30 +1,16 @@
 #!/usr/bin/env node
 /**
- * codegraph-query.mjs — ask the build-history graph a question, mid-build.
+ * codegraph-query.mjs: ask the build-history graph a question from a shell.
  *
- * Usage, from the workspace:
- *   node <repo>/scripts/codegraph-query.mjs 'file:src/lib/jkai/executor.ts'
- *   node <repo>/scripts/codegraph-query.mjs 'fingerprint:typecheck:TS2345'
- *   node <repo>/scripts/codegraph-query.mjs 'topic:"how the tool bridge authenticates"'
+ *   node scripts/codegraph-query.mjs 'file:src/lib/jkai/sandbox.ts'
+ *   node scripts/codegraph-query.mjs 'topic:"how the tool bridge authenticates"'
  *
- * WHY THIS IS A SCRIPT AND NOT A TOOL
- *
- * The obvious design is a registered site tool the agent calls. That design is
- * dead on arrival here: all 5,214 tool actions recorded across 280 production
- * build iterations are pi's seven built-ins, and not one is a bridged site
- * tool — the bridge failed four different silent ways and logged "OK"
- * throughout. `bash` is the only transport that has never been stripped,
- * because `buildToolAllowlist` seeds its allow-list from `BASE_PI_TOOLS` and
- * bash is in that constant by construction.
- *
- * So this is a script, invoked over bash, exactly like scripts/studio-research.mjs
- * — the one mid-build retrieval pattern in this repo with a working track record.
- *
+ * Needs CLAUDE_CHANGELOG_SECRET. JKAI_API_URL names the site (default: this box).
  * Exit codes: 0 served or empty (both are answers), 2 misconfigured, 1 failed.
  */
 const API =
   process.env.JKAI_API_URL?.replace(/\/$/, '') || 'http://127.0.0.1:4173';
-const TOKEN = process.env.JKAI_BRIDGE_TOKEN || process.env.CLAUDE_CHANGELOG_SECRET || '';
+const TOKEN = process.env.CLAUDE_CHANGELOG_SECRET || '';
 
 const argv = process.argv.slice(2);
 const flag = (name) => {
@@ -36,7 +22,7 @@ const query = argv.filter((a, i) => !a.startsWith('--') && argv[i - 1]?.startsWi
 if (!query) {
   console.error(`Ask the build-history graph what this codebase already knows.
 
-  codegraph-query.mjs 'file:src/lib/jkai/executor.ts'
+  codegraph-query.mjs 'file:src/lib/jkai/sandbox.ts'
   codegraph-query.mjs 'fingerprint:typecheck:TS2345 | episodes limit=3'
   codegraph-query.mjs 'topic:"the tool bridge" | lessons limit=5'
 
@@ -46,14 +32,7 @@ Stages: | hops 1|2  | lessons  | episodes verdict=verified,landed limit=N  | bud
 }
 
 if (!TOKEN) {
-  // Say which variable and where it comes from. "unauthorized" with no cause
-  // is what made the bridge's failures take months to diagnose.
-  console.error(
-    'codegraph: no credential in the environment. Inside a build the executor ' +
-      'sets JKAI_BRIDGE_TOKEN; outside one, set CLAUDE_CHANGELOG_SECRET. If you ' +
-      'are seeing this inside a build, the sidecar env is stale — it is read ' +
-      'once at process start.',
-  );
+  console.error('codegraph: no credential in the environment. Set CLAUDE_CHANGELOG_SECRET.');
   process.exit(2);
 }
 

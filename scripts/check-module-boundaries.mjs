@@ -172,7 +172,6 @@ const BASELINE_CYCLES = [
   // rest disappeared with the deleted engine leftovers.
   'apis <-> tools',
   'blog <-> voice',
-  'codegraph <-> jkai',
   // 2026-10-02: master's daydream "Do it for me" (#1122) reads Gmail, and the
   // WhatsApp inbound intercept hands feedback replies to daydream. Master already
   // carried this as 'daydream <-> workflows'; the sort renamed it. Invert by
@@ -299,18 +298,6 @@ function resolveSpecifier(spec, fromFile) {
   return null; // $app/*, $env/*, node:*, bare packages
 }
 
-// R6: the build orchestrator runs only inside the jkai-builder sidecar
-// (packages/jkai-builder, which is outside src/ and so never scanned here).
-// Everything in src/ reaches builds through $lib/jkai/builder-client. The web
-// app runs as `sr-main` and cannot write the build workspace, so an in-process
-// orchestrator fails every iteration in milliseconds and retries past its cap:
-// that is what a chat build_create did on 2026-10-03 (build 915fae11, 36
-// zero-token iterations). This applies inside $lib/jkai too, which the layer
-// rules never look at, and it has no baseline.
-const ORCHESTRATOR_RE = /^src\/lib\/jkai\/orchestrator(\.(ts|js))?$/;
-const ORCHESTRATOR_SELF = 'src/lib/jkai/orchestrator.ts';
-const orchestratorImports = [];
-
 const edges = new Map(); // "a|b" -> { count, examples: [] }
 let scanned = 0;
 
@@ -327,7 +314,6 @@ for (const file of files) {
     const spec = m[1] ?? m[2] ?? m[3];
     const target = resolveSpecifier(spec, file);
     if (!target) continue;
-    if (ORCHESTRATOR_RE.test(target) && file !== ORCHESTRATOR_SELF) orchestratorImports.push(`${file}  →  ${spec}`);
     const to = ownerOf(target) ?? (target === 'src/lib' ? { kind: 'lib-root', name: ':lib-root' } : null);
     if (!to) continue;
     scanned++;
@@ -416,15 +402,6 @@ for (const [key, info] of edges) {
         info,
       });
   }
-}
-
-if (orchestratorImports.length) {
-  violations.push({
-    rule:
-      'only the jkai-builder sidecar may import the build orchestrator — use builderClient from $lib/jkai/builder-client',
-    label: 'src -> $lib/jkai/orchestrator',
-    info: { examples: orchestratorImports },
-  });
 }
 
 // R5: no NEW mutual imports between lib modules.

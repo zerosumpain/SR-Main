@@ -198,16 +198,6 @@ export const ENDPOINTS: EstateEndpoint[] = [
     probeId: 'whatsapp-bridge',
   },
   {
-    id: 'vps-builder',
-    label: 'jkai-builder',
-    address: 'unix socket',
-    host: 'vps',
-    exposure: 'loopback',
-    auth: 'service-token',
-    note: 'Autonomous build sidecar. Talks to the app over a unix socket, not a port.',
-    configuredIn: 'jkai-builder.service',
-  },
-  {
     id: 'vps-codex',
     label: 'Codex bridge',
     address: '127.0.0.1:5207',

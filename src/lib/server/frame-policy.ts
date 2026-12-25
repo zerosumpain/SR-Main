@@ -60,9 +60,9 @@ export function mayOpenForStudio(path: string, hasTicket: boolean): boolean {
 
 export function framePolicy(req: FrameRequest): FrameDecision {
   const p = req.path;
-  // Long-standing same-origin API carve-outs: the builder proxy and the web
-  // frame (both serve sandboxed documents) and Drive downloads (PDF viewer).
-  if (p.startsWith('/api/jkai/proxy/') || p === '/api/webframe/render' || (p.startsWith('/api/files/') && p.endsWith('/download'))) {
+  // Long-standing same-origin API carve-outs: the web frame (it serves
+  // sandboxed documents) and Drive downloads (PDF viewer).
+  if (p === '/api/webframe/render' || (p.startsWith('/api/files/') && p.endsWith('/download'))) {
     return OPEN;
   }
   // The same prefixes as ever: nothing that refused before is opened here.

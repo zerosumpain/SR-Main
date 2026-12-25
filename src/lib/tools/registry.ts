@@ -28,8 +28,6 @@ import './tools/evidence';
 import './tools/health';
 import './tools/activity';
 import './tools/blog';
-import './tools/builds';
-import './tools/studio';
 import './tools/research';
 import './tools/whatsapp';
 import './tools/workflows';

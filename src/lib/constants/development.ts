@@ -1,4 +1,7 @@
-export const PRODUCT_AREAS = ['Public site', 'News', 'Health', 'Intelligence', 'Maps', 'Decks', 'Platform', 'JKAI'] as const;
+/**
+ * What the site's own builder stored on `jkai_build_deliveries`, and the shape
+ * of a groomed brief. The builder went on 26 December 2026; its rows stay.
+ */
 export type DeliveryStage = 'brief' | 'queued' | 'building' | 'needs_input' | 'review' | 'integrating' | 'accepted' | 'pr_open' | 'deployed';
 
 /**
@@ -11,13 +14,6 @@ export type DeliveryStage = 'brief' | 'queued' | 'building' | 'needs_input' | 'r
  */
 export const RELEASE_POLICIES = ['preview_only', 'pull_request', 'production'] as const;
 export type ReleasePolicy = (typeof RELEASE_POLICIES)[number];
-export const RELEASE_POLICY_LABELS: Record<ReleasePolicy, string> = {
-  preview_only: 'Preview only',
-  pull_request: 'Open a pull request',
-  production: 'Ship to production',
-};
-/** Rounds an unattended run may take before it stops and asks for a human. */
-export const AUTOPILOT_ROUNDS = { default: 6, max: 12 } as const;
 export interface Criterion {
   id: string;
   text: string;
@@ -123,7 +119,7 @@ export interface DeliveryState {
    * Was this delivery asked for on /jkai/develop?
    *
    * A delivery row is normally what makes a build a development feature, but it
-   * is not only created there: `pi-runner` calls `ensureDelivery` opportunistically
+   * is not only created there: the retired builder made one
    * the first time ANY build — forge, studio, sandbox app, change request — asks
    * the owner a question, purely so the question has somewhere to live. Without
    * this flag such a build silently left the archive, taking its Promote, Edit

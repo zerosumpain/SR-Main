@@ -42,17 +42,14 @@
 /src/routes/jkai/shared/                         @zerosumpain
 /src/routes/api/jkai/cors/                       @zerosumpain
 
-# Crypto envelopes for stored credentials, and the second bridge-token surface
+# Crypto envelopes for stored credentials
 /src/lib/integrations/crypto.ts                  @zerosumpain
 /src/lib/integrations/gmail/crypto.ts               @zerosumpain
 /src/lib/scraper/crypto.ts             @zerosumpain
-/src/lib/jkai/tool-bridge.ts                     @zerosumpain
 
 # Agent self-modification — code that reaches production.
 # node_builder_commit_and_deploy pushes to origin/master and runs deploy.sh
 # without ever opening a PR, so CI never sees it.
-/src/lib/jkai/git-targets.ts                     @zerosumpain
-/src/lib/jkai/forge.ts                           @zerosumpain
 /src/lib/jkai/sandbox.ts                         @zerosumpain
 
 # Agent safety rails — self-modification is always a human decision

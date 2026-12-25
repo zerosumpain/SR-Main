@@ -33,11 +33,3 @@ describe('a release refuses to start on a nearly full disk', () => {
     }
   });
 });
-
-describe('removing a development preview', () => {
-  it('takes its database volume too, which leaked ~75MB per preview', () => {
-    const broker = readFileSync(join(ROOT, 'scripts/development-workspace-broker.mjs'), 'utf8');
-    const start = broker.indexOf('async function removeRuntime');
-    expect(broker.slice(start, start + 400)).toContain("['rm', '-f', '-v', container]");
-  });
-});

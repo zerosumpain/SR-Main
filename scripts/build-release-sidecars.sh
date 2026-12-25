@@ -4,12 +4,10 @@
 # sidecar makes a green candidate describe a combination that was never tested.
 set -euo pipefail
 
-npm run build:builder
 npm run build:codex-bridge
 npm run build:wa-worker
 
 for bundle in \
-  packages/jkai-builder/dist/start.js \
   packages/jkai-codex-bridge/dist/start.js \
   packages/jkai-wa-worker/dist/start.js
 do
@@ -19,4 +17,4 @@ do
   fi
 done
 
-echo "release sidecars: 3/3 built"
+echo "release sidecars: 2/2 built"

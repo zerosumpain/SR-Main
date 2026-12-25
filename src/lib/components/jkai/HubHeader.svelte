@@ -106,8 +106,7 @@
   const MEMBER_ROOTS = [
     { href: '/jkai/notes', label: 'Notes' },
     { href: '/jkai/intel', label: 'Intel' },
-    { href: '/jkai/develop', label: 'Builds' },
-    { href: '/jkai/builds', label: 'Builds' },
+    { href: '/jkai/develop', label: 'Improvement' },
     { href: '/jkai/codegraph', label: 'Codegraph' },
     { href: '/jkai/canvas', label: 'Workflows' },
   ];

@@ -27,7 +27,6 @@ const PUBLIC_PATHS = [
   '/tos',
   '/api/vitals/state',
   '/api/health/apple',
-  '/api/jkai/proxy',
   '/api/jkai/cors',
   // The daydream trail's push ingest — a Home Assistant automation posts GPS
   // changes here with a shared secret (DAYDREAM_INGEST_SECRET), exactly as

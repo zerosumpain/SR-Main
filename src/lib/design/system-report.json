@@ -1,6 +1,6 @@
 {
  "$comment": "Written by scripts/check-design-system.mjs --update / --report. Read by /admin/estate/design-system.",
- "generatedAt": "2026-12-25T08:59:44.429Z",
+ "generatedAt": "2026-12-25T20:39:50.879Z",
  "total": 40,
  "byCategory": {
   "colour": 19,
@@ -1025,35 +1025,6 @@
    "grids": {
     "cols": 1,
     "labelled": 1
-   },
-   "grid": 0,
-   "offSystem": 0
-  },
-  {
-   "route": "/jkai/builds",
-   "file": "src/routes/jkai/builds/+page.svelte",
-   "frame": "DaydreamShell",
-   "onLayout": true,
-   "layout": {
-    "layout": "stream",
-    "sections": null
-   },
-   "grids": {},
-   "grid": 0,
-   "offSystem": 0
-  },
-  {
-   "route": "/jkai/builds/[id]",
-   "file": "src/routes/jkai/builds/[id]/+page.svelte",
-   "frame": null,
-   "onLayout": true,
-   "layout": {
-    "layout": "stream",
-    "sections": null
-   },
-   "grids": {
-    "cards": 5,
-    "figures": 2
    },
    "grid": 0,
    "offSystem": 0

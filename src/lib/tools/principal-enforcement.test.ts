@@ -109,7 +109,7 @@ describe('the real catalogue', () => {
 	const byName = new Map(getTools().map((t) => [t.name, t]));
 
 	it('marks the design’s named mutates', () => {
-		for (const name of ['ha_call_service', 'save_memory', 'memory_remember', 'workflow_run', 'build_create', 'build_tweak', 'build_control', 'studio_build']) {
+		for (const name of ['ha_call_service', 'save_memory', 'memory_remember', 'workflow_run']) {
 			expect(byName.get(name), name).toBeDefined();
 			expect(tierOf(byName.get(name)!), name).toMatchObject({ effect: 'mutate', confirm: 'light', lane: 'standard' });
 		}

@@ -9,8 +9,6 @@ import { sql } from 'drizzle-orm';
 const mock = vi.hoisted(() => ({
   tool: vi.fn(),
   startResearch: vi.fn(),
-  startBuild: vi.fn(),
-  quota: vi.fn(),
   createMonitor: vi.fn(),
   deleteMonitor: vi.fn(),
   loop: vi.fn(),
@@ -19,8 +17,6 @@ const mock = vi.hoisted(() => ({
 vi.mock('$env/dynamic/private', () => ({ env: process.env }));
 vi.mock('$lib/tools/registry', () => ({ executeTool: mock.tool }));
 vi.mock('$lib/deepdive/worker', () => ({ startResearch: mock.startResearch }));
-vi.mock('$lib/jkai/builder-client', () => ({ builderClient: { startBuild: mock.startBuild } }));
-vi.mock('../budget', async (orig) => ({ ...(await orig<typeof import('../budget')>()), readQuotaMark: mock.quota }));
 vi.mock('$lib/monitors/monitors.server', () => ({ createMonitor: mock.createMonitor, deleteMonitor: mock.deleteMonitor }));
 vi.mock('$lib/llm/client', () => ({ getLLMClient: async () => ({ client: {}, model: 'stub' }) }));
 vi.mock('$lib/llm/tool-loop', () => ({ runToolLoop: mock.loop }));
@@ -53,7 +49,6 @@ const enabled = /(?:127\.0\.0\.1|localhost):15445\//.test(database)
 
 const ids: string[] = [];
 const sessions: string[] = [];
-const builds: string[] = [];
 const NOW = new Date('2026-10-05T18:00:00Z');
 
 async function note(o: { kind?: string; title?: string; narrative?: string; evidence?: unknown[]; feedback?: string | null; actions?: unknown[]; created?: Date; status?: string } = {}) {
@@ -80,14 +75,13 @@ function ports(): BacklogPorts & { calls: string[] } {
     async groom() { calls.push('groom'); return { outcome: 'A one-page physics toy', acceptanceCriteria: ['Balls bounce'], effort: 'S', risk: 'low', readiness: { status: 'ready', reason: 'clear' } }; },
     async accept(_i, g) { calls.push(`accept:${String(g.outcome)}`); },
     async queue(idea) { calls.push(`queue:${idea.site.repo}`); return { slug: item.slug }; },
+    async sketch(ask) { calls.push(`sketch:${ask.title}`); return { slug: item.slug }; },
   };
 }
 
 describe.skipIf(!enabled)('taking a note further, against isolated local Postgres', () => {
   beforeEach(() => {
     for (const f of Object.values(mock)) f.mockReset();
-    mock.quota.mockResolvedValue({ fiveHourPct: 10, weeklyPct: 20 });
-    mock.startBuild.mockResolvedValue(undefined);
   });
 
   it('a site idea is queued whole: a yes files nothing first, and one press sends it to its own repository', async () => {
@@ -105,7 +99,6 @@ describe.skipIf(!enabled)('taking a note further, against isolated local Postgre
   afterAll(async () => {
     for (const id of ids) await db.execute(sql`DELETE FROM daydream_thoughts WHERE id=${id}`);
     for (const s of sessions) await db.execute(sql`DELETE FROM research_session WHERE id=${s}`);
-    for (const b of builds) await db.execute(sql`DELETE FROM jkai_builds WHERE id=${b}`);
     await db.execute(sql`DELETE FROM app_settings WHERE key=${ACT_CALENDAR_KEY}`);
   });
 
@@ -145,18 +138,13 @@ describe.skipIf(!enabled)('taking a note further, against isolated local Postgre
     expect(await digDeeper(id, NOW)).toMatchObject({ ok: false, reason: expect.stringContaining('turned this note down') });
   });
 
-  it('starts a capped prototype build — and refuses when the subscription is nearly used', async () => {
+  it('asks Claude Code for a one-page prototype, once', async () => {
     const id = await note({ kind: 'think_build', title: 'A physics toy prototype', narrative: 'A small interactive sketch.\n\nNext: Build the toy.' });
-    mock.quota.mockResolvedValueOnce({ fiveHourPct: 85, weeklyPct: 20 });
-    expect(await startPrototype(id, NOW)).toMatchObject({ ok: false, reason: expect.stringContaining('85% used') });
-    const res = await startPrototype(id, NOW);
-    expect(res).toMatchObject({ ok: true, href: expect.stringMatching(/^\/jkai\/builds\//) });
-    const buildId = String(readFollow((await row(id)).proposed_actions).prototype?.data.buildId);
-    builds.push(buildId);
-    const b = (await db.execute(sql`SELECT budget_config, git_target_config FROM jkai_builds WHERE id=${buildId}`)).rows[0] as { budget_config: { maxTotalMinutes: number; maxTokensPerHour: number }; git_target_config: unknown };
-    expect(b.budget_config).toMatchObject({ maxTotalMinutes: 45, maxTokensPerHour: 1_500_000 });
-    expect(b.git_target_config).toBeNull();
-    expect(mock.startBuild).toHaveBeenCalledWith(buildId);
+    const p = ports();
+    expect(await startPrototype(id, p, NOW)).toMatchObject({ ok: true, href: '/releases/ideas/uiseed-follow-item' });
+    expect(readFollow((await row(id)).proposed_actions).prototype?.data.slug).toBe('uiseed-follow-item');
+    expect(await startPrototype(id, p, NOW)).toMatchObject({ ok: true, href: '/releases/ideas/uiseed-follow-item' });
+    expect(p.calls).toEqual(['sketch:Prototype: A physics toy prototype']);
   });
 
   it('starts a watch from his words, refuses a second, and stops it', async () => {

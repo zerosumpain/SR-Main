@@ -4,11 +4,11 @@
   let { data }: { data: PageData } = $props();
   let q = $state(data.q);
 
-  const presets = [{ label: 'Implement a similar page', query: 'siblings:src/routes/releases/work/+page.svelte' }, { label: 'Investigate a failure', query: 'fingerprint:typecheck:TS2345 | episodes limit=3' }, { label: 'Find tests', query: 'tests:src/lib/jkai/development.ts' }, { label: 'Batch risks', query: 'file:src/lib/jkai/* | hops 1' }];
+  const presets = [{ label: 'Implement a similar page', query: 'siblings:src/routes/releases/work/+page.svelte' }, { label: 'Investigate a failure', query: 'fingerprint:typecheck:TS2345 | episodes limit=3' }, { label: 'Find tests', query: 'tests:src/lib/jkai/sandbox.ts' }, { label: 'Batch risks', query: 'file:src/lib/jkai/* | hops 1' }];
   const EXAMPLES = [
-    'file:src/lib/jkai/executor.ts | hops 1',
-    'used-by:src/lib/jkai/development.ts | nodes limit=10',
-    'uses:src/lib/jkai/development.ts | nodes limit=10',
+    'file:src/lib/jkai/sandbox.ts | hops 1',
+    'used-by:src/lib/jkai/sandbox.ts | nodes limit=10',
+    'uses:src/lib/jkai/sandbox.ts | nodes limit=10',
     'fingerprint:vitest:AssertionError | episodes limit=3',
     'topic:"ci-release allow-list rsync scripts" | lessons limit=3',
     'file:src/routes/api/* | lessons limit=5',

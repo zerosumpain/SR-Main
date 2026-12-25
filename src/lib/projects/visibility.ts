@@ -6,9 +6,8 @@
 //    marks it private. That is how the feature shipped; the cards on /projects
 //    and every `requireProjectPublic()` page rely on it.
 //  - Anything else — an AI build's publishedSlug — is PRIVATE unless a row
-//    publishes it. Builds arrive without being asked for: the Forge finishes a
-//    self-improvement run and opens a PR, a headless turn calls `build_control
-//    publish`. Under "absence means public" each one went live on /projects the
+//    publishes it. Pages arrive without being asked for: a headless turn calls
+//    `publish_page`. Under "absence means public" each one went live on /projects the
 //    moment it completed, and the only thing standing between a change-request
 //    PR and the public index was someone noticing and toggling it off by hand
 //    (15 such rows existed in prod on 2026-08-22, every one added after the

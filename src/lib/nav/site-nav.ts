@@ -268,7 +268,7 @@ export const ROOMS: NavRoom[] = [
         memberHref: '/releases',
         ownerOnly: true,
         meta: 'On the way, and the log',
-        match: (p) => under('/releases', p) || under('/jkai/develop', p) || under('/jkai/builds', p),
+        match: (p) => under('/releases', p) || under('/jkai/develop', p),
       },
       { label: 'Codegraph', href: '/jkai/codegraph', ownerOnly: true, meta: 'Build history' },
       { label: 'Drive', href: '/drive', ownerOnly: true, meta: 'Files' },
@@ -390,8 +390,6 @@ export const SECTIONS: NavSection[] = [
       { label: 'Workflows', href: '/jkai/canvas' },
       { label: 'Intel', href: '/jkai/intel' },
       { label: 'Codegraph', href: '/jkai/codegraph' },
-      // What jkai built before the Claude Code queue, and the rooms beside it.
-      { label: 'Builds', href: '/jkai/builds', match: (p) => under('/jkai/builds', p) || under('/jkai/develop', p) },
       { label: 'Daydreams', href: '/jkai/daydreams' },
       { label: 'Notes', href: '/jkai/notes' },
       // Personal data: the source catalogue and the evidence audit. Two cells,

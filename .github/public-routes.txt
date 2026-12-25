@@ -48,12 +48,6 @@
 /api/jkai/codegraph/ingest
 /api/jkai/codegraph/query
 /api/jkai/cors/[...url]
-/api/jkai/proxy/[id]/[...path]
-/api/jkai/studio
-/api/jkai/studio/image
-/api/jkai/studio/research
-/api/jkai/tools/invoke
-/api/jkai/tools/manifest
 /api/landing/hero-media
 /api/landing/vitals
 /api/landing/wildmind

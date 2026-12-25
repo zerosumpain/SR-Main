@@ -121,8 +121,6 @@ export const PAGE_LAYOUTS: Record<string, LayoutChoice> = {
   //     activity → ledger, codegraph → workspace, backlog → board).
   '/jkai/activity': { layout: 'stream' },
   '/jkai/activity/[id]': { layout: 'stream' },
-  '/jkai/builds': { layout: 'stream' },
-  '/jkai/builds/[id]': { layout: 'stream' },
   '/jkai/codegraph': { layout: 'stream' },
   '/jkai/codegraph/ask': { layout: 'stream' },
   '/jkai/codegraph/improvement': { layout: 'stream' },

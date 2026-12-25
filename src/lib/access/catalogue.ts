@@ -181,12 +181,10 @@ export const AREAS: readonly AreaInfo[] = [
   },
   {
     // The owner's build machinery, read-only: each opened page's LOAD redacts
-    // for a non-owner ($lib/member-view) and ROUTES opens GET only. One
-    // build's page (/jkai/builds/[id]) stays his: its logs and source can target
-    // private repositories.
+    // for a non-owner ($lib/member-view) and ROUTES opens GET only.
     id: 'jkai.develop',
     label: 'jkai · develop',
-    blurb: 'What jkai has built, read-only: every earlier build, the backlog, the workflow doctor and the overnight loop. No briefs, questions, prompts, costs or failing-workflow detail.',
+    blurb: 'How the site improves itself, read-only: the workflow doctor and the overnight loop. No briefs, questions, prompts, costs or failing-workflow detail.',
     open: true,
     levels: { self: 'Browse, read-only', all: 'Same as self', admin: 'Same as self' },
   },
@@ -468,11 +466,10 @@ const ROUTES: Record<string, Partial<Record<Method, Permission>>> = {
 
   // ── jkai.develop / jkai.codegraph / jkai.daydreams — the build machinery,
   // GET only, each route's load or handler redacting for a non-owner
-  // ($lib/member-view; ratchet: build-rooms-routes.test). Never opened: a
-  // build's own page, codegraph Ask and Review (lesson text),
+  // ($lib/member-view; ratchet: build-rooms-routes.test). Never opened:
+  // codegraph Ask and Review (lesson text),
   // the daydream Inbox, Watches and Briefing, and /jkai/activity.
-  '/jkai/builds': { GET: 'jkai.develop:self' },
-  // Only an address: it sends them to the builds.
+  // Only an address: it sends them to the improvement room.
   '/jkai/develop': { GET: 'jkai.develop:self' },
   '/jkai/develop/backlog': { GET: 'jkai.develop:self' },
   '/jkai/develop/doctor': { GET: 'jkai.develop:self' },

@@ -26,7 +26,6 @@ registerReplyCodeToolRuntime();
 // backlog, so $lib/capabilities stays a leaf.
 import { registerCapabilityGapQueue, drainCapabilityGaps, GAP_DRAIN_INTERVAL_MS } from '$lib/selfimprove/capability-gaps';
 registerCapabilityGapQueue();
-import { startForgeScheduler, stopForgeScheduler } from '$lib/jkai/forge-scheduler';
 import {
   startDependencyMonitor,
   stopDependencyMonitor,
@@ -35,11 +34,6 @@ import { startHealthWatch, stopHealthWatch } from '$lib/server/notify/health-wat
 import { startPushDispatch, stopPushDispatch } from '$lib/server/notify/push-dispatch';
 import { startConnectorWatch, stopConnectorWatch } from '$lib/connectors/watch';
 import { startWildmindWatch, stopWildmindWatch } from '$lib/wildmind/watch.server';
-// JKAI build orchestrator no longer boots in the SvelteKit web app — it runs
-// in the jkai-builder sidecar service (packages/jkai-builder/, system unit
-// jkai-builder.service). Build-control routes call it over the Unix socket
-// via $lib/jkai/builder-client. Phase 3 of jkai-build-rewrite.md in the Drive
-// archive linked from docs/README.md.
 // Side-effect import: every integration adapter registers itself on load.
 // The barrel is maintained by the node-builder codegen.
 import '$lib/integrations/adapters';
@@ -68,7 +62,6 @@ import { actAsDeviceMember, actAsDeviceOwner, memberDevice, nativeDevice, native
 import { hasMaintenanceSecret } from '$lib/server/maintenance-auth';
 import { isPublicApiPath } from '$lib/server/public-api-paths';
 import { shareReadRequest } from '$lib/deepdive/share';
-import { hasStudioServiceToken } from '$lib/server/studio-auth';
 import { invokeLaneFor, hasJkaiServiceToken, presentsCommissionToken } from '$lib/server/invoke-auth';
 import { modelServiceAppFor } from '$lib/server/model-service-auth';
 import { defaultsToNoStore } from '$lib/server/cache-defaults';
@@ -146,11 +139,6 @@ const RATE_LIMITS: Array<{
   { pattern: /^\/api\/quickanswer(\/|$)/, capacity: 10, refillPerSecond: 10 / 60 }, // 10/min
   { pattern: /^\/api\/workflows\/orchestrator(\/|$)/, capacity: 10, refillPerSecond: 10 / 60 },
   { pattern: /^\/api\/workflows\/webhook(\/|$)/, capacity: 20, refillPerSecond: 20 / 60 },
-  { pattern: /^\/api\/jkai\/builds(\/|$)/, capacity: 5, refillPerSecond: 5 / 60 },
-  // Studio and Forge each kick off an autonomous multi-hour build (STUDIO_BUDGET:
-  // up to $15 and 480 minutes). Unlike /builds these were unmatched entirely, so
-  // a retry loop could queue them serially. 3/hour, not 3/minute.
-  { pattern: /^\/api\/jkai\/(studio|forge)(\/|$)/, capacity: 3, refillPerSecond: 3 / 3600 }, // 3/hour
   { pattern: /^\/api\/jkai\/(conversations|chat)(\/|$)/, capacity: 30, refillPerSecond: 30 / 60 },
   // Each run is a docker exec with a 20s ceiling. 20/min is far more than a
   // human clicking Run in the runner window, and caps what a stuck retry loop
@@ -186,12 +174,6 @@ const RATE_LIMITS: Array<{
   { pattern: /^\/api\/native(\/|$)/, capacity: 60, refillPerSecond: 60 / 60 },
 ];
 
-
-// Start the Forge trigger scheduler (scheduled + autonomous brass-and-rails
-// builds). Leader-elected on its own advisory-lock lane.
-if (runsService('scheduler')) startForgeScheduler().catch((err) => {
-  console.error('[hooks.server] Forge scheduler failed to start:', err);
-});
 
 // Record the public journey and upstream provider state every five minutes,
 // including while nobody has /admin open.
@@ -247,7 +229,7 @@ if (runsService('background')) startScheduledEngine().catch((err) => {
 // records hourly; self-improvement seeds its system collections and API
 // catalogue on every boot. Its nightly RUN is no longer scheduled here — that
 // moved onto the heartbeat as the `daydream-improve` activity, so the site has
-// one idle-cycle scheduler instead of two. Neither belongs in the jkai-builder
+// one idle-cycle scheduler instead of two. Neither belongs in a one-off
 // sidecar process.
 import { startDatastoreReaper, stopDatastoreReaper } from '$lib/datastore';
 import { startSelfImprovementSeeds } from '$lib/selfimprove/engine';
@@ -338,11 +320,9 @@ async function gracefulShutdown() {
   // No workflow drain: this process runs no workflows (SR-Workflows does).
   stopHeartbeatEngine();
   stopScheduledEngine();
-  stopForgeScheduler();
   stopDependencyMonitor();
   stopHealthWatch();
   stopPushDispatch();
-  stopWorkflowCompletionTail();
   stopDatastoreReaper();
   stopWorkflowDoctor();
   stopBriefingEngine();
@@ -363,23 +343,8 @@ async function gracefulShutdown() {
 process.on('SIGTERM', () => void gracefulShutdown());
 process.on('SIGINT', () => void gracefulShutdown());
 
-// Build recovery moved to packages/jkai-builder/bin/start.ts.
-// hooks.server.ts intentionally does NOT call orchestrator.recoverOnStartup()
-// any more — the SvelteKit web app is no longer the build state owner.
-
-// Subscribe build orchestrator to workflow_completed events for push-back delivery
-import { registerDeliveryListener } from '$lib/jkai/workflow-deliveries';
-if (runsService('background')) registerDeliveryListener();
-
-// …and hear the runs SR-Workflows finishes. Its `workflow.completed` reaches
-// this process only as a `platform_events` row, so the listener above never
-// fired for a real run; the tail reads those rows and hands them to the same
-// once-only delivery. One process: the same service as the listener.
-import { startWorkflowCompletionTail, stopWorkflowCompletionTail } from '$lib/jkai/workflow-completion-tail';
-if (runsService('background')) startWorkflowCompletionTail();
-
 // Event monitors ("tell me when <event> happens"): one process listens, the
-// same one as the tail above. The monitors tool module used to start this at
+// the background service. The monitors tool module used to start this at
 // import, so every role (and every test) subscribed and one event could
 // notify more than once.
 import { startEventMonitors } from '$lib/monitors/event-monitors.server';
@@ -596,6 +561,10 @@ const protectionHandle: Handle = async ({ event, resolve }) => {
     }
   }
 
+  // The build pages went with the site's own builder (2026-12-26). Old threads
+  // and notifications still hold these addresses.
+  if (pathname === '/jkai/builds' || pathname.startsWith('/jkai/builds/')) throw redirect(308, '/jkai/develop');
+
   if (requestHost(event) === RETIRED_MAPS_HOST) {
     throw redirect(301, `https://strangeramblings.com${retiredMapsTarget(pathname)}`);
   }
@@ -732,35 +701,6 @@ const protectionHandle: Handle = async ({ event, resolve }) => {
     return resolve(event);
   }
 
-  // /api/jkai/tools/{manifest,invoke} are service-to-service: the autonomous
-  // builder's pi extension fetches its tool manifest and invokes site tools
-  // from inside the build sandbox, with no user session. Both handlers
-  // self-authenticate via `Authorization: Bearer <JKAI_BRIDGE_TOKEN>` — an
-  // HMAC over the build id, verified in `$lib/jkai/tool-bridge` — so they must
-  // bypass the Auth.js gate (mirrors /api/mcp above).
-  //
-  // Without this the gate 401s the bridge before the handler ever runs, and
-  // because `verifyBridgeToken` swallows its own errors the failure surfaces as
-  // "invalid token" rather than "blocked". That is why every production build
-  // ran with ZERO site tools while the same code worked on homeserv, where
-  // AUTH_BYPASS=1 hid it (found 2026-08-08 debugging builds #125/#126).
-  //
-  // Named exactly, NOT by prefix: the sibling `/api/jkai/tools/promote` has no
-  // auth of its own and must keep falling through to the owner gate, or
-  // promoting an ephemeral tool into the permanent registry becomes anonymous.
-  //
-  // `/api/jkai/studio/image` is the same arrangement: scripts/studio-image.mjs
-  // runs inside the build, holds the same per-build bridge token, and its
-  // handler verifies it the same way before spending any model budget.
-  if (
-    pathname === '/api/jkai/tools/manifest' ||
-    pathname === '/api/jkai/tools/invoke' ||
-    pathname === '/api/jkai/studio/image' ||
-    pathname === '/api/jkai/studio/research'
-  ) {
-    return resolve(event);
-  }
-
   // /api/daydream/backfill POST is service-to-service: it pulls a month of
   // Home Assistant history into the daydream trail and is triggered from a
   // script, which has no user session. It self-authenticates via
@@ -782,8 +722,7 @@ const protectionHandle: Handle = async ({ event, resolve }) => {
   // it falls through to the owner gate below (spec Decision Log #6: reads stay
   // owner-only).
   //
-  // Matched EXACTLY, not by prefix — the same rule the tools/studio bypasses
-  // above already follow. A prefix here silently hands the exemption to every
+  // Matched EXACTLY, not by prefix — the same rule every bypass here follows. A prefix here silently hands the exemption to every
   // future `/api/claude-changelog/*` route somebody adds, which is how an
   // endpoint ends up unauthenticated without anyone choosing that. Today only
   // `/ingest` has a POST handler; the exemption should name it and no more.
@@ -885,16 +824,6 @@ const protectionHandle: Handle = async ({ event, resolve }) => {
     if (isLocalRequest(event.request, clientAddressOf(event)) && hasMaintenanceSecret(event.request)) {
       return resolve(event);
     }
-  }
-
-  // Studio builds can be started by a service credential as well as an owner
-  // session — see $lib/server/studio-auth for why this one action is safe to
-  // open and why it is not loopback-gated. Scoped to exactly this path and to
-  // POST; everything else stays session-only. The route re-checks the token
-  // itself (defence in depth), and the RATE_LIMITS entry below does not apply
-  // to a tokened call, so the route enforces its own ceiling.
-  if (pathname === '/api/jkai/studio' && event.request.method === 'POST' && hasStudioServiceToken(event.request)) {
-    return resolve(event);
   }
 
   // The tool-invoke lane: Main serving its catalogue to a chat process that

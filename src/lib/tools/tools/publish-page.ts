@@ -12,6 +12,7 @@
 import { register } from '../registry-internal';
 import type { ToolResult } from '../registry-internal';
 import { getPublishedDir } from '$lib/jkai/sandbox';
+import { smallApp } from '$lib/projects/small-apps.server';
 import { isStaticProjectKey } from '$lib/projects/visibility';
 import { mkdir, writeFile } from 'fs/promises';
 import { join } from 'path';
@@ -112,6 +113,10 @@ export async function handlePublishPage(args: PublishArgs): Promise<ToolResult> 
   // a chat-written index.html must not land inside it.
   if (isStaticProjectKey(slug)) {
     return { success: false, error: `slug "${slug}" belongs to a hand-deployed page; choose another slug.` };
+  }
+  // The route serves the repository's app at that address, so this page would never show.
+  if (smallApp(slug)) {
+    return { success: false, error: `slug "${slug}" is an app kept in the repository; ask for a change to it on the queue, or choose another slug.` };
   }
   if (typeof args.content !== 'string' || !args.content.length) {
     return { success: false, error: 'content must be a non-empty string.' };

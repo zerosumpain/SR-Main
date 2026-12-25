@@ -1,5 +1,5 @@
 {
-  "version": "c1-40e1f226",
+  "version": "c1-8e8dd981",
   "capabilities": [
     {
       "id": "discovery",
@@ -639,8 +639,8 @@
     },
     {
       "id": "builds",
-      "title": "App builds",
-      "blurb": "App builds — the sandbox builder for self-contained apps (create, monitor, control, inspect, publish to /projects)",
+      "title": "One-page apps",
+      "blurb": "Publish a page jkai wrote itself — an app, report or dashboard in one HTML file, live at /projects/<name>/ at once. Anything bigger is asked for on the Claude Code queue (develop_commission)",
       "app": "main",
       "repo": "SR-Main",
       "status": "live",
@@ -648,34 +648,20 @@
         "builds"
       ],
       "tools": [
-        "build_create",
-        "build_list",
-        "build_control",
-        "build_inspect",
-        "build_get_iteration",
-        "build_get_plan",
-        "build_get_logs",
-        "build_list_files",
-        "build_read_file",
-        "build_tweak",
-        "build_write_file",
-        "register_chat_build",
-        "build_delete",
-        "studio_build",
         "publish_page"
       ],
       "keywords": [
         "build|app|deploy|publish\\s*app|scaffold|create\\s*app|publish\\s+(?:this|the|a|my|it)?\\s*(?:page|report|analysis|dashboard)"
       ],
       "pages": [
-        "/jkai/builds"
+        "/projects"
       ],
       "memberSafe": false
     },
     {
       "id": "develop",
       "title": "Asking for a change to the site",
-      "blurb": "Ask for a change to the site or one of its apps from chat — show the card (develop_quote), put it on the Claude Code queue (develop_commission, confirmed in a browser or on the phone with Face ID) and follow it (develop_status). It comes back as a pull request to test",
+      "blurb": "Ask for a change to the site or one of its apps, or a new small app, from chat — show the card (develop_quote), put it on the Claude Code queue (develop_commission, confirmed in a browser or on the phone with Face ID), start it at once if he wants it now, and follow it (develop_status). It comes back as a pull request to test",
       "app": "main",
       "repo": "SR-Main",
       "status": "live",
