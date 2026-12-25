@@ -255,7 +255,7 @@ register({
   effect: 'mutate',
   confirm: 'always',
   description:
-    'Carry out a daydream note\'s suggested step for John ("do it for me"): a calendar entry, a reminder, a calendar move or batch, an event hold, or an email DRAFT (never sent). John confirms first. Pass undo: true to take it back. Use only when he asks. ' +
+    'Carry out a daydream note\'s suggested step for John ("do it for me"): a calendar entry, a reminder, a calendar move or batch, an event hold, or an email DRAFT (never sent). Pass undo: true to take it back. Use only when he asks. ' +
     'Pass `step` (act.step from daydream_note_get) and, for an email draft, `recipient` (act.recipient): the card shows them, and the call is refused if the note\'s step has changed since.',
   parameters: {
     type: 'object',

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { nativeArtifacts, nativePanel, nativeSources, TABLE_ROW_CAP } from './native-rich';
+import { nativeArtifacts, nativeNext, nativePanel, nativeSources, nativeSteps, TABLE_ROW_CAP } from './native-rich';
 
 const step = (artifact: unknown) => ({ tool: 'render_chart', status: 'done', result: { success: true, data: { artifact } } });
 
@@ -152,5 +152,20 @@ describe('the desk page for the drawer', () => {
     expect(nativePanel({})).toBeNull();
     expect(nativePanel({ panel: { head: {} } })).toBeNull();
     expect(nativePanel(page([{ id: 'a', type: 'artifact', artifact: {} }]))).toBeNull();
+  });
+});
+
+describe('steps and next moves', () => {
+  it('carries the checklist and the offers, and drops anything malformed', () => {
+    expect(nativeSteps({ steps: { approach: 'Forecast first.', steps: [{ title: 'Check it', status: 'done' }, { status: 'todo' }, null] } })).toEqual({
+      approach: 'Forecast first.',
+      steps: [{ title: 'Check it', status: 'done' }],
+    });
+    expect(nativeNext({ next: ['Do this', 4, ' ', 'Do that'] })).toEqual(['Do this', 'Do that']);
+  });
+  it('says nothing for a turn from before them', () => {
+    expect(nativeSteps({})).toBeNull();
+    expect(nativeSteps({ steps: { steps: [] } })).toBeNull();
+    expect(nativeNext({})).toEqual([]);
   });
 });

@@ -1,6 +1,4 @@
 import type { ActivityHandler } from './types';
-import { chatContinuation } from './activities/chat-continuation';
-import { conversationCheckin } from './activities/conversation-checkin';
 import { buildProgressCheck } from './activities/build-progress-check';
 import { homeObserve } from './activities/home-observe';
 import { householdLive } from './activities/household-live';
@@ -36,8 +34,6 @@ import { sandboxProof } from './activities/sandbox-proof';
  */
 const handlers: ActivityHandler[] = [
   newsBrief,
-  chatContinuation,
-  conversationCheckin,
   buildProgressCheck,
   homeObserve,
   householdLive,

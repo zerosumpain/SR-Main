@@ -630,6 +630,21 @@ export const SITE_WORKLOADS: WorkloadDef[] = [
       'Follows the site default. A conversation STAMPS this model when it is created and keeps it for life, so changing it moves new threads only — the existing ones are on what they were opened with, and the composer\'s own picker still beats both. Deliberately separate from the site default so chat can be moved without moving every unpinned background role with it.',
   },
   {
+    // John, 2026-12-25: "Luna for quick, Sol for real work". `chat` answers small
+    // talk and look-ups; this takes a turn with several parts or a change to make.
+    id: 'chat-work',
+    scope: 'site',
+    label: 'jkai real work',
+    blurb: 'The model a /jkai turn moves to when it has several steps or something to change. Quick questions stay on the chat model.',
+    key: 'jkai.chat.work_model',
+    fallbackModelId: null,
+    requires: 'tools',
+    catalogue: 'tools',
+    followsSessionPin: false,
+    reason:
+      'Follows the site default, which means no second tier until a model is picked here. Applies only to a thread whose model he has not chosen himself, and is resolved each turn, so a change reaches every such thread at once.',
+  },
+  {
     // Slice 9 (owner decision 14): Siri, the Action Button and the Watch get a
     // short spoken answer. Its own row so the hands-free spend shows on
     // /admin/ops/costs apart from the desk's, and so it can be moved to a
