@@ -10,7 +10,7 @@ import { groupTitle, groupsIn, linksIn, type Group } from '$lib/daydream/joined/
 import { joinedRules, remember, toJudge } from '$lib/daydream/joined/judge';
 import { STREAM_LABEL, datesInWords } from '$lib/daydream/joined/shape';
 import { PROMISE_MIN, promise, promisePoints } from '$lib/daydream/joined/worth';
-import type { Look } from '$lib/daydream/looks';
+import { checkWords, type Look } from '$lib/daydream/looks';
 import type { ActivityHandler } from '../types';
 
 const NAME = 'daydream-joined';
@@ -84,7 +84,7 @@ export const daydreamJoined: ActivityHandler = {
     const live = await openLook({ kind: 'joined', items: [], groups: groups.map((g) => ({ title: groupTitle(g), score: promise(g, today), points: promisePoints(g, today), parts: partsOf(g), because: g.why.map(datesInWords) })) }, now);
     let result;
     try {
-      result = await runThink({ now, maxRounds: ROUNDS_BY_DEPTH[budget.plan.depth], joined: joinedRules(groups, votes, today), onStep: live.step });
+      result = await runThink({ now, maxRounds: ROUNDS_BY_DEPTH[budget.plan.depth], joined: joinedRules(groups, votes, today), onStep: live.step, onCheck: live.checking });
     } catch (err) {
       return { outcome: 'error', summary: errMsg(err) };
     } finally {
@@ -103,12 +103,13 @@ export const daydreamJoined: ActivityHandler = {
     const after = looked ? remember(state, groups, said, [...left, ...why], today) : state;
     const ranked = found.map((g) => ({ key: g.key, p: promise(g, today) })).filter((x) => !groups.some((g) => g.key === x.key)).sort((a, b) => b.p - a.p);
     const look: Look = {
-      kind: 'joined', waiting: found.length, missed: ranked[0]?.p ?? null, items: [], steps: result.steps ?? [], refused: result.rejected,
+      kind: 'joined', waiting: found.length, missed: ranked[0]?.p ?? null, items: [], steps: result.steps ?? [], refused: result.rejected, checks: result.checks ?? [],
       groups: groups.map((g) => {
         const w = result.joined?.worth?.[g.key];
         return {
           key: g.key, title: groupTitle(g), because: g.why.map(datesInWords), parts: partsOf(g), promise: promise(g, today), points: promisePoints(g, today),
-          came: !looked ? 'unread' : said.has(g.key) ? 'note' : 'passed', ...(w ?? {}), ...(!w && passed.has(g.key) ? { why: passed.get(g.key) } : {}),
+          came: !looked ? 'unread' : said.has(g.key) ? 'note' : result.joined?.held?.includes(g.key) ? 'held' : 'passed', ...(w ?? {}), ...(!w && passed.has(g.key) ? { why: passed.get(g.key) } : {}),
+          ...(result.joined?.held?.includes(g.key) ? { why: left.find((l) => l.key === g.key && l.why)?.why } : {}),
         };
       }),
     };
@@ -116,13 +117,13 @@ export const daydreamJoined: ActivityHandler = {
     await saveJoinedState(result.error ? { ...after, left: state.left } : after);
 
     const n = result.notes;
-    // Both are in the look.
-    const { steps: _steps, passed: _passed, ...rest } = result;
+    // All three are in the look.
+    const { steps: _steps, passed: _passed, checks: _checks, ...rest } = result;
     return {
       outcome: result.error && n.proposed === 0 ? 'error' : 'ok',
       summary: [
         seen, `${groups.length} looked at`, `${n.proposed} worth saying (${n.created} new${n.merged ? `, ${n.merged} merged` : ''})`,
-        ...(left.length ? [`${left.length} under the bar`] : []), ...(result.notified ? [`${result.notified} sent`] : []),
+        ...(left.length > (result.joined?.held?.length ?? 0) ? [`${left.length - (result.joined?.held?.length ?? 0)} under the bar`] : []), ...checkWords(result.checks), ...(result.notified ? [`${result.notified} sent`] : []),
         `audit dropped ${result.rejected.length}`, ...(looked ? [] : ['kept for the next cycle']), ...(result.error ? [`error: ${result.error}`] : []),
       ].join(' · '),
       // Load-bearing: budget.ts reads `quota` back to enforce the caps.

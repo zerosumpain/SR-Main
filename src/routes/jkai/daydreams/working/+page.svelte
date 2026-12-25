@@ -6,6 +6,7 @@
   import { onMount } from 'svelte';
   import { invalidateAll } from '$app/navigation';
   import SectionHead from '$lib/components/sr/SectionHead.svelte';
+  import Checks from '$lib/components/jkai/daydream/engine/Checks.svelte';
   import Engine from '$lib/components/jkai/daydream/engine/Engine.svelte';
   import LookChart from '$lib/components/jkai/daydream/engine/LookChart.svelte';
   import Paper from '$lib/components/jkai/daydream/engine/Paper.svelte';
@@ -45,6 +46,8 @@
   });
   const missed = (score: number | null | undefined) => (typeof score === 'number' ? `The best that had to wait scored ${score}.` : '');
   const chart = $derived((w?.looks ?? []).map((l) => ({ id: l.id, at: l.at, kind: l.look.kind, things: thingsOfLook(l.look, about, w?.notes) })).reverse());
+  const checks = $derived((w?.looks ?? []).flatMap((l) => (l.look.checks ?? []).map((c) => ({ ...c, at: l.at }))));
+  const down = $derived(checks.filter((c) => c.went === 'held').length);
   let top = $state<HTMLElement>();
   function pickLook(id: number) {
     view = id;
@@ -134,7 +137,7 @@
       {/snippet}
       {#if showing}
         {#key showing.key}
-          <Engine things={showing.things} reads={showing.reads} mode={showing.mode} when={showing.when} waiting={showing.waiting} below={showing.below} {tools} />
+          <Engine things={showing.things} reads={showing.reads} mode={showing.mode} when={showing.when} waiting={showing.waiting} below={showing.below} checking={showing.mode === 'live' ? live?.checking : ''} {tools} />
         {/key}
       {:else}
         <p>Nothing has been looked at yet, and nothing is waiting.</p>
@@ -156,6 +159,18 @@
       </div>
     </section>
   {/if}
+
+  <section class="band">
+    <div class="inner">
+      <SectionHead kicker="The second look" title={['Does it', 'stand up?']} strap="Every note it writes is argued with before you see it: the sources read again, the whole email and not its summary, and one question. What would you lose if nobody said it?" />
+      {#if checks.length}
+        <p class="meta lead">{plural(checks.length, 'note')} argued with lately, {n(down)} knocked down. Those never reached you.</p>
+        <Paper><Checks {checks} /></Paper>
+      {:else}
+        <p class="meta">No note has been through it yet. The next one it writes will be.</p>
+      {/if}
+    </div>
+  </section>
 
   <section class="band">
     <div class="inner">
@@ -233,6 +248,7 @@
                   {@render subject(x.id)}
                   <span class="came" class:kept={x.came === 'note'}>
                     {#if x.came === 'note'}Kept: <a href="/jkai/daydreams?note={encodeURIComponent(x.noteId ?? '')}">{w.notes[x.noteId ?? ''] ?? 'the note'}</a>
+                    {:else if x.came === 'held'}Knocked down by the second look. {l.look.checks?.find((c) => c.id === x.noteId)?.why ?? ''}
                     {:else if x.came === 'unread'}The model did not answer, so it went back in the queue.
                     {:else}Passed over. {x.why ?? (l.look.refused.length ? 'It gave no reason, or its note was thrown out: see above.' : 'It gave no reason.')}{/if}
                   </span>
@@ -248,7 +264,7 @@
                   <span class="meta">Put together because {g.because.join('; ')}.</span>
                   <span class="meta">Points: {(Object.keys(FIT) as Array<keyof typeof FIT>).map((k) => `${FIT[k].toLowerCase()} ${g.points[k]}`).join(', ')}.</span>
                   <span class="came" class:kept={g.came === 'note'}>
-                    {g.came === 'note' ? 'Kept.' : g.came === 'unread' ? 'The model did not answer, so it waits.' : 'Passed over.'}
+                    {g.came === 'note' ? 'Kept.' : g.came === 'unread' ? 'The model did not answer, so it waits.' : g.came === 'held' ? 'Knocked down by the second look.' : 'Passed over.'}
                     {#if g.worth !== undefined}Judged worth {g.worth}, and {g.stake} needs {g.bar}.{/if}
                     {#if g.came !== 'unread'}{g.why ?? (l.look.refused.length ? 'It gave no reason, or its note was thrown out: see above.' : 'It gave no reason.')}{/if}
                   </span>
@@ -271,6 +287,8 @@
         {#each PARTS as p (p)}<div class="rule-row"><dt>{PART_LABEL[p]}</dt><dd>{PART_RULE[p]}</dd></div>{/each}
         <div class="rule-row"><dt>Marketing</dt><dd>Counts for {MARKETING * 100}% of all four.</dd></div>
         <div class="rule-row"><dt>Then the model</dt><dd>It sees the facts taken from each email, never the email itself. It can check your diary, spending, home, health and past chats, and writes a note only when something is worth your time.</dd></div>
+        <div class="rule-row"><dt>Then the second look</dt><dd>A sceptic reads the sources again, and the whole email. A note that is wrong, or that you would shrug at, is knocked down. One nobody could settle waits on the page without interrupting you, unless a date on it is close.</dd></div>
+        <div class="rule-row"><dt>Your answers</dt><dd>“Not this one” is about that note only. “Fewer like this” is what makes the next one like it work harder.</dd></div>
       </dl>
       <details>
         <summary>What it is told about giving reasons</summary>
@@ -289,6 +307,7 @@
   .says { display: block; overflow-wrap: anywhere; }
 
   .inner { scroll-margin-top: 60px; }
+  .lead { margin-bottom: 12px; }
   .due { margin: 12px 0 0; font-size: var(--fs-label); color: var(--text-secondary); }
   .due b { color: var(--text-primary); }
 

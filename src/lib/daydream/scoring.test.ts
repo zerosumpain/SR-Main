@@ -36,6 +36,10 @@ describe('what he has said, for the model to read', () => {
   it('leaves out a mute, which is not a vote', () => {
     expect(tallyFeedback([vote('never_kind'), vote('useful')], NOW)).toEqual({ useful: 1, notUseful: 0 });
   });
+  it('takes a no to one note as being about that note', () => {
+    expect(tallyFeedback([vote('not_useful'), vote('not_useful')], NOW)).toEqual({ useful: 0, notUseful: 0 });
+    expect(tallyFeedback([{ ...vote('not_useful'), feedbackNote: 'not_my_thing' }], NOW).notUseful).toBe(1);
+  });
   it('counts what he said over what he sorted, and that over what was inferred', () => {
     const of = (s: FeedbackRow['feedbackSource']) => tallyFeedback([vote('useful', 0, s)], NOW).useful;
     expect(of('explicit')).toBeGreaterThan(of('triage'));

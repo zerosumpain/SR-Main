@@ -405,7 +405,7 @@ export function joinedItem(n: JoinedNote, mail: readonly MailAsk[] = []): Waitin
     answers: press?.done ? undoFor(n) : [
       ...(press ? [{ op: 'do', label: PRESS[press.kind] ?? 'Do it', tone: 'yes' as const, busy: 'Doing it now' }] : []),
       { op: 'ask', label: 'Sort it with jkai', ask: `Sort this out with me: “${oneLine(n.title, 140)}”. It is daydream note ${n.id}, from my ${sources}. Read the note and what it rests on, check it still holds, then do what you can and tell me what only I can do.` },
-      asked.length ? DONE : { op: 'good', label: 'Good to know' }, NOT_NOW, { op: 'no', label: 'Not worth it', tone: 'no' },
+      asked.length ? DONE : { op: 'good', label: 'Good to know' }, NOT_NOW, { op: 'no', label: 'Not this one', tone: 'no' },
     ],
     href: `/jkai/daydreams?note=${encodeURIComponent(n.id)}`,
     ...(due ? { due } : {}),

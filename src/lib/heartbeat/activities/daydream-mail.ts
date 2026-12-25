@@ -5,7 +5,7 @@ import { quotaGuard, type Depth } from '$lib/daydream/budget';
 import { resolveDaydreamModel } from '$lib/daydream/model';
 import { runThink } from '$lib/daydream/think/run';
 import { SETTINGS_ENABLED_KEY, errMsg } from '$lib/daydream/types';
-import type { Look } from '$lib/daydream/looks';
+import { checkWords, type Look } from '$lib/daydream/looks';
 import { itemText } from '$lib/daydream/mail-room';
 import type { ActivityHandler } from '../types';
 
@@ -110,6 +110,7 @@ export const daydreamMail: ActivityHandler = {
         maxRounds: ROUNDS_BY_DEPTH[budget.plan.depth],
         drain: { items: rows.map((r) => ({ id: r.item.id, text: itemText(r.item), critical: r.critical })), older },
         onStep: live.step,
+        onCheck: live.checking,
       });
     } catch (err) {
       return { outcome: 'error', summary: errMsg(err) };
@@ -129,23 +130,25 @@ export const daydreamMail: ActivityHandler = {
       }
       await markConsidered(rows.map((r) => r.item.id).filter((id) => !noted.has(id)), 'nothing', now);
     }
+    const held = new Set((result.checks ?? []).filter((c) => c.went === 'held').map((c) => c.id));
     const look: Look = {
       kind: 'mail',
       waiting: queue.rows.length,
       missed: queue.rows[rows.length]?.rank.score ?? null,
       items: rows.map(({ item, rank, older }) => ({
-        id: item.id, score: rank.score, points: rank.points, older, came: !looked ? 'unread' : noted.has(item.id) ? 'note' : 'passed',
+        id: item.id, score: rank.score, points: rank.points, older, came: !looked ? 'unread' : !noted.has(item.id) ? 'passed' : held.has(noted.get(item.id)!) ? 'held' : 'note',
         ...(noted.has(item.id) ? { noteId: noted.get(item.id) } : {}), ...(!noted.has(item.id) && result.passed[item.id] ? { why: result.passed[item.id] } : {}),
       })),
       groups: [],
       steps: result.steps,
       refused: result.rejected,
+      checks: result.checks ?? [],
     };
     const toGo = queue.older - (looked ? older : 0);
 
     const n = result.notes;
-    // Both are in the look.
-    const { steps: _steps, passed: _passed, ...rest } = result;
+    // All three are in the look.
+    const { steps: _steps, passed: _passed, checks: _checks, ...rest } = result;
     const urgent = rows.filter((r) => r.critical).length;
     const bits = [
       `${rows.length} item${rows.length === 1 ? '' : 's'}${urgent ? ` (${urgent} time-critical)` : ''}`,
@@ -153,6 +156,7 @@ export const daydreamMail: ActivityHandler = {
       ...(filed ? [`${filed} filed without a look`] : []),
       `${result.toolCalls} tool call${result.toolCalls === 1 ? '' : 's'}${result.toolFailures ? ` (${result.toolFailures} failed)` : ''}`,
       `${n.proposed} note${n.proposed === 1 ? '' : 's'} (${n.created} new${n.merged ? `, ${n.merged} merged` : ''}${n.suppressed ? `, ${n.suppressed} held` : ''})`,
+      ...checkWords(result.checks),
       ...(result.notified ? [`${result.notified} sent`] : []),
       ...(result.acted ? [`${result.acted} done by itself`] : []),
       ...(result.quiet ? [`${result.quiet} kept for the Mail room`] : []),

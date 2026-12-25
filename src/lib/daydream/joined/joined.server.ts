@@ -9,6 +9,7 @@ import { db } from '$lib/db';
 import { appSettings, daydreamThoughts } from '$lib/db/schema';
 import { normaliseName } from '$lib/intel-client/names';
 import { DEFAULT_SUBJECT } from '../types';
+import { countsAgainst } from '../reasons';
 import { findTraces, linksIn } from './join';
 import { readJoinedState, type JoinedState } from './judge';
 import { datesInWords, STAKES, WORTH_EVIDENCE_KIND, readJoined, type JoinedPart, type Stake, type Stream } from './shape';
@@ -34,9 +35,9 @@ export async function saveJoinedState(state: JoinedState): Promise<void> {
 
 const isJoined = sql`${daydreamThoughts.evidence} @> ${JSON.stringify([{ kind: WORTH_EVIDENCE_KIND }])}::jsonb`;
 
-/** Yes and no to earlier joins, by what was at stake in them. */
+/** Yes, and "fewer like this", to earlier joins, by what was at stake in them. */
 export async function loadVotes(now: Date): Promise<Votes> {
-  const rows = await db.select({ evidence: daydreamThoughts.evidence, feedback: daydreamThoughts.feedback }).from(daydreamThoughts)
+  const rows = await db.select({ evidence: daydreamThoughts.evidence, feedback: daydreamThoughts.feedback, note: daydreamThoughts.feedbackNote }).from(daydreamThoughts)
     .where(and(eq(daydreamThoughts.subject, DEFAULT_SUBJECT), isJoined, isNotNull(daydreamThoughts.feedback), gte(daydreamThoughts.createdAt, new Date(now.getTime() - VOTE_DAYS * 86_400_000))));
   const votes: Votes = {};
   for (const r of rows) {
@@ -44,7 +45,7 @@ export async function loadVotes(now: Date): Promise<Votes> {
     if (!stake) continue;
     const v = (votes[stake] ??= { yes: 0, no: 0 });
     if (r.feedback === 'useful') v.yes++;
-    else v.no++;
+    else if (countsAgainst(r)) v.no++;
   }
   return votes;
 }

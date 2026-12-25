@@ -84,7 +84,7 @@
 
   const VERDICT_WORDS: Record<string, string> = {
     useful: 'Worth knowing',
-    not_useful: 'Not for me',
+    not_useful: 'Not this one',
     never_kind: 'Never this kind',
   };
 
@@ -276,6 +276,10 @@
     </div>
   {/if}
 
+  {#if n.check && !n.review}
+    <p class="checked"><b>{n.check.went === 'tell' ? 'Checked before you saw it.' : 'Checked, and not settled.'}</b> {n.check.why}</p>
+  {/if}
+
   {#if n.review}
     <div class="ruled {n.review.verdict}">
       <p class="ruled-k">
@@ -350,8 +354,8 @@
         {/if}
         <button type="button" class="choice no" disabled={isBusy} onclick={() => rate('not_useful')}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17" /></svg>
-          <span class="c-t">Not for me</span>
-          <span class="c-s">Fewer like this.</span>
+          <span class="c-t">Not this one</span>
+          <span class="c-s">Others like it can still come.</span>
         </button>
         <div class="more-wrap" bind:this={moreEl}>
           <button type="button" class="choice-more" aria-expanded={menu} onclick={() => (menu = !menu)}>More</button>
@@ -578,6 +582,7 @@
   .build a {
     color: var(--accent-ink);
   }
+  .checked { margin: 0; font-size: var(--fs-body-sm); line-height: 1.5; color: var(--text-secondary); }
   .replaces {
     margin: 8px 0 0;
     font-size: var(--fs-label);

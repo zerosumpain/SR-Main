@@ -1,10 +1,10 @@
 // src/lib/daydream/reasons.server.ts — the writer and reader behind `reasons.ts`.
 
-import { and, desc, eq, gte, inArray, like, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, isNull, like, or, sql } from 'drizzle-orm';
 import { db } from '$lib/db';
 import { daydreamThoughts } from '$lib/db/schema';
 import { DEFAULT_SUBJECT } from './types';
-import { REASON_VERDICT, TASTE_IN_PROMPT, type Reason, type TasteRow } from './reasons';
+import { REASON_VERDICT, TASTE_IN_PROMPT, reasonOf, type Reason, type TasteRow } from './reasons';
 import { QUESTION_EVIDENCE_KIND } from './think/audit';
 
 /** How far back the taste block reads. */
@@ -12,7 +12,7 @@ export const TASTE_WINDOW_DAYS = 90;
 
 /**
  * Record his reason. A "yes" or "no" reason goes through `recordFeedback`, the
- * one verdict writer, so it moves the kind's weight exactly as the buttons do.
+ * one verdict writer. Of the no's, only "Fewer like this" moves the kind's bar.
  * "Not now" files the note away with NO verdict — status `expired`, as "File
  * it" does — so a note that came on the wrong day costs its kind nothing.
  */
@@ -42,7 +42,7 @@ export async function recordReason(thoughtId: string, reason: Reason): Promise<{
 }
 
 /**
- * His "already knew" / "not my thing" answers, newest first.
+ * What he turned down, and why where he said, newest first.
  *
  * `researchOnly` is the injection boundary: a research cycle reads the web, so
  * it may see only the titles research cycles wrote — the same rule as its
@@ -53,7 +53,7 @@ export async function loadTaste(now: Date, opts: { researchOnly: boolean }): Pro
   const where = [
     like(daydreamThoughts.kind, 'think_%'),
     eq(daydreamThoughts.subject, DEFAULT_SUBJECT),
-    inArray(daydreamThoughts.feedbackNote, ['already_knew', 'not_my_thing']),
+    or(inArray(daydreamThoughts.feedbackNote, ['already_knew', 'not_my_thing']), and(eq(daydreamThoughts.feedback, 'not_useful'), isNull(daydreamThoughts.feedbackNote))),
     gte(daydreamThoughts.feedbackAt, since),
   ];
   if (opts.researchOnly) {
@@ -64,6 +64,6 @@ export async function loadTaste(now: Date, opts: { researchOnly: boolean }): Pro
     .from(daydreamThoughts)
     .where(and(...where))
     .orderBy(desc(daydreamThoughts.feedbackAt))
-    .limit(TASTE_IN_PROMPT * 2);
-  return rows.map((r) => ({ title: r.title, reason: r.note as Reason }));
+    .limit(TASTE_IN_PROMPT * 3);
+  return rows.map((r) => ({ title: r.title, reason: reasonOf(r.note) }));
 }

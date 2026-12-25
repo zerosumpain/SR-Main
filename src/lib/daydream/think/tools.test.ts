@@ -254,7 +254,7 @@ describe('the toolbox', () => {
 
   it('offers a schema with at least one property for every local tool', async () => {
     // `{type:'object', properties:{}}` arrives on Codex as `{}`.
-    const box = createToolbox({ ...BOX, set: 'private' });
+    const box = createToolbox({ ...BOX, set: 'check' });
     const defs = await box.definitions();
     const local = defs.filter((d) => (LOCAL_TOOLS as readonly string[]).includes(d.function.name));
     expect(local).toHaveLength(LOCAL_TOOLS.length);

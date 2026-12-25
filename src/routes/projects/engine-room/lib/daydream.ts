@@ -24,7 +24,7 @@ export interface Twin {
 /** The engineering twin of each stage. The plain line is the feature's own STAGE_EXPLAIN. */
 export const STAGE_ENG = {
   spotted: 'A think cycle writes a note with its citations. Code audits every citation before the note is stored, and the note sits on the Inbox with no verdict yet.',
-  decide: 'The note waits on my verdict (useful, not useful, not for me) or on a double-check I asked for. Nothing downstream runs until one of those lands.',
+  decide: 'The note waits on my verdict (worth knowing, not this one, fewer like this) or on a double-check I asked for. Nothing downstream runs until one of those lands.',
   motion: 'An approved double-check is queued as a commission and re-reads the cited sources, or a build idea sits in the backlog as an accepted brief in the queue, waiting for Claude Code.',
   result: 'The commission completes with a report, or the build goes live. My verdict on the outcome is stored against the note and is what the impact page counts.',
 } satisfies Record<Stage, string>;
@@ -167,8 +167,8 @@ export const REASON_COPY = {
     eng: 'Sets not useful. The title rides in the think prompt’s taste block as something the owner already knows.',
   },
   not_my_thing: {
-    plain: 'A no, and a taste: fewer notes like this one.',
-    eng: 'Sets not useful. Feeds the taste block, so later cycles weigh the kind down.',
+    plain: 'The only answer that counts against others of its kind. A plain “not this one” is about that note and nothing else.',
+    eng: 'Sets not useful and raises the bar for its kind (or, for a join, for what was at stake). Also feeds the taste block.',
   },
   not_now: {
     plain: 'Not a no. The note is put away with no verdict, so a bad day doesn’t teach it the wrong lesson.',

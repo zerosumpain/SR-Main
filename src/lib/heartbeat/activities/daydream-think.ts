@@ -8,6 +8,7 @@ import { SETTINGS_ENABLED_KEY, errMsg } from '$lib/daydream/types';
 import { questionLabel } from '$lib/daydream/think/notes';
 import { THINK_CADENCE_MS, questionAt, slotAt } from '$lib/daydream/think/questions';
 import { lastThinkAt } from '$lib/daydream/think/notes.server';
+import { checkWords } from '$lib/daydream/looks';
 import type { ActivityHandler } from '../types';
 
 const NAME = 'daydream-think';
@@ -109,7 +110,7 @@ export const daydreamThink: ActivityHandler = {
     const live = await openLook({ kind: 'question', items: [], groups: [], question: questionLabel(asked.channel, asked.outcome) ?? undefined }, now);
     let result;
     try {
-      result = await runThink({ now, maxRounds: ROUNDS_BY_DEPTH[budget.plan.depth], onStep: live.step });
+      result = await runThink({ now, maxRounds: ROUNDS_BY_DEPTH[budget.plan.depth], onStep: live.step, onCheck: live.checking });
     } catch (err) {
       return { outcome: 'error', summary: errMsg(err) };
     } finally {
@@ -130,6 +131,7 @@ export const daydreamThink: ActivityHandler = {
       ...(result.subjects?.folded || result.subjects?.revised
         ? [`subjects: ${result.subjects.folded} repeat${result.subjects.folded === 1 ? '' : 's'} folded, ${result.subjects.revised} revised`]
         : []),
+      ...(checkWords(result.checks)),
       ...(result.focus ? [`on: ${result.focus.slice(0, 60)}`] : []),
       ...(result.notified ? [`${result.notified} sent`] : []),
       ...(result.acted ? [`${result.acted} done by itself`] : []),

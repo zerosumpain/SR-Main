@@ -17,7 +17,23 @@ export interface Step {
   failed: boolean;
 }
 
-export type Came = 'note' | 'passed' | 'unread';
+/** `held`: a note was written about it, and the second look knocked it down. */
+export type Came = 'note' | 'held' | 'passed' | 'unread';
+
+export const CAME_WORDS: Record<Came, string> = { note: 'Kept', held: 'Knocked down', passed: 'Passed over', unread: 'Not looked at' };
+
+/** One note, argued with before he saw it (`second-look.ts`). */
+export interface NoteCheck {
+  id: string;
+  title: string;
+  went: 'tell' | 'page' | 'held';
+  verdict: 'holds' | 'wrong' | 'unclear' | null;
+  matters: 'yes' | 'no' | 'unsure' | null;
+  why: string;
+  doubts: Array<{ doubt: string; finding: string; survives: boolean }>;
+  /** Whole emails it was given to read. */
+  opened: number;
+}
 
 export interface LookItem {
   id: string;
@@ -69,6 +85,8 @@ export interface Look {
   steps: Step[];
   /** Notes it wrote that code threw out, each with why. */
   refused: string[];
+  /** The second look at each note written. Absent on looks from before there was one. */
+  checks?: NoteCheck[];
 }
 
 /** What is on the table this minute (`daydream.now`). */
@@ -80,15 +98,23 @@ export interface LookNow {
   /** What a `question` look is asking. */
   question?: string;
   steps: Step[];
+  /** The note being argued with. */
+  checking?: string;
 }
 
 /** A look that never said it had finished: the process went. */
 export const LOOK_GONE_MS = 10 * 60_000;
 
+/** For a run's one-line summary. */
+export const checkWords = (checks: readonly NoteCheck[] | undefined): string[] => {
+  const n = (w: NoteCheck['went']) => checks?.filter((c) => c.went === w).length ?? 0;
+  return checks?.length ? [`second look: ${n('tell')} stood, ${n('page')} for the page, ${n('held')} knocked down`] : [];
+};
+
 const TOOL_WORDS: Record<string, string> = {
   diary: 'your diary', spend: 'your spending', backlog: 'the rest of your email', mail_facts: 'payments in your email', chat_threads: 'your chats with jkai', activities: 'your activities',
   health_hub: 'your health page', health_series: 'your health figures', health_timeline: 'your health timeline', correlate: 'whether two things move together', compare_days: 'one kind of day against another',
-  household_patterns: 'the household’s patterns', memory_search: 'your memories', ha_find: 'your home’s devices', ha_query_state: 'your home as it is now', ha_get_history: 'your home’s history',
+  household_patterns: 'the household’s patterns', whole_email: 'the whole email', memory_search: 'your memories', ha_find: 'your home’s devices', ha_query_state: 'your home as it is now', ha_get_history: 'your home’s history',
 };
 export const toolWords = (tool: string): string => TOOL_WORDS[tool] ?? tool.replace(/_/g, ' ');
 
@@ -121,10 +147,12 @@ export const PASSED_ASK =
 
 const isLook = (v: unknown): v is Look => !!v && typeof v === 'object' && ((v as Look).kind === 'mail' || (v as Look).kind === 'joined') && Array.isArray((v as Look).items) && Array.isArray((v as Look).groups);
 
+const checksOf = (v: unknown): NoteCheck[] => (Array.isArray(v) ? (v as NoteCheck[]).filter((c) => !!c && typeof c.title === 'string' && Array.isArray(c.doubts)) : []);
+
 /** A pulse's record, or null for one from before there were any. */
 export function readLook(details: unknown): Look | null {
   const v = (details as { look?: unknown } | null)?.look;
-  return isLook(v) ? { ...v, steps: Array.isArray(v.steps) ? v.steps : [], refused: Array.isArray(v.refused) ? v.refused.filter((x) => typeof x === 'string') : [], waiting: Number(v.waiting) || 0, missed: typeof v.missed === 'number' ? v.missed : null } : null;
+  return isLook(v) ? { ...v, steps: Array.isArray(v.steps) ? v.steps : [], refused: Array.isArray(v.refused) ? v.refused.filter((x) => typeof x === 'string') : [], waiting: Number(v.waiting) || 0, checks: checksOf(v.checks), missed: typeof v.missed === 'number' ? v.missed : null } : null;
 }
 
 /**
@@ -136,9 +164,11 @@ export function questionLook(details: unknown, label: (channel: string, outcome:
   const d = (details ?? {}) as Record<string, unknown>;
   if (typeof d.channel !== 'string' || typeof d.outcome !== 'string' || d.skipped) return null;
   const n = (d.notes ?? {}) as Record<string, unknown>;
+  const checks = checksOf(d.checks);
   return {
     kind: 'question', waiting: 1, missed: null, items: [], groups: [],
-    question: { label: label(d.channel, d.outcome), notes: (Number(n.created) || 0) + (Number(n.merged) || 0) + (Number(n.updated) || 0) },
+    question: { label: label(d.channel, d.outcome), notes: (Number(n.created) || 0) + (Number(n.merged) || 0) + (Number(n.updated) || 0) - checks.filter((c) => c.went === 'held').length },
+    checks,
     steps: Array.isArray(d.steps) ? (d.steps as Step[]) : [], refused: Array.isArray(d.rejected) ? d.rejected.filter((x): x is string => typeof x === 'string') : [],
   };
 }

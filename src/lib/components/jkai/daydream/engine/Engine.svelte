@@ -11,6 +11,7 @@
   import { onMount, type Snippet } from 'svelte';
   import Bar from './Bar.svelte';
   import { WEIGHT, WEIGHTS, gap, handedOut, marks, planOf, ruleOf, whereIs, type Thing, type Weight } from '$lib/daydream/engine';
+  import { CAME_WORDS } from '$lib/daydream/looks';
   import { PART_MAX } from '$lib/daydream/rank';
 
   interface Props {
@@ -23,13 +24,15 @@
     when: string;
     /** How many were waiting when these were chosen. */
     waiting: number;
+    /** The note being argued with this minute. */
+    checking?: string;
     /** Said under the seats: what just missed. */
     below?: string;
     /** Set going as it arrives. */
     play?: boolean;
     tools?: Snippet;
   }
-  let { things, reads, mode, when, waiting, below = '', play = true, tools }: Props = $props();
+  let { things, reads, mode, when, waiting, below = '', checking = '', play = true, tools }: Props = $props();
 
   const plan = $derived(planOf(things, reads.length));
   let t = $state(0);
@@ -51,6 +54,7 @@
   // ── What it is doing, in words ────────────────────────────────────────────
   const say = $derived.by(() => {
     if (over) {
+      if (mode === 'live' && checking) return `Arguing with a note it wrote: ${checking}.`;
       if (mode === 'live') return 'On the table now. Nothing has been decided yet.';
       if (mode === 'next') return `These ${things.length} go first. The order is worked out again just before the look.`;
       const kept = things.filter((x) => x.came === 'note').length;
@@ -58,7 +62,7 @@
     }
     if (decidedNow) {
       const x = things[at.findLastIndex((a) => a.where.at === 'decided')];
-      return `${x.came === 'note' ? 'Kept' : x.came === 'unread' ? 'Not looked at' : 'Passed over'}: ${x.name}.`;
+      return `${CAME_WORDS[x.came!]}: ${x.name}.`;
     }
     const read = plan.reads.findLastIndex((r) => r <= t);
     if (t >= plan.seated) return read < 0 ? 'Everything has its seat. The model reads the table.' : `Checking ${reads[read]}.`;
@@ -174,7 +178,7 @@
       ...(x.segs.length ? [[`Weighed ${x.score}`, x.segs.map((s) => `${WEIGHT[s.weight].short} ${s.points}`).join(' + ') + (g < 0 ? ` − ${-g}` : ''), x.because.join('; ').replace(/^./, (c) => c.toUpperCase())] as [string, string, string]] : []),
       ...(x.segs.length ? [[mode === 'next' ? 'Would sit' : 'Sat', `${i + 1} of ${waiting.toLocaleString('en-GB')} waiting`] as [string, string]] : []),
       ...(reads.length && (pick || t >= plan.reads[0]) ? [['Checked against', reads.join('; ')] as [string, string]] : []),
-      ...(x.came && (pick || at[i].where.at === 'decided') ? [[x.came === 'note' ? 'Kept' : x.came === 'unread' ? 'Not looked at' : 'Passed over', x.why ?? ''] as [string, string]] : []),
+      ...(x.came && (pick || at[i].where.at === 'decided') ? [[CAME_WORDS[x.came], x.why ?? ''] as [string, string]] : []),
     ];
   });
   const shown = $derived(pick && 'thing' in pick ? things.find((x) => x.id === (pick as { thing: string }).thing) : null);
@@ -236,7 +240,7 @@
               <strong>{x.segs.length ? x.score : ''}</strong>
             </button>
             {#if x.came}
-              <p class="came" class:kept={x.came === 'note'} class:yet={w !== 'decided'}><b>{x.came === 'note' ? 'Kept' : x.came === 'unread' ? 'Not looked at' : 'Passed over'}</b> {#if x.noteId}<a href="/jkai/daydreams?note={encodeURIComponent(x.noteId)}">{x.why}</a>{:else}{x.why}{/if}</p>
+              <p class="came" class:kept={x.came === 'note'} class:held={x.came === 'held'} class:yet={w !== 'decided'}><b>{CAME_WORDS[x.came]}</b> {#if x.noteId && x.came === 'note'}<a href="/jkai/daydreams?note={encodeURIComponent(x.noteId)}">{x.why}</a>{:else}{x.why}{/if}</p>
             {/if}
           </li>
         {/each}
@@ -310,6 +314,7 @@
   li.picked .seat, .seat:hover { box-shadow: inset 0 0 0 2px var(--c-ink); }
   .came { display: flow-root; min-width: 0; padding: 7px 10px; background: color-mix(in srgb, var(--c-cream) 50%, var(--c-paper)); font-size: var(--fs-label); line-height: 1.35; overflow-wrap: anywhere; transition: opacity 0.25s; }
   .came.kept { background: var(--c-ink); color: var(--c-paper); }
+  .came.held { background: var(--c-orange); }
   .came a { color: inherit; font-weight: 700; }
   .came.yet { opacity: 0; }
   .below { padding-top: 8px; border-top: 4px solid var(--c-ink); font-size: var(--fs-label); font-weight: 600; }
