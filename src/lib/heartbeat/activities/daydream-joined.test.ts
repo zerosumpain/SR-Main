@@ -5,7 +5,7 @@ import { readJoinedState, type JoinedState } from '$lib/daydream/joined/judge';
 const h = vi.hoisted(() => ({ traces: [] as unknown[], state: null as unknown, saved: null as unknown, asked: 0, result: {} as Record<string, unknown>, active: false, allowed: true }));
 
 vi.mock('$lib/server/models/settings', () => ({ getSetting: vi.fn(async () => null), setSetting: vi.fn(async () => {}), deleteSetting: vi.fn(async () => {}) }));
-vi.mock('$lib/heartbeat/idle', () => ({ isUserActive: vi.fn(async () => h.active) }));
+vi.mock('$lib/heartbeat/idle', () => ({ shouldWait: vi.fn(async () => h.active) }));
 vi.mock('$lib/jkai/chat/activity', () => ({ listChatJobs: vi.fn(async () => []) }));
 vi.mock('$lib/daydream/budget', () => ({
   quotaGuard: () => ({ check: async () => ({ allowed: h.allowed, reason: 'day spent', status: { plan: { depth: 'standard' } } }), begin: async () => {}, end: async () => ({ spent: 1 }) }),
@@ -24,7 +24,7 @@ const lisbon: Trace[] = [
   tripTrace({ id: 't1', title: 'Lisbon', destination: 'Lisbon, Portugal', startDate: '2027-01-10', endDate: '2027-01-14', status: 'planned' }),
   fileTrace({ fileId: 'f1', name: 'Lisbon hotel.pdf', docType: 'booking', summary: 'Hotel in Lisbon', dates: [{ label: 'Check in', date: '2027-01-10' }], amounts: [{ label: 'Total', value: 412, currency: 'GBP' }], keyFacts: [{ label: 'Location', value: 'Lisbon' }], action: 'Pay the balance', at: '2026-12-20T09:00:00Z' }),
 ];
-const run = () => daydreamJoined.run({ now: new Date('2026-12-25T12:00:00Z'), config: {} } as never);
+const run = () => daydreamJoined.run({ now: new Date('2026-12-25T12:00:00Z'), config: {}, action: { id: 'a' } } as never);
 const saved = () => h.saved as JoinedState;
 
 beforeEach(() => {

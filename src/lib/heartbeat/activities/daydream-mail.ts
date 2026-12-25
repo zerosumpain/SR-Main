@@ -1,5 +1,5 @@
 import { getSetting } from '$lib/server/models/settings';
-import { isUserActive } from '$lib/heartbeat/idle';
+import { shouldWait } from '$lib/heartbeat/idle';
 import { listChatJobs } from '$lib/jkai/chat/activity';
 import { quotaGuard, type Depth } from '$lib/daydream/budget';
 import { resolveDaydreamModel } from '$lib/daydream/model';
@@ -13,7 +13,7 @@ import type { ActivityHandler } from '../types';
 const NAME = 'daydream-mail';
 
 interface MailConfig {
-  /** Skip a run if the owner messaged inside this window. */
+  /** Wait if the owner messaged inside this window, for an hour at most (`shouldWait`). */
   idleWindowMinutes?: number;
   /** Backlog rows looked at in one cycle. */
   batch?: number;
@@ -66,12 +66,12 @@ export const daydreamMail: ActivityHandler = {
     }
 
     // Spare cycles means spare — the think loop's two gates.
-    const running = (await listChatJobs()).filter((j) => j.status === 'running');
+    const running = ctx.asked ? [] : (await listChatJobs()).filter((j) => j.status === 'running');
     if (running.length > 0) {
       return { outcome: 'skipped', summary: `${running.length} job(s) in flight — not spare` };
     }
-    if (await isUserActive(cfg.idleWindowMinutes * 60_000)) {
-      return { outcome: 'skipped', summary: 'owner active in the last few minutes' };
+    if (!ctx.asked && (await shouldWait(ctx.action.id, cfg.idleWindowMinutes * 60_000))) {
+      return { outcome: 'skipped', summary: 'waiting for a quiet moment, as you were talking to jkai' };
     }
 
     // Filing rows as aggregate-only is queries, not spend, so it happens

@@ -1,5 +1,5 @@
 import { getSetting } from '$lib/server/models/settings';
-import { isUserActive } from '$lib/heartbeat/idle';
+import { shouldWait } from '$lib/heartbeat/idle';
 import { listChatJobs } from '$lib/jkai/chat/activity';
 import { quotaGuard, type Depth } from '$lib/daydream/budget';
 import { resolveDaydreamModel } from '$lib/daydream/model';
@@ -16,7 +16,7 @@ import type { ActivityHandler } from '../types';
 const NAME = 'daydream-joined';
 
 interface JoinedConfig {
-  /** Skip a run if the owner messaged inside this window. */
+  /** Wait if the owner messaged inside this window, for an hour at most (`shouldWait`). */
   idleWindowMinutes?: number;
   /** Groups put to the model in one cycle. */
   groups?: number;
@@ -55,9 +55,9 @@ export const daydreamJoined: ActivityHandler = {
     const now = new Date(ctx.now);
     if ((await getSetting<boolean>(SETTINGS_ENABLED_KEY)) === false) return { outcome: 'skipped', summary: 'daydreaming disabled' };
 
-    const running = (await listChatJobs()).filter((j) => j.status === 'running');
+    const running = ctx.asked ? [] : (await listChatJobs()).filter((j) => j.status === 'running');
     if (running.length > 0) return { outcome: 'skipped', summary: `${running.length} job(s) in flight — not spare` };
-    if (await isUserActive(cfg.idleWindowMinutes * 60_000)) return { outcome: 'skipped', summary: 'owner active in the last few minutes' };
+    if (!ctx.asked && (await shouldWait(ctx.action.id, cfg.idleWindowMinutes * 60_000))) return { outcome: 'skipped', summary: 'waiting for a quiet moment, as you were talking to jkai' };
 
     const { loadTraces } = await import('$lib/daydream/joined/traces.server');
     const { loadJoinedState, loadVotes, saveJoinedState } = await import('$lib/daydream/joined/joined.server');
