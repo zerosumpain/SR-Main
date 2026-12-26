@@ -12,7 +12,7 @@
 import { normaliseName } from '$lib/intel-client/names';
 import type { Trace } from './traces';
 
-export interface GraphNode { id: string; name: string; aliases: string[] }
+export interface GraphNode { id: string; name: string; aliases: string[]; kind?: string }
 export interface GraphEdge { from: string; to: string; type: string; label: string | null }
 export interface Graph { nodes: GraphNode[]; edges: GraphEdge[]; degree: Record<string, number> }
 
@@ -22,6 +22,13 @@ export interface GraphTie { a: Trace; b: Trace; why: string }
 const HUB = 25;
 /** Says two things were seen together, and nothing else. */
 const EMPTY = new Set(['related_to', 'associated_with', 'mentions', 'mentioned_in', 'co_occurs', 'linked_to', 'route_stop', 'includes', 'part_of_route']);
+/** Somebody looked something up, or a record failed to show it. It says nothing about the thing itself. */
+const LOOKED = /^(searched|queried|looked_up|checked|references?$|does_not_|has_no_|no_)/;
+/**
+ * Where things are written down. Two things in one ledger are no more tied than two
+ * in one filing cabinet: on 2026-12-26 "ledger" joined a lottery to a Copilot notice.
+ */
+const RECORDS = new Set(['system', 'data_source', 'data_pipeline']);
 /** A name on more things than this is a habit. */
 const COMMON = 6;
 
@@ -35,9 +42,10 @@ export function graphTies(traces: readonly Trace[], g: Graph): GraphTie[] {
   const on = new Map<string, Trace[]>();
   for (const t of traces) for (const id of new Set(namesOf(t).flatMap((n) => byName.get(n) ?? []))) on.set(id, [...(on.get(id) ?? []), t]);
   const quiet = (id: string) => (g.degree[id] ?? 0) <= HUB;
+  const through = (id: string) => quiet(id) && !RECORDS.has(node.get(id)?.kind ?? '');
   const near = new Map<string, Array<{ id: string; say: string }>>();
   for (const e of g.edges) {
-    if (EMPTY.has(e.type.toLowerCase())) continue;
+    if (EMPTY.has(e.type.toLowerCase()) || LOOKED.test(e.type.toLowerCase())) continue;
     const [from, to] = [node.get(e.from), node.get(e.to)];
     if (!from || !to) continue;
     const say = `${from.name} ${e.type.replace(/_/g, ' ')} ${to.name}`;
@@ -47,8 +55,8 @@ export function graphTies(traces: readonly Trace[], g: Graph): GraphTie[] {
   const out = new Map<string, GraphTie>();
   for (const [id, mine] of on) {
     if (!quiet(id) || mine.length > COMMON) continue;
-    // One step, or two through something that is not a hub.
-    const reach = (near.get(id) ?? []).flatMap((x) => [{ id: x.id, say: x.say }, ...(quiet(x.id) ? (near.get(x.id) ?? []).filter((y) => y.id !== id).map((y) => ({ id: y.id, say: `${x.say}, and ${y.say}` })) : [])]);
+    // One step, or two through something that is neither a hub nor a record.
+    const reach = (near.get(id) ?? []).flatMap((x) => [{ id: x.id, say: x.say }, ...(through(x.id) ? (near.get(x.id) ?? []).filter((y) => y.id !== id).map((y) => ({ id: y.id, say: `${x.say}, and ${y.say}` })) : [])]);
     for (const r of reach) {
       const theirs = on.get(r.id);
       if (!theirs || !quiet(r.id) || theirs.length > COMMON) continue;

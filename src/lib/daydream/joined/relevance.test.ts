@@ -152,6 +152,14 @@ describe('the graph', () => {
     const hub = { nodes: [...graph.nodes, node('3', 'Everything')], edges: [{ from: '1', to: '3', type: 'covers', label: null }, { from: '3', to: '2', type: 'covers', label: null }], degree: { 1: 2, 2: 2, 3: 400 } };
     expect(graphTies([a, b], hub)).toEqual([]);
   });
+  it('being written in one ledger ties nothing, and nor does having been looked up', () => {
+    const by = (kind: string, type = 'supplies') => ({ nodes: [...graph.nodes, { ...node('3', 'The middle'), kind }], edges: [{ from: '3', to: '1', type, label: null }, { from: '3', to: '2', type: 'supplies', label: null }], degree: { 1: 2, 2: 2, 3: 8 } });
+    expect(graphTies([a, b], by('organisation'))).toHaveLength(1);
+    expect(graphTies([a, b], by('system'))).toEqual([]);
+    expect(graphTies([a, b], by('organisation', 'searched_for'))).toEqual([]);
+    // Said outright, a system is a thing like any other.
+    expect(graphTies([a, b], { ...graph, nodes: [{ ...node('1', 'Acorn'), kind: 'system' }, node('2', 'Birch House')] })).toHaveLength(1);
+  });
 });
 
 describe('what he did with the last ones', () => {
