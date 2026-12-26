@@ -288,12 +288,12 @@ const LOCAL_DEFINITIONS: Record<LocalTool, () => ToolDefinition['function']> = {
   household_patterns: () => ({
     name: 'household_patterns',
     description:
-      "The household's movement over ninety days (/home/people/patterns) and today's forecast (/home/people): who goes where, when and for how long, their routines, who is out with whom, steps person by person, and each person's forecast rest of today with anything that looks off and how accurate the forecast has been. One section per call. Context for timing and fitting a suggestion to the family's real week — not a subject to report on.",
+      "The household's movement over ninety days (/home/people/patterns) and today's forecast (/home/people): who goes where, when and for how long, their routines, who is out with whom, steps person by person, and each person's forecast rest of today with anything that looks off and how accurate the forecast has been. Also trips (the actual journeys of the last days, one line each), ahead (the next seven days predicted from what they usually do, with how often that has been right) and activity (what the movement implies: time on foot, daylight, sitting in a car, each against their own usual). One section per call. For timing and fitting a suggestion to the family's real week. Predicted is not planned: say 'usually'.",
     parameters: {
       type: 'object',
       properties: {
         section: { type: 'string', enum: [...MOVEMENT_SECTIONS], description: 'Default "summary".' },
-        person: { type: 'string', description: 'For section "person": their name.' },
+        person: { type: 'string', description: 'For sections "person", "trips", "ahead" and "activity": their name.' },
       },
     },
   }),

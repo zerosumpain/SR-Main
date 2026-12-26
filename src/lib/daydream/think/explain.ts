@@ -136,7 +136,7 @@ export function describeSource(tool: string, args: Args): SourceLine {
       return { label: 'Recent workouts and outings', detail: num(args.limit) ? `latest ${num(args.limit)}` : '' };
     case 'household_patterns': {
       const sec = str(args.section) || 'summary';
-      return { label: sec === 'forecast' ? 'Household forecast' : 'Household movement patterns', detail: join(sec === 'summary' ? null : words(sec), str(args.person)) };
+      return { label: sec === 'forecast' ? 'Household forecast' : sec === 'trips' ? 'Household journeys' : sec === 'ahead' ? 'The family’s likely week' : 'Household movement patterns', detail: join(sec === 'summary' ? null : words(sec), str(args.person)) };
     }
     case 'health_hub': {
       const secs = list(args.sections).map((s) => HUB_SECTION_WORDS[s] ?? words(s));
@@ -149,7 +149,7 @@ export function describeSource(tool: string, args: Args): SourceLine {
     case 'situation':
       return { label: 'Right now', detail: 'where you were, who with, body, mood, diary' };
     case 'household':
-      return { label: 'The household today', detail: 'forecast, what looked off, patterns' };
+      return { label: 'The household today', detail: 'forecast, the last two days, the week ahead, what looked off, patterns' };
     case 'compare_days':
       return {
         label: 'Compared kinds of day',

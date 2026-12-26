@@ -73,7 +73,7 @@ export async function labelMore(traces: readonly Trace[], before: Labels, who: {
   const labels: Labels = Object.fromEntries(Object.entries(before).filter(([ref]) => here.has(ref)));
   /** The diary goes back years, and what is over there is told by its name well enough. */
   const since = new Date(Date.parse(`${today}T00:00:00Z`) - 30 * 86_400_000).toISOString().slice(0, 10);
-  const wants = (t: Trace) => !fresh(labels, t) && (t.stream !== 'calendar' || t.dates.some((d) => d >= since));
+  const wants = (t: Trace) => t.stream !== 'family' && !fresh(labels, t) && (t.stream !== 'calendar' || t.dates.some((d) => d >= since));
   const waiting = () => [...new Map(traces.filter(wants).map((t) => [labelKey(t), t])).values()];
   const todo = waiting().sort(order(today));
   const out: Labelled = { labels, asked: 0, waiting: todo.length, error: null };

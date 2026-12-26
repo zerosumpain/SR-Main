@@ -28,13 +28,19 @@ export async function loadMovement(now = new Date()): Promise<MovementInputs> {
     import('$lib/home/presence/members'),
     import('$lib/home/presence/patterns-history'),
   ]);
-  const [report, read, stored, digest, history, roster] = await Promise.all([
+  const [{ loadAhead, loadLog }, { activityOf }, { localClock }, { DEFAULT_SUBJECT }] = await Promise.all([
+    import('$lib/home/presence/trip-log.server'), import('$lib/home/presence/activity'), import('$lib/home/presence/forecast'), import('$lib/home/presence/types'),
+  ]);
+  const today = localClock(now).date, week = +now - 7 * 86_400_000;
+  const [report, read, stored, digest, history, roster, log, ahead] = await Promise.all([
     soft(loadPatterns()),
     soft(loadForecast({ kind: 'owner' }, 28, null, now)),
     soft(loadScorecard()),
     soft(loadDigest()),
     soft(loadHistory()),
     soft(listMembers()),
+    soft(loadLog(localClock(+now - 60 * 86_400_000).date, today, now)),
+    soft(loadAhead(now)),
   ]);
   return {
     report,
@@ -42,6 +48,11 @@ export async function loadMovement(now = new Date()): Promise<MovementInputs> {
     scorecard: stored?.latest ?? null,
     digest,
     history: history ? historyView(history) : null,
+    trips: log ? log.trips.filter((t) => t.start >= week) : null,
+    ahead,
+    activity: log ? log.people.map((p) => activityOf(p.subject, log.days, today, p.child)).filter((a) => a != null) : null,
+    placeNames: log ? Object.fromEntries(Object.entries(log.places).map(([id, p]) => [id, p.name])) : {},
+    owner: DEFAULT_SUBJECT,
     names: Object.fromEntries((roster ?? []).map((m) => [m.subject, m.displayName])),
   };
 }

@@ -98,4 +98,38 @@ describe('movement for the think loop', () => {
     expect(week).toContain('Sam: Leaves school later — by 20 min');
     expect(renderMovement({ ...m, history: null }, 'months', null)).toMatch(/No months kept yet/);
   });
+
+  describe('what they did, and what they are likely to do', () => {
+    const start = Date.parse('2026-09-25T10:00:00Z');
+    const trip = (subject: string, to: string, category: string, over = {}) => ({ id: `${subject}-${to}`, subject, from: 'home', to, fromName: 'Home', toName: to, category, start, end: start + 20 * MIN, date: '2026-09-25', weekday: 4, leftMin: 660, minutes: 20, km: 6, how: 'vehicle', timing: 'seen', loop: false, reachKm: 6, via: [], stoppedMins: 0, activeMins: 0, daylightMins: 20, stay: 90, stayActiveMins: 0, stops: [], with: [], met: [], ...over });
+    const box = { right: 6, of: 10 }, score = { school: { right: 9, of: 10 }, likely: box, possible: { right: 3, of: 10 } };
+    const more = async (): Promise<MovementInputs> => ({
+      ...(await inputs()), owner: 'alex', placeNames: { club: 'Sample Club' },
+      trips: [trip('alex', 'Sample Museum', 'daysout', { with: ['sam'] }), trip('sam', 'Sample Museum', 'daysout', { with: ['alex'] }), trip('sam', 'Sample Clinic', 'health', { start: start + 60 * MIN, end: start + 80 * MIN })],
+      ahead: {
+        generatedAt: '', lapsed: [], score: { person: score, house: score, out: score },
+        days: [
+          { date: '2026-09-29', weekday: 1, off: null, away: null, house: [], out: {}, empty: [], full: [], expected: [{ subject: 'sam', what: 'kind:sport', places: [{ placeId: 'club', share: 0.9 }], category: 'sport', chance: 0.7, went: 9, of: 11, arrive: 1080 }, { subject: 'sam', what: 'kind:health', places: [], category: 'health', chance: 0.7, went: 9, of: 11, arrive: 600 }] },
+          { date: '2026-09-30', weekday: 2, off: null, away: 'By the sea', house: [], out: {}, empty: [], full: [], expected: [] },
+        ],
+      },
+    }) as unknown as MovementInputs;
+    it('says one outing once, and leaves another person\'s clinic off the card', async () => {
+      const text = movementCardLines(await more()).join('\n');
+      expect(text.match(/Sample Museum/g)).toHaveLength(1);
+      expect(text).toContain('Alex and Sam got to Sample Museum');
+      expect(text).toContain('Sam (70%, 9 of 11) at sport');
+      expect(text).toContain('from what they usually do and not from any plan');
+      expect(text).not.toMatch(/Clinic|health/i);
+    });
+    it('gives the journeys, the week ahead and activity as sections, with how good the predictions are', async () => {
+      const m = await more();
+      expect(renderMovement(m, 'trips', null)).toContain('Sample Clinic');
+      expect(renderMovement(m, 'trips', 'Alex')).not.toContain('Sample Clinic');
+      expect(renderMovement(m, 'ahead', null)).toMatch(/away \(By the sea\); nothing predicted[\s\S]*a likely place 60% \(10\)/);
+      expect(renderMovement(m, 'ahead', 'Robin')).toContain('Name one of: Alex, Sam.');
+      expect(renderMovement({ ...m, ahead: null }, 'ahead', null)).toContain('not been built yet');
+      expect(renderMovement({ ...m, trips: null }, 'trips', null)).toContain('unknown, not empty');
+    });
+  });
 });

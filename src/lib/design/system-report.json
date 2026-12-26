@@ -1,6 +1,6 @@
 {
  "$comment": "Written by scripts/check-design-system.mjs --update / --report. Read by /admin/estate/design-system.",
- "generatedAt": "2026-12-25T20:39:50.879Z",
+ "generatedAt": "2026-12-26T19:10:07.098Z",
  "total": 40,
  "byCategory": {
   "colour": 19,
@@ -927,6 +927,59 @@
     "figures": 3,
     "split": 1,
     "tiles": 3
+   },
+   "grid": 0,
+   "offSystem": 0
+  },
+  {
+   "route": "/home/people/patterns/trips",
+   "file": "src/routes/home/people/patterns/trips/+page.svelte",
+   "frame": "HomeFrame",
+   "onLayout": true,
+   "layout": {
+    "layout": "stream",
+    "sections": null
+   },
+   "grids": {
+    "chips": 1,
+    "figures": 2,
+    "tiles": 1
+   },
+   "grid": 0,
+   "offSystem": 0
+  },
+  {
+   "route": "/home/people/patterns/trips/[id]",
+   "file": "src/routes/home/people/patterns/trips/[id]/+page.svelte",
+   "frame": "HomeFrame",
+   "onLayout": true,
+   "layout": {
+    "layout": "stream",
+    "sections": null
+   },
+   "grids": {
+    "cards": 1,
+    "chips": 1,
+    "cols": 1,
+    "figures": 2,
+    "tiles": 1
+   },
+   "grid": 0,
+   "offSystem": 0
+  },
+  {
+   "route": "/home/people/patterns/trips/compare",
+   "file": "src/routes/home/people/patterns/trips/compare/+page.svelte",
+   "frame": "HomeFrame",
+   "onLayout": true,
+   "layout": {
+    "layout": "stream",
+    "sections": null
+   },
+   "grids": {
+    "cards": 1,
+    "chips": 1,
+    "figures": 1
    },
    "grid": 0,
    "offSystem": 0

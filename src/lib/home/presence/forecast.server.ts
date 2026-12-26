@@ -13,6 +13,7 @@ import { loadPresenceInsights } from './insights.server';
 import { getHomePlace } from './places';
 import { getSetting, setSetting } from '$lib/server/models/settings';
 import { buildForecast, cleanHolidays, type FamilyForecast, type ForecastCorrection, type Holiday, type SchoolCalendar } from './forecast';
+import { breaksFrom, diaryEntries } from './school-breaks';
 import type { PresenceInsights } from './insights';
 import type { PeopleViewer } from './viewer';
 
@@ -63,13 +64,18 @@ export async function saveHolidays(value: unknown): Promise<Holiday[]> {
   return holidays;
 }
 
-/** The owner's term breaks and every active school place. A failed read is no calendar. */
+/** The family calendar's kept copy, which SR-Jkai-Core writes. Only its school breaks are read here. */
+const FAMILY_CALENDAR_KEY = 'intel.family_calendar';
+const calendarBreaks = async (): Promise<Holiday[]> => breaksFrom(diaryEntries(await getSetting(FAMILY_CALENDAR_KEY).catch(() => null)));
+
+/** The term breaks — typed in by the owner, and in the family calendar — and every active school place. A failed read is no calendar. */
 export async function loadSchoolCalendar(): Promise<SchoolCalendar> {
   try {
-    const [holidays, schools] = await Promise.all([
-      loadHolidays(),
+    const [typed, diary, schools] = await Promise.all([
+      loadHolidays(), calendarBreaks(),
       db.select({ id: daydreamPlaces.id }).from(daydreamPlaces).where(and(eq(daydreamPlaces.kind, 'school'), eq(daydreamPlaces.status, 'active'))),
     ]);
+    const holidays = [...typed, ...diary].sort((a, b) => a.from.localeCompare(b.from));
     return { holidays, schoolIds: new Set(schools.map((r) => r.id)) };
   } catch (error) {
     console.warn('[forecast] school calendar unavailable:', (error as Error).message);

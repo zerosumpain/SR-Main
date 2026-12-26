@@ -26,6 +26,7 @@ import { driveKey } from './drive';
 import { deletePilotData, pilotFailureText, type PilotDeleted, type PilotResult } from './companion-accounts';
 import { memberByEmail } from './members';
 import { trailChanged } from './trail-generation';
+import { forgetTrips } from './trip-log-forget';
 
 /** The confirm field must hold exactly this word. */
 export const DELETE_CONFIRM_WORD = 'delete';
@@ -53,6 +54,8 @@ export const defaultDeleteDeps: DeleteDeps = {
     // And the harsh braking read from those fixes (`drive.server`), which
     // carries where each happened.
     await executor.delete(appSettings).where(eq(appSettings.key, driveKey(subject)));
+    // And the journeys read off them, which are kept apart from the trail.
+    await forgetTrips(subject, executor);
     trailChanged();
     return rows.length;
   },

@@ -11,6 +11,7 @@ import { ownerThread } from '$lib/jkai/owner-threads';
 import { getFromExtracted } from '$lib/server/extracted-app';
 import { familyCalendar } from '../family-calendar.server';
 import { COLUMNS, read, toItem } from '../mail-room.server';
+import { familyTraces } from './family';
 import { newestOfEach } from '../repeats';
 import { DEFAULT_SUBJECT, errMsg } from '../types';
 import { activityTrace, calendarTrace, chatTrace, fileTrace, mailTrace, placeTrace, recordingTrace, researchTrace, tripTrace, type FileFacts, type Trace } from './traces';
@@ -106,6 +107,14 @@ async function places(since: Date): Promise<Trace[]> {
   return all([...by.values()].map(placeTrace));
 }
 
+/** The household's own movement: what was out of the ordinary lately, and what they usually do in the week ahead. Everyone sharing now, and nobody else. */
+async function family(now: Date): Promise<Trace[]> {
+  const [{ loadLog, loadAhead }, { localClock }] = await Promise.all([import('$lib/home/presence/trip-log.server'), import('$lib/home/presence/forecast')]);
+  const today = localClock(now).date;
+  const [log, ahead] = await Promise.all([loadLog(localClock(now.getTime() - 90 * DAY).date, today, now), loadAhead(now)]);
+  return familyTraces({ trips: log.trips, ahead: ahead?.days ?? [], names: Object.fromEntries(log.people.map((p) => [p.subject, p.name])), places: log.places, owner: DEFAULT_SUBJECT }, today);
+}
+
 async function recordings(since: Date): Promise<Trace[]> {
   const rows = await db.select({ id: capture.id, title: capture.title, summary: capture.summary, place: capture.place, entities: capture.entities, at: capture.startedAt }).from(capture)
     .where(and(eq(capture.spaceId, 'owner'), eq(capture.status, 'ready'), gte(capture.startedAt, since))).orderBy(desc(capture.startedAt)).limit(60);
@@ -138,12 +147,12 @@ const back = (now: Date, days: number) => new Date(now.getTime() - days * DAY);
 export const loadTraces = (now: Date, opts: { answers?: boolean } = {}): Promise<Traces> =>
   gather([
     ...(opts.answers ? [['email', longAgo(now)] as [Stream, Promise<Trace[]>]] : []), ['email', mail(now)], ['calendar', calendar()], ['file', files()], ['trip', trips()], ['chat', chats(back(now, 30))],
-    ['research', research(back(now, 90))], ['activity', outings(back(now, 14))], ['place', places(back(now, 14))], ['recording', recordings(back(now, 60))],
+    ['research', research(back(now, 90))], ['activity', outings(back(now, 14))], ['place', places(back(now, 14))], ['family', family(now)], ['recording', recordings(back(now, 60))],
   ]);
 
 /** What a search looks across: two years of anything that could say these words. */
 export const loadTracesFor = (words: readonly string[], now: Date): Promise<Traces> =>
   gather([
     ['email', mailSaying(words)], ['calendar', calendar()], ['file', files()], ['trip', trips()], ['chat', chats(back(now, 730), words)],
-    ['research', research(back(now, 730))], ['activity', outings(back(now, 90))], ['place', places(back(now, 90))], ['recording', recordings(back(now, 730))],
+    ['research', research(back(now, 730))], ['activity', outings(back(now, 90))], ['place', places(back(now, 90))], ['family', family(now)], ['recording', recordings(back(now, 730))],
   ]);

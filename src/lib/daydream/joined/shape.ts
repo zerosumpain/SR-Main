@@ -3,12 +3,12 @@
 // How a join is stored on a note, and read back. PURE, and imports nothing: the
 // pages that say where a note came from read it in the browser.
 
-export const STREAMS = ['email', 'calendar', 'file', 'trip', 'chat', 'research', 'activity', 'place', 'recording'] as const;
+export const STREAMS = ['email', 'calendar', 'file', 'trip', 'chat', 'research', 'activity', 'place', 'family', 'recording'] as const;
 export type Stream = (typeof STREAMS)[number];
 
 export const STREAM_LABEL: Record<Stream, string> = {
   email: 'Email', calendar: 'Calendar', file: 'Document', trip: 'Trip', chat: 'Chat',
-  research: 'Research', activity: 'Activity', place: 'Place', recording: 'Recording',
+  research: 'Research', activity: 'Activity', place: 'Place', family: 'Family movement', recording: 'Recording',
 };
 
 /** "Calendar, email and document". */

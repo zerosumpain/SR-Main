@@ -77,7 +77,7 @@ const current = (t: Trace, today: string): boolean => t.dates.some((d) => d >= t
 /** What he holds that may bear on being there, likeliest first. */
 export function bearsOn(traces: readonly Trace[], v: Visit, today: string): Trace[] {
   const scored = traces.flatMap((t) => {
-    if (t.stream === 'place' || t.stream === 'activity') return [];
+    if (t.stream === 'place' || t.stream === 'activity' || t.stream === 'family') return [];
     const ahead = t.dates.filter((d) => d >= today && daysTo(d, today) <= AHEAD_DAYS).sort()[0] ?? null;
     const age = daysTo(today, t.day);
     const fresh = age <= 30;
