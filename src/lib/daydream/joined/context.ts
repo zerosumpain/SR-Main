@@ -146,6 +146,8 @@ export function readLabel(raw: unknown, household: readonly string[]): Label | n
 
 /** The label on the thing; what code can see stands in for what the label lacks. */
 export function withLabel(t: Trace, label: Label | null, household: readonly string[], owner: string): Trace {
+  // The phones say whose it was and the place says what it was: there is nothing for a model to add.
+  if (t.stream === 'family') return { ...t, labelled: true, subjects: [] };
   const guessed = t.contexts ?? guessContexts(t);
   const named = household.filter((n) => new RegExp(`\\b${n}\\b`, 'i').test(t.title));
   const who = label?.who.length ? label.who : named.length ? named : t.stream === 'trip' || /\bdad\b/i.test(t.title) ? [owner] : [];

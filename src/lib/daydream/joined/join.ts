@@ -26,6 +26,9 @@ import { NO_TALLY, START, liftOf, pairKey, type Tally, type Tie } from './lift';
 import { streamsInWords, type Stream } from './shape';
 import type { Trace } from './traces';
 
+/** Streams that are where somebody's phone was. */
+const PHONES: ReadonlySet<Stream> = new Set(['place', 'family', 'activity']);
+
 type KeyKind = 'code' | 'name' | 'money' | 'word' | 'subject';
 const WEIGHT: Record<KeyKind, number> = { code: 10, subject: 8, name: 6, money: 5, word: 3 };
 /** On both sides more often than this, a key is a habit and not a link. */
@@ -132,6 +135,10 @@ export function linksIn(traces: readonly Trace[], today: string, graph: Graph | 
   }
   const links = new Map<string, Link>();
   const add = (x: Trace, y: Trace, strength: number, why: string, tie: Tie, lead?: string) => {
+    // His phone and theirs at one place is one outing seen twice, and not two things that go together.
+    if ((x.stream === 'family' || y.stream === 'family') && PHONES.has(x.stream) && PHONES.has(y.stream)) return;
+    // A habit is here for the diary it may clash with. That it shares a word with an email is nothing, every week.
+    if ((x.habit != null || y.habit != null) && tie !== 'clash' && tie !== 'implied' && tie !== 'dates') return;
     const [a, b] = x.ref < y.ref ? [x, y] : [y, x];
     const id = `${a.ref}|${b.ref}`;
     const was = links.get(id) ?? { a: a.ref, b: b.ref, strength: 0, why: [], ties: [] };

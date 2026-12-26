@@ -23,6 +23,7 @@ import {
 } from './patterns-history';
 import { loadPlaceTypes, refreshPlaceTypes } from './place-types.server';
 import { attachVenues } from './venues.server';
+import { errMsg } from './types';
 
 export const PATTERNS_KEY = 'home.patterns.report';
 /** Month by month, kept for good: never pruned, never overwritten by less (`mergeMonth`). */
@@ -114,5 +115,13 @@ export async function runPatterns(now = new Date(), lookups = 20, venueFetches =
   const names = new Map(people.map((p) => [p.subject, p.displayName]));
   report.findings = findingsOf(report, (s) => names.get(s) ?? s);
   await setSetting(PATTERNS_KEY, report);
+  // The trips under those figures, and the week ahead out of them. Beside the report and never instead of it.
+  try {
+    const { buildTripLog } = await import('./trip-log.server');
+    const r = await buildTripLog({ rows, windowDays: PATTERNS_DAYS, places, members, homeId: home?.id ?? null, steps, now, health: months });
+    console.log(`[patterns] trip log: ${r.trips} trips over ${r.days} person-days`);
+  } catch (err) {
+    console.error('[patterns] trip log failed:', errMsg(err));
+  }
   return report;
 }

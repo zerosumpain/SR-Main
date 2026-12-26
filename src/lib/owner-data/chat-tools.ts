@@ -186,12 +186,12 @@ register({
 register({
   name: 'household_patterns',
   description:
-    "The household (everyone on /home/people): ninety days of movement patterns, today's forecast, the weekly digest and month-by-month history. Sections: summary (sharpest findings and one line a person), person (one person in depth: places, routines, time out, steps), forecast (each person's rest of today, anything off routine, forecast accuracy), steps (90-day step averages a person, weekday vs weekend, by weekday, home vs out), together (who is out with whom), habits (household routines and outings), week (each person's last seven days: steps, sleep, workouts; and what changed), months (each month's steps, time out, journeys, distance by person, and the last two months compared). One section per call. Named places only, never coordinates. For any other window or a day-by-day comparison use household_daily. Read-only.",
+    "The household (everyone on /home/people): ninety days of movement patterns, today's forecast, the weekly digest and month-by-month history. Sections: summary (sharpest findings and one line a person), person (one person in depth: places, routines, time out, steps), forecast (each person's rest of today, anything off routine, forecast accuracy), steps (90-day step averages a person, weekday vs weekend, by weekday, home vs out), together (who is out with whom), habits (household routines and outings), week (each person's last seven days: steps, sleep, workouts; and what changed), months (each month's steps, time out, journeys, distance by person, and the last two months compared), trips (the actual journeys of the last seven days: when, from, to, how long, how long they stayed, with whom), ahead (the next seven days predicted from what each person usually does on that weekday, with how often such predictions have come true), activity (what the movement implies about health: minutes on foot, daylight, time sitting in a car, against their own usual). One section per call. Named places only, never coordinates. For any other window or a day-by-day comparison use household_daily. Read-only.",
   parameters: {
     type: 'object',
     properties: {
       section: { type: 'string', enum: [...MOVEMENT_SECTIONS], description: 'Default "summary".' },
-      person: { type: 'string', description: 'For section "person": their name.' },
+      person: { type: 'string', description: 'For sections "person", "trips", "ahead" and "activity": their name.' },
     },
     required: [],
   },

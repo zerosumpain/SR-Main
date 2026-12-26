@@ -60,6 +60,8 @@ export interface Trace {
   arrived?: string;
   /** The mail reader's category. */
   category?: string;
+  /** What somebody usually does and has not agreed to: 0 to 1, how likely. It clashes softly, and never with another habit. */
+  habit?: number;
   /** Older, and read only as an answer to something new (`answers.ts`). */
   background?: true;
 }
@@ -188,6 +190,28 @@ export function placeTrace(p: { id: string; label: string; kind: string; days: s
   const label = clean(p.label, 120);
   return { ref: `place:${p.id}`, stream: 'place', day: days[days.length - 1], dates: days, title: label, text: `His phone was at ${label} (${p.kind}) on ${days.join(', ')}`, names: uniq([label]), amounts: [], href: '/home/people/places', asks: false };
 }
+
+/** An outing somebody in the household made, from their phone: `family.ts` says which are worth a trace. */
+export function outingTrace(o: { id: string; who: string[]; names: string[]; place: string; kind: string; day: string; from: string; to: string; minutes: number; contexts: Context[]; at: { lat: number; lon: number }; href: string }): Trace {
+  const place = clean(o.place, 120), who = listed(o.names);
+  return {
+    ref: `family:${o.id}`, stream: 'family', day: o.day, dates: [o.day], title: `${who} at ${place}`,
+    text: `${who} ${o.names.length > 1 ? 'were' : 'was'} at ${place} (${o.kind}) on ${o.day}, from ${o.from} to ${o.to}. From their ${o.names.length > 1 ? 'phones' : 'phone'}: it happened.`,
+    names: uniq([place]), amounts: [], href: o.href, asks: false, quiet: true, who: o.who, contexts: o.contexts, at: { name: place, ...o.at }, standing: 'record',
+  };
+}
+
+/** Something they usually do on that weekday. A habit, and never a booking. */
+export function usualTrace(u: { id: string; who: string[]; names: string[]; what: string; place: string | null; day: string; weekday: string; hours: { from: string; to: string }; clock: string; chance: number; went: number; of: number; contexts: Context[]; at: { lat: number; lon: number } | null; href: string }): Trace {
+  const who = listed(u.names), what = clean(u.what, 120);
+  return {
+    ref: `family:${u.id}`, stream: 'family', day: u.day, dates: [u.day], title: `${who}, usually ${what} on ${u.weekday}s`,
+    text: `PREDICTED, and not in any diary: ${who} usually ${u.names.length > 1 ? 'go' : 'goes'} to ${u.place ? `${what} (${clean(u.place, 120)})` : what} on ${u.weekday}s, about ${u.clock}. ${u.went} of the last ${u.of}. Next: ${u.day}. Nobody has said they are going.`,
+    names: u.place ? uniq([u.place]) : [], amounts: [], href: u.href, asks: false, quiet: true, fixed: true, habit: u.chance, who: u.who, contexts: u.contexts, hours: u.hours,
+    ...(u.place && u.at ? { at: { name: clean(u.place, 120), ...u.at } } : {}), standing: 'record',
+  };
+}
+const listed = (names: readonly string[]): string => (names.length < 2 ? (names[0] ?? 'Somebody') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`);
 
 export function recordingTrace(c: { id: string; title: string; summary: string; place: string | null; names: string[]; at: string }): Trace {
   const title = clean(c.title, 160) || 'A recording';

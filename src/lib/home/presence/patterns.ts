@@ -194,7 +194,7 @@ export interface Visit {
   venue?: { parentId: string; label: string; type: string; category: Category; kind: 'food' | 'shop'; lat: number; lon: number };
 }
 
-interface Leg { start: number; end: number; active: boolean; moving: boolean; lat: number; lon: number }
+export interface Leg { start: number; end: number; active: boolean; moving: boolean; lat: number; lon: number }
 
 // localClock formats with Intl; the grids ask ~40k times a person. Memoised by
 // minute — arrival and departure times are read to the minute.
@@ -225,7 +225,7 @@ export function legsOf(fixes: InsightFix[], now: Date): Leg[] {
 }
 
 /** Minutes of `legs` (sorted) on foot inside [from, to). */
-function onFootBetween(legs: Leg[], from: number, to: number): number {
+export function onFootBetween(legs: Leg[], from: number, to: number): number {
   let lo = 0, hi = legs.length;
   while (lo < hi) { const mid = (lo + hi) >> 1; if (legs[mid].end <= from) lo = mid + 1; else hi = mid; }
   let total = 0;

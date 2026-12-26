@@ -20,6 +20,9 @@
   import PatternSteps from '$lib/components/home/people/PatternSteps.svelte';
   import PatternStepsCompare from '$lib/components/home/people/PatternStepsCompare.svelte';
   import PatternHabits from '$lib/components/home/people/PatternHabits.svelte';
+  import ActivityImplied from '$lib/components/home/people/ActivityImplied.svelte';
+  import TripRows from '$lib/components/home/people/TripRows.svelte';
+  import WeekAhead from '$lib/components/home/people/WeekAhead.svelte';
   import PatternMonths from '$lib/components/home/people/PatternMonths.svelte';
   import { GROUPS, categoryLabel, groupOf, type Group } from '$lib/home/presence/patterns';
   import { dayLabel } from '$lib/components/home/people/format';
@@ -46,6 +49,14 @@
   const pct = (n: number) => `${Math.round(n * 100)}%`;
   const n = (v: number | null | undefined) => (v == null ? '—' : v.toLocaleString('en-GB'));
   const hrefFor = (next: { person?: string | null }) => (next.person ? `?person=${encodeURIComponent(next.person)}` : '?');
+
+  /** The trips under a figure: everybody's, or the picked person's, over the report's window. */
+  const tripsHref = (q: Record<string, string | number | null | undefined>) => {
+    const all = { person: data.person, from: report?.from.slice(0, 10), ...q };
+    return `/home/people/patterns/trips?${new URLSearchParams(Object.entries(all).filter(([, v]) => v != null && v !== '').map(([k, v]) => [k, String(v)]))}`;
+  };
+  const activity = $derived(data.activity.filter((a) => !focus || a.subject === focus.subject));
+  const weekEnd = (week: string) => new Date(Date.parse(`${week}T12:00:00Z`) + 6 * 86_400_000).toISOString().slice(0, 10);
 
   const findings = $derived(
     // A person's own copy of a household line shows only when they are picked; the household line only when nobody is.
@@ -139,6 +150,32 @@
         {/if}
       </section>
 
+      {#if data.latest.length}
+        <section class="card wide" aria-labelledby="lt-h">
+          <p class="kicker">Trips</p>
+          <h2 id="lt-h">The latest journeys</h2>
+          <TripRows trips={data.latest} names={data.names} showPerson={!focus} limit={8} />
+          <p class="strap more"><a href={tripsHref({})}>Every journey, with filters</a></p>
+        </section>
+      {/if}
+
+      {#if data.ahead}
+        <section class="card wide" aria-labelledby="wa-h">
+          <p class="kicker">The next seven days</p>
+          <h2 id="wa-h">Where {focus ? focus.displayName : 'everyone'} is likely to be</h2>
+          <p class="strap">From what {focus ? 'they have' : 'each person has'} done on days like these, recent weeks counting for more. Habits, not plans: the diary is not read here. School follows the breaks in the family calendar.</p>
+          <WeekAhead ahead={data.ahead} names={data.names} places={data.placeNames} person={data.person} />
+        </section>
+      {/if}
+
+      {#if activity.length}
+        <section class="card wide" aria-labelledby="ac-h">
+          <p class="kicker">Health, implied</p>
+          <h2 id="ac-h">What the movement says about it</h2>
+          <ActivityImplied people={activity} names={data.names} />
+        </section>
+      {/if}
+
       <section class="card wide" aria-labelledby="shape-h">
         <p class="kicker">Times of day</p>
         <h2 id="shape-h">The shape of {focus ? `${focus.displayName}'s` : 'everyone’s'} day</h2>
@@ -167,7 +204,7 @@
           <thead><tr><th scope="col">Kind</th><th scope="col">Hours</th><th scope="col">Visits</th>{#if !focus}<th scope="col">People</th>{/if}</tr></thead>
           <tbody>
             {#each focus ? focus.categories.map((c) => ({ ...c, people: 1 })) : report.household.categories as c (c.category)}
-              <tr><th scope="row">{categoryLabel(c.category)}</th><td>{n(Math.round(c.hours))}</td><td>{c.visits}</td>{#if !focus}<td>{c.people}</td>{/if}</tr>
+              <tr><th scope="row">{#if c.category === 'home'}{categoryLabel(c.category)}{:else}<a href={tripsHref({ category: c.category })}>{categoryLabel(c.category)}</a>{/if}</th><td>{n(Math.round(c.hours))}</td><td>{c.visits}</td>{#if !focus}<td>{c.people}</td>{/if}</tr>
             {/each}
           </tbody>
         </table>
@@ -184,13 +221,13 @@
         {#if focus}
           <h2 id="pl-h">Where {focus.displayName} goes</h2>
           <p class="strap">Most time first. “Way in” is the journey that arrived (and how often it was on foot); “× stay” is the stay against that journey. Steps are an estimate: the day’s steps above a day at home, shared out by minutes on foot.</p>
-          <PatternPlaces person={focus} {names} onplace={showPlace} />
+          <PatternPlaces person={focus} {names} onplace={showPlace} tripsFor={(p) => tripsHref({ place: p.placeId.split('#')[0] })} />
         {:else}
           <h2 id="pl-h">The places the household shares</h2>
           <p class="strap">Away from home, somewhere two or more people stay. Pick a person above for their own destinations in full.</p>
           <ul class="rows">
             {#each report.household.shared as s (s.placeId)}
-              <li><span>{#if mappable(s)}<button type="button" class="place-btn" onclick={() => showPlace(s)} title="Show on a map">{s.name}</button>{:else}<strong>{s.name}</strong>{/if}<small>{s.type ?? categoryLabel(s.category)} · {s.people.map((x) => names[x] ?? x).join(', ')}</small></span><span class="num">{s.visits} visits · {Math.round(s.hours)} h</span></li>
+              <li><span>{#if mappable(s)}<button type="button" class="place-btn" onclick={() => showPlace(s)} title="Show on a map">{s.name}</button>{:else}<strong>{s.name}</strong>{/if}<small>{s.type ?? categoryLabel(s.category)} · {s.people.map((x) => names[x] ?? x).join(', ')}</small></span><span class="num"><a href={tripsHref({ place: s.placeId })}>{s.visits} visits</a> · {Math.round(s.hours)} h</span></li>
             {/each}
           </ul>
         {/if}
@@ -213,7 +250,7 @@
           <p class="kicker">Habits</p>
           <h2 id="hb-h">{focus ? `${focus.displayName}'s routines and outings` : 'The household’s routines and outings'}</h2>
           <p class="strap">{focus ? '' : 'People out together count as one outing, and a day counts once whoever went. '}A routine needs three dates and at least a third of that weekday's seen days. A café or a shop inside a big place like Town counts as a stop of its own when someone sat still beside it (fifteen minutes for a meal, ten for a shop), named when it is clearly the nearest; the map of what is where is © OpenStreetMap contributors.</p>
-          <PatternHabits {habits} who={focus ? focus.displayName : 'the household'} />
+          <PatternHabits {habits} who={focus ? focus.displayName : 'the household'} tripsFor={(x) => tripsHref({ category: x.category, weekday: x.weekday })} />
         </section>
       {/if}
 
@@ -264,13 +301,13 @@
       <section class="card" aria-labelledby="wk-h">
         <p class="kicker">Trend</p>
         <h2 id="wk-h">Week by week</h2>
-        <p class="strap">Hours out of the house each week, and the week's mean steps — two charts, each on its own scale, shared across people.</p>
+        <p class="strap">Hours out of the house each week (open one for its trips), and the week's mean steps — two charts, each on its own scale, shared across people.</p>
         {#each shown as p (p.subject)}
           <div class="wk">
             <span class="wk-name">{p.displayName}</span>
             <div class="wk-charts sr-grid" data-kind="cols">
-              <div class="wk-bars" aria-label={`${p.displayName}: hours out by week`} role="img">
-                {#each p.weekly as w (w.week)}<span class="wk-plot" class:away={w.away} title={`Week of ${dayLabel(`${w.week}T12:00:00Z`)}: ${w.awayHours} h out, ${w.trips} journeys, ${w.places} places${w.away ? ', with days far from home' : ''}`}><span style:height={`${(w.awayHours / weekPeak) * 100}%`}></span></span>{/each}
+              <div class="wk-bars" aria-label={`${p.displayName}: hours out by week`} role="group">
+                {#each p.weekly as w (w.week)}<a class="wk-plot" class:away={w.away} href={tripsHref({ person: p.subject, from: w.week, to: weekEnd(w.week) })} title={`Week of ${dayLabel(`${w.week}T12:00:00Z`)}: ${w.awayHours} h out, ${w.trips} journeys, ${w.places} places${w.away ? ', with days far from home' : ''}. Open its trips`} aria-label={`${p.displayName}, week of ${dayLabel(`${w.week}T12:00:00Z`)}: ${w.awayHours} hours out, ${w.trips} journeys`}><span style:height={`${(w.awayHours / weekPeak) * 100}%`}></span></a>{/each}
               </div>
               <div class="wk-bars steps" aria-label={`${p.displayName}: mean steps by week`} role="img">
                 {#each p.weekly as w (w.week)}<span class="wk-plot" class:away={w.away} class:none={w.steps == null} title={`Week of ${dayLabel(`${w.week}T12:00:00Z`)}: ${w.steps == null ? 'no step count' : `${n(w.steps)} steps a day`}${w.away ? ', with days far from home' : ''}`}><span style:height={`${((w.steps ?? 0) / stepPeak) * 100}%`}></span></span>{/each}
@@ -508,6 +545,22 @@
   .rh th a {
     color: inherit;
     font-weight: 700;
+  }
+  .kinds a,
+  .num a,
+  .more a {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-color: var(--line-strong);
+    text-underline-offset: 3px;
+  }
+  .kinds a:hover,
+  .num a:hover,
+  .more a:hover {
+    text-decoration-color: var(--accent);
+  }
+  .more {
+    margin: 14px 0 0;
   }
   .rows {
     list-style: none;

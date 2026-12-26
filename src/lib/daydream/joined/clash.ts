@@ -53,12 +53,18 @@ export function sameThing(a: Trace, b: Trace): boolean {
 const whose = (a: Trace, b: Trace): 'same' | 'unknown' | 'different' => (!a.who?.length || !b.who?.length ? 'unknown' : a.who.some((w) => b.who!.includes(w)) ? 'same' : 'different');
 /** The days it needs somebody. Never the day an email came. */
 export const daysOn = (t: Trace): string[] => t.there ?? (t.stream === 'email' ? t.dates : [t.day, ...t.dates]);
-const isOn = (t: Trace) => !!t.fixed && t.standing !== 'idea' && t.standing !== 'record';
+const isOn = (t: Trace) => !!t.fixed && t.standing !== 'idea' && (t.standing !== 'record' || t.habit != null);
+/** A habit bends round a booking most weeks, so it says "likely" at best, and two habits say nothing. */
+const oddsWith = (a: Trace, b: Trace, odds: Clash['odds']): Clash['odds'] => { const h = a.habit ?? b.habit; return h == null ? odds : h >= SURE_HABIT ? 'likely' : 'maybe'; };
+const bothHabits = (a: Trace, b: Trace) => a.habit != null && b.habit != null;
+const usually = (a: Trace, b: Trace) => (a.habit != null || b.habit != null ? 'one is only what usually happens: ' : '');
 /** A span he is somewhere for. "School hols" is a fortnight, and not a place. */
 const isAway = (t: Trace) => !!t.span && t.standing !== 'idea' && t.standing !== 'record' && (t.stream === 'trip' || t.standing === 'away' || !!t.at);
 const shift = (day: string, n: number) => new Date(Date.parse(`${day}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 const clock = (iso: string) => new Date(iso).toLocaleTimeString('en-GB', { timeZone: 'Europe/London', hour: '2-digit', minute: '2-digit' });
 
+/** Gone to this often, a habit is as good as a plan nobody wrote down. */
+const SURE_HABIT = 0.6;
 /** In the diary this often under one name, it is a habit, and a week without it is not a clash. */
 const HABIT = 4;
 
@@ -74,26 +80,27 @@ export function clashesIn(traces: readonly Trace[], today: string): Clash[] {
       const [a, b] = [timed[i], timed[j]];
       if (Date.parse(b.hours!.from) - Date.parse(a.hours!.to) > 12 * 3_600_000) break;
       // Nobody named on either: two entries of a family of five, most likely two people.
-      if (whose(a, b) !== 'same' || sameThing(a, b)) continue;
+      if (bothHabits(a, b) || whose(a, b) !== 'same' || sameThing(a, b)) continue;
       const gap = (Date.parse(b.hours!.from) - Date.parse(a.hours!.to)) / 3_600_000;
       const km = kmBetween(a, b);
-      if (gap < 0) out.push({ a, b, how: 'overlap', odds: 'sure', say: `both are on ${b.day} at ${clock(b.hours!.from)}` });
-      else if (km !== null && km > NEAR_KM && gap < hoursApart(km)) out.push({ a, b, how: 'journey', odds: 'sure', say: `${Math.round(gap * 60)} minutes between them on ${b.day}, and they are about ${Math.round(km)} km apart` });
+      if (gap < 0) out.push({ a, b, how: 'overlap', odds: oddsWith(a, b, 'sure'), say: `${usually(a, b)}both are on ${b.day} at ${clock(b.hours!.from)}` });
+      else if (km !== null && km > NEAR_KM && gap < hoursApart(km)) out.push({ a, b, how: 'journey', odds: oddsWith(a, b, 'sure'), say: `${usually(a, b)}${Math.round(gap * 60)} minutes between them on ${b.day}, and they are about ${Math.round(km)} km apart` });
     }
   }
   // An email says the day and seldom the hour.
   const booked = traces.filter((t) => isOn(t) && !t.span && !habit(t));
   for (let i = 0; i < booked.length; i++) for (const b of booked.slice(i + 1)) {
     const a = booked[i];
-    if ((a.hours && b.hours) || whose(a, b) !== 'same' || sameThing(a, b)) continue;
+    if ((a.hours && b.hours) || bothHabits(a, b) || whose(a, b) !== 'same' || sameThing(a, b)) continue;
     const day = daysOn(a).find((d) => d >= today && d <= last && daysOn(b).includes(d));
     const km = kmBetween(a, b);
-    if (day && km !== null && km >= THERE_KM) out.push({ a, b, how: 'far', odds: 'likely', say: `both are on ${day}, and they are about ${Math.round(km)} km apart` });
+    if (day && km !== null && km >= THERE_KM) out.push({ a, b, how: 'far', odds: oddsWith(a, b, 'likely'), say: `${usually(a, b)}both are on ${day}, and they are about ${Math.round(km)} km apart` });
   }
   for (const s of traces) {
     if (!isAway(s) || s.span!.to < today) continue;
     for (const t of traces) {
-      if (t.ref === s.ref || !isOn(t)) continue;
+      // A usual Tuesday missed on holiday is a holiday.
+      if (t.ref === s.ref || !isOn(t) || (t.habit != null && s.stream === 'trip')) continue;
       // Both spans: said once, from the trip's side, or the longer one's.
       if (t.span && (t.stream === 'trip' || (s.stream !== 'trip' && isAway(t) && (t.day < s.day || (t.day === s.day && t.ref < s.ref))))) continue;
       const day = daysOn(t).find((d) => d >= today && d >= s.span!.from && d <= s.span!.to);
@@ -104,7 +111,7 @@ export function clashesIn(traces: readonly Trace[], today: string): Clash[] {
       if (s.stream === t.stream && (who !== 'same' || habit(t))) continue;
       const km = kmBetween(s, t);
       if (km !== null && km < THERE_KM) continue;
-      out.push({ a: s, b: t, how: 'away', odds: who === 'unknown' || habit(t) ? 'maybe' : km === null ? 'likely' : 'sure', say: `${day} falls inside “${s.title}”${km === null ? '' : `, about ${Math.round(km)} km away`}` });
+      out.push({ a: s, b: t, how: 'away', odds: who === 'unknown' || habit(t) ? 'maybe' : oddsWith(s, t, km === null ? 'likely' : 'sure'), say: `${day} falls inside “${s.title}”${km === null ? '' : `, about ${Math.round(km)} km away`}` });
     }
   }
   return out;
