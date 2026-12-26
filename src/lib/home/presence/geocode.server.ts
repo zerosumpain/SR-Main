@@ -43,6 +43,9 @@ async function lookup(lat: number, lon: number, fetchImpl: typeof fetch): Promis
   const value = await response.json();
   return provider === 'mapbox' ? parseMapbox(value, lat, lon) : parseNominatim(value, lat, lon);
 }
+/** What is at a spot that is not a kept place yet. Null when nobody can say; the provider's error is never passed on, as its URL can hold a key. */
+export const lookupSpot = (lat: number, lon: number, fetchImpl: typeof fetch = fetch): Promise<PlaceLookup | null> => lookup(lat, lon, fetchImpl).catch(() => null);
+
 /** Persist attempts on the place; confirmed names and geometry changes win races. */
 export async function geocodePlace(id: string, fetchImpl: typeof fetch = fetch): Promise<boolean> {
   return db.transaction(async tx => {

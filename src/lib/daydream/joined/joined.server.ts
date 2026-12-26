@@ -6,13 +6,16 @@
 
 import { and, desc, eq, gte, isNotNull, sql } from 'drizzle-orm';
 import { db } from '$lib/db';
-import { appSettings, daydreamThoughts } from '$lib/db/schema';
+import { appSettings, daydreamThoughts, heartbeatActions, heartbeatPulses } from '$lib/db/schema';
 import { normaliseName } from '$lib/intel-client/names';
 import { DEFAULT_SUBJECT } from '../types';
-import { countsAgainst } from '../reasons';
+import { countsAgainst, reasonOf } from '../reasons';
+import { withLabel } from './context';
+import { labelOf, loadLabels } from './labels.server';
+import { tally, type End, type Ended, type Tally } from './lift';
 import { findTraces, linksIn } from './join';
 import { readJoinedState, type JoinedState } from './judge';
-import { datesInWords, STAKES, WORTH_EVIDENCE_KIND, readJoined, type JoinedPart, type Stake, type Stream } from './shape';
+import { datesInWords, STAKES, WORTH_EVIDENCE_KIND, readBasis, readJoined, type JoinedPart, type Stake, type Stream } from './shape';
 import { loadTraces, loadTracesFor } from './traces.server';
 import type { Trace } from './traces';
 import type { Votes } from './worth';
@@ -48,6 +51,43 @@ export async function loadVotes(now: Date): Promise<Votes> {
     else if (countsAgainst(r)) v.no++;
   }
   return votes;
+}
+
+/** What came of one: what he did with it, or null while it is still in front of him. */
+export function endOf(r: { status: string; feedback: string | null; note: string | null }): End | null {
+  if (r.status === 'actioned' || reasonOf(r.note) === 'did_it') return 'acted';
+  if (r.feedback === 'useful') return 'useful';
+  if (countsAgainst(r)) return 'fewer';
+  if (r.feedback === 'not_useful') return 'dismissed';
+  return r.status === 'expired' ? 'ignored' : null;
+}
+
+/** How each kind of tie has done: what he did with the ones he saw, and, for a little, what the model passed over. */
+export async function loadTally(now: Date): Promise<Tally> {
+  const since = new Date(now.getTime() - VOTE_DAYS * 86_400_000);
+  const [told, pulses] = await Promise.all([
+    db.select({ evidence: daydreamThoughts.evidence, status: daydreamThoughts.status, feedback: daydreamThoughts.feedback, note: daydreamThoughts.feedbackNote }).from(daydreamThoughts)
+      .where(and(eq(daydreamThoughts.subject, DEFAULT_SUBJECT), isJoined, gte(daydreamThoughts.createdAt, since))),
+    db.select({ groups: sql<unknown>`${heartbeatPulses.details}->'look'->'groups'` }).from(heartbeatPulses).innerJoin(heartbeatActions, eq(heartbeatActions.id, heartbeatPulses.actionId))
+      .where(and(eq(heartbeatActions.name, 'daydream-joined'), gte(heartbeatPulses.ts, since), isNotNull(sql`${heartbeatPulses.details}->'look'`))),
+  ]);
+  const ended: Ended[] = [];
+  for (const r of told) {
+    const [basis, end] = [readBasis(r.evidence), endOf(r)];
+    if (basis && end) ended.push({ ...basis, end });
+  }
+  for (const p of pulses) {
+    for (const g of Array.isArray(p.groups) ? (p.groups as Array<{ came?: unknown; basis?: { ties?: unknown; contexts?: unknown } } | null>) : []) {
+      if (g?.came === 'passed' && Array.isArray(g.basis?.ties)) ended.push({ ties: g.basis.ties.map(String), contexts: Array.isArray(g.basis.contexts) ? g.basis.contexts.map(String) : [], end: 'passed' });
+    }
+  }
+  return tally(ended);
+}
+
+/** The household's first names as the trail has them, and which is his. */
+export async function household(): Promise<{ household: string[]; owner: string }> {
+  const { listMembers } = await import('$lib/home/presence/members');
+  return { household: (await listMembers().catch(() => [])).map((m) => m.subject), owner: DEFAULT_SUBJECT };
 }
 
 export interface JoinedNote {
@@ -118,8 +158,8 @@ const line = (t: Trace): string => {
 export async function searchEverything(q: string, now = new Date(), limit = 24): Promise<{ hits: SearchHit[]; missing: Stream[] }> {
   const words = normaliseName(q).split(' ').filter((w) => w.length > 1).slice(0, 8);
   if (!words.length) return { hits: [], missing: [] };
-  const [found, around] = await Promise.all([loadTracesFor(words, now), loadTraces(now)]);
-  const traces = [...new Map([...around.traces, ...found.traces].map((t) => [t.ref, t])).values()];
+  const [found, around, labels, who] = await Promise.all([loadTracesFor(words, now), loadTraces(now), loadLabels().catch(() => ({})), household()]);
+  const traces = [...new Map([...around.traces, ...found.traces].map((t) => [t.ref, t])).values()].map((t) => withLabel(t, labelOf(labels, t), who.household, who.owner));
   const by = new Map(traces.map((t) => [t.ref, t]));
   const links = linksIn(traces, localDay(now));
   const hits = findTraces(traces, q, limit).map(({ trace: t }): SearchHit => ({

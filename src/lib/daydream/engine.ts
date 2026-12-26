@@ -10,16 +10,17 @@
 // order and the outcome are the record's own. Only the pace is made up: the
 // real ranking takes no time at all, and the model reads the table as one.
 
-import type { Came, JoinPoints, Look, LookNow } from './looks';
+import type { Came, JoinPoints, Look, LookNow, LookPart } from './looks';
 import { PART_RULE, type Points } from './rank';
 
-/** In the order they are stacked: neighbours that a colour-blind reader can tell apart (dataviz validator, 2026-12-25). */
-export const WEIGHTS = ['fit', 'date', 'recent', 'ask', 'stake'] as const;
+/** In the order they are stacked: neighbours that a colour-blind reader can tell apart (dataviz validator, 2026-12-26: `near` between `fit` and `date` parts the two that were closest). */
+export const WEIGHTS = ['fit', 'near', 'date', 'recent', 'ask', 'stake'] as const;
 export type Weight = (typeof WEIGHTS)[number];
 
 /** One paint, one weight, everywhere daydream draws a score. Paints from sr-grounds.css; `on` is what is written on it. */
 export const WEIGHT: Record<Weight, { label: string; short: string; paint: string; on: string }> = {
   fit: { label: 'How well they fit', short: 'Fit', paint: 'var(--c-leaf)', on: 'var(--c-ink)' },
+  near: { label: 'Time and place', short: 'Time', paint: 'var(--c-olive)', on: 'var(--c-paper)' },
   date: { label: 'A date ahead', short: 'Date', paint: 'var(--c-orange)', on: 'var(--c-ink)' },
   recent: { label: 'How recent', short: 'Recent', paint: 'var(--c-petrol)', on: 'var(--c-paper)' },
   ask: { label: 'Asks something', short: 'Asks', paint: 'var(--c-pale)', on: 'var(--c-ink)' },
@@ -28,13 +29,14 @@ export const WEIGHT: Record<Weight, { label: string; short: string; paint: strin
 
 /** What each gives to things that go together (`joined/worth.ts`, `promisePoints`), in words. */
 const JOIN_RULE: Record<Weight, string> = {
-  fit: 'Up to 26: for coming from three kinds of place or more, and for how rare the thing they share is.',
+  fit: 'Up to 26: for coming from three kinds of place or more, and for how rare the thing they share is. All of these but time and place count only as far as the things are likely to belong together.',
+  near: '12 when they clash, 10 when the diary only implies it, 8 when they are on the same days, and 4 when they are within three days of each other.',
   recent: 'Up to 12, by the newest of them, and half as much every 14 days.',
   date: '28 for a date inside a week, 20 inside a month, 10 inside three, and 4 after that.',
   ask: '18 when one of them asks something of you.',
-  stake: 'Up to 16, by the most money in any one of them, and 12 more when a price or a term in one has changed.',
+  stake: 'Up to 16, by the most money paid or owed in any one of them (a limit or a budget is not money you stand to lose), and 12 more when a price or a term in one has changed.',
 };
-export const ruleOf = (w: Weight, joined: boolean): string => (joined || w === 'fit' ? JOIN_RULE[w] : PART_RULE[w]);
+export const ruleOf = (w: Weight, joined: boolean): string => (joined || w === 'fit' || w === 'near' ? JOIN_RULE[w] : PART_RULE[w]);
 
 export interface Seg {
   weight: Weight;
@@ -64,6 +66,10 @@ export interface Thing {
   /** What came of it, in words. */
   why: string | null;
   noteId: string | null;
+  /** For things that go together: each of them, what ties them, and how likely that makes it (0 to 1). */
+  parts?: LookPart[];
+  ties?: string[];
+  relevance?: number;
 }
 
 export interface SubjectWords {
@@ -102,7 +108,7 @@ export function thingsOfLook(look: Look, about: Readonly<Record<string, SubjectW
       why: i.came === 'note' ? (notes[i.noteId ?? ''] ?? 'A note') : i.came === 'held' ? (look.checks?.find((c) => c.id === i.noteId)?.why ?? 'The second look knocked its note down') : i.came === 'unread' ? 'The model did not answer, so it went back in the queue' : (i.why ?? none),
     })),
     ...look.groups.map((g): Thing => ({
-      id: g.key, name: g.title, title: g.title, streams: [...new Set(g.parts.map((p) => p.stream))], meta: g.parts.map((p) => p.title).join(' + '), href: null, older: false,
+      id: g.key, name: g.title, title: g.title, streams: [...new Set(g.parts.map((p) => p.stream))], meta: g.parts.map((p) => p.title).join(' + '), href: null, older: false, parts: g.parts, ties: g.ties, relevance: g.relevance,
       segs: segsOf(g.points), score: g.promise, came: g.came, because: g.because, noteId: null,
       why: [g.worth === undefined ? '' : `Judged worth ${g.worth}, and ${g.stake} needs ${g.bar}.`, g.why ?? (g.came === 'note' ? '' : g.came === 'unread' ? 'The model did not answer, so it waits.' : none)].filter(Boolean).join(' ') || null,
     })),
@@ -114,7 +120,7 @@ export function thingsOfNow(now: LookNow, about: Readonly<Record<string, Subject
   if (now.kind === 'question') return [question(now.question ?? 'One question about your life', null, null)];
   return [
     ...now.items.map((i): Thing => ({ ...item(i.id, i.points, about), older: !!i.older, score: i.score, came: null, because: [], why: null, noteId: null })),
-    ...now.groups.map((g, i): Thing => ({ id: `group-${i}`, name: g.title, title: g.title, streams: [...new Set((g.parts ?? []).map((p) => p.stream))], meta: (g.parts ?? []).map((p) => p.title).join(' + '), href: null, older: false, segs: segsOf(g.points), score: g.score, came: null, because: g.because ?? [], why: null, noteId: null })),
+    ...now.groups.map((g, i): Thing => ({ id: `group-${i}`, name: g.title, title: g.title, streams: [...new Set((g.parts ?? []).map((p) => p.stream))], meta: (g.parts ?? []).map((p) => p.title).join(' + '), href: null, older: false, parts: g.parts, ties: g.ties, relevance: g.relevance, segs: segsOf(g.points), score: g.score, came: null, because: g.because ?? [], why: null, noteId: null })),
   ];
 }
 
@@ -181,6 +187,10 @@ export function handedOut(things: readonly Thing[], p: Plan, t: number): Record<
   }));
   return sum;
 }
+
+/** Which parts of life meet in it, in words. */
+export const livesIn = (t: Pick<Thing, 'parts'>): string[] => [...new Set((t.parts ?? []).flatMap((p) => p.contexts ?? []))];
+export const oddsInWords = (relevance: number): string => (relevance >= 0.9 ? 'Almost surely belong together' : relevance >= 0.5 ? 'May well belong together' : 'A long shot');
 
 /** The weight that gave it most, or null when nothing did. */
 export const mostly = (t: Pick<Thing, 'segs'>): Weight | null => [...t.segs].sort((a, b) => b.points - a.points)[0]?.weight ?? null;

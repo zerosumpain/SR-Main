@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { tripTrace, fileTrace, type Trace } from '$lib/daydream/joined/traces';
+import { NO_TALLY } from '$lib/daydream/joined/lift';
 import { readJoinedState, type JoinedState } from '$lib/daydream/joined/judge';
 
-const h = vi.hoisted(() => ({ traces: [] as unknown[], state: null as unknown, saved: null as unknown, asked: 0, result: {} as Record<string, unknown>, active: false, allowed: true }));
+const h = vi.hoisted(() => ({ traces: [] as unknown[], state: null as unknown, saved: null as unknown, asked: 0, labels: 0, result: {} as Record<string, unknown>, active: false, allowed: true }));
 
 vi.mock('$lib/server/models/settings', () => ({ getSetting: vi.fn(async () => null), setSetting: vi.fn(async () => {}), deleteSetting: vi.fn(async () => {}) }));
 vi.mock('$lib/heartbeat/idle', () => ({ shouldWait: vi.fn(async () => h.active) }));
@@ -13,8 +14,10 @@ vi.mock('$lib/daydream/budget', () => ({
 vi.mock('$lib/daydream/model', () => ({ resolveDaydreamModel: vi.fn(async () => ({ provider: 'codex', modelId: 'm' })) }));
 vi.mock('$lib/daydream/joined/traces.server', () => ({ loadTraces: vi.fn(async () => ({ traces: h.traces, missing: [] })) }));
 vi.mock('$lib/daydream/joined/joined.server', () => ({
+  household: vi.fn(async () => ({ household: ['john'], owner: 'john' })), loadTally: vi.fn(async () => NO_TALLY),
   loadJoinedState: vi.fn(async () => h.state), loadVotes: vi.fn(async () => ({})), saveJoinedState: vi.fn(async (s: unknown) => { h.saved = s; }),
 }));
+vi.mock('$lib/daydream/joined/place-all.server', () => ({ placeAll: vi.fn(async (raw: unknown[], _who: unknown, _now: Date, opts: { ask: boolean }) => { if (opts.ask) h.labels++; return { traces: raw, graph: null, home: null, labels: { asked: 0, waiting: 0, error: null } }; }) }));
 vi.mock('$lib/daydream/think/run', () => ({ runThink: vi.fn(async () => { h.asked++; return h.result; }) }));
 
 import { daydreamJoined } from './daydream-joined';
@@ -28,7 +31,7 @@ const run = () => daydreamJoined.run({ now: new Date('2026-12-25T12:00:00Z'), co
 const saved = () => h.saved as JoinedState;
 
 beforeEach(() => {
-  Object.assign(h, { traces: lisbon, state: readJoinedState(null), saved: null, asked: 0, active: false, allowed: true });
+  Object.assign(h, { traces: lisbon, state: readJoinedState(null), saved: null, asked: 0, labels: 0, active: false, allowed: true });
   h.result = { notes: NOTES, rejected: [], notified: 0, error: null, rounds: 1, joined: { said: [], left: [] } };
 });
 
@@ -65,7 +68,17 @@ describe('looking once', () => {
     expect((await run()).outcome).toBe('skipped');
     h.active = false;
     h.allowed = false;
+    h.labels = 0;
     expect((await run()).summary).toContain('budget');
     expect(h.asked).toBe(0);
+    // Labelling asks a model too, so it stops with the rest.
+    expect(h.labels).toBe(0);
+  });
+  it('keeps every reason it gave for one group, once each', async () => {
+    h.result = { ...h.result, passed: { [`0#a`]: 'Already paid.', [`0#b`]: 'It is only a copy.', [`0#c`]: 'Already paid.' } };
+    const { details } = (await run()) as unknown as { details: { look: { groups: Array<{ why?: string; ties?: string[]; relevance?: number; parts: Array<{ contexts?: string[] }> }> } } };
+    expect(details.look.groups[0]).toMatchObject({ why: 'Already paid. It is only a copy.' });
+    expect(details.look.groups[0].ties?.length).toBeGreaterThan(0);
+    expect(details.look.groups[0].parts[0].contexts).toContain('Travel');
   });
 });
