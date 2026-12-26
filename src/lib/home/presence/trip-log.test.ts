@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { InsightFix } from './insights';
 import type { PatternPlace } from './patterns';
-import { againstUsual, findTrip, matching, mergeLog, readHousehold, readTripId, sharedTrips, stepsOn, tripId, type LoggedDay, type LoggedTrip } from './trip-log';
+import { afterMerges, againstUsual, findTrip, matching, mergeLog, readHousehold, readTripId, sharedTrips, stepsOn, tripId, type LoggedDay, type LoggedTrip } from './trip-log';
 
 const MIN = 60_000;
 const places: PatternPlace[] = [
@@ -104,6 +104,11 @@ describe('finding and comparing', () => {
     const a = trip({ with: ['sam'] }), b = trip({ subject: 'sam', start: T + MIN, with: ['alex'] }), c = trip({ subject: 'jo', start: T + 60 * MIN });
     expect(sharedTrips([a, b, c]).map((g) => g.map((t) => t.subject))).toEqual([['alex', 'sam'], ['jo']]);
     expect(sharedTrips([a, trip({ subject: 'jo', start: T + MIN })])).toHaveLength(2);
+  });
+  it('reads a place since merged into another as that one', () => {
+    const into = new Map([['old', 'mid'], ['mid', 'school']]);
+    expect(afterMerges([trip({ to: 'old', via: ['mid', 'x'] }), trip({ from: 'old', to: 'school' }), trip({ from: 'home', to: 'home', loop: true })], into).map((t) => [t.from, t.to, t.via])).toEqual([['home', 'school', ['school', 'x']], ['home', 'home', []]]);
+    expect(afterMerges([trip({ to: 'a' })], new Map([['a', 'b'], ['b', 'a']]))).toHaveLength(1);
   });
   it('says nothing is usual after two times', () => expect(againstUsual([trip({ start: T - 86_400_000 }), trip({ start: T - 2 * 86_400_000 })], trip()).minutes).toBeNull());
   it('never gives a walk more steps than the day had', () => {

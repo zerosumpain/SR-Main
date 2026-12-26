@@ -224,6 +224,13 @@ export function mergeLog(kept: TripLog, fresh: TripLog, from: string, to: string
   };
 }
 
+/** Kept trips under the places' ids today: two he has since made one are one here, and a journey between the two is none. */
+export function afterMerges(trips: readonly LoggedTrip[], into: ReadonlyMap<string, string>): LoggedTrip[] {
+  if (!into.size) return [...trips];
+  const now = (id: string) => { for (let i = 0; i < 10 && into.has(id); i++) id = into.get(id)!; return id; };
+  return trips.map((t) => ({ ...t, from: now(t.from), to: now(t.to), via: [...new Set(t.via.map(now))] })).filter((t, i) => t.from !== t.to || trips[i].loop);
+}
+
 /** Journeys made together as one, in the order given: the five of them in one car is one journey to read. */
 export function sharedTrips(trips: readonly LoggedTrip[]): LoggedTrip[][] {
   const out: LoggedTrip[][] = [];

@@ -29,7 +29,7 @@ import { loadPlaceTypes } from './place-types.server';
 import { getHomePlace } from './places';
 import { trailGeneration } from './trail-generation';
 import { MAX_USABLE_ACCURACY_M } from './types';
-import { EMPTY_LOG, findTrip, mergeLog, readHousehold, readTripId, type HouseholdRead, type LoggedTrip, type TripLog } from './trip-log';
+import { EMPTY_LOG, afterMerges, findTrip, mergeLog, readHousehold, readTripId, type HouseholdRead, type LoggedTrip, type TripLog } from './trip-log';
 import { AHEAD_KEY, FORGOTTEN_KEY, MONTH_PREFIX, forgetTrips, without } from './trip-log-forget';
 import { asHouse, lapsedHabits, learnFrom, scoreAhead, weekAhead, type AheadDay, type AheadScore, type AwaySpan, type Lapsed } from './week-ahead';
 
@@ -188,8 +188,9 @@ export interface LogView extends TripLog {
 export async function loadLog(from: string, to: string, now = new Date()): Promise<LogView> {
   const members = await insightMembers({ kind: 'owner' }), subjects = members.map((m) => m.subject), today = localClock(now).date;
   const liveFrom = dateBack(now, LIVE_DAYS - 2);
-  const [kept, { places, homeId }, fresh] = await Promise.all([
+  const [kept, { places, homeId }, merged, fresh] = await Promise.all([
     readMonths(monthsBetween(from, to)), patternPlaces(),
+    db.select({ id: daydreamPlaces.id, into: daydreamPlaces.mergedIntoId }).from(daydreamPlaces).where(isNotNull(daydreamPlaces.mergedIntoId)),
     to >= liveFrom && subjects.length ? liveLog(subjects, now).catch((err: unknown) => { console.error('[trips] live read failed:', err instanceof Error ? err.message : err); return null; }) : Promise.resolve(EMPTY_LOG),
   ]);
   const log = fresh ? mergeLog(kept, fresh, liveFrom, today) : kept;
@@ -197,7 +198,7 @@ export async function loadLog(from: string, to: string, now = new Date()): Promi
   const wards = new Set(members.flatMap((m) => m.guardianOf ?? []));
   const inside = (x: { subject: string; date: string }) => may.has(x.subject) && x.date >= from && x.date <= to;
   return {
-    trips: log.trips.filter(inside).map((t) => {
+    trips: afterMerges(log.trips.filter(inside), new Map(merged.map((m) => [m.id, m.into!]))).map((t) => {
       const a = byId.get(t.from), b = byId.get(t.to);
       return { ...t, with: t.with.filter((s) => may.has(s)), met: t.met.filter((s) => may.has(s)), ...(a ? { fromName: placeTitle(a) } : {}), ...(b ? { toName: placeTitle(b), category: categoryOf(b, homeId, home) } : {}) };
     }),
