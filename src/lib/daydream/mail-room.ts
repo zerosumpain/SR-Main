@@ -126,6 +126,14 @@ export function writtenToHim(i: Pick<BacklogItem, 'kind' | 'category' | 'senderD
   return to === 'direct' && i.kind === 'correspondence' && !BY_MACHINE.has(i.category ?? '') && fromPerson(i.facts?.parties, i.senderDomain) ? 'direct' : null;
 }
 
+/**
+ * GitHub saying a run failed. John, 2026-12-26: "always the result of a claude code
+ * session which also then follows up and fixes it", so it is news to nobody. By its
+ * subject, which GitHub writes to one pattern: a sign-in, a bill or a request for
+ * access from the same address is none of these.
+ */
+export const isFailedRun = (i: Pick<BacklogItem, 'senderDomain' | 'title'>): boolean => i.senderDomain === 'github.com' && /^\[[^\]]+\] (PR )?run failed\b/i.test(i.title ?? '');
+
 const SYMBOL: Record<string, string> = { GBP: '£', USD: '$', EUR: '€' };
 
 export function money(minor: number, currency: string): string {
@@ -158,6 +166,7 @@ export function itemText(item: BacklogItem): string {
   if (!f) return head;
   const to = writtenToHim(item);
   const lines = [head, ...(to === 'reply' ? ['An answer to something he wrote. He has not written back.'] : to === 'direct' ? ['A person wrote this to him.'] : []), f.summary];
+  if (isFailedRun(item)) lines.push('The coding session that started this run follows it up and fixes it. It needs nothing from him.');
   if (f.action) lines.push(`To do: ${f.action.what}${f.action.by ? ` (by ${f.action.by})` : ''}`);
   for (const a of f.asks) lines.push(a.waitingOn === 'me' ? `Waiting on him: ${a.what}` : `He is waiting on them: ${a.what}`);
   if (f.amounts.length) lines.push(`Amounts: ${f.amounts.map((a) => `${a.label || 'amount'} ${money(a.minor, a.currency)}`).join('; ')}`);
@@ -223,7 +232,7 @@ const MONEY_CATEGORIES = new Set(['bill', 'renewal', 'subscription', 'security']
  */
 export function timeCritical(item: BacklogItem, now: Date): boolean {
   const to = writtenToHim(item);
-  if (!item.facts || (item.kind === 'bulk' && !to)) return false;
+  if (!item.facts || (item.kind === 'bulk' && !to) || isFailedRun(item)) return false;
   const today = now.toISOString().slice(0, 10);
   const soon = (d: string | null | undefined) => !!d && d >= addDays(today, -OVERDUE_DAYS) && d <= addDays(today, URGENT_DAYS);
   if (item.needsAction && soon(item.actionBy ?? item.facts.action?.by)) return true;

@@ -7,7 +7,7 @@
 // A trace is facts about a thing, never its body. An email is what Core's reader
 // took from it (`source_backlog`), a chat is its title and his own first line.
 
-import { itemText, money, sourceHref, writtenToHim, type BacklogItem } from '../mail-room';
+import { isFailedRun, itemText, money, sourceHref, writtenToHim, type BacklogItem } from '../mail-room';
 import { forTheWall, otherParties, type CalendarEntry } from '../mail-words';
 import type { Context, Standing } from './context';
 import { guessContexts } from './context';
@@ -86,15 +86,17 @@ export function mailTrace(item: BacklogItem): Trace | null {
   const toHim = writtenToHim(item);
   if (!f || (item.kind === 'bulk' && !toHim)) return null;
   const title = clean(item.title, 160) || clean(f.summary, 160);
+  // A failed run asks nothing of him, and when it finished is not a day in his diary.
+  const run = isFailedRun(item);
   return placed({
     ref: `email:${item.id}`, stream: 'email', day: dayOf(item.observedAt),
-    dates: [...new Set([...f.dates.map((d) => d.date), ...(item.actionBy ? [item.actionBy] : [])])].sort(),
+    dates: run ? [] : [...new Set([...f.dates.map((d) => d.date), ...(item.actionBy ? [item.actionBy] : [])])].sort(),
     title, text: itemText(item), names: uniq(otherParties(f.parties)),
     amounts: f.amounts.map((a) => ({ minor: a.minor, currency: a.currency, role: roleOf(a.label) })),
-    href: sourceHref(item), asks: item.needsAction || f.asks.some((a) => a.waitingOn === 'me'),
+    href: sourceHref(item), asks: !run && (item.needsAction || f.asks.some((a) => a.waitingOn === 'me')),
     ...(f.change ? { changed: true as const } : {}),
     ...(toHim ? { toHim } : {}),
-    ...(FIXED_MAIL.has(item.category ?? '') ? { fixed: true as const, there: f.dates.filter((d) => d.kind === 'event').map((d) => d.date).sort() } : {}),
+    ...(!run && FIXED_MAIL.has(item.category ?? '') ? { fixed: true as const, there: f.dates.filter((d) => d.kind === 'event').map((d) => d.date).sort() } : {}),
     ...quiet(item.category, `${title} ${f.summary}`),
   }, item.category);
 }

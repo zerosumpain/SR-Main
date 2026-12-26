@@ -14,7 +14,7 @@
   import { WEIGHT, oddsInWords, thingsOfLook, thingsOfNow, thingsOfQueue } from '$lib/daydream/engine';
   import { ago, clock, stamp } from '$lib/daydream/format';
   import { PASSED_ASK, toolWords, type LookGroup, type LookItem, type LookNow, type Step } from '$lib/daydream/looks';
-  import { MARKETING, PARTS, PART_LABEL, PART_MAX, PART_RULE, SEATS_EACH } from '$lib/daydream/rank';
+  import { FAILED_RUN, MARKETING, PARTS, PART_LABEL, PART_MAX, PART_RULE, SEATS_EACH } from '$lib/daydream/rank';
   import type { Subject } from '$lib/daydream/looks.server';
   import type { PageData } from './$types';
 
@@ -305,7 +305,8 @@
       <dl class="rules">
         {#each PARTS as p (p)}<div class="rule-row"><dt>{PART_LABEL[p]}</dt><dd>{PART_RULE[p]}</dd></div>{/each}
         <div class="rule-row"><dt>One sender</dt><dd>{SEATS_EACH} seats in a look at most. When a sender writes again and again about one thing, only the newest takes a seat, and the rest are filed with it.</dd></div>
-        <div class="rule-row"><dt>Marketing</dt><dd>Counts for {MARKETING * 100}% of all four.</dd></div>
+        <div class="rule-row"><dt>Marketing</dt><dd>Counts for {MARKETING * 100}% of all that.</dd></div>
+        <div class="rule-row"><dt>Failed runs</dt><dd>A GitHub email about a failed run counts for {FAILED_RUN * 100}%, and when it finished is not a date ahead: the session that started the run fixes it. Sign-ins, bills and access requests from GitHub count in full.</dd></div>
         <div class="rule-row"><dt>What goes together</dt><dd>Everything is given the parts of life it belongs to, more than one if need be: work, the house, school, a trip. Two things from different parts can go together, and a clash in the diary between them counts for the most. A sum or a word that merely matches between two parts that never meet goes to the back.</dd></div>
         <div class="rule-row"><dt>Arriving somewhere</dt><dd>When a phone settles 25 km or more from home, the place is looked up, and what kind of place it is says what the trip is for.</dd></div>
         <div class="rule-row"><dt>Then the model</dt><dd>It sees the facts taken from each email, never the email itself. It can check your diary, spending, home, health and past chats, and writes a note only when something is worth your time.</dd></div>
