@@ -58,5 +58,14 @@ describe('important emails', () => {
       mail({ id: 'soon', senderDomain: 'b.com', what: 'Send the form', by: '2026-12-27' }),
     ])).toEqual(['soon', 'new']);
   });
+
+  it('shows an answer to something he wrote, until he writes back or ticks it off', () => {
+    const answer = (facts: Partial<ImportantInput['facts']>) => mail({ id: 'answer', title: 'Re: Dog boarding', category: 'personal', kind: 'correspondence', facts: { parties: [{ name: 'Pat Reed', role: 'kennels' }], action: null, sentTo: 'reply', ...facts } });
+    expect(pickImportant([answer({})], NOW)[0]).toMatchObject({ what: 'Read what Pat Reed wrote back', why: 'it answers something you wrote' });
+    expect(pickImportant([answer({ action: { what: 'Pick a date', by: null } })], NOW)[0].what).toBe('Pick a date');
+    expect(ids([answer({ asks: [{ waitingOn: 'them', what: 'Confirm' }] })])).toEqual(['answer']);
+    for (const gone of [{ sentTo: 'answered' }, { sentTo: 'none' }, { doneAt: '2026-12-24T09:00:00Z' }] as const) expect(ids([answer(gone)])).toEqual([]);
+    expect(ids([{ ...answer({}), at: '2026-12-01T09:00:00Z' }])).toEqual([]);
+  });
 });
 

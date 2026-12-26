@@ -6,26 +6,32 @@
 // John, 2026-12-25: "prioritise what is relevant or more urgent based on when it
 // has been flagged. An email 2 years ago isn't likely to be as relevant today as
 // one in the past week." So there is ONE queue, new mail and the back catalogue
-// together, and four things put an item up it. Age counts twice: a fresh email
+// together, and five things put an item up it. Age counts twice: a fresh email
 // scores for being fresh, and an old request with no date on it fades, because
 // it has been answered or has not mattered. A date still ahead does not fade.
 //
+// John, 2026-12-26: "Emails direct to me or responding to me are likely to be
+// important." The other four gave up a fifth each to make room for that, so mail
+// no person wrote to him keeps the order it had.
+//
 // Code does this, for nothing. A model sees only what comes out on top.
 
-import { addDays, isMarketing, money, type BacklogItem } from './mail-room';
+import { addDays, isMarketing, money, writtenToHim, type BacklogItem } from './mail-room';
 
-export const PARTS = ['recent', 'date', 'ask', 'stake'] as const;
+export const PARTS = ['recent', 'date', 'ask', 'you', 'stake'] as const;
 export type Part = (typeof PARTS)[number];
 export type Points = Record<Part, number>;
 
 /** A date about to pass is worth more than being new: last year's renewal due this week goes before today's receipt. */
-export const PART_MAX: Points = { recent: 35, date: 40, ask: 15, stake: 10 };
-export const PART_LABEL: Record<Part, string> = { recent: 'How recent', date: 'A date ahead', ask: 'Asks something', stake: 'Money or a change' };
+export const PART_MAX: Points = { recent: 28, date: 32, ask: 12, you: 20, stake: 8 };
+export const PART_LABEL: Record<Part, string> = { recent: 'How recent', date: 'A date ahead', ask: 'Asks something', you: 'Written to you', stake: 'Money or a change' };
 
 /** Days in which being recent halves. */
 export const RECENT_HALF_LIFE = 14;
 /** Days in which a request with no date on it halves. */
 export const ASK_HALF_LIFE = 30;
+/** A person wrote to him first. An answer to something he wrote is worth the whole of `you`. */
+export const DIRECT = 12;
 /** Marketing counts for this much of what it says. */
 export const MARKETING = 0.5;
 
@@ -34,6 +40,7 @@ export const PART_RULE: Record<Part, string> = {
   recent: `Up to ${PART_MAX.recent} on the day it arrives, and half as much every ${RECENT_HALF_LIFE} days after. A year on, it is nothing.`,
   date: `Up to ${PART_MAX.date} for a date still ahead: all of it inside three days, less the further off it is. Its age does not matter.`,
   ask: `${PART_MAX.ask} when somebody is waiting on you. With no date on it, that halves every ${ASK_HALF_LIFE} days.`,
+  you: `${PART_MAX.you} for an answer to something you wrote, until you write back, and ${DIRECT} when a person wrote to you. Nothing for a machine, a list, or being copied in. It halves every ${ASK_HALF_LIFE} days.`,
   stake: `Up to ${PART_MAX.stake} for the money in it, and for a price or a term that moved.`,
 };
 
@@ -41,7 +48,7 @@ const DAY_MS = 86_400_000;
 const daysTo = (day: string, today: string) => Math.round((Date.parse(`${day}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / DAY_MS);
 export const fade = (days: number, half: number): number => 2 ** (-Math.max(0, days) / half);
 
-const datePoints = (n: number): number => (n <= 3 ? PART_MAX.date : n <= 7 ? 34 : n <= 14 ? 27 : n <= 30 ? 18 : n <= 90 ? 8 : 3);
+const datePoints = (n: number): number => (n <= 3 ? PART_MAX.date : n <= 7 ? 27 : n <= 14 ? 22 : n <= 30 ? 14 : n <= 90 ? 6 : 2);
 
 export interface Ranked {
   score: number;
@@ -58,7 +65,7 @@ export function rankItem(item: BacklogItem, now: Date): Ranked {
   const today = now.toISOString().slice(0, 10);
   const f = item.facts;
   const age = Math.max(0, -daysTo(item.observedAt.slice(0, 10), today));
-  const why: Ranked['why'] = { recent: agoWords(age), date: '', ask: '', stake: '' };
+  const why: Ranked['why'] = { recent: agoWords(age), date: '', ask: '', you: '', stake: '' };
 
   const by = item.actionBy ?? f?.action?.by ?? null;
   const dates = [...(f?.dates ?? []).map((d) => ({ day: d.date, label: d.label || d.kind })), ...(by ? [{ day: by, label: 'To do by' }] : [])]
@@ -72,9 +79,12 @@ export function rankItem(item: BacklogItem, now: Date): Ranked {
   const asks = item.needsAction || !!f?.asks.some((a) => a.waitingOn === 'me');
   if (asks) why.ask = waiting ?? 'Something to do';
 
+  const to = writtenToHim(item);
+  why.you = to === 'reply' ? 'Answers what you wrote' : to === 'direct' ? 'A person wrote to you' : '';
+
   const most = [...(f?.amounts ?? [])].sort((a, b) => Math.abs(b.minor) - Math.abs(a.minor))[0];
   const minor = most ? Math.abs(most.minor) : 0;
-  const cash = minor >= 50_000 ? 6 : minor >= 10_000 ? 4 : minor >= 2_000 ? 2 : 0;
+  const cash = minor >= 50_000 ? 5 : minor >= 10_000 ? 3 : minor >= 2_000 ? 2 : 0;
   why.stake = [cash && most ? money(minor, most.currency) : '', f?.change ? `changed: ${f.change.what}` : ''].filter(Boolean).join(', ');
 
   const part = isMarketing(item) ? MARKETING : 1;
@@ -82,7 +92,8 @@ export function rankItem(item: BacklogItem, now: Date): Ranked {
     recent: Math.round(PART_MAX.recent * fade(age, RECENT_HALF_LIFE) * part),
     date: next ? Math.round(datePoints(daysTo(next.day, today)) * part) : 0,
     ask: asks ? Math.round(PART_MAX.ask * (next ? 1 : fade(age, ASK_HALF_LIFE)) * part) : 0,
-    stake: Math.round(Math.min(PART_MAX.stake, cash + (f?.change ? 4 : 0)) * part),
+    you: to ? Math.round((to === 'reply' ? PART_MAX.you : DIRECT) * fade(age, ASK_HALF_LIFE) * part) : 0,
+    stake: Math.round(Math.min(PART_MAX.stake, cash + (f?.change ? 3 : 0)) * part),
   };
   return { score: PARTS.reduce((n, p) => n + points[p], 0), points, why };
 }

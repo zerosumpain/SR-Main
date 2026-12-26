@@ -5,8 +5,8 @@ import { questionLook, type Look } from './looks';
 const look = (over: Partial<Look> = {}): Look => ({
   kind: 'mail', waiting: 23, missed: 2, steps: [], refused: [], groups: [],
   items: [
-    { id: 'a', score: 83, points: { recent: 32, date: 34, ask: 15, stake: 2 }, older: false, came: 'passed', why: 'Already on your list' },
-    { id: 'b', score: 6, points: { recent: 0, date: 0, ask: 0, stake: 6 }, older: true, came: 'note', noteId: 'n1' },
+    { id: 'a', score: 83, points: { recent: 32, date: 34, ask: 15, you: 0, stake: 2 }, older: false, came: 'passed', why: 'Already on your list' },
+    { id: 'b', score: 6, points: { recent: 0, date: 0, ask: 0, you: 0, stake: 6 }, older: true, came: 'note', noteId: 'n1' },
   ],
   ...over,
 });

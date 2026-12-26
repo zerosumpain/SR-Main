@@ -2,6 +2,7 @@
 // have changed on him. The reader's facts hold a date for nearly everything (when
 // a build finished, what a flight would cost in May), so most of this is saying
 // no. Pure; the queries are in ./mail-asks.server.
+import type { SentTo } from '$lib/daydream/mail-room';
 import { otherParties, tellingWords, type CalendarEntry } from '$lib/daydream/mail-words';
 import { normaliseName } from '$lib/intel-client/names';
 
@@ -15,6 +16,8 @@ export interface MailFacts {
   change?: { what: string; from: string; to: string } | null;
   /** He has ticked it off. A new message in the thread replaces the facts, so it can ask again. */
   doneAt?: string;
+  /** Who it was written to (`$lib/daydream/mail-room`). */
+  sentTo?: SentTo;
 }
 
 /** Titles that come round so often they say nothing about one day. */

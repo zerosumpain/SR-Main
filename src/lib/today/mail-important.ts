@@ -1,6 +1,12 @@
 // Which emails are worth the owner's attention. The reader flags anything that
 // asks for something, and that takes in LinkedIn invitations, "rate your order"
 // and passcodes that lapsed an hour later. This scores what is left. Pure.
+//
+// John, 2026-12-26: "Emails direct to me or responding to me are likely to be
+// important." So an answer to him is here even when it asks for nothing, until he
+// writes back or ticks it off.
+import { writtenToHim } from '$lib/daydream/mail-room';
+import { otherParties } from '$lib/daydream/mail-words';
 import type { MailFacts } from './mail-dates';
 
 export interface ImportantInput {
@@ -42,17 +48,23 @@ const LATE_DAYS = 3;
 const FAR_DAYS = 45;
 const MATTERS = 3;
 const FLOOR = 3;
+const ANSWERED_HIM = 3;
+const WROTE_TO_HIM = 1;
 
 const daysBetween = (date: string, now: Date) => Math.round((Date.parse(`${date}T00:00:00Z`) - Date.parse(`${now.toISOString().slice(0, 10)}T00:00:00Z`)) / DAY);
 
 export function importanceOf(m: ImportantInput, now: Date): Importance | null {
   const f = m.facts;
-  const what = f.action?.what?.trim();
-  if (!what || f.doneAt || m.category === 'newsletter' || m.category === 'offer') return null;
+  const to = writtenToHim(m);
+  const reply = to === 'reply';
+  const who = otherParties(f.parties)[0] ?? m.senderDomain;
+  const what = f.action?.what?.trim() || (reply ? `Read what ${who ?? 'they'} wrote back` : '');
+  if (!what || f.doneAt) return null;
+  if (!reply && (m.category === 'newsletter' || m.category === 'offer')) return null;
   // Waiting on them, not on him.
-  if (f.asks?.length && f.asks.every((a) => a.waitingOn === 'them')) return null;
+  if (!reply && f.asks?.length && f.asks.every((a) => a.waitingOn === 'them')) return null;
   const words = `${m.title ?? ''} ${what}`;
-  if (TRIVIAL.test(words)) return null;
+  if (!reply && TRIVIAL.test(words)) return null;
   const due = f.action?.by ?? null;
   const days = due ? daysBetween(due, now) : null;
   const age = (now.getTime() - Date.parse(m.at)) / DAY;
@@ -63,8 +75,9 @@ export function importanceOf(m: ImportantInput, now: Date): Importance | null {
   if (days !== null) score += days <= 14 ? 2 : 1;
   if (SERIOUS.test(words)) score += 2;
   if (m.kind === 'correspondence' && m.category !== 'other') score += 1;
+  score += reply ? ANSWERED_HIM : to ? WROTE_TO_HIM : 0;
   if (score < FLOOR) return null;
-  const why = days !== null && days < 0 ? 'its date has passed' : days !== null ? 'it has a date' : SERIOUS.test(words) ? 'something stops if you do nothing' : `it asks you for something`;
+  const why = reply ? 'it answers something you wrote' : days !== null && days < 0 ? 'its date has passed' : days !== null ? 'it has a date' : SERIOUS.test(words) ? 'something stops if you do nothing' : `it asks you for something`;
   return { id: m.id, what, due, days, why, score };
 }
 

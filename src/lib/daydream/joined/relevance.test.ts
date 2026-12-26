@@ -185,3 +185,14 @@ describe('what he did with the last ones', () => {
     expect(joinedRules).toBeTypeOf('function');
   });
 });
+
+describe('who wrote it to him', () => {
+  const raw = (sentTo: string, kind = 'correspondence', category = 'personal') => ({ id: 'm', source: 'gmail', refId: 'gmail:m', accountEmail: 'x', observedAt: '2026-12-24T09:00:00Z', kind, title: 'Re: boarding', senderDomain: 'kennels.example', category, needsAction: false, actionBy: null, model: 'm', consideration: null, facts: { category, summary: 'Yes, we have room.', parties: [{ name: 'Pat Reed', role: 'owner' }], amounts: [], dates: [], asks: [], documents: [], action: null, change: null, sentTo } }) as unknown as Parameters<typeof mailTrace>[0];
+  it('counts for what goes with it, says so on the card, and reaches past a bulk address', () => {
+    const points = (sentTo: string) => promisePoints({ key: 'k', traces: [mailTrace(raw(sentTo))!, t('calendar:x')], strength: 5, why: [], relevance: 1 }, TODAY).you;
+    expect([points('reply'), points('direct'), points('copied')]).toEqual([14, 8, 0]);
+    expect(mailTrace(raw('reply'))!.text).toContain('An answer to something he wrote');
+    expect(mailTrace(raw('none', 'bulk'))).toBeNull();
+    expect(mailTrace(raw('reply', 'bulk'))).not.toBeNull();
+  });
+});

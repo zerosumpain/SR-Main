@@ -226,7 +226,7 @@
         {#each weights as w (w)}
           <button type="button" class="weight" class:none={!sums[w].points} data-spot="weight:{w}" style="--c: {WEIGHT[w].paint}; --ct: {WEIGHT[w].on}" aria-pressed={same({ weight: w })} onclick={() => choose({ weight: w })}>
             <span>{WEIGHT[w].label}</span><strong>{sums[w].points}</strong>
-            <small>{sums[w].things} of {things.length}{#if w !== 'fit' && w !== 'near' && weights.length === 4}, up to {PART_MAX[w]} each{/if}</small>
+            <small>{sums[w].things} of {things.length}{#if w !== 'fit' && w !== 'near' && !weights.includes('fit')}, up to {PART_MAX[w]} each{/if}</small>
           </button>
         {/each}
       </div>

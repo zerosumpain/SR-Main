@@ -46,8 +46,8 @@ function near(g: Group): number {
 }
 
 /**
- * What there is to lose, by what earns it: the same four as the email queue
- * (`rank.ts`), time and place, and how well they fit. The first four are what the
+ * What there is to lose, by what earns it: the same five as the email queue
+ * (`rank.ts`), time and place, and how well they fit. The first five are what the
  * things say each on their own, so they count only as far as the things belong
  * together: one email set beside two papers that had nothing to do with it scored 78 of its 90 by itself.
  */
@@ -63,6 +63,7 @@ export function promisePoints(g: Group, today: string): JoinPoints {
     recent: part(12 * fade(newest, RECENT_HALF_LIFE)),
     date: part(ahead === null ? 0 : ahead <= 7 ? 28 : ahead <= 30 ? 20 : ahead <= 90 ? 10 : 4),
     ask: part(g.traces.some((t) => t.asks) ? 18 : 0),
+    you: part(g.traces.some((t) => t.toHim === 'reply') ? 14 : g.traces.some((t) => t.toHim) ? 8 : 0),
     // Money, and a term that changed: the same two the email queue counts here.
     stake: part((money >= 50_000 ? 16 : money >= 10_000 ? 12 : money >= 2_000 ? 6 : 0) + (g.traces.some((t) => t.changed) ? 12 : 0)),
     near: near(g),
@@ -75,7 +76,7 @@ export function promise(g: Group, today: string): number {
   const p = promisePoints(g, today);
   // Nothing ahead and nothing new is history, however well it matches.
   const history = p.date === 0 && Math.min(...g.traces.map((t) => Math.abs(daysTo(t.day, today)))) > 7 ? 20 : 0;
-  return Math.max(0, Math.min(100, p.recent + p.date + p.ask + p.stake + (p.near ?? 0) + p.fit - history));
+  return Math.max(0, Math.min(100, p.recent + p.date + p.ask + (p.you ?? 0) + p.stake + (p.near ?? 0) + p.fit - history));
 }
 
 export interface SaidWorth {
@@ -139,6 +140,7 @@ export function joinedBrief(groups: number): string {
     'A clash, or one the diary only implies (somebody away on a day that needs them, or no time to get from one place to the next), is worth more than anything the two things share. Say whose it is, and check the diary first.',
     'A family movement card marked PREDICTED is what somebody usually does on that weekday, and not a plan: say "usually", never "is". It matters when the diary takes away the person who takes them, or puts something else in the same hours, or empties the house when somebody has to be in. One that says "it happened" is what a phone saw. Never write a note that only says where somebody in the family went or will go, and never one about a child\'s whereabouts for its own sake.',
     'When one thing answers the other (a renewal, and what was bought since the last one), say what to check or change, and never that something is or is not covered unless a card says so.',
+    'An email that answers him, or that a person wrote to him, is likely to matter to him. The card says so.',
     'A group marked LONG SHOT is there on little evidence, so that nothing is ruled out. Expect nothing of it.',
     `${PASSED_ASK} Here one card is enough for a whole group.`,
     'Check with the tools (diary, spend, backlog, chat_threads) before saying something is missing or wrong.',
