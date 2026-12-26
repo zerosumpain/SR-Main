@@ -15,7 +15,9 @@
     "docx": {
       "nanoid": "5.1.16"
     },
+    "domutils@4": "4.1.2",
     "electron-to-chromium": "1.5.420",
+    "es-toolkit": "1.54.0",
     "fast-xml-parser": "5.12.1",
     "lodash-es": "4.18.1",
     "nanoid": "3.3.18",
@@ -95,7 +97,7 @@
     "@types/pg": "^8.18.0",
     "@types/prismjs": "^1.26.6",
     "@types/qrcode": "^1.5.6",
-    "@types/sanitize-html": "^2.16.1",
+    "@types/sanitize-html": "^2.16.2",
     "@types/three": "^0.183.1",
     "drizzle-kit": "^0.31.10",
     "esbuild": "^0.28.2",
@@ -160,7 +162,7 @@
     "playwright": "^1.61.1",
     "prismjs": "^1.30.0",
     "qrcode": "^1.5.4",
-    "sanitize-html": "^2.17.7",
+    "sanitize-html": "^2.18.2",
     "shiki": "^4.0.2",
     "three": "^0.183.2",
     "tsdav": "^2.2.2",

@@ -124,7 +124,9 @@ const subject: Subject = { source: 'npm', scope: 'SR-Main', where: 'SR-Main · n
 describe('acceptances', () => {
   it('apply only inside their scope', () => {
     expect(acceptanceFor('GHSA-3r8g-jcqq-3p5j', [], 'SR-Main')).not.toBeNull();
-    expect(acceptanceFor('GHSA-3r8g-jcqq-3p5j', [], 'SR-Drive')).toBeNull();
+    expect(acceptanceFor('GHSA-3r8g-jcqq-3p5j', [], 'an-app-nobody-reviewed')).toBeNull();
+    // cookie was judged for SR-Main only.
+    expect(acceptanceFor('GHSA-pxg6-pf52-xh8x', [], 'SR-Drive')).toBeNull();
   });
 
   it('match on an alias as well as the id', () => {
