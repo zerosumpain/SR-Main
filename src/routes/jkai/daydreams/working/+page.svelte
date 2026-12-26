@@ -107,7 +107,7 @@
   const kept = (xs: ReadonlyArray<LookItem | LookGroup>) => xs.filter((x) => x.came === 'note').length;
   const secs = $derived(live ? Math.max(0, Math.round((tick - Date.parse(live.at)) / 1000)) : 0);
   const widest = $derived(Math.max(1, ...(w?.queue.bands.map((b) => b.fresh + b.older) ?? [])));
-  const FIT = { recent: 'How recent', date: 'A date ahead', ask: 'Asks something', stake: 'Money or a change', near: 'Time and place', fit: 'How well they fit' } as const;
+  const FIT = { recent: 'How recent', date: 'A date ahead', ask: 'Asks something', you: 'Written to you', stake: 'Money or a change', near: 'Time and place', fit: 'How well they fit' } as const;
   const london = (iso: string) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Europe/London' });
   const times = (x: number) => `${Math.round(x * 100) / 100}`;
 </script>
@@ -340,8 +340,8 @@
   .came.kept { border-left-color: var(--accent); font-weight: 600; }
 
   /* Every bar is drawn to one scale, so a long bar in one column is worth more than a short one in the next. */
-  .rank { --pt: 2.2px; }
-  .queue-row { display: grid; grid-template-columns: 44px minmax(0, 1fr) repeat(4, 116px) 52px; gap: 12px; align-items: start; padding: 12px 0; border-top: 1px solid var(--line-hair); }
+  .rank { --pt: 2.2px; --cells: 5; }
+  .queue-row { display: grid; grid-template-columns: 44px minmax(0, 1fr) repeat(var(--cells), 100px) 52px; gap: 12px; align-items: start; padding: 12px 0; border-top: 1px solid var(--line-hair); }
   .queue-row.head span[style] { padding-top: 6px; border-top: 4px solid var(--paint); }
   .queue-row.head { align-items: end; border-top: 0; font-size: var(--fs-label); color: var(--text-secondary); }
   .head small { display: block; font-size: var(--fs-label-xs); color: var(--text-muted); }
@@ -376,11 +376,11 @@
   dd { margin: 0; }
 
   @media (max-width: 1100px) {
-    .queue-row { grid-template-columns: 32px repeat(4, minmax(0, 1fr)) 44px; row-gap: 8px; }
+    .queue-row { grid-template-columns: 32px repeat(var(--cells), minmax(0, 1fr)) 44px; row-gap: 8px; }
     .queue-row.head { display: none; }
-    .what { grid-column: 2 / 6; grid-row: 1; }
+    .what { grid-column: 2 / 7; grid-row: 1; }
     .queue-row > .num { grid-row: 1; }
-    .queue-row > .tot { grid-column: 6; grid-row: 1; }
+    .queue-row > .tot { grid-column: 7; grid-row: 1; }
     .cell { grid-row: 2; flex-wrap: wrap; }
     .cell:nth-of-type(3) { grid-column: 2; }
     .lab { display: block; width: 100%; font-size: var(--fs-label-xs); color: var(--text-secondary); }
@@ -390,7 +390,7 @@
     .what { grid-column: 2 / 4; }
     .queue-row > .tot { grid-column: 4; }
     .cell, .cell:nth-of-type(3) { grid-row: auto; grid-column: auto; }
-    .cell:nth-of-type(3), .cell:nth-of-type(5) { grid-column: 2; }
+    .cell:nth-of-type(odd) { grid-column: 2; }
     .bands li { grid-template-columns: 84px minmax(0, 1fr); }
     .bands .meta { grid-column: 2; }
     .rule-row { grid-template-columns: minmax(0, 1fr); gap: 2px; }

@@ -12,14 +12,14 @@ import { CHANGED_CATEGORIES, COMING_CATEGORIES, COMING_DAYS, comingUp, termsChan
 import { pickImportant, type Importance } from './mail-important';
 
 const READ = sql`s.space_id = 'owner' AND s.source = 'gmail' AND s.state = 'extracted' AND s.facts IS NOT NULL
-  AND (s.category IN ('newsletter', 'offer') OR (s.category IS NULL AND s.kind = 'bulk')) IS NOT TRUE`;
+  AND ((s.category IN ('newsletter', 'offer') OR (s.category IS NULL AND s.kind = 'bulk')) IS NOT TRUE OR s.facts->>'sentTo' = 'reply')`;
 
 type Row = Omit<DatedMail, 'url'> & { refId: string; accountEmail: string };
 
 async function rows(where: SQL, limit: number): Promise<DatedMail[]> {
   const res = await db.execute(sql`
     SELECT s.id, s.title, s.observed_at AS at, s.kind, s.category, s.sender_domain AS "senderDomain", s.facts, s.ref_id AS "refId", s.account_email AS "accountEmail"
-    FROM source_backlog s WHERE ${READ} AND ${where} ORDER BY s.observed_at DESC LIMIT ${limit}`);
+    FROM source_backlog s WHERE ${READ} AND (${where}) ORDER BY s.observed_at DESC LIMIT ${limit}`);
   return (res.rows as unknown as Row[]).map((r) => ({ ...r, at: new Date(r.at).toISOString(), url: sourceHref({ source: 'gmail', refId: r.refId, accountEmail: r.accountEmail }) }));
 }
 
@@ -33,7 +33,8 @@ export interface MailAsk extends Importance {
 
 /** The emails that need something from him, soonest first. */
 export async function mailAsks(now: Date): Promise<MailAsk[]> {
-  const found = await rows(sql`s.needs_action AND (s.observed_at > now() - interval '30 days' OR s.action_by >= current_date - 3)`, 1000);
+  const found = await rows(sql`(s.needs_action AND (s.observed_at > now() - interval '30 days' OR s.action_by >= current_date - 3))
+    OR (s.facts->>'sentTo' = 'reply' AND s.observed_at > now() - interval '30 days')`, 1000);
   const by = new Map(found.map((m) => [m.id, m]));
   return pickImportant(found, now).map((p) => {
     const m = by.get(p.id)!;

@@ -73,6 +73,8 @@ export interface JoinPoints {
   recent: number;
   date: number;
   ask: number;
+  /** A person wrote one of them to him. Absent on looks from before it was scored. */
+  you?: number;
   stake: number;
   /** How rare what they share is, and how many places it comes from. */
   fit: number;

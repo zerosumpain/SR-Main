@@ -7,7 +7,7 @@
 // A trace is facts about a thing, never its body. An email is what Core's reader
 // took from it (`source_backlog`), a chat is its title and his own first line.
 
-import { itemText, money, sourceHref, type BacklogItem } from '../mail-room';
+import { itemText, money, sourceHref, writtenToHim, type BacklogItem } from '../mail-room';
 import { forTheWall, otherParties, type CalendarEntry } from '../mail-words';
 import type { Context, Standing } from './context';
 import { guessContexts } from './context';
@@ -40,6 +40,8 @@ export interface Trace {
   fixed?: true;
   /** An email's days to be somewhere, of all the days it names: the day a ticket runs out is not one. */
   there?: string[];
+  /** An email a person wrote to him, or that answers him. */
+  toHim?: 'reply' | 'direct';
   /** Not for a screen others can see (`forTheWall`). */
   quiet?: true;
   /** To the minute, when it has a time: ISO instants. */
@@ -81,7 +83,8 @@ const FIXED_MAIL = new Set(['appointment', 'travel', 'school']);
 
 export function mailTrace(item: BacklogItem): Trace | null {
   const f = item.facts;
-  if (!f || item.kind === 'bulk') return null;
+  const toHim = writtenToHim(item);
+  if (!f || (item.kind === 'bulk' && !toHim)) return null;
   const title = clean(item.title, 160) || clean(f.summary, 160);
   return placed({
     ref: `email:${item.id}`, stream: 'email', day: dayOf(item.observedAt),
@@ -90,6 +93,7 @@ export function mailTrace(item: BacklogItem): Trace | null {
     amounts: f.amounts.map((a) => ({ minor: a.minor, currency: a.currency, role: roleOf(a.label) })),
     href: sourceHref(item), asks: item.needsAction || f.asks.some((a) => a.waitingOn === 'me'),
     ...(f.change ? { changed: true as const } : {}),
+    ...(toHim ? { toHim } : {}),
     ...(FIXED_MAIL.has(item.category ?? '') ? { fixed: true as const, there: f.dates.filter((d) => d.kind === 'event').map((d) => d.date).sort() } : {}),
     ...quiet(item.category, `${title} ${f.summary}`),
   }, item.category);

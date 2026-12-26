@@ -13,8 +13,8 @@
 import type { Came, JoinPoints, Look, LookNow, LookPart } from './looks';
 import { PART_RULE, type Points } from './rank';
 
-/** In the order they are stacked: neighbours that a colour-blind reader can tell apart (dataviz validator, 2026-12-26: `near` between `fit` and `date` parts the two that were closest). */
-export const WEIGHTS = ['fit', 'near', 'date', 'recent', 'ask', 'stake'] as const;
+/** In the order they are stacked: neighbours that a colour-blind reader can tell apart (dataviz validator, 2026-12-26: `near` between `fit` and `date` parts the two that were closest; `you` between `ask` and `stake` leaves the closest pair as it was). */
+export const WEIGHTS = ['fit', 'near', 'date', 'recent', 'ask', 'you', 'stake'] as const;
 export type Weight = (typeof WEIGHTS)[number];
 
 /** One paint, one weight, everywhere daydream draws a score. Paints from sr-grounds.css; `on` is what is written on it. */
@@ -24,6 +24,7 @@ export const WEIGHT: Record<Weight, { label: string; short: string; paint: strin
   date: { label: 'A date ahead', short: 'Date', paint: 'var(--c-orange)', on: 'var(--c-ink)' },
   recent: { label: 'How recent', short: 'Recent', paint: 'var(--c-petrol)', on: 'var(--c-paper)' },
   ask: { label: 'Asks something', short: 'Asks', paint: 'var(--c-pale)', on: 'var(--c-ink)' },
+  you: { label: 'Written to you', short: 'To you', paint: 'var(--c-burnt)', on: 'var(--c-paper)' },
   stake: { label: 'Money or a change', short: 'Money', paint: 'var(--c-rust)', on: 'var(--c-paper)' },
 };
 
@@ -34,6 +35,7 @@ const JOIN_RULE: Record<Weight, string> = {
   recent: 'Up to 12, by the newest of them, and half as much every 14 days.',
   date: '28 for a date inside a week, 20 inside a month, 10 inside three, and 4 after that.',
   ask: '18 when one of them asks something of you.',
+  you: '14 when one of them answers something you wrote, and 8 when a person wrote one of them to you.',
   stake: 'Up to 16, by the most money paid or owed in any one of them (a limit or a budget is not money you stand to lose), and 12 more when a price or a term in one has changed.',
 };
 export const ruleOf = (w: Weight, joined: boolean): string => (joined || w === 'fit' || w === 'near' ? JOIN_RULE[w] : PART_RULE[w]);

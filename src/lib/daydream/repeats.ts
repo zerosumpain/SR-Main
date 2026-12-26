@@ -8,7 +8,8 @@
 //
 // The same matter: one sender, one category, the same days still to come when it
 // was written, and mostly the same words. All four, or two parcels due on one day
-// would be one parcel. Whatever asks something of him always stands for itself.
+// would be one parcel. Whatever asks something of him, or answers him,
+// always stands for itself.
 
 import type { BacklogItem } from './mail-room';
 
@@ -18,7 +19,7 @@ export const SAME_WORDS = 0.6;
 const wordsOf = (i: BacklogItem): Set<string> => new Set((i.facts?.summary ?? '').toLowerCase().match(/\p{L}{4,}/gu) ?? []);
 
 function matterOf(i: BacklogItem): string | null {
-  if (!i.senderDomain || i.needsAction || i.facts?.asks.some((a) => a.waitingOn === 'me')) return null;
+  if (!i.senderDomain || i.needsAction || i.facts?.sentTo === 'reply' || i.facts?.asks.some((a) => a.waitingOn === 'me')) return null;
   const day = i.observedAt.slice(0, 10);
   const ahead = [...new Set((i.facts?.dates ?? []).map((d) => d.date).filter((d) => d > day))].sort();
   return ahead.length ? [i.senderDomain, i.category ?? '', ...ahead].join('|') : null;

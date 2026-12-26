@@ -40,7 +40,9 @@ async function mail(now: Date): Promise<Trace[]> {
   const today = now.toISOString().slice(0, 10);
   const ahead = sql`EXISTS (SELECT 1 FROM jsonb_array_elements(CASE WHEN jsonb_typeof(${sourceBacklog.facts}->'dates') = 'array' THEN ${sourceBacklog.facts}->'dates' ELSE '[]'::jsonb END) d WHERE d->>'date' >= ${today})`;
   const rows = await db.select(COLUMNS).from(sourceBacklog).where(and(
-    read(), eq(sourceBacklog.source, 'gmail'), sql`${sourceBacklog.kind} IS DISTINCT FROM 'bulk'`, sql`coalesce(${sourceBacklog.category}, '') NOT IN ('newsletter', 'offer')`,
+    read(), eq(sourceBacklog.source, 'gmail'),
+    // A small firm answers him from info@, which reads as bulk, and with a price in it, which reads as an offer.
+    or(sql`${sourceBacklog.facts} ->> 'sentTo' = 'reply'`, and(sql`${sourceBacklog.kind} IS DISTINCT FROM 'bulk'`, sql`coalesce(${sourceBacklog.category}, '') NOT IN ('newsletter', 'offer')`)),
     sql`${sourceBacklog.facts} ->> 'doneAt' IS NULL`,
     or(gte(sourceBacklog.observedAt, new Date(now.getTime() - MAIL_DAYS * DAY)), and(gte(sourceBacklog.observedAt, new Date(now.getTime() - 400 * DAY)), ahead)),
   )).orderBy(desc(sourceBacklog.observedAt)).limit(MAIL_MAX);

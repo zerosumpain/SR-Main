@@ -41,6 +41,14 @@ it. jkai's first page and the phone's Actions screen show what was worth saying.
 6. **Promise** (`worth.ts`). Code scores what there is to lose, 0 to 100, by as
    much as the things are likely to belong together, and time and place. Under 30,
    no model is asked, but for the long shot.
+   An email that answers something he wrote adds 14, and one a person wrote to him 8.
+   Core works that out from the headers (`facts.sentTo`), because nearly everything
+   is addressed to him and most ordinary-looking senders are machines. Headers alone
+   are not enough either: some firms leave out the ones that say it was automated, so
+   "a person wrote it" also needs an ordinary address and a personal name. A company's
+   reply counts; its vouchers and notices rank as they always did. The mail
+   queue (`rank.ts`) gives it up to 20 of its 100, and an answer to him is on the
+   one list for a fortnight, until he writes back or ticks it off.
 7. **The hourly look** (`heartbeat/activities/daydream-joined.ts`). The best
    four groups not yet looked at go to one think cycle. A note has to join two
    things of one group, from two streams unless one answers or clashes with the other, name a stake (money, time, risk, people, health, plans), score itself
