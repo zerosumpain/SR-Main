@@ -49,6 +49,8 @@ it. jkai's first page and the phone's Actions screen show what was worth saying.
    reply counts; its vouchers and notices rank as they always did. The mail
    queue (`rank.ts`) gives it up to 20 of its 100, and an answer to him is on the
    one list for a fortnight, until he writes back or ticks it off.
+   A GitHub email about a failed run keeps a fifth of its score there, and here it
+   has no date and asks nothing: the session that started the run fixes it.
 7. **The hourly look** (`heartbeat/activities/daydream-joined.ts`). The best
    four groups not yet looked at go to one think cycle. A note has to join two
    things of one group, from two streams unless one answers or clashes with the other, name a stake (money, time, risk, people, health, plans), score itself

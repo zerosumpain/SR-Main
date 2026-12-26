@@ -16,7 +16,7 @@
 //
 // Code does this, for nothing. A model sees only what comes out on top.
 
-import { addDays, isMarketing, money, writtenToHim, type BacklogItem } from './mail-room';
+import { addDays, isFailedRun, isMarketing, money, writtenToHim, type BacklogItem } from './mail-room';
 
 export const PARTS = ['recent', 'date', 'ask', 'you', 'stake'] as const;
 export type Part = (typeof PARTS)[number];
@@ -34,6 +34,8 @@ export const ASK_HALF_LIFE = 30;
 export const DIRECT = 12;
 /** Marketing counts for this much of what it says. */
 export const MARKETING = 0.5;
+/** And a failed run for this much: a coding session is already on it. */
+export const FAILED_RUN = 0.2;
 
 /** The rules in words, for the page. */
 export const PART_RULE: Record<Part, string> = {
@@ -65,10 +67,12 @@ export function rankItem(item: BacklogItem, now: Date): Ranked {
   const today = now.toISOString().slice(0, 10);
   const f = item.facts;
   const age = Math.max(0, -daysTo(item.observedAt.slice(0, 10), today));
-  const why: Ranked['why'] = { recent: agoWords(age), date: '', ask: '', you: '', stake: '' };
+  const run = isFailedRun(item);
+  const why: Ranked['why'] = { recent: `${agoWords(age)}${run ? '. A failed run, which a session follows up' : ''}`, date: '', ask: '', you: '', stake: '' };
 
   const by = item.actionBy ?? f?.action?.by ?? null;
-  const dates = [...(f?.dates ?? []).map((d) => ({ day: d.date, label: d.label || d.kind })), ...(by ? [{ day: by, label: 'To do by' }] : [])]
+  // When a run finished is not a date ahead.
+  const dates = run ? [] : [...(f?.dates ?? []).map((d) => ({ day: d.date, label: d.label || d.kind })), ...(by ? [{ day: by, label: 'To do by' }] : [])]
     // A deadline of his missed by a day or two is as pressing as one tomorrow.
     .filter((d) => d.day >= today || (d.day === by && item.needsAction && d.day >= addDays(today, -3)))
     .sort((a, b) => a.day.localeCompare(b.day));
@@ -87,7 +91,7 @@ export function rankItem(item: BacklogItem, now: Date): Ranked {
   const cash = minor >= 50_000 ? 5 : minor >= 10_000 ? 3 : minor >= 2_000 ? 2 : 0;
   why.stake = [cash && most ? money(minor, most.currency) : '', f?.change ? `changed: ${f.change.what}` : ''].filter(Boolean).join(', ');
 
-  const part = isMarketing(item) ? MARKETING : 1;
+  const part = run ? FAILED_RUN : isMarketing(item) ? MARKETING : 1;
   const points: Points = {
     recent: Math.round(PART_MAX.recent * fade(age, RECENT_HALF_LIFE) * part),
     date: next ? Math.round(datePoints(daysTo(next.day, today)) * part) : 0,

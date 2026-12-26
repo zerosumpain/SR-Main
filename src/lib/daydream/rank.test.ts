@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { BacklogItem, Facts } from './mail-room';
+import { mailTrace } from './joined/traces';
+import { itemText, timeCritical, type BacklogItem, type Facts } from './mail-room';
 import { PARTS, PART_MAX, SEATS_EACH, inOrder, rankItem, seatsFirst } from './rank';
 
 const now = new Date('2026-12-25T12:00:00Z');
@@ -32,6 +33,22 @@ describe('what is looked at first', () => {
     expect(score(item('c', '2026-12-25', { kind: 'notification', category: 'offer' }))).toBe(half);
     expect(score(item('d', '2026-12-25', { kind: 'correspondence', category: 'newsletter' }))).toBe(half);
     expect(score(item('e', '2026-12-25', { kind: 'bulk', category: 'bill' }))).toBe(score(item('b', '2026-12-25')));
+  });
+  it('marks down a failed run, and nothing else GitHub writes', () => {
+    const github = (title: string | null, over: Partial<BacklogItem> = {}) => item('g', '2026-12-25', { kind: 'notification', category: 'work', needsAction: true, senderDomain: 'github.com', title, ...over },
+      { dates: [{ label: 'Workflow run finished', date: '2026-12-25', kind: 'event' }], action: { what: 'Look at the failed job', by: null } });
+    for (const title of ['[acorn/shed] Run failed: CI - main (abc1234)', '[acorn/shed] PR run failed: CI - a branch (abc1234)']) {
+      const r = rankItem(github(title), now);
+      expect(r).toMatchObject({ score: 8, points: { date: 0 }, why: { date: '' } });
+      expect(r.why.recent).toContain('a session follows up');
+      expect(r.score).toBeLessThan(score(item('receipt', '2026-12-25')));
+      expect(timeCritical(github(title, { actionBy: '2026-12-26' }), now)).toBe(false);
+      expect(itemText(github(title))).toContain('needs nothing from him');
+      expect(mailTrace(github(title))).toMatchObject({ dates: [], asks: false });
+    }
+    for (const title of ['[GitHub] Please review this sign in', 'Your bill: a run failed to pay', null]) expect(score(github(title)), String(title)).toBe(72);
+    // Only GitHub's own: a person can write the same words.
+    expect(score(github('[acorn/shed] Run failed: CI', { senderDomain: 'post.test' }))).toBe(72);
   });
   it('puts a bill due in a month above a sale that ends today', () => {
     const on = (date: string) => ({ dates: [{ label: 'Ends', date, kind: 'expiry' }] });
