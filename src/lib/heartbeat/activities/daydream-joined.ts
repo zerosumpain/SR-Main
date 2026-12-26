@@ -7,10 +7,13 @@ import { runThink } from '$lib/daydream/think/run';
 import { SETTINGS_ENABLED_KEY, errMsg } from '$lib/daydream/types';
 import { localDay } from '$lib/daydream/features/build';
 import { groupTitle, groupsIn, linksIn, type Group } from '$lib/daydream/joined/join';
-import { joinedRules, remember, toJudge } from '$lib/daydream/joined/judge';
+import { joinedRules, meets, remember, toJudge } from '$lib/daydream/joined/judge';
+import { bearingDeg, metresBetween } from '$lib/home/presence/cluster';
+import { CONTEXT_LABEL } from '$lib/daydream/joined/context';
+import { TIE_LABEL } from '$lib/daydream/joined/lift';
 import { STREAM_LABEL, datesInWords } from '$lib/daydream/joined/shape';
 import { PROMISE_MIN, promise, promisePoints } from '$lib/daydream/joined/worth';
-import { checkWords, type Look } from '$lib/daydream/looks';
+import { checkWords, type Look, type LookPart } from '$lib/daydream/looks';
 import type { ActivityHandler } from '../types';
 
 const NAME = 'daydream-joined';
@@ -22,7 +25,14 @@ interface JoinedConfig {
   groups?: number;
 }
 
-const partsOf = (g: Group) => g.traces.map((t) => ({ stream: STREAM_LABEL[t.stream], title: t.title }));
+type Home = { lat: number; lon: number } | null;
+const partsOf = (g: Group, home: Home): LookPart[] => g.traces.map((t) => ({
+  stream: STREAM_LABEL[t.stream], title: t.title, on: t.day, days: [...new Set(t.dates)].sort().slice(0, 8),
+  ...(t.contexts?.length ? { contexts: t.contexts.map((c) => CONTEXT_LABEL[c]) } : {}), ...(t.subjects?.length ? { about: t.subjects.map((s) => s.slice(s.indexOf(':') + 1)) } : {}),
+  ...(t.who?.length ? { who: t.who } : {}), ...(t.span ? { span: t.span } : {}), ...(t.hours ? { hours: t.hours } : {}), ...(t.at && home ? { at: { name: t.at.name, km: Math.round(metresBetween(home.lat, home.lon, t.at.lat, t.at.lon) / 1000), deg: Math.round(bearingDeg(home.lat, home.lon, t.at.lat, t.at.lon)) } } : {}),
+}));
+/** What tied it together, for the page to say and for the record to count. */
+const tiesOf = (g: Group) => (g.ties ? { ties: g.ties.map((t) => TIE_LABEL[t]), basis: { ties: [...g.ties], contexts: meets(g) }, relevance: g.relevance } : {});
 
 const DEFAULTS: Required<JoinedConfig> = { idleWindowMinutes: 10, groups: 4 };
 
@@ -60,28 +70,32 @@ export const daydreamJoined: ActivityHandler = {
     if (!ctx.asked && (await shouldWait(ctx.action.id, cfg.idleWindowMinutes * 60_000))) return { outcome: 'skipped', summary: 'waiting for a quiet moment, as you were talking to jkai' };
 
     const { loadTraces } = await import('$lib/daydream/joined/traces.server');
-    const { loadJoinedState, loadVotes, saveJoinedState } = await import('$lib/daydream/joined/joined.server');
+    const { household, loadJoinedState, loadTally, loadVotes, saveJoinedState } = await import('$lib/daydream/joined/joined.server');
     const today = localDay(now);
-    const [{ traces, missing }, before, votes] = await Promise.all([loadTraces(now), loadJoinedState(), loadVotes(now)]);
-    const found = groupsIn(traces, linksIn(traces, today));
-    const groups = toJudge(found, before, today, { limit: Math.max(1, Math.min(6, cfg.groups)), min: PROMISE_MIN });
-    const state = { ...before, last: { at: now.toISOString(), traces: traces.length, groups: found.length, missing } };
-    const seen = `${traces.length} things · ${found.length} group${found.length === 1 ? '' : 's'}${missing.length ? ` · not read: ${missing.join(', ')}` : ''}`;
-    const counts = { traces: traces.length, groups: found.length, judged: groups.length, missing };
-    if (!groups.length) {
-      await saveJoinedState(state);
-      return { outcome: 'skipped', summary: `${seen} · nothing new worth a look`, details: counts };
-    }
+    const [{ traces: raw, missing }, before, votes, record, who] = await Promise.all([loadTraces(now, { answers: true }), loadJoinedState(), loadVotes(now), loadTally(now), household()]);
 
+    // Labelling asks a model, so it is inside the same caps as the look.
     const model = await resolveDaydreamModel();
     const guard = quotaGuard({ action: NAME, isCodexModel: model.provider === 'codex', now });
     const verdict = await guard.check();
     const budget = verdict.status;
+    const { placeAll } = await import('$lib/daydream/joined/place-all.server');
+    if (verdict.allowed) await guard.begin();
+    const { traces, graph, labels, home } = await placeAll(raw, who, now, { ask: verdict.allowed });
+    const found = groupsIn(traces, linksIn(traces, today, graph), record);
+    const groups = toJudge(found, before, today, { limit: Math.max(1, Math.min(6, cfg.groups)), min: PROMISE_MIN });
+    const state = { ...before, last: { at: now.toISOString(), traces: traces.length, groups: found.length, missing } };
+    const seen = `${traces.length} things · ${found.length} group${found.length === 1 ? '' : 's'}${missing.length ? ` · not read: ${missing.join(', ')}` : ''}${labels.asked ? ` · ${labels.asked} labelled, ${labels.waiting} to go` : ''}${labels.error ? ` · labelling stopped: ${labels.error}` : ''}`;
+    const counts = { traces: traces.length, groups: found.length, judged: groups.length, missing, labels };
+    if (!groups.length) {
+      await saveJoinedState(state);
+      // The labelling was spent all the same.
+      return { outcome: 'skipped', summary: `${seen} · nothing new worth a look`, details: { ...(labels.asked ? { quota: await guard.end() } : {}), ...counts } };
+    }
     if (!verdict.allowed) return { outcome: 'skipped', summary: `budget: ${verdict.reason} · ${seen}`, details: { budget, ...counts } };
 
-    await guard.begin();
     const { openLook } = await import('$lib/daydream/looks.server');
-    const live = await openLook({ kind: 'joined', items: [], groups: groups.map((g) => ({ title: groupTitle(g), score: promise(g, today), points: promisePoints(g, today), parts: partsOf(g), because: g.why.map(datesInWords) })) }, now);
+    const live = await openLook({ kind: 'joined', items: [], groups: groups.map((g) => ({ title: groupTitle(g), score: promise(g, today), points: promisePoints(g, today), parts: partsOf(g, home), because: g.why.map(datesInWords), ...tiesOf(g) })) }, now);
     let result;
     try {
       result = await runThink({ now, maxRounds: ROUNDS_BY_DEPTH[budget.plan.depth], joined: joinedRules(groups, votes, today), onStep: live.step, onCheck: live.checking });
@@ -98,7 +112,13 @@ export const daydreamJoined: ActivityHandler = {
     const left = result.joined?.left ?? [];
     const said = new Set(result.joined?.said ?? []);
     // What it gave as its reason for a group it wrote nothing about. Items are "<group>#<ref>" (`joinedRules`).
-    const passed = new Map(Object.entries(result.passed ?? {}).flatMap(([id, why]) => { const g = groups[Number(id.split('#')[0])]; return g ? [[g.key, why] as const] : []; }));
+    // It may give one for each card: all of them are its reason, and the last alone read as if it were about something else.
+    const passed = new Map<string, string>();
+    for (const [id, why] of Object.entries(result.passed ?? {})) {
+      const g = groups[Number(id.split('#')[0])];
+      const was = g && passed.get(g.key);
+      if (g && !was?.includes(why)) passed.set(g.key, was ? `${was} ${why}` : why);
+    }
     const why = groups.filter((g) => passed.has(g.key) && !said.has(g.key) && !left.some((l) => l.key === g.key)).map((g) => ({ key: g.key, title: groupTitle(g), why: passed.get(g.key)!, worth: null }));
     const after = looked ? remember(state, groups, said, [...left, ...why], today) : state;
     const ranked = found.map((g) => ({ key: g.key, p: promise(g, today) })).filter((x) => !groups.some((g) => g.key === x.key)).sort((a, b) => b.p - a.p);
@@ -107,7 +127,7 @@ export const daydreamJoined: ActivityHandler = {
       groups: groups.map((g) => {
         const w = result.joined?.worth?.[g.key];
         return {
-          key: g.key, title: groupTitle(g), because: g.why.map(datesInWords), parts: partsOf(g), promise: promise(g, today), points: promisePoints(g, today),
+          key: g.key, title: groupTitle(g), because: g.why.map(datesInWords), parts: partsOf(g, home), promise: promise(g, today), points: promisePoints(g, today), ...tiesOf(g),
           came: !looked ? 'unread' : said.has(g.key) ? 'note' : result.joined?.held?.includes(g.key) ? 'held' : 'passed', ...(w ?? {}), ...(!w && passed.has(g.key) ? { why: passed.get(g.key) } : {}),
           ...(result.joined?.held?.includes(g.key) ? { why: left.find((l) => l.key === g.key && l.why)?.why } : {}),
         };

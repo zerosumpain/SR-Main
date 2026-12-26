@@ -10,7 +10,8 @@
   // look, and it starts afresh.
   import { onMount, type Snippet } from 'svelte';
   import Bar from './Bar.svelte';
-  import { WEIGHT, WEIGHTS, gap, handedOut, marks, planOf, ruleOf, whereIs, type Thing, type Weight } from '$lib/daydream/engine';
+  import WhenWhere from './WhenWhere.svelte';
+  import { WEIGHT, WEIGHTS, gap, handedOut, livesIn, marks, oddsInWords, planOf, ruleOf, whereIs, type Thing, type Weight } from '$lib/daydream/engine';
   import { CAME_WORDS } from '$lib/daydream/looks';
   import { PART_MAX } from '$lib/daydream/rank';
 
@@ -30,9 +31,11 @@
     below?: string;
     /** Set going as it arrives. */
     play?: boolean;
+    /** The day it happened, for the line it is drawn on. */
+    today: string;
     tools?: Snippet;
   }
-  let { things, reads, mode, when, waiting, below = '', checking = '', play = true, tools }: Props = $props();
+  let { things, reads, mode, when, waiting, below = '', checking = '', play = true, today, tools }: Props = $props();
 
   const plan = $derived(planOf(things, reads.length));
   let t = $state(0);
@@ -44,8 +47,8 @@
   const over = $derived(t >= plan.end);
   const sums = $derived(handedOut(things, plan, t));
   const streams = $derived([...new Set(things.flatMap((x) => x.streams))]);
-  /** The weights this kind of look uses: "how well they fit" is only for things that go together. */
-  const weights = $derived(WEIGHTS.filter((w) => w !== 'fit' || things.some((x) => x.segs.some((s) => s.weight === 'fit'))));
+  /** The weights this kind of look uses: how well they fit, and time and place, are only for things that go together. */
+  const weights = $derived(WEIGHTS.filter((w) => (w !== 'fit' && w !== 'near') || things.some((x) => x.segs.some((s) => s.weight === w))));
   const setOut = (s: string) => things.filter((x, i) => x.streams.includes(s) && t >= plan.things[i].out).length;
   const keptNow = $derived(things.filter((x, i) => x.came === 'note' && at[i].where.at === 'decided').length);
   const decidedNow = $derived(at.filter((a) => a.where.at === 'decided').length);
@@ -176,6 +179,7 @@
     return [
       ['Came in from', x.streams.join(', ').toLowerCase().replace(/^./, (c) => c.toUpperCase()), x.meta + (x.older ? ', from the back catalogue' : '')],
       ...(x.segs.length ? [[`Weighed ${x.score}`, x.segs.map((s) => `${WEIGHT[s.weight].short} ${s.points}`).join(' + ') + (g < 0 ? ` − ${-g}` : ''), x.because.join('; ').replace(/^./, (c) => c.toUpperCase())] as [string, string, string]] : []),
+      ...(livesIn(x).length ? [['Parts of life', livesIn(x).join(', ').replace(/^./, (c) => c.toUpperCase()), x.relevance === undefined ? undefined : `${oddsInWords(x.relevance)}${x.ties?.length ? `: ${x.ties.join(', ').toLowerCase()}` : ''}`] as [string, string, string?]] : []),
       ...(x.segs.length ? [[mode === 'next' ? 'Would sit' : 'Sat', `${i + 1} of ${waiting.toLocaleString('en-GB')} waiting`] as [string, string]] : []),
       ...(reads.length && (pick || t >= plan.reads[0]) ? [['Checked against', reads.join('; ')] as [string, string]] : []),
       ...(x.came && (pick || at[i].where.at === 'decided') ? [[CAME_WORDS[x.came], x.why ?? ''] as [string, string]] : []),
@@ -222,7 +226,7 @@
         {#each weights as w (w)}
           <button type="button" class="weight" class:none={!sums[w].points} data-spot="weight:{w}" style="--c: {WEIGHT[w].paint}; --ct: {WEIGHT[w].on}" aria-pressed={same({ weight: w })} onclick={() => choose({ weight: w })}>
             <span>{WEIGHT[w].label}</span><strong>{sums[w].points}</strong>
-            <small>{sums[w].things} of {things.length}{#if w !== 'fit' && weights.length === 4}, up to {PART_MAX[w]} each{/if}</small>
+            <small>{sums[w].things} of {things.length}{#if w !== 'fit' && w !== 'near' && weights.length === 4}, up to {PART_MAX[w]} each{/if}</small>
           </button>
         {/each}
       </div>
@@ -261,6 +265,7 @@
       <p>Pick a thing for its whole story, or a colour for its rule.</p>
     {/if}
   </div>
+  <WhenWhere {things} {today} picked={shown?.id ?? null} onpick={(id) => { pick = { thing: id }; playing = false; }} />
 </div>
 
 <style>

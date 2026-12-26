@@ -13,6 +13,8 @@ import { fromOf, sourceHref } from './mail-room';
 import { COLUMNS, loadQueue, read, toItem, type QueueRow } from './mail-room.server';
 import type { SubjectWords } from './engine';
 import { seatsFirst, type Points, type Ranked } from './rank';
+import { loadTally } from './joined/joined.server';
+import { START, TIES, TIE_LABEL, liftOf } from './joined/lift';
 import { questionLabel } from './think/notes';
 import { errMsg } from './types';
 
@@ -105,7 +107,16 @@ export interface Working {
   lately: { looks: number; things: number; kept: number };
   notes: Record<string, string>;
   subjects: Record<string, Subject>;
+  /** How each kind of tie between two things has done, best first (`joined/lift.ts`). */
+  record: Array<{ tie: string; start: number; now: number; acted: number; dismissed: number; passed: number }>;
 }
+
+/** The page is worth having without it. */
+const recordOf = (now: Date): Promise<Working['record']> =>
+  loadTally(now).then((t) => TIES.map((tie) => {
+    const r = t.ties[tie];
+    return { tie: TIE_LABEL[tie], start: START[tie], now: START[tie] * liftOf(r, t.all), acted: r?.acted ?? 0, dismissed: r?.dismissed ?? 0, passed: r?.passed ?? 0 };
+  }).sort((a, b) => b.now - a.now)).catch((err: unknown) => { console.error('[daydream] the ties not counted:', errMsg(err)); return []; });
 
 const SHOWN = 24;
 /** Enough for a full day of all three kinds. */
@@ -139,11 +150,12 @@ const noteTitles = async (ids: string[]): Promise<Record<string, string>> =>
   ids.length ? Object.fromEntries((await db.select({ id: daydreamThoughts.id, title: daydreamThoughts.title }).from(daydreamThoughts).where(inArray(daydreamThoughts.id, ids))).map((n) => [n.id, n.title])) : {};
 
 export async function loadWorking(now = new Date()): Promise<Working> {
-  const [live, queue, actions, pulses] = await Promise.all([
+  const [live, queue, actions, pulses, record] = await Promise.all([
     loadNow(now),
     loadQueue(now),
     db.select({ id: heartbeatActions.id, name: heartbeatActions.name, config: heartbeatActions.config, nextRunAt: heartbeatActions.nextRunAt }).from(heartbeatActions).where(inArray(heartbeatActions.name, LOOKING)),
     lookPulses(400),
+    recordOf(now),
   ]);
   const all = pulses.flatMap(pastLook);
   const looks = all.slice(0, LOOKS);
@@ -174,6 +186,7 @@ export async function loadWorking(now = new Date()): Promise<Working> {
     days: queue.older ? daysLeft(queue.older, all, now) : null,
     next: { mail: iso(action(MAIL_ACTION)?.nextRunAt), joined: iso(action(JOINED_ACTION)?.nextRunAt), mailId: action(MAIL_ACTION)?.id ?? null, said: lastMail?.outcome === 'skipped' ? lastMail.summary : null },
     looks,
+    record,
     lately: all.filter((l) => now.getTime() - Date.parse(l.at) < 86_400_000).reduce((n, { look }) => {
       const things = [...look.items, ...look.groups];
       return { looks: n.looks + 1, things: n.things + things.length, kept: n.kept + things.filter((x) => x.came === 'note').length + (look.question?.notes ?? 0) };

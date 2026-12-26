@@ -10,20 +10,46 @@ it. jkai's first page and the phone's Actions screen show what was worth saying.
 1. **Traces** (`src/lib/daydream/joined/traces*.ts`). Each stream becomes the
    same small shape: title, words, names, amounts, dates, a link. A stream that
    cannot be read is named as missing; it does not stop the others.
-2. **Links** (`join.ts`). Two traces are linked by something rare: a booking
-   code, a name, an amount, an uncommon word, or a fixed date inside a trip. A
-   travel paper is linked to a trip it will not outlast by six months. No model.
-3. **Promise** (`worth.ts`). Code scores what there is to lose, 0 to 100. Under
-   30, no model is asked.
-4. **The hourly look** (`heartbeat/activities/daydream-joined.ts`). The best
+2. **Labels** (`context.ts`, `labels.server.ts`, 26 December). A model reads each
+   thing once: which parts of his life it belongs to (17 of them, up to five on
+   one thing), what it is about ("pet:rex"), whose it is, which town, and
+   whether anything is booked. Kept in `daydream.labels`; 90 an hour, newest and
+   nearest first, inside the cycle's own quota. Until then code guesses. A diary
+   entry that repeats is labelled once.
+3. **Where** (`where.server.ts`). When a phone in the household settles 25 km or
+   more from home, the spot is geocoded and what is at it looked up, before the
+   trip is labelled: a conference centre makes it work. A phone's position goes
+   only to the household's own geocoder. Towns, and nothing smaller, go to the
+   public one.
+4. **Links** (`join.ts`). Each says what kind of tie it is (`lift.ts`):
+   - **An answer** (`answers.ts`): a new thing's own question, answered by
+     something he has. A renewal of house cover asks what he bought since the
+     last one. Two emails will do.
+   - **A clash** (`clash.ts`): one person in two places, or away on a day that
+     needs them. *Implied* when nobody wrote the hour or the place. Work and home
+     alike. Only days somebody has to be somewhere count: the day a ticket runs
+     out is not one. A weekly habit is only "the same days".
+   - **The graph** (`graph.ts`): a relationship it states, at one step or two,
+     and never through something with links to everything.
+   - The same reference, subject, name, sums, words, days, or one sum or word.
+     A limit or a budget is not a sum that went anywhere (`money.ts`), and never
+     links. That is what put a cover limit on an insurance renewal beside a budget at work.
+5. **How likely** (`relevanceOf`), 0 to 1: the kind of tie, whether the two share
+   a part of life, and how that kind has done with him. Nothing is ruled out.
+   Under a half it is a long shot, and one seat in each look is kept for the best
+   of those.
+6. **Promise** (`worth.ts`). Code scores what there is to lose, 0 to 100, by as
+   much as the things are likely to belong together, and time and place. Under 30,
+   no model is asked, but for the long shot.
+7. **The hourly look** (`heartbeat/activities/daydream-joined.ts`). The best
    four groups not yet looked at go to one think cycle. A note has to join two
-   streams, name a stake (money, time, risk, people, health, plans), score itself
+   things of one group, from two streams unless one answers or clashes with the other, name a stake (money, time, risk, people, health, plans), score itself
    1 to 5 and say why. A figure that is on none of its cards throws it away.
-5. **The bar** (`judge.ts`). Worth is the model's score times 14, plus three
+8. **The bar** (`judge.ts`). Worth is the model's score times 14, plus three
    tenths of the promise. It has to reach 60 to be shown. "Fewer like this"
    raises the bar for that stake by 4 and "Good to know" lowers it by 3, between
    48 and 80. A plain "Not this one" moves nothing.
-6. **What was left** is kept with its reason and shown in Drive, closed.
+9. **What was left** is kept with its reason and shown in Drive, closed.
 
 At 82 or more, with a date inside a week, it may also be sent to him.
 
@@ -54,6 +80,20 @@ His yes and no set one bar, by one sum (`barFrom` in `daydream/scoring.ts`). A
 finding has a worth and has to reach it, by stake. A plain note has no worth of its
 own: it reaches his phone unless he has turned its kind down until the bar for it is
 at the top, and then waits on the page. The older learned weights are gone.
+
+## What he does with them
+
+Two things learn, separately. **The bar** moves only on "Fewer like this" and "Good
+to know". **The ties** move on everything: acted on or useful counts for, turned down
+against, and passed over by the model a tenth as much. A tie's start moves between
+half and one and a half times, and about eight answers outweigh the first guess. So a
+plain "Not this one" does count a little here. The Engine page shows the table.
+
+## In time and in place
+
+The Engine page draws the group picked: a line for each thing, marked where two are on
+at once, and how far each place is from home and which way. A look keeps distance and
+direction, and never where home is.
 
 ## The second look
 

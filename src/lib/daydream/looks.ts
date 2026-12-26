@@ -49,7 +49,27 @@ export interface LookItem {
   why?: string;
 }
 
+/** One thing in a group, with what the chart needs to put it in time and place. */
+export interface LookPart {
+  stream: string;
+  title: string;
+  /** Labels, in words. */
+  contexts?: string[];
+  about?: string[];
+  who?: string[];
+  /** The day it is from: when an email came, or an entry is. */
+  on?: string;
+  /** Days it points at. */
+  days?: string[];
+  span?: { from: string; to: string };
+  hours?: { from: string; to: string };
+  /** Seen from home: kilometres, and degrees round from north. Where home is, is not said. */
+  at?: { name: string; km: number; deg: number };
+}
+
 export interface JoinPoints {
+  /** Time and place. Absent on looks from before it was scored. */
+  near?: number;
   recent: number;
   date: number;
   ask: number;
@@ -63,8 +83,13 @@ export interface LookGroup {
   title: string;
   /** Why code put them together. */
   because: string[];
-  parts: Array<{ stream: string; title: string }>;
+  parts: LookPart[];
   promise: number;
+  /** What tied it together, in words, and how likely that makes it: 0 to 1. */
+  ties?: string[];
+  /** The bare codes of the same, and the parts of his life that met: what `lift.ts` counts. */
+  basis?: { ties: string[]; contexts: string[] };
+  relevance?: number;
   points: JoinPoints;
   came: Came;
   /** What it was judged to be worth, and what it had to reach. */
@@ -96,7 +121,7 @@ export interface LookNow {
   at: string;
   kind: Look['kind'];
   items: Array<{ id: string; score: number; points?: Points; older?: boolean }>;
-  groups: Array<{ title: string; score: number; points?: JoinPoints; parts?: LookGroup['parts']; because?: string[] }>;
+  groups: Array<{ title: string; score: number; points?: JoinPoints; parts?: LookGroup['parts']; because?: string[]; ties?: string[]; relevance?: number }>;
   /** What a `question` look is asking. */
   question?: string;
   steps: Step[];

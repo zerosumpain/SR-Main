@@ -4,7 +4,7 @@
 // query: a member's mail, threads and recordings are theirs. Facts and titles,
 // never a body. A stream that cannot be read is named and the rest stand.
 
-import { and, desc, eq, gte, ilike, isNotNull, ne, or, sql, type SQL } from 'drizzle-orm';
+import { and, desc, eq, gte, ilike, inArray, isNotNull, lt, ne, or, sql, type SQL } from 'drizzle-orm';
 import { db } from '$lib/db';
 import { activities, capture, conversations, daydreamPlaces, daydreamTrail, orchestratorChats, researchSessions, sourceBacklog, trip } from '$lib/db/schema';
 import { ownerThread } from '$lib/jkai/owner-threads';
@@ -21,6 +21,9 @@ const GIVE_UP_MS = 6000;
 /** Mail that points nowhere ahead stops being news. */
 const MAIL_DAYS = 30;
 const MAIL_MAX = 900;
+/** £500: a thing worth naming on a policy. */
+const BIG_MINOR = 50_000;
+const BACKGROUND_MAX = 200;
 
 export interface Traces {
   traces: Trace[];
@@ -41,6 +44,17 @@ async function mail(now: Date): Promise<Trace[]> {
     or(gte(sourceBacklog.observedAt, new Date(now.getTime() - MAIL_DAYS * DAY)), and(gte(sourceBacklog.observedAt, new Date(now.getTime() - 400 * DAY)), ahead)),
   )).orderBy(desc(sourceBacklog.observedAt)).limit(MAIL_MAX);
   return all(newestOfEach(rows.map(toItem), (i) => i).rows.map(mailTrace));
+}
+
+/** What he bought and renewed in the last year or so: read only to answer something new (`answers.ts`). */
+async function longAgo(now: Date): Promise<Trace[]> {
+  const big = sql`EXISTS (SELECT 1 FROM jsonb_array_elements(CASE WHEN jsonb_typeof(${sourceBacklog.facts}->'amounts') = 'array' THEN ${sourceBacklog.facts}->'amounts' ELSE '[]'::jsonb END) a WHERE jsonb_typeof(a->'minor') = 'number' AND (a->>'minor')::numeric >= ${BIG_MINOR})`;
+  const rows = await db.select(COLUMNS).from(sourceBacklog).where(and(
+    read(), eq(sourceBacklog.source, 'gmail'), sql`${sourceBacklog.kind} IS DISTINCT FROM 'bulk'`,
+    lt(sourceBacklog.observedAt, new Date(now.getTime() - MAIL_DAYS * DAY)), gte(sourceBacklog.observedAt, new Date(now.getTime() - 430 * DAY)),
+    or(eq(sourceBacklog.category, 'renewal'), and(inArray(sourceBacklog.category, ['receipt', 'delivery']), big)),
+  )).orderBy(desc(sourceBacklog.observedAt)).limit(BACKGROUND_MAX);
+  return all(rows.map((r) => mailTrace(toItem(r)))).map((t) => ({ ...t, background: true as const }));
 }
 
 /** Any email that says all of it, however old. */
@@ -114,16 +128,16 @@ async function gather(reads: Array<[Stream, Promise<Trace[]>]>): Promise<Traces>
       clearTimeout(timer!);
     }
   }));
-  // A repeating diary entry is one ref on one day; the same day twice is one thing.
-  return { traces: [...new Map(got.flat().map((t) => [t.ref, t])).values()], missing };
+  // A repeating diary entry is one ref on one day; the same day twice is one thing. What is read last stands.
+  return { traces: [...new Map(got.flat().map((t) => [t.ref, t])).values()], missing: [...new Set(missing)] };
 }
 
 const back = (now: Date, days: number) => new Date(now.getTime() - days * DAY);
 
-/** What a cycle looks across: lately, and whatever is still ahead. */
-export const loadTraces = (now: Date): Promise<Traces> =>
+/** What a cycle looks across: lately, and whatever is still ahead. `answers`: and what he bought or renewed long ago, marked as background. */
+export const loadTraces = (now: Date, opts: { answers?: boolean } = {}): Promise<Traces> =>
   gather([
-    ['email', mail(now)], ['calendar', calendar()], ['file', files()], ['trip', trips()], ['chat', chats(back(now, 30))],
+    ...(opts.answers ? [['email', longAgo(now)] as [Stream, Promise<Trace[]>]] : []), ['email', mail(now)], ['calendar', calendar()], ['file', files()], ['trip', trips()], ['chat', chats(back(now, 30))],
     ['research', research(back(now, 90))], ['activity', outings(back(now, 14))], ['place', places(back(now, 14))], ['recording', recordings(back(now, 60))],
   ]);
 

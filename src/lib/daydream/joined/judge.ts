@@ -9,8 +9,9 @@
 
 import type { EvidenceRef } from '../snapshot-types';
 import { groupTitle, type Group } from './join';
-import { barFor, joinedBrief, madeUp, nextDay, promise, readWorth, rings, worthOf, type Votes } from './worth';
-import { JOINED_EVIDENCE_KIND, WORTH_EVIDENCE_KIND, type Stake } from './shape';
+import { pairKey } from './lift';
+import { aboutLine, barFor, isLongShot, joinedBrief, madeUp, nextDay, promise, readWorth, rings, worthOf, type Votes } from './worth';
+import { BASIS_EVIDENCE_KIND, JOINED_EVIDENCE_KIND, WORTH_EVIDENCE_KIND, type Stake } from './shape';
 import type { Trace } from './traces';
 
 export const JOINED_TOOL = 'joined_item';
@@ -48,11 +49,14 @@ export interface JoinedRules {
   here?: true;
 }
 
+/** Which parts of his life meet in it, for the record kept of each (`lift.ts`). */
+export const meets = (g: Pick<Group, 'traces'>): string[] => { const k = pairKey(g.traces[0]?.contexts, g.traces[1]?.contexts); return k ? [k] : []; };
+
 const partNote = (t: Trace): string => JSON.stringify({ title: t.title.slice(0, 120), href: t.href, ...(t.quiet ? { quiet: true } : {}) });
 
 export function joinedRules(groups: readonly Group[], votes: Votes, today: string): JoinedRules {
   const items = groups.flatMap((g, n) =>
-    g.traces.map((t, i) => ({ id: `${n}#${t.ref}`, ref: t.ref, text: `Group ${n + 1}${i === 0 ? ` (${g.why.join('; ')})` : ''}\n${t.text}` })),
+    g.traces.map((t, i) => ({ id: `${n}#${t.ref}`, ref: t.ref, text: `Group ${n + 1}${i === 0 ? `${isLongShot(g) ? ' LONG SHOT' : ''} (${g.why.join('; ')})` : ''}\n${t.text}${aboutLine(t)}` })),
   );
   return {
     brief: joinedBrief(groups.length),
@@ -66,7 +70,9 @@ export function joinedRules(groups: readonly Group[], votes: Votes, today: strin
         if (t) by.set(n, [...(by.get(n) ?? []), t]);
       }
       const best = [...by].map(([n, ts]) => ({ g: groups[n], ts, streams: new Set(ts.map((t) => t.stream)).size })).sort((a, b) => b.streams - a.streams)[0];
-      if (!best || best.streams < 2) return { ok: false, reason: 'does not join two sources of one group' };
+      // Two emails can answer each other, and two diary entries can clash: then code had a reason of its own.
+      const own = !!best?.g.ties?.some((t) => t === 'answer' || t === 'clash' || t === 'implied');
+      if (!best || (best.streams < 2 && !(own && best.ts.length >= 2))) return { ok: false, reason: 'does not join two sources of one group' };
       const said = readWorth(raw);
       if (!said) return { ok: false, reason: 'does not say what it is worth' };
       const invented = madeUp(said.why, citedText);
@@ -79,6 +85,7 @@ export function joinedRules(groups: readonly Group[], votes: Votes, today: strin
         ok: true, key: best.g.key, stake: said.stake, worth, weighed, critical: rings(worth, nextDay(best.g, today), today),
         evidence: [
           { kind: WORTH_EVIDENCE_KIND, id: `${said.stake}:${worth}`, note: said.why },
+          ...(best.g.ties?.length ? [{ kind: BASIS_EVIDENCE_KIND, id: best.g.ties.join('+'), note: meets(best.g).join(' ') }] : []),
           ...best.ts.map((t) => ({ kind: JOINED_EVIDENCE_KIND, id: t.ref, note: partNote(t) })),
         ],
       };
@@ -112,14 +119,19 @@ export function signature(g: Group): string {
   return h.toString(36);
 }
 
-/** The groups worth a model's time: enough to lose, and not looked at as they stand. Best first. */
+/**
+ * The groups worth a model's time: enough to lose, and not looked at as they
+ * stand. Best first. One seat is a long shot's whenever there is one with as much to lose, if it were right, so a kind of
+ * tie with a poor record can still turn out to be right.
+ */
 export function toJudge(groups: readonly Group[], state: JoinedState, today: string, opts: { limit: number; min: number }): Group[] {
-  return groups
+  const waiting = groups
     .map((g) => ({ g, p: promise(g, today) }))
-    .filter(({ g, p }) => p >= opts.min && state.judged[g.key]?.sig !== signature(g))
-    .sort((a, b) => b.p - a.p || b.g.strength - a.g.strength)
-    .slice(0, opts.limit)
-    .map(({ g }) => g);
+    .filter(({ g }) => state.judged[g.key]?.sig !== signature(g))
+    .sort((a, b) => b.p - a.p || b.g.strength - a.g.strength);
+  const good = waiting.filter((x) => !isLongShot(x.g) && x.p >= opts.min);
+  const shot = waiting.find((x) => isLongShot(x.g) && promise({ ...x.g, relevance: 1 }, today) >= opts.min);
+  return [...good.slice(0, shot && opts.limit > 1 ? opts.limit - 1 : opts.limit), ...(shot && (opts.limit > 1 || !good.length) ? [shot] : [])].map(({ g }) => g);
 }
 
 /** After a cycle that looked: every group is judged, and what was not said is written down as left. */

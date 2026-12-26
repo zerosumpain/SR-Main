@@ -24,6 +24,8 @@ export const STAKE_LABEL: Record<Stake, string> = { money: 'Money', time: 'Time'
 
 export const WORTH_EVIDENCE_KIND = 'think-worth';
 export const JOINED_EVIDENCE_KIND = 'think-joined';
+/** What tied it together (`lift.ts`): "answer+subject", and the parts of his life that met. */
+export const BASIS_EVIDENCE_KIND = 'think-basis';
 
 export interface JoinedPart {
   /** What it is in its own stream: `email:<id>`, `file:<id>` … */
@@ -60,3 +62,9 @@ export const datesInWords = (text: string): string => text.replace(/\b\d{4}-\d{2
   const at = new Date(`${d}T00:00:00Z`);
   return Number.isNaN(at.getTime()) ? d : at.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 });
+
+/** What a stored join was tied together by, or null for one from before that was kept. */
+export function readBasis(evidence: unknown): { ties: string[]; contexts: string[] } | null {
+  const e = Array.isArray(evidence) ? (evidence as Array<{ kind?: unknown; id?: unknown; note?: unknown } | null>).find((x) => x?.kind === BASIS_EVIDENCE_KIND) : null;
+  return e && typeof e.id === 'string' ? { ties: e.id.split('+'), contexts: typeof e.note === 'string' && e.note ? e.note.split(' ') : [] } : null;
+}

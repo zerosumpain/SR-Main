@@ -11,7 +11,7 @@
   import LookChart from '$lib/components/jkai/daydream/engine/LookChart.svelte';
   import Paper from '$lib/components/jkai/daydream/engine/Paper.svelte';
   import LoadErrorCard from '$lib/components/jkai/daydream/hub/LoadErrorCard.svelte';
-  import { WEIGHT, thingsOfLook, thingsOfNow, thingsOfQueue } from '$lib/daydream/engine';
+  import { WEIGHT, oddsInWords, thingsOfLook, thingsOfNow, thingsOfQueue } from '$lib/daydream/engine';
   import { ago, clock, stamp } from '$lib/daydream/format';
   import { PASSED_ASK, toolWords, type LookGroup, type LookItem, type LookNow, type Step } from '$lib/daydream/looks';
   import { MARKETING, PARTS, PART_LABEL, PART_MAX, PART_RULE, SEATS_EACH } from '$lib/daydream/rank';
@@ -35,14 +35,14 @@
   const showing = $derived.by(() => {
     if (!w) return null;
     if (view === null && live) {
-      return { key: `live-${live.at}`, mode: 'live' as const, things: thingsOfNow(live, about), reads: reads(live.steps), waiting: w.queue.fresh + w.queue.older, when: `Live. It began at ${clock(live.at)}`, below: '' };
+      return { key: `live-${live.at}`, mode: 'live' as const, today: london(live.at), things: thingsOfNow(live, about), reads: reads(live.steps), waiting: w.queue.fresh + w.queue.older, when: `Live. It began at ${clock(live.at)}`, below: '' };
     }
     if (!onShow) {
       const lines = w.queue.lines.slice(0, w.queue.seats);
-      return lines.length ? { key: `next-${lines.map((l) => l.id).join()}`, mode: 'next' as const, things: thingsOfQueue(lines, about), reads: [], waiting: w.queue.fresh + w.queue.older, when: w.next.mail ? `The next look, due about ${clock(w.next.mail)}` : 'The next look', below: missed(w.queue.lines[w.queue.seats]?.score) } : null;
+      return lines.length ? { key: `next-${lines.map((l) => l.id).join()}`, mode: 'next' as const, today: london(new Date().toISOString()), things: thingsOfQueue(lines, about), reads: [], waiting: w.queue.fresh + w.queue.older, when: w.next.mail ? `The next look, due about ${clock(w.next.mail)}` : 'The next look', below: missed(w.queue.lines[w.queue.seats]?.score) } : null;
     }
     const l = onShow;
-    return { key: `look-${l.id}`, mode: 'look' as const, things: thingsOfLook(l.look, about, w.notes), reads: reads(l.look.steps), waiting: l.look.waiting, when: `The look at ${stamp(l.at)}, played again slowly`, below: missed(l.look.missed) };
+    return { key: `look-${l.id}`, mode: 'look' as const, today: london(l.at), things: thingsOfLook(l.look, about, w.notes), reads: reads(l.look.steps), waiting: l.look.waiting, when: `The look at ${stamp(l.at)}, played again slowly`, below: missed(l.look.missed) };
   });
   const missed = (score: number | null | undefined) => (typeof score === 'number' ? `The best that had to wait scored ${score}.` : '');
   const chart = $derived((w?.looks ?? []).map((l) => ({ id: l.id, at: l.at, kind: l.look.kind, things: thingsOfLook(l.look, about, w?.notes) })).reverse());
@@ -107,7 +107,9 @@
   const kept = (xs: ReadonlyArray<LookItem | LookGroup>) => xs.filter((x) => x.came === 'note').length;
   const secs = $derived(live ? Math.max(0, Math.round((tick - Date.parse(live.at)) / 1000)) : 0);
   const widest = $derived(Math.max(1, ...(w?.queue.bands.map((b) => b.fresh + b.older) ?? [])));
-  const FIT = { recent: 'How recent', date: 'A date ahead', ask: 'Asks or changed', stake: 'Money', fit: 'How well they fit' } as const;
+  const FIT = { recent: 'How recent', date: 'A date ahead', ask: 'Asks something', stake: 'Money or a change', near: 'Time and place', fit: 'How well they fit' } as const;
+  const london = (iso: string) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Europe/London' });
+  const times = (x: number) => `${Math.round(x * 100) / 100}`;
 </script>
 
 {#snippet subject(id: string)}
@@ -137,7 +139,7 @@
       {/snippet}
       {#if showing}
         {#key showing.key}
-          <Engine things={showing.things} reads={showing.reads} mode={showing.mode} when={showing.when} waiting={showing.waiting} below={showing.below} checking={showing.mode === 'live' ? live?.checking : ''} {tools} />
+          <Engine things={showing.things} reads={showing.reads} mode={showing.mode} when={showing.when} waiting={showing.waiting} below={showing.below} today={showing.today} checking={showing.mode === 'live' ? live?.checking : ''} {tools} />
         {/key}
       {:else}
         <p>Nothing has been looked at yet, and nothing is waiting.</p>
@@ -260,9 +262,9 @@
                 <span class="num">{g.promise}</span>
                 <span>
                   <span class="says">{g.title}</span>
-                  <span class="meta">{g.parts.map((p) => `${p.stream}: ${p.title}`).join(' · ')}</span>
-                  <span class="meta">Put together because {g.because.join('; ')}.</span>
-                  <span class="meta">Points: {(Object.keys(FIT) as Array<keyof typeof FIT>).map((k) => `${FIT[k].toLowerCase()} ${g.points[k]}`).join(', ')}.</span>
+                  <span class="meta">{g.parts.map((p) => `${p.stream}: ${p.title}${p.contexts?.length ? ` (${p.contexts.join(', ')})` : ''}`).join(' · ')}</span>
+                  <span class="meta">Put together because {g.because.join('; ')}.{#if g.relevance !== undefined} {oddsInWords(g.relevance)}.{/if}</span>
+                  <span class="meta">Points: {(Object.keys(FIT) as Array<keyof typeof FIT>).map((k) => `${FIT[k].toLowerCase()} ${g.points[k] ?? 0}`).join(', ')}.</span>
                   <span class="came" class:kept={g.came === 'note'}>
                     {g.came === 'note' ? 'Kept.' : g.came === 'unread' ? 'The model did not answer, so it waits.' : g.came === 'held' ? 'Knocked down by the second look.' : 'Passed over.'}
                     {#if g.worth !== undefined}Judged worth {g.worth}, and {g.stake} needs {g.bar}.{/if}
@@ -280,6 +282,23 @@
     </div>
   </section>
 
+  {#if w.record.length}
+    <section class="band">
+      <div class="inner">
+        <SectionHead kicker="What ties things together" title={['What has', 'earned its place']} strap="Nothing is ruled out. Each kind of tie starts with a guess at how often it is right, and what you do with the ones it finds moves it, between half and one and a half times. One place in every look is kept for a long shot." />
+        <div class="ties">
+          <table>
+            <thead><tr><th>Tie</th><th>Starts at</th><th>Now</th><th>Acted on, or useful</th><th>Turned down</th><th>Passed over by the model</th></tr></thead>
+            <tbody>
+              {#each w.record as r (r.tie)}<tr><td>{r.tie}</td><td>{times(r.start)}</td><td><b>{times(r.now)}</b></td><td>{r.acted}</td><td>{r.dismissed}</td><td>{r.passed}</td></tr>{/each}
+            </tbody>
+          </table>
+        </div>
+        <p class="meta">1 is a sure thing. Turning one down counts here a little. It does not raise the bar: only “Fewer like this” does that.</p>
+      </div>
+    </section>
+  {/if}
+
   <section class="band">
     <div class="inner">
       <SectionHead kicker="The rules" title={['How the score', 'is made']} strap="Out of 100, worked out afresh before every look." />
@@ -287,6 +306,8 @@
         {#each PARTS as p (p)}<div class="rule-row"><dt>{PART_LABEL[p]}</dt><dd>{PART_RULE[p]}</dd></div>{/each}
         <div class="rule-row"><dt>One sender</dt><dd>{SEATS_EACH} seats in a look at most. When a sender writes again and again about one thing, only the newest takes a seat, and the rest are filed with it.</dd></div>
         <div class="rule-row"><dt>Marketing</dt><dd>Counts for {MARKETING * 100}% of all four.</dd></div>
+        <div class="rule-row"><dt>What goes together</dt><dd>Everything is given the parts of life it belongs to, more than one if need be: work, the house, school, a trip. Two things from different parts can go together, and a clash in the diary between them counts for the most. A sum or a word that merely matches between two parts that never meet goes to the back.</dd></div>
+        <div class="rule-row"><dt>Arriving somewhere</dt><dd>When a phone settles 25 km or more from home, the place is looked up, and what kind of place it is says what the trip is for.</dd></div>
         <div class="rule-row"><dt>Then the model</dt><dd>It sees the facts taken from each email, never the email itself. It can check your diary, spending, home, health and past chats, and writes a note only when something is worth your time.</dd></div>
         <div class="rule-row"><dt>Then the second look</dt><dd>A sceptic reads the sources again, and the whole email. A note that is wrong, or that you would shrug at, is knocked down. One nobody could settle waits on the page without interrupting you, unless a date on it is close.</dd></div>
         <div class="rule-row"><dt>Your answers</dt><dd>“Not this one” is about that note only. “Fewer like this” is what makes the next one like it work harder.</dd></div>
@@ -344,6 +365,10 @@
   summary { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; min-height: 24px; cursor: pointer; }
   summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
   details > .meta { margin-top: 8px; }
+
+  .ties { overflow-x: auto; margin-bottom: 10px; }
+  .ties table { width: 100%; border-collapse: collapse; font-size: var(--fs-label); font-variant-numeric: tabular-nums; }
+  .ties :is(th, td) { padding: 8px 14px 8px 0; border-top: 1px solid var(--line-hair); text-align: left; }
 
   .rules { margin: 12px 0 20px; }
   .rule-row { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 12px; padding: 10px 0; border-top: 1px solid var(--line-hair); }
