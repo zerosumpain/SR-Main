@@ -24,11 +24,11 @@ describe('a member is offered exactly what they can reach', () => {
   });
 
   it('links a section cell to the one page inside it they reach, never the root cell', () => {
-    const reach = ['/jkai/codegraph', '/jkai/develop', '/jkai/daydreams/impact'];
+    const reach = ['/jkai/notes', '/jkai/develop', '/jkai/daydreams/impact'];
     const cells = subnavFor('/jkai/notes', false, reach);
     expect(cells.map((i) => [i.label, i.href])).toEqual([
-      ['Codegraph', '/jkai/codegraph'],
       ['Daydreams', '/jkai/daydreams/impact'],
+      ['Notes', '/jkai/notes'],
     ]);
     expect(subnavFor('/jkai/daydreams/impact', false, reach).map((i) => i.href)).toEqual(['/jkai/daydreams/impact']);
   });

@@ -228,10 +228,6 @@ rsync -a scripts/rollback.sh "$VPS_DIR/scripts/"
 # The worker's units, and what a rollback uses to stop or follow it.
 rsync -a scripts/main-worker.sh "$VPS_DIR/scripts/"
 
-rsync -a scripts/codegraph-tree-pass.mjs "$VPS_DIR/scripts/"
-mkdir -p "$VPS_DIR/scripts/lib"
-rsync -a scripts/lib/codegraph-snapshot.mjs scripts/lib/codegraph-scip.mjs "$VPS_DIR/scripts/lib/"
-
 # Production deps only when the lockfile actually changed. Measured: 26% of
 # commits change it. The hash is kept by us rather than read back out of
 # node_modules — npm's own installed-tree metadata is not in a shape that can be
@@ -547,25 +543,6 @@ if wait_for_public_release "$SHA" 90; then
       || echo "    warn: release-log ingest failed (deploy is fine)"
   fi
 
-  # Teach the build-history graph what the tree looks like AT THIS COMMIT.
-  #
-  # This job is the only place in the system that has both a git checkout
-  # detached at the deployed sha and a credential for the ingest, which is
-  # exactly what the old liveness pass lacked: it ran `git ls-files` in
-  # homeserv's working copy, which sits on whatever branch someone left it on,
-  # and marked 216 files gone when 138 of them were on master.
-  #
-  # Non-fatal, like the release log above: the graph is a record of production,
-  # never a gate on it.
-  echo "==> Refreshing the codegraph tree..."
-  CODEGRAPH_TOKEN="$(sed -n 's/^CLAUDE_CHANGELOG_SECRET=//p' "$VPS_DIR/.env" 2>/dev/null | tr -d '"' | head -1 || true)"
-  if [ -z "$CODEGRAPH_TOKEN" ]; then
-    echo "    skipped: CLAUDE_CHANGELOG_SECRET is not set in $VPS_DIR/.env"
-  else
-    CODEGRAPH_TOKEN="$CODEGRAPH_TOKEN" \
-      node scripts/codegraph-tree-pass.mjs --ref "${GITHUB_SHA:-HEAD}" \
-      || echo "    warn: codegraph tree pass failed (deploy is fine)"
-  fi
 else
   echo "==> ERROR: $PUBLIC_URL did not serve candidate sha $SHA with a healthy root within 90s. Service state:" >&2
   systemctl is-active "$SERVICE" >&2 || true

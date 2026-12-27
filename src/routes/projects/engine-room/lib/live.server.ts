@@ -9,9 +9,6 @@
 // renders as a dash on that one figure, never as an error page. Results are memoised for
 // five minutes per process, behind the layout's ten-minute edge cache.
 
-import { isNull, sql } from 'drizzle-orm';
-import { db } from '$lib/db';
-import { codegraphLessons } from '$lib/db/schema';
 import { loadImpact } from '$lib/daydream/impact.server';
 import { loadRegister } from '$lib/daydream/register.server';
 import { trackerViews } from '$lib/daydream/act/track.server';
@@ -36,7 +33,6 @@ export interface LiveBuild {
   accepted: number;
   /** Live ones whose month is up, and how many of those did what they were for. */
   checked: { of: number; worked: number };
-  lessons: number | null;
 }
 
 export interface Live {
@@ -90,14 +86,7 @@ async function build(): Promise<LiveBuild | null> {
       checked.of += 1;
       if (handoff.worked.result === 'worked') checked.worked += 1;
     }
-    let lessons: number | null = null;
-    try {
-      const [r] = await db.select({ n: sql<number>`count(*)::int` }).from(codegraphLessons).where(isNull(codegraphLessons.retiredAt));
-      lessons = r?.n ?? 0;
-    } catch {
-      lessons = null;
-    }
-    return { lanes, accepted: items.length, checked, lessons };
+    return { lanes, accepted: items.length, checked };
   } catch (err) {
     console.error('[engine-room] live build counts unavailable:', err instanceof Error ? err.message : err);
     return null;

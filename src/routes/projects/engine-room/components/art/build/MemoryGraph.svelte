@@ -1,7 +1,7 @@
 <script lang="ts">
-  // MemoryGraph — a sketch of the codegraph you can pull about. The nodes are illustrative
+  // MemoryGraph — a sketch of the retired codegraph you can pull about. The nodes are illustrative
   // (a handful of files, tests, checks, past builds and lessons); the links between them are
-  // the real edge kinds the codegraph stores, each joining the kinds of thing it really joins.
+  // the real edge kinds the codegraph stored, each joining the kinds of thing it really joins.
   // The schematic below is keyed by the EdgeKind type, so a new kind fails the type check
   // until it is drawn.
   //
@@ -10,7 +10,7 @@
   // settled in one go and shown still; dragging works either way.
   import { onMount } from 'svelte';
   import { forceSimulation, forceLink, forceManyBody, forceCenter, forceCollide, forceX, forceY, type Simulation, type SimulationNodeDatum } from 'd3';
-  import type { EDGE_KINDS } from '$lib/codegraph/query';
+  import type { EDGE_KINDS } from '../../../lib/codegraph';
   import { still } from '../../../lib/motion';
 
   type EdgeKind = (typeof EDGE_KINDS)[number];

@@ -28,15 +28,15 @@ describe('effectivePermissions', () => {
     expect([...effectivePermissions({ role: 'member', groups: [], grants: [] }, groups)]).toEqual(['jkai.intel:self']);
   });
 
-  it('holds only grants of open areas — every area is open now, so every stored grant is held', async () => {
+  it('holds only grants of open areas — the retired one is stored but never held', async () => {
     // effectivePermissions drops a grant whose area is closed (isOpenPermission):
     // a tick at /admin/access for a closed area is stored but never held, so it
     // cannot open anything before the area's scoping ships.
     const { AREAS } = await import('$lib/access/catalogue');
-    // If an area ever closes again, name it here and assert its grants are dropped.
-    expect(AREAS.filter((a) => !a.open).map((a) => a.id)).toEqual([]);
+    // Name each closed area here and assert its grants are dropped.
+    expect(AREAS.filter((a) => !a.open).map((a) => a.id)).toEqual(['jkai.codegraph']);
     const got = effectivePermissions(
-      { role: 'guest', groups: [], grants: ['drive:admin', 'research:self', 'health:all', 'workflows:self', 'admin:self'] },
+      { role: 'guest', groups: [], grants: ['drive:admin', 'research:self', 'health:all', 'workflows:self', 'admin:self', 'jkai.codegraph:self'] },
       groups,
     );
     expect([...got].sort()).toEqual(['admin:self', 'drive:admin', 'health:all', 'research:self', 'workflows:self']);

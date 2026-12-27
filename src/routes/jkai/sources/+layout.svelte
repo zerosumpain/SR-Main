@@ -2,7 +2,7 @@
   import '$lib/styles/sources.css';
   /**
    * The sources family publishes its own menu into the hub header, the way
-   * Intel and Codegraph do: the chip reads `sources`, and the dropdown holds
+   * Intel does: the chip reads `sources`, and the dropdown holds
    * the four surfaces personal data is spread across. `back` is deliberately
    * not published — $lib/nav/site-nav walks one level at a time.
    */

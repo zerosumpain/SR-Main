@@ -120,16 +120,9 @@ export const PAGE_LAYOUTS: Record<string, LayoutChoice> = {
   //     itself (.source-surface, .wrap, the notebook) or wraps its rooms in one
   //     DsVocab box, so a gridded layout would pad twice or see one child. The
   //     grid batches (B9) take that padding off; choose then (sources and
-  //     activity → ledger, codegraph → workspace, backlog → board).
+  //     activity → ledger, backlog → board).
   '/jkai/activity': { layout: 'stream' },
   '/jkai/activity/[id]': { layout: 'stream' },
-  '/jkai/codegraph': { layout: 'stream' },
-  '/jkai/codegraph/ask': { layout: 'stream' },
-  '/jkai/codegraph/improvement': { layout: 'stream' },
-  '/jkai/codegraph/relevance': { layout: 'stream' },
-  '/jkai/codegraph/review': { layout: 'stream' },
-  '/jkai/codegraph/serves': { layout: 'stream' },
-  '/jkai/codegraph/sources': { layout: 'stream' },
   '/jkai/daydreams': { layout: 'stream' },
   '/jkai/daydreams/briefing': { layout: 'stream' },
   '/jkai/daydreams/briefing/[day]': { layout: 'stream' },

@@ -1,6 +1,6 @@
 {
  "$comment": "Written by scripts/check-design-system.mjs --update / --report. Read by /admin/estate/design-system.",
- "generatedAt": "2026-12-27T11:30:03.951Z",
+ "generatedAt": "2026-12-27T12:00:28.596Z",
  "total": 43,
  "byCategory": {
   "colour": 19,
@@ -1075,99 +1075,6 @@
     "cols": 1,
     "labelled": 1
    },
-   "grid": 0,
-   "offSystem": 0
-  },
-  {
-   "route": "/jkai/codegraph",
-   "file": "src/routes/jkai/codegraph/+page.svelte",
-   "frame": null,
-   "onLayout": true,
-   "layout": {
-    "layout": "stream",
-    "sections": null
-   },
-   "grids": {
-    "trio": 1
-   },
-   "grid": 0,
-   "offSystem": 0
-  },
-  {
-   "route": "/jkai/codegraph/ask",
-   "file": "src/routes/jkai/codegraph/ask/+page.svelte",
-   "frame": null,
-   "onLayout": true,
-   "layout": {
-    "layout": "stream",
-    "sections": null
-   },
-   "grids": {},
-   "grid": 0,
-   "offSystem": 0
-  },
-  {
-   "route": "/jkai/codegraph/improvement",
-   "file": "src/routes/jkai/codegraph/improvement/+page.svelte",
-   "frame": null,
-   "onLayout": true,
-   "layout": {
-    "layout": "stream",
-    "sections": null
-   },
-   "grids": {},
-   "grid": 0,
-   "offSystem": 0
-  },
-  {
-   "route": "/jkai/codegraph/relevance",
-   "file": "src/routes/jkai/codegraph/relevance/+page.svelte",
-   "frame": null,
-   "onLayout": true,
-   "layout": {
-    "layout": "stream",
-    "sections": null
-   },
-   "grids": {},
-   "grid": 0,
-   "offSystem": 0
-  },
-  {
-   "route": "/jkai/codegraph/review",
-   "file": "src/routes/jkai/codegraph/review/+page.svelte",
-   "frame": null,
-   "onLayout": true,
-   "layout": {
-    "layout": "stream",
-    "sections": null
-   },
-   "grids": {},
-   "grid": 0,
-   "offSystem": 0
-  },
-  {
-   "route": "/jkai/codegraph/serves",
-   "file": "src/routes/jkai/codegraph/serves/+page.svelte",
-   "frame": null,
-   "onLayout": true,
-   "layout": {
-    "layout": "stream",
-    "sections": null
-   },
-   "grids": {},
-   "grid": 0,
-   "offSystem": 0
-  },
-  {
-   "route": "/jkai/codegraph/sources",
-   "file": "src/routes/jkai/codegraph/sources/+page.svelte",
-   "frame": null,
-   "onLayout": true,
-   "layout": {
-    "layout": "stream",
-    "sections": null
-   },
-   "grids": {},
    "grid": 0,
    "offSystem": 0
   },
