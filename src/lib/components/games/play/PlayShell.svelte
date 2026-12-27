@@ -16,6 +16,8 @@
   import type { WireRoom as IronRoom } from '$lib/games/iron-roads';
   import type { WireRoom as BiscuitRoom } from '$lib/games/biscuit-tower';
   import type { WireRoom as SnapRoom } from '$lib/games/snap-happy';
+  import type { WireRoom as DerbyRoom } from '$lib/games/daft-derby';
+  import DerbyPad from './derby/DerbyPad.svelte';
   import type { WireRoom as QuizRoom } from '$lib/games/quiz-night';
   import type { WireRoom as CodenamesRoom } from '$lib/games/codenames';
   import type { WireRoom as AzulRoom } from '$lib/games/azul';
@@ -105,6 +107,8 @@
     <SnapPad {code} room={view.room as unknown as SnapRoom} skewMs={view.skewMs} />
   {:else if view.room.game === 'biscuit-tower'}
     <BiscuitPad {code} room={view.room as unknown as BiscuitRoom} skewMs={view.skewMs} />
+  {:else if view.room.game === 'daft-derby'}
+    <DerbyPad {code} room={view.room as unknown as DerbyRoom} skewMs={view.skewMs} />
   {:else if view.room.game === 'iron-roads'}
     <IronPad {code} room={view.room as unknown as IronRoom} skewMs={view.skewMs} />
   {:else if view.room.phase === 'finished'}
