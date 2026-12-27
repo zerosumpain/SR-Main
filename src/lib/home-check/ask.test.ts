@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canHold, claimSig, judged, readingOf, rowsOf, type Claim, type Fact } from './ask';
+import { againLine, canHold, claimSig, diarySig, judged, readingOf, rowsOf, toRead, type Claim, type Fact } from './ask';
 
 const FACTS: Fact[] = [{ text: 'Ann has left the choir', told: true }, { text: 'Ann may like singing', told: false }];
 const finding: Claim = { id: 'finding:1', screens: ['patterns'], text: 'Ann goes to choir on Tuesdays' };
@@ -45,4 +45,22 @@ it('asks again when the words or what he has said change, and not for a reading 
   expect(claimSig(finding, 'a')).not.toBe(claimSig(finding, 'b'));
   const warm = (t: number): Claim => ({ id: 'echo:k', screens: ['echoes'], text: `Reads ${t}`, same: '5' });
   expect(claimSig(warm(19), 'a')).toBe(claimSig(warm(20), 'a'));
+});
+
+describe('reading an entry again', () => {
+  const item = { key: 'the sea', title: 'The sea', calendar: 'Family', location: null, standing: false, on: [{ from: '2027-01-04', to: '2027-01-08', start: null, end: null }] };
+  const was = (sig: string, sure = true) => ({ effect: 'away' as const, who: ['ann'], why: 'x', because: null, sure, by: 'jkai' as const, sig });
+  const then = was(diarySig(item, 'old'));
+  it('is for something new he has said, until the entry has gone by', () => {
+    expect(toRead(item, undefined, 'old', '2027-02-01')).toBe(true);
+    expect(toRead(item, then, 'old', '2027-01-05')).toBe(false);
+    expect(toRead(item, then, 'new', '2027-01-05')).toBe(true);
+    expect(toRead(item, then, 'new', '2027-02-01')).toBe(false);
+    expect(toRead(item, { ...then, sure: false }, 'new', '2027-02-01')).toBe(true);
+  });
+  it('is always for new words, and an answer to other words is not repeated back', () => {
+    const moved = { ...item, title: 'The hills' };
+    expect(toRead(moved, then, 'old', '2027-02-01')).toBe(true);
+    expect([againLine(item, then).includes('read it before'), againLine(moved, then).includes('read it before')]).toEqual([true, false]);
+  });
 });
