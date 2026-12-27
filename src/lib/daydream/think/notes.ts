@@ -13,6 +13,7 @@
 // The wire shape (`NativeNote`) is FIXED: the iPhone app was built against it.
 
 import { readCheck, type KeptCheck } from '../second-look';
+import { readThinking, type Thinking } from '../proposals/proposal';
 import { solutionView, type SolutionView } from '../act/solution';
 import { QUESTION_EVIDENCE_KIND } from './audit';
 import { noteAct, type NoteAct } from '../act/plan';
@@ -419,6 +420,8 @@ export interface FeedNote extends NativeNote {
   seenAgain: string[];
   /** What the second look made of it before he saw it, or null (`second-look.ts`). */
   check: KeptCheck | null;
+  /** Where the engine has got to with it, or what it made of it, or null (`proposals/proposal.ts`). */
+  thinking: Thinking | null;
   /** What it is about, or null. */
   subject: string | null;
   /** The living week plan — pinned above the list. Set by the loader. */
@@ -447,6 +450,9 @@ function answeredBy(row: ThinkRow, review: NoteReview | null): string | null {
   return row.feedback ?? (review?.by === 'owner' ? `ruled_${review.verdict}` : null);
 }
 
+/** With the engine: it is not his to answer until it comes back. */
+const beingThought = (t: Thinking | null): 'motion' | null => (t?.state === 'asked' || t?.state === 'thinking' ? 'motion' : null);
+
 export function toFeedNote(row: ThinkRow, muted: ReadonlySet<string>, ctx: NoteContext = EMPTY_CONTEXT, now = new Date()): FeedNote {
   const n = toNativeNote(row);
   const split = splitNarrative(n.body);
@@ -454,7 +460,8 @@ export function toFeedNote(row: ThinkRow, muted: ReadonlySet<string>, ctx: NoteC
   const act = noteAct(row.proposedActions, split.next, row.title);
   const follow = followOf(row, n, split, review, ctx);
   const solution = solutionView(row.proposedActions);
-  const where = noteStage({ verdict: answeredBy(row, review), commissionState: ctx.commission?.state, build: ctx.build, acted: act?.status === 'done' || solution?.state === 'done', following: followStage(follow) });
+  const thinking = readThinking(row.proposedActions);
+  const where = noteStage({ verdict: answeredBy(row, review), commissionState: ctx.commission?.state, build: ctx.build, acted: act?.status === 'done' || solution?.state === 'done', following: beingThought(thinking) ?? followStage(follow) });
   return {
     ...n,
     outcomeLabel: outcomeLabel(n.outcome),
@@ -483,6 +490,7 @@ export function toFeedNote(row: ThinkRow, muted: ReadonlySet<string>, ctx: NoteC
     reason: reasonOf(row.feedbackNote),
     seenAgain: readSeenAgain(row.proposedActions),
     check: readCheck(row.proposedActions),
+    thinking,
     subject: subjectOf(row.evidence),
     living: false,
   };
@@ -525,7 +533,7 @@ export function toNativeDetail(row: ThinkRow, ctx: NoteContext = EMPTY_CONTEXT, 
   const act = noteAct(row.proposedActions, split.next, row.title);
   const follow = followOf(row, n, split, review, ctx);
   const solution = solutionView(row.proposedActions);
-  const where = noteStage({ verdict: answeredBy(row, review), commissionState: ctx.commission?.state, build: ctx.build, acted: act?.status === 'done' || solution?.state === 'done', following: followStage(follow) });
+  const where = noteStage({ verdict: answeredBy(row, review), commissionState: ctx.commission?.state, build: ctx.build, acted: act?.status === 'done' || solution?.state === 'done', following: beingThought(readThinking(row.proposedActions)) ?? followStage(follow) });
   return {
     ...n,
     summary: split.summary,

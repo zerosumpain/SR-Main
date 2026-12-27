@@ -116,6 +116,7 @@ export const HIDDEN_ACTIVITIES: Record<string, string> = {
   'daydream-joined': 'joins my mail, calendar, documents and movements; same reason',
   'daydream-here': 'matches where I am against my mail; same reason',
   'daydream-habits': 'looks at what I hold when I arrive somewhere or something in my diary is close; same reason',
+  'daydream-propose': 'thinks those same notes through; same reason',
 };
 
 export const ACTIVITY_COPY = {

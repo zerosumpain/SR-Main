@@ -7,13 +7,14 @@ import { plainError } from '$lib/daydream/plain-error';
 import { DAILY_RAISE_CAP, type FeedNote } from '$lib/daydream/think/notes';
 import { loadEngineStrip, loadFeedNote, loadFeedNotes, type EngineStrip } from '$lib/daydream/think/notes.server';
 import { loadTracker } from '$lib/daydream/pace.server';
+import { letGoLately } from '$lib/daydream/proposals/proposals.server';
 import { loadLastLook } from '$lib/daydream/looks.server';
 import { commissioningEnabled } from '$lib/daydream/commission-service.server';
 import { listCommissions, loadCommission } from '$lib/daydream/commission-store.server';
 
-// The Inbox: the think loop's notes as decisions, each carrying the
-// double-check it started, then what the answers led to, with the engine's
-// state and the guide at the foot.
+// The front page's tiles: the notes and the proposals made of them, each
+// carrying the double-check it started, what the answers led to, and the
+// engine's own figures.
 //
 // The bare path used to redirect to the feed ROOM, and every old `?tab=` link
 // and notification `?rate=` / `?open=` deep link still does — those name rows
@@ -39,7 +40,7 @@ export const load: PageServerLoad = async ({ url }) => {
   }
   // Each read degrades on its own: a strip that cannot be read costs the
   // strip, never the notes.
-  const [notesResult, stripResult, outcomesResult, lookResult, trackerResult] = await Promise.allSettled([loadFeedNotes({ days: 30 }), loadEngineStrip(), latestOutcomes(3), loadLastLook(), loadTracker()]);
+  const [notesResult, stripResult, outcomesResult, lookResult, trackerResult, letGoResult] = await Promise.allSettled([loadFeedNotes({ days: 30 }), loadEngineStrip(), latestOutcomes(8), loadLastLook(), loadTracker(), letGoLately(new Date())]);
   let notes: FeedNote[] = notesResult.status === 'fulfilled' ? notesResult.value : [];
   const strip: EngineStrip | null = stripResult.status === 'fulfilled' ? stripResult.value : null;
   if (notesResult.status === 'rejected') console.error('[daydream] feed notes failed:', errMsg(notesResult.reason));
@@ -47,6 +48,7 @@ export const load: PageServerLoad = async ({ url }) => {
 
   if (lookResult.status === 'rejected') console.error('[daydream] last look failed:', errMsg(lookResult.reason));
   if (trackerResult.status === 'rejected') console.error('[daydream] tracker failed:', errMsg(trackerResult.reason));
+  if (letGoResult.status === 'rejected') console.error('[daydream] dropped notes failed:', errMsg(letGoResult.reason));
   if (outcomesResult.status === 'rejected') console.error('[daydream] outcomes failed:', errMsg(outcomesResult.reason));
 
   // A linked note older than the window — from a month-old WhatsApp, or the
@@ -73,6 +75,7 @@ export const load: PageServerLoad = async ({ url }) => {
     tracker: trackerResult.status === 'fulfilled' ? trackerResult.value : null,
     lastLook: lookResult.status === 'fulfilled' ? lookResult.value : null,
     outcomes: outcomesResult.status === 'fulfilled' ? outcomesResult.value : [],
+    letGo: letGoResult.status === 'fulfilled' ? letGoResult.value : [],
     cap: DAILY_RAISE_CAP,
     focus,
     loadError: notesResult.status === 'rejected' ? plainError(notesResult.reason) : null,

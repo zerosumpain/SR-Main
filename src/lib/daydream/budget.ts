@@ -80,6 +80,8 @@ export const SPENDING_ACTIONS = [
   'daydream-here',
   // Looks set off by a moment (2026-12-27): only when one has come and something bears on it.
   'daydream-habits',
+  // The best leads, thought through in SR-Jkai-Core (2026-12-27). Its calls are made there, tagged `daydream-proposal`.
+  'daydream-propose',
   // One surface of the site a day, two models (2026-12-23).
   'daydream-site-review',
   'daydream-weekly',

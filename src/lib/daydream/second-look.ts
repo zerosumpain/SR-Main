@@ -18,6 +18,7 @@
 import { madeUp } from './joined/worth';
 import type { RedTeamReview } from './red-team';
 import type { NoteCheck } from './looks';
+import { ACT_KINDS } from './act/plan';
 
 /** Off every list (`FEED_HELD_REASONS` names what stays on). */
 export const HELD_REASON = 'second_look';
@@ -72,6 +73,10 @@ export function readCheck(actions: unknown): KeptCheck | null {
     return null;
   }
 }
+
+/** Without the button that was on it. One already carried out stays, for its Undo; so does a page to open. */
+export const withoutStep = (actions: unknown): unknown =>
+  Array.isArray(actions) ? (actions as Array<{ kind: string; done?: unknown }>).filter((a) => !!a?.done || !((ACT_KINDS as readonly string[]).includes(a?.kind) || (a?.kind?.startsWith('solve:') && a.kind !== 'solve:open'))) : actions;
 
 const TITLE_MAX = 90;
 const BODY_MAX = 600;

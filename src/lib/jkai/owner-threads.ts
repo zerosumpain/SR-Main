@@ -17,6 +17,11 @@ import { conversations } from '$lib/db/schema';
 /** WHERE predicate on `jkai_conversations`: the owner's threads. */
 export const ownerThread: SQL = eq(conversations.principalId, 'owner');
 
+/** Threads daydream's engine opens to keep a proposal in (SR-Jkai-Core `thinking/store.server.ts`). They hold its words, not his. */
+export const notDaydreams: SQL = sql`${conversations.source} <> 'daydream'`;
+/** The same, but one he has written in is his: for lists of his threads. */
+export const takenUp = (): SQL => sql`(${notDaydreams} or exists (select 1 from orchestrator_chats oc where oc.conversation_id = ${conversations.id} and oc.role = 'user'))`;
+
 /**
  * WHERE predicate on a row that MAY carry a thread id (a chat message, a
  * trace): true when it has no thread, or its thread is the owner's. Use it in

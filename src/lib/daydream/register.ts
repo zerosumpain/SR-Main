@@ -14,8 +14,9 @@ import { ACT_KINDS, readStored } from './act/plan';
 import { FOLLOW_KINDS, readFollow } from './act/follow';
 import { readSolve, TRACK_WORDS } from './act/solution';
 import { ideaHref } from './idea-href';
+import { readThinking, threadHref } from './proposals/proposal';
 
-export type RegisterSource = 'solution' | 'do' | 'follow';
+export type RegisterSource = 'solution' | 'do' | 'follow' | 'proposal';
 
 export interface RegisterEntry {
   at: string;
@@ -104,6 +105,12 @@ export function registerEntries(rows: readonly RegisterRow[]): RegisterEntry[] {
         result: d.sentAt ? 'Sent.' : null,
         ref: null,
       });
+    }
+
+    const t = readThinking(row.proposedActions);
+    for (const step of t?.proposal?.steps ?? []) {
+      if (!step.takenAt || !t?.threadId) continue;
+      out.push({ ...base, at: step.takenAt, source: 'proposal', kind: 'Handed to jkai', what: step.text, state: 'done', href: threadHref(t.threadId), result: null, ref: null });
     }
 
     const follow = readFollow(row.proposedActions);

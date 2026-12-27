@@ -10,6 +10,7 @@ import { getSetting, setSetting } from '$lib/server/models/settings';
 import { WEEKLY_SECONDS, budgetStatus, windowStart } from './budget';
 import { PACE_KEY, STOCK_PACE, pacesFor, readPace } from './pace';
 import { localDayStart } from './types';
+import { weekShareOf } from './usage.server';
 
 /** The looks the slider drives. */
 const PACED = ['daydream-mail', 'daydream-joined', 'daydream-think'];
@@ -53,6 +54,8 @@ export interface Tracker {
   hours: { mail: [string, string]; question: [string, string] };
   looksToday: number;
   lastLook: string | null;
+  /** Notes thought through (`proposals/`): how many a day it may begin, how many it has, and what each has used of the week. */
+  proposals: { perDay: number; today: number; each: number | null };
 }
 
 /** Enough looks for an average to mean something. */
@@ -78,6 +81,8 @@ export async function loadTracker(now = new Date()): Promise<Tracker> {
   const kept = await db.select({ name: heartbeatActions.name, start: heartbeatActions.activeHoursStart, end: heartbeatActions.activeHoursEnd }).from(heartbeatActions).where(inArray(heartbeatActions.name, PACED));
   const hoursOf = (name: string): [string, string] => { const r = kept.find((k) => k.name === name); return [r?.start ?? '00:00', r?.end ?? '24:00']; };
   const looks = row?.week ?? 0;
+  const { begunSince, loadPerDay } = await import('./proposals/proposals.server');
+  const [perDay, begun] = await Promise.all([loadPerDay(), begunSince(weekFrom, now)]);
   return {
     seconds,
     chatgpt: !status.applies ? null : {
@@ -90,5 +95,6 @@ export async function loadTracker(now = new Date()): Promise<Tracker> {
     hours: { mail: hoursOf('daydream-mail'), question: hoursOf('daydream-think') },
     looksToday: row?.today ?? 0,
     lastLook: row?.last ? new Date(row.last).toISOString() : null,
+    proposals: { perDay, today: begun.today, each: meter?.week && begun.finished ? await weekShareOf('daydream-proposal', weekFrom, meter.week.usedPercent).then((all) => (all > 0 ? all / begun.finished : null)) : null },
   };
 }

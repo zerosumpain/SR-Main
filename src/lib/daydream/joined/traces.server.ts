@@ -7,7 +7,7 @@
 import { and, desc, eq, gte, ilike, inArray, isNotNull, lt, ne, or, sql, type SQL } from 'drizzle-orm';
 import { db } from '$lib/db';
 import { activities, capture, conversations, daydreamPlaces, daydreamTrail, orchestratorChats, researchSessions, sourceBacklog, trip } from '$lib/db/schema';
-import { ownerThread } from '$lib/jkai/owner-threads';
+import { notDaydreams, ownerThread } from '$lib/jkai/owner-threads';
 import { getFromExtracted } from '$lib/server/extracted-app';
 import { familyCalendar } from '../family-calendar.server';
 import { COLUMNS, read, toItem } from '../mail-room.server';
@@ -78,7 +78,7 @@ const trips = async (): Promise<Trace[]> =>
 async function chats(since: Date, words: readonly string[] = []): Promise<Trace[]> {
   const opening = sql<string | null>`(SELECT left(o.content, 400) FROM ${orchestratorChats} o WHERE o.conversation_id = ${conversations}.id AND o.role = 'user' AND o.metadata->'heartbeat' IS NULL ORDER BY o.created_at LIMIT 1)`;
   const rows = await db.select({ id: conversations.id, title: conversations.title, at: conversations.updatedAt, opening }).from(conversations)
-    .where(and(ownerThread, gte(conversations.updatedAt, since), ...words.map((w) => or(ilike(conversations.title, like(w)), sql`${opening} ILIKE ${like(w)}`))))
+    .where(and(ownerThread, notDaydreams, gte(conversations.updatedAt, since), ...words.map((w) => or(ilike(conversations.title, like(w)), sql`${opening} ILIKE ${like(w)}`))))
     .orderBy(desc(conversations.updatedAt)).limit(120);
   return rows.map((r) => chatTrace({ id: r.id, title: r.title ?? '', opening: r.opening ?? '', at: r.at.toISOString() }));
 }

@@ -27,7 +27,6 @@
     n: FeedNote;
     commission: CommissionView | null;
     checksOn: boolean;
-    focused?: boolean;
     focusCommission?: boolean;
     busy?: string | null;
     onrate: (v: Verdict) => void;
@@ -42,7 +41,7 @@
     /** Why, in one tap, after a verdict (`reasons.ts`). */
     onreason: (reason: Reason) => void;
   }
-  let { n, commission, checksOn, focused = false, focusCommission = false, busy = null, onrate, onprepare, onsavenote, onruling, onunmute, onfile, onkeep, onreason }: Props = $props();
+  let { n, commission, checksOn, focusCommission = false, busy = null, onrate, onprepare, onsavenote, onruling, onunmute, onfile, onkeep, onreason }: Props = $props();
 
   let expanded = $state(false);
   let changing = $state(false);
@@ -163,7 +162,7 @@
 
 <svelte:window onclick={closeOutside} onkeydown={(e) => e.key === 'Escape' && (menu = false)} />
 
-<article class="opp" class:focused class:decided class:urgent={n.bucket === 'decide'} id="note-{n.id}">
+<article class="opp" class:decided class:urgent={n.bucket === 'decide'}>
   <header class="opp-top">
     <span class="area"><AreaGlyph area={n.channel} size={16} />{n.channelLabel}</span>
     {#if n.outcomeLabel !== n.channelLabel}<span class="kind">{n.outcomeLabel}</span>{/if}
@@ -436,10 +435,6 @@
   }
   .opp.decided {
     background: transparent;
-  }
-  .opp.focused {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
   }
   .opp-top {
     display: flex;

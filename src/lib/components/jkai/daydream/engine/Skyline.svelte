@@ -17,7 +17,7 @@
 </div>
 
 <style>
-  .sky { --u: 1.7px; display: flex; align-items: flex-end; gap: 6px; min-height: calc(100 * var(--u) + 44px); border-bottom: 4px solid var(--c-ink); }
+  .sky { --u: var(--sky-u, 1.7px); display: flex; align-items: flex-end; gap: 6px; min-height: calc(100 * var(--u) + 44px); border-bottom: 4px solid var(--c-ink); }
   .col { display: flex; flex: 1 1 0; flex-direction: column; justify-content: flex-end; min-width: 0; max-width: 84px; }
   i { display: block; border-top: 2px solid var(--c-paper); }
   em { padding-bottom: 3px; font: 700 var(--fs-label) / 1.2 var(--font-body); font-style: normal; text-align: center; color: var(--c-ink); }

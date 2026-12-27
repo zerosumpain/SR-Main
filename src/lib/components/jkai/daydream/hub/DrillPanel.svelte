@@ -216,6 +216,10 @@
     background: var(--bg-section);
   }
   @media (max-width: 640px) {
+    .dp-chip {
+      min-width: 44px;
+      min-height: 44px;
+    }
     .dp-backdrop {
       padding: 0;
     }

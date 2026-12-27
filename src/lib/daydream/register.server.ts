@@ -17,7 +17,7 @@ export async function loadRegister(limit = 300): Promise<RegisterEntry[]> {
     .select({ id: daydreamThoughts.id, title: daydreamThoughts.title, proposedActions: daydreamThoughts.proposedActions })
     .from(daydreamThoughts)
     .where(
-      sql`jsonb_path_exists(coalesce(${daydreamThoughts.proposedActions}, '[]'::jsonb), '$[*] ? (exists(@.done) && @.kind != "replaces" && @.kind != "seen_again")')`,
+      sql`jsonb_path_exists(coalesce(${daydreamThoughts.proposedActions}, '[]'::jsonb), '$[*] ? ((exists(@.done) && @.kind != "replaces" && @.kind != "seen_again") || (@.kind == "thinking" && @.payload like_regex "takenAt"))')`,
     )
     .orderBy(desc(daydreamThoughts.updatedAt))
     .limit(limit);
