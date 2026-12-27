@@ -363,6 +363,9 @@ describe('Draw & Guess at the TV', () => {
       expect(JSON.stringify(frames)).not.toContain(`"${word}"`);
       tvAct(tv.id, 'end');
     } finally {
+      vi.useRealTimers();
+    }
+  });
 });
 
 describe('Biscuit Raid at the TV', () => {

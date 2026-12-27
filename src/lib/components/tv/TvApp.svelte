@@ -468,7 +468,7 @@
             {@render card({
               art: 'kelly',
               name: 'Kelly’s Quiz Night',
-              meta: `${packs.length} ${packs.length === 1 ? 'pack' : 'packs'} · 1–8 players`,
+              meta: '1–8 players',
               blurb: 'Questions about us — old photos, holidays and the stories we keep telling.',
               onclick: pickKelly,
             })}
