@@ -55,5 +55,7 @@ describe('build-room routes', () => {
     ]) {
       expect(requiredFor(id, 'GET'), id).toBeNull();
     }
+    // Watches holds the wish list's form actions: a member opens none of them.
+    expect(requiredFor('/jkai/daydreams/watches', 'POST')).toBeNull();
   });
 });

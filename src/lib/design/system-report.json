@@ -1,6 +1,6 @@
 {
  "$comment": "Written by scripts/check-design-system.mjs --update / --report. Read by /admin/estate/design-system.",
- "generatedAt": "2026-12-27T11:30:03.951Z",
+ "generatedAt": "2026-12-27T12:15:42.669Z",
  "total": 43,
  "byCategory": {
   "colour": 19,
@@ -1017,23 +1017,6 @@
    "offSystem": 0
   },
   {
-   "route": "/home/wishlist",
-   "file": "src/routes/home/wishlist/+page.svelte",
-   "frame": "HomeFrame",
-   "onLayout": true,
-   "layout": {
-    "layout": "ledger",
-    "sections": null
-   },
-   "grids": {
-    "chips": 1,
-    "cols": 1,
-    "figures": 1
-   },
-   "grid": 0,
-   "offSystem": 0
-  },
-  {
    "route": "/install/[token]",
    "file": "src/routes/install/[token]/+page.svelte",
    "frame": "WelcomeFrame",
@@ -1279,7 +1262,9 @@
     "layout": "stream",
     "sections": null
    },
-   "grids": {},
+   "grids": {
+    "cols": 1
+   },
    "grid": 0,
    "offSystem": 0
   },

@@ -184,7 +184,7 @@
         "zerosumpain/SR-Jkai-Core",
         "zerosumpain/SR-Workflows"
       ],
-      "sha256": "8311cbd2b5d67abbf4312c668d2f960388552f1e1cd1aabfd3709433bb1cb346"
+      "sha256": "409f11f0f0d094a619a6c4534dc39a81d4ee3b4dceb3aedcf575cbea3572fa8b"
     },
     "src/lib/components/SiteHeader.svelte": {
       "peer": [

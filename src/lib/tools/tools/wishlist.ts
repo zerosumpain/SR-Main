@@ -2,7 +2,7 @@
 // with Z" into a hunt (or, given a product link, a price watch) that the
 // `wishlist-sweep` heartbeat checks against hotukdeals, PriceRunner,
 // Overclockers, Scan and r/buildapcsalesuk; wishlist_list shows what is on it and the best listings found;
-// wishlist_update pauses, settles, re-reads or deletes an item. The page is /home/wishlist.
+// wishlist_update pauses, settles, re-reads or deletes an item. The page is /jkai/daydreams/watches.
 //
 // Owner only (not member-safe): phase 1 lists are the owner's, and an item can
 // name who a gift is for.
@@ -15,7 +15,7 @@ import { deleteItem, getItem, listItems, listOffers, saveItem } from '$lib/wishl
 import { describeConstraint, formatPence } from '$lib/wishlist/match';
 import type { WishItem, WishStatus } from '$lib/wishlist/types';
 
-const PAGE = '/home/wishlist';
+const PAGE = '/jkai/daydreams/watches';
 
 function summary(item: WishItem) {
   return {

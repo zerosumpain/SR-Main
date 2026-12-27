@@ -46,7 +46,6 @@ export const PAGE_LAYOUTS: Record<string, LayoutChoice> = {
   '/admin/content/comments': { layout: 'ledger' },
   '/admin/content/blog': { layout: 'ledger' },
   '/admin/ai/datastore/[slug]': { layout: 'ledger' },
-  '/home/wishlist': { layout: 'ledger' },
 
   // ——— Settings and forms: headings in a left column, fields on the right
   //     (John, 2026-12-12: "go with that for now").

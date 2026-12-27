@@ -105,11 +105,11 @@ describe('the colour a page opens in', () => {
     expect(groundFor('/projects')).toBe('petrol');
   });
   it('goes by the nearer address, and by the studio between equals', () => {
-    const d = design(all('/home', 'petrol'), all('/blog', 'pale'));
+    const d = design(all('/home', 'petrol'), all('/blog', 'pale'), all('/jkai', 'petrol'));
     expect(groundFor('/blog/a-post', d, '/blog/[slug]')).toBe('pale');
     expect(groundFor('/home/people', d)).toBe('petrol');
-    // The wishlist has its own on the list, further in.
-    expect(groundFor('/home/wishlist', d)).toBe('orange');
+    // Watches has its own on the list, further in.
+    expect(groundFor('/jkai/daydreams/watches', d)).toBe('olive');
     expect(groundSource('/home/people', d)).toEqual({ ground: 'petrol', at: '/home', own: false });
     expect(groundFor('/blog', design(all('/blog', 'pale'), { route: '/blog', exact: true, ground: 'sky' }))).toBe('sky');
   });

@@ -202,7 +202,6 @@ describe('the jkai cell is the assistant, not a drawer', () => {
   it('carries no menu: what hung under it is filed in a room', () => {
     expect(JKAI_ITEM.children).toBeUndefined();
     expect(roomFor('/trips/abc')?.id).toBe('life');
-    expect(roomFor('/home/wishlist')?.id).toBe('life');
     expect(roomFor('/jkai/daydreams/watches')?.id).toBe('know');
   });
 
@@ -307,6 +306,14 @@ describe('rooms', () => {
       '/research',
       '/jkai/notes',
     ]);
+  });
+
+  it('files Watches in Know, lit on its own and not as Daydreams', () => {
+    const know = ROOMS.find((r) => r.id === 'know')!;
+    expect(know.items.filter((i) => isItemActive(i, '/jkai/daydreams/watches')).map((i) => i.label)).toEqual(['Watches']);
+    expect(know.items.filter((i) => isItemActive(i, '/jkai/daydreams/mail')).map((i) => i.label)).toEqual(['Daydreams']);
+    expect(SITE_ITEMS.map((i) => i.label)).not.toContain('Wish list');
+    expect(visibleItems(SITE_ITEMS, false).map((i) => i.href)).not.toContain('/jkai/daydreams/watches');
   });
 
   it('offers WhatsApp to the owner in the Life room, and to nobody else', () => {

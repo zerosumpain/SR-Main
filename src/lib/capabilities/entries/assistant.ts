@@ -337,14 +337,14 @@ export const ASSISTANT_ENTRIES: CapabilityEntry[] = [
   {
     id: 'wishlist',
     title: 'Wish list',
-    blurb: 'Wish list — things to buy: any kind of thing (electronics, holidays, toys, PCs): hunt hotukdeals, PriceRunner, HolidayPirates, Overclockers, Scan and Reddit for listings meeting criteria (price ceiling, sizes, nights, stars, specs), compared on value for money, or watch a product link for a price drop; alerts by message (manage on /home/wishlist)',
+    blurb: 'Wish list — things to buy: any kind of thing (electronics, holidays, toys, PCs): hunt hotukdeals, PriceRunner, HolidayPirates, Overclockers, Scan and Reddit for listings meeting criteria (price ceiling, sizes, nights, stars, specs), compared on value for money, or watch a product link for a price drop; alerts by message (manage on /jkai/daydreams/watches)',
     app: 'main',
     repo: 'SR-Main',
     status: 'live',
     toolsets: ['wishlist'],
     tools: ['wishlist_add', 'wishlist_list', 'wishlist_update', 'wishlist_offers', 'wishlist_sweep'],
     keywords: [String.raw`\bwish\s*list\b|\bwant\s+to\s+buy\b|\bbuy\s+(?:me|my|a|an)\b|\bprice\s+(?:drop|watch|alert)s?\b|\bdeals?\s+on\b|\bhotukdeals\b|\bpricerunner\b|\bfor\s+christmas\b|\bcheapest\b`],
-    pages: ['/home/wishlist'],
+    pages: ['/jkai/daydreams/watches'],
     memberSafe: false,
   },
 ];

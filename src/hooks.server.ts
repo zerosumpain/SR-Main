@@ -586,6 +586,8 @@ const protectionHandle: Handle = async ({ event, resolve }) => {
     ['/jkai/improvement', '/jkai/develop/improvement'],
     ['/jkai/doctor', '/jkai/develop/doctor'],
     ['/jkai/research', '/research'],
+    // The wish list is half of Watches now; the browser carries the #item over.
+    ['/home/wishlist', '/jkai/daydreams/watches'],
     // The household moved to its own top-level section, /home (2026-09-25).
     ['/jkai/voice', '/home/voice'],
     ['/jkai/daydreams/family', '/home/people'],

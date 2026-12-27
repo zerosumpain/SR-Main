@@ -177,8 +177,8 @@ export const WILDMIND_ITEM: NavItem = {
  * and a room's items never reorder — so a position can be learned.
  *
  * A path belongs to the FIRST room with an item that matches it, so an item
- * whose prefix holds another room's item says so in its `match` (House is
- * /home without the wish list; Admin is /admin without the editor).
+ * whose prefix holds another room's item says so in its `match` (Daydreams is
+ * /jkai/daydreams without Watches; Admin is /admin without the editor).
  */
 export type NavRoom = {
   id: string;
@@ -222,10 +222,8 @@ export const ROOMS: NavRoom[] = [
         href: '/home',
         ownerOnly: true,
         meta: 'Who is in, what the house heard',
-        match: (p) => under('/home', p) && !under('/home/wishlist', p),
       },
       { label: 'Trips', href: '/trips', ownerOnly: true, meta: 'Plan the days away' },
-      { label: 'Wish list', href: '/home/wishlist', ownerOnly: true, meta: 'Things to buy, watched for a price' },
       { label: 'WhatsApp', href: '/whatsapp', ownerOnly: true, meta: 'jkai in your group chats' },
     ],
   },
@@ -236,7 +234,14 @@ export const ROOMS: NavRoom[] = [
     ground: 'pale',
     items: [
       { label: 'News', href: '/news', ownerOnly: true, meta: 'The feed' },
-      { label: 'Daydreams', href: '/jkai/daydreams', ownerOnly: true, meta: 'What it noticed while idle' },
+      {
+        label: 'Daydreams',
+        href: '/jkai/daydreams',
+        ownerOnly: true,
+        meta: 'What it noticed while idle',
+        match: (p) => under('/jkai/daydreams', p) && !under('/jkai/daydreams/watches', p),
+      },
+      { label: 'Watches', href: '/jkai/daydreams/watches', ownerOnly: true, meta: 'Things to buy, and anything else jkai looks out for' },
       {
         label: 'Research',
         href: '/research',

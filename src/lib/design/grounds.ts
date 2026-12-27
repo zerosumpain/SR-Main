@@ -26,7 +26,6 @@ export const SECTION_GROUND: Readonly<Record<string, Ground>> = {
   // Life
   '/health': 'sky',
   '/home': 'olive',
-  '/home/wishlist': 'orange',
   '/trips': 'olive',
   '/follow': 'olive',
   '/capture': 'olive',

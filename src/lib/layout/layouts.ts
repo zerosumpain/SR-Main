@@ -209,7 +209,7 @@ export const LAYOUTS: Record<LayoutName, LayoutDef> = {
   },
   gallery: {
     intent: 'Things you recognise by sight: photos, files, covers. Small tiles, folders on the left, the picked item on the right.',
-    suits: ['/drive', '/admin/content/hero', '/home/wishlist'],
+    suits: ['/drive', '/admin/content/hero'],
     columns: ['var(--layout-rail)', 'minmax(0, 1fr)', 'var(--layout-aside)'],
     rows: [
       ['tools', 'tools', 'tools'],

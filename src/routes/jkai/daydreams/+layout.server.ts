@@ -4,6 +4,7 @@ import { SETTINGS_ENABLED_KEY, errMsg } from '$lib/daydream/types';
 import { plainError } from '$lib/daydream/plain-error';
 import { emptyHubCounts, loadHubCounts } from '$lib/daydream/hub-counts.server';
 import { countActiveMonitors } from '$lib/monitors/monitors.server';
+import { listItems } from '$lib/wishlist/store.server';
 
 // Owner-gated by hooks (the whole /jkai area is owner-only).
 //
@@ -13,13 +14,22 @@ import { countActiveMonitors } from '$lib/monitors/monitors.server';
 // room's `+page.server.ts` and by nothing else, which is the whole reason the
 // rooms are routes.
 export const load: LayoutServerLoad = async () => {
-  const [enabled, activeWatches] = await Promise.all([
+  const [enabled, watches, wishes] = await Promise.all([
     getSetting<boolean>(SETTINGS_ENABLED_KEY).catch(() => null),
     countActiveMonitors().catch((err) => {
       console.error('[daydream] monitors count failed:', errMsg(err));
       return 0;
     }),
+    listItems('owner').then(
+      (items) => items.filter((i) => i.status === 'watching').length,
+      (err) => {
+        console.error('[daydream] wish list count failed:', errMsg(err));
+        return 0;
+      },
+    ),
   ]);
+  // The Watches tab is both kinds: things to buy, and anything else.
+  const activeWatches = watches + wishes;
   try {
     const counts = await loadHubCounts({ activeWatches });
     return { counts, enabled: enabled !== false, hubError: null as string | null };
