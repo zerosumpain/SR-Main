@@ -12,6 +12,7 @@
 //   * say where a note is in its journey — the four stages the UI teaches.
 
 import { STREAM_LABEL, readJoined } from '../joined/shape';
+import { articleOf } from '../news/article';
 
 /** The four stages every daydream surface uses, in order. */
 export const STAGES = ['spotted', 'decide', 'motion', 'result'] as const;
@@ -208,6 +209,8 @@ export function describeSources(evidence: unknown): SourceLine[] {
   const out: SourceLine[] = [];
   const seen = new Set<string>();
   for (const j of readJoined(evidence)?.parts ?? []) out.push({ label: STREAM_LABEL[j.stream], detail: j.title });
+  const article = articleOf(evidence);
+  if (article) out.push({ label: 'The article', detail: host(article.url), href: article.url }, { label: 'On your news page', detail: article.title, href: article.href });
   for (const e of evidence as Array<{ kind?: unknown; id?: unknown }>) {
     if ((e?.kind !== 'think-card' && e?.kind !== 'think-situation') || typeof e.id !== 'string') continue;
     const parsed = parseCardRef(e.id);

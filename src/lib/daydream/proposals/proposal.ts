@@ -118,8 +118,8 @@ export const LEAD_REASON = 'feed_only: to be thought through';
 
 /** A lead goes cold: what was noticed four days ago is on the page if he wants it thought through. */
 const FRESH_MS = 72 * 3_600_000;
-/** A week plan is a proposal already; an idea for the site has a queue of its own. */
-const NOT_THESE = new Set(['think_health_plan', 'think_build']);
+/** A week plan is a proposal already; an idea for the site has a queue of its own. A news note rests on a stranger's page, and is not taken to the engine by itself. */
+const NOT_THESE = new Set(['think_health_plan', 'think_build', 'think_news']);
 
 export interface LeadRow {
   id: string;

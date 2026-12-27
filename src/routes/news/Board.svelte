@@ -26,11 +26,13 @@
     correlations: Record<string, StoryCorrelation>;
     read: Set<string>;
     kept: Set<string>;
+    /** Where daydream's note on a story is, by its key. */
+    notes: Record<string, string>;
     onread: (story: NewsStory) => void;
     /** The controls, in the head of the board. */
     head: Snippet;
   }
-  let { stories, now, by, most, correlations, read, kept, onread, head }: Props = $props();
+  let { stories, now, by, most, correlations, read, kept, notes, onread, head }: Props = $props();
 
   const stage = useStage();
   let small = $state(false);
@@ -89,7 +91,7 @@
         <div class="under">
           {#if l.story}
             {#if l.cut.wide || l.cut.phone}<p class="whole" class:wide={l.cut.wide} class:phone={l.cut.phone} aria-hidden="true">{l.story.title}</p>{/if}
-            <StoryNotes story={l.story} why={correlations[l.story.key]} read={read.has(l.story.key)} kept={kept.has(l.story.key)} figures={l.other || undefined} />
+            <StoryNotes story={l.story} why={correlations[l.story.key]} read={read.has(l.story.key)} kept={kept.has(l.story.key)} note={notes[l.story.key]} figures={l.other || undefined} />
           {/if}
         </div>
       </li>

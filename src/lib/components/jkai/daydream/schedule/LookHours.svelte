@@ -28,6 +28,15 @@
   <div class="says">
     <h3>{look.label}</h3>
     <p>{look.what} {look.paced ? 'At the pace below' : 'At its own pace'}: {paceWords(look.every).toLowerCase()}.</p>
+    {#if look.last}
+      <p>{look.last.line}.</p>
+      {#if look.last.passed.length}
+        <details>
+          <summary>Passed over ({look.last.passed.length})</summary>
+          <ul>{#each look.last.passed as p, i (i)}<li><strong>{p.title}</strong>: {p.why}</li>{/each}</ul>
+        </details>
+      {/if}
+    {/if}
     {#if failed}<p class="err" role="alert">{failed}</p>{/if}
   </div>
   <div class="hours">
@@ -64,6 +73,20 @@
   }
   .err {
     color: var(--error);
+  }
+  summary {
+    min-height: 44px;
+    align-content: center;
+    cursor: pointer;
+    font-size: var(--fs-body-sm);
+    color: var(--text-secondary);
+  }
+  ul {
+    margin: 0;
+    padding-inline-start: 18px;
+    font-size: var(--fs-body-sm);
+    line-height: 1.5;
+    overflow-wrap: anywhere;
   }
   .hours {
     display: flex;

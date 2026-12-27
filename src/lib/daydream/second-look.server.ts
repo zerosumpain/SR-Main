@@ -59,7 +59,7 @@ export interface Checked extends NoteCheck {
  * Argue with one note, and write down what came of it. Never throws: a check
  * that could not run leaves the note on the page, and says so.
  */
-export async function secondLook(n: ToCheck, opts: { now: Date; research: boolean; answered: string[]; onStep?: (s: Step) => void }): Promise<Checked> {
+export async function secondLook(n: ToCheck, opts: { now: Date; research: boolean; answered: string[]; noTools?: boolean; onStep?: (s: Step) => void }): Promise<Checked> {
   const base = { id: n.id, title: n.title, words: null, step: null, tokens: { prompt: 0, completion: 0 } };
   try {
     const emails = opts.research ? [] : await wholeEmails(n.itemIds).catch(() => []);
@@ -69,6 +69,7 @@ export async function secondLook(n: ToCheck, opts: { now: Date; research: boolea
       sources: [...emails, ...n.sources],
       before: { next: n.next, press: n.press, answered: opts.research ? [] : opts.answered },
       set: opts.research ? 'research' : 'check',
+      noTools: opts.noTools,
       now: opts.now,
       timeoutMs: CHECK_TIMEOUT_MS,
       onStep: opts.onStep,

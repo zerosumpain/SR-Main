@@ -12,6 +12,7 @@ export const LOOKS = [
   { name: 'daydream-think', label: 'Its own question', what: 'One question of its own about your life, and your reminders.', paced: true },
   { name: 'daydream-notebook', label: 'Your notebook', what: 'Reads what you have added to the notebook.', paced: false },
   { name: 'daydream-memory', label: 'Tidying its memory', what: 'Puts the day’s memories in order.', paced: false },
+  { name: 'daydream-news', label: 'The news', what: 'What is new on your news page, read at 07:30 and 17:30. Up to two a day are written up.', paced: false },
   { name: 'daydream-site-review', label: 'The site', what: 'Looks hard at one page or app, and suggests a change.', paced: false },
 ] as const;
 export type LookName = (typeof LOOKS)[number]['name'];

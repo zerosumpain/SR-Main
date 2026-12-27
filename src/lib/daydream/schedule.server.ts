@@ -8,6 +8,8 @@ import { db } from '$lib/db';
 import { heartbeatActions, heartbeatPulses } from '$lib/db/schema';
 import { localNow, type Fired, type Habit } from './habits/habits';
 import { loadHabits } from './habits/habits.server';
+import { reviewLine } from './news/news';
+import { loadNewsState } from './news/news.server';
 import { loadTracker, questionMs, type Tracker } from './pace.server';
 import { LOOKS, inHours, nextAfterEdit, partOfDay, type LookName } from './schedule';
 import { localDayStart } from './types';
@@ -27,6 +29,8 @@ export interface LookRow {
   runs: number[];
   looks: number;
   failed: number;
+  /** What the last one came to, in words, and what it passed over. Only the news says. */
+  last?: { line: string; passed: Array<{ title: string; why: string }> } | null;
 }
 
 export interface Schedule {
@@ -46,7 +50,7 @@ const partOf = (at: Date): number => partOfDay(localNow(at).time);
 export async function loadSchedule(now = new Date()): Promise<Schedule> {
   const names = LOOKS.map((l) => l.name as string);
   const bin = sql<string>`date_bin('5 minutes', ${heartbeatPulses.ts}, timestamptz '2000-01-01')`;
-  const [rows, pulses, held, tracker, asks] = await Promise.all([
+  const [rows, pulses, held, tracker, asks, news] = await Promise.all([
     db.select().from(heartbeatActions).where(inArray(heartbeatActions.name, names)),
     db.select({ name: heartbeatActions.name, at: bin, ok: sql<number>`count(*) FILTER (WHERE ${heartbeatPulses.outcome} = 'ok')::int`, failed: sql<number>`count(*) FILTER (WHERE ${heartbeatPulses.outcome} = 'error')::int` })
       .from(heartbeatPulses).innerJoin(heartbeatActions, eq(heartbeatActions.id, heartbeatPulses.actionId))
@@ -54,6 +58,7 @@ export async function loadSchedule(now = new Date()): Promise<Schedule> {
     loadHabits(),
     loadTracker(now).catch((err: unknown) => { console.error('[daydream] tracker not read:', err instanceof Error ? err.message : err); return null; }),
     questionMs(),
+    loadNewsState().then((n) => n.last).catch(() => null),
   ]);
   return {
     looks: LOOKS.flatMap((l): LookRow[] => {
@@ -61,6 +66,7 @@ export async function loadSchedule(now = new Date()): Promise<Schedule> {
       if (!r) return [];
       const mine = pulses.filter((p) => p.name === l.name);
       return [{
+        ...(l.name === 'daydream-news' && news ? { last: { line: reviewLine(news, now), passed: news.passed } } : {}),
         ...l, on: r.status === 'active', start: r.activeHoursStart, end: r.activeHoursEnd,
         // It wakes more often than it asks.
         every: l.name === 'daydream-think' ? asks / 1000 : r.cadenceSeconds,
