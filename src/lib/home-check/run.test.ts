@@ -22,7 +22,7 @@ const kept = (...cs: Check[]) => ({ ...NO_CHECKS, items: Object.fromEntries(cs.m
 const A = claim('finding:a', 'Ann runs 5 times a month'), B = claim('finding:b', 'Ann never runs'), W = claim('where:ann', 'Ann is home');
 const FACTS = [{ text: 'Ann hurt her knee', told: true }];
 const run = (claims: Claim[], was: typeof NO_CHECKS, ask: (s: string, u: string) => Promise<Array<Record<string, unknown>>>, onError = vi.fn()) =>
-  judge(claims, was, { facts: FACTS, factSig: 'f', now: new Date(0), system: 's', more: () => true, ask, onError });
+  judge(claims, was, { facts: FACTS, factSig: 'f', now: new Date(0), system: 's', second: '2', more: () => true, ask, onError });
 
 describe('what is asked', () => {
   it('is only what is new or has changed', async () => {
@@ -42,13 +42,18 @@ describe('what is asked', () => {
 
 describe('what comes back', () => {
   it('keeps what was not mentioned as fine, and holds what his word shows is wrong', async () => {
-    const got = await run([A, W], NO_CHECKS, async () => [{ n: 'C1', verdict: 'wrong', why: 'Her knee.', against: 'F1' }]);
+    const got = await run([A, W], NO_CHECKS, async (s) => (s === '2' ? [{ n: 1, stands: true }] : [{ n: 'C1', verdict: 'wrong', why: 'Her knee.', against: 'F1' }]));
     expect(got.get(A.id)).toMatchObject({ verdict: 'wrong', held: true, because: 'Ann hurt her knee' });
     expect(got.get(W.id)).toMatchObject({ verdict: 'ok', held: false });
   });
   it('hides neither of two lines that are each wrong because of the other', async () => {
-    const got = await run([A, B], NO_CHECKS, async () => [{ n: 1, verdict: 'wrong', why: 'x', against: 'C2' }, { n: 2, verdict: 'wrong', why: 'x', against: 'C1' }]);
+    const got = await run([A, B], NO_CHECKS, async (s) => (s === '2' ? [{ n: 1, stands: true }, { n: 2, stands: true }] : [{ n: 1, verdict: 'wrong', why: 'x', against: 'C2' }, { n: 2, verdict: 'wrong', why: 'x', against: 'C1' }]));
     expect([...got.values()].filter((c) => c.held)).toEqual([]);
+  });
+  it('drops an objection that does not stand up, and one not looked at again is left for next time', async () => {
+    const got = await run([A, B, W], NO_CHECKS, async (s) => (s === '2' ? [{ n: 1, stands: false }] : [{ n: 1, verdict: 'wrong', why: 'x', against: 'F1' }, { n: 2, verdict: 'doubt', why: 'y' }]));
+    expect(got.get(A.id)).toMatchObject({ verdict: 'ok', why: '', held: false });
+    expect([got.has(B.id), got.has(W.id)]).toEqual([false, true]);
   });
   it('answers nothing when the model does not, so it is asked again', async () => {
     const onError = vi.fn();

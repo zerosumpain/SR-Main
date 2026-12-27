@@ -18,7 +18,7 @@ import { localClock } from '$lib/home/presence/forecast';
 import { listMembers } from '$lib/home/presence/members';
 import { DEFAULT_SUBJECT, errMsg } from '$lib/home/presence/types';
 import { hash } from '$lib/home/presence/checked';
-import { againLine, checkPrompt, claimSig, diaryLine, diaryPrompt, diarySig, judged, readingOf, rowsOf, type Claim, type Fact, type Person } from './ask';
+import { againLine, checkPrompt, claimSig, diaryLine, diaryPrompt, diarySig, judged, objectionLine, readingOf, rowsOf, secondPrompt, type Claim, type Fact, type Person } from './ask';
 import { SPEAKS, loadClaims } from './claims.server';
 import { loadFacts } from './facts.server';
 
@@ -99,7 +99,7 @@ export async function runHomeCheck(now = new Date(), opts: { calls?: number } = 
   const names = Object.fromEntries(people.map((p) => [p.subject, p.name])), children = new Set(people.filter((p) => p.child).map((p) => p.subject));
   const { claims, missing } = await loadClaims(now, names, children);
   out.missing = missing.map((m) => `${m.prefix}: ${m.error}`);
-  const kept = (await freshSetting<Checks>(CHECKS_KEY)) ?? NO_CHECKS, answers = await judge(claims, kept, { facts, factSig, more: () => calls > 0 && !out.error, ask: (system, user) => ask(system, user), onError: (err) => { out.error = `pages: ${errMsg(err)}`; }, system: checkPrompt(people, owner, facts, today, diaryWords(diary, today, names)), now });
+  const kept = (await freshSetting<Checks>(CHECKS_KEY)) ?? NO_CHECKS, answers = await judge(claims, kept, { facts, factSig, more: () => calls > 0 && !out.error, ask: (system, user) => ask(system, user), onError: (err) => { out.error = `pages: ${errMsg(err)}`; }, system: checkPrompt(people, owner, facts, today, diaryWords(diary, today, names)), second: secondPrompt(people, owner, facts, today), now });
   out.claims.asked = answers.size;
   // Read again before writing: he may have ruled on one meanwhile.
   const latest = (await freshSetting<Checks>(CHECKS_KEY)) ?? NO_CHECKS, items = settle(claims, latest, answers, missing.map((m) => m.prefix));
@@ -125,7 +125,7 @@ export function needs(c: Claim, was: Check | undefined, factSig: string): boolea
 }
 
 interface JudgeWith {
-  facts: readonly Fact[]; factSig: string; now: Date; system: string;
+  facts: readonly Fact[]; factSig: string; now: Date; system: string; second: string;
   more(): boolean; ask(system: string, user: string): Promise<Array<Record<string, unknown>>>; onError(err: unknown): void;
 }
 /** The lines that need it, a batch at a time, each batch with the whole list to compare against. */
@@ -141,6 +141,17 @@ export async function judge(claims: readonly Claim[], kept: Checks, w: JudgeWith
         out.set(claim.id, { id: claim.id, screens: claim.screens, text: claim.text, ...j, by: 'jkai', sig: claimSig(claim, w.factSig), says: saysOf(claim.text), at: w.now.toISOString() });
       }
     } catch (err) { w.onError(err); break; }
+  }
+  // An objection has to stand up by itself. One that was not looked at again is asked about next hour, not shown.
+  const objected = [...out.values()].filter((c) => c.verdict !== 'ok');
+  if (objected.length) {
+    let rows: Array<Record<string, unknown>> = [];
+    if (w.more()) try { rows = await w.ask(w.second, objected.map((c, i) => objectionLine(c, i + 1)).join('\n')); } catch (err) { w.onError(err); }
+    for (const [i, c] of objected.entries()) {
+      const stands = rows.find((r) => Number(r.n) === i + 1)?.stands;
+      if (typeof stands !== 'boolean') out.delete(c.id);
+      else if (!stands) Object.assign(c, { verdict: 'ok', why: '', because: null, held: false });
+    }
   }
   // Two lines each wrong because of the other: one of them is right, and it is not for jkai to say which.
   const held = [...out.values()].filter((c) => c.held), each = held.filter((c) => held.some((o) => o.id !== c.id && o.because === c.text.slice(0, 240) && c.because === o.text.slice(0, 240)));
