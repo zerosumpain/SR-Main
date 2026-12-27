@@ -216,13 +216,14 @@ export async function countActiveMonitors(): Promise<number> {
   return scheds.filter((s) => s.enabled).length;
 }
 
-export async function listMonitors(): Promise<MonitorStatus[]> {
+export async function listMonitors(opts: { readOnly?: boolean } = {}): Promise<MonitorStatus[]> {
   await ensureMonitorsCollection();
   const { records } = await queryRecords(MONITORS_COLLECTION, { sort: { field: 'createdAt', dir: 'desc' }, limit: 200 }, ACTOR);
   const markers = records.map((r) => r.data as unknown as MonitorMarker);
 
   // Snooze expiry: re-enable + clear markers whose snooze has lapsed. Best-effort.
-  for (const m of markers) {
+  // A read-only caller (Today) leaves that to the page.
+  for (const m of opts.readOnly ? [] : markers) {
     if (m.snoozeUntil && new Date(m.snoozeUntil).getTime() <= Date.now()) {
       try {
         await setMonitorEnabled(m.workflowId, true);

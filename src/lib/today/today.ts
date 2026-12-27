@@ -6,7 +6,7 @@
 import type { Handoff } from '$lib/selfimprove/handoff';
 
 /** Every section `loadToday` can answer. Each fails on its own to null. */
-export const TODAY_SECTIONS = ['health', 'alerts', 'news', 'connections', 'daydream', 'lastThread', 'needsYou', 'briefing', 'workflows', 'waiting'] as const;
+export const TODAY_SECTIONS = ['health', 'alerts', 'news', 'connections', 'daydream', 'lastThread', 'needsYou', 'briefing', 'workflows', 'waiting', 'standing'] as const;
 export type TodaySection = (typeof TODAY_SECTIONS)[number];
 
 /** What the phone's first screen (`/api/native/today`) has always carried, in its order. */
@@ -19,8 +19,9 @@ export const NATIVE_TODAY_SECTIONS = ['health', 'alerts', 'news', 'connections',
  * `workflows` is what ran, failed and is next; the phone's contract does not
  * carry it. `waiting` is the one list of what needs him (`waiting.ts`),
  * without what can wait: asked for by name, since it is the longest read.
+ * `standing` is what jkai is keeping an eye on (`standing.ts`).
  */
-export const DESK_TODAY_SECTIONS = ['needsYou', 'briefing', 'connections', 'lastThread', 'workflows'] as const satisfies readonly TodaySection[];
+export const DESK_TODAY_SECTIONS = ['needsYou', 'briefing', 'connections', 'lastThread', 'workflows', 'standing'] as const satisfies readonly TodaySection[];
 
 export function parseSections(raw: string | null | undefined, fallback: readonly TodaySection[]): TodaySection[] {
   if (!raw) return [...fallback];

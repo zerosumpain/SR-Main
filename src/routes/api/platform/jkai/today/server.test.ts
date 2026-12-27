@@ -49,6 +49,8 @@ vi.mock('$lib/briefing/dashboard.server', () => ({
 }));
 const WORKFLOWS = { ran: 2, failed: 1, running: 0, waiting: [], rows: [], next: null, schedulesOn: 3 };
 vi.mock('$lib/workflows-client/day.server', () => ({ loadWorkflowDay: () => maybe('workflows', WORKFLOWS) }));
+const STANDING = { items: [], more: 0, href: '/jkai/daydreams/watches' };
+vi.mock('$lib/today/standing.server', () => ({ loadStanding: () => maybe('standing', STANDING) }));
 vi.mock('$lib/connectors/watch-store', () => ({ connectorAttention: () => maybe('connections', { items: [] }) }));
 vi.mock('$lib/news/desk', () => ({ loadNewsDesk: () => { h.newsCalled = true; return Promise.resolve(null); } }));
 vi.mock('$lib/server/native-health', () => ({ getNativeHealthSummary: () => Promise.reject(new Error('not asked')) }));
@@ -93,7 +95,8 @@ describe('GET /api/platform/jkai/today', () => {
     const res = (await call(TOKEN)) as Response;
     expect(res.status).toBe(200);
     const body = await res.json();
-    expect(Object.keys(body)).toEqual(['generatedAt', 'connections', 'lastThread', 'needsYou', 'briefing', 'workflows']);
+    expect(Object.keys(body)).toEqual(['generatedAt', 'connections', 'lastThread', 'needsYou', 'briefing', 'workflows', 'standing']);
+    expect(body.standing).toEqual(STANDING);
     expect(body.workflows).toEqual(WORKFLOWS);
     expect(h.newsCalled).toBe(false);
     expect(body.needsYou).toEqual({
@@ -123,9 +126,11 @@ describe('GET /api/platform/jkai/today', () => {
   it('lets a section fail alone', async () => {
     h.fail.add('summary');
     h.fail.add('workflows');
+    h.fail.add('standing');
     const body = await ((await call(TOKEN)) as Response).json();
     expect(body.needsYou).toBeNull();
     expect(body.workflows).toBeNull();
+    expect(body.standing).toBeNull();
     expect(body.briefing).not.toBeNull();
     expect(body.lastThread).not.toBeNull();
     expect(console.error).toHaveBeenCalledWith('[today] needsYou unavailable', expect.any(Error));
