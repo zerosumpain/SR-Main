@@ -7,7 +7,7 @@ import {
   rescheduleAfterWindowSkip,
   MIN_RESCHEDULE_MS,
   type WindowSpec,
-} from './schedule';
+} from './active-hours';
 
 const LDN = 'Europe/London';
 

@@ -19,7 +19,8 @@ import { DEFAULT_SUBJECT } from '../types';
 import { mutedKinds } from '../thought-store';
 import { loadNoteContexts } from './context.server';
 import { REPLACES_KIND, TOPIC_KINDS, TOPIC_WINDOW_DAYS, replacesEntry, supersededBy, type TopicCandidate } from './topics';
-import { THINK_CADENCE_MS, questionAt, slotAt, type Channel, type Outcome } from './questions';
+import { questionMs } from '../pace.server';
+import { questionAt, slotAt, type Channel, type Outcome } from './questions';
 import { dayToStored, keptUntil, sweepDue } from './shelf';
 import { PLAN_FRESH_DAYS } from './subjects';
 import {
@@ -247,8 +248,9 @@ export async function loadEngineStrip(now = new Date()): Promise<EngineStrip> {
   const lastChannel = typeof details.channel === 'string' ? details.channel : null;
   const lastOutcome = typeof details.outcome === 'string' ? details.outcome : null;
   // One question a slot: the next is this slot's, or the one after if this one's is done.
-  const nextAt = Math.max(now.getTime(), p ? (slotAt(p.ts) + 1) * THINK_CADENCE_MS : 0);
-  const next = questionAt(new Date(nextAt));
+  const slotMs = await questionMs();
+  const nextAt = Math.max(now.getTime(), p ? (slotAt(p.ts, slotMs) + 1) * slotMs : 0);
+  const next = questionAt(new Date(nextAt), slotMs);
   return {
     last: p
       ? {

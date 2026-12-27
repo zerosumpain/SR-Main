@@ -27,7 +27,7 @@ export interface HubTab {
  *  site is on /releases/ideas.
  *  Solutions joined Impact on 2026-12-21: "what did it lead to" and "is it worth
  *  having" were one question on two pages. */
-export const ROOMS = ['feed', 'working', 'mail', 'watches', 'briefing', 'impact'] as const;
+export const ROOMS = ['feed', 'working', 'schedule', 'mail', 'watches', 'briefing', 'impact'] as const;
 export type RoomId = (typeof ROOMS)[number];
 
 export function isRoom(s: string | null | undefined): s is RoomId {
@@ -59,6 +59,8 @@ export function hubTabs(c: BadgeCounts): HubTab[] {
     { id: 'feed', label: 'Inbox', href: HUB_BASE, count: c.notesToRate + (c.checksWaiting ?? 0), tone: 'action' },
     // What is being looked at, ranked against what, and what came of it.
     room('working', 'Engine'),
+    // When it looks, what sets a look off, and the switches for both.
+    room('schedule', 'Schedule'),
     // What his mail, calendar and documents say (`mail-room.ts`). No badge:
     // what cannot wait is already in the Inbox count.
     room('mail', 'Mail room'),
@@ -75,6 +77,7 @@ export function hubTabs(c: BadgeCounts): HubTab[] {
 export const ROOM_HEAD: Record<RoomId, { title: string; line: string }> = {
   feed: { title: 'Daydreams', line: '' },
   working: { title: 'The engine', line: 'What is being weighed, what it is up against, and why each thing was kept or passed over.' },
+  schedule: { title: 'Schedule', line: 'When daydream looks, and the moments that set a look off. Both are yours to change.' },
   mail: { title: 'Mail room', line: 'What your mail, calendar and documents say, read so you do not have to.' },
   watches: { title: 'Watches', line: 'Name one thing to look out for. jkai checks it on a schedule and tells you only when something new turns up.' },
   briefing: { title: 'Briefing', line: 'The morning read, ready at 07:00.' },

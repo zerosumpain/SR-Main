@@ -304,13 +304,13 @@ export function openingMessage(cards: readonly string[]): string {
 }
 
 export async function runThink(
-  opts: { now?: Date; subject?: string; maxRounds?: number; drain?: DrainInput; joined?: JoinedInput; onStep?: (step: Step) => void; onCheck?: (title: string) => void } = {},
+  opts: { now?: Date; slotMs?: number; subject?: string; maxRounds?: number; drain?: DrainInput; joined?: JoinedInput; onStep?: (step: Step) => void; onCheck?: (title: string) => void } = {},
 ): Promise<ThinkResult> {
   const now = opts.now ?? new Date();
   const subject = opts.subject ?? DEFAULT_SUBJECT;
   const joined = opts.joined?.items.length ? opts.joined : null;
   const drain: DrainInput | null = joined ? { items: joined.items.map((i) => ({ id: i.id, text: i.text, critical: false })) } : opts.drain?.items.length ? opts.drain : null;
-  const slotQuestion = questionAt(now);
+  const slotQuestion = questionAt(now, opts.slotMs);
   // The drain is a mail cycle whatever the clock says; a note may carry any
   // private outcome, so the outcome here is only the pulse's label.
   const question: Question = drain ? { channel: 'mail', outcome: 'efficiency', brief: joined?.brief ?? drainBrief(drain.items.length, drain.older), slot: slotQuestion.slot } : slotQuestion;

@@ -28,6 +28,7 @@ not:
 |---|---|
 | `GET /health` | liveness, `codex --version`, and whether `codex login` has been done |
 | `GET /v1/models` | the static Codex catalogue, OpenAI list shape |
+| `GET /v1/usage` | how much of the ChatGPT allowance is gone: percentages and reset times only |
 | `POST /v1/chat/completions` | non-streaming and SSE streaming |
 
 Everything else 404s. This is not a general proxy.

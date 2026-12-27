@@ -48,19 +48,20 @@ export const moving = (f: Pick<HereFix, 'speedKmh'> | undefined): boolean => (f?
  * still. One reading counts for as long as nothing later puts him outside: the
  * app goes quiet while a phone is still.
  */
-export function stayAt(fixes: readonly HereFix[], places: readonly HerePlace[], now: Date): { place: HerePlace; since: Date } | null {
+export function stayAt(fixes: readonly HereFix[], places: readonly HerePlace[], now: Date, stayMins = STAY_MINS): { place: HerePlace; since: Date } | null {
   const usable = fixes
     .filter((f): f is HereFix & { lat: number; lon: number } => f.lat != null && f.lon != null && f.ts <= now && (f.accuracyM ?? 0) <= MAX_ACCURACY_M && (f.readingAgeS ?? 0) <= 120)
     .sort((a, b) => +a.ts - +b.ts);
   const last = usable.at(-1);
-  if (!last || +now - +last.ts > FRESH_MINS * MINUTE || moving(last)) return null;
+  // A phone that is still says little, so a longer stay allows a longer silence.
+  if (!last || +now - +last.ts > Math.max(FRESH_MINS, stayMins + 10) * MINUTE || moving(last)) return null;
   const away = (f: { lat: number; lon: number }, p: HerePlace) => metresBetween(f.lat, f.lon, p.lat, p.lon);
   // The nearest centre, whatever kind it is: at home beside a shop, he is at home.
   const place = places.filter((p) => away(last, p) <= p.radiusM).sort((a, b) => away(last, a) - away(last, b))[0];
   if (!place || !isOut(place)) return null;
   let since = last.ts;
   for (let i = usable.length - 2; i >= 0 && away(usable[i], place) <= place.radiusM; i--) since = usable[i].ts;
-  return +now - +since >= STAY_MINS * MINUTE ? { place, since } : null;
+  return +now - +since >= stayMins * MINUTE ? { place, since } : null;
 }
 
 // ── What is here ────────────────────────────────────────────────────────────

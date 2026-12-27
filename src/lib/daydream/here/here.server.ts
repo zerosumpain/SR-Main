@@ -35,7 +35,7 @@ import { persistCandidates } from '../thought-store';
 import { DEFAULT_SUBJECT } from '../types';
 import { wholeEmail } from '../whole-email.server';
 import {
-  FRESH_MINS, HOLDS_SQL, OWN_HOME, herePrompt, hold, isOut, matches, mayRing, moving, noteHere, owed, readState, readVerdicts, readable, shopsAt, stayAt, worthHere,
+  FRESH_MINS, HOLDS_SQL, OWN_HOME, STAY_MINS, herePrompt, hold, isOut, matches, mayRing, moving, noteHere, owed, readState, readVerdicts, readable, shopsAt, stayAt, worthHere,
   type HerePlace, type HereState, type Match, type Verdict,
 } from './here';
 import { THERE, VISIT_GAP_DAYS, bearsOn, worthALook, type Visit } from './visit';
@@ -69,12 +69,12 @@ export interface Here extends At {
   shops: number;
 }
 
-/** Where he has settled, if a look is owed there. Cheap: it runs every two minutes. */
-export async function whereHeIs(now: Date, state: HereState): Promise<At | null> {
+/** Where he has settled, if a look is owed there. Cheap: it runs every two minutes. `want`: what the Schedule page has it do. */
+export async function whereHeIs(now: Date, state: HereState, want: { settled: number | null; heading: boolean } = { settled: STAY_MINS, heading: true }): Promise<At | null> {
   const fixes = await db
     .select({ ts: daydreamTrail.ts, lat: daydreamTrail.lat, lon: daydreamTrail.lon, accuracyM: daydreamTrail.accuracyM, readingAgeS: daydreamTrail.readingAgeS, speedKmh: daydreamTrail.speedKmh })
     .from(daydreamTrail)
-    .where(and(eq(daydreamTrail.subject, DEFAULT_SUBJECT), gte(daydreamTrail.ts, new Date(+now - 3 * FRESH_MINS * 60_000)), isNotNull(daydreamTrail.lat)))
+    .where(and(eq(daydreamTrail.subject, DEFAULT_SUBJECT), gte(daydreamTrail.ts, new Date(+now - (3 * FRESH_MINS + (want.settled ?? 0)) * 60_000)), isNotNull(daydreamTrail.lat)))
     .orderBy(desc(daydreamTrail.ts)).limit(600);
   if (!fixes.length) return null;
   const rows = await db
@@ -83,8 +83,8 @@ export async function whereHeIs(now: Date, state: HereState): Promise<At | null>
   // A home nobody has named otherwise is his own; "Grandparents" is a home he goes to.
   const own = (r: (typeof rows)[number]) => r.kind === 'home' && (!r.label?.trim() || /^home$/i.test(r.label.trim()));
   const places = rows.map((r) => ({ id: r.id, name: r.label?.trim() || r.guess?.trim() || '', kind: own(r) ? OWN_HOME : r.kind, lat: r.lat, lon: r.lon, radiusM: r.radiusM }));
-  const stay = stayAt(fixes, places, now);
-  const going = stay ? { ...stay, arriving: null } : moving(fixes[0]) ? await goingTo(places, now) : null;
+  const stay = stayAt(fixes, places, now, want.settled ?? STAY_MINS);
+  const going = stay ? (want.settled === null ? null : { ...stay, arriving: null }) : want.heading && moving(fixes[0]) ? await goingTo(places, now) : null;
   const at: At | null = going && { ...going, named: rows.some((r) => r.id === going.place.id && !!r.label?.trim()) };
   return at?.place.name && owed(state, at.place.id, localDay(now)) ? at : null;
 }
@@ -128,7 +128,7 @@ export interface HereResult {
 }
 
 /** Read the few emails whole, and tell him about the best of what holds. */
-export async function tellHim(here: Here, state: HereState, now: Date): Promise<HereResult> {
+export async function tellHim(here: Here, state: HereState, now: Date, mayTell = true): Promise<HereResult> {
   const today = localDay(now);
   const out: HereResult = { done: true, settled: [], opened: 0, notes: 0, rang: false, left: [], looked: [], tokens: { prompt: 0, completion: 0 } };
   const texts = await Promise.all(here.found.map((m) => wholeEmail(m.item, { maxChars: 12_000 }).catch(() => null)));
@@ -181,7 +181,7 @@ export async function tellHim(here: Here, state: HereState, now: Date): Promise<
     out.notes++;
     record(g.m, 'note', g.v.why, g.worth);
     // One ring a stop. The other is on the page.
-    const ring = i === 0 && mayRing(state, today);
+    const ring = i === 0 && mayTell && mayRing(state, today);
     if (ring) out.rang = await raise(id, now);
     else await db.update(daydreamThoughts).set({ status: 'suppressed', channel: 'silent', suppressedReason: 'feed_only: one at a time', updatedAt: now }).where(eq(daydreamThoughts.id, id));
   }

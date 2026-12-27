@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { readState, type HereState } from '$lib/daydream/here/here';
+import { STOCK, type Fired } from '$lib/daydream/habits/habits';
 import { chatTrace } from '$lib/daydream/joined/traces';
 
 const h = vi.hoisted(() => ({
-  at: null as unknown, found: [] as unknown[], trip: null as unknown, state: null as unknown, saved: null as unknown, told: null as unknown, think: {} as Record<string, unknown>, calls: [] as string[], allowed: true, on: null as unknown,
+  at: null as unknown, found: [] as unknown[], trip: null as unknown, state: null as unknown, saved: null as unknown, told: null as unknown, think: {} as Record<string, unknown>, calls: [] as string[], allowed: true, on: null as unknown, habits: [] as unknown[], fired: [] as Fired[],
 }));
 
 vi.mock('$lib/server/models/settings', () => ({ getSetting: vi.fn(async () => h.on), setSetting: vi.fn(async () => {}), deleteSetting: vi.fn(async () => {}) }));
@@ -19,6 +20,9 @@ vi.mock('$lib/daydream/here/here.server', () => ({
   whereHeIs: vi.fn(async () => h.at), whatHeHolds: vi.fn(async (at: object) => ({ ...at, shops: 3, found: h.found })), visitTo: vi.fn(async () => h.trip), partsOf: vi.fn(() => []),
   tellHim: vi.fn(async () => { h.calls.push('emails'); if (h.told instanceof Error) throw h.told; return h.told; }),
 }));
+vi.mock('$lib/daydream/habits/habits.server', () => ({
+  loadHabits: vi.fn(async () => ({ habits: h.habits, fired: h.fired, asked: null })), noteFired: vi.fn(async (f: unknown) => { h.fired.push(f as Fired); }),
+}));
 vi.mock('$lib/daydream/think/run', () => ({ runThink: vi.fn(async () => { h.calls.push('visit'); return h.think; }) }));
 
 import { daydreamHere } from './daydream-here';
@@ -31,7 +35,7 @@ const think = { notes: { created: 1 }, rejected: [], notified: 1, error: null, r
 const run = () => daydreamHere.run({ now: new Date('2026-12-25T14:00:00Z'), config: {}, action: { id: 'a' } } as never);
 const saved = () => h.saved as HereState;
 
-beforeEach(() => Object.assign(h, { at, found: [], trip: null, state: readState(null), saved: null, told, think, calls: [], allowed: true, on: null }));
+beforeEach(() => Object.assign(h, { at, found: [], trip: null, state: readState(null), saved: null, told, think, calls: [], allowed: true, on: null, habits: STOCK, fired: [] }));
 
 describe('useful here', () => {
   it('does nothing while he is nowhere new, or daydreaming is off', async () => {
@@ -41,6 +45,17 @@ describe('useful here', () => {
     h.on = false;
     expect(await run()).toMatchObject({ outcome: 'skipped' });
     expect(h.saved).toBeNull();
+  });
+  it('does only what his habits leave on, and writes down what came of it', async () => {
+    h.habits = STOCK.map((x) => ({ ...x, on: false }));
+    expect(await run()).toMatchObject({ outcome: 'skipped', summary: 'both of its habits are off' });
+    h.habits = [...STOCK];
+    h.trip = trip;
+    await run();
+    expect(h.fired).toMatchObject([{ habit: 'settled', came: 'note', about: 'Grandparents', rang: true }]);
+    // The same stop, looked at already.
+    expect(await run()).toMatchObject({ outcome: 'skipped' });
+    expect(h.calls).toEqual(['visit']);
   });
   it('asks no model with nothing to ask about, and does not look again that day', async () => {
     expect(await run()).toMatchObject({ outcome: 'ok' });

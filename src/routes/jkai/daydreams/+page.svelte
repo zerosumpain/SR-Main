@@ -16,12 +16,14 @@
   import NoteAnswer from '$lib/components/jkai/daydream/flow/NoteAnswer.svelte';
   import NoteRow from '$lib/components/jkai/daydream/flow/NoteRow.svelte';
   import OpportunityCard from '$lib/components/jkai/daydream/flow/OpportunityCard.svelte';
+  import Pace from '$lib/components/jkai/daydream/flow/Pace.svelte';
   import OutcomeList from '$lib/components/jkai/daydream/flow/OutcomeList.svelte';
   import Paper from '$lib/components/jkai/daydream/engine/Paper.svelte';
   import Skyline from '$lib/components/jkai/daydream/engine/Skyline.svelte';
   import LoadErrorCard from '$lib/components/jkai/daydream/hub/LoadErrorCard.svelte';
   import { thingsOfLook } from '$lib/daydream/engine';
   import { postThought } from '$lib/daydream/feed-client';
+  import { STOCK_PACE, pacesFor, paceWords } from '$lib/daydream/pace';
   import { ago, stamp } from '$lib/daydream/format';
   import { leadReason, rankWaiting } from '$lib/daydream/think/lead';
   import type { FeedNote } from '$lib/daydream/think/notes';
@@ -255,6 +257,13 @@
   </div>
 </section>
 
+{#if data.tracker}
+  <section class="band" aria-labelledby="pace">
+    <div class="inner"><Pace tracker={data.tracker} on={data.enabled} />
+      <p class="to-schedule"><a href="/jkai/daydreams/schedule">See the day, and what else sets a look off</a></p></div>
+  </section>
+{/if}
+
 {#if data.notes.length}
   <section class="band" aria-labelledby="rest">
     <div class="inner">
@@ -336,6 +345,8 @@
     </p>
     <HowItWorks
       counts={guideCounts}
+      hours={data.tracker?.hours.question ?? ['07:00', '23:00']}
+      every={paceWords(pacesFor(data.tracker?.seconds ?? STOCK_PACE).question)}
       captions={{ spotted: 'in the last 30 days', decide: 'waiting for you', motion: 'under way', result: 'answered or finished' }}
     />
   </div>
@@ -344,6 +355,9 @@
 {#if toast}<div class="toast" role="status">{toast}</div>{/if}
 
 <style>
+  .to-schedule {
+    margin: 12px 0 0;
+  }
   /* One list read top to bottom, so the sections sit close. */
   .band {
     --band-y-section: 28px;

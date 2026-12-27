@@ -9,6 +9,7 @@ import { daydreamThink } from './activities/daydream-think';
 import { daydreamMail } from './activities/daydream-mail';
 import { daydreamJoined } from './activities/daydream-joined';
 import { daydreamHere } from './activities/daydream-here';
+import { daydreamHabits } from './activities/daydream-habits';
 import { daydreamSiteReview } from './activities/daydream-site-review';
 import { daydreamStaleSweep } from './activities/daydream-stale-sweep';
 import { daydreamMemory } from './activities/daydream-memory';
@@ -42,6 +43,7 @@ const handlers: ActivityHandler[] = [
   daydreamMail,
   daydreamJoined,
   daydreamHere,
+  daydreamHabits,
   daydreamSiteReview,
   daydreamStaleSweep,
   daydreamMemory,

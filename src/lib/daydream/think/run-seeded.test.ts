@@ -113,6 +113,6 @@ describe('the cards on the table', () => {
     expect(out.joined?.said).toEqual(['place:p1']);
     expect(h.stored[0].evidence).toEqual(expect.arrayContaining([expect.objectContaining({ id: 'place:p1' }), expect.objectContaining({ id: 'trip:t1' })]));
     h.reply = said(['C1', 'C2']);
-    expect((await go()).rejected.join()).toContain('rests on nothing but his being there');
+    expect((await go()).rejected.join()).toContain('rests on nothing but the moment');
   });
 });
