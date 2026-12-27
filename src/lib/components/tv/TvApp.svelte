@@ -13,7 +13,7 @@
   import { focusFirst, remote } from './focus';
   import { openTv, tvParty, type TvState } from './tv-stream';
   import { TvMusic, musicOff, trackFor } from './tv-music';
-  import { DIFFICULTY, GAME_OPTIONS, GAME_BLURBS, defaultOptions, type TvOption } from './tv-games';
+  import { DIFFICULTY, GAME_OPTIONS, GAME_BLURBS, defaultOptions, menuGames, type TvOption } from './tv-games';
   import { STING, hostLine } from '$lib/games/kelly';
   import BoggleTable from '$lib/components/games/boggle/BoggleTable.svelte';
   import AzulTable from '$lib/components/games/azul/AzulTable.svelte';
@@ -449,8 +449,8 @@
 
       <div class="tv-rail">
         <span class="tv-label">Games</span>
-        <div class="tv-row">
-          {#each party.games as g, i (g.id)}
+        <div class="tv-grid">
+          {#each menuGames(party.games) as g, i (g.id)}
             {@render card({
               art: g.id,
               name: g.title,
@@ -489,19 +489,12 @@
             blurb: 'Sit back and watch the marbles race down a machine built for this race alone. Pick a favourite.',
             onclick: openMarbler,
           })}
+          {#each projects as p (p.key)}
+            {@render card({ art: 'projects', name: p.title, meta: 'On the site', blurb: p.blurb, onclick: () => openProject(p.href) })}
+          {/each}
         </div>
       </div>
 
-      {#if projects.length}
-        <div class="tv-rail">
-          <span class="tv-label">From the site</span>
-          <div class="tv-row">
-            {#each projects as p (p.key)}
-              {@render card({ art: 'projects', name: p.title, meta: 'On the site', blurb: p.blurb, onclick: () => openProject(p.href) })}
-            {/each}
-          </div>
-        </div>
-      {/if}
 
       <div class="tv-foot">
         <button type="button" class="tv-quiet" data-tv onclick={() => go('about')} onfocus={() => (focusedBlurb = 'What this is, and who made it.')}>About</button>
@@ -870,6 +863,13 @@
   .tv-rail .tv-label {
     margin-bottom: 0.2cqw;
   }
+  /* Every game on screen at once: a game off the edge of a row is a game nobody finds. */
+  .tv-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 20.4cqw);
+    gap: 1cqw 1.4cqw;
+    padding: 0.5cqw 0;
+  }
   /* A row scrolls sideways under the remote; the padding leaves room for a focused tile's lift. */
   .tv-row {
     display: flex;
@@ -884,16 +884,16 @@
   .tv-row::-webkit-scrollbar {
     display: none;
   }
-  /* One height for every tile, so three rows and the footer always fit the screen. */
+  /* One height for every tile, so three rows of games, the watch row and the footer fit the screen. */
   .tv-card {
     flex: none;
     width: 20.4cqw;
-    height: 7.6cqw;
+    height: 6.6cqw;
     overflow: hidden;
     display: flex;
     align-items: center;
     gap: 1.2cqw;
-    padding: 1cqw;
+    padding: 0.8cqw;
     text-align: left;
     background: var(--tv-surface);
     border-color: var(--on-ink-14);

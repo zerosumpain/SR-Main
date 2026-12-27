@@ -127,3 +127,11 @@ export const GAME_BLURBS: Record<string, string> = {
 export function defaultOptions(game: string): Record<string, string | number> {
   return { ...Object.fromEntries((GAME_OPTIONS[game] ?? []).map((o) => [o.key, o.fallback])), ...(GAME_FIXED[game] ?? {}) };
 }
+
+/** The menu's order: what a room of people is likeliest to want first. A game not named here goes last. */
+const MENU_ORDER = ['daft-derby', 'draw-guess', 'biscuit-raid', 'quiz-night', 'boggle', 'codenames', 'snap-happy', 'biscuit-tower', 'azul', 'iron-roads'];
+
+export function menuGames<G extends { id: string }>(games: readonly G[]): G[] {
+  const at = (id: string) => (MENU_ORDER.includes(id) ? MENU_ORDER.indexOf(id) : MENU_ORDER.length);
+  return [...games].sort((a, b) => at(a.id) - at(b.id));
+}
