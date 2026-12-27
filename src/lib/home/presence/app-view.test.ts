@@ -212,6 +212,17 @@ describe('movingFrom', () => {
   it('reads a drive as a vehicle', () => {
     const drive = [pt(600, 51, 0), pt(601, 51.01, 0), pt(602, 51.02, 0), pt(603, 51.03, 0), pt(604, 51.04, 0)];
     expect(movingFrom(drive, NOW)?.mode).toBe('vehicle');
+    expect(movingFrom(drive, NOW)).not.toHaveProperty('by');
+  });
+
+  it('says train when the fixes lie along a railway, and leaves the mode alone', () => {
+    // The main line north of York, from OpenStreetMap: a few hundred metres apart.
+    const line: Array<[number, number]> = [[54.05419, -1.19611], [54.05118, -1.1934], [54.04859, -1.19107], [54.04613, -1.18885], [54.04367, -1.18662], [54.04122, -1.18441], [54.03491, -1.17869], [54.03195, -1.17602], [54.02907, -1.17341]];
+    const train = line.map(([lat, lon], i) => pt(604 - (line.length - 1 - i) * 0.25, lat, lon));
+    expect(movingFrom(train, NOW)).toMatchObject({ mode: 'vehicle', by: 'train' });
+    // The same journey a few fields to the east is a road.
+    const road = train.map((p) => ({ ...p, lon: p.lon + 0.006 }));
+    expect(movingFrom(road, NOW)).not.toHaveProperty('by');
   });
 
   it('is still for drift at a desk, however many fixes', () => {

@@ -34,6 +34,7 @@ import { db } from '$lib/db';
 import { allowedUser, daydreamPlaces, daydreamTrail } from '$lib/db/schema';
 import { companionToken, companionUrl, fetchHouseholdUsers, loadCompanionUsers, type HouseholdUser } from './companion';
 import { inferMode } from './cluster';
+import { alongRailway } from './rail-grid';
 import { distanceM } from './geo';
 import { listPanelPlaces } from './places';
 import { livePositions, loadHousehold, type LivePosition } from './household';
@@ -85,6 +86,9 @@ export interface AppMoving {
   speedKmh: number;
   /** The earliest fix of the moving stretch in the window, ISO. */
   since: string;
+  /** Set when a `vehicle` ran along a railway. Beside `mode`, never a new mode:
+   *  an app that does not know the word would draw a running figure. */
+  by?: 'train';
 }
 
 /** How far back "moving now" looks. */
@@ -284,7 +288,9 @@ export function movingFrom(points: readonly TrailPoint[], now: Date): AppMoving 
   const kmh = (metres / seconds) * 3.6;
   const mode = inferMode(kmh);
   if (mode !== 'walking' && mode !== 'active' && mode !== 'vehicle') return null;
-  return { mode, speedKmh: Math.round(kmh), since: first.ts.toISOString() };
+  const moving: AppMoving = { mode, speedKmh: Math.round(kmh), since: first.ts.toISOString() };
+  if (mode === 'vehicle' && alongRailway(usable)) moving.by = 'train';
+  return moving;
 }
 
 /** "2026-09-26" for a local day's start. */
