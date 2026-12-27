@@ -1,14 +1,14 @@
 {
  "$comment": "Written by scripts/check-design-system.mjs --update / --report. Read by /admin/estate/design-system.",
- "generatedAt": "2026-12-27T10:53:36.212Z",
- "total": 42,
+ "generatedAt": "2026-12-27T11:30:03.951Z",
+ "total": 43,
  "byCategory": {
   "colour": 19,
   "radius": 0,
   "font": 0,
   "shadow": 0,
   "measure": 1,
-  "grid": 22
+  "grid": 23
  },
  "byArea": {
   "lib/components:JkaiMenu.svelte": {
@@ -48,8 +48,8 @@
    "grid": 1
   },
   "lib/components:tv": {
-   "total": 1,
-   "grid": 1
+   "total": 2,
+   "grid": 2
   },
   "routes:admin/ai": {
    "total": 1,
@@ -96,6 +96,11 @@
    "grid": 2
   },
   {
+   "file": "src/lib/components/tv/TvApp.svelte",
+   "total": 2,
+   "grid": 2
+  },
+  {
    "file": "src/lib/components/admin/OpencodeGoMeters.svelte",
    "total": 1,
    "grid": 1
@@ -137,11 +142,6 @@
   },
   {
    "file": "src/lib/components/trips/decisions/CompareView.svelte",
-   "total": 1,
-   "grid": 1
-  },
-  {
-   "file": "src/lib/components/tv/TvApp.svelte",
    "total": 1,
    "grid": 1
   },
