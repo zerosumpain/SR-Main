@@ -49,7 +49,7 @@ async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promis
 }
 
 export function finding(s: Subject, f: Omit<Finding, 'key' | 'scope' | 'where' | 'name' | 'version' | 'dev'>, aliases: string[] = []): Finding {
-  const accepted = acceptanceFor(f.id, aliases, s.scope);
+  const accepted = acceptanceFor(f.id, aliases, s.scope, s.version);
   return {
     // Version is in the key: moving to a fixed release resolves the finding.
     // `where` is not: container names churn with every candidate/primary swap.
