@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { breaksFrom, diaryEntries, isBreak } from './school-breaks';
+import { diaryItems, effectsOf, readDiary } from './diary';
+import { diaryEntries, isBreak, type DiaryEntry } from './school-breaks';
+
+/** The breaks the forecast goes by before jkai has read anything. */
+const breaksFrom = (entries: DiaryEntry[]) => effectsOf(readDiary(diaryItems(entries.map((e) => ({ ...e, location: null, calendar: 'x' })), '2026-07-01', '2027-08-01'), {}, new Set(), ['ann'])).holidays;
 
 describe('school breaks from the family calendar', () => {
   it('knows a break from a trip, a sale or a camp', () => {
@@ -12,7 +16,8 @@ describe('school breaks from the family calendar', () => {
   });
   it('drops a break longer than any there is, and says each once', () => {
     const e = { title: 'School hols', start: '2026-07-20', end: '2026-09-02' };
-    expect(breaksFrom([e, { ...e }, { ...e, end: '2027-07-20' }])).toHaveLength(1);
+    expect(breaksFrom([e, { ...e }])).toHaveLength(1);
+    expect(breaksFrom([{ ...e, end: '2027-07-20' }])).toEqual([]);
   });
   it('reads a calendar it does not recognise as empty', () => {
     for (const v of [null, 3, {}, { months: null }, { months: { a: [{ nope: 1 }] } }]) expect(diaryEntries(v)).toEqual([]);

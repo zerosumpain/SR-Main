@@ -1,8 +1,9 @@
 <script lang="ts">
   /**
-   * /home/people/patterns — ninety days of the household's movement, looked
-   * at for its patterns rather than its moment: what is worth knowing, the
-   * shape of each person's day, where the time goes by kind of place, who is
+   * /home/people/patterns — what the family does, and what it is likely to do
+   * next. First the forecast: the next seven days, what changed, where next, the
+   * diary as jkai read it, and how often all of it has been right. Then the
+   * ninety days it is worked out from: the shape of each person's day, where the time goes by kind of place, who is
    * with whom, each person's destinations, their routines and outings, their steps against where they
    * went, their rhythm, and the weeks. Built nightly; this page only draws
    * the stored report, narrowed by `?person=`.
@@ -23,6 +24,10 @@
   import ActivityImplied from '$lib/components/home/people/ActivityImplied.svelte';
   import TripRows from '$lib/components/home/people/TripRows.svelte';
   import WeekAhead from '$lib/components/home/people/WeekAhead.svelte';
+  import DiaryRead from '$lib/components/home/people/DiaryRead.svelte';
+  import ForecastInsights from '$lib/components/home/people/ForecastInsights.svelte';
+  import ForecastScore from '$lib/components/home/people/ForecastScore.svelte';
+  import HolidayForm from '$lib/components/home/people/HolidayForm.svelte';
   import PatternMonths from '$lib/components/home/people/PatternMonths.svelte';
   import { GROUPS, categoryLabel, groupOf, type Group } from '$lib/home/presence/patterns';
   import { dayLabel } from '$lib/components/home/people/format';
@@ -99,10 +104,15 @@
     return AWAY.filter((g) => by.get(g.id)).map((g) => ({ ...g, hours: by.get(g.id)!, share: by.get(g.id)! / total }));
   }
 
+  const VIEWS = [{ id: 'forecast', label: 'The next seven days' }, { id: 'changes', label: 'What changed' }, { id: 'score', label: 'How often it is right' }, { id: 'diary', label: 'The diary' }, { id: 'patterns', label: 'Patterns' }];
+  const goTo = (id: string) => { document.getElementById(id)?.scrollIntoView({ block: 'start' }); history.replaceState(history.state, '', `#${id}`); };
+  const unsure = $derived(data.diary?.filter((i) => !i.reading?.sure).length ?? 0);
+
   const summary = $derived(
     report
       ? [
-          { label: 'People', value: String(report.people.length), sub: 'sharing their movement' },
+          ...(data.scorecard?.next.precision == null ? [] : [{ label: 'Right', value: pct(data.scorecard.next.precision), sub: `next moves, ${data.scorecard.days} days` }]),
+          { label: 'Diary', value: String((data.diary ?? []).filter((i) => i.reading?.sure && i.reading.effect !== 'ignore').length), sub: unsure ? `entries used, ${unsure} to settle` : 'entries used' },
           { label: 'Window', value: `${report.days}d`, sub: `${dayLabel(report.from)} to ${dayLabel(report.to)}` },
           { label: 'Built', value: dayLabel(report.generatedAt), sub: 'nightly at 2am' },
         ]
@@ -112,14 +122,16 @@
   const stepPeak = $derived(Math.max(1, ...shown.flatMap((p) => p.weekly.map((w) => w.steps ?? 0))));
 </script>
 
-<svelte:head><title>Movement patterns — Strange Ramblings</title><meta name="robots" content="noindex" /></svelte:head>
+<svelte:head><title>Patterns and forecast — Strange Ramblings</title><meta name="robots" content="noindex" /></svelte:head>
 
 <HomeFrame
   path="/home/people/patterns"
-  kicker="Home · People / Patterns"
-  title={['How the family', 'moves']}
-  standfirst="Ninety days of everyone's trail, read for its habits: where each person goes and what kind of place it is, the shape of their day, who they are with, what they travel for what they stay, and what their steps do on the days they go out."
+  kicker="Home · People / Patterns &amp; forecast"
+  title={['How the family moves,', 'and what comes next']}
+  standfirst="Where everyone is likely to be this week, from ninety days of what they have done and from the family diary, which jkai reads for school holidays, trips and days off and clears of noise. Then the patterns it comes from."
   {summary}
+  tabs={VIEWS}
+  ontab={goTo}
   footer={['strangeramblings.com/home/people/patterns', 'Rebuilt nightly from the trail and the app', 'Owner · the whole household']}
 >
   <PeopleNav active="patterns" />
@@ -150,21 +162,48 @@
         {/if}
       </section>
 
+      <section class="card wide" id="forecast" aria-labelledby="wa-h">
+        <p class="kicker">The next seven days</p>
+        <h2 id="wa-h">Where {focus ? focus.displayName : 'everyone'} is likely to be</h2>
+        {#if data.ahead}
+          <p class="strap">From what {focus ? 'they have' : 'each person has'} done on days like these, recent weeks counting for more, and from the family diary as jkai reads it: no school run in the holidays, nothing expected of anyone who is away.</p>
+          <WeekAhead ahead={data.ahead} names={data.names} places={data.placeNames} person={data.person} />
+        {:else}
+          <p class="strap quiet">Not built yet. It is built at 2am.</p>
+        {/if}
+      </section>
+
+      <span id="changes" class="anchor"></span>
+      {#await data.odds}
+        <ForecastInsights changes={data.changes} odds={[]} health={data.health} names={data.everyone} isOwner digestAt={data.digestAt} top1={data.scorecard?.odds?.top1 ?? null} />
+      {:then odds}
+        <ForecastInsights changes={data.changes} odds={odds ?? []} health={data.health} names={data.everyone} isOwner digestAt={data.digestAt} top1={data.scorecard?.odds?.top1 ?? null} />
+      {/await}
+
+      <section class="card" id="score" aria-labelledby="sc-h">
+        <p class="kicker">Scorecard</p>
+        <h2 id="sc-h">How often the forecast is right</h2>
+        <ForecastScore card={data.scorecard} names={data.everyone} />
+      </section>
+
+      <section class="card wide" id="diary" aria-labelledby="di-h">
+        <p class="kicker">The diary</p>
+        <h2 id="di-h">What jkai made of what is coming</h2>
+        <p class="strap">Every entry in the family calendar and the trip planner for the next two months. What you have told jkai settles it; anything it is not sure of waits for you and changes nothing until then. Your word stands, and jkai remembers it.</p>
+        {#if form && 'ruled' in form}<p class="strap" role="status">Saved: “{form.ruled}”. The next seven days follow it now.</p>{/if}
+        {#if form && 'diaryError' in form}<p class="strap" role="alert">Not saved: {form.diaryError}</p>{/if}
+        {#if data.diary}<DiaryRead items={data.diary} names={data.everyone} today={data.today} />{:else}<p class="strap" role="alert">The diary could not be read just now, so the forecast is going by habit alone.</p>{/if}
+        <h3>Days off school the diary does not say</h3>
+        <HolidayForm holidays={data.holidays} today={data.today} {form} />
+      </section>
+
+      <span id="patterns" class="anchor"></span>
       {#if data.latest.length}
         <section class="card wide" aria-labelledby="lt-h">
           <p class="kicker">Trips</p>
           <h2 id="lt-h">The latest journeys</h2>
           <TripRows trips={data.latest} names={data.names} showPerson={!focus} limit={8} />
           <p class="strap more"><a href={tripsHref({})}>Every journey, with filters</a></p>
-        </section>
-      {/if}
-
-      {#if data.ahead}
-        <section class="card wide" aria-labelledby="wa-h">
-          <p class="kicker">The next seven days</p>
-          <h2 id="wa-h">Where {focus ? focus.displayName : 'everyone'} is likely to be</h2>
-          <p class="strap">From what {focus ? 'they have' : 'each person has'} done on days like these, recent weeks counting for more. Habits, not plans: the diary is not read here. School follows the breaks in the family calendar.</p>
-          <WeekAhead ahead={data.ahead} names={data.names} places={data.placeNames} person={data.person} />
         </section>
       {/if}
 
@@ -345,6 +384,10 @@
 <PlaceMapDialog place={mapPlace} onclose={() => (mapPlace = null)} />
 
 <style>
+  .anchor {
+    grid-column: 1 / -1;
+    height: 0;
+  }
   .place-btn {
     display: block;
     padding: 0;

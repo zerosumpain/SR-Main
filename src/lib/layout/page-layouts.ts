@@ -75,7 +75,6 @@ export const PAGE_LAYOUTS: Record<string, LayoutChoice> = {
   //     rail would cramp (/home/people's travel desk, the news story).
   '/home/backlog': { layout: 'stream' },
   '/home/people': { layout: 'stream' },
-  '/home/people/forecast': { layout: 'stream' },
   '/home/people/patterns': { layout: 'stream' },
   '/home/people/patterns/trips': { layout: 'stream' },
   '/home/people/patterns/trips/compare': { layout: 'stream' },

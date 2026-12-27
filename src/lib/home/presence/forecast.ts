@@ -119,14 +119,21 @@ export interface Holiday {
   label?: string;
 }
 
+/** Somebody away, or off work, from one local date to another, inclusive. */
+export interface PersonSpan { subject: string; from: string; to: string; title: string }
+
 /**
- * The owner's hand-entered term breaks and the places they apply to. On a
- * holiday a routine to or from a school is not expected — not offered, not
- * "overdue", and the day is not counted against it.
+ * The days that are not ordinary ones: term breaks, and out of the diary
+ * (`diary.ts`) who is away and who is off work. On one of them the routines it
+ * touches are not expected — not offered, not "overdue", and the day is not
+ * counted against them.
  */
 export interface SchoolCalendar {
   holidays: readonly Holiday[];
   schoolIds: ReadonlySet<string>;
+  away?: readonly PersonSpan[];
+  offWork?: readonly PersonSpan[];
+  workIds?: ReadonlySet<string>;
 }
 
 export const NO_SCHOOL_CALENDAR: SchoolCalendar = { holidays: [], schoolIds: new Set() };
@@ -148,9 +155,16 @@ export const holidayOn = (cal: SchoolCalendar, date: string): Holiday | null =>
 
 const isSchoolRoutine = (r: { fromId: string; toId: string }, cal: SchoolCalendar) => cal.schoolIds.has(r.fromId) || cal.schoolIds.has(r.toId);
 
-/** Whether a routine is off for the day because school is. PURE. */
-export const offForHoliday = (r: { fromId: string; toId: string }, cal: SchoolCalendar, date: string) =>
-  isSchoolRoutine(r, cal) && holidayOn(cal, date) != null;
+const spanOn = (list: readonly PersonSpan[] | undefined, subject: string, date: string): PersonSpan | null =>
+  list?.find((x) => x.subject === subject && date >= x.from && date <= x.to) ?? null;
+/** Why somebody is away that day, if they are. PURE. */
+export const awayOn = (cal: SchoolCalendar, subject: string, date: string) => spanOn(cal.away, subject, date);
+export const offWorkOn = (cal: SchoolCalendar, subject: string, date: string) => spanOn(cal.offWork, subject, date);
+
+/** Whether a routine is off for the day: school is, its person is away, or it is their work and they are off it. PURE. */
+export const offForHoliday = (r: { subject: string; fromId: string; toId: string }, cal: SchoolCalendar, date: string) =>
+  (isSchoolRoutine(r, cal) && holidayOn(cal, date) != null) || awayOn(cal, r.subject, date) != null ||
+  (!!cal.workIds && (cal.workIds.has(r.fromId) || cal.workIds.has(r.toId)) && offWorkOn(cal, r.subject, date) != null);
 
 /** A weekday is one a routine keeps to when it ran on at least this share of them… */
 export const WEEKDAY_KEEP_SHARE = 0.5;
@@ -194,8 +208,8 @@ export function routinesOf(routes: RouteInsight[], now: Date, days: number, cal:
       // holiday days before it.
       const first = Math.min(...slot.map((t) => +new Date(t.start)));
       const since = Math.min(days, Math.ceil((+now - first) / 86_400_000));
-      // A school's holidays are not days it could have run.
-      const skip = isSchoolRoutine(r, cal) ? (d: string) => holidayOn(cal, d) != null : undefined;
+      // A school's holidays are not days it could have run, nor are its person's days away. One it ran on, it could.
+      const ran = new Set(dates), skip = (d: string) => !ran.has(d) && offForHoliday(r, cal, d);
       const weekdays = keptWeekdays(dates, dayType, +now, since, skip);
       const keptDates = weekdays ? dates.filter((d) => weekdays.includes(localClock(Date.parse(`${d}T12:00:00Z`)).weekday)) : dates;
       const possible = weekdays ? weekdays.reduce((n, w) => n + weekdayCounts(+now, since, skip)[w], 0) : dayTypeCounts(+now, since, skip)[dayType];
@@ -460,6 +474,7 @@ export interface PlaceOdds {
 export function placeOdds(routes: RouteInsight[], subject: string, fromId: string, now: Date, cal: SchoolCalendar = NO_SCHOOL_CALENDAR): PlaceOdds | null {
   const clock = localClock(now), dayType = dayTypeOf(clock.weekday);
   const holiday = holidayOn(cal, clock.date) != null;
+  if (awayOn(cal, subject, clock.date)) return null;
   const weights = new Map<string, { to: string; w: number; minutes: number[] }>();
   let total = 0, samples = 0;
   for (const r of routes) {

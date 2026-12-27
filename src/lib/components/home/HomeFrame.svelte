@@ -17,6 +17,7 @@
   import type { Snippet } from 'svelte';
   import PageFrame from '$lib/components/sr/PageFrame.svelte';
   import TitleBand from '$lib/components/sr/TitleBand.svelte';
+  import HomeCheck from './HomeCheck.svelte';
 
   interface SummaryCell {
     label: string;
@@ -85,6 +86,7 @@
     {#snippet head()}
       <TitleBand {kicker} {title} strap={standfirst} {summary} />
     {/snippet}
+    <HomeCheck />
     {@render children()}
   </Layout>
 </PageFrame>

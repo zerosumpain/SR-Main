@@ -1,6 +1,6 @@
 {
  "$comment": "Written by scripts/check-design-system.mjs --update / --report. Read by /admin/estate/design-system.",
- "generatedAt": "2026-12-27T07:12:21.799Z",
+ "generatedAt": "2026-12-27T10:53:36.212Z",
  "total": 42,
  "byCategory": {
   "colour": 19,
@@ -908,24 +908,6 @@
    "offSystem": 0
   },
   {
-   "route": "/home/people/forecast",
-   "file": "src/routes/home/people/forecast/+page.svelte",
-   "frame": "HomeFrame",
-   "onLayout": true,
-   "layout": {
-    "layout": "stream",
-    "sections": null
-   },
-   "grids": {
-    "chips": 1,
-    "cols": 1,
-    "figures": 3,
-    "tiles": 2
-   },
-   "grid": 0,
-   "offSystem": 0
-  },
-  {
    "route": "/home/people/patterns",
    "file": "src/routes/home/people/patterns/+page.svelte",
    "frame": "HomeFrame",
@@ -938,9 +920,9 @@
     "cards": 2,
     "chips": 1,
     "cols": 2,
-    "figures": 3,
+    "figures": 4,
     "split": 1,
-    "tiles": 3
+    "tiles": 4
    },
    "grid": 0,
    "offSystem": 0

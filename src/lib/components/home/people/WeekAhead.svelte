@@ -18,7 +18,7 @@
   const LONG = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
   const pct = (n: number) => `${Math.round(n * 100)}%`;
   const nameOf = (s: string) => names[s] ?? s;
-  const people = $derived(Object.keys(names).filter((s) => (!person || s === person) && ahead.days.some((d) => d.out[s])));
+  const people = $derived(Object.keys(names).filter((s) => (!person || s === person) && ahead.days.some((d) => d.out[s] || d.gone?.some((g) => g.subject === s))));
   const what = (e: Expected) => (e.what.startsWith('kind:') ? categoryLabel(e.category) : (places[e.places[0]?.placeId] ?? categoryLabel(e.category)));
   /** "usually Town": only when one place is most of it. */
   const usually = (e: Expected) => (e.what.startsWith('kind:') && e.places[0]?.share >= 0.5 ? places[e.places[0].placeId] : null);
@@ -36,6 +36,16 @@
     while (d.away && ahead.days[j + 1]?.away === d.away) j++;
     return [{ d, to: j > i ? ahead.days[j] : null }];
   }));
+  /** What the diary puts in a day: who is away or off work, and where somebody has to be. */
+  function diaryOf(d: StoredAhead['days'][number]) {
+    const mine = (s: string) => !person || s === person, by = new Map<string, string[]>();
+    for (const g of d.gone ?? []) if (mine(g.subject)) by.set(g.title, [...(by.get(g.title) ?? []), nameOf(g.subject)]);
+    return [
+      ...[...by].map(([title, who]) => ({ what: title, who: `${who.join(', ')} away`, when: '' })),
+      ...(d.offWork ?? []).filter(mine).map((s) => ({ what: 'Off work', who: nameOf(s), when: '' })),
+      ...(d.plans ?? []).filter((p) => !person || !p.who.length || p.who.includes(person)).map((p) => ({ what: p.title, who: p.who.map(nameOf).join(', ') || 'somebody', when: [p.start == null ? 'all day' : `${hhmm(p.start)}${p.end == null || p.end === p.start ? '' : ` to ${hhmm(p.end)}`}`, p.location].filter(Boolean).join(' · ') })),
+    ];
+  }
   /** Everybody's lines for a day, or the picked person's; the same outing by several people is one line. */
   function linesFor(d: StoredAhead['days'][number]) {
     const mine = d.expected.filter((e) => !person || e.subject === person), by = new Map<string, Expected[]>();
@@ -60,7 +70,7 @@
                 <span class="bars" role="img" aria-label={`${nameOf(s)}, ${LONG[d.weekday]}: chance of being out ${PARTS.map((p) => `${p.label} ${pct(o[p.id])}`).join(', ')}`}>
                   {#each PARTS as p (p.id)}<span class="slot" title={`${nameOf(s)}, ${LONG[d.weekday]} ${p.label}: ${pct(o[p.id])} likely to be out`}><span class:strong={o[p.id] >= LIKELY} style:height={`${Math.max(3, o[p.id] * 100)}%`}></span></span>{/each}
                 </span>
-              {:else}<span class="none">{d.away ? 'away' : '—'}</span>{/if}
+              {:else}<span class="none">{d.away || d.gone?.some((g) => g.subject === s) ? 'away' : '—'}</span>{/if}
             </td>
           {/each}
         </tr>
@@ -77,10 +87,11 @@
       <h4>{LONG[d.weekday]} {Number(d.date.slice(8))}{to ? ` to ${LONG[to.weekday]} ${Number(to.date.slice(8))}` : ''}{#if d.off && !d.away}<small>{d.off}</small>{/if}</h4>
       {#if d.away}
         <p>Away: {d.away}. Nothing is predicted.</p>
-      {:else if !lines.length && !d.full.length && !d.empty.length}
+      {:else if !lines.length && !d.full.length && !d.empty.length && !diaryOf(d).length}
         <p class="quiet">No habit strong enough to call{d.date === ahead.days[0]?.date ? ' for what is left of the day' : ''}.</p>
       {:else}
         <ul>
+          {#each diaryOf(d) as x, i (i)}<li><strong>{x.what}</strong> <span class="ch">diary</span> <span class="who">{x.who}</span>{#if x.when}<small>{x.when}</small>{/if}</li>{/each}
           {#each lines as l (l.top.what)}
             <li>
               <strong>{what(l.top)}</strong> <span class="ch" class:maybe={l.best < LIKELY}>{l.best >= LIKELY ? 'likely' : 'possible'}</span>

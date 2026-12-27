@@ -119,7 +119,7 @@ describe('movement for the think loop', () => {
       expect(text.match(/Sample Museum/g)).toHaveLength(1);
       expect(text).toContain('Alex and Sam got to Sample Museum');
       expect(text).toContain('Sam (70%, 9 of 11) at sport');
-      expect(text).toContain('from what they usually do and not from any plan');
+      expect(text).toContain('from what they usually do and what the family diary says');
       expect(text).not.toMatch(/Clinic|health/i);
     });
     it('gives the journeys, the week ahead and activity as sections, with how good the predictions are', async () => {

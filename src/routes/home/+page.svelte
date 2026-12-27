@@ -175,7 +175,7 @@
         <p class="note">Reading the routines…</p>
       {/if}
       {#if ahead?.isOwner}
-        <p class="more"><a class="link" href="/home/people/forecast">The forecast, and what changed →</a></p>
+        <p class="more"><a class="link" href="/home/people/patterns#forecast">The forecast, and what changed →</a></p>
         <p class="more"><a class="link" href="/home/people/patterns">Ninety days of patterns →</a></p>
       {:else}
         <p class="more"><a class="link" href="/home/people">Your routines, what changed, and your week →</a></p>

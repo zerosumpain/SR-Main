@@ -13,14 +13,17 @@
 
 import { and, asc, eq, gte, inArray, isNotNull, like, lte } from 'drizzle-orm';
 import { db } from '$lib/db';
-import { appSettings, daydreamPlaces, daydreamTrail, trip } from '$lib/db/schema';
+import { appSettings, daydreamPlaces, daydreamTrail } from '$lib/db/schema';
 import { getSetting, setSetting } from '$lib/server/models/settings';
+import { idOf } from './checked';
+import { loadHeld } from './checked.server';
 import { metresBetween } from './cluster';
 import { pilotDay, type DayPoint } from './companion-accounts';
 import { dayBounds, heartRateAt } from './day-timeline';
-import { localClock, type SchoolCalendar } from './forecast';
+import { holidayOn, localClock, offForHoliday, type SchoolCalendar } from './forecast';
+import type { Plan } from './diary';
 import { offsetOn } from './forecast-digest.server';
-import { loadSchoolCalendar } from './forecast.server';
+import { loadEffects, loadSchoolCalendar } from './forecast.server';
 import { dailyHealth, type HealthDay } from './health-week';
 import { insightMembers, trailRows } from './insights.server';
 import { placeTitle, type InsightFix } from './insights';
@@ -31,7 +34,7 @@ import { trailGeneration } from './trail-generation';
 import { MAX_USABLE_ACCURACY_M } from './types';
 import { EMPTY_LOG, afterMerges, findTrip, mergeLog, readHousehold, readTripId, type HouseholdRead, type LoggedTrip, type TripLog } from './trip-log';
 import { AHEAD_KEY, FORGOTTEN_KEY, MONTH_PREFIX, forgetTrips, without } from './trip-log-forget';
-import { asHouse, lapsedHabits, learnFrom, scoreAhead, weekAhead, type AheadDay, type AheadScore, type AwaySpan, type Lapsed } from './week-ahead';
+import { LEARN_DAYS, asHouse, diaryOn, lapsedHabits, learnFrom, scoreAhead, weekAhead, type AheadDay, type AheadScore, type Lapsed } from './week-ahead';
 
 const DAY = 86_400_000;
 /** The first build reaches back over everything there is. */
@@ -110,12 +113,12 @@ async function addHealth(log: TripLog, members: readonly Member[], now: Date): P
   }
 }
 
-function buildAhead(read: HouseholdRead, places: readonly PatternPlace[], cal: SchoolCalendar, now: Date): StoredAhead {
+function buildAhead(read: HouseholdRead, places: readonly PatternPlace[], cal: SchoolCalendar, plans: readonly Plan[], now: Date): StoredAhead {
   const home = places.find((p) => p.id === read.homeId), byId = new Map(places.map((p) => [p.id, p]));
   const far = (id: string) => { const p = byId.get(id); return !!home && !!p && metresBetween(home.lat, home.lon, p.lat, p.lon) / 1000 > FAR_KM; };
   const learned = learnFrom(read.visits, read.days, read.homeId, far), today = localClock(now).date;
   return {
-    generatedAt: now.toISOString(), days: weekAhead(learned, read.visits, today, cal, [], 8),
+    generatedAt: now.toISOString(), days: weekAhead(learned, read.visits, today, cal, plans, 8),
     score: { person: scoreAhead(learned, today, cal), house: scoreAhead(asHouse(learned), today, cal), out: scoreAhead({ ...learned, at: learned.parts }, today, cal) },
     lapsed: lapsedHabits(learned, today, cal),
   };
@@ -142,7 +145,7 @@ export async function buildTripLog(input: { rows: InsightFix[]; windowDays: numb
   if (input.health) await addHealth(log, members, now);
   await writeMonths(log, new Set(months));
   await breathe();
-  await setSetting(AHEAD_KEY, buildAhead(read, places, await loadSchoolCalendar(), now));
+  await setSetting(AHEAD_KEY, buildAhead(read, places, await loadSchoolCalendar(now), (await loadEffects(now)).plans, now));
   // Asked again since this began: the mark stays, and the next build does it again.
   const marks = await readForgotten(), left = Object.fromEntries(Object.entries(marks).filter(([s, at]) => forgotten[s] !== at));
   for (const s of Object.keys(left)) await forgetTrips(s, db, left[s]);
@@ -158,6 +161,14 @@ export async function patternPlaces(): Promise<{ places: PatternPlace[]; homeId:
     homeId: home?.id ?? null,
     places: rows.map((p) => { const t = types[p.id]; return { id: p.id, label: p.label, kind: p.kind, lat: p.lat, lon: p.lon, radiusM: p.radiusM, source: p.source, suggestedLabel: p.suggestedLabel, suggestedKind: p.suggestedKind, firstSeenAt: p.firstSeenAt, ...(t ? { lookup: { category: t.category, type: t.type, name: t.name } } : {}) }; }),
   };
+}
+
+/** The week ahead alone, read again: he changed what a day in it is. */
+export async function rebuildAhead(now = new Date()): Promise<void> {
+  const members = await insightMembers({ kind: 'owner' });
+  const [rows, { places, homeId }] = await Promise.all([trailRows('patterns', members.map((m) => m.subject), LEARN_DAYS, now), patternPlaces()]);
+  const read = await readHousehold(rows, places, members, now, homeId, breathe);
+  if (read.days.length) await setSetting(AHEAD_KEY, buildAhead(read, places, await loadSchoolCalendar(now), (await loadEffects(now)).plans, now));
 }
 
 let live: { at: number; generation: number; key: string; value: Promise<TripLog> } | null = null;
@@ -208,27 +219,26 @@ export async function loadLog(from: string, to: string, now = new Date()): Promi
   };
 }
 
-/** Trips the family has planned: nobody's Tuesday is their usual one on them. */
-export async function awaySpans(today: string): Promise<AwaySpan[]> {
-  const rows = await db.select({ title: trip.title, from: trip.startDate, to: trip.endDate }).from(trip).where(and(inArray(trip.status, ['planned', 'active']), gte(trip.endDate, today)));
-  return rows;
-}
-
-/** The week ahead as the last night left it, from today on, with nothing said of a day they are away. */
-export async function loadAhead(now = new Date()): Promise<StoredAhead | null> {
+/** The week ahead as the last night left it, from today on, under what the diary says now: an entry read this morning counts this morning. `all`: with what jkai holds back, which only the check wants. */
+export async function loadAhead(now = new Date(), all = false): Promise<StoredAhead | null> {
   const { date: today, minute } = localClock(now);
-  const [stored, away, members] = await Promise.all([getSetting<StoredAhead>(AHEAD_KEY).catch(() => null), awaySpans(today).catch(() => []), insightMembers({ kind: 'owner' })]);
+  const [held, stored, cal, { plans }, members] = await Promise.all([all ? new Set<string>() : loadHeld(), getSetting<StoredAhead>(AHEAD_KEY).catch(() => null), loadSchoolCalendar(now), loadEffects(now), insightMembers({ kind: 'owner' })]);
   if (!stored?.days) return null;
   const may = new Set(members.map((m) => m.subject));
   const days = stored.days.filter((d) => d.date >= today).slice(0, 7).map((d) => {
-    const gone = away.find((a) => d.date >= a.from && d.date <= a.to);
-    if (gone) return { ...d, away: gone.title, expected: [], house: [], out: {}, empty: [], full: [] };
+    const diary = diaryOn(d.date, [...may], cal, plans);
+    if (diary.away) return { ...d, ...diary, expected: [], house: [], out: {}, empty: [], full: [] };
+    const here = (s: string) => may.has(s) && !diary.gone.some((g) => g.subject === s);
     // Today's shopping is not still to come at six in the evening.
     const ahead = <T extends { arriveTo: number }>(list: T[]) => (d.date === today ? list.filter((e) => e.arriveTo > minute) : list);
     const left = (list: typeof d.empty) => (d.date === today ? list.filter((w) => w.to > minute) : list);
-    return { ...d, house: ahead(d.house), empty: left(d.empty), full: left(d.full), expected: ahead(d.expected).filter((e) => may.has(e.subject)), out: Object.fromEntries(Object.entries(d.out).filter(([s]) => may.has(s))) };
+    return {
+      ...d, ...diary, off: holidayOn(cal, d.date)?.label ?? (holidayOn(cal, d.date) ? 'School is off' : null),
+      house: ahead(d.house), empty: left(d.empty), full: diary.gone.length ? [] : left(d.full), out: Object.fromEntries(Object.entries(d.out).filter(([s]) => here(s))),
+      expected: ahead(d.expected).filter((e) => here(e.subject) && !offForHoliday({ subject: e.subject, fromId: e.what, toId: e.what }, cal, d.date) && !held.has(idOf.ahead(e))),
+    };
   });
-  return { ...stored, days, lapsed: stored.lapsed.filter((x) => may.has(x.subject)) };
+  return { ...stored, days, lapsed: stored.lapsed.filter((x) => may.has(x.subject) && !held.has(idOf.lapsed(x))) };
 }
 
 export interface TripPath { points: DayPoint[] }

@@ -29,6 +29,8 @@ import {
 } from './agenda';
 import type { LiveState, RouteInsight } from './insights';
 import type { Routine, SchoolCalendar } from './forecast';
+import { titleKey } from './diary';
+import { loadNoise } from './diary.server';
 import { DEFAULT_SUBJECT } from './types';
 import { findSavedPlace, journeyFigures, profileFor } from './travel';
 
@@ -207,7 +209,9 @@ export async function loadAgenda(input: {
   if (!read.available) {
     return { items: [], calendars: [], calendarMap, unlocated: 0, available: false, partial: false, error: read.error };
   }
-  const events: AgendaEvent[] = read.events.map((e, i) => ({
+  // What the forecast leaves out as noise is not coming up either.
+  const noise = new Set(await loadNoise(now).catch(() => []));
+  const events: AgendaEvent[] = read.events.filter((e) => !noise.has(titleKey(e.title))).map((e, i) => ({
     id: e.id && e.uid ? `${e.uid}:${e.start}` : `${i}:${e.start}`,
     title: e.title, start: e.start, end: e.end, location: e.location, calendar: e.calendar,
   }));
