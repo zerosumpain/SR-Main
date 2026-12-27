@@ -20,7 +20,7 @@ import type { PushMessage } from '$lib/server/apns';
 /** The app's names (`GameKind.title` in SR-AppleApp). */
 export const TITLES: Record<GameId, string> = {
   'tap-duel': 'Tap Duel',
-  'wordle-race': 'Wordle Race',
+  'wordle-race': 'Word Race',
   'quiz-night': 'Quiz Night',
   'anagram-blitz': 'Anagram Blitz',
   'maths-sprint': 'Quick Maths Sprint',
@@ -39,8 +39,8 @@ export const TITLES: Record<GameId, string> = {
   manhunt: 'Manhunt',
   homestead: 'Homestead',
   hometowns: 'Hometowns',
-  azul: 'Azul',
-  codenames: 'Codenames',
+  azul: 'Tile Table',
+  codenames: 'Spy Words',
   'snap-happy': 'Snap Happy',
   'daft-derby': 'Daft Derby',
   'biscuit-tower': 'Biscuit Tower',

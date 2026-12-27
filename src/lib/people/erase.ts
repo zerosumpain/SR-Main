@@ -291,6 +291,8 @@ export async function eraseRows(target: EraseTarget, executor: typeof db = db): 
     const favs = await tx.delete(newsFavourites).where(inArray(newsFavourites.ownerKey, addrs)).returning({ k: newsFavourites.newsKey });
     const reads = await tx.delete(newsReads).where(inArray(newsReads.ownerKey, addrs)).returning({ k: newsReads.newsKey });
     await tx.delete(appSettings).where(inArray(appSettings.key, addrs.map((a) => `news.lastVisit.${a}`)));
+    // Whom they were blocking in the family chat. Anybody blocking THEM: it ends by itself within a week.
+    await tx.delete(appSettings).where(inArray(appSettings.key, addrs.map((a) => `family.messageBlocks.${a}`)));
     out.newsRows = favs.length + reads.length;
 
     const days = await tx.delete(familyStepsDay).where(inArray(familyStepsDay.email, addrs)).returning({ d: familyStepsDay.day });

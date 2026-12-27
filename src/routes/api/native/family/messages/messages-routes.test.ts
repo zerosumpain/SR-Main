@@ -11,6 +11,7 @@ const h = vi.hoisted(() => ({
   replied: [] as Array<{ to: string; email: string; body: string }>,
   limited: false,
   deleted: [] as string[],
+  settings: new Map<string, unknown>(),
 }));
 
 vi.mock('$lib/server/native-handler', () => ({
@@ -21,8 +22,22 @@ vi.mock('$lib/server/native-handler', () => ({
     },
 }));
 
-vi.mock('$lib/server/access', () => ({ isOwnerEmail: (e: string) => OWNERS.includes(e.trim().toLowerCase()) }));
-vi.mock('$lib/family/roster.server', () => ({ familyId: (e: string) => `f_${e.split('@')[0]}` }));
+vi.mock('$lib/server/access', () => ({
+  isOwnerEmail: (e: string) => OWNERS.includes(e.trim().toLowerCase()),
+  getOwnerEmails: () => OWNERS,
+}));
+vi.mock('$lib/family/roster.server', () => ({
+  familyId: (e: string) => `f_${e.split('@')[0]}`,
+  familyRoster: async () => [
+    { id: 'f_kid', email: 'kid@example.test', name: 'Kid' },
+    { id: 'f_owner', email: 'owner@example.test', name: 'John' },
+  ],
+}));
+vi.mock('$lib/server/models/settings', () => ({
+  getSetting: async (k: string) => h.settings.get(k) ?? null,
+  setSetting: async (k: string, v: unknown) => void h.settings.set(k, v),
+  deleteSetting: async (k: string) => void h.settings.delete(k),
+}));
 
 function row(over: Partial<MessageRecord> = {}): MessageRecord {
   return {
@@ -57,6 +72,7 @@ vi.mock('$lib/family/messages.server', () => ({
 const list = await import('./+server');
 const replies = await import('./[id]/replies/+server');
 const one = await import('./[id]/+server');
+const blocks = await import('./blocks/+server');
 
 type Handler = (e: unknown) => Promise<Response>;
 function call(handler: unknown, opts: { method?: string; body?: unknown; id?: string } = {}) {
@@ -82,6 +98,7 @@ beforeEach(() => {
   h.replied = [];
   h.limited = false;
   h.deleted = [];
+  h.settings.clear();
 });
 
 describe('family messages — who gets in', () => {
@@ -164,5 +181,50 @@ describe('DELETE /api/native/family/messages/:id', () => {
     asMember('guest@example.test', ['games:self']);
     expect((await call(one.DELETE, { method: 'DELETE', id: 'm1' })).status).toBe(403);
     expect(h.deleted).toEqual([]);
+  });
+});
+
+describe('family messages — a temporary block', () => {
+  const put = (body: unknown) => call(blocks.PUT, { method: 'PUT', body });
+  const feed = async () => (await call(list.GET)).json();
+
+  it('takes their messages off the list, says until when, and gives them back', async () => {
+    const answer = await put({ personId: 'f_kid', hours: 8 });
+    expect(answer.status).toBe(200);
+    const { blocked } = await answer.json();
+    expect(blocked).toEqual([{ id: 'f_kid', name: 'Kid', until: expect.any(String) }]);
+    expect(Date.parse(blocked[0].until) - Date.now()).toBeGreaterThan(7.9 * 3_600_000);
+    expect(await feed()).toMatchObject({ messages: [], blocked });
+
+    expect(await (await put({ personId: 'f_kid', hours: 0 })).json()).toEqual({ blocked: [] });
+    expect(h.settings.size).toBe(0);
+    expect((await feed()).messages.map((m: { id: string }) => m.id)).toEqual(['m1']);
+  });
+
+  it('always shows a Bat phone message', async () => {
+    h.rows = [row({ body: '🦇 Bat phone — at school' }), row({ id: 'm2' })];
+    await put({ personId: 'f_kid', hours: 1 });
+    expect((await feed()).messages.map((m: { id: string }) => m.id)).toEqual(['m1']);
+  });
+
+  it('is only for the person who asked', async () => {
+    await put({ personId: 'f_kid', hours: 1 });
+    asMember('kid@example.test', ['family:circle']);
+    expect(await feed()).toMatchObject({ blocked: [], messages: [{ id: 'm1' }] });
+  });
+
+  it('lets a child block a parent, by any of their addresses', async () => {
+    asMember('kid@example.test', ['family:circle']);
+    expect((await put({ personId: 'f_owner', hours: 24 })).status).toBe(200);
+    expect((await feed()).messages[0].replies).toEqual([]);
+  });
+
+  it('refuses a stranger, a made-up length, themselves and nobody', async () => {
+    expect((await put({ personId: 'f_owner', hours: 1 })).status).toBe(404);
+    expect((await put({ personId: 'f_nobody', hours: 1 })).status).toBe(404);
+    expect((await put({ personId: 'f_kid', hours: 9999 })).status).toBe(400);
+    expect((await put(null)).status).toBe(400);
+    asMember('guest@example.test', ['games:self']);
+    expect((await put({ personId: 'f_kid', hours: 1 })).status).toBe(403);
   });
 });
