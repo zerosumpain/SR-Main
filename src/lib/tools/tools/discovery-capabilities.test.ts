@@ -84,6 +84,21 @@ describe('tool_search and the capability manifest', () => {
     expect(queued).toHaveLength(0);
   });
 
+  it('names the page for something kept off chat, and files no gap for it', async () => {
+    const mine = (await run({ query: 'merge the open pull request', requested: true }, ctxFor(owner))) as SearchData & { onPage?: Array<{ page: string; why: string }>; onPageNote?: string };
+    expect(mine.onPage).toEqual([expect.objectContaining({ page: '/releases/pulls', why: expect.stringContaining('deploys to production') })]);
+    expect(mine.onPageNote).toMatch(/link its page/);
+    expect(mine.notBuiltYet).toBeUndefined();
+    expect(queued).toHaveLength(0);
+    expect(await run({ query: 'merge the open pull request' }, ctxFor({ principalId: 'u_member1', via: 'session', attended: true, jobId: 'j', allowedTools: ['tool_search'] }))).not.toHaveProperty('onPage');
+    expect(await run({ query: 'which pull requests are open' }, ctxFor(owner))).not.toHaveProperty('onPage');
+  });
+
+  it('finds the advisories by the words John used', async () => {
+    const r = await run({ query: 'security advisories inspect current advisories findings status resolved sorted' }, ctxFor(owner));
+    expect(r.capabilities[0]).toMatchObject({ id: 'estate', status: 'live' });
+  });
+
   it('shows saved custom tools to an attended owner only', async () => {
     const mine = await run({ query: 'formula 1 driver standings' }, ctxFor(owner));
     expect(mine.tools.map((t) => t.name)).toContain('f1_driver_standings');

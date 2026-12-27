@@ -13,25 +13,30 @@ import type { CapabilityEntry } from '../types';
 //
 // PURE, like the rest of `$lib/capabilities`. Neither list is part of the
 // manifest: they are not in `capabilities.generated.json` and never reach the
-// catalogue, the prompt or jkai_help. They exist for the guard and for the
-// next person asking "why can't chat do that?".
+// catalogue or the prompt. They exist for the guard, for the next person asking
+// "why can't chat do that?", and, where an entry carries `ask`, for John asking
+// it: `tool_search` then names the page (`pageOnlyFor`). Without that, jkai
+// told him nothing could check his security advisories (2026-12-27) when a page
+// had been doing it for a fortnight.
 
 export interface PageOnlyEntry {
   /** `native:<family>`, `notify:<category>`, `event:<type>` or `action:<what>`. */
   key: string;
   /** One plain sentence: why this has no tool. */
   reason: string;
+  /** Set when it is something John might ask jkai for: what it is, where it is done, and the words that mean it. */
+  ask?: { title: string; page: string; keywords: string };
 }
 
 export const PAGE_ONLY: readonly PageOnlyEntry[] = [
   // Decided: these stay on their page (spec decision log, workflow knit).
-  { key: 'action:pull-merge', reason: 'Merging, closing or reverting a pull request deploys to production; it is pressed on the release desk, where the diff and the checks are in view.' },
-  { key: 'action:app-release', reason: 'Releasing an app build pushes it to the family\'s phones; the owner tests it first and presses release himself.' },
+  { key: 'action:pull-merge', reason: 'Merging, closing or reverting a pull request deploys to production; it is pressed on the release desk, where the diff and the checks are in view.', ask: { title: 'Merging, closing or reverting a pull request', page: '/releases/pulls', keywords: String.raw`\b(?:merg(?:e|ing)|clos(?:e|ing)|revert(?:ing)?|roll(?:ing)?\s*back)\b.*\b(?:pull\s+requests?|prs?|releases?|deploy(?:ment)?s?)\b` } },
+  { key: 'action:app-release', reason: 'Releasing an app build pushes it to the family\'s phones; the owner tests it first and presses release himself.', ask: { title: 'Releasing an app build to the family', page: '/admin/access/app', keywords: String.raw`\b(?:releas(?:e|ing)|send(?:ing)?|push(?:ing)?)\b.*\b(?:app|phone)\s+(?:build|version|update)\b` } },
   { key: 'action:alarm-raise', reason: 'Raising or holding the family alarm reaches every family phone; it is only ever pressed by a person in the app.' },
-  { key: 'action:share-link-write', reason: 'Making or revoking a share link, or setting its password, publishes private project pages; it is done on the project page.' },
-  { key: 'action:daydream-send', reason: 'Sending a daydream to someone and changing the autonomy level change what leaves the site unattended; both stay on the daydream pages.' },
-  { key: 'action:bank-reconnect', reason: 'Reconnecting a bank or an OAuth account is a consent screen in a browser; chat cannot and should not hold it.' },
-  { key: 'action:trip-decision', reason: 'Deciding a trip proposal is made on the trip page, beside the plan it changes.' },
+  { key: 'action:share-link-write', reason: 'Making or revoking a share link, or setting its password, publishes private project pages; it is done on the project page.', ask: { title: 'Making or revoking a share link', page: '/projects', keywords: String.raw`\b(?:mak(?:e|ing)|creat(?:e|ing)|new|revok(?:e|ing)|delet(?:e|ing)|password)\b.*\bshare\s+links?\b|\bshare\s+link\s+password\b` } },
+  { key: 'action:daydream-send', reason: 'Sending a daydream to someone and changing the autonomy level change what leaves the site unattended; both stay on the daydream pages.', ask: { title: 'Sending a daydream or changing its autonomy', page: '/jkai/daydreams', keywords: String.raw`\bsend(?:ing)?\b.*\bdaydreams?\b|\bdaydreams?\b.*\bautonomy\b|\bautonomy\b.*\bdaydreams?\b` } },
+  { key: 'action:bank-reconnect', reason: 'Reconnecting a bank or an OAuth account is a consent screen in a browser; chat cannot and should not hold it.', ask: { title: 'Reconnecting a bank or an account', page: '/admin/connections', keywords: String.raw`\b(?:reconnect(?:ing)?|re-?link(?:ing)?|re-?authori[sz](?:e|ing))\b` } },
+  { key: 'action:trip-decision', reason: 'Deciding a trip proposal is made on the trip page, beside the plan it changes.', ask: { title: 'Deciding a trip proposal', page: '/trips', keywords: String.raw`\b(?:accept|approv|reject|declin|decid)\w*\b.*\btrip\s+(?:proposals?|suggestions?|changes?)\b` } },
 
   // Phone plumbing: the app's own sign-in, pairing and delivery. Nothing here is a thing to ask jkai for.
   { key: 'native:account', reason: 'Deleting an account erases a person; it is done by that person on their own phone.' },
@@ -57,9 +62,8 @@ export const PAGE_ONLY: readonly PageOnlyEntry[] = [
   // Not built yet. A `planned` row covers nothing, so each of these says so here.
   { key: 'native:wildmind', reason: 'Wildmind is its own app and the phone draws its valley, chronicle and whispers from it directly; no chat tool has been built for it yet (the wildmind row is only planned), so it is the phone and the Wildmind page for now.' },
 
-  { key: 'notify:access', reason: 'Somebody asking to join the site; approving changes who can sign in and stays on the access page.' },
+  { key: 'notify:access', reason: 'Somebody asking to join the site; approving changes who can sign in and stays on the access page.', ask: { title: 'Approving somebody who asked to join', page: '/admin/access', keywords: String.raw`\b(?:approv|reject|declin|accept)\w*\b.*\b(?:access|join|sign[\s-]?ups?|members?)\b` } },
   { key: 'notify:chat', reason: 'jkai\'s own reply-ready notifications; the thread is the feature, and it is already where the owner is.' },
-  { key: 'notify:security', reason: 'The weekly advisory check names which versions the estate runs and which are vulnerable; that stays on the owner-only /admin/access/security?tab=advisories page, not in a chat tool.' },
   { key: 'notify:wildmind', reason: 'A death in the valley, or the best thing invented that day; a tap opens the phone\'s own Wildmind pages, which explain it. No chat tool has been built for Wildmind yet (the wildmind row is only planned).' },
 ];
 
@@ -76,6 +80,7 @@ export const COVERED_BY: Readonly<Record<string, string>> = {
   'notify:deploy': 'releases',
   'notify:uptime': 'estate_status',
   'notify:connections': 'connector_status',
+  'notify:security': 'security_advisories',
   'notify:reminder': 'followups',
   'notify:drive': 'files',
   'notify:system': 'event_monitor_list',
@@ -98,6 +103,13 @@ export const COVERED_BY: Readonly<Record<string, string>> = {
   'event:game.finished': 'games',
   'event:daydream.acted': 'solutions_register',
 };
+
+/** The page-only things a question is asking for, by their own words only: a loose match would wave him off a tool that exists. */
+export function pageOnlyFor(query: string, entries: readonly PageOnlyEntry[] = PAGE_ONLY) {
+  return entries.flatMap((e) =>
+    e.ask && new RegExp(e.ask.keywords, 'i').test(query) ? [{ title: e.ask.title, page: e.ask.page, why: e.reason }] : [],
+  );
+}
 
 const SURFACE_KINDS = ['native', 'notify', 'event'] as const;
 

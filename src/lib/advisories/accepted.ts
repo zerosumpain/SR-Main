@@ -11,10 +11,14 @@
 // about SR-Drive. Each entry names the day it was checked; a review older than
 // the code it describes is the thing to distrust first.
 
+import { compareVersions } from './versions';
+
 export interface Acceptance {
   id: string;
   /** A repo ("SR-Main") or host ("strangeserv"); omitted = everywhere. */
   scope?: string;
+  /** Holds only from this version up: for a fix the advisory never recorded. */
+  from?: string;
   reason: string;
   reviewed: string;
 }
@@ -48,13 +52,14 @@ export const ACCEPTED: Acceptance[] = [
   { id: 'GHSA-m6qr-m48x-3xhh', reason: 'Windows-only argument injection; nothing in the estate runs on Windows.', reviewed: '2026-12-12' },
   { id: 'GHSA-w3gc-668g-rf8f', reason: 'Windows-only command injection; nothing in the estate runs on Windows.', reviewed: '2026-12-12' },
 
-  // Umami: no upstream fix exists for this one.
+  // Umami: fixed upstream, but the advisory still says "patched: none" and
+  // "current (≥ 2.3.1, latest)", so every version matches it for ever.
   {
     id: 'GHSA-3xx8-742v-m4mq',
-    scope: 'strangeserv',
+    from: '3.2.0',
     reason:
-      'No upstream fix. The cache token is only usable against the dashboard API, and Caddy :3000 forward_auths every non-tracker path to the site login (401 for /api/websites and /share/* from outside, checked).',
-    reviewed: '2026-12-12',
+      'Fixed in Umami 3.2.0, though the advisory still lists no fix: a tracking token now has its own type and is refused as a share token. The published attack was run against both: it reads the data on 3.1.0 and gets a 401 on 3.5.1.',
+    reviewed: '2026-12-27',
   },
 
   // SvelteKit advisories fixed only in 3.x. Each needs a feature SR-Main does
@@ -74,7 +79,9 @@ export const ACCEPTED: Acceptance[] = [
   ...kit2('GHSA-27mw-82g8-phjj', 'Needs a prerendered page setting cache-control from untrusted input; this app prerenders nothing.'),
 ];
 
-export function acceptanceFor(id: string, aliases: string[], scope: string, list: Acceptance[] = ACCEPTED): Acceptance | null {
+export function acceptanceFor(id: string, aliases: string[], scope: string, version?: string, list: Acceptance[] = ACCEPTED): Acceptance | null {
   const ids = new Set([id, ...aliases]);
-  return list.find((a) => ids.has(a.id) && (!a.scope || a.scope === scope)) ?? null;
+  // An unreadable version does not get the benefit of the doubt.
+  const recent = (a: Acceptance) => !a.from || (compareVersions(version ?? '', a.from) ?? -1) >= 0;
+  return list.find((a) => ids.has(a.id) && (!a.scope || a.scope === scope) && recent(a)) ?? null;
 }

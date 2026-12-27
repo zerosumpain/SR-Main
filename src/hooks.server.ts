@@ -15,6 +15,7 @@ import '$lib/home/presence/chat-tools';
 import '$lib/daydream/notebook/chat-tools';
 import '$lib/releases/chat-tools';
 import '$lib/estate/chat-tools';
+import '$lib/advisories/chat-tools';
 import '$lib/nav/chat-tools';
 import '$lib/site-review/chat-tools';
 // WhatsApp reply codes reach the tool catalogue through a port, so

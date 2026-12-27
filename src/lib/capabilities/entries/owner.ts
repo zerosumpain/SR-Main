@@ -289,14 +289,14 @@ export const OWNER_ENTRIES: CapabilityEntry[] = [
   {
     id: 'estate',
     title: 'Estate and connections',
-    blurb: 'The estate — hosts and their health, which services answer, and the state of every connected account; pull health data again or test a mail account behind a light confirmation. Reconnecting an account stays on the page',
+    blurb: 'The estate — hosts and their health, which services answer, the state of every connected account, and the open security advisories against what it all runs; pull health data again or test a mail account behind a light confirmation. Reconnecting an account stays on the page',
     app: 'main',
     repo: 'SR-Main',
     status: 'live',
     toolsets: ['estate'],
-    tools: ['estate_status', 'connector_status', 'connector_resync', 'connector_test'],
-    keywords: [String.raw`\bestate\b|\b(?:servers?|hosts?|boxes)\s+(?:up|down|healthy|status|ok)\b|\bis\s+(?:everything|anything)\s+(?:up|down|broken)\b|\bconnect(?:ions?|ors?)\b|\bresync\b|\bre-?sync\s+(?:whoop|health)\b`],
-    pages: ['/admin/estate', '/admin/connections'],
+    tools: ['estate_status', 'connector_status', 'security_advisories', 'connector_resync', 'connector_test'],
+    keywords: [String.raw`\bestate\b|\b(?:servers?|hosts?|boxes)\s+(?:up|down|healthy|status|ok)\b|\bis\s+(?:everything|anything)\s+(?:up|down|broken)\b|\bconnect(?:ions?|ors?)\b|\bresync\b|\bre-?sync\s+(?:whoop|health)\b|\bsecurity\s+(?:advisor(?:y|ies)|checks?|scans?|updates?|holes?)\b|(?<!travel\s)\badvisories\b|\bvulnerab(?:le|ilit(?:y|ies))\b|\bcves?\b|\bdependabot\b`],
+    pages: ['/admin/estate', '/admin/connections', '/admin/access/security?tab=advisories'],
     memberSafe: false,
   },
   {

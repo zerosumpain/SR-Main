@@ -129,6 +129,13 @@ describe('acceptances', () => {
     expect(acceptanceFor('GHSA-pxg6-pf52-xh8x', [], 'SR-Drive')).toBeNull();
   });
 
+  it('hold only from the version that carries the fix', () => {
+    for (const host of ['strangeserv', 'porkserv']) expect(acceptanceFor('GHSA-3xx8-742v-m4mq', [], host, '3.5.1')?.reason).toMatch(/3\.2\.0/);
+    expect(acceptanceFor('GHSA-3xx8-742v-m4mq', [], 'porkserv', '3.1.0')).toBeNull();
+    expect(acceptanceFor('GHSA-3xx8-742v-m4mq', [], 'porkserv', 'latest')).toBeNull();
+    expect(acceptanceFor('GHSA-3xx8-742v-m4mq', [], 'porkserv')).toBeNull();
+  });
+
   it('match on an alias as well as the id', () => {
     expect(acceptanceFor('CVE-0000-1', ['GHSA-ghv9-86vm-4v8m'], 'SR-Drive')).not.toBeNull();
   });
