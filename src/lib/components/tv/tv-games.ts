@@ -79,6 +79,7 @@ export const GAME_OPTIONS_MORE: Record<string, TvOption[]> = {
   azul: [],
   'snap-happy': [DIFFICULTY],
   'iron-roads': [],
+  'biscuit-raid': [{ ...DIFFICULTY, label: 'Time to choose', choices: [{ value: 'easy', label: 'Relaxed' }, { value: 'medium', label: 'Normal' }, { value: 'hard', label: 'Brisk' }] }],
   'biscuit-tower': [{ ...DIFFICULTY, label: 'Crane speed', choices: [{ value: 'easy', label: 'Gentle' }, { value: 'medium', label: 'Brisk' }, { value: 'hard', label: 'Wild' }] }],
 };
 Object.assign(GAME_OPTIONS, GAME_OPTIONS_MORE);
@@ -94,6 +95,7 @@ export const GAME_BLURBS: Record<string, string> = {
   'snap-happy': 'The TV flicks through pictures. Snap on your phone when the target shows — and not a moment before.',
   'iron-roads': 'Build railways across the North East from Darlington. Your secret routes stay on your phone.',
   'biscuit-tower': 'Take turns dropping biscuits, mugs and the teapot from a swinging crane. Topple it and the round ends.',
+  'biscuit-raid': 'You are mice in the larder. Creep on for more crumbs, or run home before trouble strikes twice.',
   azul: 'Draft coloured tiles and build the wall. Two to four players, the board on the TV.',
   boggle: 'Trace words on your phone through touching letters. Find the Kelly word for double.',
 };

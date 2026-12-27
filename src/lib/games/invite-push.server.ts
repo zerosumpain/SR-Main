@@ -44,6 +44,7 @@ export const TITLES: Record<GameId, string> = {
   'snap-happy': 'Snap Happy',
   'biscuit-tower': 'Biscuit Tower',
   'iron-roads': 'Iron Roads',
+  'biscuit-raid': 'Biscuit Raid',
 };
 
 const LEVELS: Record<Difficulty, string> = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
