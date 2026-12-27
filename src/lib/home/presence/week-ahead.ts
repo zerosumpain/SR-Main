@@ -18,7 +18,8 @@
 // "likely" has come true (`scoreAhead`: each of the last eight weeks predicted
 // a week ahead, from only what came before), and nothing is said of a day the family is away.
 
-import { dayTypeOf, holidayOn, localClock, type SchoolCalendar } from './forecast';
+import { awayOn, dayTypeOf, holidayOn, localClock, offWorkOn, type SchoolCalendar } from './forecast';
+import type { Plan } from './diary';
 import type { Category, Visit } from './patterns';
 import { circularMedianMinute } from './stats';
 
@@ -151,12 +152,13 @@ export function expectedOn(l: Learned, date: string, asOf: string, cal: SchoolCa
   for (const list of places.values()) {
     const { subject, what } = list[0], last = list.reduce((m, x) => (x.date > m ? x.date : m), '');
     const isSchool = cal.schoolIds.has(what);
-    if (list.length < MIN_DAYS || (off && isSchool)) continue;
+    const isWork = !!cal.workIds?.has(what);
+    if (list.length < MIN_DAYS || (off && isSchool) || awayOn(cal, subject, date) || (isWork && offWorkOn(cal, subject, date))) continue;
     // The holidays do not count against a school, nor against how long since they went.
     const idle = Array.from({ length: Math.max(0, daysApart(last, asOf) - 1) }, (_, i) => plusDays(last, i + 1)).filter((d) => !(isSchool && holidayOn(cal, d))).length;
     if (idle > STALE_DAYS) continue;
     // Every day like it in the window, and not only since they first went: three visits in a fortnight is not a habit yet.
-    const could = (seen.get(subject) ?? []).filter((d) => dayTypeOf(weekdayOf(d.date)) === type && !(isSchool && holidayOn(cal, d.date)));
+    const could = (seen.get(subject) ?? []).filter((d) => dayTypeOf(weekdayOf(d.date)) === type && !(isSchool && holidayOn(cal, d.date)) && !awayOn(cal, subject, d.date) && !(isWork && offWorkOn(cal, subject, d.date)));
     const went = new Map(list.map((x) => [x.date, x]));
     let hit = 0, all = 0, dayHit = 0, dayAll = 0;
     for (const d of could) {
@@ -230,14 +232,19 @@ export function windowsOf(hours: readonly HouseHour[], key: 'empty' | 'full', mi
 
 // ── The week ────────────────────────────────────────────────────────────────
 
-export interface AwaySpan { title: string; from: string; to: string }
 export interface AheadDay {
   date: string;
   weekday: number;
   /** School is off, and the calendar's word for why. */
   off: string | null;
-  /** The family is on a trip: nothing is predicted. */
+  /** Everybody is away: nothing is predicted. */
   away: string | null;
+  /** Somebody is, and what takes them. */
+  gone?: Array<{ subject: string; title: string }>;
+  /** Not at work, by the diary. */
+  offWork?: string[];
+  /** In the diary, and somebody has to be there. */
+  plans?: Plan[];
   expected: Expected[];
   /** Somebody from home, whoever it is. */
   house: Expected[];
@@ -247,19 +254,32 @@ export interface AheadDay {
   full: HouseWindow[];
 }
 
-export function weekAhead(l: Learned, visits: readonly Visit[], today: string, cal: SchoolCalendar, away: readonly AwaySpan[], days = AHEAD_DAYS): AheadDay[] {
-  const house = asHouse(l), partly = { ...l, at: l.parts }, people = [...new Set(l.seen.map((d) => d.subject))];
+/** What the diary says of a day, about these people. */
+export function diaryOn(date: string, people: readonly string[], cal: SchoolCalendar, plans: readonly Plan[]): Required<Pick<AheadDay, 'gone' | 'offWork' | 'plans'>> & { away: string | null } {
+  const gone = people.flatMap((subject) => { const a = awayOn(cal, subject, date); return a ? [{ subject, title: a.title }] : []; });
+  return {
+    gone, away: gone.length && gone.length === people.length ? gone[0].title : null,
+    offWork: people.filter((s) => offWorkOn(cal, s, date) && !gone.some((g) => g.subject === s)), plans: plans.filter((p) => p.date === date),
+  };
+}
+
+export function weekAhead(everyone: Learned, visits: readonly Visit[], today: string, cal: SchoolCalendar, plans: readonly Plan[] = [], days = AHEAD_DAYS): AheadDay[] {
+  const all = [...new Set(everyone.seen.map((d) => d.subject))];
   return Array.from({ length: days }, (_, i) => {
-    const date = plusDays(today, i), trip = away.find((a) => date >= a.from && date <= a.to) ?? null, off = holidayOn(cal, date);
-    const hours = trip ? null : houseOn(visits, l, date, today, cal);
+    const date = plusDays(today, i), diary = diaryOn(date, all, cal, plans), trip = diary.away, off = holidayOn(cal, date);
+    // The house is whoever is left in it.
+    const here = new Set(all.filter((s) => !diary.gone.some((g) => g.subject === s))), people = [...here];
+    const l = here.size === all.length ? everyone : { ...everyone, at: everyone.at.filter((x) => here.has(x.subject)), seen: everyone.seen.filter((x) => here.has(x.subject)), parts: everyone.parts.filter((x) => here.has(x.subject)) };
+    const house = asHouse(l), partly = { ...l, at: l.parts };
+    const hours = trip ? null : houseOn(here.size === all.length ? visits : visits.filter((v) => here.has(v.subject)), l, date, today, cal);
     // School fills the morning and the afternoon, and there is none: only like days can say.
     const like = off && dayTypeOf(weekdayOf(date)) === 'weekday' ? { ...partly, seen: partly.seen.filter((d) => holidayOn(cal, d.date) != null) } : { ...partly, seen: partly.seen.filter((d) => dayTypeOf(weekdayOf(d.date)) === 'weekend' || holidayOn(cal, d.date) == null) };
     const odds = trip ? [] : expectedOn(like, date, today, cal, 0);
     return {
-      date, weekday: weekdayOf(date), off: off ? off.label ?? 'School is off' : null, away: trip?.title ?? null,
+      date, weekday: weekdayOf(date), off: off ? off.label ?? 'School is off' : null, ...diary,
       expected: trip ? [] : expectedOn(l, date, today, cal), house: trip ? [] : expectedOn(house, date, today, cal),
       out: trip ? {} : Object.fromEntries(people.map((p) => [p, Object.fromEntries(PARTS.map((x) => [x.id, odds.find((e) => e.subject === p && e.what === x.id)?.chance ?? 0])) as Record<Part, number>])),
-      empty: hours ? windowsOf(hours, 'empty') : [], full: hours ? windowsOf(hours, 'full', LIKELY, 9, 21) : [],
+      empty: hours ? windowsOf(hours, 'empty') : [], full: hours && !diary.gone.length ? windowsOf(hours, 'full', LIKELY, 9, 21) : [],
     };
   });
 }

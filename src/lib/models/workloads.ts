@@ -661,6 +661,18 @@ export const SITE_WORKLOADS: WorkloadDef[] = [
       'Inherits the default JKAI chat model unless explicitly pinned. Reads cited sources with tools; source verification remains distinct from statistical support. Provider budgets still apply.',
   },
   {
+    id: 'home-check',
+    scope: 'site',
+    label: 'Home screens check',
+    blurb: 'Reads the family diary for the forecast, and checks what the home pages say against what jkai knows.',
+    key: 'home.check.model',
+    fallbackModelId: null,
+    requires: null,
+    catalogue: 'tools',
+    reason:
+      'Inherits the default JKAI chat model unless explicitly pinned: it is the same judgement he gets in chat, over the same memories. No tools: it answers with labels, and code decides what a label may do. Provider budgets still apply.',
+  },
+  {
     id: 'notebook-review',
     scope: 'site',
     label: 'Notebook note reviewer',

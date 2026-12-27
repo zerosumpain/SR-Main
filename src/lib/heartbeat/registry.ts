@@ -3,6 +3,7 @@ import { homeObserve } from './activities/home-observe';
 import { householdLive } from './activities/household-live';
 import { daydreamFeatures } from './activities/daydream-features';
 import { homePlaces } from './activities/home-places';
+import { homeCheck } from './activities/home-check';
 import { daydreamBank } from './activities/daydream-bank';
 import { daydreamNotebook } from './activities/daydream-notebook';
 import { daydreamThink } from './activities/daydream-think';
@@ -38,6 +39,7 @@ const handlers: ActivityHandler[] = [
   householdLive,
   daydreamFeatures,
   homePlaces,
+  homeCheck,
   daydreamBank,
   daydreamNotebook,
   daydreamThink,

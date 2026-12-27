@@ -131,6 +131,11 @@ export function aheadLines(m: MovementInputs, opts: { person?: string | null; mi
       const top = es[0], main = top.places[0], place = main && main.share >= 0.5 ? m.placeNames?.[main.placeId] : null;
       return `${listed(es.map((e) => `${nameOf(m, e.subject)} (${pct(e.chance)}, ${e.went} of ${e.of})`))} at ${top.what.startsWith('kind:') ? `${categoryLabel(top.category).toLowerCase()}${place ? `, usually ${place}` : ''}` : (place ?? categoryLabel(top.category).toLowerCase())} about ${String(Math.floor(top.arrive / 60) % 24).padStart(2, '0')}:${String(top.arrive % 60).padStart(2, '0')}`;
     });
+    // The diary first: a plan beats a habit.
+    const mine = (s: string) => !opts.person || s === opts.person;
+    for (const g of d.gone ?? []) if (mine(g.subject)) bits.unshift(`${nameOf(m, g.subject)} is away (${g.title})`);
+    for (const x of d.offWork ?? []) if (mine(x)) bits.unshift(`${nameOf(m, x)} is off work`);
+    for (const p of d.plans ?? []) if (!opts.person || !p.who.length || p.who.includes(opts.person)) bits.unshift(`in the diary: ${p.title}${p.who.length ? ` for ${listed(p.who.map((x) => nameOf(m, x)))}` : ''}${p.start == null ? '' : ` at ${String(Math.floor(p.start / 60)).padStart(2, '0')}:${String(p.start % 60).padStart(2, '0')}`}`);
     if (opts.person) { const o = d.out[opts.person], parts = o ? partsOut(o) : []; if (parts.length) bits.push(`likely out in the ${listed(parts)}`); }
     else for (const w of d.empty) bits.push(`house usually empty ${w.from / 60}:00 to ${w.to / 60}:00`);
     return [`${label}${d.off ? ` (${d.off})` : ''}: ${bits.length ? bits.join('; ') : 'no habit strong enough to call'}.`];
@@ -157,7 +162,7 @@ export function movementCardLines(m: MovementInputs, limit = 2300): string[] {
   const did = outingLines(m, now - 2 * 86_400_000, { max: 7, medical: false });
   if (did.length) lines.push(`What they did (last two days, from the phones): ${did.join('. ')}.`);
   const next = aheadLines(m, { min: 0.5, medical: false, school: false }).filter((l) => !/no habit strong enough/.test(l));
-  if (next.length) lines.push(`Likely in the next seven days, from what they usually do and not from any plan: ${next.join(' ')}${m.ahead?.score.person.likely.of ? ` A place called likely has been right ${pct(m.ahead.score.person.likely.right / m.ahead.score.person.likely.of)} of the time.` : ''}`);
+  if (next.length) lines.push(`Likely in the next seven days, from what they usually do and what the family diary says: ${next.join(' ')}${m.ahead?.score.person.likely.of ? ` A place called likely has been right ${pct(m.ahead.score.person.likely.right / m.ahead.score.person.likely.of)} of the time.` : ''}`);
   const stopped = lapsedLines(m);
   if (stopped.length) lines.push(`Seems to have stopped: ${stopped.slice(0, 2).join('; ')}.`);
   const r = m.report;

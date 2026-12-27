@@ -76,6 +76,8 @@ export const SPENDING_ACTIONS = [
   'daydream-mail',
   // What goes together across streams (2026-12-25): hourly, only when there is a new group.
   'daydream-joined',
+  // The home screens' check and the diary's reading (2026-12-27): hourly, and only what has changed.
+  'home-check',
   // A voucher for a shop he is standing in (2026-12-25): only when an email matches the place.
   'daydream-here',
   // Looks set off by a moment (2026-12-27): only when one has come and something bears on it.

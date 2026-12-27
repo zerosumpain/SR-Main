@@ -39,10 +39,27 @@ describe('what a day is likely to hold', () => {
 describe('the week', () => {
   const l = learned(tuesdays.map((d) => at(d, 'club')));
   it('has seven days, and predicts nothing of one they are away for', () => {
-    const w = weekAhead(l, [], TODAY, cal(), [{ title: 'A week by the sea', from: '2026-11-24', to: '2026-11-26' }]);
+    const w = weekAhead(l, [], TODAY, { ...cal(), away: [{ subject: 'alex', title: 'A week by the sea', from: '2026-11-24', to: '2026-11-26' }] });
     expect(w).toHaveLength(7);
     expect(w[0]).toMatchObject({ away: 'A week by the sea', expected: [], house: [], out: {} });
     expect(w[3].away).toBeNull();
+  });
+  it('leaves out only the one who is away, and never says everyone is in without them', () => {
+    const both: Learned = { ...l, at: [...l.at, ...tuesdays.map((d) => at(d, 'choir', { subject: 'sam' }))], seen: [...l.seen, ...back.map((date) => ({ subject: 'sam', date, away: false }))] };
+    const [day] = weekAhead(both, [], TODAY, { ...cal(), away: [{ subject: 'alex', title: 'A conference', from: TODAY, to: TODAY }] });
+    expect(day).toMatchObject({ away: null, gone: [{ subject: 'alex', title: 'A conference' }], full: [] });
+    expect(day.expected.map((e) => e.subject)).toEqual(['sam']);
+    expect(Object.keys(day.out)).toEqual(['sam']);
+  });
+  it('expects nobody at work on a day off, and does not count one against it', () => {
+    const work = learned(tuesdays.slice(1).map((d) => at(d, 'office', { category: 'work' }))), off = (date: string) => ({ ...cal(), workIds: new Set(['office']), offWork: [{ subject: 'alex', title: 'Off', from: date, to: date }] });
+    expect(expectedOn(work, TODAY, TODAY, off(TODAY))).toEqual([]);
+    expect(expectedOn(work, TODAY, TODAY, cal())[0]).toMatchObject({ went: 11, of: 12 });
+    expect(expectedOn(work, TODAY, TODAY, off(tuesdays[0]))[0]).toMatchObject({ went: 11, of: 11 });
+  });
+  it('carries what is in the diary for the day', () => {
+    const plan = { key: 'k', title: 'Dentist', who: ['alex'], date: '2026-11-25', start: 540, end: 570, location: null }, w = weekAhead(l, [], TODAY, cal(), [plan]);
+    expect(w.map((d) => d.plans?.length)).toEqual([0, 1, 0, 0, 0, 0, 0]);
   });
   it('joins hours into a stretch, on three days or more', () => {
     const hours = Array.from({ length: 24 }, (_, h) => ({ empty: h >= 9 && h < 12 ? 0.8 : 0, full: 0, days: 5 }));

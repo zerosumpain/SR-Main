@@ -13,6 +13,8 @@ import { eq } from 'drizzle-orm';
 import { db } from '$lib/db';
 import { daydreamPlaces } from '$lib/db/schema';
 import { getSetting, setSetting } from '$lib/server/models/settings';
+import { idOf } from './checked';
+import { loadHeld } from './checked.server';
 import { pilotSteps } from './companion-accounts';
 import { localClock } from './forecast';
 import { insightMembers, trailRows } from './insights.server';
@@ -32,7 +34,13 @@ export const PATTERNS_DAYS = 90;
 /** The pilot refuses a steps window over two days. */
 const STEP_WINDOW_DAYS = 2;
 
-export const loadPatterns = () => getSetting<PatternsReport>(PATTERNS_KEY).catch(() => null);
+/** As it was built. Only the check itself wants this one. */
+export const readPatterns = () => getSetting<PatternsReport>(PATTERNS_KEY).catch(() => null);
+/** Without the findings jkai holds back (`checked.ts`). */
+export async function loadPatterns(): Promise<PatternsReport | null> {
+  const [report, held] = await Promise.all([readPatterns(), loadHeld()]);
+  return report && { ...report, findings: report.findings.filter((f) => !held.has(idOf.finding(f.text))) };
+}
 export const loadHistory = async (): Promise<PatternsHistory> =>
   (await getSetting<PatternsHistory>(HISTORY_KEY).catch(() => null)) ?? EMPTY_HISTORY;
 

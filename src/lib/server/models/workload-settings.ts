@@ -45,7 +45,7 @@ export async function resolveWorkloadModel(def: WorkloadDef): Promise<ModelConte
   if (session) return session;
   const v = await getSetting<{ provider?: string; modelId?: string } | null>(def.key);
   if (v?.modelId) return coerceModelContext({ modelId: v.modelId });
-  if (def.id === 'daydream-review') return resolveChatTurnModel();
+  if (def.id === 'daydream-review' || def.id === 'home-check') return resolveChatTurnModel();
   // Unpinned, file analysis reads documents the way RAG answering does, so it
   // follows that role (which in turn follows the site default). Same rule in
   // SR-Drive and SR-Jkai-Core, which make the calls; Main holds the picker.
@@ -151,6 +151,9 @@ export const resolveExtractionModel = () => resolveById('extraction');
 
 /** Adjudicating one candidate duplicate pair against its evidence. */
 export const resolveResolutionModel = () => resolveById('resolution');
+
+/** Reading the family diary, and checking the home pages (`$lib/home-check`). */
+export const resolveHomeCheckModel = () => resolveById('home-check');
 
 /** Quiz Night's question writer, one call per game. */
 export const resolveGamesQuizModel = () => resolveById('games-quiz');
