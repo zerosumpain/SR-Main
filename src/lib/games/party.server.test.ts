@@ -26,6 +26,7 @@ import {
   tvStream,
 } from './party.server';
 import { verifySeat } from './party';
+import type { WireRoom as DerbyRoom } from './daft-derby';
 
 const tv = { id: 'tv_0123456789ab', name: 'Living room' };
 const john = { id: 'p_0123456789ab', name: 'John' };
@@ -181,6 +182,33 @@ describe('playing', () => {
     expect(roomStage(v.roomId!)?.phase).toBe('countdown');
     const seen = roomFor(v.roomId!, sam) as unknown as { players: { id: string; status: string }[] };
     expect(seen.players.map((p) => p.status)).toEqual(['joined', 'joined']);
+  });
+
+  it('Daft Derby runs from the TV: options kept, a pick on a phone, on to the race', () => {
+    vi.useFakeTimers();
+    try {
+      const { code } = openParty(tv);
+      const sam = joinGuest(code, 'Sam').memberId;
+      joinFamily(code, john);
+      tvAct(tv.id, 'pick', { game: 'daft-derby', options: { races: 2 } });
+      const roomId = tvAct(tv.id, 'start').roomId!;
+      const see = (id: string) => roomFor(roomId, id) as unknown as DerbyRoom;
+      vi.advanceTimersByTime(3_500);
+      expect(see(sam).phase).toBe('draft');
+      expect(see(sam).races).toBe(2);
+      const picker = see(sam).draft!.pickerId!;
+      const racer = see(sam).draft!.market[0];
+      memberAct(code, picker, 'pick', { racer });
+      expect(see(sam).players.find((p) => p.id === picker)?.team).toEqual([racer]);
+      for (let i = 0; i < 40 && see(sam).phase !== 'race'; i++) vi.advanceTimersByTime(10_000);
+      expect(see(sam).phase).toBe('race');
+      for (let i = 0; i < 400 && !see(sam).mine.options.length; i++) vi.advanceTimersByTime(300);
+      const { seq } = see(sam).turn!;
+      memberAct(code, sam, 'act', { seq, key: see(sam).mine.options[0] });
+      expect(see(sam).turn!.seq).toBeGreaterThan(seq);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('refuses to start with nobody, and says why on the party', () => {
