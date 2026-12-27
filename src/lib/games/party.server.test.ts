@@ -305,3 +305,37 @@ describe('the TV reports a drop', () => {
     expect(() => tvAct(tv.id, 'report', { turn: 1, outcome: 'settled', height: 1 })).not.toThrow();
   });
 });
+
+describe('Draw & Guess at the TV', () => {
+  it('streams each piece of a line to the TV as a change, and the words to the drawer alone', async () => {
+    const { code } = openParty(tv);
+    const ids = Array.from({ length: 6 }, (_, i) => joinGuest(code, `Player ${i}`).memberId);
+    tvAct(tv.id, 'pick', { game: 'draw-guess', options: { seconds: 60 } });
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+    try {
+      // More than the five an ordinary room holds.
+      tvAct(tv.id, 'start');
+      const screen = reader(await tvStream(tv));
+      await vi.advanceTimersByTimeAsync(3_500);
+      const roomId = partyByCode(code).roomId!;
+      type Wire = { phase: string; turn: { drawerId: string; choices: string[] | null; word: string | null } };
+      const seen = ids.map((id) => roomFor(roomId, id) as unknown as Wire);
+      expect(seen[0].phase).toBe('picking');
+      const drawer = seen[0].turn.drawerId;
+      expect(seen.filter((w) => w.turn.choices).length).toBe(1);
+
+      const word = seen[ids.indexOf(drawer)].turn.choices![0];
+      memberAct(code, drawer, 'pick', { index: 0 });
+      for (let i = 1; i <= 3; i++) memberAct(code, drawer, 'stroke', { id: 1, color: 'red', width: 6, points: [[i, i]] });
+
+      const frames: { drawing: { strokes: unknown[] | null; ops: { points: number[][] }[] | null } | null }[] = [];
+      while (frames.filter((f) => f.drawing?.ops?.length).length < 3) frames.push((await screen.until('room')).room as (typeof frames)[number]);
+      expect(frames.slice(-3).map((f) => f.drawing!.ops!.map((o) => o.points))).toEqual([[[[1, 1]]], [[[2, 2]]], [[[3, 3]]]]);
+      // Quoted, as a word on the wire would be: "ear" is also inside other text.
+      expect(JSON.stringify(frames)).not.toContain(`"${word}"`);
+      tvAct(tv.id, 'end');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

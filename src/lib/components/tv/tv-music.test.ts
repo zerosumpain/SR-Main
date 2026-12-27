@@ -14,6 +14,7 @@ describe('trackFor', () => {
   it('plays the quick track for games against the clock and the board track for the rest', () => {
     expect(trackFor('lobby', 'snap-happy', true)).toBe('quick');
     expect(trackFor('lobby', 'biscuit-tower', true)).toBe('quick');
+    expect(trackFor('lobby', 'draw-guess', true)).toBe('quick');
     expect(trackFor('lobby', 'iron-roads', true)).toBe('board');
     expect(trackFor('menu', 'quiz-night', true)).toBe('board');
   });

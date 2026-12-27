@@ -1464,7 +1464,12 @@ export function watch(id: string, onRoom: (room: WireRoom) => void, onGone: () =
   const live = get(id);
   const toScreen = live.rules.toScreen;
   if (!toScreen) throw new GameError(400, 'This game has no TV board yet.');
-  const change = () => onRoom(toScreen(live.room, Date.now()) as WireRoom);
+  // As `subscribe`: after the first frame, only what changed, for a game that can (a drawing).
+  let since: number | null = null;
+  const change = () => {
+    onRoom(toScreen(live.room, Date.now(), since) as WireRoom);
+    since = live.rules.revision?.(live.room) ?? null;
+  };
   live.emitter.on('change', change);
   live.emitter.once('gone', onGone);
   change();

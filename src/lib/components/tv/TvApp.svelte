@@ -22,6 +22,8 @@
   import SnapTable from '$lib/components/games/snap/SnapTable.svelte';
   import BiscuitTable from '$lib/components/games/biscuit/BiscuitTable.svelte';
   import IronTable from '$lib/components/games/iron/IronTable.svelte';
+  import DrawTable from '$lib/components/games/draw/DrawTable.svelte';
+  import type { ScreenRoom as DrawRoom } from '$lib/games/draw-guess';
   import type { ScreenRoom as IronRoom } from '$lib/games/iron-roads';
   import type { ScreenRoom as BiscuitRoom } from '$lib/games/biscuit-tower';
   import type { ScreenRoom as SnapRoom } from '$lib/games/snap-happy';
@@ -407,6 +409,8 @@
         <BiscuitTable room={room as BiscuitRoom} {skewMs} report={(b) => void tvParty({ action: 'report', ...b }).catch(() => {})} />
       {:else if party.game === 'iron-roads'}
         <IronTable room={room as IronRoom} {skewMs} />
+      {:else if party.game === 'draw-guess'}
+        <DrawTable room={room as DrawRoom} {skewMs} />
       {/if}
     </div>
     {#if roomPhase === 'lobby' && !sheet}
