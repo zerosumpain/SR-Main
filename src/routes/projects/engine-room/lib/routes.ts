@@ -217,6 +217,7 @@ export const ROUTE_LEDGER: Record<string, LedgerEntry> = {
   '/api/native/games': phone('app/surfaces', 'The games lobby: who to invite and what I’m in'),
   '/api/native/games/[id]': phone('app/api', 'One game room, and making a move'),
   '/api/native/games/[id]/stream': phone('app/api', 'A game room, live'),
+  '/api/native/games/daily': phone('app/api', 'Today’s word and family question, played whenever'),
   '/api/native/games/leaderboard': phone('app/api', 'The family’s games boards'),
   '/api/native/games/offline-results': phone('app/api', 'Games played with no internet, filed when the phone is back online'),
   '/api/native/games/suggestions': phone('app/api', 'Games the family would like to see one day'),

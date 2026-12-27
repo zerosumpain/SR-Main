@@ -126,6 +126,7 @@
 /api/native/games
 /api/native/games/[id]
 /api/native/games/[id]/stream
+/api/native/games/daily
 /api/native/games/leaderboard
 /api/native/games/offline-results
 /api/native/games/party/[code]/join

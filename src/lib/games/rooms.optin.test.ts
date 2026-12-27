@@ -33,7 +33,7 @@ import { GameError, type PlayerStatus } from './tap-duel';
 // ── the fixture game ────────────────────────────────────────────────────────
 
 const DAY = 86_400_000;
-const LOBBY_MS = 3 * 60_000;
+const LOBBY_MS = 15 * 60_000;
 const SITES = 3;
 
 interface Towns extends RoomBase {

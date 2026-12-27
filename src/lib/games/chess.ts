@@ -15,6 +15,11 @@
 // There is no turn clock to auto-move for you: a chess move made by the server
 // would be a different game. The clock is the whole of the pressure.
 //
+// Or by post: `pace: 'async'` gives each MOVE its own long clock (12, 24 or 48
+// hours) instead of a clock for the whole game, starts by itself when the
+// other player joins, and is pushed "your move" (`waitingOn`). Missing a move's
+// deadline loses on time, as above.
+//
 // Colours: the first game is decided by the rng; "Play again" swaps them
 // when the same two sit down.
 
@@ -63,6 +68,13 @@ export const CLOCK: Record<Difficulty, { mainMs: number; incrementMs: number }> 
   hard: { mainMs: 5 * 60_000, incrementMs: 3_000 },
 };
 
+export const DEADLINE_HOURS = [12, 24, 48] as const;
+export type Pace = 'live' | 'async';
+/** A finished game by post stays to be looked at: the loser may be at school when it ends. */
+export const ASYNC_FINISHED_MS = 48 * 3_600_000;
+
+const HOUR_MS = 3_600_000;
+
 /** The time control in a sentence, for the lobby and the invite banner. */
 export function clockLine(difficulty: Difficulty): string {
   const { mainMs, incrementMs } = CLOCK[difficulty];
@@ -106,6 +118,9 @@ export interface Room {
   id: string;
   game: 'chess';
   difficulty: Difficulty;
+  /** 'async' is chess by post: `deadlineHours` for each move, no clock for the game. */
+  pace: Pace;
+  deadlineHours: number;
   hostId: string;
   phase: Phase;
   players: Player[];
@@ -168,10 +183,15 @@ export function createRoom(input: {
 }): Room {
   const invited = input.invite.filter((p, i, all) => p.id !== input.host.id && all.findIndex((q) => q.id === p.id) === i);
   if (invited.length > 1) throw new GameError(400, 'Chess is for two: invite one person.');
+  const o = input.options ?? {};
+  const pace: Pace = o.pace === 'async' ? 'async' : 'live';
+  const deadlineHours = (DEADLINE_HOURS as readonly unknown[]).includes(o.deadlineHours) ? (o.deadlineHours as number) : 24;
   return {
     id: input.id,
     game: 'chess',
     difficulty: input.difficulty,
+    pace,
+    deadlineHours,
     hostId: input.host.id,
     phase: 'lobby',
     players: [player(input.host.id, input.host.name, 'joined'), ...invited.map((p) => player(p.id, p.name, 'invited'))],
@@ -184,15 +204,24 @@ export function createRoom(input: {
     result: null,
     lastWhiteId: null,
     startedAt: null,
-    phaseEndsAt: input.now + LOBBY_MS,
+    phaseEndsAt: input.now + lobbyMs({ pace, deadlineHours }),
     createdAt: input.now,
     updatedAt: input.now,
   };
 }
 
-/** The invite banner's line: "10 min each · +5 s a move". */
+function lobbyMs(room: Pick<Room, 'pace' | 'deadlineHours'>): number {
+  return room.pace === 'async' ? room.deadlineHours * HOUR_MS : LOBBY_MS;
+}
+
+/** What a side starts the game with: the whole game's time, or one move's by post. */
+function startClock(room: Room): number {
+  return room.pace === 'async' ? room.deadlineHours * HOUR_MS : CLOCK[room.difficulty].mainMs;
+}
+
+/** The invite banner's line: "10 min each · +5 s a move", or "by post · 24 hours a move". */
 export function about(room: Room): string {
-  return clockLine(room.difficulty);
+  return room.pace === 'async' ? `by post · ${room.deadlineHours} hours a move` : clockLine(room.difficulty);
 }
 
 export function join(room: Room, playerId: string, now: number): void {
@@ -201,6 +230,8 @@ export function join(room: Room, playerId: string, now: number): void {
   if (room.phase !== 'lobby') throw new GameError(409, 'That game has already started.');
   p.status = 'joined';
   room.updatedAt = now;
+  // By post there is nobody at the table to press Start: two is a game.
+  if (room.pace === 'async' && joined(room).length === 2) begin(room, now);
 }
 
 export function decline(room: Room, playerId: string, now: number): void {
@@ -230,7 +261,7 @@ function finish(room: Room, result: Result, now: number): void {
   room.drawOfferBy = null;
   room.lastWhiteId = byColour(room, 'w')?.id ?? room.lastWhiteId;
   room.phase = 'finished';
-  room.phaseEndsAt = now + FINISHED_MS;
+  room.phaseEndsAt = now + (room.pace === 'async' ? ASYNC_FINISHED_MS : FINISHED_MS);
   room.updatedAt = now;
 }
 
@@ -265,6 +296,10 @@ export function start(room: Room, playerId: string, now: number): void {
   const in_ = joined(room);
   if (in_.length < 2) throw new GameError(409, 'Chess needs two players.');
   if (in_.length > 2) throw new GameError(409, 'Chess is for two: ask the others to leave.');
+  begin(room, now);
+}
+
+function begin(room: Room, now: number): void {
   for (const p of room.players) if (p.status === 'invited') p.status = 'declined';
   room.phase = 'countdown';
   room.phaseEndsAt = now + COUNTDOWN_MS;
@@ -290,7 +325,7 @@ export function again(room: Room, playerId: string, now: number): void {
   room.drawOfferBy = null;
   room.result = null;
   room.startedAt = null;
-  room.phaseEndsAt = now + LOBBY_MS;
+  room.phaseEndsAt = now + lobbyMs(room);
   room.createdAt = now;
   room.updatedAt = now;
 }
@@ -312,7 +347,7 @@ function seat(room: Room, now: number, rng: Rng): void {
   in_.forEach((p, i) => {
     p.seated = true;
     p.colour = i === whiteIndex ? 'w' : 'b';
-    p.clockMs = CLOCK[room.difficulty].mainMs;
+    p.clockMs = startClock(room);
   });
   room.position = startPosition();
   room.moves = [];
@@ -323,7 +358,7 @@ function seat(room: Room, now: number, rng: Rng): void {
   room.startedAt = now;
   room.phase = 'playing';
   room.turnStartedAt = now;
-  room.phaseEndsAt = now + CLOCK[room.difficulty].mainMs;
+  room.phaseEndsAt = now + startClock(room);
   room.updatedAt = now;
 }
 
@@ -381,7 +416,9 @@ export function move(
     flag(room, now);
     return;
   }
-  p.clockMs += CLOCK[room.difficulty].incrementMs;
+  // By post the next move has its full time again; at the board, the increment.
+  if (room.pace === 'async') p.clockMs = startClock(room);
+  else p.clockMs += CLOCK[room.difficulty].incrementMs;
   play(room, p, found, legal, now);
 }
 
@@ -464,6 +501,33 @@ export function deadline(room: Room): number | null {
   return room.phaseEndsAt;
 }
 
+// ---- Durable rooms --------------------------------------------------------
+
+/** Chess rooms are written to `game_rooms`: a deploy no longer ends a game at the board. */
+export const durable = { schema: 1 };
+export const paces = ['live', 'async'] as const;
+
+/** Whose move it is, with a key that changes on every move. */
+export function waitingOn(room: Room): { ids: string[]; key: string; line?: string } | null {
+  const mover = toMove(room);
+  if (!mover) return null;
+  const last = room.moves[room.moves.length - 1];
+  const by = last ? byColour(room, last.colour) : null;
+  const check = inCheck(room.position) ? ' You are in check.' : '';
+  const line = last && by ? `${by.name} played ${last.san}.${check}` : 'You have white: the first move is yours.';
+  return { ids: [mover.id], key: `${room.moves.length}:${mover.id}`, line };
+}
+
+/** A live game read back after a restart: the time the site was down is nobody's. */
+export function resume(room: Room, now: number, pausedMs: number): void {
+  if (room.phase === 'countdown') room.phaseEndsAt = now + COUNTDOWN_MS;
+  else if (room.phase === 'playing' && room.turnStartedAt !== null) {
+    const mover = toMove(room);
+    room.turnStartedAt = Math.min(now, room.turnStartedAt + Math.max(0, pausedMs));
+    room.phaseEndsAt = room.turnStartedAt + (mover?.clockMs ?? 0);
+  }
+}
+
 // ---- Result --------------------------------------------------------------
 
 export interface Standing {
@@ -526,12 +590,14 @@ export function toWire(room: Room, meId: string, now: number) {
     id: room.id,
     game: room.game,
     difficulty: room.difficulty,
+    pace: room.pace,
+    deadlineHours: room.pace === 'async' ? room.deadlineHours : null,
     phase: room.phase,
     hostId: room.hostId,
     meId,
-    mainMs: CLOCK[room.difficulty].mainMs,
-    incrementMs: CLOCK[room.difficulty].incrementMs,
-    rule: clockLine(room.difficulty),
+    mainMs: startClock(room),
+    incrementMs: room.pace === 'async' ? 0 : CLOCK[room.difficulty].incrementMs,
+    rule: room.pace === 'async' ? `${room.deadlineHours} hours a move` : clockLine(room.difficulty),
     startedAt: room.startedAt,
     phaseEndsAt: room.phaseEndsAt,
     fen: toFen(room.position),

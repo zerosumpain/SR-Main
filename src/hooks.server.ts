@@ -163,6 +163,10 @@ const RATE_LIMITS: Array<{
   // precede the entry below (first match wins).
   { pattern: /^\/api\/native\/drive\/uploads\/[^/]+$/, methods: ['PUT'], capacity: 600, refillPerSecond: 20, bucket: 'native-drive-chunks' },
   { pattern: /^\/api\/native\/drive\/(files|uploads(\/.*)?)$/, capacity: 300, refillPerSecond: 5 },
+  // A game's moves. Draw & Guess and Odd Artist Out send a line in pieces, up
+  // to five a second while the finger is down, so the 60/min lane below threw
+  // away the rest of a drawing after a quarter of a minute. One path per room.
+  { pattern: /^\/api\/native\/games\/g_[^/]+$/, capacity: 120, refillPerSecond: 8 },
   // The phone's writes. Matched nothing until now: the per-device key was being
   // computed and handed to a table with no pattern for it, so `rateLimited`
   // returned null and the lane was uncapped. The limiter only fires on non-GET,

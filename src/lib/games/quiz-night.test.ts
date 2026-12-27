@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  LOBBY_MS,
   advance,
   again,
   answer,
@@ -72,7 +73,7 @@ describe('setup', () => {
 
   it('ignores a writer that finishes after the room closed', () => {
     const r = room();
-    advance(r, T0 + 10 * 60_000, half);
+    advance(r, T0 + LOBBY_MS + 1, half);
     expect(r.phase).toBe('closed');
     ready(r, { title: null, questions: [q(1)] }, T0);
     expect(r.prep).toBe('writing');

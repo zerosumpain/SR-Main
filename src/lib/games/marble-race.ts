@@ -16,7 +16,7 @@ import { GameError, type Difficulty, type PlayerStatus, type Rng } from './tap-d
 export type Phase = 'lobby' | 'picking' | 'racing' | 'finished' | 'closed';
 
 export const MAX_PLAYERS = 5;
-export const LOBBY_MS = 3 * 60_000;
+export const LOBBY_MS = 15 * 60_000;
 /** Time to back a marble; closes early once everyone has. */
 export const PICK_MS = 25_000;
 /** From the seed being dealt to step 0: every phone has it, and has loaded the course, before the race. */
