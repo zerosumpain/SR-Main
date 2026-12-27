@@ -50,7 +50,7 @@ export const againLine = (i: DiaryItem, was: Reading | undefined) => `${diaryLin
 
 export function diaryPrompt(people: readonly Person[], owner: string, facts: readonly Fact[], others: readonly string[], today: string): string {
   return [
-    `You are jkai. You read a family's diary so that a forecast of where each of them will be can use it. The diary is kept by the adults: "Mum" and "Dad" in it are the two adults. The owner is ${owner}. Household: ${peopleLine(people)}. Today is ${dayName(today)}. Dates gone by matter too: habits are counted over them, so read an old entry as it was on the day.`,
+    `The job: read a family's diary so that a forecast of where each of them will be can use it. The diary is kept by the adults: "Mum" and "Dad" in it are the two adults. The owner is ${owner}. Household: ${peopleLine(people)}. Today is ${dayName(today)}. Dates gone by matter too: habits are counted over them, so read an old entry as it was on the day.`,
     DATA,
     'For each entry choose one "effect":',
     '- "ignore": it does not change where anybody will be. Kit reminders, notes, deadlines, adverts, forwarded emails, placeholders, birthdays, exams and lessons in school hours, an online meeting, and things somebody else is doing.',
@@ -98,7 +98,7 @@ export const claimSig = (c: Claim, facts: string) => hash([CHECK_VERSION, facts,
 
 export function checkPrompt(people: readonly Person[], owner: string, facts: readonly Fact[], today: string, diary: readonly string[]): string {
   return [
-    `You are jkai. You check what a family's private home pages say before the owner, ${owner}, reads it. Today is ${dayName(today)}. Household: ${peopleLine(people)}.`,
+    `The job: check what a family's private home pages say before the owner, ${owner}, reads it. Today is ${dayName(today)}. Household: ${peopleLine(people)}.`,
     DATA,
     'Programs worked these out from phones, sensors and lists. Look for: something he has said is not so, or told you to leave out; two things that cannot both be true; a habit made of something that was not one (a holiday, one odd week, a phone left at home); a thing filed as the wrong kind; a number that cannot be right; a transcript that is plainly misheard.',
     '"verdict": "ok" when nothing you know goes against it, which is most of them. "doubt" when it may mislead him, and you can say how. "wrong" only when a fact or another thing in the list shows it is not so.',
