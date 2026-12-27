@@ -1,9 +1,10 @@
 // src/lib/daydream/second-look.server.ts — the runner behind `second-look.ts`.
 
-import { and, desc, eq, gte, inArray, isNotNull, like } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, isNotNull, like, ne } from 'drizzle-orm';
 import { db } from '$lib/db';
 import { daydreamThoughts } from '$lib/db/schema';
 import type { NoteCheck, Step } from './looks';
+import { NEWS_KIND } from './news/article';
 import { STORED_VERDICT, VERDICT_LIKELIHOOD, reviewSummary } from './red-team';
 import { runRedTeam } from './red-team.server';
 import { recordRuling } from './rulings.server';
@@ -11,7 +12,8 @@ import { CHECK_TIMEOUT_MS, HELD_REASON, answeredLine, betterStep, betterWords, h
 import { DEFAULT_SUBJECT, errMsg } from './types';
 import { wholeEmails } from './whole-email.server';
 
-const mine = and(eq(daydreamThoughts.subject, DEFAULT_SUBJECT), like(daydreamThoughts.kind, 'think\\_%'));
+// Never the news notes: a stranger's article shaped their words, and these lists go into a prompt whose loop has tools.
+const mine = and(eq(daydreamThoughts.subject, DEFAULT_SUBJECT), like(daydreamThoughts.kind, 'think\\_%'), ne(daydreamThoughts.kind, NEWS_KIND));
 
 /** What he said to the last ones, newest first. */
 export async function loadAnswered(now: Date, limit = 24): Promise<string[]> {
@@ -82,7 +84,8 @@ export async function secondLook(n: ToCheck, opts: { now: Date; research: boolea
     const step = went !== 'held' && review.step ? { next: betterStep(review, read) ?? n.next } : null;
     const why = reviewSummary(review);
     // Only a wrong one is ruled on: that keeps the claim from coming back, and teaches the next cycle.
-    if (review.verdict === 'wrong' && went === 'held') {
+    // Not without tools: that check read a stranger's page, and its lesson must not outlive it.
+    if (review.verdict === 'wrong' && went === 'held' && !opts.noTools) {
       await recordRuling(db, { thoughtId: n.id, verdict: STORED_VERDICT.wrong, likelihood: VERDICT_LIKELIHOOD.wrong, reasoning: review.reasoning, lesson: review.lesson, reviewer: review.model ?? 'second look', tokens: run.tokens });
     }
     const [row] = await db.select({ actions: daydreamThoughts.proposedActions }).from(daydreamThoughts).where(eq(daydreamThoughts.id, n.id)).limit(1);

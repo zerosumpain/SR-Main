@@ -126,8 +126,17 @@ function start(section: TodaySection, opts: { ownerKey: string; fresh: boolean }
       // On demand for the same reason, and because it reads the site, SR-Drive and email.
       return import('./waiting.server').then((m) => m.loadNeeds({ held: true }));
     case 'standing':
-      return import('./standing.server').then((m) => m.loadStanding());
+      return within(STANDING_MS, import('./standing.server').then((m) => m.loadStanding()));
   }
+}
+
+/** Core gives the whole of Today four seconds, so this may not spend them. */
+const STANDING_MS = 2000;
+
+function within<T>(ms: number, work: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout>;
+  const late = new Promise<never>((_, no) => (timer = setTimeout(() => no(new Error(`took over ${ms} ms`)), ms)));
+  return Promise.race([work, late]).finally(() => clearTimeout(timer));
 }
 
 type Settled = Partial<Record<TodaySection, PromiseSettledResult<unknown>>>;

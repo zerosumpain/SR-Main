@@ -3,7 +3,7 @@ import { quotaGuard } from '$lib/daydream/budget';
 import { resolveDaydreamModel } from '$lib/daydream/model';
 import { NEWS_KIND } from '$lib/daydream/news/article';
 import { TRIES_MAX, reviewLine, roomToday, sinceFor, slotAt } from '$lib/daydream/news/news';
-import { loadNewsState, newsMadeToday, reviewNews, saveNewsState, type Wire } from '$lib/daydream/news/news.server';
+import { dropUnchecked, loadNewsState, newsMadeToday, reviewNews, saveNewsState, type Wire } from '$lib/daydream/news/news.server';
 import { mutedKinds } from '$lib/daydream/thought-store';
 import { SETTINGS_ENABLED_KEY, errMsg } from '$lib/daydream/types';
 import { correlateStories } from '$lib/news/correlate';
@@ -14,6 +14,8 @@ import { recordStories } from '$lib/news/store';
 import type { ActivityHandler } from '../types';
 
 const NAME = 'daydream-news';
+/** Longer than a read can take: a stopped one is taken up again after this. */
+const BUSY_MS = 15 * 60_000;
 
 /** `$lib/news`, handed to the daydream side, which may not import it. */
 const wire: Wire = {
@@ -58,6 +60,8 @@ export const daydreamNews: ActivityHandler = {
     const state = await loadNewsState();
     const slot = slotAt(now);
     if (!ctx.asked && (!slot || state.slot === slot)) return { outcome: 'skipped', summary: 'the news is read at 07:30 and 17:30' };
+    // The worker's own read, and one asked for by hand in the web process, must not both write the day's two.
+    if (state.busyUntil && Date.parse(state.busyUntil) > +now) return { outcome: 'skipped', summary: 'already reading the news' };
     if ((await mutedKinds()).has(NEWS_KIND)) return { outcome: 'skipped', summary: 'news notes are turned off' };
     const room = roomToday(await newsMadeToday(now));
     if (!room) return { outcome: 'skipped', summary: 'today’s two are written' };
@@ -67,22 +71,27 @@ export const daydreamNews: ActivityHandler = {
     const verdict = await guard.check();
     if (!verdict.allowed) return { outcome: 'skipped', summary: `budget: ${verdict.reason}` };
 
+    const part = slot ?? 'asked';
+    const tried = { slot: part, n: state.tried?.slot === part ? state.tried.n + 1 : 1 };
+    // Written before the work, so that a process stopped half way has still used a go.
+    await saveNewsState({ ...state, tried, busyUntil: new Date(+now + BUSY_MS).toISOString() });
+    await dropUnchecked();
+
     // A wire that cannot be reached leaves what the news page has already kept.
     await gather().catch((err: unknown) => console.error('[daydream] the wire was not gathered:', errMsg(err)));
     const until = new Date();
     await guard.begin();
-    const part = slot ?? 'asked';
-    const tried = { slot: part, n: state.tried?.slot === part ? state.tried.n + 1 : 1 };
     let r: Awaited<ReturnType<typeof reviewNews>> | null = null;
     let failed = 'no answer that could be read';
     try {
-      r = await reviewNews({ since: sinceFor(state.at, now), until, now, room, model, wire });
+      r = await reviewNews({ since: sinceFor(state.at, now), until, now, room, model, wire, again: state.again.map((a) => a.key) });
     } catch (err) {
       failed = errMsg(err);
     }
     const done = !!r?.done;
     // Three goes at one part of the day, then it is let go; the stories wait for the next.
-    await saveNewsState({ at: done ? until.toISOString() : state.at, slot: done || tried.n >= TRIES_MAX ? slot : state.slot, tried, last: done ? r!.review : state.last });
+    const again = done ? r!.again.map((key) => ({ key, n: (state.again.find((a) => a.key === key)?.n ?? 0) + 1 })).filter((a) => a.n < TRIES_MAX) : state.again;
+    await saveNewsState({ at: done ? until.toISOString() : state.at, slot: done || tried.n >= TRIES_MAX ? slot : state.slot, tried, last: done ? r!.review : state.last, again, busyUntil: null });
     return {
       outcome: done ? 'ok' : 'error',
       // No headline here: this line is read on pages other people can be shown.

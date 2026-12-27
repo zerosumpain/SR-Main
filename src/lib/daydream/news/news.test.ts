@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { articleEvidence, articleOf, noteBody, withoutArticleLine } from './article';
+import { articleEvidence, articleOf, noteBody, notesOn, withoutArticleLine, type SharedStory } from './article';
 import {
   NOTES_PER_DAY, fence, figuresMissing, pickPrompt, rankStories, readNote, readPicks, readable, reviewLine, roomToday, sentenceCount, sinceFor, slotAt, tasteOf,
   type WireStory,
@@ -148,5 +148,29 @@ describe('as a note is read', () => {
     expect(n.summary).not.toContain('https://');
     expect(n.body).toContain(s.url);
     expect(withoutArticleLine(row.narrative!)).toBe('One. Two. Three.\n\nIt bears on you.');
+  });
+});
+
+describe('figures and what they are counted in', () => {
+  const missing = (said: string, source: string) => figuresMissing(said, source, '2026-12-27');
+
+  it('catches the right digits in the wrong unit', () => {
+    expect(missing('It raised $5 billion.', 'The firm raised $5 million.')).toEqual(['$5 billion']);
+    expect(missing('It costs £5 million.', 'It costs $5 million.')).toContain('£5 million');
+    expect(missing('It rose five billion.', 'It rose 5 million.')).toEqual(['5 billion']);
+    expect(missing('Bills go up 4%.', 'There are 4 bills.')).toEqual(['4%']);
+  });
+
+  it('takes the same figure written another way', () => {
+    expect(missing('It raised $5 billion, up 4 per cent.', 'It raised $5bn, a rise of 4%.')).toEqual([]);
+    expect(missing('About 5 million people.', 'Some five million people.')).toEqual([]);
+    expect(missing('5 kilometres and 3 months.', '5 kilometres in 3 months.')).toEqual([]);
+  });
+});
+
+describe('the note on a story', () => {
+  it('is found on the same article from another wire', () => {
+    const shared = [{ newsKey: 'a', canonicalUrl: 'https://x.test/1', href: '/n/1' }] as SharedStory[];
+    expect(notesOn([{ key: 'a', canonicalUrl: 'https://moved.test' }, { key: 'b', canonicalUrl: 'https://x.test/1' }, { key: 'c', canonicalUrl: 'https://x.test/2' }], shared)).toEqual({ a: '/n/1', b: '/n/1' });
   });
 });

@@ -39,8 +39,8 @@ Added 2026-11-10. Every destination on the site is filed in one of five rooms,
 | Room | Holds |
 |---|---|
 | Show | Projects, Writing, Now, Editor |
-| Life | Health, House, Trips, Wish list |
-| Know | News, Daydreams, Research, Intel, Notes |
+| Life | Health, House, Trips |
+| Know | News, Daydreams, Watches, Research, Intel, Notes |
 | Make | Canvas, Develop, Prompts, Drive |
 | Run  | Admin, Sources, Activity, Shipped |
 
@@ -53,7 +53,7 @@ single block the home icon opened, so every way in now opens that. Three
 consequences:
 
 - **A page with no sub-nav of its own shows its room-mates** (Trips shows
-  Health, House, Trips, Wish list), not the whole site.
+  Health, House, Trips), not the whole site.
 - **A page in no room** (`/`, jkai chat) wears the same single cell, labelled
   NAVIGATION.
 - **A viewer who reaches fewer than seven destinations wears no rooms** (`ROOMS_FROM`). A

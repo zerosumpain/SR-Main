@@ -193,7 +193,7 @@ export function pickPrompt(opts: { stories: readonly WireStory[]; matches: Match
     })
     .join('\n\n');
   return [
-    "You are jkai, John's assistant, reading today's news for him. Pick the stories worth telling him about.",
+    "You read the day's news on John's behalf. Pick the stories worth telling him about.",
     `Today is ${opts.today} (Europe/London).`,
     '',
     ...aboutLines(opts.about),
@@ -248,7 +248,7 @@ export function readPicks(reply: string, offered: ReadonlySet<string>): NewsPick
 
 export function notePrompt(opts: { title: string; source: string; article: string; reason: string; about: About; today: string; mark: string }): string {
   return [
-    "You are jkai, John's assistant. Write him a short note about one article, from the article itself.",
+    "You read articles on John's behalf. Write him a short note about one, from the article itself.",
     `Today is ${opts.today} (Europe/London).`,
     '',
     ...aboutLines(opts.about),
@@ -278,11 +278,27 @@ export interface Written {
   why: string;
 }
 
-/** Figures and dates in `said` that are nowhere in `source`. */
+const COUNT_WORDS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+const SCALES: Record<string, string> = { k: 'thousand', m: 'million', mn: 'million', bn: 'billion', b: 'billion', tn: 'trillion' };
+const WORDED = new RegExp(`\\b(${COUNT_WORDS.join('|')})(?=[ -](?:thousand|million|billion|trillion|per ?cent)\\b)`, 'gi');
+const inDigits = (text: string): string => text.replace(WORDED, (w) => String(COUNT_WORDS.indexOf(w.toLowerCase()) + 1)).replace(/(\d)[\s-]?per\s?cent\b/gi, '$1%');
+const SCALED = /([£$€]?)\s?(\d[\d,]*(?:\.\d+)?)[\s-]?(thousand|million|billion|trillion|bn|mn|tn|[kmb]|%)(?![a-z])/gi;
+
+/** Each figure with what it is counted in: "$5bn" is $, 5, billion. */
+const scaledIn = (text: string) =>
+  [...text.matchAll(SCALED)].map(([, money, n, unit]) => {
+    const u = unit.toLowerCase();
+    return { money, n: `${n.replaceAll(',', '')} ${SCALES[u] ?? u}`, as: `${money}${n}${unit === '%' ? '' : ' '}${unit}` };
+  });
+
+/** Figures and dates in `said` that are nowhere in `source`, or are there in other units. */
 export function figuresMissing(said: string, source: string, today: string): string[] {
+  [said, source] = [inDigits(said), inDigits(source)];
   const held = new Set(datesIn(source, today));
+  const scaled = scaledIn(source);
+  const wrongUnit = scaledIn(said).filter((f) => !scaled.some((s) => s.n === f.n && (!f.money || s.money === f.money))).map((f) => f.as);
   // A day and a month that are both somewhere in the article do not make that date one it gave.
-  return [...new Set([...madeUp(said, source), ...datesIn(said, today).filter((d) => !held.has(d))])];
+  return [...new Set([...madeUp(said, source), ...wrongUnit, ...datesIn(said, today).filter((d) => !held.has(d))])];
 }
 
 /** The note, or why there is none. `told` is what was said of him, which the last sentence may quote. */
