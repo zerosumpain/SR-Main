@@ -1,14 +1,14 @@
 {
  "$comment": "Written by scripts/check-design-system.mjs --update / --report. Read by /admin/estate/design-system.",
- "generatedAt": "2026-12-27T12:55:59.391Z",
- "total": 43,
+ "generatedAt": "2026-12-27T14:14:10.375Z",
+ "total": 46,
  "byCategory": {
   "colour": 19,
   "radius": 0,
   "font": 0,
   "shadow": 0,
   "measure": 1,
-  "grid": 23
+  "grid": 26
  },
  "byArea": {
   "lib/components:JkaiMenu.svelte": {
@@ -36,8 +36,8 @@
    "grid": 4
   },
   "lib/components:jkai": {
-   "total": 4,
-   "grid": 4
+   "total": 7,
+   "grid": 7
   },
   "lib/components:projects": {
    "total": 4,
@@ -82,6 +82,11 @@
   },
   {
    "file": "src/lib/components/home/PeopleMovement.svelte",
+   "total": 3,
+   "grid": 3
+  },
+  {
+   "file": "src/lib/components/jkai/daydream/DayBrief.svelte",
    "total": 3,
    "grid": 3
   },

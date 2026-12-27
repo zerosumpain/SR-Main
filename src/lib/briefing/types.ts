@@ -105,6 +105,20 @@ export interface BriefingDetail {
   factors?: FactorCard[];
   /** Cross-factor observations, most salient first (0–6). Absent on older records. */
   connections?: BriefingConnection[];
+  /** What the day came down to, as the message carried it (from 2026-12-27). Absent on older records. */
+  matters?: BriefingMatter[];
+}
+
+/** One of the day's three (`$lib/today/brief.ts` makes them). */
+export interface BriefingMatter {
+  /** Where its answers go: the needs list's id, or `note:<id>`. */
+  id: string;
+  title: string;
+  why: string;
+  next: string | null;
+  by: 'you' | 'jkai';
+  due: string | null;
+  href: string | null;
 }
 
 export const FACTOR_GROUPS = ['Place', 'Body', 'Day', 'Home & family', 'Intelligence', 'Systems'] as const;

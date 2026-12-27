@@ -21,7 +21,7 @@ register({
   name: 'briefing_get',
   effect: 'read',
   description:
-    "John's morning briefing for one day (default the newest): the headline, the factor cards with their one-line readings, the connections between them, the gaps it could not fill, and the full text. Use for \"what did my briefing say\" or a question about a past morning. Returns the page link. Read-only.",
+    "John's morning briefing for one day (default the newest): the headline, what the day came down to (`matters`: at most three, each with why and the next step), the factor cards with their one-line readings, the connections between them, the gaps it could not fill, and the full text. Use for \"what did my briefing say\" or a question about a past morning. Returns the page link. Read-only.",
   parameters: {
     type: 'object',
     properties: { day: { type: 'string', description: 'The day as YYYY-MM-DD. Omit for the newest briefing.' } },
@@ -50,6 +50,7 @@ register({
         verified: b.verified,
         mode: b.mode,
         url: `/jkai/daydreams/briefing/${encodeURIComponent(b.day)}`,
+        matters: b.matters,
         factors: b.factors.map((f) => ({ label: f.label, group: f.group, status: f.status, headline: f.headline, salience: f.salience })),
         connections: b.connections,
         gaps: b.gaps,

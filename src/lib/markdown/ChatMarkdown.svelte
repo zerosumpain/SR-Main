@@ -3,10 +3,13 @@
   import { sanitizeChatHtml } from '$lib/security/sanitize-chat';
   // Module-singleton so every chat message shares the same renderer.
   const marked = new Marked({ gfm: true, breaks: true });
+  // Breaks in a row are one. Done here and not as `br + br` in the CSS, which does
+  // not see the words between two breaks and hid all but the first in a paragraph.
+  const oneBreak = (html: string) => html.replace(/(?:<br\s*\/?>\s*){2,}/g, '<br>');
   export function renderMarkdown(src: string): string {
     if (!src) return '';
     try {
-      return sanitizeChatHtml(marked.parse(src) as string);
+      return sanitizeChatHtml(oneBreak(marked.parse(src) as string));
     } catch {
       return sanitizeChatHtml(src);
     }
@@ -48,14 +51,9 @@
   .chat-md :global(p:last-child) {
     margin-bottom: 0;
   }
-  /* Collapse <br> spacing when marked turns a soft-wrap into <br/>. Plus a
-   * second <br> in a row (often from the model double-newlining inside a
-   * paragraph) is treated as one line of visual gap, not two. */
+  /* Collapse <br> spacing when marked turns a soft-wrap into <br/>. */
   .chat-md :global(br) {
     line-height: 1;
-  }
-  .chat-md :global(br + br) {
-    display: none;
   }
   .chat-md :global(strong) {
     font-weight: 600;

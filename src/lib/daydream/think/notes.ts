@@ -21,7 +21,7 @@ import { followStage, noteFollow, type NoteFollow } from '../act/follow';
 import { readReplaces } from './topics';
 import { PLAN_FRESH_DAYS, readSeenAgain, subjectOf } from './subjects';
 import { reasonOf, type Reason } from '../reasons';
-import { stalenessOf, type Staleness } from './shelf';
+import { stalenessOf, type Staleness, localDayOf } from './shelf';
 import { describeSources, noteStage, sourceText, splitNarrative, type Bucket, type SourceLine, type Stage } from './explain';
 import { CHANNELS, type Channel, type Outcome } from './questions';
 import { NEWS_CHANNEL, NEWS_LABEL, articleOf, withoutArticleLine } from '../news/article';
@@ -403,6 +403,8 @@ export interface FeedNote extends NativeNote {
   article: { url: string; href: string } | null;
   /** The suggested step, split out of the body. */
   next: string | null;
+  /** The last day it matters, when the note gave one. */
+  until?: string | null;
   /** Each cited source, in words. */
   sources: SourceLine[];
   checkable: boolean;
@@ -480,6 +482,7 @@ export function toFeedNote(row: ThinkRow, muted: ReadonlySet<string>, ctx: NoteC
     turnedDown: row.status === 'dismissed',
     kindMuted: muted.has(row.kind),
     kind: row.kind,
+    until: row.relevantUntil ? localDayOf(row.relevantUntil) : null,
     verdict: row.feedback,
     read: row.explanation,
     ownerNote: row.note,

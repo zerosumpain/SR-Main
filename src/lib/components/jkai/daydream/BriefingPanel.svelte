@@ -1,6 +1,9 @@
 <script lang="ts">
   // The briefing room's panel: the latest day, and the source configuration.
   //
+  // It opens on what the day comes down to (`DayBrief`, 2026-12-27), then the
+  // message, the day by factor, and last how it was made.
+  //
   // Two views. `profile` is the configuration surface — which signals may be
   // used, the editorial priorities, the memory window — and is unchanged.
   // `briefing` was a bespoke magazine layout of its own (a headline block, an
@@ -17,6 +20,8 @@
   import StatDeck from './hub/StatDeck.svelte';
   import RollupGrid from './hub/RollupGrid.svelte';
   import BriefingFactors from './BriefingFactors.svelte';
+  import DayBrief from './DayBrief.svelte';
+  import type { ComponentProps } from 'svelte';
   import type { DeckTile } from './hub/types';
   import {
     briefingFactSections,
@@ -38,7 +43,7 @@
   };
   type View = 'briefing' | 'profile';
 
-  let { data, embedded = false }: {
+  let { data, embedded = false, today = null }: {
     data: {
       briefings: BriefingData[];
       enabled: boolean;
@@ -48,12 +53,17 @@
       workflowId: string | null;
       schedule: { display: string; expr: string | null };
     };
+    /** Today's three, when they have been decided. */
+    today?: { brief: NonNullable<ComponentProps<typeof DayBrief>['brief']>; now: ComponentProps<typeof DayBrief>['now'] } | null;
     embedded?: boolean;
   } = $props();
 
   const briefings = $derived(data.briefings ?? []);
   const latest = $derived(briefings[0] ?? null);
   const detail = $derived(latest?.detail ?? null);
+  /** Decided, and the message for it not written yet (or it failed). */
+  const ahead = $derived(!!today && today.brief.day !== latest?.id);
+  const dayWords = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
   const dayHref = $derived(latest ? `/jkai/daydreams/briefing/${latest.id}` : '');
   /** The strip: the ten newest days, each its own page. */
   const dayStrip = $derived(briefings.slice(0, 10));
@@ -130,7 +140,7 @@
   let profile = $state<BriefingProfile>(structuredClone(untrack(() => data.profile)));
   let enabled = $state(untrack(() => data.enabled));
   let topicsText = $state(untrack(() => (data.topics ?? []).join(', ')));
-  let view = $state<View>(untrack(() => briefings.length ? 'briefing' : 'profile'));
+  let view = $state<View>(untrack(() => briefings.length || today ? 'briefing' : 'profile'));
   let running = $state(false);
   let saving = $state(false);
   let message = $state<string | null>(null);
@@ -249,9 +259,8 @@
 
 <svelte:head><title>{embedded ? 'Daydreams · jkai' : 'Briefing · jkai'}</title></svelte:head>
 
-{#if !embedded}<JkaiPageTitle title="BRIEFING" />{/if}
-
-<main class="briefing" class:embedded>
+<!-- When it runs and what goes in: above the choices, and below the day itself. -->
+{#snippet controls()}
   <header class="command-bar">
     <div class="system-state">
       <span class:paused={!enabled} class="state-dot" aria-hidden="true"></span>
@@ -268,9 +277,9 @@
       <button
         class="btn"
         type="button"
-        onclick={() => (view = view === 'profile' && latest ? 'briefing' : 'profile')}
+        onclick={() => (view = view === 'profile' && (latest || today) ? 'briefing' : 'profile')}
       >
-        {view === 'profile' && latest ? 'Back to the briefing' : 'Change what goes in'}
+        {view === 'profile' && (latest || today) ? 'Back to the briefing' : 'Change what goes in'}
       </button>
     </div>
   </header>
@@ -278,6 +287,12 @@
   {#if message || error}
     <div class:error class="flash" role="status">{error ?? message}</div>
   {/if}
+{/snippet}
+
+{#if !embedded}<JkaiPageTitle title="BRIEFING" />{/if}
+
+<main class="briefing" class:embedded>
+  {#if view === 'profile' || !(latest || today)}{@render controls()}{/if}
 
   {#if view === 'profile'}
     <section class="profile-view" aria-labelledby="profile-title">
@@ -358,66 +373,29 @@
         <span>Used from the next briefing on.</span>
       </footer>
     </section>
-  {:else if latest}
+  {:else if latest || today}
     <div class="briefing-view">
-      <SectionHead
-        kicker="B / {detail?.dateLabel ?? latest.title}"
-        title={[detail?.headline ?? 'Your latest briefing']}
-        strap="What is behind this morning's message. Each figure opens the day it came from, with every fact it was allowed to use."
-      >
-        {#snippet aside()}
-          <a class="btn sm" href={dayHref}>Open the full day →</a>
-        {/snippet}
-      </SectionHead>
+      <DayBrief
+        label={ahead && today ? `${dayWords(today.brief.day)}. The message goes at 07:00.` : (detail?.dateLabel ?? latest?.title ?? '')}
+        headline={today?.brief.headline ?? detail?.headline ?? 'Your latest briefing'}
+        brief={today?.brief ?? null}
+        now={today?.now}
+        kept={detail?.matters}
+      />
 
-      <StatDeck tiles={deckTiles} />
-      <p class="note">
-        {latest.llmCalls} model call{latest.llmCalls === 1 ? '' : 's'} · ${(latest.costUsd ?? 0).toFixed(3)} · run {fmt(latest.startedAt)}
-      </p>
+      {@render controls()}
 
-      <div class="section-gap">
-        <p class="field-label">What it was composed from</p>
-        <RollupGrid cells={rollup} min={190} />
-      </div>
-
-      {#if detail?.factors?.length || detail?.connections?.length}
-        <div class="section-gap">
-          <p class="field-label">19 factors</p>
-          <BriefingFactors factors={detail.factors ?? []} connections={detail.connections ?? []} />
-        </div>
-      {/if}
-
+      {#if latest}
       <div class="section-gap">
         <SectionHead
-          kicker="C / Shared back from daydreaming"
-          title={['New memories']}
-          strap="Things learned in the last {profile.memoryLookbackHours} hours and used in this briefing."
-        />
-        {#if learnedMemories.length}
-          <div class="grid">
-            {#each learnedMemories as memory (memory.id)}
-              <div class="card t-steady">
-                <p class="card-kicker">{memory.category}{#if memory.confidence} · {memory.confidence} confidence{/if}</p>
-                <p class="card-body lead">{memory.content}</p>
-                {#if memory.createdAt}
-                  <p class="card-meta"><span class="meta-item stamp">{fmt(memory.createdAt)}</span></p>
-                {/if}
-              </div>
-            {/each}
-          </div>
-        {:else}
-          <p class="note">
-            Nothing new was learned in time for this one.
-          </p>
-        {/if}
-      </div>
-
-      <div class="section-gap">
-        <SectionHead
-          kicker="D / As sent"
+          kicker={ahead ? `The last one, ${detail?.dateLabel ?? latest.id}` : 'As sent'}
           title={['The message', 'that went out']}
-          strap="The message as it went out on WhatsApp. If a draft uses a number or time that is not in the facts, the plain facts are sent instead."
-        />
+          strap="As it went out on WhatsApp. If a draft uses a number or time that is not in the facts, the plain facts are sent instead."
+        >
+          {#snippet aside()}
+            <a class="btn sm" href={dayHref}>Open the full day →</a>
+          {/snippet}
+        </SectionHead>
         {#if latest.markdown}
           <div class="sent"><ChatMarkdown content={latest.markdown} /></div>
         {:else}
@@ -443,10 +421,55 @@
         </div>
       </div>
 
+      {#if detail?.factors?.length || detail?.connections?.length}
+        <div class="section-gap">
+          <SectionHead kicker="Factor by factor" title={['The day']} strap="The readings behind the message, and what did not report." />
+          <BriefingFactors factors={detail.factors ?? []} connections={detail.connections ?? []} />
+        </div>
+      {/if}
+
+      <div class="section-gap">
+        <SectionHead
+          kicker="How it was made"
+          title={['Sources', 'and checks']}
+          strap="Each figure opens the day it came from, with every fact it was allowed to use."
+        />
+        <StatDeck tiles={deckTiles} />
+        <p class="note">
+          {latest.llmCalls} model call{latest.llmCalls === 1 ? '' : 's'} · ${(latest.costUsd ?? 0).toFixed(3)} · run {fmt(latest.startedAt)}
+        </p>
+        <RollupGrid cells={rollup} min={190} />
+      </div>
+
+      <div class="section-gap">
+        <SectionHead
+          kicker="Shared back from daydreaming"
+          title={['New memories']}
+          strap="Things learned in the last {profile.memoryLookbackHours} hours and used in this briefing."
+        />
+        {#if learnedMemories.length}
+          <div class="grid">
+            {#each learnedMemories as memory (memory.id)}
+              <div class="card t-steady">
+                <p class="card-kicker">{memory.category}{#if memory.confidence} · {memory.confidence} confidence{/if}</p>
+                <p class="card-body lead">{memory.content}</p>
+                {#if memory.createdAt}
+                  <p class="card-meta"><span class="meta-item stamp">{fmt(memory.createdAt)}</span></p>
+                {/if}
+              </div>
+            {/each}
+          </div>
+        {:else}
+          <p class="note">
+            Nothing new was learned in time for this one.
+          </p>
+        {/if}
+      </div>
+
       {#if dayStrip.length}
         <div class="section-gap">
           <SectionHead
-            kicker="E / The archive"
+            kicker="The archive"
             title={['Earlier days']}
             strap="Every briefing has a page of its own, the one the morning message links to."
           >
@@ -458,13 +481,14 @@
             {#each dayStrip as day (day.id)}
               <a
                 class="tag"
-                class:t-action={day.id === latest.id}
+                class:t-action={day.id === latest?.id}
                 class:t-urgent={day.status === 'failed'}
                 href="/jkai/daydreams/briefing/{day.id}">{day.id}</a
               >
             {/each}
           </div>
         </div>
+      {/if}
       {/if}
     </div>
   {:else}
@@ -487,13 +511,14 @@
   .briefing { max-width: var(--page-max); margin: 0 auto; padding: 24px 20px 80px; color: var(--text-primary); }
   .briefing.embedded { max-width: none; padding: 0; }
   .eyebrow { display: block; font-family: var(--font-mono); font-size: var(--fs-label-xs); line-height: 1.35; text-transform: uppercase; letter-spacing: 0.14em; color: var(--text-muted); }
-  .command-bar { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 14px 0; margin-bottom: clamp(22px, 3vw, 38px); border-top: 1px solid var(--line-strong); border-bottom: 1px solid var(--line-strong); }
+  .command-bar { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 14px 0; border-top: 1px solid var(--line-strong); border-bottom: 1px solid var(--line-strong); }
+  .profile-view { margin-top: clamp(22px, 3vw, 38px); }
   .system-state { display: flex; align-items: center; gap: 11px; }
   .system-state strong { display: block; margin-top: 2px; font-size: var(--fs-nav); font-weight: 600; }
   .state-dot { width: 9px; height: 9px; background: var(--success); border-radius: 50%; }
   .state-dot.paused { background: var(--warn); }
   .command-actions { display: flex; gap: 8px; }
-  .flash { margin: -20px 0 24px; padding: 9px 12px; border-left: 3px solid var(--success); background: color-mix(in srgb, var(--success) 7%, transparent); font-size: var(--fs-label); }
+  .flash { margin: 0 0 24px; padding: 9px 12px; border-left: 3px solid var(--success); background: color-mix(in srgb, var(--success) 7%, transparent); font-size: var(--fs-label); }
   .flash.error { border-color: var(--error); color: var(--error); }
 
   /* ——— the briefing view ——— */

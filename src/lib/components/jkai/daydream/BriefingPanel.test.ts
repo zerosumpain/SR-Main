@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { ComponentProps } from 'svelte';
 import { render } from 'svelte/server';
 import BriefingPanel from './BriefingPanel.svelte';
 import {
@@ -55,10 +56,11 @@ const latestBriefing: BriefingData = {
   },
 };
 
-function renderPanel(briefings: BriefingData[]) {
+function renderPanel(briefings: BriefingData[], today: ComponentProps<typeof BriefingPanel>['today'] = null) {
   return render(BriefingPanel, {
     props: {
       embedded: true,
+      today,
       data: {
         briefings,
         enabled: true,
@@ -89,6 +91,22 @@ describe('BriefingPanel composition', () => {
     expect(html).toContain('href="/jkai/daydreams/briefing/briefing-1"');
     expect(html).not.toContain('Sources and evidence');
     expect(html).not.toContain('What goes in your morning briefing');
+  });
+
+  it('opens on what today comes down to, with its answers, what came of yesterday and what was left out', () => {
+    const card = { from: 'needs' as const, href: null, score: 30, points: { day: 24, ask: 6, thought: 0, fresh: 0, you: 0, said: 0 } };
+    const html = renderPanel([latestBriefing], {
+      brief: {
+        day: '2026-09-02', at: '2026-09-02T05:30:00.000Z', headline: 'Send the club form before tonight', written: 'jkai', missing: [], refused: [],
+        matters: [{ id: 'mail:m1', cards: ['mail:m1'], title: 'Send the club form', why: 'The list closes tonight.', next: 'Reply with the form attached', by: 'jkai', due: null, href: '/x', quiet: false }],
+        before: [{ title: 'Ring the garage', came: 'open', href: null }],
+        weighed: [{ ...card, id: 'mail:m1', title: 'Send the club form', came: 'picked', why: null }, { ...card, id: 'mail:m2', title: 'Renew the library card', came: 'passed', why: 'It runs until March.' }],
+      },
+      now: { 'mail:m1': { came: 'open', version: null, answers: [{ op: 'done', label: 'Done', tone: 'yes' }, { op: 'ask', label: 'Do it with jkai', ask: 'Help me' }] } },
+    });
+    for (const said of ['Send the club form before tonight', 'The list closes tonight.', 'jkai can', 'Ring the garage', 'still open', 'Renew the library card', 'It runs until March.', '1 more was weighed and left out', 'The message goes at 07:00']) expect(html).toContain(said);
+    // jkai said it could, so that is the filled button.
+    expect(html).toMatch(/class="cta sm[^"]*"[^>]*>Do it with jkai/);
   });
 
   it('renders configuration instead of an empty legacy briefing', () => {
