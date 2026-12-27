@@ -1,6 +1,9 @@
 import { readFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { clearClearance, codexBackendHeaders, fetchThroughChallenge, type CodexAuth } from './codex-request';
+
+export { codexBackendHeaders, fetchThroughChallenge, type CodexAuth } from './codex-request';
 
 /**
  * What is left of the ChatGPT subscription that Codex calls bill to.
@@ -14,10 +17,13 @@ import { join } from 'node:path';
  * necessary — see packages/jkai-codex-bridge.
  *
  * The access token is a 10-day JWT that the Codex CLI refreshes whenever it
- * runs, and the bridge runs it constantly on the same host under the same user,
- * so reading the file is enough. This deliberately does NOT refresh the token
- * itself: refresh tokens rotate, so a second refresher would race the CLI and
- * could invalidate the login for both.
+ * runs. This deliberately does NOT refresh the token itself: refresh tokens
+ * rotate, so a second refresher would race the CLI and could invalidate the
+ * login for both.
+ *
+ * The bridge is asked first. On the VPS the site runs as its own user, which
+ * cannot read that file and should not: until 2026-12-27 it tried, got nothing,
+ * said nothing, and every cap that depends on this figure stopped working.
  */
 export interface CodexRateWindow {
   /** How much of this window is gone, 0–100. */
@@ -51,21 +57,13 @@ const TTL_MS = 60_000;
 /** Shorter re-try window after a failure, so a blip doesn't cost a full TTL. */
 const FAILURE_TTL_MS = 15_000;
 
-const USAGE_URL = 'https://chatgpt.com/backend-api/codex/usage';
-
-/** The Codex CLI's own user-agent. This request IS that client — the same
- *  host's Codex login asking the endpoint the CLI's own `/status` asks — and
- *  presenting as anything else scores worse at Cloudflare's edge. The version
- *  inside it is cosmetic and need not track the installed SDK. */
-const CODEX_CLI_UA = 'codex_cli_rs/0.147.0';
-
 let cached: { value: CodexUsage | null; expiresAt: number } | null = null;
 let inflight: Promise<CodexUsage | null> | null = null;
 
 export function clearCodexUsageCache(): void {
   cached = null;
   inflight = null;
-  clearanceCookie = null;
+  clearClearance();
 }
 
 /** Honours CODEX_HOME the way the Codex CLI itself does, so a host that keeps
@@ -73,11 +71,6 @@ export function clearCodexUsageCache(): void {
 function authPath(): string {
   const base = process.env.CODEX_HOME || join(homedir(), '.codex');
   return join(base, 'auth.json');
-}
-
-export interface CodexAuth {
-  accessToken: string;
-  accountId: string | null;
 }
 
 export async function readCodexAuth(): Promise<CodexAuth | null> {
@@ -94,58 +87,6 @@ export async function readCodexAuth(): Promise<CodexAuth | null> {
     // never been run. Not worth a warning on every refresh.
     return null;
   }
-}
-
-/**
- * Cloudflare's bot-management clearance, held between calls.
- *
- * chatgpt.com is behind Cloudflare Bot Management, which challenges a cold
- * request from this process: the first call gets `403` with
- * `cf-mitigated: challenge` and a `__cf_bm` cookie, and the same request
- * carrying that cookie gets `200`. Browsers and the Codex CLI (reqwest, with a
- * cookie jar) never notice because their HTTP clients keep cookies; Node's
- * fetch has no jar, so without this every single call would be a 403.
- *
- * Verified 2026-08-09 across fresh processes — it is reproducible, not a blip.
- * Keeping the cookie means the challenge is paid once per cookie lifetime
- * (~30 min) rather than on every refresh.
- */
-let clearanceCookie: string | null = null;
-
-/**
- * One request, retried once if Cloudflare challenges it.
- *
- * Deliberately a single retry with no loop: if the cookie we are handed still
- * doesn't satisfy the edge, something has changed and hammering it is the wrong
- * answer — the caller degrades to the last good reading instead.
- */
-export async function fetchThroughChallenge(
-  headers: Record<string, string>,
-  url: string = USAGE_URL,
-): Promise<Response> {
-  const send = (cookie: string | null) =>
-    fetch(url, {
-      headers: cookie ? { ...headers, cookie } : headers,
-      signal: AbortSignal.timeout(6_000),
-    });
-
-  let res = await send(clearanceCookie);
-  if (res.status !== 403 || res.headers.get('cf-mitigated') !== 'challenge') return res;
-
-  const issued = res.headers
-    .getSetCookie()
-    .map((c) => c.split(';')[0])
-    .join('; ');
-  // Drain the challenge page so the connection can be reused for the retry.
-  await res.text().catch(() => undefined);
-  if (!issued) return res;
-
-  clearanceCookie = issued;
-  res = await send(clearanceCookie);
-  // A cookie that is refused is worse than none — drop it so the next refresh
-  // starts clean rather than replaying a stale clearance forever.
-  if (res.status === 403) clearanceCookie = null;
-  return res;
 }
 
 interface RawWindow {
@@ -168,74 +109,69 @@ function toWindow(raw: RawWindow | null | undefined): CodexRateWindow | null {
   };
 }
 
-/** The headers every chatgpt.com/backend-api/codex call takes. Shared with the
- *  model discovery in ./codex-discovery, which reads the model list the same
- *  way this reads the quota. */
-export function codexBackendHeaders(auth: CodexAuth): Record<string, string> {
-  const headers: Record<string, string> = {
-    authorization: `Bearer ${auth.accessToken}`,
-    accept: 'application/json',
-    'user-agent': CODEX_CLI_UA,
-    originator: 'codex_cli_rs',
-  };
-  // Optional. Personal accounts answer without it; a workspace login needs it
-  // to pick which account's quota is being asked about.
-  if (auth.accountId) headers['chatgpt-account-id'] = auth.accountId;
-  return headers;
+interface RawUsage {
+  plan_type?: string;
+  rate_limit?: { limit_reached?: boolean; primary_window?: RawWindow | null; secondary_window?: RawWindow | null };
+  credits?: { has_credits?: boolean; balance?: string | number };
 }
 
-async function fetchUsage(): Promise<CodexUsage | null> {
-  const auth = await readCodexAuth();
-  if (!auth) return null;
+export function parseUsage(body: RawUsage | null): CodexUsage | null {
+  const windows = [toWindow(body?.rate_limit?.primary_window), toWindow(body?.rate_limit?.secondary_window)]
+    .filter((w): w is CodexRateWindow => w !== null)
+    .sort((a, b) => a.windowSeconds - b.windowSeconds);
 
+  // Nothing usable came back — treat it as a failure so the caller keeps the
+  // last good reading rather than rendering an empty meter.
+  if (windows.length === 0) return null;
+
+  const balance = Number(body?.credits?.balance);
+  return {
+    planType: typeof body?.plan_type === 'string' ? body.plan_type : null,
+    windows,
+    // The window nearest its ceiling is the one that will actually stop you,
+    // so that is the one a one-line header should carry.
+    headline: windows.reduce((worst, w) => (w.usedPercent > worst.usedPercent ? w : worst)),
+    limitReached: body?.rate_limit?.limit_reached === true,
+    creditBalanceUsd: body?.credits?.has_credits && Number.isFinite(balance) ? balance : null,
+    fetchedAt: Date.now(),
+  };
+}
+
+/** From the bridge, which holds the login. Null when it is not there, or too old to know the question. */
+async function fromBridge(): Promise<{ usage: CodexUsage | null; why: string }> {
+  try {
+    // The bridge may have Cloudflare's challenge to answer, so it gets longer than one request.
+    const res = await fetch(`${process.env.CODEX_BRIDGE_URL || 'http://127.0.0.1:5207'}/v1/usage`, { signal: AbortSignal.timeout(14_000) });
+    if (!res.ok) return { usage: null, why: `the bridge answered ${res.status}` };
+    return { usage: parseUsage((await res.json()) as RawUsage), why: 'the bridge had no windows to report' };
+  } catch (err) {
+    return { usage: null, why: `the bridge did not answer (${err instanceof Error ? err.message : err})` };
+  }
+}
+
+/** With this host's own login, where this process can read one. */
+async function fromLogin(): Promise<{ usage: CodexUsage | null; why: string }> {
+  const auth = await readCodexAuth();
+  if (!auth) return { usage: null, why: 'no login here to ask with' };
   try {
     const res = await fetchThroughChallenge(codexBackendHeaders(auth));
-    if (!res.ok) {
-      console.warn(
-        res.status === 401
-          ? '[codex-usage] 401 — the stored Codex token has expired; run `codex login` on this host'
-          : res.status === 403
-            ? '[codex-usage] 403 — still challenged after retrying with the clearance cookie'
-            : `[codex-usage] /usage returned ${res.status}`,
-      );
-      return null;
-    }
-    const body = (await res.json()) as {
-      plan_type?: string;
-      rate_limit?: {
-        limit_reached?: boolean;
-        primary_window?: RawWindow | null;
-        secondary_window?: RawWindow | null;
-      };
-      credits?: { has_credits?: boolean; balance?: string | number };
-    };
-
-    const windows = [
-      toWindow(body?.rate_limit?.primary_window),
-      toWindow(body?.rate_limit?.secondary_window),
-    ]
-      .filter((w): w is CodexRateWindow => w !== null)
-      .sort((a, b) => a.windowSeconds - b.windowSeconds);
-
-    // Nothing usable came back — treat it as a failure so the caller keeps the
-    // last good reading rather than rendering an empty meter.
-    if (windows.length === 0) return null;
-
-    const balance = Number(body?.credits?.balance);
-    return {
-      planType: typeof body?.plan_type === 'string' ? body.plan_type : null,
-      windows,
-      // The window nearest its ceiling is the one that will actually stop you,
-      // so that is the one a one-line header should carry.
-      headline: windows.reduce((worst, w) => (w.usedPercent > worst.usedPercent ? w : worst)),
-      limitReached: body?.rate_limit?.limit_reached === true,
-      creditBalanceUsd: body?.credits?.has_credits && Number.isFinite(balance) ? balance : null,
-      fetchedAt: Date.now(),
-    };
+    if (!res.ok) return { usage: null, why: res.status === 401 ? 'the login has expired: run `codex login` on this host' : `ChatGPT answered ${res.status}` };
+    return { usage: parseUsage((await res.json()) as RawUsage), why: 'ChatGPT had no windows to report' };
   } catch (err) {
-    console.warn('[codex-usage] fetch failed:', err instanceof Error ? err.message : err);
-    return null;
+    return { usage: null, why: err instanceof Error ? err.message : String(err) };
   }
+}
+
+/** Said once each time it goes, and once when it is back: a meter that fails quietly is how the caps were lost. */
+let silent = false;
+
+async function fetchUsage(): Promise<CodexUsage | null> {
+  const bridge = await fromBridge();
+  const got = bridge.usage ? bridge : await fromLogin();
+  if (!got.usage && !silent) console.warn(`[codex-usage] cannot read the ChatGPT allowance: ${bridge.why}; ${got.why}`);
+  if (got.usage && silent) console.log('[codex-usage] reading the ChatGPT allowance again');
+  silent = !got.usage;
+  return got.usage;
 }
 
 /**

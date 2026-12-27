@@ -89,7 +89,7 @@ const item = (id: string, points: Points | undefined, about: Readonly<Record<str
   return { id, name: s?.from ?? 'Gone', title: s?.says || GONE, streams: [s?.stream ?? 'Email'], meta: s ? `${s.from}, ${dayWords(s.day)}` : '', href: s?.href ?? null, segs: segsOf(points) };
 };
 const question = (label: string, came: Came | null, why: string | null): Thing =>
-  ({ id: 'question', name: label, title: label, streams: ['A question'], meta: 'Set by the clock, one every four hours', href: null, older: false, segs: [], score: 0, came, because: [], why, noteId: null });
+  ({ id: 'question', name: label, title: label, streams: ['A question'], meta: 'Set by the clock', href: null, older: false, segs: [], score: 0, came, because: [], why, noteId: null });
 
 const NO_REASON = 'It gave no reason.';
 

@@ -27,6 +27,7 @@ import {
   type CodexEffort,
 } from './codex-runner';
 import { toAnnotations, type CapturedSearch } from './web-search';
+import { readUsage } from './usage';
 import type { ChatMessage } from './messages';
 import { callerCacheKey } from './responses-input';
 import {
@@ -466,6 +467,14 @@ export function createBridgeServer() {
             owned_by: 'openai-codex',
           })),
         });
+        return;
+      }
+
+      // The allowance's figures, for a site that cannot read the login itself.
+      if (req.method === 'GET' && url.pathname === '/v1/usage') {
+        const usage = await readUsage();
+        if (usage.figures) sendJson(res, 200, usage.figures);
+        else sendError(res, 502, usage.error, 'usage_unavailable');
         return;
       }
 

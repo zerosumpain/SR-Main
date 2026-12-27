@@ -4,26 +4,24 @@ import { join } from 'node:path';
 
 // Only the quotaGuard cases reach these; the pure-function cases never do.
 const q = vi.hoisted(() => ({
-  usage: [] as Array<unknown>,
-  clears: 0,
-  pulses: [] as Array<{ details: unknown }>,
+  usage: null as unknown,
+  /** Weights since each moment asked about, by how the guard asks: week, today, five hours; or run, week, five hours. */
+  ours: [0, 0, 0],
+  all: [0, 0, 0],
+  asked: [] as Date[][],
+  broken: false,
 }));
-vi.mock('$lib/server/models/codex-usage', () => ({
-  getCodexUsage: async () => q.usage.shift() ?? null,
-  clearCodexUsageCache: () => {
-    q.clears++;
+vi.mock('$lib/server/models/codex-usage', () => ({ getCodexUsage: async () => q.usage }));
+vi.mock('./usage.server', () => ({
+  weightsSince: async (moments: Date[]) => {
+    if (q.broken) throw new Error('db down');
+    q.asked.push(moments);
+    return { ours: q.ours, all: q.all };
   },
 }));
-vi.mock('$lib/db', () => {
-  const b: Record<string, unknown> = {};
-  b.from = () => b;
-  b.innerJoin = () => b;
-  b.where = () => Promise.resolve(q.pulses);
-  return { db: { select: () => b } };
-});
 
 import {
-  attributeSpend,
+  aheadOfTheDay,
   dayProgress,
   DAILY_WEEKLY_CAP_PCT,
   DEPTH_PLANS,
@@ -106,48 +104,6 @@ describe('windowStart', () => {
   });
 });
 
-describe('attributeSpend', () => {
-  it('takes the delta across a run', () => {
-    const spend = attributeSpend(
-      { weeklyPct: 10, fiveHourPct: 20 },
-      { weeklyPct: 10.4, fiveHourPct: 23 },
-    );
-    expect(spend.weeklyPct).toBeCloseTo(0.4, 3);
-    expect(spend.fiveHourPct).toBeCloseTo(3, 3);
-  });
-
-  it('treats a window rollover as zero, not a refund', () => {
-    const spend = attributeSpend(
-      { weeklyPct: 90, fiveHourPct: 95 },
-      { weeklyPct: 1, fiveHourPct: 2 },
-    );
-    expect(spend.weeklyPct).toBe(0);
-    expect(spend.fiveHourPct).toBe(0);
-  });
-
-  it('is zero when the meter could not be read at either end', () => {
-    expect(attributeSpend(null, { weeklyPct: 5, fiveHourPct: 5 })).toEqual({
-      weeklyPct: 0,
-      fiveHourPct: 0,
-    });
-    expect(attributeSpend({ weeklyPct: 5, fiveHourPct: 5 }, null)).toEqual({
-      weeklyPct: 0,
-      fiveHourPct: 0,
-    });
-  });
-
-  it('keeps concurrent owner usage in our ledger rather than discarding it', () => {
-    // Over-attribution makes daydreaming back off early. The opposite error
-    // would have a background job quietly eat a quota the owner is using.
-    const spend = attributeSpend(
-      { weeklyPct: 10, fiveHourPct: 10 },
-      { weeklyPct: 25, fiveHourPct: 40 },
-    );
-    expect(spend.weeklyPct).toBe(15);
-    expect(spend.fiveHourPct).toBe(30);
-  });
-});
-
 describe('planDepth — spend the headroom on precision, not volume', () => {
   it('goes deep when well behind the paced target', () => {
     const plan = planDepth(9, 45, 0.5, 5);
@@ -185,6 +141,16 @@ describe('planDepth — spend the headroom on precision, not volume', () => {
   });
 });
 
+describe('aheadOfTheDay', () => {
+  const at = (spent: number, target: number, over = {}) => aheadOfTheDay({ applies: true, reachable: true, spentTodayWeeklyPct: spent, pacedTargetPct: target, ...over });
+  it('is so only when more has gone than the time of day has earned', () => {
+    expect([at(6, 5), at(5, 5), at(4, 5)]).toEqual([true, false, false]);
+  });
+  it('is never so when there is nothing to measure', () => {
+    expect([at(6, 5, { applies: false }), at(6, 5, { reachable: false })]).toEqual([false, false]);
+  });
+});
+
 describe('hasThinkingHeadroom', () => {
   const full = (over: Partial<BudgetStatus> = {}): BudgetStatus => ({
     applies: true,
@@ -199,6 +165,7 @@ describe('hasThinkingHeadroom', () => {
     blocked: false,
     blockedReason: null,
     plan: DEPTH_PLANS.minimal,
+    meter: null,
     ...over,
   });
 
@@ -258,10 +225,9 @@ function usage(fiveHour: number, weekly: number, extra: Record<string, unknown> 
 }
 
 describe('quotaGuard', () => {
+  const now = new Date('2026-08-26T12:00:00Z');
   beforeEach(() => {
-    q.usage = [];
-    q.clears = 0;
-    q.pulses = [];
+    Object.assign(q, { usage: null, ours: [0, 0, 0], all: [0, 0, 0], asked: [], broken: false });
   });
 
   it('never blocks a non-Codex model and attributes it no quota', async () => {
@@ -271,53 +237,84 @@ describe('quotaGuard', () => {
     expect(v.status.applies).toBe(false);
     await g.begin();
     expect(await g.end()).toEqual({ weeklyPct: 0, fiveHourPct: 0 });
-    expect(q.clears).toBe(0);
+    expect(q.asked).toEqual([]);
   });
 
-  it('fails SOFT on an unreadable meter: allowed, at minimal depth', async () => {
+  it('fails SOFT on an unreadable meter: allowed, at minimal depth, and says it has no figure', async () => {
     const v = await quotaGuard({ action: 'daydream-think', isCodexModel: true }).check();
     expect(v.allowed).toBe(true);
-    expect(v.status.reachable).toBe(false);
+    expect(v.status).toMatchObject({ reachable: false, meter: null });
     expect(v.status.plan.depth).toBe('minimal');
   });
 
+  it('fails soft too when its own part cannot be counted', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    q.usage = usage(10, 10);
+    q.broken = true;
+    const v = await quotaGuard({ action: 'daydream-think', isCodexModel: true }).check();
+    expect(v.allowed).toBe(true);
+    expect(v.status.reachable).toBe(false);
+  });
+
   it('blocks, non-terminally, when the subscription window is exhausted', async () => {
-    q.usage = [usage(10, 10, { limitReached: true })];
+    q.usage = usage(10, 10, { limitReached: true });
     const v = await quotaGuard({ action: 'daydream-memory', isCodexModel: true }).check();
     expect(v.allowed).toBe(false);
     expect(v.terminal).toBe(false);
     expect(v.reason).toMatch(/exhausted/);
   });
 
-  it('blocks on the daily cap from pulses already spent', async () => {
-    q.usage = [usage(10, 10)];
-    q.pulses = [{ details: { quota: { weeklyPct: DAILY_WEEKLY_CAP_PCT, fiveHourPct: 1 } } }];
-    const v = await quotaGuard({ action: 'daydream-notebook', isCodexModel: true }).check();
+  it('blocks on the daily cap from what its calls have used', async () => {
+    // 40% of the week gone, and a quarter of all of that was daydream, today.
+    q.usage = usage(10, 40);
+    q.ours = [30, 25, 0];
+    q.all = [100, 50, 10];
+    const v = await quotaGuard({ action: 'daydream-notebook', isCodexModel: true, now }).check();
     expect(v.allowed).toBe(false);
     expect(v.reason).toMatch(/daily cap/);
     expect(v.remaining.todayPct).toBe(0);
+    expect(v.status.meter?.week).toMatchObject({ usedPercent: 40, ours: 12 });
   });
 
-  it('attributes the before/after delta, clearing the usage cache before each read', async () => {
-    q.usage = [usage(20, 30), usage(22.5, 30.4)];
+  it('blocks on the five-hour cap', async () => {
+    q.usage = usage(80, 5);
+    q.ours = [1, 1, 7];
+    q.all = [100, 100, 10];
+    const v = await quotaGuard({ action: 'daydream-mail', isCodexModel: true, now }).check();
+    expect(v.allowed).toBe(false);
+    expect(v.status.spentThisWindowPct).toBe(56);
+  });
+
+  it('counts today from local midnight, or from when the week began if that was later', async () => {
+    const reset = now.getTime() + 7 * 86_400_000 - 3_600_000; // the week began at 11:00
+    q.usage = { limitReached: false, windows: [{ usedPercent: 1, windowSeconds: 604_800, resetAt: reset }] };
+    await quotaGuard({ action: 'daydream-mail', isCodexModel: true, now }).check();
+    expect(q.asked[0][1].toISOString()).toBe('2026-08-26T11:00:00.000Z');
+    q.usage = usage(1, 1);
+    await quotaGuard({ action: 'daydream-mail', isCodexModel: true, now }).check();
+    expect(q.asked[1][1].toISOString()).toBe('2026-08-25T23:00:00.000Z');
+  });
+
+  it('says what one run used, however small', async () => {
+    q.usage = usage(20, 30);
+    q.ours = [2, 0, 0];
+    q.all = [2, 1000, 100];
     const g = quotaGuard({ action: 'daydream-think', isCodexModel: true });
     await g.begin();
     const spend = await g.end();
-    expect(spend).toEqual({ weeklyPct: 0.4, fiveHourPct: 2.5 });
+    expect(spend).toEqual({ weeklyPct: 0.06, fiveHourPct: 0.4 });
     expect(g.spent).toEqual(spend);
-    expect(q.clears).toBe(2);
   });
 });
 
-describe('SPENDING_ACTIONS covers every activity that reads the quota meter', () => {
+describe('SPENDING_ACTIONS covers every activity that has a guard', () => {
   // The omission has happened three times (hypothesise + spend, then memory +
-  // notebook) and the symptom is silence: the activity spends Codex quota the
-  // caps never see. So the list is checked against the code, not memory.
+  // notebook) and the symptom is silence: nothing ever stops the activity. So the list is checked against the code, not memory.
   const dir = join(process.cwd(), 'src/lib/heartbeat/activities');
   const files = readdirSync(dir).filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts'));
   const spenders = files
     .map((f) => ({ f, src: readFileSync(join(dir, f), 'utf8') }))
-    .filter(({ src }) => /\b(readQuotaMark|quotaGuard)\b/.test(src));
+    .filter(({ src }) => /\b(quotaGuard)\b/.test(src));
 
   it('finds the spenders it is guarding (the scan is not vacuous)', () => {
     expect(spenders.map((s) => s.f)).toEqual(

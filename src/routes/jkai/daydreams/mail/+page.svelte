@@ -271,7 +271,7 @@
         strap="The last thirty days. A note that could not wait went to your Inbox as well; the others are only here and in Sunday's digest."
       />
       {#if !data.room.notes.length}
-        <p class="none">No notes yet. Daydream works through a dozen items every half hour of quiet.</p>
+        <p class="none">No notes yet. Daydream works through a dozen items at a time.</p>
       {:else}
         <ul class="notes">
           {#each data.room.notes as n (n.id)}

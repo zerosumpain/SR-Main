@@ -61,7 +61,7 @@ const tidy = (s: string) => ` ${normaliseName(s)} `;
  * only one is telling, it has to stand beside its neighbour: "Northfield Train"
  * is the station, and "Northfield" alone is every email from the town.
  */
-function names(t: Trace, place: string): boolean {
+export function names(t: Trace, place: string): boolean {
   const all = normaliseName(place).split(' ').filter(Boolean);
   const words = all.filter((w) => w.length > 2 && !COMMON.has(w));
   if (!words.length) return false;
@@ -116,6 +116,10 @@ export function placeCard(v: Visit): string {
   ].join(' ');
 }
 
+/** The same scale for every moment. */
+export const WORTH_ASK = (by: string, where: string): string =>
+  `It must carry "worth": {"stake": one of money, time, risk, people, health, plans, "score": 1 to 5, "why": "..."}. score: 1 a coincidence. 2 true, and he would shrug. 3 good to know. 4 he would be glad of it ${by}. 5 it costs him, or somebody he loves, if nobody says. Be hard: a 2 scored as a 4 is how he stops reading these. why: at most ${MAX_WHY} characters, to him: what is gained by doing it ${where}. Only figures and dates that are on the cards.`;
+
 export function visitBrief(v: Visit): string {
   const where = v.arriving ? `on his way to ${v.name}` : `at ${v.name}`;
   return [
@@ -132,42 +136,50 @@ export function visitBrief(v: Visit): string {
     'Do not tell him where he is, how often he goes, or how long it took. He knows. If all you have is that he is there, write no note. Most visits deserve none.',
     'Never say a thing can be booked, is available or costs an amount unless a card says so.',
     'A note must cite the place card AND the thing it rests on. "action" is the one thing to do or say while he is there, in plain words. At most one note, the best.',
-    `It must carry "worth": {"stake": one of money, time, risk, people, health, plans, "score": 1 to 5, "why": "..."}. score: 1 a coincidence. 2 true, and he would shrug. 3 good to know. 4 he would be glad of it before he leaves. 5 it costs him, or somebody he loves, if nobody says. Be hard: a 2 scored as a 4 is how he stops reading these. why: at most ${MAX_WHY} characters, to him: what is gained by doing it there. Only figures and dates that are on the cards.`,
+    WORTH_ASK('before he leaves', 'there'),
     PASSED_ASK,
   ].join('\n');
 }
 
-/** What the think cycle is given, and how its note is judged (`joined/judge.ts` is the same for a join). */
-export function visitRules(v: Visit, found: readonly Trace[], votes: Votes, opts: { mayRing: boolean }): JoinedRules {
+/** How the one note about a moment is judged: it rests on the moment AND on something of his, and is worth his time then. */
+export function judgeMoment(m: { ref: string; title: string; href: string | null }, found: readonly Trace[], votes: Votes, opts: { mayRing: boolean; inCompany?: boolean }): JoinedRules['judge'] {
   const by = new Map(found.map((t) => [t.ref, t]));
+  return ({ title, worth: raw, citedItems, citedText, citedTools = [] }) => {
+    const things = [...new Set(citedItems)].flatMap((id) => by.get(id) ?? []);
+    // The household cards say where people are. That is the moment again, not a thing he holds.
+    const lookedUp = citedTools.some((t) => t !== 'joined_item' && t !== 'situation' && t !== 'household' && t !== 'household_patterns');
+    if (!citedItems.includes(m.ref)) return { ok: false, reason: 'does not cite the moment it is about' };
+    if (!things.length && !lookedUp) return { ok: false, reason: 'rests on nothing but the moment' };
+    const said = readWorth(raw);
+    if (!said) return { ok: false, reason: 'does not say what it is worth' };
+    const invented = madeUp(said.why, citedText);
+    if (invented.length) return { ok: false, reason: `its worth gives ${invented.join(', ')}, which is on no card` };
+    const worth = worthOf(said, THERE);
+    const bar = barFor(said.stake, votes);
+    const weighed = { worth, bar, stake: said.stake, why: said.why };
+    if (worth < bar) return { ok: false, reason: `worth ${worth}, under ${bar} for ${said.stake}`, left: { key: m.ref, title, why: said.why, worth }, weighed };
+    const part = (ref: string, name: string, href: string | null, quiet: boolean): EvidenceRef => ({ kind: JOINED_EVIDENCE_KIND, id: ref, note: JSON.stringify({ title: name.slice(0, 120), href, ...(quiet ? { quiet: true } : {}) }) });
+    // At somebody's home a phone lights up in company, so what is not for a shared screen waits on the page. At the clinic it is why he is there.
+    const hush = opts.inCompany && (things.some((t) => t.quiet) || !forTheWall({ category: null, words: `${title} ${said.why}` }));
+    return {
+      ok: true, key: m.ref, stake: said.stake, worth, weighed, critical: opts.mayRing && said.score >= 4 && !hush,
+      evidence: [{ kind: WORTH_EVIDENCE_KIND, id: `${said.stake}:${worth}`, note: said.why }, part(m.ref, m.title, m.href, false), ...things.map((t) => part(t.ref, t.title, t.href, !!t.quiet))],
+    };
+  };
+}
+
+/** What the think cycle is given, and how its note is judged (`joined/judge.ts` is the same for a join). */
+export function visitRules(v: Visit, found: readonly Trace[], votes: Votes, opts: { mayRing: boolean; ask?: string }): JoinedRules {
   const here = placeRef(v);
   return {
-    brief: visitBrief(v),
+    brief: [visitBrief(v), ...(opts.ask ? [hisWords(opts.ask)] : [])].join('\n'),
     maxNotes: 1,
     focus: `what is useful where he is: ${found.length} thing${found.length === 1 ? '' : 's'}`,
     here: true,
     items: [{ id: here, ref: here, text: placeCard(v) }, ...found.map((t) => ({ id: t.ref, ref: t.ref, text: t.text }))],
-    judge({ title, worth: raw, citedItems, citedText, citedTools = [] }) {
-      const things = [...new Set(citedItems)].flatMap((id) => by.get(id) ?? []);
-      // The household cards say where people are. That is the place again, not a thing he holds.
-      const lookedUp = citedTools.some((t) => t !== 'joined_item' && t !== 'situation' && t !== 'household' && t !== 'household_patterns');
-      if (!citedItems.includes(here)) return { ok: false, reason: 'does not cite the place' };
-      if (!things.length && !lookedUp) return { ok: false, reason: 'rests on nothing but his being there' };
-      const said = readWorth(raw);
-      if (!said) return { ok: false, reason: 'does not say what it is worth' };
-      const invented = madeUp(said.why, citedText);
-      if (invented.length) return { ok: false, reason: `its worth gives ${invented.join(', ')}, which is on no card` };
-      const worth = worthOf(said, THERE);
-      const bar = barFor(said.stake, votes);
-      const weighed = { worth, bar, stake: said.stake, why: said.why };
-      if (worth < bar) return { ok: false, reason: `worth ${worth}, under ${bar} for ${said.stake}`, left: { key: here, title, why: said.why, worth }, weighed };
-      const part = (ref: string, name: string, href: string | null, quiet: boolean): EvidenceRef => ({ kind: JOINED_EVIDENCE_KIND, id: ref, note: JSON.stringify({ title: name.slice(0, 120), href, ...(quiet ? { quiet: true } : {}) }) });
-      // At somebody's home a phone lights up in company, so what is not for a shared screen waits on the page. At the clinic it is why he is there.
-      const inCompany = v.people && (things.some((t) => t.quiet) || !forTheWall({ category: null, words: `${title} ${said.why}` }));
-      return {
-        ok: true, key: here, stake: said.stake, worth, weighed, critical: opts.mayRing && said.score >= 4 && !inCompany,
-        evidence: [{ kind: WORTH_EVIDENCE_KIND, id: `${said.stake}:${worth}`, note: said.why }, part(here, v.name, '/home/people/places', false), ...things.map((t) => part(t.ref, t.title, t.href, !!t.quiet))],
-      };
-    },
+    judge: judgeMoment({ ref: here, title: v.name, href: '/home/people/places' }, found, votes, { mayRing: opts.mayRing, inCompany: v.people }),
   };
 }
+
+/** What he asked to have thought about at this moment, on the Schedule page. */
+export const hisWords = (ask: string): string => `JOHN'S OWN WORDS for this moment, which come first: "${ask.replace(/"/g, "'")}"`;

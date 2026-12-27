@@ -1,4 +1,4 @@
-// src/lib/heartbeat/schedule.ts
+// src/lib/constants/active-hours.ts
 //
 // When an action with an active-hours window should next be looked at.
 //

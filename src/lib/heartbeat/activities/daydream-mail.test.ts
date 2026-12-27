@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 type Row = { item: { id: string }; rank: { score: number; points: object }; older: boolean; critical: boolean };
 const row = (id: string, score: number, older = false): Row => ({ item: { id }, rank: { score, points: { recent: score, date: 0, ask: 0, stake: 0 } }, older, critical: false });
 const h = vi.hoisted(() => ({
-  rows: [] as Row[], file: [] as string[], repeats: new Map<string, string[]>(), marked: [] as Array<[string[], string]>, open: [] as unknown[], closed: 0, throws: false, allowed: true, wait: false,
+  rows: [] as Row[], file: [] as string[], repeats: new Map<string, string[]>(), marked: [] as Array<[string[], string]>, open: [] as unknown[], closed: 0, throws: false, allowed: true, wait: false, ahead: false,
   drain: null as { items: Array<{ id: string }>; older: number } | null, result: {} as Record<string, unknown>,
 }));
 
@@ -11,6 +11,7 @@ vi.mock('$lib/server/models/settings', () => ({ getSetting: vi.fn(async () => nu
 vi.mock('$lib/heartbeat/idle', () => ({ shouldWait: vi.fn(async () => h.wait) }));
 vi.mock('$lib/jkai/chat/activity', () => ({ listChatJobs: vi.fn(async () => []) }));
 vi.mock('$lib/daydream/budget', () => ({
+  aheadOfTheDay: () => h.ahead,
   quotaGuard: () => ({ check: async () => ({ allowed: h.allowed, reason: 'day spent', status: { plan: { depth: 'standard' } } }), begin: async () => {}, end: async () => ({ spent: 1 }) }),
 }));
 vi.mock('$lib/daydream/model', () => ({ resolveDaydreamModel: vi.fn(async () => ({ provider: 'codex', modelId: 'm' })) }));
@@ -30,7 +31,7 @@ import { daydreamMail } from './daydream-mail';
 const run = (asked = false) => daydreamMail.run({ now: new Date('2026-12-25T12:00:00Z'), config: { batch: 3 }, action: { id: 'a' }, asked } as never);
 
 beforeEach(() => {
-  Object.assign(h, { rows: [row('old-due', 70, true), row('new', 55), row('new-2', 40), row('old', 4, true)], file: [], repeats: new Map(), marked: [], open: [], closed: 0, throws: false, drain: null, allowed: true, wait: false });
+  Object.assign(h, { rows: [row('old-due', 70, true), row('new', 55), row('new-2', 40), row('old', 4, true)], file: [], repeats: new Map(), marked: [], open: [], closed: 0, throws: false, drain: null, allowed: true, wait: false, ahead: false });
   h.result = { rounds: 1, toolCalls: 1, toolFailures: 0, rejected: ['note "X": cites unissued cards C9'], drained: [], passed: {}, steps: [{ tool: 'diary', asked: '14', failed: false }], error: null, notes: { proposed: 0, created: 0, merged: 0, suppressed: 0 } };
 });
 
@@ -71,6 +72,17 @@ describe('one ranked queue', () => {
     h.allowed = false;
     await run();
     expect(h.marked).toEqual([]);
+  });
+  it('leaves the back catalogue for later once the day is ahead of its share, and not when he pressed the button', async () => {
+    h.ahead = true;
+    await run();
+    expect(h.drain!.items.map((i) => i.id)).toEqual(['new', 'new-2']);
+    await run(true);
+    expect(h.drain!.items.map((i) => i.id)).toEqual(['old-due', 'new', 'new-2']);
+    h.rows = h.rows.filter((r) => r.older);
+    h.drain = null;
+    expect(await run()).toMatchObject({ outcome: 'skipped', summary: expect.stringContaining('2 older ones wait') });
+    expect(h.drain).toBeNull();
   });
   it('waits while he is talking to jkai, and not when he pressed the button', async () => {
     h.wait = true;

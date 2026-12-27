@@ -1,7 +1,9 @@
 import { getSetting } from '$lib/server/models/settings';
 import { shouldWait } from '$lib/heartbeat/idle';
 import { listChatJobs } from '$lib/jkai/chat/activity';
-import { quotaGuard, type Depth } from '$lib/daydream/budget';
+import { aheadOfTheDay, quotaGuard, type Depth } from '$lib/daydream/budget';
+import { patienceMs } from '$lib/daydream/pace';
+import { loadPace } from '$lib/daydream/pace.server';
 import { resolveDaydreamModel } from '$lib/daydream/model';
 import { runThink } from '$lib/daydream/think/run';
 import { SETTINGS_ENABLED_KEY, errMsg } from '$lib/daydream/types';
@@ -70,7 +72,7 @@ export const daydreamMail: ActivityHandler = {
     if (running.length > 0) {
       return { outcome: 'skipped', summary: `${running.length} job(s) in flight — not spare` };
     }
-    if (!ctx.asked && (await shouldWait(ctx.action.id, cfg.idleWindowMinutes * 60_000))) {
+    if (!ctx.asked && (await shouldWait(ctx.action.id, cfg.idleWindowMinutes * 60_000, patienceMs(await loadPace())))) {
       return { outcome: 'skipped', summary: 'waiting for a quiet moment, as you were talking to jkai' };
     }
 
@@ -88,8 +90,8 @@ export const daydreamMail: ActivityHandler = {
     }
     const filed = queue.file.length;
     const filedBit = filed ? ` · ${filed} filed without a look` : '';
-    const order = seatsFirst(queue.rows, seatsOf(cfg));
-    const rows = order.slice(0, seatsOf(cfg));
+    let order = seatsFirst(queue.rows, seatsOf(cfg));
+    let rows = order.slice(0, seatsOf(cfg));
     const more = (id: string) => queue.repeats.get(id) ?? [];
     if (rows.length === 0) {
       return { outcome: 'skipped', summary: `nothing waiting${filedBit}`, details: { filed } };
@@ -101,6 +103,15 @@ export const daydreamMail: ActivityHandler = {
     const budget = verdict.status;
     if (!verdict.allowed) {
       return { outcome: 'skipped', summary: `budget: ${verdict.reason}${filedBit}`, details: { budget, filed } };
+    }
+
+    // The back catalogue is thousands, a look is about a fiftieth of a day's
+    // allowance, and at a fast pace it would all be gone by eight in the
+    // morning. So once the day is ahead of its share, only what is new is looked at.
+    if (!ctx.asked && aheadOfTheDay(budget)) {
+      order = seatsFirst(queue.rows.filter((r) => !r.older), seatsOf(cfg));
+      rows = order.slice(0, seatsOf(cfg));
+      if (rows.length === 0) return { outcome: 'skipped', summary: `nothing new; ${queue.older} older ones wait, to leave some of today's allowance for later${filedBit}`, details: { budget, filed } };
     }
 
     const older = rows.filter((r) => r.older).length;

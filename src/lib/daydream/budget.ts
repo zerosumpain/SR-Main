@@ -26,23 +26,18 @@
 //
 // ── How spend is attributed ──────────────────────────────────────────────────
 //
-// The subscription has no token meter — it has rate-limit WINDOWS, and
-// `getCodexUsage()` reports each as a percentage consumed. So daydreaming's own
-// share is measured as the DELTA in that percentage across its own calls,
-// recorded on the heartbeat pulse for the run.
+// The subscription reports rate-limit WINDOWS, each as one percentage for the
+// whole account. Daydreaming's own share is its part of the tokens the account
+// spent in that window, off the site's ledger (`usage.ts`).
 //
-// That delta is contaminated when the owner is using Codex at the same time:
-// their usage lands inside our measurement window and is attributed to us. That
-// is deliberate. Over-attribution makes daydreaming back off EARLIER than it
-// strictly needs to, which is the safe direction to be wrong in — the opposite
-// error would have a background job quietly eating a quota the owner is trying
-// to use.
+// Until 2026-12-27 it was the DIFFERENCE in that percentage across each run. The
+// percentage comes in whole numbers and a run is a few hundredths of one; worse,
+// after the site moved to its own user it could not read the meter at all. Every
+// run was recorded as nought, and neither cap could ever be reached.
 
-import { and, eq, gte, inArray } from 'drizzle-orm';
-import { db } from '$lib/db';
-import { heartbeatActions, heartbeatPulses } from '$lib/db/schema';
 import type { GuardVerdict, SpendGuard } from '$lib/costs/guard';
 import { LOCAL_TZ, localDayStart } from './types';
+import { partOf } from './usage';
 
 /** Owner's caps. Percentage POINTS of each window, not of what remains. */
 export const DAILY_WEEKLY_CAP_PCT = 10;
@@ -53,21 +48,14 @@ export const FIVE_HOUR_SECONDS = 18_000;
 export const WEEKLY_SECONDS = 604_800;
 
 /**
- * Every daydream action that can spend, and therefore whose pulses carry a
- * spend record.
+ * Every daydream action that can spend, and so has to ask before it does.
  *
- * A list rather than a single name because the composer is not the only LLM
- * consumer. If the caps only summed the composer's pulses, every other
- * extractor and proposer would spend the same subscription outside them — an
- * enforced-looking cap that enforces half of the spend. EVERY activity that
- * calls a model must be here AND write its quota delta to `details.quota`;
- * daydream-hypothesise and daydream-spend were missing until 2026-08-27 and
- * their spend was invisible to the caps.
+ * `quotaGuard` takes one of these names and no other. What was spent is counted
+ * from the calls themselves, by their tag (`usage.server.ts`), so an action
+ * missing here is still counted; what it would miss is being stopped.
  *
- * The retired actions (compose, offers, rulesmith, hypothesise, spend, ponder,
- * weekly, review — P4 of the 2026-09-25 simplification) stay listed: their
- * pulses from before the pause still sit inside the weekly window, and a cap
- * that forgot them would let the survivors spend that allowance twice.
+ * The retired actions (P4 of the 2026-09-25 simplification) stay listed for the
+ * pages that read their pulses.
  */
 export const SPENDING_ACTIONS = [
   'daydream-compose',
@@ -90,6 +78,8 @@ export const SPENDING_ACTIONS = [
   'daydream-joined',
   // A voucher for a shop he is standing in (2026-12-25): only when an email matches the place.
   'daydream-here',
+  // Looks set off by a moment (2026-12-27): only when one has come and something bears on it.
+  'daydream-habits',
   // One surface of the site a day, two models (2026-12-23).
   'daydream-site-review',
   'daydream-weekly',
@@ -167,7 +157,11 @@ export interface BudgetStatus {
   blocked: boolean;
   blockedReason: string | null;
   plan: DepthPlan;
+  /** The account's own figures, and daydream's part of the week. Null when they could not be read. */
+  meter: { week: Window & { ours: number } | null; fiveHour: Window | null } | null;
 }
+
+type Window = { usedPercent: number; windowSeconds: number; resetAt: number | null };
 
 /** Local hour, for pacing against the owner's day rather than UTC's. */
 export function localHourOf(now: Date, tz = LOCAL_TZ): number {
@@ -197,34 +191,6 @@ export function dayProgress(now: Date, hours = ACTIVE_HOURS): number {
   return (h - hours.start) / (hours.end - hours.start);
 }
 
-/**
- * What daydreaming has already spent, summed off its own heartbeat pulses.
- *
- * The pulse ledger is used rather than a table of its own: it is already
- * durable, already indexed on (action, ts), already pruned, and it keeps the
- * spend attached to the run that incurred it, which is what makes it auditable
- * at all.
- */
-export async function spentSince(since: Date): Promise<QuotaSpend> {
-  const rows = await db
-    .select({ details: heartbeatPulses.details })
-    .from(heartbeatPulses)
-    .innerJoin(heartbeatActions, eq(heartbeatActions.id, heartbeatPulses.actionId))
-    .where(and(inArray(heartbeatActions.name, [...SPENDING_ACTIONS]), gte(heartbeatPulses.ts, since)));
-
-  let weeklyPct = 0;
-  let fiveHourPct = 0;
-  for (const r of rows) {
-    const q = (r.details as { quota?: Partial<QuotaSpend> } | null)?.quota;
-    if (!q) continue;
-    if (typeof q.weeklyPct === 'number' && Number.isFinite(q.weeklyPct)) weeklyPct += q.weeklyPct;
-    if (typeof q.fiveHourPct === 'number' && Number.isFinite(q.fiveHourPct)) {
-      fiveHourPct += q.fiveHourPct;
-    }
-  }
-  return { weeklyPct, fiveHourPct };
-}
-
 /** Pull the two windows out of whatever the usage endpoint reported. */
 export function pickWindows(windows: Array<{ usedPercent: number; windowSeconds: number; resetAt: number | null }>) {
   const near = (target: number) =>
@@ -233,17 +199,17 @@ export function pickWindows(windows: Array<{ usedPercent: number; windowSeconds:
 }
 
 /**
- * When did the current 5-hour window start?
+ * When did the current window start?
  *
  * Derived from the window's own `resetAt` where it reports one; otherwise
- * assumed to have started 5 hours ago, which over-counts our spend (it may
+ * assumed to have started a whole window ago, which over-counts our spend (it may
  * sweep in a previous window's) and so errs toward backing off.
  */
-export function windowStart(resetAt: number | null, now: Date): Date {
+export function windowStart(resetAt: number | null, now: Date, seconds = FIVE_HOUR_SECONDS): Date {
   if (resetAt && Number.isFinite(resetAt) && resetAt > now.getTime()) {
-    return new Date(resetAt - FIVE_HOUR_SECONDS * 1000);
+    return new Date(resetAt - seconds * 1000);
   }
-  return new Date(now.getTime() - FIVE_HOUR_SECONDS * 1000);
+  return new Date(now.getTime() - seconds * 1000);
 }
 
 /**
@@ -328,6 +294,7 @@ export async function budgetStatus(opts: {
     remainingTodayPct: DAILY_WEEKLY_CAP_PCT,
     remainingWindowPct: FIVE_HOUR_CAP_PCT,
     pacedTargetPct: 0,
+    meter: null,
   };
 
   if (!opts.isCodexModel) {
@@ -343,8 +310,12 @@ export async function budgetStatus(opts: {
 
   const { getCodexUsage } = await import('$lib/server/models/codex-usage');
   const usage = await getCodexUsage();
+  const spend = usage && (await spendOf(usage.windows, now).catch((err: unknown) => {
+    console.error('[daydream] its part of the allowance not counted:', err instanceof Error ? err.message : err);
+    return null;
+  }));
 
-  if (!usage) {
+  if (!usage || !spend) {
     // Cannot see the meter. Work at minimum depth rather than stopping: the
     // caps exist to protect a shared quota, and refusing to run at all because
     // a status endpoint blipped would make an unreachable page into an outage.
@@ -358,15 +329,9 @@ export async function budgetStatus(opts: {
     };
   }
 
-  const { fiveHour, weekly } = pickWindows(usage.windows);
-
-  const [today, thisWindow] = await Promise.all([
-    spentSince(localDayStart(now)),
-    spentSince(windowStart(fiveHour?.resetAt ?? null, now)),
-  ]);
-
-  const remainingTodayPct = Math.max(0, DAILY_WEEKLY_CAP_PCT - today.weeklyPct);
-  const remainingWindowPct = Math.max(0, FIVE_HOUR_CAP_PCT - thisWindow.fiveHourPct);
+  const { fiveHour, weekly } = spend;
+  const remainingTodayPct = Math.max(0, DAILY_WEEKLY_CAP_PCT - spend.today);
+  const remainingWindowPct = Math.max(0, FIVE_HOUR_CAP_PCT - spend.window);
   const pacedTargetPct = DAILY_WEEKLY_CAP_PCT * dayProgress(now);
 
   let blockedReason: string | null = null;
@@ -385,8 +350,8 @@ export async function budgetStatus(opts: {
   return {
     applies: true,
     reachable: true,
-    spentTodayWeeklyPct: round3(today.weeklyPct),
-    spentThisWindowPct: round3(thisWindow.fiveHourPct),
+    spentTodayWeeklyPct: round3(spend.today),
+    spentThisWindowPct: round3(spend.window),
     dailyCapPct: DAILY_WEEKLY_CAP_PCT,
     fiveHourCapPct: FIVE_HOUR_CAP_PCT,
     remainingTodayPct: round3(remainingTodayPct),
@@ -396,51 +361,44 @@ export async function budgetStatus(opts: {
     blockedReason,
     plan: blockedReason
       ? DEPTH_PLANS.minimal
-      : planDepth(remainingTodayPct, remainingWindowPct, today.weeklyPct, pacedTargetPct),
+      : planDepth(remainingTodayPct, remainingWindowPct, spend.today, pacedTargetPct),
+    meter: { week: weekly && { ...weekly, ours: round3(spend.week) }, fiveHour },
   };
 }
+
+/** Has it used more of today's allowance than the time of day has earned? Never so when there is nothing to measure. */
+export const aheadOfTheDay = (s: Pick<BudgetStatus, 'applies' | 'reachable' | 'spentTodayWeeklyPct' | 'pacedTargetPct'>): boolean =>
+  s.applies && s.reachable && s.spentTodayWeeklyPct > s.pacedTargetPct;
 
 function round3(n: number): number {
   return Math.round(n * 1000) / 1000;
 }
 
-/**
- * Read the two windows now, so a caller can diff them after its work and
- * attribute the difference to itself.
- */
-export async function readQuotaMark(): Promise<{ weeklyPct: number; fiveHourPct: number } | null> {
-  const { getCodexUsage, clearCodexUsageCache } = await import('$lib/server/models/codex-usage');
-  // The module caches for 60s, which is longer than a compose run — without
-  // clearing it the "after" read would return the "before" value and every
-  // delta would be zero, i.e. an unenforced cap that looked enforced.
-  clearCodexUsageCache();
-  const usage = await getCodexUsage();
-  if (!usage) return null;
-  const { fiveHour, weekly } = pickWindows(usage.windows);
+/** Daydream's part of each window, in percentage points of it. */
+export async function spendOf(windows: Window[], now: Date): Promise<{ week: number; today: number; window: number; weekly: Window | null; fiveHour: Window | null }> {
+  const { fiveHour, weekly } = pickWindows(windows);
+  const weekFrom = windowStart(weekly?.resetAt ?? null, now, WEEKLY_SECONDS);
+  // A week that began this morning has no yesterday in it.
+  const todayFrom = new Date(Math.max(weekFrom.getTime(), localDayStart(now).getTime()));
+  const { weightsSince } = await import('./usage.server');
+  const { ours, all } = await weightsSince([weekFrom, todayFrom, windowStart(fiveHour?.resetAt ?? null, now)]);
   return {
-    weeklyPct: weekly?.usedPercent ?? 0,
-    fiveHourPct: fiveHour?.usedPercent ?? 0,
+    week: partOf(weekly?.usedPercent ?? 0, ours[0], all[0]),
+    today: partOf(weekly?.usedPercent ?? 0, ours[1], all[0]),
+    window: partOf(fiveHour?.usedPercent ?? 0, ours[2], all[2]),
+    weekly, fiveHour,
   };
 }
 
-/**
- * What a run consumed, from a before/after pair.
- *
- * A negative delta means the window rolled over mid-run; that is not a refund,
- * so it clamps to zero. An implausibly large delta is far more likely to be the
- * owner's own concurrent usage than ours, but it is still clamped INTO our
- * ledger rather than discarded — see the note at the top about erring toward
- * backing off.
- */
-export function attributeSpend(
-  before: { weeklyPct: number; fiveHourPct: number } | null,
-  after: { weeklyPct: number; fiveHourPct: number } | null,
-): QuotaSpend {
-  if (!before || !after) return { ...ZERO_SPEND };
-  return {
-    weeklyPct: Math.max(0, round3(after.weeklyPct - before.weeklyPct)),
-    fiveHourPct: Math.max(0, round3(after.fiveHourPct - before.fiveHourPct)),
-  };
+/** The same sum for one run. */
+async function runSpend(from: Date, now = new Date()): Promise<QuotaSpend> {
+  const { getCodexUsage } = await import('$lib/server/models/codex-usage');
+  const usage = await getCodexUsage();
+  if (!usage) return { ...ZERO_SPEND };
+  const { fiveHour, weekly } = pickWindows(usage.windows);
+  const { weightsSince } = await import('./usage.server');
+  const { ours, all } = await weightsSince([from, windowStart(weekly?.resetAt ?? null, now, WEEKLY_SECONDS), windowStart(fiveHour?.resetAt ?? null, now)]);
+  return { weeklyPct: round3(partOf(weekly?.usedPercent ?? 0, ours[0], all[1])), fiveHourPct: round3(partOf(fiveHour?.usedPercent ?? 0, ours[0], all[2])) };
 }
 
 // ── The activity-facing guard ────────────────────────────────────────────────
@@ -453,34 +411,24 @@ export interface QuotaVerdict extends GuardVerdict {
 export interface QuotaGuard extends SpendGuard<QuotaSpend> {
   readonly action: SpendingAction;
   check(): Promise<QuotaVerdict>;
-  /** Mark the meter before the work. A no-op on a non-Codex model. */
+  /** Mark the time before the work. A no-op on a non-Codex model. */
   begin(): Promise<void>;
-  /**
-   * Mark it after, record the delta and return it — for the pulse's
-   * `details.quota`, which is what `spentSince` reads back to enforce the caps.
-   */
+  /** What daydream has spent since `begin`, for the pulse's `details.quota`: for reading later. The caps count the calls. */
   end(): Promise<QuotaSpend>;
   /** Everything recorded on this guard so far. */
   readonly spent: QuotaSpend;
 }
 
 /**
- * The before/after boilerplate every spending activity carried, in one place.
- *
- * `action` is typed to SPENDING_ACTIONS, so an activity that is not in the list
- * cannot construct a guard at all — the omission that hid three activities'
- * spend from the caps becomes a type error.
- *
- * Recording here is in-memory only: the durable record of daydream spend is
- * the heartbeat pulse, and the caller must still put `end()`'s result on
- * `details.quota`.
+ * Asking before, and saying what it cost after, in one place. `action` is typed to
+ * SPENDING_ACTIONS, so an activity that is not in the list cannot have a guard.
  */
 export function quotaGuard(opts: {
   action: SpendingAction;
   isCodexModel: boolean;
   now?: Date;
 }): QuotaGuard {
-  let before: QuotaSpend | null = null;
+  let from: Date | null = null;
   const spent: QuotaSpend = { ...ZERO_SPEND };
 
   const guard: QuotaGuard = {
@@ -505,14 +453,13 @@ export function quotaGuard(opts: {
       spent.fiveHourPct = round3(spent.fiveHourPct + u.fiveHourPct);
     },
     async begin() {
-      before = opts.isCodexModel ? await readQuotaMark() : null;
+      from = opts.isCodexModel ? new Date() : null;
     },
     async end() {
-      if (!opts.isCodexModel) return { ...ZERO_SPEND };
-      const after = await readQuotaMark();
-      const delta = attributeSpend(before, after);
-      guard.record(delta);
-      return delta;
+      if (!from) return { ...ZERO_SPEND };
+      const spend = await runSpend(from).catch(() => ({ ...ZERO_SPEND }));
+      guard.record(spend);
+      return spend;
     },
   };
   return guard;
