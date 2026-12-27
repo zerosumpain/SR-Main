@@ -23,8 +23,6 @@ import { STAGES } from '$lib/daydream/think/explain';
 import { COMMISSION_STATES } from '$lib/daydream/commissioning';
 import { IDEA_SOURCES } from '$lib/selfimprove/intake';
 import { HANDOFF_STATES } from '$lib/selfimprove/handoff';
-import { EDGE_KINDS } from '$lib/codegraph/query';
-import { GATE_NAMES } from '$lib/codegraph/gates';
 import { ACT_KINDS } from '$lib/daydream/act/plan';
 import { FOLLOW_KINDS } from '$lib/daydream/act/follow';
 import { RED_TEAM_VERDICTS } from '$lib/daydream/red-team';
@@ -65,8 +63,6 @@ describe('copy maps cover exactly what the feature declares', () => {
     ['reasons after a verdict', REASON_COPY, REASONS],
     ['backlog idea sources', SOURCE_COPY, IDEA_SOURCES],
     ['where an accepted idea has got to', LANE_COPY, HANDOFF_STATES],
-    ['codegraph edge kinds', EDGE_COPY, EDGE_KINDS],
-    ['gate names', GATE_COPY, GATE_NAMES],
   ] as const)('%s', (_name, copy, declared) => {
     expect(keys(copy)).toEqual(sorted(declared));
   });

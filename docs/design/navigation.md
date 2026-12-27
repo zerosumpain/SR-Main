@@ -41,7 +41,7 @@ Added 2026-11-10. Every destination on the site is filed in one of five rooms,
 | Show | Projects, Writing, Now, Editor |
 | Life | Health, House, Trips, Wish list |
 | Know | News, Daydreams, Research, Intel, Notes |
-| Make | Canvas, Develop, Codegraph, Prompts, Drive |
+| Make | Canvas, Develop, Prompts, Drive |
 | Run  | Admin, Sources, Activity, Shipped |
 
 A room is not a page and has no URL. The room cell (`RoomMenu.svelte`) is a

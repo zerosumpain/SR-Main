@@ -86,10 +86,6 @@ export const HOOK_BYPASSES: string[] = [
   // What he said yes to, for Claude Code to build. POST only, same Bearer, fails
   // closed when it is unset. Exact path: it reads the accepted backlog.
   '/api/site-queue', // CLAUDE_CHANGELOG_SECRET
-  '/api/jkai/codegraph/ingest', // CLAUDE_CHANGELOG_SECRET
-  // Read-only retrieval, POST only. Reached from a build by bash via
-  // scripts/codegraph-query.mjs, and by the owner from chat and the UI.
-  '/api/jkai/codegraph/query', // CLAUDE_CHANGELOG_SECRET or owner session
   // Pulls a month of Home Assistant history into the daydream trail. POST only,
   // Bearer DAYDREAM_MAINTENANCE_SECRET, and it FAILS CLOSED when that is unset:
   // no secret means no bearer can ever match, so an unset variable leaves the
@@ -159,6 +155,7 @@ export const HOOK_PAGE_PREFIX_BYPASSES: string[] = ['/tools'];
  */
 export const HOOK_NON_BYPASSES: string[] = [
   '/jkai/builds', // the retired build pages: a redirect to /jkai/develop, which is gated
+  '/jkai/codegraph', // retired: a redirect to /releases, which is gated
   '/api', // the catch-all that REQUIRES auth for APIs
   '/projects', // share-token (?t=) handling; /projects is public via PUBLIC_PATHS
   // A 308 to the /health hub, emitted before the auth gate so a stale bookmark
@@ -225,8 +222,6 @@ export const BYPASS_GUARDS: Record<string, string> = {
   '/api/platform/models/usage': 'POST only · MODEL_SERVICE_TOKEN_<APP>; an extracted app records LLM usage in the cost ledger',
   '/api/jkai/intel/chat-context': 'POST only · JKAI_INVOKE_TOKEN or owner session; intel context for a chat turn',
   '/api/jkai/intel/extract-thread': 'POST only · JKAI_INVOKE_TOKEN or owner session; fire-and-forget extraction',
-  '/api/jkai/codegraph/ingest': 'Bearer CLAUDE_CHANGELOG_SECRET',
-  '/api/jkai/codegraph/query': 'CLAUDE_CHANGELOG_SECRET or owner session',
   '/health': 'public page · owner payload withheld without a session',
   '/api/platform/jkai/today': 'GET only · jkai service token; the owner payload for the jkai desk Today',
   '/tools': 'public static tree',

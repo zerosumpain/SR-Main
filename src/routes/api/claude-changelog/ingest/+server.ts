@@ -30,9 +30,8 @@ import { updateSet } from '$lib/changelog/ingest-guard';
  * reached the handler. The secret was simply absent from the VPS `.env` — and
  * nothing said so, because "unset" and "authorised" were the same branch.
  *
- * That matters more now than it did: the codegraph reads this table, so an
- * anonymous writer here is an anonymous writer into the context that steers
- * every autonomous build. Poisoning the ingest poisons the builder.
+ * An anonymous writer here is an anonymous writer into the session log that
+ * the site reports from as fact.
  *
  * Dev convenience is kept, but only where "dev" is provable — `dev` is Vite's
  * build-time constant, false in the production bundle. In production a missing

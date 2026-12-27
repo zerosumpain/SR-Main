@@ -2,13 +2,11 @@
  * The server half of the brief check: the route manifest, the one model pass
  * over the criteria, and grooming a backlog item with its check beside it.
  *
- * The manifest comes from the deployed codegraph snapshot in Postgres, which
- * every release refreshes (`scripts/ci-release.sh` → `codegraph-tree-pass.mjs`).
+ * The manifest is baked into the build (`vite-plugins/route-manifest.mjs`), so
+ * it cannot disagree with the running code. `src/` is not deployed.
  */
 import { createHash } from 'node:crypto';
-import { and, desc, eq, sql } from 'drizzle-orm';
-import { db } from '$lib/db';
-import { codegraphSnapshots } from '$lib/db/schema';
+import { ROUTE_ADDRESSES } from 'virtual:sr-route-manifest';
 import type { BriefLint } from '$lib/constants/development';
 import { getLLMClient } from '$lib/llm/client';
 import { coerceModelContext } from '$lib/constants/default-models';
@@ -89,30 +87,10 @@ export async function assessorCompletion(
   throw new Error(`The reviewer model (${model}) returned no answer twice, even with reasoning off. The assessment is not recorded; it will be retried.`);
 }
 
-const MANIFEST_TTL_MS = 5 * 60 * 1000;
-let manifest: { at: number; routes: string[] } | null = null;
-
-/**
- * SR-Main's route patterns as of the last release, or null when there is no
- * snapshot. Only the `routes` key is selected: a whole payload is every file and
- * import edge in the repo, and this runs on a button press.
- */
+/** SR-Main's route patterns in this build, or null when there are none. */
 export async function deployedRoutes(): Promise<string[] | null> {
-  if (manifest && Date.now() - manifest.at < MANIFEST_TTL_MS) return manifest.routes;
-  try {
-    const [row] = await db.select({ routes: sql<unknown>`${codegraphSnapshots.payload}->'routes'` }).from(codegraphSnapshots)
-      .where(and(eq(codegraphSnapshots.repo, 'SR-Main'), eq(codegraphSnapshots.scope, 'deployed'), eq(codegraphSnapshots.active, true)))
-      .orderBy(desc(codegraphSnapshots.createdAt)).limit(1);
-    const raw = typeof row?.routes === 'string' ? JSON.parse(row.routes) : row?.routes;
-    const routes = Array.isArray(raw) ? [...new Set(raw.map((r: { route?: unknown }) => r?.route).filter((r): r is string => typeof r === 'string'))] : [];
-    // An empty list is not a manifest: it would fail every route as missing.
-    if (!routes.length) return null;
-    manifest = { at: Date.now(), routes };
-    return routes;
-  } catch (error) {
-    console.warn('[brief-lint] route manifest unavailable', error);
-    return null;
-  }
+  // An empty list is not a manifest: it would fail every route as missing.
+  return ROUTE_ADDRESSES.length ? ROUTE_ADDRESSES : null;
 }
 
 const JUDGE_SYSTEM = `You check the acceptance criteria of a website feature before it is built. A reviewer will judge each criterion ONLY by using a preview of the site in a browser — a synthetic database, every external provider disconnected, nothing sent to anyone — or by reading the code diff.

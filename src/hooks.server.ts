@@ -570,6 +570,9 @@ const protectionHandle: Handle = async ({ event, resolve }) => {
   // and notifications still hold these addresses.
   if (pathname === '/jkai/builds' || pathname.startsWith('/jkai/builds/')) throw redirect(308, '/jkai/develop');
 
+  // Codegraph was retired (2026-12-27); Shipped is the one place for build history.
+  if (pathname === '/jkai/codegraph' || pathname.startsWith('/jkai/codegraph/')) throw redirect(308, '/releases');
+
   if (requestHost(event) === RETIRED_MAPS_HOST) {
     throw redirect(301, `https://strangeramblings.com${retiredMapsTarget(pathname)}`);
   }
@@ -741,23 +744,6 @@ const protectionHandle: Handle = async ({ event, resolve }) => {
   // scripts/site-queue.mjs where Claude Code runs. Same bearer as the ingest
   // above, checked in the handler, fails closed. Exact path, for the same reason.
   if (pathname === '/api/site-queue' && event.request.method === 'POST') {
-    return resolve(event);
-  }
-
-  // /api/jkai/codegraph/{ingest,query} POST are service-to-service: the
-  // homeserv backfill posts extracted graph units, and a running build reaches
-  // the graph through `scripts/codegraph-query.mjs` over bash — bash being the
-  // only transport pi has never stripped (all 5,214 recorded build actions are
-  // pi built-ins; the site-tool bridge has never once been called). Both
-  // self-authenticate with `Authorization: Bearer CLAUDE_CHANGELOG_SECRET` and
-  // fail CLOSED when it is unset in production; /query additionally accepts an
-  // owner session for chat and the UI.
-  //
-  // Exact pathnames, never a prefix — see the note above.
-  if (
-    (pathname === '/api/jkai/codegraph/ingest' || pathname === '/api/jkai/codegraph/query') &&
-    event.request.method === 'POST'
-  ) {
     return resolve(event);
   }
 

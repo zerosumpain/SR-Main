@@ -104,7 +104,6 @@ export const WHATSAPP_READ_TOOLS = [
 	'followup_status',
 	'list_heartbeat_actions',
 	'list_scheduled_callbacks',
-	'codegraph_query',
 ] as const;
 
 /**

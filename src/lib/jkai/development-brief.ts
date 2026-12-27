@@ -117,7 +117,7 @@ export function briefLane(input: BriefInput): BriefLane {
 /**
  * A SvelteKit route pattern as a matcher. `[x]` is one segment, `[[x]]` an
  * optional one, `[...x]` any remainder. Route groups are already stripped by
- * the snapshot (`scripts/lib/codegraph-snapshot.mjs`).
+ * the manifest (`vite-plugins/route-manifest.mjs`).
  */
 function patternMatcher(pattern: string): RegExp {
   const parts = pattern.split('/').filter(Boolean).map(seg => {

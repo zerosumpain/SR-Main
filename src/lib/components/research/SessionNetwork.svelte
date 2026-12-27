@@ -18,7 +18,7 @@
    */
   import { onMount } from 'svelte';
   import NetworkGraph from '$lib/components/intel/NetworkGraph.svelte';
-  import type { NetNode, NetEdge } from '$lib/codegraph/types';
+  import type { NetNode, NetEdge } from '$lib/graph-analytics/network-types';
 
   let {
     sessionId,

@@ -4,7 +4,7 @@
   import Key from '$lib/components/now/Key.svelte';
   import { plural } from '$lib/now/maths';
   import type { HandoffState } from '$lib/selfimprove/handoff';
-  import type { GateName } from '$lib/codegraph/gates';
+  import type { GateName } from '../../lib/codegraph';
   import { GATE_COPY, LANE_COPY } from '../../lib/build';
   import { yard } from '../../lib/paint/crane';
   import Living from '../art/Living.svelte';

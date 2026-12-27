@@ -56,7 +56,7 @@ export const MIGRATION_BATCHES: MigrationBatch[] = [
   {
     id: 'B4',
     title: 'jkai pages onto <Layout>',
-    how: 'The jkai sub-pages build their own page wrapper. Give the jkai shell head/tools/nav/aside props (as PageWrap does), hoist headers by script, then choose layouts: sources and activity suit ledger, codegraph workspace.',
+    how: 'The jkai sub-pages build their own page wrapper. Give the jkai shell head/tools/nav/aside props (as PageWrap does), hoist headers by script, then choose layouts: sources and activity suit ledger.',
     routes: ['/jkai', '/projects/jkai'],
     except: ['/jkai/develop'],
     needsLayout: true,

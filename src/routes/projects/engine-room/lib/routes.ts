@@ -17,7 +17,7 @@ import type { PartId } from './nav';
 
 /** Which routes belong to the study's three subjects. Anything matching must be in the ledger. */
 export const ROUTE_SCOPE =
-  /^\/(jkai\/(daydreams|develop|codegraph)|releases\/(work|ideas)|api\/(pull-requests|site-queue)|api\/daydream|api\/native|api\/platform\/(daydream|backlog)|api\/jkai\/codegraph)(\/|$)/;
+  /^\/(jkai\/(daydreams|develop)|releases\/(work|ideas)|api\/(pull-requests|site-queue)|api\/daydream|api\/native|api\/platform\/(daydream|backlog))(\/|$)/;
 
 /** Who can reach a route. Shown as a label; none of these are linked from the public study. */
 export type Who = 'owner' | 'members' | 'phone' | 'service';
@@ -71,17 +71,6 @@ export const ROUTE_LEDGER: Record<string, LedgerEntry> = {
   '/jkai/develop/improvement': members('build/backlog', 'The nightly run, from ideas in to notes out'),
   '/jkai/develop/doctor': owner('build/backlog', 'The workflow doctor’s findings, read from the workflows service'),
   '/api/platform/backlog/intake': service('build/backlog', 'The backlog’s one door for findings from other services'),
-  '/jkai/codegraph': owner('build/codegraph', 'The build-history map'),
-  '/jkai/codegraph/ask': owner('build/codegraph', 'Run a codegraph query by hand and see exactly what a build would be handed'),
-  '/jkai/codegraph/relevance': owner('build/codegraph', 'What would be served to a build, and why'),
-  '/jkai/codegraph/review': owner('build/codegraph', 'Review lessons, and retire the wrong ones with a reason'),
-  '/jkai/codegraph/serves': owner('build/codegraph', 'The record of what was actually served and used'),
-  '/jkai/codegraph/sources': members('build/codegraph', 'Where the graph’s knowledge came from'),
-  '/jkai/codegraph/improvement': members('build/codegraph', 'How the graph’s advice is being assessed'),
-  '/api/jkai/codegraph/query': service('build/codegraph', 'Run one codegraph query, for a running build or for me'),
-  '/api/jkai/codegraph/ingest': service('build/codegraph', 'Receive graph units extracted from past build transcripts'),
-  '/api/jkai/codegraph/network': owner('build/codegraph', 'The graph, shaped for drawing'),
-  '/api/jkai/codegraph/node/[id]': owner('build/codegraph', 'Everything recorded against one file'),
 
   // ── The app's doorway ────────────────────────────────────────────────────────────────────
   '/api/native/pair': phone('app/api', 'Swap a one-time code for this phone’s key'),

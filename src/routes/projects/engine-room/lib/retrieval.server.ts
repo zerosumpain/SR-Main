@@ -18,6 +18,7 @@ import {
   BUILD_COPY, JOURNEY_COPY, DEVELOP_COPY, BACKLOG_COPY, VERIFY_COPY, GATE_COPY, PHASE_COPY,
   SOURCE_COPY, EDGE_COPY, ACTIVITY_COPY, LANE_COPY,
 } from './build';
+import { CODEGRAPH_RETIRED } from './codegraph';
 import {
   APP, APP_COPY, TAB_COPY, MORE_COPY, WATCH_COPY, SURFACE_COPY, BACKGROUND_COPY,
   PERMISSION_COPY, ENTITLEMENT_COPY, AREA_COPY,
@@ -120,11 +121,11 @@ function buildChunks(): Chunk[] {
     ` Gates: ${list(b.gates.map((g) => `${g} (${GATE_COPY[g as keyof typeof GATE_COPY]})`))}.`);
   add('build', 'verify', 'What a build may never touch alone', VF, both(BUILD_COPY.verify.rails));
   add('build', 'codegraph', 'Codegraph, the build history graph', CG,
-    `${both(BUILD_COPY.codegraph.line)} Edges: ${list(b.codegraph.edgeKinds.map((k) => `${k} (${EDGE_COPY[k as keyof typeof EDGE_COPY]})`))}. ` +
-    `A query may walk ${b.codegraph.maxHops} hops and return ${b.codegraph.maxLimit} results, within ${b.codegraph.maxBudget} characters.`);
+    `${CODEGRAPH_RETIRED} ${both(BUILD_COPY.codegraph.line)} Edges: ${list(b.codegraph.edgeKinds.map((k) => `${k} (${EDGE_COPY[k as keyof typeof EDGE_COPY]})`))}. ` +
+    `A query could walk ${b.codegraph.maxHops} hops and return ${b.codegraph.maxLimit} results, within ${b.codegraph.maxBudget} characters.`);
   add('build', 'codegraph', 'How a lesson is ranked', CG,
     `${both(BUILD_COPY.codegraph.ranking)} Verdict weights: ${list(b.codegraph.verdicts.map((v) => `${v.id} ${v.weight}`))}. ` +
-    `Ranking leans on outcomes over recency once ${b.codegraph.evidenceMaturity} serves are resolved.`);
+    `Ranking leaned on outcomes over recency once ${b.codegraph.evidenceMaturity} serves were resolved.`);
 
   // App
   const SF = href('app', 'surfaces'), AP = href('app', 'api'), PR = href('app', 'privacy');

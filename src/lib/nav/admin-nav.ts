@@ -98,7 +98,6 @@ export const ADMIN_SECTIONS: AdminSection[] = [
       { label: 'Improvement', href: '/jkai/develop/improvement', blurb: 'What the nightly run made, and whether it is used.' },
       { label: 'Workflow doctor', href: '/jkai/develop/doctor', blurb: 'What broke overnight, and what was done about it.' },
       { label: 'Data access', href: '/jkai/settings/data-access', blurb: 'What jkai may read about you.' },
-      { label: 'Codegraph', href: '/jkai/codegraph', blurb: 'What the agents have learned about the code.' },
     ],
   ),
   section('usage', 'Usage', [

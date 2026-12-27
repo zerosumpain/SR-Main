@@ -4,15 +4,6 @@ import {
   mayFollow,
   memberArchiveRow,
   memberDoctorRun,
-  memberEpisodeRow,
-  memberLessonRow,
-  memberMayReadRepo,
-  memberOutcome,
-  memberRelevanceUnit,
-  memberServeRow,
-  memberServesBuild,
-  memberSources,
-  memberSuggestion,
 } from './index';
 
 const SECRET = 'my bank refresh token and Katie’s birthday';
@@ -57,56 +48,16 @@ describe('doctor', () => {
   });
 });
 
-describe('codegraph', () => {
-  it('reads only public repositories', () => {
-    expect(memberMayReadRepo('SR-Main')).toBe(true);
-    expect(memberMayReadRepo('SR-Policy-Analysis')).toBe(false);
-    expect(memberMayReadRepo(null)).toBe(false);
-  });
-
-  it('never shows a lesson’s words', () => {
-    const out = memberLessonRow({ id: 'l1', title: SECRET, body: SECRET, origin: SECRET, served_count: 3 }, 0);
-    clean(out);
-    expect(out).toMatchObject({ id: 'l1', title: 'Lesson 1', served_count: 3 });
-  });
-
-  it('drops an episode’s verification and resolution', () => {
-    const out = memberEpisodeRow({ id: 'e', title: 'Gate failed', verification: SECRET, resolution: SECRET, problem: SECRET, source_id: SECRET, verdict: 'repaired' });
-    clean(out);
-    expect(out.verdict).toBe('repaired');
-  });
-
-  it('numbers a lesson on the relevance page and leaves an episode', () => {
-    expect(memberRelevanceUnit({ kind: 'lesson', title: SECRET, detail: 'a.ts' }, 4).title).toBe('Lesson 5');
-    expect(memberRelevanceUnit({ kind: 'episode', title: 'Gate', detail: 'f' }, 0).title).toBe('Gate');
-  });
-
-  it('strips serves, builds, sources, suggestions and outcomes', () => {
-    clean(memberServeRow({ channel: 'push', query: SECRET, error_message: SECRET, build_id: SECRET, outcome: 'served' }));
-    clean(memberServesBuild({ id: 'b', title: SECRET, served: 2 }));
-    const sources = memberSources([
-      { access: 'owner', payload: { text: 'x' }, title: SECRET },
-      { access: 'public', payload: { text: SECRET }, title: 'Svelte docs' },
-    ]);
-    clean(sources);
-    expect(sources).toHaveLength(1);
-    clean(memberSuggestion({ kind: 'stale', reason: SECRET }));
-    const o = memberOutcome({ model_id: 'm', budget_config: { cap: SECRET }, mean_cost: 3 });
-    clean(o);
-    expect(o.mean_cost).toBeNull();
-  });
-});
-
 describe('mayFollow', () => {
   it('lets the owner (no reach) follow anything', () => {
     expect(mayFollow('/admin/ai/doctor', undefined)).toBe(true);
   });
 
   it('lets a member follow only a page in reach, ignoring the query', () => {
-    const reach = ['/jkai/codegraph', '/jkai/develop/doctor'];
+    const reach = ['/jkai/develop', '/jkai/develop/doctor'];
     expect(mayFollow('/jkai/develop/doctor', reach)).toBe(true);
-    expect(mayFollow('/jkai/codegraph?repo=SR-Main#x', reach)).toBe(true);
-    expect(mayFollow('/jkai/codegraph/ask?q=file', reach)).toBe(false);
+    expect(mayFollow('/jkai/develop?tab=a#x', reach)).toBe(true);
+    expect(mayFollow('/jkai/develop/backlog?q=file', reach)).toBe(false);
     expect(mayFollow('/jkai/canvas/monthly-burn', reach)).toBe(false);
     expect(mayFollow('/jkai/daydreams', reach)).toBe(false);
   });
