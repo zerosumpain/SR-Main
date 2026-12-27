@@ -25,6 +25,8 @@
   import type { ScreenRoom as IronRoom } from '$lib/games/iron-roads';
   import type { ScreenRoom as BiscuitRoom } from '$lib/games/biscuit-tower';
   import type { ScreenRoom as SnapRoom } from '$lib/games/snap-happy';
+  import type { ScreenRoom as DerbyRoom } from '$lib/games/daft-derby';
+  import DerbyTable from '$lib/components/games/derby/DerbyTable.svelte';
   import type { AzulRoom } from '$lib/components/games/azul/motion';
   import type { WireRoom as QuizRoom } from '$lib/games/quiz-night';
   import type { WireRoom as CodenamesRoom } from '$lib/games/codenames';
@@ -405,6 +407,8 @@
       {:else if party.game === 'biscuit-tower'}
         <!-- This TV runs the physics and says how each drop landed. -->
         <BiscuitTable room={room as BiscuitRoom} {skewMs} report={(b) => void tvParty({ action: 'report', ...b }).catch(() => {})} />
+      {:else if party.game === 'daft-derby'}
+        <DerbyTable room={room as DerbyRoom} {skewMs} />
       {:else if party.game === 'iron-roads'}
         <IronTable room={room as IronRoom} {skewMs} />
       {/if}

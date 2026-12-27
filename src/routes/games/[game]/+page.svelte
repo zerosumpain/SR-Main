@@ -14,6 +14,8 @@
   import IronTable from '$lib/components/games/iron/IronTable.svelte';
   import type { ScreenRoom as IronRoom } from '$lib/games/iron-roads';
   import type { ScreenRoom as BiscuitRoom } from '$lib/games/biscuit-tower';
+  import DerbyTable from '$lib/components/games/derby/DerbyTable.svelte';
+  import type { ScreenRoom as DerbyRoom } from '$lib/games/daft-derby';
   import type { ScreenRoom as SnapRoom } from '$lib/games/snap-happy';
   import type { ScreenRoom as BoggleRoom } from '$lib/games/boggle';
   import type { PageData } from './$types';
@@ -55,6 +57,12 @@
   <TableScreen game="biscuit-tower" title={data.title}>
     {#snippet board(room: BiscuitRoom, skewMs: number)}
       <BiscuitTable {room} {skewMs} />
+    {/snippet}
+  </TableScreen>
+{:else if data.game === 'daft-derby'}
+  <TableScreen game="daft-derby" title={data.title}>
+    {#snippet board(room: DerbyRoom, skewMs: number)}
+      <DerbyTable {room} {skewMs} />
     {/snippet}
   </TableScreen>
 {:else if data.game === 'iron-roads'}

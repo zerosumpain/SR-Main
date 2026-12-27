@@ -30,6 +30,7 @@ import * as codenames from './codenames';
 import * as snapHappy from './snap-happy';
 import * as biscuitTower from './biscuit-tower';
 import * as ironRoads from './iron-roads';
+import * as daftDerby from './daft-derby';
 import { writeQuiz } from './quiz-night.server';
 import { loadPackQuiz } from './quiz-packs.server';
 import type { Difficulty, PlayerStatus, Rng } from './tap-duel';
@@ -60,6 +61,7 @@ export const GAME_IDS = [
   'snap-happy',
   'biscuit-tower',
   'iron-roads',
+  'daft-derby',
 ] as const;
 export type GameId = (typeof GAME_IDS)[number];
 
@@ -495,6 +497,15 @@ export const GAMES: Record<GameId, GameRules> = {
     ...snapHappy,
     moves: {
       snap: (room, p, b, now) => snapHappy.snap(room as snapHappy.Room, p, { round: b.round, at: b.at }, now),
+    },
+  },
+  // sr. tv's race: a drafted team of odd racers, each breaking the rules its own way.
+  'daft-derby': {
+    ...daftDerby,
+    moves: {
+      pick: (room, p, b, now) => daftDerby.pick(room as daftDerby.Room, p, { racer: b.racer }, now),
+      send: (room, p, b, now) => daftDerby.send(room as daftDerby.Room, p, { racer: b.racer }, now),
+      act: (room, p, b, now) => daftDerby.act(room as daftDerby.Room, p, { seq: b.seq, key: b.key, target: b.target }, now),
     },
   },
   // sr. tv's physics game: phones DROP, the TV runs the physics and reports (party TV only, `SCREEN_ACTOR`).
