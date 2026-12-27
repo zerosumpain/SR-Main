@@ -31,7 +31,7 @@
 import { and, desc, eq, gte, ilike, lte, sql } from 'drizzle-orm';
 import { db } from '$lib/db';
 import { conversations, intelNotes, intelTimelineEvents, orchestratorChats } from '$lib/db/schema';
-import { ownerThread } from '$lib/jkai/owner-threads';
+import { notDaydreams, ownerThread } from '$lib/jkai/owner-threads';
 import { OWNER_INTEL_SCOPE, spaceIn } from '$lib/intel-client/scope';
 import { DEFAULT_SUBJECT } from '../types';
 import { localDay } from '../features/build';
@@ -123,7 +123,7 @@ export async function chatThreadsTool(args: Record<string, unknown>, now = new D
     .select({ id: conversations.id, title: conversations.title, updatedAt: conversations.updatedAt })
     .from(conversations)
     // The owner's threads only — a member's thread is never daydream material.
-    .where(and(gte(conversations.updatedAt, since), ownerThread))
+    .where(and(gte(conversations.updatedAt, since), ownerThread, notDaydreams))
     .orderBy(desc(conversations.updatedAt))
     .limit(25);
   if (!threads.length) return `No jkai threads active in the last ${days} days.`;

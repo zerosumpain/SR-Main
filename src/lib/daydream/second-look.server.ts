@@ -4,11 +4,10 @@ import { and, desc, eq, gte, inArray, isNotNull, like } from 'drizzle-orm';
 import { db } from '$lib/db';
 import { daydreamThoughts } from '$lib/db/schema';
 import type { NoteCheck, Step } from './looks';
-import { ACT_KINDS } from './act/plan';
 import { STORED_VERDICT, VERDICT_LIKELIHOOD, reviewSummary } from './red-team';
 import { runRedTeam } from './red-team.server';
 import { recordRuling } from './rulings.server';
-import { CHECK_TIMEOUT_MS, HELD_REASON, answeredLine, betterStep, betterWords, heldLines, heldReason, wentOf, withCheck } from './second-look';
+import { CHECK_TIMEOUT_MS, HELD_REASON, answeredLine, betterStep, betterWords, heldLines, heldReason, wentOf, withCheck, withoutStep } from './second-look';
 import { DEFAULT_SUBJECT, errMsg } from './types';
 import { wholeEmails } from './whole-email.server';
 
@@ -47,10 +46,6 @@ export interface ToCheck {
   /** A date on it is close. */
   pressing: boolean;
 }
-
-/** Without the button that was on it. One already carried out stays, for its Undo; so does a page to open. */
-const withoutStep = (actions: unknown): unknown =>
-  Array.isArray(actions) ? (actions as Array<{ kind: string; done?: unknown }>).filter((a) => !!a?.done || !((ACT_KINDS as readonly string[]).includes(a?.kind) || (a?.kind?.startsWith('solve:') && a.kind !== 'solve:open'))) : actions;
 
 export interface Checked extends NoteCheck {
   /** New words for it, already stored. */

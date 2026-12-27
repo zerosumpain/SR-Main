@@ -192,6 +192,34 @@ export const POST: RequestHandler = async ({ request }) => {
         return json({ ok: true, enabled });
       }
 
+      // Thinking a note through (`proposals/`): ask for it, call it off, hand a step to jkai, and how many a day.
+      case 'think_through': {
+        const { askFor } = await import('$lib/daydream/proposals/proposals.server');
+        const no = await askFor(str('thoughtId'));
+        return no ? json({ error: no }, { status: 404 }) : json({ ok: true });
+      }
+
+      case 'stop_thinking': {
+        const { callOff } = await import('$lib/daydream/proposals/proposals.server');
+        await callOff(str('thoughtId'));
+        return json({ ok: true });
+      }
+
+      case 'take_step': {
+        const { takeStep } = await import('$lib/daydream/proposals/proposals.server');
+        const no = await takeStep(str('thoughtId'), Number(body.step));
+        return no ? json({ error: no }, { status: 404 }) : json({ ok: true });
+      }
+
+      case 'set_proposals': {
+        const { PROPOSALS_MAX, readPerDay } = await import('$lib/daydream/proposals/proposal');
+        const perDay = readPerDay(body.perDay);
+        if (perDay === null) return json({ error: `A whole number from 0 to ${PROPOSALS_MAX}.` }, { status: 400 });
+        const { setPerDay } = await import('$lib/daydream/proposals/proposals.server');
+        await setPerDay(perDay);
+        return json({ ok: true, perDay });
+      }
+
       case 'set_pace': {
         const { readPace } = await import('$lib/daydream/pace');
         const seconds = readPace(body.seconds);

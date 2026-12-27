@@ -14,7 +14,8 @@
 // Core uses on the owner's behalf, an owner chat turn); nothing in here knows
 // who is asking, so nothing in here may be reached without that gate.
 
-import { desc, eq } from 'drizzle-orm';
+import { and, desc, eq } from 'drizzle-orm';
+import { takenUp } from '$lib/jkai/owner-threads';
 import { db } from '$lib/db';
 import { conversations } from '$lib/db/schema';
 import { getNativeHealthSummary } from '$lib/server/native-health';
@@ -109,7 +110,7 @@ function start(section: TodaySection, opts: { ownerKey: string; fresh: boolean }
         .select({ id: conversations.id, title: conversations.title, updatedAt: conversations.updatedAt })
         .from(conversations)
         // The owner's latest thread — never a member's.
-        .where(eq(conversations.principalId, 'owner'))
+        .where(and(eq(conversations.principalId, 'owner'), takenUp()))
         .orderBy(desc(conversations.updatedAt))
         .limit(1);
     case 'needsYou':

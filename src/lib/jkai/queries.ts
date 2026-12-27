@@ -1,6 +1,7 @@
 import { db } from '$lib/db';
 import { conversations, jkaiAttachments, orchestratorChats } from '$lib/db/schema';
 import { and, desc, eq, inArray, lt, or, sql, type SQL } from 'drizzle-orm';
+import { takenUp } from '$lib/jkai/owner-threads';
 
 /** How much of a thread's last message the rail carries. See the note on the
  *  `lastMessage` subquery below — the rail renders 44 characters of it. */
@@ -97,7 +98,7 @@ export async function getConversationList({
   const rows = await db
     .select(CONVERSATION_CARD)
     .from(conversations)
-    .where(and(scope, cursorFilter, hideEmpty ? NOT_EMPTY : undefined))
+    .where(and(scope, takenUp(), cursorFilter, hideEmpty ? NOT_EMPTY : undefined))
     .orderBy(desc(conversations.pinned), desc(conversations.updatedAt), desc(conversations.id))
     .limit(boundedLimit + 1);
 
@@ -216,7 +217,7 @@ export async function searchConversationList({
       )`.as('matched_tools'),
     })
     .from(conversations)
-    .where(and(scope, or(matchesTitle, matchesModel, matchesSource, matchesMessage, matchesTool)))
+    .where(and(scope, takenUp(), or(matchesTitle, matchesModel, matchesSource, matchesMessage, matchesTool)))
     // Title hits lead — they are what someone is usually reaching for — then
     // plain recency. Pinning deliberately does NOT lead here: a search is
     // already a deliberate pick, so promoting pins would bury the answer.

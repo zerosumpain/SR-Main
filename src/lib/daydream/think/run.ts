@@ -49,6 +49,7 @@ import { tasteLines } from '../reasons';
 import { SITUATION_RULES } from './situation';
 import { SOLVE_SHAPES } from '../act/solution';
 import { NO_STEP_REASON, openStep } from '../act/loops';
+import { LEAD_REASON } from '../proposals/proposal';
 import { trackerLines, type Tracker } from '../act/track';
 import { splitNarrative } from './explain';
 import { siteBlock, sitePages } from './capability-lines';
@@ -689,6 +690,7 @@ export async function runThink(
     // never spends the allowance a step needed.
     if (rows.length) {
       const { chasesToday } = await import('../act/loops.server');
+      const leadsFirst = (await (await import('../proposals/proposals.server')).loadPerDay()) > 0;
       let budget = DAILY_RAISE_CAP - (await countRaisedToday(now)) - (await chasesToday(now).catch(() => 0));
       const feedOnly = (id: string, reason: string) =>
         db
@@ -724,6 +726,13 @@ export async function runThink(
         // Nothing is done by itself on the word of a check that did not happen, or did not say it holds.
         const standing = check.verdict === 'holds' ? await actStanding({ id: row.id, title: row.title, actions: row.actions }, now) : ({ acted: false } as const);
         if (standing.acted) result.acted++;
+        // Found, and not yet thought about. It goes to the engine, and he hears of it when there is something to propose
+        // (`../proposals`). What cannot wait for that is told now: a date that is close, or where he is standing.
+        if (!standing.acted && leadsFirst && !ringsNow(row) && !critical.has(row.dedupeKey) && !joined?.here) {
+          await feedOnly(row.id, LEAD_REASON);
+          result.quiet++;
+          continue;
+        }
         // One about where he is keeps its own count (`here/here.ts`).
         if (!standing.acted && budget <= 0 && !joined?.here) {
           // Over the day's cap: kept on the feed, never `new` (compose would

@@ -101,7 +101,11 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 // idea from the page chosen, through a yes and the queue, to its check thirty
 // days after going live, all of it kept in settings, notes and backlog rows. The
 // models, GitHub and the visit counter are faked; its rows go after the run.
-const INTEGRATION_FILES = 45;
+// A daydream lead thought through (daydream/proposals/proposals.integration,
+// 2026-12-27) goes to the engine and comes back as a proposal, a reason to leave
+// it, or a failure, each written to the note under its lock. The engine and the
+// phone are faked; its rows go after each test.
+const INTEGRATION_FILES = 46;
 
 function tracked(pattern: string): string[] {
 	return execFileSync('git', ['ls-files', pattern], { cwd: ROOT, encoding: 'utf8' })

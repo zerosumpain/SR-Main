@@ -181,6 +181,7 @@ export async function persistCandidates(
           status: daydreamThoughts.status,
           reviewVerdict: daydreamThoughts.reviewVerdict,
           suppressedReason: daydreamThoughts.suppressedReason,
+          thinking: sql<boolean>`${daydreamThoughts.proposedActions} @> '[{"kind":"thinking"}]'::jsonb`,
         })
         .from(daydreamThoughts)
         .where(inArray(daydreamThoughts.dedupeKey, keys))
@@ -203,7 +204,8 @@ export async function persistCandidates(
     const rejectedByReview =
       found?.reviewVerdict === 'refuted' || found?.reviewVerdict === 'uncertain';
     // Knocked down before he saw it (`second-look.ts`): saying it again does not bring it back.
-    if (found?.suppressedReason?.startsWith(`${HELD_REASON}:`)) {
+    // Nor does it write over one that is being, or has been, thought through (`proposals/proposal.ts`).
+    if (found?.thinking || found?.suppressedReason?.startsWith(`${HELD_REASON}:`)) {
       result.protectedSkipped++;
       continue;
     }

@@ -1,31 +1,34 @@
 <script lang="ts">
-  // Daydreams' front page.
+  // Daydreams' front page: tiles.
   //
-  // One note leads, whole, with its answers under it: about two hundred things
-  // had been spotted in six weeks and nearly all sat unanswered below a screen
-  // of figures about them. The rest wait as lines that can be answered without
-  // opening. What the answers led to comes after, and how it works comes last.
+  // The best of what is waiting stands at the top, twice the size, beside what
+  // daydream is using and its last look. Then the rest of the notes, then what
+  // came of them. A tile says enough to answer from, and opens in full over the
+  // page (`?note=<id>`, so Back closes it and a link opens it).
   //
   // `?note=<id>` (every phone notification) and `?commission=<id>` (every
-  // double-check notification) lead with that note instead, opened in full.
+  // double-check notification) arrive with that note open.
   import { tick, untrack } from 'svelte';
   import { SvelteSet } from 'svelte/reactivity';
-  import { invalidateAll, goto } from '$app/navigation';
+  import { goto, invalidateAll, pushState } from '$app/navigation';
   import HowItWorks from '$lib/components/jkai/daydream/flow/HowItWorks.svelte';
-  import LeadNote from '$lib/components/jkai/daydream/flow/LeadNote.svelte';
   import NoteAnswer from '$lib/components/jkai/daydream/flow/NoteAnswer.svelte';
-  import NoteRow from '$lib/components/jkai/daydream/flow/NoteRow.svelte';
+  import NoteTile from '$lib/components/jkai/daydream/flow/NoteTile.svelte';
   import OpportunityCard from '$lib/components/jkai/daydream/flow/OpportunityCard.svelte';
   import Pace from '$lib/components/jkai/daydream/flow/Pace.svelte';
-  import OutcomeList from '$lib/components/jkai/daydream/flow/OutcomeList.svelte';
-  import Paper from '$lib/components/jkai/daydream/engine/Paper.svelte';
+  import OutcomeTile from '$lib/components/jkai/daydream/flow/OutcomeTile.svelte';
+  import ProposalView from '$lib/components/jkai/daydream/flow/ProposalView.svelte';
   import Skyline from '$lib/components/jkai/daydream/engine/Skyline.svelte';
+  import DrillPanel from '$lib/components/jkai/daydream/hub/DrillPanel.svelte';
   import LoadErrorCard from '$lib/components/jkai/daydream/hub/LoadErrorCard.svelte';
   import { thingsOfLook } from '$lib/daydream/engine';
-  import { postThought } from '$lib/daydream/feed-client';
+  import { shapeOf, tileOf } from '$lib/daydream/board';
+  import { postThought, pressSolution } from '$lib/daydream/feed-client';
   import { STOCK_PACE, pacesFor, paceWords } from '$lib/daydream/pace';
   import { ago, stamp } from '$lib/daydream/format';
   import { leadReason, rankWaiting } from '$lib/daydream/think/lead';
+  import { stepHref } from '$lib/daydream/proposals/proposal';
+  import { passAsk } from '$lib/nav/go';
   import type { FeedNote } from '$lib/daydream/think/notes';
   import type { Reason } from '$lib/daydream/reasons';
   import type { Bucket, Stage } from '$lib/daydream/think/explain';
@@ -37,12 +40,9 @@
   let filter = $state<Filter>('decide');
   /** Answered on this visit: kept in the view they were answered in. */
   const recent = new SvelteSet<string>();
-  const opened = new SvelteSet<string>();
   /** The last note answered at the top, said above the one that took its place. */
   let leadAnswered = $state<string | null>(null);
-  /** He asked for the full card of the leading note. */
-  let leadOpen = $state<string | null>(null);
-  const PAGE = 12;
+  const PAGE = 11;
   let showing = $state(PAGE);
 
   /** The last time it weighed anything, for the picture above the guide. */
@@ -75,11 +75,15 @@
       .filter((n) => !n.living && (n.bucket === 'decide' || recent.has(n.id)))
       .sort((a, b) => (place.get(a.id) ?? -1) - (place.get(b.id) ?? -1)),
   );
-  const lead = $derived(linked ?? waiting.find((n) => n.bucket === 'decide' && !n.stale && !recent.has(n.id) && !opened.has(n.id)) ?? null);
+  const lead = $derived(waiting.find((n) => n.bucket === 'decide' && !n.stale && !recent.has(n.id)) ?? null);
+  /** With the engine now, or next: beside the first tile. */
+  const thinking = $derived(data.notes.filter((n) => shapeOf(n) === 'thinking').slice(0, 2));
+  /** The next best notes, so that four tiles stand beside the first one whatever else there is. */
+  const beside = $derived(lead ? waiting.filter((n) => n.id !== lead.id && n.id !== leadAnswered && !n.stale && shapeOf(n) !== 'thinking').slice(0, Math.max(0, 4 - thinking.length - (data.tracker ? 1 : 0) - (looked ? 1 : 0))) : []);
   const said = $derived(leadAnswered && leadAnswered !== lead?.id ? (data.notes.find((n) => n.id === leadAnswered) ?? null) : null);
   const list = $derived(
     (filter === 'decide' ? waiting : data.notes.filter((n) => !n.living && (filter === 'all' || n.bucket === filter || recent.has(n.id)))).filter(
-      (n) => n.id !== lead?.id && n.id !== said?.id,
+      (n) => n.id !== lead?.id && n.id !== said?.id && ![...thinking, ...beside].some((t) => t.id === n.id),
     ),
   );
 
@@ -100,23 +104,47 @@
   function pick(f: Filter) {
     filter = f;
     recent.clear();
-    opened.clear();
     leadAnswered = null;
     showing = PAGE;
     order = rank();
   }
-  const toggle = (id: string) => void (opened.has(id) ? opened.delete(id) : opened.add(id));
 
-  // A linked note is already at the top; only its check needs scrolling to.
-  // The tracked read is the server's id; the scroll runs untracked so this
-  // cannot re-run on what it caused.
+  // ── What is open over the page ────────────────────────────────────────────
+  //
+  // Kept here and not read off the address: a shallow address is not seen by
+  // `page.url`, and an answer given in the panel reloads the page's data.
+  let open = $state<string | null>(untrack(() => linked?.id ?? null));
+  let usage = $state(false);
+  /** The open note is one this page put in the address, so Back closes it. */
+  let pushed = false;
+  const shown = $derived(open ? (data.notes.find((n) => n.id === open) ?? null) : null);
+  function show(id: string) {
+    if (pushed) return void (open = id);
+    open = id;
+    pushed = true;
+    pushState(`/jkai/daydreams?note=${encodeURIComponent(id)}`, {});
+  }
+  function close() {
+    if (pushed) return history.back();
+    open = null;
+    if (data.focus || data.commissionFocus) void goto('/jkai/daydreams', { noScroll: true, keepFocus: true, replaceState: true });
+  }
+  function moved() {
+    pushed = false;
+    open = new URL(location.href).searchParams.get('note');
+  }
+
+  // A link followed while already here, or a double-check just prepared.
   $effect(() => {
+    const id = linked?.id;
     const cid = data.commissionFocus;
+    const focus = data.focus;
     untrack(() => {
-      if (!cid) return;
-      // Instantly: a smooth scroll is cancelled by the navigation's own
-      // scroll handling and lands short.
-      void tick().then(() => requestAnimationFrame(() => document.getElementById(`commission-${cid}`)?.scrollIntoView({ block: 'start' })));
+      if (!id || !(cid || focus)) return;
+      open = id;
+      pushed = false;
+      // Instantly: a smooth scroll is cancelled by the navigation's own scroll handling and lands short.
+      if (cid) void tick().then(() => requestAnimationFrame(() => document.getElementById(`commission-${cid}`)?.scrollIntoView({ block: 'start' })));
     });
   });
 
@@ -173,6 +201,29 @@
   async function keep(n: FeedNote) {
     if (await act({ action: 'keep_current', thoughtId: n.id }, `${n.id}:keep`)) say('Kept for another fortnight.');
   }
+  async function think(n: FeedNote) {
+    recent.add(n.id); // It stays where he pressed it.
+    if (await act({ action: 'think_through', thoughtId: n.id }, `${n.id}:think`)) say('It will think this through and tell you when it has something.');
+  }
+  async function stop(n: FeedNote) {
+    if (await act({ action: 'stop_thinking', thoughtId: n.id }, `${n.id}:stop`)) say('Stopped. The note is as it was.');
+  }
+  async function step(n: FeedNote, index: number) {
+    const t = n.thinking;
+    const s = t?.proposal?.steps[index];
+    if (!s || !t?.threadId) return;
+    if (!(await act({ action: 'take_step', thoughtId: n.id, step: index }, `${n.id}:step`))) return;
+    // jkai sends it on arrival only with the pass this press writes.
+    passAsk(s.text);
+    window.location.assign(stepHref(t.threadId, s.text));
+  }
+  async function solve(n: FeedNote) {
+    busy = `${n.id}:solve`;
+    recent.add(n.id);
+    actionError = await pressSolution(n, 'solve');
+    if (!actionError) await invalidateAll();
+    busy = null;
+  }
   async function prepare(n: FeedNote) {
     busy = `${n.id}:prepare`;
     actionError = null;
@@ -200,7 +251,6 @@
     {n}
     commission={commissionFor(n)}
     checksOn={data.commissionEnabled}
-    focused={data.focus === n.id}
     focusCommission={!!focusedCheck && focusedCheck.thoughtId === n.id}
     {busy}
     onrate={(v) => rate(n, v)}
@@ -214,11 +264,25 @@
   />
 {/snippet}
 
-{#snippet row(n: FeedNote, label: string | null)}
-  <NoteRow {n} {busy} {label} open={opened.has(n.id)} fresh={recent.has(n.id)} ontoggle={() => toggle(n.id)} onrate={(v) => rate(n, v)} onreason={(r) => giveReason(n, r)}>
-    {#snippet full()}{@render card(n)}{/snippet}
-  </NoteRow>
+{#snippet tile(n: FeedNote, big: boolean)}
+  <NoteTile
+    {n}
+    {big}
+    {busy}
+    reason={big ? leadReason(n, data.notes) : null}
+    fresh={recent.has(n.id)}
+    onopen={() => show(n.id)}
+    onrate={(v) => rate(n, v)}
+    onreason={(r) => giveReason(n, r)}
+    onthink={() => think(n)}
+    onstop={() => stop(n)}
+    onstep={(i) => step(n, i)}
+    onsolve={() => solve(n)}
+    onfile={() => fileStale(n)}
+  />
 {/snippet}
+
+<svelte:window onpopstate={moved} />
 
 <section class="band">
   <div class="inner">
@@ -233,36 +297,36 @@
           <NoteAnswer n={said} {busy} fresh onrate={(v) => rate(said, v)} onreason={(r) => giveReason(said, r)} />
         </div>
       {/if}
-      {#if lead && (linked || leadOpen === lead.id)}
-        {@render card(lead)}
-        {#if linked}<p class="back"><a href="/jkai/daydreams">Back to all the notes</a></p>{/if}
-      {:else if lead}
-        <LeadNote
-          n={lead}
-          reason={leadReason(lead, data.notes)}
-          checksOn={data.commissionEnabled}
-          {busy}
-          onrate={(v) => rate(lead, v)}
-          onreason={(r) => giveReason(lead, r)}
-          onprepare={() => prepare(lead)}
-          onopen={() => (leadOpen = lead.id)}
-        />
-      {:else}
-        <div class="clear">
+    {/if}
+    <div class="board sr-grid" data-kind="tiles">
+      {#if lead}{@render tile(lead, true)}
+      {:else if !data.loadError}
+        <div class="clear" data-ground="cream">
           <h2>{said ? 'That was the last one.' : 'Nothing to answer.'}</h2>
           {#if data.strip}<p>The next look is at this: {data.strip.next.question}</p>{/if}
         </div>
       {/if}
-    {/if}
+
+      {#if data.tracker}
+        <section class="own" aria-label="What daydream uses">
+          <Pace tracker={data.tracker} on={data.enabled} compact />
+          <p class="links"><button type="button" class="link" onclick={() => (usage = true)}>The figures, and how much it thinks through</button></p>
+        </section>
+      {/if}
+
+      {#if looked}
+        {@const kept = looked.things.filter((t) => t.came === 'note').length}
+        <a class="own look" href="/jkai/daydreams/working">
+          <span class="when">The last look, {ago(looked.at)}</span>
+          <strong>{looked.things.length} weighed, {kept || 'none'} kept</strong>
+          <Skyline things={looked.things} />
+        </a>
+      {/if}
+
+      {#each [...thinking, ...beside] as n (n.id)}{@render tile(n, false)}{/each}
+    </div>
   </div>
 </section>
-
-{#if data.tracker}
-  <section class="band" aria-labelledby="pace">
-    <div class="inner"><Pace tracker={data.tracker} on={data.enabled} />
-      <p class="to-schedule"><a href="/jkai/daydreams/schedule">See the day, and what else sets a look off</a></p></div>
-  </section>
-{/if}
 
 {#if data.notes.length}
   <section class="band" aria-labelledby="rest">
@@ -283,16 +347,25 @@
         </p>
       {/if}
 
-      <ol class="notes">
-        {#if living && living.id !== lead?.id && (filter === 'decide' || filter === 'all')}{@render row(living, 'This week')}{/if}
-        {#each list.slice(0, showing) as n (n.id)}{@render row(n, null)}{/each}
-      </ol>
+      {#if list.length || (living && living.id !== lead?.id)}
+        <div class="board notes sr-grid" data-kind="tiles">
+          {#if living && living.id !== lead?.id && (filter === 'decide' || filter === 'all')}{@render tile(living, false)}{/if}
+          {#each list.slice(0, showing) as n (n.id)}{@render tile(n, false)}{/each}
+        </div>
+      {/if}
       {#if !list.length}
         <p class="none">
-          {filter === 'decide' ? 'No others are waiting.' : filter === 'motion' ? 'Nothing is under way. A double-check you approve, or a build idea you accept, shows here until it reports back.' : 'Nothing here yet.'}
+          {filter === 'decide' ? 'No others are waiting.' : filter === 'motion' ? 'Nothing else is under way. A note being thought through, a double-check you approve, or a build idea you accept shows here until it reports back.' : 'Nothing here yet.'}
         </p>
       {:else if list.length > showing}
         <button type="button" class="btn more" onclick={() => (showing += 24)}>Show {Math.min(24, list.length - showing)} more of {list.length - showing}</button>
+      {/if}
+
+      {#if data.letGo.length}
+        <details class="gone">
+          <summary>{data.letGo.length === 1 ? 'One was' : `${data.letGo.length} were`} thought through this week and dropped</summary>
+          <ul>{#each data.letGo as g (g.id)}<li><strong>{g.title}</strong> {g.why} <button type="button" class="link" onclick={() => goto(`/jkai/daydreams?note=${encodeURIComponent(g.id)}`, { noScroll: true })}>See it anyway</button></li>{/each}</ul>
+        </details>
       {/if}
     </div>
   </section>
@@ -305,26 +378,7 @@
         <h2 id="came">What came of it</h2>
         <a class="link" href="/jkai/daydreams/impact">See everything</a>
       </div>
-      <OutcomeList list={data.outcomes} />
-    </div>
-  </section>
-{/if}
-
-{#if looked}
-  {@const kept = looked.things.filter((t) => t.came === 'note').length}
-  <section class="band" aria-labelledby="look">
-    <div class="inner">
-      <Paper>
-        <div class="look sr-grid" data-kind="split" data-ratio="side">
-          <div>
-            <p class="look-when">The last look, {ago(looked.at)}</p>
-            <h2 id="look">{looked.things.length} weighed,<br />{kept || 'none'} kept</h2>
-            <p>Chosen from {looked.waiting.toLocaleString('en-GB')}. The taller it is, the more it weighed.</p>
-            <a class="cta" href="/jkai/daydreams/working">See the engine</a>
-          </div>
-          <Skyline things={looked.things} />
-        </div>
-      </Paper>
+      <div class="board notes sr-grid" data-kind="tiles">{#each data.outcomes as o (o.key)}<OutcomeTile {o} onnote={(id) => (data.notes.some((n) => n.id === id) ? show(id) : void goto(`/jkai/daydreams?note=${encodeURIComponent(id)}`, { noScroll: true }))} />{/each}</div>
     </div>
   </section>
 {/if}
@@ -352,13 +406,42 @@
   </div>
 </section>
 
+{#if shown}
+  {@const n = shown}
+  <DrillPanel label={n.title} kicker={tileOf(n).label} tone="action" onclose={close}>
+    {#if actionError}<p class="err" role="alert">{actionError}</p>{/if}
+    {#if n.thinking?.state === 'ready'}
+      <ProposalView title={n.title} t={n.thinking} busy={!!busy} onstep={(i) => step(n, i)} />
+      <div class="answer"><NoteAnswer {n} {busy} fresh onrate={(v) => rate(n, v)} onreason={(r) => giveReason(n, r)} /></div>
+      <details class="more-on" open={!!data.commissionFocus}><summary>Check it, correct it, or add a note</summary>{@render card(n)}</details>
+    {:else}
+      {#if n.thinking?.state === 'thinking' || n.thinking?.state === 'asked'}
+        <div class="think" data-ground="pale">
+          <p><strong>{tileOf(n).label}</strong></p>
+          {#if n.thinking.steps.length}<ol>{#each n.thinking.steps as s, i (i)}<li data-s={s.status}>{s.title}</li>{/each}</ol>{/if}
+          <button type="button" class="btn sm" disabled={!!busy} onclick={() => stop(n)}>Stop</button>
+        </div>
+      {:else}
+        <div class="think" data-ground="pale">
+          {#if n.thinking}<p><strong>{n.thinking.state === 'leave' ? 'Thought through, and best left.' : 'It tried to think this through and could not finish.'}</strong> {n.thinking.why}</p>
+          {:else}<p><strong>This has been spotted, not thought through.</strong> jkai can look into it properly and come back with what to do.</p>{/if}
+          <button type="button" class={n.thinking?.state === 'leave' ? 'btn sm' : 'cta sm'} disabled={!!busy} onclick={() => think(n)}>{n.thinking ? 'Think it through again' : 'Think it through'}</button>
+        </div>
+      {/if}
+      {@render card(n)}
+    {/if}
+  </DrillPanel>
+{/if}
+{#if usage && data.tracker}
+  <DrillPanel label="What daydream uses" onclose={() => (usage = false)}>
+    <Pace tracker={data.tracker} on={data.enabled} />
+    <p class="links"><a href="/jkai/daydreams/schedule">See the day, and what else sets a look off</a></p>
+  </DrillPanel>
+{/if}
+
 {#if toast}<div class="toast" role="status">{toast}</div>{/if}
 
 <style>
-  .to-schedule {
-    margin: 12px 0 0;
-  }
-  /* One list read top to bottom, so the sections sit close. */
   .band {
     --band-y-section: 28px;
   }
@@ -376,8 +459,109 @@
     margin: 0;
     overflow-wrap: anywhere;
   }
-  .back {
+  .board {
+    --layout-tile-min: 280px;
+    grid-auto-flow: dense;
+  }
+  .notes {
+    margin-top: 14px;
+  }
+  .clear,
+  .own {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: 16px 18px;
+  }
+  .clear {
+    grid-column: span 2;
+  }
+  .own:not(.look) {
+    background: var(--surface-card);
+  }
+  .own .link {
+    text-align: left;
+  }
+  .own .links {
+    margin-top: auto;
+    padding-top: 10px;
+  }
+  .links {
     margin: 12px 0 0;
+  }
+  .look {
+    --sky-u: 0.9px;
+    background: var(--c-paper);
+    color: var(--c-ink);
+    justify-content: space-between;
+    gap: 8px;
+    text-decoration: none;
+    overflow: hidden;
+  }
+  .look:is(:hover, :focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+  .look .when {
+    font-size: var(--fs-label);
+    font-weight: 700;
+  }
+  .look strong {
+    font: var(--font-display-weight) var(--fs-display-xs) / 1.14 var(--font-display);
+    letter-spacing: var(--tracking-display);
+  }
+  .gone {
+    margin-top: 16px;
+  }
+  .gone summary,
+  .more-on summary {
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .gone ul {
+    margin: 10px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .gone li {
+    padding: 8px 0;
+    border-top: 1px solid var(--line);
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+  .answer {
+    margin: 24px 0;
+    padding-top: 16px;
+    border-top: 1px solid var(--line-strong);
+  }
+  .more-on[open] summary {
+    margin-bottom: 14px;
+  }
+  .think {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 20px;
+    margin-bottom: 14px;
+    padding: 12px 16px;
+  }
+  .think p {
+    flex: 1 1 260px;
+    margin: 0;
+    line-height: 1.5;
+  }
+  .think ol {
+    flex: 1 1 100%;
+    margin: 0;
+    padding-left: 1.3em;
+    line-height: 1.6;
+  }
+  .think li[data-s='done'] {
+    text-decoration: line-through;
+  }
+  .think li[data-s='doing'] {
+    font-weight: 700;
   }
   .clear h2,
   .head h2 {
@@ -432,11 +616,6 @@
   .past .link {
     margin-left: 8px;
   }
-  .notes {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-  }
   .more {
     margin-top: 16px;
   }
@@ -453,23 +632,6 @@
     font-weight: 600;
     color: var(--text-primary);
   }
-  .look {
-    align-items: end;
-    gap: 24px 48px;
-  }
-  .look h2 {
-    margin: 4px 0 10px;
-    font: var(--font-display-weight) clamp(2rem, 4vw, 3.5rem) / 1 var(--font-display);
-    letter-spacing: var(--tracking-title);
-  }
-  .look p {
-    margin: 0 0 14px;
-  }
-  .look .look-when {
-    margin: 0;
-    font-size: var(--fs-label);
-    font-weight: 700;
-  }
   .toast {
     position: fixed;
     left: 50%;
@@ -483,6 +645,11 @@
     color: var(--chrome-ink);
     border: 1px solid var(--on-ink-30);
     font-size: var(--fs-body-sm);
+  }
+  @media (max-width: 700px) {
+    .clear {
+      grid-column: auto;
+    }
   }
   @media (max-width: 760px) {
     .seg {

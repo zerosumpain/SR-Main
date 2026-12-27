@@ -17,6 +17,7 @@ import { daydreamThoughts, heartbeatActions, heartbeatPulses } from '$lib/db/sch
 import { localDayStart } from '../budget';
 import { DEFAULT_SUBJECT } from '../types';
 import { mutedKinds } from '../thought-store';
+import { readThinking } from '../proposals/proposal';
 import { loadNoteContexts } from './context.server';
 import { REPLACES_KIND, TOPIC_KINDS, TOPIC_WINDOW_DAYS, replacesEntry, supersededBy, type TopicCandidate } from './topics';
 import { questionMs } from '../pace.server';
@@ -308,7 +309,7 @@ export async function supersedeOnTopic(createdKeys: readonly string[], now = new
     title: r.title,
     createdAt: r.createdAt,
     answered:
-      !!r.feedback || !!r.reviewVerdict || !!r.note || r.checked === true ||
+      !!r.feedback || !!r.reviewVerdict || !!r.note || r.checked === true || !!readThinking(r.proposedActions) ||
       (Array.isArray(r.proposedActions) && (r.proposedActions as Array<{ done?: unknown }>).some((a) => !!a?.done)),
   }));
   let replaced = 0;

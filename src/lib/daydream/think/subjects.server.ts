@@ -5,6 +5,7 @@ import { db } from '$lib/db';
 import { daydreamThoughts } from '$lib/db/schema';
 import { DEFAULT_SUBJECT } from '../types';
 import { isDecline, reasonOf } from '../reasons';
+import { readThinking } from '../proposals/proposal';
 import { REPLACES_KIND, replacesEntry } from './topics';
 import { SEEN_AGAIN_KIND, SUBJECT_EVIDENCE_KIND, SUBJECT_WINDOW_DAYS, subjectOf, withSeenAgain, type EarlierNote } from './subjects';
 import type { Coverage } from './interests';
@@ -66,7 +67,7 @@ export async function loadSubjectNotes(keys: readonly string[], now: Date, days 
     feedback: r.feedback,
     feedbackNote: r.feedbackNote,
     answered:
-      !!r.feedback || !!r.reviewVerdict || !!r.note || r.checked === true ||
+      !!r.feedback || !!r.reviewVerdict || !!r.note || r.checked === true || !!readThinking(r.proposedActions) ||
       (Array.isArray(r.proposedActions) &&
         (r.proposedActions as Array<{ kind?: unknown; done?: unknown }>).some((a) => !!a?.done && a.kind !== REPLACES_KIND && a.kind !== SEEN_AGAIN_KIND)),
     open: OPEN_STATUSES.includes(r.status),
