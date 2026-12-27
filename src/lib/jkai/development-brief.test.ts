@@ -3,7 +3,7 @@ import {
   briefLane, criterionFindings, lintBrief, parseCriteriaJudgement, parseLane, routeExists, routeOwner,
 } from './development-brief';
 
-// Patterns in the shape the deployed codegraph snapshot stores them.
+// Patterns in the shape the build's route manifest lists them.
 const MANIFEST = ['/', '/blog', '/blog/[slug]', '/jkai/develop', '/jkai/develop/[id]', '/projects', '/projects/[slug]/[...path]', '/home/people', '/news', '/news/[[topic]]'];
 const clean = { outcome: 'Show weekly reading streaks on the blog index', criteria: ['The /blog page shows a streak count above the post list'], routes: ['/blog'] };
 

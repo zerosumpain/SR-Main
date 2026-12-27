@@ -8,12 +8,24 @@ import { eq } from 'drizzle-orm';
 import { db } from '$lib/db';
 import { appSettings } from '$lib/db/schema';
 import { getSetting, setSetting } from '$lib/server/models/settings';
-import { NO_CHECKS, heldIds, type Check, type Checks } from './checked';
+import { NO_CHECKS, checksOn, heldIds, type Check, type Checks, type Screen } from './checked';
 
 export const CHECKS_KEY = 'home.checks';
 
 export const loadChecks = async (): Promise<Checks> => (await getSetting<Checks>(CHECKS_KEY).catch(() => null)) ?? NO_CHECKS;
 export const loadHeld = async (): Promise<ReadonlySet<string>> => heldIds(await loadChecks());
+
+/** What `HomeCheck.svelte` shows for one screen. The OWNER's: callers gate. */
+export async function homeCheckFor(screen: Screen) {
+  const checks = await loadChecks();
+  if (!checks.at) return null;
+  const here = checksOn(checks, screen);
+  return {
+    at: checks.at, screen, total: here.length, down: checks.down?.includes(screen) ?? false,
+    // The ones that are fine are a number.
+    items: here.filter((c) => c.verdict !== 'ok' || c.by === 'john').map(({ id, text, verdict, why, because, by, held }) => ({ id, text, verdict, why, because, by, held })),
+  };
+}
 
 /** Straight from the row: the worker and the site each keep a copy for half a minute. */
 export async function freshSetting<T>(key: string): Promise<T | null> {

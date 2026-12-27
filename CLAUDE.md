@@ -61,14 +61,6 @@ checks. Historical descriptions of unrestricted `AsyncFunction` execution are
 not a current security contract. Read the current execution boundary before
 changing dynamic tool behavior.
 
-## Codegraph
-
-`src/lib/codegraph/` holds build-history retrieval and lessons. Retrieval uses
-file sets and gate fingerprints before prose fallback. Forgetting is a tombstone
-with a required reason; stale paths lower rank and flag a lesson, without
-silently deleting it. Keep sentinel checks on sweeps. New helper scripts needed
-by production must be included in the release staging process.
-
 ## Field studies
 
 The Svelte field-study kit (`src/lib/fieldstudy/`, `field-study-system/`) was deleted

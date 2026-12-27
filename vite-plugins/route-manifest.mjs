@@ -76,6 +76,25 @@ function build(routesDir) {
 }
 
 /**
+ * Every address the site serves, including the ones `build` leaves out: a
+ * layout-reset page (`+page@.svelte`) and a load-only redirect. Read by the
+ * brief check, where a missing shape reads as "this route does not exist".
+ * @param {string} routesDir
+ * @returns {string[]}
+ */
+function addresses(routesDir) {
+  const served = /(^|\/)\+(page(@[^/]*)?\.svelte|page(\.server)?\.ts|server\.ts)$/;
+  return [
+    ...new Set(
+      readdirSync(routesDir, { recursive: true, encoding: 'utf8' })
+        .map((file) => file.split('\\').join('/'))
+        .filter((file) => served.test(file))
+        .map((file) => '/' + file.split('/').slice(0, -1).filter((seg) => !/^\(.*\)$/.test(seg)).join('/')),
+    ),
+  ].sort();
+}
+
+/**
  * @param {{ routesDir?: string }} [options]
  * @returns {import('vite').Plugin}
  */
@@ -91,14 +110,17 @@ export function routeManifest({ routesDir = 'src/routes' } = {}) {
       if (id !== RESOLVED_ID) return null;
       // Recomputed on every load, so a dev-server restart or an invalidation
       // picks up new routes without a rebuild of anything else.
-      return `export const ROUTE_MANIFEST = ${JSON.stringify(build(routesDir))};`;
+      return [
+        `export const ROUTE_MANIFEST = ${JSON.stringify(build(routesDir))};`,
+        `export const ROUTE_ADDRESSES = ${JSON.stringify(addresses(routesDir))};`,
+      ].join('\n');
     },
     /** @param {import('vite').ViteDevServer} server */
     configureServer(server) {
       // In dev, adding or deleting a route file should refresh the inventory.
       /** @param {string} file */
       const invalidate = (file) => {
-        if (!/\+(server\.ts|page\.svelte)$/.test(file)) return;
+        if (!/\+(server\.ts|page(@[^/]*)?\.svelte|page(\.server)?\.ts)$/.test(file)) return;
         const mod = server.moduleGraph.getModuleById(RESOLVED_ID);
         if (mod) server.moduleGraph.invalidateModule(mod);
       };

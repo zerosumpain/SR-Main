@@ -53,7 +53,6 @@ import './tools/route-plan';
 import './tools/knowledge';
 import './tools/intel-graph';
 import './tools/mail';
-import './tools/codegraph';
 import './tools/discovery';
 import './tools/recall';
 import './tools/browser';

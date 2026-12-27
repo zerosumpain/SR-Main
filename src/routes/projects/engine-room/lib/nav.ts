@@ -74,9 +74,9 @@ export const PARTS: Part[] = [
       { slug: 'verify', label: 'Verification', ask: 'How do I know it won’t break the site?',
         instrument: 'Snap any link in the proof chain and see what stops',
         blurb: 'The same checks my own changes get, and then again' },
-      { slug: 'codegraph', label: 'Codegraph', ask: 'Does it learn from its mistakes?',
-        instrument: 'Pull the memory graph about and see how lessons are ranked',
-        blurb: 'Every build leaves notes for the next one' },
+      { slug: 'codegraph', label: 'Codegraph', ask: 'Did it learn from its mistakes?',
+        instrument: 'Pull the old memory graph about and see how lessons were ranked',
+        blurb: 'Retired: the notes each build left for the next one' },
     ],
   },
   {

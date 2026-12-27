@@ -30,6 +30,7 @@ import { buildProfileLines } from './profile';
 import { lessonLines } from '../lessons';
 import { KIND_SHAPES } from '../act/plan.server';
 import { loadLessons } from '../lessons.server';
+import { NEWS_KIND } from '../news/article';
 import { TITLE_ECHO_WINDOW_DAYS } from '../refutations';
 import { localDay } from '../features/build';
 import { OUTCOMES, OUTCOME_ASK, questionAt, type Outcome, type Question } from './questions';
@@ -143,7 +144,7 @@ async function alreadySaid(now: Date, set: ToolSet): Promise<string[]> {
     const floor = now.getTime() - TITLE_ECHO_WINDOW_DAYS * 86_400_000;
     const researchRef = (r: string) => RESEARCH_SITE_TOOLS.some((t) => r.startsWith(`think-card:${t}:`));
     const rows = (await loadLiveClaims(200))
-      .filter((r) => r.createdAt.getTime() >= floor)
+      .filter((r) => r.createdAt.getTime() >= floor && r.kind !== NEWS_KIND)
       .filter((r) => set === 'private' || (r.refs.size > 0 && [...r.refs].every(researchRef)))
       .slice(0, ALREADY_SAID_LIMIT);
     return rows.map((r) => r.title);
@@ -156,7 +157,7 @@ async function alreadySaid(now: Date, set: ToolSet): Promise<string[]> {
 /** What a research cycle may be pointed at: his notebook and what he has asked
  *  to have researched — cleaned (`interests.ts`). The only owner data a
  *  research cycle ever holds, and data he put there to be looked into. */
-async function researchInterests(now: Date): Promise<Interest[]> {
+export async function researchInterests(now: Date): Promise<Interest[]> {
   let notebook: Array<{ title: string; folder: string; tags: string[] }> = [];
   let sessions: Array<{ topic: string; goals: unknown }> = [];
   try {

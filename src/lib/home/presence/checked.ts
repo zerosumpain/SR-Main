@@ -11,7 +11,7 @@
 
 export const SCREENS = {
   now: '/home', people: '/home/people', patterns: '/home/people/patterns', trips: '/home/people/patterns/trips', places: '/home/people/places',
-  echoes: '/home/echoes', voice: '/home/voice', devices: '/home/devices', wishlist: '/home/wishlist', backlog: '/home/backlog',
+  echoes: '/home/echoes', voice: '/home/voice', devices: '/home/devices', wishlist: '/jkai/daydreams/watches', backlog: '/home/backlog',
 } as const;
 export type Screen = keyof typeof SCREENS;
 export const SCREEN_LABEL: Record<Screen, string> = { now: 'Now', people: 'Travel desk', patterns: 'Patterns & forecast', trips: 'Trips', places: 'Places', echoes: 'Echoes', voice: 'Voice', devices: 'Devices', wishlist: 'Wish list', backlog: 'Backlog' };

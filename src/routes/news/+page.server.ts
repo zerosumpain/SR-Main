@@ -3,6 +3,8 @@ import { newsOwnerKey } from '$lib/news/favourites';
 import { loadNewsDesk, parseNewsSort, parseNewsView } from '$lib/news/desk';
 import { normalizeNewsLimit } from '$lib/news/sources';
 import { newsCapabilities } from '$lib/news/capabilities.server';
+import { notesOn } from '$lib/daydream/news/article';
+import { sharedStories } from '$lib/daydream/news/news.server';
 
 // The desk itself lives in `$lib/news/desk` — the iPhone app is a second reader
 // of it, and the two must keep printing the same counts. This loader is now
@@ -28,5 +30,7 @@ export const load: PageServerLoad = async (event) => {
     ownerKey: await newsOwnerKey(locals),
     ownerData: can.ownerData,
   });
-  return { ...desk, can };
+  // Which of these daydream has written a note on. His alone, and never worth failing the desk for.
+  const shared = can.ownerData ? await sharedStories().catch(() => []) : [];
+  return { ...desk, can, notes: notesOn(desk.feed.stories, shared) };
 };

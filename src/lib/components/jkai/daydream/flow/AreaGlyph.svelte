@@ -30,6 +30,8 @@
     <rect x="4" y="5" width="16" height="15" /><path d="M4 10h16M9 3v4M15 3v4" />
   {:else if area === 'money'}
     <circle cx="12" cy="12" r="8.5" /><path d="M14.5 8.5a2.5 2.5 0 0 0-4.5 1.5V15M8.5 12.5h5M8.5 15.5h7" />
+  {:else if area === 'news'}
+    <path d="M4 5h13v14H4z" /><path d="M17 9h3v8a2 2 0 0 1-3 0" /><path d="M7 9h7M7 13h7M7 16h4" />
   {:else if area === 'research'}
     <circle cx="10.5" cy="10.5" r="6" /><path d="m15 15 5 5" />
   {:else}

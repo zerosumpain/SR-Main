@@ -30,6 +30,7 @@ import { toNativeBriefing } from '$lib/briefing/native';
 import { loadQueue } from '$lib/site-review/queue.server';
 import type { WorkflowDay } from '$lib/workflows-client/day';
 import type { NeedsList } from './waiting';
+import type { Standing } from './standing';
 import { toWaitingDelivery, type TodaySection, type WaitingDelivery } from './today';
 
 export interface TodayNeedsYou {
@@ -124,7 +125,18 @@ function start(section: TodaySection, opts: { ownerKey: string; fresh: boolean }
     case 'waiting':
       // On demand for the same reason, and because it reads the site, SR-Drive and email.
       return import('./waiting.server').then((m) => m.loadNeeds({ held: true }));
+    case 'standing':
+      return within(STANDING_MS, import('./standing.server').then((m) => m.loadStanding()));
   }
+}
+
+/** Core gives the whole of Today four seconds, so this may not spend them. */
+const STANDING_MS = 2000;
+
+function within<T>(ms: number, work: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout>;
+  const late = new Promise<never>((_, no) => (timer = setTimeout(() => no(new Error(`took over ${ms} ms`)), ms)));
+  return Promise.race([work, late]).finally(() => clearTimeout(timer));
 }
 
 type Settled = Partial<Record<TodaySection, PromiseSettledResult<unknown>>>;
@@ -151,7 +163,7 @@ export async function loadToday(opts: { ownerKey: string; fresh?: boolean; secti
     // The phone's two messages are kept word for word; logs are searched by them.
     if (s === 'health') console.error('[native] today: health unavailable', r.reason);
     else if (s === 'daydream') console.error('[native] today: daydream notes unavailable', r.reason);
-    else if (s === 'needsYou' || s === 'briefing' || s === 'workflows' || s === 'waiting') console.error(`[today] ${s} unavailable`, r.reason);
+    else if (s === 'needsYou' || s === 'briefing' || s === 'workflows' || s === 'waiting' || s === 'standing') console.error(`[today] ${s} unavailable`, r.reason);
   }
 
   const want = (s: TodaySection) => sections.includes(s);
@@ -220,5 +232,6 @@ export async function loadToday(opts: { ownerKey: string; fresh?: boolean; secti
   if (want('briefing')) out.briefing = value<TodayBriefing>(settled, 'briefing');
   if (want('workflows')) out.workflows = value<WorkflowDay>(settled, 'workflows');
   if (want('waiting')) out.waiting = value<NeedsList>(settled, 'waiting');
+  if (want('standing')) out.standing = value<Standing>(settled, 'standing');
   return out;
 }

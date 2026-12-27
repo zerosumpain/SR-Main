@@ -21,7 +21,6 @@ import {
 describe('activeSection', () => {
   it('prefers the deepest matching section', () => {
     expect(activeSection('/jkai/intel/sources')?.id).toBe('jkai-intel');
-    expect(activeSection('/jkai/codegraph/ask')?.id).toBe('jkai-codegraph');
     expect(activeSection('/jkai/develop/42')?.id).toBe('jkai');
     expect(activeSection('/jkai')?.id).toBe('jkai');
   });
@@ -45,7 +44,7 @@ describe('parentHref — the common way back', () => {
 
   it('sends a sub-section back to the family above it', () => {
     expect(parentHref('/jkai/intel')).toBe('/jkai');
-    expect(parentHref('/jkai/codegraph')).toBe('/jkai');
+    expect(parentHref('/jkai/notes')).toBe('/jkai');
     expect(parentHref('/jkai/daydreams')).toBe('/jkai');
     expect(parentHref('/jkai/daydreams/feed')).toBe('/jkai/daydreams');
   });
@@ -170,7 +169,7 @@ describe('the bar is never empty', () => {
     // band, so /blog, /projects and /releases lost their nav.
     expect(navCellsFor('/blog', true).map((i) => i.href)).toEqual(['/projects', '/blog', '/now', '/admin/content/blog']);
     expect(navCellsFor('/projects', true).map((i) => i.href)).toContain('/blog');
-    expect(navCellsFor('/releases', true).map((i) => i.href)).toContain('/jkai/codegraph');
+    expect(navCellsFor('/releases', true).map((i) => i.href)).toContain('/drive');
     expect(navCellsFor('/trips', true).map((i) => i.href)).toContain('/health');
   });
 
@@ -202,7 +201,6 @@ describe('the jkai cell is the assistant, not a drawer', () => {
   it('carries no menu: what hung under it is filed in a room', () => {
     expect(JKAI_ITEM.children).toBeUndefined();
     expect(roomFor('/trips/abc')?.id).toBe('life');
-    expect(roomFor('/home/wishlist')?.id).toBe('life');
     expect(roomFor('/jkai/daydreams/watches')?.id).toBe('know');
   });
 
@@ -307,6 +305,14 @@ describe('rooms', () => {
       '/research',
       '/jkai/notes',
     ]);
+  });
+
+  it('files Watches in Know, lit on its own and not as Daydreams', () => {
+    const know = ROOMS.find((r) => r.id === 'know')!;
+    expect(know.items.filter((i) => isItemActive(i, '/jkai/daydreams/watches')).map((i) => i.label)).toEqual(['Watches']);
+    expect(know.items.filter((i) => isItemActive(i, '/jkai/daydreams/mail')).map((i) => i.label)).toEqual(['Daydreams']);
+    expect(SITE_ITEMS.map((i) => i.label)).not.toContain('Wish list');
+    expect(visibleItems(SITE_ITEMS, false).map((i) => i.href)).not.toContain('/jkai/daydreams/watches');
   });
 
   it('offers WhatsApp to the owner in the Life room, and to nobody else', () => {

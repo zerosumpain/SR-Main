@@ -13,7 +13,7 @@ describe('groundFor', () => {
   });
   it('lets the longest address win', () => {
     expect(groundFor('/home/voice')).toBe('olive');
-    expect(groundFor('/home/wishlist')).toBe('orange');
+    expect(groundFor('/jkai/daydreams/watches')).toBe('olive');
     expect(groundFor('/admin/content/hero')).toBe('orange');
   });
   it('matches whole parts of an address, and nothing it does not know', () => {

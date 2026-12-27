@@ -12,8 +12,10 @@
     kept: boolean;
     /** The figures the line does not show large, said first. */
     figures?: string;
+    /** The note daydream wrote on it. */
+    note?: string;
   }
-  let { story, why, read, kept, figures }: Props = $props();
+  let { story, why, read, kept, figures, note }: Props = $props();
   const said = $derived([
     figures,
     story.domain.replace(/^www\./, ''),
@@ -31,6 +33,7 @@
     <span>{said}</span>
   </p>
   <p class="ways">
+    {#if note}<a class="noted" href={note} aria-label="Read the daydream note on: {story.title}">Daydream note</a>{/if}
     <a href="/news/{story.source}/{story.id}" aria-label="Read and summarise: {story.title}">Summary</a>
     <a href={story.discussionUrl} target="_blank" rel="noopener" aria-label="Open comments for: {story.title}">{story.commentCount ? `${full(story.commentCount)} ${plural(story.commentCount, 'comment')}` : 'Comments'} <span aria-hidden="true">↗</span></a>
   </p>
@@ -48,6 +51,7 @@
   .ways { position: relative; z-index: 2; flex: none; display: flex; gap: 18px; }
   .ways a { color: var(--p-text); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
   .ways a:hover { text-decoration-thickness: 3px; }
+  .ways .noted { color: var(--tracks); font-weight: 600; }
   @media (max-width: 820px) {
     .notes { gap: 14px; }
     .tracks { display: block; overflow: hidden; text-overflow: ellipsis; }

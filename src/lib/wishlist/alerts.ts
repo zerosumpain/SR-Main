@@ -118,5 +118,5 @@ export function summarise(item: WishItem, events: AlertEvent[]): { title: string
   const lines = top.map((e) => `• ${e.line}\n  ${e.offer.url}`);
   if (sorted.length > top.length) lines.push(`…and ${sorted.length - top.length} more on the page.`);
   const title = item.kind === 'hunt' ? `Wish list: ${item.title}` : `Price watch: ${item.title}`;
-  return { title, body: lines.join('\n'), url: `/home/wishlist#${item.id}` };
+  return { title, body: lines.join('\n'), url: `/jkai/daydreams/watches#${item.id}` };
 }

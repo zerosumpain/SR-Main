@@ -127,6 +127,8 @@ export async function loadNewsDesk(opts: {
    * is the wire plus their own favourites and reads.
    */
   ownerData?: boolean;
+  /** False when this read is not a visit to the news (`newSinceLastVisit`). */
+  visit?: boolean;
 }): Promise<NewsDesk> {
   const { view, sort, force, ownerKey } = opts;
   const ownerData = opts.ownerData ?? true;
@@ -168,7 +170,7 @@ export async function loadNewsDesk(opts: {
     // the owner put it there, so "new since you looked" is not a question about it.
     view === 'favourites'
       ? Promise.resolve({ count: 0, since: null })
-      : newSinceLastVisit(ownerKey, feed.stories),
+      : newSinceLastVisit(ownerKey, feed.stories, opts.visit ?? true),
   ]);
   const { correlations, anchorCount } = correlated;
 

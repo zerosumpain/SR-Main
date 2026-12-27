@@ -8,8 +8,7 @@ import type { HandoffState } from '$lib/selfimprove/handoff';
 import type { RepoVerificationPhase } from '$lib/verification/repo';
 import type { PhaseName } from '$lib/selfimprove/types';
 import type { IdeaSource } from '$lib/selfimprove/intake';
-import type { EDGE_KINDS } from '$lib/codegraph/query';
-import type { GateName } from '$lib/codegraph/gates';
+import type { EDGE_KINDS, GateName } from './codegraph';
 import type { Twin } from './daydream';
 
 type EdgeKind = (typeof EDGE_KINDS)[number];
@@ -117,6 +116,7 @@ export const HIDDEN_ACTIVITIES: Record<string, string> = {
   'daydream-here': 'matches where I am against my mail; same reason',
   'daydream-habits': 'looks at what I hold when I arrive somewhere or something in my diary is close; same reason',
   'daydream-propose': 'thinks those same notes through; same reason',
+  'daydream-news': 'reads the news against what I open, save and ask about; same reason',
 };
 
 export const ACTIVITY_COPY = {
@@ -147,8 +147,8 @@ export const BUILD_COPY = {
     rails: { plain: 'Some files are off limits to it entirely. Changes there always wait for me, however small.', eng: 'Protected paths force the high risk tier, which is never auto-merged. Tool code it writes runs in an empty sandbox namespace, not the server.' },
   },
   codegraph: {
-    line: { plain: 'Every build leaves notes about what broke and what fixed it, and the next build reads them first.', eng: 'A typed graph of files, gates, episodes and lessons, queried by fingerprint and file set, ranked by outcome evidence.' },
-    ranking: { plain: 'A lesson that keeps helping rises. One that keeps not helping sinks. Whether it helped is judged by what the build did next, not by a model’s opinion.', eng: 'Serves are resolved mechanically from whether the triggering fingerprint recurred. Rank blends outcome evidence, a verdict weight and staleness of cited paths.' },
+    line: { plain: 'Every build used to leave notes about what broke and what fixed it, and the next build read them first.', eng: 'A retired typed graph of files, gates, episodes and lessons, queried by fingerprint and file set, ranked by outcome evidence.' },
+    ranking: { plain: 'A lesson that kept helping rose. One that kept not helping sank. Whether it helped was judged by what the build did next, not by a model’s opinion.', eng: 'Serves were resolved mechanically from whether the triggering fingerprint recurred. Rank blended outcome evidence, a verdict weight and staleness of cited paths.' },
   },
 } as const;
 
@@ -176,12 +176,12 @@ export const VERIFY_EXTRA = {
   chain: { plain: 'Pick a link and snap it. Everything after a broken link never happens, so nothing reaches the live site on a failed check.', eng: 'Phases run strictly in order and a failure is terminal for the candidate, so later phases never run on a red one.' },
   snapped: { plain: 'Snapped. Nothing after this point runs, and the live site stays exactly as it was.', eng: 'Failure recorded against the candidate. Downstream phases are skipped and production is untouched.' },
   whole: { plain: 'The chain is whole, so the change reaches the live site, and the site confirms it is really serving it.', eng: 'All phases green, and the deploy phase confirms production reports the merge commit.' },
-  gates: { plain: 'When a check fails, the failure is filed under the check’s name, so the next build can look up what went wrong last time.', eng: 'Gate names are the fingerprint namespace for codegraph episodes, which is how a failure is matched to earlier fixes.' },
+  gates: { plain: 'Each check has a name, so when one fails it says which wall was hit.', eng: 'Every gate reports under its own name, and a failure is terminal for the candidate.' },
   reviewer: { plain: 'When an idea is for making something better, what should change is written down before anyone builds it, so the check a month later can’t pick its own yardstick.', eng: 'The measure, its value now and its target are stored on the item at acceptance. The later check reads those, never a fresh choice.' },
 } as const;
 
 export const CODEGRAPH_EXTRA = {
-  graph: { plain: 'A sketch of the build’s memory. Drag anything about. Pick a kind of link to see what it joins.', eng: 'A schematic of the typed graph. Node kinds are illustrative; the edge kinds are the live list from the codegraph module.' },
+  graph: { plain: 'A sketch of the build’s old memory. Drag anything about. Pick a kind of link to see what it joined.', eng: 'A schematic of the typed graph. Node kinds are illustrative; the edge kinds are the list it had when it was retired.' },
   nodes: {
     file: 'a file in the site’s code',
     test: 'a test that checks something',
@@ -189,7 +189,7 @@ export const CODEGRAPH_EXTRA = {
     episode: 'one past build, and what happened',
     lesson: 'what was learned from it',
   },
-  budget: { plain: 'A build can ask its memory questions, but every answer is cut to size so one question can’t crowd out the work.', eng: 'Results are character-budgeted per query, with a hard ceiling, and hop and result limits bound traversal.' },
+  budget: { plain: 'A build could ask its memory questions, but every answer was cut to size so one question couldn’t crowd out the work.', eng: 'Results were character-budgeted per query, with a hard ceiling, and hop and result limits bounded traversal.' },
 } as const;
 
 export const BUILD_HUB_COPY = {

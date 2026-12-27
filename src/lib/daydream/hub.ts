@@ -79,7 +79,7 @@ export const ROOM_HEAD: Record<RoomId, { title: string; line: string }> = {
   working: { title: 'The engine', line: 'What is being weighed, what it is up against, and why each thing was kept or passed over.' },
   schedule: { title: 'Schedule', line: 'When daydream looks, and the moments that set a look off. Both are yours to change.' },
   mail: { title: 'Mail room', line: 'What your mail, calendar and documents say, read so you do not have to.' },
-  watches: { title: 'Watches', line: 'Name one thing to look out for. jkai checks it on a schedule and tells you only when something new turns up.' },
+  watches: { title: 'Watches', line: 'Things to buy, and anything else jkai looks out for. It tells you when something turns up.' },
   briefing: { title: 'Briefing', line: 'The morning read, ready at 07:00.' },
   impact: { title: 'What came of it', line: 'Everything a note led to, and whether daydream is worth having.' },
 };

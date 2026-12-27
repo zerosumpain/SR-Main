@@ -40,6 +40,8 @@ export async function runRedTeam(opts: {
   before?: BeforeHim;
   /** `research`: a note from a research cycle. It is checked with the web and nothing of his. */
   set?: 'check' | 'research';
+  /** It judges from the sources alone. For a note written from a stranger's page (`news/`). */
+  noTools?: boolean;
   onStep?: (step: Step) => void;
 }): Promise<RedTeamRun> {
   const now = opts.now ?? new Date();
@@ -49,7 +51,7 @@ export async function runRedTeam(opts: {
   const [lessons, definitions, model] = await Promise.all([
     // Lessons quote his notes.
     set === 'research' ? [] : loadLessons(now).catch(() => []),
-    toolbox.definitions(),
+    opts.noTools ? [] : toolbox.definitions(),
     resolveDaydreamReviewModel(),
   ]);
   const { client, model: modelId } = await getLLMClient(model);
@@ -59,17 +61,19 @@ export async function runRedTeam(opts: {
     client,
     model: modelId,
     messages: [
-      { role: 'system', content: redTeamPrompt({ note: opts.note, sources: opts.sources, lessons, rounds: RED_TEAM_ROUNDS, today, before: opts.before }) },
+      { role: 'system', content: redTeamPrompt({ note: opts.note, sources: opts.sources, lessons, rounds: opts.noTools ? 0 : RED_TEAM_ROUNDS, today, before: opts.before }) },
       { role: 'user', content: 'Try to prove the note wrong. Look if you need to, then answer with the JSON object.' },
     ],
     tools: definitions,
-    maxRounds: RED_TEAM_ROUNDS,
+    maxRounds: opts.noTools ? 1 : RED_TEAM_ROUNDS,
     temperature: 0.2,
     maxTokens: 1800,
     activity: 'daydream-review',
     timeoutMs: opts.timeoutMs,
     forceFinal: { prompt: 'No more tools. Answer now with the JSON object only.', temperature: 0.1 },
     execute: async (call) => {
+      // Offered none, so it may call none.
+      if (opts.noTools) return 'No tools here. Answer with the JSON object.';
       const outcome = await toolbox.call(call.name, call.args);
       if (!outcome.failed) seen.push(outcome.content);
       opts.onStep?.(stepOf(call.name, call.args, outcome.failed));

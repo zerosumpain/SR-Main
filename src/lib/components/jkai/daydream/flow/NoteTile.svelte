@@ -73,13 +73,15 @@
     <div class="acts">
       {#if answered}
         <NoteAnswer {n} {busy} {fresh} {onrate} {onreason} />
+        {#if n.article}<a class="btn sm read" href={n.article.url} target="_blank" rel="noopener noreferrer">Read the article</a>{/if}
       {:else if t.shape === 'thinking'}
         <button type="button" class="btn sm" disabled={mine} onclick={onstop}>Stop</button>
       {:else}
         {#if step}<button type="button" class="cta sm" disabled={mine} title={step.text} onclick={() => onstep(step.index)}>Have jkai do it</button>
         {:else if waits}<button type="button" class="cta sm" onclick={onopen}>Open it</button>
         {:else if n.stale}<button type="button" class="btn sm" disabled={mine} title="Take it off the list. It does not count against notes like this." onclick={onfile}>File it</button>
-        {:else if t.shape === 'lead' && !n.living}<button type="button" class="cta sm" disabled={mine} title="jkai looks into it properly and comes back with what to do" onclick={onthink}>Think it through</button>{/if}
+        {:else if t.shape === 'lead' && !n.living && !n.article}<button type="button" class="cta sm" disabled={mine} title="jkai looks into it properly and comes back with what to do" onclick={onthink}>Think it through</button>{/if}
+        {#if n.article}<a class="cta sm read" href={n.article.url} target="_blank" rel="noopener noreferrer">Read the article</a>{/if}
         {#if sol && !step}<button type="button" class="btn sm" disabled={mine} title={sol.explain} onclick={onsolve}>{sol.label}</button>{/if}
         <button type="button" class="btn sm" disabled={mine} aria-label="Worth knowing: {n.title}" onclick={() => onrate('useful')}>Worth knowing</button>
         <button type="button" class="btn sm" disabled={mine} aria-label="Not this one: {n.title}" onclick={() => onrate('not_useful')}>Not this one</button>
@@ -256,6 +258,11 @@
   .stay .meta {
     visibility: hidden;
   }
+  .read {
+    display: inline-flex;
+    align-items: center;
+    text-decoration: none;
+  }
   .big {
     grid-column: span 2;
     grid-row: span 2;
@@ -290,7 +297,8 @@
     .tile:is(:hover, :focus-within) .meta {
       visibility: visible;
     }
-    .acts :global(button) {
+    .acts :global(button),
+    .acts .read {
       min-height: 44px;
     }
   }

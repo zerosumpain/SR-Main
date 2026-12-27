@@ -67,7 +67,8 @@ export async function parseFeed(source: NewsSource, xml: string): Promise<NewsSt
     for (const item of doc.querySelectorAll(isAtom ? 'entry' : 'item')) {
       const text = (name: string) => item.getElementsByTagName(name)[0]?.textContent?.trim() ?? '';
 
-      const title = text('title');
+      // Pinkbike escapes its headlines twice, so one "&amp;" is left over after the feed is read.
+      const title = text('title')?.replace(/&amp;/gi, '&');
       // Atom carries the article URL on <link href>; RSS puts it in the body of
       // <link>. Asking for the wrong one silently yields an empty string.
       const rawLink = isAtom

@@ -8,13 +8,13 @@
 // it has got. It cannot accept anything: a yes is his.
 
 import { json } from '@sveltejs/kit';
-import { codegraphServiceAuthorized } from '$lib/codegraph/auth';
+import { claudeCodeAuthorized } from '$lib/server/claude-code-auth';
 import { HANDOFF_STATES, type HandoffChange, type HandoffState } from '$lib/selfimprove/handoff';
 import { loadQueue, moveItem, queueItem } from '$lib/site-review/queue.server';
 import type { RequestHandler } from './$types';
 
 export const POST: RequestHandler = async ({ request }) => {
-  if (!codegraphServiceAuthorized(request)) return json({ error: 'unauthorised' }, { status: 401 });
+  if (!claudeCodeAuthorized(request)) return json({ error: 'unauthorised' }, { status: 401 });
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
   const str = (k: string): string | undefined => (typeof body?.[k] === 'string' ? (body[k] as string).trim() : undefined);
   const slug = str('slug') ?? '';

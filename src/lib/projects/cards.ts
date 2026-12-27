@@ -31,7 +31,7 @@ export const PROJECT_CARDS: ProjectCard[] = [
     title: 'The Engine Room — Daydream, Build and the App',
     blurb:
       'Three parts of this site that aren’t ordinary. Daydream thinks about my life on spare cycles, one narrow question at a time, and writes down what’s worth my attention. Build turns the ideas I accept into real changes to the site, with a brief, a running preview and tests, and only ever reaches production through a pull request. And the iPhone app carries it all into my pocket, onto the Lock Screen, the watch and Siri. Every stage, limit and count on the pages is read from the running code, so the study changes when the features do.',
-    chips: 'daydream · autonomous builds · codegraph · iPhone · live from the code',
+    chips: 'daydream · autonomous builds · iPhone · live from the code',
   },
 
   {

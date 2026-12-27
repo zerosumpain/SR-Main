@@ -130,6 +130,8 @@ export interface NewSinceVisit {
 export async function newSinceLastVisit(
   ownerKey: string,
   stories: readonly NewsStory[],
+  /** False for a page that shows a few stories in passing: that is not him looking at the news. */
+  stamp = true,
 ): Promise<NewSinceVisit> {
   if (stories.length === 0) return { count: 0, since: null };
   try {
@@ -150,7 +152,7 @@ export async function newSinceLastVisit(
       return total + (seen > sinceValid ? 1 : 0);
     }, 0);
 
-    if (!sinceValid || Date.now() - sinceValid.getTime() > VISIT_GAP_MS) {
+    if (stamp && (!sinceValid || Date.now() - sinceValid.getTime() > VISIT_GAP_MS)) {
       await setSetting(visitKey(ownerKey), new Date().toISOString());
     }
     return { count, since: sinceValid ? sinceValid.toISOString() : null };

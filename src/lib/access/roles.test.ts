@@ -36,6 +36,11 @@ describe('area choices', () => {
     expect(EDITABLE_AREAS.map((a) => a.id)).not.toContain('jkai.knowledge');
   });
 
+  it('never draws the retired codegraph, though a stored grant still parses', () => {
+    expect(EDITABLE_AREAS.map((a) => a.id)).not.toContain('jkai.codegraph');
+    expect(normaliseGrants(['jkai.codegraph:self', 'news:self'])).toContain('news:self');
+  });
+
   it('shows a level with no choice of its own as the choice below', () => {
     expect(heldChoice(['news:all'], 'news')).toBe('self');
     expect(heldChoice(['home:admin'], 'home')).toBe('all');

@@ -34,6 +34,8 @@ export const wishlistSweep: ActivityHandler = {
     // Loaded on the first tick, not with the registry: the sweep reaches the
     // scraper, Tavily and notify, and every reader of the registry (the Engine
     // Room drift test timed out on it) would otherwise pay for all three.
+    // The other half of the Watches page: a watch whose snooze is over comes back on.
+    await import('$lib/monitors/monitors.server').then((m) => m.wakeSnoozedMonitors()).catch((err: unknown) => console.error('[monitors] snoozes not checked:', err instanceof Error ? err.message : err));
     const { sweepWishlist } = await import('$lib/wishlist/sweep.server');
     const result = await sweepWishlist(new Date(ctx.now));
     if (result.checked.length === 0) {

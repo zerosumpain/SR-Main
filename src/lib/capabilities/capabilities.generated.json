@@ -1,5 +1,5 @@
 {
-  "version": "c1-c66e32f7",
+  "version": "c1-4e8379e7",
   "capabilities": [
     {
       "id": "discovery",
@@ -406,27 +406,6 @@
       "memberSafe": false
     },
     {
-      "id": "codegraph",
-      "title": "Build history",
-      "blurb": "Build-history GRAPH for this repo — what changing a file has taught us before. Seed a query with file:PATH, fingerprint:<error class>, gate:NAME or topic:\"text\", then pipe | hops 1 | lessons | episodes. Returns the rules that apply to those files and what happened the last time they changed, each with a verdict (verified/landed/repaired). Use for \"how do I change X here\", \"why is it done this way\", \"has this broken before\" — where intel-graph answers about the WORLD, this answers about the CODE.",
-      "app": "main",
-      "repo": "SR-Main",
-      "status": "live",
-      "toolsets": [
-        "codegraph"
-      ],
-      "tools": [
-        "codegraph_query"
-      ],
-      "keywords": [
-        "\\bcodegraph\\b|build\\s+history|past\\s+builds?|(?:why|how)\\s+(?:is|does|do|did)\\s+.{0,40}\\b(?:work|done|built|written)\\b|has\\s+(?:this|that|it)\\s+(?:ever\\s+)?(?:broken|failed)\\s+before|previous(?:ly)?\\s+(?:fixed|broke|failed)|what\\s+changed\\s+.{0,30}\\b(?:last\\s+time|before)\\b|\\b(?:src|scripts|packages)\\/[\\w.\\-/]+\\.(?:ts|svelte|mjs|js|sql)\\b|precedents?\\s+for"
-      ],
-      "pages": [
-        "/jkai/codegraph"
-      ],
-      "memberSafe": false
-    },
-    {
       "id": "intel",
       "title": "Mail in the knowledge graph",
       "blurb": "Mail in the knowledge graph — semantic search (mail_search) and full read (mail_read) of the email threads admitted to intel, including attachment text. Use for \"what did X say\", \"what did we agree\"; the rest of the mailbox is gmail",
@@ -615,7 +594,7 @@
     {
       "id": "wishlist",
       "title": "Wish list",
-      "blurb": "Wish list — things to buy: any kind of thing (electronics, holidays, toys, PCs): hunt hotukdeals, PriceRunner, HolidayPirates, Overclockers, Scan and Reddit for listings meeting criteria (price ceiling, sizes, nights, stars, specs), compared on value for money, or watch a product link for a price drop; alerts by message (manage on /home/wishlist)",
+      "blurb": "Wish list — things to buy: any kind of thing (electronics, holidays, toys, PCs): hunt hotukdeals, PriceRunner, HolidayPirates, Overclockers, Scan and Reddit for listings meeting criteria (price ceiling, sizes, nights, stars, specs), compared on value for money, or watch a product link for a price drop; alerts by message (manage on /jkai/daydreams/watches)",
       "app": "main",
       "repo": "SR-Main",
       "status": "live",
@@ -633,7 +612,7 @@
         "\\bwish\\s*list\\b|\\bwant\\s+to\\s+buy\\b|\\bbuy\\s+(?:me|my|a|an)\\b|\\bprice\\s+(?:drop|watch|alert)s?\\b|\\bdeals?\\s+on\\b|\\bhotukdeals\\b|\\bpricerunner\\b|\\bfor\\s+christmas\\b|\\bcheapest\\b"
       ],
       "pages": [
-        "/home/wishlist"
+        "/jkai/daydreams/watches"
       ],
       "memberSafe": false
     },

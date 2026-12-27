@@ -77,8 +77,8 @@ export interface AreaChoice {
   label: string;
 }
 
-/** Areas the editor shows no control for; see `normaliseGrants`. */
-export const DERIVED_AREAS: ReadonlySet<AreaId> = new Set(['jkai.knowledge']);
+/** Areas the editor shows no control for: recall follows intel (`normaliseGrants`), codegraph is retired. */
+export const DERIVED_AREAS: ReadonlySet<AreaId> = new Set(['jkai.knowledge', 'jkai.codegraph']);
 
 /**
  * Per area, only the choices that change something. The catalogue's own
