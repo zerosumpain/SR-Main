@@ -230,12 +230,14 @@ export interface Asked {
   by: Map<string, Card>;
 }
 
-export function askFor(o: { table: readonly Card[]; context: readonly Card[]; profile: readonly string[]; before: Brief['before']; now: Date; mark: string }): Asked {
+export function askFor(o: { table: readonly Card[]; context: readonly Card[]; profile: readonly string[]; before: Brief['before']; now: Date; mark: string; identity?: string }): Asked {
   const by = new Map([...o.table.slice(0, TABLE_MAX), ...o.context].map((c, i) => [`C${i + 1}`, c]));
   const today = londonDay(o.now);
   const weekday = o.now.toLocaleDateString('en-GB', { weekday: 'long', timeZone: 'Europe/London' });
   const prompt = [
-    'You are jkai. It is early morning, and you are deciding what John\'s day comes down to, from everything his own systems are holding for him.',
+    // Who is speaking is SR-Jkai-Core's to say (`identity-client`); this is only the job.
+    ...(o.identity?.trim() ? [o.identity.trim(), '', '---', ''] : []),
+    'It is early morning, and you are deciding what John\'s day comes down to, from everything his own systems are holding for him.',
     `Today is ${weekday} ${today} (Europe/London). Tomorrow is ${dayAfter(today, 1)}.`,
     '',
     `Pick at most ${MATTERS_MAX}. Fewer is better than padding, and none is a good answer on a quiet day. A thing belongs if leaving it until tomorrow costs him something: a day that closes, money, somebody left waiting, a plan that falls over.`,

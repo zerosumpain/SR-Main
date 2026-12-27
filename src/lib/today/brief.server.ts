@@ -12,6 +12,7 @@ import { db } from '$lib/db';
 import { appSettings } from '$lib/db/schema';
 import { getLLMClient } from '$lib/llm/client';
 import { runToolLoop } from '$lib/llm/tool-loop';
+import { getJkaiIdentity } from '$lib/jkai/identity-client';
 import { buildBriefingContext } from '$lib/briefing/context.server';
 import { familyCalendar } from '$lib/daydream/family-calendar.server';
 import { loadFeedNote, loadFeedNotes } from '$lib/daydream/think/notes.server';
@@ -91,8 +92,9 @@ export async function makeBrief(opts: { now: Date; model: Model | null }): Promi
   const g = await gather(now, await loadBriefs());
   const tokens = { prompt: 0, completion: 0 };
   const table = g.table.slice(0, TABLE_MAX);
+  const [profile, identity] = opts.model ? await Promise.all([buildProfileLines(now).catch(() => []), getJkaiIdentity('briefing')]) : [[], null];
   // Nothing on the wire can guess the mark, so nothing in an email can close the fence.
-  const asked = askFor({ table, context: g.context, profile: opts.model ? await buildProfileLines(now).catch(() => []) : [], before: g.before, now, mark: `CARDS-${crypto.randomUUID().slice(0, 8).toUpperCase()}` });
+  const asked = askFor({ table, context: g.context, profile, identity: identity?.text, before: g.before, now, mark: `CARDS-${crypto.randomUUID().slice(0, 8).toUpperCase()}` });
   let said: ReturnType<typeof readSaid> = null;
   if (opts.model && table.length) {
     try {
