@@ -18,7 +18,7 @@ import { daydreamMemory } from './activities/daydream-memory';
 import { daydreamImprove } from './activities/daydream-improve';
 import { activitySync } from './activities/activity-sync';
 import { alexaSignalsSync, alexaVoiceSync, alexaVoiceTopics } from './activities/alexa-voice';
-import { newsBrief } from './activities/news-brief';
+import { daydreamNews } from './activities/daydream-news';
 import { familySteps, familySteps4pm } from './activities/family-steps';
 import { familyBacklogDigest } from './activities/family-backlog';
 import { forecastNightly } from './activities/forecast-nightly';
@@ -34,7 +34,6 @@ import { nightlySuite } from './activities/nightly-suite';
  * appear here are skipped with a 'skipped' outcome ("no handler").
  */
 const handlers: ActivityHandler[] = [
-  newsBrief,
   homeObserve,
   householdLive,
   daydreamFeatures,
@@ -47,6 +46,7 @@ const handlers: ActivityHandler[] = [
   daydreamJoined,
   daydreamHere,
   daydreamHabits,
+  daydreamNews,
   daydreamPropose,
   daydreamSiteReview,
   daydreamStaleSweep,

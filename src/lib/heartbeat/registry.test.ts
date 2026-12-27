@@ -11,6 +11,9 @@ describe('heartbeat registry', () => {
     for (const name of ['chat-continuation', 'conversation-checkin']) expect(getHandler(name)).toBeNull();
     // Gone with the site's own builder, 2026-12-26.
     for (const name of ['forge-schedules', 'build-progress-check', 'sandbox-proof']) expect(getHandler(name)).toBeNull();
+    // `daydream-news` took over from the notebook brief, 2026-12-27.
+    expect(getHandler('news-brief')).toBeNull();
+    expect(getHandler('daydream-news')?.name).toBe('daydream-news');
     const names = listHandlers().map((h) => h.name);
     expect(new Set(names).size).toBe(names.length);
   });

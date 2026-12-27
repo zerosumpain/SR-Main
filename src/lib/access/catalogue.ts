@@ -486,6 +486,8 @@ const ROUTES: Record<string, Partial<Record<Method, Permission>>> = {
   '/news': { GET: 'news:self' },
   '/news/[source]/[id]': { GET: 'news:self' },
   '/api/news/actions': { POST: 'news:self' },
+  // The same desk as JSON, for jkai's front page. Redacted for a non-owner as the page is.
+  '/api/news/desk': { GET: 'news:self' },
 };
 
 /**

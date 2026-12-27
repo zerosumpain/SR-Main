@@ -156,7 +156,7 @@ async function alreadySaid(now: Date, set: ToolSet): Promise<string[]> {
 /** What a research cycle may be pointed at: his notebook and what he has asked
  *  to have researched — cleaned (`interests.ts`). The only owner data a
  *  research cycle ever holds, and data he put there to be looked into. */
-async function researchInterests(now: Date): Promise<Interest[]> {
+export async function researchInterests(now: Date): Promise<Interest[]> {
   let notebook: Array<{ title: string; folder: string; tags: string[] }> = [];
   let sessions: Array<{ topic: string; goals: unknown }> = [];
   try {

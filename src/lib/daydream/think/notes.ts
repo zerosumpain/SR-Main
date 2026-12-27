@@ -24,6 +24,7 @@ import { reasonOf, type Reason } from '../reasons';
 import { stalenessOf, type Staleness } from './shelf';
 import { describeSources, noteStage, sourceText, splitNarrative, type Bucket, type SourceLine, type Stage } from './explain';
 import { CHANNELS, type Channel, type Outcome } from './questions';
+import { NEWS_CHANNEL, NEWS_LABEL, articleOf, withoutArticleLine } from '../news/article';
 
 export const THINK_KIND_PREFIX = 'think_';
 
@@ -61,7 +62,9 @@ export function outcomeOf(kind: string): string {
 
 /** The reader's words for the loop's vocabulary — the same the phone uses, so
  *  a note reads the same on both. */
-export const OUTCOME_LABEL: Record<Outcome, string> = {
+export const OUTCOME_LABEL: Record<Outcome | typeof NEWS_CHANNEL, string> = {
+  // Written by the news read (`../news/`), never asked for by the rotation.
+  news: NEWS_LABEL,
   correlate: 'A connection',
   efficiency: 'Time saver',
   quality_of_life: 'Quality of life',
@@ -72,7 +75,11 @@ export const OUTCOME_LABEL: Record<Outcome, string> = {
   money_analysis: 'Money',
 };
 
-export const CHANNEL_LABEL: Record<Channel | 'site', string> = {
+/** Where a note can have started: the rotation's channels, the site review, the news. */
+export type NoteChannel = Channel | 'site' | typeof NEWS_CHANNEL;
+
+export const CHANNEL_LABEL: Record<NoteChannel, string> = {
+  news: NEWS_LABEL,
   health: 'Health',
   home: 'Home',
   mail: 'Mail',
@@ -135,10 +142,10 @@ type EvidenceLike = { kind?: unknown; id?: unknown };
  * the channel its outcome implies. `null` only for a note that cited nothing
  * but cross-channel reads, which the phone shows under a generic mark.
  */
-export function thinkChannelOf(evidence: unknown, outcome: string): Channel | 'site' | null {
+export function thinkChannelOf(evidence: unknown, outcome: string): NoteChannel | null {
   const refs = Array.isArray(evidence) ? (evidence as EvidenceLike[]) : [];
   for (const e of refs) {
-    if (e?.kind === QUESTION_EVIDENCE_KIND && (isChannel(e.id) || e.id === 'site')) return e.id as Channel | 'site';
+    if (e?.kind === QUESTION_EVIDENCE_KIND && (isChannel(e.id) || e.id === 'site' || e.id === NEWS_CHANNEL)) return e.id as NoteChannel;
   }
   const votes = new Map<Channel, number>();
   for (const e of refs) {
@@ -288,7 +295,7 @@ export function livingPlanId(rows: readonly Pick<ThinkRow, 'id' | 'kind' | 'stat
 export interface NativeNote {
   id: string;
   outcome: string;
-  channel: Channel | 'site' | null;
+  channel: NoteChannel | null;
   title: string;
   body: string;
   createdAt: string;
@@ -392,6 +399,8 @@ export interface FeedNote extends NativeNote {
   ownerNote: string | null;
   /** The body without its `Next:` line. */
   summary: string;
+  /** The article a news note was written from, or null. */
+  article: { url: string; href: string } | null;
   /** The suggested step, split out of the body. */
   next: string | null;
   /** Each cited source, in words. */
@@ -461,6 +470,7 @@ export function toFeedNote(row: ThinkRow, muted: ReadonlySet<string>, ctx: NoteC
   const follow = followOf(row, n, split, review, ctx);
   const solution = solutionView(row.proposedActions);
   const thinking = readThinking(row.proposedActions);
+  const article = articleOf(row.evidence);
   const where = noteStage({ verdict: answeredBy(row, review), commissionState: ctx.commission?.state, build: ctx.build, acted: act?.status === 'done' || solution?.state === 'done', following: beingThought(thinking) ?? followStage(follow) });
   return {
     ...n,
@@ -473,7 +483,8 @@ export function toFeedNote(row: ThinkRow, muted: ReadonlySet<string>, ctx: NoteC
     verdict: row.feedback,
     read: row.explanation,
     ownerNote: row.note,
-    summary: split.summary,
+    summary: article ? withoutArticleLine(split.summary) : split.summary,
+    article: article && { url: article.url, href: article.href },
     next: split.next,
     sources: describeSources(row.evidence),
     checkable: ctx.checkable,

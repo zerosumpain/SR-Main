@@ -227,6 +227,8 @@
     </div>
   {/if}
 
+  {#if n.article}<p class="discuss"><a href={n.article.url} target="_blank" rel="noopener noreferrer">Read the article</a></p>{/if}
+
   <!-- Hands jkai the note's id, not its text: Core reads the note itself
        (daydream_note_get) and grounds the turn on it, with the citation. -->
   <p class="discuss"><a href={`/jkai?new=1&ref=${encodeURIComponent(`daydream_note:${n.id}`)}`}>Discuss with jkai →</a></p>
@@ -569,6 +571,10 @@
   .discuss {
     margin: 10px 0 0;
     font-size: var(--fs-body-sm);
+  }
+  .discuss a {
+    display: inline-block;
+    padding-block: 10px;
   }
   .build-k {
     display: inline;
