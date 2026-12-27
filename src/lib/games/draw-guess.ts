@@ -55,6 +55,8 @@ export type Phase =
   | "closed";
 
 export const MIN_PLAYERS = 2;
+/** Everybody at a TV party can play (`GameRules.maxPlayers`), above the registry's five. */
+export const maxPlayers = 8;
 export const TURNS_EACH = [1, 2] as const;
 export type TurnsEach = (typeof TURNS_EACH)[number];
 export const SECONDS = [60, 80, 100] as const;
@@ -349,8 +351,8 @@ export function createRoom(input: {
     (p, i, all) =>
       p.id !== input.host.id && all.findIndex((q) => q.id === p.id) === i,
   );
-  if (invited.length > MAX_PLAYERS - 1)
-    throw new GameError(400, `Up to ${MAX_PLAYERS} players.`);
+  if (invited.length > maxPlayers - 1)
+    throw new GameError(400, `Up to ${maxPlayers} players.`);
   return {
     id: input.id,
     game: "draw-guess",
@@ -968,3 +970,99 @@ export function toWire(
 }
 
 export type WireRoom = ReturnType<typeof toWire>;
+
+// ---- The TV ----------------------------------------------------------------
+
+/** Feed entries the TV is sent: what fits down its side, not the whole drawing's. */
+export const SCREEN_FEED = 10;
+
+/**
+ * Whether a wrong guess would tell the room the word anyway: "apple pie" when
+ * it is "apple", or "ap ple". Such a guess never reaches the TV as typed.
+ */
+export function givesAway(text: string, word: string): boolean {
+  const target = normalise(word);
+  const said = normalise(text);
+  const squash = (s: string) => s.replace(/ /g, "");
+  if (squash(said) === squash(target)) return true;
+  const each = said.split(" ").map(normalise).join(" ");
+  return ` ${said} `.includes(` ${target} `) || ` ${each} `.includes(` ${target} `);
+}
+
+/** Who draws after this one: the first in the countdown, the next at a reveal; null when nobody will. */
+function nextDrawer(room: Room): string | null {
+  const from =
+    room.phase === "countdown" ? 0 : room.phase === "reveal" && room.turn ? room.turn.index + 1 : null;
+  if (from === null) return null;
+  const here = new Set(joined(room).map((p) => p.id));
+  return room.order.slice(from).find((id) => here.has(id)) ?? null;
+}
+
+/**
+ * The room as the TV shows it, to a browser with no login: never the word or
+ * what was offered until the drawing is over, never a right guess, and a near
+ * miss only as "close" without its text. `since` asks for the drawing as
+ * changes, as a phone's does — the TV's stream keeps its own cursor.
+ */
+export function toScreen(room: Room, now: number, since?: number | null) {
+  const finished = room.phase === "finished";
+  const table = finished ? standings(room) : null;
+  const over = room.phase === "reveal" || finished;
+  const turn =
+    room.phase === "picking" || room.phase === "drawing" || over
+      ? room.turn
+      : null;
+  return {
+    id: room.id,
+    game: room.game,
+    difficulty: room.difficulty,
+    phase: room.phase,
+    turnsEach: room.turnsEach,
+    timeLimitMs: room.seconds * 1000,
+    pickMs: PICK_MS,
+    revealMs: REVEAL_MS,
+    phaseEndsAt: room.phaseEndsAt,
+    nextDrawerId: nextDrawer(room),
+    turn: turn
+      ? {
+          index: turn.index,
+          of: room.order.length,
+          drawerId: turn.drawerId,
+          word: over ? turn.word : null,
+          hint:
+            turn.word && room.phase === "drawing"
+              ? hintOf(turn.word, turn.reveal.slice(0, turn.revealed))
+              : null,
+          solvers: turn.solvers.map((s) => ({ id: s.id, points: s.points })),
+          drawerPoints: over ? turn.drawerPoints : null,
+          ended: turn.ended,
+          feed: turn.feed.slice(-SCREEN_FEED).map((f) => {
+            const near =
+              f.kind === "close" ||
+              (f.text !== null && !!turn.word && givesAway(f.text, turn.word));
+            return {
+              n: f.n,
+              playerId: f.playerId,
+              name: f.name,
+              kind: near ? ("close" as const) : f.kind,
+              text: near ? null : f.text,
+            };
+          }),
+        }
+      : null,
+    drawing: turn ? drawingWire(room, since) : null,
+    players: room.players.map((p) => ({
+      id: p.id,
+      name: p.name,
+      status: p.status,
+      score: p.score,
+      solved: !!turn && turn.solvers.some((s) => s.id === p.id),
+      isDrawing: turn?.drawerId === p.id,
+    })),
+    standings: table,
+    winnerIds: table ? winners(table) : [],
+    serverNow: now,
+  };
+}
+
+export type ScreenRoom = ReturnType<typeof toScreen>;

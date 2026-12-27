@@ -26,6 +26,7 @@ import {
   tvStream,
 } from './party.server';
 import { verifySeat } from './party';
+import type { WireRoom as DerbyRoom } from './daft-derby';
 
 const tv = { id: 'tv_0123456789ab', name: 'Living room' };
 const john = { id: 'p_0123456789ab', name: 'John' };
@@ -183,6 +184,33 @@ describe('playing', () => {
     expect(seen.players.map((p) => p.status)).toEqual(['joined', 'joined']);
   });
 
+  it('Daft Derby runs from the TV: options kept, a pick on a phone, on to the race', () => {
+    vi.useFakeTimers();
+    try {
+      const { code } = openParty(tv);
+      const sam = joinGuest(code, 'Sam').memberId;
+      joinFamily(code, john);
+      tvAct(tv.id, 'pick', { game: 'daft-derby', options: { races: 2 } });
+      const roomId = tvAct(tv.id, 'start').roomId!;
+      const see = (id: string) => roomFor(roomId, id) as unknown as DerbyRoom;
+      vi.advanceTimersByTime(3_500);
+      expect(see(sam).phase).toBe('draft');
+      expect(see(sam).races).toBe(2);
+      const picker = see(sam).draft!.pickerId!;
+      const racer = see(sam).draft!.market[0];
+      memberAct(code, picker, 'pick', { racer });
+      expect(see(sam).players.find((p) => p.id === picker)?.team).toEqual([racer]);
+      for (let i = 0; i < 40 && see(sam).phase !== 'race'; i++) vi.advanceTimersByTime(10_000);
+      expect(see(sam).phase).toBe('race');
+      for (let i = 0; i < 400 && !see(sam).mine.options.length; i++) vi.advanceTimersByTime(300);
+      const { seq } = see(sam).turn!;
+      memberAct(code, sam, 'act', { seq, key: see(sam).mine.options[0] });
+      expect(see(sam).turn!.seq).toBeGreaterThan(seq);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('refuses to start with nobody, and says why on the party', () => {
     openParty(tv);
     expect(() => tvAct(tv.id, 'start')).toThrow(/needs/u);
@@ -303,5 +331,64 @@ describe('the TV reports a drop', () => {
     expect(() => memberAct(code, sam, 'report', { turn: 1, outcome: 'toppled' })).toThrow(/Unknown action/u);
     // Before anything has dropped the report is ignored, not an error.
     expect(() => tvAct(tv.id, 'report', { turn: 1, outcome: 'settled', height: 1 })).not.toThrow();
+  });
+});
+
+describe('Draw & Guess at the TV', () => {
+  it('streams each piece of a line to the TV as a change, and the words to the drawer alone', async () => {
+    const { code } = openParty(tv);
+    const ids = Array.from({ length: 6 }, (_, i) => joinGuest(code, `Player ${i}`).memberId);
+    tvAct(tv.id, 'pick', { game: 'draw-guess', options: { seconds: 60 } });
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+    try {
+      // More than the five an ordinary room holds.
+      tvAct(tv.id, 'start');
+      const screen = reader(await tvStream(tv));
+      await vi.advanceTimersByTimeAsync(3_500);
+      const roomId = partyByCode(code).roomId!;
+      type Wire = { phase: string; turn: { drawerId: string; choices: string[] | null; word: string | null } };
+      const seen = ids.map((id) => roomFor(roomId, id) as unknown as Wire);
+      expect(seen[0].phase).toBe('picking');
+      const drawer = seen[0].turn.drawerId;
+      expect(seen.filter((w) => w.turn.choices).length).toBe(1);
+
+      const word = seen[ids.indexOf(drawer)].turn.choices![0];
+      memberAct(code, drawer, 'pick', { index: 0 });
+      for (let i = 1; i <= 3; i++) memberAct(code, drawer, 'stroke', { id: 1, color: 'red', width: 6, points: [[i, i]] });
+
+      const frames: { drawing: { strokes: unknown[] | null; ops: { points: number[][] }[] | null } | null }[] = [];
+      while (frames.filter((f) => f.drawing?.ops?.length).length < 3) frames.push((await screen.until('room')).room as (typeof frames)[number]);
+      expect(frames.slice(-3).map((f) => f.drawing!.ops!.map((o) => o.points))).toEqual([[[[1, 1]]], [[[2, 2]]], [[[3, 3]]]]);
+      // Quoted, as a word on the wire would be: "ear" is also inside other text.
+      expect(JSON.stringify(frames)).not.toContain(`"${word}"`);
+      tvAct(tv.id, 'end');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe('Biscuit Raid at the TV', () => {
+  it('starts from the TV and takes a guest’s secret choice from their phone', () => {
+    vi.useFakeTimers({ now: 1_800_000_000_000 });
+    try {
+      const { code } = openParty(tv);
+      const sam = joinGuest(code, 'Sam').memberId;
+      const alex = joinGuest(code, 'Alex').memberId;
+      tvAct(tv.id, 'pick', { game: 'biscuit-raid', options: { difficulty: 'hard' } });
+      const roomId = tvAct(tv.id, 'start').roomId!;
+      type Wire = { phase: string; mine: string | null; night: { number: number; step: number; decidedIds: string[] } };
+      const wire = (id: string) => roomFor(roomId, id) as unknown as Wire;
+      for (let i = 0; i < 60 && wire(sam).phase !== 'choose'; i++) vi.advanceTimersByTime(500);
+      const { night } = wire(sam);
+      memberAct(code, sam, 'choose', { night: night.number, step: night.step, choice: 'home' });
+      expect(wire(sam).mine).toBe('home');
+      expect(wire(alex)).toMatchObject({ phase: 'choose', mine: null, night: { decidedIds: [sam] } });
+      expect(() => memberAct(code, alex, 'choose', { night: night.number, step: 99, choice: 'on' })).toThrow(/Too late/u);
+    } finally {
+      _resetParties();
+      _resetRooms();
+      vi.useRealTimers();
+    }
   });
 });

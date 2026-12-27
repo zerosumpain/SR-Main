@@ -13,6 +13,10 @@
   import SnapPad from './snap/SnapPad.svelte';
   import BiscuitPad from './biscuit/BiscuitPad.svelte';
   import IronPad from './iron/IronPad.svelte';
+  import DrawPad from './draw/DrawPad.svelte';
+  import type { WireRoom as DrawRoom } from '$lib/games/draw-guess';
+  import RaidPad from './raid/RaidPad.svelte';
+  import type { WireRoom as RaidRoom } from '$lib/games/biscuit-raid';
   import type { WireRoom as IronRoom } from '$lib/games/iron-roads';
   import type { WireRoom as BiscuitRoom } from '$lib/games/biscuit-tower';
   import type { WireRoom as SnapRoom } from '$lib/games/snap-happy';
@@ -111,6 +115,10 @@
     <DerbyPad {code} room={view.room as unknown as DerbyRoom} skewMs={view.skewMs} />
   {:else if view.room.game === 'iron-roads'}
     <IronPad {code} room={view.room as unknown as IronRoom} skewMs={view.skewMs} />
+  {:else if view.room.game === 'draw-guess'}
+    <DrawPad {code} room={view.room as unknown as DrawRoom} skewMs={view.skewMs} />
+  {:else if view.room.game === 'biscuit-raid'}
+    <RaidPad {code} room={view.room as unknown as RaidRoom} skewMs={view.skewMs} />
   {:else if view.room.phase === 'finished'}
     {@const table = standingsOf(view.room)}
     <section class="play-centre">

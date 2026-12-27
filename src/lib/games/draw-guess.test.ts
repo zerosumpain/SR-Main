@@ -16,7 +16,11 @@ import {
   roundOptions,
   start,
   stroke,
+  toScreen,
   toWire,
+  givesAway,
+  maxPlayers,
+  CANVAS,
   undo,
   withinOne,
   COUNTDOWN_MS,
@@ -658,5 +662,73 @@ describe("drawing", () => {
     expect(whole).toBeGreaterThan(40_000);
     expect(change).toBeLessThan(2_500);
     expect(empty).toBeLessThan(2_000);
+  });
+});
+
+describe("the TV", () => {
+  const send = (room: Room, now = T0, since?: number | null) =>
+    JSON.stringify(toScreen(room, now, since));
+
+  it("never carries the choices or the word before the reveal, whatever is guessed", () => {
+    const room = picking();
+    const choices = room.turn!.choices.map((c) => c.word);
+    for (const w of choices) expect(send(room)).not.toContain(w);
+    expect(send(room)).not.toContain("choices");
+
+    room.turn!.choices[1] = { word: "apple", reveal: [0, 2] };
+    pick(room, john.id, { index: 1 }, T0);
+    expect(toScreen(room, T0).turn).toMatchObject({ word: null, hint: "_____" });
+
+    // Wrong, a letter off, the word inside a longer guess, the word broken up, then right.
+    let at = T0;
+    for (const text of ["house", "appel", "aple", "apple pie", "The Apples tree", "ap ple", "apple"]) {
+      guess(room, sam.id, { text }, (at += GUESS_GAP_MS));
+      expect(send(room).toLowerCase(), text).not.toContain("apple");
+      expect(send(room), text).not.toContain("ap ple");
+      expect(send(room), text).not.toContain("aple");
+    }
+    const feed = toScreen(room, at).turn!.feed;
+    expect(feed[0]).toMatchObject({ kind: "guess", text: "house" });
+    expect(feed.find((f) => f.kind === "close")).toMatchObject({ name: "Sam", text: null });
+    expect(feed.at(-1)).toMatchObject({ kind: "solved", text: null });
+    expect(toScreen(room, at).players.find((p) => p.id === sam.id)?.solved).toBe(true);
+
+    guess(room, kim.id, { text: "apple" }, at);
+    expect(room.phase).toBe("reveal");
+    expect(toScreen(room, at).turn).toMatchObject({ word: "apple", drawerPoints: 4 });
+  });
+
+  it("knows a guess that says the word from one that only holds its letters", () => {
+    expect(givesAway("apple pie", "apple")).toBe(true);
+    expect(givesAway("two apples there", "apple")).toBe(true);
+    expect(givesAway("icecream", "ice cream")).toBe(true);
+    expect(givesAway("carrot", "car")).toBe(false);
+    expect(givesAway("house", "apple")).toBe(false);
+  });
+
+  it("sends the drawing as changes after what the screen holds, and says who is next", () => {
+    const room = drawing();
+    const whole = toScreen(room, T0).drawing!;
+    expect(whole.strokes).toEqual([]);
+    stroke(room, john.id, { id: 1, color: "red", width: 6, points: [[1, 1], [2, 2]] }, T0);
+    const next = toScreen(room, T0, whole.revision).drawing!;
+    expect(next.strokes).toBeNull();
+    expect(next.ops).toHaveLength(1);
+    expect(toScreen(room, T0).nextDrawerId).toBeNull();
+    advance(room, room.phaseEndsAt!, first);
+    expect(toScreen(room, T0).nextDrawerId).toBe(sam.id);
+    leave(room, sam.id, T0);
+    expect(toScreen(room, T0).nextDrawerId).toBe(kim.id);
+  });
+
+  it("seats eight, every one of whom draws", () => {
+    const people = Array.from({ length: 7 }, (_, i) => ({ id: `v_${i}`, name: `P${i}` }));
+    const room = picking({}, people);
+    expect(room.order).toHaveLength(maxPlayers);
+    expect(() => picking({}, [...people, sam])).toThrow(/Up to 8/);
+  });
+
+  it("measures itself as the browser's canvas does", async () => {
+    expect((await import("$lib/components/games/draw/ink")).CANVAS).toBe(CANVAS);
   });
 });

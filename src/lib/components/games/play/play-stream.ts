@@ -145,6 +145,16 @@ export function openPlay(code: string, onState: (s: PlayState) => void): () => v
   return stop;
 }
 
+/** A move that did not go through: the server's sentence, and its status (0 when there was no answer). */
+export class PlayError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+  }
+}
+
 /** A move in the game the TV is playing. Resolves to the player's room; throws the server's sentence. */
 export async function playAct<R = PlayRoom>(code: string, body: Record<string, unknown>): Promise<R> {
   let res: Response;
@@ -155,10 +165,10 @@ export async function playAct<R = PlayRoom>(code: string, body: Record<string, u
       body: JSON.stringify(body),
     });
   } catch {
-    throw new Error('No connection. Try again.');
+    throw new PlayError('No connection. Try again.', 0);
   }
   const out = (await res.json().catch(() => null)) as { room?: R; error?: string } | null;
-  if (!res.ok || !out?.room) throw new Error(out?.error ?? 'That did not go through. Try again.');
+  if (!res.ok || !out?.room) throw new PlayError(out?.error ?? 'That did not go through. Try again.', res.status);
   return out.room;
 }
 

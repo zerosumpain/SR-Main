@@ -45,6 +45,7 @@ export const TITLES: Record<GameId, string> = {
   'daft-derby': 'Daft Derby',
   'biscuit-tower': 'Biscuit Tower',
   'iron-roads': 'Iron Roads',
+  'biscuit-raid': 'Biscuit Raid',
 };
 
 const LEVELS: Record<Difficulty, string> = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
