@@ -82,6 +82,8 @@ export const SPENDING_ACTIONS = [
   'daydream-here',
   // Looks set off by a moment (2026-12-27): only when one has come and something bears on it.
   'daydream-habits',
+  // What today comes down to, once before the morning message (2026-12-27): one call.
+  'daydream-brief',
   // The news read for him, twice a day: one call to pick, then one a note and its second look.
   'daydream-news',
   // The best leads, thought through in SR-Jkai-Core (2026-12-27). Its calls are made there, tagged `daydream-proposal`.

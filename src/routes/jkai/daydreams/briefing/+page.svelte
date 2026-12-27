@@ -9,7 +9,7 @@
 <section class="band">
   <div class="inner">
     {#if data.briefing}
-      <BriefingPanel data={data.briefing} embedded />
+      <BriefingPanel data={data.briefing} today={data.today} embedded />
     {:else}
       <LoadErrorCard kicker="The briefing did not load" message="Its record could not be read just now." />
     {/if}
