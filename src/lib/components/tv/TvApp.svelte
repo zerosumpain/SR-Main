@@ -24,6 +24,8 @@
   import IronTable from '$lib/components/games/iron/IronTable.svelte';
   import DrawTable from '$lib/components/games/draw/DrawTable.svelte';
   import type { ScreenRoom as DrawRoom } from '$lib/games/draw-guess';
+  import RaidTable from '$lib/components/games/raid/RaidTable.svelte';
+  import type { ScreenRoom as RaidRoom } from '$lib/games/biscuit-raid';
   import type { ScreenRoom as IronRoom } from '$lib/games/iron-roads';
   import type { ScreenRoom as BiscuitRoom } from '$lib/games/biscuit-tower';
   import type { ScreenRoom as SnapRoom } from '$lib/games/snap-happy';
@@ -415,6 +417,8 @@
         <IronTable room={room as IronRoom} {skewMs} />
       {:else if party.game === 'draw-guess'}
         <DrawTable room={room as DrawRoom} {skewMs} />
+      {:else if party.game === 'biscuit-raid'}
+        <RaidTable room={room as RaidRoom} {skewMs} />
       {/if}
     </div>
     {#if roomPhase === 'lobby' && !sheet}

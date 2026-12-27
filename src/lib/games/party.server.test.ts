@@ -363,6 +363,28 @@ describe('Draw & Guess at the TV', () => {
       expect(JSON.stringify(frames)).not.toContain(`"${word}"`);
       tvAct(tv.id, 'end');
     } finally {
+});
+
+describe('Biscuit Raid at the TV', () => {
+  it('starts from the TV and takes a guest’s secret choice from their phone', () => {
+    vi.useFakeTimers({ now: 1_800_000_000_000 });
+    try {
+      const { code } = openParty(tv);
+      const sam = joinGuest(code, 'Sam').memberId;
+      const alex = joinGuest(code, 'Alex').memberId;
+      tvAct(tv.id, 'pick', { game: 'biscuit-raid', options: { difficulty: 'hard' } });
+      const roomId = tvAct(tv.id, 'start').roomId!;
+      type Wire = { phase: string; mine: string | null; night: { number: number; step: number; decidedIds: string[] } };
+      const wire = (id: string) => roomFor(roomId, id) as unknown as Wire;
+      for (let i = 0; i < 60 && wire(sam).phase !== 'choose'; i++) vi.advanceTimersByTime(500);
+      const { night } = wire(sam);
+      memberAct(code, sam, 'choose', { night: night.number, step: night.step, choice: 'home' });
+      expect(wire(sam).mine).toBe('home');
+      expect(wire(alex)).toMatchObject({ phase: 'choose', mine: null, night: { decidedIds: [sam] } });
+      expect(() => memberAct(code, alex, 'choose', { night: night.number, step: 99, choice: 'on' })).toThrow(/Too late/u);
+    } finally {
+      _resetParties();
+      _resetRooms();
       vi.useRealTimers();
     }
   });

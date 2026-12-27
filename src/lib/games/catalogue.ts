@@ -31,6 +31,7 @@ import * as snapHappy from './snap-happy';
 import * as biscuitTower from './biscuit-tower';
 import * as ironRoads from './iron-roads';
 import * as daftDerby from './daft-derby';
+import * as biscuitRaid from './biscuit-raid';
 import { writeQuiz } from './quiz-night.server';
 import { loadPackQuiz } from './quiz-packs.server';
 import type { Difficulty, PlayerStatus, Rng } from './tap-duel';
@@ -62,6 +63,7 @@ export const GAME_IDS = [
   'biscuit-tower',
   'iron-roads',
   'daft-derby',
+  'biscuit-raid',
 ] as const;
 export type GameId = (typeof GAME_IDS)[number];
 
@@ -526,6 +528,13 @@ export const GAMES: Record<GameId, GameRules> = {
       draw: (room, p, b, now) => ironRoads.draw(room as ironRoads.Room, p, { source: b.source }, now),
       claim: (room, p, b, now) => ironRoads.claim(room as ironRoads.Room, p, { route: b.route, colour: b.colour }, now),
       tickets: (room, p, b, now) => ironRoads.tickets(room as ironRoads.Room, p, b, now),
+    },
+  },
+  // sr. tv's push-your-luck game: mice on a larder shelf, creep on or run home, everybody's choice shown at once.
+  'biscuit-raid': {
+    ...biscuitRaid,
+    moves: {
+      choose: (room, p, b, now) => biscuitRaid.choose(room as biscuitRaid.Room, p, { night: b.night, step: b.step, choice: b.choice }, now),
     },
   },
 };
