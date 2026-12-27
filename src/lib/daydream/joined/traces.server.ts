@@ -12,6 +12,7 @@ import { getFromExtracted } from '$lib/server/extracted-app';
 import { familyCalendar } from '../family-calendar.server';
 import { COLUMNS, read, toItem } from '../mail-room.server';
 import { familyTraces } from './family';
+import { gotToOf, gotToWords } from '../mulling.server';
 import { newestOfEach } from '../repeats';
 import { DEFAULT_SUBJECT, errMsg } from '../types';
 import { activityTrace, calendarTrace, chatTrace, fileTrace, mailTrace, placeTrace, recordingTrace, researchTrace, tripTrace, type FileFacts, type Trace } from './traces';
@@ -77,10 +78,10 @@ const trips = async (): Promise<Trace[]> =>
 /** His threads, with the first thing he said in each. */
 async function chats(since: Date, words: readonly string[] = []): Promise<Trace[]> {
   const opening = sql<string | null>`(SELECT left(o.content, 400) FROM ${orchestratorChats} o WHERE o.conversation_id = ${conversations}.id AND o.role = 'user' AND o.metadata->'heartbeat' IS NULL ORDER BY o.created_at LIMIT 1)`;
-  const rows = await db.select({ id: conversations.id, title: conversations.title, at: conversations.updatedAt, opening }).from(conversations)
+  const rows = await db.select({ id: conversations.id, title: conversations.title, at: conversations.updatedAt, opening, gotTo: gotToOf }).from(conversations)
     .where(and(ownerThread, notDaydreams, gte(conversations.updatedAt, since), ...words.map((w) => or(ilike(conversations.title, like(w)), sql`${opening} ILIKE ${like(w)}`))))
     .orderBy(desc(conversations.updatedAt)).limit(120);
-  return rows.map((r) => chatTrace({ id: r.id, title: r.title ?? '', opening: r.opening ?? '', at: r.at.toISOString() }));
+  return rows.map((r) => chatTrace({ id: r.id, title: r.title ?? '', opening: r.opening ?? '', gotTo: gotToWords(r.gotTo), at: r.at.toISOString() }));
 }
 
 async function research(since: Date): Promise<Trace[]> {

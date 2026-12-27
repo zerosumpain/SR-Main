@@ -168,12 +168,12 @@ export function tripTrace(t: { id: string; title: string; destination: string; s
   });
 }
 
-/** His own words only: an answer can quote a page, and a page is someone else's. */
-export function chatTrace(c: { id: string; title: string; opening: string; at: string }): Trace {
+/** His own words, and jkai's one line on where it got to. Never an answer: it can quote a page, and a page is someone else's. */
+export function chatTrace(c: { id: string; title: string; opening: string; gotTo?: string; at: string }): Trace {
   const title = clean(c.title, 160) || clean(c.opening, 80) || 'A chat';
   return placed({
     ref: `chat:${c.id}`, stream: 'chat', day: dayOf(c.at), dates: [], title,
-    text: `${dayOf(c.at)} · chat with jkai: ${title}${c.opening ? `\nHe asked: ${clean(c.opening, 300)}` : ''}`,
+    text: `${dayOf(c.at)} · chat with jkai: ${title}${c.opening ? `\nHe asked: ${clean(c.opening, 300)}` : ''}${c.gotTo ? `\n${clean(c.gotTo, 340)}` : ''}`,
     names: [], amounts: [], href: `/jkai?c=${encodeURIComponent(c.id)}`, asks: false, ...quiet(null, `${title} ${c.opening}`),
   });
 }
