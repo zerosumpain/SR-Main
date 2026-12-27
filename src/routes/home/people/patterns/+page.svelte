@@ -189,7 +189,7 @@
       <section class="card wide" id="diary" aria-labelledby="di-h">
         <p class="kicker">The diary</p>
         <h2 id="di-h">What jkai made of what is coming</h2>
-        <p class="strap">Every entry in the family calendar and the trip planner for the next two months. What you have told jkai settles it; anything it is not sure of waits for you and changes nothing until then. Your word stands, and jkai remembers it.</p>
+        <p class="strap">Every entry in the family calendar and the trip planner for the next two months, and any gone by that still needs your word. What you have told jkai settles it; anything it is not sure of waits for you and changes nothing until then. Your word stands, and jkai remembers it.</p>
         {#if form && 'ruled' in form}<p class="strap" role="status">Saved: “{form.ruled}”. The next seven days follow it now.</p>{/if}
         {#if form && 'diaryError' in form}<p class="strap" role="alert">Not saved: {form.diaryError}</p>{/if}
         {#if data.diary}<DiaryRead items={data.diary} names={data.everyone} today={data.today} />{:else}<p class="strap" role="alert">The diary could not be read just now, so the forecast is going by habit alone.</p>{/if}

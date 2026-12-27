@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TRIPS_CALENDAR, diaryItems, effectsOf, noiseTitles, occurrenceOf, readDiary, type DiarySource, type Reading, type Readings } from './diary';
+import { TRIPS_CALENDAR, diaryItems, effectsOf, noiseTitles, occurrenceOf, readDiary, toSettle, type DiarySource, type Reading, type Readings } from './diary';
 
 const HOUSE = ['ann', 'bob', 'cat'];
 const e = (title: string, start: string, end: string | null = null, extra: Partial<DiarySource> = {}): DiarySource => ({ title, start, end, location: null, calendar: 'Family calendar', ...extra });
@@ -89,6 +89,11 @@ describe('what it does to the forecast', () => {
   it('says an appointment once when it was put in twice', () => {
     const twice = [e('Dentist', '2027-01-12T09:00:00Z'), e('Dentist', '2027-01-12T09:10:00Z')];
     expect(effectsOf(read(twice, { 'dentist@2027-01-12': said({ effect: 'out' }) })).plans).toHaveLength(1);
+  });
+  it('asks about an unsure absence even once it has gone by, and not about an appointment', () => {
+    const items = read([e('A stay', '2027-01-06', '2027-01-08'), e('Quiz', '2027-01-09')], {
+      'a stay@2027-01-06': said({ effect: 'away', who: ['ann'], sure: false }), 'quiz@2027-01-09': said({ effect: 'out', who: ['ann'], sure: false }) });
+    expect(items.filter(toSettle).map((i) => i.title)).toEqual(['A stay']);
   });
   it('calls a name noise only when it always is', () => {
     const items = read([e('Plans', '2027-01-06'), e('Plans', '2027-02-10'), e('Advert', '2027-01-07')], { 'plans@2027-01-06': said({}), 'plans@2027-02-10': said({ effect: 'out', who: ['ann'] }), 'advert@2027-01-07': said({}) });

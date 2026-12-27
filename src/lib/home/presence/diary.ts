@@ -128,6 +128,9 @@ export function readDiary(items: readonly DiaryItem[], readings: Readings, hidde
   });
 }
 
+/** Unsure, and it would change whose days the habits are counted over: worth asking about even once it has gone by. */
+export const toSettle = (i: ReadItem) => !!i.reading && !i.reading.sure && ['away', 'off-work', 'school-off'].includes(i.reading.effect);
+
 /** Names that are noise every time they are in the diary. One left out once is not left out by its name. */
 export function noiseTitles(items: readonly ReadItem[]): string[] {
   const by = new Map<string, boolean>();

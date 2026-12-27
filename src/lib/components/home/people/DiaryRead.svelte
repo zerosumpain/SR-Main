@@ -19,7 +19,8 @@
   const BY = { john: 'You', filter: 'Your calendar filter', jkai: 'jkai', rule: 'By its name, not read yet' };
   const day = (d: string) => dayLabel(`${d}T12:00:00Z`);
   const when = (o: Occurrence) => `${day(o.from)}${o.to !== o.from ? ` to ${day(o.to)}` : ''}${o.start == null ? '' : `, ${hhmm(o.start)}${o.end == null || o.end === o.start ? '' : ` to ${hhmm(o.end)}`}`}`;
-  const next = (i: ReadItem) => i.on.filter((o) => o.to >= today);
+  /** What is still to come, or for one gone by, when it was. */
+  const next = (i: ReadItem) => { const on = i.on.filter((o) => o.to >= today); return on.length ? on : i.on; };
   const whoOf = (i: ReadItem) => (i.reading?.who ?? []).map((w) => names[w] ?? w).join(', ');
   let saving = $state<string | null>(null);
 </script>
@@ -33,7 +34,7 @@
         <li>
           <div class="what">
             <strong>{i.title}</strong>
-            <small>{when(on[0])}{on.length > 1 ? `, and ${on.length - 1} more` : ''} · {i.calendar}</small>
+            <small>{when(on[0])}{on.length > 1 ? `, and ${on.length - 1} more` : ''} · {i.calendar}{i.on.some((o) => o.to >= today) ? '' : ' · gone by, but the habits are counted over it'}</small>
           </div>
           <div class="read">
             {#if i.reading}

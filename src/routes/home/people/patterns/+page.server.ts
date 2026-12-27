@@ -1,3 +1,4 @@
+import { toSettle } from '$lib/home/presence/diary';
 import { error, fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { isOwnerRequest } from '$lib/server/owner';
@@ -43,7 +44,7 @@ export const load: PageServerLoad = async (event) => {
     scorecard: scorecard?.latest ?? null,
     holidays,
     /** Null: it could not be read, which is not an empty diary. */
-    diary: diary?.filter((i) => i.on.some((o) => o.to >= today)) ?? null,
+    diary: diary?.filter((i) => i.on.some((o) => o.to >= today) || toSettle(i)) ?? null,
     everyone: Object.fromEntries(members.map((m) => [m.subject, m.displayName])),
     latest: (log?.trips ?? []).filter((t) => !person || t.subject === person).slice(-60).reverse(),
     placeNames: Object.fromEntries(Object.entries(log?.places ?? {}).map(([id, p]) => [id, p.name])),
