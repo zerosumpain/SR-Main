@@ -116,6 +116,7 @@ export const HIDDEN_ACTIVITIES: Record<string, string> = {
   'daydream-here': 'matches where I am against my mail; same reason',
   'daydream-habits': 'looks at what I hold when I arrive somewhere or something in my diary is close; same reason',
   'daydream-propose': 'thinks those same notes through; same reason',
+  'daydream-mull': 'goes back to what I asked in my chats; same reason',
   'daydream-brief': 'weighs what is waiting for me before the morning message; same reason',
   'daydream-news': 'reads the news against what I open, save and ask about; same reason',
 };

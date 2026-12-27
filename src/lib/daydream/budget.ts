@@ -88,6 +88,8 @@ export const SPENDING_ACTIONS = [
   'daydream-news',
   // The best leads, thought through in SR-Jkai-Core (2026-12-27). Its calls are made there, tagged `daydream-proposal`.
   'daydream-propose',
+  // Another look at a question from his chats, thought through in SR-Jkai-Core (2026-12-27). Its calls are made there under this name.
+  'daydream-mull',
   // One surface of the site a day, two models (2026-12-23).
   'daydream-site-review',
   'daydream-weekly',
