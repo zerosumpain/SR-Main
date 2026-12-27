@@ -18,14 +18,14 @@ import { localClock } from '$lib/home/presence/forecast';
 import { listMembers } from '$lib/home/presence/members';
 import { DEFAULT_SUBJECT, errMsg } from '$lib/home/presence/types';
 import { hash } from '$lib/home/presence/checked';
-import { againLine, checkPrompt, claimSig, diaryLine, diaryPrompt, diarySig, judged, objectionLine, readingOf, rowsOf, secondPrompt, type Claim, type Fact, type Person } from './ask';
+import { againLine, checkPrompt, claimSig, diaryLine, diaryPrompt, diarySig, judged, objectionLine, readingOf, rowsOf, secondPrompt, toRead, type Claim, type Fact, type Person } from './ask';
 import { SPEAKS, loadClaims } from './claims.server';
 import { loadFacts } from './facts.server';
 
 const DIARY_BATCH = 25;
 const CLAIM_BATCH = 50;
-/** Calls in one run. The first one has everything to read, and takes a few hours over it. */
-const CALLS = 6;
+/** Calls in one run: enough to read everything once, and look twice at what was objected to. */
+const CALLS = 7;
 const TIMEOUT_MS = 120_000;
 const ALSO_MAX = 60;
 
@@ -49,7 +49,7 @@ export async function gather(now: Date) {
 type Known = Awaited<ReturnType<typeof gather>>;
 
 const unread = (items: readonly ReadItem[], readings: Readings, known: Known, today: string) =>
-  items.filter((i) => i.reading?.by !== 'john' && i.reading?.by !== 'filter' && readings[i.key]?.sig !== diarySig(i, known.factSig))
+  items.filter((i) => i.reading?.by !== 'john' && i.reading?.by !== 'filter' && toRead(i, readings[i.key], known.factSig, today))
     // What is still to come first, then what the habits are counted over.
     .sort((a, b) => Number(b.on.at(-1)!.to >= today) - Number(a.on.at(-1)!.to >= today) || a.on[0].from.localeCompare(b.on[0].from));
 
