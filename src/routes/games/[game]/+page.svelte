@@ -12,6 +12,8 @@
   import SnapTable from '$lib/components/games/snap/SnapTable.svelte';
   import BiscuitTable from '$lib/components/games/biscuit/BiscuitTable.svelte';
   import IronTable from '$lib/components/games/iron/IronTable.svelte';
+  import DrawTable from '$lib/components/games/draw/DrawTable.svelte';
+  import type { ScreenRoom as DrawRoom } from '$lib/games/draw-guess';
   import type { ScreenRoom as IronRoom } from '$lib/games/iron-roads';
   import type { ScreenRoom as BiscuitRoom } from '$lib/games/biscuit-tower';
   import DerbyTable from '$lib/components/games/derby/DerbyTable.svelte';
@@ -69,6 +71,12 @@
   <TableScreen game="iron-roads" title={data.title}>
     {#snippet board(room: IronRoom, skewMs: number)}
       <IronTable {room} {skewMs} />
+    {/snippet}
+  </TableScreen>
+{:else if data.game === 'draw-guess'}
+  <TableScreen game="draw-guess" title={data.title}>
+    {#snippet board(room: DrawRoom, skewMs: number)}
+      <DrawTable {room} {skewMs} />
     {/snippet}
   </TableScreen>
 {/if}

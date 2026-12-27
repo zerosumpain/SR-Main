@@ -213,8 +213,10 @@ export interface GameRules {
    * paired from a phone in the room (`screens.server`). Public information
    * only: whatever this returns reaches a browser with no login, holding
    * nothing but a pairing ticket. Absent: the game has no TV board.
+   * `since` is as `toWire`'s: what this screen already holds, for a game with
+   * a `revision`; any other ignores it.
    */
-  toScreen?(room: RoomBase, now: number): { id: string; phase: string; serverNow: number };
+  toScreen?(room: RoomBase, now: number, since?: number | null): { id: string; phase: string; serverNow: number };
   /** The paces a host may pick; absent = ['live']. */
   paces?: readonly Pace[];
   /**

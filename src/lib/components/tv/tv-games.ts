@@ -80,6 +80,28 @@ export const GAME_OPTIONS_MORE: Record<string, TvOption[]> = {
   'snap-happy': [DIFFICULTY],
   'iron-roads': [],
   'daft-derby': [{ key: 'races', label: 'Races', fallback: 4, choices: [{ value: 2, label: 'Two (short)' }, { value: 4, label: 'Four' }] }],
+  'draw-guess': [
+    {
+      key: 'seconds',
+      label: 'Time to draw',
+      fallback: 80,
+      choices: [
+        { value: 60, label: '60 s' },
+        { value: 80, label: '80 s' },
+        { value: 100, label: '100 s' },
+      ],
+    },
+    {
+      key: 'turnsEach',
+      label: 'Turns each',
+      fallback: 1,
+      choices: [
+        { value: 1, label: 'One' },
+        { value: 2, label: 'Two' },
+      ],
+    },
+    { ...DIFFICULTY, label: 'Words' },
+  ],
   'biscuit-tower': [{ ...DIFFICULTY, label: 'Crane speed', choices: [{ value: 'easy', label: 'Gentle' }, { value: 'medium', label: 'Brisk' }, { value: 'hard', label: 'Wild' }] }],
 };
 Object.assign(GAME_OPTIONS, GAME_OPTIONS_MORE);
@@ -96,6 +118,7 @@ export const GAME_BLURBS: Record<string, string> = {
   'daft-derby': 'Pick a team of very odd racers, then roll. Every one of them cheats in its own way.',
   'iron-roads': 'Build railways across the North East from Darlington. Your secret routes stay on your phone.',
   'biscuit-tower': 'Take turns dropping biscuits, mugs and the teapot from a swinging crane. Topple it and the round ends.',
+  'draw-guess': 'Draw on your phone and watch it appear here. Everyone else types guesses, fast.',
   azul: 'Draft coloured tiles and build the wall. Two to four players, the board on the TV.',
   boggle: 'Trace words on your phone through touching letters. Find the Kelly word for double.',
 };
