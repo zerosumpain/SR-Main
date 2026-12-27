@@ -162,6 +162,15 @@
         </form>
       {/if}
     </section>
+
+    <section class="card" data-card="help">
+      <div class="card-head"><h2 class="card-title as-text">Need help with the app?</h2></div>
+      <p class="card-body">
+        Email John at <a href="mailto:john@strangeramblings.com">john@strangeramblings.com</a>, whether something isn't
+        working, you want to report a message, or you'd like your account deleted. The
+        <a href="/privacy">privacy page</a> says what the app collects.
+      </p>
+    </section>
   {:else}
     <!-- 01 Install -->
     <section class="card" data-step="install">

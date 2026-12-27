@@ -213,7 +213,7 @@
 <div class="az">
   {#if room.phase === 'lobby'}
     <section class="az-centre">
-      <p class="az-kicker">Azul</p>
+      <p class="az-kicker">Tile Table</p>
       <p class="az-lead">Waiting for the TV to start…</p>
     </section>
   {:else if room.phase === 'countdown'}
@@ -250,7 +250,7 @@
     </section>
   {:else if !me || me.seat === null}
     <section class="az-centre">
-      <p class="az-kicker">Azul</p>
+      <p class="az-kicker">Tile Table</p>
       <p class="az-lead">You are watching this one. The table is on the TV.</p>
     </section>
   {:else if room.phase === 'scoring'}

@@ -274,7 +274,7 @@ export function createRoom(input: {
 }): Room {
   const o = input.options ?? {};
   const invited = input.invite.filter((p, i, all) => p.id !== input.host.id && all.findIndex((q) => q.id === p.id) === i);
-  if (invited.length > MAX_PLAYERS - 1) throw new GameError(400, `Azul is for two to ${MAX_PLAYERS}.`);
+  if (invited.length > MAX_PLAYERS - 1) throw new GameError(400, `Tile Table is for two to ${MAX_PLAYERS}.`);
   const pace: Pace = o.pace === 'async' ? 'async' : 'live';
   const deadlineHours = (DEADLINE_HOURS as readonly unknown[]).includes(o.deadlineHours) ? (o.deadlineHours as number) : 24;
   const room: Room = {
@@ -323,7 +323,7 @@ export function join(room: Room, playerId: string, now: number): void {
   const p = find(room, playerId);
   if (p.status === 'joined') return;
   if (room.phase !== 'lobby') throw new GameError(409, 'That game has already started.');
-  if (joined(room).length >= MAX_PLAYERS) throw new GameError(409, `Azul is for up to ${MAX_PLAYERS}.`);
+  if (joined(room).length >= MAX_PLAYERS) throw new GameError(409, `Tile Table is for up to ${MAX_PLAYERS}.`);
   p.status = 'joined';
   room.updatedAt = now;
 }
@@ -377,8 +377,8 @@ export function start(room: Room, playerId: string, now: number): void {
   if (playerId !== room.hostId) throw new GameError(403, 'Only the host can start.');
   if (room.phase !== 'lobby') throw new GameError(409, 'That game has already started.');
   const in_ = joined(room);
-  if (in_.length < MIN_PLAYERS) throw new GameError(409, 'Azul needs at least two players.');
-  if (in_.length > MAX_PLAYERS) throw new GameError(409, `Azul is for up to ${MAX_PLAYERS}: ask somebody to leave.`);
+  if (in_.length < MIN_PLAYERS) throw new GameError(409, 'Tile Table needs at least two players.');
+  if (in_.length > MAX_PLAYERS) throw new GameError(409, `Tile Table is for up to ${MAX_PLAYERS}: ask somebody to leave.`);
   for (const p of room.players) if (p.status === 'invited') p.status = 'declined';
   room.phase = 'countdown';
   room.phaseEndsAt = now + COUNTDOWN_MS;

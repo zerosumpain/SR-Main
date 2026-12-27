@@ -194,7 +194,7 @@ export function createRoom(input: {
   now: number;
 }): Room {
   const invited = input.invite.filter((p, i, all) => p.id !== input.host.id && all.findIndex((q) => q.id === p.id) === i);
-  if (invited.length > MAX_PLAYERS - 1) throw new GameError(400, `Codenames is for two to ${MAX_PLAYERS}.`);
+  if (invited.length > MAX_PLAYERS - 1) throw new GameError(400, `Spy Words is for two to ${MAX_PLAYERS}.`);
   return {
     id: input.id,
     game: 'codenames',
@@ -229,7 +229,7 @@ export function join(room: Room, playerId: string, now: number): void {
   const p = find(room, playerId);
   if (p.status === 'joined') return;
   if (room.phase !== 'lobby') throw new GameError(409, 'That game has already started.');
-  if (joined(room).length >= MAX_PLAYERS) throw new GameError(409, `Codenames is for up to ${MAX_PLAYERS}.`);
+  if (joined(room).length >= MAX_PLAYERS) throw new GameError(409, `Spy Words is for up to ${MAX_PLAYERS}.`);
   p.status = 'joined';
   room.updatedAt = now;
 }
@@ -293,7 +293,7 @@ export function pickTeam(room: Room, playerId: string, input: { team: unknown; s
 export function start(room: Room, playerId: string, now: number): void {
   if (playerId !== room.hostId) throw new GameError(403, 'Only the host can start.');
   if (room.phase !== 'lobby') throw new GameError(409, 'That game has already started.');
-  if (joined(room).length < MIN_PLAYERS) throw new GameError(409, 'Codenames needs at least two players.');
+  if (joined(room).length < MIN_PLAYERS) throw new GameError(409, 'Spy Words needs at least two players.');
   for (const p of room.players) if (p.status === 'invited') p.status = 'declined';
   room.phase = 'countdown';
   room.phaseEndsAt = now + COUNTDOWN_MS;

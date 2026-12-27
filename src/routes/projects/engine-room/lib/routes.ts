@@ -168,6 +168,7 @@ export const ROUTE_LEDGER: Record<string, LedgerEntry> = {
   '/api/native/family/messages': phone('app/surfaces', 'msg family: one line pushed to every other family phone'),
   '/api/native/family/messages/[id]': phone('app/api', 'Take back a family message, or a reply, that you sent'),
   '/api/native/family/messages/[id]/replies': phone('app/api', 'Answer a family message with an emoji or a line'),
+  '/api/native/family/messages/blocks': phone('app/api', 'Stop one person’s family messages for a while; it ends by itself'),
   '/api/native/family/photos': phone('app/api', 'Who in the family has set a photo of themselves'),
   '/api/native/family/photos/[id]': phone('app/api', 'One family member’s photo, shown in place of their initials'),
   '/api/native/family/photo': phone('app/api', 'Set or clear your own photo for the family’s phones'),

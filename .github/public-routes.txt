@@ -113,6 +113,7 @@
 /api/native/family/messages
 /api/native/family/messages/[id]
 /api/native/family/messages/[id]/replies
+/api/native/family/messages/blocks
 /api/native/family/movement
 /api/native/family/photo
 /api/native/family/photos

@@ -238,7 +238,7 @@
 <div class="cnp">
   {#if room.phase === 'lobby'}
     <section class="cnp-stack">
-      <p class="cnp-kicker">Codenames · {coop ? 'co-op' : 'two teams'}</p>
+      <p class="cnp-kicker">Spy Words · {coop ? 'co-op' : 'two teams'}</p>
       <h1 class="cnp-title">Pick a side</h1>
       <p class="cnp-lead">
         {#if coop}
@@ -423,7 +423,7 @@
     </section>
   {:else}
     <section class="cnp-centre">
-      <p class="cnp-kicker">Codenames</p>
+      <p class="cnp-kicker">Spy Words</p>
       <p class="cnp-lead">That game has ended.</p>
     </section>
   {/if}

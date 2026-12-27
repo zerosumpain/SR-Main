@@ -40,7 +40,7 @@ describe('the invite banner', () => {
     const m = inviteMessage(
       { roomId: 'g_1', game: 'wordle-race', difficulty: 'easy', about: null, hostName: 'John', players: ['John', 'Sam', 'Robin'], expiresAt: null },
     );
-    expect(m.title).toBe('John invited you to Wordle Race');
+    expect(m.title).toBe('John invited you to Word Race');
     expect(m.body).toBe('Easy, with John, Sam and Robin. Tap to join.');
     expect(m).toMatchObject({ category: 'game', level: 'time-sensitive', collapseId: 'game-g_1' });
     expect(m.userInfo).toEqual({ roomId: 'g_1', game: 'wordle-race', category: 'game' });

@@ -202,7 +202,7 @@ export async function startGame(
       await areaAccess(event, 'games'),
       'games-quiz',
       QUIZ_DAILY,
-      `That is ${QUIZ_DAILY} quizzes today — the limit. Try Tap Duel or Wordle Race.`,
+      `That is ${QUIZ_DAILY} quizzes today — the limit. Try Tap Duel or Word Race.`,
     );
   }
   const options = {
