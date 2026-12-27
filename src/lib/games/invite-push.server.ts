@@ -7,7 +7,7 @@
 // push token — but an invite a push reached is flagged `pushed` in the poll's
 // answer, and the app raises no second banner for it.
 //
-// Time-sensitive: an invite holds the lobby for two minutes, so a notification
+// Time-sensitive: an invite holds the lobby for minutes, so a notification
 // that waits out a Focus is an invite nobody can answer.
 
 import type { Difficulty } from './tap-duel';
@@ -141,7 +141,9 @@ export function turnMessage(
     level: 'active',
     // One banner per room: the next move's push replaces this one.
     collapseId: `game-${t.roomId}`,
-    tier: 'normal',
+    // Somebody is waiting for you, as with an invite. On 'normal' it reached
+    // nobody who had left notifications as they came, so games over days died.
+    tier: 'minimal',
     userInfo: { roomId: t.roomId, game: t.game, category: 'game', kind: 'turn' },
     // Useless once the move has been made for them.
     ttlSeconds: left === null ? 24 * 3600 : Math.max(60, Math.floor(left / 1000)),

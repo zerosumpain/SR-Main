@@ -191,6 +191,10 @@ describe('every native route gates itself', () => {
         // Sitting down at a TV party from its QR (sr. tv): games:self, the
         // member joins as themselves only (their own player id).
         '/games/party/[code]/join/+server.ts',
+        // Today's word and family question: games:self; plays are filed for the
+        // caller alone (their own player id), and how others did is held back
+        // until the caller has finished. Names and hashed ids only.
+        '/games/daily/+server.ts',
         // Game ideas the family would like one day: games:self, then the
         // family (owner, circle or parent) in the handler; names only.
         '/games/suggestions/+server.ts',

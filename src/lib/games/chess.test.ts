@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ASYNC_FINISHED_MS,
   CLOCK,
   COUNTDOWN_MS,
   FINISHED_MS,
@@ -14,10 +15,12 @@ import {
   leave,
   move,
   resign,
+  resume,
   standings,
   start,
   toMove,
   toWire,
+  waitingOn,
   winners,
   type Difficulty,
   type Room,
@@ -330,5 +333,52 @@ describe('the wire', () => {
     const w = toWire(r, JOHN.id, t);
     const up = w.legal.filter((m) => m.from === 'a7');
     expect(up).toEqual([{ from: 'a7', to: 'a8', promotes: true }]);
+  });
+});
+
+describe('by post', () => {
+  const HOUR = 3_600_000;
+  const post = (deadlineHours = 24) =>
+    createRoom({ id: 'g_2', host: JOHN, invite: [SAM], difficulty: 'medium', options: { pace: 'async', deadlineHours }, now: T0 });
+
+  it('waits as long as a move takes, and starts by itself when the other player joins', () => {
+    const r = post(48);
+    expect(about(r)).toBe('by post · 48 hours a move');
+    expect(deadline(r)).toBe(T0 + 48 * HOUR);
+    join(r, SAM.id, T0 + 5 * HOUR);
+    expect(r.phase).toBe('countdown');
+    advance(r, T0 + 5 * HOUR + COUNTDOWN_MS, hostWhite);
+    expect(r.phase).toBe('playing');
+    expect(waitingOn(r)?.ids).toEqual([JOHN.id]);
+  });
+
+  it('gives every move its full time, says whose go it is, and stores as JSON', () => {
+    let r = post();
+    join(r, SAM.id, T0);
+    let t = T0 + COUNTDOWN_MS;
+    advance(r, t, hostWhite);
+    move(r, JOHN.id, { from: 'e2', to: 'e4' }, (t += 20 * HOUR));
+    expect(white(r).clockMs).toBe(24 * HOUR);
+    expect(waitingOn(r)).toEqual({ ids: [SAM.id], key: '1:p_sam', line: 'John played e4.' });
+    r = JSON.parse(JSON.stringify(r)) as Room;
+    move(r, SAM.id, { from: 'e7', to: 'e5' }, (t += 23 * HOUR));
+    expect(r.phase).toBe('playing');
+    const w = toWire(r, JOHN.id, t);
+    expect(w).toMatchObject({ pace: 'async', deadlineHours: 24, rule: '24 hours a move', mainMs: 24 * HOUR, incrementMs: 0 });
+    expect(w.legal.length).toBeGreaterThan(0);
+    advance(r, t + 24 * HOUR, hostWhite);
+    expect(r.result).toEqual({ outcome: 'timeout', winnerId: SAM.id });
+    expect(waitingOn(r)).toBeNull();
+    expect(deadline(r)).toBe(t + 24 * HOUR + ASYNC_FINISHED_MS);
+  });
+
+  it('a game at the board is untouched, except that a deploy pauses it', () => {
+    const r = room();
+    expect(toWire(r, JOHN.id, T0)).toMatchObject({ pace: 'live', deadlineHours: null });
+    let t = playing(r, hostWhite);
+    move(r, JOHN.id, { from: 'e2', to: 'e4' }, (t += 1000));
+    const left = deadline(r)! - t;
+    resume(r, t + 60_000, 60_000);
+    expect(deadline(r)! - (t + 60_000)).toBe(left);
   });
 });
