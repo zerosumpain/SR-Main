@@ -24,7 +24,7 @@
 import { register } from '$lib/tools/registry-internal';
 import { refuseUnlessOwner } from '$lib/tools/tools/owner-only';
 import { diaryTool } from './diary.server';
-import { askSpend } from './spend.server';
+import { askSpend, fixSpend } from './spend.server';
 import { MOVEMENT_SECTIONS } from './household';
 import { DAILY_METRICS } from './household-daily';
 import { HUB_SECTIONS, activitiesTool, healthHubTool, healthSeriesDescription, healthSeriesTool } from './health.server';
@@ -84,6 +84,43 @@ register({
       return { success: true, data: { label: "The owner's spending, from the joined ledger", text, url: url ?? '/projects/spend' } };
     } catch (err) {
       return { success: false, error: `spend_ledger could not be read: ${err instanceof Error ? err.message : String(err)}`.slice(0, 300) };
+    }
+  },
+});
+
+register({
+  name: 'spend_correct',
+  description:
+    "Put the spend ledger right when John says a payment or a payee is filed wrongly: give it a category, a better name, or the right kind (his own transfer, a card repayment, income…). With only `about` it covers every payment to that payee, past and to come; add the day and amount for one payment. The bank's own data is never changed, and every correction can be undone by its id. If it says a name could mean several, ask him which.",
+  parameters: {
+    type: 'object',
+    properties: {
+      action: { type: 'string', enum: ['correct', 'undo', 'list'], description: 'correct (default), undo one by its id, or list the corrections that stand.' },
+      about: { type: 'string', description: 'The payee, as spend_ledger names it.' },
+      category: { type: 'string', enum: ['Groceries', 'Eating out', 'Shopping', 'Transport', 'Fuel', 'Home and rent', 'Bills and utilities', 'Subscriptions', 'Entertainment', 'Health', 'Personal care', 'Travel', 'Finance and banking', 'Cash', 'Gifts and charity', 'Education', 'Family and children', 'Pets', 'Government and tax', 'Transfers to people', 'Other'], description: 'The right category. Give one of category, rename_to and kind.' },
+      rename_to: { type: 'string', description: 'What the payee should be called.' },
+      kind: { type: 'string', enum: ['spend', 'income', 'refund', 'card_repayment', 'savings', 'own_transfer', 'paypal_move'], description: 'What the money really did.' },
+      day: { type: 'string', description: 'For one payment: its day, YYYY-MM-DD.' },
+      amount: { type: 'number', description: 'For one payment: its amount in pounds.' },
+      id: { type: 'number', description: 'For undo: the id of the correction.' },
+    },
+    required: [],
+  },
+  category: 'Money',
+  toolset: 'money',
+  effect: 'mutate',
+  confirm: 'light',
+  surfaces: ['chat', 'app'],
+  handler: async (args, ctx) => {
+    const refused = refuseUnlessOwner('spend_correct', ctx);
+    if (refused) return refused;
+    const { action, id, ...rest } = args ?? {};
+    const body = action === 'undo' ? { undo: id } : action === 'list' ? { list: true } : rest;
+    try {
+      const done = await fixSpend(body);
+      return { success: true, data: { text: done.text, url: '/projects/spend', ...(done.id ? { undo: { action: 'undo', id: done.id } } : {}) } };
+    } catch (err) {
+      return { success: false, error: `Nothing was corrected: ${err instanceof Error ? err.message : String(err)}`.slice(0, 700) };
     }
   },
 });

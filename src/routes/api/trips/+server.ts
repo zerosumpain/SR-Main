@@ -2,12 +2,9 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { requireTripOwner } from '$lib/trips/access.server';
 import { parseTripInput } from '$lib/trips/intake';
-import { converse } from '$lib/trips/converse.server';
-import { draftTrip } from '$lib/trips/intake';
-import { localDateIn } from '$lib/trips/routing';
-import { createTrip, getTripById, listTrips } from '$lib/trips/store.server';
+import { beginTrip } from '$lib/trips/begin.server';
+import { createTrip, listTrips } from '$lib/trips/store.server';
 import { jobAccepted } from '$lib/trips/jobs.server';
-import { ensurePack } from '$lib/trips/pack.server';
 import { parseTripStart } from '$lib/trips/start';
 import { startTripJob } from '$lib/trips/start.server';
 
@@ -36,10 +33,7 @@ export const POST: RequestHandler = async (event) => {
   }
   const text = body && typeof body === 'object' && typeof (body as { text?: unknown }).text === 'string' ? (body as { text: string }).text.trim() : '';
   if (text) {
-    const trip = await createTrip(owner, draftTrip(localDateIn('Europe/London', new Date())));
-    const turn = await converse(trip, { text, surface: 'site', caller: { isOwner: true, canEdit: true, name: null, email: owner } });
-    // v8: research the trip once the planner has said where it is (in the background).
-    void getTripById(trip.id).then((t) => t && ensurePack(t, { reason: 'created' })).catch(() => {});
+    const { trip, turn } = await beginTrip(owner, text, 'site');
     return json({ id: trip.id, ...turn }, { status: 201 });
   }
   const parsed = parseTripInput(body);

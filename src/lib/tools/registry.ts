@@ -48,6 +48,7 @@ import './tools/media-generate-image';
 import './tools/media-generate-audio-tts';
 import './tools/file-share';
 import './tools/files';
+import './tools/file-changes';
 import './tools/route-export';
 import './tools/route-plan';
 import './tools/knowledge';

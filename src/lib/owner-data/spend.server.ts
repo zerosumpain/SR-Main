@@ -18,6 +18,7 @@ import { formatLedger, sameMerchant, staleFeedNote } from './ledger';
 import { latestLedgerDays, loadLedger } from './ledger.server';
 
 const ASK_PATH = '/projects/spend/api/ask';
+const FIX_PATH = '/projects/spend/api/fix';
 const TIMEOUT_MS = 12_000;
 interface SpendAnswer {
   text?: unknown;
@@ -50,6 +51,14 @@ export async function askSpend(args: Record<string, unknown>, now = new Date(), 
     text: `NOTE: the full spend ledger (SR-Spend) did not answer (${why.slice(0, 160)}). This is the older record: the current account and PayPal only, with NO credit card purchases and no categories, so totals are short. Say so when giving a figure.\n\n${old}`,
     url: null,
   };
+}
+
+/** A correction, an undo or the list, in SR-Spend's own words. Throws what it says when it refuses. */
+export async function fixSpend(body: Record<string, unknown>, post: typeof postToExtracted = postToExtracted): Promise<{ text: string; id: number | null }> {
+  const a = await post<{ text?: unknown; id?: unknown; error?: unknown }>('spend', FIX_PATH, body, { timeoutMs: TIMEOUT_MS });
+  if (typeof a.error === 'string') throw new Error(a.error);
+  if (typeof a.text !== 'string') throw new Error('the ledger answered with nothing');
+  return { text: a.text, id: typeof a.id === 'number' ? a.id : null };
 }
 
 export async function spendTool(args: Record<string, unknown>, now = new Date()): Promise<string> {

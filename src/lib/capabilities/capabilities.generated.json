@@ -1,5 +1,5 @@
 {
-  "version": "c1-4e8379e7",
+  "version": "c1-f31ed535",
   "capabilities": [
     {
       "id": "discovery",
@@ -165,7 +165,7 @@
     {
       "id": "files",
       "title": "Drive files",
-      "blurb": "Workflow file store — list, read, and semantically SEARCH files uploaded via /drive (file_search finds files by their content, including image visuals/OCR and audio transcripts). PDFs, DOCX, audio, and video are auto-extracted to text on read.",
+      "blurb": "Workflow file store — list, read, and semantically SEARCH files uploaded via /drive (file_search finds files by their content, including image visuals/OCR and audio transcripts). PDFs, DOCX, audio, and video are auto-extracted to text on read. Save text as a new file (file_save), rename and move (file_move), and delete with his yes (file_delete).",
       "app": "drive",
       "repo": "SR-Main",
       "status": "live",
@@ -177,6 +177,9 @@
         "file_list",
         "file_read",
         "file_search",
+        "file_save",
+        "file_move",
+        "file_delete",
         "route_export"
       ],
       "keywords": [
@@ -1013,7 +1016,7 @@
     {
       "id": "money",
       "title": "Spend",
-      "blurb": "Money — everything John spent, from SR-Spend's joined ledger of bank, cards, PayPal and receipts, with categories: totals, payments, one payee, regular payments, what is due, comparisons (spend_ledger). Ask it before TrueLayer, PayPal or Gmail. Read-only",
+      "blurb": "Money — everything John spent, from SR-Spend's joined ledger of bank, cards, PayPal and receipts, with categories: totals, payments, one payee, regular payments, what is due, comparisons (spend_ledger). Ask it before TrueLayer, PayPal or Gmail. A payment or payee filed wrongly is put right with spend_correct, which can be undone",
       "app": "main",
       "repo": "SR-Main",
       "status": "live",
@@ -1021,7 +1024,8 @@
         "money"
       ],
       "tools": [
-        "spend_ledger"
+        "spend_ledger",
+        "spend_correct"
       ],
       "keywords": [
         "\\bspen(?:d|t|ding)\\b|\\bhow\\s+much\\s+(?:did|have)\\s+i\\s+(?:paid|pay|spent|spend)\\b|\\bmy\\s+(?:bank|card)\\s+(?:statement|spending)\\b|\\bpaypal\\b|\\btransactions?\\b|\\bsubscriptions?\\b|\\bdirect\\s+debits?\\b|\\bstanding\\s+orders?\\b|\\brefund(?:s|ed)?\\b|\\breceipts?\\b|\\bpaid\\s+(?:for|to|by|via|through)\\b|\\bcharged?\\s+(?:me|to|for)\\b|\\bmy\\s+(?:bills?|outgoings|payments?|purchases)\\b|\\b(?:bought|buy)\\b.*\\b(?:last|this)\\s+(?:week|month|year)\\b"
@@ -1035,7 +1039,7 @@
     {
       "id": "trips",
       "title": "Trips",
-      "blurb": "Trips — the trip planner: list trips, read one (summary, a day's plan, the brief, bookings, transport), its conversation and open proposals/questions; ask the planner a question (trip_ask, no plan change), ask it to change the plan (trip_converse, confirmed, can be undone) and undo (trip_undo). Never edit a trip directly; decisions on proposals stay on the trip page",
+      "blurb": "Trips — the trip planner: list trips, read one (summary, a day's plan, the brief, bookings, transport), its conversation and open proposals/questions; ask the planner a question (trip_ask, no plan change), start a new trip (trip_create), ask it to change the plan, stays, bookings or dates (trip_converse, can be undone) and undo (trip_undo). Never edit a trip directly; decisions on proposals stay on the trip page",
       "app": "main",
       "repo": "SR-Main",
       "status": "live",
@@ -1049,6 +1053,7 @@
         "trip_open_items",
         "trip_ask",
         "trip_converse",
+        "trip_create",
         "trip_undo"
       ],
       "keywords": [

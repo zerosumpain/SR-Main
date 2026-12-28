@@ -40,7 +40,7 @@ const WRITERS = [
 	'api_send', 'api_register', 'api_integration_save', 'api_integration_test', 'api_integration_send',
 	'request_credential', 'update_credential',
 	'browser_navigate', 'browser_click', 'browser_type',
-	'apple_calendar_create', 'trip_converse', 'daydream_do', 'develop_commission',
+	'apple_calendar_create', 'trip_converse', 'trip_create', 'spend_correct', 'file_save', 'file_move', 'file_delete', 'daydream_do', 'develop_commission',
 ];
 
 afterAll(() => {
