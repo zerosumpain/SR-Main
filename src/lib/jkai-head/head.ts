@@ -17,6 +17,8 @@ export interface HeadSays {
   href: string;
   /** A `dream` that is his own question being worked on. */
   asked?: boolean;
+  /** Something went wrong: he looks it. */
+  upset?: boolean;
 }
 
 const DREAMS: Record<string, string> = {
@@ -41,7 +43,7 @@ const here = (href: string | undefined, otherwise: string): string => (href && /
 function say(i: WaitingItem, kind: 'ask' | 'told'): HeadSays {
   const found = i.rows.find((r) => r.label === 'What it found')?.value;
   const chat = i.thread ? `/jkai?c=${encodeURIComponent(i.thread)}` : undefined;
-  return { id: i.id, kind, title: i.title, text: found ?? i.detail ?? '', at: i.at, href: here(chat ?? i.href, '/drive?tab=attention') };
+  return { id: i.id, kind, title: i.title, text: found ?? i.detail ?? '', at: i.at, href: here(chat ?? i.href, '/drive?tab=attention'), ...(i.kind === 'cut' ? { upset: true } : {}) };
 }
 
 export function headSays(i: { asks: readonly WaitingItem[]; found: readonly WaitingItem[]; dream: Dreaming | null }): HeadSays[] {

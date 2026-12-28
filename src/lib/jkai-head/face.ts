@@ -5,11 +5,14 @@
 // JKai in Wildmind ($lib/landing/ramblers/rig, client/scene/person there), cut
 // in flat planes the way Wildmind's people are.
 //
-// One picture holds every mood. The wearer's class shows one: `dreaming` shuts
-// the eyes and lets the thought out, `asking` lifts the brows, `telling`
-// smiles. FACE_CSS does it, and is all the styling the picture needs.
+// One picture holds every expression. The wearer's class shows one (`Mood`), and
+// `blink` shuts the eyes for a moment on top of it. The eyes look wherever
+// `--lx` and `--ly` say, in the picture's own units. FACE_CSS does it all, and
+// holds still for anyone who has asked for less movement.
 
-export type Mood = 'dreaming' | 'asking' | 'telling';
+/** Asleep and dreaming; working something out; asking; pleased; put out; delighted; seeing him off. */
+export type Mood = 'dreaming' | 'thinking' | 'asking' | 'telling' | 'worried' | 'celebrating' | 'winking';
+export const MOODS: readonly Mood[] = ['dreaming', 'thinking', 'asking', 'telling', 'worried', 'celebrating', 'winking'];
 
 const C = {
   skin: '#eab48a', shade: '#c98a62', light: '#f4c9a4', lip: '#b5654a',
@@ -51,6 +54,11 @@ export const FACE_SVG = [
   p('M40 65 L48 67 L56 65 L53 70 L48 71.5 L43 70Z', C.lip, 'm-smile'),
   p('M42.5 66 L48 67.4 L53.5 66 L52 68 L48 69 L44 68Z', C.collar, 'm-smile'),
   p('M45 65.5 L51 65.5 L52 69 L48 71 L44 69Z', C.lip, 'm-ask'),
+  l('M42 69 Q48 63.6 54 69', C.lip, 2.6, 'm-frown'),
+  l('M43.5 68.4 L49 67.4 L54.5 65', C.lip, 2.6, 'm-hmm'),
+  p('M39 64 L48 66 L57 64 L54.5 72 L48 75 L41.5 72Z', '#5a1f18', 'm-grin'),
+  p('M40.4 64.6 L48 66.3 L55.6 64.6 L54.8 67.6 L48 69 L41.2 67.6Z', C.collar, 'm-grin'),
+  p('M44 72.4 L48 70.6 L52 72.4 L48 75Z', C.lip, 'm-grin'),
   // Hair: grey cut close at the sides, brown swept up off the brow.
   p('M23 45 L22 30 L28 20 L33 25 L28 32 L27 45Z', C.grey),
   p('M73 45 L74 30 L68 20 L63 25 L68 32 L69 45Z', C.grey),
@@ -61,16 +69,18 @@ export const FACE_SVG = [
   // Eyes, behind the glasses.
   p('M27 40 L45 41 L44 53 L30 53Z', C.lens),
   p('M69 40 L51 41 L52 53 L66 53Z', C.lens),
-  '<g class="open">',
-  `<circle cx="37.5" cy="47" r="3.9" fill="${C.eye}"/><circle cx="58.5" cy="47" r="3.9" fill="${C.eye}"/>`,
-  `<circle cx="37.5" cy="47" r="2" fill="${C.ink}"/><circle cx="58.5" cy="47" r="2" fill="${C.ink}"/>`,
-  '<circle cx="38.9" cy="45.6" r="1" fill="#fff"/><circle cx="59.9" cy="45.6" r="1" fill="#fff"/>',
-  '</g>',
-  '<g class="shut">',
-  p('M27 40 L45 41 L44 53 L30 53Z', C.skin),
-  p('M69 40 L51 41 L52 53 L66 53Z', C.skin),
-  l('M31.5 47.8 Q37.5 51.6 42.5 47.8 M53.5 47.8 Q58.5 51.6 64.5 47.8', C.ink, 1.9),
-  '</g>',
+  ...(['l', 'r'] as const).flatMap((side) => {
+    const x = side === 'l' ? 37.5 : 58.5;
+    const lens = side === 'l' ? 'M27 40 L45 41 L44 53 L30 53Z' : 'M69 40 L51 41 L52 53 L66 53Z';
+    return [
+      `<g class="eye ${side}"><g class="open"><g class="look">`,
+      `<circle cx="${x}" cy="47" r="3.9" fill="${C.eye}"/><circle cx="${x}" cy="47" r="2" fill="${C.ink}"/><circle cx="${x + 1.4}" cy="45.6" r="1" fill="#fff"/>`,
+      '</g></g>',
+      `<g class="shut">${p(lens, C.skin)}${l(`M${x - 5} 47.8 Q${x} 51.6 ${x + 5} 47.8`, C.ink, 1.9)}</g>`,
+      `<g class="glad">${p(lens, C.skin)}${l(`M${x - 5} 49 Q${x} 43.6 ${x + 5} 49`, C.ink, 2.1)}</g>`,
+      '</g>',
+    ];
+  }),
   l('M27 40 L45 41 L44 53 L30 53Z', C.frame, 3.4),
   l('M69 40 L51 41 L52 53 L66 53Z', C.frame, 3.4),
   l('M45 43.4 L51 43.4 M27 41 L22 42.5 M69 41 L74 42.5', C.frame, 3.4),
@@ -78,22 +88,38 @@ export const FACE_SVG = [
   // Nose over the bridge of the glasses, brows over the rims.
   p('M46 45 L50 45 L52.5 56 L48 58.5 L43.5 56Z', C.light),
   p('M50 45 L52.5 56 L48 58.5 L49 50Z', C.shade),
-  '<g class="brows">',
-  p('M28 36.6 L35 33.4 L44.6 35.6 L44.4 38.2 L35 36.6 L28.6 39Z', C.hair),
-  p('M68 36.6 L61 33.4 L51.4 35.6 L51.6 38.2 L61 36.6 L67.4 39Z', C.hair),
-  '</g>',
+  p('M28 36.6 L35 33.4 L44.6 35.6 L44.4 38.2 L35 36.6 L28.6 39Z', C.hair, 'brow bl'),
+  p('M68 36.6 L61 33.4 L51.4 35.6 L51.6 38.2 L61 36.6 L67.4 39Z', C.hair, 'brow br'),
   '</g></svg>',
 ].join('');
 
 export const FACE_CSS = `
-.shut,.m-smile,.m-ask{display:none}
-.dreaming .shut,.telling .m-smile,.asking .m-ask{display:inline}
-.dreaming .open,.telling .m-flat,.asking .m-flat{display:none}
-.asking .brows{transform:translateY(-3px)}
-.telling .brows{transform:translateY(-1px)}
+.shut,.glad,.m-smile,.m-ask,.m-frown,.m-hmm,.m-grin{display:none}
+.dreaming .shut,.blink .shut,.winking .r .shut,.celebrating .glad,.telling .m-smile,.winking .m-smile,.asking .m-ask,.worried .m-frown,.thinking .m-hmm,.celebrating .m-grin{display:inline}
+.dreaming .open,.blink .open,.winking .r .open,.celebrating .open,.celebrating .shut,.telling .m-flat,.winking .m-flat,.asking .m-flat,.worried .m-flat,.thinking .m-flat,.celebrating .m-flat{display:none}
+.look{transform:translate(calc(var(--lx,0)*1px),calc(var(--ly,0)*1px))}
+.bl{transform-origin:36px 36px}.br{transform-origin:60px 36px}
+.asking .brow{transform:translateY(-3px)}
+.telling .brow{transform:translateY(-1px)}
+.celebrating .brow{transform:translateY(-3.5px)}
+.worried .bl{transform:translateY(-.5px) rotate(-14deg)}
+.worried .br{transform:translateY(-.5px) rotate(14deg)}
+.thinking .bl{transform:translateY(1px) rotate(5deg)}
+.thinking .br{transform:translateY(-4px) rotate(4deg)}
+.winking .bl{transform:translateY(-2.5px)}
+.winking .br{transform:translateY(1px)}
+.head{transform-origin:48px 80px}
 @media (prefers-reduced-motion:no-preference){
-.dreaming .head{animation:jk-nod 5s ease-in-out infinite;transform-origin:48px 80px}
-.asking .open,.telling .open{animation:jk-blink 5.5s infinite;transform-origin:48px 47px}
+.look,.brow{transition:transform .22s ease-out}
+.dreaming .head{animation:jk-nod 5s ease-in-out infinite}
+.thinking .head{animation:jk-ponder 6s ease-in-out infinite}
+.asking .head{animation:jk-tilt 4s ease-in-out infinite}
+.worried .head{animation:jk-shake 5s ease-in-out infinite}
+.celebrating .head{animation:jk-hop .5s ease-out 5}
+.winking .head{animation:jk-tilt 1.2s ease-out}
 @keyframes jk-nod{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(3deg) translateY(1px)}}
-@keyframes jk-blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+@keyframes jk-ponder{0%,100%{transform:rotate(-3deg)}45%,60%{transform:rotate(4deg)}}
+@keyframes jk-tilt{0%,60%,100%{transform:none}75%,90%{transform:rotate(-5deg)}}
+@keyframes jk-shake{0%,70%,100%{transform:none}76%,88%{transform:rotate(-2.5deg)}82%,94%{transform:rotate(2.5deg)}}
+@keyframes jk-hop{0%,100%{transform:none}30%{transform:translateY(-6px) rotate(-4deg)}65%{transform:translateY(-2px) rotate(4deg)}}
 }`;
