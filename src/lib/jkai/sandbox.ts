@@ -119,9 +119,11 @@ export async function execInContainer(
 ): Promise<ExecResult> {
   try {
     // Base64-encode the command to preserve newlines and special characters
+    // A fresh file per call, not one fixed path, so two calls at once cannot
+    // run each other's scripts.
     const b64 = Buffer.from(command).toString('base64');
     const { stdout, stderr } = await execAsync(
-      `docker exec ${CONTAINER_NAME} bash -c "echo '${b64}' | base64 -d > /tmp/jkai-exec.sh && bash /tmp/jkai-exec.sh"`,
+      `docker exec ${CONTAINER_NAME} bash -c 'f=$(mktemp) && echo ${b64} | base64 -d > "$f" && bash "$f"; rc=$?; rm -f "$f"; exit $rc'`,
       { timeout, maxBuffer: 5 * 1024 * 1024 },
     );
     return { stdout, stderr, exitCode: 0 };
