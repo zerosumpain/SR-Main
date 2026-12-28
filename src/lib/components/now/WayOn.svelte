@@ -99,7 +99,7 @@
         <li><a href="/tos">Terms</a></li>
       </ul>
     </nav>
-    <div class="last">
+    <div class="last" class:beside={isOwner}>
       <p class="say">strange ramblings, a personal project, built with agents</p>
       <div class="him">
         <button type="button" data-rambler-hover="tuck" onclick={toggleRambler}>{rambler.hidden ? 'Bring back the rambler' : 'Tuck in the rambler'}</button>
@@ -153,6 +153,8 @@
   nav a { display: flex; align-items: center; min-height: 56px; border-top: 4px solid var(--p-text); color: inherit; font-family: var(--font-display); font-weight: var(--font-display-weight); font-size: var(--fs-num-md); letter-spacing: -0.035em; text-decoration: none; }
   nav a:hover { color: var(--p-mark); border-color: var(--p-mark); }
   .last { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px 40px; margin-top: clamp(20px, 3cqi, 44px); }
+  /* jkai is in that corner, for me. */
+  .beside { padding-right: 64px; }
   .him { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 24px; }
   .him > button:not(:global(.hold)), .him > a { min-height: 44px; display: inline-flex; align-items: center; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: var(--fs-body); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.25em; cursor: pointer; }
   .him > :is(button, a):hover { text-decoration-thickness: 3px; }

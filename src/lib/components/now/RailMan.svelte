@@ -3,8 +3,8 @@
 <script lang="ts">
   // The rambler on the rail: what he does is in $lib/landing/ramblers/climber,
   // this draws it. His canvas is only as big as he is and is moved by a
-  // transform; he is drawn afresh a few times a second, which is plenty for a
-  // man made of squares, and not at all while nothing about him changes.
+  // transform; he is drawn afresh a few times a second, which is plenty
+  // at his size, and not at all while nothing about him changes.
   //
   // Decoration, so all of it is hidden from assistive tech, his words too. They
   // go up only while the visitor is still, and never over the poster's own.
@@ -14,6 +14,7 @@
   import type { DayFlags } from '$lib/landing/ramblers/day';
   import { drawFigure, ROOM, type Ink } from '$lib/landing/ramblers/draw';
   import { isTopic, type ExhibitFacts } from '$lib/landing/ramblers/exhibits';
+  import { errand, posts } from '$lib/landing/ramblers/errand.svelte';
   import { moodNow } from '$lib/landing/ramblers/mood-now';
   import { said } from '$lib/landing/ramblers/said';
   import { useStage } from '$lib/now/stage.svelte';
@@ -66,6 +67,8 @@
       [gutter, step, top] = [box.width, box.height / Math.max(1, count - 1), box.top];
       // As big as the margin takes, in whole pixels of the screen.
       P = Math.max(1, Math.floor(((gutter - 3) / WIDE) * dpr)) / dpr;
+      canvas.width = Math.round(ROOM.side * 2 * P * dpr);
+      canvas.height = Math.round((ROOM.up + ROOM.down) * P * dpr);
       canvas.style.cssText = `width: ${ROOM.side * 2 * P}px; height: ${(ROOM.up + ROOM.down) * P}px; left: ${-ROOM.side * P}px; top: ${-ROOM.up * P}px`;
       him.style.right = `${Math.round((gutter - 8 * P) * dpr) / dpr}px`;
       // Only where it leaves the ledges behind him free to be pressed.
@@ -131,7 +134,7 @@
         drawnAt = now;
         drawnAs = as;
         // The pole is on his right, the poster on his left.
-        drawFigure(ctx, man, ink, { dir: man.climbing ? 1 : -1, scarf, bpm: facts().bpm ?? null });
+        drawFigure(ctx, man, ink, { dir: man.climbing ? 1 : -1, scarf, bpm: facts().bpm ?? null, P: P * (devicePixelRatio || 1) });
       }
       if (man.held && !man.bubble) return;
       if (man.climbing && Math.abs(stage.at - man.at) > 0.001) raf = requestAnimationFrame(tick);
@@ -158,6 +161,10 @@
       if (!document.hidden) next();
     };
 
+    posts.rail = () => {
+      const b = him.getBoundingClientRect();
+      return man ? { x: b.left, y: b.top, P } : null;
+    };
     size();
     dress();
     next();
@@ -172,6 +179,7 @@
     calm.addEventListener('change', still);
     document.addEventListener('visibilitychange', back);
     return () => {
+      posts.rail = null;
       man = null;
       wake = () => {};
       cancelAnimationFrame(raf);
@@ -203,17 +211,18 @@
   });
 </script>
 
-<div class="him" aria-hidden="true" bind:this={him}>
-  <canvas bind:this={canvas} width={ROOM.side * 2} height={ROOM.up + ROOM.down}></canvas>
+<div class="him" class:out={errand.out} aria-hidden="true" bind:this={him}>
+  <canvas bind:this={canvas}></canvas>
   <a bind:this={link} href="/rambler" tabindex="-1" title="How the rambler works">&nbsp;</a>
 </div>
 <!-- Two of them: one to try shapes on, one to read. -->
 <p class="says trial" aria-hidden="true" bind:this={bubble}>&nbsp;</p>
-{#if words}<p class="says" aria-hidden="true" style="left: {words.x}px; top: {words.y}px; width: {words.w}px; --tail: {words.tail}px">{words.text}</p>{/if}
+{#if words && !errand.out}<p class="says" aria-hidden="true" style="left: {words.x}px; top: {words.y}px; width: {words.w}px; --tail: {words.tail}px">{words.text}</p>{/if}
 
 <style>
   .him { position: absolute; z-index: 1; top: -2px; width: 0; height: 0; pointer-events: none; will-change: transform; }
-  canvas { position: absolute; image-rendering: pixelated; }
+  .out { visibility: hidden; }
+  canvas { position: absolute; }
   a { position: absolute; pointer-events: auto; text-decoration: none; }
   .says { position: fixed; z-index: 1; box-sizing: border-box; margin: 0; padding: 7px 11px 8px; background: var(--c-cream); color: var(--c-ink); outline: 2px solid var(--c-ink); font-size: var(--fs-body-sm); line-height: 1.3; }
   .trial { right: 0; width: max-content; visibility: hidden; }

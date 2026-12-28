@@ -106,7 +106,6 @@
     height: 22rem;
     display: block;
     border: 1px solid var(--line-hair);
-    image-rendering: pixelated;
   }
   .row {
     display: flex;

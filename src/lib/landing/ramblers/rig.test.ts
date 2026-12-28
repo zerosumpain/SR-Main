@@ -2,39 +2,31 @@ import { describe, expect, it } from 'vitest';
 import { FRONT_MODES, GAITS, car, figure, gait, pose, render, stride, type Mode, type View } from './rig';
 
 const ALL: Mode[] = ['idle', 'look', 'walk', 'run', 'lookout', 'stargaze', 'study', 'think', 'sleep', 'nap', 'skip', 'pushup', 'fall', 'hop', 'land', 'wave', 'jump', 'wall', 'mantle', 'aim', 'rope', 'dig', 'plant', 'roll', 'tv', 'sofa', 'tea', 'eat', 'meditate', 'cycle', 'puddle', 'fan', 'yawn', 'stressed', 'anxious', 'mad', 'surprised', 'fidget', 'shiver', 'celebrate', 'umbrella', 'chop', 'pick', 'kindle', 'warm', 'fish', 'reel', 'notes', 'crouch', 'drink', 'flip', 'handstand', 'juggle', 'skim'];
-const lowest = (mode: Mode, t: number, view: View = 'side') => Math.max(...figure(mode, t, 1, view).px.map(([, y]) => y));
+const lowest = (mode: Mode, t: number, view: View = 'side') => figure(mode, t, 1, view).box.y2;
 const DEG = Math.PI / 180;
 
 describe('figure', () => {
-  it('stands on the floor (outline under his shoes) through walking, running and standing', () => {
-    for (const mode of ['idle', 'walk', 'think', 'wave'] as const) for (let t = 0; t < 2; t += 0.05) expect(lowest(mode, t), `${mode} at ${t.toFixed(2)}`).toBe(1);
-    for (const mode of FRONT_MODES.filter((m) => !['yawn', 'surprised', 'celebrate', 'mad', 'meditate'].includes(m))) expect(lowest(mode, 0.5, 'front'), mode).toBe(1);
+  it('stands on the floor through walking, running and standing', () => {
+    for (const mode of ['idle', 'walk', 'think', 'wave'] as const) for (let t = 0; t < 2; t += 0.05) expect(Math.abs(lowest(mode, t) - 0.5), `${mode} at ${t.toFixed(2)}`).toBeLessThan(0.6);
+    for (const mode of FRONT_MODES.filter((m) => !['yawn', 'surprised', 'celebrate', 'mad', 'meditate'].includes(m))) expect(Math.abs(lowest(mode, 0.5, 'front') - 0.5), mode).toBeLessThan(0.6);
   });
 
   it('rests his hands and feet on the floor during push-ups', () => {
-    for (let t = 0; t < 3; t += 0.1) expect(lowest('pushup', t)).toBe(1);
+    for (let t = 0; t < 3; t += 0.1) expect(lowest('pushup', t)).toBeCloseTo(0.5);
   });
 
-  it('is thirty-nine pixels tall standing, outline included', () => {
-    const f = figure('idle', 0, 1);
-    expect(Math.max(...f.px.map(([, y]) => y)) - f.top + 1).toBe(39);
+  it('is about thirty-nine units tall standing', () => {
+    const { box } = figure('idle', 0, 1);
+    expect(Math.abs(box.y2 - box.y1 - 39)).toBeLessThan(2);
   });
 
-  it('draws every mode in every view it has without throwing, outlined', () => {
+  it('draws every mode in every view it has, with one head on him', () => {
     for (const mode of ALL)
       for (const view of ['side', 'front'] as View[]) {
         const f = figure(mode, 0.7, -1, view);
-        expect(f.px.length, `${mode} ${view}`).toBeGreaterThan(100);
-        expect(f.px.some(([, , c]) => c === '#24170c')).toBe(true);
+        expect(f.shapes.filter((s) => s.k === 'head'), `${mode} ${view}`).toHaveLength(1);
+        expect(Object.values(f.box).every(Number.isFinite), `${mode} ${view}`).toBe(true);
       }
-  });
-
-  it('closes the outline: no body pixel touches empty space', () => {
-    for (const mode of ['walk', 'think', 'mad'] as Mode[]) {
-      const f = figure(mode, 0.3, 1, 'front');
-      const at = new Set(f.px.map(([x, y]) => `${x},${y}`));
-      for (const [x, y, c] of f.px) if (c !== '#24170c') for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) expect(at.has(`${x + a},${y + b}`)).toBe(true);
-    }
   });
 
   it('faces the other way when mirrored', () => {
@@ -87,6 +79,6 @@ describe('render', () => {
 
 describe('car', () => {
   it('sits its wheels on the road', () => {
-    expect(Math.max(...car(1, 0, false, null).map(([, y]) => y))).toBe(0);
+    expect(Math.max(...car(1, 0, false, false).map(([, y]) => y))).toBe(0);
   });
 });
