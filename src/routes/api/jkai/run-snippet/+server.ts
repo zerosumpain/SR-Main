@@ -7,24 +7,26 @@ import {
 } from '$lib/jkai/sandbox';
 
 /**
- * Run one code block from a chat reply, in the sandbox container.
+ * Run one code block from a chat reply, in a container.
  *
- * Contained lane only. `execInContainer` always goes through `docker exec`
- * whatever `JKAI_BUILDS_HOSTMODE` says, which is the whole point here: this
- * executes code an LLM wrote, and the production node process runs as a user in
- * the `docker` group, so a host-lane shell would be trivially root on the VPS.
- * See $lib/jkai/sandbox for the two-lane split — never swap these for the
- * `*InSandbox` primitives.
+ * This executes code an LLM wrote, so it never runs on the host. In production
+ * it goes to SR-Workflows' `code-runner` container on loopback, which has no
+ * secrets and no way back to this server; this process may not use Docker
+ * there. Where that container is not running (homeserv), it uses the
+ * jkai-sandbox container through `docker exec`.
  *
  * Owner-gated by fall-through: /api/jkai/* has no bypass entry for this path,
  * so hooks.server.ts requires an owner session before the handler is reached.
  *
  * Deliberately NO credential injection. The `code-execute` workflow node hands
- * its sandbox OPENROUTER_API_KEY and friends because the owner authored that
- * node; here the code came out of a model, so an env full of live keys would be
- * an exfiltration path wearing a Run button.
+ * its script the provider keys it names because the owner authored that node;
+ * here the code came out of a model, so an env full of live keys would be an
+ * exfiltration path wearing a Run button.
  */
 
+const CODE_RUNNER_URL = 'http://127.0.0.1:5395/run';
+/** The runner's own limit is 120 seconds, plus a wait for a free place. */
+const RUNNER_TIMEOUT_MS = 150_000;
 const TIMEOUT_MS = 20_000;
 const MAX_CODE_CHARS = 400_000;
 /** Enough to read a stack trace, short of pasting a database into the window. */
@@ -37,6 +39,32 @@ const RUNTIMES: Record<Runtime, { ext: string; cmd: (f: string) => string }> = {
   bash: { ext: 'sh', cmd: (f) => `bash ${f}` },
   node: { ext: 'mjs', cmd: (f) => `node ${f}` },
 };
+
+interface Ran {
+  stdout: string;
+  stderr: string;
+  exitCode: number;
+}
+
+/** Null when no code runner is listening here. */
+async function runInCodeRunner(code: string, runtime: Runtime): Promise<Ran | null> {
+  const entry = `snippet.${RUNTIMES[runtime].ext}`;
+  let res: Response;
+  try {
+    res = await fetch(CODE_RUNNER_URL, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ language: runtime === 'node' ? 'javascript' : runtime, entry, files: { [entry]: code } }),
+      signal: AbortSignal.timeout(RUNNER_TIMEOUT_MS),
+    });
+  } catch (err) {
+    if ((err as { cause?: { code?: string } }).cause?.code === 'ECONNREFUSED') return null;
+    throw err;
+  }
+  const answer = (await res.json().catch(() => null)) as (Ran & { error?: string }) | null;
+  if (!res.ok || !answer) throw new Error(answer?.error ?? `HTTP ${res.status}`);
+  return answer;
+}
 
 function clip(s: string): { text: string; truncated: boolean } {
   if (s.length <= MAX_OUTPUT_CHARS) return { text: s, truncated: false };
@@ -64,6 +92,27 @@ export const POST: RequestHandler = async ({ request }) => {
     );
   }
 
+  const started = Date.now();
+  const respond = (result: Ran) => {
+    const stdout = clip(result.stdout ?? '');
+    const stderr = clip(result.stderr ?? '');
+    return json({
+      stdout: stdout.text,
+      stderr: stderr.text,
+      truncated: stdout.truncated || stderr.truncated,
+      exitCode: result.exitCode,
+      durationMs: Date.now() - started,
+      runtime,
+    });
+  };
+
+  try {
+    const ran = await runInCodeRunner(code, runtime);
+    if (ran) return respond(ran);
+  } catch (err) {
+    return json({ error: `The code runner failed: ${err instanceof Error ? err.message : String(err)}` }, { status: 503 });
+  }
+
   const spec = RUNTIMES[runtime];
 
   try {
@@ -81,7 +130,6 @@ export const POST: RequestHandler = async ({ request }) => {
   const dir = `/tmp/jkai-snippets/${runId}`;
   const file = `${dir}/snippet.${spec.ext}`;
 
-  const started = Date.now();
   await execInContainer(`mkdir -p ${dir}`, 10_000);
   const write = await writeFileInContainer(file, code);
   if (write.exitCode !== 0) {
@@ -89,20 +137,9 @@ export const POST: RequestHandler = async ({ request }) => {
   }
 
   const result = await execInContainer(`cd ${dir} && ${spec.cmd(file)}`, TIMEOUT_MS);
-  const durationMs = Date.now() - started;
 
   // Best-effort tidy: a snippet that wrote files leaves them in its own run dir.
   void execInContainer(`rm -rf ${dir}`, 10_000).catch(() => {});
 
-  const stdout = clip(result.stdout ?? '');
-  const stderr = clip(result.stderr ?? '');
-
-  return json({
-    stdout: stdout.text,
-    stderr: stderr.text,
-    truncated: stdout.truncated || stderr.truncated,
-    exitCode: result.exitCode,
-    durationMs,
-    runtime,
-  });
+  return respond(result);
 };
