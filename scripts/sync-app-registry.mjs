@@ -49,6 +49,8 @@ function projectApp(key, a, ops) {
     configDir: a.configDir ?? null,
     assetPrefix: a.assetPrefix ?? null,
     ports: a.ports ?? {},
+    // Set only for an app with no gateway here (Wildmind, on porkserv): where it answers.
+    ...(a.origin ? { origin: a.origin } : {}),
     paths: a.paths ?? [],
     excludePaths: a.excludePaths ?? [],
     publicPatterns: a.publicPatterns ?? [],
@@ -57,7 +59,9 @@ function projectApp(key, a, ops) {
       typeof p === 'string' ? { pattern: p, methods: null } : { pattern: p.pattern, methods: p.methods ?? null },
     ),
     queueTriggers: a.queueTriggers ?? [],
-    note: a.note ?? null,
+    // This repository is public. An owner-only app's note goes on to say how his
+    // private data is held and reached, so only its first sentence comes across.
+    note: a.note && /OWNER ONLY/.test(a.note) ? a.note.split(/(?<=\.)\s/)[0] : (a.note ?? null),
     // From operations.json, keyed by the same app key.
     branch: ops?.branch ?? null,
     workflows: ops?.workflows ?? [],

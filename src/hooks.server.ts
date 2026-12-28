@@ -17,6 +17,7 @@ import '$lib/releases/chat-tools';
 import '$lib/estate/chat-tools';
 import '$lib/advisories/chat-tools';
 import '$lib/nav/chat-tools';
+import '$lib/costs/chat-tools';
 import '$lib/site-review/chat-tools';
 // WhatsApp reply codes reach the tool catalogue through a port, so
 // $lib/integrations never imports $lib/tools (see reply-code-port).

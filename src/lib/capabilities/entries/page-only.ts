@@ -4,7 +4,8 @@ import type { CapabilityEntry } from '../types';
 // covered by (workflow knit 2026-11-11, slice 6).
 //
 // A surface is a phone route family (the first path segment under
-// `/api/native/`), a notification category or a platform event type. Each one
+// `/api/native/`), a notification category, a platform event type or a family
+// of pages on the site. Each one
 // is either covered by a LIVE capability row (its `native` screen, its id, or
 // the row or tool named in COVERED_BY; a row that is only `planned` covers
 // nothing) or listed in PAGE_ONLY with the reason it
@@ -20,7 +21,7 @@ import type { CapabilityEntry } from '../types';
 // had been doing it for a fortnight.
 
 export interface PageOnlyEntry {
-  /** `native:<family>`, `notify:<category>`, `event:<type>` or `action:<what>`. */
+  /** `native:<family>`, `notify:<category>`, `event:<type>`, `page:<family>` or `action:<what>`. */
   key: string;
   /** One plain sentence: why this has no tool. */
   reason: string;
@@ -59,12 +60,28 @@ export const PAGE_ONLY: readonly PageOnlyEntry[] = [
   { key: 'native:session', reason: 'The phone signing in and out; credentials are never handled by a tool.' },
   { key: 'native:waiting', reason: 'The phone\'s list of what wants his answer, and his answers. jkai has the same list through `needs_me`, and ticks off, puts off and adds with `needs_me_update`. Answers that build, merge or run something are his alone.' },
 
-  // Not built yet. A `planned` row covers nothing, so each of these says so here.
-  { key: 'native:wildmind', reason: 'Wildmind is its own app and the phone draws its valley, chronicle and whispers from it directly; no chat tool has been built for it yet (the wildmind row is only planned), so it is the phone and the Wildmind page for now.' },
-
   { key: 'notify:access', reason: 'Somebody asking to join the site; approving changes who can sign in and stays on the access page.', ask: { title: 'Approving somebody who asked to join', page: '/admin/access', keywords: String.raw`\b(?:approv|reject|declin|accept)\w*\b.*\b(?:access|join|sign[\s-]?ups?|members?)\b` } },
   { key: 'notify:chat', reason: 'jkai\'s own reply-ready notifications; the thread is the feature, and it is already where the owner is.' },
-  { key: 'notify:wildmind', reason: 'A death in the valley, or the best thing invented that day; a tap opens the phone\'s own Wildmind pages, which explain it. No chat tool has been built for Wildmind yet (the wildmind row is only planned).' },
+
+  // Pages (2026-12-28). `page:<family>`: the first part of a site path, or the first two under
+  // /admin, /home, /jkai and /projects. A live row naming a page of the family covers it.
+  { key: 'page:/', reason: 'The front page: a way in to everything else, with nothing of its own that a tool does not already give.' },
+  { key: 'page:/admin/ai', reason: 'Which model each job uses, and the switches on tools, decide what everything costs and what jkai itself may do; he sets them on the page.', ask: { title: 'Changing which model does a job, or switching a tool on or off', page: '/admin/ai/models', keywords: String.raw`\b(?:switch|change|set|use|pick|choose)\w*\b.*\b(?:model|llm)\b|\bturn\w*\s+(?:on|off)\b.*\btools?\b` } },
+  { key: 'page:/app', reason: 'Where the family installs the phone app; it only works opened on that phone.' },
+  { key: 'page:/deepdive', reason: 'Old share links to a research report, kept working for whoever was sent one; the reports themselves are in the research tools.' },
+  { key: 'page:/design', reason: 'The design system laid out to look at; there is nothing on it to ask for or change.' },
+  { key: 'page:/follow', reason: 'Somebody\'s live walk, open only to whoever holds the link; exact positions stay out of chat.' },
+  { key: 'page:/install', reason: 'A one-time install link for a phone; it only works opened on that phone.' },
+  { key: 'page:/jkai/settings', reason: 'What jkai is allowed to see and do is set by him, never by jkai.', ask: { title: 'Changing what jkai may see', page: '/jkai/settings', keywords: String.raw`\b(?:change|set|limit|stop|give)\b.*\b(?:your|jkai(?:'s)?)\s+(?:settings|access|permissions?)\b` } },
+  { key: 'page:/login', reason: 'Signing in is done by a person, in their own browser.' },
+  { key: 'page:/auth-error', reason: 'What a failed sign-in shows; there is nothing on it to ask for.' },
+  { key: 'page:/privacy', reason: 'The privacy notice: fixed words, changed as code.' },
+  { key: 'page:/tos', reason: 'The terms: fixed words, changed as code.' },
+  { key: 'page:/projects/engine-room', reason: 'An explainer of how the site is built, drawn to be looked at; what it explains is live in the releases, daydream and estate tools.' },
+  { key: 'page:/projects/hex', reason: 'The door to an app that is switched off.' },
+  { key: 'page:/projects/jkai', reason: 'An old address that goes to the projects page.' },
+  { key: 'page:/rambler', reason: 'How the walking figure on the front page works, with the bands it is drawn from; the health tools have the real figures.' },
+  { key: 'page:/welcome', reason: 'Where an invited person joins; it is used by them, once, in their own browser.' },
 ];
 
 /**
@@ -84,6 +101,14 @@ export const COVERED_BY: Readonly<Record<string, string>> = {
   'notify:reminder': 'followups',
   'notify:drive': 'files',
   'notify:system': 'event_monitor_list',
+  'notify:wildmind': 'project_read',
+
+  'page:/admin/content': 'blog',
+  'page:/home/backlog': 'develop',
+  'page:/home/devices': 'home',
+  'page:/home/echoes': 'alexa',
+  'page:/jkai/activity': 'diagnostics',
+  'page:/jkai/develop': 'develop',
 
   'event:workflow.completed': 'workflows',
   'event:notification.raised': 'event_monitor_create',
@@ -111,7 +136,16 @@ export function pageOnlyFor(query: string, entries: readonly PageOnlyEntry[] = P
   );
 }
 
-const SURFACE_KINDS = ['native', 'notify', 'event'] as const;
+const SURFACE_KINDS = ['native', 'notify', 'event', 'page'] as const;
+
+/** The sections whose second part is what tells two pages apart. */
+const SECTIONS = new Set(['admin', 'home', 'jkai', 'projects']);
+
+/** `/admin/access/security?tab=x` → `/admin/access`; `/trips/abc` → `/trips`. PURE. */
+export function pageFamily(path: string): string {
+  const parts = path.split(/[?#]/)[0].split('/').filter(Boolean);
+  return `/${parts.slice(0, SECTIONS.has(parts[0]) ? 2 : 1).join('/')}`;
+}
 
 /**
  * The guard, as a PURE function so the test can prove it bites. Returns one
@@ -148,7 +182,11 @@ export function surfaceProblems(
   for (const key of surfaces) {
     if (held.has(key) || key in coveredBy) continue;
     const name = key.slice(key.indexOf(':') + 1);
-    const direct = key.startsWith('native:') ? live.some((r) => r.native === name || r.id === name) : rowIds.has(name);
+    const direct = key.startsWith('native:')
+      ? live.some((r) => r.native === name || r.id === name)
+      : key.startsWith('page:')
+        ? live.some((r) => r.pages.some((p) => pageFamily(p) === name))
+        : rowIds.has(name);
     if (!direct) problems.push(`${key}: has neither a live capability row nor a page-only entry — give it a tool and a row, or say in page-only.ts why it has none`);
   }
   return problems;

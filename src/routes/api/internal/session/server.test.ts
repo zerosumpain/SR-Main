@@ -436,6 +436,23 @@ describe('session authority claims', () => {
     expect((await (await call('sr-wildmind', 'w'.repeat(40), { cookie: appCookie() })).json()).email).toBeNull();
   });
 
+  it('a read pass is the owner viewing as himself, to its own audience, and nobody once a person is signed in', async () => {
+    const { signReadPass } = await import('$lib/server/app-read-pass');
+    const cookie = (email: string, audience = 'sr-casebook', now = Date.now()) => ({ cookie: `sr_app_session=${signReadPass('s'.repeat(40), audience, email, now)}` });
+    state.queue.push([{ isPublic: false }]);
+    const ok = await (await call('sr-casebook', 'c'.repeat(40), cookie('owner@x.test'))).json();
+    // viewingAs is what makes every gateway refuse a write.
+    expect(ok).toMatchObject({ email: 'owner@x.test', viewingAs: 'owner@x.test', claims: { project: { key: 'casebook', access: 'owner' } } });
+    expect(state.deviceAsked).toEqual([]);
+    const nobody = { email: null, viewingAs: null };
+    expect(await (await call('sr-wildmind', 'w'.repeat(40), cookie('owner@x.test'))).json()).toMatchObject(nobody);
+    expect(await (await call('sr-casebook', 'c'.repeat(40), cookie('ada@x.test'))).json()).toMatchObject(nobody);
+    expect(await (await call('sr-casebook', 'c'.repeat(40), cookie('owner@x.test', 'sr-casebook', Date.now() - 61_000))).json()).toMatchObject(nobody);
+    expect(await (await call('sr-drive', 'd'.repeat(40), cookie('owner@x.test'))).json()).toMatchObject(nobody);
+    state.email = 'ada@x.test';
+    expect(await (await call('sr-casebook', 'c'.repeat(40), cookie('owner@x.test'))).json()).toMatchObject({ email: 'ada@x.test', viewingAs: null });
+  });
+
   it('the app cookie never makes a non-owner anyone, and a browser session comes first', async () => {
     state.queue.push([]);
     expect((await (await call('sr-wildmind', 'w'.repeat(40), { cookie: appCookie('ada@x.test') })).json()).email).toBeNull();

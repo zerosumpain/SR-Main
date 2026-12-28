@@ -7,10 +7,13 @@
 // from chat — since the cutover, chat reached intel only through flat
 // ranked hits with the edges stripped off.
 //
-// Everything here is read-only. SR-Jkai-Core owns the graph; these read it
-// through $lib/intel-client/read, whose analysis is cached for a minute, so a
-// run of graph questions in one turn costs a lookup, not a recomputation.
-import { register } from '../registry-internal';
+// SR-Jkai-Core owns the graph. The questions read it through
+// $lib/intel-client/read, whose analysis is cached for a minute, so a run of
+// them in one turn costs a lookup, not a recomputation. The two changes at the
+// bottom (intel_correct, intel_delete) are asked of Core, which is the only
+// thing that writes it.
+import { register, type ToolResult } from '../registry-internal';
+import { refuseUnlessOwner } from './owner-only';
 import { normaliseName } from '$lib/intel-client/names';
 import type { AdjacencyIndex } from '$lib/graph-analytics/model';
 import { OWNER_INTEL_SCOPE, type IntelScope } from '$lib/intel-client/scope';
@@ -267,5 +270,74 @@ register({
           : `No route within ${maxHops} hops. They sit in unconnected parts of the graph — which may itself be worth saying.`,
       },
     };
+  },
+});
+
+/** One change to one entity, made by Core. Its own words for a refusal are passed on. */
+async function changeGraph(payload: Record<string, unknown>): Promise<ToolResult> {
+  const { ExtractedAppError, postToExtracted } = await import('$lib/server/extracted-app');
+  try {
+    const data = await postToExtracted<Record<string, unknown>>('jkai-core', '/api/jkai/service/graph', payload, { timeoutMs: 15_000 });
+    return { success: true, data: { ...data, url: '/jkai/knowledge' } };
+  } catch (err) {
+    const said = err instanceof ExtractedAppError ? (err.detail ?? err.message) : String(err);
+    return { success: false, error: `The graph was not changed: ${said}`.slice(0, 600) };
+  }
+}
+const given = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : undefined);
+
+register({
+  name: 'intel_correct',
+  effect: 'mutate',
+  description:
+    'Correct one entity in the knowledge graph when John says it is wrong: its name, what type of thing it is, or its summary. Take the id from intel_find. The correction outlasts what later mail and notes say. It answers with what it said before, so it can be put back.',
+  parameters: {
+    type: 'object',
+    properties: {
+      id: { type: 'string', description: 'The entity id, from intel_find.' },
+      name: { type: 'string', description: 'What it should be called.' },
+      type: { type: 'string', description: 'What it is, such as person, organisation or place.' },
+      summary: { type: 'string', description: 'What it should say about it, in a sentence or two.' },
+    },
+    required: ['id'],
+  },
+  category: 'Knowledge',
+  toolset: 'intel-graph',
+  surfaces: ['chat', 'app'],
+  handler: async (args, ctx) => {
+    const refused = refuseUnlessOwner('intel_correct', ctx);
+    if (refused) return refused;
+    const id = given(args.id);
+    if (!id) return { success: false, error: 'id is required, from intel_find.' };
+    const edit = Object.fromEntries((['name', 'type', 'summary'] as const).flatMap((k) => (given(args[k]) ? [[k, given(args[k])]] : [])));
+    if (!Object.keys(edit).length) return { success: false, error: 'Give the right name, type or summary.' };
+    return changeGraph({ id, edit });
+  },
+});
+
+register({
+  name: 'intel_delete',
+  effect: 'destructive',
+  destructive: true,
+  description:
+    'Delete one entity from the knowledge graph for good, with everything that ties it to other things. For something that should never have been there; for one that is only wrong, use intel_correct. The mail and notes it came from are kept.',
+  parameters: {
+    type: 'object',
+    properties: {
+      id: { type: 'string', description: 'The entity id, from intel_find.' },
+      name: { type: 'string', description: 'Its name, exactly as intel_find gives it. Refused if they do not match.' },
+    },
+    required: ['id', 'name'],
+  },
+  category: 'Knowledge',
+  toolset: 'intel-graph',
+  surfaces: ['chat', 'app'],
+  handler: async (args, ctx) => {
+    const refused = refuseUnlessOwner('intel_delete', ctx);
+    if (refused) return refused;
+    const id = given(args.id);
+    const name = given(args.name);
+    if (!id || !name) return { success: false, error: 'id and name are both required, from intel_find.' };
+    return changeGraph({ id, name, delete: true });
   },
 });

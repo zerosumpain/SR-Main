@@ -16,6 +16,16 @@ const AMEND_OPS_DESCRIPTION =
   '• {op:"remove_edge", edgeId}\n' +
   'Node ids come from workflow_inspect. Any nodeId/sourceNodeId/targetNodeId may be "#ref" instead.';
 
+const APPROVAL_PARAMETERS =
+  {
+  type: 'object' as const,
+  properties: {
+    runId: { type: 'string', description: 'The paused run (from workflow_get_run or the approval notice)' },
+    nodeId: { type: 'string', description: 'The approval node. Optional when the run waits on exactly one gate.' },
+  },
+  required: ['runId'],
+};
+
 registerWorkflowTool({
   name: 'workflow_build_from_spec',
   effect: 'mutate',
@@ -406,13 +416,13 @@ registerWorkflowTool({
   name: 'workflow_add_schedule',
   effect: 'mutate',
   confirm: 'never',
-  description: 'Add a cron schedule to a workflow',
+  description: 'Add a cron schedule or an event trigger to a workflow',
   parameters: {
     type: 'object',
     properties: {
       workflowId: { type: 'string', description: 'Workflow ID (`id` is accepted too — the toolset uses both spellings)' },
-      type: { type: 'string', description: 'Schedule type (e.g. "cron")' },
-      config: { type: 'object', description: 'Schedule config. For cron, set the 5-field cron string as { "expression": "0 8 * * *" } (daily at 8am). "cron" is accepted as an alias. Times are interpreted in Europe/London (so "0 8" means 8am the owner\'s time, all year) unless you set { "timezone": "..." } to an IANA zone.' },
+      type: { type: 'string', enum: ['cron', 'event'], description: 'Schedule type: "cron" or "event"' },
+      config: { type: 'object', description: 'Schedule config. For event, { "eventType": "<a platform event type>" } (optionally "sourceWorkflowId"). For cron, set the 5-field cron string as { "expression": "0 8 * * *" } (daily at 8am). "cron" is accepted as an alias. Times are interpreted in Europe/London (so "0 8" means 8am the owner\'s time, all year) unless you set { "timezone": "..." } to an IANA zone.' },
     },
     required: ['workflowId', 'type', 'config'],
   },
@@ -454,8 +464,6 @@ registerWorkflowTool({
 
 registerWorkflowTool({
   name: 'workflow_run',
-  // Manifest M0: changes the owner's own things. A one-tap card when
-  // attended; unattended callers run it only when they list it.
   effect: 'mutate',
   description:
     'Trigger a workflow run on behalf of the user. Creates a manual run, fires the engine, and returns the runId. ' +
@@ -523,6 +531,94 @@ registerWorkflowTool({
       workflowId: { type: 'string' },
     },
     required: ['buildId', 'workflowId'],
+  },
+  category: 'Workflows',
+  toolset: 'workflows'
+});
+
+registerWorkflowTool({
+  name: 'workflow_approve',
+  effect: 'destructive',
+  destructive: true,
+  description:
+    'Approve a paused approval gate on a workflow run: the run resumes down its approved branch, which may send, publish or delete. ' +
+    'Only call this when the user has explicitly said yes to that specific run.',
+  parameters: APPROVAL_PARAMETERS,
+  category: 'Workflows',
+  toolset: 'workflows'
+});
+
+registerWorkflowTool({
+  name: 'workflow_reject',
+  effect: 'mutate',
+  confirm: 'always',
+  description: 'Reject a paused approval gate on a workflow run: the run resumes down its rejected branch.',
+  parameters: APPROVAL_PARAMETERS,
+  category: 'Workflows',
+  toolset: 'workflows'
+});
+
+registerWorkflowTool({
+  name: 'workflow_answer',
+  effect: 'destructive',
+  destructive: true,
+  description:
+    'Answer a workflow run that has paused to ask for details (a form), with the values the user gave you. The run then carries on, which may send, publish or delete. ' +
+    'With no values it returns the question and the fields it wants, and changes nothing. For a plain yes or no use workflow_approve or workflow_reject. Never make a value up: ask the user for any you were not given.',
+  parameters: {
+    type: 'object',
+    properties: {
+      runId: APPROVAL_PARAMETERS.properties.runId,
+      nodeId: { type: 'string', description: 'The step that is asking. Optional when the run waits on exactly one.' },
+      values: { type: 'object', additionalProperties: true, description: 'The answers, by field name.' },
+    },
+    required: ['runId'],
+  },
+  category: 'Workflows',
+  toolset: 'workflows'
+});
+
+registerWorkflowTool({
+  name: 'workflow_run_cancel',
+  effect: 'mutate',
+  description:
+    'Stop a workflow run that is going now. What it has already done stays done, and the workflow itself is unchanged and can be run again. A run paused for an approval is not going: use workflow_reject for that.',
+  parameters: {
+    type: 'object',
+    properties: { runId: { type: 'string', description: 'The run (from workflow_inspect recentRuns or workflow_get_run)' } },
+    required: ['runId'],
+  },
+  category: 'Workflows',
+  toolset: 'workflows'
+});
+
+registerWorkflowTool({
+  name: 'workflow_fixes',
+  effect: 'read',
+  description:
+    'The repairs a workflow made to itself during a run that worked, waiting to be kept or dropped: which step, what was changed and how often it has happened. Decide one with workflow_fix_decide.',
+  parameters: {
+    type: 'object',
+    properties: { workflowId: { type: 'string', description: 'Workflow ID' } },
+    required: ['workflowId'],
+  },
+  category: 'Workflows',
+  toolset: 'workflows'
+});
+
+registerWorkflowTool({
+  name: 'workflow_fix_decide',
+  effect: 'mutate',
+  description:
+    'Keep or drop one repair from workflow_fixes. Keeping it changes that step for good, as an ordinary edit with its own version; dropping it means the same repair is not offered again.',
+  parameters: {
+    type: 'object',
+    properties: {
+      workflowId: { type: 'string', description: 'Workflow ID' },
+      fixId: { type: 'string', description: "The repair's id, from workflow_fixes" },
+      decision: { type: 'string', enum: ['keep', 'drop'], description: 'What to do with it' },
+    },
+    required: ['workflowId', 'fixId', 'decision'],
   },
   category: 'Workflows',
   toolset: 'workflows'

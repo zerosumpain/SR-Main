@@ -93,6 +93,8 @@ export const MEMBER_FORBIDDEN_TOOLSETS = [
   'shares',
   'estate',
   'site',
+  // His project apps, most of them private (project_read).
+  'projects',
 ] as const;
 
 /** A turn restricted to one principal and a closed tool list. */
