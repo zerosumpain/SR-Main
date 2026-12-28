@@ -580,7 +580,7 @@
   <details class="collapsible">
     <summary>About heartbeat</summary>
     <p class="hint">
-      Perpetual agent watches. Each row pulses on its own cadence; the LLM tick reads injected live state of whatever it's watching and decides — post a status, mark <code>DONE:</code>, or stay silent. Rows attach automatically on <code>build_create</code> / <code>research_start</code> / <code>workflow_run</code>; the orchestrator can also register ad-hoc watchers via <code>register_heartbeat_action</code>.
+      Perpetual agent watches. Each row pulses on its own cadence; the LLM tick reads injected live state of whatever it's watching and decides — post a status, mark <code>DONE:</code>, or stay silent. Rows attach automatically on <code>research_start</code> / <code>workflow_run</code>; the orchestrator can also register ad-hoc watchers via <code>register_heartbeat_action</code>.
     </p>
   </details>
 

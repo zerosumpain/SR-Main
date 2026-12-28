@@ -21,6 +21,8 @@ import { normalisePrincipal } from '../invoke-contract';
 import { capabilitiesFor, isCustomToolset, rankCapabilities } from '$lib/capabilities/manifest';
 import { gapTitle, queueCapabilityGap, quotedQuery, type GapOutcome } from '$lib/capabilities/gaps';
 import { pageOnlyFor } from '$lib/capabilities/entries/page-only';
+import { readOnlyMatch } from '$lib/capabilities/read-only-ask';
+import { declaredTier } from '../declared-tier';
 import type { CapabilityEntry } from '$lib/capabilities/types';
 import type { ToolExecContext } from '../registry-internal';
 
@@ -55,6 +57,13 @@ export function notBuiltYetAnswer(entry: Pick<CapabilityEntry, 'title' | 'pages'
         ? ''
         : ' — I could not add it to the backlog just now';
   return `${what}${page}${backlog}.${canCommission ? ' Want me to commission it?' : ''}`;
+}
+
+/** The answer when the thing is there to read and the ask was to change it. */
+export function readOnlyAnswer(entry: Pick<CapabilityEntry, 'title' | 'pages'>, filed: GapOutcome | null): string {
+  const page = entry.pages[0] ? ` It is changed on its page: ${entry.pages[0]}.` : '';
+  const backlog = filed?.status === 'queued' || filed?.status === 'already-queued' ? ' Changing it from chat is on the backlog.' : '';
+  return `${entry.title} can be read from chat, and I found no tool there that changes it.${page}${backlog}`;
 }
 
 /** How to answer when the thing asked for is kept off chat by decision. */
@@ -215,6 +224,22 @@ register({
           backlog: filed ? filed.status : 'not-filed',
         };
       }
+      // There to read, and he asked to change it: a gap too, though something matched.
+      const canChange = (name: string) => { const t = allTools.find((x) => x.name === name); return !!t && declaredTier(t).effect !== 'read'; };
+      const readOnly = notBuiltYet || onPage.length ? null : readOnlyMatch(String(args.query), rows, canChange);
+      let readOnlyHere: { answer: string; capability: string; page: string | null; backlog: string } | undefined;
+      if (readOnly) {
+        const filed = args.requested === true && asker.attended
+          ? await queueCapabilityGap({
+              // No row id: that names a PLANNED row, and every ask of one row would share a filing.
+              capabilityId: null,
+              title: gapTitle(null, String(args.query)),
+              query: quotedQuery(String(args.query)),
+              ...(ctx?.conversationId ? { conversationId: ctx.conversationId } : {}),
+            })
+          : null;
+        readOnlyHere = { answer: readOnlyAnswer(readOnly, filed), capability: readOnly.id, page: readOnly.pages[0] ?? null, backlog: filed ? filed.status : 'not-filed' };
+      }
       return {
         success: true,
         data: {
@@ -231,6 +256,8 @@ register({
           })),
           capabilities: rows.map((r) => capabilityView(r.entry, asker.canCommission)),
           ...(notBuiltYet ? { notBuiltYet } : {}),
+          // Beside the tools, never instead of them: one of them may still do it.
+          ...(readOnlyHere ? { readOnlyHere } : {}),
         },
       };
     } catch (err) {

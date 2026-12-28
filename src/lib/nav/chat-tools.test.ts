@@ -53,7 +53,7 @@ function contract(forbidden = true) {
   });
 }
 
-const { placesFor } = await import('./go');
+const { everyPlace } = await import('./chat-tools');
 
 describe('site chat tools', () => {
   beforeEach(() => {
@@ -64,9 +64,9 @@ describe('site chat tools', () => {
 
   it('site_map is the map\'s own list, read as the owner, and finds a page by its words', async () => {
     const all = (await run('site_map')).data as { total: number; pages: Array<{ name: string; url: string }> };
-    const map = placesFor(true);
+    const map = everyPlace();
     expect(all.total).toBe(map.length);
-    expect(all.pages.length).toBe(Math.min(120, map.length));
+    expect(all.pages.length).toBe(Math.min(200, map.length));
     expect(all.pages[0]).toEqual({ name: map[0].label, url: map[0].href, under: map[0].context });
     for (const p of all.pages) expect(p.url.startsWith('/') || p.url.startsWith('http'), p.url).toBe(true);
     const found = (await run('site_map', { q: map[0].label })).data as { matched: number; pages: Array<{ url: string }> };
@@ -74,6 +74,13 @@ describe('site chat tools', () => {
     expect(found.pages.length).toBeLessThanOrEqual(12);
     expect(found.pages.map((p) => p.url)).toContain(map[0].href);
     expect((await run('site_map', { q: 'zzzzqqqqxxxx' })).data).toMatchObject({ matched: 0, pages: [], message: 'No page is named that.' });
+  });
+
+  it('site_map finds the projects and separate apps by name', async () => {
+    for (const [q, url] of [['casebook', '/projects/casebook'], ['airspace', '/projects/airspace'], ['wildmind', '/wildmind']]) {
+      const r = (await run('site_map', { q })).data as { pages: Array<{ url: string }> };
+      expect(r.pages.some((p) => p.url.startsWith(url)), q).toBe(true);
+    }
   });
 
   it('site_analytics validates the path, clamps the window and returns counts', async () => {

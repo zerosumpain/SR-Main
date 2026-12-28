@@ -67,6 +67,15 @@ export const REENABLED_CUSTOM_TOOL_NAMES: ReadonlySet<string> = new Set(REENABLE
 /** The reviewed handler hash for each re-enabled tool, by name. */
 export const REENABLED_CUSTOM_TOOL_HASHES: ReadonlyMap<string, string> = new Map(REENABLED_CUSTOM_TOOLS.map((t) => [t.name, t.sha256]));
 
+/** Will this row still be a tool after the next restart? Only the reviewed code of a listed name is. PURE. */
+export function survivesRestart(name: string, codeSha256: string): boolean {
+  return REENABLED_CUSTOM_TOOL_HASHES.get(name) === codeSha256;
+}
+
+/** What jkai says of a tool it has just kept or changed. The list above is why. */
+export const UNTIL_RESTART_NOTE =
+  'It works now and until the site next restarts, which every release does. It is saved, and it becomes permanent when its code has been reviewed and pinned in SR-Main. Tell John that; never call it permanent before then.';
+
 /** The reserved toolset a re-enabled custom tool lives in. */
 export function customToolsetFor(toolset: string | null | undefined): string {
   const base = (toolset ?? '').trim().replace(/^custom[:-]?/, '') || 'tools';
