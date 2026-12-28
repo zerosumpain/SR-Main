@@ -24,6 +24,13 @@
 
   onMount(() => {
     store.startPolling();
+    // jkai's head, the one the separate apps load too ($lib/jkai-head).
+    if (data.isOwner && !data.viewingAs) {
+      const head = document.createElement('script');
+      head.src = '/sr-jkai.js';
+      head.async = true;
+      document.head.appendChild(head);
+    }
 
     return () => {
       store.stopPolling();

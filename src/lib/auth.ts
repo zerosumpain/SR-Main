@@ -24,6 +24,8 @@ const PUBLIC_PATHS = [
   '/privacy',
   // The project-app tracker the gateways inject ($lib/analytics/project-tracker): public script, site id only.
   '/sr-analytics.js',
+  // jkai's head for the separate apps: the route itself answers anyone but the owner with an empty script.
+  '/sr-jkai.js',
   '/tos',
   '/api/vitals/state',
   '/api/health/apple',
