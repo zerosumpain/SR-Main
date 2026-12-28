@@ -15,7 +15,8 @@
 // never leaves this machine but for Wildmind's hop over the tailnet. Only the
 // audiences in READ_PASS_AUDIENCES take it. Not on it, on purpose: Drive,
 // Health, jkai, Workflows and Spend have lanes of their own; Hex is switched
-// off (put it here when it runs again); and Scribe Bridge
+// off (put it here when it runs again); the Spine keeps a part for his browser
+// alone; and Scribe Bridge
 // holds handwritten work notes that must not go to a model.
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
@@ -27,7 +28,6 @@ export const READ_PASS_AUDIENCES: ReadonlySet<string> = new Set([
   'sr-data-standard-designer',
   'sr-local-plan-navigator',
   'sr-data-spine',
-  'sr-spine',
   'sr-supply-chain-monitor',
   'sr-national-curriculum',
   'sr-airspace',
