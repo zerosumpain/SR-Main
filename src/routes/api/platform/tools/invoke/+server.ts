@@ -21,6 +21,7 @@ import { provedOnThePhone } from '$lib/tools/phone-presence';
 import { intakePrincipal, principalEnforceMode } from '$lib/tools/principal-intake';
 import { type PrincipalClaims } from '$lib/tools/invoke-contract';
 import { declaredTier } from '$lib/tools/declared-tier';
+import { invokeSandboxScript, mayRunScript, SANDBOX_SCRIPT_OPERATION } from '$lib/jkai/sandbox-script.server';
 import { isThinkingLevel } from '$lib/models/thinking';
 import type { RequestHandler } from './$types';
 
@@ -139,6 +140,14 @@ export const POST: RequestHandler = async ({ request }) => {
 		try { result = await invokeCommissionOperation(args); }
 		catch { result = { success: false, error: 'Commission runtime could not complete this operation.' }; }
 		return framed ? new Response(resultLine(result), { headers: { 'content-type': NDJSON_CONTENT_TYPE, 'cache-control': 'no-store' } }) : json(result);
+	}
+	// A workflow's code step. Not a registered tool, so no catalogue lists it to a model.
+	if (name === SANDBOX_SCRIPT_OPERATION) {
+		if (!mayRunScript({ lane, sealed: intake.sealed, claims })) throw error(403, 'Only a workflow code step may run a script');
+		const result = await invokeSandboxScript(args);
+		return wantsNdjson(request.headers.get('accept'))
+			? new Response(resultLine(result), { headers: { 'content-type': NDJSON_CONTENT_TYPE, 'cache-control': 'no-store' } })
+			: json(result);
 	}
 	const registry = await loadToolRegistry();
 

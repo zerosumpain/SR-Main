@@ -77,6 +77,16 @@ vi.mock('$lib/db', () => ({
   },
 }));
 
+/** The sandbox itself is `sandbox-script.server.test.ts`'s; here only who may reach it. */
+const sandbox = vi.hoisted(() => ({ jobs: [] as Array<Record<string, unknown>> }));
+vi.mock('$lib/jkai/sandbox-script.server', async (original) => ({
+  ...(await original<typeof import('$lib/jkai/sandbox-script.server')>()),
+  invokeSandboxScript: async (args: Record<string, unknown>) => {
+    sandbox.jobs.push(args);
+    return { success: true, data: { stdout: 'hi\n', stderr: '', exitCode: 0 } };
+  },
+}));
+
 const { POST } = await import('./+server');
 const { invokeRemoteTool, RemoteInvokeError } = await import('$lib/tools/remote');
 const { sealPrincipal } = await import('$lib/tools/principal-seal');
@@ -144,6 +154,7 @@ afterAll(async () => {
 beforeEach(() => {
   calls = [];
   principals.recorded = [];
+  sandbox.jobs = [];
   mutableEnv.JKAI_INVOKE_TOKEN = STANDARD;
   mutableEnv.JKAI_PRINCIPAL_KEY = KEY;
   // Full enforcement unless a case says otherwise; 'log' has its own block.
@@ -400,6 +411,28 @@ describe('POST /api/platform/tools/invoke', () => {
     it('stamps the other lanes as what they are', async () => {
       await invokeRemoteTool('site_blog_list', {}, session, target());
       expect(calls[0].ctx?.credentialLane).toBe('standard');
+    });
+  });
+
+  describe('a workflow code step', () => {
+    const step = { principalId: 'owner', via: 'service' as const, attended: false, purpose: 'workflow-code-step' };
+    const job = { args: { language: 'bash', entry: 'main.sh', files: { 'main.sh': 'echo hi' } } };
+
+    it('runs on the destructive lane with its own seal', async () => {
+      mutableEnv.JKAI_INVOKE_DESTRUCTIVE_TOKEN = DESTRUCTIVE;
+      const res = await raw({ ...sealed('__sandbox_script_v1', step), ...job }, { token: DESTRUCTIVE });
+      expect(res.status).toBe(200);
+      expect(JSON.parse(res.body)).toEqual({ success: true, data: { stdout: 'hi\n', stderr: '', exitCode: 0 } });
+      expect(sandbox.jobs).toEqual([job.args]);
+    });
+
+    it('is refused on the standard lane, for a chat turn, and unsealed', async () => {
+      mutableEnv.JKAI_INVOKE_DESTRUCTIVE_TOKEN = DESTRUCTIVE;
+      expect((await raw({ ...sealed('__sandbox_script_v1', step), ...job }, { token: STANDARD })).status).toBe(403);
+      expect((await raw({ ...sealed('__sandbox_script_v1', OWNER_SESSION), ...job }, { token: DESTRUCTIVE })).status).toBe(403);
+      mutableEnv.JKAI_PRINCIPAL_ENFORCE = 'log';
+      expect((await raw({ name: '__sandbox_script_v1', ...job }, { token: DESTRUCTIVE })).status).toBe(403);
+      expect(sandbox.jobs).toHaveLength(0);
     });
   });
 
