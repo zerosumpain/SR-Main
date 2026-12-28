@@ -87,6 +87,10 @@ export function runProjectTracker(H: Helpers, CFG: ProjectTrackerConfig): void {
     document.head.appendChild(el);
   }
 
+  // The owner's own visit also gets jkai's head ($lib/jkai-head). The site
+  // gives the script to nobody else, and an alias host cannot reach the site.
+  if (access === 'owner' && attr('alias') !== '1') inject('/sr-jkai.js', {});
+
   const tag: Record<string, string> = {
     'data-website-id': CFG.siteId,
     'data-tag': `project:${project}`,

@@ -100,6 +100,27 @@ export async function loadWaiting(opts: { ideas?: number; held?: boolean; now?: 
   return (await gather(opts)).list;
 }
 
+/**
+ * Only what jkai itself is asking or has brought him: his questions, plans and
+ * approvals, and what daydream found that goes together. For jkai's head on
+ * every page ($lib/jkai-head), which asks once a minute and so may not cost what
+ * the whole list does. Nothing marked quiet: these pages are read over a shoulder.
+ */
+export async function loadJkaiAsks(now = new Date()): Promise<{ asks: WaitingItem[]; found: WaitingItem[] }> {
+  const read = <T>(what: string, p: Promise<T>, otherwise: T): Promise<T> =>
+    inTime(p, FRONT_PAGE_MS).catch((err) => {
+      console.error(`[waiting] ${what} not read:`, said(err));
+      return otherwise;
+    });
+  const [gates, joined, state] = await Promise.all([
+    read('what jkai is asking', openGates(), []),
+    read('what goes together', loadJoined(now), []),
+    read<NeedsState>('your to-dos', loadNeedsState(), { todos: [], later: {} }),
+  ]);
+  const on = (items: WaitingItem[]) => assemble(splitPutOff(items, state.later, now).on, { moreIdeas: 0, missing: [] }).items.filter((i) => !i.quiet);
+  return { asks: on(gates.map((g) => gateItem(g, now)).filter((i): i is WaitingItem => !!i)), found: on(joined.filter((j) => !j.press?.done).map((j) => joinedItem(j))) };
+}
+
 /** The list and what is ahead: for Drive's page and jkai, and with `held` for the jkai front page, which wants it quickly. */
 export async function loadNeeds(opts: { ideas?: number; held?: boolean; now?: Date } = {}): Promise<NeedsList> {
   const now = opts.now ?? new Date();

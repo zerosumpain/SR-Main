@@ -276,6 +276,7 @@
 /rss.xml
 /sitemap.xml
 /sr-analytics.js
+/sr-jkai.js
 /tos
 /tv
 /tv/get

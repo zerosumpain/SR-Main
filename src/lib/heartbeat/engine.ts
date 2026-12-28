@@ -1,3 +1,4 @@
+import { dreaming } from '$lib/daydream/dreaming.server';
 import os from 'node:os';
 import { db } from '$lib/db';
 import { heartbeatActions } from '$lib/db/schema';
@@ -127,9 +128,11 @@ async function runOne(row: HeartbeatAction, now: Date): Promise<void> {
     () => batch.beat(`${Math.round((Date.now() - startedAt) / 1000)}s in`),
     BEAT_INTERVAL_MS,
   );
+  const dreamt = row.name.startsWith('daydream-') ? dreaming(row.name) : null;
   try {
     return await runOneInner(row, now, startedAt, nextRunAt);
   } finally {
+    dreamt?.();
     clearInterval(beat);
     batch.end();
   }
