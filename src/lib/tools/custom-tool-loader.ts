@@ -10,7 +10,8 @@ import type { ToolResult } from './registry-internal';
 import { refuseDestructiveCall, refuseNonReadCall } from './platform-guard';
 import { isRegisteredTool } from './catalogue';
 import { createHash } from 'node:crypto';
-import { REENABLED_CUSTOM_TOOL_HASHES, REENABLED_CUSTOM_TOOL_NAMES, customToolsetFor } from './custom-tools-enabled';
+import { customToolsetFor } from './custom-tools-enabled';
+import { toolPins } from './kept-tools.server';
 import { executeSiteTool } from './executor';
 
 // Module-level guard against custom-tool recursion. Depth reflects how deeply
@@ -100,8 +101,8 @@ function buildHandler(name: string, code: string, opts: { readOnly?: boolean } =
 /**
  * Load the re-enabled custom tools into this process (plan P2-0a).
  *
- * Only rows that are enabled AND on the reviewed allow-list
- * (`REENABLED_CUSTOM_TOOLS`) load; the rest of the table stays dark. Each one
+ * Only rows that are enabled AND pinned, by the reviewed list
+ * (`REENABLED_CUSTOM_TOOLS`) or by John's own yes (`kept-tools.server`), load; the rest of the table stays dark. Each one
  * is re-homed under `custom:<toolset>`, declared read, and given a
  * `platform.call` that may only reach read tools. A name that collides with
  * a built-in tool is skipped, never registered over it. Called once from
@@ -111,11 +112,28 @@ export function handlerCodeHash(code: string): string {
   return createHash('sha256').update(code, 'utf8').digest('hex');
 }
 
-export async function loadCustomTools(
-  allow: ReadonlySet<string> = REENABLED_CUSTOM_TOOL_NAMES,
-  pins: ReadonlyMap<string, string> = REENABLED_CUSTOM_TOOL_HASHES,
-): Promise<{ loaded: string[]; skipped: Array<{ name: string; reason: string }> }> {
+/**
+ * Put a pinned tool in the registry, as it is after a restart: under
+ * `custom:<toolset>`, so for the owner on an attended turn alone, and read-only
+ * unless it is one that asks every time.
+ */
+export function registerKept(row: { name: string; description: string; toolset: string; parameters: unknown; handlerCode: string }, asks: boolean): void {
+  register({
+    name: row.name,
+    description: row.description,
+    toolset: customToolsetFor(row.toolset),
+    parameters: row.parameters as { type: 'object'; properties: Record<string, unknown>; required?: string[] },
+    category: 'Custom Tool',
+    ...(asks ? { effect: 'destructive' as const, destructive: true } : { effect: 'read' as const }),
+    handler: buildHandler(row.name, row.handlerCode, { readOnly: !asks }),
+  });
+}
+
+export async function loadCustomTools(allowed?: ReadonlySet<string>, givenPins?: ReadonlyMap<string, string>): Promise<{ loaded: string[]; skipped: Array<{ name: string; reason: string }> }> {
   const out = { loaded: [] as string[], skipped: [] as Array<{ name: string; reason: string }> };
+  const kept = givenPins ? { pins: givenPins, asks: new Set<string>() } : await toolPins();
+  const pins = kept.pins;
+  const allow = allowed ?? new Set(pins.keys());
   if (allow.size === 0) return out;
   let rows;
   try {
@@ -141,15 +159,7 @@ export async function loadCustomTools(
         out.skipped.push({ name: row.name, reason: 'collides with a registered tool' });
         continue;
       }
-      register({
-        name: row.name,
-        description: row.description,
-        toolset: customToolsetFor(row.toolset),
-        parameters: row.parameters as { type: 'object'; properties: Record<string, unknown>; required?: string[] },
-        category: 'Custom Tool',
-        effect: 'read',
-        handler: buildHandler(row.name, row.handlerCode, { readOnly: true }),
-      });
+      registerKept(row, kept.asks.has(row.name));
       out.loaded.push(row.name);
     } catch (err) {
       out.skipped.push({ name: row.name, reason: err instanceof Error ? err.message : String(err) });

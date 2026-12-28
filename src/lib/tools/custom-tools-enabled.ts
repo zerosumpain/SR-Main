@@ -4,9 +4,9 @@ import { isCustomToolset } from '$lib/capabilities/manifest';
 /**
  * The saved custom tools re-enabled for owner chat (plan P2-0a, decision 8).
  *
- * THIS LIST IS THE SWITCH, and it is reviewed here rather than written into
- * production rows: a `custom_tools` row loads only when it is enabled AND
- * named below. Everything else stays dark, whatever its `enabled` flag says.
+ * A `custom_tools` row loads only when it is enabled AND either named below or
+ * kept by John's own yes (`kept-tools.server.ts`, which pins the code he was
+ * asked about). Everything else stays dark, whatever its `enabled` flag says.
  * To veto one, delete its line; to add one, it must meet all three tests the
  * triage set (`custom-tools-triage-2026-10-28.md`):
  *
@@ -62,19 +62,12 @@ export const REENABLED_CUSTOM_TOOLS: ReadonlyArray<{ name: string; sha256: strin
   },
 ];
 
-export const REENABLED_CUSTOM_TOOL_NAMES: ReadonlySet<string> = new Set(REENABLED_CUSTOM_TOOLS.map((t) => t.name));
-
 /** The reviewed handler hash for each re-enabled tool, by name. */
 export const REENABLED_CUSTOM_TOOL_HASHES: ReadonlyMap<string, string> = new Map(REENABLED_CUSTOM_TOOLS.map((t) => [t.name, t.sha256]));
 
-/** Will this row still be a tool after the next restart? Only the reviewed code of a listed name is. PURE. */
-export function survivesRestart(name: string, codeSha256: string): boolean {
-  return REENABLED_CUSTOM_TOOL_HASHES.get(name) === codeSha256;
-}
-
-/** What jkai says of a tool it has just kept or changed. The list above is why. */
-export const UNTIL_RESTART_NOTE =
-  'It works now and until the site next restarts, which every release does. It is saved, and it becomes permanent when its code has been reviewed and pinned in SR-Main. Tell John that; never call it permanent before then.';
+/** What jkai says of a tool he has just been told to keep. */
+export const keptNote = (asks: boolean): string =>
+  `Permanent: John's yes pinned this exact code, so it is still here after a restart. ${asks ? 'It can do more than read, so it asks him each time it runs.' : 'It only reads, so it runs without asking.'}`;
 
 /** The reserved toolset a re-enabled custom tool lives in. */
 export function customToolsetFor(toolset: string | null | undefined): string {

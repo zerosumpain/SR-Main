@@ -9,8 +9,9 @@ import type { ToolResult } from '../registry-internal';
 import { db } from '$lib/db';
 import { orchestratorChats, customTools } from '$lib/db/schema';
 import { eq } from 'drizzle-orm';
-import { buildHandler, handlerCodeHash } from '../custom-tool-loader';
-import { UNTIL_RESTART_NOTE } from '../custom-tools-enabled';
+import { handlerCodeHash, registerKept } from '../custom-tool-loader';
+import { keptNote } from '../custom-tools-enabled';
+import { asksEveryTime, keepTool } from '../kept-tools.server';
 import { refuseDestructiveCall } from '../platform-guard';
 import { staticScan, smokeTest, type SmokeCase } from '$lib/selfimprove/verify';
 
@@ -161,7 +162,7 @@ register({
   effect: 'destructive',
   destructive: true,
   description:
-    'Keep a tool authored by `author_ephemeral_tool`, so every conversation can use it at once, with no build. It lasts until the site next restarts (every release restarts it); its review is put on the backlog, and it is permanent once the reviewed code is pinned. Use it when a one-shot tool proves useful. The handler is re-checked and re-run against the arguments it was proved on before it is stored, so a tool that cannot repeat itself is refused.',
+    'Make a tool authored by `author_ephemeral_tool` permanent, so every conversation can use it at once and after every restart, with no build. Calling this IS how John is asked: he is shown "Make this tool permanent?" and nothing is kept unless he says yes, so do not ask him in words first. Use it when a one-shot tool proves useful. The handler is re-checked and re-run against the arguments it was proved on before it is stored, so a tool that cannot repeat itself is refused. One that can do more than read asks him each time it runs.',
   toolset: 'custom-tools',
   category: 'Visualise',
   parameters: {
@@ -190,29 +191,6 @@ register({
  * Exported so the gate can be tested directly. Registration above is a thin
  * wrapper; everything that decides whether code reaches the registry is here.
  */
-/** Put the review that makes a kept tool permanent on the backlog. Never costs the promotion. */
-async function askForReview(name: string, description: string, code: string): Promise<'queued' | 'not queued'> {
-  try {
-    const { intakeIdeas } = await import('$lib/selfimprove/backlog');
-    const { outcomes } = await intakeIdeas([
-      {
-        title: `Review and keep the saved tool ${name}`,
-        detail:
-          `John kept this tool from chat. It stops working at the next restart unless its code is reviewed and pinned in ` +
-          `src/lib/tools/custom-tools-enabled.ts (sha256 ${handlerCodeHash(code)}). It must only read. What it does: ${description.slice(0, 400)}`,
-        kind: 'tool',
-        priority: 3,
-        source: 'toolsmith',
-        ref: `custom-tool:${name}`,
-      },
-    ]);
-    return outcomes[0] === 'added' || outcomes[0] === 'merged' ? 'queued' : 'not queued';
-  } catch (err) {
-    console.warn(`[custom-tools] review of "${name}" not queued:`, err instanceof Error ? err.message : err);
-    return 'not queued';
-  }
-}
-
 export async function handlePromoteEphemeralTool(args: Record<string, unknown>): Promise<ToolResult> {
     const messageId = args.messageId as string;
     const toolCallId = args.toolCallId as string;
@@ -331,21 +309,14 @@ export async function handlePromoteEphemeralTool(args: Record<string, unknown>):
       enabled: true,
     });
 
-    // Register live so the LLM can use it immediately without a process restart
-    register({
-      name: finalName,
-      description: finalDesc,
-      toolset: toolsetName,
-      category: 'Custom Tool',
-      // Model-written code with full reach: fails closed as destructive.
-      effect: 'destructive',
-      destructive: true,
-      parameters: sidecar.parameters,
-      handler: buildHandler(finalName, sidecar.handlerCode),
-    });
+    // His yes to the card is what got here, and it is the review: pin this code,
+    // so the next restart loads it, and register it now exactly as that will.
+    const asks = await asksEveryTime(finalName, sidecar.handlerCode);
+    await keepTool(finalName, handlerCodeHash(sidecar.handlerCode), asks);
+    registerKept({ name: finalName, description: finalDesc, toolset: toolsetName, parameters: sidecar.parameters, handlerCode: sidecar.handlerCode }, asks);
 
     return {
       success: true,
-      data: { name: finalName, description: finalDesc, toolset: toolsetName, permanent: false, review: await askForReview(finalName, finalDesc, sidecar.handlerCode), note: UNTIL_RESTART_NOTE },
+      data: { name: finalName, description: finalDesc, toolset: toolsetName, permanent: true, asksEachTime: asks, note: keptNote(asks) },
     };
 }
