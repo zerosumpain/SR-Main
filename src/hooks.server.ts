@@ -265,8 +265,9 @@ if (runsService('rooms')) {
 }
 // Re-enabled custom tools (plan P2-0a): every site process (web, http and the
 // worker, whose daydreams call tools), and only the
-// reviewed allow-list in $lib/tools/custom-tools-enabled. JKAI_CUSTOM_TOOLS=off
-// is the kill switch; =on loads them whatever the role (the local preview,
+// tools that are pinned: by the reviewed list in $lib/tools/custom-tools-enabled,
+// or by John's own yes ($lib/tools/kept-tools.server). JKAI_CUSTOM_TOOLS=off
+// is the kill switch; =kept loads only the ones he said yes to; =on loads them whatever the role (the local preview,
 // whose Main runs as 'builder' so no WhatsApp or engines start).
 import { servesSite } from '$lib/server/service-role';
 import { keepsOwnNativeCache } from '$lib/drive/native-preview-cache';

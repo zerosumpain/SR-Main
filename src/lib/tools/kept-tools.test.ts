@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi, afterEach } from 'vitest';
 
 const h = vi.hoisted(() => ({ settings: {} as Record<string, unknown>, rows: [] as Array<Record<string, unknown>> }));
 vi.mock('$lib/server/models/settings', async (orig) => ({
@@ -16,11 +16,12 @@ vi.mock('./platform-guard', () => ({
 }));
 
 import { handlerCodeHash, loadCustomTools } from './custom-tool-loader';
-import { asksEveryTime, keepTool, keptTools, letGoOfTool, toolPins } from './kept-tools.server';
+import { asksEveryTime, keepTool, keptNote, keptTools, letGoOfTool, toolPins } from './kept-tools.server';
 import { getTool } from './registry';
 
 const row = (name: string, handlerCode: string) => ({ name, description: name, toolset: 'custom-tools', parameters: { type: 'object', properties: {} }, handlerCode, enabled: true });
 beforeEach(() => void (h.settings = {}));
+afterEach(() => vi.unstubAllEnvs());
 
 describe('a tool John said yes to keeping', () => {
   it('is there after a restart, and asks each time only if it can do more than read', async () => {
@@ -41,6 +42,18 @@ describe('a tool John said yes to keeping', () => {
     const out = await loadCustomTools();
     expect(out.loaded).toEqual([]);
     expect(getTool('kept_edited')).toBeUndefined();
+  });
+
+  it('loads only his own where the switch says so, and nothing where it is off', async () => {
+    await keepTool('mine', 'x', false);
+    vi.stubEnv('JKAI_CUSTOM_TOOLS', 'kept');
+    expect([...(await toolPins()).pins.keys()]).toEqual(['mine']);
+    expect(keptNote(false)).toMatch(/^Permanent/);
+    vi.stubEnv('JKAI_CUSTOM_TOOLS', 'off');
+    expect((await toolPins()).pins.size).toBe(0);
+    expect(keptNote(false)).toMatch(/do not call it permanent/);
+    vi.stubEnv('JKAI_CUSTOM_TOOLS', '');
+    expect((await toolPins()).pins.size).toBeGreaterThan(1);
   });
 
   it('is forgotten when it is deleted', async () => {

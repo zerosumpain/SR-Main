@@ -10,8 +10,7 @@ import { db } from '$lib/db';
 import { orchestratorChats, customTools } from '$lib/db/schema';
 import { eq } from 'drizzle-orm';
 import { handlerCodeHash, registerKept } from '../custom-tool-loader';
-import { keptNote } from '../custom-tools-enabled';
-import { asksEveryTime, keepTool } from '../kept-tools.server';
+import { asksEveryTime, keepTool, keptNote, savedToolsMode } from '../kept-tools.server';
 import { refuseDestructiveCall } from '../platform-guard';
 import { staticScan, smokeTest, type SmokeCase } from '$lib/selfimprove/verify';
 
@@ -317,6 +316,6 @@ export async function handlePromoteEphemeralTool(args: Record<string, unknown>):
 
     return {
       success: true,
-      data: { name: finalName, description: finalDesc, toolset: toolsetName, permanent: true, asksEachTime: asks, note: keptNote(asks) },
+      data: { name: finalName, description: finalDesc, toolset: toolsetName, permanent: savedToolsMode() !== 'off', asksEachTime: asks, note: keptNote(asks) },
     };
 }

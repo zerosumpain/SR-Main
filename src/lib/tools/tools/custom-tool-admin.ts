@@ -28,8 +28,7 @@ import { customTools } from '$lib/db/schema';
 import { eq } from 'drizzle-orm';
 import { buildHandler, handlerCodeHash, registerKept } from '../custom-tool-loader';
 import { tools as registered } from '../registry-internal';
-import { keptNote } from '../custom-tools-enabled';
-import { asksEveryTime, keepTool, letGoOfTool, toolPins } from '../kept-tools.server';
+import { asksEveryTime, keepTool, keptNote, letGoOfTool, savedToolsMode, toolPins } from '../kept-tools.server';
 import { staticScan, smokeTest, type SmokeCase } from '$lib/selfimprove/verify';
 
 register({
@@ -193,7 +192,7 @@ register({
       data: {
         name,
         changed: newDescription ? ['handlerCode', 'description'] : ['handlerCode'],
-        permanent: true,
+        permanent: savedToolsMode() !== 'off',
         asksEachTime: asks,
         casesPassed: cases.length,
         note: `Run and error counts reset — they described the previous handler. ${keptNote(asks)}`,
