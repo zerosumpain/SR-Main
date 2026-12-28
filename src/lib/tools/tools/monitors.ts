@@ -12,7 +12,7 @@ register({
   effect: 'mutate',
   confirm: 'never',
   description:
-    'Create a MONITOR: turn a "watch X and tell me when Y" request into a recurring scheduled workflow that checks a source, keeps only genuinely new items, and messages you when something new appears. Use when the user wants to be notified about ongoing changes (prices, listings, news, a page, an API). Returns the monitor + its canvas URL. May take a while (it generates a workflow).',
+    'Create a MONITOR: turn a "watch X and tell me when Y" request into a recurring scheduled workflow that checks a source, keeps only genuinely new items, and messages you when something new appears. Use when the user wants to be notified about ongoing changes (prices, listings, news, a page, an API). Returns the monitor + its canvas URL, and `searches`: the web searches it will make, which service, what each run costs and why. Tell John those in your answer. May take a while (it generates a workflow).',
   parameters: {
     type: 'object',
     properties: {

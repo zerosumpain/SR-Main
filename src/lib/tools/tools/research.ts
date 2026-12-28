@@ -521,6 +521,7 @@ register({
       success: true,
       data: {
         query,
+        searchedWith: results.why,
         results: results.results.map((r) => ({ title: r.title, url: r.url, snippet: r.content.slice(0, 400), score: r.score })),
       },
     };

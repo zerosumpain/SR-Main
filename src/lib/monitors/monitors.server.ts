@@ -3,6 +3,7 @@
 // cron schedule (the generate path does not create the schedule row itself), and
 // records a marker in the `monitors` datastore collection so the /jkai/daydreams/watches
 // page can list + manage them. SERVER ONLY (generator + DB + scheduler).
+import { describeSearches } from '$lib/deepdive/search-choice';
 import { db } from '$lib/db';
 import { workflows, workflowNodes, workflowEdges, workflowSchedules, workflowRuns, nodeExecutions } from '$lib/db/schema';
 import { eq, desc, inArray } from 'drizzle-orm';
@@ -46,6 +47,8 @@ export interface MonitorMarker {
   /** ISO timestamp until which the monitor is snoozed (schedule disabled).
    *  listMonitors lazily re-enables once past. Absent/null = not snoozed. */
   snoozeUntil?: string | null;
+  /** The web searches the watch makes as it was built: which service, what each costs, and why. */
+  searches?: Array<{ step: string; search: string }>;
 }
 
 export interface MonitorHit {
@@ -190,9 +193,11 @@ export async function createMonitor(
   // The Workflows worker reconciles this durable schedule change.
 
   const marker: MonitorMarker = { workflowId, slug, description: desc, cron: effectiveCron, createdAt: new Date().toISOString() };
+  const searches = describeSearches(workflow.nodes);
   await ensureMonitorsCollection();
   await upsertRecord(MONITORS_COLLECTION, { key: workflowId, data: marker as unknown as Record<string, unknown> }, ACTOR);
-  return marker;
+  // Said once, when it is built. Not kept on the marker: the steps can be edited later.
+  return searches.length ? { ...marker, searches } : marker;
 }
 
 /** List monitors joined with their schedule state + latest run status.
