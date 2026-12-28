@@ -6,7 +6,7 @@
 
   let { idea, date, stage, desk }: { idea: Suggestion; date: string; stage: string; desk: DecisionDesk } = $props();
   let failed = $state(false);
-  const facts = $derived([idea.walkMin !== null ? `${idea.walkMin} min walk` : null, idea.minutes ? `${idea.minutes} min there` : null, idea.needsBooking ? 'needs booking' : null].filter(Boolean).join(' · '));
+  const facts = $derived([idea.walkMin !== null ? `${idea.walkMin} min walk` : idea.awayKm ? `${idea.awayKm} km away` : null, idea.minutes ? `${idea.minutes} min there` : null, idea.needsBooking ? 'needs booking' : null].filter(Boolean).join(' · '));
   const adding = $derived(desk.adding === idea.placeId);
 </script>
 

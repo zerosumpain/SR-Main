@@ -108,9 +108,14 @@ const EATING: readonly PackKind[] = ['food', 'cafe', 'gelato'];
 const outdoors = (p: PackPlace) => (p.indoor !== null ? !p.indoor : OUTDOOR.includes(p.kind));
 const LIKE_SAID: Record<string, string> = { museum: 'museums', art: 'art', church: 'churches', park: 'gardens', viewpoint: 'a view', market: 'markets', gelato: 'gelato', cafe: 'good coffee', walk: 'a wander', history: 'history', roman: 'Roman history', architecture: 'architecture', shop: 'shops' };
 
+/** Further than anyone crosses a city on foot. */
+const DRIVE_M = 6_000;
+
 /** What makes a place a better or worse idea for a slot than its distance says. */
 export function placeCost(p: PackPlace, slot: Pick<Slot, 'date' | 'stage' | 'gap'>, distanceM: number, ctx: SlotContext): Weighed {
-  let cost = Number.isFinite(distanceM) ? distanceM : 3000;
+  // Out in the country everything is a drive: a few miles more matters less than rain or a closed door.
+  const far = (m: number) => (m <= DRIVE_M ? m : DRIVE_M + (m - DRIVE_M) * 0.15);
+  let cost = Number.isFinite(distanceM) ? far(distanceM) : 3000;
   const why: Array<{ worth: number; text: string }> = [];
   const good = (worth: number, text: string | null = null) => {
     cost -= worth;
@@ -118,7 +123,7 @@ export function placeCost(p: PackPlace, slot: Pick<Slot, 'date' | 'stage' | 'gap
   };
   const bad = (worth: number) => void (cost += worth);
   const { taste } = ctx;
-  if (taste.shortWalks) cost += Math.max(0, distanceM - 500) || 0;
+  if (taste.shortWalks) cost += Math.max(0, Math.min(distanceM, DRIVE_M) - 500) || 0;
 
   // What they like: one match says so; more only add weight.
   // A trattoria tagged "roman" is its cooking, not history.
@@ -292,8 +297,10 @@ export interface Suggestion {
   costText: string | null;
   /** The best two reasons it suits this slot. */
   reasons: string[];
-  /** Roughly how long the walk is from what is before or after it. */
+  /** Roughly how long the walk is from what is before or after it; null when nobody would walk it. */
   walkMin: number | null;
+  /** How far it is, when it is too far to walk. */
+  awayKm?: number;
   needsBooking: boolean;
 }
 
@@ -303,6 +310,8 @@ export interface OpenIdeas extends OpenPart {
 
 /** Metres on foot in a minute, along streets rather than over roofs. */
 const WALK_M_PER_MIN = 62;
+/** Past this it is a drive, and an hour's walk is no way to describe it. */
+export const WALKABLE_M = 3_500;
 
 export interface Ranker {
   gapOf: SlotOf;
@@ -342,7 +351,8 @@ export function suggestTrip(t: TripContext, r: Ranker, limit = 3): OpenIdeas[] {
         minutes: c.place.durationMin,
         costText: c.place.costText,
         reasons: placeCost(c.place, slot, c.distanceM, ctx).reasons.slice(0, 2),
-        walkMin: Number.isFinite(c.distanceM) ? Math.max(1, Math.round(c.distanceM / WALK_M_PER_MIN)) : null,
+        walkMin: c.distanceM <= WALKABLE_M ? Math.max(1, Math.round(c.distanceM / WALK_M_PER_MIN)) : null,
+        ...(Number.isFinite(c.distanceM) && c.distanceM > WALKABLE_M ? { awayKm: Math.round(c.distanceM / 1000) } : {}),
         needsBooking: c.place.bookingRequired === true,
       }));
       out.push({ ...part, ideas });

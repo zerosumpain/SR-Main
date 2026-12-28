@@ -29,7 +29,6 @@ import {
   closedOnDates,
   closureItems,
   commonsBatchUrl,
-  FOOD_RADIUS_M,
   FOOD_TERMS,
   foodQuery,
   forecastReaches,
@@ -71,6 +70,9 @@ import {
   middleOf,
   selectHighlights,
   KEEP_HIGHLIGHTS,
+  SEARCH_RINGS,
+  ENOUGH_FOOD,
+  ENOUGH_SIGHTS,
 } from './pack';
 import { emptyFacts } from './research';
 import { nominatimAround, overpass, findPlace } from './research.server';
@@ -184,7 +186,7 @@ async function osmCandidates(queries: string[], terms: string[], anchors: LatLng
   for (const q of queries) {
     const answer = await deps.overpass(q).catch(() => null);
     out.push(...candidatesFromElements(answer, anchors, { food }));
-    if (!out.length) break; // the first query failed: Overpass is busy, do not wait on the second
+    if (!out.length && !answer) break; // the first query failed: Overpass is busy, do not wait on the second
   }
   if (out.length) return dedupe(out);
   const rows: unknown[] = [];
@@ -353,20 +355,33 @@ async function build(trip: TripRecord, handle: JobHandle | null, deps: PackDeps)
   // "nearby" places all came from the Esquiline).
   const heart = fromStays ? null : middleOf(highlightCands);
   const anchors = heart ? [heart] : where.anchors;
-  const sightCands = await osmCandidates([sightsQuery(anchors), placesQuery(anchors)], SIGHT_TERMS, anchors, SIGHTS_RADIUS_M, false, deps);
-  await addFame(sightCands, deps);
   const highlights = selectHighlights(mergeSamePlaces(highlightCands), KEEP_HIGHLIGHTS, exclude);
-  const nearby = selectSights(mergeSamePlaces(sightCands), KEEP_SIGHTS, new Set([...exclude, ...highlights.flatMap((h) => [h.osmId, h.name.toLowerCase()])]));
-  const sights = mergeSamePlaces([...highlights, ...nearby]);
+  let sights = highlights;
+  for (const ring of SEARCH_RINGS) {
+    const sightCands = await osmCandidates([sightsQuery(anchors, ring.sightsM), placesQuery(anchors, ring.sightsM)], SIGHT_TERMS, anchors, ring.sightsM, false, deps);
+    await addFame(sightCands, deps);
+    const nearby = selectSights(mergeSamePlaces(sightCands), KEEP_SIGHTS, new Set([...exclude, ...highlights.flatMap((h) => [h.osmId, h.name.toLowerCase()])]));
+    // A wider ring that the map would not answer never loses what a nearer one found.
+    const found = mergeSamePlaces([...highlights, ...nearby]);
+    if (found.length > sights.length) sights = found;
+    if (sights.length >= ENOUGH_SIGHTS) break;
+    await check(handle);
+  }
   stage('places', 'done', sights.length ? `Found ${sights.length} places` : 'OpenStreetMap had nothing to add just now');
   await check(handle);
 
   // 2. Food
   stage('food', 'running');
   await writePack(trip.id, { stage: label('food') });
-  const foodCands = await osmCandidates([foodQuery(anchors)], FOOD_TERMS, anchors, FOOD_RADIUS_M, true, deps);
-  await addFame(foodCands.filter((c) => c.wikidata), deps);
-  const food = selectFood(mergeSamePlaces(foodCands), KEEP_FOOD, exclude);
+  let food: PackCandidate[] = [];
+  for (const ring of SEARCH_RINGS) {
+    const foodCands = await osmCandidates([foodQuery(anchors, ring.foodM)], FOOD_TERMS, anchors, ring.foodM, true, deps);
+    await addFame(foodCands.filter((c) => c.wikidata), deps);
+    const found = selectFood(mergeSamePlaces(foodCands), KEEP_FOOD, exclude);
+    if (found.length > food.length) food = found;
+    if (food.length >= ENOUGH_FOOD) break;
+    await check(handle);
+  }
   stage('food', 'done', food.length ? `${food.length} ${fromStays ? "near where you'll be" : 'near the centre'}` : 'None found nearby just now');
   await check(handle);
 
@@ -509,9 +524,13 @@ export async function morePlaces(trip: TripRecord, theme: string | null, handle:
   const { anchors } = await anchorsOf(trip, deps);
   if (!anchors.length) throw new Error(`could not place ${trip.destination} on the map`);
   const ask = themeSearch(theme);
-  const cands = await osmCandidates([themeQuery(theme, anchors)], ask.terms, anchors, SIGHTS_RADIUS_M * 2, ask.food, deps);
-  await addFame(cands, deps);
-  const picked = (ask.food ? selectFood(cands, 12, exclude) : selectSights(cands, 12, exclude)).slice(0, 12);
+  let picked: PackCandidate[] = [];
+  for (const radiusM of [SIGHTS_RADIUS_M * 2, SEARCH_RINGS[SEARCH_RINGS.length - 1].sightsM]) {
+    const cands = await osmCandidates([themeQuery(theme, anchors, radiusM)], ask.terms, anchors, radiusM, ask.food, deps);
+    await addFame(cands, deps);
+    picked = (ask.food ? selectFood(cands, 12, exclude) : selectSights(cands, 12, exclude)).slice(0, 12);
+    if (picked.length) break;
+  }
   stage('places', 'done', picked.length ? `${picked.length} more` : 'Nothing new nearby');
   await check(handle);
 

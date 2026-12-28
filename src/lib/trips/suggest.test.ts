@@ -47,6 +47,11 @@ describe('weighing a place', () => {
     const taste = { ...NO_TASTE, likes: new Set(['market']), children: ['Sam'] };
     expect(placeCost(pp('m', { kind: 'market', kidFriendly: true }), slot('afternoon'), 300, { ...base, taste }).reasons).toEqual(['You like markets', 'Good for Sam']);
   });
+  it('out in the country, rain matters more than a few miles', () => {
+    const wet = { ...base, wet: true };
+    const drive = (p: PackPlace, m: number) => placeCost(p, slot('afternoon'), m, wet).cost;
+    expect(drive(pp('ridge', { kind: 'viewpoint' }), 9_000)).toBeGreaterThan(drive(pp('museum', { kind: 'museum', indoor: true }), 17_000));
+  });
   it('a place that had to be booked weeks ago is a poor idea', () => {
     expect(cost(pp('b', { bookAheadDays: 30 }), slot('afternoon'), { ...base, daysAway: 5 })).toBeGreaterThan(cost(pp('b', { bookAheadDays: 30 })));
   });
@@ -102,6 +107,13 @@ describe('ideas for the open parts', () => {
     const all = fullerOps(ctx(places), 'normal', null);
     expect(all.ok && new Set(all.added).size === all.added.length && all.added.length > one.added.length).toBe(true);
     expect(fullerOps(ctx([]), 'normal', null)).toMatchObject({ ok: false, status: 409 });
+  });
+});
+
+describe('far places', () => {
+  it('says how far, not a four-hour walk', () => {
+    const ideas = suggestTrip(ctx([pp('abbey', { kind: 'museum' }, 12_000)]), rankerFor(ctx([]))).flatMap((o) => o.ideas);
+    expect(ideas[0]).toMatchObject({ walkMin: null, awayKm: 12 });
   });
 });
 

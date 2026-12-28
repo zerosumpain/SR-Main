@@ -126,6 +126,26 @@ describe('research questions', () => {
   });
 });
 
+describe('somewhere with nothing in walking distance', () => {
+  const at = (name: string, lat: number) => pack({ name, place: { name, location: { lat, lng: 12.4731 }, osmId: null, address: null } });
+  const country = [at('Abbey', 42.05), at('Castle', 42.0), at('Farm shop', 41.9)];
+
+  it('asks how they will get about, and a car is one press', () => {
+    const [q] = researchQuestions(ctx({ places: country }));
+    expect(q).toMatchObject({ key: 'research:car', assume: false, defaultIndex: 2 });
+    expect(q.answers.map((a) => [a.label, a.ops])).toEqual([
+      ['We have a car', [{ op: 'setTrip', fields: { modes: ['walk', 'drive'] } }]],
+      ['By taxi', [{ op: 'setTrip', fields: { modes: ['walk', 'taxi'] } }]],
+      ['Walking and buses', []],
+    ]);
+  });
+
+  it('not in a city, nor when they have said', () => {
+    expect(researchQuestions(ctx({ places: [at('Forum', 41.9), at('Pantheon', 41.899), at('Ostia', 41.75)] }))).toEqual([]);
+    expect(researchQuestions(ctx({ places: country, trip: { ...TRIP, modes: ['walk', 'drive'] } }))).toEqual([]);
+  });
+});
+
 describe('clash, tie and reaction questions', () => {
   it('a must the plan left out: leave it, drop something, or a fuller day', () => {
     const must = wish('vatican', { title: 'Vatican Museums', priority: 'must', fixedDate: '2026-10-27' });

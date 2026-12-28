@@ -176,7 +176,27 @@ describe('research pack build', () => {
   it('Overpass busy → Nominatim, paced, one term at a time', async () => {
     const d = deps({ overpass: async () => null });
     await buildPack(TRIP, handle(), d);
-    expect(d.calls.nominatim).toBe(8 + 3);
+    // It finds nothing either, so each ring is tried: 8 kinds of sight and 3 of food.
+    expect(d.calls.nominatim).toBe((8 + 3) * 3);
+  });
+
+  it('a cabin in a forest: nothing within a walk, so it looks as far as a drive', async () => {
+    const radius = (q: string) => Number(/around:(\d+)/.exec(q)![1]);
+    const asked: number[] = [];
+    const d = deps();
+    const hd = handle();
+    const r = await buildPack(TRIP, hd, { ...d, overpass: async (q) => { asked.push(radius(q)); return radius(q) >= 15_000 ? d.overpass(q) : { elements: [] }; } });
+    // Sights in two questions a ring, food in one; an empty answer is an answer, not a busy server.
+    expect(asked).toEqual([2000, 2000, 8000, 8000, 25_000, 25_000, 650, 5000, 15_000]);
+    expect(d.calls.nominatim).toBe((8 + 3) * 2);
+    expect(r.pack.counts.places).toBeGreaterThan(8);
+    expect(r.places.some((p) => p.kind === 'food')).toBe(true);
+  });
+
+  it('a city never looks past the first ring', async () => {
+    const d = deps();
+    await buildPack(TRIP, handle(), d);
+    expect(d.calls.overpass).toBe(3);
   });
 
   it('no stay yet: looks round the destination centre', async () => {
