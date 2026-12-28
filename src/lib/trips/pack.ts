@@ -50,6 +50,19 @@ export const FORECAST_DAYS = 16;
 /** Sights within this of a stay (or the centre); food within FOOD_RADIUS_M of a stay. */
 export const SIGHTS_RADIUS_M = 2000;
 export const FOOD_RADIUS_M = 650;
+/**
+ * How far to look when that finds next to nothing: a town, then the country
+ * round it. A cabin in a forest has no sight within a walk and a hundred
+ * within half an hour's drive. A city never gets past the first ring.
+ */
+export const SEARCH_RINGS: ReadonlyArray<{ sightsM: number; foodM: number }> = [
+  { sightsM: SIGHTS_RADIUS_M, foodM: FOOD_RADIUS_M },
+  { sightsM: 8_000, foodM: 5_000 },
+  { sightsM: 25_000, foodM: 15_000 },
+];
+/** Fewer than this many worth offering, and the next ring is tried. */
+export const ENOUGH_SIGHTS = 8;
+export const ENOUGH_FOOD = 4;
 
 export const PACK_STAGES: StageDecl[] = [
   { key: 'places', label: 'Finding places' },
@@ -230,6 +243,11 @@ export interface PackCandidate {
   sitelinks: number | null;
   /** The Wikidata entry's image (P18) file name. */
   imageFile: string | null;
+  /** A walk or ride (./pack-routes): what it is, how long it takes (measured, so the write-up cannot change it), and where to see it. */
+  about?: string;
+  durationMin?: number;
+  hard?: boolean;
+  links?: Source[];
 }
 
 /** OSM tags → our kind; null for something the pack does not keep. */
@@ -323,7 +341,8 @@ const WORTH_FINDING: readonly PackKind[] = ['museum', 'park', 'viewpoint', 'chur
 export function selectSights(cands: PackCandidate[], keep = KEEP_SIGHTS, exclude: Set<string> = new Set()): PackCandidate[] {
   const pool = cands.filter((c) => !isFood(c.kind) && !exclude.has(c.osmId) && !exclude.has(c.name.toLowerCase()));
   // A "sight" with no Wikidata entry, or one with a single article, is usually a plaque or a statue.
-  const worthy = pool.filter((c) => WORTH_FINDING.includes(c.kind) || (c.sitelinks ?? 0) >= 3);
+  // A small church is a find round the corner, and not worth a drive: every village has one.
+  const worthy = pool.filter((c) => (WORTH_FINDING.includes(c.kind) && !(c.kind === 'church' && c.distanceM > SIGHTS_RADIUS_M * 2)) || (c.sitelinks ?? 0) >= 3);
   const famous = worthy.filter((c) => !lessVisitedOf(c)).sort((a, b) => (b.sitelinks ?? 0) - (a.sitelinks ?? 0) || a.distanceM - b.distanceM);
   const quiet = worthy.filter((c) => lessVisitedOf(c)).sort((a, b) => a.distanceM - b.distanceM || (b.sitelinks ?? 0) - (a.sitelinks ?? 0));
   const quietShare = Math.max(Math.ceil(keep / 4), keep - famous.length);
@@ -581,10 +600,13 @@ const DEFAULT_INDOOR: Partial<Record<PackKind, boolean>> = { museum: true, churc
 
 /** A candidate and its write-up → the stored place. Unchecked facts are listed as unknown. */
 export function packPlaceOf(c: PackCandidate, w: Written | null, image: PlaceImage | null, checkedAt: string): Omit<PackPlace, 'id'> {
-  const kind = w?.kind && isFood(w.kind) === isFood(c.kind) ? w.kind : c.kind;
-  const durationMin = w?.durationMin ?? DEFAULT_MIN[kind];
-  const indoor = w?.indoor ?? DEFAULT_INDOOR[kind] ?? null;
+  const route = c.tags.includes('route');
+  const kind = !route && w?.kind && isFood(w.kind) === isFood(c.kind) ? w.kind : c.kind;
+  const durationMin = c.durationMin ?? w?.durationMin ?? DEFAULT_MIN[kind];
+  const indoor = route ? false : (w?.indoor ?? DEFAULT_INDOOR[kind] ?? null);
+  const why = c.about ?? w?.why ?? null;
   const sources: Source[] = [
+    ...(c.links ?? []),
     ...(w?.sources ?? []),
     ...(c.wikidata ? [{ url: `https://www.wikidata.org/wiki/${c.wikidata}`, title: 'Wikidata' }] : []),
     ...(isWikidataKey(c.osmId) ? [] : [{ url: `https://www.openstreetmap.org/${c.osmId}`, title: 'OpenStreetMap contributors' }]),
@@ -598,7 +620,7 @@ export function packPlaceOf(c: PackCandidate, w: Written | null, image: PlaceIma
     officialUrl: c.website,
     priceText: w?.costText ?? null,
     typicalVisitSec: durationMin * 60,
-    summary: w?.why ?? null,
+    summary: why,
     sources,
   };
   facts.unknown = [
@@ -612,11 +634,11 @@ export function packPlaceOf(c: PackCandidate, w: Written | null, image: PlaceIma
     kind,
     tags,
     place: { name: c.name, location: c.location, osmId: isWikidataKey(c.osmId) ? null : c.osmId, address: c.address },
-    why: w?.why ?? null,
+    why,
     neighbourhood: w?.neighbourhood ?? null,
     durationMin,
     indoor,
-    kidFriendly: w?.kidFriendly ?? (kind === 'kids' ? true : null),
+    kidFriendly: c.hard ? false : (w?.kidFriendly ?? (kind === 'kids' ? true : null)),
     costText: w?.costText ?? (c.tags.includes('free') ? 'Free' : null),
     lessVisited: lessVisitedOf(c),
     bookingRequired: w?.bookingRequired ?? null,
@@ -792,13 +814,15 @@ export function packNeighbourhoods(guide: Neighbourhood[], written: Array<{ name
  * week before when neither the build nor a refresh happened in that window;
  * else nothing.
  */
-export function packDue(trip: Pick<Trip, 'destination' | 'startDate' | 'endDate'>, pack: Pick<PackSummary, 'status' | 'builtAt' | 'refreshedAt'>, today: LocalDate): 'build' | 'refresh' | null {
+export function packDue(trip: Pick<Trip, 'destination' | 'startDate' | 'endDate'>, pack: Pick<PackSummary, 'status' | 'builtAt' | 'refreshedAt'> & Partial<Pick<PackSummary, 'counts'>>, today: LocalDate): 'build' | 'refresh' | null {
   if (!trip.destination || trip.destination === 'New trip') return null;
   if (dayNumber(trip.endDate) < dayNumber(today)) return null;
   if (pack.status === 'building') return null;
   const days = dayNumber(trip.startDate) - dayNumber(today);
   if (pack.status === 'none' || pack.status === 'failed') return days <= REFRESH_WITHIN_DAYS ? 'build' : null;
   if (days > REFRESH_WITHIN_DAYS) return null;
+  // Research that found nowhere is not research to keep: look again, once a day.
+  if (pack.counts && !pack.counts.places && !pack.counts.food && (!pack.builtAt || pack.builtAt.slice(0, 10) < today)) return 'build';
   const windowStart = addDays(trip.startDate, -REFRESH_WITHIN_DAYS);
   const last = [pack.refreshedAt, pack.builtAt].filter((x): x is string => !!x).sort().at(-1);
   return !last || last.slice(0, 10) < windowStart ? 'refresh' : null;

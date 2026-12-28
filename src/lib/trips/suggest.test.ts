@@ -3,7 +3,7 @@ import type { PackPlace } from './decisions';
 import type { PlannedDay, PlannedStop, SolvedPlan, Wish } from './model';
 import { fullerOps, rankerFor } from './proposals';
 import { freeHalves, layOut, shapeSize } from './shapes';
-import { mismatches, NO_TASTE, openParts, placeCost, roundOut, samePlace, suggestTrip, tasteFrom, wetOn, type TripContext } from './suggest';
+import { mismatches, NO_TASTE, openParts, placeCost, roundOut, samePlace, suggestTrip, sunsetOf, tasteFrom, wetOn, type TripContext } from './suggest';
 import { computeGap } from './ideas';
 
 const HOME = { lat: 41.8986, lng: 12.4699 };
@@ -46,6 +46,11 @@ describe('weighing a place', () => {
   it('says why, the strongest reason first', () => {
     const taste = { ...NO_TASTE, likes: new Set(['market']), children: ['Sam'] };
     expect(placeCost(pp('m', { kind: 'market', kidFriendly: true }), slot('afternoon'), 300, { ...base, taste }).reasons).toEqual(['You like markets', 'Good for Sam']);
+  });
+  it('out in the country, rain matters more than a few miles', () => {
+    const wet = { ...base, wet: true };
+    const drive = (p: PackPlace, m: number) => placeCost(p, slot('afternoon'), m, wet).cost;
+    expect(drive(pp('ridge', { kind: 'viewpoint' }), 9_000)).toBeGreaterThan(drive(pp('museum', { kind: 'museum', indoor: true }), 17_000));
   });
   it('a place that had to be booked weeks ago is a poor idea', () => {
     expect(cost(pp('b', { bookAheadDays: 30 }), slot('afternoon'), { ...base, daysAway: 5 })).toBeGreaterThan(cost(pp('b', { bookAheadDays: 30 })));
@@ -102,6 +107,29 @@ describe('ideas for the open parts', () => {
     const all = fullerOps(ctx(places), 'normal', null);
     expect(all.ok && new Set(all.added).size === all.added.length && all.added.length > one.added.length).toBe(true);
     expect(fullerOps(ctx([]), 'normal', null)).toMatchObject({ ok: false, status: 409 });
+  });
+});
+
+describe('far places', () => {
+  it('says how far, not a four-hour walk', () => {
+    const ideas = suggestTrip(ctx([pp('abbey', { kind: 'museum' }, 12_000)]), rankerFor(ctx([]))).flatMap((o) => o.ideas);
+    expect(ideas[0]).toMatchObject({ walkMin: null, awayKm: 12, ways: [{ mode: 'drive', min: 25 }] });
+  });
+
+  it('a walk from near the door is the best idea; a ride only with a bike; neither after dark', () => {
+    const slot = (min: number) => ({ date: '2027-02-22', stage: 'afternoon' as const, gap: { date: '2027-02-22', stage: 'afternoon' as const, before: { stopId: 'a', title: '', location: HOME, min }, after: { stopId: 'b', title: '', location: HOME, min: min + 240 }, freeMin: 240, meal: null, replacesStopId: null } });
+    const base = { taste: NO_TASTE, dayKinds: [], wet: false, daysAway: 30, modes: ['walk', 'drive'] as const, sunsetMin: 944 };
+    const walk = pp('trail', { kind: 'walk', tags: ['route', 'walking'], durationMin: 70, indoor: false });
+    const ride = pp('loop', { kind: 'experience', tags: ['route', 'cycling'], durationMin: 75, indoor: false });
+    const museum = pp('museum', { kind: 'museum' });
+    const cost = (p: PackPlace, min = 800, over = {}) => placeCost(p, slot(min), 1600, { ...base, ...over }).cost;
+    expect(placeCost(walk, slot(800), 1600, base).reasons[0]).toBe('A walk from near the door');
+    expect(cost(walk)).toBeLessThan(cost(museum));
+    expect(cost(ride)).toBeGreaterThan(cost(museum));
+    expect(cost(ride, 800, { modes: ['walk', 'cycle'] })).toBeLessThan(cost(museum));
+    // Three o'clock, with the light gone at 15:44.
+    expect(cost(walk, 900)).toBeGreaterThan(cost(museum, 900));
+    expect(sunsetOf([{ date: null, kind: 'sun', text: 'Light from about 08:23 to 15:44', placeId: null, sources: [] }])).toBe(944);
   });
 });
 

@@ -117,6 +117,8 @@ export const FAST_PATH_MS = 1500;
 const IMAGE_MS = 3000;
 
 export const NOT_READY_WAIT = 'The research for this trip is not ready yet — try again in a minute or two.';
+export const FOUND_NOWHERE = 'The research has not found anywhere to go near where you are staying. Tell the planner what you fancy, or somewhere you have in mind.';
+export const ALL_USED = 'Everything the research found is already in the plan or turned down. Look further, or tell the planner what you fancy.';
 export const NOT_READY_NOTE = 'The research for this trip is not ready yet, so I am searching the map around that part of the day instead — this can take up to a minute.';
 
 const STATUS_WORD: Record<Proposal['status'], string> = { open: 'open', accepted: 'taken', rejected: 'turned down', superseded: 'replaced by another choice', expired: 'out of date' };
@@ -158,6 +160,7 @@ function tripContext(b: Base, caller: Pick<ProposalCaller, 'isOwner'>, deps: Pic
     taste: tasteFrom(caller.isOwner ? b.trip.profile : travellersOnly(b.trip.profile), b.trip.notes),
     today: localDateIn(b.trip.timeZone, new Date((deps.now ?? Date.now)())),
     anchor: b.state.stays[0]?.location ?? null,
+    modes: b.trip.modes,
   };
 }
 
@@ -722,7 +725,10 @@ async function dayGroup(base: Base, request: ProposalRequest, caller: ProposalCa
  * out and it is checked again, so the card never offers a place it then drops.
  */
 async function fullerGroup(base: Base, date: LocalDate | null, caller: ProposalCaller, deps: ProposalDeps): Promise<Outcome> {
-  if (!base.pack.some((p) => p.status === 'candidate')) return { status: 409, body: { error: NOT_READY_WAIT } };
+  if (!base.pack.some((p) => p.status === 'candidate')) {
+    const ready = (await readPack(base.trip.id).catch(() => null))?.status === 'ready';
+    return { status: 409, body: { error: !ready ? NOT_READY_WAIT : base.pack.length ? ALL_USED : FOUND_NOWHERE } };
+  }
   const r = fullerOps(tripContext(base, caller, deps), base.trip.pace, date);
   if (!r.ok) return { status: r.status, body: { error: r.error } };
   const where = date ? dayLabel(date) : 'every day';

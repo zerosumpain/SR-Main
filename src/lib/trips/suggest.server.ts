@@ -43,7 +43,7 @@ export async function tripIdeas(trip: TripRecord, plan: SolvedPlan | null, state
   // Looked up in the background, for the next time the page is opened.
   if (meals.pending) startMeals(trip, plan);
   const taste = tasteFrom(trip.profile, trip.notes);
-  const context = { plan, wishes: state.wishes, bookings: state.bookings, places, calendar: pack?.calendar ?? [], taste, today, anchor: state.stays[0]?.location ?? null };
+  const context = { plan, wishes: state.wishes, bookings: state.bookings, places, calendar: pack?.calendar ?? [], taste, today, anchor: state.stays[0]?.location ?? null, modes: trip.modes };
   const known = new Set([...state.wishes.map((w) => w.title), ...places.map((p) => p.name)].map((n) => n.trim().toLowerCase()));
   // The research knows only so many places to eat: the map fills in the rest, once each.
   const open = suggestTrip(context, rankerFor(context)).map((o) => {

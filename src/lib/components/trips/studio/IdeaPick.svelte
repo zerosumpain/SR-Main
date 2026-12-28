@@ -1,12 +1,13 @@
 <script lang="ts">
   /** One idea for an open part of a day: the picture, why it suits, one press to add it. */
   import { PACK_KIND_LABEL } from '$lib/trips/decisions-view';
+  import { waysText } from '$lib/trips/pack-routes';
   import type { DecisionDesk } from '$lib/trips/decisions-desk.svelte';
   import type { Suggestion } from '$lib/trips/suggest';
 
   let { idea, date, stage, desk }: { idea: Suggestion; date: string; stage: string; desk: DecisionDesk } = $props();
   let failed = $state(false);
-  const facts = $derived([idea.walkMin !== null ? `${idea.walkMin} min walk` : null, idea.minutes ? `${idea.minutes} min there` : null, idea.needsBooking ? 'needs booking' : null].filter(Boolean).join(' · '));
+  const facts = $derived([idea.ways ? `${idea.awayKm ? `${idea.awayKm} km away: ` : ''}${waysText(idea.ways)}` : idea.walkMin !== null ? `${idea.walkMin} min walk` : null, idea.minutes ? `${idea.minutes} min there` : null, idea.needsBooking ? 'needs booking' : null].filter(Boolean).join(' · '));
   const adding = $derived(desk.adding === idea.placeId);
 </script>
 

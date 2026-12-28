@@ -176,7 +176,40 @@ describe('research pack build', () => {
   it('Overpass busy → Nominatim, paced, one term at a time', async () => {
     const d = deps({ overpass: async () => null });
     await buildPack(TRIP, handle(), d);
-    expect(d.calls.nominatim).toBe(8 + 3);
+    // It finds nothing either, so each ring is tried: 8 kinds of sight and 3 of food.
+    expect(d.calls.nominatim).toBe((8 + 3) * 3);
+  });
+
+  it('a cabin in a forest: nothing within a walk, so it looks as far as a drive', async () => {
+    const radius = (q: string) => Number(/around:(\d+)/.exec(q)![1]);
+    const asked: number[] = [];
+    const d = deps();
+    const hd = handle();
+    const r = await buildPack(TRIP, hd, { ...d, overpass: async (q) => { asked.push(radius(q)); return radius(q) >= 15_000 ? d.overpass(q) : { elements: [] }; } });
+    // Sights in two questions a ring, food in one; an empty answer is an answer, not a busy server.
+    // Then the walks and rides, since this is the country.
+    expect(asked).toEqual([2000, 2000, 8000, 8000, 25_000, 25_000, 12_000, 650, 5000, 15_000]);
+    expect(d.calls.nominatim).toBe((8 + 3) * 2);
+    expect(r.pack.counts.places).toBeGreaterThan(8);
+    expect(r.places.some((p) => p.kind === 'food')).toBe(true);
+  });
+
+  it('in the country the walks and rides join the research, with the length measured from the map', async () => {
+    const d = deps();
+    const trail = { type: 'relation', id: 77, tags: { type: 'route', route: 'hiking', name: 'Beck Trail' }, members: [{ type: 'way', geometry: [{ lat: 41.9, lon: 12.47 }, { lat: 41.92, lon: 12.47 }, { lat: 41.92, lon: 12.48 }, { lat: 41.9, lon: 12.47 }] }] };
+    const hd = handle();
+    const r = await buildPack(TRIP, hd, { ...d, overpass: async (q) => (q.includes('"route"') ? { elements: [trail] } : /around:(25000|15000)/.test(q) ? d.overpass(q) : { elements: [] }) });
+    const walk = r.places.find((p) => p.name === 'Beck Trail')!;
+    // The write-up said an hour and indoors; the map knows better.
+    expect(walk).toMatchObject({ kind: 'walk', durationMin: 80, indoor: false, why: '5.4 km circular waymarked walk. About 1 h 20 min.', costText: 'Free' });
+    expect(walk.sources[0].url).toBe('https://hiking.waymarkedtrails.org/#route?id=77&type=relation');
+    expect(hd.log.find((l) => l.startsWith('places:done'))).toMatch(/and 1 walks and rides$/);
+  });
+
+  it('a city never looks past the first ring', async () => {
+    const d = deps();
+    await buildPack(TRIP, handle(), d);
+    expect(d.calls.overpass).toBe(3);
   });
 
   it('no stay yet: looks round the destination centre', async () => {

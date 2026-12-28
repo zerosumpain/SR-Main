@@ -267,6 +267,20 @@ describe('research pack: dates, weather, the summary', () => {
     expect(packDue(trip, none, '2026-11-02')).toBeNull();
   });
 
+  it('a small church is worth a walk, not a drive', () => {
+    const church = (name: string, distanceM: number, sitelinks: number) => cand({ name, kind: 'church', distanceM, sitelinks });
+    expect(selectSights([church('Round the corner', 400, 0), church('Next valley', 9000, 0), church('Abbey', 9000, 12)]).map((c) => c.name).sort()).toEqual(['Abbey', 'Round the corner']);
+  });
+
+  it('research that found nowhere is looked for again, once a day', () => {
+    const trip = { destination: 'Keldy', startDate: '2026-10-26', endDate: '2026-10-30' };
+    const empty = { status: 'ready' as const, builtAt: '2026-10-02T10:00:00Z', refreshedAt: '2026-10-20T10:00:00Z', counts: { places: 0, food: 0, toBook: 0, lessVisited: 0, rainy: 0 } };
+    expect(packDue(trip, empty, '2026-10-26')).toBe('build');
+    expect(packDue(trip, { ...empty, builtAt: '2026-10-26T06:00:00Z' }, '2026-10-26')).toBeNull();
+    expect(packDue(trip, { ...empty, counts: { ...empty.counts, food: 3 } }, '2026-10-26')).toBeNull();
+    expect(packDue(trip, empty, '2026-10-01')).toBeNull();
+  });
+
   it('filters by kind (food includes cafés and gelato) and tag; reads the POST body', () => {
     const places = [
       { kind: 'museum', tags: ['rainy-day'] },

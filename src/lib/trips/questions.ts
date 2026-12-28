@@ -240,6 +240,8 @@ export function clashQuestions(c: GenContext): Draft[] {
 // ── research ───────────────────────────────────────────────────────────────
 
 const OUTDOOR_KINDS: readonly PackKind[] = ['park', 'viewpoint', 'walk'];
+/** Too far to walk there and back. */
+const FAR_M = 3_500;
 
 function isOutdoor(w: Wish, places: PackPlace[]): boolean {
   const p = packPlaceFor(w, places);
@@ -297,6 +299,30 @@ export function researchQuestions(c: GenContext): Draft[] {
           audience: 'owner',
         });
       }
+    }
+  }
+  // Nothing within a walk, and no car on the trip: the plan would send them by a bus that may not exist.
+  const see = c.places.filter((p) => p.status !== 'rejected');
+  const beds = c.stays.map((s) => s.location);
+  if (see.length && beds.length && !c.trip.modes.includes('drive') && !c.trip.modes.includes('taxi')) {
+    const far = see.filter((p) => Math.min(...beds.map((b) => haversineM(b, p.place.location))) > FAR_M).length;
+    if (far > see.length / 2) {
+      out.push({
+        key: 'research:car',
+        origin: 'research',
+        prompt: 'Most places are too far to walk from where you are staying. How will you get about?',
+        why: 'The plan is set to walking and public transport',
+        answers: [
+          { label: 'We have a car', ops: [{ op: 'setTrip', fields: { modes: [...c.trip.modes, 'drive'] } }] },
+          { label: 'A car and bikes', ops: [{ op: 'setTrip', fields: { modes: [...new Set([...c.trip.modes, 'cycle' as const, 'drive' as const])] } }] },
+          { label: 'By taxi', ops: [{ op: 'setTrip', fields: { modes: [...c.trip.modes, 'taxi'] } }] },
+          { label: 'Walking and buses', ops: [] },
+        ],
+        defaultIndex: 3,
+        ifSkipped: 'If you skip: the plan uses buses and trains, which may be few.',
+        audience: 'owner',
+        assume: false,
+      });
     }
   }
   // Rain on a day with outdoor stops.
