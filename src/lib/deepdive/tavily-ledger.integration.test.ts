@@ -107,7 +107,7 @@ describe.skipIf(!process.env.DATABASE_URL)('Tavily ledger', () => {
     brave.key = 'BSAitestkey00000000000000';
     // Brave's internal lookup is the real one inside brave.ts, so give it the env key too.
     process.env.BRAVE_SEARCH_API_KEY = brave.key;
-    resetSearchBalancer(() => 0);
+    resetSearchBalancer();
     try {
       globalThis.fetch = vi.fn(async () =>
         new Response(JSON.stringify({ web: { results: [{ title: 'b', url: 'https://b.example/', description: 'd' }] } }), {
