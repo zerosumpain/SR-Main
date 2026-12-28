@@ -16,8 +16,9 @@
    * mapbox-gl imported inside onMount, its stylesheet as a `<link>`, the map a
    * plain `let`).
    *
-   * Colour is never the only code: the site's categorical ramp has four hues
-   * (`--chart-cat-1…4`), so days five to eight reuse them DASHED, every stop
+   * Each day wears its own colour (./line/trip-line), the one on its disc and
+   * its page. Colour is never the only code: there are five, so days six to
+   * ten reuse them DASHED, every stop
    * carries its day and position as a label ("2·3"), and the legend under the
    * map names each day. A leg with no routed line is drawn straight and
    * dotted. Suggestions are hollow rings.
@@ -31,6 +32,8 @@
   import type { Feature, FeatureCollection } from 'geojson';
   import mapboxCssUrl from 'mapbox-gl/dist/mapbox-gl.css?url';
   import type { Snippet } from 'svelte';
+  import { toRgb } from '$lib/now/palette';
+  import { dayPaint } from './line/trip-line';
   let {
     days,
     suggestions = [],
@@ -74,7 +77,7 @@
     const stops: Feature[] = [];
     days.forEach((day, i) => {
       if (focus && day.date !== focus) return;
-      const props = { slot: i % 4, dashed: i >= 4 ? 1 : 0 };
+      const props = { slot: i % 5, dashed: i >= 5 ? 1 : 0 };
       for (const leg of day.legs) {
         const coords = leg.line && leg.line.length > 1 ? leg.line.map(pair) : [pair(leg.from), pair(leg.to)];
         (leg.line && leg.line.length > 1 ? routed : straight).push({
@@ -141,6 +144,15 @@
     untrack(render);
   });
 
+  /** A day's colour as the map can read it: the browser works out the mix. */
+  function paint(i: number): string {
+    const probe = document.createElement('i');
+    probe.style.color = dayPaint(i);
+    container.append(probe);
+    const rgb = toRgb(getComputedStyle(probe).color);
+    probe.remove();
+    return rgb;
+  }
   function cssVar(name: string): string {
     return getComputedStyle(container).getPropertyValue(name).trim() || 'currentColor';
   }
@@ -184,7 +196,7 @@
           if (!map) return;
           loaded = true;
           status = 'ready';
-          const hue = ['match', ['get', 'slot'], 0, cssVar('--chart-cat-1'), 1, cssVar('--chart-cat-2'), 2, cssVar('--chart-cat-3'), cssVar('--chart-cat-4')];
+          const hue = ['match', ['get', 'slot'], 0, paint(0), 1, paint(1), 2, paint(2), 3, paint(3), paint(4)];
           const paper = cssVar('--bg');
           const ink = cssVar('--text-primary');
           const d = data();
@@ -310,16 +322,16 @@
     <p class="map-status" role="status">{statusText}</p>
   {/if}
 </div>
-<ul class="legend" aria-label="Days on the map">
+{#if !focus || ghost.length || suggestions.length}<ul class="legend" aria-label="Days on the map">
   {#each days as day, i (day.date)}
     {#if !focus || day.date === focus}<li>
-      <span class="swatch" class:dashed={i >= 4} style="--swatch: var(--chart-cat-{(i % 4) + 1})"></span>
+      <span class="swatch" class:dashed={i >= 5} style="--swatch: {dayPaint(i)}"></span>
       <span class="mono">{i + 1}</span> {day.label}
     </li>{/if}
   {/each}
   {#if suggestions.length}<li><span class="swatch ring"></span> suggestion</li>{/if}
-  {#if ghost.length}<li class="ghost-key"><span class="swatch ghost"></span> proposed (dashed, hollow pins)</li>{/if}
-</ul>
+  {#if ghost.length}<li class="ghost-key"><span class="swatch ghost"></span> suggested</li>{/if}
+</ul>{/if}
 
 <style>
   .trip-map {

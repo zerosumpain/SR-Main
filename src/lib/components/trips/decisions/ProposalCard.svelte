@@ -54,7 +54,7 @@
   const shape = $derived(p.kind === 'shape');
   const stale = $derived(!!desk.stale[p.id]);
   const working = $derived(desk.busy === key);
-  const chips = $derived(tradeoffChips(p.tradeoffs));
+  const chips = $derived(tradeoffChips(p.tradeoffs).slice(0, 4));
   const canPreview = $derived(!!onPreview && (ghostDays(p).length > 0 || p.diff.dates.length > 0 || !!p.scope.date));
   const canNudge = $derived(!legacy && (p.kind === 'swap' || p.kind === 'fill'));
   const lines = $derived(p.diff.lines.filter((l) => l && l !== 'First plan.'));
@@ -107,26 +107,12 @@
       <p class="dx-aside">Since this was suggested the plan changed. Checked again, it would now:</p>
       {#if lines.length}<ul class="pc-lines">{#each lines as l, li (li)}<li>{l}</li>{/each}</ul>{:else}<p class="dx-aside">change nothing else.</p>{/if}
     </div>
-  {:else if lines.length && !shape}
-    <details class="pc-diff">
-      <summary>What it changes ({lines.length})</summary>
-      <ul class="pc-lines">{#each lines as l, li (li)}<li>{l}</li>{/each}</ul>
-    </details>
-  {/if}
-
-  {#if p.evidence.length}
-    <p class="pc-src">
-      <span class="dx-vh">{'Sources: '}</span>{#each p.evidence as s, si (s.url)}{si ? ' · ' : ''}<a href={s.url} target="_blank" rel="noopener noreferrer">{s.title ?? hostOf(s.url)}</a>{/each}
-    </p>
   {/if}
 
   <div class="pc-acts">
     <button class="dx-btn small" type="button" disabled={!!desk.busy} onclick={use}>{working ? 'Working…' : stale ? 'Use this now' : 'Use this'}</button>
     {#if canPreview}
       <button class="dx-pen" type="button" aria-pressed={previewing} onclick={() => onPreview?.(previewing ? null : p)}>{previewing ? 'Stop preview' : 'Preview'}</button>
-    {/if}
-    {#if onCompare && !legacy}
-      <button class="dx-pen" type="button" aria-pressed={comparing} onclick={() => onCompare?.(p)}>Compare</button>
     {/if}
     <button class="dx-link" type="button" aria-expanded={rejecting} disabled={!!desk.busy} onclick={() => (legacy ? reject('not-for-us') : openReasons())}>Not this</button>
   </div>
@@ -138,11 +124,28 @@
     </div>
   {/if}
 
-  {#if canNudge}
-    <div class="pc-row" role="group" aria-label="Like {p.title}, but…">
-      <span class="dx-aside">Like this, but:</span>
-      {#each NUDGES as n (n)}<button class="dx-pen" type="button" disabled={!!desk.busy} onclick={() => desk.nudge(p, n)}>{NUDGE_LABEL[n]}</button>{/each}
-    </div>
+  {#if canNudge || p.evidence.length || (lines.length && !shape && !stale) || (onCompare && !legacy)}
+    <details class="pc-more">
+      <summary>More about it</summary>
+      {#if lines.length && !shape && !stale}
+        <p class="dx-k">What it changes</p>
+        <ul class="pc-lines">{#each lines as l, li (li)}<li>{l}</li>{/each}</ul>
+      {/if}
+      {#if canNudge}
+        <div class="pc-row" role="group" aria-label="Like {p.title}, but…">
+          <span class="dx-aside">Like this, but:</span>
+          {#each NUDGES as n (n)}<button class="dx-pen" type="button" disabled={!!desk.busy} onclick={() => desk.nudge(p, n)}>{NUDGE_LABEL[n]}</button>{/each}
+        </div>
+      {/if}
+      {#if p.evidence.length}
+        <p class="pc-src">
+          <span class="dx-vh">{'Sources: '}</span>{#each p.evidence as s, si (s.url)}{si ? ' · ' : ''}<a href={s.url} target="_blank" rel="noopener noreferrer">{s.title ?? hostOf(s.url)}</a>{/each}
+        </p>
+      {/if}
+      {#if onCompare && !legacy}
+        <button class="dx-pen" type="button" aria-pressed={comparing} onclick={() => onCompare?.(p)}>Compare with another</button>
+      {/if}
+    </details>
   {/if}
 
   {#if working}<p class="dx-note" role="status"><span class="dx-pulse" aria-hidden="true"></span> Checking it against the plan…</p>{/if}
@@ -217,7 +220,7 @@
     border: 1px dashed var(--accent);
     background: var(--accent-tint-08);
   }
-  .pc-diff summary {
+  .pc-more summary {
     cursor: pointer;
     font-family: var(--font-mono);
     font-size: var(--fs-label-xs);

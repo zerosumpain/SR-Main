@@ -43,7 +43,7 @@ export interface ProposalRequest {
   kind: 'swap' | 'fill' | 'day' | 'nudge' | 'shapes';
   target: ProposalTarget;
   nudge?: Nudge;
-  variant?: 'lighter' | 'rainy' | 'swap-days';
+  variant?: 'lighter' | 'rainy' | 'swap-days' | 'fuller';
   withDate?: string | null;
 }
 
@@ -92,6 +92,7 @@ export class DecisionDesk {
     this.note = null;
     this.change = null;
     this.fresh = null;
+    this.adding = null;
     this.#legacy.clear();
   }
 
@@ -269,6 +270,26 @@ export class DecisionDesk {
     }
   }
 
+  /** The idea being added (its place id), across the check and the change. */
+  adding = $state<string | null>(null);
+  /**
+   * One press on an idea: the server checks it against the day, and it goes in
+   * — unless it would push something else out, or does not fit, when the cards
+   * that came back stay on the page to be chosen from instead.
+   */
+  async addPlace(date: string, stage: string, placeId: string, name: string): Promise<boolean> {
+    if (this.busy || this.adding) return false;
+    this.adding = placeId;
+    try {
+      const ps = await this.request({ kind: 'fill', target: { date, stage, packPlaceId: placeId } }, `add:${placeId}`, `part:${date}:${stage}`);
+      const one = ps.find((p) => p.title === name);
+      if (!one || !one.tradeoffs.fits || one.tradeoffs.pushesOut.length) return false;
+      return await this.accept(one);
+    } finally {
+      this.adding = null;
+    }
+  }
+
   nudge(p: Proposal, nudge: Nudge): Promise<Proposal[]> {
     // Keep the nudged proposal known locally so its group can be retired.
     if (!this.local.some((x) => x.id === p.id)) this.local = [...this.local, p];
@@ -292,7 +313,7 @@ export class DecisionDesk {
         this.#fail('undo', errorText(r));
         return false;
       }
-      const card = changeCard(++this.#seq, title ?? `Undone — back to how it was at version ${toVersion}`, { ...r.body, undo: null });
+      const card = changeCard(++this.#seq, title ?? 'Undone. The plan is as it was before', { ...r.body, undo: null });
       this.change = { ...card, redoTo: title ? null : undone };
       await this.#hooks.reload();
       return true;

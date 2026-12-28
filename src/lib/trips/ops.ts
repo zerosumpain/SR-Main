@@ -37,6 +37,12 @@ import { readProposalDrafts, readQuestionDrafts, type ProposalDraft, type Questi
 
 /** The most ops one turn may apply. */
 export const MAX_OPS = 25;
+/**
+ * …and when the server chose them itself from places already researched (a
+ * whole-trip plan, every gap filled): a five-day plan is more than 25 places,
+ * and a cap that cut its end off left the last day empty.
+ */
+export const MAX_OWN_OPS = 60;
 
 export interface PlacedResult {
   name: string;
@@ -262,9 +268,10 @@ export async function applyOps(rawOps: unknown[], ctx: OpContext, fx: OpEffects)
   const out: ApplyResult = { applied: [], rejected: [], research: [], suggest: [], changed: false };
   const reject = (op: unknown, reason: string) => out.rejected.push({ op: (isObj(op) ? op : { op: 'unknown' }) as TripOp, reason });
 
+  const most = fx.trustsPlaces ? MAX_OWN_OPS : MAX_OPS;
   for (const [i, raw] of rawOps.entries()) {
-    if (i >= MAX_OPS) {
-      reject(raw, `At most ${MAX_OPS} changes in one turn.`);
+    if (i >= most) {
+      reject(raw, `At most ${most} changes in one turn.`);
       continue;
     }
     if (!isObj(raw) || typeof raw.op !== 'string') {

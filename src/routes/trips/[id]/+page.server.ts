@@ -10,6 +10,8 @@ import { decisionsWire, type DecisionsWire } from '$lib/trips/decisions.bundle.s
 import { questionPushOff } from '$lib/trips/decisions.store.server';
 import { EMPTY_PACK } from '$lib/trips/decisions';
 import { rosterNames } from '$lib/trips/roster-names.server';
+import { NO_IDEAS, tripIdeas } from '$lib/trips/suggest.server';
+import { readView } from '$lib/components/trips/line/trip-line';
 
 // One trip: the planning conversation (v2), the latest solved plan with its
 // guidance and what changed, and the constraints the conversation set (intake,
@@ -48,6 +50,10 @@ export const load: PageServerLoad = async (event) => {
   if (latest) startGuidance(owner, trip.id, 'all');
   const plan = latest ? await withGuidance(trip.id, latest.plan) : null;
   const today = localDateIn(trip.timeZone, new Date());
+  const ideas = await tripIdeas(trip, latest?.plan ?? null, state, today).catch((err) => {
+    console.warn('[trips] ideas unavailable:', (err as Error)?.message);
+    return NO_IDEAS;
+  });
   return {
     trip,
     stays: state.stays,
@@ -76,10 +82,8 @@ export const load: PageServerLoad = async (event) => {
     // v8.1: the owner's own question notifications for this trip.
     questionPushes: !(await questionPushOff(trip.id).catch(() => [] as string[])).includes(owner.trim().toLowerCase()),
     family,
-    /** v4: the studio's open tab — ?day=YYYY-MM-DD, else the overview. */
-    initialDay: (() => {
-      const d = event.url.searchParams.get('day');
-      return d && /^\d{4}-\d{2}-\d{2}$/.test(d) && latest?.plan.days.some((x) => x.date === d) ? d : 'overview';
-    })(),
+    ideas,
+    /** What the page opens on: `?day=YYYY-MM-DD`, or `?view=book|decide|know`, else the whole trip. */
+    initialView: readView(event.url.searchParams, latest?.plan.days.map((d) => d.date) ?? []),
   };
 };

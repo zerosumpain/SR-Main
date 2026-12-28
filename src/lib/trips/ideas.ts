@@ -70,6 +70,9 @@ function isOpen(stop: PlannedStop, index: number, day: PlannedDay, meal: MealRol
   return !!meal && stop.kind === 'meal' && stop.id.endsWith(`:${meal}`);
 }
 
+/** When a stop really begins: after any wait for it. */
+const begins = (s: PlannedStop): number => s.arriveMin + Math.round((s.waitSec ?? 0) / 60);
+
 /**
  * The open slot to fill. With `afterStopId`/`beforeStopId`, the gap between
  * those two stops; otherwise the largest gap touching the stage: from the
@@ -91,7 +94,8 @@ export function computeGap(plan: SolvedPlan, date: string, stage: DayStage, betw
     if (!wishInMorning) meal = 'breakfast';
   }
   const fixed = stops.map((s, i) => ({ s, i })).filter(({ s, i }) => !isOpen(s, i, day, meal));
-  const end = (s: PlannedStop, which: 'before' | 'after'): GapEnd => ({ stopId: s.id, title: s.title, location: s.location, min: which === 'before' ? s.departMin : s.arriveMin });
+  const end = (s: PlannedStop, which: 'before' | 'after'): GapEnd => ({ stopId: s.id, title: s.title, location: s.location, min: which === 'before' ? s.departMin : begins(s) });
+  // Getting to lunch at 09:30 and waiting for it is a free morning, not a full one.
 
   let a: PlannedStop | undefined;
   let b: PlannedStop | undefined;
@@ -110,7 +114,7 @@ export function computeGap(plan: SolvedPlan, date: string, stage: DayStage, betw
         stageOfId.get(y.id) === stage ||
         stops.slice(fixed[k].i + 1, fixed[k + 1].i).some((s) => stageOfId.get(s.id) === stage) ||
         (rank(stageOfId.get(x.id)) < rank(stage) && rank(stageOfId.get(y.id)) > rank(stage));
-      const gapMin = y.arriveMin - x.departMin;
+      const gapMin = begins(y) - x.departMin;
       if (touches && gapMin > best) {
         best = gapMin;
         a = x;
@@ -129,7 +133,7 @@ export function computeGap(plan: SolvedPlan, date: string, stage: DayStage, betw
   }
   if (!a || !b) return null;
   const replaces = meal ? (stops.find((s) => s.kind === 'meal' && s.id.endsWith(`:${meal}`) && s.arriveMin >= a!.departMin && s.departMin <= b!.arriveMin)?.id ?? null) : null;
-  return { date, stage, before: end(a, 'before'), after: end(b, 'after'), freeMin: Math.max(0, b.arriveMin - a.departMin), meal, replacesStopId: replaces };
+  return { date, stage, before: end(a, 'before'), after: end(b, 'after'), freeMin: Math.max(0, begins(b) - a.departMin), meal, replacesStopId: replaces };
 }
 
 /** Why `computeGap` found no slot, in words the phone shows as the answer. */

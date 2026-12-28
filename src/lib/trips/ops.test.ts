@@ -215,6 +215,14 @@ describe('applyOps', () => {
     expect(r.applied).toHaveLength(MAX_OPS);
     expect(r.rejected).toHaveLength(2);
   });
+
+  it('a plan the server composed itself is not cut off at the end', async () => {
+    const { fx } = fakes();
+    const many = Array.from({ length: MAX_OPS + 10 }, () => ({ op: 'suggestNearby', near: null, theme: null }));
+    const r = await applyOps(many, ctx(), { ...fx, trustsPlaces: true });
+    expect(r.applied).toHaveLength(MAX_OPS + 10);
+    expect(r.rejected).toEqual([]);
+  });
 });
 
 describe('links', () => {

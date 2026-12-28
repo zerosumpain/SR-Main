@@ -30,6 +30,7 @@ import { metresBetween } from './nearby-ideas';
 import { optionFit, type OptionDraft, type PlanOption } from './options';
 import { emptyFacts } from './research';
 import { stagedStops } from './stages';
+import { fillPicks, namedOf, picksToOps, placeCost, samePlace, slotContext, type Ranker, type SlotContext, type TripContext } from './suggest';
 
 /** At most this many pack places are dry-run for one swap or fill (the < 2 s budget). */
 export const MAX_CANDIDATES = 12;
@@ -124,7 +125,8 @@ export function slotDistance(slot: Slot, at: LatLng, fallback: LatLng | null = n
 }
 
 /**
- * Pack places worth dry-running for a slot, nearest first: candidates only
+ * Pack places worth dry-running for a slot, best first (nearest first when
+ * nothing is known about the day or the people): candidates only
  * (not planned, not turned down), not already a wish, open that day as far as
  * their facts say (unknown counts as open), and the right kind.
  */
@@ -153,21 +155,30 @@ export function unlikeness(p: Pick<PackPlace, 'kind' | 'durationMin' | 'indoor'>
   return pen;
 }
 
-export function rankCandidates(places: PackPlace[], slot: Slot, wishes: Wish[], opts: { limit?: number; exclude?: Set<string>; anchor?: LatLng | null; like?: Likeness | null } = {}): Candidate[] {
+export function rankCandidates(places: PackPlace[], slot: Slot, wishes: Wish[], opts: { limit?: number; exclude?: Set<string>; anchor?: LatLng | null; like?: Likeness | null; ctx?: SlotContext | null } = {}): Candidate[] {
   const titles = new Set(wishes.filter((w) => !w.skipped).map((w) => w.title.trim().toLowerCase()));
   const osm = new Set(wishes.filter((w) => !w.skipped && w.place?.osmId).map((w) => w.place!.osmId as string));
   const meal = slot.replaces ? (slot.replaces.replacesMeal ?? null) : slot.gap.meal;
+  const planned = wishes.filter((w) => !w.skipped).map((w) => ({ name: w.title, location: w.place?.location ?? null, eats: !!w.replacesMeal }));
   return places
     .filter((p) => p.status === 'candidate' && !opts.exclude?.has(p.id))
     .filter((p) => !titles.has(p.name.trim().toLowerCase()) && !(p.place.osmId && osm.has(p.place.osmId)))
+    // One place under two names is not a new idea.
+    .filter((p) => !opts.ctx || !planned.some((w) => samePlace(w, namedOf(p))))
     .filter((p) => kindFits(p.kind, meal))
+    // A coffee is no swap for a church.
+    .filter((p) => !!meal || !opts.like?.kind || EAT.includes(opts.like.kind) || !EAT.includes(p.kind))
     .filter((p) => {
       const w = windowsOn(packFacts(p), slot.date);
       return w === null || w.length > 0;
     })
-    .map((p) => ({ place: p, distanceM: slotDistance(slot, p.place.location, opts.anchor ?? null), pen: unlikeness(p, opts.like) }))
-    .sort((a, b) => a.distanceM + a.pen - (b.distanceM + b.pen) || a.place.name.localeCompare(b.place.name))
-    .map(({ pen: _pen, ...c }) => c)
+    .map((p) => {
+      const distanceM = slotDistance(slot, p.place.location, opts.anchor ?? null);
+      // With the day and the people known (./suggest), near is only part of what makes a good idea.
+      return { place: p, distanceM, cost: (opts.ctx ? placeCost(p, slot, distanceM, opts.ctx).cost : distanceM) + unlikeness(p, opts.like) };
+    })
+    .sort((a, b) => a.cost - b.cost || a.place.name.localeCompare(b.place.name))
+    .map(({ cost: _cost, ...c }) => c)
     .slice(0, opts.limit ?? MAX_CANDIDATES);
 }
 
@@ -307,6 +318,50 @@ export function packDraft(p: PackPlace, slot: Slot, group: string): ProposalDraf
 }
 
 // ── Day variants ───────────────────────────────────────────────────────────
+
+/** `./suggest`'s questions about slots and places, answered with this module's rules. */
+export function rankerFor(t: TripContext): Ranker {
+  // `computeGap` reads an untouched morning as a search for breakfast, and a
+  // day with nothing in it as over by nine. For an idea of what to DO, both
+  // are a free morning.
+  const gapOf = (plan: SolvedPlan, date: LocalDate, stage: DayStage): Gap | null => {
+    const gap = computeGap(plan, date, stage);
+    if (!gap || stage !== 'morning' || gap.meal !== 'breakfast') return gap;
+    const from = Math.max(gap.before.min, 9 * 60 + 15);
+    const day = plan.days.find((d) => d.date === date);
+    const empty = !day?.stops.some((s) => s.kind === 'wish' || s.kind === 'transport');
+    const to = empty ? Math.max(gap.after.min, 12 * 60 + 30) : gap.after.min;
+    return { ...gap, before: { ...gap.before, min: from }, after: { ...gap.after, min: to }, freeMin: Math.max(0, to - from), meal: null, replacesStopId: null };
+  };
+  return {
+    gapOf,
+    slotOf: (plan, date, stage) => {
+      const r = slotFor(plan, t.wishes, t.bookings, 'fill', { date, stage });
+      const gap = gapOf(plan, date, stage);
+      return r.ok && gap ? { ...r.slot, gap } : null;
+    },
+    rank: (places, slot, limit, exclude, also = []) => {
+      const ctx = slotContext(t, slot);
+      const had = places.filter((p) => exclude.has(p.id)).map(namedOf);
+      const out: Candidate[] = [];
+      for (const c of rankCandidates(places, slot, t.wishes, { limit: 60, exclude, anchor: t.anchor, ctx: { ...ctx, dayKinds: [...ctx.dayKinds, ...also] } })) {
+        if (out.length >= limit) break;
+        if ([...had, ...out.map((x) => namedOf(x.place))].some((x) => samePlace(x, namedOf(c.place)))) continue;
+        out.push(c);
+      }
+      return out;
+    },
+  };
+}
+
+/** "Fill the gaps": the best places for the open parts of one day, or of every day (`date` null). */
+export function fullerOps(t: TripContext, pace: Trip['pace'], date: LocalDate | null): { ok: true; ops: TripOp[]; added: string[] } | Refusal {
+  const dates = date ? [date] : t.plan.days.map((d) => d.date);
+  if (date && !t.plan.days.some((d) => d.date === date)) return { ok: false, status: 404, error: 'That day is not in the plan.' };
+  const picks = fillPicks(t, rankerFor(t), pace, dates);
+  if (!picks.length) return { ok: false, status: 409, error: date ? `${dayLabel(date)} has no gaps the research can fill.` : 'There are no gaps the research can fill.' };
+  return { ok: true, ops: picksToOps(picks, packWish), added: picks.map((p) => p.place.name) };
+}
 
 /** The wishes planned on a date that the person has not fixed (locked, timed, booked never move). */
 export function movableOn(plan: SolvedPlan, wishes: Wish[], bookings: Booking[], date: LocalDate): Wish[] {
@@ -483,7 +538,7 @@ export function openSlot(plan: SolvedPlan, from: LocalDate): { date: LocalDate; 
 
 // ── Requests (lenient readers for the routes) ──────────────────────────────
 
-export type DayVariant = 'lighter' | 'rainy' | 'swap-days';
+export type DayVariant = 'lighter' | 'rainy' | 'swap-days' | 'fuller';
 
 export interface ProposalRequest {
   kind: 'swap' | 'fill' | 'day' | 'nudge' | 'shapes';
@@ -516,11 +571,12 @@ export function readProposalRequest(raw: unknown): { ok: true; request: Proposal
     packPlaceId: text(t.packPlaceId, 80),
   };
   const nudge = NUDGE_SET.includes(raw.nudge as Nudge) ? (raw.nudge as Nudge) : null;
-  const variant = raw.variant === 'lighter' || raw.variant === 'rainy' || raw.variant === 'swap-days' ? raw.variant : null;
+  const variant = raw.variant === 'lighter' || raw.variant === 'rainy' || raw.variant === 'swap-days' || raw.variant === 'fuller' ? raw.variant : null;
   const withDate = isDate(raw.withDate) ? raw.withDate : null;
   if (kind === 'swap' && !target.stopId && !target.wishId) return { ok: false, error: 'Say which stop to swap.' };
   if (kind === 'fill' && (!target.date || (!target.stage && !target.packPlaceId))) return { ok: false, error: 'Say which day and which part of it.' };
-  if (kind === 'day' && (!target.date || !variant)) return { ok: false, error: "Say which day, and 'lighter', 'rainy' or 'swap-days'." };
+  // 'fuller' with no day fills every day of the trip.
+  if (kind === 'day' && (!variant || (!target.date && variant !== 'fuller'))) return { ok: false, error: "Say which day, and 'lighter', 'rainy', 'fuller' or 'swap-days'." };
   if (kind === 'nudge' && (!target.proposalId || !nudge)) return { ok: false, error: 'Say which proposal, and closer, cheaper, less-walking, quieter or more-like-this.' };
   return { ok: true, request: { kind, target, nudge, variant, withDate } };
 }
