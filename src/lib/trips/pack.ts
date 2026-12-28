@@ -243,6 +243,11 @@ export interface PackCandidate {
   sitelinks: number | null;
   /** The Wikidata entry's image (P18) file name. */
   imageFile: string | null;
+  /** A walk or ride (./pack-routes): what it is, how long it takes (measured, so the write-up cannot change it), and where to see it. */
+  about?: string;
+  durationMin?: number;
+  hard?: boolean;
+  links?: Source[];
 }
 
 /** OSM tags → our kind; null for something the pack does not keep. */
@@ -595,10 +600,13 @@ const DEFAULT_INDOOR: Partial<Record<PackKind, boolean>> = { museum: true, churc
 
 /** A candidate and its write-up → the stored place. Unchecked facts are listed as unknown. */
 export function packPlaceOf(c: PackCandidate, w: Written | null, image: PlaceImage | null, checkedAt: string): Omit<PackPlace, 'id'> {
-  const kind = w?.kind && isFood(w.kind) === isFood(c.kind) ? w.kind : c.kind;
-  const durationMin = w?.durationMin ?? DEFAULT_MIN[kind];
-  const indoor = w?.indoor ?? DEFAULT_INDOOR[kind] ?? null;
+  const route = c.tags.includes('route');
+  const kind = !route && w?.kind && isFood(w.kind) === isFood(c.kind) ? w.kind : c.kind;
+  const durationMin = c.durationMin ?? w?.durationMin ?? DEFAULT_MIN[kind];
+  const indoor = route ? false : (w?.indoor ?? DEFAULT_INDOOR[kind] ?? null);
+  const why = c.about ?? w?.why ?? null;
   const sources: Source[] = [
+    ...(c.links ?? []),
     ...(w?.sources ?? []),
     ...(c.wikidata ? [{ url: `https://www.wikidata.org/wiki/${c.wikidata}`, title: 'Wikidata' }] : []),
     ...(isWikidataKey(c.osmId) ? [] : [{ url: `https://www.openstreetmap.org/${c.osmId}`, title: 'OpenStreetMap contributors' }]),
@@ -612,7 +620,7 @@ export function packPlaceOf(c: PackCandidate, w: Written | null, image: PlaceIma
     officialUrl: c.website,
     priceText: w?.costText ?? null,
     typicalVisitSec: durationMin * 60,
-    summary: w?.why ?? null,
+    summary: why,
     sources,
   };
   facts.unknown = [
@@ -626,11 +634,11 @@ export function packPlaceOf(c: PackCandidate, w: Written | null, image: PlaceIma
     kind,
     tags,
     place: { name: c.name, location: c.location, osmId: isWikidataKey(c.osmId) ? null : c.osmId, address: c.address },
-    why: w?.why ?? null,
+    why,
     neighbourhood: w?.neighbourhood ?? null,
     durationMin,
     indoor,
-    kidFriendly: w?.kidFriendly ?? (kind === 'kids' ? true : null),
+    kidFriendly: c.hard ? false : (w?.kidFriendly ?? (kind === 'kids' ? true : null)),
     costText: w?.costText ?? (c.tags.includes('free') ? 'Free' : null),
     lessVisited: lessVisitedOf(c),
     bookingRequired: w?.bookingRequired ?? null,

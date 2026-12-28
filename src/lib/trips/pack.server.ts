@@ -74,6 +74,7 @@ import {
   ENOUGH_FOOD,
   ENOUGH_SIGHTS,
 } from './pack';
+import { routeCandidates, routesQuery, selectRoutes, wantsRoutes } from './pack-routes';
 import { emptyFacts } from './research';
 import { nominatimAround, overpass, findPlace } from './research.server';
 import { getTripById, loadState, type TripRecord } from './store.server';
@@ -357,7 +358,9 @@ async function build(trip: TripRecord, handle: JobHandle | null, deps: PackDeps)
   const anchors = heart ? [heart] : where.anchors;
   const highlights = selectHighlights(mergeSamePlaces(highlightCands), KEEP_HIGHLIGHTS, exclude);
   let sights = highlights;
+  let country = false;
   for (const ring of SEARCH_RINGS) {
+    country = ring !== SEARCH_RINGS[0];
     const sightCands = await osmCandidates([sightsQuery(anchors, ring.sightsM), placesQuery(anchors, ring.sightsM)], SIGHT_TERMS, anchors, ring.sightsM, false, deps);
     await addFame(sightCands, deps);
     const nearby = selectSights(mergeSamePlaces(sightCands), KEEP_SIGHTS, new Set([...exclude, ...highlights.flatMap((h) => [h.osmId, h.name.toLowerCase()])]));
@@ -367,7 +370,10 @@ async function build(trip: TripRecord, handle: JobHandle | null, deps: PackDeps)
     if (sights.length >= ENOUGH_SIGHTS) break;
     await check(handle);
   }
-  stage('places', 'done', sights.length ? `Found ${sights.length} places` : 'OpenStreetMap had nothing to add just now');
+  // In the country, or with bikes, the day may be a route rather than a sight.
+  const routes = country || trip.modes.includes('cycle') ? selectRoutes(routeCandidates(await deps.overpass(routesQuery(anchors)).catch(() => null), anchors), undefined, exclude) : [];
+  if (country) sights = sights.slice(0, KEEP_SIGHTS - routes.length);
+  stage('places', 'done', sights.length || routes.length ? `Found ${sights.length} places${routes.length ? ` and ${routes.length} walks and rides` : ''}` : 'OpenStreetMap had nothing to add just now');
   await check(handle);
 
   // 2. Food
@@ -388,7 +394,7 @@ async function build(trip: TripRecord, handle: JobHandle | null, deps: PackDeps)
   // 3. Hours on the dates
   stage('hours', 'running');
   await writePack(trip.id, { stage: label('hours') });
-  const kept = [...sights, ...food];
+  const kept = [...sights, ...routes, ...food];
   const asFacts = kept.map((c) => ({ name: c.name, facts: c.openingHours ? { ...emptyFacts('brief', checkedAt), openingHoursText: c.openingHours } : null }));
   const closed = closedOnDates(asFacts, dates);
   const known = kept.filter((c) => c.openingHours).length;
@@ -531,6 +537,7 @@ export async function morePlaces(trip: TripRecord, theme: string | null, handle:
     picked = (ask.food ? selectFood(cands, 12, exclude) : selectSights(cands, 12, exclude)).slice(0, 12);
     if (picked.length) break;
   }
+  if (wantsRoutes(theme)) picked = [...selectRoutes(routeCandidates(await deps.overpass(routesQuery(anchors)).catch(() => null), anchors), 8, exclude), ...picked].slice(0, 12);
   stage('places', 'done', picked.length ? `${picked.length} more` : 'Nothing new nearby');
   await check(handle);
 

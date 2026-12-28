@@ -26,8 +26,9 @@
 import { windowsOn } from '$lib/trips/solver';
 import type { PackCalendarItem, PackKind, PackPlace } from './decisions';
 import type { Gap } from './ideas';
-import type { Booking, DayStage, LatLng, LocalDate, MealOption, Pace, PartOfDay, PlaceImage, PlannedDay, SolvedPlan, TravellerProfile, TripOp, Wish } from './model';
+import type { Booking, DayStage, LatLng, LocalDate, MealOption, Pace, PartOfDay, PlaceImage, PlannedDay, SolvedPlan, TravellerProfile, TravelMode, TripOp, Wish } from './model';
 import { metresBetween } from './nearby-ideas';
+import { waysThere, type WayThere } from './pack-routes';
 import { stagedStops } from './stages';
 import type { Candidate, Slot } from './proposals';
 
@@ -94,6 +95,10 @@ export interface SlotContext {
   wet: boolean;
   /** Days from today to the slot, when known: a place that wants booking sooner than that is a poor idea. */
   daysAway: number | null;
+  /** How they get about: a bike ride is no idea without a bike. */
+  modes?: readonly TravelMode[];
+  /** Sunset, local minutes, when the research knows it. */
+  sunsetMin?: number | null;
 }
 
 export interface Weighed {
@@ -142,6 +147,13 @@ export function placeCost(p: PackPlace, slot: Pick<Slot, 'date' | 'stage' | 'gap
   }
   if (slot.stage === 'afternoon' && p.kind === 'viewpoint') good(300, 'Good light late in the day');
   if (slot.stage === 'afternoon' && p.kind === 'gelato') good(200, 'An afternoon stop');
+
+  // A walk or a ride: the thing to do in the country, with a bike and by daylight.
+  if (p.tags.includes('route')) {
+    if (p.tags.includes('cycling') && !ctx.modes?.includes('cycle')) bad(6000);
+    else good(distanceM <= WALKABLE_M ? 1500 : 900, distanceM <= WALKABLE_M ? (p.tags.includes('cycling') ? 'A ride from near the door' : 'A walk from near the door') : null);
+    if (ctx.sunsetMin && slot.gap.before.min + (p.durationMin ?? 60) > ctx.sunsetMin) bad(5000);
+  }
 
   // The weather.
   if (ctx.wet) {
@@ -236,14 +248,23 @@ export interface TripContext {
   today: LocalDate | null;
   /** Where they stay (or the centre), for a slot with no located neighbour. */
   anchor: LatLng | null;
+  modes?: readonly TravelMode[];
 }
 
-export function slotContext(t: Pick<TripContext, 'plan' | 'wishes' | 'places' | 'calendar' | 'taste' | 'today'>, slot: Pick<Slot, 'date' | 'replaces'>): SlotContext {
+/** "Light from about 08:23 to 15:44" → 944. */
+export function sunsetOf(calendar: PackCalendarItem[]): number | null {
+  const m = /\bto (\d{1,2}):(\d{2})/.exec(calendar.find((c) => c.kind === 'sun')?.text ?? '');
+  return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+}
+
+export function slotContext(t: Pick<TripContext, 'plan' | 'wishes' | 'places' | 'calendar' | 'taste' | 'today' | 'modes'>, slot: Pick<Slot, 'date' | 'replaces'>): SlotContext {
   return {
     taste: t.taste,
     dayKinds: dayKinds(t.plan.days.find((d) => d.date === slot.date), t.wishes, t.places, slot.replaces?.wishId ?? null),
     wet: wetOn(t.calendar, slot.date),
     daysAway: t.today ? daysBetween(t.today, slot.date) : null,
+    modes: t.modes,
+    sunsetMin: sunsetOf(t.calendar),
   };
 }
 
@@ -301,6 +322,8 @@ export interface Suggestion {
   walkMin: number | null;
   /** How far it is, when it is too far to walk. */
   awayKm?: number;
+  /** Roughly how long by each way worth taking, when it is more than a stroll. */
+  ways?: WayThere[];
   needsBooking: boolean;
 }
 
@@ -352,6 +375,7 @@ export function suggestTrip(t: TripContext, r: Ranker, limit = 3): OpenIdeas[] {
         costText: c.place.costText,
         reasons: placeCost(c.place, slot, c.distanceM, ctx).reasons.slice(0, 2),
         walkMin: c.distanceM <= WALKABLE_M ? Math.max(1, Math.round(c.distanceM / WALK_M_PER_MIN)) : null,
+        ...(waysThere(c.distanceM, t.modes ?? []).some((w) => w.mode !== 'walk') ? { ways: waysThere(c.distanceM, t.modes ?? []) } : {}),
         ...(Number.isFinite(c.distanceM) && c.distanceM > WALKABLE_M ? { awayKm: Math.round(c.distanceM / 1000) } : {}),
         needsBooking: c.place.bookingRequired === true,
       }));

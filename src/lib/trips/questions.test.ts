@@ -132,9 +132,10 @@ describe('somewhere with nothing in walking distance', () => {
 
   it('asks how they will get about, and a car is one press', () => {
     const [q] = researchQuestions(ctx({ places: country }));
-    expect(q).toMatchObject({ key: 'research:car', assume: false, defaultIndex: 2 });
+    expect(q).toMatchObject({ key: 'research:car', assume: false, defaultIndex: 3 });
     expect(q.answers.map((a) => [a.label, a.ops])).toEqual([
       ['We have a car', [{ op: 'setTrip', fields: { modes: ['walk', 'drive'] } }]],
+      ['A car and bikes', [{ op: 'setTrip', fields: { modes: ['walk', 'cycle', 'drive'] } }]],
       ['By taxi', [{ op: 'setTrip', fields: { modes: ['walk', 'taxi'] } }]],
       ['Walking and buses', []],
     ]);

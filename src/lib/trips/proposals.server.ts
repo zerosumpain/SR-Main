@@ -160,6 +160,7 @@ function tripContext(b: Base, caller: Pick<ProposalCaller, 'isOwner'>, deps: Pic
     taste: tasteFrom(caller.isOwner ? b.trip.profile : travellersOnly(b.trip.profile), b.trip.notes),
     today: localDateIn(b.trip.timeZone, new Date((deps.now ?? Date.now)())),
     anchor: b.state.stays[0]?.location ?? null,
+    modes: b.trip.modes,
   };
 }
 

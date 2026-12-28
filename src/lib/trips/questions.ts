@@ -314,10 +314,11 @@ export function researchQuestions(c: GenContext): Draft[] {
         why: 'The plan is set to walking and public transport',
         answers: [
           { label: 'We have a car', ops: [{ op: 'setTrip', fields: { modes: [...c.trip.modes, 'drive'] } }] },
+          { label: 'A car and bikes', ops: [{ op: 'setTrip', fields: { modes: [...new Set([...c.trip.modes, 'cycle' as const, 'drive' as const])] } }] },
           { label: 'By taxi', ops: [{ op: 'setTrip', fields: { modes: [...c.trip.modes, 'taxi'] } }] },
           { label: 'Walking and buses', ops: [] },
         ],
-        defaultIndex: 2,
+        defaultIndex: 3,
         ifSkipped: 'If you skip: the plan uses buses and trains, which may be few.',
         audience: 'owner',
         assume: false,
