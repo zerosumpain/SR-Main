@@ -160,17 +160,18 @@ trigger (cron) → tavily-search (query with date) → transform (dedup) → llm
 ```json
 {
   "query": "UK government civil service education data strategy {{date}}",
-  "searchDepth": "advanced",
+  "searchDepth": "basic",
+  "searchReason": "A daily news scan: basic finds the same stories, and Brave runs it free.",
   "topic": "news",
   "maxResults": 8,
-  "excludeDomains": ["globalgovernmentforum.com"],
-  "includeAnswer": true
+  "excludeDomains": ["globalgovernmentforum.com"]
 }
 ```
 
 **Key Tavily search parameters:**
 - `topic: "news"` — biases towards recent articles (much better than default `"general"` for daily workflows)
-- `searchDepth: "advanced"` — broader search (already default on most configs here)
+- `searchDepth` — leave it `"basic"`: Brave answers first, free for 900 searches a month, then Tavily at 1 credit. `"advanced"` always goes to Tavily and costs 2 credits a run; use it only when basic was tried and its snippets were too thin. `includeAnswer: true` also goes to Tavily.
+- `searchReason` — one sentence on why these options. It is shown to John, so always fill it in.
 - `excludeDomains: ["..."]` — block domains that dominate results
 - `days` / `fromDate` / `toDate` — time-range scoping (check current node schema for availability)
 - `maxResults: 8` (or higher) — more candidates means the LLM can pick diverse topics even after dedup

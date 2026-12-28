@@ -2,19 +2,24 @@
  * The search balancer — every web search the site makes comes through here.
  *
  * Two providers stand behind it: Tavily (`./tavily`) and Brave Search
- * (`./brave`). Brave's monthly allowance is the larger, so a search goes to
- * whichever provider has more of its month left, in proportion: with 14,000
- * Brave requests and 400 Tavily searches remaining, about 97% of searches go
- * to Brave. Both run down together instead of one running out mid-month.
+ * (`./brave`). Brave answers first while it has free searches left this month,
+ * then Tavily. Tavily's smaller allowance is kept for what only it can do:
+ * page extraction, advanced depth and written answers.
  *
- * What overrides the proportion:
+ * Brave's plan is metered with no monthly cap, which its headers report as a
+ * limit of 0. That 0 means "no cap", not "none left": read as the latter it
+ * sent nearly every search to Tavily until 2026-12-28. What stands in for the
+ * cap is the month's included credit, counted from our own ledger
+ * (`./brave-usage`, `BRAVE_FREE_SEARCHES`).
+ *
+ * What overrides that order:
  * - A provider with no key is never chosen. With one key configured, the
  *   balancer is that provider plus a retry, exactly as search was before.
  * - A request only Tavily serves well — an `includeAnswer` (Brave writes no
  *   answer), an `advanced` depth (Tavily's richer passages), or a query or
  *   domain list longer than Brave accepts — goes to Tavily first.
- * - Brave's burst limit (one request a second on its base plans) is tracked
- *   here. A search that would exceed it goes to Tavily instead, so a research
+ * - Brave's burst limit (50 requests a second on this plan, by its headers) is
+ *   tracked here. A search that would exceed it goes to Tavily instead, so a research
  *   run's parallel fan-out spreads over both providers rather than queueing.
  *   When Brave is the only choice, each search reserves the next free slot
  *   before it waits, so a queue of them goes out one slot apart rather than
@@ -35,6 +40,8 @@
 import { loadKeys } from '$lib/llm/keys';
 import { countBraveSearch, searchCredits } from '$lib/context/research-meter';
 import { cachedTavilyAccountUsage, tavilyAccountUsage } from './tavily-usage';
+import { cachedBraveSearches, refreshBraveSearches } from './brave-usage';
+import { BRAVE_FREE_SEARCHES } from './search-choice';
 import { tavilySearch, TavilyHttpError, type TavilySearchResponse, type TavilySearchResult } from './tavily';
 import { braveSearch, braveCanServe, getBraveApiKey, BraveHttpError, type BraveRateLimits } from './brave';
 import type { SearchProvider, SearchQuota } from './tavily-ledger';
@@ -44,6 +51,8 @@ export type WebSearchResult = TavilySearchResult;
 export interface WebSearchResponse extends TavilySearchResponse {
   /** Which provider answered. */
   provider: SearchProvider;
+  /** Why it was that one, and at what cost, in words. */
+  why: string;
 }
 
 export interface WebSearchOptions {
@@ -69,12 +78,10 @@ export interface WebSearchOptions {
 /** Which providers have a key. Read per search: either key can change at runtime. */
 export type ProviderKeys = Record<SearchProvider, boolean>;
 
-/**
- * What each provider is assumed to have left before it has said. Tavily's
- * figure comes from its usage endpoint within a minute of the first search;
- * Brave's from the headers on its first response.
- */
-const DEFAULT_REMAINING: Record<SearchProvider, number> = { tavily: 1_000, brave: 2_000 };
+/** Tavily's allowance until its usage endpoint answers, within a minute of the first search. */
+const DEFAULT_TAVILY_LEFT = 1_000;
+/** Brave requests a second until its headers say. Too high costs one refused request, handed to Tavily. */
+const DEFAULT_BRAVE_BURST = 10;
 const RETRY_DELAY_MS = 2_000;
 /** Rest after a refused key, a server error or a dropped connection. */
 const SHORT_REST_MS = 5 * 60_000;
@@ -82,6 +89,8 @@ const SHORT_REST_MS = 5 * 60_000;
 const LIMIT_REST_MS = 60 * 60_000;
 /** Never rest longer than a month, whatever a header claims. */
 const MAX_REST_MS = 31 * 86_400_000;
+
+const NAME: Record<SearchProvider, string> = { tavily: 'Tavily', brave: 'Brave' };
 
 interface State {
   restUntil: Record<SearchProvider, number>;
@@ -95,20 +104,17 @@ function freshState(): State {
   return {
     restUntil: { tavily: 0, brave: 0 },
     restReason: { tavily: null, brave: null },
-    // One a second until Brave's headers say otherwise.
-    brave: { monthly: null, monthlyAt: null, burstLimit: 1, burstWindowMs: 1_000, sent: [] },
+    brave: { monthly: null, monthlyAt: null, burstLimit: DEFAULT_BRAVE_BURST, burstWindowMs: 1_000, sent: [] },
     served: { tavily: 0, brave: 0 },
     lastError: { tavily: null, brave: null },
   };
 }
 
 let state = freshState();
-let random: () => number = Math.random;
 
-/** Test seam — forgets rests, quotas and counts, and fixes the dice if given. */
-export function resetSearchBalancer(rng: () => number = Math.random): void {
+/** Test seam — forgets rests, quotas and counts. */
+export function resetSearchBalancer(): void {
   state = freshState();
-  random = rng;
 }
 
 export async function providerKeys(): Promise<ProviderKeys> {
@@ -135,9 +141,12 @@ function braveMonthly(now: number): SearchQuota | null {
 export function remainingSearches(depth: 'basic' | 'advanced' = 'basic', now = Date.now()): Record<SearchProvider, number> {
   const tavily = cachedTavilyAccountUsage();
   const tavilyLeft =
-    tavily && tavily.limit !== null ? Math.max(0, tavily.limit - tavily.used) / searchCredits(depth) : DEFAULT_REMAINING.tavily;
-  const brave = braveMonthly(now)?.remaining;
-  return { tavily: tavilyLeft, brave: typeof brave === 'number' ? Math.max(0, brave) : DEFAULT_REMAINING.brave };
+    tavily && tavily.limit !== null ? Math.max(0, tavily.limit - tavily.used) / searchCredits(depth) : DEFAULT_TAVILY_LEFT;
+  const monthly = braveMonthly(now);
+  const free = Math.max(0, BRAVE_FREE_SEARCHES - (cachedBraveSearches(now) ?? 0));
+  // A limit of 0 is Brave's way of saying the plan has no monthly cap.
+  const capped = monthly?.limit && typeof monthly.remaining === 'number' ? Math.max(0, monthly.remaining) : Infinity;
+  return { tavily: tavilyLeft, brave: Math.min(free, capped) };
 }
 
 /**
@@ -158,39 +167,44 @@ function braveBurstWait(now: number): number {
   return braveSlotAt(now) - now;
 }
 
-/**
- * The providers to try, in order. Exported for the tests and the admin page;
- * `search` is the only caller that acts on it.
- */
-export function chooseProviders(
+/** The providers to try, in order, and why the first is first. */
+export function decideProviders(
   query: string,
   options: Omit<WebSearchOptions, 'purpose' | 'signal'>,
   keys: ProviderKeys,
   now = Date.now(),
-): SearchProvider[] {
-  if (options.provider) return keys[options.provider] ? [options.provider] : [];
+): { order: SearchProvider[]; why: string } {
+  if (options.provider) return { order: keys[options.provider] ? [options.provider] : [], why: 'it was asked for by name' };
   const braveFits = braveCanServe(query, options);
   const usable = (p: SearchProvider) => keys[p] && (p === 'tavily' || braveFits);
   const rested = (p: SearchProvider) => state.restUntil[p] > now;
 
   const candidates = (['tavily', 'brave'] as const).filter(usable);
-  if (candidates.length === 0) return [];
-  if (candidates.length === 1) return candidates;
+  if (candidates.length === 0) return { order: [], why: '' };
+  if (candidates.length === 1) return { order: candidates, why: keys.brave && !braveFits ? 'the search is too long for Brave' : 'it is the only search service set up' };
 
   const awake = candidates.filter((p) => !rested(p));
   // Both resting: try them anyway, soonest awake first, rather than refuse.
-  if (awake.length === 0) return [...candidates].sort((a, b) => state.restUntil[a] - state.restUntil[b]);
-  if (awake.length === 1) return [awake[0], ...candidates.filter((p) => p !== awake[0])];
+  if (awake.length === 0) return { order: [...candidates].sort((a, b) => state.restUntil[a] - state.restUntil[b]), why: 'both services refused recently and this one is due back first' };
+  if (awake.length === 1) {
+    const other: SearchProvider = awake[0] === 'tavily' ? 'brave' : 'tavily';
+    return { order: [awake[0], other], why: `${NAME[other]} is resting (${state.restReason[other] ?? 'it refused'})` };
+  }
 
-  if (options.includeAnswer || options.searchDepth === 'advanced') return ['tavily', 'brave'];
-  if (braveBurstWait(now) > 0) return ['tavily', 'brave'];
+  if (options.searchDepth === 'advanced') return { order: ['tavily', 'brave'], why: 'only Tavily has advanced depth' };
+  if (options.includeAnswer) return { order: ['tavily', 'brave'], why: 'only Tavily writes a summary answer' };
+  if (braveBurstWait(now) > 0) return { order: ['tavily', 'brave'], why: 'Brave was at its limit for searches a second' };
 
   const left = remainingSearches(options.searchDepth, now);
-  const total = left.tavily + left.brave;
-  // Both spent by their own account: let Brave answer first (its refusal is
-  // cheap and carries a reset time), and Tavily after it.
-  if (total <= 0) return ['brave', 'tavily'];
-  return random() < left.brave / total ? ['brave', 'tavily'] : ['tavily', 'brave'];
+  if (left.brave > 0) return { order: ['brave', 'tavily'], why: 'Brave still has free searches this month' };
+  if (left.tavily > 0) return { order: ['tavily', 'brave'], why: "Brave's free searches are used up this month" };
+  // Both allowances gone: Brave's price per extra search is the lower.
+  return { order: ['brave', 'tavily'], why: 'both free allowances are used up and Brave costs less per search' };
+}
+
+/** Just the order. */
+export function chooseProviders(...args: Parameters<typeof decideProviders>): SearchProvider[] {
+  return decideProviders(...args).order;
 }
 
 function rest(provider: SearchProvider, ms: number, reason: string, now = Date.now()): void {
@@ -241,9 +255,16 @@ function noteFailure(provider: SearchProvider, err: unknown, now = Date.now()): 
   rest(provider, SHORT_REST_MS / 5, 'no response', now);
 }
 
+/** What one search costs on a provider, in words. Brave has one depth, whatever was asked for. */
+function costOf(provider: SearchProvider, depth: WebSearchOptions['searchDepth'] = 'basic'): string {
+  if (provider === 'brave') return '1 search';
+  const n = searchCredits(depth);
+  return `${depth} depth, ${n} credit${n === 1 ? '' : 's'}`;
+}
+
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-async function ask(provider: SearchProvider, query: string, options: WebSearchOptions, attempt: number): Promise<WebSearchResponse> {
+async function ask(provider: SearchProvider, query: string, options: WebSearchOptions, attempt: number): Promise<Omit<WebSearchResponse, 'why'>> {
   if (provider === 'tavily') {
     const res = await tavilySearch(query, { ...options, attempt });
     return { ...res, provider };
@@ -260,12 +281,13 @@ async function ask(provider: SearchProvider, query: string, options: WebSearchOp
 }
 
 export async function search(query: string, options: WebSearchOptions): Promise<WebSearchResponse> {
-  // Keeps Tavily's remaining figure fresh for the next choice. Memoised for a
-  // minute and never throws.
+  // Keeps both remaining figures fresh for the next choice. Memoised for a
+  // minute and never throw.
   void tavilyAccountUsage();
+  void refreshBraveSearches();
 
   const keys = await providerKeys();
-  const order = chooseProviders(query, options, keys);
+  const { order, why } = decideProviders(query, options, keys);
   if (order.length === 0) {
     if (options.provider) throw new Error(`${options.provider === 'brave' ? 'Brave Search' : 'Tavily'} API key not configured`);
     if (!keys.tavily && !keys.brave) throw new Error('No web search provider configured (set a Tavily or Brave Search API key)');
@@ -282,7 +304,8 @@ export async function search(query: string, options: WebSearchOptions): Promise<
     try {
       const res = await ask(provider, query, options, i + 1);
       state.served[provider]++;
-      return res;
+      const because = provider === order[0] ? why : `${NAME[order[0]]} failed, so the search moved over`;
+      return { ...res, why: `${NAME[provider]}, ${costOf(provider, options.searchDepth)}: ${because}.` };
     } catch (err) {
       if (options.signal?.aborted || (err as Error)?.name === 'AbortError') throw err;
       lastErr = err;
@@ -301,11 +324,13 @@ export interface SearchBalancerStatus {
   remaining: Record<SearchProvider, number>;
   /** Whether each remaining figure was reported by the provider or is the default guess. */
   reported: Record<SearchProvider, boolean>;
-  /** Share of basic searches each provider is drawing now, 0–1. */
+  /** Which provider takes an ordinary search now: 1 for that one, 0 for the other. */
   share: Record<SearchProvider, number>;
   restingUntil: Record<SearchProvider, string | null>;
   restReason: Record<SearchProvider, string | null>;
   braveQuota: (SearchQuota & { at: string | null }) | null;
+  /** Free Brave searches a month, and how many are gone by our own ledger (null: not counted yet). */
+  braveFree: { limit: number; used: number | null };
   braveBurst: { limit: number; windowSeconds: number };
   servedSinceStart: Record<SearchProvider, number>;
   lastError: Record<SearchProvider, string | null>;
@@ -313,28 +338,25 @@ export interface SearchBalancerStatus {
 
 export async function searchBalancerStatus(now = Date.now()): Promise<SearchBalancerStatus> {
   const keys = await providerKeys();
+  await refreshBraveSearches(now);
   const left = remainingSearches('basic', now);
   const monthly = braveMonthly(now);
-  const live = {
-    tavily: keys.tavily ? left.tavily : 0,
-    brave: keys.brave ? left.brave : 0,
-  };
-  const total = live.tavily + live.brave;
-  const share = total > 0
-    ? { tavily: live.tavily / total, brave: live.brave / total }
-    : { tavily: keys.tavily ? 1 : 0, brave: keys.tavily ? 0 : keys.brave ? 1 : 0 };
+  // Everything ordinary goes to one provider at a time, so a share is 1 or 0.
+  const first = chooseProviders('a plain search', {}, keys, now)[0];
+  const share = { tavily: first === 'tavily' ? 1 : 0, brave: first === 'brave' ? 1 : 0 };
   const tavilyUsage = cachedTavilyAccountUsage();
   const until = (p: SearchProvider) => (state.restUntil[p] > now ? new Date(state.restUntil[p]).toISOString() : null);
   return {
     configured: keys,
     remaining: left,
-    reported: { tavily: !!tavilyUsage && tavilyUsage.limit !== null, brave: monthly?.remaining != null },
+    reported: { tavily: !!tavilyUsage && tavilyUsage.limit !== null, brave: !!monthly?.limit },
     share,
     restingUntil: { tavily: until('tavily'), brave: until('brave') },
     restReason: { tavily: until('tavily') ? state.restReason.tavily : null, brave: until('brave') ? state.restReason.brave : null },
     braveQuota: monthly
       ? { ...monthly, at: state.brave.monthlyAt ? new Date(state.brave.monthlyAt).toISOString() : null }
       : null,
+    braveFree: { limit: BRAVE_FREE_SEARCHES, used: cachedBraveSearches(now) },
     braveBurst: { limit: state.brave.burstLimit, windowSeconds: state.brave.burstWindowMs / 1_000 },
     servedSinceStart: { ...state.served },
     lastError: { ...state.lastError },

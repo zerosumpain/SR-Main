@@ -26,8 +26,10 @@ vi.mock('$lib/server/models/settings', () => ({
 /** The keys as the balancer sees them. */
 const k = () => ({ tavily: !!keys.tavilyApiKey, brave: !!keys.braveApiKey });
 
-const { search, chooseProviders, resetSearchBalancer, searchBalancerStatus } = await import('./web-search');
-const { resetTavilyUsageCache } = await import('./tavily-usage');
+const { search, chooseProviders, decideProviders, resetSearchBalancer, searchBalancerStatus } = await import('./web-search');
+const { resetTavilyUsageCache, tavilyAccountUsage } = await import('./tavily-usage');
+const { setBraveSearches } = await import('./brave-usage');
+const { BRAVE_FREE_SEARCHES } = await import('./search-choice');
 
 type Reply = { status?: number; body?: unknown; headers?: Record<string, string> };
 
@@ -66,7 +68,8 @@ beforeEach(() => {
   keys.tavilyApiKey = 'tvly-test';
   keys.braveApiKey = 'BSAtestkey0000000000000';
   resetTavilyUsageCache();
-  resetSearchBalancer(() => 0.5);
+  resetSearchBalancer();
+  setBraveSearches(null);
   vi.useFakeTimers({ toFake: ['setTimeout', 'Date'] });
 });
 afterEach(() => {
@@ -85,17 +88,39 @@ describe('choosing a provider', () => {
     expect(chooseProviders('q', {}, k())).toEqual([]);
   });
 
-  it('weights by searches left: the larger allowance draws the larger share', async () => {
-    // Defaults before either provider has reported: Tavily 1,000, Brave 2,000.
-    resetSearchBalancer(() => 0.6);
+  it('sends searches to Brave while it has free ones left, then to Tavily, then to Brave again', async () => {
+    expect(chooseProviders('q', {}, k())).toEqual(['brave', 'tavily']);
+    setBraveSearches(BRAVE_FREE_SEARCHES - 1);
     expect(chooseProviders('q', {}, k())[0]).toBe('brave');
-    resetSearchBalancer(() => 0.7);
-    expect(chooseProviders('q', {}, k())[0]).toBe('tavily');
-    expect((await searchBalancerStatus()).share.brave).toBeCloseTo(2 / 3, 5);
+    setBraveSearches(BRAVE_FREE_SEARCHES);
+    expect(decideProviders('q', {}, k())).toEqual({ order: ['tavily', 'brave'], why: "Brave's free searches are used up this month" });
+    stubProviders({ usage: { body: { account: { plan_usage: 1304, plan_limit: 1000 } } } });
+    await tavilyAccountUsage();
+    expect(chooseProviders('q', {}, k())).toEqual(['brave', 'tavily']);
+  });
+
+  it('reads Brave’s monthly limit of 0 as no cap, not as none left', async () => {
+    // What the live API sends (2026-12-28).
+    const metered = { ...braveOk(), headers: { 'x-ratelimit-limit': '50, 0', 'x-ratelimit-policy': '50;w=1, 0;w=2678400', 'x-ratelimit-remaining': '49, 0', 'x-ratelimit-reset': '1, 314765' } };
+    stubProviders({ brave: [metered, metered] });
+    expect((await search('one', { purpose: 'test' })).provider).toBe('brave');
+    const status = await searchBalancerStatus();
+    expect(status.remaining.brave).toBe(BRAVE_FREE_SEARCHES);
+    expect(status.braveBurst.limit).toBe(50);
+    expect(status.share).toEqual({ tavily: 0, brave: 1 });
+    expect((await search('two', { purpose: 'test' })).provider).toBe('brave');
+  });
+
+  it('says which service answered, the cost and why', async () => {
+    stubProviders({ brave: [braveOk(), { status: 500, body: {} }], tavily: [tavilyOk, tavilyOk] });
+    expect((await search('q', { purpose: 'test' })).why).toBe('Brave, 1 search: Brave still has free searches this month.');
+    expect((await search('q', { purpose: 'test', searchDepth: 'advanced' })).why).toBe('Tavily, advanced depth, 2 credits: only Tavily has advanced depth.');
+    vi.advanceTimersByTime(1_000);
+    expect((await search('q', { purpose: 'test' })).why).toBe('Tavily, basic depth, 1 credit: Brave failed, so the search moved over.');
   });
 
   it('sends answers, advanced depth and long domain lists to Tavily first', async () => {
-    resetSearchBalancer(() => 0);
+    resetSearchBalancer();
     expect(chooseProviders('q', {}, k())[0]).toBe('brave');
     expect(chooseProviders('q', { includeAnswer: true }, k())).toEqual(['tavily', 'brave']);
     expect(chooseProviders('q', { searchDepth: 'advanced' }, k())).toEqual(['tavily', 'brave']);
@@ -105,7 +130,7 @@ describe('choosing a provider', () => {
   });
 
   it('keeps a short domain allow-list on Brave as site: terms, filtered afterwards', async () => {
-    resetSearchBalancer(() => 0);
+    resetSearchBalancer();
     const calls = stubProviders({
       brave: [{
         body: { web: { results: [
@@ -123,7 +148,7 @@ describe('choosing a provider', () => {
 
 describe('searching', () => {
   it('returns Brave results in the Tavily shape, with a rank score and plain text', async () => {
-    resetSearchBalancer(() => 0);
+    resetSearchBalancer();
     stubProviders({ brave: [braveOk()] });
     const res = await search('q', { purpose: 'test', maxResults: 5 });
     expect(res.provider).toBe('brave');
@@ -133,16 +158,16 @@ describe('searching', () => {
     expect((row!.input as Record<string, unknown>).quota).toEqual({ limit: 15000, remaining: 14000, resetSeconds: 86400 });
   });
 
-  it('learns Brave’s remaining allowance from its headers and weights by it', async () => {
-    resetSearchBalancer(() => 0);
-    stubProviders({ brave: [braveOk(100)] });
+  it('stops at a real Brave cap when its headers report one', async () => {
+    stubProviders({ brave: [braveOk(0)] });
     await search('q', { purpose: 'test' });
-    // Tavily 1,000 (default) against Brave's reported 100.
-    expect((await searchBalancerStatus()).share.brave).toBeCloseTo(100 / 1100, 5);
+    vi.advanceTimersByTime(1_000);
+    expect((await searchBalancerStatus()).remaining.brave).toBe(0);
+    expect(chooseProviders('q', {}, k())[0]).toBe('tavily');
   });
 
   it('fails over to the other provider at once, writing both attempts', async () => {
-    resetSearchBalancer(() => 0);
+    resetSearchBalancer();
     stubProviders({ brave: [{ status: 500, body: { error: 'down' } }], tavily: [tavilyOk] });
     const res = await search('q', { purpose: 'test' });
     expect(res.provider).toBe('tavily');
@@ -157,7 +182,7 @@ describe('searching', () => {
   });
 
   it('rests Brave until its reset when the month is spent', async () => {
-    resetSearchBalancer(() => 0);
+    resetSearchBalancer();
     stubProviders({
       brave: [{ status: 429, body: {}, headers: { 'x-ratelimit-limit': '1, 15000', 'x-ratelimit-remaining': '1, 0', 'x-ratelimit-reset': '1, 7200' } }],
       tavily: [tavilyOk],
@@ -169,7 +194,7 @@ describe('searching', () => {
   });
 
   it('moves a burst over Brave’s per-second limit to Tavily instead of queueing it', async () => {
-    resetSearchBalancer(() => 0);
+    resetSearchBalancer();
     stubProviders({ brave: [braveOk()], tavily: [tavilyOk] });
     const first = await search('one', { purpose: 'test' });
     const second = await search('two', { purpose: 'test' });
@@ -189,7 +214,7 @@ describe('searching', () => {
   });
 
   it('does not fail over a search the caller cancelled', async () => {
-    resetSearchBalancer(() => 0);
+    resetSearchBalancer();
     const controller = new AbortController();
     vi.stubGlobal('fetch', vi.fn(async () => {
       controller.abort();
@@ -215,6 +240,8 @@ describe('the fixes a review asked for', () => {
       const r = braveOk();
       return new Response(JSON.stringify(r.body), { headers: r.headers });
     }));
+    await search('first', { purpose: 'test' });
+    sentAt.length = 0;
     const all = Promise.all(['a', 'b', 'c'].map((q) => search(q, { purpose: 'test' })));
     await vi.advanceTimersByTimeAsync(3_000);
     await all;
@@ -224,7 +251,7 @@ describe('the fixes a review asked for', () => {
   });
 
   it('forgets Brave’s “0 left” once its reset time passes, so it is chosen again next month', async () => {
-    resetSearchBalancer(() => 0);
+    resetSearchBalancer();
     stubProviders({
       brave: [{ status: 429, body: {}, headers: { 'x-ratelimit-limit': '1, 15000', 'x-ratelimit-remaining': '1, 0', 'x-ratelimit-reset': '1, 3600' } }],
       tavily: [tavilyOk],
@@ -232,12 +259,12 @@ describe('the fixes a review asked for', () => {
     await search('q', { purpose: 'test' });
     expect((await searchBalancerStatus()).remaining.brave).toBe(0);
     vi.advanceTimersByTime(3_600_000);
-    expect((await searchBalancerStatus()).remaining.brave).toBe(2_000);
+    expect((await searchBalancerStatus()).remaining.brave).toBe(BRAVE_FREE_SEARCHES);
     expect(chooseProviders('q', {}, k())[0]).toBe('brave');
   });
 
   it('asks only the named provider when a caller names one', async () => {
-    resetSearchBalancer(() => 0);
+    resetSearchBalancer();
     expect(chooseProviders('q', { provider: 'tavily' }, k())).toEqual(['tavily']);
     keys.tavilyApiKey = undefined;
     await expect(search('q', { purpose: 'test', provider: 'tavily' })).rejects.toThrow('Tavily API key not configured');
@@ -250,14 +277,14 @@ describe('the fixes a review asked for', () => {
 
   it('counts a Brave search in the research run meter without Tavily credits', async () => {
     const { runWithResearchMeter } = await import('$lib/context/research-meter');
-    resetSearchBalancer(() => 0);
+    resetSearchBalancer();
     stubProviders({ brave: [braveOk()] });
     const res = await runWithResearchMeter('run-1', () => search('q', { purpose: 'research.phase1' }));
     expect(res.provider).toBe('brave');
   });
 
   it('applies days to Brave only on news, as Tavily does', async () => {
-    resetSearchBalancer(() => 0);
+    resetSearchBalancer();
     const calls = stubProviders({ brave: [braveOk(), { body: { results: [] } }] });
     await search('q', { purpose: 'test', days: 7 });
     vi.advanceTimersByTime(1_000);
