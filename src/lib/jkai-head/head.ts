@@ -17,6 +17,8 @@ export interface HeadSays {
   href: string;
   /** A `dream` that is his own question being worked on. */
   asked?: boolean;
+  /** It is a chat turn: an answer, or one on its way. */
+  chat?: boolean;
   /** Something went wrong: he looks it. */
   upset?: boolean;
 }
@@ -53,4 +55,40 @@ export function headSays(i: { asks: readonly WaitingItem[]; found: readonly Wait
     ...i.found.map((f) => say(f, 'told')),
     ...(dream ? [{ id: `dream:${dream.name}:${dream.since}`, kind: 'dream' as const, title: DREAMS[dream.name] ?? 'Having a think', text: '', at: dream.since, href: '/jkai/daydreams' }] : []),
   ];
+}
+
+/** One of his chat turns, as `head.server.ts` reads it. */
+export interface ChatTurn {
+  jobId: string;
+  thread: string;
+  status: string;
+  question: string;
+  answer: string;
+  startedAt: string;
+  endedAt: string | null;
+}
+/** What the page needs to know whether he saw it end: only it knows when he left the chat. */
+export type ChatSays = HeadSays & { started: string; ended: string | null };
+
+const plain = (md: string, max: number): string => {
+  const t = md
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/^\s{0,3}(?:#{1,6}|>)\s+/gm, '')
+    .replace(/\*\*|__|`/g, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+  return t.length > max ? `${t.slice(0, max - 1).trimEnd()}…` : t;
+};
+
+/** A turn holding for an answer is left out: it is among his questions already. */
+export function chatSays(turns: readonly ChatTurn[]): ChatSays[] {
+  return turns.flatMap((t): ChatSays[] => {
+    const about = { title: plain(t.question, 140).replace(/\s+/g, ' ') || 'What you asked', href: `/jkai?c=${encodeURIComponent(t.thread)}`, chat: true, started: t.startedAt, ended: t.endedAt };
+    if (t.status === 'running') return [{ ...about, id: `chat:now:${t.jobId}`, kind: 'dream', text: '', at: t.startedAt, asked: true }];
+    if (t.status === 'done') return [{ ...about, id: `chat:${t.jobId}`, kind: 'told', text: plain(t.answer, 900) || 'Your answer is ready.', at: t.endedAt }];
+    if (t.status === 'error' || t.status === 'interrupted') return [{ ...about, id: `chat:${t.jobId}`, kind: 'told', text: 'That stopped before it finished. The chat shows how far it got.', at: t.endedAt, upset: true }];
+    return [];
+  });
 }
