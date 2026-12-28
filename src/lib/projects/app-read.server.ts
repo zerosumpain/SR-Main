@@ -74,14 +74,15 @@ export interface AppPage {
 export async function readAppPage(key: string, asked: string, ownerEmail: string): Promise<AppPage> {
   const app = appAddress(key);
   if (!app) throw new Error(`there is no project app called ${key}`);
-  let path = pathWithin(app, asked);
-  if (!path) throw new Error(`${asked} is not one of its pages`);
+  const first = pathWithin(app, asked);
+  if (!first) throw new Error(`${asked} is not one of its pages`);
+  let path: string = first;
   let reply: Reply | null = null;
   for (let hop = 0; hop < 4; hop++) {
     reply = await get(app, path, `${APP_WEB_SESSION_COOKIE}=${signReadPass(process.env.AUTH_SECRET ?? '', app.audience, ownerEmail)}`);
     if (reply.status < 300 || reply.status >= 400 || !reply.location) break;
-    const to = new URL(reply.location, `https://${HOST}${path}`);
-    const next = to.hostname === HOST ? pathWithin(app, to.pathname + to.search) : null;
+    const to: URL = new URL(reply.location, `https://${HOST}${path}`);
+    const next: string | null = to.hostname === HOST ? pathWithin(app, to.pathname + to.search) : null;
     if (to.pathname === '/login') throw new Error('it asked for a sign-in, so it did not accept the read pass');
     // Checked as a whole site path: a redirect off the app must not be read as a page under it.
     if (!next || !app.paths.some((p) => to.pathname === p || to.pathname.startsWith(`${p}/`))) throw new Error('it sent the request somewhere else');

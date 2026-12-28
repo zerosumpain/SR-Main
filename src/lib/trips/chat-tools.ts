@@ -197,7 +197,7 @@ register({
 });
 
 /** The planner's turn, as the result jkai reads. */
-function turnResult(trip: TripRecord, turn: Awaited<ReturnType<typeof import('./converse.server').converse>>) {
+function turnResult(trip: TripRecord, turn: import('./model').ConverseResult) {
   return {
     id: trip.id,
     title: trip.title,
