@@ -7,6 +7,7 @@ import { DRIVE_AUDIENCE, driveClaimsFor } from '$lib/server/session-claims';
 import { projectAccessWithShare, projectKeyForAudience, type ShareAttribution } from '$lib/projects/access-claim';
 import { readShareVisit } from '$lib/shares/visitor';
 import { appWebSessionCookie, verifyAppWebSession } from '$lib/server/app-web-session';
+import { verifyReadPass } from '$lib/server/app-read-pass';
 import { isDeviceLive } from '$lib/server/native-auth';
 import type { RequestHandler } from './$types';
 
@@ -19,9 +20,15 @@ export const POST: RequestHandler = async ({ request }) => {
   const cookie = request.headers.get('cookie') ?? '';
   if (cookie.length > 32768) return json({ error: 'Cookie too large' }, { status: 400, headers });
   const sessionEmail = (await browserSessionEmail(cookie, env.AUTH_SECRET)) ?? (await appSessionEmail(audience as string, cookie, env.AUTH_SECRET));
-  const email = sessionEmail && (await isEmailAllowedToSignIn(sessionEmail)) ? sessionEmail : null;
-  let viewingAs: string | null = null;
-  if (email) {
+  // Main reading an app's pages for the owner ($lib/server/app-read-pass). Only
+  // when nobody is signed in, only an owner, and always answered as view-as,
+  // which is what makes it read-only at the app's door.
+  const passEmail = sessionEmail ? null : verifyReadPass(env.AUTH_SECRET, audience as string, appWebSessionCookie(cookie));
+  const reader = passEmail && isOwnerEmail(passEmail) ? passEmail : null;
+  const asked = sessionEmail ?? reader;
+  const email = asked && (await isEmailAllowedToSignIn(asked)) ? asked : null;
+  let viewingAs: string | null = email ? reader : null;
+  if (email && !reader) {
     const value = cookie.split(';').map(x => x.trim()).find(x => x.startsWith('sr_view_as='))?.slice(11);
     const candidate = isOwnerEmail(email) ? verifyViewAs(env.AUTH_SECRET, email, value) : null;
     viewingAs = candidate && await isEmailAllowedToSignIn(candidate.email) ? candidate.email : null;

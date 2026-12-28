@@ -9,7 +9,8 @@ import type { ToolResult } from '../registry-internal';
 import { db } from '$lib/db';
 import { orchestratorChats, customTools } from '$lib/db/schema';
 import { eq } from 'drizzle-orm';
-import { buildHandler } from '../custom-tool-loader';
+import { buildHandler, handlerCodeHash } from '../custom-tool-loader';
+import { UNTIL_RESTART_NOTE } from '../custom-tools-enabled';
 import { refuseDestructiveCall } from '../platform-guard';
 import { staticScan, smokeTest, type SmokeCase } from '$lib/selfimprove/verify';
 
@@ -59,7 +60,7 @@ register({
   effect: 'destructive',
   destructive: true,
   description:
-    'Create a new tool, capability or integration and run it immediately — the FAST way to add something the platform cannot yet do. Write the handler, call it once here to prove it works, then keep it with `promote_ephemeral_tool`: live in minutes, no build, no pull request, no deploy. Prefer this over `develop_commission` for anything shaped like "add a tool" or "give yourself the ability to…"; a commissioned build takes up to two hours and is only needed when the work must live in the repo. ' +
+    'Create a new tool, capability or integration and run it immediately — the FAST way to add something the platform cannot yet do. Write the handler, call it once here to prove it works, then keep it with `promote_ephemeral_tool`: live in minutes, until the next release unless its code is reviewed and pinned. Prefer this over `develop_commission` for anything shaped like "add a tool" or "give yourself the ability to…"; a commissioned build takes up to two hours and is only needed when the work must live in the repo. ' +
     'Handler receives (args, fetch, platform). `platform.call(name, args)` invokes any registered tool, which is how a handler reaches authenticated services without ever seeing a credential — including `node_call` for capabilities that exist as canvas nodes. Return an ArtifactToolData envelope `{ artifact, summary }` for multimedia responses.',
   toolset: 'custom-tools',
   category: 'Visualise',
@@ -160,7 +161,7 @@ register({
   effect: 'destructive',
   destructive: true,
   description:
-    'Keep a tool authored by `author_ephemeral_tool`, making it a permanent, reusable capability available in every future conversation — no build, no deploy, no restart. Use it as soon as a one-shot tool proves useful; this is how the platform adds capabilities to itself. The handler is re-checked and re-run against the arguments it was proved on before it is stored, so a tool that cannot repeat itself is refused.',
+    'Keep a tool authored by `author_ephemeral_tool`, so every conversation can use it at once, with no build. It lasts until the site next restarts (every release restarts it); its review is put on the backlog, and it is permanent once the reviewed code is pinned. Use it when a one-shot tool proves useful. The handler is re-checked and re-run against the arguments it was proved on before it is stored, so a tool that cannot repeat itself is refused.',
   toolset: 'custom-tools',
   category: 'Visualise',
   parameters: {
@@ -189,6 +190,29 @@ register({
  * Exported so the gate can be tested directly. Registration above is a thin
  * wrapper; everything that decides whether code reaches the registry is here.
  */
+/** Put the review that makes a kept tool permanent on the backlog. Never costs the promotion. */
+async function askForReview(name: string, description: string, code: string): Promise<'queued' | 'not queued'> {
+  try {
+    const { intakeIdeas } = await import('$lib/selfimprove/backlog');
+    const { outcomes } = await intakeIdeas([
+      {
+        title: `Review and keep the saved tool ${name}`,
+        detail:
+          `John kept this tool from chat. It stops working at the next restart unless its code is reviewed and pinned in ` +
+          `src/lib/tools/custom-tools-enabled.ts (sha256 ${handlerCodeHash(code)}). It must only read. What it does: ${description.slice(0, 400)}`,
+        kind: 'tool',
+        priority: 3,
+        source: 'toolsmith',
+        ref: `custom-tool:${name}`,
+      },
+    ]);
+    return outcomes[0] === 'added' || outcomes[0] === 'merged' ? 'queued' : 'not queued';
+  } catch (err) {
+    console.warn(`[custom-tools] review of "${name}" not queued:`, err instanceof Error ? err.message : err);
+    return 'not queued';
+  }
+}
+
 export async function handlePromoteEphemeralTool(args: Record<string, unknown>): Promise<ToolResult> {
     const messageId = args.messageId as string;
     const toolCallId = args.toolCallId as string;
@@ -322,6 +346,6 @@ export async function handlePromoteEphemeralTool(args: Record<string, unknown>):
 
     return {
       success: true,
-      data: { name: finalName, description: finalDesc, toolset: toolsetName },
+      data: { name: finalName, description: finalDesc, toolset: toolsetName, permanent: false, review: await askForReview(finalName, finalDesc, sidecar.handlerCode), note: UNTIL_RESTART_NOTE },
     };
 }

@@ -72,7 +72,7 @@ describe('capability manifest drift guards', () => {
 
   it('seeds the planned gaps the audit found', () => {
     const planned = CAPABILITIES.filter((c) => c.status === 'planned').map((c) => c.id);
-    expect(planned).toEqual(expect.arrayContaining(['family-photos', 'wildmind']));
+    expect(planned).toEqual(expect.arrayContaining(['family-photos']));
   });
 
   it('tells a member only of live, member-safe rows', () => {

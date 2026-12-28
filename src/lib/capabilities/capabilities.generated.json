@@ -1,5 +1,5 @@
 {
-  "version": "c1-4e8379e7",
+  "version": "c1-cf4b4c43",
   "capabilities": [
     {
       "id": "discovery",
@@ -165,7 +165,7 @@
     {
       "id": "files",
       "title": "Drive files",
-      "blurb": "Workflow file store — list, read, and semantically SEARCH files uploaded via /drive (file_search finds files by their content, including image visuals/OCR and audio transcripts). PDFs, DOCX, audio, and video are auto-extracted to text on read.",
+      "blurb": "Workflow file store — list, read, and semantically SEARCH files uploaded via /drive (file_search finds files by their content, including image visuals/OCR and audio transcripts). PDFs, DOCX, audio, and video are auto-extracted to text on read. Save text as a new file (file_save), rename and move (file_move), and delete with his yes (file_delete).",
       "app": "drive",
       "repo": "SR-Main",
       "status": "live",
@@ -177,6 +177,9 @@
         "file_list",
         "file_read",
         "file_search",
+        "file_save",
+        "file_move",
+        "file_delete",
         "route_export"
       ],
       "keywords": [
@@ -430,7 +433,7 @@
     {
       "id": "intel-graph",
       "title": "The knowledge graph",
-      "blurb": "Intel knowledge GRAPH structure — find entities, walk their N-hop neighbourhood, trace how two things are connected, and read what the graph noticed on its own (brokers, unexpected links, likely-missing links). Use when the question is about how things RELATE, where knowledge_search answers what is known ABOUT a thing.",
+      "blurb": "Intel knowledge GRAPH structure — find entities, walk their N-hop neighbourhood, trace how two things are connected, and read what the graph noticed on its own (brokers, unexpected links, likely-missing links). Use when the question is about how things RELATE, where knowledge_search answers what is known ABOUT a thing. It can also correct an entity's name, type or summary, and delete one",
       "app": "main",
       "repo": "SR-Main",
       "status": "live",
@@ -440,7 +443,9 @@
       "tools": [
         "intel_find",
         "intel_neighbourhood",
-        "intel_path"
+        "intel_path",
+        "intel_correct",
+        "intel_delete"
       ],
       "keywords": [
         "knowledge\\s*graph|entity\\s*graph|\\bentities\\b|connect(?:ed|ion)s?\\s+(?:between|to)|\\brelationships?\\b|\\bpath\\b[^.]*\\bbetween\\b"
@@ -453,7 +458,7 @@
     {
       "id": "whatsapp",
       "title": "WhatsApp",
-      "blurb": "WhatsApp messaging — send messages and notifications",
+      "blurb": "WhatsApp — send messages and notifications, and read what was said, planned and agreed in the groups jkai is in",
       "app": "main",
       "repo": "SR-Main",
       "status": "live",
@@ -462,12 +467,14 @@
       ],
       "tools": [
         "whatsapp_send",
-        "notify_owner"
+        "notify_owner",
+        "whatsapp_groups"
       ],
       "keywords": [
-        "whatsapp|message|text\\s+me|send\\s*(me\\s+)?a?\\s*msg|notify\\s+me"
+        "whatsapp|message|text\\s+me|send\\s*(me\\s+)?a?\\s*msg|notify\\s+me|\\bgroup\\s*chats?\\b"
       ],
       "pages": [
+        "/whatsapp",
         "/jkai"
       ],
       "memberSafe": false
@@ -689,7 +696,7 @@
     {
       "id": "workflows",
       "title": "Workflows",
-      "blurb": "Workflow automation — create, inspect, edit nodes/edges/schedules, and amend an existing canvas in one atomic, audited change (workflow_amend)",
+      "blurb": "Workflow automation — create, inspect, edit nodes/edges/schedules, and amend an existing canvas in one atomic, audited change (workflow_amend); run one, stop a run, answer one that has paused to ask, and keep or drop a repair it made to itself",
       "app": "workflows",
       "repo": "SR-Workflows",
       "status": "live",
@@ -719,6 +726,12 @@
         "workflow_run",
         "workflow_subscribe",
         "workflow_unsubscribe",
+        "workflow_approve",
+        "workflow_reject",
+        "workflow_answer",
+        "workflow_run_cancel",
+        "workflow_fixes",
+        "workflow_fix_decide",
         "workflow_clear_data_store",
         "workflow_lint",
         "workflow_generate",
@@ -1013,7 +1026,7 @@
     {
       "id": "money",
       "title": "Spend",
-      "blurb": "Money — everything John spent, from SR-Spend's joined ledger of bank, cards, PayPal and receipts, with categories: totals, payments, one payee, regular payments, what is due, comparisons (spend_ledger). Ask it before TrueLayer, PayPal or Gmail. Read-only",
+      "blurb": "Money — everything John spent, from SR-Spend's joined ledger of bank, cards, PayPal and receipts, with categories: totals, payments, one payee, regular payments, what is due, comparisons (spend_ledger). Ask it before TrueLayer, PayPal or Gmail. A payment or payee filed wrongly is put right with spend_correct, which can be undone",
       "app": "main",
       "repo": "SR-Main",
       "status": "live",
@@ -1021,7 +1034,8 @@
         "money"
       ],
       "tools": [
-        "spend_ledger"
+        "spend_ledger",
+        "spend_correct"
       ],
       "keywords": [
         "\\bspen(?:d|t|ding)\\b|\\bhow\\s+much\\s+(?:did|have)\\s+i\\s+(?:paid|pay|spent|spend)\\b|\\bmy\\s+(?:bank|card)\\s+(?:statement|spending)\\b|\\bpaypal\\b|\\btransactions?\\b|\\bsubscriptions?\\b|\\bdirect\\s+debits?\\b|\\bstanding\\s+orders?\\b|\\brefund(?:s|ed)?\\b|\\breceipts?\\b|\\bpaid\\s+(?:for|to|by|via|through)\\b|\\bcharged?\\s+(?:me|to|for)\\b|\\bmy\\s+(?:bills?|outgoings|payments?|purchases)\\b|\\b(?:bought|buy)\\b.*\\b(?:last|this)\\s+(?:week|month|year)\\b"
@@ -1035,7 +1049,7 @@
     {
       "id": "trips",
       "title": "Trips",
-      "blurb": "Trips — the trip planner: list trips, read one (summary, a day's plan, the brief, bookings, transport), its conversation and open proposals/questions; ask the planner a question (trip_ask, no plan change), ask it to change the plan (trip_converse, confirmed, can be undone) and undo (trip_undo). Never edit a trip directly; decisions on proposals stay on the trip page",
+      "blurb": "Trips — the trip planner: list trips, read one (summary, a day's plan, the brief, bookings, transport), its conversation and open proposals/questions; ask the planner a question (trip_ask, no plan change), start a new trip (trip_create), ask it to change the plan, stays, bookings or dates (trip_converse, can be undone) and undo (trip_undo). Never edit a trip directly; decisions on proposals stay on the trip page",
       "app": "main",
       "repo": "SR-Main",
       "status": "live",
@@ -1049,6 +1063,7 @@
         "trip_open_items",
         "trip_ask",
         "trip_converse",
+        "trip_create",
         "trip_undo"
       ],
       "keywords": [
@@ -1188,7 +1203,7 @@
     {
       "id": "notebook",
       "title": "Notebook",
-      "blurb": "The jkai notebook — search the notes by word, folder or tag, and add a new note behind a light confirmation. Existing notes are never changed from chat",
+      "blurb": "The jkai notebook — search and read the notes, add a new one, and change, refile or archive one he already has. Nothing is ever deleted from chat",
       "app": "main",
       "repo": "SR-Main",
       "status": "live",
@@ -1197,10 +1212,12 @@
       ],
       "tools": [
         "notebook_search",
-        "notebook_add"
+        "notebook_read",
+        "notebook_add",
+        "notebook_edit"
       ],
       "keywords": [
-        "\\bnotebook\\b|\\bmy\\s+notes\\b|\\b(?:add|make|write|jot)\\s+(?:a\\s+)?note\\b"
+        "\\bnotebook\\b|\\bmy\\s+notes\\b|\\b(?:add|make|write|jot)\\s+(?:a\\s+)?note\\b|\\b(?:change|edit|update|archive|move|retitle|rename|tidy)\\s+(?:(?:the|that|this|my|a)\\s+)?note\\b"
       ],
       "pages": [
         "/jkai/notes"
@@ -1256,7 +1273,7 @@
     {
       "id": "estate",
       "title": "Estate and connections",
-      "blurb": "The estate — hosts and their health, which services answer, the state of every connected account, and the open security advisories against what it all runs; pull health data again or test a mail account behind a light confirmation. Reconnecting an account stays on the page",
+      "blurb": "The estate — hosts and their health, which services answer, the state of every connected account, the open security advisories against what it all runs, and what running the AI models has cost; pull health data again or test a mail account behind a light confirmation. Reconnecting an account stays on the page",
       "app": "main",
       "repo": "SR-Main",
       "status": "live",
@@ -1268,16 +1285,42 @@
         "connector_status",
         "security_advisories",
         "connector_resync",
-        "connector_test"
+        "connector_test",
+        "model_costs"
       ],
       "keywords": [
-        "\\bestate\\b|\\b(?:servers?|hosts?|boxes)\\s+(?:up|down|healthy|status|ok)\\b|\\bis\\s+(?:everything|anything)\\s+(?:up|down|broken)\\b|\\bconnect(?:ions?|ors?)\\b|\\bresync\\b|\\bre-?sync\\s+(?:whoop|health)\\b|\\bsecurity\\s+(?:advisor(?:y|ies)|checks?|scans?|updates?|holes?)\\b|(?<!travel\\s)\\badvisories\\b|\\bvulnerab(?:le|ilit(?:y|ies))\\b|\\bcves?\\b|\\bdependabot\\b"
+        "\\bestate\\b|\\b(?:servers?|hosts?|boxes)\\s+(?:up|down|healthy|status|ok)\\b|\\bis\\s+(?:everything|anything)\\s+(?:up|down|broken)\\b|\\bconnect(?:ions?|ors?)\\b|\\bresync\\b|\\bre-?sync\\s+(?:whoop|health)\\b|\\bsecurity\\s+(?:advisor(?:y|ies)|checks?|scans?|updates?|holes?)\\b|(?<!travel\\s)\\badvisories\\b|\\bvulnerab(?:le|ilit(?:y|ies))\\b|\\bcves?\\b|\\bdependabot\\b",
+        "\\b(?:model|llm|ai|token|openrouter|jkai)\\b[^.?!]{0,30}\\b(?:costs?|costing|spend(?:ing)?|spent|bill|usage|credits?)\\b|\\b(?:costs?|spend(?:ing)?|bill)\\b[^.?!]{0,30}\\b(?:models?|llms?|tokens?|openrouter|jkai)\\b"
       ],
       "pages": [
         "/admin/estate",
         "/admin/connections",
-        "/admin/access/security?tab=advisories"
+        "/admin/access/security?tab=advisories",
+        "/admin/ops/costs"
       ],
+      "memberSafe": false
+    },
+    {
+      "id": "project-apps",
+      "title": "Project apps",
+      "blurb": "The project apps that run beside the site, read a page at a time as he sees them: Casebook, Wildmind, the Flipper workbench, Airspace, the National Curriculum Explorer, the policy and data apps and the Supply Chain Monitor. Read-only; changing something is done in the app",
+      "app": "main",
+      "repo": "SR-Main",
+      "status": "live",
+      "toolsets": [
+        "projects"
+      ],
+      "tools": [
+        "project_read"
+      ],
+      "keywords": [
+        "\bcasebook\b|\bevidence\\s+packs?\b|\bwild\\s*mind\b|\bthe\\s+valley\b|\bflipper\b|\bairspace\b|\bflights?\\s+over\b|\bnational\\s+curriculum\b|\bpolicy\\s+engine\b|\bdata\\s+strategy\b|\bdata\\s+standard\b|\blocal\\s+plan\\s+navigator\b|\b(?:data\\s+)?spine\b|\bsupply\\s+chain\b|\bproject\\s+apps?\b"
+      ],
+      "pages": [
+        "/projects",
+        "/wildmind"
+      ],
+      "native": "wildmind",
       "memberSafe": false
     },
     {
@@ -1338,26 +1381,6 @@
       "native": "family",
       "memberSafe": false,
       "notes": "Use the phone app for family photos, holds and the digest; jkai cannot read or change them yet."
-    },
-    {
-      "id": "wildmind",
-      "title": "Wildmind",
-      "blurb": "Wildmind from chat: the creatures, the world and what changed.",
-      "app": "wildmind",
-      "repo": "wildmind",
-      "status": "planned",
-      "toolsets": [],
-      "tools": [
-        "wildmind_status"
-      ],
-      "keywords": [
-        "\\bwildmind\\b"
-      ],
-      "pages": [
-        "/wildmind"
-      ],
-      "native": "wildmind",
-      "memberSafe": false
     }
   ]
 }

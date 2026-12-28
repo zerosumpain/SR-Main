@@ -19,12 +19,14 @@ await import('$lib/daydream/chat-tools');
 await import('$lib/owner-data/chat-tools');
 await import('$lib/trips/chat-tools');
 await import('$lib/captures/chat-tools');
+await import('$lib/daydream/notebook/chat-tools');
 await import('$lib/site-review/queue-tools');
 
 const PROBE = 'tool_effects_probe_undeclared';
 
 /** Known writers: each changes, schedules, sends, runs code or spends. None may be a read. */
 const WRITERS = [
+	'notebook_add', 'notebook_edit', 'intel_correct', 'intel_delete', 'workflow_approve', 'workflow_reject', 'workflow_answer', 'workflow_run_cancel', 'workflow_fix_decide',
 	'forget_memory', 'save_memory', 'memory_remember',
 	'followup_schedule', 'followup_cancel',
 	'register_heartbeat_action', 'complete_heartbeat_action',
@@ -40,7 +42,7 @@ const WRITERS = [
 	'api_send', 'api_register', 'api_integration_save', 'api_integration_test', 'api_integration_send',
 	'request_credential', 'update_credential',
 	'browser_navigate', 'browser_click', 'browser_type',
-	'apple_calendar_create', 'trip_converse', 'daydream_do', 'develop_commission',
+	'apple_calendar_create', 'trip_converse', 'trip_create', 'spend_correct', 'file_save', 'file_move', 'file_delete', 'daydream_do', 'develop_commission',
 ];
 
 afterAll(() => {

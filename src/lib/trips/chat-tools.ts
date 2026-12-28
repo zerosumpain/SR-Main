@@ -13,6 +13,8 @@
 //   trip_converse  mutate, confirm always: the planner as an editor. converse()
 //                  APPLIES its ops at once (decision 9: apply with a card and
 //                  undo, not proposals-only); the result carries undo.toVersion.
+//   trip_create    mutate, light: a new trip from an opening message, the same
+//                  start the site gives one (./begin.server).
 //   trip_undo      mutate, light confirm: back to a version (a new version led
 //                  by "Undone: …", so an undo can itself be undone).
 //
@@ -195,7 +197,7 @@ register({
 });
 
 /** The planner's turn, as the result jkai reads. */
-function turnResult(trip: TripRecord, turn: Awaited<ReturnType<typeof import('./converse.server').converse>>) {
+function turnResult(trip: TripRecord, turn: import('./model').ConverseResult) {
   return {
     id: trip.id,
     title: trip.title,
@@ -242,7 +244,7 @@ register({
   effect: 'mutate',
   confirm: 'always',
   description:
-    "Ask the trip planner to CHANGE a trip (move a stop, add a dinner, make a day lighter). The planner applies its changes to the plan at once and re-plans; it may also offer proposals, which John decides on the trip page. When he asks for a change, call this and make it. The result says what changed and carries undo.toVersion — offer trip_undo if he does not like it. Never edit a trip any other way.",
+    "Ask the trip planner to CHANGE a trip: its dates, pace or title, where he is staying, a booking he has made, flights and trains, places to see, or the plan for a day. The planner applies its changes to the plan at once and re-plans; it may also offer proposals, which John decides on the trip page. When he asks for a change, call this and make it. The result says what changed and carries undo.toVersion — offer trip_undo if he does not like it. Never edit a trip any other way.",
   parameters: { type: 'object', properties: { ...tripIdParam, request: { type: 'string', description: "The change, in John's words." } }, required: ['tripId', 'request'] },
   category: 'Trips',
   toolset: 'trips',
@@ -256,6 +258,31 @@ register({
     const { converse } = await import('./converse.server');
     const turn = await converse(found.trip, { text: request, surface: 'jkai', caller: { isOwner: true, canEdit: true, name: null, email: found.email } });
     return { success: true, data: turnResult(found.trip, turn) };
+  },
+});
+
+register({
+  name: 'trip_create',
+  effect: 'mutate',
+  confirm: 'light',
+  description:
+    "Start a NEW trip in the trip planner from what John has said: where, when, how long, who with, where he is staying, what he wants to see. Pass everything he has told you, in one message; the planner sets the dates and place from it and drafts a plan. It books nothing. Look at trip_list first: if the trip is already there, change it with trip_converse. Delete a trip on its page.",
+  parameters: { type: 'object', properties: { request: { type: 'string', description: "The trip, in John's words, with every date and place he gave." } }, required: ['request'] },
+  category: 'Trips',
+  toolset: 'trips',
+  surfaces: ['chat', 'app'],
+  handler: async (args, ctx) => {
+    const refused = refuseUnlessOwner('trip_create', ctx);
+    if (refused) return refused;
+    const email = owner();
+    if (!email) return { success: false, error: 'No site owner is configured, so a trip cannot be made.' };
+    const request = typeof args.request === 'string' ? args.request.trim().slice(0, TEXT_MAX) : '';
+    if (!request) return { success: false, error: 'request is required' };
+    ctx?.emit?.('Starting the trip…');
+    const { beginTrip } = await import('./begin.server');
+    const { trip, turn, error } = await beginTrip(email, request, 'jkai');
+    if (!turn) return { success: false, error: `The trip was made (id ${trip.id}) but the planner did not answer: ${error}. Do not make another; send the request to that trip with trip_converse.`, data: { id: trip.id, ...links(trip.id) } };
+    return { success: true, data: turnResult(trip, turn) };
   },
 });
 

@@ -13,6 +13,8 @@ const h = vi.hoisted(() => ({
   reasons: [] as unknown[],
   verdicts: [] as unknown[],
   did: [] as string[],
+  begun: [] as unknown[],
+  posted: [] as unknown[][],
 }));
 
 const TRIP = { id: '11111111-1111-4111-8111-111111111111', ownerEmail: 'owner@example.invalid', title: 'Synthetic Rome', destination: 'Rome', timeZone: 'Europe/Rome', startDate: '2026-11-02', endDate: '2026-11-04', status: 'planning', notes: null };
@@ -44,6 +46,10 @@ vi.mock('$lib/trips/converse.server', () => ({
     return { reply: 'Done (synthetic).', applied: input.caller.canEdit ? [{ op: 'x' }] : [], rejected: [], quickReplies: [], planVersion: input.caller.canEdit ? 4 : 3, changes: [], research: [], messages: [], proposals: [], questions: [], undo: input.caller.canEdit ? { toVersion: 3 } : null };
   },
 }));
+vi.mock('$lib/trips/begin.server', () => ({
+  beginTrip: async (email: string, text: string, surface: string) => (h.begun.push([email, text, surface]), text === 'broken' ? { trip: TRIP, turn: null, error: 'model down' } : { trip: TRIP, turn: { reply: 'Made.', applied: [], changes: [], planVersion: 1 } }),
+}));
+vi.mock('$lib/server/extracted-app', () => ({ postToExtracted: async (...a: unknown[]) => (h.posted.push(a), (a[2] as { about?: string }).about === 'unknown' ? { error: 'no payee is called "unknown"' } : { id: 7, text: 'Tesco is now Groceries.' }) }));
 vi.mock('$lib/trips/undo.server', () => ({
   undoTo: async (_trip: unknown, toVersion: number | null, caller: (typeof h.undo)[number]['caller'], opts?: { expectedLatest?: number }) => {
     h.undo.push({ toVersion, caller, opts });
@@ -84,6 +90,7 @@ const { cappedTranscript, captureIdOf, TRANSCRIPT_CAP } = await import('$lib/cap
 
 const TIERS: Record<string, { effect: string; confirm: string }> = {
   spend_ledger: { effect: 'read', confirm: 'never' },
+  spend_correct: { effect: 'mutate', confirm: 'light' },
   diary: { effect: 'read', confirm: 'never' },
   health_hub: { effect: 'read', confirm: 'never' },
   health_series: { effect: 'read', confirm: 'never' },
@@ -103,6 +110,7 @@ const TIERS: Record<string, { effect: string; confirm: string }> = {
   trip_open_items: { effect: 'read', confirm: 'never' },
   trip_ask: { effect: 'mutate', confirm: 'never' },
   trip_converse: { effect: 'mutate', confirm: 'always' },
+  trip_create: { effect: 'mutate', confirm: 'light' },
   trip_undo: { effect: 'mutate', confirm: 'light' },
   capture_search: { effect: 'read', confirm: 'never' },
   capture_get: { effect: 'read', confirm: 'never' },
@@ -179,6 +187,23 @@ describe('slice 7a domain tools', () => {
     const change = await run('trip_converse', { tripId: TRIP.id, request: 'Make day 2 lighter' });
     expect(h.converse[1]).toMatchObject({ surface: 'jkai', caller: { canEdit: true } });
     expect(change.data).toMatchObject({ planVersion: 4, undo: { toVersion: 3 } });
+  });
+
+  it('trip_create starts one trip, and names it when the planner fails so a second is not made', async () => {
+    expect((await run('trip_create', { request: 'Rome, three days' })).data).toMatchObject({ id: TRIP.id, reply: 'Made.' });
+    expect(h.begun[0]).toEqual(['owner@example.invalid', 'Rome, three days', 'jkai']);
+    const r = await run('trip_create', { request: 'broken' });
+    expect(r.success).toBe(false);
+    expect(r.error).toContain(TRIP.id);
+  });
+
+  it('spend_correct sends the words on, hands back the undo, and repeats a refusal', async () => {
+    const r = await run('spend_correct', { about: 'tesco', category: 'Groceries' });
+    expect(r.data).toMatchObject({ undo: { action: 'undo', id: 7 } });
+    expect(h.posted[0].slice(0, 3)).toEqual(['spend', '/projects/spend/api/fix', { about: 'tesco', category: 'Groceries' }]);
+    await run('spend_correct', { action: 'undo', id: 7, about: '' });
+    expect(h.posted[1][2]).toEqual({ undo: 7 });
+    expect(await run('spend_correct', { about: 'unknown', kind: 'spend' })).toMatchObject({ success: false, error: expect.stringContaining('no payee') });
   });
 
   it('trip_undo goes back through the planner as jkai, and refuses a non-integer version', async () => {

@@ -26,14 +26,16 @@ import type { ToolResult } from '../registry-internal';
 import { db } from '$lib/db';
 import { customTools } from '$lib/db/schema';
 import { eq } from 'drizzle-orm';
-import { buildHandler } from '../custom-tool-loader';
+import { buildHandler, handlerCodeHash } from '../custom-tool-loader';
+import { tools as registered } from '../registry-internal';
+import { survivesRestart, UNTIL_RESTART_NOTE } from '../custom-tools-enabled';
 import { staticScan, smokeTest, type SmokeCase } from '$lib/selfimprove/verify';
 
 register({
   name: 'list_custom_tools',
   effect: 'read',
   description:
-    'List every tool the platform has written for itself — name, description, toolset, whether it is enabled, and its run and error counts. Use this before proposing a new tool (one may already exist), and to spot tools that are failing: a high error count against a high run count means the tool is broken, not unused. Built-in tools are not listed; they live in code.',
+    'List every tool the platform has written for itself — name, description, toolset, whether it is LOADED (callable now), whether it survives a restart, and its run and error counts. A stored tool that is not loaded cannot be called. Use this before proposing a new tool (one may already exist), and to spot tools that are failing: a high error count against a high run count means the tool is broken, not unused. Built-in tools are not listed; they live in code.',
   toolset: 'custom-tools',
   category: 'Custom Tool',
   parameters: { type: 'object', properties: {} },
@@ -46,6 +48,8 @@ register({
           description: r.description,
           toolset: r.toolset,
           enabled: r.enabled,
+          loaded: registered.some((t) => t.name === r.name),
+          survivesRestart: r.enabled && survivesRestart(r.name, handlerCodeHash(r.handlerCode ?? '')),
           runCount: r.runCount ?? 0,
           errorCount: r.errorCount ?? 0,
           lastRunAt: r.lastRunAt ?? null,
@@ -59,7 +63,7 @@ register({
         .map((t) => `${t.name} (${t.errorCount}/${t.runCount} failed)`);
       return {
         success: true,
-        data: { count: tools.length, tools, ...(failing.length ? { failing } : {}) },
+        data: { count: tools.length, loaded: tools.filter((t) => t.loaded).length, tools, ...(failing.length ? { failing } : {}) },
       };
     } catch (err) {
       return { success: false, error: err instanceof Error ? err.message : String(err) };
@@ -202,7 +206,7 @@ register({
         name,
         changed: newDescription ? ['handlerCode', 'description'] : ['handlerCode'],
         casesPassed: cases.length,
-        note: 'Run and error counts reset — they described the previous handler.',
+        note: `Run and error counts reset — they described the previous handler. ${UNTIL_RESTART_NOTE}`,
       },
     };
   },
