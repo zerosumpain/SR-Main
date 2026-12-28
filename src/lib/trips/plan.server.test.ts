@@ -10,6 +10,7 @@ const h = vi.hoisted(() => ({
   wishes: [] as Wish[],
   stays: [] as Stay[],
   added: [] as unknown[],
+  pack: [] as Array<Record<string, any>>,
   status: 'planned',
   messages: [] as unknown[],
   guidanceRuns: 0,
@@ -22,6 +23,8 @@ vi.mock('./meals.server', () => ({
 }));
 // v8: the decisions part of the bundle reads its own tables; empty here.
 vi.mock('./decisions.store.server', () => ({
+  getPackPlace: vi.fn(async (_t: string, id: string) => h.pack.find((p) => p.id === id) ?? null),
+  updatePackPlace: vi.fn(async (_t: string, id: string, patch: Record<string, unknown>) => void Object.assign(h.pack.find((p) => p.id === id) ?? {}, patch)),
   constraintsOf: vi.fn(() => ({})),
   planConstraints: vi.fn(async (_t: string, v: number) => ({ snapshotOf: v })),
   listQuestions: vi.fn(async () => []),
@@ -44,6 +47,7 @@ vi.mock('./llm.server', () => ({
 }));
 
 vi.mock('./store.server', () => ({
+  isUuid: (v: unknown) => typeof v === 'string' && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(v),
   latestPlan: async () => h.plans.at(-1) ?? null,
   latestPhonePlan: async () => [...h.plans].reverse().find((p) => p.source === 'phone') ?? null,
   loadState: async () => ({ stays: h.stays, wishes: h.wishes, bookings: [] }),
@@ -68,7 +72,7 @@ vi.mock('./store.server', () => ({
   },
   addWishes: async (_t: string, list: unknown[]) => {
     h.added.push(...list);
-    return [];
+    return list.map((w, i) => ({ ...(w as object), id: (w as { id?: string }).id ?? `w${i}` }));
   },
   updateTrip: async (_t: string, p: { status?: string }) => {
     if (p.status) h.status = p.status;
@@ -116,6 +120,7 @@ beforeEach(() => {
   h.wishes = input.wishes;
   h.stays = input.stays;
   h.added = [];
+  h.pack = [];
   h.status = 'planned';
   h.messages = [];
   h.guidanceRuns = 0;
@@ -172,6 +177,20 @@ describe('the phone', () => {
     const retry = await applyEvents(trip(), events);
     expect(retry).toEqual({ accepted: ['c1', 'c2', 'c3', 'c4'], planVersion: 2 });
     expect(h.plans).toHaveLength(2);
+    expect(h.added).toHaveLength(1);
+  });
+
+  it('keeps a researched stop the phone added under the phone’s id, with its facts, and takes it off the long list', async () => {
+    await replan(trip());
+    const wishId = '3f6c1c1e-0b0a-4c57-9d1e-5a5b0c7d9e10';
+    const placeId = '8a0de0f2-3f57-4f0b-8a43-1f2f6f0c2b11';
+    const place = { name: 'Quiet Cloister', location: { lat: 41.89, lng: 12.48 }, osmId: 'node/9', address: null };
+    h.pack = [{ id: placeId, name: 'Quiet Cloister', place, status: 'candidate', wishId: null, facts: null, why: 'A cloister.', durationMin: 40, bookingRequired: false, bookAheadDays: null, costText: null, sources: [], checkedAt: null }];
+    const added: TripEvent = { clientId: 'a1', kind: 'stop-added', stopId: null, wishId, at: '2026-10-28T15:00:00Z', detail: { title: 'Quiet Cloister', placeId, durationSec: 2400, location: { lat: 1, lng: 2 } } };
+    await applyEvents(trip(), [added]);
+    expect(h.added).toEqual([expect.objectContaining({ id: wishId, place, durationSec: 2400, fixedDate: '2026-10-28', facts: expect.objectContaining({ summary: 'A cloister.', bookingRequired: false }) })]);
+    expect(h.pack[0]).toMatchObject({ status: 'planned', wishId });
+    await applyEvents(trip(), [added]);
     expect(h.added).toHaveLength(1);
   });
 
