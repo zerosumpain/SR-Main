@@ -299,6 +299,8 @@ export async function deleteStay(tripId: string, id: string): Promise<boolean> {
 }
 
 export interface NewWish extends WishInput {
+  /** Minted by the phone for a stop it added; anything but a new UUID is ignored. */
+  id?: string | null;
   suggested?: boolean;
   place?: Wish['place'];
   facts?: Facts | null;
@@ -312,6 +314,8 @@ export async function addWishes(tripId: string, wishes: NewWish[]): Promise<Wish
     .insert(tripWish)
     .values(
       wishes.map((w, i) => ({
+        // The phone mints the id of a stop it added, so its plan names the same wish.
+        ...(w.id && isUuid(w.id) ? { id: w.id } : {}),
         tripId,
         title: w.title,
         priority: w.priority,
@@ -328,6 +332,7 @@ export async function addWishes(tripId: string, wishes: NewWish[]): Promise<Wish
         sortHint: start + i * 10,
       })),
     )
+    .onConflictDoNothing({ target: tripWish.id })
     .returning();
   return rows.map(toWish);
 }

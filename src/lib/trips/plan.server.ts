@@ -23,6 +23,7 @@ import { attachLegLines, buildStoredMatrix } from './routing.server';
 import {
   addWishes,
   appendPlan,
+  isUuid,
   latestPhonePlan,
   latestPlan,
   listSuggestions,
@@ -40,7 +41,8 @@ import {
   type TripRecord,
 } from './store.server';
 import type { ReplanBody } from './intake';
-import { constraintsOf, planConstraints, questionPushOff, readPack } from './decisions.store.server';
+import { constraintsOf, getPackPlace, planConstraints, questionPushOff, readPack, updatePackPlace } from './decisions.store.server';
+import { packFacts } from './proposals';
 import { isCentreStay, withCentreStay } from './centre-stay';
 import { decisionsWire } from './decisions.bundle.server';
 
@@ -202,7 +204,8 @@ export const storePhoneDay = (trip: TripRecord, day: PlannedDay) => storePhoneDa
 /**
  * The phone's events: recorded once each (idempotent on clientId), then
  * applied — an applied option stores a phone version for that day, a skip
- * marks the wish skipped, an added stop becomes a wish pinned to that day.
+ * marks the wish skipped, an added stop becomes a wish pinned to that day,
+ * under the id the phone gave it (its next `option-applied` names that id).
  * Every clientId sent is accepted, new or repeated.
  */
 export async function applyEvents(trip: TripRecord, events: TripEvent[]): Promise<{ accepted: string[]; planVersion: number }> {
@@ -222,8 +225,12 @@ export async function applyEvents(trip: TripRecord, events: TripEvent[]): Promis
       const lat = Number(loc?.lat);
       const lng = Number(loc?.lng);
       const title = String(d.title).slice(0, 160);
-      await addWishes(trip.id, [
+      // A stop the phone took from the research brings its facts and its place
+      // record with it, and leaves the long list.
+      const found = typeof d.placeId === 'string' && isUuid(d.placeId) ? await getPackPlace(trip.id, d.placeId).catch(() => null) : null;
+      const added = await addWishes(trip.id, [
         {
+          id: e.wishId,
           title,
           priority: 'nice',
           durationSec: Number.isFinite(Number(d.durationSec)) ? Math.round(Number(d.durationSec)) : null,
@@ -231,9 +238,11 @@ export async function applyEvents(trip: TripRecord, events: TripEvent[]): Promis
           fixedDate: localDateIn(trip.timeZone, new Date(e.at)),
           fixedStartMin: null,
           note: 'Added on the phone.',
-          place: Number.isFinite(lat) && Number.isFinite(lng) ? { name: title, location: { lat, lng }, osmId: null, address: null } : null,
+          place: found?.place ?? (Number.isFinite(lat) && Number.isFinite(lng) ? { name: title, location: { lat, lng }, osmId: null, address: null } : null),
+          facts: found ? packFacts(found) : null,
         },
       ]);
+      if (found && added[0]) await updatePackPlace(trip.id, found.id, { status: 'planned', wishId: added[0].id });
     }
   }
   if (fresh.size && trip.status === 'planned') await updateTrip(trip.id, { status: 'active' });
