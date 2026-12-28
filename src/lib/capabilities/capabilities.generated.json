@@ -1,5 +1,5 @@
 {
-  "version": "c1-cf4b4c43",
+  "version": "c1-57b31457",
   "capabilities": [
     {
       "id": "discovery",
@@ -696,7 +696,7 @@
     {
       "id": "workflows",
       "title": "Workflows",
-      "blurb": "Workflow automation — create, inspect, edit nodes/edges/schedules, and amend an existing canvas in one atomic, audited change (workflow_amend); run one, stop a run, answer one that has paused to ask, and keep or drop a repair it made to itself",
+      "blurb": "Workflow automation — create, inspect, edit nodes/edges/schedules, and amend an existing canvas in one atomic, audited change (workflow_amend); say how past runs went: what each checked, found and sent, and what failed (workflow_history); run one, stop a run, answer one that has paused to ask, and keep or drop a repair it made to itself",
       "app": "workflows",
       "repo": "SR-Workflows",
       "status": "live",
@@ -706,6 +706,7 @@
       "tools": [
         "workflow_build_from_spec",
         "workflow_list",
+        "workflow_history",
         "workflow_delete",
         "workflow_inspect",
         "workflow_get_run",
@@ -739,7 +740,8 @@
       ],
       "host": "workflows",
       "keywords": [
-        "workflow|automat|schedule|trigger|cron"
+        "workflow|automat|schedule|trigger|cron",
+        "\\b(?:how(?:['’]?s|\\s+(?:is|are|did|has))|did|has)\\s+(?:the|my|that|our)\\s+(?:[\\w-]+\\s+){0,4}(?:search|hunt|watch|watcher|check|job|sweep)\\b|\\b(?:search|hunt|watch|watcher|job|sweep)\\b(?:\\s+[\\w-]+){0,6}\\s+(?:going|doing|getting\\s+on|found|turned\\s+up|work(?:ed|ing)|fail(?:ed|ing|s)?)\\b|\\bfound\\s+(?:me\\s+)?(?:any\\w*|one|a|the)\\b[^.?!]*\\byet\\b|\\b(?:run|job)\\s+history\\b|\\bjobs?\\s+runs?\\b"
       ],
       "pages": [
         "/jkai/canvas"

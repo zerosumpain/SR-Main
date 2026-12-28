@@ -46,7 +46,7 @@ describe('WHATSAPP_TOOL_WHITELIST', () => {
   });
 
   it('holds no canvas-editing tool', () => {
-    const edits = WHATSAPP_TOOL_WHITELIST.filter((n) => byName.get(n)?.toolset === 'workflows' && !/^workflow_(list|inspect|get_run)$/.test(n));
+    const edits = WHATSAPP_TOOL_WHITELIST.filter((n) => byName.get(n)?.toolset === 'workflows' && !/^workflow_(list|history|inspect|get_run)$/.test(n));
     expect(edits).toEqual([]);
   });
 
