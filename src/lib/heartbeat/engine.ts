@@ -8,7 +8,7 @@ import { recordPulse, prunePulses } from './audit';
 import { prunePlatformEvents } from '$lib/events/store';
 import { seedDefaultActions } from './seed';
 import { runTargetedAction } from './handlers/targeted';
-import { withinActiveHours, rescheduleAfterWindowSkip } from './schedule';
+import { withinActiveHours, rescheduleAfterWindowSkip } from '$lib/constants/active-hours';
 import { beginBatch } from '$lib/server/runtime-monitor';
 import type { HeartbeatAction } from '$lib/db/schema';
 

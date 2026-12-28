@@ -124,7 +124,16 @@ const subject: Subject = { source: 'npm', scope: 'SR-Main', where: 'SR-Main · n
 describe('acceptances', () => {
   it('apply only inside their scope', () => {
     expect(acceptanceFor('GHSA-3r8g-jcqq-3p5j', [], 'SR-Main')).not.toBeNull();
-    expect(acceptanceFor('GHSA-3r8g-jcqq-3p5j', [], 'SR-Drive')).toBeNull();
+    expect(acceptanceFor('GHSA-3r8g-jcqq-3p5j', [], 'an-app-nobody-reviewed')).toBeNull();
+    // cookie was judged for SR-Main only.
+    expect(acceptanceFor('GHSA-pxg6-pf52-xh8x', [], 'SR-Drive')).toBeNull();
+  });
+
+  it('hold only from the version that carries the fix', () => {
+    for (const host of ['strangeserv', 'porkserv']) expect(acceptanceFor('GHSA-3xx8-742v-m4mq', [], host, '3.5.1')?.reason).toMatch(/3\.2\.0/);
+    expect(acceptanceFor('GHSA-3xx8-742v-m4mq', [], 'porkserv', '3.1.0')).toBeNull();
+    expect(acceptanceFor('GHSA-3xx8-742v-m4mq', [], 'porkserv', 'latest')).toBeNull();
+    expect(acceptanceFor('GHSA-3xx8-742v-m4mq', [], 'porkserv')).toBeNull();
   });
 
   it('match on an alias as well as the id', () => {

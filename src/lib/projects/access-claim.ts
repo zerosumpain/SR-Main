@@ -47,6 +47,7 @@ export const PROJECT_AUDIENCES: Readonly<Record<string, string>> = Object.freeze
   'sr-wildmind': 'wildmind',
   'sr-casebook': 'casebook',
   'sr-national-curriculum': 'national-curriculum',
+  'sr-airspace': 'airspace',
 });
 
 export type ProjectAccess = 'public' | 'owner' | 'share' | 'none';

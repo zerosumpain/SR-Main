@@ -8,13 +8,16 @@
     counts: Record<Stage, number>;
     /** Words under each count. */
     captions: Record<Stage, string>;
+    /** How often it asks its question: "Every 4 hours". */
+    every: string;
+    hours: [string, string];
   }
-  let { counts, captions }: Props = $props();
+  let { counts, captions, every, hours }: Props = $props();
 </script>
 
 <details>
   <summary>How daydream works</summary>
-  <p class="intro">Every 45 minutes from 07:00 to 23:00 jkai takes one part of your life (health, home, mail, chats, diary, money, or something worth reading) and looks for one thing worth telling you. It only reads. Nothing happens until you say so, apart from the few steps you have let it take by itself.</p>
+  <p class="intro">{every}, from {hours[0]} to {hours[1]}, jkai takes one part of your life (health, home, mail, chats, diary, money, or something worth reading) and looks for one thing worth telling you. Then a second look reads the sources again and tries to knock it down, and you see what is left. It only reads. Nothing happens until you say so, apart from the few steps you have let it take by itself.</p>
   <ol class="sr-grid" data-kind="cols">
     {#each STAGES as s, i (s)}
       <li>

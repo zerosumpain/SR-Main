@@ -36,14 +36,12 @@ import { IDEA_SOURCES } from '$lib/selfimprove/intake';
 import { BUDGET_CAPS, WORK_CAPS } from '$lib/selfimprove/types';
 import { GAP_DRAIN_INTERVAL_MS } from '$lib/selfimprove/capability-gaps';
 import { CHECK_AFTER_DAYS } from '$lib/selfimprove/handoff';
-import { EDGE_KINDS, VERDICTS, MAX_HOPS, MAX_LIMIT, MAX_BUDGET, DEFAULT_BUDGET } from '$lib/codegraph/query';
-import { GATE_NAMES } from '$lib/codegraph/gates';
-import { VERDICT_WEIGHT, EVIDENCE_MATURITY } from '$lib/codegraph/relevance';
 import { listHandlers } from '$lib/heartbeat/registry';
 import { DEFAULT_IDLE_WINDOW_MS } from '$lib/heartbeat/idle';
 import { PAIR_CODE_TTL_MS, DEVICE_TOKEN_TTL_MS } from '$lib/server/native-auth';
 import { ROUTE_MANIFEST } from 'virtual:sr-route-manifest';
 import { HEARTBEAT_ACTIVITIES, type HeartbeatActivity } from './build';
+import { EDGE_KINDS, GATE_NAMES, LIMITS, VERDICTS } from './codegraph';
 import { ROUTE_LEDGER, ROUTE_SCOPE, type LeafRef, type Who } from './routes';
 
 const MIN = 60_000;
@@ -185,12 +183,8 @@ export function loadFacts(now = new Date()) {
       gates: [...GATE_NAMES],
       codegraph: {
         edgeKinds: [...EDGE_KINDS],
-        verdicts: VERDICTS.map((v) => ({ id: v, weight: VERDICT_WEIGHT[v] ?? null })),
-        maxHops: MAX_HOPS,
-        maxLimit: MAX_LIMIT,
-        maxBudget: MAX_BUDGET,
-        defaultBudget: DEFAULT_BUDGET,
-        evidenceMaturity: EVIDENCE_MATURITY,
+        verdicts: VERDICTS.map((v) => ({ ...v })),
+        ...LIMITS,
       },
       checkAfterDays: CHECK_AFTER_DAYS,
       gapDrainMinutes: GAP_DRAIN_INTERVAL_MS / MIN,

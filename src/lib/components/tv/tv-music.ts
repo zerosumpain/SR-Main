@@ -14,7 +14,7 @@
 export type Track = 'menu' | 'lobby' | 'board' | 'quick';
 
 /** Games played against the clock get the quick track; the rest think to the board one. */
-const QUICK_GAMES = new Set(['snap-happy', 'biscuit-tower']);
+const QUICK_GAMES = new Set(['snap-happy', 'biscuit-tower', 'daft-derby', 'draw-guess']);
 
 const VOLUME = 0.25;
 const FADE_MS = 1_200;

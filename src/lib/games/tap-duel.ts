@@ -17,7 +17,11 @@ export type PlayerStatus = 'invited' | 'joined' | 'declined' | 'left';
 
 export const ROUNDS = 5;
 export const MAX_PLAYERS = 5;
-export const LOBBY_MS = 3 * 60_000;
+/**
+ * How long a lobby waits for people. Three minutes, until the family stopped
+ * playing: whoever saw the invite at minute four was told the game had ended.
+ */
+export const LOBBY_MS = 15 * 60_000;
 export const COUNTDOWN_MS = 3_000;
 export const RESULT_MS = 2_500;
 export const FINISHED_MS = 10 * 60_000;

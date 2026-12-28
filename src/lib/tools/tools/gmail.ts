@@ -2,7 +2,7 @@ import { register } from '../registry-internal';
 import { db } from '$lib/db';
 import { gmailAccounts, type GmailAccount } from '$lib/db/schema';
 import { desc, eq } from 'drizzle-orm';
-import { readableBody } from '$lib/integrations/gmail/body';
+import { readableBody, withoutLinks } from '$lib/integrations/gmail/body';
 import { gmailService } from '$lib/integrations/gmail/service';
 import { ownerGmailWhere } from '$lib/integrations/gmail/owner-accounts';
 import type { GmailAttachmentRef } from '$lib/integrations/gmail/types';
@@ -355,6 +355,8 @@ register({
       threadId: { type: 'string', description: 'Gmail thread id' },
       accountId: { type: 'number', description: 'Optional account id' },
       email: { type: 'string', description: 'Optional account email' },
+      links: { type: 'boolean', description: 'false leaves web links out, so more of the words fit' },
+      maxChars: { type: 'number', description: 'Characters kept of each message, 4000 unless given, 12000 at most' },
     },
     required: ['threadId'],
   },
@@ -371,6 +373,8 @@ register({
     }
 
     const threadId = String(args.threadId ?? '').trim();
+    const asked = Number(args.maxChars);
+    const max = asked > 0 ? Math.min(12_000, Math.round(asked)) : MAX_BODY_CHARS;
     if (!threadId) return { success: false, error: 'threadId is required' };
 
     try {
@@ -383,13 +387,13 @@ register({
         messageIds.map(async (id) => {
           try {
             const m = await gmailService.fetchMessage(acct, id);
-            const body = readableBody(m);
+            const body = args.links === false ? withoutLinks(readableBody(m)) : readableBody(m);
             return {
               id: m.id,
               labelIds: m.labelIds,
               snippet: m.snippet,
               headers: m.headers,
-              bodyText: truncate(body),
+              bodyText: truncate(body, max),
               bodyTextLength: body.length,
               attachments: m.attachments,
             };

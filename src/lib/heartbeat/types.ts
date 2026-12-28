@@ -9,6 +9,8 @@ export interface ActivityContext {
   config: Record<string, unknown>;
   /** The DB row driving this run; handlers may inspect last_run_at etc. */
   action: HeartbeatAction;
+  /** He pressed the button for it: it does not wait for him to be away. */
+  asked?: boolean;
 }
 
 export interface ActivityResult {

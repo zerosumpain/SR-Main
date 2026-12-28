@@ -27,7 +27,6 @@
     n: FeedNote;
     commission: CommissionView | null;
     checksOn: boolean;
-    focused?: boolean;
     focusCommission?: boolean;
     busy?: string | null;
     onrate: (v: Verdict) => void;
@@ -42,7 +41,7 @@
     /** Why, in one tap, after a verdict (`reasons.ts`). */
     onreason: (reason: Reason) => void;
   }
-  let { n, commission, checksOn, focused = false, focusCommission = false, busy = null, onrate, onprepare, onsavenote, onruling, onunmute, onfile, onkeep, onreason }: Props = $props();
+  let { n, commission, checksOn, focusCommission = false, busy = null, onrate, onprepare, onsavenote, onruling, onunmute, onfile, onkeep, onreason }: Props = $props();
 
   let expanded = $state(false);
   let changing = $state(false);
@@ -84,7 +83,7 @@
 
   const VERDICT_WORDS: Record<string, string> = {
     useful: 'Worth knowing',
-    not_useful: 'Not for me',
+    not_useful: 'Not this one',
     never_kind: 'Never this kind',
   };
 
@@ -163,7 +162,7 @@
 
 <svelte:window onclick={closeOutside} onkeydown={(e) => e.key === 'Escape' && (menu = false)} />
 
-<article class="opp" class:focused class:decided class:urgent={n.bucket === 'decide'} id="note-{n.id}">
+<article class="opp" class:decided class:urgent={n.bucket === 'decide'}>
   <header class="opp-top">
     <span class="area"><AreaGlyph area={n.channel} size={16} />{n.channelLabel}</span>
     {#if n.outcomeLabel !== n.channelLabel}<span class="kind">{n.outcomeLabel}</span>{/if}
@@ -228,6 +227,8 @@
     </div>
   {/if}
 
+  {#if n.article}<p class="discuss"><a href={n.article.url} target="_blank" rel="noopener noreferrer">Read the article</a></p>{/if}
+
   <!-- Hands jkai the note's id, not its text: Core reads the note itself
        (daydream_note_get) and grounds the turn on it, with the citation. -->
   <p class="discuss"><a href={`/jkai?new=1&ref=${encodeURIComponent(`daydream_note:${n.id}`)}`}>Discuss with jkai →</a></p>
@@ -274,6 +275,10 @@
         <button type="button" class="link-btn" disabled={acting} onclick={() => solve('unsolve')}>{acting ? 'Taking it back…' : sol.kind === 'track' ? 'Stop tracking' : sol.kind === 'watch' ? 'Stop watching' : 'Turn them back on'}</button>
       {/if}
     </div>
+  {/if}
+
+  {#if n.check && !n.review}
+    <p class="checked"><b>{n.check.went === 'tell' ? 'Checked before you saw it.' : 'Checked, and not settled.'}</b> {n.check.why}</p>
   {/if}
 
   {#if n.review}
@@ -350,8 +355,8 @@
         {/if}
         <button type="button" class="choice no" disabled={isBusy} onclick={() => rate('not_useful')}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17" /></svg>
-          <span class="c-t">Not for me</span>
-          <span class="c-s">Fewer like this.</span>
+          <span class="c-t">Not this one</span>
+          <span class="c-s">Others like it can still come.</span>
         </button>
         <div class="more-wrap" bind:this={moreEl}>
           <button type="button" class="choice-more" aria-expanded={menu} onclick={() => (menu = !menu)}>More</button>
@@ -432,10 +437,6 @@
   }
   .opp.decided {
     background: transparent;
-  }
-  .opp.focused {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
   }
   .opp-top {
     display: flex;
@@ -571,6 +572,10 @@
     margin: 10px 0 0;
     font-size: var(--fs-body-sm);
   }
+  .discuss a {
+    display: inline-block;
+    padding-block: 10px;
+  }
   .build-k {
     display: inline;
     margin-right: 8px;
@@ -578,6 +583,7 @@
   .build a {
     color: var(--accent-ink);
   }
+  .checked { margin: 0; font-size: var(--fs-body-sm); line-height: 1.5; color: var(--text-secondary); }
   .replaces {
     margin: 8px 0 0;
     font-size: var(--fs-label);

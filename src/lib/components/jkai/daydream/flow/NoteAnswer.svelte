@@ -26,13 +26,13 @@
     {#each reasons as r (r)}<button type="button" class="chip" disabled={mine} onclick={() => onreason(r)}>{REASON_LABEL[r]}</button>{/each}
     {#if fresh && (n.verdict === 'useful' || n.verdict === 'not_useful')}
       {@const other = n.verdict === 'useful' ? 'not_useful' : 'useful'}
-      <button type="button" class="turn" disabled={mine} onclick={() => onrate(other)}>{other === 'useful' ? 'Worth knowing after all' : 'Not for me after all'}</button>
+      <button type="button" class="turn" disabled={mine} onclick={() => onrate(other)}>{other === 'useful' ? 'Worth knowing after all' : 'Not this one after all'}</button>
     {/if}
   </div>
 {:else}
   <div class="acts" role="group" aria-label="Your answer to: {n.title}">
     <button type="button" class="btn yes" disabled={mine} onclick={() => onrate('useful')}>{busy === `${n.id}:useful` ? 'Saving…' : 'Worth knowing'}</button>
-    <button type="button" class="btn" disabled={mine} onclick={() => onrate('not_useful')}>{busy === `${n.id}:not_useful` ? 'Saving…' : 'Not for me'}</button>
+    <button type="button" class="btn" disabled={mine} onclick={() => onrate('not_useful')}>{busy === `${n.id}:not_useful` ? 'Saving…' : 'Not this one'}</button>
   </div>
 {/if}
 

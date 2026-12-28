@@ -3,6 +3,7 @@
 // cron schedule (the generate path does not create the schedule row itself), and
 // records a marker in the `monitors` datastore collection so the /jkai/daydreams/watches
 // page can list + manage them. SERVER ONLY (generator + DB + scheduler).
+import { describeSearches } from '$lib/deepdive/search-choice';
 import { db } from '$lib/db';
 import { workflows, workflowNodes, workflowEdges, workflowSchedules, workflowRuns, nodeExecutions } from '$lib/db/schema';
 import { eq, desc, inArray } from 'drizzle-orm';
@@ -46,6 +47,8 @@ export interface MonitorMarker {
   /** ISO timestamp until which the monitor is snoozed (schedule disabled).
    *  listMonitors lazily re-enables once past. Absent/null = not snoozed. */
   snoozeUntil?: string | null;
+  /** The web searches the watch makes as it was built: which service, what each costs, and why. */
+  searches?: Array<{ step: string; search: string }>;
 }
 
 export interface MonitorHit {
@@ -190,9 +193,11 @@ export async function createMonitor(
   // The Workflows worker reconciles this durable schedule change.
 
   const marker: MonitorMarker = { workflowId, slug, description: desc, cron: effectiveCron, createdAt: new Date().toISOString() };
+  const searches = describeSearches(workflow.nodes);
   await ensureMonitorsCollection();
   await upsertRecord(MONITORS_COLLECTION, { key: workflowId, data: marker as unknown as Record<string, unknown> }, ACTOR);
-  return marker;
+  // Said once, when it is built. Not kept on the marker: the steps can be edited later.
+  return searches.length ? { ...marker, searches } : marker;
 }
 
 /** List monitors joined with their schedule state + latest run status.
@@ -216,23 +221,37 @@ export async function countActiveMonitors(): Promise<number> {
   return scheds.filter((s) => s.enabled).length;
 }
 
-export async function listMonitors(): Promise<MonitorStatus[]> {
+/** Re-enable the watches whose snooze has run out, and clear their markers. Best-effort. */
+async function wakeLapsed(markers: MonitorMarker[]): Promise<number> {
+  let woken = 0;
+  for (const m of markers) {
+    if (!m.snoozeUntil || new Date(m.snoozeUntil).getTime() > Date.now()) continue;
+    try {
+      await setMonitorEnabled(m.workflowId, true);
+      m.snoozeUntil = null;
+      await upsertRecord(MONITORS_COLLECTION, { key: m.workflowId, data: m as unknown as Record<string, unknown> }, ACTOR);
+      woken++;
+    } catch (err) {
+      console.error('[monitors] snooze re-enable failed:', err instanceof Error ? err.message : err);
+    }
+  }
+  return woken;
+}
+
+/** The same without the page: a watch snoozed for a day used to stay off until he next opened Watches. */
+export async function wakeSnoozedMonitors(): Promise<number> {
+  await ensureMonitorsCollection();
+  const { records } = await queryRecords(MONITORS_COLLECTION, { limit: 200 }, ACTOR);
+  return wakeLapsed(records.map((r) => r.data as unknown as MonitorMarker));
+}
+
+export async function listMonitors(opts: { readOnly?: boolean } = {}): Promise<MonitorStatus[]> {
   await ensureMonitorsCollection();
   const { records } = await queryRecords(MONITORS_COLLECTION, { sort: { field: 'createdAt', dir: 'desc' }, limit: 200 }, ACTOR);
   const markers = records.map((r) => r.data as unknown as MonitorMarker);
 
-  // Snooze expiry: re-enable + clear markers whose snooze has lapsed. Best-effort.
-  for (const m of markers) {
-    if (m.snoozeUntil && new Date(m.snoozeUntil).getTime() <= Date.now()) {
-      try {
-        await setMonitorEnabled(m.workflowId, true);
-        m.snoozeUntil = null;
-        await upsertRecord(MONITORS_COLLECTION, { key: m.workflowId, data: m as unknown as Record<string, unknown> }, ACTOR);
-      } catch (err) {
-        console.error('[monitors] snooze re-enable failed:', err instanceof Error ? err.message : err);
-      }
-    }
-  }
+  // A read-only caller (Today) leaves lapsed snoozes to the page and the sweep.
+  if (!opts.readOnly) await wakeLapsed(markers);
 
   const ids = markers.map((m) => m.workflowId);
   const scheds = ids.length
@@ -276,8 +295,8 @@ export async function setMonitorEnabled(workflowId: string, enabled: boolean): P
 
 /**
  * Snooze a monitor for N hours: disable its schedule and stamp snoozeUntil on
- * the marker. Re-enabling is LAZY — checked on listMonitors (the /jkai/daydreams/watches
- * page load). Passing hours <= 0 clears the snooze and re-enables now.
+ * the marker. It comes back on the wish list's sweep (every fifteen minutes) or
+ * when /jkai/daydreams/watches is opened, whichever is first. Passing hours <= 0 clears the snooze and re-enables now.
  */
 export async function snoozeMonitor(workflowId: string, hours: number): Promise<{ ok: boolean; snoozeUntil: string | null }> {
   await ensureMonitorsCollection();

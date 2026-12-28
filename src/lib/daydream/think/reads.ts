@@ -31,8 +31,9 @@
 import { and, desc, eq, gte, ilike, lte, sql } from 'drizzle-orm';
 import { db } from '$lib/db';
 import { conversations, intelNotes, intelTimelineEvents, orchestratorChats } from '$lib/db/schema';
-import { ownerThread } from '$lib/jkai/owner-threads';
+import { notDaydreams, ownerThread } from '$lib/jkai/owner-threads';
 import { OWNER_INTEL_SCOPE, spaceIn } from '$lib/intel-client/scope';
+import { gotToOf, gotToWords } from '../mulling.server';
 import { DEFAULT_SUBJECT } from '../types';
 import { localDay } from '../features/build';
 
@@ -120,10 +121,10 @@ export async function chatThreadsTool(args: Record<string, unknown>, now = new D
   const days = clampInt(args.days, 1, 60, 14);
   const since = new Date(now.getTime() - days * 86_400_000);
   const threads = await db
-    .select({ id: conversations.id, title: conversations.title, updatedAt: conversations.updatedAt })
+    .select({ id: conversations.id, title: conversations.title, updatedAt: conversations.updatedAt, gotTo: gotToOf })
     .from(conversations)
     // The owner's threads only — a member's thread is never daydream material.
-    .where(and(gte(conversations.updatedAt, since), ownerThread))
+    .where(and(gte(conversations.updatedAt, since), ownerThread, notDaydreams))
     .orderBy(desc(conversations.updatedAt))
     .limit(25);
   if (!threads.length) return `No jkai threads active in the last ${days} days.`;
@@ -131,7 +132,7 @@ export async function chatThreadsTool(args: Record<string, unknown>, now = new D
   // His turns, not the heartbeat's: a pulse posts a synthetic `user` message
   // into the thread it is continuing, and that is the engine talking to itself.
   const ownTurn = and(eq(orchestratorChats.role, 'user'), sql`${orchestratorChats.metadata}->'heartbeat' is null`);
-  const lines = [`jkai threads active in the last ${days} days, newest first (his own words only):`];
+  const lines = [`jkai threads active in the last ${days} days, newest first (his own words, then where jkai says it got to). What is already dealt with is done: do not suggest it again.`];
   for (const t of threads) {
     // Counts and first/last of HIS turns. One small query per thread, 25 at most.
     const [stats] = await db
@@ -151,7 +152,7 @@ export async function chatThreadsTool(args: Record<string, unknown>, now = new D
     const when = (d: Date | string | null | undefined) => (d ? new Date(d).toISOString().slice(0, 16).replace('T', ' ') : '?');
     const open = (opening?.content ?? '').replace(/\s+/g, ' ').trim().slice(0, 160);
     lines.push(
-      `  "${(t.title ?? 'untitled').slice(0, 80)}" — ${stats?.n ?? 0} message(s) from him, ${when(stats?.first)} to ${when(stats?.last)} UTC${open ? `; he opened with: ${open}` : ''}`,
+      `  "${(t.title ?? 'untitled').slice(0, 80)}" — ${stats?.n ?? 0} message(s) from him, ${when(stats?.first)} to ${when(stats?.last)} UTC${open ? `; he opened with: ${open}` : ''}${t.gotTo ? `. ${gotToWords(t.gotTo)}` : ''}`,
     );
   }
   return lines.join('\n');

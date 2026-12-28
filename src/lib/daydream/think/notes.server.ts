@@ -17,9 +17,11 @@ import { daydreamThoughts, heartbeatActions, heartbeatPulses } from '$lib/db/sch
 import { localDayStart } from '../budget';
 import { DEFAULT_SUBJECT } from '../types';
 import { mutedKinds } from '../thought-store';
+import { readThinking } from '../proposals/proposal';
 import { loadNoteContexts } from './context.server';
 import { REPLACES_KIND, TOPIC_KINDS, TOPIC_WINDOW_DAYS, replacesEntry, supersededBy, type TopicCandidate } from './topics';
-import { THINK_CADENCE_MS, questionAt, slotAt, type Channel, type Outcome } from './questions';
+import { questionMs } from '../pace.server';
+import { questionAt, slotAt, type Channel, type Outcome } from './questions';
 import { dayToStored, keptUntil, sweepDue } from './shelf';
 import { PLAN_FRESH_DAYS } from './subjects';
 import {
@@ -29,6 +31,7 @@ import {
   isOnFeed,
   livingPlanId,
   outcomeLabel,
+  questionLabel,
   todayNotes,
   toFeedNote,
   toNativeDetail,
@@ -43,7 +46,7 @@ import {
 const THINK_KIND = sql`${daydreamThoughts.kind} like 'think\\_%'`;
 
 /** Exactly `ThinkRow`'s columns. */
-const ROW_COLUMNS = {
+export const ROW_COLUMNS = {
   id: daydreamThoughts.id,
   kind: daydreamThoughts.kind,
   title: daydreamThoughts.title,
@@ -202,11 +205,6 @@ export interface EngineStrip {
   next: { channel: Channel; outcome: Outcome; question: string };
 }
 
-/** The question in the reader's words, the order the phone labels a note. */
-function questionLabel(channel: string | null, outcome: string | null): string | null {
-  return channel && outcome ? `${channelLabel(channel)} · ${outcomeLabel(outcome).toLowerCase()}` : null;
-}
-
 /** The heartbeat action the think loop runs as. */
 export const THINK_ACTION = 'daydream-think';
 /** Pulse outcomes of a think that ran (asked its question), as opposed to one skipped. */
@@ -251,8 +249,9 @@ export async function loadEngineStrip(now = new Date()): Promise<EngineStrip> {
   const lastChannel = typeof details.channel === 'string' ? details.channel : null;
   const lastOutcome = typeof details.outcome === 'string' ? details.outcome : null;
   // One question a slot: the next is this slot's, or the one after if this one's is done.
-  const nextAt = Math.max(now.getTime(), p ? (slotAt(p.ts) + 1) * THINK_CADENCE_MS : 0);
-  const next = questionAt(new Date(nextAt));
+  const slotMs = await questionMs();
+  const nextAt = Math.max(now.getTime(), p ? (slotAt(p.ts, slotMs) + 1) * slotMs : 0);
+  const next = questionAt(new Date(nextAt), slotMs);
   return {
     last: p
       ? {
@@ -310,7 +309,7 @@ export async function supersedeOnTopic(createdKeys: readonly string[], now = new
     title: r.title,
     createdAt: r.createdAt,
     answered:
-      !!r.feedback || !!r.reviewVerdict || !!r.note || r.checked === true ||
+      !!r.feedback || !!r.reviewVerdict || !!r.note || r.checked === true || !!readThinking(r.proposedActions) ||
       (Array.isArray(r.proposedActions) && (r.proposedActions as Array<{ done?: unknown }>).some((a) => !!a?.done)),
   }));
   let replaced = 0;

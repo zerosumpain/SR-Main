@@ -8,6 +8,9 @@ import { env } from '$env/dynamic/private';
 
 const briefing = { day: '2026-09-30', facts: [], text: '', status: 'empty', counts: { sent: 0, held: 0, memoriesLearned: 0, wants: 0 } };
 vi.mock('$lib/daydream/briefing', () => ({ buildDaydreamBriefing: vi.fn(async () => briefing) }));
+const matter = { id: 'mail:m1', cards: ['mail:m1'], title: 'Send the form back', why: 'It closes tonight.', next: null, by: 'you', due: null, href: null, quiet: false };
+const brief = vi.hoisted(() => ({ load: vi.fn() }));
+vi.mock('$lib/today/brief.server', () => ({ briefForMessage: brief.load }));
 
 const { GET } = await import('./+server');
 
@@ -17,6 +20,7 @@ const original = env.JKAI_INVOKE_TOKEN;
 
 beforeEach(() => {
   mutableEnv.JKAI_INVOKE_TOKEN = TOKEN;
+  brief.load.mockResolvedValue({ day: '2026-10-01', headline: 'One thing for today', written: 'jkai', matters: [matter], before: [], weighed: [{ id: 'private' }], refused: [], missing: [] });
 });
 
 afterAll(() => {
@@ -44,6 +48,14 @@ describe('GET /api/platform/daydream/briefing', () => {
   it("returns Main's briefing to the token holder", async () => {
     const res = (await call(TOKEN)) as Response;
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual(briefing);
+    const out = await res.json();
+    expect(out).toMatchObject(briefing);
+    expect(out.brief).toMatchObject({ headline: 'One thing for today', text: '**1. Send the form back**\nIt closes tonight.' });
+    expect(out.brief.weighed).toBeUndefined();
+  });
+
+  it('still answers when today’s brief cannot be made', async () => {
+    brief.load.mockRejectedValue(new Error('no database'));
+    expect(await ((await call(TOKEN)) as Response).json()).toEqual({ ...briefing, brief: null });
   });
 });

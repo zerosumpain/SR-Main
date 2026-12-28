@@ -83,18 +83,9 @@ async function bootWhatsApp() {
   }
 }
 
-// Network-/timer-side-effect boots only run in the SvelteKit web app, not
-// the jkai-builder sidecar. Both processes import this module (the builder
-// pulls $lib/workflows transitively via the orchestrator's planner +
-// site-tools deps), but only one process should hold the WhatsApp socket,
-// the workflow scheduler, the engine reaper, etc. The builder sets
-// JKAI_BUILDER_PROCESS=1 in its systemd unit; the SvelteKit web app does
-// not, so it picks these up.
-// Which of these this process owns is now a ROLE rather than a boolean — see
-// $lib/server/service-role. The old flag could only answer "am I the
-// builder?", so a process wanting the WhatsApp socket and nothing else would
-// also have started the scheduler, and two schedulers on one database fires
-// every cron twice.
+// Only one process should hold the WhatsApp socket, the workflow scheduler, the
+// engine reaper, etc. Which of these this process owns is its role: see
+// $lib/server/service-role.
 if (runsService('whatsapp')) bootWhatsApp();
 
 // Fill the notifier's WhatsApp slot.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { REASONS, REASONS_AFTER, REASON_VERDICT, isDecline, reasonOf, tasteLines } from './reasons';
+import { countsAgainst, REASONS, REASONS_AFTER, REASON_VERDICT, isDecline, reasonOf, tasteLines } from './reasons';
 
 describe('reasons', () => {
   it('reads the stored code back, and the "did it" that Do it for me writes', () => {
@@ -15,6 +15,14 @@ describe('reasons', () => {
     expect(isDecline('already_knew')).toBe(true);
   });
 
+  it('counts a no against others of its kind only when he asked for fewer', () => {
+    expect(countsAgainst({ feedback: 'not_useful', note: null })).toBe(false);
+    expect(countsAgainst({ feedback: 'not_useful', note: 'already_knew' })).toBe(false);
+    expect(countsAgainst({ feedback: 'not_useful', note: 'not_my_thing' })).toBe(true);
+    expect(countsAgainst({ feedback: 'never_kind', note: null })).toBe(true);
+    expect(countsAgainst({ feedback: 'useful', note: 'did it' })).toBe(false);
+  });
+
   it('offers every reason after one verdict or the other', () => {
     expect(new Set([...REASONS_AFTER.useful, ...REASONS_AFTER.not_useful])).toEqual(new Set(REASONS));
   });
@@ -28,5 +36,8 @@ describe('reasons', () => {
     expect(lines[0]).toMatch(/NOT WORTH SAYING/);
     expect(lines).toContain('  • He already knew: "Steps are up"');
     expect(lines).toContain('  • Not his thing: "Read Wild Mind tonight"');
+    const once = tasteLines([{ title: 'Study lights are on', reason: null }]);
+    expect(once).toHaveLength(2);
+    expect(once[0]).toMatch(/THAT ONE ONLY.*still welcome/);
   });
 });

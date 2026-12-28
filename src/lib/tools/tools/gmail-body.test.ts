@@ -51,4 +51,13 @@ describe('the chat tools on HTML-only mail', () => {
     fetchMessage.mockResolvedValue(mail({ bodyHtml: '<p>See you at six.</p>' }));
     expect(await run('gmail_get_thread', { threadId: 't1' })).toMatchObject({ success: true, data: { messages: [{ bodyText: 'See you at six.' }] } });
   });
+
+  it('gmail_get_thread can leave the links out, so the terms at the bottom are kept', async () => {
+    const link = `[https://cdn.example/${'x'.repeat(900)}/click]`;
+    fetchMessage.mockResolvedValue(mail({ bodyText: [...Array.from({ length: 8 }, () => `Shop now ${link}`), 'Ends 30/12/2026, in store.'].join('\n') }));
+    const body = async (args: object) => ((await run('gmail_get_thread', { threadId: 't1', ...args })) as { data: { messages: Array<{ bodyText: string }> } }).data.messages[0].bodyText;
+    expect(await body({})).not.toContain('Ends 30/12/2026');
+    expect(await body({ links: false })).toContain('Ends 30/12/2026, in store.');
+    expect((await body({ maxChars: 999_999 })).length).toBeLessThan(12_100);
+  });
 });

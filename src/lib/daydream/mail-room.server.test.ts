@@ -1,5 +1,5 @@
 // Routine feedback on a finished journey is kept off the to-do list and out of
-// the drain, by the queries themselves. No database: the answers are canned.
+// the queue for a look, and off the one list. No database: the answers are canned.
 // All references and senders here are made up.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PgDialect } from 'drizzle-orm/pg-core';
@@ -12,7 +12,7 @@ interface Query {
 const h = vi.hoisted(() => ({
   answer: (() => []) as (sql: string) => unknown[],
   selects: [] as Array<{ sql: string; params: unknown[] }>,
-  updates: [] as Array<{ set: Record<string, unknown>; params: unknown[] }>,
+  executed: [] as unknown[],
 }));
 const render = (where: SQL): Query => new PgDialect().sqlToQuery(where);
 
@@ -32,18 +32,13 @@ vi.mock('$lib/db', () => ({
       for (const k of ['from', 'orderBy', 'limit', 'offset']) chain[k] = () => chain;
       return chain;
     },
-    update: () => ({
-      set: (set: Record<string, unknown>) => ({
-        where: async (w: SQL) => {
-          h.updates.push({ set, params: render(w).params });
-        },
-      }),
-    }),
+    execute: async () => ({ rows: h.executed }),
   },
 }));
 vi.mock('$lib/server/models/settings', () => ({ getSetting: async () => null }));
 
-const { drainBatch, dueItems, travelRoomData } = await import('./mail-room.server');
+const { dueItems, loadQueue, travelRoomData } = await import('./mail-room.server');
+const { mailAsks } = await import('$lib/today/mail-asks.server');
 
 const NOW = new Date('2026-06-25T10:00:00Z');
 const row = (id: string, day: string, summary: string, facts: Record<string, unknown> = {}) => ({
@@ -70,7 +65,7 @@ const dueQuery = () => h.selects.find((q) => !isTravel(q.sql))!;
 
 beforeEach(() => {
   h.selects.length = 0;
-  h.updates.length = 0;
+  h.executed = [];
   h.answer = (sql) => (isTravel(sql) ? [refund, survey, booked] : []);
 });
 
@@ -88,15 +83,28 @@ describe('finished journeys', () => {
     expect(dueQuery().sql).not.toContain('not in');
   });
 
-  it('files the feedback without a look in the drain, and still looks at the refund', async () => {
-    let page = 0;
-    h.answer = (sql) => (isTravel(sql) ? [refund, survey, booked] : page++ ? [] : [refund, survey]);
-    const batch = await drainBatch(NOW);
-    expect(batch.items.map((i) => i.id)).toEqual(['refund']);
-    expect(batch.filed).toBe(1);
-    expect(h.updates).toHaveLength(1);
-    expect(h.updates[0].set).toMatchObject({ consideration: 'aggregate' });
-    expect(h.updates[0].params).toContain('survey');
+  it('files the feedback without a look, new or passed over before, and still looks at the refund', async () => {
+    const older = row('older', '2026-06-21', 'Asks for feedback on booking AB12CD3.');
+    h.answer = (sql) => {
+      if (isTravel(sql)) return [refund, survey, older, booked];
+      if (sql.includes('"consideration" =')) return [older];
+      return sql.includes('"considered_at" is null') ? [refund, survey] : [];
+    };
+    const queue = await loadQueue(NOW);
+    expect(queue.rows.map((r) => r.item.id)).toEqual(['refund']);
+    expect(queue.file.sort()).toEqual(['older', 'survey']);
+  });
+
+  it('keeps the feedback off the one list, and the refund on it', async () => {
+    const ask = (r: typeof survey, what: string, by: string) => ({
+      ...r, title: what, at: r.observedAt, kind: 'correspondence',
+      facts: { ...r.facts, asks: [{ waitingOn: 'me', what }], action: { what, by } },
+    });
+    h.executed = [ask(refund, 'Confirm the card for the refund', '2026-06-28'), ask(survey, 'Tell them how the flight went', '2026-06-29')];
+    expect((await mailAsks(NOW)).map((m) => m.id)).toEqual(['refund']);
+    // The same email does get on the list while the journey is not known to be over.
+    h.answer = () => [];
+    expect((await mailAsks(NOW)).map((m) => m.id).sort()).toEqual(['refund', 'survey']);
   });
 
   it('gives the travel view the booking with every message, each with its own link', async () => {

@@ -29,7 +29,7 @@ const PATH = /^\/[A-Za-z0-9/_.~-]{0,200}$/;
 register({
   name: 'site_map',
   description:
-    'Where things are on the site: every page the map lists, with its name, address and the room or section it is filed under. Give a few words to get the pages they name ("health plan", "wish list"), or nothing for the whole map. Use it to link John to the right page. Read-only.',
+    'Where things are on the site: every page the map lists, with its name, address and the room or section it is filed under. Give a few words to get the pages they name ("health plan", "watches"), or nothing for the whole map. Use it to link John to the right page. Read-only.',
   parameters: {
     type: 'object',
     properties: {

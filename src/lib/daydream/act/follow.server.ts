@@ -13,7 +13,7 @@
 import { ownerActionPrincipal } from '$lib/tools/in-process-principal';
 import { eq, sql } from 'drizzle-orm';
 import { db, type DbExecutor } from '$lib/db';
-import { daydreamThoughts, gmailAccounts, jkaiBuilds, researchSessions } from '$lib/db/schema';
+import { daydreamThoughts, gmailAccounts, researchSessions } from '$lib/db/schema';
 import { splitNarrative, describeSources } from '../think/explain';
 import { ideaHref } from '../idea-href';
 import { noteHref } from '../think/notes';
@@ -21,8 +21,6 @@ import type { BuildPlan } from './solution';
 import { resolveDaydreamModel } from '../model';
 import {
   MAX_HOME_REFRESH,
-  PROTOTYPE_BUDGET,
-  PROTOTYPE_QUOTA_CEILING,
   addressIsCited,
   briefView,
   cleanWatchDescription,
@@ -55,6 +53,8 @@ export interface BacklogPorts {
   accept(item: { slug: string; title: string; detail: string; kind: string; priority: number }, grooming: Record<string, unknown>): Promise<void>;
   /** A site review's idea he said yes to: straight to the Claude Code queue. */
   queue(idea: { title: string; site: NonNullable<BuildPlan['site']>; noteId: string }): Promise<{ slug: string } | { reason: string }>;
+  /** A one-page sketch, on the same queue and started at once. */
+  sketch(ask: { title: string; text: string }): Promise<{ slug: string } | { reason: string }>;
 }
 
 export type FollowResult = { ok: true; message: string; href?: string } | { ok: false; reason: string };
@@ -250,51 +250,19 @@ export async function acceptBuild(thoughtId: string, ports: BacklogPorts, now = 
 
 // ── A quick prototype ──────────────────────────────────────────────────────
 
-export async function startPrototype(thoughtId: string, now = new Date()): Promise<FollowResult> {
-  // The quota check is outside the transaction: it is a network read.
-  const { readQuotaMark } = await import('../budget');
-  const mark = await readQuotaMark().catch(() => null);
-  if (mark && (mark.fiveHourPct >= PROTOTYPE_QUOTA_CEILING.fiveHourPct || mark.weeklyPct >= PROTOTYPE_QUOTA_CEILING.weeklyPct)) {
-    return { ok: false, reason: `The ChatGPT subscription is ${Math.round(Math.max(mark.fiveHourPct, mark.weeklyPct))}% used, so it will not start a build now. Try after the window resets.` };
-  }
-  let buildId: string | null = null;
-  const res = await onNote(thoughtId, async (tx, row) => {
-    const had = readFollow(row.actions).prototype?.data.buildId;
-    if (typeof had === 'string') return { ok: true, message: 'A prototype is already under way.', href: `/jkai/builds/${had}` };
+export async function startPrototype(thoughtId: string, ports: BacklogPorts, now = new Date()): Promise<FollowResult> {
+  return onNote(thoughtId, async (tx, row) => {
+    const had = readFollow(row.actions).prototype?.data.slug;
+    if (typeof had === 'string') return { ok: true, message: 'A prototype is already under way.', href: ideaHref(had) };
     if (row.kind !== 'think_build' && !noteBacked(row.feedback, review(row))) {
-      return { ok: false, reason: 'Say it is worth knowing first — a prototype spends real build time.' };
+      return { ok: false, reason: 'Say it is worth knowing first. A prototype spends real build time.' };
     }
     const { summary, next } = words(row);
-    const prompt = prototypePrompt(row.title, summary, next);
-    const { resolveBuilderModel } = await import('$lib/server/models/workload-settings');
-    const ctx = await resolveBuilderModel();
-    const [build] = await tx
-      .insert(jkaiBuilds)
-      .values({
-        title: `Prototype: ${row.title}`.slice(0, 100),
-        prompt,
-        planStatus: 'approved',
-        budgetConfig: { ...PROTOTYPE_BUDGET },
-        modelProvider: ctx.provider,
-        modelId: ctx.modelId,
-      } as never)
-      .returning({ id: jkaiBuilds.id });
-    buildId = build.id;
-    await store(tx, row, 'prototype', 'Prototype started', { buildId: build.id, prompt }, now);
-    return { ok: true, message: 'Prototype started — capped at 45 minutes.', href: `/jkai/builds/${build.id}` };
+    const res = await ports.sketch({ title: `Prototype: ${row.title}`, text: prototypePrompt(row.title, summary, next) });
+    if ('reason' in res) return { ok: false, reason: res.reason };
+    await store(tx, row, 'prototype', 'Prototype started', { slug: res.slug }, now);
+    return { ok: true, message: 'Claude Code takes it within a minute. The preview will be on its page.', href: ideaHref(res.slug) };
   });
-  if (res.ok && buildId) {
-    // The sidecar, never the in-process orchestrator: the web app cannot write
-    // the build workspace (see tools/tools/builds.ts).
-    const { builderClient } = await import('$lib/jkai/builder-client');
-    try {
-      await builderClient.startBuild(buildId);
-    } catch (err) {
-      await db.update(jkaiBuilds).set({ status: 'failed' } as never).where(eq(jkaiBuilds.id, buildId));
-      return { ok: false, reason: `The builder could not be reached: ${String(err instanceof Error ? err.message : err).slice(0, 160)}` };
-    }
-  }
-  return res;
 }
 
 // ── A Watch instead of a build ─────────────────────────────────────────────
@@ -533,7 +501,7 @@ export async function runFollow(
     case 'promote': return promote(thoughtId, ports());
     case 'draft_brief': return draftBrief(thoughtId, ports());
     case 'accept_build': return acceptBuild(thoughtId, ports());
-    case 'prototype': return startPrototype(thoughtId);
+    case 'prototype': return startPrototype(thoughtId, ports());
     case 'watch': return startWatch(thoughtId, extra.description);
     case 'unwatch': return stopWatch(thoughtId);
     case 'message': return draftMessage(thoughtId);

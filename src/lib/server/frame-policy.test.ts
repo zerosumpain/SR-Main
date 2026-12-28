@@ -45,7 +45,6 @@ describe('who may frame a response', () => {
     expect(framePolicy({ path: '/api/health', ...anyone })).toEqual(REFUSE);
     expect(framePolicy({ path: '/projects', ...anyone })).toEqual(OPEN);
     expect(framePolicy({ path: '/', ...anyone })).toEqual(OPEN);
-    expect(framePolicy({ path: '/api/jkai/proxy/abc/index.html', ...anyone })).toEqual(OPEN);
     expect(framePolicy({ path: '/api/webframe/render', ...anyone })).toEqual(OPEN);
     expect(framePolicy({ path: '/api/files/42/download', ...anyone })).toEqual(OPEN);
   });

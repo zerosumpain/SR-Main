@@ -22,8 +22,8 @@ describe('the old backlog address', () => {
     // Never anywhere but an idea.
     expect(await go('?item=//evil.test')).toBe('/releases/ideas/%2F%2Fevil.test');
   });
-  it('sends a member to the builds', async () => {
+  it('sends a member on, never to the ideas', async () => {
     h.owner = false;
-    expect(await go('?item=rail-feed')).toBe('/jkai/builds');
+    expect(await go('?item=rail-feed')).toBe('/jkai/develop');
   });
 });

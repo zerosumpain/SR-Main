@@ -31,7 +31,7 @@ export const PROJECT_CARDS: ProjectCard[] = [
     title: 'The Engine Room — Daydream, Build and the App',
     blurb:
       'Three parts of this site that aren’t ordinary. Daydream thinks about my life on spare cycles, one narrow question at a time, and writes down what’s worth my attention. Build turns the ideas I accept into real changes to the site, with a brief, a running preview and tests, and only ever reaches production through a pull request. And the iPhone app carries it all into my pocket, onto the Lock Screen, the watch and Siri. Every stage, limit and count on the pages is read from the running code, so the study changes when the features do.',
-    chips: 'daydream · autonomous builds · codegraph · iPhone · live from the code',
+    chips: 'daydream · autonomous builds · iPhone · live from the code',
   },
 
   {
@@ -72,6 +72,19 @@ export const PROJECT_CARDS: ProjectCard[] = [
     blurb:
       'The draft national curriculum for England for 2028, read from the open dataset Oak National Academy released on 30 November 2026. Browse all 2,055 content statements by subject, strand and sub-strand; filter by key stage, year and pupil tier; search across statements, sub-statements and examples; see how a strand builds from age 5 to 16; and download any view as CSV or JSON.',
     chips: 'DfE · Oak National Academy · OGL v3 · 2,055 statements',
+    separateApp: true,
+  },
+
+  {
+    key: 'airspace',
+    href: '/projects/airspace',
+    label: 'Open Airspace',
+    kind: 'Tool',
+    tag: 'Interactive · Open data · 3D map',
+    title: 'Airspace — There Is a Motorway Over Darlington',
+    blurb:
+      "I live under a lot of flightpaths, some of them Amazon's delivery drones, so I put them all on a 3D map. It draws every aircraft an open network of receivers heard over the town and leaves the trails up, and I can colour and filter them by type, speed, height and time of day. The drones get their own view, trip by trip, with where each one stopped, how long it was up and how far it went. A drone flies low enough that the receivers miss some of it, and the map says so where they did.",
+    chips: 'adsb.lol · ODbL · Mapbox · delivery drones · corridors',
     separateApp: true,
   },
 

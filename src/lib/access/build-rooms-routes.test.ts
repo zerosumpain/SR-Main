@@ -2,18 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { requiredFor, routeIdsFor, type AreaId } from './catalogue';
 
-// jkai · develop, codegraph and daydreams open the owner's build machinery to a
+// jkai · develop and daydreams open the owner's build machinery to a
 // member. Everything a load or handler returns reaches the browser, so a route
 // is only safe to open when it branches on the owner check and redacts for
 // everyone else ($lib/member-view) — or when it was reviewed and returns
 // nothing personal. The showcase-routes.test ratchet, for these rooms.
 
-const AREAS: AreaId[] = ['jkai.develop', 'jkai.codegraph', 'jkai.daydreams'];
-
-/** Reviewed 2026-09-30: nothing personal or secret in what these return. */
-const SAFE_AS_IS = new Set([
-  '/jkai/codegraph', // no page load; its layout returns eight counts, the map comes from the two APIs below
-]);
+const AREAS: AreaId[] = ['jkai.develop', 'jkai.daydreams'];
 
 const routes = AREAS.flatMap((a) => routeIdsFor(a));
 
@@ -33,20 +28,14 @@ describe('build-room routes', () => {
     expect(requiredFor(id, 'GET')).not.toBeNull();
   });
 
-  it.each(routes)('%s redacts on the owner check, or was reviewed as safe', (id) => {
-    if (SAFE_AS_IS.has(id)) return;
+  it.each(routes)('%s redacts on the owner check', (id) => {
     expect(sourceOf(id)).toMatch(/isOwnerRequest\(event\)/);
   });
 
-  it('never opens the rooms that are personal, or show lesson text', () => {
+  it('never opens the rooms that are personal', () => {
     for (const id of [
       '/jkai/develop/[id]',
-      '/jkai/builds/[id]',
       '/releases/work',
-      '/jkai/codegraph/ask',
-      '/jkai/codegraph/review',
-      '/api/jkai/codegraph/query',
-      '/api/jkai/codegraph/ingest',
       '/jkai/daydreams',
       '/jkai/daydreams/watches',
       '/jkai/daydreams/briefing',
@@ -56,5 +45,7 @@ describe('build-room routes', () => {
     ]) {
       expect(requiredFor(id, 'GET'), id).toBeNull();
     }
+    // Watches holds the wish list's form actions: a member opens none of them.
+    expect(requiredFor('/jkai/daydreams/watches', 'POST')).toBeNull();
   });
 });

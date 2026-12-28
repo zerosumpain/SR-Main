@@ -26,6 +26,7 @@ export const POST: RequestHandler = async ({ params }) => {
         now: startedAt,
         config: (row.config as Record<string, unknown>) ?? {},
         action: row,
+        asked: true,
       });
     } else if (row.kind === 'targeted') {
       result = await runTargetedAction(row);

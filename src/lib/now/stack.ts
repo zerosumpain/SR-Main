@@ -21,8 +21,10 @@ import { cutFor, type Cuts } from './cuts/choose';
 import { wordsAt } from './cuts/cut';
 import { landed, shiftsFor } from './cuts/found';
 import { Glide, limits, wantedAt } from './cuts/glide';
+import { Onward, type Due } from './cuts/onward';
 import { endOf, layer, Running, type Part, type Props } from './cuts/running';
-import { boxesFor, landing, layStops, placeAt, plainPlace, plainY, showInside, STEADY, topPlace, whereAt, yOf, type Pace, type Place, type Stop } from './cuts/tracks';
+import { boxesFor, foots, landing, layStops, placeAt, plainPlace, plainY, showInside, STEADY, topPlace, whereAt, yOf, type Pace, type Place, type Stop } from './cuts/tracks';
+import { clamp } from './maths';
 
 /** A window lower than this is mostly poster scrolling through, with no room for a cut. */
 const FITS = '(min-height: 480px)';
@@ -52,6 +54,8 @@ export interface StackHooks extends Pick<Props, 'markIn' | 'sheet'> {
   wake: () => void;
   /** The poster the reader is on, and how far along the row of them the drawing has got: 3.5 is half way through the cut out of the fourth. */
   current: (i: number, at: number) => void;
+  /** The page is about to go on by itself (./cuts/onward), or null: it is not, or is on its way. */
+  due: (due: Due | null) => void;
 }
 export class Stack {
   #root: HTMLElement;
@@ -96,14 +100,22 @@ export class Stack {
   /** Dragging the scrollbar sends no events, but the pointer was last seen on its way there. */
   #onScrollbar = false;
   #raf = 0;
+  /** Only on a page that asks for it. */
+  #onward: Onward | null;
+  #going = 0;
+  #wentAt = 0;
+  /** A finger is on the glass, moving or not. */
+  #finger = false;
   #landing: ReturnType<typeof setTimeout> | undefined;
   #calming: ReturnType<typeof setTimeout> | undefined;
   #off = new AbortController();
   #sized: ResizeObserver;
   #media = [matchMedia(FITS), matchMedia(CALM)];
 
-  constructor(root: HTMLElement, hooks: StackHooks, cuts: Cuts = {}, pace: Pace = STEADY) {
+  constructor(root: HTMLElement, hooks: StackHooks, cuts: Cuts = {}, pace: Pace = STEADY, onward = false) {
     this.#root = root;
+    // In a frame the page around it does the moving.
+    this.#onward = onward && parent === window ? new Onward() : null;
     this.#pace = matchMedia('(pointer: coarse)').matches ? STEADY : pace;
     this.#glide = new Glide(this.#pace);
     this.#cuts = cuts;
@@ -125,6 +137,12 @@ export class Stack {
     for (const type of ['wheel', 'touchmove', 'keydown', 'pointerdown', 'popstate', 'hashchange']) addEventListener(type, touch, passive);
     // The reader's hand is on it again.
     for (const type of ['wheel', 'touchmove', 'keydown']) addEventListener(type, () => (this.#jumping = 0), passive);
+    for (const type of ['wheel', 'touchstart', 'keydown', 'pointerdown'])
+      addEventListener(type, (e) => {
+        // Its own button stops it when the press is over: gone any sooner, the press would land on what is behind it.
+        if (!(e.target as Element | null)?.closest?.('[data-stay]')) this.stay();
+      }, passive);
+    for (const type of ['touchstart', 'touchend', 'touchcancel']) addEventListener(type, (e) => (this.#finger = (e as TouchEvent).touches.length > 0), passive);
     const point = (e: PointerEvent) => {
       this.#onScrollbar = e.clientX > document.documentElement.clientWidth - 24;
       if (this.#onScrollbar) this.#aim = null;
@@ -167,6 +185,7 @@ export class Stack {
     this.#off.abort();
     this.#sized.disconnect();
     cancelAnimationFrame(this.#raf);
+    this.stay();
     clearTimeout(this.#landing);
     this.#smoothly();
   }
@@ -175,6 +194,47 @@ export class Stack {
   allow(on: boolean): void {
     this.#allowed = on;
     this.#settle();
+  }
+
+  /** The page goes nowhere by itself until the reader has scrolled down again. */
+  stay(): void {
+    if (!this.#onward?.on) return;
+    this.#onward.stop();
+    this.#go();
+  }
+  /** The reader scrolled this far. */
+  #carryOn(by: number): void {
+    this.#onward!.scrolled(by > 0);
+    this.#go();
+  }
+  /**
+   * A clock of its own. The drawings' one sleeps, and gets the next cut ready
+   * only in a frame with nothing to do. A hidden tab has no frames, so nobody
+   * comes back to find the page has gone on without them.
+   */
+  #go = (now?: number): void => {
+    cancelAnimationFrame(this.#going);
+    this.#going = 0;
+    const onward = this.#onward!;
+    if (now !== undefined) {
+      const dt = this.#wentAt ? clamp((now - this.#wentAt) / 1000, 0, 0.25) : 0;
+      const last = this.#stops.at(-1);
+      const end = last ? Math.min(foots(last) + this.#view.h, document.documentElement.scrollHeight - innerHeight) : 0;
+      const y = onward.step(this.#finger ? 0 : dt, scrollY, this.#on ? this.#stops : [], this.#view.h, end, Number.isInteger(this.#glide.at));
+      if (y !== null && Math.abs(y - scrollY) > 0.25) this.#carry(y);
+    }
+    this.#wentAt = now ?? 0;
+    this.#hooks.due(onward.due);
+    if (onward.on) this.#going = requestAnimationFrame(this.#go);
+  };
+  /** Moves the page as the reader's own scroll would, so that it is drawn as softly. */
+  #carry(y: number): void {
+    this.#jumping = 0;
+    this.#touched = performance.now();
+    if (this.#journey) this.#journey.ours = true;
+    scrollTo({ top: y, behavior: 'instant' });
+    this.#wasY = scrollY;
+    this.#hooks.wake();
   }
 
   jumpTo(id: string): void {
@@ -284,7 +344,13 @@ export class Stack {
     const mine = now - this.#touched < 1000 || this.#onScrollbar;
     const { from, ours } = (this.#journey ??= { from: !mine && now < this.#before.until ? this.#before.from : this.#wasY, ours: mine });
     this.#movedAt = now;
+    // Nought if it was this page that moved it: that has been taken in already.
+    const by = y - this.#wasY;
     this.#wasY = y;
+    if (this.#onward && Math.abs(by) > 1) {
+      if (ours && now > this.#jumping && this.#on && !this.#aim) this.#carryOn(by);
+      else this.stay();
+    }
     if (ours && now > this.#jumping && this.#on) this.#hooks.wake();
     else this.#land();
     if (this.#aim) this.#hitAim();

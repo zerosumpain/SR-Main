@@ -258,7 +258,7 @@
     {/snippet}
 
     <h2 class="sr-only">{boardIs}</h2>
-    <Board stories={picked.top} now={data.feed.updatedAt} {by} {most} correlations={data.correlations} read={readKeys} kept={keptKeys} onread={markRead} head={controls} />
+    <Board stories={picked.top} now={data.feed.updatedAt} {by} {most} correlations={data.correlations} read={readKeys} kept={keptKeys} notes={data.notes} onread={markRead} head={controls} />
 
     <div class="keys">
       {#if picked.top.length}<p class="key-words">{boardIs}.</p>{/if}
@@ -315,7 +315,7 @@
                 onclick={() => markRead(story)}
                 onauxclick={(e) => { if (e.button === 1) markRead(story); }}
               >{story.title}</a></h3>
-              <StoryNotes {story} why={data.correlations[story.key]} read={readKeys.has(story.key)} kept={keptKeys.has(story.key)} />
+              <StoryNotes {story} why={data.correlations[story.key]} read={readKeys.has(story.key)} kept={keptKeys.has(story.key)} note={data.notes[story.key]} />
             </div>
             <dl class="figures">
               {@render figure('points', votes(story.source) || story.score ? (countFlaps(story.score).trim() || '0') : null, 5, data.sort === 'points')}

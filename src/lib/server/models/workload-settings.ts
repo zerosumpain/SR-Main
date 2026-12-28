@@ -24,7 +24,6 @@ import {
   resolveDefaultModel,
 } from './settings';
 import { coerceModelContext } from '$lib/constants/default-models';
-import { opencodeGoTwin, withoutOpencodeGo } from '$lib/constants/opencode-go';
 import { getModelCapabilities, getProviderFeatures } from './capabilities';
 import {
   SITE_WORKLOADS,
@@ -46,7 +45,7 @@ export async function resolveWorkloadModel(def: WorkloadDef): Promise<ModelConte
   if (session) return session;
   const v = await getSetting<{ provider?: string; modelId?: string } | null>(def.key);
   if (v?.modelId) return coerceModelContext({ modelId: v.modelId });
-  if (def.id === 'daydream-review') return resolveChatTurnModel();
+  if (def.id === 'daydream-review' || def.id === 'home-check') return resolveChatTurnModel();
   // Unpinned, file analysis reads documents the way RAG answering does, so it
   // follows that role (which in turn follows the site default). Same rule in
   // SR-Drive and SR-Jkai-Core, which make the calls; Main holds the picker.
@@ -152,6 +151,9 @@ export const resolveExtractionModel = () => resolveById('extraction');
 
 /** Adjudicating one candidate duplicate pair against its evidence. */
 export const resolveResolutionModel = () => resolveById('resolution');
+
+/** Reading the family diary, and checking the home pages (`$lib/home-check`). */
+export const resolveHomeCheckModel = () => resolveById('home-check');
 
 /** Quiz Night's question writer, one call per game. */
 export const resolveGamesQuizModel = () => resolveById('games-quiz');
@@ -283,33 +285,8 @@ export async function resolveResearchFastModel(): Promise<ModelContext> {
 /** The unbudgeted Investigation tier. Follows the site default until pinned. */
 export const resolveResearchDeepModel = () => resolveById('research-deep');
 
-/** The autonomous builder — pi runs and the orchestrator planner. Pi cannot use
- *  OpenCode Go (see `piInvocation`), so a Go pick is stamped on the build as the
- *  OpenRouter model that really runs it, and priced as that. */
-export const resolveBuilderModel = async () => withoutOpencodeGo(await resolveById('builder'));
-
-/**
- * The adversary that judges a development candidate against its criteria.
- *
- * Resolved at assessment time, never stamped on the build row, for the same
- * reason `design-review` is: a bad reviewer should be fixable while the run
- * that needs it is still going. `developmentAssessorModel` in
- * `$lib/jkai/development-review.server` is what actually calls it, and it
- * refuses to run on the same model id the build is using.
- */
+/** Reads a groomed brief's criteria (`$lib/jkai/development-brief.server`). */
 export const resolveDevelopmentAssessorModel = () => resolveById('development-assessor');
-
-/**
- * The studio build's visual design review. Must accept images.
- *
- * Deliberately resolved at review time rather than read off the build row.
- * `builder` is stamped onto `jkai_builds.model_id` at creation, so moving it
- * only reaches new builds; this role has no such column, which means changing
- * it takes effect on the next iteration of a build already in flight — the
- * point being that you can fix a studio build's design review while the build
- * that needs it is still running.
- */
-export const resolveDesignReviewModel = () => resolveById('design-review');
 
 /** Unattended heartbeat turns. */
 export const resolveHeartbeatModel = () => resolveById('heartbeat');
@@ -461,7 +438,7 @@ export async function describeSiteWorkloads(): Promise<WorkloadState[]> {
           : def.id === 'backlog-extract'
             ? extractionDefault.modelId
             : def.fallbackModelId ?? siteDefault.modelId);
-    const effectiveModelId = def.id === 'builder' ? opencodeGoTwin(chosen) : chosen;
+    const effectiveModelId = chosen;
     return {
       id: def.id,
       scope: def.scope,
@@ -496,9 +473,6 @@ export async function workloadBlockReason(
   modelId: string,
 ): Promise<string | null> {
   const ctx = coerceModelContext({ modelId });
-  if (def.id === 'builder' && ctx.provider === 'opencode-go') {
-    return `Builds cannot use OpenCode Go. Pick ${opencodeGoTwin(modelId)}, the same model on OpenRouter.`;
-  }
 
   switch (def.requires) {
     case 'tools':

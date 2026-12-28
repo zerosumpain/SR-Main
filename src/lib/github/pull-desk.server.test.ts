@@ -6,6 +6,7 @@ import {
   mergePull,
   mergeVerdict,
   parseRepo,
+  repositoryOnGitHub,
   revertPull,
   touchesSchema,
   type DeskPull,
@@ -187,5 +188,19 @@ describe('actions', () => {
     const f = github(rawPull());
     expect(await mergePull({ repo: 'zerosumpain/SR-Main', number: 7, sha: HEAD }, f)).toMatchObject({ ok: false, status: 503 });
     expect(f).not.toHaveBeenCalled();
+  });
+});
+
+describe('a repository by name', () => {
+  const says = (status: number, body: object) => (async () => new Response(JSON.stringify(body), { status })) as unknown as typeof fetch;
+  it('is any open one of his, in GitHub’s spelling, and never somebody else’s', async () => {
+    vi.stubEnv('GITHUB_API_TOKEN', 'test-token');
+    expect(await repositoryOnGitHub('sr-infra', says(200, { name: 'SR-Infra', archived: false }))).toBe('SR-Infra');
+    expect(await repositoryOnGitHub('Old', says(200, { name: 'Old', archived: true }))).toBeNull();
+    expect(await repositoryOnGitHub('Nope', says(404, {}))).toBeNull();
+    const never = vi.fn();
+    expect(await repositoryOnGitHub('../someone/x', never as never)).toBeNull();
+    expect(never).not.toHaveBeenCalled();
+    vi.unstubAllEnvs();
   });
 });

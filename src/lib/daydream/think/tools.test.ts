@@ -171,7 +171,10 @@ describe('mail stays the owner’s', () => {
     const insights = readFileSync(join(dir, 'mail-insights.server.ts'), 'utf8');
     expect((insights.match(/\.where\(\s*and\(\s*read\(\)/g) ?? []).length).toBe((insights.match(/\.(from|update)\(sourceBacklog\)/g) ?? []).length);
     expect(insights).toMatch(/import \{ COLUMNS, read, toItem \} from '\.\/mail-room\.server'/);
-    for (const f of ['mail-room.ts', 'mail-room.server.ts', 'mail-insights.ts', 'mail-insights.server.ts']) {
+    // So does the page that shows it at work.
+    const looks = readFileSync(join(dir, 'looks.server.ts'), 'utf8');
+    expect((looks.match(/\.where\(and\(read\(\)/g) ?? []).length).toBe((looks.match(/\.(from|update)\(sourceBacklog\)/g) ?? []).length);
+    for (const f of ['looks.ts', 'looks.server.ts', 'rank.ts', 'mail-room.ts', 'mail-room.server.ts', 'mail-insights.ts', 'mail-insights.server.ts']) {
       expect(readFileSync(join(dir, f), 'utf8'), f).not.toMatch(/\$lib\/workflows\/gmail|googleapis/);
     }
   });
@@ -251,7 +254,7 @@ describe('the toolbox', () => {
 
   it('offers a schema with at least one property for every local tool', async () => {
     // `{type:'object', properties:{}}` arrives on Codex as `{}`.
-    const box = createToolbox({ ...BOX, set: 'private' });
+    const box = createToolbox({ ...BOX, set: 'check' });
     const defs = await box.definitions();
     const local = defs.filter((d) => (LOCAL_TOOLS as readonly string[]).includes(d.function.name));
     expect(local).toHaveLength(LOCAL_TOOLS.length);

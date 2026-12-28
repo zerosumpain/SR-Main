@@ -65,7 +65,7 @@ export const EVENT_CATALOGUE = [
       title: 'Build shipped',
       body: 'PR #123 merged',
       severity: 'info',
-      url: '/jkai/builds',
+      url: '/releases/work',
       whatsapp: true,
       native: true,
     },

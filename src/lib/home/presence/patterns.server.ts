@@ -13,6 +13,8 @@ import { eq } from 'drizzle-orm';
 import { db } from '$lib/db';
 import { daydreamPlaces } from '$lib/db/schema';
 import { getSetting, setSetting } from '$lib/server/models/settings';
+import { idOf } from './checked';
+import { loadHeld } from './checked.server';
 import { pilotSteps } from './companion-accounts';
 import { localClock } from './forecast';
 import { insightMembers, trailRows } from './insights.server';
@@ -23,6 +25,7 @@ import {
 } from './patterns-history';
 import { loadPlaceTypes, refreshPlaceTypes } from './place-types.server';
 import { attachVenues } from './venues.server';
+import { errMsg } from './types';
 
 export const PATTERNS_KEY = 'home.patterns.report';
 /** Month by month, kept for good: never pruned, never overwritten by less (`mergeMonth`). */
@@ -31,7 +34,13 @@ export const PATTERNS_DAYS = 90;
 /** The pilot refuses a steps window over two days. */
 const STEP_WINDOW_DAYS = 2;
 
-export const loadPatterns = () => getSetting<PatternsReport>(PATTERNS_KEY).catch(() => null);
+/** As it was built. Only the check itself wants this one. */
+export const readPatterns = () => getSetting<PatternsReport>(PATTERNS_KEY).catch(() => null);
+/** Without the findings jkai holds back (`checked.ts`). */
+export async function loadPatterns(): Promise<PatternsReport | null> {
+  const [report, held] = await Promise.all([readPatterns(), loadHeld()]);
+  return report && { ...report, findings: report.findings.filter((f) => !held.has(idOf.finding(f.text))) };
+}
 export const loadHistory = async (): Promise<PatternsHistory> =>
   (await getSetting<PatternsHistory>(HISTORY_KEY).catch(() => null)) ?? EMPTY_HISTORY;
 
@@ -114,5 +123,13 @@ export async function runPatterns(now = new Date(), lookups = 20, venueFetches =
   const names = new Map(people.map((p) => [p.subject, p.displayName]));
   report.findings = findingsOf(report, (s) => names.get(s) ?? s);
   await setSetting(PATTERNS_KEY, report);
+  // The trips under those figures, and the week ahead out of them. Beside the report and never instead of it.
+  try {
+    const { buildTripLog } = await import('./trip-log.server');
+    const r = await buildTripLog({ rows, windowDays: PATTERNS_DAYS, places, members, homeId: home?.id ?? null, steps, now, health: months });
+    console.log(`[patterns] trip log: ${r.trips} trips over ${r.days} person-days`);
+  } catch (err) {
+    console.error('[patterns] trip log failed:', errMsg(err));
+  }
   return report;
 }

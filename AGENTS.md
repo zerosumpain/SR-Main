@@ -8,10 +8,10 @@ here is one a real build broke. `CLAUDE.md` has the wider picture.
 
 - **Copy a precedent; do not invent one.** For almost anything you need, two
   working examples of the same shape already exist — same route family, same
-  component type, same kind of endpoint. Find them first (the codegraph query
-  `siblings:<path> | nodes limit=5` names them) and match their file layout,
-  naming, helpers and error handling. A new library, helper framework or
-  pattern needs a reason you can state in one sentence.
+  component type, same kind of endpoint. Search the repo for two of the same
+  shape first and match their file layout, naming, helpers and error handling.
+  A new library, helper framework or pattern needs a reason you can state in
+  one sentence.
 - **Name the files you will touch before editing**, and the check that will
   prove the change works. If the list surprises you, the design is wrong.
 - **Find the root cause before fixing.** Known misreadings in this codebase:

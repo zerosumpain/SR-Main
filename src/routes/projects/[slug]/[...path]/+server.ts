@@ -6,6 +6,7 @@ import { eq } from 'drizzle-orm';
 import { isProjectPublic, isStaticProjectKey } from '$lib/projects/visibility';
 import { resolveShareToken } from '$lib/projects/guard';
 import { projectElsewhere } from '$lib/projects/elsewhere';
+import { smallApp } from '$lib/projects/small-apps.server';
 import { isOwnerEmail } from '$lib/server/access';
 import { open, realpath, type FileHandle } from 'fs/promises';
 import { join, extname, resolve, sep } from 'path';
@@ -106,6 +107,19 @@ export const GET: RequestHandler = async ({ params, url, locals, cookies, reques
       headers['X-Robots-Tag'] = 'noindex';
     }
     return new Response(null, { status: 308, headers });
+  }
+
+  // A one-page app kept in the repository: one file, behind the same gate and in
+  // the same sandbox as any page nobody has read.
+  const app = smallApp(params.slug);
+  if (app) {
+    if (requestedPath) return new Response('Not found', { status: 404 });
+    const headers = safeGeneratedResponseHeaders(new Headers({ 'Content-Type': MIME_TYPES['.html'] }), { firstParty: false, slug: params.slug });
+    if (!isPublic) {
+      headers.set('Cache-Control', 'private, no-store');
+      headers.set('X-Robots-Tag', 'noindex');
+    }
+    return new Response(app.html, { headers });
   }
 
   const publishedRoot = resolve(getPublishedDir());

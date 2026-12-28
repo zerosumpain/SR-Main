@@ -70,6 +70,7 @@ export const MEMBER_FORBIDDEN_TOOLSETS = [
   'diagnostics',
   'daydream',
   'briefing',
+  'needs',
   // Slice 7a's families, and the owner's own lanes that predate the list.
   'trips',
   'captures',

@@ -35,6 +35,11 @@ describe('feed reader — RSS', () => {
     });
   });
 
+  it('reads a headline its publisher escaped twice', async () => {
+    const twice = rss().replace('Science &amp; technology', 'Turns &amp;amp; Laps');
+    expect((await parseFeed('ars-technica', twice))[0].title).toBe('Turns & Laps');
+  });
+
   it('rejects malformed documents, unsafe links, invalid dates and traversal ids', async () => {
     await expect(parseFeed('ars-technica', '<html/>')).rejects.toThrow();
     await expect(parseFeed('ars-technica', '<!DOCTYPE rss><rss/>')).rejects.toThrow();

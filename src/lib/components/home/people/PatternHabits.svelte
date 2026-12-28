@@ -11,7 +11,7 @@
   import { LONG_OUTING_MINS, WEEKDAYS, partPhrase, type Habits } from '$lib/home/presence/habits';
   import { hhmm, mins } from './format';
 
-  let { habits, who }: { habits: Habits; who: string } = $props();
+  let { habits, who, tripsFor }: { habits: Habits; who: string; /** The trips under a kind of place on a weekday. */ tripsFor?: (x: { category: Habits['routines'][number]['category']; weekday: number }) => string } = $props();
 
   const pct = (n: number) => `${Math.round(n * 100)}%`;
   const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -49,7 +49,7 @@
             {#each r.days as d, i (i)}
               {@const s = shade(d.rate, weekPeak)}
               <td style:background={fill(s)} class:dark={s >= 55} title={`${categoryLabel(r.category)} on ${WEEKDAYS[i]}s: ${d.hits} of ${d.of} seen${d.usual ? `, usually about ${d.usual}` : ''}`}>
-                {#if d.hits}<strong>{pct(d.rate)}</strong><small>{d.usual}</small>{/if}
+                {#if d.hits}{#if tripsFor}<a href={tripsFor({ category: r.category, weekday: i })} aria-label={`${categoryLabel(r.category)} on ${WEEKDAYS[i]}s: the trips`}><strong>{pct(d.rate)}</strong><small>{d.usual}</small></a>{:else}<strong>{pct(d.rate)}</strong><small>{d.usual}</small>{/if}{/if}
               </td>
             {/each}
           </tr>
@@ -67,7 +67,7 @@
     {#each habits.routines.slice(0, 6) as r (`${r.category}|${r.weekday}`)}
       <li>
         <span>
-          <strong>{categoryLabel(r.category)} on {WEEKDAYS[r.weekday]}s</strong>
+          {#if tripsFor}<a href={tripsFor(r)}><strong>{categoryLabel(r.category)} on {WEEKDAYS[r.weekday]}s</strong></a>{:else}<strong>{categoryLabel(r.category)} on {WEEKDAYS[r.weekday]}s</strong>{/if}
           <small>usually about {r.usual} {partPhrase(r.part)}{r.places.length ? ` · ${r.places.join(', ')}` : ''}{r.people.length > 1 ? ` · ${r.people.join(', ')}` : ''}</small>
         </span>
         <span class="num">{r.hits} of {r.of} · {pct(r.rate)}</span>
@@ -153,6 +153,18 @@
 {/if}
 
 <style>
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+  a:hover strong {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  a:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
   h3 {
     margin: 18px 0 8px;
     font: 600 var(--fs-label) var(--font-mono);

@@ -1,6 +1,6 @@
 <svelte:head><title>Admin — Strange Ramblings</title></svelte:head>
 <script lang="ts">
-  // The way in to everything the owner runs: what is waiting, what he opens
+  // The way in to everything the owner runs: how much is waiting, what he opens
   // most, the three engines, then every page. The first three are stored
   // readings the server already has, so nothing at the top arrives late.
   import { page } from '$app/state';
@@ -11,6 +11,7 @@
   import EnginesBand from '$lib/components/admin/EnginesBand.svelte';
   import EveryPage from '$lib/components/admin/EveryPage.svelte';
   import { reachableSections } from '$lib/nav/admin-nav';
+  import { NEEDS_HREF } from '$lib/today/needs-state';
   import type { PageData } from './$types';
 
   let { data }: { data: PageData } = $props();
@@ -33,23 +34,10 @@
       <div class="first" class:sr-grid={o.used.length > 0} data-kind="split">
         <section aria-labelledby="needs-h">
           <h2 id="needs-h">Needs you</h2>
-          {#if o.needs.rows.length}
-            <ul class="needs">
-              {#each o.needs.rows as r (r.id)}
-                <li>
-                  <a href={r.href} data-tone={r.tone}>
-                    <span class="what">
-                      <span class="line">{r.text}</span>
-                      {#if r.detail}<span class="more">{r.detail}</span>{/if}
-                    </span>
-                    <span class="go" aria-hidden="true">→</span>
-                  </a>
-                </li>
-              {/each}
-            </ul>
-          {:else}
-            <p class="clear"><strong>Nothing needs you.</strong> Looked at {o.needs.checked.slice(0, -1).join(', ')} and {o.needs.checked.at(-1)}.</p>
-          {/if}
+          <p class="clear">
+            <a href={NEEDS_HREF} data-sveltekit-reload>{o.waiting === null ? 'The list could not be read just now. Open it' : o.waiting ? `${o.waiting} ${o.waiting === 1 ? 'thing needs' : 'things need'} you` : 'Nothing needs you'}</a>
+            Everything that does is on one list, the site's own upkeep with it. The marks in the menu say which page a fix is on.
+          </p>
         </section>
         {#if o.used.length}
           <section aria-labelledby="used-h">
@@ -145,34 +133,17 @@
     color: var(--text-secondary);
   }
 
-  /* Colour is how much it matters, and the order already says the same. */
-  .needs a {
-    border-left: 3px solid var(--line-strong);
-  }
-  .needs a[data-tone='urgent'] {
-    border-left-color: var(--error);
-  }
-  .needs a[data-tone='action'] {
-    border-left-color: var(--accent);
-  }
-  .what {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    min-width: 0;
-    overflow-wrap: anywhere;
-  }
-  .go {
-    color: var(--accent-text);
-  }
   .clear {
     margin: 0;
     padding: 14px 0;
     border-block: 1px solid var(--line-strong);
     color: var(--text-secondary);
   }
-  .clear strong {
+  .clear a {
+    display: block;
+    margin-bottom: 4px;
     color: var(--text-primary);
+    font-weight: 600;
   }
   /* Two across on a phone, so the engines are not pushed off the second screen. */
   .used {

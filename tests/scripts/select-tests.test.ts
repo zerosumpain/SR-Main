@@ -67,7 +67,7 @@ describe('test selector', () => {
 		expect(r.files).toContain('tests/scripts/select-tests.test.ts');
 		expect(r.files).toContain('tests/scripts/ci-release-shape.test.ts');
 		expect(r.files).toContain('src/lib/auth.test.ts');
-		expect(r.files.length).toBeGreaterThan(90);
+		expect(r.files.length).toBeGreaterThan(80);
 	});
 
 	it('never selects integration tests — CI runs all of them in their own job', () => {

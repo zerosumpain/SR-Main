@@ -6,7 +6,7 @@ const h = vi.hoisted(() => ({ askFor: vi.fn(), loadQueue: vi.fn() }));
 vi.mock('./queue.server', () => ({
   askFor: h.askFor,
   loadQueue: h.loadQueue,
-  placeAnAsk: async () => ({ handoff: { repo: 'SR-Health' }, ahead: 2 }),
+  placeAnAsk: async () => ({ handoff: { repo: 'SR-Health', state: 'queued' }, ahead: 2 }),
 }));
 
 const { tools } = await import('$lib/tools/registry-internal');
@@ -24,9 +24,19 @@ beforeEach(() => {
 describe('asking for a change in a chat', () => {
   it('puts his words in the queue and says where they will turn up', async () => {
     const r = await tool('develop_commission').handler({ outcome: ' Add X to sleep ', criteria: ['It shows', 3, ''] }, ctx);
-    expect(h.askFor).toHaveBeenCalledWith({ text: 'Add X to sleep', criteria: ['It shows'], from: 'in a chat with jkai' });
+    expect(h.askFor).toHaveBeenCalledWith({ text: 'Add X to sleep', criteria: ['It shows'], from: 'in a chat with jkai', start: false });
     expect(r).toMatchObject({ success: true, data: { repository: 'SR-Health', href: '/releases/work' } });
     expect((r.data as { note: string }).note).toContain('behind 2 others');
+  });
+  it('starts it only when he says now, and the card says so first', async () => {
+    h.askFor.mockResolvedValue({ ok: true, slug: 'add-x', title: 'Add X', repo: 'SR-Health', ahead: 2, already: false, started: true });
+    await tool('develop_commission').handler({ outcome: 'Add X to sleep', startNow: true }, ctx);
+    expect(h.askFor).toHaveBeenLastCalledWith(expect.objectContaining({ start: true }));
+    await tool('develop_commission').handler({ outcome: 'Add X to sleep', startNow: 'yes' }, ctx);
+    expect(h.askFor).toHaveBeenLastCalledWith(expect.objectContaining({ start: false }));
+    const card = async (args: object) => ((await tool('develop_quote').handler({ outcome: 'Add X to sleep', ...args }, ctx)).data as { card: string }).card;
+    expect(await card({ startNow: true })).toMatch(/Starts:/);
+    expect(await card({})).not.toMatch(/Starts: within a minute/);
   });
   it.each([
     ['a member', { emit: () => {}, principalId: 'u_kid', principal: session } as never],

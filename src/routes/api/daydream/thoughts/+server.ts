@@ -192,6 +192,79 @@ export const POST: RequestHandler = async ({ request }) => {
         return json({ ok: true, enabled });
       }
 
+      // Thinking a note through (`proposals/`): ask for it, call it off, hand a step to jkai, and how many a day.
+      case 'think_through': {
+        const { askFor } = await import('$lib/daydream/proposals/proposals.server');
+        const no = await askFor(str('thoughtId'));
+        return no ? json({ error: no }, { status: 404 }) : json({ ok: true });
+      }
+
+      case 'stop_thinking': {
+        const { callOff } = await import('$lib/daydream/proposals/proposals.server');
+        await callOff(str('thoughtId'));
+        return json({ ok: true });
+      }
+
+      case 'take_step': {
+        const { takeStep } = await import('$lib/daydream/proposals/proposals.server');
+        const no = await takeStep(str('thoughtId'), Number(body.step));
+        return no ? json({ error: no }, { status: 404 }) : json({ ok: true });
+      }
+
+      case 'set_proposals': {
+        const { PROPOSALS_MAX, readPerDay } = await import('$lib/daydream/proposals/proposal');
+        const perDay = readPerDay(body.perDay);
+        if (perDay === null) return json({ error: `A whole number from 0 to ${PROPOSALS_MAX}.` }, { status: 400 });
+        const { setPerDay } = await import('$lib/daydream/proposals/proposals.server');
+        await setPerDay(perDay);
+        return json({ ok: true, perDay });
+      }
+
+      case 'set_pace': {
+        const { readPace } = await import('$lib/daydream/pace');
+        const seconds = readPace(body.seconds);
+        if (!seconds) return json({ error: 'seconds must be one of the slider\'s stops' }, { status: 400 });
+        const { setPace } = await import('$lib/daydream/pace.server');
+        await setPace(seconds);
+        return json({ ok: true, seconds });
+      }
+
+      // The Schedule page (`schedule.ts`, `habits/`).
+      case 'set_look': {
+        const { isLookName, readHours } = await import('$lib/daydream/schedule');
+        if (!isLookName(body.name)) return json({ error: 'There is no such look.' }, { status: 400 });
+        const hours = readHours(body.start, body.end);
+        if (typeof hours === 'string') return json({ error: hours }, { status: 400 });
+        const { setLook } = await import('$lib/daydream/schedule.server');
+        return (await setLook(body.name, { on: body.on === true, ...hours })) ? json({ ok: true }) : json({ error: 'That look has not run on this site yet.' }, { status: 404 });
+      }
+
+      case 'save_habit': {
+        const { HABITS_MAX, readHabit } = await import('$lib/daydream/habits/habits');
+        const habit = readHabit(body.habit);
+        if (typeof habit === 'string') return json({ error: habit }, { status: 400 });
+        const { loadHabits, saveHabit } = await import('$lib/daydream/habits/habits.server');
+        const { habits } = await loadHabits();
+        if (habits.length >= HABITS_MAX && !habits.some((h) => h.id === habit.id)) return json({ error: `That is ${HABITS_MAX} habits already. Delete one first.` }, { status: 400 });
+        await saveHabit(habit);
+        return json({ ok: true });
+      }
+
+      case 'drop_habit': {
+        const { dropHabit } = await import('$lib/daydream/habits/habits.server');
+        await dropHabit(str('id'));
+        return json({ ok: true });
+      }
+
+      case 'ask_habit': {
+        // Left for the worker to pick up: it is where looks run.
+        const { askFor, loadHabits } = await import('$lib/daydream/habits/habits.server');
+        const id = str('id');
+        if (!(await loadHabits()).habits.some((h) => h.id === id && h.when.kind !== 'heading')) return json({ error: 'There is no such habit.' }, { status: 400 });
+        await askFor(id);
+        return json({ ok: true });
+      }
+
       case 'unmute_kind': {
         const kind = str('kind');
         if (!kind) return json({ error: 'kind is required' }, { status: 400 });

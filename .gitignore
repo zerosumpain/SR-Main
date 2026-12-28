@@ -38,9 +38,6 @@ data/uploads/
 services/webframe/node_modules
 services/webframe/dist
 
-# jkai-builder bundle — produced by `npm run build:builder` from packages/jkai-builder/{bin,src}/
-packages/jkai-builder/dist/
-
 packages/jkai-codex-bridge/dist/
 packages/jkai-wa-worker/dist/
 
@@ -67,8 +64,7 @@ corpus.json
 
 # Runtime crash dumps must not enter source scans or candidate snapshots.
 # Linux names them core or core.<pid>; a wider core.* would also hide source
-# files such as the Hometowns engine's core.ts (and the builder's rsync uses
-# the same patterns, see scripts/development-workspace-broker.mjs).
+# files such as the Hometowns engine's core.ts.
 core
 core.[0-9]*
 # The bare core rule also matches folders, and the Hometowns map page has a

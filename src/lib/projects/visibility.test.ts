@@ -226,6 +226,14 @@ describe('public-by-default static key (national-curriculum)', () => {
   });
 });
 
+describe('public-by-default static key (airspace)', () => {
+  // Airspace draws an openly licensed archive of aircraft broadcasts.
+  it('is a static key that defaults public with no project_visibility row', () => {
+    expect(isStaticProjectKey('airspace')).toBe(true);
+    expect(isProjectPublic({}, 'airspace')).toBe(true);
+  });
+});
+
 describe('private-by-default static key (casebook)', () => {
   // Casebook holds working evidence packs, some of them private drafts: it must
   // never go public by registering, only by the owner's toggle.

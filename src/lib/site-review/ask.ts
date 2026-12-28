@@ -33,12 +33,13 @@ export const lineBehind = (ahead: number): string => (ahead ? `behind ${ahead} $
  * The card jkai shows before an ask joins the queue. jkai's own app draws it:
  * the first line says what, and each line after it is "Label: value".
  */
-export function askCard(a: { text: string; repo: string; ahead: number; criteria: number }): string {
+export function askCard(a: { text: string; repo: string; ahead: number; criteria: number; start?: 'now' | 'cannot' }): string {
   return [
     `Ask Claude Code for: ${askTitle(a.text) || 'a change'}`,
     `Brief: ${a.text.trim().length.toLocaleString('en-GB')} characters, ${a.criteria} ${a.criteria === 1 ? 'thing' : 'things'} it must do`,
     `Repository: ${a.repo}, going by the words. The session checks it first`,
-    `In line: ${lineBehind(a.ahead)}`,
+    a.start === 'now' ? 'Starts: within a minute, or after the one being built now'
+      : `In line: ${lineBehind(a.ahead)}${a.start === 'cannot' ? `. It cannot start by itself: work in ${a.repo} needs a session` : ''}`,
     'Stops at: a pull request, for you to test and merge',
   ].join('\n');
 }

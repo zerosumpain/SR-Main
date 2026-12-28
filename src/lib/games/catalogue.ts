@@ -30,6 +30,8 @@ import * as codenames from './codenames';
 import * as snapHappy from './snap-happy';
 import * as biscuitTower from './biscuit-tower';
 import * as ironRoads from './iron-roads';
+import * as daftDerby from './daft-derby';
+import * as biscuitRaid from './biscuit-raid';
 import { writeQuiz } from './quiz-night.server';
 import { loadPackQuiz } from './quiz-packs.server';
 import type { Difficulty, PlayerStatus, Rng } from './tap-duel';
@@ -60,6 +62,8 @@ export const GAME_IDS = [
   'snap-happy',
   'biscuit-tower',
   'iron-roads',
+  'daft-derby',
+  'biscuit-raid',
 ] as const;
 export type GameId = (typeof GAME_IDS)[number];
 
@@ -211,8 +215,10 @@ export interface GameRules {
    * paired from a phone in the room (`screens.server`). Public information
    * only: whatever this returns reaches a browser with no login, holding
    * nothing but a pairing ticket. Absent: the game has no TV board.
+   * `since` is as `toWire`'s: what this screen already holds, for a game with
+   * a `revision`; any other ignores it.
    */
-  toScreen?(room: RoomBase, now: number): { id: string; phase: string; serverNow: number };
+  toScreen?(room: RoomBase, now: number, since?: number | null): { id: string; phase: string; serverNow: number };
   /** The paces a host may pick; absent = ['live']. */
   paces?: readonly Pace[];
   /**
@@ -497,6 +503,15 @@ export const GAMES: Record<GameId, GameRules> = {
       snap: (room, p, b, now) => snapHappy.snap(room as snapHappy.Room, p, { round: b.round, at: b.at }, now),
     },
   },
+  // sr. tv's race: a drafted team of odd racers, each breaking the rules its own way.
+  'daft-derby': {
+    ...daftDerby,
+    moves: {
+      pick: (room, p, b, now) => daftDerby.pick(room as daftDerby.Room, p, { racer: b.racer }, now),
+      send: (room, p, b, now) => daftDerby.send(room as daftDerby.Room, p, { racer: b.racer }, now),
+      act: (room, p, b, now) => daftDerby.act(room as daftDerby.Room, p, { seq: b.seq, key: b.key, target: b.target }, now),
+    },
+  },
   // sr. tv's physics game: phones DROP, the TV runs the physics and reports (party TV only, `SCREEN_ACTOR`).
   'biscuit-tower': {
     ...biscuitTower,
@@ -513,6 +528,13 @@ export const GAMES: Record<GameId, GameRules> = {
       draw: (room, p, b, now) => ironRoads.draw(room as ironRoads.Room, p, { source: b.source }, now),
       claim: (room, p, b, now) => ironRoads.claim(room as ironRoads.Room, p, { route: b.route, colour: b.colour }, now),
       tickets: (room, p, b, now) => ironRoads.tickets(room as ironRoads.Room, p, b, now),
+    },
+  },
+  // sr. tv's push-your-luck game: mice on a larder shelf, creep on or run home, everybody's choice shown at once.
+  'biscuit-raid': {
+    ...biscuitRaid,
+    moves: {
+      choose: (room, p, b, now) => biscuitRaid.choose(room as biscuitRaid.Room, p, { night: b.night, step: b.step, choice: b.choice }, now),
     },
   },
 };

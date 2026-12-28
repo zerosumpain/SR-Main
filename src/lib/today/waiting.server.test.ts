@@ -4,6 +4,8 @@ import type { BacklogItemData } from '$lib/selfimprove/types';
 const m = vi.hoisted(() => ({
   ready: null as unknown, item: null as unknown, open: [] as unknown[],
   answer: vi.fn(), groom: vi.fn(), draft: vi.fn(), update: vi.fn(), priority: vi.fn(), park: vi.fn(), doctor: vi.fn(), act: vi.fn(), day: vi.fn(), asking: vi.fn(), start: vi.fn(),
+  mail: [] as unknown[], papers: { actions: [] as unknown[], dates: [] as unknown[] }, state: { todos: [], later: {} } as import('./needs-state').NeedsState, site: [] as unknown[], mark: vi.fn(), patch: vi.fn(), dates: vi.fn(),
+  joined: [] as import('$lib/daydream/joined/joined.server').JoinedNote[], doIt: vi.fn(), undoIt: vi.fn(), solve: vi.fn(), rate: vi.fn(), reason: vi.fn(), reopen: vi.fn(),
 }));
 vi.mock('$lib/db', () => ({ db: { execute: async () => ({ rows: [] }) } }));
 vi.mock('$lib/site-review/queue.server', () => ({ loadQueue: async () => (m.ready ? [m.ready] : []), queueItem: async () => m.ready, answerItem: m.answer }));
@@ -16,8 +18,24 @@ vi.mock('$lib/workflows-client/day.server', () => ({ loadWorkflowDay: m.day, wor
 vi.mock('$lib/workflows-client/start-run', () => ({ startRun: m.start }));
 vi.mock('$lib/connectors/watch-store', () => ({ connectorAttention: async () => ({ items: [], checkedAt: null }) }));
 vi.mock('$lib/daydream/summary.server', () => ({ loadDaydreamSummary: async () => ({ waiting: [] }) }));
+vi.mock('$lib/daydream/joined/joined.server', () => ({ loadJoined: async (_now: Date, o: { id?: string } = {}) => m.joined.filter((j) => !o.id || j.id === o.id), reopenJoined: m.reopen }));
+vi.mock('$lib/daydream/act/act.server', () => ({ doIt: m.doIt, undoIt: m.undoIt }));
+vi.mock('$lib/daydream/act/solution.server', () => ({ runSolution: m.solve, undoSolution: vi.fn() }));
+vi.mock('$lib/daydream/thought-store', () => ({ recordFeedback: m.rate }));
+vi.mock('$lib/daydream/reasons.server', () => ({ recordReason: m.reason }));
+vi.mock('./mail-asks.server', () => ({ mailAsks: async () => m.mail, mailDates: m.dates, markMailDone: m.mark }));
+vi.mock('./site-needs.server', () => ({ SITE_NEEDS: [['the comments', async () => m.site]] }));
+vi.mock('./needs-state.server', () => ({
+  loadNeedsState: async () => m.state,
+  changeNeedsState: async (_now: Date, fn: (s: typeof m.state) => { state: typeof m.state; out: unknown }) => {
+    const { state, out } = fn(m.state);
+    m.state = state;
+    return out;
+  },
+}));
+vi.mock('$lib/server/extracted-app', () => ({ getFromExtracted: async () => m.papers, requestExtracted: m.patch }));
 
-import { answerWaiting, loadWaiting, waitingSubject } from './waiting.server';
+import { addToList, answerWaiting, loadNeeds, loadWaiting, waitingSubject } from './waiting.server';
 
 const now = new Date('2026-12-22T21:00:00Z');
 const at = '2026-12-22T09:00:00Z';
@@ -38,6 +56,10 @@ beforeEach(() => {
   m.doctor.mockResolvedValue({ stories: [] });
   m.day.mockResolvedValue({ ran: 0, failed: 0, running: 0, waiting: [], rows: [], next: null, schedulesOn: 0 });
   m.asking.mockResolvedValue([]);
+  m.mail = []; m.papers = { actions: [], dates: [] }; m.state = { todos: [], later: {} }; m.site = []; m.joined = [];
+  m.mark.mockResolvedValue(true);
+  m.patch.mockResolvedValue({ status: 200 });
+  m.dates.mockResolvedValue({ coming: [], changed: [] });
 });
 
 describe('what Face ID signs', () => {
@@ -47,6 +69,98 @@ describe('what Face ID signs', () => {
     expect(waitingSubject({ id: 'build:b1', op: 'answer', version: '7', text: 'Blue, please.' })).toBe(
       'build:b1/answer/7/2998bd1f487a49a2f40742f1515c08889f72aa0abb08b099bc903f609e015760',
     );
+  });
+});
+
+describe('what goes together', () => {
+  const join = (p: Partial<(typeof m.joined)[number]> = {}): (typeof m.joined)[number] => ({
+    id: 'n1', title: 'Your passport and Lisbon', summary: 'It runs out in February.', next: 'Renew it', stake: 'risk', worth: 88, why: 'Portugal may turn you away at the desk.', createdAt: at, until: '2027-01-05',
+    parts: [{ ref: 'trip:t', stream: 'trip', title: 'Lisbon', href: '/trips/t', quiet: false }, { ref: 'file:f', stream: 'file', title: 'passport.pdf', href: '/drive?file=f', quiet: false }],
+    press: { by: 'do', kind: 'reminder', label: 'Reminder: renew passport, 28 December 09:00', done: false, undoable: false }, ...p,
+  });
+  it('is on the list with why it matters, its own press and a way to hand it to jkai, and does not count as needing him', async () => {
+    m.joined = [join(), join({ id: 'n2', press: null })];
+    const { items, count } = await loadWaiting({ now, held: true });
+    expect(count).toBe(0);
+    expect(items.map((i) => i.id)).toEqual(['joined:n1', 'joined:n2']);
+    expect(items[0]).toMatchObject({ kind: 'joined', part: 'later', detail: 'Portugal may turn you away at the desk.', due: '2027-01-05', from: 'Trip and document' });
+    expect(items[0].answers.map((x) => x.op)).toEqual(['do', 'ask', 'good', 'snooze', 'no']);
+    expect(items[0].answers[0].label).toBe('Set the reminder');
+    expect(items[0].answers[1].ask).toContain('daydream note n1');
+    expect(items[1].answers.map((x) => x.op)).not.toContain('do');
+  });
+  const mail = (id: string, p: object = {}) => ({ id, what: 'Cancel it or let it renew', due: '2026-12-31', days: 9, why: 'it has a date', score: 50, title: 'Your renewal', from: 'Example Cover', at, category: 'insurance', url: null, ...p });
+  const withMail = (p = {}) => join({ until: '2027-01-05', press: null, parts: [{ ref: 'email:m1', stream: 'email', title: 'Your renewal', href: null, quiet: false }, { ref: 'file:f', stream: 'file', title: 'cover.pdf', href: null, quiet: false }], ...p });
+  it('takes the place of an email it is about: its day, its count and its Done, so nothing is said twice or lost', async () => {
+    m.joined = [withMail()];
+    m.mail = [mail('m1'), mail('m2', { what: 'Another', due: '2026-12-28' })];
+    const { items, count } = await loadWaiting({ now, held: true });
+    expect(items.map((i) => [i.id, i.part, i.due])).toEqual([['mail:m2', 'due', '2026-12-28'], ['joined:n1', 'due', '2026-12-31']]);
+    expect(count).toBe(2);
+    expect(items[1].answers.map((x) => x.op)).toEqual(['ask', 'done', 'snooze', 'no']);
+    expect(items[1].rows).toContainEqual({ label: 'The email asks', value: 'Cancel it or let it renew' });
+  });
+  it('gives the email its own row back when the join is put off or gone', async () => {
+    m.mail = [mail('m1')];
+    m.joined = [withMail()];
+    m.state = { todos: [], later: { 'joined:n1': '2026-12-29' } };
+    const list = await loadWaiting({ now, held: true });
+    expect(list.items.map((i) => i.id)).toEqual(['mail:m1']);
+    expect(list.putOff?.map((i) => i.id)).toEqual(['joined:n1']);
+    m.joined = []; m.state = { todos: [], later: {} };
+    expect((await loadWaiting({ now, held: true })).items.map((i) => i.id)).toEqual(['mail:m1']);
+  });
+  it('does not bring back an email he put off', async () => {
+    m.mail = [mail('m1')];
+    m.joined = [withMail()];
+    m.state = { todos: [], later: { 'mail:m1': '2026-12-29' } };
+    const list = await loadWaiting({ now, held: true });
+    expect(list).toMatchObject({ count: 0, items: [{ id: 'joined:n1', part: 'later' }], putOff: [{ id: 'mail:m1' }] });
+  });
+  it('ticks the email off with it, and puts both back', async () => {
+    m.joined = [withMail()];
+    m.mail = [mail('m1')];
+    expect(await ask('joined:n1', 'done')).toMatchObject({ status: 200, body: { item: { id: 'joined:n1', answers: [{ op: 'undo' }] } } });
+    expect(m.mark).toHaveBeenCalledWith('m1', true);
+    expect(m.rate).toHaveBeenCalledWith('n1', 'useful', undefined, 'action');
+    expect(await ask('joined:n1', 'undo')).toMatchObject({ status: 200, body: { item: { part: 'due' } } });
+    expect(m.mark).toHaveBeenLastCalledWith('m1', false);
+    expect(m.reopen).toHaveBeenCalledWith('n1');
+    m.mail = [];
+    expect((await ask('joined:n1', 'done')).status).toBe(409);
+  });
+  it('is kept off a front page others can see when any of it is private', async () => {
+    m.joined = [join({ parts: [{ ref: 'email:c', stream: 'email', title: 'Clinic', href: null, quiet: true }] })];
+    expect((await loadWaiting({ now })).items[0].quiet).toBe(true);
+  });
+  it('does what its button says, with the way back', async () => {
+    m.joined = [join()];
+    m.doIt.mockImplementation(async () => {
+      m.joined = [join({ press: { by: 'do', kind: 'reminder', label: 'Reminder set', done: true, undoable: true } })];
+      return { ok: true, status: 'done', label: 'Reminder set for 28 December 09:00' };
+    });
+    expect(await ask('joined:n1', 'do')).toMatchObject({ status: 200, body: { message: 'Reminder set for 28 December 09:00', item: { answers: [{ op: 'undo' }] } } });
+    expect(m.solve).not.toHaveBeenCalled();
+  });
+  it('comes back when its button is taken back, for the press had put it away as a yes', async () => {
+    m.joined = [join({ press: { by: 'do', kind: 'reminder', label: 'Reminder set', done: true, undoable: true } })];
+    m.undoIt.mockImplementationOnce(async () => { m.joined = [join()]; return { ok: true, message: 'Undone' }; });
+    expect(await ask('joined:n1', 'undo')).toMatchObject({ status: 200, body: { message: 'Taken back.', item: { answers: [{ op: 'do' }, { op: 'ask' }, { op: 'good' }, { op: 'snooze' }, { op: 'no' }] } } });
+    expect(m.reopen).toHaveBeenCalledWith('n1');
+  });
+  it('says why when it cannot, and keeps the item', async () => {
+    m.joined = [join({ press: { by: 'solve', kind: 'track', label: 'Track sleep', done: false, undoable: false } })];
+    m.solve.mockResolvedValue({ ok: false, reason: 'That is tracked already.' });
+    expect(await ask('joined:n1', 'do')).toMatchObject({ status: 409, body: { error: 'That is tracked already.', item: { id: 'joined:n1' } } });
+  });
+  it('takes a yes, and a no to that one only', async () => {
+    m.joined = [join()];
+    expect(await ask('joined:n1', 'good')).toMatchObject({ status: 200, body: { item: null } });
+    expect(m.rate).toHaveBeenCalledWith('n1', 'useful', undefined, 'explicit');
+    expect(await ask('joined:n1', 'no')).toMatchObject({ body: { message: 'Gone. Just this one: others like it can still come.' } });
+    expect(m.rate).toHaveBeenLastCalledWith('n1', 'not_useful', undefined, 'explicit');
+    expect((await ask('joined:gone', 'good')).status).toBe(404);
+    expect((await ask('joined:n1', 'run')).status).toBe(400);
   });
 });
 
@@ -168,4 +282,74 @@ it('names what it could not read instead of saying there is nothing', async () =
   const quiet = vi.spyOn(console, 'error').mockImplementation(() => {});
   expect(await loadWaiting({ now })).toMatchObject({ count: 0, items: [], missing: ['the workflow doctor'] });
   quiet.mockRestore();
+});
+
+describe('what is asked of him', () => {
+  const bill = { id: 'm1', what: 'Pay the water bill', due: '2026-12-29', days: 7, why: 'it has a date', score: 5, title: 'Your bill', from: 'Example Water', at, category: 'bill', url: 'https://mail.example/m1' };
+  const form = { fileId: 'f1', name: 'School/trip form.pdf', docType: 'form', action: 'Return the form', due: '2026-12-24' };
+
+  it('is on the one list with everything else, soonest first, and counted', async () => {
+    m.mail = [bill];
+    m.papers = { actions: [form], dates: [{ fileId: 'f1', name: form.name, label: 'Trip (all day)', date: '2027-01-20', days: 29 }, { fileId: 'f2', name: 'Letter.pdf', label: 'Hospital visit', date: '2027-01-25', days: 34 }] };
+    m.site = [{ id: 'responses', text: '1 response is waiting to be published', href: '/admin/content/comments', tone: 'action' }];
+    m.dates.mockResolvedValue({ coming: [{ id: 'cal:x', day: '2026-12-25', days: 3, what: 'Lunch', from: null, mailId: null, title: null, url: null, amount: null, category: 'calendar' }], changed: [] });
+    await addToList({ text: 'Book the dentist', due: null }, now);
+    const list = await loadNeeds({ now });
+    expect(list.items.map((i) => [i.kind, i.title, i.detail])).toEqual([
+      ['site', '1 response is waiting to be published', null],
+      ['document', 'Return the form', 'By Thu 24 Dec · trip form.pdf'],
+      ['email', 'Pay the water bill', 'By Tue 29 Dec · Example Water'],
+      ['todo', 'Book the dentist', null],
+    ]);
+    expect(list.count).toBe(4);
+    expect(list.coming.map((c) => [c.what, c.url, c.quiet])).toEqual([['Lunch', null, undefined], ['Trip', '/drive?file=f1', undefined], ['Hospital visit', '/drive?file=f2', true]]);
+    // An email already asked about is not listed again under the dates.
+    expect([...m.dates.mock.calls[0][1]]).toEqual(['m1']);
+    // The front page of the phone counts the same emails.
+    expect((await loadWaiting({ now, held: true })).count).toBe(4);
+  });
+
+  it('is ticked off where it lives, and can be put back', async () => {
+    m.mail = [bill];
+    m.papers = { actions: [form], dates: [] };
+    expect(await ask('mail:m1', 'done')).toMatchObject({ status: 200, body: { item: { id: 'mail:m1', answers: [{ op: 'undo' }] } } });
+    expect(m.mark).toHaveBeenLastCalledWith('m1', true);
+    expect(await ask('mail:m1', 'undo')).toMatchObject({ body: { item: { answers: [{ op: 'done' }, { op: 'snooze' }, { op: 'ask' }] } } });
+    expect(m.mark).toHaveBeenLastCalledWith('m1', false);
+    expect((await ask('doc:f1', 'done')).status).toBe(200);
+    expect(m.patch.mock.calls[0].slice(0, 3)).toEqual(['drive', 'PATCH', '/api/files/f1/analyse']);
+    expect(JSON.parse(m.patch.mock.calls[0][3].body.toString())).toEqual({ done: true });
+    m.patch.mockResolvedValue({ status: 500 });
+    expect((await ask('doc:f1', 'done')).status).toBe(502);
+    m.mark.mockResolvedValue(false);
+    expect((await ask('mail:gone', 'done')).status).toBe(404);
+  });
+
+  it('can be put off, to a day he names or a sensible one, and comes back', async () => {
+    m.mail = [bill];
+    expect(await ask('mail:m1', 'snooze')).toMatchObject({ body: { item: { detail: 'Back on Mon 28 Dec', answers: [{ op: 'unsnooze' }] } } });
+    expect(await loadWaiting({ now })).toMatchObject({ count: 0, items: [], putOff: [{ id: 'mail:m1' }] });
+    expect((await loadWaiting({ now: new Date('2026-12-28T09:00:00Z') })).count).toBe(1);
+    await ask('mail:m1', 'unsnooze');
+    expect((await loadWaiting({ now })).count).toBe(1);
+    expect((await ask('mail:m1', 'snooze', { text: '2026-12-22' })).status).toBe(400);
+    expect((await ask('mail:m1', 'snooze', { text: '2026-02-31' })).status).toBe(400);
+    expect((await ask('mail:other', 'snooze')).status).toBe(409);
+    // jkai is holding a turn open for this one.
+    expect((await ask('gate:job:confirm:c', 'snooze')).status).toBe(400);
+  });
+
+  it('keeps his own to-dos: added once, done, undone and deleted', async () => {
+    const id = async () => (await loadWaiting({ now })).items[0].id;
+    await addToList({ text: ' Book  the dentist ', due: null }, now);
+    expect(await addToList({ text: 'book the dentist', due: '2027-01-04' }, now)).toMatchObject({ body: { message: 'It was on the list already.', item: { due: '2027-01-04' } } });
+    const one = await id();
+    await ask(one, 'done');
+    expect((await loadWaiting({ now })).items).toEqual([]);
+    await ask(one, 'undo');
+    expect(await id()).toBe(one);
+    expect((await ask(one, 'delete')).status).toBe(200);
+    expect((await ask(one, 'undo')).status).toBe(404);
+    expect((await addToList({ text: '  ', due: null }, now)).status).toBe(400);
+  });
 });

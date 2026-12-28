@@ -45,15 +45,7 @@
 /api/internal/spend/lookup
 /api/internal/spend/mail
 /api/internal/spend/paypal
-/api/jkai/codegraph/ingest
-/api/jkai/codegraph/query
 /api/jkai/cors/[...url]
-/api/jkai/proxy/[id]/[...path]
-/api/jkai/studio
-/api/jkai/studio/image
-/api/jkai/studio/research
-/api/jkai/tools/invoke
-/api/jkai/tools/manifest
 /api/landing/hero-media
 /api/landing/vitals
 /api/landing/wildmind
@@ -121,6 +113,7 @@
 /api/native/family/messages
 /api/native/family/messages/[id]
 /api/native/family/messages/[id]/replies
+/api/native/family/messages/blocks
 /api/native/family/movement
 /api/native/family/photo
 /api/native/family/photos
@@ -132,6 +125,7 @@
 /api/native/games
 /api/native/games/[id]
 /api/native/games/[id]/stream
+/api/native/games/daily
 /api/native/games/leaderboard
 /api/native/games/offline-results
 /api/native/games/party/[code]/join

@@ -29,7 +29,7 @@ describe('the admin menu', () => {
 
   it('names only pages that exist', () => {
     // Served by SR-Jkai-Core, SR-Workflows and SR-Drive.
-    const otherApps = ['/jkai', '/jkai/canvas', '/jkai/prompts', '/drive'];
+    const otherApps = ['/jkai', '/jkai/canvas', '/drive'];
     for (const p of pages) {
       if (otherApps.includes(p.href)) continue;
       expect(existsSync(`src/routes${p.href}/+page.svelte`), p.href).toBe(true);

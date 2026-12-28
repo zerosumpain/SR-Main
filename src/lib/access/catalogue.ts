@@ -181,24 +181,21 @@ export const AREAS: readonly AreaInfo[] = [
   },
   {
     // The owner's build machinery, read-only: each opened page's LOAD redacts
-    // for a non-owner ($lib/member-view) and ROUTES opens GET only. One
-    // build's page (/jkai/builds/[id]) stays his: its logs and source can target
-    // private repositories.
+    // for a non-owner ($lib/member-view) and ROUTES opens GET only.
     id: 'jkai.develop',
     label: 'jkai · develop',
-    blurb: 'What jkai has built, read-only: every earlier build, the backlog, the workflow doctor and the overnight loop. No briefs, questions, prompts, costs or failing-workflow detail.',
+    blurb: 'How the site improves itself, read-only: the workflow doctor and the overnight loop. No briefs, questions, prompts, costs or failing-workflow detail.',
     open: true,
     levels: { self: 'Browse, read-only', all: 'Same as self', admin: 'Same as self' },
   },
   {
-    // The code graph of the PUBLIC repositories, read-only. Lessons are the
-    // owner's memory notes word for word, so no page shows their text, and
-    // Ask and Review (which do) stay his.
+    // Retired with Codegraph (2026-12-27). Kept so a stored grant naming it
+    // still parses; closed, so it opens nothing and cannot be given.
     id: 'jkai.codegraph',
-    label: 'jkai · codegraph',
-    blurb: "The map of this site's code and how builds used it, read-only. Public repositories only; the lessons' text stays yours.",
-    open: true,
-    levels: { self: 'Browse, read-only', all: 'Same as self', admin: 'Same as self' },
+    label: 'jkai · codegraph (retired)',
+    blurb: 'Retired. Build history now lives in Shipped.',
+    open: false,
+    levels: { self: 'Nothing', all: 'Nothing', admin: 'Nothing' },
   },
   {
     // Daydream reads the owner's mail, calendar, spend, health and chats, so
@@ -466,29 +463,22 @@ const ROUTES: Record<string, Partial<Record<Method, Permission>>> = {
   // public showcase, never the console (see its note).
   '/releases': { GET: 'shipped:self' },
 
-  // ── jkai.develop / jkai.codegraph / jkai.daydreams — the build machinery,
+  // ── jkai.develop / jkai.daydreams — the build machinery,
   // GET only, each route's load or handler redacting for a non-owner
-  // ($lib/member-view; ratchet: build-rooms-routes.test). Never opened: a
-  // build's own page, codegraph Ask and Review (lesson text),
+  // ($lib/member-view; ratchet: build-rooms-routes.test). Never opened:
   // the daydream Inbox, Watches and Briefing, and /jkai/activity.
-  '/jkai/builds': { GET: 'jkai.develop:self' },
-  // Only an address: it sends them to the builds.
+  // Only an address: it sends them to the improvement room.
   '/jkai/develop': { GET: 'jkai.develop:self' },
   '/jkai/develop/backlog': { GET: 'jkai.develop:self' },
   '/jkai/develop/doctor': { GET: 'jkai.develop:self' },
   '/jkai/develop/improvement': { GET: 'jkai.develop:self' },
-  '/jkai/codegraph': { GET: 'jkai.codegraph:self' },
-  '/jkai/codegraph/relevance': { GET: 'jkai.codegraph:self' },
-  '/jkai/codegraph/serves': { GET: 'jkai.codegraph:self' },
-  '/jkai/codegraph/sources': { GET: 'jkai.codegraph:self' },
-  '/jkai/codegraph/improvement': { GET: 'jkai.codegraph:self' },
-  '/api/jkai/codegraph/network': { GET: 'jkai.codegraph:self' },
-  '/api/jkai/codegraph/node/[id]': { GET: 'jkai.codegraph:self' },
   '/jkai/daydreams/impact': { GET: 'jkai.daydreams:self' },
 
   '/news': { GET: 'news:self' },
   '/news/[source]/[id]': { GET: 'news:self' },
   '/api/news/actions': { POST: 'news:self' },
+  // The same desk as JSON, for jkai's front page. Redacted for a non-owner as the page is.
+  '/api/news/desk': { GET: 'news:self' },
 };
 
 /**

@@ -32,7 +32,7 @@
 
   const figures = $derived({
     daydream: { value: live.daydream?.hitRate == null ? null : Math.round(live.daydream.hitRate * 100), unit: '%', label: 'of the notes I rated were useful' },
-    build: { value: live.build?.lessons ?? null, label: 'lessons it has kept from its own builds' },
+    build: { value: live.build?.accepted ?? null, label: 'ideas I’ve said yes to it building' },
     app: { value: APP.tabs.length, label: 'tabs on the phone, and a watch app' },
   });
 </script>

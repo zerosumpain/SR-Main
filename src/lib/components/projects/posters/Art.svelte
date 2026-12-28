@@ -89,6 +89,11 @@
       <rect x={24 + i * 40} y={104 - i * 24} width="8" height="24" fill="var(--c-ink)" />
     {/each}
     <g class="a-climb"><path d="M34 98L38 78L78 38L90 50L50 90Z" fill="var(--c-orange)" /><path d="M34 98L38 78L50 90Z" fill="var(--c-paper)" /></g>
+  {:else if of === 'airspace'}
+    <path d="M0 122L120 92L240 122L120 152Z" fill="var(--c-deep)" />
+    {#each [0, 1, 2, 3] as i (i)}<path d="M-10 {86 - i * 9}L250 {22 - i * 9}" stroke="var(--c-pale)" stroke-width="3" />{/each}
+    <path d="M120 116C96 84 70 96 44 62S96 34 120 116" fill="none" stroke="var(--c-orange)" stroke-width="6" />
+    <circle class="a-fly" r="9" fill="var(--c-paper)" /><rect x="110" y="110" width="20" height="12" fill="var(--c-cream)" />
   {:else if of === 'local-plan-navigator'}
     <path d="M0 0H92L70 58L112 140H0ZM150 0H240V74L176 96Z" fill="color-mix(in srgb, var(--c-deep) 26%, var(--c-pale))" />
     <path d="M14 118C52 118 50 66 88 66S126 100 160 88S186 26 230 24" fill="none" stroke="var(--c-ink)" stroke-width="7" />
@@ -132,6 +137,7 @@
   .a-stroll { animation: pa-stroll 9s ease-in-out infinite alternate; }
   .a-slip { transform-origin: 177px 70px; animation: pa-slip 4s ease-in-out infinite; }
   .a-climb { animation: pa-climb 8s steps(4, jump-none) infinite alternate; }
+  .a-fly { offset-path: path('M120 116C96 84 70 96 44 62S96 34 120 116'); animation: pa-route 11s linear infinite; }
   .a-route { offset-path: path('M14 118C52 118 50 66 88 66S126 100 160 88S186 26 230 24'); animation: pa-route 9s ease-in-out infinite alternate; }
   .a-cell { animation: pa-cell 7.2s steps(1) infinite; }
   .a-key { animation: pa-key 5s cubic-bezier(0.5, 0, 0.3, 1) infinite; }

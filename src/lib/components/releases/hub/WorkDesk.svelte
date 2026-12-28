@@ -98,7 +98,6 @@
           <ul class="list">{#each quiet as work (work.key)}<WorkRow {work} now={desk.now} {busy} {act} />{/each}</ul>
         </details>
       {/if}
-      <p class="old"><a class="link" href="/jkai/builds">Earlier builds</a>, from when the site built its own changes.</p>
     </div>
   </section>
 
@@ -121,7 +120,6 @@
   h2 span { color: var(--text-muted); font-variant-numeric: tabular-nums; }
   .list { margin: 0; padding: 0; list-style: none; }
   .more { margin-top: 18px; }
-  .old { margin: clamp(28px, 3.4vw, 48px) 0 0; font-size: var(--fs-body-sm); color: var(--text-secondary); }
   .none { margin: 16px 0 0; color: var(--text-secondary); }
   .say { margin: 0 0 20px; padding: 12px 16px; background: var(--surface-sunken); border-left: 6px solid var(--success); font-size: var(--fs-body-sm); overflow-wrap: anywhere; }
   .say.bad { border-color: var(--error); }

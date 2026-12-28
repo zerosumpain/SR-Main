@@ -6,7 +6,7 @@
    * It is the site's own bar (`SiteHeader`) with two tools of jkai's: one usage
    * figure, and day or night on jkai's own switch. The strip is the room's, as
    * everywhere else; the chat, which is in no room, has none. A page with pages
-   * of its own (Intel, Codegraph, Sources) adds a menu, and only a page two
+   * of its own (Intel, Sources) adds a menu, and only a page two
    * levels down adds a way back. On a phone the tab bar below is the strip.
    */
   import { page } from '$app/state';
@@ -106,9 +106,7 @@
   const MEMBER_ROOTS = [
     { href: '/jkai/notes', label: 'Notes' },
     { href: '/jkai/intel', label: 'Intel' },
-    { href: '/jkai/develop', label: 'Builds' },
-    { href: '/jkai/builds', label: 'Builds' },
-    { href: '/jkai/codegraph', label: 'Codegraph' },
+    { href: '/jkai/develop', label: 'Improvement' },
     { href: '/jkai/canvas', label: 'Workflows' },
   ];
 

@@ -4,7 +4,8 @@
 // are in here. The home page imports this module only after `isOwnerRequest`
 // has said yes, so a visitor's request never loads it, let alone runs it.
 //
-// Local tables and settings only. Nothing here asks another app or a model.
+// Local tables and settings, but for the papers in the one list, which SR-Drive
+// answers for. Each part has a limit, and no model is asked.
 
 import { HEALTH_TIMEZONE, localToday } from '$lib/constants/health-day';
 import { londonDay } from '$lib/daydream/format';
@@ -15,7 +16,8 @@ import { ownerPlaces } from '$lib/nav/owner-places';
 import type { ProjectCard } from '$lib/projects/views';
 import type { WorkflowDay } from '$lib/workflows-client/day';
 import { deskNeeds, deskRan, deskTitle, leadWithIdea, oneLine, type DeskData, type DeskNote, type DeskOutcome, type DeskPlace } from './desk';
-import { loadToday, type TodayBriefing, type TodayNeedsYou } from './today.server';
+import { loadToday, type TodayBriefing } from './today.server';
+import { loadWaiting } from './waiting.server';
 
 /** Notes sent: two are drawn, the rest come up as he answers. */
 const NOTES_SENT = 8;
@@ -33,19 +35,22 @@ async function latest(): Promise<DeskOutcome[]> {
 
 export async function loadDesk(opts: { cards: readonly ProjectCard[]; now?: Date }): Promise<DeskData> {
   const now = opts.now ?? new Date();
-  const [today, feed, top] = await Promise.all([
-    loadToday({ ownerKey: 'owner', sections: ['needsYou', 'briefing', 'workflows'] }),
+  const [today, list, feed, top] = await Promise.all([
+    loadToday({ ownerKey: 'owner', sections: ['briefing', 'workflows'] }),
+    loadWaiting({ held: true, now }).catch((err) => {
+      console.error('[desk] what needs him unavailable', err);
+      return null;
+    }),
     loadFeedNotes({ days: 30, now }).catch((err) => {
       console.error('[desk] notes unavailable', err);
       return null;
     }),
     places(opts.cards).catch(() => [] as DeskPlace[]),
   ]);
-  const needsYou = today.needsYou as TodayNeedsYou | null;
   const day = today.workflows as WorkflowDay | null;
   const briefing = today.briefing as TodayBriefing | null;
 
-  const needs = deskNeeds(needsYou, day);
+  const needs = list ? deskNeeds(list) : [];
   // A note that is already in "Needs you" is not offered twice.
   const waiting = feed ? leadWithIdea(rankWaiting(feed, now).filter((n) => !feedWaiting(n) && !n.stale), now) : null;
   const notes: DeskNote[] | null = waiting
@@ -54,7 +59,7 @@ export async function loadDesk(opts: { cards: readonly ProjectCard[]; now?: Date
   const dayKey = localToday(now);
   const newToday = (waiting ?? []).filter((n) => londonDay(n.createdAt) === dayKey).length;
   // Only a full answer may say that nothing needs him.
-  const known = needsYou !== null && day !== null;
+  const known = !!list && !list.missing.length;
 
   return {
     title: deskTitle(known || needs.length ? needs.length : null, newToday),

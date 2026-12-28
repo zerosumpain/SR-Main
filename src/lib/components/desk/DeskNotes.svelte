@@ -89,7 +89,7 @@
           <button type="button" class="turn" disabled={busy !== null} onclick={() => answer(l.note, 'build')}>Build it after all</button>
         {:else}
           <button type="button" class="turn" disabled={busy !== null} onclick={() => answer(l.note, l.said === 'useful' ? 'not_useful' : 'useful')}>
-            {l.said === 'useful' ? 'Not for me after all' : 'Worth knowing after all'}
+            {l.said === 'useful' ? 'Not this one after all' : 'Worth knowing after all'}
           </button>
         {/if}
       </p>
@@ -118,7 +118,7 @@
             <button type="button" class="ans" disabled={busy !== null} onclick={() => answer(n, 'not_useful')}>No</button>
           {:else}
             <button type="button" class="ans yes" disabled={busy !== null} onclick={() => answer(n, 'useful')}>Worth knowing</button>
-            <button type="button" class="ans" disabled={busy !== null} onclick={() => answer(n, 'not_useful')}>Not for me</button>
+            <button type="button" class="ans" disabled={busy !== null} onclick={() => answer(n, 'not_useful')}>Not this one</button>
           {/if}
         </div>
       </article>

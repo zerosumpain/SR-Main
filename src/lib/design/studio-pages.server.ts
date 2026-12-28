@@ -11,7 +11,7 @@
 import { desc, eq } from 'drizzle-orm';
 import type { RequestEvent } from '@sveltejs/kit';
 import { db } from '$lib/db';
-import { blogPosts, jkaiBuilds, newsStories, researchSessions } from '$lib/db/schema';
+import { blogPosts, newsStories, researchSessions } from '$lib/db/schema';
 import { getAllPosts } from '$lib/blog';
 import { listBriefingDays } from '$lib/briefing/dashboard.server';
 import { listAllTrips } from '$lib/trips/store.server';
@@ -34,10 +34,6 @@ const SAMPLERS: Sampler[] = [
       ...(posts[0] ? { '/blog/[slug]': `/blog/${enc(posts[0].slug)}` } : {}),
       ...(tag ? { '/blog/tag/[tag]': `/blog/tag/${enc(tag)}` } : {}),
     };
-  },
-  async () => {
-    const [b] = await db.select({ id: jkaiBuilds.id }).from(jkaiBuilds).orderBy(desc(jkaiBuilds.createdAt)).limit(1);
-    return b ? { '/jkai/builds/[id]': `/jkai/builds/${enc(b.id)}` } : {};
   },
   async () => {
     const [day] = await listBriefingDays(1);

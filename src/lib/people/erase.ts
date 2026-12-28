@@ -100,6 +100,7 @@ import {
 import { defaultDeleteDeps } from '$lib/home/presence/delete-my-data';
 import { memberByEmail } from '$lib/home/presence/members';
 import { playerId } from '$lib/games/players.server';
+import { forget, parseBook } from '$lib/games/daily';
 import { removePerson, type RemoveReport } from './people.server';
 
 /** What `created_by_email` becomes on a task they wrote for someone else. Not an address: it matches nobody. */
@@ -290,6 +291,8 @@ export async function eraseRows(target: EraseTarget, executor: typeof db = db): 
     const favs = await tx.delete(newsFavourites).where(inArray(newsFavourites.ownerKey, addrs)).returning({ k: newsFavourites.newsKey });
     const reads = await tx.delete(newsReads).where(inArray(newsReads.ownerKey, addrs)).returning({ k: newsReads.newsKey });
     await tx.delete(appSettings).where(inArray(appSettings.key, addrs.map((a) => `news.lastVisit.${a}`)));
+    // Whom they were blocking in the family chat. Anybody blocking THEM: it ends by itself within a week.
+    await tx.delete(appSettings).where(inArray(appSettings.key, addrs.map((a) => `family.messageBlocks.${a}`)));
     out.newsRows = favs.length + reads.length;
 
     const days = await tx.delete(familyStepsDay).where(inArray(familyStepsDay.email, addrs)).returning({ d: familyStepsDay.day });
@@ -358,6 +361,11 @@ export async function eraseRows(target: EraseTarget, executor: typeof db = db): 
 
     // Their games on the family leaderboard, and any durable game they sit in.
     const players = addrs.map((a) => playerId(a));
+    // Their plays in today's game, and the answers that named them (hashed ids, in one settings row).
+    const [daily] = await tx.select().from(appSettings).where(eq(appSettings.key, 'games.daily')).for('update');
+    if (daily && players.some((p) => JSON.stringify(daily.value).includes(p))) {
+      await tx.update(appSettings).set({ value: forget(parseBook(daily.value), players) }).where(eq(appSettings.key, 'games.daily'));
+    }
     await tx.delete(gameResults).where(inArray(gameResults.playerId, players));
     if (players.length) {
       // First the rooms that outlive one seat: rewritten without their ids, so the delete misses them.

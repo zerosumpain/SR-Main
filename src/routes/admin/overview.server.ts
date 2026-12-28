@@ -6,21 +6,21 @@
  * Each read stands alone and has a deadline. One that fails becomes a line
  * saying so, never a figure and never "all clear".
  */
-import { and, desc, eq, gte, sql } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { db } from '$lib/db';
-import { blogPosts, conversations, customTools, dependencyStatusSamples, orchestratorChats } from '$lib/db/schema';
-import { listAdvisoryRuns } from '$lib/advisories/scan.server';
+import { blogPosts, conversations, customTools, orchestratorChats } from '$lib/db/schema';
 import { commentStatusCounts } from '$lib/blog/comments.server';
 import { adminPages } from '$lib/nav/admin-nav';
 import { attentionOf, type Attention } from '$lib/components/admin/attention';
-import { needsYou } from '$lib/components/admin/needs-you';
+import { needsYou } from '$lib/today/site-needs';
 import { isConfirmed } from '$lib/connectors/watch-core';
 import { readMarks, readSweepAt } from '$lib/connectors/watch-store';
 import { DAY_START, spendToday } from '$lib/costs/ledger.server';
 import { loadHubCounts } from '$lib/daydream/hub-counts.server';
-import { DEPENDENCIES, DEPENDENCY_POLL_INTERVAL_MS } from '$lib/dependencies/catalog';
 import { listRequests } from '$lib/server/access-requests';
 import { mostUsed } from '$lib/nav/usage.server';
+import { advisories, services } from '$lib/today/site-needs.server';
+import { loadWaiting } from '$lib/today/waiting.server';
 import { wentWrong, workflowHref } from '$lib/workflows-client/day';
 import { loadWorkflowDay } from '$lib/workflows-client/day.server';
 
@@ -54,22 +54,6 @@ async function connections() {
   };
 }
 
-/** Services whose latest check was red. Older than three rounds is "not known", as the panel says. */
-async function services() {
-  const rows = await db
-    .selectDistinctOn([dependencyStatusSamples.dependencyId], { id: dependencyStatusSamples.dependencyId, status: dependencyStatusSamples.status })
-    .from(dependencyStatusSamples)
-    .where(gte(dependencyStatusSamples.checkedAt, new Date(Date.now() - 3 * DEPENDENCY_POLL_INTERVAL_MS)))
-    .orderBy(dependencyStatusSamples.dependencyId, desc(dependencyStatusSamples.checkedAt));
-  return { down: rows.filter((r) => r.status === 'red').map((r) => DEPENDENCIES.find((d) => d.id === r.id)?.label ?? r.id) };
-}
-
-async function advisories() {
-  const [run] = await listAdvisoryRuns(1);
-  if (!run) return 'none' as const;
-  return { critical: run.counts.critical, high: run.counts.high, at: run.startedAt, ok: run.status !== 'failed' };
-}
-
 /** The owner's own messages: a member's chats are theirs. */
 async function chat() {
   const [row] = await db
@@ -91,7 +75,7 @@ async function counts() {
   return { drafts: posts?.drafts ?? 0, tools: tools?.on ?? 0 };
 }
 
-/** Everything "Needs you" is worked out from. */
+/** What the menu's marks are worked out from. What needs him in full is the one list (`$lib/today/waiting`). */
 async function readNeeds() {
   const [marks, down, day, runs, requests, comments, hub] = await Promise.all([
     read('connections', connections),
@@ -139,8 +123,9 @@ export async function loadAttention(onOverview: boolean): Promise<Attention> {
 
 export async function loadOverview() {
   const pages = adminPages();
-  const [{ needs, day, comments, hub, asking }, spend, talk, stock, used] = await Promise.all([
+  const [{ needs, day, comments, hub, asking }, waiting, spend, talk, stock, used] = await Promise.all([
     needsWithin(JUST_NOW_MS),
+    read('what needs you', () => loadWaiting({ held: true })),
     read('spend', spendToday),
     read('chat', chat),
     read('counts', counts),
@@ -149,7 +134,8 @@ export async function loadOverview() {
   const money = spend && spend.costUsd >= 0.005 ? `$${spend.costUsd.toFixed(2)}` : null;
 
   return {
-    needs,
+    /** How long the one list is. Null when it could not be read. */
+    waiting: waiting && waiting.count,
     /** Beside each page in the full list, as in the menu. */
     attention: attentionOf(needs.rows),
     used: (used ?? []).flatMap((href) => pages.find((p) => p.href === href) ?? []).map(({ label, href, section }) => ({ label, href, section })),

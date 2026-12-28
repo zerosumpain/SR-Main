@@ -34,7 +34,7 @@ import { GameError, type PlayerStatus } from './tap-duel';
 
 const TURN_MS = 30_000;
 const HOUR = 3_600_000;
-const LOBBY_MS = 3 * 60_000;
+const LOBBY_MS = 15 * 60_000;
 const FINISHED_MS = 10 * 60_000;
 const TURNS = 4;
 

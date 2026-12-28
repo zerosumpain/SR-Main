@@ -1,4 +1,7 @@
-export const PRODUCT_AREAS = ['Public site', 'News', 'Health', 'Intelligence', 'Maps', 'Decks', 'Platform', 'JKAI'] as const;
+/**
+ * What the site's own builder stored on `jkai_build_deliveries`, and the shape
+ * of a groomed brief. The builder went on 26 December 2026; its rows stay.
+ */
 export type DeliveryStage = 'brief' | 'queued' | 'building' | 'needs_input' | 'review' | 'integrating' | 'accepted' | 'pr_open' | 'deployed';
 
 /**
@@ -11,13 +14,6 @@ export type DeliveryStage = 'brief' | 'queued' | 'building' | 'needs_input' | 'r
  */
 export const RELEASE_POLICIES = ['preview_only', 'pull_request', 'production'] as const;
 export type ReleasePolicy = (typeof RELEASE_POLICIES)[number];
-export const RELEASE_POLICY_LABELS: Record<ReleasePolicy, string> = {
-  preview_only: 'Preview only',
-  pull_request: 'Open a pull request',
-  production: 'Ship to production',
-};
-/** Rounds an unattended run may take before it stops and asks for a human. */
-export const AUTOPILOT_ROUNDS = { default: 6, max: 12 } as const;
 export interface Criterion {
   id: string;
   text: string;
@@ -123,7 +119,7 @@ export interface DeliveryState {
    * Was this delivery asked for on /jkai/develop?
    *
    * A delivery row is normally what makes a build a development feature, but it
-   * is not only created there: `pi-runner` calls `ensureDelivery` opportunistically
+   * is not only created there: the retired builder made one
    * the first time ANY build — forge, studio, sandbox app, change request — asks
    * the owner a question, purely so the question has somewhere to live. Without
    * this flag such a build silently left the archive, taking its Promote, Edit
@@ -228,33 +224,5 @@ export interface DeliveryState {
     detail?: string;
     blocker?: string;
   };
-  /**
-   * Failures the build-history graph is waiting to see fixed.
-   *
-   * A fail→fix episode needs both ends, and they arrive minutes or days apart —
-   * isolated verification fails on one candidate and passes on a later one, or
-   * CI goes red on one pull request and green on its replacement. The red end
-   * is parked here until a green one of the SAME source turns up. jsonb on the
-   * delivery rather than a table for the reason `autopilot` gives: no migration,
-   * nothing for a release-time `drizzle push` to do.
-   */
-  codegraph?: { pending: PendingFailure[] };
 }
 
-/** One red gate result, kept until a later green one proves what fixed it. */
-export interface PendingFailure {
-  /**
-   * Which gate failed. A CI failure is only ever paired with a CI pass. `gate`
-   * is the change-request lane's in-workspace `npm run gate`, which has no
-   * candidate sha — its `revision` is the failing iteration's id.
-   */
-  source: 'verification' | 'ci' | 'gate';
-  /** The candidate that failed: one end of the per-revision file diff. */
-  revision: string;
-  /** The episode's key: the most specific fingerprint, as the hot lane will ask for it. */
-  fingerprint: string;
-  /** The failure text, trimmed. Becomes the episode's `problem`. */
-  excerpt: string;
-  at: string;
-  prNumber?: number;
-}

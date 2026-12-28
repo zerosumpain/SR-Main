@@ -1,6 +1,6 @@
 // src/lib/home/presence/forecast-digest.server.ts
 //
-// The weekly picture behind /home/people's Forecast tab and the /home card:
+// The weekly picture behind /home/people/patterns and the /home card:
 // what changed in the family's movements (`changes.ts`) and each person's
 // week of health from the app (`health-week.ts`). Built nightly for the whole
 // household and kept in app_settings; the page scopes it per viewer — the
@@ -12,6 +12,8 @@ import { db } from '$lib/db';
 import { daydreamTrail } from '$lib/db/schema';
 import { getSetting, setSetting } from '$lib/server/models/settings';
 import { whatChanged, type Change } from './changes';
+import { idOf } from './checked';
+import { loadHeld } from './checked.server';
 import { pilotDay } from './companion-accounts';
 import { dayBounds } from './day-timeline';
 import { localClock } from './forecast';
@@ -32,7 +34,13 @@ export interface StoredDigest {
   health: Record<string, WeekHealth & { from: string; to: string }>;
 }
 
-export const loadDigest = () => getSetting<StoredDigest>(DIGEST_KEY).catch(() => null);
+/** As it was built. Only the check itself wants this one. */
+export const readDigest = () => getSetting<StoredDigest>(DIGEST_KEY).catch(() => null);
+/** Without the changes jkai holds back (`checked.ts`). */
+export async function loadDigest(): Promise<StoredDigest | null> {
+  const [digest, held] = await Promise.all([readDigest(), loadHeld()]);
+  return digest && { ...digest, changes: digest.changes.filter((c) => !held.has(idOf.change(c.key))) };
+}
 
 /** Minutes BEHIND UTC on a local date, as `dayBounds` wants them (BST is -60). */
 export function offsetOn(date: string): number {

@@ -1,8 +1,9 @@
 <script lang="ts">
   /**
-   * /home/people/patterns — ninety days of the household's movement, looked
-   * at for its patterns rather than its moment: what is worth knowing, the
-   * shape of each person's day, where the time goes by kind of place, who is
+   * /home/people/patterns — what the family does, and what it is likely to do
+   * next. First the forecast: the next seven days, what changed, where next, the
+   * diary as jkai read it, and how often all of it has been right. Then the
+   * ninety days it is worked out from: the shape of each person's day, where the time goes by kind of place, who is
    * with whom, each person's destinations, their routines and outings, their steps against where they
    * went, their rhythm, and the weeks. Built nightly; this page only draws
    * the stored report, narrowed by `?person=`.
@@ -20,6 +21,13 @@
   import PatternSteps from '$lib/components/home/people/PatternSteps.svelte';
   import PatternStepsCompare from '$lib/components/home/people/PatternStepsCompare.svelte';
   import PatternHabits from '$lib/components/home/people/PatternHabits.svelte';
+  import ActivityImplied from '$lib/components/home/people/ActivityImplied.svelte';
+  import TripRows from '$lib/components/home/people/TripRows.svelte';
+  import WeekAhead from '$lib/components/home/people/WeekAhead.svelte';
+  import DiaryRead from '$lib/components/home/people/DiaryRead.svelte';
+  import ForecastInsights from '$lib/components/home/people/ForecastInsights.svelte';
+  import ForecastScore from '$lib/components/home/people/ForecastScore.svelte';
+  import HolidayForm from '$lib/components/home/people/HolidayForm.svelte';
   import PatternMonths from '$lib/components/home/people/PatternMonths.svelte';
   import { GROUPS, categoryLabel, groupOf, type Group } from '$lib/home/presence/patterns';
   import { dayLabel } from '$lib/components/home/people/format';
@@ -46,6 +54,14 @@
   const pct = (n: number) => `${Math.round(n * 100)}%`;
   const n = (v: number | null | undefined) => (v == null ? '—' : v.toLocaleString('en-GB'));
   const hrefFor = (next: { person?: string | null }) => (next.person ? `?person=${encodeURIComponent(next.person)}` : '?');
+
+  /** The trips under a figure: everybody's, or the picked person's, over the report's window. */
+  const tripsHref = (q: Record<string, string | number | null | undefined>) => {
+    const all = { person: data.person, from: report?.from.slice(0, 10), ...q };
+    return `/home/people/patterns/trips?${new URLSearchParams(Object.entries(all).filter(([, v]) => v != null && v !== '').map(([k, v]) => [k, String(v)]))}`;
+  };
+  const activity = $derived(data.activity.filter((a) => !focus || a.subject === focus.subject));
+  const weekEnd = (week: string) => new Date(Date.parse(`${week}T12:00:00Z`) + 6 * 86_400_000).toISOString().slice(0, 10);
 
   const findings = $derived(
     // A person's own copy of a household line shows only when they are picked; the household line only when nobody is.
@@ -88,10 +104,15 @@
     return AWAY.filter((g) => by.get(g.id)).map((g) => ({ ...g, hours: by.get(g.id)!, share: by.get(g.id)! / total }));
   }
 
+  const VIEWS = [{ id: 'forecast', label: 'The next seven days' }, { id: 'changes', label: 'What changed' }, { id: 'score', label: 'How often it is right' }, { id: 'diary', label: 'The diary' }, { id: 'patterns', label: 'Patterns' }];
+  const goTo = (id: string) => { document.getElementById(id)?.scrollIntoView({ block: 'start' }); history.replaceState(history.state, '', `#${id}`); };
+  const unsure = $derived(data.diary?.filter((i) => !i.reading?.sure).length ?? 0);
+
   const summary = $derived(
     report
       ? [
-          { label: 'People', value: String(report.people.length), sub: 'sharing their movement' },
+          ...(data.scorecard?.next.precision == null ? [] : [{ label: 'Right', value: pct(data.scorecard.next.precision), sub: `next moves, ${data.scorecard.days} days` }]),
+          { label: 'Diary', value: String((data.diary ?? []).filter((i) => i.reading?.sure && i.reading.effect !== 'ignore').length), sub: unsure ? `entries used, ${unsure} to settle` : 'entries used' },
           { label: 'Window', value: `${report.days}d`, sub: `${dayLabel(report.from)} to ${dayLabel(report.to)}` },
           { label: 'Built', value: dayLabel(report.generatedAt), sub: 'nightly at 2am' },
         ]
@@ -101,14 +122,16 @@
   const stepPeak = $derived(Math.max(1, ...shown.flatMap((p) => p.weekly.map((w) => w.steps ?? 0))));
 </script>
 
-<svelte:head><title>Movement patterns — Strange Ramblings</title><meta name="robots" content="noindex" /></svelte:head>
+<svelte:head><title>Patterns and forecast — Strange Ramblings</title><meta name="robots" content="noindex" /></svelte:head>
 
 <HomeFrame
   path="/home/people/patterns"
-  kicker="Home · People / Patterns"
-  title={['How the family', 'moves']}
-  standfirst="Ninety days of everyone's trail, read for its habits: where each person goes and what kind of place it is, the shape of their day, who they are with, what they travel for what they stay, and what their steps do on the days they go out."
+  kicker="Home · People / Patterns &amp; forecast"
+  title={['How the family moves,', 'and what comes next']}
+  standfirst="Where everyone is likely to be this week, from ninety days of what they have done and from the family diary, which jkai reads for school holidays, trips and days off and clears of noise. Then the patterns it comes from."
   {summary}
+  tabs={VIEWS}
+  ontab={goTo}
   footer={['strangeramblings.com/home/people/patterns', 'Rebuilt nightly from the trail and the app', 'Owner · the whole household']}
 >
   <PeopleNav active="patterns" />
@@ -139,6 +162,59 @@
         {/if}
       </section>
 
+      <section class="card wide" id="forecast" aria-labelledby="wa-h">
+        <p class="kicker">The next seven days</p>
+        <h2 id="wa-h">Where {focus ? focus.displayName : 'everyone'} is likely to be</h2>
+        {#if data.ahead}
+          <p class="strap">From what {focus ? 'they have' : 'each person has'} done on days like these, recent weeks counting for more, and from the family diary as jkai reads it: no school run in the holidays, nothing expected of anyone who is away.</p>
+          <WeekAhead ahead={data.ahead} names={data.names} places={data.placeNames} person={data.person} />
+        {:else}
+          <p class="strap quiet">Not built yet. It is built at 2am.</p>
+        {/if}
+      </section>
+
+      <span id="changes" class="anchor"></span>
+      {#await data.odds}
+        <ForecastInsights changes={data.changes} odds={[]} health={data.health} names={data.everyone} isOwner digestAt={data.digestAt} top1={data.scorecard?.odds?.top1 ?? null} />
+      {:then odds}
+        <ForecastInsights changes={data.changes} odds={odds ?? []} health={data.health} names={data.everyone} isOwner digestAt={data.digestAt} top1={data.scorecard?.odds?.top1 ?? null} />
+      {/await}
+
+      <section class="card" id="score" aria-labelledby="sc-h">
+        <p class="kicker">Scorecard</p>
+        <h2 id="sc-h">How often the forecast is right</h2>
+        <ForecastScore card={data.scorecard} names={data.everyone} />
+      </section>
+
+      <section class="card wide" id="diary" aria-labelledby="di-h">
+        <p class="kicker">The diary</p>
+        <h2 id="di-h">What jkai made of what is coming</h2>
+        <p class="strap">Every entry in the family calendar and the trip planner for the next two months, and any gone by that still needs your word. What you have told jkai settles it; anything it is not sure of waits for you and changes nothing until then. Your word stands, and jkai remembers it.</p>
+        {#if form && 'ruled' in form}<p class="strap" role="status">Saved: “{form.ruled}”. The next seven days follow it now.</p>{/if}
+        {#if form && 'diaryError' in form}<p class="strap" role="alert">Not saved: {form.diaryError}</p>{/if}
+        {#if data.diary}<DiaryRead items={data.diary} names={data.everyone} today={data.today} />{:else}<p class="strap" role="alert">The diary could not be read just now, so the forecast is going by habit alone.</p>{/if}
+        <h3>Days off school the diary does not say</h3>
+        <HolidayForm holidays={data.holidays} today={data.today} {form} />
+      </section>
+
+      <span id="patterns" class="anchor"></span>
+      {#if data.latest.length}
+        <section class="card wide" aria-labelledby="lt-h">
+          <p class="kicker">Trips</p>
+          <h2 id="lt-h">The latest journeys</h2>
+          <TripRows trips={data.latest} names={data.names} showPerson={!focus} limit={8} />
+          <p class="strap more"><a href={tripsHref({})}>Every journey, with filters</a></p>
+        </section>
+      {/if}
+
+      {#if activity.length}
+        <section class="card wide" aria-labelledby="ac-h">
+          <p class="kicker">Health, implied</p>
+          <h2 id="ac-h">What the movement says about it</h2>
+          <ActivityImplied people={activity} names={data.names} />
+        </section>
+      {/if}
+
       <section class="card wide" aria-labelledby="shape-h">
         <p class="kicker">Times of day</p>
         <h2 id="shape-h">The shape of {focus ? `${focus.displayName}'s` : 'everyone’s'} day</h2>
@@ -167,7 +243,7 @@
           <thead><tr><th scope="col">Kind</th><th scope="col">Hours</th><th scope="col">Visits</th>{#if !focus}<th scope="col">People</th>{/if}</tr></thead>
           <tbody>
             {#each focus ? focus.categories.map((c) => ({ ...c, people: 1 })) : report.household.categories as c (c.category)}
-              <tr><th scope="row">{categoryLabel(c.category)}</th><td>{n(Math.round(c.hours))}</td><td>{c.visits}</td>{#if !focus}<td>{c.people}</td>{/if}</tr>
+              <tr><th scope="row">{#if c.category === 'home'}{categoryLabel(c.category)}{:else}<a href={tripsHref({ category: c.category })}>{categoryLabel(c.category)}</a>{/if}</th><td>{n(Math.round(c.hours))}</td><td>{c.visits}</td>{#if !focus}<td>{c.people}</td>{/if}</tr>
             {/each}
           </tbody>
         </table>
@@ -184,13 +260,13 @@
         {#if focus}
           <h2 id="pl-h">Where {focus.displayName} goes</h2>
           <p class="strap">Most time first. “Way in” is the journey that arrived (and how often it was on foot); “× stay” is the stay against that journey. Steps are an estimate: the day’s steps above a day at home, shared out by minutes on foot.</p>
-          <PatternPlaces person={focus} {names} onplace={showPlace} />
+          <PatternPlaces person={focus} {names} onplace={showPlace} tripsFor={(p) => tripsHref({ place: p.placeId.split('#')[0] })} />
         {:else}
           <h2 id="pl-h">The places the household shares</h2>
           <p class="strap">Away from home, somewhere two or more people stay. Pick a person above for their own destinations in full.</p>
           <ul class="rows">
             {#each report.household.shared as s (s.placeId)}
-              <li><span>{#if mappable(s)}<button type="button" class="place-btn" onclick={() => showPlace(s)} title="Show on a map">{s.name}</button>{:else}<strong>{s.name}</strong>{/if}<small>{s.type ?? categoryLabel(s.category)} · {s.people.map((x) => names[x] ?? x).join(', ')}</small></span><span class="num">{s.visits} visits · {Math.round(s.hours)} h</span></li>
+              <li><span>{#if mappable(s)}<button type="button" class="place-btn" onclick={() => showPlace(s)} title="Show on a map">{s.name}</button>{:else}<strong>{s.name}</strong>{/if}<small>{s.type ?? categoryLabel(s.category)} · {s.people.map((x) => names[x] ?? x).join(', ')}</small></span><span class="num"><a href={tripsHref({ place: s.placeId })}>{s.visits} visits</a> · {Math.round(s.hours)} h</span></li>
             {/each}
           </ul>
         {/if}
@@ -213,7 +289,7 @@
           <p class="kicker">Habits</p>
           <h2 id="hb-h">{focus ? `${focus.displayName}'s routines and outings` : 'The household’s routines and outings'}</h2>
           <p class="strap">{focus ? '' : 'People out together count as one outing, and a day counts once whoever went. '}A routine needs three dates and at least a third of that weekday's seen days. A café or a shop inside a big place like Town counts as a stop of its own when someone sat still beside it (fifteen minutes for a meal, ten for a shop), named when it is clearly the nearest; the map of what is where is © OpenStreetMap contributors.</p>
-          <PatternHabits {habits} who={focus ? focus.displayName : 'the household'} />
+          <PatternHabits {habits} who={focus ? focus.displayName : 'the household'} tripsFor={(x) => tripsHref({ category: x.category, weekday: x.weekday })} />
         </section>
       {/if}
 
@@ -264,13 +340,13 @@
       <section class="card" aria-labelledby="wk-h">
         <p class="kicker">Trend</p>
         <h2 id="wk-h">Week by week</h2>
-        <p class="strap">Hours out of the house each week, and the week's mean steps — two charts, each on its own scale, shared across people.</p>
+        <p class="strap">Hours out of the house each week (open one for its trips), and the week's mean steps — two charts, each on its own scale, shared across people.</p>
         {#each shown as p (p.subject)}
           <div class="wk">
             <span class="wk-name">{p.displayName}</span>
             <div class="wk-charts sr-grid" data-kind="cols">
-              <div class="wk-bars" aria-label={`${p.displayName}: hours out by week`} role="img">
-                {#each p.weekly as w (w.week)}<span class="wk-plot" class:away={w.away} title={`Week of ${dayLabel(`${w.week}T12:00:00Z`)}: ${w.awayHours} h out, ${w.trips} journeys, ${w.places} places${w.away ? ', with days far from home' : ''}`}><span style:height={`${(w.awayHours / weekPeak) * 100}%`}></span></span>{/each}
+              <div class="wk-bars" aria-label={`${p.displayName}: hours out by week`} role="group">
+                {#each p.weekly as w (w.week)}<a class="wk-plot" class:away={w.away} href={tripsHref({ person: p.subject, from: w.week, to: weekEnd(w.week) })} title={`Week of ${dayLabel(`${w.week}T12:00:00Z`)}: ${w.awayHours} h out, ${w.trips} journeys, ${w.places} places${w.away ? ', with days far from home' : ''}. Open its trips`} aria-label={`${p.displayName}, week of ${dayLabel(`${w.week}T12:00:00Z`)}: ${w.awayHours} hours out, ${w.trips} journeys`}><span style:height={`${(w.awayHours / weekPeak) * 100}%`}></span></a>{/each}
               </div>
               <div class="wk-bars steps" aria-label={`${p.displayName}: mean steps by week`} role="img">
                 {#each p.weekly as w (w.week)}<span class="wk-plot" class:away={w.away} class:none={w.steps == null} title={`Week of ${dayLabel(`${w.week}T12:00:00Z`)}: ${w.steps == null ? 'no step count' : `${n(w.steps)} steps a day`}${w.away ? ', with days far from home' : ''}`}><span style:height={`${((w.steps ?? 0) / stepPeak) * 100}%`}></span></span>{/each}
@@ -308,6 +384,10 @@
 <PlaceMapDialog place={mapPlace} onclose={() => (mapPlace = null)} />
 
 <style>
+  .anchor {
+    grid-column: 1 / -1;
+    height: 0;
+  }
   .place-btn {
     display: block;
     padding: 0;
@@ -508,6 +588,22 @@
   .rh th a {
     color: inherit;
     font-weight: 700;
+  }
+  .kinds a,
+  .num a,
+  .more a {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-color: var(--line-strong);
+    text-underline-offset: 3px;
+  }
+  .kinds a:hover,
+  .num a:hover,
+  .more a:hover {
+    text-decoration-color: var(--accent);
+  }
+  .more {
+    margin: 14px 0 0;
   }
   .rows {
     list-style: none;

@@ -6,13 +6,17 @@
 // notifier and the app's native lane all come through here, so every surface
 // answers from one computation.
 
-import { and, eq, gte } from 'drizzle-orm';
+import { and, eq, gte, inArray } from 'drizzle-orm';
 import { db } from '$lib/db';
 import { daydreamPlaces, forecastFeedback } from '$lib/db/schema';
 import { loadPresenceInsights } from './insights.server';
 import { getHomePlace } from './places';
 import { getSetting, setSetting } from '$lib/server/models/settings';
 import { buildForecast, cleanHolidays, type FamilyForecast, type ForecastCorrection, type Holiday, type SchoolCalendar } from './forecast';
+import { idOf } from './checked';
+import { loadHeld } from './checked.server';
+import { effectsOf, type DiaryEffects } from './diary';
+import { loadDiary } from './diary.server';
 import type { PresenceInsights } from './insights';
 import type { PeopleViewer } from './viewer';
 
@@ -63,25 +67,34 @@ export async function saveHolidays(value: unknown): Promise<Holiday[]> {
   return holidays;
 }
 
-/** The owner's term breaks and every active school place. A failed read is no calendar. */
-export async function loadSchoolCalendar(): Promise<SchoolCalendar> {
+/** What the diary does to the forecast now. One that cannot be read does nothing. */
+export const loadEffects = async (now = new Date()): Promise<DiaryEffects> =>
+  loadDiary(now).then(effectsOf).catch((error: unknown) => { console.warn('[forecast] diary unavailable:', (error as Error).message); return { holidays: [], away: [], offWork: [], plans: [] }; });
+
+/** The days that are not ordinary ones, typed in by the owner and out of the diary, and the schools and workplaces they touch. A failed read is no calendar. */
+export async function loadSchoolCalendar(now = new Date()): Promise<SchoolCalendar> {
   try {
-    const [holidays, schools] = await Promise.all([
-      loadHolidays(),
-      db.select({ id: daydreamPlaces.id }).from(daydreamPlaces).where(and(eq(daydreamPlaces.kind, 'school'), eq(daydreamPlaces.status, 'active'))),
+    const [typed, diary, schools] = await Promise.all([
+      loadHolidays(), loadEffects(now),
+      db.select({ id: daydreamPlaces.id, kind: daydreamPlaces.kind }).from(daydreamPlaces).where(and(inArray(daydreamPlaces.kind, ['school', 'work']), eq(daydreamPlaces.status, 'active'))),
     ]);
-    return { holidays, schoolIds: new Set(schools.map((r) => r.id)) };
+    const holidays = [...typed, ...diary.holidays].sort((a, b) => a.from.localeCompare(b.from)), of = (kind: string) => new Set(schools.filter((r) => r.kind === kind).map((r) => r.id));
+    return { holidays, schoolIds: of('school'), away: diary.away, offWork: diary.offWork, workIds: of('work') };
   } catch (error) {
     console.warn('[forecast] school calendar unavailable:', (error as Error).message);
     return { holidays: [], schoolIds: new Set() };
   }
 }
 
-export async function loadForecast(viewer: PeopleViewer, days = 28, person: string | null = null, now = new Date()): Promise<ForecastRead> {
-  const [insights, homes, home, corrections, cal] = await Promise.all([
+/** `all`: with the moves jkai holds back (`checked.ts`), which only the check wants. */
+export async function loadForecast(viewer: PeopleViewer, days = 28, person: string | null = null, now = new Date(), all = false): Promise<ForecastRead> {
+  const [held, insights, homes, home, corrections, cal] = await Promise.all([
+    all ? new Set<string>() : loadHeld(),
     loadPresenceInsights(viewer, days, person, now), homePlaceIds(), getHomePlace().catch(() => null),
-    forecastCorrections(days, now), loadSchoolCalendar(),
+    forecastCorrections(days, now), loadSchoolCalendar(now),
   ]);
   const homeId = home?.id ?? null;
-  return { forecast: buildForecast(insights, homes, now, homeId, corrections, cal), insights, homeIds: [...homes], homeId, cal };
+  const forecast = buildForecast(insights, homes, now, homeId, corrections, cal);
+  if (held.size) forecast.next = forecast.next.filter((m) => !held.has(idOf.next(m)));
+  return { forecast, insights, homeIds: [...homes], homeId, cal };
 }

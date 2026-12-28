@@ -133,7 +133,8 @@ describe('schedule_tool_call_at defers only what never confirms', () => {
 
 	it('refuses a build, an unlock and a trip undo, even from attended chat', async () => {
 		await import('$lib/trips/chat-tools');
-		for (const [tool, args] of [['build_create', { title: 'x' }], ['ha_call_service', UNLOCK], ['trip_undo', { tripId: 't' }]] as const) {
+		await import('$lib/site-review/queue-tools');
+		for (const [tool, args] of [['develop_commission', { outcome: 'x' }], ['ha_call_service', UNLOCK], ['trip_undo', { tripId: 't' }]] as const) {
 			const r = await schedule(tool, args);
 			expect(r.success, tool).toBe(false);
 			expect(r.error, tool).toMatch(/needs confirming at call time/);

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const h = vi.hoisted(() => ({ last: null as Date | null, asked: 0, chased: 0, active: false }));
+const h = vi.hoisted(() => ({ live: [] as string[], last: null as Date | null, asked: 0, chased: 0, active: false }));
 
 vi.mock('$lib/daydream/think/notes.server', () => ({ lastThinkAt: vi.fn(async () => h.last) }));
 vi.mock('$lib/daydream/act/track.server', () => ({ reportFinishedTrackers: vi.fn(async () => 0) }));
@@ -11,6 +11,7 @@ vi.mock('$lib/daydream/act/loops.server', () => ({
 vi.mock('$lib/server/models/settings', () => ({ getSetting: vi.fn(async () => null) }));
 vi.mock('$lib/heartbeat/idle', () => ({ isUserActive: vi.fn(async () => h.active) }));
 vi.mock('$lib/jkai/chat/activity', () => ({ listChatJobs: vi.fn(async () => []) }));
+vi.mock('$lib/daydream/looks.server', () => ({ openLook: vi.fn(async (l: { question?: string }) => { h.live.push(`open ${l.question}`); return { step: () => {}, close: async () => void h.live.push('close') }; }) }));
 vi.mock('$lib/daydream/budget', () => ({
   quotaGuard: () => ({ check: async () => ({ allowed: true, status: { plan: { depth: 'standard' } } }), begin: async () => {}, end: async () => ({}) }),
 }));
@@ -29,6 +30,7 @@ const run = (iso: string) => daydreamThink.run({ now: new Date(iso), config: {} 
 
 beforeEach(() => {
   h.last = null;
+  h.live = [];
   h.asked = 0;
   h.chased = 0;
   h.active = false;
@@ -39,6 +41,13 @@ describe('one question a slot', () => {
     h.last = new Date('2026-12-23T11:59:00Z');
     expect((await run('2026-12-23T12:01:00Z')).outcome).toBe('ok');
     expect(h.asked).toBe(1);
+  });
+
+  it('shows its question while it runs, and takes it down after', async () => {
+    await run('2026-12-23T12:01:00Z');
+    expect(h.live).toHaveLength(2);
+    expect(h.live[0]).toMatch(/^open .+ · .+/);
+    expect(h.live[1]).toBe('close');
   });
 
   it('rests once the slot has had its question, and says when the next is', async () => {

@@ -7,16 +7,14 @@
 import { and, desc, eq, gte, inArray, sql } from 'drizzle-orm';
 import { db } from '$lib/db';
 import { sourceBacklog } from '$lib/db/schema';
-import { addDays, type TotalRow } from './mail-room';
+import { type TotalRow } from './mail-room';
 import { COLUMNS, read, toItem } from './mail-room.server';
 import {
   SPEND_CATEGORIES,
-  UPCOMING_DAYS,
   changes,
   recurring,
   spendByMonth,
   spendBySender,
-  upcoming,
   waiting,
   type MailInsights,
 } from './mail-insights';
@@ -40,9 +38,8 @@ export async function mailInsights(now = new Date()): Promise<MailInsights> {
   const first = sql`${sourceBacklog.facts}->'amounts'->0`;
   const minor = sql<number>`coalesce(sum(CASE WHEN ${first}->>'minor' ~ '^-?[0-9]{1,12}$' THEN (${first}->>'minor')::bigint ELSE 0 END), 0)::float8`;
   const currency = sql<string | null>`${first}->>'currency'`;
-  const until = addDays(today, UPCOMING_DAYS);
 
-  const [spendRows, changeRows, dateRows, askRows, noiseRows] = await Promise.all([
+  const [spendRows, changeRows, askRows, noiseRows] = await Promise.all([
     db
       .select({ key: sender, month, items: sql<number>`count(*)::int`, minor, currency })
       .from(sourceBacklog)
@@ -55,18 +52,6 @@ export async function mailInsights(now = new Date()): Promise<MailInsights> {
       .where(and(read(), gte(sourceBacklog.observedAt, from), sql`jsonb_typeof(${sourceBacklog.facts}->'change') = 'object'`))
       .orderBy(desc(sourceBacklog.observedAt))
       .limit(40),
-    db
-      .select(COLUMNS)
-      .from(sourceBacklog)
-      .where(
-        and(
-          read(),
-          sql`jsonb_typeof(${sourceBacklog.facts}->'dates') = 'array'`,
-          sql`EXISTS (SELECT 1 FROM jsonb_array_elements(${sourceBacklog.facts}->'dates') d WHERE d->>'date' >= ${today} AND d->>'date' <= ${until})`,
-        ),
-      )
-      .orderBy(desc(sourceBacklog.observedAt))
-      .limit(400),
     db
       .select(COLUMNS)
       .from(sourceBacklog)
@@ -95,7 +80,6 @@ export async function mailInsights(now = new Date()): Promise<MailInsights> {
     currency: /^[A-Z]{3}$/.test(r.currency ?? '') ? r.currency : null,
   }));
   const bySender = spendBySender(rows);
-  const wait = waiting(askRows.map(toItem));
   return {
     window: { from: from.toISOString().slice(0, 7), to: today.slice(0, 7) },
     byMonth: spendByMonth(rows),
@@ -103,9 +87,7 @@ export async function mailInsights(now = new Date()): Promise<MailInsights> {
     recurring: recurring(bySender).slice(0, 40),
     rose: bySender.filter((s) => s.rose).slice(0, 15),
     changes: changes(changeRows.map(toItem)),
-    upcoming: upcoming(dateRows.map(toItem), today).slice(0, 60),
-    onMe: wait.onMe.slice(0, 30),
-    onThem: wait.onThem.slice(0, 30),
+    onThem: waiting(askRows.map(toItem)).slice(0, 30),
     noise: noiseRows.map((n) => ({ sender: String(n.sender), items: n.items, marketing: n.marketing })),
   };
 }

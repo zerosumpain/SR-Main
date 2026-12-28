@@ -218,6 +218,7 @@ describe('a daydream note with a deadline', () => {
   const note = (data: Record<string, unknown>) => messageFor({ ...row(), category: 'daydream', severity: 'info', data });
   it('rings at every level; every other note stays silent', () => {
     expect(note({ ring: 'deadline' })).toMatchObject({ tier: 'minimal', level: 'active' });
+    expect(note({ ring: 'here' })).toMatchObject({ tier: 'minimal', level: 'active' });
     expect(note({ thoughtId: 'x' })).toMatchObject({ tier: 'verbose', level: 'passive' });
   });
   it('cannot be claimed by another category', () => {

@@ -7,7 +7,7 @@
 
 import { db } from '$lib/db';
 import { inOwnerThread } from '$lib/jkai/owner-threads';
-import { orchestratorChats, customTools, daydreamSignals } from '$lib/db/schema';
+import { orchestratorChats, customTools } from '$lib/db/schema';
 import { and, eq, gte, desc, sql } from 'drizzle-orm';
 import {
   DatastoreError,
@@ -46,7 +46,6 @@ export interface GatheredSignals {
 export interface CapabilityInventory {
   platformToolsets: Array<{ name: string; tools: number }>;
   catalogApis: Array<{ name: string; status: string; capabilities: string[] }>;
-  daydreamSources: Array<{ source: string; signals: number; observing: number }>;
 }
 
 /** Give the learner the source/service portfolio, not only a list of tools. */
@@ -54,7 +53,6 @@ async function loadCapabilityInventory(): Promise<CapabilityInventory | null> {
   const inventory: CapabilityInventory = {
     platformToolsets: [],
     catalogApis: [],
-    daydreamSources: [],
   };
 
   try {
@@ -84,25 +82,7 @@ async function loadCapabilityInventory(): Promise<CapabilityInventory | null> {
     console.error('[selfimprove] capability API catalogue failed:', errMsg(err));
   }
 
-  try {
-    const rows = await db
-      .select({
-        source: daydreamSignals.source,
-        signals: sql<number>`count(*)::int`,
-        observing: sql<number>`count(*) filter (where ${daydreamSignals.observedDays} > 0)::int`,
-      })
-      .from(daydreamSignals)
-      .groupBy(daydreamSignals.source);
-    inventory.daydreamSources = rows.map((r) => ({
-      source: r.source,
-      signals: Number(r.signals ?? 0),
-      observing: Number(r.observing ?? 0),
-    }));
-  } catch (err) {
-    console.error('[selfimprove] capability daydream sources failed:', errMsg(err));
-  }
-
-  return inventory.platformToolsets.length || inventory.catalogApis.length || inventory.daydreamSources.length
+  return inventory.platformToolsets.length || inventory.catalogApis.length
     ? inventory
     : null;
 }

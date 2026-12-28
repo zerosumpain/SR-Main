@@ -21,10 +21,7 @@ import {
 describe('activeSection', () => {
   it('prefers the deepest matching section', () => {
     expect(activeSection('/jkai/intel/sources')?.id).toBe('jkai-intel');
-    expect(activeSection('/jkai/codegraph/ask')?.id).toBe('jkai-codegraph');
     expect(activeSection('/jkai/develop/42')?.id).toBe('jkai');
-    // The archive console still lives under /jkai/builds and must keep a section.
-    expect(activeSection('/jkai/builds/42')?.id).toBe('jkai');
     expect(activeSection('/jkai')?.id).toBe('jkai');
   });
 
@@ -40,7 +37,6 @@ describe('parentHref — the common way back', () => {
   it('walks one level up, never straight home', () => {
     expect(parentHref('/blog/some-post')).toBe('/blog');
     expect(parentHref('/jkai/develop/42')).toBe('/jkai/develop');
-    expect(parentHref('/jkai/builds/42')).toBe('/jkai/builds');
     expect(parentHref('/jkai/intel/sources')).toBe('/jkai/intel');
     expect(parentHref('/health/activities/17')).toBe('/health/activities');
     expect(parentHref('/projects/engine-room/daydream/inbox')).toBe('/projects/engine-room/daydream');
@@ -48,7 +44,7 @@ describe('parentHref — the common way back', () => {
 
   it('sends a sub-section back to the family above it', () => {
     expect(parentHref('/jkai/intel')).toBe('/jkai');
-    expect(parentHref('/jkai/codegraph')).toBe('/jkai');
+    expect(parentHref('/jkai/notes')).toBe('/jkai');
     expect(parentHref('/jkai/daydreams')).toBe('/jkai');
     expect(parentHref('/jkai/daydreams/feed')).toBe('/jkai/daydreams');
   });
@@ -173,7 +169,7 @@ describe('the bar is never empty', () => {
     // band, so /blog, /projects and /releases lost their nav.
     expect(navCellsFor('/blog', true).map((i) => i.href)).toEqual(['/projects', '/blog', '/now', '/admin/content/blog']);
     expect(navCellsFor('/projects', true).map((i) => i.href)).toContain('/blog');
-    expect(navCellsFor('/releases', true).map((i) => i.href)).toContain('/jkai/codegraph');
+    expect(navCellsFor('/releases', true).map((i) => i.href)).toContain('/drive');
     expect(navCellsFor('/trips', true).map((i) => i.href)).toContain('/health');
   });
 
@@ -205,7 +201,6 @@ describe('the jkai cell is the assistant, not a drawer', () => {
   it('carries no menu: what hung under it is filed in a room', () => {
     expect(JKAI_ITEM.children).toBeUndefined();
     expect(roomFor('/trips/abc')?.id).toBe('life');
-    expect(roomFor('/home/wishlist')?.id).toBe('life');
     expect(roomFor('/jkai/daydreams/watches')?.id).toBe('know');
   });
 
@@ -281,7 +276,7 @@ describe('rooms', () => {
     expect(roomFor('/admin/content/blog/new')?.id).toBe('show');
     expect(roomFor('/home/people')?.id).toBe('life');
     expect(roomFor('/jkai/canvas/abc')?.id).toBe('make');
-    expect(roomFor('/jkai/builds/42')?.id).toBe('make');
+    expect(roomFor('/jkai/develop/improvement')?.id).toBe('make');
     expect(roomFor('/deepdive/abc')?.id).toBe('know');
   });
 
@@ -310,6 +305,14 @@ describe('rooms', () => {
       '/research',
       '/jkai/notes',
     ]);
+  });
+
+  it('files Watches in Know, lit on its own and not as Daydreams', () => {
+    const know = ROOMS.find((r) => r.id === 'know')!;
+    expect(know.items.filter((i) => isItemActive(i, '/jkai/daydreams/watches')).map((i) => i.label)).toEqual(['Watches']);
+    expect(know.items.filter((i) => isItemActive(i, '/jkai/daydreams/mail')).map((i) => i.label)).toEqual(['Daydreams']);
+    expect(SITE_ITEMS.map((i) => i.label)).not.toContain('Wish list');
+    expect(visibleItems(SITE_ITEMS, false).map((i) => i.href)).not.toContain('/jkai/daydreams/watches');
   });
 
   it('offers WhatsApp to the owner in the Life room, and to nobody else', () => {

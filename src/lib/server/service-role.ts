@@ -17,15 +17,15 @@
  *
  *   web       every service. The SvelteKit web app — the default, and exactly
  *             what the old boolean did when it was true.
- *   builder   none. The jkai-builder sidecar imports this module transitively
- *             and must own nothing.
+ *   builder   none. Named for the build sidecar that went on 2026-12-26; test
+ *             databases and one-off scripts still use it to start nothing.
  *   whatsapp  the WhatsApp socket only. A dedicated worker, so a web deploy
  *             does not drop the session every time it restarts.
  *   http      the production web app once the worker below runs beside it:
  *             requests, and the in-memory game rooms they hold, but no
  *             scheduler and no background engines.
  *   worker    the production background process (strange-rambling-worker on
- *             the VPS): the heartbeat, scheduled and forge engines, the
+ *             the VPS): the heartbeat and scheduled engines, the
  *             pollers and the watches, and none of the request-bound state.
  *             It took them off the web process, where a 39 s daydream-think or
  *             the 30 s household-live tick shared one event loop with every
@@ -36,9 +36,7 @@
  * that predates `http`/`worker` must stop the worker first (ci-release.sh and
  * scripts/rollback.sh do): otherwise both processes run every engine.
  *
- * `JKAI_BUILDER_PROCESS=1` still means `builder`: that variable is set in a
- * systemd unit on two hosts, and breaking it would silently hand the builder a
- * second scheduler.
+ * `JKAI_BUILDER_PROCESS=1` still means `builder`: scripts and tests set it.
  */
 
 export type ServiceRole = 'web' | 'builder' | 'whatsapp' | 'http' | 'worker';

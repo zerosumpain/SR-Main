@@ -1,21 +1,25 @@
 // src/lib/today/waiting.server.ts
 //
-// The reads and the answers behind "Waiting on you" (`waiting.ts` decides what
-// each item says). OWNER ONLY: what jkai is asking, workflow errors and build
-// briefs are all in here. Its callers are the two routes under
-// `/api/native/waiting`, behind `withDevice`.
+// The reads and the answers behind the one list of what needs him (`waiting.ts`
+// decides what each item says). OWNER ONLY: what jkai is asking, workflow errors and build
+// briefs are all in here. Its callers are the phone's two routes under
+// `/api/native/waiting`, behind `withDevice`, `/api/needs` for Drive's page,
+// behind the owner's session, jkai's `needs_me` tools, and the counts.
 //
 // Every answer goes through the path the website's own button takes, so a yes
 // from the phone and a yes from the desk leave the same record: the doctor's
 // verdicts, the backlog's accepted brief, Claude Code's queue. A jkai turn is not answered here at all. The phone sends that to
 // the chat, which is holding the turn.
 
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import { connectorAttention } from '$lib/connectors/watch-store';
+import { loadJoined, reopenJoined } from '$lib/daydream/joined/joined.server';
+import type { Stake } from '$lib/daydream/joined/shape';
 import { loadDaydreamSummary } from '$lib/daydream/summary.server';
 import { db } from '$lib/db';
 import { OWNER_PRINCIPAL } from '$lib/server/area-predicates';
+import { getFromExtracted, requestExtracted } from '$lib/server/extracted-app';
 import { MAX_ATTEMPTS, getBacklogItem, listBacklog, saveBriefDraft, setParked, setPriority, updateBacklogItem } from '$lib/selfimprove/backlog';
 import type { BacklogItemData } from '$lib/selfimprove/types';
 import { lineBehind } from '$lib/site-review/ask';
@@ -23,9 +27,13 @@ import { answerItem, loadQueue, queueItem } from '$lib/site-review/queue.server'
 import { loadWorkflowDay, workflowsAsking } from '$lib/workflows-client/day.server';
 import { actOnDoctorFinding, doctorOverview } from '$lib/workflows-client/doctor-client';
 import {
-  TURNED_DOWN, askingItem, assemble, bestIdeas, connectionItem, flowItems, gateItem, ideaItem, ideaVersion, likeIt, noteItem, readyItem, withFixes,
-  type GateRow, type WaitingItem, type WaitingList,
+  TURNED_DOWN, askingItem, assemble, bestIdeas, comingLines, connectionItem, documentItem, emailItem, flowItems, gateItem, ideaItem, ideaVersion, joinedItem, likeIt, mailIn, notPutOff, noteItem, readyItem, siteItem, splitPutOff, todoItem, withFixes,
+  type GateRow, type NeedsList, type PaperAsk, type PaperDate, type WaitingItem, type WaitingList,
 } from './waiting';
+import { mailAsks, mailDates, markMailDone } from './mail-asks.server';
+import { addTodo, backOn, isDay, londonDay, type NeedsState } from './needs-state';
+import { changeNeedsState, loadNeedsState } from './needs-state.server';
+import { SITE_NEEDS } from './site-needs.server';
 import { DESK_HREF } from './today';
 
 /** The best few. He can ask for more. */
@@ -33,16 +41,18 @@ export const IDEAS_SENT = 3;
 const IDEAS_MAX = 30;
 /** One slow source must not hold up a list he opened to answer something. */
 const GIVE_UP_MS = 6000;
+/** A front page waits less: what is late is named instead. */
+const FRONT_PAGE_MS = 2500;
 /** The app opens this in the browser, so it is a whole address. */
 const DESK = `https://strangeramblings.com${DESK_HREF}`;
 const GATE_KINDS = ['confirm', 'plan', 'clarify', 'secret_request'];
 
 const said = (err: unknown): string => (err instanceof Error ? err.message : String(err));
 
-function inTime<T>(p: Promise<T>): Promise<T> {
+function inTime<T>(p: Promise<T>, ms = GIVE_UP_MS): Promise<T> {
   let timer: ReturnType<typeof setTimeout>;
   const late = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error(`no answer in ${GIVE_UP_MS / 1000} seconds`)), GIVE_UP_MS);
+    timer = setTimeout(() => reject(new Error(`no answer in ${ms / 1000} seconds`)), ms);
   });
   return Promise.race([p, late]).finally(() => clearTimeout(timer));
 }
@@ -81,20 +91,39 @@ const HOLD_MS = 70_000;
 const asItStands = (item: WaitingItem): WaitingItem =>
   underWay.has(item.id) ? { ...item, detail: 'jkai is writing this up now', answers: [], writing: true } : item;
 
+/** What his papers in Drive ask of him, and the dates in them. */
+const papers = () => getFromExtracted<{ actions: PaperAsk[]; dates: PaperDate[] }>('drive', '/api/files/attention');
+
 /** `held`: only what is held up, for a front page that says so in a line. It
  *  leaves out the slow and the long: the doctor's notes and the ideas. */
 export async function loadWaiting(opts: { ideas?: number; held?: boolean; now?: Date } = {}): Promise<WaitingList> {
+  return (await gather(opts)).list;
+}
+
+/** The list and what is ahead: for Drive's page and jkai, and with `held` for the jkai front page, which wants it quickly. */
+export async function loadNeeds(opts: { ideas?: number; held?: boolean; now?: Date } = {}): Promise<NeedsList> {
+  const now = opts.now ?? new Date();
+  const { list, asked, dates } = await gather({ ...opts, now });
+  const ahead = await inTime(mailDates(now, asked)).catch((err) => {
+    console.error('[waiting] the dates ahead not read:', said(err));
+    list.missing.push('the dates ahead');
+    return { coming: [], changed: [] };
+  });
+  return { ...list, coming: comingLines(dates, ahead.coming), changed: ahead.changed };
+}
+
+async function gather(opts: { ideas?: number; held?: boolean; now?: Date }): Promise<{ list: WaitingList; asked: Set<string>; dates: PaperDate[] }> {
   const now = opts.now ?? new Date();
   const wanted = Math.min(IDEAS_MAX, Math.max(1, Math.round(opts.ideas ?? IDEAS_SENT)));
   const missing: string[] = [];
   const later = <T>(read: () => Promise<T>, none: T): Promise<T> => (opts.held ? Promise.resolve(none) : read());
   const read = <T>(what: string, p: Promise<T>, otherwise: T): Promise<T> =>
-    inTime(p).catch((err) => {
+    inTime(p, opts.held ? FRONT_PAGE_MS : GIVE_UP_MS).catch((err) => {
       console.error(`[waiting] ${what} not read:`, said(err));
       missing.push(what);
       return otherwise;
     });
-  const [gates, links, day, asking, doctor, ready, notes, backlog] = await Promise.all([
+  const [gates, links, day, asking, doctor, ready, notes, joined, backlog, mail, paper, state, site] = await Promise.all([
     read('what jkai is asking', openGates(), []),
     read('your connections', connectorAttention().then((r) => r.items), []),
     read('your workflows', loadWorkflowDay(now), null),
@@ -102,25 +131,39 @@ export async function loadWaiting(opts: { ideas?: number; held?: boolean; now?: 
     read('the workflow doctor', later(() => doctorOverview().then((o) => o.stories), []), []),
     read('what is ready to test', loadQueue(), []),
     read('daydream', later(() => loadDaydreamSummary({ limit: 20, now }).then((s) => s.waiting), []), []),
+    read('what goes together', loadJoined(now), []),
     // All of them, not only the open ones: what has been built or turned down
     // is how an idea with other words for it is known not to be new.
     read('the ideas', later(() => listBacklog(undefined, { strict: true }), [] as BacklogItemData[]), []),
+    read('your email', mailAsks(now), []),
+    read('your documents', papers(), { actions: [], dates: [] }),
+    read<NeedsState>('your to-dos', loadNeedsState(), { todos: [], later: {} }),
+    Promise.all(SITE_NEEDS.map(([what, load]) => read(what, load(), []))).then((r) => r.flat()),
   ]);
   const { flows, fixes } = withFixes(flowItems(day), doctor, links.length > 0);
   const { ideas, more } = bestIdeas(backlog, MAX_ATTEMPTS, wanted);
-  return assemble(
-    [
-      ...gates.map((g) => gateItem(g, now)).filter((i): i is WaitingItem => !!i),
-      ...links.map(connectionItem),
-      ...asking.map(askingItem),
-      ...flows,
-      ...ready.map((i) => readyItem(i, DESK)).filter((i): i is WaitingItem => !!i),
-      ...fixes,
-      ...notes.map(noteItem),
-      ...ideas.map(ideaItem),
-    ].map(asItStands),
-    { moreIdeas: more, missing },
-  );
+  const today = londonDay(now), asks = notPutOff(mail, state.later, now);
+  // A join he has put off, or answered, does not stand for the email in it.
+  const standing = joined.filter((j) => !(state.later[`joined:${j.id}`] > today));
+  const inJoin = new Set(standing.flatMap((j) => mailIn(j, asks).map((m) => m.id)));
+  const all = [
+    ...gates.map((g) => gateItem(g, now)).filter((i): i is WaitingItem => !!i),
+    ...links.map(connectionItem),
+    ...asking.map(askingItem),
+    ...flows,
+    ...ready.map((i) => readyItem(i, DESK)).filter((i): i is WaitingItem => !!i),
+    ...fixes,
+    ...joined.map((j) => joinedItem(j, asks)),
+    // A join has its own row, with its own answers.
+    ...notes.filter((n) => !joined.some((j) => j.id === n.id)).map(noteItem),
+    ...ideas.map(ideaItem),
+    ...site.map(siteItem),
+    ...state.todos.filter((t) => !t.doneAt).map((t) => todoItem(t, now)),
+    ...mail.filter((m) => !inJoin.has(m.id)).map((m) => emailItem(m, now)),
+    ...paper.actions.map((d) => documentItem(d, now)),
+  ].map(asItStands);
+  const { on, off } = splitPutOff(all, state.later, now);
+  return { list: { ...assemble(on, { moreIdeas: more, missing }), ...(off.length ? { putOff: off } : {}) }, asked: new Set(mail.map((m) => m.id)), dates: paper.dates };
 }
 
 // ── Answers ────────────────────────────────────────────────────────────────
@@ -174,13 +217,90 @@ export async function answerWaiting(a: WaitingAnswerInput, now = new Date()): Pr
   const kind = at > 0 ? a.id.slice(0, at) : '';
   const key = a.id.slice(at + 1);
   if (!key) return no(404, GONE);
+  if (a.op === 'snooze' || a.op === 'unsnooze') return answerPutOff(kind, a, now);
   switch (kind) {
+    case 'mail': return answerMail(key, a, now);
+    case 'doc': return answerPaper(key, a, now);
+    case 'todo': return answerTodo(key, a, now);
     case 'flow': return answerFlow(key, a);
     case 'fix': return answerFix(key, a);
     case 'idea': return answerIdea(key, a);
     case 'build': return answerReady(key, a, now);
+    case 'joined': return answerJoined(key, a, now);
     default: return no(404, GONE);
   }
+}
+
+// ── Email, papers and his own to-dos ───────────────────────────────────────
+
+const NOT_ONE = 'That is not one of its answers.';
+/** Ticked off, with the way back while he is still looking at it. */
+const ticked = (item: WaitingItem): WaitingItem => ({ ...item, part: 'later', detail: 'Done', answers: [{ op: 'undo', label: 'Undo' }] });
+
+async function answerMail(id: string, a: WaitingAnswerInput, now: Date): Promise<WaitingReply> {
+  if (a.op !== 'done' && a.op !== 'undo') return no(400, NOT_ONE);
+  const was = a.op === 'done' ? (await mailAsks(now)).find((m) => m.id === id) : undefined;
+  if (!(await markMailDone(id, a.op === 'done'))) return no(404, GONE, null);
+  if (a.op === 'done') return done('Ticked off. It asks again only if a new message comes.', was ? ticked(emailItem(was, now)) : null);
+  const back = (await mailAsks(now)).find((m) => m.id === id);
+  return done('Back on the list.', back ? emailItem(back, now) : null);
+}
+
+async function answerPaper(fileId: string, a: WaitingAnswerInput, now: Date): Promise<WaitingReply> {
+  if (a.op !== 'done' && a.op !== 'undo') return no(400, NOT_ONE);
+  const was = a.op === 'done' ? (await papers()).actions.find((d) => d.fileId === fileId) : undefined;
+  const res = await requestExtracted('drive', 'PATCH', `/api/files/${encodeURIComponent(fileId)}/analyse`, {
+    headers: { 'content-type': 'application/json' }, body: Buffer.from(JSON.stringify({ done: a.op === 'done' })),
+  });
+  if (res.status === 404) return no(404, GONE, null);
+  if (res.status >= 400) return no(502, 'Drive did not take that.');
+  if (a.op === 'done') return done('Ticked off.', was ? ticked(documentItem(was, now)) : null);
+  const back = (await papers()).actions.find((d) => d.fileId === fileId);
+  return done('Back on the list.', back ? documentItem(back, now) : null);
+}
+
+async function answerTodo(id: string, a: WaitingAnswerInput, now: Date): Promise<WaitingReply> {
+  if (a.op !== 'done' && a.op !== 'undo' && a.op !== 'delete') return no(400, NOT_ONE);
+  const found = await changeNeedsState(now, (s) => {
+    const t = s.todos.find((x) => x.id === id);
+    if (!t) return { state: s, out: null };
+    const next = { ...t, doneAt: a.op === 'done' ? now.toISOString() : null };
+    return { state: { ...s, todos: a.op === 'delete' ? s.todos.filter((x) => x.id !== id) : s.todos.map((x) => (x.id === id ? next : x)) }, out: next };
+  });
+  if (!found) return no(404, GONE, null);
+  if (a.op === 'delete') return done('Deleted.');
+  return a.op === 'done' ? done('Done.', ticked(todoItem(found, now))) : done('Back on the list.', todoItem(found, now));
+}
+
+/** Something of his own on the list. The same words twice are one to-do. */
+export async function addToList(input: { text: string; due: string | null }, now = new Date()): Promise<WaitingReply> {
+  if (!input.text.trim()) return no(400, 'Say what it is.');
+  try {
+    const { todo, isNew } = await changeNeedsState(now, (s) => {
+      const { state, ...out } = addTodo(s, { id: randomUUID(), ...input }, now);
+      return { state, out };
+    });
+    return done(isNew ? 'On the list.' : 'It was on the list already.', todoItem(todo, now));
+  } catch (err) {
+    return no(409, said(err));
+  }
+}
+
+/** `text`: the day to bring it back, when he named one. */
+async function answerPutOff(kind: string, a: WaitingAnswerInput, now: Date): Promise<WaitingReply> {
+  // jkai has stopped for its answer: putting that off would leave it hanging.
+  if (kind === 'gate') return no(400, 'jkai is holding for that one.');
+  if (a.op === 'unsnooze') {
+    await changeNeedsState(now, (s) => ({ state: { ...s, later: Object.fromEntries(Object.entries(s.later).filter(([id]) => id !== a.id)) }, out: null }));
+    return done('Back on the list.');
+  }
+  if (a.text && !(isDay(a.text) && a.text > londonDay(now))) return no(400, 'Give a day from tomorrow on, as YYYY-MM-DD.');
+  // Only something that is on the list, or the row fills with nothing.
+  const item = (await loadWaiting({ now, ideas: IDEAS_MAX })).items.find((i) => i.id === a.id);
+  if (!item) return no(409, GONE, null);
+  const until = a.text || backOn(item.due ?? null, now);
+  await changeNeedsState(now, (s) => ({ state: { ...s, later: { ...s.later, [a.id]: until } }, out: null }));
+  return done('Put off.', splitPutOff([item], { [a.id]: until }, now).off[0] ?? null);
 }
 
 async function answerFlow(workflowId: string, a: WaitingAnswerInput): Promise<WaitingReply> {
@@ -240,6 +360,47 @@ async function answerIdea(slug: string, a: WaitingAnswerInput): Promise<WaitingR
       });
     default:
       return no(400, 'That is not one of its answers.');
+  }
+}
+
+/** By the same press as the note's own card. What he says about one moves the bar for what is at stake in it (`joined/worth.ts`). */
+async function answerJoined(id: string, a: WaitingAnswerInput, now: Date): Promise<WaitingReply> {
+  const [note] = await loadJoined(now, { id });
+  if (!note) return no(404, GONE, null);
+  switch (a.op) {
+    case 'done': {
+      const mail = mailIn(note, await mailAsks(now));
+      if (!mail.length) return no(409, 'The email in this is not waiting any more.', joinedItem(note));
+      for (const m of mail) await markMailDone(m.id, true);
+      await import('$lib/daydream/thought-store').then((m) => m.recordFeedback(id, 'useful', undefined, 'action'));
+      return done('Ticked off, and the email with it.', ticked(joinedItem(note, mail)));
+    }
+    case 'do':
+    case 'undo': {
+      if (a.op === 'undo' && !note.press?.done) {
+        for (const p of note.parts) if (p.stream === 'email') await markMailDone(p.ref.slice('email:'.length), false);
+        await reopenJoined(id);
+        return done('Back on the list.', joinedItem(note, await mailAsks(now)));
+      }
+      if (!note.press) return no(409, 'There is nothing here for a button to do.', joinedItem(note));
+      const back = a.op === 'undo';
+      const out = note.press.by === 'do'
+        ? await import('$lib/daydream/act/act.server').then((m) => (back ? m.undoIt(id) : m.doIt(id)))
+        : await import('$lib/daydream/act/solution.server').then(async (m) => (back ? m.undoSolution(id) : m.runSolution(id, (await import('$lib/site-review/backlog-ports.server')).backlogPorts)));
+      if (!out.ok) return no(409, out.reason, joinedItem(note));
+      if (back) await reopenJoined(id);
+      const [after] = await loadJoined(now, { id });
+      const words = 'message' in out ? out.message : out.label;
+      return done(back ? 'Taken back.' : words || 'Done.', after ? { ...joinedItem(after), ...(back ? {} : { detail: words || 'Done' }) } : null);
+    }
+    case 'good':
+      await import('$lib/daydream/thought-store').then((m) => m.recordFeedback(id, 'useful', undefined, 'explicit'));
+      return done('Noted. More like this.');
+    case 'no':
+      await import('$lib/daydream/thought-store').then((m) => m.recordFeedback(id, 'not_useful', undefined, 'explicit'));
+      return done('Gone. Just this one: others like it can still come.');
+    default:
+      return no(400, NOT_ONE);
   }
 }
 

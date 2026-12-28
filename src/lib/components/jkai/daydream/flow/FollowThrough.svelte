@@ -147,7 +147,7 @@
         <p class="meta">
           {[follow.brief.effort && `Effort ${follow.brief.effort}`, follow.brief.risk && `risk ${follow.brief.risk}`, follow.brief.readiness].filter(Boolean).join(' · ')}
         </p>
-        <p class="cost">Accepting queues it for the overnight builder — one a night, about 3.4M tokens of the subscription.</p>
+        <p class="cost">Accepting puts it in the Claude Code queue.</p>
         <div class="actions">
           <button type="button" class="cta sm" disabled={!!busy} onclick={() => run('accept_build')}>{busy === 'accept_build' ? 'Accepting…' : 'Accept for build'}</button>
           <button type="button" class="btn sm" disabled={!!busy} onclick={() => run('draft_brief')}>{busy === 'draft_brief' ? 'Redrafting…' : 'Redraft'}</button>
@@ -160,7 +160,7 @@
     {#if open === 'prototype'}
       <div class="panel">
         <p class="panel-k">Start a prototype now?</p>
-        <p class="panel-v">A one-page sketch, built in the sandbox — no site code, no pull request. It stops at 45 minutes or 1.5M tokens, whichever comes first, and you get a preview link.</p>
+        <p class="panel-v">A one-page sketch. Claude Code builds it now and puts up a preview for you to try. Nothing goes live unless you merge it.</p>
         <div class="actions">
           <button type="button" class="cta sm" disabled={!!busy} onclick={() => run('prototype')}>{busy === 'prototype' ? 'Starting…' : 'Start the prototype'}</button>
           <button type="button" class="btn sm" onclick={() => (open = null)}>Cancel</button>

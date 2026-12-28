@@ -103,18 +103,6 @@ describe('executeSiteTool', () => {
     });
   });
 
-  describe('build_list', () => {
-    it('queries jkaiBuilds from DB', async () => {
-      const builds = [{ id: '1', status: 'completed', title: 'Timer App' }];
-      mockDbChain(builds);
-
-      const result = await executeSiteTool('build_list', {});
-
-      expect(mockedDb.select).toHaveBeenCalled();
-      expect(result).toEqual({ success: true, data: builds });
-    });
-  });
-
   describe('research_list', () => {
     it('queries researchSessions from DB', async () => {
       const sessions = [{ id: '1', topic: 'AI Safety', status: 'completed' }];

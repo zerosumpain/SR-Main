@@ -186,12 +186,12 @@ register({
 register({
   name: 'household_patterns',
   description:
-    "The household (everyone on /home/people): ninety days of movement patterns, today's forecast, the weekly digest and month-by-month history. Sections: summary (sharpest findings and one line a person), person (one person in depth: places, routines, time out, steps), forecast (each person's rest of today, anything off routine, forecast accuracy), steps (90-day step averages a person, weekday vs weekend, by weekday, home vs out), together (who is out with whom), habits (household routines and outings), week (each person's last seven days: steps, sleep, workouts; and what changed), months (each month's steps, time out, journeys, distance by person, and the last two months compared). One section per call. Named places only, never coordinates. For any other window or a day-by-day comparison use household_daily. Read-only.",
+    "The household (everyone on /home/people): ninety days of movement patterns, today's forecast, the weekly digest and month-by-month history. Sections: summary (sharpest findings and one line a person), person (one person in depth: places, routines, time out, steps), forecast (each person's rest of today, anything off routine, forecast accuracy), steps (90-day step averages a person, weekday vs weekend, by weekday, home vs out), together (who is out with whom), habits (household routines and outings), week (each person's last seven days: steps, sleep, workouts; and what changed), months (each month's steps, time out, journeys, distance by person, and the last two months compared), trips (the actual journeys of the last seven days: when, from, to, how long, how long they stayed, with whom), ahead (the next seven days predicted from what each person usually does on that weekday, with how often such predictions have come true), activity (what the movement implies about health: minutes on foot, daylight, time sitting in a car, against their own usual). One section per call. Named places only, never coordinates. For any other window or a day-by-day comparison use household_daily. Read-only.",
   parameters: {
     type: 'object',
     properties: {
       section: { type: 'string', enum: [...MOVEMENT_SECTIONS], description: 'Default "summary".' },
-      person: { type: 'string', description: 'For section "person": their name.' },
+      person: { type: 'string', description: 'For sections "person", "trips", "ahead" and "activity": their name.' },
     },
     required: [],
   },
@@ -302,6 +302,32 @@ register({
   effect: 'read',
   surfaces: ['chat', 'app'],
   handler: photoRead('photo_search', async () => (await import('./photos.server')).photoSearchTool),
+});
+
+// The same library joined up (2026-12-24, owner: "people that were often
+// together, objects, locations and memories - maybe even cross referenced with
+// events in the family calendar or email", and "make sure jkai can use that").
+register({
+  name: 'moments_search',
+  description:
+    "What John and his family did, joined up: each moment is a run of photos with its date, place and the named people in it, plus what else was going on then: family calendar entries, emails about that day, Drive files, and what the photos show. Use it FIRST for questions that join those: \"when did we last go to Whitby\", \"who is Sam often with\", \"where have we been with Priya\", \"what were we doing on 3 May\", \"what was that day at the zoo\". `peopleOften` and `placesOften` count moments over everything that matched, so \"who is often with X\" is people [X] and reading peopleOften (X is in it too; leave them out), and the last time is the first moment. The calendar and email lines were matched by date and place: say \"the calendar had...\", not that it is certain. Only moments with someone named in the photos are here, so nothing found does not mean it did not happen: then try photo_search or apple_calendar_list. John sees the photos beside your reply. Resolve relative dates to YYYY-MM-DD yourself. Read-only.",
+  parameters: {
+    type: 'object',
+    properties: {
+      people: { type: 'array', items: { type: 'string' }, description: 'Names; every one must be there. A first name is enough.' },
+      place: { type: 'string', description: 'City or country, or a place named in the calendar.' },
+      from: { type: 'string', description: 'Earliest day, YYYY-MM-DD.' },
+      to: { type: 'string', description: 'Latest day, YYYY-MM-DD.' },
+      query: { type: 'string', description: 'A few plain words that must all be there: an occasion, a thing in the photos, an email subject. "birthday", "boat", "zoo tickets".' },
+      limit: { type: 'number', minimum: 1, maximum: 40, description: 'Most moments to list, newest first, default 12.' },
+    },
+    required: [],
+  },
+  category: 'Photos',
+  toolset: 'people',
+  effect: 'read',
+  surfaces: ['chat', 'app'],
+  handler: photoRead('moments_search', async () => (await import('./moments.server')).momentsSearchTool),
 });
 
 register({

@@ -149,6 +149,9 @@ const WORDS: Array<[Category, RegExp]> = [
   ['school', /\b(school|college|academy|university|nursery|campus)\b/i],
 ];
 
+const ROAD = /\b([AM]\d{1,4}(\(M\))?|motorway|services)(?!\w)/;
+const CENTRE = /\b(city|town) cent(re|er)\b/i;
+
 /**
  * What kind of place this is, for grouping. The owner's own kind first, then
  * what a web lookup found there, then the words in its name, then the
@@ -168,6 +171,9 @@ export function categoryOf(p: PatternPlace, homeId: string | null, home: { lat: 
   // business next door to a nameless stop never makes it someone's school or work: that is the owner's to say.
   const looked = p.lookup && p.lookup.category !== 'other' && (name || (!far && !['school', 'work'].includes(p.lookup.category)))
     ? p.lookup.category : null;
+  // Houses beside a motorway or in a city centre do not make either one somebody's house.
+  if (looked === 'homes' && ROAD.test(name)) return 'transport';
+  if (looked === 'homes' && CENTRE.test(name)) return 'shops';
   if (looked) return looked;
   for (const [cat, re] of WORDS) if (name && re.test(name)) return cat;
   if (p.kind === 'shop') return 'shops';
@@ -194,7 +200,7 @@ export interface Visit {
   venue?: { parentId: string; label: string; type: string; category: Category; kind: 'food' | 'shop'; lat: number; lon: number };
 }
 
-interface Leg { start: number; end: number; active: boolean; moving: boolean; lat: number; lon: number }
+export interface Leg { start: number; end: number; active: boolean; moving: boolean; lat: number; lon: number }
 
 // localClock formats with Intl; the grids ask ~40k times a person. Memoised by
 // minute — arrival and departure times are read to the minute.
@@ -225,7 +231,7 @@ export function legsOf(fixes: InsightFix[], now: Date): Leg[] {
 }
 
 /** Minutes of `legs` (sorted) on foot inside [from, to). */
-function onFootBetween(legs: Leg[], from: number, to: number): number {
+export function onFootBetween(legs: Leg[], from: number, to: number): number {
   let lo = 0, hi = legs.length;
   while (lo < hi) { const mid = (lo + hi) >> 1; if (legs[mid].end <= from) lo = mid + 1; else hi = mid; }
   let total = 0;
@@ -839,7 +845,7 @@ export function findingsOf(r: PatternsReport, nameOf: (s: string) => string): Pa
   // The household lines that stand for the person-by-person ones above.
   const costs = seen.filter((p) => p.steps.homeDay != null && p.steps.outDay != null && p.steps.outDay > p.steps.homeDay * 1.4);
   if (costs.length >= 2) out.push({ subject: null, only: 'household', weight: 0.45,
-    text: `A day at home costs everyone steps: ${list(costs.map((p) => `${p.displayName} ${num(p.steps.outDay! - p.steps.homeDay!)}`))} fewer than on a day out.` });
+    text: `A day at home costs ${costs.length === r.people.length ? 'everyone ' : ''}steps: ${list(costs.map((p) => `${p.displayName} ${num(p.steps.outDay! - p.steps.homeDay!)}`))} fewer than on a day out.` });
   const anchors = new Map<string, string[]>();
   for (const p of seen) { const a = p.places.find((pl) => pl.category !== 'home'); if (a) anchors.set(a.name, [...(anchors.get(a.name) ?? []), p.displayName]); }
   if (anchors.size && seen.length >= 2) out.push({ subject: null, only: 'household', weight: 0.4,

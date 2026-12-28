@@ -224,12 +224,13 @@ export function messageFor(row: LedgerRow): PushMessage {
   // was heard on Verbose alone, and the default level is Minimal: all eight set
   // between 18 November and 20 December 2026 were stamped sent and made no sound.
   const reminder = row.category === 'reminder';
-  // Money or a deadline inside 48 hours (`$lib/daydream/think/ring.ts`): the one
-  // daydream note that may make a sound.
-  const deadline = row.category === 'daydream' && data.ring === 'deadline';
+  // Money or a deadline inside 48 hours, or something of his to use in the shop he
+  // is standing in (`$lib/daydream/think/ring.ts`): the only daydream notes that
+  // may make a sound.
+  const deadline = row.category === 'daydream' && (data.ring === 'deadline' || data.ring === 'here');
   const loud = row.severity === 'alert' || connections || reminder || deadline;
   const level: InterruptionLevel = loud ? 'active' : 'passive';
-  // A commissioned build's stage push (`$lib/jkai/delivery-push`): the build
+  // A commissioned build's stage push: the build
   // and its links ride along so a tap can open the build, and one build's
   // pushes group under one thread on the lock screen.
   const buildId = data.kind === 'delivery' ? str(data.buildId) : undefined;

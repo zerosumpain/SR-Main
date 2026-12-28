@@ -9,8 +9,10 @@ import { pushToEmails } from '$lib/server/push-devices';
 import { alarmRecipients, samePerson } from './alarm';
 import { familyPersonFor, familyRoster } from './roster.server';
 import { listMembers } from '$lib/home/presence/members';
+import { notBlocking } from './message-blocks.server';
 import {
   BODY_MAX,
+  isBatPhone,
   LIST_DAYS,
   LIST_LIMIT,
   messagePush,
@@ -94,7 +96,10 @@ export async function sendMessage(
     .values({ fromEmail: sender, fromName: person.name, body, recipientCount: people, createdAt: now })
     .returning();
 
-  const pushed = await pushAndRecord(message, emails, messagePush(message), push);
+  // Whoever is blocking the sender is not rung, except by the Bat phone. The
+  // sender's count of people stays as it was: nobody is told they are blocked.
+  const to = isBatPhone(body) ? emails : await notBlocking(emails, sender, now);
+  const pushed = await pushAndRecord(message, to, messagePush(message), push);
   return { kind: 'sent', message: { ...message, pushedCount: pushed }, pushed, recipients: people };
 }
 
@@ -141,7 +146,9 @@ export async function replyToMessage(
     .values({ fromEmail: sender, fromName: person.name, body, replyTo: message.id, createdAt: now })
     .returning();
   if (samePerson(message.fromEmail, sender, isOwnerEmail)) return { reply, pushed: 0 };
-  const to = isOwnerEmail(message.fromEmail) ? getOwnerEmails() : [message.fromEmail];
+  const addressed = isOwnerEmail(message.fromEmail) ? getOwnerEmails() : [message.fromEmail];
+  const to = isBatPhone(body) ? addressed : await notBlocking(addressed, sender, now);
+  if (!to.length) return { reply, pushed: 0 };
   const pushed = await pushAndRecord(reply, to, replyPush(reply, message), push);
   return { reply: { ...reply, pushedCount: pushed }, pushed };
 }

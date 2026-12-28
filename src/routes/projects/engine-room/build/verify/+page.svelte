@@ -2,7 +2,7 @@
   import Layout from '$lib/components/sr/Layout.svelte';
   // Verification — the chain a repo build walks, and the gates it runs. Phases come from the
   // RepoVerificationPhase type (VERIFY_COPY is checked against it) and gate names from
-  // codegraph/gates.ts.
+  // ../../lib/codegraph.ts.
   //
   // Bands: the proof chain under the headline, the gates, and the hands-off rules beside a
   // drawing of the one door the builder can't open.
@@ -17,7 +17,7 @@
   import { BUILD_COPY as C, VERIFY_COPY, GATE_COPY, VERIFY_EXTRA as X } from '../../lib/build';
   import { app } from '../../lib/appState.svelte';
   import type { RepoVerificationPhase } from '$lib/verification/repo';
-  import type { GateName } from '$lib/codegraph/gates';
+  import type { GateName } from '../../lib/codegraph';
 
   let { data } = $props();
   const f = $derived(data.facts.build);

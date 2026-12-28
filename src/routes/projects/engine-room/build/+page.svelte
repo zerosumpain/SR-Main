@@ -1,7 +1,7 @@
 <script lang="ts">
   import Layout from '$lib/components/sr/Layout.svelte';
   // Build hub. The part's claim beside the wall it's building, then the live board: how many
-  // ideas have been accepted, how many are live, how many lessons it keeps, and every
+  // ideas have been accepted, how many are live, and every
   // one by where it has got to. Counts only, from live.server.ts.
   import PartHub from '../components/PartHub.svelte';
   import PageFoot from '../components/PageFoot.svelte';
@@ -31,7 +31,6 @@
     <Stats min={260}>
       <Stat value={b.accepted} label="ideas I’ve said yes to" lead />
       <Stat value={b.lanes.live ?? 0} label="live" lead />
-      <Stat value={b.lessons} label="lessons in the build’s memory" lead />
     </Stats>
     {#if b.accepted > 0}<div class="bar"><StackBar segments={lanes.filter((l) => l.value > 0)} /></div>{/if}
   {:else}

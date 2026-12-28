@@ -24,7 +24,7 @@ export interface Twin {
 /** The engineering twin of each stage. The plain line is the feature's own STAGE_EXPLAIN. */
 export const STAGE_ENG = {
   spotted: 'A think cycle writes a note with its citations. Code audits every citation before the note is stored, and the note sits on the Inbox with no verdict yet.',
-  decide: 'The note waits on my verdict (useful, not useful, not for me) or on a double-check I asked for. Nothing downstream runs until one of those lands.',
+  decide: 'The note waits on my verdict (worth knowing, not this one, fewer like this) or on a double-check I asked for. Nothing downstream runs until one of those lands.',
   motion: 'An approved double-check is queued as a commission and re-reads the cited sources, or a build idea sits in the backlog as an accepted brief in the queue, waiting for Claude Code.',
   result: 'The commission completes with a report, or the build goes live. My verdict on the outcome is stored against the note and is what the impact page counts.',
 } satisfies Record<Stage, string>;
@@ -103,8 +103,8 @@ export const FOLLOW_COPY = {
     eng: 'Guided. The backlog’s own groomer drafts and checks the brief; saving it stamps acceptedAt, which is what puts it in the Claude Code queue.',
   },
   prototype: {
-    plain: 'Builds a one-page sketch in the sandbox so I can see if an idea is worth a real build.',
-    eng: 'Guided. A sandbox build under its own token and time ceiling, shown in the cost line; refused when the subscription window is nearly used.',
+    plain: 'Has Claude Code build a one-page sketch, so I can see if an idea is worth a real build.',
+    eng: 'Guided. The same queue as every other change, started at once; the worker’s own spending limits apply.',
   },
   watch: {
     plain: 'Instead of building something, it watches for the thing and tells me when it happens. Stop removes it.',
@@ -167,12 +167,12 @@ export const REASON_COPY = {
     eng: 'Sets not useful. The title rides in the think prompt’s taste block as something the owner already knows.',
   },
   not_my_thing: {
-    plain: 'A no, and a taste: fewer notes like this one.',
-    eng: 'Sets not useful. Feeds the taste block, so later cycles weigh the kind down.',
+    plain: 'The only answer that counts against others of its kind. A plain “not this one” is about that note and nothing else.',
+    eng: 'Sets not useful and raises the bar for its kind (or, for a join, for what was at stake). Also feeds the taste block.',
   },
   not_now: {
     plain: 'Not a no. The note is put away with no verdict, so a bad day doesn’t teach it the wrong lesson.',
-    eng: 'Files the note as expired and clears any verdict, so the kind’s learned weight doesn’t move.',
+    eng: 'Files the note as expired and clears any verdict, so it doesn’t count against the kind.',
   },
   did_it: {
     plain: 'A yes, and I acted on it. Do it for me and a solution say this for me when they finish.',
@@ -266,7 +266,7 @@ export const DAYDREAM_COPY = {
     },
     shelf: {
       plain: 'A note I haven’t answered gets flagged Probably past its date once the day it mattered has gone. I can file it, keep it a while longer, or file them all. If I leave it flagged, it files itself after a grace period.',
-      eng: 'Only a note still at Spotted can be flagged: nothing rated, ruled, acted on, checked or followed up. Filing sets it expired, which is not a verdict, so learned weights don’t move. The server re-reads which notes are flagged before filing. A heartbeat sweep files what has stayed flagged past its grace period.',
+      eng: 'Only a note still at Spotted can be flagged: nothing rated, ruled, acted on, checked or followed up. Filing sets it expired, which is not a verdict, so it doesn’t count against the kind. The server re-reads which notes are flagged before filing. A heartbeat sweep files what has stayed flagged past its grace period.',
     },
     chat: {
       plain: 'I can also talk about the notes with JKai in chat. It can find a note, rate it, correct it in my words, and get a double-check ready, but carrying a step out always needs a confirm card, and approving a double-check stays on the Inbox.',

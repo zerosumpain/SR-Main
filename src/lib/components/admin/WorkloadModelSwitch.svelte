@@ -103,8 +103,7 @@
     return from.filter((c) => canServe(c, w.requires));
   };
   const options = $derived(servable(catalogue));
-  /** Builds run outside the site's own client, which is what reaches the plan. */
-  const planOptions = $derived(workload?.id === 'builder' ? [] : servable(planModels));
+  const planOptions = $derived(servable(planModels));
 
   /**
    * A catalogue of 0 is not the same as a role with no catalogue, but it dead-

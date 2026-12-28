@@ -111,7 +111,7 @@ export const LAYOUTS: Record<LayoutName, LayoutDef> = {
   },
   companion: {
     intent: 'A main column with a narrower companion beside it: notes, metadata, related, a running summary.',
-    suits: ['/news/[source]/[id]', '/research/[id]', '/jkai/builds/[id]'],
+    suits: ['/news/[source]/[id]', '/research/[id]'],
     columns: ['minmax(0, 1fr)', 'var(--layout-aside)'],
     rows: [
       ['tools', 'tools'],
@@ -194,7 +194,7 @@ export const LAYOUTS: Record<LayoutName, LayoutDef> = {
   },
   workspace: {
     intent: 'A tool filling the screen: list, canvas (a map, an editor, a graph) and inspector, each scrolling on its own.',
-    suits: ['/home/people/places', '/research/[id]/desk', '/jkai/codegraph'],
+    suits: ['/home/people/places', '/research/[id]/desk'],
     columns: ['var(--layout-rail)', 'minmax(0, 1fr)', 'var(--layout-aside)'],
     rows: [
       ['tools', 'tools', 'tools'],
@@ -209,7 +209,7 @@ export const LAYOUTS: Record<LayoutName, LayoutDef> = {
   },
   gallery: {
     intent: 'Things you recognise by sight: photos, files, covers. Small tiles, folders on the left, the picked item on the right.',
-    suits: ['/drive', '/admin/content/hero', '/home/wishlist'],
+    suits: ['/drive', '/admin/content/hero'],
     columns: ['var(--layout-rail)', 'minmax(0, 1fr)', 'var(--layout-aside)'],
     rows: [
       ['tools', 'tools', 'tools'],

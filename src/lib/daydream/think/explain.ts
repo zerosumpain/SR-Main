@@ -11,6 +11,9 @@
 //     `spend({"days":60,"merchant":"Canva"})`;
 //   * say where a note is in its journey — the four stages the UI teaches.
 
+import { STREAM_LABEL, readJoined } from '../joined/shape';
+import { articleOf } from '../news/article';
+
 /** The four stages every daydream surface uses, in order. */
 export const STAGES = ['spotted', 'decide', 'motion', 'result'] as const;
 export type Stage = (typeof STAGES)[number];
@@ -134,7 +137,7 @@ export function describeSource(tool: string, args: Args): SourceLine {
       return { label: 'Recent workouts and outings', detail: num(args.limit) ? `latest ${num(args.limit)}` : '' };
     case 'household_patterns': {
       const sec = str(args.section) || 'summary';
-      return { label: sec === 'forecast' ? 'Household forecast' : 'Household movement patterns', detail: join(sec === 'summary' ? null : words(sec), str(args.person)) };
+      return { label: sec === 'forecast' ? 'Household forecast' : sec === 'trips' ? 'Household journeys' : sec === 'ahead' ? 'The family’s likely week' : 'Household movement patterns', detail: join(sec === 'summary' ? null : words(sec), str(args.person)) };
     }
     case 'health_hub': {
       const secs = list(args.sections).map((s) => HUB_SECTION_WORDS[s] ?? words(s));
@@ -147,7 +150,7 @@ export function describeSource(tool: string, args: Args): SourceLine {
     case 'situation':
       return { label: 'Right now', detail: 'where you were, who with, body, mood, diary' };
     case 'household':
-      return { label: 'The household today', detail: 'forecast, what looked off, patterns' };
+      return { label: 'The household today', detail: 'forecast, the last two days, the week ahead, what looked off, patterns' };
     case 'compare_days':
       return {
         label: 'Compared kinds of day',
@@ -205,6 +208,9 @@ export function describeSources(evidence: unknown): SourceLine[] {
   if (!Array.isArray(evidence)) return [];
   const out: SourceLine[] = [];
   const seen = new Set<string>();
+  for (const j of readJoined(evidence)?.parts ?? []) out.push({ label: STREAM_LABEL[j.stream], detail: j.title });
+  const article = articleOf(evidence);
+  if (article) out.push({ label: 'The article', detail: host(article.url), href: article.url }, { label: 'On your news page', detail: article.title, href: article.href });
   for (const e of evidence as Array<{ kind?: unknown; id?: unknown }>) {
     if ((e?.kind !== 'think-card' && e?.kind !== 'think-situation') || typeof e.id !== 'string') continue;
     const parsed = parseCardRef(e.id);

@@ -8,14 +8,15 @@
 // Main READS `facts` and WRITES only the three consideration columns. Intake
 // and extraction are SR-Jkai-Core's (`intel/source-backlog.ts`).
 
-import { and, desc, eq, gte, ilike, inArray, isNotNull, isNull, lte, notInArray, or, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, ilike, inArray, isNotNull, isNull, lt, lte, notInArray, or, sql } from 'drizzle-orm';
 import { db } from '$lib/db';
-import { daydreamThoughts, sourceBacklog } from '$lib/db/schema';
+import { appSettings, daydreamThoughts, sourceBacklog } from '$lib/db/schema';
+import { inOrder, rankItem, type Ranked } from './rank';
+import { newestOfEach } from './repeats';
 import { OWNER_INTEL_SCOPE, spaceIn } from '$lib/intel-client/scope';
 import { getSetting } from '$lib/server/models/settings';
 import {
   BACKLOG_SOURCES,
-  DRAIN_BATCH,
   SOURCE_LABEL,
   addDays,
   dueText,
@@ -95,7 +96,7 @@ const TRAVEL_DAYS = 400;
 const TRAVEL_SCAN = 1500;
 
 /** His travel mail, sorted into bookings. */
-async function travelBookings(now: Date): Promise<TravelMail> {
+export async function travelBookings(now: Date): Promise<TravelMail> {
   const words = `\\m(${REFERENCE_WORDS.join('|')})\\M`;
   const rows = await db
     .select(COLUMNS)
@@ -132,6 +133,8 @@ export async function dueItems(opts: { daysAhead: number; limit: number }, now =
         read(),
         eq(sourceBacklog.needsAction, true),
         routine.length ? notInArray(sourceBacklog.id, routine) : undefined,
+        // Ticked off on the one list (`$lib/today/mail-asks.server`).
+        sql`${sourceBacklog.facts} ->> 'doneAt' IS NULL`,
         or(
           and(gte(sourceBacklog.actionBy, addDays(today, -OVERDUE_WINDOW_DAYS)), lte(sourceBacklog.actionBy, addDays(today, opts.daysAhead))),
           and(isNull(sourceBacklog.actionBy), gte(sourceBacklog.observedAt, new Date(now.getTime() - 30 * 86_400_000))),
@@ -141,6 +144,12 @@ export async function dueItems(opts: { daysAhead: number; limit: number }, now =
     .orderBy(sql`${sourceBacklog.actionBy} ASC NULLS LAST`, desc(sourceBacklog.observedAt))
     .limit(opts.limit);
   return rows.map(toItem);
+}
+
+/** These rows, in no order. */
+export async function itemsById(ids: readonly string[]): Promise<BacklogItem[]> {
+  if (!ids.length) return [];
+  return (await db.select(COLUMNS).from(sourceBacklog).where(and(read(), inArray(sourceBacklog.id, [...new Set(ids)])))).map(toItem);
 }
 
 export interface BacklogSearch {
@@ -234,48 +243,86 @@ export async function markConsidered(ids: string[], consideration: Consideration
   }
 }
 
-/** Unconsidered rows scanned per cycle while looking for a batch. */
-const DRAIN_SCAN = 1500;
+// ── The back catalogue ──────────────────────────────────────────────────────
 
-export interface DrainBatch {
-  items: Array<BacklogItem & { critical: boolean }>;
-  /** Rows filed as reachable in aggregate only, without a look. */
-  filed: number;
+/**
+ * When the drain began to SEE its cards. Until then they were gathered and
+ * never put in the message (`think/run.ts` `openingMessage`), so every
+ * 'nothing' from before it was said without looking (John, 2026-12-25:
+ * "daydream should review the back catalogue"). Set once, by the first drain
+ * that runs with this code.
+ */
+const SEEING_SINCE_KEY = 'daydream.mail.seeing_since';
+
+/**
+ * `begin`: the drain, which starts the clock. Once: whoever writes it first is
+ * right, and it is read from the table and not this process's copy, or a second
+ * process would start it again and owe a second look to everything since. A
+ * page only asks, and until there is one the answer is this minute.
+ */
+export async function seeingSince(now: Date, begin: boolean): Promise<Date> {
+  if (begin) await db.insert(appSettings).values({ key: SEEING_SINCE_KEY, value: now.toISOString() }).onConflictDoNothing();
+  const [row] = await db.select({ value: appSettings.value }).from(appSettings).where(eq(appSettings.key, SEEING_SINCE_KEY)).limit(1);
+  const at = typeof row?.value === 'string' ? Date.parse(row.value) : NaN;
+  return Number.isNaN(at) ? now : new Date(at);
+}
+
+const unseen = (since: Date) =>
+  and(eq(sourceBacklog.consideration, 'nothing'), lt(sourceBacklog.consideredAt, since), sql`${sourceBacklog.facts} ->> 'doneAt' IS NULL`);
+
+/** Rows of each kind read to rank. More than there has ever been of either. */
+const QUEUE_MAX = 5000;
+
+export interface QueueRow {
+  item: BacklogItem;
+  rank: Ranked;
+  /** Passed over unseen before, and owed a look. */
+  older: boolean;
+  /** Short on time: a note about it may go to his phone. */
+  critical: boolean;
+}
+
+export interface Queue {
+  /** Best first, one for each matter (`repeats.ts`). */
+  rows: QueueRow[];
+  /** By row, the older ones on the same matter. They are filed once it has been looked at. */
+  repeats: Map<string, string[]>;
+  fresh: number;
+  older: number;
+  /** Rows not worth a look by themselves (`worthALook`, or routine feedback after a trip): searchable, and never put to a model. */
+  file: string[];
 }
 
 /**
- * The next rows worth a look, most pressing first. Rows that are not
- * (`worthALook`) are marked 'aggregate' on the way past, so twelve months of
- * newsletters cost queries and never a model call. Routine feedback on a
- * finished journey goes the same way.
+ * Everything waiting for a look, ranked (`rank.ts`): new rows and the back
+ * catalogue in ONE queue, so a renewal next week from last year's email goes
+ * before this week's receipt, and last year's receipt goes last. A new row has
+ * to be worth a look; an older one is owed one whatever its age. Routine
+ * feedback on a finished journey is filed, new or old.
+ * `begin`: a look is about to be given (`seeingSince`).
  */
-export async function drainBatch(now = new Date(), limit = DRAIN_BATCH): Promise<DrainBatch> {
-  const items: DrainBatch['items'] = [];
-  let filed = 0;
-  const routine = new Set(routineIds(await travelBookings(now)));
-  const worthIt = (item: BacklogItem) => !routine.has(item.id) && worthALook(item, now);
-  for (let scanned = 0; scanned < DRAIN_SCAN && items.length < limit; ) {
-    const rows = await db
-      .select(COLUMNS)
-      .from(sourceBacklog)
-      .where(and(read(), isNull(sourceBacklog.consideredAt)))
-      .orderBy(desc(sourceBacklog.needsAction), desc(sourceBacklog.priority), desc(sourceBacklog.observedAt))
-      // Rows already taken this cycle are still unconsidered: read past them.
-      .offset(items.length)
-      .limit(300);
-    if (!rows.length) break;
-    scanned += rows.length;
-    const pass: string[] = [];
-    for (const item of rows.map(toItem)) {
-      if (items.length < limit && worthIt(item)) items.push({ ...item, critical: timeCritical(item, now) });
-      else if (!worthIt(item)) pass.push(item.id);
-    }
-    if (pass.length) await markConsidered(pass, 'aggregate', now);
-    filed += pass.length;
-    // Nothing filed and the batch is full or the page was short: no more to learn.
-    if (!pass.length) break;
-  }
-  return { items, filed };
+export async function loadQueue(now = new Date(), begin = false): Promise<Queue> {
+  const since = await seeingSince(now, begin);
+  const [freshRows, olderRows, travel] = await Promise.all([
+    db.select(COLUMNS).from(sourceBacklog).where(and(read(), isNull(sourceBacklog.consideredAt))).orderBy(desc(sourceBacklog.observedAt)).limit(QUEUE_MAX),
+    db.select(COLUMNS).from(sourceBacklog).where(and(read(), unseen(since))).orderBy(desc(sourceBacklog.observedAt)).limit(QUEUE_MAX),
+    travelBookings(now),
+  ]);
+  const routine = new Set(routineIds(travel));
+  const worthIt = (i: BacklogItem) => !routine.has(i.id) && worthALook(i, now);
+  const row = (older: boolean) => (item: BacklogItem): QueueRow => ({ item, older, rank: rankItem(item, now), critical: timeCritical(item, now) });
+  const fresh = freshRows.map(toItem);
+  const worth = fresh.filter(worthIt);
+  const passed = olderRows.map(toItem);
+  const { rows, repeats } = newestOfEach(inOrder([...worth.map(row(false)), ...passed.filter((i) => !routine.has(i.id)).map(row(true))]), (r) => r.item);
+  const older = rows.filter((r) => r.older).length;
+  return {
+    rows,
+    repeats,
+    fresh: rows.length - older,
+    older,
+    file: [...fresh.filter((i) => !worthIt(i)), ...passed.filter((i) => routine.has(i.id))].map((i) => i.id),
+  };
 }
 
 // ── The room ────────────────────────────────────────────────────────────────
@@ -307,7 +354,6 @@ export interface RoomNote {
 
 export interface MailRoomData {
   deck: MailRoomDeck;
-  due: RoomItem[];
   notes: RoomNote[];
   recent: RoomItem[];
 }
@@ -334,7 +380,7 @@ function roomItem(i: BacklogItem, today: string): RoomItem {
 
 export async function mailRoomData(now = new Date()): Promise<MailRoomData> {
   const today = utcDay(now);
-  const [counts, due, recentRows, noteRows, backfill, lastRun, todayCount] = await Promise.all([
+  const [counts, recentRows, noteRows, backfill, lastRun, todayCount] = await Promise.all([
     db
       .select({
         source: sourceBacklog.source,
@@ -342,12 +388,10 @@ export async function mailRoomData(now = new Date()): Promise<MailRoomData> {
         waiting: sql<number>`count(*) FILTER (WHERE ${sourceBacklog.state} = 'queued')::int`,
         read: sql<number>`count(*) FILTER (WHERE ${sourceBacklog.state} = 'extracted')::int`,
         failed: sql<number>`count(*) FILTER (WHERE ${sourceBacklog.state} = 'failed')::int`,
-        needs: sql<number>`count(*) FILTER (WHERE ${sourceBacklog.state} = 'extracted' AND ${sourceBacklog.needsAction})::int`,
       })
       .from(sourceBacklog)
       .where(owner())
       .groupBy(sourceBacklog.source),
-    dueItems({ daysAhead: 60, limit: 40 }, now),
     db
       .select(COLUMNS)
       .from(sourceBacklog)
@@ -377,19 +421,17 @@ export async function mailRoomData(now = new Date()): Promise<MailRoomData> {
   ]);
 
   const bySource = new Map(counts.map((c) => [c.source, c]));
-  const sum = (k: 'waiting' | 'read' | 'failed' | 'needs') => counts.reduce((n, c) => n + c[k], 0);
+  const sum = (k: 'waiting' | 'read' | 'failed') => counts.reduce((n, c) => n + c[k], 0);
   return {
     deck: {
       read: sum('read'),
       waiting: sum('waiting'),
       failed: sum('failed'),
-      needsDoing: sum('needs'),
       sources: BACKLOG_SOURCES.map((s) => ({ source: s, label: SOURCE_LABEL[s], total: bySource.get(s)?.total ?? 0, waiting: bySource.get(s)?.waiting ?? 0 })),
       backfill: readBackfill(backfill),
       today: readToday(todayCount, today),
       lastRun: readLastRun(lastRun),
     },
-    due: due.map((i) => roomItem(i, today)),
     notes: noteRows.map((n) => ({ id: n.id, title: n.title, body: n.narrative ?? '', day: n.createdAt.toISOString().slice(0, 10), status: n.status, items: n.items })),
     recent: recentRows.map(toItem).map((i) => roomItem(i, today)),
   };

@@ -8,7 +8,7 @@
   <meta name="description" content="What strangeramblings.com collects, why, and what it does with it." />
 </svelte:head>
 
-<LegalPage title="Privacy" path="/privacy" updated="22 December 2026">
+<LegalPage title="Privacy" path="/privacy" updated="27 December 2026">
   <LegalSection>
     <p>
       Strange Ramblings is my personal website, run by me, John Kelly, in the UK. It isn't a business and
@@ -93,8 +93,8 @@
       subject, who was on it and its first 1,500 or so characters to an AI model, whichever way it decides.
       Threads
       that are taken in become notes and facts in your own private knowledge graph, and to do that their
-      full text is sent to the AI model providers the site uses (currently OpenAI, OpenRouter and Z.ai)
-      under their API terms. Every other recent thread is kept only as its subject, who was on it and the
+      full text is sent to the AI model providers the site uses (currently OpenAI, OpenRouter and
+      OpenCode; the last two pass it to the company whose model is answering) under their API terms. Every other recent thread is kept only as its subject, who was on it and the
       date, and that is deleted after 14 days. I don't use any of it to
       train models, I don't sell it, and I don't use it for advertising. The access tokens Google issues
       are stored encrypted.
@@ -126,10 +126,30 @@
     <p>
       The configured owner's Health export is copied into SR-Health and selected owner figures can appear
       on the public Health dashboard. Other people's private Health uploads are not published there.
-      These records are not end-to-end encrypted: the server operator can access stored data. Maps use
-      Mapbox, which receives map requests and ordinary network details. Apple carries notification and
-      Live Activity payloads. Notification details and journey Live Activities are off by default for each paired phone. Enabling them can reveal names, places, journey status and step counts on its Lock Screen; you can change the choices in the app’s Settings. Content
-      you send to the site's AI features may go to the model providers described above.
+      These records are not end-to-end encrypted: the server operator can access stored data. Maps in the
+      app come from Apple and OpenFreeMap, and maps on the site from Mapbox. A trip's weather comes from
+      Open-Meteo and its exchange rates from Frankfurter. Each of them receives the request and ordinary
+      network details. Apple carries notification and
+      Live Activity payloads. Notification details and journey Live Activities are off by default for each paired phone. Enabling them can reveal names, places, journey status and step counts on its Lock Screen; you can change the choices in the app’s Settings.
+    </p>
+    <p>
+      The app asks before it sends anything to jkai, the site's AI assistant. If you say yes, what you
+      write or say to it, the photos and files you attach, and whatever it looks up to answer you go to
+      the AI companies described above. That can include your health figures, places, calendar and the
+      family's messages. If you ask it for audio, the words may go to ElevenLabs. You can change your
+      mind in the app's Settings, under AI and your data. Everything else in the app works without it.
+    </p>
+    <p>
+      Messages you write in the family chat are stored on the site and sent to everyone in the family.
+      jkai reads them when I ask it about them, and they go into my daily brief, so they can reach the
+      AI companies described above. You can delete your own. Touch and hold anybody else's to report it,
+      which hides it and writes me an email to send, or to block that person for up to a week.
+    </p>
+    <p>
+      Photo sync is off until you turn it on. It copies the photos and videos on your phone to your Drive
+      on the site, and never removes any from the phone. The microphone, camera, Bluetooth and local
+      network are used only for the features that ask for them: voice notes and recordings, photos and
+      codes, finding an e-bike, and playing with people nearby.
     </p>
     <p>
       Companion locations, journeys and daily step counts are kept until deleted (they build the household's longer-term patterns), queued household alerts for seven days, and cached

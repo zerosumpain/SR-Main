@@ -8,12 +8,14 @@ import { createHash } from 'node:crypto';
 import { gte } from 'drizzle-orm';
 import { db } from '$lib/db';
 import { releases } from '$lib/db/schema';
+import { repositoryOnGitHub } from '$lib/github/pull-desk.server';
+import { repositoryNames } from '$lib/releases/private-footprint.server';
 import { routeOwner } from '$lib/jkai/development-brief';
 import { createBacklogItem, getBacklogItem, isOwnerAccepted, listBacklog, removeBacklogItem, setHandoff, updateBacklogItem } from '$lib/selfimprove/backlog';
 import { slugifyIdea, type BacklogItemData } from '$lib/selfimprove/types';
 import { askProblem, askTitle } from './ask';
-import { placeText } from './asks';
-import { STATE_LABEL, answerHandoff, changeHandoff, shippedAt, startNow, startHandoff, weekOf, type ChangeResult, type Handoff, type HandoffChange, type ShippedPr } from '$lib/selfimprove/handoff';
+import { namedRepository, placeText } from './asks';
+import { STATE_LABEL, answerHandoff, canStart, changeHandoff, shippedAt, startNow, startHandoff, weekOf, type ChangeResult, type Handoff, type HandoffChange, type ShippedPr } from '$lib/selfimprove/handoff';
 import { surfaces } from './surfaces.server';
 
 /** Kinds that need somebody to write code. A watch is set up by itself. */
@@ -34,8 +36,9 @@ export interface QueueItem {
 export function guessHandoff(item: Pick<BacklogItemData, 'title' | 'detail' | 'grooming' | 'createdAt'>): Handoff {
   const g = (item.grooming ?? {}) as { lane?: { repo?: string }; acceptedAt?: string; targetRoutes?: string[] };
   const route = (g.targetRoutes ?? [])[0] ?? /(^|\s)(\/[a-z][\w/-]+)/.exec(item.detail ?? '')?.[2] ?? null;
-  const place = placeText(`${item.title}. ${item.detail ?? ''}`, surfaces());
-  const repo = g.lane?.repo?.split('/').pop() ?? (route ? routeOwner(route)?.repo.split('/').pop() : undefined) ?? place?.repo ?? 'SR-Main';
+  const said = `${item.title}. ${item.detail ?? ''}`;
+  const place = placeText(said, surfaces());
+  const repo = g.lane?.repo?.split('/').pop() ?? namedRepository(said, repositoryNames()) ?? (route ? routeOwner(route)?.repo.split('/').pop() : undefined) ?? place?.repo ?? 'SR-Main';
   return startHandoff({ repo, at: g.acceptedAt ?? item.createdAt, page: route, surfaceId: place?.id ?? null, note: 'Accepted before the queue existed. The repository is a guess: check it first.' });
 }
 
@@ -62,7 +65,12 @@ export async function queueItem(slug: string): Promise<QueueItem | null> {
 export async function moveItem(slug: string, change: HandoffChange, now = new Date()): Promise<ChangeResult> {
   const item = await queueItem(slug);
   if (!item) return { ok: false, reason: 'There is no accepted item by that name.' };
-  if (change.repo && !surfaces().some((s) => s.repo === change.repo)) return { ok: false, reason: `${change.repo} is not one of the site’s repositories.` };
+  // Any repository of his will do, with a page on the site or without: GitHub is the list.
+  if (change.repo && !surfaces().some((s) => s.repo === change.repo)) {
+    const repo = await repositoryOnGitHub(change.repo);
+    if (!repo) return { ok: false, reason: `GitHub has no open repository of yours called ${change.repo}.` };
+    change = { ...change, repo };
+  }
   const res = changeHandoff(item.handoff, change, now);
   if (res.ok) await setHandoff(slug, res.handoff);
   return res;
@@ -144,35 +152,42 @@ export async function placeAnAsk(text: string): Promise<{ handoff: Handoff; ahea
   return { handoff, ahead: (await loadQueue()).filter((i) => i.handoff.state === 'queued').length };
 }
 
-export type Asked = { ok: true; slug: string; title: string; repo: string; ahead: number; already: boolean } | { ok: false; reason: string };
+/** `started`: he asked for it now, and the worker can build there. */
+export type Asked = { ok: true; slug: string; title: string; repo: string; ahead: number; already: boolean; started: boolean } | { ok: false; reason: string };
 
 /**
  * Something he asked for himself. Writing it down is the yes, so it goes
  * straight in line. The same ask twice is one item; one that is finished with
  * does not stop him asking again.
  */
-export async function askFor(input: { text: string; from: string; criteria?: string[] }, now = new Date()): Promise<Asked> {
+export async function askFor(input: { text: string; from: string; criteria?: string[]; title?: string; at?: { repo: string; page: string }; start?: boolean }, now = new Date()): Promise<Asked> {
   const text = input.text.trim();
   const problem = askProblem(text);
   if (problem) return { ok: false, reason: problem };
-  const title = askTitle(text);
-  const { handoff, ahead } = await placeAnAsk(text);
+  const title = askTitle(input.title ?? text);
+  const placed = await placeAnAsk(text);
+  const { ahead } = placed;
+  const handoff = input.at ? { ...placed.handoff, ...input.at } : placed.handoff;
   const same = (await loadQueue()).find((i) => i.detail.trim() === text);
-  if (same) return { ok: true, slug: same.slug, title: same.title, repo: same.handoff.repo, ahead, already: true };
+  if (same) {
+    const started = !!same.handoff.startAt || (!!input.start && canStart(same.handoff) && (await startItem(same.slug, now)).ok);
+    return { ok: true, slug: same.slug, title: same.title, repo: same.handoff.repo, ahead, already: true, started };
+  }
   // Another idea may have the name: one that is live, one he turned down, or a different ask that begins the same way.
   const plain = slugifyIdea(title);
   const slug = (await getBacklogItem(plain)) ? `${plain.slice(0, 55)}-${createHash('sha256').update(`${text}\n${now.toISOString()}`).digest('hex').slice(0, 8)}` : plain;
   const { repo } = handoff;
+  const started = !!input.start && canStart(handoff);
   const item = await createBacklogItem({
     slug,
     title,
     detail: text,
     kind: 'feature',
     priority: 2,
-    grooming: { problem: text, outcome: title, acceptanceCriteria: input.criteria ?? [], lane: { lane: repo === 'SR-Main' ? 'site' : 'other-repo', reason: 'Going by the words he used.', repo: `zerosumpain/${repo}` } },
-    handoff: { ...handoff, at: now.toISOString(), note: `Asked for ${input.from}. The repository is a guess: check it first.` },
+    grooming: { problem: text, outcome: title, acceptanceCriteria: input.criteria ?? [], lane: { lane: repo === 'SR-Main' ? 'site' : 'other-repo', reason: input.at ? 'Said by what asked.' : 'Going by the words he used.', repo: `zerosumpain/${repo}` } },
+    handoff: { ...handoff, at: now.toISOString(), note: `Asked for ${input.from}.${input.at ? '' : ' The repository is a guess: check it first.'}`, startAt: started ? now.toISOString() : null },
   });
-  return { ok: true, slug: item.slug, title, repo, ahead, already: false };
+  return { ok: true, slug: item.slug, title, repo, ahead, already: false, started };
 }
 
 /** What became of earlier ideas since a date, a line each: for the Sunday summary. */

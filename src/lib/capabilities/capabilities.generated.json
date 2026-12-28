@@ -1,5 +1,5 @@
 {
-  "version": "c1-90633ef1",
+  "version": "c1-4e8379e7",
   "capabilities": [
     {
       "id": "discovery",
@@ -406,27 +406,6 @@
       "memberSafe": false
     },
     {
-      "id": "codegraph",
-      "title": "Build history",
-      "blurb": "Build-history GRAPH for this repo — what changing a file has taught us before. Seed a query with file:PATH, fingerprint:<error class>, gate:NAME or topic:\"text\", then pipe | hops 1 | lessons | episodes. Returns the rules that apply to those files and what happened the last time they changed, each with a verdict (verified/landed/repaired). Use for \"how do I change X here\", \"why is it done this way\", \"has this broken before\" — where intel-graph answers about the WORLD, this answers about the CODE.",
-      "app": "main",
-      "repo": "SR-Main",
-      "status": "live",
-      "toolsets": [
-        "codegraph"
-      ],
-      "tools": [
-        "codegraph_query"
-      ],
-      "keywords": [
-        "\\bcodegraph\\b|build\\s+history|past\\s+builds?|(?:why|how)\\s+(?:is|does|do|did)\\s+.{0,40}\\b(?:work|done|built|written)\\b|has\\s+(?:this|that|it)\\s+(?:ever\\s+)?(?:broken|failed)\\s+before|previous(?:ly)?\\s+(?:fixed|broke|failed)|what\\s+changed\\s+.{0,30}\\b(?:last\\s+time|before)\\b|\\b(?:src|scripts|packages)\\/[\\w.\\-/]+\\.(?:ts|svelte|mjs|js|sql)\\b|precedents?\\s+for"
-      ],
-      "pages": [
-        "/jkai/codegraph"
-      ],
-      "memberSafe": false
-    },
-    {
       "id": "intel",
       "title": "Mail in the knowledge graph",
       "blurb": "Mail in the knowledge graph — semantic search (mail_search) and full read (mail_read) of the email threads admitted to intel, including attachment text. Use for \"what did X say\", \"what did we agree\"; the rest of the mailbox is gmail",
@@ -615,7 +594,7 @@
     {
       "id": "wishlist",
       "title": "Wish list",
-      "blurb": "Wish list — things to buy: any kind of thing (electronics, holidays, toys, PCs): hunt hotukdeals, PriceRunner, HolidayPirates, Overclockers, Scan and Reddit for listings meeting criteria (price ceiling, sizes, nights, stars, specs), compared on value for money, or watch a product link for a price drop; alerts by message (manage on /home/wishlist)",
+      "blurb": "Wish list — things to buy: any kind of thing (electronics, holidays, toys, PCs): hunt hotukdeals, PriceRunner, HolidayPirates, Overclockers, Scan and Reddit for listings meeting criteria (price ceiling, sizes, nights, stars, specs), compared on value for money, or watch a product link for a price drop; alerts by message (manage on /jkai/daydreams/watches)",
       "app": "main",
       "repo": "SR-Main",
       "status": "live",
@@ -633,14 +612,14 @@
         "\\bwish\\s*list\\b|\\bwant\\s+to\\s+buy\\b|\\bbuy\\s+(?:me|my|a|an)\\b|\\bprice\\s+(?:drop|watch|alert)s?\\b|\\bdeals?\\s+on\\b|\\bhotukdeals\\b|\\bpricerunner\\b|\\bfor\\s+christmas\\b|\\bcheapest\\b"
       ],
       "pages": [
-        "/home/wishlist"
+        "/jkai/daydreams/watches"
       ],
       "memberSafe": false
     },
     {
       "id": "builds",
-      "title": "App builds",
-      "blurb": "App builds — the sandbox builder for self-contained apps (create, monitor, control, inspect, publish to /projects)",
+      "title": "One-page apps",
+      "blurb": "Publish a page jkai wrote itself — an app, report or dashboard in one HTML file, live at /projects/<name>/ at once. Anything bigger is asked for on the Claude Code queue (develop_commission)",
       "app": "main",
       "repo": "SR-Main",
       "status": "live",
@@ -648,34 +627,20 @@
         "builds"
       ],
       "tools": [
-        "build_create",
-        "build_list",
-        "build_control",
-        "build_inspect",
-        "build_get_iteration",
-        "build_get_plan",
-        "build_get_logs",
-        "build_list_files",
-        "build_read_file",
-        "build_tweak",
-        "build_write_file",
-        "register_chat_build",
-        "build_delete",
-        "studio_build",
         "publish_page"
       ],
       "keywords": [
         "build|app|deploy|publish\\s*app|scaffold|create\\s*app|publish\\s+(?:this|the|a|my|it)?\\s*(?:page|report|analysis|dashboard)"
       ],
       "pages": [
-        "/jkai/builds"
+        "/projects"
       ],
       "memberSafe": false
     },
     {
       "id": "develop",
       "title": "Asking for a change to the site",
-      "blurb": "Ask for a change to the site or one of its apps from chat — show the card (develop_quote), put it on the Claude Code queue (develop_commission, confirmed in a browser or on the phone with Face ID) and follow it (develop_status). It comes back as a pull request to test",
+      "blurb": "Ask for a change to the site or one of its apps, or a new small app, from chat — show the card (develop_quote), put it on the Claude Code queue (develop_commission, confirmed in a browser or on the phone with Face ID), start it at once if he wants it now, and follow it (develop_status). It comes back as a pull request to test",
       "app": "main",
       "repo": "SR-Main",
       "status": "live",
@@ -827,7 +792,7 @@
     {
       "id": "household",
       "title": "Household whereabouts, patterns, health and the photo library",
-      "blurb": "Where each person in the household is right now: at home or out, the named place and how long ago they were seen, never a coordinate and nothing about someone not sharing. The household's movement patterns, forecast, weekly digest and month history, and everyone's steps, sleep, workouts and resting heart rate day by day with the sums done. Named places only. And John's photo library from SR-Drive: the people in it by name, search by person, place, date, what a photo shows or the words in it, each photo's time, place and camera, and on request who and what text appears in a video and when. Read-only, except queuing a video analysis",
+      "blurb": "Where each person in the household is right now: at home or out, the named place and how long ago they were seen, never a coordinate and nothing about someone not sharing. The household's movement patterns, forecast, weekly digest and month history, and everyone's steps, sleep, workouts and resting heart rate day by day with the sums done. Named places only. And John's photo library from SR-Drive: the people in it by name, search by person, place, date, what a photo shows or the words in it, each photo's time, place and camera, moments joined to the family calendar, email and files with who is often together and where, and on request who and what text appears in a video and when. Read-only, except queuing a video analysis",
       "app": "main",
       "repo": "SR-Main",
       "status": "live",
@@ -842,12 +807,14 @@
         "photo_search",
         "photo_detail",
         "photo_stats",
-        "photo_analyse_video"
+        "photo_analyse_video",
+        "moments_search"
       ],
       "keywords": [
         "\\bsteps?\\b|\\bfamily\\b|\\bhousehold\\b|\\bkids?\\b|\\bchildren\\b|\\b(?:family|people|movement)\\s+(?:forecast|patterns?)\\b|\\broutines?\\b|\\bwho\\s+(?:has|had|walked|slept)\\b|\\bschool\\s+run\\b",
         "\\bwhere(?:'s|\\s+is|\\s+are)\\s+(?:my|our|the)\\s+(?:son|daughter|wife|husband|partner|mum|dad|kids?|boys?|girls?|children|family)\\b|\\bwhere(?:'s|\\s+is)\\s+\\w+(?:\\s+(?:right\\s+)?now)?\\s*\\??$|\\bwho(?:'s|\\s+is)\\s+(?:at\\s+)?(?:home|out)\\b|\\b(?:anyone|anybody|everyone|everybody)\\s+(?:at\\s+)?home\\b|\\bfamily\\s+(?:location|whereabouts)\\b",
-        "\\b(?:my|our|the)\\s+(?:photos?|pictures?|pics|videos?|camera\\s+roll|photo\\s+library)\\b|\\bphotos?\\s+(?:of|from|with|taken)\\b|\\bpictures?\\s+(?:of|from|with)\\b|\\bwho(?:'s|\\s+is)\\s+in\\s+(?:my|the|this|that)\\s+(?:photo|picture)|\\bwhere\\s+was\\s+I\\b|\\bphoto\\s+of\\s+(?:the|a|my)\\b"
+        "\\b(?:my|our|the)\\s+(?:photos?|pictures?|pics|videos?|camera\\s+roll|photo\\s+library)\\b|\\bphotos?\\s+(?:of|from|with|taken)\\b|\\bpictures?\\s+(?:of|from|with)\\b|\\bwho(?:'s|\\s+is)\\s+in\\s+(?:my|the|this|that)\\s+(?:photo|picture)|\\bwhere\\s+was\\s+I\\b|\\bphoto\\s+of\\s+(?:the|a|my)\\b",
+        "\\b(?:when|where)\\s+did\\s+(?:we|i)\\s+(?:last\\s+)?(?:go|visit|see|meet|stay)\\b|\\blast\\s+time\\s+(?:we|i)\\b|\\boften\\s+(?:with|together)\\b|\\bwho\\s+(?:was|were|came|went)\\s+(?:there|with|at|to)\\b|\\bwhat\\s+(?:were|did)\\s+we\\s+(?:do|doing)\\b|\\bmemor(?:y|ies)\\s+(?:of|from|with)\\b|\\bwhere\\s+have\\s+we\\s+been\\b"
       ],
       "domain": "people",
       "pages": [
@@ -1000,7 +967,7 @@
     {
       "id": "briefing",
       "title": "Morning briefing and Today",
-      "blurb": "The morning briefing and Today — one day's briefing with its factor readings, and the day at a glance (what needs John, health, alerts); a thumbs up or down on a briefing behind a light confirmation",
+      "blurb": "The morning briefing and Today — one day's briefing with its factor readings, and the day at a glance (briefing, health, alerts); a thumbs up or down on a briefing behind a light confirmation",
       "app": "main",
       "repo": "SR-Main",
       "status": "live",
@@ -1013,12 +980,34 @@
         "briefing_vote"
       ],
       "keywords": [
-        "\\bbriefings?\\b|\\bbrief\\s+me\\b|\\bmorning\\s+report\\b|\\b(?:what(?:'s|\\s+is)\\s+)?waiting\\s+on\\s+me\\b|\\bwhat\\s+needs\\s+me\\b|\\bneeds\\s+my\\s+(?:attention|ok|answer)\\b|\\bhow(?:'s|\\s+is)\\s+today\\s+looking\\b"
+        "\\bbriefings?\\b|\\bbrief\\s+me\\b|\\bmorning\\s+report\\b|\\bhow(?:'s|\\s+is)\\s+today\\s+looking\\b"
       ],
       "pages": [
         "/jkai"
       ],
       "native": "today",
+      "memberSafe": false
+    },
+    {
+      "id": "needs",
+      "title": "Needs me",
+      "blurb": "The one list of everything that needs John — jkai's questions, broken connections and workflows, builds to test, emails and documents that ask something, his own to-dos, site upkeep, notes and ideas, with dates coming up and changed prices (needs_me); add a to-do, tick off, put off or bring back (needs_me_update). Ask it first for anything waiting, due or to do",
+      "app": "main",
+      "repo": "SR-Main",
+      "status": "live",
+      "toolsets": [
+        "needs"
+      ],
+      "tools": [
+        "needs_me",
+        "needs_me_update"
+      ],
+      "keywords": [
+        "\\bwaiting\\s+(?:on|for)\\s+me\\b|\\b(?:what|anything|something)\\b.*\\bneeds?\\s+(?:me|my|doing)\\b|\\bneeds?\\s+(?:my\\s+)?(?:attention|ok|answer(?:ing)?|signing|paying|a\\s+(?:reply|response|signature))\\b|\\bto-?\\s?dos?\\b|\\bto\\s+do\\s+list\\b|\\bmy\\s+(?:task\\s+)?list\\b|\\bwhat\\b.*\\b(?:have|need|got)\\s+(?:i\\s+)?(?:got\\s+)?to\\s+do\\b|\\b(?:what(?:['’]?s|\\s+is)|anything|bills?|payments?)\\b.*\\b(?:due|overdue|coming\\s+up)\\b|\\btick\\b.*\\boff\\b|\\bmark\\b.*\\bdone\\b|\\bput\\s+(?:it|that|this)\\s+off\\b|\\bsnooze\\b|\\bprices?\\b.*\\bchanged?\\b|\\bdeadlines?\\b"
+      ],
+      "pages": [
+        "/drive"
+      ],
       "memberSafe": false
     },
     {
@@ -1267,7 +1256,7 @@
     {
       "id": "estate",
       "title": "Estate and connections",
-      "blurb": "The estate — hosts and their health, which services answer, and the state of every connected account; pull health data again or test a mail account behind a light confirmation. Reconnecting an account stays on the page",
+      "blurb": "The estate — hosts and their health, which services answer, the state of every connected account, and the open security advisories against what it all runs; pull health data again or test a mail account behind a light confirmation. Reconnecting an account stays on the page",
       "app": "main",
       "repo": "SR-Main",
       "status": "live",
@@ -1277,15 +1266,17 @@
       "tools": [
         "estate_status",
         "connector_status",
+        "security_advisories",
         "connector_resync",
         "connector_test"
       ],
       "keywords": [
-        "\\bestate\\b|\\b(?:servers?|hosts?|boxes)\\s+(?:up|down|healthy|status|ok)\\b|\\bis\\s+(?:everything|anything)\\s+(?:up|down|broken)\\b|\\bconnect(?:ions?|ors?)\\b|\\bresync\\b|\\bre-?sync\\s+(?:whoop|health)\\b"
+        "\\bestate\\b|\\b(?:servers?|hosts?|boxes)\\s+(?:up|down|healthy|status|ok)\\b|\\bis\\s+(?:everything|anything)\\s+(?:up|down|broken)\\b|\\bconnect(?:ions?|ors?)\\b|\\bresync\\b|\\bre-?sync\\s+(?:whoop|health)\\b|\\bsecurity\\s+(?:advisor(?:y|ies)|checks?|scans?|updates?|holes?)\\b|(?<!travel\\s)\\badvisories\\b|\\bvulnerab(?:le|ilit(?:y|ies))\\b|\\bcves?\\b|\\bdependabot\\b"
       ],
       "pages": [
         "/admin/estate",
-        "/admin/connections"
+        "/admin/connections",
+        "/admin/access/security?tab=advisories"
       ],
       "memberSafe": false
     },

@@ -1,8 +1,8 @@
 <script lang="ts">
   // One day of the briefing, opened from the WhatsApp message or the strip.
   //
-  // The message that arrives at 07:00 is eight lines. This is everything the
-  // message had to leave out for that day: the fact sheet it was composed
+  // It opens on what the day came down to (`DayBrief`), as the message did, and
+  // how each of those stands now. Then everything the message had to leave out: the fact sheet it was composed
   // from, section by section, every fact linked back to the room it came from;
   // what did not report; and the message itself, verbatim, so the summary and
   // its evidence can be read against each other.
@@ -11,6 +11,7 @@
   import SectionHead from '$lib/components/sr/SectionHead.svelte';
   import RollupGrid from '$lib/components/jkai/daydream/hub/RollupGrid.svelte';
   import FactList from '$lib/components/jkai/daydream/hub/FactList.svelte';
+  import DayBrief from '$lib/components/jkai/daydream/DayBrief.svelte';
   import BriefingFactors from '$lib/components/jkai/daydream/BriefingFactors.svelte';
   import {
     briefingFactRows,
@@ -32,22 +33,7 @@
   const factors = $derived(Array.isArray(detail?.factors) ? detail.factors : []);
   const connections = $derived(Array.isArray(detail?.connections) ? detail.connections : []);
   const hasFactors = $derived(factors.length > 0 || connections.length > 0);
-  // B is the factor band when there is one; everything after shifts along.
-  const shift = $derived(hasFactors ? 1 : 0);
-
   const dateLabel = $derived(detail?.dateLabel || briefing.title || briefing.id);
-  const titleLines = $derived(
-    detail?.headline ? [detail.headline] : [briefing.title || 'The briefing'],
-  );
-
-  const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-  const letter = (i: number) => ALPHABET[i % ALPHABET.length];
-  // A is the rollup, B the factors when present; the fact sections follow, and
-  // the three closing bands carry on from wherever they stop.
-  const sentLetter = $derived(letter(sections.length + shift + 1));
-  const healthLetter = $derived(letter(sections.length + shift + 2));
-  const stripLetter = $derived(letter(sections.length + shift + 3));
-
   const STATUS_LABEL: Record<BriefingSourceRow['status'], string> = {
     ok: 'reported',
     failed: 'failed',
@@ -72,61 +58,25 @@
 
 <svelte:head><title>Briefing {briefing.id} — jkai</title></svelte:head>
 
-<section class="band flush">
+<section class="band">
   <div class="inner">
-    <SectionHead
-      strapCh={44}
-      kicker="A / {dateLabel}"
-      title={titleLines}
-      strap="Everything the morning message was composed from, kept for the day it describes. Each figure below jumps to the facts behind it; each fact links back to the room that produced it."
+    <DayBrief
+      label={dateLabel}
+      headline={data.brief?.brief.headline ?? detail?.headline ?? (briefing.title || 'The briefing')}
+      brief={data.brief?.brief ?? null}
+      now={data.brief?.now}
+      kept={detail?.matters}
     />
-    <RollupGrid {cells} min={190} />
-    <p class="note">
-      {briefing.status} · started {stamp(briefing.startedAt)} · {factCount} fact{factCount === 1
-        ? ''
-        : 's'} · {briefing.llmCalls} model call{briefing.llmCalls === 1 ? '' : 's'} · ${(
-        briefing.costUsd ?? 0
-      ).toFixed(3)}
-    </p>
   </div>
 </section>
 
-{#if hasFactors}
-  <section class="band anchored" id="sec-factors">
-    <div class="inner">
-      <SectionHead
-        strapCh={44}
-        kicker="B / 19 factors"
-        title={['The morning,', 'factor by factor']}
-        strap="What the composer saw across the {factors.length} factors it watches, and the connections it drew between them. Open a card for the facts behind its line."
-      />
-      <BriefingFactors {factors} {connections} />
-    </div>
-  </section>
-{/if}
-
-{#each sections as section, i (section.slug)}
-  <section class="band anchored" class:sunken={(i + shift) % 2 === 1} id="sec-{section.slug}">
-    <div class="inner">
-      <SectionHead
-        strapCh={44}
-        kicker="{letter(i + shift + 1)} / Fact sheet"
-        title={[section.section]}
-        strap="{section.facts.length} fact{section.facts.length === 1 ? '' : 's'} from {section
-          .facts[0]?.source ?? 'the composer'}."
-      />
-      <FactList rows={briefingFactRows(section.facts)} columns={section.facts.length > 6 ? 2 : 1} />
-    </div>
-  </section>
-{/each}
-
-<section class="band anchored" class:sunken={(sections.length + shift) % 2 === 1} id="sec-as-sent">
+<section class="band anchored sunken" id="sec-as-sent">
   <div class="inner">
     <SectionHead
       strapCh={44}
-      kicker="{sentLetter} / As sent"
+      kicker="As sent"
       title={['The message', 'that went out']}
-      strap="The summary, verbatim. It is written freely and then checked: any number, time or unit not in the fact sheet above and the draft is replaced by the plain facts."
+      strap="Word for word. The opening is written freely and then checked: if it uses a number, time or unit that is not in the fact sheet below, the plain facts are sent instead."
     />
     {#if detail?.verification && !detail.verification.verified}
       <div class="card t-watch replaced">
@@ -152,11 +102,59 @@
   </div>
 </section>
 
-<section class="band anchored" class:sunken={(sections.length + shift) % 2 === 0} id="sec-run-health">
+{#if hasFactors}
+  <section class="band anchored" id="sec-factors">
+    <div class="inner">
+      <SectionHead
+        strapCh={44}
+        kicker="Factor by factor"
+        title={['The day']}
+        strap="What the composer saw across the {factors.length} factors it watches, and the connections it drew between them. Open a card for the facts behind its line."
+      />
+      <BriefingFactors {factors} {connections} />
+    </div>
+  </section>
+{/if}
+
+<section class="band anchored" id="sec-facts">
   <div class="inner">
     <SectionHead
       strapCh={44}
-      kicker="{healthLetter} / Run health"
+      kicker="The fact sheet"
+      title={['What it was', 'made from']}
+      strap="Each figure jumps to the facts behind it; each fact links back to the room that produced it."
+    />
+    <RollupGrid {cells} min={190} />
+    <p class="note">
+      {briefing.status} · started {stamp(briefing.startedAt)} · {factCount} fact{factCount === 1
+        ? ''
+        : 's'} · {briefing.llmCalls} model call{briefing.llmCalls === 1 ? '' : 's'} · ${(
+        briefing.costUsd ?? 0
+      ).toFixed(3)}
+    </p>
+  </div>
+</section>
+
+{#each sections as section, i (section.slug)}
+  <section class="band anchored" class:sunken={i % 2 === 0} id="sec-{section.slug}">
+    <div class="inner">
+      <SectionHead
+        strapCh={44}
+        kicker="Fact sheet"
+        title={[section.section]}
+        strap="{section.facts.length} fact{section.facts.length === 1 ? '' : 's'} from {section
+          .facts[0]?.source ?? 'the composer'}."
+      />
+      <FactList rows={briefingFactRows(section.facts)} columns={section.facts.length > 6 ? 2 : 1} />
+    </div>
+  </section>
+{/each}
+
+<section class="band anchored" class:sunken={sections.length % 2 === 0} id="sec-run-health">
+  <div class="inner">
+    <SectionHead
+      strapCh={44}
+      kicker="Run health"
       title={['What did not', 'report']}
       strap="A source that failed is named with its real error rather than silently skipped, and every gap the composer declared is a section the model was forbidden to fill."
     />
@@ -198,11 +196,11 @@
   </div>
 </section>
 
-<section class="band" class:sunken={(sections.length + shift) % 2 === 1}>
+<section class="band" class:sunken={sections.length % 2 === 1}>
   <div class="inner">
     <SectionHead
       strapCh={44}
-      kicker="{stripLetter} / The archive"
+      kicker="The archive"
       title={['Every day', 'kept']}
       strap="The last thirty briefings. Each is its own page at the address the morning message links to."
     />

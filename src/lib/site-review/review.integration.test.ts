@@ -117,13 +117,24 @@ describe.skipIf(!enabled)('the daily review, from choosing a page to whether it 
     if (other.ok) asked.push(other.slug);
     expect(new Set(asked).size).toBe(2);
     expect(await askFor({ text: `${text} And who by.`, from: 'on the site' }, later(1))).toMatchObject({ slug: asked[1], already: true });
+    // Asked for again, now: the item that was waiting starts, and there is still one of it.
+    expect((await queueItem(asked[1]))?.handoff.startAt ?? null).toBeNull();
+    expect(await askFor({ text: `${text} And who by.`, from: 'on the site', start: true }, later(1))).toMatchObject({ slug: asked[1], already: true, started: true });
+    expect((await queueItem(asked[1]))?.handoff.startAt).toBe(later(1).toISOString());
+    const now = await askFor({ text: `${text} Today.`, from: 'on the site', start: true, at: { repo: 'SR-Main', page: '/projects/x/' } }, later(1));
+    expect(now).toMatchObject({ ok: true, already: false, started: true });
+    if (now.ok) {
+      expect((await queueItem(now.slug))?.handoff).toMatchObject({ state: 'queued', repo: 'SR-Main', startAt: later(1).toISOString() });
+      expect(await dropItem(now.slug)).toBeDefined();
+      asked.push(now.slug);
+    }
     // Changing his mind takes it out of line, and asking again puts it back in.
     expect(await dropItem(asked[0])).toEqual({ ok: true });
     expect(await queueItem(asked[0])).toBeNull();
     const again = await askFor({ text, from: 'on the site' }, later(2));
     expect(again).toMatchObject({ ok: true, already: false });
     if (again.ok) asked.push(again.slug);
-    expect((await queueItem(asked[2]))?.detail).toBe(text);
+    expect((await queueItem(asked[3]))?.detail).toBe(text);
   });
 
   it('does not use up a page’s turn when the review fails', async () => {

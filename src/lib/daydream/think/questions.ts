@@ -45,7 +45,8 @@ export const OUTCOMES = [
 export type Outcome = (typeof OUTCOMES)[number];
 
 /**
- * One question every four hours, so four or five in a waking day.
+ * One question every four hours, so four or five in a waking day, unless he
+ * moves the pace (`../pace.ts`), which passes its own length to `slotAt`.
  *
  * It was 45 minutes until 2026-12-23. In the 30 days before, 268 cycles ran and
  * 183 wrote nothing, on 10.5M prompt tokens. The heartbeat still wakes every 45

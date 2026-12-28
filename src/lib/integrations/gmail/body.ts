@@ -32,6 +32,14 @@ export function htmlToPlainText(html: string | null | undefined): string {
     .trim();
 }
 
+/**
+ * Without its links. A marketing email's plain half is mostly tracking addresses
+ * of five hundred characters each, so cut to a length it is links and nothing
+ * else: the offer's last day and its terms are at the bottom.
+ */
+export const withoutLinks = (text: string): string =>
+  text.replace(/[[(<]?https?:\/\/[^\s\])>]+[\])>]?/g, '').replace(/[ \t]+/g, ' ').replace(/^ | $/gm, '').replace(/\n{3,}/g, '\n\n').trim();
+
 /** The plain text when the sender wrote any, else the HTML half as text. */
 export function readableBody(msg: { bodyText?: string; bodyHtml?: string }): string {
   return msg.bodyText?.trim() ? msg.bodyText : htmlToPlainText(msg.bodyHtml);

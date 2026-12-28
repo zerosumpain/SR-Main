@@ -42,7 +42,7 @@ export interface PushPayload {
   /** Explicit routing. Callers that predate the routing table omit it. */
   category?: string;
   /** Override the category's route for this one alert: a budgeted push over
-   *  its cap is written with both channels off (`$lib/jkai/delivery-push`). */
+   *  its cap is written with both channels off. */
   channels?: { whatsapp?: boolean; native?: boolean };
 }
 
@@ -57,7 +57,7 @@ export interface PushPayload {
 export function categoryForUrl(url: string | undefined): string {
   if (!url) return 'system';
   if (url.startsWith('/jkai/develop') || url.startsWith('/releases/work') || url.startsWith('/releases/ideas')) return 'build';
-  if (url.startsWith('/jkai/canvas') || url.startsWith('/jkai/builds')) return 'build';
+  if (url.startsWith('/jkai/canvas')) return 'build';
   if (url.startsWith('/jkai/intel')) return 'intel';
   if (url.startsWith('/jkai')) return 'chat';
   if (url.startsWith('/health')) return 'health';

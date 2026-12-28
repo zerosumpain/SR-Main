@@ -5,8 +5,11 @@ import { quotaGuard, type Depth } from '$lib/daydream/budget';
 import { resolveDaydreamModel } from '$lib/daydream/model';
 import { runThink, MAX_ROUNDS } from '$lib/daydream/think/run';
 import { SETTINGS_ENABLED_KEY, errMsg } from '$lib/daydream/types';
-import { THINK_CADENCE_MS, slotAt } from '$lib/daydream/think/questions';
+import { questionLabel } from '$lib/daydream/think/notes';
+import { questionAt, slotAt } from '$lib/daydream/think/questions';
+import { questionMs } from '$lib/daydream/pace.server';
 import { lastThinkAt } from '$lib/daydream/think/notes.server';
+import { checkWords } from '$lib/daydream/looks';
 import type { ActivityHandler } from '../types';
 
 const NAME = 'daydream-think';
@@ -26,7 +29,7 @@ const ROUNDS_BY_DEPTH: Record<Depth, number> = { minimal: 3, standard: 5, deep: 
 /**
  * The think loop — one question, investigated with tools, 0–2 cited notes.
  *
- * Once every four-hour slot of waking time, at the first quiet moment in it, the
+ * Once every slot of waking time (four hours unless he changes the pace), at the first quiet moment in it, the
  * clock picks a channel × outcome pair (`think/questions.ts`), the model investigates it with ONE of two
  * read-only tool sets (`think/tools.ts`), and whatever survives the citation
  * audit goes to the owner through `notifyOwner`. It never proposes a change to
@@ -76,11 +79,12 @@ export const daydreamThink: ActivityHandler = {
     }
     const chasedBit = chased ? ` · ${chased} chased` : '';
 
-    // One question a slot. The activity itself still wakes every 45 minutes, for
-    // the work above and to find a quiet moment inside the slot.
-    const last = await lastThinkAt();
-    if (last && slotAt(last) === slotAt(now)) {
-      const next = new Date((slotAt(now) + 1) * THINK_CADENCE_MS).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/London' });
+    // One question a slot, and the slot is as long as the pace he set makes it
+    // (`pace.ts`). The activity itself wakes more often, for the work above and
+    // to find a quiet moment inside the slot.
+    const [last, slotMs] = await Promise.all([lastThinkAt(), questionMs()]);
+    if (last && slotAt(last, slotMs) === slotAt(now, slotMs)) {
+      const next = new Date((slotAt(now, slotMs) + 1) * slotMs).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/London' });
       return { outcome: 'skipped', summary: `this slot's question is done — next from ${next}${chasedBit}` };
     }
 
@@ -102,11 +106,17 @@ export const daydreamThink: ActivityHandler = {
     }
 
     await guard.begin();
+    // Shown on /jkai/daydreams/working while it runs.
+    const { openLook } = await import('$lib/daydream/looks.server');
+    const asked = questionAt(now, slotMs);
+    const live = await openLook({ kind: 'question', items: [], groups: [], question: questionLabel(asked.channel, asked.outcome) ?? undefined }, now);
     let result;
     try {
-      result = await runThink({ now, maxRounds: ROUNDS_BY_DEPTH[budget.plan.depth] });
+      result = await runThink({ now, slotMs, maxRounds: ROUNDS_BY_DEPTH[budget.plan.depth], onStep: live.step, onCheck: live.checking });
     } catch (err) {
       return { outcome: 'error', summary: errMsg(err) };
+    } finally {
+      await live.close();
     }
     const quota = await guard.end();
     // A research cycle with no interest due asks nothing and spends nothing.
@@ -123,6 +133,7 @@ export const daydreamThink: ActivityHandler = {
       ...(result.subjects?.folded || result.subjects?.revised
         ? [`subjects: ${result.subjects.folded} repeat${result.subjects.folded === 1 ? '' : 's'} folded, ${result.subjects.revised} revised`]
         : []),
+      ...(checkWords(result.checks)),
       ...(result.focus ? [`on: ${result.focus.slice(0, 60)}`] : []),
       ...(result.notified ? [`${result.notified} sent`] : []),
       ...(result.acted ? [`${result.acted} done by itself`] : []),

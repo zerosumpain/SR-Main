@@ -11,6 +11,8 @@ import { recordVote } from '$lib/briefing/feedback';
 import { isBriefingDay, NATIVE_DAYS_MAX, toNativeBriefing } from '$lib/briefing/native';
 import { getOwnerEmails } from '$lib/server/access';
 import { loadToday } from '$lib/today/today.server';
+import { NEEDS_HREF } from '$lib/today/needs-state';
+import { loadWaiting } from '$lib/today/waiting.server';
 import { refuseUnlessOwner } from './owner-only';
 
 const MARKDOWN_CAP = 6000;
@@ -19,7 +21,7 @@ register({
   name: 'briefing_get',
   effect: 'read',
   description:
-    "John's morning briefing for one day (default the newest): the headline, the factor cards with their one-line readings, the connections between them, the gaps it could not fill, and the full text. Use for \"what did my briefing say\" or a question about a past morning. Returns the page link. Read-only.",
+    "John's morning briefing for one day (default the newest): the headline, what the day came down to (`matters`: at most three, each with why and the next step), the factor cards with their one-line readings, the connections between them, the gaps it could not fill, and the full text. Use for \"what did my briefing say\" or a question about a past morning. Returns the page link. Read-only.",
   parameters: {
     type: 'object',
     properties: { day: { type: 'string', description: 'The day as YYYY-MM-DD. Omit for the newest briefing.' } },
@@ -48,6 +50,7 @@ register({
         verified: b.verified,
         mode: b.mode,
         url: `/jkai/daydreams/briefing/${encodeURIComponent(b.day)}`,
+        matters: b.matters,
         factors: b.factors.map((f) => ({ label: f.label, group: f.group, status: f.status, headline: f.headline, salience: f.salience })),
         connections: b.connections,
         gaps: b.gaps,
@@ -62,7 +65,7 @@ register({
   name: 'today_overview',
   effect: 'read',
   description:
-    "John's day at a glance, from the same loader as the /jkai desk and the phone's first screen: what needs him (double-checks waiting for his OK, daydream reports back, development features blocked on a question or a merge), the latest briefing's headline, health readiness, alert counts, connections needing attention and his last thread. Use for \"what needs me\", \"what's waiting on me\" or \"how's today looking\". Each section is null when it could not be read. Read-only.",
+    "John's day at a glance, from the same loader as the /jkai desk and the phone's first screen: how many things need him and the first few, the latest briefing's headline, health readiness, alert counts and his last thread. Use for \"how's today looking\". For what needs him, what is waiting on him or his to-dos, use needs_me, which has all of it. Each section is null when it could not be read. Read-only.",
   parameters: { type: 'object', properties: {}, required: [] },
   category: 'Briefing',
   toolset: 'briefing',
@@ -71,11 +74,12 @@ register({
     const refused = refuseUnlessOwner('today_overview', ctx);
     if (refused) return refused;
     // No news: reading it stamps the owner's "new since you looked" visit.
-    const today = await loadToday({
-      ownerKey: getOwnerEmails()[0] ?? 'owner',
-      sections: ['needsYou', 'briefing', 'health', 'alerts', 'connections', 'lastThread'],
-    });
-    return { success: true, data: { ...today, links: { daydreams: '/jkai/daydreams', work: '/releases/work', health: '/health' } } };
+    const [today, needs] = await Promise.all([
+      loadToday({ ownerKey: getOwnerEmails()[0] ?? 'owner', sections: ['briefing', 'health', 'alerts', 'lastThread'] }),
+      loadWaiting({ held: true }).catch(() => null),
+    ]);
+    const needsHim = needs && { count: needs.count, first: needs.items.slice(0, 5).map((i) => i.title), couldNotRead: needs.missing };
+    return { success: true, data: { ...today, needsHim, links: { needsHim: NEEDS_HREF, daydreams: '/jkai/daydreams', health: '/health' } } };
   },
 });
 

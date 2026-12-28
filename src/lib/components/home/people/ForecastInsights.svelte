@@ -1,7 +1,7 @@
 <script lang="ts">
   /**
    * What changed, where next, and a week of health — the forecast's reading
-   * of the people a viewer may see. Drawn on the owner's Forecast page and,
+   * of the people a viewer may see. Drawn on the owner's Patterns & forecast page and,
    * for a member, on /home/people; both loads scope what they pass in (a
    * member's health is their own and no one else's, not even a ward's).
    */

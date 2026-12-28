@@ -31,6 +31,9 @@ import type { ProjectCard } from '$lib/projects/cards';
 // Flipper (2026-12-21) is a workbench for one person's own device. It is also
 // its own app (zerosumpain/SR-Flipper) and refuses anyone but the owner; Main
 // keeps only this card.
+//
+// Scribe Bridge (2026-12-26) carries one person's own notes between OneNote and
+// a Kindle. Also its own app, which refuses anyone but the owner itself.
 export const OWNER_ONLY_CARDS: ProjectCard[] = [
   {
     key: 'spend',
@@ -55,6 +58,19 @@ export const OWNER_ONLY_CARDS: ProjectCard[] = [
     blurb:
       'A workbench for the Flipper Zero. It connects when the device is plugged in, installs firmware and apps, moves files, backs up settings, and shows the screen live. It also keeps version numbers beside the latest and lists new releases from the repositories worth watching.',
     chips: 'WebSerial · firmware · app catalogue · owner only · independent app',
+    ownerOnly: true,
+    separateApp: true,
+  },
+  {
+    key: 'scribe-bridge',
+    href: '/projects/scribe-bridge',
+    label: 'Open Scribe Bridge',
+    kind: 'Tool',
+    tag: 'Private · OneNote and the Kindle Scribe',
+    title: 'Scribe Bridge — OneNote on the Kindle, and Back',
+    blurb:
+      'Sends the OneNote pages I choose to my Kindle Scribe at set times, and puts what I write on them back on the page they came from. Every sheet carries a code, so it finds its way home even if the Kindle renames the file. It writes in one marked box and leaves the rest of the note alone.',
+    chips: 'OneNote · Send to Kindle · handwriting · owner only · independent app',
     ownerOnly: true,
     separateApp: true,
   },

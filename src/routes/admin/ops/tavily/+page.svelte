@@ -109,7 +109,7 @@
   <section class="nm-sec">
     <div class="nm-sec-hd">
       <span class="sr-label-tight">Search balancer</span>
-      <span class="nm-sec-meta">by how much of each month is left</span>
+      <span class="nm-sec-meta">Brave first while its free searches last, then Tavily</span>
     </div>
     <div class="nm-table-scroll">
       <table class="nm-table fit">
@@ -140,10 +140,11 @@
                 {#if !balancer.configured[p]}—
                 {:else if p === 'tavily'}
                   {account?.limit != null ? `${fmt(Math.max(0, account.limit - account.used))} / ${fmt(account.limit)}` : account ? 'no cap' : '—'}
-                {:else if audit?.braveQuota?.limit != null}
+                {:else if audit?.braveQuota?.limit}
                   {fmt(audit.braveQuota.remaining ?? 0)} / {fmt(audit.braveQuota.limit)}
-                {:else}
-                  <span title="Brave reports its allowance on each response; none recorded yet">not reported yet</span>
+                {:else if balancer.braveFree.used != null}
+                  <span title="Brave has no monthly cap. This counts our own searches against the free credit in the plan">{fmt(Math.max(0, balancer.braveFree.limit - balancer.braveFree.used))} / {fmt(balancer.braveFree.limit)} free</span>
+                {:else}—
                 {/if}
               </td>
               <td class="num mono">{balancer.configured[p] ? pct(balancer.share[p]) : '—'}</td>
@@ -158,7 +159,8 @@
       </table>
     </div>
     <p class="empty-note small">
-      "Share now" is the proportion of ordinary searches each provider is drawing at the moment. Searches that need a
+      "Share now" shows which provider takes an ordinary search at the moment: Brave while it has free searches left this
+      month, then Tavily. Past both, Brave again, which costs less per search. Searches that need a
       written answer or advanced depth, and queries too long for Brave, go to Tavily first; a search over Brave's burst
       limit goes to Tavily; a provider that fails hands the search to the other. Retries count those second attempts.
       Extraction is Tavily-only.

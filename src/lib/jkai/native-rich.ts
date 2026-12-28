@@ -326,3 +326,23 @@ export function nativePanel(metadata: Record<string, unknown>): PanelPage | null
   return sections.length ? { ...page, sections } : null;
 }
 
+export interface NativeSteps {
+  approach: string | null;
+  steps: Array<{ title: string; status: string }>;
+}
+
+/** How jkai went about the turn: its approach and the checklist, for the app. */
+export function nativeSteps(metadata: Record<string, unknown>): NativeSteps | null {
+  const raw = (metadata.steps ?? null) as { approach?: unknown; steps?: unknown } | null;
+  const steps = (Array.isArray(raw?.steps) ? raw.steps : []).flatMap((step) => {
+    const s = (step ?? {}) as Record<string, unknown>;
+    const title = str(s.title);
+    return title ? [{ title, status: str(s.status) ?? 'todo' }] : [];
+  });
+  return steps.length ? { approach: str(raw?.approach), steps } : null;
+}
+
+/** What jkai offered to do next, in its own words. A tap sends one back. */
+export function nativeNext(metadata: Record<string, unknown>): string[] {
+  return (Array.isArray(metadata.next) ? metadata.next : []).flatMap((m) => str(m) ?? []).slice(0, 3);
+}

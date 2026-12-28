@@ -1,7 +1,7 @@
 import type { PageServerLoad } from './$types';
 import { emptyHouseSummary, houseSummary, searchUtterances } from '$lib/alexa/store.server';
-import { getHomeAssistantService } from '$lib/integrations/homeassistant/service';
-import { DEVICES_TEMPLATE, houseOnly, summariseDevices, type DevicesPayload } from '$lib/home/devices';
+import { houseOnly } from '$lib/home/devices';
+import { readDevices } from '$lib/home/devices.server';
 import { errMsg } from '$lib/home/presence/types';
 import { loadHousehold } from '$lib/home/presence/household';
 import { loadHoldContext } from '$lib/home/presence/location-hold.server';
@@ -27,15 +27,6 @@ async function settle<T>(what: string, p: Promise<T>): Promise<{ value: T | null
     console.error(`[home] ${what} failed:`, errMsg(err));
     return { value: null, error: errMsg(err) };
   }
-}
-
-async function devices() {
-  const service = getHomeAssistantService();
-  if (!service.isConfigured()) throw new Error('Home Assistant is not configured on this server');
-  const res = await service.renderTemplate(DEVICES_TEMPLATE);
-  if (!res.success) throw new Error(res.error ?? 'template call failed');
-  const raw = (res.data as { result?: unknown } | undefined)?.result ?? res.data;
-  return summariseDevices((typeof raw === 'string' ? JSON.parse(raw) : raw) as DevicesPayload);
 }
 
 async function people(event: Parameters<PageServerLoad>[0]) {
@@ -79,7 +70,7 @@ export const load: PageServerLoad = async (event) => {
     settle('family', people(event)),
     hearsVoice ? settle('echoes', houseSummary({ days: 1 })) : Promise.resolve({ value: null, error: null }),
     hearsVoice ? settle('voice', searchUtterances({ limit: 6 })) : Promise.resolve({ value: null, error: null }),
-    settle('devices', devices().then((d) => (access.level === 'owner' ? d : houseOnly(d)))),
+    settle('devices', readDevices().then((d) => (access.level === 'owner' ? d : houseOnly(d)))),
   ]);
   return {
     // Not awaited: the day ahead streams in under the people card.

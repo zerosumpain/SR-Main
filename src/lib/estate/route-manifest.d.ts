@@ -5,4 +5,6 @@ declare module 'virtual:sr-route-manifest' {
     kind: 'api' | 'page';
     methods: string[];
   }>;
+  /** Every address served, redirects and layout-reset pages included. */
+  export const ROUTE_ADDRESSES: string[];
 }

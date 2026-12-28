@@ -49,12 +49,6 @@ describe('ci-deploy-sidecars manifest', () => {
     expect(unit.endsWith('.service')).toBe(true);
   });
 
-  it('does NOT include jkai-builder — it has an apply-when-idle path of its own', () => {
-    // Restarting the builder kills the `pi` process of any build in flight, with
-    // no resume. ci-stage-builder.sh stages and a watchdog applies when idle.
-    expect(entries.map((e) => e.name)).not.toContain('jkai-builder');
-  });
-
   it('the BUILD half runs in prebuild, not release', () => {
     // This is the bug that shipped: the build ran from ci-release.sh, whose job
     // deliberately has no `npm ci`. Every sidecar warned, the script exited 0,
@@ -76,7 +70,7 @@ describe('ci-deploy-sidecars manifest', () => {
     const prebuild = ci.slice(start, end);
     expect(prebuild).toContain('npm run build:release-sidecars');
     const releaseSidecars = readFileSync(join(ROOT, 'scripts/build-release-sidecars.sh'), 'utf8');
-    for (const script of ['build:builder', 'build:codex-bridge', 'build:wa-worker']) {
+    for (const script of ['build:codex-bridge', 'build:wa-worker']) {
       expect(releaseSidecars, `${script}: missing from the coherent release candidate`).toContain(
         `npm run ${script}`,
       );
@@ -120,22 +114,10 @@ describe('ci-deploy-sidecars manifest', () => {
     const ci = readFileSync(join(ROOT, '.github/workflows/ci.yml'), 'utf8');
     const invocation = (script: string) => ci.indexOf(`run: ./scripts/${script}`);
     const stageSidecars = invocation('ci-stage-sidecars.sh');
-    const stageBuilder = invocation('ci-stage-builder.sh');
     const release = invocation('ci-release.sh');
     expect(stageSidecars, 'ci.yml must run ci-stage-sidecars.sh').toBeGreaterThan(-1);
-    expect(stageBuilder, 'ci.yml must run ci-stage-builder.sh').toBeGreaterThan(-1);
     expect(release, 'ci.yml must run ci-release.sh').toBeGreaterThan(-1);
     expect(stageSidecars, 'stage the systemd sidecars before the release applies them').toBeLessThan(release);
-    expect(stageBuilder, 'stage the builder sidecar before the release').toBeLessThan(release);
-  });
-
-  it('does not make the builder candidate eligible until the web SHA is public', () => {
-    const stage = readFileSync(join(ROOT, 'scripts/ci-stage-builder.sh'), 'utf8');
-    const release = readFileSync(join(ROOT, 'scripts/ci-release.sh'), 'utf8');
-    expect(stage).not.toContain('pending.tmp');
-    expect(release.indexOf('wait_for_public_release "$SHA"')).toBeLessThan(
-      release.indexOf('builder-releases/pending.tmp'),
-    );
   });
 
   it('the stage script never restarts a service — that is the apply half\'s job', () => {
@@ -154,7 +136,6 @@ describe('ci-deploy-sidecars manifest', () => {
     expect(stage).not.toMatch(/exit 0\s*$/);
     const workflow = readFileSync(join(ROOT, '.github/workflows/ci.yml'), 'utf8');
     expect(workflow).not.toContain('ci-stage-sidecars.sh ||');
-    expect(workflow).not.toContain('ci-stage-builder.sh ||');
   });
 
   it('runtime apply remains recoverable and non-fatal after restoring a failed service', () => {

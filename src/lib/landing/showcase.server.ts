@@ -24,6 +24,7 @@ import { fromStoredMetric } from '$lib/constants/apple-health-scale';
 import { HEALTH_TIMEZONE, localToday } from '$lib/constants/health-day';
 import { heroDayBounds } from '$lib/server/hero-slot-policy';
 import { PAIR_CODE_TTL_MS, DEVICE_TOKEN_TTL_MS } from '$lib/server/native-auth';
+import { questionMs } from '$lib/daydream/pace.server';
 import { CHANNELS, THINK_CADENCE_MS } from '$lib/daydream/think/questions';
 import { ACTIVE_HOURS } from '$lib/daydream/budget';
 import { IMPACT_WINDOW_DAYS, LOOP_START } from '$lib/daydream/impact';
@@ -100,8 +101,8 @@ const daydreamImpact = memoised<DaydreamShowcase['impact']>(
   { name: 'daydream impact', ttlMs: 5 * MIN, budgetMs: BUDGET_MS, fallback: null, holdBy: localToday },
 );
 
-function daydreamRules(): DaydreamShowcase['rules'] {
-  const cadenceMinutes = THINK_CADENCE_MS / MIN;
+function daydreamRules(slotMs: number): DaydreamShowcase['rules'] {
+  const cadenceMinutes = slotMs / MIN;
   return {
     cadenceMinutes,
     activeHours: { start: ACTIVE_HOURS.start, end: ACTIVE_HOURS.end },
@@ -229,7 +230,7 @@ export interface LoadShowcaseOptions {
 }
 
 export async function loadShowcase(now = new Date(), opts: LoadShowcaseOptions = {}): Promise<ShowcaseData> {
-  const rules = daydreamRules();
+  const rules = daydreamRules(await questionMs().catch(() => THINK_CADENCE_MS));
 
   // Local preview only: the synthetic database has nothing to count. The
   // import sits inside the dev branch so a production build drops the module.

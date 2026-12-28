@@ -10,7 +10,7 @@
   import { categoryLabel, type PersonPattern } from '$lib/home/presence/patterns';
   import { mins } from './format';
 
-  let { person, names, onplace }: { person: PersonPattern; names: Record<string, string>; onplace?: (p: PersonPattern['places'][number]) => void } = $props();
+  let { person, names, onplace, tripsFor }: { person: PersonPattern; names: Record<string, string>; onplace?: (p: PersonPattern['places'][number]) => void; /** The trips to a place. */ tripsFor?: (p: PersonPattern['places'][number]) => string } = $props();
 
   const rows = $derived(person.places.filter((p) => p.category !== 'home').slice(0, 15));
   const home = $derived(person.places.find((p) => p.category === 'home') ?? null);
@@ -50,7 +50,7 @@
                 <span class="n">{Math.round(r.hours)}</span>
               </div>
             </td>
-            <td>{r.visits}<small>{r.days} {r.days === 1 ? 'day' : 'days'} · {pct(r.weekdayShare)} wkdy</small></td>
+            <td>{#if tripsFor}<a href={tripsFor(r)} title="Open the trips">{r.visits}</a>{:else}{r.visits}{/if}<small>{r.days} {r.days === 1 ? 'day' : 'days'} · {pct(r.weekdayShare)} wkdy</small></td>
             <td>{r.arrives}</td>
             <td>{mins(r.medianStay)}</td>
             <td>{r.medianTravelIn ? mins(r.medianTravelIn) : '—'}{#if r.medianTravelIn}<small>{pct(r.activeShare)} on foot{r.stayPerTravel != null ? ` · ${r.stayPerTravel}× stay` : ''}</small>{/if}</td>
@@ -84,6 +84,10 @@
   .pl-btn:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
+  }
+  td a {
+    color: inherit;
+    text-underline-offset: 3px;
   }
   .pp-home {
     margin: 0 0 10px;

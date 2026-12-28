@@ -5,7 +5,7 @@ const h = (init: Record<string, string> = {}) => new Headers(init);
 
 describe('defaultsToNoStore', () => {
   it('applies to silent owner pages and APIs, including the gate 401', () => {
-    expect(defaultsToNoStore('/api/jkai/builds', h({ 'Content-Type': 'application/json' }))).toBe(true);
+    expect(defaultsToNoStore('/api/jkai/monitors', h({ 'Content-Type': 'application/json' }))).toBe(true);
     expect(defaultsToNoStore('/admin', h())).toBe(true);
     expect(defaultsToNoStore('/admin/access', h({ 'Content-Type': 'text/html' }))).toBe(true);
     expect(defaultsToNoStore('/jkai/develop/__data.json', h())).toBe(true);

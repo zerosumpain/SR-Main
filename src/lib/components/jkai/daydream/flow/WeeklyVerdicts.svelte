@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Twelve weeks of notes as stacked bars: worth knowing (petrol), not for me
+  // Twelve weeks of notes as stacked bars: worth knowing (petrol), turned down
   // (orange), not answered (hatched outline). One axis — counts — and the week
   // the question-led loop started marked on it, so "is it better than the old
   // engine?" is answered by looking.
@@ -54,7 +54,7 @@
 <figure class="wv">
   <div class="legend" aria-hidden="true">
     <span><i class="sw useful"></i>Worth knowing</span>
-    <span><i class="sw no"></i>Not for me</span>
+    <span><i class="sw no"></i>Turned down</span>
     <span><i class="sw open"></i>Not answered</span>
   </div>
   <div class="plot" bind:clientWidth={cw}>
@@ -99,7 +99,7 @@
           height={ih + 10}
           tabindex="0"
           role="button"
-          aria-label="Week of {label(w.start)}: {w.noticed} notes, {w.useful} worth knowing, {w.notUseful} not for me, {w.undecided} not answered"
+          aria-label="Week of {label(w.start)}: {w.noticed} notes, {w.useful} worth knowing, {w.notUseful} turned down, {w.undecided} not answered"
           onmouseenter={() => (hover = i)}
           onmouseleave={() => (hover = null)}
           onfocus={() => (hover = i)}
@@ -113,7 +113,7 @@
       <div class="tip" style="left: {((PAD.l + hover * slot + slot / 2) / W) * 100}%">
         <p class="tip-h">Week of {label(w.start)}{w.engine === 'legacy' ? ' · old engine' : w.engine === 'mixed' ? ' · both engines' : ''}</p>
         <p><i class="sw useful"></i>{w.useful} worth knowing</p>
-        <p><i class="sw no"></i>{w.notUseful} not for me</p>
+        <p><i class="sw no"></i>{w.notUseful} turned down</p>
         <p><i class="sw open"></i>{w.undecided} not answered</p>
         <p class="tip-f">{rate(w)}</p>
       </div>
@@ -122,7 +122,7 @@
   <details class="table-view">
     <summary>Show as a table</summary>
     <table>
-      <thead><tr><th>Week of</th><th>Spotted</th><th>Worth knowing</th><th>Not for me</th><th>Not answered</th><th>Engine</th></tr></thead>
+      <thead><tr><th>Week of</th><th>Spotted</th><th>Worth knowing</th><th>Turned down</th><th>Not answered</th><th>Engine</th></tr></thead>
       <tbody>
         {#each weeks as w (w.start)}
           <tr><td>{label(w.start)}</td><td>{w.noticed}</td><td>{w.useful}</td><td>{w.notUseful}</td><td>{w.undecided}</td><td>{w.engine === 'none' ? '—' : w.engine === 'loop' ? 'new loop' : w.engine === 'legacy' ? 'old engine' : 'both'}</td></tr>

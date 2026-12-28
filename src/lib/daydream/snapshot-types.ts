@@ -24,7 +24,7 @@ export interface Candidate {
   /** Deterministic, rule-generated, always present. A thought must be
    *  explainable without ever having called a model. */
   explanation: string;
-  /** 0..1 BEFORE the learned weight is applied. */
+  /** 0..1. */
   rawScore: number;
   /** Every input to `rawScore`, named. Never show an unexplained number. */
   components: Record<string, number>;

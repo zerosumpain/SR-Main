@@ -269,7 +269,7 @@ const DAY_MS = 24 * 3_600_000;
 function chargeQuiz(tvId: string, now = Date.now()): void {
   const recent = (quizStarts.get(tvId) ?? []).filter((t) => now - t < DAY_MS);
   if (recent.length >= QUIZZES_PER_TV_DAY) {
-    throw new GameError(429, `That is ${QUIZZES_PER_TV_DAY} quizzes on this TV today — the limit. Try Kelloggle or Codenames.`);
+    throw new GameError(429, `That is ${QUIZZES_PER_TV_DAY} quizzes on this TV today — the limit. Try Kelloggle or Spy Words.`);
   }
   recent.push(now);
   quizStarts.set(tvId, recent);

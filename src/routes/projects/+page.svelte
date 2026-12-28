@@ -115,10 +115,10 @@
       href: `/projects/${project.slug}/`,
       label: `View ${project.title ?? 'project'}`,
       kind: 'AI Built',
-      tag: meta.tag || formatDate(project.createdAt),
+      tag: meta.tag || (project.createdAt ? formatDate(project.createdAt) : ''),
       title: meta.heading,
       blurb: meta.blurb,
-      chips: `${project.iterationsCompleted} iteration${project.iterationsCompleted === 1 ? '' : 's'}`,
+      chips: project.source === 'app' ? 'One page' : `${project.iterationsCompleted} iteration${project.iterationsCompleted === 1 ? '' : 's'}`,
       ...('locked' in project && project.locked ? { locked: true as const } : {}),
     };
   }
@@ -127,7 +127,8 @@
   // /projects, so removing it deletes those files. A change request's page
   // lives in the repo and is deployed — there is nothing to delete, and only
   // the card is withdrawn. Deleting the route is a code change, not a button.
-  async function removeProject(buildId: string, slug: string, source: 'repo' | 'build') {
+  // A one-page app has no button: taking its file out of the repository removes it.
+  async function removeProject(buildId: string, slug: string, source: 'repo' | 'build' | 'app') {
     const question =
       source === 'repo'
         ? `Remove the card for "${slug}"? The page stays in the repo and stays deployed — this only takes it off this index.`
@@ -135,12 +136,11 @@
     if (!confirm(question)) return;
     removing = buildId;
     try {
-      const res = await fetch(
-        source === 'repo'
-          ? `/api/jkai/builds/${buildId}/project-card`
-          : `/api/jkai/builds/${buildId}/unpublish`,
-        { method: source === 'repo' ? 'DELETE' : 'POST' },
-      );
+      const res = await fetch('/api/projects/remove', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: buildId }),
+      });
       if (res.ok) {
         projects = projects.filter((p) => p.id !== buildId);
       }
@@ -191,7 +191,7 @@
           {toggling === e.key ? '…' : isPub(e.key) ? 'Public' : 'Private'}
         </button>
       {/if}
-      {#if build}
+      {#if build && build.source !== 'app'}
         <button
           class="ctl danger"
           onclick={() => removeProject(build.id, build.slug!, build.source)}

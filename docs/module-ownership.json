@@ -8,7 +8,8 @@
       "paths": [
         "/drive",
         "/api/files",
-        "/api/file-shares"
+        "/api/file-shares",
+        "/api/photos"
       ],
       "excludedPaths": [],
       "stagedPaths": [],
@@ -29,10 +30,8 @@
       "requiredTables": [
         "drive_folder_settings",
         "drive_intel_outbox",
-        "file_analyses",
         "file_embeddings",
         "file_share_token",
-        "mail_attachment_files",
         "workflow_files"
       ],
       "ownedSchema": "drive",
@@ -64,7 +63,7 @@
         ".github/workflows/check.yml",
         ".github/workflows/release.yml"
       ],
-      "executionOwner": "Health HTTP requests; hourly WHOOP scheduler remains Main-owned",
+      "executionOwner": "Health HTTP requests; hourly WHOOP scheduler remains Main-owned; Landgrab ingest runs in the Health worker",
       "migrationAuthor": "zerosumpain/SR-Main",
       "schemaExecutor": "zerosumpain/SR-Main",
       "requiredTables": [
@@ -79,6 +78,7 @@
         "api_secrets",
         "apple_health_metrics",
         "apple_sleep_stages",
+        "daydream_trail",
         "entity",
         "fact",
         "health_sync_jobs",
@@ -89,10 +89,19 @@
         "research_session",
         "route_waypoints",
         "source",
+        "whoop_body_measurements",
         "whoop_cycles",
         "whoop_recovery",
         "whoop_sleep",
         "whoop_workouts"
+      ],
+      "ownedSchema": "health",
+      "ownedTables": [
+        "geo_capture_events",
+        "geo_claims",
+        "geo_daily_snapshot",
+        "geo_tile_state",
+        "named_section_segments"
       ]
     },
     {
@@ -298,16 +307,6 @@
         "channels",
         "claude_session_stages",
         "claude_sessions",
-        "codegraph_assessments",
-        "codegraph_edges",
-        "codegraph_episodes",
-        "codegraph_lessons",
-        "codegraph_node_episodes",
-        "codegraph_node_lessons",
-        "codegraph_nodes",
-        "codegraph_queries",
-        "codegraph_snapshots",
-        "codegraph_sources",
         "custom_tools",
         "datastore_audit_log",
         "datastore_collections",
@@ -340,7 +339,6 @@
         "entity",
         "entity_mention",
         "fact",
-        "file_analyses",
         "file_embeddings",
         "file_share_token",
         "forge_schedules",
@@ -385,7 +383,6 @@
         "jkai_memories",
         "jkai_memory_entities",
         "jkai_tool_traces",
-        "mail_attachment_files",
         "mail_embeddings",
         "narrative_item",
         "native_credentials",
@@ -507,16 +504,6 @@
         "channels",
         "claude_session_stages",
         "claude_sessions",
-        "codegraph_assessments",
-        "codegraph_edges",
-        "codegraph_episodes",
-        "codegraph_lessons",
-        "codegraph_node_episodes",
-        "codegraph_node_lessons",
-        "codegraph_nodes",
-        "codegraph_queries",
-        "codegraph_snapshots",
-        "codegraph_sources",
         "custom_tools",
         "datastore_audit_log",
         "datastore_collections",
@@ -644,6 +631,79 @@
       ]
     },
     {
+      "id": "data-spine",
+      "repository": "zerosumpain/SR-DataSpine",
+      "paths": [
+        "/projects/data-spine"
+      ],
+      "excludedPaths": [],
+      "stagedPaths": [],
+      "assetPrefix": "/_data_spine",
+      "ports": {
+        "gateway": 5410,
+        "primary": 5412,
+        "candidate": 5413
+      },
+      "workflows": [
+        ".github/workflows/check.yml",
+        ".github/workflows/release.yml"
+      ],
+      "executionOwner": "The Data Spine field study pages and instruments",
+      "migrationAuthor": "zerosumpain/SR-DataSpine",
+      "schemaExecutor": "zerosumpain/SR-DataSpine",
+      "requiredTables": [],
+      "database": "none"
+    },
+    {
+      "id": "supply-chain-monitor",
+      "repository": "zerosumpain/supply-chain-monitor",
+      "paths": [
+        "/projects/supply-chain-monitor",
+        "/api/projects/supply-chain-monitor"
+      ],
+      "excludedPaths": [],
+      "stagedPaths": [],
+      "assetPrefix": "/_supply_chain_monitor",
+      "ports": {
+        "gateway": 5420,
+        "primary": 5422,
+        "candidate": 5423
+      },
+      "workflows": [
+        ".github/workflows/check.yml",
+        ".github/workflows/release.yml"
+      ],
+      "executionOwner": "Supply Chain Monitor pages, pulse runs and source adapters",
+      "migrationAuthor": "zerosumpain/supply-chain-monitor",
+      "schemaExecutor": "zerosumpain/supply-chain-monitor",
+      "requiredTables": [],
+      "database": "none"
+    },
+    {
+      "id": "spine",
+      "repository": "zerosumpain/SR-Spine",
+      "paths": [
+        "/projects/spine"
+      ],
+      "excludedPaths": [],
+      "stagedPaths": [],
+      "assetPrefix": "/_spine",
+      "ports": {
+        "gateway": 5440,
+        "primary": 5442,
+        "candidate": 5443
+      },
+      "workflows": [
+        ".github/workflows/check.yml",
+        ".github/workflows/release.yml"
+      ],
+      "executionOwner": "The Spine pitch page, its chapter visuals and the ink centrepiece",
+      "migrationAuthor": "zerosumpain/SR-Spine",
+      "schemaExecutor": "zerosumpain/SR-Spine",
+      "requiredTables": [],
+      "database": "none"
+    },
+    {
       "id": "hex",
       "repository": "zerosumpain/SR-Hex",
       "paths": [
@@ -662,6 +722,146 @@
       "executionOwner": "Hex API and one in-process PyTorch training worker",
       "migrationAuthor": "zerosumpain/SR-Hex",
       "schemaExecutor": "zerosumpain/SR-Hex",
+      "requiredTables": [],
+      "database": "none"
+    },
+    {
+      "id": "casebook",
+      "repository": "zerosumpain/casebook",
+      "paths": [
+        "/projects/casebook"
+      ],
+      "excludedPaths": [],
+      "stagedPaths": [],
+      "assetPrefix": "/projects/casebook/_casebook",
+      "ports": {
+        "gateway": 5450,
+        "primary": 5452
+      },
+      "workflows": [
+        "none: no GitHub workflow; the local gate (npm test, CASEBOOK_DB_TEST=1 npm test, npm run check, npm run build) runs before each hand release"
+      ],
+      "executionOwner": "Casebook pages and its in-process research worker",
+      "migrationAuthor": "zerosumpain/casebook",
+      "schemaExecutor": "zerosumpain/casebook",
+      "requiredTables": [],
+      "database": "none"
+    },
+    {
+      "id": "national-curriculum",
+      "repository": "zerosumpain/SR-Curriculum",
+      "paths": [
+        "/projects/national-curriculum"
+      ],
+      "excludedPaths": [],
+      "stagedPaths": [],
+      "assetPrefix": "/projects/national-curriculum/_nc",
+      "ports": {
+        "gateway": 5460,
+        "primary": 5462,
+        "candidate": 5463
+      },
+      "workflows": [
+        ".github/workflows/check.yml",
+        ".github/workflows/release.yml"
+      ],
+      "executionOwner": "The National Curriculum Explorer: browse, filter, progression and downloads over the draft 2028 national curriculum",
+      "migrationAuthor": "zerosumpain/SR-Curriculum",
+      "schemaExecutor": "zerosumpain/SR-Curriculum",
+      "requiredTables": [],
+      "database": "none"
+    },
+    {
+      "id": "airspace",
+      "repository": "zerosumpain/SR-Airspace",
+      "paths": [
+        "/projects/airspace"
+      ],
+      "excludedPaths": [],
+      "stagedPaths": [],
+      "assetPrefix": "/projects/airspace/_as",
+      "ports": {
+        "gateway": 5490,
+        "primary": 5492,
+        "candidate": 5493
+      },
+      "workflows": [
+        ".github/workflows/check.yml",
+        ".github/workflows/release.yml"
+      ],
+      "executionOwner": "Airspace: a 3D map of flights over Darlington, delivery drones included, built from the adsb.lol open archive",
+      "migrationAuthor": "zerosumpain/SR-Airspace",
+      "schemaExecutor": "zerosumpain/SR-Airspace",
+      "requiredTables": [],
+      "database": "none"
+    },
+    {
+      "id": "scribe-bridge",
+      "repository": "zerosumpain/scribe-bridge",
+      "paths": [
+        "/projects/scribe-bridge"
+      ],
+      "excludedPaths": [],
+      "stagedPaths": [],
+      "assetPrefix": "/projects/scribe-bridge/_sb",
+      "ports": {
+        "gateway": 5500,
+        "primary": 5502
+      },
+      "workflows": [
+        "none: no GitHub workflow; the type check and the tests in its demo image run before each hand release"
+      ],
+      "executionOwner": "OneNote pages sent to the owner's Kindle Scribe at set times, and handwriting returned to the same pages",
+      "migrationAuthor": "zerosumpain/scribe-bridge",
+      "schemaExecutor": "zerosumpain/scribe-bridge",
+      "requiredTables": [],
+      "database": "none"
+    },
+    {
+      "id": "flipper",
+      "repository": "zerosumpain/SR-Flipper",
+      "paths": [
+        "/projects/flipper"
+      ],
+      "excludedPaths": [],
+      "stagedPaths": [],
+      "assetPrefix": "/projects/flipper/_flipper",
+      "ports": {
+        "gateway": 5480,
+        "primary": 5482,
+        "candidate": 5483
+      },
+      "workflows": [
+        ".github/workflows/check.yml",
+        ".github/workflows/release.yml"
+      ],
+      "executionOwner": "The owner's Flipper Zero workbench: firmware, apps, files, settings, screen, versions, and releases of watched repositories",
+      "migrationAuthor": "zerosumpain/SR-Flipper",
+      "schemaExecutor": "zerosumpain/SR-Flipper",
+      "requiredTables": [],
+      "database": "none"
+    },
+    {
+      "id": "spend",
+      "repository": "zerosumpain/SR-Spend",
+      "paths": [
+        "/projects/spend"
+      ],
+      "excludedPaths": [],
+      "stagedPaths": [],
+      "assetPrefix": "/projects/spend/_spend",
+      "ports": {
+        "gateway": 5470,
+        "primary": 5472,
+        "candidate": 5473
+      },
+      "workflows": [
+        ".github/workflows/check.yml",
+        ".github/workflows/release.yml"
+      ],
+      "executionOwner": "The owner's spend ledger: bank, PayPal and mail joined, its corrections, and the answers JKai gives about spending",
+      "migrationAuthor": "zerosumpain/SR-Spend",
+      "schemaExecutor": "zerosumpain/SR-Spend",
       "requiredTables": [],
       "database": "none"
     },

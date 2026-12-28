@@ -20,8 +20,8 @@ describe('page names', () => {
   it("uses the nav's names, with the section for context", () => {
     expect(baseName('/')).toBe('Home page');
     expect(baseName('/home')).toBe('House · Now');
-    expect(baseName('/home/wishlist')).toBe('House · Wish list');
-    expect(baseName('/home/people/forecast')).toBe('House · People · Forecast');
+    expect(baseName('/jkai/daydreams/watches')).toBe('Daydreams · Watches');
+    expect(baseName('/home/people/patterns')).toBe('House · People · Patterns');
     expect(baseName('/jkai/daydreams/impact')).toBe('Daydreams · What came of it');
     expect(baseName('/projects/engine-room/daydream/impact')).toBe('Projects · Engine room · Daydream · Impact');
     expect(baseName('/blog/[slug]')).toBe('Writing · One post');

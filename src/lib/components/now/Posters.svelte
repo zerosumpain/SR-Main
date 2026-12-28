@@ -9,10 +9,11 @@
   import { forgetFaces } from '$lib/now/brush';
   import { STUDIO_DRAWN } from '$lib/now/palette';
   import { provideStage } from '$lib/now/stage.svelte';
+  import NextUp from './NextUp.svelte';
   import { useSiteTheme } from '$lib/theme/site-theme.svelte';
 
   /** The page's own cuts, by the id of the poster being left. Without any it gets the plain ones. */
-  let { cuts, pace, plain = false, children }: { cuts?: Cuts; /** How slowly it goes by under a mouse or a trackpad. A finger always gets the usual pace. */ pace?: Pace; /** Start as an ordinary page, with the cuts for whoever asks (stage.cut). */ plain?: boolean; children: Snippet } = $props();
+  let { cuts, pace, onward = false, plain = false, children }: { cuts?: Cuts; /** How slowly it goes by under a mouse or a trackpad. A finger always gets the usual pace. */ pace?: Pace; /** Goes on by itself once somebody has scrolled down and stopped: $lib/now/cuts/onward. */ onward?: boolean; /** Start as an ordinary page, with the cuts for whoever asks (stage.cut). */ plain?: boolean; children: Snippet } = $props();
 
   // svelte-ignore state_referenced_locally
   const stage = provideStage(!plain);
@@ -21,7 +22,7 @@
   let sheet = $state<HTMLCanvasElement>();
 
   onMount(() => {
-    const stop = stage.start(root!, sheet!, cuts, pace);
+    const stop = stage.start(root!, sheet!, cuts, pace, onward);
     // Loops drawn in CSS rest while their poster is off screen.
     const off = new IntersectionObserver((es) => es.forEach((e) => e.target.toggleAttribute('data-off', !e.isIntersecting)), { rootMargin: '60px' });
     for (const p of root!.querySelectorAll('.poster')) off.observe(p);
@@ -52,6 +53,7 @@
   {@render children()}
   <!-- What has left its poster during a cut is drawn here, over both of them. It is also how high the view is. -->
   <div class="sheet" aria-hidden="true"><canvas bind:this={sheet}></canvas></div>
+  {#if onward}<NextUp />{/if}
 </div>
 
 <style>

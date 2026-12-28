@@ -6,6 +6,8 @@ import { familyCaller, NOT_FAMILY } from '$lib/family/access.server';
 import { familyId } from '$lib/family/roster.server';
 import { samePerson } from '$lib/family/alarm';
 import { messageViews, parseBody, REACTIONS } from '$lib/family/messages';
+import { withoutBlocked } from '$lib/family/message-blocks';
+import { blocksOf, blockViews } from '$lib/family/message-blocks.server';
 import { recentMessages, sendMessage, senderSubjects } from '$lib/family/messages.server';
 
 /**
@@ -13,6 +15,7 @@ import { recentMessages, sendMessage, senderSubjects } from '$lib/family/message
  * 30 days' messages (newest first, at most 50), each with its replies, and
  * the quick-reply emoji. People are ids, household subjects (`fromSubject`,
  * for the circle beside each line) and names; no email leaves the server.
+ * Less anybody this person is blocking for now (`blocked`, set at ./blocks).
  *
  * POST — `{ body }`: store it and push it to every OTHER family member's
  * site-paired phone. At most five a minute per sender (429 `retryAfter`).
@@ -25,10 +28,13 @@ export const GET: RequestHandler = withNativeAccess('any', async (event, identit
   const caller = await familyCaller(event, identity, role);
   if (!caller) return json({ error: NOT_FAMILY }, { status: 403 });
   const mine = (email: string) => samePerson(email, caller.email, isOwnerEmail);
+  const same = (a: string, b: string) => samePerson(a, b, isOwnerEmail);
+  const blocks = await blocksOf(caller.email);
   return {
     me: { id: familyId(caller.email) },
     reactions: [...REACTIONS],
-    messages: messageViews(await recentMessages(), familyId, mine, await senderSubjects()),
+    messages: messageViews(withoutBlocked(await recentMessages(), blocks, same), familyId, mine, await senderSubjects()),
+    blocked: blockViews(blocks),
   };
 });
 

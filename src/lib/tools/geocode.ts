@@ -168,12 +168,13 @@ async function viaMapbox(
  */
 export async function geocodePlace(
   query: string,
-  opts: { near?: [number, number] } = {},
+  opts: { near?: [number, number]; keep?: boolean } = {},
 ): Promise<GeocodedPlace | null> {
   const text = (query ?? '').trim();
   if (text.length < 2) return null;
 
-  const primary = await viaMapbox(text, opts.near);
+  // `keep`: the caller stores the answer, which Mapbox's terms do not allow. Towns only: this goes to a public service.
+  const primary = opts.keep ? null : await viaMapbox(text, opts.near);
   if (primary) return primary;
 
   const key = cacheKey(text, opts.near);

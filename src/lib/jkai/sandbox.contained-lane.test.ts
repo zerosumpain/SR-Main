@@ -1,82 +1,26 @@
-import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
 import { join } from 'path';
+import { describe, it, expect } from 'vitest';
 
 /**
- * The production SvelteKit app is a systemd service running as `johnk`, who is
- * in the `docker` and `sudo` groups. With JKAI_BUILDS_HOSTMODE=1 on the VPS,
- * the build lane in `sandbox.ts` runs commands on the host shell — which means
- * reach to the Docker socket, and from there to root.
- *
- * That trade is accepted for agent-authored BUILD code. It must never be
- * inherited by a call site that executes code or paths supplied by someone
- * else. Those belong on the contained lane (`execInContainer`,
- * `writeFileInContainer`, `ensureContainerRunning`, `getContainerStatus`),
- * which is always `docker exec` whatever the env flag says.
- *
- * This test is the guard rail: it fails if an untrusted call site reaches for
- * a build-lane primitive.
+ * The production app runs as `johnk`, who is in the `docker` and `sudo`
+ * groups, so code somebody else wrote must never reach the host's shell. Every
+ * command here goes through `docker exec`. The builder's host lane went on
+ * 26 December 2026; this fails if one comes back.
  */
-
-const ROOT = join(process.cwd(), 'src');
-
-/** Call sites that run code or paths they did not author. */
-const UNTRUSTED_CALL_SITES = [
-  'routes/api/scraper/profiles/+server.ts',
-  'lib/scraper/runner.ts',
-  'lib/scraper/interactive.ts',
-];
-
-/** Primitives that honour JKAI_BUILDS_HOSTMODE and may hit the host shell. */
-const BUILD_LANE_PRIMITIVES = [
-  'execInSandbox',
-  'execInSandboxChecked',
-  'execBuildCommand',
-  'writeFileInSandbox',
-  'writeFileInSandboxChunked',
-  'ensureSandboxRunning',
-  'getSandboxStatus',
-];
+const code = readFileSync(join(process.cwd(), 'src/lib/jkai/sandbox.ts'), 'utf8')
+  .replace(/\/\*[\s\S]*?\*\//g, '')
+  .replace(/^\s*\/\/[^\n]*/gm, '');
 
 describe('sandbox contained lane', () => {
-  for (const rel of UNTRUSTED_CALL_SITES) {
-    it(`${rel} uses only the contained lane`, () => {
-      const src = readFileSync(join(ROOT, rel), 'utf8');
-      const found = BUILD_LANE_PRIMITIVES.filter((name) =>
-        new RegExp(`\\b${name}\\b`).test(src),
-      );
-      expect(
-        found,
-        `${rel} references build-lane primitive(s) ${found.join(', ')}. ` +
-          'Untrusted code must use execInContainer / writeFileInContainer / ' +
-          'ensureContainerRunning / getContainerStatus, which never touch the host shell.',
-      ).toEqual([]);
-    });
-  }
+  it('has no way to run on the host', () => {
+    expect(code).not.toMatch(/HOST_?MODE/i);
+    expect(code).not.toMatch(/\b(execFile|spawn)\b/);
+  });
 
-  it('the contained lane never branches on BUILD_HOST_MODE', () => {
-    const src = readFileSync(join(ROOT, 'lib/jkai/sandbox.ts'), 'utf8');
-    // Slice each contained-lane function body and assert the flag is absent.
-    for (const fn of [
-      'export async function execInContainer(',
-      'export async function writeFileInContainer(',
-      'export async function ensureContainerRunning(',
-      'export async function getContainerStatus(',
-    ]) {
-      const start = src.indexOf(fn);
-      expect(start, `${fn} not found in sandbox.ts`).toBeGreaterThan(-1);
-      const next = src.indexOf('\nexport ', start + fn.length);
-      const raw = src.slice(start, next === -1 ? undefined : next);
-      // Assert on code, not prose: the slice runs to the next export, so it
-      // picks up that function's doc comment, which may legitimately name the
-      // flag. Strip comments before looking.
-      const body = raw
-        .replace(/\/\*[\s\S]*?\*\//g, '')
-        .replace(/\/\/[^\n]*/g, '');
-      expect(
-        body.includes('BUILD_HOST_MODE'),
-        `${fn} branches on BUILD_HOST_MODE — the contained lane must always use docker exec.`,
-      ).toBe(false);
-    }
+  it('starts every command it runs with docker', () => {
+    const commands = [...code.matchAll(/execAsync\(\s*[`'"](\S+)/g)].map((m) => m[1]);
+    expect(commands.length).toBeGreaterThan(4);
+    expect(new Set(commands)).toEqual(new Set(['docker']));
   });
 });

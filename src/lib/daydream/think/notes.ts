@@ -12,6 +12,8 @@
 //
 // The wire shape (`NativeNote`) is FIXED: the iPhone app was built against it.
 
+import { readCheck, type KeptCheck } from '../second-look';
+import { readThinking, type Thinking } from '../proposals/proposal';
 import { solutionView, type SolutionView } from '../act/solution';
 import { QUESTION_EVIDENCE_KIND } from './audit';
 import { noteAct, type NoteAct } from '../act/plan';
@@ -19,9 +21,10 @@ import { followStage, noteFollow, type NoteFollow } from '../act/follow';
 import { readReplaces } from './topics';
 import { PLAN_FRESH_DAYS, readSeenAgain, subjectOf } from './subjects';
 import { reasonOf, type Reason } from '../reasons';
-import { stalenessOf, type Staleness } from './shelf';
+import { stalenessOf, type Staleness, localDayOf } from './shelf';
 import { describeSources, noteStage, sourceText, splitNarrative, type Bucket, type SourceLine, type Stage } from './explain';
 import { CHANNELS, type Channel, type Outcome } from './questions';
+import { NEWS_CHANNEL, NEWS_LABEL, articleOf, withoutArticleLine } from '../news/article';
 
 export const THINK_KIND_PREFIX = 'think_';
 
@@ -59,7 +62,9 @@ export function outcomeOf(kind: string): string {
 
 /** The reader's words for the loop's vocabulary — the same the phone uses, so
  *  a note reads the same on both. */
-export const OUTCOME_LABEL: Record<Outcome, string> = {
+export const OUTCOME_LABEL: Record<Outcome | typeof NEWS_CHANNEL, string> = {
+  // Written by the news read (`../news/`), never asked for by the rotation.
+  news: NEWS_LABEL,
   correlate: 'A connection',
   efficiency: 'Time saver',
   quality_of_life: 'Quality of life',
@@ -70,7 +75,11 @@ export const OUTCOME_LABEL: Record<Outcome, string> = {
   money_analysis: 'Money',
 };
 
-export const CHANNEL_LABEL: Record<Channel | 'site', string> = {
+/** Where a note can have started: the rotation's channels, the site review, the news. */
+export type NoteChannel = Channel | 'site' | typeof NEWS_CHANNEL;
+
+export const CHANNEL_LABEL: Record<NoteChannel, string> = {
+  news: NEWS_LABEL,
   health: 'Health',
   home: 'Home',
   mail: 'Mail',
@@ -83,6 +92,11 @@ export const CHANNEL_LABEL: Record<Channel | 'site', string> = {
 
 export function outcomeLabel(outcome: string): string {
   return (OUTCOME_LABEL as Record<string, string>)[outcome] ?? 'Noticed';
+}
+
+/** The question in the reader's words, the order the phone labels a note. */
+export function questionLabel(channel: string | null, outcome: string | null): string | null {
+  return channel && outcome ? `${channelLabel(channel)} · ${outcomeLabel(outcome).toLowerCase()}` : null;
 }
 
 export function channelLabel(channel: string | null): string {
@@ -128,10 +142,10 @@ type EvidenceLike = { kind?: unknown; id?: unknown };
  * the channel its outcome implies. `null` only for a note that cited nothing
  * but cross-channel reads, which the phone shows under a generic mark.
  */
-export function thinkChannelOf(evidence: unknown, outcome: string): Channel | 'site' | null {
+export function thinkChannelOf(evidence: unknown, outcome: string): NoteChannel | null {
   const refs = Array.isArray(evidence) ? (evidence as EvidenceLike[]) : [];
   for (const e of refs) {
-    if (e?.kind === QUESTION_EVIDENCE_KIND && (isChannel(e.id) || e.id === 'site')) return e.id as Channel | 'site';
+    if (e?.kind === QUESTION_EVIDENCE_KIND && (isChannel(e.id) || e.id === 'site' || e.id === NEWS_CHANNEL)) return e.id as NoteChannel;
   }
   const votes = new Map<Channel, number>();
   for (const e of refs) {
@@ -211,7 +225,7 @@ export function noteReview(row: Pick<ThinkRow, 'reviewVerdict' | 'reviewReasonin
 /**
  * Held-back notes that still belong on the feed: ones that passed their audit
  * and were kept quiet only by the daily cap (`feed_only: …`), by his routing
- * (`notify: …`), or by a low learned weight for their kind. A POSITIVE list —
+ * (`notify: …`), or because he keeps turning their kind down. A POSITIVE list —
  * anything else held back (refuted, uncertain, an echo of a settled claim, or a
  * reason nobody has written yet) stays off. `hub-counts.server.ts` counts the
  * Noticed badge by the same three prefixes.
@@ -281,7 +295,7 @@ export function livingPlanId(rows: readonly Pick<ThinkRow, 'id' | 'kind' | 'stat
 export interface NativeNote {
   id: string;
   outcome: string;
-  channel: Channel | 'site' | null;
+  channel: NoteChannel | null;
   title: string;
   body: string;
   createdAt: string;
@@ -385,8 +399,12 @@ export interface FeedNote extends NativeNote {
   ownerNote: string | null;
   /** The body without its `Next:` line. */
   summary: string;
+  /** The article a news note was written from, or null. */
+  article: { url: string; href: string } | null;
   /** The suggested step, split out of the body. */
   next: string | null;
+  /** The last day it matters, when the note gave one. */
+  until?: string | null;
   /** Each cited source, in words. */
   sources: SourceLine[];
   checkable: boolean;
@@ -411,6 +429,10 @@ export interface FeedNote extends NativeNote {
   reason: Reason | null;
   /** Days the same finding came back and was folded in (`subjects.ts`). */
   seenAgain: string[];
+  /** What the second look made of it before he saw it, or null (`second-look.ts`). */
+  check: KeptCheck | null;
+  /** Where the engine has got to with it, or what it made of it, or null (`proposals/proposal.ts`). */
+  thinking: Thinking | null;
   /** What it is about, or null. */
   subject: string | null;
   /** The living week plan — pinned above the list. Set by the loader. */
@@ -439,6 +461,9 @@ function answeredBy(row: ThinkRow, review: NoteReview | null): string | null {
   return row.feedback ?? (review?.by === 'owner' ? `ruled_${review.verdict}` : null);
 }
 
+/** With the engine: it is not his to answer until it comes back. */
+const beingThought = (t: Thinking | null): 'motion' | null => (t?.state === 'asked' || t?.state === 'thinking' ? 'motion' : null);
+
 export function toFeedNote(row: ThinkRow, muted: ReadonlySet<string>, ctx: NoteContext = EMPTY_CONTEXT, now = new Date()): FeedNote {
   const n = toNativeNote(row);
   const split = splitNarrative(n.body);
@@ -446,7 +471,9 @@ export function toFeedNote(row: ThinkRow, muted: ReadonlySet<string>, ctx: NoteC
   const act = noteAct(row.proposedActions, split.next, row.title);
   const follow = followOf(row, n, split, review, ctx);
   const solution = solutionView(row.proposedActions);
-  const where = noteStage({ verdict: answeredBy(row, review), commissionState: ctx.commission?.state, build: ctx.build, acted: act?.status === 'done' || solution?.state === 'done', following: followStage(follow) });
+  const thinking = readThinking(row.proposedActions);
+  const article = articleOf(row.evidence);
+  const where = noteStage({ verdict: answeredBy(row, review), commissionState: ctx.commission?.state, build: ctx.build, acted: act?.status === 'done' || solution?.state === 'done', following: beingThought(thinking) ?? followStage(follow) });
   return {
     ...n,
     outcomeLabel: outcomeLabel(n.outcome),
@@ -455,10 +482,12 @@ export function toFeedNote(row: ThinkRow, muted: ReadonlySet<string>, ctx: NoteC
     turnedDown: row.status === 'dismissed',
     kindMuted: muted.has(row.kind),
     kind: row.kind,
+    until: row.relevantUntil ? localDayOf(row.relevantUntil) : null,
     verdict: row.feedback,
     read: row.explanation,
     ownerNote: row.note,
-    summary: split.summary,
+    summary: article ? withoutArticleLine(split.summary) : split.summary,
+    article: article && { url: article.url, href: article.href },
     next: split.next,
     sources: describeSources(row.evidence),
     checkable: ctx.checkable,
@@ -474,6 +503,8 @@ export function toFeedNote(row: ThinkRow, muted: ReadonlySet<string>, ctx: NoteC
     stale: stalenessOf(row, { stage: where.stage, now }),
     reason: reasonOf(row.feedbackNote),
     seenAgain: readSeenAgain(row.proposedActions),
+    check: readCheck(row.proposedActions),
+    thinking,
     subject: subjectOf(row.evidence),
     living: false,
   };
@@ -516,7 +547,7 @@ export function toNativeDetail(row: ThinkRow, ctx: NoteContext = EMPTY_CONTEXT, 
   const act = noteAct(row.proposedActions, split.next, row.title);
   const follow = followOf(row, n, split, review, ctx);
   const solution = solutionView(row.proposedActions);
-  const where = noteStage({ verdict: answeredBy(row, review), commissionState: ctx.commission?.state, build: ctx.build, acted: act?.status === 'done' || solution?.state === 'done', following: followStage(follow) });
+  const where = noteStage({ verdict: answeredBy(row, review), commissionState: ctx.commission?.state, build: ctx.build, acted: act?.status === 'done' || solution?.state === 'done', following: beingThought(readThinking(row.proposedActions)) ?? followStage(follow) });
   return {
     ...n,
     summary: split.summary,

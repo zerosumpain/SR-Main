@@ -37,7 +37,7 @@ describe('the places the map can go', () => {
 describe('a typed line', () => {
   it('names a place by the start of its name', () => {
     expect(hrefs('tri')[0]).toBe('/trips');
-    expect(hrefs('WISH')[0]).toBe('/home/wishlist');
+    expect(hrefs('WATCH')[0]).toBe('/jkai/daydreams/watches');
   });
 
   it('puts a name that starts with the line ahead of one that only contains it', () => {
@@ -72,7 +72,7 @@ describe('a typed line', () => {
 describe('where a path is', () => {
   it('is the most specific place that claims it', () => {
     expect(placeAt('/health/plan/week', owner)?.href).toBe('/health/plan');
-    expect(placeAt('/home/wishlist', owner)?.href).toBe('/home/wishlist');
+    expect(placeAt('/jkai/daydreams/watches', owner)?.href).toBe('/jkai/daydreams/watches');
     expect(placeAt('/jkai/canvas/abc', owner)?.href).toBe('/jkai/canvas');
   });
 

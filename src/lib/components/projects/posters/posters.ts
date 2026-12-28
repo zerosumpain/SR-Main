@@ -40,6 +40,7 @@ const GROUND: Readonly<Record<string, Ground>> = {
   wildmind: 'petrol',
   'supply-chain-monitor': 'sky',
   'national-curriculum': 'olive',
+  airspace: 'ink',
   'local-plan-navigator': 'pale',
   'data-standard-designer': 'orange',
   'dfe-data-strategy': 'petrol',

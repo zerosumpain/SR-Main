@@ -13,6 +13,7 @@
   // reader's theme for itself.
   import { useSiteTheme } from '$lib/theme/site-theme.svelte';
   import { deskCookie, type DeskData } from '$lib/today/desk';
+  import { NEEDS_HREF } from '$lib/today/needs-state';
   import DeskNotes from './DeskNotes.svelte';
 
   let { first, late, folded: foldedAtLoad }: { first: DeskData | null; late: Promise<DeskData | null> | null; folded: boolean } = $props();
@@ -28,7 +29,7 @@
     document.cookie = deskCookie(next, location.protocol === 'https:');
   }
   /** Another app answers there, so the browser has to load it. */
-  const elsewhere = (href: string) => (href.startsWith('/jkai/canvas') ? '' : undefined);
+  const elsewhere = (href: string) => (/^\/(jkai(?!\/daydreams)|drive)\b/.test(href) ? '' : undefined);
 </script>
 
 <section class="desk" class:sr-dark={theme?.value !== 'day'} class:folded aria-label="Your desk">
@@ -78,6 +79,7 @@
               </li>
             {/each}
           </ul>
+          <a class="foot" href={NEEDS_HREF} data-sveltekit-reload>All of it, in one list</a>
           {#if d.needs.length > NEEDS_SHOWN}
             <button type="button" class="foot" aria-expanded={allNeeds} onclick={() => (allNeeds = !allNeeds)}>
               {allNeeds ? 'Show fewer' : `Show ${d.needs.length - NEEDS_SHOWN} more`}

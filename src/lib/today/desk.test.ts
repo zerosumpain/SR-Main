@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { deskCookie, deskNeeds, deskRan, deskTitle, leadWithIdea, oneLine } from './desk';
+import type { WaitingItem } from './waiting';
 import type { WorkflowDay, WorkflowDayRow } from '$lib/workflows-client/day';
 
 const now = new Date('2026-12-21T20:00:00Z');
@@ -31,26 +32,14 @@ describe('a suggested change to the site', () => {
 });
 
 describe('needs you', () => {
-  it('puts stopped work first, then what broke, then reports back', () => {
-    const needs = deskNeeds(
-      {
-        daydream: { waiting: [{ id: 'n1', title: 'A note', reasonLabel: 'A report came back', href: '/jkai/daydreams?note=n1' }] },
-        deliveries: [{ id: 'b1', title: 'A feature', reason: 'release', detail: 'Ready to test', href: '/releases/work#b1', prUrl: null }],
-      },
-      day({
-        waiting: [{ slug: 'b', title: 'Sort photos', at: '2026-12-21T09:00:00Z' }],
-        rows: [row({ workflowId: 'f', slug: 'f', title: 'Watch a page', failed: 1, lastStatus: 'failed', error: 'No answer in 30 seconds' })],
-      }),
-    );
-    expect(needs.map((n) => [n.title, n.why, n.tone])).toEqual([
-      ['A feature', 'Ready to test', 'ask'],
-      ['Sort photos', 'Stopped until you answer', 'ask'],
-      ['Watch a page', 'Failed at 08:00: No answer in 30 seconds', 'fault'],
-      ['A note', 'A report came back', 'ask'],
+  it('is the one list in its own order, less what can wait', () => {
+    const item = (p: Partial<WaitingItem>): WaitingItem => ({ id: 'build:a', kind: 'build', part: 'stopped', title: 'A feature', detail: 'Ready to test', at: null, rows: [], answers: [], ...p });
+    const needs = deskNeeds({ items: [item({}), item({ id: 'flow:f', kind: 'flow', title: 'Watch a page', detail: 'Failed at 08:00', href: '/jkai/canvas/f' }), item({ id: 'mail:m', kind: 'email', part: 'due', title: 'Pay the bill', detail: null }), item({ id: 'idea:i', kind: 'idea', part: 'later' })] });
+    expect(needs.map((n) => [n.title, n.why, n.tone, n.href])).toEqual([
+      ['A feature', 'Ready to test', 'ask', '/drive?tab=attention'],
+      ['Watch a page', 'Failed at 08:00', 'fault', '/jkai/canvas/f'],
+      ['Pay the bill', '', 'ask', '/drive?tab=attention'],
     ]);
-  });
-  it('leaves out a job that failed and has been fine since', () => {
-    expect(deskNeeds(null, day({ rows: [row({ ran: 40, failed: 1 })] }))).toEqual([]);
   });
 });
 

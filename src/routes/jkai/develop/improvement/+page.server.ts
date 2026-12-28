@@ -4,7 +4,6 @@ import { db } from '$lib/db';
 import { daydreamThoughts } from '$lib/db/schema';
 import { errMsg } from '$lib/daydream/types';
 import { loadLoopHealth, loopVerdict } from '$lib/builds/loop-health';
-import { MIN_PAIRS } from '$lib/daydream/stats/tests';
 import { loadImprovementControls, loadImprovementDashboard } from '$lib/dashboard/improvement.server';
 import { loadOvernight } from '$lib/builds/overnight.server';
 import { isOwnerRequest } from '$lib/server/owner';
@@ -70,7 +69,7 @@ export const load: PageServerLoad = async (event) => {
     // night's timeline as passes and timings. Never the improvement ledger —
     // its insights are mined from the owner's own chat questions and its
     // attempts carry tool arguments and results — nor a pass's summary or cost.
-    const loop = await loadLoopHealth(MIN_PAIRS);
+    const loop = await loadLoopHealth();
     const [story, night] = await Promise.all([loadLoopStory(loop), loadOvernight()]);
     return {
       loop,
@@ -88,7 +87,7 @@ export const load: PageServerLoad = async (event) => {
     };
   }
   const [loop, improvement, controls] = await Promise.all([
-    loadLoopHealth(MIN_PAIRS),
+    loadLoopHealth(),
     loadImprovementDashboard().catch((err) => {
       console.error('[daydream] improvement load failed:', errMsg(err));
       return null;

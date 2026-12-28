@@ -18,6 +18,7 @@
   // what state the engine is in before a single tab is opened.
   import type { Snippet } from 'svelte';
   import type { ShellTab } from './types';
+  import { pageGround } from '$lib/design/page-ground';
   import Layout from '$lib/components/sr/Layout.svelte';
   import type { LayoutName } from '$lib/layout/layouts';
 
@@ -30,6 +31,12 @@
     /** Less cover chrome for a task workspace; other hub pages keep their cover. */
     compactCover?: boolean;
     standfirst: string;
+    /** The daydream rooms (2026-12-25): the cover is a poster in the room's own
+     *  colour (`$lib/design/grounds`) with one figure on it, and the tabs are
+     *  blocks. The develop pages that borrow this shell keep the plain one. */
+    poster?: boolean;
+    /** The one figure. Left out where there is none to give. */
+    figure?: { value: string; label: string } | null;
     /** Mono lines on the right of the masthead — last run, coverage, span. */
     readout?: { label: string; value: string }[];
     /** The engine's on/off, as a control rather than a banner. */
@@ -72,6 +79,8 @@
     title,
     compactCover = false,
     standfirst,
+    poster = false,
+    figure = null,
     readout = [],
     live = true,
     liveBusy = false,
@@ -89,9 +98,11 @@
     footer = [],
     children,
   }: Props = $props();
+
+  const ground = $derived(poster ? (pageGround() ?? 'sky') : 'sky');
 </script>
 
-<div class="ds" class:compact-cover={compactCover}>
+<div class="ds" class:compact-cover={compactCover} class:poster>
   <!-- The cover and the rail are the layout's head, the room is its main
        (decision: stock layouts, 2026-12-12). The rail stays sticky: the head
        region is display: contents, so it sticks to the jkai scroller as before. -->
@@ -99,7 +110,7 @@
   {#snippet head()}
   <!-- ——— the cover ——————————————————————————————————————————————— -->
   <div class="ds-ground sr-page">
-  <section class="ds-cover" data-ground="sky">
+  <section class="ds-cover" data-ground={ground}>
     <div class="ds-inner">
       <div class="ds-cover-top">
         <div class="ds-cover-left">
@@ -114,6 +125,7 @@
         </div>
 
         <div class="ds-cover-right">
+          {#if figure}<p class="ds-figure"><strong>{figure.value}</strong> {figure.label}</p>{/if}
           {#if ontoggleLive}
             <button
               type="button"
@@ -515,5 +527,142 @@
     margin: 0;
     min-width: 0;
     overflow-wrap: anywhere;
+  }
+
+  /* ——— the poster register ——— */
+  .poster .ds-cover {
+    --chrome-ink: var(--p-text);
+    --accent-on-dark: var(--p-text);
+    --on-ink-30: var(--p-text);
+    --on-ink-55: var(--p-soft);
+    --on-ink-70: var(--p-soft);
+    --on-ink-80: var(--p-text);
+    padding-block: clamp(20px, 2.4vw, 34px);
+  }
+  .poster .ds-kicker {
+    font-family: var(--font-body);
+    font-size: var(--fs-label);
+    font-weight: 700;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  .poster .ds-title {
+    font-size: clamp(2.75rem, 8.2vw, 7rem);
+    line-height: 0.95;
+    letter-spacing: var(--tracking-title);
+    margin-bottom: 14px;
+  }
+  .poster .ds-standfirst {
+    font-size: var(--fs-body-lg);
+    line-height: 1.4;
+  }
+  .poster .ds-cover-right {
+    align-items: stretch;
+    gap: 16px;
+  }
+  .poster .ds-power {
+    align-self: flex-end;
+    border-width: 2px;
+    font: 700 var(--fs-label) / 1.2 var(--font-body);
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  .poster .ds-dot {
+    border-radius: 0;
+    width: 10px;
+    height: 10px;
+    box-shadow: none;
+  }
+  .ds-figure {
+    max-width: 260px;
+    margin: 0;
+    padding-top: 8px;
+    border-top: 4px solid var(--p-text);
+    font-weight: 700;
+  }
+  .ds-figure strong {
+    display: block;
+    font-family: var(--font-display);
+    font-weight: var(--font-display-weight);
+    font-size: clamp(3.5rem, 7vw, 6rem);
+    line-height: 0.95;
+    letter-spacing: var(--tracking-title);
+    font-variant-numeric: tabular-nums;
+  }
+  .poster .ds-rail {
+    border-bottom: 0;
+  }
+  .poster .ds-rail-inner {
+    gap: 4px;
+    padding-block: 6px;
+  }
+  .poster .ds-tab,
+  .poster .ds-tab:first-child {
+    min-height: 40px;
+    padding: 8px 14px;
+    border-bottom: 0;
+    font: 700 var(--fs-label) / 1.2 var(--font-body);
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--text-secondary);
+  }
+  .poster .ds-tab.on {
+    background: var(--text-primary);
+    color: var(--bg);
+  }
+  .poster .ds-tab.on .ds-tab-n {
+    background: none;
+    color: inherit;
+  }
+  .poster .ds-tab-n {
+    border-radius: 0;
+  }
+  @media (max-width: 760px) {
+    /* The figure beside the switch, so the first note stays on the first screen. */
+    .poster .ds-cover-right {
+      width: 100%;
+      display: flex;
+      flex-direction: row;
+      justify-content: space-between;
+      align-items: flex-end;
+    }
+    .ds-figure {
+      flex: 0 1 50%;
+    }
+  }
+
+  /* The rooms' own parts, in the same register: section words set as a poster's,
+     figures bare under a rule. Here, so no room says it twice. */
+  .poster :global(.ds-vocab :is(.sh-kicker, .card-kicker, .dk-label)) {
+    font-family: var(--font-body);
+    font-size: var(--fs-label);
+    font-weight: 700;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  .poster :global(.ds-vocab .sh) {
+    padding-top: 16px;
+    border-top: 4px solid var(--text-primary);
+  }
+  .poster :global(.ds-vocab .sh-title) {
+    letter-spacing: var(--tracking-title);
+    line-height: 1;
+  }
+  .poster :global(.ds-vocab .band > .inner > h2),
+  .poster :global(.ds-vocab .band > .inner > .head h2) {
+    font-size: clamp(1.75rem, 3.4vw, 2.75rem);
+    line-height: 1.05;
+    letter-spacing: var(--tracking-title);
+  }
+  .poster :global(.ds-vocab .dk-tile) {
+    padding: 10px 0 0;
+    border: 0;
+    border-top: 4px solid var(--text-primary);
+    background: none;
+  }
+  .poster :global(.ds-vocab .dk-value) {
+    font-size: var(--fs-poster-figure);
+    font-weight: var(--font-display-weight);
+    letter-spacing: var(--tracking-title);
   }
 </style>

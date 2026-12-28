@@ -42,7 +42,7 @@ register({
   name: 'daydream_inbox',
   effect: 'read',
   description:
-    "What the daydream loop has noticed and what is waiting on John: double-checks needing his OK, reports that came back, and drafted follow-ups, with counts of unrated and in-motion notes. Pass a query to find notes about a subject from the last week. Each note carries a ready citation link; say a note is something jkai noticed, not a fact. Read-only.",
+    "What the daydream loop has noticed, and which of its own notes wait on John (everything else that does is in needs_me): double-checks needing his OK, reports that came back, and drafted follow-ups, with counts of unrated and in-motion notes. Pass a query to find notes about a subject from the last week. Each note carries a ready citation link; say a note is something jkai noticed, not a fact. Read-only.",
   parameters: {
     type: 'object',
     properties: {
@@ -138,7 +138,7 @@ register({
   name: 'daydream_rate',
   effect: 'mutate',
   description:
-    "Rate a daydream note for John: verdict 'useful' (worth knowing) or 'not_useful' (not for me), or one of his one-tap reasons — already_knew, not_my_thing, not_now (files it with no verdict), did_it. Only when he has said so in this conversation. A short card asks him first.",
+    "Rate a daydream note for John: verdict 'useful' (worth knowing) or 'not_useful' (not this one; it says nothing about others like it), or one of his one-tap reasons — already_knew, not_my_thing (fewer like this), not_now (files it with no verdict), did_it. Only when he has said so in this conversation. A short card asks him first.",
   parameters: {
     type: 'object',
     properties: {
@@ -255,7 +255,7 @@ register({
   effect: 'mutate',
   confirm: 'always',
   description:
-    'Carry out a daydream note\'s suggested step for John ("do it for me"): a calendar entry, a reminder, a calendar move or batch, an event hold, or an email DRAFT (never sent). John confirms first. Pass undo: true to take it back. Use only when he asks. ' +
+    'Carry out a daydream note\'s suggested step for John ("do it for me"): a calendar entry, a reminder, a calendar move or batch, an event hold, or an email DRAFT (never sent). Pass undo: true to take it back. Use only when he asks. ' +
     'Pass `step` (act.step from daydream_note_get) and, for an email draft, `recipient` (act.recipient): the card shows them, and the call is refused if the note\'s step has changed since.',
   parameters: {
     type: 'object',

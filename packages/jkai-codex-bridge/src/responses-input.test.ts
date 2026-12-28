@@ -166,7 +166,16 @@ describe('toolsToResponsesTools', () => {
       toolsToResponsesTools([
         { type: 'function', function: { name: 'f', description: 'd', parameters: { type: 'object' } } },
       ]),
-    ).toEqual([{ type: 'function', name: 'f', description: 'd', parameters: { type: 'object' } }]);
+    ).toEqual([{ type: 'function', name: 'f', description: 'd', parameters: { type: 'object' }, strict: false }]);
+  });
+
+  it('says strict only when the caller did: unsaid, the API makes every optional field required', () => {
+    const [plain, strict] = toolsToResponsesTools([
+      { type: 'function', function: { name: 'a', parameters: { type: 'object' } } },
+      { type: 'function', function: { name: 'b', parameters: { type: 'object' }, strict: true } },
+    ]);
+    expect(plain.strict).toBe(false);
+    expect(strict.strict).toBe(true);
   });
 
   it('drops a nameless tool — it could be listed but never called', () => {

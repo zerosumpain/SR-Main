@@ -17,7 +17,7 @@ import type { PartId } from './nav';
 
 /** Which routes belong to the study's three subjects. Anything matching must be in the ledger. */
 export const ROUTE_SCOPE =
-  /^\/(jkai\/(daydreams|develop|codegraph|builds?)|releases\/(work|ideas)|api\/(pull-requests|site-queue)|api\/daydream|api\/native|api\/platform\/(daydream|backlog)|api\/jkai\/(builds|codegraph|forge))(\/|$)/;
+  /^\/(jkai\/(daydreams|develop)|releases\/(work|ideas)|api\/(pull-requests|site-queue)|api\/daydream|api\/native|api\/platform\/(daydream|backlog))(\/|$)/;
 
 /** Who can reach a route. Shown as a label; none of these are linked from the public study. */
 export type Who = 'owner' | 'members' | 'phone' | 'service';
@@ -42,6 +42,9 @@ export const ROUTE_LEDGER: Record<string, LedgerEntry> = {
   // ── Daydream ─────────────────────────────────────────────────────────────────────────────
   '/jkai/daydreams': owner('daydream/inbox', 'The Inbox: every note as a decision, with whose move it is'),
   '/jkai/daydreams/impact': members('daydream/impact', 'What came of the notes: everything they led to, and whether it helped. Members see the totals only'),
+  '/jkai/daydreams/working': owner('daydream/inbox', 'What is being looked at, how it is ranked against everything else waiting, and why each thing was kept or passed over'),
+  '/jkai/daydreams/working/now': owner('daydream/inbox', 'What is on the table this minute, for that page to ask again'),
+  '/jkai/daydreams/schedule': owner('daydream/inbox', 'When it looks: the day hour by hour, what sets a look off, and the switches for each'),
   '/jkai/daydreams/mail': owner('daydream/inbox', 'What needs doing from my mail, calendar and documents, read as extracted facts and never the messages'),
   '/jkai/daydreams/watches': owner('daydream/inbox', 'The few things worth interrupting me for'),
   '/jkai/daydreams/briefing': owner('daydream/inbox', 'The morning briefing’s daydream section and where it reads from'),
@@ -67,45 +70,7 @@ export const ROUTE_LEDGER: Record<string, LedgerEntry> = {
   '/api/pull-requests/idea': owner('build/backlog', 'My yes, no or not now on an idea, or a note for whoever builds it'),
   '/jkai/develop/improvement': members('build/backlog', 'The nightly run, from ideas in to notes out'),
   '/jkai/develop/doctor': owner('build/backlog', 'The workflow doctor’s findings, read from the workflows service'),
-  '/jkai/builds': members('build/develop', 'Every earlier build, kept to read'),
-  '/jkai/builds/[id]': owner('build/develop', 'The console for one build: raw files, logs and its controls'),
   '/api/platform/backlog/intake': service('build/backlog', 'The backlog’s one door for findings from other services'),
-  '/api/jkai/builds': owner('build/develop', 'List builds, or start one'),
-  '/api/jkai/builds/[id]': owner('build/develop', 'Read a build, change its live settings, or remove it'),
-  '/api/jkai/builds/[id]/config': owner('build/verify', 'What a build runs under: its prompt, guardrails and the gates that grade it'),
-  '/api/jkai/builds/[id]/plan': owner('build/develop', 'The build’s plan, and edits to it'),
-  '/api/jkai/builds/[id]/iter': owner('build/verify', 'Approve or reject an iteration that waits on review'),
-  '/api/jkai/builds/[id]/continue': owner('build/develop', 'Carry on a finished build with a further request'),
-  '/api/jkai/builds/[id]/pause': owner('build/develop', 'Pause a running build'),
-  '/api/jkai/builds/[id]/resume': owner('build/develop', 'Resume a paused build'),
-  '/api/jkai/builds/[id]/stop': owner('build/develop', 'Stop a build'),
-  '/api/jkai/builds/[id]/restart': owner('build/develop', 'Start a build again from the top'),
-  '/api/jkai/builds/[id]/cancel-queue': owner('build/develop', 'Take a build out of the queue before it starts'),
-  '/api/jkai/builds/[id]/events': owner('build/develop', 'The build’s event log'),
-  '/api/jkai/builds/[id]/logs': owner('build/develop', 'Replay a build’s log from where the reader left off'),
-  '/api/jkai/builds/[id]/stream': owner('build/develop', 'The build’s live stream, relayed from the builder'),
-  '/api/jkai/builds/[id]/session': owner('build/develop', 'Talk to a running build while it works'),
-  '/api/jkai/builds/[id]/sandbox': owner('build/verify', 'Snapshots of the sandbox a build runs in'),
-  '/api/jkai/builds/[id]/files': owner('build/develop', 'The files a build has written'),
-  '/api/jkai/builds/[id]/files/[...path]': owner('build/develop', 'Read or correct one file a build wrote'),
-  '/api/jkai/builds/[id]/publish': owner('build/develop', 'Promote a finished app build to its own project page'),
-  '/api/jkai/builds/[id]/unpublish': owner('build/develop', 'Take a promoted build back off the projects page'),
-  '/api/jkai/builds/[id]/project-card': owner('build/develop', 'Give a change it built a card on the projects page'),
-  '/api/jkai/forge/propose': owner('build/develop', 'Start a build against a separate game repository'),
-  '/api/jkai/forge/runs': owner('build/develop', 'The builds run against that repository'),
-  '/api/jkai/forge/schedules': owner('build/develop', 'Scheduled builds for that repository'),
-  '/api/jkai/forge/schedules/[id]': owner('build/develop', 'Change or remove one schedule'),
-  '/jkai/codegraph': owner('build/codegraph', 'The build-history map'),
-  '/jkai/codegraph/ask': owner('build/codegraph', 'Run a codegraph query by hand and see exactly what a build would be handed'),
-  '/jkai/codegraph/relevance': owner('build/codegraph', 'What would be served to a build, and why'),
-  '/jkai/codegraph/review': owner('build/codegraph', 'Review lessons, and retire the wrong ones with a reason'),
-  '/jkai/codegraph/serves': owner('build/codegraph', 'The record of what was actually served and used'),
-  '/jkai/codegraph/sources': members('build/codegraph', 'Where the graph’s knowledge came from'),
-  '/jkai/codegraph/improvement': members('build/codegraph', 'How the graph’s advice is being assessed'),
-  '/api/jkai/codegraph/query': service('build/codegraph', 'Run one codegraph query, for a running build or for me'),
-  '/api/jkai/codegraph/ingest': service('build/codegraph', 'Receive graph units extracted from past build transcripts'),
-  '/api/jkai/codegraph/network': owner('build/codegraph', 'The graph, shaped for drawing'),
-  '/api/jkai/codegraph/node/[id]': owner('build/codegraph', 'Everything recorded against one file'),
 
   // ── The app's doorway ────────────────────────────────────────────────────────────────────
   '/api/native/pair': phone('app/api', 'Swap a one-time code for this phone’s key'),
@@ -203,6 +168,7 @@ export const ROUTE_LEDGER: Record<string, LedgerEntry> = {
   '/api/native/family/messages': phone('app/surfaces', 'msg family: one line pushed to every other family phone'),
   '/api/native/family/messages/[id]': phone('app/api', 'Take back a family message, or a reply, that you sent'),
   '/api/native/family/messages/[id]/replies': phone('app/api', 'Answer a family message with an emoji or a line'),
+  '/api/native/family/messages/blocks': phone('app/api', 'Stop one person’s family messages for a while; it ends by itself'),
   '/api/native/family/photos': phone('app/api', 'Who in the family has set a photo of themselves'),
   '/api/native/family/photos/[id]': phone('app/api', 'One family member’s photo, shown in place of their initials'),
   '/api/native/family/photo': phone('app/api', 'Set or clear your own photo for the family’s phones'),
@@ -241,6 +207,7 @@ export const ROUTE_LEDGER: Record<string, LedgerEntry> = {
   '/api/native/games': phone('app/surfaces', 'The games lobby: who to invite and what I’m in'),
   '/api/native/games/[id]': phone('app/api', 'One game room, and making a move'),
   '/api/native/games/[id]/stream': phone('app/api', 'A game room, live'),
+  '/api/native/games/daily': phone('app/api', 'Today’s word and family question, played whenever'),
   '/api/native/games/leaderboard': phone('app/api', 'The family’s games boards'),
   '/api/native/games/offline-results': phone('app/api', 'Games played with no internet, filed when the phone is back online'),
   '/api/native/games/suggestions': phone('app/api', 'Games the family would like to see one day'),

@@ -43,7 +43,6 @@ import {
   DEFAULT_IMAGE_TOOL_MODEL_ID,
   DEFAULT_EMBEDDING_MODEL_ID,
   DEFAULT_AUDIO_MODEL_ID,
-  DEFAULT_DESIGN_REVIEW_MODEL_ID,
   DEFAULT_NOTE_REVIEW_MODEL_ID,
   DEFAULT_WHATSAPP_GROUP_MODEL_ID,
 } from '$lib/constants/default-models';
@@ -340,40 +339,16 @@ export const SITE_WORKLOADS: WorkloadDef[] = [
       'The one tier with no clock to protect, so it follows the site default and takes whatever quality that buys. It is also the most expensive thing on the site per run — worth pinning UP rather than down if the default ever moves cheap.',
   },
   {
-    id: 'builder',
-    scope: 'site',
-    label: 'Autonomous builder',
-    blurb: 'The pi coding agent and the orchestrator planner behind the app builds on /jkai/builds.',
-    key: 'jkai.builder.model',
-    fallbackModelId: null,
-    requires: 'tools',
-    catalogue: 'tools',
-    reason:
-      'Follows the site default. Note a build PINS its model at creation from whatever this resolves to, so changing it affects new builds only — the same rule chat conversations follow.',
-  },
-  {
     id: 'development-assessor',
     scope: 'site',
-    label: 'Development adversary',
-    blurb: 'Judges whether a candidate really meets its acceptance criteria, and vetoes a release.',
+    label: 'Brief checker',
+    blurb: 'Reads the acceptance criteria of a groomed idea and says which ones nobody could check.',
     key: 'jkai.development.assessor_model',
     fallbackModelId: null,
     requires: null,
     catalogue: 'tools',
     reason:
-      'The one role that must NOT be the model that wrote the code. Until this existed the build graded its own homework — the same model, at temperature 0.2, told the owner prefers autonomous progress. It reads a diff and browser evidence and writes a verdict, so it needs neither tools nor vision; keeping it off the builder is the whole point, and it is cheap enough per round to be worth pinning up.',
-  },
-  {
-    id: 'design-review',
-    scope: 'site',
-    label: 'Build design review',
-    blurb: 'Judges a studio build’s rendered chapters against the explainer kit’s design rubric.',
-    key: 'jkai.builder.design_review_model',
-    fallbackModelId: DEFAULT_DESIGN_REVIEW_MODEL_ID,
-    requires: 'image-input',
-    catalogue: 'tools',
-    reason:
-      'The only stage of a build that looks at pixels rather than source, so it must accept images — a text-only model (any codex/ id) does not fail here, it answers the prompt and ignores the screenshot. It is also the only stage making an aesthetic judgement, and it runs once per iteration on at most four images, which makes it the cheapest place in a build to buy a better model. Resolved per iteration, NOT stamped at creation like `builder`, so a change reaches builds already running.',
+      'Follows the site default. It needs neither tools nor vision, only a careful read, and it runs once per change of criteria.',
   },
   {
     id: 'heartbeat',
@@ -630,6 +605,21 @@ export const SITE_WORKLOADS: WorkloadDef[] = [
       'Follows the site default. A conversation STAMPS this model when it is created and keeps it for life, so changing it moves new threads only — the existing ones are on what they were opened with, and the composer\'s own picker still beats both. Deliberately separate from the site default so chat can be moved without moving every unpinned background role with it.',
   },
   {
+    // John, 2026-12-25: "Luna for quick, Sol for real work". `chat` answers small
+    // talk and look-ups; this takes a turn with several parts or a change to make.
+    id: 'chat-work',
+    scope: 'site',
+    label: 'jkai real work',
+    blurb: 'The model a /jkai turn moves to when it has several steps or something to change. Quick questions stay on the chat model.',
+    key: 'jkai.chat.work_model',
+    fallbackModelId: null,
+    requires: 'tools',
+    catalogue: 'tools',
+    followsSessionPin: false,
+    reason:
+      'Follows the site default, which means no second tier until a model is picked here. Applies only to a thread whose model he has not chosen himself, and is resolved each turn, so a change reaches every such thread at once.',
+  },
+  {
     // Slice 9 (owner decision 14): Siri, the Action Button and the Watch get a
     // short spoken answer. Its own row so the hands-free spend shows on
     // /admin/ops/costs apart from the desk's, and so it can be moved to a
@@ -669,6 +659,18 @@ export const SITE_WORKLOADS: WorkloadDef[] = [
     catalogue: 'tools',
     reason:
       'Inherits the default JKAI chat model unless explicitly pinned. Reads cited sources with tools; source verification remains distinct from statistical support. Provider budgets still apply.',
+  },
+  {
+    id: 'home-check',
+    scope: 'site',
+    label: 'Home screens check',
+    blurb: 'Reads the family diary for the forecast, and checks what the home pages say against what jkai knows.',
+    key: 'home.check.model',
+    fallbackModelId: null,
+    requires: null,
+    catalogue: 'tools',
+    reason:
+      'Inherits the default JKAI chat model unless explicitly pinned: it is the same judgement he gets in chat, over the same memories. No tools: it answers with labels, and code decides what a label may do. Provider budgets still apply.',
   },
   {
     id: 'notebook-review',

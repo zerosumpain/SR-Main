@@ -43,25 +43,12 @@ export const FOLLOW_COST: Record<FollowKind, string> = {
   research: 'A brief research run: about 9 web searches and under a penny of model calls (measured over 4 runs).',
   promote: 'No model call. It waits in the backlog as “Proposed” until you accept it.',
   build:
-    'Drafting the brief is one model call. Once accepted it builds overnight, one a night — about 3.4M tokens of the ChatGPT subscription, the same as ~170 think cycles.',
-  prototype: 'Starts now as a small preview build, capped at 1.5M tokens (~75 think cycles) and 45 minutes. Refused when the subscription is nearly used up.',
+    'Drafting the brief is one model call. Once accepted it is in the Claude Code queue.',
+  prototype: 'Claude Code builds a one-page sketch now, on your Claude subscription, and puts up a preview. It waits when the subscription is nearly used up.',
   watch: 'Setting it up is a few model calls, once. Then it checks on a schedule (every 6 hours unless you say otherwise).',
   message: 'One short model call to draft it. Nothing is sent — you send it yourself.',
   home: 'No model call. Asks Home Assistant to refresh the devices you pick.',
 };
-
-/** The prototype's hard ceiling — a one-page sketch, not an app. */
-export const PROTOTYPE_BUDGET = Object.freeze({
-  maxIterations: 6,
-  maxTotalMinutes: 45,
-  maxTokensPerHour: 1_500_000,
-  maxTokensPerIteration: 600_000,
-  activeMinutesPerHour: 45,
-  maxIdleIterations: 2,
-});
-
-/** Refuse to start a prototype when the subscription's windows are this full. */
-export const PROTOTYPE_QUOTA_CEILING = { fiveHourPct: 80, weeklyPct: 90 } as const;
 
 /** The most Home Assistant devices one tap refreshes. */
 export const MAX_HOME_REFRESH = 5;
@@ -103,7 +90,8 @@ export interface BuildData {
   priority: number;
   acceptedAt: string | null;
 }
-export interface PrototypeData { buildId: string; prompt: string }
+/** `buildId` is from before 26 December 2026, when a prototype was the site's own build. Those pages are gone. */
+export interface PrototypeData { slug?: string; buildId?: string }
 export interface WatchData { workflowId: string; description: string; stoppedAt: string | null }
 export interface MessageData {
   text: string;
@@ -319,8 +307,8 @@ export function noteFollow(input: FollowInput): NoteFollow {
 
   // ── A quick prototype ──
   const proto = stored.prototype?.data as Partial<PrototypeData> | undefined;
-  if (proto?.buildId) {
-    offers.push({ kind: 'prototype', state: 'done', label: 'Prototype started', cost: FOLLOW_COST.prototype, href: `/jkai/builds/${proto.buildId}`, at: stored.prototype?.at });
+  if (proto?.slug || proto?.buildId) {
+    offers.push({ kind: 'prototype', state: 'done', label: 'Prototype started', cost: FOLLOW_COST.prototype, ...(proto.slug ? { href: ideaHref(proto.slug) } : {}), at: stored.prototype?.at });
   } else if (PROTOTYPE_WORDS.test(text) && (input.outcome === 'build' || backed)) {
     offers.push({ kind: 'prototype', state: 'offer', label: 'Sketch a quick prototype', cost: FOLLOW_COST.prototype });
   }
@@ -426,7 +414,7 @@ export function prototypePrompt(title: string, summary: string, next: string | n
     summary.replace(/\s+/g, ' ').trim().slice(0, 1500),
     ...(next ? ['', `What it should show: ${next}`] : []),
     '',
-    'Scope: ONE static page (HTML, CSS and JavaScript, no server, no database, no login, nothing from strangeramblings.com).',
+    'Scope: ONE static page, in one file: src/lib/projects/apps/<name>.html (HTML, CSS and JavaScript, no server, no database, no login).',
     'Keep it to what can be judged in two minutes of play. It is a sketch to decide whether the idea is worth a real build.',
   ].join('\n').slice(0, 3800);
 }

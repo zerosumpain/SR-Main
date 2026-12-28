@@ -127,6 +127,7 @@ describe('GET /api/native/briefing', () => {
       mode: 'travel',
       factors: [factor],
       connections: [{ text: 'Rain at 4pm meets the Forum visit', factors: ['weather-here', 'trip'], salience: 70, action: true }],
+      matters: [],
       gaps: [{ section: 'Email', reason: 'Gmail token expired' }],
       daydreamsText: '💭 Daydreams',
       pageUrl: 'https://strangeramblings.com/jkai/daydreams/briefing/2026-10-28',

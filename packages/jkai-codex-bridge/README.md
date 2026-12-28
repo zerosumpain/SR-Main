@@ -28,6 +28,7 @@ not:
 |---|---|
 | `GET /health` | liveness, `codex --version`, and whether `codex login` has been done |
 | `GET /v1/models` | the static Codex catalogue, OpenAI list shape |
+| `GET /v1/usage` | how much of the ChatGPT allowance is gone: percentages and reset times only |
 | `POST /v1/chat/completions` | non-streaming and SSE streaming |
 
 Everything else 404s. This is not a general proxy.
@@ -132,7 +133,7 @@ read in `$lib/server/models/settings`.
 ## Deploying
 
 `scripts/ci-deploy.sh` does **not** sync `packages/` — see
-`scripts/deploy-codex-bridge.sh`, which mirrors `deploy-builder.sh`: build,
+`scripts/deploy-codex-bridge.sh`: build,
 rsync the bundle + unit, install the systemd unit, restart, health-check. It
 distinguishes "not running" from "running but not logged in", because the second
 is the expected state on a first deploy and the fix is a login, not a redeploy.

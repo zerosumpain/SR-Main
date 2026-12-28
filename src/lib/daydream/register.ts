@@ -14,8 +14,9 @@ import { ACT_KINDS, readStored } from './act/plan';
 import { FOLLOW_KINDS, readFollow } from './act/follow';
 import { readSolve, TRACK_WORDS } from './act/solution';
 import { ideaHref } from './idea-href';
+import { readThinking, threadHref } from './proposals/proposal';
 
-export type RegisterSource = 'solution' | 'do' | 'follow';
+export type RegisterSource = 'solution' | 'do' | 'follow' | 'proposal';
 
 export interface RegisterEntry {
   at: string;
@@ -106,6 +107,12 @@ export function registerEntries(rows: readonly RegisterRow[]): RegisterEntry[] {
       });
     }
 
+    const t = readThinking(row.proposedActions);
+    for (const step of t?.proposal?.steps ?? []) {
+      if (!step.takenAt || !t?.threadId) continue;
+      out.push({ ...base, at: step.takenAt, source: 'proposal', kind: 'Handed to jkai', what: step.text, state: 'done', href: threadHref(t.threadId), result: null, ref: null });
+    }
+
     const follow = readFollow(row.proposedActions);
     for (const kind of FOLLOW_KINDS) {
       const f = follow[kind];
@@ -117,8 +124,7 @@ export function registerEntries(rows: readonly RegisterRow[]): RegisterEntry[] {
       const slug = typeof data.slug === 'string' ? data.slug : null;
       const href =
         kind === 'research' && typeof data.sessionId === 'string' ? `/research/${data.sessionId}`
-        : (kind === 'promote' || kind === 'build') && slug ? ideaHref(slug)
-        : kind === 'prototype' && typeof data.buildId === 'string' ? `/jkai/builds/${data.buildId}`
+        : (kind === 'promote' || kind === 'build' || kind === 'prototype') && slug ? ideaHref(slug)
         : kind === 'watch' ? '/jkai/daydreams/watches'
         : null;
       out.push({

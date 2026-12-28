@@ -1,8 +1,9 @@
 import { register } from '../registry-internal';
 import { db } from '$lib/db';
-import { researchSessions } from '$lib/db/schema';
-import { desc, eq } from 'drizzle-orm';
+import { researchSessions, sources } from '$lib/db/schema';
+import { asc, desc, eq } from 'drizzle-orm';
 import { searchResearch } from '$lib/deepdive/research-search';
+import { withCited } from '$lib/deepdive/cited';
 import { coerceDepth, depthPreset, RESEARCH_DEPTHS } from '$lib/deepdive/depth';
 import { coerceScope } from '$lib/deepdive/scope';
 import { withActivity } from '$lib/context/activity';
@@ -74,6 +75,12 @@ register({
     if (preset.budgetMs != null) {
       const finished = await runResearchSync(session.id);
       const report = finished.report as { executive_summary?: string } | null;
+      // Stored one at a time, in the order they were numbered.
+      const pages = await db
+        .select({ title: sources.title, url: sources.url })
+        .from(sources)
+        .where(eq(sources.sessionId, session.id))
+        .orderBy(asc(sources.fetchedAt));
       return {
         success: finished.status === 'complete',
         data: {
@@ -81,7 +88,7 @@ register({
           depth,
           status: finished.status,
           durationMs: finished.durationMs,
-          answer: report?.executive_summary ?? '',
+          answer: withCited(report?.executive_summary ?? '', pages),
           error: finished.errorMessage ?? undefined,
         },
       };
@@ -514,6 +521,7 @@ register({
       success: true,
       data: {
         query,
+        searchedWith: results.why,
         results: results.results.map((r) => ({ title: r.title, url: r.url, snippet: r.content.slice(0, 400), score: r.score })),
       },
     };

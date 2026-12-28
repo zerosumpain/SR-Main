@@ -242,7 +242,7 @@ register({
   effect: 'mutate',
   confirm: 'always',
   description:
-    "Ask the trip planner to CHANGE a trip (move a stop, add a dinner, make a day lighter). The planner applies its changes to the plan at once and re-plans; it may also offer proposals, which John decides on the trip page. John confirms before it runs. The result says what changed and carries undo.toVersion — offer trip_undo if he does not like it. Never edit a trip any other way.",
+    "Ask the trip planner to CHANGE a trip (move a stop, add a dinner, make a day lighter). The planner applies its changes to the plan at once and re-plans; it may also offer proposals, which John decides on the trip page. When he asks for a change, call this and make it. The result says what changed and carries undo.toVersion — offer trip_undo if he does not like it. Never edit a trip any other way.",
   parameters: { type: 'object', properties: { ...tripIdParam, request: { type: 'string', description: "The change, in John's words." } }, required: ['tripId', 'request'] },
   category: 'Trips',
   toolset: 'trips',
@@ -263,7 +263,7 @@ register({
   name: 'trip_undo',
   effect: 'mutate',
   description:
-    'Put a trip back as it was at an earlier plan version — the undo for trip_converse. It makes a NEW version led by "Undone: …", so it can itself be undone. John confirms first. ' +
+    'Put a trip back as it was at an earlier plan version — the undo for trip_converse. It makes a NEW version led by "Undone: …", so it can itself be undone. ' +
     'Pass `expectedLatest` (the planVersion trip_converse returned, i.e. the plan as John last saw it) and/or `toVersion` (undo.toVersion from trip_converse). ' +
     'With only toVersion, the plan must still be at toVersion + 1. If anyone has changed the plan since, the undo is refused rather than wiping their change.',
   parameters: {

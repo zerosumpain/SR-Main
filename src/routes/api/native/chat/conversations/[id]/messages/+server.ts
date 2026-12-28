@@ -6,7 +6,7 @@ import { conversations } from '$lib/db/schema';
 import { getConversationMessages } from '$lib/jkai/queries';
 import { clampLimit, withNativeAccess } from '$lib/server/native-handler';
 import { requireConversation } from '$lib/jkai/chat-access.server';
-import { nativeArtifacts, nativePanel, nativeSources } from '$lib/jkai/native-rich';
+import { nativeArtifacts, nativeNext, nativePanel, nativeSources, nativeSteps } from '$lib/jkai/native-rich';
 import { messageChannel, messageSource } from '$lib/tools/invoke-contract';
 
 /**
@@ -86,6 +86,8 @@ export const GET: RequestHandler = withNativeAccess('jkai.chat', async (event, _
         }),
         artifacts: nativeArtifacts(metadata.toolSteps),
         sources: nativeSources(metadata),
+        steps: nativeSteps(metadata),
+        next: nativeNext(metadata),
         // The desk page for this turn, for the app's side drawer. Null when the
         // turn put nothing on the desk (most turns: casual, or no evidence).
         panel: message.role === 'assistant' ? nativePanel(metadata) : null,

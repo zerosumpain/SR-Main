@@ -9,7 +9,7 @@
 # The bridge is its own process with its own lifecycle, so restarting it does not
 # require a web deploy (nor the reverse) — that part has not changed.
 #
-# Mirrors scripts/deploy-builder.sh. The one thing it CANNOT do for you is log
+# The one thing it CANNOT do for you is log
 # in: `codex login` is an interactive OAuth flow and the token lives in the
 # service user's ~/.codex/auth.json on each host. Run it once per host:
 #

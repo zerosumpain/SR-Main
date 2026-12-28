@@ -15,7 +15,7 @@ const STATUSES = ['pending', 'queued', 'running', 'awaiting_human', 'paused', 'c
 const HOUSEKEEPING = 'Daydream commissioning maintenance';
 
 /** The owner's own workflows: not a member's, not another app's registered jobs, not the housekeeping timer. */
-const countedWorkflows = () => and(ownerWorkflows(), notLike(workflows.name, 'canvas:reg--%'), sql`${workflows.name} <> ${HOUSEKEEPING}`);
+export const countedWorkflows = () => and(ownerWorkflows(), notLike(workflows.name, 'canvas:reg--%'), sql`${workflows.name} <> ${HOUSEKEEPING}`);
 
 /**
  * What counts as a run, everywhere a run is counted (the desk, admin, /now):

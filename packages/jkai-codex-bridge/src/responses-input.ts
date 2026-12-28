@@ -29,6 +29,7 @@ export interface ResponsesTool {
   name: string;
   description?: string;
   parameters?: unknown;
+  strict: boolean;
 }
 
 /**
@@ -191,7 +192,7 @@ export function toolsToResponsesTools(tools: unknown): ResponsesTool[] {
   if (!Array.isArray(tools)) return [];
   const out: ResponsesTool[] = [];
   for (const t of tools) {
-    const fn = (t as { function?: { name?: string; description?: string; parameters?: unknown } })
+    const fn = (t as { function?: { name?: string; description?: string; parameters?: unknown; strict?: unknown } })
       ?.function;
     const name = typeof fn?.name === 'string' ? fn.name.trim() : '';
     // A nameless tool is one the model would be shown and could never call.
@@ -201,6 +202,9 @@ export function toolsToResponsesTools(tools: unknown): ResponsesTool[] {
       name,
       ...(fn?.description ? { description: fn.description } : {}),
       parameters: fn?.parameters ?? { type: 'object', properties: {} },
+      // Left out, this API means strict: every optional field becomes required
+      // and the model makes a value up for each ("at most £0", 2026-12-25).
+      strict: fn?.strict === true,
     });
   }
   return out;

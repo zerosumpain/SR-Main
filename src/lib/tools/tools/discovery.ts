@@ -20,6 +20,7 @@ import { optionalString } from '../tool-args';
 import { normalisePrincipal } from '../invoke-contract';
 import { capabilitiesFor, isCustomToolset, rankCapabilities } from '$lib/capabilities/manifest';
 import { gapTitle, queueCapabilityGap, quotedQuery, type GapOutcome } from '$lib/capabilities/gaps';
+import { pageOnlyFor } from '$lib/capabilities/entries/page-only';
 import type { CapabilityEntry } from '$lib/capabilities/types';
 import type { ToolExecContext } from '../registry-internal';
 
@@ -55,6 +56,9 @@ export function notBuiltYetAnswer(entry: Pick<CapabilityEntry, 'title' | 'pages'
         : ' — I could not add it to the backlog just now';
   return `${what}${page}${backlog}.${canCommission ? ' Want me to commission it?' : ''}`;
 }
+
+/** How to answer when the thing asked for is kept off chat by decision. */
+export const ON_PAGE_NOTE = 'These exist, and are done on their page by decision, not in chat. If John is asking for one, say so and link its page. Never say it does not exist or cannot be checked.';
 
 /**
  * Who may file a gap and be offered a commission: the owner, attended. The
@@ -186,7 +190,10 @@ register({
       const rows = rankCapabilities(String(args.query), capabilitiesFor(ctx?.principal?.principalId ?? ctx?.principalId), 5);
       const top = rows[0]?.entry ?? null;
       const plannedHit = top?.status === 'planned' ? top : null;
-      const zeroHit = hits.length === 0 && rows.length === 0;
+      // Something John does on a page, on purpose: name the page. It is built,
+      // so it is never "not built yet" and files no gap. Owner's pages only.
+      const onPage = asker.owner ? pageOnlyFor(String(args.query)) : [];
+      const zeroHit = hits.length === 0 && rows.length === 0 && onPage.length === 0;
       let notBuiltYet: { answer: string; capability: string | null; page: string | null; backlog: string } | undefined;
       if (plannedHit || zeroHit) {
         // Filed only when John asked for it himself on an attended owner turn:
@@ -213,6 +220,7 @@ register({
         data: {
           count: hits.length,
           searched: searchable.length,
+          ...(onPage.length ? { onPage, onPageNote: ON_PAGE_NOTE } : {}),
           integrations, integrationLookup,
           tools: hits.map((r) => ({
             name: r.t.name,

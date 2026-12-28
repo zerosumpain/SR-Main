@@ -1,5 +1,5 @@
-// What a member sees of the owner's build machinery: jkai · develop,
-// jkai · codegraph and the daydream impact room ($lib/access/catalogue).
+// What a member sees of the owner's build machinery: jkai · develop and the
+// daydream impact room ($lib/access/catalogue).
 //
 // The admin showcase's rule ($lib/server/showcase), for more rooms: a page's
 // LOAD (or an API's handler) strips what is personal or secret before it
@@ -97,94 +97,6 @@ export function memberDoctorRun(r: NarrativeRun): NarrativeRun {
       report: '',
     },
   };
-}
-
-// ── codegraph ────────────────────────────────────────────────────────────────
-
-/**
- * The repositories whose graph a member may read: public on GitHub, so every
- * path and summary in it already is. Lessons are another matter — they are
- * the owner's memory notes, word for word (scripts/codegraph-backfill.mjs) —
- * and are never shown, whatever the repository.
- */
-export const MEMBER_CODEGRAPH_REPOS: readonly string[] = ['SR-Main'];
-
-export function memberMayReadRepo(repo: string | null | undefined): boolean {
-  return !!repo && MEMBER_CODEGRAPH_REPOS.includes(repo);
-}
-
-type Row = Record<string, unknown>;
-
-/** A lesson on a file, reduced to its counts: title, body and origin are memory. */
-export function memberLessonRow(l: Row, n: number): Row {
-  return {
-    id: l.id,
-    title: `Lesson ${n + 1}`,
-    body: '',
-    origin: null,
-    stale_at: l.stale_at ?? null,
-    observed_at: l.observed_at ?? null,
-    served_count: l.served_count ?? 0,
-    helpful_count: l.helpful_count ?? 0,
-    unhelpful_count: l.unhelpful_count ?? 0,
-  };
-}
-
-/** An episode on a file: its verdict and PR, never the verification or resolution prose. */
-export function memberEpisodeRow(e: Row): Row {
-  return {
-    id: e.id,
-    title: e.title ?? null,
-    fingerprint: e.fingerprint ?? null,
-    gate: e.gate ?? null,
-    verdict: e.verdict ?? null,
-    resolution: null,
-    verification: null,
-    pr_number: e.pr_number ?? null,
-    occurred_at: e.occurred_at ?? null,
-    served_count: e.served_count ?? 0,
-    helpful_count: e.helpful_count ?? 0,
-    unhelpful_count: e.unhelpful_count ?? 0,
-  };
-}
-
-/** A ranked unit on /jkai/codegraph/relevance: a lesson's title is a memory note's description. */
-export function memberRelevanceUnit<T extends { kind: 'lesson' | 'episode'; title: string; detail: string }>(u: T, n: number): T {
-  return u.kind === 'lesson' ? { ...u, title: `Lesson ${n + 1}` } : u;
-}
-
-/** A recent serve: channel, outcome and timing. The query and error are what a build read. */
-export function memberServeRow(r: Row): Row {
-  return {
-    channel: r.channel,
-    query: '',
-    outcome: r.outcome,
-    chars_served: r.chars_served,
-    duration_ms: r.duration_ms,
-    build_id: null,
-    error_message: null,
-    created_at: r.created_at,
-  };
-}
-
-/** A build on the serves page: counts, no title (it falls back to the prompt). */
-export function memberServesBuild(b: Row): Row {
-  return { ...b, title: 'A build' };
-}
-
-/** A registered source: only the non-owner ones, and never their payload. */
-export function memberSources<T extends { access: string; payload: Record<string, unknown> }>(rows: T[]): T[] {
-  return rows.filter((r) => r.access !== 'owner').map((r) => ({ ...r, payload: {} }));
-}
-
-/** A maintenance suggestion: an assessment's evidence is free text, so the reason becomes its kind. */
-export function memberSuggestion<T extends { kind: string; reason: string }>(s: T): T {
-  return { ...s, reason: `Suggested: ${s.kind}.` };
-}
-
-/** An outcome cohort without its budget or spend. */
-export function memberOutcome(o: Row): Row {
-  return { ...o, budget_config: null, mean_cost: null };
 }
 
 // ── links ────────────────────────────────────────────────────────────────────

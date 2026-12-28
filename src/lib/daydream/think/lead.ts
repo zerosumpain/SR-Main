@@ -15,7 +15,7 @@ import type { FeedNote } from './notes';
 export type RankedInput = Pick<
   FeedNote,
   'id' | 'outcome' | 'verdict' | 'stage' | 'bucket' | 'commission' | 'stale' | 'raised' | 'solution' | 'act' | 'next' | 'living' | 'createdAt'
->;
+> & { thinking?: { state: string } | null };
 
 /** Why a feed note waits on him beyond "you have not answered it", or null. */
 export function feedWaiting(n: Pick<FeedNote, 'stage' | 'bucket' | 'commission'>): WaitingReason | null {
@@ -53,6 +53,7 @@ function score(n: RankedInput, records: ReadonlyMap<string, KindRecord>, now: Da
   const age = Math.max(0, now.getTime() - Date.parse(n.createdAt)) / DAY;
   return (
     (waits && !leftover ? 4 : 0) + // work he started and has to finish
+    (n.thinking?.state === 'ready' ? 3 : 0) + // worked out, and waiting only for his say
     keepRate(records.get(n.outcome)) * 2 +
     (n.raised ? 1 : 0) +
     (n.solution?.state === 'ready' ? 1 : n.act?.status === 'ready' ? 0.75 : n.next ? 0.25 : 0) +
@@ -84,13 +85,14 @@ export function leadReason(n: RankedInput, notes: readonly Pick<FeedNote, 'outco
 }
 
 /** Where an answered or moving note has got to, in a word or two. Null while it is still his to answer. */
-export function noteState(n: Pick<FeedNote, 'verdict' | 'stage' | 'bucket' | 'commission' | 'review'> & { act: { status: string } | null; solution: { state: string } | null }): string | null {
+export function noteState(n: Pick<FeedNote, 'verdict' | 'stage' | 'bucket' | 'commission' | 'review'> & { thinking?: { state: string } | null; act: { status: string } | null; solution: { state: string } | null }): string | null {
   if (n.verdict === 'useful') return 'Kept';
   if (n.verdict === 'not_useful') return 'Turned down';
   if (n.verdict === 'never_kind') return 'Kind turned off';
   if (n.review?.by === 'owner') return n.review.verdict === 'wrong' ? 'You said it is wrong' : 'You said it is right';
   if (n.act?.status === 'sent') return 'Sent';
   if (n.act?.status === 'done' || n.solution?.state === 'done') return 'Done';
+  if (n.bucket === 'motion' && n.thinking) return n.thinking.state === 'asked' ? 'Next to be thought through' : 'Being thought through';
   if (n.bucket === 'motion') return n.commission ? 'Double-check running' : 'Under way';
   return null;
 }

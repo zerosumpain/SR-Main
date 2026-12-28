@@ -48,7 +48,6 @@
       now: chatLine,
       links: [
         ['Models', '/admin/ai/models'],
-        ['Prompts', '/jkai/prompts'],
         ['What it may read', '/jkai/settings/data-access'],
       ],
     },

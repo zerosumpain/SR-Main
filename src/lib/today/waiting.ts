@@ -1,7 +1,10 @@
 // src/lib/today/waiting.ts
 //
-// "Waiting on you": everything that wants an answer from the owner, as one
-// list for his phone. PURE: `waiting.server.ts` reads the sources and carries
+// THE one list of what needs the owner (John, 2026-12-24: "I only want one list,
+// one collective place it's all managed"). It is drawn whole by Drive's Needs
+// attention and by his phone, read and worked by jkai (`needs_me`), and counted by
+// the /jkai front page, the home desk and /admin. A new kind of thing that needs
+// him goes on here; nothing keeps a second list. PURE: `waiting.server.ts` reads the sources and carries
 // the answers out.
 //
 // An item brings its own words AND its own answers. The app draws whatever it
@@ -10,31 +13,38 @@
 // `gate` is the frame the chat already draws, and it is answered through the
 // chat's own route, with its own Face ID.
 //
-// The desk on the home page (`desk.ts`) says some of the same things in a line
-// each. This is the longer half: what happened, what a yes would do, and the
-// buttons.
 
 import { fixFor } from '$lib/connectors/fix';
 import type { NeedsAttentionItem } from '$lib/connectors/watch-core';
+import type { JoinedNote } from '$lib/daydream/joined/joined.server';
+import { STAKE_LABEL, STREAM_LABEL, streamsInWords } from '$lib/daydream/joined/shape';
 import type { WaitingReason } from '$lib/daydream/think/relevance';
 import type { KeyForm } from '$lib/secrets/key-form';
 import type { Handoff } from '$lib/selfimprove/handoff';
 import type { BacklogItemData } from '$lib/selfimprove/types';
 import { troubleSentence, wentWrong, workflowHref, type WorkflowAsking, type WorkflowDay } from '$lib/workflows-client/day';
 import type { DoctorStoryCard } from '$lib/workflows-client/doctor-client';
+import type { MailAsk } from './mail-asks.server';
+import { forTheWall } from '$lib/daydream/mail-words';
+import { shortWords, type Changed, type Coming } from './mail-dates';
+import { daysTo, londonDay, type Todo } from './needs-state';
+import type { NeedsRow } from './site-needs';
 
 /**
  * `now`: jkai has stopped mid-turn and is holding for him.
  * `stopped`: something has given up and will not move until he looks.
+ * `due`: nothing has stopped, but something asks it of him: an email, a paper,
+ * his own to-do.
  * `later`: nothing is held up; it is for whenever he likes, and is never
  * counted as waiting.
  */
-export type WaitingPart = 'now' | 'stopped' | 'later';
+export type WaitingPart = 'now' | 'stopped' | 'due' | 'later';
 
 export type WaitingKind =
   | 'approval' | 'plan' | 'question' | 'key'
-  | 'cut' | 'connection' | 'flow' | 'build'
-  | 'fix' | 'note' | 'idea';
+  | 'cut' | 'connection' | 'site' | 'flow' | 'build'
+  | 'todo' | 'email' | 'document'
+  | 'joined' | 'fix' | 'note' | 'idea';
 
 export interface WaitingAnswer {
   op: string;
@@ -85,16 +95,26 @@ export interface WaitingItem {
   flow?: string;
   /** Anywhere else, in the browser. */
   link?: { label: string; url: string };
+  /** The day it is wanted by, YYYY-MM-DD. */
+  due?: string;
+  /** Who is asking: a sender, a file's name. */
+  from?: string;
+  /** Where to go for it, on the site or off it. */
+  href?: string;
+  /** About money owed, sign-ins, school or health: listed, but not for the front page. */
+  quiet?: true;
 }
 
 export interface WaitingList {
-  /** What is held up: `now` and `stopped`. Ideas do not wait on anybody. */
+  /** Everything that needs him: all but `later`. Ideas do not wait on anybody. */
   count: number;
   items: WaitingItem[];
   /** How many more ideas there are than were sent. */
   moreIdeas: number;
   /** What could not be read, so the page never says "nothing" when it does not know. */
   missing: string[];
+  /** What he has put off, soonest back first. Not in the count. */
+  putOff?: WaitingItem[];
 }
 
 const DAY = 86_400_000;
@@ -188,6 +208,9 @@ export function gateItem(g: GateRow, now: Date): WaitingItem | null {
   };
 }
 
+/** Off the list for a week, or until the day before it is due. */
+const NOT_NOW: WaitingAnswer = { op: 'snooze', label: 'Not now' };
+
 // ── Connections and workflows ──────────────────────────────────────────────
 
 export function connectionItem(c: NeedsAttentionItem): WaitingItem {
@@ -203,7 +226,8 @@ export function connectionItem(c: NeedsAttentionItem): WaitingItem {
     detail: orNull(oneLine(form?.why ?? todo ?? c.detail)),
     at: c.since,
     rows: rows(['What it said', c.detail], ['What to do', todo]),
-    answers: [],
+    answers: [NOT_NOW],
+    href: c.fixUrl.replace(/^https:\/\/strangeramblings\.com(?=\/)/, '') || '/admin/connections',
     ...(link ? { link } : {}),
     ...(form ? { form } : {}),
   };
@@ -346,6 +370,50 @@ export const noteItem = (n: NoteRow): WaitingItem => ({
   id: `note:${n.id}`, kind: 'note', part: 'later', title: n.title, detail: n.reasonLabel, at: n.createdAt, rows: [], answers: [], note: n.id,
 });
 
+// ── What goes together ───────────────────────────────
+
+/** What the button says, by what the press does. The whole of it is in the rows. */
+const PRESS: Record<string, string> = {
+  reminder: 'Set the reminder', calendar_event: 'Put it in the diary', calendar_move: 'Move it in the diary', calendar_batch: 'Put them in the diary', event_hold: 'Hold the time',
+  email_draft: 'Draft the email', track: 'Track it', watch: 'Keep watch', home: 'Do it now',
+};
+const undoFor = (n: JoinedNote): WaitingAnswer[] => (n.press?.undoable ? [{ op: 'undo', label: 'Undo' }] : []);
+
+/** The emails on the list that a join is about: `mail:` items with a row of their own otherwise. */
+export const mailIn = (n: Pick<JoinedNote, 'parts'>, mail: readonly MailAsk[]): MailAsk[] => mail.filter((m) => n.parts.some((p) => p.ref === `email:${m.id}`));
+
+/** The emails he has not put off: one he has is no part of what a join asks. */
+export const notPutOff = (mail: readonly MailAsk[], later: Readonly<Record<string, string>>, now: Date): MailAsk[] => mail.filter((m) => !(later[`mail:${m.id}`] > londonDay(now)));
+
+/**
+ * Things from different places that matter more together (`daydream/joined`).
+ * What it says first is why. `mail` is what the list asks of him by email: one
+ * of those in the join has no row of its own while the join is there, so the
+ * join takes its place among what is asked of him, its date and its Done.
+ */
+export function joinedItem(n: JoinedNote, mail: readonly MailAsk[] = []): WaitingItem {
+  const asked = mailIn(n, mail);
+  const due = [n.until, ...asked.map((m) => m.due)].filter((d): d is string => !!d).sort()[0];
+  const press = n.press;
+  const sources = n.parts.map((p) => `${STREAM_LABEL[p.stream].toLowerCase()} “${p.title}”`).join(', ');
+  return {
+    id: `joined:${n.id}`, kind: 'joined', part: asked.length ? 'due' : 'later', title: oneLine(n.title, 140), detail: oneLine(n.why, 200), at: n.createdAt,
+    rows: rows(
+      ['What it found', n.summary], ['What to do', n.next], ['The button', press && !press.done ? press.label : null],
+      ...asked.map((m): [string, string] => ['The email asks', oneLine(m.what, 240)]), ['At stake', `${STAKE_LABEL[n.stake]}, ${n.worth} out of 100`], ...n.parts.map((p): [string, string] => [STREAM_LABEL[p.stream], p.title]),
+    ),
+    answers: press?.done ? undoFor(n) : [
+      ...(press ? [{ op: 'do', label: PRESS[press.kind] ?? 'Do it', tone: 'yes' as const, busy: 'Doing it now' }] : []),
+      { op: 'ask', label: 'Sort it with jkai', ask: `Sort this out with me: “${oneLine(n.title, 140)}”. It is daydream note ${n.id}, from my ${sources}. Read the note and what it rests on, check it still holds, then do what you can and tell me what only I can do.` },
+      asked.length ? DONE : { op: 'good', label: 'Good to know' }, NOT_NOW, { op: 'no', label: 'Not this one', tone: 'no' },
+    ],
+    href: `/jkai/daydreams?note=${encodeURIComponent(n.id)}`,
+    ...(due ? { due } : {}),
+    from: streamsInWords(n.parts.map((p) => p.stream)),
+    ...(n.parts.some((p) => p.quiet) || !forTheWall({ category: null, words: `${n.title} ${n.why}` }) ? { quiet: true as const } : {}),
+  };
+}
+
 // ── Ideas ────────────────────────────────────────────
 
 /** Kinds something can be done with. An `engine` idea is a note about itself. */
@@ -463,10 +531,132 @@ export function ideaItem(i: BacklogItemData): WaitingItem {
 
 // ── The list ───────────────────────────────────────────────────────────────
 
-const PARTS: readonly WaitingPart[] = ['now', 'stopped', 'later'];
-const KINDS: readonly WaitingKind[] = ['approval', 'plan', 'question', 'key', 'cut', 'connection', 'flow', 'build', 'fix', 'note', 'idea'];
+// ── What is asked of him: email, papers, his own to-dos, the site itself ───
 
-/** What jkai holds for comes longest-held first. The rest is by kind, newest first; ideas keep their rank. */
+const say = (day: string) => {
+  // From parts: ICU's short September is "Sept" on newer Node.
+  const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' }).formatToParts(new Date(`${day}T00:00:00Z`));
+  const get = (t: string) => parts.find((p) => p.type === t)?.value.slice(0, 3) ?? '';
+  return `${get('weekday')} ${get('day')} ${get('month')}`;
+};
+/** "By Mon 28 Dec", "Due today", "Was due Tue 22 Dec". */
+export function dueWords(due: string | null | undefined, now: Date): string {
+  if (!due) return '';
+  const days = daysTo(due, now);
+  return days < 0 ? `Was due ${say(due)}` : days === 0 ? 'Due today' : days === 1 ? 'Due tomorrow' : `By ${say(due)}`;
+}
+const joined = (...parts: (string | null | undefined)[]): string | null => parts.filter(Boolean).join(' · ') || null;
+const DONE: WaitingAnswer = { op: 'done', label: 'Done', tone: 'yes' };
+
+export function emailItem(m: MailAsk, now: Date): WaitingItem {
+  return {
+    id: `mail:${m.id}`, kind: 'email', part: 'due', title: oneLine(m.what, 240), detail: joined(dueWords(m.due, now), m.from), at: m.at,
+    rows: rows(['Email', m.title], ['Sent', say(m.at.slice(0, 10))], ['Here because', m.why]),
+    answers: [DONE, NOT_NOW, { op: 'ask', label: 'Do it with jkai', ask: `Help me with this email${m.from ? ` from ${m.from}` : ''}: “${oneLine(m.title, 200)}”. It asks: ${oneLine(m.what, 300)} Read it, then do or draft what you can.` }],
+    ...(m.due ? { due: m.due } : {}),
+    ...(m.from ? { from: m.from } : {}),
+    ...(m.url ? { link: { label: 'Open the email', url: m.url }, href: m.url } : {}),
+    ...(forTheWall({ category: m.category, words: `${m.title} ${m.what}` }) ? {} : { quiet: true as const }),
+  };
+}
+
+/** One paper in Drive that asks for something (SR-Drive's `/api/files/attention`). */
+export interface PaperAsk {
+  fileId: string;
+  name: string;
+  docType: string;
+  action: string;
+  due: string | null;
+}
+
+export function documentItem(d: PaperAsk, now: Date): WaitingItem {
+  const file = d.name.replace(/^.*\//, '');
+  const href = `/drive?file=${encodeURIComponent(d.fileId)}`;
+  return {
+    id: `doc:${d.fileId}`, kind: 'document', part: 'due', title: oneLine(d.action, 240), detail: joined(dueWords(d.due, now), oneLine(file, 80)), at: null,
+    rows: rows(['Document', d.name]),
+    answers: [DONE, NOT_NOW],
+    ...(d.due ? { due: d.due } : {}),
+    from: file, href, link: { label: 'Open the document', url: `https://strangeramblings.com${href}` },
+    // A paper's own words are not sorted into kinds: only what it says can tell.
+    ...(forTheWall({ category: null, words: `${d.name} ${d.action}` }) ? {} : { quiet: true as const }),
+  };
+}
+
+export const todoItem = (t: Todo, now: Date): WaitingItem => ({
+  id: `todo:${t.id}`, kind: 'todo', part: 'due', title: t.text, detail: joined(dueWords(t.due, now)), at: t.at, rows: [],
+  answers: [DONE, NOT_NOW, { op: 'ask', label: 'Do it with jkai', ask: `This is on my list: ${t.text} Do it, or as much of it as you can.` }],
+  ...(t.due ? { due: t.due } : {}),
+  ...(forTheWall({ category: null, words: t.text }) ? {} : { quiet: true as const }),
+});
+
+/** The site's own house-keeping, from the lines /admin has always written (`site-needs.ts`). */
+export const siteItem = (r: NeedsRow): WaitingItem => ({
+  id: `site:${r.id}`, kind: 'site', part: r.tone === 'watch' ? 'later' : 'stopped', title: r.text, detail: r.detail ?? null, at: null, rows: [], answers: [NOT_NOW],
+  href: r.href.startsWith('#') ? `/admin${r.href}` : r.href,
+  link: { label: 'Open it on the website', url: `https://strangeramblings.com${r.href.startsWith('#') ? `/admin${r.href}` : r.href}` },
+});
+
+/** Everything goes somewhere: its chat, its workflow, its note. */
+function withHref(i: WaitingItem): WaitingItem {
+  const href = i.thread ? `/jkai?c=${encodeURIComponent(i.thread)}` : i.flow ? workflowHref(i.flow) : i.note ? `/jkai/daydreams?note=${encodeURIComponent(i.note)}` : i.link?.url.replace(/^https:\/\/strangeramblings\.com(?=\/)/, '');
+  return href ? { ...i, href } : i;
+}
+
+/** The list with the rest of what is ahead: Drive's page and jkai read this one. */
+export interface NeedsList extends WaitingList {
+  /** Dates coming in papers, email and the family calendar, soonest first. */
+  coming: ComingLine[];
+  /** Prices and terms that moved on something he has, newest first. */
+  changed: Changed[];
+}
+export type ComingLine = Coming & { fileId?: string; quiet?: true };
+
+/** A date in one of his papers that nothing is asked about (`/api/files/attention`). */
+export interface PaperDate {
+  fileId: string;
+  name: string;
+  label: string;
+  date: string;
+  days: number;
+}
+
+export const comingLines = (papers: readonly PaperDate[], coming: readonly Coming[]): ComingLine[] =>
+  [
+    ...papers.map((d): ComingLine => ({ id: `${d.fileId}:${d.date}:${d.label}`.slice(0, 180), day: d.date, days: d.days, what: shortWords(d.label), from: d.name.replace(/^.*\//, ''), mailId: null, title: null, url: `/drive?file=${encodeURIComponent(d.fileId)}`, amount: null, category: 'document', fileId: d.fileId })),
+    ...coming,
+  ]
+    .map((c): ComingLine => (forTheWall({ category: c.category, words: `${c.what} ${c.from ?? ''}` }) ? c : { ...c, quiet: true }))
+    .sort((a, b) => a.day.localeCompare(b.day));
+
+/** Apart what he has put off and whose day has not come. Nothing jkai is holding for can be. */
+export function splitPutOff(items: readonly WaitingItem[], later: Readonly<Record<string, string>>, now: Date): { on: WaitingItem[]; off: WaitingItem[] } {
+  const today = londonDay(now);
+  const until = (i: WaitingItem) => (i.part !== 'now' && later[i.id] > today ? later[i.id] : null);
+  return {
+    on: items.filter((i) => !until(i)),
+    off: items.filter(until).sort((a, b) => later[a.id].localeCompare(later[b.id])).map((i) => ({ ...withHref(i), detail: `Back on ${say(later[i.id])}`, answers: [{ op: 'unsnooze', label: 'Bring it back' }] })),
+  };
+}
+
+/**
+ * For the app as it is: it knows three parts and drops an item in any other, and
+ * calls what counts "stopped until you look". So what is asked of him is under
+ * "When you like" there, first, and stays out of that count.
+ */
+export function forPhone(list: WaitingList): WaitingList {
+  return {
+    count: list.items.filter((i) => i.part === 'now' || i.part === 'stopped').length,
+    items: list.items.map((i) => (i.part === 'due' ? { ...i, part: 'later' as const } : i)),
+    moreIdeas: list.moreIdeas,
+    missing: list.missing,
+  };
+}
+
+const PARTS: readonly WaitingPart[] = ['now', 'stopped', 'due', 'later'];
+const KINDS: readonly WaitingKind[] = ['approval', 'plan', 'question', 'key', 'cut', 'connection', 'site', 'flow', 'build', 'todo', 'email', 'document', 'joined', 'fix', 'note', 'idea'];
+
+/** What jkai holds for comes longest-held first, what is asked of him soonest due first. The rest is by kind, newest first; ideas and joins keep their rank. */
 export function assemble(items: readonly WaitingItem[], more: { moreIdeas: number; missing: string[] }): WaitingList {
   const at = (i: WaitingItem) => (i.at ? Date.parse(i.at) : 0) || 0;
   const sorted = items
@@ -475,10 +665,11 @@ export function assemble(items: readonly WaitingItem[], more: { moreIdeas: numbe
       const part = PARTS.indexOf(a.item.part) - PARTS.indexOf(b.item.part);
       if (part) return part;
       if (a.item.part === 'now') return at(a.item) - at(b.item);
+      if (a.item.part === 'due') return (a.item.due ?? '9').localeCompare(b.item.due ?? '9') || a.ix - b.ix;
       const kind = KINDS.indexOf(a.item.kind) - KINDS.indexOf(b.item.kind);
       if (kind) return kind;
-      return a.item.kind === 'idea' ? a.ix - b.ix : at(b.item) - at(a.item);
+      return a.item.kind === 'idea' || a.item.kind === 'joined' ? a.ix - b.ix : at(b.item) - at(a.item);
     })
-    .map((x) => x.item);
+    .map((x) => (x.item.href ? x.item : withHref(x.item)));
   return { count: sorted.filter((i) => i.part !== 'later').length, items: sorted, ...more };
 }

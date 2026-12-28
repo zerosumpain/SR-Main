@@ -98,7 +98,7 @@
 <PageFrame type="report" path="/">
   {#if data.Banner}<data.Banner summary={data.syncAttention ?? null} prs={data.mergeablePrs ?? null} />{/if}
   {#if data.desk && data.Desk}<data.Desk {...data.desk} />{/if}
-  <Posters cuts={CUTS} pace={SLOW}>
+  <Posters cuts={CUTS} pace={SLOW} onward>
     <Rail day={data.day} facts={ramblerFacts} Man={man?.rail} />
     <Cover tagline={data.tagline} here={f.site.here} next={live.next} />
     <Crowd day={f.site.day} here={f.site.here} />
