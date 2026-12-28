@@ -3,7 +3,8 @@
   // for it. Drawn with the landing page's own rig, so this never drifts.
   import { onMount } from 'svelte';
   import { accents } from '$lib/landing/ramblers/accents';
-  import { ACCENT, paintAccent, pixels } from '$lib/landing/ramblers/draw';
+  import { ACCENT, paintAccent } from '$lib/landing/ramblers/draw';
+  import { paintFigure } from '$lib/landing/ramblers/paint';
   import { pose, render, type Mode, type View } from '$lib/landing/ramblers/rig';
   import { readInk } from './ink';
 
@@ -101,7 +102,7 @@
         ctx.fillRect(0, ground + P, w, Math.max(1, P / 2));
         if (seat) ctx.fillRect(ox - 7 * P, ground - seat + P, 14 * P, seat);
         ctx.globalAlpha = 1;
-        pixels(ctx, f.px, ox, ground - seat, P);
+        paintFigure(ctx, f, ox, ground - seat, P);
         const kind = ACCENT[e.mode];
         if (kind) paintAccent(ctx, accents(kind, lt, f.head, f.crown, 1), ox, ground - seat, P, ink);
       });
@@ -146,7 +147,6 @@
     width: 100%;
     height: 8.5rem;
     display: block;
-    image-rendering: pixelated;
   }
   .name {
     font-family: var(--font-body);

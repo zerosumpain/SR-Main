@@ -9,7 +9,8 @@
   // and nothing on the page should wait for him.
   import { onMount } from 'svelte';
   import { accents } from '$lib/landing/ramblers/accents';
-  import { ACCENT, paintAccent, pixels } from '$lib/landing/ramblers/draw';
+  import { ACCENT, paintAccent } from '$lib/landing/ramblers/draw';
+  import { paintFigure } from '$lib/landing/ramblers/paint';
   import { pose, render, type Pose } from '$lib/landing/ramblers/rig';
   import { readInk } from '$lib/components/rambler/ink';
   import type { LockedSaying } from './locked-lines';
@@ -103,7 +104,7 @@
         p.face = line.face;
       }
       const f = render(p, 1);
-      pixels(ctx, f.px, ox, oy, P, ink);
+      paintFigure(ctx, f, ox, oy, P);
       const kind = t >= APPROACH ? ACCENT[line.mode] : undefined;
       // Only the marks on his head (the vein, the sweat). Close up, the cloud
       // of grawlix round it would be the size of the page; the bubble swears

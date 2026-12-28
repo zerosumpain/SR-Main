@@ -1,8 +1,9 @@
 // src/lib/jkai-head/client.ts
 //
-// jkai's head: it floats in the corner of every page while he is daydreaming,
-// has something to tell him or is holding for an answer, opens into a bubble
-// with the message, and from there to the page itself. Plain DOM in a shadow
+// jkai's head: always in the corner of every page, and it opens into a bubble:
+// what he has to say, a question or a reply to him without leaving the page, and
+// the way back to a chat. On the front page he is out for a walk
+// (`JkaiBody`) and runs back to it when there is something to say. Plain DOM in a shadow
 // root, because it runs in applications that share nothing else: it takes their
 // colours where they have the site's tokens and its own where they do not.
 //
@@ -11,11 +12,20 @@
 // constructed sheet, which a page's Content-Security-Policy does not refuse.
 
 import { FACE_CSS, FACE_SVG, type Mood } from './face';
-import type { ChatSays, HeadSays } from './head';
+import type { ChatSays, HeadSays, RecentChat } from './head';
+import type { Rich } from './rich';
 
 export interface HeadConfig {
   face: string;
   css: string;
+}
+
+/** The rest of him, where a page has it ($lib/components/landing/Errand.svelte), at `window.__srJkaiBody`. */
+export interface JkaiBody {
+  /** Run to the bubble, wherever it is now, and say when his head is behind it. */
+  come(at: () => DOMRect, there: () => void): void;
+  /** Off he goes again. */
+  go(at: () => DOMRect): void;
 }
 
 export function runHead(CFG: HeadConfig): void {
@@ -33,6 +43,9 @@ export function runHead(CFG: HeadConfig): void {
   let says: Say[] = [];
   let at = 0;
   let open = false;
+  /** He is on a new chat and not on something jkai said. */
+  let fresh = false;
+  let recent: RecentChat[] = [];
   let path = location.pathname;
 
   // ── When he was last at the chat, in this browser ──
@@ -58,7 +71,28 @@ export function runHead(CFG: HeadConfig): void {
       /* private mode: no answers brought to him */
     }
   }
+  // What he asked from the bubble, whatever page he was on.
+  const MINE = 'sr-jkai-head-mine';
+  const jobOf = (id: string) => id.replace(/^chat:(now:)?/, '');
+  function mineToo(add?: string): Record<string, number> {
+    let all: Record<string, number> = {};
+    try {
+      all = Object.fromEntries(Object.entries(JSON.parse(localStorage.getItem(MINE) || '{}') as Record<string, number>).filter(([, till]) => till > Date.now()));
+      if (add) localStorage.setItem(MINE, JSON.stringify({ ...all, [add]: Date.now() + 6 * 3_600_000 }));
+    } catch {
+      /* private mode */
+    }
+    return add ? { ...all, [add]: 1 } : all;
+  }
+  /** Just asked, and perhaps not in the feed yet. */
+  let sent: { say: Say; till: number } | null = null;
   function brought(chat: ChatSays[], serverNow: string): Say[] {
+    const asked = mineToo();
+    const his = chat.filter((c) => asked[jobOf(c.id)]);
+    if (sent && (Date.now() > sent.till || his.some((c) => jobOf(c.id) === jobOf(sent!.say.id)))) sent = null;
+    return [...(sent ? [sent.say] : []), ...his, ...left(chat.filter((c) => !asked[jobOf(c.id)]), serverNow)];
+  }
+  function left(chat: ChatSays[], serverNow: string): Say[] {
     const v = visit();
     if (!v) return [];
     const ahead = Date.parse(serverNow) - Date.now();
@@ -105,21 +139,53 @@ export function runHead(CFG: HeadConfig): void {
   const card = el('section', 'card');
   card.id = 'card';
   card.hidden = true;
-  card.setAttribute('aria-label', 'From jkai');
+  card.setAttribute('aria-label', 'jkai');
+  const icon = (d: string) => `<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" focusable="false"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  const tool = (label: string, d: string) => {
+    const b = el('button', 'tool');
+    b.type = 'button';
+    b.setAttribute('aria-label', label);
+    b.title = label;
+    b.innerHTML = icon(d);
+    return b;
+  };
+  const top = el('header', 'top');
   const kicker = el('p', 'kicker');
-  const title = el('h2', 'title');
-  const text = el('p', 'text');
+  const prev = tool('The one before', 'M12 5 7 10l5 5');
+  const place = el('span', 'place');
+  const next = tool('The next one', 'M8 5l5 5-5 5');
+  const anew = tool('New chat', 'M10 4v12M4 10h12');
+  const shut = tool('Close', 'M5 5l10 10M15 5 5 15');
+  top.append(kicker, prev, place, next, anew, shut);
+  const body = el('div', 'body');
+  body.tabIndex = 0;
+  body.setAttribute('role', 'region');
+  body.setAttribute('aria-label', 'What jkai says');
   const foot = el('div', 'foot');
-  const go = el('a', 'go', 'Open the page');
-  const later = el('button', 'plain', 'Got it');
-  const next = el('button', 'plain next');
-  const shut = el('button', 'shutx', '×');
-  shut.setAttribute('aria-label', 'Close');
-  foot.append(go, later, next);
-  card.append(shut, kicker, title, text, foot);
+  const go = el('a', 'small');
+  const later = el('button', 'small');
+  later.type = 'button';
+  foot.append(go, later);
+  const form = el('form', 'ask');
+  const box = el('textarea', 'box');
+  box.rows = 1;
+  box.maxLength = 8000;
+  const send = el('button', 'send');
+  send.setAttribute('aria-label', 'Send');
+  send.innerHTML = icon('M10 16V4M5 9l5-5 5 5');
+  const trouble = el('p', 'trouble');
+  trouble.setAttribute('role', 'alert');
+  form.append(box, send);
+  card.append(top, body, foot, trouble, form);
   const head = el('button', 'face');
   head.setAttribute('aria-controls', 'card');
-  head.innerHTML = CFG.face;
+  const hole = el('span', 'hole');
+  hole.innerHTML = CFG.face;
+  // What is in the ring while he is out: a chat with nobody in it yet.
+  const gone = el('span', 'gone');
+  gone.append(el('i', ''), el('i', ''), el('i', ''));
+  hole.append(gone);
+  head.append(hole);
   const count = el('span', 'count');
   const party = el('span', 'party');
   for (let n = 0; n < 12; n++) party.append(el('i', ''));
@@ -132,6 +198,38 @@ export function runHead(CFG: HeadConfig): void {
   wrap.append(card, head, live);
   root.append(wrap);
 
+  // ── His words, built and never parsed ──
+  const TAG: Record<string, keyof HTMLElementTagNameMap> = { p: 'p', h: 'h3', b: 'strong', i: 'em', s: 's', a: 'a', code: 'code', pre: 'pre', ul: 'ul', ol: 'ol', li: 'li', quote: 'blockquote', hr: 'hr', br: 'br', table: 'table', tr: 'tr', th: 'th', td: 'td' };
+  function put(into: Node, kids: Rich[]) {
+    for (const k of kids) {
+      if (typeof k === 'string') {
+        into.appendChild(document.createTextNode(k));
+        continue;
+      }
+      const [tag, inner, href] = k;
+      if (!TAG[tag]) {
+        put(into, inner);
+        continue;
+      }
+      const e = document.createElement(TAG[tag]);
+      if (tag === 'a' && href) {
+        (e as HTMLAnchorElement).href = href;
+        if (!/^\//.test(href)) {
+          (e as HTMLAnchorElement).target = '_blank';
+          (e as HTMLAnchorElement).rel = 'noopener noreferrer';
+        }
+      }
+      put(e, inner);
+      if (tag === 'table') {
+        // It scrolls by itself, so the words round it stay put.
+        const wide = el('div', 'wide');
+        wide.tabIndex = 0;
+        wide.append(e);
+        into.appendChild(wide);
+      } else into.appendChild(e);
+    }
+  }
+
   const KICKER = { ask: 'jkai is asking', told: 'jkai found something', dream: 'jkai is daydreaming' };
   const HINT = { ask: 'jkai has a question for you', told: 'jkai has something to tell you', dream: 'jkai is daydreaming' };
 
@@ -141,20 +239,22 @@ export function runHead(CFG: HeadConfig): void {
   /** A short turn (a cheer, a wink) worn over the mood until it is over. */
   let turn: { mood: Mood; till: number } | null = null;
   let turnTimer = 0;
-  let going = false;
   const HELD_LONG = 2 * 3_600_000;
-  function moodOf(s: Say): Mood {
+  function moodOf(s: Say | undefined): Mood {
+    if (!s) return 'resting';
     if (s.upset) return 'worried';
     if (s.kind === 'told') return 'telling';
     if (s.kind === 'dream') return s.asked ? 'thinking' : 'dreaming';
     // Left holding for hours, he starts to look it.
     return s.at && Date.now() - Date.parse(s.at) > HELD_LONG ? 'worried' : 'asking';
   }
+  const KEEP = new Set(['wrap', 'out', 'pop', 'upset']);
   function wear(mood: Mood) {
     const now = turn && turn.till > Date.now() ? turn.mood : mood;
     if (wrap.dataset.mood === now) return;
     wrap.dataset.mood = now;
-    wrap.className = `wrap ${now}`;
+    for (const c of [...wrap.classList]) if (!KEEP.has(c)) wrap.classList.remove(c);
+    wrap.classList.add(now);
     glance(now === 'thinking' ? 2.2 : 0, now === 'thinking' ? -2.4 : 0);
   }
   function perform(mood: Mood, ms: number, then?: () => void) {
@@ -218,49 +318,155 @@ export function runHead(CFG: HeadConfig): void {
     return m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`;
   }
 
-  function draw() {
-    at = Math.min(at, Math.max(0, says.length - 1));
-    const s = says[at];
-    // He is still waving goodbye.
-    if (!s && going) return;
-    wrap.hidden = !s || AWAY.test(location.pathname);
-    if (!s) {
-      open = false;
+  /** The chat a thing he said is in. */
+  const threadOf = (s: Say | undefined) => (s?.chat ? new URL(s.href, location.origin).searchParams.get('c') : null);
+  let drawn = '';
+  function fill(s: Say | undefined) {
+    // Drawn again only when it has changed, or his place in a long answer would be lost.
+    const as = s ? JSON.stringify([s.id, s.title, s.text, s.rich?.length]) : JSON.stringify(['new', recent.map((r) => r.id), says.length]);
+    if (as === drawn) return;
+    drawn = as;
+    body.replaceChildren();
+    body.scrollTop = 0;
+    if (s) {
+      body.append(el(s.chat ? 'p' : 'h2', s.chat ? 'asked' : 'title', s.title));
+      const said = el('div', 'said');
+      if (s.rich?.length) put(said, s.rich);
+      else if (s.text) said.append(el('p', 'plain', s.text));
+      else if (s.kind === 'dream') {
+        const dots = el('p', 'dots');
+        dots.setAttribute('aria-label', 'Working on it');
+        dots.append(el('i', ''), el('i', ''), el('i', ''));
+        said.append(dots);
+      }
+      body.append(said);
       return;
     }
+    body.append(el('h2', 'title', 'What can I do for you?'));
+    if (recent.length) {
+      body.append(el('p', 'label', 'Go back to a chat'));
+      const list = el('ul', 'recent');
+      for (const r of recent) {
+        const a = el('a', '');
+        a.href = `/jkai?c=${encodeURIComponent(r.id)}`;
+        a.append(el('span', 'name', r.title), el('span', 'when', ago(r.at) || 'now'));
+        const li = el('li', '');
+        li.append(a);
+        list.append(li);
+      }
+      body.append(list);
+    }
+  }
+
+  function draw() {
+    at = Math.min(at, Math.max(0, says.length - 1));
+    const s = fresh ? undefined : says[at];
+    wrap.hidden = AWAY.test(location.pathname);
     // The face wears the most pressing thing until he is reading one of them.
     const shown = open ? s : says[0];
-    wrap.classList.toggle('upset', !!shown.upset);
+    wrap.classList.toggle('upset', !!shown?.upset);
     wear(moodOf(shown));
     card.hidden = !open;
     head.setAttribute('aria-expanded', String(open));
-    head.setAttribute('aria-label', open ? 'Close jkai’s message' : shown.chat && shown.kind === 'told' ? 'jkai has answered you' : shown.asked ? 'jkai is thinking it over' : HINT[shown.kind]);
+    head.setAttribute('aria-label', open ? 'Close jkai' : !shown ? 'Ask jkai' : shown.chat && shown.kind === 'told' ? 'jkai has answered you' : shown.asked ? 'jkai is thinking it over' : HINT[shown.kind]);
     const waiting = says.filter((x) => x.kind !== 'dream').length;
-    count.textContent = waiting > 1 ? String(waiting) : '';
-    const when = ago(s.at);
-    const who = s.chat ? (s.upset ? 'jkai got cut off' : s.kind === 'told' ? 'jkai has answered' : 'jkai is answering') : s.upset ? 'jkai got stuck' : s.asked ? 'jkai is thinking it over' : KICKER[s.kind];
+    count.textContent = waiting ? String(waiting) : '';
+    attend();
+    if (!open) return;
+    fill(s);
+    const when = s && ago(s.at);
+    const who = !s ? 'New chat' : s.chat ? (s.upset ? 'jkai got cut off' : s.kind === 'told' ? 'jkai has answered' : 'jkai is answering') : s.upset ? 'jkai got stuck' : s.asked ? 'jkai is thinking it over' : KICKER[s.kind];
     kicker.textContent = when ? `${who} · ${when}` : who;
-    title.textContent = s.title;
-    text.textContent = s.text;
-    text.hidden = !s.text;
-    go.href = s.href;
-    go.textContent = s.kind === 'ask' ? 'Answer on the page' : s.chat ? 'Open the chat' : 'Open the page';
-    later.textContent = s.kind === 'ask' ? 'Later' : s.kind === 'dream' ? 'Hide' : 'Got it';
-    next.hidden = says.length < 2;
-    next.textContent = `${at + 1} of ${says.length} ›`;
+    // From a new chat, one press back to what he was saying.
+    const several = !fresh && says.length > 1;
+    prev.hidden = !(several || (fresh && says.length > 0));
+    prev.setAttribute('aria-label', fresh ? 'Back to what jkai said' : 'The one before');
+    place.hidden = next.hidden = !several;
+    place.textContent = `${at + 1}/${says.length}`;
+    anew.hidden = !s;
+    foot.hidden = !s;
+    if (s) {
+      go.href = s.href;
+      go.textContent = s.kind === 'ask' ? 'Answer on the page' : s.chat ? 'Open the chat' : 'Open the page';
+      later.textContent = s.kind === 'ask' ? 'Later' : s.kind === 'dream' ? 'Hide' : 'Got it';
+    }
+    const busy = !!s?.chat && s.kind === 'dream';
+    form.hidden = busy;
+    box.placeholder = threadOf(s) ? 'Reply…' : 'Ask jkai something new…';
+    box.setAttribute('aria-label', threadOf(s) ? 'Reply to jkai' : 'Ask jkai something new');
   }
 
+  // ── The rest of him ──
+  // On the front page he is out on the page. The ring is empty until he is wanted.
+  let out = false;
+  let cheer = false;
+  let arriving = 0;
+  let met: JkaiBody | undefined;
+  const ring = () => head.getBoundingClientRect();
+  function inside() {
+    clearTimeout(arriving);
+    arriving = 0;
+    if (!out) return;
+    out = false;
+    wrap.classList.remove('out');
+    wrap.classList.add('pop');
+    window.setTimeout(() => {
+      wrap.classList.remove('pop');
+      if (cheer) perform('celebrating', 2600);
+      cheer = false;
+    }, 600);
+  }
+  function attend() {
+    const him = w.__srJkaiBody as JkaiBody | undefined;
+    if (him !== met) {
+      met = him;
+      if (!him) return inside();
+      // He is on the page already.
+      out = true;
+      wrap.classList.add('out');
+    }
+    if (!him) return;
+    const wanted = open || says.some((s) => s.kind !== 'dream');
+    if (wanted && out && !arriving) {
+      // However that goes, his head is in the ring before long.
+      arriving = window.setTimeout(inside, 5000);
+      him.come(ring, inside);
+    } else if (!wanted && !out && !turn) {
+      out = true;
+      wrap.classList.add('out');
+      him.go(ring);
+    }
+  }
+  window.addEventListener('sr-jkai-body', () => draw());
+
   function toggle(to: boolean) {
+    // An answer he has had open is one he has read.
+    const read_ = open && !to && !fresh ? says[at] : undefined;
     open = to;
     at = 0;
+    fresh = to && !says.some((s) => s.kind !== 'dream' || s.chat);
+    trouble.textContent = '';
+    if (read_?.chat && read_.kind === 'told') putAway(read_);
     draw();
     if (!open) head.focus({ preventScroll: true });
+    else {
+      if (fresh && matchMedia('(pointer: fine)').matches) box.focus({ preventScroll: true });
+      void look();
+    }
   }
   head.addEventListener('click', () => toggle(!open));
   shut.addEventListener('click', () => toggle(false));
-  next.addEventListener('click', () => {
-    at = (at + 1) % says.length;
+  const step = (by: number) => {
+    if (fresh) fresh = false;
+    else at = (at + by + says.length) % says.length;
     draw();
+  };
+  prev.addEventListener('click', () => step(-1));
+  next.addEventListener('click', () => step(1));
+  anew.addEventListener('click', () => {
+    fresh = true;
+    draw();
+    box.focus({ preventScroll: true });
   });
   later.addEventListener('click', () => {
     const was = says[at];
@@ -269,26 +475,77 @@ export function runHead(CFG: HeadConfig): void {
       draw();
       return;
     }
-    // The last of it: a wink, and he is off.
+    // The last of it: a wink, and the bubble shuts.
     open = false;
-    card.hidden = true;
-    count.textContent = '';
-    going = true;
-    perform('winking', 1100, () => (going = false));
-    if (still.matches) draw();
+    perform('winking', 1100);
+    draw();
   });
   // Opening what he was told is reading it. A question stays until it is answered.
   go.addEventListener('click', () => {
     if (says[at]?.kind === 'told') putAway(says[at]);
   });
+
+  // ── Asking him something ──
+  const grow = () => {
+    box.style.height = '';
+    // Empty, or not on the screen yet, it is one line.
+    if (box.value && box.scrollHeight > box.offsetHeight) box.style.height = `${Math.min(120, box.scrollHeight + 2)}px`;
+    send.disabled = !box.value.trim() || sending;
+  };
+  let sending = false;
+  async function post<T>(url: string, body_: object): Promise<T | null> {
+    const res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify(body_), redirect: 'manual' }).catch(() => null);
+    return res?.ok ? ((await res.json().catch(() => null)) as T | null) : null;
+  }
+  async function ask() {
+    const q = box.value.trim();
+    if (!q || sending) return;
+    const to = fresh ? undefined : says[at];
+    sending = true;
+    trouble.textContent = '';
+    grow();
+    const thread = threadOf(to) ?? (await post<{ id: string }>('/api/jkai/conversations', { source: 'web' }))?.id;
+    const got = thread ? await post<{ jobId?: string }>('/api/workflows/orchestrator/chat', { message: q, conversationId: thread }) : null;
+    sending = false;
+    if (!got?.jobId || !thread) {
+      trouble.textContent = 'That did not send. Your words are still here: try again.';
+      grow();
+      return;
+    }
+    box.value = '';
+    grow();
+    mineToo(got.jobId);
+    if (to?.chat) putAway(to);
+    const say: Say = { id: `chat:now:${got.jobId}`, kind: 'dream', asked: true, chat: true, title: q.slice(0, 140), text: '', at: new Date().toISOString(), href: `/jkai?c=${encodeURIComponent(thread)}` };
+    sent = { say, till: Date.now() + 20_000 };
+    says = [say, ...says];
+    at = 0;
+    fresh = false;
+    lookedAt = Date.now();
+    draw();
+    again();
+  }
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    void ask();
+  });
+  box.addEventListener('input', grow);
+  box.addEventListener('keydown', (e) => {
+    // The page's own shortcuts are not for what he types here.
+    e.stopPropagation();
+    if (e.key === 'Escape') toggle(false);
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+      e.preventDefault();
+      void ask();
+    }
+  });
+  grow();
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && open) toggle(false);
   });
   document.addEventListener('pointerdown', (e) => {
-    if (open && !e.composedPath().includes(host)) {
-      open = false;
-      draw();
-    }
+    // Not on a half-written question.
+    if (open && !box.value.trim() && !e.composedPath().includes(host)) toggle(false);
   });
 
   // ── Asking ──
@@ -325,14 +582,15 @@ export function runHead(CFG: HeadConfig): void {
     if (document.visibilityState !== 'visible') return;
     lookedAt = Date.now();
     if (!AWAY.test(location.pathname)) {
-      const [mine, his] = await Promise.all([read<{ says: Say[]; chat: ChatSays[] | null; now: string }>('/api/needs/head'), read<Thinking>('/api/jkai/thinking')]);
+      const [mine, his] = await Promise.all([read<{ says: Say[]; recent: RecentChat[]; chat: ChatSays[] | null; now: string }>('/api/needs/head'), read<Thinking>('/api/jkai/thinking')]);
       // Signed out, or somebody else now: stop, and leave nothing on the screen.
       if (mine.status === 401 || mine.status === 403) {
         says = [];
-        draw();
+        host.remove();
         return;
       }
       failed = mine.body || his.body ? 0 : failed + 1;
+      if (mine.body) recent = mine.body.recent ?? [];
       const gone = seen();
       const wasAsking = says.some((s) => s.kind === 'ask');
       const had = new Set(says.map((s) => s.id));
@@ -350,7 +608,8 @@ export function runHead(CFG: HeadConfig): void {
         ...main.filter((s) => s.kind === 'told'),
         ...(job ? [{ id: `think:now:${job.id}`, kind: 'dream' as const, asked: job.kind === 'asked', title: job.title, text: job.step ?? '', at: job.since, href: job.href }] : main.filter((s) => s.kind === 'dream')),
       ].filter((s) => !gone[s.id]);
-      if (reading) at = Math.max(0, says.findIndex((s) => s.id === reading));
+      if (reading) at = Math.max(0, says.findIndex((s) => jobOf(s.id) === jobOf(reading)));
+      if (open && !says.length) fresh = true;
       const asking = says.find((s) => s.kind === 'ask');
       live.textContent = asking && !wasAsking ? `jkai is asking: ${asking.title}` : '';
       draw();
@@ -362,7 +621,11 @@ export function runHead(CFG: HeadConfig): void {
       } catch {
         /* private mode */
       }
-      if (good && !asking && !wrap.hidden) perform('celebrating', 2600);
+      if (good && !asking && !wrap.hidden) {
+        // Not before he is there to do it.
+        if (out) cheer = true;
+        else perform('celebrating', 2600);
+      }
     }
     again();
   }
@@ -384,8 +647,7 @@ export function runHead(CFG: HeadConfig): void {
       const chat = brought(got.body.chat, got.body.now).filter((s) => !gone[s.id]);
       says = [...says.filter((s) => s.kind === 'ask'), ...chat, ...says.filter((s) => s.kind !== 'ask' && !s.chat)];
       // Watching one being answered, he is shown the answer.
-      const same = reading?.id.replace('chat:now:', 'chat:');
-      if (same) at = Math.max(0, says.findIndex((s) => s.id === reading?.id || s.id === same));
+      if (reading) at = Math.max(0, says.findIndex((s) => jobOf(s.id) === jobOf(reading.id)));
       draw();
     }
     again();
@@ -405,11 +667,13 @@ export function runHead(CFG: HeadConfig): void {
     if (location.pathname === path) return;
     path = location.pathname;
     open = false;
+    fresh = false;
     draw();
     void look();
   }, 1000);
 
   document.body.append(host);
+  draw();
   void look();
   window.setTimeout(blink, 1500);
   window.setTimeout(wander, 3000);
@@ -418,12 +682,18 @@ export function runHead(CFG: HeadConfig): void {
 const CSS = `
 :host{all:initial}
 .wrap{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));z-index:980;display:flex;flex-direction:column;align-items:flex-end;gap:12px;font-family:var(--font-body,'Atkinson Hyperlegible Next',system-ui,sans-serif);color:#ede4d4;pointer-events:none}
-.wrap[hidden],.card[hidden],.text[hidden],.next[hidden]{display:none}
+[hidden]{display:none!important}
 .wrap>*{pointer-events:auto}
-.face{position:relative;width:64px;height:64px;padding:0;border:3px solid #e8863a;border-radius:50%;background:#ede4d4;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.35)}
-.dreaming .face,.thinking .face{border-color:#2f8f86}
-.face svg{display:block;width:100%;height:100%;border-radius:50%}
-.count{position:absolute;top:-6px;right:-6px;min-width:22px;height:22px;padding:0 6px;box-sizing:border-box;border-radius:11px;background:#c4570a;color:#fff;font:700 13px/22px var(--font-mono,ui-monospace,monospace);text-align:center}
+.face{position:relative;width:56px;height:56px;padding:0;border:0;border-radius:50%;background:#ede4d4;cursor:pointer;box-shadow:0 0 0 2px #e8863a,0 6px 20px rgba(0,0,0,.3)}
+.dreaming .face,.thinking .face,.resting .face{box-shadow:0 0 0 2px #2f8f86,0 6px 20px rgba(0,0,0,.3)}
+.hole{position:absolute;inset:0;overflow:hidden;border-radius:50%}
+.hole svg{display:block;width:100%;height:100%}
+.gone{display:none}
+.out .hole{background:#1f1711}
+.out .hole svg,.out .puff{display:none!important}
+.out .gone{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:5px}
+.gone i,.dots i{width:7px;height:7px;border-radius:50%;background:#ede4d4}
+.count{position:absolute;top:-5px;right:-5px;min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:10px;background:#c4570a;color:#fff;font:700 12px/20px var(--font-mono,ui-monospace,monospace);text-align:center}
 .count:empty,.puff{display:none}
 .party{display:none}
 .dreaming .puff,.thinking .puff{display:block;position:absolute;left:-14px;top:-12px;width:26px;height:24px}
@@ -431,23 +701,65 @@ const CSS = `
 .puff i:nth-child(1){width:7px;height:7px;right:0;bottom:0}
 .puff i:nth-child(2){width:10px;height:10px;right:8px;top:7px}
 .puff i:nth-child(3){width:14px;height:14px;left:-6px;top:-6px}
-.card{position:relative;width:min(340px,calc(100vw - 32px));max-height:min(60vh,420px);overflow:auto;box-sizing:border-box;padding:16px;background:#1a1008;border:2px solid #e8863a;box-shadow:0 8px 32px rgba(0,0,0,.45)}
-.dreaming .card,.thinking .card{border-color:#2f8f86}
-.kicker{margin:0 32px 8px 0;font:500 13px/1.4 var(--font-mono,ui-monospace,monospace);color:#e8863a}
-.dreaming .kicker,.thinking .kicker{color:#6fc4bb}
-.title{margin:0;font-size:19px;line-height:1.3;font-weight:700;overflow-wrap:anywhere}
-.text{margin:8px 0 0;font-size:16px;line-height:1.5;white-space:pre-line;overflow-wrap:anywhere}
-.foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:16px}
-.go,.plain{min-height:44px;box-sizing:border-box;padding:10px 14px;font:700 16px/1.4 var(--font-body,'Atkinson Hyperlegible Next',system-ui,sans-serif);cursor:pointer;text-decoration:none}
-.go{background:#e8863a;color:#1a1008;border:2px solid #e8863a}
-.plain{background:transparent;color:#ede4d4;border:2px solid rgba(237,228,212,.4)}
-.next{margin-left:auto;border-color:transparent;padding:10px 4px;font-weight:400}
-.shutx{position:absolute;top:4px;right:4px;width:44px;height:44px;border:0;background:transparent;color:#ede4d4;font-size:24px;line-height:1;cursor:pointer}
-.face:focus-visible,.go:focus-visible,.plain:focus-visible,.shutx:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.card{display:flex;flex-direction:column;width:min(400px,calc(100vw - 32px));max-height:min(70vh,580px);max-height:min(70dvh,580px);box-sizing:border-box;background:#1f1711;border:1px solid rgba(237,228,212,.16);border-radius:20px 20px 6px 20px;box-shadow:0 18px 50px rgba(0,0,0,.42),0 2px 8px rgba(0,0,0,.25);overflow:hidden;font-size:15px;line-height:1.5}
+.top{display:flex;align-items:center;gap:2px;padding:8px 8px 8px 18px;border-bottom:1px solid rgba(237,228,212,.1)}
+.kicker{flex:1;min-width:0;margin:0;font-size:13px;line-height:1.4;font-weight:600;color:#f0a565}
+.dreaming .kicker,.thinking .kicker,.resting .kicker{color:#7fcdc4}
+.place{font-size:12px;color:#c9bcab;font-variant-numeric:tabular-nums}
+.tool{display:grid;place-items:center;width:30px;height:30px;padding:0;border:0;border-radius:50%;background:transparent;color:#c9bcab;cursor:pointer}
+.tool:hover{background:rgba(237,228,212,.1);color:#ede4d4}
+.body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:14px 18px 6px;scrollbar-width:thin;scrollbar-color:rgba(237,228,212,.3) transparent;overflow-wrap:anywhere}
+.title{margin:0 0 8px;font-size:17px;line-height:1.35;font-weight:700}
+.asked{width:fit-content;max-width:88%;box-sizing:border-box;margin:0 0 12px auto;padding:7px 12px;border-radius:14px 14px 4px 14px;background:rgba(237,228,212,.1);font-size:14px;line-height:1.4}
+.said p,.said ul,.said ol,.said pre,.said blockquote,.wide{margin:0 0 10px}
+.said h3{margin:14px 0 6px;font-size:15px;line-height:1.35;font-weight:700}
+.said h3:first-child{margin-top:0}
+.said .plain{white-space:pre-line}
+.said ul,.said ol{padding-left:20px}
+.said li{margin:3px 0}
+.said li p{margin:0}
+.said a{color:#7fcdc4;text-underline-offset:2px}
+.said code{padding:1px 5px;border-radius:5px;background:rgba(237,228,212,.1);font:13px/1.5 var(--font-mono,ui-monospace,monospace)}
+.said pre{overflow-x:auto;padding:10px 12px;border-radius:10px;background:rgba(0,0,0,.35);font:13px/1.5 var(--font-mono,ui-monospace,monospace);overflow-wrap:normal}
+.said blockquote{padding-left:12px;border-left:2px solid rgba(237,228,212,.3);color:#d5c9b8}
+.said hr{height:1px;margin:14px 0;border:0;background:rgba(237,228,212,.16)}
+.wide{overflow-x:auto;border:1px solid rgba(237,228,212,.16);border-radius:10px;scrollbar-width:thin;scrollbar-color:rgba(237,228,212,.3) transparent}
+.said table{width:100%;border-collapse:collapse;font-size:13.5px;line-height:1.4;font-variant-numeric:tabular-nums;overflow-wrap:normal}
+.said th,.said td{padding:7px 11px;text-align:left;vertical-align:top;max-width:220px}
+.said th{background:rgba(237,228,212,.08);font-weight:600;white-space:nowrap}
+.said tr+tr td{border-top:1px solid rgba(237,228,212,.1)}
+.dots{display:flex;gap:5px;padding:6px 0}
+.dots i{background:#7fcdc4}
+.label{margin:12px 0 4px;font-size:13px;color:#c9bcab}
+.recent{list-style:none;margin:0 -10px 6px;padding:0}
+.recent a{display:flex;align-items:baseline;gap:12px;padding:7px 10px;border-radius:10px;color:#ede4d4;text-decoration:none;font-size:14.5px}
+.recent a:hover{background:rgba(237,228,212,.08)}
+.name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.when{flex:none;font-size:12.5px;color:#c9bcab}
+.foot{display:flex;gap:6px;padding:4px 18px 10px}
+.small{box-sizing:border-box;min-height:28px;padding:4px 11px;border:1px solid rgba(237,228,212,.24);border-radius:14px;background:transparent;color:#ede4d4;font:500 13px/18px var(--font-body,'Atkinson Hyperlegible Next',system-ui,sans-serif);text-decoration:none;cursor:pointer}
+.small:hover{background:rgba(237,228,212,.1)}
+.foot a.small{border-color:transparent;background:#e8863a;color:#1a1008;font-weight:600}
+.foot a.small:hover{background:#f09a55}
+.trouble{margin:0;padding:0 18px 8px;font-size:13px;color:#ffb59a}
+.trouble:empty{display:none}
+.ask{position:relative;margin:0 12px 12px}
+.box{display:block;width:100%;height:42px;box-sizing:border-box;padding:10px 44px 10px 15px;border:1px solid rgba(237,228,212,.24);border-radius:21px;background:rgba(0,0,0,.25);color:#ede4d4;font:15px/20px var(--font-body,'Atkinson Hyperlegible Next',system-ui,sans-serif);resize:none;scrollbar-width:none}
+.box::placeholder{color:#b3a797;opacity:1}
+.send{position:absolute;right:6px;bottom:6px;display:grid;place-items:center;width:30px;height:30px;padding:0;border:0;border-radius:50%;background:#e8863a;color:#1a1008;cursor:pointer}
+.send:disabled{background:rgba(237,228,212,.12);color:#b3a797;cursor:default}
+.face:focus-visible,.tool:focus-visible,.small:focus-visible,.send:focus-visible,.recent a:focus-visible,.said a:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.box:focus-visible,.body:focus-visible,.wide:focus-visible{outline:2px solid #7fcdc4;outline-offset:-1px}
+@media (pointer:coarse){.tool,.send{width:38px;height:38px}.small{min-height:38px;padding:9px 15px;border-radius:19px}.box{height:46px;padding:12px 50px 12px 16px;border-radius:23px;font-size:16px}.send{right:4px;bottom:4px}.recent a{padding:11px 10px}}
 .live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @media print{.wrap{display:none}}
 @media (prefers-reduced-motion:no-preference){
 .face{animation:jk-in .35s ease-out}
+.card{animation:jk-card .18s ease-out;transform-origin:100% 100%}
+.pop .hole svg{animation:jk-pop .5s cubic-bezier(.2,1.5,.4,1)}
+.dots i,.thinking .gone i{animation:jk-dot 1.2s ease-in-out infinite}
+.dots i:nth-child(2),.gone i:nth-child(2){animation-delay:.15s!important}
+.dots i:nth-child(3),.gone i:nth-child(3){animation-delay:.3s!important}
 .puff i{animation:jk-puff 3s ease-in-out infinite}
 .puff i:nth-child(2){animation-delay:.3s}
 .puff i:nth-child(3){animation-delay:.6s}
@@ -466,6 +778,9 @@ const CSS = `
 .party i:nth-child(11){--x:63px;--y:-35px;background:#6fc4bb;animation-delay:0.14s}
 .party i:nth-child(12){--x:83px;--y:-23px;background:#8f5a30;animation-delay:0.21s}
 @keyframes jk-party{0%{transform:none;opacity:0}15%{opacity:1}60%{transform:translate(var(--x),var(--y)) rotate(200deg);opacity:1}100%{transform:translate(var(--x),calc(var(--y) + 26px)) rotate(320deg);opacity:0}}
+@keyframes jk-card{from{transform:translateY(8px) scale(.97);opacity:0}}
+@keyframes jk-pop{from{transform:translateY(100%)}}
+@keyframes jk-dot{0%,60%,100%{opacity:.35;transform:none}30%{opacity:1;transform:translateY(-3px)}}
 @keyframes jk-in{from{transform:translateY(24px) scale(.6);opacity:0}}
 @keyframes jk-puff{0%,100%{opacity:.35}50%{opacity:1}}
 }

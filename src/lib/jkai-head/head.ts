@@ -6,6 +6,7 @@
 
 import type { Dreaming } from '$lib/daydream/dreaming.server';
 import type { WaitingItem } from '$lib/today/waiting';
+import { rich, type Rich } from './rich';
 
 export interface HeadSays {
   id: string;
@@ -13,6 +14,8 @@ export interface HeadSays {
   kind: 'ask' | 'told' | 'dream';
   title: string;
   text: string;
+  /** The same with its tables, lists and links. */
+  rich?: Rich[];
   at: string | null;
   href: string;
   /** A `dream` that is his own question being worked on. */
@@ -45,7 +48,8 @@ const here = (href: string | undefined, otherwise: string): string => (href && /
 function say(i: WaitingItem, kind: 'ask' | 'told'): HeadSays {
   const found = i.rows.find((r) => r.label === 'What it found')?.value;
   const chat = i.thread ? `/jkai?c=${encodeURIComponent(i.thread)}` : undefined;
-  return { id: i.id, kind, title: i.title, text: found ?? i.detail ?? '', at: i.at, href: here(chat ?? i.href, '/drive?tab=attention'), ...(i.kind === 'cut' ? { upset: true } : {}) };
+  const words = found ?? i.detail ?? '';
+  return { id: i.id, kind, title: i.title, text: words, ...(words ? { rich: rich(words) } : {}), at: i.at, href: here(chat ?? i.href, '/drive?tab=attention'), ...(i.kind === 'cut' ? { upset: true } : {}) };
 }
 
 export function headSays(i: { asks: readonly WaitingItem[]; found: readonly WaitingItem[]; dream: Dreaming | null }): HeadSays[] {
@@ -87,8 +91,15 @@ export function chatSays(turns: readonly ChatTurn[]): ChatSays[] {
   return turns.flatMap((t): ChatSays[] => {
     const about = { title: plain(t.question, 140).replace(/\s+/g, ' ') || 'What you asked', href: `/jkai?c=${encodeURIComponent(t.thread)}`, chat: true, started: t.startedAt, ended: t.endedAt };
     if (t.status === 'running') return [{ ...about, id: `chat:now:${t.jobId}`, kind: 'dream', text: '', at: t.startedAt, asked: true }];
-    if (t.status === 'done') return [{ ...about, id: `chat:${t.jobId}`, kind: 'told', text: plain(t.answer, 900) || 'Your answer is ready.', at: t.endedAt }];
+    if (t.status === 'done') return [{ ...about, id: `chat:${t.jobId}`, kind: 'told', text: plain(t.answer, 200) || 'Your answer is ready.', ...(t.answer.trim() ? { rich: rich(t.answer) } : {}), at: t.endedAt }];
     if (t.status === 'error' || t.status === 'interrupted') return [{ ...about, id: `chat:${t.jobId}`, kind: 'told', text: 'That stopped before it finished. The chat shows how far it got.', at: t.endedAt, upset: true }];
     return [];
   });
+}
+
+/** A chat he can go back to. */
+export interface RecentChat {
+  id: string;
+  title: string;
+  at: string;
 }

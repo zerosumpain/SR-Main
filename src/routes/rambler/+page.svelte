@@ -1,5 +1,5 @@
 <script lang="ts">
-  // How the landing page's pixel character works, for anyone who clicked him.
+  // How the landing page's character works, for anyone who clicked him.
   // A Report (decision 1): it argues one thing — he is not random — from the
   // cover down through lettered bands of evidence.
   import PageFrame from '$lib/components/sr/PageFrame.svelte';

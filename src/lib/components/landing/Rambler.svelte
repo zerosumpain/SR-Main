@@ -4,7 +4,7 @@
   // The front page's resident once he is off the rail. On the wall of posters
   // he is on a pole in the margin (components/now/RailMan); at the four doors
   // after it he gets down and has the floor to himself, and this is him: one
-  // viewport-sized canvas laid over the page, drawing a small pixel character
+  // viewport-sized canvas laid over the page, drawing a small character
   // who treats elements marked `use:scenery` as floors. The canvas never takes
   // a click (pointer-events: none) and is hidden from assistive tech: it is
   // decoration, and the page reads the same without it. One small link follows
@@ -18,6 +18,7 @@
   // `data-rambler-hover` get a reaction.
   import { getContext, onMount } from 'svelte';
   import type { DayFlags } from '$lib/landing/ramblers/day';
+  import { errand, posts } from '$lib/landing/ramblers/errand.svelte';
   import { moodNow } from '$lib/landing/ramblers/mood-now';
   import { rail } from '$lib/landing/ramblers/rail.svelte';
   import { said } from '$lib/landing/ramblers/said';
@@ -227,6 +228,8 @@
     // Development only: `rambler.start('mad')` in the console to watch one.
     if (import.meta.env.DEV) Object.defineProperty(window, 'rambler', { configurable: true, get: () => resident });
 
+    posts.doors = () => (rail.has || rambler.hidden || !world || !floors.size || resident.inCar ? null : { x: resident.x - scrollX, y: resident.y - scrollY, P });
+
     let last = performance.now();
     let wasY = scrollY;
     let raf = requestAnimationFrame(function frame(now) {
@@ -238,7 +241,7 @@
       last = now;
       if (document.hidden) return;
       // Up his pole, tucked in, or with no floor of his anywhere near: nothing to draw, and nothing drawn again until there is.
-      const away = rail.has || rambler.hidden || !floors.size;
+      const away = errand.out || rail.has || rambler.hidden || !floors.size;
       if (away && blank) {
         onRail ||= rail.has;
         wasHidden = rambler.hidden;
@@ -303,6 +306,7 @@
     });
 
     return () => {
+      posts.doors = null;
       cancelAnimationFrame(raf);
       ro.disconnect();
       near.disconnect();

@@ -46,6 +46,8 @@
   import { NowLive } from '$lib/now/now-live.svelte';
   import { readPulse } from '$lib/now/pulse';
   import type { NowVitals } from '$lib/now/vitals';
+  import { prefersReducedMotion } from 'svelte/motion';
+  import type Errand from '$lib/components/landing/Errand.svelte';
   import type RailMan from '$lib/components/now/RailMan.svelte';
   import type Resident from '$lib/components/landing/Rambler.svelte';
   import type { PageData } from './$types';
@@ -66,7 +68,7 @@
 
   // The rambler comes once the page is up and has a moment to spare, and not at
   // all to somebody who has tucked him in: he is company, not the page.
-  let man = $state.raw<{ rail: typeof RailMan; doors: typeof Resident } | null>(null);
+  let man = $state.raw<{ rail: typeof RailMan; doors: typeof Resident; run: typeof Errand } | null>(null);
   let settled = $state(false);
   onMount(() => {
     loadRamblerPreference();
@@ -80,8 +82,8 @@
   });
   $effect(() => {
     if (!settled || rambler.hidden || man) return;
-    Promise.all([import('$lib/components/now/RailMan.svelte'), import('$lib/components/landing/Rambler.svelte')]).then(
-      ([a, b]) => (man = { rail: a.default, doors: b.default }),
+    Promise.all([import('$lib/components/now/RailMan.svelte'), import('$lib/components/landing/Rambler.svelte'), import('$lib/components/landing/Errand.svelte')]).then(
+      ([a, b, c]) => (man = { rail: a.default, doors: b.default, run: c.default }),
       () => {},
     );
   });
@@ -123,3 +125,5 @@
 </PageFrame>
 <!-- On the wall he is on the rail. At the doors he gets off, and this is him. -->
 {#if man}<man.doors day={data.day} facts={ramblerFacts} />{/if}
+<!-- My own jkai lives in the bubble in the corner, and runs back to it when he has something to say. -->
+{#if man && data.isOwner && !rambler.hidden && !prefersReducedMotion.current}<man.run />{/if}

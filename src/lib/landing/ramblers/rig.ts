@@ -1,16 +1,17 @@
-// The rambler's body: a small skeleton rasterised to art pixels every frame.
+// The rambler's body: a small skeleton, drawn as flat planes every frame.
 // A pose is a handful of joint angles, so limbs bend at real knees and elbows
 // and hands reach exactly where the climbing code expects. Three views: side
 // on while he goes about, front on when his face is the point, and from
-// behind on a rope. Pure: no DOM, no canvas — the overlay scales these pixels
-// and paints them.
+// behind on a rope. Pure: no DOM, no canvas — this lists the shapes, and
+// `paint.ts` puts them on a canvas at whatever size.
 //
 // Coordinates are art units with the origin at the feet; +y is down. In the
 // side view +x is the way he faces; in the front view +x is the viewer's
 // right. Angles are degrees with 0 pointing down. Side view: 90 points
 // forward, 180 up. Front view: positive points away from his middle.
 
-import { BACK_HEAD, FRONT_HEAD, FRONT_NECK, SIDE_HEAD, SIDE_NECK, frontFace, sideFace, type Face } from './heads';
+import { C } from '$lib/jkai-head/face';
+import type { Face } from './heads';
 
 export type { Face } from './heads';
 
@@ -91,77 +92,56 @@ export interface Build {
   fore: number;
 }
 
-export interface Palette {
-  skin: string;
-  skinD: string;
-  hair: string;
-  hairL: string;
-  shirt: string;
-  shirtD: string;
-  shirtL: string;
-  collar: string;
-  legs: string;
-  legsD: string;
-  shoe: string;
-  sole: string;
-  eye: string;
-  white: string;
-  mouth: string;
-  teeth: string;
-  tongue: string;
-  blush: string;
-  ink: string;
-  scarf: string;
-  scarfD: string;
-}
-
 export type Pixel = [x: number, y: number, colour: string];
 
+type Pair = [number, number];
+
+/** One shape of him, in art units: a line `w` wide, a plane, or his head with its chin at (x, y). */
+export type Shape =
+  | { k: 'line'; at: Pair[]; w: number; c: string }
+  | { k: 'plane'; at: Pair[]; c: string }
+  | { k: 'head'; x: number; y: number; view: View; face: Face; look: number; turn: number; tip: Pair };
+
 export interface Figure {
-  px: Pixel[];
+  /** Back to front, before he is turned, lifted and mirrored by the next four. */
+  shapes: Shape[];
+  dir: 1 | -1;
+  rot: number;
+  dx: number;
+  dy: number;
   /** The near hand (side) or his right hand (front), where held things go. */
   hand: [number, number];
   /** Centre of the head, for bubbles and Zs. */
   head: [number, number];
   /** Top middle of the head, where accents sit. */
   crown: [number, number];
-  /** Topmost occupied row (negative: above the feet). */
+  /** The room he takes up (negative y: above the feet). */
+  box: { x1: number; x2: number; y1: number; y2: number };
+  /** Topmost point. */
   top: number;
 }
 
-/** 39 art pixels standing, outline included. */
+/** About 39 units standing. */
 export const BUILD: Build = { thigh: 7, shin: 6, torso: 11, upper: 5, fore: 5 };
 
-export const PALETTE: Palette = {
-  skin: '#eab48a',
-  skinD: '#c98a62',
-  hair: '#4a2a14',
-  hairL: '#74471f',
-  shirt: '#d4621a',
-  shirtD: '#a14612',
-  shirtL: '#ef8f45',
-  collar: '#f3e9d8',
-  legs: '#41557f',
-  legsD: '#2c3a5c',
-  shoe: '#2a2420',
-  sole: '#8c7b6c',
-  eye: '#1d1209',
-  white: '#fbf6ee',
-  mouth: '#8a3a2a',
-  teeth: '#fbf6ee',
-  tongue: '#d8606a',
-  blush: '#e58a78',
-  ink: '#24170c',
-  scarf: '#2f8f86',
-  scarfD: '#1f655e',
-};
+/** His clothes: the shirt and neckerchief the head in the corner wears, and what is below them. */
+export const PALETTE = {
+  skin: C.skin, skinD: C.shade,
+  shirt: C.shirt, shirtD: C.shirtD, shirtL: '#e27a34', collar: C.collar,
+  scarf: C.scarf, scarfD: C.scarfD,
+  legs: '#41557f', legsD: '#2c3a5c',
+  shoe: '#2a2420', sole: '#8c7b6c',
+} as const;
+
+/** Art units to one of the head drawing's own, and the head's height in art units. */
+export const HEAD_SCALE = 0.21;
+const HEAD_TALL = 78 * HEAD_SCALE;
 
 const TAU = Math.PI * 2;
 const DEG = Math.PI / 180;
 const ease = (k: number) => k * k * (3 - 2 * k);
 const mix = (a: number, b: number, k: number) => a + (b - a) * k;
 
-type Pair = [number, number];
 
 /** What he is holding or using; drawn with the body so it moves with his hands. */
 export interface Props {
@@ -1035,83 +1015,47 @@ export function blend(a: Pose | null, b: Pose, k: number): Pose {
   return o;
 }
 
-// ---------------------------------------------------------------- raster
+// ---------------------------------------------------------------- shapes
 
-interface Raster {
-  map: Map<string, Pixel>;
-  tf: (x: number, y: number) => [number, number];
-  put: (x: number, y: number, c: string) => void;
-  line: (x0: number, y0: number, x1: number, y1: number, c: string, w?: number) => void;
-  sprite: (rows: string[], x0: number, y0: number, key: Record<string, string>) => void;
+function easel() {
+  const shapes: Shape[] = [];
+  const line = (x0: number, y0: number, x1: number, y1: number, c: string, w = 1) => void shapes.push({ k: 'line', at: [[x0, y0], [x1, y1]], w, c });
+  const plane = (c: string, ...at: Pair[]) => void shapes.push({ k: 'plane', at, c });
+  /** A unit square, for the small things he carries. */
+  const put = (x: number, y: number, c: string) => plane(c, [x - 0.52, y - 0.52], [x + 0.52, y - 0.52], [x + 0.52, y + 0.52], [x - 0.52, y + 0.52]);
+  return { shapes, line, plane, put };
 }
 
-function raster(rot: number, dx: number, dy: number): Raster {
-  const map = new Map<string, Pixel>();
+/** Where every shape ends up once he is turned, set down on his feet and mirrored. */
+function finish(shapes: Shape[], p: Pose, rot: number, dy: number, dir: 1 | -1, at: { hand: Pair; head: Pair; crown: Pair }): Figure {
   const cr = Math.cos(rot * DEG);
   const sr = Math.sin(rot * DEG);
-  const tf = (x: number, y: number): [number, number] => [Math.round(x * cr - y * sr + dx) || 0, Math.round(x * sr + y * cr + dy) || 0];
-  const set = (X: number, Y: number, c: string) => map.set(`${X},${Y}`, [X, Y, c]);
-  const put = (x: number, y: number, c: string) => {
-    const [X, Y] = tf(x, y);
-    set(X, Y, c);
+  const turn = ([x, y]: Pair): Pair => [x * cr - y * sr + p.dx, x * sr + y * cr + dy];
+  const box = { x1: Infinity, x2: -Infinity, y1: Infinity, y2: -Infinity };
+  const take = (q: Pair, r: number) => {
+    const [x, y] = turn(q);
+    box.x1 = Math.min(box.x1, x - r);
+    box.x2 = Math.max(box.x2, x + r);
+    box.y1 = Math.min(box.y1, y - r);
+    box.y2 = Math.max(box.y2, y + r);
   };
-  const line = (x0: number, y0: number, x1: number, y1: number, c: string, w = 1) => {
-    let [a, bb] = tf(x0, y0);
-    const [ex, ey] = tf(x1, y1);
-    const ddx = Math.abs(ex - a);
-    const sx = a < ex ? 1 : -1;
-    const ddy = -Math.abs(ey - bb);
-    const sy = bb < ey ? 1 : -1;
-    const vertical = -ddy >= ddx;
-    let err = ddx + ddy;
-    for (let g = 0; g < 160; g++) {
-      set(a, bb, c);
-      if (w >= 2) vertical ? set(a - 1, bb, c) : set(a, bb - 1, c);
-      if (w >= 3) vertical ? set(a + 1, bb, c) : set(a, bb + 1, c);
-      if (a === ex && bb === ey) break;
-      const e2 = 2 * err;
-      if (e2 >= ddy) {
-        err += ddy;
-        a += sx;
-      }
-      if (e2 <= ddx) {
-        err += ddx;
-        bb += sy;
-      }
-    }
+  for (const s of shapes) {
+    if (s.k === 'head') take([s.x, s.y - HEAD_TALL / 2], HEAD_TALL / 2);
+    else for (const q of s.at) take(q, s.k === 'line' ? s.w / 2 : 0);
+  }
+  const shift = -p.lift - (p.ground ? box.y2 - 0.5 : 0);
+  if (dir === -1) [box.x1, box.x2] = [-box.x2, -box.x1];
+  box.y1 += shift;
+  box.y2 += shift;
+  const place = (q: Pair): Pair => {
+    const [x, y] = turn(q);
+    return [Math.round(x * dir) || 0, Math.round(y + shift) || 0];
   };
-  const sprite = (rows: string[], x0: number, y0: number, key: Record<string, string>) =>
-    rows.forEach((row, r) => [...row].forEach((ch, c) => key[ch] && put(x0 + c, y0 + r, key[ch])));
-  return { map, tf, put, line, sprite };
-}
-
-/** Lift, mirror and outline: every empty cell touching the figure gets ink. */
-function finish(map: Map<string, Pixel>, p: Pose, dir: 1 | -1, pal: Palette) {
-  let px = [...map.values()];
-  let shift = -Math.round(p.lift);
-  if (p.ground) shift -= Math.max(...px.map((q) => q[1]));
-  if (shift) px = px.map(([x, y, c]) => [x, y + shift, c]);
-  if (dir === -1) px = px.map(([x, y, c]) => [-x || 0, y, c]);
-  const filled = new Set(px.map(([x, y]) => `${x},${y}`));
-  const out: Pixel[] = [];
-  for (const [x, y] of px)
-    for (const [ox, oy] of [
-      [1, 0],
-      [-1, 0],
-      [0, 1],
-      [0, -1],
-    ]) {
-      const k = `${x + ox},${y + oy}`;
-      if (!filled.has(k)) {
-        filled.add(k);
-        out.push([x + ox, y + oy, pal.ink]);
-      }
-    }
-  return { px: out.concat(px), shift };
+  return { shapes, dir, rot, dx: p.dx, dy: dy + shift, hand: place(at.hand), head: place(at.head), crown: place(at.crown), box, top: box.y1 };
 }
 
 export interface Extras {
-  /** Scarf tail points (side view, art units from the feet), or true for the front view. */
+  /** The long tail his neckerchief grows in the cold: its points (side view, art units from the feet), or true for the front view. */
   scarf?: Pair[] | boolean;
   /** Sway of the front scarf tail. */
   scarfSway?: number;
@@ -1124,13 +1068,22 @@ export interface Extras {
 const UMBRELLA_ARM: Pair = [165, 176];
 const BIKE = { frame: '#2f8f86', frameD: '#1f655e', tyre: '#1d1916', hub: '#9a948c' };
 
-function drawSide(p: Pose, dir: 1 | -1, b: Build, pal: Palette, ex: Extras): Figure {
-  const R = raster(p.rot, p.dx, p.dy);
-  const { put, line, sprite } = R;
+/** A boot, its ankle at `e`, pointing `way`. */
+const boot = (R: ReturnType<typeof easel>, e: Pair, way: number) => {
+  R.plane(PALETTE.shoe, [e[0] - 1.8 * way, e[1] - 2], [e[0] + 1.2 * way, e[1] - 2], [e[0] + 3.4 * way, e[1] - 0.6], [e[0] + 3.4 * way, e[1] + 0.5], [e[0] - 1.8 * way, e[1] + 0.5]);
+  R.line(e[0] - 1.6 * way, e[1] + 0.25, e[0] + 3.2 * way, e[1] + 0.25, PALETTE.sole, 0.5);
+};
+
+function drawSide(p: Pose, dir: 1 | -1, b: Build, ex: Extras): Figure {
+  const pal = PALETTE;
+  const R = easel();
+  const { put, line, plane } = R;
   const vec = (a: number, len: number): Pair => [Math.sin(a * DEG) * len, Math.cos(a * DEG) * len];
   const hip: Pair = [0, -p.hipY];
   const td: Pair = [Math.sin(p.lean * DEG), -Math.cos(p.lean * DEG)];
   const at = (k: number): Pair => [hip[0] + td[0] * k, hip[1] + td[1] * k];
+  /** `k` up his back from the hip, `out` in front of it. */
+  const on = (k: number, out: number): Pair => [at(k)[0] - td[1] * out, at(k)[1] + td[0] * out];
   const neck = at(b.torso);
   const sh = at(b.torso - 2);
   const limb = (root: Pair, ang: Pair, l1: number, l2: number, c: string, end: string | null, w: number, k = 1): Pair => {
@@ -1138,18 +1091,9 @@ function drawSide(p: Pose, dir: 1 | -1, b: Build, pal: Palette, ex: Extras): Fig
     const [bx, by] = vec(ang[1], l2 * k);
     const kn: Pair = [root[0] + ax, root[1] + ay];
     const e: Pair = [kn[0] + bx, kn[1] + by];
-    line(root[0], root[1], kn[0], kn[1], c, w);
-    line(kn[0], kn[1], e[0], e[1], c, w);
-    if (end === null) {
-      for (let i = -1; i <= 2; i++) put(e[0] + i, e[1], pal.shoe);
-      put(e[0] + 3, e[1], pal.sole);
-      for (let i = -1; i <= 1; i++) put(e[0] + i, e[1] - 1, pal.shoe);
-    } else {
-      put(e[0], e[1], end);
-      put(e[0] + 1, e[1], end);
-      put(e[0], e[1] + 1, end);
-      put(e[0] + 1, e[1] + 1, end);
-    }
+    if (end === null) boot(R, e, 1);
+    else R.shapes.push({ k: 'line', at: [e, [e[0] + bx * 0.16, e[1] + by * 0.16]], w: 2.7, c: end });
+    R.shapes.push({ k: 'line', at: [root, kn, end === null ? [e[0], e[1] - 1.6] : e], w, c });
     return e;
   };
   const armA = ex.umbrella ? UMBRELLA_ARM : p.armA;
@@ -1157,7 +1101,7 @@ function drawSide(p: Pose, dir: 1 | -1, b: Build, pal: Palette, ex: Extras): Fig
   // The bike goes behind him.
   if (p.props.bike !== undefined) {
     const wheel = (cx: number) => {
-      for (let a = 0; a < 24; a++) put(cx + 5 * Math.cos((a / 24) * TAU), -5 + 5 * Math.sin((a / 24) * TAU), BIKE.tyre);
+      R.shapes.push({ k: 'line', at: Array.from({ length: 21 }, (_, a): Pair => [cx + 5 * Math.cos((a / 20) * TAU), -5 + 5 * Math.sin((a / 20) * TAU)]), w: 1, c: BIKE.tyre });
       const s = p.props.bike!;
       line(cx, -5, cx + 4 * Math.cos(s), -5 + 4 * Math.sin(s), BIKE.hub);
     };
@@ -1173,44 +1117,23 @@ function drawSide(p: Pose, dir: 1 | -1, b: Build, pal: Palette, ex: Extras): Fig
     line(-5, -14, -1, -14, pal.shoe, 2);
   }
 
-  limb(sh, p.armB, b.upper, b.fore, pal.shirtD, pal.skinD, 2, p.armBk);
-  limb(hip, p.legB, b.thigh, b.shin, pal.legsD, null, 3, p.legBk);
-  if (Array.isArray(ex.scarf)) {
-    let prev: Pair = [neck[0] - 2, neck[1]];
-    ex.scarf.forEach((pt, i) => {
-      line(prev[0], prev[1], pt[0], pt[1], i % 2 ? pal.scarfD : pal.scarf, 2);
-      prev = pt;
-    });
+  limb(sh, p.armB, b.upper, b.fore, pal.shirtD, pal.skinD, 2.5, p.armBk);
+  limb(hip, p.legB, b.thigh, b.shin, pal.legsD, null, 3.4, p.legBk);
+  if (Array.isArray(ex.scarf)) R.shapes.push({ k: 'line', at: [[neck[0] - 1.5, neck[1]], ...ex.scarf], w: 2.2, c: pal.scarf });
+  plane(pal.legsD, on(-1.4, -2.6), on(-1.4, 2.2), on(1, 2.6), on(1, -2.8));
+  plane(pal.shirt, on(0, -2.9), on(0, 2.7), on(b.torso * 0.6, 3.4), on(b.torso, 1.8), on(b.torso + 0.4, -1.6), on(b.torso * 0.75, -3.6));
+  plane(pal.shirtD, on(0, -2.9), on(0, -0.8), on(b.torso * 0.7, -1.8), on(b.torso + 0.4, -1.6), on(b.torso * 0.75, -3.6));
+  // His chin on the neckerchief.
+  const chin = on(b.torso - 0.6 - p.headDy, 0.6);
+  plane(pal.scarfD, on(b.torso - 1.4, -2.8), on(b.torso + 1.6, -2.4), on(b.torso + 1.6, 2.6), on(b.torso - 2, 3.4));
+  plane(pal.scarf, on(b.torso - 0.6, -1), on(b.torso + 1.6, -0.6), on(b.torso + 1.6, 2.6), on(b.torso - 2, 3.4));
+  R.shapes.push({ k: 'head', x: chin[0], y: chin[1], view: 'side', face: p.face, look: p.look, turn: 0, tip: ex.hairTip ?? [0, 0] });
+  if (p.props.paper) {
+    plane('#efe9dc', [chin[0] + 1, chin[1] - 13], [chin[0] + 7.5, chin[1] - 13], [chin[0] + 7.5, chin[1] - 1], [chin[0] + 1, chin[1] - 1]);
+    for (const y of [-11, -8.5, -6, -3.5]) line(chin[0] + 2, chin[1] + y, chin[0] + 6.5, chin[1] + y, '#9a948c', 0.7);
   }
-  for (let k = 0; k <= b.torso; k += 0.5) {
-    const [x, y] = at(k);
-    put(x - 3, y, pal.shirtD);
-    put(x - 2, y, pal.shirt);
-    put(x - 1, y, pal.shirt);
-    put(x, y, pal.shirt);
-    put(x + 1, y, pal.shirt);
-    put(x + 2, y, k > b.torso - 4 ? pal.shirtL : pal.shirt);
-  }
-  for (let i = -3; i <= 2; i++) put(hip[0] + i, hip[1], pal.legsD);
-  put(neck[0], neck[1], pal.collar);
-  put(neck[0] + 1, neck[1], pal.collar);
-  put(neck[0] - 1, neck[1], pal.skinD);
-  put(neck[0], neck[1] - 1, pal.skinD);
-  const hx = Math.round(neck[0] + td[0] - SIDE_NECK);
-  const hy = Math.round(neck[1] - 1 - SIDE_HEAD.length + p.headDy);
-  sprite(SIDE_HEAD, hx, hy, { H: pal.hair, L: pal.hairL, s: pal.skin, d: pal.skinD });
-  const tip = ex.hairTip ?? [0, 0];
-  put(hx - 1 + Math.round(tip[0]), hy + 3 + Math.round(tip[1]), pal.hair);
-  put(hx - 1 + Math.round(tip[0]), hy + 4 + Math.round(tip[1]), pal.hair);
-  put(hx + 11, hy + 8, pal.skin);
-  for (const [c, r, k] of sideFace(p.face)) put(hx + c, hy + r, pal[k]);
-  if (p.props.paper) for (let c = 6; c <= 12; c++) for (let r = 2; r <= 9; r++) put(hx + c, hy + r, r % 3 ? '#efe9dc' : '#9a948c');
-  if (ex.scarf) for (let i = -3; i <= 2; i++) {
-    put(neck[0] + i, neck[1], i % 2 ? pal.scarfD : pal.scarf);
-    put(neck[0] + i, neck[1] + 1, pal.scarf);
-  }
-  limb(hip, p.legA, b.thigh, b.shin, pal.legs, null, 3, p.legAk);
-  const hand = limb(sh, armA, b.upper, b.fore, pal.shirtL, pal.skin, 2, p.armAk);
+  limb(hip, p.legA, b.thigh, b.shin, pal.legs, null, 3.4, p.legAk);
+  const hand = limb(sh, armA, b.upper, b.fore, pal.shirtL, pal.skin, 2.5, p.armAk);
   const pr = p.props;
   if (pr.mug) {
     for (let i = 1; i <= 3; i++) for (let j = -3; j <= -1; j++) put(hand[0] + i, hand[1] + j, pal.collar);
@@ -1302,17 +1225,13 @@ function drawSide(p: Pose, dir: 1 | -1, b: Build, pal: Palette, ex: Extras): Fig
     const tip: Pair = [0.5 + 7 * Math.sin(pr.skip), Math.min(p.lift, cy + ry * Math.cos(pr.skip))];
     line(hand[0], hand[1], tip[0], tip[1], '#2a2420');
   }
-  const f = finish(R.map, p, dir, pal);
-  const flip = (q: Pair): [number, number] => [q[0] * dir, q[1] + f.shift];
-  const [HX, HY] = R.tf(hx + 6, hy + 5);
-  const [CX, CY] = R.tf(hx + 5, hy);
-  const [AX, AY] = R.tf(hand[0], hand[1]);
-  return { px: f.px, head: flip([HX, HY]), crown: flip([CX, CY]), hand: flip([AX, AY]), top: Math.min(...f.px.map((q) => q[1])) };
+  return finish(R.shapes, p, p.rot, p.dy, dir, { hand, head: [chin[0], chin[1] - HEAD_TALL * 0.45], crown: [chin[0], chin[1] - HEAD_TALL] });
 }
 
-function drawFront(p: Pose, dir: 1 | -1, b: Build, pal: Palette, ex: Extras): Figure {
-  const R = raster(0, p.dx, 0);
-  const { put, line, sprite } = R;
+function drawFront(p: Pose, b: Build, ex: Extras): Figure {
+  const pal = PALETTE;
+  const R = easel();
+  const { put, line, plane } = R;
   const back = p.view === 'back';
   const sq = 1 - 0.3 * p.yaw;
   const hipY = -p.hipY;
@@ -1323,64 +1242,30 @@ function drawFront(p: Pose, dir: 1 | -1, b: Build, pal: Palette, ex: Extras): Fi
     const ky = ry + Math.cos(ang[0] * DEG) * l1 * k * k1;
     const ex2 = kx + side * Math.sin(ang[1] * DEG) * l2 * k;
     const ey2 = ky + Math.cos(ang[1] * DEG) * l2 * k;
-    line(rx, ry, kx, ky, c, w);
-    line(kx, ky, ex2, ey2, c, w);
-    if (end === null) {
-      for (let i = -1; i <= 1; i++) put(ex2 + i, ey2, pal.shoe);
-      put(ex2 + side * 2, ey2, pal.shoe);
-      for (let i = -1; i <= 1; i++) put(ex2 + i, ey2 - 1, pal.shoe);
-    } else {
-      put(ex2, ey2, end);
-      put(ex2 + side, ey2, end);
-      put(ex2, ey2 + 1, end);
-      put(ex2 + side, ey2 + 1, end);
-    }
+    if (end === null) plane(pal.shoe, [ex2 - 1.6 * side, ey2 - 2], [ex2 + 1.6 * side, ey2 - 2], [ex2 + 2.8 * side, ey2 + 0.5], [ex2 - 1.7 * side, ey2 + 0.5]);
+    else R.shapes.push({ k: 'line', at: [[ex2, ey2], [ex2 + (ex2 - kx) * 0.16, ey2 + (ey2 - ky) * 0.16]], w: 2.7, c: end });
+    R.shapes.push({ k: 'line', at: [[rx, ry], [kx, ky], [ex2, end === null ? ey2 - 1.6 : ey2]], w, c });
     return [ex2, ey2];
   };
-  limb(-2 * sq, hipY, -1, p.legA, b.thigh, b.shin, pal.legs, null, 3, p.legAk);
-  limb(2 * sq, hipY, 1, p.legB, b.thigh, b.shin, pal.legsD, null, 3, p.legBk);
-  // Torso: wider at the shoulders, lit from his left.
-  for (let k = 0; k <= b.torso; k++) {
-    const y = hipY - k;
-    const hw = Math.round((3.4 + (k / b.torso) * 1.6) * sq);
-    for (let x = -hw; x <= hw; x++) put(x, y, x === -hw ? pal.shirtL : x === hw ? pal.shirtD : pal.shirt);
-  }
-  for (let x = -3; x <= 3; x++) put(x * sq, hipY, pal.legsD);
+  limb(-2 * sq, hipY, -1, p.legA, b.thigh, b.shin, pal.legs, null, 3.4, p.legAk);
+  limb(2 * sq, hipY, 1, p.legB, b.thigh, b.shin, pal.legsD, null, 3.4, p.legBk);
+  const hem = 3.7 * sq;
+  const wide = 5.2 * sq;
+  plane(pal.legsD, [-hem, hipY - 0.8], [hem, hipY - 0.8], [hem, hipY + 1.4], [-hem, hipY + 1.4]);
+  plane(pal.shirt, [-hem, hipY], [-wide, neckY + 2], [-2.6 * sq, neckY], [2.6 * sq, neckY], [wide, neckY + 2], [hem, hipY]);
+  plane(pal.shirtD, [1.6 * sq, hipY], [2.6 * sq, neckY], [wide, neckY + 2], [hem, hipY]);
   if (!back) {
-    put(0, neckY, pal.collar);
-    put(-1, neckY, pal.collar);
-    put(1, neckY, pal.collar);
-    put(0, neckY + 1, pal.collar);
+    plane(pal.collar, [-3 * sq, neckY], [-1 * sq, neckY], [0, neckY + 3.4], [-2.2 * sq, neckY + 3.6]);
+    plane(pal.collar, [3 * sq, neckY], [1 * sq, neckY], [0, neckY + 3.4], [2.2 * sq, neckY + 3.6]);
   }
-  put(0, neckY - 1, pal.skinD);
-  put(-1, neckY - 1, pal.skin);
-  put(1, neckY - 1, pal.skinD);
-  if (ex.scarf) {
-    for (let x = -3; x <= 3; x++) {
-      put(x, neckY, x % 2 ? pal.scarfD : pal.scarf);
-      put(x, neckY - 1, pal.scarf);
-    }
-    const sway = ex.scarfSway ?? 0;
-    for (let j = 1; j <= 6; j++) {
-      put(2 + Math.round((sway * j) / 6), neckY + j, j % 2 ? pal.scarf : pal.scarfD);
-      put(3 + Math.round((sway * j) / 6), neckY + j, pal.scarf);
-    }
-  }
-  const hx = -FRONT_NECK;
-  const hy = Math.round(neckY - 1 - FRONT_HEAD.length + p.headDy);
-  const key = { H: pal.hair, L: pal.hairL, s: pal.skin, d: pal.skinD };
-  sprite(back ? BACK_HEAD : FRONT_HEAD, hx, hy, key);
-  const turn = Math.round(2 * p.yaw);
-  if (turn) {
-    put(hx, hy + 6, pal.hair);
-    put(hx, hy + 7, pal.hair);
-  }
-  const tip = ex.hairTip ?? [0, 0];
-  put(hx + 6 + Math.round(tip[0]), hy - 1 + Math.round(tip[1] * 0.5), pal.hair);
-  if (!back) for (const [c, r, k] of frontFace(p.face, p.look)) put(hx + Math.min(10, c + turn), hy + r, pal[k]);
+  plane(pal.scarf, [-3.4 * sq, neckY - 1], [3.4 * sq, neckY - 1], [3.8 * sq, neckY + 0.8], [0, neckY + 2.4], [-3.8 * sq, neckY + 0.8]);
+  plane(pal.scarfD, [1 * sq, neckY - 1], [3.4 * sq, neckY - 1], [3.8 * sq, neckY + 0.8], [0, neckY + 2.4]);
+  if (ex.scarf) R.shapes.push({ k: 'line', at: [[2.2, neckY + 1], [2.4 + (ex.scarfSway ?? 0) / 2, neckY + 4], [2.6 + (ex.scarfSway ?? 0), neckY + 7.5]], w: 2.2, c: pal.scarfD });
+  const chinY = neckY + 1 + p.headDy;
+  R.shapes.push({ k: 'head', x: 0, y: chinY, view: p.view, face: p.face, look: p.look, turn: p.yaw, tip: ex.hairTip ?? [0, 0] });
   // Arms last: they cross the body and reach the head.
-  const handA = limb(-4.6 * sq, shY, -1, p.armA, b.upper, b.fore, pal.shirtL, pal.skin, 2, 1, p.armAk);
-  const hand = limb(4.6 * sq, shY, 1, ex.umbrella ? [170, 178] : p.armB, b.upper, b.fore, pal.shirtD, pal.skinD, 2, 1, p.armBk);
+  const handA = limb(-4.4 * sq, shY, -1, p.armA, b.upper, b.fore, pal.shirtL, pal.skin, 2.5, 1, p.armAk);
+  const hand = limb(4.4 * sq, shY, 1, ex.umbrella ? [170, 178] : p.armB, b.upper, b.fore, pal.shirtD, pal.skinD, 2.5, 1, p.armBk);
   if (p.props.cones !== undefined) {
     // Each apple crosses from one hand to the other on an arc, a third of a cycle apart.
     for (let i = 0; i < 3; i++) {
@@ -1395,19 +1280,12 @@ function drawFront(p: Pose, dir: 1 | -1, b: Build, pal: Palette, ex: Extras): Fi
       put(cx + 1, cy + 1, '#9a2a1c');
     }
   }
-  const f = finish(R.map, p, dir, pal);
-  return {
-    px: f.px,
-    head: [0, hy + 5 + f.shift],
-    crown: [0, hy + f.shift],
-    hand: [Math.round(hand[0]) * dir, Math.round(hand[1]) + f.shift],
-    top: Math.min(...f.px.map((q) => q[1])),
-  };
+  return finish(R.shapes, p, 0, 0, 1, { hand, head: [0, chinY - HEAD_TALL * 0.45], crown: [0, chinY - HEAD_TALL] });
 }
 
 /** Draw a pose facing `dir` (1 right, -1 left; ignored front on). */
-export function render(p: Pose, dir: 1 | -1 = 1, ex: Extras = {}, b: Build = BUILD, pal: Palette = PALETTE): Figure {
-  return p.view === 'side' ? drawSide(p, dir, b, pal, ex) : drawFront(p, 1, b, pal, ex);
+export function render(p: Pose, dir: 1 | -1 = 1, ex: Extras = {}, b: Build = BUILD): Figure {
+  return p.view === 'side' ? drawSide(p, dir, b, ex) : drawFront(p, b, ex);
 }
 
 /** The character in `mode` at time `t`, side on unless `view` says otherwise. */
@@ -1431,21 +1309,19 @@ const CAR = {
  * The car, origin at the middle of its wheelbase on the road, in prop units
  * (two art pixels each). With a driver, his head shows through the side window.
  */
-export function car(dir: 1 | -1, t: number, moving: boolean, driver: Palette | null, shake = 0): Pixel[] {
+export function car(dir: 1 | -1, t: number, moving: boolean, driver: boolean, shake = 0): Pixel[] {
   const out: Pixel[] = [];
   const jolt = shake ? (Math.floor(t * 30) % 2 ? 1 : 0) : 0;
   const put = (x: number, y: number, c: string) => out.push([x * dir || 0, y - (y < -1 ? jolt : 0), c]);
   for (let x = -4; x <= 3; x++) put(x, -9, CAR.body);
   for (let y = -8; y <= -6; y++) for (let x = -5; x <= 4; x++) put(x, y, x === -5 || x === 4 || x === 0 ? CAR.body : CAR.glass);
   if (driver) {
-    put(1, -8, driver.hair);
-    put(2, -8, driver.hair);
-    put(3, -8, driver.hair);
-    put(1, -7, driver.hair);
-    put(2, -7, driver.skin);
-    put(3, -7, driver.eye);
-    put(2, -6, driver.skin);
-    put(3, -6, driver.skin);
+    for (const x of [1, 2, 3]) put(x, -8, C.hair);
+    put(1, -7, C.grey);
+    put(2, -7, C.skin);
+    put(3, -7, C.frame);
+    put(2, -6, C.beard);
+    put(3, -6, C.beard);
   }
   for (let y = -5; y <= -2; y++) for (let x = -8; x <= 7; x++) put(x, y, y === -2 ? CAR.bodyD : CAR.body);
   put(7, -4, CAR.lamp);
