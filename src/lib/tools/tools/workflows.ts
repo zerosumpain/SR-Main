@@ -167,6 +167,26 @@ registerWorkflowTool({
 });
 
 registerWorkflowTool({
+  name: 'workflow_history',
+  effect: 'read',
+  description:
+    "How a workflow's runs have been going, in words: for each run where it looked, what it found, what it sent, and what went wrong, including a run that finished although a site refused it. " +
+    'Use it for "how\'s the search for a coat going", "has it found anything", "did it work", "has anything failed". ' +
+    'Without a workflowId it lists every workflow with its latest result: use that to find which one he means, then call again with its workflowId. ' +
+    'For the raw inputs and outputs of one run, use workflow_get_run.',
+  parameters: {
+    type: 'object',
+    properties: {
+      workflowId: { type: 'string', description: 'Workflow ID. Leave out to list every workflow with its latest result.' },
+      limit: { type: 'number', description: 'How many runs back to read, 1 to 60. Default 20.' },
+    },
+    required: [],
+  },
+  category: 'Workflows',
+  toolset: 'workflows'
+});
+
+registerWorkflowTool({
   name: 'workflow_get_run',
   effect: 'read',
   description: 'Drill into a specific workflow execution run — per-node inputs, outputs, errors, timing, and logs',

@@ -96,6 +96,7 @@ export const WHATSAPP_READ_TOOLS = [
 	'blog_get',
 	'workflow_list',
 	'workflow_inspect',
+	'workflow_history',
 	'workflow_get_run',
 	'monitor_list',
 	'datastore_list_collections',
