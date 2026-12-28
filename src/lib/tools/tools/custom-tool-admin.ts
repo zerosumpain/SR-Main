@@ -26,9 +26,10 @@ import type { ToolResult } from '../registry-internal';
 import { db } from '$lib/db';
 import { customTools } from '$lib/db/schema';
 import { eq } from 'drizzle-orm';
-import { buildHandler, handlerCodeHash } from '../custom-tool-loader';
+import { buildHandler, handlerCodeHash, registerKept } from '../custom-tool-loader';
 import { tools as registered } from '../registry-internal';
-import { survivesRestart, UNTIL_RESTART_NOTE } from '../custom-tools-enabled';
+import { keptNote } from '../custom-tools-enabled';
+import { asksEveryTime, keepTool, letGoOfTool, toolPins } from '../kept-tools.server';
 import { staticScan, smokeTest, type SmokeCase } from '$lib/selfimprove/verify';
 
 register({
@@ -41,7 +42,7 @@ register({
   parameters: { type: 'object', properties: {} },
   handler: async (): Promise<ToolResult> => {
     try {
-      const rows = await db.select().from(customTools);
+      const [rows, { pins, asks }] = await Promise.all([db.select().from(customTools), toolPins()]);
       const tools = rows
         .map((r) => ({
           name: r.name,
@@ -49,7 +50,8 @@ register({
           toolset: r.toolset,
           enabled: r.enabled,
           loaded: registered.some((t) => t.name === r.name),
-          survivesRestart: r.enabled && survivesRestart(r.name, handlerCodeHash(r.handlerCode ?? '')),
+          survivesRestart: r.enabled && pins.get(r.name) === handlerCodeHash(r.handlerCode ?? ''),
+          asksEachTime: asks.has(r.name),
           runCount: r.runCount ?? 0,
           errorCount: r.errorCount ?? 0,
           lastRunAt: r.lastRunAt ?? null,
@@ -76,7 +78,7 @@ register({
   effect: 'destructive',
   destructive: true,
   description:
-    "Replace a stored custom tool's handler code and/or description, in place. Use this to FIX a tool that is failing rather than creating a near-duplicate under a new name — the run history, the name and anything referring to it all survive. The new handler must pass the same checks a new tool does, and the old one stays live until the new one has proved itself, so a bad edit cannot take a working tool down.",
+    "Replace a stored custom tool's handler code and/or description, in place. Use this to FIX a tool that is failing rather than creating a near-duplicate under a new name — the run history, the name and anything referring to it all survive. The new handler must pass the same checks a new tool does, and the old one stays live until the new one has proved itself, so a bad edit cannot take a working tool down. John is shown the new code and asked; his yes makes that code permanent. This is also how a stored tool that is not loaded is brought back.",
   toolset: 'custom-tools',
   category: 'Custom Tool',
   parameters: {
@@ -123,17 +125,9 @@ register({
         .update(customTools)
         .set({ description: newDescription! })
         .where(eq(customTools.name, name));
-      register({
-        name,
-        description: newDescription!,
-        toolset: row.toolset,
-        category: 'Custom Tool',
-        // Model-written code with full reach: fails closed as destructive.
-        effect: 'destructive',
-        destructive: true,
-        parameters: row.parameters as never,
-        handler: buildHandler(name, row.handlerCode),
-      });
+      // As it is after a restart where it is pinned; otherwise it goes on asking.
+      const { pins, asks } = await toolPins();
+      registerKept({ ...row, description: newDescription! }, asks.has(name) || pins.get(name) !== handlerCodeHash(row.handlerCode));
       return { success: true, data: { name, changed: ['description'] } };
     }
 
@@ -188,25 +182,21 @@ register({
       })
       .where(eq(customTools.name, name));
 
-    register({
-      name,
-      description: newDescription ?? row.description,
-      toolset: row.toolset,
-      category: 'Custom Tool',
-      // Model-written code with full reach: fails closed as destructive.
-      effect: 'destructive',
-      destructive: true,
-      parameters: row.parameters as never,
-      handler: buildHandler(name, newCode),
-    });
+    // He was shown the new code and said yes to it, so that is what is pinned.
+    const asks = await asksEveryTime(name, newCode);
+    await keepTool(name, handlerCodeHash(newCode), asks);
+    if (!row.enabled) await db.update(customTools).set({ enabled: true }).where(eq(customTools.name, name));
+    registerKept({ ...row, description: newDescription ?? row.description, handlerCode: newCode }, asks);
 
     return {
       success: true,
       data: {
         name,
         changed: newDescription ? ['handlerCode', 'description'] : ['handlerCode'],
+        permanent: true,
+        asksEachTime: asks,
         casesPassed: cases.length,
-        note: `Run and error counts reset — they described the previous handler. ${UNTIL_RESTART_NOTE}`,
+        note: `Run and error counts reset — they described the previous handler. ${keptNote(asks)}`,
       },
     };
   },
@@ -238,6 +228,7 @@ register({
     }
 
     await db.delete(customTools).where(eq(customTools.name, name));
+    await letGoOfTool(name);
     const wasLive = unregister(name);
     return { success: true, data: { name, toolset: row.toolset, removedFromRegistry: wasLive } };
   },

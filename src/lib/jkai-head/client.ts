@@ -11,7 +11,7 @@
 // constructed sheet, which a page's Content-Security-Policy does not refuse.
 
 import { FACE_CSS, FACE_SVG, type Mood } from './face';
-import type { HeadSays } from './head';
+import type { ChatSays, HeadSays } from './head';
 
 export interface HeadConfig {
   face: string;
@@ -34,6 +34,37 @@ export function runHead(CFG: HeadConfig): void {
   let at = 0;
   let open = false;
   let path = location.pathname;
+
+  // ── When he was last at the chat, in this browser ──
+  // An answer is news only if he asked here and had left before it came. `from`
+  // is when he sat down: a reload does not count as leaving.
+  const CHAT = 'sr-jkai-head-chat';
+  const AT_CHAT = /^\/jkai\/?$/;
+  function visit(): { from: number; to: number } | null {
+    try {
+      const v = JSON.parse(localStorage.getItem(CHAT) || 'null') as { from?: number; to?: number } | null;
+      return v && typeof v.from === 'number' && typeof v.to === 'number' ? { from: v.from, to: v.to } : null;
+    } catch {
+      return null;
+    }
+  }
+  function stamp() {
+    if (!AT_CHAT.test(location.pathname) || document.visibilityState !== 'visible') return;
+    const was = visit();
+    const now = Date.now();
+    try {
+      localStorage.setItem(CHAT, JSON.stringify({ from: was && now - was.to < 60_000 ? was.from : now, to: now }));
+    } catch {
+      /* private mode: no answers brought to him */
+    }
+  }
+  function brought(chat: ChatSays[], serverNow: string): Say[] {
+    const v = visit();
+    if (!v) return [];
+    const ahead = Date.parse(serverNow) - Date.now();
+    const mine = (iso: string) => Date.parse(iso) - ahead;
+    return chat.filter((c) => mine(c.started) >= v.from - 5_000 && mine(c.started) <= v.to + 5_000 && (!c.ended || mine(c.ended) > v.to));
+  }
 
   // ── What he has put away, for every app on this address ──
   function seen(): Record<string, number> {
@@ -203,17 +234,17 @@ export function runHead(CFG: HeadConfig): void {
     wear(moodOf(shown));
     card.hidden = !open;
     head.setAttribute('aria-expanded', String(open));
-    head.setAttribute('aria-label', open ? 'Close jkai’s message' : shown.asked ? 'jkai is thinking it over' : HINT[shown.kind]);
+    head.setAttribute('aria-label', open ? 'Close jkai’s message' : shown.chat && shown.kind === 'told' ? 'jkai has answered you' : shown.asked ? 'jkai is thinking it over' : HINT[shown.kind]);
     const waiting = says.filter((x) => x.kind !== 'dream').length;
     count.textContent = waiting > 1 ? String(waiting) : '';
     const when = ago(s.at);
-    const who = s.upset ? 'jkai got stuck' : s.asked ? 'jkai is thinking it over' : KICKER[s.kind];
+    const who = s.chat ? (s.upset ? 'jkai got cut off' : s.kind === 'told' ? 'jkai has answered' : 'jkai is answering') : s.upset ? 'jkai got stuck' : s.asked ? 'jkai is thinking it over' : KICKER[s.kind];
     kicker.textContent = when ? `${who} · ${when}` : who;
     title.textContent = s.title;
     text.textContent = s.text;
     text.hidden = !s.text;
     go.href = s.href;
-    go.textContent = s.kind === 'ask' ? 'Answer on the page' : 'Open the page';
+    go.textContent = s.kind === 'ask' ? 'Answer on the page' : s.chat ? 'Open the chat' : 'Open the page';
     later.textContent = s.kind === 'ask' ? 'Later' : s.kind === 'dream' ? 'Hide' : 'Got it';
     next.hidden = says.length < 2;
     next.textContent = `${at + 1} of ${says.length} ›`;
@@ -292,8 +323,9 @@ export function runHead(CFG: HeadConfig): void {
   async function look() {
     clearTimeout(timer);
     if (document.visibilityState !== 'visible') return;
+    lookedAt = Date.now();
     if (!AWAY.test(location.pathname)) {
-      const [mine, his] = await Promise.all([read<{ says: Say[] }>('/api/needs/head'), read<Thinking>('/api/jkai/thinking')]);
+      const [mine, his] = await Promise.all([read<{ says: Say[]; chat: ChatSays[] | null; now: string }>('/api/needs/head'), read<Thinking>('/api/jkai/thinking')]);
       // Signed out, or somebody else now: stop, and leave nothing on the screen.
       if (mine.status === 401 || mine.status === 403) {
         says = [];
@@ -305,7 +337,7 @@ export function runHead(CFG: HeadConfig): void {
       const wasAsking = says.some((s) => s.kind === 'ask');
       const had = new Set(says.map((s) => s.id));
       const reading = open ? says[at]?.id : undefined;
-      const main = mine.body ? mine.body.says : says.filter((s) => !s.id.startsWith('think:'));
+      const main = mine.body ? mine.body.says : says.filter((s) => !/^(think|chat):/.test(s.id));
       const job = (his.body?.now ?? []).find((j) => j.status === 'running');
       // Only what came to something: "nothing better" is not worth a tap on the shoulder.
       const told = (his.body?.lately ?? [])
@@ -313,6 +345,7 @@ export function runHead(CFG: HeadConfig): void {
         .map((f): Say => ({ id: `think:${f.id}`, kind: 'told', title: f.title, text: f.came, at: f.at, href: f.href, ...(f.came === NO_GOOD ? { upset: true } : {}) }));
       says = [
         ...main.filter((s) => s.kind === 'ask'),
+        ...(mine.body?.chat ? brought(mine.body.chat, mine.body.now) : says.filter((s) => s.chat)),
         ...told,
         ...main.filter((s) => s.kind === 'told'),
         ...(job ? [{ id: `think:now:${job.id}`, kind: 'dream' as const, asked: job.kind === 'asked', title: job.title, text: job.step ?? '', at: job.since, href: job.href }] : main.filter((s) => s.kind === 'dream')),
@@ -322,7 +355,7 @@ export function runHead(CFG: HeadConfig): void {
       live.textContent = asking && !wasAsking ? `jkai is asking: ${asking.title}` : '';
       draw();
       // Something good he has not seen yet is worth a cheer.
-      const good = says.find((s) => s.kind === 'told' && !s.upset && !had.has(s.id) && !cheered.has(s.id));
+      const good = says.find((s) => s.kind === 'told' && !s.upset && !s.chat && !had.has(s.id) && !cheered.has(s.id));
       for (const s of says) if (s.kind === 'told') cheered.add(s.id);
       try {
         localStorage.setItem(CHEERED, JSON.stringify([...cheered].slice(-100)));
@@ -331,7 +364,31 @@ export function runHead(CFG: HeadConfig): void {
       }
       if (good && !asking && !wrap.hidden) perform('celebrating', 2600);
     }
-    timer = window.setTimeout(look, POLL_MS * Math.min(5, 1 + failed));
+    again();
+  }
+  /** Every few seconds while an answer is on its way, for that alone; otherwise every minute. */
+  const coming = () => says.some((s) => s.chat && s.kind === 'dream');
+  let lookedAt = 0;
+  function again() {
+    clearTimeout(timer);
+    if (coming() && Date.now() - lookedAt < POLL_MS) timer = window.setTimeout(listen, 4_000);
+    else timer = window.setTimeout(look, coming() ? 0 : POLL_MS * Math.min(5, 1 + failed));
+  }
+  async function listen() {
+    if (document.visibilityState !== 'visible') return;
+    const got = await read<{ chat: ChatSays[] | null; now: string }>('/api/needs/head?chat=1');
+    if (got.status === 401 || got.status === 403) return void look();
+    if (got.body?.chat) {
+      const reading = open ? says[at] : undefined;
+      const gone = seen();
+      const chat = brought(got.body.chat, got.body.now).filter((s) => !gone[s.id]);
+      says = [...says.filter((s) => s.kind === 'ask'), ...chat, ...says.filter((s) => s.kind !== 'ask' && !s.chat)];
+      // Watching one being answered, he is shown the answer.
+      const same = reading?.id.replace('chat:now:', 'chat:');
+      if (same) at = Math.max(0, says.findIndex((s) => s.id === reading?.id || s.id === same));
+      draw();
+    }
+    again();
   }
   document.addEventListener('visibilitychange', () => void look());
   window.addEventListener('storage', (e) => {
@@ -341,11 +398,15 @@ export function runHead(CFG: HeadConfig): void {
     draw();
   });
   // These apps change page without loading one.
+  stamp();
+  window.addEventListener('pagehide', stamp);
   setInterval(() => {
+    stamp();
     if (location.pathname === path) return;
     path = location.pathname;
     open = false;
     draw();
+    void look();
   }, 1000);
 
   document.body.append(host);
