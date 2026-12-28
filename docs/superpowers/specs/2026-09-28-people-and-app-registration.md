@@ -79,9 +79,11 @@ reads **Parent** with her adds, and `/home/people/settings` 3xx's to `/admin/acc
   `srapp://registered?code=…`.
 - **Apple:** `POST /api/native/register/apple {identityToken, name?}` — RS256 against Apple's JWKS (node
   crypto, kid refetch on rotation), `iss`, `aud` = bundle id (`APPLE_BUNDLE_ID` → `APNS_BUNDLE_ID` → default),
-  `exp`, verified email. Rate-limited per address. **Never mints the owner's code** (403): the owner's phone is
-  paired from an owner web session only. The relay address (`…@privaterelay.appleid.com`) IS the person's
-  email — no identity table; linking a Google address for the web is a later person-page action.
+  `exp`, verified email. Rate-limited per address. The owner may sign in this way too (2026-12-28, so a
+  reinstalled app gets back in), but only with their own address in the token, never a relay address or alias
+  (403), and they are notified each time. The Google path still refuses the owner. For anyone else the relay
+  address (`…@privaterelay.appleid.com`) IS the person's email — no identity table; linking a Google address
+  for the web is a later person-page action.
 - Both redeem at `/api/native/pair`, whose `mayHoldDevice` now also admits a **registrant** (latest request
   pending or declined, no grants). A registrant's device reaches only `/api/native/me`, which answers
   `{role:'registrant', status, name, email}` (approved-with-nothing answers as a member with no flags).
