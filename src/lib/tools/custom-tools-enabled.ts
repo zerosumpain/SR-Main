@@ -65,10 +65,6 @@ export const REENABLED_CUSTOM_TOOLS: ReadonlyArray<{ name: string; sha256: strin
 /** The reviewed handler hash for each re-enabled tool, by name. */
 export const REENABLED_CUSTOM_TOOL_HASHES: ReadonlyMap<string, string> = new Map(REENABLED_CUSTOM_TOOLS.map((t) => [t.name, t.sha256]));
 
-/** What jkai says of a tool he has just been told to keep. */
-export const keptNote = (asks: boolean): string =>
-  `Permanent: John's yes pinned this exact code, so it is still here after a restart. ${asks ? 'It can do more than read, so it asks him each time it runs.' : 'It only reads, so it runs without asking.'}`;
-
 /** The reserved toolset a re-enabled custom tool lives in. */
 export function customToolsetFor(toolset: string | null | undefined): string {
   const base = (toolset ?? '').trim().replace(/^custom[:-]?/, '') || 'tools';
