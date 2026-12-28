@@ -6,6 +6,7 @@ import { clientKey } from '$lib/server/public-request-guard';
 import { isPairCodeHash, mintPairIdentity } from '$lib/server/pair-identity';
 import { isOwnerEmail } from '$lib/server/access';
 import { createPairingCode } from '$lib/server/native-auth';
+import { notifyOwner } from '$lib/server/notify';
 import { canonicalEmail, ensureAppRequest, verifyAppleIdentityToken } from '$lib/server/registration';
 
 /**
@@ -19,7 +20,7 @@ import { canonicalEmail, ensureAppRequest, verifyAppleIdentityToken } from '$lib
  * (`aud` is the bundle id) with an email Apple vouches for, checked against
  * Apple's keys ($lib/server/registration). The person is recorded as a
  * request for the owner, exactly as a Google sign-in is; someone already
- * allowed is simply connected. Never the owner: see below.
+ * allowed is simply connected, the owner included: see below.
  */
 export const POST: RequestHandler = async ({ request, getClientAddress }) => {
   // Per visitor, not per socket — see /api/native/pair.
@@ -42,8 +43,6 @@ export const POST: RequestHandler = async ({ request, getClientAddress }) => {
   });
   if (!identity) return json({ error: 'Apple could not confirm that sign-in. Try again.' }, { status: 401 });
 
-  // The owner's phone opens every owner route; it is paired from an owner
-  // web session (a QR), never from an Apple sign-in, whatever Apple vouches.
   // A relay address whose Google address was linked is that person now.
   const email = await canonicalEmail(identity.email);
   // `confirm`: the hash of a code the app has scanned. Not a registration —
@@ -52,8 +51,26 @@ export const POST: RequestHandler = async ({ request, getClientAddress }) => {
   if (isPairCodeHash(body.confirm)) {
     return json({ identity: mintPairIdentity(email, body.confirm, env.AUTH_SECRET ?? '') });
   }
+  // The owner's phone opens every owner route, so it takes the owner's own
+  // address, shared and vouched for by Apple in this token: an alias on the
+  // allow-list is a database row, and may not stand in for them. The Google
+  // path still refuses the owner (/welcome/app/finish): there a page could
+  // walk their signed-in browser through it. Here the token is made by the
+  // system sheet for this app alone and is bound to the app's nonce.
+  // The owner is told each time, on whatever devices they already have.
   if (isOwnerEmail(email)) {
-    return json({ error: 'Pair the owner’s iPhone from the website.' }, { status: 403 });
+    if (!isOwnerEmail(identity.email)) {
+      return json({ error: 'Choose “Share My Email” to connect the owner’s iPhone, or pair it from the website.' }, { status: 403 });
+    }
+    const { code } = await createPairingCode(email);
+    await notifyOwner({
+      category: 'access',
+      title: 'Your iPhone app was signed in with Apple',
+      body: 'If this was not you, revoke the newest phone under Devices.',
+      url: '/admin/access/devices',
+      severity: 'info',
+    }).catch((err) => console.error('[native/register/apple] notify failed:', err));
+    return json({ code });
   }
   const name = typeof body.name === 'string' ? body.name : null;
   await ensureAppRequest({ email, name, via: 'apple' });

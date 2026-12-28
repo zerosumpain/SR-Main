@@ -255,11 +255,12 @@ describe('every native route gates itself', () => {
     }
   });
 
-  it('gates the Apple sign-in on Apple’s signature and a ceiling, never the owner', () => {
+  it('gates the Apple sign-in on Apple’s signature and a ceiling, the owner on their own address', () => {
     const src = readFileSync(join(process.cwd(), `${NATIVE_ROUTES}/register/apple/+server.ts`), 'utf8');
     expect(src).toContain('verifyAppleIdentityToken');
     expect(src).toContain('rateLimit(');
-    expect(src).toMatch(/isOwnerEmail\((identity\.)?email\)\)\s*\{\s*\n?\s*(\/\/[^\n]*\n\s*)*return json/);
+    // Never through an alias: what each address gets is in apple-route.test.ts.
+    expect(src).toMatch(/if \(!isOwnerEmail\(identity\.email\)\) \{\s*return json/);
   });
 
   it('keeps /pair as the only ungated path, and gates it another way', () => {
