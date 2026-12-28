@@ -34,11 +34,10 @@ export const APP_READS: readonly AppRead[] = [
   { key: 'airspace', what: 'Airspace: flights over Darlington, delivery drones included', start: [{ path: '/aircraft', what: 'the aircraft seen' }] },
   { key: 'national-curriculum', what: 'The National Curriculum Explorer: the draft curriculum for England, statement by statement', start: [{ path: '/findings', what: 'findings' }, { path: '/change', what: 'what changed' }, { path: '/briefing', what: 'the briefing' }] },
   { key: 'policy-engine', what: 'The Policy Engine: DfE policy, evidence, outcomes and forecasts', start: [{ path: '/monitor', what: 'what is being tracked' }, { path: '/evidence', what: 'the evidence' }] },
-  { key: 'dfe-data-strategy', what: 'The DfE data strategy workbench: commitments, legislation, frameworks and evidence', start: [{ path: '/commitments', what: 'commitments' }, { path: '/intel', what: 'the newest intelligence' }] },
+  { key: 'dfe-data-strategy', what: 'The DfE data strategy workbench: commitments, legislation, frameworks and evidence', start: [{ path: '/commitments', what: 'commitments' }] },
   { key: 'data-standard-designer', what: 'The Data Standard Designer: schema, legal basis, interoperability and publishing', start: [{ path: '/brief', what: 'the brief' }, { path: '/schema', what: 'the schema' }] },
   { key: 'local-plan-navigator', what: 'The Local Plan Navigator: planning policy and the checks made against it' },
   { key: 'data-spine', what: 'The Data Spine field study: the case, identity and flows', start: [{ path: '/case', what: 'the case' }, { path: '/identity', what: 'identity' }, { path: '/flow', what: 'flows' }] },
-  { key: 'spine', what: 'The Spine: the pitch for an education data spine', start: [{ path: '/case', what: 'the case' }, { path: '/architecture', what: 'the architecture' }, { path: '/numbers', what: 'the numbers' }] },
   { key: 'supply-chain-monitor', what: 'The Supply Chain Monitor: supplier risk scored from public data', start: [{ path: '/portfolio', what: 'the portfolio and its scores' }, { path: '/system/markets', what: 'markets' }, { path: '/system/updates', what: 'product news' }, { path: '/runs', what: 'when it last ran' }] },
 ];
 
@@ -51,6 +50,7 @@ export const APPS_NOT_READ: Readonly<Record<string, string>> = {
   workflows: 'Has tools of its own (workflow_list, workflow_get_run and the rest).',
   spend: 'Has tools of its own (spend_ledger and spend_correct), which add the figures up properly.',
   'scribe-bridge': 'Its pages can hold handwritten work notes, which must not be sent to a model.',
+  spine: 'It holds a part only he sees, so for him it draws itself in his browser and its pages come back empty here.',
   hex: 'Switched off: nothing answers at its address.',
 };
 

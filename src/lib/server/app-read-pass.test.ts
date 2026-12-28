@@ -16,7 +16,7 @@ describe('the read pass', () => {
     expect(verifyReadPass(SECRET, 'sr-casebook', signReadPass(SECRET, 'sr-casebook', 'owner@x.test', NOW + 3_600_000), NOW)).toBeNull();
   });
   it('is never made for, or taken by, an app with its own lane or with work notes', () => {
-    for (const a of ['sr-drive', 'sr-health', 'sr-jkai', 'sr-workflows', 'sr-spend', 'sr-scribe-bridge']) {
+    for (const a of ['sr-drive', 'sr-health', 'sr-jkai', 'sr-workflows', 'sr-spend', 'sr-scribe-bridge', 'sr-spine']) {
       expect(() => signReadPass(SECRET, a, 'owner@x.test', NOW), a).toThrow();
       expect(verifyReadPass(SECRET, a, pass, NOW), a).toBeNull();
     }
