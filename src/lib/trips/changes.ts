@@ -22,6 +22,9 @@ export function dayLabel(date: LocalDate): string {
   return dt.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
 }
 
+/** When a stop begins: getting there early and waiting (a table at seven) is not "at 17:23". */
+export const startsMin = (s: Pick<PlannedStop, 'arriveMin' | 'waitSec'>): number => s.arriveMin + Math.round((s.waitSec ?? 0) / 60);
+
 function wishStops(plan: SolvedPlan): Map<string, { date: LocalDate; stop: PlannedStop; index: number }> {
   const out = new Map<string, { date: LocalDate; stop: PlannedStop; index: number }>();
   for (const day of plan.days) {
@@ -47,16 +50,16 @@ export function diffPlans(prev: SolvedPlan | null, next: SolvedPlan, titles: Rec
   for (const [id, a] of after) {
     const b = before.get(id);
     if (!b) {
-      lines.push({ key: `${a.date}|${name(id, a.stop)}`, text: `${name(id, a.stop)} added on ${dayLabel(a.date)} at ${hhmm(a.stop.arriveMin)}.` });
+      lines.push({ key: `${a.date}|${name(id, a.stop)}`, text: `${name(id, a.stop)} added on ${dayLabel(a.date)} at ${hhmm(startsMin(a.stop))}.` });
     } else if (b.date !== a.date) {
       lines.push({
         key: `${a.date}|${name(id, a.stop)}`,
-        text: `${name(id, a.stop)} moved from ${dayLabel(b.date)} to ${dayLabel(a.date)} (${hhmm(a.stop.arriveMin)}).`,
+        text: `${name(id, a.stop)} moved from ${dayLabel(b.date)} to ${dayLabel(a.date)} (${hhmm(startsMin(a.stop))}).`,
       });
-    } else if (Math.abs(b.stop.arriveMin - a.stop.arriveMin) >= 15) {
+    } else if (Math.abs(startsMin(b.stop) - startsMin(a.stop)) >= 15) {
       lines.push({
         key: `${a.date}|${name(id, a.stop)}`,
-        text: `${name(id, a.stop)} now ${hhmm(a.stop.arriveMin)} instead of ${hhmm(b.stop.arriveMin)} on ${dayLabel(a.date)}.`,
+        text: `${name(id, a.stop)} now ${hhmm(startsMin(a.stop))} instead of ${hhmm(startsMin(b.stop))} on ${dayLabel(a.date)}.`,
       });
     }
   }

@@ -1,12 +1,10 @@
 <script lang="ts">
   /**
-   * The brief: what the planner knows about the trip, one chip per fact, each
-   * labelled with where it came from — You said, From your notes, Found, or
-   * Assumed. An assumption is inked in the accent with Right / Change, so a
-   * guess is never passed off as a fact. Tapping a chip opens it under the
-   * row: the detail, the note it came from, and — for dates, place, who, pace,
-   * getting about and stays — an editor that changes it directly (PATCH
-   * brief), no chat needed. Anything else is handed to the planner.
+   * What it knows: the one place for it (28 Dec 2026). It used to be said
+   * three times on the page, as chips, as a profile and as a drawer. Now it is
+   * a plain list in four parts: what it assumed (to check, first), the trip,
+   * what you like and what you need. Each line says where it came from, and
+   * opens under itself, once: the note behind it, and the way to change it.
    */
   import { tick } from 'svelte';
   import type { BriefItem, BriefPatch, TripBrief } from '$lib/trips/decisions';
@@ -23,6 +21,10 @@
     travellers,
     family = [],
     desk,
+    history = [],
+    gatheredAt = null,
+    busy = false,
+    onGather,
   }: {
     brief: TripBrief;
     trip: { startDate: string; endDate: string; destination: string; pace: 'relaxed' | 'normal' | 'packed'; modes: TravelMode[] };
@@ -31,6 +33,12 @@
     /** The family roster's names, for adding someone with a tap. */
     family?: Array<{ id: string; name: string }>;
     desk: DecisionDesk;
+    /** Trips and places from before, as their notes tell it. */
+    history?: string[];
+    gatheredAt?: string | null;
+    busy?: boolean;
+    /** Look in the notes again. */
+    onGather: () => void;
   } = $props();
 
   const MODES: Array<{ m: TravelMode; label: string }> = [
@@ -137,63 +145,19 @@
     f.people = [...f.people, p];
     if (!p.name) void tick().then(() => (panel?.querySelector(`#bt-name-${f.people.length - 1}`) as HTMLInputElement | null)?.focus());
   }
-  // What the owner's notes say they like or cannot do, folded behind one chip
-  // so the trip's own facts lead the row.
-  const isNote = (i: BriefItem) => i.kind === 'preference' || i.kind === 'constraint';
-  const facts = $derived(brief.items.filter((i) => !isNote(i)));
-  const notes = $derived(brief.items.filter(isNote));
-  let notesOpen = $state(false);
+  const GROUPS = $derived([
+    { key: 'check', title: 'Assumed, please check', line: 'Nobody said so. The planner had to pick something.', items: brief.items.filter((i) => i.origin === 'assumed') },
+    { key: 'trip', title: 'The trip', line: null, items: brief.items.filter((i) => i.origin !== 'assumed' && i.kind !== 'preference' && i.kind !== 'constraint') },
+    { key: 'like', title: 'You like', line: null, items: brief.items.filter((i) => i.origin !== 'assumed' && i.kind === 'preference') },
+    { key: 'need', title: 'You need', line: null, items: brief.items.filter((i) => i.origin !== 'assumed' && i.kind === 'constraint') },
+  ].filter((g) => g.items.length));
   const unlisted = $derived(family.filter((m) => !f.people.some((p) => p.personId === m.id || p.name.trim().toLowerCase() === m.name.toLowerCase())));
 </script>
 
-{#snippet chip(item: BriefItem)}
-  {@const v = briefChip(item)}
-  <li class="bc-item" class:assumed={v.assumed}>
-    <button
-      id="bc-{cssId(item.key)}"
-      class="bc-chip dx-chip-btn"
-      type="button"
-      aria-expanded={openKey === item.key}
-      aria-controls="bc-panel"
-      onclick={() => show(item)}
-    >
-      <span class="bc-label">{item.label}</span>
-      <span class="bc-origin">{v.originLabel}</span>
-    </button>
-    {#if v.assumed}
-      <span class="bc-quick">
-        <button class="dx-link" type="button" disabled={!!desk.busy} onclick={() => confirm(item)} aria-label="Right: {item.label}">Right</button>
-        <button class="dx-link" type="button" onclick={() => show(item, true)} aria-label="Change: {item.label}">Change</button>
-      </span>
-    {/if}
-  </li>
-{/snippet}
-
-<div class="bc">
-  <ul class="bc-row" role="list" aria-label="What the planner knows">
-    {#each facts as item (item.key)}{@render chip(item)}{/each}
-    {#if notes.length}
-      <li class="bc-item">
-        <button class="bc-chip dx-chip-btn" type="button" aria-expanded={notesOpen} onclick={() => (notesOpen = !notesOpen)}>
-          <span class="bc-label">From your notes</span>
-          <span class="bc-origin">{notesOpen ? 'Hide' : notes.length}</span>
-        </button>
-      </li>
-      {#if notesOpen}{#each notes as item (item.key)}{@render chip(item)}{/each}{/if}
-    {/if}
-  </ul>
-  {#if brief.missing.length}
-    <p class="dx-aside bc-missing">Still to find out, assumed meanwhile: {brief.missing.join('; ')}.</p>
-  {/if}
-
+{#snippet detail()}
   {#if open && view}
-    <section id="bc-panel" class="bc-panel card plain" aria-label="{open.label}, {view.originLabel}" bind:this={panel}>
-      <header class="bc-hd">
-        <p class="dx-k">{view.originLabel}</p>
-        <h3 class="bc-h">{open.label}</h3>
-        <button class="dx-link bc-x" type="button" onclick={() => close()}>Close</button>
-      </header>
-      {#if open.detail}<p class="bc-detail">{open.detail}</p>{/if}
+    <div id="bc-panel" class="k-open" bind:this={panel}>
+      {#if open.detail}<p class="k-detail">{open.detail}</p>{/if}
       {#if open.note}<p class="dx-aside">{open.note}{#if open.ref && /^https?:/.test(open.ref)}{' · '}<a href={open.ref} target="_blank" rel="noopener noreferrer">see it</a>{/if}</p>{/if}
 
       {#if view.editor}
@@ -253,100 +217,120 @@
         </div>
       {/if}
       {#if desk.problem?.where === 'brief'}<p class="dx-err" role="alert">{desk.problem.text}</p>{/if}
+    </div>
+  {/if}
+{/snippet}
+
+<div class="k-groups">
+  {#each GROUPS as g (g.key)}
+    <section class="card plain k-group" class:check={g.key === 'check'} aria-labelledby="k-{g.key}">
+      <h3 id="k-{g.key}">{g.title}</h3>
+      {#if g.line}<p class="dx-aside">{g.line}</p>{/if}
+      <ul>
+        {#each g.items as item (item.key)}
+          {@const v = briefChip(item)}
+          <li class:on={openKey === item.key}>
+            <div class="k-row">
+              <span class="k-label">{item.label}</span>
+              {#if v.assumed}
+                <button class="dx-link" type="button" disabled={!!desk.busy} onclick={() => confirm(item)} aria-label="Right: {item.label}">Right</button>
+              {:else}<span class="k-from">{v.originLabel}</span>{/if}
+              <button id="bc-{cssId(item.key)}" class="dx-link" type="button" aria-expanded={openKey === item.key} aria-controls="bc-panel" aria-label="Change: {item.label}" onclick={() => show(item)}>{openKey === item.key ? 'Close' : 'Change'}</button>
+            </div>
+            {#if openKey === item.key}{@render detail()}{/if}
+          </li>
+        {/each}
+      </ul>
+      {#if g.key === 'trip' && brief.missing.length}<p class="dx-aside k-missing">Still to find out: {brief.missing.join('; ')}.</p>{/if}
+    </section>
+  {/each}
+  {#if history.length}
+    <section class="card plain k-group" aria-labelledby="k-before">
+      <h3 id="k-before">From before</h3>
+      <ul>{#each history as h, hi (hi)}<li><div class="k-row"><span class="k-label">{h}</span></div></li>{/each}</ul>
     </section>
   {/if}
 </div>
+<p class="k-foot">
+  <button class="btn sm" type="button" disabled={busy} onclick={onGather}>{busy ? 'Looking…' : 'Look in my notes again'}</button>
+  {#if gatheredAt}<span class="dx-note">Last looked {new Date(gatheredAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</span>{/if}
+</p>
 
 <style>
-  .bc-row {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px 10px;
+  .k-groups {
+    columns: 2;
+    column-gap: var(--tile-gap);
   }
-  .bc-item {
-    display: inline-flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 4px 8px;
-    max-width: 100%;
+  .k-group {
+    break-inside: avoid;
+    margin-bottom: var(--tile-gap);
+    padding: 16px 18px;
+    min-width: 0;
   }
-  .bc-chip {
-    display: inline-flex;
-    align-items: baseline;
-    flex-wrap: wrap;
-    gap: 2px 8px;
-    max-width: 100%;
-    padding: 5px 12px;
-    border: 1px solid var(--line-strong);
-    border-radius: 0;
-    background: var(--surface-card);
-    color: var(--text-primary);
-    font: inherit;
-    text-align: left;
-    cursor: pointer;
+  /* What it guessed is the part that wants you: a dotted edge, as an open day has. */
+  .k-group.check {
+    border: 2px dashed var(--accent);
   }
-  .bc-chip:hover,
-  .bc-chip[aria-expanded='true'] {
-    border-color: var(--accent);
-  }
-  .bc-chip:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-  }
-  .bc-label {
-    font-weight: 600;
-    font-size: var(--fs-body-sm);
-    overflow-wrap: anywhere;
-  }
-  .bc-origin {
-    font-family: var(--font-mono);
-    font-size: var(--fs-label-xs);
-    letter-spacing: 0.04em;
-    color: var(--text-secondary);
-  }
-  /* An assumption: dashed, in the watch tone, with Right / Change beside it. */
-  .assumed .bc-chip {
-    border: 1px dashed var(--warn-border);
-    background: var(--warn-bg);
-  }
-  .assumed .bc-origin {
-    color: var(--warn);
-    font-weight: 600;
-  }
-  .bc-quick {
-    display: inline-flex;
-    gap: 10px;
-  }
-  .bc-missing {
-    margin-top: 6px;
-  }
-  .bc-panel {
-    margin-top: 12px;
-    padding: 12px 14px;
-  }
-  .bc-hd {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 2px 10px;
-    padding-bottom: 6px;
-    border-bottom: 1px solid var(--line-hair);
-  }
-  .bc-h {
-    margin: 0;
+  h3 {
+    margin: 0 0 6px;
     font-family: var(--font-display);
     font-weight: var(--font-display-weight);
-    font-size: var(--fs-body-lg);
+    font-size: var(--fs-display-xs);
+    line-height: 1.2;
+    letter-spacing: var(--tracking-display);
   }
-  .bc-x {
-    margin-left: auto;
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
   }
-  .bc-detail {
-    margin: 6px 0 0;
+  li {
+    border-top: 1px solid var(--line-hair);
+  }
+  li:first-child {
+    border-top: 0;
+  }
+  .k-row {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    padding: 9px 0;
+  }
+  .k-label {
+    flex: 1;
+    min-width: 0;
+    font-size: var(--fs-body-sm);
+    line-height: 1.4;
+  }
+  .k-from {
+    flex: none;
+    font-size: var(--fs-label-xs);
+    color: var(--text-muted);
+  }
+  .k-row button {
+    flex: none;
+  }
+  .k-open {
+    margin: 0 0 12px;
+    padding: 12px 14px;
+    background: var(--bg-section);
+    border-radius: var(--radius-control);
+  }
+  .k-detail {
+    margin: 0 0 6px;
+    font-size: var(--fs-body-sm);
+    line-height: 1.5;
+  }
+  .k-missing {
+    margin-top: 8px;
     font-size: var(--fs-label);
+  }
+  .k-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 8px 14px;
+    margin: 16px 0 0;
   }
   .bc-form {
     display: flex;
@@ -426,5 +410,10 @@
     align-items: center;
     gap: 8px 14px;
     margin-top: 6px;
+  }
+  @media (max-width: 1240px) {
+    .k-groups {
+      columns: 1;
+    }
   }
 </style>

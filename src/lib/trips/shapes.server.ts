@@ -20,8 +20,9 @@ import { jsonCall } from './llm.server';
 import type { LocalDate } from './model';
 import { replan, solverInput } from './plan.server';
 import { travellersOnly } from './profile';
-import { distinctShapes, fallbackShapes, leftOut, readShapes, shapeCandidates, shapeOps, shapeStops, shapeSummary, SHAPES_SYSTEM, shapesPrompt, type ShapeChoice } from './shapes';
+import { distinctShapes, fallbackShapes, freeHalves, layOut, leftOut, readShapes, shapeCandidates, shapeOps, shapeStops, shapeSummary, SHAPES_SYSTEM, shapesPrompt, type ShapeChoice } from './shapes';
 import { datesBetween } from './solver/calendar';
+import { tasteFrom } from './suggest';
 import { latestPlan, listTransport, tripOnly, type TripRecord } from './store.server';
 import { JobCancelled, startJob, type JobHandle, type TripJob } from './jobs.server';
 
@@ -69,7 +70,9 @@ export async function requestShapes(trip: TripRecord, caller: ShapesCaller, opts
   let choices: ShapeChoice[] = [];
   try {
     const raw = await deps.model(SHAPES_SYSTEM, shapesPrompt({ trip, dates, travellers, preferences: [...(trip.notes ? [trip.notes] : []), ...(profile?.preferences ?? []).map((p) => p.text)], fixed, places: pool, calendar: pack.calendar }));
-    choices = readShapes(raw, new Set(pool.map((p) => p.id)), dates);
+    choices = readShapes(raw, new Set(pool.map((p) => p.id)), dates, trip.pace);
+    // Two ideas that chose nearly the same are one, however their gaps would be filled.
+    choices = distinctShapes(choices.map((c) => new Set(c.placeIds.map((id) => `${id}@${c.days.get(id) ?? ''}`)))).map((i) => choices[i]);
   } catch (err) {
     console.warn('[trips/shapes] no model for shapes, offering the plain two:', (err as Error)?.message);
   }
@@ -79,11 +82,28 @@ export async function requestShapes(trip: TripRecord, caller: ShapesCaller, opts
   const base = { input, ctx: { trip: tripOnly(trip), stays: state.stays, wishes: state.wishes, bookings: state.bookings, transport, profile: trip.profile } };
   const titles = Object.fromEntries(state.wishes.map((w) => [w.id, w.title]));
   const byOsm = new Map(places.filter((p) => p.place.osmId).map((p) => [p.place.osmId!, p]));
+  const lay = {
+    pace: trip.pace,
+    taste: tasteFrom(profile, trip.notes),
+    calendar: pack.calendar,
+    halves: freeHalves(dates, transport),
+    anchor: state.stays[0]?.location ?? null,
+    planned: new Set(state.wishes.filter((w) => !w.skipped).map((w) => w.title.trim().toLowerCase())),
+  };
   const solved: Array<{ choice: ShapeChoice; r: DryRunResult }> = [];
-  for (const c of choices) {
-    const ops = shapeOps(c, places, state.wishes);
-    if (!ops.length) continue;
-    const r = await dryRun(base, ops, { trustsPlaces: true, baseline, titles, factsFor: (p) => (p.osmId ? (byOsm.get(p.osmId)?.facts ?? null) : null) });
+  for (const chosen of choices) {
+    const own = new Set(chosen.placeIds);
+    let c = layOut(chosen, places, dates, lay);
+    const run = (x: ShapeChoice) => dryRun(base, shapeOps(x, places, state.wishes), { trustsPlaces: true, baseline, titles, factsFor: (p) => (p.osmId ? (byOsm.get(p.osmId)?.facts ?? null) : null) });
+    if (!shapeOps(c, places, state.wishes).length) continue;
+    let r = await run(c);
+    // A place only added to fill a half day, and then dropped, was never part of the idea: take it back out.
+    const out = new Set(r.plan.dropped.map((d) => r.input.wishes.find((w) => w.id === d.wishId)?.title));
+    const extra = c.placeIds.filter((id) => !own.has(id) && out.has(places.find((p) => p.id === id)?.name));
+    if (extra.length) {
+      c = { ...c, placeIds: c.placeIds.filter((id) => !extra.includes(id)) };
+      r = await run(c);
+    }
     if (!r.applied.length) continue;
     solved.push({ choice: c, r });
   }

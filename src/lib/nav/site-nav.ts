@@ -691,5 +691,7 @@ export function parentLabel(path: string): string | null {
   const item = SECTIONS.flatMap((s) => s.items).find((i) => i.href === href);
   if (item) return item.label;
   const last = href.slice(href.lastIndexOf('/') + 1);
+  // An id is not a name: the header says "Back" instead.
+  if (/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(last)) return null;
   return last.charAt(0).toUpperCase() + last.slice(1).replace(/-/g, ' ');
 }

@@ -16,7 +16,7 @@
 // the server, a table in tests, nothing for pack places that already have one).
 
 import { solveTrip, type SolverInput } from '$lib/trips/solver';
-import { diffPlans } from './changes';
+import { diffPlans, startsMin } from './changes';
 import { withPoint } from './ideas';
 import type { Booking, LatLng, LocalDate, PlannedDay, SolvedPlan, Stay, TransportSegment, TravelMatrix, Trip, TripOp, Wish } from './model';
 import { applyOps, type OpContext, type OpEffects, type PlacedResult } from './ops';
@@ -227,7 +227,7 @@ export async function dryRun(base: Base, ops: unknown[], opts: DryRunOptions = {
 
 function wishStops(plan: SolvedPlan): Map<string, { date: LocalDate; arriveMin: number; title: string }> {
   const out = new Map<string, { date: LocalDate; arriveMin: number; title: string }>();
-  for (const day of plan.days) for (const s of day.stops) if (s.kind === 'wish' && s.wishId) out.set(s.wishId, { date: day.date, arriveMin: s.arriveMin, title: s.title });
+  for (const day of plan.days) for (const s of day.stops) if (s.kind === 'wish' && s.wishId) out.set(s.wishId, { date: day.date, arriveMin: startsMin(s), title: s.title });
   return out;
 }
 

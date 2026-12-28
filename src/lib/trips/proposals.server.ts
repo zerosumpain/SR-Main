@@ -27,7 +27,7 @@ import { randomUUID } from 'node:crypto';
 import { solveTrip } from '$lib/trips/solver';
 import { dayLabel } from './changes';
 import { applyDirect, logEdit } from './converse.server';
-import type { Nudge, PackPlace, Proposal, ProposalDraft, ProposalTradeoffs, RejectReason } from './decisions';
+import type { Nudge, PackCalendarItem, PackPlace, Proposal, ProposalDraft, ProposalTradeoffs, RejectReason } from './decisions';
 import { EMPTY_DIFF, NUDGE_LABEL, REJECT_REASON_LABEL } from './decisions';
 import {
   addProposals,
@@ -70,12 +70,18 @@ import {
   slotDistance,
   slotFor,
   swapDaysOps,
+  fullerOps,
   type NudgeRef,
   type ProposalRequest,
   type Slot,
   type SlotTarget, type Likeness } from './proposals';
+import { travellersOnly } from './profile';
+import { localDateIn } from './routing';
+import { MAP_PLACE, mealPlace, slotContext, tasteFrom, type TripContext } from './suggest';
+import { readMealOptions } from './meals.server';
 import { moveProposal, updateProposalCheck, supersedeSlot } from './proposals.store.server';
 import { refreshQuestions } from './questions.server';
+import { listText } from './decisions-view';
 import { emptyFacts, withinReach, type OsmPlace } from './research';
 import { findPlaceLoosely, startResearch } from './research.server';
 import { getTripById, latestPlan, loadState, tripOnly, updateWish, type StoredPlan, type TripRecord, type TripState } from './store.server';
@@ -126,13 +132,33 @@ interface Base {
   titles: Record<string, string>;
   /** Every pack place, whatever its status. */
   pack: PackPlace[];
+  /** What the research found about the dates (rain, closures). */
+  calendar: PackCalendarItem[];
 }
 
 async function loadBase(trip: TripRecord): Promise<Base | null> {
   const latest = await latestPlan(trip.id);
   if (!latest) return null;
-  const [{ input, state }, pack] = await Promise.all([solverInput(trip, latest, { reuseMatrix: true }), listPackPlaces(trip.id).catch(() => [] as PackPlace[])]);
-  return { trip, latest, input, state, baseline: solveTrip(input), titles: Object.fromEntries(state.wishes.map((w) => [w.id, w.title])), pack };
+  const [{ input, state }, pack, calendar] = await Promise.all([
+    solverInput(trip, latest, { reuseMatrix: true }),
+    listPackPlaces(trip.id).catch(() => [] as PackPlace[]),
+    Promise.resolve(readPack(trip.id)).then((p) => p?.calendar ?? [], () => [] as PackCalendarItem[]),
+  ]);
+  return { trip, latest, input, state, baseline: solveTrip(input), titles: Object.fromEntries(state.wishes.map((w) => [w.id, w.title])), pack, calendar };
+}
+
+/** What a suggestion is weighed against: the plan, the people, the weather. The owner's notes count only for the owner. */
+function tripContext(b: Base, caller: Pick<ProposalCaller, 'isOwner'>, deps: Pick<ProposalDeps, 'now'> = {}): TripContext {
+  return {
+    plan: b.latest.plan,
+    wishes: b.state.wishes,
+    bookings: b.state.bookings,
+    places: b.pack,
+    calendar: b.calendar,
+    taste: tasteFrom(caller.isOwner ? b.trip.profile : travellersOnly(b.trip.profile), b.trip.notes),
+    today: localDateIn(b.trip.timeZone, new Date((deps.now ?? Date.now)())),
+    anchor: b.state.stays[0]?.location ?? null,
+  };
 }
 
 const dryBase = (b: Base) => ({
@@ -279,7 +305,8 @@ async function checkOne(
       title: draft.title,
       why: draft.why,
       scope: {
-        date: draft.scope?.date ?? slot?.date ?? r.diff.dates[0] ?? null,
+        // A change to every day says so (`date: null`), rather than taking its first day's name.
+        date: draft.scope && draft.scope.date === null && draft.kind === 'day' ? null : (draft.scope?.date ?? slot?.date ?? r.diff.dates[0] ?? null),
         stage: draft.scope?.stage ?? slot?.stage ?? null,
         stopId: draft.scope?.stopId ?? slot?.replaces?.wishId ?? null,
         wishId: draft.scope?.wishId ?? slot?.replaces?.wishId ?? null,
@@ -402,6 +429,16 @@ export async function acceptProposal(trip: TripRecord, pid: string, caller: Prop
     await updateWish(trip.id, newWish, { facts: packFacts(pp) });
     await updatePackPlace(trip.id, pp.id, { status: 'planned', wishId: newWish });
   }
+  // A change that adds several (Fill, a rainy day, a shape): each pack place it used is planned now, facts and all.
+  if (!pp && created.wishes.length) {
+    const [open, added] = await Promise.all([listPackPlaces(trip.id, { status: ['candidate'] }).catch(() => [] as PackPlace[]), loadState(trip.id).then((s) => s.wishes.filter((w) => created.wishes.includes(w.id)))]);
+    for (const w of added) {
+      const from = w.place ? packFor(open, w.place) : null;
+      if (!from) continue;
+      if (!w.facts) await updateWish(trip.id, w.id, { facts: packFacts(from) });
+      await updatePackPlace(trip.id, from.id, { status: 'planned', wishId: w.id });
+    }
+  }
   // A swapped-out pack place goes back on the long list.
   const removed = result.applied.flatMap((o) => (o.op === 'removeWish' ? [o.id] : []));
   if (removed.length) {
@@ -500,8 +537,8 @@ export async function offerFromPack(trip: TripRecord, target: { date: LocalDate;
 
 type Ranked = Checked & { fits: boolean; lessVisited: boolean; walkMin: number | null };
 
-/** Dry-run the slot's nearest pack places within the budget; the best that fit, in order. */
-async function bestFromPack(base: Base, slot: Slot, group: string, nudge: { nudge: Nudge; ref: NudgeRef; exclude: Set<string> } | null, deps: ProposalDeps, exclude: Set<string> = new Set()): Promise<Ranked[]> {
+/** Dry-run the slot's best-ranked pack places within the budget; the best that fit, in order. */
+async function bestFromPack(base: Base, slot: Slot, group: string, nudge: { nudge: Nudge; ref: NudgeRef; exclude: Set<string> } | null, caller: ProposalCaller, deps: ProposalDeps, exclude: Set<string> = new Set()): Promise<Ranked[]> {
   const anchor = base.state.stays[0]?.location ?? null;
   const skip = new Set([...exclude, ...(nudge?.exclude ?? [])]);
   // A swap looks for places like the one it replaces (kind, length, indoors).
@@ -510,7 +547,7 @@ async function bestFromPack(base: Base, slot: Slot, group: string, nudge: { nudg
   const like: Likeness | null = replaced
     ? { kind: replacedPlace?.kind ?? null, durationMin: replaced.durationSec ? Math.round(replaced.durationSec / 60) : (replacedPlace?.durationMin ?? null), indoor: replacedPlace?.indoor ?? null }
     : null;
-  let ranked = rankCandidates(base.pack, slot, base.state.wishes, { limit: nudge ? 60 : MAX_CANDIDATES, exclude: skip, anchor, like });
+  let ranked = rankCandidates(base.pack, slot, base.state.wishes, { limit: nudge ? 60 : MAX_CANDIDATES, exclude: skip, anchor, like, ctx: slotContext(tripContext(base, caller, deps), slot) });
   if (nudge) ranked = nudgeRank(ranked, nudge.nudge, nudge.ref).slice(0, MAX_CANDIDATES);
   const now = deps.now ?? Date.now;
   const started = now();
@@ -551,7 +588,7 @@ async function slotGroup(
   if (!candidates.length) return deps.fallback === false ? { status: 200, body: { proposals: [], note: NOT_READY_WAIT } } : ideasFallback(base.trip, slot, caller, deps);
 
   const group = `${nudge ? `nudge-${nudge.nudge}` : kind}:${slot.date}:${slot.stage}:${shortId()}`;
-  const best = await bestFromPack(base, slot, group, nudge, deps);
+  const best = await bestFromPack(base, slot, group, nudge, caller, deps);
   if (!best.length) {
     const pack = await readPack(base.trip.id).catch(() => null);
     if (pack?.status !== 'ready' && deps.fallback !== false && !nudge) return ideasFallback(base.trip, slot, caller, deps);
@@ -582,7 +619,11 @@ const lowerFirst = (s: string) => (s ? s.charAt(0).toLowerCase() + s.slice(1) : 
  * that do fit there.
  */
 async function chosenPlaceGroup(base: Base, date: LocalDate, stage: DayStage | null, packPlaceId: string, caller: ProposalCaller, deps: ProposalDeps): Promise<Outcome & { legacy?: PlanOption[] }> {
-  const found = base.pack.find((p) => p.id === packPlaceId);
+  // A place to eat found on the map (./meals) is not in the pack: it is read again from what the server stored.
+  const mapped = packPlaceId.startsWith(MAP_PLACE)
+    ? Object.values((await readMealOptions(base.trip.id, base.latest.plan)).options).flat().find((o) => `${MAP_PLACE}${o.id}` === packPlaceId)
+    : undefined;
+  const found = mapped ? mealPlace(mapped) : base.pack.find((p) => p.id === packPlaceId);
   if (!found) return { status: 404, body: { error: 'That place is not in the research for this trip.' } };
   if (found.status === 'planned') return { status: 409, body: { error: `${found.name} is already in the plan.` } };
   // Asked for by name: even a place turned down before is checked again.
@@ -600,7 +641,8 @@ async function chosenPlaceGroup(base: Base, date: LocalDate, stage: DayStage | n
     }
     firstSlot ??= s.slot;
     const reasons: string[] = [];
-    const one = await checkOne(b, packDraft(chosen, s.slot, group), { trusted: true, groupId: group, slot: s.slot, deps, onDrop: (r) => reasons.push(r) });
+    const draft = packDraft(chosen, s.slot, group);
+    const one = await checkOne(b, mapped ? { ...draft, packPlaceId: null } : draft, { trusted: true, groupId: group, slot: s.slot, deps, onDrop: (r) => reasons.push(r) });
     if (one?.verdict?.fits) return store(b, [one], caller);
     if (one && !landed) {
       landed = one;
@@ -610,7 +652,7 @@ async function chosenPlaceGroup(base: Base, date: LocalDate, stage: DayStage | n
   }
   if (!firstSlot) return { status: 404, body: { error: 'That day is not in the plan.' } };
   const note = `${chosen.name} does not fit ${dayLabel(date)}${why ? `: ${lowerFirst(why)}` : ' as the day stands.'}`.replace(/\.?$/, '.');
-  const alternatives = await bestFromPack(b, firstSlot, group, null, deps, new Set([chosen.id]));
+  const alternatives = await bestFromPack(b, firstSlot, group, null, caller, deps, new Set([chosen.id]));
   const picked = [...(landed ? [landed] : []), ...alternatives].slice(0, GROUP_SIZE);
   if (!picked.length) return { status: 200, body: { proposals: [], note } };
   return store(b, picked, caller, note);
@@ -637,8 +679,9 @@ async function nudgeGroup(base: Base, request: ProposalRequest, caller: Proposal
 
 async function dayGroup(base: Base, request: ProposalRequest, caller: ProposalCaller, deps: ProposalDeps): Promise<Outcome> {
   const date = request.target.date as LocalDate;
-  const label = dayLabel(date);
   let draft: ProposalDraft;
+  if (request.variant === 'fuller') return fullerGroup(base, request.target.date ?? null, caller, deps);
+  const label = dayLabel(date);
   if (request.variant === 'lighter') {
     const r = lighterOps(base.trip, date);
     if (!r.ok) return { status: r.status, body: { error: r.error } };
@@ -669,6 +712,34 @@ async function dayGroup(base: Base, request: ProposalRequest, caller: ProposalCa
   }
   const one = await checkOne(base, draft, { trusted: true, groupId: `day:${date}:${request.variant}:${shortId()}`, slot: null, deps });
   if (!one) return { status: 409, body: { error: `That would not change ${label}.` } };
+  const proposals = await addProposals(base.trip.id, [one.proposal], caller.email);
+  return { status: 200, body: { proposals } };
+}
+
+/**
+ * "Fill the gaps": one change that puts the best of the research in the open
+ * parts of a day, or of every day. Whatever the solver cannot fit is taken
+ * out and it is checked again, so the card never offers a place it then drops.
+ */
+async function fullerGroup(base: Base, date: LocalDate | null, caller: ProposalCaller, deps: ProposalDeps): Promise<Outcome> {
+  if (!base.pack.some((p) => p.status === 'candidate')) return { status: 409, body: { error: NOT_READY_WAIT } };
+  const r = fullerOps(tripContext(base, caller, deps), base.trip.pace, date);
+  if (!r.ok) return { status: r.status, body: { error: r.error } };
+  const where = date ? dayLabel(date) : 'every day';
+  let ops = r.ops;
+  let one: Checked | null = null;
+  for (let pass = 0; pass < 3 && ops.length; pass++) {
+    const names = ops.map((o) => (o.op === 'addWish' ? o.wish.title : '')).filter(Boolean);
+    one = await checkOne(base, { kind: 'day', title: date ? `Fill ${where}` : 'Fill the gaps', why: `Adds ${listText(names)}.`, ops, group: null, scope: { date } }, { trusted: true, groupId: `day:${date ?? 'all'}:fuller:${shortId()}`, slot: null, deps });
+    if (!one) break;
+    const landed = new Set(one.proposal.diff.changes.filter((c) => c.kind === 'added').map((c) => c.title));
+    const fits = ops.filter((o) => o.op !== 'addWish' || landed.has(o.wish.title));
+    if (fits.length === ops.length) break;
+    ops = fits;
+    one = null;
+  }
+  if (!one) return { status: 409, body: { error: `Nothing from the research fits the gaps ${date ? `on ${where}` : 'in the plan'} as it stands.` } };
+  await supersedeSlot(base.trip.id, { date, stage: null, wishId: null }, one.proposal.groupId, 'Replaced by newer choices').catch(() => {});
   const proposals = await addProposals(base.trip.id, [one.proposal], caller.email);
   return { status: 200, body: { proposals } };
 }

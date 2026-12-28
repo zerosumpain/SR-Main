@@ -9,6 +9,7 @@
   // pencilled over it as a ghost — a dashed ink line and hollow squares.
   import { inkLine, rng } from '$lib/landing/notes-ink';
   import type { MapDay } from '../TripMap.svelte';
+  import { dayPaint } from '../line/trip-line';
   import { sketchPoints } from './notes';
 
   let { days, focus = null, ghost = [] }: { days: MapDay[]; focus?: string | null; ghost?: MapDay[] } = $props();
@@ -36,7 +37,7 @@
       const near = (p: { x: number; y: number }) => stops.some((s) => Math.hypot(s.p.x - p.x, s.p.y - p.y) < 2);
       const ends = new Map<string, { x: number; y: number }>();
       for (const l of legs) for (const p of [l.a, l.b]) if (!near(p)) ends.set(`${p.x},${p.y}`, p);
-      return { date: d.date, slot: (i % 4) + 1, dashed: i >= 4, n: i + 1, stops, legs, homes: [...ends.values()] };
+      return { date: d.date, paint: dayPaint(i), dashed: i >= 5, n: i + 1, stops, legs, homes: [...ends.values()] };
     });
     const ghosts = ghost.map((d, gi) => ({
       key: `${d.date}:${gi}`,
@@ -49,15 +50,35 @@
     }));
     return { days: out, ghosts };
   });
+  // A name goes where it covers no other name and no dot; with no such place it is left off (the day's list has it).
+  const labels = $derived.by(() => {
+    const out = new Map<string, { x: number; y: number; left: boolean }>();
+    if (!focus) return out;
+    const stops = sketch.days.flatMap((d) => d.stops);
+    const boxes = stops.map((s) => ({ id: s.id, x0: s.p.x - 10, x1: s.p.x + 10, y0: s.p.y - 10, y1: s.p.y + 10 }));
+    for (const s of stops) {
+      const w = s.title.length * 7;
+      for (const [left, y] of [[false, -11], [false, 19], [true, -11], [true, 19]] as Array<[boolean, number]>) {
+        const x0 = left ? s.p.x - 13 - w : s.p.x + 13;
+        const box = { id: s.id, x0, x1: x0 + w, y0: s.p.y + y - 12, y1: s.p.y + y + 3 };
+        if (box.x0 < 0 || box.x1 > W || box.y0 < 0 || box.y1 > H) continue;
+        if (boxes.some((b) => b.id !== s.id && b.x0 < box.x1 && b.x1 > box.x0 && b.y0 < box.y1 && b.y1 > box.y0)) continue;
+        boxes.push(box);
+        out.set(s.id, { x: left ? -13 : 13, y, left });
+        break;
+      }
+    }
+    return out;
+  });
   const count = $derived(sketch.days.reduce((s, d) => s + d.stops.length, 0) + sketch.ghosts.reduce((s, d) => s + d.stops.length, 0));
   const homes = $derived(sketch.days.some((d) => d.homes.length > 0));
 </script>
 
 {#if count}
   <figure class="sketch" bind:clientWidth={width}>
-    <svg viewBox="0 0 {W} {H}" role="img" aria-label="A sketch of where the {count} stops are, north up. Each day has its own colour; labels read day·stop.">
+    <svg viewBox="0 0 {W} {H}" role="img" aria-label="A sketch of where the {count} stops are, north up. Each day has its own colour; the number in each is {focus ? 'its place in the day' : 'the day'}.">
       {#each sketch.days as d (d.date)}
-        <g style:--day="var(--chart-cat-{d.slot})">
+        <g style:--day={d.paint}>
           {#each d.legs as l, li (li)}
             <path class="leg" class:unrouted={!l.routed || d.dashed} d={l.path} />
           {/each}
@@ -65,8 +86,8 @@
           {#each d.stops as s (s.id)}
             <g class="stop" transform="translate({s.p.x} {s.p.y})">
               <circle r="9" />
-              <text y="4">{s.n}</text>
-              <text class="lab" class:left={s.p.x > W * 0.62} x={s.p.x > W * 0.62 ? -13 : 13} y="-9">{focus ? s.title : `${d.n}·${s.n}`}</text>
+              <text y="4">{focus ? s.n : d.n}</text>
+              {#if labels.has(s.id)}{@const l = labels.get(s.id)!}<text class="lab" class:left={l.left} x={l.x} y={l.y}>{s.title}</text>{/if}
             </g>
           {/each}
         </g>
@@ -84,7 +105,7 @@
         </g>
       {/each}
     </svg>
-    <figcaption>A sketch, not a map — where each stop is, north up{homes ? '; small filled squares are where you stay' : ''}{sketch.ghosts.length ? '; the dashed ink line and hollow squares are the proposal' : ''}. The map loads where a map key is set.</figcaption>
+    <figcaption>A sketch, north up{homes ? '. The square is where the day starts' : ''}{sketch.ghosts.length ? '. The dashed line and hollow squares are the suggestion' : ''}.</figcaption>
   </figure>
 {/if}
 

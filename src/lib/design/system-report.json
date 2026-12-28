@@ -1,6 +1,6 @@
 {
  "$comment": "Written by scripts/check-design-system.mjs --update / --report. Read by /admin/estate/design-system.",
- "generatedAt": "2026-12-27T14:14:10.375Z",
+ "generatedAt": "2026-12-28T10:10:33.981Z",
  "total": 46,
  "byCategory": {
   "colour": 19,
@@ -1747,10 +1747,10 @@
     "sections": null
    },
    "grids": {
-    "cards": 1,
     "chips": 1,
     "figures": 2,
-    "tiles": 2
+    "split/lead": 1,
+    "tiles": 3
    },
    "grid": 0,
    "offSystem": 0
@@ -1765,12 +1765,14 @@
     "sections": null
    },
    "grids": {
-    "cards": 4,
+    "cards": 3,
     "chips": 1,
+    "cols": 2,
     "figures": 3,
-    "split/aside": 1,
+    "split/even": 2,
+    "split/lead": 1,
     "split/rail": 1,
-    "tiles": 6
+    "tiles": 9
    },
    "grid": 0,
    "offSystem": 0

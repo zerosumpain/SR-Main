@@ -1,45 +1,45 @@
 <script lang="ts">
-  // The trip studio, a WORKBENCH (decision 8, 2026-12-12: Trips left the
-  // notebook). A TitleBand with the trip's state (leaving, places, what is
-  // still to book); the day tabs as the jump row; then one band holding
-  // either the overview (the map or a sketch, the days as cards, what to book
-  // as a tick list, the latest revision) or one day (its four stages, one
-  // card each). The planner is a pad beside the plan on a wide screen and a
-  // sheet that slides up on a phone, so it is never more than one tap away.
+  // One trip (28 Dec 2026). The Line runs down the left: a sentence, the whole
+  // trip, each day in its own colour, then what to book, to decide and what the
+  // planner knows. It is the only navigation. Beside it is ONE thing at a time:
+  // the overview (the next step, the map, a few coloured tiles), a day (a
+  // poster, its map and its four parts), or one of those three lists. It used
+  // to be ten sections in a column with the days as a row of small labels half
+  // way down, and suggestions in a rail away from the day they were for.
   //
-  // v8 (propose, research, ask): the brief sits at the top as labelled chips;
-  // open trip shapes come next, as the first thing to choose; the column
-  // beside the plan is the Decisions rail (What changed with Undo, quick
-  // questions, proposal groups, the research) with "Tell the planner…" at its
-  // foot — on a phone the rail stacks above the days and the planner is a bar
-  // that opens a sheet. Swap / Fill / day variants on the plan bring proposals
-  // into the rail; Preview draws a proposal's ghost on the map.
+  // Every edit changes a constraint; the server re-plans; the page reloads its
+  // data. Suggestions appear in the part of the day they belong to. The planner
+  // is a drawer on every view.
   import { postAsJob } from '$lib/trips/job-client';
   import { api } from '$lib/trips/decisions-client';
   import { DecisionDesk } from '$lib/trips/decisions-desk.svelte';
   import { affectedDates, affectedStops, changeLines, ghostDays, groupProposals, mapDayOf, mergeProposals } from '$lib/trips/decisions-view';
   import type { PlanDiff, Proposal, Question } from '$lib/trips/decisions';
   import type { PlanOption } from '$lib/trips/options';
-  import type { DayStage } from '$lib/trips/model';
-  import DecisionsRail from '$lib/components/trips/decisions/DecisionsRail.svelte';
-  import BriefChips from '$lib/components/trips/decisions/BriefChips.svelte';
-  import ProposalGroup from '$lib/components/trips/decisions/ProposalGroup.svelte';
-  import QuestionCard from '$lib/components/trips/decisions/QuestionCard.svelte';
-  import VersionHistory from '$lib/components/trips/decisions/VersionHistory.svelte';
-  import { invalidateAll, replaceState } from '$app/navigation';
+  import { invalidateAll, pushState } from '$app/navigation';
   import { tick, untrack } from 'svelte';
-  import StageBand from '$lib/components/trips/StageBand.svelte';
   import TripDetails from '$lib/components/trips/TripDetails.svelte';
-  import DayCards from '$lib/components/trips/DayCards.svelte';
   import { changedStops, groupDay } from '$lib/trips/stages';
   import PageFrame from '$lib/components/sr/PageFrame.svelte';
   import TitleBand from '$lib/components/sr/TitleBand.svelte';
   import TripMap, { type MapDay } from '$lib/components/trips/TripMap.svelte';
   import { dayLabel } from '$lib/trips/changes';
-  import { type PlannedDay, type TravelMode, type Wish } from '$lib/trips/model';
-  import MarginBlock from '$lib/components/trips/notes/MarginBlock.svelte';
+  import type { PlannedDay, Wish } from '$lib/trips/model';
   import RouteSketch from '$lib/components/trips/notes/RouteSketch.svelte';
-  import { countWord, dateSpan, firstChanges, stampDate, tripName, weekday } from '$lib/components/trips/notes/notes';
+  import { dateSpan, tripName, whenFrom } from '$lib/components/trips/notes/notes';
+  import TripLine from '$lib/components/trips/line/TripLine.svelte';
+  import { dayStops, lineSentence, readView, steps, viewHref, type View } from '$lib/components/trips/line/trip-line';
+  import Bookings from '$lib/components/trips/studio/Bookings.svelte';
+  import ChangeToast from '$lib/components/trips/studio/ChangeToast.svelte';
+  import DayOffer from '$lib/components/trips/studio/DayOffer.svelte';
+  import DayPart from '$lib/components/trips/studio/DayPart.svelte';
+  import DayView from '$lib/components/trips/studio/DayView.svelte';
+  import Decide from '$lib/components/trips/studio/Decide.svelte';
+  import Knows from '$lib/components/trips/studio/Knows.svelte';
+  import NextStep from '$lib/components/trips/studio/NextStep.svelte';
+  import Planner from '$lib/components/trips/studio/Planner.svelte';
+  import Plans from '$lib/components/trips/studio/Plans.svelte';
+  import Tile from '$lib/components/trips/studio/Tile.svelte';
 
   let { data } = $props();
 
@@ -95,73 +95,39 @@
     }
     return out;
   });
-  const hhmm = (min: number | null | undefined) =>
-    min === null || min === undefined ? '' : `${String(Math.floor(min / 60) % 24).padStart(2, '0')}:${String(Math.round(min) % 60).padStart(2, '0')}`;
-  const toMin = (v: string): number | null => {
-    const m = /^(\d{1,2}):(\d{2})$/.exec(v.trim());
-    return m ? Number(m[1]) * 60 + Number(m[2]) : null;
-  };
-  const checked = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : 'never');
-  const MODE_LABEL: Record<TravelMode, string> = { walk: 'walk', cycle: 'cycle', drive: 'drive', transit: 'public transport', taxi: 'taxi' };
-
   // ── The conversation (v2): the planner is the editor; the forms below are a view ──
-  type Msg = (typeof data.messages)[number];
   let draft = $state('');
   let sending = $state(false);
   let pending = $state<string | null>(null);
   let quick = $state<string[]>([]);
-  let talkEl = $state<HTMLDivElement | null>(null);
-  const shown = $derived<Msg[]>(data.messages);
 
-  // ── The studio's tabs (v4): Overview, then one per day; ?day= in the URL ──
-  // The tab the page opened on (?day=); after that the studio owns it.
-  let tab = $state<string>(untrack(() => data.initialDay ?? 'overview'));
-  const tabs = $derived(['overview', ...(data.plan?.plan.days.map((d) => d.date) ?? [])]);
-  function selectTab(t: string, focus = false) {
-    tab = t;
-    try {
-      replaceState(t === 'overview' ? '?' : `?day=${t}`, {});
-    } catch {
-      /* shallow routing unavailable (tests): the tab still changes */
-    }
+  // ── What is beside the Line; its address is `?day=` or `?view=` ──
+  let view = $state<View>(untrack(() => data.initialView));
+  let mainEl = $state<HTMLElement | null>(null);
+  function show(v: View) {
+    view = v;
+    if (!v.match(/^\d/) || previewing?.scope.date !== v) previewId = null;
+  }
+  /** Go to a view: its address, the top of it, and its heading for a screen reader. */
+  function go(v: View) {
+    show(v);
+    pushState(viewHref(v), {});
     void tick().then(() => {
-      const el = document.getElementById(`tab-${t}`);
-      el?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-      if (focus) el?.focus();
+      const top = (mainEl?.getBoundingClientRect().top ?? 0) < 0 || window.innerWidth <= 980;
+      if (top) mainEl?.scrollIntoView({ block: 'start' });
+      document.getElementById('view-h')?.focus({ preventScroll: true });
     });
   }
-  $effect(() => {
-    // On load, bring the open day's tab into view in a strip narrower than the trip.
-    untrack(() => document.getElementById(`tab-${tab}`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
-  });
-  function onTabKey(e: KeyboardEvent) {
-    const i = tabs.indexOf(tab);
-    const next = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : null;
-    if (next === null) return;
-    e.preventDefault();
-    selectTab(tabs[(next + tabs.length) % tabs.length], true);
-  }
+  /** Back and forward: the address already says where. */
+  const onBack = () => show(readView(new URLSearchParams(location.search), dates));
+
   // Changed items glow briefly after a reply.
   let highlight = $state<Set<string>>(new Set());
-  let composer = $state<HTMLTextAreaElement | null>(null);
-  // On a phone the planner is a sheet that slides up; everything that hands
-  // the planner a question opens it.
   let talkOpen = $state(false);
-  function openTalk() {
-    talkOpen = true;
-    void tick().then(() => {
-      if (talkEl) talkEl.scrollTop = talkEl.scrollHeight;
-      composer?.focus();
-    });
-  }
+  /** Hand the planner a question, for the person to finish and send. */
   function ask(text: string) {
+    if (text) draft = text;
     talkOpen = true;
-    draft = text;
-    void tick().then(() => {
-      if (talkEl) talkEl.scrollTop = talkEl.scrollHeight;
-      composer?.focus();
-      composer?.setSelectionRange(text.length, text.length);
-    });
   }
 
   // v8: what the last turn brought back — proposals and questions as cards in
@@ -210,55 +176,37 @@
     (data.profile?.travellers ?? []).map((t) => ({ name: t.name, age: t.age ?? null, personId: t.personId ?? null })),
   );
 
-  // The conversation is the escape hatch, not the page: the latest exchange
-  // shows, the whole thread on request.
-  const THREAD_TAIL = 2;
-  let showAll = $state(false);
-  // On a wide sheet the planner's pad is always beside the rail; on a phone it
-  // is a sheet. Cards the last reply brought sit in the thread, and leave the
-  // rail while the thread is on screen (never shown twice side by side).
-  let wide = $state(false);
-  $effect(() => {
-    const mq = window.matchMedia?.('(min-width: 1101px)');
-    if (!mq) return;
-    wide = mq.matches;
-    const on = () => (wide = mq.matches);
-    mq.addEventListener('change', on);
-    return () => mq.removeEventListener('change', on);
-  });
-  const inThread = $derived(new Set(wide || talkOpen ? [...turnProposals.map((p) => p.id), ...turnQuestions.map((q) => q.id)] : []));
-  const railQuestions = $derived(questions.filter((q) => !inThread.has(q.id)));
-  const railGroups = $derived(grouped.groups.map((g) => ({ ...g, proposals: g.proposals.filter((p) => !inThread.has(p.id)) })).filter((g) => g.proposals.length));
+  // Cards the last reply brought sit in the thread while it is open, never in two places at once.
+  const inThread = $derived(new Set(talkOpen ? [...turnProposals.map((p) => p.id), ...turnQuestions.map((q) => q.id)] : []));
+  const openQuestions = $derived(questions.filter((q) => !inThread.has(q.id)));
+  const scopeOf = (g: { proposals: Proposal[] }) => g.proposals[0].scope;
+  // Not those for a day the trip no longer has.
+  const openGroups = $derived(grouped.groups.map((g) => ({ ...g, proposals: g.proposals.filter((p) => !inThread.has(p.id)) })).filter((g) => g.proposals.length && (!scopeOf(g).date || dates.includes(scopeOf(g).date!))));
+  /** Each group belongs to a part of a day, a day, or the whole trip. */
+  const partGroups = (date: string, stage: string) => openGroups.filter((g) => scopeOf(g).date === date && scopeOf(g).stage === stage);
+  const dayGroups = (date: string) => openGroups.filter((g) => scopeOf(g).date === date && !scopeOf(g).stage);
+  const tripGroups = $derived(openGroups.filter((g) => !scopeOf(g).date && g.kind === 'day'));
 
   // Preview: the proposal drawn as a ghost on the map, its days and stops marked.
   let previewId = $state<string | null>(null);
   const previewing = $derived(previewId ? (proposals.find((p) => p.id === previewId) ?? turnProposals.find((p) => p.id === previewId) ?? null) : null);
   const ghost = $derived(previewing ? ghostDays(previewing) : []);
   const markedStops = $derived(previewing ? affectedStops(previewing) : new Set<string>());
-  const markedDates = $derived(new Set(previewing ? affectedDates(previewing) : []));
-  function preview(p: Proposal | null) {
+    function preview(p: Proposal | null) {
     previewId = p?.id ?? null;
     if (!p || !plan) return;
-    if (!wide) talkOpen = false; // on a phone the sheet would hide the map
+    talkOpen = false; // it would hide the map
     const days = affectedDates(p).filter((d) => plan.days.some((x) => x.date === d));
-    selectTab(days.length === 1 ? days[0] : 'overview');
+    const to = days.length === 1 ? days[0] : 'trip';
+    if (view !== to) {
+      view = to;
+      pushState(viewHref(to), {});
+    }
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    void tick().then(() => document.getElementById('studio-panel')?.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' }));
+    void tick().then(() => document.getElementById('trip-map')?.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' }));
   }
 
-  // Swap, Fill and day variants: proposals arrive in the rail as a group.
-  const swapFor = (date: string, stage: DayStage) => (stop: { id: string; wishId: string | null }) =>
-    void desk.request({ kind: 'swap', target: { stopId: stop.id, wishId: stop.wishId, date, stage } }, `swap:${stop.id}`, 'plan');
-  const fillFor = (date: string, stage: DayStage) => () => void desk.request({ kind: 'fill', target: { date, stage } }, `fill:${date}:${stage}`, 'plan');
-  let swapDays = $state<{ date: string; with: string } | null>(null);
-  function dayVariant(date: string, variant: 'lighter' | 'rainy' | 'swap-days', withDate: string | null = null) {
-    void desk.request({ kind: 'day', target: { date }, variant, ...(withDate ? { withDate } : {}) }, `day:${date}:${variant}`, 'plan').then((ps) => {
-      if (ps.length) swapDays = null;
-    });
-  }
-
-  // A choice made in the planner's sheet on a phone: close the sheet so What
-  // changed (in the rail, which takes focus) is what you see next.
+  // A choice made in the planner's drawer: close it, so what changed is what you see next.
   let seenChange = 0;
   $effect(() => {
     const c = desk.change;
@@ -266,7 +214,7 @@
     seenChange = c.id;
     if (c.quiet) return;
     untrack(() => {
-      if (talkOpen && !wide) talkOpen = false;
+      talkOpen = false;
     });
   });
 
@@ -281,7 +229,7 @@
     untrack(() => {
       desk.reset();
       previewId = null;
-      swapDays = null;
+      view = data.initialView;
       turn = { proposals: [], questions: [] };
       quick = [];
     });
@@ -334,55 +282,13 @@
       pending = null;
     }
   }
-  function onKey(e: KeyboardEvent) {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      void send(draft);
-    }
-  }
-  $effect(() => {
-    // Keep the newest message in view. Tracked: the message count and the pending line.
-    void shown.length;
-    void pending;
-    if (talkEl) talkEl.scrollTop = talkEl.scrollHeight;
-  });
-  const timeOf = (iso: string) => new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
-  // ── Wishes (the full editor is in the Details drawer) ──
   const suggestions = $derived(data.wishes.filter((w) => w.suggested));
   const patchWish = (w: Wish, patch: Record<string, unknown>, done = 'Saved.') => call('PATCH', `${base}/wishes/${w.id}`, patch, done);
-
-  // ── Bookings ──
-  let booking = $state<Record<string, { reference: string; date: string; time: string; open: boolean }>>({});
-  const bookingKey = (c: { wishId: string | null; bookingId: string | null }) => c.wishId ?? c.bookingId ?? '';
-  function openBooking(c: { wishId: string | null; bookingId: string | null; visitDate: string | null }) {
-    booking[bookingKey(c)] = { reference: '', date: c.visitDate ?? '', time: '', open: true };
-  }
-  async function markBooked(c: { wishId: string | null; bookingId: string | null }) {
-    const f = booking[bookingKey(c)];
-    await call(
-      'POST',
-      `${base}/bookings`,
-      {
-        ...(c.bookingId ? { bookingId: c.bookingId } : { wishId: c.wishId }),
-        status: 'booked',
-        reference: f?.reference || null,
-        date: f?.date || null,
-        startMin: f?.time ? toMin(f.time) : null,
-      },
-      'Marked booked.',
-    );
-  }
-  const URGENCY: Record<string, string> = { overdue: 'overdue', now: 'book now', soon: 'soon', later: 'later', done: 'booked', unknown: 'check' };
 
   // ── The plan ──
   const plan = $derived(data.plan?.plan ?? null);
   const titleOf = $derived(Object.fromEntries(data.wishes.map((w) => [w.id, w.title])));
-  const estimatedModes = $derived(
-    Object.entries(data.plan?.estimated ?? {})
-      .filter(([, v]) => v)
-      .map(([m]) => MODE_LABEL[m as TravelMode] ?? m),
-  );
   const mapDays = $derived.by((): MapDay[] => (plan ? plan.days.map(mapDayOf) : []));
   const mapSuggestions = $derived(suggestions.filter((w) => w.place).map((w) => ({ title: w.title, location: w.place!.location })));
 
@@ -401,1206 +307,285 @@
     }
     liveNote[day.date] = `Live, ${new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })} — shown only, never saved.`;
   }
-  const waitText = (sec: number) => {
-    const m = Math.round(sec / 60);
-    return m > 45 ? `Free time ${m} min` : `wait ${m} min`;
-  };
 
-  // ── The cover and the overview ──
+  // ── The Line, the next step and the tiles ──
   const name = $derived(tripName(trip));
   const place = $derived(trip.destination.split(',')[0]?.trim() || trip.destination);
-  const coverLine = $derived.by(() => {
-    const n = dates.length;
-    const words = `${countWord(n)} ${n === 1 ? 'day' : 'days'} in ${place}, ${dateSpan(trip.startDate, trip.endDate)}`;
-    return words.charAt(0).toUpperCase() + words.slice(1);
-  });
-  const toBook = $derived(data.checklist.filter((c) => c.status !== 'booked').length);
-  const places = $derived(data.wishes.filter((w) => !w.suggested && !w.skipped).length);
-  const latest = $derived(data.versions[0] ?? null);
-  const latestShown = $derived(latest ? firstChanges(latest.changes, 4) : { shown: [], more: 0 });
-  let allChanges = $state(false);
-  const hasProfile = $derived(
-    !!data.profile && (data.profile.travellers.length > 0 || data.profile.constraints.length > 0 || data.profile.preferences.length > 0 || data.profile.history.length > 0),
-  );
-  const dayIndex = $derived(plan ? plan.days.findIndex((d) => d.date === tab) : -1);
-  const summary = $derived([
-    { label: 'Leaving', value: stampDate(trip.startDate), sub: weekday(trip.startDate) },
-    { label: 'Days', value: String(dates.length) },
-    { label: 'Places', value: String(places) },
-    toBook > 0
-      ? { label: 'To book', value: String(toBook), sub: 'not booked yet', tone: 'lit' as const }
-      : { label: 'To book', value: '0', sub: 'all booked', tone: 'good' as const },
-  ]);
-  const stayName = (id: string | null) => (id ? (data.stays.find((s) => s.id === id)?.name ?? 'the stay') : null);
-  function onWindowKey(e: KeyboardEvent) {
-    if (e.key === 'Escape' && talkOpen) talkOpen = false;
-  }
+  const span = $derived(dateSpan(trip.startDate, trip.endDate));
+  const openAhead = $derived(data.ideas.open);
+  const stops = $derived(plan ? dayStops(plan.days, openAhead, data.today) : []);
+  const openParts = $derived(openAhead.filter((o) => !o.meal).length);
+  const firstOpen = $derived(stops.find((s) => s.open && !s.gone) ?? null);
+  const toBook = $derived(data.checklist.filter((c) => c.status !== 'booked'));
+  const toCheck = $derived(data.decisions.brief.assumed);
+  const toDecide = $derived(openQuestions.length + openGroups.length + (grouped.shapes.length ? 1 : 0));
+  const todo = $derived(steps({ travellers: travellers.length, stays: data.stays.length, hasPlan: !!plan?.days.some((d) => d.stops.some((s) => s.kind === 'wish')), shapes: grouped.shapes.length, openParts, toBook: toBook.length }));
+  const stayName = (id: string | null) => (id ? (data.stays.find((s) => s.id === id)?.name ?? null) : null);
+  // What they did before, leaving out what is already listed as a like or a need.
+  const history = $derived((data.profile?.history ?? []).filter((h) => !data.decisions.brief.items.some((i) => h.includes(i.label))));
+  const day = $derived(plan?.days.find((d) => d.date === view) ?? null);
+  const dayStop = $derived(stops.find((s) => s.date === view) ?? null);
+  const out = $derived(data.transport.find((t) => t.direction === 'outbound') ?? null);
+  const drives = $derived(!!day?.legs.some((l) => l.mode === 'drive' || l.mode === 'taxi'));
+  const over = $derived(trip.endDate < data.today);
+  const link = (v: View) => ({ href: viewHref(v), onclick: (e: MouseEvent) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); go(v); } });
 </script>
 
-<svelte:window onkeydown={onWindowKey} />
+<svelte:window onpopstate={onBack} />
 
 <svelte:head><title>{name.name} — Trips</title></svelte:head>
 
+{#snippet map_(focus: string | null)}
+  <div id="trip-map">
+    <TripMap days={mapDays} suggestions={focus ? [] : mapSuggestions} {focus} ghost={focus ? ghost.filter((g) => !g.date || g.date === focus) : ghost}>
+      {#snippet fallback()}<RouteSketch days={mapDays} {focus} ghost={focus ? ghost.filter((g) => !g.date || g.date === focus) : ghost} />{/snippet}
+    </TripMap>
+  </div>
+{/snippet}
+
+{#snippet whole(groups: typeof openGroups)}
+  {#each groups as g (g.groupId)}
+    {#each g.proposals as p (p.id)}<DayOffer {p} {desk} previewing={previewId === p.id} onPreview={preview} />{/each}
+  {/each}
+{/snippet}
+
 <PageFrame type="workbench" path="/trips/{trip.id}" footer={['strangeramblings.com/trips', 'Plans are checked against opening times and the walks between', 'The owner only']}>
 {#snippet head()}
-  <TitleBand kicker="Trips · {dayIndex >= 0 ? `Day ${dayIndex + 1}` : 'Trip'}" title={[name.name]} strap={coverLine} {summary}>
-    {#snippet aside()}
-      <a class="btn sm" href="/trips">← All trips</a>
-      <button class="btn sm" type="button" disabled={busy} onclick={() => call('POST', `${base}/plan`, undefined, 'Plan checked.')}>{busy ? 'Working…' : 'Re-plan now'}</button>
-      <a class="btn sm" href="/trips/{trip.id}/places">The places</a>
-      <a class="btn sm" href="#details">The details</a>
-    {/snippet}
-  </TitleBand>
+  <TitleBand kicker="Trips" title={[name.name]} strap="{span}, {whenFrom(trip.startDate, trip.endDate, data.today)}" />
 {/snippet}
-  {#if problem || notice}
-    <section class="band tight banners">
-      <div class="inner">
-        {#if problem}<p class="banner error" role="alert">{problem}</p>{/if}
-        {#if notice}<p class="banner" role="status">{notice}</p>{/if}
-      </div>
-    </section>
-  {/if}
 
-  {#if data.decisions.brief.items.length}
-    <section class="band tight" aria-labelledby="brief-h">
-      <div class="inner">
-        <p class="kicker">Brief</p>
-        <h2 id="brief-h" class="sheet-h small">What the planner knows</h2>
-        <p class="lede">Each fact says where it came from. Anything assumed is marked — say Right, or change it.</p>
-        <BriefChips brief={data.decisions.brief} trip={data.trip} stays={data.stays} {travellers} family={data.family} {desk} />
-      </div>
-    </section>
-  {/if}
-
-  {#if grouped.shapes.length}
-    <section class="band tint" aria-label="Ways to do the trip">
-      <div class="inner">
-        <p class="kicker">Choose</p>
-        <p class="lede">Each is a whole plan, checked against opening times and the walks between. Pick one — you can change anything after.</p>
-        <ProposalGroup heading="Ways to do the trip" groupId="shapes" proposals={grouped.shapes} {desk} {previewId} onPreview={preview} grid headingLevel={2} />
-      </div>
-    </section>
-  {/if}
-
-  <nav class="jump day-jump" aria-label="Overview and days of the trip">
-    <div class="inner" role="tablist" aria-label="Overview and days of the trip" tabindex="-1" onkeydown={onTabKey}>
-            {#each tabs as t, ti (t)}
-              <button
-                id="tab-{t}"
-                class="tab"
-                role="tab"
-                type="button"
-                aria-selected={tab === t}
-                aria-controls="studio-panel"
-                tabindex={tab === t ? 0 : -1}
-                onclick={() => selectTab(t)}
-              >
-                {#if t === 'overview'}
-                  Overview<span class="count">all days</span>
-                {:else}
-                  <span class="tab-num">{ti}</span> {weekday(t).slice(0, 3)} {stampDate(t)}{#if loadOf(t) !== 'normal'}<span class="count">{loadOf(t)}</span>{/if}
-                {/if}
-              </button>
-            {/each}
+<section class="band trip-band">
+  <div class="inner studio sr-grid" data-kind="split" data-ratio="rail" class:inside={view !== 'trip'}>
+    <div class="rail">
+      <TripLine sentence={lineSentence(place, stops)} when={span} {stops} {view} onGo={go} toBook={toBook.length} {toDecide} {toCheck} />
     </div>
-  </nav>
 
-  <section class="band studio-band">
-    <div class="inner studio sr-grid" data-kind="split" data-ratio="aside">
-      <div class="canvas">
+    <div class="main" bind:this={mainEl}>
+      {#if problem && !talkOpen}<p class="say error" role="alert">{problem}</p>{/if}
+      {#if notice}<p class="say" role="status">{notice}</p>{/if}
+      {#if desk.problem?.where === 'plan'}<p class="say error" role="alert">{desk.problem.text}</p>{/if}
+      {#if previewing}
+        <div class="say preview" role="status">
+          <p><strong>Previewing: {previewing.title}.</strong> The dashed line shows how it would go. Nothing has changed yet.</p>
+          <button class="btn sm" type="button" disabled={!!desk.busy} onclick={() => { const p = previewing; if (p) void desk.accept(p).then((ok) => ok && (previewId = null)); }}>Use this</button>
+          <button class="dx-link" type="button" onclick={() => (previewId = null)}>Stop preview</button>
+        </div>
+      {/if}
 
-        <div id="studio-panel" class="panel" role="tabpanel" aria-labelledby="tab-{tab}" tabindex="-1">
-          {#if previewing}
-            <div class="preview-bar" role="status">
-              <p><strong>Previewing: {previewing.title}.</strong> The dashed ink line and hollow pins show how it would go{markedStops.size ? '; stops marked “would change” move or go' : ''}. Nothing has changed yet.</p>
-              <span class="preview-acts">
-                <button class="btn sm" type="button" disabled={!!desk.busy} onclick={() => desk.accept(previewing).then((ok) => ok && (previewId = null))}>Use this</button>
-                <button class="dx-link" type="button" onclick={() => preview(null)}>Stop preview</button>
-              </span>
-            </div>
+      {#if day && dayStop && plan}
+        <DayView {day} stop={dayStop} {stops} days={plan.days} load={loadOf(day.date)} from={stayName(day.stayId)} {desk} onGo={go} groups={groupDay(day)}>
+          {#snippet map()}{@render map_(day.date)}{/snippet}
+          {#snippet extra()}
+            {@render whole(dayGroups(day.date))}
+            {#if drives}<p class="say quiet"><button class="dx-link" type="button" onclick={() => liveDrive(day)}>Drive times now</button> {liveNote[day.date] ?? ''}</p>{/if}
+          {/snippet}
+          {#snippet part(g)}
+            <DayPart
+              stage={g.stage}
+              date={day.date}
+              items={g.items}
+              open={openAhead.find((o) => o.date === day.date && o.stage === g.stage) ?? null}
+              groups={partGroups(day.date, g.stage)}
+              wishes={data.wishes}
+              photos={data.ideas.photos}
+              {dates}
+              {desk}
+              {busy}
+              {base}
+              {highlight}
+              marked={markedStops}
+              {live}
+              gone={dayStop.gone}
+              empty={!!day && !day.stops.some((s) => s.kind === 'wish')}
+              {previewId}
+              onPreview={preview}
+              onPatch={patchWish}
+              onAdded={() => reloadAndHighlight()}
+            />
+          {/snippet}
+        </DayView>
+      {:else if view === 'book'}
+        <h2 id="view-h" class="view-h" tabindex="-1">Travel and bookings</h2>
+        <Bookings checklist={data.checklist} transport={data.transport} {dates} {base} {busy} {call} onAsk={ask} />
+      {:else if view === 'decide'}
+        <h2 id="view-h" class="view-h" tabindex="-1">To decide</h2>
+        {#if grouped.shapes.length}
+          <Plans plans={grouped.shapes} {desk} {previewId} onPreview={preview} />
+        {/if}
+        <Decide questions={openQuestions} answered={data.decisions.answered} groups={openGroups} pack={data.decisions.pack} {desk} today={data.today} {previewId} onPreview={preview} placesHref="/trips/{trip.id}/places" versions={data.versions} questionPushes={data.questionPushes} />
+      {:else if view === 'know'}
+        <h2 id="view-h" class="view-h" tabindex="-1">What it knows</h2>
+        <Knows brief={data.decisions.brief} {trip} stays={data.stays} {travellers} family={data.family} {desk} {history} gatheredAt={data.profile?.gatheredAt ?? null} {busy} onGather={() => call('POST', `${base}/profile`, undefined, 'Looked again.')} />
+        <details class="by-hand">
+          <summary>Edit everything by hand</summary>
+          <p><button class="btn sm" type="button" disabled={busy} onclick={() => call('POST', `${base}/plan`, undefined, 'Plan checked.')}>{busy ? 'Working…' : 'Work out the times again'}</button></p>
+          <TripDetails {trip} stays={data.stays} wishes={data.wishes} guide={data.guide} events={data.events} {dates} {busy} {call} {base} hasPlan={!!data.plan} />
+        </details>
+      {:else}
+        <h2 id="view-h" class="dx-vh" tabindex="-1">The whole trip</h2>
+        <div class="lead sr-grid" data-kind="split" data-ratio="even" class:alone={!mapDays.some((d) => d.stops.length)}>
+          {#if !over}
+            <NextStep steps={todo} {desk} family={data.family} startDate={trip.startDate} endDate={trip.endDate} {openParts} {firstOpen} book={toBook[0] ?? null} building={data.decisions.pack.status === 'building'} onGo={go} onAsk={ask} />
           {/if}
-          {#if desk.problem?.where === 'plan'}<p class="banner error inset" role="alert">{desk.problem.text}</p>{/if}
-          {#if desk.note?.where === 'plan'}<p class="banner inset" role="status">{desk.note.text}</p>{/if}
-          {#if desk.busy?.startsWith('swap:') || desk.busy?.startsWith('fill:') || desk.busy?.startsWith('day:')}
-            <p class="banner inset" role="status"><span class="dx-pulse" aria-hidden="true"></span> Finding checked alternatives — they will appear under Decisions.</p>
-          {/if}
-          {#if !plan}
-            <MarginBlock kicker="Begin">
-              <h2 class="sheet-h">Nothing on the page yet</h2>
-              {#if grouped.shapes.length}
-                <p class="aside">Choose one of the ways to do the trip above, and its days appear here.</p>
-              {:else if data.decisions.pack.status === 'building'}
-                <p class="aside">The planner is still reading up on the place. The days appear here when it is ready — it carries on if you leave.</p>
-              {:else}
-                <p class="aside">Tell the planner where you’re going, when, and where you’re staying — the days appear here as you talk.</p>
-              {/if}
-              <button class="btn" type="button" onclick={openTalk}>Tell the planner →</button>
-            </MarginBlock>
-          {:else if tab === 'overview'}
-            <MarginBlock kicker="Map" aria-labelledby="map-h">
-              <h2 id="map-h" class="vh">Where everything is</h2>
-              <div class="ov-map">
-                <TripMap days={mapDays} suggestions={mapSuggestions} focus={null} {ghost}>
-                  {#snippet fallback()}<RouteSketch days={mapDays} {ghost} />{/snippet}
-                </TripMap>
-              </div>
-              {#if estimatedModes.length}<p class="note">Some travel times are estimated from distance ({estimatedModes.join(', ')}).</p>{/if}
-            </MarginBlock>
-
-            <MarginBlock kicker="Days" aria-labelledby="days-h">
-              <h2 id="days-h" class="sheet-h">Day by day</h2>
-              <p class="lede">Each day in four parts. Open one to see the times, the walks between and what to do when you get there.</p>
-              <DayCards days={plan.days} {loadOf} onOpen={(d) => selectTab(d, true)} marked={markedDates} />
-            </MarginBlock>
-
-            {#if plan.warnings.length || plan.dropped.length}
-              <MarginBlock kicker="Note" aria-label="Worth knowing">
-                <div class="card t-watch sticky">
-                  <h3 class="sticky-h">Worth knowing</h3>
-                  {#each plan.warnings as wn, wi (wi)}<p>{wn}</p>{/each}
-                  {#if plan.dropped.length}
-                    <p class="sticky-k">Couldn’t fit in:</p>
-                    <ul>{#each plan.dropped as d (d.wishId)}<li><strong>{titleOf[d.wishId] ?? 'A wish'}</strong> — {d.reason}</li>{/each}</ul>
-                  {/if}
-                </div>
-              </MarginBlock>
-            {/if}
-
-            <MarginBlock kicker="Book" aria-labelledby="book-h">
-              <h2 id="book-h" class="sheet-h">To book</h2>
-              <p class="lede">Most urgent first. Links go to the official seller — the site never books anything.</p>
-              {#if data.checklist.length === 0}
-                <p class="aside">Nothing needs booking that research has found.</p>
-              {:else}
-                <ul class="ticks" role="list">
-                  {#each data.checklist as c (bookingKey(c))}
-                    <li class="tick-row" class:done={c.status === 'booked'}>
-                      <span class="box" aria-hidden="true">{#if c.status === 'booked'}<svg viewBox="0 0 20 20"><path d="M4 10.5 L8.5 15 L16.5 4.5" /></svg>{/if}</span>
-                      <span class="c-main">
-                        <span class="c-title"><strong>{c.title}</strong>{#if c.visitDate}<span class="c-visit"> · {dayLabel(c.visitDate)}</span>{/if}</span>
-                        <span class="c-why">{c.why}</span>
-                      </span>
-                      <span class="c-side">
-                        <span class="urg urg-{c.urgency}">{URGENCY[c.urgency]}</span>
-                        {#if c.url}<a class="pen-link" href={c.url} target="_blank" rel="noopener noreferrer">Official site ↗</a>{/if}
-                        {#if c.status !== 'booked'}
-                          {#if booking[bookingKey(c)]?.open}
-                            <span class="book-form">
-                              <input class="text-input field" placeholder="reference" aria-label="Booking reference" bind:value={booking[bookingKey(c)].reference} />
-                              <select class="text-input field" aria-label="Day" bind:value={booking[bookingKey(c)].date}><option value="">day?</option>{#each dates as d (d)}<option value={d}>{dayLabel(d)}</option>{/each}</select>
-                              <input class="text-input field time" placeholder="hh:mm" aria-label="Time" bind:value={booking[bookingKey(c)].time} />
-                              <button class="btn sm" type="button" disabled={busy} onclick={() => markBooked(c)}>Save</button>
-                            </span>
-                          {:else}
-                            <button class="pen-link" type="button" onclick={() => openBooking(c)}>Mark booked</button>
-                          {/if}
-                        {/if}
-                      </span>
-                    </li>
-                  {/each}
-                </ul>
-              {/if}
-            </MarginBlock>
-
-            <MarginBlock kicker="Travel" aria-labelledby="travel-h">
-              <h2 id="travel-h" class="sheet-h small">Getting there and back</h2>
-              {#if !data.transport.length}
-                <p class="aside">No journey yet. Tell the planner your flight or train and it frames the first and last day round it.</p>
-                <button class="pen-link" type="button" onclick={() => ask('We fly from … at … on …, and back at … on …')}>Tell the planner →</button>
-              {:else}
-                <ul class="journeys" role="list">
-                  {#each data.transport as t (t.id)}
-                    <li class="journey">
-                      <span class="j-dir">{t.direction === 'outbound' ? 'Out' : t.direction === 'return' ? 'Back' : 'Between'}</span>
-                      <span class="j-main">
-                        <strong>{t.from.name}{t.from.code ? ` ${t.from.code}` : ''} → {t.to.name}{t.to.code ? ` ${t.to.code}` : ''}</strong>
-                        <span class="j-when">{dayLabel(t.departDate)} {hhmm(t.departMin)} → {dayLabel(t.arriveDate)} {hhmm(t.arriveMin)} · {t.kind}{t.number ? ` ${t.number}` : ''}{t.carrier ? ` (${t.carrier})` : ''}</span>
-                        <span class="j-src">{t.confidence}{t.delayMin ? ` · ${t.delayMin} min late` : ''}{#each t.sources as src, si (src.url)}{si ? ', ' : ' · '}<a href={src.url} target="_blank" rel="noopener noreferrer">{src.title ?? 'source'}</a>{/each}</span>
-                      </span>
-                      <button class="pen-link danger" type="button" disabled={busy} onclick={() => call('DELETE', `${base}/transport/${t.id}`, undefined, 'Journey removed.')}>Remove</button>
-                    </li>
-                  {/each}
-                </ul>
-              {/if}
-            </MarginBlock>
-
-            <MarginBlock kicker="You" aria-labelledby="you-h">
-              <h2 id="you-h" class="sheet-h small">What the planner knows about you</h2>
-              {#if !data.profile}
-                <p class="aside">Not gathered yet — it will be on your first message.</p>
-              {:else if !hasProfile}
-                <p class="aside">Nothing trip-relevant found in your memory, notes or family roster yet ({checked(data.profile.gatheredAt)}). Tell the planner anything it should know.</p>
-              {:else}
-                <p class="lede">From your jkai memory, notes and family roster, {checked(data.profile.gatheredAt)}. It uses this without being asked; say in the conversation if anything is wrong.</p>
-                <dl class="profile">
-                  {#if data.profile.travellers.length}<dt>Travelling</dt><dd>{data.profile.travellers.map((t) => `${t.name}${t.relation ? ` (${t.relation})` : ''}${t.notes.length ? ` — ${t.notes.join('; ')}` : ''}`).join(', ')}</dd>{/if}
-                  {#if data.profile.constraints.length}<dt>Needs</dt><dd><ul>{#each data.profile.constraints as c, ci (ci)}<li>{c.text} <span class="src">{c.source}</span></li>{/each}</ul></dd>{/if}
-                  {#if data.profile.preferences.length}<dt>Likes</dt><dd><ul>{#each data.profile.preferences as c, ci (ci)}<li>{c.text} <span class="src">{c.source}</span></li>{/each}</ul></dd>{/if}
-                  {#if data.profile.history.length}<dt>Before</dt><dd><ul>{#each data.profile.history as h, hi (hi)}<li>{h}</li>{/each}</ul></dd>{/if}
-                </dl>
-              {/if}
-              <button class="pen-link" type="button" disabled={busy} onclick={() => call('POST', `${base}/profile`, undefined, 'Gathered again.')}>Gather again</button>
-            </MarginBlock>
-
-            {#if latest}
-              <MarginBlock kicker="Changes" aria-labelledby="changes-h">
-                <div class="rev-hd">
-                  <h2 id="changes-h" class="sheet-h small">What changed last</h2>
-                  <span class="tag">v{latest.version} · {timeOf(latest.createdAt)}</span>
-                </div>
-                <ul class="changes">
-                  {#each allChanges ? latest.changes : latestShown.shown as c, ci (ci)}<li>{c}</li>{/each}
-                </ul>
-                {#if latestShown.more && !allChanges}<button class="pen-link" type="button" onclick={() => (allChanges = true)}>and {latestShown.more} more</button>{/if}
-                {#if latest.version > 1}
-                  <button class="pen-link" type="button" disabled={!!desk.busy} onclick={() => desk.undo(latest.version - 1)}>Undo this change</button>
-                {/if}
-                <VersionHistory versions={data.versions} current={latest.version} {desk} />
-              </MarginBlock>
-            {/if}
-          {:else}
-            {@const day = plan.days.find((x) => x.date === tab)}
-            {#if day}
-              {@const di = plan.days.indexOf(day)}
-              {@const stay = stayName(day.stayId)}
-              <MarginBlock kicker={stampDate(day.date)} aria-labelledby="day-h">
-                <header class="day-hd">
-                  <div class="day-title">
-                    <h2 id="day-h" class="sheet-h"><span class="day-num">{di + 1}</span> {weekday(day.date)}</h2>
-                    <p class="aside">{loadOf(day.date) === 'normal' ? 'A full day' : `A ${loadOf(day.date)} day`}{stay ? `, starting from ${stay}` : ''}.</p>
-                  </div>
-                  <div class="day-step">
-                    <button class="pen-link" type="button" disabled={di === 0} onclick={() => selectTab(di === 0 ? 'overview' : plan.days[di - 1].date, true)}>← {di === 0 ? 'Overview' : 'Day before'}</button>
-                    {#if di < plan.days.length - 1}<button class="pen-link" type="button" onclick={() => selectTab(plan.days[di + 1].date, true)}>Next day →</button>{/if}
-                  </div>
-                </header>
-                <div class="day-ways" role="group" aria-label="Other ways to do {weekday(day.date)}">
-                  <span class="note">Other ways to do it:</span>
-                  <button class="dx-pen" type="button" disabled={!!desk.busy} onclick={() => dayVariant(day.date, 'lighter')}>{desk.busy === `day:${day.date}:lighter` ? 'Finding…' : 'Make it lighter'}</button>
-                  <button class="dx-pen" type="button" disabled={!!desk.busy} onclick={() => dayVariant(day.date, 'rainy')}>{desk.busy === `day:${day.date}:rainy` ? 'Finding…' : 'Rainy-day version'}</button>
-                  {#if plan.days.length > 1}
-                    <button class="dx-pen" type="button" aria-expanded={swapDays?.date === day.date} onclick={() => (swapDays = swapDays?.date === day.date ? null : { date: day.date, with: plan.days.find((x) => x.date !== day.date)?.date ?? '' })}>Swap with another day</button>
-                  {/if}
-                  {#if swapDays?.date === day.date}
-                    <span class="swap-days">
-                      <label class="vh" for="swap-with">Swap {weekday(day.date)} with</label>
-                      <select id="swap-with" class="text-input field" bind:value={swapDays.with}>
-                        {#each plan.days.filter((x) => x.date !== day.date) as o (o.date)}<option value={o.date}>{dayLabel(o.date)}</option>{/each}
-                      </select>
-                      <button class="btn sm" type="button" disabled={!!desk.busy || !swapDays.with} onclick={() => swapDays && dayVariant(day.date, 'swap-days', swapDays.with)}>{desk.busy === `day:${day.date}:swap-days` ? 'Finding…' : 'Show me'}</button>
-                    </span>
-                  {/if}
-                </div>
-                {#each day.warnings as wn, wi (wi)}<p class="warn">{wn}</p>{/each}
-                <div class="day-map">
-                  <TripMap days={mapDays} suggestions={[]} focus={day.date} ghost={ghost.filter((g) => !g.date || g.date === day.date)}>
-                    {#snippet fallback()}<RouteSketch days={mapDays} focus={day.date} ghost={ghost.filter((g) => !g.date || g.date === day.date)} />{/snippet}
-                  </TripMap>
-                </div>
-                {#if day.legs.some((l) => l.mode === 'drive' || l.mode === 'taxi')}
-                  <p class="live"><button class="pen-link" type="button" onclick={() => liveDrive(day)}>Live drive times</button> <span class="note">{liveNote[day.date] ?? ''}</span></p>
-                {/if}
-              </MarginBlock>
-              <MarginBlock kicker="Plan" aria-label="The day, in four parts">
-                <div class="bands">
-                  {#each groupDay(day) as g (g.stage)}
-                    <StageBand
-                      stage={g.stage}
-                      items={g.items}
-                      dayName={dayLabel(day.date)}
-                      date={day.date}
-                      wishes={data.wishes}
-                      {dates}
-                      {highlight}
-                      {live}
-                      {busy}
-                      onAsk={ask}
-                      onPatch={(w, patch, done) => patchWish(w, patch, done)}
-                      dateLabel={dayLabel}
-                      {base}
-                      dayStopIds={day.stops.map((x) => x.id)}
-                      onAdded={() => reloadAndHighlight()}
-                      marked={markedStops}
-                      onSwap={swapFor(day.date, g.stage)}
-                      onFill={fillFor(day.date, g.stage)}
-                      asking={desk.busy}
-                    />
-                  {/each}
-                </div>
-              </MarginBlock>
-            {:else}
-              <MarginBlock>
-                <p class="aside">That day is not in the plan. <button class="pen-link" type="button" onclick={() => selectTab('overview')}>Back to the overview</button></p>
-              </MarginBlock>
-            {/if}
-          {/if}
+          {#if mapDays.some((d) => d.stops.length)}<div class="map">{@render map_(null)}</div>{/if}
         </div>
 
-        <MarginBlock kicker="Details" id="details" aria-labelledby="details-h">
-          <details class="drawer">
-            <summary><span id="details-h" class="drawer-title">The details</span> <span class="note">the trip, stays, wishes and research the conversation set — edit them directly if you like</span></summary>
-            <div class="drawer-body">
-              <TripDetails
-                trip={data.trip}
-                stays={data.stays}
-                wishes={data.wishes}
-                guide={data.guide}
-                events={data.events}
-                {dates}
-                {busy}
-                {call}
-                {base}
-                hasPlan={!!data.plan}
-              />
-            </div>
-          </details>
-        </MarginBlock>
-      </div>
+        {#if grouped.shapes.length}
+          <Plans plans={grouped.shapes} {desk} {previewId} onPreview={preview} />
+        {/if}
+        {@render whole(tripGroups)}
 
-      <aside class="rail" aria-label="Decisions and the planner">
-        <div class="rail-scroll">
-          <DecisionsRail
-            questions={railQuestions}
-            answered={data.decisions.answered}
-            groups={railGroups}
-            pack={data.decisions.pack}
-            {desk}
-            today={data.today}
-            {previewId}
-            onPreview={preview}
-            placesHref="/trips/{trip.id}/places"
-            shapesOpen={grouped.shapes.length}
-            questionPushes={data.questionPushes}
-          />
-          {#if inThread.size}<p class="note rail-more">The planner’s last reply has {inThread.size} more {inThread.size === 1 ? 'card' : 'cards'} — below, with the conversation.</p>{/if}
-        </div>
-
-      <section class="talk" class:open={talkOpen} aria-labelledby="talk-h">
-        <div class="pad">
-          <header class="talk-hd">
-            <div>
-              <h2 id="talk-h" class="talk-h">Tell the planner</h2>
-              <p class="talk-sub">Anything you’d like. It comes back as a change you can undo, a few cards to choose from, or a quick question.</p>
-            </div>
-            <button class="close" type="button" onclick={() => (talkOpen = false)} aria-label="Close the planner">Close</button>
-          </header>
-          <div class="messages" bind:this={talkEl}>
-            {#if !shown.length && !pending}
-              <p class="aside">Tell the planner about the trip — where and when, where you’re staying, who’s going and what you want to do. It assumes what it must, and shows you.</p>
-            {/if}
-            {#if shown.length > THREAD_TAIL}
-              <button class="pen-link earlier-msgs" type="button" aria-expanded={showAll} onclick={() => (showAll = !showAll)}>{showAll ? 'Show only the latest' : `Show the whole conversation (${shown.length})`}</button>
-            {/if}
-            {#each showAll ? shown : shown.slice(-THREAD_TAIL) as m (m.id)}
-              {#if m.role === 'event'}
-                <p class="msg event"><span class="meta">{timeOf(m.createdAt)}</span> Changed directly: {m.text}</p>
-              {:else}
-                <div class="msg {m.role}">
-                  <span class="who">{m.role === 'user' ? (m.surface === 'phone' ? 'you, on the phone' : m.surface === 'jkai' ? 'you, through jkai' : 'you') : 'planner'} · {timeOf(m.createdAt)}{m.planVersion ? ` · v${m.planVersion}` : ''}</span>
-                  <p>{m.text}</p>
-                  {#if m.research?.length}
-                    <details class="lookups">
-                      <summary>Looked up {m.research.length} thing{m.research.length === 1 ? '' : 's'}</summary>
-                      <ul>
-                        {#each m.research as r, ri (ri)}
-                          <li>{r.summary}{#each r.sources as src, si (src.url)}{si ? ', ' : ' — '}<a href={src.url} target="_blank" rel="noopener noreferrer">{src.title ?? new URL(src.url).hostname}</a>{/each}</li>
-                        {/each}
-                      </ul>
-                    </details>
-                  {/if}
-                  {#if m.ops.length}<span class="ops">{m.ops.length} change{m.ops.length === 1 ? '' : 's'} to the plan</span>{/if}
-                </div>
-              {/if}
-            {/each}
-            {#if pending}
-              <div class="msg user"><span class="who">you · now</span><p>{pending}</p></div>
-              <p class="msg event thinking" role="status">The planner is thinking<span class="dots" aria-hidden="true">…</span></p>
-            {/if}
-            {#if !pending && (turnQuestions.length || turnGroups.length)}
-              <div class="turn" role="group" aria-label="What the planner offered">
-                {#each turnQuestions as q (q.id)}<QuestionCard {q} {desk} today={data.today} />{/each}
-                {#each turnGroups as g (g.groupId)}
-                  <ProposalGroup heading={g.heading} groupId="turn-{g.groupId}" proposals={g.proposals} {desk} {previewId} onPreview={preview} />
-                {/each}
-              </div>
-            {/if}
+        {#each over ? [] : data.ideas.mismatches as m (m.key)}
+          <div class="say">
+            <p>{m.text}</p>
+            <button class="btn sm" type="button" disabled={!!desk.busy} onclick={() => desk.patchBrief({ field: 'pace', pace: m.pace }, `${m.action}: a relaxed pace`)}>{desk.busy === 'brief' ? 'Working…' : m.action}</button>
           </div>
-          {#if quick.length}
-            <div class="quick">
-              {#each quick as q (q)}<button class="chip prompt" type="button" disabled={sending} onclick={() => send(q)}>{q}</button>{/each}
-            </div>
-          {/if}
-          <form class="composer" onsubmit={(e) => { e.preventDefault(); void send(draft); }}>
-            <textarea class="text-input area" rows="3" bind:this={composer} bind:value={draft} onkeydown={onKey} placeholder="Tell the planner… “make Thursday lighter”, “somewhere for dinner near the flat”, “we land at 10:40”" aria-label="Tell the planner"></textarea>
-            <div class="composer-go">
-              <span class="hint">Enter to send · Shift + Enter for a new line</span>
-              <button class="cta" type="submit" disabled={sending || !draft.trim()}>{sending ? 'Sending…' : 'Send'}</button>
-            </div>
-          </form>
-        </div>
-      </section>
-      </aside>
-    </div>
-  </section>
+        {/each}
 
-{#if talkOpen}<button class="scrim" type="button" tabindex="-1" aria-label="Close the planner" onclick={() => (talkOpen = false)}></button>{/if}
-{#if !talkOpen}
-  <button class="talk-fab" type="button" onclick={openTalk}><span class="fab-text">Tell the planner…</span>{#if turnQuestions.length + turnProposals.length} <span class="fab-n">{turnQuestions.length + turnProposals.length} new</span>{/if}</button>
-{/if}
+        <div class="tiles sr-grid" data-kind="tiles">
+          <Tile ground="petrol" label="Getting there" title={out ? `${out.from.name} to ${out.to.name}` : 'No journey yet'} line={out ? `${dayLabel(out.departDate)}` : 'Add your flights or trains'} {...link('book')} />
+          <Tile ground="pale" label="To book" title={toBook.length ? toBook[0].title : 'Nothing to book'} line={toBook.length > 1 ? `and ${toBook.length - 1} more` : null} {...link('book')} />
+          <Tile ground="olive" label="Staying" title={data.stays[0]?.name ?? 'Nowhere yet'} line={data.stays.length > 1 ? `and ${data.stays.length - 1} more` : null} {...link('know')} />
+          <Tile ground="sky" label="Places it found" title={data.decisions.pack.counts.places ? `${data.decisions.pack.counts.places} places` : 'None yet'} line="Browse them all" href="/trips/{trip.id}/places" />
+        </div>
+
+        {#if plan && (plan.warnings.length || plan.dropped.length)}
+          <details class="know">
+            <summary>Worth knowing ({plan.warnings.length + plan.dropped.length})</summary>
+            <ul>
+              {#each plan.warnings as wn, wi (wi)}<li>{wn}</li>{/each}
+              {#each plan.dropped as d (d.wishId)}<li><strong>{titleOf[d.wishId] ?? 'A place'}</strong> did not fit: {d.reason}</li>{/each}
+            </ul>
+          </details>
+        {/if}
+      {/if}
+    </div>
+  </div>
+</section>
+
+{#if desk.change && !talkOpen}<ChangeToast card={desk.change} {desk} onMore={() => go('decide')} />{/if}
+<Planner bind:open={talkOpen} bind:draft messages={data.messages} {pending} {sending} {quick} {turnQuestions} {turnGroups} {desk} today={data.today} {problem} {previewId} onPreview={preview} onSend={(t) => void send(t)} />
 </PageFrame>
 
 <style>
-  .vh {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
-  }
-
-  /* ── The studio: the plan, and the rail beside it ── */
-  .studio-band {
-    padding-top: 26px;
+  .trip-band {
+    padding-top: 24px;
+    padding-bottom: 96px;
   }
   .studio {
-    display: grid;
-    --split-aside: minmax(340px, 420px);
-    gap: 32px;
+    --split-aside: 320px;
+    gap: 36px;
     align-items: start;
   }
-  .canvas {
+  /* The Line stays in view while a long day scrolls. */
+  .rail {
+    position: sticky;
+    top: calc(var(--site-nav-height, 48px) + 16px);
+    max-height: calc(100dvh - var(--site-nav-height, 48px) - 32px);
+    overflow-y: auto;
     min-width: 0;
   }
-  .panel:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 4px;
+  .main {
+    min-width: 0;
+    scroll-margin-top: calc(var(--site-nav-height, 48px) + 16px);
   }
-  .sheet-h {
-    margin: 0 0 6px;
+  .view-h {
+    margin: 0 0 18px;
     font-family: var(--font-display);
     font-weight: var(--font-display-weight);
-    font-size: var(--fs-display-xs);
-    line-height: 1.15;
+    font-size: var(--fs-display-sm);
+    line-height: 1.05;
     letter-spacing: var(--tracking-display);
   }
-  .sheet-h.small {
-    font-size: var(--fs-body-lg);
+  .view-h:focus {
+    outline: none;
   }
-  .aside {
-    margin: 0 0 12px;
-    font-size: var(--fs-body-sm);
-    line-height: 1.55;
-    color: var(--text-secondary);
+  .lead,
+  .tiles {
+    gap: var(--tile-gap);
+    align-items: stretch;
   }
-  .banners {
-    padding-block: 12px;
+  .lead {
+    margin-bottom: var(--tile-gap);
   }
-  .banner {
-    margin: 0 0 12px;
-    padding: 8px 12px;
-    border: 1px solid var(--line);
-    border-left: 3px solid var(--accent-ink);
-    background: var(--surface-card);
-    font-size: var(--fs-label);
-    color: var(--text-secondary);
+  .lead.alone {
+    grid-template-columns: minmax(0, 1fr);
   }
-  .banners .banner:last-child {
-    margin-bottom: 0;
-  }
-  .banner.error {
-    border-color: var(--error-border);
-    border-left-color: var(--error);
-    background: var(--error-bg);
-    color: var(--error);
-  }
-  .warn {
-    margin: 6px 0;
-    font-size: var(--fs-label);
-    color: var(--warn);
-  }
-
-  /* ── The day tabs: the jump row ── */
-  .day-jump .tab-num {
-    color: var(--text-ghost);
-    font-variant-numeric: tabular-nums;
-    margin-right: 2px;
-  }
-  .day-jump [aria-selected='true'] .tab-num {
-    color: var(--accent-text);
-  }
-
-  /* ── Small text actions ── */
-  .pen-link {
-    padding: 0;
-    border: 0;
-    background: none;
-    font-family: var(--font-mono);
-    font-size: var(--fs-label-xs);
-    letter-spacing: var(--tracking-note);
-    color: var(--accent-ink);
-    text-decoration: underline;
-    text-underline-offset: 3px;
-    cursor: pointer;
-  }
-  .pen-link:hover:not(:disabled) {
-    color: var(--accent-text);
-  }
-  .pen-link:disabled {
-    color: var(--text-ghost);
-    text-decoration: none;
-    cursor: default;
-  }
-  .pen-link.danger {
-    color: var(--error);
-  }
-  .field {
-    flex: 0 1 auto;
-    font-size: var(--fs-label);
-    padding: 4px 8px;
-    max-width: 160px;
-  }
-  .field.time {
-    max-width: 80px;
-  }
-
-  /* ── Overview ── */
-  .ov-map,
-  .day-map {
-    margin-top: 6px;
-    padding: 10px;
-    background: var(--surface-card);
-    border: 1px solid var(--card-border);
-  }
-  .sticky {
-    color: var(--text-secondary);
-  }
-  .sticky p,
-  .sticky ul {
-    margin: 4px 0;
-  }
-  .sticky ul {
-    padding-left: 18px;
-  }
-  .sticky-h {
-    margin: 0 0 6px;
-    font-family: var(--font-display);
-    font-weight: var(--font-display-weight);
-    font-size: var(--fs-body-lg);
-    color: var(--text-primary);
-  }
-  .sticky-k {
-    font-family: var(--font-mono);
-    font-size: var(--fs-label-xs);
-    text-transform: uppercase;
-    letter-spacing: var(--tracking-label);
-    color: var(--text-muted);
-  }
-
-  /* The booking list: a tick box per line. */
-  .ticks {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-  }
-  .tick-row {
-    display: grid;
-    grid-template-columns: 24px minmax(0, 1fr) auto;
-    gap: 12px;
-    align-items: start;
-    padding: 10px 0;
-    border-top: 1px solid var(--line-hair);
-  }
-  .tick-row:first-child {
-    border-top: 0;
-  }
-  .box {
-    width: 18px;
-    height: 18px;
-    margin-top: 3px;
-    border: 1.5px solid var(--text-primary);
-    border-radius: 0;
-  }
-  .box svg {
-    width: 26px;
-    height: 26px;
-    margin: -8px 0 0 -1px;
-    overflow: visible;
-  }
-  .box path {
-    fill: none;
-    stroke: var(--good);
-    stroke-width: 2.6;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
-  .done .c-title strong {
-    text-decoration: line-through;
-    text-decoration-color: var(--text-muted);
-  }
-  .c-main {
-    display: flex;
-    flex-direction: column;
+  .map {
     min-width: 0;
   }
-  .c-visit {
-    color: var(--text-secondary);
+  .tiles {
+    --layout-tile-min: 200px;
   }
-  .c-why {
-    font-size: var(--fs-label);
-    color: var(--text-secondary);
-  }
-  .c-side {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    align-items: center;
-    gap: 6px 12px;
-    max-width: 360px;
-  }
-  .book-form {
-    display: inline-flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
-  }
-  .urg {
-    font-family: var(--font-mono);
-    font-size: var(--fs-label-xs);
-    letter-spacing: var(--tracking-label);
-    text-transform: uppercase;
-    color: var(--text-muted);
-  }
-  .urg-overdue,
-  .urg-now {
-    color: var(--error);
-  }
-  .urg-soon {
-    color: var(--warn);
-  }
-  .urg-done {
-    color: var(--good);
-  }
-
-  .journeys {
-    list-style: none;
-    margin: 8px 0 0;
-    padding: 0;
-  }
-  .journey {
-    display: grid;
-    grid-template-columns: 56px minmax(0, 1fr) auto;
-    gap: 12px;
-    align-items: baseline;
-    padding: 8px 0;
-    border-top: 1px solid var(--line-hair);
-  }
-  .journey:first-child {
-    border-top: 0;
-  }
-  .j-dir {
-    font-family: var(--font-mono);
-    font-size: var(--fs-label-xs);
-    letter-spacing: var(--tracking-label);
-    text-transform: uppercase;
-    color: var(--text-muted);
-  }
-  .j-main {
-    display: flex;
-    flex-direction: column;
-  }
-  .j-when,
-  .j-src {
-    font-size: var(--fs-label);
-    color: var(--text-secondary);
-  }
-  .j-src a,
-  .lookups a {
-    color: var(--accent-ink);
-  }
-
-  .profile {
-    display: grid;
-    grid-template-columns: max-content 1fr;
-    gap: 6px 16px;
-    margin: 4px 0 12px;
-    color: var(--text-secondary);
-  }
-  .profile dt {
-    font-family: var(--font-mono);
-    font-size: var(--fs-label-xs);
-    letter-spacing: var(--tracking-label);
-    text-transform: uppercase;
-    color: var(--text-muted);
-    padding-top: 3px;
-  }
-  .profile dd {
-    margin: 0;
-  }
-  .profile ul {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  .src {
-    font-family: var(--font-mono);
-    font-size: var(--fs-label-xs);
-    color: var(--text-ghost);
-  }
-
-  .rev-hd {
-    display: flex;
-    align-items: baseline;
-    gap: 12px 18px;
-    flex-wrap: wrap;
-  }
-  .changes {
-    margin: 10px 0 6px;
-    padding-left: 18px;
-    line-height: 1.6;
-    color: var(--text-secondary);
-  }
-  .changes li::marker {
-    color: var(--accent-text);
-  }
-
-  /* ── v8: preview, plan notes, day variants ── */
-  .preview-bar {
-    position: sticky;
-    top: calc(var(--site-nav-height, 48px) + 4px);
-    z-index: 5;
+  .say {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px 16px;
-    margin: 0 0 12px;
-    padding: 8px 12px;
-    border: 1px dashed var(--accent-ink);
-    background: var(--surface-card);
-    font-size: var(--fs-label);
+    justify-content: space-between;
+    gap: 8px 16px;
+    margin: 0 0 var(--tile-gap);
+    padding: 12px 16px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-card);
+    font-size: var(--fs-body-sm);
+    line-height: 1.45;
   }
-  .preview-bar p {
+  .say p {
     flex: 1 1 260px;
     margin: 0;
   }
-  .preview-acts {
-    display: inline-flex;
-    align-items: center;
-    gap: 12px;
+  .error {
+    border-color: var(--error);
+    color: var(--error);
   }
-  .day-ways {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px 8px;
-    margin: 8px 0 6px;
+  .preview {
+    border-style: dashed;
   }
-  .day-ways .note {
-    margin: 0;
+  .quiet {
+    justify-content: flex-start;
+    padding: 0;
+    border: 0;
   }
-  .swap-days {
-    display: inline-flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px 8px;
+  .by-hand,
+  .know {
+    margin-top: 28px;
   }
-
-  /* ── A day ── */
-  .day-hd {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: flex-end;
-    gap: 8px 20px;
-  }
-  .day-num {
-    color: var(--accent-text);
-    margin-right: 4px;
-  }
-  .day-step {
-    display: flex;
-    gap: 16px;
-    padding-bottom: 12px;
-  }
-  .live {
-    margin: 8px 0 0;
-  }
-  .bands {
-    display: grid;
-    gap: var(--tile-gap);
-  }
-
-  /* ── The details drawer ── */
-  .drawer > summary {
+  .by-hand summary,
+  .know summary {
     cursor: pointer;
-    list-style-position: inside;
+    font-weight: 600;
   }
-  .drawer-title {
-    font-family: var(--font-display);
-    font-weight: var(--font-display-weight);
-    font-size: var(--fs-body-lg);
-    letter-spacing: var(--tracking-display);
-  }
-  .drawer > summary .note {
-    display: inline;
-  }
-  .drawer-body {
-    margin-top: 14px;
-  }
-
-  /* ── v8: the rail beside the plan — Decisions above, "Tell the planner" at its foot ── */
-  .rail {
-    position: sticky;
-    top: calc(var(--site-nav-height, 48px) + 12px);
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    box-sizing: border-box;
-    max-height: calc(100vh - var(--site-nav-height, 48px) - 24px);
-  }
-  .rail-scroll {
-    flex: 1 1 auto;
-    min-height: 140px;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    padding: 0 6px 8px 0;
-  }
-  .rail-more {
+  .know ul {
     margin: 10px 0 0;
-  }
-  .talk {
-    flex: 0 1 auto;
-    display: flex;
-    min-height: 0;
-    max-height: 58%;
-  }
-  .pad {
-    flex: 1;
-    min-width: 0;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-    background: var(--surface-card);
-    border: 1px solid var(--card-border);
-    border-top: 0;
-  }
-  /* A thin chrome bar: --chrome-bg stays dark on both grounds. */
-  .talk-hd {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: 12px;
-    padding: 14px 16px 12px;
-    background: var(--chrome-bg);
-    color: var(--chrome-ink);
-  }
-  .talk-h {
-    margin: 0;
-    font-family: var(--font-display);
-    font-weight: var(--font-display-weight);
-    font-size: var(--fs-display-xs);
-    letter-spacing: var(--tracking-display);
-    color: var(--chrome-ink);
-  }
-  .talk-sub {
-    margin: 4px 0 0;
-    font-size: var(--fs-label);
+    padding-left: 20px;
     line-height: 1.5;
-    color: var(--on-ink-70);
-  }
-  .close {
-    display: none;
-    padding: 4px 10px;
-    border: 1px solid var(--on-ink-30);
-    border-radius: 0;
-    background: transparent;
-    color: var(--chrome-ink);
-    font-family: var(--font-mono);
-    font-size: var(--fs-label-xs);
-    letter-spacing: var(--tracking-control);
-    text-transform: uppercase;
-    cursor: pointer;
-  }
-  .close:hover {
-    border-color: var(--accent-on-dark);
-    color: var(--accent-on-dark);
-  }
-  .messages {
-    flex: 1 1 auto;
-    min-height: 48px;
-    overflow-y: auto;
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    padding: 14px 16px 8px;
-  }
-  .messages > .aside {
-    margin: 0;
-  }
-  .msg {
-    max-width: 100%;
-  }
-  .msg p {
-    margin: 0;
-    white-space: pre-wrap;
-    line-height: 24px;
-    color: var(--text-primary);
-  }
-  .who {
-    display: block;
-    font-family: var(--font-mono);
-    font-size: var(--fs-label-xs);
-    letter-spacing: 0.06em;
-    color: var(--text-ghost);
-    line-height: 20px;
-  }
-  /* What you wrote: set in from the right, a petrol rule beside it. */
-  .msg.user {
-    align-self: flex-end;
-    max-width: 88%;
-    padding-left: 12px;
-    border-left: 2px solid var(--accent-ink);
-  }
-  .msg.user p {
-    color: var(--text-secondary);
-  }
-  .msg.user .who {
-    color: var(--accent-ink);
-  }
-  .msg.assistant .who {
-    color: var(--text-muted);
-  }
-  .msg.event {
-    margin: 0;
-    padding-left: 12px;
-    border-left: 2px dotted var(--line-strong);
-    font-size: var(--fs-label-xs);
-    line-height: 18px;
-    color: var(--text-muted);
-  }
-  .msg.event .meta {
-    font-family: var(--font-mono);
-  }
-  .thinking .dots {
-    display: inline-block;
-    animation: blink 1.2s steps(4) infinite;
-  }
-  @keyframes blink {
-    50% {
-      opacity: 0.2;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .thinking .dots {
-      animation: none;
-    }
-  }
-  .ops {
-    display: inline-block;
-    margin-top: 4px;
-    font-family: var(--font-mono);
-    font-size: var(--fs-label-xs);
-    color: var(--accent-ink);
-  }
-  .lookups {
-    margin-top: 4px;
-    font-size: var(--fs-label);
-    color: var(--text-secondary);
-  }
-  .lookups summary {
-    cursor: pointer;
-    font-family: var(--font-mono);
-    font-size: var(--fs-label-xs);
-  }
-  .lookups ul {
-    margin: 4px 0 0;
-    padding-left: 16px;
-  }
-  .earlier-msgs {
-    align-self: flex-start;
-  }
-  .turn {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    padding: 6px 0 4px;
-  }
-  .quick {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    padding: 6px 16px 0;
-  }
-  .prompt {
-    white-space: normal;
-    text-align: left;
-  }
-  .composer {
-    padding: 10px 16px 14px;
-    border-top: 1px solid var(--line-hair);
-  }
-  .composer textarea {
-    display: block;
-    box-sizing: border-box;
-    min-height: 72px;
-  }
-  .composer-go {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 10px;
-    margin-top: 8px;
-  }
-  .hint {
-    font-family: var(--font-mono);
-    font-size: var(--fs-label-xs);
-    color: var(--text-muted);
-  }
-
-  /* The floating "Tell the planner" button and the sheet's scrim, only where the pad is not on screen. */
-  .talk-fab,
-  .scrim {
-    display: none;
-  }
-
-  @media (max-width: 1100px) {
-    /* The rail stacks above the days. */
-    .studio {
-      display: flex;
-      flex-direction: column;
-      gap: 0;
-    }
-    .rail {
-      order: -1;
-      position: static;
-      max-height: none;
-      width: 100%;
-      padding-bottom: 22px;
-      margin-bottom: 22px;
-      border-bottom: 1px solid var(--line-hair);
-    }
-    .rail-scroll {
-      overflow: visible;
-      min-height: 0;
-      padding: 0;
-    }
-    /* The pad becomes a sheet that slides up over the page. */
-    .talk {
-      display: none;
-      position: fixed;
-      inset: auto 0 0 0;
-      top: auto;
-      z-index: 60;
-      padding: 0;
-      max-height: none;
-    }
-    .talk.open {
-      display: block;
-      animation: rise 220ms ease-out;
-    }
-    .messages {
-      min-height: 120px;
-    }
-    .pad {
-      height: min(86dvh, 760px);
-      max-height: none;
-      border: 0;
-      box-shadow: var(--elev-pop);
-    }
-    .close {
-      display: inline-block;
-    }
-    .scrim {
-      display: block;
-      position: fixed;
-      inset: 0;
-      z-index: 55;
-      border: 0;
-      padding: 0;
-      background: color-mix(in srgb, var(--chrome-bg) 55%, transparent);
-      cursor: default;
-    }
-    /* A floating layer: chrome ink, the one place elevation is allowed. */
-    .talk-fab {
-      display: inline-flex;
-      max-width: calc(100vw - 32px);
-      align-items: center;
-      gap: 8px;
-      position: fixed;
-      right: 16px;
-      bottom: calc(16px + env(safe-area-inset-bottom, 0px));
-      z-index: 50;
-      padding: 12px 18px;
-      border: 0;
-      border-radius: 0;
-      background: var(--chrome-bg);
-      color: var(--chrome-ink);
-      font-family: var(--font-mono);
-      font-size: var(--fs-label-xs);
-      font-weight: 500;
-      letter-spacing: var(--tracking-control);
-      text-transform: uppercase;
-      box-shadow: var(--elev-pop);
-      cursor: pointer;
-    }
-    .talk-fab:focus-visible {
-      outline: 2px solid var(--accent);
-      outline-offset: 3px;
-    }
-    .fab-n {
-      min-width: 22px;
-      padding: 1px 8px;
-      border-radius: var(--radius-pill);
-      border: 1px solid var(--accent-on-dark);
-      color: var(--accent-on-dark);
-      text-align: center;
-    }
-    .hint {
-      display: none;
-    }
-  }
-  @keyframes rise {
-    from {
-      transform: translateY(40px);
-      opacity: 0;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .talk.open {
-      animation: none;
-    }
   }
   @media (max-width: 760px) {
-    .tick-row {
-      grid-template-columns: 22px minmax(0, 1fr);
-    }
-    .c-side {
-      grid-column: 2;
-      justify-content: flex-start;
-    }
-    .journey {
-      grid-template-columns: 44px minmax(0, 1fr);
-    }
-    .journey .pen-link {
-      grid-column: 2;
-      justify-self: start;
-    }
-    .ov-map,
-    .day-map {
-      padding: 6px;
+    .tiles {
+      --layout-tile-min: 150px;
     }
   }
-  @media print {
-    .talk,
-    .rail,
-    .talk-fab,
-    .day-jump,
-    .day-ways,
-    .preview-bar {
-      display: none !important;
-    }
+  @media (max-width: 980px) {
     .studio {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 20px;
+    }
+    .rail {
+      position: static;
+      max-height: none;
+      overflow: visible;
+    }
+    .inside .rail {
+      position: sticky;
+      top: var(--site-nav-height, 48px);
+      z-index: 20;
+      margin-inline: calc(var(--gutter) * -1);
+      padding: 6px var(--gutter);
+      background: var(--bg);
+      border-bottom: 1px solid var(--line-strong);
+    }
+    .main {
+      scroll-margin-top: calc(var(--site-nav-height, 48px) + 90px);
     }
   }
 </style>

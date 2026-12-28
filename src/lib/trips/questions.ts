@@ -22,7 +22,7 @@ import { dayLabel } from './changes';
 import { addDays, dayNumber } from './solver/calendar';
 import { haversineM } from './solver/estimate';
 import { windowsOn } from './solver/hours';
-import type { Booking, Facts, LatLng, LocalDate, PlannedDay, SolvedPlan, Stay, TravellerProfile, Trip, TripOp, Wish } from './model';
+import type { Booking, Facts, LatLng, LocalDate, PartOfDay, PlannedDay, SolvedPlan, Stay, TravellerProfile, Trip, TripOp, Wish } from './model';
 import { ANSWER_LABEL_MAX, QUESTION_PROMPT_MAX, type BriefPatch, type PackCalendarItem, type PackKind, type PackPlace, type PlanDiff, type QuestionDraft, type RejectReason } from './decisions';
 import { wetParts } from './pack';
 
@@ -339,7 +339,7 @@ export function researchQuestions(c: GenContext): Draft[] {
 }
 
 /** An addWish for a pack place, its place already found (replayed with trusted places). */
-export function addPackWish(p: PackPlace, fixedDate: LocalDate | null): TripOp {
+export function addPackWish(p: PackPlace, fixedDate: LocalDate | null, partOfDay: PartOfDay = 'any'): TripOp {
   return {
     op: 'addWish',
     wish: {
@@ -347,7 +347,7 @@ export function addPackWish(p: PackPlace, fixedDate: LocalDate | null): TripOp {
       placeQuery: null,
       priority: 'nice',
       durationMin: p.durationMin,
-      partOfDay: 'any',
+      partOfDay,
       fixedDate,
       fixedStartMin: null,
       note: null,
