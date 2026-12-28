@@ -15,6 +15,7 @@
   import NoteAnswer from '$lib/components/jkai/daydream/flow/NoteAnswer.svelte';
   import NoteTile from '$lib/components/jkai/daydream/flow/NoteTile.svelte';
   import OpportunityCard from '$lib/components/jkai/daydream/flow/OpportunityCard.svelte';
+  import ThinkingNow from '$lib/components/jkai/daydream/flow/ThinkingNow.svelte';
   import Pace from '$lib/components/jkai/daydream/flow/Pace.svelte';
   import OutcomeTile from '$lib/components/jkai/daydream/flow/OutcomeTile.svelte';
   import ProposalView from '$lib/components/jkai/daydream/flow/ProposalView.svelte';
@@ -371,21 +372,7 @@
   </section>
 {/if}
 
-{#if data.mulling.length}
-  <section class="band" aria-labelledby="mulling">
-    <div class="inner">
-      <div class="head"><h2 id="mulling">Still turning over</h2></div>
-      <ul class="mulling">
-        {#each data.mulling as m (m.id)}
-          <li>
-            <a href={m.href}>{m.question}</a>
-            <span>{m.looks === 0 ? `From a chat ${ago(m.since)}. Not looked at again yet.` : `Looked at again ${m.looks === 1 ? 'once' : `${m.looks} times`}${m.found ? `, and ${m.found === 1 ? 'one better idea is' : `${m.found} better ideas are`} in the chat` : ''}.`}</span>
-          </li>
-        {/each}
-      </ul>
-    </div>
-  </section>
-{/if}
+<ThinkingNow open={data.mulling} />
 
 {#if data.outcomes.length}
   <section class="band" aria-labelledby="came">
@@ -533,26 +520,6 @@
   .more-on summary {
     font-weight: 600;
     cursor: pointer;
-  }
-  .mulling {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  .mulling li {
-    display: grid;
-    gap: 4px;
-    padding: 12px 0;
-    border-top: 1px solid var(--line);
-    line-height: 1.5;
-    overflow-wrap: anywhere;
-  }
-  .mulling a {
-    color: inherit;
-    font-weight: 600;
-  }
-  .mulling span {
-    color: var(--muted);
   }
   .gone ul {
     margin: 10px 0 0;
