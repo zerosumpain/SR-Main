@@ -26,8 +26,12 @@ describe('what comes back', () => {
       { key: 'b', level: 2, names: ['Made Up'], why: 'No.' }, { key: 'not-offered', level: 3, names: ['Pupil Register'] },
     ] }, ['a', 'b', 'c'], lenses, 'now')!;
     expect(v.a).toEqual({ level: 3, names: ['Pupil Register'], why: 'It changes who may ask for it.', at: 'now' });
-    expect([v.b.level, Object.keys(v)]).toEqual([0, ['a', 'b']]);
+    expect(Object.keys(v)).toEqual(['a']);
     expect(readVerdicts({}, ['a'], lenses, 'now')).toBeNull();
+  });
+  it('knows a name copied with its kind, as the list gives it', () => {
+    const v = readVerdicts({ stories: [{ key: 'a', level: 2, names: ['Pupil Register (data source)'], why: 'It bears on it.' }] }, ['a'], lenses, 'now')!;
+    expect(v.a).toMatchObject({ level: 2, names: ['Pupil Register'] });
   });
   it('does not take an empty answer for "nothing to do with him"', () => {
     expect(readVerdicts({ stories: [] }, ['a'], lenses, 'now')).toBeNull();
