@@ -17,7 +17,7 @@ import { daydreamThoughts, heartbeatActions, heartbeatPulses } from '$lib/db/sch
 import { localDayStart } from '../budget';
 import { DEFAULT_SUBJECT } from '../types';
 import { mutedKinds } from '../thought-store';
-import { readThinking } from '../proposals/proposal';
+import { isLeft, readThinking } from '../proposals/proposal';
 import { loadNoteContexts } from './context.server';
 import { REPLACES_KIND, TOPIC_KINDS, TOPIC_WINDOW_DAYS, replacesEntry, supersededBy, type TopicCandidate } from './topics';
 import { questionMs } from '../pace.server';
@@ -97,7 +97,7 @@ export async function loadNativeNotes(opts: { scope: NoteScope; limit: number })
   const [rows, muted] = await Promise.all([loadThinkRows({ limit: 300 }), mutedKinds()]);
   const out: NativeNote[] = [];
   for (const row of rows) {
-    if (!isForPhone(row, muted)) continue;
+    if (!isForPhone(row, muted) || isLeft(readThinking(row.proposedActions))) continue;
     const note = toNativeNote(row);
     if (!inScope(note, opts.scope)) continue;
     out.push(note);

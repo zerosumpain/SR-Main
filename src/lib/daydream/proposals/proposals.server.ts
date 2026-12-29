@@ -24,7 +24,7 @@ import { dayToStored, stalenessOf } from '../think/shelf';
 import { PRIVATE_TOOLS, createToolbox } from '../think/tools';
 import { DEFAULT_SUBJECT, errMsg } from '../types';
 import { wholeEmails } from '../whole-email.server';
-import { PROPOSALS_KEY, STOCK_PROPOSALS, leadOf, noteWords, readPerDay, readProposal, readThinking, withThinking, withoutThinking, type LeadRow, type Thinking } from './proposal';
+import { PROPOSALS_KEY, STOCK_PROPOSALS, goesQuietly, isLeft, leadOf, noteWords, readPerDay, readProposal, readThinking, withThinking, withoutThinking, type LeadRow, type Thinking } from './proposal';
 
 export const PROPOSE_ACTION = 'daydream-propose';
 const API = '/api/jkai/service/think';
@@ -77,7 +77,7 @@ export async function letGoLately(now: Date): Promise<LetGo[]> {
   const rows = await readRows(and(THINK, HAS_THINKING, eq(daydreamThoughts.status, 'suppressed'), gte(daydreamThoughts.updatedAt, new Date(now.getTime() - 7 * 86_400_000))));
   return rows.flatMap((r) => {
     const t = readThinking(r.proposedActions);
-    return t?.state === 'leave' ? [{ id: r.id, title: r.title, why: t.why, at: t.at }] : [];
+    return t && isLeft(t) && !isOnFeed(r) ? [{ id: r.id, title: r.title, why: t.why, at: t.at }] : [];
   }).sort((a, b) => b.at.localeCompare(a.at));
 }
 
@@ -156,8 +156,8 @@ export async function lookIn(r: Row, now: Date): Promise<{ came: Came; rang: boo
   const done: Thinking = { ...t, at: now.toISOString(), steps: [], question: run.question ?? '' };
   if (run.status === 'done' && run.settled?.verdict === 'drop' && typeof run.settled.why === 'string') {
     const why = run.settled.why;
-    // One he asked about, or has been told about, says so on the page. Any other he never hears of.
-    const quiet = t.by === 'daydream' && !r.deliveredAt && !r.feedback;
+    // It stays on the page and says to leave it, or goes without a word.
+    const quiet = goesQuietly({ by: t.by, delivered: !!r.deliveredAt, answered: !!r.feedback, went: readCheck(r.proposedActions)?.went ?? null });
     await keep(r.id, (a) => withThinking(withoutStep(a), { ...done, state: 'leave', why }), quiet ? { status: 'suppressed', channel: 'silent', suppressedReason: `${HELD_REASON}: not worth it: ${why}`.slice(0, 400) } : {});
     return { came: 'left', rang: false };
   }

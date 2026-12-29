@@ -15,6 +15,7 @@ vi.mock('$lib/server/extracted-app', () => ({
 vi.mock('$lib/server/notify', () => ({ notifyOwner: vi.fn(async (n: (typeof h.sent)[number]) => { h.sent.push(n); return { raised: true }; }) }));
 import { db } from '$lib/db';
 import { daydreamThoughts } from '$lib/db/schema';
+import { PAGE_REASON, withCheck } from '../second-look';
 import { registerEntries } from '../register';
 import { loadRegister } from '../register.server';
 import { LEAD_REASON, readThinking } from './proposal';
@@ -58,6 +59,15 @@ describe('a lead', () => {
     expect(h.sent).toEqual([]);
     expect(await lead()).toBeUndefined();
     expect((await letGoLately(new Date())).find((g) => g.id === ID)).toMatchObject({ why: 'It changes nothing.' });
+  });
+  it('the second look let onto the page stays there, says to leave it, and does not ring', async () => {
+    await db.update(daydreamThoughts).set({ suppressedReason: PAGE_REASON, proposedActions: withCheck((await row()).proposedActions, { went: 'page', why: 'Not settled.' }) }).where(eq(daydreamThoughts.id, ID));
+    await begin(await lead(), now);
+    h.run = { threadId: 'thread-1', status: 'done', settled: { verdict: 'drop', why: 'It changes nothing.' } };
+    expect(await lookIn(await lead(), now)).toEqual({ came: 'left', rang: false });
+    expect(h.sent).toEqual([]);
+    expect(toLead(await lead(), now).thinking).toMatchObject({ state: 'leave', why: 'It changes nothing.' });
+    expect((await letGoLately(new Date())).find((g) => g.id === ID)).toBeUndefined();
   });
   it('he asked about stays, and says to leave it; a proposal he asked for always rings', async () => {
     await askFor(ID, now);

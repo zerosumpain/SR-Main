@@ -11,6 +11,7 @@
 
 import { waitingReason, WAITING_LABEL, type WaitingReason } from './relevance';
 import type { FeedNote } from './notes';
+import { isLeft } from '../proposals/proposal';
 
 export type RankedInput = Pick<
   FeedNote,
@@ -58,6 +59,7 @@ function score(n: RankedInput, records: ReadonlyMap<string, KindRecord>, now: Da
     (n.raised ? 1 : 0) +
     (n.solution?.state === 'ready' ? 1 : n.act?.status === 'ready' ? 0.75 : n.next ? 0.25 : 0) +
     (n.living ? 0.5 : 0) -
+    (isLeft(n.thinking) ? 3 : 0) - // gone into, and not worth his time: under everything else that waits
     Math.min(3, age * 0.25) -
     (leftover ? 4 : 0) -
     (n.stale ? 5 : 0)

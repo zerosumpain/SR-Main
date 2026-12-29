@@ -116,6 +116,12 @@ describe('what the feed and the phone show', () => {
     expect(isForPhone(row(), new Set(['think_correlate']))).toBe(false);
   });
 
+  it('one that is best left stays off Today, and says so on the phone’s own page', () => {
+    const left = row({ id: 'l', narrative: 'Ride the loop.\n\nNext: Offer it', proposedActions: [{ kind: 'thinking', label: '', payload: JSON.stringify({ state: 'leave', at: '', by: 'daydream', why: 'You have the route.' }) }] });
+    expect(todayNotes([left], new Set(), NOW)).toEqual([]);
+    expect(toNativeDetail(left)).toMatchObject({ summary: 'Thought through, and best left. You have the route.\n\nRide the loop.', next: 'Offer it' });
+  });
+
   it('Today: the newest two from 48 hours, never one he turned down', () => {
     const rows = [
       row({ id: 'old', createdAt: hoursAgo(50) }),

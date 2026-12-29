@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { leadOf, nextLead, noteWords, readPerDay, readProposal, readThinking, stepHref, withThinking, withoutThinking, type LeadRow, type Thinking } from './proposal';
+import { goesQuietly, leadOf, nextLead, noteWords, readPerDay, readProposal, readThinking, stepHref, withThinking, withoutThinking, type LeadRow, type Thinking } from './proposal';
 import { proposal } from './proposal.fixture';
 
 const thinking = (over: Partial<Thinking> = {}): Thinking => ({ state: 'ready', at: '2026-12-27T10:00:00Z', begun: '2026-12-27', by: 'daydream', threadId: 't1', question: 'Is it covered?', steps: [], proposal, why: '', lead: { title: 'A bike', body: 'And a policy.' }, ...over });
@@ -29,6 +29,15 @@ describe('what the note keeps', () => {
   it('sends a step into its own thread, and the lead with what he said', () => {
     expect(stepHref('a b', 'Send it & file it')).toBe('/jkai?c=a%20b&q=Send%20it%20%26%20file%20it&send=1');
     expect(leadOf({ title: 'T', narrative: 'It is so.\n\nNext: Do it', explanation: 'E', note: 'I tried that' }, [])).toEqual({ title: 'T', body: 'It is so.', next: 'Do it', said: 'I tried that', sources: [] });
+  });
+});
+
+describe('told to leave it', () => {
+  const n = { by: 'daydream' as const, delivered: false, answered: false, went: null };
+  it('goes without a word, unless the second look let it onto the page or he knows of it', () => {
+    expect(goesQuietly(n)).toBe(true);
+    expect(goesQuietly({ ...n, went: 'held' })).toBe(true);
+    for (const over of [{ went: 'page' as const }, { went: 'tell' as const }, { by: 'john' as const }, { delivered: true }, { answered: true }]) expect(goesQuietly({ ...n, ...over })).toBe(false);
   });
 });
 
