@@ -9,7 +9,8 @@ import { getSetting, setSetting } from '$lib/server/models/settings';
 import { NEWS_NOTE } from './correlate.server';
 import { LENSES, NOT_A_SUBJECT, weighEntity, type Lens, type Verdict } from './relevance';
 
-const VERDICTS_KEY = 'news.relevance';
+// `.2`: the first morning's were all 0, from an answer that was no reading (`judgePrompt`).
+const VERDICTS_KEY = 'news.relevance.2';
 /** A story is off the wire long before this many more have been read. */
 const VERDICTS_KEPT = 500;
 const INTERESTS = 12;

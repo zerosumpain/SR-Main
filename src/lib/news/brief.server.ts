@@ -16,7 +16,7 @@ import { correlateStories } from './correlate';
 import { loadAnchors } from './correlate.server';
 import { pulses, significance, type Pulse } from './pulse';
 import { readNewsStory } from './reader';
-import { JUDGED_AT_ONCE, judgePrompt, overTheBar, readVerdicts } from './relevance';
+import { JUDGED_AT_ONCE, JUDGED_PER_CALL, judgePrompt, overTheBar, readVerdicts } from './relevance';
 import { keepVerdicts, loadLenses, loadVerdicts } from './relevance.server';
 import { currentWire } from './store';
 import { topicsOf } from './taste';
@@ -84,11 +84,15 @@ async function judge(stories: readonly NewsStory[], pulse: Record<string, Pulse>
     .sort((a, b) => turn(b) - turn(a) || b.publishedAt.localeCompare(a.publishedAt))
     .slice(0, JUDGED_AT_ONCE);
   if (!due.length) return 0;
-  const reply = await ask(judgePrompt({ stories: due, lenses, mark: markFor(), fence }), 2400);
-  const verdicts = readVerdicts(objectIn(reply), due.map((s) => s.key), lenses, now.toISOString());
-  if (!verdicts) return null;
+  const calls = Array.from({ length: Math.ceil(due.length / JUDGED_PER_CALL) }, (_, i) => due.slice(i * JUDGED_PER_CALL, (i + 1) * JUDGED_PER_CALL));
+  const answers = await Promise.allSettled(calls.map(async (part) =>
+    readVerdicts(objectIn(await ask(judgePrompt({ stories: part, lenses, mark: markFor(), fence }), 2400)), part.map((s) => s.key), lenses, now.toISOString())));
+  for (const a of answers) if (a.status === 'rejected') console.error('[news] relevance:', a.reason instanceof Error ? a.reason.message : a.reason);
+  const verdicts = Object.assign({}, ...answers.map((a) => (a.status === 'fulfilled' ? a.value : null)));
+  const read = Object.keys(verdicts).length;
+  if (!read) return null;
   await keepVerdicts(verdicts);
-  return due.length;
+  return read;
 }
 
 /** Both, side by side: one failing does not lose the other. Throws only when both did. */

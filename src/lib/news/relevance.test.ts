@@ -20,17 +20,21 @@ describe('which things a story is read against', () => {
 });
 
 describe('what comes back', () => {
-  it('keeps a listed name, drops an invented one, and settles the rest at nothing', () => {
+  it('keeps a listed name, drops an invented one, and leaves the unread to be asked about again', () => {
     const v = readVerdicts({ stories: [
       { key: 'a', level: 3, names: ['pupil register', 'Made Up'], why: 'It  changes who may ask for it.' },
       { key: 'b', level: 2, names: ['Made Up'], why: 'No.' }, { key: 'not-offered', level: 3, names: ['Pupil Register'] },
     ] }, ['a', 'b', 'c'], lenses, 'now')!;
     expect(v.a).toEqual({ level: 3, names: ['Pupil Register'], why: 'It changes who may ask for it.', at: 'now' });
-    expect([v.b.level, v.c.level, Object.keys(v).length]).toEqual([0, 0, 3]);
+    expect([v.b.level, Object.keys(v)]).toEqual([0, ['a', 'b']]);
     expect(readVerdicts({}, ['a'], lenses, 'now')).toBeNull();
   });
+  it('does not take an empty answer for "nothing to do with him"', () => {
+    expect(readVerdicts({ stories: [] }, ['a'], lenses, 'now')).toBeNull();
+    expect(readVerdicts({ stories: [{ key: 'a', level: 0 }] }, ['a', 'b'], lenses, 'now')).toEqual({ a: { level: 0, names: [], why: '', at: 'now' } });
+  });
   it('cannot be reached from a story key such as __proto__', () => {
-    expect(readVerdicts({ stories: [{ key: '__proto__', level: 3, names: ['Pupil Register'] }] }, ['a'], lenses, 'now')).toEqual({ a: { level: 0, names: [], why: '', at: 'now' } });
+    expect(readVerdicts({ stories: [{ key: '__proto__', level: 3, names: ['Pupil Register'] }] }, ['a'], lenses, 'now')).toBeNull();
   });
   it('fences the stories', () => {
     const prompt = judgePrompt({ stories: [story('1')], lenses, mark: 'M', fence: (t, m) => `<${m}>${t}</${m}>` });
