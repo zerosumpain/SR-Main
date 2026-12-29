@@ -11,7 +11,7 @@
 // SQL they would be three copies. The think loop writes at most ~30 notes a day,
 // so a few hundred newest rows is the whole of any window a reader asks for.
 
-import { and, desc, eq, gte, inArray, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, notInArray, sql } from 'drizzle-orm';
 import { db } from '$lib/db';
 import { daydreamThoughts, heartbeatActions, heartbeatPulses } from '$lib/db/schema';
 import { localDayStart } from '../budget';
@@ -25,12 +25,14 @@ import { questionAt, slotAt, type Channel, type Outcome } from './questions';
 import { dayToStored, keptUntil, sweepDue } from './shelf';
 import { PLAN_FRESH_DAYS } from './subjects';
 import {
+  HIDDEN_REASON,
   channelLabel,
   inScope,
   isForPhone,
   isOnFeed,
   livingPlanId,
   outcomeLabel,
+  phonePage,
   questionLabel,
   todayNotes,
   toFeedNote,
@@ -118,8 +120,9 @@ export async function loadFeedNotes(opts: { days?: number; now?: Date } = {}): P
 /** The phone's Daydream page: its notes with stage, next step and sources,
  *  and the pipeline counted over EVERY note the phone may show — not just the
  *  page it was sent — so "3 to decide" is the truth, not the page's share.
- *  `stale` counts the notes past their date the same way: they are older than
- *  the forty the page holds, so the phone cannot count them itself.
+ *  Every note waiting for his call is on that page, however old
+ *  (`phonePage`), so the count and the list agree.
+ *  `stale` counts the notes past their date the same way.
  *  `staleOnly` sends just those notes, for the phone's "past their date" list. */
 export async function loadNativeDetail(opts: { limit: number; staleOnly?: boolean; now?: Date }): Promise<{
   notes: NativeNoteDetail[];
@@ -135,7 +138,7 @@ export async function loadNativeDetail(opts: { limit: number; staleOnly?: boolea
   const pipeline = { decide: 0, motion: 0, done: 0 };
   for (const n of all) pipeline[n.bucket]++;
   const past = all.filter((n) => n.stale);
-  return { notes: (opts.staleOnly ? past : all).slice(0, opts.limit), pipeline, stale: past.length };
+  return { notes: opts.staleOnly ? past.slice(0, opts.limit) : phonePage(all, opts.limit), pipeline, stale: past.length };
 }
 
 /** One note by id, for `?note=` when it sits outside the loaded window. */
@@ -356,6 +359,17 @@ async function expireNotes(ids: readonly string[], reason: string, now: Date): P
 }
 
 /**
+ * Every note flagged past its date right now, whatever its age. The web Inbox
+ * stops at 30 days and the phone does not, so filing by the Inbox's window
+ * left the phone's older ones impossible to file.
+ */
+async function loadFlagged(now: Date): Promise<FeedNote[]> {
+  const shown = (await loadThinkRows({ limit: 400 })).filter(isOnFeed);
+  const ctx = await loadNoteContexts(shown);
+  return shown.map((r) => toFeedNote(r, new Set(), ctx.get(r.id), now)).filter((n) => n.stale);
+}
+
+/**
  * File notes the feed flags as past their date: `expired`, which every reader
  * already keeps off the feed and the think loop treats as protected. Not a
  * verdict — it says nothing about whether the kind was any good, so the
@@ -363,14 +377,14 @@ async function expireNotes(ids: readonly string[], reason: string, now: Date): P
  * a stale page cannot file a note that has since been answered.
  */
 export async function fileStale(ids: readonly string[] | 'all', now = new Date()): Promise<number> {
-  const flagged = (await loadFeedNotes({ now })).filter((n) => n.stale && (ids === 'all' || ids.includes(n.id))).map((n) => n.id);
+  const flagged = (await loadFlagged(now)).filter((n) => ids === 'all' || ids.includes(n.id)).map((n) => n.id);
   return expireNotes(flagged, FILED_STALE_REASON, now);
 }
 
 /**
  * The sweep: file every note that has carried the flag, unanswered, for more
- * than `SWEEP_GRACE_DAYS`. The same read as the Inbox, so it can only file
- * what he was shown flagged, and the same rule as "File it". Returns the
+ * than `SWEEP_GRACE_DAYS`. It keeps to the Inbox's 30 days, so it can only
+ * file what he was shown flagged there; anything older waits for his own tap. Returns the
  * filed titles for the pulse.
  */
 export async function sweepStale(now = new Date()): Promise<{ filed: number; flagged: number; titles: string[] }> {
@@ -378,6 +392,22 @@ export async function sweepStale(now = new Date()): Promise<{ filed: number; fla
   const due = flagged.filter((n) => sweepDue(n.stale, now));
   const filed = await expireNotes(due.map((n) => n.id), SWEPT_STALE_REASON, now);
   return { filed, flagged: flagged.length, titles: due.map((n) => n.title) };
+}
+
+/**
+ * "Hide": take any note off every list, whatever became of it — a plan done
+ * for him has no answer left to give, and still had no way off the page. Not a
+ * verdict: his rating stays as it was and the kind's weight does not move.
+ * `archived`, which every reader already leaves out. Hiding a note that is
+ * already off the lists changes nothing; false only when there is no such note.
+ */
+export async function hideNote(id: string, now = new Date()): Promise<boolean> {
+  if (!(await thinkNoteKind(id))) return false;
+  await db
+    .update(daydreamThoughts)
+    .set({ status: 'archived', suppressedReason: HIDDEN_REASON, updatedAt: now })
+    .where(and(eq(daydreamThoughts.id, id), THINK_KIND, notInArray(daydreamThoughts.status, ['archived', 'expired'])));
+  return true;
 }
 
 /** "Still relevant": keep it off the flag for another fortnight. Returns the

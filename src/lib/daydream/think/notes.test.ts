@@ -4,6 +4,7 @@ import {
   isForPhone,
   isOnFeed,
   livingPlanId,
+  phonePage,
   noteHref,
   parseFeedbackBody,
   parseScope,
@@ -218,6 +219,25 @@ describe('input', () => {
   });
 });
 
+describe('phonePage', () => {
+  const n = (id: string, bucket: 'decide' | 'motion' | 'done', living = false) => ({ id, bucket, living });
+  const ids = (xs: Array<{ id: string }>) => xs.map((x) => x.id);
+
+  it('carries every note waiting for him, however old, in the order given', () => {
+    const all = [...Array.from({ length: 50 }, (_, i) => n(`d${i}`, 'done')), n('old1', 'decide'), n('old2', 'decide')];
+    const page = phonePage(all, 40);
+    expect(page).toHaveLength(40);
+    expect(ids(page).slice(-3)).toEqual(['d37', 'old1', 'old2']);
+  });
+
+  it('keeps the plan and what is under way ahead of finished notes, and never passes the limit', () => {
+    const all = [n('a', 'done'), n('b', 'done'), n('plan', 'done', true), n('run', 'motion'), n('ask', 'decide')];
+    expect(ids(phonePage(all, 3))).toEqual(['plan', 'run', 'ask']);
+    expect(ids(phonePage(all, 1))).toEqual(['ask']);
+    expect(ids(phonePage(all, 40))).toEqual(['a', 'b', 'plan', 'run', 'ask']);
+  });
+});
+
 describe('the living week plan', () => {
   const plan = (id: string, h: number, over: Partial<ThinkRow> = {}) => row({ id, kind: 'think_health_plan', title: `Plan ${id}`, createdAt: hoursAgo(h), ...over });
 
@@ -226,6 +246,13 @@ describe('the living week plan', () => {
     expect(livingPlanId([plan('a', 8 * 24)], NOW)).toBeNull();
     expect(livingPlanId([plan('a', 30, { status: 'archived', suppressedReason: 'superseded: b' })], NOW)).toBeNull();
     expect(livingPlanId([plan('a', 30, { status: 'dismissed', feedback: 'not_useful' })], NOW)).toBeNull();
+  });
+
+  it('is unpinned the day after the date it gave, and no older plan takes its place', () => {
+    const until = (h: number) => new Date(NOW.getTime() + h * 3_600_000);
+    expect(livingPlanId([plan('a', 30, { relevantUntil: NOW })], NOW)).toBe('a');
+    expect(livingPlanId([plan('a', 72, { relevantUntil: until(-30) }), plan('b', 100)], NOW)).toBeNull();
+    expect(livingPlanId([plan('a', 72, { relevantUntil: until(48) })], NOW)).toBe('a');
   });
 
   it('leads the Today card, even when it is older than 48 hours', () => {

@@ -23,6 +23,9 @@ describe('counts', () => {
     expect(counts(row())).toBe(true);
     expect(counts(row({ status: 'suppressed', suppressedReason: 'feed_only: daily cap' }))).toBe(true);
     expect(counts(row({ status: 'suppressed', suppressedReason: 'refuted' }))).toBe(false);
+    // Hidden by him: it reached him, so tidying up does not move the score.
+    expect(counts(row({ status: 'archived', suppressedReason: 'owner: hidden' }))).toBe(true);
+    expect(counts(row({ status: 'archived', suppressedReason: 'superseded: x' }))).toBe(false);
   });
   it('counts a legacy note only when it reached him', () => {
     expect(counts(row({ kind: 'pattern_break', deliveredAt: null }))).toBe(false);

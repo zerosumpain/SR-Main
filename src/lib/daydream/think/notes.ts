@@ -235,6 +235,10 @@ export const FEED_HELD_REASONS = ['feed_only', 'notify:', 'below_threshold'] as 
 /** Statuses a feed never shows: filed away, expired, or put off by the owner. */
 const OFF_FEED_STATUSES = new Set(['archived', 'expired', 'snoozed']);
 
+/** Why a note he hid himself is off the feed. Hiding is not an answer: his
+ *  rating, if he gave one, stays, and `impact.ts` still counts the note. */
+export const HIDDEN_REASON = 'owner: hidden';
+
 /** Is this row a note the feed shows? Rated notes stay, with their verdict. */
 export function isOnFeed(row: Pick<ThinkRow, 'kind' | 'status' | 'suppressedReason'>): boolean {
   if (!isThinkKind(row.kind)) return false;
@@ -277,17 +281,32 @@ export function todayNotes<R extends ThinkRow>(rows: R[], muted: ReadonlySet<str
 /**
  * The living week plan (`subjects.ts`): the newest health_plan note from the
  * last week that is still on the feed. One at a time — a revision archives the
- * one before it.
+ * one before it. A plan that said how long it was for stops being pinned the
+ * day after, and an older plan does not take its place.
  */
-export function livingPlanId(rows: readonly Pick<ThinkRow, 'id' | 'kind' | 'status' | 'suppressedReason' | 'createdAt'>[], now: Date): string | null {
+export function livingPlanId(rows: readonly Pick<ThinkRow, 'id' | 'kind' | 'status' | 'suppressedReason' | 'createdAt' | 'relevantUntil'>[], now: Date): string | null {
   const floor = now.getTime() - PLAN_FRESH_DAYS * 86_400_000;
-  let best: { id: string; at: number } | null = null;
+  let best: { id: string; at: number; until: Date | null } | null = null;
   for (const r of rows) {
     if (r.kind !== 'think_health_plan' || r.status === 'dismissed' || !isOnFeed(r)) continue;
     const at = r.createdAt.getTime();
-    if (at >= floor && at <= now.getTime() && (!best || at > best.at)) best = { id: r.id, at };
+    if (at >= floor && at <= now.getTime() && (!best || at > best.at)) best = { id: r.id, at, until: r.relevantUntil ?? null };
   }
-  return best?.id ?? null;
+  if (!best || (best.until && localDayOf(now) > localDayOf(best.until))) return null;
+  return best.id;
+}
+
+/**
+ * The notes one read of the phone's Daydream page carries. What waits for his
+ * call goes first whatever its age, then the pinned plan and what is under
+ * way, then the newest of the rest: the page counts "to decide" over every
+ * note, so a page of only the newest said "4 to decide" and showed none of
+ * them. Returned in the order given.
+ */
+export function phonePage<N extends { bucket: Bucket; living: boolean }>(all: readonly N[], limit: number): N[] {
+  const rank = (n: N) => (n.bucket === 'decide' ? 0 : n.living || n.bucket === 'motion' ? 1 : 2);
+  const kept = new Set([0, 1, 2].flatMap((r) => all.filter((n) => rank(n) === r)).slice(0, limit));
+  return all.filter((n) => kept.has(n));
 }
 
 // ── The wire ───────────────────────────────────────────────────────────────
