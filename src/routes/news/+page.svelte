@@ -18,7 +18,10 @@
   import { navigating } from '$app/state';
   import { figureOf, flapCode, flapTime, heatOf, measureOf, pickBoard } from './board';
   import Board from './Board.svelte';
+  import Field from './Field.svelte';
   import StoryNotes from './StoryNotes.svelte';
+  import Topics from './Topics.svelte';
+  import TopStories from './TopStories.svelte';
 
   let { data }: { data: PageData } = $props();
 
@@ -52,7 +55,7 @@
   // Opening the article from the row is a read too. Rows opened this visit are
   // marked at once; the server records them for next time.
   let openedKeys = $state<string[]>([]);
-  const readKeys = $derived(new Set([...data.readKeys, ...openedKeys]));
+  const readKeys = $derived(new Set([...data.readKeys, ...data.brief.read, ...openedKeys]));
 
   function markRead(story: { key: string; source: NewsSource; id: string }): void {
     if (!openedKeys.includes(story.key)) openedKeys = [...openedKeys, story.key];
@@ -63,6 +66,8 @@
     }
   }
   const keptKeys = $derived(new Set(data.keptKeys));
+  // The view's own stories, and the ones the top of the page names, which it may not hold.
+  const moving = $derived([...data.feed.stories, ...data.brief.stories.filter((s) => !data.feed.stories.some((f) => f.key === s.key))]);
   const correlatedCount = $derived(Object.keys(data.correlations).length);
 
   const stories = $derived.by(() => {
@@ -208,11 +213,18 @@
 >
 <Layout>
 <Posters>
-  <section class="poster wall" data-ground="orange" aria-labelledby="news-title">
+  <TopStories brief={data.brief} pulses={data.brief.pulses} read={readKeys} onread={markRead} />
+
+  <section class="poster moving" data-ground="sky" aria-labelledby="field-title">
+    <Field stories={moving} pulses={{ ...data.brief.pulses, ...data.pulses }} relevance={{ ...data.brief.relevance, ...data.relevance }} correlations={{ ...data.brief.correlations, ...data.correlations }} first={data.brief.first} onread={markRead} />
+    <Topics topics={data.topics} />
+  </section>
+
+  <section class="poster wall" data-ground="orange" aria-labelledby="board-title">
     <header>
       <div class="words">
-        <p class="label">{saved ? 'News, saved' : `News, ${NEWS_SOURCE_DEFS.length} sources`}</p>
-        <h1 class="title" id="news-title">Read first. Decide what lasts.</h1>
+        <p class="label">{saved ? 'Saved' : `${NEWS_SOURCE_DEFS.length} sources`}</p>
+        <h2 class="title" id="board-title">{boardIs}</h2>
       </div>
       <dl class="facts">
         {#each facts as f (f.label)}
@@ -257,11 +269,9 @@
       </div>
     {/snippet}
 
-    <h2 class="sr-only">{boardIs}</h2>
-    <Board stories={picked.top} now={data.feed.updatedAt} {by} {most} correlations={data.correlations} read={readKeys} kept={keptKeys} notes={data.notes} onread={markRead} head={controls} />
+    <Board stories={picked.top} now={data.feed.updatedAt} {by} {most} correlations={data.correlations} read={readKeys} kept={keptKeys} notes={data.notes} pulses={data.pulses} votes={data.votes} onread={markRead} head={controls} />
 
     <div class="keys">
-      {#if picked.top.length}<p class="key-words">{boardIs}.</p>{/if}
       {#if most && picked.top.length}
         <Key colour="ink" round><span class="wide">{eachWords('lamp', lampWorth(most, false), units[0], units[1])}</span><span class="phone">{eachWords('lamp', lampWorth(most, true), units[0], units[1])}</span></Key>
       {/if}
@@ -272,7 +282,7 @@
   <section class="poster rest" data-ground="ink" aria-labelledby="desk-title">
     <header>
       <h2 class="title" id="desk-title">{deskTitle}</h2>
-      <p class="sub" role="status">{updating ? 'Updating stories…' : `${stories.length} ${plural(stories.length, 'story', 'stories')} shown, ${orderIs}`}{#if source !== 'all' && !votes(source)}. Latest articles{data.feed.view === 'best' ? ' from 24h' : ''}, no voting scores{/if}{#if !updating && !sourcesLive}. Some sources are unavailable{/if}{#if !updating}.{/if}</p>
+      <p class="sub" role="status">{updating ? 'Updating stories…' : `${stories.length} ${plural(stories.length, 'story', 'stories')} shown, ${orderIs}`}{#if source !== 'all' && !votes(source)}. Latest articles{data.feed.view === 'best' ? ' from 24h' : ''}, no voting scores{/if}{#if !updating && !sourcesLive}. Some sources are unavailable{/if}{#if !updating}.{/if}{#if data.leftOut.length}{' '}{data.leftOut.reduce((n, t) => n + t.stories, 0)} left out for {data.leftOut.map((t) => t.word).join(', ')}. <a href="#topics">Change your topics</a>{/if}</p>
     </header>
 
     {#if data.feed.view === 'for-you'}
@@ -286,7 +296,7 @@
         {:else}
           <strong>{correlatedCount} of {data.feed.stories.length}</strong> match something
           your knowledge base holds, ranked against {data.anchorCount} elements. Everything
-          else follows in the wire's own order — nothing is hidden.
+          else follows in the wire's own order.
         {/if}
       </p>
     {/if}
@@ -315,7 +325,7 @@
                 onclick={() => markRead(story)}
                 onauxclick={(e) => { if (e.button === 1) markRead(story); }}
               >{story.title}</a></h3>
-              <StoryNotes {story} why={data.correlations[story.key]} read={readKeys.has(story.key)} kept={keptKeys.has(story.key)} note={data.notes[story.key]} />
+              <StoryNotes {story} why={data.correlations[story.key]} read={readKeys.has(story.key)} kept={keptKeys.has(story.key)} note={data.notes[story.key]} pulse={data.pulses[story.key]} vote={data.votes[story.key]} />
             </div>
             <dl class="figures">
               {@render figure('points', votes(story.source) || story.score ? (countFlaps(story.score).trim() || '0') : null, 5, data.sort === 'points')}
@@ -345,7 +355,8 @@
 
   /* ---- the orange wall ---- */
   .words { flex: 1 1 420px; min-width: 0; display: grid; gap: 8px; }
-  .wall .title { --title: clamp(2rem, 4cqi, 5rem); }
+  .wall .title { --title: clamp(1.875rem, 3.4cqi, 4rem); }
+  .moving { padding-block: clamp(28px, 3.4vw, 52px); }
   .facts { flex: none; display: flex; gap: clamp(16px, 2.2cqi, 40px); margin: 0; }
   dt { font-family: var(--font-mono); font-size: var(--fs-label-xs); line-height: 1.4; }
   dd { margin: 0; display: grid; }
@@ -353,7 +364,6 @@
   dd span { font-size: var(--fs-label); line-height: 1.35; color: var(--p-soft); }
   .wall > :global(.board) { margin-top: clamp(14px, 1.6vw, 24px); }
   .keys { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 28px; margin-top: 14px; }
-  .key-words { margin: 0; font-size: var(--fs-body-sm); }
   .keys :global(.hold) { margin-inline-start: auto; }
   .phone { display: none; }
 

@@ -211,7 +211,7 @@ export function pickPrompt(opts: { stories: readonly WireStory[]; matches: Match
 }
 
 /** The JSON object in a reply, or null. */
-function objectIn(reply: string): Record<string, unknown> | null {
+export function objectIn(reply: string): Record<string, unknown> | null {
   const at = reply.indexOf('{');
   const end = reply.lastIndexOf('}');
   if (at < 0 || end <= at) return null;

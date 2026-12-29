@@ -98,7 +98,7 @@ function start(section: TodaySection, opts: { ownerKey: string; fresh: boolean }
       // `force: false` — the Today card takes whatever the desk last fetched.
       // Pulling four wires to draw three headlines on a screen somebody is about
       // to scroll past is the opposite of what this endpoint is for.
-      return loadNewsDesk({ view: 'top', sort: 'heat', limit: 3, force: false, ownerKey: opts.ownerKey });
+      return loadNewsDesk({ view: 'top', sort: 'heat', limit: 3, force: false, ownerKey: opts.ownerKey, brief: false });
     case 'connections':
       // The watcher's stored answer — the same set /api/native/connections lists.
       return connectorAttention();

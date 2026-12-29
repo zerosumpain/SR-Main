@@ -34,6 +34,6 @@ export const GET: RequestHandler = withNativeAccess('news', async (event, identi
     ownerData: can.ownerData,
   });
 
-  const saved = await favouriteKeysFor(identity.ownerEmail, desk.feed.stories.map(s => s.key));
+  const saved = await favouriteKeysFor(identity.ownerEmail, [...desk.feed.stories, ...desk.brief.stories].map(s => s.key));
   return deskWire(desk, can, saved);
 });

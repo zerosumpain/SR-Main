@@ -15,8 +15,12 @@ test('news controls preserve the desk, filters and scroll without a page transit
     await expect(page.locator('.story-source').first()).toHaveText('HN', { timeout: 500 });
   }).toPass();
   await page.getByRole('searchbox').fill('hacker');
-  await page.locator('.desk').evaluate((element) => element.scrollIntoView({ behavior: 'instant' }));
-  const scroll = await page.evaluate(() => window.scrollY);
+  // At the controls, which are under the summary and the field: a click on one off screen scrolls to it.
+  await page.locator('.desk-tools').evaluate((element) => element.scrollIntoView({ behavior: 'instant', block: 'center' }));
+  // Where the board is on the screen. What is over it may be a line longer in
+  // another view, and the browser then scrolls by that much to hold it still.
+  const place = () => page.locator('.wall').evaluate((element) => element.getBoundingClientRect().top);
+  const held = await place();
   await page.evaluate(() => {
     document.querySelector('#news-title')!.setAttribute('data-preserved', 'yes');
     document.documentElement.dataset.transitions = '0';
@@ -36,7 +40,7 @@ test('news controls preserve the desk, filters and scroll without a page transit
     await expect(page.getByRole('searchbox')).toHaveValue('hacker');
     await expect(page.getByRole('combobox', { name: 'Filter by lane or source' })).toHaveValue('hacker-news');
     await expect(page.locator('#news-title')).toHaveAttribute('data-preserved', 'yes');
-    expect(Math.abs(await page.evaluate(() => window.scrollY) - scroll)).toBeLessThan(3);
+    expect(Math.abs(await place() - held)).toBeLessThan(3);
   }
   await page.goBack();
   await expect(page).toHaveURL(/view=best/);
@@ -138,4 +142,23 @@ test('Ars stories open in the reader and retain their source when saved', async 
       expect(await restored.json()).toMatchObject({ favourited: false });
     }
   }
+});
+
+test('a topic followed and left out changes the lists, and is taken off again', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.goto('/news');
+  await expect(page.locator('.board .flaps').first()).toBeVisible({ timeout: 20_000 });
+  const topics = page.locator('#topics'), word = 'Zymurgy';
+  const put = async (press: 'Follow' | 'Leave out', list: string) => {
+    await topics.getByRole('textbox', { name: 'A topic' }).fill(word);
+    await topics.getByRole('button', { name: press, exact: true }).click();
+    const item = topics.locator('.lists > div', { has: page.getByRole('heading', { name: list }) }).getByText(word, { exact: true });
+    await expect(item).toBeVisible({ timeout: 20_000 });
+  };
+  await put('Follow', 'Following');
+  // One word is on one list: leaving it out stops following it.
+  await put('Leave out', 'Leaving out');
+  await expect(topics.getByText(word, { exact: true })).toHaveCount(1);
+  await topics.getByRole('button', { name: `Remove ${word}` }).click();
+  await expect(topics.getByText(word, { exact: true })).toHaveCount(0, { timeout: 20_000 });
 });

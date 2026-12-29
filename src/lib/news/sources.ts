@@ -99,7 +99,7 @@ function decodeHtml(text: string): string {
     .replace(/&(amp|apos|gt|lt|nbsp|quot);/gi, (_, name: string) => named[name.toLowerCase()]);
 }
 
-function plainText(html: string | undefined): string {
+export function plainText(html: string | undefined): string {
   if (!html) return '';
   return decodeHtml(
     html
@@ -191,7 +191,7 @@ export function normalizeLobsters(item: LobstersItem, rank = 0): NewsStory | nul
   };
 }
 
-async function fetchJson<T>(url: string): Promise<T> {
+export async function fetchJson<T>(url: string): Promise<T> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
   try {

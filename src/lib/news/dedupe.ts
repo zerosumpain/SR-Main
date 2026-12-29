@@ -45,6 +45,7 @@ export function dedupeStories(stories: readonly NewsStory[]): NewsStory[] {
       score: story.score,
       commentCount: story.commentCount,
     });
+    winner.own ??= { score: winner.score, commentCount: winner.commentCount };
     winner.commentCount += story.commentCount;
     winner.score = Math.max(winner.score, story.score);
   }

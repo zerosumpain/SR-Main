@@ -25,7 +25,7 @@ describe('URL contract', () => {
   it('ranks correlated first, keeps the rest, never filters', () => {
     const s = (key: string, heat: number) => ({ key, heat } as any);
     const stories = [s('a', 0.1), s('b', 0.9), s('c', 0.5)];
-    const out = rankForYou(stories, { c: { score: 9, names: [], why: '', evidence: null } });
+    const out = rankForYou(stories, { c: 0.9 });
     expect(out.map((x) => x.key)).toEqual(['c', 'b', 'a']);
     expect(out).toHaveLength(3);
   });

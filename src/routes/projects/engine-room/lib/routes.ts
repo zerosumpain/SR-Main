@@ -100,6 +100,7 @@ export const ROUTE_LEDGER: Record<string, LedgerEntry> = {
   '/api/native/chat/attachments/[id]': phone('app/api', 'Show an attachment in the transcript'),
   '/api/native/news': phone('app/api', 'The news desk, sized for a phone'),
   '/api/native/news/actions': phone('app/api', 'Favourite, keep, note or research a story'),
+  '/api/native/news/topics': phone('app/api', 'The topics I follow in the news, and the ones I leave out'),
   '/api/native/news/story/[source]/[id]': phone('app/api', 'Read one story'),
   '/api/native/briefing': phone('daydream/inbox', 'The Morning report: one day’s briefing with its factor cards'),
   '/api/native/daydream': phone('daydream/inbox', 'Daydream notes on the phone, including the Health tab’s strip'),

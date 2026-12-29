@@ -32,6 +32,7 @@ export const GET: RequestHandler = async (event) => {
     ownerData: can.ownerData,
     // jkai's front page weaves a few of these in every time it is opened.
     visit: false,
+    brief: false,
   });
   const [saved, shared] = await Promise.all([
     favouriteKeysFor(ownerKey, desk.feed.stories.map((s) => s.key)),

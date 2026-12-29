@@ -1,14 +1,14 @@
 {
  "$comment": "Written by scripts/check-design-system.mjs --update / --report. Read by /admin/estate/design-system.",
- "generatedAt": "2026-12-28T10:10:33.981Z",
- "total": 46,
+ "generatedAt": "2026-12-28T23:05:35.362Z",
+ "total": 50,
  "byCategory": {
   "colour": 19,
   "radius": 0,
   "font": 0,
-  "shadow": 0,
+  "shadow": 2,
   "measure": 1,
-  "grid": 26
+  "grid": 28
  },
  "byArea": {
   "lib/components:JkaiMenu.svelte": {
@@ -62,6 +62,18 @@
   "routes:jkai/daydreams": {
    "total": 1,
    "measure": 1
+  },
+  "routes:news/Field.svelte": {
+   "total": 2,
+   "shadow": 2
+  },
+  "routes:news/TopStories.svelte": {
+   "total": 1,
+   "grid": 1
+  },
+  "routes:news/Topics.svelte": {
+   "total": 1,
+   "grid": 1
   }
  },
  "files": [
@@ -104,6 +116,11 @@
    "file": "src/lib/components/tv/TvApp.svelte",
    "total": 2,
    "grid": 2
+  },
+  {
+   "file": "src/routes/news/Field.svelte",
+   "total": 2,
+   "shadow": 2
   },
   {
    "file": "src/lib/components/admin/OpencodeGoMeters.svelte",
@@ -164,6 +181,16 @@
    "file": "src/routes/jkai/daydreams/schedule/+page.svelte",
    "total": 1,
    "measure": 1
+  },
+  {
+   "file": "src/routes/news/TopStories.svelte",
+   "total": 1,
+   "grid": 1
+  },
+  {
+   "file": "src/routes/news/Topics.svelte",
+   "total": 1,
+   "grid": 1
   }
  ],
  "pages": [
