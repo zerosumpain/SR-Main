@@ -8,7 +8,7 @@
 // Main READS `facts` and WRITES only the three consideration columns. Intake
 // and extraction are SR-Jkai-Core's (`intel/source-backlog.ts`).
 
-import { and, desc, eq, gte, ilike, inArray, isNotNull, isNull, lt, lte, or, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, ilike, inArray, isNotNull, isNull, lt, lte, notInArray, or, sql } from 'drizzle-orm';
 import { db } from '$lib/db';
 import { appSettings, daydreamThoughts, sourceBacklog } from '$lib/db/schema';
 import { inOrder, rankItem, type Ranked } from './rank';
@@ -35,6 +35,7 @@ import {
   type MailRoomDeck,
   type TotalRow,
 } from './mail-room';
+import { REFERENCE_WORDS, actionable, routineIds, travelMail, type TravelMail, type TravelMessage, type TravelType } from './travel-bookings';
 
 const owner = () => spaceIn(sourceBacklog.spaceId, OWNER_INTEL_SCOPE);
 export const read = () => and(owner(), eq(sourceBacklog.state, 'extracted'), isNotNull(sourceBacklog.facts));
@@ -90,12 +91,40 @@ function likeTerm(q: string): string {
 
 const utcDay = (d: Date) => d.toISOString().slice(0, 10);
 
+/** Far enough back that a trip booked a year ahead still has its confirmation. */
+const TRAVEL_DAYS = 400;
+const TRAVEL_SCAN = 1500;
+
+/** His travel mail, sorted into bookings. */
+export async function travelBookings(now: Date): Promise<TravelMail> {
+  const words = `\\m(${REFERENCE_WORDS.join('|')})\\M`;
+  const rows = await db
+    .select(COLUMNS)
+    .from(sourceBacklog)
+    .where(
+      and(
+        read(),
+        eq(sourceBacklog.source, 'gmail'),
+        gte(sourceBacklog.observedAt, new Date(now.getTime() - TRAVEL_DAYS * 86_400_000)),
+        // Feedback and refund mail is not always filed under travel; its reference is what ties it to a trip.
+        or(eq(sourceBacklog.category, 'travel'), sql`${sourceBacklog.title} ~* ${words}`, sql`${sourceBacklog.facts}->>'summary' ~* ${words}`),
+      ),
+    )
+    .orderBy(desc(sourceBacklog.observedAt))
+    .limit(TRAVEL_SCAN);
+  return travelMail(rows.map(toItem), utcDay(now));
+}
+
 /** How far behind today a missed deadline is still listed. */
 const OVERDUE_WINDOW_DAYS = 14;
 
-/** What needs something from him: dated inside the window, or undated and recent. */
+/**
+ * What needs something from him: dated inside the window, or undated and
+ * recent. Routine feedback on a finished journey is left out.
+ */
 export async function dueItems(opts: { daysAhead: number; limit: number }, now = new Date()): Promise<BacklogItem[]> {
   const today = utcDay(now);
+  const routine = routineIds(await travelBookings(now));
   const rows = await db
     .select(COLUMNS)
     .from(sourceBacklog)
@@ -103,6 +132,7 @@ export async function dueItems(opts: { daysAhead: number; limit: number }, now =
       and(
         read(),
         eq(sourceBacklog.needsAction, true),
+        routine.length ? notInArray(sourceBacklog.id, routine) : undefined,
         // Ticked off on the one list (`$lib/today/mail-asks.server`).
         sql`${sourceBacklog.facts} ->> 'doneAt' IS NULL`,
         or(
@@ -259,7 +289,7 @@ export interface Queue {
   repeats: Map<string, string[]>;
   fresh: number;
   older: number;
-  /** New rows not worth a look by themselves (`worthALook`): searchable, and never put to a model. */
+  /** Rows not worth a look by themselves (`worthALook`, or routine feedback after a trip): searchable, and never put to a model. */
   file: string[];
 }
 
@@ -267,26 +297,31 @@ export interface Queue {
  * Everything waiting for a look, ranked (`rank.ts`): new rows and the back
  * catalogue in ONE queue, so a renewal next week from last year's email goes
  * before this week's receipt, and last year's receipt goes last. A new row has
- * to be worth a look; an older one is owed one whatever its age.
+ * to be worth a look; an older one is owed one whatever its age. Routine
+ * feedback on a finished journey is filed, new or old.
  * `begin`: a look is about to be given (`seeingSince`).
  */
 export async function loadQueue(now = new Date(), begin = false): Promise<Queue> {
   const since = await seeingSince(now, begin);
-  const [freshRows, olderRows] = await Promise.all([
+  const [freshRows, olderRows, travel] = await Promise.all([
     db.select(COLUMNS).from(sourceBacklog).where(and(read(), isNull(sourceBacklog.consideredAt))).orderBy(desc(sourceBacklog.observedAt)).limit(QUEUE_MAX),
     db.select(COLUMNS).from(sourceBacklog).where(and(read(), unseen(since))).orderBy(desc(sourceBacklog.observedAt)).limit(QUEUE_MAX),
+    travelBookings(now),
   ]);
+  const routine = new Set(routineIds(travel));
+  const worthIt = (i: BacklogItem) => !routine.has(i.id) && worthALook(i, now);
   const row = (older: boolean) => (item: BacklogItem): QueueRow => ({ item, older, rank: rankItem(item, now), critical: timeCritical(item, now) });
   const fresh = freshRows.map(toItem);
-  const worth = fresh.filter((i) => worthALook(i, now));
-  const { rows, repeats } = newestOfEach(inOrder([...worth.map(row(false)), ...olderRows.map(toItem).map(row(true))]), (r) => r.item);
+  const worth = fresh.filter(worthIt);
+  const passed = olderRows.map(toItem);
+  const { rows, repeats } = newestOfEach(inOrder([...worth.map(row(false)), ...passed.filter((i) => !routine.has(i.id)).map(row(true))]), (r) => r.item);
   const older = rows.filter((r) => r.older).length;
   return {
     rows,
     repeats,
     fresh: rows.length - older,
     older,
-    file: fresh.filter((i) => !worthALook(i, now)).map((i) => i.id),
+    file: [...fresh.filter((i) => !worthIt(i)), ...passed.filter((i) => routine.has(i.id))].map((i) => i.id),
   };
 }
 
@@ -399,5 +434,37 @@ export async function mailRoomData(now = new Date()): Promise<MailRoomData> {
     },
     notes: noteRows.map((n) => ({ id: n.id, title: n.title, body: n.narrative ?? '', day: n.createdAt.toISOString().slice(0, 10), status: n.status, items: n.items })),
     recent: recentRows.map(toItem).map((i) => roomItem(i, today)),
+  };
+}
+
+// ── The room's travel view ──────────────────────────────────────────────────
+
+export interface TravelRow extends RoomItem {
+  type: TravelType | null;
+  suppressed: boolean;
+}
+
+export interface TravelRoomData {
+  open: TravelRow[];
+  bookings: Array<{ ref: string; from: string; complete: boolean; returnDate: string | null; returnUnclear: boolean; suppressed: number; messages: TravelRow[] }>;
+  loose: TravelRow[];
+  looseTotal: number;
+}
+
+/** Rows shown of travel mail with no single booking reference, newest first. */
+const LOOSE_SHOWN = 60;
+
+export async function travelRoomData(now = new Date()): Promise<TravelRoomData> {
+  const today = utcDay(now);
+  const [mail, due] = await Promise.all([travelBookings(now), dueItems({ daysAhead: 60, limit: 200 }, now)]);
+  const row = (m: TravelMessage): TravelRow => ({ ...roomItem(m.item, today), type: m.type, suppressed: m.suppressed });
+  return {
+    open: actionable(mail, new Set(due.map((i) => i.id))).map(row),
+    bookings: mail.bookings.map((b) => {
+      const messages = b.messages.map(row);
+      return { ...b, from: messages[0].from, suppressed: messages.filter((m) => m.suppressed).length, messages };
+    }),
+    loose: mail.loose.slice(0, LOOSE_SHOWN).map(row),
+    looseTotal: mail.loose.length,
   };
 }

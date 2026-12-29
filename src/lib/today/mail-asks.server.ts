@@ -7,7 +7,9 @@ import { db } from '$lib/db';
 import { pgTextArray } from '$lib/db/sql-array';
 import { familyCalendar } from '$lib/daydream/family-calendar.server';
 import { sourceHref } from '$lib/daydream/mail-room';
+import { travelBookings } from '$lib/daydream/mail-room.server';
 import { otherParties } from '$lib/daydream/mail-words';
+import { routineIds } from '$lib/daydream/travel-bookings';
 import { CHANGED_CATEGORIES, COMING_CATEGORIES, COMING_DAYS, comingUp, termsChanged, type Changed, type Coming, type DatedMail } from './mail-dates';
 import { pickImportant, type Importance } from './mail-important';
 
@@ -31,10 +33,12 @@ export interface MailAsk extends Importance {
   url: string | null;
 }
 
-/** The emails that need something from him, soonest first. */
+/** The emails that need something from him, soonest first. Routine feedback on a finished journey is left out. */
 export async function mailAsks(now: Date): Promise<MailAsk[]> {
-  const found = await rows(sql`(s.needs_action AND (s.observed_at > now() - interval '30 days' OR s.action_by >= current_date - 3))
-    OR (s.facts->>'sentTo' = 'reply' AND s.observed_at > now() - interval '30 days')`, 1000);
+  const [travel, read] = await Promise.all([travelBookings(now), rows(sql`(s.needs_action AND (s.observed_at > now() - interval '30 days' OR s.action_by >= current_date - 3))
+    OR (s.facts->>'sentTo' = 'reply' AND s.observed_at > now() - interval '30 days')`, 1000)]);
+  const routine = new Set(routineIds(travel));
+  const found = read.filter((m) => !routine.has(m.id));
   const by = new Map(found.map((m) => [m.id, m]));
   return pickImportant(found, now).map((p) => {
     const m = by.get(p.id)!;
