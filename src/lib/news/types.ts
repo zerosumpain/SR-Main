@@ -57,6 +57,10 @@ export interface NewsStory {
   heat: number;
   /** Other wires carrying this same article. Empty for all but duplicates. */
   alsoOn: NewsAlso[];
+  /** Its own wire's figures, kept when a duplicate was merged in and `score` and
+   *  `commentCount` became the pair's. A speed read off those would jump the
+   *  moment a second wire carried it (`pulse.ts`). */
+  own?: { score: number; commentCount: number };
 }
 
 export interface NewsSourceState {

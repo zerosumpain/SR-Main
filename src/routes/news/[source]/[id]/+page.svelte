@@ -19,6 +19,7 @@
 
   let busy = $state<string | null>(null);
   let favourite = $state(data.isFavourite);
+  let vote = $state<number>(data.vote);
   let notice = $state<{ text: string; href?: string; link?: string; error?: boolean } | null>(null);
   const story = $derived(data.article.story);
   const paragraphs = $derived(
@@ -42,7 +43,7 @@
     `Read this news story and help me think through what matters, what is uncertain, and what I should do with it: ${story.title} — ${story.url}`,
   );
 
-  async function runAction(action: 'graph' | 'note' | 'research' | 'favourite') {
+  async function runAction(action: 'graph' | 'note' | 'research' | 'favourite' | 'more' | 'less') {
     busy = action;
     notice = null;
     try {
@@ -57,9 +58,13 @@
         existing?: boolean;
         queued?: boolean;
         favourited?: boolean;
+        vote?: number;
       };
       if (!response.ok || result.error) throw new Error(result.error ?? `Action failed (${response.status})`);
-      if (action === 'favourite') {
+      if (action === 'more' || action === 'less') {
+        vote = result.vote ?? 0;
+        notice = { text: vote === 1 ? 'Stories like this will go higher.' : vote === -1 ? 'Stories like this will go lower.' : 'The mark is off.', href: '/news#topics', link: 'Your topics →' };
+      } else if (action === 'favourite') {
         favourite = result.favourited === true;
         notice = favourite
           ? { text: 'Added to favourites.', href: result.href, link: 'View favourites →' }
@@ -202,6 +207,16 @@
         </span>
         <span aria-hidden="true">→</span>
       </button>
+      <button class="action like" class:selected={vote === 1} type="button" aria-pressed={vote === 1} disabled={busy !== null} onclick={() => runAction('more')}>
+        <span class="action-code">+</span>
+        <span><strong>More like this</strong><small>Put stories like it higher</small></span>
+        <span aria-hidden="true">→</span>
+      </button>
+      <button class="action like" class:selected={vote === -1} type="button" aria-pressed={vote === -1} disabled={busy !== null} onclick={() => runAction('less')}>
+        <span class="action-code">−</span>
+        <span><strong>Less like this</strong><small>Put stories like it lower</small></span>
+        <span aria-hidden="true">→</span>
+      </button>
       {#if data.can.research}
       <button class="action" type="button" disabled={busy !== null} onclick={() => runAction('research')}>
         <span class="action-code">RS</span>
@@ -276,7 +291,7 @@
   .action.primary { background: var(--text-primary); color: var(--bg); }
   .action.primary:hover:not(:disabled) { background: var(--text-secondary); }
   /* Saved is a selected state: ink (decision 4). */
-  .action.favourite.selected { background: var(--text-primary); color: var(--bg); }
+  .action.favourite.selected, .action.like.selected { background: var(--text-primary); color: var(--bg); }
   .action.quiet { border-bottom: 0; }
   .action:disabled { opacity: 0.55; cursor: wait; }
   .action-code { display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid currentColor; font-family: var(--font-mono); font-size: var(--fs-label-xs); font-weight: 700; }

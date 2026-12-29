@@ -3,7 +3,10 @@
   // where it is from, what it means to me, and the two other ways into it.
   import type { NewsStory } from '$lib/news/types';
   import type { StoryCorrelation } from '$lib/news/desk';
+  import type { Pulse } from '$lib/news/pulse';
+  import { speedShort } from '$lib/news/words';
   import { full, plural } from '$lib/now/maths';
+  import Marks from './Marks.svelte';
 
   interface Props {
     story: NewsStory;
@@ -14,10 +17,14 @@
     figures?: string;
     /** The note daydream wrote on it. */
     note?: string;
+    pulse?: Pulse;
+    /** More like this, less like this, or neither. */
+    vote?: 1 | -1;
   }
-  let { story, why, read, kept, figures, note }: Props = $props();
+  let { story, why, read, kept, figures, note, pulse, vote }: Props = $props();
   const said = $derived([
     figures,
+    speedShort(pulse),
     story.domain.replace(/^www\./, ''),
     story.author,
     story.alsoOn.length ? `also on ${story.alsoOn.map((a) => a.sourceLabel).join(' and ')}` : null,
@@ -32,11 +39,12 @@
     {#if read}<span class="mark faint">Read</span>{/if}
     <span>{said}</span>
   </p>
-  <p class="ways">
+  <div class="ways">
+    <Marks {story} vote={vote ?? 0} />
     {#if note}<a class="noted" href={note} aria-label="Read the daydream note on: {story.title}">Daydream note</a>{/if}
     <a href="/news/{story.source}/{story.id}" aria-label="Read and summarise: {story.title}">Summary</a>
     <a href={story.discussionUrl} target="_blank" rel="noopener" aria-label="Open comments for: {story.title}">{story.commentCount ? `${full(story.commentCount)} ${plural(story.commentCount, 'comment')}` : 'Comments'} <span aria-hidden="true">↗</span></a>
-  </p>
+  </div>
 </div>
 
 <style>
@@ -48,14 +56,15 @@
   .mark { padding: 1px 6px; border: 1px solid currentColor; font-family: var(--font-mono); font-size: var(--fs-label-xs); }
   .faint { opacity: 0.8; }
   /* Above the link that covers the whole line. */
-  .ways { position: relative; z-index: 2; flex: none; display: flex; gap: 18px; }
+  .ways { position: relative; z-index: 2; flex: none; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-end; gap: 4px 18px; max-width: 60%; }
   .ways a { color: var(--p-text); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
   .ways a:hover { text-decoration-thickness: 3px; }
   .ways .noted { color: var(--tracks); font-weight: 600; }
   @media (max-width: 820px) {
-    .notes { gap: 14px; }
+    .notes { flex-direction: column; gap: 2px; }
+    .said { max-width: 100%; }
     .tracks { display: block; overflow: hidden; text-overflow: ellipsis; }
-    .ways { gap: 14px; }
+    .ways { justify-content: flex-start; gap: 4px 14px; max-width: none; }
     .ways a { padding-block: 9px; }
   }
 </style>

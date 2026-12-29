@@ -63,6 +63,16 @@ function clamp01(n: number): number {
 }
 
 /**
+ * A note that is itself the news, read as `n`: a story kept from the desk, or
+ * one of the daily briefs the site wrote into the notebook until 2026-12-27.
+ *
+ * Neither says anything about him. On 2026-12-28 twenty-eight of those briefs
+ * were still most of what the graph had on the UN Security Council and the
+ * Houthis, and so each new headline about either was one he was said to follow.
+ */
+export const NEWS_NOTE = sql`(n.metadata->>'newsKey' IS NOT NULL OR (n.source = 'notebook' AND n.title LIKE 'News brief — %'))`;
+
+/**
  * Entities worth watching the news for: the best-connected ones, with a lift for
  * the two flags that record a human decision.
  *
@@ -144,7 +154,7 @@ async function entityAnchors(): Promise<Anchor[]> {
             SELECT 1 FROM intel_note_entities ne
             JOIN intel_notes n ON n.id = ne.note_id
             WHERE ne.entity_id = ${intelEntities.id}
-              AND n.metadata->>'newsKey' IS NULL
+              AND NOT coalesce(${NEWS_NOTE}, false)
               AND ${scoped('n.space_id')}
           )
           OR NOT EXISTS (

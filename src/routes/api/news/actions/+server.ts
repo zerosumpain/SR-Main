@@ -4,12 +4,21 @@ import { getNewsStory, isNewsSource, isNewsStoryId } from '$lib/news/sources';
 import { newsOwnerKey, toggleNewsFavourite } from '$lib/news/favourites';
 import { runScopedNewsAction } from '$lib/news/actions.server';
 import { recordRead } from '$lib/news/store';
+import { changeTopics, markStory } from '$lib/news/taste.server';
+import { newsCapabilities } from '$lib/news/capabilities.server';
 
 export const POST: RequestHandler = async (event) => {
   const { request, locals } = event;
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
   if (!body) return json({ error: 'Body must be JSON' }, { status: 400 });
   const action = typeof body.action === 'string' ? body.action : '';
+  // Their own topics, followed and left out: about no one story. Here and not at
+  // an address of its own, which `$lib/access/catalogue` would have to list, and
+  // four other apps hold that file byte for byte.
+  if (action === 'topics') {
+    const done = await changeTopics(await newsOwnerKey(locals), body);
+    return typeof done === 'string' ? json({ error: done }, { status: 400 }) : json(done);
+  }
   const source = typeof body.source === 'string' ? body.source : '';
   const id = typeof body.id === 'string' ? body.id : '';
   if (!isNewsSource(source) || !isNewsStoryId(source, id)) {
@@ -23,6 +32,10 @@ export const POST: RequestHandler = async (event) => {
       // story's identity.
       await recordRead(await newsOwnerKey(locals), `${source}:${id}`, source);
       return json({ ok: true });
+    }
+    if (action === 'more' || action === 'less') {
+      const [ownerKey, can] = await Promise.all([newsOwnerKey(locals), newsCapabilities(event)]);
+      return json(await markStory(ownerKey, source, id, action === 'more' ? 1 : -1, can.ownerData));
     }
     if (action === 'favourite') {
       const [ownerKey, story] = await Promise.all([

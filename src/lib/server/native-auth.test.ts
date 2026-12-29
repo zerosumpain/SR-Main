@@ -207,6 +207,7 @@ describe('every native route gates itself', () => {
         '/news/+server.ts',
         '/news/actions/+server.ts',
         '/news/story/[source]/[id]/+server.ts',
+        '/news/topics/+server.ts',
         // A route walk shared live: whoever walks (owner or member) starts,
         // feeds and ends their own session (device-checked); reading one is
         // the walker, the owner, or the walker's followers via `journeyAccess`.

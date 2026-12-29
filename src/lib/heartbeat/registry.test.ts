@@ -14,6 +14,8 @@ describe('heartbeat registry', () => {
     // `daydream-news` took over from the notebook brief, 2026-12-27.
     expect(getHandler('news-brief')).toBeNull();
     expect(getHandler('daydream-news')?.name).toBe('daydream-news');
+    // The news page's own clock, 2026-12-28.
+    expect(getHandler('news-pulse')?.defaultCadenceSeconds).toBe(1200);
     const names = listHandlers().map((h) => h.name);
     expect(new Set(names).size).toBe(names.length);
   });

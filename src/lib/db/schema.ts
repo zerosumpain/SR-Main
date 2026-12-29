@@ -143,6 +143,9 @@ export const newsStories = pgTable(
     commentCount: integer('comment_count').notNull().default(0),
     tags: jsonb('tags').$type<string[]>().notNull().default([]),
     summary: text('summary').notNull().default(''),
+    /** `[minute, points, comments]`, oldest first, one every ten minutes at most
+     *  and the last 48 kept (`$lib/news/pulse`): how fast it is moving. */
+    readings: jsonb('readings').$type<[number, number, number][]>().notNull().default([]),
     firstSeenAt: timestamp('first_seen_at', { withTimezone: true }).notNull().defaultNow(),
     lastSeenAt: timestamp('last_seen_at', { withTimezone: true }).notNull().defaultNow(),
   },

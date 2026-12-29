@@ -5,11 +5,14 @@ import { runScopedNewsAction } from '$lib/news/actions.server';
 import { isNewsSource } from '$lib/constants/news-sources';
 import { getNewsStory, isNewsStoryId } from '$lib/news/sources';
 import { toggleNewsFavourite } from '$lib/news/favourites';
+import { markStory } from '$lib/news/taste.server';
+import { newsCapabilities } from '$lib/news/capabilities.server';
 
 /**
- * POST /api/native/news/actions — favourite, keep, note, research.
+ * POST /api/native/news/actions — favourite, keep, note, research, and more or
+ * less like this.
  *
- * Deliberately the same four verbs and the same libraries as
+ * Deliberately the same verbs and the same libraries as
  * `/api/news/actions`, not a subset: the whole point of a row action is that the
  * thing you do on the train is the thing that is there at the desk. It is a
  * separate FILE only because identity arrives differently — a paired device
@@ -41,6 +44,10 @@ export const POST: RequestHandler = withNativeAccess('news', async (event, ident
     return json({ error: 'Unknown news story' }, { status: 400 });
   }
 
+  if (action === 'more' || action === 'less') {
+    const can = await newsCapabilities(event);
+    return json(await markStory(identity.ownerEmail, source, id, action === 'more' ? 1 : -1, can.ownerData));
+  }
   if (action === 'favourite') {
     const story = await getNewsStory(source, id);
     return json(await toggleNewsFavourite(identity.ownerEmail, story));

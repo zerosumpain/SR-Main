@@ -24,6 +24,7 @@ import { daydreamNews } from './activities/daydream-news';
 import { familySteps, familySteps4pm } from './activities/family-steps';
 import { familyBacklogDigest } from './activities/family-backlog';
 import { forecastNightly } from './activities/forecast-nightly';
+import { newsPulse } from './activities/news-pulse';
 import { modelRouting } from './activities/model-routing';
 import { voiceDrift } from './activities/voice-drift';
 import { wishlistSweep } from './activities/wishlist-sweep';
@@ -64,6 +65,7 @@ const handlers: ActivityHandler[] = [
   familySteps4pm,
   familyBacklogDigest,
   forecastNightly,
+  newsPulse,
   modelRouting,
   voiceDrift,
   wishlistSweep,
