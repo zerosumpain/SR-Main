@@ -29,8 +29,9 @@ export interface Lens {
 /** Never offered. A headline about a place or a person is not about HIS one, and nobody in the family belongs in this prompt. */
 export const NOT_A_SUBJECT = ['person', 'location', 'process_step', 'role', 'font', 'deadline', 'decision', 'anatomical_variation', 'community', 'team'] as const;
 export const LENSES = 60;
-/** Most stories judged at once. */
+/** Most stories judged in one go at the news, and in one call to the model. */
 export const JUDGED_AT_ONCE = 60;
+export const JUDGED_PER_CALL = 20;
 
 const upTo = (n: number, full: number): number => Math.min(1, Math.max(0, n) / full);
 
@@ -72,30 +73,32 @@ export function judgePrompt(opts: { stories: ReadonlyArray<{ key: string; title:
     'Most stories are 0 or 1. Sharing a word with one of them is not enough: a story has to be about the same thing.',
     'For 1 and up, `names` holds one or two of the things, spelled exactly as in the list. For 2 and 3, `why` is one plain British English sentence to him ("you"), under 20 words, saying how it bears on the thing.',
     '',
-    'Reply with ONE JSON object and nothing else, leaving out the stories at 0:',
-    '{"stories":[{"key":"<exactly as given>","level":2,"names":["<exactly as listed>"],"why":"..."}]}',
+    // Told to leave out the zeros, the model often replied with an empty list and no thought (6 of 8, 2026-12-29).
+    `Reply with ONE JSON object and nothing else, with every one of the ${opts.stories.length} stories in it, in the order given:`,
+    '{"stories":[{"key":"<exactly as given>","level":0},{"key":"<exactly as given>","level":2,"names":["<exactly as listed>"],"why":"..."}]}',
   ].join('\n');
 }
 
 /**
- * Every story that was offered gets a verdict: one the reply leaves out is a 0,
- * so it is not asked about again. A name that is not on the list is dropped, and
- * a verdict with no name left has nothing to stand on. Null when it was no answer.
+ * A verdict for each story the reply gives a level. One it leaves out has not been
+ * read, and is asked about again. A name that is not on the list is dropped, and a
+ * verdict with no name left has nothing to stand on. Null when it was no answer.
  */
 export function readVerdicts(reply: Record<string, unknown> | null, offered: readonly string[], lenses: readonly Lens[], at: string): Record<string, Verdict> | null {
   const list = reply?.stories;
   if (!Array.isArray(list)) return null;
   const known = new Map(lenses.map((l) => [l.name.toLowerCase(), l.name]));
-  const out: Record<string, Verdict> = Object.fromEntries(offered.map((k) => [k, { level: 0, names: [], why: '', at }]));
+  const asked = new Set(offered);
+  const out: Record<string, Verdict> = {};
   for (const x of list) {
     const o = (x ?? {}) as Record<string, unknown>;
     const key = typeof o.key === 'string' ? o.key.trim() : '';
-    if (!Object.hasOwn(out, key) || ![1, 2, 3].includes(o.level as number)) continue;
+    if (!asked.has(key) || ![0, 1, 2, 3].includes(o.level as number)) continue;
     const names = [...new Set((Array.isArray(o.names) ? o.names : []).flatMap((n) => (typeof n === 'string' ? known.get(n.trim().toLowerCase()) ?? [] : [])))].slice(0, 2);
-    if (!names.length) continue;
-    out[key] = { level: o.level as Level, names, why: o.level === 1 ? '' : clean(o.why, 200), at };
+    const level = names.length ? (o.level as Level) : 0;
+    out[key] = level ? { level, names, why: level === 1 ? '' : clean(o.why, 200), at } : { level, names: [], why: '', at };
   }
-  return out;
+  return Object.keys(out).length ? out : null;
 }
 
 const WORTH: Record<Level, number> = { 0: 0, 1: 0.35, 2: 0.7, 3: 0.95 };

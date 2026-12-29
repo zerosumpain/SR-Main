@@ -15,7 +15,7 @@ const DEPTH = 50;
  * Every twenty minutes it takes a reading of every story on the wires: how fast
  * one is moving can only be told from two looks at it, and until this the only
  * looks were his. That costs no model anything. Three times a day the same tick
- * also writes the top of the news page, which is two calls (`$lib/news/brief.server`).
+ * also writes the top of the news page, which is four calls at most (`$lib/news/brief.server`).
  *
  * It tells nobody. A quiet day is not an error.
  */
