@@ -26,6 +26,10 @@ describe('which waiting note leads', () => {
     expect(ids(rankWaiting([note('a'), note('b', { bucket: 'done', verdict: 'useful' }), note('c', { bucket: 'motion', stage: 'motion' })], now))).toEqual(['a']);
   });
 
+  it('puts one that is best left under an older plain note', () => {
+    expect(ids(rankWaiting([note('left', { thinking: { state: 'leave' }, createdAt: hoursAgo(1) }), note('plain', { createdAt: hoursAgo(60) })], now))).toEqual(['plain', 'left']);
+  });
+
   it('puts a double-check waiting for his OK above a newer plain note', () => {
     const check = note('check', { stage: 'decide', commission: { id: 'c1', state: 'awaiting_approval' }, createdAt: hoursAgo(90) });
     expect(ids(rankWaiting([note('new', { raised: true }), check], now))).toEqual(['check', 'new']);

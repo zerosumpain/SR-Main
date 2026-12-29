@@ -15,6 +15,7 @@ import { runToolLoop } from '$lib/llm/tool-loop';
 import { getJkaiIdentity } from '$lib/jkai/identity-client';
 import { buildBriefingContext } from '$lib/briefing/context.server';
 import { familyCalendar } from '$lib/daydream/family-calendar.server';
+import { isLeft } from '$lib/daydream/proposals/proposal';
 import { loadFeedNote, loadFeedNotes } from '$lib/daydream/think/notes.server';
 import type { FeedNote } from '$lib/daydream/think/notes';
 import { buildProfileLines } from '$lib/daydream/think/profile';
@@ -76,7 +77,7 @@ async function gather(now: Date, days: readonly Brief[]): Promise<Gathered> {
   const earlier = days.filter((d) => d.day < londonDay(now));
   const context = contextOf({ diary, coming: needs.coming, trip: trips?.trip ?? trips?.nextTrip ?? null, now });
   return {
-    table: tableOf({ needs: needs.items, notes, earlier, votes: Object.fromEntries(votes), now }), context,
+    table: tableOf({ needs: needs.items, notes: notes.filter((n) => !isLeft(n.thinking)), earlier, votes: Object.fromEntries(votes), now }), context,
     before: beforeOf(earlier[0] ?? null, standingOf(needs, notes)), missing: [...needs.missing, ...missing],
   };
 }

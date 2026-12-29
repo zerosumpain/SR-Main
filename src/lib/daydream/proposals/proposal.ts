@@ -103,6 +103,13 @@ export function noteWords(p: Proposal): { title: string; narrative: string } {
   return { title: p.title, narrative: `${paras.join('\n\n')}\n\nNext: ${p.steps[0].text}` };
 }
 
+/** Thought through, and best left. On the page it says so; nothing that picks a few notes for him picks it. */
+export const isLeft = (t: { state: string } | null | undefined): boolean => t?.state === 'leave';
+
+/** Told to leave it: may it go without a word? Not one he asked about or was told about, nor one the second look let onto the page (John, 2026-12-29: one check was hiding what the other had passed). */
+export const goesQuietly = (n: { by: Thinking['by']; delivered: boolean; answered: boolean; went: 'tell' | 'page' | 'held' | null }): boolean =>
+  n.by === 'daydream' && !n.delivered && !n.answered && n.went !== 'tell' && n.went !== 'page';
+
 // ── How many ────────────────────────────────────────────────────────────────
 
 export const PROPOSALS_KEY = 'daydream.proposals';

@@ -13,7 +13,7 @@
 // The wire shape (`NativeNote`) is FIXED: the iPhone app was built against it.
 
 import { readCheck, type KeptCheck } from '../second-look';
-import { readThinking, type Thinking } from '../proposals/proposal';
+import { isLeft, readThinking, type Thinking } from '../proposals/proposal';
 import { solutionView, type SolutionView } from '../act/solution';
 import { QUESTION_EVIDENCE_KIND } from './audit';
 import { noteAct, type NoteAct } from '../act/plan';
@@ -264,12 +264,13 @@ export const TODAY_LIMIT = 2;
 /**
  * The Today card's notes: the living week plan first, when there is one
  * (`livingPlanId` — it may be up to a week old), then the newest from the last
- * 48 hours the phone may show, less any the owner has already turned down.
+ * 48 hours the phone may show, less any the owner has already turned down and
+ * any that was thought through and is best left.
  * Input need not be sorted; pass a week of rows for the plan to be found.
  */
 export function todayNotes<R extends ThinkRow>(rows: R[], muted: ReadonlySet<string>, now: Date): R[] {
   const floor = now.getTime() - TODAY_WINDOW_HOURS * 3_600_000;
-  const shown = rows.filter((r) => isForPhone(r, muted) && r.status !== 'dismissed');
+  const shown = rows.filter((r) => isForPhone(r, muted) && r.status !== 'dismissed' && !isLeft(readThinking(r.proposedActions)));
   const planId = livingPlanId(shown, now);
   const plan = shown.filter((r) => r.id === planId);
   const recent = shown
@@ -560,13 +561,16 @@ export interface NativeNoteDetail extends NativeNote {
 }
 
 export function toNativeDetail(row: ThinkRow, ctx: NoteContext = EMPTY_CONTEXT, now = new Date()): NativeNoteDetail {
-  const n = toNativeNote(row);
+  const thinking = readThinking(row.proposedActions);
+  const plain = toNativeNote(row);
+  // The phone has no tile for this, so the note's own words say it.
+  const n = isLeft(thinking) ? { ...plain, body: `Thought through, and best left. ${thinking!.why}\n\n${plain.body}` } : plain;
   const split = splitNarrative(n.body);
   const review = noteReview(row);
   const act = noteAct(row.proposedActions, split.next, row.title);
   const follow = followOf(row, n, split, review, ctx);
   const solution = solutionView(row.proposedActions);
-  const where = noteStage({ verdict: answeredBy(row, review), commissionState: ctx.commission?.state, build: ctx.build, acted: act?.status === 'done' || solution?.state === 'done', following: beingThought(readThinking(row.proposedActions)) ?? followStage(follow) });
+  const where = noteStage({ verdict: answeredBy(row, review), commissionState: ctx.commission?.state, build: ctx.build, acted: act?.status === 'done' || solution?.state === 'done', following: beingThought(thinking) ?? followStage(follow) });
   return {
     ...n,
     summary: split.summary,

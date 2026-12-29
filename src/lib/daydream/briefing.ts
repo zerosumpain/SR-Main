@@ -22,6 +22,7 @@ import { errMsg } from './types';
 import { loadFeedNotes } from './think/notes.server';
 import type { FeedNote } from './think/notes';
 import { IDEAS } from './idea-href';
+import { isLeft } from './proposals/proposal';
 
 export interface DaydreamBriefingFact {
   section: 'Daydreams';
@@ -92,7 +93,7 @@ export async function buildDaydreamBriefing(now = new Date()): Promise<DaydreamB
     // note written at 06:30 is news, not tomorrow's. Muted kinds and notes he
     // answered "never" stay out — he said he did not want to hear them.
     loadFeedNotes({ days: 1, now })
-      .then((all) => all.filter((n) => !n.kindMuted && n.verdict !== 'never_kind'))
+      .then((all) => all.filter((n) => !n.kindMuted && n.verdict !== 'never_kind' && !isLeft(n.thinking)))
       .catch((err) => {
         console.warn(`[daydream] briefing notes read failed: ${errMsg(err)}`);
         return [] as FeedNote[];

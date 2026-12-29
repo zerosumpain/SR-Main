@@ -9,6 +9,7 @@
 
 import { HEALTH_TIMEZONE, localToday } from '$lib/constants/health-day';
 import { londonDay } from '$lib/daydream/format';
+import { isLeft } from '$lib/daydream/proposals/proposal';
 import { feedWaiting, rankWaiting } from '$lib/daydream/think/lead';
 import { loadFeedNotes } from '$lib/daydream/think/notes.server';
 import { mostUsed } from '$lib/nav/usage.server';
@@ -52,7 +53,7 @@ export async function loadDesk(opts: { cards: readonly ProjectCard[]; now?: Date
 
   const needs = list ? deskNeeds(list) : [];
   // A note that is already in "Needs you" is not offered twice.
-  const waiting = feed ? leadWithIdea(rankWaiting(feed, now).filter((n) => !feedWaiting(n) && !n.stale), now) : null;
+  const waiting = feed ? leadWithIdea(rankWaiting(feed, now).filter((n) => !feedWaiting(n) && !n.stale && !isLeft(n.thinking)), now) : null;
   const notes: DeskNote[] | null = waiting
     ? waiting.slice(0, NOTES_SENT).map((n) => ({ id: n.id, title: n.title, line: oneLine(n.summary || n.next || ''), area: n.channel, areaLabel: n.channelLabel, href: n.url, idea: n.channel === 'site' && n.solution?.state === 'ready' ? { repo: n.solution.repo ?? '' } : null }))
     : null;
