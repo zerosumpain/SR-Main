@@ -60,6 +60,7 @@ export const STATIC_PROJECT_KEYS = [
   'national-curriculum',
   'airspace',
   'policy-red-team',
+  'warm-little-pond',
 ] as const;
 
 const STATIC_KEYS: ReadonlySet<string> = new Set(STATIC_PROJECT_KEYS);

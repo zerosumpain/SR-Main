@@ -38,6 +38,7 @@ const GROUND: Readonly<Record<string, Ground>> = {
   hex: 'olive',
   marbler: 'orange',
   wildmind: 'petrol',
+  'warm-little-pond': 'cream',
   'supply-chain-monitor': 'sky',
   'national-curriculum': 'olive',
   airspace: 'ink',

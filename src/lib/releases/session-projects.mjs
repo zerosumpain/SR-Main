@@ -40,6 +40,7 @@ export const FOLDER_PROJECT = [
   [/^(local-plan-navigator|lpn-)/i, 'local-plan-navigator'],
   [/^supply-chain/i, 'supply-chain-monitor'],
   [/^marbler/i, 'marbler'],
+  [/^warm-little-pond/i, 'warm-little-pond'],
   [/^beds/i, 'beds_analysis'],
   // Not repositories: the servers, their compose stacks, runners and scripts.
   [/^(docker|bin|porkserv|homeserv|actions-runner|backups|gate|stage)(-|$)/i, INFRA_PROJECT],
@@ -80,6 +81,7 @@ export const PROJECT_LABEL = {
   wildmind: 'Wildmind',
   casebook: 'Casebook',
   marbler: 'Marbler',
+  'warm-little-pond': 'Warm Little Pond',
   'policy-lab': 'Policy Lab',
   'policy-red-team': 'Policy Red Team',
   'local-plan-navigator': 'Local Plan Navigator',
