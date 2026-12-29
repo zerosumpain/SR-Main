@@ -109,6 +109,8 @@ export const BUNDLE_PROFILES: Readonly<Record<string, BundleProfile>> = {
   // physics worker. Hometowns carries the same Pixi build.
   marbler: { eval: 'js', googleFonts: true },
   hometowns: { eval: 'js' },
+  // Raw WebGL and two module workers, all from its own files.
+  'warm-little-pond': { googleFonts: true },
 };
 
 const GOOGLE_FONTS_STYLES = 'https://fonts.googleapis.com';

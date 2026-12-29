@@ -201,6 +201,18 @@ export const PROJECT_CARDS: ProjectCard[] = [
   },
 
   {
+    key: 'warm-little-pond',
+    href: '/projects/warm-little-pond/',
+    label: 'Open Warm Little Pond',
+    kind: 'Simulation',
+    tag: 'Interactive · WebGL',
+    title: 'Warm Little Pond — Life, With Nobody Helping',
+    blurb:
+      "I built a young planet and left it alone. The sea moves, the vents steam, and chains of chemistry join up by chance in the drying mud. If one of them starts copying itself I get life, and if it doesn't I get a quiet beach. Nothing alive is ever put in and nothing is rewarded. I can fly over the land, dive down to single cells, speed up time and follow the family tree, or take one of the rules away and see what breaks. The obvious guess is that cells join together so they don't get eaten, and sixteen pairs of runs couldn't find any sign of it.",
+    chips: 'WebGL · origin of life · evolution · live experiments',
+  },
+
+  {
     // Wildmind runs on its own host and is served at /wildmind/ through the
     // site's tunnel (SR-Infra registry `wildmind`). It asks Main's session
     // authority (audience sr-wildmind) about every request: the owner gets the

@@ -62,6 +62,11 @@ describe('defaultsPublic', () => {
     expect(defaultsPublic('hometowns')).toBe(true);
   });
 
+  it('makes the Warm Little Pond simulation public with no row', () => {
+    expect(isStaticProjectKey('warm-little-pond')).toBe(true);
+    expect(defaultsPublic('warm-little-pond')).toBe(true);
+  });
+
   it('makes the Marbler game public with no row', () => {
     expect(isStaticProjectKey('marbler')).toBe(true);
     expect(defaultsPublic('marbler')).toBe(true);

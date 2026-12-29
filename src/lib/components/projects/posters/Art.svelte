@@ -81,6 +81,11 @@
     <path d="M0 118C60 88 108 112 150 106C188 100 214 108 240 116V140H0Z" fill="var(--c-leaf)" />
     <path d="M70 114V92L86 78L102 92V114Z" fill="var(--c-cream)" /><rect x="82" y="98" width="9" height="16" fill="var(--c-ink)" />
     <g class="a-stroll"><path d="M132 116V104M144 116V106" stroke="var(--c-ink)" stroke-width="6" /><circle cx="132" cy="98" r="4.5" fill="var(--c-ink)" /><circle cx="144" cy="100" r="4.5" fill="var(--c-orange)" /></g>
+  {:else if of === 'warm-little-pond'}
+    <path d="M10 92L66 26H90L146 92Z" fill="var(--c-ink)" /><path d="M56 38L66 26H90L100 38L88 48L79 38L68 52Z" fill="var(--c-orange)" />
+    <ellipse cx="134" cy="104" rx="122" ry="44" fill="var(--c-petrol)" />
+    <g class="a-stroll"><rect x="62" y="84" width="52" height="26" rx="13" fill="var(--c-pale)" /><circle cx="80" cy="97" r="6" fill="var(--c-burnt)" /><circle cx="97" cy="97" r="6" fill="var(--c-burnt)" /></g>
+    {#each [[186, 86, 11], [207, 98, 11], [186, 110, 11]] as [x, y, r], i (i)}<circle class={i === 1 ? 'a-blink' : ''} style="--i: {i}" cx={x} cy={y} {r} fill="var(--c-{i === 1 ? 'orange' : 'leaf'})" />{/each}
   {:else if of === 'supply-chain-monitor'}
     {#each [0, 1, 2, 3, 4] as i (i)}<rect class={i === 3 ? 'a-slip' : ''} x={8 + i * 46} y="52" width="62" height="36" rx="18" fill="none" stroke="var(--c-{i === 3 ? 'orange' : i % 2 ? 'pale' : 'cream'})" stroke-width="10" />{/each}
   {:else if of === 'national-curriculum'}
