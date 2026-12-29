@@ -15,7 +15,7 @@
 // * Weeks include the retired engine (before 25 Sep 2026) on purpose: it is the
 //   only baseline that says whether the question-led loop is any better.
 
-import { isOnFeed, isThinkKind, outcomeLabel, channelLabel, outcomeOf, thinkChannelOf } from './think/notes';
+import { HIDDEN_REASON, isOnFeed, isThinkKind, outcomeLabel, channelLabel, outcomeOf, thinkChannelOf } from './think/notes';
 
 export const IMPACT_WINDOW_DAYS = 28;
 export const IMPACT_WEEKS = 12;
@@ -105,7 +105,8 @@ const DAY = 86_400_000;
 
 /** Did this note reach him? */
 export function counts(r: Pick<ImpactRow, 'kind' | 'status' | 'suppressedReason' | 'feedback' | 'deliveredAt'>): boolean {
-  if (isThinkKind(r.kind)) return isOnFeed(r);
+  // One he hid had reached him: tidying up must not move the score.
+  if (isThinkKind(r.kind)) return isOnFeed(r) || r.suppressedReason === HIDDEN_REASON;
   return r.deliveredAt != null || r.feedback != null;
 }
 

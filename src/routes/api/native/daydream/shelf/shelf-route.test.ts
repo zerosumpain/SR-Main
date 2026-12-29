@@ -10,6 +10,7 @@ const h = vi.hoisted(() => ({
   env: {} as Record<string, string | undefined>,
   fileStale: vi.fn(async (ids: readonly string[] | 'all') => (ids === 'all' ? 12 : 1)),
   keepCurrent: vi.fn(async (_id: string) => '2026-10-25' as string | null),
+  hideNote: vi.fn(async (id: string) => id !== 'missing'),
   thinkNoteKind: vi.fn(async (id: string) => (id === 'missing' ? null : 'think_research')),
 }));
 
@@ -24,6 +25,7 @@ vi.mock('$lib/server/access', () => ({ isOwnerEmail: (e: string | null | undefin
 vi.mock('$lib/server/grants', () => ({ loadMember: async () => null }));
 vi.mock('$lib/daydream/think/notes.server', () => ({
   fileStale: h.fileStale,
+  hideNote: h.hideNote,
   keepCurrent: h.keepCurrent,
   thinkNoteKind: h.thinkNoteKind,
 }));
@@ -60,6 +62,12 @@ describe('POST /api/native/daydream/shelf', () => {
 
   it('keeps a note current', async () => {
     expect(await post({ id: 'n1', op: 'keep' })).toEqual({ status: 200, body: { ok: true, until: '2026-10-25' } });
+  });
+
+  it('hides any one note, and never all of them', async () => {
+    expect(await post({ id: 'n1', op: 'hide' })).toEqual({ status: 200, body: { ok: true } });
+    expect((await post({ id: 'missing', op: 'hide' })).status).toBe(404);
+    expect((await post({ all: true, op: 'hide' })).status).toBe(400);
   });
 
   it('refuses a bad op, a missing id, an unknown note, and "keep all"', async () => {

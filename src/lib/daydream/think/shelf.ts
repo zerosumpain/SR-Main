@@ -81,14 +81,19 @@ function iso(y: number, m: number, d: number): string | null {
   return new Date(`${s}T12:00:00Z`).toISOString().slice(0, 10) === s ? s : null;
 }
 
-/** A yearless date takes the year that puts it nearest after the note was
- *  written: "5 January" in a December note is next January. */
+/** A yearless date takes the year that puts it nearest to the day the note was
+ *  written: "5 January" in a December note is next January, and "3 September"
+ *  in a November one is the September just gone. (It used to be next year's
+ *  once 60 days past, so a bill's history kept a note current for ten months.)
+ *  A tie goes to the day still ahead. */
 function withYear(m: number, d: number, year: string | undefined, writtenDay: string): string | null {
   if (year) return iso(Number(year), m, d);
   const y = Number(writtenDay.slice(0, 4));
-  const same = iso(y, m, d);
-  if (!same) return null;
-  return daysBetween(same, writtenDay) > 60 ? iso(y + 1, m, d) : same;
+  let best: string | null = null;
+  for (const day of [iso(y + 1, m, d), iso(y, m, d), iso(y - 1, m, d)]) {
+    if (day && (!best || Math.abs(daysBetween(writtenDay, day)) < Math.abs(daysBetween(writtenDay, best)))) best = day;
+  }
+  return best;
 }
 
 /** Every calendar date the text names, as `YYYY-MM-DD`. */

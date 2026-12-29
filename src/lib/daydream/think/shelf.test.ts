@@ -21,6 +21,16 @@ describe('datesIn', () => {
     expect(datesIn('you spent £40 on 3 October', '2026-10-05')).toEqual(['2026-10-03']);
   });
 
+  it('reads a yearless date months back as the one just gone, not next year', () => {
+    expect(datesIn('$29.99 on 3 September and $1.99 on 27 August', '2026-11-04')).toEqual(['2026-09-03', '2026-08-27']);
+    expect(datesIn('charged on 28 December', '2027-01-04')).toEqual(['2026-12-28']);
+  });
+
+  it('still reads one months ahead as ahead', () => {
+    expect(datesIn('cover renews on 25 January', '2026-09-20')).toEqual(['2027-01-25']);
+    expect(datesIn('rebuild it before 1 April', '2026-12-26')).toEqual(['2027-04-01']);
+  });
+
   it('rejects dates that do not exist', () => {
     expect(datesIn('31 November', '2026-10-01')).toEqual([]);
   });
