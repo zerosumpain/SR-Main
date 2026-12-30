@@ -10,7 +10,7 @@ name: Nightly full suite
 # dependency graph entirely), and modules loaded by a computed string at
 # runtime. Nothing catches those at PR time. This does, within twelve hours.
 #
-# It also runs the 51 *.integration.test.ts files. Pull requests run those too,
+# It also runs the 52 *.integration.test.ts files. Pull requests run those too,
 # in ci.yml's integration job, one file at a time; here they run in parallel
 # with everything else. Each skips itself when its dependency is absent.
 #
