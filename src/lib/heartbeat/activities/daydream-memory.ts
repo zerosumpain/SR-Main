@@ -1,14 +1,17 @@
+import { postToExtracted } from '$lib/server/extracted-app';
 import { getSetting } from '$lib/server/models/settings';
 import { quotaGuard } from '$lib/daydream/budget';
 import { resolveDaydreamModel } from '$lib/daydream/model';
 import { runMemoryConsolidation } from '$lib/daydream/memory-consolidation.server';
-import { SETTINGS_ENABLED_KEY } from '$lib/daydream/types';
+import { SETTINGS_ENABLED_KEY, errMsg } from '$lib/daydream/types';
 import type { ActivityHandler } from '../types';
 
 const NAME = 'daydream-memory';
 
 /**
- * The end-of-day turn from episodes into principles.
+ * The end-of-day turn from episodes into principles. First SR-Jkai-Core reads
+ * what he said in his chats since the last time, so that today's words are in
+ * tonight's memories; if it cannot, the rest goes on without it.
  *
  * The cadence is deliberately shorter than a day but the active window is
  * narrow and the run has a unique local-day key. That gives a blocked or
@@ -19,7 +22,7 @@ const NAME = 'daydream-memory';
 export const daydreamMemory: ActivityHandler = {
   name: NAME,
   description:
-    'At the end of each day, reviews new raw memories and distils them into sourced lessons and values. Future ponder passes read those themes, and thoughts retain the theme id they cited so the feed can show the influence.',
+    'At the end of each day, remembers what was said in the chats, then reviews new raw memories and distils them into sourced lessons and values. Future ponder passes read those themes, and thoughts retain the theme id they cited so the feed can show the influence.',
   defaultCadenceSeconds: 30 * 60,
   defaultEnabled: true,
   defaultActiveHours: { start: '22:30', end: '23:30', tz: 'Europe/London' },
@@ -37,6 +40,12 @@ export const daydreamMemory: ActivityHandler = {
     }
 
     await guard.begin();
+    const chats = await postToExtracted<{ threads: number; saved: number; failed: number }>('jkai-core', '/api/jkai/service/think', { learn: true }, { timeoutMs: 240_000 })
+      .then((c) => (c.failed && !c.threads ? 'the chats could not be read' : `${c.saved} new from ${c.threads} chats`))
+      .catch((err) => {
+        console.warn('[daydream] could not learn from the chats:', errMsg(err));
+        return 'the chats could not be read';
+      });
     const result = await runMemoryConsolidation({ now });
     const quota = await guard.end();
 
@@ -44,7 +53,7 @@ export const daydreamMemory: ActivityHandler = {
       return {
         outcome: 'error',
         summary: `memory consolidation failed: ${result.error}`.slice(0, 200),
-        details: { quota, ...result },
+        details: { quota, chats, ...result },
       };
     }
     if (result.status === 'already_running') {
@@ -58,9 +67,9 @@ export const daydreamMemory: ActivityHandler = {
       outcome: 'ok',
       summary:
         result.memoriesReviewed === 0
-          ? 'no new memories to consolidate'
-          : `${result.memoriesReviewed} memories → ${result.themesCreated} new + ${result.themesUpdated} updated themes · ${result.memoriesLinked} source links`,
-      details: { quota, ...result },
+          ? `no new memories to consolidate · ${chats}`
+          : `${chats} · ${result.memoriesReviewed} memories → ${result.themesCreated} new + ${result.themesUpdated} updated themes · ${result.memoriesLinked} source links`,
+      details: { quota, chats, ...result },
     };
   },
 };
