@@ -36,6 +36,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   net.verdict.mockResolvedValue('allowed');
   delete process.env.SCRAPER_SERVICE_URL;
+  delete process.env.SCRAPER_PUBLIC_ONLY;
   vi.unstubAllGlobals();
 });
 
@@ -77,6 +78,7 @@ describe('fetchPage', () => {
   });
 
   it('takes nothing from the browser unless it says it ended on a public address', async () => {
+    process.env.SCRAPER_PUBLIC_ONLY = '1';
     process.env.SCRAPER_SERVICE_URL = 'https://browser.example/run';
     net.fetch.mockImplementation(async (url: string) => (url.startsWith('https://a.example') ? reply(403) : reply(404)));
     const browser = vi.fn();
@@ -89,6 +91,15 @@ describe('fetchPage', () => {
     expect(await fetchPage('https://a.example/p')).toMatchObject({ state: 'blocked' });
     ended(undefined);
     expect(await fetchPage('https://a.example/p')).toMatchObject({ state: 'blocked' });
+  });
+
+  it('leaves the browser alone until its machine is known to keep to public addresses', async () => {
+    process.env.SCRAPER_SERVICE_URL = 'https://browser.example/run';
+    net.fetch.mockImplementation(async (url: string) => (url.startsWith('https://a.example') ? reply(403) : reply(404)));
+    const browser = vi.fn();
+    vi.stubGlobal('fetch', browser);
+    expect(await fetchPage('https://a.example/p')).toMatchObject({ state: 'blocked' });
+    expect(browser).not.toHaveBeenCalled();
   });
 
   it('goes no further when robots.txt says no', async () => {

@@ -282,10 +282,15 @@ async function fromTavily(url: string, signal?: AbortSignal): Promise<FetchedPag
   }
 }
 
-/** The browser on the home connection, where configured. Never for an address the guard would refuse. */
+/**
+ * The browser on the home connection, where configured. Never for an address the
+ * guard would refuse. SCRAPER_PUBLIC_ONLY=1 says that machine's scrape.py knows
+ * `publicOnly`: an older one ignores it, and a page's scripts could then reach
+ * the home network, so without it this way of reading is off.
+ */
 async function fromBrowser(url: string, signal?: AbortSignal): Promise<FetchedPage | null> {
   const service = process.env.SCRAPER_SERVICE_URL;
-  if (!service) return null;
+  if (!service || process.env.SCRAPER_PUBLIC_ONLY !== '1') return null;
   try {
     await assertPublicUrl(url);
     const timeout = AbortSignal.timeout(30_000);
