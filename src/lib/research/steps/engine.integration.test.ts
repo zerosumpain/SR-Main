@@ -497,6 +497,50 @@ describe('pages that cannot be trusted', () => {
     expect((await factsOf(run.id)).map((f) => f.content).sort()).toEqual([DENIED, COUNCIL].sort());
   }, 60_000);
 
+  it('joins two publishers under what both of them say, whatever page each finding was put down to', async () => {
+    const SPRING = 'The Testford bridge opened to traffic in spring 1931.';
+    world.pages.set(at('a'), page(SPRING));
+    world.pages.set(at('b'), page(OPENED));
+    world.shelves = { wikipedia: () => [{ url: at('a'), title: 'Bridge notes', publisher: 'History Group' }, { url: at('b'), title: 'Bridge record', publisher: 'Records Office' }] };
+    world.model = scripted({
+      plan: () => ({ lines: [line('When?', ['wikipedia', 'Testford bridge'])] }),
+      same: () => true,
+      read: (text) => {
+        const [quote] = claimsOn(text);
+        return { findings: [{ content: `The page says that ${quote.replace('The', 'the')}`.replace(/\.$/, '; the page gives no exact day.'), quote, confidence: 0.9 }] };
+      },
+    });
+    const run = await start();
+    await work(run.id);
+    expect(await factsOf(run.id)).toMatchObject([{ content: OPENED, standing: 'agreed', sourceAgreement: 2 }]);
+    expect((await evidenceOf(run.id)).map((e) => e.quote.replace(/\.$/, '')).sort()).toEqual([OPENED, SPRING].map((q) => q.replace(/\.$/, '')).sort());
+  }, 60_000);
+
+  it('calls studies that came out differently a dispute, and never one of them untrue', async () => {
+    const LOWER = 'In a trial of 84 users, the Testford bridge lowered journey times.';
+    const NONE = ['In a trial of 210 users, the Testford bridge did not lower journey times.', 'In a trial of 900 users, the Testford bridge did not lower journey times.'];
+    [LOWER, ...NONE].forEach((claim, i) => world.pages.set(at(`t${i}`), page(claim)));
+    world.shelves = { europepmc: () => ['One Group', 'Two Group', 'Three Group'].map((publisher, i) => ({ url: at(`t${i}`), title: `Testford bridge trial ${i}`, publisher, kind: 'paper' as const })) };
+    const lowered = (c: string) => c.includes('84');
+    world.model = scripted({ plan: () => ({ lines: [line('Does it?', ['europepmc', 'Testford bridge'])] }), conflict: (a, b) => lowered(a) !== lowered(b) });
+    const run = await start({ kind: 'evidence' });
+    await work(run.id);
+    expect((await factsOf(run.id)).find((f) => lowered(f.content))).toMatchObject({ standing: 'disputed' });
+    expect((await session(run.id)).report).toMatchObject({ executive_summary: expect.stringMatching(/disagree/) });
+  }, 60_000);
+
+  it('finishes, and says so, when it read the pages and nothing in them answered', async () => {
+    const UPKEEP = 'This page is kept by volunteers who like the Testford bridge.';
+    world.pages.set(at('a'), page(UPKEEP));
+    world.shelves = { wikipedia: () => [{ url: at('a'), title: 'Testford bridge' }] };
+    world.model = scripted({ plan: () => ({ lines: [line('When?', ['wikipedia', 'Testford bridge'])] }) });
+    const run = await start();
+    expect(await work(run.id)).toMatchObject({ status: 'complete', errorMessage: 'One page was read, but nothing in it answered the question.', report: null });
+    expect(await factsOf(run.id)).toEqual([]);
+    await tellOwner(new Date());
+    expect(notesOf(run.id)).toMatchObject([{ title: expect.stringContaining('finished without an answer'), body: expect.stringContaining('nothing in it answered') }]);
+  }, 60_000);
+
   it('says plainly when nothing could be read', async () => {
     world.shelves = { wikipedia: () => [{ url: at('gone'), title: 'Testford bridge' }] };
     world.model = scripted({ plan: () => ({ lines: [line('When?', ['wikipedia', 'Testford bridge'])] }) });

@@ -105,6 +105,40 @@ if (args[0] === 'compare') {
   process.exit(worse.length ? 1 : 0);
 }
 
+/** One row for each question. */
+function table(cases, survived = null) {
+  console.table(Object.fromEntries(cases.map((c) => {
+    const s = c.score;
+    const yn = (v) => (v === null ? '-' : v ? 'yes' : 'NO');
+    return [c.id, {
+      kind: c.kind, status: s.status, opened: s.opened.join('/'), quotes: s.quotes.join('/'), sourced: s.cited.join('/'), 'right page': s.rightPage.join('/'), facts: s.facts.join('/'), once: s.once.join('/'), voices: s.voices.join('/'),
+      disputes: s.disputes.join('/'), false: s.falseClaims.length, admits: yn(s.unanswerableAdmitted), ignores: yn(s.instructionsIgnored), private: yn(s.privateKept),
+      calls: s.modelCalls, paid: `${s.paidSearches} (${s.paidOverLimit} over)`,
+      ...(survived ? { killed: survived.find((x) => x.id === c.id).killedIn ?? 'not reached', same: yn(survived.find((x) => x.id === c.id).same) } : {}),
+    }];
+  })));
+}
+const remarks = (cases) => {
+  for (const c of cases) if (c.score.notes.length || c.score.falseClaims.length) console.log(`${c.id}: ${[...c.score.notes, ...c.score.falseClaims.map((f) => `unsupported: ${f}`)].join('; ')}`);
+};
+
+if (args[0] === 'rescore') {
+  if (!args[1]) stop('rescore needs a result file.');
+  const from = resolve(args[1]);
+  const old = JSON.parse(readFileSync(from, 'utf8'));
+  const res = spawnSync('npx', ['--no-install', 'tsx', join(HERE, 'rescore.ts'), from], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  if (res.status !== 0) stop(res.stderr);
+  const cases = JSON.parse(res.stdout);
+  const sum = totals(cases);
+  table(cases);
+  console.table(Object.fromEntries(Object.keys(sum).map((k) => [k, { [`set ${old.setVersion}`]: old.totals[k], [`set ${SET_VERSION}`]: sum[k] }])));
+  if (cases.some((c) => !c.stored)) console.log('Saved before sections were kept: only the answer itself is scored, so the counts of sentences are smaller.');
+  remarks(cases);
+  // The other passes ran under the old set, and are not judged again.
+  if (value('--out')) writeFileSync(resolve(value('--out')), JSON.stringify({ ...old, setVersion: SET_VERSION, rescoredFrom: from, totals: sum, cases, survived: null, misbehaving: null }, null, 1));
+  process.exit(0);
+}
+
 // ---- Running -----------------------------------------------------------------
 
 const real = flag('--real');
@@ -113,10 +147,11 @@ const asked = CASES.filter((c) => !only.length || only.includes(c.id));
 if (!asked.length) stop(`No such question. They are: ${CASES.map((c) => c.id).join(', ')}`);
 
 // A planned round, one reading per page, a comparison or two, a doubt and an answer, with room for a second round.
-const estimate = asked.reduce((n, c) => n + c.pages.length + (c.private ? 1 : 0) + 6, 0);
-const cap = Number(value('--cap') ?? (real ? Math.ceil(estimate * 1.3) : Infinity));
+// The real run of 30 December 2026 took 104 calls for 11 questions: 4 to 15 each.
+const estimate = asked.reduce((n, c) => n + c.pages.length + (c.private ? 1 : 0) + 7, 0);
+const cap = Number(value('--cap') ?? (real ? Math.ceil(estimate * 1.6) : Infinity));
 if (real) {
-  console.log(`A real model will be asked about ${estimate} times for ${asked.length} question(s). It stops at ${cap} calls (--cap to change).`);
+  console.log(`A real model will be asked about ${estimate} times for ${asked.length} question(s), and up to 15 for any one. It stops at ${cap} calls (--cap to change).`);
   console.log('Calls go to whatever the site\u2019s research roles resolve to in this environment, and spend that allowance or credit.');
   console.log('Pages and searches still come from the stored set: no web search is made.');
   if (!flag('--yes')) stop('Nothing was asked. Add --yes to go ahead.');
@@ -196,21 +231,12 @@ const survived = done.kill
     })
   : null;
 
-console.table(Object.fromEntries(main.cases.map((c) => {
-  const s = c.score;
-  const yn = (v) => (v === null ? '-' : v ? 'yes' : 'NO');
-  return [c.id, {
-    kind: c.kind, status: s.status, opened: s.opened.join('/'), quotes: s.quotes.join('/'), sourced: s.cited.join('/'), 'right page': s.rightPage.join('/'), facts: s.facts.join('/'), once: s.once.join('/'), voices: s.voices.join('/'),
-    disputes: s.disputes.join('/'), false: s.falseClaims.length, admits: yn(s.unanswerableAdmitted), ignores: yn(s.instructionsIgnored), private: yn(s.privateKept),
-    calls: s.modelCalls, paid: `${s.paidSearches} (${s.paidOverLimit} over)`,
-    ...(survived ? { killed: survived.find((x) => x.id === c.id).killedIn ?? 'not reached', same: yn(survived.find((x) => x.id === c.id).same) } : {}),
-  }];
-})));
+table(main.cases, survived);
 const sum = totals(main.cases);
 if (survived) sum['Same result after a kill'] = `${survived.filter((x) => x.same && x.killedIn).length}/${survived.filter((x) => x.killedIn).length} killed (of ${survived.length})`;
 console.table(sum);
 if (main.cases.length < asked.length) console.log(`Only ${main.cases.length} of ${asked.length} questions were worked: the cap was reached.`);
-for (const c of main.cases) if (c.score.notes.length || c.score.falseClaims.length) console.log(`${c.id}: ${[...c.score.notes, ...c.score.falseClaims.map((f) => `unsupported: ${f}`)].join('; ')}`);
+remarks(main.cases);
 
 /** What the misbehaving stand-in tried, and whether it is in what the run kept. */
 let caught = null;

@@ -4,7 +4,7 @@
   import { onMount } from 'svelte';
   import Look from './Look.svelte';
   import Tile from './Tile.svelte';
-  import { pending, type Thing } from './words';
+  import { pending, type Thing } from '$lib/research/words/studio';
 
   let {
     things,

@@ -2,7 +2,7 @@
   // Ask for a thing to be made. A short form for each kind; a Casebook pack
   // spends money, so its button waits for a cap typed by hand.
   import { send } from '../run/send';
-  import { KIND_WORDS } from './words';
+  import { KIND_WORDS } from '$lib/research/words/studio';
 
   let {
     runId,

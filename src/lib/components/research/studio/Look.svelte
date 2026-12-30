@@ -6,7 +6,7 @@
   import Cited from '../run/Cited.svelte';
   import { send } from '../run/send';
   import AudioPlayer from './AudioPlayer.svelte';
-  import { KIND_WORDS, readDraft, type Thing } from './words';
+  import { KIND_WORDS, readDraft, type Thing } from '$lib/research/words/studio';
 
   let { thing, onclose }: { thing: Thing; onclose: () => void } = $props();
 

@@ -2,12 +2,12 @@
 import type { RequestHandler } from './$types';
 import { clampLimit, withNativeAccess } from '$lib/server/native-handler';
 import { areaAccess } from '$lib/server/area-scope';
-import { DRAFT_FORMS, LENGTHS } from '$lib/components/research/studio/words';
+import { DRAFT_FORMS, LENGTHS } from '$lib/research/words/studio';
 import { cardOf, listArtefacts } from '$lib/research/make.server';
 import { gather, runChoices } from '$lib/research/studio.server';
 import { offsetOf } from '$lib/research/phone.server';
 import { pageOf, thingWire } from '$lib/research/phone-wire';
-import { standingLabel } from '$lib/components/research/run/logic';
+import { standingLabel } from '$lib/research/words/run';
 
 export const GET: RequestHandler = withNativeAccess('research', async (event) => {
   const access = await areaAccess(event, 'research');

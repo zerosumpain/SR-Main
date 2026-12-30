@@ -5,7 +5,7 @@
   import { goto } from '$app/navigation';
   import AskJkaiPanel from '$lib/components/research/AskJkaiPanel.svelte';
   import Cited from './Cited.svelte';
-  import { dated, duration, numbersOf, standingCounts, standingLabel } from './logic';
+  import { dated, duration, numbersOf, standingCounts, standingLabel } from '$lib/research/words/run';
   import { lookInto, send } from './send';
   import type { ViewProps } from './view';
 
@@ -254,7 +254,7 @@
       {:else}
         <p class="quiet">{going ? 'Counted once findings are compared.' : 'This run did not compare its sources finding by finding.'}</p>
       {/if}
-      {#if report?.cited && report.cited.sentences}<p class="quiet">{report.cited.cited} of {report.cited.sentences} sentences in the answer name a source.</p>{/if}
+      {#if report?.cited && report.cited.sentences}<p class="quiet">{report.cited.cited} of the {report.cited.sentences} facts the answer states name a source.</p>{/if}
     </div>
     <div class="card">
       <h3>Connected to</h3>

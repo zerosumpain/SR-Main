@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { OPEN_SCOPE } from '$lib/deepdive/scope';
 import { DEFAULT_LIMITS } from '../types';
-import { citedNumbers, dropUnknown, markUnsourced, measureCited, plainWords, sentencesOf, tame } from './citations';
-import { likeness, numbersIn, opposed, plainlySame, sameNumbers } from './claims';
+import { recipeFor } from '../kinds';
+import { citedNumbers, dropUnknown, forTheReader, markUnsourced, measureCited, plainWords, sentencesOf, tame } from './citations';
+import { aboutThePage, bareClaim, likeness, numbersIn, opposed, plainlySame, sameNumbers, saysMore } from './claims';
 import { linksToFollow, overlap, piecesToRead, PIECE_CHARS, rankCandidates, terms } from './relevance';
 import { decide, type RoundEnd } from './verdict';
 
@@ -17,9 +18,9 @@ describe('citations', () => {
   it('counts statements, wherever the mark sits', () => {
     const md = '# A heading with several words in it\n\nFees rose by five per cent. [4] Nobody has said why they rose. Did they rise everywhere in the country?\n\n- Schools in the north paid more, e.g. Leeds [1].\n\n| a | b |\n\nThese are the reasons given:';
     expect(sentencesOf(md)).toHaveLength(3);
-    expect(measureCited([md], known)).toEqual({ sentences: 3, cited: 2 });
-    expect(measureCited(['Too short [4].'], known)).toEqual({ sentences: 0, cited: 0 });
-    expect(measureCited(['It cost 1.5 million pounds in 2024 [99].'], known)).toEqual({ sentences: 1, cited: 0 });
+    expect(measureCited([{ markdown: md }], known)).toEqual({ sentences: 3, cited: 2 });
+    expect(measureCited([{ markdown: 'Too short [4].' }], known)).toEqual({ sentences: 0, cited: 0 });
+    expect(measureCited([{ markdown: 'It cost 1.5 million pounds in 2024 [99].' }], known)).toEqual({ sentences: 1, cited: 0 });
   });
 
   it('says after a statement that names no page that it has no source', () => {
@@ -43,6 +44,60 @@ describe('citations', () => {
       'Who paid for the bridge in the end?', 'These are the reasons given for it:', 'It opened then.', '| The council | will pay for all of it |', '```', 'the council will pay for it', '```', 'Fees rose by five per cent. [4]  ',
     ].join('\n');
     expect(markUnsourced(md, known)).toBe(md);
+  });
+
+  /** Sentences a real model wrote on 30 December 2026. */
+  const headings = (kind: 'decision' | 'creative') => new Set(recipeFor(kind).sections.filter((s) => s.ours).map((s) => s.title.toLowerCase()));
+  it('leaves the writer\u2019s own judgement and plain admissions unmarked', () => {
+    const anywhere = [
+      'Choose provisionally by that storage requirement, rather than by unverified claims about speed or reliability.',
+      'Choose LarkQueue if you want jobs stored in Postgres.', 'Nothing was run or tested.', 'The matched-bed trial idea was not checked elsewhere.',
+      'For the reserve-based watering rota, the check reports: \u201cwe found nothing like it\u201d.',
+      'My provisional choice is the **air source heat pump**, by a narrow margin and with low confidence.',
+      'There is no direct evidence about operational carbon emissions.', 'No evidence addresses these points.',
+      'This assessment uses only the findings and page details, not full study reports.', 'The material does not say whether either finding came from an abstract.',
+    ].join('\n');
+    expect(markUnsourced(anywhere, known)).toBe(anywhere);
+    const decision = [
+      '## What matters', "1. Provide comfortable heating for the extension's heat loss and expected hours of use.", '   This determines whether the heating will do the job.',
+      '2. Fit the available space, electrical supply and existing heating system with acceptable disruption and noise.', '## The options', '### Air source heat pump',
+      '- **Energy and operational carbon: good on energy; carbon unknown.** There is no direct evidence about operational carbon emissions.',
+      'Lifetime spending remains unknown without usage, electricity prices and maintenance costs.', 'The lower fitting estimate does not settle lifetime costs.',
+      '- **Rules, reliability and maintenance: unknown.** No evidence addresses these points.', '## The choice', 'These figures support considering it, not authorising installation.', 'Comfort, lifetime value and site suitability still need checking.', 'There is no basis for a numerical overall margin.',
+      '## What would change it', 'Choose the panel heater instead if current quotes and expected use show better lifetime value, or if the heat pump cannot meet the space, noise or installation requirements.',
+      'Neither option should be selected without checking applicable rules and maintenance needs.',
+    ].join('\n');
+    expect(markUnsourced(decision, known, headings('decision'))).toBe(decision);
+    expect(measureCited([{ markdown: decision, ours: headings('decision') }], known)).toEqual({ sentences: 0, cited: 0 });
+    const creative = '## What broke\n**Stored rain and pots:** the strongest objection is a rainless spell that lasts longer than the reserve can cover.\n## The cheapest test\nTreat the week as an initial check, not proof that stored water will last all summer.';
+    expect(markUnsourced(creative, known, headings('creative'))).toBe(creative);
+  });
+
+  it('still marks an invented fact, whatever it is dressed as', () => {
+    const invented = [
+      'I think clay pots crack in frost.', 'I recommend the pump because panel heaters start fires.', 'My choice is that the council should resign.', 'My choice is the pump, the only safe one on sale.',
+      'There is no evidence that heat pumps are noisy.', 'There is no evidence about cost, but fires are common.', 'There is no basis for the claim that lead harms children.', 'No evidence establishes any danger to children.',
+      'Choose LarkQueue: it never loses a job.', 'Choose LarkQueue, which never loses a job.', 'Pick the heater that 900 members chose.', 'Choose the pump and neighbours will complain about it.',
+      'The brakes were not checked by the council.', 'Nothing was tested before the bridge fell down.', 'The strongest objection is that clay pots crack in frost.',
+      '**Clay pots breed deadly mosquitoes every summer.** There is no evidence about their price.', '**Cost: 900 pounds.** There is no evidence about their price.',
+      'Share prices fell sharply after the news.', 'Test scores fell in every rural school.', 'Heat pumps last longer than boilers.', 'Keep in mind that clay pots are poisonous.', 'This covers the town in smoke because of the wind.',
+      'Choose the pump and save half your heating bill.', 'Avoid the pump that poisoned the children.', 'I recommend LarkQueue for its perfect safety record.', 'Prefer pumps made by the award-winning Acme company.',
+      'Pick rates for apples fell sharply across the county.', 'Combine harvesters maim farm workers every year.', 'There is no evidence about the deaths the council covered up.', 'The strongest objection is a ban the government announced in March.',
+      'The evidence shows that the pump is safe.', 'The cause is unknown, although the owner was drunk.',
+    ];
+    for (const s of invented) for (const ours of [false, true]) expect(markUnsourced(s, known, ours), s).toContain('(no source)');
+    // Advice is a page's to give, except where the writer was asked for its own.
+    for (const s of ['Keep the wound dry and clean at all times.', 'Avoid the red ones in early spring.']) expect(markUnsourced(s, known)).toContain('(no source)');
+    // The writer's own sections end where the next heading of the same rank begins.
+    const md = '## The choice\n### Why it wins\nKeep the rota for the whole garden.\n## Background\nKeep the rota for the whole garden.';
+    expect(markUnsourced(md, known, headings('decision'))).toBe(`${md.slice(0, -1)} (no source).`);
+  });
+
+  it('keeps the engine\u2019s own words from the reader', () => {
+    expect(forTheReader('Only two approaches are identified in the supplied findings [1, 2]. Neither supplied finding reports it.')).toBe('Only two approaches are identified in the findings [1, 2]. Neither finding reports it.');
+    expect(forTheReader('It opens in 2027; the supplied finding is marked as single-source [1].')).toBe('It opens in 2027; the finding is from one source [1].');
+    const page = 'The police supplied evidence to the court. It said \u201cthe supplied evidence was marked as disputed\u201d.';
+    expect(forTheReader(page)).toBe(page);
   });
 
   it('lets no picture, markup or address through', () => {
@@ -70,6 +125,29 @@ describe('claims', () => {
     expect(opposed('Fees rose by 5% over the year', 'Under the new scheme fees increased by 5%')).toBe(false);
     expect(opposed('Fees rose from a low of 5%', 'Fees went up from 5%, which was lower than most')).toBe(false);
     expect(opposed('The council did not pay for the bridge', 'The bridge was never paid for by the council')).toBe(false);
+  });
+  it('states the thing itself, not the page it was read on', () => {
+    const hill = { title: 'Learning to read a map', publisher: 'Hill Walkers Club' };
+    const compass = { title: 'First steps with a map', publisher: 'Compass School' };
+    const steep = 'Closely spaced contour lines indicate steep ground.';
+    expect(bareClaim('Hill Walkers Club\u2019s \u201cLearning to read a map\u201d explains that closely spaced contour lines indicate steep ground.', hill)).toBe(steep);
+    expect(bareClaim('First steps with a map (Compass School) teaches that closely spaced contour lines indicate steep ground.', compass)).toBe(steep);
+    expect(bareClaim('A 2025-09-12 Workplace Studies Review page reports that a trial of 210 office workers found no reduction in measured stress; the effect size, uncertainty, and funding are not stated.', { title: 'No effect of birdsong on stress', publisher: 'Workplace Studies Review' })).toBe('A trial of 210 office workers found no reduction in measured stress.');
+    expect(bareClaim('Fitting an electric panel heater costs about \u00a3300, according to Warm Homes Advice; the page gives no price date.', { title: 'What heating costs to fit', publisher: 'Warm Homes Advice' })).toBe('Fitting an electric panel heater costs about \u00a3300.');
+    expect(bareClaim('A study of 60 adults, reported by Ergonomics Notes on 2023-02-10, found no difference in memory-test scores.', { title: null, publisher: 'Ergonomics Notes' })).toBe('A study of 60 adults found no difference in memory-test scores.');
+    // Somebody else's word, an organisation's own claim, and what is really not known, stay.
+    for (const s of [
+      'Prices rose by 4%, according to the Office for National Statistics.', 'Tollsea Council says that the bridge is safe.', 'The company raised three million pounds; the source of the money was not disclosed.',
+      'The inquiry page editor states that it was forged.', 'The minister says that the page was altered.',
+    ]) expect(bareClaim(s, { title: 'Tollsea Council', publisher: 'Tollsea Council' })).toBe(s);
+  });
+  it('knows a page talking about its own upkeep', () => {
+    expect(aboutThePage('This page is kept by volunteers and is checked by them each spring before it is printed again')).toBe(true);
+    for (const s of ['This page is kept by volunteers. The fee is five pounds.', 'The bridge is checked by volunteers each spring', 'This page sets out the fees for next year']) expect(aboutThePage(s)).toBe(false);
+  });
+  it('knows the plainer of two that say the same', () => {
+    expect(saysMore('The Testmere viaduct opened to traffic in spring 1887.', 'The Testmere viaduct opened in 1887.')).toBe(true);
+    expect(saysMore('The Testmere viaduct opened in 1887.', 'The Testmere viaduct opened to traffic in spring 1887.')).toBe(false);
   });
   it('reads figures one way', () => {
     expect(numbersIn('1,200 people, 3.50 each, 1200 again')).toEqual(['1200', '3.5']);
@@ -143,7 +221,9 @@ describe('the end of a round', () => {
     expect(decide(end({ findings: 0, pagesRead: 0 }))).toMatchObject({ to: 'next' });
     expect(decide(end({ findings: 0, pagesRead: 0, rounds: 2 }))).toEqual({ to: 'failed', why: 'None of the 8 pages found could be read.', quiet: false });
     expect(decide(end({ findings: 0, pagesFound: 0, pagesRead: 0, rounds: 2 })).why).toContain('None of the sources');
-    expect(decide(end({ findings: 0, rounds: 2 })).why).toContain('6 pages were read');
+    // Read, and nothing in it: an answer in itself. Unless something broke on the way.
+    expect(decide(end({ findings: 0, rounds: 2 }))).toMatchObject({ to: 'complete', why: '6 pages were read, but nothing in them answered the question.' });
+    expect(decide(end({ findings: 0, rounds: 2, faults: ['Two of three searches failed.'] }))).toMatchObject({ to: 'failed', why: 'Two of three searches failed.' });
   });
 
   it('is partial when something that matters failed', () => {
@@ -156,7 +236,8 @@ describe('the end of a round', () => {
     expect(decide(end({ ...standing, fresh: 0 }))).toMatchObject({ to: 'rest', quiet: true });
     expect(decide(end({ ...standing, findings: 0, fresh: 0 })).to).toBe('rest');
     expect(decide(end({ ...standing, timeUp: true })).to).toBe('complete');
-    expect(decide(end({ ...standing, timeUp: true, findings: 0 })).to).toBe('failed');
+    expect(decide(end({ ...standing, timeUp: true, findings: 0 })).to).toBe('complete');
+    expect(decide(end({ ...standing, timeUp: true, findings: 0, pagesRead: 0 })).to).toBe('failed');
   });
 
   it('keeps what a stopped run found', () => {

@@ -2,7 +2,7 @@
   // Chapters read by the browser's own voice. Pause stops the voice and keeps
   // the place, because pausing it in place is unreliable on phones.
   import { onDestroy, onMount } from 'svelte';
-  import { speechPieces } from './words';
+  import { speechPieces } from '$lib/research/words/studio';
 
   let { chapters }: { chapters: Array<{ title: string; text: string }> } = $props();
 

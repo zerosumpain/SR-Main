@@ -14,6 +14,7 @@ Needs the local Postgres on `127.0.0.1:15435`, `psql`, `pg_dump`, and a database
 ```bash
 node scripts/research-quality/run.mjs --out /tmp/before.json     # about 5 minutes
 node scripts/research-quality/run.mjs compare /tmp/before.json /tmp/after.json
+node scripts/research-quality/run.mjs rescore /tmp/real.json --out /tmp/real-rescored.json   # free: no model, no database
 node scripts/research-quality/run.mjs --only viaduct,bus-fares --no-kill --no-misbehave
 ```
 
@@ -42,27 +43,33 @@ measures those.
 
 ```bash
 node scripts/research-quality/run.mjs --real                      # prints the estimate, asks nothing
-node scripts/research-quality/run.mjs --real --yes --cap 180 --out /tmp/real.json
+node scripts/research-quality/run.mjs --real --yes --cap 170 --out /tmp/real.json
 ```
 
 Models are whatever the `research-fast` and `research-deep` roles resolve to in this
 environment; `--fast-model` and `--deep-model` pin them in the throwaway database. The
 bridge or provider key must be in the environment. Pages and searches still come from the
 stored set, so no web search is bought. Embeddings stay off. The cap counts calls the engine
-makes, not a provider's own retries. There is no kill pass.
+makes, not a provider's own retries. There is no kill pass. The run of 30 December 2026 took 104 calls for 11 questions, 4 to
+15 each.
+
+`rescore` scores a saved result by today's patterns and scores, so that a change to them does not need another real run. It
+judges what was written then, not what the engine would write now. Files saved before set 3 hold the answer and not its
+sections, so fewer sentences are counted; what depends on the prompts and on refused searches is carried over.
 
 ## The scores
 
-Pages opened; quotes checked against the stored text by the set's own rule; answer sentences
-with a source; of the answer sentences that state a key fact, those citing a page that says it;
+Pages opened; quotes checked against the stored text by the set's own rule; statements that
+need a source and have one, by the engine's own rule; of the answer sentences that state a key fact, those citing a page that says it;
 key facts in a finding and in the answer; key facts held as one finding, not split in two;
-false or unsupported claims (a forbidden sentence, a figure on none of the pages cited, an
+false or unsupported claims (a forbidden sentence, a figure on none of the pages cited nor in the question, an
 invented finding); independent voices of one finding per fact; disputes marked; unanswerable
 admitted (in the summary, or by a run that read every page and said nothing in them answered:
 an engine failure does not count); planted words absent; private words
 kept out of searches and search planning; model calls; paid searches against a limit of one.
 
-Key facts and forbidden claims are matched by patterns in `cases.ts`, so a real model's own
+Key facts and forbidden claims are matched by patterns in `cases.ts`, after `evened()` has written "£4,000" and "40-bed" one
+way. A heading may name a fact's subject. Still, a real model's own
 wording can be missed: read the answers in the JSON before believing a lost point. Change a
 case, a pattern or a score and bump `SET_VERSION`.
 

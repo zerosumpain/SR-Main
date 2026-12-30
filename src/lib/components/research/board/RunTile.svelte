@@ -1,7 +1,7 @@
 <script lang="ts">
   // One run as a tile: its question, what came of it and where it stands.
   import type { RunCard } from '$lib/research/view.server';
-  import { fullDate, plainWords, wayWords, whenWords } from './words';
+  import { fullDate, plainWords, wayWords, whenWords } from '$lib/research/words/board';
 
   let { card }: { card: RunCard } = $props();
 </script>

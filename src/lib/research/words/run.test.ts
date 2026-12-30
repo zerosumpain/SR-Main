@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { keepNew, markQuotes, nothingSeen, numbersOf, pickSources, pollMs, readInput, standingCounts, streams } from './logic';
+import { keepNew, markQuotes, nothingSeen, numbersOf, pickSources, pollMs, readInput, standingCounts, streams } from '$lib/research/words/run';
 
 const source = (id: string, o: Record<string, unknown> = {}) => ({ id, title: id, publisher: null, url: `https://example.org/${id}`, isNew: false, findings: 0, fetchedAt: null, readState: 'read', ...o }) as never;
 const finding = (id: string, o: Record<string, unknown> = {}) => ({ id, standing: 'single', dismissed: false, isCounter: false, evidence: [], ...o }) as never;

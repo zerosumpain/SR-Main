@@ -4,7 +4,7 @@
   import { onMount, tick } from 'svelte';
   import DrillPanel from '$lib/components/jkai/daydream/hub/DrillPanel.svelte';
   import type { sourceView } from '$lib/research/view.server';
-  import { fullDate, markQuotes } from './logic';
+  import { fullDate, markQuotes } from '$lib/research/words/run';
   import { send } from './send';
 
   type Source = NonNullable<Awaited<ReturnType<typeof sourceView>>>;

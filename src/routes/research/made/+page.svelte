@@ -5,7 +5,7 @@
   import TitleBand from '$lib/components/sr/TitleBand.svelte';
   import MakeForm from '$lib/components/research/studio/MakeForm.svelte';
   import Shelf from '$lib/components/research/studio/Shelf.svelte';
-  import { KIND_WORDS } from '$lib/components/research/studio/words';
+  import { KIND_WORDS } from '$lib/research/words/studio';
   import type { PageData } from './$types';
 
   let { data }: { data: PageData } = $props();

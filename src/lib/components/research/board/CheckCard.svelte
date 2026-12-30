@@ -1,7 +1,7 @@
 <script lang="ts">
   // One checked claim: the verdict in words and the passages it rests on.
   import type { CheckEvidence } from '$lib/research/types';
-  import { fullDate, VERDICT_WORDS, whenWords } from './words';
+  import { fullDate, VERDICT_WORDS, whenWords } from '$lib/research/words/board';
 
   interface Check {
     id: string;

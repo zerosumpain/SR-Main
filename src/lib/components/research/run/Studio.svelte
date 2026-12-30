@@ -2,7 +2,7 @@
   // The studio for one run: its findings, the tray and the drafts written from it.
   import { onMount } from 'svelte';
   import Bench from '../studio/Bench.svelte';
-  import type { Thing } from '../studio/words';
+  import type { Thing } from '$lib/research/words/studio';
   import { send } from './send';
   import type { ViewProps } from './view';
 

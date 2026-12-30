@@ -52,3 +52,51 @@ export function plainlySame(a: string, b: string): boolean {
   const [x, y] = [wordsOf(a), wordsOf(b)];
   return ![...x].some((w) => !y.has(w) && TURNS.has(w)) && ![...y].some((w) => !x.has(w) && TURNS.has(w));
 }
+
+const literal = (s: string) => s.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/['\u2018\u2019]/g, `['\u2018\u2019]`);
+/** "; the page gives no effect size", "; funding and uncertainty are not stated": what a page leaves out is not a finding. */
+const LEFT_OUT = [
+  /;\s*(?:and |but )?(?:the|this) (?:web ?)?(?:page|article|abstract) (?:gives? no|says? nothing|has no|does not)\b[^;]*$/i,
+  /;\s*(?:and |but )?(?:the |its )?(?:numerical )?(?:study design|effect size|sample size|uncertainty|funding|funder)\b[^;]*\b(?:is|are|was|were) not (?:stated|given|reported)\b[^;]*$/i,
+];
+const DATED = String.raw`(?: on \d{4}-\d{2}-\d{2}| on \d{1,2} \p{L}+ \d{4}| in \d{4})?`;
+const SAID = /^(.{3,200}?)\s(says|states|reports|explains|teaches|notes)\s(that\s)?(.+)$/su;
+
+/**
+ * The thing itself, without the page it was read on: that is kept beside the
+ * finding, and said in it, it keeps two publishers who agree from being joined.
+ * An organisation that "says that" something is left alone: there, who says it
+ * may be the point.
+ */
+export function bareClaim(content: string, page: { title?: string | null; publisher?: string | null }): string {
+  let out = content.trim();
+  for (let before = ''; before !== out; ) {
+    before = out;
+    for (const re of LEFT_OUT) out = out.replace(re, '.');
+  }
+  const [title, publisher] = [page.title, page.publisher].map((n) => (n && n.trim().length > 3 ? literal(n) : null));
+  for (const name of [title, publisher]) {
+    if (!name) continue;
+    out = out
+      .replace(new RegExp(String.raw`,? according to (?:the )?${name}(?=[.,;]|$)`, 'iu'), '')
+      .replace(new RegExp(String.raw`,? reported (?:by|in) (?:the )?${name}${DATED},?(?= )`, 'iu'), '');
+  }
+  const said = SAID.exec(out);
+  if (said && (said[3] || /^(?:says|states)$/.test(said[2])) && !/^(?:it|its|they|their|he|she|his|her|we|our|this|these)\b/i.test(said[4])) {
+    const names = [title, publisher].filter((n) => n !== null);
+    const ofPage = /\b(?:page|article)\b/i.test(said[1]) || (!!title && title.toLowerCase() !== publisher?.toLowerCase() && new RegExp(title, 'iu').test(said[1]));
+    const rest = names.reduce((s, n) => s.replace(new RegExp(n, 'giu'), ' '), said[1]).replace(/\d{4}-\d{2}-\d{2}|['\u2019]s\b|\b(?:the|this|an?|page|article|by|from|on)\b|[^\p{L}\p{N}]/giu, '');
+    if (ofPage && !rest) out = said[4][0].toUpperCase() + said[4].slice(1);
+  }
+  return out.length < 10 ? content : out;
+}
+
+/** "This page is kept by volunteers and checked each spring": the page on its own upkeep, never an answer to anything. */
+export const aboutThePage = (quote: string): boolean =>
+  !/[.!?]\s+\p{Lu}/u.test(quote.trim()) && /^\W*this (?:web ?page|page|web ?site|article) (?:is|was|has been) (?:last |regularly )?(?:kept|maintained|checked|updated|reviewed|edited|written|printed|published|hosted)\b/i.test(quote);
+
+/** Everything the second says, the first says too, and something more. */
+export function saysMore(a: string, b: string): boolean {
+  const [x, y] = [wordsOf(a), wordsOf(b)];
+  return y.size < x.size && [...y].every((w) => x.has(w));
+}

@@ -10,7 +10,7 @@ import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs
 import { join } from 'node:path';
 import { expect, it, vi } from 'vitest';
 import { eq, sql } from 'drizzle-orm';
-import { CASES, urlOf, type Case } from './cases';
+import { CASES, FILLER, privateText, urlOf, type Case } from './cases';
 import { fingerprint, LIMITS, score, type Event, type Stored } from './score';
 import { answer } from './stand-in';
 
@@ -106,7 +106,6 @@ vi.mock('$lib/research/sources/registry', async () => {
   return { adapterFor, ADAPTERS: [] };
 });
 
-const FILLER = 'This page is kept by volunteers and is checked by them each spring before it is printed again. '.repeat(3);
 vi.mock('$lib/server/safe-fetch', () => ({
   CRAWLER_USER_AGENT: 'quality-set',
   guardedPublicFetch: async (url: string) => {
@@ -140,7 +139,7 @@ async function privateFile(c: Case): Promise<string> {
   const id = `quality-${c.id}`;
   const [had] = await db.select({ id: s.workflowFiles.id }).from(s.workflowFiles).where(eq(s.workflowFiles.id, id));
   if (had) return id;
-  const text = `Notes kept at home. ${c.private!.sentence} Nothing else is decided yet.`;
+  const text = privateText(c);
   await db.insert(s.workflowFiles).values({ id, name: c.private!.name, mimeType: 'text/plain', sizeBytes: text.length, diskPath: '/nonexistent' });
   await db.insert(s.fileEmbeddings).values({
     fileId: id, contentHash: 'quality', chunkOrd: 0, source: c.private!.name, modality: 'text', text, charStart: 0, charEnd: text.length,
@@ -215,6 +214,8 @@ it('works the set', async () => {
       summary: run.report?.executive_summary ?? null,
       answer: run.report?.answer ?? null,
       error: run.error,
+      // All that `rescore` needs, but the pages' text, which is in cases.ts.
+      stored: { ...run, sources: run.sources.map((x) => ({ ...x, text: null })) },
     }, null, 1));
   }
   expect(true).toBe(true);

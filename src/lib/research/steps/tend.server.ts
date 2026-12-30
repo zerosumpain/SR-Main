@@ -5,7 +5,7 @@
  */
 import { and, eq, inArray, isNotNull, isNull, lte, sql } from 'drizzle-orm';
 import { db, type DbExecutor } from '$lib/db';
-import { facts, researchArtefacts, researchChecks, researchSessions, researchSteps, researchUpdates, type ResearchSession } from '$lib/db/schema';
+import { facts, researchArtefacts, researchChecks, researchSessions, researchSteps, researchUpdates, sources, type ResearchSession } from '$lib/db/schema';
 import { enqueue, failAbandoned } from '../queue.server';
 import { newRound, wakeRestingRuns } from '../runs.server';
 import { LIVE_STATUSES } from '../types';
@@ -42,7 +42,11 @@ async function stepsOf(tx: DbExecutor, id: string) {
 async function close(tx: DbExecutor, run: ResearchSession, top: number, closing: Closing): Promise<void> {
   const [f] = await tx.select({ id: facts.id }).from(facts).where(and(eq(facts.sessionId, run.id), isNull(facts.dismissedAt))).limit(1);
   if (!f && closing === 'stopped') return finish(tx, run.id, 'cancelled', 'Stopped before anything was found.', 'Stopped');
-  if (!f) return finish(tx, run.id, 'failed', 'It reached its end date without finding anything that answered the question.', 'Could not finish');
+  if (!f) {
+    // Pages read and no fault: it did its work, and there was nothing to find.
+    const [read] = run.errorMessage ? [] : await tx.select({ id: sources.id }).from(sources).where(and(eq(sources.sessionId, run.id), inArray(sources.readState, ['read', 'used']))).limit(1);
+    return finish(tx, run.id, read ? 'complete' : 'failed', 'It reached its end date without finding anything that answered the question.', read ? 'Finished' : 'Could not finish');
+  }
   const round = Math.max(run.round, top) + 1;
   await skipRounds(run.id, tx);
   await tx

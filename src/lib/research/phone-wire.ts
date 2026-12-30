@@ -10,9 +10,9 @@
  */
 import type { ResearchCheck } from '$lib/db/schema';
 import { recipeFor } from '$lib/research/kinds';
-import { VERDICT_WORDS, wayWords } from '$lib/components/research/board/words';
-import { numbersOf, standingCounts, standingLabel } from '$lib/components/research/run/logic';
-import { KIND_WORDS, stateWords } from '$lib/components/research/studio/words';
+import { VERDICT_WORDS, wayWords } from '$lib/research/words/board';
+import { numbersOf, standingCounts, standingLabel } from '$lib/research/words/run';
+import { KIND_WORDS, stateWords } from '$lib/research/words/studio';
 import type { cardOf } from './make.server';
 import type { BoardView, RunCard, RunView, sourceView } from './view.server';
 import { RESEARCH_KINDS, type ArtefactContent } from './types';

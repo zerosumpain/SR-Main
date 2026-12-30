@@ -3,7 +3,7 @@
   // beside it, and whatever nothing backs marked where it stands.
   import { onDestroy, onMount, tick } from 'svelte';
   import { send } from '../run/send';
-  import { markUnsupported, pending, readDraft, stateWords, type Thing } from './words';
+  import { markUnsupported, pending, readDraft, stateWords, type Thing } from '$lib/research/words/studio';
 
   type Draft = Thing & { content: { type: 'markdown'; markdown: string; unsupported?: string[] } | null };
 

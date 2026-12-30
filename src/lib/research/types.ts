@@ -81,7 +81,7 @@ export interface StepReport {
   writtenAt: string;
   /** Two or three sentences: the answer. Plain text, no citations. */
   executive_summary: string;
-  /** Markdown with [n] citations, n being `source.number`. A statement that cites nothing ends "(no source)"; so in `sections`. */
+  /** Markdown with [n] citations, n being `source.number`. A statement about the world that cites nothing ends "(no source)"; so in `sections`. */
   answer: string;
   /** The recipe's own sections, in its order. */
   sections: Array<{ key: string; title: string; markdown: string }>;
@@ -91,7 +91,7 @@ export interface StepReport {
   open_questions: string[];
   /** What would change the answer. */
   would_change: string[];
-  /** Share of sentences carrying a citation that resolves, measured by code. */
+  /** Statements that need a source, and how many carry a citation that resolves, measured by code. */
   cited: { sentences: number; cited: number };
 }
 

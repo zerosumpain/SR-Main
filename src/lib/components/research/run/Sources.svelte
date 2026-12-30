@@ -1,6 +1,6 @@
 <script lang="ts">
   import { SvelteSet } from 'svelte/reactivity';
-  import { SOURCE_FILTERS, ago, fullDate, pickSources, readInput, unreadable, type SourceFilter } from './logic';
+  import { SOURCE_FILTERS, ago, fullDate, pickSources, readInput, unreadable, type SourceFilter } from '$lib/research/words/run';
   import { send } from './send';
   import type { ViewProps } from './view';
 

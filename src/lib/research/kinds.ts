@@ -22,7 +22,8 @@ export interface Recipe {
   tests: 'finding' | 'idea';
   /** What the step that doubts is told. */
   doubter: string;
-  sections: Array<{ key: string; title: string; brief: string }>;
+  /** `ours`: the writer is asked for its own weighing there, which has no page to cite (`steps/judgement.ts`). */
+  sections: Array<{ key: string; title: string; brief: string; ours?: boolean }>;
   tables?: Array<{ title: string; columns: string[] }>;
   /** The first plan sets criteria, before any option is scored, and code makes them the table's columns. */
   setsCriteria?: boolean;
@@ -31,7 +32,7 @@ export interface Recipe {
   /** People appear only for a public role they hold. */
   publicRolesOnly?: boolean;
   writer: string;
-  /** Share of sentences that must carry a citation before the answer is asked for again. */
+  /** Share of the statements needing a source that must carry a citation before the answer is asked for again. */
   citedAtLeast: number;
 }
 
@@ -78,7 +79,7 @@ const RECIPES: Record<ResearchKind, Recipe> = {
     doubter: 'Look for a reputable source that says otherwise, a later correction, or a newer figure.',
     sections: [
       { key: 'background', title: 'What it is', brief: 'The least a newcomer needs.' },
-      { key: 'agreed', title: 'What sources agree on', brief: 'Only findings marked agreed.' },
+      { key: 'agreed', title: 'What sources agree on', brief: 'Only what different publishers agree on.' },
       { key: 'disputed', title: 'Where they differ', brief: 'Each side, who holds it and why.' },
       { key: 'recent', title: 'What has changed lately', brief: 'Dated developments, newest first. Say so if there are none.' },
     ],
@@ -102,7 +103,7 @@ const RECIPES: Record<ResearchKind, Recipe> = {
       { key: 'approaches', title: 'The approaches', brief: 'At least three that differ in kind, each in a short paragraph.' },
       { key: 'upkeep', title: 'Who looks after them', brief: 'Last change, maintainers and licence, from the repositories themselves.' },
       { key: 'problems', title: 'Known problems', brief: 'Open issues and limits that would matter here.' },
-      { key: 'pick', title: 'Which to pick, and when not to', brief: 'A recommendation and the case where it is wrong.' },
+      { key: 'pick', title: 'Which to pick, and when not to', brief: 'A recommendation and the case where it is wrong.', ours: true },
     ],
     tables: [{ title: 'Approaches compared', columns: ['Approach', 'How it works', 'Good at', 'Poor at', 'Licence', 'Last changed'] }],
     writer:
@@ -123,15 +124,15 @@ const RECIPES: Record<ResearchKind, Recipe> = {
     doubter:
       'Combine the mechanisms found into three to five ideas for this question. For each, say which findings it borrows from and the strongest reason it would fail, then write the search most likely to show that somebody has already done it.',
     sections: [
-      { key: 'ideas', title: 'Ideas', brief: 'Each idea in a short paragraph: what it is and the mechanism it borrows.' },
-      { key: 'broken', title: 'What broke', brief: 'The strongest objection to each idea and whether it survives.' },
+      { key: 'ideas', title: 'Ideas', brief: 'Each idea in a short paragraph: what it is and the mechanism it borrows.', ours: true },
+      { key: 'broken', title: 'What broke', brief: 'The strongest objection to each idea and whether it survives.', ours: true },
       { key: 'exists', title: 'What exists already', brief: 'What the checks for each idea found. Say so when an idea was not checked.' },
-      { key: 'try', title: 'The cheapest test', brief: 'How to try the best idea in a day or a week.' },
+      { key: 'try', title: 'The cheapest test', brief: 'How to try the best idea in a day or a week.', ours: true },
     ],
     tables: [{ title: 'Ideas side by side', columns: ['Idea', 'Borrowed from', 'Strongest objection', 'Already done?'] }],
     writer:
       'Offer ideas, not a survey. Say which mechanism each borrows and cite where that mechanism was found. Never call an idea new unless a check for it is listed and found nothing like it; then say "we found nothing like it", not "this is new".',
-    // The ideas themselves are ours and have nothing to cite.
+    // Much of it is ours to weigh, and not every objection to an idea has a page behind it.
     citedAtLeast: 0.5,
   },
 
@@ -143,14 +144,14 @@ const RECIPES: Record<ResearchKind, Recipe> = {
     planner:
       'Set three to six criteria first, from the question and what they want from it, before looking at any option. Then look for evidence on each option against each criterion, and for options that were not mentioned, including doing nothing.',
     judge:
-      'Record facts that bear on a criterion: prices with dates, measured results, limits, conditions, and what people regret. Name the option in every finding.',
+      'Record facts that bear on a criterion: prices, with a date where one is given, measured results, limits, conditions, and what people regret. Name the option in every finding.',
     tests: 'finding',
     doubter: 'Look for the best case against the option in front: failures, hidden costs, or an account from someone who regretted it.',
     sections: [
-      { key: 'criteria', title: 'What matters', brief: 'The criteria as they were set, and why each matters.' },
-      { key: 'options', title: 'The options', brief: 'Each option against the criteria, in words.' },
-      { key: 'choice', title: 'The choice', brief: 'Which one, by how much, and how sure.' },
-      { key: 'change', title: 'What would change it', brief: 'The facts or preferences that would tip it another way.' },
+      { key: 'criteria', title: 'What matters', brief: 'The criteria as they were set, and why each matters.', ours: true },
+      { key: 'options', title: 'The options', brief: 'Each option against the criteria, in words.', ours: true },
+      { key: 'choice', title: 'The choice', brief: 'Which one, by how much, and how sure.', ours: true },
+      { key: 'change', title: 'What would change it', brief: 'The facts or preferences that would tip it another way.', ours: true },
     ],
     // The columns between these two are the criteria.
     tables: [{ title: 'Options scored', columns: ['Option', 'Overall'] }],
@@ -168,7 +169,7 @@ const RECIPES: Record<ResearchKind, Recipe> = {
     planner:
       'Papers only. Look first for systematic reviews and meta-analyses, then large trials or cohorts, then studies that found no effect. Use the words researchers would put in a title.',
     judge:
-      'For every result record the type of study, how many took part, who they were, the size of the effect and its uncertainty, and who paid for it if stated. Put the study type and the number in the finding itself and in its tags. A press account of a study is not a study.',
+      'For every result record the type of study, how many took part, who they were, the size of the effect and its uncertainty, and who paid for it, as far as the page gives them. Put the study type and the number in the finding itself and in its tags. A press account of a study is not a study.',
     tests: 'finding',
     doubter: 'Look for a failed replication, a study that found no effect, a retraction, or a later review that disagrees.',
     sections: [
@@ -180,7 +181,7 @@ const RECIPES: Record<ResearchKind, Recipe> = {
     tables: [{ title: 'Studies', columns: ['Study', 'Type', 'Size', 'Result', 'Strength'] }],
     papersOnly: true,
     writer:
-      'Say how strong the evidence is in words: high, moderate, low or very low. Weigh by study type and size, not by the number of papers. Say association where a study shows association. Say when you read only the abstract.',
+      'Say how strong the evidence is in words: high, moderate, low or very low. Weigh by study type and size, not by the number of papers. Say association where a study shows association. Where the list of pages says that only the abstract was read, say so.',
     citedAtLeast: 0.8,
   },
 

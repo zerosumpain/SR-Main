@@ -56,8 +56,8 @@ async function tellFinished(now: Date): Promise<number> {
     if (told.has(idFor(key))) continue;
     const answer = (r.report as StepReport | null)?.executive_summary;
     const ok = await raise(key, {
-      title: `${r.status === 'failed' ? 'Research could not finish' : r.status === 'partial' ? 'Research finished, with something missing' : 'Research finished'}: ${short(r.topic, 110)}`,
-      body: [short(r.status === 'failed' ? r.errorMessage : answer, 500), r.status === 'partial' ? short(r.errorMessage, 200) : ''].filter(Boolean).join('\n\n') || 'Open it to see what was found.',
+      title: `${r.status === 'failed' ? 'Research could not finish' : r.status === 'partial' ? 'Research finished, with something missing' : answer ? 'Research finished' : 'Research finished without an answer'}: ${short(r.topic, 110)}`,
+      body: [short(r.status === 'failed' ? r.errorMessage : (answer ?? (r.status === 'complete' ? r.errorMessage : null)), 500), r.status === 'partial' ? short(r.errorMessage, 200) : ''].filter(Boolean).join('\n\n') || 'Open it to see what was found.',
       url: `/research/${r.id}`,
       severity: r.status === 'complete' ? 'info' : 'warn',
     });

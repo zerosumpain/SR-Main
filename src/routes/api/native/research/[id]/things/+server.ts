@@ -6,7 +6,7 @@ import { requireResearchSession } from '$lib/deepdive/session-access.server';
 import { cardOf, listArtefacts } from '$lib/research/make.server';
 import { asWeb, reshape } from '$lib/research/phone.server';
 import { thingWire } from '$lib/research/phone-wire';
-import { POST as web } from '../../../../research/[id]/artefacts/+server';
+import { POST as web } from '$lib/research/handlers/run-things.server';
 
 export const GET: RequestHandler = withNativeAccess('research', async (event) => {
   const { access } = await requireResearchSession(event, event.params.id, 'read');

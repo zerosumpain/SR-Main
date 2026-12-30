@@ -2,8 +2,8 @@
  * Write the answer from the findings, with every sentence tied to its pages.
  *
  * This step may read findings from the owner's own files, and has no way to
- * search. Code takes out citations that do not resolve, counts the sentences
- * that carry one, asks once more when too few do, and marks what is still bare.
+ * search. Code takes out citations that do not resolve, counts the
+ * statements that carry one, asks once more when too few do, and marks what is still bare.
  */
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import { db } from '$lib/db';
@@ -12,7 +12,7 @@ import type { StepHandler } from '../drain.server';
 import { askJson } from '../llm.server';
 import { fenced, UNTRUSTED_RULE } from '../untrusted';
 import type { StepReport } from '../types';
-import { citedNumbers, dropUnknown, markUnsourced, measureCited, plainWords, shareCited, tame } from './citations';
+import { citedNumbers, dropUnknown, forTheReader, markUnsourced, measureCited, plainWords, shareCited, tame } from './citations';
 import { overlap } from './relevance';
 import { done, lines, list, nameOf, once, plural, runOf, theQuestion, withinAllowance, words, type Run } from './run.server';
 
@@ -96,8 +96,13 @@ async function ideasChecked(run: Run): Promise<string> {
 
 type Draft = Pick<StepReport, 'executive_summary' | 'answer' | 'sections' | 'open_questions' | 'would_change' | 'cited'> & { tables: NonNullable<StepReport['tables']> };
 
+/** The answer is often written under the sections' own titles. */
+const ourHeadings = (run: Run) => new Set(run.recipe.sections.filter((s) => s.ours).map((s) => s.title.toLowerCase()));
+const isOurs = (run: Run, key: string) => !!run.recipe.sections.find((s) => s.key === key)?.ours;
+
 function tidyDraft(raw: Record<string, unknown>, run: Run, known: ReadonlySet<number>, criteria: string[]): Draft {
-  const md = (v: unknown, max: number) => (typeof v === 'string' ? dropUnknown(tame(v.replace(/\u0000/g, '').slice(0, max)), known) : '');
+  const md = (v: unknown, max: number) => (typeof v === 'string' ? forTheReader(dropUnknown(tame(v.replace(/\u0000/g, '').slice(0, max)), known)) : '');
+  const plain = (v: string) => forTheReader(plainWords(v));
   const given = new Map(list(raw.sections).map((s) => [words(s.key, 40), s.markdown]));
   const sections = run.recipe.sections.map((s) => ({ key: s.key, title: s.title, markdown: md(given.get(s.key), 12_000) })).filter((s) => s.markdown);
   const answer = md(raw.answer, 12_000);
@@ -113,11 +118,11 @@ function tidyDraft(raw: Record<string, unknown>, run: Run, known: ReadonlySet<nu
     return cells.length ? [{ title: t.title, columns, rows: cells }] : [];
   });
   return {
-    executive_summary: plainWords(typeof raw.summary === 'string' ? raw.summary : '').slice(0, 1200),
+    executive_summary: plain(typeof raw.summary === 'string' ? raw.summary : '').slice(0, 1200),
     answer, sections, tables,
-    open_questions: lines(raw.open_questions, 6).map(plainWords),
-    would_change: lines(raw.would_change, 6).map(plainWords),
-    cited: measureCited([answer, ...sections.map((s) => s.markdown)], known),
+    open_questions: lines(raw.open_questions, 6).map(plain),
+    would_change: lines(raw.would_change, 6).map(plain),
+    cited: measureCited([{ markdown: answer, ours: ourHeadings(run) }, ...sections.map((s) => ({ markdown: s.markdown, ours: isOurs(run, s.key) }))], known),
   };
 }
 
@@ -170,7 +175,9 @@ export const write: StepHandler = withinAllowance(async ({ step, signal }) => {
     `Rules:
 - Use only these findings. Add nothing from memory.
 - Put the page number in square brackets, like [4] or [4, 7], at the end of every sentence that states something found. Never cite a number that is not listed, and never cite F numbers.
+- Keep what a page says and your own judgement in separate sentences. Cite the first. Judgement needs no number, and gives no fact as its reason.
 - Say "one source says" when a finding is single and the point matters. Never state a contradicted finding as true.
+- The reader sees only your answer. Never mention findings, their standing or what you were given. Where the pages leave something out that matters, say once "The pages do not say" and what.
 - Where sources disagree, give both sides and say so in the summary too.
 - British English, plain words, short sentences. No links, no pictures.`,
     `Answer with JSON: {"summary": "two or three sentences that answer the question, with no citations", "answer": "the full answer in Markdown", "sections": [{"key": "...", "markdown": "..."}], ${tables.length ? '"tables": [{"rows": [["cell", ...], ...]}], ' : ''}"open_questions": ["only what more looking could settle and would matter to the answer"], "would_change": ["what would change this answer"]}`,
@@ -201,7 +208,7 @@ export const write: StepHandler = withinAllowance(async ({ step, signal }) => {
   if (shareCited(draft.cited) < run.recipe.citedAtLeast && !done(step, 'asked-again')) {
     await once(step, 'asked-again', () => ({}));
     const share = Math.round(shareCited(draft.cited) * 100);
-    const second = await ask(`An earlier attempt gave a source for only ${share}% of its sentences. Give one for every sentence that states something found, and leave out what you cannot source.`);
+    const second = await ask(`An earlier attempt gave a source for only ${share}% of what it states as fact. Give one for every sentence that states something found, and leave out what you cannot source.`);
     if (shareCited(second.cited) > shareCited(draft.cited)) draft = await once(step, 'second-draft', () => second);
   }
   draft = done<Draft>(step, 'second-draft') ?? draft;
@@ -229,8 +236,8 @@ export const write: StepHandler = withinAllowance(async ({ step, signal }) => {
     round: step.round,
     writtenAt: new Date().toISOString(),
     executive_summary: summary,
-    answer: markUnsourced(draft.answer, known),
-    sections: draft.sections.map((s) => ({ ...s, markdown: markUnsourced(s.markdown, known) })),
+    answer: markUnsourced(draft.answer, known, ourHeadings(run)),
+    sections: draft.sections.map((s) => ({ ...s, markdown: markUnsourced(s.markdown, known, isOurs(run, s.key)) })),
     ...(draft.tables.length ? { tables: draft.tables } : {}),
     disputes: disputed.slice(0, 12).map((f) => ({ headline: f.content, factIds: [f.id] })),
     open_questions: draft.open_questions,
@@ -243,7 +250,7 @@ export const write: StepHandler = withinAllowance(async ({ step, signal }) => {
 
   const percent = Math.round(shareCited(report.cited) * 100);
   const did = before ? (change.what ? 'Rewrote the answer: the conclusion changed' : 'Brought the answer up to date') : 'Wrote the answer';
-  const written = `${did} from ${plural(findings.length, 'finding')}; ${percent}% of its sentences give a source`;
+  const written = `${did} from ${plural(findings.length, 'finding')}; ${percent}% of the facts it states give a source`;
   return outcome(await once<Saved>(step, 'saved', async (tx) => {
     const [row] = await tx.select({ status: researchSessions.status }).from(researchSessions).where(eq(researchSessions.id, sessionId)).for('update');
     // Stopped while this was being written: what was there when it stopped is what stays.

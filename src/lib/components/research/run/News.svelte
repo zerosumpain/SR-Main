@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { byDay, fullDate, ago } from './logic';
+  import { byDay, fullDate, ago } from '$lib/research/words/run';
   import type { ViewProps } from './view';
 
   let { run, go, openSource }: ViewProps = $props();

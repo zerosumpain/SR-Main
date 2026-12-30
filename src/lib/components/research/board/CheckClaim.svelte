@@ -3,7 +3,7 @@
   import { onDestroy } from 'svelte';
   import type { ResearchCheck } from '$lib/db/schema';
   import CheckCard from './CheckCard.svelte';
-  import { refusal } from './words';
+  import { refusal } from '$lib/research/words/board';
 
   let claim = $state('');
   let busy = $state(false);

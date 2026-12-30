@@ -20,16 +20,23 @@ stop, pause, a new link) and reads the database. Instant, Scan and Brief stay on
    what a parent run found if that run read a private file. Such a run cannot be shared by link either.
 7. **A quote counts only if `locateQuote()` finds it in the stored text.** No quote, no finding. An order the page gives to a
    model reading it (`ordersReader()`) is not evidence either, word for word or not. A page that writes about such orders is.
+   A page on its own upkeep (`aboutThePage()`) is not a finding. `bareClaim()` takes the page's name and what it leaves out off
+   a finding, so that it states the thing itself: put down to its page, it is never joined with what another page says.
 8. **A page is cited for what it says.** `fact_evidence.stance` decides: pages that contradict a finding are named as against it
    (`marksOf()` in `marks.ts`), never among its citations. A bracketed number is a citation only as `marks.ts` reads it.
 9. **One release is one voice.** `independentVoices()` counts publishers whose words are the same, or nearly, as one: a passage of
    60 characters inside another, or one of 15 words or more with a word in ten changed. A changed figure makes it another passage.
 10. **A model does not settle a dispute by calling both sides the same.** `compare` joins two findings only when their figures
    match and neither denies the other (`opposed()` in `steps/claims.ts`). Kept apart, they are still two findings, not yet a dispute.
-11. **A statement in the answer that cites no page says so.** `markUnsourced()` ends it "(no source)", in the text itself, so it
-   shows wherever the answer goes. Linking sentences, and saying what the pages do not say, are left alone. The summary carries
-   no citations and is not marked.
-12. **Plain words** in every `note`, headline and error: they are shown to the owner.
+   Joined, they keep the plainer wording if one only adds a detail (`saysMore()`). Studies that came out differently are in
+   dispute over the question, and where only papers count a study with support is never `contradicted`: its own result is not untrue.
+11. **A statement about the world that cites no page says so.** `markUnsourced()` ends it "(no source)", in the text itself, so it
+   shows wherever the answer goes. Left alone: linking sentences, saying what the pages do not say, and the writer's own
+   judgement, which is only the closed set of shapes in `steps/judgement.ts`. Some of those count only in a section marked
+   `ours` in `kinds.ts`. One that carries a figure, a reason or a second statement is marked all the same: when in doubt, mark.
+   `measureCited()` counts by the same rule. The summary carries no citations and is not marked.
+12. **The reader is never told how the engine works.** `forTheReader()` takes "supplied findings" and "marked as single-source" out.
+13. **Plain words** in every `note`, headline and error: they are shown to the owner.
 
 ## Rounds
 
@@ -43,6 +50,8 @@ to no round and run whenever due. The barrier is `ordFor()`.
   the next round. Searches are planned afresh. `enqueue(..., { revive: true })` puts a skipped step back under its own key.
 - **What comes late.** A page or question given while a round is ending gets a round of its own (`settle`), as does one given
   to a run that was resting and paused (`resumeRun`).
+- **No answer.** A run that read pages, met no fault and found nothing is `complete` with no report, and `error_message` says so.
+  `failed` is for a run that could not do its work.
 - **Money.** The last `KEPT_FOR_WRITING` model calls, of the run and of the day, are for `write`. A standing run out of
   thinking for the day answers from what it has and reads the rest next round; a run made once waits for tomorrow.
 - **Fairness.** One run holds two lanes at most, and the run served longest ago goes next.

@@ -8,8 +8,8 @@ import type { RequestHandler } from './$types';
 import { withNativeAccess } from '$lib/server/native-handler';
 import { requireResearchSession } from '$lib/deepdive/session-access.server';
 import { asWeb, bodyOf, reshape } from '$lib/research/phone.server';
-import { POST as startWeb } from '../../../../research/+server';
-import { POST as askWeb } from '../../../../research/[id]/ask/+server';
+import { POST as startWeb } from '$lib/research/handlers/runs.server';
+import { POST as askWeb } from '$lib/research/handlers/ask.server';
 
 export const POST: RequestHandler = withNativeAccess('research', async (event) => {
   const { session, access } = await requireResearchSession(event, event.params.id, 'read');

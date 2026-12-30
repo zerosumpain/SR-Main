@@ -7,7 +7,7 @@ import { withNativeAccess } from '$lib/server/native-handler';
 import { requireResearchSession } from '$lib/deepdive/session-access.server';
 import { relatedRuns, runLinks } from '$lib/research/links.server';
 import { asWeb, reshape } from '$lib/research/phone.server';
-import { PATCH as web } from '../../../../research/[id]/connections/+server';
+import { PATCH as web } from '$lib/research/handlers/connections.server';
 
 export const GET: RequestHandler = withNativeAccess('research', async (event) => {
   const { session, access } = await requireResearchSession(event, event.params.id, 'read');

@@ -12,7 +12,7 @@ import type { StepHandler } from '../drain.server';
 import { askJson } from '../llm.server';
 import { weigh, type Voice } from '../standing';
 import { fenced, UNTRUSTED_RULE } from '../untrusted';
-import { alike, opposed, plainlySame, sameNumbers, wordsOf } from './claims';
+import { alike, opposed, plainlySame, sameNumbers, saysMore, wordsOf } from './claims';
 import { done, list, once, plural, runOf, type Run } from './run.server';
 
 /** Cosine distance: under this, two findings are about the same thing and worth a second look. */
@@ -74,7 +74,7 @@ async function closePairs(sessionId: string, round: number): Promise<Pair[]> {
 }
 
 /** Make two findings one. Every source, name and tie of the second goes to the first; nothing is thrown away but the wording. */
-async function join(sessionId: string, keep: string, drop: string): Promise<boolean> {
+async function join(sessionId: string, keep: string, drop: string, o: { wordingOfSecond?: boolean } = {}): Promise<boolean> {
   return db.transaction(async (tx) => {
     const both = await tx.select({ id: facts.id }).from(facts).where(and(eq(facts.sessionId, sessionId), inArray(facts.id, [keep, drop]))).orderBy(facts.id).for('update');
     if (both.length < 2) return false;
@@ -94,6 +94,11 @@ async function join(sessionId: string, keep: string, drop: string): Promise<bool
     await tx.execute(sql`
       UPDATE research_lead SET metrics = jsonb_set(metrics, '{factId}', to_jsonb(${keep}::text)) WHERE session_id = ${sessionId} AND metrics->>'factId' = ${drop}
     `);
+    if (o.wordingOfSecond) {
+      await tx.execute(sql`
+        UPDATE fact k SET content = d.content, embedding = d.embedding, embedding_model = d.embedding_model FROM fact d WHERE k.id = ${keep} AND d.id = ${drop}
+      `);
+    }
     await tx.delete(facts).where(eq(facts.id, drop));
     return true;
   });
@@ -126,8 +131,8 @@ async function judge(run: Run, pairs: Pair[], signal: AbortSignal): Promise<Judg
       `They come from research on: ${run.row.topic}`,
       fenced('pairs', pairs.map((p, i) => `${i + 1}. A: ${p.a.content}\n   B: ${p.b.content}`).join('\n')),
       `For each pair say:
-- "same" if they state the same thing in other words, with the same figures
-- "conflict" if they cannot both be true of the same thing at the same time. Different years, places or groups are not a conflict
+- "same" if they state the same thing, with the same figures. Other words, or a small detail that only one gives, do not make them different
+- "conflict" if they give different answers to one question about the same thing: they cannot both be right, or two studies of the same effect came out differently, however many people each one studied. Different years, places or kinds of people are not a conflict
 - "different" otherwise
 Answer with JSON: {"pairs": [{"pair": 1, "verdict": "same" | "conflict" | "different"}]}`,
     ].join('\n\n'),
@@ -142,7 +147,7 @@ Answer with JSON: {"pairs": [{"pair": 1, "verdict": "same" | "conflict" | "diffe
 }
 
 /** Work out every finding's standing from its evidence. Returns how many earlier findings moved. */
-async function settleStanding(sessionId: string, round: number): Promise<number> {
+async function settleStanding(sessionId: string, round: number, studies: boolean): Promise<number> {
   const evidence = await db
     .select({ factId: factEvidence.factId, sourceId: factEvidence.sourceId, stance: factEvidence.stance, quote: factEvidence.quote, publisher: sources.domain })
     .from(factEvidence)
@@ -154,7 +159,9 @@ async function settleStanding(sessionId: string, round: number): Promise<number>
   for (const f of await db.select({ id: facts.id, standing: facts.standing, agree: facts.sourceAgreement, round: facts.round }).from(facts).where(eq(facts.sessionId, sessionId))) {
     const v = voices.get(f.id);
     if (!v) continue;
-    const { standing, supporting } = weigh(v);
+    const { standing: weighed, supporting } = weigh(v);
+    // Studies that came out otherwise leave the question open. They do not make this one's own result untrue.
+    const standing = studies && weighed === 'contradicted' && supporting ? 'disputed' : weighed;
     if (standing === f.standing && supporting === f.agree) continue;
     await db.update(facts).set({ standing, sourceAgreement: supporting }).where(eq(facts.id, f.id));
     if (standing !== f.standing && (f.round ?? 0) < round) moved += 1;
@@ -232,8 +239,11 @@ export const compare: StepHandler = async ({ step, signal }) => {
       if (!a || !b) continue;
       // Never on a model's word alone when the figures differ or one denies the other: joined, a dispute is gone for good.
       if (v.verdict === 'same' && sameNumbers(a, b) && !opposed(a, b)) {
-        if (await join(sessionId, v.a, v.b)) {
+        // Both say what the plainer one says. The detail only one gives stays in its quote.
+        const wordingOfSecond = saysMore(a, b);
+        if (await join(sessionId, v.a, v.b, { wordingOfSecond })) {
           joined += 1;
+          if (wordingOfSecond) allContent.set(v.a, b);
           allContent.delete(v.b);
         }
       } else if (v.verdict === 'conflict' && (await setAgainst(sessionId, v.a, v.b))) conflicts += 1;
@@ -247,7 +257,7 @@ export const compare: StepHandler = async ({ step, signal }) => {
     WHERE r.session_id = ${sessionId} AND k.session_id = r.session_id AND k.id < r.id
       AND k.from_entity_id = r.from_entity_id AND k.to_entity_id = r.to_entity_id AND lower(k.relationship_type) = lower(r.relationship_type)
   `);
-  const moved = await settleStanding(sessionId, step.round);
+  const moved = await settleStanding(sessionId, step.round, !!run.recipe.papersOnly);
   await closeLeads(sessionId);
 
   const [n] = await db

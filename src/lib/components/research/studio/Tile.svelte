@@ -1,9 +1,9 @@
 <script lang="ts">
   // One thing made: what it is, a look at it, where it has got to, and what can
   // be done with it. A refusal is said on the tile that asked.
-  import { ago, fullDate } from '../run/logic';
+  import { ago, fullDate } from '$lib/research/words/run';
   import { send } from '../run/send';
-  import { KIND_WORDS, pending, stateWords, type Thing } from './words';
+  import { KIND_WORDS, pending, stateWords, type Thing } from '$lib/research/words/studio';
 
   let {
     thing,

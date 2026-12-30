@@ -7,10 +7,10 @@
   import { SvelteSet } from 'svelte/reactivity';
   import { recipeFor } from '$lib/research/kinds';
   import { RESEARCH_KINDS } from '$lib/research/types';
-  import { STANDINGS, standingLabel, ago, fullDate } from '../run/logic';
+  import { STANDINGS, standingLabel, ago, fullDate } from '$lib/research/words/run';
   import { send } from '../run/send';
   import DraftView from './DraftView.svelte';
-  import { DRAFT_FORMS, LENGTHS, analyse, move, stateWords, type Found, type Thing } from './words';
+  import { DRAFT_FORMS, LENGTHS, analyse, move, stateWords, type Found, type Thing } from '$lib/research/words/studio';
 
   let {
     owner,

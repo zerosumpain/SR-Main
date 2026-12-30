@@ -8,7 +8,7 @@
   import CheckClaim from '$lib/components/research/board/CheckClaim.svelte';
   import Library from '$lib/components/research/board/Library.svelte';
   import RunTile from '$lib/components/research/board/RunTile.svelte';
-  import { fullDate, whenWords } from '$lib/components/research/board/words';
+  import { fullDate, whenWords } from '$lib/research/words/board';
   import type { PageData } from './$types';
 
   let { data }: { data: PageData } = $props();

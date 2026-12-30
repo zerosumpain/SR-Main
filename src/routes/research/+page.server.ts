@@ -7,7 +7,7 @@ import { RESEARCH_DEPTHS, depthPreset } from '$lib/deepdive/depth';
 import { MEMBER_DEPTHS } from '$lib/deepdive/session-access.server';
 import { depthTimings } from '$lib/deepdive/timings';
 import { boardView, cursorOf, runCards } from '$lib/research/view.server';
-import { driveRef, lines } from '$lib/components/research/board/words';
+import { driveRef, lines } from '$lib/research/words/board';
 import { areaAccess } from '$lib/server/area-scope';
 
 const PAGE = 20;

@@ -7,10 +7,10 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { withNativeAccess } from '$lib/server/native-handler';
-import { readInput } from '$lib/components/research/run/logic';
+import { readInput } from '$lib/research/words/run';
 import { asWeb, bodyOf, reshape } from '$lib/research/phone.server';
-import { POST as askWeb } from '../../../../research/[id]/ask/+server';
-import { POST as linksWeb } from '../../../../research/[id]/links/+server';
+import { POST as askWeb } from '$lib/research/handlers/ask.server';
+import { POST as linksWeb } from '$lib/research/handlers/links.server';
 
 const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && !!x.trim()) : []);
 

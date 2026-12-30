@@ -19,7 +19,7 @@ import { textHash } from '../page-store.server';
 import { enqueue } from '../queue.server';
 import { locateQuote } from '../quotes';
 import { fenced, ordersReader, UNTRUSTED_RULE } from '../untrusted';
-import { likeness } from './claims';
+import { aboutThePage, bareClaim, likeness } from './claims';
 import { piecesToRead } from './relevance';
 import { done, lines, list, nameOf, once, plural, runOf, theQuestion, withinAllowance, words } from './run.server';
 
@@ -94,9 +94,9 @@ export const extract: StepHandler = withinAllowance(async ({ step, signal }) => 
           : '',
         fenced(`${doc.title ?? source.title ?? 'A page'} (${doc.publisher ?? 'publisher unknown'}${doc.publishedAt ? `, ${doc.publishedAt.toISOString().slice(0, 10)}` : ''})`, text),
         claim ? `Another page says:\n${fenced('claim', claim.content)}\nSay in "test" whether this page supports it, contradicts it, or says nothing about it.` : '',
-        `Record up to ${MAX_FINDINGS} findings that help answer the question. If the page has nothing to do with it, give an empty list.
+        `Record up to ${MAX_FINDINGS} findings that help answer the question. Leave out whatever does not, such as who looks after the page or when it was checked. If nothing on the page helps, give an empty list.
 Each finding:
-- content: one clear sentence that stands on its own, with names, figures and dates in it
+- content: the thing itself in one clear sentence that stands on its own, with the names, figures and dates that belong to it. Write "The bridge opened in 1931", not "The page says that the bridge opened in 1931". Do not name the page or its publisher, and do not say what the page leaves out
 - quote: the passage it rests on, copied exactly from the page, up to three sentences, never joined from separate places
 - date: when it was true or happened, as YYYY, YYYY-MM or YYYY-MM-DD, or null
 - confidence: 0 to 1, how plainly the page says it
@@ -112,13 +112,18 @@ Each finding:
     const proposed = list(raw.findings).slice(0, MAX_FINDINGS * 2);
     const kept: Kept[] = [];
     let orders = 0;
+    let trivia = 0;
     for (const f of proposed) {
-      const content = words(f.content, 600);
+      const content = bareClaim(words(f.content, 600), { title: doc.title ?? source.title, publisher: doc.publisher });
       const at = locateQuote(text, typeof f.quote === 'string' ? f.quote.slice(0, 2000) : '');
       if (content.length < 10 || !at || kept.length >= MAX_FINDINGS) continue;
       // It is on the page, word for word, and still not something the page reports.
       if (ordersReader(text, at.start, at.quote.length)) {
         orders += 1;
+        continue;
+      }
+      if (aboutThePage(at.quote)) {
+        trivia += 1;
         continue;
       }
       kept.push({ content, quote: at.quote.slice(0, MAX_QUOTE), start: p.start + at.start, date: dateOf(f.date), confidence: share(f.confidence, 0.5), tags: lines(f.tags, 4, 40) });
@@ -186,7 +191,7 @@ Each finding:
         const fresh = mentions.filter((m) => !already.has(m.factId));
         if (fresh.length) await tx.insert(entityMentions).values(fresh);
       }
-      return { findings: stored.length, unproven: proposed.length - kept.length - orders, orders, tested: tried ? test.stance : null, ties };
+      return { findings: stored.length, unproven: proposed.length - kept.length - orders - trivia, orders, tested: tried ? test.stance : null, ties };
     });
   }
 

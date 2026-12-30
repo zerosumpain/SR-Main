@@ -2,7 +2,7 @@
   // The run down the left: how it stands in a sentence, the controls while it is
   // going, its views and one box to take it further.
   import { goto } from '$app/navigation';
-  import { readInput } from './logic';
+  import { readInput } from '$lib/research/words/run';
   import { lookInto, send } from './send';
   import { RUN_VIEWS, type RunViewId, type ViewProps } from './view';
 

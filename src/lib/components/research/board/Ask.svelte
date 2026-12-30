@@ -5,7 +5,7 @@
   import { RESEARCH_KINDS, type ResearchKind } from '$lib/research/types';
   import { recipeFor } from '$lib/research/kinds';
   import { GROUNDING_OPTIONS, groundingOption, type Grounding } from '$lib/deepdive/grounding';
-  import { badLink, lines, refusal, sites, timeWords } from './words';
+  import { badLink, lines, refusal, sites, timeWords } from '$lib/research/words/board';
 
   interface Tier {
     depth: string;

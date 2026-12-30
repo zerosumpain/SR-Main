@@ -10,7 +10,7 @@ import { cardOf, refreshStale } from '$lib/research/make.server';
 import { requireArtefact } from '$lib/research/make/access.server';
 import { asWeb, reshape } from '$lib/research/phone.server';
 import { contentWire, thingWire } from '$lib/research/phone-wire';
-import { DELETE as removeWeb, POST as againWeb } from '../../../../research/artefacts/[artefactId]/+server';
+import { DELETE as removeWeb, POST as againWeb } from '$lib/research/handlers/thing.server';
 
 export const GET: RequestHandler = withNativeAccess('research', async (event) => {
   const { artefact, access } = await requireArtefact(event, event.params.artefactId);

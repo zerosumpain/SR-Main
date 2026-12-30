@@ -101,8 +101,9 @@ export const settle: StepHandler = async ({ step }) => {
   const mode: ResearchMode = run.row.mode === 'standing' ? 'standing' : 'once';
   const report = run.row.report as StepReport | null;
   const thinkingLeft = (await modelCallsLeft(run)) - KEPT_FOR_WRITING;
+  const found = await figures(run);
   const verdict = decide({
-    ...(await figures(run)),
+    ...found,
     mode,
     rounds: await roundsSoFar(id),
     limits: run.limits,
@@ -125,7 +126,7 @@ export const settle: StepHandler = async ({ step }) => {
     }
   }
 
-  await commitIfCommissioned(run, verdict.to);
+  if (found.findings) await commitIfCommissioned(run, verdict.to);
 
   return db.transaction(async (tx) => {
     const [row] = await tx.select().from(researchSessions).where(eq(researchSessions.id, id)).for('update');
@@ -160,7 +161,7 @@ export const settle: StepHandler = async ({ step }) => {
       await skipRounds(id, tx);
       await tx
         .update(researchSessions)
-        .set({ status: to, completedAt: now, nextRoundAt: null, durationMs, errorMessage: to === 'complete' ? null : verdict.why })
+        .set({ status: to, completedAt: now, nextRoundAt: null, durationMs, errorMessage: to === 'complete' && found.findings ? null : verdict.why })
         .where(eq(researchSessions.id, id));
       await tx.insert(researchUpdates).values({ sessionId: id, kind: 'note', headline: { complete: 'Finished', partial: 'Finished, with something missing', failed: 'Could not finish', cancelled: 'Stopped' }[to], body: verdict.why });
     }

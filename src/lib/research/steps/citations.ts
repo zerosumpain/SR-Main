@@ -1,5 +1,6 @@
 /** The writer's words, checked: citations that resolve, and no address it was not given. PURE. */
 import { CITATION, JOINED, listed, outsideCode } from '../marks';
+import { isJudgement } from './judgement';
 
 export function citedNumbers(markdown: string): number[] {
   const out = new Set<number>();
@@ -41,6 +42,16 @@ export function tame(markdown: string): string {
     .trim();
 }
 
+/**
+ * The writer is handed findings with a standing each. A reader was not, so no
+ * word of that reaches them. The words quoted from a page are left as they are.
+ */
+export const forTheReader = (text: string): string =>
+  text.split(/("[^"\n]*"|\u201c[^\u201d\n]*\u201d)/).map((part, i) => (i % 2 ? part : part
+    .replace(/\b(the|these|those|neither|either|any|no) (?:supplied|provided) (?=(?:findings?|checks?|evidence|material|notes|page details|pages?|sources?)\b)/gi, '$1 ')
+    .replace(/\b(is|are|was|were) marked (?:as )?single(?:[- ]source)?\b/gi, '$1 from one source')
+    .replace(/\b(is|are|was|were) marked (?:as )?(agreed|disputed|contradicted)\b/gi, '$1 $2'))).join('');
+
 /** Markdown as one run of plain words, citations taken out. */
 export function plainWords(markdown: string): string {
   return tame(markdown)
@@ -56,14 +67,25 @@ export function plainWords(markdown: string): string {
 const HELD = '\uE000';
 const NOT_AN_END = /\b(e\.g|i\.e|etc|vs|cf|al|Dr|Mr|Mrs|Ms|Prof|St|No|pp?|approx)\.(?=\s)/gi;
 
+/** Where the writer gives its own weighing: all of the text, none of it, or under these headings (small letters). */
+export type Ours = boolean | ReadonlySet<string>;
+
 /** Each line in order: its sentences, or null where it is a heading, a table, code or a rule. `lead` is a list's own mark. */
-function linesOf(markdown: string): Array<{ raw: string; lead: string; sentences: string[] | null }> {
+function linesOf(markdown: string, where: Ours = false): Array<{ raw: string; lead: string; sentences: string[] | null; ours: boolean }> {
   let code = false;
+  let ours = where === true;
+  let level = 0;
   return markdown.split('\n').map((raw) => {
     const fence = /^\s*```/.test(raw);
     if (fence) code = !code;
     const line = raw.trim();
-    if (fence || code || !line || /^#{1,6}\s/.test(line) || line.startsWith('|') || /^[-*_]{3,}$/.test(line)) return { raw, lead: '', sentences: null };
+    const heading = code || typeof where === 'boolean' ? null : /^(#{1,6})\s+(.*?)[\s#:]*$/.exec(line);
+    if (heading && typeof where !== 'boolean') {
+      const named = where.has(heading[2].replace(/[*_]+/g, '').toLowerCase());
+      // A heading below one of ours is part of it.
+      if (named || heading[1].length <= level) [ours, level] = [named, heading[1].length];
+    }
+    if (fence || code || !line || /^#{1,6}\s/.test(line) || line.startsWith('|') || /^[-*_]{3,}$/.test(line)) return { raw, lead: '', sentences: null, ours };
     const lead = /^\s*(?:(?:[-*+]|\d+[.)])\s+)?/.exec(raw)![0];
     const text = raw
       .slice(lead.length)
@@ -71,7 +93,7 @@ function linesOf(markdown: string): Array<{ raw: string; lead: string; sentences
       // "Fees rose. [3]" cites the sentence before it.
       .replace(/([.!?])\s*((?:\[\d[\d,;\s]*\]\s*)+)/g, (_, stop: string, marks: string) => ` ${marks.trim()}${stop} `)
       .trim();
-    return { raw, lead, sentences: text.split(/(?<=[.!?]["'\u201d\u2019)]?)\s+(?=["'\u201c\u2018(*_]*[\p{Lu}\p{N}])/u) };
+    return { raw, lead, ours, sentences: text.split(/(?<=[.!?]["'\u201d\u2019)]?)\s+(?=["'\u201c\u2018(*_]*[\p{Lu}\p{N}])/u) };
   });
 }
 
@@ -96,6 +118,10 @@ const ABOUT_THE_READING =
   /^(?:(?:however|but|so|still|also|yet|overall),?\s+)?(?:(?:the|these|those|both|all|none|neither|of|no|two)\s+){0,3}(?:pages?|sources?|findings|studies|papers|documents)(?:\s+(?:read|found|here|listed|seen))?\s+(?:(?:do|does|did)(?:\s+not|n['\u2019]t)\s+(?:say|state|give|mention|cover|settle|answer|explain|agree)|disagree|differ|conflict|(?:are|were)\s+(?:silent|divided|split))\b(?!.*(?:[,;:\d]|\b(?:and|but|because|although|though|while|since|as)\b))/i;
 const isLinking = (sentence: string) => wordsIn(sentence).every((w) => LINKING.has(w)) || ABOUT_THE_READING.test(sentence.replace(/^[\s"'*_(]+/, ''));
 
+const isCited = (s: string, known: ReadonlySet<number>) => citedNumbers(s).some((n) => known.has(n));
+/** It says something of the world and names no page. */
+const bare = (s: string, known: ReadonlySet<number>, ours: boolean) => isStatement(s) && !isCited(s, known) && !isLinking(s) && !isJudgement(s, ours);
+
 /** The words Studio puts after a sentence that rests on nothing. */
 const NO_SOURCE = '(no source)';
 
@@ -103,18 +129,20 @@ const NO_SOURCE = '(no source)';
  * Say so after every statement that names no page, in the text itself, so that
  * it is seen wherever the answer goes: the page, a report, the phone, read aloud.
  */
-export function markUnsourced(markdown: string, known: ReadonlySet<number>): string {
-  const bare = (s: string) => isStatement(s) && !citedNumbers(s).some((n) => known.has(n)) && !isLinking(s) && !s.includes(NO_SOURCE);
-  return linesOf(markdown)
-    .map(({ raw, lead, sentences }) =>
-      sentences?.some(bare)
-        ? lead + sentences.map((s) => (bare(s) ? s.replace(/\s*([.!]*["'\u201d\u2019)*_]*)$/, ` ${NO_SOURCE}$1`) : s)).join(' ').replaceAll(HELD, '.')
+export function markUnsourced(markdown: string, known: ReadonlySet<number>, where: Ours = false): string {
+  const marked = (s: string, ours: boolean) => bare(s, known, ours) && !s.includes(NO_SOURCE);
+  return linesOf(markdown, where)
+    .map(({ raw, lead, sentences, ours }) =>
+      sentences?.some((s) => marked(s, ours))
+        ? lead + sentences.map((s) => (marked(s, ours) ? s.replace(/\s*([.!]*["'\u201d\u2019)*_]*)$/, ` ${NO_SOURCE}$1`) : s)).join(' ').replaceAll(HELD, '.')
         : raw)
     .join('\n');
 }
 
-export function measureCited(markdowns: string[], known: ReadonlySet<number>): { sentences: number; cited: number } {
-  const all = markdowns.flatMap(sentencesOf);
-  return { sentences: all.length, cited: all.filter((s) => citedNumbers(s).some((n) => known.has(n))).length };
+/** Of the statements that need a source, how many have one. The writer's own judgement needs none and is not counted. */
+export function measureCited(texts: Array<{ markdown: string; ours?: Ours }>, known: ReadonlySet<number>): { sentences: number; cited: number } {
+  const all = texts.flatMap((t) => linesOf(t.markdown, t.ours).flatMap((l) => (l.sentences ?? []).filter(isStatement).map((s) => ({ s, ours: l.ours }))));
+  const cited = all.filter(({ s }) => isCited(s, known)).length;
+  return { cited, sentences: cited + all.filter(({ s, ours }) => bare(s, known, ours)).length };
 }
 export const shareCited = (c: { sentences: number; cited: number }): number => (c.sentences ? c.cited / c.sentences : 1);

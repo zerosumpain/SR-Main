@@ -48,8 +48,11 @@ export function decide(e: RoundEnd): Verdict {
     : e.pagesRead === 1 ? 'One page was read, but nothing in it answered the question.'
     : `${e.pagesRead} pages were read, but nothing in them answered the question.`;
 
+  // It read what it found and nothing in it answered: that is a result, not a breakdown.
+  const without: Verdict = { to: e.pagesRead && !e.faults.length ? 'complete' : 'failed', why: nothing, quiet };
+
   if (e.closing === 'stopped') return e.findings ? over('Stopped when asked. This is the answer from what was found.') : { to: 'cancelled', why: 'Stopped before anything was found.', quiet };
-  if (e.closing === 'ended' || e.timeUp) return e.findings ? over('It has reached its end date.') : { to: 'failed', why: nothing, quiet };
+  if (e.closing === 'ended' || e.timeUp) return e.findings ? over('It has reached its end date.') : without;
 
   const spent =
     e.rounds >= e.limits.maxRounds ? 'It has had all the rounds it was allowed.'
@@ -58,13 +61,13 @@ export function decide(e: RoundEnd): Verdict {
     : null;
 
   if (e.mode === 'standing') {
-    if (spent) return e.findings ? over(spent) : { to: 'failed', why: nothing, quiet };
+    if (spent) return e.findings ? over(spent) : without;
     return { to: 'rest', why: quiet ? 'Nothing new this time' : 'Resting until the next look', quiet };
   }
 
   if (!e.findings) {
     // One more try with other words and other sources; after that it is an answer in itself.
-    return !spent && e.rounds < 2 ? { to: 'next', why: 'Nothing readable yet, so trying other words and sources', quiet } : { to: 'failed', why: nothing, quiet };
+    return !spent && e.rounds < 2 ? { to: 'next', why: 'Nothing readable yet, so trying other words and sources', quiet } : without;
   }
   if (spent) return over(spent);
   if (e.rounds > 1 && e.fresh < LITTLE && e.moved === 0) return over('Another round added little.');

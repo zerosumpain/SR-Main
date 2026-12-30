@@ -4,7 +4,7 @@ import { withNativeAccess } from '$lib/server/native-handler';
 import type { cardOf } from '$lib/research/make.server';
 import { asWeb, reshape } from '$lib/research/phone.server';
 import { thingWire } from '$lib/research/phone-wire';
-import { POST as web } from '../../../../../research/studio/drafts/[artefactId]/+server';
+import { POST as web } from '$lib/research/handlers/draft.server';
 
 type Answer = { artefact?: ReturnType<typeof cardOf>; checked?: number; unsupported?: string[] };
 

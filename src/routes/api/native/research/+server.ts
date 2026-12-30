@@ -14,11 +14,11 @@ import { depthPreset } from '$lib/deepdive/depth';
 import { GROUNDING_OPTIONS } from '$lib/deepdive/grounding';
 import { requireResearchSession } from '$lib/deepdive/session-access.server';
 import { depthTimings } from '$lib/deepdive/timings';
-import { timeWords } from '$lib/components/research/board/words';
+import { timeWords } from '$lib/research/words/board';
 import { boardView, cursorOf, runCards } from '$lib/research/view.server';
 import { asWeb, bodyOf } from '$lib/research/phone.server';
 import { boardWire, KINDS_FOR_PHONE, runRow, waysFor } from '$lib/research/phone-wire';
-import { POST as startWeb } from '../../research/+server';
+import { POST as startWeb } from '$lib/research/handlers/runs.server';
 
 export const GET: RequestHandler = withNativeAccess('research', async (event) => {
   const access = await areaAccess(event, 'research');

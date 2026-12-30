@@ -21,6 +21,13 @@ function fileFor(routeId: string): string {
   return existsSync(`${dir}/+server.ts`) ? `${dir}/+server.ts` : `${dir}/+page.server.ts`;
 }
 
+/** The route's code, and the shared handler it hands on to when it holds nothing else. */
+function codeOf(file: string): string {
+  const own = readFileSync(file, 'utf8');
+  const shared = /^export \{[^}]*\} from '\$lib\/(research\/handlers\/[\w.-]+)';/m.exec(own);
+  return shared ? `${own}\n${readFileSync(`src/lib/${shared[1]}.ts`, 'utf8')}` : own;
+}
+
 describe('every research route a member can reach is scoped', () => {
   const ids = routeIdsFor('research');
 
@@ -29,13 +36,13 @@ describe('every research route a member can reach is scoped', () => {
   });
 
   it('calls the research guard from each', () => {
-    const unguarded = ids.filter((id) => !GUARDED.test(readFileSync(fileFor(id), 'utf8')));
+    const unguarded = ids.filter((id) => !GUARDED.test(codeOf(fileFor(id))));
     expect(unguarded).toEqual([]);
   });
 
   it('stamps the caller on every run it creates', () => {
     for (const f of ['src/routes/api/research/+server.ts', 'src/routes/api/deepdive/[id]/explore/+server.ts']) {
-      expect(readFileSync(f, 'utf8'), f).toMatch(/principalId:/);
+      expect(codeOf(f), f).toMatch(/principalId:/);
     }
   });
 

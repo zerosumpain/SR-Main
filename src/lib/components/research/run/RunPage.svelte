@@ -10,7 +10,7 @@
   import type { RunView } from '$lib/research/view.server';
   import Answer from './Answer.svelte';
   import Connections from './Connections.svelte';
-  import { keepNew, nothingSeen, pollMs, streams } from './logic';
+  import { keepNew, nothingSeen, pollMs, streams } from '$lib/research/words/run';
   import Made from './Made.svelte';
   import News from './News.svelte';
   import Rail from './Rail.svelte';

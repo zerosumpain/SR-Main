@@ -5,7 +5,7 @@
   import MakeForm from '../studio/MakeForm.svelte';
   import ReaderReport from '../studio/ReaderReport.svelte';
   import Shelf from '../studio/Shelf.svelte';
-  import type { Thing } from '../studio/words';
+  import type { Thing } from '$lib/research/words/studio';
   import { send } from './send';
   import type { ViewProps } from './view';
 

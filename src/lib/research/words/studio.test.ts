@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { previewOf } from '$lib/research/make/preview';
-import { analyse, markUnsupported, move, readDraft, speechPieces, stateWords, type Found } from './words';
+import { analyse, markUnsupported, move, readDraft, speechPieces, stateWords, type Found } from '$lib/research/words/studio';
 
 const DRAFT = [
   '## What matters first', '', 'Insulate the hall first. [1] (against: 2)', '', 'We suggest a second quote.', '',

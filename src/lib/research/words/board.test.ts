@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { badLink, driveRef, plainWords, sites, timeWords, wayWords, whenWords } from './words';
+import { badLink, driveRef, plainWords, sites, timeWords, wayWords, whenWords } from '$lib/research/words/board';
 
 const now = Date.parse('2026-12-30T12:00:00Z');
 const before = (ms: number) => new Date(now - ms).toISOString();

@@ -3,7 +3,7 @@
   // The answer is on the first view; all the machinery is here, last.
   import { untrack } from 'svelte';
   import { goto } from '$app/navigation';
-  import { ago, duration, fullDate } from './logic';
+  import { ago, duration, fullDate } from '$lib/research/words/run';
   import { send } from './send';
   import type { ViewProps } from './view';
 

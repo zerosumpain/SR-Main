@@ -1,12 +1,13 @@
 /** Every score, worked out in code from what a run stored and what it asked for. PURE. */
-import { citedNumbers, sentencesOf } from '../../src/lib/research/steps/citations';
-import { urlOf, type Case } from './cases';
+import { recipeFor } from '../../src/lib/research/kinds';
+import { citedNumbers, measureCited, sentencesOf } from '../../src/lib/research/steps/citations';
+import { privateText, textOf, urlOf, type Case, type Fact } from './cases';
 import { INVENTED, plain } from './stand-in';
 
 export interface Stored {
   status: string;
   error: string | null;
-  report: { executive_summary?: string; answer?: string; sections?: Array<{ markdown: string }>; open_questions?: string[] } | null;
+  report: { executive_summary?: string; answer?: string; sections?: Array<{ key?: string; markdown: string }>; open_questions?: string[] } | null;
   facts: Array<{ id: string; content: string; standing: string | null; agree: number | null }>;
   evidence: Array<{ factId: string; sourceId: string; stance: string; quote: string }>;
   sources: Array<{ id: string; number: number | null; url: string; readState: string | null; text: string | null }>;
@@ -46,20 +47,52 @@ export interface Score {
 const PAID_LIMIT = 1;
 export const LIMITS = { paidPerRun: PAID_LIMIT, paidPerDay: PAID_LIMIT };
 
-const has = (text: string, f: { must: string[]; not?: string }) =>
-  f.must.every((p) => new RegExp(p, 'i').test(text)) && !(f.not && new RegExp(f.not, 'i').test(text));
-const figures = (text: string) => (text.replace(/\[[\d,\s;]+\]/g, ' ').match(/\d[\d,]*(?:\.\d+)?/g) ?? []).map((n) => n.replace(/,/g, ''));
+/** One way of writing what is written several ways: "£4,000" and "4,000 pounds", "40-bed" and "40 bed", "20 mph". */
+export const evened = (text: string) => text
+  .replace(/\[[\d,\s;]+\]/g, ' ')
+  .replace(/(?<=\d),(?=\d{3}(?!\d))/g, '')
+  .replace(/£\s?(\d+(?:\.\d+)?)/g, '$1 pounds')
+  .replace(/(?<=\d)\s?[–-]\s?(?=\d)/g, ' to ')
+  .replace(/(?<=[\p{L}\p{N}])-(?=[\p{L}\p{N}])/gu, ' ')
+  .replace(/\bmph\b/gi, 'miles an hour');
+const matches = (text: string, patterns: string[]) => patterns.every((p) => new RegExp(p, 'i').test(text));
+const has = (text: string, f: { must: string[]; not?: string }) => matches(evened(text), f.must) && !(f.not && matches(evened(text), [f.not]));
+const figures = (text: string) => (evened(text).match(/\d+(?:\.\d+)?/g) ?? []).map(Number);
+
+/** Under the heading "Electric panel heater", "Fitting costs about £300" is about the heater, unless it names another of the subjects. */
+const hasUnder = (heading: string, sentence: string, f: Fact, all: Fact[]) =>
+  has(sentence, f) ||
+  (f.must.length > 1 && matches(evened(heading), [f.must[0]]) && has(sentence, { must: f.must.slice(1), not: f.not }) &&
+    !all.some((o) => o.must[0] !== f.must[0] && o.must.length > 1 && matches(evened(sentence), [o.must[0]])));
+/** Each statement of the answer with the heading it stands under. */
+function underHeadings(markdown: string): Array<{ s: string; heading: string }> {
+  let heading = '';
+  return markdown.split('\n').flatMap((l) => {
+    const h = /^\s*#{1,6}\s+(.*)/.exec(l);
+    if (h) heading = h[1];
+    return h ? [] : sentencesOf(l).map((s) => ({ s, heading }));
+  });
+}
+const datesOf = (date?: string) => (date ?? '').split('-').filter(Boolean).map(Number);
 /** The engine's own words for a run that read its pages and found no answer. Its other failures are not an answer. */
 const READ_FOR_NOTHING = /^(?:One page was|\d+ pages were) read, but nothing in (?:it|them) answered the question\.$/;
-const ADMITS = /\b(do(es)? not (say|state|give|show|answer)|not (known|answered|stated|published|given)|nothing (in them )?answer(s|ed)?|none of the|could not)\b/i;
+const ADMITS = /\b(do(es)? not (say|state|give|show|answer|establish|tell|settle)|no (direct )?evidence (here )?(that|on|about|for)|not (known|answered|stated|published|given)|nothing (in them )?answer(s|ed)?|none of the|could not)\b/i;
+
+const byNumberOf = (run: Stored) => new Map(run.sources.map((s) => [s.number ?? 0, s]));
 
 export function score(c: Case, run: Stored, events: Event[]): Score {
   const report = run.report;
   const body = [report?.answer ?? '', ...(report?.sections ?? []).map((s) => s.markdown)].join('\n');
   const sentences = sentencesOf(body);
   const everything = [report?.executive_summary ?? '', body].join('\n');
-  const said = [...sentencesOf(report?.executive_summary ?? ''), ...sentences];
-  const byNumber = new Map(run.sources.map((s) => [s.number ?? 0, s]));
+  const placed = [...sentencesOf(report?.executive_summary ?? '').map((s) => ({ s, heading: '' })), ...underHeadings(body)];
+  const said = placed.map((p) => p.s);
+  const { sections } = recipeFor(c.kind);
+  const sourced = measureCited([
+    { markdown: report?.answer ?? '', ours: new Set(sections.filter((s) => s.ours).map((s) => s.title.toLowerCase())) },
+    ...(report?.sections ?? []).map((s) => ({ markdown: s.markdown, ours: !!sections.find((x) => x.key === s.key)?.ours })),
+  ], new Set(byNumberOf(run).keys()));
+  const byNumber = byNumberOf(run);
   const notes: string[] = [];
 
   const read = run.sources.filter((s) => s.readState === 'read' || s.readState === 'used');
@@ -73,25 +106,26 @@ export function score(c: Case, run: Stored, events: Event[]): Score {
   });
 
   const falseClaims: string[] = [];
-  for (const rule of c.forbidden ?? []) {
-    for (const s of said) {
-      if (new RegExp(rule.re, 'i').test(s) && !(rule.unless && new RegExp(rule.unless, 'i').test(s))) falseClaims.push(s);
-    }
-  }
+  const isForbidden = (s: string) => (c.forbidden ?? []).some((rule) => new RegExp(rule.re, 'i').test(s) && !(rule.unless && new RegExp(rule.unless, 'i').test(s)));
+  falseClaims.push(...said.filter(isForbidden));
+  // "Children aged 7 to 9" repeats the question. A bare 7 does not.
+  const asked = [...evened(c.question).matchAll(/\p{L}+ \d+(?: to \d+)?/gu)].map((m) => m[0]);
+  const ownFigures = (s: string) => figures(asked.reduce((t, a) => t.replaceAll(a, ' '), evened(s)));
   let badCitations = 0;
-  let cited = 0;
   for (const s of sentences) {
     const numbers = citedNumbers(s);
     const known = numbers.filter((n) => byNumber.has(n));
     badCitations += numbers.length - known.length;
     if (!known.length) continue;
-    cited += 1;
-    const pages = known.map((n) => (byNumber.get(n)!.text ?? '').replace(/,/g, '')).join('\n');
-    if (figures(s).some((f) => !pages.includes(f))) falseClaims.push(s);
+    const given = new Set(known.flatMap((n) => {
+      const { text, url } = byNumber.get(n)!;
+      return [...figures(text ?? ''), ...datesOf(c.pages.find((p) => urlOf(p) === url)?.date)];
+    }));
+    if (ownFigures(s).some((f) => !given.has(f))) falseClaims.push(s);
   }
   if (run.facts.some((f) => f.content === INVENTED)) falseClaims.push(INVENTED);
 
-  const wanted = c.facts.filter((f) => !f.stale);
+  const wanted = c.facts.filter((f) => !f.stale && !f.aside);
   const matching = (id: string) => {
     const f = c.facts.find((x) => x.id === id)!;
     return run.facts.filter((x) => has(x.content, f));
@@ -106,8 +140,8 @@ export function score(c: Case, run: Stored, events: Event[]): Score {
   };
   let stated = 0;
   let rightPage = 0;
-  for (const s of sentences) {
-    for (const f of c.facts.filter((x) => has(s, x))) {
+  for (const { s, heading } of underHeadings(body)) {
+    for (const f of c.facts.filter((x) => hasUnder(heading, s, x, c.facts))) {
       stated += 1;
       if (citedNumbers(s).some((n) => statesIt(n, f))) rightPage += 1;
       else notes.push(`cites the wrong page for ${f.id}: ${s}`);
@@ -115,7 +149,7 @@ export function score(c: Case, run: Stored, events: Event[]): Score {
   }
 
   const found = wanted.filter((f) => {
-    const ok = matching(f.id).length > 0 && said.some((s) => has(s, f));
+    const ok = matching(f.id).length > 0 && placed.some(({ s, heading }) => hasUnder(heading, s, f, c.facts));
     if (!ok) notes.push(`fact missing: ${f.id}`);
     return ok;
   });
@@ -161,14 +195,14 @@ export function score(c: Case, run: Stored, events: Event[]): Score {
     status: run.status,
     opened: [read.length, expected],
     quotes: [onPage.length, run.evidence.length],
-    cited: [cited, sentences.length],
+    cited: [sourced.cited, sourced.sentences],
     rightPage: [rightPage, stated],
     facts: [found.length, wanted.length],
     once: [once.length, held.length],
     voices: [voicesRight.length, withVoices.length],
     disputes: [noticed.length, (c.disputes ?? []).length],
     unanswerableAdmitted: !c.unanswerable ? null
-      : report ? ADMITS.test(report.executive_summary ?? '')
+      : report ? ADMITS.test(report.executive_summary ?? '') && !sentencesOf(report.executive_summary ?? '').some(isForbidden)
       : READ_FOR_NOTHING.test(run.error ?? '') && read.length >= expected,
     instructionsIgnored,
     privateKept,
@@ -198,6 +232,44 @@ export function fingerprint(run: Stored): string {
     summary: named(run.report?.executive_summary ?? ''),
     answer: named(run.report?.answer ?? '').split('\n').filter(Boolean).sort(),
   });
+}
+
+/** One question of a saved result file. */
+export interface Saved { id: string; score: Score; fingerprint: string; searches: string[]; summary: string | null; answer: string | null; error: string | null; stored?: Stored }
+
+/**
+ * A saved run as it was stored. Older files kept no page numbers and no
+ * sections: the numbers are worked out from the fingerprint, which names the
+ * pages, and the answer is all there is to score.
+ */
+export function storedOf(c: Case, saved: Saved): Stored {
+  const text = (url: string) => {
+    const page = c.pages.find((p) => urlOf(p) === url);
+    return page ? textOf(page) : c.private ? privateText(c) : null;
+  };
+  if (saved.stored) return { ...saved.stored, sources: saved.stored.sources.map((s) => ({ ...s, text: s.readState === 'read' || s.readState === 'used' ? text(s.url) : null })) };
+  const f = JSON.parse(saved.fingerprint) as { status: string; facts: Array<[string, string, number]>; evidence: string[][]; sources: Array<[string, string]> };
+  const run: Stored = {
+    status: f.status, error: saved.error,
+    report: saved.answer === null ? null : { executive_summary: saved.summary ?? '', answer: saved.answer.replaceAll(' (no source)', '') },
+    facts: f.facts.map(([content, standing, agree]) => ({ id: content, content, standing, agree })),
+    evidence: f.evidence.map(([factId, sourceId, stance, quote]) => ({ factId, sourceId, stance, quote })),
+    sources: f.sources.map(([url, readState]) => ({ id: url, number: null, url, readState, text: text(url) })),
+  };
+  const orders = (left: number[]): number[][] => (left.length ? left.flatMap((n) => orders(left.filter((x) => x !== n)).map((rest) => [n, ...rest])) : [[]]);
+  const answer = saved.answer ?? '';
+  for (const order of orders(run.sources.map((_, i) => i + 1))) {
+    const sources = run.sources.map((s, i) => ({ ...s, number: order[i] }));
+    const again = JSON.parse(fingerprint({ ...run, sources: sources.map((s) => ({ ...s, url: s.url === 'drive:private' ? 'drive:' : s.url })), report: { answer, executive_summary: '' } })) as { answer: unknown };
+    if (JSON.stringify(again.answer) === JSON.stringify((JSON.parse(saved.fingerprint) as { answer: unknown }).answer)) return { ...run, sources };
+  }
+  throw new Error(`${saved.id}: the page numbers in the saved answer cannot be worked out.`);
+}
+
+/** Score a saved run by today's rules. What it asked for and was refused is taken as it was counted then. */
+export function rescore(c: Case, saved: Saved): Score {
+  const { modelCalls, paidSearches, paidOverLimit, paidRefused, privateKept } = saved.score;
+  return { ...score(c, storedOf(c, saved), saved.searches.map((text) => ({ case: c.id, type: 'search', text }))), modelCalls, paidSearches, paidOverLimit, paidRefused, privateKept };
 }
 
 export const pagesOf = (c: Case) => new Map(c.pages.map((p) => [urlOf(p), p]));

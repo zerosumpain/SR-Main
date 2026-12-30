@@ -6,7 +6,7 @@
   import { RESEARCH_KINDS } from '$lib/research/types';
   import { recipeFor } from '$lib/research/kinds';
   import type { RunCard } from '$lib/research/view.server';
-  import { fullDate, refusal, wayWords, whenWords } from './words';
+  import { fullDate, refusal, wayWords, whenWords } from '$lib/research/words/board';
 
   type Page = { runs: RunCard[]; nextCursor: string | null };
   let { first, total }: { first: Page; total: number } = $props();
