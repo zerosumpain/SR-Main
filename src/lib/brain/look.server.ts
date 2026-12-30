@@ -28,7 +28,7 @@ import { resolveChatWorkModel } from '$lib/server/models/workload-settings';
 import { notifyOwner } from '$lib/server/notify';
 import { thinkingRequestParams } from '$lib/models/thinking';
 import { DONE_ASK, STILL_ASK, nextLook, rhythm, type Ambition, type Ask, type Under } from './ambitions';
-import { changeAmbition, getAmbition, logAmbition, silenceOf, type Entry } from './ambitions.server';
+import { AmbitionError, changeAmbition, getAmbition, logAmbition, silenceOf, type Entry } from './ambitions.server';
 import { isHeld } from './hold.server';
 import { MEASURE_SERIES, readMeasure, seriesList, type Reading } from './measure.server';
 import { forOutside, type His } from './outside';
@@ -471,4 +471,31 @@ export async function lookAt(
     },
     (r) => ({ detail: `${r.said}.${r.kept ? ' Nothing was looked up outside: the names that must stay at home could not be read.' : ''} About ${Math.round(r.weighed / 1000)}k weighed tokens.`, made: r.made }),
   );
+}
+
+/** Start a look and come back at once: a look takes minutes. A refusal before it starts is thrown. */
+export async function startLook(ambition: Pick<Ambition, 'id'>): Promise<void> {
+  await new Promise<void>((resolve, reject) => {
+    let started = false;
+    lookAt(ambition, new Date(), {
+      trigger: 'him',
+      onStart: () => {
+        started = true;
+        resolve();
+      },
+    }).then(
+      (r) => (r.looked || started ? resolve() : reject(new AmbitionError(r.said, 409))),
+      (err) => {
+        console.error('[brain] a look failed:', errMsg(err));
+        if (started) resolve();
+        else reject(err);
+      },
+    );
+  });
+}
+
+/** What he has only just said is looked at now, not in jkai's next spare moment. If that is refused, it waits its turn. */
+export async function firstLook(ambition: Pick<Ambition, 'id' | 'lastLookAt'>): Promise<void> {
+  if (ambition.lastLookAt) return;
+  await startLook(ambition).catch((err) => console.warn('[brain] the first look has to wait:', errMsg(err)));
 }

@@ -44,6 +44,7 @@ vi.mock('$lib/llm/client', () => ({
             if (system.startsWith('You are looking')) return looked ? say('Two evenings are free.') : use('diary', { from: '2027-01-01', to: '2027-01-14' });
             if (system.startsWith('You research')) return looked ? say('Practise the joins between sections.') : use('research_web_search', { query: 'how to play a piano piece without stopping' });
             if (system.startsWith('You keep')) return say(JSON.stringify(h.settle));
+            if (system.startsWith('You begin')) return say('{}');
             if (system.startsWith('You write the arguments for the tool gmail_send')) return say(h.letters.shift() ?? 'nothing');
             throw new Error(`nobody scripted this call: ${system.slice(0, 80)}`);
           },
@@ -176,7 +177,15 @@ async function press<T = { ok: true; ambition: AmbitionView; plan: PlanView }>(r
   return { status: res.status, body: await res.json() };
 }
 const hold = (on: boolean) => press<{ on: boolean }>(holdRoute, { on });
-const say = async (words = PIANO) => (await press(ambitionsRoute, { op: 'say', words })).body.ambition;
+/** Said while everything is on hold, so its first look waits and the test can call its own. */
+const say = async (words = PIANO) => {
+  await hold(true);
+  try {
+    return (await press(ambitionsRoute, { op: 'say', words })).body.ambition;
+  } finally {
+    await hold(false);
+  }
+};
 const pageOf = async (id: string) => (await loadAmbitionPage(id))!;
 const run = () => Promise.all([runDueSteps(new Date()), runDueSteps(new Date())]);
 
@@ -407,5 +416,20 @@ describe('silence', () => {
     const said = await db.select({ text: jkaiAmbitionLog.text }).from(jkaiAmbitionLog).where(eq(jkaiAmbitionLog.ambitionId, id));
     expect(said.map((s) => s.text)).toContain('You said not now to: Practice');
     await run();
+  }, 60_000);
+});
+
+describe('something he has only just said', () => {
+  it('is looked at there and then, once, and never while everything is on hold', async () => {
+    h.settle = { now: 'You have two free evenings.', findings: [] };
+    const held = await say(`Learn the last movement ${TAG}`);
+    expect((await pageOf(held.id)).runs).toEqual([]);
+
+    const { status, body } = await press(ambitionsRoute, { op: 'say', words: `Learn the slow movement ${TAG}` });
+    expect(status).toBe(200);
+    // The answer comes back with the look already on.
+    expect(body.ambition.line).toBe('Working now');
+    await expect.poll(async () => (await pageOf(body.ambition.id)).runs.map((r) => r.state), { timeout: 20_000 }).toEqual(['done']);
+    expect((await pageOf(body.ambition.id)).ambition.under.now).toBe('You have two free evenings.');
   }, 60_000);
 });

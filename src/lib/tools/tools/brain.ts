@@ -67,7 +67,9 @@ register({
       if (!words || !(await heWrote(here.thread, words))) return { success: false, error: NOT_HIS_WORDS };
       const { sayAmbition } = await import('$lib/brain/ambitions.server');
       const a = await sayAmbition(words, { thread: here.thread });
-      return { success: true, data: { id: a.id, words: a.words, message: 'Kept, in his words. The first look is due now.' } };
+      const { firstLook } = await import('$lib/brain/look.server');
+      await firstLook(a);
+      return { success: true, data: { id: a.id, words: a.words, message: 'Kept, in his words. The first look has begun, or will as soon as there is room for it.' } };
     } catch (err) {
       return failed(err);
     }
