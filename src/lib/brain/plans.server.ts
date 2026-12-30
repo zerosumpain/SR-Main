@@ -106,7 +106,15 @@ export async function whichOne(tool: string, args: Record<string, unknown>): Pro
   const title = (row: Record<string, unknown> | undefined) => (typeof row?.title === 'string' && row.title.trim() ? row.title.trim().slice(0, 200) : null);
   try {
     if (tool === 'apple_calendar_delete') {
-      const e = (await rowsOf('apple_calendar_list', { calendar: args.calendar, dateRangeStart: '-30d', dateRangeEnd: '+1y' }, 'events')).find((x) => x.id === args.eventId);
+      // The diary gives so many entries at a time, earliest first: go on from the last of them.
+      let e: Record<string, unknown> | undefined;
+      for (let from = '-30d', looks = 0; !e && looks < 12; looks++) {
+        const events = await rowsOf('apple_calendar_list', { calendar: args.calendar, dateRangeStart: from, dateRangeEnd: '+1y' }, 'events');
+        e = events.find((x) => x.id === args.eventId);
+        const last = events.at(-1)?.start;
+        if (typeof last !== 'string' || last === from) break;
+        from = last;
+      }
       const day = typeof e?.start === 'string' ? new Date(e.start).toLocaleString('en-GB', { timeZone: 'Europe/London', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
       return title(e) && [title(e), day].filter(Boolean).join(', ');
     }

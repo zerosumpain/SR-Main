@@ -29,6 +29,9 @@ describe('looking afterwards', () => {
     const gone = { success: true, data: { ...entry(), deleted: true } };
     expect((await prove('apple_calendar_delete', { eventId: entry().id }, gone, diary())).ok).toBe(true);
     expect((await prove('apple_calendar_delete', { eventId: entry().id }, gone, async () => ({ success: false, error: 'down' }))).ok).toBe(false);
+    for (const part of [{ truncated: true }, { unavailable: ['Practice: timed out'] }]) {
+      expect((await prove('apple_calendar_delete', { eventId: entry().id }, gone, async () => ({ success: true, data: { events: [], ...part } }))).ok).toBe(false);
+    }
   });
 
   it('wants the number a message service gives back', async () => {

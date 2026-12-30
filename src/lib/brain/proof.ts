@@ -53,7 +53,7 @@ async function diary(read: Read, at: unknown): Promise<Args[]> {
   if (Number.isNaN(t)) throw new Error('the entry has no date to look on');
   const day = (ms: number) => new Date(ms).toISOString().slice(0, 10);
   const data = await see(read, 'apple_calendar_list', { dateRangeStart: day(t - 86_400_000), dateRangeEnd: day(t + 2 * 86_400_000) });
-  if (rows(data.unavailable).length) throw new Error('not every calendar could be read');
+  if (rows(data.unavailable).length || data.truncated === true) throw new Error('not every entry could be read');
   return rows(data.events);
 }
 const entry = (events: Args[], data: Args) => events.find((e) => [e.id, e.uid].some((v) => str(v) && (v === data.id || v === data.url)));
