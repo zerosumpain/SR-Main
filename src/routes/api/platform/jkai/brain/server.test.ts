@@ -15,6 +15,8 @@ vi.mock('$lib/brain/notes.server', () => ({
 }));
 vi.mock('$lib/brain/acts.server', () => ({ actsPage: async () => ({ acts: [] }) }));
 vi.mock('$lib/today/brain-outside.server', () => ({ outside: {} }));
+const his = vi.fn(async () => ({ people: ['Ada Lovelace'], named: ['Hill Street Music'] }));
+vi.mock('$lib/brain/outside.server', () => ({ his: () => his() }));
 
 const { GET } = await import('./+server');
 
@@ -63,5 +65,12 @@ describe('GET /api/platform/jkai/brain', () => {
     expect(await ((await call(TOKEN, '?acts=1')) as Response).json()).toEqual({ acts: [] });
     expect((await call(undefined, '?acts=1')).status).toBe(401);
     expect((await call(undefined, '?note=n1')).status).toBe(401);
+  });
+
+  it('gives the names that must stay at home whole, or not at all', async () => {
+    expect(await ((await call(TOKEN, '?names=1')) as Response).json()).toEqual({ people: ['Ada Lovelace'], named: ['Hill Street Music'] });
+    expect((await call(undefined, '?names=1')).status).toBe(401);
+    his.mockRejectedValueOnce(new Error('the diary could not be read whole'));
+    await expect(call(TOKEN, '?names=1').then((r) => { if (r instanceof Error) throw r; return r; })).rejects.toThrow('could not be read whole');
   });
 });
