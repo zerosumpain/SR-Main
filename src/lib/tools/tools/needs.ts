@@ -11,7 +11,7 @@ import type { NeedsList, WaitingItem } from '$lib/today/waiting';
 import { refuseUnlessOwner } from './owner-only';
 
 const SORTS = {
-  questions: ['approval', 'plan', 'question', 'key', 'cut'],
+  questions: ['approval', 'plan', 'question', 'key', 'ambition', 'cut'],
   broken: ['connection', 'site', 'flow', 'fix'],
   builds: ['build'],
   todos: ['todo'],

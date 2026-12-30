@@ -1,0 +1,114 @@
+import { describe, expect, it } from 'vitest';
+import { neverInAPlan } from './serious';
+import { PLAN_TOOLS, applyVerdict, readSettle, type Checks } from './settle';
+
+const PIANO = 'Play a whole piece on the piano without stopping by the summer, spending under £300';
+const checks = (o: Partial<Checks> = {}): Checks => ({
+  words: PIANO,
+  under: {},
+  his: { people: ['Ada Example'], named: ['Hill Street Music'] },
+  series: ['steps'],
+  cards: new Map([['C2', { tool: 'measure', text: 'Practised 4 times in the last 14 days.' }]]),
+  pages: ['A stool with a back costs £45. https://example.org/stools'],
+  told: [],
+  tools: new Set(['wishlist_add']),
+  ...o,
+});
+const read = (answer: unknown, o: Partial<Checks> = {}) => readSettle(answer, checks(o));
+const reasons = (v: ReturnType<typeof read>) => v.refused.map((r) => r.split(':')[0]);
+
+describe('what settle says is checked field by field', () => {
+  it('takes no rewritten sentence, and keeps the rest', () => {
+    const v = read({ words: 'Learn the piano', now: 'You have played it half way through.' });
+    expect(reasons(v)).toEqual(['words']);
+    expect(v.now).toBe('You have played it half way through.');
+    const out = applyVerdict({}, v, new Date(), () => 'q');
+    expect(JSON.stringify(out.under)).not.toContain('Learn the piano');
+  });
+
+  it('keeps only findings that cite something read, with its figures', () => {
+    const v = read({
+      findings: [
+        { text: 'You practised 4 times in the last 14 days.', from: 'C2' },
+        { text: 'A stool with a back costs £45.', from: 'https://example.org/stools' },
+        { text: 'Lessons are free on Sundays.' },
+        { text: 'Lessons are free on Sundays, it says.', from: 'C9' },
+        { text: 'A stool with a back costs £20.', from: 'https://example.org/stools' },
+      ],
+    });
+    expect(v.findings).toEqual([
+      { text: 'You practised 4 times in the last 14 days.', card: 'measure' },
+      { text: 'A stool with a back costs £45.', href: 'https://example.org/stools' },
+    ]);
+  });
+
+  it('refuses an outside question with anything of his in it', () => {
+    for (const outside of [
+      'What piece would Ada Example find easiest to learn first?',
+      'Does Hill Street Music teach adults to play a whole piece?',
+      'How can I learn to play a whole piece on the piano?',
+      'How do adults who sleep 312 minutes learn a piano piece?',
+      'Which digital piano is best for under £900?',
+    ]) {
+      expect(read({ outside }).outside, outside).toBeUndefined();
+    }
+    expect(read({ outside: 'How do adult beginners learn to play a whole piano piece without stopping?' }).outside).toBeDefined();
+  });
+
+  it('lets a sum out only when it is the limit he gave', () => {
+    expect(read({ outside: 'Which digital piano is best for under £300?' }).outside).toBe('Which digital piano is best for under £300?');
+  });
+
+  it('takes no outside question when the names could not be read', () => {
+    const v = read({ outside: 'How do adult beginners learn to play a whole piano piece?' }, { his: null });
+    expect([v.outside, reasons(v)]).toEqual([undefined, ['outside']]);
+  });
+
+  it('never rewords a question he set himself', () => {
+    expect(read({ outside: 'How do adult beginners learn a whole piano piece?' }, { under: { outsideHis: true, outside: 'Mine' } }).outside).toBeUndefined();
+  });
+
+  it('refuses a measure on a series the site does not read', () => {
+    const v = read({ measure: { kind: 'series', words: 'Minutes practised', series: 'piano_minutes' }, now: 'Nothing has started yet.' });
+    expect([v.measure, reasons(v), v.now]).toEqual([undefined, ['measure'], 'Nothing has started yet.']);
+  });
+
+  it('takes a target only when he gave the figure', () => {
+    expect(read({ measure: { kind: 'money', words: 'Spent on it', target: 300 } }).measure?.target).toBe(300);
+    expect(read({ measure: { kind: 'money', words: 'Spent on it', target: 500 } }).measure).toEqual({ kind: 'money', words: 'Spent on it' });
+  });
+
+  it('adds no limit he never gave', () => {
+    expect(read({ limits: 'under £300' }).limits).toBe('under £300');
+    expect(read({ limits: 'weekends only, with a private teacher' }).limits).toBeUndefined();
+    expect(read({ limits: 'under £150' }).limits).toBeUndefined();
+  });
+
+  it('asks one new question, and leaves its own two to code', () => {
+    const under = { asks: [{ id: 'done', text: 'x', state: 'him' as const, at: '' }, { id: 'a', text: 'Which piece do you want to play?', state: 'him' as const, at: '' }] };
+    expect(read({ ask: 'Which piece do you want to play?' }, { under }).ask).toBeUndefined();
+    expect(read({ closed: [{ id: 'done', answer: 'yes' }] }, { under }).closed).toEqual([]);
+    expect(read({ closed: [{ id: 'a', answer: 'The slow one' }] }, { under }).closed).toEqual([{ id: 'a', answer: 'The slow one' }]);
+  });
+
+  it('refuses a plan whose act step was not offered', () => {
+    const plan = (tool: string) => ({ plan: { title: 'Get a stool', why: 'So you can sit properly.', steps: [{ kind: 'act', title: 'Add it to your list', tool, args: { item: 'stool' } }] } });
+    expect(read(plan('wishlist_add')).plan?.steps).toHaveLength(1);
+    expect(read(plan('gmail_send')).plan).toBeUndefined();
+  });
+
+  it('refuses the whole of an answer that is not an object', () => {
+    expect(read(null).refused).toHaveLength(1);
+  });
+
+  it('keeps the old wording of where it stands', () => {
+    const out = applyVerdict({ now: 'Not started.' }, read({ now: 'The first page is learnt.' }), new Date(), () => 'q');
+    expect([out.under.before, out.under.now, out.changed]).toEqual(['Not started.', 'The first page is learnt.', true]);
+  });
+});
+
+describe('the tools a plan may name', () => {
+  it('are ones no plan is forbidden', () => {
+    for (const name of Object.keys(PLAN_TOOLS)) expect(neverInAPlan(name, {}), name).toBe(false);
+  });
+});

@@ -73,6 +73,7 @@ import './tools/web';
 import './tools/news';
 import './tools/briefing';
 import './tools/needs';
+import './tools/brain';
 import './tools/datastore';
 import './tools/apis';
 import './tools/api-integrations';

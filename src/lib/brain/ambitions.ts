@@ -1,0 +1,174 @@
+// src/lib/brain/ambitions.ts
+//
+// The rules of an ambition: his sentence, the ground it is drawn on, what its
+// line says, and what silence does to it. PURE: `ambitions.server.ts` keeps it.
+
+import { MAX_ACTIVE, GROUNDS, type AmbitionAsk, type AmbitionState, type AmbitionUnder, type AmbitionView, type Ground, type Standing } from './types';
+
+/** An ask, and who answered it: only his own answers count as something he said. */
+export type Ask = AmbitionAsk & { by?: 'him' | 'jkai' };
+
+/** `under` as it is kept: the view's fields, and what only this side reads. */
+export interface Under extends AmbitionUnder {
+  asks?: Ask[];
+  /** When he last did something for it. Silence is counted from here. */
+  touchedAt?: string;
+  /** He set the outside question himself, so no look words it again. */
+  outsideHis?: boolean;
+  /** What he said about it in chat, as jkai noted it. */
+  noted?: string[];
+}
+
+export interface Ambition {
+  id: string;
+  words: string;
+  state: AmbitionState;
+  ground: Ground;
+  under: Under;
+  may: Standing[];
+  conversationId: string | null;
+  everyHours: number;
+  lastLookAt: Date | null;
+  nextLookAt: Date | null;
+  createdAt: Date;
+  endedAt: Date | null;
+}
+
+export const WORDS_MAX = 500;
+/** The two questions code asks, by their own ids. */
+export const DONE_ASK = { id: 'done', text: 'You’ve reached it. Is this one done?' } as const;
+export const STILL_ASK = { id: 'still', text: 'Do you still want this?' } as const;
+
+/** A refusal in words for him, with the status a route answers. */
+export class AmbitionError extends Error {
+  constructor(
+    message: string,
+    readonly status: 400 | 404 | 409 = 400,
+  ) {
+    super(message);
+  }
+}
+
+/** His sentence as it is kept: only the ends trimmed, and nothing else, ever. */
+export function keptWords(raw: string): string {
+  const words = raw.trim();
+  if (!words) throw new AmbitionError('Say what it is.');
+  if (words.length > WORDS_MAX) throw new AmbitionError('That is too long for one ambition. Say it in fewer words.');
+  return words;
+}
+
+export const fullWords = (active: readonly string[]): string =>
+  `Five is the most at once. Rest one first.\n${active.map((w) => `• ${w}`).join('\n')}`;
+
+export function assertRoom(active: readonly string[]): void {
+  if (active.length >= MAX_ACTIVE) throw new AmbitionError(fullWords(active), 409);
+}
+
+/** The next ground nobody is drawn on: not an active or resting one if there is one, else not an active one. */
+export function nextGround(held: ReadonlyArray<{ ground: string; state: string }>): Ground {
+  const taken = (states: string[]) => new Set(held.filter((a) => states.includes(a.state)).map((a) => a.ground));
+  const kept = taken(['active', 'resting']);
+  const busy = taken(['active']);
+  return GROUNDS.find((g) => !kept.has(g)) ?? GROUNDS.find((g) => !busy.has(g)) ?? GROUNDS[held.length % GROUNDS.length];
+}
+
+/** Words for a message he wrote holding exactly these, and not only as part of a longer word. */
+export function saidIn(message: string, words: string): boolean {
+  if (words.length < 8 || !/\s/.test(words)) return false;
+  const letter = /[\p{L}\p{N}]/u;
+  for (let at = message.indexOf(words); at >= 0; at = message.indexOf(words, at + 1)) {
+    if (!letter.test(message[at - 1] ?? '') && !letter.test(message[at + words.length] ?? '')) return true;
+  }
+  return false;
+}
+
+export const saysYes = (text: string): boolean => /^\s*(yes|yep|yeah|yup|done|it is|finished)\b/i.test(text);
+export const saysNo = (text: string): boolean => /^\s*(no|nope|nah|not|drop|stop|leave)\b/i.test(text);
+
+// ── Silence and the rhythm ──────────────────────────────────────────────────
+
+export const BASE_HOURS = 24;
+export const SLOWEST_HOURS = 168;
+export const SOONEST_HOURS = 6;
+const LEFT_ALONE_MS = 7 * 86_400_000;
+export const SLOWER_AT = 2;
+export const REST_AT = 4;
+
+/**
+ * How many things it told or asked him have been left alone: each more than a
+ * week old, and newer than the last thing he did for it. `told` is when each was.
+ */
+export function leftAlone(told: ReadonlyArray<string | Date>, touchedAt: string | undefined, now: Date): number {
+  const since = touchedAt ? Date.parse(touchedAt) : 0;
+  return told.map((t) => new Date(t).getTime()).filter((t) => t > since && t <= now.getTime() - LEFT_ALONE_MS).length;
+}
+
+/** Two left alone slows it to half, four rests it. */
+export function rhythm(ignored: number): { everyHours: number; rest: boolean } {
+  return { everyHours: Math.min(SLOWEST_HOURS, ignored >= SLOWER_AT ? BASE_HOURS * 2 : BASE_HOURS), rest: ignored >= REST_AT };
+}
+
+/** When to look again. A look may ask for sooner or later, never sooner than silence allows. */
+export function nextLook(now: Date, o: { asked?: number | null; ignored: number }): Date {
+  const { everyHours } = rhythm(o.ignored);
+  let hours = o.asked ? Math.min(SLOWEST_HOURS, Math.max(SOONEST_HOURS, o.asked)) : everyHours;
+  if (o.ignored >= SLOWER_AT) hours = Math.max(hours, everyHours);
+  return new Date(now.getTime() + hours * 3_600_000);
+}
+
+// ── What is said of it ──────────────────────────────────────────────────────
+
+/** Asks that are on the one list: an active one's, and a resting one's only when jkai rested it and asked. */
+export function asksForHim(a: Pick<Ambition, 'state' | 'under'>): Ask[] {
+  return (a.under.asks ?? []).filter((q) => q.state === 'him' && (a.state === 'active' || (a.state === 'resting' && q.id === STILL_ASK.id)));
+}
+
+const london = (d: Date, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', ...o }).format(d);
+const londonDate = (d: Date) => london(d, { year: 'numeric', month: '2-digit', day: '2-digit' });
+
+export function lineOf(a: Ambition, now: Date, o: { working?: boolean; offered?: boolean } = {}): string {
+  if (o.working) return 'Working now';
+  if (asksForHim(a).length) return 'Needs your answer';
+  if (a.state === 'resting') return 'Resting';
+  if (a.state === 'met') return 'Met';
+  if (a.state === 'dropped') return 'Dropped';
+  if (o.offered) return 'Needs your yes';
+  if (!a.nextLookAt || a.nextLookAt <= now) return 'Looking soon';
+  const day = londonDate(a.nextLookAt);
+  if (day === londonDate(now)) return Number(london(a.nextLookAt, { hour: '2-digit', hourCycle: 'h23' })) >= 18 ? 'Next look tonight' : 'Next look today';
+  if (day === londonDate(new Date(now.getTime() + 86_400_000))) return 'Next look tomorrow';
+  return `Next look on ${london(a.nextLookAt, { weekday: 'long' })}`;
+}
+
+export function viewOf(a: Ambition, now: Date, o: { working?: boolean; offered?: boolean } = {}): AmbitionView {
+  const { touchedAt: _touched, outsideHis: _his, noted: _noted, asks, ...under } = a.under;
+  return {
+    id: a.id,
+    words: a.words,
+    state: a.state,
+    ground: a.ground,
+    under: { ...under, ...(asks ? { asks: asks.map(({ by: _by, ...q }) => q) } : {}) },
+    may: a.may,
+    line: lineOf(a, now, o),
+    saidAt: a.createdAt.toISOString(),
+    lastLookAt: a.lastLookAt?.toISOString() ?? null,
+    nextLookAt: a.state === 'active' ? (a.nextLookAt?.toISOString() ?? null) : null,
+  };
+}
+
+/** The first sentence, short. */
+const gist = (text: string | undefined, max = 140): string => {
+  const first = (text ?? '').split(/(?<=[.?!])\s/)[0].trim();
+  return first.length > max ? `${first.slice(0, max - 1).trimEnd()}…` : first;
+};
+
+/** One line each, for any private prompt. '' when there are none. */
+export function linesOf(all: readonly Ambition[]): string {
+  return all
+    .filter((a) => a.state === 'active')
+    .map((a) => {
+      const stands = gist(a.under.now) || 'Not looked at yet.';
+      return `[${a.id}] “${a.words}” Where it stands: ${stands}${a.under.limits ? ` Limits: ${a.under.limits}` : ''}`;
+    })
+    .join('\n');
+}

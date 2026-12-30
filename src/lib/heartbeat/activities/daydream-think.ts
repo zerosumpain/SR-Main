@@ -9,6 +9,8 @@ import { questionLabel } from '$lib/daydream/think/notes';
 import { questionAt, slotAt } from '$lib/daydream/think/questions';
 import { questionMs } from '$lib/daydream/pace.server';
 import { lastThinkAt } from '$lib/daydream/think/notes.server';
+import { dueAmbition } from '$lib/brain/ambitions.server';
+import { lookAt } from '$lib/brain/look.server';
 import { checkWords } from '$lib/daydream/looks';
 import type { ActivityHandler } from '../types';
 import { startedSomething } from '$lib/context/activity';
@@ -22,6 +24,9 @@ interface ThinkConfig {
 }
 
 const DEFAULTS: Required<ThinkConfig> = { idleWindowMinutes: 20 };
+
+/** Of this many slots, all but the last go to an ambition whose look is due. */
+const OPEN_EVERY = 5;
 
 /** Tool rounds by budget depth. A round is a model call, so a thin budget buys
  *  a shorter investigation rather than no investigation. */
@@ -104,6 +109,24 @@ export const daydreamThink: ActivityHandler = {
     const budget = verdict.status;
     if (!verdict.allowed) {
       return { outcome: 'skipped', summary: `budget: ${verdict.reason}`, details: { budget } };
+    }
+
+    // A slot goes to an ambition whose look is due (`$lib/brain`), four times in
+    // five: the fifth stays an open question, and with none said all of them do.
+    if (slotAt(now, slotMs) % OPEN_EVERY !== OPEN_EVERY - 1) {
+      try {
+        const due = await dueAmbition(now);
+        if (due) {
+          await guard.begin();
+          const looked = await lookAt(due, now);
+          const quota = await guard.end();
+          if (looked.looked) {
+            return { outcome: 'ok', summary: `an ambition: ${looked.said}${chasedBit}`, details: { quota, depth: budget.plan.depth, ambition: due.id, weighed: looked.weighed } };
+          }
+        }
+      } catch (err) {
+        return { outcome: 'error', summary: errMsg(err) };
+      }
     }
 
     await guard.begin();

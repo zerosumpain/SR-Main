@@ -2,21 +2,25 @@
 //
 // jkai's mind as one view: what the Studio and the Factory are drawn from, for
 // the owner's browser and for SR-Jkai-Core. A section that cannot be read is
-// null and the rest still come. Words and counts only: no subjects, amounts or
-// places, and no model call.
+// null and the rest still come. The headline and lines are words and counts
+// only: no subjects, amounts or places. No model call.
 
 import { and, asc, eq, gte, sql } from 'drizzle-orm';
 import { db } from '$lib/db';
 import { heartbeatActions, jkaiRun } from '$lib/db/schema';
+import { listAmbitions, viewsOf } from './ambitions.server';
 import { headline } from './headline';
 import { loadFactory, startOfDay } from './factory.server';
 import { readHold } from './hold.server';
+import { noticed } from './noticed.server';
 import { JOBS, processOf, runsWhenHeld } from './processes';
 import { loadRuns } from './runs.server';
 import type { BrainSection, BrainView, NextView } from './types';
 
 const NEXT_SHOWN = 6;
 const RUN_DAYS = 3;
+/** A met one stays on show this long. */
+const MET_DAYS = 30;
 
 /**
  * The two answers that come from elsewhere on the site, handed in by the routes
@@ -32,6 +36,20 @@ export interface Outside {
 
 const UNKNOWN: Outside = { needs: async () => null, left: async () => null };
 
+/** Each active ambition's next look. None while everything is on hold. */
+async function nextLooks(held: boolean): Promise<NextView[]> {
+  if (held) return [];
+  return (await listAmbitions({ states: ['active'] })).map((a) => ({
+    id: `look:${a.id}`,
+    ambitionId: a.id,
+    title: a.words,
+    detail: 'A look at this',
+    at: a.nextLookAt?.toISOString() ?? null,
+    waits: 'time' as const,
+    planId: null,
+  }));
+}
+
 async function loadNext(): Promise<NextView[]> {
   const [rows, hold] = await Promise.all([
     db
@@ -41,7 +59,7 @@ async function loadNext(): Promise<NextView[]> {
       .orderBy(asc(heartbeatActions.nextRunAt)),
     readHold(),
   ]);
-  return rows
+  const jobs = rows
     .filter((r) => JOBS[r.name]?.next && !(hold.on && !runsWhenHeld(r.name)))
     .slice(0, NEXT_SHOWN)
     .map((r) => ({
@@ -53,20 +71,17 @@ async function loadNext(): Promise<NextView[]> {
       waits: 'time' as const,
       planId: null,
     }));
+  return [...jobs, ...(await nextLooks(hold.on))].sort((a, b) => (a.at ?? '').localeCompare(b.at ?? ''));
 }
 
-/** Filled by the next lane (ambitions). */
-async function loadAmbitions(): Promise<BrainView['ambitions']> {
-  return [];
+async function loadAmbitions(now: Date): Promise<BrainView['ambitions']> {
+  const since = now.getTime() - MET_DAYS * 86_400_000;
+  const all = await listAmbitions({ states: ['active', 'resting', 'met'] });
+  return viewsOf(all.filter((a) => a.state !== 'met' || (a.endedAt?.getTime() ?? 0) >= since), now);
 }
 
 /** Filled by the next lane (plans). */
 async function loadOfferedPlans(): Promise<BrainView['plans']> {
-  return [];
-}
-
-/** Filled by the next lane (what he keeps asking about). */
-async function loadNoticed(): Promise<BrainView['noticed']> {
   return [];
 }
 
@@ -78,7 +93,7 @@ const SECTIONS: { [K in BrainSection]: (now: Date, outside: Outside) => Promise<
   runs: (now) => loadRuns(new Date(now.getTime() - RUN_DAYS * 86_400_000), now),
   next: loadNext,
   factory: (now) => loadFactory(now),
-  noticed: loadNoticed,
+  noticed: (now) => noticed(now),
 };
 
 /** What is on now and what today has made, for the sentence and the lines under it. */

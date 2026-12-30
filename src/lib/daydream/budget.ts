@@ -90,6 +90,8 @@ export const SPENDING_ACTIONS = [
   'daydream-propose',
   // Another look at a question from his chats, thought through in SR-Jkai-Core (2026-12-27). Its calls are made there under this name.
   'daydream-mull',
+  // A look at one of his ambitions: three calls, tagged with this name (`brain/look.server`).
+  'daydream-ambition',
   // One surface of the site a day, two models (2026-12-23).
   'daydream-site-review',
   'daydream-weekly',

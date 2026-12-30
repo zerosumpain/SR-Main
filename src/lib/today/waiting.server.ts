@@ -14,6 +14,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import { connectorAttention } from '$lib/connectors/watch-store';
+import { AmbitionError, answerAsk, asksWaiting } from '$lib/brain/ambitions.server';
 import { loadJoined, reopenJoined } from '$lib/daydream/joined/joined.server';
 import type { Stake } from '$lib/daydream/joined/shape';
 import { loadDaydreamSummary } from '$lib/daydream/summary.server';
@@ -27,7 +28,7 @@ import { answerItem, loadQueue, queueItem } from '$lib/site-review/queue.server'
 import { loadWorkflowDay, workflowsAsking } from '$lib/workflows-client/day.server';
 import { actOnDoctorFinding, doctorOverview } from '$lib/workflows-client/doctor-client';
 import {
-  TURNED_DOWN, askingItem, assemble, bestIdeas, comingLines, connectionItem, documentItem, emailItem, flowItems, gateItem, ideaItem, ideaVersion, joinedItem, likeIt, mailIn, notPutOff, noteItem, readyItem, siteItem, splitPutOff, todoItem, withFixes,
+  TURNED_DOWN, ambitionItem, askingItem, assemble, bestIdeas, comingLines, connectionItem, documentItem, emailItem, flowItems, gateItem, ideaItem, ideaVersion, joinedItem, likeIt, mailIn, notPutOff, noteItem, readyItem, siteItem, splitPutOff, todoItem, withFixes,
   type GateRow, type NeedsList, type PaperAsk, type PaperDate, type WaitingItem, type WaitingList,
 } from './waiting';
 import { mailAsks, mailDates, markMailDone } from './mail-asks.server';
@@ -144,7 +145,7 @@ async function gather(opts: { ideas?: number; held?: boolean; now?: Date }): Pro
       missing.push(what);
       return otherwise;
     });
-  const [gates, links, day, asking, doctor, ready, notes, joined, backlog, mail, paper, state, site] = await Promise.all([
+  const [gates, links, day, asking, doctor, ready, notes, joined, backlog, mail, paper, state, site, ambitions] = await Promise.all([
     read('what jkai is asking', openGates(), []),
     read('your connections', connectorAttention().then((r) => r.items), []),
     read('your workflows', loadWorkflowDay(now), null),
@@ -160,6 +161,7 @@ async function gather(opts: { ideas?: number; held?: boolean; now?: Date }): Pro
     read('your documents', papers(), { actions: [], dates: [] }),
     read<NeedsState>('your to-dos', loadNeedsState(), { todos: [], later: {} }),
     Promise.all(SITE_NEEDS.map(([what, load]) => read(what, load(), []))).then((r) => r.flat()),
+    read('your ambitions', asksWaiting(), []),
   ]);
   const { flows, fixes } = withFixes(flowItems(day), doctor, links.length > 0);
   const { ideas, more } = bestIdeas(backlog, MAX_ATTEMPTS, wanted);
@@ -182,6 +184,7 @@ async function gather(opts: { ideas?: number; held?: boolean; now?: Date }): Pro
     ...state.todos.filter((t) => !t.doneAt).map((t) => todoItem(t, now)),
     ...mail.filter((m) => !inJoin.has(m.id)).map((m) => emailItem(m, now)),
     ...paper.actions.map((d) => documentItem(d, now)),
+    ...ambitions.map(ambitionItem),
   ].map(asItStands);
   const { on, off } = splitPutOff(all, state.later, now);
   return { list: { ...assemble(on, { moreIdeas: more, missing }), ...(off.length ? { putOff: off } : {}) }, asked: new Set(mail.map((m) => m.id)), dates: paper.dates };
@@ -248,8 +251,23 @@ export async function answerWaiting(a: WaitingAnswerInput, now = new Date()): Pr
     case 'idea': return answerIdea(key, a);
     case 'build': return answerReady(key, a, now);
     case 'joined': return answerJoined(key, a, now);
+    case 'amb': return answerAmbition(key, a);
     default: return no(404, GONE);
   }
+}
+
+/** `<ambition>:<ask>`, answered in his words. Only that ends or wakes an ambition. */
+async function answerAmbition(key: string, a: WaitingAnswerInput): Promise<WaitingReply> {
+  const at = key.lastIndexOf(':');
+  if (at < 1) return no(404, GONE);
+  if (a.op !== 'answer') return no(400, 'That is not one of its answers.');
+  try {
+    await answerAsk(key.slice(0, at), key.slice(at + 1), a.text);
+  } catch (err) {
+    if (err instanceof AmbitionError) return no(err.status, err.message);
+    throw err;
+  }
+  return done('Noted. It will look again with that.');
 }
 
 // ── Email, papers and his own to-dos ───────────────────────────────────────

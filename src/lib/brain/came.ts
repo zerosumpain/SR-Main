@@ -75,7 +75,8 @@ const BY_JOB: Record<string, (d: Bag, r: PassResult) => Came | null> = {
     const n = num(bag(d.diary).asked) + num(bag(d.claims).asked);
     return n ? { detail: `${plural(n, 'thing')} checked`, made: [] } : null;
   },
-  'daydream-think': notes,
+  // A turn that went to an ambition has its own run, begun by the look.
+  'daydream-think': (d) => (d.ambition ? null : notes(d)),
   'daydream-mail': notes,
   'daydream-joined': notes,
   'daydream-here': notes,

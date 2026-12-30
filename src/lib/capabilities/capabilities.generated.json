@@ -1,5 +1,5 @@
 {
-  "version": "c1-57b31457",
+  "version": "c1-27375374",
   "capabilities": [
     {
       "id": "discovery",
@@ -1022,6 +1022,29 @@
       ],
       "pages": [
         "/drive"
+      ],
+      "memberSafe": false
+    },
+    {
+      "id": "ambitions",
+      "title": "Ambitions",
+      "blurb": "What John is working towards, in his own words, which jkai thinks about on its own: keep one he says he wants worked on (ambition_say), read where each stands and what is still open (ambitions), and note something he said that bears on one (ambition_note)",
+      "app": "main",
+      "repo": "SR-Main",
+      "status": "live",
+      "toolsets": [
+        "ambitions"
+      ],
+      "tools": [
+        "ambition_say",
+        "ambitions",
+        "ambition_note"
+      ],
+      "keywords": [
+        "\\bambitions?\\b|\\b(?:working|work)\\s+towards?\\b|\\bmy\\s+goals?\\b|\\bkeep\\s+(?:this|that)\\s+as\\s+a\\s+goal\\b"
+      ],
+      "pages": [
+        "/jkai"
       ],
       "memberSafe": false
     },

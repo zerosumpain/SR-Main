@@ -585,6 +585,17 @@ export function documentItem(d: PaperAsk, now: Date): WaitingItem {
   };
 }
 
+/**
+ * A question an ambition has for him (`$lib/brain`). His sentence may be about
+ * his health or his family, so every one is quiet. It is `due` only where his
+ * answer is holding up something with a date.
+ */
+export const ambitionItem = (a: { ambitionId: string; words: string; ask: { id: string; text: string; at: string }; by: string | null }): WaitingItem => ({
+  id: `amb:${a.ambitionId}:${a.ask.id}`, kind: 'ambition', part: a.by ? 'due' : 'later', title: oneLine(a.ask.text, 240), detail: oneLine(a.words, 200), at: a.ask.at,
+  rows: [], answers: [{ op: 'answer', label: 'Answer', text: 'Your answer' }, NOT_NOW], quiet: true,
+  ...(a.by ? { due: a.by } : {}),
+});
+
 export const todoItem = (t: Todo, now: Date): WaitingItem => ({
   id: `todo:${t.id}`, kind: 'todo', part: 'due', title: t.text, detail: joined(dueWords(t.due, now)), at: t.at, rows: [],
   answers: [DONE, NOT_NOW, { op: 'ask', label: 'Do it with jkai', ask: `This is on my list: ${t.text} Do it, or as much of it as you can.` }],

@@ -14,8 +14,15 @@ import type { RequestHandler } from './$types';
  *
  * `?sections=runs,factory` narrows it (unknown names are ignored); each section
  * is null when it could not be read, never an error for the rest.
+ * `?ambition=<id>` answers that one ambition's page instead, or 404.
  */
 export const GET: RequestHandler = async ({ request, url }) => {
 	if (invokeLaneFor(request) === 'none') throw error(401, 'invalid token');
+	const ambition = url.searchParams.get('ambition');
+	if (ambition) {
+		const { openAmbitionPage } = await import('$lib/brain/ambitions.server');
+		const page = await openAmbitionPage(ambition);
+		return page ? json(page, { headers: { 'cache-control': 'private, no-store' } }) : json({ error: 'That ambition is not there.' }, { status: 404 });
+	}
 	return json(await loadBrain(sectionsFrom(url, BRAIN_SECTIONS), outside), { headers: { 'cache-control': 'private, no-store' } });
 };

@@ -71,6 +71,8 @@ export const MEMBER_FORBIDDEN_TOOLSETS = [
   'daydream',
   'briefing',
   'needs',
+  // What he is working towards, in his own words.
+  'ambitions',
   // Slice 7a's families, and the owner's own lanes that predate the list.
   'trips',
   'captures',

@@ -26,6 +26,7 @@ const PROBE = 'tool_effects_probe_undeclared';
 
 /** Known writers: each changes, schedules, sends, runs code or spends. None may be a read. */
 const WRITERS = [
+	'ambition_say', 'ambition_note',
 	'notebook_add', 'notebook_edit', 'intel_correct', 'intel_delete', 'workflow_approve', 'workflow_reject', 'workflow_answer', 'workflow_run_cancel', 'workflow_fix_decide',
 	'forget_memory', 'save_memory', 'memory_remember',
 	'followup_schedule', 'followup_cancel',
