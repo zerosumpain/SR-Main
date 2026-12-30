@@ -123,6 +123,17 @@ describe('what settle says is checked field by field', () => {
   });
 });
 
+describe('a link', () => {
+  it('is the same page with or without what a search put on the end of it', () => {
+    const pages = [JSON.stringify({ answer: 'Stools with a back are steadier (https://example.org/backs?utm_source=search).\n\nhttps://example.org/plain\nMore.' })];
+    const finding = (from: string) => read({ findings: [{ text: 'A stool with a back is steadier.', from }] }, { pages });
+    expect(finding('https://example.org/backs').findings).toMatchObject([{ href: 'https://example.org/backs' }]);
+    expect(finding('https://example.org/backs?utm_source=search').findings).toMatchObject([{ href: 'https://example.org/backs' }]);
+    expect(finding('https://example.org/plain').findings).toHaveLength(1);
+    expect(reasons(finding('https://example.org/elsewhere'))).toEqual(['finding']);
+  });
+});
+
 describe('fields a model fills in for the sake of it', () => {
   it('are left blank, and refuse nothing', () => {
     const v = read({ measure: { kind: 'judged', words: 'Pieces played through', series: '', target: 0, by: '' }, limits: ['No new instrument.', 'Twenty minutes a day.'] }, { words: 'Play a whole piece on the piano. No new instrument, twenty minutes a day.' });

@@ -250,6 +250,19 @@ function planOf(v: unknown, { tools, calendar }: Pick<Checks, 'tools' | 'calenda
   return { title, why, steps };
 }
 
+/** The address without what a search adds to it, so one page is one link however it was written. */
+function plainLink(raw: string): string {
+  const u = raw.replace(/[.,;:]+$/, '');
+  try {
+    const url = new URL(u);
+    for (const key of [...url.searchParams.keys()]) if (key.startsWith('utm_')) url.searchParams.delete(key);
+    url.hash = '';
+    return url.href;
+  } catch {
+    return u;
+  }
+}
+
 /** Check what came back. A field that fails is refused by itself: the rest still counts. */
 export function readSettle(raw: unknown, c: Checks): Verdict {
   const v = object(raw);
@@ -353,19 +366,20 @@ export function readSettle(raw: unknown, c: Checks): Verdict {
     else out.ask = ask;
   }
 
-  const links = c.pages.map((page) => ({ page, urls: new Set((page.match(/https?:\/\/[^\s)\]>"'”]+/g) ?? []).map((u) => u.replace(/[.,;:]+$/, ''))) }));
+  const links = c.pages.map((page) => ({ page, urls: new Set((page.match(/https?:\/\/[^\s)\]>"'”\\]+/g) ?? []).map(plainLink)) }));
   for (const item of list(v.findings)) {
     if (out.findings.length >= 3) break;
     const x = object(item);
     const found = text(x?.text, 300);
     const from = typeof x?.from === 'string' ? x.from.trim() : '';
     const card = c.cards.get(citeKey(from));
-    const link = links.find((l) => l.urls.has(from));
+    const at = plainLink(from);
+    const link = links.find((l) => l.urls.has(at));
     if (!found || found.length < 10) refuse('finding', 'empty or too long');
     else if (!card && !link) refuse('finding', 'it cites nothing that was read');
     else if (!allIn(found, card ? card.text : link!.page)) refuse('finding', 'a figure in it is not in what it cites');
     else if ([...c.told, ...out.findings.map((f) => f.text)].some((t) => tidy(t).toLowerCase() === tidy(found).toLowerCase())) refuse('finding', 'told already');
-    else out.findings.push({ text: found, ...(card ? { card: card.tool } : { href: from }) });
+    else out.findings.push({ text: found, ...(card ? { card: card.tool } : { href: at }) });
   }
 
   if (typeof v.nextHours === 'number' && Number.isFinite(v.nextHours)) out.nextHours = Math.min(168, Math.max(6, Math.round(v.nextHours)));
