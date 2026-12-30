@@ -34,6 +34,7 @@ import { SETTINGS_ENABLED_KEY, errMsg, type RunStatus } from '$lib/selfimprove/t
 import { liveBuildLanes } from '../build-lanes';
 import type { ActivityHandler } from '../types';
 import { runRef } from '$lib/daydream/run-ref';
+import { startedSomething } from '$lib/context/activity';
 
 const NAME = 'daydream-improve';
 
@@ -95,6 +96,7 @@ export const daydreamImprove: ActivityHandler = {
       return { outcome: 'skipped', summary: 'owner active in the last hour' };
     }
 
+    await startedSomething();
     let runId: string;
     let data;
     try {

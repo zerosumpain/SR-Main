@@ -4,6 +4,7 @@ import { resolveDaydreamModel } from '$lib/daydream/model';
 import { nextLead } from '$lib/daydream/proposals/proposal';
 import { SETTINGS_ENABLED_KEY, errMsg } from '$lib/daydream/types';
 import type { ActivityHandler } from '../types';
+import { startedSomething } from '$lib/context/activity';
 
 const NAME = 'daydream-propose';
 
@@ -49,6 +50,7 @@ export const daydreamPropose: ActivityHandler = {
       const model = await resolveDaydreamModel();
       const verdict = await quotaGuard({ action: NAME, isCodexModel: model.provider === 'codex', now }).check();
       if (!verdict.allowed) return { outcome: came.length ? 'ok' : 'skipped', summary: [...came, `budget: ${verdict.reason}`].join(' · ') };
+      await startedSomething();
       await begin(rows.find((x) => x.id === next.id)!, now);
       return { outcome: 'ok', summary: [...came, next.thinking ? '1 begun, as he asked' : `1 begun, ${begun + 1} of ${perDay} today`].join(' · '), details: { thoughtId: next.id } };
     } catch (err) {

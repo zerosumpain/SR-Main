@@ -3,6 +3,7 @@ import { loadBriefState, readTheNews, saveBriefState } from '$lib/news/brief.ser
 import { getNewsFeed } from '$lib/news/sources';
 import { recordStories } from '$lib/news/store';
 import type { ActivityHandler } from '../types';
+import { startedSomething } from '$lib/context/activity';
 
 /** Goes at one of the day's briefs before it is let go. */
 const TRIES = 3;
@@ -42,6 +43,7 @@ export const newsPulse: ActivityHandler = {
     const n = state.tried?.slot === slot ? state.tried.n + 1 : 1;
     // Before the work, so that a process stopped half way has still used a go.
     await saveBriefState({ ...state, tried: { slot, n } });
+    await startedSomething();
     const { brief, judged } = await readTheNews(now, slot, feed.stories);
     const done = brief !== null;
     await saveBriefState({ brief: brief ?? state.brief, slot: done || n >= TRIES ? due : state.slot, tried: { slot, n } });

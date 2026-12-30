@@ -32,7 +32,10 @@
  */
 import { AsyncLocalStorage } from 'node:async_hooks';
 
-const activity = new AsyncLocalStorage<{ id: string }>();
+/** What the heartbeat does when a job says it has started (`$lib/brain/runs.server`). */
+export type StartedHook = (o?: { detail?: string; steps?: number }) => Promise<void>;
+
+const activity = new AsyncLocalStorage<{ id: string; started?: StartedHook }>();
 
 /**
  * Run `fn` with `id` as the ambient activity, so every LLM call it makes lands
@@ -41,8 +44,18 @@ const activity = new AsyncLocalStorage<{ id: string }>();
  * Wrap the LLM call, not the model resolution — resolving is free and the tag
  * only means anything while a request is in flight.
  */
-export function withActivity<T>(id: string, fn: () => Promise<T>): Promise<T> {
-  return activity.run({ id }, fn);
+export function withActivity<T>(id: string, fn: () => Promise<T>, started?: StartedHook): Promise<T> {
+  // An inner tag keeps the outer pass's hook: it is still the same piece of work.
+  return activity.run({ id, started: started ?? activity.getStore()?.started }, fn);
+}
+
+/**
+ * A job says it has begun something worth seeing while it happens, so its run is
+ * written now and not only when it ends. Nothing outside a heartbeat pass, and
+ * carried here so a handler takes no new argument and no database import.
+ */
+export async function startedSomething(o?: { detail?: string; steps?: number }): Promise<void> {
+  await activity.getStore()?.started?.(o);
 }
 
 /** The activity this code is executing inside, or null when there is none. */

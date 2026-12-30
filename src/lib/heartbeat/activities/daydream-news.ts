@@ -12,6 +12,7 @@ import { readNewsStory } from '$lib/news/reader';
 import { getNewsFeed } from '$lib/news/sources';
 import { recordStories } from '$lib/news/store';
 import type { ActivityHandler } from '../types';
+import { startedSomething } from '$lib/context/activity';
 
 const NAME = 'daydream-news';
 /** Longer than a read can take: a stopped one is taken up again after this. */
@@ -81,6 +82,7 @@ export const daydreamNews: ActivityHandler = {
     await gather().catch((err: unknown) => console.error('[daydream] the wire was not gathered:', errMsg(err)));
     const until = new Date();
     await guard.begin();
+    await startedSomething();
     let r: Awaited<ReturnType<typeof reviewNews>> | null = null;
     let failed = 'no answer that could be read';
     try {

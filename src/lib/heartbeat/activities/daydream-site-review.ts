@@ -3,6 +3,7 @@ import { quotaGuard } from '$lib/daydream/budget';
 import { resolveDaydreamModel } from '$lib/daydream/model';
 import { SETTINGS_ENABLED_KEY, errMsg } from '$lib/daydream/types';
 import type { ActivityHandler } from '../types';
+import { startedSomething } from '$lib/context/activity';
 
 const NAME = 'daydream-site-review';
 
@@ -50,6 +51,7 @@ export const daydreamSiteReview: ActivityHandler = {
     if (!verdict.allowed) return { outcome: 'skipped', summary: `budget: ${verdict.reason}${liveBit}`, details: { budget: verdict.status } };
 
     await guard.begin();
+    await startedSomething();
     let result;
     let checked: string | null = null;
     try {

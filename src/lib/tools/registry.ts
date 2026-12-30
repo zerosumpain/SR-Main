@@ -12,7 +12,9 @@ import { callTier } from './declared-tier';
 import type { ToolResult } from './registry-internal';
 import { normalisePrincipal, principalRefusal } from './invoke-contract';
 import { isCustomTool } from './custom-tools-enabled';
-import { fallbackPrincipal } from './in-process-principal';
+import { fallbackPrincipal, ownerActionPrincipal } from './in-process-principal';
+import { beginAct, endAct, runUndoWith, saidOf } from '$lib/brain/acts.server';
+import { undoFor } from '$lib/brain/undo';
 import { toolsetBlurb } from '$lib/capabilities/manifest';
 
 const unlabelledSeen = new Set<string>();
@@ -196,12 +198,24 @@ export async function executeTool(
   args = dropEmptyOptionalArguments(tool.parameters, args);
   const issues = validateArguments(tool.parameters, args);
   if (issues.length) return { success: false, error: 'invalid_arguments', data: { issues, inputSchema: tool.parameters } };
+  // Every change is written down before it is tried (`$lib/brain/acts.server`).
+  const effect = callTier(tool, args).effect;
+  let act: number | null = null;
+  if (effect !== 'read') {
+    act = await beginAct({ tool: name, effect, principal: normalisePrincipal(principal), args, ctx });
+    if (act === null && !normalisePrincipal(principal).attended) {
+      return { success: false, error: `${name} was not run: it could not be written down first, and nothing is changed without a record while nobody is there to see it.` };
+    }
+  }
   let result: ToolResult;
   try {
     result = await withExecution(ctx ?? { emit: () => {} }, () => tool.handler(args, ctx));
   } catch (err) {
-    return { success: false, error: err instanceof Error ? err.message : 'Unknown error' };
+    const error = err instanceof Error ? err.message : 'Unknown error';
+    if (act !== null) await endAct(act, { ok: false, said: error });
+    return { success: false, error };
   }
+  if (act !== null) await endAct(act, { ok: result.success, said: saidOf(result), undo: undoFor(name, args, result) });
 
   // Attach a durable watcher to anything that spawns a long-running task.
   //
@@ -232,6 +246,9 @@ export async function executeTool(
 
   return retainEvidence(name, result, ctx);
 }
+
+// The owner pressing Undo (`$lib/brain/acts.server`): the press is what allows the call.
+runUndoWith((tool, args) => executeTool(tool, args, { emit: () => {}, principal: ownerActionPrincipal('undo') }));
 
 /** Compact system prompt section — lists toolsets, not individual tools */
 export function buildSystemPromptSection(): string {

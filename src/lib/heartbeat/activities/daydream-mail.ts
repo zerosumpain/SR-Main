@@ -11,6 +11,7 @@ import { checkWords, type Look } from '$lib/daydream/looks';
 import { itemText } from '$lib/daydream/mail-room';
 import { seatsFirst } from '$lib/daydream/rank';
 import type { ActivityHandler } from '../types';
+import { startedSomething } from '$lib/context/activity';
 
 const NAME = 'daydream-mail';
 
@@ -116,6 +117,7 @@ export const daydreamMail: ActivityHandler = {
 
     const older = rows.filter((r) => r.older).length;
     await guard.begin();
+    await startedSomething();
     const live = await openLook({ kind: 'mail', items: rows.map((r) => ({ id: r.item.id, score: r.rank.score, points: r.rank.points, older: r.older })), groups: [] }, now);
     let result;
     try {

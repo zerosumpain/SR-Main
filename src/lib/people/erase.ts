@@ -226,6 +226,10 @@ export const ACCOUNT_COLUMNS: Record<string, Record<string, Fate | `kept: ${stri
   custom_tools: { created_by: 'kept: agent tag, never a person' },
   daydream_capabilities: { decided_by: 'kept: owner-only (daydream)' },
   daydream_commissions: { principal_id: 'kept: owner-only commissioning; reserved owner principal, never a member' },
+  // jkai's mind works for the owner alone: a member's calls can only read, so none is ever recorded here.
+  jkai_ambition: { principal_id: 'kept: owner-only, reserved owner principal, never a member' },
+  jkai_plan: { principal_id: 'kept: owner-only, reserved owner principal, never a member' },
+  jkai_act: { principal_id: 'kept: owner-only record of changes; a member can only read, so never a member' },
   daydream_commission_commands: { principal_id: 'kept: owner-only commissioning command receipts' },
   // Captures are owner-only (`withDevice`): a member's phone cannot record one
   // yet, so these hold the owner's space and nobody else's. When members can

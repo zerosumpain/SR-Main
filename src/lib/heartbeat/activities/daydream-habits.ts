@@ -8,6 +8,7 @@ import { resolveDaydreamModel } from '$lib/daydream/model';
 import { runThink } from '$lib/daydream/think/run';
 import { SETTINGS_ENABLED_KEY, errMsg } from '$lib/daydream/types';
 import type { ActivityHandler } from '../types';
+import { startedSomething } from '$lib/context/activity';
 
 const NAME = 'daydream-habits';
 
@@ -90,6 +91,7 @@ export const daydreamHabits: ActivityHandler = {
       parts: [{ stream: settled ? STREAM_LABEL.place : 'Moment', title: moment.about }, ...moment.found.map((t) => ({ stream: STREAM_LABEL[t.stream], title: t.title }))],
     };
     await guard.begin();
+    await startedSomething();
     const live = await openLook({ kind: 'joined', items: [], groups: [{ ...group, score: THERE }] }, now);
     try {
       const rules = momentRules(h, moment, await loadVotes(now).catch(() => ({})), { mayRing: h.ring && (!settled || mayRing(state, today)) });

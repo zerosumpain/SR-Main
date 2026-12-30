@@ -105,7 +105,10 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 // 2026-12-27) goes to the engine and comes back as a proposal, a reason to leave
 // it, or a failure, each written to the note under its lock. The engine and the
 // phone are faked; its rows go after each test.
-const INTEGRATION_FILES = 46;
+// jkai's records (brain/brain.integration, 2026-12-30): a quiet pass leaves no
+// run, a change made through a tool is written before and after, and Hold is
+// read from the table. Its rows go after the run.
+const INTEGRATION_FILES = 47;
 
 function tracked(pattern: string): string[] {
 	return execFileSync('git', ['ls-files', pattern], { cwd: ROOT, encoding: 'utf8' })

@@ -9,6 +9,7 @@ import { resolveDaydreamModel } from '$lib/daydream/model';
 import { runThink } from '$lib/daydream/think/run';
 import { SETTINGS_ENABLED_KEY, errMsg } from '$lib/daydream/types';
 import type { ActivityHandler } from '../types';
+import { startedSomething } from '$lib/context/activity';
 
 const NAME = 'daydream-here';
 
@@ -73,6 +74,7 @@ export const daydreamHere: ActivityHandler = {
     if (!verdict.allowed) return { outcome: 'skipped', summary: `budget: ${verdict.reason} · ${seen}` };
 
     await guard.begin();
+    await startedSomething();
     const look: Look = { kind: 'joined', waiting: here.found.length + (trip ? 1 : 0), missed: null, items: [], groups: [], steps: [], refused: [] };
     const tokens = { prompt: 0, completion: 0 };
     const what = { done: true, settled: [] as string[], rang: false, visited: false };

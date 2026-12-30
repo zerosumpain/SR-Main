@@ -1,0 +1,123 @@
+// src/lib/brain/undo.ts
+//
+// The call that takes a change back, worked out from what was asked and what
+// came back, for the tools that truly have one. Anything that cannot be told for
+// certain from those two gets none. PURE.
+
+export interface Undo {
+  tool: string;
+  args: Record<string, unknown>;
+  label: string;
+}
+
+type Bag = Record<string, unknown>;
+const bag = (v: unknown): Bag => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Bag) : {});
+const str = (v: unknown): string => (typeof v === 'string' ? v : '');
+const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+
+/** Things that are only ever on or off. */
+const SWITCHED = new Set(['light', 'switch', 'fan', 'input_boolean']);
+
+/**
+ * Home Assistant answers with the states that changed. So a plain on or off whose
+ * one entity comes back newly so was the other way before; anything else is not
+ * known, and gets no undo.
+ */
+function house(args: Bag, data: unknown): Undo | null {
+  const id = str(args.entity_id) || str(args.entityId);
+  const domain = str(args.domain);
+  const service = str(args.service);
+  const kind = id.split('.')[0];
+  if (!id || id.includes(',') || !SWITCHED.has(kind) || (domain !== kind && domain !== 'homeassistant')) return null;
+  if ((service !== 'turn_on' && service !== 'turn_off') || Object.keys(bag(args.data)).length) return null;
+  const after = list(data).map(bag).find((s) => s.entity_id === id);
+  if (!after || after.state !== (service === 'turn_on' ? 'on' : 'off')) return null;
+  // Changed in itself, not only in how bright it is.
+  if (!after.last_changed || after.last_changed !== after.last_updated) return null;
+  const back = service === 'turn_on' ? 'turn_off' : 'turn_on';
+  return { tool: 'ha_call_service', args: { domain, service: back, entity_id: id }, label: service === 'turn_on' ? 'Turn it off again' : 'Turn it back on' };
+}
+
+const scheduled = (_args: Bag, data: unknown): Undo | null => {
+  const d = bag(data);
+  // One that replaced another cannot put the other back.
+  return str(d.name) && d.updated === false ? { tool: 'cancel_scheduled_callback', args: { name: d.name }, label: 'Cancel it' } : null;
+};
+
+const BY_TOOL: Record<string, (args: Bag, data: unknown) => Undo | null> = {
+  apple_calendar_create: (args, data) => {
+    const d = bag(data);
+    const url = str(d.url);
+    if (d.duplicate || !url.startsWith('http') || !str(args.calendar)) return null;
+    return {
+      tool: 'apple_calendar_delete',
+      args: { calendar: args.calendar, eventId: url, ...(args.credentialId ? { credentialId: args.credentialId } : {}) },
+      label: 'Take it out of the diary',
+    };
+  },
+  apple_calendar_update: (args, data) => {
+    const d = bag(data);
+    const before = bag(d.before);
+    if (!str(d.id) || !str(args.calendar) || !Object.keys(before).length) return null;
+    const back: Bag = {};
+    for (const k of ['title', 'location', 'notes']) if (args[k] !== undefined) back[k] = str(before[k]);
+    if (['start', 'end', 'allDayStart', 'allDayEnd'].some((k) => args[k] !== undefined)) {
+      for (const k of ['start', 'end', 'allDayStart', 'allDayEnd']) if (before[k]) back[k] = before[k];
+      if (!back.start && !back.allDayStart) return null;
+    }
+    if (!Object.keys(back).length) return null;
+    return {
+      tool: 'apple_calendar_update',
+      args: { calendar: args.calendar, eventId: d.id, ...(args.credentialId ? { credentialId: args.credentialId } : {}), ...back },
+      label: 'Put the diary entry back',
+    };
+  },
+  schedule_reply_at: scheduled,
+  schedule_tool_call_at: scheduled,
+  schedule_orchestrator_turn_at: scheduled,
+  followup_schedule: (_args, data) => {
+    const id = str(bag(data).followUpId);
+    return id ? { tool: 'followup_cancel', args: { id }, label: 'Cancel the follow-up' } : null;
+  },
+  event_monitor_create: (_args, data) => {
+    const id = str(bag(bag(data).monitor).id);
+    return id ? { tool: 'event_monitor_remove', args: { id }, label: 'Stop watching for it' } : null;
+  },
+  wishlist_add: (_args, data) => {
+    const id = str(bag(bag(data).item).id);
+    return id ? { tool: 'wishlist_update', args: { id, action: 'dropped' }, label: 'Take it off the wish list' } : null;
+  },
+  ha_call_service: house,
+  file_move: (_args, data) => {
+    const d = bag(data);
+    const back = list(d.undo).map(bag);
+    if (back.length === 1) return { tool: 'file_move', args: back[0], label: 'Move it back' };
+    // One call takes one folder, so several go back together only if they came from one.
+    if (!back.length || !back.every((b) => b.folder === back[0].folder)) return null;
+    return { tool: 'file_move', args: { ids: back.flatMap((b) => list(b.ids)), folder: back[0].folder }, label: 'Move them back' };
+  },
+  gmail_modify_labels: (args, data) => {
+    const d = bag(data);
+    // What really changed, not what was asked: a label already there must stay.
+    const add = list(bag(d.changed).remove);
+    const remove = list(bag(d.changed).add);
+    if (!add.length && !remove.length) return null;
+    return {
+      tool: 'gmail_modify_labels',
+      args: { messageId: d.messageId, add, remove, ...(d.account ? { email: d.account } : args.accountId ? { accountId: args.accountId } : {}) },
+      label: 'Put the labels back',
+    };
+  },
+  needs_me_update: (args) => {
+    const id = str(args.id);
+    if (!id) return null;
+    if (args.op === 'done') return { tool: 'needs_me_update', args: { op: 'undo', id }, label: 'Put it back on the list' };
+    if (args.op === 'snooze') return { tool: 'needs_me_update', args: { op: 'unsnooze', id }, label: 'Bring it back' };
+    return null;
+  },
+};
+
+export function undoFor(tool: string, args: Record<string, unknown>, result: { success: boolean; data?: unknown; error?: string }): Undo | null {
+  if (!result.success) return null;
+  return BY_TOOL[tool]?.(args, result.data) ?? null;
+}

@@ -58,11 +58,12 @@ withRun<T>(o, work: (run: { step }) => Promise<T>, came: (t: T) => EndOf): Promi
 
 // acts.server.ts      executeTool calls these for every call that is not a plain read
 beginAct(o: { tool; effect; principal; args; ctx }): Promise<number | null>;  endAct(id, o: { ok; said; undo? }): Promise<void>
+runUndoWith(run)    // the tool registry hands this over when it loads: nothing in this folder imports the registry
 takeBack(actId: number): Promise<{ ok: true; said: string } | { ok: false; reason: string }>   // he pressed Undo
 // undo.ts (pure)
 undoFor(tool: string, args, result): { tool: string; args: Record<string, unknown>; label: string } | null
 // serious.ts (pure)
-seriousOf(tool: string, args): Serious | null;  neverInAPlan(tool: string, args): boolean;  exactFor(tool, args): Array<{ label; value }>
+seriousOf(tool: string, args, effect?): Serious | null;   // pass callTier's effect so an unplaced destructive tool counts  neverInAPlan(tool: string, args): boolean;  exactFor(tool, args): Array<{ label; value }>
 
 // ambitions.ts (pure), ambitions.server.ts
 sayAmbition(words: string, o: { thread?: string }): Promise<Ambition>;  rewordAmbition(id, words);  setAmbitionState(id, state)
@@ -81,7 +82,8 @@ spendGrant(g: PlanGrant, call: { tool; args; tier }): Promise<{ ok: true } | { o
 runDueSteps(now: Date, o?: { startFor?: number }): Promise<{ done; waiting; failed; unsure }>
 
 // view.server.ts, factory.server.ts, headline.ts (pure)
-loadBrain(sections: readonly BrainSection[]): Promise<Partial<BrainView>>        // a section that cannot be read is null, never an error for the rest
+loadBrain(sections: readonly BrainSection[], outside?): Promise<Partial<BrainView>>   // a section that cannot be read is null, never an error for the rest
+// `outside` = { needs, left } from `$lib/today/brain-outside.server`: the one list may read this folder, so this folder never reads it
 
 // research.server.ts   the ONE file that knows the research engine. Until it is live every call answers null.
 startResearch(o: { ambitionId; outside: string }): Promise<string | null>;  researchFor(ambitionId): Promise<...>

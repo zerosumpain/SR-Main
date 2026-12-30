@@ -1,0 +1,80 @@
+import { describe, expect, it } from 'vitest';
+import { declaredTier } from '$lib/tools/declared-tier';
+import { tools } from '$lib/tools/registry-internal';
+import { exactFor, neverInAPlan, seriousOf } from './serious';
+
+// Every tool, loaded at the top as `tool-effects.test.ts` does: it takes a while.
+await import('$lib/tools/registry');
+// The domains that register their chat tools from hooks.server.ts.
+await import('$lib/daydream/chat-tools');
+await import('$lib/owner-data/chat-tools');
+await import('$lib/trips/chat-tools');
+await import('$lib/captures/chat-tools');
+await import('$lib/daydream/notebook/chat-tools');
+await import('$lib/site-review/queue-tools');
+
+describe('the four serious things, and publishing', () => {
+  it('names each kind', () => {
+    expect(seriousOf('gmail_send', {})).toBe('message');
+    expect(seriousOf('whatsapp_send', {})).toBe('message');
+    expect(seriousOf('apple_calendar_create', { attendees: ['a@example.test'] })).toBe('message');
+    expect(seriousOf('build_create', {})).toBe('spend');
+    expect(seriousOf('file_delete', {})).toBe('delete');
+    expect(seriousOf('apple_calendar_delete', {})).toBe('delete');
+    expect(seriousOf('publish_page', {})).toBe('publish');
+    expect(seriousOf('blog_create', { status: 'published' })).toBe('publish');
+    expect(seriousOf('ha_call_service', { domain: 'lock', service: 'unlock', entity_id: 'lock.front' })).toBe('unlock');
+    expect(seriousOf('ha_call_service', { domain: 'cover', service: 'open_cover', entity_id: 'cover.garage' })).toBe('unlock');
+    expect(seriousOf('ha_call_service', { domain: 'notify', service: 'mobile_app' })).toBe('message');
+  });
+
+  it('leaves what can be put back alone', () => {
+    expect(seriousOf('apple_calendar_create', { calendar: 'Family' })).toBeNull();
+    expect(seriousOf('blog_create', { status: 'draft' })).toBeNull();
+    expect(seriousOf('ha_call_service', { domain: 'light', service: 'turn_on', entity_id: 'light.hall' })).toBeNull();
+    expect(seriousOf('ha_call_service', { domain: 'lock', service: 'lock', entity_id: 'lock.front' })).toBeNull();
+    expect(seriousOf('ha_call_service', { domain: 'cover', service: 'open_cover', entity_id: 'cover.study_blind' })).toBeNull();
+    expect(seriousOf('wishlist_add', {}, 'mutate')).toBeNull();
+    expect(seriousOf('spend_ledger', {}, 'read')).toBeNull();
+  });
+
+  it('counts a destructive tool it has never heard of', () => {
+    expect(seriousOf('frobnicate', {}, 'destructive')).toBe('delete');
+    expect(seriousOf('crm_send_note', {})).toBe('message');
+    expect(seriousOf('shop_order_item', {}, 'mutate')).toBe('spend');
+  });
+
+  it('places every registered destructive tool: a new one goes in serious.ts', () => {
+    const putBack = ['route_export', 'trip_converse', 'daydream_do', 'capture_followup_decide', 'capture_speaker_rename', 'apple_calendar_create', 'apple_calendar_update'];
+    const unplaced = tools
+      // One no plan may hold at all needs no kind.
+      .filter((t) => declaredTier(t).effect === 'destructive' && !putBack.includes(t.name) && !neverInAPlan(t.name))
+      // With the arguments that make it serious, and without the hint, so the list itself has to know it.
+      .filter((t) => seriousOf(t.name, { status: 'published', domain: 'lock', service: 'unlock' }) === null)
+      .map((t) => t.name);
+    expect(tools.length).toBeGreaterThan(100);
+    expect(unplaced).toEqual([]);
+  });
+
+  it('keeps out of a plan what no yes can allow', () => {
+    expect(neverInAPlan('ha_call_service', { domain: 'lock', service: 'unlock' })).toBe(true);
+    for (const tool of ['update_credential', 'request_credential', 'create_tool', 'build_create', 'workflow_answer', 'workflow_approve']) {
+      expect(neverInAPlan(tool, {}), tool).toBe(true);
+    }
+    expect(neverInAPlan('gmail_send', {})).toBe(false);
+    expect(neverInAPlan('ha_call_service', { domain: 'light', service: 'turn_off', entity_id: 'light.hall' })).toBe(false);
+  });
+
+  it('shows the whole of what he is asked to say yes to, and no secret', () => {
+    const long = 'word '.repeat(900);
+    expect(exactFor('gmail_send', { to: 'a@example.test', subject: 'Hello', bodyText: long, accountId: 2 })).toEqual([
+      { label: 'To', value: 'a@example.test' },
+      { label: 'Subject', value: 'Hello' },
+      { label: 'Message', value: long },
+    ]);
+    expect(exactFor('some_tool', { api_key: 'sk-123', headers: { Authorization: 'Bearer x', Accept: 'json' } })).toEqual([
+      { label: 'Api key', value: '[removed]' },
+      { label: 'Headers', value: '{"Authorization":"[removed]","Accept":"json"}' },
+    ]);
+  });
+});

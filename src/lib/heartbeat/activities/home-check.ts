@@ -1,5 +1,6 @@
 import { quotaGuard } from '$lib/daydream/budget';
 import type { ActivityHandler } from '../types';
+import { startedSomething } from '$lib/context/activity';
 
 const NAME = 'home-check';
 
@@ -29,6 +30,7 @@ export const homeCheck: ActivityHandler = {
     const verdict = await guard.check();
     if (!verdict.allowed) return { outcome: 'skipped', summary: `budget: ${verdict.reason}`, details: { budget: verdict.status } };
     await guard.begin();
+    await startedSomething();
     const { runHomeCheck } = await import('$lib/home-check/run.server');
     const r = await runHomeCheck(now);
     const quota = await guard.end();

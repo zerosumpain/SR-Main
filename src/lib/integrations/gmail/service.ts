@@ -374,19 +374,25 @@ export class GmailService {
   // Modify labels on a message
   // -------------------------------------------------------------------------
 
+  /** Returns the labels the message had before, or null when they could not be read. */
   async modifyLabels(
     account: GmailAccount,
     messageId: string,
     add: string[],
     remove: string[],
-  ): Promise<void> {
+  ): Promise<string[] | null> {
     const oauth = await this.getAuthenticatedClient(account);
     const gmail = this.gmailClientFor(oauth);
+    const had = await gmail.users.messages
+      .get({ userId: 'me', id: messageId, format: 'minimal' })
+      .then((r) => r.data.labelIds ?? [])
+      .catch(() => null);
     await gmail.users.messages.modify({
       userId: 'me',
       id: messageId,
       requestBody: { addLabelIds: add, removeLabelIds: remove },
     });
+    return had;
   }
 }
 

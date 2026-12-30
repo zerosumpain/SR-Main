@@ -17,6 +17,7 @@ import { STREAM_LABEL, datesInWords } from '$lib/daydream/joined/shape';
 import { PROMISE_MIN, promise, promisePoints } from '$lib/daydream/joined/worth';
 import { checkWords, type Look, type LookPart } from '$lib/daydream/looks';
 import type { ActivityHandler } from '../types';
+import { startedSomething } from '$lib/context/activity';
 
 const NAME = 'daydream-joined';
 
@@ -96,6 +97,7 @@ export const daydreamJoined: ActivityHandler = {
     }
     if (!verdict.allowed) return { outcome: 'skipped', summary: `budget: ${verdict.reason} · ${seen}`, details: { budget, ...counts } };
 
+    await startedSomething();
     const { openLook } = await import('$lib/daydream/looks.server');
     const live = await openLook({ kind: 'joined', items: [], groups: groups.map((g) => ({ title: groupTitle(g), score: promise(g, today), points: promisePoints(g, today), parts: partsOf(g, home), because: g.why.map(datesInWords), ...tiesOf(g) })) }, now);
     let result;

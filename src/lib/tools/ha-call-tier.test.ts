@@ -20,6 +20,9 @@ vi.mock('$lib/integrations/homeassistant/service', () => ({
 	}),
 }));
 
+// The record kept of each change is not one of the inserts counted here.
+vi.mock('$lib/brain/acts.server', () => ({ beginAct: async () => 1, endAct: async () => {}, saidOf: () => '', runUndoWith: () => {} }));
+
 function chain(rows: unknown[]): unknown {
 	const p: unknown = new Proxy(() => {}, {
 		get: (_t, k) => (k === 'then' ? (res: (v: unknown) => void) => res(rows) : () => p),

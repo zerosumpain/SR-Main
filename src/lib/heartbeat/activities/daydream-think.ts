@@ -11,6 +11,7 @@ import { questionMs } from '$lib/daydream/pace.server';
 import { lastThinkAt } from '$lib/daydream/think/notes.server';
 import { checkWords } from '$lib/daydream/looks';
 import type { ActivityHandler } from '../types';
+import { startedSomething } from '$lib/context/activity';
 
 const NAME = 'daydream-think';
 
@@ -106,6 +107,7 @@ export const daydreamThink: ActivityHandler = {
     }
 
     await guard.begin();
+    await startedSomething();
     // Shown on /jkai/daydreams/working while it runs.
     const { openLook } = await import('$lib/daydream/looks.server');
     const asked = questionAt(now, slotMs);

@@ -211,6 +211,17 @@ export function icalTime(value: string): ical.Time {
   return value.length > 10 ? ical.Time.fromDateTimeString(value) : ical.Time.fromDateString(value);
 }
 
+/** An entry's times in the words `apple_calendar_update` takes. All-day ends are the last day, not the day after. */
+export function timesOf(event: ical.Event): Record<string, string> {
+  if (!event.startDate || !event.endDate) return {};
+  if (event.startDate.isDate) {
+    const last = event.endDate.clone();
+    if (last.compare(event.startDate) > 0) last.adjust(-1, 0, 0, 0);
+    return { allDayStart: event.startDate.toString(), allDayEnd: last.toString() };
+  }
+  return { start: event.startDate.toJSDate().toISOString(), end: event.endDate.toJSDate().toISOString() };
+}
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function runAppleCalendar(config: Record<string, any>): Promise<AppleCalendarResult> {
     const cred = await getCredential<'basic'>(config.credentialId);
@@ -295,6 +306,8 @@ export async function runAppleCalendar(config: Record<string, any>): Promise<App
           const component = new ical.Component(ical.parse(calendarObject.data));
           const event = component.getFirstSubcomponent('vevent');
           if (!event) throw new Error('Event not found in calendar object.');
+          // How it was, so a change can be taken back. A repeating one is left out.
+          const was = event.hasProperty('rrule') ? null : timesOf(new ical.Event(event));
           const has = (key: string) => Object.prototype.hasOwnProperty.call(config, key);
           const setText = (name: string, value: string) => {
             if (value) event.updatePropertyWithValue(name, value);
@@ -316,7 +329,7 @@ export async function runAppleCalendar(config: Record<string, any>): Promise<App
             calendarObject: { url: calendarObject.url, etag: calendarObject.etag || '*', data },
           });
           const updated = parseCalendarObject(calendarObject.url, data);
-          return { output: { id: updated.id, title: updated.title, calendar: target!.displayName || config.calendar, start: updated.start, end: updated.end, location: updated.location, notes: updated.description }, rowCount: 1 };
+          return { output: { id: updated.id, title: updated.title, calendar: target!.displayName || config.calendar, start: updated.start, end: updated.end, location: updated.location, notes: updated.description, ...(was ? { before: { ...was, title: existing.title, location: existing.location, notes: existing.description } } : {}) }, rowCount: 1 };
         }
         throw new Error('Unknown operation: ' + config.operation);
 }
