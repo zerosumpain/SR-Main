@@ -148,8 +148,8 @@ const NEVER: ReadonlySet<string> = new Set([
   'create_tool', 'update_tool', 'delete_tool', 'author_ephemeral_tool', 'promote_ephemeral_tool', 'api_integration_save',
   // Commissioning a build.
   'build_create', 'build_tweak', 'studio_build', 'develop_commission',
-  // Answering as him.
-  'solution_run', 'workflow_answer', 'workflow_approve', 'workflow_reject', 'workflow_fix_decide',
+  // Answering as him, or a later turn whose acts nobody has read.
+  'solution_run', 'schedule_orchestrator_turn_at', 'workflow_answer', 'workflow_approve', 'workflow_reject', 'workflow_fix_decide',
 ]);
 
 /** What no plan may hold, whatever he approved. */

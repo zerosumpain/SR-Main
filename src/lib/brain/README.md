@@ -63,7 +63,8 @@ takeBack(actId: number): Promise<{ ok: true; said: string } | { ok: false; reaso
 // undo.ts (pure)
 undoFor(tool: string, args, result): { tool: string; args: Record<string, unknown>; label: string } | null
 // serious.ts (pure)
-seriousOf(tool: string, args, effect?): Serious | null;   // pass callTier's effect so an unplaced destructive tool counts  neverInAPlan(tool: string, args): boolean;  exactFor(tool, args): Array<{ label; value }>
+seriousOf(tool: string, args, effect?): Serious | null;   // pass callTier's effect so an unplaced destructive tool counts
+neverInAPlan(tool: string, args): boolean;  exactFor(tool, args): Array<{ label; value }>
 
 // ambitions.ts (pure), ambitions.server.ts
 sayAmbition(words: string, o: { thread?: string }): Promise<Ambition>;  rewordAmbition(id, words);  setAmbitionState(id, state)
@@ -86,20 +87,55 @@ loadBrain(sections: readonly BrainSection[], outside?): Promise<Partial<BrainVie
 // `outside` = { needs, left } from `$lib/today/brain-outside.server`: the one list may read this folder, so this folder never reads it
 
 // research.server.ts   the ONE file that knows the research engine. Until it is live every call answers null.
-startResearch(o: { ambitionId; outside: string }): Promise<string | null>;  researchFor(ambitionId): Promise<...>
+startResearch(o: { ambitionId; outside: string }): Promise<string | null>;  researchFor(ambitionId): Promise<ResearchState[] | null>
+// outside.ts (pure)    what may leave the house; outside.server.ts reads the names (`his(): Promise<His>`), and throws when it cannot
+forOutside(text: string, his: His, o?: { max?; budget? }): string
 ```
 
 ## Ways in
 
 | Route | Who | What |
 |---|---|---|
-| `GET /api/platform/jkai/brain?sections=` | SR-Jkai-Core, service token | the view, for the page |
+| `GET /api/platform/jkai/brain?sections=` | SR-Jkai-Core, service token | the view, for the page. `?ambition=<id>` answers that one's `AmbitionPage` instead, or 404 |
 | `GET /api/brain?sections=` | John, in the browser | the same, for keeping it fresh |
-| `GET /api/brain/ambitions/<id>` | both of those | one ambition, whole |
+| `GET /api/brain/ambitions/<id>` | John, in the browser | one ambition, whole |
 | `POST /api/brain/ambitions` | John | `say`, `reword`, `rest`, `wake`, `met`, `drop`, `answer`, `may` |
 | `POST /api/brain/plans` | John | `do`, `notnow`, `change`, `stop` |
 | `POST /api/brain/acts` | John | `undo` |
 | `POST /api/brain/hold` | John | `{ on }` |
 
-The tools jkai has for all this are in `$lib/tools/tools/brain.ts`: `ambition_say` (only with his words, in his own chat),
-`ambitions`, `ambition_note`, `plan_offer` (offers; never approves), `plan_look`, `what_i_did`.
+What each takes and answers. A failure is `{ error }` in his words, 400 for a bad request, 404 gone, 409 changed since he read it.
+
+```ts
+POST /api/brain/ambitions
+  { op: 'say', words, thread? }                       → { ok, ambition: AmbitionView }
+  { op: 'reword', id, words }   { op: 'rest' | 'wake' | 'met' | 'drop', id }   { op: 'look', id }   // look at it now
+  { op: 'answer', id, ask, text }   { op: 'may', id, standing, on }   { op: 'outside', id, text }
+                                                      → { ok, ambition }
+GET  /api/brain/ambitions/<id>                        → AmbitionPage
+POST /api/brain/plans
+  { op: 'do', id, version, step? }                    // `step`: a yes to that one step's exact words, when the plan stopped for it
+  { op: 'notnow' | 'stop', id, version }   { op: 'answer', id, step, text }
+                                                      → { ok, plan: PlanView }
+  { op: 'change', id, version, text? }                → { ok, plan, ask }   // `ask`: what to say to jkai in Talk about it
+POST /api/brain/acts   { op: 'undo', id }             → { ok, message }
+POST /api/brain/hold   { on }                         → { on, at }
+```
+
+On the one list a plan is `prop:<id>` (part `now` once it has stopped part way, `due` or `later` when offered) and an ambition's
+question is `amb:<id>:<ask>`. Their answers go through the same functions the routes call.
+
+## How a look goes
+
+Three separate calls, so that rule 7 holds. **Inside**: his own things, read-only tools, no web. **Outside**, only when the
+ambition has an outside question that this look needs: the web, and nothing but that question. **Settle**: no tools; it is given
+what the first two wrote and answers with a new `now`, questions closed, at most one new question, perhaps one plan. Code
+checks all of it before a word is kept. A look costs about a third of a lead (aim: 100,000 weighed tokens).
+
+Four thinking slots in five go to the ambition whose look is due. The fifth stays open, so he can still be surprised. With no
+ambition said, everything runs as it did before.
+
+It speaks up at once only when waiting would cost him something. Everything else is held for one round-up on Sunday.
+
+The tools jkai has for all this are `ambition_say` (only with his words, in his own chat), `ambitions` and `ambition_note` in
+`$lib/tools/tools/brain.ts`, and `plan_offer`, `plan_look` and `what_i_did` in `$lib/tools/tools/brain-plans.ts`.

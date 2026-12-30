@@ -44,7 +44,9 @@ export type WaitingKind =
   | 'approval' | 'plan' | 'question' | 'key'
   | 'cut' | 'connection' | 'site' | 'flow' | 'build'
   | 'todo' | 'email' | 'document'
-  | 'joined' | 'fix' | 'note' | 'idea';
+  | 'joined' | 'fix' | 'note' | 'idea'
+  /** A plan offered or stopped for him, and an ambition's question (`$lib/brain`). `plan` above is a chat turn's. */
+  | 'proposal' | 'ambition';
 
 export interface WaitingAnswer {
   op: string;
@@ -654,7 +656,7 @@ export function forPhone(list: WaitingList): WaitingList {
 }
 
 const PARTS: readonly WaitingPart[] = ['now', 'stopped', 'due', 'later'];
-const KINDS: readonly WaitingKind[] = ['approval', 'plan', 'question', 'key', 'cut', 'connection', 'site', 'flow', 'build', 'todo', 'email', 'document', 'joined', 'fix', 'note', 'idea'];
+const KINDS: readonly WaitingKind[] = ['approval', 'plan', 'question', 'key', 'proposal', 'ambition', 'cut', 'connection', 'site', 'flow', 'build', 'todo', 'email', 'document', 'joined', 'fix', 'note', 'idea'];
 
 /** What jkai holds for comes longest-held first, what is asked of him soonest due first. The rest is by kind, newest first; ideas and joins keep their rank. */
 export function assemble(items: readonly WaitingItem[], more: { moreIdeas: number; missing: string[] }): WaitingList {

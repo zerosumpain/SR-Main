@@ -35,7 +35,20 @@ export interface AmbitionUnder {
   /** The question with nothing of his in it: all a search or a research run is ever given. */
   outside?: string;
   /** How it will be known. `judged` is only ever settled by him. */
-  measure?: { kind: 'series' | 'money' | 'date' | 'judged'; words: string; series?: string; target?: number; by?: string };
+  measure?: {
+    kind: 'series' | 'money' | 'date' | 'judged';
+    words: string;
+    series?: string;
+    target?: number;
+    by?: string;
+    /** Read by code from his own record, never by a model. */
+    latest?: { value: number; at: string };
+    start?: { value: number; at: string };
+    /** A lower figure is the better one (a resting heart rate, a price). */
+    lower?: boolean;
+    /** When jkai thinks it could be reached, and what that rests on. Moves as the figures do. */
+    soonest?: { by: string; why: string };
+  };
   /** Where it stands, in two or three sentences, and what that said before. */
   now?: string;
   before?: string;
@@ -84,6 +97,19 @@ export interface AmbitionLog {
   undo?: number;
 }
 
+/** One ambition whole, for its own page. */
+export interface AmbitionPage {
+  ambition: AmbitionView;
+  /** Newest first. */
+  log: AmbitionLog[];
+  /** Open ones first, then the last few that ended. */
+  plans: PlanView[];
+  runs: RunView[];
+  next: NextView[];
+  /** What it has found that bears on this. */
+  notes: Array<{ id: string; title: string; at: string; href: string }>;
+}
+
 // ── Plans ───────────────────────────────────────────────────────────────────
 
 /** John's own list of what is always asked, plus publishing, which cannot be unread. */
@@ -130,6 +156,8 @@ export interface PlanView {
   version: string;
   /** He signs this one with Face ID on the phone. */
   faceId: boolean;
+  /** What it cannot go on without, when it has stopped for him: the words of one step, or a question. */
+  asks: { step: string; text: string; kind: 'yes' | 'words' } | null;
   offeredAt: string;
   /** "thread:…", "note:…", where it can be talked about. */
   thread: string | null;

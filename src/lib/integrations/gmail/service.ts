@@ -47,9 +47,10 @@ function walkParts(
   for (const p of part.parts ?? []) walkParts(p, out);
 }
 
-function buildRfc822(from: string, input: SendInput): string {
+export function buildRfc822(from: string, input: SendInput): string {
   const domain = from.split('@')[1] || 'local';
   const id = `<${Date.now()}.${Math.random().toString(36).slice(2)}@${domain}>`;
+  // One line each: a value is often filled from data, and must stay one value.
   const headers: string[] = [
     `From: ${from}`,
     `To: ${input.to}`,
@@ -60,7 +61,7 @@ function buildRfc822(from: string, input: SendInput): string {
     ...(input.inReplyTo ? [`In-Reply-To: ${input.inReplyTo}`] : []),
     ...(input.references ? [`References: ${input.references}`] : []),
     'MIME-Version: 1.0',
-  ];
+  ].map((header) => header.replace(/[\r\n]+/g, ' '));
   let body: string;
   if (input.bodyHtml && input.bodyText) {
     const boundary = `bnd_${Math.random().toString(36).slice(2)}`;
