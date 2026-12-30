@@ -182,13 +182,10 @@ export const POST: RequestHandler = async ({ request }) => {
       }
 
       case 'set_enabled': {
-        // The kill switch, finally a control rather than a banner naming a
-        // settings key. Boolean set explicitly both ways — setSetting(k, null)
-        // cannot unset, and "unset means enabled" is the engine's convention.
-        const { setSetting } = await import('$lib/server/models/settings');
-        const { SETTINGS_ENABLED_KEY } = await import('$lib/daydream/types');
+        // The same switch as jkai's own Hold, so the two never disagree.
+        const { setHold } = await import('$lib/brain/hold.server');
         const enabled = body.enabled === true;
-        await setSetting(SETTINGS_ENABLED_KEY, enabled);
+        await setHold(!enabled, 'him');
         return json({ ok: true, enabled });
       }
 

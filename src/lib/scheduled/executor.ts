@@ -59,6 +59,14 @@ async function warnOwner(row: ScheduledCallback, error: string): Promise<void> {
  */
 export const DEFER_GRACE_MS = 30 * 60_000;
 
+/** Given up because everything was on hold when it was due. */
+export async function passOver(row: ScheduledCallback): Promise<FireResult> {
+  const error = 'everything was on hold when it was due';
+  await db.update(scheduledCallbacks).set({ status: 'failed', firedAt: new Date(), error, updatedAt: new Date() }).where(eq(scheduledCallbacks.id, row.id));
+  await warnOwner(row, error);
+  return { ok: false, summary: error, error };
+}
+
 export async function fireCallback(row: ScheduledCallback, now: Date = new Date()): Promise<FireResult> {
   try {
     let result: FireResult;

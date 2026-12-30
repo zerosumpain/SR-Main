@@ -23,17 +23,16 @@ describe('movedTo', () => {
     expect(to('/jkai/daydreams?tab=feed&commission=c1')).toBe('/jkai/daydreams?commission=c1');
   });
 
-  it('sends the engine rooms to the factory and leaves the rest', () => {
+  it('sends the engine room to the factory and leaves the rest', () => {
     expect(to('/jkai/daydreams/working')).toBe('/jkai/factory');
-    expect(to('/jkai/daydreams/schedule')).toBe('/jkai/factory');
-    for (const room of ['mail', 'watches', 'briefing', 'briefing/2033-03-04', 'impact', 'feed']) expect(to(`/jkai/daydreams/${room}`)).toBeNull();
+    for (const room of ['schedule', 'mail', 'watches', 'briefing', 'briefing/2033-03-04', 'impact', 'feed']) expect(to(`/jkai/daydreams/${room}`)).toBeNull();
   });
 });
 
 describe('movedTabs', () => {
   it('leads back to jkai and keeps only the rooms that stay', () => {
     const tabs = movedTabs(hubTabs({ activeWatches: 1, notesToRate: 2 }));
-    expect(tabs.map((t) => t.id)).toEqual(['jkai', 'mail', 'watches', 'briefing', 'impact']);
+    expect(tabs.map((t) => t.id)).toEqual(['jkai', 'schedule', 'mail', 'watches', 'briefing', 'impact']);
     expect(tabs[0].href).toBe('/jkai');
   });
 });

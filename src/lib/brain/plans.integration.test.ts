@@ -200,14 +200,14 @@ describe('a yes', () => {
     await expect(offer([{ kind: 'act', title: 'Unlock', tool: 'ha_call_service', args: { domain: 'lock', service: 'unlock', entity_id: 'lock.door' } }])).rejects.toMatchObject({ status: 400 });
   });
 
-  it('publishes from the chat only when nothing private or a stranger’s was read there', async () => {
+  it('to publishing is always his own press, and never to a post whose words are not on the card', async () => {
     const publish: OfferStep = { kind: 'act', title: 'Publish it', tool: 'publish_page', args: { slug: `${RUN}-page`, content: '<p>Scales</p>' } };
     const asked = { origin: { thread: THREAD }, asked: true as const };
-    const clean = await offer([publish], asked);
-    expect(clean.state).toBe('running');
-    await stopPlan(clean.id);
-    await db.insert(jkaiEvidenceResults).values({ id: crypto.randomUUID(), conversationId: THREAD, tool: 'gmail_search', result: {} });
+    // Nothing is known to have been read, and still it waits: what the chat was given is not known here.
     expect((await offer([publish], asked)).state).toBe('offered');
+    const live = { kind: 'act' as const, title: 'Put the draft live', tool: 'blog_update' };
+    await expect(offer([{ ...live, args: { id: 12, status: 'published' } }])).rejects.toMatchObject({ status: 400 });
+    expect((await offer([{ ...live, args: { id: 12, status: 'published', content: 'Scales, then a tune.' } }])).steps[0].exact).toContainEqual({ label: 'Words', value: 'Scales, then a tune.' });
   });
 
   it('offered by the tool, starts at once only when he asked in a chat he is in', async () => {

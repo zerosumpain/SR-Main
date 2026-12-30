@@ -103,11 +103,11 @@ describe('what may start without him', () => {
     expect(mayStart('standing', rules(prepared({ ...create, args: { ...DIARY, calendar: 'Work' } })))).toBe(false);
   });
 
-  it('publishes without asking only when he asked in the chat and nothing was read', () => {
-    expect(mayStart('chat', rules(prepared(publish)))).toBe(true);
-    expect(mayStart('chat', rules(prepared(publish), { read: EVERYTHING }))).toBe(false);
-    expect(mayStart('chat', rules(prepared(read, publish)))).toBe(false);
-    expect(mayStart('chat', rules(prepared(publish), { asked: false }))).toBe(false);
+  it('never publishes on the chat’s word, whatever was read', () => {
+    expect(mayStart('chat', rules(prepared(create)))).toBe(true);
+    expect(mayStart('chat', rules(prepared(create), { asked: false }))).toBe(false);
+    expect(mayStart('chat', rules(prepared(publish)))).toBe(false);
+    expect(mayStart('chat', rules(prepared(create, publish)))).toBe(false);
     expect(mayStart('standing', rules(prepared(publish)))).toBe(false);
   });
 });

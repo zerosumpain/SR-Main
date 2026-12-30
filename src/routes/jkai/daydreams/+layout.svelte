@@ -87,9 +87,9 @@
       <section class="band">
         <div class="inner">
           <div class="card t-watch">
-            <p class="card-kicker">Paused</p>
+            <p class="card-kicker">On hold</p>
             <p class="card-body">
-              jkai is not looking at anything new. Press Paused at the top to start it again. Your notes are still here.
+              jkai starts nothing until you press Carry on at the top. Your notes are still here.
             </p>
           </div>
         </div>

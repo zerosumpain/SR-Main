@@ -14,7 +14,7 @@ const under = (path: string, root: string): boolean => path === root || path.sta
 /** Where this address lives now, or null when it stays. */
 export function movedTo(url: URL): string | null {
   const path = url.pathname.replace(/\/+$/, '');
-  if (under(path, `${HUB_BASE}/working`) || under(path, `${HUB_BASE}/schedule`)) return '/jkai/factory';
+  if (under(path, `${HUB_BASE}/working`)) return '/jkai/factory';
   if (path !== HUB_BASE) return null;
   if (isLegacyLink(url)) {
     const target = legacyTabTarget(url);
@@ -27,7 +27,8 @@ export function movedTo(url: URL): string | null {
   return q.has('roundup') ? '/jkai/roundup' : '/jkai';
 }
 
-const STAYING = ['mail', 'watches', 'briefing', 'impact'];
+/** The schedule is where his habits, the hours of each look and its pace are set: the Factory links to it. */
+const STAYING = ['mail', 'watches', 'briefing', 'impact', 'schedule'];
 
 /** The rail once moved: the way back to jkai, then the rooms that stay. */
 export function movedTabs(tabs: readonly HubTab[]): Array<HubTab | { id: 'jkai'; label: string; href: string }> {

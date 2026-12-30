@@ -351,7 +351,7 @@ export const readsBefore = (origin: Holds, steps: ReadonlyArray<Pick<Prepared, '
 export function needsOwnYes(step: { serious: Serious | null; later: boolean }, by: Approval['by'] | null, read: Holds): 'written' | 'publish' | 'serious' | null {
   if (step.later) return 'written';
   const pressed = by === 'session' || by === 'device';
-  if (step.serious === 'publish') return read.private || read.strangers ? 'publish' : pressed || by === 'chat' ? null : 'serious';
+  if (step.serious === 'publish') return read.private || read.strangers ? 'publish' : pressed ? null : 'serious';
   return step.serious && !pressed ? 'serious' : null;
 }
 
@@ -387,12 +387,10 @@ const quiet = (s: Prepared, may: readonly Standing[], used: Map<string, number>)
  */
 export function mayStart(by: 'chat' | 'standing', o: { asked: boolean; origin: Origin; read: Holds; steps: Prepared[]; may: readonly Standing[]; today?: ReadonlyMap<string, number> }): boolean {
   if (by === 'chat') {
-    // A step written later stops of its own accord, but one that messages or spends is never started from chat.
-    return (
-      o.asked &&
-      !!o.origin.thread &&
-      o.steps.every((s, i) => !s.serious || (s.serious === 'publish' && needsOwnYes({ serious: s.serious, later: false }, 'chat', readsBefore(o.read, o.steps, i)) === null))
-    );
+    // Nothing serious, publishing included: a file he attached or a page the model
+    // searched for is known to the chat and not here, and "asked" is the model's own
+    // word. What he asks the chat to publish outright is the chat's to decide.
+    return o.asked && !!o.origin.thread && o.steps.every((s) => !s.serious);
   }
   const used = new Map(o.today);
   return o.steps.every((s) => quiet(s, o.may, used));

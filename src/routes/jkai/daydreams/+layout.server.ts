@@ -3,7 +3,8 @@ import type { LayoutServerLoad } from './$types';
 import { MOVED_KEY, movedTo } from '$lib/brain/moved';
 import { isOwnerRequest } from '$lib/server/owner';
 import { getSetting } from '$lib/server/models/settings';
-import { SETTINGS_ENABLED_KEY, errMsg } from '$lib/daydream/types';
+import { readHold } from '$lib/brain/hold.server';
+import { errMsg } from '$lib/daydream/types';
 import { plainError } from '$lib/daydream/plain-error';
 import { emptyHubCounts, loadHubCounts } from '$lib/daydream/hub-counts.server';
 import { countActiveMonitors } from '$lib/monitors/monitors.server';
@@ -23,8 +24,8 @@ export const load: LayoutServerLoad = async (event) => {
     const to = movedTo(event.url);
     if (to) throw redirect(307, to);
   }
-  const [enabled, watches, wishes] = await Promise.all([
-    getSetting<boolean>(SETTINGS_ENABLED_KEY).catch(() => null),
+  const [hold, watches, wishes] = await Promise.all([
+    readHold().catch(() => ({ on: false })),
     countActiveMonitors().catch((err) => {
       console.error('[daydream] monitors count failed:', errMsg(err));
       return 0;
@@ -41,9 +42,9 @@ export const load: LayoutServerLoad = async (event) => {
   const activeWatches = watches + wishes;
   try {
     const counts = await loadHubCounts({ activeWatches });
-    return { counts, moved, enabled: enabled !== false, hubError: null as string | null };
+    return { counts, moved, enabled: !hold.on, hubError: null as string | null };
   } catch (err) {
     console.error('[daydream] hub counts failed:', errMsg(err));
-    return { counts: { ...emptyHubCounts(), activeWatches }, moved, enabled: enabled !== false, hubError: plainError(err) };
+    return { counts: { ...emptyHubCounts(), activeWatches }, moved, enabled: !hold.on, hubError: plainError(err) };
   }
 };

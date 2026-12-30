@@ -16,6 +16,7 @@ import { sql } from 'drizzle-orm';
 import { answerStep, approvePlan, approveStep, declinePlan, loadPlan, PlanError, plansForHim, seePlan, stopPlan } from '$lib/brain/plans.server';
 import { connectorAttention } from '$lib/connectors/watch-store';
 import { AmbitionError, answerAsk, asksWaiting } from '$lib/brain/ambitions.server';
+import { isHeld } from '$lib/brain/hold.server';
 import { loadJoined, reopenJoined } from '$lib/daydream/joined/joined.server';
 import type { Stake } from '$lib/daydream/joined/shape';
 import { loadDaydreamSummary } from '$lib/daydream/summary.server';
@@ -277,6 +278,8 @@ async function answerAmbition(key: string, a: WaitingAnswerInput): Promise<Waiti
 
 // ── jkai's plans ───────────────────────────────────────────────────────────
 
+const ON_HOLD = 'Noted. Everything is on hold, so it starts when you press Carry on.';
+
 /** The same functions the plan routes call, so a yes means the same from either. */
 async function answerProposal(id: string, a: WaitingAnswerInput, now: Date): Promise<WaitingReply> {
   const press = { by: 'session' as const };
@@ -294,7 +297,7 @@ async function answerProposal(id: string, a: WaitingAnswerInput, now: Date): Pro
     if (a.op === 'answer') {
       if (plan.asks?.kind !== 'words') return no(409, CHANGED, proposalItem(plan, { now }));
       await answerStep(id, plan.asks.step, a.text, a.version ?? undefined);
-      return done('Noted. It carries on.');
+      return done((await isHeld()) ? ON_HOLD : 'Noted. It carries on.');
     }
     if (a.op !== 'do' && a.op !== 'sign' && a.op !== 'notnow') return no(400, 'That is not one of its answers.');
     if (a.version !== plan.version) return no(409, CHANGED, proposalItem(plan, { now }));
@@ -306,7 +309,7 @@ async function answerProposal(id: string, a: WaitingAnswerInput, now: Date): Pro
     if (plan.faceId && a.op !== 'sign') return no(400, 'That one is signed for. Have another look.', proposalItem(plan, { now }));
     if (plan.asks?.kind === 'yes') await approveStep(id, a.version, plan.asks.step, press);
     else await approvePlan(id, a.version, press);
-    return done('Under way.');
+    return done((await isHeld()) ? ON_HOLD : 'Under way.');
   } catch (err) {
     if (err instanceof PlanError) return no(err.status, err.message);
     throw err;

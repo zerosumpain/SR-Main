@@ -157,6 +157,8 @@ const CHECKS: Record<string, Check> = {
     },
   },
   blog_update: {
+    // Put live by its number alone, he would be saying yes to words he has not been shown, and that can still change.
+    can: (a) => a.status !== 'published' || !!str(a.content).trim(),
     look: async (a, _d, read) => {
       const p = await post(read, a.id);
       const tags = Array.isArray(p.tags) ? p.tags.map(String) : [];

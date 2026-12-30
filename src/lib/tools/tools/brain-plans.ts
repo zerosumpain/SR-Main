@@ -64,7 +64,7 @@ register({
     const refused = refuseUnlessOwner('plan_offer', ctx);
     if (refused) return refused;
     try {
-      const { offerPlan } = await import('$lib/brain/plans.server');
+      const [{ offerPlan }, { isHeld }] = await Promise.all([import('$lib/brain/plans.server'), import('$lib/brain/hold.server')]);
       const note = text(args.note);
       const plan = await offerPlan({
         ambitionId: text(args.ambition_id) || undefined,
@@ -80,7 +80,9 @@ register({
       const says =
         plan.state === 'offered'
           ? 'It is on his list, waiting for him to press Do it. Nothing has been done yet. Tell him what it will do.'
-          : 'It has started. It is not done until its steps say so; plan_look shows where it has got to.';
+          : (await isHeld())
+            ? 'He has everything on hold, so nothing has started. It starts when he presses Carry on. Tell him so.'
+            : 'It has started. It is not done until its steps say so; plan_look shows where it has got to.';
       return { success: true, data: { id: plan.id, state: plan.state, title: plan.title, steps: plan.steps.map((s) => s.title), says } };
     } catch (err) {
       return failure('It was not offered', err);

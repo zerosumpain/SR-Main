@@ -88,6 +88,22 @@ export interface AmbitionView {
   nextLookAt: string | null;
 }
 
+/** One thing it did, for the list of them (`GET /api/brain/acts`). */
+export interface ActLine {
+  id: number;
+  at: string;
+  /** "Put Piano practice in the diary". */
+  text: string;
+  /** What was seen afterwards. */
+  proof: string | null;
+  href: string | null;
+  plan: { id: string; title: string } | null;
+  ambitionId: string | null;
+  /** Whether it can still be taken back, and whether it has been. */
+  undo: boolean;
+  undone: boolean;
+}
+
 export interface AmbitionLog {
   at: string;
   kind: 'said' | 'look' | 'found' | 'act' | 'answer' | 'measure' | 'state';
@@ -167,7 +183,8 @@ export interface PlanView {
 // ── Notes, and Sunday's round-up ─────────────────────────────────────────────
 
 /** What he can press on a note. `do` is the one press that does what it suggests. */
-export type NoteOp = 'do' | 'undo' | 'useful' | 'no' | 'never';
+/** `allow` takes a `never` back: notes of that kind may come again. */
+export type NoteOp = 'do' | 'undo' | 'useful' | 'no' | 'never' | 'allow';
 
 /** One thing it noticed, for its own page. */
 export interface NotePage {
@@ -198,7 +215,8 @@ export interface NotePage {
 
 /** Sunday's round-up, as it was put together. */
 export interface RoundUpPage {
-  at: string;
+  /** Null when there has not been one yet. */
+  at: string | null;
   ambitions: Array<{ id: string; words: string; lines: string[]; notes: Array<{ id: string; title: string }> }>;
   plans: string[];
   best: Array<{ id: string; title: string }>;
@@ -208,6 +226,8 @@ export interface RoundUpPage {
   /** How many came from his mail, and wait in the Mail room. */
   mail: number;
   site: string[];
+  /** What is being kept for the next one, newest first. */
+  held: Array<{ id: string; title: string }>;
 }
 
 // ── Runs, and the factory ───────────────────────────────────────────────────
@@ -232,6 +252,8 @@ export interface RunView {
   /** Nothing came of it. Drawn small. */
   nothing: boolean;
   href: string | null;
+  /** Why it failed or stopped, in words, when that is known. */
+  why?: string | null;
 }
 
 /** Something due: a look, a step, a watch. */
@@ -268,7 +290,7 @@ export interface BrainView {
   /** One honest sentence. */
   headline: string;
   /** Done since he last looked, on now, held for Sunday. */
-  lines: Array<{ label: string; text: string }>;
+  lines: Array<{ label: string; text: string; href?: string }>;
   ambitions: AmbitionView[];
   /** Offered and waiting for his yes, best first. */
   plans: PlanView[];
