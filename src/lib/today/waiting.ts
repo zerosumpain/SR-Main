@@ -615,8 +615,8 @@ export const siteItem = (r: NeedsRow): WaitingItem => ({
 // ── jkai's plans ───────────────────────────────────────────────────────────
 
 /** What to say to jkai to have a plan changed. The old one closes when the new one is offered. */
-export const changeAsk = (plan: { id: string; title: string }, words = ''): string =>
-  `I want to change your plan "${plan.title}" (plan ${plan.id}) before I agree to it.${words ? ` ${words.slice(0, 500)}` : ' Ask me what to change.'} Then offer a new plan that replaces it.`;
+export const changeAsk = (plan: { title: string }, words = ''): string =>
+  `I want to change your plan “${plan.title}” before I agree to it.${words ? ` ${words.slice(0, 500)}` : ' Ask me what to change.'}`;
 
 /** An offer this close to going quiet is shown with its day. */
 const RUNS_OUT_SOON = 3 * DAY;

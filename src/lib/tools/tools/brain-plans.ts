@@ -52,7 +52,7 @@ register({
       checked: { type: 'array', items: { type: 'string' }, description: 'What you checked before offering it, a line each.' },
       touches: { type: 'array', items: { type: 'string' }, description: 'What it will touch, a line each: the diary, a file, a person.' },
       start: { type: 'boolean', description: 'He asked in this chat for this to be done now.' },
-      replaces: { type: 'string', description: 'The id of an offered plan this one takes the place of.' },
+      replaces: { type: 'string', description: 'The id of the offered plan this one takes the place of. Always set it when he asks for a plan to be changed; plan_look has the ids.' },
       note: { type: 'string', description: 'The id of the daydream note it came from, if any.' },
     },
     required: ['title', 'why', 'steps'],

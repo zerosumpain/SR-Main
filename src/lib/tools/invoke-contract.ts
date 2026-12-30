@@ -482,7 +482,7 @@ export const TURN_SURFACES = [
 ] as const;
 export type TurnSurface = (typeof TURN_SURFACES)[number];
 
-export const TURN_REF_KINDS = ['daydream_note', 'trip', 'capture', 'build', 'entity', 'health_day'] as const;
+export const TURN_REF_KINDS = ['daydream_note', 'trip', 'capture', 'build', 'entity', 'health_day', 'plan', 'ambition'] as const;
 export type TurnRefKind = (typeof TURN_REF_KINDS)[number];
 
 export interface TurnRef {
