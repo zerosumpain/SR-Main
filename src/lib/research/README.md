@@ -1,0 +1,86 @@
+# The research step engine
+
+A run is a list of small steps in `research_step`. The background process claims one with a lease, does it in about a
+minute and records it. Kill it at any point and the step is claimed again. The web process only writes intent (start,
+stop, pause, a new link) and reads the database. Instant, Scan and Brief stay on their own runners in `$lib/deepdive`.
+
+`engine = 'steps'` marks a run made here. Everything older is `classic` and stays readable.
+
+## Rules every step keeps
+
+1. **Safe to repeat.** Look at what is stored, then write. Unique keys do the rest.
+2. **Nothing in memory.** No maps, emitters or flags that another process would need.
+3. **Pass `signal`** to every fetch and model call.
+4. **Money goes through the gate.** Model calls through `askJson`/`askText` in `llm.server.ts`; web searches through
+   `search()` in `$lib/deepdive/web-search`. Both ask `currentStepSpend()` first and throw `AllowanceSpent`.
+5. **A page is a stranger's words.** Fence it with `fenced()`. The step that reads it has no tools. Code decides which links to follow.
+6. **Planning never sees private material.** A step that writes searches gets the question, the run's public findings and
+   nothing from mail, Drive files or intel. Documents whose key starts `drive:` are private: never quote them to a search.
+7. **A quote counts only if `locateQuote()` finds it in the stored text.** No quote, no finding.
+8. **Plain words** in every `note`, headline and error: they are shown to the owner.
+
+## Rounds
+
+`plan` → `look`, `read`, `extract` (these flow together) → `compare` → `challenge` → `write` → `connect` → `settle`.
+`settle` ends the run, starts the next round, or rests it until `next_round_at`. `check-page`, `make` and `check-claim` belong
+to no round and run whenever due. The barrier is `ordFor()`.
+
+| Table | Holds |
+|---|---|
+| `research_document` | one page or file, fetched once, shared by runs (`key` is unique) |
+| `source` | the link between a run and a document, with its citation `number` |
+| `fact` | a finding, with its `standing` |
+| `fact_evidence` | who says it or denies it, in what words |
+| `research_lead` | a line of enquiry, as before |
+| `research_update` | the dated feed: "What's new" |
+| `research_link` | ties to other runs and the rest of the site, with the reason |
+| `research_watch`, `research_document_version` | watched pages and what they said before |
+| `research_artefact` | things made |
+| `research_check` | quick fact checks |
+
+## Who provides what
+
+Signatures are the contract between modules. Change one only by changing this file too.
+
+```ts
+// llm.server.ts
+askJson<T>(o: { system: string; user: string; role?: 'fast' | 'deep'; maxTokens?: number; signal?: AbortSignal }): Promise<T>
+askText(o: same): Promise<string>
+askGrounded(o: { question: string; signal?: AbortSignal }): Promise<{ text: string; links: { url: string; title: string }[] }>  // the ChatGPT subscription's own search; no cash
+// untrusted.ts (pure)
+fenced(label: string, text: string): string           // wraps page text, strips look-alike fences
+UNTRUSTED_RULE: string                                // the sentence every reading prompt carries
+// quotes.ts (pure)
+locateQuote(text: string, quote: string): { start: number; quote: string } | null   // tolerant of whitespace, dashes and quote marks; returns the page's own words
+// url.ts (pure)
+documentKey(url: string): string                      // drops fragments, tracking parameters, www, trailing slash; arXiv and DOI forms fold together
+publisherOf(url: string, given?: string): string      // registrable domain, or the given name
+// page-store.server.ts
+ensureDocument(c: Candidate, exec?): Promise<ResearchDocument>
+addSource(o: { sessionId: string; candidate: Candidate; addedBy: string; leadId?: string }): Promise<{ sourceId: string; documentId: string; isNew: boolean }>  // gives the citation number
+readDocument(id: string, o: { signal?: AbortSignal; maxAgeMs?: number; allowPaid?: boolean }): Promise<{ state: 'ok' | 'unchanged' | 'blocked' | 'gone' | 'failed'; document: ResearchDocument; changed: boolean }>
+// robots.server.ts
+mayFetch(url: string): Promise<boolean>;  waitTurn(url: string, signal?): Promise<void>
+// watch.server.ts
+watchDocument(o: { documentId; sessionId?; principalId?; everyHours?; important?; endsAt? }): Promise<ResearchWatch>
+checkPage: StepHandler;  queueDueWatches(now: Date): Promise<number>
+// drive.server.ts
+ensureRunFolder(sessionId): Promise<string>;  keepInDrive(sessionId, sourceIds): Promise<...>
+// sources/registry.ts
+interface SourceAdapter { id: string; label: string; paid: boolean; minGapMs: number; search(q: string, o: { limit: number; since?: Date; signal?: AbortSignal }): Promise<Candidate[]> }
+adapterFor(id: string): SourceAdapter | null;  ADAPTERS: SourceAdapter[]      // 'web' is the Brave and Tavily balancer; 'grounded' the subscription's search
+// kinds.ts (pure)
+recipeFor(kind: ResearchKind): Recipe          // label, blurb, sources[], planner, judge, sections[], tables?, writer
+// steps/index.server.ts
+HANDLERS: Partial<Record<StepKind, StepHandler>>
+// runs.server.ts
+startRun(o: StartRun): Promise<ResearchSession>;  stopRun(id); pauseRun(id); resumeRun(id); addLinks(id, urls[]); askNext(id, question)
+// view.server.ts                              one projection for the page, the phone and jkai
+runView(id: string): Promise<RunView>;  runCards(o): Promise<RunCard[]>;  boardView(principal): Promise<BoardView>
+// links.server.ts
+connectRun: StepHandler;  relatedRuns(id): Promise<...>
+// check.server.ts
+checkClaim: StepHandler;  startCheck(o: { claim; principalId; sessionId?; askedFrom }): Promise<ResearchCheck>
+// make.server.ts
+makeArtefact: StepHandler;  startArtefact(r: ArtefactRequest, principalId): Promise<ResearchArtefact>
+```

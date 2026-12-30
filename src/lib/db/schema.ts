@@ -1168,6 +1168,31 @@ export const researchSessions = pgTable('research_session', {
   tavilySearches: integer('tavily_searches').notNull().default(0),
   tavilyExtracts: integer('tavily_extracts').notNull().default(0),
   tavilyCredits: integer('tavily_credits').notNull().default(0),
+
+  // --- The step engine (2026-12-30, see $lib/research/README.md) ---
+  /** 'classic' (in-process runners: instant, scan, brief, and every older run) | 'steps' (research_step). */
+  engine: text('engine').notNull().default('classic'),
+  /** The recipe: 'knowledge' | 'code' | 'creative' | ... ($lib/research/kinds). Independent of depth. */
+  kind: text('kind').notNull().default('knowledge'),
+  /** 'once' (until answered) | 'standing' (keeps looking until `endsAt`). */
+  mode: text('mode').notNull().default('once'),
+  /** The round being worked; each round is plan, gather, compare, write. */
+  round: integer('round').notNull().default(0),
+  /** Asked for by a page, the phone or jkai; honoured by the worker between steps. */
+  stopRequestedAt: timestamp('stop_requested_at', { withTimezone: true }),
+  pauseRequestedAt: timestamp('pause_requested_at', { withTimezone: true }),
+  /** A resting standing run starts its next round at this time. */
+  nextRoundAt: timestamp('next_round_at', { withTimezone: true }),
+  endsAt: timestamp('ends_at', { withTimezone: true }),
+  cadenceHours: integer('cadence_hours'),
+  /** ResearchLimits: ceilings on paid searches, model calls, documents and rounds. */
+  limits: jsonb('limits'),
+  /** The run's folder in Drive, e.g. `research/<slug>-<short id>`. */
+  driveFolder: text('drive_folder'),
+  /** The jkai thread that asked for it, so the answer can go back there. */
+  conversationId: text('conversation_id'),
+  /** When its owner last opened it: anything later is "new". */
+  seenAt: timestamp('seen_at', { withTimezone: true }),
 });
 
 export type ResearchSession = typeof researchSessions.$inferSelect;
@@ -1200,7 +1225,19 @@ export const sources = pgTable('source', {
    * because gathering and extraction happen in different phases.
    */
   leadId: text('lead_id'),
-});
+  // --- The step engine: this row is the link between a run and a stored page ---
+  documentId: text('document_id'),
+  /** The citation number, given once and never reused. Null on classic runs, which number by order. */
+  number: integer('number'),
+  /** 'search' | 'added' | 'link' | 'past' | 'watch': how the run came by it. */
+  addedBy: text('added_by').notNull().default('search'),
+  /** 'found' | 'read' | 'used' | 'unreadable' | 'skipped' */
+  readState: text('read_state').notNull().default('found'),
+}, (t) => [
+  index('source_session_idx').on(t.sessionId),
+  index('source_document_idx').on(t.documentId),
+  uniqueIndex('source_session_document_idx').on(t.sessionId, t.documentId).where(sql`document_id is not null`),
+]);
 
 export type Source = typeof sources.$inferSelect;
 
@@ -1226,9 +1263,242 @@ export const facts = pgTable('fact', {
   deskState: text('desk_state').notNull().default('unfiled'), // 'unfiled'|'filed'|'synthesized'|'archived'
   deskCategory: text('desk_category'), // distinct from sources.category; new to facts
   synthesisRunId: text('synthesis_run_id'), // FK -> synthesis_runs.id (nullable, no DB constraint)
-});
+  // --- The step engine ---
+  /** 'agreed' | 'single' | 'disputed' | 'contradicted'; null on classic runs. See $lib/research/standing. */
+  standing: text('standing'),
+  /** The round that found it. */
+  round: integer('round'),
+  /** Thrown away by its owner: kept out of answers and search. */
+  dismissedAt: timestamp('dismissed_at', { withTimezone: true }),
+}, (t) => [index('fact_session_idx').on(t.sessionId), index('fact_source_idx').on(t.sourceId)]);
 
 export type Fact = typeof facts.$inferSelect;
+
+/** Which pages say it, which say otherwise, and in what words. The quote is checked against the stored text by code. */
+export const factEvidence = pgTable('fact_evidence', {
+  id: text('id').primaryKey().default(sql`gen_random_uuid()::text`),
+  sessionId: text('session_id').notNull().references(() => researchSessions.id, { onDelete: 'cascade' }),
+  factId: text('fact_id').notNull().references(() => facts.id, { onDelete: 'cascade' }),
+  sourceId: text('source_id').notNull().references(() => sources.id, { onDelete: 'cascade' }),
+  /** 'supports' | 'contradicts' */
+  stance: text('stance').notNull().default('supports'),
+  quote: text('quote').notNull(),
+  /** Where the quote starts in the stored text. */
+  charStart: integer('char_start'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  index('fact_evidence_session_idx').on(t.sessionId),
+  index('fact_evidence_source_idx').on(t.sourceId),
+  uniqueIndex('fact_evidence_once_idx').on(t.factId, t.sourceId, t.stance),
+]);
+
+export type FactEvidence = typeof factEvidence.$inferSelect;
+
+/**
+ * The step queue. The background process claims one with a lease, does it in
+ * about a minute and records it; an expired lease is claimed again, so a step
+ * must be safe to repeat. `ord` is the barrier: a step waits for every
+ * unfinished step of its run with a lower one. Null means it waits for nothing.
+ */
+export const researchSteps = pgTable('research_step', {
+  id: text('id').primaryKey().default(sql`gen_random_uuid()::text`),
+  /** Null for work that belongs to no run, such as a page watched for its own sake. */
+  sessionId: text('session_id').references(() => researchSessions.id, { onDelete: 'cascade' }),
+  kind: text('kind').notNull(),
+  /** Unique within a run, so the same work is never queued twice. */
+  key: text('key').notNull(),
+  round: integer('round').notNull().default(0),
+  ord: integer('ord'),
+  payload: jsonb('payload').notNull().default(sql`'{}'::jsonb`),
+  /** queued | running | done | failed | skipped */
+  status: text('status').notNull().default('queued'),
+  runAfter: timestamp('run_after', { withTimezone: true }).notNull().defaultNow(),
+  leaseBy: text('lease_by'),
+  leaseUntil: timestamp('lease_until', { withTimezone: true }),
+  attempts: integer('attempts').notNull().default(0),
+  paidSearches: integer('paid_searches').notNull().default(0),
+  modelCalls: integer('model_calls').notNull().default(0),
+  /** One plain sentence for the page: what this step did. */
+  note: text('note'),
+  result: jsonb('result'),
+  error: text('error'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  startedAt: timestamp('started_at', { withTimezone: true }),
+  finishedAt: timestamp('finished_at', { withTimezone: true }),
+}, (t) => [
+  uniqueIndex('research_step_key_idx').on(t.sessionId, t.key),
+  index('research_step_due_idx').on(t.status, t.runAfter),
+  index('research_step_session_idx').on(t.sessionId, t.status, t.ord),
+]);
+
+export type ResearchStep = typeof researchSteps.$inferSelect;
+
+/** One page or file, fetched once and shared by every run that uses it. */
+export const researchDocuments = pgTable('research_document', {
+  id: text('id').primaryKey().default(sql`gen_random_uuid()::text`),
+  /** The normalised address ($lib/research/url), or `drive:<file id>` for a file of the owner's. */
+  key: text('key').notNull().unique(),
+  url: text('url').notNull(),
+  title: text('title'),
+  publisher: text('publisher'),
+  /** 'page' | 'pdf' | 'paper' | 'repo' | 'data' | 'file' */
+  kind: text('kind').notNull().default('page'),
+  author: text('author'),
+  publishedAt: timestamp('published_at', { withTimezone: true }),
+  licence: text('licence'),
+  text: text('text'),
+  contentHash: text('content_hash'),
+  etag: text('etag'),
+  lastModified: text('last_modified'),
+  /** 'unread' | 'ok' | 'blocked' | 'gone' | 'failed' */
+  fetchState: text('fetch_state').notNull().default('unread'),
+  /** Which route worked: 'local' | 'pdf' | 'api' | 'archive' | 'tavily' | 'browser' | 'drive' */
+  fetchedBy: text('fetched_by'),
+  fetchedAt: timestamp('fetched_at', { withTimezone: true }),
+  fetchError: text('fetch_error'),
+  driveFileId: text('drive_file_id'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index('research_document_hash_idx').on(t.contentHash)]);
+
+export type ResearchDocument = typeof researchDocuments.$inferSelect;
+
+/** What a page said before it changed. Only written when it really changed. */
+export const researchDocumentVersions = pgTable('research_document_version', {
+  id: text('id').primaryKey().default(sql`gen_random_uuid()::text`),
+  documentId: text('document_id').notNull().references(() => researchDocuments.id, { onDelete: 'cascade' }),
+  text: text('text').notNull(),
+  contentHash: text('content_hash').notNull(),
+  /** [{ op: 'added' | 'removed', text }] against the version after it. */
+  changes: jsonb('changes').notNull().default(sql`'[]'::jsonb`),
+  summary: text('summary'),
+  takenAt: timestamp('taken_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index('research_document_version_doc_idx').on(t.documentId, t.takenAt)]);
+
+export type ResearchDocumentVersion = typeof researchDocumentVersions.$inferSelect;
+
+/** A page somebody asked to be told about. */
+export const researchWatches = pgTable('research_watch', {
+  id: text('id').primaryKey().default(sql`gen_random_uuid()::text`),
+  documentId: text('document_id').notNull().references(() => researchDocuments.id, { onDelete: 'cascade' }),
+  sessionId: text('session_id').references(() => researchSessions.id, { onDelete: 'cascade' }),
+  principalId: text('principal_id').notNull().default('owner'),
+  /** 'on' | 'paused' | 'ended' */
+  status: text('status').notNull().default('on'),
+  /** Tell him at once, not in the digest. */
+  important: boolean('important').notNull().default(false),
+  everyHours: integer('every_hours').notNull().default(24),
+  nextCheckAt: timestamp('next_check_at', { withTimezone: true }).notNull().defaultNow(),
+  lastCheckedAt: timestamp('last_checked_at', { withTimezone: true }),
+  lastChangedAt: timestamp('last_changed_at', { withTimezone: true }),
+  /** A change seen once and not yet confirmed by a second read. */
+  pendingHash: text('pending_hash'),
+  unchangedChecks: integer('unchanged_checks').notNull().default(0),
+  failedChecks: integer('failed_checks').notNull().default(0),
+  lastError: text('last_error'),
+  endsAt: timestamp('ends_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  index('research_watch_due_idx').on(t.status, t.nextCheckAt),
+  index('research_watch_session_idx').on(t.sessionId),
+  index('research_watch_document_idx').on(t.documentId),
+]);
+
+export type ResearchWatch = typeof researchWatches.$inferSelect;
+
+/** "What's new": the dated feed of a run. */
+export const researchUpdates = pgTable('research_update', {
+  id: text('id').primaryKey().default(sql`gen_random_uuid()::text`),
+  sessionId: text('session_id').notNull().references(() => researchSessions.id, { onDelete: 'cascade' }),
+  /** 'finding' | 'changed-mind' | 'page-changed' | 'answer' | 'gap' | 'note' */
+  kind: text('kind').notNull(),
+  headline: text('headline').notNull(),
+  body: text('body'),
+  factIds: jsonb('fact_ids').notNull().default(sql`'[]'::jsonb`),
+  sourceIds: jsonb('source_ids').notNull().default(sql`'[]'::jsonb`),
+  /** True when it alters the conclusion: the only kind that may interrupt. */
+  material: boolean('material').notNull().default(false),
+  toldAt: timestamp('told_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index('research_update_session_idx').on(t.sessionId, t.createdAt)]);
+
+export type ResearchUpdate = typeof researchUpdates.$inferSelect;
+
+/** A tie from a run to another run or to something else on the site, with the reason. */
+export const researchLinks = pgTable('research_link', {
+  id: text('id').primaryKey().default(sql`gen_random_uuid()::text`),
+  sessionId: text('session_id').notNull().references(() => researchSessions.id, { onDelete: 'cascade' }),
+  /** 'research' or one of the site's kinds: file, trip, post, note, email, event, news, project ... */
+  toKind: text('to_kind').notNull(),
+  toRef: text('to_ref').notNull(),
+  title: text('title').notNull(),
+  href: text('href'),
+  /** Why, in words: "both use the same NAO report". */
+  reason: text('reason').notNull(),
+  /** 'page' | 'parent' | 'name' | 'meaning' | 'by-hand' */
+  how: text('how').notNull(),
+  score: doublePrecision('score').notNull().default(0),
+  dismissedAt: timestamp('dismissed_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  uniqueIndex('research_link_once_idx').on(t.sessionId, t.toKind, t.toRef),
+  index('research_link_to_idx').on(t.toKind, t.toRef),
+]);
+
+export type ResearchLink = typeof researchLinks.$inferSelect;
+
+/** Something made from research: a report, a microsite, a drawing, a casebook, an audio edition, a draft. */
+export const researchArtefacts = pgTable('research_artefact', {
+  id: text('id').primaryKey().default(sql`gen_random_uuid()::text`),
+  /** Null when it draws on several runs; `inputs.sessionIds` then says which. */
+  sessionId: text('session_id').references(() => researchSessions.id, { onDelete: 'cascade' }),
+  principalId: text('principal_id').notNull().default('owner'),
+  /** ArtefactKind in $lib/research/types. */
+  kind: text('kind').notNull(),
+  title: text('title').notNull(),
+  /** 'queued' | 'making' | 'ready' | 'failed' */
+  status: text('status').notNull().default('queued'),
+  /** What was asked for: ArtefactRequest. */
+  inputs: jsonb('inputs').notNull().default(sql`'{}'::jsonb`),
+  /** The made thing when it is text: html, svg, markdown, or chapters. */
+  content: jsonb('content'),
+  /** When it lives elsewhere, such as a casebook's slug. */
+  externalRef: text('external_ref'),
+  href: text('href'),
+  driveFileId: text('drive_file_id'),
+  costUsd: doublePrecision('cost_usd'),
+  error: text('error'),
+  /** Set when a page or finding it used has changed since. */
+  staleAt: timestamp('stale_at', { withTimezone: true }),
+  staleReason: text('stale_reason'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index('research_artefact_session_idx').on(t.sessionId, t.createdAt)]);
+
+export type ResearchArtefact = typeof researchArtefacts.$inferSelect;
+
+/** A quick fact check, kept so the same claim is not checked twice. */
+export const researchChecks = pgTable('research_check', {
+  id: text('id').primaryKey().default(sql`gen_random_uuid()::text`),
+  principalId: text('principal_id').notNull().default('owner'),
+  sessionId: text('session_id').references(() => researchSessions.id, { onDelete: 'set null' }),
+  claim: text('claim').notNull(),
+  /** Normalised claim, for finding an earlier check. */
+  claimKey: text('claim_key').notNull(),
+  /** 'queued' | 'checking' | 'done' | 'failed' */
+  status: text('status').notNull().default('queued'),
+  /** 'supported' | 'disputed' | 'contradicted' | 'not-found' */
+  verdict: text('verdict'),
+  summary: text('summary'),
+  /** CheckEvidence[]: { url, title, publisher, stance, quote }. */
+  evidence: jsonb('evidence').notNull().default(sql`'[]'::jsonb`),
+  /** 'page' | 'jkai' | 'phone' | 'studio' */
+  askedFrom: text('asked_from').notNull().default('page'),
+  error: text('error'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  checkedAt: timestamp('checked_at', { withTimezone: true }),
+}, (t) => [index('research_check_claim_idx').on(t.principalId, t.claimKey)]);
+
+export type ResearchCheck = typeof researchChecks.$inferSelect;
 
 // Semantic index over the SOURCE MATERIALS of a research session — the fetched
 // page content, chunked. Complements `fact` (distilled claims): a source chunk
