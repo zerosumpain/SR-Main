@@ -266,7 +266,8 @@ async function answerAmbition(key: string, a: WaitingAnswerInput): Promise<Waiti
   if (at < 1) return no(404, GONE);
   if (a.op !== 'answer') return no(400, 'That is not one of its answers.');
   try {
-    await answerAsk(key.slice(0, at), key.slice(at + 1), a.text);
+    const after = await answerAsk(key.slice(0, at), key.slice(at + 1), a.text);
+    await import('$lib/brain/look.server').then((m) => m.lookAtSaid(after, true));
   } catch (err) {
     if (err instanceof AmbitionError) return no(err.status, err.message);
     throw err;

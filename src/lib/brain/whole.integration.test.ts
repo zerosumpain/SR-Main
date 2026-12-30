@@ -21,7 +21,7 @@ interface Asked {
 }
 const h = vi.hoisted(() => {
   process.env.AUTH_ALLOWED_EMAILS = 'owner@example.org';
-  return { calls: [] as Asked[], settle: {} as object, letters: [] as string[], pushed: [] as Array<{ title: string; body: string }> };
+  return { calls: [] as Asked[], settle: {} as object, letters: [] as string[], wait: null as Promise<void> | null, pushed: [] as Array<{ title: string; body: string }> };
 });
 vi.mock('$env/dynamic/private', () => ({ env: process.env }));
 vi.mock('$lib/daydream/model', () => ({ resolveDaydreamModel: async () => ({ provider: 'test', modelId: 'test' }) }));
@@ -43,7 +43,10 @@ vi.mock('$lib/llm/client', () => ({
             const say = (content: string) => ({ choices: [{ message: { content }, finish_reason: 'stop' }], usage: { prompt_tokens: 100, completion_tokens: 10 } });
             if (system.startsWith('You are looking')) return looked ? say('Two evenings are free.') : use('diary', { from: '2027-01-01', to: '2027-01-14' });
             if (system.startsWith('You research')) return looked ? say('Practise the joins between sections.') : use('research_web_search', { query: 'how to play a piano piece without stopping' });
-            if (system.startsWith('You keep')) return say(JSON.stringify(h.settle));
+            if (system.startsWith('You keep')) {
+              await h.wait;
+              return say(JSON.stringify(h.settle));
+            }
             if (system.startsWith('You begin')) return say('{}');
             if (system.startsWith('You write the arguments for the tool gmail_send')) return say(h.letters.shift() ?? 'nothing');
             throw new Error(`nobody scripted this call: ${system.slice(0, 80)}`);
@@ -431,5 +434,38 @@ describe('something he has only just said', () => {
     expect(body.ambition.line).toBe('Working now');
     await expect.poll(async () => (await pageOf(body.ambition.id)).runs.map((r) => r.state), { timeout: 20_000 }).toEqual(['done']);
     expect((await pageOf(body.ambition.id)).ambition.under.now).toBe('You have two free evenings.');
+  }, 60_000);
+
+  it('is one look for all his answers, when he has given the last of them', async () => {
+    h.settle = { now: 'Two things are missing.', ask: 'Which piece is it?', findings: [] };
+    const { body } = await press(ambitionsRoute, { op: 'say', words: `Learn the fast movement ${TAG}` });
+    const id = body.ambition.id;
+    const states = async () => (await pageOf(id)).runs.map((r) => r.state);
+    await expect.poll(states, { timeout: 20_000 }).toEqual(['done']);
+    const [first] = (await pageOf(id)).ambition.under.asks!;
+    const two = { id: 'second', text: 'How long do you have?', state: 'him' };
+    await db.update(jkaiAmbition).set({ under: sql`jsonb_set(${jkaiAmbition.under}, '{asks}', ${JSON.stringify([first, two])}::jsonb)` }).where(eq(jkaiAmbition.id, id));
+
+    h.settle = { now: 'You are learning the finale.', findings: [] };
+    await press(ambitionsRoute, { op: 'answer', id, ask: first.id, text: 'The finale' });
+    expect(await states()).toEqual(['done']);
+    await press(ambitionsRoute, { op: 'answer', id, ask: 'second', text: 'Until June' });
+    await expect.poll(states, { timeout: 20_000 }).toEqual(['done', 'done']);
+    expect((await pageOf(id)).ambition.under.now).toBe('You are learning the finale.');
+  }, 60_000);
+
+  it('is not missed because a look was already on', async () => {
+    let finish = () => {};
+    h.wait = new Promise((r) => (finish = r));
+    h.settle = { now: 'The coda is the hard part.', findings: [] };
+    const { body } = await press(ambitionsRoute, { op: 'say', words: `Learn the opening ${TAG}` });
+    const id = body.ambition.id;
+    const { status } = await press(ambitionsRoute, { op: 'reword', id, words: `Learn the opening and the coda ${TAG}` });
+    expect(status).toBe(200);
+    expect((await pageOf(id)).runs).toHaveLength(1);
+    finish();
+    h.wait = null;
+    await expect.poll(async () => (await pageOf(id)).runs.map((r) => r.state), { timeout: 20_000 }).toEqual(['done', 'done']);
+    expect((await pageOf(id)).ambition).toMatchObject({ words: `Learn the opening and the coda ${TAG}`, under: { now: 'The coda is the hard part.' } });
   }, 60_000);
 });

@@ -88,10 +88,9 @@ async function claim(id: string, now: Date, trigger: 'clock' | 'him'): Promise<D
     .limit(1);
   if (running) return null;
   const next = new Date(now.getTime() + CLAIM_MS);
-  const free =
-    trigger === 'him'
-      ? or(isNull(jkaiAmbition.lastLookAt), lte(jkaiAmbition.lastLookAt, new Date(now.getTime() - AGAIN_MS)))
-      : or(isNull(jkaiAmbition.nextLookAt), lte(jkaiAmbition.nextLookAt, now));
+  // Due already means he has said something since the last one, however recent that was.
+  const due = or(isNull(jkaiAmbition.nextLookAt), lte(jkaiAmbition.nextLookAt, now));
+  const free = trigger === 'him' ? or(isNull(jkaiAmbition.lastLookAt), lte(jkaiAmbition.lastLookAt, new Date(now.getTime() - AGAIN_MS)), due) : due;
   const rows = await db
     .update(jkaiAmbition)
     .set({ lastLookAt: now, nextLookAt: next })
@@ -443,7 +442,7 @@ export async function lookAt(
 
   const spent: Tokens = { input: 0, cached: 0, output: 0 };
   const began = new Date();
-  return withRun<LookResult & { made: Made[]; kept?: boolean }>(
+  const result = await withRun<LookResult & { made: Made[]; kept?: boolean }>(
     { process: 'jkai:ambitions', title: 'Looking at an ambition', ambitionId: a.id, trigger: trigger === 'him' ? 'him' : 'clock', steps: 3 },
     async ({ id, step }) => {
       o.onStart?.();
@@ -471,6 +470,10 @@ export async function lookAt(
     },
     (r) => ({ detail: `${r.said}.${r.kept ? ' Nothing was looked up outside: the names that must stay at home could not be read.' : ''} About ${Math.round(r.weighed / 1000)}k weighed tokens.`, made: r.made }),
   );
+  // Whatever he said while it ran has made the next one due.
+  const after = await getAmbition(a.id);
+  if (after) await lookAtSaid(after, after.words === a.words);
+  return result;
 }
 
 /** Start a look and come back at once: a look takes minutes. A refusal before it starts is thrown. */
@@ -494,8 +497,13 @@ export async function startLook(ambition: Pick<Ambition, 'id'>): Promise<void> {
   });
 }
 
-/** What he has only just said is looked at now, not in jkai's next spare moment. If that is refused, it waits its turn. */
-export async function firstLook(ambition: Pick<Ambition, 'id' | 'lastLookAt'>): Promise<void> {
-  if (ambition.lastLookAt) return;
-  await startLook(ambition).catch((err) => console.warn('[brain] the first look has to wait:', errMsg(err)));
+/**
+ * What he has only just said is looked at now, not in jkai's next spare moment. An
+ * answer is looked at once nothing else is being asked of him, so three answers in a
+ * row are one look. If the look is refused, it waits its turn.
+ */
+export async function lookAtSaid(a: Pick<Ambition, 'id' | 'state' | 'nextLookAt' | 'under'>, answered = false): Promise<void> {
+  if (a.state !== 'active' || !a.nextLookAt || a.nextLookAt.getTime() > Date.now()) return;
+  if (answered && a.under.asks?.some((q) => q.state === 'him')) return;
+  await startLook(a).catch((err) => console.warn('[brain] what he said waits its turn:', errMsg(err)));
 }

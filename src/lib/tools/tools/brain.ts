@@ -67,8 +67,8 @@ register({
       if (!words || !(await heWrote(here.thread, words))) return { success: false, error: NOT_HIS_WORDS };
       const { sayAmbition } = await import('$lib/brain/ambitions.server');
       const a = await sayAmbition(words, { thread: here.thread });
-      const { firstLook } = await import('$lib/brain/look.server');
-      await firstLook(a);
+      const { lookAtSaid } = await import('$lib/brain/look.server');
+      await lookAtSaid(a);
       return { success: true, data: { id: a.id, words: a.words, message: 'Kept, in his words. The first look has begun, or will as soon as there is room for it.' } };
     } catch (err) {
       return failed(err);
@@ -146,7 +146,8 @@ register({
     if (!kind || !str(args.id)) return { success: false, error: 'id and a kind of limit, answer or close are required.' };
     try {
       const { noteFromChat } = await import('$lib/brain/ambitions.server');
-      await noteFromChat(str(args.id), { kind, text: str(args.text), ask: str(args.ask) || undefined, thread: here.thread });
+      const a = await noteFromChat(str(args.id), { kind, text: str(args.text), ask: str(args.ask) || undefined, thread: here.thread });
+      if (kind === 'answer') await import('$lib/brain/look.server').then((m) => m.lookAtSaid(a, true));
       return { success: true, data: { message: 'Noted.' } };
     } catch (err) {
       return failed(err);

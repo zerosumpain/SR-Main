@@ -5,7 +5,7 @@ import { requireOwnerAction } from '$lib/server/owner-action';
 import {
   AmbitionError, answerAsk, rewordAmbition, sayAmbition, setAmbitionState, setMay, setOutside, touchAmbition, viewOfId,
 } from '$lib/brain/ambitions.server';
-import { firstLook, startLook } from '$lib/brain/look.server';
+import { lookAtSaid, startLook } from '$lib/brain/look.server';
 import type { AmbitionState } from '$lib/brain/types';
 import type { RequestHandler } from './$types';
 
@@ -22,12 +22,12 @@ export const POST: RequestHandler = async (event) => {
     let made = id;
     if (op === 'say') {
       const said = await sayAmbition(str('words'), { thread: str('thread') || undefined });
-      await firstLook(said);
+      await lookAtSaid(said);
       made = said.id;
-    } else if (op === 'reword') await rewordAmbition(id, str('words'));
-    else if (Object.hasOwn(STATES, op)) await setAmbitionState(id, STATES[op]);
+    } else if (op === 'reword') await lookAtSaid(await rewordAmbition(id, str('words')));
+    else if (Object.hasOwn(STATES, op)) await lookAtSaid(await setAmbitionState(id, STATES[op]));
     else if (op === 'look') await startLook(await touchAmbition(id));
-    else if (op === 'answer') await answerAsk(id, str('ask'), str('text'));
+    else if (op === 'answer') await lookAtSaid(await answerAsk(id, str('ask'), str('text')), true);
     else if (op === 'may' && typeof body?.on === 'boolean') await setMay(id, str('standing'), body.on);
     else if (op === 'outside') await setOutside(id, str('text'));
     else return json({ error: 'That is not something it can do.' }, { status: 400 });
