@@ -8,6 +8,7 @@ import { db } from '$lib/db';
 import { jkaiAttachments } from '$lib/db/schema';
 import { saveBuffer } from '$lib/jkai/media/storage';
 import { extensionForMime } from '$lib/jkai/media/mime';
+import { normaliseConversationId } from '$lib/jkai/conversation-id';
 
 const FORMAT_MIME: Record<string, { mime: string; kind: 'text' | 'document' }> = {
   markdown: { mime: 'text/markdown', kind: 'text' },
@@ -106,7 +107,9 @@ register({
     },
     required: ['filename', 'content'],
   },
-  handler: async (args) => {
-    return handleWriteDocument(args as any);
+  handler: async (args, ctx) => {
+    // A plan has no chat open, so its document goes in the one it came from.
+    const from = ctx?.brain?.planId && ctx.conversationId ? normaliseConversationId(ctx.conversationId) : undefined;
+    return handleWriteDocument({ ...args, conversation_id: args.conversation_id || from } as any);
   },
 });

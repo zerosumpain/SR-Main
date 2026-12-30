@@ -4,10 +4,10 @@
 // made of them. The engine works on its own; this looks in on it every couple of
 // minutes (`heartbeat/activities/daydream-propose.ts`).
 
-import { and, desc, eq, gte, inArray, like, or, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, isNull, like, ne, or, sql } from 'drizzle-orm';
 import { activeNow } from '$lib/brain/ambitions.server';
 import { db } from '$lib/db';
-import { daydreamThoughts, heartbeatActions } from '$lib/db/schema';
+import { daydreamThoughts, heartbeatActions, jkaiAct, jkaiPlan } from '$lib/db/schema';
 import { deleteFromExtracted, getFromExtracted, postToExtracted } from '$lib/server/extracted-app';
 import { getSetting, setSetting } from '$lib/server/models/settings';
 import { notifyOwner } from '$lib/server/notify';
@@ -203,7 +203,7 @@ export async function callOff(id: string): Promise<void> {
   if (t?.state === 'asked' || t?.state === 'thinking') await keep(id, withoutThinking);
 }
 
-/** He has handed a step to jkai. That is a yes to the note. */
+/** He has handed a step to jkai. The note counts as useful once something comes of it (`creditTaken`), not before. */
 export async function takeStep(id: string, step: number, now = new Date()): Promise<string | null> {
   const r = await one(id);
   const t = readThinking(r?.proposedActions);
@@ -213,6 +213,49 @@ export async function takeStep(id: string, step: number, now = new Date()): Prom
     const live = readThinking(a) ?? t;
     return withThinking(a, { ...live, proposal: live.proposal && { ...live.proposal, steps: live.proposal.steps.map((x, i) => (i === step ? { ...x, takenAt: now.toISOString() } : x)) } });
   });
-  if (!r.feedback) await recordFeedback(id, 'useful');
   return null;
+}
+
+/** How long a handed-over step is watched for. */
+const TAKEN_FOR_MS = 30 * 86_400_000;
+
+/**
+ * A step he handed to jkai makes its note useful only when something has come of
+ * it: a change made for him in that chat, or a plan from there carried through.
+ * Offering a plan is not yet anything done.
+ */
+export async function creditTaken(now = new Date()): Promise<number> {
+  const rows = await db
+    .select({ id: daydreamThoughts.id, proposedActions: daydreamThoughts.proposedActions })
+    .from(daydreamThoughts)
+    .where(
+      and(
+        isNull(daydreamThoughts.feedback),
+        gte(daydreamThoughts.updatedAt, new Date(now.getTime() - TAKEN_FOR_MS)),
+        sql`jsonb_path_exists(coalesce(${daydreamThoughts.proposedActions}, '[]'::jsonb), '$[*] ? (@.kind == "thinking" && @.payload like_regex "takenAt")')`,
+      ),
+    );
+  let credited = 0;
+  for (const r of rows) {
+    const t = readThinking(r.proposedActions);
+    const taken = (t?.proposal?.steps ?? []).flatMap((s) => (s.takenAt ? [s.takenAt] : [])).sort()[0];
+    if (!t?.threadId || !taken) continue;
+    const since = new Date(taken);
+    const [[act], [plan]] = await Promise.all([
+      db
+        .select({ id: jkaiAct.id })
+        .from(jkaiAct)
+        .where(and(eq(jkaiAct.conversationId, t.threadId), eq(jkaiAct.state, 'done'), eq(jkaiAct.attended, true), ne(jkaiAct.tool, 'plan_offer'), gte(jkaiAct.at, since)))
+        .limit(1),
+      db
+        .select({ id: jkaiPlan.id })
+        .from(jkaiPlan)
+        .where(and(sql`${jkaiPlan.origin}->>'thread' = ${t.threadId}`, eq(jkaiPlan.state, 'done'), gte(jkaiPlan.endedAt, since)))
+        .limit(1),
+    ]);
+    if (!act && !plan) continue;
+    await recordFeedback(r.id, 'useful', undefined, 'action');
+    credited++;
+  }
+  return credited;
 }

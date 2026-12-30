@@ -86,6 +86,8 @@ export const MEMBER_FORBIDDEN_TOOLSETS = [
   // The owner's wish list names who each gift is for — the people most likely
   // to be on the other end of a member turn.
   'wishlist',
+  // His plans, and the record of what jkai has done for him.
+  'plans',
   // The knit's owner lanes (2026-11-11): where the household goes, its games,
   // the release desk, share links, the estate and the site's own analytics.
   'places',

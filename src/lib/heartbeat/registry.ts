@@ -13,6 +13,7 @@ import { daydreamHere } from './activities/daydream-here';
 import { daydreamHabits } from './activities/daydream-habits';
 import { daydreamPropose } from './activities/daydream-propose';
 import { daydreamMull } from './activities/daydream-mull';
+import { jkaiPlans } from './activities/jkai-plans';
 import { daydreamSiteReview } from './activities/daydream-site-review';
 import { daydreamStaleSweep } from './activities/daydream-stale-sweep';
 import { daydreamMemory } from './activities/daydream-memory';
@@ -52,6 +53,7 @@ const handlers: ActivityHandler[] = [
   daydreamNews,
   daydreamBrief,
   daydreamPropose,
+  jkaiPlans,
   daydreamMull,
   daydreamSiteReview,
   daydreamStaleSweep,

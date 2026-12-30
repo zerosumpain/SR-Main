@@ -585,6 +585,15 @@ describe('POST /api/platform/tools/invoke', () => {
       expect(calls[0].ctx!.principal).toMatchObject({ principalId: 'owner', via: 'service', attended: false, allowedTools: ['site_blog_list'] });
     });
 
+    it('never takes a plan grant, or what a plan tags an act with, from a body', async () => {
+      const planGrant = { planId: 'p', stepId: 's', generation: 1, specHash: 'h', worker: 'w' };
+      const brain = { planId: 'p', stepId: 's' };
+      await raw({ name: 'site_blog_list', args: {}, planGrant, context: { planGrant, brain } }, { token: STANDARD });
+      expect(calls).toHaveLength(1);
+      expect(calls[0].ctx).not.toHaveProperty('planGrant');
+      expect(calls[0].ctx).not.toHaveProperty('brain');
+    });
+
     it('is also what an unset key means, rather than a 503', async () => {
       delete mutableEnv.JKAI_PRINCIPAL_KEY;
       expect((await raw({ name: 'site_blog_list' }, { token: STANDARD })).status).toBe(200);

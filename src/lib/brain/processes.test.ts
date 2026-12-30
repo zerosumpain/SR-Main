@@ -4,7 +4,7 @@ import { JOBS, PROCESSES, processOf, runsWhenHeld } from './processes';
 import { STATIONS } from './types';
 
 /** Jobs the catalogue names before they exist, and work that is not on the heartbeat. */
-const NOT_ON_THE_HEARTBEAT = ['core:think', 'jkai:ambitions', 'jkai:plans', 'jkai-plans', 'research-steps', 'research-watch', 'site-things'];
+const NOT_ON_THE_HEARTBEAT = ['core:think', 'jkai:ambitions', 'jkai:plans', 'research-steps', 'research-watch', 'site-things'];
 
 describe('the catalogue of processes', () => {
   const placed = PROCESSES.flatMap((p) => p.jobs);

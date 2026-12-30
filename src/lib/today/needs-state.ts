@@ -2,8 +2,7 @@
 // Everything else on it belongs to something that already stores it. PURE; the
 // row is read and written by ./needs-state.server.
 
-/** Where the list is managed: SR-Drive's Needs attention. */
-export const NEEDS_HREF = '/drive?tab=attention';
+export { NEEDS_HREF } from '$lib/constants/needs';
 
 export interface Todo {
   id: string;
