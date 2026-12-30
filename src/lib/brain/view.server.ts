@@ -9,6 +9,7 @@ import { and, asc, eq, gte, sql } from 'drizzle-orm';
 import { db } from '$lib/db';
 import { heartbeatActions, jkaiRun } from '$lib/db/schema';
 import { headline } from './headline';
+import { openPlans, planSteps } from './plans.server';
 import { loadFactory, startOfDay } from './factory.server';
 import { readHold } from './hold.server';
 import { JOBS, processOf, runsWhenHeld } from './processes';
@@ -60,9 +61,9 @@ async function loadAmbitions(): Promise<BrainView['ambitions']> {
   return [];
 }
 
-/** Filled by the next lane (plans). */
+/** Those that want him: offered, or stopped for his answer. */
 async function loadOfferedPlans(): Promise<BrainView['plans']> {
-  return [];
+  return (await openPlans()).filter((p) => p.state !== 'running');
 }
 
 /** Filled by the next lane (what he keeps asking about). */
@@ -76,7 +77,7 @@ const SECTIONS: { [K in BrainSection]: (now: Date, outside: Outside) => Promise<
   ambitions: loadAmbitions,
   plans: loadOfferedPlans,
   runs: (now) => loadRuns(new Date(now.getTime() - RUN_DAYS * 86_400_000), now),
-  next: loadNext,
+  next: async () => [...(await loadNext()), ...(await planSteps())].sort((a, b) => (a.at ?? '').localeCompare(b.at ?? '')),
   factory: (now) => loadFactory(now),
   noticed: loadNoticed,
 };

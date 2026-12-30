@@ -481,8 +481,9 @@ function answeredBy(row: ThinkRow, review: NoteReview | null): string | null {
   return row.feedback ?? (review?.by === 'owner' ? `ruled_${review.verdict}` : null);
 }
 
-/** With the engine: it is not his to answer until it comes back. */
-const beingThought = (t: Thinking | null): 'motion' | null => (t?.state === 'asked' || t?.state === 'thinking' ? 'motion' : null);
+/** With the engine, or a step handed to jkai and nothing come of it yet: not his to answer meanwhile. */
+const withJkai = (t: Thinking | null, verdict: string | null): 'motion' | null =>
+  t?.state === 'asked' || t?.state === 'thinking' || (!verdict && t?.proposal?.steps.some((s) => s.takenAt)) ? 'motion' : null;
 
 export function toFeedNote(row: ThinkRow, muted: ReadonlySet<string>, ctx: NoteContext = EMPTY_CONTEXT, now = new Date()): FeedNote {
   const n = toNativeNote(row);
@@ -493,7 +494,7 @@ export function toFeedNote(row: ThinkRow, muted: ReadonlySet<string>, ctx: NoteC
   const solution = solutionView(row.proposedActions);
   const thinking = readThinking(row.proposedActions);
   const article = articleOf(row.evidence);
-  const where = noteStage({ verdict: answeredBy(row, review), commissionState: ctx.commission?.state, build: ctx.build, acted: act?.status === 'done' || solution?.state === 'done', following: beingThought(thinking) ?? followStage(follow) });
+  const where = noteStage({ verdict: answeredBy(row, review), commissionState: ctx.commission?.state, build: ctx.build, acted: act?.status === 'done' || solution?.state === 'done', following: withJkai(thinking, row.feedback) ?? followStage(follow) });
   return {
     ...n,
     outcomeLabel: outcomeLabel(n.outcome),
@@ -570,7 +571,7 @@ export function toNativeDetail(row: ThinkRow, ctx: NoteContext = EMPTY_CONTEXT, 
   const act = noteAct(row.proposedActions, split.next, row.title);
   const follow = followOf(row, n, split, review, ctx);
   const solution = solutionView(row.proposedActions);
-  const where = noteStage({ verdict: answeredBy(row, review), commissionState: ctx.commission?.state, build: ctx.build, acted: act?.status === 'done' || solution?.state === 'done', following: beingThought(thinking) ?? followStage(follow) });
+  const where = noteStage({ verdict: answeredBy(row, review), commissionState: ctx.commission?.state, build: ctx.build, acted: act?.status === 'done' || solution?.state === 'done', following: withJkai(thinking, row.feedback) ?? followStage(follow) });
   return {
     ...n,
     summary: split.summary,

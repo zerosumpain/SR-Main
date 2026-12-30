@@ -8,6 +8,7 @@ const m = vi.hoisted(() => ({
   joined: [] as import('$lib/daydream/joined/joined.server').JoinedNote[], doIt: vi.fn(), undoIt: vi.fn(), solve: vi.fn(), rate: vi.fn(), reason: vi.fn(), reopen: vi.fn(),
 }));
 vi.mock('$lib/db', () => ({ db: { execute: async () => ({ rows: [] }) } }));
+vi.mock('$lib/brain/plans.server', () => ({ plansForHim: async () => [] }));
 vi.mock('$lib/site-review/queue.server', () => ({ loadQueue: async () => (m.ready ? [m.ready] : []), queueItem: async () => m.ready, answerItem: m.answer }));
 vi.mock('$lib/site-review/backlog-ports.server', () => ({ backlogPorts: () => ({ groom: m.groom }) }));
 vi.mock('$lib/selfimprove/backlog', () => ({

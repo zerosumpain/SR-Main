@@ -14,13 +14,13 @@ vi.mock('$lib/server/extracted-app', () => ({
 }));
 vi.mock('$lib/server/notify', () => ({ notifyOwner: vi.fn(async (n: (typeof h.sent)[number]) => { h.sent.push(n); return { raised: true }; }) }));
 import { db } from '$lib/db';
-import { daydreamThoughts } from '$lib/db/schema';
+import { daydreamThoughts, jkaiAct } from '$lib/db/schema';
 import { PAGE_REASON, withCheck } from '../second-look';
 import { registerEntries } from '../register';
 import { loadRegister } from '../register.server';
 import { LEAD_REASON, readThinking } from './proposal';
 import { proposal } from './proposal.fixture';
-import { askFor, begin, callOff, letGoLately, loadLeads, lookIn, takeStep, toLead } from './proposals.server';
+import { askFor, begin, callOff, creditTaken, letGoLately, loadLeads, lookIn, takeStep, toLead } from './proposals.server';
 
 const PREFIX = 'itest_prop';
 const ID = `${PREFIX}-1`;
@@ -110,7 +110,15 @@ describe('a lead', () => {
     await lookIn(await lead(), now);
     expect(await takeStep(ID, 0)).not.toBeNull();
     expect(await takeStep(ID, 1)).toBeNull();
+    // Handing it over is not yet anything done, and offering a plan is not either.
+    expect((await row()).feedback).toBeNull();
+    const act = { conversationId: 'thread-1', effect: 'mutate', via: 'session', attended: true, state: 'done' };
+    await db.insert(jkaiAct).values({ ...act, tool: 'plan_offer' });
+    expect(await creditTaken()).toBe(0);
+    await db.insert(jkaiAct).values({ ...act, tool: 'apple_calendar_create' });
+    expect(await creditTaken()).toBe(1);
     expect((await row()).feedback).toBe('useful');
+    await db.delete(jkaiAct).where(eq(jkaiAct.conversationId, 'thread-1'));
     expect((await loadRegister()).filter((e) => e.thoughtId === ID)).toMatchObject([{ kind: 'Handed to jkai', what: 'Send that email', href: '/jkai?c=thread-1' }]);
     expect(registerEntries([{ id: 'x', title: 'x', proposedActions: [] }])).toEqual([]);
   });

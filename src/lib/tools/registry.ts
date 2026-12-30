@@ -15,6 +15,7 @@ import { isCustomTool } from './custom-tools-enabled';
 import { fallbackPrincipal, ownerActionPrincipal } from './in-process-principal';
 import { beginAct, endAct, runUndoWith, saidOf } from '$lib/brain/acts.server';
 import { undoFor } from '$lib/brain/undo';
+import { spendGrant } from '$lib/brain/grant.server';
 import { toolsetBlurb } from '$lib/capabilities/manifest';
 
 const unlabelledSeen = new Set<string>();
@@ -73,6 +74,7 @@ import './tools/web';
 import './tools/news';
 import './tools/briefing';
 import './tools/needs';
+import './tools/brain-plans';
 import './tools/datastore';
 import './tools/apis';
 import './tools/api-integrations';
@@ -181,7 +183,10 @@ export async function executeTool(
   // only the invoke route sets; in-process callers never can. A tool with no
   // declared effect is destructive here (`declaredTier` fails closed), and a
   // tool may raise its tier for these arguments (`callTier`: a lock, a script).
-  const refusal = principalRefusal(principal, { name, tier: callTier(tool, args) }, {
+  // A step of a plan he approved (`$lib/brain/grant.server`) answers for itself
+  // below, where its use is spent: this one call, and nothing it calls in turn.
+  const grant = ctx?.planGrant;
+  const refusal = grant ? null : principalRefusal(principal, { name, tier: callTier(tool, args) }, {
     commissionCredential: ctx?.credentialLane === 'commission',
     presenceVerified: ctx?.presenceVerified === true,
   });
@@ -198,6 +203,12 @@ export async function executeTool(
   args = dropEmptyOptionalArguments(tool.parameters, args);
   const issues = validateArguments(tool.parameters, args);
   if (issues.length) return { success: false, error: 'invalid_arguments', data: { issues, inputSchema: tool.parameters } };
+  if (grant) {
+    if (normalisePrincipal(principal).principalId !== 'owner') return { success: false, error: `${name}: a plan only ever runs as you.` };
+    const spent = await spendGrant(grant, { tool: name, args, tier: callTier(tool, args) });
+    if (!spent.ok) return { success: false, error: spent.why };
+    ctx = { ...ctx!, planGrant: undefined };
+  }
   // Every change is written down before it is tried (`$lib/brain/acts.server`).
   const effect = callTier(tool, args).effect;
   let act: number | null = null;

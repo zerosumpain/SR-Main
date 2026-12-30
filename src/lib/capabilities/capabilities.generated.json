@@ -1,5 +1,5 @@
 {
-  "version": "c1-57b31457",
+  "version": "c1-d5815187",
   "capabilities": [
     {
       "id": "discovery",
@@ -1022,6 +1022,29 @@
       ],
       "pages": [
         "/drive"
+      ],
+      "memberSafe": false
+    },
+    {
+      "id": "plans",
+      "title": "Plans, and what jkai did",
+      "blurb": "Work that carries on after John leaves: offer a plan for him to approve (plan_offer), see where each has got to (plan_look), and read back what jkai has changed and finished, with what can be undone (what_i_did)",
+      "app": "main",
+      "repo": "SR-Main",
+      "status": "live",
+      "toolsets": [
+        "plans"
+      ],
+      "tools": [
+        "plan_offer",
+        "plan_look",
+        "what_i_did"
+      ],
+      "keywords": [
+        "\\bmake\\s+(?:me\\s+)?a\\s+plan\\s+(?:and|to)\\s+(?:do|carry)\\b|\\bsort\\s+(?:it|this|that)\\s+out\\s+for\\s+me\\b|\\bcarry\\s+on\\s+(?:with\\s+)?(?:it|this|that)\\b|\\bwhat\\s+(?:did|have)\\s+you\\s+(?:do|done|change)\\b|\\bdid\\s+you\\s+(?:actually\\s+)?do\\b|\\bwhere\\s+(?:has|have)\\s+(?:the|my|that)\\s+plans?\\b"
+      ],
+      "pages": [
+        "/jkai"
       ],
       "memberSafe": false
     },

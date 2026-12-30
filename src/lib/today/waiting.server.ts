@@ -13,6 +13,7 @@
 
 import { createHash, randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';
+import { answerStep, approvePlan, approveStep, declinePlan, loadPlan, PlanError, plansForHim, seePlan, stopPlan } from '$lib/brain/plans.server';
 import { connectorAttention } from '$lib/connectors/watch-store';
 import { loadJoined, reopenJoined } from '$lib/daydream/joined/joined.server';
 import type { Stake } from '$lib/daydream/joined/shape';
@@ -27,7 +28,7 @@ import { answerItem, loadQueue, queueItem } from '$lib/site-review/queue.server'
 import { loadWorkflowDay, workflowsAsking } from '$lib/workflows-client/day.server';
 import { actOnDoctorFinding, doctorOverview } from '$lib/workflows-client/doctor-client';
 import {
-  TURNED_DOWN, askingItem, assemble, bestIdeas, comingLines, connectionItem, documentItem, emailItem, flowItems, gateItem, ideaItem, ideaVersion, joinedItem, likeIt, mailIn, notPutOff, noteItem, readyItem, siteItem, splitPutOff, todoItem, withFixes,
+  TURNED_DOWN, askingItem, proposalItem, assemble, bestIdeas, comingLines, connectionItem, documentItem, emailItem, flowItems, gateItem, ideaItem, ideaVersion, joinedItem, likeIt, mailIn, notPutOff, noteItem, readyItem, siteItem, splitPutOff, todoItem, withFixes,
   type GateRow, type NeedsList, type PaperAsk, type PaperDate, type WaitingItem, type WaitingList,
 } from './waiting';
 import { mailAsks, mailDates, markMailDone } from './mail-asks.server';
@@ -144,7 +145,8 @@ async function gather(opts: { ideas?: number; held?: boolean; now?: Date }): Pro
       missing.push(what);
       return otherwise;
     });
-  const [gates, links, day, asking, doctor, ready, notes, joined, backlog, mail, paper, state, site] = await Promise.all([
+  const [plans, gates, links, day, asking, doctor, ready, notes, joined, backlog, mail, paper, state, site] = await Promise.all([
+    read('jkai\u2019s plans', plansForHim(now), []),
     read('what jkai is asking', openGates(), []),
     read('your connections', connectorAttention().then((r) => r.items), []),
     read('your workflows', loadWorkflowDay(now), null),
@@ -168,6 +170,7 @@ async function gather(opts: { ideas?: number; held?: boolean; now?: Date }): Pro
   const standing = joined.filter((j) => !(state.later[`joined:${j.id}`] > today));
   const inJoin = new Set(standing.flatMap((j) => mailIn(j, asks).map((m) => m.id)));
   const all = [
+    ...plans.map((p) => proposalItem(p.plan, { runsOut: p.runsOut, now })),
     ...gates.map((g) => gateItem(g, now)).filter((i): i is WaitingItem => !!i),
     ...links.map(connectionItem),
     ...asking.map(askingItem),
@@ -248,7 +251,46 @@ export async function answerWaiting(a: WaitingAnswerInput, now = new Date()): Pr
     case 'idea': return answerIdea(key, a);
     case 'build': return answerReady(key, a, now);
     case 'joined': return answerJoined(key, a, now);
+    case 'prop': return answerProposal(key, a, now);
     default: return no(404, GONE);
+  }
+}
+
+// ── jkai's plans ───────────────────────────────────────────────────────────
+
+/** The same functions the plan routes call, so a yes means the same from either. */
+async function answerProposal(id: string, a: WaitingAnswerInput, now: Date): Promise<WaitingReply> {
+  const press = { by: 'session' as const };
+  try {
+    const plan = await loadPlan(id);
+    if (!plan) return no(404, GONE, null);
+    if (a.op === 'seen') {
+      await seePlan(id);
+      return done('Put away.');
+    }
+    if (a.op === 'stop') {
+      await stopPlan(id);
+      return done('Stopped. Nothing more will be done.');
+    }
+    if (a.op === 'answer') {
+      if (plan.asks?.kind !== 'words') return no(409, CHANGED, proposalItem(plan, { now }));
+      await answerStep(id, plan.asks.step, a.text, a.version ?? undefined);
+      return done('Noted. It carries on.');
+    }
+    if (a.op !== 'do' && a.op !== 'sign' && a.op !== 'notnow') return no(400, 'That is not one of its answers.');
+    if (a.version !== plan.version) return no(409, CHANGED, proposalItem(plan, { now }));
+    if (a.op === 'notnow') {
+      await declinePlan(id, a.version);
+      return done('Left. It will not be done.');
+    }
+    // What is signed for is answered with `sign`, the answer the phone puts Face ID over.
+    if (plan.faceId && a.op !== 'sign') return no(400, 'That one is signed for. Have another look.', proposalItem(plan, { now }));
+    if (plan.asks?.kind === 'yes') await approveStep(id, a.version, plan.asks.step, press);
+    else await approvePlan(id, a.version, press);
+    return done('Under way.');
+  } catch (err) {
+    if (err instanceof PlanError) return no(err.status, err.message);
+    throw err;
   }
 }
 

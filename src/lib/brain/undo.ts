@@ -124,6 +124,9 @@ const BY_TOOL: Record<string, (args: Bag, data: unknown) => Undo | null> = {
   },
 };
 
+/** Whether a tool can ever be taken back. A plan's bounded step may only use one that can. */
+export const hasUndo = (tool: string): boolean => Object.hasOwn(BY_TOOL, tool);
+
 export function undoFor(tool: string, args: Record<string, unknown>, result: { success: boolean; data?: unknown; error?: string }): Undo | null {
   if (!result?.success) return null;
   return BY_TOOL[tool]?.(args, result.data) ?? null;
