@@ -32,6 +32,7 @@
 // new one that is not classified there.
 
 import { and, arrayOverlaps, eq, inArray, ne, or, sql } from 'drizzle-orm';
+import { endThreadRuns } from '$lib/brain/runs.server';
 import { db, type DbExecutor } from '$lib/db';
 import {
   accessInvite,
@@ -447,6 +448,8 @@ export async function eraseRows(target: EraseTarget, executor: typeof db = db): 
             : eq(jkaiAttachments.principalId, pid),
         );
       out.attachmentPaths = files.map((f) => f.diskPath);
+      // On its own connection: a record of work must not be able to fail the erasing.
+      await endThreadRuns(threadIds);
       if (threadIds.length) await tx.delete(jkaiEvidenceResults).where(inArray(jkaiEvidenceResults.conversationId, threadIds));
       await tx.delete(jkaiAttachments).where(eq(jkaiAttachments.principalId, pid));
       out.conversations = (await tx.delete(conversations).where(eq(conversations.principalId, pid)).returning({ id: conversations.id })).length;

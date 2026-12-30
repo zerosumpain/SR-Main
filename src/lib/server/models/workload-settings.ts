@@ -355,6 +355,9 @@ export const resolveNotebookModel = () => resolveById('notebook');
  */
 export const resolveChatTurnModel = () => resolveById('chat');
 
+/** The model for real work rather than a quick answer: what a look at an ambition decides, and a plan's thinking. */
+export const resolveChatWorkModel = () => resolveById('chat-work');
+
 /**
  * The model a hands-free answer (Siri, the Action Button, the Watch) runs on.
  * Resolved per turn, never stamped on the Quick answers thread, so moving it

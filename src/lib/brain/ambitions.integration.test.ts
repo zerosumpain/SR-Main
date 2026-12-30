@@ -14,6 +14,8 @@ const h = vi.hoisted(() => ({
   calls: [] as Array<{ system: string; user: string; tools: string[] }>,
   sets: [] as string[],
   settle: {} as object,
+  /** What the small call before a first look answers. */
+  frame: {} as object,
   /** Every pass asks for one tool first, and the page it reads has an offer on it that ends then. */
   offer: '',
   namesFail: false,
@@ -62,7 +64,7 @@ vi.mock('$lib/llm/client', () => ({
             h.calls.push({ system, user, tools: (req.tools ?? []).map((t) => t.function.name) });
             const last = req.messages.at(-1) as { role?: string };
             if (h.offer && system.startsWith('You research') && last.role !== 'tool') return { choices: [{ message: { content: '', tool_calls: [{ id: 't1', function: { name: 'research_web_search', arguments: '{}' } }] } }], usage: {} };
-            const content = system.startsWith('You keep') ? JSON.stringify(h.settle) : 'Nothing much.';
+            const content = system.startsWith('You keep') ? JSON.stringify(h.settle) : system.startsWith('You begin') ? JSON.stringify(h.frame) : 'Nothing much.';
             return { choices: [{ message: { content }, finish_reason: 'stop' }], usage: { prompt_tokens: 100, completion_tokens: 10, prompt_tokens_details: { cached_tokens: 0 } } };
           },
         },
@@ -107,6 +109,7 @@ beforeEach(async () => {
   h.calls = [];
   h.sets = [];
   h.settle = {};
+  h.frame = {};
   h.namesFail = false;
   h.offer = '';
   h.pushes = [];
@@ -188,6 +191,7 @@ describe('a look', () => {
 
   it('goes outside the first time there is a question, whatever side it is on', async () => {
     const a = await withQuestion('How do adults learn a whole piano piece without stopping?');
+    h.offer = '4 March 2033';
     // The second look's side needs no web.
     await db.insert(jkaiAmbitionLog).values({ ambitionId: a.id, kind: 'look', text: 'Nothing new' });
     await lookAt(a, new Date());
@@ -198,6 +202,30 @@ describe('a look', () => {
     await db.update(jkaiAmbition).set({ nextLookAt: new Date(0) }).where(eq(jkaiAmbition.id, a.id));
     await lookAt(a, new Date());
     expect(h.sets).toEqual(['private', 'research', 'private']);
+  });
+
+  it('has a question for the web on the first look, worked out from his words alone', async () => {
+    const a = await sayAmbition(PIANO);
+    h.offer = '4 March 2033';
+    h.frame = { outside: 'How do adults learn a whole piano piece without stopping?', measure: { kind: 'judged', words: 'Pieces played through', target: 0, by: '' } };
+    await lookAt(a, new Date());
+    const [begin] = by('You begin');
+    expect(begin.tools).toEqual([]);
+    expect(begin.user).toContain(PIANO);
+    // Nothing of his record is in it: the diary is read after.
+    expect(begin.user).not.toContain('stool');
+    expect(h.sets).toEqual(['private', 'research']);
+    expect(by('You research')[0].user).toContain('How do adults learn a whole piano piece without stopping?');
+    expect((await getAmbition(a.id))!.under).toMatchObject({ outside: 'How do adults learn a whole piano piece without stopping?', measure: { kind: 'judged', words: 'Pieces played through' }, webAt: expect.any(String) });
+  });
+
+  it('does not count a search that brought nothing back, so it is asked again', async () => {
+    const a = await withQuestion('How do adults learn a whole piano piece without stopping?');
+    await lookAt(a, new Date());
+    expect(h.sets).toEqual(['private', 'research']);
+    // What it said from memory is not passed on.
+    expect(by('You keep')[0].user).toContain('Nothing was looked up.');
+    expect((await getAmbition(a.id))!.under.webAt).toBeUndefined();
   });
 
   it('says at once that an offer runs out, and not what for', async () => {

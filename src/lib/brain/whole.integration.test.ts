@@ -26,6 +26,8 @@ const h = vi.hoisted(() => {
 vi.mock('$env/dynamic/private', () => ({ env: process.env }));
 vi.mock('$lib/daydream/model', () => ({ resolveDaydreamModel: async () => ({ provider: 'test', modelId: 'test' }) }));
 vi.mock('$lib/daydream/budget', () => ({ quotaGuard: () => ({ check: async () => ({ allowed: true }) }) }));
+// The calendar he chose for what jkai puts in his diary.
+vi.mock('$lib/daydream/act/act.server', async (orig) => ({ ...((await orig()) as object), actCalendar: async () => 'Practice' }));
 vi.mock('$lib/server/notify', () => ({ notifyOwner: async (n: { title: string; body: string }) => (h.pushed.push(n), { raised: true, id: 'n' }) }));
 vi.mock('$lib/llm/client', () => ({
   getLLMClient: async () => ({

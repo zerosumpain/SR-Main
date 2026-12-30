@@ -116,7 +116,7 @@ interface Run {
 /** Hand one over. Throws when the engine cannot be reached: the note is as it was, and is tried again. */
 export async function begin(r: Row, now: Date): Promise<void> {
   const by = readThinking(r.proposedActions)?.by ?? 'daydream';
-  const run = await postToExtracted<Run>('jkai-core', API, { ref: r.id, lead: leadOf(r, await sourcesOf(r, now)) }, { timeoutMs: TIMEOUT_MS });
+  const run = await postToExtracted<Run>('jkai-core', API, { ref: r.id, lead: leadOf(r, await sourcesOf(r, now)), ...(r.ambitionId ? { ambition: r.ambitionId } : {}) }, { timeoutMs: TIMEOUT_MS });
   const split = splitNarrative(r.narrative);
   await keep(r.id, (a) => withThinking(a, {
     state: 'thinking', at: now.toISOString(), begun: localDay(now), by, threadId: run.threadId, question: '', steps: run.steps ?? [], proposal: null, why: '', lead: { title: r.title, body: split.next ? `${split.summary}\n\nIt suggested: ${split.next}` : split.summary },

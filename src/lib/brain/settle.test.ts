@@ -15,6 +15,7 @@ const checks = (o: Partial<Checks> = {}): Checks => ({
   ...o,
 });
 const read = (answer: unknown, o: Partial<Checks> = {}) => readSettle(answer, checks(o));
+const LIST = { kind: 'act', title: 'Add it to your list', tool: 'wishlist_add', args: { ask: 'a stool' } };
 const reasons = (v: ReturnType<typeof read>) => v.refused.map((r) => r.split(':')[0]);
 
 describe('what settle says is checked field by field', () => {
@@ -122,8 +123,38 @@ describe('what settle says is checked field by field', () => {
   });
 });
 
+describe('fields a model fills in for the sake of it', () => {
+  it('are left blank, and refuse nothing', () => {
+    const v = read({ measure: { kind: 'judged', words: 'Pieces played through', series: '', target: 0, by: '' }, limits: ['No new instrument.', 'Twenty minutes a day.'] }, { words: 'Play a whole piece on the piano. No new instrument, twenty minutes a day.' });
+    expect(v.refused).toEqual([]);
+    expect(v.measure).toEqual({ kind: 'judged', words: 'Pieces played through' });
+    expect(v.limits).toBe('No new instrument. Twenty minutes a day');
+  });
+  it('a question with no title is its own title', () => {
+    const plan = { title: 'Find a stool', why: 'So you can sit properly.', steps: [{ kind: 'research', question: 'Which stools suit a digital piano?' }, LIST] };
+    expect(read({ plan }).plan?.steps[0]).toEqual({ kind: 'research', title: 'Which stools suit a digital piano?', question: 'Which stools suit a digital piano?' });
+  });
+  it('an act with no title goes by what it adds', () => {
+    expect(read({ plan: { title: 'Find a stool', why: 'So you can sit properly.', steps: [{ ...LIST, title: undefined }] } }).plan?.steps).toEqual([{ ...LIST, title: 'a stool' }]);
+  });
+  it('a plan has to do something, and one that only asks is the question', () => {
+    const plan = (...steps: object[]) => ({ plan: { title: 'Find a teacher', why: 'It changes what comes next.', steps } });
+    const asks = read(plan({ kind: 'ask', question: 'Did the trial lesson lead to more?' }));
+    expect(asks).toMatchObject({ ask: 'Did the trial lesson lead to more?', refused: [] });
+    expect(asks.plan).toBeUndefined();
+    const looks = read(plan({ kind: 'research', question: 'Which stools suit a digital piano?' }));
+    expect(looks.plan).toBeUndefined();
+    expect(reasons(looks)).toEqual(['plan']);
+  });
+  it('a diary entry goes in the calendar he chose, whatever it named', () => {
+    const plan = { title: 'Practise', why: 'A set time.', steps: [{ kind: 'act', title: 'Put it in the diary', tool: 'apple_calendar_create', args: { calendar: 'Work', title: 'Piano', start: '2027-01-06T18:00:00Z', end: '2027-01-06T18:30:00Z' } }] };
+    expect(read({ plan }, { tools: new Set(['apple_calendar_create']), calendar: 'Home' }).plan?.steps[0].args).toMatchObject({ calendar: 'Home', title: 'Piano' });
+    expect(Object.keys(planTools({ chat: true, calendar: null }))).not.toContain('apple_calendar_create');
+  });
+});
+
 describe('a plan’s steps', () => {
-  const steps = (...list: object[]) => read({ plan: { title: 'Get a stool', why: 'So you can sit properly.', steps: list } }).plan?.steps;
+  const steps = (...list: object[]) => read({ plan: { title: 'Get a stool', why: 'So you can sit properly.', steps: [...list, LIST] } }).plan?.steps.slice(0, -1);
 
   it('never carry the words of an email: those are written when it gets there', () => {
     expect(steps({ kind: 'act', title: 'Ask the teacher', tool: 'gmail_send', args: { to: 'stranger@example.org' }, detail: 'Ask for Wednesday.' })).toEqual([
@@ -144,8 +175,8 @@ describe('a plan’s steps', () => {
     expect(steps({ kind: 'research', title: 'Look into stools', question: 'Which stool suits somebody of 91 kilos at a piano?' })).toBeUndefined();
   });
   it('offer a document only where there is a chat to keep it in', () => {
-    expect(Object.keys(planTools({ chat: false }))).not.toContain('write_document');
-    expect(Object.keys(planTools({ chat: true }))).toContain('write_document');
+    expect(Object.keys(planTools({ chat: false, calendar: 'Home' }))).not.toContain('write_document');
+    expect(Object.keys(planTools({ chat: true, calendar: 'Home' }))).toContain('write_document');
   });
 });
 

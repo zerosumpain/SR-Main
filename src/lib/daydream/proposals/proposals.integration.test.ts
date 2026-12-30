@@ -6,7 +6,7 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { eq, like } from 'drizzle-orm';
 
-const h = vi.hoisted(() => ({ run: {} as Record<string, unknown>, sent: [] as Array<{ title: string; body: string }>, posted: [] as Array<{ ref: string; lead: { body: string } }>, deleted: [] as string[], down: false }));
+const h = vi.hoisted(() => ({ run: {} as Record<string, unknown>, sent: [] as Array<{ title: string; body: string }>, posted: [] as Array<{ ref: string; lead: { body: string }; ambition?: string }>, deleted: [] as string[], down: false }));
 vi.mock('$lib/server/extracted-app', () => ({
   postToExtracted: vi.fn(async (_a: string, _p: string, body: (typeof h.posted)[number]) => { h.posted.push(body); return { threadId: 'thread-1', status: 'queued', steps: [{ title: 'Find the real question', status: 'todo' }] }; }),
   getFromExtracted: vi.fn(async () => { if (h.down) throw new Error('down'); return h.run; }),
@@ -38,6 +38,13 @@ beforeEach(async () => {
 afterAll(clean);
 
 describe('a lead', () => {
+  it('says which ambition it is for, when it is for one', async () => {
+    await begin(await lead(), now);
+    await db.update(daydreamThoughts).set({ ambitionId: 'a1' }).where(eq(daydreamThoughts.id, ID));
+    await begin(await lead(), now);
+    expect(h.posted.map((p) => p.ambition)).toEqual([undefined, 'a1']);
+  });
+
   it('goes over with its words and comes back as the note', async () => {
     await begin(await lead(), now);
     expect(h.posted[0]).toMatchObject({ ref: ID, lead: { body: 'They go together.', next: 'Set a reminder' } });

@@ -8,9 +8,9 @@
 // one that has passed is read as stopped, decided when read, so nothing has to
 // sweep after a process that died.
 
-import { and, desc, eq, gte, isNull, or, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, isNull, or, sql } from 'drizzle-orm';
 import { db } from '$lib/db';
-import { jkaiRun } from '$lib/db/schema';
+import { jkaiRun, jkaiThink } from '$lib/db/schema';
 import type { StartedHook } from '$lib/context/activity';
 import { cameOf, cameOfWatch, saysWhatCame, type Made, type PassResult } from './came';
 import { JOBS, findProcess } from './processes';
@@ -106,6 +106,21 @@ export async function endRun(id: string, o: RunEnd = {}): Promise<void> {
         ...(o.error !== undefined ? { error: o.error.slice(0, 500) } : {}),
       })
       .where(and(eq(jkaiRun.id, id), isNull(jkaiRun.endedAt))),
+  );
+}
+
+/**
+ * These threads are about to be deleted. Their long thinks (`jkai_think`, whose
+ * ids their runs carry) go with them, and a run left waiting would say so for
+ * ever. Call it before the delete. Core does the same for its own.
+ */
+export async function endThreadRuns(threadIds: string[]): Promise<void> {
+  if (!threadIds.length) return;
+  await soft('the end of a deleted thread', () =>
+    db
+      .update(jkaiRun)
+      .set({ state: 'stopped', detail: 'Thread deleted', aliveUntil: null, endedAt: new Date() })
+      .where(and(isNull(jkaiRun.endedAt), inArray(jkaiRun.id, db.select({ id: jkaiThink.id }).from(jkaiThink).where(inArray(jkaiThink.conversationId, threadIds))))),
   );
 }
 

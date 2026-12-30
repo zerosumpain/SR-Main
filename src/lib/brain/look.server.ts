@@ -14,6 +14,7 @@ import { quotaGuard } from '$lib/daydream/budget';
 import { resolveDaydreamModel } from '$lib/daydream/model';
 import { parseReply } from '$lib/daydream/think/audit';
 import { createToolbox, renderCard, type Card, type Toolbox } from '$lib/daydream/think/tools';
+import { actCalendar } from '$lib/daydream/act/act.server';
 import { roundUpDay } from '$lib/daydream/act/loops';
 import { DAYDREAM_CHANNELS } from '$lib/daydream/think/notes';
 import { runsOutFirst } from '$lib/daydream/think/ring';
@@ -23,7 +24,9 @@ import { weighedSince } from '$lib/daydream/usage.server';
 import { getLLMClient } from '$lib/llm/client';
 import { runToolLoop } from '$lib/llm/tool-loop';
 import { localDay } from '$lib/owner-data/day';
+import { resolveChatWorkModel } from '$lib/server/models/workload-settings';
 import { notifyOwner } from '$lib/server/notify';
+import { thinkingRequestParams } from '$lib/models/thinking';
 import { DONE_ASK, STILL_ASK, nextLook, rhythm, type Ambition, type Ask, type Under } from './ambitions';
 import { changeAmbition, getAmbition, logAmbition, silenceOf, type Entry } from './ambitions.server';
 import { isHeld } from './hold.server';
@@ -34,7 +37,7 @@ import { offerPlan } from './plans.server';
 import { researchFor, startResearch } from './research.server';
 import { withRun, type Made } from './runs.server';
 import {
-  OUTSIDE_SYSTEM, PLAN_READS, SETTLE_SYSTEM, SIDES, applyVerdict, budgetGiven, insideSystem, outsidePrompt, planTools, readSettle, settlePrompt, sideAt, toolWords,
+  FRAME_SYSTEM, OUTSIDE_SYSTEM, PLAN_READS, SETTLE_SYSTEM, SIDES, applyVerdict, budgetGiven, framePrompt, insideSystem, outsidePrompt, planTools, readSettle, saidByHim, settlePrompt, sideAt, toolWords,
   type Applied, type Side, type Verdict,
 } from './settle';
 import type { PlanView } from './types';
@@ -155,6 +158,8 @@ interface Model {
   client: OpenAI;
   model: string;
   spent: Tokens;
+  /** Puts it together, which is where the judgement is: the model for real work, asked to think. */
+  judge: { client: OpenAI; model: string; deeper: Record<string, unknown> };
 }
 
 async function toolPass(m: Model, toolbox: Toolbox, o: { system: string; user: string; rounds: number; most: number; calls: number }): Promise<string> {
@@ -187,10 +192,15 @@ async function inside(m: Model, a: Ambition, o: { now: Date; today: string; side
   }
   const open = openFinding(a.under);
   if (open) shown.push(toolbox.seed('being_found_out', { id: a.id }, open));
-  const seeded = toolbox.cards.size;
+  // Every look needs to know how his days are filled, so code reads that: what is coming, then what has been.
+  const own = toolbox.cards.size;
+  for (const span of [{ from: 'today', to: '+21d' }, { from: '-30d', to: '-1d' }]) {
+    const { card } = await toolbox.call('diary', span);
+    if (card) shown.push(card);
+  }
   const laid = shown.map(renderCard).join('\n\n');
   const text = await toolPass(m, toolbox, { system: insideSystem(o.today, o.side), user: laid, rounds: 4, most: INSIDE_MOST, calls: INSIDE_CALLS });
-  [...toolbox.cards.keys()].slice(seeded).forEach((id) => citable.add(id));
+  [...toolbox.cards.keys()].slice(own).forEach((id) => citable.add(id));
   const cards = new Map([...toolbox.cards].filter(([id]) => citable.has(id)));
   return { text, laid, cards };
 }
@@ -217,7 +227,9 @@ async function outside(m: Model, a: Ambition, o: { now: Date; today: string; sid
 
   const toolbox = createToolbox({ set: 'research', now: o.now, day: o.today, subject: DEFAULT_SUBJECT });
   const text = await toolPass(m, toolbox, { system: OUTSIDE_SYSTEM, user: outsidePrompt(question, o.today, first ? SIDES[0] : o.side), rounds: 3, most: OUTSIDE_MOST, calls: SEARCHES_MOST });
-  return { text, pages: [...toolbox.cards.values()].map((c) => `${JSON.stringify(c.args)}\n${c.text}`), kept: false };
+  const pages = [...toolbox.cards.values()].map((c) => `${JSON.stringify(c.args)}\n${c.text}`);
+  // Nothing read means nothing to go on: an answer from memory is not one, and the question is still to be asked.
+  return pages.length ? { text, pages, kept: false } : NOTHING_OUTSIDE;
 }
 
 // ── One look ────────────────────────────────────────────────────────────────
@@ -237,10 +249,46 @@ function summary(v: Verdict, applied: Applied, plan: PlanView | null, before: Un
   return parts.length ? parts.join('. ') : 'Nothing new';
 }
 
-async function think(a: Ambition, o: { now: Date; model: Model; ignored: number; claimed: Date; step: (s: { detail: string; stepNo: number }) => Promise<void> }) {
+/**
+ * Before the first look: what to ask the web, and how it will be known, from what
+ * he has said and nothing else. Without it the first look would have no question
+ * to take out and no figure to read, and would come back asking him for both.
+ */
+async function frame(m: Model, a: Ambition, o: { today: string; now: Date; names: () => Promise<His | null> }): Promise<Pick<Verdict, 'outside' | 'measure' | 'refused'>> {
+  const res = await withActivity(TAG, () =>
+    m.client.chat.completions.create({
+      model: m.model,
+      max_tokens: 800,
+      temperature: 0.3,
+      messages: [
+        { role: 'system', content: FRAME_SYSTEM },
+        { role: 'user', content: framePrompt({ today: o.today, said: saidByHim(a.words, a.under), series: seriesList() }) },
+      ],
+    }),
+  );
+  const raw = parseReply(res.choices?.[0]?.message?.content ?? '') as { outside?: unknown; measure?: unknown } | null;
+  if (!raw) return { refused: [] };
+  const v = readSettle(
+    { outside: raw.outside, measure: raw.measure },
+    { words: a.words, under: a.under, his: raw.outside ? await o.names() : null, series: MEASURE_SERIES, cards: new Map(), pages: [], told: [], tools: new Set() },
+  );
+  return { outside: v.outside, measure: v.measure, refused: v.refused };
+}
+
+async function think(before: Ambition, o: { now: Date; model: Model; ignored: number; claimed: Date; step: (s: { detail: string; stepNo: number }) => Promise<void> }) {
   const { now, model: m } = o;
   const today = localDay(now);
   await o.step({ detail: 'Reading your own record', stepNo: 1 });
+
+  // Read once, and only if something is to go out or a question for outside comes back.
+  let read: Promise<His | null> | null = null;
+  const names = () =>
+    (read ??= his().catch((err) => {
+      console.error('[brain] the names not read, so nothing goes outside:', errMsg(err));
+      return null;
+    }));
+  const framed = before.under.outside ? null : await frame(m, before, { today, now, names });
+  const a: Ambition = framed ? { ...before, under: { ...before.under, outside: framed.outside, measure: before.under.measure ?? framed.measure } } : before;
 
   const [rows, looks, told, reading] = await Promise.all([
     db.select().from(jkaiAmbitionLog).where(eq(jkaiAmbitionLog.ambitionId, a.id)).orderBy(desc(jkaiAmbitionLog.at), desc(jkaiAmbitionLog.id)).limit(8),
@@ -254,24 +302,18 @@ async function think(a: Ambition, o: { now: Date; model: Model; ignored: number;
   const side = sideAt(looks);
   const card = ambitionCard(a, rows);
   const mine = await inside(m, a, { now, today, side, card, measure: measureCard(reading, a.under) });
-
-  // Read once, and only if something is to go out or a question for outside comes back.
-  let read: Promise<His | null> | null = null;
-  const names = () =>
-    (read ??= his().catch((err) => {
-      console.error('[brain] the names not read, so nothing goes outside:', errMsg(err));
-      return null;
-    }));
   await o.step({ detail: 'Looking outside', stepNo: 2 });
   const out = await outside(m, a, { now, today, side, names });
 
   await o.step({ detail: 'Putting it together', stepNo: 3 });
-  const tools = planTools({ chat: !!a.conversationId });
+  const calendar = await actCalendar();
+  const tools = planTools({ chat: !!a.conversationId, calendar });
   const res = await withActivity(TAG, () =>
-    m.client.chat.completions.create({
-      model: m.model,
-      max_tokens: 3000,
+    m.judge.client.chat.completions.create({
+      model: m.judge.model,
+      max_tokens: 6000,
       temperature: 0.3,
+      ...m.judge.deeper,
       messages: [
         { role: 'system', content: SETTLE_SYSTEM },
         { role: 'user', content: settlePrompt({ today, card: mine.laid, inside: mine.text, outside: out.text, series: seriesList(), tools: toolWords(tools), reads: toolWords(PLAN_READS), needsMeasure: !a.under.measure }) },
@@ -289,7 +331,13 @@ async function think(a: Ambition, o: { now: Date; model: Model; ignored: number;
     pages: out.pages,
     told: told.map((t) => t.text),
     tools: new Set(Object.keys(tools)),
+    calendar,
   });
+  if (framed) {
+    verdict.outside ??= framed.outside;
+    verdict.measure ??= framed.measure;
+    verdict.refused.push(...framed.refused.map((r) => `at the start, ${r}`));
+  }
   // A measure just settled gets its figures straight away.
   const measured = reading ?? (verdict.measure ? await readMeasure(verdict.measure, a.createdAt, now).catch(() => null) : null);
   return { verdict, reading: measured, web: !!out.text, kept: out.kept };
@@ -380,8 +428,8 @@ export async function lookAt(
   if (!before) return not('That ambition is not there.');
   if (before.state !== 'active') return not('Wake it first.');
   if (await isHeld()) return not('Everything is on hold.');
-  const picked = await resolveDaydreamModel();
-  const verdict = await quotaGuard({ action: TAG, isCodexModel: picked.provider === 'codex', now }).check();
+  const [picked, work] = await Promise.all([resolveDaydreamModel(), resolveChatWorkModel()]);
+  const verdict = await quotaGuard({ action: TAG, isCodexModel: [picked, work].some((p) => p.provider === 'codex'), now }).check();
   if (!verdict.allowed) return not(`Not just now: ${verdict.reason}`);
   const claimed = await claim(before.id, now, trigger);
   if (!claimed) return not('It is being looked at already.');
@@ -399,8 +447,11 @@ export async function lookAt(
     { process: 'jkai:ambitions', title: 'Looking at an ambition', ambitionId: a.id, trigger: trigger === 'him' ? 'him' : 'clock', steps: 3 },
     async ({ id, step }) => {
       o.onStart?.();
-      const { client, model } = await getLLMClient(picked);
-      const m: Model = { client: counted(client, spent), model, spent };
+      const [{ client, model }, judge] = await Promise.all([getLLMClient(picked), getLLMClient(work)]);
+      const m: Model = {
+        client: counted(client, spent), model, spent,
+        judge: { client: counted(judge.client, spent), model: judge.model, deeper: thinkingRequestParams(work.provider, 'medium', work.modelId) },
+      };
       const got = await think(a, { now, model: m, ignored, claimed, step });
       const applied = await keep(a, { now, ...got, ignored, claimed });
       // The ledger has the searches as well.

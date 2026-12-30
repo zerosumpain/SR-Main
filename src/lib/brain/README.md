@@ -135,10 +135,14 @@ question is `amb:<id>:<ask>`. Their answers go through the same functions the ro
 
 ## How a look goes
 
-Three separate calls, so that rule 7 holds. **Inside**: his own things, read-only tools, no web. **Outside**, only when the
+Three separate calls, so that rule 7 holds. Before the first, while there is no question for the web, a small one more (`frame`) is
+given only what he has said, and answers with that question and how it will be known: so the first look already looks outside and reads the
+figure. **Inside**: his own things, read-only tools, no web, with his diary laid out by code. **Outside**, only when the
 ambition has an outside question that this look needs, and always the first time there is one: the web, and nothing but that question. **Settle**: no tools; it is given
 what the first two wrote and answers with a new `now`, questions closed, at most one new question, perhaps one plan. Code
-checks all of it before a word is kept. A look costs about a third of a lead (aim: 100,000 weighed tokens).
+checks all of it before a word is kept. The plan has to do something (at least one `act`; one that only asks is put to him as the question), and
+a diary entry goes in the calendar he chose for jkai's, never one the model named. Settle, and what a plan thinks or writes, run on the model for real work (`resolveChatWorkModel`); the
+rest on the daydream model. A look costs about a third of a lead (aim: 100,000 weighed tokens).
 
 Four thinking slots in five go to the ambition whose look is due. The fifth stays open, so he can still be surprised. With no
 ambition said, everything runs as it did before.

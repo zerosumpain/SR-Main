@@ -66,7 +66,7 @@ export function movesLines(ambitions: readonly Aim[]): string[] {
   return [
     `${MOVES_QUESTION} What he has said he is working towards, in his own words, each with its id:`,
     ...ambitions.map((a) => `  [${a.id}] “${a.words}”${a.under?.now ? ` Where it stands: ${short(a.under.now, 160)}` : ''}${a.under?.limits ? ` Limits: ${short(a.under.limits, 160)}` : ''}`),
-    'Give "moves" the one id, or null. It moves one only if, having read this note, he would do or decide something for it that he would not have otherwise. A shared word, a loose theme or a tidy-up nearby is not enough, and most notes move none.',
+    'Give "moves" the one id, or null. It moves one only if it brings that very thing nearer: it would change what it is measured by, or settle something he has to decide about it. Not because it shares a word or a theme with it, would make use of it, or is work on jkai or the site. Not the ordinary advice of any day, such as a walk or an early night. Most notes move none.',
   ];
 }
 

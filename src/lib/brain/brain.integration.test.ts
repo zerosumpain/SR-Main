@@ -11,14 +11,14 @@ import { desc, eq, inArray, like, sql } from 'drizzle-orm';
 vi.mock('$env/dynamic/private', () => ({ env: process.env }));
 
 import { db } from '$lib/db';
-import { appSettings, jkaiAct, jkaiRun, scheduledCallbacks } from '$lib/db/schema';
+import { appSettings, conversations, jkaiAct, jkaiRun, jkaiThink, scheduledCallbacks } from '$lib/db/schema';
 import { register, unregister } from '$lib/tools/registry-internal';
 import { executeTool } from '$lib/tools/registry';
 import { ownerActionPrincipal, unattendedPrincipal } from '$lib/tools/in-process-principal';
 import { takeBack } from './acts.server';
 import { oneAtATime } from './alone.fixture';
 import { HOLD_KEY, isHeld, setHold } from './hold.server';
-import { endRun, jobRun, loadRuns, pruneRuns, stepRun, withRun, WORKER_GONE } from './runs.server';
+import { endRun, endThreadRuns, jobRun, loadRuns, pruneRuns, stepRun, withRun, WORKER_GONE } from './runs.server';
 import { loadBrain } from './view.server';
 import { BRAIN_SECTIONS } from './types';
 
@@ -112,6 +112,27 @@ describe('runs', () => {
     await endRun(waiting.id);
     await pruneRuns();
     expect((await runsTitled()).some((r) => r.id === waiting.id)).toBe(false);
+  });
+});
+
+describe('a thread that is deleted', () => {
+  it('ends the work it was waiting on, and leaves what had already ended', async () => {
+    const [thread] = await db.insert(conversations).values({ title: TITLE }).returning({ id: conversations.id });
+    const id = (n: string) => `itest-brain-think-${n}`;
+    await db.insert(jkaiThink).values([
+      { id: id('open'), conversationId: thread.id, status: 'waiting', state: {} },
+      { id: id('over'), conversationId: thread.id, status: 'done', state: {} },
+    ]);
+    const row = { process: 'thinks', station: 'think', title: `${TITLE} thread` };
+    await db.insert(jkaiRun).values([
+      { ...row, id: id('open'), state: 'waiting' },
+      { ...row, id: id('over'), state: 'done', endedAt: new Date() },
+      { ...row, id: id('other'), state: 'waiting' },
+    ]);
+    await endThreadRuns([thread.id]);
+    await db.delete(conversations).where(eq(conversations.id, thread.id));
+    const states = Object.fromEntries((await runsTitled()).map((r) => [r.id, r.state]));
+    expect(states).toMatchObject({ [id('open')]: 'stopped', [id('over')]: 'done', [id('other')]: 'waiting' });
   });
 });
 
