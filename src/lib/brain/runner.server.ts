@@ -8,9 +8,9 @@
 // No model here is given a tool that acts, or the choice of one. It writes text,
 // or the arguments of the tool the step already names.
 
-import { and, asc, eq, gte, inArray, lt, sql } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, isNotNull, lt, sql } from 'drizzle-orm';
 import { db } from '$lib/db';
-import { daydreamThoughts, jkaiPlan, jkaiPlanStep, platformEvents } from '$lib/db/schema';
+import { daydreamThoughts, jkaiAct, jkaiPlan, jkaiPlanStep, platformEvents } from '$lib/db/schema';
 import { matchesFilter } from '$lib/events/filter';
 import { dropEmptyOptionalArguments, validateArguments } from '$lib/jkai/grounding/schema';
 import { getLLMClient } from '$lib/llm/client';
@@ -26,13 +26,15 @@ import { loadToolRegistry } from '$lib/tools/load-registry';
 import type { ToolResult } from '$lib/tools/registry-internal';
 import { isHeld } from './hold.server';
 import type { PlanGrant } from './grant.server';
-import { forOutside, type His } from './outside';
-import { asPrepared, detailOf, keptPlan, lapseOffers, noteOnAmbition, originOf, standingsFor, toolFinder, whichOne, writeWords, type Kept, type PlanRow, type StepRow } from './plans.server';
+import { forOutside } from './outside';
+import { his } from './outside.server';
+import { asPrepared, detailOf, keptPlan, lapseOffers, lookAgain, noteOnAmbition, originOf, standingsFor, toolFinder, whichOne, writeWords, type Kept, type PlanRow, type StepRow } from './plans.server';
 import { coveredBy, limitLines, outsideLimits, stepHolds, READ_TRIES, type WaitFor } from './plans';
+import { PLAN_WAITS } from './processes';
 import { canProve, prove } from './proof';
 import { joined, NOTHING, type Holds } from './reads';
 import { researchFor, startResearch } from './research.server';
-import { beginRun, endRun, stepRun } from './runs.server';
+import { beginRun, endRun, stepRun, type Made } from './runs.server';
 import { neverInAPlan, seriousOf } from './serious';
 import type { Limits } from './types';
 
@@ -90,14 +92,6 @@ async function ask(system: string, prompt: string): Promise<string> {
     execute: async () => 'No tools here. Answer in words.',
   });
   return loop.reply.trim();
-}
-
-/** The names that never leave the house. Unreadable, or not there, means nothing goes outside. */
-async function hisNames(): Promise<His> {
-  const found = import.meta.glob<{ his: () => Promise<His> }>('./outside.server.ts');
-  const load = found['./outside.server.ts'];
-  if (!load) throw new Error('the list of names that must stay at home cannot be read');
-  return (await load()).his();
 }
 
 /** A short look on the web, given the outside question and nothing else. */
@@ -303,8 +297,8 @@ async function researchStep(kept: Kept, step: StepRow): Promise<Outcome> {
     if (step.startedAt && Date.now() - step.startedAt.getTime() > RESEARCH_MS) return { state: 'failed', why: 'The research has not come back in a week.' };
     return { state: 'later', result: { researchId: started } };
   }
-  // Only the outside question leaves the house, and only with his things taken out.
-  const question = forOutside(String((step.args as Args | null)?.question ?? ''), await hisNames());
+  // Only the outside question leaves the house, and only with his things taken out. `his` throws when it cannot tell what they are.
+  const question = forOutside(String((step.args as Args | null)?.question ?? ''), await his());
   if (!question) return { state: 'failed', why: 'There was nothing left to ask once your own things were taken out of the question.' };
   const id = plan.ambitionId ? await startResearch({ ambitionId: plan.ambitionId, outside: question }) : null;
   if (id) return { state: 'later', result: { researchId: id } };
@@ -345,6 +339,23 @@ async function push({ plan, steps }: Kept, stepId: string, title: string): Promi
   }
 }
 
+/** What a plan has done so far, for its run: the changes, not the reading and thinking before them. */
+const madeBy = (steps: StepRow[]): Made[] => steps.filter((s) => s.kind === 'act' && s.state === 'done').map((s) => ({ kind: 'act', id: s.id, title: s.title, href: null }));
+
+/** A change seen to have happened goes in his ambition's record, with the way to take it back when there is one. */
+async function noteDone(plan: PlanRow, step: StepRow, proof: string): Promise<void> {
+  if (!plan.ambitionId || step.kind !== 'act') return;
+  const acts = await db
+    .select({ id: jkaiAct.id })
+    .from(jkaiAct)
+    .where(and(eq(jkaiAct.stepId, step.id), eq(jkaiAct.state, 'done'), isNotNull(jkaiAct.undo)))
+    .orderBy(asc(jkaiAct.id))
+    .catch(() => []);
+  if (acts.length < 2) return noteOnAmbition(plan, 'act', `${step.title}: ${proof}`, acts.length ? { undo: acts[0].id } : {});
+  // Each has its own way back.
+  for (const [i, act] of acts.entries()) await noteOnAmbition(plan, 'act', `${step.title}, ${i + 1} of ${acts.length}: ${proof}`, { undo: act.id });
+}
+
 const running = (planId: string) => and(eq(jkaiPlan.id, planId), eq(jkaiPlan.state, 'running'));
 
 async function fail(kept: Kept, stepId: string, why: string, unsure: boolean): Promise<void> {
@@ -356,8 +367,9 @@ async function fail(kept: Kept, stepId: string, why: string, unsure: boolean): P
   if (!rows.length) return;
   await db.update(jkaiPlanStep).set({ state: 'skipped', endedAt: now }).where(and(eq(jkaiPlanStep.planId, plan.id), inArray(jkaiPlanStep.state, ['todo', 'waiting'])));
   const { runId } = detailOf(plan);
-  if (runId) await endRun(runId, { state: 'failed', error: why });
-  await noteOnAmbition(plan, 'state', `${plan.title} stopped part way. ${why}`);
+  if (runId) await endRun(runId, { state: 'failed', error: why, made: madeBy(kept.steps) });
+  await noteOnAmbition(plan, 'state', `Stopped part way: ${plan.title.replace(/[.!?]?$/, '.')} ${why}`);
+  await lookAgain(plan);
   if (plan.state === 'running') await push(kept, stepId, 'A plan has stopped');
 }
 
@@ -383,8 +395,9 @@ async function finishPlans(): Promise<void> {
     .returning();
   for (const plan of rows) {
     const { runId } = detailOf(plan);
-    if (runId) await endRun(runId, { state: 'done', detail: plan.title });
-    await noteOnAmbition(plan, 'act', `Done: ${plan.title}`);
+    if (runId) await endRun(runId, { state: 'done', detail: plan.title, made: madeBy((await keptPlan(plan.id))?.steps ?? []) });
+    await noteOnAmbition(plan, 'act', `Finished: ${plan.title}`);
+    await lookAgain(plan);
     await noteWasUseful(plan);
   }
 }
@@ -431,8 +444,9 @@ async function settle(planId: string, step: StepRow, worker: string, out: Outcom
     });
     if (!stopped) return;
     const { runId } = detailOf(kept.plan);
-    if (runId) await endRun(runId, { state: 'waiting', detail: 'Waiting for you' });
+    if (runId) await endRun(runId, { state: 'waiting', detail: PLAN_WAITS });
     ran.waiting++;
+    await noteOnAmbition(kept.plan, 'state', o.kind === 'yes' ? `Waiting for your yes to the exact words: ${step.title}` : `Asked you: ${o.text}`);
     await push(kept, step.id, 'A plan needs you');
     return;
   }
@@ -441,6 +455,7 @@ async function settle(planId: string, step: StepRow, worker: string, out: Outcom
   if (!rows.length) return;
   if (o.state === 'done') {
     ran.done++;
+    await noteDone(kept.plan, step, o.proof ?? '');
     return;
   }
   ran[o.state]++;

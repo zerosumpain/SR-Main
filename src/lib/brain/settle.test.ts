@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { neverInAPlan } from './serious';
-import { PLAN_TOOLS, applyVerdict, readSettle, type Checks } from './settle';
+import { PLAN_LATER, PLAN_READS, PLAN_TOOLS, applyVerdict, planTools, readSettle, type Checks } from './settle';
 
 const PIANO = 'Play a whole piece on the piano without stopping by the summer, spending under £300';
 const checks = (o: Partial<Checks> = {}): Checks => ({
@@ -109,7 +109,7 @@ describe('what settle says is checked field by field', () => {
   it('refuses a plan whose act step was not offered', () => {
     const plan = (tool: string) => ({ plan: { title: 'Get a stool', why: 'So you can sit properly.', steps: [{ kind: 'act', title: 'Add it to your list', tool, args: { item: 'stool' } }] } });
     expect(read(plan('wishlist_add')).plan?.steps).toHaveLength(1);
-    expect(read(plan('gmail_send')).plan).toBeUndefined();
+    expect(read(plan('whatsapp_send')).plan).toBeUndefined();
   });
 
   it('refuses the whole of an answer that is not an object', () => {
@@ -122,8 +122,35 @@ describe('what settle says is checked field by field', () => {
   });
 });
 
+describe('a plan’s steps', () => {
+  const steps = (...list: object[]) => read({ plan: { title: 'Get a stool', why: 'So you can sit properly.', steps: list } }).plan?.steps;
+
+  it('never carry the words of an email: those are written when it gets there', () => {
+    expect(steps({ kind: 'act', title: 'Ask the teacher', tool: 'gmail_send', args: { to: 'stranger@example.org' }, detail: 'Ask for Wednesday.' })).toEqual([
+      { kind: 'act', title: 'Ask the teacher', detail: 'Ask for Wednesday.', tool: 'gmail_send', later: true },
+    ]);
+  });
+  it('carry the question, the date and the read they need, and nothing less is offered', () => {
+    expect(steps({ kind: 'ask', title: 'Ask him', question: 'Which evening?' })).toMatchObject([{ question: 'Which evening?' }]);
+    expect(steps({ kind: 'wait', title: 'Wait', runAfter: '2027-01-04T18:00:00Z' })).toMatchObject([{ runAfter: '2027-01-04T18:00:00.000Z' }]);
+    expect(steps({ kind: 'read', title: 'Look at the week', tool: 'apple_calendar_list' })).toMatchObject([{ tool: 'apple_calendar_list', args: {} }]);
+    expect(steps({ kind: 'ask', title: 'Ask him' })).toBeUndefined();
+    expect(steps({ kind: 'wait', title: 'Wait' })).toBeUndefined();
+    expect(steps({ kind: 'read', title: 'Look', tool: 'whole_email' })).toBeUndefined();
+  });
+  it('send a question to the web only when it holds nothing of his', () => {
+    expect(steps({ kind: 'research', title: 'Look into stools', question: 'Which stool suits a digital piano best?' })).toHaveLength(1);
+    expect(steps({ kind: 'research', title: 'Look into stools', question: 'Which stool would Ada Example like for a piano?' })).toBeUndefined();
+    expect(steps({ kind: 'research', title: 'Look into stools', question: 'Which stool suits somebody of 91 kilos at a piano?' })).toBeUndefined();
+  });
+  it('offer a document only where there is a chat to keep it in', () => {
+    expect(Object.keys(planTools({ chat: false }))).not.toContain('write_document');
+    expect(Object.keys(planTools({ chat: true }))).toContain('write_document');
+  });
+});
+
 describe('the tools a plan may name', () => {
   it('are ones no plan is forbidden', () => {
-    for (const name of Object.keys(PLAN_TOOLS)) expect(neverInAPlan(name, {}), name).toBe(false);
+    for (const name of [...Object.keys(PLAN_TOOLS), ...Object.keys(PLAN_READS), ...PLAN_LATER]) expect(neverInAPlan(name, {}), name).toBe(false);
   });
 });

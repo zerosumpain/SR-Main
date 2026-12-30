@@ -30,36 +30,14 @@ import { isHeld } from './hold.server';
 import { MEASURE_SERIES, readMeasure, seriesList, type Reading } from './measure.server';
 import { forOutside, type His } from './outside';
 import { his } from './outside.server';
+import { offerPlan } from './plans.server';
 import { researchFor, startResearch } from './research.server';
 import { withRun, type Made } from './runs.server';
 import {
-  OUTSIDE_SYSTEM, PLAN_TOOLS, PLAN_WORDS, SETTLE_SYSTEM, SIDES, applyVerdict, budgetGiven, insideSystem, outsidePrompt, readSettle, settlePrompt, sideAt,
-  type Applied, type OfferedByLook, type Side, type Verdict,
+  OUTSIDE_SYSTEM, PLAN_READS, SETTLE_SYSTEM, SIDES, applyVerdict, budgetGiven, insideSystem, outsidePrompt, planTools, readSettle, settlePrompt, sideAt, toolWords,
+  type Applied, type Side, type Verdict,
 } from './settle';
 import type { PlanView } from './types';
-
-export type { OfferedByLook };
-
-// ── The one seam to plans ───────────────────────────────────────────────────
-
-export interface PlansSeam {
-  offerPlan?: (o: OfferedByLook) => Promise<unknown>;
-  loadPlan?: (id: string) => Promise<PlanView | null>;
-}
-
-/**
- * `plans.server`, or null while there is no such module. A glob, because an
- * import of a file that is not there does not compile; called inside the
- * function, so a bundle built without Vite answers null and loads.
- */
-export async function plansModule(): Promise<PlansSeam | null> {
-  try {
-    const load = import.meta.glob('./plans.server.ts')['./plans.server.ts'];
-    return load ? ((await load()) as PlansSeam) : null;
-  } catch {
-    return null;
-  }
-}
 
 // ── What a look costs ───────────────────────────────────────────────────────
 
@@ -246,13 +224,14 @@ async function outside(m: Model, a: Ambition, o: { now: Date; today: string; sid
 
 const things = (n: number) => `${n} ${n === 1 ? 'thing' : 'things'}`;
 
-function summary(v: Verdict, applied: Applied, offered: boolean, before: Under): string {
+function summary(v: Verdict, applied: Applied, plan: PlanView | null, before: Under): string {
   const parts = [
     v.findings.length && `Found ${things(v.findings.length)}`,
     applied.asked && 'Asked you one thing',
     v.closed.length && `Answered ${v.closed.length === 1 ? 'one' : v.closed.length} of its own questions`,
     v.measure && !before.measure && 'Settled how it will be known',
-    offered && 'Offered a plan',
+    // One that only reads and thinks, or keeps to what he lets it do, begins without a press.
+    plan && (plan.state === 'offered' ? 'Offered a plan' : 'Began a plan'),
   ].filter(Boolean);
   if (!parts.length && applied.changed) return 'Brought where it stands up to date';
   return parts.length ? parts.join('. ') : 'Nothing new';
@@ -287,6 +266,7 @@ async function think(a: Ambition, o: { now: Date; model: Model; ignored: number;
   const out = await outside(m, a, { now, today, side, names });
 
   await o.step({ detail: 'Putting it together', stepNo: 3 });
+  const tools = planTools({ chat: !!a.conversationId });
   const res = await withActivity(TAG, () =>
     m.client.chat.completions.create({
       model: m.model,
@@ -294,20 +274,21 @@ async function think(a: Ambition, o: { now: Date; model: Model; ignored: number;
       temperature: 0.3,
       messages: [
         { role: 'system', content: SETTLE_SYSTEM },
-        { role: 'user', content: settlePrompt({ today, card: mine.laid, inside: mine.text, outside: out.text, series: seriesList(), tools: PLAN_WORDS, needsMeasure: !a.under.measure }) },
+        { role: 'user', content: settlePrompt({ today, card: mine.laid, inside: mine.text, outside: out.text, series: seriesList(), tools: toolWords(tools), reads: toolWords(PLAN_READS), needsMeasure: !a.under.measure }) },
       ],
     }),
   );
-  const raw = parseReply(res.choices?.[0]?.message?.content ?? '') as { outside?: unknown } | null;
+  const raw = parseReply(res.choices?.[0]?.message?.content ?? '') as { outside?: unknown; plan?: unknown } | null;
   const verdict = readSettle(raw, {
     words: a.words,
     under: a.under,
-    his: raw?.outside ? await names() : null,
+    // A question for the web is checked against the names: the look's own, or one in its plan.
+    his: raw?.outside || JSON.stringify(raw?.plan ?? '').includes('"research"') ? await names() : null,
     series: MEASURE_SERIES,
     cards: mine.cards,
     pages: out.pages,
     told: told.map((t) => t.text),
-    tools: new Set(Object.keys(PLAN_TOOLS)),
+    tools: new Set(Object.keys(tools)),
   });
   // A measure just settled gets its figures straight away.
   const measured = reading ?? (verdict.measure ? await readMeasure(verdict.measure, a.createdAt, now).catch(() => null) : null);
@@ -372,29 +353,27 @@ async function warn(id: string, findings: Verdict['findings'], now: Date): Promi
   });
 }
 
-async function offer(ambitionId: string, plan: NonNullable<Verdict['plan']>, given?: PlansSeam['offerPlan']): Promise<boolean> {
+/** Its plan, put to him through the same door as any other. Null when it was not. */
+async function offer(a: Ambition, plan: NonNullable<Verdict['plan']>, look: string): Promise<PlanView | null> {
   try {
     const [open] = await db
       .select({ id: jkaiPlan.id })
       .from(jkaiPlan)
-      .where(and(eq(jkaiPlan.ambitionId, ambitionId), inArray(jkaiPlan.state, ['offered', 'running', 'waiting'])))
+      .where(and(eq(jkaiPlan.ambitionId, a.id), inArray(jkaiPlan.state, ['offered', 'running', 'waiting'])))
       .limit(1);
     // One at a time: the last one is still his to answer.
-    if (open) return false;
-    const offerPlan = given ?? (await plansModule())?.offerPlan;
-    if (!offerPlan) return false;
-    await offerPlan({ ambitionId, ...plan });
-    return true;
+    if (open) return null;
+    return await offerPlan({ ...plan, ambitionId: a.id, origin: { look, ...(a.conversationId ? { thread: a.conversationId } : {}) } });
   } catch (err) {
     console.error('[brain] the plan not offered:', errMsg(err));
-    return false;
+    return null;
   }
 }
 
 export async function lookAt(
   ambition: Pick<Ambition, 'id'>,
   now: Date,
-  o: { trigger?: 'clock' | 'him'; onStart?: () => void; offerPlan?: PlansSeam['offerPlan'] } = {},
+  o: { trigger?: 'clock' | 'him'; onStart?: () => void } = {},
 ): Promise<LookResult> {
   const trigger = o.trigger ?? 'clock';
   const before = await getAmbition(ambition.id);
@@ -418,7 +397,7 @@ export async function lookAt(
   const began = new Date();
   return withRun<LookResult & { made: Made[]; kept?: boolean }>(
     { process: 'jkai:ambitions', title: 'Looking at an ambition', ambitionId: a.id, trigger: trigger === 'him' ? 'him' : 'clock', steps: 3 },
-    async ({ step }) => {
+    async ({ id, step }) => {
       o.onStart?.();
       const { client, model } = await getLLMClient(picked);
       const m: Model = { client: counted(client, spent), model, spent };
@@ -427,15 +406,15 @@ export async function lookAt(
       // The ledger has the searches as well.
       const weighed = Math.round(Math.max(weigh(spent), await weighedSince(TAG, began).catch(() => 0)));
       if (!applied) return { looked: true, said: 'Set aside: you changed the words', weighed, made: [] };
-      const offered = got.verdict.plan ? await offer(a.id, got.verdict.plan, o.offerPlan) : false;
-      const said = summary(got.verdict, applied, offered, a.under);
+      const plan = got.verdict.plan ? await offer(a, got.verdict.plan, id) : null;
+      const said = summary(got.verdict, applied, plan, a.under);
       await logAmbition(a.id, 'look', said);
       await warn(a.id, got.verdict.findings, now);
       if (got.verdict.refused.length) console.warn(`[brain] a look had fields refused: ${got.verdict.refused.join('; ')}`);
       const made: Made[] = [
         ...got.verdict.findings.map((f, i) => ({ kind: 'finding', id: String(i + 1), title: 'Something found', href: f.href ?? null })),
         ...(applied.asked ? [{ kind: 'question', id: applied.asked.id, title: 'A question for you', href: null }] : []),
-        ...(offered ? [{ kind: 'proposal', id: a.id, title: 'A plan', href: null }] : []),
+        ...(plan ? [{ kind: 'proposal', id: plan.id, title: 'A plan', href: null }] : []),
       ];
       return { looked: true, said, weighed, made, kept: got.kept };
     },

@@ -108,7 +108,12 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 // jkai's records (brain/brain.integration, 2026-12-30): a quiet pass leaves no
 // run, a change made through a tool is written before and after, and Hold is
 // read from the table. Its rows go after the run.
-const INTEGRATION_FILES = 47;
+// jkai's ambitions, plans and round-up (brain/ambitions, plans, roundup, whole,
+// 2026-12-30) need the real locks: two workers and one step, a yes to a version
+// that has moved on, a look claimed once. `whole` follows one made-up ambition
+// from the sentence to Undo. Models, diary, mail and web are faked; they take
+// turns (brain/alone.fixture), and their rows go after the run.
+const INTEGRATION_FILES = 51;
 
 function tracked(pattern: string): string[] {
 	return execFileSync('git', ['ls-files', pattern], { cwd: ROOT, encoding: 'utf8' })

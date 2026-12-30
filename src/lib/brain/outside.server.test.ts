@@ -16,7 +16,7 @@ vi.mock('$lib/db', () => {
   };
 });
 vi.mock('$lib/calendar/read', () => ({
-  readCalendar: vi.fn(async () => ({ ...h.calendar, events: [{ title: 'Piano with Bea' }, { title: 'Dentist' }], hidden: [] })),
+  readCalendar: vi.fn(async () => ({ ...h.calendar, events: [{ title: 'Piano with Bea' }, { title: 'Dentist', location: 'The Old Forge, 1 Hill Street, London' }], hidden: [] })),
 }));
 
 import { his } from './outside.server';
@@ -27,10 +27,10 @@ beforeEach(() => {
 });
 
 describe('the names that stay at home', () => {
-  it('are people, named places and diary titles of more than a word', async () => {
+  it('are people, named places, diary titles of more than a word and the name of where they are', async () => {
     const out = await his();
     expect(out.people).toEqual(['Ada Example', 'Adie']);
-    expect(out.named).toEqual(['Hill Street Music', 'Piano with Bea']);
+    expect(out.named).toEqual(['Hill Street Music', 'Piano with Bea', 'The Old Forge']);
   });
 
   it('throws when the graph or any part of the diary cannot be read', async () => {

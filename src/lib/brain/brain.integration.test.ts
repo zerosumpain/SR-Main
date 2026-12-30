@@ -16,6 +16,7 @@ import { register, unregister } from '$lib/tools/registry-internal';
 import { executeTool } from '$lib/tools/registry';
 import { ownerActionPrincipal, unattendedPrincipal } from '$lib/tools/in-process-principal';
 import { takeBack } from './acts.server';
+import { oneAtATime } from './alone.fixture';
 import { HOLD_KEY, isHeld, setHold } from './hold.server';
 import { endRun, jobRun, loadRuns, pruneRuns, stepRun, withRun, WORKER_GONE } from './runs.server';
 import { loadBrain } from './view.server';
@@ -40,6 +41,8 @@ register({
     return { success: true, data: { message: 'Done it' } };
   },
 });
+
+await oneAtATime();
 
 // A hold already set in this database is put back afterwards.
 const [held] = await db.select().from(appSettings).where(eq(appSettings.key, HOLD_KEY));

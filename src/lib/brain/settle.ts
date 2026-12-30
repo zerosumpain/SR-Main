@@ -12,6 +12,7 @@ import { tellingWords } from '$lib/daydream/mail-words';
 import { DONE_ASK, STILL_ASK, type Ask, type Under } from './ambitions';
 import { forOutside, type His } from './outside';
 import { neverInAPlan } from './serious';
+import type { OfferPlan, OfferStep } from './plans';
 import type { AmbitionUnder, StepKind } from './types';
 
 /** Each look comes at it from another side. `web` says whether that side needs the outside world. */
@@ -38,7 +39,7 @@ export const outsidePrompt = (question: string, today: string, side: Side): stri
 
 export const SETTLE_SYSTEM = `You keep jkai's notes under something one person wants. ${DATA} Plain British English, short and concrete, no dashes as punctuation, call him "you". Reply with one JSON object and nothing else.`;
 
-export function settlePrompt(o: { today: string; card: string; inside: string; outside: string; series: string; tools: string; needsMeasure: boolean }): string {
+export function settlePrompt(o: { today: string; card: string; inside: string; outside: string; series: string; tools: string; reads: string; needsMeasure: boolean }): string {
   return `Today is ${o.today}.
 
 WHAT HE WANTS, AND WHERE IT STOOD
@@ -60,7 +61,13 @@ ${o.needsMeasure ? `"measure": how it will be known: {"kind":"series"|"money"|"d
 "ask": at most one question for him, ending "?". Only something nobody else could answer, and only when his answer changes what is done next. Never "how is it going".
 "findings": up to 3 new things that change what he would do or decide: [{"text":"…","from":"C3"}], "from" being a card id from his record or the link of a page found outside. Every figure in the text must be in that source. If it runs out, say so and give the day. Nothing he has said himself, nothing everybody knows, nothing already in the list above.
 "nextHours": when another look is worth it, 6 to 168. 24 is usual. Sooner only when something is about to change, later when nothing is likely to.
-"plan": only when there is something jkai can do that would really take him further, at most one, for him to say yes to. Not a reminder to do it all himself, and not a tidy-up. "title" is the act as a sentence, "why" one line on what it does for this. {"title":"…","why":"…","steps":[{"kind":"read"|"think"|"research"|"act"|"ask"|"wait","title":"…","detail":"…","tool":"…","args":{}}]}. An "act" step needs a tool from this list, with its arguments: ${o.tools || 'none, so offer no act step'}.`;
+"plan": only when there is something jkai can do that would really take him further, at most one, for him to say yes to. Not a reminder to do it all himself, and not a tidy-up. "title" is the act as a sentence, "why" one line on what it does for this. {"title":"…","why":"…","steps":[{"kind":"read"|"think"|"research"|"act"|"ask"|"wait","title":"…"}]}, with "detail" on any step that needs more than its title, and:
+- "act": "tool" and "args", from this list: ${o.tools || 'none, so offer no act step'}. Times as 2027-01-04T18:00:00Z. A calendar has to be one named above.
+- An email is an "act" with "tool": "gmail_send", "later": true and no "args". "detail" says who it goes to and what it should say. It is written when the plan gets there, and he reads it before it goes. Only to somebody his own record shows he deals with.
+- "read": "tool" and "args", from this list: ${o.reads}.
+- "ask": "question", for him to answer in words. "research": "question", for the open web, under the same rules as "outside" above.
+- "wait": "runAfter", the date and time it goes on.
+Each step waits for the one before it and is given what the earlier ones found.`;
 }
 
 /**
@@ -74,22 +81,16 @@ export const PLAN_TOOLS: Readonly<Record<string, string>> = {
   wishlist_add: 'ask',
   write_document: 'filename, content',
 };
-export const PLAN_WORDS = Object.entries(PLAN_TOOLS).map(([name, args]) => `${name}(${args})`).join('; ');
-
-/** A step and a plan as a look offers them: the shape `offerPlan` takes. */
-export interface OfferedStep {
-  kind: StepKind;
-  title: string;
-  detail?: string;
-  tool?: string;
-  args?: Record<string, unknown>;
-}
-export interface OfferedByLook {
-  ambitionId: string;
-  title: string;
-  why: string;
-  steps: OfferedStep[];
-}
+/** The act whose words are always written when the plan gets there, and read by him before it is done. */
+export const PLAN_LATER: ReadonlySet<string> = new Set(['gmail_send']);
+/** What a plan may read on the way. */
+export const PLAN_READS: Readonly<Record<string, string>> = {
+  gmail_search: 'query, as Gmail search words',
+  apple_calendar_list: 'dateRangeStart, dateRangeEnd',
+};
+export const toolWords = (tools: Readonly<Record<string, string>>): string => Object.entries(tools).map(([name, args]) => `${name}(${args})`).join('; ');
+/** The acts a look may offer. A document is kept in a chat, so there has to be one to keep it in. */
+export const planTools = (o: { chat: boolean }): Record<string, string> => Object.fromEntries(Object.entries(PLAN_TOOLS).filter(([name]) => o.chat || name !== 'write_document'));
 
 export interface Finding {
   text: string;
@@ -109,7 +110,7 @@ export interface Verdict {
   ask?: string;
   findings: Finding[];
   nextHours: number | null;
-  plan?: Omit<OfferedByLook, 'ambitionId'>;
+  plan?: Pick<OfferPlan, 'title' | 'why' | 'steps'>;
   /** Fields refused, and why. Kept in the run's record. */
   refused: string[];
 }
@@ -180,13 +181,13 @@ const STEPS_MAX = 8;
 const OPEN_ASKS_MAX = 2;
 const FINDING_MAX = 4;
 
-function planOf(v: unknown, tools: ReadonlySet<string>): Verdict['plan'] | string {
+function planOf(v: unknown, tools: ReadonlySet<string>, keptIn: (question: string) => string | null): Verdict['plan'] | string {
   const p = object(v);
   const title = text(p?.title, 120);
   const why = text(p?.why, 240);
   const raw = list(p?.steps);
   if (!title || !why || !raw.length || raw.length > STEPS_MAX) return 'it needs a title, a why and one to eight steps';
-  const steps: OfferedStep[] = [];
+  const steps: OfferStep[] = [];
   for (const item of raw) {
     const s = object(item);
     const kind = KINDS.find((k) => k === s?.kind);
@@ -195,11 +196,29 @@ function planOf(v: unknown, tools: ReadonlySet<string>): Verdict['plan'] | strin
     const tool = typeof s.tool === 'string' ? s.tool.trim() : '';
     const args = s.args === undefined || s.args === null ? null : object(s.args);
     if (s.args && !args) return 'a step has arguments that are not named';
-    if (kind === 'act' && !tool) return 'an act step names no tool';
-    if (tool && !tools.has(tool)) return `a step names a tool that was not offered`;
-    if (tool && neverInAPlan(tool, args ?? {})) return 'a step does something no plan may';
     const detail = text(s.detail, 600);
-    steps.push({ kind, title: said, ...(detail ? { detail } : {}), ...(tool ? { tool, args: args ?? {} } : {}) });
+    const step: OfferStep = { kind, title: said, ...(detail ? { detail } : {}) };
+    if (kind === 'act' || kind === 'read') {
+      if (!tool) return 'an act or a read names no tool';
+      const later = kind === 'act' && PLAN_LATER.has(tool);
+      if (!later && !(kind === 'read' ? Object.hasOwn(PLAN_READS, tool) : tools.has(tool))) return 'a step names a tool that was not offered';
+      if (neverInAPlan(tool, args ?? {})) return 'a step does something no plan may';
+      // Whatever arguments came with it: the words of a message are written when the plan gets there.
+      Object.assign(step, later ? { tool, later: true } : { tool, args: args ?? {} });
+    }
+    if (kind === 'ask' || kind === 'research') {
+      const question = text(s.question, 600);
+      if (!question) return 'a step has no question';
+      const why = kind === 'research' ? keptIn(question) : null;
+      if (why) return `a question for the web: ${why}`;
+      step.question = question;
+    }
+    if (kind === 'wait' || s.runAfter) {
+      const at = typeof s.runAfter === 'string' ? Date.parse(s.runAfter) : NaN;
+      if (Number.isNaN(at)) return 'a step has no date to wait for';
+      step.runAfter = new Date(at).toISOString();
+    }
+    steps.push(step);
   }
   return { title, why, steps };
 }
@@ -239,18 +258,22 @@ export function readSettle(raw: unknown, c: Checks): Verdict {
     else if (!allIn(limits, said) || words.filter((w) => his.has(w)).length * 2 < words.length) refuse('limits', 'not something he said');
     else out.limits = limits;
   }
-  if (given('outside') && !c.under.outsideHis) {
-    const question = text(v.outside, 600);
+  /** Why a question may not go out, or null. */
+  const keptIn = (question: string): string | null => {
+    if (!c.his) return 'the names that must stay at home could not be read';
     const limits = out.limits ?? c.under.limits;
     // A figure goes out only when it is one he gave, or a year: the rest came from his record. One measured by
     // his own daily record sends no figure at all: what he said there is about his body.
     const daily = [c.under.measure?.kind, object(v.measure)?.kind].includes('series');
     const his = daily ? new Set<number>() : numbersIn(`${c.words} ${limits ?? ''}`);
-    const stray = [...numbersIn(question ?? '')].some((n) => !his.has(n) && (n < 2000 || n > 2100));
-    if (!question || question.length < 20) refuse('outside', 'too short or too long');
-    else if (!c.his) refuse('outside', 'the names that must stay at home could not be read');
-    else if (stray || ABOUT_HIM.test(question) || forOutside(question, c.his, { budget: budgetGiven(question, c.words, limits) }) !== tidy(question)) refuse('outside', 'it holds something of his');
-    else out.outside = question;
+    const stray = [...numbersIn(question)].some((n) => !his.has(n) && (n < 2000 || n > 2100));
+    return stray || ABOUT_HIM.test(question) || forOutside(question, c.his, { budget: budgetGiven(question, c.words, limits) }) !== tidy(question) ? 'it holds something of his' : null;
+  };
+  if (given('outside') && !c.under.outsideHis) {
+    const question = text(v.outside, 600);
+    const why = !question || question.length < 20 ? 'too short or too long' : keptIn(question);
+    if (why) refuse('outside', why);
+    else out.outside = question!;
   }
   if (given('measure') && !c.under.measure) {
     const m = object(v.measure);
@@ -315,7 +338,7 @@ export function readSettle(raw: unknown, c: Checks): Verdict {
 
   if (typeof v.nextHours === 'number' && Number.isFinite(v.nextHours)) out.nextHours = Math.min(168, Math.max(6, Math.round(v.nextHours)));
   if (given('plan')) {
-    const plan = planOf(v.plan, c.tools);
+    const plan = planOf(v.plan, c.tools, keptIn);
     if (typeof plan === 'string') refuse('plan', plan);
     else out.plan = plan;
   }

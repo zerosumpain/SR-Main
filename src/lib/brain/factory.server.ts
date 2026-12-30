@@ -10,7 +10,7 @@ import { instantAtLocalTime, withinActiveHours, wallClock } from '$lib/constants
 import { hiddenFault } from './came';
 import { factoryHeadline } from './headline';
 import { isHeld } from './hold.server';
-import { JOBS, PROCESSES, processOf, runsWhenHeld, type ProcessDef } from './processes';
+import { JOBS, PLAN_WAITS, PLAN_WORK, PROCESSES, processOf, runsWhenHeld, type ProcessDef } from './processes';
 import { WORKER_GONE, workerGone } from './runs.server';
 import { STATIONS, type BrainView, type ProcessView, type Station } from './types';
 
@@ -172,10 +172,10 @@ async function loadProcessRuns(now: Date): Promise<Map<string, ProcessRuns>> {
       FROM jkai_run WHERE started_at >= ${startOfDay(now).toISOString()}::timestamptz GROUP BY process
     `),
     db.execute(sql`
-      SELECT DISTINCT ON (process) process, title, detail, state, alive_until, started_at
+      SELECT DISTINCT ON (process) process, plan_id, title, detail, state, alive_until, started_at
       FROM jkai_run WHERE started_at >= ${since.toISOString()}::timestamptz ORDER BY process, started_at DESC
     `),
-    db.execute(sql`SELECT process, title, detail, state, alive_until FROM jkai_run WHERE state IN ('running', 'waiting')`),
+    db.execute(sql`SELECT process, plan_id, title, detail, state, alive_until FROM jkai_run WHERE state IN ('running', 'waiting')`),
   ]);
   const out = new Map<string, ProcessRuns>();
   const of = (key: unknown) => {
@@ -185,12 +185,17 @@ async function loadProcessRuns(now: Date): Promise<Map<string, ProcessRuns>> {
     return p;
   };
   type Row = Record<string, unknown>;
+  // A plan's run is called what the plan is called and says which step it is on: here it says neither.
+  const named = (r: Row) => ({
+    title: r.plan_id ? PLAN_WORK : String(r.title),
+    detail: r.plan_id && r.detail !== PLAN_WAITS ? null : ((r.detail as string | null) ?? null),
+  });
   for (const r of counted.rows as Row[]) of(r.process).today = { runs: Number(r.runs), made: Number(r.made), failed: Number(r.failed) };
   for (const r of latest.rows as Row[]) {
-    of(r.process).latest = { title: String(r.title), detail: (r.detail as string | null) ?? null, state: String(r.state), aliveUntil: date(r.alive_until), startedAt: date(r.started_at)! };
+    of(r.process).latest = { ...named(r), state: String(r.state), aliveUntil: date(r.alive_until), startedAt: date(r.started_at)! };
   }
   for (const r of open.rows as Row[]) {
-    of(r.process).open.push({ title: String(r.title), detail: (r.detail as string | null) ?? null, state: String(r.state), aliveUntil: date(r.alive_until) });
+    of(r.process).open.push({ ...named(r), state: String(r.state), aliveUntil: date(r.alive_until) });
   }
   return out;
 }

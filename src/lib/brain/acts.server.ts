@@ -13,6 +13,7 @@
 import { and, eq, isNull } from 'drizzle-orm';
 import { db } from '$lib/db';
 import { jkaiAct } from '$lib/db/schema';
+import { noteTakenBack } from './ambitions.server';
 import { scrub } from './scrub';
 import type { Undo } from './undo';
 
@@ -115,7 +116,12 @@ export async function takeBack(actId: number): Promise<{ ok: true; said: string 
   if (!claimed.length) return { ok: false, reason: 'That has already been taken back.' };
 
   const result = await runUndo(undo.tool, undo.args).catch((err): Said => ({ success: false, error: why(err) }));
-  if (result.success) return { ok: true, said: 'Taken back.' };
+  if (result.success) {
+    const { ambitionId } = act;
+    // It has been taken back whether or not that could be written down.
+    if (ambitionId) await noteTakenBack({ ...act, ambitionId }).catch((err) => console.error('[brain] what was taken back not noted:', why(err)));
+    return { ok: true, said: 'Taken back.' };
+  }
   await db.update(jkaiAct).set({ undoneAt: null }).where(eq(jkaiAct.id, actId));
   return { ok: false, reason: `It could not be taken back: ${result.error ?? 'no reason was given'}` };
 }

@@ -72,9 +72,10 @@ vi.mock('$lib/llm/client', () => ({
 }));
 
 import { db } from '$lib/db';
-import { conversations, jkaiAct, jkaiAmbition, jkaiAmbitionLog, jkaiRun, orchestratorChats } from '$lib/db/schema';
+import { conversations, jkaiAct, jkaiAmbition, jkaiAmbitionLog, jkaiPlan, jkaiRun, orchestratorChats } from '$lib/db/schema';
 import { executeTool } from '$lib/tools/registry';
 import { ownerActionPrincipal, unattendedPrincipal } from '$lib/tools/in-process-principal';
+import { oneAtATime } from './alone.fixture';
 import {
   answerAsk, changeAmbition, dueAmbition, getAmbition, loadAmbitionPage, rewordAmbition, sayAmbition, setAmbitionState,
 } from './ambitions.server';
@@ -90,6 +91,7 @@ async function clear(): Promise<void> {
   const ids = (await mine()).map((a) => a.id);
   if (ids.length) {
     await db.delete(jkaiRun).where(inArray(jkaiRun.ambitionId, ids));
+    await db.delete(jkaiPlan).where(inArray(jkaiPlan.ambitionId, ids));
     await db.delete(jkaiAmbition).where(inArray(jkaiAmbition.id, ids));
   }
   await db.delete(orchestratorChats).where(eq(orchestratorChats.conversationId, THREAD));
@@ -98,6 +100,7 @@ async function clear(): Promise<void> {
 }
 
 await clear();
+await oneAtATime();
 afterAll(clear);
 beforeEach(async () => {
   await clear();
@@ -214,17 +217,13 @@ describe('a look', () => {
     expect(await lookAt(a, new Date())).toMatchObject({ looked: false, said: 'It is being looked at already.' });
   });
 
-  it('hands a plan on to be offered, and does nothing about it itself', async () => {
+  it('puts a plan to him, and does nothing about it itself', async () => {
     const a = await sayAmbition(PIANO);
-    const offerPlan = vi.fn(async () => null);
     h.settle = { plan: { title: 'Find the sheet music', why: 'You need it first.', steps: [{ kind: 'act', title: 'Add it to your list', tool: 'wishlist_add', args: { ask: 'Sheet music' } }] } };
-    expect((await lookAt(a, new Date(), { offerPlan })).said).toBe('Offered a plan');
-    expect(offerPlan).toHaveBeenCalledWith({
-      ambitionId: a.id,
-      title: 'Find the sheet music',
-      why: 'You need it first.',
-      steps: [{ kind: 'act', title: 'Add it to your list', tool: 'wishlist_add', args: { ask: 'Sheet music' } }],
-    });
+    expect((await lookAt(a, new Date())).said).toBe('Offered a plan');
+    const { ambition, plans } = (await loadAmbitionPage(a.id))!;
+    expect(ambition.line).toBe('Needs your yes');
+    expect(plans).toMatchObject([{ ambitionId: a.id, state: 'offered', title: 'Find the sheet music', steps: [{ state: 'todo', title: 'Add it to your list', exact: [{ value: 'Sheet music' }] }] }]);
   });
 
   it('sends nothing outside when the names cannot be read', async () => {

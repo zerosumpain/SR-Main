@@ -16,6 +16,7 @@ import { canonical, principalArgsHash } from '$lib/tools/principal-intake';
 import { isCustomTool } from '$lib/tools/custom-tools-enabled';
 import type { ToolDefinition } from '$lib/tools/registry-internal';
 import type { ToolTier } from '$lib/tools/invoke-contract';
+import { UNDONE_TOO_OFTEN } from './ambitions';
 import { canProve } from './proof';
 import { NOTHING, EVERYTHING, holdsOf, joined, reachesOut, type Holds } from './reads';
 import { neverInAPlan, seriousOf } from './serious';
@@ -30,8 +31,6 @@ export const MAX_USES = 10;
 export const READ_TRIES = 3;
 /** An offer nobody answers goes quiet after this long. It is never approved by it. */
 export const OFFER_DAYS = 14;
-/** Two of an ambition's standing acts taken back turns it off. */
-const UNDONE_TOO_OFTEN = 2;
 const MAX_COMBINATIONS = 64;
 
 export interface WaitFor {

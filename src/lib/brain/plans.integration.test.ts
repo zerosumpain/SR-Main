@@ -25,8 +25,11 @@ import { register, unregister, type ToolDefinition } from '$lib/tools/registry-i
 import { ownerActionPrincipal, unattendedPrincipal } from '$lib/tools/in-process-principal';
 import { answerWaiting } from '$lib/today/waiting.server';
 import { takeBack } from './acts.server';
+import { oneAtATime } from './alone.fixture';
 import { approvePlan, approveStep, declinePlan, keptPlan, failedPlans, lapseOffers, loadPlan, offerPlan, stopPlan, type OfferPlan, type OfferStep } from './plans.server';
 import { runDueSteps } from './runner.server';
+
+await oneAtATime();
 
 const RUN = `itest-${crypto.randomUUID().slice(0, 8)}`;
 const AMBITION = `${RUN}-ambition`;

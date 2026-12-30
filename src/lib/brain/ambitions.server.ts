@@ -4,13 +4,14 @@
 // written here as he typed it and by nothing else (rule 1). Rows are read from
 // the table every time and changed under a row lock: two processes run.
 
-import { and, asc, desc, eq, gte, inArray, isNull, lte, ne, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lte, ne, or, sql } from 'drizzle-orm';
 import { db } from '$lib/db';
-import { conversations, daydreamThoughts, jkaiAmbition, jkaiAmbitionLog, jkaiPlan, jkaiRun } from '$lib/db/schema';
+import { conversations, daydreamThoughts, jkaiAct, jkaiAmbition, jkaiAmbitionLog, jkaiPlan, jkaiPlanStep, jkaiRun } from '$lib/db/schema';
 import {
-  AmbitionError, BASE_HOURS, DONE_ASK, STILL_ASK, assertRoom, asksForHim, keptWords, leftAlone, linesOf, nextGround, saysNo, saysYes, viewOf,
+  AmbitionError, BASE_HOURS, DONE_ASK, SOONEST_HOURS, STILL_ASK, UNDONE_TOO_OFTEN, assertRoom, asksForHim, keptWords, leftAlone, linesOf, nextGround, saysNo, saysYes, viewOf, withStandard,
   type Ambition, type Ask, type Under,
 } from './ambitions';
+import type { PlanDetail } from './grant.server';
 import { readRun } from './runs.server';
 import type { AmbitionLog, AmbitionPage, AmbitionState, AmbitionView, PlanView, Standing } from './types';
 
@@ -26,7 +27,7 @@ export function toAmbition(r: Row): Ambition {
     state: r.state as AmbitionState,
     ground: r.ground as Ambition['ground'],
     under: (r.under ?? {}) as Under,
-    may: Array.isArray(r.may) ? (r.may as Standing[]) : [],
+    may: withStandard(Array.isArray(r.may) ? (r.may as Standing[]) : []),
     conversationId: r.conversationId,
     everyHours: r.everyHours,
     lastLookAt: r.lastLookAt,
@@ -207,6 +208,39 @@ export async function setMay(id: string, standingId: string, on: boolean): Promi
   });
 }
 
+/**
+ * He took something back that was done for an ambition. It goes in the record, and
+ * the second time it was something jkai did without asking, that is turned off.
+ */
+export async function noteTakenBack(act: { ambitionId: string; planId: string | null; stepId: string | null; tool: string }): Promise<void> {
+  const [plan] = act.planId ? await db.select({ approval: jkaiPlan.approval }).from(jkaiPlan).where(eq(jkaiPlan.id, act.planId)).limit(1) : [];
+  const [step] = act.stepId ? await db.select({ title: jkaiPlanStep.title }).from(jkaiPlanStep).where(eq(jkaiPlanStep.id, act.stepId)).limit(1) : [];
+  const unasked = byOf(plan?.approval) === 'standing';
+  const now = new Date();
+  await changeAmbition(act.ambitionId, async (a) => {
+    const log: Entry[] = [{ kind: 'act', text: `You took back: ${step?.title ?? act.tool.replace(/_/g, ' ')}`, ref: act.planId ? { planId: act.planId } : undefined }];
+    const may = a.may.map((s) => {
+      if (!unasked || !s.on || s.tool !== act.tool) return s;
+      const undone = (s.undone ?? 0) + 1;
+      if (undone >= UNDONE_TOO_OFTEN) log.push({ kind: 'state', text: `You have taken this back twice, so I ask again from now on: ${s.label}` });
+      return { ...s, undone, on: undone < UNDONE_TOO_OFTEN };
+    });
+    return { patch: { ...attended(a, a.under, now), ...(unasked ? { may } : {}) }, log };
+  });
+}
+
+/**
+ * Something has come of a plan, so it is looked at again, though never sooner
+ * after the last look than any look may ask for.
+ */
+export async function askForLook(id: string, now = new Date()): Promise<void> {
+  const soonest = sql`greatest(${now.toISOString()}::timestamptz, ${jkaiAmbition.lastLookAt} + make_interval(hours => ${SOONEST_HOURS}))`;
+  await db
+    .update(jkaiAmbition)
+    .set({ nextLookAt: sql`least(${jkaiAmbition.nextLookAt}, ${soonest})` })
+    .where(and(eq(jkaiAmbition.id, id), eq(jkaiAmbition.state, 'active')));
+}
+
 /** The question he words himself for the outside. Cleared by sending nothing. */
 export async function setOutside(id: string, raw: string): Promise<Ambition> {
   const outside = raw.trim().slice(0, 600);
@@ -267,25 +301,30 @@ export async function ambitionLines(): Promise<string> {
   return linesOf(await listAmbitions({ states: ['active'] }));
 }
 
+const byOf = (approval: unknown): string | undefined => (approval as { by?: string } | null)?.by;
+
 /**
  * How long it has been talking to nobody: what it told or asked him that he left
- * alone, counted from the last thing he did, a plan answered included.
+ * alone, counted from the last thing he did for it. A yes to a plan is something
+ * done, and so is asking for another in its place. One he turned down, or never
+ * answered, is one more thing left alone.
  */
 export async function silenceOf(a: Ambition, now: Date): Promise<{ ignored: number; touchedAt: string | undefined }> {
   const [found, plans] = await Promise.all([
     db.select({ at: jkaiAmbitionLog.at }).from(jkaiAmbitionLog).where(and(eq(jkaiAmbitionLog.ambitionId, a.id), eq(jkaiAmbitionLog.kind, 'found'))),
     db
-      .select({ state: jkaiPlan.state, createdAt: jkaiPlan.createdAt, approvedAt: jkaiPlan.approvedAt, updatedAt: jkaiPlan.updatedAt })
+      .select({ state: jkaiPlan.state, createdAt: jkaiPlan.createdAt, approvedAt: jkaiPlan.approvedAt, approval: jkaiPlan.approval, endedAt: jkaiPlan.endedAt, detail: jkaiPlan.detail })
       .from(jkaiPlan)
       .where(eq(jkaiPlan.ambitionId, a.id)),
   ]);
-  const hers = plans.flatMap((p) => [p.approvedAt, p.state === 'declined' ? p.updatedAt : null]).filter((d): d is Date => !!d);
-  const touched = Math.max(0, ...hers.map((d) => d.getTime()), a.under.touchedAt ? Date.parse(a.under.touchedAt) : 0);
+  const swapped = (p: (typeof plans)[number]) => (p.detail as PlanDetail).declined === 'replaced';
+  const did = plans.map((p) => (swapped(p) ? p.endedAt : byOf(p.approval) === 'standing' ? null : p.approvedAt)).filter((d): d is Date => !!d);
+  const touched = Math.max(0, ...did.map((d) => d.getTime()), a.under.touchedAt ? Date.parse(a.under.touchedAt) : 0);
   const touchedAt = touched ? new Date(touched).toISOString() : undefined;
   const told = [
     ...found.map((f) => f.at),
     ...(a.under.asks ?? []).filter((q) => q.state === 'him').map((q) => q.at),
-    ...plans.filter((p) => p.state === 'offered').map((p) => p.createdAt),
+    ...plans.filter((p) => !p.approvedAt && !swapped(p)).map((p) => p.createdAt),
   ];
   return { ignored: leftAlone(told, touchedAt, now), touchedAt };
 }
@@ -294,15 +333,17 @@ export async function silenceOf(a: Ambition, now: Date): Promise<{ ignored: numb
 export async function viewsOf(all: readonly Ambition[], now = new Date()): Promise<AmbitionView[]> {
   if (!all.length) return [];
   const ids = all.map((a) => a.id);
-  const [running, offered] = await Promise.all([
+  const [running, open] = await Promise.all([
+    // A plan resting between its steps is not at work, and its run says so.
     db
       .select({ id: jkaiRun.ambitionId })
       .from(jkaiRun)
       .where(and(inArray(jkaiRun.ambitionId, ids), eq(jkaiRun.state, 'running'), gte(jkaiRun.aliveUntil, now))),
-    db.select({ id: jkaiPlan.ambitionId }).from(jkaiPlan).where(and(inArray(jkaiPlan.ambitionId, ids), eq(jkaiPlan.state, 'offered'))),
+    db.select({ id: jkaiPlan.ambitionId, detail: jkaiPlan.detail }).from(jkaiPlan).where(and(inArray(jkaiPlan.ambitionId, ids), inArray(jkaiPlan.state, ['offered', 'waiting']))),
   ]);
   const has = (rows: Array<{ id: string | null }>, id: string) => rows.some((r) => r.id === id);
-  return all.map((a) => viewOf(a, now, { working: has(running, a.id), offered: has(offered, a.id) }));
+  const asked = open.filter((p) => (p.detail as PlanDetail).asks?.kind === 'words');
+  return all.map((a) => viewOf(a, now, { working: has(running, a.id), offered: has(open, a.id), asked: has(asked, a.id) }));
 }
 
 export async function viewOfId(id: string): Promise<AmbitionView | null> {
@@ -338,22 +379,22 @@ const PLANS_SHOWN = 8;
 const OPEN_PLAN = ['offered', 'running', 'waiting'];
 
 async function plansOf(id: string): Promise<PlanView[]> {
-  // The one seam to the plans: nothing until that module is here.
-  const plans = await (await import('./look.server')).plansModule();
-  if (!plans?.loadPlan) return [];
+  // When asked for: the plans write to this store, so they read this file as they load.
+  const { loadPlan } = await import('./plans.server');
   const rows = await db.select({ id: jkaiPlan.id, state: jkaiPlan.state }).from(jkaiPlan).where(eq(jkaiPlan.ambitionId, id)).orderBy(desc(jkaiPlan.createdAt)).limit(30);
   const open = (s: string) => (OPEN_PLAN.includes(s) ? 0 : 1);
-  const views = await Promise.all(rows.sort((a, b) => open(a.state) - open(b.state)).slice(0, PLANS_SHOWN).map((p) => plans.loadPlan!(p.id)));
+  const views = await Promise.all(rows.sort((a, b) => open(a.state) - open(b.state)).slice(0, PLANS_SHOWN).map((p) => loadPlan(p.id)));
   return views.filter((p): p is PlanView => !!p);
 }
 
 export async function loadAmbitionPage(id: string, now = new Date()): Promise<AmbitionPage | null> {
   const a = await getAmbition(id);
   if (!a) return null;
-  const [[ambition], log, plans, runs, notes] = await Promise.all([
+  const [[ambition], log, plans, steps, runs, notes, undoable] = await Promise.all([
     viewsOf([a], now),
     db.select().from(jkaiAmbitionLog).where(eq(jkaiAmbitionLog.ambitionId, id)).orderBy(desc(jkaiAmbitionLog.at), desc(jkaiAmbitionLog.id)).limit(LOG_SHOWN),
     plansOf(id),
+    import('./plans.server').then((m) => m.planSteps(now)),
     db.select().from(jkaiRun).where(eq(jkaiRun.ambitionId, id)).orderBy(desc(jkaiRun.startedAt)).limit(20),
     db
       .select({ id: daydreamThoughts.id, title: daydreamThoughts.title, at: daydreamThoughts.createdAt })
@@ -361,7 +402,9 @@ export async function loadAmbitionPage(id: string, now = new Date()): Promise<Am
       .where(eq(daydreamThoughts.ambitionId, id))
       .orderBy(desc(daydreamThoughts.createdAt))
       .limit(10),
+    db.select({ id: jkaiAct.id }).from(jkaiAct).where(and(eq(jkaiAct.ambitionId, id), eq(jkaiAct.state, 'done'), isNotNull(jkaiAct.undo), isNull(jkaiAct.undoneAt))),
   ]);
+  const canUndo = new Set(undoable.map((a) => a.id));
   return {
     ambition,
     log: log.map((r) => {
@@ -371,12 +414,15 @@ export async function loadAmbitionPage(id: string, now = new Date()): Promise<Am
         kind: r.kind as AmbitionLog['kind'],
         text: r.text,
         ...(typeof ref.href === 'string' ? { href: ref.href } : {}),
-        ...(typeof ref.undo === 'number' ? { undo: ref.undo } : {}),
+        ...(typeof ref.undo === 'number' && canUndo.has(ref.undo) ? { undo: ref.undo } : {}),
       };
     }),
     plans,
     runs: runs.reverse().map((r) => readRun(r, now)),
-    next: ambition.nextLookAt ? [{ id: `look:${id}`, ambitionId: id, title: 'The next look', detail: null, at: ambition.nextLookAt, waits: 'time', planId: null }] : [],
+    next: [
+      ...steps.filter((s) => s.ambitionId === id),
+      ...(ambition.nextLookAt ? [{ id: `look:${id}`, ambitionId: id, title: 'The next look', detail: null, at: ambition.nextLookAt, waits: 'time' as const, planId: null }] : []),
+    ],
     notes: notes.map((n) => ({ id: n.id, title: n.title, at: n.at.toISOString(), href: `/jkai/daydreams?note=${encodeURIComponent(n.id)}` })),
   };
 }

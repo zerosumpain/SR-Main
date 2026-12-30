@@ -43,17 +43,19 @@ async function organisations(): Promise<string[]> {
 }
 
 /**
- * Diary titles of more than one word, a year ahead and half a year back,
- * excluded entries too. One word alone is too often the very thing being asked about.
+ * Diary titles of more than one word, and the name of where each thing is, a year
+ * ahead and half a year back, excluded entries too. One word alone is too often the very thing being asked about.
  */
-async function diaryTitles(): Promise<string[]> {
+async function diaryNames(): Promise<string[]> {
   const read = await readCalendar({ dateRangeStart: '-180d', dateRangeEnd: '+365d' });
   if (!read.available || read.partial) throw new Error(`the diary could not be read whole: ${read.error ?? 'a calendar did not answer'}`);
-  return [...new Set([...read.events, ...read.hidden].map((e) => e.title.trim()).filter((t) => /\s/.test(t)))];
+  // What comes after the first comma of a place is its address, down to a town or a country anybody may ask about.
+  const names = [...read.events, ...read.hidden].flatMap((e) => [e.title, (e.location ?? '').split(/[,\n]/)[0]]);
+  return [...new Set(names.map((n) => n.trim()).filter((n) => /\s/.test(n)))];
 }
 
 export async function his(): Promise<His> {
-  const [names, at, orgs, diary] = await Promise.all([people(), places(), organisations(), diaryTitles()]);
+  const [names, at, orgs, diary] = await Promise.all([people(), places(), organisations(), diaryNames()]);
   // Longest first, so a name inside a longer one does not break it up.
   return { people: names, named: [...new Set([...at, ...orgs, ...diary])].sort((a, b) => b.length - a.length) };
 }

@@ -43,6 +43,8 @@ export interface RoundUp {
   /** When it was put together. */
   at: string;
   ambitions: Array<{ id: string; words: string; lines: string[]; notes: RoundUpNote[] }>;
+  /** What came of plans that serve none of these, a line each. */
+  plans: string[];
   best: RoundUpNote[];
   /** Held notes not shown. */
   more: number;
@@ -72,14 +74,34 @@ export function aimLines(w: AimWeek): string[] {
   return w.needs.length ? [first, `It needs from you: ${w.needs.map(sentence).join(' ')}`] : [first];
 }
 
+export interface PlanWeek {
+  title: string;
+  state: string;
+  /** How many of its changes he has taken back. */
+  back: number;
+  /** He has seen that it stopped, so it asks nothing more of him. */
+  seen: boolean;
+}
+
+/** What the week's plans did, and what they want. Each is said once, by its own title and not by each thing it changed. */
+export function planLines(plans: readonly PlanWeek[]): { done: string[]; needs: string[] } {
+  const named = (p: PlanWeek) => `“${p.title.replace(/\.$/, '')}”`;
+  const done = plans.filter((p) => p.state === 'done').map((p) => `Finished ${named(p)}${p.back ? `, and you took ${count(p.back, 'thing')} back` : ''}`);
+  const needs = plans.flatMap((p) =>
+    p.state === 'offered' ? [`A yes or a no to ${named(p)}`] : p.state === 'waiting' ? [`${named(p)} is waiting for you`] : p.state === 'failed' && !p.seen ? [`A look at ${named(p)}, which stopped part way`] : [],
+  );
+  return { done, needs };
+}
+
 /** The week's held notes: each ambition's own, then the few best of the others and how many are left. */
-export function roundUp(opts: { at: string; weeks: readonly AimWeek[]; held: readonly HeldNote[]; mail: number; site: readonly string[] }): RoundUp {
+export function roundUp(opts: { at: string; weeks: readonly AimWeek[]; plans?: readonly PlanWeek[]; held: readonly HeldNote[]; mail: number; site: readonly string[] }): RoundUp {
   const shown = new Set<string>();
   const plain = ({ id, title, href }: HeldNote): RoundUpNote => (shown.add(id), { id, title, href });
   const ranked = [...opts.held].sort((a, b) => b.score - a.score);
   const ambitions = opts.weeks.map((w) => ({ id: w.id, words: w.words, lines: aimLines(w), notes: ranked.filter((n) => n.ambitionId === w.id).slice(0, NOTES_PER_AIM).map(plain) }));
   const best = ranked.filter((n) => !shown.has(n.id)).slice(0, BEST_SHOWN).map(plain);
-  return { at: opts.at, ambitions, best, more: opts.held.length - shown.size, mail: opts.mail, site: [...opts.site], needs: opts.weeks.reduce((n, w) => n + w.needs.length, 0) };
+  const other = planLines(opts.plans ?? []);
+  return { at: opts.at, ambitions, plans: [...other.done, ...other.needs].map(sentence), best, more: opts.held.length - shown.size, mail: opts.mail, site: [...opts.site], needs: opts.weeks.reduce((n, w) => n + w.needs.length, other.needs.length) };
 }
 
 /** The push: counts only. No name, figure or title is in it; the detail is behind the link. */

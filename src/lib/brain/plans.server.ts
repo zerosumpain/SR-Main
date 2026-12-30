@@ -13,6 +13,7 @@ import { loadToolRegistry } from '$lib/tools/load-registry';
 import { tools } from '$lib/tools/registry-internal';
 import { principalArgsHash } from '$lib/tools/principal-intake';
 import type { ToolTier } from '$lib/tools/invoke-contract';
+import { askForLook, touchAmbition, type LogRef } from './ambitions.server';
 import type { PlanDetail } from './grant.server';
 import { limitLines, mayStart, needsOwnYes, readsBefore, specHash, versionOf, checkPlan, OFFER_DAYS, type Approval, type Find, type OfferPlan, type Origin, type Prepared, type Spec, type WaitFor } from './plans';
 import { EVERYTHING, holdsOf, type Holds } from './reads';
@@ -257,13 +258,25 @@ export async function plansForHim(now = new Date()): Promise<Array<{ plan: PlanV
 }
 
 /** What the plan did or did not come to, in his ambition's record. Never stops the work. */
-export async function noteOnAmbition(plan: Pick<PlanRow, 'id' | 'ambitionId'>, kind: 'act' | 'answer' | 'state', text: string): Promise<void> {
+export async function noteOnAmbition(plan: Pick<PlanRow, 'id' | 'ambitionId'>, kind: 'act' | 'answer' | 'state', text: string, ref: LogRef = {}): Promise<void> {
   if (!plan.ambitionId) return;
   try {
-    await db.insert(jkaiAmbitionLog).values({ ambitionId: plan.ambitionId, kind, text: text.slice(0, 600), ref: { planId: plan.id } });
+    await db.insert(jkaiAmbitionLog).values({ ambitionId: plan.ambitionId, kind, text: text.slice(0, 600), ref: { ...ref, planId: plan.id } });
   } catch (err) {
     console.error('[brain] ambition log not written:', err instanceof Error ? err.message : err);
   }
+}
+
+/** He did something about it: that goes in the record, and the ambition's silence is over. */
+async function heDid(plan: PlanRow, kind: 'answer' | 'state', text: string): Promise<void> {
+  if (!plan.ambitionId) return;
+  await noteOnAmbition(plan, kind, text);
+  await touchAmbition(plan.ambitionId).catch((err) => console.error('[brain] his answer not counted:', err instanceof Error ? err.message : err));
+}
+
+/** It has ended, one way or the other: the ambition is due another look. Never stops the work. */
+export async function lookAgain(plan: Pick<PlanRow, 'ambitionId'>): Promise<void> {
+  if (plan.ambitionId) await askForLook(plan.ambitionId).catch((err) => console.error('[brain] the next look not brought forward:', err instanceof Error ? err.message : err));
 }
 
 // ── What may run by itself ──────────────────────────────────────────────────
@@ -405,6 +418,8 @@ export async function approvePlan(id: string, version: string, approval: Approva
       .where(stillAsRead(plan, 'offered'))
       .returning({ id: jkaiPlan.id }),
   );
+  if (approval.by === 'standing') await noteOnAmbition(plan, 'state', `Begun without asking you: ${plan.title}`);
+  else await heDid(plan, 'answer', `${approval.by === 'chat' ? 'You asked for' : 'You said yes to'}: ${plan.title}`);
   await wakeRunner();
   return mustLoad(id);
 }
@@ -430,6 +445,7 @@ export async function approveStep(id: string, version: string, stepId: string, a
     );
     await tx.update(jkaiPlanStep).set({ state: 'todo' }).where(and(eq(jkaiPlanStep.id, stepId), eq(jkaiPlanStep.state, 'waiting')));
   });
+  await heDid(plan, 'answer', `You said yes to the exact words: ${step.title}`);
   await wakeRunner();
   return mustLoad(id);
 }
@@ -451,7 +467,7 @@ export async function answerStep(id: string, stepId: string, text: string, versi
       .set({ state: 'done', result: { answer: words }, endedAt: now })
       .where(and(eq(jkaiPlanStep.id, stepId), eq(jkaiPlanStep.state, 'waiting')));
   });
-  await noteOnAmbition(plan, 'answer', words);
+  await heDid(plan, 'answer', `${detail.asks.text} You said: ${words}`);
   await wakeRunner();
   return mustLoad(id);
 }
@@ -467,6 +483,8 @@ export async function declinePlan(id: string, version?: string): Promise<PlanVie
       .where(stillAsRead(plan, 'offered'))
       .returning({ id: jkaiPlan.id }),
   );
+  // In the record, and not as something he did for it (`silenceOf`).
+  await noteOnAmbition(plan, 'answer', `You said not now to: ${plan.title}`);
   return mustLoad(id);
 }
 
@@ -491,7 +509,8 @@ export async function stopPlan(id: string): Promise<PlanView> {
   if (!rows.length) throw new PlanError(409, 'That plan has already finished.');
   const { runId } = detailOf(plan);
   if (runId) await endRun(runId, { state: 'stopped', detail: 'You stopped it' });
-  await noteOnAmbition(plan, 'state', `You stopped: ${plan.title}`);
+  if (plan.approvedAt) await heDid(plan, 'state', `You stopped: ${plan.title}`);
+  else await noteOnAmbition(plan, 'state', `You stopped: ${plan.title}`);
   return mustLoad(id);
 }
 

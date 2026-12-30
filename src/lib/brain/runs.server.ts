@@ -119,7 +119,7 @@ function keepAlive(id: string): () => void {
 
 export async function withRun<T>(
   o: RunStart,
-  work: (run: { step: (s: RunStep) => Promise<void> }) => Promise<T>,
+  work: (run: { id: string; step: (s: RunStep) => Promise<void> }) => Promise<T>,
   came: (t: T) => RunEnd,
 ): Promise<T> {
   const id = await beginRun(o);
@@ -127,7 +127,7 @@ export async function withRun<T>(
   try {
     let out: T;
     try {
-      out = await work({ step: (s) => stepRun(id, s) });
+      out = await work({ id, step: (s) => stepRun(id, s) });
     } catch (err) {
       stop();
       await endRun(id, { state: 'failed', error: said(err) });

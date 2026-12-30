@@ -14,7 +14,7 @@ import { openPlans, planSteps } from './plans.server';
 import { loadFactory, startOfDay } from './factory.server';
 import { readHold } from './hold.server';
 import { noticed } from './noticed.server';
-import { JOBS, processOf, runsWhenHeld } from './processes';
+import { JOBS, PLAN_WORK, processOf, runsWhenHeld } from './processes';
 import { sinceLines } from './roundup.server';
 import { loadRuns } from './runs.server';
 import type { BrainSection, BrainView, NextView } from './types';
@@ -102,7 +102,7 @@ const SECTIONS: { [K in BrainSection]: (now: Date, outside: Outside) => Promise<
 async function loadToday(now: Date): Promise<{ on: string[]; made: number }> {
   const [on, [done]] = await Promise.all([
     db
-      .select({ title: jkaiRun.title })
+      .select({ title: jkaiRun.title, planId: jkaiRun.planId })
       .from(jkaiRun)
       .where(and(eq(jkaiRun.state, 'running'), gte(jkaiRun.aliveUntil, now))),
     db
@@ -110,7 +110,8 @@ async function loadToday(now: Date): Promise<{ on: string[]; made: number }> {
       .from(jkaiRun)
       .where(gte(jkaiRun.startedAt, startOfDay(now))),
   ]);
-  return { on: on.map((r) => r.title), made: done?.made ?? 0 };
+  // A plan's run is called what the plan is called, which says what it is about.
+  return { on: on.map((r) => (r.planId ? PLAN_WORK : r.title)), made: done?.made ?? 0 };
 }
 
 export async function loadBrain(sections: readonly BrainSection[], outside: Outside = UNKNOWN, now = new Date()): Promise<Partial<BrainView>> {

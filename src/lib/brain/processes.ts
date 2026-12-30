@@ -30,6 +30,11 @@ export interface JobDef {
   next?: true;
 }
 
+/** What a plan's run is called where nothing may say what it is about. */
+export const PLAN_WORK = 'Working on a plan';
+/** What its run says while it has stopped for him. */
+export const PLAN_WAITS = 'Waiting for you';
+
 export const JOBS: Readonly<Record<string, JobDef>> = {
   'household-live': { title: 'Arrivals and departures', keepsGoing: 'Keeps the family safe: where everyone is, and arrive and leave alerts.' },
   'daydream-observe': { title: 'Watching over the family', keepsGoing: 'Keeps the family safe: it records where everyone is and warns parents.' },
@@ -60,7 +65,7 @@ export const JOBS: Readonly<Record<string, JobDef>> = {
   'daydream-propose': { title: 'Thinking a suggestion through' },
   'daydream-brief': { title: 'Writing the morning brief', next: true },
   'jkai-plans': { title: 'Carrying out a plan' },
-  'jkai:plans': { title: 'Working on a plan' },
+  'jkai:plans': { title: PLAN_WORK },
   'wishlist-sweep': { title: 'Checking the wish list', keepsGoing: 'You asked for these alerts, and a price that is missed cannot be read later.', next: true },
   'family-steps': { title: 'Counting family steps', keepsGoing: 'A steps job for the family. It is not thinking.' },
   'family-steps-4pm': { title: 'Steps at four', keepsGoing: 'A steps job for the family. It is not thinking.' },

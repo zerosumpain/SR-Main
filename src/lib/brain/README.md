@@ -53,7 +53,7 @@ isHeld(): Promise<boolean>;  setHold(on: boolean, by: string): Promise<{ on: boo
 beginRun(o: { process: string; title: string; ambitionId?: string; planId?: string; trigger?: 'clock'|'event'|'him'|'jkai'; steps?: number }): Promise<string>
 stepRun(id, o: { detail?: string; stepNo?: number; steps?: number }): Promise<void>       // also keeps it alive
 endRun(id, o: { state?: 'done'|'failed'|'stopped'|'waiting'; detail?: string; made?: Made[]; error?: string }): Promise<void>
-withRun<T>(o, work: (run: { step }) => Promise<T>, came: (t: T) => EndOf): Promise<T>     // a failure ends it too
+withRun<T>(o, work: (run: { id, step }) => Promise<T>, came: (t: T) => EndOf): Promise<T>     // a failure ends it too
 // A record of work must never stop the work: these log and carry on when the table cannot be written.
 
 // acts.server.ts      executeTool calls these for every call that is not a plain read
@@ -69,6 +69,7 @@ neverInAPlan(tool: string, args): boolean;  exactFor(tool, args): Array<{ label;
 // ambitions.ts (pure), ambitions.server.ts
 sayAmbition(words: string, o: { thread?: string }): Promise<Ambition>;  rewordAmbition(id, words);  setAmbitionState(id, state)
 answerAsk(id, askId, text);  setMay(id, standingId, on);  listAmbitions(o?: { states? });  logAmbition(id, kind, text, ref?);  loadAmbitionPage(id)
+askForLook(id, now?)                                 // something came of a plan: soon, never sooner than six hours after the last look
 dueAmbition(now): Promise<Ambition | null>;  ambitionLines(): Promise<string>     // one line each, for any private prompt
 activeNow(): Promise<Ambition[]>                     // for an engine: soft, and none means everything runs as before
 // serves.ts (pure)   whether a note or an email is about one, and the question a model is asked about it
@@ -146,6 +147,18 @@ It speaks up at once only when waiting would cost him something (`daydream/think
 an offer or a date it read outside that runs out before Sunday, and the push does not say what or for which ambition. Everything else is held
 for one round-up on Sunday, shown on `/jkai/daydreams`. While an ambition is on, the mail and what-goes-together looks run half
 as often, to pay for the looks; mail with a date close keeps the full pace.
+
+## A look's plan, and what becomes of it
+
+`settle.ts` says which acts a look may offer (`PLAN_TOOLS`), what a plan may read on the way (`PLAN_READS`), and that an email is
+always written when the plan gets there (`PLAN_LATER`). The look then calls `offerPlan` like anybody else, with `origin.look` set to
+its own run: that counts as having read everything. One open plan at a time for each ambition.
+
+What he may let it do without asking is `STANDARD_MAY` in `ambitions.ts`, off until he turns it on. A plan starts by itself only when
+every step is one of those, or changes nothing. Two of them taken back turns it off again (`noteTakenBack`).
+
+Every answer of his to a plan, every change it makes and how it ended go in the ambition's record, and the end asks for another look.
+A yes, an answer or a stop ends the silence. "Not now", and an offer nobody answered, are each one more thing left alone.
 
 The tools jkai has for all this are `ambition_say` (only with his words, in his own chat), `ambitions` and `ambition_note` in
 `$lib/tools/tools/brain.ts`, and `plan_offer`, `plan_look` and `what_i_did` in `$lib/tools/tools/brain-plans.ts`.

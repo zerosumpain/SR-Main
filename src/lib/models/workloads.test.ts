@@ -152,12 +152,15 @@ describe('activity tags match the registry', () => {
     };
     // `llm/tool-loop.ts` and `costs/run-budget.server.ts` pass their caller's
     // `activity` straight through; the literal is checked at the call site by
-    // the registry scan above.
+    // the registry scan above. `brain/look.server.ts` has one name for its three
+    // calls and for the meter that stops it; it goes by the daydream model, so
+    // there is no model of its own to set.
     const allowed = new Set([
       'src/lib/heartbeat/engine.ts',
       'src/lib/deepdive/worker.ts',
       'src/lib/llm/tool-loop.ts',
       'src/lib/costs/run-budget.server.ts',
+      'src/lib/brain/look.server.ts',
     ]);
     const dynamic: string[] = [];
     for (const file of walk('src')) {

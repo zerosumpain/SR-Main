@@ -19,6 +19,13 @@
     </section>
   {/each}
 
+  {#if round.plans.length}
+    <section>
+      <h3>Other plans</h3>
+      {#each round.plans as line, i (i)}<p>{line}</p>{/each}
+    </section>
+  {/if}
+
   {#if round.best.length}
     <section>
       <h3>Also worth a read</h3>

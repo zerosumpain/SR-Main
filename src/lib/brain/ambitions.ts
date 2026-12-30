@@ -41,6 +41,28 @@ export const WORDS_MAX = 500;
 export const DONE_ASK = { id: 'done', text: 'You’ve reached it. Is this one done?' } as const;
 export const STILL_ASK = { id: 'still', text: 'Do you still want this?' } as const;
 
+const ANYTHING = { any: true } as const;
+/**
+ * What he can let jkai do for an ambition without asking, each off until he turns
+ * it on. Only what can be taken back and looked at afterwards, and only the
+ * arguments named here: a diary entry with anybody invited is never one of them.
+ */
+export const STANDARD_MAY: readonly Standing[] = [
+  {
+    id: 'diary',
+    label: 'Put things in the diary',
+    tool: 'apple_calendar_create',
+    limits: { calendar: ANYTHING, title: ANYTHING, start: ANYTHING, end: ANYTHING, allDayStart: ANYTHING, allDayEnd: ANYTHING, location: ANYTHING, notes: ANYTHING },
+    on: false,
+    perDay: 2,
+  },
+];
+/** What is kept, and then any he has never touched. */
+export const withStandard = (kept: readonly Standing[]): Standing[] => [...kept, ...STANDARD_MAY.filter((s) => !kept.some((k) => k.id === s.id))];
+
+/** Two of what it did on a standing yes taken back turns that off. */
+export const UNDONE_TOO_OFTEN = 2;
+
 /** A refusal in words for him, with the status a route answers. */
 export class AmbitionError extends Error {
   constructor(
@@ -128,9 +150,16 @@ export function asksForHim(a: Pick<Ambition, 'state' | 'under'>): Ask[] {
 const london = (d: Date, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', ...o }).format(d);
 const londonDate = (d: Date) => london(d, { year: 'numeric', month: '2-digit', day: '2-digit' });
 
-export function lineOf(a: Ambition, now: Date, o: { working?: boolean; offered?: boolean } = {}): string {
+/** What a plan of its own says about it: at work, waiting for a yes, or waiting for an answer in words. */
+export interface Going {
+  working?: boolean;
+  offered?: boolean;
+  asked?: boolean;
+}
+
+export function lineOf(a: Ambition, now: Date, o: Going = {}): string {
   if (o.working) return 'Working now';
-  if (asksForHim(a).length) return 'Needs your answer';
+  if (asksForHim(a).length || o.asked) return 'Needs your answer';
   if (a.state === 'resting') return 'Resting';
   if (a.state === 'met') return 'Met';
   if (a.state === 'dropped') return 'Dropped';
@@ -142,7 +171,7 @@ export function lineOf(a: Ambition, now: Date, o: { working?: boolean; offered?:
   return `Next look on ${london(a.nextLookAt, { weekday: 'long' })}`;
 }
 
-export function viewOf(a: Ambition, now: Date, o: { working?: boolean; offered?: boolean } = {}): AmbitionView {
+export function viewOf(a: Ambition, now: Date, o: Going = {}): AmbitionView {
   const { touchedAt: _touched, outsideHis: _his, webAt: _web, noted: _noted, asks, ...under } = a.under;
   return {
     id: a.id,

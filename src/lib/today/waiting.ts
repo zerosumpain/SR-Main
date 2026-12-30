@@ -641,7 +641,8 @@ export function proposalItem(plan: PlanView, o: { runsOut?: string | null; now?:
   const stuck = failed ? plan.steps.find((s) => s.state === 'unsure' || s.state === 'failed') : undefined;
   const soon = plan.state === 'offered' && !!o.runsOut && Date.parse(o.runsOut) - now.getTime() < RUNS_OUT_SOON;
   const said = [plan.title, plan.why, plan.asks?.text, stuck?.proof, ...plan.steps.map((s) => `${s.title} ${exactLines(s)}`)].join(' ');
-  const quiet = !forTheWall({ category: null, words: said }) || PRIVATE_PLAN.test(said) || plan.steps.some((s) => s.serious === 'spend');
+  // What serves an ambition says what it is about, as its questions do.
+  const quiet = !!plan.ambitionId || !forTheWall({ category: null, words: said }) || PRIVATE_PLAN.test(said) || plan.steps.some((s) => s.serious === 'spend');
   return {
     id: `prop:${plan.id}`,
     kind: 'proposal',
@@ -679,6 +680,7 @@ export function proposalItem(plan: PlanView, o: { runsOut?: string | null; now?:
     ...(soon ? { due: londonDay(new Date(o.runsOut!)) } : {}),
     ...(plan.thread ? { thread: plan.thread } : {}),
     ...(plan.note ? { note: plan.note } : {}),
+    ...(plan.ambitionId ? { href: `/jkai/ambitions/${encodeURIComponent(plan.ambitionId)}` } : {}),
     ...(quiet ? { quiet: true as const } : {}),
   };
 }
