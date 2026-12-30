@@ -9,6 +9,10 @@ vi.mock('$lib/brain/view.server', async (original) => ({
   loadBrain: (sections: readonly string[]) => loadBrain(sections),
 }));
 vi.mock('$lib/db', () => ({ db: {} }));
+vi.mock('$lib/brain/notes.server', () => ({
+  loadNotePage: async (id: string) => (id === 'n1' ? { id } : null),
+  loadRoundUpPage: async () => null,
+}));
 vi.mock('$lib/today/brain-outside.server', () => ({ outside: {} }));
 
 const { GET } = await import('./+server');
@@ -49,5 +53,12 @@ describe('GET /api/platform/jkai/brain', () => {
     expect(res.status).toBe(200);
     expect(res.headers.get('cache-control')).toBe('private, no-store');
     expect(await res.json()).toEqual({ asked: ['runs', 'factory'] });
+  });
+
+  it('answers one note or the round-up, and 404 when there is none', async () => {
+    expect(await ((await call(TOKEN, '?note=n1')) as Response).json()).toEqual({ id: 'n1' });
+    expect((await call(TOKEN, '?note=nope')).status).toBe(404);
+    expect((await call(TOKEN, '?roundup=1')).status).toBe(404);
+    expect((await call(undefined, '?note=n1')).status).toBe(401);
   });
 });
