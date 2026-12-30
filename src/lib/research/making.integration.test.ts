@@ -202,14 +202,17 @@ describe('making', () => {
     expect(await artefact(a.id)).toMatchObject({ status: 'failed', error: 'Casebook has not been updated to take this yet.' });
 
     casebook.post.mockReset().mockResolvedValue({ slug: 'pack-one' });
-    casebook.get.mockResolvedValue({ status: 'done', claims: 4, spentUsd: 1.5, href: '/projects/casebook/pack-one' });
+    casebook.get.mockResolvedValueOnce({ status: 'waiting', claims: 2, spentUsd: 0.5, href: 'https://elsewhere.example/x' });
     const b = await make.startArtefact({ kind: 'casebook', sessionIds: [r.id], options: { capUsd: 3 } }, 'owner');
     await build(b.id);
-    expect(casebook.post.mock.calls[0][2]).toMatchObject({ capUsd: 3, start: true, library: [{ kind: 'text', title: 'case' }] });
+    expect(casebook.post.mock.calls[0][2]).toMatchObject({ capUsd: 3, library: [{ title: 'case' }] });
     const [poll] = await db.select().from(s.researchSteps).where(like(s.researchSteps.key, `make:${b.id}:poll:%`));
     await make.makeArtefact({ step: { ...poll, attempts: 1 }, signal: signal() });
+    expect(await artefact(b.id)).toMatchObject({ status: 'working', error: 'Casebook has a question for you. Open it to answer.', href: '/projects/casebook/packs/pack-one/editor' });
+    casebook.get.mockResolvedValue({ status: 'ready', claims: 4, spentUsd: 1.5, href: '/projects/casebook/packs/pack-one' });
+    await make.makeArtefact({ step: { ...poll, attempts: 1 }, signal: signal() });
     expect(casebook.post).toHaveBeenCalledTimes(1);
-    expect(await artefact(b.id)).toMatchObject({ status: 'ready', costUsd: 1.5, externalRef: 'pack-one' });
+    expect(await artefact(b.id)).toMatchObject({ status: 'ready', costUsd: 1.5, externalRef: 'pack-one', error: null, href: '/projects/casebook/packs/pack-one' });
   });
 
   it('never asks Casebook twice for one pack, even when no answer came', async () => {

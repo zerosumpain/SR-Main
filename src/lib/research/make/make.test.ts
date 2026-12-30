@@ -146,7 +146,14 @@ describe('what goes to Casebook', () => {
   it('is findings and short quotations by page, never a file', () => {
     const library = libraryOf(publicOnly(material()));
     expect(library).toHaveLength(1);
-    expect(library[0]).toMatchObject({ kind: 'text', url: 'https://example.org/a?x=1&y="2"', dateLabel: '2024-05-02' });
+    expect(library[0]).toMatchObject({ url: 'https://example.org/a?x=1&y="2"', dateLabel: '2024-05-02' });
     expect(library[0].text).not.toContain('private note');
+  });
+
+  it('is the page in its own words when we hold them, up to a limit', () => {
+    const m = publicOnly(material());
+    const [item] = libraryOf(m, new Map([[m.sources[0].url, `The page itself. ${'x'.repeat(70_000)}`], ['drive:secret', 'A file']]));
+    expect(item.text.startsWith('The page itself.')).toBe(true);
+    expect(item.text).toHaveLength(60_000);
   });
 });

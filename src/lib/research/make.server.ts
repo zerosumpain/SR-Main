@@ -17,7 +17,7 @@ import { askJson } from './llm.server';
 import { enqueue, MAX_ATTEMPTS } from './queue.server';
 import { fenced, UNTRUSTED_RULE } from './untrusted';
 import { speakable, toChapters, type Chapter } from './make/audio';
-import { CasebookError, createPack, drawIt, libraryOf, packStatus } from './make/casebook.server';
+import { CasebookError, createPack, drawIt, libraryOf, packStatus, pageTexts } from './make/casebook.server';
 import { isForm, writeDraft } from './make/draft.server';
 import { publicOnly } from './make/material';
 import { loadMaterial, type Loaded } from './make/material.server';
@@ -223,7 +223,7 @@ async function build(a: ResearchArtefact, m: Loaded, inputs: Inputs, signal: Abo
       if (!open.findings.length) throw new MakeError('There are no findings that can be sent to be drawn.');
       await askingCasebook(a);
       const names = await graphOf(m.runs.filter((r) => !r.private).map((r) => r.id)).then((g) => g.names);
-      const run = await drawIt({
+      const drawn = await drawIt({
         requestId: a.id,
         ask: inputs.need ?? a.title,
         facts: open.findings.slice(0, 12).map((f) => f.content),
@@ -232,7 +232,7 @@ async function build(a: ResearchArtefact, m: Loaded, inputs: Inputs, signal: Abo
         motion: String(inputs.options.motion ?? 'none'),
         care: String(inputs.options.care ?? 'standard'),
       });
-      return { href: `/projects/casebook/svg?run=${encodeURIComponent(run)}`, note: 'Sent to Casebook to be drawn' };
+      return { href: drawn.href, note: 'Sent to Casebook to be drawn' };
     }
     case 'draft': {
       let revise: { previous: string; note: string } | undefined;
@@ -267,6 +267,8 @@ const update = (id: string, values: Partial<typeof researchArtefacts.$inferInser
 /** Merged, so a share link already on the row is kept. */
 const merged = (patch: Partial<Inputs>) => sql`${researchArtefacts.inputs} || ${JSON.stringify(patch)}::jsonb`;
 
+const packHref = (slug: string) => `/projects/casebook/packs/${slug}/editor`;
+
 async function casebook(step: ResearchStep, a: ResearchArtefact, inputs: Inputs): Promise<Made | null> {
   if (!a.externalRef) {
     const m = await loadMaterial(inputs.sessionIds, inputs.factIds);
@@ -281,20 +283,23 @@ async function casebook(step: ResearchStep, a: ResearchArtefact, inputs: Inputs)
       capUsd: Number(inputs.options.capUsd),
       posture: String(inputs.options.posture ?? 'balanced'),
       material: open,
+      pages: await pageTexts(inputs.sessionIds),
     });
-    await update(a.id, { externalRef: slug, status: 'working', href: `/projects/casebook/${slug}`, inputs: merged({ usedSourceIds: m.usedSourceIds, usedFactIds: m.usedFactIds }) });
+    await update(a.id, { externalRef: slug, status: 'working', href: packHref(slug), inputs: merged({ usedSourceIds: m.usedSourceIds, usedFactIds: m.usedFactIds }) });
     await queuePoll(a, 1);
     return null;
   }
   const state = await packStatus(a.externalRef);
-  const href = state.href ?? a.href ?? `/projects/casebook/${a.externalRef}`;
+  const href = state.href ?? a.href ?? packHref(a.externalRef);
   if (/^(done|ready|complete|completed|published)$/i.test(state.status)) {
     return { href, costUsd: state.spentUsd, note: `Casebook finished "${a.title}" with ${state.claims} claims` };
   }
   if (/^(failed|error|cancelled|stopped)$/i.test(state.status)) throw new MakeError('Casebook could not finish the pack. Open it there to see why.');
   const poll = Number((step.payload as { poll?: unknown }).poll ?? 0) + 1;
   if (poll > MAX_POLLS) throw new MakeError('Casebook has not finished after several hours. Open it there to see where it is.');
-  await update(a.id, { href, costUsd: state.spentUsd });
+  // Still being made, but not without him: said on its card, and followed in case he answers.
+  const needsHim = state.status === 'waiting' ? 'Casebook has a question for you. Open it to answer.' : state.status === 'paused' ? 'Casebook has paused. Open it to see why.' : null;
+  await update(a.id, { href, costUsd: state.spentUsd, error: needsHim });
   await queuePoll(a, poll);
   return null;
 }
