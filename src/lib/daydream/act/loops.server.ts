@@ -6,7 +6,7 @@
 
 import { and, desc, eq, gte, inArray, isNull, sql } from 'drizzle-orm';
 import { activeNow } from '$lib/brain/ambitions.server';
-import { roundUpText } from '$lib/brain/roundup';
+import { DONE_REASON, ROUNDUP_REASON, roundUpText } from '$lib/brain/roundup';
 import { gatherRoundUp, keepRoundUp } from '$lib/brain/roundup.server';
 import { db } from '$lib/db';
 import { appSettings, daydreamThoughts } from '$lib/db/schema';
@@ -174,7 +174,8 @@ export async function sendWeeklyDigest(now = new Date(), siteNews: (since: Date)
         THINK_KIND,
         eq(daydreamThoughts.subject, DEFAULT_SUBJECT),
         eq(daydreamThoughts.status, 'suppressed'),
-        inArray(daydreamThoughts.suppressedReason, [NO_STEP_REASON, SITE_IDEA_REASON]),
+        // The round-up's own too: held while an ambition was on that has since been rested.
+        inArray(daydreamThoughts.suppressedReason, [NO_STEP_REASON, SITE_IDEA_REASON, ROUNDUP_REASON, DONE_REASON]),
         isNull(daydreamThoughts.feedback),
         gte(daydreamThoughts.createdAt, new Date(now.getTime() - 7 * 86_400_000)),
       ),

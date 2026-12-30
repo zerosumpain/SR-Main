@@ -8,7 +8,7 @@ vi.mock('$lib/db', () => {
     db: {
       execute: async () => {
         if (h.fails) throw new Error('the graph is down');
-        return { rows: [{ name: 'Ada Example' }] };
+        return { rows: [{ name: 'Ada Example', aliases: ['Adie'] }] };
       },
       // The places are awaited as they are; the owner's own entry is asked for with a limit, and is not set.
       select: () => ({ from: () => ({ where: () => Object.assign(Promise.resolve(rows), { limit: async () => [] }) }) }),
@@ -29,7 +29,7 @@ beforeEach(() => {
 describe('the names that stay at home', () => {
   it('are people, named places and diary titles of more than a word', async () => {
     const out = await his();
-    expect(out.people).toEqual(['Ada Example']);
+    expect(out.people).toEqual(['Ada Example', 'Adie']);
     expect(out.named).toEqual(['Hill Street Music', 'Piano with Bea']);
   });
 

@@ -132,14 +132,15 @@ question is `amb:<id>:<ask>`. Their answers go through the same functions the ro
 ## How a look goes
 
 Three separate calls, so that rule 7 holds. **Inside**: his own things, read-only tools, no web. **Outside**, only when the
-ambition has an outside question that this look needs: the web, and nothing but that question. **Settle**: no tools; it is given
+ambition has an outside question that this look needs, and always the first time there is one: the web, and nothing but that question. **Settle**: no tools; it is given
 what the first two wrote and answers with a new `now`, questions closed, at most one new question, perhaps one plan. Code
 checks all of it before a word is kept. A look costs about a third of a lead (aim: 100,000 weighed tokens).
 
 Four thinking slots in five go to the ambition whose look is due. The fifth stays open, so he can still be surprised. With no
 ambition said, everything runs as it did before.
 
-It speaks up at once only when waiting would cost him something (`daydream/think/ring.ts`, `cannotWait`). Everything else is held
+It speaks up at once only when waiting would cost him something (`daydream/think/ring.ts`, `cannotWait`). A look does so only for
+an offer or a date it read outside that runs out before Sunday, and the push does not say what or for which ambition. Everything else is held
 for one round-up on Sunday, shown on `/jkai/daydreams`. While an ambition is on, the mail and what-goes-together looks run half
 as often, to pay for the looks; mail with a date close keeps the full pace.
 

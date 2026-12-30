@@ -14,7 +14,10 @@ const h = vi.hoisted(() => ({
   calls: [] as Array<{ system: string; user: string; tools: string[] }>,
   sets: [] as string[],
   settle: {} as object,
+  /** Every pass asks for one tool first, and the page it reads has an offer on it that ends then. */
+  offer: '',
   namesFail: false,
+  pushes: [] as Array<{ title: string; body: string }>,
 }));
 
 vi.mock('$env/dynamic/private', () => ({ env: process.env }));
@@ -26,6 +29,7 @@ vi.mock('$lib/brain/outside.server', () => ({
     return { people: ['Ada Example'], named: [] };
   },
 }));
+vi.mock('$lib/server/notify', () => ({ notifyOwner: vi.fn(async (m: { title: string; body: string }) => (h.pushes.push(m), { raised: true })) }));
 vi.mock('$lib/daydream/think/tools', () => ({
   renderCard: (c: { id: string; text: string }) => `[${c.id}] ${c.text}`,
   createToolbox: ({ set }: { set: string }) => {
@@ -40,7 +44,10 @@ vi.mock('$lib/daydream/think/tools', () => ({
       cards,
       seed,
       definitions: async () => [{ type: 'function', function: { name: set === 'research' ? 'research_web_search' : 'intel_search' } }],
-      call: async () => ({ content: '' }),
+      call: async (name: string) => {
+        const card = seed(name, {}, `The stool is on offer until ${h.offer}. https://example.org/stools`);
+        return { card, content: card.text };
+      },
     };
   },
 }));
@@ -53,6 +60,8 @@ vi.mock('$lib/llm/client', () => ({
           create: async (req: { messages: Array<{ content: string }>; tools?: Array<{ function: { name: string } }> }) => {
             const [system, user] = [req.messages[0].content, req.messages[1].content];
             h.calls.push({ system, user, tools: (req.tools ?? []).map((t) => t.function.name) });
+            const last = req.messages.at(-1) as { role?: string };
+            if (h.offer && system.startsWith('You research') && last.role !== 'tool') return { choices: [{ message: { content: '', tool_calls: [{ id: 't1', function: { name: 'research_web_search', arguments: '{}' } }] } }], usage: {} };
             const content = system.startsWith('You keep') ? JSON.stringify(h.settle) : 'Nothing much.';
             return { choices: [{ message: { content }, finish_reason: 'stop' }], usage: { prompt_tokens: 100, completion_tokens: 10, prompt_tokens_details: { cached_tokens: 0 } } };
           },
@@ -96,6 +105,8 @@ beforeEach(async () => {
   h.sets = [];
   h.settle = {};
   h.namesFail = false;
+  h.offer = '';
+  h.pushes = [];
 });
 
 const logOf = async (id: string) => (await db.select().from(jkaiAmbitionLog).where(eq(jkaiAmbitionLog.ambitionId, id)).orderBy(jkaiAmbitionLog.id)).map((r) => [r.kind, r.text]);
@@ -170,6 +181,37 @@ describe('a look', () => {
     const page = (await loadAmbitionPage(a.id))!;
     expect(page.ambition.line).toBe('Needs your answer');
     expect(page.runs).toMatchObject([{ state: 'done', ambitionId: a.id }]);
+  });
+
+  it('goes outside the first time there is a question, whatever side it is on', async () => {
+    const a = await withQuestion('How do adults learn a whole piano piece without stopping?');
+    // The second look's side needs no web.
+    await db.insert(jkaiAmbitionLog).values({ ambitionId: a.id, kind: 'look', text: 'Nothing new' });
+    await lookAt(a, new Date());
+    expect(h.sets).toEqual(['private', 'research']);
+    expect((await getAmbition(a.id))!.under.webAt).toBeTruthy();
+    await db.delete(jkaiAmbitionLog).where(eq(jkaiAmbitionLog.ambitionId, a.id));
+    await db.insert(jkaiAmbitionLog).values({ ambitionId: a.id, kind: 'look', text: 'Nothing new' });
+    await db.update(jkaiAmbition).set({ nextLookAt: new Date(0) }).where(eq(jkaiAmbition.id, a.id));
+    await lookAt(a, new Date());
+    expect(h.sets).toEqual(['private', 'research', 'private']);
+  });
+
+  it('says at once that an offer runs out, and not what for', async () => {
+    const a = await withQuestion('Which stool is best for a digital piano?');
+    // A Wednesday, before the round-up on Sunday.
+    const now = new Date('2033-03-02T12:00:00Z');
+    h.offer = '4 March 2033';
+    h.settle = { findings: [{ text: 'The stool is on offer until 4 March 2033.', from: 'https://example.org/stools' }] };
+    expect((await lookAt(a, now)).said).toBe('Found 1 thing');
+    expect(h.pushes).toHaveLength(1);
+    expect(JSON.stringify(h.pushes[0])).not.toMatch(/piano|stool/i);
+  });
+
+  it('is not begun by the clock while one is running', async () => {
+    const a = await sayAmbition(PIANO);
+    await db.insert(jkaiRun).values({ id: `itest-run-${a.id}`, process: 'thinking', station: 'think', title: 'x', ambitionId: a.id, state: 'running', aliveUntil: later(1) });
+    expect(await lookAt(a, new Date())).toMatchObject({ looked: false, said: 'It is being looked at already.' });
   });
 
   it('hands a plan on to be offered, and does nothing about it itself', async () => {

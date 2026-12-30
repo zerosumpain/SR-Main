@@ -7,9 +7,9 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { eq, inArray } from 'drizzle-orm';
 
-const h = vi.hoisted(() => ({ aims: [] as unknown[], sent: [] as Array<{ title: string; body: string; url: string }> }));
+const h = vi.hoisted(() => ({ aims: [] as unknown[], sent: [] as Array<{ title: string; body: string; url: string }>, fails: false }));
 vi.mock('$env/dynamic/private', () => ({ env: process.env }));
-vi.mock('$lib/server/notify', () => ({ notifyOwner: vi.fn(async (m: { title: string; body: string; url: string }) => { h.sent.push(m); return { raised: true }; }) }));
+vi.mock('$lib/server/notify', () => ({ notifyOwner: vi.fn(async (m: { title: string; body: string; url: string }) => { h.sent.push(m); return h.fails ? { raised: false, reason: 'error' } : { raised: true }; }) }));
 vi.mock('./ambitions.server', () => ({ activeNow: vi.fn(async () => h.aims) }));
 
 import { db } from '$lib/db';
@@ -53,7 +53,11 @@ describe('Sunday', () => {
   it('sends the round-up in its place when one is, and keeps the detail for the feed', async () => {
     h.aims = [{ id: 'itest-aim', words: 'Play a whole piece on the piano without stopping', state: 'active', under: { asks: [{ id: 'q', text: 'Which piece?', state: 'him', at: '' }] } }];
     await db.insert(daydreamThoughts).values(thought(IDS[1], new Date('2033-03-04T12:00:00Z'), ROUNDUP_REASON, 'itest-aim'));
-    expect(await sendWeeklyDigest(SUNDAY)).toBe(true);
+    // The first push does not go. The one sent an hour later still has the week in it.
+    h.fails = true;
+    expect(await sendWeeklyDigest(SUNDAY)).toBe(false);
+    h.fails = false;
+    expect(await sendWeeklyDigest(new Date(SUNDAY.getTime() + 3_600_000))).toBe(true);
     expect(h.sent.at(-1)).toMatchObject({ title: 'Your week with jkai is ready', body: '1 thing needs you. 1 ambition on.', url: '/jkai/daydreams?roundup=1' });
     expect((await loadRoundUp())!.ambitions[0]).toMatchObject({ id: 'itest-aim', notes: [{ id: IDS[1] }] });
     // Once a week.

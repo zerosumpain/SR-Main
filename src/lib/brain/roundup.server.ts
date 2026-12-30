@@ -34,6 +34,9 @@ async function writeSetting(key: string, value: unknown): Promise<void> {
 export const loadRoundUp = (): Promise<RoundUp | null> => readSetting<RoundUp>(ROUNDUP_KEY);
 export const keepRoundUp = (r: RoundUp): Promise<void> => writeSetting(ROUNDUP_KEY, r);
 
+/** One put together this lately is tonight's, still to be sent. */
+const TONIGHT_MS = 12 * 3_600_000;
+
 /** What the next round-up counts from: the last one, never more than a week back. */
 async function roundUpSince(now: Date): Promise<Date> {
   const last = Date.parse((await loadRoundUp())?.at ?? '');
@@ -75,7 +78,9 @@ async function weekOf(a: Ambition, since: Date): Promise<AimWeek> {
 
 /** Put together the round-up for these ambitions. `site`: the site's own week, as lines. */
 export async function gatherRoundUp(aims: readonly Ambition[], now: Date, site: readonly string[]): Promise<RoundUp> {
-  const since = await roundUpSince(now);
+  // When the push did not go it is put together again, and must not come out empty for having been kept.
+  const last = await roundUpSince(now);
+  const since = now.getTime() - last.getTime() < TONIGHT_MS ? new Date(now.getTime() - WEEK_MS) : last;
   const [weeks, rows, [mail]] = await Promise.all([
     Promise.all(aims.map((a) => weekOf(a, new Date(now.getTime() - WEEK_MS)))),
     db

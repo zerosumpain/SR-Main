@@ -17,8 +17,9 @@ const ANYBODY = new Set(['home', 'work', 'school', 'gym', 'office', 'shop', 'sho
 const ORGANISATIONS = ['organisation', 'organization', 'company', 'team', 'committee', 'community', 'shadow_board'];
 
 async function people(): Promise<string[]> {
-  const res = await db.execute(sql`SELECT e.name FROM intel_entities e JOIN intel_entity_types t ON t.id = e.type_id WHERE lower(t.name) = 'person' AND e.merged_into_id IS NULL AND ${spaceIn(sql.raw('e.space_id'), OWNER_INTEL_SCOPE)}`);
-  return (res.rows as Array<{ name: string }>).map((r) => r.name);
+  const res = await db.execute(sql`SELECT e.name, e.aliases FROM intel_entities e JOIN intel_entity_types t ON t.id = e.type_id WHERE lower(t.name) = 'person' AND e.merged_into_id IS NULL AND ${spaceIn(sql.raw('e.space_id'), OWNER_INTEL_SCOPE)}`);
+  // What they are called as well as their full name.
+  return [...new Set((res.rows as Array<{ name: string; aliases: string[] | null }>).flatMap((r) => [r.name, ...(r.aliases ?? [])]))];
 }
 
 async function places(): Promise<string[]> {

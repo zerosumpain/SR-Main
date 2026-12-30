@@ -172,6 +172,11 @@ const BASELINE_CYCLES = [
   // rest disappeared with the deleted engine leftovers.
   'apis <-> tools',
   'blog <-> voice',
+  // 2026-12-30: daydream asks which ambitions are on and what they are, and a
+  // look at one ($lib/brain/look.server) thinks with daydream's own toolbox,
+  // budget and checks. To undo it, move what thinks (look, settle, measure,
+  // noticed, roundup) into daydream, and leave the store and the views in brain.
+  'brain <-> daydream',
   // 2026-10-02: master's daydream "Do it for me" (#1122) reads Gmail, and the
   // WhatsApp inbound intercept hands feedback replies to daydream. Master already
   // carried this as 'daydream <-> workflows'; the sort renamed it. Invert by

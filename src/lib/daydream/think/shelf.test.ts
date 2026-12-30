@@ -123,9 +123,12 @@ describe('sweepDue', () => {
 describe('a note that serves an ambition', () => {
   const base = { kind: 'think_suggest', title: 'A piano tuner', narrative: 'He is taking new people.', explanation: '', evidence: [], createdAt: at('2026-10-01T09:00:00Z') };
   const later = { stage: 'spotted', now: at('2026-10-20T09:00:00Z') };
-  it('does not go stale by age', () => {
+  it('outlasts four round-ups, then leaves the feed', () => {
     expect(stalenessOf(base, later)).not.toBeNull();
     expect(stalenessOf({ ...base, ambitionId: 'a1' }, later)).toBeNull();
+    // The day it was written is no day it runs out.
+    expect(stalenessOf({ ...base, ambitionId: 'a1', relevantUntil: at('2026-10-01T12:00:00Z') }, later)).toBeNull();
+    expect(stalenessOf({ ...base, ambitionId: 'a1' }, { ...later, now: at('2026-11-10T09:00:00Z') })).not.toBeNull();
   });
   it('still does once a day it gave has passed', () => {
     expect(stalenessOf({ ...base, ambitionId: 'a1', relevantUntil: at('2026-10-05T12:00:00Z') }, later)).not.toBeNull();

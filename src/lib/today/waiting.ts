@@ -592,7 +592,7 @@ export function documentItem(d: PaperAsk, now: Date): WaitingItem {
  */
 export const ambitionItem = (a: { ambitionId: string; words: string; ask: { id: string; text: string; at: string }; by: string | null }): WaitingItem => ({
   id: `amb:${a.ambitionId}:${a.ask.id}`, kind: 'ambition', part: a.by ? 'due' : 'later', title: oneLine(a.ask.text, 240), detail: oneLine(a.words, 200), at: a.ask.at,
-  rows: [], answers: [{ op: 'answer', label: 'Answer', text: 'Your answer' }, NOT_NOW], quiet: true,
+  rows: [], answers: [{ op: 'answer', label: 'Answer', text: 'Your answer' }, NOT_NOW], quiet: true, href: `/jkai/ambitions/${encodeURIComponent(a.ambitionId)}`,
   ...(a.by ? { due: a.by } : {}),
 });
 

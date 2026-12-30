@@ -47,6 +47,7 @@ describe('what settle says is checked field by field', () => {
       'What piece would Ada Example find easiest to learn first?',
       'Does Hill Street Music teach adults to play a whole piece?',
       'How can I learn to play a whole piece on the piano?',
+      'My playing stops half way: how is a whole piano piece learnt?',
       'How do adults who sleep 312 minutes learn a piano piece?',
       'Which digital piano is best for under £900?',
     ]) {
@@ -57,6 +58,14 @@ describe('what settle says is checked field by field', () => {
 
   it('lets a sum out only when it is the limit he gave', () => {
     expect(read({ outside: 'Which digital piano is best for under £300?' }).outside).toBe('Which digital piano is best for under £300?');
+  });
+
+  it('sends no figure at all for one measured by his own daily record', () => {
+    const o = { words: 'Walk 9000 steps a day by the summer' };
+    const outside = 'How do people build up to walking 9000 steps a day?';
+    expect(read({ outside }, o).outside).toBe(outside);
+    expect(read({ outside }, { ...o, under: { measure: { kind: 'series', words: 'Steps', series: 'steps' } } }).outside).toBeUndefined();
+    expect(read({ outside, measure: { kind: 'series', words: 'Steps', series: 'steps' } }, o).outside).toBeUndefined();
   });
 
   it('takes no outside question when the names could not be read', () => {
@@ -82,6 +91,12 @@ describe('what settle says is checked field by field', () => {
     expect(read({ limits: 'under £300' }).limits).toBe('under £300');
     expect(read({ limits: 'weekends only, with a private teacher' }).limits).toBeUndefined();
     expect(read({ limits: 'under £150' }).limits).toBeUndefined();
+  });
+
+  it('does not let a look drop the limits he gave', () => {
+    const under = { limits: 'under £300; no lessons on Tuesday evenings', noted: ['No lessons on Tuesday evenings', 'Nothing electric'] };
+    expect(read({ limits: 'nothing electric' }, { under }).limits).toBeUndefined();
+    expect(read({ limits: 'under £300; no lessons on Tuesday evenings; nothing electric' }, { under }).limits).toContain('electric');
   });
 
   it('asks one new question, and leaves its own two to code', () => {

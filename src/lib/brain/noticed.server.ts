@@ -105,7 +105,8 @@ export async function noticed(now = new Date()): Promise<Array<{ text: string; h
   const [threads, people, ambitions] = await Promise.all([
     hisThreads(new Date(now.getTime() - DAYS * 86_400_000)),
     names(),
-    listAmbitions({ states: ['active', 'resting', 'met'] }),
+    // Dropped ones too: he has said no to those.
+    listAmbitions(),
   ]);
   return keepsAsking(threads, { names: people, covered: ambitions.map((a) => `${a.words} ${a.under.wants ?? ''}`) });
 }

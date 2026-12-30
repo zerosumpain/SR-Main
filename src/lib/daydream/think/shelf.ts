@@ -33,6 +33,8 @@ export const LOCAL_TZ = 'Europe/London';
  * note nobody has answered in three days has been buried by newer ones. A
  * note that names a later date still lasts until that date. */
 export const SHELF_DAYS = 3;
+/** One that serves an ambition: four round-ups. It stays in the ambition's record after that. */
+export const AMBITION_SHELF_DAYS = 28;
 
 /** How far ahead a named date may be and still count as the note's subject. */
 const MAX_AHEAD_DAYS = 366;
@@ -137,7 +139,7 @@ export interface ShelfInput {
   explanation?: string;
   createdAt: Date;
   relevantUntil?: Date | null;
-  /** The ambition it serves. It is evidence for that, and does not go stale by age. */
+  /** The ambition it serves. It is evidence for that, and keeps far longer. */
   ambitionId?: string | null;
 }
 
@@ -176,8 +178,9 @@ function weeks(n: number): string {
 export function stalenessOf(row: ShelfInput, opts: { stage: string; now: Date }): Staleness | null {
   if (opts.stage !== 'spotted') return null;
   const shelf = shelfOf(row);
-  // Only a real day ahead of the one it was written on retires a note that serves an ambition.
-  if (row.ambitionId && (shelf.basis === 'age' || shelf.until <= localDayOf(row.createdAt))) return null;
+  // Only a real day ahead of the one it was written on retires a note that serves an ambition any sooner.
+  const written = localDayOf(row.createdAt);
+  if (row.ambitionId && (shelf.basis === 'age' || shelf.until <= written)) Object.assign(shelf, { until: addDays(written, AMBITION_SHELF_DAYS), basis: 'age' });
   const today = localDayOf(opts.now);
   if (today <= shelf.until) return null;
   const why =

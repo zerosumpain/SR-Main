@@ -15,6 +15,8 @@ export interface Under extends AmbitionUnder {
   touchedAt?: string;
   /** He set the outside question himself, so no look words it again. */
   outsideHis?: boolean;
+  /** When the web was last read for it. Until it has been, a look goes there whatever its side. */
+  webAt?: string;
   /** What he said about it in chat, as jkai noted it. */
   noted?: string[];
 }
@@ -141,7 +143,7 @@ export function lineOf(a: Ambition, now: Date, o: { working?: boolean; offered?:
 }
 
 export function viewOf(a: Ambition, now: Date, o: { working?: boolean; offered?: boolean } = {}): AmbitionView {
-  const { touchedAt: _touched, outsideHis: _his, noted: _noted, asks, ...under } = a.under;
+  const { touchedAt: _touched, outsideHis: _his, webAt: _web, noted: _noted, asks, ...under } = a.under;
   return {
     id: a.id,
     words: a.words,

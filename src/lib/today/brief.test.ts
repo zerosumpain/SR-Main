@@ -153,6 +153,11 @@ describe('with an ambition', () => {
     const [first, second] = tableOf({ needs: [], notes: [lodge, tuner], earlier: [], votes: {}, now: NOW, aims });
     expect([first.id, first.points.ambition, second.points.ambition]).toEqual(['note:n2', 16, undefined]);
   });
+  it('keeps a matter that serves one off the front page', () => {
+    const table = tableOf({ needs: [], notes: [tuner], earlier: [], votes: {}, now: NOW, aims });
+    const reply = JSON.stringify({ headline: 'A quiet day', matters: [{ cards: ['C1'], title: 'Take the free slot', why: 'He has one slot and it may go.', next: 'Ring him this morning', by: 'you' }], passed: [] });
+    expect(readSaid(reply, askFor({ table, context: [], profile: [], before: [], now: NOW, mark: 'M' }), NOW)!.matters[0].quiet).toBe(true);
+  });
   it('changes nothing with none', () => {
     const without = tableOf({ needs: [], notes: [lodge, tuner], earlier: [], votes: {}, now: NOW });
     expect(without).toEqual(tableOf({ needs: [], notes: [lodge, tuner], earlier: [], votes: {}, now: NOW, aims: [] }));

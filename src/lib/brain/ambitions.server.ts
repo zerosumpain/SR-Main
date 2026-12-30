@@ -137,7 +137,7 @@ export async function rewordAmbition(id: string, raw: string): Promise<Ambition>
   return changeAmbition(id, async (a) => {
     if (words === a.words) return null;
     // The outside question was worded from the old sentence, unless it is his own.
-    const under = a.under.outsideHis ? a.under : { ...a.under, outside: undefined };
+    const under = a.under.outsideHis ? a.under : { ...a.under, outside: undefined, webAt: undefined };
     return { patch: { ...attended(a, under, now), words, nextLookAt: now }, log: [{ kind: 'said', text: words }] };
   });
 }
@@ -212,7 +212,7 @@ export async function setOutside(id: string, raw: string): Promise<Ambition> {
   const outside = raw.trim().slice(0, 600);
   const now = new Date();
   return changeAmbition(id, async (a) => ({
-    patch: attended(a, { ...a.under, outside: outside || undefined, outsideHis: outside ? true : undefined }, now),
+    patch: attended(a, { ...a.under, outside: outside || undefined, outsideHis: outside ? true : undefined, webAt: undefined }, now),
     log: [{ kind: 'state', text: outside ? `You set what may be looked up: ${outside}` : 'You cleared what may be looked up.' }],
   }));
 }

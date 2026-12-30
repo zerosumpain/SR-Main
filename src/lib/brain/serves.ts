@@ -49,6 +49,9 @@ export function servedBy(claim: unknown, cited: string, aims: readonly Aim[]): s
   return a && isAbout(cited, a) ? a.id : null;
 }
 
+/** Does this text carry one of his sentences? Those stay off a locked phone. */
+export const quotesOne = (text: string, aims: readonly Aim[]): boolean => aims.some((a) => text.toLowerCase().includes(a.words.toLowerCase()));
+
 // ── The question ────────────────────────────────────────────────────────────
 
 export const MOVES_QUESTION = 'Which of these does it move, and would it really?';
@@ -63,7 +66,7 @@ export function movesLines(ambitions: readonly Aim[]): string[] {
   return [
     `${MOVES_QUESTION} What he has said he is working towards, in his own words, each with its id:`,
     ...ambitions.map((a) => `  [${a.id}] “${a.words}”${a.under?.now ? ` Where it stands: ${short(a.under.now, 160)}` : ''}${a.under?.limits ? ` Limits: ${short(a.under.limits, 160)}` : ''}`),
-    'Give "moves" the one id, or null. It moves one only if having this note would really take him further with it: a shared word or a loose theme is not enough, and most notes move none.',
+    'Give "moves" the one id, or null. It moves one only if, having read this note, he would do or decide something for it that he would not have otherwise. A shared word, a loose theme or a tidy-up nearby is not enough, and most notes move none.',
   ];
 }
 

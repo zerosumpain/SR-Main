@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isAbout, MOVES_QUESTION, movesPrompt, readMoves, servedBy, type Aim } from './serves';
+import { isAbout, MOVES_QUESTION, movesPrompt, quotesOne, readMoves, servedBy, type Aim } from './serves';
 
 // Invented.
 const piano: Aim = { id: 'a1', words: 'Play a whole piece on the piano without stopping', under: { now: 'Two pages in.', measure: { words: 'Evenings practised' } } };
@@ -21,6 +21,13 @@ describe('what a note serves', () => {
   it('drops a claim the cited cards do not bear out', () => {
     expect(servedBy('a2', 'A piano tuner has a free slot', both)).toBeNull();
     expect(servedBy('[a1]', 'A piano tuner has a free slot', both)).toBe('a1');
+  });
+});
+
+describe('what may show on a locked phone', () => {
+  it('is never his sentence', () => {
+    expect(quotesOne('This moves “play a whole piece on the piano without stopping”.', both)).toBe(true);
+    expect(quotesOne('A piano tuner has a free slot on Friday', both)).toBe(false);
   });
 });
 

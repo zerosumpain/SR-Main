@@ -14,11 +14,16 @@ import { quotaGuard } from '$lib/daydream/budget';
 import { resolveDaydreamModel } from '$lib/daydream/model';
 import { parseReply } from '$lib/daydream/think/audit';
 import { createToolbox, renderCard, type Card, type Toolbox } from '$lib/daydream/think/tools';
+import { roundUpDay } from '$lib/daydream/act/loops';
+import { DAYDREAM_CHANNELS } from '$lib/daydream/think/notes';
+import { runsOutFirst } from '$lib/daydream/think/ring';
 import { DEFAULT_SUBJECT, errMsg } from '$lib/daydream/types';
 import { weigh, type Tokens } from '$lib/daydream/usage';
+import { weighedSince } from '$lib/daydream/usage.server';
 import { getLLMClient } from '$lib/llm/client';
 import { runToolLoop } from '$lib/llm/tool-loop';
 import { localDay } from '$lib/owner-data/day';
+import { notifyOwner } from '$lib/server/notify';
 import { DONE_ASK, STILL_ASK, nextLook, rhythm, type Ambition, type Ask, type Under } from './ambitions';
 import { changeAmbition, getAmbition, logAmbition, silenceOf, type Entry } from './ambitions.server';
 import { isHeld } from './hold.server';
@@ -28,7 +33,7 @@ import { his } from './outside.server';
 import { researchFor, startResearch } from './research.server';
 import { withRun, type Made } from './runs.server';
 import {
-  OUTSIDE_SYSTEM, PLAN_TOOLS, PLAN_WORDS, SETTLE_SYSTEM, applyVerdict, budgetGiven, insideSystem, outsidePrompt, readSettle, settlePrompt, sideAt,
+  OUTSIDE_SYSTEM, PLAN_TOOLS, PLAN_WORDS, SETTLE_SYSTEM, SIDES, applyVerdict, budgetGiven, insideSystem, outsidePrompt, readSettle, settlePrompt, sideAt,
   type Applied, type OfferedByLook, type Side, type Verdict,
 } from './settle';
 import type { PlanView } from './types';
@@ -63,6 +68,9 @@ const TAG = 'daydream-ambition';
 /** Weighed tokens (new input 1, cached a tenth, output 6). Past these a part stops reading and answers. About 100,000 in all. */
 const INSIDE_MOST = 45_000;
 const OUTSIDE_MOST = 80_000;
+/** Each search is a model call of its own, which the figures above do not see. */
+const SEARCHES_MOST = 5;
+const INSIDE_CALLS = 12;
 const CLAIM_MS = 4 * 3_600_000;
 const AGAIN_MS = 2 * 60_000;
 
@@ -91,14 +99,13 @@ function counted(client: OpenAI, spent: Tokens): OpenAI {
 
 /** Take it for this look, so the clock and a press cannot both. A look that fails is tried again later. */
 async function claim(id: string, now: Date, trigger: 'clock' | 'him'): Promise<Date | null> {
-  if (trigger === 'him') {
-    const [running] = await db
-      .select({ id: jkaiRun.id })
-      .from(jkaiRun)
-      .where(and(eq(jkaiRun.ambitionId, id), eq(jkaiRun.process, 'thinking'), eq(jkaiRun.state, 'running'), gte(jkaiRun.aliveUntil, now)))
-      .limit(1);
-    if (running) return null;
-  }
+  // An answer given while one runs makes the next due at once, so the clock asks this too.
+  const [running] = await db
+    .select({ id: jkaiRun.id })
+    .from(jkaiRun)
+    .where(and(eq(jkaiRun.ambitionId, id), eq(jkaiRun.process, 'thinking'), eq(jkaiRun.state, 'running'), gte(jkaiRun.aliveUntil, now)))
+    .limit(1);
+  if (running) return null;
   const next = new Date(now.getTime() + CLAIM_MS);
   const free =
     trigger === 'him'
@@ -136,6 +143,7 @@ export function ambitionCard(a: Pick<Ambition, 'words' | 'under'>, log: readonly
     u.wants && `What he is after: ${u.wants}`,
     u.limits && `Limits he has given: ${u.limits}`,
     u.now && `Where it stood: ${u.now}`,
+    u.outside && `Question for outside: ${u.outside}`,
     ...asks.filter((q) => q.state === 'known' && q.answer).slice(-6).map((q) => `Asked: ${q.text} Answer: ${q.answer}`),
     ...asks.filter((q) => q.state === 'him').map((q) => `Waiting for him [${q.id}]: ${q.text}`),
     ...(u.noted ?? []).slice(-4).map((n) => `He said in chat: ${n}`),
@@ -171,7 +179,8 @@ interface Model {
   spent: Tokens;
 }
 
-async function toolPass(m: Model, toolbox: Toolbox, o: { system: string; user: string; rounds: number; most: number }): Promise<string> {
+async function toolPass(m: Model, toolbox: Toolbox, o: { system: string; user: string; rounds: number; most: number; calls: number }): Promise<string> {
+  let used = 0;
   const loop = await runToolLoop({
     client: m.client,
     model: m.model,
@@ -182,7 +191,7 @@ async function toolPass(m: Model, toolbox: Toolbox, o: { system: string; user: s
     temperature: 0.5,
     activity: TAG,
     forceFinal: { prompt: 'No more tools. Answer now.', temperature: 0.4 },
-    execute: async (call) => (weigh(m.spent) > o.most ? 'No more looking this time: answer with what you have.' : (await toolbox.call(call.name, call.args)).content),
+    execute: async (call) => (used++ >= o.calls || weigh(m.spent) > o.most ? 'No more looking this time: answer with what you have.' : (await toolbox.call(call.name, call.args)).content),
   });
   return loop.reply;
 }
@@ -202,20 +211,22 @@ async function inside(m: Model, a: Ambition, o: { now: Date; today: string; side
   if (open) shown.push(toolbox.seed('being_found_out', { id: a.id }, open));
   const seeded = toolbox.cards.size;
   const laid = shown.map(renderCard).join('\n\n');
-  const text = await toolPass(m, toolbox, { system: insideSystem(o.today, o.side), user: laid, rounds: 4, most: INSIDE_MOST });
+  const text = await toolPass(m, toolbox, { system: insideSystem(o.today, o.side), user: laid, rounds: 4, most: INSIDE_MOST, calls: INSIDE_CALLS });
   [...toolbox.cards.keys()].slice(seeded).forEach((id) => citable.add(id));
   const cards = new Map([...toolbox.cards].filter(([id]) => citable.has(id)));
   return { text, laid, cards };
 }
 
-const NOTHING_OUTSIDE = { text: '', pages: [] as string[] };
+const NOTHING_OUTSIDE = { text: '', pages: [] as string[], kept: false };
 
 /** The web, and nothing of his: all this is given is the question after `forOutside`. */
 async function outside(m: Model, a: Ambition, o: { now: Date; today: string; side: Side; names: () => Promise<His | null> }) {
   const wanted = a.under.outside;
-  if (!wanted || !o.side.web) return NOTHING_OUTSIDE;
+  // The first time a question goes out it is for how the thing is done, whatever side this look is on.
+  const first = !a.under.webAt;
+  if (!wanted || !(o.side.web || first)) return NOTHING_OUTSIDE;
   const names = await o.names();
-  if (!names) return NOTHING_OUTSIDE;
+  if (!names) return { ...NOTHING_OUTSIDE, kept: true };
   const question = forOutside(wanted, names, { budget: budgetGiven(wanted, a.words, a.under.limits) });
   if (question.length < 15) return NOTHING_OUTSIDE;
 
@@ -223,12 +234,12 @@ async function outside(m: Model, a: Ambition, o: { now: Date; today: string; sid
   if (reports) {
     if (!reports.some((r) => r.state === 'running' || r.state === 'waiting')) await startResearch({ ambitionId: a.id, outside: question });
     const pages = reports.filter((r) => r.found).slice(0, 3).map((r) => `${r.title}\n${r.found!.slice(0, 2400)}\n${r.href}`);
-    return { text: pages.join('\n\n'), pages };
+    return { text: pages.join('\n\n'), pages, kept: false };
   }
 
   const toolbox = createToolbox({ set: 'research', now: o.now, day: o.today, subject: DEFAULT_SUBJECT });
-  const text = await toolPass(m, toolbox, { system: OUTSIDE_SYSTEM, user: outsidePrompt(question, o.today, o.side), rounds: 3, most: OUTSIDE_MOST });
-  return { text, pages: [...toolbox.cards.values()].map((c) => `${JSON.stringify(c.args)}\n${c.text}`) };
+  const text = await toolPass(m, toolbox, { system: OUTSIDE_SYSTEM, user: outsidePrompt(question, o.today, first ? SIDES[0] : o.side), rounds: 3, most: OUTSIDE_MOST, calls: SEARCHES_MOST });
+  return { text, pages: [...toolbox.cards.values()].map((c) => `${JSON.stringify(c.args)}\n${c.text}`), kept: false };
 }
 
 // ── One look ────────────────────────────────────────────────────────────────
@@ -300,11 +311,11 @@ async function think(a: Ambition, o: { now: Date; model: Model; ignored: number;
   });
   // A measure just settled gets its figures straight away.
   const measured = reading ?? (verdict.measure ? await readMeasure(verdict.measure, a.createdAt, now).catch(() => null) : null);
-  return { verdict, reading: measured };
+  return { verdict, reading: measured, web: !!out.text, kept: out.kept };
 }
 
 /** Write what a look came to onto the row as it is now. Null when he changed his words while it ran. */
-async function keep(a: Ambition, o: { now: Date; verdict: Verdict; reading: Reading | null; ignored: number; claimed: Date }): Promise<Applied | null> {
+async function keep(a: Ambition, o: { now: Date; verdict: Verdict; reading: Reading | null; web: boolean; ignored: number; claimed: Date }): Promise<Applied | null> {
   const { now, verdict, reading, ignored } = o;
   let applied: Applied | null = null;
   await changeAmbition(a.id, async (fresh) => {
@@ -326,6 +337,8 @@ async function keep(a: Ambition, o: { now: Date; verdict: Verdict; reading: Read
       }
     }
     under.ignored = ignored;
+    // Unless he has set another question since.
+    if (o.web && fresh.under.outside === a.under.outside) under.webAt = now.toISOString();
     log.push(...verdict.findings.map((f): Entry => ({ kind: 'found', text: f.text, ref: f.href ? { href: f.href } : { card: f.card } })));
     // He answered, or changed it, while this ran: what that set stands.
     const hisNext = fresh.nextLookAt && fresh.nextLookAt < o.claimed ? fresh.nextLookAt : null;
@@ -339,6 +352,24 @@ async function keep(a: Ambition, o: { now: Date; verdict: Verdict; reading: Read
     };
   });
   return applied;
+}
+
+/**
+ * What the web said runs out before Sunday's round-up is told now: a price or an
+ * offer read by a look has no other way to reach him in time. The push says only
+ * that there is one. Once a day for each ambition.
+ */
+async function warn(id: string, findings: Verdict['findings'], now: Date): Promise<void> {
+  const today = localDay(now);
+  if (!findings.some((f) => f.href && runsOutFirst(f.text, today, roundUpDay(now)))) return;
+  await notifyOwner({
+    category: 'daydream',
+    title: 'Something runs out before Sunday',
+    body: 'It is for one of your ambitions. Open it to see what, and by when.',
+    url: `/jkai/ambitions/${encodeURIComponent(id)}`,
+    dedupeKey: `ambition-date:${id}:${today}`,
+    channels: DAYDREAM_CHANNELS,
+  });
 }
 
 async function offer(ambitionId: string, plan: NonNullable<Verdict['plan']>, given?: PlansSeam['offerPlan']): Promise<boolean> {
@@ -384,7 +415,8 @@ export async function lookAt(
   }
 
   const spent: Tokens = { input: 0, cached: 0, output: 0 };
-  return withRun<LookResult & { made: Made[] }>(
+  const began = new Date();
+  return withRun<LookResult & { made: Made[]; kept?: boolean }>(
     { process: 'jkai:ambitions', title: 'Looking at an ambition', ambitionId: a.id, trigger: trigger === 'him' ? 'him' : 'clock', steps: 3 },
     async ({ step }) => {
       o.onStart?.();
@@ -392,19 +424,21 @@ export async function lookAt(
       const m: Model = { client: counted(client, spent), model, spent };
       const got = await think(a, { now, model: m, ignored, claimed, step });
       const applied = await keep(a, { now, ...got, ignored, claimed });
-      const weighed = Math.round(weigh(spent));
+      // The ledger has the searches as well.
+      const weighed = Math.round(Math.max(weigh(spent), await weighedSince(TAG, began).catch(() => 0)));
       if (!applied) return { looked: true, said: 'Set aside: you changed the words', weighed, made: [] };
       const offered = got.verdict.plan ? await offer(a.id, got.verdict.plan, o.offerPlan) : false;
       const said = summary(got.verdict, applied, offered, a.under);
       await logAmbition(a.id, 'look', said);
+      await warn(a.id, got.verdict.findings, now);
       if (got.verdict.refused.length) console.warn(`[brain] a look had fields refused: ${got.verdict.refused.join('; ')}`);
       const made: Made[] = [
         ...got.verdict.findings.map((f, i) => ({ kind: 'finding', id: String(i + 1), title: 'Something found', href: f.href ?? null })),
         ...(applied.asked ? [{ kind: 'question', id: applied.asked.id, title: 'A question for you', href: null }] : []),
         ...(offered ? [{ kind: 'proposal', id: a.id, title: 'A plan', href: null }] : []),
       ];
-      return { looked: true, said, weighed, made };
+      return { looked: true, said, weighed, made, kept: got.kept };
     },
-    (r) => ({ detail: `${r.said}. About ${Math.round(r.weighed / 1000)}k weighed tokens.`, made: r.made }),
+    (r) => ({ detail: `${r.said}.${r.kept ? ' Nothing was looked up outside: the names that must stay at home could not be read.' : ''} About ${Math.round(r.weighed / 1000)}k weighed tokens.`, made: r.made }),
   );
 }

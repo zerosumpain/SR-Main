@@ -34,6 +34,16 @@ export async function weightsSince(moments: readonly Date[]): Promise<Weights> {
   return { ours: moments.map((_, i) => read(`o${i}`)), all: moments.map((_, i) => read(`a${i}`)) };
 }
 
+/** What the calls under one tag have weighed since a moment, the web searches made inside them included. */
+export async function weighedSince(tag: string, since: Date): Promise<number> {
+  const sum = (col: unknown) => sql<string>`coalesce(sum(${col}), 0)`;
+  const [row] = await db
+    .select({ i: sum(agentActions.tokensInput), c: sum(agentActions.cacheReadTokens), o: sum(agentActions.tokensOutput) })
+    .from(agentActions)
+    .where(and(IS_LLM_CALL, sql`${TAG} = ${tag}`, gte(agentActions.createdAt, since)));
+  return weigh({ input: Number(row?.i ?? 0), cached: Number(row?.c ?? 0), output: Number(row?.o ?? 0) });
+}
+
 /** One kind of call's part of the week, in percentage points of it. */
 export async function weekShareOf(tag: string, since: Date, usedPercent: number): Promise<number> {
   const sum = (col: unknown, only: boolean) => sql<string>`coalesce(sum(${col}) ${only ? sql`FILTER (WHERE ${TAG} = ${tag})` : sql``}, 0)`;
