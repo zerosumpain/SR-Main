@@ -2665,6 +2665,181 @@ export const jkaiThink = pgTable(
 );
 
 /**
+ * What John wants, in his own sentence (`$lib/brain`). `words` is his, letter for
+ * letter; everything jkai adds is in `under`. Created by hand
+ * (scripts/migrations/2026-12-30-jkai-brain.sql), like jkai_think.
+ */
+export const jkaiAmbition = pgTable(
+  'jkai_ambition',
+  {
+    id: text('id').primaryKey(),
+    principalId: text('principal_id').notNull().default('owner'),
+    words: text('words').notNull(),
+    /** active | resting | met | dropped */
+    state: text('state').notNull().default('active'),
+    ground: text('ground').notNull(),
+    under: jsonb('under').notNull().default({}),
+    /** What may be done for it without asking (`Standing[]`). */
+    may: jsonb('may').notNull().default([]),
+    /** The thread it was said in, when there was one. */
+    conversationId: text('conversation_id').references(() => conversations.id, { onDelete: 'set null' }),
+    everyHours: integer('every_hours').notNull().default(24),
+    lastLookAt: timestamp('last_look_at', { withTimezone: true }),
+    nextLookAt: timestamp('next_look_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+    endedAt: timestamp('ended_at', { withTimezone: true }),
+  },
+  (t) => [index('jkai_ambition_due_idx').on(t.state, t.nextLookAt)],
+);
+
+export const jkaiAmbitionLog = pgTable(
+  'jkai_ambition_log',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+    ambitionId: text('ambition_id').notNull().references(() => jkaiAmbition.id, { onDelete: 'cascade' }),
+    at: timestamp('at', { withTimezone: true }).notNull().defaultNow(),
+    /** said | look | found | act | answer | measure | state */
+    kind: text('kind').notNull(),
+    text: text('text').notNull(),
+    ref: jsonb('ref'),
+  },
+  (t) => [index('jkai_ambition_log_idx').on(t.ambitionId, t.at)],
+);
+
+/** Work jkai may carry on with after John has left. Approved once, for exactly what it says (`spec_hash`). */
+export const jkaiPlan = pgTable(
+  'jkai_plan',
+  {
+    id: text('id').primaryKey(),
+    principalId: text('principal_id').notNull().default('owner'),
+    ambitionId: text('ambition_id').references(() => jkaiAmbition.id, { onDelete: 'set null' }),
+    /** Where it came from: { thread } | { note } | { look }. */
+    origin: jsonb('origin').notNull().default({}),
+    title: text('title').notNull(),
+    why: text('why').notNull(),
+    /** offered | running | waiting | done | stopped | failed | declined */
+    state: text('state').notNull().default('offered'),
+    /** What was checked and what it touches, for reading before a yes. */
+    detail: jsonb('detail').notNull().default({}),
+    /** Goes up when it is approved or changed: a claim from an earlier one is refused. */
+    generation: integer('generation').notNull().default(1),
+    specHash: text('spec_hash').notNull(),
+    approvedAt: timestamp('approved_at', { withTimezone: true }),
+    /** session | device | chat, and the proof that came with it. */
+    approval: jsonb('approval'),
+    expiresAt: timestamp('expires_at', { withTimezone: true }),
+    lastError: text('last_error'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+    endedAt: timestamp('ended_at', { withTimezone: true }),
+  },
+  (t) => [index('jkai_plan_state_idx').on(t.state, t.createdAt), index('jkai_plan_ambition_idx').on(t.ambitionId)],
+);
+
+export const jkaiPlanStep = pgTable(
+  'jkai_plan_step',
+  {
+    id: text('id').primaryKey(),
+    planId: text('plan_id').notNull().references(() => jkaiPlan.id, { onDelete: 'cascade' }),
+    seq: integer('seq').notNull(),
+    /** read | think | research | act | ask | wait */
+    kind: text('kind').notNull(),
+    title: text('title').notNull(),
+    detail: text('detail'),
+    tool: text('tool'),
+    /** Fixed: these exactly, and `args_hash` was frozen at his yes. */
+    args: jsonb('args'),
+    argsHash: text('args_hash'),
+    /** Bounded: arguments worked out later, inside these. Undoable acts only. */
+    limits: jsonb('limits'),
+    /** message | spend | delete | publish, or null */
+    serious: text('serious'),
+    maxUses: integer('max_uses').notNull().default(1),
+    used: integer('used').notNull().default(0),
+    /** todo | running | waiting | done | skipped | failed | unsure */
+    state: text('state').notNull().default('todo'),
+    attempts: integer('attempts').notNull().default(0),
+    runAfter: timestamp('run_after', { withTimezone: true }),
+    /** An event to wait for: { type, match }. */
+    waitFor: jsonb('wait_for'),
+    leaseBy: text('lease_by'),
+    leaseUntil: timestamp('lease_until', { withTimezone: true }),
+    result: jsonb('result'),
+    /** What was seen in the world afterwards. */
+    proof: text('proof'),
+    startedAt: timestamp('started_at', { withTimezone: true }),
+    endedAt: timestamp('ended_at', { withTimezone: true }),
+  },
+  (t) => [uniqueIndex('jkai_plan_step_seq_idx').on(t.planId, t.seq), index('jkai_plan_step_due_idx').on(t.state, t.runAfter)],
+);
+
+/**
+ * Every change jkai made through a tool, written BEFORE it runs and again after
+ * (`executeTool`). One left at `started` may have happened.
+ */
+export const jkaiAct = pgTable(
+  'jkai_act',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+    at: timestamp('at', { withTimezone: true }).notNull().defaultNow(),
+    tool: text('tool').notNull(),
+    /** mutate | destructive */
+    effect: text('effect').notNull(),
+    /** Who asked: the principal's via and purpose, and whether he was there. */
+    via: text('via').notNull(),
+    purpose: text('purpose'),
+    attended: boolean('attended').notNull().default(false),
+    principalId: text('principal_id').notNull().default('owner'),
+    ambitionId: text('ambition_id'),
+    planId: text('plan_id'),
+    stepId: text('step_id'),
+    conversationId: text('conversation_id'),
+    jobId: text('job_id'),
+    /** With anything secret taken out. */
+    args: jsonb('args').notNull().default({}),
+    /** started | done | failed */
+    state: text('state').notNull().default('started'),
+    said: text('said'),
+    /** The call that takes it back: { tool, args, label }. */
+    undo: jsonb('undo'),
+    undoneAt: timestamp('undone_at', { withTimezone: true }),
+    endedAt: timestamp('ended_at', { withTimezone: true }),
+  },
+  (t) => [index('jkai_act_at_idx').on(t.at), index('jkai_act_plan_idx').on(t.planId), index('jkai_act_ambition_idx').on(t.ambitionId, t.at)],
+);
+
+/** A piece of work, from when it began: what the Studio's sequence and the Factory draw. Empty passes leave no row. */
+export const jkaiRun = pgTable(
+  'jkai_run',
+  {
+    id: text('id').primaryKey(),
+    /** `$lib/brain/processes` id. */
+    process: text('process').notNull(),
+    station: text('station').notNull(),
+    ambitionId: text('ambition_id'),
+    planId: text('plan_id'),
+    /** clock | event | him | jkai */
+    trigger: text('trigger').notNull().default('clock'),
+    /** running | waiting | done | failed | stopped */
+    state: text('state').notNull().default('running'),
+    title: text('title').notNull(),
+    detail: text('detail'),
+    stepNo: integer('step_no'),
+    steps: integer('steps'),
+    /** Past this with no end, its worker went away. */
+    aliveUntil: timestamp('alive_until', { withTimezone: true }),
+    /** [{ kind, id, title, href }] */
+    made: jsonb('made').notNull().default([]),
+    href: text('href'),
+    error: text('error'),
+    startedAt: timestamp('started_at', { withTimezone: true }).notNull().defaultNow(),
+    endedAt: timestamp('ended_at', { withTimezone: true }),
+  },
+  (t) => [index('jkai_run_started_idx').on(t.startedAt), index('jkai_run_state_idx').on(t.state), index('jkai_run_ambition_idx').on(t.ambitionId, t.startedAt)],
+);
+
+/**
  * A gate (plan, clarify, confirm, credential, approval) a turn stopped at. An
  * answer that reaches a slot which does not hold the job is written here, and
  * the owning slot's waiter picks it up — so a gate is answerable across slots.
@@ -6526,6 +6701,8 @@ export const daydreamThoughts = pgTable(
      * `daydream_spend` already carry.
      */
     subject: text('subject').notNull().default('john'),
+    /** The ambition it was looked at for, or moves. No key across: a note outlives the ambition. */
+    ambitionId: text('ambition_id'),
     kind: text('kind').notNull(),
     title: text('title').notNull(),
     /** Deterministic, rule-generated. Always present, even when the model

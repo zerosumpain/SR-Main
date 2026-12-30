@@ -1,0 +1,103 @@
+# jkai's mind
+
+Daydream, plans, chat and research are one mind with one home. This folder holds what it is working towards, what it may
+do, what it did, and the one view of all that. Thinking happens in the daydream engine here and in SR-Jkai-Core's
+`jkai_think`; **doing happens only here**, in Main's worker, through `executeTool`.
+
+## Rules nothing here may break
+
+1. **His sentence is his.** `jkai_ambition.words` is written from what he typed or said, letter for letter. No model writes,
+   tidies or suggests it. What jkai noticed is evidence and a question.
+2. **Permission is for an exact thing.** A step carries its tool and its arguments, hashed when he approves, or tight limits
+   every argument must sit inside. Never a list of tool names.
+3. **A use is spent before the tool runs.** One that may have happened is `unsure`: shown to him, never tried again.
+4. **Silence is never a yes.** Nothing that waits for him goes ahead because time passed.
+5. **Never in a plan, whatever he approved:** unlocking or opening anything, passwords and keys, making or changing tools,
+   commissioning a build except through the queue's own ports, answering a workflow's question, approving a plan.
+6. **Messaging a person, spending, deleting for good and publishing are fixed steps**: the exact words, person, sum or file are
+   on the card. If they are written later, the plan stops and asks then.
+7. **No single run holds all three** of a stranger's words, his private things, and the power to act or send. A model that has
+   read either of the first two may propose a step. Code, not a model, carries it out.
+8. **Done means seen.** A step is done when code has looked at the world and it is so. Otherwise it is `unsure`.
+9. **One list needs him.** An offered plan and an ambition's question are rows on `$lib/today/waiting`, kinds `proposal` and
+   `ambition` (the kind `plan` belongs to a chat turn that stopped).
+10. **Hold means hold.** `jkai.hold` is read from the table, never from a cache, by everything that claims work.
+11. **An outside question holds nothing of his.** Only `under.outside` goes to a search or a research run, through `forOutside`.
+12. **A run is written when it begins.** An empty pass leaves no row.
+13. **Family movement history is never touched here.**
+14. Plain words in every title, line and error. He reads them.
+
+## Tables (`scripts/migrations/2026-12-30-jkai-brain.sql`)
+
+| Table | Holds |
+|---|---|
+| `jkai_ambition`, `jkai_ambition_log` | his sentence, what jkai keeps under it, and everything that happened for it |
+| `jkai_plan`, `jkai_plan_step` | work that carries on after he leaves, and each step's permission, state and proof |
+| `jkai_act` | every change made through a tool, written before and after |
+| `jkai_run` | every piece of work from when it began (SR-Jkai-Core writes its own thinking here) |
+| `daydream_thoughts.ambition_id` | which ambition a note serves |
+
+## Who provides what
+
+Signatures are the contract between modules. Change one only by changing this file too.
+
+```ts
+// types.ts (pure; the same file is in SR-Jkai-Core)          processes.ts (pure): the catalogue
+processOf(name: string): ProcessDef | null;  PROCESSES: readonly ProcessDef[]
+interface ProcessDef { id: string; station: Station; label: string; what: string; jobs: readonly string[] }   // heartbeat names, or 'core:think'
+
+// hold.server.ts
+isHeld(): Promise<boolean>;  setHold(on: boolean, by: string): Promise<{ on: boolean; at: string }>
+
+// runs.server.ts
+beginRun(o: { process: string; title: string; ambitionId?: string; planId?: string; trigger?: 'clock'|'event'|'him'|'jkai'; steps?: number }): Promise<string>
+stepRun(id, o: { detail?: string; stepNo?: number; steps?: number }): Promise<void>       // also keeps it alive
+endRun(id, o: { state?: 'done'|'failed'|'stopped'|'waiting'; detail?: string; made?: Made[]; error?: string }): Promise<void>
+withRun<T>(o, work: (run: { step }) => Promise<T>, came: (t: T) => EndOf): Promise<T>     // a failure ends it too
+// A record of work must never stop the work: these log and carry on when the table cannot be written.
+
+// acts.server.ts      executeTool calls these for every call that is not a plain read
+beginAct(o: { tool; effect; principal; args; ctx }): Promise<number | null>;  endAct(id, o: { ok; said; undo? }): Promise<void>
+takeBack(actId: number): Promise<{ ok: true; said: string } | { ok: false; reason: string }>   // he pressed Undo
+// undo.ts (pure)
+undoFor(tool: string, args, result): { tool: string; args: Record<string, unknown>; label: string } | null
+// serious.ts (pure)
+seriousOf(tool: string, args): Serious | null;  neverInAPlan(tool: string, args): boolean;  exactFor(tool, args): Array<{ label; value }>
+
+// ambitions.ts (pure), ambitions.server.ts
+sayAmbition(words: string, o: { thread?: string }): Promise<Ambition>;  rewordAmbition(id, words);  setAmbitionState(id, state)
+answerAsk(id, askId, text);  setMay(id, standingId, on);  listAmbitions(o?: { states? });  logAmbition(id, kind, text, ref?);  loadAmbitionPage(id)
+dueAmbition(now): Promise<Ambition | null>;  ambitionLines(): Promise<string>     // one line each, for any private prompt
+// look.server.ts
+lookAt(ambition, now): Promise<LookResult>           // one look: evidence, `now` rewritten, a question closed or opened, perhaps a plan
+// noticed.server.ts
+noticed(): Promise<Array<{ text; href }>>            // what he keeps asking about, counted from his own threads. No model.
+
+// plans.ts (pure), plans.server.ts
+offerPlan(o: OfferPlan): Promise<PlanView>;  approvePlan(id, version, approval);  declinePlan(id);  stopPlan(id);  loadPlan(id);  openPlans()
+// grant.server.ts     the only road from a plan to a tool
+spendGrant(g: PlanGrant, call: { tool; args; tier }): Promise<{ ok: true } | { ok: false; why: string }>
+// runner.server.ts    in Main's worker, called by the `jkai-plans` heartbeat
+runDueSteps(now: Date, o?: { startFor?: number }): Promise<{ done; waiting; failed; unsure }>
+
+// view.server.ts, factory.server.ts, headline.ts (pure)
+loadBrain(sections: readonly BrainSection[]): Promise<Partial<BrainView>>        // a section that cannot be read is null, never an error for the rest
+
+// research.server.ts   the ONE file that knows the research engine. Until it is live every call answers null.
+startResearch(o: { ambitionId; outside: string }): Promise<string | null>;  researchFor(ambitionId): Promise<...>
+```
+
+## Ways in
+
+| Route | Who | What |
+|---|---|---|
+| `GET /api/platform/jkai/brain?sections=` | SR-Jkai-Core, service token | the view, for the page |
+| `GET /api/brain?sections=` | John, in the browser | the same, for keeping it fresh |
+| `GET /api/brain/ambitions/<id>` | both of those | one ambition, whole |
+| `POST /api/brain/ambitions` | John | `say`, `reword`, `rest`, `wake`, `met`, `drop`, `answer`, `may` |
+| `POST /api/brain/plans` | John | `do`, `notnow`, `change`, `stop` |
+| `POST /api/brain/acts` | John | `undo` |
+| `POST /api/brain/hold` | John | `{ on }` |
+
+The tools jkai has for all this are in `$lib/tools/tools/brain.ts`: `ambition_say` (only with his words, in his own chat),
+`ambitions`, `ambition_note`, `plan_offer` (offers; never approves), `plan_look`, `what_i_did`.
