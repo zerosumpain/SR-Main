@@ -235,10 +235,10 @@ export const ROOMS: NavRoom[] = [
     items: [
       { label: 'News', href: '/news', ownerOnly: true, meta: 'The feed' },
       {
-        label: 'Daydreams',
-        href: '/jkai/daydreams',
+        label: 'Behind jkai',
+        href: '/jkai/daydreams/schedule',
         ownerOnly: true,
-        meta: 'What it noticed while idle',
+        meta: 'Its hours, mail room and briefing',
         match: (p) => under('/jkai/daydreams', p) && !under('/jkai/daydreams/watches', p),
       },
       { label: 'Watches', href: '/jkai/daydreams/watches', ownerOnly: true, meta: 'Things to buy, and anything else jkai looks out for' },

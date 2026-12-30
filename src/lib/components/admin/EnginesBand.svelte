@@ -63,9 +63,9 @@
       ],
     },
     {
-      name: 'Daydreams',
-      href: '/jkai/daydreams',
-      does: 'What the site worked out while nobody was using it.',
+      name: 'jkai’s factory',
+      href: '/jkai/factory',
+      does: 'What jkai is working on, and what came of it.',
       now: dayLine,
       links: [
         ['Mail room', '/jkai/daydreams/mail'],

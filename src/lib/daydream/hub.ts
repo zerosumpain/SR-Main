@@ -77,11 +77,11 @@ export function hubTabs(c: BadgeCounts): HubTab[] {
 export const ROOM_HEAD: Record<RoomId, { title: string; line: string }> = {
   feed: { title: 'Daydreams', line: '' },
   working: { title: 'The engine', line: 'What is being weighed, what it is up against, and why each thing was kept or passed over.' },
-  schedule: { title: 'Schedule', line: 'When daydream looks, and the moments that set a look off. Both are yours to change.' },
+  schedule: { title: 'Schedule', line: 'When jkai looks, and the moments that set a look off. Both are yours to change.' },
   mail: { title: 'Mail room', line: 'What your mail, calendar and documents say, read so you do not have to.' },
   watches: { title: 'Watches', line: 'Things to buy, and anything else jkai looks out for. It tells you when something turns up.' },
   briefing: { title: 'Briefing', line: 'The morning read, ready at 07:00.' },
-  impact: { title: 'What came of it', line: 'Everything a note led to, and whether daydream is worth having.' },
+  impact: { title: 'What came of it', line: 'Everything a note led to, and whether it is worth having.' },
 };
 
 export interface FeedCounts {
