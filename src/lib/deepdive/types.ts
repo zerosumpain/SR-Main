@@ -51,7 +51,6 @@ export interface SSEEvent {
     | 'stats'
     | 'status'
     | 'error'
-    | 'artefact'
     | 'synthesis'
     | 'token'
     | 'reasoning'

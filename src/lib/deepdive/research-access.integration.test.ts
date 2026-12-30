@@ -16,7 +16,6 @@ vi.mock('$lib/deepdive/worker', () => ({
   isRunning: () => false,
   getEmitter: () => ({ on: () => {}, off: () => {} }),
   requestStop: vi.fn(),
-  requestSkipPhase: vi.fn(),
   requestPause: vi.fn(),
 }));
 
@@ -125,11 +124,10 @@ describe.skipIf(!process.env.DATABASE_URL)('research is scoped to the reader', (
   it("by id: the owner's run is not found on every route a member can reach", async () => {
     const e = (url = 'http://test.local/') => event(A_EMAIL, { url, params: { id: ids.owner } });
     const cases: Array<[string, () => Promise<unknown>]> = [
-      ['deepdive GET', async () => (await import('../../routes/api/deepdive/[id]/+server')).GET(e())],
-      ['data', async () => (await import('../../routes/api/deepdive/[id]/data/+server')).GET(e())],
-      ['report', async () => (await import('../../routes/api/deepdive/[id]/report/+server')).GET(e())],
+      ['run GET', async () => (await import('../../routes/api/research/[id]/+server')).GET(e())],
+      ['graph', async () => (await import('../../routes/api/research/[id]/graph/+server')).GET(e())],
       ['export md', async () => (await import('../../routes/api/deepdive/[id]/export/md/+server')).GET(e())],
-      ['network', async () => (await import('../../routes/api/research/[id]/network/+server')).GET(e())],
+      ['updates', async () => (await import('../../routes/api/research/[id]/updates/+server')).GET(e())],
       ['spend', async () => (await import('../../routes/api/research/[id]/spend/+server')).GET(e('http://test.local/?account=1'))],
     ];
     for (const [name, call] of cases) {
@@ -152,7 +150,7 @@ describe.skipIf(!process.env.DATABASE_URL)('research is scoped to the reader', (
   });
 
   it("an `all` reader reads A's run but may not change it", async () => {
-    const one = await import('../../routes/api/deepdive/[id]/+server');
+    const one = await import('../../routes/api/research/[id]/+server');
     const read = await run(() => one.GET(event(B_EMAIL, { params: { id: ids.mine } })));
     expect(read.status).toBe(200);
     expect(JSON.stringify(read.body)).toContain(A_WORD);

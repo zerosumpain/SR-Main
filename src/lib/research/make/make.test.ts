@@ -16,8 +16,8 @@ const material = (): Material => ({
     disputes: [], openQuestions: ['Will it last?'], wouldChange: [],
   }],
   findings: [
-    { id: 'f1', sessionId: 'r1', content: 'The fare rose by 12% in 2024.', standing: 'agreed', date: '2024-01-01T00:00:00.000Z', quotes: [{ n: 1, text: long, stance: 'supports' }], cites: [1], private: false },
-    { id: 'f2', sessionId: 'r1', content: 'Ridership fell 4 per cent.', standing: 'single', date: '2025-03-05T00:00:00.000Z', quotes: [{ n: 2, text: 'from a private note', stance: 'supports' }], cites: [2], private: true },
+    { id: 'f1', sessionId: 'r1', content: 'The fare rose by 12% in 2024.', standing: 'agreed', date: '2024-01-01T00:00:00.000Z', quotes: [{ n: 1, text: long, stance: 'supports' }], cites: [1], against: [], private: false },
+    { id: 'f2', sessionId: 'r1', content: 'Ridership fell 4 per cent.', standing: 'single', date: '2025-03-05T00:00:00.000Z', quotes: [{ n: 2, text: 'from a private note', stance: 'supports' }], cites: [2], against: [], private: true },
   ],
   sources: [
     { n: 1, url: 'https://example.org/a?x=1&y="2"', title: 'A report "quoted"', publisher: 'Example', date: '2024-05-02T00:00:00.000Z', private: false },
@@ -28,6 +28,10 @@ const material = (): Material => ({
 describe('material', () => {
   it('moves citation numbers on and drops ones with no page', () => {
     expect(renumber('a [1] b [2, 3] c [9]', new Map([[1, 4], [2, 5], [3, 5]]))).toBe('a [4] b [5] c ');
+  });
+  it('leaves a range, an index and code as they were written', () => {
+    const said = 'a range [0, 1], items[2] and `list[2]` but fares rose [2]';
+    expect(renumber(said, new Map([[1, 7], [2, 8]]))).toBe('a range [0, 1], items[2] and `list[2]` but fares rose [8]');
   });
   it('keeps quotations under forty words', () => {
     expect(clip(long).split(' ')).toHaveLength(39);
@@ -80,8 +84,35 @@ describe('reports', () => {
   });
 });
 
+describe('a finding that sources disagree on', () => {
+  const m = (): Material => {
+    const all = material();
+    all.sources[1] = { n: 2, url: 'https://example.net/b', title: 'Another view', publisher: 'Other', date: null, private: false };
+    all.findings = [{ ...all.findings[0], standing: 'disputed', against: [2], quotes: [...all.findings[0].quotes, { n: 2, text: 'it did not rise', stance: 'contradicts' }] }];
+    return all;
+  };
+  it('names the page against it apart from the one behind it, everywhere it is cited', () => {
+    const md = reportMarkdown(m(), { title: 'R', selected: true });
+    expect(md).toContain('in 2024. [1] (against: 2) (Disputed)');
+    expect(md).toContain('Another view');
+    expect(renderMicrosite('dossier', m(), { title: 'R' })).toContain('<sup>against: <a href="#s2">2</a></sup>');
+    const draft = assemble([{ text: 'The fare rose by 12% in 2024.', facts: ['F1'] }], m().findings, m().sources);
+    expect(draft.markdown).toContain('in 2024. [1] (against: 2)');
+    expect(draft.markdown).toContain('2. [Another view]');
+  });
+  it('does not call a page against a paragraph it also backs', () => {
+    const both = [m().findings[0], { ...m().findings[0], id: 'f3', content: 'The fare did not rise.', cites: [2], against: [1] }];
+    expect(assemble([{ text: 'One page says the fare rose and another that it did not.', facts: ['F1', 'F2'] }], both, m().sources).markdown).toContain('[1, 2]\n');
+  });
+  it('sends Casebook only what each page said', () => {
+    const [first, second] = libraryOf(m());
+    expect(first.text).toContain('The fare rose by 12% in 2024.');
+    expect(second.text).toBe('"it did not rise"');
+  });
+});
+
 describe('drawings', () => {
-  const finding = (id: string, content: string, date: string | null = null) => ({ id, sessionId: 'r', content, standing: 'single', date, quotes: [], cites: [1], private: false });
+  const finding = (id: string, content: string, date: string | null = null) => ({ id, sessionId: 'r', content, standing: 'single', date, quotes: [], cites: [1], against: [], private: false });
   it('reads percentages and money, not years or counts', () => {
     expect(figureOf('In 2024 there were 30 schools')).toBeNull();
     expect(figureOf('costs £1.2 billion a year')).toMatchObject({ unit: '£', value: 1.2e9 });

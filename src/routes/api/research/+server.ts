@@ -53,8 +53,8 @@ export const POST: RequestHandler = async (event) => {
   const topic = typeof body.topic === 'string' ? body.topic.trim() : '';
   if (!topic) return json({ error: 'A topic is required' }, { status: 400 });
 
-  // Keeping on looking is only something the step engine can do.
-  const depth = body.mode === 'standing' ? 'investigation' : coerceDepth(body.depth);
+  // Keeping on looking, or being asked to look into it once, is the step engine's: naming either is naming the depth.
+  const depth = body.mode === 'standing' || (body.mode === 'once' && body.depth === undefined) ? 'investigation' : coerceDepth(body.depth);
   const preset = depthPreset(depth);
   const scope = coerceScope(body.scope);
 

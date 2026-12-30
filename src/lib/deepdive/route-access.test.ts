@@ -7,14 +7,14 @@ import { requiredFor, routeIdsFor } from '$lib/access/catalogue';
  * research seam — the P3 precondition, the same shape as intel's
  * route-scope.test.
  *
- * The hook deciding a member may REACH `/api/deepdive/[id]/data` says nothing
+ * The hook deciding a member may REACH `/api/research/[id]` says nothing
  * about which session comes back: without the guard, any id would. So each
  * route file the catalogue opens under `research` must call the guard (by id)
  * or `areaAccess` (lists and creates, which filter with
  * `readable`/`writable` and stamp `principalId`). `requireArtefact` does the
  * same for a thing made from research.
  */
-const GUARDED = /\brequireArtefact\b|\brequireResearchSession\b|\brequireResearchRead\b|\bareaAccess\b/;
+const GUARDED = /\brequireArtefact\b|\brequireResearchSession\b|\bareaAccess\b/;
 
 function fileFor(routeId: string): string {
   const dir = `src/routes${routeId}`;
@@ -52,7 +52,6 @@ describe('every research route a member can reach is scoped', () => {
       '/api/research/[id]/ask',
       '/api/deepdive/index-sources',
       '/api/deepdive/reindex-facts',
-      '/api/deepdive/source-image',
     ]) {
       expect(ids, id).not.toContain(id);
     }

@@ -19,7 +19,9 @@ stop, pause, a new link) and reads the database. Instant, Scan and Brief stay on
    A run's background is read through `openSeed()` (`$lib/deepdive/private.server`), never from `seedContext`: it keeps back
    what a parent run found if that run read a private file. Such a run cannot be shared by link either.
 7. **A quote counts only if `locateQuote()` finds it in the stored text.** No quote, no finding.
-8. **Plain words** in every `note`, headline and error: they are shown to the owner.
+8. **A page is cited for what it says.** `fact_evidence.stance` decides: pages that contradict a finding are named as against it
+   (`marksOf()` in `marks.ts`), never among its citations. A bracketed number is a citation only as `marks.ts` reads it.
+9. **Plain words** in every `note`, headline and error: they are shown to the owner.
 
 ## Rounds
 

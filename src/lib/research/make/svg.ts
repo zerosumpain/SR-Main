@@ -1,5 +1,6 @@
 /** Charts, timelines and networks drawn by code from what was found. PURE. */
 import { begin, bounds, clipLabel, grow, type Graph, type Tie } from '$lib/things-graph/graph';
+import { marksOf } from '../marks';
 import { esc } from './html';
 import { sayDate, type Finding } from './material';
 
@@ -78,8 +79,7 @@ export function chartOf(findings: Finding[], title: string): Drawing | null {
   let y = 56;
   const body: string[] = [text(16, 26, clipLabel(title, 70), 'class="title"'), text(16, 45, `The ${unit} the findings give. They may not measure the same thing: read each label.`, 'class="dim"')];
   for (const { f, fig } of rows) {
-    const marks = f.cites.length ? ` [${f.cites.join(', ')}]` : '';
-    for (const line of wrap(`${f.content}${marks}`, 92, 2)) body.push(text(16, (y += 16), line));
+    for (const line of wrap(`${f.content}${marksOf(f.cites, f.against)}`, 92, 2)) body.push(text(16, (y += 16), line));
     const width = Math.max(2, Math.round((fig.value / max) * 480));
     body.push(`<rect class="bar" x="16" y="${y + 6}" width="${width}" height="14" rx="2"/>`, text(24 + width, y + 18, fig.said, 'font-weight="600"'));
     y += 28;
@@ -99,8 +99,7 @@ export function timelineOf(findings: Finding[], title: string): Drawing | null {
     y += 18;
     dots.push(`<circle class="dot" cx="24" cy="${y - 4}" r="5"/>`);
     body.push(text(40, y, sayDate(f.date!), 'font-weight="600"'));
-    const marks = f.cites.length ? ` [${f.cites.join(', ')}]` : '';
-    for (const line of wrap(`${f.content}${marks}`, 88, 3)) body.push(text(40, (y += 17), line));
+    for (const line of wrap(`${f.content}${marksOf(f.cites, f.against)}`, 88, 3)) body.push(text(40, (y += 17), line));
     y += 8;
   }
   const line = `<path class="line" d="M24 58V${y - 20}"/>`;

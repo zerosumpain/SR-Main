@@ -5,6 +5,7 @@
  * loaded from anywhere. Sources are named and linked and quoted briefly; the
  * text of a page is never carried over.
  */
+import { CITATION, listed } from '../marks';
 import { esc } from './html';
 import { clip, sayDate, STANDING_WORDS, type Cite, type Finding, type Material } from './material';
 
@@ -16,13 +17,15 @@ export const PAGE_CSP = "default-src 'none'; style-src 'unsafe-inline'; img-src 
 const link = (url: string, text: string) =>
   /^https?:\/\//i.test(url) ? `<a href="${esc(url)}" rel="noopener noreferrer nofollow">${esc(text)}</a>` : esc(text);
 
+const jumps = (ns: number[]) => ns.map((n) => `<a href="#s${n}">${n}</a>`).join(', ');
+
 /** `**bold**` and `[n]`, on text already escaped. */
 const inline = (text: string, known: ReadonlySet<number>): string =>
   esc(text)
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-    .replace(/\[(\d{1,4}(?:\s*[,;]\s*\d{1,4})*)\]/g, (whole, inner: string) => {
-      const ns = inner.split(/[,;]/).map((n) => Number(n.trim())).filter((n) => known.has(n));
-      return ns.length ? `<sup>${ns.map((n) => `<a href="#s${n}">${n}</a>`).join(', ')}</sup>` : '';
+    .replace(CITATION, (whole, inner: string) => {
+      const ns = listed(inner).filter((n) => known.has(n));
+      return ns.length ? `<sup>${jumps(ns)}</sup>` : whole;
     });
 
 /** Paragraphs, lists, small headings and tables. Anything else is a paragraph. */
@@ -62,8 +65,8 @@ export function renderProse(markdown: string, known: ReadonlySet<number>): strin
 }
 
 const marks = (f: Finding, known: ReadonlySet<number>) => {
-  const ns = f.cites.filter((n) => known.has(n));
-  return ns.length ? ` <sup>${ns.map((n) => `<a href="#s${n}">${n}</a>`).join(', ')}</sup>` : '';
+  const [ns, against] = [f.cites, f.against].map((list) => list.filter((n) => known.has(n)));
+  return `${ns.length ? ` <sup>${jumps(ns)}</sup>` : ''}${against.length ? ` <sup>against: ${jumps(against)}</sup>` : ''}`;
 };
 
 function finding(f: Finding, sources: Map<number, Cite>): string {

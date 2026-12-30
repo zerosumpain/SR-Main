@@ -122,8 +122,6 @@ describe('wearsSharedChrome', () => {
     expect(wearsSharedChrome('/capture/note')).toBe(false);
     expect(wearsSharedChrome('/login')).toBe(false);
     expect(wearsSharedChrome('/auth-error')).toBe(false);
-    expect(wearsSharedChrome('/deepdive/share/tok123')).toBe(false);
-    expect(wearsSharedChrome('/research/abc/desk')).toBe(false);
   });
 
   it('keeps the shared-conversation page ON the bar', () => {

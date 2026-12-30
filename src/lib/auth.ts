@@ -61,8 +61,8 @@ const PUBLIC_PATHS = [
   // Research share links (11 Dec 2026, John: "make research share links public
   // too"). /deepdive/share/<token> checks the token by hash and 404s anything
   // else; the rest of /deepdive stays owner/member-only (this prefix is
-  // /deepdive/share). The desk it renders reads the run through four GET
-  // routes that a share cookie opens in the hook (shareReadRequest).
+  // /deepdive/share). The page renders everything on the server, so its holder
+  // needs no API route.
   '/deepdive/share',
   // A page made from research, for whoever holds its link. The route checks the
   // token by hash and 404s anything else; it serves the page sandboxed, with no

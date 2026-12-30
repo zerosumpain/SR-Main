@@ -63,7 +63,6 @@ import { rateLimit } from '$lib/server/rate-limit';
 import { actAsDeviceMember, actAsDeviceOwner, memberDevice, nativeDevice, nativeViewAs, pairedDevice } from '$lib/server/native-gate';
 import { hasMaintenanceSecret } from '$lib/server/maintenance-auth';
 import { isPublicApiPath } from '$lib/server/public-api-paths';
-import { shareReadRequest } from '$lib/deepdive/share';
 import { invokeLaneFor, hasJkaiServiceToken, presentsCommissionToken } from '$lib/server/invoke-auth';
 import { modelServiceAppFor } from '$lib/server/model-service-auth';
 import { defaultsToNoStore } from '$lib/server/cache-defaults';
@@ -125,16 +124,11 @@ const RATE_LIMITS: Array<{
   methods?: string[];
   bucket?: string;
 }> = [
-  // Synthesis is a per-toggle streamed LLM pass — costlier than a deep run kickoff
-  // and user-triggerable in bursts. Must precede the broad /api/deepdive rule
-  // because RATE_LIMITS.find() returns the FIRST matching pattern.
-  { pattern: /^\/api\/deepdive\/[^/]+\/synthesize$/, capacity: 3, refillPerSecond: 3 / 60 }, // 3/min
-  // /api/deepdive/source-image is GET-only and not listed here — the rate-limiter
-  // below only fires on non-GET requests, so a GET entry would be dead code.
-  // Cost is bounded by: auth gate + 1h in-process cache + 5s fetch timeout + SSRF guard.
   { pattern: /^\/api\/deepdive(\/|$)/, capacity: 5, refillPerSecond: 5 / 60 }, // 5/min
   // Starting a run (and, for members, the metered acts under it) — the same
   // ceiling as the legacy tree, so the newer door is not the cheaper one.
+  // Tidying a run's connections runs nothing and is done a dozen at a time.
+  { pattern: /^\/api\/research\/[^/]+\/connections$/, capacity: 60, refillPerSecond: 1 },
   { pattern: /^\/api\/research(\/|$)/, capacity: 5, refillPerSecond: 5 / 60 }, // 5/min
   // Keep-in-graph extracts with a model; research starts a run.
   { pattern: /^\/api\/news\/actions$/, capacity: 10, refillPerSecond: 10 / 60 }, // 10/min
@@ -665,16 +659,6 @@ const protectionHandle: Handle = async ({ event, resolve }) => {
     pathname === '/oauth/token' ||
     pathname === '/oauth/userinfo'
   ) {
-    return resolve(event);
-  }
-
-  // A research share link's holder reading the one run it opens: GET of
-  // /api/deepdive/<id>/{data,stream,clusters,report} only, and only with that
-  // run's share cookie (set by the public /deepdive/share/<token> page). The
-  // route checks the cookie's token against the run's live link by hash
-  // (requireResearchRead), so this lets nothing through on its own: no other
-  // method, route or run.
-  if (shareReadRequest(event.request.method, pathname, event.request.headers.get('cookie'))) {
     return resolve(event);
   }
 

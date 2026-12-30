@@ -6,6 +6,7 @@ import { askJson } from './llm.server';
 import { inputsOf, MakeError, startArtefact } from './make.server';
 import { DRAFT_NOTE, listFindings } from './make/draft.server';
 import { loadMaterial } from './make/material.server';
+import { MARKS } from './marks';
 import { fenced, UNTRUSTED_RULE } from './untrusted';
 import { sentencesOf } from './steps/citations';
 import type { ArtefactContent } from './types';
@@ -51,6 +52,22 @@ export async function gather(o: Gather) {
   }));
 }
 
+/** The research there is to choose from, newest first, with how many findings each holds. */
+export async function runChoices(principalId: string) {
+  return db
+    .select({
+      id: researchSessions.id,
+      topic: researchSessions.topic,
+      findings: sql<number>`count(${facts.id}) filter (where ${facts.dismissedAt} is null and not ${facts.isCounterfactual})::int`,
+    })
+    .from(researchSessions)
+    .leftJoin(facts, eq(facts.sessionId, researchSessions.id))
+    .where(eq(researchSessions.principalId, principalId))
+    .groupBy(researchSessions.id)
+    .orderBy(desc(researchSessions.createdAt))
+    .limit(200);
+}
+
 export interface DraftRequest {
   need: string;
   audience?: string;
@@ -90,15 +107,17 @@ export function reviseDraft(a: ResearchArtefact, note: string): Promise<Research
   );
 }
 
-/** Read the draft against its findings and record what they do not bear out. */
+/** Read the draft against its findings and record what they do not bear out, beside what code already found. */
 export async function checkDraft(a: ResearchArtefact, signal?: AbortSignal): Promise<{ checked: number; unsupported: string[] }> {
   const content = draftText(a);
   const inputs = inputsOf(a);
   const m = await loadMaterial(inputs.sessionIds, inputs.factIds);
   // The draft's own citation marks and closing note are not claims.
-  const body = content.markdown.split('\n## Sources')[0].replace(DRAFT_NOTE, '').replace(/\s*\[\d[\d,;\s]*\]/g, '');
+  const body = content.markdown.split('\n## Sources')[0].replace(DRAFT_NOTE, '').replace(MARKS, '');
   const said = sentencesOf(body);
-  if (!said.length) return { checked: 0, unsupported: [] };
+  // The model may add to what code found and never take from it: a lenient answer is not a source.
+  const uncited = content.uncited ?? content.unsupported ?? [];
+  if (!said.length) return { checked: 0, unsupported: uncited };
   const out = await askJson<{ unsupported?: unknown }>({
     role: 'deep',
     system: `You check a draft against research findings. A sentence is supported only if the findings state it; a figure, name or date they do not give is not supported. Greetings, questions and plain linking sentences need no support. You have no tools. ${UNTRUSTED_RULE}`,
@@ -111,7 +130,7 @@ export async function checkDraft(a: ResearchArtefact, signal?: AbortSignal): Pro
   });
   if (!Array.isArray(out.unsupported)) throw new MakeError('The check did not finish. Try again.', 502);
   // By number, so the model cannot put words of its own on the list.
-  const unsupported = [...new Set(out.unsupported.map(Number))].flatMap((n) => said[n - 1] ?? []);
-  await db.update(researchArtefacts).set({ content: { ...content, unsupported } }).where(eq(researchArtefacts.id, a.id));
+  const unsupported = [...new Set([...uncited, ...out.unsupported.flatMap((n) => said[Number(n) - 1] ?? [])])];
+  await db.update(researchArtefacts).set({ content: { ...content, unsupported, uncited } }).where(eq(researchArtefacts.id, a.id));
   return { checked: said.length, unsupported };
 }

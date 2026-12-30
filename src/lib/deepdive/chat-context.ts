@@ -1,5 +1,5 @@
 // src/lib/deepdive/chat-context.ts
-// Pure, network-free context assembly for POST /api/deepdive/[id]/chat.
+// Pure, network-free context assembly for POST /api/deepdive/[id]/report/custom.
 // All DB / embedding / SQL work happens in the endpoint; this module only
 // shapes already-fetched data into the system + user prompts and the citation
 // list. Kept pure so it is fully unit-testable.
@@ -21,17 +21,12 @@ export interface SourceMeta {
   url: string | null;
 }
 
-/** A citation entry surfaced to the client in the `sources` SSE frame. */
+/** A citation entry surfaced to the client with a custom report. */
 export interface CitationSource {
   n: number;
   title: string | null;
   domain: string | null;
   url: string | null;
-}
-
-export interface HistoryTurn {
-  role: 'user' | 'assistant';
-  content: string;
 }
 
 interface OverviewFact {
@@ -48,20 +43,10 @@ interface OverviewEntity {
 
 // Tunables (also asserted by the tests so they stay honest).
 export const PASSAGE_CAP = 1400;
-export const MAX_HISTORY_TURNS = 6;
 const MAX_OVERVIEW_FACTS = 8;
 const MAX_OVERVIEW_CLUSTERS = 8;
 const MAX_OVERVIEW_ENTITIES = 8;
 const MAX_FALLBACK_FACTS = 10;
-
-export const CHAT_SYSTEM = `You are the research assistant for a single Research Desk session. You answer ONLY from the CONTEXT supplied below — the session overview and the retrieved fact passages.
-
-RULES:
-1. Ground every factual claim in the OVERVIEW or the PASSAGES below. Do not use outside knowledge to assert facts. If the context does not cover the question, say so plainly ("this session's research doesn't cover that") rather than inventing an answer.
-2. Cite the passages you use with their [n] markers inline (the numbers map to the sources listed for this session).
-3. Be concise, neutral and precise. Distinguish what the research firmly establishes from what is uncertain or contested. Never overstate certainty.
-4. Stay scoped to THIS session's topic and research. Politely decline unrelated requests in one sentence.
-Never fabricate statistics, sources or quotes.`;
 
 /**
  * Compact, pre-ranked overview drawn from the persisted ResearchReport:
@@ -128,7 +113,7 @@ export function buildOverview(
  * Number the retrieved facts' sources (one [n] per distinct source, in first-
  * appearance order), build the cited passage block (each passage capped to
  * PASSAGE_CAP chars and tagged with its source's [n]), and return both the
- * passage text and the citation list for the `sources` SSE frame.
+ * passage text and the citation list for the answer.
  */
 export function numberSources(
   retrieved: RetrievedFact[],
@@ -163,7 +148,7 @@ export function numberSources(
   return { passages, sources };
 }
 
-export const REPORT_SYSTEM = `You are an expert research analyst producing a structured report for a Research Desk session. Write ONLY from the CONTEXT supplied below — the session overview and the retrieved fact passages. Do not introduce outside knowledge.
+export const REPORT_SYSTEM = `You are an expert research analyst producing a structured report on one research run. Write ONLY from the CONTEXT supplied below — the session overview and the retrieved fact passages. Do not introduce outside knowledge.
 
 RULES:
 1. Structure the report with clear markdown headings and sections appropriate to the brief.
@@ -197,35 +182,4 @@ ${overview}${passageBlock}
 Produce a structured markdown report that directly addresses the REPORT BRIEF above. Use the session research as your sole evidence base, cite [n] markers, and note any gaps in coverage.`;
 
   return { system: REPORT_SYSTEM, user };
-}
-
-/** Assemble the system + user prompts. History is capped to the last MAX_HISTORY_TURNS turns. */
-export function buildChatPrompt(
-  topic: string,
-  overview: string,
-  passages: string,
-  history: HistoryTurn[],
-  question: string,
-): { system: string; user: string } {
-  const recent = history.slice(-MAX_HISTORY_TURNS);
-  const historyBlock = recent.length
-    ? `\n\nRECENT CONVERSATION (for context):\n${recent
-        .map((m) => `${m.role === 'assistant' ? 'Assistant' : 'User'}: ${m.content}`)
-        .join('\n')}`
-    : '';
-
-  const passageBlock = passages.trim()
-    ? `\n\nRETRIEVED PASSAGES (on-topic facts from this session — cite with [n]):\n\n${passages}`
-    : '\n\nRETRIEVED PASSAGES: (none matched this question closely — rely on the overview)';
-
-  const user = `SESSION TOPIC: ${topic}
-
-SESSION OVERVIEW:
-${overview}${passageBlock}${historyBlock}
-
-QUESTION: ${question}
-
-Answer using only the overview and passages above, citing [n] markers. If the session's research doesn't cover it, say so briefly.`;
-
-  return { system: CHAT_SYSTEM, user };
 }

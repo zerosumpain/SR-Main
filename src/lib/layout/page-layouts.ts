@@ -108,6 +108,7 @@ export const PAGE_LAYOUTS: Record<string, LayoutChoice> = {
   '/blog/[slug]': { layout: 'stream' },
   '/blog/preview/[token]': { layout: 'stream' },
   '/research/[id]': { layout: 'stream' },
+  '/deepdive/share/[token]': { layout: 'stream' },
   '/releases': { layout: 'stream' },
   '/releases/cost': { layout: 'stream' },
   '/releases/ideas': { layout: 'stream' },

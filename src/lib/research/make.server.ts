@@ -22,6 +22,7 @@ import { isForm, writeDraft } from './make/draft.server';
 import { publicOnly } from './make/material';
 import { loadMaterial, type Loaded } from './make/material.server';
 import { MICROSITE_TEMPLATES, renderMicrosite, type MicrositeTemplate } from './make/microsite';
+import { previewOf } from './make/preview';
 import { markdownDocx, reportMarkdown } from './make/report';
 import { chartOf, networkOf, timelineOf, type Link, type Named } from './make/svg';
 import { ARTEFACT_KINDS, type ArtefactContent, type ArtefactKind, type ArtefactRequest } from './types';
@@ -86,7 +87,9 @@ export async function startArtefact(r: ArtefactRequest, principalId: string): Pr
   let sessionIds = ids(r.sessionIds, 8);
   // Findings picked in the studio say which runs they are from.
   if (!sessionIds.length && factIds.length) {
-    sessionIds = (await db.selectDistinct({ id: facts.sessionId }).from(facts).where(inArray(facts.id, factIds))).map((f) => f.id).slice(0, 8);
+    sessionIds = (await db.selectDistinct({ id: facts.sessionId }).from(facts).where(inArray(facts.id, factIds))).map((f) => f.id);
+    // Dropping a run would drop findings that were picked, without saying.
+    if (sessionIds.length > 8) throw new MakeError('Those findings come from more than 8 pieces of research. Take some out and try again.');
   }
   if (!sessionIds.length) throw new MakeError('Choose the research to make it from.');
   const runs = await db.select().from(researchSessions).where(inArray(researchSessions.id, sessionIds));
@@ -106,6 +109,7 @@ export async function startArtefact(r: ArtefactRequest, principalId: string): Pr
     options.form ??= 'briefing';
     if (!isForm(options.form)) throw new MakeError('That is not a kind of draft.');
     if (!short(r.need, 1000)) throw new MakeError('Say what the draft is for.');
+    if (options.form === 'summary' && !short(r.audience, 300)) throw new MakeError('Say who the summary is for.');
   }
   const first = runs.find((s) => s.id === sessionIds[0])!;
   const inputs: Inputs = { sessionIds, factIds: factIds.length ? factIds : undefined, need: short(r.need, 1000) || undefined, audience: short(r.audience, 300) || undefined, options };
@@ -113,7 +117,8 @@ export async function startArtefact(r: ArtefactRequest, principalId: string): Pr
     .insert(researchArtefacts)
     .values({
       sessionId: first.id, principalId, kind: r.kind,
-      title: short(r.title, 200) || `${KIND_WORDS[r.kind]}: ${first.topic.slice(0, 150)}`,
+      // What is sent to others is headed by its question; the rest are told apart in a list.
+      title: short(r.title, 200) || (['microsite', 'report-docx', 'report-md'].includes(r.kind) ? first.topic.slice(0, 200) : `${KIND_WORDS[r.kind]}: ${first.topic.slice(0, 150)}`),
       inputs,
     })
     .returning();
@@ -129,6 +134,10 @@ interface Made {
   costUsd?: number;
   note: string;
 }
+
+/** The order the findings were picked in is the order they are written from. */
+const inOrder = <T extends { id: string }>(findings: T[], picked?: string[]): T[] =>
+  picked?.length ? [...findings].sort((a, b) => picked.indexOf(a.id) - picked.indexOf(b.id)) : findings;
 
 const contentHref = (id: string) => `/api/research/artefacts/${id}/content`;
 
@@ -248,13 +257,13 @@ async function build(a: ResearchArtefact, m: Loaded, inputs: Inputs, signal: Abo
         audience: inputs.audience,
         form: isForm(inputs.options.form) ? inputs.options.form : 'briefing',
         words: typeof inputs.options.words === 'number' ? inputs.options.words : undefined,
-        findings: m.findings,
+        findings: inOrder(m.findings, inputs.factIds),
         sources: m.sources,
         voice: !!inputs.options.voice && a.principalId === 'owner',
         revise,
         signal,
       });
-      return made({ type: 'markdown', markdown: draft.markdown, unsupported: draft.unsupported });
+      return made({ type: 'markdown', markdown: draft.markdown, unsupported: draft.unsupported, uncited: draft.unsupported });
     }
     default:
       throw new MakeError('That is not something that can be made.');
@@ -433,6 +442,7 @@ export function cardOf(a: ResearchArtefact) {
     stale: a.staleAt ? (a.staleReason ?? 'Something it used has changed.') : null,
     unsupported: content?.type === 'markdown' ? (content.unsupported ?? []) : [],
     createdAt: a.createdAt.toISOString(), updatedAt: a.updatedAt.toISOString(),
+    preview: previewOf(content),
   };
 }
 

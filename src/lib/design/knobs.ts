@@ -67,7 +67,7 @@ export const CONTROL_TRACKING = { '--tracking-control': 0.07, '--tracking-chip':
 const track = (table: Record<string, number>, k: number) => Object.entries(table).map(([name, v]) => `${name}: ${n(v * k)}em`);
 
 /** The durations of sr-tokens.css, in ms. */
-export const DURATIONS = { '--t-colour': 200, '--t-border': 120, '--t-fast': 180, '--t-base': 220, '--t-slow': 360 } as const;
+export const DURATIONS = { '--t-colour': 200, '--t-border': 120, '--t-fast': 180, '--t-base': 220 } as const;
 
 /** Patterns for the texture over the page: mid grey, so they hold on both grounds. */
 const tile = (size: number, inner: string) =>
@@ -94,9 +94,9 @@ export const KNOBS = [
   // ——— shape ———
   {
     id: 'corners', kind: 'number', min: 0, max: 24, step: 1, stock: 0,
-    // The two named radii move too: the frames and tiles that use them are panels.
+    // The named radius moves too: the frames and tiles that use it are panels.
     css: (v) => ({
-      root: [`--radius-card: ${v}px`, `--radius-sharp: ${v}px`, `--radius-round: ${v}px`],
+      root: [`--radius-card: ${v}px`, `--radius-sharp: ${v}px`],
       // Boxes pages draw for themselves, by the names they share, and the cards on /projects.
       rules: [`${PANEL}, ${TOP} .sr-page :is(.tile, .panel, .swatch, .banner), ${TOP} .pk { border-radius: var(--radius-card); }`],
     }),

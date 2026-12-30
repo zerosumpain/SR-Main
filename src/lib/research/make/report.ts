@@ -1,5 +1,6 @@
 /** A report of one run or several, as Markdown and as a Word file made from that Markdown. */
 import { Document, ExternalHyperlink, HeadingLevel, Packer, Paragraph, Table, TableCell, TableRow, TextRun, WidthType } from 'docx';
+import { marksOf } from '../marks';
 import { clip, sayDate, STANDING_WORDS, type Material } from './material';
 
 /** A table cell may not end its own row. */
@@ -32,13 +33,12 @@ export function reportMarkdown(m: Material, o: { title: string; selected?: boole
   if (m.findings.length) {
     out.push('## Findings', '');
     for (const f of m.findings) {
-      const marks = f.cites.length ? ` [${f.cites.join(', ')}]` : '';
-      out.push(`- ${f.content}${marks} (${STANDING_WORDS[f.standing] ?? f.standing})`);
+      out.push(`- ${f.content}${marksOf(f.cites, f.against)} (${STANDING_WORDS[f.standing] ?? f.standing})`);
       for (const q of f.quotes.slice(0, 3)) out.push(`  - ${q.stance === 'contradicts' ? 'Against' : 'Source'} [${q.n}]: "${clip(q.text)}"`);
     }
     out.push('');
   }
-  const cited = o.selected ? new Set(m.findings.flatMap((f) => f.cites)) : null;
+  const cited = o.selected ? new Set(m.findings.flatMap((f) => [...f.cites, ...f.against])) : null;
   const list = m.sources.filter((s) => !cited || cited.has(s.n));
   if (list.length) {
     out.push('## Sources', '');

@@ -111,5 +111,6 @@ export interface ArtefactRequest {
 export type ArtefactContent =
   | { type: 'html'; html: string }
   | { type: 'svg'; svg: string; alt: string }
-  | { type: 'markdown'; markdown: string; unsupported?: string[] }
+  /** `unsupported` is what is shown; `uncited` the part of it that code found when the draft was put together. */
+  | { type: 'markdown'; markdown: string; unsupported?: string[]; uncited?: string[] }
   | { type: 'chapters'; chapters: Array<{ title: string; text: string }> };

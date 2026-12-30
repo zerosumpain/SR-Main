@@ -3,7 +3,7 @@
 // text-embedding-3-small (1536-dim). Powers the `@research` mention in jkai chat
 // (research_search tool), the research analogue of $lib/file-index/search.ts's
 // searchFiles(). Ranking is pgvector cosine distance (`<=>`) exactly as the
-// per-session deepdive chat retrieval (src/routes/api/deepdive/[id]/chat), just
+// one run's own retrieval (src/routes/api/deepdive/[id]/report/custom), just
 // without the single-session filter and joined to session topic + source meta so
 // each hit can be cited across sessions.
 

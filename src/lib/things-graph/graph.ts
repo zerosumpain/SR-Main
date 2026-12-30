@@ -51,6 +51,9 @@ const overlaps = (a: Box, b: Box) => a.x1 < b.x2 && b.x1 < a.x2 && a.y1 < b.y2 &
 
 type Point = { x: number; y: number };
 
+/** How far a name may reach to either side of the middle on a phone: with this, all of them are in sight at a size that can be read. */
+export const PHONE_REACH = 192;
+
 /** Does the line from p to q pass through this box? */
 export function crosses(p: Point, q: Point, b: Box): boolean {
   let [t0, t1] = [0, 1];
@@ -78,7 +81,7 @@ export function begin(n: Pick<Tie, 'id' | 'label' | 'group'>): Graph {
  * sit on another or its line would run through one, and if there is no such spot
  * the line gives way before the name does.
  */
-function placeNear(g: { nodes: GraphNode[]; edges: GraphEdge[] }, parent: GraphNode, label: string, want: number, spread: number): Point {
+function placeNear(g: { nodes: GraphNode[]; edges: GraphEdge[] }, parent: GraphNode, label: string, want: number, spread: number, reach: number): Point {
   const at = new Map(g.nodes.map((n) => [n.id, n]));
   const boxes = g.nodes.map((n) => ({ id: n.id, box: boxOf(n) }));
   const lines = g.edges.flatMap((e) => (at.has(e.a) && at.has(e.b) ? [[at.get(e.a)!, at.get(e.b)!] as const] : []));
@@ -90,6 +93,7 @@ function placeNear(g: { nodes: GraphNode[]; edges: GraphEdge[] }, parent: GraphN
           // Names are wide and short, so the ring is too.
           const p = { x: parent.x + Math.cos(angle) * r * 1.3, y: parent.y + Math.sin(angle) * r };
           const box = boxOf({ ...p, label });
+          if (box.x1 < -reach || box.x2 > reach) continue;
           if (boxes.some((b) => overlaps(box, b.box))) continue;
           if (strict && (boxes.some((b) => b.id !== parent.id && crosses(parent, p, b.box)) || lines.some(([a, b]) => crosses(a, b, box)))) continue;
           return p;
@@ -101,7 +105,7 @@ function placeNear(g: { nodes: GraphNode[]; edges: GraphEdge[] }, parent: GraphN
 }
 
 /** `id` opened: up to `step` of its ties not on the graph yet are added around it, and lines drawn to those that are. */
-export function grow(g: Graph, id: string, ties: readonly Tie[], step = STEP): { graph: Graph; added: string[] } {
+export function grow(g: Graph, id: string, ties: readonly Tie[], step = STEP, reach = Infinity): { graph: Graph; added: string[] } {
   const parent = g.nodes.find((n) => n.id === id);
   if (!parent) return { graph: g, added: [] };
   const nodes = [...g.nodes];
@@ -123,7 +127,7 @@ export function grow(g: Graph, id: string, ties: readonly Tie[], step = STEP): {
   const out = from ? Math.atan2(parent.y - from.y, (parent.x - from.x) / 1.3) : -Math.PI / 2;
   adding.forEach((t, i) => {
     const want = from ? out + (adding.length === 1 ? 0 : (i / (adding.length - 1) - 0.5) * 2.2) : out + (i / adding.length) * 2 * Math.PI;
-    const p = placeNear({ nodes, edges }, parent, t.label, want, from ? 1.6 : Math.PI);
+    const p = placeNear({ nodes, edges }, parent, t.label, want, from ? 1.6 : Math.PI, reach);
     nodes.push({ id: t.id, label: t.label, group: t.group, ...p, from: id, opened: false, more: 0 });
     line(t);
   });
@@ -140,7 +144,7 @@ export function bounds(nodes: readonly GraphNode[]): Box {
 export interface View { x: number; y: number; k: number }
 export const ZOOM = { min: 0.3, max: 2 } as const;
 /** Smaller than this and the names cannot be read, so it is never chosen for you. */
-export const READABLE = { wide: 0.62, phone: 0.82 } as const;
+export const READABLE = { wide: 0.62, phone: 0.86 } as const;
 const PAD = 24;
 
 export function fit(b: Box, w: number, h: number, floor: number = ZOOM.min): View {

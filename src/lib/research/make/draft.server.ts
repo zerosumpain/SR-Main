@@ -7,12 +7,14 @@
  */
 import { voiceBlock } from '$lib/voice/block';
 import { askJson } from '../llm.server';
+import { marksOf } from '../marks';
 import { sentencesOf } from '../steps/citations';
 import { fenced, UNTRUSTED_RULE } from '../untrusted';
 import { clip, sayDate, type Cite, type Finding } from './material';
 
 export const FORMS = {
   briefing: 'a short briefing: what matters first, then the detail under a few headings',
+  summary: 'a summary for one named reader: what they most need to know, in the order they need it',
   submission: 'a submission to a decision maker: the recommendation, then the case for it, then the risks',
   blog: 'a draft blog post in plain, direct prose',
   'talking-points': 'talking points: short lines that can be said aloud, one idea each',
@@ -48,20 +50,23 @@ export function assemble(blocks: Block[], findings: Finding[], sources: Cite[]):
   const cited = new Set<number>();
   for (const b of blocks) {
     // Its own markers, links and markup are not to be trusted: citations come from the named findings.
-    const text = b.text.replace(/\s*\[(?:F?\d+[\s,;]*)+\]/g, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/<[^>]+>/g, '').trim();
+    const text = b.text.replace(/\s*\[(?:F?\d+[\s,;]*)+\]/g, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\s*\(against: [^)]*\)/gi, '').replace(/<[^>]+>/g, '').trim();
     if (b.heading) out.push(`## ${b.heading.replace(/[#\n]+/g, ' ').trim()}`, '');
     if (!text) continue;
     const named = (b.facts ?? []).flatMap((t) => byTag.get(t) ?? []);
-    const marks = [...new Set(named.flatMap((f) => f.cites))].sort((a, b2) => a - b2);
+    const merged = (lists: number[][]) => [...new Set(lists.flat())].sort((x, y) => x - y);
+    const marks = merged(named.map((f) => f.cites));
+    // Both sides of a dispute named together: each page is cited for what it says.
+    const against = merged(named.map((f) => f.against)).filter((n) => !marks.includes(n));
     for (const f of named) used.add(f.id);
-    for (const n of marks) cited.add(n);
+    for (const n of [...marks, ...against]) cited.add(n);
     const sentences = sentencesOf(text);
     if (!named.length) unsupported.push(...sentences);
     else {
       const known = new Set(named.flatMap((f) => numbersIn(`${f.content} ${f.date ?? ''} ${f.quotes.map((q) => q.text).join(' ')}`)));
       unsupported.push(...sentences.filter((s) => numbersIn(s.replace(/^\d+[.)]\s+/, '')).some((n) => !known.has(n))));
     }
-    out.push(marks.length ? `${text} [${marks.join(', ')}]` : text, '');
+    out.push(`${text}${marksOf(marks, against)}`, '');
   }
   const list = sources.filter((s) => cited.has(s.n));
   if (list.length) {
@@ -74,7 +79,13 @@ export function assemble(blocks: Block[], findings: Finding[], sources: Cite[]):
 }
 
 export const listFindings = (findings: Finding[]) =>
-  findings.map((f, i) => `F${i + 1} (${f.standing}${f.date ? `, ${sayDate(f.date)}` : ''}) ${f.content}${f.quotes[0] ? `\n   "${clip(f.quotes[0].text)}"` : ''}`).join('\n');
+  findings
+    .map((f, i) => {
+      const said = (against: boolean) => f.quotes.find((q) => (q.stance === 'contradicts') === against);
+      const [backing, opposing] = [said(false), said(true)];
+      return `F${i + 1} (${f.standing}${f.date ? `, ${sayDate(f.date)}` : ''}) ${f.content}${backing ? `\n   "${clip(backing.text)}"` : ''}${opposing ? `\n   another source disagrees: "${clip(opposing.text)}"` : ''}`;
+    })
+    .join('\n');
 
 export async function writeDraft(o: {
   need: string;

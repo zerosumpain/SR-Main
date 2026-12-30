@@ -3,7 +3,7 @@
 // Most of a run's tables reference `research_session` with no ON DELETE, so a
 // bare `DELETE FROM research_session` fails the moment the run has any facts.
 // This is the one sequence that works, shared by the run page's delete
-// (`/api/deepdive/[id]`) and account deletion ($lib/people/erase). Caller owns
+// (`/api/research/[id]`) and account deletion ($lib/people/erase). Caller owns
 // the transaction and decides who may delete what.
 
 import { and, eq, inArray, notExists, sql } from 'drizzle-orm';

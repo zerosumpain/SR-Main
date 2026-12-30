@@ -47,10 +47,10 @@ export async function pageTexts(sessionIds: string[]): Promise<Map<string, strin
 export function libraryOf(m: Material, pages: ReadonlyMap<string, string> = new Map()) {
   let left = ALL_CHARS;
   return m.sources.flatMap((s) => {
-    const found = m.findings.filter((f) => f.cites.includes(s.n));
+    const found = m.findings.filter((f) => f.cites.includes(s.n) || f.against.includes(s.n));
     if (!found.length || left <= 0) return [];
     const noted = found
-      .map((f) => [f.content, ...f.quotes.filter((q) => q.n === s.n).map((q) => `"${clip(q.text)}"`)].join('\n'))
+      .map((f) => [...(f.cites.includes(s.n) ? [f.content] : []), ...f.quotes.filter((q) => q.n === s.n).map((q) => `"${clip(q.text)}"`)].join('\n'))
       .join('\n\n')
       .slice(0, 20_000);
     // The page alone when we have it: our own wording must not be quoted back as if the page said it.

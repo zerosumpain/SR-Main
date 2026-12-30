@@ -1,24 +1,28 @@
 /** The writer's words, checked: citations that resolve, and no address it was not given. PURE. */
-
-/** `[3]` or `[7, 14]`, and not the text of a markdown link. */
-const MARKER = /\[(\d{1,4}(?:\s*[,;]\s*\d{1,4})*)\](?!\()/g;
-const numbers = (inner: string) => inner.split(/[,;]/).map((n) => Number(n.trim()));
+import { CITATION, JOINED, listed, outsideCode } from '../marks';
 
 export function citedNumbers(markdown: string): number[] {
   const out = new Set<number>();
-  for (const m of markdown.matchAll(MARKER)) for (const n of numbers(m[1])) out.add(n);
+  outsideCode(markdown, (text) => {
+    for (const m of text.matchAll(CITATION)) for (const n of listed(m[1])) out.add(n);
+    return text;
+  });
   return [...out].sort((a, b) => a - b);
 }
 
 /** Keep only citations of pages the writer was really given. */
 export function dropUnknown(markdown: string, known: ReadonlySet<number>): string {
-  return markdown
-    .replace(MARKER, (_, inner: string) => {
-      const keep = [...new Set(numbers(inner))].filter((n) => known.has(n));
-      return keep.length ? `[${keep.join(', ')}]` : '';
-    })
-    .replace(/\s*\[F\d+(?:\s*,\s*F\d+)*\]/g, '')
-    .replace(/[ \t]+([.,;:])/g, '$1');
+  return outsideCode(markdown, (text) =>
+    text
+      // "fares rose[3]" is given its space; anything else against a word may be an index, and stays.
+      .replace(JOINED, (whole, inner: string) => (listed(inner).every((n) => known.has(n)) ? ` ${whole}` : whole))
+      .replace(CITATION, (_, inner: string) => {
+        const keep = listed(inner).filter((n) => known.has(n));
+        return keep.length ? `[${keep.join(', ')}]` : '';
+      })
+      .replace(/\s*\[F\d+(?:\s*,\s*F\d+)*\]/g, '')
+      .replace(/[ \t]+([.,;:])/g, '$1'),
+  );
 }
 
 /**
@@ -40,7 +44,7 @@ export function tame(markdown: string): string {
 /** Markdown as one run of plain words, citations taken out. */
 export function plainWords(markdown: string): string {
   return tame(markdown)
-    .replace(MARKER, '')
+    .replace(CITATION, '')
     .replace(/^#{1,6}\s+/gm, '')
     .replace(/[*_`]+/g, '')
     .replace(/\s+/g, ' ')
@@ -68,7 +72,7 @@ export function sentencesOf(markdown: string): string[] {
       .replace(/([.!?])\s*((?:\[\d[\d,;\s]*\]\s*)+)/g, (_, stop: string, marks: string) => ` ${marks.trim()}${stop} `);
     for (const s of text.split(/(?<=[.!?]["'\u201d\u2019)]?)\s+(?=["'\u201c\u2018(*_]*[\p{Lu}\p{N}])/u)) {
       const said = s.trim();
-      const words = said.replace(MARKER, ' ').match(/[\p{L}\p{N}]+/gu)?.length ?? 0;
+      const words = said.replace(CITATION, ' ').match(/[\p{L}\p{N}]+/gu)?.length ?? 0;
       if (words >= 5 && !/[?:]["')*_]*$/.test(said)) out.push(said);
     }
   }

@@ -330,7 +330,7 @@ export const SITE_WORKLOADS: WorkloadDef[] = [
     id: 'research-deep',
     scope: 'site',
     label: 'Research — Investigation',
-    blurb: 'The unbudgeted full research desk: breadth search, extraction, red-team, clustering.',
+    blurb: 'The unbudgeted full research run: breadth search, extraction, red-team, clustering.',
     key: 'jkai.research.deep_model',
     fallbackModelId: null,
     requires: null,

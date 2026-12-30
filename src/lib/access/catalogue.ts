@@ -369,15 +369,19 @@ const ROUTES: Record<string, Partial<Record<Method, Permission>>> = {
   // `readable`), which decides own / household / everyone's and read / write;
   // so the gate asks only for the area, at `self`. Left out, owner-only: the
   // two that write into John's own stores (to-drive, to-intel), maintenance
-  // re-indexing, the Tavily key admin and the image proxy.
+  // re-indexing and the Tavily key admin.
   '/research': { GET: 'research:self' },
   '/research/[id]': { GET: 'research:self' },
+  '/research/checks': { GET: 'research:self' },
+  // Their own findings and made things, to read; writing and making stay the owner's.
+  '/research/studio': { GET: 'research:self' },
+  '/research/made': { GET: 'research:self' },
+  // Only a redirect to the run now, kept so a member's bookmark still lands.
   '/research/[id]/desk': { GET: 'research:self' },
   '/api/research': { GET: 'research:self', POST: 'research:self', DELETE: 'research:self' },
   '/api/research/[id]/stream': { GET: 'research:self' },
   '/api/research/[id]/control': { POST: 'research:self' },
   '/api/research/[id]/spend': { GET: 'research:self' },
-  '/api/research/[id]/network': { GET: 'research:self' },
   // Not listed, so the owner's alone: links and ask (they spend a run's
   // allowance and may read his files), and POST on a source (watch, keep).
   '/api/research/[id]': { GET: 'research:self', PATCH: 'research:self', DELETE: 'research:self' },
@@ -396,20 +400,10 @@ const ROUTES: Record<string, Partial<Record<Method, Permission>>> = {
   '/api/research/checks': { GET: 'research:self', POST: 'research:self' },
   '/api/research/checks/[id]': { GET: 'research:self' },
   '/api/research/studio/findings': { GET: 'research:self' },
-  '/api/deepdive/[id]': { GET: 'research:self', PATCH: 'research:self', DELETE: 'research:self' },
-  '/api/deepdive/[id]/data': { GET: 'research:self' },
-  '/api/deepdive/[id]/clusters': { GET: 'research:self' },
-  '/api/deepdive/[id]/report': { GET: 'research:self' },
-  '/api/deepdive/[id]/stream': { GET: 'research:self' },
   '/api/deepdive/[id]/export/docx': { GET: 'research:self' },
   '/api/deepdive/[id]/export/md': { GET: 'research:self' },
-  '/api/deepdive/[id]/chat': { POST: 'research:self' },
   '/api/deepdive/[id]/report/custom': { POST: 'research:self' },
-  '/api/deepdive/[id]/report/regenerate': { POST: 'research:self' },
-  '/api/deepdive/[id]/synthesize': { POST: 'research:self' },
-  '/api/deepdive/[id]/source-summary': { POST: 'research:self' },
   '/api/deepdive/[id]/explore': { POST: 'research:self' },
-  '/api/deepdive/[id]/artefacts/[artefactId]/position': { PATCH: 'research:self' },
   '/api/deepdive/[id]/share': { POST: 'research:self', DELETE: 'research:self' },
 
   // ── news — the desk and a story. Each action checks the grant it needs

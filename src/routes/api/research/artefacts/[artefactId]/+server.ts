@@ -1,8 +1,9 @@
-/** One made thing: its state, making it again, and removing it. */
+/** One made thing: its state, making it again, keeping it in Drive, and removing it. */
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { cardOf, deleteArtefact, refreshStale, remake } from '$lib/research/make.server';
 import { refusedMake, requireArtefact, requireOwner } from '$lib/research/make/access.server';
+import { saveArtefactToDrive } from '$lib/research/make/drive.server';
 
 export const GET: RequestHandler = async (event) => {
   const { artefact } = await requireArtefact(event, event.params.artefactId);
@@ -10,11 +11,13 @@ export const GET: RequestHandler = async (event) => {
   return json({ artefact: { ...cardOf(fresh), content: fresh.content } });
 };
 
-/** Make it again from what is there now. */
+/** Make it again from what is there now; `{ action: 'drive' }` keeps a copy in Drive instead. */
 export const POST: RequestHandler = async (event) => {
   await requireOwner(event);
   const { artefact } = await requireArtefact(event, event.params.artefactId, 'write');
+  const body = await event.request.json().catch(() => ({}) as Record<string, unknown>);
   try {
+    if (body?.action === 'drive') return json(await saveArtefactToDrive(artefact));
     return json({ artefact: cardOf(await remake(artefact)) }, { status: 202 });
   } catch (err) {
     return refusedMake(err);

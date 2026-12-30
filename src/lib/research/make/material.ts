@@ -1,4 +1,5 @@
 /** What a made thing is made from: runs' answers, findings and pages, with one set of citation numbers. PURE. */
+import { CITATION, listed, outsideCode } from '../marks';
 
 export interface Cite {
   n: number;
@@ -17,7 +18,10 @@ export interface Finding {
   standing: string;
   date: string | null;
   quotes: Array<{ n: number; text: string; stance: string }>;
+  /** The pages that bear it out. */
   cites: number[];
+  /** The pages that speak against it: never cited as if they agreed. */
+  against: number[];
   /** Rests, even in part, on a file of the owner's. */
   private: boolean;
 }
@@ -42,14 +46,14 @@ export interface Material {
   sources: Cite[];
 }
 
-const MARKER = /\[(\d{1,4}(?:\s*[,;]\s*\d{1,4})*)\](?!\()/g;
-
 /** Move a run's [n] on to the shared numbering; a number with no page is taken out. */
 export const renumber = (markdown: string, map: ReadonlyMap<number, number>): string =>
-  markdown.replace(MARKER, (_, inner: string) => {
-    const to = [...new Set(inner.split(/[,;]/).map((n) => map.get(Number(n.trim()))).filter((n) => n !== undefined))];
-    return to.length ? `[${to.join(', ')}]` : '';
-  });
+  outsideCode(markdown, (text) =>
+    text.replace(CITATION, (_, inner: string) => {
+      const to = [...new Set(listed(inner).map((n) => map.get(n)).filter((n) => n !== undefined))];
+      return to.length ? `[${to.join(', ')}]` : '';
+    }),
+  );
 
 /**
  * What may leave the owner's own screen: a shared page, or material sent to
@@ -63,7 +67,7 @@ export function publicOnly(m: Material): Material {
     runs: m.runs.map((r) =>
       r.private ? { ...r, summary: '', answer: '', sections: [], tables: [], disputes: [], openQuestions: [], wouldChange: [] } : r,
     ),
-    findings: findings.map((f) => ({ ...f, cites: f.cites.filter((n) => open.has(n)) })),
+    findings: findings.map((f) => ({ ...f, cites: f.cites.filter((n) => open.has(n)), against: f.against.filter((n) => open.has(n)) })),
     sources: m.sources.filter((s) => open.has(s.n)),
   };
 }

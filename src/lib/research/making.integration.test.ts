@@ -243,6 +243,16 @@ describe('making', () => {
     model.json.mockResolvedValue({ unsupported: [1, 99] });
     expect((await checkDraft(done)).unsupported).toEqual(['The fare rose by 12 per cent this year.']);
 
+    // A check that finds nothing lifts its own earlier mark, and never one that code put there.
+    model.json.mockResolvedValue({ blocks: [{ text: 'The fare rose by 12 per cent this year.', facts: ['F1'] }, { text: 'Everyone in the town was very pleased.', facts: [] }] });
+    const e = await startDraft({ need: 'Another note', factIds: [fact.id] }, 'owner');
+    await build(e.id);
+    model.json.mockResolvedValue({ unsupported: [1] });
+    expect((await checkDraft(await artefact(e.id))).unsupported).toHaveLength(2);
+    model.json.mockResolvedValue({ unsupported: [] });
+    expect((await checkDraft(await artefact(e.id))).unsupported).toEqual(['Everyone in the town was very pleased.']);
+    expect((await artefact(e.id)).content).toMatchObject({ unsupported: ['Everyone in the town was very pleased.'] });
+
     const next = await reviseDraft(done, 'Make it shorter');
     model.json.mockResolvedValue({ blocks: [{ text: 'Fares rose by 12 per cent.', facts: ['F1'] }] });
     await build(next.id);

@@ -1,9 +1,4 @@
-import { db } from '$lib/db';
-import { sources, facts } from '$lib/db/schema';
-import { eq, and, sql, ne } from 'drizzle-orm';
 import { jsonCompletion } from './ai';
-import { toVectorLiteral } from './vector';
-import { hasOpenRouter } from '$lib/llm/keys';
 
 // Static domain classification maps
 const TLD_SCORES: Record<string, { score: number; type: string }> = {
@@ -112,75 +107,5 @@ Respond with JSON: { "score": 0.X, "type": "..." }`,
     };
   } catch {
     return staticResult;
-  }
-}
-
-export async function computeSourceAgreement(sessionId: string): Promise<void> {
-  const embeddingsAvailable = await hasOpenRouter();
-
-  if (embeddingsAvailable) {
-    // Embedding-based: for each fact with an embedding, count distinct sources
-    // where another fact (from a different source) has cosine similarity > 0.85
-    const allFacts = await db
-      .select({ id: facts.id, sourceId: facts.sourceId, embedding: facts.embedding })
-      .from(facts)
-      .where(and(eq(facts.sessionId, sessionId), eq(facts.isCounterfactual, false)));
-
-    const factsWithEmbeddings = allFacts.filter((f) => f.embedding);
-
-    for (const fact of factsWithEmbeddings) {
-      if (!fact.embedding) continue;
-      const vectorStr = toVectorLiteral(fact.embedding);
-
-      const similar = await db.execute(
-        sql`SELECT DISTINCT f.source_id FROM fact f
-            WHERE f.session_id = ${sessionId}
-              AND f.id != ${fact.id}
-              AND f.source_id != ${fact.sourceId}
-              AND NOT f.is_counterfactual
-              AND f.embedding IS NOT NULL
-              AND 1 - (f.embedding <=> ${vectorStr}::vector) > 0.85
-            LIMIT 10`,
-      );
-
-      const agreement = similar.rows.length;
-      if (agreement > 0) {
-        await db.update(facts).set({ sourceAgreement: agreement }).where(eq(facts.id, fact.id));
-      }
-    }
-  } else {
-    // Fallback: simple count of facts with very similar content from different sources
-    // (less accurate but works without embeddings)
-    const allFacts = await db
-      .select({ id: facts.id, sourceId: facts.sourceId, content: facts.content })
-      .from(facts)
-      .where(and(eq(facts.sessionId, sessionId), eq(facts.isCounterfactual, false)));
-
-    for (const fact of allFacts) {
-      // Count facts from other sources that share significant word overlap
-      const words = new Set(fact.content.toLowerCase().split(/\s+/).filter((w) => w.length > 4));
-      let agreement = 0;
-      const seenSources = new Set<string>();
-
-      for (const other of allFacts) {
-        if (other.id === fact.id || other.sourceId === fact.sourceId) continue;
-        if (seenSources.has(other.sourceId)) continue;
-
-        const otherWords = other.content.toLowerCase().split(/\s+/).filter((w) => w.length > 4);
-        let overlap = 0;
-        for (const w of otherWords) {
-          if (words.has(w)) overlap++;
-        }
-        const ratio = words.size > 0 ? overlap / words.size : 0;
-        if (ratio > 0.5) {
-          agreement++;
-          seenSources.add(other.sourceId);
-        }
-      }
-
-      if (agreement > 0) {
-        await db.update(facts).set({ sourceAgreement: agreement }).where(eq(facts.id, fact.id));
-      }
-    }
   }
 }
