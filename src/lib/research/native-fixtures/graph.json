@@ -1,0 +1,51 @@
+{
+  "name": null,
+  "thing": {
+    "ref": "research:00000000-0000-4000-8000-000000000001",
+    "kind": "research",
+    "title": "How often do trains run from Exampleton?",
+    "says": "Every ten minutes on weekdays.",
+    "day": "2026-05-14",
+    "until": null,
+    "href": "/research/00000000-0000-4000-8000-000000000001",
+    "names": [
+      {
+        "id": "00000000-0000-4000-8000-000000000013",
+        "name": "Example Rail",
+        "group": "organisation"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000014",
+        "name": "Exampleton",
+        "group": "place"
+      }
+    ]
+  },
+  "ties": [
+    {
+      "id": "00000000-0000-4000-8000-000000000013",
+      "label": "Example Rail",
+      "group": "organisation",
+      "how": "in it"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000014",
+      "label": "Exampleton",
+      "group": "place",
+      "how": "in it"
+    }
+  ],
+  "with": [
+    {
+      "ref": "research:00000000-0000-4000-8000-000000000006",
+      "kind": "research",
+      "title": "Buses in Exampleton",
+      "says": "",
+      "day": "2026-05-14",
+      "until": null,
+      "href": "/research/00000000-0000-4000-8000-000000000006",
+      "names": [],
+      "why": "Both read the timetable."
+    }
+  ]
+}

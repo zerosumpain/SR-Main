@@ -1,0 +1,64 @@
+{
+  "items": [
+    {
+      "id": "00000000-0000-4000-8000-000000000016",
+      "runId": "00000000-0000-4000-8000-000000000001",
+      "runIds": [
+        "00000000-0000-4000-8000-000000000001"
+      ],
+      "kind": "report-md",
+      "kindLabel": "Report (text)",
+      "title": "Report",
+      "status": "ready",
+      "statusWords": "Ready",
+      "error": null,
+      "stale": null,
+      "unsupported": [],
+      "shared": false,
+      "createdAt": "2026-05-14T09:30:00.000Z",
+      "updatedAt": "2026-05-14T09:30:00.000Z",
+      "preview": {
+        "type": "markdown",
+        "text": "Every ten minutes."
+      },
+      "costUsd": 1.5,
+      "can": {
+        "remake": true,
+        "delete": true,
+        "share": false,
+        "drive": true
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000017",
+      "runId": "00000000-0000-4000-8000-000000000001",
+      "runIds": [
+        "00000000-0000-4000-8000-000000000001"
+      ],
+      "kind": "chart",
+      "kindLabel": "Chart",
+      "title": "Chart",
+      "status": "ready",
+      "statusWords": "Ready",
+      "error": null,
+      "stale": null,
+      "unsupported": [],
+      "shared": false,
+      "createdAt": "2026-05-14T09:30:00.000Z",
+      "updatedAt": "2026-05-14T09:30:00.000Z",
+      "preview": {
+        "type": "svg",
+        "alt": "Gaps between trains"
+      },
+      "costUsd": 1.5,
+      "can": {
+        "remake": true,
+        "delete": true,
+        "share": false,
+        "drive": true
+      }
+    }
+  ],
+  "total": 5,
+  "next": null
+}

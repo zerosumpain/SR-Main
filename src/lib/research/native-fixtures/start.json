@@ -1,0 +1,18 @@
+{
+  "id": "00000000-0000-4000-8000-000000000020",
+  "run": {
+    "id": "00000000-0000-4000-8000-000000000020",
+    "topic": "Is the Exampleton line being electrified?",
+    "way": "Look into it, knowledge",
+    "status": "working",
+    "live": true,
+    "sentence": "Working: 1 source",
+    "summary": "",
+    "createdAt": "2026-05-14T09:30:00.000Z",
+    "completedAt": null,
+    "newCount": 0,
+    "sources": 1,
+    "findings": 0,
+    "canAdd": true
+  }
+}

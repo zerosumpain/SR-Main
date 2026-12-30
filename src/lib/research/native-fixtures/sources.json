@@ -1,0 +1,24 @@
+{
+  "items": [
+    {
+      "id": "00000000-0000-4000-8000-000000000011",
+      "number": 1,
+      "title": "The timetable",
+      "publisher": "Example Gazette",
+      "url": "https://example.test/timetable",
+      "isFile": false,
+      "kind": "page",
+      "addedBy": "search",
+      "readState": "used",
+      "publishedAt": null,
+      "fetchedAt": "2026-05-14T09:30:00.000Z",
+      "isNew": false,
+      "findings": 1,
+      "watched": false,
+      "hasText": true,
+      "driveFileId": null
+    }
+  ],
+  "total": 1,
+  "next": null
+}

@@ -1,0 +1,206 @@
+{
+  "owner": true,
+  "can": {
+    "add": true,
+    "watch": true,
+    "make": true,
+    "draft": true
+  },
+  "ways": [
+    {
+      "id": "instant",
+      "label": "Quick answer",
+      "gets": "A short answer from what the model already knows.",
+      "long": false,
+      "takes": "Under 30 seconds"
+    },
+    {
+      "id": "scan",
+      "label": "Scan",
+      "gets": "One round of searching, written up with its sources.",
+      "long": false,
+      "takes": "Under 2 minutes"
+    },
+    {
+      "id": "brief",
+      "label": "Brief",
+      "gets": "A fuller cited write-up, while you wait.",
+      "long": false,
+      "takes": "Under 2 minutes"
+    },
+    {
+      "id": "once",
+      "label": "Look into it",
+      "gets": "Reads widely, tests what it finds and says what is still open.",
+      "long": true,
+      "takes": "No fixed time"
+    },
+    {
+      "id": "standing",
+      "label": "Keep looking",
+      "gets": "Does the same, then comes back to see what has changed.",
+      "long": true,
+      "takes": "Until the date you give, or until you stop it"
+    }
+  ],
+  "kinds": [
+    {
+      "id": "knowledge",
+      "label": "Knowledge",
+      "blurb": "Understand a subject: what is agreed, what is not, and what is still open."
+    },
+    {
+      "id": "code",
+      "label": "Code",
+      "blurb": "Ways to build something: at least three approaches, with trade-offs and upkeep."
+    },
+    {
+      "id": "creative",
+      "label": "Creative",
+      "blurb": "New ideas: borrow from distant fields, combine, try to break them, check they are new."
+    },
+    {
+      "id": "decision",
+      "label": "Decision",
+      "blurb": "Choose between options against criteria set first, and see what would change the answer."
+    },
+    {
+      "id": "evidence",
+      "label": "Evidence review",
+      "blurb": "What studies show: their type and size, and how strong the evidence is."
+    },
+    {
+      "id": "policy",
+      "label": "Policy watch",
+      "blurb": "Government and Parliament: what changed, when, and who said it."
+    },
+    {
+      "id": "organisation",
+      "label": "Organisation",
+      "blurb": "Who they are and what they do, from public records."
+    },
+    {
+      "id": "learning",
+      "label": "Learning",
+      "blurb": "Get good at something: an ordered path with the best material at each step."
+    }
+  ],
+  "grounding": [
+    {
+      "id": "off",
+      "label": "No search"
+    },
+    {
+      "id": "fast",
+      "label": "Search, fast"
+    },
+    {
+      "id": "free",
+      "label": "Search, free"
+    }
+  ],
+  "lead": {
+    "run": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "topic": "How often do trains run from Exampleton?",
+      "way": "Look into it, knowledge",
+      "status": "complete",
+      "live": false,
+      "sentence": "1 source, 1 finding",
+      "summary": "Every ten minutes on weekdays.",
+      "createdAt": "2026-05-14T09:30:00.000Z",
+      "completedAt": "2026-05-14T09:30:00.000Z",
+      "newCount": 1,
+      "sources": 1,
+      "findings": 1,
+      "canAdd": true
+    },
+    "headline": "A new timetable",
+    "body": "From May.",
+    "material": false,
+    "at": "2026-05-14T09:30:00.000Z"
+  },
+  "live": [
+    {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "topic": "What does a signaller earn?",
+      "way": "Look into it, knowledge",
+      "status": "working",
+      "live": true,
+      "sentence": "Working: 1 source",
+      "summary": "",
+      "createdAt": "2026-05-14T09:30:00.000Z",
+      "completedAt": null,
+      "newCount": 0,
+      "sources": 1,
+      "findings": 0,
+      "canAdd": true
+    }
+  ],
+  "recent": [
+    {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "topic": "Are Sunday trains changing?",
+      "way": "Brief",
+      "status": "complete",
+      "live": false,
+      "sentence": "Answered without sources",
+      "summary": "",
+      "createdAt": "2026-05-14T09:30:00.000Z",
+      "completedAt": null,
+      "newCount": 0,
+      "sources": 0,
+      "findings": 0,
+      "canAdd": false
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "topic": "old private",
+      "way": "Brief",
+      "status": "complete",
+      "live": false,
+      "sentence": "1 source",
+      "summary": "",
+      "createdAt": "2026-05-14T09:30:00.000Z",
+      "completedAt": null,
+      "newCount": 0,
+      "sources": 1,
+      "findings": 0,
+      "canAdd": false
+    }
+  ],
+  "total": 2,
+  "runs": [
+    {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "topic": "Are Sunday trains changing?",
+      "way": "Brief",
+      "status": "complete",
+      "live": false,
+      "sentence": "Answered without sources",
+      "summary": "",
+      "createdAt": "2026-05-14T09:30:00.000Z",
+      "completedAt": null,
+      "newCount": 0,
+      "sources": 0,
+      "findings": 0,
+      "canAdd": false
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "topic": "old private",
+      "way": "Brief",
+      "status": "complete",
+      "live": false,
+      "sentence": "1 source",
+      "summary": "",
+      "createdAt": "2026-05-14T09:30:00.000Z",
+      "completedAt": null,
+      "newCount": 0,
+      "sources": 1,
+      "findings": 0,
+      "canAdd": false
+    }
+  ],
+  "nextCursor": null
+}

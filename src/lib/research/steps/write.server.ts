@@ -3,7 +3,7 @@
  *
  * This step may read findings from the owner's own files, and has no way to
  * search. Code takes out citations that do not resolve, counts the sentences
- * that carry one, and asks once more when too few do.
+ * that carry one, asks once more when too few do, and marks what is still bare.
  */
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import { db } from '$lib/db';
@@ -12,7 +12,7 @@ import type { StepHandler } from '../drain.server';
 import { askJson } from '../llm.server';
 import { fenced, UNTRUSTED_RULE } from '../untrusted';
 import type { StepReport } from '../types';
-import { citedNumbers, dropUnknown, measureCited, plainWords, shareCited, tame } from './citations';
+import { citedNumbers, dropUnknown, markUnsourced, measureCited, plainWords, shareCited, tame } from './citations';
 import { overlap } from './relevance';
 import { done, lines, list, nameOf, once, plural, runOf, theQuestion, withinAllowance, words, type Run } from './run.server';
 
@@ -229,8 +229,8 @@ export const write: StepHandler = withinAllowance(async ({ step, signal }) => {
     round: step.round,
     writtenAt: new Date().toISOString(),
     executive_summary: summary,
-    answer: draft.answer,
-    sections: draft.sections,
+    answer: markUnsourced(draft.answer, known),
+    sections: draft.sections.map((s) => ({ ...s, markdown: markUnsourced(s.markdown, known) })),
     ...(draft.tables.length ? { tables: draft.tables } : {}),
     disputes: disputed.slice(0, 12).map((f) => ({ headline: f.content, factIds: [f.id] })),
     open_questions: draft.open_questions,

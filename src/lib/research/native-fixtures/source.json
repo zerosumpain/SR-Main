@@ -1,0 +1,30 @@
+{
+  "source": {
+    "id": "00000000-0000-4000-8000-000000000011",
+    "number": 1,
+    "title": "The timetable",
+    "publisher": "Example Gazette",
+    "author": null,
+    "url": "https://example.test/timetable",
+    "isFile": false,
+    "publishedAt": null,
+    "fetchedAt": "2026-05-14T09:30:00.000Z",
+    "snippet": "Every ten minutes.",
+    "quotes": [
+      {
+        "factId": "00000000-0000-4000-8000-000000000010",
+        "finding": "Trains run every ten minutes on weekdays.",
+        "stance": "supports",
+        "quote": "Trains run every ten minutes"
+      }
+    ],
+    "hasText": true,
+    "text": null,
+    "textCut": false,
+    "watched": false,
+    "can": {
+      "watch": true,
+      "keep": true
+    }
+  }
+}

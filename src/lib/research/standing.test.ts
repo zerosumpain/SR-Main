@@ -19,6 +19,30 @@ describe('standing', () => {
     expect(weigh([v('Paper A', 'supports', 'It opened in 1931.'), v('Paper B', 'supports', 'It opened in 1931.')]).standing).toBe('agreed');
   });
 
+  it('knows a release with a word changed, or quoted in part, for the same release', () => {
+    const release = 'The Larchfield Trust will open a new 40 bed rehabilitation wing at its Elm Street site in the autumn of 2027.';
+    const both = (one: string, two: string) => weigh([v('Paper A', 'supports', one), v('Paper B', 'supports', two)]).standing;
+    expect(both(release, release.replace('in the autumn', 'during the autumn'))).toBe('single');
+    expect(both(release, `Good news for the town. ${release.replace('in the', 'during the')} Work starts in May, the trust said.`)).toBe('single');
+  });
+
+  it('leaves two people who put one fact in their own words as two', () => {
+    const both = (one: string, two: string) => independentVoices([v('A', 'supports', one), v('B', 'supports', two)]);
+    expect(both('Contour lines that are close together show that the ground is steep.', 'Contour lines drawn close together mean that the ground there is steep.')).toBe(2);
+    expect(both(
+      'The Larchfield Trust will open a new 40 bed rehabilitation wing at its Elm Street site in the autumn of 2027.',
+      'A rehabilitation wing with 40 beds is due to open at the Elm Street site of the Larchfield Trust in autumn 2027, our reporter found.',
+    )).toBe(2);
+    // Two trials written up to one pattern.
+    expect(both(
+      'In a trial of 84 office workers, listening to birdsong lowered measured stress after a week of it.',
+      'In a trial of 210 office workers, listening to birdsong lowered measured stress after a week of it.',
+    )).toBe(2);
+    // Short and plain: one word apart is still chance.
+    expect(both('The Testmere viaduct opened to traffic in the spring of the year 1887.', 'The Testmere viaduct opened to trains in the spring of the year 1887.')).toBe(2);
+    expect(both('It opened in 1931.', 'The bridge is old. It opened in 1931. It has three arches and is well looked after by the council.')).toBe(2);
+  });
+
   it('joins copies in a chain', () => {
     const one = 'a long passage that was printed in more than one place, word for word, by several papers';
     const two = 'another long passage that was printed in more than one place, by several other papers';

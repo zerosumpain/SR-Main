@@ -1,0 +1,16 @@
+{
+  "factCheck": {
+    "found": [
+      {
+        "said": "Trains from Exampleton run every five minutes.",
+        "claim": null,
+        "verdict": "disputed",
+        "line": "Sources disagree about this",
+        "quote": "Trains run every ten minutes on weekdays.",
+        "title": "The timetable",
+        "url": "https://example.test/timetable",
+        "date": "2026-05-01"
+      }
+    ]
+  }
+}

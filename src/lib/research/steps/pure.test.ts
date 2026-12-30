@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { OPEN_SCOPE } from '$lib/deepdive/scope';
 import { DEFAULT_LIMITS } from '../types';
-import { citedNumbers, dropUnknown, measureCited, plainWords, sentencesOf, tame } from './citations';
-import { likeness, numbersIn, plainlySame, sameNumbers } from './claims';
+import { citedNumbers, dropUnknown, markUnsourced, measureCited, plainWords, sentencesOf, tame } from './citations';
+import { likeness, numbersIn, opposed, plainlySame, sameNumbers } from './claims';
 import { linksToFollow, overlap, piecesToRead, PIECE_CHARS, rankCandidates, terms } from './relevance';
 import { decide, type RoundEnd } from './verdict';
 
@@ -22,6 +22,29 @@ describe('citations', () => {
     expect(measureCited(['It cost 1.5 million pounds in 2024 [99].'], known)).toEqual({ sentences: 1, cited: 0 });
   });
 
+  it('says after a statement that names no page that it has no source', () => {
+    const mark = (md: string) => markUnsourced(md, known);
+    expect(mark('Fees rose by five per cent [4]. The association has 900 members.')).toBe('Fees rose by five per cent [4]. The association has 900 members (no source).');
+    expect(mark('Fees rose by five per cent. [4] Everybody was pleased, e.g. in Leeds. "It was a great day for all."')).toBe(
+      'Fees rose by five per cent [4]. Everybody was pleased, e.g. in Leeds (no source). "It was a great day for all (no source)."',
+    );
+    expect(mark('  - **The council will pay for it**\n2. The council will pay for it')).toBe('  - **The council will pay for it (no source)**\n2. The council will pay for it (no source)');
+    // A page that is not held is no page.
+    expect(mark('It cost ninety million pounds [99].')).toContain('(no source)');
+    expect(mark(mark('The council will pay for it.'))).toBe('The council will pay for it (no source).');
+    // A claim does not pass for a linking sentence by mentioning the sources.
+    for (const claim of ['The evidence is clear that birdsong lowers stress.', 'The pages do not say so, but it is the only safe choice.', 'No study has found any harm in it.', 'The sources agree that the bridge is unsafe.']) expect(mark(claim)).toContain('(no source)');
+  });
+
+  it('leaves linking sentences and everything that is not a statement alone', () => {
+    const md = [
+      '# What the council said about the fees', 'There are three things to weigh up here.', 'However, the picture is mixed and the evidence is thin.', 'Taken together, these findings point in the same direction.',
+      'The pages read do not say what the course costs.', 'The sources did not give a price for the course.', 'The sources disagree on who paid for it.',
+      'Who paid for the bridge in the end?', 'These are the reasons given for it:', 'It opened then.', '| The council | will pay for all of it |', '```', 'the council will pay for it', '```', 'Fees rose by five per cent. [4]  ',
+    ].join('\n');
+    expect(markUnsourced(md, known)).toBe(md);
+  });
+
   it('lets no picture, markup or address through', () => {
     const md = 'Text ![x](https://evil.example/?q=secret) and [a link](https://evil.example/a) <img src="//evil.example/b"> see https://evil.example/c [4](https://evil.example/d).';
     expect(tame(md)).not.toContain('evil');
@@ -36,6 +59,17 @@ describe('claims', () => {
     expect(plainlySame('The bridge opened in 1931.', 'The bridge opened in 1932.')).toBe(false);
     expect(plainlySame('Fees at the ten largest schools in the county rose by 5% last year', 'Fees at the ten largest schools in the county fell by 5% last year')).toBe(false);
     expect(plainlySame('The council will close the old bridge', 'The council will not close the old bridge')).toBe(false);
+  });
+  it('knows when one finding denies the other', () => {
+    const paid = 'The Testmere viaduct was paid for by ';
+    expect(opposed(`${paid}the county council out of the rates.`, `${paid}a private toll company and not by the county council.`)).toBe(true);
+    expect(opposed('Fees at the ten largest schools rose by 5%', 'There was a fall of 5% in fees at the ten largest schools')).toBe(true);
+    expect(opposed('The scheme is safe for children', 'Children are at risk: the scheme is unsafe')).toBe(true);
+    // The same thing in other words, whichever way round it is put.
+    expect(opposed('The viaduct opened to traffic in the spring of 1887.', 'The viaduct was opened in 1887.')).toBe(false);
+    expect(opposed('Fees rose by 5% over the year', 'Under the new scheme fees increased by 5%')).toBe(false);
+    expect(opposed('Fees rose from a low of 5%', 'Fees went up from 5%, which was lower than most')).toBe(false);
+    expect(opposed('The council did not pay for the bridge', 'The bridge was never paid for by the council')).toBe(false);
   });
   it('reads figures one way', () => {
     expect(numbersIn('1,200 people, 3.50 each, 1200 again')).toEqual(['1200', '3.5']);

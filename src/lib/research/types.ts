@@ -81,7 +81,7 @@ export interface StepReport {
   writtenAt: string;
   /** Two or three sentences: the answer. Plain text, no citations. */
   executive_summary: string;
-  /** Markdown with [n] citations, n being `source.number`. */
+  /** Markdown with [n] citations, n being `source.number`. A statement that cites nothing ends "(no source)"; so in `sections`. */
   answer: string;
   /** The recipe's own sections, in its order. */
   sections: Array<{ key: string; title: string; markdown: string }>;

@@ -52,31 +52,65 @@ export function plainWords(markdown: string): string {
     .trim();
 }
 
+/** Holds the place of a full stop that ends nothing, so that it can be put back. */
+const HELD = '\uE000';
 const NOT_AN_END = /\b(e\.g|i\.e|etc|vs|cf|al|Dr|Mr|Mrs|Ms|Prof|St|No|pp?|approx)\.(?=\s)/gi;
 
-/** Statements that ought to have a source: not headings, tables, questions, or a line that introduces a list. */
-export function sentencesOf(markdown: string): string[] {
-  const out: string[] = [];
+/** Each line in order: its sentences, or null where it is a heading, a table, code or a rule. `lead` is a list's own mark. */
+function linesOf(markdown: string): Array<{ raw: string; lead: string; sentences: string[] | null }> {
   let code = false;
-  for (const raw of markdown.split('\n')) {
-    if (/^\s*```/.test(raw)) {
-      code = !code;
-      continue;
-    }
+  return markdown.split('\n').map((raw) => {
+    const fence = /^\s*```/.test(raw);
+    if (fence) code = !code;
     const line = raw.trim();
-    if (code || !line || /^#{1,6}\s/.test(line) || line.startsWith('|') || /^[-*_]{3,}$/.test(line)) continue;
-    const text = line
-      .replace(/^(?:[-*+]|\d+[.)])\s+/, '')
-      .replace(NOT_AN_END, '$1')
+    if (fence || code || !line || /^#{1,6}\s/.test(line) || line.startsWith('|') || /^[-*_]{3,}$/.test(line)) return { raw, lead: '', sentences: null };
+    const lead = /^\s*(?:(?:[-*+]|\d+[.)])\s+)?/.exec(raw)![0];
+    const text = raw
+      .slice(lead.length)
+      .replace(NOT_AN_END, `$1${HELD}`)
       // "Fees rose. [3]" cites the sentence before it.
-      .replace(/([.!?])\s*((?:\[\d[\d,;\s]*\]\s*)+)/g, (_, stop: string, marks: string) => ` ${marks.trim()}${stop} `);
-    for (const s of text.split(/(?<=[.!?]["'\u201d\u2019)]?)\s+(?=["'\u201c\u2018(*_]*[\p{Lu}\p{N}])/u)) {
-      const said = s.trim();
-      const words = said.replace(CITATION, ' ').match(/[\p{L}\p{N}]+/gu)?.length ?? 0;
-      if (words >= 5 && !/[?:]["')*_]*$/.test(said)) out.push(said);
-    }
-  }
-  return out;
+      .replace(/([.!?])\s*((?:\[\d[\d,;\s]*\]\s*)+)/g, (_, stop: string, marks: string) => ` ${marks.trim()}${stop} `)
+      .trim();
+    return { raw, lead, sentences: text.split(/(?<=[.!?]["'\u201d\u2019)]?)\s+(?=["'\u201c\u2018(*_]*[\p{Lu}\p{N}])/u) };
+  });
+}
+
+const wordsIn = (sentence: string): string[] => sentence.replace(CITATION, ' ').toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+const isStatement = (sentence: string) => wordsIn(sentence).length >= 5 && !/[?:]["')*_]*$/.test(sentence);
+
+/** Statements that ought to have a source: not headings, tables, questions, or a line that introduces a list. */
+export const sentencesOf = (markdown: string): string[] =>
+  linesOf(markdown).flatMap((l) => (l.sentences ?? []).filter(isStatement).map((s) => s.replaceAll(HELD, '')));
+
+/** The only words a sentence may use and still be about the answer, not about the world. */
+const LINKING = new Set(
+  ('a an the and or but so yet nor to of in on at as by for from with into is are was were be been it its this that these those there here they them what which how why who where when ' +
+   'both all each some none other others another one two three four five six first second third last next then also again still only not no below above before after together ' +
+   'overall however therefore finally further more most less very quite rather far taken broadly briefly simply put short sum up out same different differ differs differing disagree disagrees ' +
+   'agree agrees mixed clear unclear weak strong thin settled unsettled direction we you important worth noting keep mind remember ' +
+   'answer answers question questions source sources page pages finding findings evidence research section sections part parts point points thing things reason reasons way ways matter matters ' +
+   'option options side sides view views picture account accounts case detail details follow follows following look looks consider weigh stand stands turn turns come comes set sets explain explains').split(' '),
+);
+/** "The pages do not say what it costs": what was read being silent or divided has no page to cite. */
+const ABOUT_THE_READING =
+  /^(?:(?:however|but|so|still|also|yet|overall),?\s+)?(?:(?:the|these|those|both|all|none|neither|of|no|two)\s+){0,3}(?:pages?|sources?|findings|studies|papers|documents)(?:\s+(?:read|found|here|listed|seen))?\s+(?:(?:do|does|did)(?:\s+not|n['\u2019]t)\s+(?:say|state|give|mention|cover|settle|answer|explain|agree)|disagree|differ|conflict|(?:are|were)\s+(?:silent|divided|split))\b(?!.*(?:[,;:\d]|\b(?:and|but|because|although|though|while|since|as)\b))/i;
+const isLinking = (sentence: string) => wordsIn(sentence).every((w) => LINKING.has(w)) || ABOUT_THE_READING.test(sentence.replace(/^[\s"'*_(]+/, ''));
+
+/** The words Studio puts after a sentence that rests on nothing. */
+const NO_SOURCE = '(no source)';
+
+/**
+ * Say so after every statement that names no page, in the text itself, so that
+ * it is seen wherever the answer goes: the page, a report, the phone, read aloud.
+ */
+export function markUnsourced(markdown: string, known: ReadonlySet<number>): string {
+  const bare = (s: string) => isStatement(s) && !citedNumbers(s).some((n) => known.has(n)) && !isLinking(s) && !s.includes(NO_SOURCE);
+  return linesOf(markdown)
+    .map(({ raw, lead, sentences }) =>
+      sentences?.some(bare)
+        ? lead + sentences.map((s) => (bare(s) ? s.replace(/\s*([.!]*["'\u201d\u2019)*_]*)$/, ` ${NO_SOURCE}$1`) : s)).join(' ').replaceAll(HELD, '.')
+        : raw)
+    .join('\n');
 }
 
 export function measureCited(markdowns: string[], known: ReadonlySet<number>): { sentences: number; cited: number } {

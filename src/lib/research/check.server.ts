@@ -19,7 +19,7 @@ import { locateQuote } from './quotes';
 import { adapterFor } from './sources/registry';
 import { independentVoices, publisherKey, type Voice } from './standing';
 import { piecesToRead, terms } from './steps/relevance';
-import { fenced, UNTRUSTED_RULE } from './untrusted';
+import { fenced, ordersReader, UNTRUSTED_RULE } from './untrusted';
 import { documentKey, publisherOf } from './url';
 import type { Candidate, CheckEvidence, Verdict } from './types';
 
@@ -133,7 +133,7 @@ async function judgePage(g: Gathered, doc: ResearchDocument): Promise<void> {
   });
   if (out.stance !== 'supports' && out.stance !== 'contradicts') return;
   const found = locateQuote(text, typeof out.quote === 'string' ? out.quote.slice(0, 2000) : '');
-  if (!found) return;
+  if (!found || ordersReader(text, found.start, found.quote.length)) return;
   g.evidence.push({ url: doc.url, title: doc.title ?? doc.url, publisher: doc.publisher, stance: out.stance, quote: found.quote.slice(0, 600) });
 }
 

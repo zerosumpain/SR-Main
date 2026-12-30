@@ -12,7 +12,7 @@ import type { StepHandler } from '../drain.server';
 import { askJson } from '../llm.server';
 import { weigh, type Voice } from '../standing';
 import { fenced, UNTRUSTED_RULE } from '../untrusted';
-import { alike, plainlySame, sameNumbers, wordsOf } from './claims';
+import { alike, opposed, plainlySame, sameNumbers, wordsOf } from './claims';
 import { done, list, once, plural, runOf, type Run } from './run.server';
 
 /** Cosine distance: under this, two findings are about the same thing and worth a second look. */
@@ -230,8 +230,8 @@ export const compare: StepHandler = async ({ step, signal }) => {
       settled.add(`${v.a}|${v.b}`);
       const [a, b] = [allContent.get(v.a), allContent.get(v.b)];
       if (!a || !b) continue;
-      // Never on a model's word alone when the figures differ.
-      if (v.verdict === 'same' && sameNumbers(a, b)) {
+      // Never on a model's word alone when the figures differ or one denies the other: joined, a dispute is gone for good.
+      if (v.verdict === 'same' && sameNumbers(a, b) && !opposed(a, b)) {
         if (await join(sessionId, v.a, v.b)) {
           joined += 1;
           allContent.delete(v.b);

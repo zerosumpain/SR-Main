@@ -1,0 +1,188 @@
+{
+  "changed": true,
+  "version": "9f2c41d0a7b35e68",
+  "run": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "topic": "How often do trains run from Exampleton?",
+    "way": "Look into it, knowledge",
+    "mode": "once",
+    "engine": "steps",
+    "status": "complete",
+    "live": false,
+    "sentence": "1 source, 1 finding",
+    "now": null,
+    "error": null,
+    "goals": [],
+    "createdAt": "2026-05-14T09:30:00.000Z",
+    "completedAt": "2026-05-14T09:31:00.000Z",
+    "elapsedMs": 60000,
+    "round": 1,
+    "nextRoundAt": null,
+    "endsAt": null,
+    "everyHours": null,
+    "parent": null,
+    "can": {
+      "pause": false,
+      "resume": false,
+      "stop": false,
+      "add": true,
+      "followUp": true,
+      "watch": true,
+      "make": true,
+      "dismiss": true,
+      "delete": true
+    },
+    "counts": {
+      "sources": 1,
+      "newSources": 0,
+      "findings": 1,
+      "counterFindings": 0,
+      "updates": 0
+    },
+    "report": {
+      "summary": "Every ten minutes on weekdays.",
+      "answer": "Trains run every ten minutes on weekdays [1].",
+      "sections": [
+        {
+          "key": "detail",
+          "title": "The detail",
+          "markdown": "Weekends are thinner [1]."
+        }
+      ],
+      "tables": [
+        {
+          "rows": [
+            [
+              "Weekday",
+              "10 minutes"
+            ]
+          ],
+          "title": "Times",
+          "columns": [
+            "Day",
+            "Gap"
+          ]
+        }
+      ],
+      "disputes": [],
+      "openQuestions": [
+        "What happens at weekends?"
+      ],
+      "wouldChange": [
+        "A new timetable."
+      ],
+      "cited": {
+        "cited": 2,
+        "sentences": 2
+      }
+    },
+    "standings": [
+      {
+        "id": "single",
+        "label": "One source",
+        "n": 1
+      }
+    ],
+    "refs": [
+      {
+        "number": 1,
+        "sourceId": "00000000-0000-4000-8000-000000000011",
+        "title": "The timetable",
+        "publisher": "Example Gazette",
+        "url": "https://example.test/timetable"
+      }
+    ],
+    "updates": [
+      {
+        "id": "00000000-0000-4000-8000-000000000018",
+        "kind": "finding",
+        "headline": "A new timetable",
+        "body": "From May.",
+        "material": false,
+        "at": "2026-05-14T09:30:00.000Z",
+        "factIds": [
+          "00000000-0000-4000-8000-000000000010"
+        ],
+        "sourceIds": [
+          "00000000-0000-4000-8000-000000000011"
+        ],
+        "isNew": false
+      }
+    ],
+    "things": [
+      {
+        "id": "00000000-0000-4000-8000-000000000016",
+        "kind": "report-md",
+        "kindLabel": "Report (text)",
+        "title": "Report",
+        "status": "ready",
+        "statusWords": "Ready",
+        "error": null,
+        "stale": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000017",
+        "kind": "chart",
+        "kindLabel": "Chart",
+        "title": "Chart",
+        "status": "ready",
+        "statusWords": "Ready",
+        "error": null,
+        "stale": null
+      }
+    ],
+    "watches": [
+      {
+        "id": "00000000-0000-4000-8000-000000000019",
+        "sourceId": "00000000-0000-4000-8000-000000000011",
+        "title": "The timetable",
+        "url": "https://example.test/timetable",
+        "status": "on",
+        "everyHours": 24,
+        "important": true,
+        "lastCheckedAt": null,
+        "lastChangedAt": null,
+        "error": null
+      }
+    ],
+    "ran": {
+      "rounds": 1,
+      "documents": 1,
+      "steps": [
+        {
+          "kind": "read",
+          "status": "done",
+          "note": "Read The timetable",
+          "at": "2026-05-14T09:30:00.000Z"
+        },
+        {
+          "kind": "plan",
+          "status": "done",
+          "note": "Planned 1 search, 1 of them paid",
+          "at": "2026-05-14T09:30:00.000Z"
+        }
+      ],
+      "searches": [
+        {
+          "query": "weekend timetable",
+          "status": "done",
+          "reason": null
+        }
+      ],
+      "used": {
+        "paidSearches": 2,
+        "paidToday": 0,
+        "modelCalls": 3,
+        "modelToday": 0
+      },
+      "limits": {
+        "paidPerRun": 10,
+        "paidPerDay": 10,
+        "modelCallsPerRun": 160,
+        "modelCallsPerDay": 160,
+        "maxDocuments": 40,
+        "maxRounds": 3
+      }
+    }
+  }
+}

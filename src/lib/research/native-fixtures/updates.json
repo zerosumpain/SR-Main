@@ -1,0 +1,21 @@
+{
+  "items": [
+    {
+      "id": "00000000-0000-4000-8000-000000000018",
+      "kind": "finding",
+      "headline": "A new timetable",
+      "body": "From May.",
+      "material": false,
+      "at": "2026-05-14T09:30:00.000Z",
+      "factIds": [
+        "00000000-0000-4000-8000-000000000010"
+      ],
+      "sourceIds": [
+        "00000000-0000-4000-8000-000000000011"
+      ],
+      "isNew": false
+    }
+  ],
+  "total": 1,
+  "next": null
+}

@@ -1,0 +1,16 @@
+{
+  "check": {
+    "id": "00000000-0000-4000-8000-000000000005",
+    "claim": "Trains from Exampleton run every ten minutes",
+    "status": "queued",
+    "verdict": null,
+    "verdictLabel": null,
+    "summary": null,
+    "evidence": [],
+    "runId": "00000000-0000-4000-8000-000000000001",
+    "error": null,
+    "createdAt": "2026-05-14T09:30:00.000Z",
+    "checkedAt": null
+  },
+  "complete": false
+}

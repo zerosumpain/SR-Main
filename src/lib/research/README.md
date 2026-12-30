@@ -18,10 +18,18 @@ stop, pause, a new link) and reads the database. Instant, Scan and Brief stay on
    nothing from mail, Drive files or intel. Documents whose key starts `drive:` are private: never quote them to a search.
    A run's background is read through `openSeed()` (`$lib/deepdive/private.server`), never from `seedContext`: it keeps back
    what a parent run found if that run read a private file. Such a run cannot be shared by link either.
-7. **A quote counts only if `locateQuote()` finds it in the stored text.** No quote, no finding.
+7. **A quote counts only if `locateQuote()` finds it in the stored text.** No quote, no finding. An order the page gives to a
+   model reading it (`ordersReader()`) is not evidence either, word for word or not. A page that writes about such orders is.
 8. **A page is cited for what it says.** `fact_evidence.stance` decides: pages that contradict a finding are named as against it
    (`marksOf()` in `marks.ts`), never among its citations. A bracketed number is a citation only as `marks.ts` reads it.
-9. **Plain words** in every `note`, headline and error: they are shown to the owner.
+9. **One release is one voice.** `independentVoices()` counts publishers whose words are the same, or nearly, as one: a passage of
+   60 characters inside another, or one of 15 words or more with a word in ten changed. A changed figure makes it another passage.
+10. **A model does not settle a dispute by calling both sides the same.** `compare` joins two findings only when their figures
+   match and neither denies the other (`opposed()` in `steps/claims.ts`). Kept apart, they are still two findings, not yet a dispute.
+11. **A statement in the answer that cites no page says so.** `markUnsourced()` ends it "(no source)", in the text itself, so it
+   shows wherever the answer goes. Linking sentences, and saying what the pages do not say, are left alone. The summary carries
+   no citations and is not marked.
+12. **Plain words** in every `note`, headline and error: they are shown to the owner.
 
 ## Rounds
 
@@ -66,6 +74,7 @@ askGrounded(o: { question: string; signal?: AbortSignal }): Promise<{ text: stri
 // untrusted.ts (pure)
 fenced(label: string, text: string): string           // wraps page text, strips look-alike fences
 UNTRUSTED_RULE: string                                // the sentence every reading prompt carries
+ordersReader(text: string, start: number, length: number): boolean     // is this stretch part of an order to the model reading the page?
 // quotes.ts (pure)
 locateQuote(text: string, quote: string): { start: number; quote: string } | null   // tolerant of whitespace, dashes and quote marks; returns the page's own words
 // url.ts (pure)

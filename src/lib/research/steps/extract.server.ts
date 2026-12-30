@@ -2,7 +2,7 @@
  * Read one stretch of a page and record what it says.
  *
  * The model proposes; code decides. A finding is kept only if its quote is
- * really in the text, and everything is stored in one transaction with the note
+ * really in the text and is not an order to whoever reads it, and everything is stored in one transaction with the note
  * that it was done, so a second try stores nothing twice.
  */
 import { and, eq, inArray, sql } from 'drizzle-orm';
@@ -18,7 +18,7 @@ import { askJson } from '../llm.server';
 import { textHash } from '../page-store.server';
 import { enqueue } from '../queue.server';
 import { locateQuote } from '../quotes';
-import { fenced, UNTRUSTED_RULE } from '../untrusted';
+import { fenced, ordersReader, UNTRUSTED_RULE } from '../untrusted';
 import { likeness } from './claims';
 import { piecesToRead } from './relevance';
 import { done, lines, list, nameOf, once, plural, runOf, theQuestion, withinAllowance, words } from './run.server';
@@ -111,14 +111,21 @@ Each finding:
 
     const proposed = list(raw.findings).slice(0, MAX_FINDINGS * 2);
     const kept: Kept[] = [];
+    let orders = 0;
     for (const f of proposed) {
       const content = words(f.content, 600);
       const at = locateQuote(text, typeof f.quote === 'string' ? f.quote.slice(0, 2000) : '');
       if (content.length < 10 || !at || kept.length >= MAX_FINDINGS) continue;
+      // It is on the page, word for word, and still not something the page reports.
+      if (ordersReader(text, at.start, at.quote.length)) {
+        orders += 1;
+        continue;
+      }
       kept.push({ content, quote: at.quote.slice(0, MAX_QUOTE), start: p.start + at.start, date: dateOf(f.date), confidence: share(f.confidence, 0.5), tags: lines(f.tags, 4, 40) });
     }
     const test = (raw.test ?? {}) as Record<string, unknown>;
-    const tried = claim && (test.stance === 'supports' || test.stance === 'contradicts') ? locateQuote(text, typeof test.quote === 'string' ? test.quote : '') : null;
+    const passage = claim && (test.stance === 'supports' || test.stance === 'contradicts') ? locateQuote(text, typeof test.quote === 'string' ? test.quote : '') : null;
+    const tried = passage && !ordersReader(text, passage.start, passage.quote.length) ? passage : null;
 
     const names: Name[] = list(raw.entities).flatMap((e) => {
       const name = words(e.name, 200);
@@ -179,19 +186,20 @@ Each finding:
         const fresh = mentions.filter((m) => !already.has(m.factId));
         if (fresh.length) await tx.insert(entityMentions).values(fresh);
       }
-      return { findings: stored.length, unproven: proposed.length - kept.length, tested: tried ? test.stance : null, ties };
+      return { findings: stored.length, unproven: proposed.length - kept.length - orders, orders, tested: tried ? test.stance : null, ties };
     });
   }
 
-  const out = done<{ findings: number; unproven: number; tested: string | null; ties: ExtractedRelationship[] }>(step, 'stored')!;
+  const out = done<{ findings: number; unproven: number; orders?: number; tested: string | null; ties: ExtractedRelationship[] }>(step, 'stored')!;
   if (!done(step, 'joined')) {
     // Looks for each tie before adding it, so a second try adds none twice.
     if (out.ties.length) await storeRelationships(sessionId, source.id, out.ties, await loadSessionEntityIndex(sessionId));
     await once(step, 'joined', () => ({}));
   }
   const dropped = out.unproven > 0 ? `; ${plural(out.unproven, 'claim')} left out because the words were not on the page` : '';
+  const refused = out.orders ? `; ${plural(out.orders, 'claim')} left out because the page was giving orders to its reader, not reporting` : '';
   return {
-    note: `${nameOf({ title: doc.title ?? source.title, url: source.url })}: ${out.findings ? plural(out.findings, 'finding') : 'nothing on the question'}${dropped}`,
+    note: `${nameOf({ title: doc.title ?? source.title, url: source.url })}: ${out.findings ? plural(out.findings, 'finding') : 'nothing on the question'}${dropped}${refused}`,
     result: { findings: out.findings, unproven: out.unproven, tested: out.tested },
   };
 });
