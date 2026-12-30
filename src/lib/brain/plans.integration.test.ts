@@ -25,7 +25,7 @@ import { register, unregister, type ToolDefinition } from '$lib/tools/registry-i
 import { ownerActionPrincipal, unattendedPrincipal } from '$lib/tools/in-process-principal';
 import { answerWaiting } from '$lib/today/waiting.server';
 import { takeBack } from './acts.server';
-import { approvePlan, approveStep, declinePlan, keptPlan, lapseOffers, loadPlan, offerPlan, stopPlan, type OfferPlan, type OfferStep } from './plans.server';
+import { approvePlan, approveStep, declinePlan, keptPlan, failedPlans, lapseOffers, loadPlan, offerPlan, stopPlan, type OfferPlan, type OfferStep } from './plans.server';
 import { runDueSteps } from './runner.server';
 
 const RUN = `itest-${crypto.randomUUID().slice(0, 8)}`;
@@ -54,7 +54,8 @@ const FAKES: ToolDefinition[] = [
     const uid = crypto.randomUUID();
     const entry = { id: `https://diary.invalid/${uid}`, uid, url: `https://diary.invalid/${uid}`, title: String(a.title), start: String(a.start), calendar: String(a.calendar) };
     if (!world.forgets) world.diary.push(entry);
-    return { success: true, data: { ...entry, id: uid } };
+    // The real one answers with the diary's own way of writing a time.
+    return { success: true, data: { ...entry, id: uid, start: entry.start.replace(/[-:]/g, '').replace('.000', '') } };
   }),
   fake('apple_calendar_delete', 'destructive', { calendar: S, eventId: S }, ['eventId'], async (a) => {
     world.diary = world.diary.filter((e) => e.url !== a.eventId);
@@ -159,6 +160,7 @@ describe('the grant', () => {
     expect((await changed.run(undefined, { ...changed.planGrant, worker: 'another' })).success).toBe(false);
     await db.update(jkaiPlanStep).set({ leaseUntil: sql`now() - interval '1 second'` }).where(eq(jkaiPlanStep.id, changed.step.id));
     expect((await changed.run()).success).toBe(false);
+    await stopPlan(changed.view.id);
 
     const stopped = await leased();
     await stopPlan(stopped.view.id);
@@ -218,6 +220,32 @@ describe('a yes', () => {
     expect(await offered(unattendedPrincipal('itest', ['plan_offer']), true)).toBe('offered');
     expect(await offered(ownerActionPrincipal('itest'), false)).toBe('offered');
     expect(await offered(ownerActionPrincipal('itest'), true)).toBe('running');
+  });
+
+  it('counts once, however many places it is pressed in', async () => {
+    const plan = await offer([send]);
+    const pressed = await Promise.allSettled([approvePlan(plan.id, plan.version, press), approvePlan(plan.id, plan.version, { by: 'device' }), approvePlan(plan.id, plan.version, press)]);
+    expect(pressed.filter((p) => p.status === 'fulfilled')).toHaveLength(1);
+    await Promise.all([runDueSteps(new Date()), runDueSteps(new Date())]);
+    expect(world.sent).toHaveLength(1);
+  });
+
+  it('to deleting an entry names the entry, not only its number', async () => {
+    const [event] = (world.diary = [{ id: 'https://diary.invalid/x', uid: 'x', url: 'https://diary.invalid/x', title: 'Old lesson', start: '2027-01-04T18:00:00Z', calendar: 'Practice' }]);
+    const plan = await offer([{ kind: 'act', title: 'Tidy the diary', tool: 'apple_calendar_delete', args: { calendar: 'Practice', eventId: event.id } }]);
+    expect(plan.steps[0].exact[0]).toMatchObject({ label: 'Which one', value: expect.stringContaining('Old lesson, Monday') });
+    await declinePlan(plan.id, plan.version);
+    world.diary = [];
+  });
+
+  it('to a plan does not publish what was written after private things were read: that is asked again', async () => {
+    const page: OfferStep = { kind: 'act', title: 'Publish it', tool: 'publish_page', args: { slug: `${RUN}-own`, content: '<p>Scales</p>' } };
+    const plan = await approve([{ kind: 'read', title: 'Look at the week', tool: 'apple_calendar_list', args: {} }, page], { origin: { thread: CHAT } });
+    await runDueSteps(new Date());
+    const stopped = await reload(plan.id);
+    expect(stopped).toMatchObject({ state: 'waiting', faceId: true, asks: { kind: 'yes', step: stopped.steps[1].id } });
+    expect(stopped.steps[0].state).toBe('done');
+    await stopPlan(plan.id);
   });
 
   it('closes the offer it replaces', async () => {
@@ -295,6 +323,34 @@ describe('running', () => {
     expect(world.sent).toHaveLength(1);
   });
 
+  it('takes an act up again when its worker went away before its use was spent, and does it once', async () => {
+    const { view, step } = await leased();
+    await db.update(jkaiPlanStep).set({ leaseUntil: sql`now() - interval '1 second'` }).where(eq(jkaiPlanStep.id, step.id));
+    await Promise.all([runDueSteps(new Date()), runDueSteps(new Date())]);
+    await runDueSteps(new Date());
+    expect((await reload(view.id)).state).toBe('done');
+    expect(world.sent).toHaveLength(1);
+  });
+
+  it('tells him of an act that may have happened even when he had stopped the plan', async () => {
+    const { view, step, run } = await leased();
+    expect((await run()).success).toBe(true);
+    await stopPlan(view.id);
+    expect((await reload(view.id)).steps[0].state).toBe('running');
+    await db.update(jkaiPlanStep).set({ leaseUntil: sql`now() - interval '1 second'` }).where(eq(jkaiPlanStep.id, step.id));
+    await runDueSteps(new Date());
+    expect((await failedPlans()).map((p) => p.id)).toContain(view.id);
+    expect(h.pushed).toEqual([]);
+  });
+
+  it('is waiting, not at work, while its next step is days away', async () => {
+    const plan = await approve([think, { ...think, runAfter: new Date(Date.now() + 3 * 86_400_000).toISOString() }]);
+    await runDueSteps(new Date());
+    const [run] = await db.select().from(jkaiRun).where(eq(jkaiRun.planId, plan.id));
+    expect(run).toMatchObject({ state: 'waiting', endedAt: null });
+    await stopPlan(plan.id);
+  });
+
   it('stops to show words written later, and sends exactly what he read', async () => {
     h.replies = ['Ask for Monday.', '{"to":"teacher","message":"Could we do Monday at six?"}', '{"to":"teacher","message":"Something else"}'];
     const plan = await approve([think, { kind: 'act', title: 'Write to the teacher', tool: 'whatsapp_send', later: true }]);
@@ -353,6 +409,16 @@ describe('running', () => {
     const late = await approve([{ kind: 'wait', title: 'Wait', waitFor: { type: 'news.item', match: [{ key: 'title', op: 'equals', value: 'never' }], by: new Date(Date.now() - 1000).toISOString() } }]);
     await runDueSteps(new Date());
     expect((await reload(late.id)).state).toBe('failed');
+
+    // More came than one look takes, and the one it wants is the last of them.
+    const busy = await approve([{ ...wait(new Date(Date.now() + 86_400_000)), waitFor: { type: 'news.item', match: [{ key: 'last', op: 'equals', value: RUN }], by: new Date(Date.now() + 86_400_000).toISOString() } }]);
+    const from = Date.now() + 1000;
+    await db.insert(platformEvents).values(Array.from({ length: 600 }, (_, i) => ({ id: crypto.randomUUID(), type: 'news.item', payload: { title: `Lesson ${RUN}`, ...(i === 599 ? { last: RUN } : {}) }, createdAt: new Date(from + i), dispatchedAt: new Date() })));
+    for (let i = 0; i < 2; i++) {
+      await runDueSteps(new Date());
+      await db.update(jkaiPlanStep).set({ leaseUntil: null }).where(eq(jkaiPlanStep.planId, busy.id));
+    }
+    expect((await reload(busy.id)).state).toBe('done');
   });
 
   it('tries a read three times and then stops', async () => {

@@ -7,10 +7,12 @@
 
 import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lte, sql } from 'drizzle-orm';
 import { db, type DbExecutor } from '$lib/db';
-import { heartbeatActions, jkaiAct, jkaiAmbition, jkaiAmbitionLog, jkaiEvidenceResults, jkaiPlan, jkaiPlanStep } from '$lib/db/schema';
+import { blogPosts, heartbeatActions, jkaiAct, jkaiAmbition, jkaiAmbitionLog, jkaiEvidenceResults, jkaiPlan, jkaiPlanStep, workflowFiles } from '$lib/db/schema';
+import { unattendedPrincipal } from '$lib/tools/in-process-principal';
 import { loadToolRegistry } from '$lib/tools/load-registry';
 import { tools } from '$lib/tools/registry-internal';
 import { principalArgsHash } from '$lib/tools/principal-intake';
+import type { ToolTier } from '$lib/tools/invoke-contract';
 import type { PlanDetail } from './grant.server';
 import { limitLines, mayStart, needsOwnYes, readsBefore, specHash, versionOf, checkPlan, OFFER_DAYS, type Approval, type Find, type OfferPlan, type Origin, type Prepared, type Spec, type WaitFor } from './plans';
 import { EVERYTHING, holdsOf, type Holds } from './reads';
@@ -75,27 +77,55 @@ export function asPrepared(s: StepRow, detail: PlanDetail): Prepared {
   };
 }
 
-const specOf = (plan: Pick<PlanRow, 'title' | 'why' | 'ambitionId' | 'origin'>, detail: PlanDetail, steps: Spec['steps']): Spec => ({
+const specOf = (plan: Pick<PlanRow, 'title' | 'why' | 'ambitionId' | 'origin'>, detail: PlanDetail, ids: string[], steps: Spec['steps']): Spec => ({
   title: plan.title,
   why: plan.why,
   ambitionId: plan.ambitionId,
   origin: plan.origin,
   checked: detail.checked ?? [],
   touches: detail.touches ?? [],
+  named: ids.map((id) => detail.named?.[id] ?? null),
   steps,
 });
 
 /** The hash of a kept plan. A step's words written later are part of it from the moment they are frozen. */
 export const hashOf = (plan: PlanRow, detail: PlanDetail, steps: StepRow[]): string =>
-  specHash(specOf(plan, detail, steps.map((s) => asPrepared(s, detail))));
+  specHash(specOf(plan, detail, steps.map((s) => s.id), steps.map((s) => asPrepared(s, detail))));
+
+/**
+ * Which entry, file, post or wish a serious call's bare id is, read by code: he
+ * cannot say yes to a long number. Null when the arguments say it themselves, or
+ * when it cannot be read, and then the id stands alone on the card.
+ */
+export async function whichOne(tool: string, args: Record<string, unknown>): Promise<string | null> {
+  const rowsOf = async (read: string, given: Record<string, unknown>, key: string): Promise<Array<Record<string, unknown>>> => {
+    const r = await (await loadToolRegistry()).executeTool(read, given, { emit: () => {}, principal: unattendedPrincipal('jkai-plan-card', [read], 'heartbeat'), principalId: 'owner' });
+    const list = (r.data as Record<string, unknown> | undefined)?.[key];
+    return r.success && Array.isArray(list) ? list : [];
+  };
+  const title = (row: Record<string, unknown> | undefined) => (typeof row?.title === 'string' && row.title.trim() ? row.title.trim().slice(0, 200) : null);
+  try {
+    if (tool === 'apple_calendar_delete') {
+      const e = (await rowsOf('apple_calendar_list', { calendar: args.calendar, dateRangeStart: '-30d', dateRangeEnd: '+1y' }, 'events')).find((x) => x.id === args.eventId);
+      const day = typeof e?.start === 'string' ? new Date(e.start).toLocaleString('en-GB', { timeZone: 'Europe/London', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+      return title(e) && [title(e), day].filter(Boolean).join(', ');
+    }
+    if (tool === 'wishlist_update') return title((await rowsOf('wishlist_list', { includeSettled: true }, 'items')).find((x) => x.id === args.id));
+    if (tool === 'blog_update') return title((await db.select({ title: blogPosts.title }).from(blogPosts).where(eq(blogPosts.id, Number(args.id))).limit(1))[0]);
+    if (tool === 'file_share_link') return (await db.select({ name: workflowFiles.name }).from(workflowFiles).where(eq(workflowFiles.id, String(args.fileId))).limit(1))[0]?.name ?? null;
+  } catch (err) {
+    console.error(`[brain] what ${tool} is about could not be read:`, err instanceof Error ? err.message : err);
+  }
+  return null;
+}
 
 // ── Reading ─────────────────────────────────────────────────────────────────
 
 /** The words of a card come from the step's own arguments, never from a model's account of them. */
-function exactOf(s: StepRow): StepView['exact'] {
+function exactOf(s: StepRow, named?: string): StepView['exact'] {
   const args = s.args as Record<string, unknown> | null;
   if (s.tool) {
-    if (args) return exactFor(s.tool, args);
+    if (args) return [...(named ? [{ label: 'Which one', value: named }] : []), ...exactFor(s.tool, args)];
     return s.limits ? limitLines(s.limits as Limits) : [{ label: 'Words', value: 'written when it gets there, and shown to you first' }];
   }
   if (typeof args?.question === 'string') return [{ label: 'Question', value: args.question }];
@@ -122,7 +152,7 @@ export function toView({ plan, steps }: Kept, undo: ReadonlyMap<string, number> 
       detail: s.detail,
       state: s.state as StepState,
       serious: s.serious as Serious | null,
-      exact: exactOf(s),
+      exact: exactOf(s, detail.named?.[s.id]),
       proof: s.proof,
       runAfter: s.runAfter?.toISOString() ?? null,
       endedAt: s.endedAt?.toISOString() ?? null,
@@ -291,8 +321,9 @@ export async function offerPlan(o: OfferPlan): Promise<PlanView> {
     later: ids.filter((_, i) => checked.steps[i].later),
     tiers: Object.fromEntries(checked.steps.flatMap((s, i) => (s.tier ? [[ids[i], { effect: s.tier.effect, confirm: s.tier.confirm }] as const] : []))),
   };
+  detail.named = Object.fromEntries((await Promise.all(checked.steps.map(async (s, i) => [ids[i], s.serious && s.tool && s.args ? await whichOne(s.tool, s.args) : null] as const))).flatMap(([k, v]) => (v ? [[k, v]] : [])));
   const plan = { title: checked.title, why: checked.why, ambitionId: o.ambitionId ?? null, origin };
-  const hash = specHash(specOf(plan, detail, checked.steps));
+  const hash = specHash(specOf(plan, detail, ids, checked.steps));
 
   await db.transaction(async (tx) => {
     await tx.insert(jkaiPlan).values({ ...plan, id, detail, specHash: hash, expiresAt: new Date(now.getTime() + OFFER_DAYS * 86_400_000) });
@@ -461,7 +492,7 @@ export async function seePlan(id: string): Promise<void> {
   await db
     .update(jkaiPlan)
     .set({ detail: sql`${jkaiPlan.detail} || '{"seen":true}'::jsonb`, updatedAt: new Date() })
-    .where(eq(jkaiPlan.id, id));
+    .where(and(eq(jkaiPlan.id, id), eq(jkaiPlan.state, 'failed')));
 }
 
 /** Offers nobody answered go quiet. Silence is never a yes. */
@@ -477,12 +508,30 @@ export async function lapseOffers(now = new Date()): Promise<number> {
 
 // ── Words written when a step comes up ──────────────────────────────────────
 
-/** Freeze the arguments of a step and make them part of what a yes covers. */
-export async function writeWords(kept: Kept, step: StepRow, args: Record<string, unknown>, extra: Partial<PlanDetail>, on: DbExecutor = db): Promise<{ argsHash: string; detail: PlanDetail; specHash: string }> {
-  const argsHash = principalArgsHash(step.tool!, args);
-  const detail = { ...detailOf(kept.plan), ...extra };
-  const hash = hashOf(kept.plan, detail, kept.steps.map((s) => (s.id === step.id ? { ...s, args, argsHash } : s)));
-  await on.update(jkaiPlanStep).set({ args, argsHash }).where(eq(jkaiPlanStep.id, step.id));
-  await on.update(jkaiPlan).set({ specHash: hash, detail, updatedAt: new Date() }).where(eq(jkaiPlan.id, kept.plan.id));
-  return { argsHash, detail, specHash: hash };
+/**
+ * Freeze the arguments of a step this worker holds and make them part of what a
+ * yes covers: both at once, or neither. False when the step is no longer its own.
+ */
+export async function writeWords(planId: string, stepId: string, worker: string, words: { args: Record<string, unknown>; serious: Serious | null; tier: Pick<ToolTier, 'effect' | 'confirm'>; named: string | null }): Promise<boolean> {
+  return db.transaction(async (tx) => {
+    const kept = await keptPlan(planId, tx);
+    const step = kept?.steps.find((s) => s.id === stepId);
+    if (!kept || !step) return false;
+    const set = { args: words.args, argsHash: principalArgsHash(step.tool!, words.args), serious: words.serious };
+    const mine = await tx
+      .update(jkaiPlanStep)
+      .set(set)
+      .where(and(eq(jkaiPlanStep.id, stepId), eq(jkaiPlanStep.state, 'running'), eq(jkaiPlanStep.leaseBy, worker), isNull(jkaiPlanStep.argsHash)))
+      .returning({ id: jkaiPlanStep.id });
+    if (!mine.length) return false;
+    const before = detailOf(kept.plan);
+    const add = { tiers: { ...before.tiers, [stepId]: words.tier }, named: { ...before.named, ...(words.named ? { [stepId]: words.named } : {}) } };
+    const detail: PlanDetail = { ...before, ...add };
+    const hash = hashOf(kept.plan, detail, kept.steps.map((s) => (s.id === stepId ? { ...s, ...set } : s)));
+    await tx
+      .update(jkaiPlan)
+      .set({ specHash: hash, detail: sql`${jkaiPlan.detail} || ${JSON.stringify(add)}::jsonb`, updatedAt: new Date() })
+      .where(eq(jkaiPlan.id, planId));
+    return true;
+  });
 }

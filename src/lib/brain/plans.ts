@@ -122,6 +122,21 @@ const highest = (tiers: ToolTier[]): ToolTier =>
 type Rule = Limits[string];
 const primitive = (v: unknown): v is string | number | boolean => ['string', 'number', 'boolean'].includes(typeof v);
 
+/** Whether a rule says one thing plainly. It is written by a model, and what it says is what he reads. */
+function plainRule(rule: unknown): rule is Rule {
+  if (!rule || typeof rule !== 'object' || Array.isArray(rule)) return false;
+  const r = rule as Record<string, unknown>;
+  const keys = Object.keys(r);
+  if (!keys.length || keys.some((k) => !['is', 'in', 'max', 'starts', 'any'].includes(k))) return false;
+  if ('any' in r) return r.any === true && keys.length === 1;
+  return (
+    (!('is' in r) || primitive(r.is)) &&
+    (!('in' in r) || (Array.isArray(r.in) && r.in.length > 0 && r.in.every((v) => typeof v === 'string' || typeof v === 'number'))) &&
+    (!('max' in r) || (typeof r.max === 'number' && Number.isFinite(r.max))) &&
+    (!('starts' in r) || (typeof r.starts === 'string' && !!r.starts.trim()))
+  );
+}
+
 function fits(value: unknown, rule: Rule): boolean {
   if (rule.any) return true;
   if (Array.isArray(value)) return value.length > 0 && value.every((v) => fits(v, rule));
@@ -274,9 +289,7 @@ function checkStep(s: OfferStep, find: Find): Prepared | string {
     const unnamed = (tool.parameters.required ?? []).find((k) => !Object.hasOwn(limits, k));
     if (unnamed) return `the limits must name every argument, and ${unnamed} is missing.`;
     for (const [key, rule] of Object.entries(limits)) {
-      if (!rule || typeof rule !== 'object' || !(rule.any === true || rule.is !== undefined || rule.in?.length || rule.max !== undefined || rule.starts)) {
-        return `the limit on ${key} allows nothing. Use is, in, max, starts or any.`;
-      }
+      if (!plainRule(rule)) return `the limit on ${key} is not one that can be read. Use is, in, max or starts, or any on its own.`;
       if (rule.any && properties[key]?.type === 'object') return `the limit on ${key} is too loose: an object cannot be "any".`;
     }
     const calls = combinations(limits);
@@ -288,7 +301,7 @@ function checkStep(s: OfferStep, find: Find): Prepared | string {
     if (serious) return 'a step that messages somebody, spends, deletes or publishes cannot run inside limits: give its exact arguments, or mark it later.';
     const tier = highest(tiers);
     if (tier.effect === 'read') return `${name} changes nothing, so it is a read step, not an act.`;
-    if (!hasUndo(name)) return `${name} cannot be taken back, so it cannot run inside limits: give its exact arguments, or mark it later.`;
+    if (!calls.every((a) => hasUndo(name, a))) return `${name} cannot be taken back, so it cannot run inside limits: give its exact arguments, or mark it later.`;
     return { ...base, tool: name, limits, maxUses: max, tier };
   }
 
@@ -395,13 +408,15 @@ export interface Spec {
   origin: unknown;
   checked: string[];
   touches: string[];
+  /** Which thing each serious step's id is, in the order of the steps. */
+  named: Array<string | null>;
   steps: ReadonlyArray<Pick<Prepared, 'kind' | 'title' | 'detail' | 'tool' | 'args' | 'limits' | 'serious' | 'later' | 'maxUses' | 'runAfter' | 'waitFor'>>;
 }
 
 /** Everything he reads and everything that will run, in one figure. */
 export function specHash(spec: Spec): string {
   const steps = spec.steps.map((s) => [s.kind, s.title, s.detail, s.tool, s.args, s.limits, s.serious, s.later, s.maxUses, s.runAfter, s.waitFor]);
-  return createHash('sha256').update(canonical([spec.title, spec.why, spec.ambitionId, spec.origin, spec.checked, spec.touches, steps])).digest('hex');
+  return createHash('sha256').update(canonical([spec.title, spec.why, spec.ambitionId, spec.origin, spec.checked, spec.touches, spec.named, steps])).digest('hex');
 }
 
 export const versionOf = (p: { generation: number; specHash: string }): string => `${p.generation}.${p.specHash}`;

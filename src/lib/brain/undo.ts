@@ -124,8 +124,12 @@ const BY_TOOL: Record<string, (args: Bag, data: unknown) => Undo | null> = {
   },
 };
 
-/** Whether a tool can ever be taken back. A plan's bounded step may only use one that can. */
-export const hasUndo = (tool: string): boolean => Object.hasOwn(BY_TOOL, tool);
+/** Whether a call like this one can be taken back. A plan's bounded step may only make ones that can. */
+export function hasUndo(tool: string, args: Bag): boolean {
+  if (tool === 'ha_call_service') return SWITCHED.has(str(args.domain)) && (args.service === 'turn_on' || args.service === 'turn_off') && !Object.keys(bag(args.data)).length;
+  if (tool === 'needs_me_update') return args.op === 'done' || args.op === 'snooze';
+  return Object.hasOwn(BY_TOOL, tool);
+}
 
 export function undoFor(tool: string, args: Record<string, unknown>, result: { success: boolean; data?: unknown; error?: string }): Undo | null {
   if (!result?.success) return null;

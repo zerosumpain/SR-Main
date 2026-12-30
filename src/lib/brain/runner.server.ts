@@ -27,7 +27,7 @@ import type { ToolResult } from '$lib/tools/registry-internal';
 import { isHeld } from './hold.server';
 import type { PlanGrant } from './grant.server';
 import { forOutside, type His } from './outside';
-import { asPrepared, detailOf, keptPlan, lapseOffers, noteOnAmbition, originOf, standingsFor, toolFinder, writeWords, type Kept, type PlanRow, type StepRow } from './plans.server';
+import { asPrepared, detailOf, keptPlan, lapseOffers, noteOnAmbition, originOf, standingsFor, toolFinder, whichOne, writeWords, type Kept, type PlanRow, type StepRow } from './plans.server';
 import { coveredBy, limitLines, outsideLimits, stepHolds, READ_TRIES, type WaitFor } from './plans';
 import { canProve, prove } from './proof';
 import { joined, NOTHING, type Holds } from './reads';
@@ -44,6 +44,9 @@ const LEASE = sql`now() + interval '10 minutes'`;
 const LOOK_AGAIN = sql`now() + interval '50 seconds'`;
 const START_FOR_MS = 45_000;
 const ASK_TIMEOUT_MS = 4 * 60_000;
+/** A research run that has not come back after this long is not going to. */
+const RESEARCH_MS = 7 * 86_400_000;
+const EVENTS_AT_ONCE = 500;
 const ACTIVITY = 'daydream-plan';
 
 export interface Ran {
@@ -59,6 +62,8 @@ interface Result {
   holds?: Holds;
   answer?: string;
   researchId?: string;
+  /** How far through a long list of events a wait has looked. */
+  seenTo?: string;
 }
 
 type Outcome =
@@ -205,7 +210,11 @@ const MAYBE = 'It may or may not have happened, so it has not been tried again.'
 /** One act, spent, run and then looked for. */
 async function doAct(plan: PlanRow, step: StepRow, args: Args, worker: string): Promise<Outcome> {
   const before = await usedBy(step.id);
-  await db.update(jkaiPlanStep).set({ leaseUntil: LEASE }).where(and(eq(jkaiPlanStep.id, step.id), eq(jkaiPlanStep.leaseBy, worker)));
+  // Only a lease that still holds is made longer: once it has ended, another pass may have settled the step.
+  await db
+    .update(jkaiPlanStep)
+    .set({ leaseUntil: LEASE })
+    .where(and(eq(jkaiPlanStep.id, step.id), eq(jkaiPlanStep.state, 'running'), eq(jkaiPlanStep.leaseBy, worker), gte(jkaiPlanStep.leaseUntil, sql`now()`)));
   const r = await call(step.tool!, args, ctxFor(plan, step, worker));
   if (!r.success) {
     // Nothing was spent: it was refused before the tool ran.
@@ -221,7 +230,7 @@ async function permitted(kept: Kept, step: StepRow): Promise<Outcome | null> {
   const detail = detailOf(kept.plan);
   if (step.argsHash && detail.yes?.[step.id]?.hash === step.argsHash) return null;
   const askYes: Outcome = { state: 'ask', kind: 'yes', text: step.title };
-  if (step.serious) return askYes;
+  if (step.serious || detail.later?.includes(step.id)) return askYes;
   if ((kept.plan.approval as { by?: string } | null)?.by !== 'standing') return null;
   // It started on a standing yes, which he may have taken back since.
   const { may, today } = await standingsFor(kept.plan.ambitionId);
@@ -242,10 +251,8 @@ async function actStep(kept: Kept, step: StepRow, worker: string): Promise<Outco
     const tool = (await toolFinder())(step.tool!)!;
     const tier = callTier(tool, args);
     const serious = seriousOf(tool.name, args, tier.effect);
-    await db.update(jkaiPlanStep).set({ serious }).where(eq(jkaiPlanStep.id, step.id));
-    const fresh = (await keptPlan(plan.id))!;
-    const now = fresh.steps.find((s) => s.id === step.id)!;
-    await writeWords(fresh, now, args, { tiers: { ...detail.tiers, [step.id]: { effect: tier.effect, confirm: tier.confirm } } });
+    const named = serious ? await whichOne(tool.name, args) : null;
+    if (!(await writeWords(plan.id, step.id, worker, { args, serious, tier: { effect: tier.effect, confirm: tier.confirm }, named }))) return { state: 'retry', why: 'The words for this step could not be kept.' };
     return { state: 'ask', kind: 'yes', text: step.title };
   }
 
@@ -269,16 +276,20 @@ async function waitStep(kept: Kept, step: StepRow, now: Date): Promise<Outcome> 
   const wait = step.waitFor as WaitFor | null;
   if (!wait) return { state: 'done' };
   const before = kept.steps.filter((s) => s.seq < step.seq && s.endedAt).map((s) => s.endedAt!.getTime());
-  const since = new Date(Math.max(kept.plan.approvedAt!.getTime(), ...before));
+  const seenTo = Date.parse((step.result as Result | null)?.seenTo ?? '') || 0;
+  const since = new Date(Math.max(kept.plan.approvedAt!.getTime(), seenTo, ...before));
   const events = await db
-    .select({ payload: platformEvents.payload })
+    .select({ payload: platformEvents.payload, at: platformEvents.createdAt })
     .from(platformEvents)
     .where(and(eq(platformEvents.type, wait.type), gte(platformEvents.createdAt, since)))
     .orderBy(asc(platformEvents.createdAt))
-    .limit(500);
+    .limit(EVENTS_AT_ONCE);
   const hit = events.find((e) => matchesFilter(e.payload, wait.match ?? []));
   if (hit) return { state: 'done', result: { text: JSON.stringify(hit.payload).slice(0, 4000), holds: stepHolds({ kind: 'wait', tool: null, waitFor: wait }) }, proof: 'It happened.' };
-  return now.getTime() > Date.parse(wait.by) ? { state: 'failed', why: `It waited until ${wait.by.slice(0, 10)} and that did not happen.` } : { state: 'later' };
+  // More came than one look takes: the next goes on from the last of these.
+  const last = events[EVENTS_AT_ONCE - 1]?.at;
+  if (last && last > since) return { state: 'later', result: { seenTo: last.toISOString() } };
+  return now.getTime() > Date.parse(wait.by) ? { state: 'failed', why: `It waited until ${wait.by.slice(0, 10)} and that did not happen.` } : { state: 'later', ...(seenTo ? { result: step.result as Result } : {}) };
 }
 
 async function researchStep(kept: Kept, step: StepRow): Promise<Outcome> {
@@ -289,6 +300,7 @@ async function researchStep(kept: Kept, step: StepRow): Promise<Outcome> {
     const run = (await researchFor(plan.ambitionId!))?.find((r) => r.id === started);
     if (run?.state === 'done') return found(run.found ?? 'It found nothing.');
     if (run?.state === 'failed') return { state: 'failed', why: 'The research did not come off.' };
+    if (step.startedAt && Date.now() - step.startedAt.getTime() > RESEARCH_MS) return { state: 'failed', why: 'The research has not come back in a week.' };
     return { state: 'later', result: { researchId: started } };
   }
   // Only the outside question leaves the house, and only with his things taken out.
@@ -335,16 +347,18 @@ async function push({ plan, steps }: Kept, stepId: string, title: string): Promi
 
 const running = (planId: string) => and(eq(jkaiPlan.id, planId), eq(jkaiPlan.state, 'running'));
 
-async function fail(kept: Kept, stepId: string, why: string): Promise<void> {
+async function fail(kept: Kept, stepId: string, why: string, unsure: boolean): Promise<void> {
   const { plan } = kept;
   const now = new Date();
-  const rows = await db.update(jkaiPlan).set({ state: 'failed', lastError: why.slice(0, 600), endedAt: now, updatedAt: now }).where(running(plan.id)).returning({ id: jkaiPlan.id });
+  // One he stopped still has to tell him of an act that may have happened.
+  const open = and(eq(jkaiPlan.id, plan.id), inArray(jkaiPlan.state, unsure ? ['running', 'stopped'] : ['running']));
+  const rows = await db.update(jkaiPlan).set({ state: 'failed', lastError: why.slice(0, 600), endedAt: now, updatedAt: now }).where(open).returning({ id: jkaiPlan.id });
   if (!rows.length) return;
   await db.update(jkaiPlanStep).set({ state: 'skipped', endedAt: now }).where(and(eq(jkaiPlanStep.planId, plan.id), inArray(jkaiPlanStep.state, ['todo', 'waiting'])));
   const { runId } = detailOf(plan);
   if (runId) await endRun(runId, { state: 'failed', error: why });
   await noteOnAmbition(plan, 'state', `${plan.title} stopped part way. ${why}`);
-  await push(kept, stepId, 'A plan has stopped');
+  if (plan.state === 'running') await push(kept, stepId, 'A plan has stopped');
 }
 
 /** The note a plan came from was useful once what it led to is done, and not before. */
@@ -375,8 +389,14 @@ async function finishPlans(): Promise<void> {
   }
 }
 
-async function settle(planId: string, step: StepRow, worker: string, out: Outcome, ran: Ran): Promise<void> {
-  const mine = and(eq(jkaiPlanStep.id, step.id), eq(jkaiPlanStep.leaseBy, worker), eq(jkaiPlanStep.state, 'running'));
+async function settle(planId: string, step: StepRow, worker: string, out: Outcome, ran: Ran, swept = false): Promise<void> {
+  const mine = and(
+    eq(jkaiPlanStep.id, step.id),
+    eq(jkaiPlanStep.leaseBy, worker),
+    eq(jkaiPlanStep.state, 'running'),
+    // Settled for a worker that went away: only while it is still gone, and has spent nothing since.
+    ...(swept ? [lt(jkaiPlanStep.leaseUntil, sql`now()`), eq(jkaiPlanStep.used, step.used)] : []),
+  );
   const free = { leaseBy: null, leaseUntil: null };
   const now = new Date();
   const kept = (await keptPlan(planId))!;
@@ -396,16 +416,22 @@ async function settle(planId: string, step: StepRow, worker: string, out: Outcom
     return;
   }
   if (o.state === 'later') {
-    await db.update(jkaiPlanStep).set({ state: 'waiting', result: o.result ?? null, leaseBy: null, leaseUntil: LOOK_AGAIN }).where(mine);
+    await db.update(jkaiPlanStep).set({ state: 'waiting', result: o.result ?? null, attempts: 0, leaseBy: null, leaseUntil: LOOK_AGAIN }).where(mine);
     return;
   }
   if (o.state === 'ask') {
-    const asked = o;
-    const rows = await db.update(jkaiPlanStep).set({ state: 'waiting', ...free }).where(mine).returning({ id: jkaiPlanStep.id });
-    if (!rows.length) return;
-    const detail = { ...detailOf(kept.plan), asks: { step: step.id, text: asked.text, kind: asked.kind } };
-    await db.update(jkaiPlan).set({ state: 'waiting', detail, updatedAt: now }).where(running(planId));
-    if (detail.runId) await endRun(detail.runId, { state: 'waiting', detail: 'Waiting for you' });
+    const asks = { step: step.id, text: o.text, kind: o.kind };
+    // The step and its plan stop together, or a second pass could take the step up again in between.
+    const stopped = await db.transaction(async (tx) => {
+      const held = await tx.update(jkaiPlanStep).set({ state: 'waiting', ...free }).where(mine).returning({ id: jkaiPlanStep.id });
+      if (!held.length) return false;
+      const rows = await tx.update(jkaiPlan).set({ state: 'waiting', detail: sql`${jkaiPlan.detail} || ${JSON.stringify({ asks })}::jsonb`, updatedAt: now }).where(running(planId)).returning({ id: jkaiPlan.id });
+      if (!rows.length) await tx.update(jkaiPlanStep).set({ state: 'skipped', endedAt: now }).where(eq(jkaiPlanStep.id, step.id));
+      return rows.length > 0;
+    });
+    if (!stopped) return;
+    const { runId } = detailOf(kept.plan);
+    if (runId) await endRun(runId, { state: 'waiting', detail: 'Waiting for you' });
     ran.waiting++;
     await push(kept, step.id, 'A plan needs you');
     return;
@@ -418,7 +444,7 @@ async function settle(planId: string, step: StepRow, worker: string, out: Outcom
     return;
   }
   ran[o.state]++;
-  await fail(kept, step.id, o.why);
+  await fail(kept, step.id, o.why, o.state === 'unsure');
 }
 
 /** Steps whose worker did not come back. */
@@ -426,15 +452,25 @@ async function sweep(ran: Ran): Promise<void> {
   const left = await db.select().from(jkaiPlanStep).where(and(eq(jkaiPlanStep.state, 'running'), lt(jkaiPlanStep.leaseUntil, sql`now()`)));
   for (const step of left) {
     const worker = step.leaseBy!;
-    // An act cut off may have happened. A read or a thought changed nothing and may be tried again.
+    // An act cut off once its use was spent may have happened. Before that nothing has, and
+    // its lease has ended, so nothing can. A read or a thought changed nothing either way.
     const out: Outcome =
-      step.kind === 'act'
+      step.kind === 'act' && step.used > 0
         ? { state: 'unsure', why: `This step was cut off part way. ${MAYBE}` }
         : step.kind === 'wait'
           ? { state: 'later' }
           : { state: 'retry', why: 'This step was cut off too many times.' };
-    await settle(step.planId, step, worker, out, ran);
+    await settle(step.planId, step, worker, out, ran, true);
   }
+}
+
+/** A plan with nothing in hand is waiting, not at work: its run says so until a step is taken up again. */
+async function restRuns(): Promise<void> {
+  const resting = await db.execute(sql`
+    SELECT r.id FROM jkai_run r JOIN jkai_plan p ON p.detail->>'runId' = r.id
+     WHERE p.state = 'running' AND r.state = 'running' AND r.ended_at IS NULL
+       AND NOT EXISTS (SELECT 1 FROM jkai_plan_step s WHERE s.plan_id = p.id AND s.state = 'running')`);
+  for (const r of resting.rows as Array<{ id: string }>) await endRun(r.id, { state: 'waiting' });
 }
 
 /** The next step of one running plan, leased to this worker. */
@@ -503,5 +539,6 @@ export async function runDueSteps(now: Date, o: { startFor?: number } = {}): Pro
     await finishPlans();
   }
   await finishPlans();
+  await restRuns();
   return ran;
 }

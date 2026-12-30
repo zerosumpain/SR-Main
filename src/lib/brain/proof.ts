@@ -29,7 +29,17 @@ interface Check {
 const obj = (v: unknown): Args => (v && typeof v === 'object' ? (v as Args) : {});
 const rows = (v: unknown): Args[] => (Array.isArray(v) ? v.map(obj) : []);
 const str = (v: unknown): string => (typeof v === 'string' || typeof v === 'number' ? String(v) : '');
-const sameTime = (a: unknown, b: unknown): boolean => Date.parse(String(a)) === Date.parse(String(b));
+/** A time as any of these tools gives it: a date, ISO, or the diary's own `20270104T180000Z` and `20270104`. */
+function moment(v: unknown): number {
+  if (v instanceof Date) return v.getTime();
+  const m = String(v ?? '').match(/^(\d{4})(\d\d)(\d\d)(?:T(\d\d)(\d\d)(\d\d)Z)?$/);
+  if (!m) return Date.parse(String(v ?? ''));
+  const [y, mo, d, h, mi, s] = m.slice(1).map(Number);
+  // A whole day is read back as midnight where this runs.
+  return m[4] === undefined ? new Date(y, mo - 1, d).getTime() : Date.UTC(y, mo - 1, d, h, mi, s);
+}
+const sameTime = (a: unknown, b: unknown): boolean => moment(a) === moment(b);
+const words = (v: unknown): string => str(v).replace(/\s+/g, ' ').trim();
 
 /** A read that fails says nothing either way, so it must not pass for "not there". */
 async function see(read: Read, tool: string, args: Args): Promise<Args> {
@@ -39,7 +49,7 @@ async function see(read: Read, tool: string, args: Args): Promise<Args> {
 }
 
 async function diary(read: Read, at: unknown): Promise<Args[]> {
-  const t = Date.parse(String(at));
+  const t = moment(at);
   if (Number.isNaN(t)) throw new Error('the entry has no date to look on');
   const day = (ms: number) => new Date(ms).toISOString().slice(0, 10);
   const data = await see(read, 'apple_calendar_list', { dateRangeStart: day(t - 86_400_000), dateRangeEnd: day(t + 2 * 86_400_000) });
@@ -49,9 +59,11 @@ async function diary(read: Read, at: unknown): Promise<Args[]> {
 const entry = (events: Args[], data: Args) => events.find((e) => [e.id, e.uid].some((v) => str(v) && (v === data.id || v === data.url)));
 
 const inDiary: Check = {
-  look: async (_a, data, read) => {
+  look: async (a, data, read) => {
     const e = entry(await diary(read, data.start), data);
-    return e && str(e.title) === str(data.title) && (!e.start || sameTime(e.start, data.start)) ? 'I read the entry back from your diary.' : null;
+    if (!e || words(e.title) !== words(a.title ?? data.title) || !sameTime(e.start, data.start)) return null;
+    const kept = [[a.location, e.location], [a.notes, e.description]].every(([asked, seen]) => asked === undefined || words(asked) === words(seen));
+    return kept ? 'I read the entry back from your diary.' : null;
   },
 };
 
@@ -123,18 +135,19 @@ const CHECKS: Record<string, Check> = {
     },
   },
   file_share_link: {
-    look: async (a) => {
+    look: async (a, data) => {
       const [{ db }, { fileShareTokens }, { and, eq, gt, isNull }] = await Promise.all([import('$lib/db'), import('$lib/db/schema'), import('drizzle-orm')]);
       const t = fileShareTokens;
       const [row] = await db.select({ id: t.id }).from(t).where(and(eq(t.fileId, str(a.fileId)), isNull(t.revokedAt), gt(t.createdAt, new Date(Date.now() - 600_000)))).limit(1);
-      return row ? 'I found the new link in your list of shared files.' : null;
+      // The address is given once and kept nowhere else.
+      return row ? `I found the new link in your list of shared files: ${str(data.url)}` : null;
     },
   },
   publish_page: {
     look: async (_a, data) => {
       const [{ getPublishedDir }, { readFile }, { join }] = await Promise.all([import('$lib/jkai/sandbox'), import('node:fs/promises'), import('node:path')]);
       const html = await readFile(join(getPublishedDir(), str(data.slug), 'index.html'), 'utf8');
-      return html.length ? `I read the published page back at ${str(data.url)}.` : null;
+      return html.length && Buffer.byteLength(html, 'utf8') === data.sizeBytes ? `I read the published page back at ${str(data.url)}.` : null;
     },
   },
   blog_create: {
@@ -146,7 +159,9 @@ const CHECKS: Record<string, Check> = {
   blog_update: {
     look: async (a, _d, read) => {
       const p = await post(read, a.id);
-      return (['title', 'content', 'status'] as const).every((k) => !a[k] || p[k] === a[k]) ? 'I read the post back and it matches.' : null;
+      const tags = Array.isArray(p.tags) ? p.tags.map(String) : [];
+      const tagged = !Array.isArray(a.tags) || a.tags.map(words).filter(Boolean).every((t) => tags.includes(t));
+      return tagged && (['title', 'content', 'status'] as const).every((k) => !a[k] || p[k] === a[k]) ? 'I read the post back and it matches.' : null;
     },
   },
   blog_unpublish: { look: async (a, _d, read) => ((await post(read, a.id)).status === 'published' ? null : 'I read the post back: it is a draft again.') },
@@ -168,9 +183,14 @@ const CHECKS: Record<string, Check> = {
     can: (a) => !!homeState(a) && typeof a.entity_id === 'string',
     look: async (a, _d, read) => {
       const want = homeState(a)!;
-      const seen = await see(read, 'ha_query_state', { entity_id: a.entity_id });
-      if (want.state) return seen.state === want.state ? `I looked at ${str(a.entity_id)} and it is ${want.state}.` : null;
-      return obj(seen.attributes).temperature === want.temperature ? `I looked, and it is set to ${want.temperature} degrees.` : null;
+      // A lock or a heater takes a moment to say it has changed.
+      for (let tries = 0; tries < 4; tries++) {
+        if (tries) await new Promise((r) => setTimeout(r, 1500));
+        const seen = await see(read, 'ha_query_state', { entity_id: a.entity_id });
+        if (want.state && seen.state === want.state) return `I looked at ${str(a.entity_id)} and it is ${want.state}.`;
+        if (!want.state && obj(seen.attributes).temperature === want.temperature) return `I looked, and it is set to ${want.temperature} degrees.`;
+      }
+      return null;
     },
   },
   wishlist_add: {

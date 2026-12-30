@@ -77,6 +77,9 @@ noticed(): Promise<Array<{ text; href }>>            // what he keeps asking abo
 
 // plans.ts (pure), plans.server.ts
 offerPlan(o: OfferPlan): Promise<PlanView>;  approvePlan(id, version, approval);  declinePlan(id);  stopPlan(id);  loadPlan(id);  openPlans()
+approveStep(id, version, step, approval);  answerStep(id, step, text, version?)   // his yes to one step's words; his answer to its question
+// reads.ts (pure)      whose words each read brings back;  proof.ts   how code looks afterwards. An act with no look there cannot be in a plan
+readsPrivate(tool): boolean;  readsStrangers(tool): boolean;  canProve(tool, args?): boolean;  prove(tool, args, result, read): Promise<Proof>
 // grant.server.ts     the only road from a plan to a tool
 spendGrant(g: PlanGrant, call: { tool; args; tier }): Promise<{ ok: true } | { ok: false; why: string }>
 // runner.server.ts    in Main's worker, called by the `jkai-plans` heartbeat

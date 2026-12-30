@@ -20,6 +20,7 @@ const SORTS = {
   joined: ['joined'],
   notes: ['note'],
   ideas: ['idea'],
+  plans: ['proposal'],
 } as const;
 type Sort = keyof typeof SORTS;
 /** First and named, because some models fill in every setting: left to choose, one asked for a single sort and told him his list was empty. */
@@ -46,6 +47,7 @@ const SAID: Record<Exclude<Sort, 'joined' | 'notes' | 'ideas'>, [one: string, ma
   todos: ['to-do of his own', 'to-dos of his own'],
   emails: ['email', 'emails'],
   documents: ['document', 'documents'],
+  plans: ['plan of jkai’s that needs his answer', 'plans of jkai’s that need his answer'],
 };
 /** A join that has taken an email's place on the list answers for an email too. */
 const inSort = (kinds: readonly string[], i: WaitingItem): boolean => kinds.includes(i.kind) || (i.kind === 'joined' && i.part === 'due' && kinds.includes('email'));

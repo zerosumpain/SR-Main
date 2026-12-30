@@ -115,6 +115,8 @@ const NOT_SERIOUS: ReadonlySet<string> = new Set([
   'daydream_do',
   'capture_followup_decide',
   'capture_speaker_rename',
+  // A reminder, put into his own chat.
+  'schedule_reply_at',
   'event_monitor_remove',
   'share_links',
 ]);
@@ -188,7 +190,9 @@ export function exactFor(tool: string, args: Args = {}): Line[] {
   // `key` names a record here, not a secret.
   if (tool === 'datastore_delete' && typeof args.key === 'string') clean.key = args.key;
   const given = (k: string) => clean[k] !== undefined && clean[k] !== null && clean[k] !== '';
-  const known = (EXACT[tool] ?? []).filter(([k]) => given(k)).map(([k, label]) => ({ label, value: shown(clean[k]) }));
-  if (known.length) return known;
-  return Object.keys(clean).filter(given).map((k) => ({ label: k.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase()), value: shown(clean[k]) }));
+  const first = EXACT[tool] ?? [];
+  const known = first.filter(([k]) => given(k)).map(([k, label]) => ({ label, value: shown(clean[k]) }));
+  // Then whatever else is in the call: nothing runs that is not on the card.
+  const rest = Object.keys(clean).filter((k) => given(k) && !first.some(([f]) => f === k));
+  return [...known, ...rest.map((k) => ({ label: k.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/_/g, ' ').toLowerCase().replace(/^./, (c) => c.toUpperCase()), value: shown(clean[k]) }))];
 }

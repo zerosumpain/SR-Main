@@ -481,9 +481,12 @@ function answeredBy(row: ThinkRow, review: NoteReview | null): string | null {
   return row.feedback ?? (review?.by === 'owner' ? `ruled_${review.verdict}` : null);
 }
 
-/** With the engine, or a step handed to jkai and nothing come of it yet: not his to answer meanwhile. */
-const withJkai = (t: Thinking | null, verdict: string | null): 'motion' | null =>
-  t?.state === 'asked' || t?.state === 'thinking' || (!verdict && t?.proposal?.steps.some((s) => s.takenAt)) ? 'motion' : null;
+/** A step he handed over that has come to nothing by now is his to answer again. */
+const HANDED_FOR_MS = 7 * 86_400_000;
+
+/** With the engine, or a step lately handed to jkai and nothing come of it yet: not his to answer meanwhile. */
+const withJkai = (t: Thinking | null, verdict: string | null, now: Date): 'motion' | null =>
+  t?.state === 'asked' || t?.state === 'thinking' || (!verdict && t?.proposal?.steps.some((s) => s.takenAt && now.getTime() - Date.parse(s.takenAt) < HANDED_FOR_MS)) ? 'motion' : null;
 
 export function toFeedNote(row: ThinkRow, muted: ReadonlySet<string>, ctx: NoteContext = EMPTY_CONTEXT, now = new Date()): FeedNote {
   const n = toNativeNote(row);
@@ -494,7 +497,7 @@ export function toFeedNote(row: ThinkRow, muted: ReadonlySet<string>, ctx: NoteC
   const solution = solutionView(row.proposedActions);
   const thinking = readThinking(row.proposedActions);
   const article = articleOf(row.evidence);
-  const where = noteStage({ verdict: answeredBy(row, review), commissionState: ctx.commission?.state, build: ctx.build, acted: act?.status === 'done' || solution?.state === 'done', following: withJkai(thinking, row.feedback) ?? followStage(follow) });
+  const where = noteStage({ verdict: answeredBy(row, review), commissionState: ctx.commission?.state, build: ctx.build, acted: act?.status === 'done' || solution?.state === 'done', following: withJkai(thinking, row.feedback, now) ?? followStage(follow) });
   return {
     ...n,
     outcomeLabel: outcomeLabel(n.outcome),
@@ -571,7 +574,7 @@ export function toNativeDetail(row: ThinkRow, ctx: NoteContext = EMPTY_CONTEXT, 
   const act = noteAct(row.proposedActions, split.next, row.title);
   const follow = followOf(row, n, split, review, ctx);
   const solution = solutionView(row.proposedActions);
-  const where = noteStage({ verdict: answeredBy(row, review), commissionState: ctx.commission?.state, build: ctx.build, acted: act?.status === 'done' || solution?.state === 'done', following: withJkai(thinking, row.feedback) ?? followStage(follow) });
+  const where = noteStage({ verdict: answeredBy(row, review), commissionState: ctx.commission?.state, build: ctx.build, acted: act?.status === 'done' || solution?.state === 'done', following: withJkai(thinking, row.feedback, now) ?? followStage(follow) });
   return {
     ...n,
     summary: split.summary,

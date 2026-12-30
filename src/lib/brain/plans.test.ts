@@ -56,7 +56,11 @@ describe('what a plan may hold', () => {
   it('holds a bounded step to named, harmless, undoable arguments', () => {
     const bounded = (tool: string, limits: OfferStep['limits']) => refusal({ kind: 'act', title: 'x', tool, limits });
     expect(bounded('apple_calendar_create', { title: { starts: 'Piano' } })).toContain('start is missing');
-    expect(bounded('apple_calendar_create', { title: { starts: 'Piano' }, start: {} })).toContain('allows nothing');
+    for (const rule of [{}, { is: 'Monday', any: true }, { in: 'Monday' }, { max: '5' }, { min: 3, any: true }, { is: { day: 1 } }]) {
+      expect(bounded('apple_calendar_create', { title: { starts: 'Piano' }, start: rule as never }), JSON.stringify(rule)).toContain('not one that can be read');
+    }
+    expect(bounded('ha_call_service', { domain: { is: 'lock' }, service: { is: 'lock' }, entity_id: { is: 'lock.shed' } })).toContain('cannot be taken back');
+    expect(bounded('ha_call_service', { domain: { is: 'light' }, service: { is: 'turn_on' }, entity_id: { is: 'light.piano' } })).toBe('');
     expect(bounded('whatsapp_send', { to: { is: 'teacher' }, message: { any: true } })).toContain('cannot run inside limits');
     expect(bounded('ha_call_service', { domain: { in: ['light', 'lock'] }, service: { in: ['turn_on', 'unlock'] } })).toContain('never be part of a plan');
     expect(bounded('apple_calendar_create', { calendar: { is: 'Practice' }, title: { starts: 'Piano' }, start: { any: true } })).toBe('');
@@ -74,7 +78,7 @@ describe('what a plan may hold', () => {
   });
 
   it('changes its hash when anything that is read or run changes', () => {
-    const spec = { title: 't', why: 'w', ambitionId: null, origin: {}, checked: [], touches: [], steps: prepared(create) };
+    const spec = { title: 't', why: 'w', ambitionId: null, origin: {}, checked: [], touches: [], named: [], steps: prepared(create) };
     const changed = { ...spec, steps: prepared({ ...create, args: { ...DIARY, start: '2027-01-05T18:00:00Z' } }) };
     expect(specHash(spec)).toBe(specHash({ ...spec }));
     expect(specHash(changed)).not.toBe(specHash(spec));
@@ -125,6 +129,12 @@ describe('a plan on the one list', () => {
     expect(item.rows).toContainEqual({ label: 'Tell the teacher', value: 'Message: Monday at six?' });
   });
 
+  it('shows what every step will really be called with, serious or not', () => {
+    const rows = proposalItem(plan({ steps: [step({ title: 'Put practice in the diary', exact: [{ label: 'Title', value: 'Something else' }] }), step({ id: 'r', kind: 'read', title: 'Look it up', exact: [{ label: 'Query', value: 'piano stools' }] })] })).rows;
+    expect(rows).toContainEqual({ label: 'Put practice in the diary', value: 'Title: Something else' });
+    expect(rows).toContainEqual({ label: 'Look it up', value: 'Query: piano stools' });
+  });
+
   it('says what it stopped for, and keeps his money off the front page', () => {
     const waiting = proposalItem(plan({ state: 'waiting', asks: { step: 's', text: 'Which evening suits you?', kind: 'words' } }));
     expect(waiting).toMatchObject({ part: 'now', detail: 'Which evening suits you?' });
@@ -132,6 +142,7 @@ describe('a plan on the one list', () => {
     expect(proposalItem(plan({ state: 'failed', steps: [step({ state: 'unsure', proof: 'It may have happened.' })] }))).toMatchObject({ part: 'stopped', detail: 'It may have happened.' });
     expect(proposalItem(plan({})).quiet).toBeUndefined();
     expect(proposalItem(plan({ title: 'Cancel a payment to the piano shop' })).quiet).toBe(true);
+    expect(proposalItem(plan({ state: 'waiting', asks: { step: 's', text: 'Which dentist is it?', kind: 'words' } })).quiet).toBe(true);
     expect(proposalItem(plan({}), { runsOut: '2027-01-02T09:00:00Z', now: new Date('2027-01-01T09:00:00Z') })).toMatchObject({ part: 'due', due: '2027-01-02' });
   });
 });

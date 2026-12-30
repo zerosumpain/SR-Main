@@ -37,6 +37,7 @@ describe('the four serious things, and publishing', () => {
     expect(seriousOf('ha_call_service', { domain: 'lock', service: 'lock', entity_id: 'lock.front' })).toBeNull();
     expect(seriousOf('ha_call_service', { domain: 'cover', service: 'open_cover', entity_id: 'cover.study_blind' })).toBeNull();
     expect(seriousOf('wishlist_add', {}, 'mutate')).toBeNull();
+    expect(seriousOf('schedule_reply_at', { name: 'practice', text: 'Time to practise' }, 'mutate')).toBeNull();
     expect(seriousOf('spend_ledger', {}, 'read')).toBeNull();
   });
 
@@ -75,6 +76,7 @@ describe('the four serious things, and publishing', () => {
       { label: 'To', value: 'a@example.test' },
       { label: 'Subject', value: 'Hello' },
       { label: 'Message', value: long },
+      { label: 'Account id', value: '2' },
     ]);
     expect(exactFor('some_tool', { api_key: 'sk-123', headers: { Authorization: 'Bearer x', Accept: 'json' } })).toEqual([
       { label: 'Api key', value: '[removed]' },

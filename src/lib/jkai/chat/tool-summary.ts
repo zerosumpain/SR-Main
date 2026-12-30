@@ -269,6 +269,12 @@ export function summarizeRunningTool(tool: string, args: Record<string, unknown>
     case 'jkai_help': return str('toolset') ? `getting help on ${str('toolset')} — checking what's available` : 'looking at available tools';
     case 'workflow_inspect':
       return str('id') ? `inspecting canvas ${str('id')!.slice(0, 8)}… — reading current state` : 'inspecting the canvas';
+    case 'plan_offer':
+      return 'writing a plan for you to look at';
+    case 'plan_look':
+      return 'looking at where your plans have got to';
+    case 'what_i_did':
+      return 'reading back what it has done';
     case 'workflow_history':
       return str('workflowId') ? 'reading how its runs have gone' : 'reading how your workflows have been going';
     case 'workflow_get_run':

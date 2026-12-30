@@ -629,7 +629,7 @@ export function proposalItem(plan: PlanView, o: { runsOut?: string | null; now?:
   const failed = plan.state === 'failed';
   const stuck = failed ? plan.steps.find((s) => s.state === 'unsure' || s.state === 'failed') : undefined;
   const soon = plan.state === 'offered' && !!o.runsOut && Date.parse(o.runsOut) - now.getTime() < RUNS_OUT_SOON;
-  const said = [plan.title, plan.why, ...plan.steps.map((s) => s.title)].join(' ');
+  const said = [plan.title, plan.why, plan.asks?.text, stuck?.proof, ...plan.steps.map((s) => `${s.title} ${exactLines(s)}`)].join(' ');
   const quiet = !forTheWall({ category: null, words: said }) || PRIVATE_PLAN.test(said) || plan.steps.some((s) => s.serious === 'spend');
   return {
     id: `prop:${plan.id}`,
@@ -652,7 +652,8 @@ export function proposalItem(plan: PlanView, o: { runsOut?: string | null; now?:
     rows: rows(
       ...(asked && plan.asks?.kind === 'yes' ? ([['Exactly', exactLines(asked)]] as [string, string][]) : []),
       ['What it will do', plan.steps.map((s) => `${s.seq}. ${s.title}${s.state === 'done' ? ' (done)' : s.state === 'unsure' ? ' (may have happened)' : ''}`).join('\n')],
-      ...plan.steps.filter((s) => s.serious && s !== asked && s.state !== 'done').map((s) => [s.title, exactLines(s)] as [string, string]),
+      // What each will really be called with: the titles above are jkai's own words for it.
+      ...plan.steps.filter((s) => (s.kind === 'act' || s.kind === 'read') && s.state !== 'done' && !(s === asked && plan.asks?.kind === 'yes')).map((s) => [s.title, exactLines(s)] as [string, string]),
       ['Checked', bullets(plan.checked)],
       ['Touches', bullets(plan.touches)],
     ),

@@ -15,6 +15,7 @@ import { jkaiPlan, jkaiPlanStep } from '$lib/db/schema';
 import { principalArgsHash } from '$lib/tools/principal-intake';
 import type { ToolTier } from '$lib/tools/invoke-contract';
 import { noHigher, outsideLimits } from './plans';
+import { neverInAPlan, seriousOf } from './serious';
 import type { Limits } from './types';
 
 export interface PlanGrant {
@@ -44,6 +45,8 @@ export interface PlanDetail {
   tiers?: Record<string, Pick<ToolTier, 'effect' | 'confirm'>>;
   /** His yes to the exact words of one serious or later-written step. */
   yes?: Record<string, { hash: string; by: string; at: string }>;
+  /** Which entry, file, post or wish a serious step's id is, looked up by code for its card. */
+  named?: Record<string, string>;
   /** Why it has stopped for him. */
   asks?: { step: string; text: string; kind: 'yes' | 'words' } | null;
   runId?: string;
@@ -77,7 +80,9 @@ export async function spendGrant(
   else {
     const wrong = outsideLimits(call.args, step.limits as Limits);
     if (wrong) return no(`It was outside what the plan allows: ${wrong}.`);
+    if (seriousOf(call.tool, call.args, call.tier.effect)) return no('That needs your yes to its exact words, so it was not run.');
   }
+  if (neverInAPlan(call.tool, call.args)) return no('No plan may do that, so it was not run.');
 
   const approved = detail.tiers?.[step.id];
   if (!approved || !noHigher(call.tier, approved)) return no('That tool can do more than it could when you said yes, so it was not run.');
