@@ -172,7 +172,11 @@ const EXACT: Record<string, Array<[string, string]>> = {
   publish_page: [['slug', 'Page'], ['title', 'Title'], ['content', 'Words']],
   file_share_link: [['fileId', 'File'], ['label', 'Called']],
   file_delete: [['name', 'File'], ['id', 'File id']],
+  apple_calendar_create: [['title', 'What'], ['start', 'From'], ['end', 'To'], ['location', 'Where'], ['notes', 'Notes'], ['calendar', 'Calendar']],
   apple_calendar_delete: [['calendar', 'Calendar'], ['eventId', 'Entry']],
+  needs_me_update: [['op', 'What happens'], ['text', 'On your list'], ['due', 'By']],
+  wishlist_add: [['ask', 'Looking for']],
+  write_document: [['filename', 'File'], ['content', 'Words']],
   datastore_delete: [['collection', 'From'], ['key', 'Record'], ['id', 'Record id']],
   intel_delete: [['name', 'Name'], ['id', 'Id']],
   workflow_delete: [['confirmName', 'Flow'], ['id', 'Id']],
@@ -182,7 +186,27 @@ const EXACT: Record<string, Array<[string, string]>> = {
   api_send: [['url', 'Where'], ['method', 'How'], ['body', 'What is sent']],
 };
 
-const shown = (v: unknown): string => (typeof v === 'string' ? v : (JSON.stringify(v) ?? ''));
+const shown = (v: unknown): string => (typeof v === 'string' ? sayDate(v) : (JSON.stringify(v) ?? ''));
+
+const DAY = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' } as const;
+/**
+ * A value that is nothing but a day or a time, as he would say it. One with no
+ * offset is the time on the wall, said as written; one with an offset is London's.
+ */
+function sayDate(v: string): string {
+  const m = /^(\d{4}-\d{2}-\d{2})(T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$/.exec(v.trim());
+  if (!m) return v;
+  const d = new Date(m[2] ? (m[3] ? v.trim() : `${v.trim()}Z`) : `${m[1]}T12:00:00Z`);
+  if (Number.isNaN(d.getTime())) return v;
+  const zone = { timeZone: m[2] && !m[3] ? 'UTC' : 'Europe/London' };
+  const day = d.toLocaleDateString('en-GB', { ...DAY, ...zone }).replace(',', '');
+  return m[2] ? `${day}, ${d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', ...zone })}` : day;
+}
+
+/** The words an act's own code is given, for the few that name what it does. */
+const SAID: Record<string, Record<string, string>> = {
+  needs_me_update: { add: 'It goes on your list', done: 'It is ticked off', snooze: 'It is put off' },
+};
 
 /** The lines to read before saying yes. Never cut short, and never a password or a key. */
 export function exactFor(tool: string, args: Args = {}): Line[] {
@@ -191,7 +215,7 @@ export function exactFor(tool: string, args: Args = {}): Line[] {
   if (tool === 'datastore_delete' && typeof args.key === 'string') clean.key = args.key;
   const given = (k: string) => clean[k] !== undefined && clean[k] !== null && clean[k] !== '';
   const first = EXACT[tool] ?? [];
-  const known = first.filter(([k]) => given(k)).map(([k, label]) => ({ label, value: shown(clean[k]) }));
+  const known = first.filter(([k]) => given(k)).map(([k, label]) => ({ label, value: (k === 'op' && SAID[tool]?.[String(clean[k])]) || shown(clean[k]) }));
   // Then whatever else is in the call: nothing runs that is not on the card.
   const rest = Object.keys(clean).filter((k) => given(k) && !first.some(([f]) => f === k));
   return [...known, ...rest.map((k) => ({ label: k.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/_/g, ' ').toLowerCase().replace(/^./, (c) => c.toUpperCase()), value: shown(clean[k]) }))];

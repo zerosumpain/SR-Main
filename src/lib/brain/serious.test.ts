@@ -78,6 +78,18 @@ describe('the four serious things, and publishing', () => {
       { label: 'Message', value: long },
       { label: 'Account id', value: '2' },
     ]);
+    // Days and times in words, and nothing else touched.
+    expect(exactFor('apple_calendar_create', { calendar: 'Home', title: 'Practice', start: '2027-07-10T18:00:00Z', end: '2027-07-10T19:30:00' })).toEqual([
+      { label: 'What', value: 'Practice' },
+      { label: 'From', value: 'Saturday 10 July 2027, 19:00' },
+      { label: 'To', value: 'Saturday 10 July 2027, 19:30' },
+      { label: 'Calendar', value: 'Home' },
+    ]);
+    expect(exactFor('needs_me_update', { op: 'add', text: 'Buy strings by 2027-01-09', due: '2027-01-09' })).toEqual([
+      { label: 'What happens', value: 'It goes on your list' },
+      { label: 'On your list', value: 'Buy strings by 2027-01-09' },
+      { label: 'By', value: 'Saturday 9 January 2027' },
+    ]);
     expect(exactFor('some_tool', { api_key: 'sk-123', headers: { Authorization: 'Bearer x', Accept: 'json' } })).toEqual([
       { label: 'Api key', value: '[removed]' },
       { label: 'Headers', value: '{"Authorization":"[removed]","Accept":"json"}' },
