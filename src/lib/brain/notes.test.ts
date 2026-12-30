@@ -52,6 +52,6 @@ describe('roundUpPage', () => {
     const page = roundUpPage(
       roundUp({ at: '2033-03-06T18:00:00Z', weeks: [], held: [{ id: 'n1', title: 'The piano', href: '/x', ambitionId: null, score: 1 }], mail: 0, site: [] }),
     );
-    expect(page).toEqual({ at: '2033-03-06T18:00:00Z', ambitions: [], plans: [], best: [{ id: 'n1', title: 'The piano' }], more: 0, mail: 0, site: [] });
+    expect(page).toEqual({ at: '2033-03-06T18:00:00Z', ambitions: [], plans: [], best: [{ id: 'n1', title: 'The piano' }], more: 0, rest: [], mail: 0, site: [] });
   });
 });

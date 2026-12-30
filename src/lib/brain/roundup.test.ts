@@ -37,6 +37,7 @@ describe('the whole round-up', () => {
     expect(r.ambitions[0].notes.map((n) => n.id)).toEqual(['p']);
     expect(r.best.map((n) => n.id)).toEqual(['7', '6', '5', '4', '3']);
     expect(r.more).toBe(2);
+    expect(r.rest.map((n) => n.id)).toEqual(['2', '1']);
     expect(r.needs).toBe(1);
   });
   it('sends counts only: no title, name or figure from any of it', () => {

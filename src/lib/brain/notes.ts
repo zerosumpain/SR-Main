@@ -88,6 +88,7 @@ export function roundUpPage(r: RoundUp): RoundUpPage {
     plans: r.plans,
     best: r.best.map(note),
     more: r.more,
+    rest: (r.rest ?? []).map((n) => ({ id: n.id, title: n.title })),
     mail: r.mail,
     site: r.site,
   };

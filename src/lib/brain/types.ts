@@ -203,6 +203,8 @@ export interface RoundUpPage {
   plans: string[];
   best: Array<{ id: string; title: string }>;
   more: number;
+  /** Those others. Fewer than `more` when there are a great many. */
+  rest: Array<{ id: string; title: string }>;
   /** How many came from his mail, and wait in the Mail room. */
   mail: number;
   site: string[];

@@ -12,6 +12,8 @@ export const ROUNDUP_REASON = 'feed_only: round-up';
 export const DONE_REASON = 'feed_only: done by itself';
 /** Other things shown; the rest are counted. */
 export const BEST_SHOWN = 5;
+/** The most kept behind “more”. */
+const REST_MAX = 60;
 const NOTES_PER_AIM = 3;
 const LINE_MAX = 200;
 
@@ -48,6 +50,8 @@ export interface RoundUp {
   best: RoundUpNote[];
   /** Held notes not shown. */
   more: number;
+  /** Those others, in the same order. */
+  rest: RoundUpNote[];
   /** Notes left in the Mail room. */
   mail: number;
   /** The site's own week. */
@@ -100,8 +104,10 @@ export function roundUp(opts: { at: string; weeks: readonly AimWeek[]; plans?: r
   const ranked = [...opts.held].sort((a, b) => b.score - a.score);
   const ambitions = opts.weeks.map((w) => ({ id: w.id, words: w.words, lines: aimLines(w), notes: ranked.filter((n) => n.ambitionId === w.id).slice(0, NOTES_PER_AIM).map(plain) }));
   const best = ranked.filter((n) => !shown.has(n.id)).slice(0, BEST_SHOWN).map(plain);
+  const more = opts.held.length - shown.size;
+  const rest = ranked.filter((n) => !shown.has(n.id)).slice(0, REST_MAX).map(plain);
   const other = planLines(opts.plans ?? []);
-  return { at: opts.at, ambitions, plans: [...other.done, ...other.needs].map(sentence), best, more: opts.held.length - shown.size, mail: opts.mail, site: [...opts.site], needs: opts.weeks.reduce((n, w) => n + w.needs.length, other.needs.length) };
+  return { at: opts.at, ambitions, plans: [...other.done, ...other.needs].map(sentence), best, more, rest, mail: opts.mail, site: [...opts.site], needs: opts.weeks.reduce((n, w) => n + w.needs.length, other.needs.length) };
 }
 
 /** The push: counts only. No name, figure or title is in it; the detail is behind the link. */
