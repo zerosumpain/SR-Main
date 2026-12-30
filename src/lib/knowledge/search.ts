@@ -44,6 +44,8 @@ export interface KnowledgeSearchOptions {
    * datastore and activity — all the owner's own — are never searched.
    */
   reader?: { intel: IntelScope | null; research: AreaAccess | null };
+  /** Leave out research that may say what is in the owner's files: for any reader but him in his own chat. */
+  openResearchOnly?: boolean;
 }
 
 /** The stores a member's recall may ever touch. */
@@ -137,8 +139,8 @@ async function branchFiles(query: string, limit: number): Promise<KnowledgeHit[]
   }));
 }
 
-async function branchResearch(query: string, limit: number, visibleTo?: AreaAccess): Promise<KnowledgeHit[]> {
-  const hits = await searchResearch(query, { topK: limit, visibleTo });
+async function branchResearch(query: string, limit: number, visibleTo?: AreaAccess, openOnly?: boolean): Promise<KnowledgeHit[]> {
+  const hits = await searchResearch(query, { topK: limit, visibleTo, openOnly });
   return hits.map((h) => ({
     source: 'research' as const,
     title: h.sessionTopic || 'research',
@@ -150,6 +152,10 @@ async function branchResearch(query: string, limit: number, visibleTo?: AreaAcce
       sessionId: h.sessionId,
       sourceUrl: h.sourceUrl,
       sourceTitle: h.sourceTitle,
+      // How the finding stands, and from when: a disputed one must not read as a plain fact.
+      standing: h.standing,
+      date: h.date,
+      url: `/research/${h.sessionId}`,
     },
   }));
 }
@@ -256,7 +262,7 @@ export async function searchKnowledge(
   if (sources.includes('entities')) branches.push(['entities', withTimeout(intel.entities(), 'entities')]);
   if (sources.includes('files')) branches.push(['files', withTimeout(branchFiles(query, perSource), 'files')]);
   if (sources.includes('research'))
-    branches.push(['research', withTimeout(branchResearch(query, perSource, reader?.research ?? undefined), 'research')]);
+    branches.push(['research', withTimeout(branchResearch(query, perSource, reader?.research ?? undefined, options.openResearchOnly), 'research')]);
   if (sources.includes('activity')) branches.push(['activity', withTimeout(branchActivity(query, perSource), 'activity')]);
   if (sources.includes('memory')) branches.push(['memory', withTimeout(branchMemory(query, perSource), 'memory')]);
   if (sources.includes('datastore'))

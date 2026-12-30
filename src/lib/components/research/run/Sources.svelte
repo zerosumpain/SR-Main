@@ -79,6 +79,12 @@
 
 <h2 tabindex="-1">Sources</h2>
 
+{#if run.driveFolder}
+  <p class="quiet">Kept in Drive, in <a class="folder" href="/drive?path={encodeURIComponent(run.driveFolder)}" data-sveltekit-reload>{run.driveFolder}</a></p>
+{:else if run.driveFolderGone}
+  <p class="quiet">The folder its pages were kept in is no longer in Drive.</p>
+{/if}
+
 {#if watches.length}
   <section aria-labelledby="watched-h">
     <h3 id="watched-h">Watched pages</h3>
@@ -118,7 +124,8 @@
   <p class="quiet" role="status">{picked.length} of {run.sources.length} {run.sources.length === 1 ? 'page' : 'pages'}</p>
   <ul class="list">
     {#each rows as s (s.id)}
-      {@const href = original(s.url)}
+      {@const file = s.url.startsWith('drive:')}
+      {@const href = file && s.driveGone ? null : original(s.url)}
       <li id="s-{s.number}">
         <span class="no">{s.number}</span>
         <div class="what">
@@ -133,11 +140,14 @@
             <span>{stateOf(s)}</span>
           </p>
           {#if taken.get(s.id)}<p class="taken">{taken.get(s.id)}</p>{/if}
+          {#if s.driveGone}<p class="gone">{file ? 'This file is no longer in Drive.' : 'Its copy in Drive has been deleted.'}</p>{/if}
           <p class="acts">
-            {#if href}<a {href} target="_blank" rel="noopener noreferrer">Open the original<span class="sr-only">: {s.title}</span></a>{/if}
+            {#if href}<a {href} target="_blank" rel="noopener noreferrer">{file ? 'Open the file in Drive' : 'Open the original'}<span class="sr-only">: {s.title}</span></a>{/if}
             <button type="button" class="link" onclick={() => openSource(s.number)}>{s.hasText && owner ? 'Read the kept text' : 'What was taken'}<span class="sr-only">: {s.title}</span></button>
-            {#if driveOk && !s.url.startsWith('drive:')}
-              {#if inDrive(s.id, s.driveFileId)}<span class="quiet">In Drive</span>
+            {#if owner && !file && s.driveFileId}
+              <a href="/drive?file={encodeURIComponent(s.driveFileId)}" data-sveltekit-reload>Open the copy in Drive<span class="sr-only">: {s.title}</span></a>
+            {:else if driveOk && !file}
+              {#if !s.driveGone && inDrive(s.id, s.driveFileId)}<span class="quiet">In Drive</span>
               {:else}<button type="button" class="link" disabled={!!busy} onclick={() => keep(s.id, [s.id])}>{busy === s.id ? 'Saving' : 'Keep in Drive'}<span class="sr-only">: {s.title}</span></button>{/if}
             {/if}
             {#if owner && page?.canWrite && !s.url.startsWith('drive:')}
@@ -197,6 +207,8 @@
   .name { font-weight: 700; text-align: left; }
   .meta { display: flex; flex-wrap: wrap; gap: 2px 14px; color: var(--text-secondary); font-size: var(--fs-label); }
   .taken { color: var(--text-primary); }
+  .gone { font-weight: 600; }
+  .folder { display: inline-flex; align-items: center; min-height: 44px; overflow-wrap: anywhere; }
   .acts { display: flex; flex-wrap: wrap; align-items: center; gap: 0 18px; margin: 0; }
   .acts a, .tell { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
   a { color: var(--text-primary); text-decoration: underline; text-underline-offset: 3px; }

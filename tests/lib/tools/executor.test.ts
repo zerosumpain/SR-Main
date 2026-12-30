@@ -19,6 +19,9 @@ vi.mock('$lib/db', () => ({
   },
 }));
 
+const runCards = vi.hoisted(() => vi.fn());
+vi.mock('$lib/research/view.server', async (actual) => ({ ...(await actual<object>()), runCards }));
+
 // We need to mock drizzle query builder pattern: db.select().from(table).where(...)
 import { getFromExtracted } from '$lib/server/extracted-app';
 import { db } from '$lib/db';
@@ -104,14 +107,13 @@ describe('executeSiteTool', () => {
   });
 
   describe('research_list', () => {
-    it('queries researchSessions from DB', async () => {
-      const sessions = [{ id: '1', topic: 'AI Safety', status: 'completed' }];
-      mockDbChain(sessions);
+    it('lists the runs as the research pages see them', async () => {
+      runCards.mockResolvedValue([{ id: '1', topic: 'AI Safety', status: 'complete', sentence: '3 sources', href: '/research/1' }]);
 
       const result = await executeSiteTool('research_list', {});
 
-      expect(mockedDb.select).toHaveBeenCalled();
-      expect(result).toEqual({ success: true, data: sessions });
+      expect(runCards).toHaveBeenCalledWith({ limit: 50 });
+      expect(result).toMatchObject({ success: true, data: [{ id: '1', topic: 'AI Safety', status: 'complete', where: '3 sources', href: '/research/1' }] });
     });
   });
 

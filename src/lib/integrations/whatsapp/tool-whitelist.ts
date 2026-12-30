@@ -92,6 +92,8 @@ export const WHATSAPP_READ_TOOLS = [
 	'research_get_report',
 	'research_query',
 	'research_search',
+	'research_read',
+	'research_made',
 	'blog_list',
 	'blog_get',
 	'workflow_list',

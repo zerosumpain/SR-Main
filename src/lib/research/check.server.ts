@@ -256,8 +256,12 @@ async function earlier(principalId: string, key: string, not: string, allowPaid:
 const save = async (id: string, values: Partial<typeof researchChecks.$inferInsert>): Promise<ResearchCheck> =>
   (await db.update(researchChecks).set(values).where(eq(researchChecks.id, id)).returning())[0];
 
-/** Work one check. `complete` is false when time ran out before every page was tried. */
-async function work(row: ResearchCheck, o: { signal?: AbortSignal; budgetMs: number; allowPaid: boolean }): Promise<{ check: ResearchCheck; complete: boolean }> {
+/**
+ * Work one check. `complete` is false when time ran out before every page was
+ * tried. With `more` to come it stays 'working' then: what the pages read so far
+ * say is not the verdict, whoever reads the row by its id or asks the claim again.
+ */
+async function work(row: ResearchCheck, o: { signal?: AbortSignal; budgetMs: number; allowPaid: boolean; more?: boolean }): Promise<{ check: ResearchCheck; complete: boolean }> {
   const before = await earlier(row.principalId, row.claimKey, row.id, o.allowPaid);
   if (before) {
     const check = await save(row.id, { status: 'done', verdict: before.verdict, summary: before.summary, evidence: before.evidence, checkedAt: before.checkedAt, error: null });
@@ -286,7 +290,7 @@ async function work(row: ResearchCheck, o: { signal?: AbortSignal; budgetMs: num
   const check = await save(row.id, {
     evidence, verdict,
     summary: complete ? summary : `${summary} Time ran out before every source was tried.`,
-    status: 'done', checkedAt: new Date(),
+    status: complete || !o.more ? 'done' : 'working', checkedAt: new Date(),
   });
   return { check, complete };
 }
@@ -363,7 +367,7 @@ export async function runCheckNow(
   if (!isNew) return { check: row, complete: row.status === 'done' };
   let out: Awaited<ReturnType<typeof work>>;
   try {
-    out = await work(row, { signal: o.signal, budgetMs: o.budgetMs ?? NOW_BUDGET_MS, allowPaid: !!o.allowPaid });
+    out = await work(row, { signal: o.signal, budgetMs: o.budgetMs ?? NOW_BUDGET_MS, allowPaid: !!o.allowPaid, more: true });
   } catch (err) {
     // The asker went away or something broke: the background finishes it rather than leaving it hanging.
     await queue(row.id, `check:${row.id}`, !!o.allowPaid);

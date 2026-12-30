@@ -124,10 +124,18 @@ describe('checking a claim', () => {
 
   it('returns what it has when time runs out and queues the rest', async () => {
     model.grounded.mockImplementation(() => new Promise(() => {}));
-    const { check, complete } = await runCheckNow(`Something slow to find out ${tag}`, { budgetMs: 200 });
+    const slow = `Something slow to find out ${tag}`;
+    const { check, complete } = await runCheckNow(slow, { budgetMs: 200 });
     expect(complete).toBe(false);
     expect(check.summary).toContain('Time ran out');
-    expect(await step(`check:${check.id}:rest`)).toBeTruthy();
+    // Not the verdict yet, for whoever reads it by its id or asks the same thing again.
+    expect(check.status).toBe('working');
+    expect(await runCheckNow(slow, { budgetMs: 200 })).toMatchObject({ check: { id: check.id, status: 'working' }, complete: false });
+    const rest = await step(`check:${check.id}:rest`);
+    expect(rest).toBeTruthy();
+    model.grounded.mockResolvedValue({ text: '', links: [] });
+    await checkClaim({ step: rest, signal: signal() });
+    expect(await runCheckNow(slow, { budgetMs: 200 })).toMatchObject({ check: { id: check.id, status: 'done' }, complete: true });
   });
 });
 

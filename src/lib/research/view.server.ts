@@ -6,7 +6,7 @@
  * It reads only. Who may read is decided by the caller, who passes `access` so
  * that private ties and files are left out for anyone but the owner.
  */
-import { and, asc, count, desc, eq, ilike, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, ilike, inArray, isNull, like, or, sql, type SQL } from 'drizzle-orm';
 import { db } from '$lib/db';
 import {
   entities,
@@ -22,8 +22,11 @@ import {
   researchUpdates,
   researchWatches,
   sources,
+  workflowFiles,
   type ResearchSession,
 } from '$lib/db/schema';
+import { driveFileStem, researchFolder, stemOf } from '$lib/deepdive/to-drive';
+import { findRunFolder } from './drive.server';
 import { OWNER_ACCESS, canRead, readable, type AreaAccess } from '$lib/server/area-predicates';
 import { limitsOf } from './queue.server';
 import type { ResearchKind, ResearchLimits, RunStatus, StepKind, StepReport } from './types';
@@ -162,8 +165,41 @@ export interface ViewSource {
   findings: number;
   watched: boolean;
   hasText: boolean;
-  /** The owner only. */
+  /** The owner only: the file in Drive that is this page, or is a copy of it. Null when there is none now. */
   driveFileId: string | null;
+  /** The owner only: there was a file and it has since been deleted. */
+  driveGone: boolean;
+}
+
+/** The folder a run's files would be in. An older run never stored it: it is named after the question. */
+const storedFolder = (run: ResearchSession) => run.driveFolder ?? (run.engine === 'classic' ? researchFolder(run.topic) : null);
+
+/** Which file in Drive each source is, as Drive has it now. */
+async function driveFiles(run: ResearchSession, rows: Array<{ id: string; url: string; title: string | null; domain: string | null; driveFileId: string | null }>) {
+  const refs = new Map(rows.map((r) => [r.id, r.url.startsWith('drive:') ? r.url.slice(6) : r.driveFileId]));
+  const asked = [...new Set([...refs.values()].filter((id): id is string => !!id))];
+  const there = new Set(
+    asked.length
+      ? (await db.select({ id: workflowFiles.id }).from(workflowFiles).where(and(inArray(workflowFiles.id, asked), eq(workflowFiles.principalId, 'owner')))).map((f) => f.id)
+      : [],
+  );
+  // Older runs' copies are known only by their names.
+  const named = new Map<string, string>();
+  if (run.engine === 'classic' && rows.length) {
+    const folder = storedFolder(run)!;
+    const stored = await db
+      .select({ id: workflowFiles.id, name: workflowFiles.name })
+      .from(workflowFiles)
+      .where(and(like(workflowFiles.name, `${folder.replace(/[\\%_]/g, '\\$&')}/%`), eq(workflowFiles.principalId, 'owner')));
+    for (const f of stored) named.set(stemOf(f.name), f.id);
+  }
+  return new Map(
+    rows.map((r) => {
+      const ref = refs.get(r.id);
+      const fileId = ref && there.has(ref) ? ref : (named.get(driveFileStem(storedFolder(run) ?? '', r)) ?? null);
+      return [r.id, { fileId, gone: !fileId && !!ref }];
+    }),
+  );
 }
 
 /** A run's sources, numbered as its answer cites them. */
@@ -197,6 +233,9 @@ export async function runSources(run: ResearchSession, access: AreaAccess = OWNE
   const found = new Map(factCounts.map((r) => [r.id, Number(r.n)]));
   for (const e of evidence) found.set(e.id, Math.max(found.get(e.id) ?? 0, Number(e.n)));
   const watching = new Set(watched.map((w) => w.id));
+  const files = owner
+    ? await driveFiles(run, rows.map(({ source, driveFileId }) => ({ id: source.id, url: source.url, title: source.title, domain: source.domain, driveFileId })))
+    : null;
   return rows.map(({ source, ...doc }, i) => ({
     id: source.id,
     number: source.number ?? i + 1,
@@ -214,7 +253,8 @@ export async function runSources(run: ResearchSession, access: AreaAccess = OWNE
     findings: found.get(source.id) ?? 0,
     watched: !!source.documentId && watching.has(source.documentId),
     hasText: !!doc.hasText,
-    driveFileId: owner ? doc.driveFileId : null,
+    driveFileId: files?.get(source.id)?.fileId ?? null,
+    driveGone: files?.get(source.id)?.gone ?? false,
   }));
 }
 
@@ -344,6 +384,7 @@ async function viewOf(run: ResearchSession, access: AreaAccess, since?: Date) {
       : null,
   ]);
 
+  const folder = access.level === 'owner' ? await findRunFolder(run.id, storedFolder(run)) : null;
   const status = viewStatus(run.status);
   const kept = findings.filter((f) => !f.dismissed && !f.isCounter);
   const counts = {
@@ -378,7 +419,9 @@ async function viewOf(run: ResearchSession, access: AreaAccess, since?: Date) {
     nextRoundAt: iso(run.nextRoundAt),
     endsAt: iso(run.endsAt),
     cadenceHours: run.cadenceHours,
-    driveFolder: access.level === 'owner' ? run.driveFolder : null,
+    driveFolder: folder,
+    /** Pages were kept, and neither the folder nor its note is there now. */
+    driveFolderGone: !folder && list.some((s) => s.driveGone && !s.url.startsWith('drive:')),
     conversationId: access.level === 'owner' ? run.conversationId : null,
     parent: parent && canRead(parent.principalId, access) ? { id: parent.id, topic: parent.topic } : null,
     report: reportOf(run),

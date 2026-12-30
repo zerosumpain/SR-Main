@@ -1,6 +1,11 @@
 /**
  * Keeping a run's material in Drive: `research/<topic>-<short id>/`, with a note
  * saying what the folder is. The owner's runs only, because Drive is his.
+ *
+ * SR-Drive ties a folder or a file back to its run by the file's description
+ * (`aboutDescription`, `keptDescription`; read in SR-Drive's
+ * `$lib/drive/research.server`). Change the shapes in both places. The note and
+ * the files move with a renamed folder, so the description is what still holds.
  */
 import { and, eq, inArray, like } from 'drizzle-orm';
 import { db } from '$lib/db';
@@ -10,6 +15,39 @@ import { reindexFileInBackground } from '$lib/file-index/store';
 import { allocateDiskPath, deleteFile, saveBuffer } from '$lib/file-store/storage';
 
 const ABOUT = 'About this research.md';
+
+const likeText = (text: string) => text.replace(/[\\%_]/g, '\\$&');
+// The question goes last, so nothing typed into it can pass for the rest.
+export const aboutDescription = (id: string, topic: string) => `Research note /research/${id}. Question: ${topic}`;
+export const keptDescription = (id: string, topic: string, url: string, readAt: Date) =>
+  `From research /research/${id}. Read ${new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', day: 'numeric', month: 'long', year: 'numeric' }).format(readAt)}. Original: ${url} Question: ${topic}`;
+
+/**
+ * Where a run's files are now: the stored folder while it holds anything, else
+ * wherever its note went. Null when neither is there.
+ */
+export async function findRunFolder(id: string, stored: string | null): Promise<string | null> {
+  if (stored) {
+    const [file] = await db
+      .select({ id: workflowFiles.id })
+      .from(workflowFiles)
+      .where(and(like(workflowFiles.name, `${likeText(stored)}/%`), eq(workflowFiles.principalId, 'owner')))
+      .limit(1);
+    if (file) return stored;
+  }
+  const [note] = await db
+    .select({ name: workflowFiles.name })
+    .from(workflowFiles)
+    .where(
+      and(
+        like(workflowFiles.name, `%/${ABOUT}`),
+        like(workflowFiles.description, `%/research/${likeText(id)}.%`),
+        eq(workflowFiles.principalId, 'owner'),
+      ),
+    )
+    .limit(1);
+  return note ? note.name.slice(0, -ABOUT.length - 1) : null;
+}
 
 async function ownerRun(sessionId: string) {
   const [run] = await db
@@ -24,9 +62,11 @@ async function ownerRun(sessionId: string) {
 
 export async function ensureRunFolder(sessionId: string): Promise<string> {
   const run = await ownerRun(sessionId);
-  if (run.driveFolder) return run.driveFolder;
+  // A folder he renamed or moved is followed, not made again beside the old one.
+  const now = run.driveFolder ? await findRunFolder(run.id, run.driveFolder) : null;
+  if (run.driveFolder && (!now || now === run.driveFolder)) return run.driveFolder;
   // The same answer for every caller, so a race writes one value.
-  const folder = `research/${slug(run.topic, 60)}-${run.id.slice(0, 8)}`;
+  const folder = now ?? `research/${slug(run.topic, 60)}-${run.id.slice(0, 8)}`;
   await db.update(researchSessions).set({ driveFolder: folder }).where(eq(researchSessions.id, sessionId));
   return folder;
 }
@@ -58,6 +98,7 @@ async function writeAbout(sessionId: string, topic: string, folder: string): Pro
     'utf8',
   );
   const name = `${folder}/${ABOUT}`;
+  const description = aboutDescription(sessionId, topic);
   const diskPath = await allocateDiskPath(name);
   await saveBuffer(diskPath, body);
   const [had] = await db.select({ id: workflowFiles.id, diskPath: workflowFiles.diskPath }).from(workflowFiles).where(eq(workflowFiles.name, name)).limit(1);
@@ -65,14 +106,14 @@ async function writeAbout(sessionId: string, topic: string, folder: string): Pro
     .insert(workflowFiles)
     .values({
       name,
-      description: `Research: ${topic}`,
+      description,
       mimeType: 'text/markdown',
       sizeBytes: body.byteLength,
       diskPath,
       permissions: { read: true, write: false, append: false, delete: false },
       uploadedBy: 'research',
     })
-    .onConflictDoUpdate({ target: workflowFiles.name, set: { diskPath, sizeBytes: body.byteLength } })
+    .onConflictDoUpdate({ target: workflowFiles.name, set: { description, diskPath, sizeBytes: body.byteLength } })
     .returning({ id: workflowFiles.id });
   if (had) await deleteFile(had.diskPath).catch(() => {});
   reindexFileInBackground(row.id);
@@ -83,7 +124,7 @@ export async function keepInDrive(sessionId: string, sourceIds: string[]): Promi
   const folder = await ensureRunFolder(sessionId);
   const rows = sourceIds.length
     ? await db
-        .select({ id: sources.id, url: sources.url, title: sources.title, domain: sources.domain, documentId: sources.documentId, held: researchDocuments.text, fileId: workflowFiles.id })
+        .select({ id: sources.id, url: sources.url, title: sources.title, domain: sources.domain, documentId: sources.documentId, held: researchDocuments.text, readAt: researchDocuments.fetchedAt, fileId: workflowFiles.id })
         .from(sources)
         .leftJoin(researchDocuments, eq(researchDocuments.id, sources.documentId))
         // Joined through to the file, so one deleted from Drive is saved again.
@@ -108,7 +149,15 @@ export async function keepInDrive(sessionId: string, sourceIds: string[]): Promi
       .from(workflowFiles)
       .where(like(workflowFiles.name, `${driveFileStem(folder, source)}.%`))
       .limit(1);
-    if (file) await db.update(researchDocuments).set({ driveFileId: file.id }).where(eq(researchDocuments.id, source.documentId));
+    if (!file) continue;
+    await db.update(researchDocuments).set({ driveFileId: file.id }).where(eq(researchDocuments.id, source.documentId));
+    // One found there already keeps what it says: another run may have saved it.
+    if (outcome.status === 'saved') {
+      await db
+        .update(workflowFiles)
+        .set({ description: keptDescription(sessionId, run.topic, source.url, source.readAt ?? new Date()) })
+        .where(eq(workflowFiles.id, file.id));
+    }
   }
 
   if (outcomes.length) {

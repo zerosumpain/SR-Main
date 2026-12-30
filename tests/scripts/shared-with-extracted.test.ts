@@ -100,6 +100,7 @@ describe('modules shared with the extracted applications', () => {
       'src/lib/nav/page-path.ts',
       'src/lib/nav/reach.ts',
       'src/lib/nav/site-nav.ts',
+      'src/lib/nav/things.ts',
       'src/lib/now/palette.ts',
       'src/lib/secrets/crypto.ts',
       'src/lib/security/presence-proof.ts',

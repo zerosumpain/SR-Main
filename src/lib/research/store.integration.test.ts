@@ -21,6 +21,7 @@ const s = await import('$lib/db/schema');
 const { addSource, readDocument } = await import('./page-store.server');
 const { checkPage, queueDueWatches, watchDocument } = await import('./watch.server');
 const { keepInDrive } = await import('./drive.server');
+const { runView } = await import('./view.server');
 
 const { takeTurns } = await import('./test-lock');
 
@@ -182,5 +183,34 @@ describe('keepInDrive', () => {
 
     const theirs = await run({ principalId: 'u_someone' });
     await expect(keepInDrive(theirs.id, [])).rejects.toThrow('Only the owner');
+  });
+
+  it('ties each file to its run, follows a renamed folder and says when a copy is gone', async () => {
+    const r = await run();
+    const { sourceId } = await source(r.id, 'tied');
+    serve(page('£10'));
+    const { folder } = await keepInDrive(r.id, [sourceId]);
+    const stored = async () => db.select().from(s.workflowFiles).where(like(s.workflowFiles.name, `%${r.id.slice(0, 8)}/%`));
+    const said = (await stored()).map((f) => f.description).sort();
+    expect(said[0]).toMatch(new RegExp(`^From research /research/${r.id}\\. Read \\d{1,2} \\w+ \\d{4}\\. Original: ${url('tied')} Question: `));
+    expect(said[1]).toBe(`Research note /research/${r.id}. Question: ${tag}`);
+
+    let view = await runView(r.id);
+    expect(view.driveFolder).toBe(folder);
+    expect(view.sources[0]).toMatchObject({ driveGone: false, driveFileId: expect.any(String) });
+
+    // He renames the folder in Drive: every row's name changes and nothing else.
+    const moved = `research/${tag.slice(0, 20)}-renamed-${r.id.slice(0, 8)}`;
+    for (const f of await stored()) await db.update(s.workflowFiles).set({ name: f.name.replace(folder, moved) }).where(eq(s.workflowFiles.id, f.id));
+    view = await runView(r.id);
+    expect(view.driveFolder).toBe(moved);
+    expect((await keepInDrive(r.id, [sourceId])).folder).toBe(moved);
+    expect((await stored()).every((f) => f.name.startsWith(`${moved}/`))).toBe(true);
+
+    await db.delete(s.workflowFiles).where(eq(s.workflowFiles.id, view.sources[0].driveFileId!));
+    view = await runView(r.id);
+    expect(view.sources[0]).toMatchObject({ driveGone: true, driveFileId: null });
+    await db.delete(s.workflowFiles).where(like(s.workflowFiles.name, `${moved}/%`));
+    expect(await runView(r.id)).toMatchObject({ driveFolder: null, driveFolderGone: true });
   });
 });

@@ -1484,7 +1484,7 @@ export const researchChecks = pgTable('research_check', {
   claim: text('claim').notNull(),
   /** Normalised claim, for finding an earlier check. */
   claimKey: text('claim_key').notNull(),
-  /** 'queued' | 'checking' | 'done' | 'failed' */
+  /** 'queued' | 'working' | 'done' | 'failed'. One cut short stays 'working' until the background has finished it. */
   status: text('status').notNull().default('queued'),
   /** 'supported' | 'disputed' | 'contradicted' | 'not-found' */
   verdict: text('verdict'),

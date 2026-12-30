@@ -139,6 +139,11 @@
 </p>
 {#if stopping}<p class="box" role="status">Stopping. It is still finishing what it was doing, then writes one last answer.</p>{/if}
 {#if run.error}<p class="box">{run.error}</p>{/if}
+{#if run.driveFolder}
+  <p>Its material is kept in Drive, in <a href="/drive?path={encodeURIComponent(run.driveFolder)}" data-sveltekit-reload>{run.driveFolder}</a></p>
+{:else if run.driveFolderGone}
+  <p>The folder its material was kept in is no longer in Drive.</p>
+{/if}
 
 <div class="pair">
   <section aria-labelledby="did-h">
@@ -267,7 +272,7 @@
   summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-size: var(--fs-body-sm); }
   summary:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   pre { max-height: 300px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--font-mono); font-size: var(--fs-label); }
-  a { display: inline-flex; align-items: center; min-height: 44px; color: var(--text-primary); text-decoration: underline; }
+  a { display: inline-flex; align-items: center; min-height: 44px; color: var(--text-primary); text-decoration: underline; overflow-wrap: anywhere; }
   .quiet { color: var(--text-secondary); }
   .err { color: var(--error); }
   form { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }

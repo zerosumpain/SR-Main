@@ -1,5 +1,5 @@
 {
-  "version": "c1-3a3733d6",
+  "version": "c1-8ba82879",
   "capabilities": [
     {
       "id": "discovery",
@@ -238,7 +238,7 @@
     {
       "id": "research",
       "title": "Research",
-      "blurb": "Deep dive research — start sessions, get reports, query findings, web search",
+      "blurb": "Deep dive research: start and follow runs, read and search findings, check a claim, make things from them, web search",
       "app": "main",
       "repo": "SR-Main",
       "status": "live",
@@ -257,6 +257,9 @@
         "research_extract",
         "research_read",
         "research_add_links",
+        "research_check",
+        "research_make",
+        "research_made",
         "research_web_search",
         "research_search",
         "web_search"
@@ -265,7 +268,7 @@
         "research_web_search"
       ],
       "keywords": [
-        "research|investigate|deep\\s*dive|look\\s+into|find\\s+out"
+        "research|investigate|deep\\s*dive|look\\s+into|find\\s+out|fact.?check"
       ],
       "pages": [
         "/research"

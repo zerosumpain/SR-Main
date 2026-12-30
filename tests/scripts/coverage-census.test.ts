@@ -109,7 +109,9 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 // steering one, the page store and its watches, making things from it, taking a
 // run apart, and what a run that read private files passes on. The network and
 // the models are stubbed; four of them take turns (research/test-lock.ts).
-const INTEGRATION_FILES = 53;
+// Its tools as jkai calls them (tools/research.integration) make an eighth, and the
+// old deep dive pages took two with them (artefact position and clusters).
+const INTEGRATION_FILES = 52;
 
 function tracked(pattern: string): string[] {
 	return execFileSync('git', ['ls-files', pattern], { cwd: ROOT, encoding: 'utf8' })

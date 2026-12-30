@@ -83,6 +83,10 @@ watchDocument(o: { documentId; sessionId?; principalId?; everyHours?; important?
 checkPage: StepHandler;  queueDueWatches(now: Date): Promise<number>    // the text of a watched page is changed only here
 // drive.server.ts
 ensureRunFolder(sessionId): Promise<string>;  keepInDrive(sessionId, sourceIds): Promise<{ folder: string; outcomes: SaveOutcome[] }>  // from the text held; nothing is bought
+findRunFolder(id, storedFolder): Promise<string | null>    // where the files are now: a renamed folder is followed
+// SR-Drive reads a file's description to say which run it came from ($lib/drive/research.server there). Change both together:
+//   the note:    "Research note /research/<id>. Question: <topic>"
+//   a kept page: "From research /research/<id>. Read <d Month yyyy>. Original: <url> Question: <topic>"
 // sources/registry.ts
 interface SourceAdapter { id: string; label: string; paid: boolean; minGapMs: number; search(q: string, o: { limit: number; since?: Date; signal?: AbortSignal }): Promise<Candidate[]>; available?(): Promise<boolean> }
 // Skip an adapter whose available() says false: its key is not saved (openalex, factcheck). Keys are kept on Admin, Connections, Keys; see source-keys.ts.
@@ -103,6 +107,7 @@ connectRun: StepHandler;  relatedRuns(id): Promise<RelatedRun[]>
 // check.server.ts
 checkClaim: StepHandler;  startCheck(o: { claim; principalId; sessionId?; askedFrom; allowPaid? }): Promise<ResearchCheck>
 runCheckNow(claim, o): Promise<{ check: ResearchCheck; complete: boolean }>    // while the asker waits; the background finishes what it did not
+// A check cut short stays 'working' until the background ends it: only 'done' is a verdict.
 // make.server.ts
 makeArtefact: StepHandler;  startArtefact(r: ArtefactRequest, principalId): Promise<ResearchArtefact>
 markStale(used: { sourceIds?; factIds? }, reason): Promise<number>;  refreshStale(rows)   // refreshStale notices changed pages when the thing is read

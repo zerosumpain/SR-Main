@@ -7,6 +7,7 @@
 // without the single-session filter and joined to session topic + source meta so
 // each hit can be cited across sessions.
 
+import { PRIVATE_RUN_IDS } from './private.server';
 import { readable, type AreaAccess } from '$lib/server/area-predicates';
 import { sql } from 'drizzle-orm';
 import { db } from '$lib/db';
@@ -38,6 +39,12 @@ export type ResearchSearchHit = {
   credibilityScore: number | null;
   /** When the source was fetched. A 2019 page is not a 2025 fact. */
   fetchedAt: string | null;
+  /** How well a finding stands ($lib/research/standing). Null for a raw passage and for an older run. */
+  standing: string | null;
+  /** The day the finding was found; for a raw passage, the day its page was read. */
+  date: string | null;
+  /** The run's stored status. */
+  sessionStatus: string;
 };
 
 export type ResearchSearchOptions = {
@@ -60,6 +67,11 @@ export type ResearchSearchOptions = {
    * member's recall passes their research access ($lib/server/area-scope).
    */
   visibleTo?: AreaAccess;
+  /**
+   * Leave out every run that may say what is in the owner's files. For any
+   * reader but the owner in his own chat.
+   */
+  openOnly?: boolean;
 };
 
 /**
@@ -125,6 +137,9 @@ export async function searchResearch(
   const factOwnerFilter = options.visibleTo ? sql`AND ${readable(sql`rs.principal_id`, options.visibleTo)}` : sql``;
   const chunkOwnerFilter = options.visibleTo ? sql`AND ${readable(sql`rs2.principal_id`, options.visibleTo)}` : sql``;
 
+  // Inside the query, so it cannot thin the results after the limit.
+  const openFilter = (run: 'rs' | 'rs2') => (options.openOnly ? sql`AND ${sql.raw(run)}.id NOT IN ${PRIVATE_RUN_IDS}` : sql``);
+
   // Search BOTH the distilled facts and the raw source-material chunks in one
   // ranked pass. Both were embedded with the same model, so their cosine
   // similarities to the query are directly comparable. `kind` distinguishes them
@@ -146,6 +161,9 @@ export async function searchResearch(
         s.credibility_type  AS credibility_type,
         s.credibility_score AS credibility_score,
         s.fetched_at        AS fetched_at,
+        f.standing          AS standing,
+        f.discovered_at     AS found_at,
+        rs.status           AS session_status,
         1 - (f.embedding <=> ${vectorStr}::vector) AS similarity
       FROM fact f
       JOIN research_session rs ON rs.id = f.session_id
@@ -161,6 +179,7 @@ export async function searchResearch(
         AND f.dismissed_at IS NULL
         ${factSessionFilter}
         ${factOwnerFilter}
+        ${openFilter('rs')}
         AND 1 - (f.embedding <=> ${vectorStr}::vector) >= ${minSim}
 
       ${options.factsOnly ? sql`` : sql`UNION ALL
@@ -181,6 +200,9 @@ export async function searchResearch(
         s2.credibility_type  AS credibility_type,
         s2.credibility_score AS credibility_score,
         s2.fetched_at        AS fetched_at,
+        NULL::text           AS standing,
+        s2.fetched_at        AS found_at,
+        rs2.status           AS session_status,
         1 - (sc.embedding <=> ${vectorStr}::vector) AS similarity
       FROM source_chunk sc
       JOIN research_session rs2 ON rs2.id = sc.session_id
@@ -189,6 +211,7 @@ export async function searchResearch(
         AND sc.embedding_model = ${model}
         ${chunkSessionFilter}
         ${chunkOwnerFilter}
+        ${openFilter('rs2')}
         AND 1 - (sc.embedding <=> ${vectorStr}::vector) >= ${minSim}`}
     ) u
     ORDER BY u.similarity DESC
@@ -214,6 +237,9 @@ export async function searchResearch(
       // Date only. The time of day a page was fetched is noise to a reader and
       // to a model deciding how current a claim is.
       fetchedAt: r.fetched_at != null ? new Date(String(r.fetched_at)).toISOString().slice(0, 10) : null,
+      standing: r.standing != null ? String(r.standing) : null,
+      date: r.found_at != null ? new Date(String(r.found_at)).toISOString().slice(0, 10) : null,
+      sessionStatus: String(r.session_status ?? ''),
     };
   });
 }

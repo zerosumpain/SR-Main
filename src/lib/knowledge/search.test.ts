@@ -67,6 +67,17 @@ describe("searchKnowledge — a member's recall", () => {
   });
 });
 
+describe('searchKnowledge on research', () => {
+  it('says how a finding stands, when, and where, and leaves out private runs when told to', async () => {
+    vi.mocked(searchResearch).mockResolvedValue([
+      { kind: 'fact', factId: 'r1', passage: 'About £900 a year', score: 0.6, confidence: 1, sessionId: 's1', sessionTopic: 'Topic', sourceId: null, sourceTitle: null, sourceUrl: null, domain: null, standing: 'disputed', date: '2026-12-20' },
+    ] as never);
+    const r = await searchKnowledge('thing', { sources: ['research'], openResearchOnly: true });
+    expect(vi.mocked(searchResearch).mock.calls[0][1]).toMatchObject({ openOnly: true });
+    expect(r.hits[0].ref).toMatchObject({ standing: 'disputed', date: '2026-12-20', url: '/research/s1' });
+  });
+});
+
 describe('searchKnowledge', () => {
   it('merges all stores and ranks by score descending', async () => {
     vi.mocked(searchFiles).mockResolvedValue([

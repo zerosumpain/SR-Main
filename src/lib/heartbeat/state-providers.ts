@@ -1,4 +1,5 @@
 import { db } from '$lib/db';
+import { sayDay, viewStatus } from '$lib/research/view.server';
 import { researchSessions, workflowRuns, workflows, nodeExecutions } from '$lib/db/schema';
 import { eq, desc } from 'drizzle-orm';
 
@@ -30,25 +31,41 @@ export interface TaskStateSnapshot {
 
 export type TaskStateProvider = (taskId: string) => Promise<TaskStateSnapshot | null>;
 
-const TERMINAL_RESEARCH_STATUSES = new Set(['complete', 'completed', 'partial', 'failed', 'cancelled']);
+/**
+ * What a watch says about a run, and whether it is done watching. A standing run
+ * resting between rounds has given its answer, so the watch ends there: what
+ * changes later reaches the owner as a research notification.
+ */
+const RESEARCH_WORDS: Record<string, { words: string; done: boolean }> = {
+  draft: { words: 'waiting to start', done: false },
+  working: { words: 'working', done: false },
+  paused: { words: 'paused', done: false },
+  resting: { words: 'it has an answer and will look again', done: true },
+  complete: { words: 'finished', done: true },
+  partial: { words: 'finished, with something missing', done: true },
+  failed: { words: 'did not finish', done: true },
+  cancelled: { words: 'stopped', done: true },
+};
 const TERMINAL_RUN_STATUSES = new Set(['completed', 'failed', 'cancelled']);
 
 const providers: Record<string, TaskStateProvider> = {
   research: async (taskId) => {
     const [r] = await db.select().from(researchSessions).where(eq(researchSessions.id, taskId)).limit(1);
     if (!r) return { contextBlock: `(research ${taskId} not found)`, terminal: true };
-    const row = r as { id: string; status?: string; topic?: string; updatedAt?: unknown };
-    const status = row.status ?? 'unknown';
+    const status = r.status === 'completed' ? 'complete' : viewStatus(r.status);
+    const said = RESEARCH_WORDS[status] ?? { words: status, done: false };
+    const again = status === 'resting' && r.nextRoundAt && r.nextRoundAt > new Date() ? ` on ${sayDay(r.nextRoundAt)}` : '';
+    const topic = r.topic.length > 90 ? `${r.topic.slice(0, 89).trimEnd()}…` : r.topic;
     return {
       contextBlock: [
         `LATEST RESEARCH STATE`,
-        `  id:      ${row.id}`,
+        `  id:      ${r.id}`,
         `  status:  ${status}`,
-        `  topic:   ${row.topic?.slice(0, 80) ?? ''}`,
-        `  updated: ${row.updatedAt ?? ''}`,
+        `  topic:   ${topic}`,
+        `  page:    /research/${r.id}`,
       ].join('\n'),
-      terminal: TERMINAL_RESEARCH_STATUSES.has(status),
-      summary: `research ${status}`,
+      terminal: said.done,
+      summary: `"${topic}": ${said.words}${again}. /research/${r.id}`,
     };
   },
 
