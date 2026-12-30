@@ -347,18 +347,17 @@ export const SECTIONS: NavSection[] = [
   {
     id: 'jkai-daydreams',
     parent: '/jkai',
-    label: 'Daydreams',
-    // The family prefix. `/jkai/daydreams` IS the feed of think notes since
-    // the 2026-09-25 simplification, so the Inbox cell matches it exactly and
-    // every child's back link walks UP into it rather than sideways.
-    rootHref: '/jkai/daydreams',
+    label: 'jkai',
+    // The pages kept when jkai took the daydreams in (2026-12-30): the way back
+    // from each is jkai itself. `/jkai/daydreams` alone goes there too (`$lib/brain/moved`).
+    rootHref: '/jkai',
     ownerOnly: true,
     match: (p) => under('/jkai/daydreams', p),
     // Only the pages that still exist. The engine rooms (feed, discoveries,
     // memory, engine, calendar, places, money) are 308 stubs to the feed, and
     // improvement, backlog and doctor moved out on 2026-09-26.
     items: [
-      { label: 'Inbox', href: '/jkai/daydreams', match: (p) => p === '/jkai/daydreams' },
+      { label: 'Schedule', href: '/jkai/daydreams/schedule' },
       { label: 'Mail room', href: '/jkai/daydreams/mail' },
       { label: 'Watches', href: '/jkai/daydreams/watches' },
       { label: 'Briefing', href: '/jkai/daydreams/briefing' },
