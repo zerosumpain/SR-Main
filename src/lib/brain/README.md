@@ -111,15 +111,17 @@ forOutside(text: string, his: His, o?: { max?; budget? }): string
 
 | Route | Who | What |
 |---|---|---|
-| `GET /api/platform/jkai/brain?sections=` | SR-Jkai-Core, service token | the view, for the page. `?ambition=<id>` answers that one's `AmbitionPage` instead, `?note=<id>` a `NotePage`, `?roundup=1` the `RoundUpPage`; or 404 |
+| `GET /api/platform/jkai/brain?sections=` | SR-Jkai-Core, service token | the view, for the page. `?ambition=<id>` answers that one's `AmbitionPage` instead, `?note=<id>` a `NotePage`, `?roundup=1` the `RoundUpPage` (`at: null` when there has been none), `?acts=1` what was done, `?names=1` the names Core must take out of anything it looks up |
 | `GET /api/brain?sections=` | John, in the browser | the same, for keeping it fresh. `&seen=1` notes that he is looking |
 | `GET /api/brain/ambitions/<id>` | John, in the browser | one ambition, whole |
 | `GET /api/brain/notes/<id>` | John, in the browser | one note's `NotePage` |
-| `POST /api/brain/notes/<id>` | John | `do`, `undo`, `useful`, `no`, `never` |
-| `GET /api/brain/roundup` | John, in the browser | the last `RoundUpPage`, or 404 |
+| `POST /api/brain/notes/<id>` | John | `do`, `undo`, `useful`, `no`, `never`, `allow` (takes `never` back) |
+| `GET /api/brain/roundup` | John, in the browser | the last `RoundUpPage`, and what is held for the next |
 | `POST /api/brain/ambitions` | John | `say`, `reword`, `rest`, `wake`, `met`, `drop`, `answer`, `may` |
 | `POST /api/brain/plans` | John | `do`, `notnow`, `change`, `stop` |
+| `GET /api/brain/acts` | John, in the browser | what was done lately, each with its way back |
 | `POST /api/brain/acts` | John | `undo` |
+| `POST /api/brain/parts` | John | `retry` or `resume` a stuck part of the Factory |
 | `POST /api/brain/hold` | John | `{ on }` |
 
 What each takes and answers. A failure is `{ error }` in his words, 400 for a bad request, 404 gone, 409 changed since he read it.
