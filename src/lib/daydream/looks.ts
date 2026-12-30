@@ -78,6 +78,8 @@ export interface JoinPoints {
   stake: number;
   /** How rare what they share is, and how many places it comes from. */
   fit: number;
+  /** Only on a group that is about one of his ambitions. */
+  ambition?: number;
 }
 
 export interface LookGroup {

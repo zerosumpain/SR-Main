@@ -3,7 +3,8 @@ import { shouldWait } from '$lib/heartbeat/idle';
 import { listChatJobs } from '$lib/jkai/chat/activity';
 import { quotaGuard, type Depth } from '$lib/daydream/budget';
 import { patienceMs } from '$lib/daydream/pace';
-import { loadPace } from '$lib/daydream/pace.server';
+import { loadPace, sitsOut } from '$lib/daydream/pace.server';
+import { activeNow } from '$lib/brain/ambitions.server';
 import { resolveDaydreamModel } from '$lib/daydream/model';
 import { runThink } from '$lib/daydream/think/run';
 import { SETTINGS_ENABLED_KEY, errMsg } from '$lib/daydream/types';
@@ -72,6 +73,9 @@ export const daydreamJoined: ActivityHandler = {
     if (running.length > 0) return { outcome: 'skipped', summary: `${running.length} job(s) in flight — not spare` };
     if (!ctx.asked && (await shouldWait(ctx.action.id, cfg.idleWindowMinutes * 60_000, patienceMs(await loadPace())))) return { outcome: 'skipped', summary: 'waiting for a quiet moment, as you were talking to jkai' };
 
+    // With an ambition on, every other wake is left out. A join only rings with a date a week or less away, so none is missed by it.
+    if (!ctx.asked && (await sitsOut(ctx.action, now))) return { outcome: 'skipped', summary: 'looked at half as often while you have an ambition on' };
+
     const { loadTraces } = await import('$lib/daydream/joined/traces.server');
     const { household, loadJoinedState, loadTally, loadVotes, saveJoinedState } = await import('$lib/daydream/joined/joined.server');
     const today = localDay(now);
@@ -86,7 +90,10 @@ export const daydreamJoined: ActivityHandler = {
     if (verdict.allowed) await guard.begin();
     const { traces, graph, labels, home } = await placeAll(raw, who, now, { ask: verdict.allowed });
     const found = groupsIn(traces, linksIn(traces, today, graph), record);
-    const groups = toJudge(found, before, today, { limit: Math.max(1, Math.min(6, cfg.groups)), min: PROMISE_MIN });
+    const aims = await activeNow();
+    const score = (g: Group) => promise(g, today, aims);
+    const points = (g: Group) => promisePoints(g, today, aims);
+    const groups = toJudge(found, before, today, { limit: Math.max(1, Math.min(6, cfg.groups)), min: PROMISE_MIN, aims });
     const state = { ...before, last: { at: now.toISOString(), traces: traces.length, groups: found.length, missing } };
     const seen = `${traces.length} things · ${found.length} group${found.length === 1 ? '' : 's'}${missing.length ? ` · not read: ${missing.join(', ')}` : ''}${labels.asked ? ` · ${labels.asked} labelled, ${labels.waiting} to go` : ''}${labels.error ? ` · labelling stopped: ${labels.error}` : ''}`;
     const counts = { traces: traces.length, groups: found.length, judged: groups.length, missing, labels };
@@ -99,10 +106,10 @@ export const daydreamJoined: ActivityHandler = {
 
     await startedSomething();
     const { openLook } = await import('$lib/daydream/looks.server');
-    const live = await openLook({ kind: 'joined', items: [], groups: groups.map((g) => ({ title: groupTitle(g), score: promise(g, today), points: promisePoints(g, today), parts: partsOf(g, home), because: g.why.map(datesInWords), ...tiesOf(g) })) }, now);
+    const live = await openLook({ kind: 'joined', items: [], groups: groups.map((g) => ({ title: groupTitle(g), score: score(g), points: points(g), parts: partsOf(g, home), because: g.why.map(datesInWords), ...tiesOf(g) })) }, now);
     let result;
     try {
-      result = await runThink({ now, maxRounds: ROUNDS_BY_DEPTH[budget.plan.depth], joined: joinedRules(groups, votes, today), onStep: live.step, onCheck: live.checking });
+      result = await runThink({ now, maxRounds: ROUNDS_BY_DEPTH[budget.plan.depth], joined: joinedRules(groups, votes, today, aims), onStep: live.step, onCheck: live.checking });
     } catch (err) {
       return { outcome: 'error', summary: errMsg(err) };
     } finally {
@@ -125,13 +132,13 @@ export const daydreamJoined: ActivityHandler = {
     }
     const why = groups.filter((g) => passed.has(g.key) && !said.has(g.key) && !left.some((l) => l.key === g.key)).map((g) => ({ key: g.key, title: groupTitle(g), why: passed.get(g.key)!, worth: null }));
     const after = looked ? remember(state, groups, said, [...left, ...why], today) : state;
-    const ranked = found.map((g) => ({ key: g.key, p: promise(g, today) })).filter((x) => !groups.some((g) => g.key === x.key)).sort((a, b) => b.p - a.p);
+    const ranked = found.map((g) => ({ key: g.key, p: score(g) })).filter((x) => !groups.some((g) => g.key === x.key)).sort((a, b) => b.p - a.p);
     const look: Look = {
       kind: 'joined', waiting: found.length, missed: ranked[0]?.p ?? null, items: [], steps: result.steps ?? [], refused: result.rejected, checks: result.checks ?? [],
       groups: groups.map((g) => {
         const w = result.joined?.worth?.[g.key];
         return {
-          key: g.key, title: groupTitle(g), because: g.why.map(datesInWords), parts: partsOf(g, home), promise: promise(g, today), points: promisePoints(g, today), ...tiesOf(g),
+          key: g.key, title: groupTitle(g), because: g.why.map(datesInWords), parts: partsOf(g, home), promise: score(g), points: points(g), ...tiesOf(g),
           came: !looked ? 'unread' : said.has(g.key) ? 'note' : result.joined?.held?.includes(g.key) ? 'held' : 'passed', ...(w ?? {}), ...(!w && passed.has(g.key) ? { why: passed.get(g.key) } : {}),
           ...(result.joined?.held?.includes(g.key) ? { why: left.find((l) => l.key === g.key && l.why)?.why } : {}),
         };

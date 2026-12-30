@@ -1,5 +1,6 @@
 import { redirect } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
+import { loadRoundUp } from '$lib/brain/roundup.server';
 import { isLegacyLink, legacyTabTarget } from '$lib/daydream/hub';
 import { errMsg } from '$lib/daydream/types';
 import { latestOutcomes } from '$lib/daydream/outcomes.server';
@@ -67,7 +68,15 @@ export const load: PageServerLoad = async ({ url }) => {
     if (extra.length) notes = [...notes, ...extra].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }
 
+  // Sunday's round-up stays readable here for the week after it.
+  const round = await loadRoundUp().catch((err) => {
+    console.error('[daydream] round-up failed:', errMsg(err));
+    return null;
+  });
+
   return {
+    roundUp: round && Date.now() - Date.parse(round.at) < 7 * 86_400_000 ? round : null,
+    roundUpAsked: url.searchParams.has('roundup'),
     commissionEnabled,
     commissions,
     commissionFocus,

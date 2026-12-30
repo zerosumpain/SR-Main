@@ -14,6 +14,7 @@ import { loadFactory, startOfDay } from './factory.server';
 import { readHold } from './hold.server';
 import { noticed } from './noticed.server';
 import { JOBS, processOf, runsWhenHeld } from './processes';
+import { sinceLines } from './roundup.server';
 import { loadRuns } from './runs.server';
 import type { BrainSection, BrainView, NextView } from './types';
 
@@ -120,8 +121,10 @@ export async function loadBrain(sections: readonly BrainSection[], outside: Outs
       return null;
     }
   };
-  const [today, hold, needs, ...read] = await Promise.all([
+  const [today, since, hold, needs, ...read] = await Promise.all([
     soft('today', () => loadToday(now)),
+    // Only with an ambition on: with none, the lines are as they were.
+    soft('since you looked', async () => ((await listAmbitions({ states: ['active'] })).length ? sinceLines(now) : [])),
     soft('hold', readHold),
     soft('the one list', outside.needs),
     ...sections.map((s) => soft(s, () => SECTIONS[s](now, outside) as Promise<unknown>)),
@@ -130,6 +133,7 @@ export async function loadBrain(sections: readonly BrainSection[], outside: Outs
   const lines = [
     ...(today?.on.length ? [{ label: 'On now', text: today.on.slice(0, 3).join(', ') }] : []),
     ...(today?.made ? [{ label: 'Done today', text: `${today.made} ${today.made === 1 ? 'thing' : 'things'} made` }] : []),
+    ...(since ?? []),
   ];
   return {
     at: now.toISOString(),

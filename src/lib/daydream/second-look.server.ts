@@ -1,6 +1,7 @@
 // src/lib/daydream/second-look.server.ts — the runner behind `second-look.ts`.
 
 import { and, desc, eq, gte, inArray, isNotNull, like, ne } from 'drizzle-orm';
+import type { Aim } from '$lib/brain/serves';
 import { db } from '$lib/db';
 import { daydreamThoughts } from '$lib/db/schema';
 import type { NoteCheck, Step } from './looks';
@@ -55,13 +56,15 @@ export interface Checked extends NoteCheck {
   /** The step on it would not do: its button is off, and this is what it says now. */
   step: { next: string | null } | null;
   tokens: { prompt: number; completion: number };
+  /** The ambition it said the note moves, null for none. Absent when it was not asked, or did not answer. */
+  moves?: string | null;
 }
 
 /**
  * Argue with one note, and write down what came of it. Never throws: a check
  * that could not run leaves the note on the page, and says so.
  */
-export async function secondLook(n: ToCheck, opts: { now: Date; research: boolean; answered: string[]; noTools?: boolean; onStep?: (s: Step) => void }): Promise<Checked> {
+export async function secondLook(n: ToCheck, opts: { now: Date; research: boolean; answered: string[]; noTools?: boolean; onStep?: (s: Step) => void; ambitions?: readonly Aim[] }): Promise<Checked> {
   const base = { id: n.id, title: n.title, words: null, step: null, tokens: { prompt: 0, completion: 0 } };
   try {
     const emails = opts.research ? [] : await wholeEmails(n.itemIds).catch(() => []);
@@ -69,7 +72,8 @@ export async function secondLook(n: ToCheck, opts: { now: Date; research: boolea
       note: { kind: n.kind, title: n.title, body: n.body, ownerNote: null, tools: n.tools },
       // The emails first: they are what the cards are a summary of.
       sources: [...emails, ...n.sources],
-      before: { next: n.next, press: n.press, answered: opts.research ? [] : opts.answered },
+      // His ambitions are private: never to a check with the web, nor one that read a stranger's page.
+      before: { next: n.next, press: n.press, answered: opts.research ? [] : opts.answered, ambitions: opts.research || opts.noTools ? [] : opts.ambitions },
       set: opts.research ? 'research' : 'check',
       noTools: opts.noTools,
       now: opts.now,
@@ -91,7 +95,7 @@ export async function secondLook(n: ToCheck, opts: { now: Date; research: boolea
     const [row] = await db.select({ actions: daydreamThoughts.proposedActions }).from(daydreamThoughts).where(eq(daydreamThoughts.id, n.id)).limit(1);
     await db.update(daydreamThoughts).set({ proposedActions: withCheck(step ? withoutStep(row?.actions) : row?.actions, { went, why }) }).where(eq(daydreamThoughts.id, n.id));
     if (went === 'held') await db.update(daydreamThoughts).set({ status: 'suppressed', channel: 'silent', suppressedReason: heldReason(review), updatedAt: new Date() }).where(and(eq(daydreamThoughts.id, n.id), inArray(daydreamThoughts.status, ['new', 'suppressed'])));
-    return { ...base, words, step, tokens: run.tokens, went, verdict: review.verdict, matters: review.matters, why, doubts: review.challenges, opened: emails.length };
+    return { ...base, words, step, tokens: run.tokens, went, verdict: review.verdict, matters: review.matters, why, doubts: review.challenges, opened: emails.length, ...(run.moves ? { moves: run.moves.moves } : {}) };
   } catch (err) {
     console.error(`[daydream] the second look at ${n.id} failed: ${errMsg(err)}`);
     return { ...base, went: wentOf(null, n.pressing), verdict: null, matters: null, why: 'The second look could not be done.', doubts: [], opened: 0 };

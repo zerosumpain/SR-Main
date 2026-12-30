@@ -16,15 +16,20 @@
 //
 // Code does this, for nothing. A model sees only what comes out on top.
 
+import { aboutOne, type Aim } from '$lib/brain/serves';
 import { addDays, isFailedRun, isMarketing, money, writtenToHim, type BacklogItem } from './mail-room';
 
 export const PARTS = ['recent', 'date', 'ask', 'you', 'stake'] as const;
 export type Part = (typeof PARTS)[number];
-export type Points = Record<Part, number>;
+/** And one that only something serving an ambition of his has. */
+export type ShownPart = Part | 'ambition';
+export type Points = Record<Part, number> & { ambition?: number };
 
 /** A date about to pass is worth more than being new: last year's renewal due this week goes before today's receipt. */
-export const PART_MAX: Points = { recent: 28, date: 32, ask: 12, you: 20, stake: 8 };
-export const PART_LABEL: Record<Part, string> = { recent: 'How recent', date: 'A date ahead', ask: 'Asks something', you: 'Written to you', stake: 'Money or a change' };
+export const PART_MAX: Record<ShownPart, number> = { recent: 28, date: 32, ask: 12, you: 20, stake: 8, ambition: 20 };
+export const PART_LABEL: Record<ShownPart, string> = { recent: 'How recent', date: 'A date ahead', ask: 'Asks something', you: 'Written to you', stake: 'Money or a change', ambition: 'Serves an ambition' };
+/** The parts to show for these: the ambition one only where something has it. */
+export const partsShown = (rows: ReadonlyArray<{ points?: Partial<Points> }>): ShownPart[] => (rows.some((r) => r.points?.ambition) ? [...PARTS, 'ambition'] : [...PARTS]);
 
 /** Days in which being recent halves. */
 export const RECENT_HALF_LIFE = 14;
@@ -38,12 +43,13 @@ export const MARKETING = 0.5;
 export const FAILED_RUN = 0.2;
 
 /** The rules in words, for the page. */
-export const PART_RULE: Record<Part, string> = {
+export const PART_RULE: Record<ShownPart, string> = {
   recent: `Up to ${PART_MAX.recent} on the day it arrives, and half as much every ${RECENT_HALF_LIFE} days after. A year on, it is nothing.`,
   date: `Up to ${PART_MAX.date} for a date still ahead: all of it inside three days, less the further off it is. Its age does not matter.`,
   ask: `${PART_MAX.ask} when somebody is waiting on you. With no date on it, that halves every ${ASK_HALF_LIFE} days.`,
   you: `${PART_MAX.you} for an answer to something you wrote, until you write back, and ${DIRECT} when a person wrote to you. Nothing for a machine, a list, or being copied in. It halves every ${ASK_HALF_LIFE} days.`,
   stake: `Up to ${PART_MAX.stake} for the money in it, and for a price or a term that moved.`,
+  ambition: `${PART_MAX.ambition} when it is about one of your ambitions. It halves with age as being recent does, unless a date is still ahead.`,
 };
 
 const DAY_MS = 86_400_000;
@@ -56,14 +62,17 @@ export interface Ranked {
   score: number;
   points: Points;
   /** What earned each, in words. Empty when it earned nothing. */
-  why: Record<Part, string>;
+  why: Record<Part, string> & { ambition?: string };
 }
 
 const inDays = (n: number) => (n === 0 ? 'today' : n === 1 ? 'tomorrow' : n < 0 ? `${-n} day${n === -1 ? '' : 's'} ago` : `in ${n} days`);
 const agoWords = (n: number) => (n <= 0 ? 'Arrived today' : n === 1 ? 'Arrived yesterday' : n < 60 ? `Arrived ${n} days ago` : `Arrived ${Math.round(n / 30)} months ago`);
 
-/** Where one item belongs in the queue, 0 to 100, with its working. */
-export function rankItem(item: BacklogItem, now: Date): Ranked {
+/** What an item says, to look for an ambition in. */
+const textOf = (item: BacklogItem): string => [item.title, item.facts?.summary, ...(item.facts?.asks ?? []).map((a) => a.what), ...(item.facts?.documents ?? []).map((d) => `${d.name} ${d.summary}`)].filter(Boolean).join(' ');
+
+/** Where one item belongs in the queue, 0 to 100, with its working. `aims`: the active ambitions. */
+export function rankItem(item: BacklogItem, now: Date, aims: readonly Aim[] = []): Ranked {
   const today = now.toISOString().slice(0, 10);
   const f = item.facts;
   const age = Math.max(0, -daysTo(item.observedAt.slice(0, 10), today));
@@ -99,7 +108,12 @@ export function rankItem(item: BacklogItem, now: Date): Ranked {
     you: to ? Math.round((to === 'reply' ? PART_MAX.you : DIRECT) * fade(age, ASK_HALF_LIFE) * part) : 0,
     stake: Math.round(Math.min(PART_MAX.stake, cash + (f?.change ? 3 : 0)) * part),
   };
-  return { score: PARTS.reduce((n, p) => n + points[p], 0), points, why };
+  const aim = aims.length ? aboutOne(textOf(item), aims) : null;
+  if (aim) {
+    points.ambition = Math.round(PART_MAX.ambition * (next ? 1 : fade(age, RECENT_HALF_LIFE)) * part);
+    why.ambition = 'About one of your ambitions';
+  }
+  return { score: Math.min(100, PARTS.reduce((n, p) => n + points[p], points.ambition ?? 0)), points, why };
 }
 
 /** Highest first. Level ones by sender, so what one firm has been doing lands on one table; then the newest. */

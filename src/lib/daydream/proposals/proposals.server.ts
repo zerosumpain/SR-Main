@@ -5,11 +5,13 @@
 // minutes (`heartbeat/activities/daydream-propose.ts`).
 
 import { and, desc, eq, gte, inArray, like, or, sql } from 'drizzle-orm';
+import { activeNow } from '$lib/brain/ambitions.server';
 import { db } from '$lib/db';
 import { daydreamThoughts, heartbeatActions } from '$lib/db/schema';
 import { deleteFromExtracted, getFromExtracted, postToExtracted } from '$lib/server/extracted-app';
 import { getSetting, setSetting } from '$lib/server/models/settings';
 import { notifyOwner } from '$lib/server/notify';
+import { roundUpDay } from '../act/loops';
 import { chasesToday } from '../act/loops.server';
 import { noteAct } from '../act/plan';
 import { solutionView } from '../act/solution';
@@ -169,6 +171,9 @@ export async function lookIn(r: Row, now: Date): Promise<{ came: Came; rang: boo
   await keep(r.id, (a) => withThinking(withoutStep(a), { ...done, state: 'ready', proposal }), { ...words, verified: true, ...(proposal.by ? { relevantUntil: dayToStored(proposal.by) } : {}) });
   const room = t.by === 'john' || DAILY_RAISE_CAP - (await countRaisedToday(now)) - (await chasesToday(now).catch(() => 0)) > 0;
   if (!room) return { came: 'ready', rang: false };
+  // With an ambition on, one begun by itself speaks now only when its date runs out before Sunday's round-up.
+  const beforeSunday = !!proposal.by && proposal.by >= localDay(now) && proposal.by <= roundUpDay(now);
+  if (t.by !== 'john' && !beforeSunday && (await activeNow()).length) return { came: 'ready', rang: false };
   const sent = await notifyOwner({
     category: 'daydream', title: words.title, body: proposal.recommendation, url: noteHref(r.id), dedupeKey: `${r.dedupeKey}:proposal:${t.at}`, channels: DAYDREAM_CHANNELS, data: { thoughtId: r.id, kind: r.kind, proposal: true },
   });

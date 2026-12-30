@@ -3,7 +3,7 @@ import { shouldWait } from '$lib/heartbeat/idle';
 import { listChatJobs } from '$lib/jkai/chat/activity';
 import { aheadOfTheDay, quotaGuard, type Depth } from '$lib/daydream/budget';
 import { patienceMs } from '$lib/daydream/pace';
-import { loadPace } from '$lib/daydream/pace.server';
+import { loadPace, sitsOut } from '$lib/daydream/pace.server';
 import { resolveDaydreamModel } from '$lib/daydream/model';
 import { runThink } from '$lib/daydream/think/run';
 import { SETTINGS_ENABLED_KEY, errMsg } from '$lib/daydream/types';
@@ -46,6 +46,9 @@ const ROUNDS_BY_DEPTH: Record<Depth, number> = { minimal: 2, standard: 3, deep: 
  * A note reaches his phone only when its item is time-critical
  * (`timeCritical`), inside the same daily allowance as every other daydream
  * note; the rest wait in the Mail room and the Sunday digest.
+ *
+ * With an ambition on it looks half as often, to pay for the looks at it. A
+ * time-critical item does not wait: the other wakes take those and nothing else.
  *
  * Spends the same Codex caps as the think loop — in `SPENDING_ACTIONS`, and
  * `details.quota` below is load-bearing.
@@ -91,11 +94,15 @@ export const daydreamMail: ActivityHandler = {
     }
     const filed = queue.file.length;
     const filedBit = filed ? ` · ${filed} filed without a look` : '';
-    let order = seatsFirst(queue.rows, seatsOf(cfg));
+    // With an ambition on, every other wake takes only what cannot wait, so no date is met later than it was.
+    const datedOnly = !ctx.asked && (await sitsOut(ctx.action, now));
+    const waiting = datedOnly ? queue.rows.filter((r) => r.critical) : queue.rows;
+    const turn = datedOnly ? { datedOnly: true } : {};
+    let order = seatsFirst(waiting, seatsOf(cfg));
     let rows = order.slice(0, seatsOf(cfg));
     const more = (id: string) => queue.repeats.get(id) ?? [];
     if (rows.length === 0) {
-      return { outcome: 'skipped', summary: `nothing waiting${filedBit}`, details: { filed } };
+      return { outcome: 'skipped', summary: `${datedOnly && queue.rows.length ? 'looked at half as often while you have an ambition on' : 'nothing waiting'}${filedBit}`, details: { filed } };
     }
 
     const model = await resolveDaydreamModel();
@@ -110,7 +117,7 @@ export const daydreamMail: ActivityHandler = {
     // allowance, and at a fast pace it would all be gone by eight in the
     // morning. So once the day is ahead of its share, only what is new is looked at.
     if (!ctx.asked && aheadOfTheDay(budget)) {
-      order = seatsFirst(queue.rows.filter((r) => !r.older), seatsOf(cfg));
+      order = seatsFirst(waiting.filter((r) => !r.older), seatsOf(cfg));
       rows = order.slice(0, seatsOf(cfg));
       if (rows.length === 0) return { outcome: 'skipped', summary: `nothing new; ${queue.older} older ones wait, to leave some of today's allowance for later${filedBit}`, details: { budget, filed } };
     }
@@ -129,7 +136,7 @@ export const daydreamMail: ActivityHandler = {
         onCheck: live.checking,
       });
     } catch (err) {
-      return { outcome: 'error', summary: errMsg(err) };
+      return { outcome: 'error', summary: errMsg(err), details: turn };
     } finally {
       await live.close();
     }
@@ -197,6 +204,7 @@ export const daydreamMail: ActivityHandler = {
         ...rest,
         items: rows.length,
         filed,
+        ...turn,
         // Drawn by /jkai/daydreams/working.
         look,
       },

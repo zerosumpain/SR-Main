@@ -7,6 +7,7 @@
 // figure nobody gave it, and that the worth clears the bar for that kind of stake.
 // What does not clear it is kept as "looked at and left", for him to see if he asks.
 
+import type { Aim } from '$lib/brain/serves';
 import type { EvidenceRef } from '../snapshot-types';
 import { groupTitle, type Group } from './join';
 import { pairKey } from './lift';
@@ -34,7 +35,7 @@ export interface Weighed {
 }
 
 export type Judged =
-  | { ok: true; key: string; stake: Stake; worth: number; weighed: Weighed; critical: boolean; evidence: EvidenceRef[] }
+  | { ok: true; key: string; stake: Stake; worth: number; weighed: Weighed; critical: boolean; /** The soonest day in the group. */ by?: string | null; evidence: EvidenceRef[] }
   | { ok: false; reason: string; left?: Left; weighed?: Weighed };
 
 export interface JoinedRules {
@@ -54,7 +55,7 @@ export const meets = (g: Pick<Group, 'traces'>): string[] => { const k = pairKey
 
 const partNote = (t: Trace): string => JSON.stringify({ title: t.title.slice(0, 120), href: t.href, ...(t.quiet ? { quiet: true } : {}) });
 
-export function joinedRules(groups: readonly Group[], votes: Votes, today: string): JoinedRules {
+export function joinedRules(groups: readonly Group[], votes: Votes, today: string, aims: readonly Aim[] = []): JoinedRules {
   const items = groups.flatMap((g, n) =>
     g.traces.map((t, i) => ({ id: `${n}#${t.ref}`, ref: t.ref, text: `Group ${n + 1}${i === 0 ? `${isLongShot(g) ? ' LONG SHOT' : ''} (${g.why.join('; ')})` : ''}\n${t.text}${aboutLine(t)}` })),
   );
@@ -77,12 +78,12 @@ export function joinedRules(groups: readonly Group[], votes: Votes, today: strin
       if (!said) return { ok: false, reason: 'does not say what it is worth' };
       const invented = madeUp(said.why, citedText);
       if (invented.length) return { ok: false, reason: `its worth gives ${invented.join(', ')}, which is on no card` };
-      const worth = worthOf(said, promise(best.g, today));
+      const worth = worthOf(said, promise(best.g, today, aims));
       const bar = barFor(said.stake, votes);
       const weighed: Weighed = { worth, bar, stake: said.stake, why: said.why };
       if (worth < bar) return { ok: false, reason: `worth ${worth}, under ${bar} for ${said.stake}`, left: { key: best.g.key, title, why: said.why, worth }, weighed };
       return {
-        ok: true, key: best.g.key, stake: said.stake, worth, weighed, critical: rings(worth, nextDay(best.g, today), today),
+        ok: true, key: best.g.key, stake: said.stake, worth, weighed, critical: rings(worth, nextDay(best.g, today), today), by: nextDay(best.g, today),
         evidence: [
           { kind: WORTH_EVIDENCE_KIND, id: `${said.stake}:${worth}`, note: said.why },
           ...(best.g.ties?.length ? [{ kind: BASIS_EVIDENCE_KIND, id: best.g.ties.join('+'), note: meets(best.g).join(' ') }] : []),
@@ -124,13 +125,13 @@ export function signature(g: Group): string {
  * stand. Best first. One seat is a long shot's whenever there is one with as much to lose, if it were right, so a kind of
  * tie with a poor record can still turn out to be right.
  */
-export function toJudge(groups: readonly Group[], state: JoinedState, today: string, opts: { limit: number; min: number }): Group[] {
+export function toJudge(groups: readonly Group[], state: JoinedState, today: string, opts: { limit: number; min: number; aims?: readonly Aim[] }): Group[] {
   const waiting = groups
-    .map((g) => ({ g, p: promise(g, today) }))
+    .map((g) => ({ g, p: promise(g, today, opts.aims) }))
     .filter(({ g }) => state.judged[g.key]?.sig !== signature(g))
     .sort((a, b) => b.p - a.p || b.g.strength - a.g.strength);
   const good = waiting.filter((x) => !isLongShot(x.g) && x.p >= opts.min);
-  const shot = waiting.find((x) => isLongShot(x.g) && promise({ ...x.g, relevance: 1 }, today) >= opts.min);
+  const shot = waiting.find((x) => isLongShot(x.g) && promise({ ...x.g, relevance: 1 }, today, opts.aims) >= opts.min);
   return [...good.slice(0, shot && opts.limit > 1 ? opts.limit - 1 : opts.limit), ...(shot && (opts.limit > 1 || !good.length) ? [shot] : [])].map(({ g }) => g);
 }
 

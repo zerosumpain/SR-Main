@@ -243,6 +243,17 @@ export function timeCritical(item: BacklogItem, now: Date): boolean {
   return fresh && person && item.facts.asks.some((a) => a.waitingOn === 'me');
 }
 
+/** The soonest deadline that makes it time-critical, or null: it is a person waiting, or nothing dated. */
+export function deadlineOf(item: BacklogItem, now: Date): string | null {
+  if (!item.facts) return null;
+  const from = addDays(now.toISOString().slice(0, 10), -OVERDUE_DAYS);
+  const days = [
+    item.needsAction ? (item.actionBy ?? item.facts.action?.by) : null,
+    ...(MONEY_CATEGORIES.has(item.facts.category) ? item.facts.dates.filter((d) => ['due', 'expiry', 'renewal'].includes(d.kind)).map((d) => d.date) : []),
+  ];
+  return days.filter((d): d is string => !!d && d >= from).sort()[0] ?? null;
+}
+
 /** Why a backlog note did not go out and is not in the Inbox: it lives in the Mail room. */
 export const MAIL_ROOM_REASON = 'room: mail';
 export const MAIL_ROOM_PATH = '/jkai/daydreams/mail';

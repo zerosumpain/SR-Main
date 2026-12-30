@@ -143,3 +143,22 @@ describe('what came of it', () => {
     expect(days.map((d) => [d.day, d.matters.length])).toEqual([['2027-03-05', 1], ['2027-03-04', 0]]);
   });
 });
+
+describe('with an ambition', () => {
+  const aims = [{ id: 'a1', words: 'Play a whole piece on the piano without stopping' }];
+  const lodge = note({});
+  const tuner = note({ id: 'n2', title: 'A piano tuner is free on Friday', summary: 'He has one slot.' });
+
+  it('puts what moves it higher, and says why', () => {
+    const [first, second] = tableOf({ needs: [], notes: [lodge, tuner], earlier: [], votes: {}, now: NOW, aims });
+    expect([first.id, first.points.ambition, second.points.ambition]).toEqual(['note:n2', 16, undefined]);
+  });
+  it('changes nothing with none', () => {
+    const without = tableOf({ needs: [], notes: [lodge, tuner], earlier: [], votes: {}, now: NOW });
+    expect(without).toEqual(tableOf({ needs: [], notes: [lodge, tuner], earlier: [], votes: {}, now: NOW, aims: [] }));
+    expect(without.some((c) => 'ambition' in c.points)).toBe(false);
+    const ask = (ambitions?: string) => askFor({ table: without, context: [], profile: [], before: [], now: NOW, mark: 'M', ambitions }).prompt;
+    expect(ask('')).toBe(ask());
+    expect(ask('[a1] piano')).toContain('WHAT HE IS WORKING TOWARDS');
+  });
+});

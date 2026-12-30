@@ -23,6 +23,7 @@
 //     bank can say it happened.
 //   • Anything unrecognised is unclear, never holds.
 
+import { movesLines, type Aim } from '$lib/brain/serves';
 import { hasLedgerLine } from './spend/ledger';
 import { lessonLines, type Lesson } from './lessons';
 
@@ -108,6 +109,8 @@ export interface BeforeHim {
   press: string | null;
   /** What he said to earlier ones, newest first. */
   answered: string[];
+  /** What he is working towards, when he has said. */
+  ambitions?: readonly Aim[];
 }
 
 const WORTH_DOUBTS = [
@@ -129,6 +132,7 @@ export function redTeamPrompt(opts: {
 }): string {
   const money = isMoneyClaim(opts.note);
   const b = opts.before ?? null;
+  const aims = b?.ambitions ?? [];
   return [
     "You are checking a note that jkai — John's assistant — wrote for him. Your job is to try to prove the note WRONG. You are its sceptic, not its author.",
     `Today is ${opts.today} (Europe/London).`,
@@ -161,6 +165,7 @@ export function redTeamPrompt(opts: {
           'Doubts about its worth. Test the ones that could sink it:',
           ...WORTH_DOUBTS.map((d) => `  - ${d}`),
           ...(b.answered.length ? ['What he said to earlier ones. A no was to that one only, unless it says "fewer like this":', ...b.answered.map((a) => `  - ${a}`)] : []),
+          ...(aims.length ? [...movesLines(aims), 'That is not a doubt: answer it in "moves", never in challenges. A note that moves none is judged as before. Moving one is gaining something real.'] : []),
           '',
         ]
       : []),
@@ -181,7 +186,7 @@ export function redTeamPrompt(opts: {
         ]
       : []),
     'Reply with ONE JSON object and nothing else:',
-    `{"claim":"...","challenges":[{"doubt":"...","finding":"...","survives":true}],"verdict":"holds|wrong|unclear",${b ? '"matters":"yes|no|unsure","better":{"title":"...","body":"..."},"step":null,' : ''}"reasoning":"...","lesson":"..."}`,
+    `{"claim":"...","challenges":[{"doubt":"...","finding":"...","survives":true}],"verdict":"holds|wrong|unclear",${b ? `"matters":"yes|no|unsure","better":{"title":"...","body":"..."},"step":null,${aims.length ? '"moves":"<id>" or null,' : ''}` : ''}"reasoning":"...","lesson":"..."}`,
     ...(b
       ? [
           'A note is NOT wrong because a detail in it is. If the main thing stands and a detail does not (a date it mentions in passing, a reason, a name), say "holds", mark that doubt "side":true, and give "better" without the detail. If the main thing is wrong, matters is "no".',

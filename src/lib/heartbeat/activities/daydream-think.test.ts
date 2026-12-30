@@ -1,12 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const h = vi.hoisted(() => ({ live: [] as string[], last: null as Date | null, asked: 0, chased: 0, active: false, due: null as null | { id: string }, looked: [] as string[], skips: false }));
+const h = vi.hoisted(() => ({ live: [] as string[], last: null as Date | null, asked: 0, chased: 0, active: false, aims: [] as object[], due: null as null | { id: string }, dues: 0, looked: [] as string[], skips: false }));
 
 vi.mock('$lib/daydream/think/notes.server', () => ({ lastThinkAt: vi.fn(async () => h.last) }));
-vi.mock('$lib/brain/ambitions.server', () => ({ dueAmbition: vi.fn(async () => h.due) }));
+vi.mock('$lib/brain/ambitions.server', () => ({ activeNow: vi.fn(async () => h.aims), dueAmbition: vi.fn(async () => { h.dues++; return h.due; }) }));
 vi.mock('$lib/brain/look.server', () => ({
-  lookAt: vi.fn(async (a: { id: string }) => {
+  lookAt: vi.fn(async (a: { id: string }, _now: Date, o: { onStart?: () => void }) => {
     h.looked.push(a.id);
+    if (!h.skips) o.onStart?.();
     return h.skips ? { looked: false, said: 'Rested', weighed: 0 } : { looked: true, said: 'Nothing new', weighed: 10 };
   }),
 }));
@@ -42,6 +43,8 @@ beforeEach(() => {
   h.chased = 0;
   h.active = false;
   h.due = null;
+  h.aims = [];
+  h.dues = 0;
   h.looked = [];
   h.skips = false;
 });
@@ -83,24 +86,45 @@ describe('one question a slot', () => {
 });
 
 describe('a slot for an ambition', () => {
-  // With four-hour slots counted from the start of 1970, the fifth of this day's is the open one.
+  // With four-hour slots counted from the start of 1970, one of this day's is the open one.
   const slot = (iso: string) => Math.floor(Date.parse(iso) / (4 * 3_600_000)) % 5;
-  const times = ['00', '04', '08', '12', '16', '20'].map((h) => `2026-12-23T${h}:01:00Z`);
+  const times = ['00', '04', '08', '12', '16'].map((h) => `2026-12-23T${h}:01:00Z`);
+  const theirs = times.find((t) => slot(t) !== 4)!;
 
-  it('goes to the one that is due, four times in five', async () => {
+  it('asks its question in every slot when no ambition is on', async () => {
     h.due = { id: 'a1' };
-    const theirs = times.find((t) => slot(t) !== 4)!;
-    expect(await run(theirs)).toMatchObject({ outcome: 'ok', details: { ambition: 'a1' } });
-    expect([h.looked, h.asked]).toEqual([['a1'], 0]);
-    const open = times.find((t) => slot(t) === 4)!;
-    await run(open);
-    expect([h.looked, h.asked]).toEqual([['a1'], 1]);
+    for (const t of times) await run(t);
+    expect([h.asked, h.dues, h.looked]).toEqual([5, 0, []]);
   });
 
-  it('asks its own question when the look did not happen', async () => {
+  it('gives four in five to the one that is due, and keeps the fifth open', async () => {
+    h.aims = [{}];
+    h.due = { id: 'a1' };
+    expect(await run(theirs)).toMatchObject({ outcome: 'ok', details: { ambition: 'a1' } });
+    for (const t of times.filter((x) => x !== theirs)) await run(t);
+    expect([h.looked.length, h.asked]).toEqual([4, 1]);
+  });
+
+  it('shows that it is looking, without saying at what', async () => {
+    h.aims = [{}];
+    h.due = { id: 'a1' };
+    await run(theirs);
+    expect(h.live).toEqual(['open One of your ambitions', 'close']);
+  });
+
+  it('leaves the slot empty and says so when none is due', async () => {
+    h.aims = [{}];
+    const out = await run(theirs);
+    expect(out).toMatchObject({ outcome: 'skipped' });
+    expect(out.summary).toContain('none is due');
+    expect([h.asked, h.chased]).toEqual([0, 1]);
+  });
+
+  it('asks nothing else when the look did not happen', async () => {
+    h.aims = [{}];
     h.due = { id: 'a1' };
     h.skips = true;
-    await run(times.find((t) => slot(t) !== 4)!);
-    expect(h.asked).toBe(1);
+    expect(await run(theirs)).toMatchObject({ outcome: 'skipped' });
+    expect(h.asked).toBe(0);
   });
 });

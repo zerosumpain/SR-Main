@@ -104,3 +104,26 @@ describe('systemPrompt', () => {
     expect(systemPrompt({ ...base, question: health, set: 'private' })).toMatch(/ALREADY SAID[\s\S]*Canva charged twice/);
   });
 });
+
+describe('what he is working towards', () => {
+  const lines = '[a1] “Play a whole piece on the piano without stopping” Where it stands: Two pages in.';
+  const health = questionForSlot(0);
+  const research = questionForSlot(6);
+
+  it('changes nothing in the prompt when there is none', () => {
+    expect(systemPrompt({ ...base, question: health, set: 'private', ambitions: '' })).toBe(systemPrompt({ ...base, question: health, set: 'private' }));
+    expect(systemPrompt({ ...base, question: health, set: 'private' })).not.toContain('HIS AMBITIONS');
+  });
+  it('goes into a private cycle before what is worth saying, and puts it first', () => {
+    const p = systemPrompt({ ...base, question: health, set: 'private', ambitions: lines });
+    expect(p.indexOf(lines)).toBeGreaterThan(0);
+    expect(p.indexOf(lines)).toBeLessThan(p.indexOf('WHAT IS WORTH SAYING'));
+    expect(p).toContain('A chore is not worth a note');
+    expect(p).toContain('"ambition":null');
+    expect(p).not.toContain('LEAD WITH THE STEP');
+    expect(p).not.toContain('get something DONE');
+  });
+  it('never reaches a research cycle', () => {
+    expect(systemPrompt({ ...base, question: research, set: 'research', ambitions: lines })).toBe(systemPrompt({ ...base, question: research, set: 'research' }));
+  });
+});

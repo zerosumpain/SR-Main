@@ -15,8 +15,9 @@
 // The bar moves with what he says about earlier ones, for each kind of stake:
 // turning down joins about plans raises it for plans and for nothing else.
 
+import { aboutOne, type Aim } from '$lib/brain/serves';
 import { PASSED_ASK, type JoinPoints } from '../looks';
-import { RECENT_HALF_LIFE, fade } from '../rank';
+import { PART_MAX, RECENT_HALF_LIFE, fade } from '../rank';
 import { barFrom, type VoteCount } from '../scoring';
 import { figuresIn } from '../think/subjects';
 import { contextsInWords } from './context';
@@ -51,14 +52,16 @@ function near(g: Group): number {
  * things say each on their own, so they count only as far as the things belong
  * together: one email set beside two papers that had nothing to do with it scored 78 of its 90 by itself.
  */
-export function promisePoints(g: Group, today: string): JoinPoints {
+export function promisePoints(g: Group, today: string, aims: readonly Aim[] = []): JoinPoints {
   const next = nextDay(g, today);
   const ahead = next ? daysTo(next, today) : null;
   // A cover limit or a budget is nothing to lose (`money.ts`).
   const money = Math.max(0, ...g.traces.flatMap((t) => t.amounts.filter((a) => a.role !== 'bound').map((a) => Math.abs(a.minor))));
   const part = (n: number) => Math.round(n * (g.relevance ?? 1));
   const newest = Math.min(...g.traces.map((t) => Math.abs(daysTo(t.day, today))));
+  const aimed = aims.length && aboutOne(g.traces.map((t) => `${t.title} ${t.text}`).join(' '), aims);
   return {
+    ...(aimed ? { ambition: part(PART_MAX.ambition) } : {}),
     // The newest of them: an old booking matters again when something about it arrives.
     recent: part(12 * fade(newest, RECENT_HALF_LIFE)),
     date: part(ahead === null ? 0 : ahead <= 7 ? 28 : ahead <= 30 ? 20 : ahead <= 90 ? 10 : 4),
@@ -72,11 +75,11 @@ export function promisePoints(g: Group, today: string): JoinPoints {
 }
 
 /** 0 to 100. Nothing here is a judgement: it is what there is to lose. */
-export function promise(g: Group, today: string): number {
-  const p = promisePoints(g, today);
+export function promise(g: Group, today: string, aims: readonly Aim[] = []): number {
+  const p = promisePoints(g, today, aims);
   // Nothing ahead and nothing new is history, however well it matches.
   const history = p.date === 0 && Math.min(...g.traces.map((t) => Math.abs(daysTo(t.day, today)))) > 7 ? 20 : 0;
-  return Math.max(0, Math.min(100, p.recent + p.date + p.ask + (p.you ?? 0) + p.stake + (p.near ?? 0) + p.fit - history));
+  return Math.max(0, Math.min(100, p.recent + p.date + p.ask + (p.you ?? 0) + p.stake + (p.near ?? 0) + p.fit + (p.ambition ?? 0) - history));
 }
 
 export interface SaidWorth {

@@ -11,7 +11,7 @@
   import { onMount, type Snippet } from 'svelte';
   import Bar from './Bar.svelte';
   import WhenWhere from './WhenWhere.svelte';
-  import { WEIGHT, WEIGHTS, gap, handedOut, livesIn, marks, oddsInWords, planOf, ruleOf, whereIs, type Thing, type Weight } from '$lib/daydream/engine';
+  import { SOMETIMES, WEIGHT, WEIGHTS, gap, handedOut, livesIn, marks, oddsInWords, planOf, ruleOf, whereIs, type Thing, type Weight } from '$lib/daydream/engine';
   import { CAME_WORDS } from '$lib/daydream/looks';
   import { PART_MAX } from '$lib/daydream/rank';
 
@@ -48,7 +48,7 @@
   const sums = $derived(handedOut(things, plan, t));
   const streams = $derived([...new Set(things.flatMap((x) => x.streams))]);
   /** The weights this kind of look uses: how well they fit, and time and place, are only for things that go together. */
-  const weights = $derived(WEIGHTS.filter((w) => (w !== 'fit' && w !== 'near') || things.some((x) => x.segs.some((s) => s.weight === w))));
+  const weights = $derived(WEIGHTS.filter((w) => !SOMETIMES.has(w) || things.some((x) => x.segs.some((s) => s.weight === w))));
   const setOut = (s: string) => things.filter((x, i) => x.streams.includes(s) && t >= plan.things[i].out).length;
   const keptNow = $derived(things.filter((x, i) => x.came === 'note' && at[i].where.at === 'decided').length);
   const decidedNow = $derived(at.filter((a) => a.where.at === 'decided').length);

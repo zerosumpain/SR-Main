@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LOOK_SECONDS, STOCK_PACE, STOPS, looksADay, pacesFor, paceWords, patienceMs, readPace } from './pace';
+import { LOOK_SECONDS, STOCK_PACE, STOPS, looksADay, pacesFor, paceWords, patienceMs, readPace, tooSoon } from './pace';
 import { THINK_CADENCE_MS } from './think/questions';
 import { partOf, pctWords, weigh } from './usage';
 
@@ -47,5 +47,19 @@ describe('daydream’s part of the allowance', () => {
   });
   it('never rounds something used down to nothing', () => {
     expect([0, 0.04, 0.44, 9.96, 12.4].map(pctWords)).toEqual(['0%', 'under 0.1%', '0.4%', '10%', '12%']);
+  });
+});
+
+describe('with an ambition on', () => {
+  it('runs the two quick looks half as often, and leaves its own question alone', () => {
+    const slow = pacesFor(STOCK_PACE, true);
+    expect(slow).toEqual({ ...pacesFor(STOCK_PACE), mail: 3_600, joined: 7_200 });
+    expect(pacesFor(STOCK_PACE, false)).toEqual(pacesFor(STOCK_PACE));
+    expect(paceWords(pacesFor(86_400, true).mail)).toBe('Every 2 days');
+  });
+  it('sits out the wake after a look, and takes the one after that', () => {
+    const last = new Date('2026-12-30T10:00:00Z');
+    expect(tooSoon(last, new Date('2026-12-30T10:30:00Z'), 1_800)).toBe(true);
+    expect(tooSoon(last, new Date('2026-12-30T10:59:30Z'), 1_800)).toBe(false);
   });
 });

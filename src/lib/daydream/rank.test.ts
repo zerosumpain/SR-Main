@@ -56,7 +56,7 @@ describe('what is looked at first', () => {
   });
   it('adds up to what it shows, and never past each maximum', () => {
     const r = rankItem(item('a', '2026-12-25', { needsAction: true, actionBy: '2026-12-26' }, { amounts: [{ label: 'x', minor: 90_000, currency: 'GBP' }], change: { what: 'Price', from: '1', to: '2' }, sentTo: 'reply' }), now);
-    expect(r.points).toEqual(PART_MAX);
+    expect(r.points).toEqual({ ...PART_MAX, ambition: undefined });
     expect(r.score).toBe(100);
     expect(PARTS.every((p) => r.why[p])).toBe(true);
   });
@@ -95,5 +95,21 @@ describe('who gets a seat', () => {
   });
   it('does not take everybody at one mail firm for one sender', () => {
     expect(ids(seatsFirst(rows('gmail.com', 'gmail.com', 'gmail.com', 'bank.test', null), 3))).toEqual(['0', '1', '2', '3', '4']);
+  });
+});
+
+describe('something about an ambition', () => {
+  const aims = [{ id: 'a1', words: 'Play a whole piece on the piano without stopping' }];
+  const tuner = item('a', '2026-12-25', { title: 'A piano tuner near you' });
+  it('scores for it, and says so', () => {
+    const r = rankItem(tuner, now, aims);
+    expect(r.points.ambition).toBe(PART_MAX.ambition);
+    expect(r.score).toBe(rankItem(tuner, now).score + PART_MAX.ambition);
+    expect(r.why.ambition).toBeTruthy();
+  });
+  it('changes nothing with none, or for anything else', () => {
+    expect(rankItem(tuner, now, [])).toEqual(rankItem(tuner, now));
+    expect(rankItem(item('b', '2026-12-25'), now, aims)).toEqual(rankItem(item('b', '2026-12-25'), now));
+    expect('ambition' in rankItem(tuner, now).points).toBe(false);
   });
 });

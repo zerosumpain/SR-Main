@@ -250,6 +250,19 @@ export async function dueAmbition(now: Date): Promise<Ambition | null> {
   return row ? toAmbition(row) : null;
 }
 
+/**
+ * The active ones, for an engine to read. Soft: when they cannot be read there
+ * are none, and everything runs as it does with none said.
+ */
+export async function activeNow(): Promise<Ambition[]> {
+  try {
+    return await listAmbitions({ states: ['active'] });
+  } catch (err) {
+    console.error('[brain] the ambitions not read:', err instanceof Error ? err.message : err);
+    return [];
+  }
+}
+
 export async function ambitionLines(): Promise<string> {
   return linesOf(await listAmbitions({ states: ['active'] }));
 }

@@ -137,6 +137,8 @@ export interface ShelfInput {
   explanation?: string;
   createdAt: Date;
   relevantUntil?: Date | null;
+  /** The ambition it serves. It is evidence for that, and does not go stale by age. */
+  ambitionId?: string | null;
 }
 
 export function shelfOf(row: ShelfInput): Shelf {
@@ -174,6 +176,8 @@ function weeks(n: number): string {
 export function stalenessOf(row: ShelfInput, opts: { stage: string; now: Date }): Staleness | null {
   if (opts.stage !== 'spotted') return null;
   const shelf = shelfOf(row);
+  // Only a real day ahead of the one it was written on retires a note that serves an ambition.
+  if (row.ambitionId && (shelf.basis === 'age' || shelf.until <= localDayOf(row.createdAt))) return null;
   const today = localDayOf(opts.now);
   if (today <= shelf.until) return null;
   const why =

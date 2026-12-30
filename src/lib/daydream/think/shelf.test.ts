@@ -119,3 +119,15 @@ describe('sweepDue', () => {
     expect(sweepDue(null, at('2027-01-01T08:00:00Z'))).toBe(false);
   });
 });
+
+describe('a note that serves an ambition', () => {
+  const base = { kind: 'think_suggest', title: 'A piano tuner', narrative: 'He is taking new people.', explanation: '', evidence: [], createdAt: at('2026-10-01T09:00:00Z') };
+  const later = { stage: 'spotted', now: at('2026-10-20T09:00:00Z') };
+  it('does not go stale by age', () => {
+    expect(stalenessOf(base, later)).not.toBeNull();
+    expect(stalenessOf({ ...base, ambitionId: 'a1' }, later)).toBeNull();
+  });
+  it('still does once a day it gave has passed', () => {
+    expect(stalenessOf({ ...base, ambitionId: 'a1', relevantUntil: at('2026-10-05T12:00:00Z') }, later)).not.toBeNull();
+  });
+});

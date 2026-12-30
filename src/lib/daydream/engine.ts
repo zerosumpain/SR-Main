@@ -14,7 +14,7 @@ import type { Came, JoinPoints, Look, LookNow, LookPart } from './looks';
 import { PART_RULE, type Points } from './rank';
 
 /** In the order they are stacked: neighbours that a colour-blind reader can tell apart (dataviz validator, 2026-12-26: `near` between `fit` and `date` parts the two that were closest; `you` between `ask` and `stake` leaves the closest pair as it was). */
-export const WEIGHTS = ['fit', 'near', 'date', 'recent', 'ask', 'you', 'stake'] as const;
+export const WEIGHTS = ['fit', 'near', 'date', 'recent', 'ask', 'you', 'stake', 'ambition'] as const;
 export type Weight = (typeof WEIGHTS)[number];
 
 /** One paint, one weight, everywhere daydream draws a score. Paints from sr-grounds.css; `on` is what is written on it. */
@@ -26,7 +26,10 @@ export const WEIGHT: Record<Weight, { label: string; short: string; paint: strin
   ask: { label: 'Asks something', short: 'Asks', paint: 'var(--c-pale)', on: 'var(--c-ink)' },
   you: { label: 'Written to you', short: 'To you', paint: 'var(--c-burnt)', on: 'var(--c-paper)' },
   stake: { label: 'Money or a change', short: 'Money', paint: 'var(--c-rust)', on: 'var(--c-paper)' },
+  ambition: { label: 'Serves an ambition', short: 'Aim', paint: 'var(--c-deep)', on: 'var(--c-paper)' },
 };
+/** Drawn only where something has some: the two a join has, and the one for an ambition. */
+export const SOMETIMES: ReadonlySet<Weight> = new Set(['fit', 'near', 'ambition']);
 
 /** What each gives to things that go together (`joined/worth.ts`, `promisePoints`), in words. */
 const JOIN_RULE: Record<Weight, string> = {
@@ -37,6 +40,7 @@ const JOIN_RULE: Record<Weight, string> = {
   ask: '18 when one of them asks something of you.',
   you: '14 when one of them answers something you wrote, and 8 when a person wrote one of them to you.',
   stake: 'Up to 16, by the most money paid or owed in any one of them (a limit or a budget is not money you stand to lose), and 12 more when a price or a term in one has changed.',
+  ambition: '20 when what they share is about one of your ambitions.',
 };
 export const ruleOf = (w: Weight, joined: boolean): string => (joined || w === 'fit' || w === 'near' ? JOIN_RULE[w] : PART_RULE[w]);
 

@@ -5,6 +5,9 @@
 // results, so a busy evening does not hold a chase past its date.
 
 import { and, desc, eq, gte, inArray, isNull, sql } from 'drizzle-orm';
+import { activeNow } from '$lib/brain/ambitions.server';
+import { roundUpText } from '$lib/brain/roundup';
+import { gatherRoundUp, keepRoundUp } from '$lib/brain/roundup.server';
 import { db } from '$lib/db';
 import { appSettings, daydreamThoughts } from '$lib/db/schema';
 import { notifyOwner } from '$lib/server/notify';
@@ -94,8 +97,10 @@ export async function chaseOpenLoops(now = new Date()): Promise<{ chased: number
     .limit(200);
 
   const chased = new Set(state.chases.map((c) => c.id));
+  // With an ambition on, only a date running out is worth a second word (`think/ring.ts`).
+  const datedOnly = (await activeNow()).length > 0;
   const due = rows
-    .filter((r): r is typeof r & { deliveredAt: Date } => !!r.deliveredAt)
+    .filter((r): r is typeof r & { deliveredAt: Date } => !!r.deliveredAt && (!datedOnly || !!r.relevantUntil))
     .map((r): LoopRow => ({ id: r.id, title: r.title, narrative: r.narrative, actions: r.actions, deliveredAt: r.deliveredAt, until: r.relevantUntil ? localDayOf(r.relevantUntil) : null }))
     .filter((r) => chaseDue(r, { now, today, chased }))
     .sort(chaseOrder);
@@ -128,11 +133,38 @@ export async function chaseOpenLoops(now = new Date()): Promise<{ chased: number
   return { chased: sent, due: due.length };
 }
 
+/** With an ambition on, the same Sunday message is the round-up (`$lib/brain/roundup`): the push says it is ready, the feed page holds it. */
+async function sendRoundUp(week: string, now: Date, siteNews: (since: Date) => Promise<string[]>): Promise<boolean> {
+  const ideas = await db
+    .select({ title: daydreamThoughts.title })
+    .from(daydreamThoughts)
+    .where(and(THINK_KIND, eq(daydreamThoughts.suppressedReason, SITE_IDEA_REASON), isNull(daydreamThoughts.feedback), gte(daydreamThoughts.createdAt, new Date(now.getTime() - 7 * 86_400_000))))
+    .orderBy(desc(daydreamThoughts.createdAt))
+    .limit(3);
+  const news = await siteNews(new Date(now.getTime() - 7 * 86_400_000)).catch((err) => {
+    console.error('[daydream] round-up: site news not read:', err instanceof Error ? err.message : err);
+    return [] as string[];
+  });
+  const round = await gatherRoundUp(await activeNow(), now, [...ideas.map((r) => `Suggested for the site: ${r.title}`), ...news.slice(0, 3)]);
+  // Kept before it is said: the link must have something behind it.
+  await keepRoundUp(round);
+  const res = await notifyOwner({
+    category: 'daydream',
+    ...roundUpText(round),
+    url: `${FEED_PATH}?roundup=1`,
+    dedupeKey: `daydream-digest:${week}`,
+    channels: DAYDREAM_CHANNELS,
+  }).catch(() => null);
+  if (res?.raised || res?.reason === 'duplicate') await change((s) => ({ ...s, digestWeek: week }));
+  return !!res?.raised;
+}
+
 /** Sunday evening: one push for the week's notes that had nothing to do. */
 export async function sendWeeklyDigest(now = new Date(), siteNews: (since: Date) => Promise<string[]> = async () => []): Promise<boolean> {
   const state = await loadLoops();
   const { due, week } = digestDue(now, state.digestWeek);
   if (!due) return false;
+  if ((await activeNow()).length) return sendRoundUp(week, now, siteNews);
   const since = new Date(now.getTime() - 7 * 86_400_000);
   const all = await db
     .select({ title: daydreamThoughts.title, why: daydreamThoughts.suppressedReason })

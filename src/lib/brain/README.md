@@ -70,6 +70,10 @@ neverInAPlan(tool: string, args): boolean;  exactFor(tool, args): Array<{ label;
 sayAmbition(words: string, o: { thread?: string }): Promise<Ambition>;  rewordAmbition(id, words);  setAmbitionState(id, state)
 answerAsk(id, askId, text);  setMay(id, standingId, on);  listAmbitions(o?: { states? });  logAmbition(id, kind, text, ref?);  loadAmbitionPage(id)
 dueAmbition(now): Promise<Ambition | null>;  ambitionLines(): Promise<string>     // one line each, for any private prompt
+activeNow(): Promise<Ambition[]>                     // for an engine: soft, and none means everything runs as before
+// serves.ts (pure)   whether a note or an email is about one, and the question a model is asked about it
+servedBy(claimedId, citedText, aims): string | null;  movesPrompt(note, aims): string;  readMoves(reply, aims)
+// roundup.ts (pure), roundup.server.ts   Sunday's one message, and the view's "since you last looked" and "held" lines
 // look.server.ts
 lookAt(ambition, now): Promise<LookResult>           // one look: evidence, `now` rewritten, a question closed or opened, perhaps a plan
 // noticed.server.ts
@@ -97,7 +101,7 @@ forOutside(text: string, his: His, o?: { max?; budget? }): string
 | Route | Who | What |
 |---|---|---|
 | `GET /api/platform/jkai/brain?sections=` | SR-Jkai-Core, service token | the view, for the page. `?ambition=<id>` answers that one's `AmbitionPage` instead, or 404 |
-| `GET /api/brain?sections=` | John, in the browser | the same, for keeping it fresh |
+| `GET /api/brain?sections=` | John, in the browser | the same, for keeping it fresh. `&seen=1` notes that he is looking |
 | `GET /api/brain/ambitions/<id>` | John, in the browser | one ambition, whole |
 | `POST /api/brain/ambitions` | John | `say`, `reword`, `rest`, `wake`, `met`, `drop`, `answer`, `may` |
 | `POST /api/brain/plans` | John | `do`, `notnow`, `change`, `stop` |
@@ -135,7 +139,9 @@ checks all of it before a word is kept. A look costs about a third of a lead (ai
 Four thinking slots in five go to the ambition whose look is due. The fifth stays open, so he can still be surprised. With no
 ambition said, everything runs as it did before.
 
-It speaks up at once only when waiting would cost him something. Everything else is held for one round-up on Sunday.
+It speaks up at once only when waiting would cost him something (`daydream/think/ring.ts`, `cannotWait`). Everything else is held
+for one round-up on Sunday, shown on `/jkai/daydreams`. While an ambition is on, the mail and what-goes-together looks run half
+as often, to pay for the looks; mail with a date close keeps the full pace.
 
 The tools jkai has for all this are `ambition_say` (only with his words, in his own chat), `ambitions` and `ambition_note` in
 `$lib/tools/tools/brain.ts`, and `plan_offer`, `plan_look` and `what_i_did` in `$lib/tools/tools/brain-plans.ts`.

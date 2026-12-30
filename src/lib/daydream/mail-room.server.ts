@@ -11,6 +11,7 @@
 import { and, desc, eq, gte, ilike, inArray, isNotNull, isNull, lt, lte, or, sql } from 'drizzle-orm';
 import { db } from '$lib/db';
 import { appSettings, daydreamThoughts, sourceBacklog } from '$lib/db/schema';
+import { activeNow } from '$lib/brain/ambitions.server';
 import { inOrder, rankItem, type Ranked } from './rank';
 import { newestOfEach } from './repeats';
 import { OWNER_INTEL_SCOPE, spaceIn } from '$lib/intel-client/scope';
@@ -28,6 +29,7 @@ import {
   searchText,
   sourceHref,
   timeCritical,
+  deadlineOf,
   totalsText,
   worthALook,
   type BacklogItem,
@@ -250,6 +252,8 @@ export interface QueueRow {
   older: boolean;
   /** Short on time: a note about it may go to his phone. */
   critical: boolean;
+  /** The deadline that makes it so (`deadlineOf`). */
+  by?: string | null;
 }
 
 export interface Queue {
@@ -276,7 +280,8 @@ export async function loadQueue(now = new Date(), begin = false): Promise<Queue>
     db.select(COLUMNS).from(sourceBacklog).where(and(read(), isNull(sourceBacklog.consideredAt))).orderBy(desc(sourceBacklog.observedAt)).limit(QUEUE_MAX),
     db.select(COLUMNS).from(sourceBacklog).where(and(read(), unseen(since))).orderBy(desc(sourceBacklog.observedAt)).limit(QUEUE_MAX),
   ]);
-  const row = (older: boolean) => (item: BacklogItem): QueueRow => ({ item, older, rank: rankItem(item, now), critical: timeCritical(item, now) });
+  const aims = await activeNow();
+  const row = (older: boolean) => (item: BacklogItem): QueueRow => ({ item, older, rank: rankItem(item, now, aims), critical: timeCritical(item, now), by: deadlineOf(item, now) });
   const fresh = freshRows.map(toItem);
   const worth = fresh.filter((i) => worthALook(i, now));
   const { rows, repeats } = newestOfEach(inOrder([...worth.map(row(false)), ...olderRows.map(toItem).map(row(true))]), (r) => r.item);

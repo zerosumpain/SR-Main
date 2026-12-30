@@ -14,13 +14,14 @@
   import { WEIGHT, oddsInWords, thingsOfLook, thingsOfNow, thingsOfQueue } from '$lib/daydream/engine';
   import { ago, clock, stamp } from '$lib/daydream/format';
   import { PASSED_ASK, toolWords, type LookGroup, type LookItem, type LookNow, type Step } from '$lib/daydream/looks';
-  import { FAILED_RUN, MARKETING, PARTS, PART_LABEL, PART_MAX, PART_RULE, SEATS_EACH } from '$lib/daydream/rank';
+  import { FAILED_RUN, MARKETING, PART_LABEL, PART_MAX, PART_RULE, SEATS_EACH, partsShown } from '$lib/daydream/rank';
   import type { Subject } from '$lib/daydream/looks.server';
   import type { PageData } from './$types';
 
   let { data }: { data: PageData } = $props();
 
   const w = $derived(data.working);
+  const parts = $derived(partsShown([...(w?.queue.lines ?? []), ...(w?.looks.flatMap((l) => l.look.items) ?? [])]));
   let polled = $state.raw<{ now: LookNow | null; subjects: Record<string, Subject> } | null>(null);
   const live = $derived(polled ? polled.now : (w?.now ?? null));
   const about = $derived({ ...(w?.subjects ?? {}), ...(polled?.subjects ?? {}) });
@@ -181,10 +182,10 @@
         <p class="meta">Nothing is waiting.</p>
       {:else}
         <Paper>
-        <div class="rank" role="table" aria-label="The queue, best first">
+        <div class="rank" role="table" aria-label="The queue, best first" style="--cells: {parts.length}">
           <div class="queue-row head" role="row">
             <span role="columnheader">Place</span><span role="columnheader">What it is</span>
-            {#each PARTS as p (p)}<span role="columnheader" style="--paint: {WEIGHT[p].paint}">{PART_LABEL[p]}<small>of {PART_MAX[p]}</small></span>{/each}
+            {#each parts as p (p)}<span role="columnheader" style="--paint: {WEIGHT[p].paint}">{PART_LABEL[p]}<small>of {PART_MAX[p]}</small></span>{/each}
             <span role="columnheader" class="tot">Score</span>
           </div>
           {#each w.queue.lines as l, i (l.id)}
@@ -193,13 +194,13 @@
               <span class="num" role="cell">{i + 1}</span>
               <span class="what" role="cell">
                 {@render subject(l.id)}
-                <span class="because">{PARTS.map((p) => l.why[p]).filter(Boolean).join(' · ')}{#if l.older}<em>Back catalogue</em>{/if}{#if l.more}<em>{l.more} more like it</em>{/if}</span>
+                <span class="because">{parts.map((p) => l.why[p]).filter(Boolean).join(' · ')}{#if l.older}<em>Back catalogue</em>{/if}{#if l.more}<em>{l.more} more like it</em>{/if}</span>
               </span>
-              {#each PARTS as p (p)}
+              {#each parts as p (p)}
                 <span class="cell" role="cell" title={l.why[p] || 'Nothing'}>
                   <span class="lab">{PART_LABEL[p]}</span>
-                  <span class="track" style="--max: {PART_MAX[p]}; --paint: {WEIGHT[p].paint}"><i style="--pts: {l.points[p]}"></i></span>
-                  <span class="pts">{l.points[p]}</span>
+                  <span class="track" style="--max: {PART_MAX[p]}; --paint: {WEIGHT[p].paint}"><i style="--pts: {l.points[p] ?? 0}"></i></span>
+                  <span class="pts">{l.points[p] ?? 0}</span>
                 </span>
               {/each}
               <span class="tot" role="cell">{l.score}</span>
@@ -245,7 +246,7 @@
           <ol class="table">
             {#each l.look.items as x (x.id)}
               <li>
-                <span class="num" title={PARTS.map((p) => `${PART_LABEL[p]} ${x.points[p]}`).join(', ')}>{x.score}</span>
+                <span class="num" title={parts.map((p) => `${PART_LABEL[p]} ${x.points[p] ?? 0}`).join(', ')}>{x.score}</span>
                 <span>
                   {@render subject(x.id)}
                   <span class="came" class:kept={x.came === 'note'}>
@@ -303,7 +304,7 @@
     <div class="inner">
       <SectionHead kicker="The rules" title={['How the score', 'is made']} strap="Out of 100, worked out afresh before every look." />
       <dl class="rules">
-        {#each PARTS as p (p)}<div class="rule-row"><dt>{PART_LABEL[p]}</dt><dd>{PART_RULE[p]}</dd></div>{/each}
+        {#each parts as p (p)}<div class="rule-row"><dt>{PART_LABEL[p]}</dt><dd>{PART_RULE[p]}</dd></div>{/each}
         <div class="rule-row"><dt>One sender</dt><dd>{SEATS_EACH} seats in a look at most. When a sender writes again and again about one thing, only the newest takes a seat, and the rest are filed with it.</dd></div>
         <div class="rule-row"><dt>Marketing</dt><dd>Counts for {MARKETING * 100}% of all that.</dd></div>
         <div class="rule-row"><dt>Failed runs</dt><dd>A GitHub email about a failed run counts for {FAILED_RUN * 100}%, and when it finished is not a date ahead: the session that started the run fixes it. Sign-ins, bills and access requests from GitHub count in full.</dd></div>

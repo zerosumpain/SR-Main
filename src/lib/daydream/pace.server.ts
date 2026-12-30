@@ -3,12 +3,13 @@
 // The pace he set, and moving the heartbeat to it. The heartbeat's own rows are
 // what the engine obeys; the setting is what the slider and the question's clock read.
 
-import { and, eq, gte, inArray, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, sql } from 'drizzle-orm';
+import { activeNow } from '$lib/brain/ambitions.server';
 import { db } from '$lib/db';
 import { heartbeatActions, heartbeatPulses } from '$lib/db/schema';
 import { getSetting, setSetting } from '$lib/server/models/settings';
 import { WEEKLY_SECONDS, budgetStatus, windowStart } from './budget';
-import { PACE_KEY, STOCK_PACE, pacesFor, readPace } from './pace';
+import { AMBITION_SLOWER, PACE_KEY, STOCK_PACE, pacesFor, readPace, tooSoon } from './pace';
 import { localDayStart } from './types';
 import { weekShareOf } from './usage.server';
 
@@ -21,6 +22,30 @@ export async function loadPace(): Promise<number> {
 
 /** How long one question lasts, in ms. */
 export const questionMs = async (): Promise<number> => pacesFor(await loadPace()).question * 1_000;
+
+type Woken = { id: string; cadenceSeconds: number };
+
+/**
+ * Whether this quick look (mail, what goes together) sits this wake out: an
+ * ambition is on and it looked at the wake before. A look that only took mail
+ * with a date close (`datedOnly`) does not count as its turn.
+ */
+export async function sitsOut(action: Woken, at: Date): Promise<boolean> {
+  if (!(await activeNow()).length) return false;
+  const [last] = await db
+    .select({ ts: heartbeatPulses.ts })
+    .from(heartbeatPulses)
+    .where(and(eq(heartbeatPulses.actionId, action.id), inArray(heartbeatPulses.outcome, ['ok', 'error']), sql`coalesce(${heartbeatPulses.details}->>'datedOnly', '') <> 'true'`))
+    .orderBy(desc(heartbeatPulses.ts))
+    .limit(1);
+  return !!last && tooSoon(last.ts, at, action.cadenceSeconds);
+}
+
+/** The wake at which a quick look will next really look. */
+export async function nextLookAt(action: Woken & { nextRunAt: Date | null }): Promise<Date | null> {
+  if (!action.nextRunAt || !(await sitsOut(action, action.nextRunAt))) return action.nextRunAt;
+  return new Date(action.nextRunAt.getTime() + action.cadenceSeconds * 1_000 * (AMBITION_SLOWER - 1));
+}
 
 export async function setPace(seconds: number, now = new Date()): Promise<void> {
   const p = pacesFor(seconds);
@@ -38,6 +63,8 @@ export async function setPace(seconds: number, now = new Date()): Promise<void> 
 
 export interface Tracker {
   seconds: number;
+  /** An ambition is on: mail and what goes together run half as often. */
+  slowed?: boolean;
   /** Null when the model daydream runs on is not one of ChatGPT's: there is no allowance to show. */
   chatgpt: {
     /** The whole account's week, daydream's part of it, and when it starts again. Null when ChatGPT gave no answer. */
@@ -85,6 +112,7 @@ export async function loadTracker(now = new Date()): Promise<Tracker> {
   const [perDay, begun] = await Promise.all([loadPerDay(), begunSince(weekFrom, now)]);
   return {
     seconds,
+    slowed: (await activeNow()).length > 0,
     chatgpt: !status.applies ? null : {
       week: meter?.week ? { used: meter.week.usedPercent, ours: meter.week.ours, resetAt: meter.week.resetAt } : null,
       today: { ours: status.spentTodayWeeklyPct, cap: status.dailyCapPct },

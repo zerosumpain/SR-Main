@@ -196,6 +196,8 @@ export interface ThinkRow {
   relevantUntil?: Date | null;
   /** His one-tap reason (`reasons.ts`), stored as its code. */
   feedbackNote?: string | null;
+  /** The ambition it serves (`$lib/brain`). */
+  ambitionId?: string | null;
 }
 
 /** A ruling on a note's CLAIM — apart from feedback, which is about its kind. */
@@ -411,6 +413,8 @@ export interface FeedNote extends NativeNote {
   turnedDown: boolean;
   /** Its kind is muted: nothing of this outcome will be raised again. */
   kindMuted: boolean;
+  /** The ambition it serves. */
+  ambitionId?: string;
   kind: string;
   /** The verdict as stored — `never_kind` included, which the wire folds. */
   verdict: string | null;
@@ -501,6 +505,7 @@ export function toFeedNote(row: ThinkRow, muted: ReadonlySet<string>, ctx: NoteC
     raised: row.deliveredAt != null,
     turnedDown: row.status === 'dismissed',
     kindMuted: muted.has(row.kind),
+    ...(row.ambitionId ? { ambitionId: row.ambitionId } : {}),
     kind: row.kind,
     until: row.relevantUntil ? localDayOf(row.relevantUntil) : null,
     verdict: row.feedback,
