@@ -294,7 +294,7 @@ async function researchStep(kept: Kept, step: StepRow): Promise<Outcome> {
   const found = (text: string): Outcome => ({ state: 'done', result: { text: text.slice(0, 6000), holds: { private: false, strangers: true } } });
   const started = (step.result as Result | null)?.researchId;
   if (started) {
-    const run = (await researchFor(plan.ambitionId!))?.find((r) => r.id === started);
+    const run = (await researchFor(plan.ambitionId!)).find((r) => r.id === started);
     if (run?.state === 'done') return found(run.found ?? 'It found nothing.');
     if (run?.state === 'failed') return { state: 'failed', why: 'The research did not come off.' };
     if (step.startedAt && Date.now() - step.startedAt.getTime() > RESEARCH_MS) return { state: 'failed', why: 'The research has not come back in a week.' };

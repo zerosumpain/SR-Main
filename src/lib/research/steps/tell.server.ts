@@ -38,7 +38,8 @@ const short = (s: string | null | undefined, max: number) => {
 };
 const markTold = (ids: string[], now: Date) => (ids.length ? db.update(researchUpdates).set({ toldAt: now }).where(inArray(researchUpdates.id, ids)) : null);
 
-const mine = and(eq(researchSessions.engine, 'steps'), eq(researchSessions.principalId, 'owner'));
+// Not the runs jkai starts for an ambition: it reads those itself and brings him what matters ($lib/brain/research.server).
+const mine = and(eq(researchSessions.engine, 'steps'), eq(researchSessions.principalId, 'owner'), sql`${researchSessions.seedContext} ->> 'ambitionId' IS NULL`);
 
 async function tellFinished(now: Date): Promise<number> {
   const over = await db

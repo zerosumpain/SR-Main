@@ -41,7 +41,7 @@ const BOTH = words(`
   daydream_inbox daydream_note_get diary evidence_read family_messages file_list file_read file_search gmail_get_message
   gmail_get_thread gmail_read_attachment gmail_search intel_find intel_neighbourhood intel_path knowledge_search mail_read
   mail_search memory_search needs_me node_call notebook_read notebook_search project_read research_get_report research_inspect
-  research_list research_query research_search research_status session_search solutions_register system_logs today_overview
+  research_list research_made research_query research_read research_search research_status session_search solutions_register system_logs today_overview
   trip_get trip_list trip_open_items trip_thread whatsapp_groups wishlist_offers workflow_get_run`);
 
 const PLACED: ReadonlyMap<string, Holds> = new Map(

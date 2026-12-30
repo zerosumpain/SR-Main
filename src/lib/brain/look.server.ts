@@ -204,11 +204,23 @@ async function inside(m: Model, a: Ambition, o: { now: Date; today: string; side
   return { text, laid, cards };
 }
 
+/** How long an ambition waits between two pieces of research. */
+const RESEARCH_GAP_MS = 6 * 86_400_000;
 const NOTHING_OUTSIDE = { text: '', pages: [] as string[], kept: false };
 
 /** The web, and nothing of his: all this is given is the question after `forOutside`. */
 async function outside(m: Model, a: Ambition, o: { now: Date; today: string; side: Side; names: () => Promise<His | null> }) {
   const wanted = a.under.outside;
+  // Research asked for by an earlier look that has come back since the web was last read: a longer read than any look has.
+  const reports = await researchFor(a.id).catch((err) => {
+    console.error('[brain] the research not read:', errMsg(err));
+    return [];
+  });
+  const back = reports.filter((r) => r.found && (!a.under.webAt || r.at > a.under.webAt)).slice(0, 2);
+  if (back.length) {
+    const pages = back.map((r) => `${r.title}\n${r.found}\n${r.href}`);
+    return { text: pages.join('\n\n'), pages, kept: false };
+  }
   // The first time a question goes out it is for how the thing is done, whatever side this look is on.
   const first = !a.under.webAt;
   if (!wanted || !(o.side.web || first)) return NOTHING_OUTSIDE;
@@ -217,11 +229,9 @@ async function outside(m: Model, a: Ambition, o: { now: Date; today: string; sid
   const question = forOutside(wanted, names, { budget: budgetGiven(wanted, a.words, a.under.limits) });
   if (question.length < 15) return NOTHING_OUTSIDE;
 
-  const reports = await researchFor(a.id);
-  if (reports) {
-    if (!reports.some((r) => r.state === 'running' || r.state === 'waiting')) await startResearch({ ambitionId: a.id, outside: question });
-    const pages = reports.filter((r) => r.found).slice(0, 3).map((r) => `${r.title}\n${r.found!.slice(0, 2400)}\n${r.href}`);
-    return { text: pages.join('\n\n'), pages, kept: false };
+  // The long way round as well, once a week at most. It comes back to a later look; this one does its own short pass.
+  if (!reports.some((r) => r.state === 'running' || r.state === 'waiting' || o.now.getTime() - Date.parse(r.at) < RESEARCH_GAP_MS)) {
+    await startResearch({ ambitionId: a.id, outside: question });
   }
 
   const toolbox = createToolbox({ set: 'research', now: o.now, day: o.today, subject: DEFAULT_SUBJECT });

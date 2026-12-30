@@ -101,8 +101,8 @@ runDueSteps(now: Date, o?: { startFor?: number }): Promise<{ done; waiting; fail
 loadBrain(sections: readonly BrainSection[], outside?): Promise<Partial<BrainView>>   // a section that cannot be read is null, never an error for the rest
 // `outside` = { needs, left } from `$lib/today/brain-outside.server`: the one list may read this folder, so this folder never reads it
 
-// research.server.ts   the ONE file that knows the research engine. Until it is live every call answers null.
-startResearch(o: { ambitionId; outside: string }): Promise<string | null>;  researchFor(ambitionId): Promise<ResearchState[] | null>
+// research.server.ts   the ONE file that knows the research engine ($lib/research). A look asks for a run once a week at most and reads it when it is back.
+startResearch(o: { ambitionId; outside: string }): Promise<string | null>;  researchFor(ambitionId): Promise<ResearchState[]>
 // outside.ts (pure)    what may leave the house; outside.server.ts reads the names (`his(): Promise<His>`), and throws when it cannot
 forOutside(text: string, his: His, o?: { max?; budget? }): string
 ```

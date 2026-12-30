@@ -22,6 +22,8 @@ const h = vi.hoisted(() => ({
   pushes: [] as Array<{ title: string; body: string }>,
 }));
 
+// The engine has its own test (./research.integration). Here nothing has been asked of it.
+vi.mock('./research.server', () => ({ startResearch: async () => null, researchFor: async () => [] }));
 vi.mock('$env/dynamic/private', () => ({ env: process.env }));
 vi.mock('$lib/daydream/model', () => ({ resolveDaydreamModel: async () => ({ provider: 'test', modelId: 'test' }) }));
 vi.mock('$lib/daydream/budget', () => ({ quotaGuard: () => ({ check: async () => ({ allowed: true }) }) }));

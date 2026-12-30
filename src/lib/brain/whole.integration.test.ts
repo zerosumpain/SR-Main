@@ -23,6 +23,8 @@ const h = vi.hoisted(() => {
   process.env.AUTH_ALLOWED_EMAILS = 'owner@example.org';
   return { calls: [] as Asked[], settle: {} as object, letters: [] as string[], wait: null as Promise<void> | null, pushed: [] as Array<{ title: string; body: string }> };
 });
+// The engine has its own test (./research.integration). Here nothing has been asked of it.
+vi.mock('./research.server', () => ({ startResearch: async () => null, researchFor: async () => [] }));
 vi.mock('$env/dynamic/private', () => ({ env: process.env }));
 vi.mock('$lib/daydream/model', () => ({ resolveDaydreamModel: async () => ({ provider: 'test', modelId: 'test' }) }));
 vi.mock('$lib/daydream/budget', () => ({ quotaGuard: () => ({ check: async () => ({ allowed: true }) }) }));
