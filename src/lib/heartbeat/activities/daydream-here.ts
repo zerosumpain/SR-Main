@@ -80,6 +80,7 @@ export const daydreamHere: ActivityHandler = {
     const what = { done: true, settled: [] as string[], rang: false, visited: false };
     const errors: string[] = [];
     let notes = 0;
+    const noteKeys: string[] = [];
 
     if (here.found.length) {
       try {
@@ -117,6 +118,7 @@ export const daydreamHere: ActivityHandler = {
         look.refused = r.rejected;
         look.checks = r.checks;
         notes += said ? r.notes.created : 0;
+        if (said) noteKeys.push(...(r.notes.createdKeys ?? []));
         what.visited = looked;
         what.rang = r.notified > 0;
         what.done &&= looked;
@@ -137,7 +139,7 @@ export const daydreamHere: ActivityHandler = {
       outcome: errors.length && !notes ? 'error' : 'ok',
       summary: [seen, `${notes} worth saying`, ...checkWords(look.checks), ...(what.rang ? ['1 sent'] : []), ...(errors.length ? [`error: ${errors.join('; ')}`] : [])].join(' · ').slice(0, 300),
       // Load-bearing: budget.ts reads `quota` back to enforce the caps.
-      details: { quota: await guard.end(), depth: verdict.status.plan.depth, model: model.modelId, tokens, notes, look },
+      details: { quota: await guard.end(), depth: verdict.status.plan.depth, model: model.modelId, tokens, notes, noteKeys, look },
     };
   },
 };

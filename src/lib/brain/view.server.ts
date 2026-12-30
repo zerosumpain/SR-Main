@@ -5,7 +5,7 @@
 // null and the rest still come. The headline and lines are words and counts
 // only: no subjects, amounts or places. No model call.
 
-import { and, asc, eq, gte, sql } from 'drizzle-orm';
+import { and, asc, eq, gte } from 'drizzle-orm';
 import { db } from '$lib/db';
 import { heartbeatActions, jkaiRun } from '$lib/db/schema';
 import { listAmbitions, viewsOf } from './ambitions.server';
@@ -15,7 +15,7 @@ import { loadFactory, startOfDay } from './factory.server';
 import { readHold } from './hold.server';
 import { noticed } from './noticed.server';
 import { JOBS, PLAN_WORK, processOf, runsWhenHeld } from './processes';
-import { sinceLines } from './roundup.server';
+import { doneLine, heldLine } from './roundup.server';
 import { loadRuns } from './runs.server';
 import type { BrainSection, BrainView, NextView } from './types';
 
@@ -98,20 +98,14 @@ const SECTIONS: { [K in BrainSection]: (now: Date, outside: Outside) => Promise<
   noticed: (now) => noticed(now),
 };
 
-/** What is on now and what today has made, for the sentence and the lines under it. */
-async function loadToday(now: Date): Promise<{ on: string[]; made: number }> {
-  const [on, [done]] = await Promise.all([
-    db
-      .select({ title: jkaiRun.title, planId: jkaiRun.planId })
-      .from(jkaiRun)
-      .where(and(eq(jkaiRun.state, 'running'), gte(jkaiRun.aliveUntil, now))),
-    db
-      .select({ made: sql<number>`coalesce(sum(jsonb_array_length(${jkaiRun.made})), 0)::int` })
-      .from(jkaiRun)
-      .where(gte(jkaiRun.startedAt, startOfDay(now))),
-  ]);
+/** What is on now, for the sentence and the line under it. */
+async function loadOn(now: Date): Promise<string[]> {
+  const on = await db
+    .select({ title: jkaiRun.title, planId: jkaiRun.planId })
+    .from(jkaiRun)
+    .where(and(eq(jkaiRun.state, 'running'), gte(jkaiRun.aliveUntil, now)));
   // A plan's run is called what the plan is called, which says what it is about.
-  return { on: on.map((r) => (r.planId ? PLAN_WORK : r.title)), made: done?.made ?? 0 };
+  return on.map((r) => (r.planId ? PLAN_WORK : r.title));
 }
 
 export async function loadBrain(sections: readonly BrainSection[], outside: Outside = UNKNOWN, now = new Date()): Promise<Partial<BrainView>> {
@@ -123,23 +117,24 @@ export async function loadBrain(sections: readonly BrainSection[], outside: Outs
       return null;
     }
   };
-  const [today, since, hold, needs, ...read] = await Promise.all([
-    soft('today', () => loadToday(now)),
-    // Only with an ambition on: with none, the lines are as they were.
-    soft('since you looked', async () => ((await listAmbitions({ states: ['active'] })).length ? sinceLines(now) : [])),
+  const [on, done, held, hold, needs, ...read] = await Promise.all([
+    soft('what is on', () => loadOn(now)),
+    soft('what was done', () => doneLine(now, startOfDay(now))),
+    // Notes are only kept for Sunday while there is an ambition on.
+    soft('what is held', async () => ((await listAmbitions({ states: ['active'] })).length ? heldLine(now) : null)),
     soft('hold', readHold),
     soft('the one list', outside.needs),
     ...sections.map((s) => soft(s, () => SECTIONS[s](now, outside) as Promise<unknown>)),
   ]);
 
   const lines = [
-    ...(today?.on.length ? [{ label: 'On now', text: today.on.slice(0, 3).join(', ') }] : []),
-    ...(today?.made ? [{ label: 'Done today', text: `${today.made} ${today.made === 1 ? 'thing' : 'things'} made` }] : []),
-    ...(since ?? []),
+    ...(on?.length ? [{ label: 'On now', text: on.slice(0, 3).join(', ') }] : []),
+    ...(done ? [done] : []),
+    ...(held ? [held] : []),
   ];
   return {
     at: now.toISOString(),
-    headline: hold && today ? headline({ needs, running: today.on.length, held: hold.on }) : 'This could not be read just now.',
+    headline: hold && on ? headline({ needs, running: on.length, held: hold.on }) : 'This could not be read just now.',
     lines,
     ...Object.fromEntries(sections.map((s, i) => [s, read[i]])),
   };

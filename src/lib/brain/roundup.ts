@@ -44,6 +44,8 @@ export interface AimWeek {
 export interface RoundUp {
   /** When it was put together. */
   at: string;
+  /** What it counts from, so that one put together again covers the same days. */
+  from?: string;
   ambitions: Array<{ id: string; words: string; lines: string[]; notes: RoundUpNote[] }>;
   /** What came of plans that serve none of these, a line each. */
   plans: string[];

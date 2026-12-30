@@ -110,7 +110,7 @@ export const daydreamHabits: ActivityHandler = {
       return {
         outcome: r.error && !said ? 'error' : 'ok',
         summary: [seen, `${said ? r.notes.created : 0} worth saying`, ...checkWords(r.checks), ...(rang ? ['1 sent'] : []), ...(r.error ? [`error: ${r.error}`] : [])].join(' · ').slice(0, 300),
-        details: { quota: await guard.end(), depth: verdict.status.plan.depth, model: model.modelId, tokens: r.tokens, notes: said ? r.notes.created : 0, look },
+        details: { quota: await guard.end(), depth: verdict.status.plan.depth, model: model.modelId, tokens: r.tokens, notes: said ? r.notes.created : 0, noteKeys: said ? r.notes.createdKeys : [], look },
       };
     } catch (err) {
       await record('unread', n);

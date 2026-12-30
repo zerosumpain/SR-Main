@@ -11,8 +11,9 @@ vi.mock('$lib/brain/view.server', async (original) => ({
 vi.mock('$lib/db', () => ({ db: {} }));
 vi.mock('$lib/brain/notes.server', () => ({
   loadNotePage: async (id: string) => (id === 'n1' ? { id } : null),
-  loadRoundUpPage: async () => null,
+  loadRoundUpPage: async () => ({ at: null, held: [] }),
 }));
+vi.mock('$lib/brain/acts.server', () => ({ actsPage: async () => ({ acts: [] }) }));
 vi.mock('$lib/today/brain-outside.server', () => ({ outside: {} }));
 
 const { GET } = await import('./+server');
@@ -55,10 +56,12 @@ describe('GET /api/platform/jkai/brain', () => {
     expect(await res.json()).toEqual({ asked: ['runs', 'factory'] });
   });
 
-  it('answers one note or the round-up, and 404 when there is none', async () => {
+  it('answers one note, the round-up or what was done, and 404 for a note that is not there', async () => {
     expect(await ((await call(TOKEN, '?note=n1')) as Response).json()).toEqual({ id: 'n1' });
     expect((await call(TOKEN, '?note=nope')).status).toBe(404);
-    expect((await call(TOKEN, '?roundup=1')).status).toBe(404);
+    expect(await ((await call(TOKEN, '?roundup=1')) as Response).json()).toEqual({ at: null, held: [] });
+    expect(await ((await call(TOKEN, '?acts=1')) as Response).json()).toEqual({ acts: [] });
+    expect((await call(undefined, '?acts=1')).status).toBe(401);
     expect((await call(undefined, '?note=n1')).status).toBe(401);
   });
 });

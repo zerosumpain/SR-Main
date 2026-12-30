@@ -10,7 +10,7 @@ import type { RoundUp } from './roundup';
 import type { NoteOp, NotePage, RoundUpPage } from './types';
 
 export const NOTE_GONE = 'That note is not there.';
-export const NOTE_OPS: readonly NoteOp[] = ['do', 'undo', 'useful', 'no', 'never'];
+export const NOTE_OPS: readonly NoteOp[] = ['do', 'undo', 'useful', 'no', 'never', 'allow'];
 export const isNoteOp = (v: unknown): v is NoteOp => (NOTE_OPS as readonly unknown[]).includes(v);
 
 /** A light or switch by its name, not its id. */
@@ -80,9 +80,13 @@ export function notePage(n: FeedNote, ambition: NotePage['ambition']): NotePage 
   };
 }
 
-export function roundUpPage(r: RoundUp): RoundUpPage {
+/** `r` is null until there has been one. */
+export function roundUpPage(r: RoundUp | null, kept: ReadonlyArray<{ id: string; title: string }>): RoundUpPage {
   const note = ({ id, title }: { id: string; title: string }) => ({ id, title });
+  const held = kept.map(note);
+  if (!r) return { at: null, ambitions: [], plans: [], best: [], more: 0, rest: [], mail: 0, site: [], held };
   return {
+    held,
     at: r.at,
     ambitions: r.ambitions.map((a) => ({ id: a.id, words: a.words, lines: a.lines, notes: a.notes.map(note) })),
     plans: r.plans,

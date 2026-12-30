@@ -39,8 +39,11 @@ export interface His {
 export function forOutside(text: string, his: His, o: { max?: number; budget?: boolean } = {}): string {
   let out = text;
   for (const re of [...PRIVATE, ...(o.budget ? [] : MONEY)]) out = out.replace(re, ' ');
-  for (const name of his.named.map((n) => n.trim()).filter((n) => n.length > 3)) {
-    out = out.replace(new RegExp(`(?<![\\p{L}\\p{N}])${escaped(name)}(?![\\p{L}\\p{N}])`, 'giu'), ' ');
+  for (const name of his.named.map((n) => n.trim())) {
+    // Three letters or fewer count only as initials, written as he writes them: "Gym" is a word.
+    const initials = name.length <= 3;
+    if (initials && !/\p{Lu}.*\p{Lu}/u.test(name)) continue;
+    out = out.replace(new RegExp(`(?<![\\p{L}\\p{N}])${escaped(name)}(?![\\p{L}\\p{N}])`, initials ? 'gu' : 'giu'), ' ');
   }
   for (const name of his.people.map((n) => n.trim()).filter((n) => n.length > 2)) {
     const whole = name.includes(' ');

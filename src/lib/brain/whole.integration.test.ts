@@ -64,7 +64,8 @@ import { ownerActionPrincipal } from '$lib/tools/in-process-principal';
 import { loadToolRegistry } from '$lib/tools/load-registry';
 import { register, unregister, type ToolDefinition } from '$lib/tools/registry-internal';
 import { oneAtATime } from './alone.fixture';
-import { getAmbition, loadAmbitionPage, setMay, silenceOf } from './ambitions.server';
+import { actsPage } from './acts.server';
+import { getAmbition, loadAmbitionPage, noteFromChat, setMay, silenceOf } from './ambitions.server';
 import { HOLD_KEY } from './hold.server';
 import { lookAt } from './look.server';
 import { approvePlan, declinePlan, lapseOffers, loadPlan, offerPlan } from './plans.server';
@@ -365,6 +366,24 @@ describe('what he lets it do without asking', () => {
     expect(page.ambition.may[0]).toMatchObject({ on: false, undone: 2 });
     expect(page.log.map((l) => l.text)).toContain('Begun without asking you: Practice 2');
     expect((await offer(3)).state).toBe('offered');
+  }, 60_000);
+
+  it('asks once whether to go on asking, after three yeses and nothing taken back, and his answer settles it', async () => {
+    const { id } = await say();
+    const asks = async () => (await getAmbition(id))!.under.asks?.filter((q) => q.id === 'may:diary') ?? [];
+    for (const n of [1, 2, 3]) {
+      const plan = await offerPlan({ ambitionId: id, origin: { look: 'x' }, title: `Practice ${n}`, why: 'A set time.', steps: [{ ...diaryStep, kind: 'act', args: { ...SLOT, title: `Piano yes ${n}` } }] });
+      expect(await asks()).toEqual([]);
+      await approvePlan(plan.id, plan.version, { by: 'session' });
+      await run();
+    }
+    expect(await asks()).toMatchObject([{ state: 'him', text: expect.stringContaining('put things in the diary') }]);
+    // Only he answers that one.
+    await expect(noteFromChat(id, { kind: 'answer', ask: 'may:diary', text: 'yes', thread: 't' })).rejects.toMatchObject({ status: 409 });
+    expect((await press(ambitionsRoute, { op: 'answer', id, ask: 'may:diary', text: 'Yes, go on' })).body.ambition.may[0].on).toBe(true);
+    // And the list of what was done has each, with its way back.
+    const { acts } = await actsPage();
+    expect(acts.filter((a) => a.ambitionId === id && a.undo).map((a) => a.text)).toHaveLength(3);
   }, 60_000);
 });
 

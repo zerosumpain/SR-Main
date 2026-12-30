@@ -11,7 +11,7 @@
 
 import { citeKey } from '$lib/daydream/cites';
 import { tellingWords } from '$lib/daydream/mail-words';
-import { DONE_ASK, STILL_ASK, type Ask, type Under } from './ambitions';
+import { DONE_ASK, STILL_ASK, onlyHe, type Ask, type Under } from './ambitions';
 import { forOutside, type His } from './outside';
 import { neverInAPlan } from './serious';
 import type { OfferPlan, OfferStep } from './plans';
@@ -342,7 +342,7 @@ export function readSettle(raw: unknown, c: Checks): Verdict {
     const x = object(item);
     const answer = text(x?.answer, 400);
     const ask = asks.find((q) => q.id === x?.id && q.state !== 'known');
-    if (!ask || !answer || ask.id === DONE_ASK.id || ask.id === STILL_ASK.id) refuse('closed', 'not a question a look may close');
+    if (!ask || !answer || onlyHe(ask.id)) refuse('closed', 'not a question a look may close');
     else out.closed.push({ id: ask.id, answer });
   }
 

@@ -17,7 +17,7 @@ import { appSettings, daydreamThoughts, jkaiAct } from '$lib/db/schema';
 import { LOOPS_KEY, sendWeeklyDigest } from '$lib/daydream/act/loops.server';
 import { NO_STEP_REASON } from '$lib/daydream/act/loops';
 import { ROUNDUP_KEY, ROUNDUP_REASON } from './roundup';
-import { loadRoundUp, SEEN_KEY, sinceLines, stampSeen } from './roundup.server';
+import { doneLine, loadRoundUp, SEEN_KEY, stampSeen } from './roundup.server';
 
 // Sundays far enough ahead that nothing else in a shared database falls in their week.
 const SUNDAY = new Date('2033-03-06T19:00:00Z');
@@ -68,18 +68,22 @@ describe('Sunday', () => {
 describe('since you last looked', () => {
   const first = new Date('2034-01-01T09:00:00Z');
   const plus = (mins: number) => new Date(first.getTime() + mins * 60_000);
-  const done = async () => (await sinceLines(plus(60))).find((l) => l.label === 'Done since you last looked')?.text ?? null;
+  const done = async () => (await doneLine(plus(60), first))?.text ?? null;
 
   it('counts from the visit before this one, and a visit is ten minutes long', async () => {
     await db.delete(appSettings).where(eq(appSettings.key, SEEN_KEY));
     await stampSeen(first);
     expect(await done()).toBeNull();
-    await db.insert(jkaiAct).values({ tool: 'x', effect: 'mutate', via: 'test', purpose: PURPOSE, state: 'done', at: plus(5) });
+    await db.insert(jkaiAct).values([
+      { tool: 'needs_me_update', effect: 'mutate', via: 'test', purpose: PURPOSE, state: 'done', at: plus(5), args: { op: 'add', text: 'Buy strings' } },
+      // Its own housekeeping is not a thing done for him.
+      { tool: 'plan_offer', effect: 'mutate', via: 'test', purpose: PURPOSE, state: 'done', at: plus(6) },
+    ]);
     await stampSeen(plus(30));
-    expect(await done()).toBe('1 thing done for you');
+    expect(await done()).toBe('1 thing for you');
     // Still the same visit: nothing moves.
     await stampSeen(plus(35));
-    expect(await done()).toBe('1 thing done for you');
+    expect(await done()).toBe('1 thing for you');
     await stampSeen(plus(50));
     expect(await done()).toBeNull();
   });

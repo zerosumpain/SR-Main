@@ -10,8 +10,9 @@
 
 import { and, desc, eq, gte, inArray, isNull, or, sql } from 'drizzle-orm';
 import { db } from '$lib/db';
-import { jkaiRun, jkaiThink } from '$lib/db/schema';
+import { daydreamThoughts, jkaiRun, jkaiThink } from '$lib/db/schema';
 import type { StartedHook } from '$lib/context/activity';
+import { plainMessage } from '$lib/daydream/plain-error';
 import { cameOf, cameOfWatch, saysWhatCame, type Made, type PassResult } from './came';
 import { JOBS, findProcess } from './processes';
 import type { RunState, RunView, Station } from './types';
@@ -44,7 +45,7 @@ export interface RunStep {
 export const RUN_RETENTION_DAYS = 60;
 export const LEASE_MS = 5 * 60_000;
 const BEAT_MS = 60_000;
-export const WORKER_GONE = 'Its worker went away';
+export const WORKER_GONE = 'It was cut off part way, most likely by a restart';
 
 const said = (err: unknown) => (err instanceof Error ? err.message : String(err)).slice(0, 300);
 const soft = async (what: string, write: () => Promise<unknown>): Promise<void> => {
@@ -162,6 +163,17 @@ export async function withRun<T>(
   }
 }
 
+/** Each note's own page, found from the key it was kept under. One that cannot be found has no link. */
+async function withPages(made: Made[]): Promise<Made[]> {
+  const keys = made.filter((m) => m.kind === 'note' && !m.href && !/^\d+$/.test(m.id)).map((m) => m.id);
+  if (!keys.length) return made;
+  const rows = await db.select({ id: daydreamThoughts.id, key: daydreamThoughts.dedupeKey }).from(daydreamThoughts).where(inArray(daydreamThoughts.dedupeKey, keys)).catch(() => []);
+  return made.map((m) => {
+    const id = rows.find((r) => r.key === m.id)?.id;
+    return id ? { ...m, id, href: `/jkai/thoughts/${encodeURIComponent(id)}` } : m;
+  });
+}
+
 /**
  * One heartbeat pass. `started` is the handler saying it has begun
  * (`startedSomething`); `ended` writes what came of it, whether it said so or not.
@@ -188,7 +200,8 @@ export function jobRun(job: { name: string; kind: string }, startedAt = Date.now
       over = true;
       try {
         const failed = result.outcome === 'error';
-        const came = watch ? cameOfWatch(result) : cameOf(job.name, result);
+        const found = watch ? cameOfWatch(result) : cameOf(job.name, result);
+        const came = found && { ...found, made: await withPages(found.made) };
         const end: RunEnd = failed
           ? { state: 'failed', detail: 'It did not finish', error: result.summary }
           : { state: 'done', detail: came?.detail ?? 'Nothing came of it', made: came?.made ?? [] };
@@ -244,6 +257,7 @@ export function readRun(row: RunRow, now: Date): RunView {
     startedAt: row.startedAt.toISOString(),
     endedAt: row.endedAt?.toISOString() ?? (gone ? row.aliveUntil!.toISOString() : null),
     nothing: state === 'done' && made.length === 0,
+    ...(state === 'failed' && row.error ? { why: plainMessage(row.error) } : {}),
     href: row.href ?? made.find((m) => m.href)?.href ?? null,
   };
 }

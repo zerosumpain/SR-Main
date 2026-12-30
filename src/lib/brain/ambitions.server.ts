@@ -8,7 +8,7 @@ import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lte, ne, or, sql, 
 import { db } from '$lib/db';
 import { conversations, daydreamThoughts, jkaiAct, jkaiAmbition, jkaiAmbitionLog, jkaiPlan, jkaiPlanStep, jkaiRun } from '$lib/db/schema';
 import {
-  AmbitionError, BASE_HOURS, DONE_ASK, SOONEST_HOURS, STILL_ASK, UNDONE_TOO_OFTEN, assertRoom, asksForHim, keptWords, leftAlone, linesOf, nextGround, saysNo, saysYes, viewOf, withStandard,
+  ASK_AFTER, AmbitionError, BASE_HOURS, DONE_ASK, SOONEST_HOURS, STILL_ASK, UNDONE_TOO_OFTEN, assertRoom, asksForHim, keptWords, leftAlone, linesOf, mayAsk, nextGround, onlyHe, saysNo, saysYes, standingAsked, viewOf, withStandard,
   type Ambition, type Ask, type Under,
 } from './ambitions';
 import type { PlanDetail } from './grant.server';
@@ -219,6 +219,12 @@ export async function answerAsk(id: string, askId: string, raw: string): Promise
     // Only he ends an ambition, and only these two answers of his move one.
     const to: AmbitionState | null =
       askId === DONE_ASK.id && saysYes(answer) ? 'met' : askId === STILL_ASK.id && a.state === 'resting' && !saysNo(answer) ? 'active' : null;
+    const standing = a.may.find((s) => s.id === standingAsked(askId));
+    if (standing) {
+      const on = saysYes(answer);
+      const may = on ? a.may.map((s) => (s === standing ? { ...s, on, undone: 0 } : s)) : a.may;
+      return { patch: { ...attended(a, under, now), may }, log: [...log, { kind: 'state', text: on ? `Turned on: ${standing.label}` : `I go on asking first: ${standing.label}` }] };
+    }
     if (!to) return { patch: { ...attended(a, under, now), ...(a.state === 'active' ? { nextLookAt: now } : {}) }, log };
     if (to === 'active') {
       await roomLock(tx);
@@ -261,6 +267,26 @@ export async function noteTakenBack(act: { ambitionId: string; planId: string | 
   });
 }
 
+/** One more thing he said yes to is done. After a few of the same, none taken back, it asks once whether to go on asking. */
+export async function askToGoOn(ambitionId: string): Promise<void> {
+  const did = await db
+    .select({ tool: jkaiAct.tool, undoneAt: jkaiAct.undoneAt, approval: jkaiPlan.approval })
+    .from(jkaiAct)
+    .innerJoin(jkaiPlan, eq(jkaiPlan.id, jkaiAct.planId))
+    .where(and(eq(jkaiAct.ambitionId, ambitionId), eq(jkaiAct.state, 'done')));
+  const now = new Date();
+  await changeAmbition(ambitionId, async (a) => {
+    if (a.state !== 'active') return null;
+    const ready = a.may.find((s) => {
+      const his = did.filter((d) => d.tool === s.tool && byOf(d.approval) !== 'standing');
+      return !s.on && !s.undone && his.length >= ASK_AFTER && !his.some((d) => d.undoneAt) && !a.under.asks?.some((q) => q.id === mayAsk(s).id);
+    });
+    if (!ready) return null;
+    const ask = mayAsk(ready);
+    return { patch: { under: { ...a.under, asks: [...(a.under.asks ?? []), { ...ask, state: 'him', at: now.toISOString() }] } }, log: [{ kind: 'state', text: `Asked you: ${ask.text}` }] };
+  });
+}
+
 /**
  * Something has come of a plan, so it is looked at again, though never sooner
  * after the last look than any look may ask for.
@@ -295,7 +321,7 @@ export async function noteFromChat(id: string, o: { kind: 'limit' | 'answer' | '
     } else {
       const ask = a.under.asks?.find((q) => q.id === o.ask && q.state !== 'known');
       if (!ask) throw new AmbitionError('There is no open question by that id.', 404);
-      if (ask.id === DONE_ASK.id || ask.id === STILL_ASK.id) throw new AmbitionError('That one is for him to answer on his list.', 409);
+      if (onlyHe(ask.id)) throw new AmbitionError('That one is for him to answer on his list.', 409);
       under = { ...under, asks: a.under.asks!.map((q) => (q.id === ask.id ? { ...q, state: 'known', answer: text, by: 'jkai' } : q)) };
     }
     return {
@@ -392,7 +418,7 @@ export async function asksWaiting(): Promise<Array<{ ambitionId: string; words: 
       words: a.words,
       ask,
       // His answer is holding something up only where there is a day to meet.
-      by: ask.id === DONE_ASK.id || ask.id === STILL_ASK.id ? null : (a.under.measure?.by ?? null),
+      by: onlyHe(ask.id) ? null : (a.under.measure?.by ?? null),
     })),
   );
 }

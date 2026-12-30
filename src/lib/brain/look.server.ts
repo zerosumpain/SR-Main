@@ -468,7 +468,7 @@ export async function lookAt(
       ];
       return { looked: true, said, weighed, made, kept: got.kept };
     },
-    (r) => ({ detail: `${r.said}.${r.kept ? ' Nothing was looked up outside: the names that must stay at home could not be read.' : ''} About ${Math.round(r.weighed / 1000)}k weighed tokens.`, made: r.made }),
+    (r) => ({ detail: `${r.said}.${r.kept ? ' I did not search the web this time, because I could not check what must stay private.' : ''}`, made: r.made }),
   );
   // Whatever he said while it ran has made the next one due.
   const after = await getAmbition(a.id);

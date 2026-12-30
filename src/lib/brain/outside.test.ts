@@ -10,6 +10,11 @@ describe('forOutside', () => {
     expect(out).toContain('how do I lower');
   });
 
+  it('takes out initials as he writes them, and leaves short words', () => {
+    const short = { people: [], named: ['QZ', 'QzP', 'Gym'] };
+    expect(forOutside('Does QZ or the QzP let staff use a gym? The Gym by qz street.', short)).toBe('Does or the let staff use a gym? The Gym by qz street.');
+  });
+
   it('keeps a sum only when it is the limit he gave', () => {
     expect(forOutside('Which small server is best under £500?', his)).not.toContain('500');
     expect(forOutside('Which small server is best under £500?', his, { budget: true })).toContain('£500');

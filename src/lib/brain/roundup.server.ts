@@ -4,14 +4,17 @@
 // it, and the two lines the view says between visits: what has been done since
 // he last looked, and how much is held for Sunday. No model call.
 
-import { and, desc, eq, gte, inArray, isNull, like, or, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, isNull, like, lt, or, sql } from 'drizzle-orm';
 import { db } from '$lib/db';
-import { appSettings, daydreamThoughts, jkaiAct, jkaiAmbitionLog, jkaiPlan, jkaiPlanStep, jkaiRun } from '$lib/db/schema';
+import { appSettings, daydreamThoughts, jkaiAct, jkaiAmbitionLog, jkaiPlan, jkaiPlanStep } from '$lib/db/schema';
 import { MAIL_ROOM_REASON } from '$lib/daydream/mail-room';
+import { readThinking } from '$lib/daydream/proposals/proposal';
 import { noteHref } from '$lib/daydream/think/notes';
 import { DEFAULT_SUBJECT } from '$lib/daydream/types';
 import { asksForHim, type Ambition } from './ambitions';
+import { actsDone } from './acts.server';
 import type { PlanDetail } from './grant.server';
+import type { BrainView } from './types';
 import { ROUNDUP_KEY, planLines, roundUp, type AimWeek, type HeldNote, type PlanWeek, type RoundUp } from './roundup';
 
 const WEEK_MS = 7 * 86_400_000;
@@ -38,10 +41,15 @@ export const keepRoundUp = (r: RoundUp): Promise<void> => writeSetting(ROUNDUP_K
 /** One put together this lately is tonight's, still to be sent. */
 const TONIGHT_MS = 12 * 3_600_000;
 
-/** What the next round-up counts from: the last one, never more than a week back. */
+/** A Sunday can be missed: on hold, or with the message not going. What was kept for it is in the next one. */
+const MOST_BACK_MS = 3 * WEEK_MS;
+
+/** What the next round-up counts from: the last one, or a week when there has not been one. */
 async function roundUpSince(now: Date): Promise<Date> {
-  const last = Date.parse((await loadRoundUp())?.at ?? '');
-  return new Date(Math.max(now.getTime() - WEEK_MS, Number.isFinite(last) ? last : 0));
+  const last = await loadRoundUp();
+  const at = Date.parse(last?.at ?? '');
+  if (!Number.isFinite(at)) return new Date(now.getTime() - WEEK_MS);
+  return new Date(Math.max(now.getTime() - MOST_BACK_MS, at));
 }
 
 const thinkSince = (since: Date) =>
@@ -49,13 +57,29 @@ const thinkSince = (since: Date) =>
 /** Held: kept from interrupting, and on the feed. */
 const HELD = like(daydreamThoughts.suppressedReason, 'feed_only:%');
 
-export async function heldCount(now = new Date()): Promise<number> {
-  const [row] = await db
-    .select({ n: sql<number>`count(*)::int` })
-    .from(daydreamThoughts)
-    .where(and(thinkSince(await roundUpSince(now)), HELD));
-  return row?.n ?? 0;
+const NOTE = { id: daydreamThoughts.id, title: daydreamThoughts.title, ambitionId: daydreamThoughts.ambitionId, score: daydreamThoughts.score };
+
+/** Kept since then, newest first, and any older one that was thought through since: that is news of its own. */
+async function heldSince(since: Date): Promise<Array<Omit<HeldNote, 'href'>>> {
+  const [kept, older] = await Promise.all([
+    db.select(NOTE).from(daydreamThoughts).where(and(thinkSince(since), HELD)).orderBy(desc(daydreamThoughts.createdAt)).limit(200),
+    db
+      .select({ ...NOTE, actions: daydreamThoughts.proposedActions })
+      .from(daydreamThoughts)
+      .where(and(thinkSince(new Date(since.getTime() - MOST_BACK_MS)), HELD, lt(daydreamThoughts.createdAt, since), gte(daydreamThoughts.updatedAt, since)))
+      .orderBy(desc(daydreamThoughts.createdAt))
+      .limit(100),
+  ]);
+  const ready = older.filter((r) => {
+    const t = readThinking(r.actions);
+    return t?.state === 'ready' && Date.parse(t.at) >= since.getTime();
+  });
+  return [...ready.map(({ actions: _actions, ...r }) => r), ...kept];
 }
+
+/** What is being kept for the next one. */
+export const heldNow = async (now = new Date()): Promise<Array<Omit<HeldNote, 'href'>>> => heldSince(await roundUpSince(now));
+export const heldCount = async (now = new Date()): Promise<number> => (await heldNow(now)).length;
 
 type Planned = PlanWeek & { id: string; ambitionId: string | null };
 
@@ -95,18 +119,14 @@ async function weekOf(a: Ambition, since: Date, planned: readonly Planned[]): Pr
 /** Put together the round-up for these ambitions. `site`: the site's own week, as lines. */
 export async function gatherRoundUp(aims: readonly Ambition[], now: Date, site: readonly string[]): Promise<RoundUp> {
   // When the push did not go it is put together again, and must not come out empty for having been kept.
-  const last = await roundUpSince(now);
-  const since = now.getTime() - last.getTime() < TONIGHT_MS ? new Date(now.getTime() - WEEK_MS) : last;
+  const last = await loadRoundUp();
+  const again = !!last && now.getTime() - Date.parse(last.at) < TONIGHT_MS;
+  const since = again ? new Date(last.from ?? now.getTime() - WEEK_MS) : await roundUpSince(now);
   const week = new Date(now.getTime() - WEEK_MS);
   const planned = await weekOfPlans(week);
   const [weeks, rows, [mail]] = await Promise.all([
     Promise.all(aims.map((a) => weekOf(a, week, planned))),
-    db
-      .select({ id: daydreamThoughts.id, title: daydreamThoughts.title, ambitionId: daydreamThoughts.ambitionId, score: daydreamThoughts.score })
-      .from(daydreamThoughts)
-      .where(and(thinkSince(since), HELD))
-      .orderBy(desc(daydreamThoughts.createdAt))
-      .limit(200),
+    heldSince(since),
     db
       .select({ n: sql<number>`count(*)::int` })
       .from(daydreamThoughts)
@@ -114,7 +134,8 @@ export async function gatherRoundUp(aims: readonly Ambition[], now: Date, site: 
   ]);
   const held: HeldNote[] = rows.map((r) => ({ ...r, href: noteHref(r.id) }));
   const other = planned.filter((p) => !aims.some((a) => a.id === p.ambitionId));
-  return roundUp({ at: now.toISOString(), weeks, plans: other, held, mail: mail?.n ?? 0, site });
+  const out = roundUp({ at: now.toISOString(), weeks, plans: other, held, mail: mail?.n ?? 0, site });
+  return { ...out, from: since.toISOString() };
 }
 
 // ── Since he last looked ────────────────────────────────────────────────────
@@ -135,23 +156,18 @@ export async function stampSeen(now = new Date()): Promise<void> {
 
 const count = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
 
-/** The two lines. Counts only: no titles or subjects. */
-export async function sinceLines(now = new Date()): Promise<Array<{ label: string; text: string }>> {
-  const since = Date.parse((await readSetting<Seen>(SEEN_KEY))?.before ?? '');
-  const lines: Array<{ label: string; text: string }> = [];
-  if (Number.isFinite(since)) {
-    const from = new Date(since);
-    const [[acts], [runs]] = await Promise.all([
-      db.select({ n: sql<number>`count(*)::int` }).from(jkaiAct).where(and(eq(jkaiAct.state, 'done'), isNull(jkaiAct.undoneAt), gte(jkaiAct.at, from))),
-      db.select({ n: sql<number>`count(*)::int` }).from(jkaiRun).where(and(eq(jkaiRun.state, 'done'), gte(jkaiRun.endedAt, from))),
-    ]);
-    const done = [
-      ...(acts?.n ? [`${count(acts.n, 'thing', 'things')} done for you`] : []),
-      ...(runs?.n ? [`${count(runs.n, 'piece', 'pieces')} of work finished`] : []),
-    ];
-    if (done.length) lines.push({ label: 'Done since you last looked', text: done.join(', ') });
-  }
+type Line = BrainView['lines'][number];
+
+/** What it did for him, counted, with the list behind it: since he last looked, or today when that is not known. */
+export async function doneLine(now: Date, midnight: Date): Promise<Line | null> {
+  const before = Date.parse((await readSetting<Seen>(SEEN_KEY))?.before ?? '');
+  const seen = Number.isFinite(before);
+  const n = (await actsDone(seen ? new Date(Math.max(before, now.getTime() - MOST_BACK_MS)) : midnight)).filter((a) => !a.undone).length;
+  return n ? { label: seen ? 'Done since you last looked' : 'Done today', text: `${count(n, 'thing', 'things')} for you`, href: '/jkai/done' } : null;
+}
+
+/** Counted only: no titles or subjects. */
+export async function heldLine(now = new Date()): Promise<Line | null> {
   const held = await heldCount(now);
-  if (held) lines.push({ label: 'Held for Sunday', text: count(held, 'note', 'notes') });
-  return lines;
+  return held ? { label: 'Held for Sunday', text: count(held, 'note', 'notes'), href: '/jkai/roundup' } : null;
 }

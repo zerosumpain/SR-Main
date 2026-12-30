@@ -16,12 +16,14 @@ do, what it did, and the one view of all that. Thinking happens in the daydream 
    commissioning a build except through the queue's own ports, answering a workflow's question, approving a plan.
 6. **Messaging a person, spending, deleting for good and publishing are fixed steps**: the exact words, person, sum or file are
    on the card. If they are written later, the plan stops and asks then.
+   In a plan each of them waits for his own press, whatever he asked for in a chat.
 7. **No single run holds all three** of a stranger's words, his private things, and the power to act or send. A model that has
    read either of the first two may propose a step. Code, not a model, carries it out.
 8. **Done means seen.** A step is done when code has looked at the world and it is so. Otherwise it is `unsure`.
 9. **One list needs him.** An offered plan and an ambition's question are rows on `$lib/today/waiting`, kinds `proposal` and
    `ambition` (the kind `plan` belongs to a chat turn that stopped).
-10. **Hold means hold.** `jkai.hold` is read from the table, never from a cache, by everything that claims work.
+10. **Hold means hold.** `jkai.hold` is read from the table, never from a cache, by everything that claims work. The old
+    daydream switch (`daydream.enabled`) is the same switch: off there reads as held.
 11. **An outside question holds nothing of his.** Only `under.outside` goes to a search or a research run, through `forOutside`.
 12. **A run is written when it begins.** An empty pass leaves no row.
 13. **Family movement history is never touched here.**

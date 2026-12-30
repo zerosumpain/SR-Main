@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('$lib/db', () => ({ db: {} }));
 
-const { buildFactory, startOfDay } = await import('./factory.server');
+const { buildFactory, jobsToWake, startOfDay, SWITCHED_OFF_AT } = await import('./factory.server');
+const { HEARTBEAT_PAUSE_AFTER } = await import('$lib/heartbeat/audit');
 type JobRow = Parameters<typeof buildFactory>[0]['jobs'][number];
 type ProcessRuns = NonNullable<ReturnType<Parameters<typeof buildFactory>[0]['runs']['get']>>;
 
@@ -25,6 +26,9 @@ describe('the factory', () => {
     expect(one([job('daydream-mail', { status: 'paused' })], 'thinking')).toMatchObject({ state: 'off', stuck: null, next: null });
     expect(one([job('daydream-mail', { status: 'paused', nextRunAt: ago(600) }), job('daydream-think')], 'thinking')).toMatchObject({ state: 'idle', stuck: null });
     expect(one([job('daydream-mail', { status: 'paused' })], 'thinking', { held: true })).toMatchObject({ state: 'off', now: null });
+    // Failing a little when he paused it does not make it one the heartbeat switched off.
+    expect(one([job('daydream-mail', { status: 'paused', consecutiveFailures: SWITCHED_OFF_AT - 1 })], 'thinking').state).toBe('off');
+    expect(SWITCHED_OFF_AT).toBe(HEARTBEAT_PAUSE_AFTER);
   });
 
   it('calls stuck: switched off for failing, failing, a hidden fault and late', () => {
@@ -53,7 +57,7 @@ describe('the factory', () => {
   it('says a worker went away, and shows one that is working', () => {
     const run = { title: 'Thinking a question over', detail: null, state: 'running', startedAt: ago(30) };
     const gone = new Map([['thinking', did({ latest: { ...run, aliveUntil: ago(20) }, open: [{ ...run, aliveUntil: ago(20) }] })]]);
-    expect(one([job('daydream-think')], 'thinking', { runs: gone }).stuck?.why).toBe('Its worker went away part way through.');
+    expect(one([job('daydream-think')], 'thinking', { runs: gone }).stuck?.why).toBe('It was cut off part way, most likely by a restart.');
     const live = new Map([['thinking', did({ latest: { ...run, aliveUntil: ago(-4) }, open: [{ ...run, aliveUntil: ago(-4) }] })]]);
     expect(one([job('daydream-think', { nextRunAt: ago(30) })], 'thinking', { runs: live })).toMatchObject({ state: 'working', now: 'Thinking a question over' });
   });
@@ -69,5 +73,19 @@ describe('the factory', () => {
   it('starts the day at London midnight, summer and winter', () => {
     expect(startOfDay(now).toISOString()).toBe('2026-12-30T00:00:00.000Z');
     expect(startOfDay(new Date('2027-07-01T12:00:00Z')).toISOString()).toBe('2027-06-30T23:00:00.000Z');
+  });
+});
+
+describe('setting a stuck part going', () => {
+  const names = (op: 'retry' | 'resume', jobs: JobRow[]) => jobsToWake('thinking', op, jobs, now).map((j) => j.name);
+
+  it('switches back on what failing switched off, and never what he paused', () => {
+    expect(names('resume', [job('daydream-mail', { status: 'paused', consecutiveFailures: 10 }), job('daydream-here', { status: 'paused' }), job('daydream-think')])).toEqual(['daydream-mail']);
+  });
+
+  it('tries again only what is failing or late, or else the one that ran last', () => {
+    expect(names('retry', [job('daydream-mail', { consecutiveFailures: 3 }), job('daydream-think'), job('household-live', { consecutiveFailures: 5 })])).toEqual(['daydream-mail']);
+    expect(names('retry', [job('daydream-mail', { nextRunAt: ago(90) }), job('daydream-think')])).toEqual(['daydream-mail']);
+    expect(names('retry', [job('daydream-mail', { lastRunAt: ago(60) }), job('daydream-think', { lastRunAt: ago(20) })])).toEqual(['daydream-think']);
   });
 });

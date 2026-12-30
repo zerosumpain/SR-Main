@@ -96,10 +96,14 @@ function londonNow(now: Date): { day: string; weekday: string; hour: number } {
   return { day: `${get('year')}-${get('month')}-${get('day')}`, weekday: get('weekday'), hour: Number(get('hour')) };
 }
 
-/** Sunday evening, London: the one push for a week of notes that asked nothing. */
+/**
+ * Sunday evening, London: the one push for a week of notes that asked nothing.
+ * Still due on the Monday, for a Sunday evening on hold. `week` is that Sunday.
+ */
 export function digestDue(now: Date, lastWeek: string | null): { due: boolean; week: string } {
-  const { day: week, weekday, hour } = londonNow(now);
-  return { due: weekday === 'Sun' && hour >= ROUND_UP_HOUR && lastWeek !== week, week };
+  const { day, weekday, hour } = londonNow(now);
+  const week = weekday === 'Mon' ? new Date(Date.parse(`${day}T12:00:00Z`) - 86_400_000).toISOString().slice(0, 10) : day;
+  return { due: ((weekday === 'Sun' && hour >= ROUND_UP_HOUR) || weekday === 'Mon') && lastWeek !== week, week };
 }
 
 /** The day of the next one: today on a Sunday before it has gone, else the Sunday to come. */

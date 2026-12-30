@@ -1,11 +1,17 @@
-// Undo: `{ op: 'undo', id }` takes back one thing jkai did. Owner only, from his
-// own browser: the press is what allows the call that takes it back.
-import { json } from '@sveltejs/kit';
+// What jkai did, and undo: `{ op: 'undo', id }` takes back one of them. Owner only,
+// and undo only from his own browser: the press is what allows the call that takes it back.
+import { error, json } from '@sveltejs/kit';
+import { isOwnerRequest } from '$lib/server/owner';
 import { requireOwnerAction } from '$lib/server/owner-action';
-import { takeBack } from '$lib/brain/acts.server';
+import { actsPage, takeBack } from '$lib/brain/acts.server';
 // Loads the tools, which is what lets an act be taken back.
 import '$lib/tools/registry';
 import type { RequestHandler } from './$types';
+
+export const GET: RequestHandler = async (event) => {
+  if (!(await isOwnerRequest(event))) throw error(403, 'Forbidden');
+  return json(await actsPage(), { headers: { 'cache-control': 'no-store' } });
+};
 
 export const POST: RequestHandler = async (event) => {
   await requireOwnerAction(event);

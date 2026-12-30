@@ -4,8 +4,9 @@
 // today, and which are stuck and why. Indexed reads only, no model, and no
 // private text: words come from the catalogue and from counts.
 
-import { sql } from 'drizzle-orm';
+import { inArray, sql } from 'drizzle-orm';
 import { db } from '$lib/db';
+import { heartbeatActions } from '$lib/db/schema';
 import { instantAtLocalTime, withinActiveHours, wallClock } from '$lib/constants/active-hours';
 import { hiddenFault } from './came';
 import { factoryHeadline } from './headline';
@@ -58,8 +59,10 @@ function at(when: Date, now: Date): string {
   const near = Math.abs(when.getTime() - now.getTime()) < 6 * 86_400_000;
   return `on ${when.toLocaleDateString('en-GB', { timeZone: 'Europe/London', ...(near ? { weekday: 'long' } : { day: 'numeric', month: 'long' }) })} ${time}`;
 }
-/** Somebody paused it while it was working: that is off, not broken. */
-const pausedOnPurpose = (j: JobRow) => j.status !== 'active' && !j.consecutiveFailures;
+/** The heartbeat switches a job off at this many failures in a row (`HEARTBEAT_PAUSE_AFTER`; it imports this folder, so it is not taken from there). */
+export const SWITCHED_OFF_AT = 10;
+/** Fewer than that, and it was somebody who paused it: that is off, not broken. */
+const pausedOnPurpose = (j: Pick<JobRow, 'status' | 'consecutiveFailures'>) => j.status !== 'active' && j.consecutiveFailures < SWITCHED_OFF_AT;
 const jobTitle = (name: string) => JOBS[name]?.title ?? 'A watch on a task';
 
 function stuckFor(jobs: JobRow[], runs: ProcessRuns | undefined, now: Date, held: boolean, working: boolean): ProcessView['stuck'] {
@@ -71,7 +74,7 @@ function stuckFor(jobs: JobRow[], runs: ProcessRuns | undefined, now: Date, held
   if (failing) return stuck(`${jobTitle(failing.name)} has failed ${failing.consecutiveFailures} times in a row.`, failing.pulseAt, 'retry');
   // Only the newest run counts: work done since shows it has moved on.
   const latest = runs?.latest;
-  if (latest && workerGone(latest, now)) return stuck(`${WORKER_GONE} part way through.`, latest.aliveUntil, 'retry');
+  if (latest && workerGone(latest, now)) return stuck(`${WORKER_GONE}.`, latest.aliveUntil, 'retry');
   // A skip since is no sign that the fault has gone, so the last real pulse is what counts.
   const faulty = jobs.find((j) => j.pulseOutcome && j.pulseOutcome !== 'error' && hiddenFault(j.pulseDetails));
   if (faulty) return stuck(`${jobTitle(faulty.name)} reported a fault on its last run.`, faulty.pulseAt, 'retry');
@@ -205,4 +208,30 @@ async function loadProcessRuns(now: Date): Promise<Map<string, ProcessRuns>> {
 export async function loadFactory(now = new Date()): Promise<Factory> {
   const [jobs, runs, held] = await Promise.all([loadJobs(), loadProcessRuns(now), isHeld()]);
   return buildFactory({ jobs, runs, held, now });
+}
+
+// ── Setting a stuck one going ───────────────────────────────────────────────
+
+/** The jobs of this part that a press is for: PURE. */
+export function jobsToWake(id: string, op: 'retry' | 'resume', all: readonly JobRow[], now: Date): JobRow[] {
+  const jobs = all.filter((j) => j.kind !== 'targeted' && processOf(j.name)?.id === id);
+  if (op === 'resume') return jobs.filter((j) => j.status !== 'active' && !pausedOnPurpose(j));
+  const on = jobs.filter((j) => j.status === 'active');
+  const wrong = on.filter((j) => j.consecutiveFailures > 0 || (j.pulseOutcome !== 'error' && hiddenFault(j.pulseDetails)) || (j.nextRunAt && now.getTime() - j.nextRunAt.getTime() > LATE_FLOOR_MS));
+  // One cut off by a restart has nothing against it: it is the one that ran last.
+  return wrong.length ? wrong : on.sort((a, b) => (b.lastRunAt?.getTime() ?? 0) - (a.lastRunAt?.getTime() ?? 0)).slice(0, 1);
+}
+
+/** He pressed "Try again" or "Switch it back on". The worker takes it up at its next tick. */
+export async function wakePart(id: string, op: 'retry' | 'resume', now = new Date()): Promise<{ ok: true; message: string } | { ok: false; reason: string }> {
+  const [all, held] = await Promise.all([loadJobs(), isHeld()]);
+  const jobs = jobsToWake(id, op, all, now);
+  if (!jobs.length) return { ok: false, reason: 'There is nothing here to set going. Have another look.' };
+  if (held && !jobs.some((j) => runsWhenHeld(j.name))) return { ok: false, reason: 'Everything is on hold. Press Carry on first.' };
+  await db
+    .update(heartbeatActions)
+    .set({ nextRunAt: now, updatedAt: now, ...(op === 'resume' ? { status: 'active', consecutiveFailures: 0 } : {}) })
+    .where(inArray(heartbeatActions.name, jobs.map((j) => j.name)));
+  const later = jobs.every((j) => !withinActiveHours(j, now)) ? jobs[0].activeHoursStart : null;
+  return { ok: true, message: later ? `It is asleep now, and tries again at ${later.slice(0, 5)}.` : 'It is trying again now.' };
 }

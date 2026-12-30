@@ -10,11 +10,13 @@
 // The tool registry imports this file, so nothing here imports the registry: it
 // hands over the way to run an undo instead (`runUndoWith`).
 
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, desc, eq, gte, isNull } from 'drizzle-orm';
 import { db } from '$lib/db';
-import { jkaiAct } from '$lib/db/schema';
+import { jkaiAct, jkaiPlan, jkaiPlanStep } from '$lib/db/schema';
 import { noteTakenBack } from './ambitions.server';
+import { didWords } from './did';
 import { scrub } from './scrub';
+import type { ActLine } from './types';
 import type { Undo } from './undo';
 
 const why = (err: unknown) => (err instanceof Error ? err.message : String(err)).slice(0, 300);
@@ -98,6 +100,40 @@ export function saidOf(result: Said): string {
   const data = (result.data ?? {}) as { message?: unknown; summary?: unknown };
   return [data.message, data.summary].find((v): v is string => typeof v === 'string' && !!v.trim()) ?? 'Done';
 }
+
+const LIST_DAYS = 30;
+const LIST_MOST = 100;
+
+/** What it did for him that worked, newest first. A read of the record, not of the tools' own answers. */
+export async function actsDone(since: Date, most = LIST_MOST): Promise<ActLine[]> {
+  const rows = await db
+    .select({ act: jkaiAct, step: jkaiPlanStep.title, proof: jkaiPlanStep.proof, plan: jkaiPlan.title })
+    .from(jkaiAct)
+    .leftJoin(jkaiPlanStep, eq(jkaiPlanStep.id, jkaiAct.stepId))
+    .leftJoin(jkaiPlan, eq(jkaiPlan.id, jkaiAct.planId))
+    .where(and(gte(jkaiAct.at, since), eq(jkaiAct.state, 'done')))
+    .orderBy(desc(jkaiAct.at), desc(jkaiAct.id))
+    // Its own housekeeping is in the record too, and is left out below.
+    .limit(most * 4);
+  return rows
+    .flatMap(({ act, step, proof, plan }) => {
+      const text = didWords(act.tool, act.args as Record<string, unknown>);
+      if (!text) return [];
+      return [{
+        id: act.id,
+        at: act.at.toISOString(),
+        text: step ?? text,
+        proof,
+        href: act.ambitionId ? `/jkai/ambitions/${act.ambitionId}` : act.conversationId ? `/jkai?c=${act.conversationId}` : null,
+        plan: act.planId && plan ? { id: act.planId, title: plan } : null,
+        ambitionId: act.ambitionId,
+        undo: !!act.undo && !act.undoneAt,
+        undone: !!act.undoneAt,
+      }];
+    })
+    .slice(0, most);
+}
+export const actsPage = async (now = new Date()): Promise<{ acts: ActLine[] }> => ({ acts: await actsDone(new Date(now.getTime() - LIST_DAYS * 86_400_000)) });
 
 /** He pressed Undo. Claimed first, so two presses cannot take it back twice. */
 export async function takeBack(actId: number): Promise<{ ok: true; said: string } | { ok: false; reason: string }> {

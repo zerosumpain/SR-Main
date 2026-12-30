@@ -5,6 +5,8 @@
 // and counts only, never a subject, an amount or a place, and never the
 // handler's own summary, which can carry any of them. PURE.
 
+import { IDEAS } from '$lib/daydream/idea-href';
+
 /** The part of a handler's result read here; the heartbeat imports this folder, so nothing is taken from it. */
 export interface PassResult {
   outcome: string;
@@ -33,7 +35,7 @@ const things = (count: number, kind: string, title: string, href: string | null 
   Array.from({ length: Math.min(count, 50) }, (_, i) => ({ kind, id: String(i + 1), title, href }));
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
-const NOTES = '/jkai/daydreams';
+const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
 
 /** Something was counted: say it, and list it. */
 const counted = (n: number, one: string, many: string, kind: string, href: string | null = null): Came | null =>
@@ -43,7 +45,11 @@ const counted = (n: number, one: string, many: string, kind: string, href: strin
 const notes = (d: Bag): Came | null => {
   if (!Object.keys(d).length) return null;
   const n = num(d.notes) || num(bag(d.notes).created);
-  return counted(n, 'new note', 'new notes', 'note', NOTES) ?? { detail: 'Nothing worth saying', made: [] };
+  const came = counted(n, 'new note', 'new notes', 'note');
+  if (!came) return { detail: 'Nothing worth saying', made: [] };
+  // The key each was kept under, when the job says: `runs.server` finds its page from it.
+  const keys = strings(d.noteKeys ?? bag(d.notes).createdKeys);
+  return { ...came, made: came.made.map((m, i) => (keys[i] ? { ...m, id: keys[i] } : m)) };
 };
 
 const BY_JOB: Record<string, (d: Bag, r: PassResult) => Came | null> = {
@@ -85,14 +91,14 @@ const BY_JOB: Record<string, (d: Bag, r: PassResult) => Came | null> = {
   'daydream-mull': () => ({ detail: 'Another look has begun', made: [] }),
   'daydream-site-review': (d) => {
     const shown = Array.isArray(d.ideas) && d.ideas.some((i) => bag(i).shown);
-    return shown ? { detail: 'One idea for the site', made: things(1, 'idea', 'An idea for the site', NOTES) } : { detail: 'Nothing worth putting to you', made: [] };
+    return shown ? { detail: 'One idea for the site', made: things(1, 'idea', 'An idea for the site', IDEAS) } : { detail: 'Nothing worth putting to you', made: [] };
   },
   // Every `ok` from this one is a suggestion moved on; `summary` is read only for the word "ready".
   'daydream-propose': (d, r) => {
-    if (typeof d.thoughtId === 'string') return { detail: 'A suggestion begun', made: [{ kind: 'proposal', id: d.thoughtId, title: 'A suggestion', href: `${NOTES}?note=${d.thoughtId}` }] };
-    return /proposal ready/.test(r.summary) ? { detail: 'A suggestion is ready', made: things(1, 'proposal', 'A suggestion', NOTES) } : { detail: 'A suggestion looked at', made: [] };
+    if (typeof d.thoughtId === 'string') return { detail: 'A suggestion begun', made: [{ kind: 'proposal', id: d.thoughtId, title: 'A suggestion', href: `/jkai/thoughts/${encodeURIComponent(d.thoughtId)}` }] };
+    return /proposal ready/.test(r.summary) ? { detail: 'A suggestion is ready', made: things(1, 'proposal', 'A suggestion') } : { detail: 'A suggestion looked at', made: [] };
   },
-  'daydream-brief': (d) => ({ detail: num(d.matters) ? `${plural(num(d.matters), 'thing')} for today` : 'Nothing pressing today', made: things(1, 'brief', 'The morning brief', NOTES) }),
+  'daydream-brief': (d) => ({ detail: num(d.matters) ? `${plural(num(d.matters), 'thing')} for today` : 'Nothing pressing today', made: things(1, 'brief', 'The morning brief', '/jkai/daydreams/briefing') }),
   'daydream-memory': (d) => counted(num(d.themesCreated) + num(d.themesUpdated), 'theme written', 'themes written', 'theme') ?? (num(d.memoriesReviewed) ? { detail: 'Read through, nothing changed', made: [] } : null),
   'daydream-improve': (d) => {
     const n = num(d.shipped) + num(d.repaired) + num(d.queued) + num(d.prs) + num(d.watches);

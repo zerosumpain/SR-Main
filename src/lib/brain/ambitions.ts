@@ -41,6 +41,13 @@ export const WORDS_MAX = 500;
 /** The two questions code asks, by their own ids. */
 export const DONE_ASK = { id: 'done', text: 'You’ve reached it. Is this one done?' } as const;
 export const STILL_ASK = { id: 'still', text: 'Do you still want this?' } as const;
+/** Yes to this many of the same thing, none taken back, and it asks whether to go on asking. Asked once. */
+export const ASK_AFTER = 3;
+export const mayAsk = (s: Standing) => ({ id: `may:${s.id}`, text: `You have said yes to this ${ASK_AFTER} times: ${s.label.toLowerCase()}. Shall I do it for this one without asking, ${s.perDay} a day at most?` });
+/** The standing a question is about, or null. */
+export const standingAsked = (askId: string): string | null => (askId.startsWith('may:') ? askId.slice(4) : null);
+/** Asked by code, and only ever answered by him: no look or chat closes one. */
+export const onlyHe = (askId: string): boolean => askId === DONE_ASK.id || askId === STILL_ASK.id || standingAsked(askId) !== null;
 
 const ANYTHING = { any: true } as const;
 /**

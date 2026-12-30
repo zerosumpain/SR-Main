@@ -25,6 +25,7 @@ import { callTier } from '$lib/tools/declared-tier';
 import { unattendedPrincipal } from '$lib/tools/in-process-principal';
 import { loadToolRegistry } from '$lib/tools/load-registry';
 import type { ToolResult } from '$lib/tools/registry-internal';
+import { askToGoOn } from './ambitions.server';
 import { isHeld } from './hold.server';
 import type { PlanGrant } from './grant.server';
 import { forOutside } from './outside';
@@ -399,6 +400,7 @@ async function finishPlans(): Promise<void> {
     const { runId } = detailOf(plan);
     if (runId) await endRun(runId, { state: 'done', detail: plan.title, made: madeBy((await keptPlan(plan.id))?.steps ?? []) });
     await noteOnAmbition(plan, 'act', `Finished: ${plan.title}`);
+    if (plan.ambitionId) await askToGoOn(plan.ambitionId).catch((err) => console.error('[brain] whether to go on asking:', said(err)));
     await lookAgain(plan);
     await noteWasUseful(plan);
   }

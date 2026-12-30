@@ -134,7 +134,7 @@ export async function interceptDaydreamFeedback(text: string): Promise<WaFeedbac
 
   const reply =
     verdict === 'never_kind'
-      ? `Muted ${muted ? awaiting.kind : 'that kind'} — it won't raise those again. (Un-mute on /jkai/daydreams if you change your mind.)`
+      ? `Muted ${muted ? awaiting.kind : 'that kind'} — it won't raise those again. If you change your mind: ${thoughtLink(awaiting)}`
       : verdict === 'useful'
         ? `Noted 👍 — "${awaiting.title.slice(0, 60)}" marked useful. It learns from this.`
         : `Noted — "${awaiting.title.slice(0, 60)}" marked not useful. It will aim better.`;

@@ -51,7 +51,9 @@ describe('roundUpPage', () => {
   it('keeps the contract’s fields and no others', () => {
     const page = roundUpPage(
       roundUp({ at: '2033-03-06T18:00:00Z', weeks: [], held: [{ id: 'n1', title: 'The piano', href: '/x', ambitionId: null, score: 1 }], mail: 0, site: [] }),
+      [{ id: 'n2', title: 'Next week’s' }],
     );
-    expect(page).toEqual({ at: '2033-03-06T18:00:00Z', ambitions: [], plans: [], best: [{ id: 'n1', title: 'The piano' }], more: 0, rest: [], mail: 0, site: [] });
+    expect(page).toEqual({ at: '2033-03-06T18:00:00Z', ambitions: [], plans: [], best: [{ id: 'n1', title: 'The piano' }], more: 0, rest: [], mail: 0, site: [], held: [{ id: 'n2', title: 'Next week’s' }] });
+    expect(roundUpPage(null, [{ id: 'n2', title: 'Next week’s' }])).toMatchObject({ at: null, best: [], held: [{ id: 'n2' }] });
   });
 });
