@@ -58,14 +58,14 @@ function at(when: Date, now: Date): string {
   const near = Math.abs(when.getTime() - now.getTime()) < 6 * 86_400_000;
   return `on ${when.toLocaleDateString('en-GB', { timeZone: 'Europe/London', ...(near ? { weekday: 'long' } : { day: 'numeric', month: 'long' }) })} ${time}`;
 }
+/** Somebody paused it while it was working: that is off, not broken. */
+const pausedOnPurpose = (j: JobRow) => j.status !== 'active' && !j.consecutiveFailures;
 const jobTitle = (name: string) => JOBS[name]?.title ?? 'A watch on a task';
 
 function stuckFor(jobs: JobRow[], runs: ProcessRuns | undefined, now: Date, held: boolean, working: boolean): ProcessView['stuck'] {
   const stuck = (why: string, since: Date | null, act: 'resume' | 'retry' | 'talk') => ({ why, since: since?.toISOString() ?? null, act, href: OPS });
   for (const j of jobs) {
-    if (j.status !== 'active') {
-      return stuck(`${jobTitle(j.name)} ${j.consecutiveFailures ? 'was switched off after failing' : 'is paused'}.`, j.lastRunAt, 'resume');
-    }
+    if (j.status !== 'active' && !pausedOnPurpose(j)) return stuck(`${jobTitle(j.name)} was switched off after failing.`, j.lastRunAt, 'resume');
   }
   const failing = jobs.find((j) => j.consecutiveFailures >= FAILURES);
   if (failing) return stuck(`${jobTitle(failing.name)} has failed ${failing.consecutiveFailures} times in a row.`, failing.pulseAt, 'retry');
@@ -87,7 +87,9 @@ function stuckFor(jobs: JobRow[], runs: ProcessRuns | undefined, now: Date, held
 function processView(p: ProcessDef, jobs: JobRow[], runs: ProcessRuns | undefined, now: Date, held: boolean): ProcessView {
   const running = runs?.open.find((r) => r.state === 'running' && !workerGone(r, now));
   const waiting = runs?.open.find((r) => r.state === 'waiting');
-  const stuck = stuckFor(jobs, runs, now, held, !!running);
+  const live = jobs.filter((j) => !pausedOnPurpose(j));
+  const stuck = stuckFor(live, runs, now, held, !!running);
+  const off = jobs.length > 0 && !live.length;
   const onHold = held && jobs.length > 0 && jobs.every((j) => !runsWhenHeld(j.name));
   const due = jobs
     .filter((j) => j.status === 'active' && JOBS[j.name]?.next && j.nextRunAt && !(held && !runsWhenHeld(j.name)))
@@ -98,8 +100,8 @@ function processView(p: ProcessDef, jobs: JobRow[], runs: ProcessRuns | undefine
     station: p.station,
     label: p.label,
     what: p.what,
-    state: stuck ? 'stuck' : running ? 'working' : waiting || onHold ? 'waiting' : 'idle',
-    now: running ? (running.detail ?? running.title) : onHold ? 'On hold' : (waiting?.detail ?? null),
+    state: stuck ? 'stuck' : running ? 'working' : waiting ? 'waiting' : off ? 'off' : onHold ? 'waiting' : 'idle',
+    now: running ? (running.detail ?? running.title) : onHold && !off ? 'On hold' : (waiting?.detail ?? null),
     last: latest && latest.state !== 'running' ? `${latest.title} ${at(latest.startedAt, now)}` : null,
     next: due ? `${JOBS[due.name].title} ${at(due.nextRunAt!, now)}` : null,
     today: runs?.today ?? { runs: 0, made: 0, failed: 0 },

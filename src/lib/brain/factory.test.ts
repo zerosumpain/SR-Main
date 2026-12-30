@@ -21,8 +21,14 @@ describe('the factory', () => {
     expect(one([job('daydream-mail')], 'thinking')).toMatchObject({ state: 'idle', stuck: null });
   });
 
-  it('calls stuck: paused, failing, a hidden fault and late', () => {
-    expect(one([job('daydream-mail', { status: 'paused' })], 'thinking').stuck).toMatchObject({ why: 'Looking at new mail is paused.', act: 'resume' });
+  it('calls off what somebody paused, and only when nothing else in it runs', () => {
+    expect(one([job('daydream-mail', { status: 'paused' })], 'thinking')).toMatchObject({ state: 'off', stuck: null, next: null });
+    expect(one([job('daydream-mail', { status: 'paused', nextRunAt: ago(600) }), job('daydream-think')], 'thinking')).toMatchObject({ state: 'idle', stuck: null });
+    expect(one([job('daydream-mail', { status: 'paused' })], 'thinking', { held: true })).toMatchObject({ state: 'off', now: null });
+  });
+
+  it('calls stuck: switched off for failing, failing, a hidden fault and late', () => {
+    expect(one([job('daydream-mail', { status: 'paused', consecutiveFailures: 10 })], 'thinking').stuck).toMatchObject({ why: 'Looking at new mail was switched off after failing.', act: 'resume' });
     expect(one([job('daydream-mail', { consecutiveFailures: 3 })], 'thinking').stuck?.why).toBe('Looking at new mail has failed 3 times in a row.');
     expect(one([job('daydream-mail', { consecutiveFailures: 2 })], 'thinking').state).toBe('idle');
     expect(one([job('household-live', { pulseDetails: { crossings: { errors: ['x'] } } })], 'where').stuck?.why).toBe('Arrivals and departures reported a fault on its last run.');
