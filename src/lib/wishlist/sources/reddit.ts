@@ -12,6 +12,7 @@
 
 import { loadJsdom } from '$lib/server/jsdom';
 import { parsePounds } from '../specs';
+import { guardedFetch } from './guarded';
 import type { Candidate } from '../types';
 
 export const REDDIT_SUBS: Record<string, string> = {
@@ -67,7 +68,7 @@ export async function parseRedditAtom(xml: string): Promise<Candidate[]> {
   }
 }
 
-export async function fetchSubreddit(sub: string, fetchFn: typeof fetch = fetch): Promise<Candidate[]> {
+export async function fetchSubreddit(sub: string, fetchFn: typeof fetch = guardedFetch): Promise<Candidate[]> {
   if (!isRedditSub(sub)) throw new Error(`Not a known subreddit: ${sub}`);
   const res = await fetchFn(`https://www.reddit.com/r/${sub}/new/.rss`, {
     headers: { 'user-agent': 'Mozilla/5.0 (compatible; StrangeRamblings wish list; +https://strangeramblings.com)' },

@@ -50,3 +50,23 @@ export function searchesAllowed(item: WishItem, now: Date): number {
   const byNow = Math.ceil((SEARCHES_PER_DAY * (sinceMidnight + cadenceMs(item, now))) / DAY);
   return Math.max(0, Math.min(SEARCHES_PER_DAY, byNow) - searchesToday(item, now));
 }
+
+/** Runs in a row with nothing new before a query is spaced out. */
+const BARREN_RUNS = 3;
+/** The longest a tired query waits. */
+const MAX_QUERY_GAP_DAYS = 3;
+/** How long an item counts as new, and keeps the full pace whatever it finds. */
+const NEW_ITEM_DAYS = 3;
+
+/**
+ * Whether a stored query is worth paying for again yet. One that has stopped
+ * turning anything up waits a day, then two, then three; the pages it already
+ * found are re-read instead. A new item and sale season keep the full pace.
+ */
+export function queryResting(item: WishItem, query: string, now: Date): boolean {
+  const run = item.queryRuns?.[query];
+  if (!run || run.barren < BARREN_RUNS || inSaleSeason(now)) return false;
+  if (now.getTime() - Date.parse(item.createdAt) < NEW_ITEM_DAYS * DAY) return false;
+  const gap = Math.min(MAX_QUERY_GAP_DAYS, run.barren - BARREN_RUNS + 1) * DAY;
+  return now.getTime() - Date.parse(run.lastAt) < gap;
+}

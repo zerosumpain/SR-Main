@@ -1,7 +1,7 @@
 import type { PageServerLoad } from './$types';
 import { db } from '$lib/db';
-import { researchSessions, sources, entities, relationships, facts } from '$lib/db/schema';
-import { eq, desc, and, count, inArray } from 'drizzle-orm';
+import { researchDocuments, researchSessions, sources, entities, relationships, facts, workflowFiles } from '$lib/db/schema';
+import { eq, desc, and, count, inArray, isNull } from 'drizzle-orm';
 import { redirect } from '@sveltejs/kit';
 import { areaAccess, readable } from '$lib/server/area-scope';
 import { depthPreset, coerceDepth } from '$lib/deepdive/depth';
@@ -50,11 +50,12 @@ export const load: PageServerLoad = async (event) => {
       .from(sources)
       .where(eq(sources.sessionId, params.id))
       .orderBy(desc(sources.credibilityScore))
-      .limit(80),
+      // A run in rounds reads more than the old engine's most.
+      .limit(session.engine === 'steps' ? 400 : 80),
     db
       .select({ sourceId: facts.sourceId, n: count() })
       .from(facts)
-      .where(eq(facts.sessionId, params.id))
+      .where(and(eq(facts.sessionId, params.id), isNull(facts.dismissedAt)))
       .groupBy(facts.sourceId),
   ]);
 
@@ -80,10 +81,23 @@ export const load: PageServerLoad = async (event) => {
   // neither looks in them nor offers to write there (to-drive / to-intel stay
   // owner-only in the catalogue).
   const ownerTools = access.level === 'owner';
-  const driveFolder = researchFolder(session.topic);
+  const driveFolder = session.driveFolder ?? researchFolder(session.topic);
   const storedStems = ownerTools ? await existingStems(driveFolder) : new Set<string>();
+  // A page kept for one run is kept for every run that read it, whichever folder it is in.
+  const kept = new Set(
+    ownerTools && session.engine === 'steps'
+      ? (
+          await db
+            .select({ id: sources.id })
+            .from(sources)
+            .innerJoin(researchDocuments, eq(researchDocuments.id, sources.documentId))
+            .innerJoin(workflowFiles, eq(workflowFiles.id, researchDocuments.driveFileId))
+            .where(eq(sources.sessionId, params.id))
+        ).map((s) => s.id)
+      : [],
+  );
   const savedSourceIds = srcRows
-    .filter((s) => storedStems.has(driveFileStem(driveFolder, s)))
+    .filter((s) => kept.has(s.id) || storedStems.has(driveFileStem(driveFolder, s)))
     .map((s) => s.id);
 
   const leads = await loadFrontier(params.id);

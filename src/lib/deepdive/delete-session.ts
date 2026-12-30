@@ -6,7 +6,7 @@
 // (`/api/deepdive/[id]`) and account deletion ($lib/people/erase). Caller owns
 // the transaction and decides who may delete what.
 
-import { eq } from 'drizzle-orm';
+import { and, eq, inArray, notExists, sql } from 'drizzle-orm';
 import type { DbExecutor } from '$lib/db';
 import {
   entities,
@@ -15,7 +15,10 @@ import {
   globalEntityLinks,
   narrativeItems,
   relationships,
+  researchDocuments,
+  researchLinks,
   researchSessions,
+  researchWatches,
   sourceChunks,
   sources,
   synthesisRuns,
@@ -49,10 +52,31 @@ export async function deleteResearchSessionRows(tx: DbExecutor, id: string): Pro
   // 7. synthesis runs (references session)
   await tx.delete(synthesisRuns).where(eq(synthesisRuns.sessionId, id));
 
+  // The stored pages this run used or watched, noted while the rows still say so.
+  const used = await tx.select({ id: sources.documentId }).from(sources).where(eq(sources.sessionId, id));
+  const watched = await tx.select({ id: researchWatches.documentId }).from(researchWatches).where(eq(researchWatches.sessionId, id));
+  const documentIds = [...new Set([...used, ...watched].flatMap((r) => (r.id ? [r.id] : [])))];
+
   // 8. source chunks, then sources (both reference the session with no cascade)
   await tx.delete(sourceChunks).where(eq(sourceChunks.sessionId, id));
   await tx.delete(sources).where(eq(sources.sessionId, id));
 
-  // 9. session row (research_lead cascades)
+  // 9. other runs' ties to this one: a link with nothing at the far end
+  await tx.delete(researchLinks).where(and(eq(researchLinks.toKind, 'research'), eq(researchLinks.toRef, id)));
+
+  // 10. session row (research_lead, research_step, fact_evidence, research_update,
+  //     research_link, research_artefact and research_watch cascade)
   await tx.delete(researchSessions).where(eq(researchSessions.id, id));
+
+  // 11. a stored page is shared: it goes only when no run cites it and nobody
+  //     watches it. Its old versions cascade.
+  if (documentIds.length) {
+    await tx.delete(researchDocuments).where(
+      and(
+        inArray(researchDocuments.id, documentIds),
+        notExists(tx.select({ one: sql`1` }).from(sources).where(eq(sources.documentId, researchDocuments.id))),
+        notExists(tx.select({ one: sql`1` }).from(researchWatches).where(eq(researchWatches.documentId, researchDocuments.id))),
+      ),
+    );
+  }
 }

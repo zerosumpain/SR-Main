@@ -1,5 +1,5 @@
 {
-  "version": "c1-57b31457",
+  "version": "c1-3a3733d6",
   "capabilities": [
     {
       "id": "discovery",
@@ -255,6 +255,8 @@
         "research_query",
         "research_branch",
         "research_extract",
+        "research_read",
+        "research_add_links",
         "research_web_search",
         "research_search",
         "web_search"

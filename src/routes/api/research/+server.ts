@@ -5,19 +5,28 @@
  * ENDPOINT you called (`/quickanswer` form action vs `POST /api/deepdive`),
  * which meant every caller — the launcher, two workflow nodes, the site tools —
  * carried its own branch on tier. Depth is now a parameter, not a route.
+ *
+ * `investigation` (and anything that keeps looking) is a step-engine run,
+ * written to the database for the background process; the shorter depths run
+ * here and now.
  */
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { db } from '$lib/db';
 import { researchSessions } from '$lib/db/schema';
-import { and, desc, eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import { coerceDepth, depthPreset } from '$lib/deepdive/depth';
+import { RESTS_ON_PRIVATE, usesPrivate } from '$lib/deepdive/private.server';
 import { coerceScope } from '$lib/deepdive/scope';
 import { coerceGrounding } from '$lib/deepdive/grounding';
 import { startResearch } from '$lib/deepdive/worker';
 import { depthTimings } from '$lib/deepdive/timings';
 import { areaAccess, readable, writable } from '$lib/server/area-scope';
 import { reserveResearchStart } from '$lib/deepdive/session-access.server';
+import { deleteResearchSessionRows } from '$lib/deepdive/delete-session';
+import { refused, startRun } from '$lib/research/runs.server';
+import { cursorOf, runCards } from '$lib/research/view.server';
+import { RESEARCH_KINDS } from '$lib/research/types';
 
 /**
  * The seed context as stored. A member's is taken as given, minus `fromIntel`:
@@ -44,7 +53,8 @@ export const POST: RequestHandler = async (event) => {
   const topic = typeof body.topic === 'string' ? body.topic.trim() : '';
   if (!topic) return json({ error: 'A topic is required' }, { status: 400 });
 
-  const depth = coerceDepth(body.depth);
+  // Keeping on looking is only something the step engine can do.
+  const depth = body.mode === 'standing' ? 'investigation' : coerceDepth(body.depth);
   const preset = depthPreset(depth);
   const scope = coerceScope(body.scope);
 
@@ -75,6 +85,43 @@ export const POST: RequestHandler = async (event) => {
     ? (body.goals as unknown[]).filter((g): g is string => typeof g === 'string' && !!g.trim())
     : [];
 
+  const links = Array.isArray(body.links) ? (body.links as unknown[]).filter((l): l is string => typeof l === 'string') : [];
+  const driveFileIds = Array.isArray(body.driveFileIds) ? body.driveFileIds : [];
+  const kind = (RESEARCH_KINDS as readonly string[]).includes(body.kind as string) ? (body.kind as string) : 'knowledge';
+  const seedContext = seedFor(body.seedContext, access.level === 'owner');
+
+  // Following up a gap or an idea makes the run's own words the question, and the question is searched for.
+  const from = (seedContext as { type?: unknown } | null)?.type;
+  if (parentSessionId && (from === 'gap' || from === 'hypothesis') && (await usesPrivate(parentSessionId))) {
+    return json({ error: RESTS_ON_PRIVATE }, { status: 409 });
+  }
+
+  // Only the owner gets this far: `reserveResearchStart` refuses a member this depth.
+  if (depth === 'investigation') {
+    try {
+      const run = await startRun({
+        topic,
+        goals,
+        kind,
+        mode: body.mode as string | undefined,
+        scope,
+        links,
+        driveFileIds: driveFileIds as string[],
+        limits: body.limits as Record<string, unknown> | undefined,
+        cadenceHours: body.cadenceHours as number | undefined,
+        endsAt: body.endsAt as string | undefined,
+        parentSessionId: parentSessionId ?? undefined,
+        seedContext,
+        principalId: access.own,
+      });
+      return json(run, { status: 201 });
+    } catch (err) {
+      return refused(err);
+    }
+  }
+
+  if (driveFileIds.length) return json({ error: 'Drive files can be added to an investigation only.' }, { status: 400 });
+
   // A caller may narrow the budget but never widen it past the tier's promise —
   // otherwise "brief" stops meaning "under two minutes".
   const requested = typeof body.budgetMs === 'number' && body.budgetMs > 0 ? body.budgetMs : null;
@@ -91,14 +138,16 @@ export const POST: RequestHandler = async (event) => {
       topic,
       goals,
       depth,
+      kind,
       grounding,
-      scope,
+      // Links given with a short run are pages it reads before anything it finds.
+      scope: links.length ? coerceScope({ ...scope, seedUrls: [...scope.seedUrls, ...links] }) : scope,
       budgetMs,
       config: preset.config,
       plan: (body.plan as object | undefined) ?? null,
       status: 'draft',
       parentSessionId,
-      seedContext: seedFor(body.seedContext, access.level === 'owner'),
+      seedContext,
       principalId: access.own,
     })
     .returning();
@@ -118,24 +167,16 @@ export const POST: RequestHandler = async (event) => {
 export const GET: RequestHandler = async (event) => {
   const { url } = event;
   const access = await areaAccess(event, 'research');
-  const limit = Math.min(100, Number(url.searchParams.get('limit') ?? 50) || 50);
+  const limit = Math.min(100, Math.max(1, Number(url.searchParams.get('limit') ?? 50) || 50));
+  const param = (name: string) => url.searchParams.get(name)?.trim() || undefined;
 
-  const runs = await db
-    .select({
-      id: researchSessions.id,
-      topic: researchSessions.topic,
-      status: researchSessions.status,
-      depth: researchSessions.depth,
-      durationMs: researchSessions.durationMs,
-      createdAt: researchSessions.createdAt,
-      completedAt: researchSessions.completedAt,
-    })
-    .from(researchSessions)
-    .where(readable(researchSessions.principalId, access))
-    .orderBy(desc(researchSessions.createdAt))
-    .limit(limit);
+  const runs = await runCards({ access, limit, q: param('q'), kind: param('kind'), status: param('status'), cursor: param('cursor') });
 
-  return json({ runs, timings: await depthTimings() });
+  return json({
+    runs,
+    nextCursor: runs.length === limit ? cursorOf(runs[runs.length - 1]) : null,
+    timings: await depthTimings(),
+  });
 };
 
 /** Bulk delete, used by the launcher's history list. Only runs the caller may change. */
@@ -147,9 +188,15 @@ export const DELETE: RequestHandler = async (event) => {
     ? (body.ids as unknown[]).filter((i): i is string => typeof i === 'string')
     : [];
   if (!ids.length) return json({ error: 'No ids given' }, { status: 400 });
-  const deleted = await db
-    .delete(researchSessions)
-    .where(and(inArray(researchSessions.id, ids), writable(researchSessions.principalId, access)))
-    .returning({ id: researchSessions.id });
-  return json({ deleted: deleted.length });
+  // A run's rows mostly have no cascade, so each is taken apart in order; all or none.
+  const deleted = await db.transaction(async (tx) => {
+    const mine = await tx
+      .select({ id: researchSessions.id })
+      .from(researchSessions)
+      .where(and(inArray(researchSessions.id, ids), writable(researchSessions.principalId, access)))
+      .for('update');
+    for (const run of mine) await deleteResearchSessionRows(tx, run.id);
+    return mine.length;
+  });
+  return json({ deleted });
 };

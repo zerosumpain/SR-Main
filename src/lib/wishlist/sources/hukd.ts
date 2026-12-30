@@ -14,6 +14,7 @@
 
 import { loadJsdom } from '$lib/server/jsdom';
 import { parsePounds } from '../specs';
+import { guardedFetch } from './guarded';
 import type { Candidate } from '../types';
 
 const MAX_FEED_CHARS = 3_000_000;
@@ -82,7 +83,7 @@ export async function parseHukdFeed(xml: string): Promise<Candidate[]> {
   }
 }
 
-export async function fetchHukdTag(slug: string, fetchFn: typeof fetch = fetch): Promise<Candidate[]> {
+export async function fetchHukdTag(slug: string, fetchFn: typeof fetch = guardedFetch): Promise<Candidate[]> {
   const res = await fetchFn(hukdTagUrl(slug), {
     headers: { 'user-agent': 'Mozilla/5.0 (compatible; StrangeRamblings wish list; +https://strangeramblings.com)' },
     signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
@@ -127,7 +128,7 @@ export function parseHukdExpired(html: string, threadId: string | null): boolean
   return m ? m[1] === 'true' : null;
 }
 
-export async function fetchHukdExpired(url: string, fetchFn: typeof fetch = fetch): Promise<boolean | null> {
+export async function fetchHukdExpired(url: string, fetchFn: typeof fetch = guardedFetch): Promise<boolean | null> {
   const id = hukdThreadId(url);
   if (!id) return null;
   const res = await fetchFn(url, {

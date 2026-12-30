@@ -8,7 +8,7 @@ import {
   relationships,
   entityMentions,
 } from '$lib/db/schema';
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 import { requireResearchRead } from '$lib/deepdive/session-access.server';
 
 /**
@@ -42,7 +42,7 @@ export const GET: RequestHandler = async (event) => {
         synthesisRunId: facts.synthesisRunId,
       })
       .from(facts)
-      .where(eq(facts.sessionId, params.id)),
+      .where(and(eq(facts.sessionId, params.id), isNull(facts.dismissedAt))),
 
     db.select().from(entities).where(eq(entities.sessionId, params.id)),
 
@@ -81,7 +81,7 @@ export const GET: RequestHandler = async (event) => {
         factId: entityMentions.factId,
       })
       .from(entityMentions)
-      .where(sql`${entityMentions.factId} IN (SELECT id FROM fact WHERE session_id = ${params.id})`),
+      .where(sql`${entityMentions.factId} IN (SELECT id FROM fact WHERE session_id = ${params.id} AND dismissed_at IS NULL)`),
   ]);
 
   return json({

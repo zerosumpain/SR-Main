@@ -13,6 +13,7 @@ import { and, eq } from 'drizzle-orm';
 import { db } from '$lib/db';
 import { researchSessions } from '$lib/db/schema';
 import { sealShareToken } from '$lib/shares/seal';
+import { usesPrivate } from './private.server';
 
 type SessionRow = typeof researchSessions.$inferSelect;
 
@@ -28,8 +29,17 @@ export function hashShareToken(token: string): string {
 /** Legacy tokens were UUIDs (36 chars); new ones are ~43. Anything short is not a link. */
 const MIN_TOKEN_LENGTH = 20;
 
-/** The session a share link opens, or null. Upgrades a legacy plaintext link on first use. */
+/**
+ * The session a share link opens, or null. Upgrades a legacy plaintext link on
+ * first use. Asked every time the link is used, because a run may be given one of
+ * the owner's files after it was shared, and what it then says may come from it.
+ */
 export async function findSharedSession(rawToken: string): Promise<SessionRow | null> {
+  const session = await sessionOfToken(rawToken);
+  return session && !(await usesPrivate(session.id)) ? session : null;
+}
+
+async function sessionOfToken(rawToken: string): Promise<SessionRow | null> {
   if (typeof rawToken !== 'string' || rawToken.length < MIN_TOKEN_LENGTH) return null;
   const hash = hashShareToken(rawToken);
 
@@ -57,7 +67,9 @@ export type IssueShareResult =
   /** The raw token, shown to the caller this once. */
   | { status: 'issued'; token: string }
   /** A hashed link already exists; its token cannot be shown again. Pass `rotate` to replace it. */
-  | { status: 'exists' };
+  | { status: 'exists' }
+  /** It read the owner's own files, so it is not for anyone else. */
+  | { status: 'private' };
 
 /**
  * Issue the session's share link.
@@ -72,6 +84,7 @@ export async function issueShare(
   session: Pick<SessionRow, 'id' | 'shareToken' | 'shareTokenHash'>,
   opts: { rotate?: boolean } = {},
 ): Promise<IssueShareResult> {
+  if (await usesPrivate(session.id)) return { status: 'private' };
   if (session.shareToken && !opts.rotate) {
     await upgradeLegacy(session.id, session.shareToken);
     return { status: 'issued', token: session.shareToken };

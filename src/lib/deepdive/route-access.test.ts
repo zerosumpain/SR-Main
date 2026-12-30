@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { routeIdsFor } from '$lib/access/catalogue';
+import { requiredFor, routeIdsFor } from '$lib/access/catalogue';
 
 /**
  * Every research route a member can reach resolves its rows through the
@@ -11,9 +11,10 @@ import { routeIdsFor } from '$lib/access/catalogue';
  * about which session comes back: without the guard, any id would. So each
  * route file the catalogue opens under `research` must call the guard (by id)
  * or `areaAccess` (lists and creates, which filter with
- * `readable`/`writable` and stamp `principalId`).
+ * `readable`/`writable` and stamp `principalId`). `requireArtefact` does the
+ * same for a thing made from research.
  */
-const GUARDED = /\brequireResearchSession\b|\brequireResearchRead\b|\bareaAccess\b/;
+const GUARDED = /\brequireArtefact\b|\brequireResearchSession\b|\brequireResearchRead\b|\bareaAccess\b/;
 
 function fileFor(routeId: string): string {
   const dir = `src/routes${routeId}`;
@@ -38,10 +39,17 @@ describe('every research route a member can reach is scoped', () => {
     }
   });
 
+  it('lets a member read a source but not watch it or keep it in Drive', () => {
+    expect(requiredFor('/api/research/[id]/sources/[sourceId]', 'GET')).toBe('research:self');
+    expect(requiredFor('/api/research/[id]/sources/[sourceId]', 'POST')).toBeNull();
+  });
+
   it('keeps the routes that write into the owner’s own stores closed', () => {
     for (const id of [
       '/api/research/[id]/to-drive',
       '/api/research/[id]/to-intel',
+      '/api/research/[id]/links',
+      '/api/research/[id]/ask',
       '/api/deepdive/index-sources',
       '/api/deepdive/reindex-facts',
       '/api/deepdive/source-image',

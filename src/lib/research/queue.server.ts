@@ -5,13 +5,16 @@
  * step is claimed again, so every handler must be safe to repeat: check what is
  * already stored, then write. Nothing about a run lives in memory.
  */
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, eq, gte, inArray, lt, sql } from 'drizzle-orm';
 import { db, type DbExecutor } from '$lib/db';
 import { researchSessions, researchSteps, type ResearchStep } from '$lib/db/schema';
 import { DEFAULT_LIMITS, ordFor, type ResearchLimits, type ResearchMode, type StepKind } from './types';
 
 export const LEASE_MS = 4 * 60_000;
 export const MAX_ATTEMPTS = 3;
+
+/** A step as it is before anybody has tried it. What it spent stays on it. */
+export const WAITING = { status: 'queued', attempts: 0, note: null, result: null, error: null, finishedAt: null, leaseBy: null, leaseUntil: null } as const;
 
 export interface NewStep {
   sessionId: string | null;
@@ -23,12 +26,18 @@ export interface NewStep {
   runAfter?: Date;
 }
 
-/** Returns how many were new. */
-export async function enqueue(steps: NewStep[], exec: DbExecutor = db): Promise<number> {
+/**
+ * Returns how many were new. With `revive`, a step that was skipped before it was
+ * done is put back in the queue, in the round now asked for: otherwise its key
+ * would keep that work out of the run for good.
+ */
+export async function enqueue(steps: NewStep[], exec: DbExecutor = db, o: { revive?: boolean } = {}): Promise<number> {
   if (!steps.length) return 0;
-  const rows = await exec
+  // One statement may not touch a row twice.
+  const each = [...new Map(steps.map((s) => [`${s.sessionId}|${s.key}`, s])).values()];
+  const insert = exec
     .insert(researchSteps)
-    .values(steps.map((s) => ({
+    .values(each.map((s) => ({
       sessionId: s.sessionId,
       kind: s.kind,
       key: s.key,
@@ -36,9 +45,15 @@ export async function enqueue(steps: NewStep[], exec: DbExecutor = db): Promise<
       ord: ordFor(s.kind, s.round ?? 0),
       payload: s.payload ?? {},
       ...(s.runAfter ? { runAfter: s.runAfter } : {}),
-    })))
-    .onConflictDoNothing()
-    .returning({ id: researchSteps.id });
+    })));
+  const rows = await (o.revive
+    ? insert.onConflictDoUpdate({
+        target: [researchSteps.sessionId, researchSteps.key],
+        set: { ...WAITING, round: sql`excluded.round`, ord: sql`excluded.ord`, payload: sql`excluded.payload`, runAfter: sql`excluded.run_after` },
+        setWhere: eq(researchSteps.status, 'skipped'),
+      })
+    : insert.onConflictDoNothing()
+  ).returning({ id: researchSteps.id });
   return rows.length;
 }
 
@@ -46,32 +61,37 @@ export async function enqueue(steps: NewStep[], exec: DbExecutor = db): Promise<
  * Take the next step that is due, or null.
  *
  * Skipped: steps of a run that is paused, stopping or finished (unless the step
- * belongs to no round), steps behind an unfinished earlier stage, and a run that
- * already has `perRun` steps in hand, so one busy run cannot hold up the rest.
+ * belongs to no round), steps behind an unfinished earlier stage, steps that have
+ * had their tries (`failAbandoned` closes those), and a run that already has
+ * `perRun` steps in hand. The default leaves one of the drain's three lanes for
+ * the others, and the run served longest ago goes first.
  */
 export async function claimStep(worker: string, opts: { perRun?: number; leaseMs?: number } = {}): Promise<ResearchStep | null> {
   const seconds = Math.ceil((opts.leaseMs ?? LEASE_MS) / 1000);
   const res = await db.execute(sql`
-    WITH next AS (
+    WITH run AS (
+      SELECT r.id,
+        count(*) FILTER (WHERE b.status = 'running' AND b.lease_until >= now()) AS in_hand,
+        max(b.started_at) AS served
+      FROM research_session r JOIN research_step b ON b.session_id = r.id
+      WHERE r.status = 'working' AND r.stop_requested_at IS NULL AND r.pause_requested_at IS NULL
+      GROUP BY r.id
+    ), next AS (
       SELECT s.id
       FROM research_step s
-      LEFT JOIN research_session r ON r.id = s.session_id
-      WHERE ((s.status = 'queued' AND s.run_after <= now()) OR (s.status = 'running' AND s.lease_until < now()))
+      LEFT JOIN run ON run.id = s.session_id
+      WHERE ((s.status = 'queued' AND s.run_after <= now()) OR (s.status = 'running' AND s.lease_until < now() AND s.attempts < ${MAX_ATTEMPTS}))
         AND (
           s.ord IS NULL
           OR (
-            r.status = 'working' AND r.stop_requested_at IS NULL AND r.pause_requested_at IS NULL
+            run.in_hand < ${opts.perRun ?? 2}
             AND NOT EXISTS (
               SELECT 1 FROM research_step p
               WHERE p.session_id = s.session_id AND p.ord < s.ord AND p.status IN ('queued', 'running')
             )
-            AND (
-              SELECT count(*) FROM research_step b
-              WHERE b.session_id = s.session_id AND b.id <> s.id AND b.status = 'running' AND b.lease_until >= now()
-            ) < ${opts.perRun ?? 3}
           )
         )
-      ORDER BY s.ord NULLS FIRST, s.created_at
+      ORDER BY (s.ord IS NOT NULL), run.in_hand, run.served NULLS FIRST, s.ord, s.created_at
       LIMIT 1
       FOR UPDATE OF s SKIP LOCKED
     )
@@ -126,6 +146,18 @@ export async function failStep(step: ResearchStep, worker: string, error: string
     .where(held(step, worker));
 }
 
+/**
+ * Give up on steps whose worker died every time. The one that dies cannot say so
+ * itself, and a page that kills its reader would otherwise kill the next one too.
+ */
+export async function failAbandoned(): Promise<ResearchStep[]> {
+  return db
+    .update(researchSteps)
+    .set({ status: 'failed', error: 'The background process stopped each time this was tried.', finishedAt: new Date(), leaseBy: null, leaseUntil: null })
+    .where(and(eq(researchSteps.status, 'running'), lt(researchSteps.leaseUntil, sql`now()`), gte(researchSteps.attempts, MAX_ATTEMPTS)))
+    .returning();
+}
+
 /** Hand a step back unspent, for a shutdown or an allowance that has run out for the day. */
 export async function releaseStep(step: ResearchStep, worker: string, runAfter = new Date()): Promise<void> {
   await db
@@ -153,10 +185,13 @@ export function limitsOf(row: { mode: string; limits: unknown }): ResearchLimits
   ) as unknown as ResearchLimits;
 }
 
+/** Model calls kept back, of the run's and of the day's, so that a run which spends the rest can still write its answer. */
+export const KEPT_FOR_WRITING = 6;
+
 /**
  * Take one from the run's allowance, counted on the step that spends it. The row
  * of the run is locked while the total is read, so two steps cannot both take
- * the last one.
+ * the last one. Only `write` may take the model calls kept back.
  */
 export async function reserve(step: ResearchStep, what: 'paid' | 'model'): Promise<boolean> {
   const column = what === 'paid' ? researchSteps.paidSearches : researchSteps.modelCalls;
@@ -181,7 +216,8 @@ export async function reserve(step: ResearchStep, what: 'paid' | 'model'): Promi
       .from(researchSteps)
       .where(eq(researchSteps.sessionId, step.sessionId!));
     const [perRun, perDay] = what === 'paid' ? [limits.paidPerRun, limits.paidPerDay] : [limits.modelCallsPerRun, limits.modelCallsPerDay];
-    if (used.all >= perRun || used.today >= perDay) return false;
+    const kept = what === 'model' && step.kind !== 'write' ? KEPT_FOR_WRITING : 0;
+    if (used.all >= perRun - kept || used.today >= perDay - kept) return false;
     await tx.update(researchSteps).set(set).where(eq(researchSteps.id, step.id));
     return true;
   });

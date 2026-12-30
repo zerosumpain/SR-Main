@@ -143,7 +143,7 @@ export const ASSISTANT_ENTRIES: CapabilityEntry[] = [
     repo: 'SR-Main',
     status: 'live',
     toolsets: ['research'],
-    tools: ['research_start', 'research_status', 'research_list', 'research_get_report', 'research_control', 'research_inspect', 'research_query', 'research_branch', 'research_extract', 'research_web_search', 'research_search', 'web_search'],
+    tools: ['research_start', 'research_status', 'research_list', 'research_get_report', 'research_control', 'research_inspect', 'research_query', 'research_branch', 'research_extract', 'research_read', 'research_add_links', 'research_web_search', 'research_search', 'web_search'],
     alwaysOn: ['research_web_search'],
     keywords: [String.raw`research|investigate|deep\s*dive|look\s+into|find\s+out`],
     pages: ['/research'],

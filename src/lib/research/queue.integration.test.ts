@@ -4,8 +4,11 @@ import { eq, sql } from 'drizzle-orm';
 import { db } from '$lib/db';
 import { researchSessions, researchSteps } from '$lib/db/schema';
 import { AllowanceSpent, currentStepSpend } from '$lib/context/research-step';
-import { claimStep, dropQueued, enqueue, failStep, finishStep, renewStep, reserve } from './queue.server';
+import { claimStep, dropQueued, enqueue, failAbandoned, KEPT_FOR_WRITING, MAX_ATTEMPTS, failStep, finishStep, renewStep, reserve } from './queue.server';
 import { drain, GiveUp } from './drain.server';
+import { takeTurns } from './test-lock';
+
+takeTurns();
 
 const made: string[] = [];
 async function run(over: Partial<typeof researchSessions.$inferInsert> = {}) {
@@ -67,6 +70,56 @@ describe('the step queue', () => {
     expect(await claimStep('w')).toBeNull();
     await dropQueued(stopped.id);
     expect((await steps(stopped.id))[0].status).toBe('skipped');
+  });
+
+  it('puts a skipped step back only when asked to, in the round it is asked for', async () => {
+    const r = await run();
+    await enqueue([{ sessionId: r.id, kind: 'read', key: 'read:a', round: 1 }, { sessionId: r.id, kind: 'read', key: 'read:b', round: 1 }]);
+    await db.update(researchSteps).set({ status: 'skipped', finishedAt: new Date(), result: { dropped: true } }).where(sql`session_id = ${r.id} AND key = 'read:a'`);
+    await db.update(researchSteps).set({ status: 'done' }).where(sql`session_id = ${r.id} AND key = 'read:b'`);
+    const again = ['read:a', 'read:b'].map((key) => ({ sessionId: r.id, kind: 'read' as const, key, round: 2 }));
+    expect(await enqueue(again)).toBe(0);
+    expect(await enqueue(again, db, { revive: true })).toBe(1);
+    const rows = await steps(r.id);
+    expect(rows.find((s) => s.key === 'read:a')).toMatchObject({ status: 'queued', round: 2, ord: 210, attempts: 0, result: null, finishedAt: null });
+    expect(rows.find((s) => s.key === 'read:b')).toMatchObject({ status: 'done', round: 1 });
+  });
+
+  it('stops handing out a step whose worker dies every time', async () => {
+    const r = await run();
+    await enqueue([{ sessionId: r.id, kind: 'look', key: 'a' }]);
+    const die = () => db.update(researchSteps).set({ leaseUntil: new Date(Date.now() - 1000) }).where(eq(researchSteps.sessionId, r.id));
+    for (let i = 0; i < MAX_ATTEMPTS; i += 1) {
+      expect(await claimStep('w')).not.toBeNull();
+      expect((await failAbandoned()).filter((s) => s.sessionId === r.id)).toEqual([]);
+      await die();
+    }
+    expect(await claimStep('w')).toBeNull();
+    expect((await failAbandoned()).filter((s) => s.sessionId === r.id)).toHaveLength(1);
+    expect((await steps(r.id))[0]).toMatchObject({ status: 'failed', attempts: MAX_ATTEMPTS, leaseBy: null });
+  });
+
+  it('shares its lanes between runs, however early one of them began', async () => {
+    const [a, b] = [await run(), await run()];
+    await enqueue([1, 2, 3, 4, 5].map((n) => ({ sessionId: a.id, kind: 'look' as const, key: `a${n}` })));
+    await enqueue([1, 2, 3].map((n) => ({ sessionId: b.id, kind: 'look' as const, key: `b${n}` })));
+    const got = [await claimStep('1'), await claimStep('2'), await claimStep('3'), await claimStep('4')];
+    expect(got.map((s) => s?.sessionId)).toEqual([a.id, b.id, a.id, b.id]);
+    // Neither may take a third.
+    expect(await claimStep('5')).toBeNull();
+    // One lane: they take turns rather than one of them waiting for the other to end.
+    for (const s of got) await finishStep(s!, s!.leaseBy!, { status: 'done' });
+    expect((await claimStep('6'))?.sessionId).toBe(a.id);
+  });
+
+  it('keeps the last model calls of the day for the answer', async () => {
+    const r = await run({ limits: { modelCallsPerRun: 100, modelCallsPerDay: KEPT_FOR_WRITING + 2 } });
+    await enqueue([{ sessionId: r.id, kind: 'extract', key: 'e' }]);
+    const extract = (await claimStep('w'))!;
+    expect([await reserve(extract, 'model'), await reserve(extract, 'model'), await reserve(extract, 'model')]).toEqual([true, true, false]);
+    await finishStep(extract, 'w', { status: 'done' });
+    await enqueue([{ sessionId: r.id, kind: 'write', key: 'w' }]);
+    expect(await reserve((await claimStep('w'))!, 'model')).toBe(true);
   });
 
   it('never spends past the ceiling, however many ask at once', async () => {

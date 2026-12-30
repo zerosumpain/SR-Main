@@ -7,7 +7,7 @@ import { depthTimings } from '$lib/deepdive/timings';
 import { STALE_AFTER_MS } from '$lib/deepdive/resume';
 import { areaAccess, readable } from '$lib/server/area-scope';
 
-const TERMINAL = new Set(['complete', 'failed', 'paused', 'draft']);
+const TERMINAL = new Set(['complete', 'partial', 'cancelled', 'failed', 'paused', 'draft']);
 
 export const load: PageServerLoad = async (event) => {
   const access = await areaAccess(event, 'research');
@@ -17,6 +17,7 @@ export const load: PageServerLoad = async (event) => {
       topic: researchSessions.topic,
       status: researchSessions.status,
       depth: researchSessions.depth,
+      engine: researchSessions.engine,
       durationMs: researchSessions.durationMs,
       createdAt: researchSessions.createdAt,
       heartbeatAt: researchSessions.heartbeatAt,
@@ -29,7 +30,7 @@ export const load: PageServerLoad = async (event) => {
   const now = Date.now();
 
   return {
-    runs: runs.map(({ heartbeatAt, ...r }) => ({
+    runs: runs.map(({ heartbeatAt, engine, ...r }) => ({
       ...r,
       createdAt: r.createdAt.toISOString(),
       /**
@@ -39,8 +40,12 @@ export const load: PageServerLoad = async (event) => {
        * subtracting `updatedAt`, which an unrelated write would refresh. The
        * list used to show these as though they were still going, which is how a
        * run sat stalled for four months without anyone noticing.
+       *
+       * Runs of the step engine are left out: they rest between rounds, and the
+       * background process picks up whatever was dropped.
        */
       stalled:
+        engine !== 'steps' &&
         !TERMINAL.has(r.status) &&
         (!heartbeatAt || now - heartbeatAt.getTime() > STALE_AFTER_MS),
     })),

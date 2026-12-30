@@ -30,7 +30,7 @@ export interface TaskStateSnapshot {
 
 export type TaskStateProvider = (taskId: string) => Promise<TaskStateSnapshot | null>;
 
-const TERMINAL_RESEARCH_STATUSES = new Set(['complete', 'completed', 'failed', 'cancelled']);
+const TERMINAL_RESEARCH_STATUSES = new Set(['complete', 'completed', 'partial', 'failed', 'cancelled']);
 const TERMINAL_RUN_STATUSES = new Set(['completed', 'failed', 'cancelled']);
 
 const providers: Record<string, TaskStateProvider> = {

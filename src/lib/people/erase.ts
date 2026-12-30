@@ -78,7 +78,10 @@ import {
   appDevice,
   newsFavourites,
   newsReads,
+  researchArtefacts,
+  researchChecks,
   researchSessions,
+  researchWatches,
   workflowFiles,
   workflowInteractions,
   workflows,
@@ -182,6 +185,10 @@ export const ACCOUNT_COLUMNS: Record<string, Record<string, Fate | `kept: ${stri
   jkai_events: { principal_id: 'erase' },
   jkai_presence: { principal_id: 'erase' },
   research_session: { principal_id: 'erase' },
+  research_check: { principal_id: 'erase' },
+  research_artefact: { principal_id: 'erase', external_ref: 'kept: where the made thing lives, not a person' },
+  source: { added_by: 'kept: how the run came by it (search, added, watch), not a person' },
+  research_watch: { principal_id: 'erase' },
   daydream_notebook: { principal_id: 'erase' },
   workflows: { principal_id: 'erase' },
   workflow_files: { principal_id: 'erase', uploaded_by: 'scrub' },
@@ -473,6 +480,10 @@ export async function eraseRows(target: EraseTarget, executor: typeof db = db): 
       }
       for (const r of runs) await deleteResearchSessionRows(tx, r.id);
       out.researchRuns = runs.length;
+      // What carries their id but hangs from no run of theirs, so no cascade reaches it.
+      await tx.delete(researchChecks).where(eq(researchChecks.principalId, pid));
+      await tx.delete(researchArtefacts).where(eq(researchArtefacts.principalId, pid));
+      await tx.delete(researchWatches).where(eq(researchWatches.principalId, pid));
 
       out.notes = (await tx.delete(daydreamNotebook).where(eq(daydreamNotebook.principalId, pid)).returning({ id: daydreamNotebook.id })).length;
       out.workflows = (await tx.delete(workflows).where(eq(workflows.principalId, pid)).returning({ id: workflows.id })).length;

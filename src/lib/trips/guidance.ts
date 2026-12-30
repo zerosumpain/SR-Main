@@ -88,16 +88,28 @@ export function stopGuideNeeded(wish: Pick<Wish, 'guide' | 'facts'>): boolean {
   return Number.isFinite(checked) && Number.isFinite(made) && checked > made;
 }
 
+/** How long after a city guide could not be made before it is tried again. */
+export const TRIP_GUIDE_RETRY_MS = 24 * 60 * 60 * 1000;
+
 /**
  * Whether the city guide needs making: none yet, or older than 30 days while
- * the trip starts within 10 days (and is not over). A far-off trip keeps its
- * guide until then; a refresh closer to the time catches changed fares.
+ * the trip starts within 10 days. A far-off trip keeps its
+ * guide until then; a refresh closer to the time catches changed fares. Never
+ * for a trip that is over, nor within a day of a failed try.
  */
-export function tripGuideNeeded(trip: Pick<Trip, 'startDate' | 'endDate'> & { guide?: TripGuide | null }, today: LocalDate, now: Date = new Date()): boolean {
+export function tripGuideNeeded(
+  trip: Pick<Trip, 'startDate' | 'endDate'> & { guide?: TripGuide | null },
+  today: LocalDate,
+  now: Date = new Date(),
+  /** When making it last failed, if it did. */
+  triedAt: string | null = null,
+): boolean {
+  if (today > trip.endDate) return false;
+  // A failed try costs a paid search, so the next one waits a day.
+  if (triedAt && now.getTime() - Date.parse(triedAt) < TRIP_GUIDE_RETRY_MS) return false;
   if (!trip.guide) return true;
   const made = Date.parse(trip.guide.generatedAt);
   if (!Number.isFinite(made) || now.getTime() - made <= TRIP_GUIDE_MAX_AGE_DAYS * DAY_MS) return false;
-  if (today > trip.endDate) return false;
   return (Date.parse(`${trip.startDate}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / DAY_MS <= TRIP_GUIDE_REFRESH_WITHIN_DAYS;
 }
 

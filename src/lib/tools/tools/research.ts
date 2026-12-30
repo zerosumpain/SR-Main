@@ -1,7 +1,10 @@
 import { register } from '../registry-internal';
 import { db } from '$lib/db';
-import { researchSessions, sources } from '$lib/db/schema';
+import { researchSessions, sources, type ResearchSession } from '$lib/db/schema';
 import { asc, desc, eq } from 'drizzle-orm';
+import { addLinks, controlRun, startRun, RunError } from '$lib/research/runs.server';
+import { runView } from '$lib/research/view.server';
+import { RESEARCH_KINDS } from '$lib/research/types';
 import { searchResearch } from '$lib/deepdive/research-search';
 import { withCited } from '$lib/deepdive/cited';
 import { coerceDepth, depthPreset, RESEARCH_DEPTHS } from '$lib/deepdive/depth';
@@ -12,27 +15,82 @@ import { withActivity } from '$lib/context/activity';
 // Existing Tools (moved)
 // ==========================================
 
+/** When a run may be started, said the same way by everything that starts one. */
+const ASK_FIRST =
+  'Start one only when the user has asked for research: it spends search and model allowance.';
+
+/**
+ * A short run. A budgeted depth finishes inside the caller's patience, so the
+ * ANSWER comes back rather than an id to poll for.
+ */
+async function runShort(values: typeof researchSessions.$inferInsert) {
+  const { runResearchSync } = await import('$lib/deepdive/worker');
+  const [session] = await db.insert(researchSessions).values(values).returning();
+  const finished = await runResearchSync(session.id);
+  const report = finished.report as { executive_summary?: string } | null;
+  // Stored one at a time, in the order they were numbered.
+  const pages = await db
+    .select({ title: sources.title, url: sources.url })
+    .from(sources)
+    .where(eq(sources.sessionId, session.id))
+    .orderBy(asc(sources.fetchedAt));
+  return {
+    success: finished.status === 'complete',
+    data: {
+      id: finished.id,
+      depth: finished.depth,
+      status: finished.status,
+      durationMs: finished.durationMs,
+      answer: withCited(report?.executive_summary ?? '', pages),
+      error: finished.errorMessage ?? undefined,
+    },
+  };
+}
+
+/** A run worked step by step in the background. The row comes back at once. */
+async function runLong(o: Parameters<typeof startRun>[0]): Promise<{ success: boolean; data?: ResearchSession; error?: string }> {
+  try {
+    return { success: true, data: await startRun(o) };
+  } catch (err) {
+    if (err instanceof RunError) return { success: false, error: err.message };
+    throw err;
+  }
+}
+
+const strings = (value: unknown): string[] =>
+  Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string' && !!v.trim()) : [];
+
 register({
   name: 'research_start',
   effect: 'mutate',
   confirm: 'never',
   description:
-    'Start a research session on a topic. `depth` picks how much work to do: ' +
+    'Start research on a question. ' + ASK_FIRST + ' `depth` picks how much work to do: ' +
     "'instant' answers from model knowledge with no sources (seconds); " +
     "'scan' is one round of web search with citations (under 90s); " +
     "'brief' adds extracted facts and entities (under 2 minutes); " +
-    "'investigation' is the full multi-phase engine with red-teaming (20+ minutes). " +
-    'Use `scope` to bind the search to particular domains.',
+    "'investigation' reads the pages, checks findings against their words and works in the background, usually within the hour. " +
+    "`mode: 'standing'` keeps looking for days or weeks, until `endsAt`. " +
+    '`kind` shapes where it looks and how it answers. `links` are pages to read first.',
   parameters: {
     type: 'object',
     properties: {
-      topic: { type: 'string', description: 'Research topic' },
+      topic: { type: 'string', description: 'The question or subject' },
       goals: { type: 'array', items: { type: 'string' }, description: 'Specific research goals' },
       depth: {
         type: 'string',
         enum: [...RESEARCH_DEPTHS],
         description: 'How much research to do. Defaults to brief.',
       },
+      kind: { type: 'string', enum: [...RESEARCH_KINDS], description: 'The type of research. Defaults to knowledge.' },
+      mode: {
+        type: 'string',
+        enum: ['once', 'standing'],
+        description: "'standing' keeps looking on a schedule; it always runs as an investigation.",
+      },
+      links: { type: 'array', items: { type: 'string' }, description: 'Web addresses to read first.' },
+      cadenceHours: { type: 'number', description: 'Standing only: hours between rounds (default 24).' },
+      endsAt: { type: 'string', description: 'Standing only: ISO date it stops (default 30 days).' },
       scope: {
         type: 'object',
         description:
@@ -52,50 +110,33 @@ register({
   category: 'Deep Dive Research',
   toolset: 'research',
   producesLongRunningTask: { kind: 'research', idPath: 'id', cadenceSeconds: 60 },
-  handler: async (args) => {
-    const { startResearch, runResearchSync } = await import('$lib/deepdive/worker');
-    const depth = coerceDepth(args.depth);
-    const preset = depthPreset(depth);
-
-    const [session] = await db
-      .insert(researchSessions)
-      .values({
+  handler: async (args, ctx) => {
+    const depth = args.mode === 'standing' ? 'investigation' : coerceDepth(args.depth);
+    if (depth === 'investigation') {
+      return runLong({
         topic: args.topic as string,
-        goals: (args.goals as string[]) ?? [],
-        depth,
-        scope: coerceScope(args.scope),
-        budgetMs: preset.budgetMs,
-        config: preset.config,
-      })
-      .returning();
-
-    // A budgeted tier finishes inside the caller's patience, so returning the
-    // ANSWER beats returning an id and making the caller poll for it. Only the
-    // unbounded investigation goes to the background.
-    if (preset.budgetMs != null) {
-      const finished = await runResearchSync(session.id);
-      const report = finished.report as { executive_summary?: string } | null;
-      // Stored one at a time, in the order they were numbered.
-      const pages = await db
-        .select({ title: sources.title, url: sources.url })
-        .from(sources)
-        .where(eq(sources.sessionId, session.id))
-        .orderBy(asc(sources.fetchedAt));
-      return {
-        success: finished.status === 'complete',
-        data: {
-          id: finished.id,
-          depth,
-          status: finished.status,
-          durationMs: finished.durationMs,
-          answer: withCited(report?.executive_summary ?? '', pages),
-          error: finished.errorMessage ?? undefined,
-        },
-      };
+        goals: strings(args.goals),
+        kind: args.kind as string | undefined,
+        mode: args.mode as string | undefined,
+        scope: args.scope,
+        links: strings(args.links),
+        cadenceHours: args.cadenceHours as number | undefined,
+        endsAt: args.endsAt as string | undefined,
+        conversationId: ctx?.conversationId,
+      });
     }
-
-    startResearch(session.id);
-    return { success: true, data: session };
+    const preset = depthPreset(depth);
+    const scope = coerceScope(args.scope);
+    return runShort({
+      topic: args.topic as string,
+      goals: strings(args.goals),
+      depth,
+      kind: (RESEARCH_KINDS as readonly string[]).includes(args.kind as string) ? (args.kind as string) : 'knowledge',
+      scope: coerceScope({ ...scope, seedUrls: [...scope.seedUrls, ...strings(args.links)] }),
+      budgetMs: preset.budgetMs,
+      config: preset.config,
+      conversationId: ctx?.conversationId,
+    });
   },
 });
 
@@ -174,23 +215,104 @@ register({
   name: 'research_control',
   effect: 'mutate',
   confirm: 'never',
-  description: 'Control a research session: stop it or skip the current phase',
+  description:
+    'Stop, pause or resume a research run. The answer says what really happened; report that, not what was asked for.',
   parameters: {
     type: 'object',
     properties: {
       id: { type: 'string', description: 'Research session ID' },
-      action: { type: 'string', description: '"stop" or "skip"' },
+      action: { type: 'string', enum: ['stop', 'pause', 'resume'] },
     },
     required: ['id', 'action'],
   },
   category: 'Deep Dive Research',
   toolset: 'research',
   handler: async (args) => {
-    const action = args.action as string;
-    if (action === 'stop') {
-      await db.update(researchSessions).set({ status: 'cancelled' }).where(eq(researchSessions.id, args.id as string));
+    const action = String(args.action ?? '');
+    if (action !== 'stop' && action !== 'pause' && action !== 'resume') {
+      return { success: false, error: `"${action}" is not something a run can be told. Use stop, pause or resume.` };
     }
-    return { success: true, data: { action, id: args.id } };
+    try {
+      const answer = await controlRun(String(args.id), action);
+      return answer.ok
+        ? { success: true, data: { id: args.id, action, status: answer.status, message: answer.message } }
+        : { success: false, error: answer.message };
+    } catch (err) {
+      if (err instanceof RunError) return { success: false, error: err.message };
+      throw err;
+    }
+  },
+});
+
+const READ_SOURCES = 30;
+const READ_FINDINGS = 25;
+
+register({
+  name: 'research_read',
+  effect: 'read',
+  description:
+    'Read one research run: where it is, the answer with [n] citations, the findings and how well each stands, ' +
+    'the numbered sources, open questions and what is new. Use this to answer from a run.',
+  parameters: {
+    type: 'object',
+    properties: { id: { type: 'string', description: 'Research session ID' } },
+    required: ['id'],
+  },
+  category: 'Deep Dive Research',
+  toolset: 'research',
+  handler: async (args) => {
+    const [session] = await db.select({ id: researchSessions.id }).from(researchSessions).where(eq(researchSessions.id, String(args.id))).limit(1);
+    if (!session) return { success: false, error: 'Session not found' };
+    const view = await runView(session.id);
+    return {
+      success: true,
+      data: {
+        id: view.id,
+        topic: view.topic,
+        kind: view.kind,
+        status: view.status,
+        where: view.sentence,
+        doing: view.now ?? undefined,
+        problem: view.error ?? undefined,
+        answer: (view.report?.answer ?? '').slice(0, 6000),
+        openQuestions: view.report?.openQuestions.slice(0, 10) ?? [],
+        findings: view.findings
+          .filter((f) => !f.dismissed && !f.isCounter)
+          .slice(0, READ_FINDINGS)
+          .map((f) => ({ text: f.content, standing: f.standing ?? undefined, sources: [...new Set(f.evidence.length ? f.evidence.map((e) => e.number) : [f.number])] })),
+        sources: view.sources.slice(0, READ_SOURCES).map((s) => ({ n: s.number, title: s.title, url: s.url })),
+        sourceCount: view.counts.sources,
+        whatsNew: view.updates.slice(0, 8).map((u) => ({ at: u.at.slice(0, 10), headline: u.headline })),
+        href: `/research/${view.id}`,
+      },
+    };
+  },
+});
+
+register({
+  name: 'research_add_links',
+  effect: 'mutate',
+  confirm: 'never',
+  description:
+    'Give an investigation web pages to read. A finished or resting run starts another round. ' +
+    'Only pages the user gave or asked to be added.',
+  parameters: {
+    type: 'object',
+    properties: {
+      id: { type: 'string', description: 'Research session ID' },
+      urls: { type: 'array', items: { type: 'string' }, description: 'Web addresses' },
+    },
+    required: ['id', 'urls'],
+  },
+  category: 'Deep Dive Research',
+  toolset: 'research',
+  handler: async (args) => {
+    try {
+      return { success: true, data: { id: args.id, ...(await addLinks(String(args.id), strings(args.urls))) } };
+    } catch (err) {
+      if (err instanceof RunError) return { success: false, error: err.message };
+      throw err;
+    }
   },
 });
 
@@ -223,12 +345,8 @@ register({
       parentTopic = parent?.topic ?? null;
     }
 
-    const report = session.report as Record<string, unknown> | null;
-    let reportSummary: string | null = null;
-    if (report) {
-      const reportStr = typeof report === 'string' ? report : JSON.stringify(report);
-      reportSummary = reportStr.length > 500 ? reportStr.slice(0, 500) + '...' : reportStr;
-    }
+    const summary = (session.report as { executive_summary?: string } | null)?.executive_summary ?? '';
+    const reportSummary = !summary ? null : summary.length > 500 ? summary.slice(0, 500) + '...' : summary;
 
     return {
       success: true,
@@ -337,49 +455,48 @@ register({
   name: 'research_branch',
   effect: 'mutate',
   confirm: 'never',
-  description: "Spawn a focused follow-up research session from an existing one. Inherits the parent's findings as seed context and digs deeper into a specific subtopic.",
+  description:
+    "Follow up one part of an existing run as a new run that starts from the parent's answer. " + ASK_FIRST +
+    " `depth` defaults to 'brief' (answers in this turn); 'investigation' works in the background.",
   parameters: {
     type: 'object',
     properties: {
       parentId: { type: 'string', description: 'Parent research session ID' },
       subtopic: { type: 'string', description: 'Specific subtopic to research deeper' },
       goals: { type: 'array', items: { type: 'string' }, description: 'Specific goals for the branch' },
+      depth: { type: 'string', enum: ['scan', 'brief', 'investigation'] },
     },
     required: ['parentId', 'subtopic'],
   },
   category: 'Deep Dive Research',
   toolset: 'research',
-  // A branched session is a fresh long-running research job — auto-attach the
-  // durable heartbeat watcher (new session id → its own watch), same as
-  // research_start, so the branch's completion is reported without the model
-  // having to remember to watch it.
+  // A branch is a run of its own, so it gets the same watcher as research_start.
   producesLongRunningTask: { kind: 'research', idPath: 'id', cadenceSeconds: 60 },
-  handler: async (args) => {
+  handler: async (args, ctx) => {
     const parentId = args.parentId as string;
     const [parent] = await db.select().from(researchSessions).where(eq(researchSessions.id, parentId)).limit(1);
     if (!parent) return { success: false, error: 'Parent session not found' };
 
-    const parentReport = parent.report
-      ? typeof parent.report === 'string' ? parent.report : JSON.stringify(parent.report)
-      : null;
-
+    const found = (parent.report as { executive_summary?: string } | null)?.executive_summary;
     const seedContext = {
       parentTopic: parent.topic,
       parentGoals: parent.goals,
-      parentFindings: parentReport ? parentReport.slice(0, 3000) : null,
-      instruction: `This is a follow-up research session branched from "${parent.topic}". Focus specifically on: ${args.subtopic}. Avoid re-covering ground already established in the parent findings.`,
+      parentFindings: found ? found.slice(0, 3000) : null,
+      instruction: `Focus on: ${args.subtopic}. Do not cover again what the parent research already established.`,
     };
-
-    const { startResearch } = await import('$lib/deepdive/worker');
-    const [session] = await db.insert(researchSessions).values({
-      topic: `${args.subtopic} (branched from: ${parent.topic})`,
-      goals: (args.goals as string[]) ?? [`Deep dive into: ${args.subtopic}`],
+    const asked = strings(args.goals);
+    const run = {
+      topic: `${args.subtopic} (branched from: ${parent.topic})`.slice(0, 600),
+      goals: asked.length ? asked : [`Look further into: ${args.subtopic}`],
       parentSessionId: parentId,
       seedContext,
-    }).returning();
-
-    startResearch(session.id);
-    return { success: true, data: session };
+      conversationId: ctx?.conversationId,
+      principalId: parent.principalId,
+    };
+    const depth = args.depth === 'investigation' || args.depth === 'scan' ? args.depth : 'brief';
+    if (depth === 'investigation') return runLong({ ...run, kind: parent.kind });
+    const preset = depthPreset(depth);
+    return runShort({ ...run, depth, kind: parent.kind, budgetMs: preset.budgetMs, config: preset.config });
   },
 });
 

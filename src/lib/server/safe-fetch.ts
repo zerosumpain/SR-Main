@@ -3,6 +3,9 @@ import { resolvePinnedUrl } from './ssrf-guard';
 
 const REDIRECTS = new Set([301, 302, 303, 307, 308]);
 
+/** What our own crawler calls itself: the site, and nothing personal. */
+export const CRAWLER_USER_AGENT = 'StrangeRamblingsResearch/1.0 (+https://strangeramblings.com)';
+
 export interface GuardedFetchResult {
   status: number;
   ok: boolean;
@@ -34,6 +37,8 @@ export async function guardedPublicFetch(
      * the body is always read.
      */
     readBody?: (status: number, headers: Headers) => boolean;
+    /** The caller's own stop: aborts the request as the timeout would. */
+    signal?: AbortSignal;
   } = {},
 ): Promise<GuardedFetchResult> {
   const controller = new AbortController();
@@ -41,9 +46,13 @@ export async function guardedPublicFetch(
   const maxBytes = options.maxBytes ?? 1024 * 1024;
   const maxRedirects = options.maxRedirects ?? 3;
   let current = input;
+  const stop = () => controller.abort(options.signal?.reason);
+  if (options.signal?.aborted) stop();
+  else options.signal?.addEventListener('abort', stop, { once: true });
 
   try {
     for (let hop = 0; ; hop += 1) {
+      controller.signal.throwIfAborted();
       const pinned = await resolvePinnedUrl(current);
       if (options.allowUrl && !options.allowUrl(pinned.url)) {
         throw new Error(`ssrf_blocked: destination not allow-listed (${pinned.url.hostname})`);
@@ -124,5 +133,6 @@ export async function guardedPublicFetch(
     }
   } finally {
     clearTimeout(timer);
+    options.signal?.removeEventListener('abort', stop);
   }
 }

@@ -9,7 +9,7 @@ Progress: NDJSON lines on stderr (one event per line, each a {"t":"...", ...})
 Runs inside the jkai-sandbox container. Profiles persist at /home/jkai/scraper-profiles/<profile>/.
 """
 from __future__ import annotations
-import asyncio, json, sys, os, random, re, time, traceback
+import asyncio, ipaddress, json, sys, os, random, re, socket, time, traceback
 from pathlib import Path
 from urllib.parse import urlparse
 from typing import Any, Dict, List, Optional
@@ -40,6 +40,32 @@ DEFAULT_VIEWPORTS = [
 def emit_progress(event: Dict[str, Any]) -> None:
     sys.stderr.write(json.dumps(event) + "\n")
     sys.stderr.flush()
+
+
+def is_public(url: str) -> bool:
+    """Whether every address this URL's host resolves to is on the public internet."""
+    parsed = urlparse(url)
+    if parsed.scheme in ("data", "blob", "about"):
+        return True
+    if parsed.scheme not in ("http", "https") or not parsed.hostname:
+        return False
+    try:
+        found = socket.getaddrinfo(parsed.hostname, None)
+    except (OSError, UnicodeError):
+        return False
+    return bool(found) and all(ipaddress.ip_address(f[4][0].split("%")[0]).is_global for f in found)
+
+
+async def keep_public(context) -> None:
+    """Refuse requests to private addresses. A redirect made by a server is not seen
+    here, so the caller also checks the address the page ended on."""
+    async def decide(route) -> None:
+        if await asyncio.to_thread(is_public, route.request.url):
+            await route.continue_()
+        else:
+            await route.abort("blockedbyclient")
+
+    await context.route("**/*", decide)
 
 
 async def human_delay(min_ms: int, max_ms: int) -> None:
@@ -305,6 +331,8 @@ async def run_job(job: Dict[str, Any]) -> Dict[str, Any]:
             args=["--disable-blink-features=AutomationControlled", "--no-sandbox"],
         )
         await Stealth().apply_stealth_async(context)
+        if job.get("publicOnly"):
+            await keep_public(context)
 
         page = await context.new_page()
 

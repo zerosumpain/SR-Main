@@ -216,6 +216,7 @@
 /api/rambler/day
 /api/releases/ingest
 /api/releases/summarise
+/api/research/artefacts/shared/[token]
 /api/scraper/interactive
 /api/scraper/interactive/[id]
 /api/scraper/node

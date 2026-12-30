@@ -158,6 +158,7 @@ export async function searchResearch(
         -- anywhere — not in chat, and certainly not as evidence in a published
         -- explainer. The studio brief's own DB path has always filtered it.
         AND f.desk_state <> 'archived'
+        AND f.dismissed_at IS NULL
         ${factSessionFilter}
         ${factOwnerFilter}
         AND 1 - (f.embedding <=> ${vectorStr}::vector) >= ${minSim}

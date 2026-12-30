@@ -4,7 +4,8 @@ import { db } from '$lib/db';
 import { researchSessions, facts, entities, sources } from '$lib/db/schema';
 import { deleteResearchSessionRows } from '$lib/deepdive/delete-session';
 import { eq, and, sql } from 'drizzle-orm';
-import { requestStop, requestSkipPhase } from '$lib/deepdive/worker';
+import { requestSkipPhase } from '$lib/deepdive/worker';
+import { controlRun } from '$lib/research/runs.server';
 import { writable } from '$lib/server/area-scope';
 import { requireResearchSession } from '$lib/deepdive/session-access.server';
 
@@ -50,8 +51,9 @@ export const PATCH: RequestHandler = async (event) => {
   const body = await request.json();
 
   if (body.action === 'stop') {
-    requestStop(params.id);
-    return json({ message: 'Stop signal sent' });
+    // Whichever process has the run hears of it, and the answer says what happened.
+    const answer = await controlRun(params.id, 'stop');
+    return answer.ok ? json({ message: answer.message, status: answer.status }) : json({ error: answer.message, status: answer.status }, { status: 409 });
   }
 
   if (body.action === 'skip') {

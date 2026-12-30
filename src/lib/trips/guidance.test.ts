@@ -77,6 +77,9 @@ describe('when guidance is due (refresh decisions)', () => {
     expect(tripGuideNeeded(trip('2026-09-01T00:00:00Z'), '2026-10-01', new Date('2026-10-01T12:00:00Z'))).toBe(false); // 26 days to go
     expect(tripGuideNeeded(trip('2026-09-01T00:00:00Z'), '2026-10-28', new Date('2026-10-28T12:00:00Z'))).toBe(true); // under way
     expect(tripGuideNeeded(trip('2026-09-01T00:00:00Z'), '2026-11-02', new Date('2026-11-02T12:00:00Z'))).toBe(false); // over
+    expect(tripGuideNeeded(trip(null), '2026-11-02', new Date('2026-11-02T12:00:00Z'))).toBe(false); // over, and never made
+    expect(tripGuideNeeded(trip(null), '2026-10-20', now, '2026-10-20T01:00:00Z')).toBe(false); // failed 11 hours ago
+    expect(tripGuideNeeded(trip(null), '2026-10-20', now, '2026-10-19T11:00:00Z')).toBe(true); // failed over a day ago
   });
 
   it('the days from today on lacking leg guidance or a stop guide, in order; past days are left alone', () => {
