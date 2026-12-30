@@ -245,9 +245,9 @@ describe('a look', () => {
 
   it('rests one that has been left alone, and asks once', async () => {
     const a = await sayAmbition(PIANO);
-    const old = new Date(Date.now() - 10 * 86_400_000).toISOString();
+    const weeksAgo = (n: number) => new Date(Date.now() - (n * 7 + 3) * 86_400_000);
     await db.update(jkaiAmbition).set({ under: { touchedAt: new Date(Date.now() - 60 * 86_400_000).toISOString() } }).where(eq(jkaiAmbition.id, a.id));
-    await db.insert(jkaiAmbitionLog).values([1, 2, 3, 4].map((i) => ({ ambitionId: a.id, at: new Date(old), kind: 'found', text: `Thing ${i}` })));
+    await db.insert(jkaiAmbitionLog).values([1, 2, 3, 4].map((i) => ({ ambitionId: a.id, at: weeksAgo(i), kind: 'found', text: `Thing ${i}` })));
     expect((await lookAt(a, new Date())).looked).toBe(false);
     expect(h.calls).toEqual([]);
     const after = (await getAmbition(a.id))!;

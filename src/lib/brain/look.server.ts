@@ -361,8 +361,8 @@ async function offer(a: Ambition, plan: NonNullable<Verdict['plan']>, look: stri
       .from(jkaiPlan)
       .where(and(eq(jkaiPlan.ambitionId, a.id), inArray(jkaiPlan.state, ['offered', 'running', 'waiting'])))
       .limit(1);
-    // One at a time: the last one is still his to answer.
-    if (open) return null;
+    // One at a time: the last one is still his to answer. And none for one he has rested or ended since.
+    if (open || (await getAmbition(a.id))?.state !== 'active') return null;
     return await offerPlan({ ...plan, ambitionId: a.id, origin: { look, ...(a.conversationId ? { thread: a.conversationId } : {}) } });
   } catch (err) {
     console.error('[brain] the plan not offered:', errMsg(err));

@@ -45,8 +45,8 @@ describe('five at most', () => {
 });
 
 describe('silence', () => {
-  it('counts only what is a week old and newer than the last thing he did', () => {
-    expect(leftAlone([days(8), days(9), days(6), days(30)], days(20), now)).toBe(2);
+  it('counts each round-up once, and only what is a week old and newer than the last thing he did', () => {
+    expect(leftAlone([days(8), days(8), days(15), days(6), days(30)], days(20), now)).toBe(2);
     expect(leftAlone([days(8)], days(1), now)).toBe(0);
   });
 

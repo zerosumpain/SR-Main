@@ -354,6 +354,24 @@ describe('what he lets it do without asking', () => {
   }, 60_000);
 });
 
+describe('an ambition he is done with', () => {
+  it.each(['drop', 'met', 'rest'])('takes its plans with it: %s', async (op) => {
+    const { id } = await say();
+    const offer = (title: string) => offerPlan({ ambitionId: id, origin: { look: 'x' }, title, why: 'A set time.', steps: [{ ...diaryStep, kind: 'act' }] });
+    const begun = await offer('Begun');
+    await approvePlan(begun.id, begun.version, { by: 'session' });
+    const offered = await offer('Only offered');
+    expect((await press(ambitionsRoute, { op, id })).status).toBe(200);
+    await run();
+    for (const p of [begun, offered]) {
+      const after = (await loadPlan(p.id))!;
+      expect([after.state, after.steps.map((s) => s.state)]).toEqual(['stopped', ['skipped']]);
+    }
+    expect((await pageOf(id)).log.map((l) => l.text)).toEqual(expect.arrayContaining(['Stopped with it: Begun', 'Stopped with it: Only offered']));
+    await expect(approvePlan(offered.id, offered.version, { by: 'session' })).rejects.toThrow();
+  }, 60_000);
+});
+
 describe('silence', () => {
   it('counts a plan turned down or never answered, and ends with a yes', async () => {
     const { id } = await say();

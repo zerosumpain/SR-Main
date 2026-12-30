@@ -13,7 +13,7 @@ import { loadToolRegistry } from '$lib/tools/load-registry';
 import { tools } from '$lib/tools/registry-internal';
 import { principalArgsHash } from '$lib/tools/principal-intake';
 import type { ToolTier } from '$lib/tools/invoke-contract';
-import { askForLook, touchAmbition, type LogRef } from './ambitions.server';
+import { askForLook, stopPlansIn, touchAmbition, type LogRef } from './ambitions.server';
 import type { PlanDetail } from './grant.server';
 import { limitLines, mayStart, needsOwnYes, readsBefore, specHash, versionOf, checkPlan, OFFER_DAYS, type Approval, type Find, type OfferPlan, type Origin, type Prepared, type Spec, type WaitFor } from './plans';
 import { EVERYTHING, holdsOf, type Holds } from './reads';
@@ -497,15 +497,7 @@ export async function stopPlan(id: string): Promise<PlanView> {
   if (!kept) throw new PlanError(404, GONE);
   const { plan } = kept;
   const now = new Date();
-  const rows = await db.transaction(async (tx) => {
-    const rows = await tx
-      .update(jkaiPlan)
-      .set({ state: 'stopped', endedAt: now, updatedAt: now, detail: sql`${jkaiPlan.detail} || '{"asks":null}'::jsonb` })
-      .where(and(eq(jkaiPlan.id, id), inArray(jkaiPlan.state, ['offered', 'running', 'waiting'])))
-      .returning({ id: jkaiPlan.id });
-    if (rows.length) await tx.update(jkaiPlanStep).set({ state: 'skipped', endedAt: now }).where(and(eq(jkaiPlanStep.planId, id), inArray(jkaiPlanStep.state, ['todo', 'waiting'])));
-    return rows;
-  });
+  const rows = await db.transaction((tx) => stopPlansIn(tx, eq(jkaiPlan.id, id), now));
   if (!rows.length) throw new PlanError(409, 'That plan has already finished.');
   const { runId } = detailOf(plan);
   if (runId) await endRun(runId, { state: 'stopped', detail: 'You stopped it' });

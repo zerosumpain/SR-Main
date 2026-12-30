@@ -3,6 +3,7 @@
 // The rules of an ambition: his sentence, the ground it is drawn on, what its
 // line says, and what silence does to it. PURE: `ambitions.server.ts` keeps it.
 
+import { roundUpDay } from '$lib/daydream/act/loops';
 import { MAX_ACTIVE, GROUNDS, type AmbitionAsk, type AmbitionState, type AmbitionUnder, type AmbitionView, type Ground, type Standing } from './types';
 
 /** An ask, and who answered it: only his own answers count as something he said. */
@@ -119,12 +120,15 @@ export const SLOWER_AT = 2;
 export const REST_AT = 4;
 
 /**
- * How many things it told or asked him have been left alone: each more than a
- * week old, and newer than the last thing he did for it. `told` is when each was.
+ * How many Sunday round-ups with something in them have been left alone: what was
+ * told or asked for one counts once however much there was, since that is when he
+ * hears it. Each has to be more than a week old, and newer than the last thing he
+ * did for it. `told` is when each thing was.
  */
 export function leftAlone(told: ReadonlyArray<string | Date>, touchedAt: string | undefined, now: Date): number {
   const since = touchedAt ? Date.parse(touchedAt) : 0;
-  return told.map((t) => new Date(t).getTime()).filter((t) => t > since && t <= now.getTime() - LEFT_ALONE_MS).length;
+  const old = told.map((t) => new Date(t)).filter((t) => t.getTime() > since && t.getTime() <= now.getTime() - LEFT_ALONE_MS);
+  return new Set(old.map(roundUpDay)).size;
 }
 
 /** Two left alone slows it to half, four rests it. */

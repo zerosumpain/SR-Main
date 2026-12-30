@@ -4,7 +4,7 @@
 // written here as he typed it and by nothing else (rule 1). Rows are read from
 // the table every time and changed under a row lock: two processes run.
 
-import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lte, ne, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lte, ne, or, sql, type SQL } from 'drizzle-orm';
 import { db } from '$lib/db';
 import { conversations, daydreamThoughts, jkaiAct, jkaiAmbition, jkaiAmbitionLog, jkaiPlan, jkaiPlanStep, jkaiRun } from '$lib/db/schema';
 import {
@@ -12,7 +12,7 @@ import {
   type Ambition, type Ask, type Under,
 } from './ambitions';
 import type { PlanDetail } from './grant.server';
-import { readRun } from './runs.server';
+import { endRun, readRun } from './runs.server';
 import type { AmbitionLog, AmbitionPage, AmbitionState, AmbitionView, PlanView, Standing } from './types';
 
 export { AmbitionError };
@@ -164,23 +164,53 @@ function moved(a: Ambition, under: Under, state: AmbitionState, now: Date): Patc
   };
 }
 
+/**
+ * Stops every plan this picks that is not over yet, inside the caller's
+ * transaction. A step in hand is left to finish. The caller ends each run after.
+ */
+export async function stopPlansIn(tx: Tx, which: SQL, now: Date): Promise<Array<{ id: string; title: string; runId?: string }>> {
+  const rows = await tx
+    .update(jkaiPlan)
+    .set({ state: 'stopped', endedAt: now, updatedAt: now, detail: sql`${jkaiPlan.detail} || '{"asks":null}'::jsonb` })
+    .where(and(which, inArray(jkaiPlan.state, ['offered', 'running', 'waiting'])))
+    .returning({ id: jkaiPlan.id, title: jkaiPlan.title, detail: jkaiPlan.detail });
+  if (rows.length) {
+    await tx
+      .update(jkaiPlanStep)
+      .set({ state: 'skipped', endedAt: now })
+      .where(and(inArray(jkaiPlanStep.planId, rows.map((r) => r.id)), inArray(jkaiPlanStep.state, ['todo', 'waiting'])));
+  }
+  return rows.map((r) => ({ id: r.id, title: r.title, runId: (r.detail as PlanDetail | null)?.runId }));
+}
+
+/** An ambition he has rested, met or dropped takes its plans with it: nothing goes on being done for it. */
+const plansEnded = (plans: ReadonlyArray<{ id: string; title: string }>): Entry[] =>
+  plans.map((p) => ({ kind: 'state', text: `Stopped with it: ${p.title}`, ref: { planId: p.id } }));
+
+const endRuns = (plans: ReadonlyArray<{ runId?: string }>) =>
+  Promise.all(plans.map((p) => (p.runId ? endRun(p.runId, { state: 'stopped', detail: 'You stopped it' }) : null)));
+
 export async function setAmbitionState(id: string, state: AmbitionState): Promise<Ambition> {
   const now = new Date();
-  return changeAmbition(id, async (a, tx) => {
+  let plans: Awaited<ReturnType<typeof stopPlansIn>> = [];
+  const after = await changeAmbition(id, async (a, tx) => {
     if (a.state === state) return null;
     if (state === 'active') {
       await roomLock(tx);
       await assertRoomIn(tx, id);
-    }
-    return { patch: moved(a, a.under, state, now), log: [{ kind: 'state', text: STATE_SAID[state] }] };
+    } else plans = await stopPlansIn(tx, eq(jkaiPlan.ambitionId, id), now);
+    return { patch: moved(a, a.under, state, now), log: [{ kind: 'state', text: STATE_SAID[state] }, ...plansEnded(plans)] };
   });
+  await endRuns(plans);
+  return after;
 }
 
 export async function answerAsk(id: string, askId: string, raw: string): Promise<Ambition> {
   const answer = raw.trim().slice(0, 2000);
   if (!answer) throw new AmbitionError('Say your answer.');
   const now = new Date();
-  return changeAmbition(id, async (a, tx) => {
+  let plans: Awaited<ReturnType<typeof stopPlansIn>> = [];
+  const after = await changeAmbition(id, async (a, tx) => {
     const ask = a.under.asks?.find((q) => q.id === askId);
     if (!ask) throw new AmbitionError('That question is not there any more.', 404);
     if (ask.state === 'known') throw new AmbitionError('That one has been answered.', 409);
@@ -193,9 +223,11 @@ export async function answerAsk(id: string, askId: string, raw: string): Promise
     if (to === 'active') {
       await roomLock(tx);
       await assertRoomIn(tx, id);
-    }
-    return { patch: moved(a, under, to, now), log: [...log, { kind: 'state', text: STATE_SAID[to] }] };
+    } else plans = await stopPlansIn(tx, eq(jkaiPlan.ambitionId, id), now);
+    return { patch: moved(a, under, to, now), log: [...log, { kind: 'state', text: STATE_SAID[to] }, ...plansEnded(plans)] };
   });
+  await endRuns(plans);
+  return after;
 }
 
 export async function setMay(id: string, standingId: string, on: boolean): Promise<Ambition> {
@@ -305,7 +337,7 @@ const byOf = (approval: unknown): string | undefined => (approval as { by?: stri
 
 /**
  * How long it has been talking to nobody: what it told or asked him that he left
- * alone, counted from the last thing he did for it. A yes to a plan is something
+ * alone, a round-up at a time, counted from the last thing he did for it. A yes to a plan is something
  * done, and so is asking for another in its place. One he turned down, or never
  * answered, is one more thing left alone.
  */

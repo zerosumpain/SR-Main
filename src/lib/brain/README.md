@@ -159,6 +159,10 @@ every step is one of those, or changes nothing. Two of them taken back turns it 
 
 Every answer of his to a plan, every change it makes and how it ended go in the ambition's record, and the end asks for another look.
 A yes, an answer or a stop ends the silence. "Not now", and an offer nobody answered, are each one more thing left alone.
+Silence is counted a round-up at a time (`leftAlone`): two Sundays left alone halve the looks, four rest it and ask him once.
+
+Resting, meeting or dropping an ambition stops its plans with it, whatever state they are in. One that rests itself through silence
+leaves a plan he has said yes to alone.
 
 The tools jkai has for all this are `ambition_say` (only with his words, in his own chat), `ambitions` and `ambition_note` in
 `$lib/tools/tools/brain.ts`, and `plan_offer`, `plan_look` and `what_i_did` in `$lib/tools/tools/brain-plans.ts`.
