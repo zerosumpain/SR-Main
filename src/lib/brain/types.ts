@@ -164,6 +164,50 @@ export interface PlanView {
   note: string | null;
 }
 
+// ── Notes, and Sunday's round-up ─────────────────────────────────────────────
+
+/** What he can press on a note. `do` is the one press that does what it suggests. */
+export type NoteOp = 'do' | 'undo' | 'useful' | 'no' | 'never';
+
+/** One thing it noticed, for its own page. */
+export interface NotePage {
+  id: string;
+  title: string;
+  at: string;
+  ambition: { id: string; words: string } | null;
+  /** What it says, in plain paragraphs, and the step it suggests. */
+  text: string;
+  next: string | null;
+  /** The last day it matters, and why it is probably past it. */
+  until: string | null;
+  stale: string | null;
+  /** What it rests on, in words. */
+  sources: Array<{ text: string; href: string | null }>;
+  /** What its own second look made of it. */
+  check: string | null;
+  /** Where the longer thinking has got to, and the thread it is in. */
+  thinking: { state: 'going' | 'ready' | 'left'; text: string; href: string | null } | null;
+  /** The one press that does it. `done` is what it did. */
+  press: { label: string; what: string; done: string | null; undo: boolean } | null;
+  verdict: 'useful' | 'no' | 'never' | null;
+  /** A question to put to jkai about it, for the chat. */
+  ask: string;
+  /** Older ones on the same subject it took the place of. */
+  replaces: Array<{ id: string; title: string }>;
+}
+
+/** Sunday's round-up, as it was put together. */
+export interface RoundUpPage {
+  at: string;
+  ambitions: Array<{ id: string; words: string; lines: string[]; notes: Array<{ id: string; title: string }> }>;
+  plans: string[];
+  best: Array<{ id: string; title: string }>;
+  more: number;
+  /** How many came from his mail, and wait in the Mail room. */
+  mail: number;
+  site: string[];
+}
+
 // ── Runs, and the factory ───────────────────────────────────────────────────
 
 export type RunState = 'running' | 'waiting' | 'done' | 'failed' | 'stopped';
