@@ -11,6 +11,9 @@ describe('what came of a pass', () => {
     expect(cameOf('wishlist-sweep', ok({ checked: [{ events: 0 }] }))).toBeNull();
     expect(cameOf('news-pulse', ok())).toBeNull();
     expect(cameOf('daydream-mail', { outcome: 'skipped', summary: 'nothing waiting' })).toBeNull();
+    // A place or a moment with nothing to go with it: it stopped before any thinking.
+    expect(cameOf('daydream-here', ok(undefined, 'somewhere new'))).toBeNull();
+    expect(cameOf('daydream-here', ok({ quota: null, notes: 0 }))).toEqual({ detail: 'Nothing worth saying', made: [] });
     expect(cameOf('a-job-with-no-line', ok({ written: 3 }))).toBeNull();
   });
 

@@ -6,12 +6,12 @@
  *   npx vitest run src/lib/brain/brain.integration.test.ts
  */
 import { afterAll, describe, expect, it, vi } from 'vitest';
-import { eq, inArray, like } from 'drizzle-orm';
+import { desc, eq, inArray, like, sql } from 'drizzle-orm';
 
 vi.mock('$env/dynamic/private', () => ({ env: process.env }));
 
 import { db } from '$lib/db';
-import { appSettings, jkaiAct, jkaiRun } from '$lib/db/schema';
+import { appSettings, jkaiAct, jkaiRun, scheduledCallbacks } from '$lib/db/schema';
 import { register, unregister } from '$lib/tools/registry-internal';
 import { executeTool } from '$lib/tools/registry';
 import { ownerActionPrincipal, unattendedPrincipal } from '$lib/tools/in-process-principal';
@@ -23,6 +23,7 @@ import { BRAIN_SECTIONS } from './types';
 
 const PURPOSE = 'brain-itest';
 const TITLE = 'itest brain run';
+const CALLBACK = 'itest-brain-callback';
 const calls: Array<Record<string, unknown>> = [];
 
 register({
@@ -50,7 +51,8 @@ afterAll(async () => {
   unregister('followup_cancel_itest');
   await db.delete(jkaiAct).where(inArray(jkaiAct.tool, ['followup_cancel_itest']));
   await db.delete(jkaiRun).where(like(jkaiRun.title, `${TITLE}%`));
-  await db.delete(jkaiRun).where(eq(jkaiRun.title, 'daydream-mail-itest'));
+  await db.delete(scheduledCallbacks).where(eq(scheduledCallbacks.name, CALLBACK));
+  await db.delete(jkaiAct).where(sql`${jkaiAct.args}->>'name' = ${CALLBACK}`);
   await db.delete(appSettings).where(eq(appSettings.key, HOLD_KEY));
   if (held) await db.insert(appSettings).values(held);
 });
@@ -72,6 +74,23 @@ describe('runs', () => {
     expect(open).toMatchObject({ state: 'running', endedAt: null });
     await said.ended({ outcome: 'ok', summary: 'x' });
     expect((await runsTitled()).find((r) => r.title === `${name} said`)).toMatchObject({ state: 'done', detail: 'Nothing came of it' });
+  });
+
+  it('leaves no row when a job began and found nothing to do, and none for one that speaks after its pass ended', async () => {
+    const before = (await db.select().from(jkaiRun).where(eq(jkaiRun.process, 'page-checks'))).length;
+    const checks = async () => (await db.select().from(jkaiRun).where(eq(jkaiRun.process, 'page-checks'))).length - before;
+    const nothing = jobRun({ name: 'home-check', kind: 'system-scan' });
+    await nothing.started();
+    expect(await checks()).toBe(1);
+    await nothing.ended({ outcome: 'ok', summary: 'x', details: { diary: { asked: 0 }, claims: { asked: 0 } } });
+    expect(await checks()).toBe(0);
+    await nothing.started();
+    expect(await checks()).toBe(0);
+
+    const skipped = jobRun({ name: `${TITLE} skipped`, kind: 'system-scan' });
+    await skipped.started();
+    await skipped.ended({ outcome: 'skipped', summary: 'no question due' });
+    expect((await runsTitled()).some((r) => r.title === `${TITLE} skipped`)).toBe(false);
   });
 
   it('ends a run whose work fails, and reads one with a passed lease as stopped', async () => {
@@ -126,6 +145,32 @@ describe('acts', () => {
     const [a, b] = await Promise.all([takeBack(row.id), takeBack(row.id)]);
     expect([a.ok, b.ok].filter(Boolean)).toHaveLength(1);
     expect(calls.filter((c) => c.id === 'back')).toHaveLength(1);
+  });
+});
+
+describe('taking back a reminder', () => {
+  const ctx = () => ({ emit: () => {}, principal: ownerActionPrincipal(PURPOSE) });
+  const plan = async (in_seconds: number) => {
+    expect(await executeTool('schedule_tool_call_at', { name: CALLBACK, tool_name: 'followup_status', args: {}, in_seconds }, ctx())).toMatchObject({ success: true });
+    const [act] = await db.select().from(jkaiAct).where(eq(jkaiAct.tool, 'schedule_tool_call_at')).orderBy(desc(jkaiAct.id)).limit(1);
+    return act;
+  };
+  const status = async () => (await db.select().from(scheduledCallbacks).where(eq(scheduledCallbacks.name, CALLBACK)))[0]?.status;
+
+  it('cancels the one it made, and neither one that has gone off nor a later one of the same name', async () => {
+    await db.delete(scheduledCallbacks).where(eq(scheduledCallbacks.name, CALLBACK));
+    const first = await plan(86_400);
+    expect(await takeBack(first.id)).toEqual({ ok: true, said: 'Taken back.' });
+    expect(await status()).toBe('cancelled');
+
+    await db.delete(scheduledCallbacks).where(eq(scheduledCallbacks.name, CALLBACK));
+    const second = await plan(86_400);
+    await db.update(scheduledCallbacks).set({ status: 'fired' }).where(eq(scheduledCallbacks.name, CALLBACK));
+    expect((await takeBack(second.id)).ok).toBe(false);
+    expect(await status()).toBe('fired');
+    await plan(90_000);
+    expect((await takeBack(second.id)).ok).toBe(false);
+    expect(await status()).toBe('pending');
   });
 });
 

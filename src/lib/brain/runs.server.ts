@@ -12,7 +12,7 @@ import { and, desc, eq, gte, isNull, or, sql } from 'drizzle-orm';
 import { db } from '$lib/db';
 import { jkaiRun } from '$lib/db/schema';
 import type { StartedHook } from '$lib/context/activity';
-import { cameOf, cameOfWatch, type Made, type PassResult } from './came';
+import { cameOf, cameOfWatch, saysWhatCame, type Made, type PassResult } from './came';
 import { JOBS, findProcess } from './processes';
 import type { RunState, RunView, Station } from './types';
 
@@ -109,9 +109,10 @@ export async function endRun(id: string, o: RunEnd = {}): Promise<void> {
   );
 }
 
-/** Moves the lease on while the work runs; call what it returns when it ends. */
+/** Moves the lease on while the work runs; call what it returns when it ends. A late beat never sets a waiting run going again. */
 function keepAlive(id: string): () => void {
-  const every = setInterval(() => void stepRun(id), BEAT_MS);
+  const beat = () => soft('a beat', () => db.update(jkaiRun).set({ aliveUntil: leaseFrom() }).where(and(eq(jkaiRun.id, id), eq(jkaiRun.state, 'running'))));
+  const every = setInterval(() => void beat(), BEAT_MS);
   every.unref?.();
   return () => clearInterval(every);
 }
@@ -132,7 +133,6 @@ export async function withRun<T>(
       await endRun(id, { state: 'failed', error: said(err) });
       throw err;
     }
-    // Before the end is written: a beat after it would set a waiting run going again.
     stop();
     let end: RunEnd = {};
     try {
@@ -155,10 +155,13 @@ export function jobRun(job: { name: string; kind: string }, startedAt = Date.now
   const watch = job.kind === 'targeted';
   const start: RunStart = watch ? { process: 'watches', title: 'Watching a task' } : { process: job.name, title: JOBS[job.name]?.title ?? job.name };
   let begun: Promise<string> | null = null;
+  let over = false;
   let stop = () => {};
 
   return {
     started: async (o = {}) => {
+      // Work left behind by a pass that has ended would beat for ever.
+      if (over) return;
       begun ??= beginRun({ ...start, steps: o.steps }).then((id) => {
         stop = keepAlive(id);
         return id;
@@ -167,6 +170,7 @@ export function jobRun(job: { name: string; kind: string }, startedAt = Date.now
       if (o.detail) await stepRun(id, { detail: o.detail });
     },
     ended: async (result) => {
+      over = true;
       try {
         const failed = result.outcome === 'error';
         const came = watch ? cameOfWatch(result) : cameOf(job.name, result);
@@ -176,7 +180,10 @@ export function jobRun(job: { name: string; kind: string }, startedAt = Date.now
         if (begun) {
           const id = await begun;
           stop();
-          await endRun(id, end);
+          // It began, and then there was nothing to do: an empty pass leaves no row.
+          if (!failed && !came && (result.outcome === 'skipped' || saysWhatCame(job.name))) {
+            await soft('an empty pass', () => db.delete(jkaiRun).where(eq(jkaiRun.id, id)));
+          } else await endRun(id, end);
         } else if (failed || came) {
           const row = rowOf(start);
           await soft(`"${row.title}"`, () =>

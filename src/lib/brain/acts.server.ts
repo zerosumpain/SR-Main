@@ -93,7 +93,7 @@ export async function endAct(id: number, o: { ok: boolean; said: string; undo?: 
 
 /** A result in one line, for the record. */
 export function saidOf(result: Said): string {
-  if (!result.success) return result.error ?? 'It failed';
+  if (!result?.success) return result?.error ?? 'It failed';
   const data = (result.data ?? {}) as { message?: unknown; summary?: unknown };
   return [data.message, data.summary].find((v): v is string => typeof v === 'string' && !!v.trim()) ?? 'Done';
 }

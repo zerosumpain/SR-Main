@@ -1,3 +1,4 @@
+import { isHeld } from '$lib/brain/hold.server';
 import { briefSlotAt } from '$lib/news/brief';
 import { loadBriefState, readTheNews, saveBriefState } from '$lib/news/brief.server';
 import { getNewsFeed } from '$lib/news/sources';
@@ -38,6 +39,8 @@ export const newsPulse: ActivityHandler = {
     const state = await loadBriefState();
     const due = briefSlotAt(now);
     if (!ctx.asked && (!due || state.slot === due)) return { outcome: 'ok', summary: took };
+    // The readings carry on through Hold. The summary is jkai's thinking, so it waits.
+    if (!ctx.asked && (await isHeld())) return { outcome: 'ok', summary: `${took}; the summary waits, on hold` };
 
     const slot = due ?? 'asked';
     const n = state.tried?.slot === slot ? state.tried.n + 1 : 1;

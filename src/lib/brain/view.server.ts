@@ -118,7 +118,7 @@ export async function loadBrain(sections: readonly BrainSection[], outside: Outs
   ];
   return {
     at: now.toISOString(),
-    headline: hold ? headline({ needs, running: today?.on.length ?? 0, held: hold.on }) : 'This could not be read just now.',
+    headline: hold && today ? headline({ needs, running: today.on.length, held: hold.on }) : 'This could not be read just now.',
     lines,
     ...Object.fromEntries(sections.map((s, i) => [s, read[i]])),
   };

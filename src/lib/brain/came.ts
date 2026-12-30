@@ -39,8 +39,9 @@ const NOTES = '/jkai/daydreams';
 const counted = (n: number, one: string, many: string, kind: string, href: string | null = null): Came | null =>
   n > 0 ? { detail: plural(n, one, many), made: things(n, kind, one, href) } : null;
 
-/** A thinking job's notes: `notes` is a count, or `{ created }`. */
-const notes = (d: Bag): Came => {
+/** A thinking job's notes: `notes` is a count, or `{ created }`. With no details it looked, found nothing to think about and stopped. */
+const notes = (d: Bag): Came | null => {
+  if (!Object.keys(d).length) return null;
   const n = num(d.notes) || num(bag(d.notes).created);
   return counted(n, 'new note', 'new notes', 'note', NOTES) ?? { detail: 'Nothing worth saying', made: [] };
 };
@@ -107,6 +108,9 @@ const BY_JOB: Record<string, (d: Bag, r: PassResult) => Came | null> = {
   'family-steps-4pm': (d) => counted(num(d.pushed), 'message sent', 'messages sent', 'message'),
   'family-backlog-digest': (d) => counted(num(d.pushed), 'message sent', 'messages sent', 'message'),
 };
+
+/** Whether a null from `cameOf` means this job did nothing, and not that nobody has written its line. */
+export const saysWhatCame = (job: string): boolean => Object.hasOwn(BY_JOB, job);
 
 /** Null when the pass did nothing. A job with no line here leaves a row only if it said it had started. */
 export function cameOf(job: string, result: PassResult): Came | null {

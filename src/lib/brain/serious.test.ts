@@ -26,6 +26,8 @@ describe('the four serious things, and publishing', () => {
     expect(seriousOf('ha_call_service', { domain: 'lock', service: 'unlock', entity_id: 'lock.front' })).toBe('unlock');
     expect(seriousOf('ha_call_service', { domain: 'cover', service: 'open_cover', entity_id: 'cover.garage' })).toBe('unlock');
     expect(seriousOf('ha_call_service', { domain: 'notify', service: 'mobile_app' })).toBe('message');
+    expect(seriousOf('wishlist_update', { id: 'w_1', action: 'delete' })).toBe('delete');
+    expect(seriousOf('schedule_tool_call_at', { tool_name: 'wishlist_update', args: { id: 'w_1', action: 'delete' } })).toBe('delete');
   });
 
   it('leaves what can be put back alone', () => {
@@ -61,6 +63,8 @@ describe('the four serious things, and publishing', () => {
     for (const tool of ['update_credential', 'request_credential', 'create_tool', 'build_create', 'workflow_answer', 'workflow_approve']) {
       expect(neverInAPlan(tool, {}), tool).toBe(true);
     }
+    expect(neverInAPlan('schedule_tool_call_at', { tool_name: 'api_register', args: {} })).toBe(true);
+    expect(neverInAPlan('schedule_tool_call_at', { tool_name: 'followup_status', args: {} })).toBe(false);
     expect(neverInAPlan('gmail_send', {})).toBe(false);
     expect(neverInAPlan('ha_call_service', { domain: 'light', service: 'turn_off', entity_id: 'light.hall' })).toBe(false);
   });

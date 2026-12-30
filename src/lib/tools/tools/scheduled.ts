@@ -24,7 +24,7 @@ import { requiredString, optionalString } from '../tool-args';
 import { normaliseConversationId } from '$lib/jkai/conversation-id';
 import { db } from '$lib/db';
 import { scheduledCallbacks, conversations } from '$lib/db/schema';
-import { eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 
 /**
  * Which conversation a callback belongs to — asked of the runtime, not the model.
@@ -276,7 +276,10 @@ register({
   description: 'Cancel a pending scheduled callback by name. Already-fired callbacks are not affected.',
   parameters: {
     type: 'object',
-    properties: { name: { type: 'string' } },
+    properties: {
+      name: { type: 'string' },
+      fire_at_iso: { type: 'string', description: 'Optional: only cancel it if this is still when it is due.' },
+    },
     required: ['name'],
   },
   category: 'System',
@@ -285,12 +288,15 @@ register({
     const nameArg = requiredString(args, 'name');
     if (!nameArg.ok) return { success: false, error: nameArg.error };
     const name = nameArg.value;
+    const due = typeof args.fire_at_iso === 'string' ? new Date(args.fire_at_iso) : null;
+    if (due && isNaN(due.getTime())) return { success: false, error: 'fire_at_iso must be an ISO-8601 time' };
+    // One that has fired is left as it is: saying it was cancelled would not be true.
     const [row] = await db
       .update(scheduledCallbacks)
       .set({ status: 'cancelled', updatedAt: new Date() })
-      .where(eq(scheduledCallbacks.name, name))
+      .where(and(eq(scheduledCallbacks.name, name), inArray(scheduledCallbacks.status, ['pending', 'cancelled']), ...(due ? [eq(scheduledCallbacks.fireAt, due)] : [])))
       .returning();
-    if (!row) return { success: false, error: `no scheduled callback named ${name}` };
+    if (!row) return { success: false, error: `nothing called ${name} is waiting to go off${due ? ' at that time' : ''}` };
     return { success: true, data: { id: row.id, name: row.name, status: row.status } };
   },
 });

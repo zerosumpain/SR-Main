@@ -30,6 +30,12 @@ describe('the factory', () => {
     expect(one([job('daydream-mail', { nextRunAt: ago(20) })], 'thinking').stuck).toBeNull();
   });
 
+  it('gives the day of a time that is not today', () => {
+    const monday = new Date('2027-01-04T03:00:00Z');
+    expect(one([job('security-advisories', { nextRunAt: monday })], 'safety').next).toBe('Checking for security warnings on Monday at 03:00');
+    expect(one([job('security-advisories', { nextRunAt: ago(-60) })], 'safety').next).toBe('Checking for security warnings at 13:00');
+  });
+
   it('is not late outside its hours or while held', () => {
     const night = job('daydream-mail', { nextRunAt: ago(600), activeHoursStart: '01:00', activeHoursEnd: '05:00' });
     expect(one([night], 'thinking').stuck).toBeNull();

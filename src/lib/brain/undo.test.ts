@@ -22,12 +22,15 @@ describe('taking a change back', () => {
       calendar: 'Family', eventId: 'u', start: before.start, end: before.end,
     });
     expect(undoFor('apple_calendar_update', { calendar: 'Family', eventId: 'u', title: 'x' }, ok({ id: 'u', before }))?.args).toEqual({ calendar: 'Family', eventId: 'u', title: 'Dentist' });
+    // There was no place before, and the tool cannot be told to clear one.
+    expect(undoFor('apple_calendar_update', { calendar: 'Family', eventId: 'u', title: 'x', location: 'Leeds' }, ok({ id: 'u', before }))).toBeNull();
     expect(undoFor('apple_calendar_update', { calendar: 'Family', eventId: 'u', title: 'x' }, ok({ id: 'u' }))).toBeNull();
   });
 
   it('cancels a new reminder, and not one that replaced another', () => {
-    expect(undoFor('schedule_reply_at', {}, ok({ name: 'r1', updated: false }))).toMatchObject({ tool: 'cancel_scheduled_callback', args: { name: 'r1' } });
-    expect(undoFor('schedule_reply_at', {}, ok({ name: 'r1', updated: true }))).toBeNull();
+    const fireAt = new Date('2027-01-04T09:00:00Z');
+    expect(undoFor('schedule_reply_at', {}, ok({ name: 'r1', fireAt, updated: false }))).toMatchObject({ tool: 'cancel_scheduled_callback', args: { name: 'r1', fire_at_iso: fireAt.toISOString() } });
+    expect(undoFor('schedule_reply_at', {}, ok({ name: 'r1', fireAt, updated: true }))).toBeNull();
   });
 
   it('switches a light back only when this call is what changed it', () => {

@@ -51,7 +51,13 @@ export function startOfDay(now: Date): Date {
   return instantAtLocalTime(day, '00:00', 'Europe/London') ?? new Date(`${day}T00:00:00Z`);
 }
 
-const at = (when: Date) => wallClock(when, 'Europe/London');
+/** "at 11:15", with the day when it is not today. */
+function at(when: Date, now: Date): string {
+  const time = `at ${wallClock(when, 'Europe/London')}`;
+  if (startOfDay(when).getTime() === startOfDay(now).getTime()) return time;
+  const near = Math.abs(when.getTime() - now.getTime()) < 6 * 86_400_000;
+  return `on ${when.toLocaleDateString('en-GB', { timeZone: 'Europe/London', ...(near ? { weekday: 'long' } : { day: 'numeric', month: 'long' }) })} ${time}`;
+}
 const jobTitle = (name: string) => JOBS[name]?.title ?? 'A watch on a task';
 
 function stuckFor(jobs: JobRow[], runs: ProcessRuns | undefined, now: Date, held: boolean, working: boolean): ProcessView['stuck'] {
@@ -75,7 +81,7 @@ function stuckFor(jobs: JobRow[], runs: ProcessRuns | undefined, now: Date, held
     if (!j.nextRunAt || (held && !runsWhenHeld(j.name)) || !withinActiveHours(j, now)) return false;
     return now.getTime() - j.nextRunAt.getTime() > Math.max(2 * j.cadenceSeconds * 1000, LATE_FLOOR_MS);
   });
-  return late ? stuck(`${jobTitle(late.name)} is late: it was due at ${at(late.nextRunAt!)}.`, late.nextRunAt, 'retry') : null;
+  return late ? stuck(`${jobTitle(late.name)} is late: it was due ${at(late.nextRunAt!, now)}.`, late.nextRunAt, 'retry') : null;
 }
 
 function processView(p: ProcessDef, jobs: JobRow[], runs: ProcessRuns | undefined, now: Date, held: boolean): ProcessView {
@@ -94,8 +100,8 @@ function processView(p: ProcessDef, jobs: JobRow[], runs: ProcessRuns | undefine
     what: p.what,
     state: stuck ? 'stuck' : running ? 'working' : waiting || onHold ? 'waiting' : 'idle',
     now: running ? (running.detail ?? running.title) : onHold ? 'On hold' : (waiting?.detail ?? null),
-    last: latest && latest.state !== 'running' ? `${latest.title} at ${at(latest.startedAt)}` : null,
-    next: due ? `${JOBS[due.name].title} at ${at(due.nextRunAt!)}` : null,
+    last: latest && latest.state !== 'running' ? `${latest.title} ${at(latest.startedAt, now)}` : null,
+    next: due ? `${JOBS[due.name].title} ${at(due.nextRunAt!, now)}` : null,
     today: runs?.today ?? { runs: 0, made: 0, failed: 0 },
     stuck,
   };

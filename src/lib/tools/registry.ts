@@ -215,7 +215,7 @@ export async function executeTool(
     if (act !== null) await endAct(act, { ok: false, said: error });
     return { success: false, error };
   }
-  if (act !== null) await endAct(act, { ok: result.success, said: saidOf(result), undo: undoFor(name, args, result) });
+  if (act !== null) await endAct(act, { ok: !!result?.success, said: saidOf(result), undo: undoFor(name, args, result) });
 
   // Attach a durable watcher to anything that spawns a long-running task.
   //

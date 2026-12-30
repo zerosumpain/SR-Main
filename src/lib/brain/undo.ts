@@ -40,8 +40,10 @@ function house(args: Bag, data: unknown): Undo | null {
 
 const scheduled = (_args: Bag, data: unknown): Undo | null => {
   const d = bag(data);
+  // Its name can be used again once it has gone off, so the time says which one is meant.
+  const at = d.fireAt instanceof Date ? d.fireAt.toISOString() : str(d.fireAt);
   // One that replaced another cannot put the other back.
-  return str(d.name) && d.updated === false ? { tool: 'cancel_scheduled_callback', args: { name: d.name }, label: 'Cancel it' } : null;
+  return str(d.name) && at && d.updated === false ? { tool: 'cancel_scheduled_callback', args: { name: d.name, fire_at_iso: at }, label: 'Cancel it' } : null;
 };
 
 const BY_TOOL: Record<string, (args: Bag, data: unknown) => Undo | null> = {
@@ -60,7 +62,12 @@ const BY_TOOL: Record<string, (args: Bag, data: unknown) => Undo | null> = {
     const before = bag(d.before);
     if (!str(d.id) || !str(args.calendar) || !Object.keys(before).length) return null;
     const back: Bag = {};
-    for (const k of ['title', 'location', 'notes']) if (args[k] !== undefined) back[k] = str(before[k]);
+    for (const k of ['title', 'location', 'notes']) {
+      if (args[k] === undefined) continue;
+      // An empty value is taken as not given on the way to the tool, so words that were not there cannot be cleared again.
+      if (!str(before[k]).trim()) return null;
+      back[k] = before[k];
+    }
     if (['start', 'end', 'allDayStart', 'allDayEnd'].some((k) => args[k] !== undefined)) {
       for (const k of ['start', 'end', 'allDayStart', 'allDayEnd']) if (before[k]) back[k] = before[k];
       if (!back.start && !back.allDayStart) return null;
@@ -118,6 +125,6 @@ const BY_TOOL: Record<string, (args: Bag, data: unknown) => Undo | null> = {
 };
 
 export function undoFor(tool: string, args: Record<string, unknown>, result: { success: boolean; data?: unknown; error?: string }): Undo | null {
-  if (!result.success) return null;
+  if (!result?.success) return null;
   return BY_TOOL[tool]?.(args, result.data) ?? null;
 }

@@ -55,6 +55,9 @@ function opensUp(args: Args): boolean {
   });
 }
 
+/** The call inside `schedule_tool_call_at`. */
+const putOff = (args: Args) => ({ tool: typeof args.tool_name === 'string' ? args.tool_name : '', args: (args.args && typeof args.args === 'object' ? args.args : {}) as Args });
+
 const invites = (args: Args): boolean =>
   ['attendees', 'invitees', 'guests'].some((k) => (Array.isArray(args[k]) ? (args[k] as unknown[]).length > 0 : !!args[k]));
 
@@ -92,6 +95,9 @@ const BY_TOOL: Record<string, Serious | ((args: Args) => Serious | null)> = {
   promote_ephemeral_tool: 'delete',
   // There is no unmerge.
   place_merge: 'delete',
+  wishlist_update: (a) => (text(a.action) === 'delete' ? 'delete' : null),
+  // Judged by the call it puts off.
+  schedule_tool_call_at: (a) => seriousOf(putOff(a).tool, putOff(a).args),
   build_create: 'spend',
   build_tweak: 'spend',
   studio_build: 'spend',
@@ -148,6 +154,7 @@ const NEVER: ReadonlySet<string> = new Set([
 
 /** What no plan may hold, whatever he approved. */
 export function neverInAPlan(tool: string, args: Args = {}): boolean {
+  if (tool === 'schedule_tool_call_at' && neverInAPlan(putOff(args).tool, putOff(args).args)) return true;
   return NEVER.has(tool) || /(^|_)(plan_approve|approve_plan|plan_accept)(_|$)/.test(tool) || seriousOf(tool, args) === 'unlock';
 }
 

@@ -41,7 +41,7 @@ export const JOBS: Readonly<Record<string, JobDef>> = {
   'alexa-voice-sync': { title: 'What was said to Alexa', keepsGoing: 'Home Assistant keeps these for a month only.' },
   'alexa-signals-sync': { title: 'Room readings', keepsGoing: 'Home Assistant keeps these for a month only.' },
   'alexa-voice-topics': { title: 'Sorting what was said' },
-  'news-pulse': { title: 'Reading the news wires', keepsGoing: 'How fast a story is moving cannot be read afterwards.' },
+  'news-pulse': { title: 'Reading the news wires', keepsGoing: 'How fast a story is moving cannot be read afterwards. Its summary waits.' },
   'security-advisories': { title: 'Checking for security warnings', keepsGoing: 'Keeps the machines safe.', next: true },
   'nightly-suite': { title: 'Checking the nightly tests', keepsGoing: 'Keeps the site safe: it says when the tests fail.' },
   'daydream-notebook': { title: 'Reading your notes' },
