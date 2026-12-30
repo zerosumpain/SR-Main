@@ -77,6 +77,11 @@ servedBy(claimedId, citedText, aims): string | null;  movesPrompt(note, aims): s
 // roundup.ts (pure), roundup.server.ts   Sunday's one message, and the view's "since you last looked" and "held" lines
 // look.server.ts
 lookAt(ambition, now): Promise<LookResult>           // one look: evidence, `now` rewritten, a question closed or opened, perhaps a plan
+// notes.ts (pure), notes.server.ts   one note's page and the round-up's; a note about anybody but him is not there
+loadNotePage(id): Promise<NotePage | null>;  loadRoundUpPage(): Promise<RoundUpPage | null>
+pressNote(id, op): Promise<{ ok: true; page } | { ok: false; reason; calendars? }>   // the functions the note's card calls
+// moved.ts (pure)      where the old daydream pages went, once `jkai.moved` is on
+movedTo(url): string | null;  movedTabs(tabs)
 // noticed.server.ts
 noticed(): Promise<Array<{ text; href }>>            // what he keeps asking about, counted from his own threads. No model.
 
@@ -104,9 +109,12 @@ forOutside(text: string, his: His, o?: { max?; budget? }): string
 
 | Route | Who | What |
 |---|---|---|
-| `GET /api/platform/jkai/brain?sections=` | SR-Jkai-Core, service token | the view, for the page. `?ambition=<id>` answers that one's `AmbitionPage` instead, or 404 |
+| `GET /api/platform/jkai/brain?sections=` | SR-Jkai-Core, service token | the view, for the page. `?ambition=<id>` answers that one's `AmbitionPage` instead, `?note=<id>` a `NotePage`, `?roundup=1` the `RoundUpPage`; or 404 |
 | `GET /api/brain?sections=` | John, in the browser | the same, for keeping it fresh. `&seen=1` notes that he is looking |
 | `GET /api/brain/ambitions/<id>` | John, in the browser | one ambition, whole |
+| `GET /api/brain/notes/<id>` | John, in the browser | one note's `NotePage` |
+| `POST /api/brain/notes/<id>` | John | `do`, `undo`, `useful`, `no`, `never` |
+| `GET /api/brain/roundup` | John, in the browser | the last `RoundUpPage`, or 404 |
 | `POST /api/brain/ambitions` | John | `say`, `reword`, `rest`, `wake`, `met`, `drop`, `answer`, `may` |
 | `POST /api/brain/plans` | John | `do`, `notnow`, `change`, `stop` |
 | `POST /api/brain/acts` | John | `undo` |
@@ -127,6 +135,10 @@ POST /api/brain/plans
                                                       → { ok, plan: PlanView }
   { op: 'change', id, version, text? }                → { ok, plan, ask }   // `ask`: what to say to jkai in Talk about it
 POST /api/brain/acts   { op: 'undo', id }             → { ok, message }
+GET  /api/brain/notes/<id>                            → NotePage
+POST /api/brain/notes/<id>  { op }                    → { ok, page: NotePage }
+                                                      // refused: 409 { error, calendars? }. A calendar is chosen as on the card (`act_calendar`)
+GET  /api/brain/roundup                               → RoundUpPage
 POST /api/brain/hold   { on }                         → { on, at }
 ```
 
@@ -149,7 +161,10 @@ ambition said, everything runs as it did before.
 
 It speaks up at once only when waiting would cost him something (`daydream/think/ring.ts`, `cannotWait`). A look does so only for
 an offer or a date it read outside that runs out before Sunday, and the push does not say what or for which ambition. Everything else is held
-for one round-up on Sunday, shown on `/jkai/daydreams`. While an ambition is on, the mail and what-goes-together looks run half
+for one round-up on Sunday, shown on `/jkai/daydreams`.
+
+The setting `jkai.moved` (boolean, absent = off) sends the old pages to their new homes in jkai (`moved.ts`). The Mail
+room, Watches, Briefing and What came of it stay. While an ambition is on, the mail and what-goes-together looks run half
 as often, to pay for the looks; mail with a date close keeps the full pace.
 
 ## A look's plan, and what becomes of it

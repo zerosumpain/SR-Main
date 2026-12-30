@@ -12,6 +12,7 @@
   // (band, card, pill, tag, table, button) — /home's pages wear it too.
   import type { Snippet } from 'svelte';
   import { invalidateAll } from '$app/navigation';
+  import { movedTabs } from '$lib/brain/moved';
   import { page } from '$app/state';
   import DaydreamShell from '$lib/components/jkai/daydream/hub/DaydreamShell.svelte';
   import DsVocab from '$lib/components/jkai/daydream/hub/DsVocab.svelte';
@@ -69,7 +70,7 @@
   live={data.enabled}
   liveBusy={togglingEnabled}
   ontoggleLive={member ? undefined : toggleEnabled}
-  tabs={member ? tabs.filter((t) => t.id === 'impact') : tabs}
+  tabs={member ? tabs.filter((t) => t.id === 'impact') : data.moved ? movedTabs(tabs) : tabs}
   {active}
   footer={['strangeramblings.com/jkai/daydreams', member ? 'Figures only' : 'Only you can see this']}
 >
