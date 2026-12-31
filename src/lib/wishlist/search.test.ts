@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('$lib/deepdive/web-search', () => ({ search: vi.fn() }));
-import { SEARCHES_PER_DAY, searchesAllowed } from './due';
+import { queryResting, SEARCHES_PER_DAY, searchesAllowed } from './due';
 import { extractPriceMeta, isReadableResult, listingsFromPage, nextQueries, searchQueries } from './sources/search';
 import { parseShopifyProducts, shopifyJsonUrl } from './sources/shopify';
 import { searchTheWeb } from './sources/search.server';
@@ -244,5 +244,47 @@ describe('searchTheWeb', () => {
       fetchPage: async () => ({ payload: null, ld: [], meta: null, via: 'direct' as const }),
     });
     expect(run.candidates).toEqual([]);
+  });
+});
+
+describe('a query that has stopped turning anything up', () => {
+  const tired = (barren: number, lastAt: string, over: Partial<WishItem> = {}) =>
+    hunt({ createdAt: '2026-01-01T00:00:00Z', queryRuns: { q1: { barren, lastAt } }, ...over });
+  const now = new Date('2026-03-10T12:00:00Z');
+  const ago = (days: number) => new Date(now.getTime() - days * 86_400_000).toISOString();
+
+  it('waits longer the longer it is barren, never more than three days', () => {
+    expect(queryResting(tired(2, ago(0.1)), 'q1', now)).toBe(false);
+    expect(queryResting(tired(3, ago(0.9)), 'q1', now)).toBe(true);
+    expect(queryResting(tired(3, ago(1.1)), 'q1', now)).toBe(false);
+    expect(queryResting(tired(20, ago(2.9)), 'q1', now)).toBe(true);
+    expect(queryResting(tired(20, ago(3.1)), 'q1', now)).toBe(false);
+    expect(queryResting(tired(20, ago(0.1)), 'another', now)).toBe(false);
+  });
+
+  it('keeps the full pace for a new item and in sale season', () => {
+    expect(queryResting(tired(9, ago(0.1), { createdAt: ago(1) }), 'q1', now)).toBe(false);
+    expect(queryResting(tired(9, '2026-11-24T00:00:00Z'), 'q1', new Date('2026-11-25T00:00:00Z'))).toBe(false);
+  });
+
+  it('counts barren runs, and re-reads known pages in place of a resting search', async () => {
+    const item = hunt({ createdAt: '2026-01-01T00:00:00Z', feeds: [{ source: 'search', value: 'q1' }] });
+    const search = vi.fn(async () => ({ query: 'q1', results: [{ title: '', url: 'https://shop.example/a', content: '', score: 1 }] }));
+    const ld = JSON.stringify({ '@type': 'Product', name: 'PC', offers: { price: 999, priceCurrency: 'GBP' } });
+    const fetchPage = vi.fn(async (_u: string) => ({ payload: null, ld: [ld], meta: null, via: 'direct' as const }));
+    const deps = { search: search as never, fetchPage, fetchText: async () => null };
+    const known = { pages: ['https://shop.example/a', 'https://shop.example/old'], isNew: () => false };
+    for (const day of ['02', '03', '04']) await searchTheWeb(item, new Date(`2026-03-${day}T20:00:00Z`), deps, known);
+    expect(item.queryRuns?.q1.barren).toBe(3);
+    expect(search).toHaveBeenCalledTimes(3);
+
+    fetchPage.mockClear();
+    const run = await searchTheWeb(item, new Date('2026-03-05T02:00:00Z'), deps, known);
+    expect(search).toHaveBeenCalledTimes(3);
+    expect(fetchPage.mock.calls.map((c) => c[0])).toEqual(known.pages);
+    expect(run.candidates).toHaveLength(2);
+
+    await searchTheWeb(item, new Date('2026-03-06T20:00:00Z'), deps, { ...known, isNew: () => true });
+    expect(item.queryRuns?.q1.barren).toBe(0);
   });
 });

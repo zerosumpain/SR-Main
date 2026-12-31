@@ -63,7 +63,7 @@ const SAMPLERS: Sampler[] = [
       .where(eq(researchSessions.principalId, 'owner'))
       .orderBy(desc(researchSessions.createdAt))
       .limit(1);
-    return r ? { '/research/[id]': `/research/${enc(r.id)}`, '/research/[id]/desk': `/research/${enc(r.id)}/desk` } : {};
+    return r ? { '/research/[id]': `/research/${enc(r.id)}` } : {};
   },
   async () => {
     const [t] = await listAllTrips();

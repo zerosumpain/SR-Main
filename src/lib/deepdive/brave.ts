@@ -16,9 +16,9 @@
  *   filtered afterwards only, from a slightly larger page.
  * - Brave writes no answer. A caller that asks for one is sent to Tavily by
  *   the balancer while Tavily can take it.
- * - `days` maps to Brave's coarse `freshness` buckets (24h, week, month,
- *   year), for news only — Tavily honours `days` only on news, and a general
- *   search must not come back narrower because Brave answered it.
+ * - `days` maps to Brave's `freshness`: its buckets (24h, week, month, year)
+ *   on news, and an exact date range on a general search, as Tavily is sent a
+ *   start date there.
  *
  * Every request is written to the same ledger as Tavily's
  * (`./tavily-ledger`, `action_type = 'brave_call'`), carrying the allowance
@@ -145,8 +145,12 @@ function braveQuery(query: string, includeDomains?: string[]): string {
   return `${query.trim()} (${sites})`;
 }
 
-function freshness(days: number | undefined): string | null {
+function freshness(days: number | undefined, news: boolean): string | null {
   if (!days || days <= 0) return null;
+  if (!news) {
+    const date = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+    return `${date(Date.now() - Math.floor(days) * 86_400_000)}to${date(Date.now())}`;
+  }
   if (days <= 1) return 'pd';
   if (days <= 7) return 'pw';
   if (days <= 31) return 'pm';
@@ -225,7 +229,7 @@ export async function braveSearch(
     params.set('extra_snippets', 'true');
     params.set('text_decorations', 'false');
   }
-  const fresh = news ? freshness(options.days) : null;
+  const fresh = freshness(options.days, news);
   if (fresh) params.set('freshness', fresh);
 
   const requestOptions: Record<string, unknown> = { maxResults };

@@ -6,7 +6,7 @@ import { conversations } from '$lib/db/schema';
 import { getConversationMessages } from '$lib/jkai/queries';
 import { clampLimit, withNativeAccess } from '$lib/server/native-handler';
 import { requireConversation } from '$lib/jkai/chat-access.server';
-import { nativeArtifacts, nativeNext, nativePanel, nativeSources, nativeSteps } from '$lib/jkai/native-rich';
+import { nativeArtifacts, nativeFactCheck, nativeNext, nativePanel, nativeSources, nativeSteps } from '$lib/jkai/native-rich';
 import { messageChannel, messageSource } from '$lib/tools/invoke-contract';
 
 /**
@@ -88,6 +88,8 @@ export const GET: RequestHandler = withNativeAccess('jkai.chat', async (event, _
         sources: nativeSources(metadata),
         steps: nativeSteps(metadata),
         next: nativeNext(metadata),
+        // "Sources disagree", when the check after the reply found something.
+        factCheck: message.role === 'assistant' ? nativeFactCheck(metadata) : null,
         // The desk page for this turn, for the app's side drawer. Null when the
         // turn put nothing on the desk (most turns: casual, or no evidence).
         panel: message.role === 'assistant' ? nativePanel(metadata) : null,

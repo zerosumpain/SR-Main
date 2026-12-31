@@ -110,6 +110,8 @@ export interface WishItem {
    * the day — see `searchesAllowed`. `cursor` rotates through the queries.
    */
   searches?: { day: string; count: number; cursor: number };
+  /** Per stored query: how many runs in a row found nothing new, and when it last ran. */
+  queryRuns?: Record<string, { barren: number; lastAt: string }>;
   lastError: string | null;
 }
 

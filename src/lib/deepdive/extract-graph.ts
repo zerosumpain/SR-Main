@@ -40,7 +40,6 @@
 import { db } from '$lib/db';
 import { entities, relationships } from '$lib/db/schema';
 import { and, eq, sql } from 'drizzle-orm';
-import { emitArtefact } from './desk-events';
 
 /** The entity types the research schema recognises. */
 export const RESEARCH_ENTITY_TYPES = [
@@ -260,7 +259,7 @@ export async function storeRelationships(
       continue;
     }
 
-    const [stored] = await db
+    await db
       .insert(relationships)
       .values({
         sessionId,
@@ -270,21 +269,9 @@ export async function storeRelationships(
         sentiment: coerceSentiment(rel.sentiment),
         strength: coerceStrength(rel.strength),
         sourceId,
-      })
-      .returning();
+      });
 
     result.stored++;
-
-    // Desk: relationships render as edges only (orthPath), never cards.
-    emitArtefact(sessionId, 'relationship', 2, {
-      id: stored.id,
-      fromEntityId: stored.fromEntityId,
-      toEntityId: stored.toEntityId,
-      relationshipType: stored.relationshipType,
-      sentiment: stored.sentiment,
-      strength: stored.strength,
-      sourceId: stored.sourceId,
-    });
   }
 
   return result;

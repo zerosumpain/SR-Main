@@ -91,14 +91,13 @@ describe('scopeToSearchOptions', () => {
     expect(o.excludeDomains).toEqual(['x.com']);
   });
 
-  it('recency switches the search to the news topic with a day window', () => {
+  it('recency is a day window and does not turn the search into a news search', () => {
     const o = scopeToSearchOptions(coerceScope({ recency: { days: 14 } }));
-    expect(o.topic).toBe('news');
-    expect(o.days).toBe(14);
+    expect(o).toEqual({ days: 14 });
   });
 
-  it('no recency leaves topic unset', () => {
-    expect(scopeToSearchOptions(OPEN_SCOPE).topic).toBeUndefined();
+  it('no recency leaves the window unset', () => {
+    expect(scopeToSearchOptions(OPEN_SCOPE).days).toBeUndefined();
   });
 });
 

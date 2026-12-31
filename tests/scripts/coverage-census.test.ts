@@ -105,7 +105,13 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 // 2026-12-27) goes to the engine and comes back as a proposal, a reason to leave
 // it, or a failure, each written to the note under its lock. The engine and the
 // phone are faked; its rows go after each test.
-const INTEGRATION_FILES = 46;
+// Research in steps (2026-12-30) adds seven: the queue, a whole run, starting and
+// steering one, the page store and its watches, making things from it, taking a
+// run apart, and what a run that read private files passes on. The network and
+// the models are stubbed; four of them take turns (research/test-lock.ts).
+// Its tools as jkai calls them (tools/research.integration) make an eighth, and the
+// old deep dive pages took two with them (artefact position and clusters).
+const INTEGRATION_FILES = 53;
 
 function tracked(pattern: string): string[] {
 	return execFileSync('git', ['ls-files', pattern], { cwd: ROOT, encoding: 'utf8' })

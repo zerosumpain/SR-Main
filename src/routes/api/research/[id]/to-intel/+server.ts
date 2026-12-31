@@ -18,31 +18,20 @@
  */
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { db } from '$lib/db';
-import { researchSessions } from '$lib/db/schema';
-import { eq } from 'drizzle-orm';
 import { commitSessionGraph, commitState } from '$lib/deepdive/graph-commit';
+import { requireResearchSession } from '$lib/deepdive/session-access.server';
 
-export const GET: RequestHandler = async ({ params }) => {
-  const [session] = await db
-    .select({ id: researchSessions.id })
-    .from(researchSessions)
-    .where(eq(researchSessions.id, params.id))
-    .limit(1);
-  if (!session) return json({ error: 'Session not found' }, { status: 404 });
+export const GET: RequestHandler = async (event) => {
+  const { params } = event;
+  await requireResearchSession(event, params.id, 'read');
 
   return json(await commitState(params.id));
 };
 
-export const POST: RequestHandler = async ({ params }) => {
-  const [session] = await db
-    .select({ id: researchSessions.id, status: researchSessions.status })
-    .from(researchSessions)
-    .where(eq(researchSessions.id, params.id))
-    .limit(1);
-
-  if (!session) return json({ error: 'Session not found' }, { status: 404 });
-  if (session.status !== 'complete') {
+export const POST: RequestHandler = async (event) => {
+  const { params } = event;
+  const { session } = await requireResearchSession(event, params.id, 'write');
+  if (!['complete', 'partial', 'resting'].includes(session.status)) {
     return json({ error: 'Research has not finished yet' }, { status: 409 });
   }
 

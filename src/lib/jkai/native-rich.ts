@@ -342,6 +342,53 @@ export function nativeSteps(metadata: Record<string, unknown>): NativeSteps | nu
   return steps.length ? { approach: str(raw?.approach), steps } : null;
 }
 
+export type NativeFactCheck = {
+  found: Array<{
+    /** The words of the reply it is about. */
+    said: string;
+    claim: string | null;
+    verdict: string;
+    /** The line to show, as the site words it. */
+    line: string;
+    /** From a web page: shown as text only. */
+    quote: string;
+    title: string;
+    url: string;
+    date: string | null;
+  }>;
+};
+
+const CHECK_LINES: Record<string, string> = {
+  contradicted: 'A source says otherwise',
+  disputed: 'Sources disagree about this',
+  'out-of-date': 'This may be out of date',
+};
+
+/**
+ * What the check after a reply found (`metadata.factCheck`, written by
+ * SR-Jkai-Core's `$lib/jkai/grounding`), read as its thread reads it: an entry
+ * missing a part is left out, and nothing found is no line at all.
+ */
+export function nativeFactCheck(metadata: Record<string, unknown>): NativeFactCheck | null {
+  const raw = (metadata.factCheck ?? null) as { v?: unknown; found?: unknown } | null;
+  if (raw?.v !== 1 || !Array.isArray(raw.found)) return null;
+  const short = (v: unknown, max: number) => {
+    const t = typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : '';
+    return t.length > max ? `${t.slice(0, max - 1).trimEnd()}…` : t;
+  };
+  const found = raw.found.slice(0, 2).flatMap((f) => {
+    const r = (f ?? {}) as Record<string, unknown>;
+    const url = typeof r.url === 'string' && /^https?:\/\//i.test(r.url) ? r.url : null;
+    const said = short(r.said, 300);
+    const quote = short(r.quote, 320);
+    const verdict = String(r.verdict);
+    if (!url || !said || !quote || !Object.hasOwn(CHECK_LINES, verdict)) return [];
+    const date = typeof r.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.date) ? r.date : null;
+    return [{ said, claim: short(r.claim, 300) || null, verdict, line: CHECK_LINES[verdict], quote, title: short(r.title, 160) || url, url, date }];
+  });
+  return found.length ? { found } : null;
+}
+
 /** What jkai offered to do next, in its own words. A tap sends one back. */
 export function nativeNext(metadata: Record<string, unknown>): string[] {
   return (Array.isArray(metadata.next) ? metadata.next : []).flatMap((m) => str(m) ?? []).slice(0, 3);

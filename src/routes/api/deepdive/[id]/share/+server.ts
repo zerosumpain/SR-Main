@@ -21,6 +21,9 @@ export const POST: RequestHandler = async (event) => {
       { status: 409 },
     );
   }
+  if (result.status === 'private') {
+    return json({ error: 'This research read files of your own, so it cannot be shared by link.' }, { status: 409 });
+  }
   return json({ token: result.token });
 };
 

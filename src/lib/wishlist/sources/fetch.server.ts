@@ -10,6 +10,7 @@
 // kilobytes of JSON.
 
 import { runScrape } from '$lib/scraper/runner';
+import { guardedFetch } from './guarded';
 import { extractInitialPayload, extractLdBlocks } from './pricerunner';
 import { extractPriceMeta, type PriceMeta } from './search';
 
@@ -35,7 +36,7 @@ export interface FetchDeps {
   scrape: typeof runScrape;
 }
 
-const DEFAULT_DEPS: FetchDeps = { fetchFn: fetch, scrape: runScrape };
+const DEFAULT_DEPS: FetchDeps = { fetchFn: guardedFetch, scrape: runScrape };
 
 export async function fetchPageScripts(url: string, deps: FetchDeps = DEFAULT_DEPS, opts: FetchOptions = {}): Promise<PageScripts> {
   try {
@@ -117,7 +118,7 @@ export async function fetchScanCards(url: string, deps: Pick<FetchDeps, 'scrape'
  * A plain GET's body, or null for anything but a 200 — for the JSON endpoints
  * (`shopify.ts`) that answer a plain request or not at all.
  */
-export async function fetchText(url: string, fetchFn: typeof fetch = fetch): Promise<string | null> {
+export async function fetchText(url: string, fetchFn: typeof fetch = guardedFetch): Promise<string | null> {
   try {
     const res = await fetchFn(url, {
       headers: { 'user-agent': UA, accept: 'application/json,text/plain;q=0.9,*/*;q=0.5', 'accept-language': 'en-GB,en;q=0.9' },

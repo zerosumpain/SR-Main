@@ -27,9 +27,12 @@ import { forecastNightly } from './activities/forecast-nightly';
 import { newsPulse } from './activities/news-pulse';
 import { modelRouting } from './activities/model-routing';
 import { voiceDrift } from './activities/voice-drift';
+import { researchSteps } from './activities/research-steps';
+import { researchWatch } from './activities/research-watch';
 import { wishlistSweep } from './activities/wishlist-sweep';
 import { securityAdvisories } from './activities/security-advisories';
 import { nightlySuite } from './activities/nightly-suite';
+import { siteThings } from './activities/site-things';
 
 /**
  * The full set of available heartbeat activity handlers. The engine looks
@@ -68,9 +71,12 @@ const handlers: ActivityHandler[] = [
   newsPulse,
   modelRouting,
   voiceDrift,
+  researchSteps,
+  researchWatch,
   wishlistSweep,
   securityAdvisories,
   nightlySuite,
+  siteThings,
 ];
 
 const byName = new Map(handlers.map((h) => [h.name, h]));

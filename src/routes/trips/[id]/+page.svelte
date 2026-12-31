@@ -21,6 +21,7 @@
   import TripDetails from '$lib/components/trips/TripDetails.svelte';
   import { changedStops, groupDay } from '$lib/trips/stages';
   import PageFrame from '$lib/components/sr/PageFrame.svelte';
+  import GoesWith from '$lib/components/things/GoesWith.svelte';
   import TitleBand from '$lib/components/sr/TitleBand.svelte';
   import TripMap, { type MapDay } from '$lib/components/trips/TripMap.svelte';
   import { dayLabel } from '$lib/trips/changes';
@@ -462,6 +463,8 @@
     </div>
   </div>
 </section>
+
+<GoesWith of="trip:{trip.id}" />
 
 {#if desk.change && !talkOpen}<ChangeToast card={desk.change} {desk} onMore={() => go('decide')} />{/if}
 <Planner bind:open={talkOpen} bind:draft messages={data.messages} {pending} {sending} {quick} {turnQuestions} {turnGroups} {desk} today={data.today} {problem} {previewId} onPreview={preview} onSend={(t) => void send(t)} />

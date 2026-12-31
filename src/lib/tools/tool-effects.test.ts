@@ -36,7 +36,7 @@ const WRITERS = [
 	'ha_call_service', 'ha_fire_event',
 	'notify_owner', 'whatsapp_send', 'gmail_send', 'gmail_reply', 'gmail_modify_labels',
 	'blog_create', 'blog_update', 'blog_unpublish', 'publish_page',
-	'research_start', 'research_control', 'research_branch',
+	'research_start', 'research_control', 'research_branch', 'research_add_links', 'research_check', 'research_make',
 	'workflow_build_from_spec', 'workflow_amend', 'workflow_add_node', 'workflow_run', 'workflow_generate', 'workflow_add_schedule',
 	'monitor_create', 'datastore_save', 'datastore_update', 'datastore_create_collection',
 	'api_send', 'api_register', 'api_integration_save', 'api_integration_test', 'api_integration_send',

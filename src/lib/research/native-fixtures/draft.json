@@ -1,0 +1,28 @@
+{
+  "thing": {
+    "id": "00000000-0000-4000-8000-000000000009",
+    "runId": "00000000-0000-4000-8000-000000000001",
+    "runIds": [
+      "00000000-0000-4000-8000-000000000001"
+    ],
+    "kind": "draft",
+    "kindLabel": "Draft",
+    "title": "Draft: How often do trains run from Exampleton?",
+    "status": "queued",
+    "statusWords": "Waiting to be made",
+    "error": null,
+    "stale": null,
+    "unsupported": [],
+    "shared": false,
+    "createdAt": "2026-05-14T09:30:00.000Z",
+    "updatedAt": "2026-05-14T09:30:00.000Z",
+    "preview": null,
+    "costUsd": null,
+    "can": {
+      "remake": false,
+      "delete": true,
+      "share": false,
+      "drive": false
+    }
+  }
+}

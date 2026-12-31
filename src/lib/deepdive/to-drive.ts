@@ -29,6 +29,7 @@ import { allocateDiskPath, saveBuffer, deleteFile } from '$lib/file-store/storag
 import { reindexFileInBackground } from '$lib/file-index/store';
 import { enqueueIntelJob } from '$lib/intel-client/outbox';
 import { assertPublicUrl } from '$lib/server/ssrf-guard';
+import { CRAWLER_USER_AGENT, guardedPublicFetch } from '$lib/server/safe-fetch';
 import { fetchPageText } from './fetch-page-text';
 import { readableFromHtml } from './extract-local';
 
@@ -186,27 +187,18 @@ export interface SaveOutcome {
   reason?: string;
 }
 
+/** Guarded on every redirect hop, and stopped at the size cap while it streams. */
 async function download(url: string): Promise<{ buf: Buffer; contentType: string | null } | null> {
-  const res = await fetch(url, {
-    redirect: 'follow',
-    signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS),
-    headers: {
-      // Some publishers serve a challenge page to an unidentified client, and a
-      // challenge page saved as a paper is worse than no file at all.
-      'User-Agent': 'Mozilla/5.0 (compatible; strangeramblings-research/1.0)',
-      Accept: '*/*',
-    },
+  const res = await guardedPublicFetch(url, {
+    headers: { 'User-Agent': CRAWLER_USER_AGENT, Accept: '*/*' },
+    timeoutMs: DOWNLOAD_TIMEOUT_MS,
+    maxBytes: MAX_BYTES,
+    maxRedirects: 5,
+    readBody: (status, headers) => status >= 200 && status < 300 && Number(headers.get('content-length') ?? '0') <= MAX_BYTES,
   });
-  if (!res.ok) return null;
-
-  const declaredLength = Number(res.headers.get('content-length') ?? '0');
-  if (declaredLength > MAX_BYTES) return null;
-
-  const buf = Buffer.from(await res.arrayBuffer());
-  // A server may under-declare or omit content-length, so the real size is
-  // checked too rather than trusted from the header alone.
-  if (buf.byteLength === 0 || buf.byteLength > MAX_BYTES) return null;
-  return { buf, contentType: res.headers.get('content-type') };
+  // Half a PDF is worse than none.
+  if (!res.ok || res.truncated || res.body.byteLength === 0) return null;
+  return { buf: Buffer.from(res.body), contentType: res.headers.get('content-type') };
 }
 
 /**
@@ -219,6 +211,8 @@ export async function saveSourceToDrive(
   source: { id: string; url: string; title?: string | null; domain?: string | null },
   topic: string,
   folder = researchFolder(topic),
+  /** The page's words where they are held already, so that nothing is fetched or paid for to get them. */
+  held?: string | null,
 ): Promise<SaveOutcome> {
   const stem = driveFileStem(folder, source);
   let name = `${stem}.md`;
@@ -271,7 +265,8 @@ export async function saveSourceToDrive(
       // file name is built from.
       if (local?.title?.trim()) title = local.title.trim();
 
-      if (!text.trim()) {
+      if (!text.trim() && held !== undefined) text = held ?? '';
+      else if (!text.trim()) {
         const page = await fetchPageText(source.url, { purpose: 'research.keep-in-drive' });
         text = page.text;
       }

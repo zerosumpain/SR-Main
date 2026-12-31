@@ -206,7 +206,7 @@ export function depthPreset(depth: ResearchDepth): DepthPreset {
         depth: 'investigation',
         label: 'Investigation',
         blurb:
-          'The full desk: breadth search, fact and entity extraction, adversarial red-team, clustering and gaps.',
+          'Works in the background in rounds: searches widely, reads the pages, tests what it finds against each other and says what is still open.',
         searches: true,
         extractsFacts: true,
         runner: 'phases',

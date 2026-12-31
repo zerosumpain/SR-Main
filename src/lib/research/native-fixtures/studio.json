@@ -1,0 +1,109 @@
+{
+  "canDraft": true,
+  "forms": [
+    {
+      "id": "briefing",
+      "label": "Briefing"
+    },
+    {
+      "id": "blog",
+      "label": "Blog draft"
+    },
+    {
+      "id": "talking-points",
+      "label": "Talking points"
+    },
+    {
+      "id": "submission",
+      "label": "Submission"
+    },
+    {
+      "id": "letter",
+      "label": "Letter"
+    },
+    {
+      "id": "summary",
+      "label": "Summary for a named reader"
+    },
+    {
+      "id": "options-paper",
+      "label": "Options paper"
+    },
+    {
+      "id": "questions",
+      "label": "Questions to ask"
+    }
+  ],
+  "lengths": [
+    {
+      "words": 200,
+      "label": "Short, about 200 words"
+    },
+    {
+      "words": 500,
+      "label": "Middling, about 500 words"
+    },
+    {
+      "words": 1200,
+      "label": "Long, about 1,200 words"
+    }
+  ],
+  "runs": [
+    {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "topic": "How often do trains run from Exampleton?",
+      "findings": 1
+    }
+  ],
+  "findings": {
+    "items": [
+      {
+        "id": "00000000-0000-4000-8000-000000000010",
+        "text": "Trains run every ten minutes on weekdays.",
+        "standing": "single",
+        "standingLabel": "One source",
+        "date": "2026-05-14T09:30:00.000Z",
+        "runId": "00000000-0000-4000-8000-000000000001",
+        "runTopic": "How often do trains run from Exampleton?",
+        "number": 1,
+        "source": {
+          "title": "The timetable",
+          "url": "https://example.test/timetable"
+        }
+      }
+    ],
+    "total": 1,
+    "next": null
+  },
+  "drafts": [
+    {
+      "id": "00000000-0000-4000-8000-000000000021",
+      "runId": "00000000-0000-4000-8000-000000000001",
+      "runIds": [
+        "00000000-0000-4000-8000-000000000001"
+      ],
+      "kind": "draft",
+      "kindLabel": "Draft",
+      "title": "Draft",
+      "status": "ready",
+      "statusWords": "Ready",
+      "error": null,
+      "stale": null,
+      "unsupported": [],
+      "shared": false,
+      "createdAt": "2026-05-14T09:30:00.000Z",
+      "updatedAt": "2026-05-14T09:30:00.000Z",
+      "preview": {
+        "type": "markdown",
+        "text": "Trains run very frequently on every weekday morning and evening."
+      },
+      "costUsd": 1.5,
+      "can": {
+        "remake": true,
+        "delete": true,
+        "share": false,
+        "drive": true
+      }
+    }
+  ]
+}

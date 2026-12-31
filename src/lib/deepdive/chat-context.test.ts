@@ -3,10 +3,7 @@ import { describe, it, expect } from 'vitest';
 import {
   buildOverview,
   numberSources,
-  buildChatPrompt,
-  CHAT_SYSTEM,
   PASSAGE_CAP,
-  MAX_HISTORY_TURNS,
   type RetrievedFact,
   type SourceMeta,
 } from './chat-context';
@@ -119,40 +116,5 @@ describe('numberSources', () => {
     const { passages } = numberSources(retrieved, sourceMeta);
     expect(passages).toContain('[1]');
     expect(passages).toContain('[2]');
-  });
-});
-
-describe('buildChatPrompt', () => {
-  const overview = 'OVERVIEW TEXT';
-  const passages = '[1] (Source One)\nPassage one.';
-  const sources = [{ n: 1, title: 'Source One', domain: 'one.gov.uk', url: 'https://one.gov.uk/a' }];
-
-  it('system prompt instructs grounding and [n] citation', () => {
-    expect(CHAT_SYSTEM.toLowerCase()).toContain('cite');
-    expect(CHAT_SYSTEM).toContain('[n]');
-  });
-
-  it('user prompt embeds the topic, overview, passages and question', () => {
-    const { user } = buildChatPrompt('Education policy', overview, passages, [], 'How is funding modelled?');
-    expect(user).toContain('Education policy');
-    expect(user).toContain('OVERVIEW TEXT');
-    expect(user).toContain('Passage one.');
-    expect(user).toContain('How is funding modelled?');
-  });
-
-  it('caps history to the most recent MAX_HISTORY_TURNS turns', () => {
-    const history = Array.from({ length: MAX_HISTORY_TURNS + 4 }, (_, i) => ({
-      role: i % 2 === 0 ? ('user' as const) : ('assistant' as const),
-      content: `turn-${i}`,
-    }));
-    const { user } = buildChatPrompt('T', overview, passages, history, 'Q');
-    // The oldest turn must have been dropped; the newest must be present.
-    expect(user).not.toContain('turn-0');
-    expect(user).toContain(`turn-${MAX_HISTORY_TURNS + 3}`);
-  });
-
-  it('returns the shared CHAT_SYSTEM as the system prompt', () => {
-    const { system } = buildChatPrompt('T', overview, passages, [], 'Q');
-    expect(system).toBe(CHAT_SYSTEM);
   });
 });

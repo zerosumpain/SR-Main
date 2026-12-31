@@ -11,7 +11,7 @@ import { emit as emitPlatformEvent } from '$lib/events/platform-bus';
 import { wishlistOfferPayload } from '$lib/events/payloads';
 import { eventFor, mergeOffer, offerKey, summarise, type AlertEvent } from './alerts';
 import { isDue } from './due';
-import { KEPT } from './match';
+import { evaluate, KEPT } from './match';
 import { fetchHukdExpired, fetchHukdTag } from './sources/hukd';
 import { fetchPageScripts, fetchScanCards } from './sources/fetch.server';
 import { ocukCategoryUrl, parseOcukItemList } from './sources/ocuk';
@@ -19,7 +19,7 @@ import { fetchSubreddit } from './sources/reddit';
 import { fetchHolidayPirates } from './sources/holidaypirates';
 import { parseScanList, scanCategoryUrl } from './sources/scan';
 import { categoryUrl, parseCategoryPayload, parseProductLd } from './sources/pricerunner';
-import { searchTheWeb } from './sources/search.server';
+import { searchTheWeb, type KnownListings } from './sources/search.server';
 import { getItem, listItems, listOffers, saveItem, saveOffer } from './store.server';
 import type { Candidate, FeedRef, WishItem, WishOffer } from './types';
 
@@ -98,6 +98,22 @@ async function readExpiry(offer: WishOffer, now: Date, budget: { left: number },
   }
 }
 
+/** What a web search is measured against: what the item holds, and the pages to re-read without one. */
+function knownListings(item: WishItem, stored: Map<string, WishOffer>, now: Date): KnownListings {
+  return {
+    pages: [...stored.values()]
+      // Feeds are read anyway; only what a search turned up needs going back to.
+      .filter((o) => (o.source === 'retailer' || o.source === 'pricerunner') && o.verdict !== 'no')
+      // Longest unread first, so more than one check's worth all get a turn.
+      .sort((a, b) => a.lastSeenAt.localeCompare(b.lastSeenAt))
+      .map((o) => o.url),
+    isNew: (c) =>
+      c.pricePence !== null &&
+      !stored.has(offerKey(item.id, c.url)) &&
+      KEPT.includes(evaluate(c, item.criteria, now).verdict),
+  };
+}
+
 export interface ItemCheck {
   itemId: string;
   candidates: number;
@@ -110,6 +126,7 @@ export interface ItemCheck {
 export async function checkItem(item: WishItem, now = new Date()): Promise<ItemCheck> {
   const errors: string[] = [];
   const candidates: Candidate[] = [];
+  const stored = new Map((await listOffers(item.id)).map((o) => [o.key, o]));
 
   if (item.kind === 'hunt') {
     for (const feed of item.feeds) {
@@ -119,7 +136,7 @@ export async function checkItem(item: WishItem, now = new Date()): Promise<ItemC
         errors.push(`${feed.source} ${feed.value}: ${errMsg(err)}`);
       }
     }
-    const web = await searchTheWeb(item, now);
+    const web = await searchTheWeb(item, now, {}, knownListings(item, stored, now));
     candidates.push(...web.candidates);
     errors.push(...web.errors);
   } else {
@@ -132,7 +149,6 @@ export async function checkItem(item: WishItem, now = new Date()): Promise<ItemC
     }
   }
 
-  const stored = new Map((await listOffers(item.id)).map((o) => [o.key, o]));
   const events: AlertEvent[] = [];
   const budget = { left: MAX_EXPIRY_CHECKS };
   let kept = 0;

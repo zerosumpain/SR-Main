@@ -105,7 +105,7 @@ function checkFnFor(taskType: string, taskId: string): (() => Promise<{ done: bo
       return async () => {
         const [session] = await db.select().from(researchSessions).where(eq(researchSessions.id, taskId)).limit(1);
         if (!session) return { done: true, summary: 'Research session not found — it may have been deleted.' };
-        const terminalStatuses = ['complete', 'completed', 'failed', 'cancelled'];
+        const terminalStatuses = ['complete', 'completed', 'partial', 'failed', 'cancelled'];
         if (terminalStatuses.includes(session.status)) {
           const reportText = session.report
             ? typeof session.report === 'string' ? session.report : JSON.stringify(session.report)

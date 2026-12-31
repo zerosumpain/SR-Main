@@ -33,7 +33,8 @@ export function describeSearch(config: SearchConfig): string {
   const advanced = config.searchDepth === 'advanced';
   const answer = yes(config.includeAnswer);
   const days = Number(config.days);
-  const scope = config.topic === 'news' ? ` of news${days > 0 ? ` from the last ${days} day${days === 1 ? '' : 's'}` : ''}` : '';
+  const since = days > 0 ? ` from the last ${days} day${days === 1 ? '' : 's'}` : '';
+  const scope = config.topic === 'news' ? ` of news${since}` : since;
   const what = `${advanced ? 'Advanced' : 'Basic'} web search${scope}, up to ${Math.min(20, Math.max(1, Number(config.maxResults) || 5))} results.`;
   const cost = advanced || answer
     ? `Tavily first, ${credits(TAVILY_CREDITS[advanced ? 'advanced' : 'basic'])} a run, because ${advanced ? 'only Tavily has advanced depth' : 'only Tavily writes a summary answer'}.`

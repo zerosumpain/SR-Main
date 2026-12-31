@@ -101,6 +101,7 @@
     border-radius: 0;
     background: transparent;
     color: var(--text-secondary);
+    min-height: 44px;
     padding: 4px 8px;
     cursor: pointer;
     text-align: left;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { nativeArtifacts, nativeNext, nativePanel, nativeSources, nativeSteps, TABLE_ROW_CAP } from './native-rich';
+import { nativeArtifacts, nativeFactCheck, nativeNext, nativePanel, nativeSources, nativeSteps, TABLE_ROW_CAP } from './native-rich';
 
 const step = (artifact: unknown) => ({ tool: 'render_chart', status: 'done', result: { success: true, data: { artifact } } });
 
@@ -167,5 +167,21 @@ describe('steps and next moves', () => {
     expect(nativeSteps({})).toBeNull();
     expect(nativeSteps({ steps: { steps: [] } })).toBeNull();
     expect(nativeNext({})).toEqual([]);
+  });
+});
+
+describe('the check after a reply, for the phone', () => {
+  const found = { said: 'It opens daily.', verdict: 'contradicted', quote: 'Closed on Mondays.', url: 'https://example.test/hours' };
+
+  it('says what was found, in the site’s words', () => {
+    expect(nativeFactCheck({ factCheck: { v: 1, state: 'done', found: [found] } })).toEqual({
+      found: [{ ...found, claim: null, line: 'A source says otherwise', title: 'https://example.test/hours', date: null }],
+    });
+  });
+
+  it('says nothing for no finding, a broken one or a newer shape', () => {
+    for (const bad of [{}, { factCheck: 'x' }, { factCheck: { v: 1, found: [] } }, { factCheck: { v: 2, found: [found] } }, { factCheck: { v: 1, found: [{ ...found, url: 'javascript:alert(1)' }] } }, { factCheck: { v: 1, found: [{ ...found, verdict: 'constructor' }] } }]) {
+      expect(nativeFactCheck(bad)).toBeNull();
+    }
   });
 });

@@ -56,6 +56,8 @@ const TIMEOUT_MS = 12_000;
 const LEGS_PER_DAY = 20;
 
 const cacheKey = (tripId: string) => `trips.guidance.${tripId}`;
+/** Beside the trip rather than in its guide: there may be no guide to hold it. */
+const triedKey = (tripId: string) => `trips.guideTried.${tripId}`;
 /** Trips with a guidance run under way in this process. */
 const running = new Set<string>();
 
@@ -83,6 +85,35 @@ async function writeGuidance(tripId: string, cache: GuidanceCache): Promise<void
 
 export async function deleteGuidance(tripId: string): Promise<void> {
   await db.delete(appSettings).where(eq(appSettings.key, cacheKey(tripId)));
+  await db.delete(appSettings).where(eq(appSettings.key, triedKey(tripId)));
+}
+
+async function guideTriedAt(tripId: string): Promise<string | null> {
+  try {
+    const [row] = await db.select().from(appSettings).where(eq(appSettings.key, triedKey(tripId)));
+    return (row?.value as { triedAt?: string } | undefined)?.triedAt ?? null;
+  } catch {
+    return null;
+  }
+}
+
+async function noteGuideFailed(tripId: string): Promise<void> {
+  const value = { triedAt: new Date().toISOString() };
+  try {
+    await db
+      .insert(appSettings)
+      .values({ key: triedKey(tripId), value })
+      .onConflictDoUpdate({ target: appSettings.key, set: { value, updatedAt: new Date() } });
+  } catch (err) {
+    console.warn('[trips/guidance] could not record the failed city guide:', (err as Error)?.message);
+  }
+}
+
+/** Is the city guide due, counting a recent failure and a trip that is over? */
+async function guideDue(trip: TripRecord, now: Date = new Date()): Promise<boolean> {
+  const today = localDateIn(trip.timeZone, now);
+  if (!tripGuideNeeded(trip, today, now)) return false;
+  return tripGuideNeeded(trip, today, now, await guideTriedAt(trip.id));
 }
 
 /** The plan with its guidance, for the page and the phone. */
@@ -105,7 +136,7 @@ export async function bundleGuidance(trip: TripRecord, plan: SolvedPlan, wishes:
   const today = localDateIn(trip.timeZone, now);
   const due = guidanceDue(plan, cache, wishes, today);
   const last = bundleRuns.get(trip.id) ?? 0;
-  if ((due.length || tripGuideNeeded(trip, today, now) || primerNeeded(trip.guide)) && now.getTime() - last >= BUNDLE_RUN_GAP_MS && !running.has(trip.id)) {
+  if ((due.length || (await guideDue(trip, now)) || (today <= trip.endDate && primerNeeded(trip.guide))) && now.getTime() - last >= BUNDLE_RUN_GAP_MS && !running.has(trip.id)) {
     bundleRuns.set(trip.id, now.getTime());
     startGuidance(trip.ownerEmail, trip.id, due);
   }
@@ -173,7 +204,7 @@ function departIso(trip: TripRecord, date: LocalDate, departMin: number): string
  * and one reader call. A failure leaves the guide as it was.
  */
 export async function ensurePrimer(trip: TripRecord, guide: TripGuide | null): Promise<TripGuide | null> {
-  if (!guide || !primerNeeded(guide)) return guide;
+  if (!guide || !primerNeeded(guide) || localDateIn(trip.timeZone, new Date()) > trip.endDate) return guide;
   let results: Array<{ title: string; url: string; content: string }> = [];
   try {
     const { search } = await import('$lib/deepdive/web-search');
@@ -216,7 +247,7 @@ export async function ensurePrimer(trip: TripRecord, guide: TripGuide | null): P
 }
 
 export async function ensureTripGuide(trip: TripRecord): Promise<TripRecord['guide']> {
-  if (!tripGuideNeeded(trip, localDateIn(trip.timeZone, new Date()))) return ensurePrimer(trip, trip.guide);
+  if (!(await guideDue(trip))) return ensurePrimer(trip, trip.guide);
   let results: Array<{ title: string; url: string; content: string }> = [];
   try {
     const { search } = await import('$lib/deepdive/web-search');
@@ -241,9 +272,11 @@ export async function ensureTripGuide(trip: TripRecord): Promise<TripRecord['gui
     // A refresh keeps the primer it had; one that came back empty keeps the guide there was.
     const guide = fresh ? { ...fresh, primer: trip.guide?.primer ?? null, neighbourhoods: trip.guide?.neighbourhoods ?? [] } : null;
     if (guide) await setTripGuide(trip.id, guide);
+    else await noteGuideFailed(trip.id);
     return ensurePrimer(trip, guide ?? trip.guide);
   } catch (err) {
     console.warn('[trips/guidance] no model for the city guide:', (err as Error)?.message);
+    await noteGuideFailed(trip.id);
     return trip.guide;
   }
 }
@@ -370,7 +403,7 @@ export function startGuidance(owner: string, tripId: string, dates: LocalDate[] 
       let trip = await getTrip(owner, tripId);
       const latest = await latestPlan(tripId);
       if (!trip || !latest) return;
-      if (tripGuideNeeded(trip, localDateIn(trip.timeZone, new Date())) || primerNeeded(trip.guide)) {
+      if ((await guideDue(trip)) || primerNeeded(trip.guide)) {
         await ensureTripGuide(trip);
         trip = (await getTrip(owner, tripId)) ?? trip;
       }

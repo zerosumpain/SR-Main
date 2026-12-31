@@ -21,8 +21,9 @@ import { coerceGrounding, groundingOption, groundedRoute, isGrounded } from './g
 import { recordCitations } from './grounding.server';
 import { search } from './web-search';
 import { classifyDomain } from './credibility';
+import { openSeed } from './private.server';
+import { readSeedPages, seedBrief } from './seed';
 import { emit, emitLog, emitStats, throwIfStopped, beat } from './worker';
-import { emitArtefact } from './desk-events';
 import { coerceScope, scopeToSearchOptions, scopeAdmits, credibilityBonus, describeScope } from './scope';
 import { depthPreset, SYNTHESIS_MAX_TOKENS } from './depth';
 import { resolveResearchFastModel } from '$lib/server/models/workload-settings';
@@ -210,9 +211,11 @@ export async function runScan(
   const scope = coerceScope(session.scope);
   const goals = (session.goals ?? []) as string[];
   const topic = session.topic;
+  const background = seedBrief(await openSeed(session));
   const sys =
     `You are a research assistant. The topic is: "${topic}"` +
-    (goals.length ? `\nResearch goals: ${goals.join('; ')}` : '');
+    (goals.length ? `\nResearch goals: ${goals.join('; ')}` : '') +
+    background;
 
   emitLog(sessionId, '\u{1F50D}', `Scan: ${describeScope(scope)}`);
 
@@ -225,6 +228,9 @@ export async function runScan(
     ...searchOpts,
     signal: budget.signalFor('gather', SEARCH_CEILING_MS),
   }).catch(() => null);
+
+  // Pages the run was given are read alongside the searching, not after it.
+  const seedRead = readSeedPages(scope, budget.signalFor('gather', SEARCH_CEILING_MS));
 
   let queries: string[] = [];
   try {
@@ -288,7 +294,17 @@ export async function runScan(
     }
   }
   ranked.sort((a, b) => b.rank - a.rank);
-  const chosen = ranked.slice(0, preset.maxSources);
+  const seeds = await seedRead;
+  for (const url of seeds.unread) emitLog(sessionId, '⚠️', `Could not read the page given: ${url}`);
+  // Given pages come first: they are what was asked about.
+  const chosen = [
+    ...seeds.pages.map((p) => {
+      const domain = getDomain(p.url);
+      const cred = classifyDomain(domain);
+      return { url: p.url, title: p.title, domain, snippet: p.content.slice(0, 1500), credibilityScore: cred.score, credibilityType: cred.type, rank: 0 };
+    }),
+    ...ranked.filter((r) => !seeds.pages.some((p) => p.url === r.url)),
+  ].slice(0, preset.maxSources);
 
   if (chosen.length === 0) {
     throw new Error(
@@ -314,15 +330,6 @@ export async function runScan(
       })
       .returning();
     stored.push(row);
-    emitArtefact(sessionId, 'source', 1, {
-      id: row.id,
-      url: row.url,
-      title: row.title,
-      domain: row.domain,
-      category: null,
-      credibilityScore: row.credibilityScore,
-      credibilityType: row.credibilityType,
-    });
   }
 
   const stats: SessionStats = {
@@ -357,6 +364,7 @@ export async function runScan(
     `You are a research analyst who writes clear, factual, well-sourced answers.\n\nRules:\n- 200-500 words of clear prose\n- inline [N] citations referencing the numbered source list\n- cite at least three different sources\n- note where sources disagree\n- never assert anything the sources do not support\n- markdown formatting where it helps`,
     `**Topic:** ${topic}` +
       (goals.length ? `\n**Goals:** ${goals.join('; ')}` : '') +
+      background +
       `\n\n**Sources:**\n${citations}\n\nWrite a synthesised answer with inline [N] citations.`,
     {
       model,

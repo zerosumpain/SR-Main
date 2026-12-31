@@ -10,11 +10,13 @@
  * button, not in a batch job.
  *
  * Owner-gated by the hook: nothing under /api/research is on the public list.
+ *
+ * A run made of steps keeps its pages in its own folder ($lib/research/drive).
  */
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { db } from '$lib/db';
-import { researchSessions, sources, facts } from '$lib/db/schema';
+import { sources, facts } from '$lib/db/schema';
 import { count, eq } from 'drizzle-orm';
 import { rankSources } from '$lib/deepdive/media-type';
 import { runWithResearchMeter } from '$lib/context/research-meter';
@@ -26,23 +28,46 @@ import {
   saveSourceToDrive,
   type SaveOutcome,
 } from '$lib/deepdive/to-drive';
+import { requireResearchSession } from '$lib/deepdive/session-access.server';
+import { keepInDrive } from '$lib/research/drive.server';
+import { runSources } from '$lib/research/view.server';
 
 /** One request's ceiling. A run can hold eighty sources; saving all of them on
  *  a single click is minutes of downloads and not what anyone means by it. */
 const MAX_PER_REQUEST = 25;
 
-export const POST: RequestHandler = async ({ params, request }) => {
+const tally = (folder: string, results: SaveOutcome[], skipped: number) => ({
+  ok: true,
+  folder,
+  saved: results.filter((r) => r.status === 'saved').length,
+  alreadyThere: results.filter((r) => r.status === 'already-there').length,
+  failed: results.filter((r) => r.status === 'failed').length,
+  skipped,
+  results,
+});
+
+export const POST: RequestHandler = async (event) => {
+  const { params, request } = event;
+  const { session: run } = await requireResearchSession(event, params.id, 'write');
   const body = await request.json().catch(() => ({}) as Record<string, unknown>);
   const requested = Array.isArray(body.sourceIds)
     ? (body.sourceIds as unknown[]).filter((v): v is string => typeof v === 'string')
     : null;
 
-  const [session] = await db
-    .select({ id: researchSessions.id, topic: researchSessions.topic })
-    .from(researchSessions)
-    .where(eq(researchSessions.id, params.id))
-    .limit(1);
-  if (!session) return json({ error: 'No such research run.' }, { status: 404 });
+  if (run.engine === 'steps') {
+    // With none named: the pages the run actually used.
+    const rows = await db
+      .select({ id: sources.id, readState: sources.readState })
+      .from(sources)
+      .where(eq(sources.sessionId, params.id))
+      .orderBy(sources.number);
+    const chosen = rows.filter((r) => (requested ? requested.includes(r.id) : r.readState === 'used'));
+    if (!chosen.length) return json({ error: 'Nothing to save yet: no page has been used.' }, { status: 409 });
+    const take = chosen.slice(0, MAX_PER_REQUEST);
+    const { folder, outcomes } = await runWithResearchMeter(params.id, () => keepInDrive(params.id, take.map((r) => r.id)));
+    return json(tally(folder, outcomes, chosen.length - take.length));
+  }
+  const session = run;
 
   const [srcRows, factsBySource] = await Promise.all([
     db
@@ -109,27 +134,18 @@ export const POST: RequestHandler = async ({ params, request }) => {
     console.error('[research] drive folder policy sync failed:', err);
   }
 
-  return json({
-    ok: true,
-    folder,
-    saved: results.filter((r) => r.status === 'saved').length,
-    alreadyThere: results.filter((r) => r.status === 'already-there').length,
-    failed: results.filter((r) => r.status === 'failed').length,
-    skipped: chosen.length - take.length,
-    results,
-  });
+  return json(tally(folder, results, chosen.length - take.length));
 };
 
 /** Which of this run's sources are already in /drive, for the initial render. */
-export const GET: RequestHandler = async ({ params }) => {
-  const [session] = await db
-    .select({ topic: researchSessions.topic })
-    .from(researchSessions)
-    .where(eq(researchSessions.id, params.id))
-    .limit(1);
-  if (!session) return json({ error: 'No such research run.' }, { status: 404 });
-
-  const folder = researchFolder(session.topic);
+export const GET: RequestHandler = async (event) => {
+  const { params } = event;
+  const { session, access } = await requireResearchSession(event, params.id, 'read');
+  const folder = session.driveFolder ?? researchFolder(session.topic);
+  if (session.engine === 'steps') {
+    const kept = await runSources(session, access);
+    return json({ folder, savedSourceIds: kept.filter((s) => s.driveFileId).map((s) => s.id) });
+  }
   const stems = await existingStems(folder);
 
   const rows = await db

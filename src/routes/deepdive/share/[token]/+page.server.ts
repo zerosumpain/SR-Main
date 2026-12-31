@@ -1,39 +1,52 @@
 import type { PageServerLoad } from './$types';
 import { error } from '@sveltejs/kit';
+import { and, asc, eq, isNotNull, isNull, or, sql } from 'drizzle-orm';
 import { env } from '$env/dynamic/private';
-import { findSharedSession, researchShareCookieName } from '$lib/deepdive/share';
+import { db } from '$lib/db';
+import { factEvidence, facts } from '$lib/db/schema';
+import { findSharedSession } from '$lib/deepdive/share';
+import { publicReport } from '$lib/components/research/shared/public-report';
+import { reportOf, runSources, viewStatus } from '$lib/research/view.server';
+import type { AreaAccess } from '$lib/server/area-predicates';
 import { noteShareOpenFrom } from '$lib/shares/opens';
+
+/** Whoever holds the link: nobody's own rows, and none of the owner's extras. */
+const STRANGER: AreaAccess = { level: 'self', own: '' };
 
 export const load: PageServerLoad = async (event) => {
   const { params } = event;
-  // Compared by hash; a pre-2026-10-02 plaintext link is upgraded on first use.
+  // Asked on every load, so a link that has been switched off stops at once.
   const session = await findSharedSession(params.token);
-  if (!session) throw error(404, 'Not found');
+  if (!session) throw error(404, 'This link does not open anything. It may have been switched off.');
   event.setHeaders({ 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex, nofollow' });
-  // Public since 11 Dec 2026: a signed-out holder's browser reads the run's
-  // desk through /api/deepdive/<id>/{data,stream,clusters,report}, which accept
-  // this cookie (checked by hash every time; revoking the link ends it). Scoped
-  // to that one run's API path and httpOnly, so no page script can read it.
-  event.cookies.set(researchShareCookieName(session.id), params.token, {
-    path: `/api/deepdive/${session.id}`,
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: event.url.protocol === 'https:',
-    maxAge: 60 * 60 * 24 * 30,
-  });
-  // The owner's share ledger: a page open, not a client-side reload of its data.
   if (!event.isDataRequest) {
     noteShareOpenFrom('research', session.id, event, env.AUTH_SECRET ?? '', { token: params.token });
   }
 
+  const [sources, quotes, dismissed] = await Promise.all([
+    runSources(session, STRANGER),
+    db
+      .select({ sourceId: factEvidence.sourceId, quote: factEvidence.quote })
+      .from(factEvidence)
+      .innerJoin(facts, eq(facts.id, factEvidence.factId))
+      .where(and(eq(factEvidence.sessionId, session.id), isNull(facts.dismissedAt), sql`${facts.deskState} is distinct from 'archived'`))
+      .orderBy(asc(factEvidence.createdAt)),
+    db
+      .select({ id: facts.id })
+      .from(facts)
+      .where(and(eq(facts.sessionId, session.id), or(isNotNull(facts.dismissedAt), eq(facts.deskState, 'archived')))),
+  ]);
+
   return {
-    readonly: true as const,
-    session: {
-      id: session.id,
+    report: publicReport({
       topic: session.topic,
-      status: session.status,
-      createdAt: session.createdAt.toISOString(),
-      completedAt: session.completedAt?.toISOString() ?? null,
-    },
+      status: viewStatus(session.status),
+      createdAt: session.createdAt,
+      completedAt: session.completedAt,
+      report: reportOf(session),
+      sources,
+      quotes,
+      dismissed: new Set(dismissed.map((f) => f.id)),
+    }),
   };
 };
