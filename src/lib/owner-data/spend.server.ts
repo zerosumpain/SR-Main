@@ -20,16 +20,37 @@ import { latestLedgerDays, loadLedger } from './ledger.server';
 const ASK_PATH = '/projects/spend/api/ask';
 const FIX_PATH = '/projects/spend/api/fix';
 const TIMEOUT_MS = 12_000;
+/** `fresh` waits for the bank and PayPal: SR-Spend gives that 45 seconds and then answers with what it has. */
+const FRESH_TIMEOUT_MS = 60_000;
 interface SpendAnswer {
   text?: unknown;
   path?: unknown;
   error?: unknown;
+  totalMinor?: unknown;
+  count?: unknown;
+  rows?: unknown;
+  upToDate?: unknown;
 }
 
 export interface SpendReply {
   text: string;
   /** Where the same answer is on the page. */
   url: string | null;
+  /** For a workflow step, which cannot read a figure out of a sentence. */
+  total?: number;
+  count?: number;
+  rows?: unknown[];
+  upToDate?: boolean;
+}
+
+/** The figures beside the words, as SR-Spend gave them. */
+function figures(a: SpendAnswer): Partial<SpendReply> {
+  return {
+    ...(typeof a.totalMinor === 'number' ? { total: a.totalMinor / 100 } : {}),
+    ...(typeof a.count === 'number' ? { count: a.count } : {}),
+    ...(Array.isArray(a.rows) ? { rows: a.rows } : {}),
+    ...(typeof a.upToDate === 'boolean' ? { upToDate: a.upToDate } : {}),
+  };
 }
 
 export async function askSpend(args: Record<string, unknown>, now = new Date(), post: typeof postToExtracted = postToExtracted): Promise<SpendReply> {
@@ -38,14 +59,17 @@ export async function askSpend(args: Record<string, unknown>, now = new Date(), 
   const body = Object.fromEntries(Object.entries(args).filter(([, v]) => v != null && v !== ''));
   let why: string;
   try {
-    const a = await post<SpendAnswer>('spend', ASK_PATH, body, { timeoutMs: TIMEOUT_MS });
-    if (typeof a.text === 'string' && a.text) return { text: a.text, url: typeof a.path === 'string' && a.path.startsWith('/projects/spend') ? a.path : null };
+    const a = await post<SpendAnswer>('spend', ASK_PATH, body, { timeoutMs: args.fresh === true ? FRESH_TIMEOUT_MS : TIMEOUT_MS });
+    if (typeof a.text === 'string' && a.text) return { text: a.text, url: typeof a.path === 'string' && a.path.startsWith('/projects/spend') ? a.path : null, ...figures(a) };
     // Its own words for a question it could not read, so the model can ask again.
     if (typeof a.error === 'string' && !/ledger is empty/i.test(a.error)) return { text: `The spend ledger could not read that question: ${a.error}.`, url: null };
     why = typeof a.error === 'string' ? a.error : 'it answered with nothing';
   } catch (e) {
     why = e instanceof Error ? e.message : String(e);
   }
+  // The older record has no cards. A person is told so in words; a step that adds
+  // up rows would send a short total, or take no rows for a day with no spending.
+  if (args.rows === true) throw new Error(`the full spend ledger did not answer (${why.slice(0, 160)})`);
   const old = await storedSpend(args, now);
   return {
     text: `NOTE: the full spend ledger (SR-Spend) did not answer (${why.slice(0, 160)}). This is the older record: the current account and PayPal only, with NO credit card purchases and no categories, so totals are short. Say so when giving a figure.\n\n${old}`,
