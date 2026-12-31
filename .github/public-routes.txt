@@ -133,6 +133,12 @@
 /api/native/health/activities
 /api/native/health/activities/[id]
 /api/native/health/activities/[id]/beside
+/api/native/health/coach
+/api/native/health/coach/log
+/api/native/health/coach/profile
+/api/native/health/goals
+/api/native/health/goals/[id]
+/api/native/health/goals/try
 /api/native/health/hub
 /api/native/health/measures
 /api/native/health/measures/[key]

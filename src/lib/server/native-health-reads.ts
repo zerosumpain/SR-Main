@@ -27,6 +27,11 @@ export async function getNativeHealthRead(path: string, { fresh = false }: { fre
   return value;
 }
 
+/** After a write that changes them. */
+export function forgetNativeHealthReads(...paths: string[]): void {
+  for (const path of paths) kept.delete(path);
+}
+
 /** A measure's name as it is written in a path; whether there is such a one is SR-Health's to say. */
 export const isMeasure = (key: string) => /^[a-z][a-z0-9]{1,15}$/.test(key);
 

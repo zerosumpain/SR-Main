@@ -24,7 +24,7 @@ const PRIVATE = words(`
   alexa_home_signals alexa_voice_search alexa_voice_summary
   ambitions api_integration_list api_search api_secrets_list blog_get blog_list connector_status develop_quote develop_status
   estate_status event_monitor_list family_alarm_status followup_status forecast_history gmail_list_accounts gmail_list_labels
-  ha_find ha_get_history ha_query_state ha_render_template health_activities health_hub health_readiness health_series
+  ha_find ha_get_history ha_query_state ha_render_template health_activities health_coach health_goal_check health_goals health_hub health_readiness health_series
   health_sleep health_stats health_timeline health_training_load hometowns_status household_daily household_now
   household_patterns landgrab_status list_heartbeat_actions list_scheduled_callbacks model_costs moments_search monitor_list
   photo_detail photo_people photo_search photo_stats place_visits places_list plan_look recall_memories route_plan

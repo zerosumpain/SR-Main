@@ -1,5 +1,5 @@
 {
-  "version": "c1-a7c84879",
+  "version": "c1-032a5ad8",
   "capabilities": [
     {
       "id": "discovery",
@@ -757,7 +757,7 @@
     {
       "id": "health",
       "title": "Health and fitness",
-      "blurb": "Health & fitness data — weekly stats, readiness, sleep, training load, timeline",
+      "blurb": "Health & fitness data — weekly stats, readiness, sleep, training load, timeline. A personal trainer that judges each outing against what was asked for and the target, redesigns the plan round it, and says what to train and why with the studies behind it. Goals, and whether they will be met",
       "app": "health",
       "repo": "SR-Main",
       "status": "live",
@@ -774,10 +774,17 @@
         "route_target_suggest",
         "health_hub",
         "health_series",
-        "health_activities"
+        "health_activities",
+        "health_coach",
+        "health_coach_log",
+        "health_coach_weights",
+        "health_goals",
+        "health_goal_check",
+        "health_goal_set"
       ],
       "keywords": [
-        "sleep|heart|readiness|train(?:ing)?|health|hrv|recovery|workout|exercise|strain|\\brun\\b|\\bruns\\b|\\bwalks?\\b|\\bwalking\\b|\\bhik(?:e|es|ing)\\b|cycling|fitness|activity"
+        "sleep|heart|readiness|train(?:ing)?|health|hrv|recovery|workout|exercise|strain|\\brun\\b|\\bruns\\b|\\bwalks?\\b|\\bwalking\\b|\\bhik(?:e|es|ing)\\b|cycling|fitness|activity",
+        "\\bcoach(?:ing)?\\b|\\bpersonal\\s+trainer\\b|\\bvo2\\s?max\\b|\\bgoals?\\b.*\\b(?:run|race|weight|km|marathon)\\b|\\b(?:5|10)\\s?km?\\b|\\b(?:half\\s+)?marathon\\b|\\binjur(?:y|ed)\\b|\\bsore\\b|\\baching\\b|\\b(?:knee|calf|achilles|ankle|hamstring)\\b|\\bstrength\\s+(?:work|session|training)\\b"
       ],
       "domain": "health",
       "pages": [
