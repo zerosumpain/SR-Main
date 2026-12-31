@@ -28,7 +28,7 @@ describe('a release refuses to start on a nearly full disk', () => {
     const release = ci.slice(ci.indexOf('\n  release:\n'));
     const at = release.indexOf('./scripts/check-release-disk.sh');
     expect(at).toBeGreaterThan(-1);
-    for (const step of ['actions/download-artifact', './scripts/ci-stage-release.sh', './scripts/ci-webframe.sh prepare', './scripts/ci-release.sh']) {
+    for (const step of ['actions/download-artifact', './scripts/ci-stage-release.sh', './scripts/ci-release.sh']) {
       expect(release.indexOf(`${step}`, 0)).toBeGreaterThan(at);
     }
   });

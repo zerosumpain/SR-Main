@@ -189,9 +189,15 @@ echo "==> Placing package manifests..."
 rsync -a package.json package-lock.json .npmrc "$VPS_DIR/"
 
 # The production .env is intentionally immutable in the deployment runner's
-# mount namespace after a historical overwrite incident. ci-webframe.sh installs
-# a systemd UnsetEnvironment drop-in instead, so a stale AUTH_BYPASS entry can
-# never reach this service; current application code also ignores it.
+# mount namespace after a historical overwrite incident. This systemd drop-in
+# strips AUTH_BYPASS instead, so a stale entry can never reach this service;
+# current application code also ignores it. main-worker.sh copies the drop-in to
+# the worker.
+SECURITY_DROPIN_DIR="${SYSTEMD_DIR:-/etc/systemd/system}/$SERVICE.service.d"
+sudo install -d -m 755 "$SECURITY_DROPIN_DIR"
+printf '[Service]\nUnsetEnvironment=AUTH_BYPASS\n' | sudo tee "$SECURITY_DROPIN_DIR/20-security-env.conf" >/dev/null
+sudo chmod 644 "$SECURITY_DROPIN_DIR/20-security-env.conf"
+sudo systemctl daemon-reload
 
 # NOTE: no --delete. The VPS's data/jkai-projects/ holds pages published at
 # runtime by publish_page that do not exist in git; --delete would erase them.

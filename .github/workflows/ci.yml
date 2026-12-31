@@ -1043,12 +1043,6 @@ jobs:
       - name: Stage the systemd sidecars
         run: ./scripts/ci-stage-sidecars.sh
 
-      # The browser sidecar is Docker-based rather than a bundled systemd unit.
-      # Prepare its image and shared credential before the web restart, but do
-      # not replace the old container until the matching application is live.
-      - name: Prepare the Webframe sidecar
-        run: ./scripts/ci-webframe.sh prepare
-
       # Private service repositories are measured outside this public
       # checkout. Only the master release job receives their inventory, and the
       # runtime loader exposes it solely to the owner.
@@ -1059,9 +1053,6 @@ jobs:
 
       - name: Release
         run: ./scripts/ci-release.sh
-
-      - name: Activate the Webframe sidecar
-        run: ./scripts/ci-webframe.sh activate
 
   risk-tier:
     name: Risk tier

@@ -34,10 +34,6 @@ data/jkai-projects/
 data/whatsapp-auth/
 data/uploads/
 
-# Webframe service
-services/webframe/node_modules
-services/webframe/dist
-
 packages/jkai-codex-bridge/dist/
 packages/jkai-wa-worker/dist/
 

@@ -14,10 +14,6 @@
 # ADDING A SIDECAR IS ONE LINE in SIDECARS below. `tests/scripts/ci-deploy-sidecars.test.ts`
 # fails the build if that line names an npm script or a unit file that does not
 # exist — the allow-list failure mode this repo has been bitten by before.
-#
-# NOT handled here, deliberately:
-#
-#   services/webframe  Docker, not systemd.
 set -euo pipefail
 
 VPS_DIR="${VPS_DIR:-/opt/strange-rambling-svelte}"

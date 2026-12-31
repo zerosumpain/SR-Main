@@ -208,16 +208,6 @@ export const ENDPOINTS: EstateEndpoint[] = [
     configuredIn: 'jkai-codex-bridge.service',
   },
   {
-    id: 'vps-webframe',
-    label: 'webframe',
-    address: '127.0.0.1:3303',
-    host: 'vps',
-    exposure: 'loopback',
-    auth: 'none',
-    note: 'Containerised frame renderer.',
-    configuredIn: 'docker compose · webframe',
-  },
-  {
     id: 'vps-ssh',
     label: 'SSH',
     address: '157.180.19.38:22',
