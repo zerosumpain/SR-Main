@@ -21,7 +21,7 @@ The scheduler leader publishes `workflows.worker-status.v1` in the existing `app
 
 ## Where Main's former `src/lib/workflows` code went (2026-10-02)
 
-Nothing Main runs lives under `src/lib/workflows` any more. The folder holds three re-export shims for the protected `src/hooks.server.ts` until its next edit.
+Nothing Main runs lives under `src/lib/workflows` any more.
 
 | Code | Now | Why |
 |---|---|---|
@@ -35,7 +35,7 @@ Nothing Main runs lives under `src/lib/workflows` any more. The folder holds thr
 Retired on 2026-10-02, with no live reader or caller:
 
 - **Node definitions, executors and registry** (`nodes/`, `registry-client.ts`), the graph verifier, mapping, expression engine, schema propagation and fan-in. SR-Workflows owns newer copies.
-- **The stealth-scrape chain**: the node executor, saved scraper scripts and their author/runner/store, the site mapper, playbooks and the agent harness, and the six `scraper` site tools. SR-Workflows retired the `stealth-scrape` node, so nothing could run them. Script files already on homeserv are left on disk. `POST /api/scraper/node` and `/api/scraper/script` answer 410 after the same homeserv and bearer (or owner) check, so the public-route snapshot is unchanged; `/api/scraper/playbook` was deleted.
+- **The stealth-scrape chain**: the node executor, saved scraper scripts and their author/runner/store, the site mapper, playbooks and the agent harness, and the six `scraper` site tools. SR-Workflows retired the `stealth-scrape` node, so nothing could run them. Script files already on homeserv are left on disk. `/api/scraper/node`, `/api/scraper/script` and `/api/scraper/playbook` are deleted.
 - **Canvas server leftovers in Main** (`canvas/adapter.server`, `amend`, `amend-validate`, `mutate`, `audit`, `audit-diff`) and the fix-proposal builder. Monitors keep their own `canvas:` name allocation.
 - **The run-outcome notifier** (`run-notifications.ts`); SR-Workflows sends run outcomes. WhatsApp approvals keep the naming helper.
 
@@ -46,8 +46,6 @@ SR-Workflows owns the workflow doctor since 2026-10-02: triage, lint, regex-firs
 Main keeps no doctor logic. `/jkai/develop/doctor` reads the `doctor_overview` runtime operation and strips it for a member; `/api/admin/doctor/{run,toggle,finding}` forward to `doctor_run`, `doctor_toggle` and `doctor_finding` and relay the status code. If Workflows is unreachable the page says so and shows no controls. A finding that needs repo code reaches the improvement backlog through `POST /api/platform/backlog/intake`, which accepts source `doctor` with the same invoke token and dedupe as `trace`, and answers per-idea `outcomes`. Workflows calls it with `JKAI_TOOL_INVOKE_URL` / `JKAI_TOOL_INVOKE_TOKEN`; Main checks that token as `JKAI_INVOKE_TOKEN`.
 
 The `daydream-doctor` and `workflow-review` heartbeat activities were removed. Existing heartbeat rows with those names are skipped as "no handler"; old pulses keep their `/jkai/develop/doctor#run-…` links. `workflow-review` wrote one model review of a single run every 30 minutes into `heartbeat_pulses.details`, which nothing read; the doctor's failure triage and silent-failure detection cover what it looked for, deterministically and across every workflow.
-
-`src/lib/workflowdoctor/engine.ts` remains only as a no-op for the protected `src/hooks.server.ts`. The next hook edit should remove its `startWorkflowDoctor` / `stopWorkflowDoctor` import and calls, then delete the directory.
 
 ## Authoring kit decision
 

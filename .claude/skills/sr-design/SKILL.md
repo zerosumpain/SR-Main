@@ -92,7 +92,7 @@ comes from `pageGround()`. Text is `--chrome-ink`, accent is
 ## Modals / overlays (recurring trap)
 
 - Panel background must be OPAQUE: `--surface-elevated` (#e8dece) or `--bg`. `--card-bg` is a 7%-opacity tint (fine inline, transparent as a modal) — same for `--bg-section`/`--surface-overlay`. Make `position: sticky` table headers opaque too.
-- Portal to `<body>`; parent mounts/unmounts via `{#if open}`. Do NOT use the shared `$lib/canvas/portal` action for mount/unmount modals — its `destroy()` re-appends the node and resurrects the overlay (stuck-open modal, dead ✕/Escape). Use a local action: `document.body.appendChild(node)` + `node.remove()` on destroy. See `OpenRouterModelPicker.svelte`.
+- Portal to `<body>`; parent mounts/unmounts via `{#if open}`. Do NOT write a shared portal action for mount/unmount modals — its `destroy()` re-appends the node and resurrects the overlay (stuck-open modal, dead ✕/Escape). Use a local action: `document.body.appendChild(node)` + `node.remove()` on destroy. See `OpenRouterModelPicker.svelte`.
 - In-modal tables: `table-layout: fixed` + `<colgroup>`; never `display:flex` on a `<td>`.
 
 ## Hard rule

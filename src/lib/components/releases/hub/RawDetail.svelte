@@ -6,7 +6,7 @@
   let { release, onclose }: { release: ConsoleRelease; onclose: () => void } = $props();
 
   /** Portal to <body> so the overlay escapes the page's stacking context.
-   *  Local, not $lib/canvas/portal — that one re-appends the node on destroy
+   *  Local, not a shared action — the old one re-appended the node on destroy
    *  and resurrects the overlay, leaving a stuck-open modal with a dead close
    *  button. Focus comes in with it and goes back where it was. */
   function portal(node: HTMLElement) {

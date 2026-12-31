@@ -238,12 +238,6 @@ if (runsService('background')) startScheduledEngine().catch((err) => {
 import { startDatastoreReaper, stopDatastoreReaper } from '$lib/datastore';
 import { startSelfImprovementSeeds } from '$lib/selfimprove/engine';
 import { startVoiceDrift } from '$lib/voice/drift-engine';
-// Nightly workflow doctor — triages node_executions failures, quarantines
-// runaway schedules, proposes fixes. Structural sibling of selfimprove: same
-// prod-only cron gate, same leader-elected lane, so it boots the same way.
-// Both engines now run on the heartbeat: this import only seeds the doctor's
-// two datastore collections at boot, and `daydream-doctor` is the schedule.
-import { startWorkflowDoctor, stopWorkflowDoctor } from '$lib/workflowdoctor/engine';
 import { startBriefingEngine, stopBriefingEngine } from '$lib/briefing/engine';
 import { startModelRouting, stopModelRouting } from '$lib/routing/engine';
 // Research runs whose worker was lost. Worker state is process-local and
@@ -284,7 +278,6 @@ if (runsService('background')) {
   startSelfImprovementSeeds();
   // Monthly, advisory only — it writes a note and never touches the card.
   startVoiceDrift();
-  startWorkflowDoctor();
   startBriefingEngine();
   startModelRouting();
   /**
@@ -330,7 +323,6 @@ async function gracefulShutdown() {
   stopPushDispatch();
   stopResend();
   stopDatastoreReaper();
-  stopWorkflowDoctor();
   stopBriefingEngine();
   stopConnectorWatch();
   stopWildmindWatch();
@@ -673,17 +665,6 @@ const protectionHandle: Handle = async ({ event, resolve }) => {
   // verifies the host-only pass cookie and answers yes or no. EXACT paths.
   if (pathname === '/api/analytics-gate/enter' || pathname === '/api/analytics-gate/check') {
     if (event.request.method === 'GET') return resolve(event);
-  }
-
-  // /api/scraper/script is service-to-service when called on homeserv (the
-  // host that owns the scrape scripts) and user-authenticated when called on
-  // the VPS (the panel proxies through). Whitelist on homeserv only — its
-  // POST handler still enforces SCRAPER_SERVICE_TOKEN.
-  if (pathname.startsWith('/api/scraper/script')) {
-    const { hostname } = await import('os');
-    if (hostname() === 'homeserv' || process.env.SCRAPER_ALLOW_NON_HOMESERV) {
-      return resolve(event);
-    }
   }
 
   // Public API routes — read-only, used by public pages (plus the write-only

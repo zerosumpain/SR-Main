@@ -19,7 +19,7 @@
 
 import type { CadenceDay } from './public';
 
-/** The logical drawing buffer. Mirrors Ecg.svelte's stretched-viewBox trick. */
+/** The logical drawing buffer. */
 export const VIEW_W = 1200;
 export const VIEW_H = 320;
 /** y of the horizon rule; deploys occupy above, capabilities below. */
