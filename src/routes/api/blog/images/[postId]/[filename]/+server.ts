@@ -8,6 +8,8 @@ const EXT_MIME: Record<string, string> = {
   png: 'image/png',
   gif: 'image/gif',
   webp: 'image/webp',
+  // Drawings from Linework ($lib/blog/linework.server). Uploads still refuse SVG.
+  svg: 'image/svg+xml',
   // deck-media video uploads (from the retired decks feature) ride the same store; served as a
   // whole body (no range support) which <video> handles fine for short clips.
   mp4: 'video/mp4',
@@ -37,6 +39,10 @@ export const GET: RequestHandler = async ({ params }) => {
       'Content-Type': mime,
       'Content-Length': String(buf.length),
       'Cache-Control': 'public, max-age=31536000, immutable',
+      'X-Content-Type-Options': 'nosniff',
+      // An SVG opened at its own address is a document on this site. It may show
+      // itself (its styles, and the fonts inside it) and do nothing else.
+      ...(ext === 'svg' ? { 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; font-src data:; sandbox" } : {}),
     },
   });
 };

@@ -46,6 +46,12 @@ export interface RichEditorApi {
    *  library, which reuses bytes that are already in the store rather than
    *  uploading them a second time. */
   insertMedia: (item: { url: string; mimeType: string; altText?: string | null }) => void;
+  /** What a drawing would illustrate: the selected words, else the paragraph
+   *  the cursor is in or just after. */
+  passage: () => string;
+  /** Insert a kept drawing after the block the cursor is in, as a figure when
+   *  it has a caption. Never replaces a selection. */
+  insertDrawing: (item: { url: string; altText: string; caption: string }) => void;
   /** Replace the entire document content. Used after rollback. */
   setContent: (html: string) => void;
 }

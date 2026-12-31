@@ -5,6 +5,7 @@
   import { AUTOPILOT_MODES } from '$lib/blog/assistant/autopilot';
   import WritingDesk from '$lib/components/blog/WritingDesk.svelte';
   import MediaLibrary from '$lib/components/blog/MediaLibrary.svelte';
+  import LineworkPicker from '$lib/components/blog/LineworkPicker.svelte';
   import ImageStudio from '$lib/components/blog/ImageStudio.svelte';
   import PostStatsCard from '$lib/components/blog/PostStatsCard.svelte';
   import { goto } from '$app/navigation';
@@ -204,6 +205,13 @@
   // taste signal) works unchanged. Nothing here writes the post.
   // ---------------------------------------------------------------------
   let mediaOpen = $state(false);
+  let drawOpen = $state(false);
+  /** The words a drawing is for, read when the picker opens: the editor keeps its place but not its focus. */
+  let drawPassage = $state('');
+  function openDrawing() {
+    drawPassage = richApi?.passage() ?? '';
+    drawOpen = true;
+  }
   let openBlockers = $state(0);
   let autopilotRunning = $state(false);
   let autopilotPhase = $state<string | null>(null);
@@ -793,6 +801,22 @@
   />
 
   {#if !isMarkdown}
+    <LineworkPicker
+      postId={data.post.id}
+      open={drawOpen}
+      passage={drawPassage}
+      onClose={() => (drawOpen = false)}
+      onInsert={(item) => richApi?.insertDrawing(item)}
+      onUseAsCover={async (url, alt) => {
+        coverImageUrl = url;
+        if (alt && !coverImageAlt) coverImageAlt = alt;
+        // As the image studio does: a cover is not a save of an unsaved body.
+        await save({ content: undefined, tags: undefined, coverImageUrl: url });
+      }}
+    />
+  {/if}
+
+  {#if !isMarkdown}
     <section class="nm-sec">
       <div class="nm-sec-hd">
         <span class="sr-label-tight">Autopilot</span>
@@ -831,7 +855,8 @@
     <div class="nm-sec-hd">
       <span class="sr-label-tight">Content · {isMarkdown ? 'Markdown' : 'Rich Text (HTML)'}</span>
       {#if !isMarkdown}
-        <span style="margin-left: auto;">
+        <span style="margin-left: auto; display: flex; gap: 0.5rem;">
+          <button class="nm-btn-ghost" onclick={openDrawing}>Draw with Linework</button>
           <button class="nm-btn-ghost" onclick={() => (mediaOpen = true)}>Media library</button>
         </span>
       {/if}
@@ -854,6 +879,7 @@
           onSave={saveContent}
           onAutoSave={saveContent}
           {uploadImage}
+          onDraw={openDrawing}
           voiceCard={data.voiceCard}
           bodyFont={bodyFontVar(bodyFont)}
           bind:api={richApi}
