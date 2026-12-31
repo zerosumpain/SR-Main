@@ -41,7 +41,6 @@ export const JOBS: Readonly<Record<string, JobDef>> = {
   'daydream-places': { title: 'Working out places', keepsGoing: 'A location job. It works out places from where people have been.' },
   'forecast-nightly': { title: 'Scoring the family forecast', keepsGoing: 'A location job for the family pages.' },
   'daydream-features': { title: 'Adding up the days', keepsGoing: 'It adds up the figures for each day. There is no thinking in it.' },
-  'activity-sync': { title: 'Bringing in activities', keepsGoing: 'It moves your data and carries out requests to erase it.' },
   'daydream-bank': { title: 'Bringing in bank payments', keepsGoing: 'A long gap would lose payments for good.' },
   'alexa-voice-sync': { title: 'What was said to Alexa', keepsGoing: 'Home Assistant keeps these for a month only.' },
   'alexa-signals-sync': { title: 'Room readings', keepsGoing: 'Home Assistant keeps these for a month only.' },
@@ -81,7 +80,6 @@ export const JOBS: Readonly<Record<string, JobDef>> = {
 
 export const PROCESSES: readonly ProcessDef[] = [
   { id: 'where', station: 'sense', label: 'Where everyone is', what: 'Reads the phones and sends arrive and leave alerts.', jobs: ['household-live', 'daydream-observe'] },
-  { id: 'mail', station: 'sense', label: 'Mail and files', what: 'Brings in your mail, files, diary and activities.', jobs: ['activity-sync'] },
   { id: 'money', station: 'sense', label: 'Money', what: 'Brings in what you spend.', jobs: ['daydream-bank'] },
   { id: 'home-voice', station: 'sense', label: 'Home and voice', what: 'Listens to the house and what is said to Alexa.', jobs: ['alexa-voice-sync', 'alexa-signals-sync', 'alexa-voice-topics'] },
   { id: 'news', station: 'sense', label: 'News', what: 'Watches the news wires.', jobs: ['news-pulse'] },

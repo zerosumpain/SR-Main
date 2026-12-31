@@ -82,10 +82,6 @@ export const WHATSAPP_READ_TOOLS = [
 	'alexa_voice_search',
 	'alexa_voice_summary',
 	// Activity, research and site reads
-	'activity_get',
-	'activity_search',
-	'activity_sources',
-	'activity_summary',
 	'research_list',
 	'research_status',
 	'research_inspect',

@@ -285,8 +285,6 @@ export const ROOMS: NavRoom[] = [
         meta: 'Connections, engines, usage, people',
         match: (p) => under('/admin', p) && !under('/admin/content', p) && !under('/admin/estate/design-system', p),
       },
-      { label: 'Sources', href: '/jkai/sources', ownerOnly: true, meta: 'Personal data feeds' },
-      { label: 'Activity', href: '/jkai/activity', ownerOnly: true, meta: 'Evidence audit' },
     ],
   },
 ];
@@ -376,11 +374,6 @@ export const SECTIONS: NavSection[] = [
       { label: 'Intel', href: '/jkai/intel' },
       { label: 'Behind jkai', href: '/jkai/daydreams/schedule', memberHref: '/jkai/daydreams/impact', match: (p) => under('/jkai/daydreams', p) },
       { label: 'Notes', href: '/jkai/notes' },
-      // Personal data: the source catalogue and the evidence audit. Two cells,
-      // not one — `/jkai/activity` is a sibling of `/jkai/sources`, not a child,
-      // so the back link from the audit walks to the hub, not to the catalogue.
-      { label: 'Sources', href: '/jkai/sources' },
-      { label: 'Activity', href: '/jkai/activity' },
     ],
   },
   {

@@ -131,7 +131,7 @@ describe('Connections, folded to three pages', () => {
     for (const old of ['/admin/connections/gmail', '/admin/connections/health', '/admin/gmail', '/admin/health']) {
       expect(resolveAdminRedirect(old), old).toBe('/admin/connections');
     }
-    expect(resolveAdminRedirect('/admin/connections/catalog')).toBe('/jkai/sources');
+    expect(resolveAdminRedirect('/admin/connections/catalog')).toBe('/admin/connections');
   });
 
   it('leaves alone the endpoints below Keys, which the canvas calls', () => {

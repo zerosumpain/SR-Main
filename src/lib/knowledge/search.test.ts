@@ -8,8 +8,6 @@ vi.mock('$lib/db/schema', () => ({ jkaiMemories: { content: 'c', supersededBy: '
 
 const memRows: unknown[] = [];
 vi.mock('$lib/jkai/memory/retrieve.server', () => ({ retrieveMemories: async () => memRows }));
-vi.mock('$lib/activity/policy/source-context.server', () => ({ loadActivitySources: async () => ({ principalId: 'owner', sources: [], overall: 'complete' }) }));
-vi.mock('$lib/activity/store/summary.server', () => ({ searchActivityEvents: async () => [] }));
 vi.mock('$lib/db', () => {
   const chain: Record<string, unknown> = {
     select: () => chain,
@@ -48,7 +46,7 @@ describe("searchKnowledge — a member's recall", () => {
     dsCollections.push({ slug: 'notes', isSystem: false });
     vi.mocked(searchResearch).mockResolvedValue([] as never);
     const r = await searchKnowledge('thing', {
-      sources: ['files', 'memory', 'datastore', 'activity', 'research', 'notes'],
+      sources: ['files', 'memory', 'datastore', 'research', 'notes'],
       reader: { intel: ['u_x', 'household'], research },
     });
     expect(searchFiles).not.toHaveBeenCalled();

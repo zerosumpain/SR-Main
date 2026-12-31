@@ -15,9 +15,6 @@ import { blogPosts, newsStories, researchSessions } from '$lib/db/schema';
 import { getAllPosts } from '$lib/blog';
 import { listBriefingDays } from '$lib/briefing/dashboard.server';
 import { listAllTrips } from '$lib/trips/store.server';
-import { requireOwnerActivityPrincipal } from '$lib/activity/principal.server';
-import { listActivityEvents } from '$lib/activity/store/events.server';
-import { listActivityConnections } from '$lib/activity/store/connections.server';
 import { listCollections } from '$lib/datastore';
 import { listPacks } from '$lib/games/quiz-packs.server';
 import { loadPeople } from '$lib/people/people.server';
@@ -38,15 +35,6 @@ const SAMPLERS: Sampler[] = [
   async () => {
     const [day] = await listBriefingDays(1);
     return day ? { '/jkai/daydreams/briefing/[day]': `/jkai/daydreams/briefing/${enc(day.id)}` } : {};
-  },
-  async (event) => {
-    const principal = await requireOwnerActivityPrincipal(event);
-    const [ev] = await listActivityEvents(principal.id, { limit: 1 });
-    const [conn] = await listActivityConnections(principal.id);
-    return {
-      ...(ev ? { '/jkai/activity/[id]': `/jkai/activity/${enc(ev.id)}` } : {}),
-      ...(conn ? { '/jkai/sources/connections/[id]': `/jkai/sources/connections/${enc(conn.id)}` } : {}),
-    };
   },
   async () => {
     const [s] = await db

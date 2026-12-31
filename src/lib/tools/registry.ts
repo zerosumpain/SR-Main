@@ -29,7 +29,6 @@ function warnUnlabelled(name: string): void {
 // --- Load all domain modules (each calls register() on import) ---
 import './tools/evidence';
 import './tools/health';
-import './tools/activity';
 import './tools/blog';
 import './tools/research';
 import './tools/whatsapp';

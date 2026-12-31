@@ -1,5 +1,5 @@
 {
-  "version": "c1-98934f12",
+  "version": "c1-a7c84879",
   "capabilities": [
     {
       "id": "discovery",
@@ -384,7 +384,7 @@
         "\\bapis?\\b|data\\s+sources?|live\\s+data|current\\s+(?:figures?|stats?|numbers?|data|values?)|latest\\s+(?:figures?|stats?|numbers?|data)|external\\s+data|fetch\\s+(?:live|current)\\s+data|\\btruelayer\\b|\\bopen\\s+banking\\b|\\binvoices?\\b|\\bbilling\\b"
       ],
       "pages": [
-        "/jkai/sources"
+        "/admin/connections"
       ],
       "memberSafe": false
     },
@@ -784,30 +784,6 @@
         "/health"
       ],
       "native": "health",
-      "memberSafe": false
-    },
-    {
-      "id": "activity",
-      "title": "Activity sources",
-      "blurb": "Personal activity sources connected on /jkai/sources — games and playtime (Steam), listening, archives; grant-gated summaries, search and provenance",
-      "app": "main",
-      "repo": "SR-Main",
-      "status": "live",
-      "toolsets": [
-        "activity"
-      ],
-      "tools": [
-        "activity_sources",
-        "activity_summary",
-        "activity_search",
-        "activity_get"
-      ],
-      "keywords": [
-        "\\bsteam\\b|playtime|achievements?|\\b(?:games?|game)\\s+(?:i|i've|i have|have i|did i)\\b|\\b(?:played|playing)\\b.*\\b(?:game|games|lately|recently|this\\s+(?:week|month))\\b|what\\s+(?:have\\s+i|did\\s+i|am\\s+i)\\s+(?:been\\s+)?(?:play|playing|listen|listening|watch|watching)|listening\\s+(?:history|habits|to\\s+lately)|apple\\s+music|youtube\\s+music|\\bpodcasts?\\b|my\\s+activity|activity\\s+sources?|connected\\s+(?:accounts?|sources?)|data\\s+sources?"
-      ],
-      "pages": [
-        "/jkai/sources"
-      ],
       "memberSafe": false
     },
     {

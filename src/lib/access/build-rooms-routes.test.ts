@@ -40,8 +40,6 @@ describe('build-room routes', () => {
       '/jkai/daydreams/watches',
       '/jkai/daydreams/briefing',
       '/jkai/daydreams/briefing/[day]',
-      '/jkai/activity',
-      '/jkai/activity/[id]',
     ]) {
       expect(requiredFor(id, 'GET'), id).toBeNull();
     }

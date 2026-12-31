@@ -72,7 +72,6 @@ export const PAGE_ONLY: readonly PageOnlyEntry[] = [
   { key: 'page:/design', reason: 'The design system laid out to look at; there is nothing on it to ask for or change.' },
   { key: 'page:/follow', reason: 'Somebody\'s live walk, open only to whoever holds the link; exact positions stay out of chat.' },
   { key: 'page:/install', reason: 'A one-time install link for a phone; it only works opened on that phone.' },
-  { key: 'page:/jkai/settings', reason: 'What jkai is allowed to see and do is set by him, never by jkai.', ask: { title: 'Changing what jkai may see', page: '/jkai/settings', keywords: String.raw`\b(?:change|set|limit|stop|give)\b.*\b(?:your|jkai(?:'s)?)\s+(?:settings|access|permissions?)\b` } },
   { key: 'page:/login', reason: 'Signing in is done by a person, in their own browser.' },
   { key: 'page:/auth-error', reason: 'What a failed sign-in shows; there is nothing on it to ask for.' },
   { key: 'page:/privacy', reason: 'The privacy notice: fixed words, changed as code.' },
@@ -107,7 +106,6 @@ export const COVERED_BY: Readonly<Record<string, string>> = {
   'page:/home/backlog': 'develop',
   'page:/home/devices': 'home',
   'page:/home/echoes': 'alexa',
-  'page:/jkai/activity': 'diagnostics',
   'page:/jkai/develop': 'develop',
 
   'event:workflow.completed': 'workflows',
