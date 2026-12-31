@@ -3,47 +3,30 @@
    * The bar on every /jkai page, the same in the three applications that draw
    * one (SR-Main, SR-Jkai-Core and SR-Workflows each hold a copy of this file).
    *
-   * It is the site's own bar (`SiteHeader`) with two tools of jkai's: one usage
-   * figure, and day or night on jkai's own switch. The strip is the room's, as
+   * It is the site's own bar (`SiteHeader`) with two tools of jkai's: what is
+   * left of everything with a limit (`Quotas`), and day or night on jkai's own switch. The strip is the room's, as
    * everywhere else; the chat, which is in no room, has none. A page with pages
    * of its own (Intel, Sources) adds a menu, and only a page two
    * levels down adds a way back. On a phone the tab bar below is the strip.
    */
   import { page } from '$app/state';
   import SiteHeader from '../SiteHeader.svelte';
+  import Quotas from './Quotas.svelte';
   import { hub, closeHubMenu, toggleHubMenu } from '$lib/jkai/hub-bus.svelte';
   import { useJkaiTheme } from '$lib/jkai/jkai-theme.svelte';
   import type { Ground } from '$lib/now/palette';
-  import { formatGbp } from '$lib/utils/cost-format';
-  import type { CodexUsageView } from '$lib/llm/usage-meter';
-  import { subscriptionMeter, type OpencodeGoUsageView } from '$lib/llm/opencode-go-meter';
   import { SECTIONS, parentHref, parentLabel, roomFor, visibleRooms, wearsRooms } from '$lib/nav/site-nav';
 
   let {
-    spendTodayUsd = null,
-    credit = null,
-    codex = null,
-    opencodeGo = null,
-    defaultModelId = null,
     buildVersion = null,
     member = false,
     memberHome = '/jkai/intel',
     memberReach = [],
     ground,
   }: {
-    /** Today's model spend. Left out by an app that cannot read it: no usage figure. */
-    spendTodayUsd?: number | null;
-    /** Live OpenRouter balance, or null when it could not be read. */
-    credit?: { remainingUsd: number; totalUsd: number; usedUsd: number } | null;
-    /** ChatGPT subscription position, or null with no Codex login on the host. */
-    codex?: CodexUsageView | null;
-    /** The OpenCode Go allowance, or null with no key or no reading. */
-    opencodeGo?: OpencodeGoUsageView | null;
-    /** The model that answers a thread with no pin of its own. */
-    defaultModelId?: string | null;
     /** Shown at the foot of the page menu. */
     buildVersion?: string | null;
-    /** Somebody other than the owner: no usage figure, and only what they may open. */
+    /** Somebody other than the owner: no quotas, and only what they may open. */
     member?: boolean;
     /** Where a member's hub starts: the first jkai page their permissions open. */
     memberHome?: string;
@@ -58,23 +41,6 @@
     wearsRooms(!member, memberReach)
       ? (visibleRooms(!member, memberReach).find((r) => r.id === roomFor(page.url.pathname)?.id)?.items ?? [])
       : [],
-  );
-
-  // ── The one usage figure ────────────────────────────────────────────────
-  // Whichever is being used up: a subscription model spends quota, not money,
-  // so while one is answering the figure is what is left of the tightest
-  // window. Any other model spends money, so it is today's spend. The rest is
-  // on the page it opens.
-  const meter = $derived(subscriptionMeter({ codex, opencodeGo }, hub.modelId ?? defaultModelId, Date.now()));
-  const usage = $derived(
-    meter
-      ? { figure: `${Math.round(meter.remainingPercent)}%`, word: `${meter.windowLabel.toLowerCase()} left`, title: meter.title, out: meter.limitReached }
-      : {
-          figure: formatGbp(spendTodayUsd ?? 0),
-          word: 'today',
-          title: `Spent on models today. ${credit ? `${formatGbp(credit.remainingUsd)} of credit left.` : 'The credit left could not be read.'}`,
-          out: false,
-        },
   );
 
   // Day or night. Null outside the /jkai layout, where nothing provides it.
@@ -183,9 +149,7 @@
           {/if}
         </div>
       {/if}
-      {#if !member && spendTodayUsd !== null}
-        <a class="nav-tool usage" class:out={usage.out} href="/admin/ops/costs" title={usage.title}>{usage.figure}<span class="usage-word">{usage.word}</span></a>
-      {/if}
+      {#if !member}<Quotas />{/if}
       {#if theme}
         <button type="button" class="nav-tool" onclick={() => theme.set(other)} aria-label={`Switch to ${other}`} title={`Switch to ${other}`}>
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="3" /><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" /></svg>
@@ -214,22 +178,6 @@
   .menu-word::first-letter {
     text-transform: uppercase;
   }
-  .usage {
-    font-variant-numeric: tabular-nums;
-  }
-  .usage-word {
-    font-weight: 400;
-  }
-  @media (max-width: 1100px) {
-    .usage-word {
-      display: none;
-    }
-  }
-  /* The subscription has run out and calls are being refused. */
-  .hub-hdr .usage.out {
-    color: var(--accent-on-dark);
-  }
-
   .menu-wrap {
     position: relative;
   }
@@ -304,8 +252,7 @@
   }
   @media (max-width: 799px) {
     /* The tab bar at the foot has the places. */
-    .hub-hdr :global(:is(.hdr-cells, .hdr-wild)),
-    .usage-word {
+    .hub-hdr :global(:is(.hdr-cells, .hdr-wild)) {
       display: none;
     }
     .hub-hdr :global(.site-nav-bar .hdr-back.in-strip) {
