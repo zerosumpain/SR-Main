@@ -49,8 +49,8 @@ function percent(name: string, used: number, more: Partial<Quota> = {}): Quota {
 }
 
 function windowName(seconds: number): string {
-  if (seconds >= 6 * 86_400) return 'this week';
-  return seconds >= 86_400 ? 'today' : many(Math.round(seconds / 3_600), 'hour');
+  if (seconds >= 6 * 86_400) return 'week';
+  return seconds >= 86_400 ? 'day' : many(Math.round(seconds / 3_600), 'hour');
 }
 
 /** So many of a monthly number, or how far over it. */
@@ -87,13 +87,14 @@ export function quotasFrom(r: Readings, now: number): Quotas {
 
   const thinking: QuotaRow[] = [];
   const chatgpt = got(r.chatgpt, 'ChatGPT’s allowance');
-  for (const w of chatgpt?.windows ?? []) thinking.push(percent(`ChatGPT, ${windowName(w.windowSeconds)}`, w.usedPercent, { resetAt: w.resetAt }));
+  for (const w of chatgpt?.windows ?? []) thinking.push(percent(`ChatGPT’s ${windowName(w.windowSeconds)}`, w.usedPercent, { resetAt: w.resetAt }));
   const own = got(r.own, 'jkai’s own share')?.chatgpt;
-  // With no answer from ChatGPT its share is not nought, only not known.
-  if (own?.week) thinking.push(percent('jkai’s own looks, today', (own.today.ours / own.today.cap) * 100, { note: own.stopped ? `Resting: ${own.stopped}` : `It may use ${own.today.cap}% of the week in a day`, ...(own.stopped ? { tone: 'out' as const } : {}) }));
+  // With no answer from ChatGPT its share is not nought, only not known. It is meant
+  // to use its day up, so that is never something to watch.
+  if (own?.week) thinking.push(percent('jkai’s own looks today', (own.today.ours / own.today.cap) * 100, { tone: 'ok', note: own.stopped ? `Resting: ${own.stopped}` : `It may use ${own.today.cap}% of the week in a day` }));
   const go = got(r.go, 'OpenCode Go');
   if (go?.configured && !go.usage) missing.push('OpenCode Go');
-  for (const w of go?.usage?.windows ?? []) thinking.push(percent(`OpenCode Go, ${OPENCODE_GO_WINDOW_LABEL[w.id].toLowerCase()}`, w.usedPercent, { resetAt: w.resetAt, ...(w.limitReached ? { tone: 'out' as const } : {}) }));
+  for (const w of go?.usage?.windows ?? []) thinking.push(percent(`OpenCode Go’s ${OPENCODE_GO_WINDOW_LABEL[w.id].toLowerCase()}`, w.usedPercent, { resetAt: w.resetAt, ...(w.limitReached ? { tone: 'out' as const } : {}) }));
 
   const money: QuotaRow[] = [];
   const credit = got(r.credit, 'OpenRouter’s credit');
@@ -110,11 +111,11 @@ export function quotasFrom(r: Readings, now: number): Quotas {
 
   const searches: QuotaRow[] = [];
   const brave = got(r.brave, 'Brave');
-  if (brave) searches.push(monthly('Brave searches, free', brave.used, BRAVE_FREE_SEARCHES, nextMonth(now), 'Extra ones cost money'));
+  if (brave) searches.push(monthly('Brave’s free searches', brave.used, BRAVE_FREE_SEARCHES, nextMonth(now), 'Extra ones cost money'));
   const tavily = got(r.tavily, 'Tavily');
-  if (tavily?.limit) searches.push(monthly('Tavily searches, free', tavily.used, tavily.limit, null, 'Extra ones cost money, so Brave is asked first'));
+  if (tavily?.limit) searches.push(monthly('Tavily’s free searches', tavily.used, tavily.limit, null, 'Extra ones cost money, so Brave is asked first'));
   const voice = got(r.voice, 'ElevenLabs');
-  if (voice && voice !== 'none') searches.push(monthly('Spoken audio, letters', voice.used, voice.limit, voice.resetAt, 'No more until it starts again'));
+  if (voice && voice !== 'none') searches.push(monthly('Letters read aloud', voice.used, voice.limit, voice.resetAt, 'No more until it starts again'));
 
   const machines = r.machines.flatMap((m) => {
     const at = got(m.at, m.name);

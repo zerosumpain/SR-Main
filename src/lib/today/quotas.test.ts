@@ -27,11 +27,11 @@ describe('what is left', () => {
     expect(q.groups.map((g) => g.name)).toEqual(['Thinking', 'Money', 'Searches and voice', 'Machines', 'At work now']);
     expect([q.left, q.missing, toWatch(q)]).toEqual([31, [], []]);
     const by = rows(readings());
-    expect(by['ChatGPT, 5 hours']).toMatchObject({ used: 69, left: '31% left', resetAt: NOW + HOUR });
-    expect(by['ChatGPT, this week'].left).toBe('73% left');
-    expect(by['jkai’s own looks, today']).toMatchObject({ used: 25, left: '75% left', note: 'It may use 10% of the week in a day' });
+    expect(by['ChatGPT’s 5 hours']).toMatchObject({ used: 69, left: '31% left', resetAt: NOW + HOUR });
+    expect(by['ChatGPT’s week'].left).toBe('73% left');
+    expect(by['jkai’s own looks today']).toMatchObject({ used: 25, left: '75% left', note: 'It may use 10% of the week in a day' });
     expect(by['OpenRouter credit'].note).toBe('About 20 days at this week’s pace');
-    expect(by['Brave searches, free']).toMatchObject({ left: '860 of 900 left', resetAt: Date.UTC(2027, 3, 1) });
+    expect(by['Brave’s free searches']).toMatchObject({ left: '860 of 900 left', resetAt: Date.UTC(2027, 3, 1) });
     expect(by['box'].parts?.map((p) => `${p.name}: ${p.left}`)).toEqual(['Disk: 100 GB free', 'Memory: 4.0 GB free', 'Processor: 50% busy']);
     expect(by['Nothing just now']).toBeTruthy();
   });
@@ -44,10 +44,10 @@ describe('what is left', () => {
       machines: [{ name: 'box', at: { cpus: 2, load: [0, 5, 0], mem: null, disk: { mount: '/', totalGb: 200, freeGb: 9.4, usedPct: 95 } } }],
       work: { conversations: 1, workflows: 2 },
     });
-    expect(toWatch(quotasFrom(r, NOW))).toEqual(['jkai’s own looks, today', 'OpenRouter credit', 'Tavily searches, free', 'box disk', 'box processor']);
+    expect(toWatch(quotasFrom(r, NOW))).toEqual(['OpenRouter credit', 'Tavily’s free searches', 'box disk', 'box processor']);
     const by = rows(r);
-    expect(by['Tavily searches, free']).toMatchObject({ used: 100, left: '316 over the 1,000', tone: 'out' });
-    expect(by['jkai’s own looks, today'].note).toBe('Resting: daily cap reached');
+    expect(by['Tavily’s free searches']).toMatchObject({ used: 100, left: '316 over the 1,000', tone: 'out' });
+    expect(by['jkai’s own looks today'].note).toBe('Resting: daily cap reached');
     expect(by['1 conversation being answered, 2 workflows running']).toBeTruthy();
   });
 
@@ -57,7 +57,7 @@ describe('what is left', () => {
     expect(q.missing).toEqual(['ChatGPT’s allowance', 'OpenCode Go', 'OpenRouter’s credit', 'box']);
     expect(q.groups.map((g) => g.name)).not.toContain('Machines');
     // His ChatGPT week could not be read, so jkai's part of it is not known either.
-    expect(rows(readings({ own: { chatgpt: { week: null, today: { ours: 0, cap: 10 }, window: null, stopped: null, perLook: null } } }))['jkai’s own looks, today']).toBeUndefined();
+    expect(rows(readings({ own: { chatgpt: { week: null, today: { ours: 0, cap: 10 }, window: null, stopped: null, perLook: null } } }))['jkai’s own looks today']).toBeUndefined();
   });
 });
 

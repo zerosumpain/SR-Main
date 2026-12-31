@@ -260,12 +260,10 @@
   .track[data-tone='watch'] span {
     background: var(--c-orange);
   }
-  /* Nothing left to draw, so the empty bar says it. */
+  /* Nothing left to draw: an empty bar, ringed. */
   .track[data-tone='out'] {
-    background: var(--c-orange);
-  }
-  .track[data-tone='out'] span {
-    background: currentColor;
+    background: none;
+    box-shadow: inset 0 0 0 2px var(--c-orange);
   }
   .parts {
     display: grid;
