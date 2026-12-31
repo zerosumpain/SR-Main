@@ -345,14 +345,24 @@ async function paidSearch(query: string, options: WebSearchOptions): Promise<Web
   const attempts = order.length === 1 ? [order[0], order[0]] : order;
 
   let lastErr: unknown;
+  let nothing: WebSearchResponse | null = null;
   for (let i = 0; i < attempts.length; i++) {
     const provider = attempts[i];
     if (i > 0 && provider === attempts[i - 1]) await sleep(RETRY_DELAY_MS);
     try {
       const res = await ask(provider, query, options, i + 1);
       state.served[provider]++;
-      const because = provider === order[0] ? why : `${NAME[order[0]]} failed, so the search moved over`;
-      return { ...res, why: `${NAME[provider]}, ${costOf(provider, options.searchDepth)}: ${because}.` };
+      const because: string = provider === order[0] ? why : `${NAME[order[0]]} ${nothing ? 'found nothing' : 'failed'}, so the search moved over`;
+      const answer: WebSearchResponse = { ...res, why: `${NAME[provider]}, ${costOf(provider, options.searchDepth)}: ${because}.` };
+      if (res.results.length > 0) return answer;
+      // Finding nothing is an answer, but the other index may know better: Brave
+      // returns none for some long questions that Tavily fills. Only while it is free.
+      const other = attempts[i + 1];
+      if (!nothing && other && other !== provider && remainingSearches(options.searchDepth)[other] > 0) {
+        nothing = answer;
+        continue;
+      }
+      return nothing ?? answer;
     } catch (err) {
       if (options.signal?.aborted || (err as Error)?.name === 'AbortError') throw err;
       lastErr = err;
@@ -362,6 +372,7 @@ async function paidSearch(query: string, options: WebSearchOptions): Promise<Web
       }
     }
   }
+  if (nothing) return nothing;
   throw lastErr;
 }
 
