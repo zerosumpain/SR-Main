@@ -54,6 +54,7 @@ export const APPS_NOT_READ: Readonly<Record<string, string>> = {
   workflows: 'Has tools of its own (workflow_list, workflow_get_run and the rest).',
   spend: 'Has tools of its own (spend_ledger and spend_correct), which add the figures up properly.',
   'scribe-bridge': 'Its pages can hold handwritten work notes, which must not be sent to a model.',
+  mentor: 'Private to him, behind a passphrase nothing here has. What is said there stays there.',
   spine: 'It holds a part only he sees, so for him it draws itself in his browser and its pages come back empty here.',
   hex: 'Switched off: nothing answers at its address.',
 };

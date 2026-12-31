@@ -34,6 +34,9 @@ import type { ProjectCard } from '$lib/projects/cards';
 //
 // Scribe Bridge (2026-12-26) carries one person's own notes between OneNote and
 // a Kindle. Also its own app, which refuses anyone but the owner itself.
+//
+// Mentor (2026-12-31) is as private as Spend, and has a lock of its own behind
+// the sign-in. This repository is public, so the card says only that it is there.
 export const OWNER_ONLY_CARDS: ProjectCard[] = [
   {
     key: 'spend',
@@ -71,6 +74,18 @@ export const OWNER_ONLY_CARDS: ProjectCard[] = [
     blurb:
       'Sends the OneNote pages I choose to my Kindle Scribe at set times, and puts what I write on them back on the page they came from. Every sheet carries a code, so it finds its way home even if the Kindle renames the file. It writes in one marked box and leaves the rest of the note alone.',
     chips: 'OneNote · Send to Kindle · handwriting · owner only · independent app',
+    ownerOnly: true,
+    separateApp: true,
+  },
+  {
+    key: 'mentor',
+    href: '/projects/mentor',
+    label: 'Open Mentor',
+    kind: 'Tool',
+    tag: 'Private · Locked with a passphrase',
+    title: 'Mentor — Think It Through Out Loud',
+    blurb: 'Sit down and talk, and it listens. What is said stays in it, locked, and nothing else on the site can read it.',
+    chips: 'voice · owner only · independent app',
     ownerOnly: true,
     separateApp: true,
   },

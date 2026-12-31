@@ -838,6 +838,28 @@
       "database": "none"
     },
     {
+      "id": "mentor",
+      "repository": "zerosumpain/SR-Mentor",
+      "paths": [
+        "/projects/mentor"
+      ],
+      "excludedPaths": [],
+      "stagedPaths": [],
+      "assetPrefix": "/projects/mentor/_mentor",
+      "ports": {
+        "gateway": 5580,
+        "primary": 5582
+      },
+      "workflows": [
+        "none: no GitHub workflow; the local gate (npm run check, npm test) runs before each hand release"
+      ],
+      "executionOwner": "Its own pages, on porkserv",
+      "migrationAuthor": "zerosumpain/SR-Mentor",
+      "schemaExecutor": "zerosumpain/SR-Mentor",
+      "requiredTables": [],
+      "database": "none"
+    },
+    {
       "id": "flipper",
       "repository": "zerosumpain/SR-Flipper",
       "paths": [

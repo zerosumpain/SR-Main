@@ -23,6 +23,7 @@
     "national-curriculum",
     "airspace",
     "scribe-bridge",
+    "mentor",
     "flipper",
     "spend",
     "main"
@@ -89,6 +90,36 @@
       "executionOwner": "OneNote pages sent to the owner's Kindle Scribe at set times, and handwriting returned to the same pages",
       "migrationAuthor": "scribe-bridge",
       "schemaExecutor": "scribe-bridge"
+    },
+    {
+      "key": "mentor",
+      "repo": "zerosumpain/SR-Mentor",
+      "status": "live",
+      "audience": "sr-mentor",
+      "releaseDir": "/opt/sr-mentor",
+      "configDir": "/etc/sr-mentor",
+      "assetPrefix": "/projects/mentor/_mentor",
+      "ports": {
+        "gateway": 5580,
+        "primary": 5582
+      },
+      "paths": [
+        "/projects/mentor"
+      ],
+      "excludePaths": [],
+      "publicPatterns": [
+        "^/projects/mentor/_mentor/.*$"
+      ],
+      "passthroughPatterns": [],
+      "queueTriggers": [],
+      "note": "Mentor: a private app for the owner.",
+      "branch": "main",
+      "workflows": [
+        "none: no GitHub workflow; the local gate (npm run check, npm test) runs before each hand release"
+      ],
+      "executionOwner": "Its own pages, on porkserv",
+      "migrationAuthor": "mentor",
+      "schemaExecutor": "mentor"
     },
     {
       "key": "airspace",
