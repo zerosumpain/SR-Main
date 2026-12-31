@@ -67,11 +67,6 @@
   {#if !member}<ActivityStrip />{/if}
 
   <HubHeader
-    spendTodayUsd={data.hub.spendTodayUsd}
-    credit={data.hub.credit}
-    codex={data.hub.codex}
-    opencodeGo={data.hub.opencodeGo}
-    defaultModelId={data.hub.defaultModelId}
     buildVersion={data.deploy.short}
     {member}
     memberHome={data.memberHome}

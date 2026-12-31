@@ -389,7 +389,7 @@
         "zerosumpain/SR-Jkai-Core",
         "zerosumpain/SR-Workflows"
       ],
-      "sha256": "030591e48263e470e95af7481220d8e439425f3f0ba8a3b8a7336502042b74cf"
+      "sha256": "79dd319d94a7c872497aeba709d6bb2b35d622d6e164cd17956f3fd9a541932c"
     },
     "src/lib/components/sr/ThemeToggle.svelte": {
       "peer": [
@@ -425,6 +425,20 @@
         "zerosumpain/SR-Workflows"
       ],
       "sha256": "87453fb2c918f75000e637a3eb667ac71e7f73b52a80937a7c45d2415e63bb90"
+    },
+    "src/lib/jkai/quotas.ts": {
+      "peer": [
+        "zerosumpain/SR-Jkai-Core",
+        "zerosumpain/SR-Workflows"
+      ],
+      "sha256": "81f63c04ac42f4e3adcf3693ddc821465e8dcccd819e8113bfb20c6ad4fced8c"
+    },
+    "src/lib/components/jkai/Quotas.svelte": {
+      "peer": [
+        "zerosumpain/SR-Jkai-Core",
+        "zerosumpain/SR-Workflows"
+      ],
+      "sha256": "1c3e453c6a4b82ef7d510d8df3c9ac18cb3fe50973d408e912b435830bc8d8ed"
     }
   }
 }

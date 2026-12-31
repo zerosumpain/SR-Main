@@ -14,7 +14,7 @@ import type { HealthStatus } from './model/project';
 // second and a half it is not going to.
 const TIMEOUT = 1500;
 
-async function readVitals(url: string): Promise<HostVitals | null> {
+export async function readVitals(url: string): Promise<HostVitals | null> {
   try {
     const res = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT) });
     if (!res.ok) return null;
