@@ -34,6 +34,7 @@ import {
 } from '$lib/dependencies/monitor.server';
 import { startHealthWatch, stopHealthWatch } from '$lib/server/notify/health-watch';
 import { startPushDispatch, stopPushDispatch } from '$lib/server/notify/push-dispatch';
+import { startResend, stopResend } from '$lib/server/notify/resend';
 import { startConnectorWatch, stopConnectorWatch } from '$lib/connectors/watch';
 import { startWildmindWatch, stopWildmindWatch } from '$lib/wildmind/watch.server';
 // Side-effect import: every integration adapter registers itself on load.
@@ -192,6 +193,9 @@ if (runsService('scheduler')) startHealthWatch();
 // so a second process running it cannot double-push.
 if (runsService('scheduler')) startPushDispatch();
 
+// Send what WhatsApp would not take, once it is connected again.
+if (runsService('scheduler')) startResend();
+
 // Watch every connector and tell the owner (phone + WhatsApp, category
 // `connections`) when one needs re-authorising or is down, with a 12-hour
 // reminder while it stays that way. Replaced the 06:45 daily check, which let
@@ -324,6 +328,7 @@ async function gracefulShutdown() {
   stopDependencyMonitor();
   stopHealthWatch();
   stopPushDispatch();
+  stopResend();
   stopDatastoreReaper();
   stopWorkflowDoctor();
   stopBriefingEngine();
