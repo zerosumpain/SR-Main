@@ -19,6 +19,9 @@ function select(files: string[]): { mode: string; reason: string; files: string[
 		encoding: 'utf8',
 	});
 	const lines = out.split('\n').filter(Boolean);
+	// The list says how long it is, so one cut short is caught here and not as a missing name.
+	const count = /^reason=(\d+) of \d+ test files$/.exec(lines[1] ?? '')?.[1];
+	if (count) expect(lines.length - 2, 'the list was cut short').toBe(Number(count));
 	return {
 		mode: lines[0]?.replace('mode=', '') ?? '',
 		reason: lines[1]?.replace('reason=', '') ?? '',
