@@ -147,7 +147,6 @@
     display: inline-flex;
     align-items: center;
     gap: 10px;
-    min-height: 44px;
     padding: 0 20px;
     border: 0;
     background: none;
