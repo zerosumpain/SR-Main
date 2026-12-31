@@ -41,7 +41,7 @@ register({
   effect: 'mutate',
   confirm: 'never',
   description:
-    'Offer John a plan: work of up to 12 steps that carries on after he leaves the chat. It goes on his one list for him to press Do it; reading, thinking and asking start by themselves. Set start only when he has just asked you, in this chat, to do it now. A step that messages somebody, spends, deletes or publishes never starts without his press. Every act must be one code can check afterwards. Unlocking or opening anything, keys and passwords, making tools and builds can never be in a plan. Offering is not doing: never say it is done.',
+    'Offer John a plan: work of up to 12 steps that carries on after he leaves the chat. It goes on his one list for him to press Do it; reading, thinking and asking start by themselves. Set start only when he has just asked you, in this chat, to do it now. A step that messages somebody, spends, deletes or publishes never starts without his press. Every act must be one code can check afterwards; building a workflow or a watch, changing when one runs and switching one off all can. Unlocking or opening anything, keys and passwords, making tools and builds can never be in a plan. Offering is not doing: never say it is done.',
   parameters: {
     type: 'object',
     properties: {

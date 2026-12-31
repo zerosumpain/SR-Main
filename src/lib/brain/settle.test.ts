@@ -195,4 +195,20 @@ describe('the tools a plan may name', () => {
   it('are ones no plan is forbidden', () => {
     for (const name of [...Object.keys(PLAN_TOOLS), ...Object.keys(PLAN_READS), ...PLAN_LATER]) expect(neverInAPlan(name, {}), name).toBe(false);
   });
+  it('may set something to watch by itself, with nothing of his in what it looks for', () => {
+    const watch = (description: string) => read({ plan: { title: 'Watch for a stool', why: 'So you hear of a cheap one.', steps: [{ kind: 'act', title: 'Set up the watch', tool: 'monitor_create', args: { description } }] } }, { tools: new Set(['monitor_create']) }).plan;
+    expect(watch('A piano stool with a back for less than £300, checked each morning. Message only about a new one.')).toBeDefined();
+    expect(watch('A piano stool like the one Ada Example has, checked each morning.')).toBeUndefined();
+  });
+  it('may change only what was made for this, and is offered that only when something was', () => {
+    const off = (workflowId: string) => read({ plan: { title: 'Stop the watch', why: 'It has done its work.', steps: [{ kind: 'act', title: 'Switch it off', tool: 'workflow_update_schedule', args: { workflowId, enabled: false, reason: 'Done.' } }] } }, { tools: new Set(['workflow_update_schedule']), flows: new Set(['w1']) }).plan;
+    expect(off('w1')).toBeDefined();
+    expect(off('w2')).toBeUndefined();
+    expect(Object.keys(planTools({ chat: true, calendar: null }))).not.toContain('workflow_update_schedule');
+    expect(Object.keys(planTools({ chat: true, calendar: null, flows: 1 }))).toContain('workflow_update_schedule');
+  });
+  it('a finding may rest on what one of them found, and leads to it', () => {
+    const cards = new Map([['W1', { tool: 'workflow_history', text: 'Found a stool at £120.', href: '/jkai/canvas/stools' }]]);
+    expect(read({ findings: [{ text: 'A stool has come up at £120.', from: 'W1' }] }, { cards }).findings).toEqual([{ text: 'A stool has come up at £120.', href: '/jkai/canvas/stools' }]);
+  });
 });

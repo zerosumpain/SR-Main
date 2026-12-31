@@ -38,7 +38,7 @@ register({
       if (marker.on) return { success: true, data };
       return {
         success: false,
-        data,
+        data: { ...data, plain: marker.words },
         error: `${marker.words}. It is saved at ${url} and will NOT look for anything until it is mended. Tell him that plainly. To carry on, mend it with workflow_amend and then call workflow_finish.`,
       };
     } catch (err) {

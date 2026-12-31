@@ -66,4 +66,13 @@ describe('taking a change back', () => {
     expect(undoFor('needs_me_update', { op: 'done', id: 'todo:1' }, ok({}))?.args).toEqual({ op: 'undo', id: 'todo:1' });
     expect(undoFor('needs_me_update', { op: 'later', id: 'idea:1' }, ok({}))).toBeNull();
   });
+  it('takes a workflow back with the call the service gave, and only that kind of call', () => {
+    const undo = { tool: 'workflow_update_schedule', args: { workflowId: 'w1', enabled: false }, label: 'Switch it off' };
+    expect(undoFor('workflow_generate', {}, ok({ workflowId: 'w1', undo }))).toEqual(undo);
+    expect(undoFor('workflow_generate', {}, ok({ workflowId: 'w2', undo }))).toBeNull();
+    expect(undoFor('workflow_generate', {}, ok({ workflowId: 'w1', undo: { ...undo, tool: 'gmail_send' } }))).toBeNull();
+    expect(undoFor('workflow_generate', {}, ok({ workflowId: 'w1', undo: null }))).toBeNull();
+    expect(undoFor('monitor_create', {}, ok({ workflowId: 'w1', on: true }))).toMatchObject({ tool: 'workflow_update_schedule', args: { workflowId: 'w1', enabled: false } });
+    expect(undoFor('monitor_create', {}, ok({ workflowId: 'w1', on: false }))).toBeNull();
+  });
 });

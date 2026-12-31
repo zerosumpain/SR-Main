@@ -85,6 +85,9 @@ describe('the four serious things, and publishing', () => {
       { label: 'To', value: 'Saturday 10 July 2027, 19:30' },
       { label: 'Calendar', value: 'Home' },
     ]);
+    expect(exactFor('workflow_update_schedule', { workflowId: 'w1', enabled: true, config: { expression: '0 8 * * *' }, reason: 'Daily.' })).toEqual([
+      { label: 'Switched', value: 'On' }, { label: 'Runs', value: 'Every day at 08:00' }, { label: 'Because', value: 'Daily.' }, { label: 'Flow id', value: 'w1' },
+    ]);
     expect(exactFor('needs_me_update', { op: 'add', text: 'Buy strings by 2027-01-09', due: '2027-01-09' })).toEqual([
       { label: 'What happens', value: 'It goes on your list' },
       { label: 'On your list', value: 'Buy strings by 2027-01-09' },

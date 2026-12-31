@@ -20,10 +20,18 @@ const h = vi.hoisted(() => ({
   offer: '',
   namesFail: false,
   pushes: [] as Array<{ title: string; body: string }>,
+  /** What runs by itself for the ambition, as its own test has it (./flows.integration). */
+  flows: [] as Array<{ id: string; text: string; href: string }>,
 }));
 
 // The engine has its own test (./research.integration). Here nothing has been asked of it.
 vi.mock('./research.server', () => ({ startResearch: async () => null, researchFor: async () => [] }));
+vi.mock('./flows.server', () => ({
+  flowsFor: async () => h.flows.map((f) => ({ id: f.id })),
+  flowCards: async () => h.flows,
+  switchOffFor: async () => [],
+  pausedFor: async () => [],
+}));
 vi.mock('$env/dynamic/private', () => ({ env: process.env }));
 vi.mock('$lib/daydream/model', () => ({ resolveDaydreamModel: async () => ({ provider: 'test', modelId: 'test' }) }));
 vi.mock('$lib/daydream/budget', () => ({ quotaGuard: () => ({ check: async () => ({ allowed: true }) }) }));
@@ -115,6 +123,7 @@ beforeEach(async () => {
   h.namesFail = false;
   h.offer = '';
   h.pushes = [];
+  h.flows = [];
 });
 
 const logOf = async (id: string) => (await db.select().from(jkaiAmbitionLog).where(eq(jkaiAmbitionLog.ambitionId, id)).orderBy(jkaiAmbitionLog.id)).map((r) => [r.kind, r.text]);
@@ -239,6 +248,18 @@ describe('a look', () => {
     expect((await lookAt(a, now)).said).toBe('Found 1 thing');
     expect(h.pushes).toHaveLength(1);
     expect(JSON.stringify(h.pushes[0])).not.toMatch(/piano|stool/i);
+  });
+
+  it('hears what runs by itself for this only where there are no tools, and leads to it', async () => {
+    h.flows = [{ id: 'W1', text: 'Watch for stools (workflowId w1). Found a stool at £120.', href: '/jkai/canvas/stools' }];
+    h.settle = { findings: [{ text: 'A stool has come up at £120.', from: 'W1' }] };
+    const a = await sayAmbition(PIANO);
+    expect((await lookAt(a, new Date())).looked).toBe(true);
+    const heard = h.calls.filter((c) => c.user.includes('Found a stool at £120'));
+    expect(heard.map((c) => [c.system.startsWith('You keep'), c.tools])).toEqual([[true, []]]);
+    expect(heard[0].user).toContain('workflow_update_schedule(');
+    const page = (await loadAmbitionPage(a.id))!;
+    expect(page.log.find((l) => l.kind === 'found')).toMatchObject({ text: 'A stool has come up at £120.', href: '/jkai/canvas/stools' });
   });
 
   it('is not begun by the clock while one is running', async () => {

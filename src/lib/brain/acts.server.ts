@@ -83,11 +83,11 @@ export async function beginAct(o: {
   }
 }
 
-export async function endAct(id: number, o: { ok: boolean; said: string; undo?: Undo | null }): Promise<void> {
+export async function endAct(id: number, o: { ok: boolean; said: string; undo?: Undo | null; workflowId?: string | null }): Promise<void> {
   try {
     await db
       .update(jkaiAct)
-      .set({ state: o.ok ? 'done' : 'failed', said: o.said.slice(0, 300), undo: o.undo ?? null, endedAt: new Date() })
+      .set({ state: o.ok ? 'done' : 'failed', said: o.said.slice(0, 300), undo: o.undo ?? null, workflowId: o.workflowId ?? null, endedAt: new Date() })
       .where(eq(jkaiAct.id, id));
   } catch (err) {
     console.error('[brain] the end of a call not recorded:', why(err));
@@ -135,8 +135,8 @@ export async function actsDone(since: Date, most = LIST_MOST): Promise<ActLine[]
 }
 export const actsPage = async (now = new Date()): Promise<{ acts: ActLine[] }> => ({ acts: await actsDone(new Date(now.getTime() - LIST_DAYS * 86_400_000)) });
 
-/** He pressed Undo. Claimed first, so two presses cannot take it back twice. */
-export async function takeBack(actId: number): Promise<{ ok: true; said: string } | { ok: false; reason: string }> {
+/** He pressed Undo. Claimed first, so two presses cannot take it back twice. `quiet` leaves the noting of it to the caller. */
+export async function takeBack(actId: number, o: { quiet?: boolean } = {}): Promise<{ ok: true; said: string } | { ok: false; reason: string }> {
   const [act] = await db.select().from(jkaiAct).where(eq(jkaiAct.id, actId)).limit(1);
   if (!act) return { ok: false, reason: 'There is no record of that.' };
   if (act.undoneAt) return { ok: false, reason: 'That has already been taken back.' };
@@ -155,7 +155,7 @@ export async function takeBack(actId: number): Promise<{ ok: true; said: string 
   if (result.success) {
     const { ambitionId } = act;
     // It has been taken back whether or not that could be written down.
-    if (ambitionId) await noteTakenBack({ ...act, ambitionId }).catch((err) => console.error('[brain] what was taken back not noted:', why(err)));
+    if (ambitionId && !o.quiet) await noteTakenBack({ ...act, ambitionId }).catch((err) => console.error('[brain] what was taken back not noted:', why(err)));
     return { ok: true, said: 'Taken back.' };
   }
   await db.update(jkaiAct).set({ undoneAt: null }).where(eq(jkaiAct.id, actId));

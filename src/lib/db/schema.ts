@@ -3064,6 +3064,8 @@ export const jkaiAct = pgTable(
     ambitionId: text('ambition_id'),
     planId: text('plan_id'),
     stepId: text('step_id'),
+    /** The workflow it made or changed. */
+    workflowId: text('workflow_id'),
     conversationId: text('conversation_id'),
     jobId: text('job_id'),
     /** With anything secret taken out. */

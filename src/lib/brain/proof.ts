@@ -10,6 +10,7 @@
 // tool reads back is imported when asked, so `plans.ts` stays pure.
 
 import type { ToolResult } from '$lib/tools/registry-internal';
+import { timingWords } from '$lib/workflows-client/timing';
 
 type Args = Record<string, unknown>;
 export type Read = (tool: string, args: Args) => Promise<ToolResult>;
@@ -97,6 +98,32 @@ function homeState(a: Args): { state?: string; temperature?: number } | null {
   const temperature = obj(a.data).temperature;
   return a.domain === 'climate' && a.service === 'set_temperature' && typeof temperature === 'number' ? { temperature } : null;
 }
+
+const flow = (read: Read, id: unknown) => see(read, 'workflow_inspect', { workflowId: str(id) });
+const scheduleOf = (w: Args): Args | undefined => rows(w.schedules)[0];
+/** The service tries what it builds and compares it with the request before it says yes. This is whether it is there, and on. */
+const built: Check = {
+  look: async (_a, data, read) => {
+    const w = await flow(read, data.workflowId);
+    const s = scheduleOf(w);
+    if (!rows(w.nodes).length || (data.switchedOn === true && s && s.enabled !== true)) return null;
+    return `It passed its test run, and I read it back. ${s ? str(s.inWords) : 'It runs when you start it'}.`;
+  },
+};
+const timed: Check = {
+  can: (a) => !!str(a.workflowId),
+  look: async (a, _d, read) => {
+    const s = scheduleOf(await flow(read, a.workflowId));
+    if (!s || (typeof a.enabled === 'boolean' && s.enabled !== a.enabled)) return null;
+    const want = obj(a.config);
+    const has = obj(s.config);
+    const cron = want.expression ?? want.cron;
+    if (cron && words(cron) !== words(has.expression ?? has.cron)) return null;
+    if (want.eventType && want.eventType !== has.eventType) return null;
+    if (want.until && !str(has.until).startsWith(str(want.until).slice(0, 10))) return null;
+    return `I read it back. ${str(s.inWords)}.`;
+  },
+};
 
 const CHECKS: Record<string, Check> = {
   apple_calendar_create: inDiary,
@@ -215,6 +242,28 @@ const CHECKS: Record<string, Check> = {
     look: async (a, data, read) => {
       const list = rows((await see(read, 'needs_me', { query: str(a.text).slice(0, 200) })).items);
       return list.some((i) => i.id === obj(data.item).id) ? 'I found it on your list.' : null;
+    },
+  },
+  workflow_generate: built,
+  workflow_finish: built,
+  workflow_add_schedule: timed,
+  workflow_update_schedule: timed,
+  workflow_remove_schedule: {
+    can: (a) => !!str(a.workflowId),
+    look: async (a, _d, read) => (scheduleOf(await flow(read, a.workflowId)) ? null : 'I looked, and it now runs only when you start it.'),
+  },
+  workflow_delete: {
+    can: (a) => !!str(a.id),
+    look: async (a, _d, read) => {
+      const r = await read('workflow_inspect', { workflowId: a.id });
+      if (!r.success && !/not found/i.test(r.error ?? '')) throw new Error(r.error ?? 'it could not be read');
+      return r.success ? null : 'I looked, and the workflow has gone.';
+    },
+  },
+  monitor_create: {
+    look: async (_a, data, read) => {
+      const m = rows((await see(read, 'monitor_list', {})).monitors).find((x) => x.workflowId === data.workflowId);
+      return m?.enabled === true ? `It passed its test run, and I found it among your watches. ${timingWords({ cron: m.cron })}.` : null;
     },
   },
   intel_delete: {

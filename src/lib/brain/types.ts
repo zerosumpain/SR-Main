@@ -113,6 +113,20 @@ export interface AmbitionLog {
   undo?: number;
 }
 
+/** A workflow made for an ambition. */
+export interface FlowView {
+  id: string;
+  title: string;
+  on: boolean;
+  /** "Every day at 08:00". */
+  when: string;
+  next: string | null;
+  lastAt: string | null;
+  /** Whether its last run went wrong. */
+  wrong: boolean;
+  href: string;
+}
+
 /** One ambition whole, for its own page. */
 export interface AmbitionPage {
   ambition: AmbitionView;
@@ -124,6 +138,8 @@ export interface AmbitionPage {
   next: NextView[];
   /** What it has found that bears on this. */
   notes: Array<{ id: string; title: string; at: string; href: string }>;
+  /** What runs by itself for this. */
+  flows: FlowView[];
 }
 
 // ── Plans ───────────────────────────────────────────────────────────────────

@@ -14,7 +14,7 @@ import { normalisePrincipal, principalRefusal } from './invoke-contract';
 import { isCustomTool } from './custom-tools-enabled';
 import { fallbackPrincipal, ownerActionPrincipal } from './in-process-principal';
 import { beginAct, endAct, runUndoWith, saidOf } from '$lib/brain/acts.server';
-import { undoFor } from '$lib/brain/undo';
+import { flowOf, undoFor } from '$lib/brain/undo';
 import { spendGrant } from '$lib/brain/grant.server';
 import { toolsetBlurb } from '$lib/capabilities/manifest';
 
@@ -227,7 +227,13 @@ export async function executeTool(
     if (act !== null) await endAct(act, { ok: false, said: error });
     return { success: false, error };
   }
-  if (act !== null) await endAct(act, { ok: !!result?.success, said: saidOf(result), undo: undoFor(name, args, result) });
+  const undo = undoFor(name, args, result);
+  if (act !== null) await endAct(act, { ok: !!result?.success, said: saidOf(result), undo, workflowId: flowOf(name, result?.data) });
+  // For the record and his Undo, not for the model: it can hold a whole step's old settings.
+  if (name.startsWith('workflow_') && result?.data && typeof result.data === 'object' && 'undo' in result.data) {
+    const { undo: _kept, ...data } = result.data as Record<string, unknown>;
+    result = { ...result, data };
+  }
 
   // Attach a durable watcher to anything that spawns a long-running task.
   //
