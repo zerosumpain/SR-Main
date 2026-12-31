@@ -748,6 +748,28 @@
       "database": "none"
     },
     {
+      "id": "linework",
+      "repository": "zerosumpain/SR-Linework",
+      "paths": [
+        "/projects/linework"
+      ],
+      "excludedPaths": [],
+      "stagedPaths": [],
+      "assetPrefix": "/projects/linework/_linework",
+      "ports": {
+        "gateway": 5520,
+        "primary": 5522
+      },
+      "workflows": [
+        "none: no GitHub workflow; the local gate (npm run check, npm test, npm run test:db, npm run build) runs before each hand release"
+      ],
+      "executionOwner": "Linework pages and its in-process drawing worker",
+      "migrationAuthor": "zerosumpain/SR-Linework",
+      "schemaExecutor": "zerosumpain/SR-Linework",
+      "requiredTables": [],
+      "database": "none"
+    },
+    {
       "id": "national-curriculum",
       "repository": "zerosumpain/SR-Curriculum",
       "paths": [

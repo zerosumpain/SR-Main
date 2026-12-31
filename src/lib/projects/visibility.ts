@@ -56,6 +56,7 @@ export const STATIC_PROJECT_KEYS = [
   'local-plan-navigator',
   'wildmind',
   'casebook',
+  'linework',
   'hometowns',
   'national-curriculum',
   'airspace',
@@ -79,6 +80,7 @@ const PRIVATE_BY_DEFAULT: ReadonlySet<string> = new Set([
   'local-plan-navigator',
   'wildmind',
   'casebook',
+  'linework',
   'policy-red-team',
 ]);
 

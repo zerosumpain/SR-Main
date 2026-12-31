@@ -60,7 +60,7 @@ export function libraryOf(m: Material, pages: ReadonlyMap<string, string> = new 
   }).slice(0, 80);
 }
 
-/** `requestId` is for Casebook to know a repeat by. We never ask twice ourselves: see `askingCasebook`. */
+/** `requestId` is for Casebook to know a repeat by. We never ask twice ourselves: see `askingOnce`. */
 export async function createPack(o: { requestId: string; title: string; question: string; decision: string; capUsd: number; posture: string; material: Material; pages: ReadonlyMap<string, string> }): Promise<string> {
   const library = libraryOf(o.material, o.pages);
   const out = await ask(() =>
@@ -81,10 +81,4 @@ export interface PackStatus { status: string; claims: number; spentUsd: number; 
 export async function packStatus(slug: string): Promise<PackStatus> {
   const out = await ask(() => getFromExtracted<Record<string, unknown>>('casebook', `/projects/casebook/api/packs/${encodeURIComponent(slug)}/status`, { timeoutMs: 15_000 }));
   return { status: String(out.status ?? ''), claims: Number(out.claims) || 0, spentUsd: Number(out.spentUsd) || 0, href: hrefOf(out.href) };
-}
-
-export async function drawIt(o: { requestId: string; ask: string; facts: string[]; labels: string[]; shape: string; motion: string; care: string }): Promise<{ run: string; href: string }> {
-  const out = await ask(() => postToExtracted<{ run?: unknown; href?: unknown }>('casebook', '/projects/casebook/svg/api/draw', o, { timeoutMs: 30_000 }));
-  if (typeof out.run !== 'string' || !out.run) throw new CasebookError('Casebook did not say where the drawing is.');
-  return { run: out.run, href: hrefOf(out.href) ?? `/projects/casebook/svg/runs/${encodeURIComponent(out.run)}` };
 }

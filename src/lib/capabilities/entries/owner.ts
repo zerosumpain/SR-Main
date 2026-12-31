@@ -329,7 +329,7 @@ export const OWNER_ENTRIES: CapabilityEntry[] = [
   {
     id: 'project-apps',
     title: 'Project apps',
-    blurb: "The project apps that run beside the site, read a page at a time as he sees them: Casebook, Wildmind, the Flipper workbench, Airspace, the National Curriculum Explorer, the policy and data apps and the Supply Chain Monitor. Read-only; changing something is done in the app",
+    blurb: "The project apps that run beside the site, read a page at a time as he sees them: Casebook, Linework, Wildmind, the Flipper workbench, Airspace, the National Curriculum Explorer, the policy and data apps and the Supply Chain Monitor. Read-only; changing something is done in the app",
     app: 'main',
     repo: 'SR-Main',
     status: 'live',

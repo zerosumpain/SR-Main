@@ -21,7 +21,11 @@ export const APP_READS: readonly AppRead[] = [
   { key: 'casebook', what: 'Casebook: research-backed evidence packs, their claims, chapters, decks and costs', start: [
     { path: '', what: 'every pack, with its address' },
     { path: '/usage', what: 'what the model work has cost' },
-    { path: '/svg', what: 'the drawing workshop' },
+  ] },
+  { key: 'linework', what: 'Linework: the drawing studio, its library of moving drawings, what is being drawn and what it has cost', start: [
+    { path: '/library', what: 'the drawings, with their addresses' },
+    { path: '/runs', what: 'what is being drawn, and what was' },
+    { path: '/costs', what: 'what the drawing has used' },
   ] },
   { key: 'wildmind', what: 'Wildmind: the survival valley and the minds living in it', start: [
     { path: '/api/metrics/now', what: 'who is alive now, the day and how they are doing' },

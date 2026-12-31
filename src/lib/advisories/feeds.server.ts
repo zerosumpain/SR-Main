@@ -110,7 +110,7 @@ const FALLBACK_REPOS = [
   'zerosumpain/SR-Main', 'zerosumpain/SR-Drive', 'zerosumpain/SR-Health', 'zerosumpain/SR-Policy-Engine',
   'zerosumpain/SR-DfE-Data-Strategy', 'zerosumpain/SR-Data-Standard-Designer', 'zerosumpain/local-plan-navigator',
   'zerosumpain/SR-Jkai-Core', 'zerosumpain/SR-Workflows', 'zerosumpain/SR-DataSpine', 'zerosumpain/SR-Spine',
-  'zerosumpain/supply-chain-monitor', 'zerosumpain/SR-Hex', 'zerosumpain/wildmind', 'zerosumpain/casebook',
+  'zerosumpain/supply-chain-monitor', 'zerosumpain/SR-Hex', 'zerosumpain/wildmind', 'zerosumpain/casebook', 'zerosumpain/SR-Linework',
 ];
 /** Not apps, but their images run in production (every gateway is SR-Infra's). */
 const EXTRA_REPOS = ['zerosumpain/SR-Infra'];
