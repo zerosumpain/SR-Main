@@ -23,7 +23,7 @@
     { id: 'chart', what: 'The figures in the findings, side by side.' },
     { id: 'timeline', what: 'The dated findings in order.' },
     { id: 'network', what: 'The names found and how they connect.' },
-    { id: 'drawing', what: 'Casebook draws an explanation of it.' },
+    { id: 'drawing', what: 'Linework draws an explanation of it.' },
     { id: 'casebook', what: 'A checked pack for a decision. Costs money.' },
   ] as const;
 

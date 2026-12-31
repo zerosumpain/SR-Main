@@ -239,6 +239,14 @@ describe('public-by-default static key (airspace)', () => {
   });
 });
 
+describe('private-by-default static key (linework)', () => {
+  // The owner's own drawings, and a tool that spends when it draws.
+  it('is a static key that defaults private with no project_visibility row', () => {
+    expect(isStaticProjectKey('linework')).toBe(true);
+    expect(isProjectPublic({}, 'linework')).toBe(false);
+  });
+});
+
 describe('private-by-default static key (casebook)', () => {
   // Casebook holds working evidence packs, some of them private drafts: it must
   // never go public by registering, only by the owner's toggle.

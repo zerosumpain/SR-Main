@@ -45,6 +45,10 @@ const APPS = {
 	// porkserv): signs the owner, whose own check in Casebook then applies. The
 	// SR app's keynote mode goes this way — see $lib/server/native-keynote.
 	casebook: { port: 5450, tokenEnv: 'CASEBOOK_SERVICE_TOKEN' },
+	// Linework's gateway service lane signs a principal of its own, not the owner:
+	// it reaches /projects/linework/api/v1 and no page. Research asks it for
+	// drawings, see $lib/research/make/linework.server.
+	linework: { port: 5520, tokenEnv: 'LINEWORK_SERVICE_TOKEN' },
 	// SR-Spend's gateway service lane signs a principal of its own, not the owner:
 	// it may POST a question to /projects/spend/api/ask and reach nothing else.
 	// Chat's spend_ledger and daydream's spend are answered through it — see
