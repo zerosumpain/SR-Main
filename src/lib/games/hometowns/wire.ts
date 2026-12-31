@@ -62,7 +62,7 @@ import { ADVISOR_RULES } from './engine/advisors';
 import { PAGE_HASH } from './page-hash.generated';
 import type { AdvisorCard, Card, CountyWire, HometownsWire, MeWire, PublicTown, VisitView, Want } from './engine/wire';
 import type { Room } from './hometowns';
-import { canPause } from './solo';
+import { canPause, skipsLeft } from './solo';
 
 /**
  * The map page the wire names (§10.10): its folder is PAGE_HASH, which covers
@@ -365,7 +365,7 @@ function cardHashes(towns: PublicTown[]): Record<string, string>[] {
  * a parent's seat (decision 13, solo.ts); the phone shows Pause only then.
  * Always present, like `isParent`. The map page ignores keys it does not read.
  */
-export type ServerMeWire = MeWire & { canPause: boolean };
+export type ServerMeWire = MeWire & { canPause: boolean; skips: number | null };
 export type ServerWire = Omit<HometownsWire, 'me'> & { me: ServerMeWire | null };
 
 export function toWire(room: Room, meId: string, now: number, since: number | null = null, o: WireOptions = {}): ServerWire {
@@ -449,6 +449,8 @@ export function toWire(room: Room, meId: string, now: number, since: number | nu
       isParent: c.parents.includes(seat),
       // Decision 13: the sole mayor of a running county, on a parent's seat (solo.ts).
       canPause: canPause(room, meId),
+      // Months this solo mayor may still jump ahead today; null when jumping is not theirs (solo.ts).
+      skips: skipsLeft(room, meId),
       townHash: t ? stateHash(t) : '',
     };
     for (const k of ME_PARTS) if (!held || held.parts[`me.${k}`] !== hashes[`me.${k}`]) me[k] = meParts[k];

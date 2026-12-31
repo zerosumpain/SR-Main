@@ -159,6 +159,8 @@ interface Ctx {
   forChecklist: boolean;
   /** No new Homes lots this session: the builders are wanted for the Village market's shops. */
   holdHomes: boolean;
+  /** Answering a mayor's own question (suggestPlan): the bot's thrift about upkeep and savings does not apply. */
+  asked?: boolean;
   /** Power and water plants placed this session (the utility gap is re-read after each, but a session stops at a few). */
   plants: number;
 }
@@ -227,10 +229,10 @@ function place(c: Ctx, bid: string, goal: SiteGoal, tag = bid): boolean {
   const utility = def.group === 'power' || def.group === 'water';
   const saved = c.forChecklist || utility ? 0 : c.save;
   // A careful mayor adds running costs only out of a running surplus; the checklist and the grids come first.
-  if (c.s.budgetGuard && !c.forChecklist && !utility && c.t.civicMemo && monthlyRevenue(c.t) - monthlySpend(c.t) < def.upkeep * c.p.finance.civicUpkeepScale) return false;
+  if (!c.asked && c.s.budgetGuard && !c.forChecklist && !utility && c.t.civicMemo && monthlyRevenue(c.t) - monthlySpend(c.t) < def.upkeep * c.p.finance.civicUpkeepScale) return false;
   // A big checklist building waits until the town is well on the way to its next tier and the running
   // surplus can carry most of its upkeep: bought early, a Secondary School's upkeep sinks a small Town.
-  if (c.forChecklist && CHECKLIST_SAVE.has(bid) && !canCarry(c, def.upkeep)) return false;
+  if (!c.asked && c.forChecklist && CHECKLIST_SAVE.has(bid) && !canCarry(c, def.upkeep)) return false;
   if (cost > c.spend - saved) {
     // A checklist building the town cannot afford yet: save for it (§7's items are the way up).
     if (c.forChecklist && CHECKLIST_SAVE.has(bid)) c.save = Math.max(c.save, cost);
@@ -1061,6 +1063,123 @@ const dist = (i: number) => {
   const y = (i - x) / MAP;
   return Math.abs(x - 32) + 1.5 * Math.abs(y - 44);
 };
+
+// ---- Suggestions for a real mayor --------------------------------------------------------------------------
+
+/** Where a catalogue building asked for by name goes: over the homes it does not reach yet, in the middle, or out of the way. */
+function goalOf(bid: string): SiteGoal {
+  const def = BUILDINGS[buildingIndex(bid)];
+  if (def.group === 'power' || def.group === 'water' || def.group === 'freight') return { kind: 'edge' };
+  const cover = Object.keys(def.cover ?? {})[0] as CoverageKind | undefined;
+  return cover && Number.isFinite(def.radius) && def.radius > 0 ? { kind: 'cover', cover } : { kind: 'central' };
+}
+
+const ZONE_SUGGEST: Record<string, [number, number]> = {
+  homes: [Z_HOMES, 10], shops: [Z_SHOPS, 6], leisure: [Z_LEISURE, 4], industry: [Z_INDUSTRY, 6], offices: [Z_OFFICES, 4], farms: [Z_FARMS, 4],
+};
+/** What an advisor's `build:` button means, for the names that are not a catalogue id (advisors.ts). */
+const BUILD_SUGGEST: Record<string, Parameters<typeof service>[1]> = {
+  school: 'primary', primarySchool: 'primary', secondarySchool: 'secondary', health: 'health', police: 'police', fire: 'fire', park: 'park', culture: 'culture', transit: 'transit',
+};
+/** The building a service falls back to when its reach is already good and the mayor still asks for one. */
+const SERVICE_FALLBACK: Record<string, string[]> = {
+  primary: ['primarySchool', 'villageSchool', 'schoolHouse'], secondary: ['secondarySchool'], health: ['healthCentre', 'surgery'],
+  police: ['policeStation', 'constablePost'], fire: ['fireStation', 'fireVolunteers'], park: ['park', 'villageGreen', 'pocketPark'],
+  culture: ['museum', 'library', 'communityHall'], transit: ['busStop', 'busDepot'], fun: ['playground', 'villageGreen'],
+};
+
+function suggestService(c: Ctx, what: Parameters<typeof service>[1]): void {
+  if (service(c, what, 1.6)) return;
+  for (const bid of SERVICE_FALLBACK[what] ?? []) if (place(c, bid, goalOf(bid)) || place(c, bid, { kind: 'central' })) return;
+}
+
+function suggestWork(c: Ctx): void {
+  zone(c, kidJobZone(c), 6);
+}
+
+function suggestOne(c: Ctx, kind: string, what: string): void {
+  if (kind === 'zone' && ZONE_SUGGEST[what]) {
+    zone(c, ...ZONE_SUGGEST[what]);
+  } else if (kind === 'build') {
+    if (what === 'power' || what === 'water') {
+      const u = utilityBalance(c.m, c.p, true);
+      const need = what === 'power' ? u.powerNeed : u.waterNeed;
+      const pick = choosePlant(c, what, Math.max(40, need * 1.3 + 40 - (what === 'power' ? u.powerSupply : u.waterSupply)), need);
+      if (pick) place(c, pick, { kind: 'edge' });
+    } else if (what === 'attraction') attraction(c);
+    else if (what === 'avenue') upgradeMain(c);
+    else if (BUILD_SUGGEST[what]) suggestService(c, BUILD_SUGGEST[what]);
+    else if (buildingIndex(what) >= 0) place(c, what, goalOf(what)) || place(c, what, { kind: 'central' });
+  } else if (kind === 'check') {
+    switch (what) {
+      case 'people':
+        // More homes, unless a tenth of the workers have no job: then the work they would move in for.
+        if (unemployment(c.t).rate > 0.1) suggestWork(c);
+        else zone(c, Z_HOMES, 10);
+        break;
+      case 'water90':
+        suggestOne(c, 'build', 'water');
+        break;
+      case 'power95':
+        suggestOne(c, 'build', 'power');
+        break;
+      case 'market':
+        zone(c, Z_SHOPS, Math.max(2, 8 - zoneCounts(c.m).zoned[Z_SHOPS]));
+        break;
+      case 'jobs90':
+        suggestWork(c);
+        break;
+      case 'healthCentre':
+      case 'university':
+        suggestOne(c, 'build', what);
+        break;
+      case 'libraryMuseum':
+        suggestOne(c, 'build', 'library');
+        break;
+      case 'approval50':
+      case 'approval55':
+      case 'approval60':
+        // The commonest cause of a cross town is no work; after that, somewhere green to go.
+        if (unemployment(c.t).rate > 0.1) suggestWork(c);
+        else suggestService(c, 'park');
+        break;
+      default: {
+        const v = { ...c.v, checklist: [{ id: what, met: false }] };
+        checklist({ ...c, v });
+        if (!c.cmds.length && COVER_ITEMS[what]) suggestService(c, COVER_ITEMS[what]);
+      }
+    }
+  } else if (kind === 'next') {
+    // One good next step: the grids, then the checklist, then whatever the bars ask for loudest.
+    utilities(c, true);
+    for (const item of c.v.checklist) if (!c.cmds.length && !item.met) suggestOne(c, 'check', item.id);
+    if (!c.cmds.length) suggestOne(c, 'check', 'people');
+  }
+}
+
+/**
+ * The spot a sensible mayor would pick for one thing, as a ghost plan a real
+ * mayor can look at, change or build: `zone:homes`, `build:school`,
+ * `build:<catalogue id>`, `check:<checklist item>`, `check:people` or `next`.
+ * One session's planner, answering a question; it reads only the mayor's own
+ * town. When the town cannot pay for any answer the plan comes back anyway, so
+ * the mayor sees what it would cost. Empty: there is nowhere for it, or the
+ * town has not unlocked it.
+ */
+export function suggestPlan(v: BotView, ask: string): Op[] {
+  const cut = ask.indexOf(':');
+  const kind = cut < 0 ? ask : ask.slice(0, cut);
+  const what = cut < 0 ? '' : ask.slice(cut + 1);
+  for (const spend of [Math.max(0, v.town.money.reserves), 1e9]) {
+    const c = newCtx(v, () => 0.25, STYLES.balanced, 1);
+    c.asked = true;
+    c.spend = spend;
+    suggestOne(c, kind, what);
+    const first = c.cmds.find((x) => x.type === 'build');
+    if (first && first.type === 'build') return first.plan;
+  }
+  return [];
+}
 
 // ---- The policies ---------------------------------------------------------------------------------------------
 

@@ -3,5 +3,5 @@
 // engine itself, so a bot plays the same in Node, a Worker and WebKit.
 
 export { viewOf, type BotView } from './view';
-export { BOTS, BOT_IDS, BOT_ALIASES, STYLES, botById, brambleCommands, type BotDef, type BotId, type BotRng, type Policy, type SessionModel, type Style } from './mayors';
+export { BOTS, BOT_IDS, BOT_ALIASES, STYLES, botById, brambleCommands, suggestPlan, type BotDef, type BotId, type BotRng, type Policy, type SessionModel, type Style } from './mayors';
 export * as planner from './planner';

@@ -17,11 +17,11 @@
 // pans with the middle or right button and zooms with the wheel.
 
 import { Application, Container, Graphics, Matrix, RenderTexture, Sprite, Ticker } from 'pixi.js';
-import { CAT_ZONE, MAP, Z_INDUSTRY, parcelOf, planesOf, useCat, usePayload, type TownState } from '../engine';
+import { CAT_BUILDING, CAT_ZONE, COUNTY_ROAD_X, MAP, Z_INDUSTRY, parcelOf, planesOf, useCat, usePayload, type TownState } from '../engine';
 import type { GhostMark, PlanPreview } from '../plan/plan';
 import { E, N, S, W, building, buildingHeight, car, carColour, chimneyTop, prism, rail, rnd, road, shadow, terrainDetail, terrainSolids, zoneHeight, zoned, type Pen } from './art';
 import { RAIL_TILE, type MapModel } from './model';
-import { shade } from './palette';
+import { LOCKED_SHADE, ROADS, TERRAIN, grey, shade } from './palette';
 
 export type Projection = 'iso' | 'top';
 
@@ -52,7 +52,8 @@ const FAR_DETAIL = 0.55;
 const LOUPE_PX = 120;
 
 const GHOST_COLOUR: Record<GhostMark, [number, number]> = {
-  ok: [0x3a8658, 0.5],
+  // Warm and bright: green ghosts vanished into the grass.
+  ok: [0xffe08a, 0.8],
   bad: [0xb54a3a, 0.55],
   noRoad: [0xd9822b, 0.55],
   demolish: [0x6b2d3a, 0.4],
@@ -84,7 +85,10 @@ export interface MapView {
   sparkle(tiles: number[]): void;
   /** Decoration on or off (thermal, Low Power, Reduce Motion). */
   setDecor(on: boolean): void;
-  fit(t?: TownState): void;
+  /** Frames the town as built; `whole` frames all of its land instead. */
+  fit(t?: TownState, whole?: boolean): void;
+  /** Moves (and if need be zooms out) so these tiles are in view: a suggested plan. */
+  frame(tiles: readonly number[]): void;
   focus(x: number, y: number): void;
   /** The camera as it is (scale and offset), to put back later with `setView`. */
   view(): { s: number; x: number; y: number };
@@ -206,12 +210,58 @@ function townBox(t: TownState | undefined): [number, number, number, number] {
   return x1 > x0 ? [x0, y0, x1, y1] : [0, 0, MAP, MAP];
 }
 
+/** Tiles of countryside drawn round the 64×64 map, so a town never ends in a void. */
+const AROUND = 48;
+/** A field of that countryside is this many tiles across. */
+const FIELD = 4;
+/** Fields: grass, pasture, hay and plough, dimmed like locked land so the town's own land stands out. */
+const FIELDS: readonly number[] = [0x87a672, 0x82a26e, 0x8dab76, 0x94ac77, 0x89a874, 0x9aab78];
+/** Past the last field: the same green, so the edge is a haze and not a line. */
+const FAR_LAND = 0x87a672;
+/** The smallest box the opening view frames, in tiles: a new hamlet fills the screen, not a corner of it. */
+const LEAST_BOX = 16;
+
+/** The box round what the town has built (roads of its own, zones, buildings), with a little air. */
+export function builtBox(t: TownState): [number, number, number, number] | null {
+  const use = planesOf(t).use;
+  const cols = new Array<number>(MAP).fill(0);
+  const rows = new Array<number>(MAP).fill(0);
+  let n = 0;
+  for (let i = 0; i < use.length; i++) {
+    const cat = useCat(use[i]);
+    // Roads alone do not count: the County Road runs the length of the map.
+    if (cat !== CAT_ZONE && cat !== CAT_BUILDING) continue;
+    n++;
+    cols[i % MAP]++;
+    rows[Math.floor(i / MAP)]++;
+  }
+  if (!n) return null;
+  // The far few in a hundred on each side (a well out on its own) do not pull the view off the town.
+  const span = (counts: number[]): [number, number] => {
+    const skip = n * 0.03;
+    let a = 0;
+    for (let sum = counts[0]; sum <= skip; sum += counts[a]) a++;
+    let b = MAP - 1;
+    for (let sum = counts[b]; sum <= skip; sum += counts[b]) b--;
+    return [a, b + 1];
+  };
+  const [x0, x1] = span(cols);
+  const [y0, y1] = span(rows);
+  const grow = (a: number, b: number): [number, number] => {
+    const extra = Math.max(2, (LEAST_BOX - (b - a)) / 2);
+    return [a - extra, b + extra];
+  };
+  const [ax, bx] = grow(x0, x1);
+  const [ay, by] = grow(y0, y1);
+  return [ax, ay, bx, by];
+}
+
 // ---- The view ------------------------------------------------------------------------------------
 
 export async function createMapView(host: HTMLElement, h: MapHandlers = {}): Promise<MapView> {
   const app = new Application();
   await app.init({
-    background: 0xf3eee3,
+    background: FAR_LAND,
     resizeTo: host,
     antialias: true,
     autoDensity: true,
@@ -271,7 +321,8 @@ export async function createMapView(host: HTMLElement, h: MapHandlers = {}): Pro
   const decor = new Graphics();
   // Cars drive under the solids: a block in front of a road hides the car behind it.
   const traffic = new Graphics();
-  world.addChild(groundLayer, shadowLayer, ghostLayer, traffic, structureLayer, decor, overlay);
+  const around = new Graphics();
+  world.addChild(around, groundLayer, shadowLayer, ghostLayer, traffic, structureLayer, decor, overlay);
   // A render group keeps the world's draw instructions on the GPU side: panning and zooming the camera
   // then only changes one transform, instead of re-batching four thousand tiles every frame.
   world.isRenderGroup = true;
@@ -318,6 +369,38 @@ export async function createMapView(host: HTMLElement, h: MapHandlers = {}): Pro
     const c = corner(x + 1 - inset, y + 1 - inset);
     const d = corner(x + inset, y + 1 - inset);
     return [a[0], a[1], b[0], b[1], c[0], c[1], d[0], d[1]];
+  }
+
+  let aroundKey = '';
+
+  /** The fields round the map. Water at the map's edge runs on past it, so a coast stays a coast. */
+  function paintAround(m: MapModel): void {
+    const edge = (x: number, y: number) => m.terrain[Math.max(0, Math.min(MAP - 1, y)) * MAP + Math.max(0, Math.min(MAP - 1, x))];
+    let key = `${projection}|${m.lensOn}|${m.road[COUNTY_ROAD_X]}`;
+    for (let k = 0; k < MAP; k += FIELD) key += [edge(k, 0), edge(k, MAP - 1), edge(0, k), edge(MAP - 1, k)].join('');
+    if (key === aroundKey) return;
+    aroundKey = key;
+    around.clear();
+    const tint = (c: number) => (m.lensOn ? grey(c) : c);
+    app.renderer.background.color = tint(FAR_LAND);
+    const patch = (x0: number, y0: number, x1: number, y1: number, c: number) => {
+      const p = [corner(x0, y0), corner(x1, y0), corner(x1, y1), corner(x0, y1)];
+      around.poly(p.flat()).fill(tint(c));
+    };
+    for (let y = -AROUND; y < MAP + AROUND; y += FIELD)
+      for (let x = -AROUND; x < MAP + AROUND; x += FIELD) {
+        if (x >= 0 && y >= 0 && x < MAP && y < MAP) continue;
+        const kind = edge(x + 1, y + 1);
+        if (kind === 1) {
+          patch(x, y, x + FIELD, y + FIELD, shade(TERRAIN[1], LOCKED_SHADE));
+          continue;
+        }
+        // Fields come in twos and threes: neighbours often share a crop.
+        const crop = FIELDS[Math.floor(rnd(Math.floor(x / 8) + 40, Math.floor(y / FIELD) + 40, 7) * FIELDS.length)];
+        patch(x, y, x + FIELD, y + FIELD, shade(crop, 0.97 + 0.06 * rnd(x + 99, y + 99, 8)));
+      }
+    // The County Road goes on to Kingsport.
+    if (m.road[COUNTY_ROAD_X]) patch(COUNTY_ROAD_X, -AROUND, COUNTY_ROAD_X + 1, 0, shade(ROADS.county, 0.9));
   }
 
   const pen = (g: Graphics): Pen => ({ g, top: projection === 'top', hi, lens: lensOn });
@@ -496,6 +579,7 @@ export async function createMapView(host: HTMLElement, h: MapHandlers = {}): Pro
   function paint(m: MapModel, force: boolean): void {
     lensOn = m.lensOn;
     lastModel = m;
+    paintAround(m);
     const sig = chunkSignatures(m);
     for (let k = 0; k < sig.length; k++) {
       if (!force && sig[k] === lastSig[k]) continue;
@@ -520,11 +604,22 @@ export async function createMapView(host: HTMLElement, h: MapHandlers = {}): Pro
       const y = (i - x) / MAP;
       if (projection === 'top') ghostLayer.rect(x * TILE, y * TILE, TILE, TILE).fill({ color: c, alpha: a });
       else ghostLayer.poly(diamond(x, y)).fill({ color: c, alpha: a });
+      // An edge round the plan, on whichever sides it ends.
+      const ends = (nx: number, ny: number) => nx < 0 || ny < 0 || nx >= MAP || ny >= MAP || !ghosts!.marks.has(ny * MAP + nx);
+      const side = (x0: number, y0: number, x1: number, y1: number) => {
+        const p = corner(x0, y0);
+        const q = corner(x1, y1);
+        ghostLayer.moveTo(p[0], p[1]).lineTo(q[0], q[1]).stroke({ width: 1.8, color: 0xffffff, alpha: 0.95 });
+      };
+      if (ends(x, y - 1)) side(x, y, x + 1, y);
+      if (ends(x + 1, y)) side(x + 1, y, x + 1, y + 1);
+      if (ends(x, y + 1)) side(x, y + 1, x + 1, y + 1);
+      if (ends(x - 1, y)) side(x, y, x, y + 1);
     }
     for (const r of ghosts.rings) {
       const [px, py] = corner(r.x, r.y);
       if (projection === 'top') overlay.circle(px, py, r.r * TILE).stroke({ width: 1.5, color: 0x2f6f8f, alpha: 0.8 });
-      else overlay.ellipse(px, py, r.r * Math.SQRT2 * HW, r.r * Math.SQRT2 * HH).stroke({ width: 1.5, color: 0x2f6f8f, alpha: 0.8 });
+      else overlay.ellipse(px, py, r.r * Math.SQRT2 * HW, r.r * Math.SQRT2 * HH).stroke({ width: 2.2, color: 0xffffff, alpha: 0.85 });
     }
     dirty = true;
   }
@@ -657,15 +752,26 @@ export async function createMapView(host: HTMLElement, h: MapHandlers = {}): Pro
     if (lastModel) paint(lastModel, true);
   }
 
-  function fit(t: TownState | undefined = lastTown ?? undefined): void {
-    const w = app.screen.width;
-    const hgt = app.screen.height;
-    const [x0, y0, x1, y1] = townBox(t);
-    const [bx0, by0, bx1, by1] = boundsOf(projection, x0, y0, x1, y1);
-    const s = Math.max(0.05, Math.min(w / (bx1 - bx0 + 24), hgt / (by1 - by0 + 24)));
-    fitScale = s;
+  /** The scale and world centre that show a box of tiles. */
+  function boxView(box: [number, number, number, number]): { s: number; x: number; y: number } {
+    const [bx0, by0, bx1, by1] = boundsOf(projection, ...box);
+    const s = Math.max(0.05, Math.min(app.screen.width / (bx1 - bx0 + 24), app.screen.height / (by1 - by0 + 24)));
+    return { s, x: (bx0 + bx1) / 2, y: (by0 + by1) / 2 };
+  }
+
+  /** True while the camera shows the town as built (a double tap then shows all its land). */
+  let onTown = false;
+
+  function fit(t: TownState | undefined = lastTown ?? undefined, whole = false): void {
+    const land = boxView(townBox(t));
+    // Pinching out always reaches the whole of the town's land.
+    fitScale = land.s;
+    const built = whole || !t ? null : builtBox(t);
+    const v = built ? boxView(built) : land;
+    const s = Math.max(land.s, Math.min(v.s, 1.5 * oneX()));
+    onTown = built !== null;
     camera.scale.set(s);
-    camera.position.set((w - (bx0 + bx1) * s) / 2, (hgt - (by0 + by1) * s) / 2);
+    camera.position.set(app.screen.width / 2 - v.x * s, app.screen.height / 2 - v.y * s);
     dirty = true;
     detailFor();
     h.camera?.();
@@ -675,6 +781,16 @@ export async function createMapView(host: HTMLElement, h: MapHandlers = {}): Pro
     const [px, py] = corner(x + 0.5, y + 0.5);
     const s = Math.max(camera.scale.x, oneX());
     setCamera(s, app.screen.width / 2 - px * s, app.screen.height / 2 - py * s);
+  }
+
+  function frame(tiles: readonly number[]): void {
+    if (!tiles.length) return;
+    const xs = tiles.map((i) => i % MAP);
+    const ys = tiles.map((i) => Math.floor(i / MAP));
+    const v = boxView([Math.min(...xs) - 3, Math.min(...ys) - 3, Math.max(...xs) + 4, Math.max(...ys) + 4]);
+    const s = Math.min(Math.max(camera.scale.x, oneX()), v.s);
+    onTown = false;
+    setCamera(s, app.screen.width / 2 - v.x * s, app.screen.height / 2 - v.y * s);
   }
 
   function zoomAt(px: number, py: number, factor: number): void {
@@ -837,7 +953,7 @@ export async function createMapView(host: HTMLElement, h: MapHandlers = {}): Pro
     const now = performance.now();
     if (now - lastTap.at < DOUBLE_TAP_MS && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 24) {
       lastTap = { at: 0, x: 0, y: 0 };
-      fit();
+      fit(undefined, onTown);
       return;
     }
     lastTap = { at: now, x: e.clientX, y: e.clientY };
@@ -886,6 +1002,7 @@ export async function createMapView(host: HTMLElement, h: MapHandlers = {}): Pro
       return deferred;
     },
     fit,
+    frame,
     focus,
     view: () => ({ s: camera.scale.x, x: camera.position.x, y: camera.position.y }),
     setView: (v) => setCamera(v.s, v.x, v.y),
@@ -958,6 +1075,7 @@ export async function createMapView(host: HTMLElement, h: MapHandlers = {}): Pro
         return false;
       }
       deferred = null;
+      const first = !lastTown;
       const parcelsChanged = !lastTown || lastTown.parcels !== t.parcels;
       lastKey = key;
       lastTown = t;
@@ -965,7 +1083,8 @@ export async function createMapView(host: HTMLElement, h: MapHandlers = {}): Pro
       const m = model();
       lastIndustry = industryMask(t);
       paint(m, parcelsChanged);
-      if (parcelsChanged && !ghosts) fit(t);
+      // New land comes into view; the first sight of a town is the town.
+      if (parcelsChanged && !ghosts) fit(t, !first);
       return true;
     },
     resize() {
