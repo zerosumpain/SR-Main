@@ -96,7 +96,7 @@ function publicApiPathsFrom() {
 // list starts lying — see the note at the top of that file. Same technique as
 // publicPathsFromAuth above: strip prose first, then take the literals.
 function arrayLiteralsFrom(src, name) {
-  // Terminator is `];` anywhere, NOT `\n];`. HOOK_PAGE_PREFIX_BYPASSES is a
+  // Terminator is `];` anywhere, NOT `\n];`. A list can be a
   // one-liner, so anchoring to a newline ran the lazy match past its own end
   // and into the NEXT array — swallowing HOOK_NON_BYPASSES and handing this
   // script `/api` as a public prefix, i.e. declaring all 300+ API routes
@@ -117,7 +117,6 @@ function arrayLiteralsFrom(src, name) {
 const GATE_BYPASSES_SRC = read(join(REPO, 'src', 'lib', 'server', 'gate-bypasses.ts'));
 const HOOK_BYPASSES = arrayLiteralsFrom(GATE_BYPASSES_SRC, 'HOOK_BYPASSES');
 const HOOK_EXACT_BYPASSES = arrayLiteralsFrom(GATE_BYPASSES_SRC, 'HOOK_EXACT_BYPASSES');
-const HOOK_PAGE_PREFIX_BYPASSES = arrayLiteralsFrom(GATE_BYPASSES_SRC, 'HOOK_PAGE_PREFIX_BYPASSES');
 const HOOK_NON_BYPASSES = arrayLiteralsFrom(GATE_BYPASSES_SRC, 'HOOK_NON_BYPASSES');
 
 // The extraction above is a regex over another file, so it can silently return
@@ -127,7 +126,6 @@ const HOOK_NON_BYPASSES = arrayLiteralsFrom(GATE_BYPASSES_SRC, 'HOOK_NON_BYPASSE
   const expected = {
     HOOK_BYPASSES: { list: HOOK_BYPASSES, min: 20, canary: '/api/mcp' },
     HOOK_EXACT_BYPASSES: { list: HOOK_EXACT_BYPASSES, min: 1, canary: '/health' },
-    HOOK_PAGE_PREFIX_BYPASSES: { list: HOOK_PAGE_PREFIX_BYPASSES, min: 1, canary: '/tools' },
     HOOK_NON_BYPASSES: { list: HOOK_NON_BYPASSES, min: 3, canary: '/api' },
   };
   for (const [name, { list, min, canary }] of Object.entries(expected)) {
@@ -143,13 +141,12 @@ const HOOK_NON_BYPASSES = arrayLiteralsFrom(GATE_BYPASSES_SRC, 'HOOK_NON_BYPASSE
   }
 
   // Under-matching makes the surface look smaller; OVER-matching makes it look
-  // bigger AND drags non-bypasses into the public prefix list. The four lists
+  // bigger AND drags non-bypasses into the public prefix list. The three lists
   // describe disjoint categories, so an overlap can only mean the extraction
   // ate past an array boundary.
   const pairs = [
     ['HOOK_BYPASSES', HOOK_BYPASSES],
     ['HOOK_EXACT_BYPASSES', HOOK_EXACT_BYPASSES],
-    ['HOOK_PAGE_PREFIX_BYPASSES', HOOK_PAGE_PREFIX_BYPASSES],
     ['HOOK_NON_BYPASSES', HOOK_NON_BYPASSES],
   ];
   for (const [aName, a] of pairs) {
@@ -182,7 +179,6 @@ function assertNoUnclassifiedHookPaths() {
   const known = new Set([
     ...HOOK_BYPASSES,
     ...HOOK_EXACT_BYPASSES,
-    ...HOOK_PAGE_PREFIX_BYPASSES,
     ...HOOK_NON_BYPASSES,
   ]);
   const unknown = [...seen].filter((p) => !known.has(p));
@@ -250,7 +246,7 @@ if (PUBLIC_API_PATHS.length < 2 || !PUBLIC_API_PATHS.includes('/api/vitals/state
   process.exit(2);
 }
 
-const prefixes = [...new Set([...publicPathsFromAuth(), ...HOOK_BYPASSES, ...HOOK_PAGE_PREFIX_BYPASSES])];
+const prefixes = [...new Set([...publicPathsFromAuth(), ...HOOK_BYPASSES])];
 // PUBLIC_API_PATHS join HOOK_EXACT_BYPASSES rather than the prefix list: both
 // are matched with === by the code that enforces them.
 const exact = new Set([...HOOK_EXACT_BYPASSES, ...PUBLIC_API_PATHS]);
