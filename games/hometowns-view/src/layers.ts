@@ -43,6 +43,8 @@ export type Derived = NonNullable<MeWire['derived']>;
 export interface Bubble {
   key: string;
   label: string;
+  /** The picture on the bubble: small enough that the town shows round it. */
+  icon: string;
   x: number;
   y: number;
   severity: number;
@@ -73,6 +75,16 @@ export function wantLabel(key: string, derived: Derived | null = null, level: Co
   }
   if (key.startsWith('talk.')) return `Talk: ${key.slice(5)}`;
   return key;
+}
+
+const WANT_ICONS: Record<string, string> = {
+  homes: '🏠', shops: '🛍️', factories: '🏭', offices: '💼', hotels: '🛏️', power: '⚡️', water: '💧',
+  jobs: '💼', tax: '🪙', schools: '🎒', health: '🩺', safety: '🚓', fun: '⚽️', culture: '🎭', nature: '🌳', around: '🚌', buzz: '✨', traffic: '🚗',
+};
+
+/** A want as one picture (needs bubbles are a family asking for something). */
+export function wantIcon(key: string): string {
+  return WANT_ICONS[key.replace(/^talk\./, '')] ?? (key.startsWith('needs.') ? '👪' : '💬');
 }
 
 const ZONE_OF_WANT: Record<string, number> = { homes: Z_HOMES, shops: Z_SHOPS, factories: Z_INDUSTRY, offices: Z_OFFICES, hotels: Z_LEISURE };
@@ -128,7 +140,7 @@ export function wantsBubbles(t: TownState, derived: Derived | null, level: CopyL
     let [x, y] = at;
     while (used.has(tileIndex(x, y)) && x < MAP - 1) x++;
     used.add(tileIndex(x, y));
-    out.push({ key: w.key, label: wantLabel(w.key, derived, level), x, y, severity: w.severity, hatched: w.hatched });
+    out.push({ key: w.key, label: wantLabel(w.key, derived, level), icon: wantIcon(w.key), x, y, severity: w.severity, hatched: w.hatched });
   }
   return out;
 }

@@ -62,7 +62,7 @@ import {
 } from './engine/index';
 import { eraseMayor, formerSeat } from './erase-mayor';
 import { closePushWindow, emptyPush, openPushWindow, prunePushWindow, type PushState } from './push';
-import { SOLO_PAUSE_MESSAGE, seatedMayors, soloMayor, soloPauser } from './solo';
+import { SKIP_TICKS, SOLO_PAUSE_MESSAGE, SOLO_SKIP_MESSAGE, seatedMayors, skipsLeft, soloMayor, soloPauser } from './solo';
 import { forgetViewer, toWire as wireFor, type WireOptions } from './wire';
 
 export const GAME = 'hometowns' as const;
@@ -159,6 +159,8 @@ export interface Room {
   /** The town each seat is visiting (§10.6 `visit`), or null. */
   viewing: Record<string, string | null>;
   queued: QueuedSettings | null;
+  /** A solo mayor's jumps ahead since the Regional Day `day` began, by moveId (solo.ts). */
+  skips: { day: number; ids: string[] } | null;
   createdAt: number;
   updatedAt: number;
 }
@@ -272,6 +274,7 @@ export function createRoom(input: {
     push: emptyPush(),
     viewing: {},
     queued: null,
+    skips: null,
     createdAt: input.now,
     updatedAt: input.now,
   };
@@ -517,6 +520,7 @@ export function revive(state: Record<string, unknown>, fromSchema: number, now =
   room.push ??= emptyPush();
   room.viewing ??= {};
   room.queued ??= null;
+  room.skips ??= null;
   room.behind ??= false;
   room.daySeen ??= room.county?.dayIndex ?? 0;
   // Decision 12: a child's town made before an order existed gets it (the child default) on load.
@@ -855,6 +859,50 @@ function applySettings(room: Room, seat: string, cmd: Extract<Command, { type: '
   compactLog(c);
 }
 
+// ---- Jumping ahead ------------------------------------------------------------------------------
+
+/**
+ * `skip` {moveId}: a solo mayor's county runs one game month on, now. After
+ * the Founding Fortnight a tick is half an hour, which leaves a mayor playing
+ * alone with nothing to watch; nobody else shares this clock, so they may
+ * spend a few months of it a day.
+ *
+ * It is the grid that moves, by whole ticks (the epoch steps back), and the
+ * ordinary catch-up then runs the ticks, so every month is the engine's own.
+ * Regional Days stay on the wall clock: promotions, politics and the season
+ * keep their daily pace. The engine knows nothing of this move, so it is
+ * remembered here rather than in the command log.
+ */
+function skipAhead(room: Room, playerId: string, body: Record<string, unknown>, now: number): void {
+  if (room.phase !== 'running') throw new GameError(409, room.phase === 'closed' ? 'This county has closed.' : 'The county starts when a parent taps Start.');
+  const id = typeof body?.moveId === 'string' && body.moveId.length <= 64 ? body.moveId : '';
+  if (!id) throw new GameError(400, 'A jump needs its moveId.');
+  if (!room.players.some((q) => q.id === playerId && q.status === 'joined' && q.seat)) throw new GameError(403, 'You are not a mayor in this county.');
+  if (soloMayor(room)?.id !== playerId) throw new GameError(409, SOLO_SKIP_MESSAGE);
+  if (room.skips?.ids.includes(id)) return;
+  const c = room.county;
+  if (c.pause || c.nap) throw new GameError(409, 'Your county is paused: resume it first.');
+  // Everything already due runs first; a long backlog is finished by the room's own chunks, and the phone tries again.
+  finishDueDay(room, now);
+  const due = catchUp(c, now, CHUNK_UNITS);
+  room.behind = !due.done;
+  noteDays(room, now);
+  if (!due.done) {
+    bump(room, now);
+    throw new GameError(409, RETRY_MESSAGE);
+  }
+  if (c.nap) throw new GameError(409, 'Your county is paused: resume it first.');
+  const left = skipsLeft(room, playerId);
+  if (left === null) throw new GameError(409, 'Play your founding weeks first.');
+  if (left <= 0) throw new GameError(409, 'No more jumps today: you get more at the next Regional Day.');
+  room.skips = { day: c.dayIndex, ids: [...(room.skips?.day === c.dayIndex ? room.skips.ids : []), id] };
+  c.epoch -= SKIP_TICKS * c.tickMs;
+  const ran = catchUp(c, now, CHUNK_UNITS);
+  room.behind = !ran.done;
+  noteDays(room, now);
+  bump(room, now);
+}
+
 // ---- Telemetry ---------------------------------------------------------------------------------------
 
 /** Canary reports this process has seen (§10.15: first-party, logs only; nothing reads these but tests yet). */
@@ -911,6 +959,7 @@ type MoveFn = (room: Room, playerId: string, body: Record<string, unknown>, now:
 
 export const moves: Record<string, MoveFn> = {
   ...Object.fromEntries(MOVE_TYPES.map((type): [string, MoveFn] => [type, (room, pid, body, now) => playMove(room, pid, type, body, now)])),
+  skip: (room, pid, body, now) => skipAhead(room, pid, body, now),
   stats: (room, pid, body, now) => noteStats(room, pid, body, now),
 };
 

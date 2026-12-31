@@ -56,7 +56,7 @@
       .map { position: relative; width: 100%; height: 100%; overflow: hidden; touch-action: none; }
       .map canvas { display: block; position: absolute; left: 0; top: 0; }
       .bubbles { position: absolute; inset: 0; pointer-events: none; }
-      .bubble { position: absolute; left: 0; top: 0; pointer-events: auto; min-height: 44px; padding: 4px 10px; border-radius: 100px; background: var(--panel); border: 1px solid var(--line); font-size: 13px; white-space: nowrap; }
+      .bubble { position: absolute; left: 0; top: 0; pointer-events: auto; width: 44px; height: 44px; padding: 0; border-radius: 22px 22px 22px 6px; background: var(--panel); border: 2px solid #fff; box-shadow: 0 2px 6px rgb(43 38 32 / 0.35); font-size: 21px; line-height: 1; }
       .bubble.hatched { background-image: repeating-linear-gradient(45deg, transparent 0 6px, var(--line) 6px 8px); }
 
       /* Harness chrome (SwiftUI's job in the app). One column on a phone, a side panel on a desk. */

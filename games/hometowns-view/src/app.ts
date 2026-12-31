@@ -25,6 +25,7 @@ import {
 import { BRIDGE_VERSION, type BootArgs, type HometownsApi, type PageMessage } from './bridge/protocol';
 import { cleanId, cleanLens, cleanOps, cleanPoint, cleanSettings, cleanTool, cleanVisit, frameShapeOk, requestReload } from './bridge/bridge';
 import type { Controller, Source } from './controller';
+import { cleanAsk } from './suggest';
 import { FrameGap, mergeFrame, movesKey, type WireFrame } from './core/frames';
 import { Predictor } from './core/predict';
 import { lensesFor } from './lenses';
@@ -354,6 +355,10 @@ export class AppSession {
       ghost: (g) => {
         const ops = cleanOps(g?.plan);
         if (ops && !this.visiting) c.ghost(ops);
+      },
+      suggest: (s) => {
+        const ask = cleanAsk(s?.ask);
+        if (ask && !this.visiting) c.suggest(ask);
       },
       commitResult: (r) => this.commitResult(r),
       visit: (v) => this.visit(v),

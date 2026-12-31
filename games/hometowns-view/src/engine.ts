@@ -25,7 +25,7 @@ export { formatPounds } from '../../../src/lib/games/hometowns/engine/num';
 export { commitTown } from '../../../src/lib/games/hometowns/engine/core';
 export { applyBuild, applyUndo, pathTiles, placeCost, type OpsEnv } from '../../../src/lib/games/hometowns/engine/ops';
 export { checklistOf } from '../../../src/lib/games/hometowns/engine/tiers';
-export { BOTS, botById, brambleCommands, viewOf, type BotView } from '../../../src/lib/games/hometowns/engine/bots/index';
+export { BOTS, botById, brambleCommands, suggestPlan, viewOf, type BotView } from '../../../src/lib/games/hometowns/engine/bots/index';
 // WP6 owns forecast.ts (A41): the paired, baseline-cached forecast behind the card.
 export {
   bandOf,

@@ -398,6 +398,11 @@ export class HarnessUi {
 
   /** An advisor's deep link: a sheet, a lens or a tool (§9.7: one button, which drops a suggestion). */
   private follow(action: string): void {
+    // A thing to build: the engine's own choice as ghosts, when there is one.
+    if (action.startsWith('zone:') || (action.startsWith('build:') && action !== 'build:menu')) {
+      this.c.suggest(action);
+      if (!this.c.plan.empty) return;
+    }
     const [kind, arg] = action.split(':');
     if (kind === 'sheet') this.openSheet(arg === 'wants' || arg === 'talk' || arg === 'growth' ? 'people' : 'hall');
     else if (kind === 'lens') this.c.setLens(arg === 'homes' ? 'desirability' : ((LENS_IDS as readonly string[]).includes(arg) ? (arg as LensId) : 'happy'));

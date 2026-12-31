@@ -20,9 +20,10 @@ import { FORECAST_MONTHS, type ForecastContext } from './forecast/core';
 import { inspectTile } from './inspect';
 import { wantsBubbles, type Bubble, type Derived } from './layers';
 import { LENS_DEFS, cellWhy, lensData, lensesFor, needsSpace, readSpace, type CellWhy, type LensData, type LensOrNone, type Space, type SpaceEnv } from './lenses';
-import { NO_TOOL, Plan, gestureOf, opFor, previewPlan, type PlanPreview, type PreviewEnv, type Tool } from './plan/plan';
+import { NO_TOOL, Plan, gestureOf, opFor, opTiles, previewPlan, type PlanPreview, type PreviewEnv, type Tool } from './plan/plan';
 import { createMapView, type MapView } from './render/map';
 import { mapModel } from './render/model';
+import { suggest } from './suggest';
 import { LapsePlayer, lapseFor } from './timelapse';
 
 /** What the controller draws: one town, and what it needs to predict and forecast it. */
@@ -258,6 +259,26 @@ export class Controller {
     this.refreshPlan(true);
   }
 
+  /** "Find a spot" (bridge `suggest`): the engine's own choice as ghosts, with the camera on them. */
+  suggest(ask: string): void {
+    const s = this.src;
+    if (!s) return;
+    let ops: Op[] = [];
+    try {
+      ops = suggest(s, ask);
+    } catch {
+      // A town the planner cannot read gets no suggestion, never a broken map.
+    }
+    if (ops.length) {
+      if (this.lens !== 'none') this.setLens('none');
+      this.setTool(NO_TOOL);
+      this.ghost(ops);
+      this.map.frame(ops.flatMap(opTiles));
+      this.wake();
+    }
+    this.hooks.out({ type: 'suggested', ask, ops: ops.length });
+  }
+
   planEdit(action: 'commit' | 'undo' | 'clear'): void {
     if (action === 'undo') this.plan.undo();
     else if (action === 'clear') this.plan.clear();
@@ -272,6 +293,8 @@ export class Controller {
     const ops = this.stroke ? [...this.plan.ops, this.stroke] : this.plan.ops;
     this.preview = ops.length ? previewPlan(s.town, ops, this.previewEnv()) : null;
     this.map.setGhosts(this.preview);
+    // One thing at a time: what people want steps aside while a plan is on the map.
+    if (this.bubbleHost) this.bubbleHost.style.visibility = ops.length ? 'hidden' : '';
     this.wake();
     if (!changed) return;
     if (this.plan.empty) {
@@ -452,31 +475,39 @@ export class Controller {
         const el = document.createElement('button');
         el.type = 'button';
         el.className = 'bubble' + (b.hatched ? ' hatched' : '');
-        el.textContent = b.label;
+        el.textContent = b.icon;
         el.setAttribute('aria-label', `${b.label}. Why?`);
         el.addEventListener('click', () => {
-          const card: InspectCardMsg = { title: b.label, kind: 'want', level: null, tier: null, who: null, mood: null, wants: [b.key], landValue: null, grow: null, growLine: null, growPlan: null };
+          let plan: Op[] = [];
+          try {
+            plan = this.src ? suggest(this.src, `want:${b.key}`) : [];
+          } catch {
+            // No suggestion; the card still says what people want.
+          }
+          const card: InspectCardMsg = { title: b.label, kind: 'want', level: null, tier: null, who: null, mood: null, wants: [], landValue: null, grow: null, growLine: null, growPlan: plan.length ? plan : null };
           this.hooks.out({ type: 'inspect', tile: b.y * 64 + b.x, card });
         });
         return el;
       }),
     );
-    this.bubbleSizes = Array.from(host.children).map((el) => [(el as HTMLElement).offsetWidth || 120, (el as HTMLElement).offsetHeight || 44]);
+    this.bubbleSizes = Array.from(host.children).map((el) => [(el as HTMLElement).offsetWidth || 44, (el as HTMLElement).offsetHeight || 44]);
     this.placeBubbles();
   }
 
   private placeBubbles(): void {
     const host = this.bubbleHost;
     if (!host || !this.map) return;
-    // Bubbles over one corner of town stack upwards instead of covering each other.
+    // Bubbles over one corner of town sit side by side instead of covering each other.
     const placed: [number, number, number, number][] = [];
     this.bubbles.forEach((b, k) => {
       const el = host.children[k] as HTMLElement | undefined;
       if (!el) return;
-      const [x, y0] = this.map.tileToScreen(b.x, b.y);
-      const [w, hgt] = this.bubbleSizes[k] ?? [120, 44];
-      let y = y0 - hgt * 1.3;
-      for (let tries = 0; tries < 4 && placed.some(([px, py, pw, ph]) => Math.abs(px - x) < (pw + w) / 2 && Math.abs(py - y) < (ph + hgt) / 2); tries++) y -= hgt + 4;
+      const [x0, y0] = this.map.tileToScreen(b.x, b.y);
+      const [w, hgt] = this.bubbleSizes[k] ?? [44, 44];
+      const y = y0 - hgt * 1.3;
+      let x = x0;
+      for (let tries = 1; tries < 5 && placed.some(([px, py, pw, ph]) => Math.abs(px - x) < (pw + w) / 2 && Math.abs(py - y) < (ph + hgt) / 2); tries++)
+        x = x0 + (w + 6) * Math.ceil(tries / 2) * (tries % 2 ? 1 : -1);
       placed.push([x, y, w, hgt]);
       el.style.transform = `translate(${Math.round(x - w / 2)}px, ${Math.round(y)}px)`;
     });

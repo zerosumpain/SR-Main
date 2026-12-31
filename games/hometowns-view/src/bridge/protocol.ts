@@ -62,6 +62,12 @@ export interface HometownsApi {
   focus(p: { x: number; y: number }): void;
   /** Advisor and wants deep links drop a ghost plan. */
   ghost(g: { plan: Op[] }): void;
+  /**
+   * v1 addition: drop the ghost plan a sensible mayor would lay down for
+   * `ask` (suggest.ts: `next`, `zone:homes`, `build:school`, `check:market`,
+   * `want:shops`), and look at it. Answered by a `suggested` message.
+   */
+  suggest(s: { ask: string }): void;
   commitResult(r: { planId: string; ok: boolean; error?: string }): void;
   visit(view: VisitView | null): void;
   renderPhotos(stories: { storyId: string; x?: number; y?: number }[]): void;
@@ -117,6 +123,8 @@ export type PageMessage =
   | { type: 'ready'; bridge: number; engineHash: string; pageHash: string; paramsHash: string }
   | { type: 'plan'; planId: string; ops: Op[]; cost: number; forecast: ForecastCard | null }
   | { type: 'commit'; planId: string; ops: Op[] }
+  /** v1 addition: the answer to `suggest`. `ops` 0: there is nowhere for it (nothing changed on the map). */
+  | { type: 'suggested'; ask: string; ops: number }
   | { type: 'inspect'; tile: number; card: InspectCardMsg }
   | { type: 'lensChanged'; id: LensOrNone; legend?: string[]; note?: string | null }
   | { type: 'photo'; storyId: string; png: string }
