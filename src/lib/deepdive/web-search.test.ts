@@ -120,6 +120,24 @@ describe('choosing a provider', () => {
     expect((await search('q', { purpose: 'test', fresh: true })).why).toBe('Tavily, basic depth, 1 credit: Brave failed, so the search moved over.');
   });
 
+  it('asks the other service when the first finds nothing, while that is free', async () => {
+    const none: Reply = { body: { web: { results: [] } } };
+    let calls = stubProviders({ brave: [none], tavily: [tavilyOk] });
+    const found = await search('a', { purpose: 'test' });
+    expect([found.provider, found.results.length, found.why]).toEqual(['tavily', 1, 'Tavily, basic depth, 1 credit: Brave found nothing, so the search moved over.']);
+    expect(calls.map((c) => c.provider)).toEqual(['brave', 'tavily']);
+    // Neither has any, or the other is down: nothing, and not an error.
+    stubProviders({ brave: [none], tavily: [{ body: { results: [] } }] });
+    expect(await search('b', { purpose: 'test' })).toMatchObject({ provider: 'brave', results: [] });
+    stubProviders({ brave: [none], tavily: [{ status: 400, body: {} }] });
+    expect(await search('c', { purpose: 'test' })).toMatchObject({ provider: 'brave', results: [] });
+    resetTavilyUsageCache();
+    calls = stubProviders({ brave: [none], tavily: [tavilyOk], usage: { body: { account: { plan_usage: 1304, plan_limit: 1000 } } } });
+    await tavilyAccountUsage();
+    expect((await search('d', { purpose: 'test' })).results).toEqual([]);
+    expect(calls.map((c) => c.provider)).toEqual(['brave']);
+  });
+
   it('sends answers, advanced depth and long domain lists to Tavily first', async () => {
     resetSearchBalancer();
     expect(chooseProviders('q', {}, k())[0]).toBe('brave');
