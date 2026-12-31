@@ -20,8 +20,8 @@ export function liveBuildLanes(): BuildLanes {
       // No cron: the generator reads a cadence out of the description when one
       // is stated, and falls back to every six hours when it is not. Passing a
       // guess here would override an explicit "every morning".
-      const marker = await createMonitor(description, undefined);
-      return { ref: `monitor:${marker.workflowId}`, label: `watch “${marker.slug}” on ${marker.cron}` };
+      const marker = await createMonitor(description, undefined, { by: { actor: 'jkai', reason: 'From an idea he accepted.' } });
+      return { ref: `monitor:${marker.workflowId}`, label: marker.on ? `watch “${marker.slug}” on ${marker.cron}` : `watch “${marker.slug}”, left switched off: ${marker.words.slice(0, 200)}` };
     },
   };
 }

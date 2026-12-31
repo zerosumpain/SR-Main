@@ -45,7 +45,7 @@
  *   SELECT_TESTS_FILES=$'a\nb' node scripts/select-tests.mjs   # injected, for tests
  */
 import { execFileSync } from 'node:child_process';
-import { readFileSync, existsSync, statSync, readdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, statSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -53,11 +53,15 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SRC_ROOTS = ['src', 'tests', 'packages'];
 const CODE_EXT = new Set(['.ts', '.js', '.mjs', '.svelte']);
 
-/** Emit and exit. `mode=full` means the caller must run the whole suite. */
+/**
+ * Emit and exit. `mode=full` means the caller must run the whole suite.
+ *
+ * Written straight to the descriptor, which waits for a slow reader. console.log
+ * may still be holding lines when process.exit ends the process, so a busy
+ * machine got the top of the list, exit 0, and a gate that skipped the rest.
+ */
 function emit(mode, files, reason) {
-	console.log(`mode=${mode}`);
-	console.log(`reason=${reason}`);
-	for (const f of files ?? []) console.log(f);
+	writeFileSync(1, [`mode=${mode}`, `reason=${reason}`, ...(files ?? []), ''].join('\n'));
 	process.exit(0);
 }
 const full = (reason) => emit('full', [], reason);

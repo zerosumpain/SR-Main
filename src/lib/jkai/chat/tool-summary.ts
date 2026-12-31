@@ -306,6 +306,9 @@ export function summarizeRunningTool(tool: string, args: Record<string, unknown>
     case 'workflow_update_node': return str('id') ? `updating node ${str('id')!.slice(0, 8)}… — applying a config change` : 'updating a node\'s config';
     case 'workflow_add_edge': return 'wiring an edge — connecting two nodes';
     case 'workflow_remove_edge': return 'removing an edge between two nodes';
+    case 'workflow_generate': return str('workflowId') ? 'changing the workflow, on a copy first' : 'building the workflow, then testing it';
+    case 'workflow_finish': return 'testing the workflow and comparing it with what you asked for';
+    case 'workflow_update_schedule': return 'changing when it runs';
     case 'workflow_amend': {
       const n = Array.isArray(a.ops) ? a.ops.length : 0;
       return n > 0 ? `amending the canvas — ${n} change${n === 1 ? '' : 's'} in one transaction` : 'amending the canvas';

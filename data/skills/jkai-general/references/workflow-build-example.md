@@ -1,60 +1,44 @@
-# Worked example — building a canvas from chat, design-first
+# Worked example — building a workflow from chat
 
-The two-turn shape in full. Turn 1 is prose only; the tool call is turn 2, after
-the user says yes.
+One turn. What he asks for is authorised, so build it; there is no design to
+approve first.
 
 **John:** Build me a simple workflow that checks the weather and the temp in my
 house, and sends a WhatsApp when the difference is greater than 8 degrees.
 
-## Turn 1 — design only, no tool call
-
-> **temp-gap-alert** — every 15 min, alert when indoor/outdoor temp diverge by ≥ 8 °C.
->
-> **Trigger:** `cron */15 * * * *`
->
-> **Nodes:**
-> 1. `fetch_url` **Outdoor weather** — `url=https://api.openweathermap.org/...`
-> 2. `ha_query_state` **Indoor sensor** — `entityId=sensor.living_room_temp`
-> 3. `transform` **Compute gap** — `expression=Math.abs(input.outdoor - input.indoor)`
-> 4. `conditional` **Gap ≥ 8°?** — `expression=input.gap >= 8`
-> 5. `whatsapp` **Alert John** — `to=+<JOHN_WHATSAPP_MSISDN>`, `message=Indoor/outdoor gap is {{input.gap}}°C right now`
->
-> **Wiring:** 1 + 2 → 3 → 4 → (true) 5
->
-> Look good? Say "build it" and I'll ship it.
-
-## Turn 2 — after the user confirms
-
-On "build it" / "yes" / "ship":
-
 ```
-workflow_build_from_spec({
-  name: "temp-gap-alert",
-  trigger: { type: "cron", config: { expression: "*/15 * * * *" } },
-  nodes: [
-    { id: "n1", type: "fetch_url", label: "Outdoor weather", config: { url: "https://api.openweathermap.org/..." } },
-    { id: "n2", type: "ha_query_state", label: "Indoor sensor", config: { entityId: "sensor.living_room_temp" } },
-    { id: "n3", type: "transform", label: "Compute gap", config: { expression: "Math.abs(input.outdoor - input.indoor)" } },
-    { id: "n4", type: "conditional", label: "Gap ≥ 8°?", config: { expression: "input.gap >= 8" } },
-    { id: "n5", type: "whatsapp", label: "Alert John", config: { to: "+<JOHN_WHATSAPP_MSISDN>", message: "Indoor/outdoor gap is {{input.gap}}°C right now" } }
-  ],
-  edges: [
-    { from: "trigger", to: "n1" },
-    { from: "n1", to: "n3" },
-    { from: "n2", to: "n3" },
-    { from: "n3", to: "n4" },
-    { from: "n4", to: "n5", sourceHandle: "true" }
-  ]
+workflow_generate({
+  prompt: "Check the weather and the temp in my house, and send me a WhatsApp when the difference is greater than 8 degrees."
 })
 ```
 
-Then paste `data.summaryMarkdown` verbatim as your reply.
+Pass his own words. Add only facts you had to look up, such as which sensor is
+the one in the living room. The workflow is judged against this text, so a
+detail you invent becomes something it has to do.
+
+The build writes the steps, runs them with sends held back, compares what came
+out with what he asked, mends it up to twice, and switches it on if it passes.
+
+**It passed** (`verification.passed` and `switchedOn` both true):
+
+> It's on. Every 15 minutes it compares the living room with the forecast and
+> messages you when they're more than 8°C apart. In the test the gap was 5.2°C,
+> so it wouldn't have sent anything.
+
+**It did not pass** (`switchedOn` false): say what is missing, mend it, and
+finish it.
+
+```
+workflow_amend({ workflowId, reason: "The sensor name was wrong", ops: [ … ] })
+workflow_finish({ workflowId, request: "<the same words as before>" })
+```
 
 Notes that hold regardless of this example:
 
-- `workflow_build_from_spec` does the whole build in ONE call. Don't chain
-  `workflow_add_node` / `workflow_add_edge` to build a canvas.
-- To AMEND a canvas that already exists, use `workflow_amend` — it is one
-  transaction, so a four-part rewire cannot half-land.
-- Edge ids are per-canvas. Never carry ids over from an earlier chat; read them
-  with `workflow_inspect`.
+- `workflow_build_from_spec` is for steps he dictated. It goes through the same
+  test and comparison, so pass his words as `request`.
+- To change a workflow that already exists, give `workflow_generate` its
+  `workflowId` and the change in his words. It edits; it never rebuilds.
+- Never add steps one at a time and then set a schedule: that skips the test.
+- Edge ids are per-workflow. Read them with `workflow_inspect`; never carry them
+  over from an earlier chat.

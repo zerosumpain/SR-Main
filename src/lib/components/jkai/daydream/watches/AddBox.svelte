@@ -45,9 +45,9 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ description: text.trim(), cron: cron ?? undefined }),
       });
-      const out: { error?: string; monitor?: { cron?: string } } = await res.json().catch(() => ({}));
+      const out: { error?: string } = await res.json().catch(() => ({}));
       if (res.ok) {
-        made = `Set up. It looks ${howOften(out.monitor?.cron ?? cron ?? '').replace(/^./, (c) => c.toLowerCase())}.`;
+        made = 'Setting it up. It is tried out first, and starts by itself once it works. You can leave this page.';
         done();
         await invalidateAll();
       } else failed = `That watch was not set up. ${out.error ?? 'Try again in a minute.'}`;

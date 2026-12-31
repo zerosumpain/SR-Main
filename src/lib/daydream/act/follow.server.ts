@@ -286,7 +286,7 @@ export async function startWatch(thoughtId: string, description: unknown, now = 
   const { createMonitor } = await import('$lib/monitors/monitors.server');
   let marker;
   try {
-    marker = await createMonitor(`${desc} (From a daydream note: ${noteHref(thoughtId)})`, undefined);
+    marker = await createMonitor(`${desc} (From a daydream note: ${noteHref(thoughtId)})`, undefined, { background: true });
   } catch (err) {
     return { ok: false, reason: String(err instanceof Error ? err.message : err).slice(0, 240) };
   } finally {
@@ -295,7 +295,7 @@ export async function startWatch(thoughtId: string, description: unknown, now = 
   return onNote(thoughtId, async (tx, row) => {
     const data: WatchData = { workflowId: marker.workflowId, description: desc, stoppedAt: null };
     await store(tx, row, 'watch', 'Watching', data, now);
-    return { ok: true, message: `Watching — it checks on “${marker.cron}”.`, href: '/jkai/daydreams/watches' };
+    return { ok: true, message: 'Setting it up. It is tried out first and starts by itself once it works.', href: '/jkai/daydreams/watches' };
   });
 }
 

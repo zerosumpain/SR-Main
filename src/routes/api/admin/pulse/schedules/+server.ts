@@ -3,10 +3,11 @@ import type { RequestHandler } from './$types';
 import { db } from '$lib/db';
 import { workflowSchedules, workflows } from '$lib/db/schema';
 import { eq, inArray, asc } from 'drizzle-orm';
+import { cronOf, setWorkflowSchedule } from '$lib/workflows-client/build';
 
 /**
  * GET — list all workflow_schedules joined with their workflow name.
- * PATCH — toggle enabled; the Workflows worker reconciles the change.
+ * PATCH — toggle enabled, through SR-Workflows, which owns when a workflow runs.
  */
 export const GET: RequestHandler = async () => {
   const schedules = await db
@@ -26,7 +27,7 @@ export const GET: RequestHandler = async () => {
       workflowId: s.workflowId,
       workflowName: nameById[s.workflowId] ?? '(unknown)',
       type: s.type,
-      expression: (s.config as { expression?: string } | null)?.expression ?? null,
+      expression: cronOf(s),
       enabled: s.enabled,
       lastRunAt: s.lastRunAt,
       nextRunAt: s.nextRunAt,
@@ -42,14 +43,9 @@ export const PATCH: RequestHandler = async ({ request }) => {
     throw error(400, 'id (string) and enabled (boolean) required');
   }
 
-  const [row] = await db
-    .update(workflowSchedules)
-    .set({ enabled })
-    .where(eq(workflowSchedules.id, id))
-    .returning();
+  const [row] = await db.select({ workflowId: workflowSchedules.workflowId }).from(workflowSchedules).where(eq(workflowSchedules.id, id)).limit(1);
   if (!row) throw error(404, 'schedule not found');
-
-  // SR-Workflows reconciles this durable change within one minute.
+  await setWorkflowSchedule(row.workflowId, { enabled }, { actor: 'owner', reason: enabled ? 'Switched on from the live page.' : 'Switched off from the live page.' });
 
   return json({ ok: true, id, enabled });
 };

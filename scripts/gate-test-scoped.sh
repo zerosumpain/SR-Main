@@ -60,6 +60,12 @@ if [ "${#FILES[@]}" -eq 0 ]; then
   exec npm run gate:test
 fi
 
+# The selector says how many it chose. Fewer arriving means the list was cut short.
+if [ "${#FILES[@]}" -ne "${REASON%% *}" ]; then
+  echo "==> selector chose ${REASON} but ${#FILES[@]} arrived — running the whole suite" >&2
+  exec npm run gate:test
+fi
+
 echo "==> scoped run: ${REASON}"
 printf '    %s\n' "${FILES[@]}" | head -12
 [ "${#FILES[@]}" -gt 12 ] && echo "    … and $(( ${#FILES[@]} - 12 )) more"

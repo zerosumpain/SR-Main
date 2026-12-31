@@ -1,42 +1,23 @@
-// Natural-language Monitors — "watch X, tell me when Y". createMonitor turns a
-// description into a SCHEDULED workflow (via the existing generator), attaches a
-// cron schedule (the generate path does not create the schedule row itself), and
-// records a marker in the `monitors` datastore collection so the /jkai/daydreams/watches
-// page can list + manage them. SERVER ONLY (generator + DB + scheduler).
+// Natural-language Monitors — "watch X, tell me when Y". createMonitor has
+// SR-Workflows build it: made switched off, test-run, compared with what was
+// asked for, and only then switched on. A marker in the `monitors` datastore
+// collection lets /jkai/daydreams/watches list and manage it. SERVER ONLY.
+//
+// Until 2026-12-31 this file saved the generator's first answer itself, switched
+// on, with no check and no run. It writes no workflow or schedule rows now.
 import { describeSearches } from '$lib/deepdive/search-choice';
 import { db } from '$lib/db';
-import { workflows, workflowNodes, workflowEdges, workflowSchedules, workflowRuns, nodeExecutions } from '$lib/db/schema';
+import { workflowSchedules, workflowRuns, nodeExecutions } from '$lib/db/schema';
 import { eq, desc, inArray } from 'drizzle-orm';
+import { buildWorkflow, cronOf, setWorkflowSchedule, type ChangedBy } from '$lib/workflows-client/build';
+import { buildStates } from '$lib/workflows-client/build-state.server';
 import { ensureCollection, upsertRecord, queryRecords, deleteRecord, DatastoreError } from '$lib/datastore';
 
 // Re-exported so nothing that already imported it from here had to change.
 export { MONITORS_COLLECTION } from '$lib/constants/monitors';
 import { MONITORS_COLLECTION } from '$lib/constants/monitors';
-import { slugify } from '$lib/canvas/slug';
 const ACTOR = 'jkai';
 const DEFAULT_CRON = '0 */6 * * *'; // every 6 hours when the description gives no cadence
-
-/**
- * Allocate a unique `canvas:<slug>` workflow name for a new monitor.
- *
- * The canvas index (SR-Workflows) lists workflows by the `canvas:` prefix, so a
- * monitor without it would be invisible there. Moved here from the deleted
- * `$lib/canvas/adapter.server` (2026-10-02), whose only other callers were the
- * extracted Canvas routes. Clips the slug to 40 chars and appends `-2`, `-3`…
- * on collision; falls back to a uuid-derived slug if the seed slugifies to empty.
- */
-async function allocateCanvasName(seed: string): Promise<{ name: string; slug: string }> {
-  const nameFor = (slug: string) => `canvas:${slug}`;
-  const baseSlug = (slugify(seed) || `canvas-${crypto.randomUUID().slice(0, 8)}`).slice(0, 40);
-  let slug = baseSlug;
-  for (let attempt = 2; attempt <= 100; attempt++) {
-    const [clash] = await db.select({ id: workflows.id }).from(workflows).where(eq(workflows.name, nameFor(slug)));
-    if (!clash) return { name: nameFor(slug), slug };
-    slug = `${baseSlug}-${attempt}`;
-  }
-  slug = `${baseSlug}-${crypto.randomUUID().slice(0, 8)}`;
-  return { name: nameFor(slug), slug };
-}
 
 export interface MonitorMarker {
   workflowId: string;
@@ -47,7 +28,15 @@ export interface MonitorMarker {
   /** ISO timestamp until which the monitor is snoozed (schedule disabled).
    *  listMonitors lazily re-enables once past. Absent/null = not snoozed. */
   snoozeUntil?: string | null;
-  /** The web searches the watch makes as it was built: which service, what each costs, and why. */
+}
+
+/** A watch as it was just made. `on` is false when it did not pass, or is still being built. */
+export interface NewMonitor extends MonitorMarker {
+  on: boolean;
+  building: boolean;
+  /** What it does and when, or why it was left off. */
+  words: string;
+  /** The web searches it makes: which service, what each costs, and why. */
   searches?: Array<{ step: string; search: string }>;
 }
 
@@ -63,6 +52,9 @@ export interface MonitorStatus extends MonitorMarker {
   lastRunAt: string | null;
   nextRunAt: string | null;
   lastStatus: string | null;
+  /** Being built and tested now, or why it was never switched on. */
+  building: boolean;
+  problem: string | null;
   hits: MonitorHit[];
   url: string;
 }
@@ -115,89 +107,55 @@ function baseUrl(): string {
   return (process.env.PUBLIC_SITE_URL || 'https://strangeramblings.com').replace(/\/+$/, '');
 }
 
+/** The shape of a watch, for the generator. What he asked for is passed separately and is what the result is judged against. */
+const WATCH_SHAPE =
+  'This is a recurring WATCH: it runs on a schedule and tells the owner when something of interest turns up. ' +
+  'Fetch or check the relevant source, keep only genuinely new items (use a dedupe step), and send a message only when there is something new.';
+
 /**
- * Build a monitor from a natural-language description: generate the workflow,
- * persist it as a new canvas, attach a cron schedule, and record a marker.
- * `onProgress` surfaces the generator's planning steps. Returns the marker.
+ * Build a watch from a description. `background` answers as soon as the canvas
+ * exists and lets the build run on, for a web page: a request is cut off at about
+ * 100 seconds and a build that is tested can take longer. Its result is then on
+ * the Watches page.
  */
 export async function createMonitor(
   description: string,
   cron: string | undefined,
-  onProgress?: (text: string) => void,
-): Promise<MonitorMarker> {
+  opts: { by?: ChangedBy; background?: boolean; emit?: (text: string) => void } = {},
+): Promise<NewMonitor> {
   const desc = (description ?? '').trim();
   if (!desc) throw new Error('description is required');
-
-  const { generateWorkflow } = await import('$lib/workflows-client/generate');
-  const emit = onProgress ?? (() => {});
-
-  // Nudge the generator toward the monitor shape (recurring check → notify).
-  const prompt =
-    `Build a recurring MONITOR workflow that runs on a schedule and notifies me when something of interest is found. ` +
-    `It should: fetch/check the relevant source, keep only genuinely new items (use a dedupe step), and send me a WhatsApp message only when there is something new. ` +
-    `Monitor request: ${desc}`;
-
-  const result = await generateWorkflow(prompt, null, (t) => emit(t.trimEnd()));
-  if (result.followUp) throw new Error(`The monitor needs clarification: ${result.followUp}`);
-  const workflow = result.workflow;
-  if (!workflow || workflow.nodes.length === 0) {
-    throw new Error('Could not generate a monitor workflow from that description — try being more specific about what to watch and when.');
-  }
-
-  const { name: canvasName, slug } = await allocateCanvasName(workflow.name || `monitor: ${desc.slice(0, 40)}`);
-
-  // Prefer an explicit cron; else the generator's cron trigger; else the default.
-  const genCron =
-    workflow.trigger?.type === 'cron'
-      ? (workflow.trigger.config?.expression as string | undefined) ?? (workflow.trigger.config?.cron as string | undefined)
-      : undefined;
-  let effectiveCron = (cron ?? genCron ?? DEFAULT_CRON).trim();
-  // Validate BEFORE persisting — an invalid expression would make `new Cron()`
-  // throw at registration time: the monitor would report as created but never
-  // fire, and the poison row would break scheduler boot for later schedules.
-  try {
+  if (cron) {
     const { Cron } = await import('croner');
-    new Cron(effectiveCron, { paused: true }).stop();
-  } catch {
-    if (cron) throw new Error(`"${cron}" is not a valid cron expression (e.g. "0 8 * * *" = daily at 8am).`);
-    // A generator-produced bad cron falls back to the safe default.
-    console.warn(`[monitors] generated cron "${effectiveCron}" invalid — using default ${DEFAULT_CRON}`);
-    effectiveCron = DEFAULT_CRON;
-  }
-
-  const workflowId = await db.transaction(async (tx) => {
-    const [row] = await tx
-      .insert(workflows)
-      .values({
-        name: canvasName,
-        description: workflow.description || desc,
-        trigger: { type: 'cron', config: { expression: effectiveCron } },
-      })
-      .returning();
-    await tx.insert(workflowNodes).values(
-      workflow.nodes.map((n) => ({ id: n.id, workflowId: row.id, type: n.type, position: n.position, config: n.config, label: n.label })),
-    );
-    if (workflow.edges.length > 0) {
-      await tx.insert(workflowEdges).values(
-        workflow.edges.map((e) => ({ id: e.id, workflowId: row.id, sourceNodeId: e.sourceNodeId, targetNodeId: e.targetNodeId, sourceHandle: e.sourceHandle || null, targetHandle: e.targetHandle || null })),
-      );
+    try {
+      new Cron(cron, { paused: true }).stop();
+    } catch {
+      throw new Error(`"${cron}" is not a valid cron expression (e.g. "0 8 * * *" = daily at 8am).`);
     }
-    return row.id;
-  });
+  }
+  const built = await buildWorkflow(
+    {
+      request: desc.slice(0, 8000),
+      guidance: WATCH_SHAPE,
+      cron: cron?.trim() || undefined,
+      defaultCron: DEFAULT_CRON,
+      by: opts.by ?? { actor: 'owner', reason: `Asked for: ${desc.slice(0, 200)}` },
+      ...(opts.background ? { background: true } : {}),
+    },
+    opts.emit,
+  );
+  if (built.status === 'question') throw new Error(`The monitor needs clarification: ${built.question}`);
+  if (built.status === 'nothing') throw new Error(built.error);
 
-  // Attach + register the cron schedule (the generate path skips the schedule row).
-  const [schedule] = await db
-    .insert(workflowSchedules)
-    .values({ workflowId, type: 'cron', config: { expression: effectiveCron } })
-    .returning();
-  // The Workflows worker reconciles this durable schedule change.
-
-  const marker: MonitorMarker = { workflowId, slug, description: desc, cron: effectiveCron, createdAt: new Date().toISOString() };
-  const searches = describeSearches(workflow.nodes);
+  const { workflowId, slug } = built;
+  const [sched] = await db.select().from(workflowSchedules).where(eq(workflowSchedules.workflowId, workflowId)).limit(1);
+  const marker: MonitorMarker = { workflowId, slug, description: desc, cron: cronOf(sched) ?? cron ?? '', createdAt: new Date().toISOString() };
   await ensureMonitorsCollection();
   await upsertRecord(MONITORS_COLLECTION, { key: workflowId, data: marker as unknown as Record<string, unknown> }, ACTOR);
+  if (built.status === 'building') return { ...marker, on: false, building: true, words: 'It is being built and tested. It starts by itself once it has passed.' };
   // Said once, when it is built. Not kept on the marker: the steps can be edited later.
-  return searches.length ? { ...marker, searches } : marker;
+  const searches = describeSearches(built.nodes);
+  return { ...marker, on: built.verdict.on, building: false, words: built.verdict.words, ...(searches.length ? { searches } : {}) };
 }
 
 /** List monitors joined with their schedule state + latest run status.
@@ -227,7 +185,7 @@ async function wakeLapsed(markers: MonitorMarker[]): Promise<number> {
   for (const m of markers) {
     if (!m.snoozeUntil || new Date(m.snoozeUntil).getTime() > Date.now()) continue;
     try {
-      await setMonitorEnabled(m.workflowId, true);
+      await setMonitorEnabled(m.workflowId, true, { actor: 'system', reason: 'The quiet spell he asked for is over.' });
       m.snoozeUntil = null;
       await upsertRecord(MONITORS_COLLECTION, { key: m.workflowId, data: m as unknown as Record<string, unknown> }, ACTOR);
       woken++;
@@ -258,6 +216,7 @@ export async function listMonitors(opts: { readOnly?: boolean } = {}): Promise<M
     ? await db.select().from(workflowSchedules).where(inArray(workflowSchedules.workflowId, ids))
     : [];
   const schedByWf = new Map(scheds.map((s) => [s.workflowId, s]));
+  const states = await buildStates(ids);
 
   return Promise.all(
     markers.map(async (m) => {
@@ -271,8 +230,13 @@ export async function listMonitors(opts: { readOnly?: boolean } = {}): Promise<M
           .limit(1),
         getMonitorHits(m.workflowId),
       ]);
+      const state = states.get(m.workflowId);
       return {
         ...m,
+        cron: cronOf(sched) ?? m.cron,
+        building: state?.building ?? false,
+        // Once it has run by itself, how its first build went no longer matters.
+        problem: sched?.enabled || sched?.lastRunAt ? null : (state?.problem ?? null),
         enabled: sched?.enabled ?? false,
         scheduleId: sched?.id ?? null,
         lastRunAt: sched?.lastRunAt ? sched.lastRunAt.toISOString() : null,
@@ -285,11 +249,12 @@ export async function listMonitors(opts: { readOnly?: boolean } = {}): Promise<M
   );
 }
 
-export async function setMonitorEnabled(workflowId: string, enabled: boolean): Promise<{ ok: boolean }> {
+const HIS_SWITCH: ChangedBy = { actor: 'owner', reason: '' };
+
+export async function setMonitorEnabled(workflowId: string, enabled: boolean, by: ChangedBy = HIS_SWITCH): Promise<{ ok: boolean }> {
   const [sched] = await db.select().from(workflowSchedules).where(eq(workflowSchedules.workflowId, workflowId)).limit(1);
   if (!sched) return { ok: false };
-  await db.update(workflowSchedules).set({ enabled }).where(eq(workflowSchedules.id, sched.id));
-  // The Workflows worker reconciles this durable schedule change.
+  if (sched.enabled !== enabled) await setWorkflowSchedule(workflowId, { enabled }, { ...by, reason: by.reason || (enabled ? 'Turned on from Watches.' : 'Turned off from Watches.') });
   return { ok: true };
 }
 
@@ -317,13 +282,13 @@ export async function snoozeMonitor(workflowId: string, hours: number): Promise<
   const until = new Date(Date.now() + hours * 3600_000).toISOString();
   marker.snoozeUntil = until;
   await upsertRecord(MONITORS_COLLECTION, { key: workflowId, data: marker as unknown as Record<string, unknown> }, ACTOR);
-  await setMonitorEnabled(workflowId, false);
+  await setMonitorEnabled(workflowId, false, { actor: 'system', reason: `He asked for quiet until ${until.slice(0, 16).replace('T', ' ')}.` });
   return { ok: true, snoozeUntil: until };
 }
 
 /** Remove the monitor marker + disable its schedule (the workflow itself is kept). */
 export async function deleteMonitor(workflowId: string): Promise<{ deleted: boolean }> {
-  await setMonitorEnabled(workflowId, false);
+  await setMonitorEnabled(workflowId, false, { actor: 'owner', reason: 'He removed this watch.' });
   try {
     await deleteRecord(MONITORS_COLLECTION, { key: workflowId }, ACTOR);
     return { deleted: true };
