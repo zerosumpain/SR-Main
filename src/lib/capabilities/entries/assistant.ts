@@ -201,7 +201,7 @@ export const ASSISTANT_ENTRIES: CapabilityEntry[] = [
     // Spending words (PayPal, transactions, receipts, refunds) belong to `money`:
     // its ledger has already joined those feeds. This is the way to the raw ones.
     keywords: [String.raw`\bapis?\b|data\s+sources?|live\s+data|current\s+(?:figures?|stats?|numbers?|data|values?)|latest\s+(?:figures?|stats?|numbers?|data)|external\s+data|fetch\s+(?:live|current)\s+data|\btruelayer\b|\bopen\s+banking\b|\binvoices?\b|\bbilling\b`],
-    pages: ['/jkai/sources'],
+    pages: ['/admin/connections'],
     memberSafe: false,
   },
   {

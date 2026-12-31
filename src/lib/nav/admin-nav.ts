@@ -78,8 +78,6 @@ export const ADMIN_SECTIONS: AdminSection[] = [
     ],
     [
       { label: 'WhatsApp', href: '/whatsapp/connection', blurb: 'Pair the phone again.' },
-      { label: 'Personal data', href: '/jkai/sources', blurb: 'The feeds about you, what each brings in, and their switches.' },
-      { label: 'Evidence', href: '/jkai/activity', blurb: 'What the site believes you did, and why.' },
     ],
   ),
   section(
@@ -97,7 +95,6 @@ export const ADMIN_SECTIONS: AdminSection[] = [
       { label: 'jkai’s factory', href: '/jkai/factory', blurb: 'What is running for you, what is next and what is stuck.' },
       { label: 'Improvement', href: '/jkai/develop/improvement', blurb: 'What the nightly run made, and whether it is used.' },
       { label: 'Workflow doctor', href: '/jkai/develop/doctor', blurb: 'What broke overnight, and what was done about it.' },
-      { label: 'Data access', href: '/jkai/settings/data-access', blurb: 'What jkai may read about you.' },
     ],
   ),
   section('usage', 'Usage', [
@@ -212,7 +209,7 @@ export const ADMIN_ROUTE_REDIRECTS: Record<string, string> = {
   '/admin/ai/apis': '/admin/connections/credentials',
   '/admin/connections/gmail': '/admin/connections',
   '/admin/connections/health': '/admin/connections',
-  '/admin/connections/catalog': '/jkai/sources',
+  '/admin/connections/catalog': '/admin/connections',
   '/admin/health': '/admin/connections',
   '/admin/files': '/drive',
   '/admin/connections/files': '/drive',

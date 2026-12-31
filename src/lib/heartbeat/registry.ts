@@ -18,7 +18,6 @@ import { daydreamSiteReview } from './activities/daydream-site-review';
 import { daydreamStaleSweep } from './activities/daydream-stale-sweep';
 import { daydreamMemory } from './activities/daydream-memory';
 import { daydreamImprove } from './activities/daydream-improve';
-import { activitySync } from './activities/activity-sync';
 import { alexaSignalsSync, alexaVoiceSync, alexaVoiceTopics } from './activities/alexa-voice';
 import { daydreamBrief } from './activities/daydream-brief';
 import { daydreamNews } from './activities/daydream-news';
@@ -62,7 +61,6 @@ const handlers: ActivityHandler[] = [
   daydreamStaleSweep,
   daydreamMemory,
   daydreamImprove,
-  activitySync,
   alexaVoiceSync,
   alexaSignalsSync,
   alexaVoiceTopics,

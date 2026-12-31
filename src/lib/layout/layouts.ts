@@ -100,7 +100,7 @@ export const LAYOUTS: Record<LayoutName, LayoutDef> = {
   },
   column: {
     intent: 'One centred column of panels and forms, inside the page measure. The admin and tool default.',
-    suits: ['/admin/connections/credentials', '/admin/connections/scraper', '/capture', '/jkai/settings/data-access'],
+    suits: ['/admin/connections/credentials', '/admin/connections/scraper', '/capture'],
     columns: ['minmax(0, 1fr)'],
     rows: [['tools'], ['summary'], ['nav'], ['main'], ['aside']],
     sections: 'stacked',
@@ -126,7 +126,7 @@ export const LAYOUTS: Record<LayoutName, LayoutDef> = {
   },
   index: {
     intent: 'A rail on the left to steer by (contents, filters, sub-pages) and the content beside it.',
-    suits: ['/privacy', '/tos', '/design', '/jkai/sources'],
+    suits: ['/privacy', '/tos', '/design'],
     columns: ['var(--layout-rail)', 'minmax(0, 1fr)'],
     rows: [
       ['nav', 'tools'],
@@ -247,7 +247,7 @@ export const LAYOUTS: Record<LayoutName, LayoutDef> = {
   },
   timeline: {
     intent: 'Things in time order: a line down the left with each dated section hung off it.',
-    suits: ['/releases', '/jkai/activity', '/jkai/daydreams/briefing'],
+    suits: ['/releases', '/jkai/daydreams/briefing'],
     columns: ['minmax(0, 1fr)', 'var(--layout-aside)'],
     rows: [
       ['tools', 'tools'],

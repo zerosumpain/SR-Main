@@ -21,7 +21,7 @@ const NEITHER = words(`
   workflow_describe_node workflow_list_node_types`);
 
 const PRIVATE = words(`
-  activity_get activity_search activity_sources activity_summary alexa_home_signals alexa_voice_search alexa_voice_summary
+  alexa_home_signals alexa_voice_search alexa_voice_summary
   ambitions api_integration_list api_search api_secrets_list blog_get blog_list connector_status develop_quote develop_status
   estate_status event_monitor_list family_alarm_status followup_status forecast_history gmail_list_accounts gmail_list_labels
   ha_find ha_get_history ha_query_state ha_render_template health_activities health_hub health_readiness health_series

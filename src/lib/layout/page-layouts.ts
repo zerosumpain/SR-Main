@@ -121,8 +121,6 @@ export const PAGE_LAYOUTS: Record<string, LayoutChoice> = {
   //     DsVocab box, so a gridded layout would pad twice or see one child. The
   //     grid batches (B9) take that padding off; choose then (sources and
   //     activity → ledger, backlog → board).
-  '/jkai/activity': { layout: 'stream' },
-  '/jkai/activity/[id]': { layout: 'stream' },
   '/jkai/daydreams': { layout: 'stream' },
   '/jkai/daydreams/briefing': { layout: 'stream' },
   '/jkai/daydreams/briefing/[day]': { layout: 'stream' },
@@ -132,10 +130,6 @@ export const PAGE_LAYOUTS: Record<string, LayoutChoice> = {
   '/jkai/develop/doctor': { layout: 'stream' },
   '/jkai/develop/improvement': { layout: 'stream' },
   '/jkai/notes': { layout: 'stream' },
-  '/jkai/settings/data-access': { layout: 'stream' },
-  '/jkai/sources': { layout: 'stream' },
-  '/jkai/sources/connections/[id]': { layout: 'stream' },
-  '/jkai/sources/onboard': { layout: 'stream' },
 };
 
 export const DEFAULT_LAYOUT: LayoutChoice = { layout: 'stream' };

@@ -15,8 +15,8 @@ import { OWNER_INTEL_SCOPE, type IntelScope } from '$lib/intel-client/scope';
 import type { AreaAccess } from '$lib/server/area-predicates';
 import { listCollections, queryRecords } from '$lib/datastore';
 
-export type KnowledgeSource = 'notes' | 'entities' | 'files' | 'research' | 'memory' | 'datastore' | 'activity';
-export const ALL_SOURCES: KnowledgeSource[] = ['notes', 'entities', 'files', 'research', 'memory', 'datastore', 'activity'];
+export type KnowledgeSource = 'notes' | 'entities' | 'files' | 'research' | 'memory' | 'datastore';
+export const ALL_SOURCES: KnowledgeSource[] = ['notes', 'entities', 'files', 'research', 'memory', 'datastore'];
 
 export interface KnowledgeHit {
   source: KnowledgeSource;
@@ -40,8 +40,8 @@ export interface KnowledgeSearchOptions {
   /**
    * A member's recall: only what they may already read. Omitted = the owner's
    * reach (every store). Given, the intel branches search `intel` (skipped when
-   * null), research searches `research` (skipped when null), and files, memory,
-   * datastore and activity — all the owner's own — are never searched.
+   * null), research searches `research` (skipped when null), and files, memory
+   * and datastore — all the owner's own — are never searched.
    */
   reader?: { intel: IntelScope | null; research: AreaAccess | null };
   /** Leave out research that may say what is in the owner's files: for any reader but him in his own chat. */
@@ -213,19 +213,6 @@ async function branchDatastore(
   return hits;
 }
 
-async function branchActivity(query: string, limit: number): Promise<KnowledgeHit[]> {
-  const { loadActivitySources } = await import('$lib/activity/policy/source-context.server');
-  const { searchActivityEvents } = await import('$lib/activity/store/summary.server');
-  const { principalId, sources, overall } = await loadActivitySources();
-  if (overall === 'unavailable') throw new Error('Activity sources are unavailable or not granted');
-  const ids = sources.filter(s => s.grants.activity && s.grants.metadata).map(s => s.id);
-  const results = await searchActivityEvents(principalId, { query, limit, connectionIds: ids });
-  const data = { results, coverage: overall };
-  return data.results.map(r => ({ source: 'activity', title: String(r.object?.label ?? r.type),
-    passage: clip(JSON.stringify({ type: r.type, measures: r.measures, occurredAt: r.occurredAt, observedAt: r.observedAt })),
-    score: KEYWORD_SCORE, matchKind: 'keyword', ref: { eventId: r.id, url: `/jkai/activity/${r.id}`, evidenceMode: r.evidenceMode, occurredAt: r.occurredAt, observedAt: r.observedAt, coverage: data.coverage } }));
-}
-
 /**
  * Fan out `query` across every knowledge store in parallel, merge, and rank by
  * score (semantic similarity for files/research, a keyword prior for
@@ -263,7 +250,6 @@ export async function searchKnowledge(
   if (sources.includes('files')) branches.push(['files', withTimeout(branchFiles(query, perSource), 'files')]);
   if (sources.includes('research'))
     branches.push(['research', withTimeout(branchResearch(query, perSource, reader?.research ?? undefined, options.openResearchOnly), 'research')]);
-  if (sources.includes('activity')) branches.push(['activity', withTimeout(branchActivity(query, perSource), 'activity')]);
   if (sources.includes('memory')) branches.push(['memory', withTimeout(branchMemory(query, perSource), 'memory')]);
   if (sources.includes('datastore'))
     branches.push(['datastore', withTimeout(branchDatastore(query, perSource, options.datastoreCollections), 'datastore')]);
@@ -271,7 +257,7 @@ export async function searchKnowledge(
   const settled = await Promise.allSettled(branches.map(([, p]) => p));
 
   const hits: KnowledgeHit[] = [];
-  const counts = { notes: 0, entities: 0, files: 0, research: 0, memory: 0, datastore: 0, activity: 0 } as Record<KnowledgeSource, number>;
+  const counts = { notes: 0, entities: 0, files: 0, research: 0, memory: 0, datastore: 0 } as Record<KnowledgeSource, number>;
   const errors: Partial<Record<KnowledgeSource, string>> = {};
 
   settled.forEach((res, i) => {

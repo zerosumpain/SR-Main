@@ -65,7 +65,6 @@ export const MEMBER_FORBIDDEN_TOOLSETS = [
   'apis',
   'apple-calendar',
   'health',
-  'activity',
   'blog',
   'diagnostics',
   'daydream',

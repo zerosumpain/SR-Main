@@ -7,7 +7,6 @@ describe('what came of a pass', () => {
   it('is nothing for the passes that find nothing to do, so they leave no row', () => {
     expect(cameOf('household-live', ok({ companion: { written: 40 } }, 'companion: 40 written'))).toBeNull();
     expect(cameOf('daydream-observe', ok({ parents: { sent: 0, owed: 0 }, watch: { raised: 0 } }))).toBeNull();
-    expect(cameOf('activity-sync', ok({ processed: 0 }))).toBeNull();
     expect(cameOf('wishlist-sweep', ok({ checked: [{ events: 0 }] }))).toBeNull();
     expect(cameOf('news-pulse', ok())).toBeNull();
     expect(cameOf('daydream-mail', { outcome: 'skipped', summary: 'nothing waiting' })).toBeNull();

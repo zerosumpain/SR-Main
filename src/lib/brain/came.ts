@@ -68,7 +68,6 @@ const BY_JOB: Record<string, (d: Bag, r: PassResult) => Came | null> = {
   'daydream-places': (d) => counted(num(d.created), 'new place', 'new places', 'place'),
   'forecast-nightly': () => ({ detail: 'Checked against what happened', made: things(1, 'forecast', 'The family forecast') }),
   'daydream-features': (d) => (num(d.written) ? { detail: `${plural(num(d.written), 'day')} added up`, made: things(1, 'days', 'The figures for each day') } : null),
-  'activity-sync': (d) => counted(num(d.processed), 'job done', 'jobs done', 'activity'),
   'daydream-bank': (d) => counted(num(d.written), 'new payment', 'new payments', 'payment'),
   'alexa-voice-sync': (d) => counted(num(d.inserted), 'new line', 'new lines', 'line'),
   'alexa-signals-sync': (d) => counted(num(d.inserted), 'change in the house', 'changes in the house', 'reading'),

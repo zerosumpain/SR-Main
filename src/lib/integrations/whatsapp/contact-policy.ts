@@ -97,14 +97,6 @@ export const CAPABILITIES: readonly Capability[] = [
 		tools: ['ha_find', 'ha_query_state', 'ha_get_history', 'alexa_home_signals'],
 	},
 	{
-		id: 'activity',
-		label: 'What John has been up to',
-		description: 'Your activity log: workouts, places, what you have been doing.',
-		minLevel: 'trusted',
-		defaultOn: [],
-		tools: ['activity_get', 'activity_search', 'activity_summary'],
-	},
-	{
 		id: 'health',
 		label: 'Health and training',
 		description: 'Sleep, readiness, training load and route planning.',
