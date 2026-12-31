@@ -13,9 +13,9 @@ export const POST: RequestHandler = async ({ request }) => {
   const description = typeof body.description === 'string' ? body.description : '';
   if (!description.trim()) return json({ error: 'description is required' }, { status: 400 });
   const cron = typeof body.cron === 'string' && body.cron.trim() ? body.cron.trim() : undefined;
-  // Generation can take a while; bound it so the request cannot hang forever.
+  // It is built and tested behind this answer; the page shows how it gets on.
   try {
-    const marker = await createMonitor(description, cron);
+    const marker = await createMonitor(description, cron, { background: true });
     return json({ monitor: marker });
   } catch (err) {
     return json({ error: err instanceof Error ? err.message : 'create failed' }, { status: 500 });

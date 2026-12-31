@@ -1,5 +1,5 @@
 {
-  "version": "c1-bde3e93c",
+  "version": "c1-637d954b",
   "capabilities": [
     {
       "id": "discovery",
@@ -701,7 +701,7 @@
     {
       "id": "workflows",
       "title": "Workflows",
-      "blurb": "Workflow automation — create, inspect, edit nodes/edges/schedules, and amend an existing canvas in one atomic, audited change (workflow_amend); say how past runs went: what each checked, found and sent, and what failed (workflow_history); run one, stop a run, answer one that has paused to ask, and keep or drop a repair it made to itself",
+      "blurb": "Workflow automation — build one that is tested and compared with what was asked for before it is switched on (workflow_generate, workflow_finish); inspect, edit nodes/edges/schedules, and amend an existing canvas in one atomic, audited change (workflow_amend); say how past runs went: what each checked, found and sent, and what failed (workflow_history); run one, stop a run, answer one that has paused to ask, and keep or drop a repair it made to itself",
       "app": "workflows",
       "repo": "SR-Workflows",
       "status": "live",
@@ -741,6 +741,7 @@
         "workflow_clear_data_store",
         "workflow_lint",
         "workflow_generate",
+        "workflow_finish",
         "node_call"
       ],
       "host": "workflows",

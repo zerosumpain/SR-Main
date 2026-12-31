@@ -43,7 +43,8 @@
 
   function status(m: MonitorStatus): string {
     if (snoozed(m)) return `Quiet until ${stamp(m.snoozeUntil)}`;
-    if (!m.enabled) return 'Turned off';
+    if (m.building) return 'Being set up and tried out';
+    if (!m.enabled) return m.problem ? 'Not switched on' : 'Turned off';
     if (m.lastStatus === 'failed') return m.lastRunAt ? `Could not look ${ago(m.lastRunAt)}` : 'Could not look last time';
     return m.lastRunAt ? `Looked ${ago(m.lastRunAt)}` : 'Has not looked yet';
   }
@@ -70,9 +71,10 @@
             </ul>
           </details>
         {/if}
+        {#if m.problem && !m.enabled}<p class="dim bad">{m.problem}</p>{/if}
         <div class="row">
           <p class="dim" class:bad={m.enabled && m.lastStatus === 'failed'}>
-            {status(m)}. {howOften(m.cron)}{#if m.enabled && !snoozed(m) && m.nextRunAt}, next {when(m.nextRunAt)}{/if}.
+            {status(m)}.{#if m.cron} {howOften(m.cron)}{/if}{#if m.enabled && !snoozed(m) && m.nextRunAt}, next {when(m.nextRunAt)}{/if}.
           </p>
           <span class="acts">
             {#if snoozed(m)}

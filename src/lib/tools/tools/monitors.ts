@@ -12,7 +12,7 @@ register({
   effect: 'mutate',
   confirm: 'never',
   description:
-    'Create a MONITOR: turn a "watch X and tell me when Y" request into a recurring scheduled workflow that checks a source, keeps only genuinely new items, and messages you when something new appears. Use when the user wants to be notified about ongoing changes (prices, listings, news, a page, an API). Returns the monitor + its canvas URL, and `searches`: the web searches it will make, which service, what each run costs and why. Tell John those in your answer. May take a while (it generates a workflow).',
+    'Create a MONITOR: turn a "watch X and tell me when Y" request into a recurring scheduled workflow that checks a source, keeps only genuinely new items, and messages you when something new appears. It is tested and compared with what was asked for before it is switched on: read `on` and `words`. Put his own words in `description`, with every place, thing and price he named. Use when the user wants to be notified about ongoing changes (prices, listings, news, a page, an API). Returns the monitor + its canvas URL, and `searches`: the web searches it will make, which service, what each run costs and why. Tell John those in your answer. May take a while (it generates a workflow).',
   parameters: {
     type: 'object',
     properties: {
@@ -28,9 +28,19 @@ register({
     if (!description.trim()) return { success: false, error: 'description is required' };
     const cron = typeof args.cron === 'string' && args.cron.trim() ? args.cron.trim() : undefined;
     try {
-      const marker = await createMonitor(description, cron, ctx?.emit);
+      const attended = ctx?.principal?.attended === true;
+      const marker = await createMonitor(description, cron, {
+        emit: ctx?.emit,
+        by: { actor: attended ? 'owner' : 'jkai', reason: `Asked for: ${description.trim().slice(0, 200)}` },
+      });
       const url = `${(process.env.PUBLIC_SITE_URL || 'https://strangeramblings.com').replace(/\/+$/, '')}/jkai/canvas/${marker.slug}`;
-      return { success: true, data: { ...marker, url, manageUrl: '/jkai/daydreams/watches' } };
+      const data = { ...marker, url, manageUrl: '/jkai/daydreams/watches' };
+      if (marker.on) return { success: true, data };
+      return {
+        success: false,
+        data,
+        error: `${marker.words}. It is saved at ${url} and will NOT look for anything until it is mended. Tell him that plainly. To carry on, mend it with workflow_amend and then call workflow_finish.`,
+      };
     } catch (err) {
       return { success: false, error: err instanceof Error ? err.message : 'monitor_create failed' };
     }

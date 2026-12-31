@@ -26,6 +26,20 @@ const APPROVAL_PARAMETERS =
   required: ['runId'],
 };
 
+const HIS_WORDS =
+  {
+  type: 'string',
+  description: 'His own words asking for this change, quoted. Needed only to change a timing he chose himself. Never write words he did not say.',
+};
+
+const WHY =
+  { type: 'string', description: 'Why, in one plain sentence. Kept with the schedule and shown whenever the workflow is inspected.' };
+
+const WHEN_CONFIG =
+  'For cron, { "expression": "0 8 * * *" } (daily at 8am). Times are Europe/London all year unless you set "timezone" to an IANA zone. ' +
+  'Something asked for once or for a while must END: add "until", local time, e.g. { "expression": "0 11-17 25 9 *", "until": "2026-09-25" } for "today only". ' +
+  'For event, { "eventType": "<a platform event type>" } (optionally "sourceWorkflowId", "filter").';
+
 registerWorkflowTool({
   name: 'workflow_build_from_spec',
   effect: 'mutate',
@@ -34,7 +48,7 @@ registerWorkflowTool({
     'Build a NEW canvas (workflow) from an EXPLICIT JSON spec — name, trigger, nodes, edges. ' +
     'PREFER workflow_generate UNLESS the user dictated exact node types and config: this tool takes your spec verbatim, ' +
     'so every config shape is a guess you are making, whereas workflow_generate grounds itself in the live node registry, ' +
-    'plans, runs a critic round, then verifies and self-heals before saving. Reach for this one when you need precise ' +
+    'plans and runs a critic round. Both are then tested and compared with the request before they are switched on. Reach for this one when you need precise ' +
     'control over an exact DAG the user specified. ' +
     'Use this when the user has confirmed the design you proposed in chat. ' +
     'DESIGN-FIRST WORKFLOW: Before calling this tool, you MUST have written out the design ' +
@@ -61,10 +75,14 @@ registerWorkflowTool({
         type: 'string',
         description: 'One-line human description of what the canvas does.',
       },
+      request: {
+        type: 'string',
+        description: 'What he asked for, as near his own words as you have. The finished canvas is judged against this before it is switched on.',
+      },
       trigger: {
         type: 'object',
         description:
-          'How the workflow fires. type ∈ {manual, cron, webhook, event}. For cron, set config.expression to a 5-field cron string (e.g. "*/15 * * * *"). For event, set config.eventType. For webhook, set config.secret — external callers HMAC-sign timestamp.body with SHA-256.',
+          'How the workflow fires. type ∈ {manual, cron, webhook, event}. For cron, set config.expression to a 5-field cron string (e.g. "*/15 * * * *"), and config.until (2026-09-25) when it was asked for once or for a while. For event, set config.eventType. For webhook, set config.secret — external callers HMAC-sign timestamp.body with SHA-256.',
         properties: {
           type: { type: 'string' },
           config: { type: 'object' },
@@ -106,6 +124,26 @@ registerWorkflowTool({
       },
     },
     required: ['name', 'nodes'],
+  },
+  category: 'Workflows',
+  toolset: 'workflows'
+});
+
+registerWorkflowTool({
+  name: 'workflow_finish',
+  effect: 'mutate',
+  confirm: 'never',
+  description:
+    'Test a workflow, compare it with what was asked for, and switch it on if it passes. Use it after mending a workflow that a build left switched off, or to check that one he already has still does what he wants. ' +
+    'Sending steps are held back in the test, and no step is changed. If it does not pass, it is left as it was: off, or still on if it was already running.',
+  parameters: {
+    type: 'object',
+    properties: {
+      workflowId: { type: 'string', description: 'Workflow ID' },
+      request: { type: 'string', description: 'What he asked for, as near his own words as you have. The workflow is judged against this.' },
+      hisWords: HIS_WORDS,
+    },
+    required: ['workflowId', 'request'],
   },
   category: 'Workflows',
   toolset: 'workflows'
@@ -160,7 +198,7 @@ registerWorkflowTool({
   parameters: {
     type: 'object',
     properties: { id: { type: 'string', description: 'Workflow ID (`workflowId` is accepted too — the toolset uses both spellings)' } },
-    required: ['id'],
+    required: [],
   },
   category: 'Workflows',
   toolset: 'workflows'
@@ -206,7 +244,7 @@ registerWorkflowTool({
   parameters: {
     type: 'object',
     properties: { workflowId: { type: 'string', description: 'Workflow ID (`id` is accepted too — the toolset uses both spellings)' } },
-    required: ['workflowId'],
+    required: [],
   },
   category: 'Workflows',
   toolset: 'workflows'
@@ -223,9 +261,11 @@ registerWorkflowTool({
       id: { type: 'string', description: 'Workflow ID (`workflowId` is accepted too — the toolset uses both spellings)' },
       name: { type: 'string', description: 'New name' },
       description: { type: 'string', description: 'New description' },
-      trigger: { type: 'object', description: 'New trigger config (e.g. {"type":"manual"})' },
+      trigger: { type: 'object', description: 'Only {"type":"webhook","secret":"…"} to start it from a web address, or {"type":"manual"} to start it by hand only. Times and events are set with workflow_add_schedule and workflow_update_schedule.' },
+      reason: WHY,
+      hisWords: HIS_WORDS,
     },
-    required: ['id'],
+    required: [],
   },
   category: 'Workflows',
   toolset: 'workflows'
@@ -238,7 +278,7 @@ registerWorkflowTool({
   description:
     "Update a workflow node's config, label, or type. When changing type, the new type must exist in the node registry. " +
     'To REMOVE a config key entirely (not just set it to a new value), either pass it as `null` in `config` or list its name in `removeConfigKeys`. ' +
-    'Setting a key to `null` and leaving the key in the saved config used to be an LLM trap — now both paths actually delete.',
+    'The change is tried on a copy first and saved only if the workflow is no worse for it.',
   parameters: {
     type: 'object',
     properties: {
@@ -255,6 +295,7 @@ registerWorkflowTool({
       },
       label: { type: 'string', description: 'New label' },
       type: { type: 'string', description: 'New node type — must match a registered type (e.g. "whatsapp", "llm-call", "code-execute"). Use workflow_list_node_types to see all valid types.' },
+      reason: { type: 'string', description: "Why, in the user's own words. Kept with the change." },
     },
     required: ['nodeId'],
   },
@@ -276,7 +317,7 @@ registerWorkflowTool({
       config: { type: 'object', description: 'Node configuration (see node definition for its configSchema)' },
       position: { type: 'object', description: '{ x, y } canvas position', properties: { x: { type: 'number' }, y: { type: 'number' } } },
     },
-    required: ['workflowId', 'type', 'label'],
+    required: ['type', 'label'],
   },
   category: 'Workflows',
   toolset: 'workflows'
@@ -363,7 +404,7 @@ registerWorkflowTool({
       sourceHandle: { type: 'string', description: 'Source handle (e.g. "success", "error"). Omit for default.' },
       targetHandle: { type: 'string', description: 'Target handle. Omit for default.' },
     },
-    required: ['workflowId', 'sourceNodeId', 'targetNodeId'],
+    required: ['sourceNodeId', 'targetNodeId'],
   },
   category: 'Workflows',
   toolset: 'workflows'
@@ -410,7 +451,8 @@ registerWorkflowTool({
   description:
     'Apply several canvas edits as ONE atomic change — the tool to reach for when an amendment is more than a single node config tweak. ' +
     'Rewiring a branch is add-node + remove-edge + add-edge + add-edge; run as separate tool calls a failure halfway leaves a dangling node and a severed branch on a canvas nobody is looking at. Here either all of it lands or none of it does. ' +
-    'Every write is version-checked, audited and visible in the canvas inspector history, and update ops return a before-image you can feed back to workflow_update_node to undo. ' +
+    'The change is tried on a copy first: if it adds a fault or breaks the test run, NOTHING is saved and you are told why. ' +
+    'Every saved change is audited and visible in the canvas inspector history, and update ops return a before-image you can feed back to workflow_update_node to undo. ' +
     'Prefer this over workflow_generate for changing an existing canvas: generate REPLACES the whole graph and loses node ids, run history and layout.',
   parameters: {
     type: 'object',
@@ -436,15 +478,17 @@ registerWorkflowTool({
   name: 'workflow_add_schedule',
   effect: 'mutate',
   confirm: 'never',
-  description: 'Add a cron schedule or an event trigger to a workflow',
+  description: 'Set when a workflow runs, or what event starts it. A workflow has ONE schedule: if it already has one, change that with workflow_update_schedule.',
   parameters: {
     type: 'object',
     properties: {
       workflowId: { type: 'string', description: 'Workflow ID (`id` is accepted too — the toolset uses both spellings)' },
       type: { type: 'string', enum: ['cron', 'event'], description: 'Schedule type: "cron" or "event"' },
-      config: { type: 'object', description: 'Schedule config. For event, { "eventType": "<a platform event type>" } (optionally "sourceWorkflowId"). For cron, set the 5-field cron string as { "expression": "0 8 * * *" } (daily at 8am). "cron" is accepted as an alias. Times are interpreted in Europe/London (so "0 8" means 8am the owner\'s time, all year) unless you set { "timezone": "..." } to an IANA zone.' },
+      config: { type: 'object', description: WHEN_CONFIG },
+      reason: WHY,
+      hisWords: HIS_WORDS,
     },
-    required: ['workflowId', 'type', 'config'],
+    required: ['type', 'config', 'reason'],
   },
   category: 'Workflows',
   toolset: 'workflows'
@@ -454,15 +498,20 @@ registerWorkflowTool({
   name: 'workflow_update_schedule',
   effect: 'mutate',
   confirm: 'never',
-  description: 'Enable/disable a schedule or change its cron config',
+  description:
+    'Change when a workflow runs, when it ends, or switch it on or off. This is the ONLY way to change timing: editing the trigger step does not. ' +
+    'A timing he chose himself is not changed unless he has just asked; workflow_inspect shows who chose it and why under `decisions`. A name such as "weekly-…" is an address, not the timing.',
   parameters: {
     type: 'object',
     properties: {
-      scheduleId: { type: 'string', description: 'Schedule ID' },
+      scheduleId: { type: 'string', description: 'Schedule ID. Or give workflowId instead.' },
+      workflowId: { type: 'string', description: 'Workflow ID, when you do not have the schedule ID.' },
       enabled: { type: 'boolean', description: 'Enable or disable' },
-      config: { type: 'object', description: 'New schedule config' },
+      config: { type: 'object', description: `Only what changes. ${WHEN_CONFIG}` },
+      reason: WHY,
+      hisWords: HIS_WORDS,
     },
-    required: ['scheduleId'],
+    required: ['reason'],
   },
   category: 'Workflows',
   toolset: 'workflows'
@@ -472,11 +521,16 @@ registerWorkflowTool({
   name: 'workflow_remove_schedule',
   effect: 'mutate',
   confirm: 'never',
-  description: 'Remove a schedule from a workflow',
+  description: 'Take a workflow\'s schedule away, so it runs only when started by hand. To stop it for now, use workflow_update_schedule with enabled false.',
   parameters: {
     type: 'object',
-    properties: { scheduleId: { type: 'string', description: 'Schedule ID' } },
-    required: ['scheduleId'],
+    properties: {
+      scheduleId: { type: 'string', description: 'Schedule ID. Or give workflowId instead.' },
+      workflowId: { type: 'string', description: 'Workflow ID, when you do not have the schedule ID.' },
+      reason: WHY,
+      hisWords: HIS_WORDS,
+    },
+    required: ['reason'],
   },
   category: 'Workflows',
   toolset: 'workflows'
@@ -702,11 +756,11 @@ registerWorkflowTool({
   description:
     'Generate (or modify) a complete workflow from a natural-language request using the in-repo rich generator. ' +
     'PREFER THIS over hand-authoring a DAG with workflow_build_from_spec / workflow_add_node when the user describes what they want in prose. ' +
-    'The generator grounds itself in the live node registry, plans the nodes + wiring, runs a critic-revision round, then verifies and self-heals the result before saving — so you get a correct, runnable workflow instead of guessing config shapes yourself. ' +
+    'It is built switched off, test-run with anything that sends held back, compared with what was asked for, mended if need be, and switched on only if it passes. ' +
     'Pass `prompt` with the full request (e.g. "every morning at 8am, fetch my Hacker News front page and WhatsApp me the top 5 titles"). ' +
-    'Omit `workflowId` to create a brand-new canvas; pass an existing `workflowId` to regenerate/modify that workflow in place. ' +
-    'Returns the workflowId, canvas URL, a human summary, and the final verification status. ' +
-    'If `verificationPassed` is false, the workflow was saved but has blocking errors you must resolve with workflow_update_node before telling the user it is done.',
+    'Omit `workflowId` to create a new one. Pass an existing `workflowId` to CHANGE that workflow from words: only the steps that need it are edited, the change is tried on a copy, and nothing is saved unless it passes. ' +
+    'Put his own words in `prompt`, with every shop, place, number and date he named: the result is judged against it. ' +
+    'Read `switchedOn` and `timing` in the answer and tell him both. If it was left off, say so and say why.',
   parameters: {
     type: 'object',
     properties: {
@@ -718,7 +772,11 @@ registerWorkflowTool({
       workflowId: {
         type: 'string',
         description:
-          'Optional. When provided, the generator modifies THIS existing workflow (its current nodes/edges are replaced with the regenerated graph). Omit to create a new canvas.',
+          'Optional. The existing workflow to change. Omit to create a new one.',
+      },
+      separate: {
+        type: 'boolean',
+        description: 'Set true when the chat is open on a workflow and he wants a new, separate one instead of a change to it.',
       },
     },
     required: ['prompt'],

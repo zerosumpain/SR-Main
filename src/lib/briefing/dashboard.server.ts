@@ -1,7 +1,8 @@
 import { getCollectionBySlug, getRecordByKey, queryRecords } from '$lib/datastore';
 import { getSetting } from '$lib/server/models/settings';
 import { db } from '$lib/db';
-import { workflowNodes, workflows } from '$lib/db/schema';
+import { workflowNodes, workflows, workflowSchedules } from '$lib/db/schema';
+import { cronOf } from '$lib/workflows-client/build';
 import { eq } from 'drizzle-orm';
 import { BRIEFING_SOURCE_CATALOG } from '$lib/constants/briefing';
 import { getBriefingProfile } from '$lib/server/briefing-profile';
@@ -82,12 +83,14 @@ export async function loadBriefingDashboard() {
   }
 
   const [wf] = await db
-    .select({ id: workflows.id, trigger: workflows.trigger })
+    .select({ id: workflows.id })
     .from(workflows)
     .where(eq(workflows.name, BRIEFING_WORKFLOW_NAME))
     .limit(1);
 
-  const cron = (wf?.trigger as { config?: { expression?: string } } | null)?.config?.expression ?? null;
+  // The schedule row is what fires; the trigger column is a copy of it.
+  const [sched] = wf ? await db.select({ config: workflowSchedules.config }).from(workflowSchedules).where(eq(workflowSchedules.workflowId, wf.id)).limit(1) : [];
+  const cron = cronOf(sched);
   const nodes = wf
     ? await db
         .select({ type: workflowNodes.type, config: workflowNodes.config })
