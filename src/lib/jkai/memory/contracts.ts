@@ -69,7 +69,7 @@ export interface MemoryTurnStamp {
   /** Retrieval threw; the model was told so. */
   unavailable?: boolean;
   /**
-   * How the turn's context was chosen — see `$lib/jkai/grounding/context-route`.
+   * How the turn's context was chosen — see SR-Jkai-Core's `grounding/context-route`.
    * Rides on the memory stamp so every caller that already persists `memory`
    * (hub, WhatsApp, follow-ups) records it too. Absent before 2026-09-24.
    */

@@ -148,7 +148,7 @@
   }
 
   /**
-   * Local portal, and it must stay local. $lib/canvas/portal's destroy()
+   * Local portal, and it must stay local. the old shared portal's destroy()
    * REMOVES the node but its `false` path re-parents to the original parent —
    * and for an overlay wrapped in {#if open} that parent is still connected, so
    * a close re-appends the overlay and strands a modal whose ✕ is already gone.

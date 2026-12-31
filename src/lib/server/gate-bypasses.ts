@@ -40,7 +40,6 @@ export const HOOK_BYPASSES: string[] = [
   // through `withDevice` (owner only) or `withNativeAccess` (owner, or a member
   // holding that route's area), so a file added here without one answers nothing.
   '/api/native',
-  '/api/scraper/script', // SCRAPER_SERVICE_TOKEN
   '/api/mcp', // bridge token (tools/list + tools/call)
   '/api/whatsapp/inbound', // POST only, WHATSAPP_INBOUND_SECRET
   '/api/platform/workflow-engine', // watchdog probe
@@ -187,7 +186,6 @@ export const BYPASS_GUARDS: Record<string, string> = {
     "owner session OR owner's Bearer device token · a member's device as that member · SSE for the turn above",
   '/api/analytics-gate/enter': 'GET only · single-use 60 s HMAC ticket (AUTH_SECRET) minted by the owner-only /analytics',
   '/api/analytics-gate/check': 'GET only · yes/no on a 12 h host-only pass cookie (HMAC, AUTH_SECRET); returns no data',
-  '/api/scraper/script': 'homeserv-only + SCRAPER_SERVICE_TOKEN',
   '/api/mcp': 'Bearer SERVICE_BRIDGE_SECRET',
   '/api/site-queue': 'POST only · Bearer CLAUDE_CHANGELOG_SECRET (fails closed)',
   '/api/claude-changelog/ingest': 'POST only · Bearer CLAUDE_CHANGELOG_SECRET (fails closed)',

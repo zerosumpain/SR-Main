@@ -24,8 +24,7 @@ describe('health component ownership', () => {
           | grep -v '^src/lib/components/trails/' \
           | grep -v '^src/lib/health/' \
           | grep -v '^src/lib/trails/' \
-          | grep -v '^src/routes/health/' \
-          | grep -v '^src/lib/components/shell/format.ts' || true`,
+          | grep -v '^src/routes/health/' || true`,
       ],
       { encoding: 'utf8' },
     ).trim();

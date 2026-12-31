@@ -27,9 +27,8 @@ const FLOOR_PX = 12;
 const FLOOR_REM = 0.75;
 
 // Guarded scope: everything a /jkai page actually renders. That is NOT just
-// src/lib/components/jkai — the jkai routes pull in 72 more components from
-// src/lib/canvas, src/lib/builds and src/lib/components/intel, and the first
-// pass at this missed all of them. Everything else on the site still carries
+// src/lib/components/jkai — the jkai routes also pull in components from
+// src/lib/builds, and the first pass at this missed them. Everything else on the site still carries
 // legacy literals; widening this list is how that debt gets paid down.
 const SCOPE = [
   ['src/routes/jkai', true],
@@ -51,8 +50,6 @@ const SCOPE = [
   ['src/routes/research', true],
   ['src/lib/components', true],
   ['src/lib/components/jkai', true],
-  ['src/lib/components/intel', true],
-  ['src/lib/canvas', true],
   ['src/lib/builds', true],
   ['src/app.css', false],
   ['src/lib/styles/sr-tokens.css', false],

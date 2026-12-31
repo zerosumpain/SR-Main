@@ -175,7 +175,7 @@ export async function reembedFacts(opts: { limit?: number } = {}): Promise<Reemb
  * embedding-model change they must move to the new space or every entity reads as
  * new (duplicate global entities). Only rows that currently HAVE an embedding are
  * touched (that's the set the matcher compares against). One pass, capped; the
- * embed text mirrors cross-session.ts's `${name}: ${description ?? type}`.
+ * embed text is `${name}: ${description ?? type}`.
  */
 export async function reembedGlobalEntities(opts: { limit?: number } = {}): Promise<{ scanned: number; embedded: number; errors: number }> {
   const result = { scanned: 0, embedded: 0, errors: 0 };

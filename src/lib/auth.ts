@@ -68,13 +68,12 @@ const PUBLIC_PATHS = [
   // token by hash and 404s anything else; it serves the page sandboxed, with no
   // scripts. Everything else under /api/research stays closed.
   '/api/research/artefacts/shared',
-  // Service-to-service endpoints for the stealth-scrape + interactive-VNC
+  // Service-to-service endpoints for the residential scraper + interactive-VNC
   // proxy. Auth is enforced by each handler via SCRAPER_SERVICE_TOKEN
   // (Bearer header) — not Google OAuth, because the caller is the VPS
   // workflow engine reaching homeserv over Tailscale, not a human.
   '/api/scraper/run',
   '/api/scraper/interactive',
-  '/api/scraper/node',
   // The browser tools' half of the same arrangement: production drives the
   // browser on homeserv. The handler checks the same bearer.
   '/api/browser',

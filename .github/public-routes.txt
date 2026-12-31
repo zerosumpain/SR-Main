@@ -244,9 +244,7 @@
 /api/research/artefacts/shared/[token]
 /api/scraper/interactive
 /api/scraper/interactive/[id]
-/api/scraper/node
 /api/scraper/run
-/api/scraper/script
 /api/site-queue
 /api/version
 /api/vitals/state
