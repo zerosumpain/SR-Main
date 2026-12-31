@@ -24,7 +24,7 @@
  * else going wrong.
  */
 
-import { and, desc, eq, gt, inArray, isNull, lt } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, isNull, lt, sql } from 'drizzle-orm';
 import { db } from '$lib/db';
 import { notificationEvents, notificationRoutes } from '$lib/db/schema';
 import { categoryOf, NOTIFICATION_CATEGORIES, type NotificationCategory } from './categories';
@@ -81,6 +81,8 @@ export interface NotifyResult {
   reason?: 'throttled' | 'duplicate' | 'error';
   id?: string;
   whatsapp?: boolean;
+  /** WhatsApp would not take it, and it goes when it is back (SR-Main's `resend.ts`). */
+  later?: boolean;
   /** Which channels the category's route had open for this raise. */
   routed?: { whatsapp: boolean; native: boolean };
 }
@@ -256,8 +258,8 @@ export async function notifyOwner(input: NotifyInput): Promise<NotifyResult> {
     // tick. The dispatcher claims the row, so this and the timer never both send.
     if (route.native && !silent) kickPushDispatch();
 
-    let whatsapp = false;
-    if (route.whatsapp && !silent) whatsapp = await sendWhatsApp(input, row.id);
+    const went = route.whatsapp && !silent ? await sendWhatsApp(input, row.id) : 'failed';
+    const whatsapp = went === 'sent';
 
     // A workflow can start on this. Emitted inside a run (a notify node), it
     // carries that run as its origin, so the workflow cannot page itself in a loop.
@@ -282,6 +284,7 @@ export async function notifyOwner(input: NotifyInput): Promise<NotifyResult> {
       raised: !silent,
       id: row.id,
       whatsapp,
+      ...(went === 'later' ? { later: true } : {}),
       routed: { whatsapp: route.whatsapp, native: route.native },
       reason: silent ? 'throttled' : undefined,
     };
@@ -302,22 +305,29 @@ export async function notifyOwner(input: NotifyInput): Promise<NotifyResult> {
  * An absent channel is an ordinary outcome, not a failure: the run worker and
  * every test process have no WhatsApp client, and the alert is already written.
  */
-async function sendWhatsApp(input: NotifyInput, eventId: string): Promise<boolean> {
+async function sendWhatsApp(input: NotifyInput, eventId: string): Promise<'sent' | 'later' | 'failed'> {
   const send = notificationChannel('whatsapp');
-  if (!send) return false;
+  if (!send) return 'failed';
   const link = input.url
     ? `\n\n${input.url.startsWith('http') ? input.url : SITE_URL + input.url}`
     : '';
-  const sent = await send(input.whatsappText ?? `*${input.title}*\n\n${input.body}${link}`);
+  const text = input.whatsappText ?? `*${input.title}*\n\n${input.body}${link}`;
+  const sent = await send(text);
   if (!sent) {
     console.error(`[notify] the whatsapp channel did not take ${eventId}`);
-    return false;
+    // A turn waiting on an answer has given up long before WhatsApp is back.
+    if (input.data?.gate) return 'failed';
+    await db
+      .update(notificationEvents)
+      .set({ data: sql`coalesce(${notificationEvents.data}, '{}'::jsonb) || jsonb_build_object('unsent', jsonb_build_object('text', ${text.slice(0, 8000)}::text))` })
+      .where(eq(notificationEvents.id, eventId));
+    return 'later';
   }
   await db
     .update(notificationEvents)
     .set({ whatsappAt: new Date() })
     .where(eq(notificationEvents.id, eventId));
-  return true;
+  return 'sent';
 }
 
 /**

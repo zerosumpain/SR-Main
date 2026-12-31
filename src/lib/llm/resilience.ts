@@ -15,7 +15,17 @@ export function isRateLimitError(err: any): boolean {
   if (err?.status === 429) return true;
   if (/rate.?limit/i.test(String(err?.message ?? ''))) return true;
   if (/rate.?limit/i.test(String(err?.error?.message ?? ''))) return true;
-  return false;
+  return isAllowanceSpent(err);
+}
+
+/**
+ * A plan's allowance has run out. The Codex bridge passes this on as a 502 with
+ * the real reason in its words, so by status alone it read as a broken server
+ * and no stand-in model was tried. Waiting seconds does not help: it returns in
+ * hours or days.
+ */
+export function isAllowanceSpent(err: any): boolean {
+  return /usage[_ ]limit/i.test(`${err?.message ?? ''} ${err?.error?.message ?? ''}`);
 }
 
 /**
@@ -93,7 +103,7 @@ export async function withRetry<T>(fn: () => Promise<T>, label: string, maxRetri
     try {
       return await fn();
     } catch (err: any) {
-      if (isAbortError(err)) throw err;
+      if (isAbortError(err) || isAllowanceSpent(err)) throw err;
       const isRateLimit = err?.status === 429;
       const isLastAttempt = attempt === maxRetries;
 
