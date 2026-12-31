@@ -19,7 +19,7 @@ export const NAV_USAGE_KEY = 'nav.usage';
  */
 const FIRST_GUESS = [
   '/news',
-  '/jkai/daydreams',
+  '/jkai',
   '/projects/casebook',
   '/projects/national-curriculum',
   '/projects/spend',

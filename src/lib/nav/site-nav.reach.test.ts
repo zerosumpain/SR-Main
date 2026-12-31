@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { navCellsFor, subnavFor, visibleItems, JKAI_ITEM, SITE_ITEMS } from './site-nav';
+import { navCellsFor, subnavFor, visibleItems, JKAI_ITEM, ROOMS, SITE_ITEMS } from './site-nav';
 
 describe('a member is offered exactly what they can reach', () => {
   it('shows an owner-only site cell they reach, and links a cell to the first page under it', () => {
@@ -27,10 +27,17 @@ describe('a member is offered exactly what they can reach', () => {
     const reach = ['/jkai/notes', '/jkai/develop', '/jkai/daydreams/impact'];
     const cells = subnavFor('/jkai/notes', false, reach);
     expect(cells.map((i) => [i.label, i.href])).toEqual([
-      ['Daydreams', '/jkai/daydreams/impact'],
+      ['Behind jkai', '/jkai/daydreams/impact'],
       ['Notes', '/jkai/notes'],
     ]);
     expect(subnavFor('/jkai/daydreams/impact', false, reach).map((i) => i.href)).toEqual(['/jkai/daydreams/impact']);
+    expect(visibleItems(ROOMS.find((r) => r.id === 'know')!.items, false, reach).map((i) => i.href)).toContain('/jkai/daydreams/impact');
+  });
+
+  it('calls /jkai what it is for each: the Studio for the owner, the chat for a member', () => {
+    const first = (cells: typeof SITE_ITEMS) => cells.find((c) => c.href === '/jkai')?.label;
+    expect(first(subnavFor('/jkai/notes', true))).toBe('Studio');
+    expect(first(subnavFor('/jkai/notes', false, ['/jkai', '/jkai/notes']))).toBe('Chat');
   });
 
   it('opens Shipped at the work in hand for the owner, and at the log for a member', () => {

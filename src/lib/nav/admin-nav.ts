@@ -92,9 +92,9 @@ export const ADMIN_SECTIONS: AdminSection[] = [
       { label: 'Datastore', href: '/admin/ai/datastore', blurb: 'The collections that jkai and workflows keep.' },
     ],
     [
-      { label: 'jkai', href: '/jkai', blurb: 'Ask, plan and get things done.' },
+      { label: 'jkai', href: '/jkai', blurb: 'Your ambitions, what needs you, and Talk.' },
       { label: 'Workflows', href: '/jkai/canvas', blurb: 'Jobs that run themselves.' },
-      { label: 'Daydreams', href: '/jkai/daydreams', blurb: 'What the site noticed while idle.' },
+      { label: 'jkai’s factory', href: '/jkai/factory', blurb: 'What is running for you, what is next and what is stuck.' },
       { label: 'Improvement', href: '/jkai/develop/improvement', blurb: 'What the nightly run made, and whether it is used.' },
       { label: 'Workflow doctor', href: '/jkai/develop/doctor', blurb: 'What broke overnight, and what was done about it.' },
       { label: 'Data access', href: '/jkai/settings/data-access', blurb: 'What jkai may read about you.' },

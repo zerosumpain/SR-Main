@@ -1,12 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const h = vi.hoisted(() => ({ owner: true, loadToday: vi.fn() }));
+const h = vi.hoisted(() => ({ owner: true, needs: 2 as number | null, loadToday: vi.fn() }));
 vi.mock('$lib/server/owner', () => ({ isOwnerRequest: async () => h.owner }));
 vi.mock('$lib/today/today.server', () => ({ loadToday: h.loadToday }));
+vi.mock('$lib/today/brain-outside.server', () => ({ outside: { needs: async () => h.needs } }));
 
 const SECRET = 'A private title';
 const today = {
-  needsYou: { daydream: { counts: { waitingOnYou: 2, unrated: 9, newToday: 3, inMotion: 0 }, waiting: [{ title: SECRET }] }, deliveries: [{ id: 'b1', title: SECRET, detail: SECRET }] },
+  needsYou: { daydream: { waiting: [{ title: SECRET }] }, deliveries: [{ id: 'b1', title: SECRET, detail: SECRET }] },
   workflows: { ran: 14, failed: 1, running: 0, waiting: [], rows: [{ title: SECRET, error: SECRET, lastStatus: 'failed', running: false }], next: { title: SECRET } },
   connections: { needsAttention: 1, items: [{ name: SECRET }] },
   briefing: { day: '2026-12-21', headline: SECRET },
@@ -19,6 +20,7 @@ beforeEach(async () => {
   vi.useFakeTimers({ now: new Date('2026-12-21T20:00:00Z') });
   vi.resetModules();
   h.owner = true;
+  h.needs = 2;
   h.loadToday.mockReset().mockResolvedValue(today);
   ({ GET } = await import('./+server'));
 });
@@ -40,7 +42,7 @@ describe('GET /api/nav/pulse', () => {
     expect(body).toEqual({
       at: '2026-12-21T20:00:00.000Z',
       places: {
-        '/jkai/daydreams': { text: '2 waiting for you', needsYou: true },
+        '/jkai': { text: '2 waiting for you', needsYou: true },
         '/releases/work': { text: '1 to test', needsYou: true },
         '/jkai/canvas': { text: '1 failed today', needsYou: true },
         '/admin/connections': { text: '1 needs fixing', needsYou: true },
@@ -51,6 +53,7 @@ describe('GET /api/nav/pulse', () => {
   });
 
   it('reads once a minute, and leaves out a part that failed', async () => {
+    h.needs = null;
     h.loadToday.mockResolvedValue({ needsYou: null, workflows: { ran: 14, failed: 0, running: 0, waiting: [], rows: [] }, connections: null, briefing: null });
     await call();
     expect((await (await call()).json()).places).toEqual({ '/jkai/canvas': { text: '14 ran today', needsYou: false } });

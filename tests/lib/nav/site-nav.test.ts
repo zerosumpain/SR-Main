@@ -140,10 +140,10 @@ describe('wearsSharedChrome', () => {
 });
 
 describe('isItemActive', () => {
-  it('lights the chat cell only on the hub root', () => {
-    const chat = SECTIONS.find((s) => s.id === 'jkai')!.items.find((i) => i.label === 'Chat')!;
-    expect(isItemActive(chat, '/jkai')).toBe(true);
-    expect(isItemActive(chat, '/jkai/develop')).toBe(false);
+  it('lights the Studio cell only on the hub root', () => {
+    const studio = SECTIONS.find((s) => s.id === 'jkai')!.items.find((i) => i.label === 'Studio')!;
+    expect(isItemActive(studio, '/jkai')).toBe(true);
+    expect(isItemActive(studio, '/jkai/develop')).toBe(false);
   });
 
   it('lights a section cell for its whole subtree', () => {

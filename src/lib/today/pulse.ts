@@ -1,6 +1,6 @@
 // src/lib/today/pulse.ts
 //
-// The menu's live words: "2 waiting for you" beside Daydreams. PURE.
+// The menu's live words: "2 waiting for you" beside jkai. PURE.
 //
 // Counts and short fixed phrases, and nothing else. The menu is on screen
 // wherever he is, often with someone beside him, so a title or an error never
@@ -8,7 +8,6 @@
 // left out, and the menu keeps its own fixed line for it.
 
 import { wentWrong, type WorkflowDay } from '$lib/workflows-client/day';
-import type { DaydreamSummary } from '$lib/daydream/summary.server';
 import { DESK_HREF, type WaitingDelivery } from './today';
 
 export interface PulsePlace {
@@ -26,7 +25,9 @@ export interface NavPulse {
 }
 
 export interface PulseInput {
-  needsYou: { daydream: { counts: DaydreamSummary['counts'] }; deliveries: Pick<WaitingDelivery, 'id'>[] } | null;
+  needsYou: { deliveries: Pick<WaitingDelivery, 'id'>[] } | null;
+  /** How much is on the one list of what needs him. Null when it cannot be told. */
+  needs: number | null;
   workflows: Pick<WorkflowDay, 'ran' | 'failed' | 'running' | 'waiting' | 'rows'> | null;
   connections: { needsAttention: number } | null;
   briefing: { day: string } | null;
@@ -36,9 +37,7 @@ export function navPulse(i: PulseInput, now: Date, today: string): NavPulse {
   const places: Record<string, PulsePlace> = {};
   const say = (href: string, text: string, needsYou = false) => void (places[href] = { text, needsYou });
 
-  const notes = i.needsYou?.daydream.counts;
-  if (notes?.waitingOnYou) say('/jkai/daydreams', `${notes.waitingOnYou} waiting for you`, true);
-  else if (notes?.newToday) say('/jkai/daydreams', `${notes.newToday} new today`);
+  if (i.needs) say('/jkai', `${i.needs} waiting for you`, true);
 
   const ready = i.needsYou?.deliveries.length ?? 0;
   if (ready) say(DESK_HREF, `${ready} to test`, true);

@@ -38,7 +38,7 @@ const HREF = {
   advisories: '/admin/access/security?tab=advisories',
   requests: '/admin/access',
   responses: '/admin/content/comments',
-  daydreams: '/jkai/daydreams',
+  daydreams: '/jkai',
 } satisfies Record<keyof Reads, string>;
 
 const NAMES: Record<keyof Reads, string> = {
@@ -48,7 +48,7 @@ const NAMES: Record<keyof Reads, string> = {
   advisories: 'security advisories',
   requests: 'requests to join',
   responses: 'responses',
-  daydreams: 'daydreams',
+  daydreams: 'what jkai noticed',
 };
 
 const HOUR = 3_600_000;
@@ -103,7 +103,7 @@ function advisories(r: NonNullable<Reads['advisories']>, now: number): NeedsRow[
 }
 
 function daydreams(r: NonNullable<Reads['daydreams']>): NeedsRow[] {
-  const parts = [r.checks ? plural(r.checks, 'fact check to decide', 'fact checks to decide') : '', r.toRate ? plural(r.toRate, 'daydream note to rate', 'daydream notes to rate') : ''].filter(Boolean);
+  const parts = [r.checks ? plural(r.checks, 'fact check to decide', 'fact checks to decide') : '', r.toRate ? plural(r.toRate, 'note from jkai to rate', 'notes from jkai to rate') : ''].filter(Boolean);
   return parts.length ? [{ id: 'daydreams', text: parts.join(', '), href: HREF.daydreams, tone: r.checks ? 'action' : 'watch' }] : [];
 }
 
