@@ -24,26 +24,12 @@
 import { register } from '$lib/tools/registry-internal';
 import { refuseUnlessOwner } from '$lib/tools/tools/owner-only';
 import { diaryTool } from './diary.server';
+import { ownerRead } from './owner-read';
 import { askSpend, fixSpend } from './spend.server';
+import './coach-chat-tools';
 import { MOVEMENT_SECTIONS } from './household';
 import { DAILY_METRICS } from './household-daily';
 import { HUB_SECTIONS, activitiesTool, healthHubTool, healthSeriesDescription, healthSeriesTool } from './health.server';
-
-type Read = (args: Record<string, unknown>) => Promise<string>;
-
-/** One owner read as a tool result: the text, what it is, and where to look. */
-function ownerRead(name: string, label: string, read: Read, url?: string) {
-  return async (args: Record<string, unknown>, ctx?: Parameters<typeof refuseUnlessOwner>[1]) => {
-    const refused = refuseUnlessOwner(name, ctx);
-    if (refused) return refused;
-    try {
-      const text = await read(args ?? {});
-      return { success: true, data: { label, text, ...(url ? { url } : {}) } };
-    } catch (err) {
-      return { success: false, error: `${name} could not be read: ${err instanceof Error ? err.message : String(err)}`.slice(0, 300) };
-    }
-  };
-}
 
 register({
   name: 'spend_ledger',

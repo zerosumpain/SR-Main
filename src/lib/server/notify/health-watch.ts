@@ -28,6 +28,8 @@ import { eq } from 'drizzle-orm';
 import { db } from '$lib/db';
 import { notificationWatermarks } from '$lib/db/schema';
 import { getNativeHealthSummary, type NativeHealthSummary } from '$lib/server/native-health';
+import { getNativeHealthRead } from '$lib/server/native-health-reads';
+import { coachWords, type CoachSaid } from '$lib/server/native-health-coach';
 import { notifyOwner, pruneEvents } from './index';
 import { emit as emitPlatformEvent } from '$lib/events/platform-bus';
 import { HEALTH_TIMEZONE } from '$lib/constants/health-day';
@@ -122,6 +124,7 @@ export async function tick(): Promise<{ changed: boolean; raised: boolean }> {
 
     const title = headline(summary);
     const body = sentence(summary, (previous.snapshot ?? {}) as Record<string, unknown>);
+    const coach = await coachSays();
     // The event fires on every move; the notification below is still held to
     // a one-a-day floor. A workflow decides its own cadence.
     emitPlatformEvent(
@@ -139,8 +142,9 @@ export async function tick(): Promise<{ changed: boolean; raised: boolean }> {
     const result = await notifyOwner({
       category: 'health',
       title,
-      body,
-      url: '/health',
+      // The figures say how he is and the coach what to do about it. One message, never a second.
+      body: coach ? `${coach}\n${body}` : body,
+      url: coach ? '/health/coach' : '/health',
       severity: 'info',
       // Once a day. The key is the LOCAL day and the floor is a whole day, so
       // the first move of the morning — readiness landing with the night's
@@ -168,6 +172,15 @@ export async function tick(): Promise<{ changed: boolean; raised: boolean }> {
   } catch (error) {
     console.error('[health-watch] check failed', error);
     return { changed: false, raised: false };
+  }
+}
+
+/** Null when the coach isn't answering: the figures still go. */
+async function coachSays(): Promise<string | null> {
+  try {
+    return coachWords((await getNativeHealthRead('/api/health/coach', { fresh: true })) as CoachSaid);
+  } catch {
+    return null;
   }
 }
 
