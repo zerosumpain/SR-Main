@@ -119,7 +119,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 // the models are stubbed; four of them take turns (research/test-lock.ts).
 // Its tools as jkai calls them (tools/research.integration) make an eighth, and the
 // old deep dive pages took two with them (artefact position and clusters).
-const INTEGRATION_FILES = 0;
+const INTEGRATION_FILES = 60;
 
 function tracked(pattern: string): string[] {
 	return execFileSync('git', ['ls-files', pattern], { cwd: ROOT, encoding: 'utf8' })
