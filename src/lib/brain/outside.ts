@@ -39,6 +39,14 @@ export interface His {
 export function forOutside(text: string, his: His, o: { max?: number; budget?: boolean } = {}): string {
   let out = text;
   for (const re of [...PRIVATE, ...(o.budget ? [] : MONEY)]) out = out.replace(re, ' ');
+  return withoutNames(out, his).replace(/\s+([,.;:?!])/g, '$1').replace(/\s+/g, ' ').trim().slice(0, o.max ?? 600).trim();
+}
+
+/** Does it name somebody he knows, or somewhere that is his? */
+export const namesHis = (text: string, his: His): boolean => withoutNames(text, his) !== text;
+
+function withoutNames(text: string, his: His): string {
+  let out = text;
   for (const name of his.named.map((n) => n.trim())) {
     // Three letters or fewer count only as initials, written as he writes them: "Gym" is a word.
     const initials = name.length <= 3;
@@ -53,5 +61,5 @@ export function forOutside(text: string, his: His, o: { max?: number; budget?: b
       out = out.replace(new RegExp(`(?<![\\p{L}])${escaped(first)}(?![\\p{L}])`, 'gu'), (m, at: number, all: string) => (onlyAWord(m, all, at) ? m : 'someone'));
     }
   }
-  return out.replace(/\s+([,.;:?!])/g, '$1').replace(/\s+/g, ' ').trim().slice(0, o.max ?? 600).trim();
+  return out;
 }

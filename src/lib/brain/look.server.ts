@@ -29,6 +29,7 @@ import { notifyOwner } from '$lib/server/notify';
 import { thinkingRequestParams } from '$lib/models/thinking';
 import { DONE_ASK, STILL_ASK, nextLook, rhythm, type Ambition, type Ask, type Under } from './ambitions';
 import { AmbitionError, changeAmbition, getAmbition, logAmbition, silenceOf, type Entry } from './ambitions.server';
+import { flowCards, flowsFor, type FlowCard } from './flows.server';
 import { isHeld } from './hold.server';
 import { MEASURE_SERIES, readMeasure, seriesList, type Reading } from './measure.server';
 import { forOutside, type His } from './outside';
@@ -316,7 +317,12 @@ async function think(before: Ambition, o: { now: Date; model: Model; ignored: nu
 
   await o.step({ detail: 'Putting it together', stepNo: 3 });
   const calendar = await actCalendar();
-  const tools = planTools({ chat: !!a.conversationId, calendar });
+  const flows = await flowsFor(a.id);
+  const working: FlowCard[] = await flowCards(flows).catch((err) => {
+    console.error('[brain] what its workflows found was not read:', errMsg(err));
+    return [];
+  });
+  const tools = planTools({ chat: !!a.conversationId, calendar, flows: flows.length });
   const res = await withActivity(TAG, () =>
     m.judge.client.chat.completions.create({
       model: m.judge.model,
@@ -325,7 +331,7 @@ async function think(before: Ambition, o: { now: Date; model: Model; ignored: nu
       ...m.judge.deeper,
       messages: [
         { role: 'system', content: SETTLE_SYSTEM },
-        { role: 'user', content: settlePrompt({ today, card: mine.laid, inside: mine.text, outside: out.text, series: seriesList(), tools: toolWords(tools), reads: toolWords(PLAN_READS), needsMeasure: !a.under.measure }) },
+        { role: 'user', content: settlePrompt({ today, card: mine.laid, inside: mine.text, outside: out.text, working: working.map((w) => `[${w.id}] ${w.text}`).join('\n\n'), series: seriesList(), tools: toolWords(tools), reads: toolWords(PLAN_READS), needsMeasure: !a.under.measure }) },
       ],
     }),
   );
@@ -334,10 +340,11 @@ async function think(before: Ambition, o: { now: Date; model: Model; ignored: nu
     words: a.words,
     under: a.under,
     // A question for the web is checked against the names: the look's own, or one in its plan.
-    his: raw?.outside || JSON.stringify(raw?.plan ?? '').includes('"research"') ? await names() : null,
+    his: raw?.outside || /"(?:research|monitor_create|workflow_generate)"/.test(JSON.stringify(raw?.plan ?? '')) ? await names() : null,
     series: MEASURE_SERIES,
-    cards: mine.cards,
-    pages: out.pages,
+    cards: new Map<string, { tool: string; text: string; href?: string }>([...mine.cards, ...working.map((w) => [w.id, { tool: 'workflow_history', text: w.text, href: w.href }] as const)]),
+    pages: [...out.pages, ...working.map((w) => w.text)],
+    flows: new Set(flows.map((f) => f.id)),
     told: told.map((t) => t.text),
     tools: new Set(Object.keys(tools)),
     calendar,

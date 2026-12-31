@@ -115,7 +115,7 @@ registerNotificationChannel('whatsapp', async (text) => {
   try {
     const result = await getWhatsAppService().sendMessage(to, text);
     if (!result.sent) console.error(`[notify] WhatsApp refused a send: ${result.error}`);
-    return result.sent;
+    return result.sent || (result.unsure ? 'unsure' : false);
   } catch (error) {
     console.error('[notify] WhatsApp send threw', error);
     return false;

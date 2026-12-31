@@ -51,7 +51,7 @@ register({
           channels: { whatsapp: true },
         }),
       );
-      if (report.whatsapp !== 'sent') {
+      if (report.whatsapp !== 'sent' && report.whatsapp !== 'later') {
         return { success: false, error: `route saved but WhatsApp delivery failed (${report.channels})`, data: { ...exported, whatsapp: report } };
       }
       whatsapp = report;

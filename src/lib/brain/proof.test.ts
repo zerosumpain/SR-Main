@@ -45,4 +45,25 @@ describe('looking afterwards', () => {
     const read: Read = async () => ({ success: true, data: { state: states.shift() } });
     expect((await prove('ha_call_service', { domain: 'lock', service: 'lock', entity_id: 'lock.shed' }, { success: true, data: [] }, read)).ok).toBe(true);
   });
+  it('reads a workflow back, and is not satisfied by one that is off or runs at another time', async () => {
+    const inspect = (enabled: boolean, expression = '0 8 * * *'): Read => async () => ({
+      success: true, data: { id: 'w1', nodes: [{ id: 'n1' }], schedules: [{ enabled, config: { expression }, inWords: enabled ? 'Every day at 08:00' : 'Every day at 08:00 (switched off)' }] },
+    });
+    const made = { success: true, data: { workflowId: 'w1', switchedOn: true } };
+    expect(await prove('workflow_generate', { prompt: 'x' }, made, inspect(true))).toEqual({ ok: true, said: 'It passed its test run, and I read it back. Every day at 08:00.' });
+    expect((await prove('workflow_generate', { prompt: 'x' }, made, inspect(false))).ok).toBe(false);
+    expect((await prove('workflow_finish', {}, { success: true, data: { ...made.data, verification: { passed: false } } }, inspect(true))).ok).toBe(false);
+    const change = { workflowId: 'w1', config: { expression: '0 8 * * *' } };
+    expect((await prove('workflow_update_schedule', change, made, inspect(true))).ok).toBe(true);
+    expect((await prove('workflow_update_schedule', change, made, inspect(true, '0 9 * * *'))).ok).toBe(false);
+    expect((await prove('workflow_update_schedule', { workflowId: 'w1', enabled: false }, made, inspect(true))).ok).toBe(false);
+    expect((await prove('workflow_update_schedule', { workflowId: 'w1', enabled: false }, made, inspect(false))).ok).toBe(true);
+    expect((await prove('workflow_remove_schedule', { workflowId: 'w1' }, made, inspect(true))).ok).toBe(false);
+  });
+
+  it('takes a workflow for gone only when the site says so', async () => {
+    const said = (error: string): Read => async () => ({ success: false, error });
+    expect((await prove('workflow_delete', { id: 'w1' }, { success: true }, said('Workflow not found'))).ok).toBe(true);
+    expect((await prove('workflow_delete', { id: 'w1' }, { success: true }, said('the service did not answer'))).ok).toBe(false);
+  });
 });

@@ -83,11 +83,11 @@ export async function beginAct(o: {
   }
 }
 
-export async function endAct(id: number, o: { ok: boolean; said: string; undo?: Undo | null }): Promise<void> {
+export async function endAct(id: number, o: { ok: boolean; said: string; undo?: Undo | null; workflowId?: string | null }): Promise<void> {
   try {
     await db
       .update(jkaiAct)
-      .set({ state: o.ok ? 'done' : 'failed', said: o.said.slice(0, 300), undo: o.undo ?? null, endedAt: new Date() })
+      .set({ state: o.ok ? 'done' : 'failed', said: o.said.slice(0, 300), undo: o.undo ?? null, workflowId: o.workflowId ?? null, endedAt: new Date() })
       .where(eq(jkaiAct.id, id));
   } catch (err) {
     console.error('[brain] the end of a call not recorded:', why(err));
@@ -135,11 +135,11 @@ export async function actsDone(since: Date, most = LIST_MOST): Promise<ActLine[]
 }
 export const actsPage = async (now = new Date()): Promise<{ acts: ActLine[] }> => ({ acts: await actsDone(new Date(now.getTime() - LIST_DAYS * 86_400_000)) });
 
-/** He pressed Undo. Claimed first, so two presses cannot take it back twice. */
-export async function takeBack(actId: number): Promise<{ ok: true; said: string } | { ok: false; reason: string }> {
+/** He pressed Undo. Claimed first, so two presses cannot take it back twice. `quiet` leaves the noting of it to the caller. */
+export async function takeBack(actId: number, o: { quiet?: boolean } = {}): Promise<{ ok: true; said: string } | { ok: false; reason: string; already?: true }> {
   const [act] = await db.select().from(jkaiAct).where(eq(jkaiAct.id, actId)).limit(1);
   if (!act) return { ok: false, reason: 'There is no record of that.' };
-  if (act.undoneAt) return { ok: false, reason: 'That has already been taken back.' };
+  if (act.undoneAt) return { ok: false, reason: 'That has already been taken back.', already: true };
   const undo = act.undo as Undo | null;
   if (act.state !== 'done' || !undo) return { ok: false, reason: 'That cannot be taken back from here.' };
 
@@ -149,15 +149,17 @@ export async function takeBack(actId: number): Promise<{ ok: true; said: string 
     .set({ undoneAt: new Date() })
     .where(and(eq(jkaiAct.id, actId), isNull(jkaiAct.undoneAt)))
     .returning({ id: jkaiAct.id });
-  if (!claimed.length) return { ok: false, reason: 'That has already been taken back.' };
+  if (!claimed.length) return { ok: false, reason: 'That has already been taken back.', already: true };
 
   const result = await runUndo(undo.tool, undo.args).catch((err): Said => ({ success: false, error: why(err) }));
   if (result.success) {
     const { ambitionId } = act;
     // It has been taken back whether or not that could be written down.
-    if (ambitionId) await noteTakenBack({ ...act, ambitionId }).catch((err) => console.error('[brain] what was taken back not noted:', why(err)));
+    if (ambitionId && !o.quiet) await noteTakenBack({ ...act, ambitionId }).catch((err) => console.error('[brain] what was taken back not noted:', why(err)));
     return { ok: true, said: 'Taken back.' };
   }
   await db.update(jkaiAct).set({ undoneAt: null }).where(eq(jkaiAct.id, actId));
-  return { ok: false, reason: `It could not be taken back: ${result.error ?? 'no reason was given'}` };
+  // What a tool says for him, where it has it: an error is written for a model.
+  const plain = (result.data as { plain?: unknown } | undefined)?.plain;
+  return { ok: false, reason: `It could not be taken back: ${typeof plain === 'string' && plain ? plain : (result.error ?? 'no reason was given')}` };
 }

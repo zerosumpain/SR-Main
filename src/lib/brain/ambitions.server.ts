@@ -8,9 +8,10 @@ import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lte, ne, or, sql, 
 import { db } from '$lib/db';
 import { conversations, daydreamThoughts, jkaiAct, jkaiAmbition, jkaiAmbitionLog, jkaiPlan, jkaiPlanStep, jkaiRun } from '$lib/db/schema';
 import {
-  ASK_AFTER, AmbitionError, BASE_HOURS, DONE_ASK, SOONEST_HOURS, STILL_ASK, UNDONE_TOO_OFTEN, assertRoom, asksForHim, keptWords, leftAlone, linesOf, mayAsk, nextGround, onlyHe, saysNo, saysYes, standingAsked, viewOf, withStandard,
+  ASK_AFTER, AmbitionError, BASE_HOURS, DONE_ASK, SOONEST_HOURS, STILL_ASK, UNDONE_TOO_OFTEN, assertRoom, asksForHim, keptWords, leftAlone, linesOf, mayAsk, nextGround, onlyHe, restedItself, saysNo, saysYes, standingAsked, viewOf, withStandard,
   type Ambition, type Ask, type Under,
 } from './ambitions';
+import { didWords } from './did';
 import type { PlanDetail } from './grant.server';
 import { endRun, readRun } from './runs.server';
 import type { AmbitionLog, AmbitionPage, AmbitionState, AmbitionView, PlanView, Standing } from './types';
@@ -202,13 +203,79 @@ export async function setAmbitionState(id: string, state: AmbitionState): Promis
     return { patch: moved(a, a.under, state, now), log: [{ kind: 'state', text: STATE_SAID[state] }, ...plansEnded(plans)] };
   });
   await endRuns(plans);
-  return after;
+  return flowsFollow(after, state);
+}
+
+/** `only` this workflow is stopped; `untried`: only what waking has not had its go at. */
+type Which = { only?: string; untried?: boolean };
+
+/** What is being switched off or on for each ambition, one press after another. */
+const following = new Map<string, Promise<void>>();
+/** His press waits this long for it to finish, so the page he sees next says so. Past that it goes on by itself. */
+const WAIT_MS = 8_000;
+
+/**
+ * What was made for it stops when he rests or ends it, and what resting stopped
+ * comes back when he wakes it. Each is written down; none of it holds up his press.
+ */
+async function flowsFollow(a: Ambition, state: AmbitionState, o: Which = {}): Promise<Ambition> {
+  const next = (following.get(a.id) ?? Promise.resolve())
+    .then(() => follow(a.id, state, o))
+    .catch((err) => console.error('[brain] what was made for an ambition did not follow it:', err instanceof Error ? err.message : err));
+  following.set(a.id, next);
+  void next.then(() => following.get(a.id) === next && following.delete(a.id));
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  await Promise.race([next, new Promise<void>((done) => (timer = setTimeout(done, WAIT_MS)))]);
+  clearTimeout(timer);
+  return a;
+}
+
+async function follow(id: string, state: AmbitionState, o: Which): Promise<void> {
+  // He may have pressed something else since. That press has its own turn after this one.
+  const still = async () => (await db.select({ state: jkaiAmbition.state }).from(jkaiAmbition).where(eq(jkaiAmbition.id, id)).limit(1))[0]?.state === state;
+  // When asked for: these load the tools, and the tools read this file as they load.
+  const { pausedFor, switchOffFor, triedToWake } = await import('./flows.server');
+  if (state === 'active') {
+    const { takeBack } = await import('./acts.server');
+    for (const f of await pausedFor(id, { untried: o.untried })) {
+      if (!(await still())) return;
+      await triedToWake(f.act);
+      if (f.since) {
+        await logAmbition(id, 'act', `Left as it is, because when it runs has been changed since: ${f.title}`);
+        continue;
+      }
+      const r = await takeBack(f.act, { quiet: true });
+      // Another process carried this on: it has written it down.
+      if (!r.ok && r.already) continue;
+      await logAmbition(id, 'act', r.ok ? `Switched back on with it: ${f.title}` : `I could not switch this back on: ${f.title}. ${r.reason}`);
+    }
+    return;
+  }
+  for (const f of await switchOffFor(id, state, still, o.only)) {
+    await logAmbition(id, 'act', f.ok ? `Switched off with it: ${f.title}` : `I could not switch this off, so it is still running: ${f.title}${f.why ? `. ${f.why}` : ''}`, f.act === null ? undefined : { undo: f.act });
+  }
+}
+
+/** This was built or switched on for it just now. If he rested or ended it meanwhile, it stops too: it, and nothing he has put back since. */
+export async function flowsCatchUp(id: string, workflowId: string): Promise<void> {
+  const a = await getAmbition(id);
+  if (a && a.state !== 'active' && !restedItself(a)) await flowsFollow(a, a.state, { only: workflowId });
+}
+
+/** Switching several back on takes minutes, and a release in the middle left the rest off. Once, as a process starts. */
+export async function wakeTheRest(): Promise<void> {
+  const { halfAwake } = await import('./flows.server');
+  for (const id of await halfAwake()) {
+    const a = await getAmbition(id);
+    if (a?.state === 'active') await flowsFollow(a, 'active', { untried: true });
+  }
 }
 
 export async function answerAsk(id: string, askId: string, raw: string): Promise<Ambition> {
   const answer = raw.trim().slice(0, 2000);
   if (!answer) throw new AmbitionError('Say your answer.');
   const now = new Date();
+  let went: AmbitionState | null = null;
   let plans: Awaited<ReturnType<typeof stopPlansIn>> = [];
   const after = await changeAmbition(id, async (a, tx) => {
     const ask = a.under.asks?.find((q) => q.id === askId);
@@ -230,10 +297,13 @@ export async function answerAsk(id: string, askId: string, raw: string): Promise
       await roomLock(tx);
       await assertRoomIn(tx, id);
     } else plans = await stopPlansIn(tx, eq(jkaiPlan.ambitionId, id), now);
+    went = to;
     return { patch: moved(a, under, to, now), log: [...log, { kind: 'state', text: STATE_SAID[to] }, ...plansEnded(plans)] };
   });
   await endRuns(plans);
-  return after;
+  // It had rested by itself and he does not want it: it stays at rest, and now so does what runs for it.
+  if (!went && askId === STILL_ASK.id && after.state === 'resting' && saysNo(answer)) return flowsFollow(after, 'resting');
+  return went ? flowsFollow(after, went) : after;
 }
 
 export async function setMay(id: string, standingId: string, on: boolean): Promise<Ambition> {
@@ -250,13 +320,13 @@ export async function setMay(id: string, standingId: string, on: boolean): Promi
  * He took something back that was done for an ambition. It goes in the record, and
  * the second time it was something jkai did without asking, that is turned off.
  */
-export async function noteTakenBack(act: { ambitionId: string; planId: string | null; stepId: string | null; tool: string }): Promise<void> {
+export async function noteTakenBack(act: { ambitionId: string; planId: string | null; stepId: string | null; tool: string; args?: unknown }): Promise<void> {
   const [plan] = act.planId ? await db.select({ approval: jkaiPlan.approval }).from(jkaiPlan).where(eq(jkaiPlan.id, act.planId)).limit(1) : [];
   const [step] = act.stepId ? await db.select({ title: jkaiPlanStep.title }).from(jkaiPlanStep).where(eq(jkaiPlanStep.id, act.stepId)).limit(1) : [];
   const unasked = byOf(plan?.approval) === 'standing';
   const now = new Date();
   await changeAmbition(act.ambitionId, async (a) => {
-    const log: Entry[] = [{ kind: 'act', text: `You took back: ${step?.title ?? act.tool.replace(/_/g, ' ')}`, ref: act.planId ? { planId: act.planId } : undefined }];
+    const log: Entry[] = [{ kind: 'act', text: `You took back: ${step?.title ?? didWords(act.tool, (act.args ?? {}) as Record<string, unknown>) ?? act.tool.replace(/_/g, ' ')}`, ref: act.planId ? { planId: act.planId } : undefined }];
     const may = a.may.map((s) => {
       if (!unasked || !s.on || s.tool !== act.tool) return s;
       const undone = (s.undone ?? 0) + 1;
@@ -448,7 +518,7 @@ async function plansOf(id: string): Promise<PlanView[]> {
 export async function loadAmbitionPage(id: string, now = new Date()): Promise<AmbitionPage | null> {
   const a = await getAmbition(id);
   if (!a) return null;
-  const [[ambition], log, plans, steps, runs, notes, undoable] = await Promise.all([
+  const [[ambition], log, plans, steps, runs, notes, undoable, flows] = await Promise.all([
     viewsOf([a], now),
     db.select().from(jkaiAmbitionLog).where(eq(jkaiAmbitionLog.ambitionId, id)).orderBy(desc(jkaiAmbitionLog.at), desc(jkaiAmbitionLog.id)).limit(LOG_SHOWN),
     plansOf(id),
@@ -461,6 +531,7 @@ export async function loadAmbitionPage(id: string, now = new Date()): Promise<Am
       .orderBy(desc(daydreamThoughts.createdAt))
       .limit(10),
     db.select({ id: jkaiAct.id }).from(jkaiAct).where(and(eq(jkaiAct.ambitionId, id), eq(jkaiAct.state, 'done'), isNotNull(jkaiAct.undo), isNull(jkaiAct.undoneAt))),
+    import('./flows.server').then((m) => m.flowsFor(id)),
   ]);
   const canUndo = new Set(undoable.map((a) => a.id));
   return {
@@ -482,5 +553,6 @@ export async function loadAmbitionPage(id: string, now = new Date()): Promise<Am
       ...(ambition.nextLookAt ? [{ id: `look:${id}`, ambitionId: id, title: 'The next look', detail: null, at: ambition.nextLookAt, waits: 'time' as const, planId: null }] : []),
     ],
     notes: notes.map((n) => ({ id: n.id, title: n.title, at: n.at.toISOString(), href: `/jkai/daydreams?note=${encodeURIComponent(n.id)}` })),
+    flows,
   };
 }

@@ -2,7 +2,7 @@
 // tell me when Y" into a scheduled watch workflow; monitor_list shows them.
 // Management (pause/resume/delete) is on the /jkai/daydreams/watches page.
 import { register } from '../registry-internal';
-import { createMonitor, listMonitors } from '$lib/monitors/monitors.server';
+import { createMonitor, listMonitors, NothingBuilt } from '$lib/monitors/monitors.server';
 import { createEventMonitor, listEventMonitors, removeEventMonitor } from '$lib/monitors/event-monitors.server';
 import { EVENT_CATALOGUE } from '$lib/events/catalogue';
 import { refuseUnlessOwner } from './owner-only';
@@ -28,7 +28,8 @@ register({
     if (!description.trim()) return { success: false, error: 'description is required' };
     const cron = typeof args.cron === 'string' && args.cron.trim() ? args.cron.trim() : undefined;
     try {
-      const attended = ctx?.principal?.attended === true;
+      // A step of a plan he read and said yes to is his asking too.
+      const attended = ctx?.principal?.attended === true || ctx?.principal?.purpose === 'jkai-plan-approved';
       const marker = await createMonitor(description, cron, {
         emit: ctx?.emit,
         by: { actor: attended ? 'owner' : 'jkai', reason: `Asked for: ${description.trim().slice(0, 200)}` },
@@ -38,11 +39,12 @@ register({
       if (marker.on) return { success: true, data };
       return {
         success: false,
-        data,
+        data: { ...data, plain: marker.words },
         error: `${marker.words}. It is saved at ${url} and will NOT look for anything until it is mended. Tell him that plainly. To carry on, mend it with workflow_amend and then call workflow_finish.`,
       };
     } catch (err) {
-      return { success: false, error: err instanceof Error ? err.message : 'monitor_create failed' };
+      const error = err instanceof Error ? err.message : 'monitor_create failed';
+      return { success: false, ...(err instanceof NothingBuilt ? { data: { plain: `Nothing was built: ${error}` } } : {}), error };
     }
   },
 });

@@ -8,6 +8,7 @@
 //
 // The rules for the house are SR-Jkai-Core's (`jkai/principal/owner-asks.ts`).
 
+import { timingWords } from '$lib/workflows-client/timing';
 import { scrub } from './scrub';
 import type { Serious } from './types';
 
@@ -180,6 +181,12 @@ const EXACT: Record<string, Array<[string, string]>> = {
   datastore_delete: [['collection', 'From'], ['key', 'Record'], ['id', 'Record id']],
   intel_delete: [['name', 'Name'], ['id', 'Id']],
   workflow_delete: [['confirmName', 'Flow'], ['id', 'Id']],
+  workflow_generate: [['prompt', 'What it should do'], ['workflowId', 'Changes flow']],
+  workflow_finish: [['request', 'What it should do'], ['workflowId', 'Flow id']],
+  workflow_add_schedule: [['config', 'Runs'], ['reason', 'Because'], ['workflowId', 'Flow id']],
+  workflow_update_schedule: [['enabled', 'Switched'], ['config', 'Runs'], ['reason', 'Because'], ['workflowId', 'Flow id']],
+  workflow_remove_schedule: [['reason', 'Because'], ['workflowId', 'Flow id']],
+  monitor_create: [['description', 'What to look for'], ['cron', 'Looks']],
   ha_call_service: [['entity_id', 'Device'], ['entityId', 'Device'], ['domain', 'Kind'], ['service', 'Action'], ['data', 'With']],
   build_create: [['prompt', 'What to build']],
   develop_commission: [['outcome', 'What to build'], ['repo', 'Where']],
@@ -208,6 +215,29 @@ const SAID: Record<string, Record<string, string>> = {
   needs_me_update: { add: 'It goes on your list', done: 'It is ticked off', snooze: 'It is put off' },
 };
 
+/** A change to when something runs. Whatever the words for a time do not cover is said after them: nothing is left off the card. */
+function whenSaid(v: unknown): string {
+  const c = (v && typeof v === 'object' && !Array.isArray(v) ? v : {}) as Args;
+  const cron = !!(c.expression || c.cron);
+  const covered = new Set(cron ? ['expression', 'cron', 'until'] : c.eventType ? ['eventType'] : []);
+  const rest = Object.entries(c)
+    .filter(([k]) => !covered.has(k) || (k === 'until' && !c.until))
+    .map(([k, x]) =>
+      k === 'until' ? (x ? `until ${shown(x)}` : 'with no end')
+      : k === 'timezone' ? `by the clock in ${String(x || 'Europe/London').replace(/^.*\//, '').replace(/_/g, ' ')}`
+      : `${k.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase()}: ${shown(x)}`,
+    );
+  const said = [...(covered.size ? [timingWords(c)] : []), ...rest].join('; ');
+  return said.replace(/^./, (x) => x.toUpperCase());
+}
+
+/** When something runs, and whether it is on, as he would say it. */
+function flowSaid(tool: string, key: string, v: unknown): string | null {
+  if (tool === 'monitor_create') return key === 'cron' ? timingWords({ cron: v }) : null;
+  if (!tool.startsWith('workflow_')) return null;
+  return key === 'config' ? whenSaid(v) : key === 'enabled' ? (v === true ? 'On' : 'Off') : null;
+}
+
 /** The lines to read before saying yes. Never cut short, and never a password or a key. */
 export function exactFor(tool: string, args: Args = {}): Line[] {
   const clean = scrub(args, Number.MAX_SAFE_INTEGER) as Args;
@@ -215,7 +245,7 @@ export function exactFor(tool: string, args: Args = {}): Line[] {
   if (tool === 'datastore_delete' && typeof args.key === 'string') clean.key = args.key;
   const given = (k: string) => clean[k] !== undefined && clean[k] !== null && clean[k] !== '';
   const first = EXACT[tool] ?? [];
-  const known = first.filter(([k]) => given(k)).map(([k, label]) => ({ label, value: (k === 'op' && SAID[tool]?.[String(clean[k])]) || shown(clean[k]) }));
+  const known = first.filter(([k]) => given(k)).map(([k, label]) => ({ label, value: (k === 'op' && SAID[tool]?.[String(clean[k])]) || flowSaid(tool, k, clean[k]) || shown(clean[k]) }));
   // Then whatever else is in the call: nothing runs that is not on the card.
   const rest = Object.keys(clean).filter((k) => given(k) && !first.some(([f]) => f === k));
   return [...known, ...rest.map((k) => ({ label: k.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/_/g, ' ').toLowerCase().replace(/^./, (c) => c.toUpperCase()), value: shown(clean[k]) }))];

@@ -12,7 +12,7 @@
 import { citeKey } from '$lib/daydream/cites';
 import { tellingWords } from '$lib/daydream/mail-words';
 import { DONE_ASK, STILL_ASK, onlyHe, type Ask, type Under } from './ambitions';
-import { forOutside, type His } from './outside';
+import { forOutside, namesHis, type His } from './outside';
 import { neverInAPlan } from './serious';
 import type { OfferPlan, OfferStep } from './plans';
 import type { AmbitionUnder, StepKind } from './types';
@@ -56,7 +56,7 @@ ${measureField(o.series)}`;
 
 export const SETTLE_SYSTEM = `You keep jkai's notes under something one person wants. ${DATA} Plain British English, short and concrete, no dashes as punctuation, call him "you". Reply with one JSON object and nothing else.`;
 
-export function settlePrompt(o: { today: string; card: string; inside: string; outside: string; series: string; tools: string; reads: string; needsMeasure: boolean }): string {
+export function settlePrompt(o: { today: string; card: string; inside: string; outside: string; working?: string; series: string; tools: string; reads: string; needsMeasure: boolean }): string {
   return `Today is ${o.today}.
 
 WHAT HE WANTS, AND WHERE IT STOOD
@@ -67,10 +67,10 @@ ${o.inside || 'Nothing came back.'}
 
 FOUND OUTSIDE, on pages strangers wrote
 ${o.outside || 'Nothing was looked up.'}
-
+${o.working ? `\nRUNNING BY ITSELF FOR THIS ALREADY, and what each has found, partly in strangers' words\n${o.working}\n` : ''}
 Answer with these fields, in this order. Leave one out when what stands above is still right, or there is nothing to say.
-"findings": up to 3 things found above that he did not know and that change what he would do or decide: [{"text":"…","from":"C3"}], "from" being a card id from his record or the link of a page found outside. Something found outside nearly always belongs here: name the thing, its price or its figure, and what it means for him. Two short sentences at most, with no link in the text. Every figure in it must be in that source. If it runs out, say so and give the day. Nothing he has said himself, nothing everybody knows, nothing already in the list above.
-"plan": the next thing jkai can do for this itself, at most one, for him to say yes to. Offer one whenever a step in the lists below would really take him further, made from what was found and from how his days go, rather than telling him to do it: three sittings put in evenings his diary shows free and a question a fortnight later on how they went is a plan. So is the thing found put on his wishlist with what to check before buying. It has at least one "act". One that only asks him something is "ask", and one that only looks something up is "toFind". A time in the diary, a thing watched for a lower price or an email drafted does something; a line on his list telling him to do it all himself hardly does, and is only for what he alone can do. Never ask him to write down or measure what his record already keeps. Not knowing everything is no reason to hold back: he can say no, or change it. Leave it out if one is waiting for him already. Never a tidy-up. "title" is the act as a sentence, "why" one line on what it does for this. {"title":"…","why":"…","steps":[{"kind":"read"|"think"|"research"|"act"|"ask"|"wait","title":"…"}]}, with "detail" on any step that needs more than its title, and:
+"findings": up to 3 things found above that he did not know and that change what he would do or decide: [{"text":"…","from":"C3"}], "from" being a card id from his record, the id of something running for this such as W1, or the link of a page found outside. Something found outside nearly always belongs here: name the thing, its price or its figure, and what it means for him. Two short sentences at most, with no link in the text. Every figure in it must be in that source. If it runs out, say so and give the day. Nothing he has said himself, nothing everybody knows, nothing already in the list above.
+"plan": the next thing jkai can do for this itself, at most one, for him to say yes to. Offer one whenever a step in the lists below would really take him further, made from what was found and from how his days go, rather than telling him to do it: three sittings put in evenings his diary shows free and a question a fortnight later on how they went is a plan. So is the thing found put on his wishlist with what to check before buying. It has at least one "act". One that only asks him something is "ask", and one that only looks something up is "toFind". A time in the diary, a thing watched for a lower price, something set to check every day by itself or an email drafted does something; a line on his list telling him to do it all himself hardly does, and is only for what he alone can do. Never ask him to write down or measure what his record already keeps. Not knowing everything is no reason to hold back: he can say no, or change it. Leave it out if one is waiting for him already. Never a tidy-up. Nothing that does again what is running for this already: change when that one runs, or switch it off once it has done its work or keeps failing. "title" is the act as a sentence, "why" one line on what it does for this. {"title":"…","why":"…","steps":[{"kind":"read"|"think"|"research"|"act"|"ask"|"wait","title":"…"}]}, with "detail" on any step that needs more than its title, and:
 - "act": "tool" and "args", from this list: ${o.tools || 'none, so offer no act step'}. Times as 2027-01-04T18:00:00Z.
 - An email is an "act" with "tool": "gmail_send", "later": true and no "args". "detail" says who it goes to and what it should say. It is written when the plan gets there, and he reads it before it goes. Only to somebody his own record shows he deals with.
 - "read": "tool" and "args", from this list: ${o.reads}.
@@ -97,6 +97,9 @@ export const PLAN_TOOLS: Readonly<Record<string, string>> = {
   apple_calendar_create: 'title, start, end',
   wishlist_add: 'ask: what to hunt for with its price limit, or a product link to watch for a lower price',
   write_document: 'filename, content',
+  monitor_create: 'description: what to look for on the web and when to tell him, with every limit he gave; cron, five fields in London time, if it matters when. It checks by itself from then on and messages him only about something new',
+  workflow_generate: 'prompt: something to be done by itself again and again: what it does each time, when, and what he gets from it, all in words',
+  workflow_update_schedule: 'workflowId, as given above; enabled true or false, or config {"expression": five cron fields}; reason: one sentence',
 };
 /** The act whose words are always written when the plan gets there, and read by him before it is done. */
 export const PLAN_LATER: ReadonlySet<string> = new Set(['gmail_send']);
@@ -109,10 +112,13 @@ export const toolWords = (tools: Readonly<Record<string, string>>): string => Ob
 /**
  * The acts a look may offer. A document is kept in a chat, so there has to be one
  * to keep it in. An entry goes in the calendar he chose for jkai's, so until he
- * has chosen one there is nowhere to put it.
+ * has chosen one there is nowhere to put it. Only what was made for this ambition
+ * may have its timing changed here.
  */
-export const planTools = (o: { chat: boolean; calendar: string | null }): Record<string, string> =>
-  Object.fromEntries(Object.entries(PLAN_TOOLS).filter(([name]) => (name === 'write_document' ? o.chat : name === 'apple_calendar_create' ? !!o.calendar : true)));
+export const planTools = (o: { chat: boolean; calendar: string | null; flows?: number }): Record<string, string> => {
+  const has: Record<string, boolean> = { write_document: o.chat, apple_calendar_create: !!o.calendar, workflow_update_schedule: !!o.flows };
+  return Object.fromEntries(Object.entries(PLAN_TOOLS).filter(([name]) => has[name] ?? true));
+};
 
 export interface Finding {
   text: string;
@@ -145,7 +151,7 @@ export interface Checks {
   /** Every series a measure may name. */
   series: readonly string[];
   /** Cards from his own record, by id. */
-  cards: ReadonlyMap<string, { tool: string; text: string }>;
+  cards: ReadonlyMap<string, { tool: string; text: string; href?: string }>;
   /** What was read outside: each page or report with the links in it. */
   pages: readonly string[];
   /** Findings already told him. */
@@ -154,6 +160,8 @@ export interface Checks {
   tools: ReadonlySet<string>;
   /** The calendar he chose for what jkai puts in his diary. */
   calendar?: string | null;
+  /** The workflows made for this ambition, by id. */
+  flows?: ReadonlySet<string>;
 }
 
 const text = (v: unknown, max: number): string | null => {
@@ -205,7 +213,10 @@ const STEPS_MAX = 8;
 const OPEN_ASKS_MAX = 2;
 const FINDING_MAX = 4;
 
-function planOf(v: unknown, { tools, calendar }: Pick<Checks, 'tools' | 'calendar'>, keptIn: (question: string) => string | null): Verdict['plan'] | string {
+/** Something that goes out to be searched for or fetched. */
+const LOOKS_OUTSIDE = /\b(web|website|websites|search|searches|online|internet|google|sites?|shops?|pages?|news|prices?|listings?|https?)\b/i;
+
+function planOf(v: unknown, { tools, calendar, flows }: Pick<Checks, 'tools' | 'calendar' | 'flows'>, keptIn: (question: string) => string | null, names: (words: string) => boolean): Verdict['plan'] | string {
   const p = object(v);
   const title = text(p?.title, 120);
   const why = text(p?.why, 240);
@@ -230,6 +241,15 @@ function planOf(v: unknown, { tools, calendar }: Pick<Checks, 'tools' | 'calenda
       const later = kind === 'act' && PLAN_LATER.has(tool);
       if (!later && !(kind === 'read' ? Object.hasOwn(PLAN_READS, tool) : tools.has(tool))) return 'a step names a tool that was not offered';
       if (neverInAPlan(tool, args ?? {})) return 'a step does something no plan may';
+      if (args?.workflowId !== undefined && !flows?.has(String(args.workflowId))) return 'a step changes a workflow that was not made for this';
+      // By that id and no other: a schedule's own id would be believed before it.
+      if (kind === 'act' && tool.startsWith('workflow_') && (args?.id !== undefined || args?.scheduleId !== undefined || (tool !== 'workflow_generate' && args?.workflowId === undefined))) return 'a step does not say which workflow by its workflowId';
+      // What it looks for goes out to search engines, day after day.
+      const out = tool === 'monitor_create' ? keptIn(String(args?.description ?? '')) : null;
+      if (out) return `what to watch for: ${out}`;
+      // One made here may read his own record, so figures and "his" belong in it. A name does not, once it looks outside.
+      const built = tool === 'workflow_generate' ? String(args?.prompt ?? '') : '';
+      if (LOOKS_OUTSIDE.test(built) && names(built)) return 'what to build: it names somebody or somewhere of his, and it looks outside';
       // Whatever arguments came with it: the words of a message are written when the plan gets there.
       Object.assign(step, later ? { tool, later: true } : { tool, args: { ...args, ...(tool === 'apple_calendar_create' && calendar ? { calendar } : {}) } });
     }
@@ -379,12 +399,12 @@ export function readSettle(raw: unknown, c: Checks): Verdict {
     else if (!card && !link) refuse('finding', 'it cites nothing that was read');
     else if (!allIn(found, card ? card.text : link!.page)) refuse('finding', 'a figure in it is not in what it cites');
     else if ([...c.told, ...out.findings.map((f) => f.text)].some((t) => tidy(t).toLowerCase() === tidy(found).toLowerCase())) refuse('finding', 'told already');
-    else out.findings.push({ text: found, ...(card ? { card: card.tool } : { href: at }) });
+    else out.findings.push({ text: found, ...(card ? (card.href ? { href: card.href } : { card: card.tool }) : { href: at }) });
   }
 
   if (typeof v.nextHours === 'number' && Number.isFinite(v.nextHours)) out.nextHours = Math.min(168, Math.max(6, Math.round(v.nextHours)));
   if (given('plan') && !onlyAsks) {
-    const plan = planOf(v.plan, c, keptIn);
+    const plan = planOf(v.plan, c, keptIn, (words) => !c.his || namesHis(words, c.his));
     if (typeof plan === 'string') refuse('plan', plan);
     else out.plan = plan;
   }

@@ -7,7 +7,8 @@
 
 import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lte, sql } from 'drizzle-orm';
 import { db, type DbExecutor } from '$lib/db';
-import { blogPosts, heartbeatActions, jkaiAct, jkaiAmbition, jkaiAmbitionLog, jkaiEvidenceResults, jkaiPlan, jkaiPlanStep, workflowFiles } from '$lib/db/schema';
+import { blogPosts, heartbeatActions, jkaiAct, jkaiAmbition, jkaiAmbitionLog, jkaiEvidenceResults, jkaiPlan, jkaiPlanStep, workflowFiles, workflows } from '$lib/db/schema';
+import { workflowTitle } from '$lib/workflows-client/day';
 import { unattendedPrincipal } from '$lib/tools/in-process-principal';
 import { loadToolRegistry } from '$lib/tools/load-registry';
 import { tools } from '$lib/tools/registry-internal';
@@ -93,6 +94,9 @@ const specOf = (plan: Pick<PlanRow, 'title' | 'why' | 'ambitionId' | 'origin'>, 
 export const hashOf = (plan: PlanRow, detail: PlanDetail, steps: StepRow[]): string =>
   specHash(specOf(plan, detail, steps.map((s) => s.id), steps.map((s) => asPrepared(s, detail))));
 
+/** A workflow is only ever named by its id, serious or not. */
+const namesAFlow = (tool: string, args: Record<string, unknown>): boolean => tool.startsWith('workflow_') && typeof args.workflowId === 'string';
+
 /**
  * Which entry, file, post or wish a serious call's bare id is, read by code: he
  * cannot say yes to a long number. Null when the arguments say it themselves, or
@@ -118,6 +122,10 @@ export async function whichOne(tool: string, args: Record<string, unknown>): Pro
       }
       const day = typeof e?.start === 'string' ? new Date(e.start).toLocaleString('en-GB', { timeZone: 'Europe/London', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
       return title(e) && [title(e), day].filter(Boolean).join(', ');
+    }
+    if (namesAFlow(tool, args)) {
+      const [w] = await db.select({ name: workflows.name, description: workflows.description }).from(workflows).where(eq(workflows.id, String(args.workflowId))).limit(1);
+      return w ? workflowTitle(w.name, w.description) : null;
     }
     if (tool === 'wishlist_update') return title((await rowsOf('wishlist_list', { includeSettled: true }, 'items')).find((x) => x.id === args.id));
     if (tool === 'blog_update') return title((await db.select({ title: blogPosts.title }).from(blogPosts).where(eq(blogPosts.id, Number(args.id))).limit(1))[0]);
@@ -342,7 +350,7 @@ export async function offerPlan(o: OfferPlan): Promise<PlanView> {
     later: ids.filter((_, i) => checked.steps[i].later),
     tiers: Object.fromEntries(checked.steps.flatMap((s, i) => (s.tier ? [[ids[i], { effect: s.tier.effect, confirm: s.tier.confirm }] as const] : []))),
   };
-  detail.named = Object.fromEntries((await Promise.all(checked.steps.map(async (s, i) => [ids[i], s.serious && s.tool && s.args ? await whichOne(s.tool, s.args) : null] as const))).flatMap(([k, v]) => (v ? [[k, v]] : [])));
+  detail.named = Object.fromEntries((await Promise.all(checked.steps.map(async (s, i) => [ids[i], s.tool && s.args && (s.serious || namesAFlow(s.tool, s.args)) ? await whichOne(s.tool, s.args) : null] as const))).flatMap(([k, v]) => (v ? [[k, v]] : [])));
   const plan = { title: checked.title, why: checked.why, ambitionId: o.ambitionId ?? null, origin };
   const hash = specHash(specOf(plan, detail, ids, checked.steps));
 

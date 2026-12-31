@@ -1,6 +1,9 @@
 import { errMsg } from '$lib/daydream/types';
 import type { ActivityHandler } from '../types';
 
+/** Whether this process has picked up what the last one was in the middle of. */
+let settledIn = false;
+
 const counted = (n: number, what: string) => (n ? [`${n} ${n === 1 ? 'step' : 'steps'} ${what}`] : []);
 
 /**
@@ -19,6 +22,11 @@ export const jkaiPlans: ActivityHandler = {
   async run(ctx) {
     const { runDueSteps } = await import('$lib/brain/runner.server');
     try {
+      if (!settledIn) {
+        settledIn = true;
+        const { wakeTheRest } = await import('$lib/brain/ambitions.server');
+        await wakeTheRest();
+      }
       const r = await runDueSteps(new Date(ctx.now));
       // A step of a note's proposal that he handed over, now that something has come of it.
       const { creditTaken } = await import('$lib/daydream/proposals/proposals.server');

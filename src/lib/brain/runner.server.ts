@@ -25,7 +25,8 @@ import { callTier } from '$lib/tools/declared-tier';
 import { unattendedPrincipal } from '$lib/tools/in-process-principal';
 import { loadToolRegistry } from '$lib/tools/load-registry';
 import type { ToolResult } from '$lib/tools/registry-internal';
-import { askToGoOn } from './ambitions.server';
+import { askToGoOn, flowsCatchUp } from './ambitions.server';
+import { flowOf } from './undo';
 import { isHeld } from './hold.server';
 import type { PlanGrant } from './grant.server';
 import { forOutside } from './outside';
@@ -44,6 +45,9 @@ type Args = Record<string, unknown>;
 
 /** How long a claimed step is this worker's. Past it, another pass settles what became of it. */
 const LEASE = sql`now() + interval '10 minutes'`;
+/** Building a workflow is writing it, trying it, comparing it and mending it. */
+const BUILD_LEASE = sql`now() + interval '40 minutes'`;
+const BUILDS = new Set(['workflow_generate', 'workflow_finish', 'monitor_create']);
 /** An event or a research run not there yet is looked for again after this. */
 const LOOK_AGAIN = sql`now() + interval '50 seconds'`;
 const START_FOR_MS = 45_000;
@@ -180,11 +184,16 @@ async function writeCalls(plan: PlanRow, steps: StepRow[], step: StepRow): Promi
 
 // ── Steps ───────────────────────────────────────────────────────────────────
 
+const HIS_YES = new Set(['session', 'device']);
+const hisYes = (plan: PlanRow, step: StepRow): boolean =>
+  HIS_YES.has(detailOf(plan).yes?.[step.id]?.by ?? '') || (!detailOf(plan).later?.includes(step.id) && HIS_YES.has((plan.approval as { by?: string } | null)?.by ?? ''));
+
 const ctxFor = (plan: PlanRow, step: StepRow, worker: string) => {
   const planGrant: PlanGrant = { planId: plan.id, stepId: step.id, generation: plan.generation, specHash: plan.specHash, worker };
   return {
     emit: () => {},
-    principal: unattendedPrincipal('jkai-plan', [step.tool!], 'heartbeat'),
+    // He read this very call on its card and said yes, so it is his decision and not jkai's: SR-Workflows keeps a timing he chose from anybody else.
+    principal: unattendedPrincipal(step.args && hisYes(plan, step) ? 'jkai-plan-approved' : 'jkai-plan', [step.tool!], 'heartbeat'),
     principalId: 'owner',
     brain: { ambitionId: plan.ambitionId ?? undefined, planId: plan.id, stepId: step.id },
     // A reminder is answered, and a document kept, in the chat the plan came from.
@@ -210,9 +219,15 @@ async function doAct(plan: PlanRow, step: StepRow, args: Args, worker: string): 
   // Only a lease that still holds is made longer: once it has ended, another pass may have settled the step.
   await db
     .update(jkaiPlanStep)
-    .set({ leaseUntil: LEASE })
+    .set({ leaseUntil: BUILDS.has(step.tool!) ? BUILD_LEASE : LEASE })
     .where(and(eq(jkaiPlanStep.id, step.id), eq(jkaiPlanStep.state, 'running'), eq(jkaiPlanStep.leaseBy, worker), gte(jkaiPlanStep.leaseUntil, sql`now()`)));
   const r = await call(step.tool!, args, ctxFor(plan, step, worker));
+  // A build can take half an hour and a check a minute, and he may have rested or ended the ambition meanwhile.
+  const flow = plan.ambitionId ? flowOf(step.tool!, r.data) : null;
+  if (plan.ambitionId && flow) await flowsCatchUp(plan.ambitionId, flow).catch((err) => console.error('[brain] a workflow did not follow its ambition:', err instanceof Error ? err.message : err));
+  // One that knows it did not do it says so in plain words: nothing is in doubt.
+  const { plain, status } = (r.data ?? {}) as { plain?: unknown; status?: unknown };
+  if (typeof plain === 'string' && plain && (!r.success || status === 'needs_clarification')) return { state: 'failed', why: `${plain.replace(/[.\s]+$/, '')}.` };
   if (!r.success) {
     // Nothing was spent: it was refused before the tool ran.
     if ((await usedBy(step.id)) === before) return { state: 'failed', why: r.error ?? 'It was refused.' };

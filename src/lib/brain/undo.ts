@@ -124,6 +124,29 @@ const BY_TOOL: Record<string, (args: Bag, data: unknown) => Undo | null> = {
   },
 };
 
+/**
+ * SR-Workflows works out how to take back a change it made, since only it knows
+ * how things stood before. Taken only in the shape it is known to give.
+ */
+const FLOW_BACK = new Set(['workflow_update_schedule', 'workflow_add_schedule', 'workflow_remove_schedule', 'workflow_amend']);
+function flow(data: unknown): Undo | null {
+  const d = bag(data);
+  const u = bag(d.undo);
+  const args = bag(u.args);
+  if (!FLOW_BACK.has(str(u.tool)) || !str(u.label) || !str(args.workflowId) || (d.workflowId && d.workflowId !== args.workflowId)) return null;
+  return { tool: str(u.tool), args, label: str(u.label) };
+}
+/** A watch is a workflow, so stopping it is switching that off. */
+const watch = (data: unknown): Undo | null => {
+  const d = bag(data);
+  return str(d.workflowId) && d.on === true
+    ? { tool: 'workflow_update_schedule', args: { workflowId: d.workflowId, enabled: false, reason: 'Taken back.', hisWords: 'Undo' }, label: 'Stop watching' }
+    : null;
+};
+
+/** The workflow a call made or changed, for the record. */
+export const flowOf = (tool: string, data: unknown): string | null => (tool.startsWith('workflow_') || tool === 'monitor_create' ? str(bag(data).workflowId) || null : null);
+
 /** Whether a call like this one can be taken back. A plan's bounded step may only make ones that can. */
 export function hasUndo(tool: string, args: Bag): boolean {
   if (tool === 'ha_call_service') return SWITCHED.has(str(args.domain)) && (args.service === 'turn_on' || args.service === 'turn_off') && !Object.keys(bag(args.data)).length;
@@ -133,5 +156,7 @@ export function hasUndo(tool: string, args: Bag): boolean {
 
 export function undoFor(tool: string, args: Record<string, unknown>, result: { success: boolean; data?: unknown; error?: string }): Undo | null {
   if (!result?.success) return null;
+  if (tool.startsWith('workflow_')) return flow(result.data);
+  if (tool === 'monitor_create') return watch(result.data);
   return BY_TOOL[tool]?.(args, result.data) ?? null;
 }

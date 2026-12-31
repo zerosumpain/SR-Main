@@ -18,8 +18,8 @@
  * what the ledger's per-channel timestamps are there to record.
  */
 
-/** Returns whether it actually went. Must not throw. */
-export type NotificationSender = (text: string) => Promise<boolean>;
+/** Returns whether it actually went, or 'unsure' when it may have: that one is never sent again. Must not throw. */
+export type NotificationSender = (text: string) => Promise<boolean | 'unsure'>;
 
 const senders = new Map<string, NotificationSender>();
 

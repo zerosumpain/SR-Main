@@ -51,6 +51,11 @@ const DID: Record<string, (a: Args) => string> = {
   research_branch: () => 'Started some research',
   share_links: () => 'Changed who can open something',
   workflow_run: () => 'Ran a workflow',
+  workflow_generate: (a) => named(a.workflowId ? 'Changed a workflow' : 'Built a workflow', a.prompt),
+  workflow_finish: () => 'Tested a workflow and switched it on',
+  workflow_add_schedule: () => 'Set when a workflow runs',
+  workflow_update_schedule: (a) => (a.enabled === false ? 'Switched off a workflow' : a.enabled === true && !a.config ? 'Switched on a workflow' : 'Changed when a workflow runs'),
+  workflow_remove_schedule: () => 'Took away a workflow’s schedule',
   workflow_delete: (a) => named('Deleted a workflow', a.confirmName),
 };
 const BY_SORT: Array<[RegExp, string]> = [

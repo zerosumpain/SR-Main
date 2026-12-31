@@ -14,7 +14,7 @@ import { normalisePrincipal, principalRefusal } from './invoke-contract';
 import { isCustomTool } from './custom-tools-enabled';
 import { fallbackPrincipal, ownerActionPrincipal } from './in-process-principal';
 import { beginAct, endAct, runUndoWith, saidOf } from '$lib/brain/acts.server';
-import { undoFor } from '$lib/brain/undo';
+import { flowOf, undoFor } from '$lib/brain/undo';
 import { spendGrant } from '$lib/brain/grant.server';
 import { toolsetBlurb } from '$lib/capabilities/manifest';
 
@@ -227,7 +227,15 @@ export async function executeTool(
     if (act !== null) await endAct(act, { ok: false, said: error });
     return { success: false, error };
   }
-  if (act !== null) await endAct(act, { ok: !!result?.success, said: saidOf(result), undo: undoFor(name, args, result) });
+  const undo = undoFor(name, args, result);
+  // One that came back with a question did not do it, however well it went.
+  const asked = (result?.data as { status?: unknown } | undefined)?.status === 'needs_clarification';
+  if (act !== null) await endAct(act, { ok: !!result?.success && !asked, said: saidOf(result), undo, workflowId: flowOf(name, result?.data) });
+  // For the record and his Undo, not for the model: it can hold a whole step's old settings.
+  if (name.startsWith('workflow_') && result?.data && typeof result.data === 'object' && 'undo' in result.data) {
+    const { undo: _kept, ...data } = result.data as Record<string, unknown>;
+    result = { ...result, data };
+  }
 
   // Attach a durable watcher to anything that spawns a long-running task.
   //
@@ -260,7 +268,7 @@ export async function executeTool(
 }
 
 // The owner pressing Undo (`$lib/brain/acts.server`): the press is what allows the call.
-runUndoWith((tool, args) => executeTool(tool, args, { emit: () => {}, principal: ownerActionPrincipal('undo') }));
+runUndoWith((tool, args) => executeTool(tool, args, { emit: () => {}, principal: ownerActionPrincipal('undo'), deadline: Date.now() + 3 * 60_000 }));
 
 /** Compact system prompt section — lists toolsets, not individual tools */
 export function buildSystemPromptSection(): string {
