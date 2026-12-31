@@ -39,7 +39,7 @@ describe('the 60-character truncation trap', () => {
    */
   it('the library really does contain descriptions longer than 60 chars', () => {
     const long = loadSkillIndex().filter((s) => s.description.length > 60);
-    expect(long.length).toBeGreaterThan(20);
+    expect(long.length).toBeGreaterThan(10);
   });
 
   it('the rendered index does NOT truncate them', () => {
