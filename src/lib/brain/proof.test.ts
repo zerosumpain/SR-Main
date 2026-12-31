@@ -52,6 +52,7 @@ describe('looking afterwards', () => {
     const made = { success: true, data: { workflowId: 'w1', switchedOn: true } };
     expect(await prove('workflow_generate', { prompt: 'x' }, made, inspect(true))).toEqual({ ok: true, said: 'It passed its test run, and I read it back. Every day at 08:00.' });
     expect((await prove('workflow_generate', { prompt: 'x' }, made, inspect(false))).ok).toBe(false);
+    expect((await prove('workflow_finish', {}, { success: true, data: { ...made.data, verification: { passed: false } } }, inspect(true))).ok).toBe(false);
     const change = { workflowId: 'w1', config: { expression: '0 8 * * *' } };
     expect((await prove('workflow_update_schedule', change, made, inspect(true))).ok).toBe(true);
     expect((await prove('workflow_update_schedule', change, made, inspect(true, '0 9 * * *'))).ok).toBe(false);

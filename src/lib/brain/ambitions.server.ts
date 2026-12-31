@@ -8,7 +8,7 @@ import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lte, ne, or, sql, 
 import { db } from '$lib/db';
 import { conversations, daydreamThoughts, jkaiAct, jkaiAmbition, jkaiAmbitionLog, jkaiPlan, jkaiPlanStep, jkaiRun } from '$lib/db/schema';
 import {
-  ASK_AFTER, AmbitionError, BASE_HOURS, DONE_ASK, SOONEST_HOURS, STILL_ASK, UNDONE_TOO_OFTEN, assertRoom, asksForHim, keptWords, leftAlone, linesOf, mayAsk, nextGround, onlyHe, saysNo, saysYes, standingAsked, viewOf, withStandard,
+  ASK_AFTER, AmbitionError, BASE_HOURS, DONE_ASK, SOONEST_HOURS, STILL_ASK, UNDONE_TOO_OFTEN, assertRoom, asksForHim, keptWords, leftAlone, linesOf, mayAsk, nextGround, onlyHe, restedItself, saysNo, saysYes, standingAsked, viewOf, withStandard,
   type Ambition, type Ask, type Under,
 } from './ambitions';
 import { didWords } from './did';
@@ -206,29 +206,54 @@ export async function setAmbitionState(id: string, state: AmbitionState): Promis
   return flowsFollow(after, state);
 }
 
+/** What is being switched off or on for each ambition, one press after another. */
+const following = new Map<string, Promise<void>>();
+/** His press waits this long for it to finish, so the page he sees next says so. Past that it goes on by itself. */
+const WAIT_MS = 8_000;
+
 /**
  * What was made for it stops when he rests or ends it, and what resting stopped
  * comes back when he wakes it. Each is written down; none of it holds up his press.
  */
 async function flowsFollow(a: Ambition, state: AmbitionState): Promise<Ambition> {
-  try {
-    // When asked for: these load the tools, and the tools read this file as they load.
-    const { pausedFor, switchOffFor } = await import('./flows.server');
-    if (state === 'active') {
-      const { takeBack } = await import('./acts.server');
-      for (const f of await pausedFor(a.id)) {
-        const r = await takeBack(f.act, { quiet: true });
-        await logAmbition(a.id, 'act', r.ok ? `Switched back on with it: ${f.title}` : `I could not switch this back on: ${f.title}. ${r.reason}`);
-      }
-      return a;
-    }
-    for (const f of await switchOffFor(a.id, state)) {
-      await logAmbition(a.id, 'act', f.ok ? `Switched off with it: ${f.title}` : `I could not switch this off, so it is still running: ${f.title}`, f.act === null ? undefined : { undo: f.act });
-    }
-  } catch (err) {
-    console.error('[brain] what was made for an ambition did not follow it:', err instanceof Error ? err.message : err);
-  }
+  const next = (following.get(a.id) ?? Promise.resolve())
+    .then(() => follow(a.id, state))
+    .catch((err) => console.error('[brain] what was made for an ambition did not follow it:', err instanceof Error ? err.message : err));
+  following.set(a.id, next);
+  void next.then(() => following.get(a.id) === next && following.delete(a.id));
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  await Promise.race([next, new Promise<void>((done) => (timer = setTimeout(done, WAIT_MS)))]);
+  clearTimeout(timer);
   return a;
+}
+
+async function follow(id: string, state: AmbitionState): Promise<void> {
+  // He may have pressed something else since. That press has its own turn after this one.
+  const still = async () => (await db.select({ state: jkaiAmbition.state }).from(jkaiAmbition).where(eq(jkaiAmbition.id, id)).limit(1))[0]?.state === state;
+  // When asked for: these load the tools, and the tools read this file as they load.
+  const { pausedFor, switchOffFor } = await import('./flows.server');
+  if (state === 'active') {
+    const { takeBack } = await import('./acts.server');
+    for (const f of await pausedFor(id)) {
+      if (!(await still())) return;
+      if (f.since) {
+        await logAmbition(id, 'act', `Left as it is, because when it runs has been changed since: ${f.title}`);
+        continue;
+      }
+      const r = await takeBack(f.act, { quiet: true });
+      await logAmbition(id, 'act', r.ok ? `Switched back on with it: ${f.title}` : `I could not switch this back on: ${f.title}. ${r.reason}`);
+    }
+    return;
+  }
+  for (const f of await switchOffFor(id, state, still)) {
+    await logAmbition(id, 'act', f.ok ? `Switched off with it: ${f.title}` : `I could not switch this off, so it is still running: ${f.title}${f.why ? `. ${f.why}` : ''}`, f.act === null ? undefined : { undo: f.act });
+  }
+}
+
+/** Something was built for it just now. If he rested or ended it meanwhile, that stops too. */
+export async function flowsCatchUp(id: string): Promise<void> {
+  const a = await getAmbition(id);
+  if (a && a.state !== 'active' && !restedItself(a)) await flowsFollow(a, a.state);
 }
 
 export async function answerAsk(id: string, askId: string, raw: string): Promise<Ambition> {
@@ -261,6 +286,8 @@ export async function answerAsk(id: string, askId: string, raw: string): Promise
     return { patch: moved(a, under, to, now), log: [...log, { kind: 'state', text: STATE_SAID[to] }, ...plansEnded(plans)] };
   });
   await endRuns(plans);
+  // It had rested by itself and he does not want it: it stays at rest, and now so does what runs for it.
+  if (!went && askId === STILL_ASK.id && after.state === 'resting' && saysNo(answer)) return flowsFollow(after, 'resting');
   return went ? flowsFollow(after, went) : after;
 }
 

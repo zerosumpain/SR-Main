@@ -215,11 +215,27 @@ const SAID: Record<string, Record<string, string>> = {
   needs_me_update: { add: 'It goes on your list', done: 'It is ticked off', snooze: 'It is put off' },
 };
 
+/** A change to when something runs. Whatever the words for a time do not cover is said after them: nothing is left off the card. */
+function whenSaid(v: unknown): string {
+  const c = (v && typeof v === 'object' && !Array.isArray(v) ? v : {}) as Args;
+  const cron = !!(c.expression || c.cron);
+  const covered = new Set(cron ? ['expression', 'cron', 'until'] : c.eventType ? ['eventType'] : []);
+  const rest = Object.entries(c)
+    .filter(([k]) => !covered.has(k) || (k === 'until' && !c.until))
+    .map(([k, x]) =>
+      k === 'until' ? (x ? `until ${shown(x)}` : 'with no end')
+      : k === 'timezone' ? `by the clock in ${String(x || 'Europe/London').replace(/^.*\//, '').replace(/_/g, ' ')}`
+      : `${k.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase()}: ${shown(x)}`,
+    );
+  const said = [...(covered.size ? [timingWords(c)] : []), ...rest].join('; ');
+  return said.replace(/^./, (x) => x.toUpperCase());
+}
+
 /** When something runs, and whether it is on, as he would say it. */
 function flowSaid(tool: string, key: string, v: unknown): string | null {
   if (tool === 'monitor_create') return key === 'cron' ? timingWords({ cron: v }) : null;
   if (!tool.startsWith('workflow_')) return null;
-  return key === 'config' ? timingWords(v) : key === 'enabled' ? (v === true ? 'On' : 'Off') : null;
+  return key === 'config' ? whenSaid(v) : key === 'enabled' ? (v === true ? 'On' : 'Off') : null;
 }
 
 /** The lines to read before saying yes. Never cut short, and never a password or a key. */

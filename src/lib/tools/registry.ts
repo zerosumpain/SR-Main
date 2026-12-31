@@ -228,7 +228,9 @@ export async function executeTool(
     return { success: false, error };
   }
   const undo = undoFor(name, args, result);
-  if (act !== null) await endAct(act, { ok: !!result?.success, said: saidOf(result), undo, workflowId: flowOf(name, result?.data) });
+  // One that came back with a question did not do it, however well it went.
+  const asked = (result?.data as { status?: unknown } | undefined)?.status === 'needs_clarification';
+  if (act !== null) await endAct(act, { ok: !!result?.success && !asked, said: saidOf(result), undo, workflowId: flowOf(name, result?.data) });
   // For the record and his Undo, not for the model: it can hold a whole step's old settings.
   if (name.startsWith('workflow_') && result?.data && typeof result.data === 'object' && 'undo' in result.data) {
     const { undo: _kept, ...data } = result.data as Record<string, unknown>;
@@ -266,7 +268,7 @@ export async function executeTool(
 }
 
 // The owner pressing Undo (`$lib/brain/acts.server`): the press is what allows the call.
-runUndoWith((tool, args) => executeTool(tool, args, { emit: () => {}, principal: ownerActionPrincipal('undo') }));
+runUndoWith((tool, args) => executeTool(tool, args, { emit: () => {}, principal: ownerActionPrincipal('undo'), deadline: Date.now() + 3 * 60_000 }));
 
 /** Compact system prompt section — lists toolsets, not individual tools */
 export function buildSystemPromptSection(): string {

@@ -118,6 +118,9 @@ const WATCH_SHAPE =
  * 100 seconds and a build that is tested can take longer. Its result is then on
  * the Watches page.
  */
+/** Refused before anything was made, so it is certain there is nothing there. */
+export class NothingBuilt extends Error {}
+
 export async function createMonitor(
   description: string,
   cron: string | undefined,
@@ -130,7 +133,7 @@ export async function createMonitor(
     try {
       new Cron(cron, { paused: true }).stop();
     } catch {
-      throw new Error(`"${cron}" is not a valid cron expression (e.g. "0 8 * * *" = daily at 8am).`);
+      throw new NothingBuilt(`"${cron}" is not a valid cron expression (e.g. "0 8 * * *" = daily at 8am).`);
     }
   }
   const built = await buildWorkflow(
@@ -144,8 +147,8 @@ export async function createMonitor(
     },
     opts.emit,
   );
-  if (built.status === 'question') throw new Error(`The monitor needs clarification: ${built.question}`);
-  if (built.status === 'nothing') throw new Error(built.error);
+  if (built.status === 'question') throw new NothingBuilt(`The monitor needs clarification: ${built.question}`);
+  if (built.status === 'nothing') throw new NothingBuilt(built.error);
 
   const { workflowId, slug } = built;
   const [sched] = await db.select().from(workflowSchedules).where(eq(workflowSchedules.workflowId, workflowId)).limit(1);
@@ -185,6 +188,9 @@ async function wakeLapsed(markers: MonitorMarker[]): Promise<number> {
   for (const m of markers) {
     if (!m.snoozeUntil || new Date(m.snoozeUntil).getTime() > Date.now()) continue;
     try {
+      // Made for something he has since rested or ended: waking that brings it back, not the end of a snooze.
+      const { stoppedWithIt } = await import('$lib/brain/flows.server');
+      if (await stoppedWithIt(m.workflowId)) continue;
       await setMonitorEnabled(m.workflowId, true, { actor: 'system', reason: 'The quiet spell he asked for is over.' });
       m.snoozeUntil = null;
       await upsertRecord(MONITORS_COLLECTION, { key: m.workflowId, data: m as unknown as Record<string, unknown> }, ACTOR);

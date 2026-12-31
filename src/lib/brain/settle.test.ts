@@ -204,6 +204,12 @@ describe('the tools a plan may name', () => {
     const off = (workflowId: string) => read({ plan: { title: 'Stop the watch', why: 'It has done its work.', steps: [{ kind: 'act', title: 'Switch it off', tool: 'workflow_update_schedule', args: { workflowId, enabled: false, reason: 'Done.' } }] } }, { tools: new Set(['workflow_update_schedule']), flows: new Set(['w1']) }).plan;
     expect(off('w1')).toBeDefined();
     expect(off('w2')).toBeUndefined();
+    const change = (args: object, tool = 'workflow_update_schedule') => read({ plan: { title: 'Stop the watch', why: 'It has done its work.', steps: [{ kind: 'act', title: 'Switch it off', tool, args }] } }, { tools: new Set([tool]), flows: new Set(['w1']) }).plan;
+    expect(change({ enabled: false })).toBeUndefined();
+    expect(change({ workflowId: 'w1', scheduleId: 's-of-another', enabled: false })).toBeUndefined();
+    expect(change({ workflowId: 'w1', id: 'w2', enabled: false })).toBeUndefined();
+    expect(change({ prompt: 'Each Monday, add up how often I sat down to practise and write it on my list.' }, 'workflow_generate')).toBeDefined();
+    expect(change({ prompt: 'Each Monday, search the web for concerts Ada Example would like.' }, 'workflow_generate')).toBeUndefined();
     expect(Object.keys(planTools({ chat: true, calendar: null }))).not.toContain('workflow_update_schedule');
     expect(Object.keys(planTools({ chat: true, calendar: null, flows: 1 }))).toContain('workflow_update_schedule');
   });

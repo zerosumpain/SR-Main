@@ -340,9 +340,9 @@ async function think(before: Ambition, o: { now: Date; model: Model; ignored: nu
     words: a.words,
     under: a.under,
     // A question for the web is checked against the names: the look's own, or one in its plan.
-    his: raw?.outside || /"(?:research|monitor_create)"/.test(JSON.stringify(raw?.plan ?? '')) ? await names() : null,
+    his: raw?.outside || /"(?:research|monitor_create|workflow_generate)"/.test(JSON.stringify(raw?.plan ?? '')) ? await names() : null,
     series: MEASURE_SERIES,
-    cards: new Map([...mine.cards, ...working.map((w) => [w.id, { tool: 'workflow_history', text: w.text, href: w.href }] as const)]),
+    cards: new Map<string, { tool: string; text: string; href?: string }>([...mine.cards, ...working.map((w) => [w.id, { tool: 'workflow_history', text: w.text, href: w.href }] as const)]),
     pages: [...out.pages, ...working.map((w) => w.text)],
     flows: new Set(flows.map((f) => f.id)),
     told: told.map((t) => t.text),

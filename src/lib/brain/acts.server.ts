@@ -159,5 +159,7 @@ export async function takeBack(actId: number, o: { quiet?: boolean } = {}): Prom
     return { ok: true, said: 'Taken back.' };
   }
   await db.update(jkaiAct).set({ undoneAt: null }).where(eq(jkaiAct.id, actId));
-  return { ok: false, reason: `It could not be taken back: ${result.error ?? 'no reason was given'}` };
+  // What a tool says for him, where it has it: an error is written for a model.
+  const plain = (result.data as { plain?: unknown } | undefined)?.plain;
+  return { ok: false, reason: `It could not be taken back: ${typeof plain === 'string' && plain ? plain : (result.error ?? 'no reason was given')}` };
 }

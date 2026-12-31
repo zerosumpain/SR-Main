@@ -12,7 +12,7 @@
 import { citeKey } from '$lib/daydream/cites';
 import { tellingWords } from '$lib/daydream/mail-words';
 import { DONE_ASK, STILL_ASK, onlyHe, type Ask, type Under } from './ambitions';
-import { forOutside, type His } from './outside';
+import { forOutside, namesHis, type His } from './outside';
 import { neverInAPlan } from './serious';
 import type { OfferPlan, OfferStep } from './plans';
 import type { AmbitionUnder, StepKind } from './types';
@@ -213,7 +213,10 @@ const STEPS_MAX = 8;
 const OPEN_ASKS_MAX = 2;
 const FINDING_MAX = 4;
 
-function planOf(v: unknown, { tools, calendar, flows }: Pick<Checks, 'tools' | 'calendar' | 'flows'>, keptIn: (question: string) => string | null): Verdict['plan'] | string {
+/** Something that goes out to be searched for or fetched. */
+const LOOKS_OUTSIDE = /\b(web|website|websites|search|searches|online|internet|google|sites?|shops?|pages?|news|prices?|listings?|https?)\b/i;
+
+function planOf(v: unknown, { tools, calendar, flows }: Pick<Checks, 'tools' | 'calendar' | 'flows'>, keptIn: (question: string) => string | null, names: (words: string) => boolean): Verdict['plan'] | string {
   const p = object(v);
   const title = text(p?.title, 120);
   const why = text(p?.why, 240);
@@ -239,9 +242,14 @@ function planOf(v: unknown, { tools, calendar, flows }: Pick<Checks, 'tools' | '
       if (!later && !(kind === 'read' ? Object.hasOwn(PLAN_READS, tool) : tools.has(tool))) return 'a step names a tool that was not offered';
       if (neverInAPlan(tool, args ?? {})) return 'a step does something no plan may';
       if (args?.workflowId !== undefined && !flows?.has(String(args.workflowId))) return 'a step changes a workflow that was not made for this';
+      // By that id and no other: a schedule's own id would be believed before it.
+      if (kind === 'act' && tool.startsWith('workflow_') && (args?.id !== undefined || args?.scheduleId !== undefined || (tool !== 'workflow_generate' && args?.workflowId === undefined))) return 'a step does not say which workflow by its workflowId';
       // What it looks for goes out to search engines, day after day.
-      const out = tool === 'monitor_create' ? keptIn(text(args?.description, 2000) ?? '') : null;
+      const out = tool === 'monitor_create' ? keptIn(String(args?.description ?? '')) : null;
       if (out) return `what to watch for: ${out}`;
+      // One made here may read his own record, so figures and "his" belong in it. A name does not, once it looks outside.
+      const built = tool === 'workflow_generate' ? String(args?.prompt ?? '') : '';
+      if (LOOKS_OUTSIDE.test(built) && names(built)) return 'what to build: it names somebody or somewhere of his, and it looks outside';
       // Whatever arguments came with it: the words of a message are written when the plan gets there.
       Object.assign(step, later ? { tool, later: true } : { tool, args: { ...args, ...(tool === 'apple_calendar_create' && calendar ? { calendar } : {}) } });
     }
@@ -396,7 +404,7 @@ export function readSettle(raw: unknown, c: Checks): Verdict {
 
   if (typeof v.nextHours === 'number' && Number.isFinite(v.nextHours)) out.nextHours = Math.min(168, Math.max(6, Math.round(v.nextHours)));
   if (given('plan') && !onlyAsks) {
-    const plan = planOf(v.plan, c, keptIn);
+    const plan = planOf(v.plan, c, keptIn, (words) => !c.his || namesHis(words, c.his));
     if (typeof plan === 'string') refuse('plan', plan);
     else out.plan = plan;
   }

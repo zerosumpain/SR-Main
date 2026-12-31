@@ -41,6 +41,9 @@ export const WORDS_MAX = 500;
 /** The two questions code asks, by their own ids. */
 export const DONE_ASK = { id: 'done', text: 'You’ve reached it. Is this one done?' } as const;
 export const STILL_ASK = { id: 'still', text: 'Do you still want this?' } as const;
+/** It rested because he had gone quiet, and he has not said whether he still wants it. What runs for it goes on until he does. */
+export const restedItself = (a: { state: string; under: { asks?: ReadonlyArray<{ id: string; state: string }> } }): boolean =>
+  a.state === 'resting' && !!a.under.asks?.some((q) => q.id === STILL_ASK.id && q.state === 'him');
 /** Yes to this many of the same thing, none taken back, and it asks whether to go on asking. Asked once. */
 export const ASK_AFTER = 3;
 export const mayAsk = (s: Standing) => ({ id: `may:${s.id}`, text: `You have said yes to this ${ASK_AFTER} times: ${s.label.toLowerCase()}. Shall I do it for this one without asking, ${s.perDay} a day at most?` });

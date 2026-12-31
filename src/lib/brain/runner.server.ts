@@ -25,7 +25,7 @@ import { callTier } from '$lib/tools/declared-tier';
 import { unattendedPrincipal } from '$lib/tools/in-process-principal';
 import { loadToolRegistry } from '$lib/tools/load-registry';
 import type { ToolResult } from '$lib/tools/registry-internal';
-import { askToGoOn } from './ambitions.server';
+import { askToGoOn, flowsCatchUp } from './ambitions.server';
 import { isHeld } from './hold.server';
 import type { PlanGrant } from './grant.server';
 import { forOutside } from './outside';
@@ -221,6 +221,8 @@ async function doAct(plan: PlanRow, step: StepRow, args: Args, worker: string): 
     .set({ leaseUntil: BUILDS.has(step.tool!) ? BUILD_LEASE : LEASE })
     .where(and(eq(jkaiPlanStep.id, step.id), eq(jkaiPlanStep.state, 'running'), eq(jkaiPlanStep.leaseBy, worker), gte(jkaiPlanStep.leaseUntil, sql`now()`)));
   const r = await call(step.tool!, args, ctxFor(plan, step, worker));
+  // It can take half an hour, and he may have rested or ended the ambition meanwhile.
+  if (plan.ambitionId && BUILDS.has(step.tool!)) await flowsCatchUp(plan.ambitionId).catch((err) => console.error('[brain] a build did not follow its ambition:', err instanceof Error ? err.message : err));
   // One that knows it did not do it says so in plain words: nothing is in doubt.
   const { plain, status } = (r.data ?? {}) as { plain?: unknown; status?: unknown };
   if (typeof plain === 'string' && plain && (!r.success || status === 'needs_clarification')) return { state: 'failed', why: `${plain.replace(/[.\s]+$/, '')}.` };

@@ -104,6 +104,7 @@ const scheduleOf = (w: Args): Args | undefined => rows(w.schedules)[0];
 /** The service tries what it builds and compares it with the request before it says yes. This is whether it is there, and on. */
 const built: Check = {
   look: async (_a, data, read) => {
+    if (obj(data.verification).passed === false) return null;
     const w = await flow(read, data.workflowId);
     const s = scheduleOf(w);
     if (!rows(w.nodes).length || (data.switchedOn === true && s && s.enabled !== true)) return null;
