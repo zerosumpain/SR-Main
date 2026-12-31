@@ -136,10 +136,10 @@ export async function actsDone(since: Date, most = LIST_MOST): Promise<ActLine[]
 export const actsPage = async (now = new Date()): Promise<{ acts: ActLine[] }> => ({ acts: await actsDone(new Date(now.getTime() - LIST_DAYS * 86_400_000)) });
 
 /** He pressed Undo. Claimed first, so two presses cannot take it back twice. `quiet` leaves the noting of it to the caller. */
-export async function takeBack(actId: number, o: { quiet?: boolean } = {}): Promise<{ ok: true; said: string } | { ok: false; reason: string }> {
+export async function takeBack(actId: number, o: { quiet?: boolean } = {}): Promise<{ ok: true; said: string } | { ok: false; reason: string; already?: true }> {
   const [act] = await db.select().from(jkaiAct).where(eq(jkaiAct.id, actId)).limit(1);
   if (!act) return { ok: false, reason: 'There is no record of that.' };
-  if (act.undoneAt) return { ok: false, reason: 'That has already been taken back.' };
+  if (act.undoneAt) return { ok: false, reason: 'That has already been taken back.', already: true };
   const undo = act.undo as Undo | null;
   if (act.state !== 'done' || !undo) return { ok: false, reason: 'That cannot be taken back from here.' };
 
@@ -149,7 +149,7 @@ export async function takeBack(actId: number, o: { quiet?: boolean } = {}): Prom
     .set({ undoneAt: new Date() })
     .where(and(eq(jkaiAct.id, actId), isNull(jkaiAct.undoneAt)))
     .returning({ id: jkaiAct.id });
-  if (!claimed.length) return { ok: false, reason: 'That has already been taken back.' };
+  if (!claimed.length) return { ok: false, reason: 'That has already been taken back.', already: true };
 
   const result = await runUndo(undo.tool, undo.args).catch((err): Said => ({ success: false, error: why(err) }));
   if (result.success) {

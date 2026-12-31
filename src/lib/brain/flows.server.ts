@@ -111,18 +111,21 @@ export interface Switched {
 
 /** Marks an act as this file's own, so waking an ambition brings back exactly what resting it stopped. */
 const PAUSED = 'ambition-paused';
+/** The same, once waking has had its go at putting it back. */
+const TRIED = 'ambition-paused-tried';
 
 const OUT = { resting: 'Rest it', met: 'It is done', dropped: 'Let it go' } as const;
 
 /**
  * He rested or ended it, so what was made for it stops too. Each is switched off,
  * never deleted, and can be put back. `still`: whether that is still what he wants.
+ * `only`: one workflow, when just that one changed.
  */
-export async function switchOffFor(ambitionId: string, state: keyof typeof OUT, still: () => Promise<boolean> = async () => true): Promise<Switched[]> {
-  const on = (await everyFlow(ambitionId)).filter((f) => f.on);
+export async function switchOffFor(ambitionId: string, state: keyof typeof OUT, still: () => Promise<boolean> = async () => true, only?: string): Promise<Switched[]> {
+  const on = (await everyFlow(ambitionId)).filter((f) => f.on && (!only || f.id === only));
   if (!on.length) return [];
   // One on again since an earlier rest stopped it is stopped by this one now, and waking takes back only this.
-  const again = and(inArray(jkaiAct.workflowId, on.map((f) => f.id)), eq(jkaiAct.ambitionId, ambitionId), eq(jkaiAct.purpose, PAUSED));
+  const again = and(inArray(jkaiAct.workflowId, on.map((f) => f.id)), eq(jkaiAct.ambitionId, ambitionId), inArray(jkaiAct.purpose, [PAUSED, TRIED]));
   await db.update(jkaiAct).set({ undo: null }).where(and(again, isNull(jkaiAct.undoneAt), isNotNull(jkaiAct.undo)));
   const { executeTool } = await loadToolRegistry();
   const out: Switched[] = [];
@@ -149,17 +152,32 @@ export async function switchOffFor(ambitionId: string, state: keyof typeof OUT, 
 /**
  * The acts that stopped them when he rested it, for waking it to take back.
  * `since`: when it runs has been changed after that, so how it stands now is
- * somebody's choice and waking it leaves it alone.
+ * somebody's choice and waking it leaves it alone. `untried`: only those it has not tried yet.
  */
-export async function pausedFor(ambitionId: string): Promise<Array<{ act: number; title: string; since: boolean }>> {
+export async function pausedFor(ambitionId: string, o: { untried?: boolean } = {}): Promise<Array<{ act: number; title: string; since: boolean }>> {
   const since = sql<boolean>`exists (select 1 from ${workflowAuditLog} l where l.workflow_id = ${jkaiAct.workflowId} and l.entity in ('trigger', 'schedule') and l.at > ${jkaiAct.endedAt} + interval '5 seconds')`;
   const rows = await db
     .select({ act: jkaiAct.id, name: workflows.name, description: workflows.description, since })
     .from(jkaiAct)
     .innerJoin(workflows, eq(workflows.id, jkaiAct.workflowId))
-    .where(and(eq(jkaiAct.ambitionId, ambitionId), eq(jkaiAct.purpose, PAUSED), eq(jkaiAct.state, 'done'), isNotNull(jkaiAct.undo), isNull(jkaiAct.undoneAt)))
+    .where(and(eq(jkaiAct.ambitionId, ambitionId), inArray(jkaiAct.purpose, o.untried ? [PAUSED] : [PAUSED, TRIED]), eq(jkaiAct.state, 'done'), isNotNull(jkaiAct.undo), isNull(jkaiAct.undoneAt)))
     .orderBy(jkaiAct.id);
   return rows.map((r) => ({ act: r.act, title: workflowTitle(r.name, r.description), since: r.since }));
+}
+
+/** Waking has had its go at this one. It is not tried again by itself, only when he wakes the ambition again or presses Undo. */
+export async function triedToWake(act: number): Promise<void> {
+  await db.update(jkaiAct).set({ purpose: TRIED }).where(eq(jkaiAct.id, act));
+}
+
+/** Ambitions he has woken with something still off that waking never got to. */
+export async function halfAwake(): Promise<string[]> {
+  const rows = await db
+    .selectDistinct({ id: jkaiAmbition.id })
+    .from(jkaiAct)
+    .innerJoin(jkaiAmbition, eq(jkaiAmbition.id, jkaiAct.ambitionId))
+    .where(and(eq(jkaiAmbition.state, 'active'), eq(jkaiAct.purpose, PAUSED), eq(jkaiAct.state, 'done'), isNull(jkaiAct.undoneAt), isNotNull(jkaiAct.undo)));
+  return rows.map((r) => r.id);
 }
 
 /** Made for an ambition he has rested or ended, so nothing but waking that switches it on. */

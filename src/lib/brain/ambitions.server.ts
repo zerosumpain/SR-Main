@@ -206,6 +206,9 @@ export async function setAmbitionState(id: string, state: AmbitionState): Promis
   return flowsFollow(after, state);
 }
 
+/** `only` this workflow is stopped; `untried`: only what waking has not had its go at. */
+type Which = { only?: string; untried?: boolean };
+
 /** What is being switched off or on for each ambition, one press after another. */
 const following = new Map<string, Promise<void>>();
 /** His press waits this long for it to finish, so the page he sees next says so. Past that it goes on by itself. */
@@ -215,9 +218,9 @@ const WAIT_MS = 8_000;
  * What was made for it stops when he rests or ends it, and what resting stopped
  * comes back when he wakes it. Each is written down; none of it holds up his press.
  */
-async function flowsFollow(a: Ambition, state: AmbitionState): Promise<Ambition> {
+async function flowsFollow(a: Ambition, state: AmbitionState, o: Which = {}): Promise<Ambition> {
   const next = (following.get(a.id) ?? Promise.resolve())
-    .then(() => follow(a.id, state))
+    .then(() => follow(a.id, state, o))
     .catch((err) => console.error('[brain] what was made for an ambition did not follow it:', err instanceof Error ? err.message : err));
   following.set(a.id, next);
   void next.then(() => following.get(a.id) === next && following.delete(a.id));
@@ -227,33 +230,45 @@ async function flowsFollow(a: Ambition, state: AmbitionState): Promise<Ambition>
   return a;
 }
 
-async function follow(id: string, state: AmbitionState): Promise<void> {
+async function follow(id: string, state: AmbitionState, o: Which): Promise<void> {
   // He may have pressed something else since. That press has its own turn after this one.
   const still = async () => (await db.select({ state: jkaiAmbition.state }).from(jkaiAmbition).where(eq(jkaiAmbition.id, id)).limit(1))[0]?.state === state;
   // When asked for: these load the tools, and the tools read this file as they load.
-  const { pausedFor, switchOffFor } = await import('./flows.server');
+  const { pausedFor, switchOffFor, triedToWake } = await import('./flows.server');
   if (state === 'active') {
     const { takeBack } = await import('./acts.server');
-    for (const f of await pausedFor(id)) {
+    for (const f of await pausedFor(id, { untried: o.untried })) {
       if (!(await still())) return;
+      await triedToWake(f.act);
       if (f.since) {
         await logAmbition(id, 'act', `Left as it is, because when it runs has been changed since: ${f.title}`);
         continue;
       }
       const r = await takeBack(f.act, { quiet: true });
+      // Another process carried this on: it has written it down.
+      if (!r.ok && r.already) continue;
       await logAmbition(id, 'act', r.ok ? `Switched back on with it: ${f.title}` : `I could not switch this back on: ${f.title}. ${r.reason}`);
     }
     return;
   }
-  for (const f of await switchOffFor(id, state, still)) {
+  for (const f of await switchOffFor(id, state, still, o.only)) {
     await logAmbition(id, 'act', f.ok ? `Switched off with it: ${f.title}` : `I could not switch this off, so it is still running: ${f.title}${f.why ? `. ${f.why}` : ''}`, f.act === null ? undefined : { undo: f.act });
   }
 }
 
-/** Something was built for it just now. If he rested or ended it meanwhile, that stops too. */
-export async function flowsCatchUp(id: string): Promise<void> {
+/** This was built or switched on for it just now. If he rested or ended it meanwhile, it stops too: it, and nothing he has put back since. */
+export async function flowsCatchUp(id: string, workflowId: string): Promise<void> {
   const a = await getAmbition(id);
-  if (a && a.state !== 'active' && !restedItself(a)) await flowsFollow(a, a.state);
+  if (a && a.state !== 'active' && !restedItself(a)) await flowsFollow(a, a.state, { only: workflowId });
+}
+
+/** Switching several back on takes minutes, and a release in the middle left the rest off. Once, as a process starts. */
+export async function wakeTheRest(): Promise<void> {
+  const { halfAwake } = await import('./flows.server');
+  for (const id of await halfAwake()) {
+    const a = await getAmbition(id);
+    if (a?.state === 'active') await flowsFollow(a, 'active', { untried: true });
+  }
 }
 
 export async function answerAsk(id: string, askId: string, raw: string): Promise<Ambition> {

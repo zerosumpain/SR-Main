@@ -41,7 +41,7 @@ import { jkaiAct, jkaiAmbition, jkaiAmbitionLog, workflowAuditLog, workflowNodes
 import { unattendedPrincipal } from '$lib/tools/in-process-principal';
 import { executeTool } from '$lib/tools/registry';
 import { oneAtATime } from './alone.fixture';
-import { answerAsk, flowsCatchUp, loadAmbitionPage, sayAmbition, setAmbitionState } from './ambitions.server';
+import { answerAsk, flowsCatchUp, loadAmbitionPage, sayAmbition, setAmbitionState, wakeTheRest } from './ambitions.server';
 import { STILL_ASK } from './ambitions';
 import { stoppedWithIt } from './flows.server';
 
@@ -157,7 +157,7 @@ describe('workflows made for an ambition', () => {
     await setAmbitionState(ambition, 'resting');
     await build({ prompt: 'Watch for a stool' });
     expect(await stoppedWithIt(made)).toBe(true);
-    await flowsCatchUp(ambition);
+    await flowsCatchUp(ambition, made);
     expect(await isOn(made)).toBe(false);
   });
 
@@ -165,7 +165,7 @@ describe('workflows made for an ambition', () => {
     await build({ prompt: 'Watch for a stool' });
     const asks = [{ ...STILL_ASK, state: 'him' as const, at: new Date().toISOString() }];
     await db.update(jkaiAmbition).set({ state: 'resting', under: { asks } }).where(eq(jkaiAmbition.id, ambition));
-    await flowsCatchUp(ambition);
+    await flowsCatchUp(ambition, made);
     expect(await isOn(made)).toBe(true);
     expect(await stoppedWithIt(made)).toBe(false);
     await answerAsk(ambition, STILL_ASK.id, 'No');
@@ -186,5 +186,31 @@ describe('workflows made for an ambition', () => {
     expect(r.success).toBe(true);
     const [act] = await db.select().from(jkaiAct).where(eq(jkaiAct.ambitionId, ambition));
     expect(act.state).toBe('failed');
+  });
+
+  it('stops only the one just built, not one he has put back since he rested it', async () => {
+    await build({ prompt: 'Watch for a stool' });
+    await setAmbitionState(ambition, 'resting');
+    await db.update(workflowSchedules).set({ enabled: true }).where(eq(workflowSchedules.workflowId, made));
+    const first = made;
+    made = await flow('benches');
+    await build({ prompt: 'Watch for a bench' });
+    await flowsCatchUp(ambition, made);
+    expect([await isOn(first), await isOn(made)]).toEqual([true, false]);
+  });
+
+  it('finishes waking what a restart cut short, and tries nothing twice by itself', async () => {
+    await build({ prompt: 'Watch for a stool' });
+    await setAmbitionState(ambition, 'resting');
+    await db.update(jkaiAmbition).set({ state: 'active' }).where(eq(jkaiAmbition.id, ambition));
+    h.down = true;
+    await wakeTheRest();
+    expect((await log()).at(-1)).toMatch(/^I could not switch this back on/);
+    h.down = false;
+    await wakeTheRest();
+    expect(await isOn(made)).toBe(false);
+    await setAmbitionState(ambition, 'resting');
+    await setAmbitionState(ambition, 'active');
+    expect(await isOn(made)).toBe(true);
   });
 });

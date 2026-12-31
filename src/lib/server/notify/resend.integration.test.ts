@@ -21,12 +21,14 @@ const raise = (title: string, data?: Record<string, unknown>) =>
 
 let connected = false;
 let got: string[] = [];
-const channel = async (text: string) => (connected ? (got.push(text), true) : false);
+let silent = false;
+const channel = async (text: string) => (silent ? (got.push(text), 'unsure' as const) : connected ? (got.push(text), true) : false);
 
 describe('a message WhatsApp would not take', () => {
   beforeEach(async () => {
     await clear();
     connected = false;
+    silent = false;
     got = [];
     clearNotificationChannels();
     registerNotificationChannel('whatsapp', channel);
@@ -63,5 +65,17 @@ describe('a message WhatsApp would not take', () => {
     expect(deliveryReport(raised).whatsapp).toBe('failed');
     connected = true;
     expect(await resendMissed()).toBe(0);
+  });
+
+  it('is not sent again when WhatsApp took it and never answered', async () => {
+    silent = true;
+    expect(deliveryReport(await raise('slow')).whatsapp).toBe('failed');
+    silent = false;
+    await raise('kept');
+    silent = true;
+    expect(await resendMissed()).toBe(1);
+    expect(await resendMissed()).toBe(0);
+    expect(got.filter((t) => t.includes('text of kept'))).toHaveLength(1);
+    expect(got.filter((t) => t.includes('text of slow'))).toHaveLength(1);
   });
 });

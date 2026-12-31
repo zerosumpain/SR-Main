@@ -313,10 +313,10 @@ async function sendWhatsApp(input: NotifyInput, eventId: string): Promise<'sent'
     : '';
   const text = input.whatsappText ?? `*${input.title}*\n\n${input.body}${link}`;
   const sent = await send(text);
-  if (!sent) {
-    console.error(`[notify] the whatsapp channel did not take ${eventId}`);
-    // A turn waiting on an answer has given up long before WhatsApp is back.
-    if (input.data?.gate) return 'failed';
+  if (sent !== true) {
+    console.error(`[notify] the whatsapp channel did not ${sent === 'unsure' ? 'say whether it took' : 'take'} ${eventId}`);
+    // A turn waiting on an answer has given up long before WhatsApp is back. One that may have gone is not sent twice.
+    if (sent === 'unsure' || input.data?.gate) return 'failed';
     await db
       .update(notificationEvents)
       .set({ data: sql`coalesce(${notificationEvents.data}, '{}'::jsonb) || jsonb_build_object('unsent', jsonb_build_object('text', ${text.slice(0, 8000)}::text))` })

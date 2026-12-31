@@ -564,7 +564,7 @@ export class WhatsAppService {
 				return { sent: true, messageId: json.messageId ?? json.id };
 			} catch (err: unknown) {
 				const msg = err instanceof Error ? err.message : 'Unknown error';
-				return { sent: false, error: `WhatsApp bridge unreachable: ${msg}` };
+				return { sent: false, ...(err instanceof Error && err.name === 'TimeoutError' ? { unsure: true } : {}), error: `WhatsApp bridge unreachable: ${msg}` };
 			}
 		}
 

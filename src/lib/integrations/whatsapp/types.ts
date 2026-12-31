@@ -48,6 +48,8 @@ export interface WhatsAppPollVote {
 
 export interface WhatsAppSendResult {
   sent: boolean;
+  /** It was handed over and no answer came in time, so it may well have gone. Sending it again could send it twice. */
+  unsure?: boolean;
   messageId?: string;
   /** A sent poll's secret (base64): what its votes are read with. */
   pollSecret?: string;

@@ -115,6 +115,7 @@ export async function resendMissed(deps: { send?: NotificationSender; now?: Date
         )
         .returning({ id: notificationEvents.id });
       const mine = claimed.map((r) => r.id);
+      // 'unsure' counts as gone: it may have reached him, and once more is a message twice every two minutes.
       const ok = mine.length === late.ids.length && (await send(late.text));
       if (!ok) {
         // Still not connected, or another process has them. Either way, not now.
