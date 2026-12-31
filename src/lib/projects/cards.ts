@@ -159,6 +159,22 @@ export const PROJECT_CARDS: ProjectCard[] = [
   },
 
   {
+    // Linework is its own app behind the site's gateway, hosted as Casebook is
+    // (SR-Infra registry `linework`, audience sr-linework). Only the owner gets
+    // anything from it, whatever this card says. Private by default.
+    key: 'linework',
+    href: '/projects/linework',
+    label: 'Open Linework',
+    kind: 'Working tool',
+    tag: 'Owner sign-in · Drawing studio',
+    title: 'Linework: say it, and see it drawn',
+    blurb:
+      'I built this because the best explanation is often a picture that moves. I say what I want explained, it puts a few ideas side by side, and the one I pick is drawn by hand, checked by a camera and a critic, and put in the library. Then I can play it full screen, step through it, change its words and colours, and take it away as a picture or a film. Private by default.',
+    chips: 'moving drawings · side by side ideas · films and pictures · independent app',
+    separateApp: true,
+  },
+
+  {
     // Casebook runs on porkserv as its own SvelteKit app, served at
     // /projects/casebook through the site's gateway (SR-Infra registry
     // `casebook`, audience sr-casebook). The owner gets the whole app; while it

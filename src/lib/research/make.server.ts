@@ -17,7 +17,8 @@ import { askJson } from './llm.server';
 import { enqueue, MAX_ATTEMPTS } from './queue.server';
 import { fenced, UNTRUSTED_RULE } from './untrusted';
 import { speakable, toChapters, type Chapter } from './make/audio';
-import { CasebookError, createPack, drawIt, libraryOf, packStatus, pageTexts } from './make/casebook.server';
+import { CasebookError, createPack, libraryOf, packStatus, pageTexts } from './make/casebook.server';
+import { drawIt, LineworkError } from './make/linework.server';
 import { isForm, writeDraft } from './make/draft.server';
 import { publicOnly } from './make/material';
 import { loadMaterial, type Loaded } from './make/material.server';
@@ -52,7 +53,7 @@ export interface Inputs {
   usedSourceIds?: string[];
   usedFactIds?: string[];
   share?: { hash: string; at: string } | null;
-  /** When Casebook was asked to make it. */
+  /** When Casebook or Linework was asked to make it. */
   askedAt?: string | null;
 }
 export const inputsOf = (a: Pick<ResearchArtefact, 'inputs'>): Inputs => {
@@ -161,17 +162,17 @@ async function graphOf(sessionIds: string[]): Promise<{ names: Named[]; links: L
 }
 
 /**
- * Before asking Casebook for something that spends money. It is asked once: when
+ * Before asking Casebook or Linework for something that spends money. It is asked once: when
  * a worker dies after asking, or no answer comes, nobody can tell from here
  * whether the work began, and asking again could pay twice.
  */
-async function askingCasebook(a: ResearchArtefact): Promise<void> {
+async function askingOnce(a: ResearchArtefact, who: 'Casebook' | 'Linework'): Promise<void> {
   const [mine] = await db
     .update(researchArtefacts)
     .set({ inputs: merged({ askedAt: new Date().toISOString() }) })
     .where(and(eq(researchArtefacts.id, a.id), sql`${researchArtefacts.inputs} ->> 'askedAt' IS NULL`))
     .returning({ id: researchArtefacts.id });
-  if (!mine) throw new MakeError('Casebook was asked for this and did not confirm it, so it was not asked twice. Look in Casebook before making another.');
+  if (!mine) throw new MakeError(`${who} was asked for this and did not confirm it, so it was not asked twice. Look in ${who} before making another.`);
 }
 
 /** Rewritten for the ear; the plain report, made speakable, when the model cannot. */
@@ -230,10 +231,9 @@ async function build(a: ResearchArtefact, m: Loaded, inputs: Inputs, signal: Abo
     case 'drawing': {
       const open = publicOnly(m);
       if (!open.findings.length) throw new MakeError('There are no findings that can be sent to be drawn.');
-      await askingCasebook(a);
+      await askingOnce(a, 'Linework');
       const names = await graphOf(m.runs.filter((r) => !r.private).map((r) => r.id)).then((g) => g.names);
       const drawn = await drawIt({
-        requestId: a.id,
         ask: inputs.need ?? a.title,
         facts: open.findings.slice(0, 12).map((f) => f.content),
         labels: names.slice(0, 12).map((n) => n.name),
@@ -241,7 +241,7 @@ async function build(a: ResearchArtefact, m: Loaded, inputs: Inputs, signal: Abo
         motion: String(inputs.options.motion ?? 'none'),
         care: String(inputs.options.care ?? 'standard'),
       });
-      return { href: drawn.href, note: 'Sent to Casebook to be drawn' };
+      return { href: drawn.href, note: 'Sent to Linework to be drawn' };
     }
     case 'draft': {
       let revise: { previous: string; note: string } | undefined;
@@ -283,7 +283,7 @@ async function casebook(step: ResearchStep, a: ResearchArtefact, inputs: Inputs)
     const m = await loadMaterial(inputs.sessionIds, inputs.factIds);
     const open = publicOnly(m);
     if (!libraryOf(open).length) throw new MakeError('There are no findings that can be sent to Casebook.');
-    await askingCasebook(a);
+    await askingOnce(a, 'Casebook');
     const slug = await createPack({
       requestId: a.id,
       title: a.title,
@@ -338,7 +338,7 @@ export const makeArtefact: StepHandler = async ({ step, signal }) => {
     });
     return { note: made.note };
   } catch (err) {
-    const final = err instanceof MakeError || err instanceof CasebookError;
+    const final = err instanceof MakeError || err instanceof CasebookError || err instanceof LineworkError;
     // Out of allowance is put back for tomorrow by the queue, so it is not a failure here.
     if (final || ((err as Error).name !== 'AllowanceSpent' && step.attempts >= MAX_ATTEMPTS)) {
       await update(a.id, { status: 'failed', error: final ? (err as Error).message : 'It could not be made. Try again.' });

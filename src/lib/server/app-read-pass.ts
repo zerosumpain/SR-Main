@@ -33,6 +33,7 @@ export const READ_PASS_AUDIENCES: ReadonlySet<string> = new Set([
   'sr-airspace',
   'sr-flipper',
   'sr-casebook',
+  'sr-linework',
   'sr-wildmind',
 ]);
 

@@ -54,6 +54,7 @@ export const HOME_REPOS: Record<string, string> = {
   '/projects/national-curriculum': 'SR-Curriculum',
   '/projects/airspace': 'SR-Airspace',
   '/projects/casebook': 'casebook',
+  '/projects/linework': 'SR-Linework',
   '/projects/scribe-bridge': 'scribe-bridge',
   '/projects/marbler': 'marbler',
   '/projects/warm-little-pond': 'warm-little-pond',

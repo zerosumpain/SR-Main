@@ -1,6 +1,6 @@
 {
  "$comment": "Written by scripts/check-design-system.mjs --update / --report. Read by /admin/estate/design-system.",
- "generatedAt": "2026-12-30T14:07:53.539Z",
+ "generatedAt": "2026-12-31T05:40:36.389Z",
  "total": 66,
  "byCategory": {
   "colour": 20,
@@ -517,8 +517,8 @@
     "chips": 1,
     "cols": 1,
     "figures": 4,
-    "pictures": 1,
-    "tiles": 6
+    "pictures": 2,
+    "tiles": 8
    },
    "grid": 0,
    "offSystem": 0

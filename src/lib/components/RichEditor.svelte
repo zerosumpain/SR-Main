@@ -13,6 +13,7 @@
   // added here looked perfect in /admin and was silently stripped on /blog.
   import { FONT_OPTIONS } from '$lib/blog/fonts';
   import { Figure, ProjectEmbed, PullQuote, Callout, Disclosure, Sidenote, Standfirst, Highlight, References, RefMark } from '$lib/blog/tiptap-extras';
+  import { passageAt, placeAfter } from '$lib/blog/illustrate';
   import { nextReferenceNumber, parseReferences } from '$lib/blog/references';
   import { readability, type ReadabilityScores } from '$lib/blog/readability';
   import { SuggestionDecorations, suggestionPluginKey } from '$lib/blog/assistant/suggestion-decorations';
@@ -25,6 +26,7 @@
     onSave,
     onAutoSave,
     uploadImage,
+    onDraw,
     api = $bindable<RichEditorApi | undefined>(),
     onProposalAccepted,
     onProposalRejected,
@@ -35,6 +37,8 @@
     onSave?: (html: string) => Promise<void>;
     onAutoSave?: (html: string) => Promise<void>;
     uploadImage?: (file: File) => Promise<string>;
+    /** Opens Linework for this post. Absent, there is no Draw button. */
+    onDraw?: () => void;
     api?: RichEditorApi;
     /** Third arg is the literal pre-mutation HTML — exact bytes the user
      *  saw before the accept. Use as the rollback target. */
@@ -472,6 +476,14 @@
           chain.setImage({ src: item.url, alt: item.altText ?? undefined }).run();
         }
       },
+      passage: () => (editor ? passageAt(editor.state) : ''),
+      insertDrawing: ({ url, altText, caption }) => {
+        if (!editor) return;
+        const node = caption.trim()
+          ? { type: 'figure', attrs: { src: url, alt: altText || null }, content: [{ type: 'text', text: caption.trim() }] }
+          : { type: 'image', attrs: { src: url, alt: altText || null } };
+        editor.chain().insertContentAt(placeAfter(editor.state), node).focus().scrollIntoView().run();
+      },
       setContent: (html) => {
         if (!editor) return;
         // Replacing the doc invalidates every tracked range — clear before
@@ -863,6 +875,7 @@
       { key: 'code', label: 'Code block', hint: 'Syntax-highlighted code', terms: ['pre'], run: () => e.chain().focus().toggleCodeBlock().run() },
       { key: 'hr', label: 'Divider', hint: 'A break between sections', terms: ['rule', 'separator'], run: () => e.chain().focus().setHorizontalRule().run() },
       { key: 'image', label: 'Image', hint: 'Upload or drop a picture', terms: ['photo', 'picture', 'media'], run: () => pickImage() },
+      ...(onDraw ? [{ key: 'drawing', label: 'Drawing', hint: 'Illustrate this with Linework', terms: ['linework', 'illustration', 'illustrate', 'svg', 'picture'], run: () => onDraw() }] : []),
       { key: 'embed', label: 'Project embed', hint: 'Embed a /projects page', terms: ['iframe'], run: () => embedProject() },
     ];
   }
@@ -992,6 +1005,9 @@
       <span class="tool-divider"></span>
       <button class="tool-btn" class:active={activeMap.link} onclick={setLink} title="Link (Ctrl+K)">Link</button>
       <button class="tool-btn" onclick={pickImage} disabled={!uploadImage} title="Upload image (or paste/drop a screenshot straight into the body)">Image</button>
+      {#if onDraw}
+        <button class="tool-btn" onclick={onDraw} title="Illustrate the selected words, or this paragraph, with a Linework drawing">Draw</button>
+      {/if}
       <button class="tool-btn" class:active={activeMap.figure} onclick={toggleCaption} disabled={!activeMap.image && !activeMap.figure} title={activeMap.figure ? 'Remove the caption (back to a plain image)' : 'Add a caption to the selected image'}>Caption</button>
       <button class="tool-btn" onclick={embedProject} title="Embed a /projects page into the post">Embed</button>
       <span class="tool-divider"></span>

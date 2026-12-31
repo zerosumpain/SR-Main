@@ -129,5 +129,5 @@ runCheckNow(claim, o): Promise<{ check: ResearchCheck; complete: boolean }>    /
 // make.server.ts
 makeArtefact: StepHandler;  startArtefact(r: ArtefactRequest, principalId): Promise<ResearchArtefact>
 markStale(used: { sourceIds?; factIds? }, reason): Promise<number>;  refreshStale(rows)   // refreshStale notices changed pages when the thing is read
-// Casebook is asked once for each pack or drawing, with the artefact's id as `requestId`: asking twice could pay twice.
+// Casebook is asked once for each pack (the artefact's id is its `requestId`), and Linework once for each drawing: asking twice could pay twice.
 ```

@@ -46,6 +46,7 @@ const GROUND: Readonly<Record<string, Ground>> = {
   'data-standard-designer': 'orange',
   'dfe-data-strategy': 'petrol',
   casebook: 'ink',
+  linework: 'orange',
   'policy-red-team': 'orange',
   'simple-calculator': 'cream',
 };

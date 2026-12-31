@@ -25,6 +25,7 @@ const PROJECTS = {
   'data-standard-designer': 'Data Standard Designer',
   wildmind: 'Wildmind',
   casebook: 'Casebook',
+  linework: 'Linework',
 };
 
 const DAY = 24 * 60;

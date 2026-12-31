@@ -120,6 +120,10 @@
   {:else if of === 'casebook'}
     {@render sheet(56, 44, 'M9 18H49M9 32H42M9 46H49')}{@render sheet(128, 44, 'M9 18H40M9 32H49M9 46H34')}
     <g class="a-lift"><rect x="76" y="20" width="90" height="62" fill="var(--c-orange)" /><path d="M88 40H140M88 56H120" stroke="var(--c-ink)" stroke-width="7" /></g>
+  {:else if of === 'linework'}
+    <rect x="24" y="14" width="192" height="112" fill="var(--c-paper)" />
+    <path d="M42 104C62 28 84 28 92 74S118 122 134 74S170 26 196 44" fill="none" stroke="var(--c-ink)" stroke-width="8" />
+    <g class="a-draw"><path d="M0 -14L17 -43L29 -36L12 -7Z" fill="var(--c-petrol)" /><path d="M0 0L0 -14L12 -7Z" fill="var(--c-ink)" /></g>
   {:else if of === 'simple-calculator'}
     <rect x="76" y="8" width="88" height="124" fill="var(--p-text)" /><rect x="86" y="18" width="68" height="24" fill="var(--c-leaf)" />
     {#each Array.from({ length: 12 }, (_, i) => i) as i (i)}<rect class={i % 5 === 2 ? 'a-blink' : ''} style="--i: {i}" x={86 + (i % 4) * 18} y={52 + Math.floor(i / 4) * 24} width="14" height="18" fill="var(--c-{i % 4 === 3 ? 'orange' : 'petrol'})" />{/each}
@@ -144,6 +148,7 @@
   .a-climb { animation: pa-climb 8s steps(4, jump-none) infinite alternate; }
   .a-fly { offset-path: path('M120 116C96 84 70 96 44 62S96 34 120 116'); animation: pa-route 11s linear infinite; }
   .a-route { offset-path: path('M14 118C52 118 50 66 88 66S126 100 160 88S186 26 230 24'); animation: pa-route 9s ease-in-out infinite alternate; }
+  .a-draw { offset-path: path('M42 104C62 28 84 28 92 74S118 122 134 74S170 26 196 44'); offset-rotate: 0deg; animation: pa-route 8s ease-in-out infinite alternate; }
   .a-cell { animation: pa-cell 7.2s steps(1) infinite; }
   .a-key { animation: pa-key 5s cubic-bezier(0.5, 0, 0.3, 1) infinite; }
   .a-lift { animation: pa-lift 6s ease-in-out infinite; }

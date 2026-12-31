@@ -29,7 +29,7 @@
   const api = $derived(`/api/research/artefacts/${thing.id}`);
   const ready = $derived(thing.status === 'ready');
   const preview = $derived(ready ? thing.preview : null);
-  /** A pack or drawing lives in Casebook and has nothing to open here. */
+  /** A pack lives in Casebook, a drawing in Linework, and each has nothing to open here. */
   const elsewhere = $derived(thing.href?.startsWith('/projects/') ? thing.href : null);
   const again = $derived(owner && thing.kind !== 'casebook' && (thing.status === 'failed' || (ready && !!thing.stale)));
 
@@ -101,7 +101,7 @@
     {:else if preview}
       <button type="button" class="btn" onclick={() => onopen(thing)}>{preview.type === 'chapters' ? 'Listen' : 'Open'}<span class="sr-only">: {thing.title}</span></button>
     {/if}
-    {#if elsewhere}<a class="btn" href={elsewhere} data-sveltekit-reload>Open in Casebook<span class="sr-only">: {thing.title}</span></a>{/if}
+    {#if elsewhere}<a class="btn" href={elsewhere} data-sveltekit-reload>Open in {elsewhere.startsWith('/projects/linework') ? 'Linework' : 'Casebook'}<span class="sr-only">: {thing.title}</span></a>{/if}
     {#if preview && preview.type !== 'chapters'}<a class="btn" href="{api}/content?download" download>Download<span class="sr-only">: {thing.title}</span></a>{/if}
     {#if preview && owner}
       <button type="button" class="btn" disabled={!!busy} onclick={() => act('drive', () => send(api, 'POST', { action: 'drive' }), (d) => `Saved to Drive in ${d.folder} as ${d.name}.`)}>{busy === 'drive' ? 'Saving' : 'Save to Drive'}<span class="sr-only">: {thing.title}</span></button>

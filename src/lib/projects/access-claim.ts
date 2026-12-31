@@ -46,6 +46,7 @@ export const PROJECT_AUDIENCES: Readonly<Record<string, string>> = Object.freeze
   'sr-local-plan-navigator': 'local-plan-navigator',
   'sr-wildmind': 'wildmind',
   'sr-casebook': 'casebook',
+  'sr-linework': 'linework',
   'sr-national-curriculum': 'national-curriculum',
   'sr-airspace': 'airspace',
 });

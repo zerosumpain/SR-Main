@@ -9,6 +9,7 @@ import Placeholder from '@tiptap/extension-placeholder';
 import { TextStyle, FontFamily, FontSize } from '@tiptap/extension-text-style';
 import { Figure, ProjectEmbed, PullQuote, Callout, Disclosure, Sidenote, Standfirst, Highlight, References, RefMark } from './tiptap-extras';
 import { renderContent } from './renderer';
+import { passageAt, placeAfter } from './illustrate';
 
 /**
  * Mounts a real TipTap editor and drives the commands the blog toolbar calls.
@@ -357,5 +358,47 @@ describe('references round-trip through the editor', () => {
     expect(references).toContain('ons.gov.uk');
     expect(body).not.toContain('ons.gov.uk');
     expect(body).toContain('Prose.');
+  });
+});
+
+describe('a Linework drawing in the document', () => {
+  const src = '/api/blog/images/7/linework-canal-lock-v1-0a1b2c3d.svg';
+  const at = (e: Editor, text: string) => {
+    let pos = 0;
+    e.state.doc.descendants((n, p) => {
+      if (n.isText && n.text!.includes(text)) pos = p + n.text!.indexOf(text);
+    });
+    return pos;
+  };
+  const drawing = { type: 'figure', attrs: { src, alt: 'A lock' }, content: [{ type: 'text', text: 'How it lifts' }] };
+
+  it('is for the words selected, else the paragraph, else the one before an empty line', () => {
+    const e = mount('<p>First thing.</p><p>Second thing said.</p><p></p>');
+    const p = at(e, 'thing said');
+    e.commands.setTextSelection({ from: p, to: p + 5 });
+    expect(passageAt(e.state)).toBe('thing');
+    e.commands.setTextSelection(p);
+    expect(passageAt(e.state)).toBe('Second thing said.');
+    e.commands.setTextSelection(e.state.doc.content.size - 1);
+    expect(passageAt(e.state)).toBe('Second thing said.');
+  });
+  it('goes after the block, leaving the selected words and a list whole', () => {
+    const e = mount('<ul><li><p>One</p></li><li><p>Two</p></li></ul><p>After</p>');
+    const p = at(e, 'One');
+    e.commands.setTextSelection({ from: p, to: p + 3 });
+    e.chain().insertContentAt(placeAfter(e.state), drawing).run();
+    expect(e.state.doc.child(0).textContent).toBe('OneTwo');
+    expect(e.state.doc.child(1).type.name).toBe('figure');
+    expect(e.state.doc.child(2).textContent).toBe('After');
+  });
+  it('takes over an empty line, and reaches the reader with its caption and alt text', () => {
+    const e = mount('<p>Before</p><p></p>');
+    e.commands.setTextSelection(e.state.doc.content.size - 1);
+    e.chain().insertContentAt(placeAfter(e.state), drawing).run();
+    expect(e.state.doc.child(1).type.name).toBe('figure');
+    const html = renderContent(e.getHTML(), 'html');
+    expect(html).toContain(`src="${src}"`);
+    expect(html).toContain('alt="A lock"');
+    expect(html).toContain('<figcaption>How it lifts</figcaption>');
   });
 });
