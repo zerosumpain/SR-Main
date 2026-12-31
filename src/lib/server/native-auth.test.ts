@@ -96,6 +96,32 @@ describe('every native route gates itself', () => {
       .sort();
     expect(opened).toEqual(
       [
+        // Research: research:self, then the page's own rules per run and thing
+        // (`requireResearchSession`, `requireArtefact`, or the page's handler itself).
+        '/research/+server.ts',
+        '/research/[id]/+server.ts',
+        '/research/[id]/add/+server.ts',
+        '/research/[id]/connections/+server.ts',
+        '/research/[id]/control/+server.ts',
+        '/research/[id]/findings/+server.ts',
+        '/research/[id]/findings/[factId]/+server.ts',
+        '/research/[id]/follow-up/+server.ts',
+        '/research/[id]/graph/+server.ts',
+        '/research/[id]/seen/+server.ts',
+        '/research/[id]/sources/+server.ts',
+        '/research/[id]/sources/[sourceId]/+server.ts',
+        '/research/[id]/things/+server.ts',
+        '/research/[id]/updates/+server.ts',
+        '/research/checks/+server.ts',
+        '/research/checks/[id]/+server.ts',
+        '/research/new/+server.ts',
+        '/research/studio/+server.ts',
+        '/research/studio/drafts/+server.ts',
+        '/research/studio/drafts/[artefactId]/+server.ts',
+        '/research/things/+server.ts',
+        '/research/things/[artefactId]/+server.ts',
+        '/research/things/[artefactId]/file/+server.ts',
+        '/research/things/[artefactId]/share/+server.ts',
         '/chat/attachments/+server.ts',
         '/chat/attachments/[id]/+server.ts',
         '/chat/conversations/+server.ts',

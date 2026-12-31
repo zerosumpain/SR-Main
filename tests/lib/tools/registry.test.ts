@@ -92,7 +92,7 @@ describe('tool registry', () => {
   it('has research capability tools', () => {
     const expected = [
       'research_inspect', 'research_query', 'research_branch',
-      'research_extract', 'research_web_search',
+      'research_extract', 'research_web_search', 'research_check', 'research_make', 'research_made',
     ];
     for (const name of expected) {
       expect(isRegisteredTool(name)).toBe(true);

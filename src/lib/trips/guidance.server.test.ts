@@ -5,15 +5,24 @@ import type { SolvedPlan } from './model';
 // a background run when a day from today on lacks guidance — never waits for
 // it, and not again within ten minutes. The run itself stops at once here
 // (no trip in the store), so only its start is seen.
-const h = vi.hoisted(() => ({ cache: {} as Record<string, unknown>, getTrip: vi.fn(async () => null) }));
-vi.mock('$lib/db', () => ({
-  db: { select: () => ({ from: () => ({ where: async () => [{ value: h.cache }] }) }) },
+const h = vi.hoisted(() => ({
+  cache: {} as Record<string, unknown>,
+  getTrip: vi.fn(async () => null),
+  writes: [] as Array<{ key: string; value: unknown }>,
+  search: vi.fn(async (_q: string, _o: unknown) => ({ results: [] })),
 }));
+vi.mock('$lib/db', () => ({
+  db: {
+    select: () => ({ from: () => ({ where: async () => [{ value: h.cache }] }) }),
+    insert: () => ({ values: (row: { key: string; value: unknown }) => ({ onConflictDoUpdate: async () => void h.writes.push(row) }) }),
+  },
+}));
+vi.mock('$lib/deepdive/web-search', () => ({ search: h.search }));
 vi.mock('$lib/db/schema', () => ({ appSettings: { key: 'key' } }));
 vi.mock('./llm.server', () => ({ jsonCall: async () => { throw new Error('no model'); } }));
 vi.mock('./store.server', () => ({ getTrip: h.getTrip, latestPlan: async () => null, loadState: async () => ({ wishes: [] }), setStopGuide: async () => {}, setTripGuide: async () => {} }));
 
-const { bundleGuidance } = await import('./guidance.server');
+const { bundleGuidance, ensureTripGuide } = await import('./guidance.server');
 const { legKey } = await import('./guidance');
 
 const A = { lat: 41.895, lng: 12.4716 };
@@ -39,6 +48,8 @@ const g = { summary: 'Walk' };
 
 beforeEach(() => {
   h.getTrip.mockClear();
+  h.search.mockClear();
+  h.writes.length = 0;
   h.cache = {};
 });
 
@@ -61,5 +72,24 @@ describe('bundleGuidance', () => {
     await bundleGuidance(trip('t2'), plan, [], new Date('2026-10-15T10:00:00Z'));
     await new Promise((r) => setTimeout(r, 0));
     expect(h.getTrip).not.toHaveBeenCalled();
+  });
+});
+
+describe('a city guide that cannot be made', () => {
+  const bare = (startDate: string, endDate: string) => ({ id: 't3', timeZone: 'Europe/Rome', destination: 'Rome', startDate, endDate, guide: null }) as never;
+
+  it('records the try, and does not search again within a day', async () => {
+    expect(await ensureTripGuide(bare('2999-01-01', '2999-01-03'))).toBeNull();
+    expect(h.search).toHaveBeenCalledTimes(1);
+    expect(h.writes).toEqual([{ key: 'trips.guideTried.t3', value: { triedAt: expect.any(String) } }]);
+    h.cache = h.writes[0].value as Record<string, unknown>;
+    await ensureTripGuide(bare('2999-01-01', '2999-01-03'));
+    expect(h.search).toHaveBeenCalledTimes(1);
+  });
+
+  it('is never tried for a trip that has ended', async () => {
+    await ensureTripGuide(bare('2020-01-01', '2020-01-03'));
+    expect(h.search).not.toHaveBeenCalled();
+    expect(h.writes).toEqual([]);
   });
 });

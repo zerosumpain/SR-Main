@@ -28,6 +28,8 @@ import { eq, and, sql } from 'drizzle-orm';
 import { jsonCompletion, streamCompletion, generateEmbedding } from './ai';
 import { search } from './web-search';
 import { classifyDomain } from './credibility';
+import { openSeed } from './private.server';
+import { readSeedPages, seedBrief } from './seed';
 import {
   GRAPH_EXTRACTION_PROMPT,
   SessionEntityIndex,
@@ -37,7 +39,6 @@ import {
 } from './extract-graph';
 import { getEmbeddingModel } from '$lib/llm/keys';
 import { emit, emitLog, emitStats, throwIfStopped, beat } from './worker';
-import { emitArtefact } from './desk-events';
 import { pLimit } from './concurrency';
 import { coerceScope, scopeToSearchOptions, scopeAdmits, credibilityBonus, describeScope } from './scope';
 import { depthPreset, SYNTHESIS_MAX_TOKENS } from './depth';
@@ -87,9 +88,11 @@ export async function runBrief(
   const goals = (session.goals ?? []) as string[];
   const topic = session.topic;
 
+  const background = seedBrief(await openSeed(session));
   const sys =
     `You are a research analyst. Topic: "${topic}"` +
-    (goals.length ? `\nGoals: ${goals.join('; ')}` : '');
+    (goals.length ? `\nGoals: ${goals.join('; ')}` : '') +
+    background;
 
   /**
    * Names → ids for every entity this run has stored, so a relationship's
@@ -109,6 +112,9 @@ export async function runBrief(
   };
 
   emitLog(sessionId, '\u{1F50D}', `Brief: ${describeScope(scope)}`);
+
+  // Pages the run was given are read alongside the searching, not after it.
+  const seedRead = readSeedPages(scope, budget.signalFor('gather', SEARCH_CEILING_MS));
 
   // ---- 1. Queries -------------------------------------------------------
   // The raw-topic search goes out BEFORE the query-generation call returns, so
@@ -207,7 +213,17 @@ export async function runBrief(
     }
   }
   ranked.sort((a, b) => b.rank - a.rank);
-  const chosen = ranked.slice(0, preset.maxSources);
+  const seeds = await seedRead;
+  for (const url of seeds.unread) emitLog(sessionId, '⚠️', `Could not read the page given: ${url}`);
+  // Given pages come first: they are what was asked about.
+  const chosen = [
+    ...seeds.pages.map((p): RankedSource => {
+      const domain = getDomain(p.url);
+      const cred = classifyDomain(domain);
+      return { url: p.url, title: p.title, domain, snippet: p.content, credibilityScore: cred.score, credibilityType: cred.type, rank: 0 };
+    }),
+    ...ranked.filter((r) => !seeds.pages.some((p) => p.url === r.url)),
+  ].slice(0, preset.maxSources);
 
   if (chosen.length === 0) {
     // An exclusive scope that matched nothing must say so. Silently widening
@@ -237,15 +253,6 @@ export async function runBrief(
       })
       .returning();
     stored.push(row);
-    emitArtefact(sessionId, 'source', 1, {
-      id: row.id,
-      url: row.url,
-      title: row.title,
-      domain: row.domain,
-      category: row.category ?? null,
-      credibilityScore: row.credibilityScore,
-      credibilityType: row.credibilityType,
-    });
   }
   stats.sourcesFound = stored.length;
   emitStats(sessionId, stats);
@@ -329,6 +336,7 @@ export async function runBrief(
       `You are a research analyst who writes clear, factual, well-sourced briefs.\n\nRules:\n- 250-600 words of clear prose\n- inline [N] citations referencing the numbered sources\n- cite at least three different sources\n- name disagreements between sources rather than smoothing them over\n- say plainly what the sources do NOT establish\n- never assert anything the sources do not support\n- markdown formatting where it helps`,
       `**Topic:** ${topic}` +
         (goals.length ? `\n**Goals:** ${goals.join('; ')}` : '') +
+        background +
         (factLines.length ? `\n\n**Extracted facts:**\n${factLines.join('\n')}` : '') +
         `\n\n**Sources:**\n${citations.join('\n\n')}\n\nWrite the brief with inline [N] citations.`,
       {
@@ -420,16 +428,6 @@ export async function runBrief(
         })
         .returning();
 
-      emitArtefact(sessionId, 'fact', 2, {
-        id: row.id,
-        sourceId: row.sourceId,
-        content: row.content,
-        confidence: row.confidence,
-        isCounterfactual: row.isCounterfactual,
-        refutesFactId: row.refutesFactId,
-        tags: row.tags,
-        eventDate: null,
-      });
       stats.factsExtracted++;
     }
   }
@@ -464,12 +462,6 @@ export async function runBrief(
         })
         .returning();
       entityIndex.add(row.name, row.id);
-      emitArtefact(sessionId, 'entity', 2, {
-        id: row.id,
-        name: row.name,
-        type: row.type,
-        description: row.description,
-      });
       stats.entitiesIdentified++;
     }
   }

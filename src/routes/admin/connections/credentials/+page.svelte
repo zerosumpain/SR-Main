@@ -5,6 +5,7 @@
   import PageHeader from '$lib/components/admin/PageHeader.svelte';
   import PageWrap from '$lib/components/admin/PageWrap.svelte';
   import ProviderKeys from '$lib/components/admin/keys/ProviderKeys.svelte';
+  import SourceKeys from '$lib/components/admin/keys/SourceKeys.svelte';
   import WorkflowSignIns from '$lib/components/admin/keys/WorkflowSignIns.svelte';
   import { fileKeys } from '$lib/components/admin/keys/file-keys';
   import type { Secret } from '$lib/components/admin/keys/types';
@@ -28,11 +29,13 @@
 
   <nav class="nm-tabs" aria-label="On this page">
     <a class="nm-tab" href="#site-keys">The site’s own</a>
+    <a class="nm-tab" href="#research-sources">Research sources</a>
     <a class="nm-tab" href="#workflow-sign-ins">Workflows</a>
     <a class="nm-tab" href="#api-keys">Other APIs</a>
   </nav>
 
   <ProviderKeys keys={data.keys} {uses} onedit={(handle) => apiKeys?.edit(handle)} />
+  <SourceKeys saved={data.sourceKeysSet} />
   <WorkflowSignIns grouped={data.grouped} adapters={data.adapters} />
   <ApiKeys
     bind:this={apiKeys}

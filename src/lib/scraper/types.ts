@@ -37,6 +37,8 @@ export interface ScrapeJob {
   credentialId?: number;
   /** Human-like pacing: min/max delay between actions (ms). Default 800–2500. */
   pacing?: { minMs: number; maxMs: number };
+  /** Refuse any address that is not on the public internet, on every request the page makes. For pages chosen by strangers. */
+  publicOnly?: boolean;
   /** Whether to run robots.txt check before scraping. Default true. */
   respectRobots?: boolean;
   /** Optional screenshot on failure. Default true. */

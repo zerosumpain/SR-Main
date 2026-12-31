@@ -5,15 +5,16 @@ import { researchSessions, facts, entities } from '$lib/db/schema';
 import { and, eq } from 'drizzle-orm';
 import { startResearch } from '$lib/deepdive/worker';
 import { jsonCompletion } from '$lib/deepdive/ai';
-import { DEFAULT_CONFIG } from '$lib/deepdive/types';
+import { RESTS_ON_PRIVATE, usesPrivate } from '$lib/deepdive/private.server';
 import type { SeedContext } from '$lib/deepdive/types';
 import { depthPreset, type ResearchDepth } from '$lib/deepdive/depth';
 import { requireResearchSession, reserveResearchStart } from '$lib/deepdive/session-access.server';
+import { refused, startRun } from '$lib/research/runs.server';
+import { privateFactIds } from '$lib/research/steps/run.server';
 
 /**
- * The depth an explore child runs at. The insert never named one, so the row
- * took the column default ('investigation') and the worker ran that tier — the
- * owner's explores still do. A member's run at `brief`, the deepest tier their
+ * The depth an explore child runs at. The owner's is an investigation, which the
+ * step engine does in the background. A member's run at `brief`, the deepest tier their
  * access allows, with that tier's budget and config. Written explicitly so the
  * cap check and the row cannot drift apart.
  */
@@ -35,6 +36,12 @@ export const POST: RequestHandler = async (event) => {
     itemId?: string;
     additionalContext?: string;
   };
+
+  // The question and its goals become searches. A finding with a public page behind it may; the rest of such a run may not.
+  if (await usesPrivate(params.id)) {
+    const open = type === 'fact' && itemId && !(await privateFactIds(params.id)).has(itemId);
+    if (!open) return json({ error: RESTS_ON_PRIVATE }, { status: 409 });
+  }
 
   const parentGoals = (parentSession.goals ?? []) as string[];
   const parentReport = parentSession.report as any;
@@ -178,6 +185,17 @@ export const POST: RequestHandler = async (event) => {
       return json({ error: 'Invalid exploration type' }, { status: 400 });
   }
 
+  if (owner) {
+    try {
+      const run = await startRun({
+        topic, goals, kind: parentSession.kind, parentSessionId: params.id, seedContext, principalId: access.own,
+      });
+      return json(run, { status: 201 });
+    } catch (err) {
+      return refused(err);
+    }
+  }
+
   // Create child session
   const [childSession] = await db
     .insert(researchSessions)
@@ -186,9 +204,8 @@ export const POST: RequestHandler = async (event) => {
       goals,
       parentSessionId: params.id,
       seedContext,
-      ...(owner
-        ? { config: { ...DEFAULT_CONFIG } }
-        : { config: depthPreset(depth).config, budgetMs: depthPreset(depth).budgetMs }),
+      config: depthPreset(depth).config,
+      budgetMs: depthPreset(depth).budgetMs,
       depth,
       principalId: access.own,
     })

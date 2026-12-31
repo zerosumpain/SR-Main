@@ -1,63 +1,56 @@
-import type { PageServerLoad } from './$types';
+import type { Actions, PageServerLoad } from './$types';
+import { fail } from '@sveltejs/kit';
+import { inArray, and, eq, or } from 'drizzle-orm';
 import { db } from '$lib/db';
-import { researchSessions } from '$lib/db/schema';
-import { desc } from 'drizzle-orm';
+import { workflowFiles } from '$lib/db/schema';
 import { RESEARCH_DEPTHS, depthPreset } from '$lib/deepdive/depth';
+import { MEMBER_DEPTHS } from '$lib/deepdive/session-access.server';
 import { depthTimings } from '$lib/deepdive/timings';
-import { STALE_AFTER_MS } from '$lib/deepdive/resume';
-import { areaAccess, readable } from '$lib/server/area-scope';
+import { boardView, cursorOf, runCards } from '$lib/research/view.server';
+import { driveRef, lines } from '$lib/research/words/board';
+import { areaAccess } from '$lib/server/area-scope';
 
-const TERMINAL = new Set(['complete', 'failed', 'paused', 'draft']);
+const PAGE = 20;
 
 export const load: PageServerLoad = async (event) => {
   const access = await areaAccess(event, 'research');
-  const runs = await db
-    .select({
-      id: researchSessions.id,
-      topic: researchSessions.topic,
-      status: researchSessions.status,
-      depth: researchSessions.depth,
-      durationMs: researchSessions.durationMs,
-      createdAt: researchSessions.createdAt,
-      heartbeatAt: researchSessions.heartbeatAt,
-    })
-    .from(researchSessions)
-    .where(readable(researchSessions.principalId, access))
-    .orderBy(desc(researchSessions.createdAt))
-    .limit(40);
-
-  const now = Date.now();
+  const [board, runs, timings] = await Promise.all([boardView(access), runCards({ access, limit: PAGE }), depthTimings()]);
+  const owner = access.level === 'owner';
 
   return {
-    runs: runs.map(({ heartbeatAt, ...r }) => ({
-      ...r,
-      createdAt: r.createdAt.toISOString(),
-      /**
-       * Mid-run, and nobody is working on it.
-       *
-       * Judged on `heartbeatAt`, which only a live worker writes — never by
-       * subtracting `updatedAt`, which an unrelated write would refresh. The
-       * list used to show these as though they were still going, which is how a
-       * run sat stalled for four months without anyone noticing.
-       */
-      stalled:
-        !TERMINAL.has(r.status) &&
-        (!heartbeatAt || now - heartbeatAt.getTime() > STALE_AFTER_MS),
-    })),
-    // The picker quotes measured p50s rather than promised durations, so the
-    // question "how long will this take" is answered from this machine's own
-    // history. `budgetMs` is the ceiling the tier will not exceed.
-    tiers: RESEARCH_DEPTHS.map((d) => {
+    owner,
+    board,
+    library: { runs, nextCursor: runs.length === PAGE ? cursorOf(runs[runs.length - 1]) : null },
+    // Only the ways the server will let this reader start.
+    tiers: RESEARCH_DEPTHS.filter((d) => owner || MEMBER_DEPTHS.includes(d)).map((d) => {
       const p = depthPreset(d);
-      return {
-        depth: d,
-        label: p.label,
-        blurb: p.blurb,
-        budgetMs: p.budgetMs,
-        searches: p.searches,
-        extractsFacts: p.extractsFacts,
-      };
+      return { depth: d, label: p.label, budgetMs: p.budgetMs, searches: p.searches };
     }),
-    timings: await depthTimings(),
+    timings,
   };
+};
+
+export const actions: Actions = {
+  /** Turn pasted Drive links and paths into the files they name. */
+  files: async (event) => {
+    const access = await areaAccess(event, 'research');
+    if (access.level !== 'owner') return fail(403, { error: 'Only the owner can add Drive files.' });
+    const asked = lines(String((await event.request.formData()).get('files') ?? '')).slice(0, 20);
+    if (!asked.length) return { ids: [] as string[] };
+    const refs = asked.map((line) => ({ line, ...driveRef(line) }));
+    const ids = refs.flatMap((r) => ('id' in r ? [r.id] : []));
+    const paths = refs.flatMap((r) => ('path' in r ? [r.path] : []));
+    const found = await db
+      .select({ id: workflowFiles.id, name: workflowFiles.name })
+      .from(workflowFiles)
+      .where(
+        and(
+          eq(workflowFiles.principalId, 'owner'),
+          or(ids.length ? inArray(workflowFiles.id, ids) : undefined, paths.length ? inArray(workflowFiles.name, paths) : undefined),
+        ),
+      );
+    const missing = refs.find((r) => !found.some((f) => ('id' in r ? f.id === r.id : f.name === r.path)));
+    if (missing) return fail(404, { error: `No Drive file was found for "${missing.line}".` });
+    return { ids: found.map((f) => f.id) };
+  },
 };

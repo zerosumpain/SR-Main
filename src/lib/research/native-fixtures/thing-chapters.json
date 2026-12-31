@@ -1,0 +1,43 @@
+{
+  "thing": {
+    "id": "00000000-0000-4000-8000-000000000022",
+    "runId": "00000000-0000-4000-8000-000000000001",
+    "runIds": [
+      "00000000-0000-4000-8000-000000000001"
+    ],
+    "kind": "audio",
+    "kindLabel": "To listen to",
+    "title": "Listen",
+    "status": "ready",
+    "statusWords": "Ready",
+    "error": null,
+    "stale": null,
+    "unsupported": [],
+    "shared": false,
+    "createdAt": "2026-05-14T09:30:00.000Z",
+    "updatedAt": "2026-05-14T09:30:00.000Z",
+    "preview": {
+      "type": "chapters",
+      "chapters": [
+        "Trains"
+      ],
+      "minutes": 1
+    },
+    "costUsd": 1.5,
+    "can": {
+      "remake": true,
+      "delete": true,
+      "share": false,
+      "drive": true
+    }
+  },
+  "content": {
+    "type": "chapters",
+    "chapters": [
+      {
+        "text": "Every ten minutes.",
+        "title": "Trains"
+      }
+    ]
+  }
+}

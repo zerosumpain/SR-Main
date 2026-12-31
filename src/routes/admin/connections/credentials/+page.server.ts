@@ -9,6 +9,8 @@ import { listIntegrationAdapters } from '$lib/integrations/registry';
 import { getManualCredentialSpec } from '$lib/integrations/manual-credentials';
 import { listRefSources, listSecrets } from '$lib/secrets/registry';
 import { CREDENTIAL_REQUEST_SPECS } from '$lib/secrets/credential-requests';
+import { SOURCE_KEYS } from '$lib/research/sources/source-keys';
+import { savedKey } from '$lib/research/sources/saved-key.server';
 import { truelayerAuthorizationUrl } from '$lib/secrets/oauth-refresh';
 
 // Every key the site holds, from its three stores. Owner only: the route is not
@@ -75,5 +77,6 @@ export const load: PageServerLoad = async () => {
   for (const c of credentials) {
     (grouped[c.integrationType] ??= []).push(c);
   }
-  return { keys, grouped, adapters, secrets, refSources: listRefSources(), credentialSpecs, truelayerLink };
+  const sourceKeysSet = Object.fromEntries(await Promise.all(SOURCE_KEYS.map(async (k) => [k.id, !!(await savedKey(k.id))] as const)));
+  return { keys, sourceKeysSet, grouped, adapters, secrets, refSources: listRefSources(), credentialSpecs, truelayerLink };
 };

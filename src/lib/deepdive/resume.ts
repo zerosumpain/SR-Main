@@ -1,23 +1,23 @@
 /**
  * Adopting research runs that lost their worker.
  *
- * Worker state is process-local (`activeEmitters`, `abortControllers` in
- * `worker.ts`) and `startResearch` is fire-and-forget, so a deploy landing
- * mid-run left the session in a non-terminal status forever. Measured on
- * production 2026-08-14: **seven of thirty-one sessions stranded** in `phase1`,
- * `phase3` or `post_processing` — the oldest since April — and CI deploys on
- * every merge to master, so the exposure is continuous rather than rare.
+ * Instant, Scan and Brief run inside one process and `startResearch` is
+ * fire-and-forget, so a release landing mid-run would otherwise leave the run in
+ * a live status for ever. A run that has gone quiet is started again.
+ *
+ * Two kinds of run are never adopted. Step-engine runs (`engine = 'steps'`) are
+ * claimed step by step by their own queue. Deep runs made by the old phase chain
+ * cannot be continued, so they are marked failed with the reason.
  *
  * Liveness is decided by `heartbeatAt`, written explicitly by a running worker.
  * It is NOT derived by subtracting `updatedAt`: a row touched by an unrelated
  * write would read as alive, and a worker sitting inside one long LLM call
- * would read as dead. That distinction has bitten this codebase before.
+ * would read as dead.
  */
 import { db } from '$lib/db';
-import { researchSessions, researchLeads } from '$lib/db/schema';
-import { and, eq, inArray, isNull, lt, or } from 'drizzle-orm';
-import { startResearch, isRunning, clearSignals } from './worker';
-import { resumePhase } from './phase-order';
+import { researchSessions } from '$lib/db/schema';
+import { and, eq, inArray, isNull, lt, ne, or } from 'drizzle-orm';
+import { startResearch, isRunning, OLD_ENGINE_GONE } from './worker';
 
 /**
  * How quiet a session must be before another process may adopt it.
@@ -42,6 +42,7 @@ export const STALE_AFTER_MS = 90_000;
  */
 export const RESUME_SWEEP_INTERVAL_MS = 120_000;
 
+// 'phase2', 'phase3' and 'post_processing' only exist on rows from the old phase chain.
 const NON_TERMINAL = ['phase1', 'phase2', 'phase3', 'post_processing'];
 
 export interface ResumeResult {
@@ -50,51 +51,28 @@ export interface ResumeResult {
 }
 
 /**
- * Put one session back to work, from where it left off.
- *
- * The single path used by both the sweep and the Resume button, because the
- * three things that have to happen are the same either way and getting any of
- * them wrong is silent:
- *
- *  1. **Start at the stored phase.** `startResearch` always begins at phase 1.
- *     For a session already past lead generation that is not a resume, it is a
- *     restart that pays for the gathering twice — see `$lib/deepdive/phase-order`.
- *  2. **Requeue the in-flight leads.** `takeLeads` only claims `queued` rows, so
- *     leads left `running` by a dead worker are invisible to the frontier
- *     forever.
- *  3. **Forget the old signals.** A pause flag set thirty seconds ago is still
- *     in the map, and would stop the run again on its first check.
+ * Start one Instant, Scan or Brief run again. The single path used by both the
+ * sweep and the Resume button.
  */
-export async function resumeSession(
-  sessionId: string,
-): Promise<{ ok: boolean; phase?: string; reason?: string }> {
+export async function resumeSession(sessionId: string): Promise<{ ok: boolean; reason?: string }> {
   if (isRunning(sessionId)) return { ok: false, reason: 'This run is already going.' };
 
   const [row] = await db
-    .select({
-      id: researchSessions.id,
-      status: researchSessions.status,
-      resumeFrom: researchSessions.resumeFrom,
-    })
+    .select({ status: researchSessions.status, depth: researchSessions.depth, engine: researchSessions.engine })
     .from(researchSessions)
     .where(eq(researchSessions.id, sessionId))
     .limit(1);
 
   if (!row) return { ok: false, reason: 'No such research run.' };
+  if (row.engine !== 'classic') return { ok: false, reason: 'This run is worked step by step and is not restarted this way.' };
   if (row.status === 'complete') return { ok: false, reason: 'This run already finished.' };
-
-  const phase = resumePhase(row);
-
-  await db
-    .update(researchLeads)
-    .set({ status: 'queued', startedAt: null })
-    .where(and(eq(researchLeads.sessionId, sessionId), eq(researchLeads.status, 'running')));
+  if (row.depth === 'investigation') return { ok: false, reason: OLD_ENGINE_GONE };
 
   await db
     .update(researchSessions)
     .set({
-      status: phase,
-      resumeFrom: null,
+      status: 'phase1',
+      stopRequestedAt: null,
       resumedAt: new Date(),
       heartbeatAt: new Date(),
       // The old failure no longer describes the run, and leaving it there put a
@@ -103,37 +81,35 @@ export async function resumeSession(
     })
     .where(eq(researchSessions.id, sessionId));
 
-  clearSignals(sessionId);
   startResearch(sessionId);
-  return { ok: true, phase };
+  return { ok: true };
 }
 
 /**
- * Find sessions nobody is working on and restart them.
+ * Find runs nobody is working on and start them again.
  *
- * A `draft` session is included: it means the row was created but its worker
- * never started, which is exactly what a crash between INSERT and
- * `startResearch` leaves behind.
+ * A `draft` run is included: it means the row was created but its worker never
+ * started, which is exactly what a crash between INSERT and `startResearch`
+ * leaves behind.
  */
 export async function resumeStrandedSessions(now = Date.now()): Promise<ResumeResult> {
   const cutoff = new Date(now - STALE_AFTER_MS);
 
   const candidates = await db
-    .select({
-      id: researchSessions.id,
-      status: researchSessions.status,
-      heartbeatAt: researchSessions.heartbeatAt,
-      createdAt: researchSessions.createdAt,
-    })
+    .select({ id: researchSessions.id, status: researchSessions.status })
     .from(researchSessions)
     .where(
       and(
+        eq(researchSessions.engine, 'classic'),
+        ne(researchSessions.depth, 'investigation'),
         inArray(researchSessions.status, [...NON_TERMINAL, 'draft']),
         // Never seen a heartbeat, or not for a while.
         or(isNull(researchSessions.heartbeatAt), lt(researchSessions.heartbeatAt, cutoff)),
         // Don't adopt a session created seconds ago — its worker may still be
         // booting and has not written its first beat yet.
         lt(researchSessions.createdAt, cutoff),
+        // Somebody asked it to stop before it died.
+        isNull(researchSessions.stopRequestedAt),
       ),
     )
     .limit(25);
@@ -149,13 +125,33 @@ export async function resumeStrandedSessions(now = Date.now()): Promise<ResumeRe
       skipped++;
       continue;
     }
-    console.log(
-      `[deepdive] adopting stranded session ${session.id} (was ${session.status}, resuming at ${outcome.phase})`,
-    );
+    console.log(`[deepdive] adopting stranded session ${session.id} (was ${session.status})`);
     adopted.push(session.id);
   }
 
   return { adopted, skipped };
+}
+
+/**
+ * Close the old deep runs nobody is working on, paused ones included: the engine
+ * that could continue them is gone.
+ */
+export async function retireOldInvestigations(now = Date.now()): Promise<number> {
+  const cutoff = new Date(now - STALE_AFTER_MS);
+  const rows = await db
+    .update(researchSessions)
+    .set({ status: 'failed', completedAt: new Date(), errorMessage: OLD_ENGINE_GONE, resumeFrom: null })
+    .where(
+      and(
+        eq(researchSessions.engine, 'classic'),
+        eq(researchSessions.depth, 'investigation'),
+        inArray(researchSessions.status, [...NON_TERMINAL, 'draft', 'paused']),
+        or(isNull(researchSessions.heartbeatAt), lt(researchSessions.heartbeatAt, cutoff)),
+        lt(researchSessions.createdAt, cutoff),
+      ),
+    )
+    .returning({ id: researchSessions.id });
+  return rows.length;
 }
 
 /**
@@ -190,6 +186,7 @@ export async function retireAncientSessions(maxAgeMs = 24 * 60 * 60 * 1000): Pro
     })
     .where(
       and(
+        eq(researchSessions.engine, 'classic'),
         inArray(researchSessions.status, NON_TERMINAL),
         lt(researchSessions.createdAt, cutoff),
         or(isNull(researchSessions.heartbeatAt), lt(researchSessions.heartbeatAt, cutoff)),
@@ -210,6 +207,11 @@ export async function retireAncientSessions(maxAgeMs = 24 * 60 * 60 * 1000): Pro
  * charged to the current bill.
  */
 export async function runResumeSweep(): Promise<ResumeResult> {
+  try {
+    await retireOldInvestigations();
+  } catch (err) {
+    console.error('[deepdive] retiring old deep runs failed:', err);
+  }
   try {
     await retireAncientSessions();
   } catch (err) {

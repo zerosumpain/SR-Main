@@ -1,0 +1,23 @@
+{
+  "check": {
+    "id": "00000000-0000-4000-8000-000000000005",
+    "claim": "Trains from Exampleton run every ten minutes",
+    "status": "done",
+    "verdict": "supported",
+    "verdictLabel": "Supported",
+    "summary": "One page says so.",
+    "evidence": [
+      {
+        "url": "https://example.test/t",
+        "quote": "every ten minutes",
+        "title": "The timetable",
+        "stance": "supports",
+        "publisher": "Example Gazette"
+      }
+    ],
+    "runId": "00000000-0000-4000-8000-000000000001",
+    "error": null,
+    "createdAt": "2026-05-14T09:30:00.000Z",
+    "checkedAt": "2026-05-14T09:30:00.000Z"
+  }
+}

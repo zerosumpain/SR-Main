@@ -1,14 +1,14 @@
 {
  "$comment": "Written by scripts/check-design-system.mjs --update / --report. Read by /admin/estate/design-system.",
- "generatedAt": "2026-12-28T23:05:35.362Z",
- "total": 50,
+ "generatedAt": "2026-12-30T14:07:53.539Z",
+ "total": 66,
  "byCategory": {
-  "colour": 19,
+  "colour": 20,
   "radius": 0,
   "font": 0,
   "shadow": 2,
   "measure": 1,
-  "grid": 28
+  "grid": 43
  },
  "byArea": {
   "lib/components:JkaiMenu.svelte": {
@@ -42,6 +42,11 @@
   "lib/components:projects": {
    "total": 4,
    "grid": 4
+  },
+  "lib/components:research": {
+   "total": 16,
+   "grid": 15,
+   "colour": 1
   },
   "lib/components:trips": {
    "total": 1,
@@ -88,6 +93,11 @@
    "grid": 5
   },
   {
+   "file": "src/lib/components/research/board/Ask.svelte",
+   "total": 4,
+   "grid": 4
+  },
+  {
    "file": "src/lib/components/RoomMenu.svelte",
    "total": 3,
    "colour": 3
@@ -109,6 +119,21 @@
   },
   {
    "file": "src/lib/components/projects/notes/PnCover.svelte",
+   "total": 2,
+   "grid": 2
+  },
+  {
+   "file": "src/lib/components/research/board/Library.svelte",
+   "total": 2,
+   "grid": 2
+  },
+  {
+   "file": "src/lib/components/research/run/Connections.svelte",
+   "total": 2,
+   "grid": 2
+  },
+  {
+   "file": "src/lib/components/research/run/Ran.svelte",
    "total": 2,
    "grid": 2
   },
@@ -159,6 +184,36 @@
   },
   {
    "file": "src/lib/components/projects/sentence/SpBand.svelte",
+   "total": 1,
+   "grid": 1
+  },
+  {
+   "file": "src/lib/components/research/run/News.svelte",
+   "total": 1,
+   "grid": 1
+  },
+  {
+   "file": "src/lib/components/research/run/Sources.svelte",
+   "total": 1,
+   "grid": 1
+  },
+  {
+   "file": "src/lib/components/research/studio/Bench.svelte",
+   "total": 1,
+   "grid": 1
+  },
+  {
+   "file": "src/lib/components/research/studio/DraftView.svelte",
+   "total": 1,
+   "grid": 1
+  },
+  {
+   "file": "src/lib/components/research/studio/Look.svelte",
+   "total": 1,
+   "colour": 1
+  },
+  {
+   "file": "src/lib/components/research/studio/MakeForm.svelte",
    "total": 1,
    "grid": 1
   },
@@ -781,10 +836,17 @@
   {
    "route": "/deepdive/share/[token]",
    "file": "src/routes/deepdive/share/[token]/+page.svelte",
-   "frame": "SrScope",
+   "frame": "PageFrame",
    "onLayout": true,
-   "layout": null,
-   "grids": {},
+   "layout": {
+    "layout": "stream",
+    "sections": null
+   },
+   "grids": {
+    "chips": 1,
+    "figures": 1,
+    "split/aside": 1
+   },
    "grid": 0,
    "offSystem": 0
   },
@@ -1711,9 +1773,8 @@
    },
    "grids": {
     "chips": 1,
-    "cols": 3,
     "figures": 1,
-    "split/rail": 3
+    "tiles": 2
    },
    "grid": 0,
    "offSystem": 0
@@ -1721,29 +1782,60 @@
   {
    "route": "/research/[id]",
    "file": "src/routes/research/[id]/+page.svelte",
-   "frame": "PageFrame",
-   "onLayout": true,
+   "frame": null,
+   "onLayout": false,
    "layout": {
     "layout": "stream",
     "sections": null
    },
    "grids": {
     "chips": 1,
-    "cols": 1,
-    "figures": 2,
+    "figures": 1,
     "split/aside": 1,
+    "split/rail": 1,
     "tiles": 1
    },
    "grid": 0,
    "offSystem": 0
   },
   {
-   "route": "/research/[id]/desk",
-   "file": "src/routes/research/[id]/desk/+page.svelte",
-   "frame": "SrScope",
+   "route": "/research/checks",
+   "file": "src/routes/research/checks/+page.svelte",
+   "frame": "PageFrame",
    "onLayout": true,
    "layout": null,
-   "grids": {},
+   "grids": {
+    "chips": 1,
+    "figures": 1,
+    "tiles": 1
+   },
+   "grid": 0,
+   "offSystem": 0
+  },
+  {
+   "route": "/research/made",
+   "file": "src/routes/research/made/+page.svelte",
+   "frame": "PageFrame",
+   "onLayout": true,
+   "layout": null,
+   "grids": {
+    "chips": 1,
+    "figures": 1,
+    "tiles": 1
+   },
+   "grid": 0,
+   "offSystem": 0
+  },
+  {
+   "route": "/research/studio",
+   "file": "src/routes/research/studio/+page.svelte",
+   "frame": "PageFrame",
+   "onLayout": true,
+   "layout": null,
+   "grids": {
+    "chips": 1,
+    "figures": 1
+   },
    "grid": 0,
    "offSystem": 0
   },

@@ -1,5 +1,5 @@
 {
-  "version": "c1-0c249aa2",
+  "version": "c1-8ba82879",
   "capabilities": [
     {
       "id": "discovery",
@@ -238,7 +238,7 @@
     {
       "id": "research",
       "title": "Research",
-      "blurb": "Deep dive research — start sessions, get reports, query findings, web search",
+      "blurb": "Deep dive research: start and follow runs, read and search findings, check a claim, make things from them, web search",
       "app": "main",
       "repo": "SR-Main",
       "status": "live",
@@ -255,6 +255,11 @@
         "research_query",
         "research_branch",
         "research_extract",
+        "research_read",
+        "research_add_links",
+        "research_check",
+        "research_make",
+        "research_made",
         "research_web_search",
         "research_search",
         "web_search"
@@ -263,7 +268,7 @@
         "research_web_search"
       ],
       "keywords": [
-        "research|investigate|deep\\s*dive|look\\s+into|find\\s+out"
+        "research|investigate|deep\\s*dive|look\\s+into|find\\s+out|fact.?check"
       ],
       "pages": [
         "/research"
@@ -1022,52 +1027,6 @@
       ],
       "pages": [
         "/drive"
-      ],
-      "memberSafe": false
-    },
-    {
-      "id": "ambitions",
-      "title": "Ambitions",
-      "blurb": "What John is working towards, in his own words, which jkai thinks about on its own: keep one he says he wants worked on (ambition_say), read where each stands and what is still open (ambitions), and note something he said that bears on one (ambition_note)",
-      "app": "main",
-      "repo": "SR-Main",
-      "status": "live",
-      "toolsets": [
-        "ambitions"
-      ],
-      "tools": [
-        "ambition_say",
-        "ambitions",
-        "ambition_note"
-      ],
-      "keywords": [
-        "\\bambitions?\\b|\\b(?:working|work)\\s+towards?\\b|\\bmy\\s+goals?\\b|\\bkeep\\s+(?:this|that)\\s+as\\s+a\\s+goal\\b"
-      ],
-      "pages": [
-        "/jkai"
-      ],
-      "memberSafe": false
-    },
-    {
-      "id": "plans",
-      "title": "Plans, and what jkai did",
-      "blurb": "Work that carries on after John leaves: offer a plan for him to approve (plan_offer), see where each has got to (plan_look), and read back what jkai has changed and finished, with what can be undone (what_i_did)",
-      "app": "main",
-      "repo": "SR-Main",
-      "status": "live",
-      "toolsets": [
-        "plans"
-      ],
-      "tools": [
-        "plan_offer",
-        "plan_look",
-        "what_i_did"
-      ],
-      "keywords": [
-        "\\bmake\\s+(?:me\\s+)?a\\s+plan\\s+(?:and|to)\\s+(?:do|carry)\\b|\\bsort\\s+(?:it|this|that)\\s+out\\s+for\\s+me\\b|\\bcarry\\s+on\\s+(?:with\\s+)?(?:it|this|that)\\b|\\bwhat\\s+(?:did|have)\\s+you\\s+(?:do|done|change)\\b|\\bdid\\s+you\\s+(?:actually\\s+)?do\\b|\\bwhere\\s+(?:has|have)\\s+(?:the|my|that)\\s+plans?\\b"
-      ],
-      "pages": [
-        "/jkai"
       ],
       "memberSafe": false
     },

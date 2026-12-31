@@ -1,0 +1,20 @@
+{
+  "runs": [
+    {
+      "runId": "00000000-0000-4000-8000-000000000006",
+      "linkId": "00000000-0000-4000-8000-000000000007",
+      "title": "Buses in Exampleton",
+      "reason": "Both read the timetable."
+    }
+  ],
+  "things": [
+    {
+      "linkId": "00000000-0000-4000-8000-000000000008",
+      "kind": "trip",
+      "title": "Secret trip",
+      "path": "/trips/trip-1",
+      "reason": "The same town."
+    }
+  ],
+  "dismissed": []
+}

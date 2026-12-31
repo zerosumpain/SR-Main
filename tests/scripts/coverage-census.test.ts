@@ -113,7 +113,13 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 // that has moved on, a look claimed once. `whole` follows one made-up ambition
 // from the sentence to Undo. Models, diary, mail and web are faked; they take
 // turns (brain/alone.fixture), and their rows go after the run.
-const INTEGRATION_FILES = 52;
+// Research in steps (2026-12-30) adds seven: the queue, a whole run, starting and
+// steering one, the page store and its watches, making things from it, taking a
+// run apart, and what a run that read private files passes on. The network and
+// the models are stubbed; four of them take turns (research/test-lock.ts).
+// Its tools as jkai calls them (tools/research.integration) make an eighth, and the
+// old deep dive pages took two with them (artefact position and clusters).
+const INTEGRATION_FILES = 0;
 
 function tracked(pattern: string): string[] {
 	return execFileSync('git', ['ls-files', pattern], { cwd: ROOT, encoding: 'utf8' })

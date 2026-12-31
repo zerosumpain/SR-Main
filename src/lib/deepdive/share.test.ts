@@ -34,6 +34,10 @@ vi.mock('$lib/db', () => ({
   },
 }));
 
+/** Runs that read a file of the owner's. */
+const privateRuns = new Set<string>();
+vi.mock('./private.server', () => ({ usesPrivate: async (id: string) => privateRuns.has(id) }));
+
 const { findSharedSession, generateShareToken, hashShareToken, isShared, issueShare, revokeShare } = await import('./share');
 
 const sha = (t: string) => createHash('sha256').update(t).digest('hex');
@@ -42,6 +46,7 @@ const row = (id: string, patch: Partial<Row> = {}): Row => ({ id, topic: `topic 
 
 beforeEach(() => {
   rows = [];
+  privateRuns.clear();
 });
 
 describe('research share tokens', () => {
@@ -50,6 +55,16 @@ describe('research share tokens', () => {
     const t = generateShareToken();
     expect(t).toMatch(/^[A-Za-z0-9_-]{43}$/);
     expect(generateShareToken()).not.toBe(t);
+  });
+
+  it('does not share a run that read the owner\u2019s own files, before or after its link was made', async () => {
+    rows = [row('s1'), row('s2')];
+    const { token } = (await issueShare(rows[0])) as { token: string };
+    expect((await findSharedSession(token))?.id).toBe('s1');
+    privateRuns.add('s1').add('s2');
+    expect(await findSharedSession(token)).toBeNull();
+    expect(await issueShare(rows[1])).toEqual({ status: 'private' });
+    expect(rows[1].shareTokenHash).toBeNull();
   });
 
   it('issues a new link storing only its hash', async () => {

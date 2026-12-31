@@ -139,9 +139,13 @@ export async function tavilySearch(
         include_raw_content: false,
         ...(options.includeAnswer ? { include_answer: true } : {}),
         ...(options.topic ? { topic: options.topic } : {}),
-        // `days` is only honoured by the Tavily API when topic='news'; sending
-        // it otherwise is ignored by the server but harmless.
-        ...(options.days && options.days > 0 ? { days: Math.floor(options.days) } : {}),
+        // Tavily honours `days` on the news topic only; anywhere else the
+        // same limit is asked for as a start date.
+        ...(options.days && options.days > 0
+          ? options.topic === 'news'
+            ? { days: Math.floor(options.days) }
+            : { start_date: new Date(Date.now() - Math.floor(options.days) * 86_400_000).toISOString().slice(0, 10) }
+          : {}),
         ...(options.excludeDomains?.length ? { exclude_domains: options.excludeDomains } : {}),
         ...(options.includeDomains?.length ? { include_domains: options.includeDomains } : {}),
       }),

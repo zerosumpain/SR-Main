@@ -34,9 +34,25 @@
  * attempt is written to the ledger by the provider client that made it, so
  * /admin/ops/tavily shows both providers' usage, failovers included.
  *
+ * The same search is not paid for twice. A query and options asked again
+ * within a freshness window gets the earlier answer, and identical searches in
+ * flight together share one request; each is written to the ledger at zero
+ * credits so the saving shows. Brave's terms forbid keeping its results, so
+ * they live only in this process for fifteen minutes. Tavily's are also kept in
+ * `app_settings` (`search.memory.<hash>`), where the web and worker processes
+ * both find them, and are deleted once stale. `fresh: true` skips the memory.
+ *
+ * Inside a research step each paid search is first taken from the run's
+ * allowance (`$lib/context/research-step`); refused means `AllowanceSpent`.
+ *
  * Extraction stays with Tavily (`extract` in `./tavily`): Brave has no
  * equivalent.
  */
+import { createHash } from 'node:crypto';
+import { and, eq, like, lt } from 'drizzle-orm';
+import { db } from '$lib/db';
+import { appSettings } from '$lib/db/schema';
+import { AllowanceSpent, currentStepSpend } from '$lib/context/research-step';
 import { loadKeys } from '$lib/llm/keys';
 import { countBraveSearch, searchCredits } from '$lib/context/research-meter';
 import { cachedTavilyAccountUsage, tavilyAccountUsage } from './tavily-usage';
@@ -44,7 +60,7 @@ import { cachedBraveSearches, refreshBraveSearches } from './brave-usage';
 import { BRAVE_FREE_SEARCHES } from './search-choice';
 import { tavilySearch, TavilyHttpError, type TavilySearchResponse, type TavilySearchResult } from './tavily';
 import { braveSearch, braveCanServe, getBraveApiKey, BraveHttpError, type BraveRateLimits } from './brave';
-import type { SearchProvider, SearchQuota } from './tavily-ledger';
+import { recordTavilyCall, type SearchProvider, type SearchQuota } from './tavily-ledger';
 
 export type { SearchProvider };
 export type WebSearchResult = TavilySearchResult;
@@ -73,6 +89,8 @@ export interface WebSearchOptions {
   signal?: AbortSignal;
   /** Ask this provider only, with the usual one retry. Unset: the balancer chooses. */
   provider?: SearchProvider;
+  /** Search again even if the same question was answered a moment ago. */
+  fresh?: boolean;
 }
 
 /** Which providers have a key. Read per search: either key can change at runtime. */
@@ -89,6 +107,14 @@ const SHORT_REST_MS = 5 * 60_000;
 const LIMIT_REST_MS = 60 * 60_000;
 /** Never rest longer than a month, whatever a header claims. */
 const MAX_REST_MS = 31 * 86_400_000;
+
+/** Brave's terms allow no more than passing use of its results. */
+const BRAVE_MEMORY_MS = 15 * 60_000;
+/** News, and anything asked about the last day, goes stale quickly. */
+const NEWS_MEMORY_MS = 15 * 60_000;
+const TAVILY_MEMORY_MS = 6 * 60 * 60_000;
+const MEMORY_MAX = 200;
+const MEMORY_PREFIX = 'search.memory.';
 
 const NAME: Record<SearchProvider, string> = { tavily: 'Tavily', brave: 'Brave' };
 
@@ -112,9 +138,26 @@ function freshState(): State {
 
 let state = freshState();
 
-/** Test seam — forgets rests, quotas and counts. */
+interface Remembered {
+  at: number;
+  response: WebSearchResponse;
+}
+/** A request under way, and how many callers are still waiting for it. */
+interface Shared {
+  promise: Promise<WebSearchResponse>;
+  abort: AbortController;
+  waiting: number;
+}
+
+const memory = new Map<string, Remembered & { timer: ReturnType<typeof setTimeout> }>();
+const inFlight = new Map<string, Shared>();
+
+/** Test seam — forgets rests, quotas, counts and remembered searches. */
 export function resetSearchBalancer(): void {
   state = freshState();
+  for (const m of memory.values()) clearTimeout(m.timer);
+  memory.clear();
+  inFlight.clear();
 }
 
 export async function providerKeys(): Promise<ProviderKeys> {
@@ -280,7 +323,8 @@ async function ask(provider: SearchProvider, query: string, options: WebSearchOp
   return { ...res, provider };
 }
 
-export async function search(query: string, options: WebSearchOptions): Promise<WebSearchResponse> {
+/** One paid search: choose, take it from the run's allowance, ask, fail over. */
+async function paidSearch(query: string, options: WebSearchOptions): Promise<WebSearchResponse> {
   // Keeps both remaining figures fresh for the next choice. Memoised for a
   // minute and never throw.
   void tavilyAccountUsage();
@@ -294,6 +338,9 @@ export async function search(query: string, options: WebSearchOptions): Promise<
     // Only Brave has a key, and Brave cannot take this one.
     throw new Error('This search is too long for Brave Search (400 characters, 50 words, 6 domains) and no Tavily key is configured');
   }
+  // Once a search, whatever retries it takes, and only when one can be made.
+  const spend = currentStepSpend();
+  if (spend && !(await spend.reservePaidSearch())) throw new AllowanceSpent('paid searches');
   // One provider: try it twice, as search always did.
   const attempts = order.length === 1 ? [order[0], order[0]] : order;
 
@@ -316,6 +363,149 @@ export async function search(query: string, options: WebSearchOptions): Promise<
     }
   }
   throw lastErr;
+}
+
+/** The same question asked the same way: case, spacing and domain order aside. */
+export function searchKey(query: string, o: Omit<WebSearchOptions, 'purpose' | 'signal' | 'fresh'>): string {
+  const list = (d?: string[]) => [...(d ?? [])].map((x) => x.toLowerCase()).sort();
+  const asked = [
+    query.trim().replace(/\s+/g, ' ').toLowerCase(),
+    o.maxResults ?? 10,
+    o.searchDepth ?? 'basic',
+    !!o.includeAnswer,
+    o.topic ?? 'general',
+    o.days ?? 0,
+    list(o.includeDomains),
+    list(o.excludeDomains),
+    o.provider ?? '',
+  ];
+  return createHash('sha256').update(JSON.stringify(asked)).digest('hex').slice(0, 32);
+}
+
+function freshFor(provider: SearchProvider, o: WebSearchOptions): number {
+  if (provider === 'brave') return BRAVE_MEMORY_MS;
+  return o.topic === 'news' || (o.days && o.days <= 1) ? NEWS_MEMORY_MS : TAVILY_MEMORY_MS;
+}
+
+function hold(key: string, kept: Remembered, ttl: number): void {
+  clearTimeout(memory.get(key)?.timer);
+  memory.delete(key);
+  // The timer, not just the age check, so nothing outlives its window in an idle process.
+  const timer = setTimeout(() => memory.delete(key), ttl);
+  timer.unref?.();
+  memory.set(key, { ...kept, timer });
+  while (memory.size > MEMORY_MAX) {
+    const [oldest, m] = memory.entries().next().value!;
+    clearTimeout(m.timer);
+    memory.delete(oldest);
+  }
+}
+
+async function recall(key: string, options: WebSearchOptions): Promise<Remembered | null> {
+  const here = memory.get(key);
+  if (here && Date.now() - here.at < freshFor(here.response.provider, options)) return here;
+  try {
+    const [row] = await db.select().from(appSettings).where(eq(appSettings.key, MEMORY_PREFIX + key));
+    const kept = row?.value as Remembered | undefined;
+    if (kept?.response?.provider === 'tavily' && Date.now() - kept.at < freshFor('tavily', options)) return kept;
+  } catch {
+    // No database here, or it is down: search as if for the first time.
+  }
+  return null;
+}
+
+/** Write a Tavily answer where other processes can find it, and clear out stale ones. Never throws. */
+async function keep(key: string, kept: Remembered): Promise<void> {
+  try {
+    await db.transaction(async (tx) => {
+      await tx
+        .insert(appSettings)
+        .values({ key: MEMORY_PREFIX + key, value: kept })
+        .onConflictDoUpdate({ target: appSettings.key, set: { value: kept, updatedAt: new Date() } });
+      await tx
+        .delete(appSettings)
+        .where(and(like(appSettings.key, `${MEMORY_PREFIX}%`), lt(appSettings.updatedAt, new Date(Date.now() - TAVILY_MEMORY_MS))));
+    });
+  } catch {
+    // The memory is a saving, not a promise: losing a write costs one search.
+  }
+}
+
+/** An earlier answer, handed back and written to the ledger at no cost. */
+function fromMemory(query: string, options: WebSearchOptions, { response, at }: Remembered): WebSearchResponse {
+  recordTavilyCall({
+    kind: 'search',
+    purpose: options.purpose,
+    depth: options.searchDepth ?? 'basic',
+    query,
+    options: { cached: true, answeredBy: response.provider },
+    credits: 0,
+    ok: true,
+    durationMs: 0,
+    resultCount: response.results.length,
+    attempt: 1,
+  });
+  const minutes = Math.round((Date.now() - at) / 60_000);
+  const ago = minutes < 1 ? 'a moment ago' : minutes < 120 ? `${minutes} minute${minutes === 1 ? '' : 's'} ago` : `${Math.round(minutes / 60)} hours ago`;
+  return { ...structuredClone(response), why: `${NAME[response.provider]}, no charge: the same search was made ${ago}.` };
+}
+
+function start(key: string, query: string, options: WebSearchOptions): Shared {
+  const abort = new AbortController();
+  const shared = { abort, waiting: 0 } as Shared;
+  shared.promise = paidSearch(query, { ...options, signal: abort.signal })
+    .then((response) => {
+      const kept = { at: Date.now(), response: structuredClone(response) };
+      hold(key, kept, freshFor(response.provider, options));
+      if (response.provider === 'tavily') void keep(key, kept);
+      return response;
+    })
+    .finally(() => {
+      if (inFlight.get(key) === shared) inFlight.delete(key);
+    });
+  // Every waiter may have left; their own promises carry the failure.
+  shared.promise.catch(() => {});
+  inFlight.set(key, shared);
+  return shared;
+}
+
+/** Wait for a shared request. It is only cancelled when nobody is left waiting. */
+function join(key: string, shared: Shared, signal: AbortSignal | undefined): Promise<WebSearchResponse> {
+  shared.waiting++;
+  if (!signal) return shared.promise;
+  return new Promise((resolve, reject) => {
+    const leave = () => {
+      if (--shared.waiting === 0) {
+        if (inFlight.get(key) === shared) inFlight.delete(key);
+        shared.abort.abort(signal.reason);
+      }
+      reject(signal.reason);
+    };
+    if (signal.aborted) return leave();
+    signal.addEventListener('abort', leave, { once: true });
+    shared.promise.then(resolve, reject).finally(() => signal.removeEventListener('abort', leave));
+  });
+}
+
+export async function search(query: string, options: WebSearchOptions): Promise<WebSearchResponse> {
+  options.signal?.throwIfAborted();
+  const key = searchKey(query, options);
+  if (!options.fresh) {
+    const hit = await recall(key, options);
+    if (hit) return fromMemory(query, options, hit);
+  }
+  for (;;) {
+    const under = inFlight.get(key);
+    const shared = under ?? start(key, query, options);
+    try {
+      const response = await join(key, shared, options.signal);
+      return under ? fromMemory(query, options, { at: Date.now(), response }) : structuredClone(response);
+    } catch (err) {
+      // The first caller's run had nothing left to spend; this one may have.
+      if (under && err instanceof AllowanceSpent && !options.signal?.aborted) continue;
+      throw err;
+    }
+  }
 }
 
 /** What the balancer knows right now, for /admin/ops/tavily. Process-local. */

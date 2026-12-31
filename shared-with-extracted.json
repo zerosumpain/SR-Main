@@ -175,7 +175,7 @@
     },
     "src/lib/server/ssrf-guard.ts": {
       "peer": "zerosumpain/SR-Health",
-      "sha256": "a02188790f878b7fbe62ad2514bd1536f37db3d6ae7496ae83a545b2f6d65aeb"
+      "sha256": "ab43fa72d62133f5706569eb4e9ccb329e68085ee23f44bbb19c39157426703c"
     },
     "src/lib/nav/site-nav.ts": {
       "peer": [
@@ -184,7 +184,16 @@
         "zerosumpain/SR-Jkai-Core",
         "zerosumpain/SR-Workflows"
       ],
-      "sha256": "59901f7428750bd405c00d7f7c24840a9cbefb12e8db1731dca6eed266199c79"
+      "sha256": "dba561e4287e9e0a958e28887b23190429ee4bfef83966bd64d6ab9c0fd51584"
+    },
+    "src/lib/nav/things.ts": {
+      "peer": [
+        "zerosumpain/SR-Drive",
+        "zerosumpain/SR-Health",
+        "zerosumpain/SR-Jkai-Core",
+        "zerosumpain/SR-Workflows"
+      ],
+      "sha256": "d7e514722db2cd9c71a6650e8d2d452a332ccb101a957422c79e795112dbb555"
     },
     "src/lib/components/SiteHeader.svelte": {
       "peer": [
@@ -220,7 +229,7 @@
         "zerosumpain/SR-Jkai-Core",
         "zerosumpain/SR-Workflows"
       ],
-      "sha256": "88d5b3b86f694e0d34c4fe8b4323feeaa99df24353936d71c6957e70ca6a0c92"
+      "sha256": "2e4eca2c4921c3beb018a463f95d53d0f54a85cea97db02096803b325882b59f"
     },
     "src/lib/components/RoomMenu.svelte": {
       "peer": [
@@ -248,7 +257,7 @@
         "zerosumpain/SR-Health",
         "zerosumpain/SR-Workflows"
       ],
-      "sha256": "49f6e27f43c71c017a376c1231b0cab0309ec73482c459fd790c063773910ba4"
+      "sha256": "a6fd83dba1746ce46f234f1831c15070dfc76fbdc5a87ac10a474b7dd522a078"
     },
     "src/lib/access/effective.ts": {
       "peer": [

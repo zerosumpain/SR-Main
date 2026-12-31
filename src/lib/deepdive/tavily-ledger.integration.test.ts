@@ -11,7 +11,7 @@ import { sql } from 'drizzle-orm';
 import { db } from '$lib/db';
 import { executionContext } from '$lib/context/execution';
 import { extract } from './tavily';
-import { search, resetSearchBalancer } from './web-search';
+import { search, searchKey, resetSearchBalancer } from './web-search';
 import { getTavilyAudit } from '$lib/server/tavily-audit';
 
 vi.mock('$lib/llm/keys', () => ({
@@ -31,6 +31,9 @@ const PREFIX = 'itest.tavily-ledger.';
 const realFetch = globalThis.fetch;
 
 async function cleanup(): Promise<void> {
+  // Searches remembered from these cases, so a second run asks again.
+  resetSearchBalancer();
+  await db.execute(sql`delete from app_settings where key like 'search.memory.%' and value -> 'response' -> 'results' -> 0 ->> 'url' = 'u'`);
   await db.execute(sql`delete from agent_actions where action_type in ('tavily_call', 'brave_call') and input ->> 'purpose' like ${`${PREFIX}%`}`);
 }
 
@@ -61,7 +64,7 @@ describe.skipIf(!process.env.DATABASE_URL)('Tavily ledger', () => {
     const searchPurpose = `${PREFIX}search`;
     const extractPurpose = `${PREFIX}extract`;
     await executionContext.run({ workflowId: 'itest-wf', runId: 'itest-run', nodeId: 'n1', llmCalls: [] }, () =>
-      search('itest query', { purpose: searchPurpose, searchDepth: 'advanced' }),
+      search('itest query', { purpose: searchPurpose, searchDepth: 'advanced', fresh: true }),
     );
     await extract(['https://example.com/a', 'https://example.com/b'], { purpose: extractPurpose });
 
@@ -88,7 +91,7 @@ describe.skipIf(!process.env.DATABASE_URL)('Tavily ledger', () => {
     const purpose = `${PREFIX}refused`;
     vi.useFakeTimers({ toFake: ['setTimeout'] });
     try {
-      const pending = search('refused', { purpose }).catch((e: unknown) => e);
+      const pending = search('refused', { purpose, fresh: true }).catch((e: unknown) => e);
       await vi.runAllTimersAsync();
       expect(await pending).toBeInstanceOf(Error);
     } finally {
@@ -115,7 +118,7 @@ describe.skipIf(!process.env.DATABASE_URL)('Tavily ledger', () => {
         }),
       ) as typeof fetch;
       const purpose = `${PREFIX}brave`;
-      const res = await search('itest brave', { purpose });
+      const res = await search('itest brave', { purpose, fresh: true });
       expect(res.provider).toBe('brave');
 
       const [row] = await rowsFor(purpose, 1);
@@ -135,5 +138,22 @@ describe.skipIf(!process.env.DATABASE_URL)('Tavily ledger', () => {
       delete process.env.BRAVE_SEARCH_API_KEY;
       resetSearchBalancer();
     }
+  });
+});
+
+describe.skipIf(!process.env.DATABASE_URL)('the search memory across processes', () => {
+  it('finds a Tavily answer another process kept, without asking again', async () => {
+    const calls = vi.fn(async () => new Response(JSON.stringify({ results: [{ title: 't', url: 'u', content: 'c', score: 1 }] })));
+    globalThis.fetch = calls as unknown as typeof fetch;
+    const purpose = `${PREFIX}memory`;
+    await search('itest remembered', { purpose });
+    // The write is fire-and-forget.
+    const key = `search.memory.${searchKey('itest remembered', {})}`;
+    await vi.waitFor(async () => expect((await db.execute(sql`select 1 from app_settings where key = ${key}`)).rows).toHaveLength(1));
+    resetSearchBalancer(); // as a process that never made the search
+    const again = await search('itest remembered', { purpose });
+    expect(calls).toHaveBeenCalledTimes(1);
+    expect(again.why).toContain('no charge');
+    await rowsFor(purpose, 2);
   });
 });

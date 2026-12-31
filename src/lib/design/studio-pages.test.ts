@@ -25,7 +25,7 @@ describe('page names', () => {
     expect(baseName('/jkai/daydreams/impact')).toBe('jkai · What came of it');
     expect(baseName('/projects/engine-room/daydream/impact')).toBe('Projects · Engine room · Daydream · Impact');
     expect(baseName('/blog/[slug]')).toBe('Writing · One post');
-    expect(baseName('/research/[id]/desk')).toBe("Research · One run's desk");
+    expect(baseName('/research/[id]')).toBe('Research · One run');
     expect(baseName('/tos')).toBe('Terms of service');
     // These two were both "App".
     expect(baseName('/app')).not.toBe(baseName('/welcome/app'));

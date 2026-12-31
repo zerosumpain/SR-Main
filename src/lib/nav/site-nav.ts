@@ -95,10 +95,6 @@ export const CHROME_EXCLUSIONS: { prefix: string; exact?: boolean; why: string }
     prefix: '/games',
     why: 'TV boards for family games (`/games/<game>`), cast to a television across the room: a full-viewport 16:9 stage with no pointer and no login, so every cell on a nav bar would be a dead end.',
   },
-  {
-    prefix: '/deepdive/share',
-    why: 'A full-viewport research desk — `position: fixed; inset: 0` declared on both the host and ResearchDesk’s own shell — already wearing CommandBar.',
-  },
 ];
 
 /*
@@ -110,13 +106,7 @@ export const CHROME_EXCLUSIONS: { prefix: string; exact?: boolean; why: string }
  * it wears the ordinary bar like everything else.
  */
 
-/** Suffix-matched carve-outs: full-viewport surfaces. */
-const EXCLUDED_SUFFIXES = [
-  '/desk', // research desk — fixed inset:0, already wears CommandBar
-];
-
 export function wearsSharedChrome(path: string): boolean {
-  if (EXCLUDED_SUFFIXES.some((s) => path.endsWith(s))) return false;
   return !CHROME_EXCLUSIONS.some((x) => (x.exact ? path === x.prefix : under(x.prefix, path)));
 }
 
@@ -462,7 +452,12 @@ export const SECTIONS: NavSection[] = [
     ownerOnly: true,
     // Filed in the Know room; `/jkai/research` 308s here.
     match: (p) => under('/research', p) || under('/deepdive', p),
-    items: [],
+    items: [
+      { label: 'Research', href: '/research', match: (p) => under('/deepdive', p) || (under('/research', p) && !['studio', 'made', 'checks'].some((s) => under(`/research/${s}`, p))) },
+      { label: 'Studio', href: '/research/studio' },
+      { label: 'Things made', href: '/research/made' },
+      { label: 'Checks', href: '/research/checks' },
+    ],
   },
   {
     id: 'blog',

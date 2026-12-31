@@ -98,6 +98,16 @@ export const NOTIFICATION_CATEGORIES: readonly NotificationCategory[] = [
     minIntervalSeconds: 60 * 60,
   },
   {
+    id: 'research',
+    label: 'Research',
+    description: 'A piece of research that finished or changed its answer, and one round-up a day of the rest. iPhone only.',
+    // The phone only, as news and daydreams are: something to read, not something to answer.
+    whatsapp: false,
+    native: true,
+    // Each notice has a key of its own, so none is raised twice.
+    minIntervalSeconds: 0,
+  },
+  {
     id: 'daydream',
     label: 'jkai noticed',
     description: 'Something jkai noticed, and what it did or can do about it. iPhone only.',

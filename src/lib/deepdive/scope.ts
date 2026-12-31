@@ -130,7 +130,6 @@ export function coerceScope(value: unknown): ResearchScope {
 export function scopeToSearchOptions(scope: ResearchScope): {
   includeDomains?: string[];
   excludeDomains?: string[];
-  topic?: 'general' | 'news';
   days?: number;
 } {
   const out: ReturnType<typeof scopeToSearchOptions> = {};
@@ -141,11 +140,9 @@ export function scopeToSearchOptions(scope: ResearchScope): {
     out.includeDomains = scope.includeDomains;
   }
   if (scope.excludeDomains.length) out.excludeDomains = scope.excludeDomains;
-  if (scope.recency) {
-    // Tavily only honours `days` on the news topic.
-    out.topic = 'news';
-    out.days = scope.recency.days;
-  }
+  // A date limit, not a change of topic: forcing news would throw away every
+  // guidance page and paper published in the window.
+  if (scope.recency) out.days = scope.recency.days;
   return out;
 }
 

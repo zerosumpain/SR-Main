@@ -1,0 +1,28 @@
+{
+  "items": [
+    {
+      "id": "00000000-0000-4000-8000-000000000010",
+      "text": "Trains run every ten minutes on weekdays.",
+      "standing": "single",
+      "standingLabel": "One source",
+      "dismissed": false,
+      "isCounter": false,
+      "round": null,
+      "eventDate": "2026-05-14T09:30:00.000Z",
+      "backing": [
+        1
+      ],
+      "against": [],
+      "quotes": [
+        {
+          "sourceId": "00000000-0000-4000-8000-000000000011",
+          "number": 1,
+          "stance": "supports",
+          "quote": "Trains run every ten minutes"
+        }
+      ]
+    }
+  ],
+  "total": 1,
+  "next": null
+}

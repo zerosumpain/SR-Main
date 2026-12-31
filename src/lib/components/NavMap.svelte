@@ -10,6 +10,8 @@
    *    behind it — the rooms used to have menus of their own for that.
    *  * Type a place and Enter goes there; the rows under the box say which.
    *    A line that names no place is a question, and Enter sends it to jkai.
+   *  * Under those, the owner's own people, places and things that answer the
+   *    line, from the one search every page uses (`$lib/nav/things`).
    *  * With the box empty it shows Most used (the owner's, across every device,
    *    projects included), Lately (the last few places this browser went) and
    *    the rooms. Only those two rows reorder themselves; the rooms never do.
@@ -42,6 +44,7 @@
     readLately,
     recordVisit,
   } from '$lib/nav/nav-map.svelte';
+  import { connectionsHref, findThings, GROUP_WORD, isAway, KIND_WORD, thingHref, whenOf, type Found } from '$lib/nav/things';
   import { isItemActive, roomFor, visibleRooms, WILDMIND_ITEM } from '$lib/nav/site-nav';
 
   let {
@@ -75,7 +78,20 @@
   const found = $derived(matchPlaces(query, searchable).slice(0, 7));
   /** Only the owner has a jkai to ask. */
   const canAsk = $derived(isOwner && asking);
-  const rowCount = $derived(found.length + (canAsk ? 1 : 0));
+  /** His own things that answer the line. Shown under the ask, so Enter still asks. */
+  let mine = $state.raw<Found | null>(null);
+  const mineRows = $derived.by(() => {
+    if (!mine || !asking) return [];
+    const n = (count: number) => `${count.toLocaleString('en-GB')} ${count === 1 ? 'thing' : 'things'}`;
+    const rows = [
+      ...mine.names.slice(0, 3).map((x) => ({ href: connectionsHref({ about: x.id }), label: x.name, meta: `${GROUP_WORD[x.group]} in ${n(x.things)}`, act: 'Open' })),
+      ...mine.things.slice(0, 5).map((x) => ({ href: thingHref(x), label: x.title, meta: [KIND_WORD[x.kind], whenOf(x)].filter(Boolean).join(', '), act: 'Open' })),
+    ];
+    if (mine.total > 5) rows.push({ href: connectionsHref({ q: query }), label: `All ${n(mine.total)}`, meta: mine.kinds.slice(0, 4).map((k) => `${k.label} ${k.count.toLocaleString('en-GB')}`).join(', '), act: 'See' });
+    return rows;
+  });
+  const mineFrom = $derived(found.length + (canAsk ? 1 : 0));
+  const rowCount = $derived(mineFrom + mineRows.length);
   const topPlaces = $derived(isOwner ? mostUsed.places.filter((p) => p.href !== here?.href).slice(0, 6) : []);
   const latelyPlaces = $derived(
     lately
@@ -120,6 +136,24 @@
   $effect(() => {
     void query;
     picked = 0;
+  });
+
+  $effect(() => {
+    const q = query.trim();
+    if (!isOwner || !navMap.open || q.length < 2) {
+      mine = null;
+      return;
+    }
+    const stop = new AbortController();
+    const wait = setTimeout(async () => {
+      const got = await findThings({ q, limit: 5 }, { signal: stop.signal });
+      // No answer, no rows: the menu is for going places first.
+      if (!stop.signal.aborted) mine = got.ok ? got.data : null;
+    }, 160);
+    return () => {
+      clearTimeout(wait);
+      stop.abort();
+    };
   });
 
   function typing(target: EventTarget | null): boolean {
@@ -193,8 +227,8 @@
         bind:this={field}
         bind:value={query}
         type="text"
-        placeholder={isOwner ? 'Go somewhere, or ask jkai' : 'Go somewhere'}
-        aria-label={isOwner ? 'Go somewhere, or ask jkai' : 'Go somewhere'}
+        placeholder={isOwner ? 'Go somewhere, find anything, or ask jkai' : 'Go somewhere'}
+        aria-label={isOwner ? 'Go somewhere, find anything, or ask jkai' : 'Go somewhere'}
         autocomplete="off"
         autocapitalize="off"
         spellcheck="false"
@@ -244,6 +278,28 @@
           </li>
         {:else if !found.length}
           <li class="none">Nowhere by that name.</li>
+        {/if}
+        {#if mineRows.length}
+          <li class="mine-head" aria-hidden="true">{mine?.loose ? 'Close, in your things' : 'In your things'}</li>
+          {#each mineRows as r, i (r.href + i)}
+            <li>
+              <a
+                href={r.href}
+                class="row"
+                class:picked={mineFrom + i === picked}
+                data-row={mineFrom + i}
+                data-sveltekit-reload
+                target={isAway(r.href) ? '_blank' : undefined}
+                rel={isAway(r.href) ? 'noopener' : undefined}
+                onclick={closeNavMap}
+                onpointermove={() => (picked = mineFrom + i)}
+              >
+                <span class="row-label">{r.label}</span>
+                <span class="row-meta">{r.meta}</span>
+                <span class="row-do">{r.act}</span>
+              </a>
+            </li>
+          {/each}
         {/if}
       </ul>
     {:else}
@@ -422,6 +478,12 @@
   :is(.row.picked, .row:focus-visible),
   :is(.row.picked, .row:focus-visible) :is(.row-meta, .row-do) {
     color: var(--c-ink);
+  }
+  .mine-head {
+    padding: 12px 20px 4px;
+    font-family: var(--font-body);
+    font-size: var(--fs-label);
+    color: var(--on-ink-80);
   }
   .none {
     padding: 18px 20px;

@@ -65,6 +65,10 @@ export const GET: RequestHandler = async (event) => {
     return new Response('Session not found', { status: 404 });
   }
 
+  // A run made of steps is followed by asking for it again. 204 tells an
+  // EventSource not to reconnect.
+  if (session.engine === 'steps') return new Response(null, { status: 204 });
+
   // A draft session with no live worker has nobody to produce events. Adopting
   // it here is what makes "open the page and it runs" true after a restart.
   if (session.status === 'draft' && !isRunning(sessionId)) {
@@ -101,7 +105,7 @@ export const GET: RequestHandler = async (event) => {
       if (session.status === 'complete') {
         send({ type: 'complete', data: { durationMs: session.durationMs ?? null } });
       }
-      if (session.status === 'failed') {
+      if (session.status === 'failed' || session.status === 'cancelled') {
         send({ type: 'error', message: session.errorMessage ?? 'Research failed' });
       }
 

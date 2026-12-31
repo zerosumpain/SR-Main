@@ -22,7 +22,6 @@ export const KINDS: Record<string, string> = {
   '/jkai/sources/connections/[id]': 'One connection',
   '/news/[source]/[id]': 'One story',
   '/research/[id]': 'One run',
-  '/research/[id]/desk': "One run's desk",
   '/trips/[id]': 'One trip',
   '/trips/[id]/places': "One trip's places",
   '/deepdive/share/[token]': 'One shared run',

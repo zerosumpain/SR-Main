@@ -13,6 +13,7 @@
 
 import { loadJsdom } from '$lib/server/jsdom';
 import { parsePounds } from '../specs';
+import { guardedFetch } from './guarded';
 import type { Candidate } from '../types';
 
 export const HOLIDAYPIRATES_FEED = 'https://www.holidaypirates.com/feed';
@@ -64,7 +65,7 @@ export async function parseHolidayPiratesFeed(xml: string): Promise<Candidate[]>
   }
 }
 
-export async function fetchHolidayPirates(fetchFn: typeof fetch = fetch): Promise<Candidate[]> {
+export async function fetchHolidayPirates(fetchFn: typeof fetch = guardedFetch): Promise<Candidate[]> {
   const res = await fetchFn(HOLIDAYPIRATES_FEED, {
     headers: { 'user-agent': 'Mozilla/5.0 (compatible; StrangeRamblings wish list; +https://strangeramblings.com)' },
     signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),

@@ -29,6 +29,7 @@ const k = () => ({ tavily: !!keys.tavilyApiKey, brave: !!keys.braveApiKey });
 const { search, chooseProviders, decideProviders, resetSearchBalancer, searchBalancerStatus } = await import('./web-search');
 const { resetTavilyUsageCache, tavilyAccountUsage } = await import('./tavily-usage');
 const { setBraveSearches } = await import('./brave-usage');
+const { AllowanceSpent, runInStep } = await import('$lib/context/research-step');
 const { BRAVE_FREE_SEARCHES } = await import('./search-choice');
 
 type Reply = { status?: number; body?: unknown; headers?: Record<string, string> };
@@ -116,7 +117,7 @@ describe('choosing a provider', () => {
     expect((await search('q', { purpose: 'test' })).why).toBe('Brave, 1 search: Brave still has free searches this month.');
     expect((await search('q', { purpose: 'test', searchDepth: 'advanced' })).why).toBe('Tavily, advanced depth, 2 credits: only Tavily has advanced depth.');
     vi.advanceTimersByTime(1_000);
-    expect((await search('q', { purpose: 'test' })).why).toBe('Tavily, basic depth, 1 credit: Brave failed, so the search moved over.');
+    expect((await search('q', { purpose: 'test', fresh: true })).why).toBe('Tavily, basic depth, 1 credit: Brave failed, so the search moved over.');
   });
 
   it('sends answers, advanced depth and long domain lists to Tavily first', async () => {
@@ -283,15 +284,109 @@ describe('the fixes a review asked for', () => {
     expect(res.provider).toBe('brave');
   });
 
-  it('applies days to Brave only on news, as Tavily does', async () => {
+  it('gives Brave a date range on a general search and a bucket on news', async () => {
     resetSearchBalancer();
+    vi.setSystemTime(new Date('2026-03-10T12:00:00Z'));
     const calls = stubProviders({ brave: [braveOk(), { body: { results: [] } }] });
     await search('q', { purpose: 'test', days: 7 });
     vi.advanceTimersByTime(1_000);
     await search('q', { purpose: 'test', days: 7, topic: 'news' });
-    expect(new URL(calls[0].url).searchParams.get('freshness')).toBeNull();
+    expect(new URL(calls[0].url).pathname).toBe('/res/v1/web/search');
+    expect(new URL(calls[0].url).searchParams.get('freshness')).toBe('2026-03-03to2026-03-10');
     expect(new URL(calls[1].url).pathname).toBe('/res/v1/news/search');
     expect(new URL(calls[1].url).searchParams.get('freshness')).toBe('pw');
+  });
+});
+
+describe('the search memory', () => {
+  const hits = () => inserted.filter((r) => (r.input as { options?: { cached?: boolean } } | undefined)?.options?.cached);
+  const step = (reserve: () => Promise<boolean>) => ({ stepId: 's', sessionId: 'r', reservePaidSearch: reserve, reserveModelCall: async () => true });
+
+  it('answers the same question from memory, however it is spaced and capitalised, at no cost', async () => {
+    const calls = stubProviders({ brave: [braveOk()] });
+    const first = await search('Heat  pumps', { purpose: 'test' });
+    vi.advanceTimersByTime(60_000);
+    const again = await search('heat pumps ', { purpose: 'other' });
+    expect(calls).toHaveLength(1);
+    expect(again.results).toEqual(first.results);
+    expect(again.why).toBe('Brave, no charge: the same search was made 1 minute ago.');
+    expect(hits()).toHaveLength(1);
+    expect(hits()[0]).toMatchObject({ actionType: 'tavily_call', input: { credits: 0, purpose: 'other', options: { cached: true, answeredBy: 'brave' } } });
+  });
+
+  it('keeps Brave results fifteen minutes and no longer', async () => {
+    const calls = stubProviders({ brave: [braveOk(), braveOk()] });
+    await search('q', { purpose: 'test' });
+    vi.advanceTimersByTime(15 * 60_000);
+    await search('q', { purpose: 'test' });
+    expect(calls).toHaveLength(2);
+  });
+
+  it('keeps Tavily results for hours', async () => {
+    keys.braveApiKey = undefined;
+    const calls = stubProviders({ tavily: [tavilyOk, tavilyOk] });
+    await search('q', { purpose: 'test' });
+    vi.advanceTimersByTime(5 * 60 * 60_000);
+    await search('q', { purpose: 'test' });
+    expect(calls).toHaveLength(1);
+    vi.advanceTimersByTime(2 * 60 * 60_000);
+    await search('q', { purpose: 'test' });
+    expect(calls).toHaveLength(2);
+  });
+
+  it('asks again when the options differ or the caller says fresh', async () => {
+    const calls = stubProviders({ brave: [braveOk(), braveOk(), braveOk()] });
+    await search('q', { purpose: 'test' });
+    vi.advanceTimersByTime(1_000);
+    await search('q', { purpose: 'test', maxResults: 3 });
+    vi.advanceTimersByTime(1_000);
+    await search('q', { purpose: 'test', fresh: true });
+    expect(calls).toHaveLength(3);
+    expect(hits()).toHaveLength(0);
+  });
+
+  it('shares one request between identical calls made together', async () => {
+    const calls = stubProviders({ brave: [braveOk()] });
+    const [a, b] = await Promise.all([search('q', { purpose: 'test' }), search('q', { purpose: 'test' })]);
+    expect(calls).toHaveLength(1);
+    expect(a.results).toEqual(b.results);
+    expect(hits()).toHaveLength(1);
+  });
+
+  it('lets one caller cancel without taking the answer from the other', async () => {
+    const calls = stubProviders({ brave: [braveOk()] });
+    const controller = new AbortController();
+    const gone = search('q', { purpose: 'test', signal: controller.signal }).catch((e: Error) => e.name);
+    const stays = search('q', { purpose: 'test' });
+    await Promise.resolve();
+    controller.abort();
+    expect(await gone).toBe('AbortError');
+    expect((await stays).results).toHaveLength(1);
+    expect(calls).toHaveLength(1);
+  });
+
+  it('inside a research step, takes each paid search from the allowance and none for a remembered one', async () => {
+    const calls = stubProviders({ brave: [braveOk()] });
+    const reserve = vi.fn(async () => true);
+    await runInStep(step(reserve), () => search('q', { purpose: 'test' }));
+    await runInStep(step(reserve), () => search('q', { purpose: 'test' }));
+    expect(reserve).toHaveBeenCalledTimes(1);
+    expect(calls).toHaveLength(1);
+  });
+
+  it('throws AllowanceSpent without calling anyone when there is nothing left', async () => {
+    const calls = stubProviders({ brave: [braveOk()] });
+    await expect(runInStep(step(async () => false), () => search('q', { purpose: 'test' }))).rejects.toThrow(AllowanceSpent);
+    expect(calls).toHaveLength(0);
+  });
+
+  it('does not let one run’s empty allowance refuse another’s identical search', async () => {
+    const calls = stubProviders({ brave: [braveOk()] });
+    const refused = runInStep(step(async () => false), () => search('q', { purpose: 'test' })).catch((e: Error) => e.name);
+    const allowed = runInStep(step(async () => true), () => search('q', { purpose: 'test' }));
+    expect(await refused).toBe('AllowanceSpent');
+    expect((await allowed).results).toHaveLength(1);
+    expect(calls).toHaveLength(1);
   });
 });
 
