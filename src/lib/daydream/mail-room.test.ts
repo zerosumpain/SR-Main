@@ -15,6 +15,7 @@ import {
   readToday,
   sourceHref,
   timeCritical,
+  deadlineOf,
   totalsText,
   worthALook,
   type BacklogItem,
@@ -129,6 +130,14 @@ describe('worthALook', () => {
   it('a calendar entry written by code, and a row with no facts, are not', () => {
     expect(worthALook(item({ source: 'gcal', model: 'code' }), NOW)).toBe(false);
     expect(worthALook(item({ facts: null }), NOW)).toBe(false);
+  });
+});
+
+describe('deadlineOf', () => {
+  it('gives the soonest day still worth meeting, and none where nothing is dated', () => {
+    expect(deadlineOf(item({ actionBy: '2026-11-18' }, { category: 'bill', dates: [{ label: 'Due', date: '2026-11-17', kind: 'due' }] }), NOW)).toBe('2026-11-17');
+    expect(deadlineOf(item({ actionBy: '2026-11-01' }, { dates: [], action: null }), NOW)).toBeNull();
+    expect(deadlineOf(item({ needsAction: false, actionBy: null }, { category: 'other', dates: [], action: null }), NOW)).toBeNull();
   });
 });
 

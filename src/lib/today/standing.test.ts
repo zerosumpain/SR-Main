@@ -17,6 +17,7 @@ vi.mock('$lib/db', () => {
   };
   return { db: { select: chain, selectDistinctOn: chain } };
 });
+vi.mock('$lib/brain/hold.server', () => ({ readHold: async () => ({ on: false, at: null }) }));
 vi.mock('$lib/monitors/monitors.server', () => ({ listMonitors: h.listMonitors }));
 vi.mock('$lib/server/models/settings', () => ({ getSetting: async () => true }));
 vi.mock('$lib/wishlist/store.server', () => ({ listItems: async () => h.wishes, listOffers: async () => h.offers }));

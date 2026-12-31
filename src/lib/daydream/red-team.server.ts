@@ -8,6 +8,7 @@
 // loop's set, and the whole of an email, which the loop never gets because what
 // a stranger wrote must not reach something that can act. The blast radius is one verdict on one note.
 
+import { readMoves, type Moves } from '$lib/brain/serves';
 import { getLLMClient } from '$lib/llm/client';
 import { runToolLoop } from '$lib/llm/tool-loop';
 import { resolveDaydreamReviewModel } from '$lib/server/models/workload-settings';
@@ -26,6 +27,8 @@ export interface RedTeamRun {
   review: RedTeamReview;
   /** False when it never gave a usable answer, and `review` only says so. */
   answered: boolean;
+  /** What it said the note moves (`before.ambitions`). Null when it was not asked, or gave no answer. */
+  moves?: Moves | null;
   /** Everything it had in front of it, for checking what it writes. */
   seen: string;
   tokens: { prompt: number; completion: number };
@@ -95,6 +98,7 @@ export async function runRedTeam(opts: {
   return {
     review: { ...base, ...ruled, lesson: ruled.verdict === 'wrong' ? base.lesson : null, model: modelId, checkedAt: new Date().toISOString() },
     answered: parsed !== null,
+    moves: opts.before?.ambitions?.length ? readMoves(loop.reply, opts.before.ambitions) : null,
     seen: seen.join('\n'),
     tokens: { ...loop.usage },
   };

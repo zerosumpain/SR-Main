@@ -13,7 +13,10 @@
 
 import { createHash, randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';
+import { answerStep, approvePlan, approveStep, declinePlan, loadPlan, PlanError, plansForHim, seePlan, stopPlan } from '$lib/brain/plans.server';
 import { connectorAttention } from '$lib/connectors/watch-store';
+import { AmbitionError, answerAsk, asksWaiting } from '$lib/brain/ambitions.server';
+import { isHeld } from '$lib/brain/hold.server';
 import { loadJoined, reopenJoined } from '$lib/daydream/joined/joined.server';
 import type { Stake } from '$lib/daydream/joined/shape';
 import { loadDaydreamSummary } from '$lib/daydream/summary.server';
@@ -27,7 +30,7 @@ import { answerItem, loadQueue, queueItem } from '$lib/site-review/queue.server'
 import { loadWorkflowDay, workflowsAsking } from '$lib/workflows-client/day.server';
 import { actOnDoctorFinding, doctorOverview } from '$lib/workflows-client/doctor-client';
 import {
-  TURNED_DOWN, askingItem, assemble, bestIdeas, comingLines, connectionItem, documentItem, emailItem, flowItems, gateItem, ideaItem, ideaVersion, joinedItem, likeIt, mailIn, notPutOff, noteItem, readyItem, siteItem, splitPutOff, todoItem, withFixes,
+  TURNED_DOWN, ambitionItem, askingItem, proposalItem, assemble, bestIdeas, comingLines, connectionItem, documentItem, emailItem, flowItems, gateItem, ideaItem, ideaVersion, joinedItem, likeIt, mailIn, notPutOff, noteItem, readyItem, siteItem, splitPutOff, todoItem, withFixes,
   type GateRow, type NeedsList, type PaperAsk, type PaperDate, type WaitingItem, type WaitingList,
 } from './waiting';
 import { mailAsks, mailDates, markMailDone } from './mail-asks.server';
@@ -144,7 +147,8 @@ async function gather(opts: { ideas?: number; held?: boolean; now?: Date }): Pro
       missing.push(what);
       return otherwise;
     });
-  const [gates, links, day, asking, doctor, ready, notes, joined, backlog, mail, paper, state, site] = await Promise.all([
+  const [plans, gates, links, day, asking, doctor, ready, notes, joined, backlog, mail, paper, state, site, ambitions] = await Promise.all([
+    read('jkai\u2019s plans', plansForHim(now), []),
     read('what jkai is asking', openGates(), []),
     read('your connections', connectorAttention().then((r) => r.items), []),
     read('your workflows', loadWorkflowDay(now), null),
@@ -160,6 +164,7 @@ async function gather(opts: { ideas?: number; held?: boolean; now?: Date }): Pro
     read('your documents', papers(), { actions: [], dates: [] }),
     read<NeedsState>('your to-dos', loadNeedsState(), { todos: [], later: {} }),
     Promise.all(SITE_NEEDS.map(([what, load]) => read(what, load(), []))).then((r) => r.flat()),
+    read('your ambitions', asksWaiting(), []),
   ]);
   const { flows, fixes } = withFixes(flowItems(day), doctor, links.length > 0);
   const { ideas, more } = bestIdeas(backlog, MAX_ATTEMPTS, wanted);
@@ -168,6 +173,7 @@ async function gather(opts: { ideas?: number; held?: boolean; now?: Date }): Pro
   const standing = joined.filter((j) => !(state.later[`joined:${j.id}`] > today));
   const inJoin = new Set(standing.flatMap((j) => mailIn(j, asks).map((m) => m.id)));
   const all = [
+    ...plans.map((p) => proposalItem(p.plan, { runsOut: p.runsOut, now })),
     ...gates.map((g) => gateItem(g, now)).filter((i): i is WaitingItem => !!i),
     ...links.map(connectionItem),
     ...asking.map(askingItem),
@@ -182,6 +188,7 @@ async function gather(opts: { ideas?: number; held?: boolean; now?: Date }): Pro
     ...state.todos.filter((t) => !t.doneAt).map((t) => todoItem(t, now)),
     ...mail.filter((m) => !inJoin.has(m.id)).map((m) => emailItem(m, now)),
     ...paper.actions.map((d) => documentItem(d, now)),
+    ...ambitions.map(ambitionItem),
   ].map(asItStands);
   const { on, off } = splitPutOff(all, state.later, now);
   return { list: { ...assemble(on, { moreIdeas: more, missing }), ...(off.length ? { putOff: off } : {}) }, asked: new Set(mail.map((m) => m.id)), dates: paper.dates };
@@ -248,7 +255,64 @@ export async function answerWaiting(a: WaitingAnswerInput, now = new Date()): Pr
     case 'idea': return answerIdea(key, a);
     case 'build': return answerReady(key, a, now);
     case 'joined': return answerJoined(key, a, now);
+    case 'amb': return answerAmbition(key, a);
+    case 'prop': return answerProposal(key, a, now);
     default: return no(404, GONE);
+  }
+}
+
+/** `<ambition>:<ask>`, answered in his words. Only that ends or wakes an ambition. */
+async function answerAmbition(key: string, a: WaitingAnswerInput): Promise<WaitingReply> {
+  const at = key.lastIndexOf(':');
+  if (at < 1) return no(404, GONE);
+  if (a.op !== 'answer') return no(400, 'That is not one of its answers.');
+  try {
+    const after = await answerAsk(key.slice(0, at), key.slice(at + 1), a.text);
+    await import('$lib/brain/look.server').then((m) => m.lookAtSaid(after, true));
+  } catch (err) {
+    if (err instanceof AmbitionError) return no(err.status, err.message);
+    throw err;
+  }
+  return done('Noted. It will look again with that.');
+}
+
+// ── jkai's plans ───────────────────────────────────────────────────────────
+
+const ON_HOLD = 'Noted. Everything is on hold, so it starts when you press Carry on.';
+
+/** The same functions the plan routes call, so a yes means the same from either. */
+async function answerProposal(id: string, a: WaitingAnswerInput, now: Date): Promise<WaitingReply> {
+  const press = { by: 'session' as const };
+  try {
+    const plan = await loadPlan(id);
+    if (!plan) return no(404, GONE, null);
+    if (a.op === 'seen') {
+      await seePlan(id);
+      return done('Put away.');
+    }
+    if (a.op === 'stop') {
+      await stopPlan(id);
+      return done('Stopped. Nothing more will be done.');
+    }
+    if (a.op === 'answer') {
+      if (plan.asks?.kind !== 'words') return no(409, CHANGED, proposalItem(plan, { now }));
+      await answerStep(id, plan.asks.step, a.text, a.version ?? undefined);
+      return done((await isHeld()) ? ON_HOLD : 'Noted. It carries on.');
+    }
+    if (a.op !== 'do' && a.op !== 'sign' && a.op !== 'notnow') return no(400, 'That is not one of its answers.');
+    if (a.version !== plan.version) return no(409, CHANGED, proposalItem(plan, { now }));
+    if (a.op === 'notnow') {
+      await declinePlan(id, a.version);
+      return done('Left. It will not be done.');
+    }
+    // What is signed for is answered with `sign`, the answer the phone puts Face ID over.
+    if (plan.faceId && a.op !== 'sign') return no(400, 'That one is signed for. Have another look.', proposalItem(plan, { now }));
+    if (plan.asks?.kind === 'yes') await approveStep(id, a.version, plan.asks.step, press);
+    else await approvePlan(id, a.version, press);
+    return done((await isHeld()) ? ON_HOLD : 'Under way.');
+  } catch (err) {
+    if (err instanceof PlanError) return no(err.status, err.message);
+    throw err;
   }
 }
 

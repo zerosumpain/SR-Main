@@ -17,6 +17,7 @@
 import { fixFor } from '$lib/connectors/fix';
 import type { NeedsAttentionItem } from '$lib/connectors/watch-core';
 import type { JoinedNote } from '$lib/daydream/joined/joined.server';
+import type { PlanView, Serious } from '$lib/brain/types';
 import { STAKE_LABEL, STREAM_LABEL, streamsInWords } from '$lib/daydream/joined/shape';
 import type { WaitingReason } from '$lib/daydream/think/relevance';
 import type { KeyForm } from '$lib/secrets/key-form';
@@ -44,7 +45,9 @@ export type WaitingKind =
   | 'approval' | 'plan' | 'question' | 'key'
   | 'cut' | 'connection' | 'site' | 'flow' | 'build'
   | 'todo' | 'email' | 'document'
-  | 'joined' | 'fix' | 'note' | 'idea';
+  | 'joined' | 'fix' | 'note' | 'idea'
+  /** A plan offered or stopped for him, and an ambition's question (`$lib/brain`). `plan` above is a chat turn's. */
+  | 'proposal' | 'ambition';
 
 export interface WaitingAnswer {
   op: string;
@@ -328,7 +331,8 @@ const GOES = { tone: 'yes', faceId: true } as const;
  * about its own answers is only there so the phone can ask in time, and a test
  * holds the two together.
  */
-export const asksFaceId = (id: string, op: string): boolean => id.startsWith('build:') || (id.startsWith('idea:') && op === 'accept');
+export const asksFaceId = (id: string, op: string): boolean =>
+  id.startsWith('build:') || (id.startsWith('idea:') && op === 'accept') || (id.startsWith('prop:') && op === 'sign');
 
 export interface ReadyRow {
   slug: string;
@@ -583,6 +587,17 @@ export function documentItem(d: PaperAsk, now: Date): WaitingItem {
   };
 }
 
+/**
+ * A question an ambition has for him (`$lib/brain`). His sentence may be about
+ * his health or his family, so every one is quiet. It is `due` only where his
+ * answer is holding up something with a date.
+ */
+export const ambitionItem = (a: { ambitionId: string; words: string; ask: { id: string; text: string; at: string }; by: string | null }): WaitingItem => ({
+  id: `amb:${a.ambitionId}:${a.ask.id}`, kind: 'ambition', part: a.by ? 'due' : 'later', title: oneLine(a.ask.text, 240), detail: oneLine(a.words, 200), at: a.ask.at,
+  rows: [], answers: [{ op: 'answer', label: 'Answer', text: 'Your answer' }, NOT_NOW], quiet: true, href: `/jkai/ambitions/${encodeURIComponent(a.ambitionId)}`,
+  ...(a.by ? { due: a.by } : {}),
+});
+
 export const todoItem = (t: Todo, now: Date): WaitingItem => ({
   id: `todo:${t.id}`, kind: 'todo', part: 'due', title: t.text, detail: joined(dueWords(t.due, now)), at: t.at, rows: [],
   answers: [DONE, NOT_NOW, { op: 'ask', label: 'Do it with jkai', ask: `This is on my list: ${t.text} Do it, or as much of it as you can.` }],
@@ -596,6 +611,79 @@ export const siteItem = (r: NeedsRow): WaitingItem => ({
   href: r.href.startsWith('#') ? `/admin${r.href}` : r.href,
   link: { label: 'Open it on the website', url: `https://strangeramblings.com${r.href.startsWith('#') ? `/admin${r.href}` : r.href}` },
 });
+
+// ── jkai's plans ───────────────────────────────────────────────────────────
+
+/** What to say to jkai to have a plan changed. The old one closes when the new one is offered. */
+export const changeAsk = (plan: { title: string }, words = ''): string =>
+  `I want to change your plan “${plan.title}” before I agree to it.${words ? ` ${words.slice(0, 500)}` : ' Ask me what to change.'}`;
+
+/** An offer this close to going quiet is shown with its day. */
+const RUNS_OUT_SOON = 3 * DAY;
+/** His money and his family. With `forTheWall`, what is not written large on the front page. */
+const PRIVATE_PLAN = /[£$€]|\b(?:pay|paid|payment|money|bank|salary|pension|mortgage|insurance|tax|bill|price|cost|debt|family|wife|husband|partner|sons?|daughters?|child|children|kids?|mum|dad|birthday)\b/i;
+const VERB: Partial<Record<Serious, string>> = { message: 'Send it', spend: 'Pay it', delete: 'Delete it', publish: 'Publish it' };
+
+const exactLines = (s: PlanView['steps'][number]): string => s.exact.map((e) => `${e.label}: ${e.value}`).join('\n');
+
+/**
+ * A plan of jkai's that wants him: offered, stopped for his yes or his answer,
+ * or stopped part way. `runsOut`: when an offer goes quiet. A step he signs for
+ * answers with `sign`, which the phone signs with Face ID (`asksFaceId`).
+ */
+export function proposalItem(plan: PlanView, o: { runsOut?: string | null; now?: Date } = {}): WaitingItem {
+  const now = o.now ?? new Date();
+  const asked = plan.asks ? plan.steps.find((s) => s.id === plan.asks!.step) : undefined;
+  const yes = (label: string): WaitingAnswer => (plan.faceId ? { op: 'sign', label, ...GOES } : { op: 'do', label, tone: 'yes' });
+  const talk = (label: string): WaitingAnswer => ({ op: 'ask', label, ask: changeAsk(plan) });
+  const stop: WaitingAnswer = { op: 'stop', label: 'Stop the plan', tone: 'no' };
+  const failed = plan.state === 'failed';
+  const stuck = failed ? plan.steps.find((s) => s.state === 'unsure' || s.state === 'failed') : undefined;
+  const soon = plan.state === 'offered' && !!o.runsOut && Date.parse(o.runsOut) - now.getTime() < RUNS_OUT_SOON;
+  const said = [plan.title, plan.why, plan.asks?.text, stuck?.proof, ...plan.steps.map((s) => `${s.title} ${exactLines(s)}`)].join(' ');
+  // What serves an ambition says what it is about, as its questions do.
+  const quiet = !!plan.ambitionId || !forTheWall({ category: null, words: said }) || PRIVATE_PLAN.test(said) || plan.steps.some((s) => s.serious === 'spend');
+  return {
+    id: `prop:${plan.id}`,
+    kind: 'proposal',
+    part: failed ? 'stopped' : plan.state === 'waiting' ? 'now' : soon ? 'due' : 'later',
+    title: oneLine(plan.title, 160),
+    detail: orNull(
+      oneLine(
+        failed
+          ? (stuck?.proof ?? 'It stopped part way.')
+          : plan.asks?.kind === 'words'
+            ? plan.asks.text
+            : plan.asks
+              ? `Stopped for your yes: ${plan.asks.text}`
+              : plan.why,
+        240,
+      ),
+    ),
+    at: plan.offeredAt,
+    rows: rows(
+      ...(asked && plan.asks?.kind === 'yes' ? ([['Exactly', exactLines(asked)]] as [string, string][]) : []),
+      ['What it will do', plan.steps.map((s) => `${s.seq}. ${s.title}${s.state === 'done' ? ' (done)' : s.state === 'unsure' ? ' (may have happened)' : ''}`).join('\n')],
+      // What each will really be called with: the titles above are jkai's own words for it.
+      ...plan.steps.filter((s) => (s.kind === 'act' || s.kind === 'read') && s.state !== 'done' && !(s === asked && plan.asks?.kind === 'yes')).map((s) => [s.title, exactLines(s)] as [string, string]),
+      ['Checked', bullets(plan.checked)],
+      ['Touches', bullets(plan.touches)],
+    ),
+    answers: failed
+      ? [{ op: 'seen', label: 'Seen it' }, talk('Talk about it')]
+      : plan.asks?.kind === 'words'
+        ? [{ op: 'answer', label: 'Answer', text: 'Your answer' }, stop]
+        : plan.asks
+          ? [yes((asked?.serious && VERB[asked.serious]) || 'Do it'), stop]
+          : [yes('Do it'), { op: 'notnow', label: 'Not now', tone: 'no' }, talk('Change it')],
+    version: plan.version,
+    ...(soon ? { due: londonDay(new Date(o.runsOut!)) } : {}),
+    ...(plan.thread ? { thread: plan.thread } : {}),
+    ...(plan.note ? { note: plan.note } : {}),
+    ...(plan.ambitionId ? { href: `/jkai/ambitions/${encodeURIComponent(plan.ambitionId)}` } : {}),
+    ...(quiet ? { quiet: true as const } : {}),
+  };
+}
 
 /** Everything goes somewhere: its chat, its workflow, its note. */
 function withHref(i: WaitingItem): WaitingItem {
@@ -654,7 +742,7 @@ export function forPhone(list: WaitingList): WaitingList {
 }
 
 const PARTS: readonly WaitingPart[] = ['now', 'stopped', 'due', 'later'];
-const KINDS: readonly WaitingKind[] = ['approval', 'plan', 'question', 'key', 'cut', 'connection', 'site', 'flow', 'build', 'todo', 'email', 'document', 'joined', 'fix', 'note', 'idea'];
+const KINDS: readonly WaitingKind[] = ['approval', 'plan', 'question', 'key', 'proposal', 'ambition', 'cut', 'connection', 'site', 'flow', 'build', 'todo', 'email', 'document', 'joined', 'fix', 'note', 'idea'];
 
 /** What jkai holds for comes longest-held first, what is asked of him soonest due first. The rest is by kind, newest first; ideas and joins keep their rank. */
 export function assemble(items: readonly WaitingItem[], more: { moreIdeas: number; missing: string[] }): WaitingList {

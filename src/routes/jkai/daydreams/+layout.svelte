@@ -12,6 +12,7 @@
   // (band, card, pill, tag, table, button) — /home's pages wear it too.
   import type { Snippet } from 'svelte';
   import { invalidateAll } from '$app/navigation';
+  import { movedTabs } from '$lib/brain/moved';
   import { page } from '$app/state';
   import DaydreamShell from '$lib/components/jkai/daydream/hub/DaydreamShell.svelte';
   import DsVocab from '$lib/components/jkai/daydream/hub/DsVocab.svelte';
@@ -53,14 +54,14 @@
     if (active === 'mail') return d.room ? { value: n(d.room.deck.read), label: `read: ${d.room.deck.sources.map((s) => `${n(s.total)} ${s.label.toLowerCase()}`).join(', ')}` } : null;
     return active === 'watches' ? { value: n(counts.activeWatches), label: counts.activeWatches === 1 ? 'thing watched' : 'things watched' } : null;
   });
-  const line = $derived(active === 'feed' ? (data.hubError ? '' : feedSentence(counts).replace(/^\d+ notes? to answer\. ?/, '') || 'Each one needs a yes or a no.') : member ? 'Whether daydream is worth having, in figures.' : head.line);
+  const line = $derived(active === 'feed' ? (data.hubError ? '' : feedSentence(counts).replace(/^\d+ notes? to answer\. ?/, '') || 'Each one needs a yes or a no.') : member ? 'Whether its notes are worth having, in figures.' : head.line);
 </script>
 
-<svelte:head><title>{head.title} · Daydreams</title></svelte:head>
+<svelte:head><title>{head.title} · jkai</title></svelte:head>
 
 <DaydreamShell
   path="/jkai/daydreams"
-  kicker="jkai · Daydreams"
+  kicker="jkai"
   title={[head.title]}
   compactCover
   poster
@@ -69,7 +70,7 @@
   live={data.enabled}
   liveBusy={togglingEnabled}
   ontoggleLive={member ? undefined : toggleEnabled}
-  tabs={member ? tabs.filter((t) => t.id === 'impact') : tabs}
+  tabs={member ? tabs.filter((t) => t.id === 'impact') : data.moved ? movedTabs(tabs) : tabs}
   {active}
   footer={['strangeramblings.com/jkai/daydreams', member ? 'Figures only' : 'Only you can see this']}
 >
@@ -86,9 +87,9 @@
       <section class="band">
         <div class="inner">
           <div class="card t-watch">
-            <p class="card-kicker">Paused</p>
+            <p class="card-kicker">On hold</p>
             <p class="card-body">
-              jkai is not looking at anything new. Press Paused at the top to start it again. Your notes are still here.
+              jkai starts nothing until you press Carry on at the top. Your notes are still here.
             </p>
           </div>
         </div>

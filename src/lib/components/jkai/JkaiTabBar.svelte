@@ -11,9 +11,9 @@
   const under = (root: string) => (path: string) => path === root || path.startsWith(`${root}/`);
   // Drawn on a 20 grid at one stroke weight, like the house in the header.
   const TABS: readonly Tab[] = [
-    { label: 'Chat', href: '/jkai', here: (p) => p === '/jkai', icon: 'M3 4h14v10H9l-4 3v-3H3z' },
-    { label: 'Desk', href: '/', here: (p) => p === '/', icon: 'M2 6h16M4 6v10M16 6v10M4 10h12' },
-    { label: 'Daydreams', href: '/jkai/daydreams', here: under('/jkai/daydreams'), icon: 'M10 2.5v3M10 14.5v3M2.5 10h3M14.5 10h3M10 7l1 2 2 1-2 1-1 2-1-2-2-1 2-1z' },
+    { label: 'Studio', href: '/jkai', here: (p) => p === '/jkai', icon: 'M2 6h16M4 6v10M16 6v10M4 10h12' },
+    { label: 'Factory', href: '/jkai/factory', here: under('/jkai/daydreams'), icon: 'M10 2.5v3M10 14.5v3M2.5 10h3M14.5 10h3M10 7l1 2 2 1-2 1-1 2-1-2-2-1 2-1z' },
+    { label: 'Talk', href: '/jkai?new=1', here: () => false, icon: 'M3 4h14v10H9l-4 3v-3H3z' },
     { label: 'Workflows', href: '/jkai/canvas', here: under('/jkai/canvas'), icon: 'M2.5 7.5h5v5h-5zM12.5 3h5v5h-5zM12.5 12h5v5h-5zM7.5 10H10V5.5h2.5M10 10v4.5h2.5' },
   ];
   const MORE = 'M3 5h14M3 10h14M3 15h14';

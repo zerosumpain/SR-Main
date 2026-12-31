@@ -140,10 +140,10 @@ describe('wearsSharedChrome', () => {
 });
 
 describe('isItemActive', () => {
-  it('lights the chat cell only on the hub root', () => {
-    const chat = SECTIONS.find((s) => s.id === 'jkai')!.items.find((i) => i.label === 'Chat')!;
-    expect(isItemActive(chat, '/jkai')).toBe(true);
-    expect(isItemActive(chat, '/jkai/develop')).toBe(false);
+  it('lights the Studio cell only on the hub root', () => {
+    const studio = SECTIONS.find((s) => s.id === 'jkai')!.items.find((i) => i.label === 'Studio')!;
+    expect(isItemActive(studio, '/jkai')).toBe(true);
+    expect(isItemActive(studio, '/jkai/develop')).toBe(false);
   });
 
   it('lights a section cell for its whole subtree', () => {
@@ -263,7 +263,10 @@ describe('rooms', () => {
     // A section outside every room has a bar with no way across the site.
     for (const s of SECTIONS) {
       if (s.id === 'jkai') continue;
-      expect(roomFor(s.rootHref), `${s.rootHref} is in no room`).toBeDefined();
+      // The pages kept from the daydreams lead back to jkai, which is in no room; they are in one themselves.
+      const pages = s.rootHref === '/jkai' ? s.items.map((i) => i.href) : [s.rootHref];
+      expect(pages.length, `${s.id} has no page`).toBeGreaterThan(0);
+      for (const page of pages) expect(roomFor(page), `${page} is in no room`).toBeDefined();
     }
     expect(roomFor('/jkai')).toBeUndefined();
     expect(roomFor('/')).toBeUndefined();
@@ -305,10 +308,10 @@ describe('rooms', () => {
     ]);
   });
 
-  it('files Watches in Know, lit on its own and not as Daydreams', () => {
+  it('files Watches in Know, lit on its own and not as what is behind jkai', () => {
     const know = ROOMS.find((r) => r.id === 'know')!;
     expect(know.items.filter((i) => isItemActive(i, '/jkai/daydreams/watches')).map((i) => i.label)).toEqual(['Watches']);
-    expect(know.items.filter((i) => isItemActive(i, '/jkai/daydreams/mail')).map((i) => i.label)).toEqual(['Daydreams']);
+    expect(know.items.filter((i) => isItemActive(i, '/jkai/daydreams/mail')).map((i) => i.label)).toEqual(['Behind jkai']);
     expect(SITE_ITEMS.map((i) => i.label)).not.toContain('Wish list');
     expect(visibleItems(SITE_ITEMS, false).map((i) => i.href)).not.toContain('/jkai/daydreams/watches');
   });

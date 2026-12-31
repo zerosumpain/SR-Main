@@ -646,8 +646,10 @@ register({
     }
 
     try {
-      await gmailService.modifyLabels(acct, messageId, add, remove);
-      return { success: true, data: { account: acct.email, messageId, add, remove } };
+      const had = await gmailService.modifyLabels(acct, messageId, add, remove);
+      // What really changed, which is what Undo puts back.
+      const changed = had ? { add: add.filter((l) => !had.includes(l)), remove: remove.filter((l) => had.includes(l)) } : null;
+      return { success: true, data: { account: acct.email, messageId, add, remove, ...(changed ? { changed } : {}) } };
     } catch (err) {
       if (isAuthExpiredError(err)) {
         return {

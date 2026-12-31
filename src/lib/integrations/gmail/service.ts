@@ -47,9 +47,10 @@ function walkParts(
   for (const p of part.parts ?? []) walkParts(p, out);
 }
 
-function buildRfc822(from: string, input: SendInput): string {
+export function buildRfc822(from: string, input: SendInput): string {
   const domain = from.split('@')[1] || 'local';
   const id = `<${Date.now()}.${Math.random().toString(36).slice(2)}@${domain}>`;
+  // One line each: a value is often filled from data, and must stay one value.
   const headers: string[] = [
     `From: ${from}`,
     `To: ${input.to}`,
@@ -60,7 +61,7 @@ function buildRfc822(from: string, input: SendInput): string {
     ...(input.inReplyTo ? [`In-Reply-To: ${input.inReplyTo}`] : []),
     ...(input.references ? [`References: ${input.references}`] : []),
     'MIME-Version: 1.0',
-  ];
+  ].map((header) => header.replace(/[\r\n]+/g, ' '));
   let body: string;
   if (input.bodyHtml && input.bodyText) {
     const boundary = `bnd_${Math.random().toString(36).slice(2)}`;
@@ -374,19 +375,25 @@ export class GmailService {
   // Modify labels on a message
   // -------------------------------------------------------------------------
 
+  /** Returns the labels the message had before, or null when they could not be read. */
   async modifyLabels(
     account: GmailAccount,
     messageId: string,
     add: string[],
     remove: string[],
-  ): Promise<void> {
+  ): Promise<string[] | null> {
     const oauth = await this.getAuthenticatedClient(account);
     const gmail = this.gmailClientFor(oauth);
+    const had = await gmail.users.messages
+      .get({ userId: 'me', id: messageId, format: 'minimal' })
+      .then((r) => r.data.labelIds ?? [])
+      .catch(() => null);
     await gmail.users.messages.modify({
       userId: 'me',
       id: messageId,
       requestBody: { addLabelIds: add, removeLabelIds: remove },
     });
+    return had;
   }
 }
 

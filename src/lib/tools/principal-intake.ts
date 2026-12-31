@@ -32,7 +32,7 @@ export function principalEnforceMode(raw: string | undefined | null): PrincipalE
 }
 
 /** Key-order-independent JSON, so issuer and receiver hash the same bytes. */
-function canonical(v: unknown): string {
+export function canonical(v: unknown): string {
 	if (Array.isArray(v)) return `[${v.map(canonical).join(',')}]`;
 	if (v && typeof v === 'object') {
 		const o = v as Record<string, unknown>;

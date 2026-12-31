@@ -8,9 +8,8 @@ import { and, desc, eq, inArray, isNull, like } from 'drizzle-orm';
 import { db } from '$lib/db';
 import { heartbeatActions, workflowRuns, workflowSchedules, workflows } from '$lib/db/schema';
 import { inHours, LOOKS } from '$lib/daydream/schedule';
-import { SETTINGS_ENABLED_KEY } from '$lib/daydream/types';
+import { readHold } from '$lib/brain/hold.server';
 import { listMonitors } from '$lib/monitors/monitors.server';
-import { getSetting } from '$lib/server/models/settings';
 import { cadenceMs } from '$lib/wishlist/due';
 import { listItems, listOffers } from '$lib/wishlist/store.server';
 import { rankOffers } from '$lib/wishlist/sweep.server';
@@ -96,19 +95,19 @@ async function scheduled(): Promise<StandingItem[]> {
   });
 }
 
-/** Daydream's own looks, as one line with the next one's time. */
+/** jkai's own looks, as one line with the next one's time. */
 async function looks(now: Date): Promise<StandingItem[]> {
-  const [rows, enabled] = await Promise.all([
+  const [rows, hold] = await Promise.all([
     db.select().from(heartbeatActions).where(inArray(heartbeatActions.name, LOOKS.map((l) => l.name as string))),
-    getSetting<boolean>(SETTINGS_ENABLED_KEY),
+    readHold(),
   ]);
   if (!rows.length) return [];
-  const on = enabled === false ? [] : rows.filter((r) => r.status === 'active');
+  const on = hold.on ? [] : rows.filter((r) => r.status === 'active');
   return [
     {
       id: 'daydream-looks',
       kind: 'look',
-      title: 'Daydreams looking for things to tell you',
+      title: 'jkai looking for things to tell you',
       state: on.length ? 'on' : 'paused',
       nextAt: earliest(on.map((r) => (r.nextRunAt ? inHours(r, r.nextRunAt) : null)))?.toISOString() ?? null,
       lastAt: latest(rows.map((r) => r.lastRunAt))?.toISOString() ?? null,

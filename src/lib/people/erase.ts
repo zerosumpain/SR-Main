@@ -32,6 +32,7 @@
 // new one that is not classified there.
 
 import { and, arrayOverlaps, eq, inArray, ne, or, sql } from 'drizzle-orm';
+import { endThreadRuns } from '$lib/brain/runs.server';
 import { db, type DbExecutor } from '$lib/db';
 import {
   accessInvite,
@@ -233,6 +234,10 @@ export const ACCOUNT_COLUMNS: Record<string, Record<string, Fate | `kept: ${stri
   custom_tools: { created_by: 'kept: agent tag, never a person' },
   daydream_capabilities: { decided_by: 'kept: owner-only (daydream)' },
   daydream_commissions: { principal_id: 'kept: owner-only commissioning; reserved owner principal, never a member' },
+  // jkai's mind works for the owner alone: a member's calls can only read, so none is ever recorded here.
+  jkai_ambition: { principal_id: 'kept: owner-only, reserved owner principal, never a member' },
+  jkai_plan: { principal_id: 'kept: owner-only, reserved owner principal, never a member' },
+  jkai_act: { principal_id: 'kept: owner-only record of changes; a member can only read, so never a member' },
   daydream_commission_commands: { principal_id: 'kept: owner-only commissioning command receipts' },
   // Captures are owner-only (`withDevice`): a member's phone cannot record one
   // yet, so these hold the owner's space and nobody else's. When members can
@@ -450,6 +455,8 @@ export async function eraseRows(target: EraseTarget, executor: typeof db = db): 
             : eq(jkaiAttachments.principalId, pid),
         );
       out.attachmentPaths = files.map((f) => f.diskPath);
+      // On its own connection: a record of work must not be able to fail the erasing.
+      await endThreadRuns(threadIds);
       if (threadIds.length) await tx.delete(jkaiEvidenceResults).where(inArray(jkaiEvidenceResults.conversationId, threadIds));
       await tx.delete(jkaiAttachments).where(eq(jkaiAttachments.principalId, pid));
       out.conversations = (await tx.delete(conversations).where(eq(conversations.principalId, pid)).returning({ id: conversations.id })).length;

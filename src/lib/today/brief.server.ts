@@ -8,6 +8,8 @@
 // per process, the worker writes this and the web process reads it.
 
 import { eq } from 'drizzle-orm';
+import { linesOf } from '$lib/brain/ambitions';
+import { activeNow } from '$lib/brain/ambitions.server';
 import { db } from '$lib/db';
 import { appSettings } from '$lib/db/schema';
 import { getLLMClient } from '$lib/llm/client';
@@ -53,6 +55,8 @@ interface Gathered {
   context: Card[];
   before: Brief['before'];
   missing: string[];
+  /** What he is working towards, as lines for the model. */
+  ambitions?: string;
 }
 
 /** Everything on the table this morning. Each source fails on its own, and is named when it does. */
@@ -76,8 +80,9 @@ async function gather(now: Date, days: readonly Brief[]): Promise<Gathered> {
   ]);
   const earlier = days.filter((d) => d.day < londonDay(now));
   const context = contextOf({ diary, coming: needs.coming, trip: trips?.trip ?? trips?.nextTrip ?? null, now });
+  const aims = await activeNow();
   return {
-    table: tableOf({ needs: needs.items, notes: notes.filter((n) => !isLeft(n.thinking)), earlier, votes: Object.fromEntries(votes), now }), context,
+    table: tableOf({ needs: needs.items, notes: notes.filter((n) => !isLeft(n.thinking)), earlier, votes: Object.fromEntries(votes), now, aims }), context, ambitions: linesOf(aims),
     before: beforeOf(earlier[0] ?? null, standingOf(needs, notes)), missing: [...needs.missing, ...missing],
   };
 }
@@ -95,7 +100,7 @@ export async function makeBrief(opts: { now: Date; model: Model | null }): Promi
   const table = g.table.slice(0, TABLE_MAX);
   const [profile, identity] = opts.model ? await Promise.all([buildProfileLines(now).catch(() => []), getJkaiIdentity('briefing')]) : [[], null];
   // Nothing on the wire can guess the mark, so nothing in an email can close the fence.
-  const asked = askFor({ table, context: g.context, profile, identity: identity?.text, before: g.before, now, mark: `CARDS-${crypto.randomUUID().slice(0, 8).toUpperCase()}` });
+  const asked = askFor({ table, context: g.context, profile, identity: identity?.text, ambitions: g.ambitions, before: g.before, now, mark: `CARDS-${crypto.randomUUID().slice(0, 8).toUpperCase()}` });
   let said: ReturnType<typeof readSaid> = null;
   if (opts.model && table.length) {
     try {

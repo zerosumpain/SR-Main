@@ -8,6 +8,7 @@
 // always reported. Citations are read with `resolveCites`, the one rule every
 // audit here shares, so a model that echoes "[C3]" as rendered has cited C3.
 
+import { servedBy, type Aim } from '$lib/brain/serves';
 import { resolveCites } from '../cites';
 import { checkPlan, storeAction, type StoredAction } from '../act/plan';
 import { checkSolve, storeSolve, type SolvePlan } from '../act/solution';
@@ -57,6 +58,8 @@ export interface ThinkNote {
   worth: unknown;
   /** The cited cards' text, joined — what a changed figure must appear in. */
   citedText: string;
+  /** The active ambition it serves, checked against what it cites, or null. */
+  ambitionId: string | null;
   candidate: Candidate;
 }
 
@@ -97,6 +100,8 @@ export function validateThinkOutput(
     sitePages?: ReadonlySet<string>;
     /** Every tracker there has been: one per measure, and a missed one is not rerun (`track.ts`). */
     trackers?: readonly Tracker[];
+    /** The active ambitions: a note may say which one it serves. */
+    aims?: readonly Aim[];
   } = {},
 ): ThinkAudit {
   const out: ThinkAudit = { notes: [], rejected: [], citationDrops: 0 };
@@ -209,6 +214,7 @@ export function validateThinkOutput(
       changed,
       worth: n.worth ?? null,
       citedText: cited.map((c) => c.text).join('\n'),
+      ambitionId: servedBy(n.ambition, cited.map((c) => c.text).join('\n'), opts.aims ?? []),
       candidate: {
         kind: `think_${outcome}`,
         title,

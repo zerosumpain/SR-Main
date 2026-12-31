@@ -105,3 +105,18 @@ describe('reviewSummary', () => {
     expect(reviewSummary({ verdict: 'wrong', reasoning: 'One bank line.', overruled: null })).toBe('It was wrong. One bank line.');
   });
 });
+
+describe('what the sceptic is asked of an ambition', () => {
+  const ask = (ambitions?: Array<{ id: string; words: string }>) => redTeamPrompt({ note: apple, sources: [], lessons: [], rounds: 3, today: '2026-09-20', before: { next: null, press: null, answered: [], ambitions } });
+  it('asks which it moves, with the list, and keeps it out of the doubts', () => {
+    const p = ask([{ id: 'a1', words: 'Play a whole piece on the piano without stopping' }]);
+    expect(p).toContain('Which of these does it move, and would it really?');
+    expect(p).toContain('[a1]');
+    expect(p).toContain('"moves":"<id>" or null');
+    expect(p).toContain('never in challenges');
+  });
+  it('asks nothing when there is none', () => {
+    expect(ask([])).toBe(ask());
+    expect(ask()).not.toContain('moves');
+  });
+});

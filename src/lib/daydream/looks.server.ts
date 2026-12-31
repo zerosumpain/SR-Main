@@ -13,6 +13,7 @@ import { fromOf, sourceHref } from './mail-room';
 import { COLUMNS, loadQueue, read, toItem, type QueueRow } from './mail-room.server';
 import type { SubjectWords } from './engine';
 import { seatsFirst, type Points, type Ranked } from './rank';
+import { nextLookAt } from './pace.server';
 import { loadTally } from './joined/joined.server';
 import { START, TIES, TIE_LABEL, liftOf } from './joined/lift';
 import { questionLabel } from './think/notes';
@@ -154,7 +155,7 @@ export async function loadWorking(now = new Date()): Promise<Working> {
   const [live, queue, actions, pulses, record] = await Promise.all([
     loadNow(now),
     loadQueue(now),
-    db.select({ id: heartbeatActions.id, name: heartbeatActions.name, config: heartbeatActions.config, nextRunAt: heartbeatActions.nextRunAt }).from(heartbeatActions).where(inArray(heartbeatActions.name, LOOKING)),
+    db.select({ id: heartbeatActions.id, name: heartbeatActions.name, config: heartbeatActions.config, nextRunAt: heartbeatActions.nextRunAt, cadenceSeconds: heartbeatActions.cadenceSeconds }).from(heartbeatActions).where(inArray(heartbeatActions.name, LOOKING)),
     lookPulses(400),
     recordOf(now),
   ]);
@@ -171,6 +172,9 @@ export async function loadWorking(now = new Date()): Promise<Working> {
   ]);
   const action = (name: string) => actions.find((a) => a.name === name);
   const iso = (d: Date | null | undefined) => d?.toISOString() ?? null;
+  /** The wake it will really look at: with an ambition on, not the next one. */
+  const nextOf = async (name: string) => { const a = action(name); return a ? iso(await nextLookAt(a)) : null; };
+  const [nextMail, nextJoined] = await Promise.all([nextOf(MAIL_ACTION), nextOf(JOINED_ACTION)]);
   return {
     now: live,
     queue: {
@@ -185,7 +189,7 @@ export async function loadWorking(now = new Date()): Promise<Working> {
       }),
     },
     days: queue.older ? daysLeft(queue.older, all, now) : null,
-    next: { mail: iso(action(MAIL_ACTION)?.nextRunAt), joined: iso(action(JOINED_ACTION)?.nextRunAt), mailId: action(MAIL_ACTION)?.id ?? null, said: lastMail?.outcome === 'skipped' ? lastMail.summary : null },
+    next: { mail: nextMail, joined: nextJoined, mailId: action(MAIL_ACTION)?.id ?? null, said: lastMail?.outcome === 'skipped' ? lastMail.summary : null },
     looks,
     record,
     lately: all.filter((l) => now.getTime() - Date.parse(l.at) < 86_400_000).reduce((n, { look }) => {

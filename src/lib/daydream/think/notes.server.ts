@@ -12,6 +12,7 @@
 // so a few hundred newest rows is the whole of any window a reader asks for.
 
 import { and, desc, eq, gte, inArray, notInArray, sql } from 'drizzle-orm';
+import { activeNow } from '$lib/brain/ambitions.server';
 import { db } from '$lib/db';
 import { daydreamThoughts, heartbeatActions, heartbeatPulses } from '$lib/db/schema';
 import { localDayStart } from '../budget';
@@ -21,7 +22,7 @@ import { isLeft, readThinking } from '../proposals/proposal';
 import { loadNoteContexts } from './context.server';
 import { REPLACES_KIND, TOPIC_KINDS, TOPIC_WINDOW_DAYS, replacesEntry, supersededBy, type TopicCandidate } from './topics';
 import { questionMs } from '../pace.server';
-import { questionAt, slotAt, type Channel, type Outcome } from './questions';
+import { openSlot, questionAt, slotAt, type Channel, type Outcome } from './questions';
 import { dayToStored, keptUntil, sweepDue } from './shelf';
 import { PLAN_FRESH_DAYS } from './subjects';
 import {
@@ -68,6 +69,7 @@ export const ROW_COLUMNS = {
   proposedActions: daydreamThoughts.proposedActions,
   relevantUntil: daydreamThoughts.relevantUntil,
   feedbackNote: daydreamThoughts.feedbackNote,
+  ambitionId: daydreamThoughts.ambitionId,
 };
 
 /** The newest think rows for the owner, before any reader's rules. */
@@ -255,6 +257,8 @@ export async function loadEngineStrip(now = new Date()): Promise<EngineStrip> {
   const slotMs = await questionMs();
   const nextAt = Math.max(now.getTime(), p ? (slotAt(p.ts, slotMs) + 1) * slotMs : 0);
   const next = questionAt(new Date(nextAt), slotMs);
+  // With an ambition on, only one slot in five asks the question of the clock.
+  const theirs = !openSlot(next.slot) && (await activeNow()).length > 0;
   return {
     last: p
       ? {
@@ -268,7 +272,7 @@ export async function loadEngineStrip(now = new Date()): Promise<EngineStrip> {
       : null,
     cyclesToday: cycleRows[0]?.n ?? 0,
     raisedToday,
-    next: { channel: next.channel, outcome: next.outcome, question: questionLabel(next.channel, next.outcome) ?? '' },
+    next: { channel: next.channel, outcome: next.outcome, question: theirs ? 'One of your ambitions' : (questionLabel(next.channel, next.outcome) ?? '') },
   };
 }
 

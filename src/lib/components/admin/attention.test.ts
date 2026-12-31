@@ -11,7 +11,7 @@ describe('what the menu marks', () => {
     row('connection-gmail', '/admin/connections?fix=1', 'urgent'),
     row('connection-elsewhere', 'https://example.com/keys', 'urgent'),
     row('workflow-failed', '/jkai/canvas/morning-briefing', 'action'),
-    row('daydreams', '/jkai/daydreams', 'watch'),
+    row('daydreams', '/jkai', 'watch'),
     row('services', '#machines', 'urgent'),
   ]);
 
@@ -19,7 +19,7 @@ describe('what the menu marks', () => {
     expect(marks).toEqual({
       '/admin/connections': { count: 2, tone: 'urgent' },
       '/jkai/canvas': { count: 1, tone: 'action' },
-      '/jkai/daydreams': { count: 0, tone: 'watch' },
+      '/jkai': { count: 0, tone: 'watch' },
       '/admin': { count: 1, tone: 'urgent' },
     });
   });
@@ -33,7 +33,7 @@ describe('what the menu marks', () => {
   });
 
   it('never lights a section with nothing inside it lit', () => {
-    expect(litElsewhere(section('engines'), marks).map((i) => i.href)).toEqual(['/jkai/canvas', '/jkai/daydreams']);
+    expect(litElsewhere(section('engines'), marks).map((i) => i.href)).toEqual(['/jkai', '/jkai/canvas']);
     for (const s of ADMIN_SECTIONS.filter((x) => x.items.length && sectionMark(x, marks))) {
       expect(s.items.some((i) => marks[i.href]) || litElsewhere(s, marks).length > 0, s.id).toBe(true);
     }

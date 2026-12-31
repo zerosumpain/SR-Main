@@ -22,6 +22,7 @@
   import Skyline from '$lib/components/jkai/daydream/engine/Skyline.svelte';
   import DrillPanel from '$lib/components/jkai/daydream/hub/DrillPanel.svelte';
   import LoadErrorCard from '$lib/components/jkai/daydream/hub/LoadErrorCard.svelte';
+  import RoundUp from '$lib/components/jkai/daydream/RoundUp.svelte';
   import { thingsOfLook } from '$lib/daydream/engine';
   import { shapeOf, tileOf } from '$lib/daydream/board';
   import { postThought, pressSolution } from '$lib/daydream/feed-client';
@@ -299,6 +300,7 @@
         </div>
       {/if}
     {/if}
+    {#if data.roundUp}<RoundUp round={data.roundUp} open={data.roundUpAsked} />{/if}
     <div class="board sr-grid" data-kind="tiles">
       {#if lead}{@render tile(lead, true)}
       {:else if !data.loadError}

@@ -3,9 +3,11 @@ import { tripTrace, fileTrace, type Trace } from '$lib/daydream/joined/traces';
 import { NO_TALLY } from '$lib/daydream/joined/lift';
 import { readJoinedState, type JoinedState } from '$lib/daydream/joined/judge';
 
-const h = vi.hoisted(() => ({ traces: [] as unknown[], state: null as unknown, saved: null as unknown, asked: 0, labels: 0, result: {} as Record<string, unknown>, active: false, allowed: true }));
+const h = vi.hoisted(() => ({ traces: [] as unknown[], state: null as unknown, saved: null as unknown, asked: 0, labels: 0, result: {} as Record<string, unknown>, active: false, allowed: true, sits: false }));
 
 vi.mock('$lib/server/models/settings', () => ({ getSetting: vi.fn(async () => null), setSetting: vi.fn(async () => {}), deleteSetting: vi.fn(async () => {}) }));
+vi.mock('$lib/daydream/pace.server', () => ({ loadPace: vi.fn(async () => 1_800), sitsOut: vi.fn(async () => h.sits) }));
+vi.mock('$lib/brain/ambitions.server', () => ({ activeNow: vi.fn(async () => []) }));
 vi.mock('$lib/heartbeat/idle', () => ({ shouldWait: vi.fn(async () => h.active) }));
 vi.mock('$lib/jkai/chat/activity', () => ({ listChatJobs: vi.fn(async () => []) }));
 vi.mock('$lib/daydream/budget', () => ({
@@ -31,7 +33,7 @@ const run = () => daydreamJoined.run({ now: new Date('2026-12-25T12:00:00Z'), co
 const saved = () => h.saved as JoinedState;
 
 beforeEach(() => {
-  Object.assign(h, { traces: lisbon, state: readJoinedState(null), saved: null, asked: 0, labels: 0, active: false, allowed: true });
+  Object.assign(h, { traces: lisbon, state: readJoinedState(null), saved: null, asked: 0, labels: 0, active: false, allowed: true, sits: false });
   h.result = { notes: NOTES, rejected: [], notified: 0, error: null, rounds: 1, joined: { said: [], left: [] } };
 });
 
@@ -80,5 +82,13 @@ describe('looking once', () => {
     expect(details.look.groups[0]).toMatchObject({ why: 'Already paid. It is only a copy.' });
     expect(details.look.groups[0].ties?.length).toBeGreaterThan(0);
     expect(details.look.groups[0].parts[0].contexts).toContain('Travel');
+  });
+});
+
+describe('with an ambition on', () => {
+  it('sits out every other wake, and reads nothing on it', async () => {
+    h.sits = true;
+    expect(await run()).toMatchObject({ outcome: 'skipped', summary: 'looked at half as often while you have an ambition on' });
+    expect([h.asked, h.labels, h.saved]).toEqual([0, 0, null]);
   });
 });

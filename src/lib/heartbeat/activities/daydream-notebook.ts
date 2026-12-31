@@ -16,6 +16,7 @@ import {
   recordRefused,
 } from '$lib/daydream/notebook/store';
 import type { ActivityHandler } from '../types';
+import { startedSomething } from '$lib/context/activity';
 
 const NAME = 'daydream-notebook';
 
@@ -109,6 +110,7 @@ export const daydreamNotebook: ActivityHandler = {
     }
 
     await guard.begin();
+    await startedSomething();
     let promptTokens = 0;
     let completionTokens = 0;
     let reviewed = 0;

@@ -118,6 +118,7 @@ export const HOOK_EXACT_BYPASSES: string[] = [
   '/api/internal/spend/paypal', // POST only, SPEND_READ_TOKEN, refused through Cloudflare
   '/health', // the public health landing; every /health/* child is owner-only
   '/api/platform/jkai/today', // GET only, service token; the jkai desk's Today (hooks match it with ===)
+  '/api/platform/jkai/brain', // GET only, service token; jkai's mind for Core's pages (hooks match it with ===)
   // The two orchestrator paths a chat turn needs, opened to a paired iPhone's
   // device token as well as an owner session.
   //
@@ -224,6 +225,7 @@ export const BYPASS_GUARDS: Record<string, string> = {
   '/api/jkai/intel/extract-thread': 'POST only · JKAI_INVOKE_TOKEN or owner session; fire-and-forget extraction',
   '/health': 'public page · owner payload withheld without a session',
   '/api/platform/jkai/today': 'GET only · jkai service token; the owner payload for the jkai desk Today',
+  '/api/platform/jkai/brain': 'GET only · jkai service token; what jkai is on, what is next and the factory, one note, the round-up',
   '/tools': 'public static tree',
   '/.well-known/openid-configuration': 'public OIDC discovery metadata (endpoint names only) · 404 until SR_OIDC_* is set',
   '/oauth/jwks': 'public, empty key set (ID tokens are HS256 with the client secret) · 404 until SR_OIDC_* is set',

@@ -10,7 +10,8 @@ import { localNow, type Fired, type Habit } from './habits/habits';
 import { loadHabits } from './habits/habits.server';
 import { reviewLine } from './news/news';
 import { loadNewsState } from './news/news.server';
-import { loadTracker, questionMs, type Tracker } from './pace.server';
+import { AMBITION_SLOWER } from './pace';
+import { loadTracker, nextLookAt, questionMs, type Tracker } from './pace.server';
 import { LOOKS, inHours, nextAfterEdit, partOfDay, type LookName } from './schedule';
 import { localDayStart } from './types';
 
@@ -60,6 +61,9 @@ export async function loadSchedule(now = new Date()): Promise<Schedule> {
     questionMs(),
     loadNewsState().then((n) => n.last).catch(() => null),
   ]);
+  // With an ambition on, the two quick looks run half as often.
+  const slowed = tracker?.slowed ? rows.filter((r) => r.name === 'daydream-mail' || r.name === 'daydream-joined') : [];
+  const nexts = new Map(await Promise.all(slowed.map(async (r) => [r.name, await nextLookAt(r)] as const)));
   return {
     looks: LOOKS.flatMap((l): LookRow[] => {
       const r = rows.find((x) => x.name === l.name);
@@ -69,8 +73,8 @@ export async function loadSchedule(now = new Date()): Promise<Schedule> {
         ...(l.name === 'daydream-news' && news ? { last: { line: reviewLine(news, now), passed: news.passed } } : {}),
         ...l, on: r.status === 'active', start: r.activeHoursStart, end: r.activeHoursEnd,
         // It wakes more often than it asks.
-        every: l.name === 'daydream-think' ? asks / 1000 : r.cadenceSeconds,
-        next: r.status === 'active' ? (r.nextRunAt ? inHours(r, r.nextRunAt).toISOString() : null) : null,
+        every: l.name === 'daydream-think' ? asks / 1000 : r.cadenceSeconds * (nexts.has(r.name) ? AMBITION_SLOWER : 1),
+        next: r.status === 'active' && (nexts.get(r.name) ?? r.nextRunAt) ? inHours(r, (nexts.get(r.name) ?? r.nextRunAt)!).toISOString() : null,
         runs: mine.map((p) => partOf(new Date(p.at))), looks: mine.reduce((n, p) => n + p.ok + p.failed, 0), failed: mine.reduce((n, p) => n + p.failed, 0),
       }];
     }),

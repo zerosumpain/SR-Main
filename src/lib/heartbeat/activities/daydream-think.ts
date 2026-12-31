@@ -6,11 +6,14 @@ import { resolveDaydreamModel } from '$lib/daydream/model';
 import { runThink, MAX_ROUNDS } from '$lib/daydream/think/run';
 import { SETTINGS_ENABLED_KEY, errMsg } from '$lib/daydream/types';
 import { questionLabel } from '$lib/daydream/think/notes';
-import { questionAt, slotAt } from '$lib/daydream/think/questions';
+import { openSlot, questionAt, slotAt } from '$lib/daydream/think/questions';
 import { questionMs } from '$lib/daydream/pace.server';
 import { lastThinkAt } from '$lib/daydream/think/notes.server';
+import { activeNow, dueAmbition } from '$lib/brain/ambitions.server';
+import { lookAt } from '$lib/brain/look.server';
 import { checkWords } from '$lib/daydream/looks';
 import type { ActivityHandler } from '../types';
+import { startedSomething } from '$lib/context/activity';
 
 const NAME = 'daydream-think';
 
@@ -33,7 +36,8 @@ const ROUNDS_BY_DEPTH: Record<Depth, number> = { minimal: 3, standard: 5, deep: 
  * clock picks a channel × outcome pair (`think/questions.ts`), the model investigates it with ONE of two
  * read-only tool sets (`think/tools.ts`), and whatever survives the citation
  * audit goes to the owner through `notifyOwner`. It never proposes a change to
- * the site: that is `daydream-site-review`.
+ * the site: that is `daydream-site-review`. With an ambition on, four slots in five
+ * look at one instead.
  *
  * Spends the same Codex caps as ponder and the composer — which is why it is in
  * `SPENDING_ACTIONS` and why `details.quota` below is load-bearing.
@@ -105,7 +109,33 @@ export const daydreamThink: ActivityHandler = {
       return { outcome: 'skipped', summary: `budget: ${verdict.reason}`, details: { budget } };
     }
 
+    // With an ambition on, four slots in five are for looking at one (`$lib/brain`) and the
+    // fifth stays an open question, told by the slot's number. One with none due is left
+    // empty, which saves the allowance. With none said, every slot asks its question.
+    if (!openSlot(slotAt(now, slotMs)) && (await activeNow()).length) {
+      try {
+        const due = await dueAmbition(now);
+        if (!due) return { outcome: 'skipped', summary: `this slot is kept for an ambition, and none is due${chasedBit}` };
+        await guard.begin();
+        // Shown on /jkai/daydreams/working while it runs, without saying which.
+        const { openLook } = await import('$lib/daydream/looks.server');
+        let shown: ReturnType<typeof openLook> | undefined;
+        let looked: Awaited<ReturnType<typeof lookAt>>;
+        try {
+          looked = await lookAt(due, now, { onStart: () => (shown = openLook({ kind: 'question', items: [], groups: [], question: 'One of your ambitions' }, now)) });
+        } finally {
+          await (await shown)?.close();
+        }
+        const quota = await guard.end();
+        if (!looked.looked) return { outcome: 'skipped', summary: `${looked.said}${chasedBit}`, details: { quota } };
+        return { outcome: 'ok', summary: `an ambition: ${looked.said}${chasedBit}`, details: { quota, depth: budget.plan.depth, ambition: due.id, weighed: looked.weighed } };
+      } catch (err) {
+        return { outcome: 'error', summary: errMsg(err) };
+      }
+    }
+
     await guard.begin();
+    await startedSomething();
     // Shown on /jkai/daydreams/working while it runs.
     const { openLook } = await import('$lib/daydream/looks.server');
     const asked = questionAt(now, slotMs);

@@ -105,13 +105,21 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 // 2026-12-27) goes to the engine and comes back as a proposal, a reason to leave
 // it, or a failure, each written to the note under its lock. The engine and the
 // phone are faked; its rows go after each test.
+// jkai's records (brain/brain.integration, 2026-12-30): a quiet pass leaves no
+// run, a change made through a tool is written before and after, and Hold is
+// read from the table. Its rows go after the run.
+// jkai's ambitions, plans, notes and round-up (brain/ambitions, plans, notes,
+// roundup, whole, 2026-12-30) need the real locks: two workers and one step, a yes to a version
+// that has moved on, a look claimed once. `whole` follows one made-up ambition
+// from the sentence to Undo. Models, diary, mail and web are faked; they take
+// turns (brain/alone.fixture), and their rows go after the run.
 // Research in steps (2026-12-30) adds seven: the queue, a whole run, starting and
 // steering one, the page store and its watches, making things from it, taking a
 // run apart, and what a run that read private files passes on. The network and
 // the models are stubbed; four of them take turns (research/test-lock.ts).
 // Its tools as jkai calls them (tools/research.integration) make an eighth, and the
 // old deep dive pages took two with them (artefact position and clusters).
-const INTEGRATION_FILES = 53;
+const INTEGRATION_FILES = 60;
 
 function tracked(pattern: string): string[] {
 	return execFileSync('git', ['ls-files', pattern], { cwd: ROOT, encoding: 'utf8' })

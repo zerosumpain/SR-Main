@@ -196,6 +196,8 @@ export interface ThinkRow {
   relevantUntil?: Date | null;
   /** His one-tap reason (`reasons.ts`), stored as its code. */
   feedbackNote?: string | null;
+  /** The ambition it serves (`$lib/brain`). */
+  ambitionId?: string | null;
 }
 
 /** A ruling on a note's CLAIM — apart from feedback, which is about its kind. */
@@ -411,6 +413,8 @@ export interface FeedNote extends NativeNote {
   turnedDown: boolean;
   /** Its kind is muted: nothing of this outcome will be raised again. */
   kindMuted: boolean;
+  /** The ambition it serves. */
+  ambitionId?: string;
   kind: string;
   /** The verdict as stored — `never_kind` included, which the wire folds. */
   verdict: string | null;
@@ -481,8 +485,12 @@ function answeredBy(row: ThinkRow, review: NoteReview | null): string | null {
   return row.feedback ?? (review?.by === 'owner' ? `ruled_${review.verdict}` : null);
 }
 
-/** With the engine: it is not his to answer until it comes back. */
-const beingThought = (t: Thinking | null): 'motion' | null => (t?.state === 'asked' || t?.state === 'thinking' ? 'motion' : null);
+/** A step he handed over that has come to nothing by now is his to answer again. */
+const HANDED_FOR_MS = 7 * 86_400_000;
+
+/** With the engine, or a step lately handed to jkai and nothing come of it yet: not his to answer meanwhile. */
+const withJkai = (t: Thinking | null, verdict: string | null, now: Date): 'motion' | null =>
+  t?.state === 'asked' || t?.state === 'thinking' || (!verdict && t?.proposal?.steps.some((s) => s.takenAt && now.getTime() - Date.parse(s.takenAt) < HANDED_FOR_MS)) ? 'motion' : null;
 
 export function toFeedNote(row: ThinkRow, muted: ReadonlySet<string>, ctx: NoteContext = EMPTY_CONTEXT, now = new Date()): FeedNote {
   const n = toNativeNote(row);
@@ -493,7 +501,7 @@ export function toFeedNote(row: ThinkRow, muted: ReadonlySet<string>, ctx: NoteC
   const solution = solutionView(row.proposedActions);
   const thinking = readThinking(row.proposedActions);
   const article = articleOf(row.evidence);
-  const where = noteStage({ verdict: answeredBy(row, review), commissionState: ctx.commission?.state, build: ctx.build, acted: act?.status === 'done' || solution?.state === 'done', following: beingThought(thinking) ?? followStage(follow) });
+  const where = noteStage({ verdict: answeredBy(row, review), commissionState: ctx.commission?.state, build: ctx.build, acted: act?.status === 'done' || solution?.state === 'done', following: withJkai(thinking, row.feedback, now) ?? followStage(follow) });
   return {
     ...n,
     outcomeLabel: outcomeLabel(n.outcome),
@@ -501,6 +509,7 @@ export function toFeedNote(row: ThinkRow, muted: ReadonlySet<string>, ctx: NoteC
     raised: row.deliveredAt != null,
     turnedDown: row.status === 'dismissed',
     kindMuted: muted.has(row.kind),
+    ...(row.ambitionId ? { ambitionId: row.ambitionId } : {}),
     kind: row.kind,
     until: row.relevantUntil ? localDayOf(row.relevantUntil) : null,
     verdict: row.feedback,
@@ -570,7 +579,7 @@ export function toNativeDetail(row: ThinkRow, ctx: NoteContext = EMPTY_CONTEXT, 
   const act = noteAct(row.proposedActions, split.next, row.title);
   const follow = followOf(row, n, split, review, ctx);
   const solution = solutionView(row.proposedActions);
-  const where = noteStage({ verdict: answeredBy(row, review), commissionState: ctx.commission?.state, build: ctx.build, acted: act?.status === 'done' || solution?.state === 'done', following: beingThought(thinking) ?? followStage(follow) });
+  const where = noteStage({ verdict: answeredBy(row, review), commissionState: ctx.commission?.state, build: ctx.build, acted: act?.status === 'done' || solution?.state === 'done', following: withJkai(thinking, row.feedback, now) ?? followStage(follow) });
   return {
     ...n,
     summary: split.summary,

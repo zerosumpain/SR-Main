@@ -34,6 +34,8 @@ export type NavItem = {
   ownerOnly?: boolean;
   /** Where the cell goes for a member who can open this and not `href`. */
   memberHref?: string;
+  /** What a member sees it called, when it opens something else for them. */
+  memberLabel?: string;
   /** Custom active test; defaults to exact-or-prefix on href. */
   match?: (path: string) => boolean;
   /**
@@ -112,7 +114,7 @@ export function wearsSharedChrome(path: string): boolean {
 
 /**
  * The jkai cell: the assistant, one tap from every bar. It used to carry a
- * menu (Daydreams, Trips, Wish list) because those had no cell of their own on
+ * menu (daydreams, trips, wish list) because those had no cell of their own on
  * a site page; they are filed in ROOMS now, so the cell is a plain link again.
  * Every nav bar renders it through `JkaiMenu.svelte`.
  */
@@ -225,10 +227,12 @@ export const ROOMS: NavRoom[] = [
     items: [
       { label: 'News', href: '/news', ownerOnly: true, meta: 'The feed' },
       {
-        label: 'Daydreams',
-        href: '/jkai/daydreams',
+        label: 'Behind jkai',
+        href: '/jkai/daydreams/schedule',
+        // The one page of these a member may be given.
+        memberHref: '/jkai/daydreams/impact',
         ownerOnly: true,
-        meta: 'What it noticed while idle',
+        meta: 'Its hours, mail room and briefing',
         match: (p) => under('/jkai/daydreams', p) && !under('/jkai/daydreams/watches', p),
       },
       { label: 'Watches', href: '/jkai/daydreams/watches', ownerOnly: true, meta: 'Things to buy, and anything else jkai looks out for' },
@@ -337,18 +341,17 @@ export const SECTIONS: NavSection[] = [
   {
     id: 'jkai-daydreams',
     parent: '/jkai',
-    label: 'Daydreams',
-    // The family prefix. `/jkai/daydreams` IS the feed of think notes since
-    // the 2026-09-25 simplification, so the Inbox cell matches it exactly and
-    // every child's back link walks UP into it rather than sideways.
-    rootHref: '/jkai/daydreams',
+    label: 'jkai',
+    // The pages kept when jkai took the daydreams in (2026-12-30): the way back
+    // from each is jkai itself. `/jkai/daydreams` alone goes there too (`$lib/brain/moved`).
+    rootHref: '/jkai',
     ownerOnly: true,
     match: (p) => under('/jkai/daydreams', p),
     // Only the pages that still exist. The engine rooms (feed, discoveries,
     // memory, engine, calendar, places, money) are 308 stubs to the feed, and
     // improvement, backlog and doctor moved out on 2026-09-26.
     items: [
-      { label: 'Inbox', href: '/jkai/daydreams', match: (p) => p === '/jkai/daydreams' },
+      { label: 'Schedule', href: '/jkai/daydreams/schedule' },
       { label: 'Mail room', href: '/jkai/daydreams/mail' },
       { label: 'Watches', href: '/jkai/daydreams/watches' },
       { label: 'Briefing', href: '/jkai/daydreams/briefing' },
@@ -366,10 +369,12 @@ export const SECTIONS: NavSection[] = [
     ownerOnly: true,
     match: (p) => under('/jkai', p),
     items: [
-      { label: 'Chat', href: '/jkai', match: (p) => p === '/jkai' },
+      // For a member `/jkai` is the chat and nothing else.
+      { label: 'Studio', memberLabel: 'Chat', href: '/jkai', match: (p) => p === '/jkai' },
+      { label: 'Factory', href: '/jkai/factory' },
       { label: 'Workflows', href: '/jkai/canvas' },
       { label: 'Intel', href: '/jkai/intel' },
-      { label: 'Daydreams', href: '/jkai/daydreams' },
+      { label: 'Behind jkai', href: '/jkai/daydreams/schedule', memberHref: '/jkai/daydreams/impact', match: (p) => under('/jkai/daydreams', p) },
       { label: 'Notes', href: '/jkai/notes' },
       // Personal data: the source catalogue and the evidence audit. Two cells,
       // not one — `/jkai/activity` is a sibling of `/jkai/sources`, not a child,
@@ -593,11 +598,12 @@ export function visibleItems(items: NavItem[], isOwner: boolean, reach: readonly
 function sectionItems(section: NavSection, isOwner: boolean, reach: readonly string[] = []): NavItem[] {
   if (section.ownerOnly && !isOwner) {
     // A member sees the cells they can reach. A cell whose own page is not
-    // theirs but which holds one that is (jkai's Daydreams, when only Impact is
-    // open) links to that page, the same rewrite `visibleItems` makes.
+    // theirs but which holds one that is links to that page, the same rewrite
+    // `visibleItems` makes.
     const out: NavItem[] = [];
     for (const i of section.items) {
-      if (reach.includes(i.href)) out.push(i);
+      if (reach.includes(i.href)) out.push(i.memberLabel ? { ...i, label: i.memberLabel } : i);
+      else if (i.memberHref && reach.includes(i.memberHref)) out.push({ ...i, href: i.memberHref });
       // Never the section's own root cell: everything in the section is under
       // it, so "Chat" would become a link to whatever jkai page came first.
       else if (i.href !== section.rootHref) {

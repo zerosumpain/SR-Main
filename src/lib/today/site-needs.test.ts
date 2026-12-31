@@ -45,7 +45,7 @@ describe('needs you', () => {
         workflows: { waiting: [], failed: [wf('Morning briefing')] },
         connections: { items: [mark('Gmail', true)], checkedAt: '2026-12-21T11:40:00Z' },
       }),
-    ).toEqual(['Gmail needs signing in again', 'Morning briefing failed today', '4 daydream notes to rate']);
+    ).toEqual(['Gmail needs signing in again', 'Morning briefing failed today', '4 notes from jkai to rate']);
     expect(lines({ workflows: { waiting: [], failed: [{ ...wf('A'), finished: true }] } })).toEqual(['A finished today with a problem']);
     expect(lines({ workflows: { waiting: [wf('A'), wf('B')], failed: [] } })).toEqual(['2 workflows are waiting for your answer']);
     expect(lines({ advisories: { critical: 1, high: 0, at: '2026-12-18T06:00:00Z', ok: true } })).toEqual(['1 critical security advisory to look at']);

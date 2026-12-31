@@ -132,14 +132,11 @@
               class="ds-power"
               class:off={!live}
               disabled={liveBusy}
-              aria-pressed={live}
-              title={live
-                ? 'Daydreaming is on — pause everything'
-                : 'Daydreaming is paused — resume it'}
+              title={live ? 'Stop jkai thinking and acting until you say' : 'Everything is on hold'}
               onclick={ontoggleLive}
             >
               <span class="ds-dot"></span>
-              {liveBusy ? 'saving…' : live ? 'live' : 'paused'}
+              {liveBusy ? 'saving…' : live ? 'Hold everything' : 'Carry on'}
             </button>
           {/if}
           {#each readout as r (r.label)}

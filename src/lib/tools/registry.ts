@@ -12,7 +12,10 @@ import { callTier } from './declared-tier';
 import type { ToolResult } from './registry-internal';
 import { normalisePrincipal, principalRefusal } from './invoke-contract';
 import { isCustomTool } from './custom-tools-enabled';
-import { fallbackPrincipal } from './in-process-principal';
+import { fallbackPrincipal, ownerActionPrincipal } from './in-process-principal';
+import { beginAct, endAct, runUndoWith, saidOf } from '$lib/brain/acts.server';
+import { undoFor } from '$lib/brain/undo';
+import { spendGrant } from '$lib/brain/grant.server';
 import { toolsetBlurb } from '$lib/capabilities/manifest';
 
 const unlabelledSeen = new Set<string>();
@@ -71,6 +74,8 @@ import './tools/web';
 import './tools/news';
 import './tools/briefing';
 import './tools/needs';
+import './tools/brain';
+import './tools/brain-plans';
 import './tools/datastore';
 import './tools/apis';
 import './tools/api-integrations';
@@ -179,7 +184,10 @@ export async function executeTool(
   // only the invoke route sets; in-process callers never can. A tool with no
   // declared effect is destructive here (`declaredTier` fails closed), and a
   // tool may raise its tier for these arguments (`callTier`: a lock, a script).
-  const refusal = principalRefusal(principal, { name, tier: callTier(tool, args) }, {
+  // A step of a plan he approved (`$lib/brain/grant.server`) answers for itself
+  // below, where its use is spent: this one call, and nothing it calls in turn.
+  const grant = ctx?.planGrant;
+  const refusal = grant ? null : principalRefusal(principal, { name, tier: callTier(tool, args) }, {
     commissionCredential: ctx?.credentialLane === 'commission',
     presenceVerified: ctx?.presenceVerified === true,
   });
@@ -196,12 +204,30 @@ export async function executeTool(
   args = dropEmptyOptionalArguments(tool.parameters, args);
   const issues = validateArguments(tool.parameters, args);
   if (issues.length) return { success: false, error: 'invalid_arguments', data: { issues, inputSchema: tool.parameters } };
+  if (grant) {
+    if (normalisePrincipal(principal).principalId !== 'owner') return { success: false, error: `${name}: a plan only ever runs as you.` };
+    const spent = await spendGrant(grant, { tool: name, args, tier: callTier(tool, args) });
+    if (!spent.ok) return { success: false, error: spent.why };
+    ctx = { ...ctx!, planGrant: undefined };
+  }
+  // Every change is written down before it is tried (`$lib/brain/acts.server`).
+  const effect = callTier(tool, args).effect;
+  let act: number | null = null;
+  if (effect !== 'read') {
+    act = await beginAct({ tool: name, effect, principal: normalisePrincipal(principal), args, ctx });
+    if (act === null && !normalisePrincipal(principal).attended) {
+      return { success: false, error: `${name} was not run: it could not be written down first, and nothing is changed without a record while nobody is there to see it.` };
+    }
+  }
   let result: ToolResult;
   try {
     result = await withExecution(ctx ?? { emit: () => {} }, () => tool.handler(args, ctx));
   } catch (err) {
-    return { success: false, error: err instanceof Error ? err.message : 'Unknown error' };
+    const error = err instanceof Error ? err.message : 'Unknown error';
+    if (act !== null) await endAct(act, { ok: false, said: error });
+    return { success: false, error };
   }
+  if (act !== null) await endAct(act, { ok: !!result?.success, said: saidOf(result), undo: undoFor(name, args, result) });
 
   // Attach a durable watcher to anything that spawns a long-running task.
   //
@@ -232,6 +258,9 @@ export async function executeTool(
 
   return retainEvidence(name, result, ctx);
 }
+
+// The owner pressing Undo (`$lib/brain/acts.server`): the press is what allows the call.
+runUndoWith((tool, args) => executeTool(tool, args, { emit: () => {}, principal: ownerActionPrincipal('undo') }));
 
 /** Compact system prompt section — lists toolsets, not individual tools */
 export function buildSystemPromptSection(): string {

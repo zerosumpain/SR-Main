@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chaseDue, chaseOrder, chaseText, digestDue, digestText, openStep, type LoopRow } from './loops';
+import { chaseDue, chaseOrder, chaseText, digestDue, digestText, openStep, roundUpDay, type LoopRow } from './loops';
 import { storeAction } from './plan';
 import { storeSolve } from './solution';
 
@@ -79,5 +79,14 @@ describe('the words', () => {
     // BST: 17:30Z on a summer Sunday is 18:30 in London.
     expect(digestDue(new Date('2026-07-12T17:30:00Z'), null).due).toBe(true);
     expect(digestText(['a', 'b', 'c', 'd', 'e'], 5).body).toContain('…and 2 more on the feed.');
+  });
+});
+
+describe('the day of the next round-up', () => {
+  it('is the Sunday to come, and today until it has gone', () => {
+    expect(roundUpDay(new Date('2026-11-16T09:00:00Z'))).toBe('2026-11-22');
+    expect(roundUpDay(new Date('2026-11-21T23:30:00Z'))).toBe('2026-11-22');
+    expect(roundUpDay(new Date('2026-11-22T09:00:00Z'))).toBe('2026-11-22');
+    expect(roundUpDay(new Date('2026-11-22T18:00:00Z'))).toBe('2026-11-29');
   });
 });

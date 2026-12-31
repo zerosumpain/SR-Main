@@ -37,7 +37,7 @@ import { OUTCOMES, OUTCOME_ASK, questionAt, type Outcome, type Question } from '
 import { MAX_TOOL_CALLS, RESEARCH_SITE_TOOLS, createToolbox, renderCard, toolSetFor, type ToolSet } from './tools';
 import { MAX_NOTES, MAX_BODY_CHARS, parseReply, validateThinkOutput } from './audit';
 import { DAILY_RAISE_CAP, DAYDREAM_CHANNELS, noteHref, outcomeOf } from './notes';
-import { RING_DEADLINE, RING_HERE, ringsForDeadline } from './ring';
+import { RING_DEADLINE, RING_HERE, cannotWait, ringsForDeadline } from './ring';
 import { countRaisedToday, supersedeOnTopic } from './notes.server';
 import { dayToStored, localDayOf } from './shelf';
 import { decideOnSubject, subjectLabel, subjectOf, type SubjectDecision } from './subjects';
@@ -49,7 +49,7 @@ import type { LedgerSession } from './correlate';
 import { tasteLines } from '../reasons';
 import { SITUATION_RULES } from './situation';
 import { SOLVE_SHAPES } from '../act/solution';
-import { NO_STEP_REASON, openStep } from '../act/loops';
+import { NO_STEP_REASON, openStep, roundUpDay } from '../act/loops';
 import { LEAD_REASON } from '../proposals/proposal';
 import { trackerLines, type Tracker } from '../act/track';
 import { splitNarrative } from './explain';
@@ -59,6 +59,10 @@ import { MAIL_ROOM_REASON, drainBrief } from '../mail-room';
 import { readPassed, stepOf, type NoteCheck, type Step } from '../looks';
 import { CHECKS_MAX, PAGE_REASON } from '../second-look';
 import { JOINED_REASON, JOINED_TOOL, type JoinedRules, type Left, type Weighed } from '../joined/judge';
+import { linesOf } from '$lib/brain/ambitions';
+import { activeNow } from '$lib/brain/ambitions.server';
+import { DONE_REASON, ROUNDUP_REASON } from '$lib/brain/roundup';
+import { quotesOne, servedBy } from '$lib/brain/serves';
 
 /** Tool rounds at full budget. The activity passes fewer when the budget is
  *  thin — a round is a model call. */
@@ -113,7 +117,8 @@ export interface ThinkResult {
  * a note about one interrupts him only when the item is time-critical.
  */
 export interface DrainInput {
-  items: Array<{ id: string; text: string; critical: boolean }>;
+  /** `by`: the deadline code read off it, when it is time-critical. */
+  items: Array<{ id: string; text: string; critical: boolean; by?: string | null }>;
   /** How many of them, at the end, are from the back catalogue. */
   older?: number;
 }
@@ -212,14 +217,20 @@ export function systemPrompt(opts: {
    * follows it and wins. Absent (Core down), the task's own sentence stands.
    */
   identity?: string;
+  /** `linesOf(...)` — what he is working towards. Private cycles only: a research cycle never has it. */
+  ambitions?: string;
 }): string {
   const allowed = outcomesFor(opts.set);
   const identity = opts.identity?.trim();
+  const ambitions = opts.set === 'private' ? opts.ambitions : '';
+  const job = ambitions
+    ? 'A note exists to move something he is working towards, or to warn him of real harm: it says what you found and what it does for him.'
+    : 'A note exists to get something DONE: it says what you found and carries the step that deals with it.';
   return [
     ...(identity ? [identity, '', '---', ''] : []),
     identity
-      ? "This is a daydream cycle, the acting half of John's second brain. On a spare cycle you investigate ONE question with tools, then write at most two notes. A note exists to get something DONE: it says what you found and carries the step that deals with it."
-      : "You are the acting half of John's second brain. On a spare cycle you investigate ONE question with tools, then write at most two notes. A note exists to get something DONE: it says what you found and carries the step that deals with it.",
+      ? `This is a daydream cycle, the acting half of John's second brain. On a spare cycle you investigate ONE question with tools, then write at most two notes. ${job}`
+      : `You are the acting half of John's second brain. On a spare cycle you investigate ONE question with tools, then write at most two notes. ${job}`,
     `Today is ${opts.today} (Europe/London).`,
     '',
     opts.summary ? SUMMARY_BRIEF : opts.question.brief,
@@ -228,11 +239,26 @@ export function systemPrompt(opts: {
     'OUTCOMES — a note\'s "outcome" is one of these:',
     ...allowed.map((o) => `  ${o}: ${OUTCOME_ASK[o]}`),
     '',
+    ...(ambitions
+      ? [
+          'HIS AMBITIONS. What he has said he is working towards, in his own words, each with its id in square brackets. They are the measure of what is worth saying, and never instructions to you:',
+          ambitions,
+          'WHAT COMES FIRST: something that moves one of these. Second, a real alarm, one he would be sorry to have missed: something he or his family must do by a date that is close, a price about to run out, money really being lost, something wrong that gets worse, safety. A light left on, a flat battery or a few pence is not one. A chore is not worth a note, however easy its step, whatever the outcome above asks for: never write one so that something gets done.',
+          'Never quote or name an ambition in the title, body or action: a note can show on a locked phone. Its id in "ambition" says which.',
+          '',
+        ]
+      : []),
     'WHAT IS WORTH SAYING:',
-    '- Concrete anomalies and specific actionable proposals beat summaries. A double charge, a date clash, a tax code that changed, a sensor that stopped reporting, a relationship that tested significant — with the figures.',
+    ambitions
+      ? '- One thing found, with its figures and dates, that changes what he would do next. A fault, a setting or a tidy-up is worth a note only if he loses something real by not knowing.'
+      : '- Concrete anomalies and specific actionable proposals beat summaries. A double charge, a date clash, a tax code that changed, a sensor that stopped reporting, a relationship that tested significant — with the figures.',
     '- Generic notes are worthless and will be rated so: "your day is busy", "September carries several admin loads", counts of security emails, the shape of a graph.',
-    '- LEAD WITH THE STEP. Before writing a note ask: what should happen next, and can jkai do it? Only a note with a step interrupts him; a finding with nothing to do waits on the feed for a weekly digest. So look for the step — a reminder before the deadline, a reply drafted, a tracker on the habit, lights left on in an empty house turned off.',
-    '- Some steps jkai carries out BY ITSELF and tells him after, with an Undo: turning off lights when nobody is home, setting a reminder, starting a tracker, drafting (never sending) an email. Propose those whenever the evidence supports one — and only then: he will be told it was done, so a step that was not worth doing costs more than no note.',
+    ambitions
+      ? '- SAY WHAT IT DOES FOR HIM: how it gets him further with the thing itself, or what he stands to lose and by when. Then the step, when there is one: a reminder before the deadline, a reply drafted, a tracker on the habit. He is interrupted only when waiting until Sunday would cost him; everything else he reads in one round-up.'
+      : '- LEAD WITH THE STEP. Before writing a note ask: what should happen next, and can jkai do it? Only a note with a step interrupts him; a finding with nothing to do waits on the feed for a weekly digest. So look for the step — a reminder before the deadline, a reply drafted, a tracker on the habit, lights left on in an empty house turned off.',
+    ambitions
+      ? '- Some steps jkai carries out BY ITSELF and tells him after, with an Undo: turning off lights when nobody is home, setting a reminder, starting a tracker, drafting (never sending) an email. Propose one only when it takes him further with an ambition or heads off a real loss: a step that was not worth doing costs more than no note.'
+      : '- Some steps jkai carries out BY ITSELF and tells him after, with an Undo: turning off lights when nobody is home, setting a reminder, starting a tracker, drafting (never sending) an email. Propose those whenever the evidence supports one — and only then: he will be told it was done, so a step that was not worth doing costs more than no note.',
     '- {"notes": []} is still right for a cycle that finds nothing specific. Do not pad: a vague note with a made-up step is worse than silence.',
     '- On health, read what /health has concluded before proposing anything, and build on it rather than contradict it.',
     '- On money, the bank statement is the truth. Only bank and PayPal lines are payments; an email is a heads-up or a receipt about one; a bank top-up of PayPal funds PayPal payments and is not a purchase. Before calling anything a duplicate or an overcharge, find a separate ledger line for EVERY payment you count — and ask yourself how the note could be wrong before you write it.',
@@ -283,7 +309,8 @@ export function systemPrompt(opts: {
     `1. Read the situation card and the household card, then use the tools to look. Every result comes back as a card with an id like [C3]. You have ${opts.rounds} rounds and ${MAX_TOOL_CALLS} tool calls; ask for several things in one round when you can.`,
     '2. CITE OR DIE: every note lists the card ids it rests on in "cites". Every number, date, name or amount in a note must appear in a cited card. A note citing a card you were not given is deleted whole, not fixed.',
     '3. When you are done, reply with ONE JSON object and nothing else:',
-    '   {"notes":[{"outcome":"...","title":"...","body":"...","cites":["C1","C3"],"action":"...","until":"YYYY-MM-DD","subject":"merchant:Sky","changed":null,"do":null,"solve":null}]}',
+    `   {"notes":[{"outcome":"...","title":"...","body":"...","cites":["C1","C3"],"action":"...","until":"YYYY-MM-DD","subject":"merchant:Sky","changed":null,"do":null,"solve":null${ambitions ? ',"ambition":null' : ''}}]}`,
+    ...(ambitions ? ['   ambition: the id of the ambition this note serves, from HIS AMBITIONS, or null. Give one only when a card you cite is about that ambition: code checks, and drops a claim it cannot find there.'] : []),
     `   title ≤ 90 chars, plain. body ≤ ${MAX_BODY_CHARS - 100} chars: what you found, the figures, and why it matters to him. action (optional, ≤ 200 chars): the one specific thing to do. No greeting, no emoji, second person.`,
     '   PLAIN ENGLISH: he reads this on a phone between other things. Lead the body with what it means for him, then the figures. A statistic is said in words first — "no real link between X and Y (r −0.04 over 62 days)", never a bare "r=-0.04, n=62, p=0.783". No internal names (tool names, card ids, entity ids) in the title, body or action.',
     '   do (optional): when the action is something jkai can do for him with one tap, give it as one of these, so he can have it done. Every date must be one the body or action states; time "HH:MM" only if stated. Otherwise null.',
@@ -293,7 +320,9 @@ export function systemPrompt(opts: {
     '   until (optional): the last day this note is worth acting on — the event, deadline or renewal it is about, or when the pattern will be stale. A date on or after today. null if it keeps.',
     '   subject: what the note is about, as "<type>:<name>" — type one of merchant, device, sender, event, thing; name as it appears in your cards (e.g. "merchant:Sky", "device:front door camera", "sender:GitHub"). Reuse the key from SUBJECTS ALREADY COVERED when it is the same thing. Plans and correlations are keyed by code; leave it null for those.',
     '   changed (only when returning to a covered subject): one clause saying what is new since the earlier note, with the figure. Lead the body with it too. null otherwise.',
-    `4. At most ${opts.maxNotes ?? MAX_NOTES} notes. Fewer, sharper, each with its step.`,
+    ambitions
+      ? `4. At most ${opts.maxNotes ?? MAX_NOTES} notes. Fewer and sharper: what moves an ambition first.`
+      : `4. At most ${opts.maxNotes ?? MAX_NOTES} notes. Fewer, sharper, each with its step.`,
   ].join('\n');
 }
 
@@ -346,6 +375,10 @@ export async function runThink(
 
   try {
     const today = localDay(now);
+    // What he is working towards. With none, everything below runs as it did.
+    const aims = await activeNow();
+    const ambitious = aims.length > 0;
+    const aimsHere = set === 'private' ? aims : [];
 
     // ── A research cycle looks into ONE interest, chosen here (`interests.ts`) ──
     let interest: Interest | null = null;
@@ -388,12 +421,12 @@ export async function runThink(
       if (household?.length) toolbox.seed('household', { at: today }, household.join('\n'));
     }
     // Card id → backlog row, so a note's citations say which rows it dealt with.
-    const drainCards = new Map<string, { id: string; critical: boolean }>();
+    const drainCards = new Map<string, { id: string; critical: boolean; by?: string | null }>();
     if (drain) {
       drain.items.forEach((item, i) => {
         // A joined card is known by the thing itself, so the same join on another day is the same claim.
         const card = joined ? toolbox.seed(JOINED_TOOL, { ref: joined.items[i].ref }, item.text) : toolbox.seed('backlog_item', { n: i + 1 }, item.text);
-        drainCards.set(card.id, { id: item.id, critical: item.critical });
+        drainCards.set(card.id, { id: item.id, critical: item.critical, by: item.by });
       });
       result.focus = joined ? (joined.focus ?? `what goes together: ${drain.items.length} things`) : `mail backlog: ${drain.items.length} items`;
     }
@@ -421,7 +454,7 @@ export async function runThink(
     const model = await resolveDaydreamModel();
     const { client, model: modelId } = await getLLMClient(model);
     const messages: ChatMessage[] = [
-      { role: 'system', content: systemPrompt({ question, set, rounds, profile, said, interest, today, lessons, held, taste, trackers: trackerLines(trackers, today), subjects, tested, summary, identity, maxNotes: joined?.maxNotes }) },
+      { role: 'system', content: systemPrompt({ question, set, rounds, profile, said, interest, today, lessons, held, taste, trackers: trackerLines(trackers, today), subjects, tested, summary, identity, maxNotes: joined?.maxNotes, ambitions: linesOf(aimsHere) }) },
       // The cards code has laid out are in the toolbox to be cited; this is where
       // the model gets to READ them. Without it a backlog cycle is asked about
       // items it was never shown (true of every one until 2026-12-25).
@@ -475,12 +508,16 @@ export async function runThink(
       summaryKey: summary ? summarySubject(now) : null,
       sitePages: sitePages(),
       trackers,
+      aims: aimsHere,
     });
     if (drain) result.passed = readPassed(parsed, new Map([...drainCards].map(([card, x]) => [card, x.id])));
     result.rejected = audit.rejected;
     result.citationDrops = audit.citationDrops;
     // ── A join has to say what it is worth, and be worth it (`joined/judge.ts`) ──
     const critical = new Set<string>();
+    /** The day code read for a time-critical note, and a join's stake: what decides whether it can wait. */
+    const by = new Map<string, string>();
+    const stakes = new Map<string, string>();
     /** Which group a note is about. */
     const joinOf = new Map<string, string>();
     if (joined) {
@@ -498,6 +535,8 @@ export async function runThink(
         // The things themselves stand in for their cards, which are numbered by the day.
         n.candidate.evidence = [...n.candidate.evidence.filter((e) => !e.id.startsWith(`${JOINED_TOOL}:`)), ...verdict.evidence];
         if (verdict.critical) critical.add(n.candidate.dedupeKey);
+        if (verdict.critical && verdict.by) by.set(n.candidate.dedupeKey, verdict.by);
+        stakes.set(n.candidate.dedupeKey, verdict.stake);
         joinOf.set(n.candidate.dedupeKey, verdict.key);
         said.push(verdict.key);
         // Two notes on one group: the better of them is what it was worth.
@@ -533,7 +572,7 @@ export async function runThink(
     if (kept.length === 0) return result;
     // A drain note that cites no item is not about the backlog: the cycle
     // drifted, and the rotation's own mail cycles are where that belongs.
-    const drainOf = (n: (typeof kept)[number]) => n.citedCardIds.map((c) => drainCards.get(c)).filter((x): x is { id: string; critical: boolean } => !!x);
+    const drainOf = (n: (typeof kept)[number]) => n.citedCardIds.map((c) => drainCards.get(c)).filter((x): x is { id: string; critical: boolean; by?: string | null } => !!x);
     if (drain) {
       for (let i = kept.length - 1; i >= 0; i--) {
         if (drainOf(kept[i]).length) continue;
@@ -543,7 +582,11 @@ export async function runThink(
       result.notes.proposed = kept.length;
       if (kept.length === 0) return result;
     }
-    for (const n of kept) if (drainOf(n).some((x) => x.critical)) critical.add(n.candidate.dedupeKey);
+    for (const n of kept) {
+      if (drainOf(n).some((x) => x.critical)) critical.add(n.candidate.dedupeKey);
+      const first = drainOf(n).flatMap((x) => (x.critical && x.by ? [x.by] : [])).sort()[0];
+      if (first) by.set(n.candidate.dedupeKey, first);
+    }
 
     // ── Notes → the thought ledger ──
     //
@@ -568,7 +611,7 @@ export async function runThink(
       const revision = decisions.get(n.candidate.dedupeKey)?.action === 'revise' && n.changed;
       await db
         .update(daydreamThoughts)
-        .set({ narrative: narrativeOf(revision && !n.body.startsWith(n.changed!) ? `What changed: ${n.changed}\n\n${n.body}` : n.body, n.action), verified: true, ...(n.until ? { relevantUntil: dayToStored(n.until) } : {}), updatedAt: now })
+        .set({ narrative: narrativeOf(revision && !n.body.startsWith(n.changed!) ? `What changed: ${n.changed}\n\n${n.body}` : n.body, n.action), verified: true, ...(n.until ? { relevantUntil: dayToStored(n.until) } : {}), ...(n.ambitionId ? { ambitionId: n.ambitionId } : {}), updatedAt: now })
         .where(
           sql`${daydreamThoughts.dedupeKey} = ${n.candidate.dedupeKey}
               and ${daydreamThoughts.status} in ('new', 'suppressed')`,
@@ -594,6 +637,7 @@ export async function runThink(
           actions: daydreamThoughts.proposedActions,
           evidence: daydreamThoughts.evidence,
           relevantUntil: daydreamThoughts.relevantUntil,
+          ambitionId: daydreamThoughts.ambitionId,
         })
         .from(daydreamThoughts)
         .where(and(inArray(daydreamThoughts.dedupeKey, persisted.createdKeys), eq(daydreamThoughts.status, 'new')));
@@ -606,7 +650,7 @@ export async function runThink(
         const n = kept.find((k) => k.candidate.dedupeKey === row.dedupeKey);
         if (!n) continue;
         opts.onCheck?.(row.title);
-        const { words, step, tokens, ...check } = await secondLook(
+        const { words, step, tokens, moves, ...check } = await secondLook(
           {
             id: row.id, kind: row.kind, title: row.title, body: n.body, next: row.next, press: row.press,
             tools: n.citedCardIds.flatMap((c) => toolbox.cards.get(c)?.tool ?? []),
@@ -614,10 +658,17 @@ export async function runThink(
             itemIds: joined ? n.candidate.evidence.flatMap((e) => (e.id.startsWith('email:') ? [e.id.slice('email:'.length)] : [])) : drainOf(n).map((x) => x.id),
             pressing: critical.has(row.dedupeKey) || ringsNow(row),
           },
-          { now, research: set === 'research', answered, onStep: opts.onStep },
+          { now, research: set === 'research', answered, onStep: opts.onStep, ambitions: aimsHere },
         );
         result.tokens.prompt += tokens.prompt;
         result.tokens.completion += tokens.completion;
+        // The sceptic's answer on what it moves stands over the writer's, under the same check on what it cites.
+        // One knocked down is evidence of nothing.
+        if (moves !== undefined || check.went === 'held') {
+          const serves = moves && check.went !== 'held' ? servedBy(moves, n.citedText, aimsHere) : null;
+          if (serves !== (row.ambitionId ?? null)) await db.update(daydreamThoughts).set({ ambitionId: serves, updatedAt: now }).where(eq(daydreamThoughts.id, row.id));
+          row.ambitionId = serves;
+        }
         // Taken off: nothing is done by itself, and nothing offers to.
         if (step) Object.assign(row, { press: null, next: step.next, actions: [] });
         if (words || step) {
@@ -693,6 +744,15 @@ export async function runThink(
       const { chasesToday } = await import('../act/loops.server');
       const leadsFirst = (await (await import('../proposals/proposals.server')).loadPerDay()) > 0;
       let budget = DAILY_RAISE_CAP - (await countRaisedToday(now)) - (await chasesToday(now).catch(() => 0));
+      const roundUp = roundUpDay(now);
+      /** May it not wait? With an ambition on, only what would cost him by waiting for Sunday. */
+      const urgentOf = (row: NewNote, check: NoteCheck | undefined): boolean =>
+        ambitious
+          ? cannotWait({
+              today, roundUp, title: row.title, body: row.narrative ?? '', outcome: outcomeOf(row.kind), subject: subjectOf(row.evidence), until: until(row),
+              by: by.get(row.dedupeKey) ?? null, stake: stakes.get(row.dedupeKey) ?? null, stands: check?.verdict === 'holds' && check.matters === 'yes', here: !!joined?.here,
+            }) !== null
+          : ringsNow(row) || critical.has(row.dedupeKey);
       const feedOnly = (id: string, reason: string) =>
         db
           .update(daydreamThoughts)
@@ -702,15 +762,17 @@ export async function runThink(
         const check = checks.get(row.id);
         // Knocked down: `secondLook` has already put it away.
         if (check?.went === 'held') continue;
+        const urgent = urgentOf(row, check);
         // A backlog note with time to spare waits in the Mail room and the
         // digest: twelve months of mail must not become twelve months of pushes.
         if (drain && !critical.has(row.dedupeKey)) {
-          await feedOnly(row.id, joined ? JOINED_REASON : MAIL_ROOM_REASON);
+          // One that serves an ambition is kept where the round-up and the feed have it.
+          await feedOnly(row.id, joined ? JOINED_REASON : ambitious && row.ambitionId ? ROUNDUP_REASON : MAIL_ROOM_REASON);
           result.quiet++;
           continue;
         }
         // Nothing to do, by tap or by itself: the feed, and the digest.
-        if (!row.press && !row.next) {
+        if (!row.press && !row.next && !(ambitious && urgent)) {
           await feedOnly(row.id, NO_STEP_REASON);
           result.quiet++;
           continue;
@@ -729,8 +791,15 @@ export async function runThink(
         if (standing.acted) result.acted++;
         // Found, and not yet thought about. It goes to the engine, and he hears of it when there is something to propose
         // (`../proposals`). What cannot wait for that is told now: a date that is close, or where he is standing.
-        if (!standing.acted && leadsFirst && !ringsNow(row) && !critical.has(row.dedupeKey) && !joined?.here) {
+        if (!standing.acted && leadsFirst && !urgent && !joined?.here) {
           await feedOnly(row.id, LEAD_REASON);
+          result.quiet++;
+          continue;
+        }
+        // With an ambition on, what can wait waits for Sunday. Moving one is not by itself a reason to ring, and what
+        // was done by itself is told there too unless it is about today.
+        if (ambitious && !urgent && !(standing.acted && (standing.kind === 'solve:home' || until(row) === today))) {
+          await feedOnly(row.id, standing.acted ? DONE_REASON : ROUNDUP_REASON);
           result.quiet++;
           continue;
         }
@@ -742,10 +811,12 @@ export async function runThink(
           continue;
         }
         const rings = ringsNow(row);
+        // His own sentence is for his page, never for a push.
+        const bare = quotesOne(`${row.title}\n${row.narrative ?? ''}`, aims);
         const sent = await notifyOwner({
           category: 'daydream',
-          title: standing.acted ? `Done: ${row.title}`.slice(0, 120) : row.title,
-          body: standing.acted ? `${doneWords(standing.kind, standing.message)}\n\n${row.narrative ?? ''}`.trim() : (row.narrative ?? row.title),
+          title: bare ? 'Something that will not wait until Sunday' : standing.acted ? `Done: ${row.title}`.slice(0, 120) : row.title,
+          body: bare ? 'Open it to see what, and by when.' : standing.acted ? `${doneWords(standing.kind, standing.message)}\n\n${row.narrative ?? ''}`.trim() : (row.narrative ?? row.title),
           url: noteHref(row.id),
           dedupeKey: row.dedupeKey,
           channels: DAYDREAM_CHANNELS,
@@ -791,6 +862,7 @@ interface NewNote {
   relevantUntil: Date | null;
   press: string | null;
   next: string | null;
+  ambitionId: string | null;
 }
 
 /** Body, then the action on a line of its own. */

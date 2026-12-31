@@ -109,8 +109,8 @@ export const NOTIFICATION_CATEGORIES: readonly NotificationCategory[] = [
   },
   {
     id: 'daydream',
-    label: 'Daydream',
-    description: 'Something the engine noticed on its spare cycles and what it did or can do about it. iPhone only.',
+    label: 'jkai noticed',
+    description: 'Something jkai noticed, and what it did or can do about it. iPhone only.',
     // The phone only (owner, 2026-11-10). Every daydream raise also passes
     // `DAYDREAM_CHANNELS`, which closes WhatsApp whatever a stored route says.
     whatsapp: false,

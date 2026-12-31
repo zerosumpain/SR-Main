@@ -88,12 +88,29 @@ export const NO_STEP_REASON = 'feed_only: no step';
 /** An idea from the site review: it waits on the front page and never rings. */
 export const SITE_IDEA_REASON = 'feed_only: site idea';
 
-/** Sunday evening, London: the one push for a week of notes that asked nothing. */
-export function digestDue(now: Date, lastWeek: string | null): { due: boolean; week: string } {
+const ROUND_UP_HOUR = 18;
+
+function londonNow(now: Date): { day: string; weekday: string; hour: number } {
   const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', weekday: 'short', hour: '2-digit', hour12: false, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(now);
   const get = (t: string) => parts.find((p) => p.type === t)?.value ?? '';
-  const week = `${get('year')}-${get('month')}-${get('day')}`;
-  return { due: get('weekday') === 'Sun' && Number(get('hour')) >= 18 && lastWeek !== week, week };
+  return { day: `${get('year')}-${get('month')}-${get('day')}`, weekday: get('weekday'), hour: Number(get('hour')) };
+}
+
+/**
+ * Sunday evening, London: the one push for a week of notes that asked nothing.
+ * Still due on the Monday, for a Sunday evening on hold. `week` is that Sunday.
+ */
+export function digestDue(now: Date, lastWeek: string | null): { due: boolean; week: string } {
+  const { day, weekday, hour } = londonNow(now);
+  const week = weekday === 'Mon' ? new Date(Date.parse(`${day}T12:00:00Z`) - 86_400_000).toISOString().slice(0, 10) : day;
+  return { due: ((weekday === 'Sun' && hour >= ROUND_UP_HOUR) || weekday === 'Mon') && lastWeek !== week, week };
+}
+
+/** The day of the next one: today on a Sunday before it has gone, else the Sunday to come. */
+export function roundUpDay(now: Date): string {
+  const { day, weekday, hour } = londonNow(now);
+  const to = weekday === 'Sun' ? (hour < ROUND_UP_HOUR ? 0 : 7) : 7 - ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(weekday) - 1;
+  return new Date(Date.parse(`${day}T12:00:00Z`) + to * 86_400_000).toISOString().slice(0, 10);
 }
 
 /** The site's own week: ideas still waiting for him, and what became of earlier ones. */

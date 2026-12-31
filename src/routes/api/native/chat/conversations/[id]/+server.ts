@@ -3,6 +3,7 @@ import { error, json } from '@sveltejs/kit';
 import { eq, sql } from 'drizzle-orm';
 import { db } from '$lib/db';
 import { conversations, orchestratorChats } from '$lib/db/schema';
+import { endThreadRuns } from '$lib/brain/runs.server';
 import { withNativeAccess } from '$lib/server/native-handler';
 import { MEMBER_PATCHABLE, requireConversation } from '$lib/jkai/chat-access.server';
 import { isThinkingLevel } from '$lib/models/thinking';
@@ -134,6 +135,7 @@ async function changeModel(id: string, provider: unknown, modelId: unknown): Pro
 export const DELETE: RequestHandler = withNativeAccess('jkai.chat', async (event, _identity, role) => {
   const { params } = event;
   if (role === 'member') await requireConversation(event, params.id, 'write');
+  await endThreadRuns([params.id]);
   const [row] = await db
     .delete(conversations)
     .where(eq(conversations.id, params.id))

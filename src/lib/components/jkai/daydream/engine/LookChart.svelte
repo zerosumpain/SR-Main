@@ -19,10 +19,11 @@
   const marks = $derived(looks.map((l, i) => (i === 0 || day(looks[i - 1].at) !== day(l.at) ? day(l.at) : null)));
   /** Newest at the right, and that is the end to be looking at. */
   const atEnd = (el: HTMLElement) => void (el.scrollLeft = el.scrollWidth);
+  const keyed = $derived(WEIGHTS.filter((w) => w !== 'ambition' || looks.some((l) => l.things.some((t) => t.segs.some((s) => s.weight === w)))));
 </script>
 
 <ul class="key" aria-label="What the colours mean">
-  {#each WEIGHTS as w (w)}<li><i style="background: {WEIGHT[w].paint}"></i>{WEIGHT[w].label}</li>{/each}
+  {#each keyed as w (w)}<li><i style="background: {WEIGHT[w].paint}"></i>{WEIGHT[w].label}</li>{/each}
   <li><i class="solid"></i>Kept</li><li><i class="faint"></i>Passed over</li>
 </ul>
 

@@ -199,6 +199,11 @@ export function slotAt(now: Date, cadenceMs = THINK_CADENCE_MS): number {
   return Math.floor(now.getTime() / cadenceMs);
 }
 
+/** While an ambition is on, all but one slot in five are for looking at one (`daydream-think.ts`). */
+export const OPEN_EVERY = 5;
+/** The slot that stays an open question. By number, so two processes agree. */
+export const openSlot = (slot: number): boolean => slot % OPEN_EVERY === OPEN_EVERY - 1;
+
 /**
  * The question for a slot.
  *

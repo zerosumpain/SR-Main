@@ -11,6 +11,9 @@ import { seedDefaultActions } from './seed';
 import { runTargetedAction } from './handlers/targeted';
 import { withinActiveHours, rescheduleAfterWindowSkip } from '$lib/constants/active-hours';
 import { beginBatch } from '$lib/server/runtime-monitor';
+import { isHeld } from '$lib/brain/hold.server';
+import { runsWhenHeld } from '$lib/brain/processes';
+import { jobRun, pruneRuns } from '$lib/brain/runs.server';
 import type { HeartbeatAction } from '$lib/db/schema';
 
 // The engine ticks at this cadence. Per-action `cadence_seconds` floors here
@@ -80,6 +83,8 @@ async function runTick(): Promise<void> {
     void prunePulses();
     // Same cadence for the platform event log (30 days).
     void prunePlatformEvents();
+    // And for the record of jkai's work (60 days).
+    void pruneRuns();
   }
   const rows = await db
     .select()
@@ -96,6 +101,9 @@ async function runTick(): Promise<void> {
       .finally(() => inFlight.delete(row.id));
   }
 }
+
+/** A held job looks again this soon, so a daily one does not lose its day to a short hold. */
+const HELD_LOOK_AGAIN_S = 10 * 60;
 
 /** How often a running activity tells the liveness probe it is still alive. */
 const BEAT_INTERVAL_MS = 2000;
@@ -166,6 +174,22 @@ async function runOneInner(row: HeartbeatAction, now: Date, startedAt: number, n
     return;
   }
 
+  // Hold. Watches on his own tasks still report, and the jobs that keep people
+  // safe or would lose data carry on (`$lib/brain/processes`).
+  if (row.kind === 'system-scan' && !runsWhenHeld(row.name) && (await isHeld())) {
+    // No `action`, as above: a skip for Hold costs no failure budget.
+    await recordPulse({
+      actionId: row.id,
+      actionName: row.name,
+      result: { outcome: 'skipped', summary: 'on hold' },
+      durationMs: Date.now() - startedAt,
+      nextRunAt: new Date(now.getTime() + Math.min(row.cadenceSeconds, HELD_LOOK_AGAIN_S) * 1000),
+    });
+    return;
+  }
+
+  // Leaves a row only for a pass that does something (`$lib/brain/runs.server`).
+  const run = jobRun(row, startedAt);
   let result;
   try {
     if (row.kind === 'system-scan') {
@@ -177,12 +201,15 @@ async function runOneInner(row: HeartbeatAction, now: Date, startedAt: number, n
         // the ledger under it — before this, 9,889 of the month's calls sat in
         // an untagged bucket and no room could say what an activity cost. An
         // inner tag (self-improve wraps its own calls) still wins.
-        result = await withActivity(row.name, () =>
-          handler.run({
-            now: now.getTime(),
-            config: (row.config as Record<string, unknown>) ?? {},
-            action: row,
-          }),
+        result = await withActivity(
+          row.name,
+          () =>
+            handler.run({
+              now: now.getTime(),
+              config: (row.config as Record<string, unknown>) ?? {},
+              action: row,
+            }),
+          run.started,
         );
       }
     } else if (row.kind === 'targeted') {
@@ -195,6 +222,7 @@ async function runOneInner(row: HeartbeatAction, now: Date, startedAt: number, n
     console.error(`[heartbeat] action ${row.name} threw:`, msg);
     result = { outcome: 'error' as const, summary: msg.slice(0, 200) };
   }
+  await run.ended(result);
 
   await recordPulse({
     actionId: row.id,

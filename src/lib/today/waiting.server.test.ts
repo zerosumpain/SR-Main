@@ -4,10 +4,11 @@ import type { BacklogItemData } from '$lib/selfimprove/types';
 const m = vi.hoisted(() => ({
   ready: null as unknown, item: null as unknown, open: [] as unknown[],
   answer: vi.fn(), groom: vi.fn(), draft: vi.fn(), update: vi.fn(), priority: vi.fn(), park: vi.fn(), doctor: vi.fn(), act: vi.fn(), day: vi.fn(), asking: vi.fn(), start: vi.fn(),
-  mail: [] as unknown[], papers: { actions: [] as unknown[], dates: [] as unknown[] }, state: { todos: [], later: {} } as import('./needs-state').NeedsState, site: [] as unknown[], mark: vi.fn(), patch: vi.fn(), dates: vi.fn(),
+  mail: [] as unknown[], papers: { actions: [] as unknown[], dates: [] as unknown[] }, state: { todos: [], later: {} } as import('./needs-state').NeedsState, site: [] as unknown[], ambitions: [] as unknown[], answerAsk: vi.fn(), mark: vi.fn(), patch: vi.fn(), dates: vi.fn(),
   joined: [] as import('$lib/daydream/joined/joined.server').JoinedNote[], doIt: vi.fn(), undoIt: vi.fn(), solve: vi.fn(), rate: vi.fn(), reason: vi.fn(), reopen: vi.fn(),
 }));
 vi.mock('$lib/db', () => ({ db: { execute: async () => ({ rows: [] }) } }));
+vi.mock('$lib/brain/plans.server', () => ({ plansForHim: async () => [] }));
 vi.mock('$lib/site-review/queue.server', () => ({ loadQueue: async () => (m.ready ? [m.ready] : []), queueItem: async () => m.ready, answerItem: m.answer }));
 vi.mock('$lib/site-review/backlog-ports.server', () => ({ backlogPorts: () => ({ groom: m.groom }) }));
 vi.mock('$lib/selfimprove/backlog', () => ({
@@ -34,6 +35,11 @@ vi.mock('./needs-state.server', () => ({
   },
 }));
 vi.mock('$lib/server/extracted-app', () => ({ getFromExtracted: async () => m.papers, requestExtracted: m.patch }));
+vi.mock('$lib/brain/ambitions.server', async () => ({
+  AmbitionError: (await import('$lib/brain/ambitions')).AmbitionError,
+  asksWaiting: async () => m.ambitions,
+  answerAsk: m.answerAsk,
+}));
 
 import { addToList, answerWaiting, loadNeeds, loadWaiting, waitingSubject } from './waiting.server';
 
@@ -56,7 +62,7 @@ beforeEach(() => {
   m.doctor.mockResolvedValue({ stories: [] });
   m.day.mockResolvedValue({ ran: 0, failed: 0, running: 0, waiting: [], rows: [], next: null, schedulesOn: 0 });
   m.asking.mockResolvedValue([]);
-  m.mail = []; m.papers = { actions: [], dates: [] }; m.state = { todos: [], later: {} }; m.site = []; m.joined = [];
+  m.mail = []; m.papers = { actions: [], dates: [] }; m.state = { todos: [], later: {} }; m.site = []; m.joined = []; m.ambitions = [];
   m.mark.mockResolvedValue(true);
   m.patch.mockResolvedValue({ status: 200 });
   m.dates.mockResolvedValue({ coming: [], changed: [] });
@@ -351,5 +357,30 @@ describe('what is asked of him', () => {
     expect((await ask(one, 'delete')).status).toBe(200);
     expect((await ask(one, 'undo')).status).toBe(404);
     expect((await addToList({ text: '  ', due: null }, now)).status).toBe(400);
+  });
+});
+
+describe('an ambition’s question', () => {
+  const piano = { ambitionId: 'a1', words: 'Play a whole piece on the piano without stopping', ask: { id: 'q1', text: 'Which piece?', state: 'him', at }, by: null };
+
+  it('is on the list, quiet, with one answer that takes words and Not now', async () => {
+    m.ambitions = [piano];
+    const [item] = (await loadWaiting({ now })).items;
+    expect(item).toMatchObject({ id: 'amb:a1:q1', kind: 'ambition', part: 'later', title: 'Which piece?', detail: piano.words, quiet: true });
+    expect(item.answers.map((a) => [a.op, !!a.text])).toEqual([['answer', true], ['snooze', false]]);
+  });
+
+  it('is due only when the answer holds up something with a date', async () => {
+    m.ambitions = [{ ...piano, by: '2027-03-01' }];
+    expect((await loadWaiting({ now })).items[0]).toMatchObject({ part: 'due', due: '2027-03-01' });
+  });
+
+  it('is answered through the store, and its refusal is passed on', async () => {
+    m.answerAsk.mockResolvedValueOnce({});
+    expect((await ask('amb:a1:q1', 'answer', { text: 'The slow one' })).status).toBe(200);
+    expect(m.answerAsk).toHaveBeenCalledWith('a1', 'q1', 'The slow one');
+    const { AmbitionError } = await import('$lib/brain/ambitions');
+    m.answerAsk.mockRejectedValueOnce(new AmbitionError('That one has been answered.', 409));
+    expect(await ask('amb:a1:q1', 'answer', { text: 'Again' })).toMatchObject({ status: 409, body: { error: 'That one has been answered.' } });
   });
 });

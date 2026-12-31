@@ -5,6 +5,7 @@ import { getSetting } from '$lib/server/models/settings';
 import { loadBriefs, makeBrief, saveBrief } from '$lib/today/brief.server';
 import { londonDay } from '$lib/today/needs-state';
 import type { ActivityHandler } from '../types';
+import { startedSomething } from '$lib/context/activity';
 
 const NAME = 'daydream-brief';
 
@@ -38,6 +39,7 @@ export const daydreamBrief: ActivityHandler = {
     // Out of allowance still leaves him a brief, in the cards' own words.
     if (!verdict.allowed && kept) return { outcome: 'skipped', summary: `budget: ${verdict.reason}` };
     await guard.begin();
+    await startedSomething();
     const { brief, tokens } = await makeBrief({ now, model: verdict.allowed ? model : null });
     const quota = await guard.end();
     // One asked for again must not lose a reasoned one to a model that did not answer.

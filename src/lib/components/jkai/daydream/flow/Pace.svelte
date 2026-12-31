@@ -21,9 +21,9 @@
   const seconds = $derived(picked ?? tracker.seconds);
   const at = $derived(STOPS.findIndex((s) => s === seconds));
   const gpt = $derived(tracker.chatgpt);
-  const paces = $derived(pacesFor(seconds));
+  const paces = $derived(pacesFor(seconds, tracker.slowed));
   const open = $derived(openBars(...tracker.hours.mail).reduce((n, b) => n + (b.to - b.from) * 24, 0));
-  const most = $derived(looksADay(seconds, open));
+  const most = $derived(looksADay(paces.mail, open));
   /** How many looks the day's limit pays for, at what they have cost this week. */
   const paidFor = $derived(gpt?.perLook ? Math.max(1, Math.round(gpt.today.cap / gpt.perLook)) : null);
   const wide = (n: number, of = 100) => `${Math.min(100, Math.max(0, (n / of) * 100))}%`;
@@ -93,9 +93,12 @@
     />
     <p class="ends" aria-hidden="true"><span>Once a day</span><span>Every 30 seconds</span></p>
     <p class="said" class:failed role="status">{saying ?? ''}</p>
+    {#if tracker.slowed}
+      <p>While you have an ambition on, your email and what goes together are looked at half as often, to pay for the looks at it. Email with a date close still goes at the full pace. Four turns in five of its own question go to an ambition.</p>
+    {/if}
     {#if !compact}
     <p>
-      {#if seconds < LOOK_SECONDS}A look takes about a minute, so this is one straight after another.{:else}Up to {most.toLocaleString('en-GB')} {most === 1 ? 'look' : 'looks'} a day, from {tracker.hours.mail[0]} to {tracker.hours.mail[1]}.{/if}
+      {#if paces.mail < LOOK_SECONDS}A look takes about a minute, so this is one straight after another.{:else}Up to {most.toLocaleString('en-GB')} {most === 1 ? 'look' : 'looks'} a day, from {tracker.hours.mail[0]} to {tracker.hours.mail[1]}.{/if}
       {#if gpt?.perLook && paidFor}A look that finds something to read uses {gpt.perLook < 0.1 ? '' : 'about '}{pctWords(gpt.perLook)} of the week, so {paidFor < most ? `the day's ${gpt.today.cap}% pays for about ${paidFor.toLocaleString('en-GB')}` : `at most about ${pctWords(gpt.perLook * most)} a day`}.{/if}
       New things are looked at first. Older email waits its turn, so the day's allowance is not gone by the morning.
     </p>
