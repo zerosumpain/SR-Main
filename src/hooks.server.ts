@@ -1003,10 +1003,7 @@ const protectionHandle: Handle = async ({ event, resolve }) => {
   // The page itself decides what an anonymous visitor gets: /health builds two
   // disjoint payloads and never sends the owner one to a browser without a
   // session (see its +page.server.ts).
-  //
-  // /tools stays a PREFIX — static/tools/* is a genuine tree.
   if (pathname === '/health') return resolve(event);
-  if (pathname === '/tools' || pathname.startsWith('/tools/')) return resolve(event);
 
   // Page routes redirect to sign-in
   const session = await event.locals.auth();

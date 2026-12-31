@@ -146,9 +146,6 @@ export const HOOK_EXACT_BYPASSES: string[] = [
   '/api/releases/summarise',
 ];
 
-/** Prefix bypasses at the page level. `/tools` is a genuine tree (static/tools/*). */
-export const HOOK_PAGE_PREFIX_BYPASSES: string[] = ['/tools'];
-
 /**
  * Path literals in `hooks.server.ts` that are NOT bypasses, so drift detection
  * doesn't flag them every run.
@@ -224,7 +221,6 @@ export const BYPASS_GUARDS: Record<string, string> = {
   '/health': 'public page · owner payload withheld without a session',
   '/api/platform/jkai/today': 'GET only · jkai service token; the owner payload for the jkai desk Today',
   '/api/platform/jkai/brain': 'GET only · jkai service token; what jkai is on, what is next and the factory, one note, the round-up',
-  '/tools': 'public static tree',
   '/.well-known/openid-configuration': 'public OIDC discovery metadata (endpoint names only) · 404 until SR_OIDC_* is set',
   '/oauth/jwks': 'public, empty key set (ID tokens are HS256 with the client secret) · 404 until SR_OIDC_* is set',
   '/oauth/token':

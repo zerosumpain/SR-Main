@@ -48,7 +48,7 @@ function ownerRead(name: string, label: string, read: Read, url?: string) {
 register({
   name: 'spend_ledger',
   description:
-    "The owner's spending, already joined up: every bank, card and PayPal payment once, under the shop's name, with its category, what was bought where an email or PayPal says, and card repayments, savings and own transfers left out. Use this FIRST for any question about money spent, payments, subscriptions, bills, refunds, PayPal purchases or receipts. Do not call TrueLayer or PayPal through api_call, or search Gmail for receipts, unless this says it does not hold the answer. Totals are already added up: quote them, with the notes that qualify them, and give the page link. Read-only.",
+    "The owner's spending, already joined up: every bank, card and PayPal payment once, under the shop's name, with its category, what was bought where an email or PayPal says, and card repayments, savings and own transfers left out. Use this FIRST for any question about money spent, payments, subscriptions, bills, refunds, PayPal purchases or receipts. Do not call TrueLayer or PayPal through api_call, or search Gmail for receipts, unless this says it does not hold the answer. Totals are already added up: quote them, with the notes that qualify them, and give the page link. In a workflow step pass fresh and rows, then read data.count, data.total (pounds), data.rows and data.upToDate. Read-only.",
   parameters: {
     type: 'object',
     properties: {
@@ -69,6 +69,8 @@ register({
       max: { type: 'number', description: 'Largest payment, in pounds.' },
       abroad: { type: 'boolean', description: 'Only card payments made outside the UK.' },
       limit: { type: 'number', minimum: 1, maximum: 100, description: 'Most rows to list. Default 25.' },
+      fresh: { type: 'boolean', description: 'Read the bank and PayPal first if they were last read over an hour ago. Takes up to a minute and works once a day, so only for a scheduled workflow about today, or when he asks for the very latest.' },
+      rows: { type: 'boolean', description: 'For a workflow step: also give the payments as data.rows, each { day, payee, category, pounds, what, paidFrom }, so the step can sort and add them up itself.' },
     },
     required: [],
   },
@@ -80,8 +82,8 @@ register({
     const refused = refuseUnlessOwner('spend_ledger', ctx);
     if (refused) return refused;
     try {
-      const { text, url } = await askSpend(args ?? {});
-      return { success: true, data: { label: "The owner's spending, from the joined ledger", text, url: url ?? '/projects/spend' } };
+      const { text, url, ...figures } = await askSpend(args ?? {});
+      return { success: true, data: { label: "The owner's spending, from the joined ledger", text, url: url ?? '/projects/spend', ...figures } };
     } catch (err) {
       return { success: false, error: `spend_ledger could not be read: ${err instanceof Error ? err.message : String(err)}`.slice(0, 300) };
     }

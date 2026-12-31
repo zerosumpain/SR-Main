@@ -20,7 +20,6 @@ import { PUBLIC_API_PATHS } from '$lib/server/public-api-paths';
 import {
   HOOK_BYPASSES,
   HOOK_EXACT_BYPASSES,
-  HOOK_PAGE_PREFIX_BYPASSES,
   BYPASS_GUARDS,
 } from '$lib/server/gate-bypasses';
 
@@ -56,8 +55,7 @@ export interface ApiSurfaceUnavailable {
 
 /** The longest bypass prefix covering a path, so the guard label is the specific one. */
 function bypassPrefix(path: string): string | undefined {
-  const all = [...HOOK_BYPASSES, ...HOOK_PAGE_PREFIX_BYPASSES];
-  return all
+  return HOOK_BYPASSES
     .filter((p) => path === p || path.startsWith(p + '/'))
     .sort((a, b) => b.length - a.length)[0];
 }

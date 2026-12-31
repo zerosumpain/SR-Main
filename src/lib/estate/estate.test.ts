@@ -109,7 +109,6 @@ describe('gate bypass catalogue', () => {
       ...HOOK_BYPASSES,
       ...HOOK_EXACT_BYPASSES,
       ...HOOK_NON_BYPASSES,
-      '/tools',
       ...PUBLIC_API_PATHS,
     ]);
     expect([...seen].filter((p) => !known.has(p))).toEqual([]);

@@ -28,6 +28,20 @@ describe('spend_ledger, answered by SR-Spend', () => {
   });
 });
 
+describe('spend_ledger, asked by a workflow step', () => {
+  it('gives the figures and the payments beside the words, and waits longer for a fresh read', async () => {
+    const rows = [{ day: '2026-12-22', payee: 'Synthetic Foods', category: 'Groceries', pounds: 12.5, what: null, paidFrom: 'Card' }];
+    post.mockResolvedValueOnce({ text: 'Spent: £12.50', path: '/projects/spend/explore', totalMinor: 1250, count: 1, rows, upToDate: true });
+    expect(await askSpend({ period: 'today', fresh: true, rows: true }, now)).toEqual({ text: 'Spent: £12.50', url: '/projects/spend/explore', total: 12.5, count: 1, rows, upToDate: true });
+    expect(post).toHaveBeenLastCalledWith('spend', '/projects/spend/api/ask', { period: 'today', fresh: true, rows: true }, { timeoutMs: 60_000 });
+  });
+
+  it('fails rather than pass off the older record, which has no cards', async () => {
+    post.mockRejectedValueOnce(new Error('down'));
+    await expect(askSpend({ period: 'today', rows: true }, now)).rejects.toThrow('did not answer (down)');
+  });
+});
+
 describe('spend_ledger, when SR-Spend does not answer', () => {
   beforeEach(() => {
     h.latest = '2026-12-21';

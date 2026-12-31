@@ -4,7 +4,7 @@ import { join, relative, sep } from 'path';
 /**
  * The skills library, read from `data/skills/`.
  *
- * These are the 126 SKILL.md files chat routes on. They live here so
+ * These are the SKILL.md files chat routes on. They live here so
  * the in-process chat lane can use them too — `data/` is already rsynced by
  * `ci-release.sh`, so they need no deployment work of their own.
  *
@@ -13,7 +13,7 @@ import { join, relative, sep } from 'path';
  *
  *   It truncated every description to exactly 60 characters when building
  *   the index, and then instructs the model to load anything "even partially
- *   relevant". 41 of these 126 descriptions are longer than 60 chars, so their
+ *   relevant". Many of these descriptions are longer than 60 chars, so their
  *   keywords are cut mid-sentence — and whichever skill happens to fit a keyword
  *   inside 60 characters wins the routing. `google-workspace` owned every
  *   calendar question for exactly that reason: it was the only line short enough
@@ -235,7 +235,7 @@ export function searchSkills(query: string, limit = 10): SkillMeta[] {
 
 /**
  * The compact index for the system prompt: one line per skill, FULL description.
- * ~126 lines. Deliberately not truncated.
+ * Deliberately not truncated, so every skill kept in the library costs prompt on every chat turn.
  */
 export function renderSkillIndex(): string {
   const all = loadSkillIndex();
