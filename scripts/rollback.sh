@@ -24,7 +24,6 @@
 #     wrong when the release dropped or renamed something.
 #   * It does NOT roll the sidecars back — jkai-codex-bridge and
 #     jkai-wa-worker keep running whatever ci-apply-sidecars.sh last applied.
-#   * It does NOT touch the Webframe container.
 #
 # It moves the WEB CODE and nothing else. If the bad release also changed the
 # schema, roll back and then deal with the schema deliberately — the banner
@@ -139,7 +138,7 @@ for marker in schema:schema.sha256 dependencies:lockfile.sha256; do
 done
 echo ""
 echo "==> This rolls back the WEB CODE ONLY."
-echo "    Not the database schema. Not the systemd sidecars. Not Webframe."
+echo "    Not the database schema. Not the systemd sidecars."
 if [ -n "$PARTIAL" ]; then
   echo ""
   echo "==> PARTIAL ROLLBACK — specifically:"

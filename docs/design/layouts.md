@@ -257,7 +257,7 @@ renews it every four minutes (`?/frameTicket`).
 
 Why that is safe against the content this origin serves:
 
-- **Generated apps, rendered web pages (`/api/webframe/render`) and Drive files** are served
+- **Generated apps and Drive files** are served
   with CSP `sandbox` and no `allow-same-origin`: an opaque origin, which fails
   `frame-ancestors 'self'` even holding a valid ticket, and has no session.
 - **Builder previews** are on their own origins (`preview-528x.` hosts), which `'self'` does
