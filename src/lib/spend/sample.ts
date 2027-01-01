@@ -12,7 +12,7 @@
 // Deterministic: a day's payments depend only on the day, so every window and
 // every visit reads the same figures.
 
-import { fromTrueLayerAccount, fromTrueLayerCard, fromTrueLayerTx, fromDirectDebit, fromStandingOrder, windowFor, type Commitment, type SpendSource, type SpendTx } from './truelayer';
+import { fromTrueLayerAccount, fromTrueLayerBalance, fromTrueLayerCard, fromTrueLayerTx, fromDirectDebit, fromStandingOrder, windowFor, type Balance, type Commitment, type SpendSource, type SpendTx } from './truelayer';
 import type { SpendLoad } from './load.server';
 import type { PayPalRow } from './paypal';
 
@@ -42,6 +42,10 @@ export const SAMPLE_RAW = {
   standingOrders: [
     { frequency: 'Monthly', status: 'Active', payee: 'HARBOUR LETTINGS', reference: 'RENT', next_payment_amount: 1250.0, next_payment_date: '2027-01-01T00:00:00Z', currency: 'GBP' },
   ],
+  balances: {
+    'acc-current': { currency: 'GBP', available: 2346.18, current: 1846.18, overdraft: 500 },
+    'card-credit': { currency: 'GBP', available: 3911.4, current: 1088.6, credit_limit: 5000 },
+  },
 };
 
 interface Raw {
@@ -215,6 +219,9 @@ export function sampleSpend(now: Date, days: number): SpendLoad {
     sources,
     txs: txs.sort((a, b) => b.ts.localeCompare(a.ts)),
     commitments,
+    balances: Object.entries(SAMPLE_RAW.balances)
+      .map(([id, b]) => fromTrueLayerBalance(b, id, now.toISOString()))
+      .filter((b): b is Balance => b !== null),
     warnings: [],
     error: null,
     authDead: false,

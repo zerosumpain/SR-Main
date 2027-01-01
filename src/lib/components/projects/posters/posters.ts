@@ -32,6 +32,7 @@ const GROUND: Readonly<Record<string, Ground>> = {
   spine: 'cream',
   'policy-engine': 'petrol',
   'scs-earnings': 'olive',
+  spend: 'olive',
   archetype: 'sky',
   'field-study-8': 'cream',
   'field-study-9': 'ink',

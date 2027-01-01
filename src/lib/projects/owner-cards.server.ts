@@ -44,10 +44,10 @@ export const OWNER_ONLY_CARDS: ProjectCard[] = [
     label: 'Open Spend',
     kind: 'Tool',
     tag: 'Private · Live bank data',
-    title: 'Spend — Where the Money Goes',
+    title: 'Spend — Household Money',
     blurb:
-      'Every account and card linked through TrueLayer, read live: month by month, by category and payee, what comes round again and what the bank has scheduled, the costliest days and the largest payments, with every transaction searchable. Transfers between your own accounts are set aside so nothing counts twice.',
-    chips: 'TrueLayer · open banking · owner only · independent app',
+      'The household’s money in one place. Every payment from the bank, cards and PayPal, once, and what it means from here: whether the account lasts to payday, the year ahead, ways to save and what each is worth, better deals, the quickest way out of debt, what is owned and owed, investing and pensions. JKai says so when something needs doing.',
+    chips: 'Forecast · savings · debts · pensions · owner only · independent app',
     ownerOnly: true,
     separateApp: true,
   },

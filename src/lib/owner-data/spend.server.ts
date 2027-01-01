@@ -19,6 +19,8 @@ import { latestLedgerDays, loadLedger } from './ledger.server';
 
 const ASK_PATH = '/projects/spend/api/ask';
 const FIX_PATH = '/projects/spend/api/fix';
+const PLAN_PATH = '/projects/spend/api/plan';
+const ALERTS_PATH = '/projects/spend/api/alerts';
 const TIMEOUT_MS = 12_000;
 /** `fresh` waits for the bank and PayPal: SR-Spend gives that 45 seconds and then answers with what it has. */
 const FRESH_TIMEOUT_MS = 60_000;
@@ -83,6 +85,23 @@ export async function fixSpend(body: Record<string, unknown>, post: typeof postT
   if (typeof a.error === 'string') throw new Error(a.error);
   if (typeof a.text !== 'string') throw new Error('the ledger answered with nothing');
   return { text: a.text, id: typeof a.id === 'number' ? a.id : null };
+}
+
+/** SR-Spend's own words, or what it said when it refused. */
+async function said(path: string, body: Record<string, unknown>, post: typeof postToExtracted): Promise<{ text: string; url: string | null }> {
+  const a = await post<{ text?: unknown; path?: unknown; error?: unknown }>('spend', path, body, { timeoutMs: TIMEOUT_MS });
+  if (typeof a.error === 'string') throw new Error(a.error);
+  if (typeof a.text !== 'string' || !a.text) throw new Error('it answered with nothing');
+  return { text: a.text, url: typeof a.path === 'string' && a.path.startsWith('/projects/spend') ? a.path : null };
+}
+
+/** The household's plan: what is coming, what could be saved, owed, owned and promised. It never reads the bank. */
+export const askPlan = (view: unknown, post: typeof postToExtracted = postToExtracted) => said(PLAN_PATH, view ? { view } : {}, post);
+
+/** The owner's answer to an idea, or an alert he does not want again. */
+export function markPlan(args: { idea?: unknown; state?: unknown; alert?: unknown }, post: typeof postToExtracted = postToExtracted) {
+  if (args.alert) return said(ALERTS_PATH, { op: args.state === 'new' ? 'open' : 'close', id: args.alert }, post);
+  return said(PLAN_PATH, { idea: args.idea, state: args.state }, post);
 }
 
 export async function spendTool(args: Record<string, unknown>, now = new Date()): Promise<string> {

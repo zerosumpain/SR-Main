@@ -91,6 +91,8 @@ const { cappedTranscript, captureIdOf, TRANSCRIPT_CAP } = await import('$lib/cap
 const TIERS: Record<string, { effect: string; confirm: string }> = {
   spend_ledger: { effect: 'read', confirm: 'never' },
   spend_correct: { effect: 'mutate', confirm: 'light' },
+  money_plan: { effect: 'read', confirm: 'never' },
+  money_mark: { effect: 'mutate', confirm: 'light' },
   diary: { effect: 'read', confirm: 'never' },
   health_hub: { effect: 'read', confirm: 'never' },
   health_series: { effect: 'read', confirm: 'never' },
