@@ -88,6 +88,7 @@ export const AREA_COPY: Record<string, string> = {
   keys: 'a key or password typed into the app’s private form',
   me: 'who this phone belongs to',
   news: 'the news desk',
+  notes: 'a note spoken on the watch, into the notebook',
   notifications: 'what it may notify about',
   pair: 'pairing a phone with a one-time code',
   presence: 'the key a phone’s Face ID opens, so a yes from it can be believed',

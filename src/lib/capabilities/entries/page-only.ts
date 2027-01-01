@@ -91,6 +91,7 @@ export const COVERED_BY: Readonly<Record<string, string>> = {
   'native:connections': 'estate',
   'native:drive': 'files',
   'native:news': 'news',
+  'native:notes': 'notebook',
 
   'notify:build': 'builds',
   'notify:deploy': 'releases',

@@ -168,6 +168,19 @@ export async function saveNote(input: SaveInput): Promise<NoteRow> {
 }
 
 /**
+ * An empty note under an id made elsewhere. False when there is one already, so
+ * a phone that sends the same recording twice makes one note.
+ */
+export async function claimNote(id: string, principalId = 'owner'): Promise<boolean> {
+  const made = await db
+    .insert(daydreamNotebook)
+    .values({ id, principalId })
+    .onConflictDoNothing()
+    .returning({ id: daydreamNotebook.id });
+  return made.length > 0;
+}
+
+/**
  * Delete a note, and report the audio files it orphaned.
  *
  * The FK cascade removes the recording ROWS; the bytes behind them live in the
@@ -247,6 +260,14 @@ export async function addRecording(input: {
     })
     .returning();
   return toRecording(row);
+}
+
+/** The words of a recording kept before there were any. */
+export async function setTranscript(
+  id: string,
+  words: { transcript: string; language: string | null; engine: string | null },
+): Promise<void> {
+  await db.update(daydreamNotebookAudio).set(words).where(eq(daydreamNotebookAudio.id, id));
 }
 
 /** The row plus its storage key — for the two callers that must reach the
