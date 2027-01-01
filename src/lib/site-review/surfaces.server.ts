@@ -53,6 +53,7 @@ const APPS = registry.apps
 export const HOME_REPOS: Record<string, string> = {
   '/projects/national-curriculum': 'SR-Curriculum',
   '/projects/airspace': 'SR-Airspace',
+  '/projects/jkai-3d': 'SR-JKai-3D',
   '/projects/casebook': 'casebook',
   '/projects/linework': 'SR-Linework',
   '/projects/scribe-bridge': 'scribe-bridge',

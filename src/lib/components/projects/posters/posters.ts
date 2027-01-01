@@ -43,6 +43,7 @@ const GROUND: Readonly<Record<string, Ground>> = {
   'supply-chain-monitor': 'sky',
   'national-curriculum': 'olive',
   airspace: 'ink',
+  'jkai-3d': 'petrol',
   'local-plan-navigator': 'pale',
   'data-standard-designer': 'orange',
   'dfe-data-strategy': 'petrol',

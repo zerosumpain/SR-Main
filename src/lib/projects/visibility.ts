@@ -60,6 +60,7 @@ export const STATIC_PROJECT_KEYS = [
   'hometowns',
   'national-curriculum',
   'airspace',
+  'jkai-3d',
   'policy-red-team',
   'warm-little-pond',
 ] as const;

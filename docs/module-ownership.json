@@ -860,6 +860,28 @@
       "database": "none"
     },
     {
+      "id": "jkai-3d",
+      "repository": "zerosumpain/SR-JKai-3D",
+      "paths": [
+        "/projects/jkai-3d"
+      ],
+      "excludedPaths": [],
+      "stagedPaths": [],
+      "assetPrefix": "/projects/jkai-3d/_jkai3d",
+      "ports": {
+        "gateway": 5590,
+        "primary": 5592
+      },
+      "workflows": [
+        "none: no GitHub workflow; the local gate (npm run check, npm test) runs before each hand release"
+      ],
+      "executionOwner": "Its own pages, on porkserv",
+      "migrationAuthor": "zerosumpain/SR-JKai-3D",
+      "schemaExecutor": "zerosumpain/SR-JKai-3D",
+      "requiredTables": [],
+      "database": "none"
+    },
+    {
       "id": "flipper",
       "repository": "zerosumpain/SR-Flipper",
       "paths": [
