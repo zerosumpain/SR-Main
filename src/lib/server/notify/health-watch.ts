@@ -29,7 +29,7 @@ import { db } from '$lib/db';
 import { notificationWatermarks } from '$lib/db/schema';
 import { getNativeHealthSummary, type NativeHealthSummary } from '$lib/server/native-health';
 import { getNativeHealthRead } from '$lib/server/native-health-reads';
-import { coachWords, type CoachSaid } from '$lib/server/native-health-coach';
+import { coachWords, type CoachMessage, type CoachSaid } from '$lib/server/native-health-coach';
 import { notifyOwner, pruneEvents } from './index';
 import { emit as emitPlatformEvent } from '$lib/events/platform-bus';
 import { HEALTH_TIMEZONE } from '$lib/constants/health-day';
@@ -104,7 +104,7 @@ export async function tick(): Promise<{ changed: boolean; raised: boolean }> {
       .where(eq(notificationWatermarks.id, WATERMARK_ID))
       .limit(1);
 
-    if (previous?.fingerprint === summary.fingerprint) return { changed: false, raised: false };
+    if (previous?.fingerprint === summary.fingerprint) return { changed: false, raised: await nudgeAlone(previous.updatedAt) };
 
     await db
       .insert(notificationWatermarks)
@@ -141,9 +141,10 @@ export async function tick(): Promise<{ changed: boolean; raised: boolean }> {
 
     const result = await notifyOwner({
       category: 'health',
-      title,
+      // Gone quiet, the coach's words lead. The figures are still there underneath.
+      title: coach?.title ?? title,
       // The figures say how he is and the coach what to do about it. One message, never a second.
-      body: coach ? `${coach}\n${body}` : body,
+      body: coach ? `${coach.body}\n${body}` : body,
       url: coach ? '/health/coach' : '/health',
       severity: 'info',
       // Once a day. The key is the LOCAL day and the floor is a whole day, so
@@ -175,8 +176,38 @@ export async function tick(): Promise<{ changed: boolean; raised: boolean }> {
   }
 }
 
+/** From when a day with no new figures may still carry the coach's nudge. */
+const NUDGE_FROM_HOUR = 10;
+const NUDGE_TO_HOUR = 20;
+
+/** Whether to ask the coach on a day the figures haven't moved. PURE. */
+export function nudgeDue(now: Date, movedAt: Date): boolean {
+  const hour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: HEALTH_TIMEZONE, hour: '2-digit', hourCycle: 'h23' }).format(now));
+  return hour >= NUDGE_FROM_HOUR && hour < NUDGE_TO_HOUR && localDayKey(movedAt) !== localDayKey(now);
+}
+
+/**
+ * Somebody who has stopped training may have stopped wearing the watch as well,
+ * and then no figure moves and the day's message never goes. So by mid-morning
+ * the nudge goes by itself, under the same once-a-day key. The watermark is
+ * touched, so the coach is asked once and not every quarter of an hour.
+ */
+async function nudgeAlone(movedAt: Date): Promise<boolean> {
+  const now = new Date();
+  if (!nudgeDue(now, movedAt)) return false;
+  const coach = await coachSays();
+  if (!coach) return false;
+  await db.update(notificationWatermarks).set({ updatedAt: now }).where(eq(notificationWatermarks.id, WATERMARK_ID));
+  if (!coach.title) return false;
+  const { raised } = await notifyOwner({
+    category: 'health', title: coach.title, body: coach.body, url: '/health/coach', severity: 'info',
+    dedupeKey: `health:${localDayKey(now)}`, minIntervalSeconds: ONCE_A_DAY_S,
+  });
+  return raised;
+}
+
 /** Null when the coach isn't answering: the figures still go. */
-async function coachSays(): Promise<string | null> {
+async function coachSays(): Promise<CoachMessage | null> {
   try {
     return coachWords((await getNativeHealthRead('/api/health/coach', { fresh: true })) as CoachSaid);
   } catch {

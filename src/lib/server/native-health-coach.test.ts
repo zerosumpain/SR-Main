@@ -60,8 +60,13 @@ describe('the coach in the day’s message', () => {
   const said = (tone: string) => ({ brief: { call: { word: 'Easy', line: 'Keep it slow.' }, verdict: { headline: { word: 'Too far', tone, line: 'Twice your longest.' } } } });
 
   it('leads with a telling-off and leaves praise for the page', () => {
-    expect(coachWords(said('stern'))).toBe('Too far. Twice your longest.\nCoach: Easy. Keep it slow.');
-    expect(coachWords(said('good'))).toBe('Coach: Easy. Keep it slow.');
-    expect(coachWords({ brief: { ...said('good').brief, verdict: { headline: null } } })).toBe('Coach: Easy. Keep it slow.');
+    expect(coachWords(said('stern'))).toEqual({ title: null, body: 'Too far. Twice your longest.\nCoach: Easy. Keep it slow.' });
+    expect(coachWords(said('good'))).toEqual({ title: null, body: 'Coach: Easy. Keep it slow.' });
+    expect(coachWords({ brief: { ...said('good').brief, verdict: { headline: null } } })).toEqual({ title: null, body: 'Coach: Easy. Keep it slow.' });
+  });
+
+  it('leads with the way back when he has gone quiet, and drops the telling-off', () => {
+    const nudge = { title: '5 days since you trained', line: 'Fifteen easy minutes is enough today.' };
+    expect(coachWords({ brief: { ...said('stern').brief, nudge } })).toEqual({ title: nudge.title, body: `Coach: ${nudge.line}` });
   });
 });
