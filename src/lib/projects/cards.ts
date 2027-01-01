@@ -84,7 +84,7 @@ export const PROJECT_CARDS: ProjectCard[] = [
     title: 'JKai in 3D — Thirty Muscles and Something to Say',
     blurb:
       "I gave JKai a head. Type something, choose how he feels about it, and he says it. Nothing on his face is a stored expression: thirty kinds of muscle pull one low-poly skin, and speech, feelings, glances and blinks all go through them. Take the skin off to watch them work, or pull one yourself while he's talking.",
-    chips: 'three.js · Pocket TTS · facial muscles · 23 feelings',
+    chips: 'three.js · Pocket TTS · facial muscles · 45 feelings',
     separateApp: true,
   },
 
