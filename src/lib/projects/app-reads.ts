@@ -52,7 +52,7 @@ export const APPS_NOT_READ: Readonly<Record<string, string>> = {
   health: 'Has tools of its own (health_hub, health_series and the rest).',
   'jkai-core': 'jkai itself: this conversation, and tools of its own for what it knows.',
   workflows: 'Has tools of its own (workflow_list, workflow_get_run and the rest).',
-  spend: 'Has tools of its own (spend_ledger and spend_correct), which add the figures up properly.',
+  spend: 'Has tools of its own (spend_ledger, spend_correct, money_plan and money_mark), which add the figures up properly.',
   'scribe-bridge': 'Its pages can hold handwritten work notes, which must not be sent to a model.',
   mentor: 'Private to him, behind a passphrase nothing here has. What is said there stays there.',
   spine: 'It holds a part only he sees, so for him it draws itself in his browser and its pages come back empty here.',

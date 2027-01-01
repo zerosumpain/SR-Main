@@ -115,7 +115,7 @@ export function dealPrompt(c: DealCandidate, now: Date): string {
   ].join('\n');
 }
 
-function hostOf(url: string): string | null {
+export function hostOf(url: string): string | null {
   try {
     const u = new URL(url);
     if (u.protocol !== 'https:' && u.protocol !== 'http:') return null;
@@ -125,7 +125,7 @@ function hostOf(url: string): string | null {
   }
 }
 
-const str = (v: unknown, max: number): string | null => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : null);
+export const str = (v: unknown, max: number): string | null => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : null);
 
 /**
  * Read the model's answer against the pages it retrieved. A deal survives

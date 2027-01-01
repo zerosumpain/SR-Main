@@ -33,6 +33,7 @@ import {
   stopDependencyMonitor,
 } from '$lib/dependencies/monitor.server';
 import { startHealthWatch, stopHealthWatch } from '$lib/server/notify/health-watch';
+import { startMoneyWatch, stopMoneyWatch } from '$lib/server/notify/money-watch';
 import { startPushDispatch, stopPushDispatch } from '$lib/server/notify/push-dispatch';
 import { startResend, stopResend } from '$lib/server/notify/resend';
 import { startConnectorWatch, stopConnectorWatch } from '$lib/connectors/watch';
@@ -187,6 +188,10 @@ if (runsService('scheduler')) startDependencyMonitor();
 // the rate at which anybody is told anything.
 if (runsService('scheduler')) startHealthWatch();
 
+// Ask SR-Spend what is worth telling the owner about money, and tell them.
+// What to say, when, and how often are all decided there; this only carries it.
+if (runsService('scheduler')) startMoneyWatch();
+
 // Push the owner's alert ledger to their phones as rows land — including the
 // rows SR-Jkai-Core writes when a chat turn stops at a gate, which is why this
 // reads the ledger rather than hooking notifyOwner. Rows claimed one at a time,
@@ -320,6 +325,7 @@ async function gracefulShutdown() {
   stopScheduledEngine();
   stopDependencyMonitor();
   stopHealthWatch();
+  stopMoneyWatch();
   stopPushDispatch();
   stopResend();
   stopDatastoreReaper();
@@ -530,10 +536,10 @@ const protectionHandle: Handle = async ({ event, resolve }) => {
   if (pathname === '/api/internal/session' && event.request.method === 'POST') return resolve(event);
 
   // SR-Spend reading the owner's bank through Main ($lib/server/spend-auth),
-  // asking for cheaper deals on its regular payments, looking payees up, and reading the inbox and PayPal. POST only; each
+  // asking for cheaper deals on its regular payments, looking at what is on the market, looking payees up, and reading the inbox and PayPal. POST only; each
   // handler checks SPEND_READ_TOKEN and refuses any request that came through
   // Cloudflare, so the lane exists on loopback alone. Exact paths, not a tree.
-  if ((pathname === '/api/internal/spend' || pathname === '/api/internal/spend/deals' || pathname === '/api/internal/spend/lookup' || pathname === '/api/internal/spend/mail' || pathname === '/api/internal/spend/paypal') && event.request.method === 'POST') return resolve(event);
+  if ((pathname === '/api/internal/spend' || pathname === '/api/internal/spend/deals' || pathname === '/api/internal/spend/lookup' || pathname === '/api/internal/spend/mail' || pathname === '/api/internal/spend/market' || pathname === '/api/internal/spend/paypal') && event.request.method === 'POST') return resolve(event);
 
   // View as ($lib/server/view-as): the owner sees the site as one person on the
   // allow-list. Before every gate below — the dev LAN bypass included — so the

@@ -1,5 +1,5 @@
 {
-  "version": "c1-032a5ad8",
+  "version": "c1-28822e64",
   "capabilities": [
     {
       "id": "discovery",
@@ -1063,7 +1063,7 @@
     {
       "id": "money",
       "title": "Spend",
-      "blurb": "Money — everything John spent, from SR-Spend's joined ledger of bank, cards, PayPal and receipts, with categories: totals, payments, one payee, regular payments, what is due, comparisons (spend_ledger). Ask it before TrueLayer, PayPal or Gmail. A payment or payee filed wrongly is put right with spend_correct, which can be undone",
+      "blurb": "Money — everything John spent, from SR-Spend's joined ledger of bank, cards, PayPal and receipts, with categories: totals, payments, one payee, regular payments, what is due, comparisons (spend_ledger). Ask it before TrueLayer, PayPal or Gmail. A payment or payee filed wrongly is put right with spend_correct, which can be undone. What is coming, ways to save, offers, debts, net worth, investing and pensions are money_plan; money_mark keeps his answer to an idea",
       "app": "main",
       "repo": "SR-Main",
       "status": "live",
@@ -1072,10 +1072,12 @@
       ],
       "tools": [
         "spend_ledger",
-        "spend_correct"
+        "spend_correct",
+        "money_plan",
+        "money_mark"
       ],
       "keywords": [
-        "\\bspen(?:d|t|ding)\\b|\\bhow\\s+much\\s+(?:did|have)\\s+i\\s+(?:paid|pay|spent|spend)\\b|\\bmy\\s+(?:bank|card)\\s+(?:statement|spending)\\b|\\bpaypal\\b|\\btransactions?\\b|\\bsubscriptions?\\b|\\bdirect\\s+debits?\\b|\\bstanding\\s+orders?\\b|\\brefund(?:s|ed)?\\b|\\breceipts?\\b|\\bpaid\\s+(?:for|to|by|via|through)\\b|\\bcharged?\\s+(?:me|to|for)\\b|\\bmy\\s+(?:bills?|outgoings|payments?|purchases)\\b|\\b(?:bought|buy)\\b.*\\b(?:last|this)\\s+(?:week|month|year)\\b"
+        "\\bspen(?:d|t|ding)\\b|\\bhow\\s+much\\s+(?:did|have)\\s+i\\s+(?:paid|pay|spent|spend)\\b|\\bmy\\s+(?:bank|card)\\s+(?:statement|spending)\\b|\\bpaypal\\b|\\btransactions?\\b|\\bsubscriptions?\\b|\\bdirect\\s+debits?\\b|\\bstanding\\s+orders?\\b|\\brefund(?:s|ed)?\\b|\\breceipts?\\b|\\bpaid\\s+(?:for|to|by|via|through)\\b|\\bcharged?\\s+(?:me|to|for)\\b|\\bmy\\s+(?:bills?|outgoings|payments?|purchases)\\b|\\b(?:bought|buy)\\b.*\\b(?:last|this)\\s+(?:week|month|year)\\b|\\b(?:can|could)\\s+(?:i|we)\\s+afford\\b|\\bsave\\s+(?:\\w+\\s+)?money\\b|\\bsav(?:e|ing)\\s+on\\s+(?:my|our|the)\\b|\\b(?:my|our)\\s+(?:debts?|savings|budget|mortgage|pensions?|net\\s+worth|overdraft)\\b|\\b(?:un)?til\\s+pay\\s*day\\b|\\b(?:retire(?:ment)?|pension)\\b.*\\b(?:track|enough|forecast)\\b|\\bpa(?:y|id)\\s+off\\b.*\\b(?:loan|card|debts?)\\b|\\b(?:loan|card|debts?)\\b.*\\b(?:paid\\s+off|cleared)\\b|\\bwhere\\s+should\\s+(?:i|we)\\s+(?:put|invest)\\b.*\\b(?:money|savings)\\b|\\b(?:better|cheaper)\\s+(?:deal|tariff|savings\\s+rate)\\b"
       ],
       "domain": "finance",
       "pages": [

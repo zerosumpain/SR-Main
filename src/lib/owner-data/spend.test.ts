@@ -10,7 +10,7 @@ vi.mock('./ledger.server', () => ({
 }));
 const post = vi.hoisted(() => vi.fn());
 vi.mock('$lib/server/extracted-app', () => ({ postToExtracted: post }));
-import { askSpend, spendTool } from './spend.server';
+import { askPlan, askSpend, markPlan, spendTool } from './spend.server';
 
 const now = new Date('2026-12-22T10:00:00Z');
 
@@ -68,5 +68,29 @@ describe('spend_ledger, when SR-Spend does not answer', () => {
   it('warns when the import has stopped', async () => {
     h.latest = '2026-10-30';
     for (const merchant of ['', 'groceries']) expect(await spendTool({ days: 60, merchant }, now)).toContain('WARNING: the newest bank line is from 2026-10-30');
+  });
+});
+
+describe('the money plan', () => {
+  beforeEach(() => post.mockReset());
+  it('passes on the view, and gives back the words and the page', async () => {
+    post.mockResolvedValueOnce({ text: 'It lasts.', path: '/projects/spend/ahead' });
+    expect(await askPlan('forecast')).toEqual({ text: 'It lasts.', url: '/projects/spend/ahead' });
+    expect(post).toHaveBeenCalledWith('spend', '/projects/spend/api/plan', { view: 'forecast' }, expect.anything());
+  });
+  it('keeps an answer to an idea, and closes or opens an alert', async () => {
+    post.mockResolvedValue({ text: 'Done.' });
+    await markPlan({ idea: 'twin-x', state: 'done' });
+    await markPlan({ alert: 'low-2027-01-20' });
+    await markPlan({ alert: 'low-2027-01-20', state: 'new' });
+    expect(post.mock.calls.map((c) => [c[1], c[2]])).toEqual([
+      ['/projects/spend/api/plan', { idea: 'twin-x', state: 'done' }],
+      ['/projects/spend/api/alerts', { op: 'close', id: 'low-2027-01-20' }],
+      ['/projects/spend/api/alerts', { op: 'open', id: 'low-2027-01-20' }],
+    ]);
+  });
+  it('throws what it said when it refused', async () => {
+    post.mockResolvedValueOnce({ error: 'there is no idea with that id' });
+    await expect(markPlan({ idea: 'x', state: 'done' })).rejects.toThrow('no idea with that id');
   });
 });

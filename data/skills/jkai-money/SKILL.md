@@ -22,13 +22,37 @@ mappings, UK tax, SIPP/ISA planning, deploying a monthly finance workflow —
 load `financial-planning`, which carries the endpoints, response shapes and
 quirks.
 
+## Spending, and what comes next
+
+Two tools answer most money questions in one call, already added up:
+
+- **`spend_ledger`**: money already spent or received. Every bank, card and
+  PayPal payment once, with its shop and category. First for any "how much",
+  "what did I buy", "which subscriptions".
+- **`money_plan`**: money from here on. Whether the account lasts to payday, the
+  year ahead, ways to save, offers found on the market, debts, this month
+  against its limits, what is owned and owed, investing, pensions. First for
+  "can I afford", "how do I save", "what should I do with", "when will it be
+  paid off".
+
+Quote their figures as given, with what they assume, and link the page. When he
+answers an idea or has heard enough of an alert, keep that with `money_mark`. It
+switches, cancels and pays nothing.
+
+An offer is **found, not checked**: give its day and its page. Everything about
+investing and pensions is a figure and a general rule, **never regulated
+advice**. Do not name an investment to buy, and never suggest moving a pension
+that promises an income.
+
+The rails below are for what the ledger says it does not hold.
+
 ## The rule
 
 > A named merchant, a card charge, a subscription, a refund or a mystery
 > payment is answered from **transaction data**. Email is the fallback, used
 > only when the purchase was made on a rail that is not connected.
 
-**Start with `api_integration_list`.** It is an essential tool — directly
+**When `spend_ledger` does not hold the payment, start with `api_integration_list`.** It is an essential tool — directly
 visible, no `jkai_extended` round-trip — and it tells you what is already
 recorded and callable. Then `api_integration_call` with the key it gives you.
 
@@ -72,7 +96,7 @@ exist.
 
 ## When to yield
 
-- Spend analysis, budgets, tax, pensions, renewals → `financial-planning`.
+- Tax and the detail behind a plan → `financial-planning`, after `money_plan`.
 - A receipt that genuinely only exists as an email (a purchase on an
   unconnected rail) → `jkai-gmail`, *after* the rails have come back empty, and
   say that is what you are doing.

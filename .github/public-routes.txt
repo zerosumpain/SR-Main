@@ -44,6 +44,7 @@
 /api/internal/spend/deals
 /api/internal/spend/lookup
 /api/internal/spend/mail
+/api/internal/spend/market
 /api/internal/spend/paypal
 /api/jkai/cors/[...url]
 /api/landing/hero-media

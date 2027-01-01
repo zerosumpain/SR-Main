@@ -34,11 +34,13 @@ import {
   fromDirectDebit,
   fromStandingOrder,
   fromTrueLayerAccount,
+  fromTrueLayerBalance,
   fromTrueLayerCard,
   fromTrueLayerTx,
   halveRange,
   sliceRange,
   windowFor,
+  type Balance,
   type Commitment,
   type SpendSource,
   type SpendTx,
@@ -50,6 +52,8 @@ export interface SpendLoad {
   sources: SpendSource[];
   txs: SpendTx[];
   commitments: Commitment[];
+  /** What each source holds, or for a card owes. A source the bank gives none for is left out. */
+  balances: Balance[];
   /** Partial failures: one card unreadable, direct debits unsupported, a slice cut. */
   warnings: string[];
   /** Nothing could be read at all. */
@@ -198,6 +202,12 @@ async function commitmentsFor(source: SpendSource, psuIp: string | null): Promis
   return { list, failed };
 }
 
+async function balanceOf(source: SpendSource, psuIp: string | null): Promise<Balance | null> {
+  const base = source.kind === 'card' ? '/data/v1/cards' : '/data/v1/accounts';
+  const { results } = await get({ path: `${base}/${encodeURIComponent(source.id)}/balance`, psuIp });
+  return results[0] ? fromTrueLayerBalance(results[0], source.id, new Date().toISOString()) : null;
+}
+
 export async function loadSpend(opts: { days: number; fresh?: boolean; psuIp: string | null; now?: Date }): Promise<SpendLoad> {
   const hit = cache.get(opts.days);
   if (!opts.fresh && hit && Date.now() - hit.at < CACHE_MS) return hit.value;
@@ -211,6 +221,7 @@ export async function loadSpend(opts: { days: number; fresh?: boolean; psuIp: st
     sources: [],
     txs: [],
     commitments: [],
+    balances: [],
     warnings,
     error,
     authDead,
@@ -240,6 +251,7 @@ export async function loadSpend(opts: { days: number; fresh?: boolean; psuIp: st
   // ── Transactions and scheduled payments, sources side by side.
   let txs: SpendTx[] = [];
   const commitments: Commitment[] = [];
+  const balances: Balance[] = [];
   let authDead = false;
   // Where each source's history begins; the window starts at the latest of them.
   const starts: string[] = [];
@@ -259,6 +271,14 @@ export async function loadSpend(opts: { days: number; fresh?: boolean; psuIp: st
         const { list, failed } = await commitmentsFor(s, opts.psuIp);
         commitments.push(...list);
         if (failed.length) warnings.push(`${s.name}: the bank did not return ${failed.join(' or ')}.`);
+      }
+      // A balance is asked for last and never decides whether the link is dead:
+      // without one the ledger is whole and only the forecast loses its start.
+      try {
+        const b = await balanceOf(s, opts.psuIp);
+        if (b) balances.push(b);
+      } catch (e) {
+        warnings.push(`${s.name}: the bank did not return a balance (${msg(e)}).`);
       }
     }),
   );
@@ -283,6 +303,7 @@ export async function loadSpend(opts: { days: number; fresh?: boolean; psuIp: st
     sources,
     txs: txs.sort((a, b) => b.ts.localeCompare(a.ts)),
     commitments,
+    balances,
     warnings,
     error: null,
     authDead,

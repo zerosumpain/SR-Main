@@ -46,6 +46,18 @@ export interface SpendTx {
   kind: string;
 }
 
+export interface Balance {
+  sourceId: string;
+  /** An account: what is in it, below nought when overdrawn. A card: what is owed on it. */
+  currentMinor: number;
+  availableMinor: number | null;
+  /** An arranged overdraft, or a card's credit limit. */
+  limitMinor: number | null;
+  currency: string;
+  /** When the bank was asked. */
+  at: string;
+}
+
 export interface Commitment {
   sourceId: string;
   type: 'Direct debit' | 'Standing order';
@@ -267,5 +279,21 @@ export function windowFor(now: Date, days: number): { from: string; to: string }
   return {
     from: dayFmt.format(new Date(now.getTime() - (days - 1) * 86_400_000)),
     to: dayFmt.format(now),
+  };
+}
+
+const signedMinor = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? Math.round(v * 100) : null);
+
+/** `/accounts/{id}/balance` and `/cards/{id}/balance`: one result, the same names but for the limit. */
+export function fromTrueLayerBalance(raw: Record<string, unknown>, sourceId: string, at: string): Balance | null {
+  const currentMinor = signedMinor(raw.current);
+  if (currentMinor === null) return null;
+  return {
+    sourceId,
+    currentMinor,
+    availableMinor: signedMinor(raw.available),
+    limitMinor: signedMinor(raw.credit_limit) ?? signedMinor(raw.overdraft),
+    currency: str(raw.currency) || 'GBP',
+    at,
   };
 }

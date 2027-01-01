@@ -95,6 +95,7 @@ describe('capability manifest drift guards', () => {
     for (const q of [
       'how much did I spend on groceries last month', 'what did I buy on PayPal this week', 'show my recent transactions', 'which subscriptions am I paying for',
       'did I get a refund from Amazon', 'what are my direct debits', 'have I been charged for Netflix twice', 'how much have I paid to Octopus', 'find the receipt for the headphones',
+      'can we afford a new boiler in March', 'how can I save money on my bills', 'will I have enough until payday', 'am I on track with my pension', 'when will my loan be paid off', 'is there a cheaper tariff for our energy',
     ])
       expect(rankCapabilities(q)[0]?.entry.id, q).toBe('money');
     expect(rankCapabilities('call the TrueLayer API')[0]?.entry.id).toBe('apis');

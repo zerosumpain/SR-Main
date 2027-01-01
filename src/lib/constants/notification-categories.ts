@@ -202,6 +202,19 @@ export const NOTIFICATION_CATEGORIES: readonly NotificationCategory[] = [
     minIntervalSeconds: 0,
   },
   {
+    id: 'money',
+    label: 'Money',
+    description: 'The account heading too low, an offer about to end, a saving worth taking, and a round-up on Sunday. iPhone only.',
+    // Phone only: each one carries a balance or a bill, and a tap opens the
+    // page behind the sign-in. Switch WhatsApp on in settings to have both.
+    whatsapp: false,
+    native: true,
+    // SR-Spend decides what is worth saying and how often, and remembers what
+    // has been said ($lib/server/notify/money-watch): a floor here would only
+    // swallow the second of two different things.
+    minIntervalSeconds: 0,
+  },
+  {
     id: 'wildmind',
     label: 'Wildmind',
     description: 'When JKai or Wren dies, whatever level you have set. And once a day, without a sound, the best thing they invented. iPhone only.',

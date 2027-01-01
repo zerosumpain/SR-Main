@@ -25,11 +25,14 @@ import { register } from '$lib/tools/registry-internal';
 import { refuseUnlessOwner } from '$lib/tools/tools/owner-only';
 import { diaryTool } from './diary.server';
 import { ownerRead } from './owner-read';
-import { askSpend, fixSpend } from './spend.server';
+import { askPlan, askSpend, fixSpend, markPlan } from './spend.server';
 import './coach-chat-tools';
 import { MOVEMENT_SECTIONS } from './household';
 import { DAILY_METRICS } from './household-daily';
 import { HUB_SECTIONS, activitiesTool, healthHubTool, healthSeriesDescription, healthSeriesTool } from './health.server';
+
+/** SR-Spend's own list ($lib/plan/say there). It answers a view it does not know with the ones it does. */
+const PLAN_VIEWS = ['overview', 'forecast', 'year', 'savings', 'offers', 'debts', 'budget', 'worth', 'invest', 'pension', 'alerts'] as const;
 
 register({
   name: 'spend_ledger',
@@ -109,6 +112,67 @@ register({
       return { success: true, data: { text: done.text, url: '/projects/spend', ...(done.id ? { undo: { action: 'undo', id: done.id } } : {}) } };
     } catch (err) {
       return { success: false, error: `Nothing was corrected: ${err instanceof Error ? err.message : String(err)}`.slice(0, 700) };
+    }
+  },
+});
+
+register({
+  name: 'money_plan',
+  description:
+    "The household's money from here on, worked out from the ledger and what the owner has filled in: whether the account lasts to payday, the year ahead, ways to save and what each is worth, offers on the market, debts and the quickest way out, this month against its limits, what is owned and owed, where a spare pound goes, and pensions. Use it for \"can I afford\", \"how much will I have\", \"how can I save\", \"what should I do with\", \"when will it be paid off\", \"am I on track to retire\". For money already spent use spend_ledger. Every figure is already worked out: quote it with what it assumes and give the page link. Ideas and general rules, never regulated advice: do not tell him to buy a named investment or to move a pension. Read-only.",
+  parameters: {
+    type: 'object',
+    properties: {
+      view: {
+        type: 'string',
+        enum: [...PLAN_VIEWS],
+        description: 'overview (default): the lot in brief. forecast: the balance to payday and what is due. year: month by month. savings: every idea, with its id. offers: what was found on the market and when. debts. budget: this month against its limits. worth: owned less owed. invest: where the next pound goes. pension. alerts: what he has been told, with ids.',
+      },
+    },
+    required: [],
+  },
+  category: 'Money',
+  toolset: 'money',
+  effect: 'read',
+  surfaces: ['chat', 'app'],
+  handler: async (args, ctx) => {
+    const refused = refuseUnlessOwner('money_plan', ctx);
+    if (refused) return refused;
+    try {
+      const { text, url } = await askPlan(args?.view);
+      return { success: true, data: { label: "The household's money plan", text, url: url ?? '/projects/spend' } };
+    } catch (err) {
+      return { success: false, error: `The money plan could not be read: ${err instanceof Error ? err.message : String(err)}`.slice(0, 400) };
+    }
+  },
+});
+
+register({
+  name: 'money_mark',
+  description:
+    'Record his answer to something the money plan raised. For a way to save, give its id from money_plan (view savings) and a state: doing, done, no (not for him) or new (put it back). For an alert he does not want again, give its id from money_plan (view alerts). It only keeps a note: it switches, cancels, moves and pays nothing. Only when he says so.',
+  parameters: {
+    type: 'object',
+    properties: {
+      idea: { type: 'string', description: 'The id of a way to save.' },
+      alert: { type: 'string', description: 'The id of an alert to close. With state new, it is opened again.' },
+      state: { type: 'string', enum: ['doing', 'done', 'no', 'new'], description: 'What he said about it.' },
+    },
+    required: [],
+  },
+  category: 'Money',
+  toolset: 'money',
+  effect: 'mutate',
+  confirm: 'light',
+  surfaces: ['chat', 'app'],
+  handler: async (args, ctx) => {
+    const refused = refuseUnlessOwner('money_mark', ctx);
+    if (refused) return refused;
+    try {
+      const { text } = await markPlan(args ?? {});
+      return { success: true, data: { text, url: args?.alert ? '/projects/spend/alerts' : '/projects/spend/save' } };
+    } catch (err) {
+      return { success: false, error: `Nothing was marked: ${err instanceof Error ? err.message : String(err)}`.slice(0, 400) };
     }
   },
 });

@@ -18,14 +18,13 @@ const HOLD_MS = 24 * 3600_000;
 const CONCURRENCY = 3;
 const held = new Map<string, { at: number; value: DealResult }>();
 
-/** Same supplier, kind and price band → same answer for a day. */
 /**
- * Open a deal's page and check it names the provider. The guarded fetch pins
+ * Open an offer's page and check it names the provider. The guarded fetch pins
  * DNS to a public address and re-checks every redirect, so a link the model
  * wrote cannot reach anything on this machine or its network. Anything but a
  * readable HTML page that names the provider counts as unproven.
  */
-async function pageBacksDeal(d: Deal): Promise<boolean> {
+export async function pageBacks(d: { url: string; provider: string }): Promise<boolean> {
   try {
     const res = await guardedPublicFetch(d.url, {
       timeoutMs: 8_000,
@@ -40,30 +39,34 @@ async function pageBacksDeal(d: Deal): Promise<boolean> {
   }
 }
 
+/** One question to the live web, with the pages the search says it used. */
+export async function askTheWeb(system: string, prompt: string) {
+  const [{ groundedCompletion }, { groundedRoute }, models] = await Promise.all([
+    import('$lib/deepdive/ai'),
+    import('$lib/deepdive/grounding'),
+    import('$lib/server/models/workload-settings'),
+  ]);
+  const chat = await models.resolveChatTurnModel();
+  const model =
+    chat.provider === 'codex'
+      ? chat.modelId.startsWith('codex/')
+        ? chat.modelId
+        : `codex/${chat.modelId}`
+      : (await models.resolveResearchFastModel()).modelId;
+  return withActivity('research-fast', () => groundedCompletion(system, prompt, { mode: groundedRoute('fast', model), model, maxTokens: 1200 }));
+}
+
+/** Same supplier, kind and price band → same answer for a day. */
 const holdKey = (c: DealCandidate) => `${c.kind}|${c.name.toLowerCase()}|${Math.round(c.monthlyMinor / 100)}`;
 
 async function researchOne(c: DealCandidate, now: Date): Promise<DealResult> {
   const base = { key: c.key, kind: c.kind, name: c.name, monthlyMinor: c.monthlyMinor, foundAt: now.toISOString() };
   try {
-    const [{ groundedCompletion }, { groundedRoute }, models] = await Promise.all([
-      import('$lib/deepdive/ai'),
-      import('$lib/deepdive/grounding'),
-      import('$lib/server/models/workload-settings'),
-    ]);
-    const chat = await models.resolveChatTurnModel();
-    const model =
-      chat.provider === 'codex'
-        ? chat.modelId.startsWith('codex/')
-          ? chat.modelId
-          : `codex/${chat.modelId}`
-        : (await models.resolveResearchFastModel()).modelId;
-    const { text, citations } = await withActivity('research-fast', () =>
-      groundedCompletion(DEALS_SYSTEM, dealPrompt(c, now), { mode: groundedRoute('fast', model), model, maxTokens: 1200 }),
-    );
+    const { text, citations } = await askTheWeb(DEALS_SYSTEM, dealPrompt(c, now));
     const read = readDeals(text, citations);
     if (!read) return { ...base, summary: '', deals: [], sources: [], dropped: 0, error: 'The search answered in a form that could not be read.' };
     // Deals whose page the search did not cite: open the page and look.
-    const checked = await Promise.all(read.unchecked.map(async (d) => ((await pageBacksDeal(d)) ? d : null)));
+    const checked = await Promise.all(read.unchecked.map(async (d) => ((await pageBacks(d)) ? d : null)));
     const opened = checked.filter((d): d is Deal => d !== null);
     const deals = [...read.deals, ...opened];
     const sources = [...read.sources];

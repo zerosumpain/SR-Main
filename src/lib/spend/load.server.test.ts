@@ -7,6 +7,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 const calls: string[] = [];
 let oldest = '2026-09-22'; // the bank's earliest open day
 let dead = false;
+let balance: 'ok' | 'refused' = 'ok';
 
 vi.mock('$lib/tools/tools/apis', () => ({
   callCatalogApi: vi.fn(async ({ path, query }: { path: string; query?: { from: string; to: string } }) => {
@@ -14,6 +15,7 @@ vi.mock('$lib/tools/tools/apis', () => ({
     if (dead) return { success: false, error: 'HTTP 401', data: { status: 401 } };
     if (path === '/data/v1/accounts') return { success: true, data: { status: 200, json: { results: [{ account_id: 'acc', display_name: 'Current', account_type: 'TRANSACTION', currency: 'GBP' }] } } };
     if (path === '/data/v1/cards') return { success: true, data: { status: 200, json: { results: [] } } };
+    if (path.endsWith('/balance')) return balance === 'ok' ? { success: true, data: { status: 200, json: { results: [{ currency: 'GBP', current: -12.5, available: 487.5, overdraft: 500 }] } } } : { success: false, error: 'HTTP 403', data: { status: 403 } };
     if (path.endsWith('/transactions')) {
       if (query!.from < oldest) return { success: false, error: 'HTTP 403', data: { status: 403, json: { error: 'sca_exceeded' } } };
       return {
@@ -32,6 +34,7 @@ beforeEach(() => {
   calls.length = 0;
   oldest = '2026-09-22';
   dead = false;
+  balance = 'ok';
   clearSpendCache();
 });
 
@@ -79,5 +82,21 @@ describe('loadSpend and the 90-day limit', () => {
     const r = await loadSpend({ days: 365, psuIp: null, now });
     expect(r.authDead).toBe(true);
     expect(r.error).toMatch(/Re-link/);
+  });
+});
+
+describe('what each account holds', () => {
+  it('comes back signed, in pence, with the overdraft as its limit', async () => {
+    const r = await loadSpend({ days: 90, psuIp: null, now });
+    expect(r.balances).toEqual([{ sourceId: 'acc', currentMinor: -1250, availableMinor: 48750, limitMinor: 50000, currency: 'GBP', at: expect.any(String) }]);
+  });
+  it('is only missed when the bank refuses it: the ledger stands and the link is not called dead', async () => {
+    balance = 'refused';
+    const r = await loadSpend({ days: 90, psuIp: null, now });
+    expect(r.balances).toEqual([]);
+    expect(r.txs.length).toBeGreaterThan(0);
+    expect(r.authDead).toBe(false);
+    expect(r.error).toBeNull();
+    expect(r.warnings.join(' ')).toMatch(/did not return a balance/);
   });
 });
