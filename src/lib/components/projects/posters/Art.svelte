@@ -95,8 +95,8 @@
     {/each}
     <g class="a-climb"><path d="M34 98L38 78L78 38L90 50L50 90Z" fill="var(--c-orange)" /><path d="M34 98L38 78L50 90Z" fill="var(--c-paper)" /></g>
   {:else if of === 'jkai-3d'}
-    <path d="M78 62L92 22L122 10L152 22L164 62L158 112L122 142L86 112Z" fill="var(--c-orange)" /><path d="M78 62L92 22L122 10L122 142L86 112Z" fill="var(--c-pale)" />
-    <path d="M74 58L84 20L118 2L160 16L170 58L154 34L92 34Z" fill="var(--c-ink)" /><path d="M82 92L122 84L162 92L158 112L122 142L86 112Z" fill="var(--c-deep)" />
+    <path d="M78 62L92 22L122 10L152 22L164 62L158 112L136 132H108L86 112Z" fill="var(--c-orange)" /><path d="M78 62L92 22L122 10V132H108L86 112Z" fill="var(--c-pale)" />
+    <path d="M74 58L84 20L118 2L160 16L170 58L154 34L92 34Z" fill="var(--c-ink)" /><path d="M79 70L90 90L106 96L122 90L138 96L154 90L165 70L160 112L138 134H106L84 112Z" fill="var(--c-ink)" />
     <path d="M86 54H116L110 74H92ZM128 54H158L152 74H134ZM116 58H128" fill="var(--c-paper)" stroke="var(--c-ink)" stroke-width="5" />
     <path class="a-talk" d="M104 104H140L122 118Z" fill="var(--c-paper)" />
   {:else if of === 'airspace'}
