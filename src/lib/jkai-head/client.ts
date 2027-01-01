@@ -248,7 +248,7 @@ export function runHead(CFG: HeadConfig): void {
     // Left holding for hours, he starts to look it.
     return s.at && Date.now() - Date.parse(s.at) > HELD_LONG ? 'worried' : 'asking';
   }
-  const KEEP = new Set(['wrap', 'out', 'pop', 'upset']);
+  const KEEP = new Set(['wrap', 'out', 'pop', 'upset', 'deep']);
   function wear(mood: Mood) {
     const now = turn && turn.till > Date.now() ? turn.mood : mood;
     if (wrap.dataset.mood === now) return;
@@ -256,6 +256,7 @@ export function runHead(CFG: HeadConfig): void {
     for (const c of [...wrap.classList]) if (!KEEP.has(c)) wrap.classList.remove(c);
     wrap.classList.add(now);
     glance(now === 'thinking' ? 2.2 : 0, now === 'thinking' ? -2.4 : 0);
+    tell({ mood: now });
   }
   function perform(mood: Mood, ms: number, then?: () => void) {
     if (still.matches) {
@@ -302,12 +303,108 @@ export function runHead(CFG: HeadConfig): void {
       const dx = e.clientX - (r.left + r.width / 2);
       const dy = e.clientY - (r.top + r.height / 2);
       const far = Math.hypot(dx, dy);
-      if (far < 260) glance((dx / Math.max(far, 40)) * 2.6, (dy / Math.max(far, 40)) * 2.2);
-      else if (near) glance(0, 0);
+      if (far < 260) {
+        glance((dx / Math.max(far, 40)) * 2.6, (dy / Math.max(far, 40)) * 2.2);
+        tell({ look: [dx / Math.max(far, 40), -dy / Math.max(far, 40)] });
+      } else if (near) {
+        glance(0, 0);
+        tell({ look: [0, 0] });
+      }
       near = far < 260;
     },
     { passive: true },
   );
+  // ── The same head in 3D ──
+  // Drawn by the JKai in 3D app's own script (SR-JKai-3D src/corner), on a thread of
+  // its own, once the page has settled. The drawn face is there first and stays
+  // unless the other has shown itself: an old browser, a small or slow machine,
+  // saved data, less movement asked for, or that app being down all end there.
+  const FLAT = 'sr-jkai-head-flat';
+  /** `always` draws him however slow it is, `never` not at all; otherwise when it may be tried again. */
+  const flat = () => {
+    try {
+      return localStorage.getItem(FLAT) ?? '';
+    } catch {
+      return '';
+    }
+  };
+  let deep: Worker | null = null;
+  let deepAsked = false;
+  let deepRuns = false;
+  const tell = (what: object, moved: Transferable[] = []) => deep?.postMessage(what, moved);
+  function flatten(forNow = false) {
+    deep?.terminate();
+    deep = null;
+    wrap.classList.remove('deep');
+    hole.querySelector('canvas')?.remove();
+    if (forNow) return;
+    try {
+      // Too much for this machine: not again for a week.
+      localStorage.setItem(FLAT, String(Date.now() + 7 * 86_400_000));
+    } catch {
+      /* asked again next time */
+    }
+  }
+  function deepen() {
+    const how = flat();
+    const nav = navigator as Navigator & { connection?: { saveData?: boolean }; deviceMemory?: number };
+    const small = (nav.hardwareConcurrency || 8) < 4 || (nav.deviceMemory ?? 8) < 4 || nav.connection?.saveData;
+    if (deepAsked || still.matches || how === 'never' || Number(how) > Date.now() || (how !== 'always' && small)) return;
+    if (!('transferControlToOffscreen' in HTMLCanvasElement.prototype)) return;
+    deepAsked = true;
+    let waited = false;
+    const begin = async (): Promise<void> => {
+      // On the front page the rest of him may be a moment behind, and then he is out.
+      if (location.pathname === '/' && !w.__srJkaiBody && !waited) {
+        waited = true;
+        window.setTimeout(() => void begin(), 8000);
+        return;
+      }
+      // Out on the front page, or away, by now: asked again when he is back in the ring.
+      if (wrap.hidden || out) {
+        deepAsked = false;
+        return;
+      }
+      const at = await read<{ v: number; src: string }>('/projects/jkai-3d/corner');
+      if (at.body?.v !== 1 || !at.body.src.startsWith('/projects/jkai-3d/') || !host.isConnected) return;
+      const canvas = el('canvas', '');
+      canvas.setAttribute('aria-hidden', 'true');
+      hole.append(canvas);
+      try {
+        deep = new Worker(at.body.src);
+        deep.onerror = () => flatten(true);
+        deep.onmessage = (e) => {
+          if (e.data === 'ready') wrap.classList.add('deep');
+          else if (e.data === 'tired') flatten();
+        };
+        const paper = canvas.transferControlToOffscreen();
+        tell({ canvas: paper, size: 56, ratio: devicePixelRatio || 1, patient: how === 'always', mood: wrap.dataset.mood }, [paper]);
+        deepRuns = false;
+        rest();
+      } catch {
+        flatten(true);
+      }
+    };
+    // Nothing of his starts until the page has finished and gone quiet.
+    const quiet = () => {
+      // Safari has no requestIdleCallback.
+      if (typeof w.requestIdleCallback === 'function') requestIdleCallback(() => void begin(), { timeout: 8000 });
+      else window.setTimeout(() => void begin(), 2500);
+    };
+    if (document.readyState === 'complete') quiet();
+    else window.addEventListener('load', quiet, { once: true });
+  }
+  /** He is only drawn while he can be seen. */
+  function rest() {
+    const on = !wrap.hidden && !out && document.visibilityState === 'visible';
+    if (on) deepen();
+    if (!deep || on === deepRuns) return;
+    deepRuns = on;
+    tell({ run: on });
+  }
+  document.addEventListener('visibilitychange', rest);
+  still.addEventListener('change', () => still.matches && flatten(true));
+
   head.addEventListener('pointerenter', () => {
     if (!open && awake() && !turn) perform('telling', 1200);
   });
@@ -372,6 +469,7 @@ export function runHead(CFG: HeadConfig): void {
     const waiting = says.filter((x) => x.kind !== 'dream').length;
     count.textContent = waiting ? String(waiting) : '';
     attend();
+    rest();
     if (!open) return;
     fill(s);
     const when = s && ago(s.at);
@@ -408,6 +506,7 @@ export function runHead(CFG: HeadConfig): void {
     arriving = 0;
     if (!out) return;
     out = false;
+    rest();
     wrap.classList.remove('out');
     wrap.classList.add('pop');
     window.setTimeout(() => {
@@ -586,6 +685,7 @@ export function runHead(CFG: HeadConfig): void {
       // Signed out, or somebody else now: stop, and leave nothing on the screen.
       if (mine.status === 401 || mine.status === 403) {
         says = [];
+        flatten(true);
         host.remove();
         return;
       }
@@ -687,7 +787,10 @@ const CSS = `
 .face{position:relative;width:56px;height:56px;padding:0;border:0;border-radius:50%;background:#ede4d4;cursor:pointer;box-shadow:0 0 0 2px #e8863a,0 6px 20px rgba(0,0,0,.3)}
 .dreaming .face,.thinking .face,.resting .face{box-shadow:0 0 0 2px #2f8f86,0 6px 20px rgba(0,0,0,.3)}
 .hole{position:absolute;inset:0;overflow:hidden;border-radius:50%}
-.hole svg{display:block;width:100%;height:100%}
+.hole svg,.hole canvas{display:block;width:100%;height:100%}
+.hole canvas{position:absolute;inset:0;visibility:hidden}
+.deep .hole canvas{visibility:visible}
+.deep .hole svg,.out .hole canvas{visibility:hidden}
 .gone{display:none}
 .out .hole{background:#1f1711}
 .out .hole svg,.out .puff{display:none!important}
@@ -756,7 +859,7 @@ const CSS = `
 @media (prefers-reduced-motion:no-preference){
 .face{animation:jk-in .35s ease-out}
 .card{animation:jk-card .18s ease-out;transform-origin:100% 100%}
-.pop .hole svg{animation:jk-pop .5s cubic-bezier(.2,1.5,.4,1)}
+.pop .hole svg,.pop .hole canvas{animation:jk-pop .5s cubic-bezier(.2,1.5,.4,1)}
 .dots i,.thinking .gone i{animation:jk-dot 1.2s ease-in-out infinite}
 .dots i:nth-child(2),.gone i:nth-child(2){animation-delay:.15s!important}
 .dots i:nth-child(3),.gone i:nth-child(3){animation-delay:.3s!important}
