@@ -76,6 +76,19 @@ export const PROJECT_CARDS: ProjectCard[] = [
   },
 
   {
+    key: 'jkai-3d',
+    href: '/projects/jkai-3d',
+    label: 'Meet JKai',
+    kind: 'Tool',
+    tag: 'Interactive · 3D · Speech',
+    title: 'JKai in 3D — Thirty Muscles and Something to Say',
+    blurb:
+      "I gave JKai a head. Type something, choose how he feels about it, and he says it. Nothing on his face is a stored expression: thirty kinds of muscle pull one low-poly skin, and speech, feelings, glances and blinks all go through them. Take the skin off to watch them work, or pull one yourself while he's talking.",
+    chips: 'three.js · Pocket TTS · facial muscles · 23 feelings',
+    separateApp: true,
+  },
+
+  {
     key: 'airspace',
     href: '/projects/airspace',
     label: 'Open Airspace',

@@ -94,6 +94,11 @@
       <rect x={24 + i * 40} y={104 - i * 24} width="8" height="24" fill="var(--c-ink)" />
     {/each}
     <g class="a-climb"><path d="M34 98L38 78L78 38L90 50L50 90Z" fill="var(--c-orange)" /><path d="M34 98L38 78L50 90Z" fill="var(--c-paper)" /></g>
+  {:else if of === 'jkai-3d'}
+    <path d="M78 62L92 22L122 10L152 22L164 62L158 112L122 142L86 112Z" fill="var(--c-orange)" /><path d="M78 62L92 22L122 10L122 142L86 112Z" fill="var(--c-pale)" />
+    <path d="M74 58L84 20L118 2L160 16L170 58L154 34L92 34Z" fill="var(--c-ink)" /><path d="M82 92L122 84L162 92L158 112L122 142L86 112Z" fill="var(--c-deep)" />
+    <path d="M86 54H116L110 74H92ZM128 54H158L152 74H134ZM116 58H128" fill="var(--c-paper)" stroke="var(--c-ink)" stroke-width="5" />
+    <path class="a-talk" d="M104 104H140L122 118Z" fill="var(--c-paper)" />
   {:else if of === 'airspace'}
     <path d="M0 122L120 92L240 122L120 152Z" fill="var(--c-deep)" />
     {#each [0, 1, 2, 3] as i (i)}<path d="M-10 {86 - i * 9}L250 {22 - i * 9}" stroke="var(--c-pale)" stroke-width="3" />{/each}
@@ -146,12 +151,14 @@
   .a-stroll { animation: pa-stroll 9s ease-in-out infinite alternate; }
   .a-slip { transform-origin: 177px 70px; animation: pa-slip 4s ease-in-out infinite; }
   .a-climb { animation: pa-climb 8s steps(4, jump-none) infinite alternate; }
+  .a-talk { transform-origin: 122px 104px; animation: pa-talk 1.4s steps(4) infinite alternate; }
   .a-fly { offset-path: path('M120 116C96 84 70 96 44 62S96 34 120 116'); animation: pa-route 11s linear infinite; }
   .a-route { offset-path: path('M14 118C52 118 50 66 88 66S126 100 160 88S186 26 230 24'); animation: pa-route 9s ease-in-out infinite alternate; }
   .a-draw { offset-path: path('M42 104C62 28 84 28 92 74S118 122 134 74S170 26 196 44'); offset-rotate: 0deg; animation: pa-route 8s ease-in-out infinite alternate; }
   .a-cell { animation: pa-cell 7.2s steps(1) infinite; }
   .a-key { animation: pa-key 5s cubic-bezier(0.5, 0, 0.3, 1) infinite; }
   .a-lift { animation: pa-lift 6s ease-in-out infinite; }
+  @keyframes pa-talk { from { transform: scaleY(0.25); } to { transform: scaleY(1); } }
   @keyframes pa-turn { to { transform: rotate(1turn); } }
   @keyframes pa-down { to { transform: translateY(100px); } }
   @keyframes pa-blink { 0% { opacity: 0.3; } 14%, to { opacity: 1; } }

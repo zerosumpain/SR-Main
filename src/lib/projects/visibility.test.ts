@@ -231,6 +231,14 @@ describe('public-by-default static key (national-curriculum)', () => {
   });
 });
 
+describe('public-by-default static key (jkai-3d)', () => {
+  // A talking head with an actor's voice; nothing a visitor types is kept.
+  it('is a static key that defaults public with no project_visibility row', () => {
+    expect(isStaticProjectKey('jkai-3d')).toBe(true);
+    expect(isProjectPublic({}, 'jkai-3d')).toBe(true);
+  });
+});
+
 describe('public-by-default static key (airspace)', () => {
   // Airspace draws an openly licensed archive of aircraft broadcasts.
   it('is a static key that defaults public with no project_visibility row', () => {

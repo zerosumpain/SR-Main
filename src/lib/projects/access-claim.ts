@@ -49,6 +49,7 @@ export const PROJECT_AUDIENCES: Readonly<Record<string, string>> = Object.freeze
   'sr-linework': 'linework',
   'sr-national-curriculum': 'national-curriculum',
   'sr-airspace': 'airspace',
+  'sr-jkai-3d': 'jkai-3d',
 });
 
 export type ProjectAccess = 'public' | 'owner' | 'share' | 'none';

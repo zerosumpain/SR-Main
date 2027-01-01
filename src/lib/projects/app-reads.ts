@@ -55,6 +55,7 @@ export const APPS_NOT_READ: Readonly<Record<string, string>> = {
   spend: 'Has tools of its own (spend_ledger, spend_correct, money_plan and money_mark), which add the figures up properly.',
   'scribe-bridge': 'Its pages can hold handwritten work notes, which must not be sent to a model.',
   mentor: 'Private to him, behind a passphrase nothing here has. What is said there stays there.',
+  'jkai-3d': 'A talking head drawn in the browser: there is nothing on its pages to read.',
   spine: 'It holds a part only he sees, so for him it draws itself in his browser and its pages come back empty here.',
   hex: 'Switched off: nothing answers at its address.',
 };
