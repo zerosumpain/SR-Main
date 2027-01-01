@@ -17,6 +17,15 @@ describe('jkai’s head as a script', () => {
     expect(js).not.toMatch(/style=\\?"/);
   });
 
+  it('asks for the 3D head only from the app that has it, and only once the page is done', () => {
+    const js = headScript();
+    expect(js.match(/new Worker\(/g)).toHaveLength(1);
+    expect(js).toContain('/projects/jkai-3d/corner');
+    expect(js).toMatch(/requestIdleCallback/);
+    // No 3D engine in the script itself: it is on every page.
+    expect(js.length).toBeLessThan(60_000);
+  });
+
   it('is given to the owner, and to nobody else, nor while viewing as somebody', async () => {
     expect(await (await get()).text()).toContain('sr-jkai-head');
     expect(await (await get({ viewingAs: { email: 'x' } })).text()).not.toContain('sr-jkai-head');
