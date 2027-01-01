@@ -12,6 +12,9 @@ const matter = { id: 'mail:m1', cards: ['mail:m1'], title: 'Send the form back',
 const brief = vi.hoisted(() => ({ load: vi.fn() }));
 vi.mock('$lib/today/brief.server', () => ({ briefForMessage: brief.load }));
 
+const coach = vi.hoisted(() => ({ read: vi.fn() }));
+vi.mock('$lib/server/native-health-reads', () => ({ getNativeHealthRead: coach.read }));
+
 const { GET } = await import('./+server');
 
 const TOKEN = 'c'.repeat(48);
@@ -20,6 +23,7 @@ const original = env.JKAI_INVOKE_TOKEN;
 
 beforeEach(() => {
   mutableEnv.JKAI_INVOKE_TOKEN = TOKEN;
+  coach.read.mockResolvedValue({ brief: { day: '2026-10-01', checked: false, call: { word: 'Easy', line: '' }, verdict: { headline: null }, morning: { title: 'Easy, 40m', waiting: false, lines: [{ label: 'Last night', text: '5h asleep.' }, { label: 'Today', text: 'Go slower.' }] } } });
   brief.load.mockResolvedValue({ day: '2026-10-01', headline: 'One thing for today', written: 'jkai', matters: [matter], before: [], weighed: [{ id: 'private' }], refused: [], missing: [] });
 });
 
@@ -56,6 +60,18 @@ describe('GET /api/platform/daydream/briefing', () => {
 
   it('still answers when today’s brief cannot be made', async () => {
     brief.load.mockRejectedValue(new Error('no database'));
-    expect(await ((await call(TOKEN)) as Response).json()).toEqual({ ...briefing, brief: null });
+    expect(await ((await call(TOKEN)) as Response).json()).toMatchObject({ ...briefing, brief: null });
+  });
+
+  it('carries the coach’s lines word for word, and goes without when it isn’t answering', async () => {
+    const { training } = await ((await call(TOKEN)) as Response).json();
+    expect(training.day).toBe('2026-10-01');
+    expect(training.text).toMatch(/^\*\*🏃 Training today: Easy, 40m\*\*\n\*\*Last night:\*\* 5h asleep\.\n\*\*Today:\*\* Go slower\.\nSay how you feel .*\/health\/coach$/);
+    coach.read.mockRejectedValue(new Error('down'));
+    const out = await ((await call(TOKEN)) as Response).json();
+    expect(out.training).toBeNull();
+    expect(out.brief).not.toBeNull();
+    coach.read.mockResolvedValue({ brief: { call: { word: 'Easy', line: '' }, verdict: { headline: null } } });
+    expect((await ((await call(TOKEN)) as Response).json()).training).toBeNull();
   });
 });

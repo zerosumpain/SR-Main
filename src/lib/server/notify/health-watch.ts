@@ -139,6 +139,9 @@ export async function tick(): Promise<{ changed: boolean; raised: boolean }> {
       { source: 'health-watch' },
     );
 
+    // The night's figures land in the small hours, and the seven o'clock briefing has them and the coach.
+    if (beforeBriefing(new Date())) return { changed: true, raised: false };
+
     const result = await notifyOwner({
       category: 'health',
       // Gone quiet, the coach's words lead. The figures are still there underneath.
@@ -176,13 +179,19 @@ export async function tick(): Promise<{ changed: boolean; raised: boolean }> {
   }
 }
 
+/** When the morning briefing goes. Anything that moves after it is news. */
+const BRIEFING_HOUR = 7;
+const hourOf = (at: Date): number => Number(new Intl.DateTimeFormat('en-GB', { timeZone: HEALTH_TIMEZONE, hour: '2-digit', hourCycle: 'h23' }).format(at));
+/** Whether the briefing will say it, so that nothing buzzes in the night. PURE. */
+export const beforeBriefing = (now: Date): boolean => hourOf(now) < BRIEFING_HOUR;
+
 /** From when a day with no new figures may still carry the coach's nudge. */
 const NUDGE_FROM_HOUR = 10;
 const NUDGE_TO_HOUR = 20;
 
 /** Whether to ask the coach on a day the figures haven't moved. PURE. */
 export function nudgeDue(now: Date, movedAt: Date): boolean {
-  const hour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: HEALTH_TIMEZONE, hour: '2-digit', hourCycle: 'h23' }).format(now));
+  const hour = hourOf(now);
   return hour >= NUDGE_FROM_HOUR && hour < NUDGE_TO_HOUR && localDayKey(movedAt) !== localDayKey(now);
 }
 
