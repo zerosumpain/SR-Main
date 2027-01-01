@@ -21,7 +21,7 @@ vi.mock('$lib/server/native-health-reads', () => ({
   getNativeHealthRead: vi.fn(async () => ({ brief: { call: { word: 'Easy', line: 'Keep it slow.' }, verdict: { headline: null }, nudge } })),
 }));
 
-import { nudgeDue, tick } from './health-watch';
+import { beforeBriefing, nudgeDue, tick } from './health-watch';
 
 const NUDGE = { title: '5 days since you trained', line: 'Fifteen easy minutes is enough today.' };
 
@@ -66,5 +66,13 @@ describe('the nudge in the day’s one message', () => {
     expect(nudgeDue(new Date('2026-06-10T09:05:00Z'), before)).toBe(true);
     expect(nudgeDue(new Date('2026-06-10T19:05:00Z'), before)).toBe(false);
     expect(nudgeDue(new Date('2026-06-10T12:00:00Z'), new Date('2026-06-10T06:00:00Z'))).toBe(false);
+  });
+
+  it('keeps the night to itself and leaves it to the seven o’clock briefing', async () => {
+    fingerprint = 'moved';
+    vi.setSystemTime(new Date('2026-06-10T02:05:00Z'));
+    expect(await tick()).toEqual({ changed: true, raised: false });
+    expect(sent).toHaveLength(0);
+    expect([beforeBriefing(new Date('2026-06-10T05:59:00Z')), beforeBriefing(new Date('2026-06-10T06:00:00Z'))]).toEqual([true, false]);
   });
 });
