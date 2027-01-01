@@ -1,5 +1,6 @@
 import { json, error } from '@sveltejs/kit';
 import { invokeLaneFor } from '$lib/server/invoke-auth';
+import { BRIEFING_PAGE_BASE } from '$lib/briefing/native';
 import { buildDaydreamBriefing } from '$lib/daydream/briefing';
 import { briefText } from '$lib/today/brief';
 import { briefForMessage } from '$lib/today/brief.server';
@@ -35,7 +36,7 @@ export const GET: RequestHandler = async ({ request }) => {
 			return null;
 		}),
 		getNativeHealthRead('/api/health/coach', { fresh: true })
-			.then((said) => trainingWords(said as CoachSaid))
+			.then((said) => trainingWords(said as CoachSaid, BRIEFING_PAGE_BASE))
 			.catch((err) => {
 				console.error('[briefing] the coach not read:', err instanceof Error ? err.message : err);
 				return null;

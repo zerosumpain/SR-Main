@@ -1,5 +1,4 @@
 import { json } from '@sveltejs/kit';
-import { BRIEFING_PAGE_BASE } from '$lib/briefing/native';
 import { requestExtracted } from '$lib/server/extracted-app';
 import { forgetNativeHealthReads } from './native-health-reads';
 
@@ -12,7 +11,6 @@ import { forgetNativeHealthReads } from './native-health-reads';
  * knee hurts moves the week, and a new goal writes a new one.
  */
 const MOST_BYTES = 8 * 1024;
-const COACH_PAGE = new URL('/health/coach', BRIEFING_PAGE_BASE).href;
 
 export async function answerWithWrite(request: Request, method: 'POST' | 'PATCH', path: string): Promise<Response> {
   const text = await request.text();
@@ -72,10 +70,10 @@ export interface BriefTraining {
   text: string;
 }
 
-/** The coach's lines for the morning message. PURE, and nothing is added to what SR-Health wrote but where to answer. */
-export function trainingWords({ brief: b }: CoachSaid): BriefTraining | null {
+/** The coach's lines for the morning message. PURE, and nothing is added to what SR-Health wrote but where to answer, on the site at `base`. */
+export function trainingWords({ brief: b }: CoachSaid, base: string): BriefTraining | null {
   if (!b.morning || !b.day) return null;
   const title = `Training today: ${b.morning.title}`;
-  const ask = b.checked ? '' : `Say how you feel and it’ll allow for it: ${COACH_PAGE}`;
+  const ask = b.checked ? '' : `Say how you feel and it’ll allow for it: ${new URL('/health/coach', base).href}`;
   return { day: b.day, title, text: [`**🏃 ${title}**`, ...b.morning.lines.map((l) => `**${l.label}:** ${l.text}`), ask].filter(Boolean).join('\n') };
 }
