@@ -72,6 +72,7 @@ export const JOBS: Readonly<Record<string, JobDef>> = {
   'research-steps': { title: 'Researching' },
   'research-watch': { title: 'Checking watched pages', next: true },
   'daydream-memory': { title: 'Sorting what it remembers', next: true },
+  'mail-review': { title: 'Going through your old email' },
   'daydream-stale-sweep': { title: 'Filing old notes' },
   'daydream-improve': { title: 'Overnight improvements', next: true },
   'model-routing': { title: 'Choosing models', keepsGoing: 'It looks after the settings the site runs on.' },
@@ -100,7 +101,7 @@ export const PROCESSES: readonly ProcessDef[] = [
   { id: 'watches', station: 'act', label: 'Watches', what: 'Keeps an eye on what you asked it to watch.', jobs: ['wishlist-sweep'] },
   { id: 'family', station: 'act', label: 'Family messages', what: 'Sends the steps and list messages the family turned on.', jobs: ['family-steps', 'family-steps-4pm', 'family-backlog-digest'] },
   { id: 'research', station: 'act', label: 'Research', what: 'Reads around a question and writes up what it found.', jobs: ['research-steps', 'research-watch'] },
-  { id: 'memory', station: 'learn', label: 'Memory', what: 'Sorts what it has learned about you.', jobs: ['daydream-memory'] },
+  { id: 'memory', station: 'learn', label: 'Memory', what: 'Sorts what it has learned about you.', jobs: ['daydream-memory', 'mail-review'] },
   { id: 'upkeep', station: 'learn', label: 'Upkeep', what: 'Files old notes and keeps itself in order.', jobs: ['daydream-stale-sweep', 'daydream-improve', 'model-routing', 'voice-drift'] },
 ];
 

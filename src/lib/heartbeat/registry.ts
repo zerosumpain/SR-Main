@@ -33,6 +33,7 @@ import { wishlistSweep } from './activities/wishlist-sweep';
 import { securityAdvisories } from './activities/security-advisories';
 import { nightlySuite } from './activities/nightly-suite';
 import { siteThings } from './activities/site-things';
+import { mailReview } from './activities/mail-review';
 
 /**
  * The full set of available heartbeat activity handlers. The engine looks
@@ -77,6 +78,7 @@ const handlers: ActivityHandler[] = [
   securityAdvisories,
   nightlySuite,
   siteThings,
+  mailReview,
 ];
 
 const byName = new Map(handlers.map((h) => [h.name, h]));

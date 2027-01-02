@@ -1,0 +1,31 @@
+import { error } from '@sveltejs/kit';
+import { isOwnerRequest } from '$lib/server/owner';
+import { loadFindings, loadRun } from '$lib/mail-review/store.server';
+import { stillHeld } from '$lib/mail-review/decide.server';
+import { mostCalls, oldestYear, totals } from '$lib/mail-review/review';
+import type { PageServerLoad } from './$types';
+
+/** /admin/ai/mail-review: the one-off review of his old email. The owner himself only. */
+export const load: PageServerLoad = async (event) => {
+  if (!(await isOwnerRequest(event))) error(404, 'Not found');
+  event.depends('mail-review');
+  const [run, findings] = await Promise.all([loadRun(), loadFindings()]);
+  const held = await stillHeld(findings.flatMap((f) => (f.memoryId ? [f.memoryId] : [])));
+  return {
+    run: run && {
+      id: run.id, phase: run.phase, paused: run.paused, stopped: run.stopped, updatedAt: run.updatedAt,
+      accounts: run.accounts.map((a) => a.email),
+      counts: Object.entries(run.counts).map(([year, c]) => ({ year, ...c })).filter((c) => c.mail + c.marketing > 0).reverse(),
+      total: totals(run), since: oldestYear(run), countingYear: run.count.year,
+      lane: run.at.lane, month: run.at.month,
+      read: run.read, passed: run.passed, unread: run.unread, marketingSeen: run.marketingSeen, signals: run.signals,
+      usd: run.usd, capUsd: run.capUsd, model: run.model,
+      mostUsd: run.perCallUsd === null ? null : run.perCallUsd * mostCalls(run),
+    },
+    findings: findings.map((f) => ({
+      ...f,
+      forgotten: f.state === 'yes' && !!f.memoryId && !held.has(f.memoryId),
+      evidence: f.evidence.map((e) => ({ ...e, href: run?.accounts[e.a] ? `https://mail.google.com/mail/?authuser=${encodeURIComponent(run.accounts[e.a].email)}#all/${encodeURIComponent(e.id)}` : null })),
+    })),
+  };
+};

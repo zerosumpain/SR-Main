@@ -52,7 +52,7 @@ export async function resolveWorkloadModel(def: WorkloadDef): Promise<ModelConte
   if (def.id === 'drive-analysis') return resolveRagModel();
   // The backlog reader does the extraction role's job on a different input.
   // SR-Jkai-Core makes the calls; Main holds the picker.
-  if (def.id === 'backlog-extract') return resolveExtractionModel();
+  if (def.id === 'backlog-extract' || def.id === 'mail-review') return resolveExtractionModel();
   if (def.fallbackModelId) return coerceModelContext({ modelId: def.fallbackModelId });
   return resolveDefaultModel();
 }
@@ -438,7 +438,7 @@ export async function describeSiteWorkloads(): Promise<WorkloadState[]> {
         ? chatDefault.modelId
         : def.id === 'drive-analysis'
           ? ragDefault.modelId
-          : def.id === 'backlog-extract'
+          : def.id === 'backlog-extract' || def.id === 'mail-review'
             ? extractionDefault.modelId
             : def.fallbackModelId ?? siteDefault.modelId);
     const effectiveModelId = chosen;

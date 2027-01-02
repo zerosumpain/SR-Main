@@ -99,6 +99,10 @@ const BY_JOB: Record<string, (d: Bag, r: PassResult) => Came | null> = {
   },
   'daydream-brief': (d) => ({ detail: num(d.matters) ? `${plural(num(d.matters), 'thing')} for today` : 'Nothing pressing today', made: things(1, 'brief', 'The morning brief', '/jkai/daydreams/briefing') }),
   'daydream-memory': (d) => counted(num(d.themesCreated) + num(d.themesUpdated), 'theme written', 'themes written', 'theme') ?? (num(d.memoriesReviewed) ? { detail: 'Read through, nothing changed', made: [] } : null),
+  'mail-review': (d) => {
+    const n = num(d.read) + num(d.found);
+    return n ? { detail: num(d.found) ? plural(num(d.found), 'finding for you', 'findings for you') : plural(num(d.read), 'old email read', 'old emails read'), made: [] } : null;
+  },
   'daydream-improve': (d) => {
     const n = num(d.shipped) + num(d.repaired) + num(d.queued) + num(d.prs) + num(d.watches);
     return counted(n, 'improvement', 'improvements', 'improvement') ?? { detail: 'Nothing changed', made: [] };
