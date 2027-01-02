@@ -248,7 +248,7 @@ export function runHead(CFG: HeadConfig): void {
     // Left holding for hours, he starts to look it.
     return s.at && Date.now() - Date.parse(s.at) > HELD_LONG ? 'worried' : 'asking';
   }
-  const KEEP = new Set(['wrap', 'out', 'pop', 'upset', 'deep']);
+  const KEEP = new Set(['wrap', 'out', 'pop', 'upset', 'deep', 'up']);
   function wear(mood: Mood) {
     const now = turn && turn.till > Date.now() ? turn.mood : mood;
     if (wrap.dataset.mood === now) return;
@@ -501,11 +501,14 @@ export function runHead(CFG: HeadConfig): void {
   let arriving = 0;
   let met: JkaiBody | undefined;
   const ring = () => head.getBoundingClientRect();
+  /** With his head through it, the bubble sits higher: his legs are underneath. */
+  const lift = () => wrap.classList.toggle('up', !!met && !out);
   function inside() {
     clearTimeout(arriving);
     arriving = 0;
     if (!out) return;
     out = false;
+    lift();
     rest();
     wrap.classList.remove('out');
     wrap.classList.add('pop');
@@ -519,9 +522,13 @@ export function runHead(CFG: HeadConfig): void {
     const him = w.__srJkaiBody as JkaiBody | undefined;
     if (him !== met) {
       met = him;
-      if (!him) return inside();
+      if (!him) {
+        lift();
+        return inside();
+      }
       // He is on the page already.
       out = true;
+      lift();
       wrap.classList.add('out');
     }
     if (!him) return;
@@ -532,6 +539,7 @@ export function runHead(CFG: HeadConfig): void {
       him.come(ring, inside);
     } else if (!wanted && !out && !turn) {
       out = true;
+      lift();
       wrap.classList.add('out');
       him.go(ring);
     }
@@ -783,6 +791,8 @@ const CSS = `
 :host{all:initial}
 .wrap{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));z-index:980;display:flex;flex-direction:column;align-items:flex-end;gap:12px;font-family:var(--font-body,'Atkinson Hyperlegible Next',system-ui,sans-serif);color:#ede4d4;pointer-events:none}
 [hidden]{display:none!important}
+/* The height of this, and the 16px under it, are known to Errand.svelte. */
+.up{transform:translateY(-16px)}
 .wrap>*{pointer-events:auto}
 .face{position:relative;width:56px;height:56px;padding:0;border:0;border-radius:50%;background:#ede4d4;cursor:pointer;box-shadow:0 0 0 2px #e8863a,0 6px 20px rgba(0,0,0,.3)}
 .dreaming .face,.thinking .face,.resting .face{box-shadow:0 0 0 2px #2f8f86,0 6px 20px rgba(0,0,0,.3)}
@@ -857,6 +867,7 @@ const CSS = `
 .live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @media print{.wrap{display:none}}
 @media (prefers-reduced-motion:no-preference){
+.wrap{transition:transform .25s ease-out}
 .face{animation:jk-in .35s ease-out}
 .card{animation:jk-card .18s ease-out;transform-origin:100% 100%}
 .pop .hole svg,.pop .hole canvas{animation:jk-pop .5s cubic-bezier(.2,1.5,.4,1)}

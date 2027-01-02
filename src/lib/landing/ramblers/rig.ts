@@ -1242,9 +1242,10 @@ function drawFront(p: Pose, b: Build, ex: Extras): Figure {
     const ky = ry + Math.cos(ang[0] * DEG) * l1 * k * k1;
     const ex2 = kx + side * Math.sin(ang[1] * DEG) * l2 * k;
     const ey2 = ky + Math.cos(ang[1] * DEG) * l2 * k;
-    if (end === null) plane(pal.shoe, [ex2 - 1.6 * side, ey2 - 2], [ex2 + 1.6 * side, ey2 - 2], [ex2 + 2.8 * side, ey2 + 0.5], [ex2 - 1.7 * side, ey2 + 0.5]);
-    else R.shapes.push({ k: 'line', at: [[ex2, ey2], [ex2 + (ex2 - kx) * 0.16, ey2 + (ey2 - ky) * 0.16]], w: 2.7, c: end });
+    if (end !== null) R.shapes.push({ k: 'line', at: [[ex2, ey2], [ex2 + (ex2 - kx) * 0.16, ey2 + (ey2 - ky) * 0.16]], w: 2.7, c: end });
     R.shapes.push({ k: 'line', at: [[rx, ry], [kx, ky], [ex2, end === null ? ey2 - 1.6 : ey2]], w, c });
+    // The shoe over the hem, or the trouser leg's round end hides it.
+    if (end === null) plane(pal.shoe, [ex2 - 1.6 * side, ey2 - 2], [ex2 + 1.6 * side, ey2 - 2], [ex2 + 2.8 * side, ey2 + 0.5], [ex2 - 1.7 * side, ey2 + 0.5]);
     return [ex2, ey2];
   };
   limb(-2 * sq, hipY, -1, p.legA, b.thigh, b.shin, pal.legs, null, 3.4, p.legAk);
