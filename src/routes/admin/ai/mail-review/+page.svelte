@@ -37,11 +37,48 @@
   const span = (f: Item) => (f.from.slice(0, 4) === f.to.slice(0, 4) ? f.from.slice(0, 4) : `${f.from.slice(0, 4)} to ${f.to.slice(0, 4)}`);
   const done = $derived(run ? run.read + run.passed + run.unread : 0);
 
+  const canReadOn = $derived(!!run && !run.readAll && (run.phase === 'ready' || (run.phase === 'finding' && !run.interim)));
+
+  /** A new limit for reading on: what he allowed before, or a little over what is spent. */
+  let onCap = $state<number | null>(null);
+  const suggestedCap = $derived(run ? Math.min(100, Math.max(run.capUsd || 10, Math.ceil(run.usd) + (run.usd >= run.capUsd ? 5 : 0))) : 10);
+
+  // The age of the last sign of life, by the server's clock, so a wrong one here does not matter.
+  let clock = $state(0);
+  let loadedAt = $state(0);
+  $effect(() => {
+    void data.serverTime;
+    loadedAt = performance.now();
+  });
+  const quietFor = $derived(data.now ? Math.max(0, Math.round((Date.parse(data.serverTime) - Date.parse(data.now.at) + Math.max(0, clock - loadedAt)) / 1000)) : null);
+  const ago = (s: number) => (s < 60 ? `${s} seconds ago` : s < 120 ? 'a minute ago' : s < 7200 ? `${Math.floor(s / 60)} minutes ago` : `${Math.floor(s / 3600)} hours ago`);
+  const left = (m: number) => (m < 90 ? `${Math.max(1, Math.round(m))} minutes` : m < 2880 ? `${Math.round(m / 60)} hours` : `${Math.round(m / 1440)} days`);
+  /** A question can take four minutes and be asked twice. */
+  const QUIET_S = 600;
+
+  type Note = { key: string; day: string; type: string; about: string; who: string; what: string; feeling: string | null; quote: string | null };
+  let notes = $state.raw<Note[] | null>(null);
+  let notesWrong = $state(false);
+  let find = $state('');
+  let showing = $state(100);
+  const matching = $derived((notes ?? []).filter((n) => `${n.who} ${n.what} ${n.about} ${n.type} ${n.quote ?? ''}`.toLowerCase().includes(find.trim().toLowerCase())));
+  async function loadNotes() {
+    notesWrong = false;
+    try {
+      const res = await fetch('/api/admin/mail-review');
+      if (!res.ok) throw new Error();
+      notes = ((await res.json()) as { notes: Note[] }).notes;
+    } catch {
+      notesWrong = true;
+    }
+  }
+
   onMount(() => {
     const timer = setInterval(() => {
       if (working && !busy && document.visibilityState === 'visible') void invalidate('mail-review');
-    }, 10_000);
-    return () => clearInterval(timer);
+    }, 5_000);
+    const second = setInterval(() => (clock = performance.now()), 1_000);
+    return () => { clearInterval(timer); clearInterval(second); };
   });
 
   async function post(body: Record<string, unknown>, tag: string): Promise<boolean> {
@@ -68,7 +105,8 @@
   }
 
   async function yes(f: Item, replace = false) {
-    const words = editing === f.id ? draft : undefined;
+    // The words he can see: more email may have changed them since the page loaded.
+    const words = editing === f.id ? draft : f.statement;
     if (await post({ op: 'yes', id: f.id, statement: words, replace }, f.id)) editing = null;
   }
   function edit(f: Item) {
@@ -89,6 +127,7 @@
     <p class="mr-meta">
       {f.emails} {f.emails === 1 ? 'email' : 'emails'}, {span(f)}{f.why.length ? `. ${f.why.join('; ').replace(/^./, (c) => c.toUpperCase())}.` : ''}
     </p>
+    {#if f.first}<p class="mr-meta">First written as: “{f.first}”</p>{/if}
     {#if f.clash}<p class="mr-meta">jkai now remembers: “{f.clash.content}”</p>{/if}
     <details open={f.tier === 'careful' && f.state === 'waiting'}>
       <summary>What it rests on</summary>
@@ -195,11 +234,38 @@
       </p>
       <progress max={run.total.mail + run.total.marketing || 1} value={done + run.marketingSeen} aria-label="How far it has got"></progress>
     {:else if run.phase === 'finding'}
-      <p class="mr-p" aria-live="polite">{run.paused ? 'Paused while writing' : 'Writing'} up what it found. {data.findings.length} so far, {money(run.usd)} spent.</p>
+      <p class="mr-p" aria-live="polite">
+        {run.paused ? 'Paused while writing' : 'Writing'} up what it found{run.interim ? ' so far. Then it goes back to reading' : ''}. {data.findings.length} findings, {num(done)} of {num(run.total.mail)} emails done, {money(run.usd)} spent.
+      </p>
     {:else}
       <p class="mr-p">
-        Finished. It read {num(run.read)} emails, passed over {num(run.passed)}, and spent {money(run.usd)}.{run.unread ? ` ${num(run.unread)} could not be read.` : ''} {num(waiting.length)} waiting for you, {num(accepted.length)} remembered.
+        {run.readAll ? 'Finished.' : `Stopped at ${month(run.month)}, with ${num(done)} of ${num(run.total.mail)} emails done.`} It read {num(run.read)} emails, passed over {num(run.passed)}, and spent {money(run.usd)}.{run.unread ? ` ${num(run.unread)} could not be read.` : ''} {num(waiting.length)} waiting for you, {num(accepted.length)} remembered.
       </p>
+    {/if}
+
+    {#if run && working && !run.waiting}
+      {#if data.now && quietFor !== null && quietFor < QUIET_S}
+        <div class="mr-live">
+          <span class="mr-dot" aria-hidden="true"></span>
+          <span>{data.now.doing}{data.now.asked ? `: ${data.now.answered} of ${data.now.asked} answers back` : ''}. <span class="mr-quiet">Last sign of life {ago(quietFor)}.</span></span>
+        </div>
+      {:else if run.phase !== 'counting'}
+        <p class="mr-meta">{quietFor === null ? 'Waiting for the next turn, within a minute or so.' : `Nothing heard for ${ago(quietFor).replace(' ago', '')}. It tries again every minute and keeps its place, so there is nothing to lose by waiting.`}</p>
+      {/if}
+      {#if run.phase === 'reading' && run.lane === 'mail'}
+        <p class="mr-meta">{run.pace ? `About ${num(Math.max(1, Math.round(run.pace.perMinute)))} emails a minute: ${left(run.pace.minutesLeft)} left at this pace.` : 'Working out how fast it goes.'} Findings are added below every thousand emails.</p>
+      {/if}
+    {/if}
+
+    {#if canReadOn && run}
+      {#if run.phase === 'ready'}
+        <p class="mr-p">It can carry on from {month(run.month)} into your older email. Everything noted so far, every finding and every answer you have given stays.</p>
+        {@render chooser()}
+        <label class="mr-cap"><span class="field-label">Stop when the total spent reaches (US dollars)</span><input class="text-input" type="number" min="1" max="100" step="1" bind:value={() => onCap ?? suggestedCap, (v) => (onCap = v)} /></label>
+      {/if}
+      <div class="mr-acts">
+        <button class="cta" disabled={!!busy || !model} onclick={async () => { if (await post({ op: 'read-on', id: run.id, capUsd: onCap ?? suggestedCap, model: model?.id }, 'read-on')) { picked = null; onCap = null; } }}>Keep reading older email</button>
+      </div>
     {/if}
 
     {#if run?.waiting && !run.paused}<div class="banner banner-warn">{run.waiting}</div>{/if}
@@ -215,10 +281,11 @@
         {:else}
           <button class="btn" disabled={!!busy} onclick={() => post({ op: 'pause', id: run.id }, 'pause')}>Pause</button>
         {/if}
-        {#if run.phase === 'reading'}
+        {#if run.phase === 'reading' || run.interim}
           <button class="btn" disabled={!!busy} onclick={() => post({ op: 'finish', id: run.id }, 'finish')}>Stop reading and write up</button>
         {/if}
       </div>
+      {#if run.phase === 'reading' || run.interim}<p class="mr-meta">You can carry on from the same place after stopping.</p>{/if}
       {#if run.phase !== 'counting'}
         {@render chooser()}
         {#if model && model.id !== run.choice}
@@ -229,7 +296,31 @@
     {/if}
   </section>
 
-  {#if run?.phase === 'ready'}
+  {#if run && run.signals > 0}
+    <section class="nm-sec">
+      <div class="nm-sec-hd"><span class="sr-label-tight">What it has noted</span><span class="nm-sec-meta">{num(run.signals)}</span></div>
+      <p class="mr-p">The raw notes the findings are written from. jkai cannot see these. They are kept until you delete the review.</p>
+      {#if data.now?.latest.length && run.phase !== 'ready'}
+        <ul class="mr-notes" aria-label="Latest notes">
+          {#each data.now.latest as n, i (i)}<li><span class="mr-when">{day(n.day)}</span> {n.about === 'me' ? '' : `${n.about}: `}{n.who ? `${n.who}: ` : ''}{n.what}</li>{/each}
+        </ul>
+      {/if}
+      {#if notes}
+        <label class="mr-cap"><span class="field-label">Find in the notes</span><input class="text-input mr-model" type="search" bind:value={find} oninput={() => (showing = 100)} /></label>
+        <p class="mr-meta">{num(matching.length)} of {num(notes.length)} notes, newest email first.</p>
+        <ul class="mr-notes">
+          {#each matching.slice(0, showing) as n (n.key)}<li><span class="mr-when">{day(n.day)}</span> {n.about === 'me' ? '' : `${n.about}: `}{n.who ? `${n.who}: ` : ''}{n.what}{n.feeling ? ` (${n.feeling})` : ''}{n.quote ? ` “${n.quote}”` : ''}</li>{/each}
+        </ul>
+      {/if}
+      {#if notesWrong}<p class="mr-meta" role="alert">The notes did not load. Try again.</p>{/if}
+      <div class="mr-acts">
+        {#if notes && matching.length > showing}<button class="btn sm" onclick={() => (showing += 200)}>Show more</button>{/if}
+        <button class="btn sm" onclick={loadNotes}>{notes ? 'Load the newest notes' : 'Show every note'}</button>
+      </div>
+    </section>
+  {/if}
+
+  {#if run && (data.findings.length || run.phase === 'ready')}
     {#each TIERS as tier (tier.id)}
       {@const list = inTier(tier.id)}
       {#if list.length}
@@ -238,7 +329,7 @@
           <p class="mr-p">{tier.what}</p>
           {#if tier.id === 'suggest'}
             <div class="mr-acts">
-              <button class="cta" disabled={!!busy} onclick={() => post({ op: 'accept-suggested', ids: list.map((f) => f.id) }, 'accept')}>{busy === 'accept' ? 'Accepting…' : `Accept all ${list.length}`}</button>
+              <button class="cta" disabled={!!busy} onclick={() => post({ op: 'accept-suggested', seen: list.map((f) => ({ id: f.id, statement: f.statement })) }, 'accept')}>{busy === 'accept' ? 'Accepting…' : `Accept all ${list.length}`}</button>
             </div>
           {/if}
           {#each byTheme(list) as t (t.id)}
@@ -298,8 +389,19 @@
   .mr-say { margin: 0; color: var(--text-primary); line-height: 1.5; overflow-wrap: anywhere; }
   .mr-meta { margin: 0.25rem 0 0; font-size: var(--fs-nav); color: var(--text-muted); overflow-wrap: anywhere; }
   .mr-proof { margin: 0.4rem 0 0; padding-left: 1.1rem; font-size: var(--fs-nav); color: var(--text-secondary); overflow-wrap: anywhere; }
+  .mr-live { display: flex; gap: 0.6rem; align-items: baseline; margin-top: 0.6rem; color: var(--text-primary); line-height: 1.5; }
+  .mr-quiet { color: var(--text-muted); }
+  .mr-dot { flex: none; width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--accent); animation: mr-beat 1.6s ease-in-out infinite; }
+  @keyframes mr-beat { 50% { opacity: 0.25; } }
+  @media (prefers-reduced-motion: reduce) { .mr-dot { animation: none; } }
+  .mr-notes { list-style: none; margin: 0.6rem 0 0; padding: 0; font-size: var(--fs-nav); color: var(--text-secondary); }
+  .mr-notes li { padding: 0.3rem 0; border-top: 1px solid var(--line-hair); overflow-wrap: anywhere; }
+  .mr-when { color: var(--text-muted); }
   .mr-scroll { overflow-x: auto; }
   details { margin-top: 0.4rem; }
   summary { cursor: pointer; font-size: var(--fs-nav); color: var(--text-muted); }
-  progress { width: 100%; accent-color: var(--accent); }
+  progress { appearance: none; display: block; width: 100%; height: 0.6rem; border: 0; background: var(--line-hair); }
+  progress::-webkit-progress-bar { background: var(--line-hair); }
+  progress::-webkit-progress-value { background: var(--accent); }
+  progress::-moz-progress-bar { background: var(--accent); }
 </style>

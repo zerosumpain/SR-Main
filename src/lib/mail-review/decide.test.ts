@@ -11,7 +11,7 @@ vi.mock('./store.server', () => ({
   updateFinding: async (id: string, change: (f: Finding) => void) => { const f = m.list.find((x) => x.id === id); if (f) change(f); return f ?? null; },
   updateRun: async (_id: string, change: (r: object) => void | false) => { change(m.run); return m.run; }, startRun: vi.fn(), clearReview: vi.fn(),
 }));
-const { ACCEPT_AT_ONCE, acceptSuggested, changeModel, startReading, sayNo, sayYes, undo } = await import('./decide.server');
+const { ACCEPT_AT_ONCE, acceptSuggested, changeModel, finishEarly, keepReading, startReading, sayNo, sayYes, undo } = await import('./decide.server');
 
 const finding = (id: string, o: Partial<Finding> = {}): Finding => ({ id, theme: 'services', statement: `Says ${id}`, category: 'situations', about: 'me', time: 'now', tier: 'suggest', why: [], emails: 4, from: '2020-01-01', to: '2021-01-01', evidence: [], clash: null, state: 'waiting', memoryId: null, ...o });
 
@@ -37,16 +37,44 @@ describe('the model he picks', () => {
   });
 });
 
+describe('stopping and carrying on', () => {
+  it('keeps the place, and goes back to it', async () => {
+    const at = { a: 0, lane: 'mail', month: '2024-03', ids: ['a', 'b'], done: 1 };
+    m.run = { phase: 'reading', at: { ...at }, read: 9, passed: 1, unread: 0 };
+    await finishEarly('r');
+    expect(m.run).toMatchObject({ phase: 'finding', at });
+    m.run.phase = 'ready';
+    await keepReading('r', 8, 'on');
+    expect(m.run).toMatchObject({ phase: 'reading', at, capUsd: 8, wroteAt: 10 });
+  });
+  it('writes up first when it was stopped half way through that', async () => {
+    m.run = { phase: 'finding', read: 9, passed: 1, unread: 0 };
+    await keepReading('r', 8, 'on');
+    expect(m.run).toMatchObject({ phase: 'finding', interim: true });
+  });
+  it('says so when there is nothing older', async () => {
+    m.run = { phase: 'ready', readAll: true };
+    await expect(keepReading('r', 8, 'on')).rejects.toThrow('no older email');
+    expect(m.run.phase).toBe('ready');
+  });
+});
+
 describe('his answers', () => {
+  const seen = (id: string) => ({ id, statement: `Says ${id}` });
+  it('does not accept words that changed after he saw them', async () => {
+    m.list = [finding('a', { statement: 'Says something new' })];
+    await acceptSuggested([seen('a')]);
+    expect(m.write).not.toHaveBeenCalled();
+  });
   it('accepts together only what was suggested and was on his page', async () => {
     m.list = [finding('a'), finding('b', { tier: 'careful' }), finding('c', { tier: 'view' }), finding('d')];
-    expect(await acceptSuggested(['a', 'b', 'c'])).toBe(0);
+    expect(await acceptSuggested(['a', 'b', 'c'].map(seen))).toBe(0);
     expect(m.list.map((f) => f.state)).toEqual(['yes', 'waiting', 'waiting', 'waiting']);
     expect(m.write).toHaveBeenCalledTimes(1);
   });
   it('says how many are left of a long list', async () => {
     m.list = Array.from({ length: ACCEPT_AT_ONCE + 3 }, (_, i) => finding(`f${i}`));
-    const ids = m.list.map((f) => f.id);
+    const ids = m.list.map((f) => seen(f.id));
     expect(await acceptSuggested(ids)).toBe(3);
     expect(await acceptSuggested(ids)).toBe(0);
   });

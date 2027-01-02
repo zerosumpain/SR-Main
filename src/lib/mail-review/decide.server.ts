@@ -10,7 +10,7 @@ import { jkaiMemories } from '$lib/db/schema';
 import { forgetMemory, writeMemory } from '$lib/jkai/memory/service.server';
 import { reviewMail } from './gmail.server';
 import { modelChoices } from './model.server';
-import { line, newRun, type Finding } from './review';
+import { doneSoFar, line, newRun, type Finding } from './review';
 import { clearReview, loadFindings, startRun, updateFinding, updateRun } from './store.server';
 
 /** Accepted in one request. The page asks again until none are left. */
@@ -61,22 +61,49 @@ export async function setPaused(id: string, paused: boolean, capUsd?: number): P
   const run = await updateRun(id, (r) => {
     r.paused = paused;
     r.stopped = null;
-    if (!paused) r.failures = 0;
+    if (!paused) {
+      r.failures = 0;
+      r.pace = [];
+    }
     if (capUsd !== undefined) r.capUsd = capUsd;
   });
   if (!run) throw new ReviewError('That review is gone. Reload the page.');
 }
 
-/** Read no more, and write findings from what has been read. */
+/** Read no more for now, and write findings from what has been read. The place is kept for `keepReading`. */
 export async function finishEarly(id: string): Promise<void> {
   const run = await updateRun(id, (r) => {
-    if (r.phase !== 'reading') return false;
+    if (r.phase !== 'reading' && !(r.phase === 'finding' && r.interim)) return false;
     r.phase = 'finding';
-    r.at.ids = null;
+    r.interim = false;
+    r.find = { theme: 0, part: 0 };
     r.paused = false;
     r.stopped = null;
   });
   if (run?.phase !== 'finding') throw new ReviewError('That review has moved on. Reload the page.');
+}
+
+/** On from where he stopped it. The notes, the findings and his answers all stay. */
+export async function keepReading(id: string, capUsd: number, choice: string): Promise<void> {
+  if (!Number.isFinite(capUsd) || capUsd < 1 || capUsd > CAP_MAX_USD) throw new ReviewError(`The most it may spend must be between $1 and $${CAP_MAX_USD}.`);
+  await usable(choice);
+  const run = await updateRun(id, (r) => {
+    if (r.readAll || (r.phase !== 'ready' && r.phase !== 'finding')) return false;
+    // Stopped before it had written it all up: do that first, then read on.
+    if (r.phase === 'finding') r.interim = true;
+    else {
+      r.phase = 'reading';
+      r.wroteAt = doneSoFar(r);
+    }
+    r.choice = choice;
+    r.capUsd = capUsd;
+    r.paused = false;
+    r.stopped = null;
+    r.waiting = null;
+    r.failures = 0;
+    r.pace = [];
+  });
+  if (!run || run.readAll || (run.phase !== 'reading' && !run.interim)) throw new ReviewError('There is no older email left to read in that review.');
 }
 
 async function finding(id: string): Promise<Finding> {
@@ -117,12 +144,12 @@ export async function sayNo(id: string): Promise<void> {
 
 /**
  * Yes to the ones put to him as ordinary. Only those that were on the page he
- * pressed from (`ids`), and never one that needs his view or care, whatever was
+ * pressed from, in the words it showed (`seen`), and never one that needs his view or care, whatever was
  * sent. Returns how many are left to do.
  */
-export async function acceptSuggested(ids: string[]): Promise<number> {
-  const wanted = new Set(ids);
-  const due = (await loadFindings()).filter((f) => wanted.has(f.id) && f.tier === 'suggest' && f.state === 'waiting');
+export async function acceptSuggested(seen: { id: string; statement: string }[]): Promise<number> {
+  const wanted = new Map(seen.map((s) => [s.id, s.statement]));
+  const due = (await loadFindings()).filter((f) => wanted.get(f.id) === f.statement && f.tier === 'suggest' && f.state === 'waiting');
   for (const f of due.slice(0, ACCEPT_AT_ONCE)) await accept(f, f.statement, false);
   return Math.max(0, due.length - ACCEPT_AT_ONCE);
 }
