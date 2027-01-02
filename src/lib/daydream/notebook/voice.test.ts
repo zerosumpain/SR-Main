@@ -27,6 +27,15 @@ describe('normaliseAudioMime', () => {
   });
 });
 
+describe('what an Apple device records', () => {
+  it('is MP4 audio, whatever the container is called', () => {
+    expect(resolveAudioMime('audio/x-m4a', 'audio/mp4')).toBe('audio/mp4');
+    expect(resolveAudioMime('video/mp4', 'audio/mp4')).toBe('audio/mp4');
+    // A film is still a film.
+    expect(resolveAudioMime('video/mp4', 'video/mp4')).toBeNull();
+  });
+});
+
 describe('extensionForAudioMime', () => {
   it('maps the types the recorder and phones produce', () => {
     expect(extensionForAudioMime('audio/mpeg')).toBe('mp3');

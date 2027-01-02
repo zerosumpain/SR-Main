@@ -162,6 +162,7 @@
 /api/native/news/actions
 /api/native/news/story/[source]/[id]
 /api/native/news/topics
+/api/native/notes/voice
 /api/native/notifications
 /api/native/notifications/routes
 /api/native/pair

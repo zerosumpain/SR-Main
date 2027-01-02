@@ -48,8 +48,13 @@ export function isAllowedAudioMime(mime: string): boolean {
  * an audio allowlist alone rejects the one format this feature actually
  * receives. Mapped back to audio only when the client also SAID audio, so an
  * upload that declares itself video is still refused.
+ *
+ * The same for Apple's recordings: an iPhone's or a Watch's `.m4a` sniffs as
+ * `audio/x-m4a`, and Safari's as `video/mp4`. Both are AAC in an MP4.
  */
 const CONTAINER_AS_AUDIO: Record<string, string> = {
+  'audio/x-m4a': 'audio/mp4',
+  'video/mp4': 'audio/mp4',
   'video/webm': 'audio/webm',
   'video/ogg': 'audio/ogg',
   'video/x-matroska': 'audio/webm',
