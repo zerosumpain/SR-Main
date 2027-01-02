@@ -58,8 +58,6 @@ export interface OpenedMail {
 
 // ── What is read ────────────────────────────────────────────────────────────
 
-/** Gmail opened in 2004; no mailbox has anything older that was not imported. */
-export const FIRST_YEAR = 2004;
 const NOT_MAIL = '-in:chats -in:spam -in:trash -in:drafts';
 export type Lane = 'mail' | 'marketing';
 
@@ -313,7 +311,10 @@ const brand = (who: string) => words(who).replace(/\b(ltd|limited|plc|uk|co|com|
 const saysEnough = (g: Group) =>
   g.emails > 1 || g.spent >= 200 || g.signals.some((s) => s.feeling || s.sensitive !== 'none' || !['bought', 'service', 'subscription', 'money', 'work'].includes(s.type));
 
-export function groupSignals(signals: Signal[]): Group[] {
+export const groupSignals = (signals: Signal[]): Group[] => groupAll(signals).filter(saysEnough);
+
+/** Every group, however thin: what he asked for by name is worth an answer from one email. */
+export function groupAll(signals: Signal[]): Group[] {
   const by = new Map<string, Signal[]>();
   for (const s of signals) {
     const theme = themeOf(s);
@@ -339,7 +340,7 @@ export function groupSignals(signals: Signal[]): Group[] {
       spent: sorted.reduce((t, s) => t + (s.amount ?? 0), 0),
     };
   });
-  return groups.filter(saysEnough).sort((x, y) => y.emails - x.emails || y.to.localeCompare(x.to) || x.key.localeCompare(y.key));
+  return groups.sort((x, y) => y.emails - x.emails || y.to.localeCompare(x.to) || x.key.localeCompare(y.key));
 }
 
 // ── Findings ────────────────────────────────────────────────────────────────
@@ -353,11 +354,11 @@ export interface KnownMemory { id: string; content: string; category: string }
 export interface Known extends KnownMemory { asked?: 'waiting' | 'no' }
 
 /** Memories, then what this review has already put to him. One he accepted stands as the memory it became. */
-export function knownWith(memories: KnownMemory[], findings: Finding[], theme: ThemeId): Known[] {
+export function knownWith(memories: KnownMemory[], findings: Finding[], theme: ThemeId | null): Known[] {
   const held = new Set(memories.map((k) => k.id));
   return [
     ...memories,
-    ...findings.filter((f) => f.theme === theme).flatMap((f): Known[] => {
+    ...findings.filter((f) => !theme || f.theme === theme).flatMap((f): Known[] => {
       if (f.state !== 'yes') return [{ id: f.id, content: f.statement, category: f.category, asked: f.state }];
       return f.memoryId && !held.has(f.memoryId) ? [{ id: f.memoryId, content: f.statement, category: f.category }] : [];
     }),
@@ -449,6 +450,8 @@ export interface Finding {
   clash: KnownMemory | null;
   state: 'waiting' | 'yes' | 'no';
   memoryId: string | null;
+  /** The search of older email it came from, in his words. */
+  search?: string;
   /** The words it was first put in, when more email has changed them since. */
   first?: string;
   /** It took the place of something known, which an undo does not bring back. */
@@ -494,7 +497,8 @@ export function findingId(theme: string, statement: string): string {
 }
 
 /** Null when the reply is no answer. An empty list is an answer: nothing worth keeping. */
-export function readFindings(text: string, theme: ThemeId, groups: Group[], known: Known[]): Finding[] | null {
+/** `about` is the theme asked about, or null to go by the notes each rests on. */
+export function readFindings(text: string, about: ThemeId | null, groups: Group[], known: Known[]): Finding[] | null {
   const list = jsonArray(text);
   if (!list) return null;
   const pick = <T,>(from: T[], prefix: string, v: unknown): T | null => from[Number(String(v ?? '').replace(new RegExp(`^${prefix}`, 'i'), '')) - 1] ?? null;
@@ -504,6 +508,7 @@ export function readFindings(text: string, theme: ThemeId, groups: Group[], know
     const statement = line(o.statement, 300);
     const mine = [...new Set((Array.isArray(o.groups) ? o.groups : [o.groups]).map((g) => pick(groups, 'G', g)).filter((g): g is Group => !!g))];
     if (!statement || !mine.length) continue;
+    const theme = about ?? mine[0].theme;
     const same = pick(known, 'M', o.same);
     // Known already. One still waiting for him is brought up to date instead (`mergeFindings`).
     if (same && same.asked !== 'waiting') continue;
@@ -514,13 +519,13 @@ export function readFindings(text: string, theme: ThemeId, groups: Group[], know
     // Only a memory can be replaced by a yes.
     const clash = against && !against.asked ? against : null;
     const category = oneOf(CATEGORIES, o.category) ?? (theme === 'family' ? 'people' : 'situations');
-    const about = mine.find((g) => g.about !== 'me')?.about ?? 'me';
+    const whom = mine.find((g) => g.about !== 'me')?.about ?? 'me';
     const time = oneOf(['now', 'past', 'unsure'] as const, o.time) ?? 'unsure';
-    const { tier, why } = tierOf({ statement, category, about, time, emails, clash, significant: o.weight === 'significant', signals });
+    const { tier, why } = tierOf({ statement, category, about: whom, time, emails, clash, significant: o.weight === 'significant', signals });
     const id = same?.id ?? findingId(theme, statement);
     if (out.has(id)) continue;
     out.set(id, {
-      id, theme, statement, category, about, time, tier, why, emails, from: days[0], to: days[days.length - 1],
+      id, theme, statement, category, about: whom, time, tier, why, emails, from: days[0], to: days[days.length - 1],
       evidence: mine.flatMap((g) => examples(g, Math.max(2, Math.floor(6 / mine.length)))).slice(0, 6).map((s) => ({ id: s.id, a: s.a, day: s.day, who: s.who, what: s.what, quote: s.quote })),
       clash, state: 'waiting', memoryId: null,
     });
@@ -536,7 +541,7 @@ export function mergeFindings(held: Finding[], found: Finding[]): Finding[] {
     fresh.delete(old.id);
     if (!f || old.state !== 'waiting') return old;
     const first = old.first ?? old.statement;
-    return { ...f, memoryId: old.memoryId, ...(first === f.statement ? {} : { first }) };
+    return { ...f, memoryId: old.memoryId, ...(old.search ? { search: old.search } : {}), ...(first === f.statement ? {} : { first }) };
   });
   return [...out, ...fresh.values()];
 }
@@ -582,11 +587,98 @@ export interface Run {
   interim?: boolean;
   /** How many emails were done at the last write-up. */
   wroteAt?: number;
+  /** The oldest month read, `YYYY-MM`. Absent on a run from before there was a limit: see `sinceOf`. */
+  since?: string;
+  /** Emails since then, in every mailbox. */
+  span?: { mail: number; marketing: number };
+  /** A search of older email. It is done before anything else and moves nothing else on. */
+  search?: Search | null;
+  /** Searches that ended, newest first. */
+  searches?: PastSearch[];
   /** It read to the end, so there is no older email to go back for. */
   readAll?: boolean;
   /** Emails done at the last few batches, for how fast it goes. Begins again after a pause. */
   pace?: { t: string; done: number }[];
 }
+
+export interface Search {
+  id: string;
+  /** What he typed. */
+  words: string;
+  /** Gmail searches for it, once worked out. */
+  queries: string[] | null;
+  /** Emails to read, once found: account and message. */
+  hits: { a: number; id: string }[] | null;
+  /** Emails it matched that were noted before. They are written up again, not read again. */
+  had: string[];
+  matched: number;
+  done: number;
+  read: number;
+  notes: number;
+  found: number;
+  /** Writing: which question. */
+  part: number;
+  failures: number;
+}
+export interface PastSearch extends Pick<Search, 'id' | 'words' | 'matched' | 'read' | 'notes' | 'found'> { at: string; problem: string | null }
+
+/** The most emails one search reads. Past it they are picked evenly, so old ones are not lost to new. */
+export const SEARCH_READS = 180;
+export const SEARCH_QUESTIONS = 3;
+const SEARCH_QUERIES = 4;
+const SEARCHES_KEPT = 20;
+
+export const newSearch = (id: string, words: string): Search =>
+  ({ id, words, queries: null, hits: null, had: [], matched: 0, done: 0, read: 0, notes: 0, found: 0, part: 0, failures: 0 });
+
+/** Put the search away with what came of it. */
+export function endSearch(run: Run, now: Date, problem: string | null = null): void {
+  const s = run.search;
+  if (!s) return;
+  const { id, words, matched, read, notes, found } = s;
+  run.searches = [{ id, words, matched, read, notes, found, at: now.toISOString(), problem }, ...(run.searches ?? [])].slice(0, SEARCHES_KEPT);
+  run.search = null;
+  run.pace = [];
+}
+
+export const SEARCH_SYSTEM = `You turn what somebody wants to find in their own old email into Gmail searches.
+
+Reply with a JSON array of 1 to ${SEARCH_QUERIES} strings and nothing else, the most exact first.
+- Use words that would be IN such emails: company names, "booking confirmation", "your policy". Not a description of them.
+- You may use "quoted phrases", OR, {any of these}, subject: and from:, and after:YYYY/MM/DD or before:YYYY/MM/DD if they give a time.
+- Keep each narrow enough to match tens or hundreds of emails, not thousands.
+Example: "holidays in France" -> ["{france french} {holiday villa gite campsite} {booking confirmation reservation}", "from:(eurotunnel OR brittany-ferries OR eurocamp)"]`;
+
+/** Search words Gmail reads as a place or a state are not his to widen it with. */
+const OTHER_PLACES = /-?\b(in|is|has|label|category|older|newer|older_than|newer_than|rfc822msgid|deliveredto|list|filename|size|larger|smaller)\s*:\s*\S*/gi;
+const tidyQuery = (q: string) => {
+  const t = q.replace(OTHER_PLACES, ' ').replace(/[^\p{L}\p{N}\s"(){}:@./&'-]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 200);
+  const even = (open: string, close: string) => t.split(open).length === t.split(close).length;
+  return /\p{L}|\p{N}/u.test(t) && even('(', ')') && even('{', '}') && t.split('"').length % 2 === 1 ? t : '';
+};
+
+/** The model's searches, or his own words when it gave none that can be used. */
+export function readQueries(text: string, his: string): string[] {
+  const got = (jsonArray(text) ?? []).filter((q): q is string => typeof q === 'string').map(tidyQuery).filter(Boolean);
+  return got.length ? [...new Set(got)].slice(0, SEARCH_QUERIES) : [words(his)];
+}
+
+export const olderQuery = (q: string, since: string) => `(${q}) before:${since.replace('-', '/')}/01 ${NOT_MAIL} -category:promotions -category:social -category:forums`;
+
+/** At most `max`, a fair share from each list, and evenly from a long one: every year of it, not just the last. */
+export function pickEvenly<T>(lists: T[][], max: number): T[] {
+  const out: T[] = [];
+  const order = [...lists].sort((x, y) => x.length - y.length);
+  order.forEach((list, i) => {
+    const share = Math.min(list.length, Math.floor((max - out.length) / (order.length - i)));
+    for (let k = 0; k < share; k++) out.push(list[Math.floor((k * list.length) / share)]);
+  });
+  return out;
+}
+
+const lookingFor = (w: string) => `\n\nHe is looking back for one thing: "${inert(w)}".`;
+export const readSystemFor = (w: string) => `${READ_SYSTEM}${lookingFor(w)} Note what bears on that. An email that does not has no signals.`;
+export const findSystemFor = (w: string) => `${FIND_SYSTEM}${lookingFor(w)} Write only findings that answer it. Here one clear email is enough, and something long past is welcome.`;
 
 /** What it is doing this minute, for the page. Nothing depends on it. */
 export interface Now {
@@ -611,18 +703,18 @@ export function notePace(run: Run, now: Date): void {
 }
 
 /** Emails a minute and the minutes left at that rate, or null until there is enough to go on. */
-export function paceOf(run: Pick<Run, 'pace' | 'read' | 'passed' | 'unread' | 'counts'>): { perMinute: number; minutesLeft: number } | null {
+export function paceOf(run: Pick<Run, 'pace' | 'read' | 'passed' | 'unread' | 'counts' | 'span'>): { perMinute: number; minutesLeft: number } | null {
   const p = run.pace ?? [];
   if (p.length < 3) return null;
   const minutes = (Date.parse(p[p.length - 1].t) - Date.parse(p[0].t)) / 60_000;
   const perMinute = (p[p.length - 1].done - p[0].done) / minutes;
   if (!(minutes >= 1) || !(perMinute > 0)) return null;
-  return { perMinute, minutesLeft: Math.max(0, totals(run).mail - doneSoFar(run)) / perMinute };
+  return { perMinute, minutesLeft: Math.max(0, spanOf(run).mail - doneSoFar(run)) / perMinute };
 }
 
 export function newRun(id: string, accounts: Run['accounts'], now: Date): Run {
   return {
-    id, phase: 'counting', paused: false, stopped: null, accounts,
+    id, since: yearBefore(now.toISOString()), phase: 'counting', paused: false, stopped: null, accounts,
     startedAt: now.toISOString(), updatedAt: now.toISOString(),
     counts: {}, count: { a: 0, year: now.getUTCFullYear() },
     at: { a: 0, lane: 'mail', month: now.toISOString().slice(0, 7), ids: null, done: 0 },
@@ -631,14 +723,15 @@ export function newRun(id: string, accounts: Run['accounts'], now: Date): Run {
   };
 }
 
-/** The oldest year anything was counted in: months before it are not asked for. */
-export const oldestYear = (run: Run) => Object.entries(run.counts).filter(([, c]) => c.mail + c.marketing > 0).map(([y]) => Number(y)).sort((x, y) => x - y)[0] ?? null;
+/** The same month a year earlier: a review covers the twelve months before it, and this month. */
+const yearBefore = (iso: string) => `${Number(iso.slice(0, 4)) - 1}${iso.slice(4, 7)}`;
+export const sinceOf = (run: Pick<Run, 'since' | 'startedAt'>) => run.since ?? yearBefore(run.startedAt);
 
-/** The next month to read, or null at the end: every month of a mailbox's mail, its marketing, then the next mailbox. */
+/** The next month to read, or null at the end: each month of a mailbox's mail back to `sinceOf`, its marketing, then the next mailbox. */
 export function nextMonth(run: Run, now: Date): Run['at'] | null {
   const { a, lane, month } = run.at;
   const before = monthBefore(month);
-  if (Number(before.slice(0, 4)) >= (oldestYear(run) ?? now.getUTCFullYear())) return { a, lane, month: before, ids: null, done: 0 };
+  if (before >= sinceOf(run)) return { a, lane, month: before, ids: null, done: 0 };
   const top = now.toISOString().slice(0, 7);
   if (lane === 'mail') return { a, lane: 'marketing', month: top, ids: null, done: 0 };
   return a + 1 < run.accounts.length ? { a: a + 1, lane: 'mail', month: top, ids: null, done: 0 } : null;
@@ -647,5 +740,7 @@ export function nextMonth(run: Run, now: Date): Run['at'] | null {
 export const totals = (run: Pick<Run, 'counts'>) =>
   Object.values(run.counts).reduce((t, c) => ({ mail: t.mail + c.mail, marketing: t.marketing + c.marketing }), { mail: 0, marketing: 0 });
 
+/** Emails in the months it reads. A run from before the limit counted every year, until it is counted again. */
+export const spanOf = (run: Pick<Run, 'counts' | 'span'>) => run.span ?? totals(run);
 /** Questions if every email were read, which is the most it can be: many are passed over for free. */
-export const mostCalls = (run: Pick<Run, 'counts'>) => Math.ceil(totals(run).mail / READ_BATCH);
+export const mostCalls = (run: Pick<Run, 'counts' | 'span'>) => Math.ceil(spanOf(run).mail / READ_BATCH);

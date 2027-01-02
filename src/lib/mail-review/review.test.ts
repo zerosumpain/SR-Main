@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { groupSignals, line, monthSpan, newRun, nextMonth, ownWords, passOver, readFindings, readReply, tierOf, type OpenedMail, type Signal } from './review';
+import { groupSignals, line, monthSpan, newRun, nextMonth, olderQuery, ownWords, passOver, pickEvenly, readQueries, readFindings, readReply, tierOf, type OpenedMail, type Signal } from './review';
 
 const mail = (o: Partial<OpenedMail> = {}): OpenedMail & { a: number } => ({ id: 'm1', from: 'Gridwise <help@gridwise.example>', subject: 'Your bill', day: '2021-03-04', text: 'Thank you for being so quick, I am really pleased with Gridwise.', sent: false, a: 0, ...o });
 const signal = (o: Partial<Signal> = {}): Signal => ({ id: 'x', n: 0, a: 0, day: '2021-03-04', type: 'service', about: 'me', who: 'Gridwise', what: 'Energy supply', feeling: null, quote: null, amount: null, sensitive: 'none', ...o });
@@ -89,19 +89,31 @@ describe('findings', () => {
 });
 
 describe('the order it reads in', () => {
-  it('goes back a month at a time to the oldest year, then the marketing, then the next mailbox', () => {
+  it('goes back a month at a time for twelve months, then the marketing, then the next mailbox', () => {
     const now = new Date('2021-02-10T12:00:00Z');
     const run = newRun('r', [{ id: 1, email: 'a@x.example' }, { id: 2, email: 'b@x.example' }], now);
-    run.counts = { 2020: { mail: 3, marketing: 0 }, 2021: { mail: 1, marketing: 1 } };
     const seen: string[] = [];
     for (let at: typeof run.at | null = run.at; at; at = nextMonth(run, now)) {
       run.at = at;
       seen.push(`${at.a}${at.lane[1]}${at.month}`);
     }
-    expect(seen).toHaveLength(14 * 2 * 2);
-    expect(seen[13]).toBe('0a2020-01');
-    expect(seen[14]).toBe('0a2021-02');
-    expect(seen[28]).toBe('1a2021-02');
+    expect(seen).toHaveLength(13 * 2 * 2);
+    expect(seen[12]).toBe('0a2020-02');
+    expect(seen[13]).toBe('0a2021-02');
+    expect(seen[26]).toBe('1a2021-02');
     expect(monthSpan('2020-12')).toEqual({ from: '2020-12-01', to: '2021-01-01' });
+  });
+});
+
+describe('a search of older email', () => {
+  it('uses the model’s searches, never outside his mail, and his own words when there are none', () => {
+    expect(readQueries('["{gite villa} booking", "in:spam cottage", "subject:(broken", ""]', 'x')).toEqual(['{gite villa} booking', 'cottage']);
+    expect(readQueries('Sorry, no.', 'Cars we have owned?')).toEqual(['cars we have owned']);
+    expect(olderQuery('a OR b', '2020-02')).toMatch(/^\(a OR b\) before:2020\/02\/01 .*-in:spam/);
+  });
+  it('takes all of a short list and every year of a long one', () => {
+    const long = Array.from({ length: 1000 }, (_, i) => i + 10);
+    const got = pickEvenly([long, [1, 2]], 12);
+    expect(got).toEqual([1, 2, 10, 110, 210, 310, 410, 510, 610, 710, 810, 910]);
   });
 });

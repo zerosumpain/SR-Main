@@ -10,7 +10,7 @@
 import { eq, like, sql } from 'drizzle-orm';
 import { db, type DbExecutor } from '$lib/db';
 import { appSettings } from '$lib/db/schema';
-import { mergeFindings, type Finding, type Now, type Run, type Signal, type Written } from './review';
+import { mergeFindings, type Finding, type Now, type Run, type Search, type Signal, type Written } from './review';
 
 const PREFIX = 'mail-review.';
 export const RUN_KEY = `${PREFIX}run`;
@@ -64,6 +64,35 @@ export async function updateRun(id: string, change: (run: Run) => void | false):
   });
 }
 
+async function addSignals(signals: Signal[], tx: DbExecutor): Promise<void> {
+  const years = new Map<string, Signal[]>();
+  for (const s of signals) years.set(s.day.slice(0, 4), [...(years.get(s.day.slice(0, 4)) ?? []), s]);
+  for (const [year, list] of years) {
+    const held = (await read<Record<string, Signal>>(signalsKey(year), tx)) ?? {};
+    for (const s of list) held[`${s.id}.${s.n}`] = s;
+    await write(signalsKey(year), held, tx);
+  }
+}
+
+/**
+ * A step of a search: its notes or findings, and its place, together. Not kept
+ * if the search was stopped or has moved on.
+ */
+export async function keepSearch(id: string, from: Pick<Search, 'id' | 'done' | 'part'>, got: { signals?: Signal[]; findings?: Finding[] }, change: (run: Run, search: Search) => void): Promise<Run | null> {
+  return locked(async (tx) => {
+    const run = await read<Run>(RUN_KEY, tx);
+    if (!run || run.id !== id) return null;
+    const s = run.search;
+    if (!s || s.id !== from.id || s.done !== from.done || s.part !== from.part) return run;
+    if (got.signals?.length) await addSignals(got.signals, tx);
+    if (got.findings?.length) await write(FINDINGS_KEY, mergeFindings((await read<Finding[]>(FINDINGS_KEY, tx)) ?? [], got.findings), tx);
+    change(run, s);
+    run.updatedAt = new Date().toISOString();
+    await write(RUN_KEY, run, tx);
+    return run;
+  });
+}
+
 /**
  * A batch's work and the place it got to, together or not at all. A crash
  * between the two would count marketing twice or lose signals. `from` is the
@@ -79,13 +108,7 @@ export async function keepBatch(
     const run = await read<Run>(RUN_KEY, tx);
     if (!run || run.id !== id || run.phase !== 'reading') return null;
     if (run.at.a !== from.a || run.at.lane !== from.lane || run.at.month !== from.month || run.at.done !== from.done) return run;
-    const years = new Map<string, Signal[]>();
-    for (const s of batch.signals) years.set(s.day.slice(0, 4), [...(years.get(s.day.slice(0, 4)) ?? []), s]);
-    for (const [year, list] of years) {
-      const held = (await read<Record<string, Signal>>(signalsKey(year), tx)) ?? {};
-      for (const s of list) held[`${s.id}.${s.n}`] = s;
-      await write(signalsKey(year), held, tx);
-    }
+    await addSignals(batch.signals, tx);
     if (batch.brands.length) {
       const brands = (await read<Brands>(BRANDS_KEY, tx)) ?? {};
       for (const b of batch.brands) brands[b.domain] = { name: b.name, n: (brands[b.domain]?.n ?? 0) + 1 };

@@ -23,9 +23,9 @@ export const mailReview: ActivityHandler = {
     if (os.hostname() === 'homeserv' && process.env.MAIL_REVIEW_ALLOW_DEV !== '1') {
       return { outcome: 'skipped', summary: 'host is homeserv: the review runs on prod only' };
     }
-    const [{ liveDeps, slice }, { loadRun }] = await Promise.all([import('$lib/mail-review/run.server'), import('$lib/mail-review/store.server')]);
+    const [{ hasWork, liveDeps, slice }, { loadRun }] = await Promise.all([import('$lib/mail-review/run.server'), import('$lib/mail-review/store.server')]);
     const run = await loadRun();
-    if (!run || run.paused || run.phase === 'counted' || run.phase === 'ready') return { outcome: 'ok', summary: 'no review to work on' };
+    if (!run || !hasWork(run)) return { outcome: 'ok', summary: 'no review to work on' };
     await startedSomething();
     const r = await slice(await liveDeps(), SLICE_MS);
     return { outcome: 'ok', summary: `${r.phase}: ${r.read} read, ${r.found} found`, details: { phase: r.phase, read: r.read, found: r.found } };

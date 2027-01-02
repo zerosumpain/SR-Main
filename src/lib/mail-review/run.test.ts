@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { WRITE_EVERY, mergeFindings, newRun, type Finding, type Now, type OpenedMail, type Run, type Signal, type Written } from './review';
+import { WRITE_EVERY, mergeFindings, newRun, newSearch, type Finding, type Now, type OpenedMail, type Run, type Signal, type Written } from './review';
 import { slice, type Deps } from './run.server';
 
 // A mailbox with four emails in January 2021 and one piece of marketing.
@@ -20,7 +20,7 @@ const now = new Date('2021-02-10T12:00:00Z');
 const deps = (): Deps => ({
   mail: {
     accounts: async () => [{ id: 1, email: 'me@x.example' }],
-    ids: async (_a, q) => (q.includes('after:2021/01/01') ? (q.includes(' category:promotions') ? ['z'] : Object.keys(box)) : []),
+    ids: async (_a, q) => (q.startsWith('(') ? (q.includes('(villa) before:2020/02/01') ? ['b', 'c', 'gone'] : []) : q.includes('after:2021/01/01') ? (q.includes(' category:promotions') ? ['z'] : Object.keys(box)) : []),
     open: async (_a, id) => box[id] ?? null,
     sender: async () => ({ domain: 'rivermart.example', name: 'Rivermart' }),
   },
@@ -35,6 +35,13 @@ const deps = (): Deps => ({
       for (const s of batch.signals) signals[`${s.id}.${s.n}`] = s;
       brands.push(...batch.brands.map((b) => b.domain));
       change(run!);
+      return structuredClone(run);
+    },
+    keepSearch: async (_id, from, got, change) => {
+      if (!run?.search || run.search.id !== from.id) return structuredClone(run);
+      for (const s of got.signals ?? []) signals[`${s.id}.${s.n}`] = s;
+      findings = mergeFindings(findings, got.findings ?? []);
+      change(run, run.search);
       return structuredClone(run);
     },
     keepFindings: async (_id, _from, found, groups, change) => { findings = mergeFindings(findings, found); Object.assign(written, groups); change(run!); return structuredClone(run); },
@@ -144,6 +151,33 @@ describe('a review from end to end', () => {
     expect(seen).toEqual(['mail-review-findings', 'mail-review', 'mail-review-findings']);
     expect(run).toMatchObject({ phase: 'ready', interim: false, wroteAt: WRITE_EVERY + 4 });
     expect(findings).toMatchObject([{ statement: 'John has had Gridwise since 2021.', first: 'John gets his energy from Gridwise.', emails: 6 }]);
+  });
+
+  it('looks for one thing in older email, leaves the review where it was, and never reads a noted email again', async () => {
+    const old: Signal = { id: 'b', n: 0, a: 0, day: '2019-01-02', type: 'service', about: 'me', who: 'Gridwise', what: 'Noted before', feeling: null, quote: null, amount: null, sensitive: 'none' };
+    signals = { 'b.0': old };
+    Object.assign(run!, { phase: 'ready', paused: true, readAll: true, capUsd: 5, search: newSearch('s', 'villas') });
+    ask.mockImplementation(async (q: string, s: string, p: string) => (s.startsWith('You turn') ? { usd: 0, text: '["villa"]' } : answers(q, s, p)));
+    await slice(deps(), 60_000);
+    expect(run).toMatchObject({ phase: 'ready', paused: true, search: null, searches: [{ words: 'villas', matched: 3, read: 1, notes: 1, found: 1, problem: null }] });
+    expect(signals['b.0']).toEqual(old);
+    expect(Object.keys(signals)).toEqual(['b.0', 'c.0']);
+    expect(findings).toMatchObject([{ search: 'villas', emails: 2 }]);
+  });
+
+  it('gives up on a search that gets no answers, and not on the review', async () => {
+    Object.assign(run!, { phase: 'ready', capUsd: 5, search: newSearch('s', 'villas') });
+    ask.mockRejectedValue(new Error('503'));
+    for (let i = 0; i < 10; i++) await slice(deps(), 60_000);
+    expect(run).toMatchObject({ phase: 'ready', paused: false, failures: 0, search: null });
+    expect(run!.searches![0].problem).toContain('not answering');
+  });
+
+  it('reads no older than twelve months, even when it had got further back', async () => {
+    Object.assign(run!, { phase: 'reading', since: undefined, capUsd: 5, read: 5, wroteAt: 5, counts: { 2021: { mail: 99, marketing: 99 } }, at: { a: 0, lane: 'mail', month: '2018-05', ids: ['a', 'b'], done: 1 } });
+    await slice(deps(), 60_000);
+    expect(run).toMatchObject({ phase: 'ready', readAll: true, read: 5, marketingSeen: 1, span: { mail: 0, marketing: 0 } });
+    expect(ask).not.toHaveBeenCalled();
   });
 
   it('does nothing while paused', async () => {

@@ -10,7 +10,7 @@ import { jkaiMemories } from '$lib/db/schema';
 import { forgetMemory, writeMemory } from '$lib/jkai/memory/service.server';
 import { reviewMail } from './gmail.server';
 import { modelChoices } from './model.server';
-import { doneSoFar, line, newRun, type Finding } from './review';
+import { doneSoFar, endSearch, line, newRun, newSearch, type Finding } from './review';
 import { clearReview, loadFindings, startRun, updateFinding, updateRun } from './store.server';
 
 /** Accepted in one request. The page asks again until none are left. */
@@ -36,7 +36,7 @@ async function usable(choice: string): Promise<void> {
 export async function changeModel(id: string, choice: string): Promise<void> {
   await usable(choice);
   const run = await updateRun(id, (r) => {
-    if (r.phase !== 'reading' && r.phase !== 'finding') return false;
+    if (r.phase !== 'reading' && r.phase !== 'finding' && r.phase !== 'ready') return false;
     r.choice = choice;
     r.waiting = null;
     r.failures = 0;
@@ -104,6 +104,31 @@ export async function keepReading(id: string, capUsd: number, choice: string): P
     r.pace = [];
   });
   if (!run || run.readAll || (run.phase !== 'reading' && !run.interim)) throw new ReviewError('There is no older email left to read in that review.');
+}
+
+/** Look through email older than the review for one thing. Done next, whatever else is going. */
+export async function startSearch(id: string, asked: string, choice?: string, capUsd?: number): Promise<void> {
+  const words = line(asked, 200);
+  if (words.length < 3) throw new ReviewError('Say what to look for, in a few words.');
+  if (capUsd !== undefined && (!Number.isFinite(capUsd) || capUsd < 1 || capUsd > CAP_MAX_USD)) throw new ReviewError(`The most it may spend must be between $1 and $${CAP_MAX_USD}.`);
+  if (choice) await usable(choice);
+  const search = newSearch(crypto.randomUUID(), words);
+  const run = await updateRun(id, (r) => {
+    if (r.search || !['reading', 'finding', 'ready'].includes(r.phase)) return false;
+    r.search = search;
+    r.waiting = null;
+    if (choice) r.choice = choice;
+    if (capUsd !== undefined) r.capUsd = capUsd;
+  });
+  if (run?.search?.id !== search.id) throw new ReviewError(run?.search ? 'One search is already going. Wait for it, or stop it.' : 'Start the review first.');
+}
+
+/** What it noted so far stays. */
+export async function stopSearch(id: string): Promise<void> {
+  await updateRun(id, (r) => {
+    if (!r.search) return false;
+    endSearch(r, new Date(), 'You stopped it.');
+  });
 }
 
 async function finding(id: string): Promise<Finding> {

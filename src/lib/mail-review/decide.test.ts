@@ -11,7 +11,7 @@ vi.mock('./store.server', () => ({
   updateFinding: async (id: string, change: (f: Finding) => void) => { const f = m.list.find((x) => x.id === id); if (f) change(f); return f ?? null; },
   updateRun: async (_id: string, change: (r: object) => void | false) => { change(m.run); return m.run; }, startRun: vi.fn(), clearReview: vi.fn(),
 }));
-const { ACCEPT_AT_ONCE, acceptSuggested, changeModel, finishEarly, keepReading, startReading, sayNo, sayYes, undo } = await import('./decide.server');
+const { ACCEPT_AT_ONCE, acceptSuggested, changeModel, finishEarly, keepReading, startReading, startSearch, sayNo, sayYes, undo } = await import('./decide.server');
 
 const finding = (id: string, o: Partial<Finding> = {}): Finding => ({ id, theme: 'services', statement: `Says ${id}`, category: 'situations', about: 'me', time: 'now', tier: 'suggest', why: [], emails: 4, from: '2020-01-01', to: '2021-01-01', evidence: [], clash: null, state: 'waiting', memoryId: null, ...o });
 
@@ -51,6 +51,14 @@ describe('stopping and carrying on', () => {
     m.run = { phase: 'finding', read: 9, passed: 1, unread: 0 };
     await keepReading('r', 8, 'on');
     expect(m.run).toMatchObject({ phase: 'finding', interim: true });
+  });
+  it('takes one search at a time, and only once there is a review', async () => {
+    m.run = { phase: 'ready' };
+    await startSearch('r', ' cars we have owned ');
+    expect(m.run).toMatchObject({ phase: 'ready', search: { words: 'cars we have owned', queries: null } });
+    await expect(startSearch('r', 'villas')).rejects.toThrow('already going');
+    m.run = { phase: 'counted' };
+    await expect(startSearch('r', 'villas')).rejects.toThrow('Start the review');
   });
   it('says so when there is nothing older', async () => {
     m.run = { phase: 'ready', readAll: true };
