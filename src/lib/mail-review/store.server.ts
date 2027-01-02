@@ -10,12 +10,14 @@
 import { eq, like, sql } from 'drizzle-orm';
 import { db, type DbExecutor } from '$lib/db';
 import { appSettings } from '$lib/db/schema';
-import type { Finding, Run, Signal } from './review';
+import { mergeFindings, type Finding, type Now, type Run, type Signal, type Written } from './review';
 
 const PREFIX = 'mail-review.';
 export const RUN_KEY = `${PREFIX}run`;
 const FINDINGS_KEY = `${PREFIX}findings`;
 const BRANDS_KEY = `${PREFIX}brands`;
+const WRITTEN_KEY = `${PREFIX}written`;
+const NOW_KEY = `${PREFIX}now`;
 /** One row a year, so a batch rewrites a year and not a decade. */
 const signalsKey = (year: string) => `${PREFIX}signals.${year}`;
 
@@ -41,6 +43,8 @@ async function locked<T>(work: (tx: DbExecutor) => Promise<T>): Promise<T> {
 
 export const loadRun = () => read<Run>(RUN_KEY);
 export const loadFindings = async () => (await read<Finding[]>(FINDINGS_KEY)) ?? [];
+export const loadWritten = async () => (await read<Written>(WRITTEN_KEY)) ?? {};
+export const loadNow = () => read<Now>(NOW_KEY);
 export const loadBrands = async () => (await read<Brands>(BRANDS_KEY)) ?? {};
 
 export async function loadSignals(): Promise<Signal[]> {
@@ -94,15 +98,22 @@ export async function keepBatch(
   });
 }
 
-/** Add findings and move the run on, together. One he has already answered keeps his answer. */
-export async function keepFindings(id: string, from: Run['find'], found: Finding[], change: (run: Run) => void): Promise<Run | null> {
+/** For the page only. Not kept once the review is gone: it holds words from his email. */
+export async function keepNow(id: string, now: Now): Promise<void> {
+  await locked(async (tx) => {
+    if ((await read<Run>(RUN_KEY, tx))?.id === id) await write(NOW_KEY, now, tx);
+  });
+}
+
+/** Add findings, note which groups they came from and move the run on, together. One he has already answered keeps his answer. */
+export async function keepFindings(id: string, from: Run['find'], found: Finding[], written: Written, change: (run: Run) => void): Promise<Run | null> {
   return locked(async (tx) => {
     const run = await read<Run>(RUN_KEY, tx);
     if (!run || run.id !== id || run.phase !== 'finding') return null;
     if (run.find.theme !== from.theme || run.find.part !== from.part) return run;
     const held = (await read<Finding[]>(FINDINGS_KEY, tx)) ?? [];
-    const ids = new Set(held.map((f) => f.id));
-    await write(FINDINGS_KEY, [...held, ...found.filter((f) => !ids.has(f.id))], tx);
+    await write(FINDINGS_KEY, mergeFindings(held, found), tx);
+    if (Object.keys(written).length) await write(WRITTEN_KEY, { ...(await read<Written>(WRITTEN_KEY, tx)), ...written }, tx);
     change(run);
     run.updatedAt = new Date().toISOString();
     await write(RUN_KEY, run, tx);

@@ -5,7 +5,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { newRun, type Finding, type Signal } from './review';
-import { clearReview, keepBatch, keepFindings, loadBrands, loadFindings, loadRun, loadSignals, startRun, updateFinding, updateRun } from './store.server';
+import { clearReview, keepBatch, keepFindings, keepNow, loadBrands, loadFindings, loadNow, loadRun, loadSignals, loadWritten, startRun, updateFinding, updateRun } from './store.server';
 
 const run = () => newRun('itest', [{ id: 1, email: 'me@x.example' }], new Date());
 const signal = (id: string, day: string): Signal => ({ id, n: 0, a: 0, day, type: 'service', about: 'me', who: 'Gridwise', what: 'Bill', feeling: null, quote: null, amount: null, sensitive: 'none' });
@@ -37,11 +37,15 @@ describe('the store', () => {
   it('keeps an answer he has given, and leaves nothing when cleared', async () => {
     const f = { id: 'f1', state: 'waiting' } as Finding;
     await updateRun('itest', (r) => { r.phase = 'finding'; });
-    await keepFindings('itest', { theme: 0, part: 0 }, [f], (r) => { r.find.part = 1; });
+    await keepFindings('itest', { theme: 0, part: 0 }, [f], { g: 3 }, (r) => { r.find.part = 1; });
     await updateFinding('f1', (x) => { x.state = 'no'; });
-    await keepFindings('itest', { theme: 0, part: 1 }, [f, { ...f, id: 'f2' }], () => {});
+    await keepFindings('itest', { theme: 0, part: 1 }, [f, { ...f, id: 'f2' }], { h: 1 }, () => {});
     expect((await loadFindings()).map((x) => [x.id, x.state])).toEqual([['f1', 'no'], ['f2', 'waiting']]);
+    expect(await loadWritten()).toEqual({ g: 3, h: 1 });
+    await keepNow('itest', { at: '', doing: 'x', asked: 0, answered: 0, latest: [] });
     await clearReview();
+    await keepNow('itest', { at: '', doing: 'x', asked: 0, answered: 0, latest: [] });
+    expect(await loadNow()).toBeNull();
     expect([await loadRun(), await loadFindings(), await loadSignals()]).toEqual([null, [], []]);
   });
 });

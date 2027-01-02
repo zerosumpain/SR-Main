@@ -8,16 +8,16 @@
 //   counting  free: how many emails each year holds
 //   counted   waits for him to press Start and choose the most it may spend
 //   reading   newest month first; then who sends the marketing
-//   finding   a theme at a time
+//   finding   a theme at a time; every `WRITE_EVERY` emails, then back to reading
 //   ready     waits for his yes or no
 
 import { ownerTodayIso } from './today';
 import type { ReviewMail } from './gmail.server';
 import type { Answer, Question } from './model.server';
 import {
-  FIND_SYSTEM, FIRST_YEAR, GROUPS_PER_QUESTION, GROUPS_PER_THEME, READ_BATCH, READ_SYSTEM, SITE_MODEL, THEMES,
-  findPrompt, groupSignals, laneQuery, monthSpan, nextMonth, passOver, readFindings, readPrompt, readReply, senderDomain, senderName,
-  type Finding, type KnownMemory, type OpenedMail, type Run, type Signal,
+  FIND_SYSTEM, FIRST_YEAR, GROUPS_PER_QUESTION, LATEST, READ_BATCH, READ_SYSTEM, SITE_MODEL, THEMES, WRITE_EVERY,
+  doneSoFar, dueGroups, findPrompt, knownWith, laneQuery, monthSpan, nextMonth, notePace, passOver, readFindings, readPrompt, readReply, senderDomain, senderName,
+  type Finding, type KnownMemory, type Now, type OpenedMail, type Run, type Signal,
 } from './review';
 
 export interface Deps {
@@ -26,7 +26,7 @@ export interface Deps {
   /** Why to wait before asking more of a subscription, or null. */
   short(choice: string): Promise<string | null>;
   known(): Promise<KnownMemory[]>;
-  store: Pick<typeof import('./store.server'), 'loadRun' | 'updateRun' | 'keepBatch' | 'keepFindings' | 'loadSignals' | 'loadBrands'>;
+  store: Pick<typeof import('./store.server'), 'loadRun' | 'updateRun' | 'keepBatch' | 'keepFindings' | 'loadSignals' | 'loadBrands' | 'loadFindings' | 'loadWritten' | 'loadNow' | 'keepNow'>;
   now(): Date;
 }
 
@@ -71,6 +71,18 @@ const stumble = (deps: Deps, id: string, why: string, usd = 0) =>
     r.paused = true;
     r.stopped = `${why} Nothing is lost: resume to carry on from here.`;
   });
+
+/** Tell the page. Never a reason for the work to fail. */
+async function tell(deps: Deps, id: string, doing: string, answered = 0, asked = 0, fresh: Signal[] = []): Promise<void> {
+  try {
+    const latest: Now['latest'] = fresh.map(({ day, type, about, who, what }) => ({ day, type, about, who, what }));
+    await deps.store.keepNow(id, { at: deps.now().toISOString(), doing, answered, asked, latest: [...latest, ...((await deps.store.loadNow())?.latest ?? [])].slice(0, LATEST) });
+  } catch (err) {
+    console.warn('[mail-review] could not say where it is:', said(err));
+  }
+}
+
+const monthName = (m: string) => new Date(`${m}-01T12:00:00Z`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 
 const said = (err: unknown) => (err instanceof Error ? err.message : String(err)).slice(0, 200);
 
@@ -129,12 +141,14 @@ async function readOn(deps: Deps, run: Run): Promise<Run | null> {
   const { a, lane, month, ids, done } = run.at;
   const account = run.accounts[a];
   if (!ids) {
+    await tell(deps, run.id, `Listing the email of ${monthName(month)}`);
     const { from, to } = monthSpan(month);
     const list = await deps.mail.ids(account.id, laneQuery(lane, from, to));
     return deps.store.updateRun(run.id, (r) => {
       if (r.phase !== 'reading' || r.at.a !== a || r.at.lane !== lane || r.at.month !== month) return false;
       r.at.ids = list;
-      r.at.done = 0;
+      // Above nought only when he stopped part way through this month: on from there.
+      r.at.done = Math.min(r.at.done, list.length);
     });
   }
   if (done >= ids.length) {
@@ -144,6 +158,8 @@ async function readOn(deps: Deps, run: Run): Promise<Run | null> {
       if (next) r.at = next;
       else {
         r.phase = 'finding';
+        r.find = { theme: 0, part: 0 };
+        r.readAll = true;
         r.at.ids = null;
       }
     });
@@ -151,6 +167,7 @@ async function readOn(deps: Deps, run: Run): Promise<Run | null> {
 
   if (lane === 'marketing') {
     const some = ids.slice(done, done + MARKETING_BATCH);
+    await tell(deps, run.id, `Counting who sends the marketing, ${monthName(month)}`);
     const senders = await pool(some, OPEN_AT_ONCE, (id) => deps.mail.sender(account.id, id));
     return deps.store.keepBatch(run.id, run.at, { signals: [], brands: senders.filter((s) => s !== null) }, (r) => {
       r.marketingSeen += some.length;
@@ -162,7 +179,17 @@ async function readOn(deps: Deps, run: Run): Promise<Run | null> {
     return deps.store.updateRun(run.id, (r) => { r.paused = true; r.stopped = `It has spent the $${r.capUsd.toFixed(2)} you allowed.`; });
   }
 
+  if (doneSoFar(run) - (run.wroteAt ?? 0) >= WRITE_EVERY) {
+    return deps.store.updateRun(run.id, (r) => {
+      if (r.phase !== 'reading') return false;
+      r.phase = 'finding';
+      r.interim = true;
+      r.find = { theme: 0, part: 0 };
+    });
+  }
+
   const some = ids.slice(done, done + BATCH);
+  await tell(deps, run.id, `Opening ${some.length} emails from ${monthName(month)}`);
   const opened = (await pool(some, OPEN_AT_ONCE, (id) => deps.mail.open(account.id, id))).filter((m): m is OpenedMail => m !== null);
   const reading: (OpenedMail & { a: number })[] = [];
   const brands: { domain: string; name: string }[] = [];
@@ -177,13 +204,19 @@ async function readOn(deps: Deps, run: Run): Promise<Run | null> {
   let unread = 0;
   let failed = 0;
   let lastError = '';
+  let answered = 0;
+  const reads = `Reading ${reading.length} emails from ${monthName(month)}`;
+  if (batches.length) await tell(deps, run.id, reads, 0, batches.length);
   const signals: Signal[] = (await pool(batches, ASK_AT_ONCE, async (batch) => {
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
         const answer = await deps.ask('mail-review', READ_SYSTEM, readPrompt(batch), run.choice ?? SITE_MODEL);
         usd += answer.usd;
         const got = readReply(answer.text, batch);
-        if (got) return got;
+        if (got) {
+          await tell(deps, run.id, reads, ++answered, batches.length, got);
+          return got;
+        }
         lastError = 'its answers could not be read';
       } catch (err) {
         lastError = said(err);
@@ -209,22 +242,34 @@ async function readOn(deps: Deps, run: Run): Promise<Run | null> {
     r.signals += signals.length;
     r.calls += batches.length;
     r.usd += usd;
+    notePace(r, deps.now());
   });
 }
 
 async function findOn(deps: Deps, run: Run, found: number): Promise<{ run: Run | null; found: number }> {
   const { theme, part } = run.find;
   const t = THEMES[theme];
-  if (!t) return { run: await deps.store.updateRun(run.id, (r) => { r.phase = 'ready'; }), found };
-  // Worked out afresh for each part. The signals no longer change, so the parts do not move.
-  const groups = groupSignals(await deps.store.loadSignals()).filter((g) => g.theme === t.id).slice(0, GROUPS_PER_THEME);
-  const mine = groups.slice(part * GROUPS_PER_QUESTION, (part + 1) * GROUPS_PER_QUESTION);
+  if (!t) {
+    return {
+      run: await deps.store.updateRun(run.id, (r) => {
+        if (r.phase !== 'finding' || r.find.theme !== theme) return false;
+        r.phase = r.interim ? 'reading' : 'ready';
+        r.interim = false;
+        r.wroteAt = doneSoFar(r);
+      }),
+      found,
+    };
+  }
+  // Each part takes the first of what is still due, and marks it written.
+  const due = dueGroups(await deps.store.loadSignals(), t.id, await deps.store.loadWritten(), !!run.interim);
+  const mine = due.slice(0, GROUPS_PER_QUESTION);
   const onward = (r: Run) => {
-    r.find = (part + 1) * GROUPS_PER_QUESTION < groups.length ? { theme, part: part + 1 } : { theme: theme + 1, part: 0 };
+    r.find = due.length > mine.length ? { theme, part: part + 1 } : { theme: theme + 1, part: 0 };
     r.failures = 0;
   };
-  if (!mine.length) return { run: await deps.store.keepFindings(run.id, run.find, [], onward), found };
-  const known = await deps.known();
+  if (!mine.length) return { run: await deps.store.keepFindings(run.id, run.find, [], {}, onward), found };
+  await tell(deps, run.id, `Writing up ${t.label.toLowerCase()}, ${due.length} ${due.length === 1 ? 'subject' : 'subjects'} to go`);
+  const known = knownWith(await deps.known(), await deps.store.loadFindings(), t.id);
   const brands = t.id === 'shopping' || t.id === 'taste'
     ? Object.values(await deps.store.loadBrands()).sort((x, y) => y.n - x.n).slice(0, 40).map((b) => `${b.name} (${b.n})`)
     : [];
@@ -244,7 +289,7 @@ async function findOn(deps: Deps, run: Run, found: number): Promise<{ run: Run |
   }
   const kept = list;
   return {
-    run: await deps.store.keepFindings(run.id, run.find, kept, (r) => { r.usd += usd; r.calls++; onward(r); }),
+    run: await deps.store.keepFindings(run.id, run.find, kept, Object.fromEntries(mine.map((g) => [g.key, g.emails])), (r) => { r.usd += usd; r.calls++; onward(r); }),
     found: found + kept.length,
   };
 }

@@ -349,6 +349,33 @@ export const GROUPS_PER_QUESTION = 35;
 export const GROUPS_PER_THEME = 280;
 
 export interface KnownMemory { id: string; content: string; category: string }
+/** What the writer is told of already: a memory, or an earlier finding he has not said yes to. */
+export interface Known extends KnownMemory { asked?: 'waiting' | 'no' }
+
+/** Memories, then what this review has already put to him. One he accepted stands as the memory it became. */
+export function knownWith(memories: KnownMemory[], findings: Finding[], theme: ThemeId): Known[] {
+  const held = new Set(memories.map((k) => k.id));
+  return [
+    ...memories,
+    ...findings.filter((f) => f.theme === theme).flatMap((f): Known[] => {
+      if (f.state !== 'yes') return [{ id: f.id, content: f.statement, category: f.category, asked: f.state }];
+      return f.memoryId && !held.has(f.memoryId) ? [{ id: f.memoryId, content: f.statement, category: f.category }] : [];
+    }),
+  ];
+}
+
+/** How many emails each group had when it was last written up. */
+export type Written = Record<string, number>;
+
+/**
+ * The groups of a theme to write up. Part way through the reading, only those
+ * with enough behind them that are new or have doubled; at the end, any that
+ * have changed. What has not changed is not asked about, or paid for, again.
+ */
+export function dueGroups(signals: Signal[], theme: ThemeId, written: Written, interim: boolean): Group[] {
+  return groupSignals(signals).filter((g) => g.theme === theme).slice(0, GROUPS_PER_THEME)
+    .filter((g) => (interim ? g.emails >= ENOUGH_EMAILS && g.emails >= 2 * (written[g.key] ?? 0) : g.emails !== written[g.key]));
+}
 
 /** Signals worth quoting to the model: the ones with a feeling or words first, then a spread over time. */
 function examples(g: Group, max: number): Signal[] {
@@ -377,20 +404,20 @@ Reply with a JSON array and nothing else. Each finding:
 - "category": people | preferences | places | health | devices | situations | patterns.
 - "time": "now" if it still looked true in the last 18 months, "past" if it plainly ended or is old, "unsure" if you cannot tell. Write a past one in the past tense.
 - "weight": "significant" if acting on it wrongly could hurt: health, money, work, legal matters, a relationship, or the care or safety of a child. Otherwise "ordinary".
-- "same": the M number of something already known that says this, else null.
-- "clash": the M number of something already known that this contradicts, else null.
+- "same": the M number of something already known that says this, else null. If that one is marked [not answered yet], write its sentence again as the notes now show it, with the right years.
+- "clash": the M number of something already known that this contradicts or brings up to date, else null. Never one marked [not answered yet] or [he said no].
 
 Rules:
 - Say only what the notes show. Buying once is not a preference. Liking or disliking needs a feeling, or a choice made again and again.
 - A habit needs three or more times. Use the counts and the "comes round in" months; do not guess at others.
-- Join groups that say one thing together. Skip whatever would not change anything the assistant does. Fewer and better: most groups deserve nothing.
+- Join groups that say one thing together. Skip whatever would not change anything the assistant does, and anything marked [he said no]. Fewer and better: most groups deserve nothing.
 - Facts about family and friends: birthdays, schools, clubs, interests, sizes, presents. Say whose they are.
 - No account numbers, addresses, or telephone numbers.`;
 
-export function findPrompt(groups: Group[], known: KnownMemory[], brands: string[], today: string): string {
+export function findPrompt(groups: Group[], known: Known[], brands: string[], today: string): string {
   return [
     `Today is ${today}.`,
-    `ALREADY KNOWN\n${known.length ? known.map((k, i) => `M${i + 1}: ${inert(line(k.content, 220))}`).join('\n') : '(nothing yet)'}`,
+    `ALREADY KNOWN\n${known.length ? known.map((k, i) => `M${i + 1}${k.asked ? (k.asked === 'no' ? ' [he said no]' : ' [not answered yet]') : ''}: ${inert(line(k.content, 220))}`).join('\n') : '(nothing yet)'}`,
     brands.length ? `SENDERS OF MARKETING HE RECEIVES (weak evidence by itself)\n${brands.map(inert).join(', ')}` : '',
     `NOTES\n${groups.map((g, i) => inert(groupBlock(g, i + 1))).join('\n')}`,
   ].filter(Boolean).join('\n\n');
@@ -422,6 +449,8 @@ export interface Finding {
   clash: KnownMemory | null;
   state: 'waiting' | 'yes' | 'no';
   memoryId: string | null;
+  /** The words it was first put in, when more email has changed them since. */
+  first?: string;
   /** It took the place of something known, which an undo does not bring back. */
   replaced?: boolean;
 }
@@ -465,7 +494,7 @@ export function findingId(theme: string, statement: string): string {
 }
 
 /** Null when the reply is no answer. An empty list is an answer: nothing worth keeping. */
-export function readFindings(text: string, theme: ThemeId, groups: Group[], known: KnownMemory[]): Finding[] | null {
+export function readFindings(text: string, theme: ThemeId, groups: Group[], known: Known[]): Finding[] | null {
   const list = jsonArray(text);
   if (!list) return null;
   const pick = <T,>(from: T[], prefix: string, v: unknown): T | null => from[Number(String(v ?? '').replace(new RegExp(`^${prefix}`, 'i'), '')) - 1] ?? null;
@@ -474,16 +503,22 @@ export function readFindings(text: string, theme: ThemeId, groups: Group[], know
     const o = (raw ?? {}) as Record<string, unknown>;
     const statement = line(o.statement, 300);
     const mine = [...new Set((Array.isArray(o.groups) ? o.groups : [o.groups]).map((g) => pick(groups, 'G', g)).filter((g): g is Group => !!g))];
-    if (!statement || !mine.length || pick(known, 'M', o.same)) continue;
+    if (!statement || !mine.length) continue;
+    const same = pick(known, 'M', o.same);
+    // Known already. One still waiting for him is brought up to date instead (`mergeFindings`).
+    if (same && same.asked !== 'waiting') continue;
     const signals = mine.flatMap((g) => g.signals);
     const emails = new Set(signals.map((s) => s.id)).size;
     const days = signals.map((s) => s.day).sort();
-    const clash = pick(known, 'M', o.clash);
+    const against = pick(known, 'M', o.clash);
+    // Only a memory can be replaced by a yes.
+    const clash = against && !against.asked ? against : null;
     const category = oneOf(CATEGORIES, o.category) ?? (theme === 'family' ? 'people' : 'situations');
     const about = mine.find((g) => g.about !== 'me')?.about ?? 'me';
     const time = oneOf(['now', 'past', 'unsure'] as const, o.time) ?? 'unsure';
     const { tier, why } = tierOf({ statement, category, about, time, emails, clash, significant: o.weight === 'significant', signals });
-    const id = findingId(theme, statement);
+    const id = same?.id ?? findingId(theme, statement);
+    if (out.has(id)) continue;
     out.set(id, {
       id, theme, statement, category, about, time, tier, why, emails, from: days[0], to: days[days.length - 1],
       evidence: mine.flatMap((g) => examples(g, Math.max(2, Math.floor(6 / mine.length)))).slice(0, 6).map((s) => ({ id: s.id, a: s.a, day: s.day, who: s.who, what: s.what, quote: s.quote })),
@@ -491,6 +526,19 @@ export function readFindings(text: string, theme: ThemeId, groups: Group[], know
     });
   }
   return [...out.values()];
+}
+
+/** New findings beside the old. One still waiting takes the newer words and keeps its first; one he has answered is not touched. */
+export function mergeFindings(held: Finding[], found: Finding[]): Finding[] {
+  const fresh = new Map(found.map((f) => [f.id, f]));
+  const out = held.map((old) => {
+    const f = fresh.get(old.id);
+    fresh.delete(old.id);
+    if (!f || old.state !== 'waiting') return old;
+    const first = old.first ?? old.statement;
+    return { ...f, memoryId: old.memoryId, ...(first === f.statement ? {} : { first }) };
+  });
+  return [...out, ...fresh.values()];
 }
 
 // ── The run ─────────────────────────────────────────────────────────────────
@@ -530,6 +578,46 @@ export interface Run {
   unread: number;
   /** Finding: themes and the question within one. */
   find: { theme: number; part: number };
+  /** Writing up part way: back to reading after it. */
+  interim?: boolean;
+  /** How many emails were done at the last write-up. */
+  wroteAt?: number;
+  /** It read to the end, so there is no older email to go back for. */
+  readAll?: boolean;
+  /** Emails done at the last few batches, for how fast it goes. Begins again after a pause. */
+  pace?: { t: string; done: number }[];
+}
+
+/** What it is doing this minute, for the page. Nothing depends on it. */
+export interface Now {
+  at: string;
+  doing: string;
+  /** Questions of the batch in hand. */
+  asked: number;
+  answered: number;
+  /** The last notes it took, newest first. */
+  latest: Pick<Signal, 'day' | 'type' | 'about' | 'who' | 'what'>[];
+}
+export const LATEST = 12;
+
+/** Write up what there is after this many more emails, so he sees findings as it goes. */
+export const WRITE_EVERY = 1000;
+const PACE_KEPT = 30;
+
+export const doneSoFar = (run: Pick<Run, 'read' | 'passed' | 'unread'>) => run.read + run.passed + run.unread;
+
+export function notePace(run: Run, now: Date): void {
+  run.pace = [...(run.pace ?? []), { t: now.toISOString(), done: doneSoFar(run) }].slice(-PACE_KEPT);
+}
+
+/** Emails a minute and the minutes left at that rate, or null until there is enough to go on. */
+export function paceOf(run: Pick<Run, 'pace' | 'read' | 'passed' | 'unread' | 'counts'>): { perMinute: number; minutesLeft: number } | null {
+  const p = run.pace ?? [];
+  if (p.length < 3) return null;
+  const minutes = (Date.parse(p[p.length - 1].t) - Date.parse(p[0].t)) / 60_000;
+  const perMinute = (p[p.length - 1].done - p[0].done) / minutes;
+  if (!(minutes >= 1) || !(perMinute > 0)) return null;
+  return { perMinute, minutesLeft: Math.max(0, totals(run).mail - doneSoFar(run)) / perMinute };
 }
 
 export function newRun(id: string, accounts: Run['accounts'], now: Date): Run {

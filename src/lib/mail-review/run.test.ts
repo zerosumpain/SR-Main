@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { newRun, type Finding, type OpenedMail, type Run, type Signal } from './review';
+import { WRITE_EVERY, mergeFindings, newRun, type Finding, type Now, type OpenedMail, type Run, type Signal, type Written } from './review';
 import { slice, type Deps } from './run.server';
 
 // A mailbox with four emails in January 2021 and one piece of marketing.
@@ -11,6 +11,8 @@ let run: Run | null;
 let signals: Record<string, Signal>;
 let findings: Finding[];
 let brands: string[];
+let written: Written;
+let latest: Now | null;
 let short: string | null;
 const ask = vi.fn();
 const now = new Date('2021-02-10T12:00:00Z');
@@ -35,9 +37,13 @@ const deps = (): Deps => ({
       change(run!);
       return structuredClone(run);
     },
-    keepFindings: async (_id, _from, found, change) => { findings.push(...found); change(run!); return structuredClone(run); },
+    keepFindings: async (_id, _from, found, groups, change) => { findings = mergeFindings(findings, found); Object.assign(written, groups); change(run!); return structuredClone(run); },
     loadSignals: async () => Object.values(signals),
     loadBrands: async () => ({}),
+    loadFindings: async () => structuredClone(findings),
+    loadWritten: async () => ({ ...written }),
+    loadNow: async () => latest,
+    keepNow: async (_id, now) => { latest = now; },
   },
 });
 
@@ -53,6 +59,8 @@ beforeEach(() => {
   signals = {};
   findings = [];
   brands = [];
+  written = {};
+  latest = null;
   short = null;
   ask.mockReset().mockImplementation(answers);
   vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -108,6 +116,34 @@ describe('a review from end to end', () => {
     short = null;
     await slice(deps(), 60_000);
     expect(run).toMatchObject({ waiting: null, phase: 'ready', read: 3 });
+  });
+
+  it('carries on from where he stopped it, part way through a month, and keeps what it had', async () => {
+    // As a review stopped before there was a way back: the ids gone, the place kept.
+    const old: Signal = { id: 'a', n: 0, a: 0, day: '2021-01-01', type: 'service', about: 'me', who: 'Gridwise', what: 'First note', feeling: null, quote: null, amount: null, sensitive: 'none' };
+    signals = { 'a.0': old };
+    Object.assign(run!, { phase: 'reading', capUsd: 5, read: 2, signals: 1, wroteAt: 2, counts: { 2021: { mail: 4, marketing: 0 } }, at: { a: 0, lane: 'mail', month: '2021-01', ids: null, done: 2 } });
+    await slice(deps(), 60_000);
+    expect(run).toMatchObject({ phase: 'ready', readAll: true, read: 3, passed: 1 });
+    expect(signals['a.0']).toEqual(old);
+    expect(Object.keys(signals)).toEqual(['a.0', 'c.0']);
+    expect(latest!.latest[0]).toMatchObject({ who: 'Gridwise' });
+  });
+
+  it('writes up part way, goes back to reading, and does not repeat itself', async () => {
+    const note = (id: string): Signal => ({ id, n: 0, a: 0, day: '2021-02-01', type: 'service', about: 'me', who: 'Gridwise', what: 'Bill', feeling: null, quote: null, amount: null, sensitive: 'none' });
+    signals = Object.fromEntries(['x', 'y', 'z'].map((id) => [`${id}.0`, note(id)]));
+    Object.assign(run!, { phase: 'reading', capUsd: 5, read: WRITE_EVERY, counts: { 2021: { mail: 4, marketing: 0 } }, at: { a: 0, lane: 'mail', month: '2021-01', ids: null, done: 0 } });
+    const seen: string[] = [];
+    ask.mockImplementation(async (q: string, s: string, p: string) => {
+      seen.push(q);
+      if (q === 'mail-review-findings' && p.includes('[not answered yet]')) return { usd: 0, text: JSON.stringify([{ groups: [1], statement: 'John has had Gridwise since 2021.', time: 'now', same: 'M1' }]) };
+      return answers(q, s, p);
+    });
+    await slice(deps(), 60_000);
+    expect(seen).toEqual(['mail-review-findings', 'mail-review', 'mail-review-findings']);
+    expect(run).toMatchObject({ phase: 'ready', interim: false, wroteAt: WRITE_EVERY + 4 });
+    expect(findings).toMatchObject([{ statement: 'John has had Gridwise since 2021.', first: 'John gets his energy from Gridwise.', emails: 6 }]);
   });
 
   it('does nothing while paused', async () => {
