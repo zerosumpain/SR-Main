@@ -87,6 +87,7 @@ export const ADMIN_SECTIONS: AdminSection[] = [
       { label: 'Running now', href: '/admin/ops/live', blurb: 'Background jobs, schedules and what each did last.' },
       { label: 'Models', href: '/admin/ai/models', blurb: 'The model everything uses, the ones to pick from, and routing: which answers which kind of question.', tabs: [{ label: 'Routing', href: '/admin/ai/models?tab=routing' }] },
       { label: 'Tools', href: '/admin/ai/tools', blurb: 'What jkai and the workflows can do, the APIs they can call, what gets called and what fails, and approvals.', tabs: [{ label: 'APIs', href: '/admin/ai/tools?tab=apis' }, { label: 'Tool usage', href: '/admin/ai/tools?tab=calls' }, { label: 'Approvals', href: '/admin/ai/tools?tab=approvals' }] },
+      { label: 'Mail review', href: '/admin/ai/mail-review', blurb: 'Let jkai go through years of old email once, and choose what it may remember about you.' },
       { label: 'Datastore', href: '/admin/ai/datastore', blurb: 'The collections that jkai and workflows keep.' },
     ],
     [

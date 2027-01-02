@@ -59,6 +59,7 @@ export const PAGE_LAYOUTS: Record<string, LayoutChoice> = {
   // ——— One column of panels and forms (the admin default, chosen on purpose).
   '/admin/access': { layout: 'column' },
   '/admin/ai/datastore': { layout: 'column' },
+  '/admin/ai/mail-review': { layout: 'column' },
   '/whatsapp/connection': { layout: 'column' },
   '/whatsapp/lives': { layout: 'column' },
   '/admin/content/blog/[id]': { layout: 'column' },

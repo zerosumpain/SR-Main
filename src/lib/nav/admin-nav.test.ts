@@ -143,9 +143,9 @@ describe('Connections, folded to three pages', () => {
   });
 });
 
-describe('Engines, folded to four pages', () => {
+describe('Engines, folded to four pages and the mail review', () => {
   it('opens the tab that took each page', () => {
-    expect(ADMIN_SECTIONS.find((s) => s.label === 'Engines')?.items.map((i) => i.label)).toEqual(['Running now', 'Models', 'Tools', 'Datastore']);
+    expect(ADMIN_SECTIONS.find((s) => s.label === 'Engines')?.items.map((i) => i.label)).toEqual(['Running now', 'Models', 'Tools', 'Mail review', 'Datastore']);
     expect(resolveAdminRedirect('/admin/ops/tool-usage')).toBe('/admin/ai/tools?tab=calls');
     expect(resolveAdminRedirect('/admin/ai/approvals')).toBe('/admin/ai/tools?tab=approvals');
     expect(resolveAdminRedirect('/admin/jkai-approvals')).toBe('/admin/ai/tools?tab=approvals');
@@ -174,8 +174,8 @@ describe('Usage, Estate and People, each a tab shorter', () => {
     expect(resolveAdminRedirect('/admin/access/tvs')).toBe('/admin/access/app?tab=tvs');
   });
 
-  it('is 21 tabs in all, down from 32', () => {
-    expect(items.length).toBe(21);
+  it('is 22 tabs in all, down from 32', () => {
+    expect(items.length).toBe(22);
   });
 });
 
