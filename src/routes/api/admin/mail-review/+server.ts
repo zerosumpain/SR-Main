@@ -1,6 +1,6 @@
 import { json } from '@sveltejs/kit';
 import { isOwnerRequest } from '$lib/server/owner';
-import { ReviewError, acceptSuggested, beginCount, changeModel, finishEarly, keepReading, removeReview, sayNo, sayYes, setPaused, startReading, undo, undoAll } from '$lib/mail-review/decide.server';
+import { ReviewError, acceptSuggested, beginCount, changeModel, finishEarly, keepReading, removeReview, sayNo, sayYes, setPaused, startReading, startSearch, stopSearch, undo, undoAll } from '$lib/mail-review/decide.server';
 import { loadSignals } from '$lib/mail-review/store.server';
 import type { RequestHandler } from './$types';
 
@@ -23,6 +23,8 @@ export const POST: RequestHandler = async (event) => {
       case 'resume': await setPaused(id, false, b.capUsd === undefined ? undefined : Number(b.capUsd)); break;
       case 'finish': await finishEarly(id); break;
       case 'read-on': await keepReading(id, Number(b.capUsd), String(b.model ?? '')); break;
+      case 'search': await startSearch(id, String(b.words ?? ''), typeof b.model === 'string' ? b.model : undefined, b.capUsd === undefined ? undefined : Number(b.capUsd)); break;
+      case 'search-stop': await stopSearch(id); break;
       case 'yes': await sayYes(id, typeof b.statement === 'string' ? b.statement : undefined, b.replace === true); break;
       case 'no': await sayNo(id); break;
       case 'undo': await undo(id); break;

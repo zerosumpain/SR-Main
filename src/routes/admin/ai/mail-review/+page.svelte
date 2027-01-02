@@ -24,7 +24,18 @@
   const model = $derived(data.models.find((m) => m.id === (picked ?? (run?.phase === 'counted' ? usual?.id : run?.choice))));
   const groups = $derived([...new Set(data.models.map((m) => m.group))].map((g) => ({ name: g, list: data.models.filter((m) => m.group === g) })));
   const working = $derived(!!run && !run.paused && ['counting', 'reading', 'finding'].includes(run.phase));
-  const waiting = $derived(data.findings.filter((f) => f.state === 'waiting'));
+  const waiting = $derived(data.findings.filter((f) => f.state === 'waiting' && !f.search));
+  const fromSearch = $derived(data.findings.filter((f) => f.state === 'waiting' && f.search));
+  /** A new run for a search also shows its findings there, so the same words asked twice are one list. */
+  const searched = $derived([...new Set(fromSearch.map((f) => f.search!))].map((words) => ({ words, list: fromSearch.filter((f) => f.search === words) })));
+  let looking = $state('');
+  const overCap = $derived(!!run && run.capUsd > 0 && run.usd >= run.capUsd);
+  const beyond = $derived(!!run && run.month < run.since);
+  async function search() {
+    if (!run) return;
+    const ready = run.phase === 'ready';
+    if (await post({ op: 'search', id: run.id, words: looking, ...(ready && model ? { model: model.id } : {}), ...(overCap ? { capUsd: onCap ?? suggestedCap } : {}) }, 'search')) { looking = ''; picked = null; onCap = null; }
+  }
   const accepted = $derived(data.findings.filter((f) => f.state === 'yes'));
   const refused = $derived(data.findings.filter((f) => f.state === 'no'));
   const inTier = (t: Tier) => waiting.filter((f) => f.tier === t);
@@ -36,6 +47,7 @@
   const day = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
   const span = (f: Item) => (f.from.slice(0, 4) === f.to.slice(0, 4) ? f.from.slice(0, 4) : `${f.from.slice(0, 4)} to ${f.to.slice(0, 4)}`);
   const done = $derived(run ? run.read + run.passed + run.unread : 0);
+  const doneOf = $derived(run?.total && done <= run.total.mail ? `${num(done)} of ${num(run.total.mail)}` : num(done));
 
   const canReadOn = $derived(!!run && !run.readAll && (run.phase === 'ready' || (run.phase === 'finding' && !run.interim)));
 
@@ -51,6 +63,8 @@
     loadedAt = performance.now();
   });
   const quietFor = $derived(data.now ? Math.max(0, Math.round((Date.parse(data.serverTime) - Date.parse(data.now.at) + Math.max(0, clock - loadedAt)) / 1000)) : null);
+  /** He has just set it going: what it last said is from before. */
+  const justAsked = $derived(!!run && Date.parse(data.serverTime) + Math.max(0, clock - loadedAt) - Date.parse(run.updatedAt) < 180_000);
   const ago = (s: number) => (s < 60 ? `${s} seconds ago` : s < 120 ? 'a minute ago' : s < 7200 ? `${Math.floor(s / 60)} minutes ago` : `${Math.floor(s / 3600)} hours ago`);
   const left = (m: number) => (m < 90 ? `${Math.max(1, Math.round(m))} minutes` : m < 2880 ? `${Math.round(m / 60)} hours` : `${Math.round(m / 1440)} days`);
   /** A question can take four minutes and be asked twice. */
@@ -75,7 +89,7 @@
 
   onMount(() => {
     const timer = setInterval(() => {
-      if (working && !busy && document.visibilityState === 'visible') void invalidate('mail-review');
+      if ((working || run?.search) && !busy && document.visibilityState === 'visible') void invalidate('mail-review');
     }, 5_000);
     const second = setInterval(() => (clock = performance.now()), 1_000);
     return () => { clearInterval(timer); clearInterval(second); };
@@ -181,7 +195,7 @@
   {#snippet head()}
     <PageHeader
       title="Mail review"
-      sub="Let jkai go through your old email once and say what it learned about you: what you buy, the services you have used and how they went, what you do each year, and the basics about the family. It remembers nothing until you say yes."
+      sub="Let jkai go through the past year of your email once and say what it learned about you: what you buy, the services you have used and how they went, what you do each year, and the basics about the family. It remembers nothing until you say yes."
     />
   {/snippet}
 
@@ -194,13 +208,13 @@
     </div>
 
     {#if !run}
-      <p class="mr-p">First it counts your email, which is free and takes a few minutes. Then you see the numbers and the most it could cost, and decide whether to start.</p>
+      <p class="mr-p">First it counts the past 12 months of your email, which is free and takes a minute or two. Then you see the numbers and the most it could cost, and decide whether to start.</p>
       <div class="mr-acts"><button class="cta" disabled={!!busy} onclick={() => post({ op: 'count' }, 'count')}>Count my email</button></div>
     {:else if run.phase === 'counting'}
-      <p class="mr-p" aria-live="polite">{run.paused ? 'Counting is paused.' : `Counting ${run.countingYear}. ${num(run.total.mail)} emails so far.`}</p>
+      <p class="mr-p" aria-live="polite">{run.paused ? 'Counting is paused.' : `Counting ${run.countingYear}. ${num(run.total?.mail ?? 0)} emails so far.`}</p>
     {:else if run.phase === 'counted'}
       <p class="mr-p">
-        {num(run.total.mail)} emails{run.since ? ` since ${run.since}` : ''} to go through, and {num(run.total.marketing)} marketing emails that are only counted by sender.
+        {run.total ? `${num(run.total.mail)} emails since ${month(run.since)} to go through, and ${num(run.total.marketing)} marketing emails that are only counted by sender.` : `It will go through your email since ${month(run.since)}.`}
       </p>
       {@render chooser()}
       <p class="mr-p mr-cost">
@@ -230,45 +244,45 @@
       </div>
     {:else if run.phase === 'reading'}
       <p class="mr-p" aria-live="polite">
-        {run.paused ? 'Paused at' : 'Reading'} {month(run.month)}{run.lane === 'marketing' ? ', marketing senders' : ''}. {num(done)} of {num(run.total.mail)} emails done, {num(run.signals)} things noted, {money(run.usd)} spent.
+        {run.paused ? 'Paused at' : 'Reading'} {month(run.month)}{run.lane === 'marketing' ? ', marketing senders' : ''}. {doneOf} emails done, {num(run.signals)} things noted, {money(run.usd)} spent.
       </p>
-      <progress max={run.total.mail + run.total.marketing || 1} value={done + run.marketingSeen} aria-label="How far it has got"></progress>
+      <progress max={run.total ? run.total.mail + run.total.marketing || 1 : 1} value={run.total ? Math.min(done, run.total.mail) + run.marketingSeen : 0} aria-label="How far it has got"></progress>
     {:else if run.phase === 'finding'}
       <p class="mr-p" aria-live="polite">
-        {run.paused ? 'Paused while writing' : 'Writing'} up what it found{run.interim ? ' so far. Then it goes back to reading' : ''}. {data.findings.length} findings, {num(done)} of {num(run.total.mail)} emails done, {money(run.usd)} spent.
+        {run.paused ? 'Paused while writing' : 'Writing'} up what it found{run.interim ? ' so far. Then it goes back to reading' : ''}. {data.findings.length} findings, {doneOf} emails done, {money(run.usd)} spent.
       </p>
     {:else}
       <p class="mr-p">
-        {run.readAll ? 'Finished.' : `Stopped at ${month(run.month)}, with ${num(done)} of ${num(run.total.mail)} emails done.`} It read {num(run.read)} emails, passed over {num(run.passed)}, and spent {money(run.usd)}.{run.unread ? ` ${num(run.unread)} could not be read.` : ''} {num(waiting.length)} waiting for you, {num(accepted.length)} remembered.
+        {run.readAll ? 'Finished.' : `Stopped at ${month(run.month)}.`} It read {num(run.read)} emails, passed over {num(run.passed)}, and spent {money(run.usd)}.{run.unread ? ` ${num(run.unread)} could not be read.` : ''} {num(waiting.length + fromSearch.length)} waiting for you, {num(accepted.length)} remembered.
       </p>
     {/if}
 
-    {#if run && working && !run.waiting}
+    {#if run && (working || run.search) && !run.waiting}
       {#if data.now && quietFor !== null && quietFor < QUIET_S}
         <div class="mr-live">
           <span class="mr-dot" aria-hidden="true"></span>
           <span>{data.now.doing}{data.now.asked ? `: ${data.now.answered} of ${data.now.asked} answers back` : ''}. <span class="mr-quiet">Last sign of life {ago(quietFor)}.</span></span>
         </div>
       {:else if run.phase !== 'counting'}
-        <p class="mr-meta">{quietFor === null ? 'Waiting for the next turn, within a minute or so.' : `Nothing heard for ${ago(quietFor).replace(' ago', '')}. It tries again every minute and keeps its place, so there is nothing to lose by waiting.`}</p>
+        <p class="mr-meta">{quietFor === null || justAsked ? 'Waiting for the next turn, within a minute or so.' : `Nothing heard for ${ago(quietFor).replace(' ago', '')}. It tries again every minute and keeps its place, so there is nothing to lose by waiting.`}</p>
       {/if}
-      {#if run.phase === 'reading' && run.lane === 'mail'}
+      {#if run.phase === 'reading' && run.lane === 'mail' && !run.paused && !run.search}
         <p class="mr-meta">{run.pace ? `About ${num(Math.max(1, Math.round(run.pace.perMinute)))} emails a minute: ${left(run.pace.minutesLeft)} left at this pace.` : 'Working out how fast it goes.'} Findings are added below every thousand emails.</p>
       {/if}
     {/if}
 
     {#if canReadOn && run}
       {#if run.phase === 'ready'}
-        <p class="mr-p">It can carry on from {month(run.month)} into your older email. Everything noted so far, every finding and every answer you have given stays.</p>
+        <p class="mr-p">{beyond ? 'It has already gone past the last 12 months here. What is left is counting who sends the marketing, and any other mailbox.' : `It can carry on from ${month(run.month)} back to ${month(run.since)}, which makes 12 months.`} Everything noted so far, every finding and every answer you have given stays.</p>
         {@render chooser()}
         <label class="mr-cap"><span class="field-label">Stop when the total spent reaches (US dollars)</span><input class="text-input" type="number" min="1" max="100" step="1" bind:value={() => onCap ?? suggestedCap, (v) => (onCap = v)} /></label>
       {/if}
       <div class="mr-acts">
-        <button class="cta" disabled={!!busy || !model} onclick={async () => { if (await post({ op: 'read-on', id: run.id, capUsd: onCap ?? suggestedCap, model: model?.id }, 'read-on')) { picked = null; onCap = null; } }}>Keep reading older email</button>
+        <button class="cta" disabled={!!busy || !model} onclick={async () => { if (await post({ op: 'read-on', id: run.id, capUsd: onCap ?? suggestedCap, model: model?.id }, 'read-on')) { picked = null; onCap = null; } }}>{beyond ? 'Finish the past 12 months' : 'Keep reading'}</button>
       </div>
     {/if}
 
-    {#if run?.waiting && !run.paused}<div class="banner banner-warn">{run.waiting}</div>{/if}
+    {#if run?.waiting && (!run.paused || run.search)}<div class="banner banner-warn">{run.waiting}</div>{/if}
     {#if run?.stopped}<div class="banner banner-warn">{run.stopped}</div>{/if}
 
     {#if run && ['counting', 'reading', 'finding'].includes(run.phase)}
@@ -296,11 +310,46 @@
     {/if}
   </section>
 
+  {#if run && ['reading', 'finding', 'ready'].includes(run.phase)}
+    <section class="nm-sec">
+      <div class="nm-sec-hd"><span class="sr-label-tight">Look further back</span><span class="nm-sec-meta">before {month(run.since)}</span></div>
+      <p class="mr-p">The review covers the past 12 months. For anything older, say what you want it to find: “family holidays”, “cars we have owned”, “energy suppliers and why I left them”. It reads up to 180 emails that match, spread over the years, and writes up what they say for your yes or no.</p>
+      {#if run.search}
+        <p class="mr-p" aria-live="polite">
+          Looking for “{run.search.words}”.{run.search.toRead !== null ? ` ${num(run.search.matched)} emails match; ${num(run.search.done)} of ${num(run.search.toRead)} gone through.` : ''}{working ? ' The review carries on after it.' : ''}
+        </p>
+        {#if run.search.toRead}<progress max={run.search.toRead} value={run.search.done} aria-label="How far the search has got"></progress>{/if}
+        <div class="mr-acts"><button class="btn" disabled={!!busy} onclick={() => post({ op: 'search-stop', id: run.id }, 'search-stop')}>Stop this search</button></div>
+      {:else}
+        <form onsubmit={(e) => { e.preventDefault(); void search(); }}>
+          <label class="mr-cap"><span class="field-label">What to look for</span><input class="text-input mr-model" type="text" maxlength="200" bind:value={looking} /></label>
+          {#if run.phase === 'ready' && run.readAll}{@render chooser()}{/if}
+          {#if overCap && !canReadOn}
+            <label class="mr-cap"><span class="field-label">Stop when the total spent reaches (US dollars)</span><input class="text-input" type="number" min="1" max="100" step="1" bind:value={() => onCap ?? suggestedCap, (v) => (onCap = v)} /></label>
+          {/if}
+          <div class="mr-acts"><button class="cta" type="submit" disabled={!!busy || looking.trim().length < 3}>Look for it</button></div>
+        </form>
+      {/if}
+      {#each searched as s (s.words)}
+        <h3 class="kicker mr-theme">{s.words}</h3>
+        <ul class="mr-list">{#each s.list as f (f.id)}{@render finding(f)}{/each}</ul>
+      {/each}
+      {#if run.searches.length}
+        <details>
+          <summary>Searches so far</summary>
+          <ul class="mr-notes">
+            {#each run.searches as s (s.id)}<li>“{s.words}”: {num(s.matched)} emails matched, {num(s.read)} read, {num(s.notes)} noted, {num(s.found)} {s.found === 1 ? 'finding' : 'findings'}.{s.problem ? ` ${s.problem}` : ''}</li>{/each}
+          </ul>
+        </details>
+      {/if}
+    </section>
+  {/if}
+
   {#if run && run.signals > 0}
     <section class="nm-sec">
       <div class="nm-sec-hd"><span class="sr-label-tight">What it has noted</span><span class="nm-sec-meta">{num(run.signals)}</span></div>
       <p class="mr-p">The raw notes the findings are written from. jkai cannot see these. They are kept until you delete the review.</p>
-      {#if data.now?.latest.length && run.phase !== 'ready'}
+      {#if data.now?.latest.length && (run.phase !== 'ready' || run.search)}
         <ul class="mr-notes" aria-label="Latest notes">
           {#each data.now.latest as n, i (i)}<li><span class="mr-when">{day(n.day)}</span> {n.about === 'me' ? '' : `${n.about}: `}{n.who ? `${n.who}: ` : ''}{n.what}</li>{/each}
         </ul>
