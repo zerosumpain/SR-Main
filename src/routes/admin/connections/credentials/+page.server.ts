@@ -4,6 +4,7 @@ import { getSetting } from '$lib/server/models/settings';
 import { getElevenLabsKey } from '$lib/jkai/media/elevenlabs-key';
 import { BRAVE_KEY_SETTING, getBraveApiKey } from '$lib/deepdive/brave';
 import { OPENCODE_KEY_SETTING, getOpencodeApiKey } from '$lib/server/models/opencode-go-key';
+import { getAnthropicApiKey } from '$lib/server/models/anthropic-key';
 import { listCredentials } from '$lib/integrations/credentials';
 import { listIntegrationAdapters } from '$lib/integrations/registry';
 import { getManualCredentialSpec } from '$lib/integrations/manual-credentials';
@@ -22,13 +23,14 @@ import { truelayerAuthorizationUrl } from '$lib/secrets/oauth-refresh';
 async function siteKeys() {
   const status = await getKeysStatus();
   // OpenRouter key can live in app_settings (preferred) or keys.json — surface source.
-  const [dbOpenrouter, elevenlabsKey, braveKey, dbBrave, opencodeKey, dbOpencode] = await Promise.all([
+  const [dbOpenrouter, elevenlabsKey, braveKey, dbBrave, opencodeKey, dbOpencode, anthropicKey] = await Promise.all([
     getSetting<{ value?: string }>('openrouter.api_key'),
     getElevenLabsKey(),
     getBraveApiKey(),
     getSetting<{ value?: string }>(BRAVE_KEY_SETTING),
     getOpencodeApiKey(),
     getSetting<{ value?: string }>(OPENCODE_KEY_SETTING),
+    getAnthropicApiKey(),
   ]);
   return {
     ...status,
@@ -36,6 +38,7 @@ async function siteKeys() {
     elevenlabsConfigured: !!elevenlabsKey,
     braveConfigured: !!braveKey,
     braveSource: dbBrave?.value ? 'db' : braveKey ? 'env' : 'none',
+    anthropicConfigured: !!anthropicKey,
     opencodeConfigured: !!opencodeKey,
     opencodeSource: dbOpencode?.value ? 'db' : opencodeKey ? 'env' : 'none',
   };

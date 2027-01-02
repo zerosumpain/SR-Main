@@ -13,6 +13,7 @@
     keys: {
       openrouterConfigured: boolean;
       openrouterSource: string;
+      anthropicConfigured: boolean;
       opencodeConfigured: boolean;
       opencodeSource: string;
       elevenlabsConfigured: boolean;
@@ -30,6 +31,7 @@
   let braveApiKey = $state('');
   let openrouterApiKey = $state('');
   let opencodeApiKey = $state('');
+  let anthropicApiKey = $state('');
   let embeddingModel = $state(untrack(() => keys.embeddingModel));
   let elevenlabsApiKey = $state('');
 
@@ -66,6 +68,7 @@
       const settingsBody: Record<string, string> = {};
       if (openrouterApiKey) settingsBody.openrouterApiKey = openrouterApiKey;
       if (opencodeApiKey) settingsBody.opencodeApiKey = opencodeApiKey;
+      if (anthropicApiKey) settingsBody.anthropicApiKey = anthropicApiKey;
       if (braveApiKey) settingsBody.braveApiKey = braveApiKey;
       if (elevenlabsApiKey) settingsBody.elevenlabsApiKey = elevenlabsApiKey;
       if (Object.keys(settingsBody).length) {
@@ -85,6 +88,7 @@
         braveApiKey = '';
         openrouterApiKey = '';
         opencodeApiKey = '';
+        anthropicApiKey = '';
         elevenlabsApiKey = '';
         setTimeout(() => (saveMsg = ''), 4000);
         await invalidateAll();
@@ -218,6 +222,23 @@
     {:else if opencodeTest === 'fail'}<span class="result-bad">{opencodeTestNote}</span>
     {/if}
   </div>
+</section>
+
+<!-- Anthropic (Haiku, for the mail review) -->
+<section class="nm-sec" id="anthropic">
+  <div class="nm-sec-hd">
+    <span class="sr-label-tight">Anthropic · Claude Haiku</span>
+    <span class="nm-pill" data-state={keys.anthropicConfigured ? 'connected' : 'disconnected'}>
+      {keys.anthropicConfigured ? 'Configured' : 'Not set'}
+    </span>
+  </div>
+  <p class="muted">Lets the <a class="link" href="/admin/ai/mail-review">mail review</a> read with Haiku on Anthropic’s own API, paid from that account’s credit. Nothing else here uses it. Wildmind and the WhatsApp groups keep their own copies.</p>
+
+  <label class="nm-field">
+    <span class="sr-label-tight">API Key</span>
+    <input class="nm-text-input" type="password" autocomplete="off" bind:value={anthropicApiKey}
+      placeholder={keys.anthropicConfigured ? '********' : 'Enter API key'} />
+  </label>
 </section>
 
 <!-- ElevenLabs -->

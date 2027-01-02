@@ -3,7 +3,7 @@
   import { invalidate } from '$app/navigation';
   import PageWrap from '$lib/components/admin/PageWrap.svelte';
   import PageHeader from '$lib/components/admin/PageHeader.svelte';
-  import { THEMES, TIERS, type Tier } from '$lib/mail-review/review';
+  import { GO, HAIKU, LUNA, THEMES, TIERS, type Tier } from '$lib/mail-review/review';
   import type { PageData } from './$types';
 
   let { data }: { data: PageData } = $props();
@@ -17,6 +17,12 @@
   let sure = $state<'remove' | 'undo-all' | 'restart' | null>(null);
 
   const run = $derived(data.run);
+  /** What he has picked and not yet saved. */
+  let picked = $state<string | null>(null);
+  const canUse = $derived(data.models.filter((m) => !m.off));
+  const usual = $derived([GO, LUNA, HAIKU].flatMap((id) => canUse.filter((m) => m.id === id))[0] ?? canUse[0]);
+  const model = $derived(data.models.find((m) => m.id === (picked ?? (run?.phase === 'counted' ? usual?.id : run?.choice))));
+  const groups = $derived([...new Set(data.models.map((m) => m.group))].map((g) => ({ name: g, list: data.models.filter((m) => m.group === g) })));
   const working = $derived(!!run && !run.paused && ['counting', 'reading', 'finding'].includes(run.phase));
   const waiting = $derived(data.findings.filter((f) => f.state === 'waiting'));
   const accepted = $derived(data.findings.filter((f) => f.state === 'yes'));
@@ -116,6 +122,22 @@
   </li>
 {/snippet}
 
+{#snippet chooser()}
+  <label class="mr-cap">
+    <span class="field-label">Model</span>
+    <select class="text-input mr-model" value={model?.id} disabled={!!busy} onchange={(e) => (picked = e.currentTarget.value)}>
+      {#each groups as g (g.name)}
+        <optgroup label={g.name}>
+          {#each g.list as m (m.id)}<option value={m.id} disabled={!!m.off}>{m.name}{m.off ? `: ${m.off}` : ''}</option>{/each}
+        </optgroup>
+      {/each}
+    </select>
+  </label>
+  {#if data.models.some((m) => m.id === HAIKU && m.off)}
+    <p class="mr-meta">To use Haiku, save an Anthropic key at <a class="link" href="/admin/connections/credentials#anthropic">Credentials</a>.</p>
+  {/if}
+{/snippet}
+
 <PageWrap>
   {#snippet head()}
     <PageHeader
@@ -141,11 +163,16 @@
       <p class="mr-p">
         {num(run.total.mail)} emails{run.since ? ` since ${run.since}` : ''} to go through, and {num(run.total.marketing)} marketing emails that are only counted by sender.
       </p>
-      <p class="mr-p">
-        {#if run.mostUsd === null}
-          It would be read by {run.model}, which has no cash price here, so the limit below may not apply.
+      {@render chooser()}
+      <p class="mr-p mr-cost">
+        {#if model?.id.startsWith('codex/')}
+          Nothing to pay: it uses the ChatGPT plan, at most {num(run.mostCalls)} questions. It waits whenever 70% of the plan’s five hours or week is used, so a big mailbox can take days.
+        {:else if model?.id.startsWith('opencode-go/')}
+          It uses the OpenCode Go plan, which Wildmind shares, at most {num(run.mostCalls)} questions. This model thinks for a while before each answer, so it is slow. If the plan runs out, the same model on OpenRouter carries on for cash, up to the limit below.
+        {:else if model && model.perCallUsd !== null}
+          At most about {money(model.perCallUsd * run.mostCalls)} to read, plus a little to write the findings. It should be less: sign-in codes, parcel updates and newsletters are passed over for free.
         {:else}
-          At most about {money(run.mostUsd)} to read with {run.model}, plus a little to write the findings. It should be less: sign-in codes, parcel updates and newsletters are passed over for free.
+          No price is known for this one. Anything it does charge counts towards the limit below.
         {/if}
       </p>
       <details>
@@ -159,7 +186,7 @@
       </details>
       <label class="mr-cap"><span class="field-label">Stop if it spends (US dollars)</span><input class="text-input" type="number" min="1" max="100" step="1" bind:value={cap} /></label>
       <div class="mr-acts">
-        <button class="cta" disabled={!!busy} onclick={() => post({ op: 'start', id: run.id, capUsd: cap }, 'start')}>Start reading</button>
+        <button class="cta" disabled={!!busy || !model} onclick={() => post({ op: 'start', id: run.id, capUsd: cap, model: model?.id }, 'start')}>Start reading</button>
         <button class="btn" disabled={!!busy} onclick={() => post({ op: 'remove' }, 'remove')}>Not now</button>
       </div>
     {:else if run.phase === 'reading'}
@@ -175,6 +202,7 @@
       </p>
     {/if}
 
+    {#if run?.waiting && !run.paused}<div class="banner banner-warn">{run.waiting}</div>{/if}
     {#if run?.stopped}<div class="banner banner-warn">{run.stopped}</div>{/if}
 
     {#if run && ['counting', 'reading', 'finding'].includes(run.phase)}
@@ -191,6 +219,13 @@
           <button class="btn" disabled={!!busy} onclick={() => post({ op: 'finish', id: run.id }, 'finish')}>Stop reading and write up</button>
         {/if}
       </div>
+      {#if run.phase !== 'counting'}
+        {@render chooser()}
+        {#if model && model.id !== run.choice}
+          <p class="mr-meta">Used from the next batch on. The {money(run.capUsd)} limit still applies to anything that costs money.</p>
+          <div class="mr-acts"><button class="btn" disabled={!!busy} onclick={async () => { if (await post({ op: 'model', id: run.id, model: model.id }, 'model')) picked = null; }}>Change model</button></div>
+        {/if}
+      {/if}
     {/if}
   </section>
 
@@ -255,6 +290,8 @@
   .mr-acts { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-top: 0.4rem; }
   .mr-cap { display: flex; flex-direction: column; margin-top: 0.8rem; }
   .mr-cap .text-input { flex: none; width: 8rem; }
+  .mr-cap .mr-model { width: 26rem; max-width: 100%; }
+  .mr-cost { margin-top: 0.6rem; }
   .mr-theme { margin: 1.2rem 0 0.2rem; }
   .mr-list { list-style: none; margin: 0; padding: 0; }
   .mr-row { padding: 0.9rem 0; border-top: 1px solid var(--line-hair); }

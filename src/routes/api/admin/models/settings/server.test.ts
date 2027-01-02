@@ -34,6 +34,16 @@ describe('the OpenCode key', () => {
   });
 });
 
+describe('the Anthropic key', () => {
+  it('is trimmed and saved, removed by saving it empty, and never sent back', async () => {
+    await post({ anthropicApiKey: ' a-claude-key\n' });
+    expect(h.settings.get('anthropic.api_key')).toEqual({ value: 'a-claude-key' });
+    expect(await (await GET({} as never)).text()).not.toContain('a-claude-key');
+    await post({ anthropicApiKey: '' });
+    expect(h.settings.has('anthropic.api_key')).toBe(false);
+  });
+});
+
 describe('an OpenCode Go model', () => {
   it('can be the site default, stored as its own provider', async () => {
     await post({ chatDefaultModelId: 'opencode-go/deepseek-v4.1-flash' });

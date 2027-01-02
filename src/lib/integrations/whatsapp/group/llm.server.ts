@@ -6,8 +6,8 @@
  * written by people outside the household):
  *  - Anthropic direct, when WHATSAPP_GROUP_ANTHROPIC_API_KEY is set: the
  *    Messages API on that key's own account. The site's LLM client speaks
- *    OpenRouter and Codex only, so this is the one call made with Anthropic's
- *    SDK; it is kept here, behind the same function, and nowhere else.
+ *    OpenRouter and Codex only, so this call is made with Anthropic's SDK. The
+ *    only other one is the mail review's, on a key of its own.
  *  - OpenRouter, through the site's LLM client on the `whatsapp-group`
  *    workload: the route when no key is set, and the fallback when Anthropic
  *    fails or declines, so one key going down never silences the groups.

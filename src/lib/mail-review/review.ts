@@ -130,6 +130,24 @@ export const EMAIL_CHARS = 2600;
 export const TOKENS_IN = 5600;
 export const TOKENS_OUT = 650;
 
+/** A model he can pick for a review. */
+export interface ModelChoice {
+  id: string;
+  name: string;
+  group: string;
+  /** Cash for one reading question, or null when it comes out of a plan or has no price. */
+  perCallUsd: number | null;
+  /** Why it cannot be used now, or null. */
+  off: string | null;
+}
+/** His first choice. Luna and then Haiku stand in when it has no key. */
+export const GO = 'opencode-go/deepseek-v4.1-flash';
+export const LUNA = 'codex/gpt-6-luna';
+/** Anthropic's own API, not the same model through OpenRouter. */
+export const HAIKU = 'anthropic-api/claude-haiku-5-5';
+/** Whatever the Models page says for the two mail review roles. */
+export const SITE_MODEL = 'site';
+
 const inert = (t: string) => t.replace(/<\s*\//g, '< ');
 
 export function mailBlock(m: OpenedMail, n: number): string {
@@ -502,9 +520,10 @@ export interface Run {
   usd: number;
   /** He chose it at Start. The read stops here. */
   capUsd: number;
-  /** What a question costs, or null when it comes out of a subscription. */
-  perCallUsd: number | null;
-  model: string | null;
+  /** The model he picked (`ModelChoice.id`). Absent on a run from before there was a choice: the site's own. */
+  choice?: string;
+  /** Why it is waiting for room in a subscription. It carries on by itself. */
+  waiting?: string | null;
   /** Tries in a row that got nowhere: Gmail or the model not answering. */
   failures: number;
   /** Emails given up on, so one bad batch cannot stop the run. */
@@ -519,7 +538,7 @@ export function newRun(id: string, accounts: Run['accounts'], now: Date): Run {
     startedAt: now.toISOString(), updatedAt: now.toISOString(),
     counts: {}, count: { a: 0, year: now.getUTCFullYear() },
     at: { a: 0, lane: 'mail', month: now.toISOString().slice(0, 7), ids: null, done: 0 },
-    read: 0, passed: 0, marketingSeen: 0, signals: 0, calls: 0, usd: 0, capUsd: 0, perCallUsd: null, model: null,
+    read: 0, passed: 0, marketingSeen: 0, signals: 0, calls: 0, usd: 0, capUsd: 0,
     failures: 0, unread: 0, find: { theme: 0, part: 0 },
   };
 }

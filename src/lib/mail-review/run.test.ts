@@ -11,6 +11,7 @@ let run: Run | null;
 let signals: Record<string, Signal>;
 let findings: Finding[];
 let brands: string[];
+let short: string | null;
 const ask = vi.fn();
 const now = new Date('2021-02-10T12:00:00Z');
 
@@ -22,7 +23,7 @@ const deps = (): Deps => ({
     sender: async () => ({ domain: 'rivermart.example', name: 'Rivermart' }),
   },
   ask,
-  price: async () => ({ model: 'cheap', perCallUsd: 0.001 }),
+  short: async () => short,
   known: async () => [],
   now: () => now,
   store: {
@@ -52,6 +53,7 @@ beforeEach(() => {
   signals = {};
   findings = [];
   brands = [];
+  short = null;
   ask.mockReset().mockImplementation(answers);
   vi.spyOn(console, 'warn').mockImplementation(() => {});
 });
@@ -59,15 +61,17 @@ beforeEach(() => {
 describe('a review from end to end', () => {
   it('counts for free and waits, then reads, writes up, and waits again', async () => {
     await slice(deps(), 60_000);
-    expect(run).toMatchObject({ phase: 'counted', counts: { 2021: { mail: 4, marketing: 1 } }, perCallUsd: 0.001 });
+    expect(run).toMatchObject({ phase: 'counted', counts: { 2021: { mail: 4, marketing: 1 } } });
     expect(ask).not.toHaveBeenCalled();
     await slice(deps(), 60_000);
     expect(ask).not.toHaveBeenCalled();
 
     run!.phase = 'reading';
     run!.capUsd = 5;
+    run!.choice = 'codex/gpt-6-luna';
     await slice(deps(), 60_000);
     expect(run).toMatchObject({ phase: 'ready', read: 3, passed: 1, marketingSeen: 1, signals: 3 });
+    expect(ask.mock.calls.every((c) => c[3] === 'codex/gpt-6-luna')).toBe(true);
     expect(brands).toEqual(['rivermart.example']);
     expect(ask.mock.calls.every(([, , prompt]) => !String(prompt).includes('verification code'))).toBe(true);
     expect(findings).toMatchObject([{ statement: 'John gets his energy from Gridwise.', tier: 'suggest', emails: 3, state: 'waiting' }]);
@@ -93,6 +97,17 @@ describe('a review from end to end', () => {
     run!.paused = false;
     await slice(deps(), 60_000);
     expect(run).toMatchObject({ phase: 'ready', read: 3 });
+  });
+
+  it('waits for room in the plan, and carries on by itself', async () => {
+    Object.assign(run!, { phase: 'reading', capUsd: 5, counts: { 2021: { mail: 4, marketing: 0 } }, at: { a: 0, lane: 'mail', month: '2021-01', ids: null, done: 0 } });
+    short = '80% used';
+    expect(await slice(deps(), 60_000)).toMatchObject({ worked: false });
+    expect(run).toMatchObject({ waiting: '80% used', paused: false, failures: 0, read: 0 });
+    expect(ask).not.toHaveBeenCalled();
+    short = null;
+    await slice(deps(), 60_000);
+    expect(run).toMatchObject({ waiting: null, phase: 'ready', read: 3 });
   });
 
   it('does nothing while paused', async () => {
