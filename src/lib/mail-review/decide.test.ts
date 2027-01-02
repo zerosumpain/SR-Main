@@ -1,16 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Finding } from './review';
 
-const m = vi.hoisted(() => ({ list: [] as Finding[], write: vi.fn(), forget: vi.fn(), live: [] as { id: string }[] }));
+const m = vi.hoisted(() => ({ list: [] as Finding[], write: vi.fn(), forget: vi.fn(), live: [] as { id: string }[], run: {} as Record<string, unknown> }));
 vi.mock('$lib/db', () => ({ db: { select: () => ({ from: () => ({ where: () => ({ limit: async () => m.live }) }) }) } }));
 vi.mock('$lib/jkai/memory/service.server', () => ({ writeMemory: m.write, forgetMemory: m.forget }));
 vi.mock('./gmail.server', () => ({ reviewMail: { accounts: async () => [] } }));
+vi.mock('./model.server', () => ({ modelChoices: async () => [{ id: 'on', name: 'On', off: null }, { id: 'off', name: 'Off', off: 'needs a key' }] }));
 vi.mock('./store.server', () => ({
   loadFindings: async () => structuredClone(m.list),
   updateFinding: async (id: string, change: (f: Finding) => void) => { const f = m.list.find((x) => x.id === id); if (f) change(f); return f ?? null; },
-  updateRun: vi.fn(), startRun: vi.fn(), clearReview: vi.fn(),
+  updateRun: async (_id: string, change: (r: object) => void | false) => { change(m.run); return m.run; }, startRun: vi.fn(), clearReview: vi.fn(),
 }));
-const { ACCEPT_AT_ONCE, acceptSuggested, sayNo, sayYes, undo } = await import('./decide.server');
+const { ACCEPT_AT_ONCE, acceptSuggested, changeModel, startReading, sayNo, sayYes, undo } = await import('./decide.server');
 
 const finding = (id: string, o: Partial<Finding> = {}): Finding => ({ id, theme: 'services', statement: `Says ${id}`, category: 'situations', about: 'me', time: 'now', tier: 'suggest', why: [], emails: 4, from: '2020-01-01', to: '2021-01-01', evidence: [], clash: null, state: 'waiting', memoryId: null, ...o });
 
@@ -18,6 +19,22 @@ beforeEach(() => {
   m.write.mockReset().mockImplementation(async (i: { content: string }) => ({ id: `mem:${i.content}` }));
   m.forget.mockReset();
   m.live = [{ id: 'x' }];
+});
+
+describe('the model he picks', () => {
+  it('has to be one he can use', async () => {
+    m.run = { phase: 'counted' };
+    await expect(startReading('r', 5, 'off')).rejects.toThrow('needs a key');
+    await expect(startReading('r', 5, 'made-up')).rejects.toThrow('from the list');
+    expect(m.run.phase).toBe('counted');
+    await startReading('r', 5, 'on');
+    expect(m.run).toMatchObject({ phase: 'reading', choice: 'on', capUsd: 5 });
+  });
+  it('can change part way, which also stops it waiting', async () => {
+    m.run = { phase: 'reading', choice: 'x', waiting: 'full', failures: 4 };
+    await changeModel('r', 'on');
+    expect(m.run).toMatchObject({ choice: 'on', waiting: null, failures: 0 });
+  });
 });
 
 describe('his answers', () => {

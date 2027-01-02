@@ -15,15 +15,16 @@ import { ownerTodayIso } from './today';
 import type { ReviewMail } from './gmail.server';
 import type { Answer, Question } from './model.server';
 import {
-  FIND_SYSTEM, FIRST_YEAR, GROUPS_PER_QUESTION, GROUPS_PER_THEME, READ_BATCH, READ_SYSTEM, THEMES,
+  FIND_SYSTEM, FIRST_YEAR, GROUPS_PER_QUESTION, GROUPS_PER_THEME, READ_BATCH, READ_SYSTEM, SITE_MODEL, THEMES,
   findPrompt, groupSignals, laneQuery, monthSpan, nextMonth, passOver, readFindings, readPrompt, readReply, senderDomain, senderName,
   type Finding, type KnownMemory, type OpenedMail, type Run, type Signal,
 } from './review';
 
 export interface Deps {
   mail: ReviewMail;
-  ask(q: Question, system: string, prompt: string): Promise<Answer>;
-  price(): Promise<{ model: string; perCallUsd: number | null }>;
+  ask(q: Question, system: string, prompt: string, choice: string): Promise<Answer>;
+  /** Why to wait before asking more of a subscription, or null. */
+  short(choice: string): Promise<string | null>;
   known(): Promise<KnownMemory[]>;
   store: Pick<typeof import('./store.server'), 'loadRun' | 'updateRun' | 'keepBatch' | 'keepFindings' | 'loadSignals' | 'loadBrands'>;
   now(): Date;
@@ -39,11 +40,11 @@ const MARKETING_BATCH = 200;
 const GIVE_UP = 10;
 
 export async function liveDeps(): Promise<Deps> {
-  const [{ reviewMail }, { ask, priceOfReading }, store, { retrieveMemories }] = await Promise.all([
+  const [{ reviewMail }, { ask, planIsShort }, store, { retrieveMemories }] = await Promise.all([
     import('./gmail.server'), import('./model.server'), import('./store.server'), import('$lib/jkai/memory/retrieve.server'),
   ]);
   return {
-    mail: reviewMail, ask, price: priceOfReading, store,
+    mail: reviewMail, ask, short: planIsShort, store,
     known: async () => (await retrieveMemories('', undefined, 100)).map((m) => ({ id: m.id, content: m.content, category: m.category })),
     now: () => new Date(),
   };
@@ -81,10 +82,15 @@ export async function slice(deps: Deps, forMs: number): Promise<{ phase: Run['ph
   let found = 0;
   let worked = false;
   while (run && !run.paused && (run.phase === 'counting' || run.phase === 'reading' || run.phase === 'finding')) {
-    worked = true;
     const id: string = run.id;
     const failures: number = run.failures;
     try {
+      if (run.phase !== 'counting') {
+        const why = await deps.short(run.choice ?? SITE_MODEL);
+        if (why !== (run.waiting ?? null)) run = await deps.store.updateRun(id, (r) => { r.waiting = why; });
+        if (why || !run) break;
+      }
+      worked = true;
       if (run.phase === 'counting') run = await countYear(deps, run);
       else if (run.phase === 'reading') run = await readOn(deps, run);
       else ({ run, found } = await findOn(deps, run, found));
@@ -108,7 +114,6 @@ async function countYear(deps: Deps, run: Run): Promise<Run | null> {
     await deps.mail.ids(account.id, laneQuery('marketing', `${year}-01-01`, `${year + 1}-01-01`)),
   ];
   const last = year <= FIRST_YEAR && a + 1 >= run.accounts.length;
-  const price = last ? await deps.price() : null;
   return deps.store.updateRun(run.id, (r) => {
     if (r.phase !== 'counting' || r.count.a !== a || r.count.year !== year) return false;
     const c = (r.counts[year] ??= { mail: 0, marketing: 0 });
@@ -116,11 +121,7 @@ async function countYear(deps: Deps, run: Run): Promise<Run | null> {
     c.mail += mail.length;
     c.marketing += marketing.length;
     r.count = year <= FIRST_YEAR ? { a: a + 1, year: deps.now().getUTCFullYear() } : { a, year: year - 1 };
-    if (price) {
-      r.phase = 'counted';
-      r.model = price.model;
-      r.perCallUsd = price.perCallUsd;
-    }
+    if (last) r.phase = 'counted';
   });
 }
 
@@ -179,7 +180,7 @@ async function readOn(deps: Deps, run: Run): Promise<Run | null> {
   const signals: Signal[] = (await pool(batches, ASK_AT_ONCE, async (batch) => {
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
-        const answer = await deps.ask('mail-review', READ_SYSTEM, readPrompt(batch));
+        const answer = await deps.ask('mail-review', READ_SYSTEM, readPrompt(batch), run.choice ?? SITE_MODEL);
         usd += answer.usd;
         const got = readReply(answer.text, batch);
         if (got) return got;
@@ -231,7 +232,7 @@ async function findOn(deps: Deps, run: Run, found: number): Promise<{ run: Run |
   let usd = 0;
   let why = 'its answer could not be read';
   try {
-    const answer = await deps.ask('mail-review-findings', FIND_SYSTEM, findPrompt(mine, known, brands, ownerTodayIso(deps.now())));
+    const answer = await deps.ask('mail-review-findings', FIND_SYSTEM, findPrompt(mine, known, brands, ownerTodayIso(deps.now())), run.choice ?? SITE_MODEL);
     usd = answer.usd;
     list = readFindings(answer.text, t.id, mine, known);
   } catch (err) {

@@ -12,6 +12,7 @@ import { DEFAULT_CHAT_MODEL_ID, coerceModelContext } from '$lib/constants/defaul
 import { siteDefaultBlockReason } from '$lib/server/models/capabilities';
 import { isOpencodeGoModelId } from '$lib/constants/opencode-go';
 import { OPENCODE_KEY_SETTING } from '$lib/server/models/opencode-go-key';
+import { ANTHROPIC_KEY_SETTING } from '$lib/server/models/anthropic-key';
 import { OPENCODE_LAST_REFUSAL_SETTING } from '$lib/llm/opencode-go';
 
 export const GET: RequestHandler = async () => {
@@ -93,6 +94,14 @@ export const POST: RequestHandler = async ({ request }) => {
     else await deleteSetting(OPENCODE_KEY_SETTING);
     // It was about the key this one replaces.
     await deleteSetting(OPENCODE_LAST_REFUSAL_SETTING);
+    changed = true;
+  }
+
+  if (body.anthropicApiKey !== undefined) {
+    if (typeof body.anthropicApiKey !== 'string') throw error(400, 'invalid anthropicApiKey');
+    const value = body.anthropicApiKey.trim();
+    if (value) await setSetting(ANTHROPIC_KEY_SETTING, { value });
+    else await deleteSetting(ANTHROPIC_KEY_SETTING);
     changed = true;
   }
 

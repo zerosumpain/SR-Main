@@ -2,7 +2,8 @@ import { error } from '@sveltejs/kit';
 import { isOwnerRequest } from '$lib/server/owner';
 import { loadFindings, loadRun } from '$lib/mail-review/store.server';
 import { stillHeld } from '$lib/mail-review/decide.server';
-import { mostCalls, oldestYear, totals } from '$lib/mail-review/review';
+import { modelChoices } from '$lib/mail-review/model.server';
+import { SITE_MODEL, mostCalls, oldestYear, totals } from '$lib/mail-review/review';
 import type { PageServerLoad } from './$types';
 
 /** /admin/ai/mail-review: the one-off review of his old email. The owner himself only. */
@@ -11,7 +12,9 @@ export const load: PageServerLoad = async (event) => {
   event.depends('mail-review');
   const [run, findings] = await Promise.all([loadRun(), loadFindings()]);
   const held = await stillHeld(findings.flatMap((f) => (f.memoryId ? [f.memoryId] : [])));
+  const choosing = !!run && ['counted', 'reading', 'finding'].includes(run.phase);
   return {
+    models: choosing ? await modelChoices() : [],
     run: run && {
       id: run.id, phase: run.phase, paused: run.paused, stopped: run.stopped, updatedAt: run.updatedAt,
       accounts: run.accounts.map((a) => a.email),
@@ -19,8 +22,7 @@ export const load: PageServerLoad = async (event) => {
       total: totals(run), since: oldestYear(run), countingYear: run.count.year,
       lane: run.at.lane, month: run.at.month,
       read: run.read, passed: run.passed, unread: run.unread, marketingSeen: run.marketingSeen, signals: run.signals,
-      usd: run.usd, capUsd: run.capUsd, model: run.model,
-      mostUsd: run.perCallUsd === null ? null : run.perCallUsd * mostCalls(run),
+      usd: run.usd, capUsd: run.capUsd, choice: run.choice ?? SITE_MODEL, waiting: run.waiting ?? null, mostCalls: mostCalls(run),
     },
     findings: findings.map((f) => ({
       ...f,

@@ -9,6 +9,7 @@ import { db } from '$lib/db';
 import { jkaiMemories } from '$lib/db/schema';
 import { forgetMemory, writeMemory } from '$lib/jkai/memory/service.server';
 import { reviewMail } from './gmail.server';
+import { modelChoices } from './model.server';
 import { line, newRun, type Finding } from './review';
 import { clearReview, loadFindings, startRun, updateFinding, updateRun } from './store.server';
 
@@ -25,10 +26,30 @@ export async function beginCount(): Promise<void> {
   if (!(await startRun(newRun(crypto.randomUUID(), accounts, new Date())))) throw new ReviewError('A review is already going.');
 }
 
-export async function startReading(id: string, capUsd: number): Promise<void> {
+async function usable(choice: string): Promise<void> {
+  const m = (await modelChoices()).find((x) => x.id === choice);
+  if (!m) throw new ReviewError('Pick a model from the list.');
+  if (m.off) throw new ReviewError(`${m.name} cannot be used yet: ${m.off}.`);
+}
+
+/** Another model from the next batch on. What has been read stays read. */
+export async function changeModel(id: string, choice: string): Promise<void> {
+  await usable(choice);
+  const run = await updateRun(id, (r) => {
+    if (r.phase !== 'reading' && r.phase !== 'finding') return false;
+    r.choice = choice;
+    r.waiting = null;
+    r.failures = 0;
+  });
+  if (run?.choice !== choice) throw new ReviewError('That review has moved on. Reload the page.');
+}
+
+export async function startReading(id: string, capUsd: number, choice: string): Promise<void> {
   if (!Number.isFinite(capUsd) || capUsd < 1 || capUsd > CAP_MAX_USD) throw new ReviewError(`The most it may spend must be between $1 and $${CAP_MAX_USD}.`);
+  await usable(choice);
   const run = await updateRun(id, (r) => {
     if (r.phase !== 'counted') return false;
+    r.choice = choice;
     r.phase = 'reading';
     r.capUsd = capUsd;
   });
